@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Checking helpers: readable blocks" =>
 
-:::moduleDocs (fingerprint := "640224219244907563")
+:::moduleDocs (fingerprint := "15103509523634951157")
 :::
 
 :::readable MojoGrimoire.Check.Below (fingerprint := "14111869609950496686")
@@ -73,14 +73,17 @@ origin names is $`\mathsf{notAList}`, as before #127: the element has no
 memory origin, and the model passes the $`\mathsf{Int}` itself (#222).
 :::
 
-:::readable MojoGrimoire.Check.resultCopyLast MojoGrimoire.Check.misfitFirst (fingerprint := "776518473517687360")
+:::readable MojoGrimoire.Check.resultCopyLast MojoGrimoire.Check.returnsRef MojoGrimoire.Check.misfitFirst (fingerprint := "8868349533851648154")
 *Rule: a misfit before a copy.* Where a value of a type is expected, as
 an argument, an initial value, a returned value or an index, a call that
 returns a reference to a value that is not implicitly copyable reports a
 type that does not fit before its copy: the compiler reports that copy
 only once the type fits. The call is then checked again by reference, from
-the state before it, for its type (`resultCopyLast`). An index's other
-errors, its other copies included, come before its misfit (#356). Any
+the state before it, for its type (`resultCopyLast`), when its callee's
+signature says that it may return a reference (`returnsRef`): otherwise
+the check by reference finds the same error, and a nested index would be
+checked again at each level. An index's other errors, its other copies
+included, come before its misfit (#356). Any
 other value whose check reports an implicit copy, a place or a literal's
 element, is checked again without the checks of copies (`copyLast`, #96
 part 11), so that its misfit comes first, and the copy only when it fits
