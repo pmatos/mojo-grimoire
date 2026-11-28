@@ -137,9 +137,12 @@ commands until it succeeds. Start agents in another worktree with
 - Build `lean/` only with `scripts/build-lean.sh` and the spec only with
   `scripts/build-spec.sh`; they apply the guards that keep Lake's git calls
   and CI tokens away from this repository (ADR-2026-11-15-1905).
-- The build fails on any warning, on `sorry`, on an axiom beyond Lean's
-  standard three, on `unsafe` or `partial` code, and on `implemented_by` or
-  `extern`. One exception: `T.ctorIdx` implemented by the `unsafe`
+- The build fails on any warning, on `sorry`, on `unsafe` or `partial` code,
+  on `implemented_by` or `extern`, and on an axiom beyond Lean's standard
+  three. A proof by native evaluation (`native_decide`, `decide +native`,
+  `bv_decide`) adds an axiom that passes only when the check runs its closed
+  `Bool` term again and gets `true`. One exception to the `unsafe` and
+  `implemented_by` bans: `T.ctorIdx` implemented by the `unsafe`
   `T.ctorIdx._impl`, in exactly the shape Lean generates for a type of two or
   more constructors; both still pass every other test (ADR-2026-11-15-1906).
 - Import every new module from `lean/MojoGrimoireTest.lean`, or the axiom
