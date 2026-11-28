@@ -188,27 +188,10 @@ on #346.
 ## The order of the type phase
 
 The type phase follows the order of the compiler's first pass (#96 part
-6, `checkTypes`), probed on the pin
-(`order/type_*`, `tests/sweep/order6/`):
-
-1. A struct of the name of another struct or of a function comes first.
-2. Then the declarations in the order of the source. A free function's
-   signature and body: `main`'s parameters and result are resolved, and
-   then it must take nothing and return nothing, before its conventions
-   and its body; a function of the name of an earlier one fails at its
-   place. A struct's own declaration: the names of its fields and methods,
-   and the types of its fields.
-3. Then each struct in the order of the declarations: its initializer,
-   destructor and methods, signature and body, in their order. The copy
-   initializer that the compiler synthesizes is checked right after
-   `__init__`, and an implicit one there also meets a field on a cycle
-   that the fixed compiler rejects, field by field. Otherwise such a cycle
-   comes after the last member, and then the copy initializer of a struct
-   that declares no `__init__`. A hidden type, `valueAsType`, takes its
-   place in that order like any error (#193).
-
-The compiler resolves a method's or a function's signature where a body
-first refers to it, which the model does not follow yet (#231).
+6), on its own page,
+[semantics-error-order-types.md](semantics-error-order-types.md), with
+where a struct's declaration resolves another's and rejects a cycle of
+arrays (#358).
 
 ## The order inside a call
 
@@ -337,6 +320,20 @@ reads them, once it has typed them, as the compiler does: an error
 inside an operand comes first (`s + nope` is `unknownVariable`), and an
 uninitialized operand after (`var s: S; s + 1` is `missingMethod`). A
 struct, list or array operand is never copied first.
+
+`and` and `or` differ: the left operand's conversion with `__bool__`
+comes before every error of the right operand, an unknown name included
+(#357, `order/logic_left_*`). Errors inside the left operand still come
+first. When both operands have the same struct type, the copy of the
+left operand into the result comes after both operands' own errors and
+the left operand's test, unless a `var` or `deinit` `self` takes it
+first, wherever the operation stands, in a subscript's index too:
+`lT[pz(t1 or t2)]`, with a `mut self` `__bool__` and `t1` a `read`
+parameter, is `immutablePlace` (#362, `order/logic_own_*`). The copy
+that a `var` or `deinit` `self` takes comes first in an index too: with
+`T(Copyable)` and `__bool__(var self) -> Int`, `lT[pz((t1 and t2))].n`
+is `implicitCopy` (#356, `order/logic_own_*_self_copy_index`).
+[semantics-operators.md](semantics-operators.md) gives the rule.
 
 ## Where the model differs today
 

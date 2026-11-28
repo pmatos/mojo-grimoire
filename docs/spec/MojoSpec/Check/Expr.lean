@@ -13,10 +13,10 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Expressions and arguments: readable blocks" =>
 
-:::moduleDocs (fingerprint := "11753174685865079110")
+:::moduleDocs (fingerprint := "8039660710145100405")
 :::
 
-:::readable MojoGrimoire.Check.checkExprAs MojoGrimoire.Check.checkOperands MojoGrimoire.Check.typeArg MojoGrimoire.Check.typeArgs MojoGrimoire.Check.ownArgs MojoGrimoire.Check.literalElems MojoGrimoire.Check.lenLiteral MojoGrimoire.Check.lenFirst MojoGrimoire.Check.checkArgs MojoGrimoire.Check.checkArg MojoGrimoire.Check.checkIndices MojoGrimoire.Check.indicesOf MojoGrimoire.Check.checkIndex MojoGrimoire.Check.requireOwnOrigin MojoGrimoire.Check.typePlace (fingerprint := "8358284387302199450")
+:::readable MojoGrimoire.Check.checkExprAs MojoGrimoire.Check.checkOperands MojoGrimoire.Check.typeArg MojoGrimoire.Check.typeArgs MojoGrimoire.Check.ownArgs MojoGrimoire.Check.literalElems MojoGrimoire.Check.lenLiteral MojoGrimoire.Check.lenFirst MojoGrimoire.Check.checkArgs MojoGrimoire.Check.checkArg MojoGrimoire.Check.checkIndices MojoGrimoire.Check.indicesOf MojoGrimoire.Check.checkIndex MojoGrimoire.Check.requireOwnOrigin MojoGrimoire.Check.typePlace (fingerprint := "9692218847095438593")
 *Rule: expressions.* An expression is checked from left to right, and has a
 type:
 
@@ -208,9 +208,9 @@ $`\mathsf{immutablePlace}`, named by its first origin; and any other
 expression by its type, which must be the parameter's, a misfit coming
 before the implicit copy of what a call returns a reference to
 (`misfitFirst`). A `mut` parameter
-needs a place or such a call; passed $`q\,\hat{}`, it is
-$`\mathsf{notAPlace}`, where the compiler reports a value that cannot
-change (#81), or a subscript read late $`\mathsf{notAList}`
+needs a place or such a call; any other argument, $`q\,\hat{}` included,
+is a temporary that cannot change, $`\mathsf{immutablePlace}`, as the
+compiler reports it (#81), or a subscript read late $`\mathsf{notAList}`
 (`notPlaceError`, #198), with two exceptions: a $`q` with no origin of its own is
 $`\mathsf{transferFromElement}`, as above, and any other $`q`, once it
 has a type, whose variable is a `read` or `ref` parameter is

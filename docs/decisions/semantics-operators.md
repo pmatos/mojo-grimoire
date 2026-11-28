@@ -63,8 +63,46 @@ is: `t < u` may give an `Int`.
   checked as the call of `__bool__` that the other operands get: what
   `__bool__` returns must be a `Bool`, which the compiler converts with
   `__mlir_bool__`, or the operator is `missingMethod`; a `mut self` takes
-  only a place that may change (`immutablePlace`) and no temporary
-  (`notAPlace`, #81).
+  only a place that may change, and a place that may not or a temporary
+  is `immutablePlace`, as the compiler reports both (#81).
+- The compiler converts the left operand of `and` or `or` before it
+  looks at the right one (#357), and so does the model. After the left
+  operand's own errors, its conversion comes first: a type that lacks
+  `__bool__` (`missingMethod`), then the call of `__bool__`, its
+  receiver's mutability or its `var self` copy, then a result that is no
+  `Bool`, a struct included: with `B.__bool__(var self) -> W`, `B(1) or c`
+  is the copy's `implicitCopy`. Only then come the right operand's errors, an unknown name
+  included, and its own conversion: `v and a`, with `V` lacking
+  `__bool__` and `a` a `read` operand of a `mut self` `__bool__`, is
+  `missingMethod`. When both operands have the same struct type, the left
+  one is copied after the right one's own errors, `t0 or T(zz)` is
+  `unknownVariable`, unless its `__bool__` takes a `var` or `deinit`
+  `self`, whose copy comes first. The model still rejects a `deinit
+  self` that the pin takes as a `var self` (#361), and on a same-type
+  test only after the right operand's errors. The suite's
+  `order/logic_left_*` programs hold these orders, recorded from the pin.
+- When both operands have the same struct type, the copy of the left
+  operand into the result comes after both operands' own errors and the
+  left operand's test, unless a `var` or `deinit` `self` takes it first
+  (#362, `order/logic_own_*`). With `pz(x: T)`, `pz(t1 or t2)` is
+  `missingMethod` when `__bool__` returns an `Int`; with a `mut self`
+  `__bool__` it is `immutablePlace` when `t1` is a `read` parameter, and
+  `implicitCopy` when `t1` is a variable, whose test passes, for a `T`
+  that is not `ImplicitlyCopyable`. A transfer on the right comes first
+  too: `pz(hl[0].t or t2^)`, with `t2` a `read` parameter, is
+  `transferFromBorrowed`, and `eatT(rr^)` of a `ref` binding `rr` on the
+  right is `transferFromElement`. A misfit inside the left operand comes
+  before every copy: `pz(idT(lT[0] or bv) or t1)` is `typeMismatch`. The
+  pin keeps this order in a subscript's index too, and so does the
+  model, but for the copy that a `var` or `deinit` `self` takes: in an
+  index the model still reports that copy after the other errors, until
+  #356. With `T(Copyable)` and `__bool__(var self) -> Int`,
+  `lT[pz((t1 and t2))].n` is `implicitCopy` on the pin and
+  `missingMethod` in the model. A call that returns a reference into a
+  temporary origin argument is passed by reference, as the pin passes
+  `pz(same(T(1)))` and `same(same(T(1)))` (#80), so
+  `pz(same(same(T(1))) or t2)` is the `mut self` receiver,
+  `immutablePlace`, on both.
 - A `var self` `__bool__` gets a copy of the left operand of `and` or
   `or`, on either path, even of a temporary or `p^`, since the left
   operand may be the result: a struct that is not `ImplicitlyCopyable`
@@ -200,8 +238,7 @@ Each of these keeps the result the model gave before #191:
 - `not` on an `Int` that `__bool__` gives, and `and` or `or` on an `Int`
   operand beside a struct, which the compiler accepts (#179, #187).
 - The order of the compiler's passes across a call
-  ([semantics-error-order.md](semantics-error-order.md#calls-and-initializers)),
-  and a temporary receiver passed to `mut self`, which is `notAPlace` (#81).
+  ([semantics-error-order.md](semantics-error-order.md#calls-and-initializers)).
 - The order in which a call's temporaries are destroyed (#199), an
   in-place method whose result is not `None` (#200), a missing argument
   reported before a misfit of the others (#201), and the destination of

@@ -149,7 +149,7 @@ def checkExprAs (prog : Program) (asRef : Bool) : Expr → CheckM Ty
     rejectHidden u
     checkOperands prog args
     throw (CheckError.noMatchingInit (.list u))
-  | .withDrops e _ _ => checkExprAs prog asRef e
+  | .withDrops e _ _ | .temp _ e => checkExprAs prog asRef e
   termination_by e => (sizeOf e, 0)
 
 /-- The type of the argument `e` of `range`, or of an element of one, as
@@ -287,9 +287,12 @@ def indicesOf (prog : Program) : Place → CheckM Unit
 /-- Checks the index `i` of a place of type `base`, an `Int`. An index of a
 list or an array is an argument of `__getitem__`, which has several
 overloads (`overloaded`). Its own expression is checked in full, its
-implicit copies included, before its misfit (`resultCopyLast`, #356). -/
+implicit copies included, before its misfit (`resultCopyLast`, #356). A
+temporary origin argument in it is rejected in the strict pass
+(`inIndex`, #377). -/
 def checkIndex (prog : Program) (base : Option Ty) (i : Expr) : CheckM Unit :=
   let m := "__getitem__"
+  inIndex do
   if base.any (overloaded · m) then
     if i matches .place _ | .list .. | .str _ then do
       let _ ← checkArg prog (.overload m) m ⟨.read, "idx", .int⟩ i
@@ -335,8 +338,10 @@ every argument is evaluated, with how many changes were recorded once it
 was checked. A call that returns a reference, passed by reference, is
 passed as a location, uncopied, when it is a located operand, and for
 `mut` it must be mutable; the origin it is reported by is its first. One
-with a temporary origin argument is checked as a value. `n` and `m` are
-the numbers of parameters and arguments, for the error when they differ.
+with a temporary origin argument is checked as a value. A value passed
+`mut` is a temporary that may not change (`temporaryPassedMut`, #81).
+`n` and `m` are the numbers of parameters and arguments, for the error
+when they differ.
 The call's fit `fit` says how a misfit is reported; a literal passed to a
 function or a method is converted to its parameter's type. -/
 def checkArgs (prog : Program) (fit : Fit) (callee : Name) :

@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Arguments that do not fit: readable blocks" =>
 
-:::moduleDocs (fingerprint := "5468262388319019351")
+:::moduleDocs (fingerprint := "2109285671052164779")
 :::
 
 :::readable MojoGrimoire.Check.Fit MojoGrimoire.Check.Fit.misfit MojoGrimoire.Check.expectArg (fingerprint := "15738289546311638140")
@@ -28,15 +28,23 @@ arguments included, as `noMatchingMethod` $`m`, for the same reason
 (#88). An argument whose type is not its parameter's is such a misfit.
 :::
 
-:::readable MojoGrimoire.Check.passValue (fingerprint := "184049633496572427")
-*Rule: passing a value.* A value that is not a place may not be passed
-`out` or `deinit`, nor `mut`, which is a misfit of the call.
+:::readable MojoGrimoire.Check.temporaryPassedMut (fingerprint := "15237807594116526412")
+*Definition: a temporary passed `mut`.* A temporary passed `mut`, a
+literal, a call's result, a construction, an operation or a transfer, is
+$`\mathsf{immutablePlace}`, a value that may not change, as the compiler
+reports it (#81). It has no place, so the error names the callee.
 :::
 
-:::readable MojoGrimoire.Check.notPlaceError (fingerprint := "11750609785983197812")
+:::readable MojoGrimoire.Check.passValue (fingerprint := "7274601489511794137")
+*Rule: passing a value.* A value that is not a place may not be passed
+`out` or `deinit`, nor `mut`, which is a temporary passed `mut` and a
+misfit of the call.
+:::
+
+:::readable MojoGrimoire.Check.notPlaceError (fingerprint := "13190556607730380024")
 *Definition: a value passed `mut`.* A value that is not a place, passed
-`mut`, is $`\mathsf{notAPlace}`. A subscript of a struct that Mojo reads
-late, passed `mut`, such as the receiver of an operator method that takes
+`mut`, is a temporary passed `mut`, $`\mathsf{immutablePlace}`. A
+subscript of a struct that Mojo reads late, passed `mut`, such as the receiver of an operator method that takes
 `mut self`, is $`\mathsf{notAList}` of its struct, as is any subscript
 of a struct used as a place beyond reading and assigning it, whose
 write-back is not yet modelled (#198). Either is reported as the call's
@@ -68,19 +76,19 @@ it as `noMatchingInit` $`t`, and a conversion for a function's parameter
 as a type mismatch.
 :::
 
-:::readable MojoGrimoire.Check.emptyFirst (fingerprint := "14995349183210217029")
+:::readable MojoGrimoire.Check.emptyFirst (fingerprint := "18331944899287867155")
 *Definition: a literal with no type.* A literal with no type expected is
 empty, or its first element is such a literal, at any depth. Passed to
 `len`, it has no type, and fits no overload (#341).
 :::
 
-:::readable MojoGrimoire.Check.holdsEmpty (fingerprint := "1620323159748488936")
+:::readable MojoGrimoire.Check.holdsEmpty (fingerprint := "4764017236370987815")
 *Definition: a literal that holds an empty one.* A literal is empty, or
 one of its elements is a literal that holds an empty one, at any depth.
 With no type expected, it has no type of its own (#341).
 :::
 
-:::readable MojoGrimoire.Check.iterableLiteralTy (fingerprint := "3935624038139464072")
+:::readable MojoGrimoire.Check.iterableLiteralTy (fingerprint := "6744732323666495849")
 *Definition: the type of a literal argument of $`\mathsf{List}[u](e)`.*
 Given the type of each element of a literal with no type expected, the
 literal is an array of the type of its first element, which must be a
@@ -91,7 +99,7 @@ $`\mathsf{List}[u]` (#103). The places that the elements are read from
 are checked again once every element is evaluated.
 :::
 
-:::readable MojoGrimoire.Check.holdsStrOrRange MojoGrimoire.Check.holdsStrOrRangeList (fingerprint := "10596365314781892554")
+:::readable MojoGrimoire.Check.holdsStrOrRange MojoGrimoire.Check.holdsStrOrRangeList (fingerprint := "17619129693782350478")
 *Definition: an argument the model cannot type.* An expression holds a
 string or a call of the standard library's `range` when it is one, or a
 literal or an operator holds one at any depth; a function of the program
@@ -109,7 +117,7 @@ records the places each argument read without an error reads late, with
 its mark. Two records join, the first's errors first.
 :::
 
-:::readable MojoGrimoire.Check.rangeList (fingerprint := "18390113362267453304")
+:::readable MojoGrimoire.Check.rangeList (fingerprint := "8488394887846765671")
 *Rule: $`\mathsf{List}[u](\mathsf{range}(e^*))`.* The arguments of
 `range` are typed first, and the state that typing leaves is dropped.
 An argument that fits no form of `range`, no argument or more than three,
@@ -127,7 +135,7 @@ are the flow phase's, and the literal and the constant index the
 instantiation phase's.
 :::
 
-:::readable MojoGrimoire.Check.wrongIntLiteral MojoGrimoire.Check.callResultTy MojoGrimoire.Check.rejectIntLiteral (fingerprint := "7831331129291091907")
+:::readable MojoGrimoire.Check.wrongIntLiteral MojoGrimoire.Check.callResultTy MojoGrimoire.Check.rejectIntLiteral (fingerprint := "10486380525281511581")
 *Rule: a literal of the wrong length where an $`\mathsf{Int}` is
 expected.* A literal $`[e^*]_{\mathsf{Int}}` of any length but 1, which
 `wrongIntLiteral` picks out, fits no initializer of $`\mathsf{Int}`,
