@@ -15,7 +15,12 @@
     "status": "unfiled",
     "draft": "https://github.com/pmatos/mojo-grimoire/issues/248#issuecomment-7070491976",
     "tracking": 261,
-    "report": null
+    "report": null,
+    "related": [
+      "https://github.com/modular/modular/issues/7760",
+      "https://github.com/modular/modular/pull/7802"
+    ],
+    "notes": "2026-11-28: someone else filed modular/modular#7760 for `v = v` on a local `ImplicitlyCopyable` struct, which gives garbage at -O1 and above, and Modular labelled it accepted. Its fix, modular/modular#7802 (\"Fix self-assignment of trivially copyable values\"), is open. It says it also fixes `v = v` for a trivially copyable type with a `__deinit__`, so the reproducer's `o = o` is probably covered; its tests check only the IR order with an empty `__deinit__`, not the printed order. It does not touch the `and`/`or` forms in our draft (`b = a and b`, `b = a or b`, `a = a and b`), nor the forms that destroy the old target before the test. #7802 may land without them. To get them covered, the human can comment on #7760 before #7802 merges rather than wait for the meeting. Whether to comment is the human's call and is still pending."
   },
   "confirmation": {
     "status": "pending",
