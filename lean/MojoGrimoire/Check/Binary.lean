@@ -37,7 +37,9 @@ of a comparison that holds a place whose value is not implicitly copyable
 is built once both operands' own expressions are typed, as the compiler
 builds it (`heldLeft`): one that the comparison does not convert, or that
 does not fit, is checked in full before the misfit, so that its own
-errors, its copies among them, come first.
+errors, its copies among them, come first. A `Bool` compared with a literal
+whose first element is an `Int`, a list, an array, a struct or `None` is a type mismatch,
+before the literal's elements are built (`boolRhsMisfit`).
 -/
 
 namespace MojoGrimoire.Check
@@ -68,6 +70,26 @@ take a `read` `self` (#188). -/
 def readsSelf (prog : Program) (op : BinOp) (a : Expr) : CheckM Bool := do
   pure ((op == .add || op == .mul) && (← operandTy prog a) matches some (.list _))
 
+/-- The misfit of the comparison `op` of `a`, a `Bool`, with `b`, a literal
+whose first element is an `Int`, a list, an array, a struct or `None`,
+but no literal: none
+of `Bool`'s initializers takes it, so the compiler cannot convert it to
+the method's `rhs`, a type mismatch found before its elements are built,
+once their own expressions are typed. One whose first element is an
+integer literal, a `Bool` or a literal keeps the model's class,
+`invalidType` when it holds an empty literal, and waits for #165 and
+#300: the compiler tries `Bool`'s initializers, and gives
+`noMatchingInit` for `f >= [0, []]` but `typeMismatch` for
+`f >= [f, []]`. -/
+def boolRhsMisfit (prog : Program) (op : BinOp) (a b : Expr) : CheckM (Option CheckError) := do
+  let .list .unknown (e :: _) := b | return none
+  unless compares op && !intLiteral e && !(e matches .list .unknown _) do return none
+  unless (← operandTy prog a) == some .bool do return none
+  pure (match ← operandTy prog e with
+    | some .int | some (.list _) | some (.array ..) | some (.struct _) | some .noneType =>
+      some (.typeMismatch .bool .unknown)
+    | _ => none)
+
 /-- Checks the binary operation `op` of the operands `a` and `b`, given the
 checks that `checkExprAs` makes of them: `typeA` and `typeB` type each
 (`typeArg`), `checkA` and `checkB` check each, by reference when they are
@@ -91,7 +113,7 @@ def checkBinary (prog : Program) (op : BinOp) (a b : Expr) (typeA typeB : CheckM
     if held == some false || logic && a matches .list .. then checkA false else typeA
   typedFirst typing do
     rejectMisfit (← leftLacks prog op a) (discard ownLeft)
-    rejectMisfit (← operandMisfit prog op a b)
+    rejectMisfit ((← operandMisfit prog op a b) <|> (← boolRhsMisfit prog op a b))
       (do
         let s ← get
         let ta ← ownLeft

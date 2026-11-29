@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Binary operations: readable blocks" =>
 
-:::moduleDocs (fingerprint := "5041744910221707448")
+:::moduleDocs (fingerprint := "11333948094895466387")
 :::
 
 :::readable MojoGrimoire.Check.heldLeft (fingerprint := "7670984892346008501")
@@ -40,7 +40,25 @@ and `ys * 2`; the right operand of `ys + ys` is still copied, and since
 `xs + sameL(ys)` and `rl + [ys]` are `implicitCopy` (#363).
 :::
 
-:::readable MojoGrimoire.Check.checkBinary (pin := MojoGrimoire.Check.structMisfit) (fingerprint := "11399881464275736459")
+:::readable MojoGrimoire.Check.boolRhsMisfit (fingerprint := "16740258891058271124")
+*Rule: a literal compared with a `Bool`.* A literal on the right of a
+comparison whose left operand is a $`\mathsf{Bool}` is the argument
+`rhs` of the $`\mathsf{Bool}`'s method. When its first element is an
+$`\mathsf{Int}`, a list, an array, a struct or `None`, but no literal and no integer literal
+expression, none of $`\mathsf{Bool}`'s initializers takes it, and the
+compiler reports that it cannot convert it, `typeMismatch`, before it
+builds the literal's elements: `f >= [List[Int](), 0, []]` is a type
+mismatch, not the empty literal's `invalidType`. The misfit comes once
+the operands' own expressions are typed, so the copy inside
+`f >= [ys + ys, []]` comes first (#338). A literal whose first element is
+an integer literal, a $`\mathsf{Bool}` or a literal keeps the model's
+class, `invalidType` when it holds an empty literal, and waits for #165
+and #300: the compiler tries the initializers and gives
+`noMatchingInit` for `f >= [0, []]` and `f >= [f, f]`, and
+`typeMismatch` for `f >= [f, []]`.
+:::
+
+:::readable MojoGrimoire.Check.checkBinary (pin := MojoGrimoire.Check.structMisfit) (fingerprint := "13987732150101502255")
 *Rule: binary operations.* `checkExprAs` checks a binary operation by
 `checkBinary`, passing it the checks it makes of the two operands, so
 that this rule lives outside the mutual block of expressions. In the type
@@ -48,7 +66,8 @@ phase, a comparison that only that phase converts (`typedSimdLeft`) types
 its left operand and checks its right one, read by reference, and gives a
 $`\mathsf{Bool}`. Otherwise:
 
-* a misfit found from the operands' forms (`operandMisfit`) is reported
+* a misfit found from the operands' forms (`operandMisfit`), or a
+  literal that a $`\mathsf{Bool}` cannot take (`boolRhsMisfit`), is reported
   before they are read, once both are typed by `typeArg`, but a literal on
   the left that is built on its own (`heldLeft`) is checked in full
   instead, so that its own errors, its copies among them, come first,

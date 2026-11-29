@@ -40,7 +40,10 @@ it to lists. Part 1 of #166 and #185 model the element types `Int`,
   `[1, 2] == a`, `[1, 2] == [[1], [2]]`, `[[1]] == [[[1]]]`, `[1] == xs`,
   `[] == xs`, `xs == [1, 2]` and `xs == [[1]]` run. A list has no `<`, so
   a literal compared with it by `<` keeps its own type. The literal on
-  the right is checked as the method's argument (`rightParam`); one that
+  the right is checked as the method's argument (`rightParam`), and the
+  copies inside its elements' own expressions come before its misfit,
+  as a call's arguments' do (#363): `xs == [ys + ys]` is `implicitCopy`,
+  the copy inside `ys + ys`. One that
   does not fit is a type mismatch, found before the operands are read:
   `a == [[]]`, `[[1]] == [1]`, `xs == [True]`, `a == [p + p, 2]` with
   `p + p` a struct. A literal on the left that keeps its own type, as it
@@ -90,7 +93,19 @@ with an empty literal, `t == []` or `True < []`, is the compiler's
 "cannot be converted from list literal to 'Bool'", `typeMismatch`,
 found before the operands are read, so also beside an uninitialized
 `t` (#286), in the type phase (`boolLiteralMisfit`). An empty literal on
-the left, `[] == t`, stays `invalidType`, as on the compiler.
+the left, `[] == t`, stays `invalidType`, as on the compiler. A `Bool`
+compared with a literal whose first element is an `Int`, a list, an
+array, a struct or `None`, but no literal, `f >= [List[Int](), 0, []]`,
+`t == [x, []]` or `t == [p, []]` with `p` a struct,
+is that type mismatch too, found before the literal's elements are
+built, so before its empty literal, once their own expressions are
+typed: `f >= [ys + ys, []]`, with `ys: List[Int]`, is `implicitCopy`
+(`boolRhsMisfit`, #338). A literal whose first element is an integer
+literal, a `Bool` or a literal keeps the model's class, `invalidType`
+when it holds an empty literal, and waits for #165 and #300: the
+compiler tries `Bool`'s initializers and gives `noMatchingInit` for
+`f >= [0, []]` and `f >= [f, f]`, and `typeMismatch` for `f >= [f, []]`
+and `f >= [[1], []]`.
 
 Part 2 of #166 changed the class of some comparisons that `main`
 rejected otherwise. #260 bridged each statement and condition to

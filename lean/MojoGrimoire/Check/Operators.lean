@@ -41,8 +41,9 @@ def compares (op : BinOp) : Bool :=
 right operand `b`, found before they are read: an empty literal with no
 type beside a `Bool` is the argument `rhs` of the `Bool`'s method, which
 the compiler cannot convert to a `Bool`, a type mismatch (#286). A
-literal with typed elements tries `Bool`'s initializers instead (#165),
-and one made only of empty literals waits for #300. -/
+literal with typed elements is one too when its first element is an
+`Int`, a list, an array, a struct or `None` (`MojoGrimoire.Check.boolRhsMisfit`, #338); the
+others wait for #165, and one made only of empty literals for #300. -/
 def boolLiteralMisfit (op : BinOp) (ta : Option Ty) (b : Expr) : Option CheckError :=
   if compares op && ta == some .bool &&
       b matches .list .unknown [] then some (.typeMismatch .bool .unknown)

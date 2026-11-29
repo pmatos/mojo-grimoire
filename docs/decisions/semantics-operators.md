@@ -262,3 +262,11 @@ Each of these keeps the result the model gave before #191:
   reported before a misfit of the others (#201), and the destination of
   `p op= e` on a type that is not a struct, which the model checks after
   `e` (#204).
+- `+` and `*` of lists, which the compiler's `List` declares (#188). The
+  model types them as `Int` arithmetic, a type mismatch, but passes
+  their operands as the compiler does: the list on the left is read by
+  reference, as `__add__` and `__mul__` take a `read` `self`, and `+`
+  takes the list on its right by `var`, its copy first, so `ys + ys`,
+  with `ys: List[Int]`, is `implicitCopy`, as the compiler says, and
+  `ys + ys.copy()` is `typeMismatch` where it runs
+  (`MojoGrimoire.Check.readsSelf`, #363).
