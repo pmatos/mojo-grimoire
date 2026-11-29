@@ -28,9 +28,10 @@ $`\mathsf{Bool}` and the right one is an empty literal with no type,
 the literal is the argument `rhs` of the $`\mathsf{Bool}`'s method,
 which the compiler cannot convert to a $`\mathsf{Bool}`: a type
 mismatch, found from the operands' forms before they are read (#286).
-A literal with typed elements tries the initializers of
-$`\mathsf{Bool}` instead (#165), one made only of empty literals waits
-for #300, and an empty literal on the left has no type at all.
+A literal with typed elements is one too when its first element is an
+$`\mathsf{Int}`, a list, an array, a struct or `None` (`boolRhsMisfit`, #338); the
+others wait for #165, one made only of empty literals for #300, and an
+empty literal on the left has no type at all.
 :::
 
 :::readable MojoGrimoire.Check.binaryResult (fingerprint := "7037857992261783058")

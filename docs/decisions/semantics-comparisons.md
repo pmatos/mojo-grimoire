@@ -94,14 +94,18 @@ with an empty literal, `t == []` or `True < []`, is the compiler's
 found before the operands are read, so also beside an uninitialized
 `t` (#286), in the type phase (`boolLiteralMisfit`). An empty literal on
 the left, `[] == t`, stays `invalidType`, as on the compiler. A `Bool`
-compared with a literal whose first element is a list, an array or an
-`Int`, but no literal, `f >= [List[Int](), 0, []]` or `t == [x, []]`,
+compared with a literal whose first element is an `Int`, a list, an
+array, a struct or `None`, but no literal, `f >= [List[Int](), 0, []]`,
+`t == [x, []]` or `t == [p, []]` with `p` a struct,
 is that type mismatch too, found before the literal's elements are
 built, so before its empty literal, once their own expressions are
 typed: `f >= [ys + ys, []]`, with `ys: List[Int]`, is `implicitCopy`
-(`boolRhsMisfit`, #338). One whose first element is an integer literal,
-a `Bool` or a literal tries `Bool`'s initializers: `f >= [0, []]` and
-`f >= [f, f]` are `noMatchingInit`, and wait for #165 and #300.
+(`boolRhsMisfit`, #338). One whose first element is an integer literal
+tries `Bool`'s initializers, so `f >= [0, []]` is `noMatchingInit`
+(#165). One whose first element is a `Bool` or a literal keeps the
+model's class: the compiler gives `noMatchingInit` for `f >= [f, f]` and
+`typeMismatch` for `f >= [f, []]` and `f >= [[1], []]`, which wait for
+#165 and #300.
 
 Part 2 of #166 changed the class of some comparisons that `main`
 rejected otherwise. #260 bridged each statement and condition to
