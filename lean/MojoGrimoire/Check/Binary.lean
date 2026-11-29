@@ -27,7 +27,8 @@ misfit comes first (#363). So are the places that a literal on the right
 of such an operator copies, which the compiler converts to the type the
 operator expects, and the copy of the left operand beside it: once the
 literal's own expressions are typed (`typeB`), the operation's misfit
-comes first. In the type
+comes first. `+` and `*` read a list on their left by reference
+(`readsSelf`, #188). In the type
 phase, a comparison that only that phase converts types its operands
 alone (`typedSimdLeft`). A literal on the left
 of a comparison that holds a place whose value is not implicitly copyable
@@ -58,6 +59,12 @@ def heldLeft (prog : Program) (op : BinOp) (a b : Expr) : CheckM (Option Bool) :
     | some (some true) => some true
     | some none => none
     | _ => some false)
+
+/-- Whether the arithmetic operator `op` reads its left operand `a` by
+reference, uncopied: `+` and `*` of a list, whose `__add__` and `__mul__`
+take a `read` `self` (#188). -/
+def readsSelf (prog : Program) (op : BinOp) (a : Expr) : CheckM Bool := do
+  pure ((op == .add || op == .mul) && (← operandTy prog a) matches some (.list _))
 
 /-- Checks the binary operation `op` of the operands `a` and `b`, given the
 checks that `checkExprAs` makes of them: `typeA` and `typeB` type each
@@ -91,7 +98,7 @@ def checkBinary (prog : Program) (op : BinOp) (a b : Expr) (typeA typeB : CheckM
     let right ← rightParamOf prog op a b
     let litB := !logic && b matches .list ..
     let s ← get
-    let refA ← byRef prog op a b
+    let refA := (← readsSelf prog op a) || (← byRef prog op a b)
     let ta ← checkA (logic || refA || litB)
     let sa ← get
     let copyA ← if litB && !refA then copiedValue prog a else pure false

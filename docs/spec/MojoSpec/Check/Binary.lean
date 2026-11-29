@@ -59,7 +59,7 @@ $`\mathsf{Bool}`. Otherwise:
   method's `other` parameter of that type (`rightParam`, #166, #185);
 * an operand compared as an array or a list, a place or a call that
   returns a reference, is read by reference, uncopied (`byRef`, #166,
-  #185): the left operand first, then the right one, with the checks that
+  #185), and so is a list on the left of `+` and `*` (`readsSelf`): the left operand first, then the right one, with the checks that
   a comparison kept from before #166 when `keepsBefore` holds
   (`Before.rightParam`);
 * the left operand of `and` and `or` is converted with `__bool__`
