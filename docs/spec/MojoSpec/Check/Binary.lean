@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Binary operations: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15750486869539369018")
+:::moduleDocs (fingerprint := "8773403817130049691")
 :::
 
 :::readable MojoGrimoire.Check.heldLeft (fingerprint := "7670984892346008501")
@@ -31,7 +31,7 @@ operand whose type is not known, leave the comparison to the checks it
 had before #166.
 :::
 
-:::readable MojoGrimoire.Check.checkBinary (fingerprint := "14289253287069625716")
+:::readable MojoGrimoire.Check.checkBinary (pin := MojoGrimoire.Check.structMisfit) (fingerprint := "15815866515735710992")
 *Rule: binary operations.* `checkExprAs` checks a binary operation by
 `checkBinary`, passing it the checks it makes of the two operands, so
 that this rule lives outside the mutual block of expressions. In the type
@@ -67,7 +67,9 @@ $`\mathsf{Bool}`. Otherwise:
   `__bool__`, found from its form once it is typed (`leftLacks`), and,
   once it is checked, by reference and then copied as its value would be
   (`copiedValue`), its test (`leftTest`). When both operands have the
-  same struct type (`sameTest`), the left one is copied only once the
+  same struct type (`sameTest`), a `__bool__` of the wrong number of
+  operands is `arityMismatch` once the left operand is checked, before
+  its copy (`structMisfit`, #231). The left one is copied only once the
   right one is checked, unless its `__bool__` takes a `var` or `deinit`
   `self` (`copiedLate`), and an `out` or `deinit` `self` is rejected only
   then (`leftConvention`). So the late copy of the left operand into

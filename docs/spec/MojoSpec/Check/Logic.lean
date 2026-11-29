@@ -16,7 +16,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "1479181706882567837")
 :::
 
-:::readable MojoGrimoire.Check.passLeft MojoGrimoire.Check.testOperand (fingerprint := "5000402387438604434")
+:::readable MojoGrimoire.Check.passLeft MojoGrimoire.Check.testOperand (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit) (fingerprint := "16676763336073466791")
 *Rule: the test of a struct operand.* A struct operand of `and` or `or`
 is tested with its struct's `__bool__`, which takes only `self`, as the
 declaration's check requires. What it returns must be a

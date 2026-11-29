@@ -45,9 +45,12 @@ method. A body looks up:
   when `V.__radd__` fits;
 - for `u.m(...)`, the method `m`, before its arguments are typed;
 - for `a and b` and `a or b` with both operands of the same struct type,
-  its `__bool__`, once the left operand is typed;
+  its `__bool__`, once the left operand is typed and before its copy,
+  for a `var` or `deinit` `self` too;
 - for `-u`, `not u`, `p += e` and a mixed `and` or `or`, the method that
-  inference calls, whose misfit of its arguments is the error.
+  inference calls, whose misfit of its arguments is the error;
+- for `ref r = e`, where `e` calls such a method by name or by an
+  operator, the method, before `e`'s missing origin.
 
 The model names the body that looked the method up as where it was
 found; the compiler's message points at the method's declaration.

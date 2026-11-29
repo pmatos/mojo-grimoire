@@ -232,6 +232,15 @@ def callOrder {α : Type} (typing : CheckM Unit) (arity : Option CheckError)
 def arityMisfit (fit : Fit) (callee : Name) (n m : Nat) : Option CheckError :=
   if n == m then none else some (fit.misfit (CheckError.arityMismatch callee n m))
 
+/-- The error of the method `m` of a value of type `t` when it is an
+operator method of a struct that takes another number of operands than its
+operator (`operatorMisfit`), which the compiler reports as it resolves the
+method's signature (#231). -/
+def structMisfit (prog : Program) (t : Ty) (m : Name) : Option CheckError :=
+  match t with
+  | .struct s => ((findStruct prog s).bind (findMethod · m)).bind operatorMisfit
+  | _ => none
+
 /-- Checks the call of the method `m`, of signature `sig`, on the place `p`
 of type `t`, whose indices are checked, with the arguments `args`, which
 `check` checks against `sig`'s parameters as a call of the fit it is
@@ -249,9 +258,7 @@ are read. -/
 def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (args : List Expr)
     (sig : Signature) (typing : CheckM Unit) (check : Fit → CheckM (List (List Place × Nat))) :
     CheckM Ty := do
-  if let .struct s := t then
-    if let some err := ((findStruct prog s).bind (findMethod · m)).bind operatorMisfit then
-      throw err
+  if let some err := structMisfit prog t m then throw err
   let some self := sig.self | throw (CheckError.invalidSelf m)
   let fit := if overloaded t m then Fit.overload m else .call
   let consumed := consumedReceiver self.conv p

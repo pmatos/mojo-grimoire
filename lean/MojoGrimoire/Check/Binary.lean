@@ -19,7 +19,8 @@ checking it as a value would copy it (`copiedValue`). When both operands have th
 (`sameTest`), the operator gives the one that decides, and the left one,
 unless its `__bool__` takes a `var` or `deinit` `self`, is copied only
 once the right one is checked, after the right one's own errors
-(`copiedLate`). In the type
+(`copiedLate`); a `__bool__` of the wrong number of operands comes
+before that copy (#231). In the type
 phase, a comparison that only that phase converts types its operands
 alone (`typedSimdLeft`). A literal on the left
 of a comparison that holds a place whose value is not implicitly copyable
@@ -56,7 +57,9 @@ checks that `checkExprAs` makes of them: `typeA` and `typeB` type each
 (`typeArg`), `checkA` and `checkB` check each, by reference when they are
 passed `true`, `ownA` types the own expressions of the elements of `a`
 when it is a literal (`ownArgs`), and `argB` checks `b` as an argument of
-the operator's method (`checkArg`). -/
+the operator's method (`checkArg`). Once the left operand of a same-type
+test is checked, a `__bool__` of the wrong number of operands is the
+error, before the left operand's copy (`structMisfit`, #231). -/
 def checkBinary (prog : Program) (op : BinOp) (a b : Expr) (typeA typeB : CheckM Ty)
     (checkA checkB : Bool → CheckM Ty) (ownA : CheckM Unit) (argB : Fit → Param → CheckM Unit) :
     CheckM Ty := do
@@ -85,6 +88,7 @@ def checkBinary (prog : Program) (op : BinOp) (a b : Expr) (typeA typeB : CheckM
     let same := sameTest prog op a b ta
     let late := copiedLate prog same ta
     let copied ← if logic then copiedValue prog a else pure false
+    if same then if let some err := structMisfit prog ta "__bool__" then throw err
     if copied && !late then requireImplicitCopy prog ta
     leftTest prog op a ta same s sa
     let ka ← mark

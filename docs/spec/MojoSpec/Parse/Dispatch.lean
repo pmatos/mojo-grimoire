@@ -43,7 +43,7 @@ or `ref` ones passed what may change. Only what may change is passed to a
 checker to reject, since its write-back is not yet modelled (#198).
 :::
 
-:::readable MojoGrimoire.Parse.chooseBinary (fingerprint := "12914185747760064599")
+:::readable MojoGrimoire.Parse.chooseBinary (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit) (fingerprint := "12780980431753675402")
 *Rule: the method of a binary operator.* $`a \mathbin{\mathit{op}} b`
 calls the method of $`a`'s struct that $`\mathit{op}` names when $`b`
 fits its parameter, else the reflected method of $`b`'s struct when $`a`
