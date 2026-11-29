@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Methods: readable blocks" =>
 
-:::moduleDocs (fingerprint := "4726882263950050337")
+:::moduleDocs (fingerprint := "17514790574381422168")
 :::
 
 :::readable MojoGrimoire.Check.binaryMethod MojoGrimoire.Check.reflectedMethod MojoGrimoire.Check.unaryMethod (fingerprint := "14078108206647463870")
@@ -89,7 +89,7 @@ read. Any other number of arguments is `noMatchingInit` of $`?`, once
 they are typed.
 :::
 
-:::readable MojoGrimoire.Check.methodCall (fingerprint := "8745929957020336645")
+:::readable MojoGrimoire.Check.methodCall (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit) (fingerprint := "12656240886314438096")
 *Rule: a method call.* A call $`p.m(e^*)` of a method of signature
 $`\mathit{sig}`, once the indices of $`p` are checked, takes the method's
 receiver by its convention: $`p` is passed as a place, or, when $`p` is
@@ -106,6 +106,18 @@ call otherwise. The
 receiver and the arguments are checked again once all are read, and so
 is what a literal argument reads late (`recheckLiterals`, #282); the
 places the call changes are changed, and the call gives its result.
+Before all of it, an operator method of a struct that takes another
+number of operands than its operator is `arityMismatch`
+(`operatorMisfit`), as the compiler resolves the method's signature
+before it types the arguments (#231).
+:::
+
+:::readable MojoGrimoire.Check.structMisfit (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit) (fingerprint := "13760594247226130443")
+*Definition: an operator method of the wrong count.* The method $`m` of
+a value of a struct type is an operator method that takes another number
+of operands, `self` among them, than its operator (`operatorMisfit`):
+the error the compiler reports as it resolves the method's signature
+(#231). A value of any other type has none.
 :::
 
 :::readable MojoGrimoire.Check.methodUnaryTy (fingerprint := "3940445427345741236")

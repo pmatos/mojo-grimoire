@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "arityMismatch",
+  "diagnostic": "'__radd__' requires 2 operands"
+}

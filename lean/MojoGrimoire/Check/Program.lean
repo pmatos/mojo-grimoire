@@ -87,26 +87,16 @@ def checkFun (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage) (f
   checkConventions fd.name fd.params
   checkBody prog strict phase stage fd
 
-/-- The number of operands, `self` among them, that the operator method
-`m` takes, for the operator methods that inference calls (#191): two for
-a binary, reflected or in-place operator, one for `__neg__` and
-`__bool__`. -/
-def operatorArity (m : Name) : Option Nat :=
-  if m == "__neg__" || m == "__bool__" then some 1
-  else if ["__add__", "__sub__", "__mul__", "__floordiv__", "__mod__", "__lt__", "__le__",
-      "__gt__", "__ge__", "__eq__", "__ne__", "__radd__", "__rsub__", "__rmul__",
-      "__rfloordiv__", "__rmod__", "__iadd__", "__isub__", "__imul__"].contains m then some 2
-  else none
-
 /-- Checks a method of the struct `s`: an operator method takes as many
-operands as its operator, which the compiler checks when it parses the
-declaration (`operatorArity`); its first parameter is `self`, of the
-struct's type, with the convention `read`, `mut`, `var` or `ref`. -/
+operands as its operator (`operatorMisfit`), which the compiler checks here,
+once the bodies of the functions are checked, unless a body looked the
+method up first and found it there (#231); its first parameter is `self`,
+of the struct's type, with the convention `read`, `mut`, `var` or
+`ref`. -/
 def checkMethod (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage) (s : Name)
     (fd : FunDecl) :
     Except CheckError BodyResult := do
-  if let some n := operatorArity fd.name then
-    unless fd.params.length == n do throw (.arityMismatch fd.name n fd.params.length)
+  if let some err := operatorMisfit fd then throw err
   let some self := fd.params.head? | throw (.invalidSelf fd.name)
   unless self.name == "self" && self.ty == .struct s do throw (.invalidSelf fd.name)
   if self.conv == .out || self.conv == .deinit then throw (.invalidSelf fd.name)

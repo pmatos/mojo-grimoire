@@ -196,10 +196,12 @@ is: `t < u` may give an `Int`.
 - An operator method that inference calls must take as many operands,
   `self` among them, as its operator: two for a binary, reflected or
   in-place operator and one for `__neg__` and `__bool__`. The compiler
-  rejects such a declaration when it parses it ("'__add__' requires 2
-  operands"), used or
-  not; the model rejects it as `arityMismatch`, the class the human
-  ruled for that message (#214). The suite's
+  rejects such a declaration as it resolves the method's signature
+  ("'__add__' requires 2 operands"), used or not; the model rejects it
+  as `arityMismatch`, the class the human ruled for that message (#214),
+  where a body first looks the method up, or else after the bodies
+  ([the order](semantics-error-order-types.md#the-order-of-the-type-phase),
+  #231). The suite's
   `rejected/operator_method_bool_extra_param*` and
   `rejected/operator_method_add_one_operand` programs pin it. The other
   operator methods that the compiler checks

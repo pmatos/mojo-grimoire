@@ -119,7 +119,7 @@ private def sameT (bool : List String) : List String :=
     "        self.n = n"] ++ bool.map ("    " ++ ·) ++
     ["def main():", "    var x = T(0) or T(3)", "    print(x.n)"]
 #guard runLines (sameT ["def __bool__(self, k: Int) -> Bool:", "    return True"]) ==
-  some (.rejected ⟨"T.__bool__", .arityMismatch "__bool__" 1 2⟩)
+  some (.rejected ⟨"main", .arityMismatch "__bool__" 1 2⟩)
 #guard runLines (sameT (m "__bool__" "" "Int" "self.n")) ==
   some (.rejected ⟨"main", .missingMethod .int "__mlir_bool__"⟩)
 #guard runLines (sameT ["def __bool__(mut self) -> Bool:", "    return True"]) matches

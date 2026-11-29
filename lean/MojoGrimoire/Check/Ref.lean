@@ -30,7 +30,9 @@ a reference. A call of a name that a variable in scope hides is checked as
 a call, which rejects it (#176). A place through the element of an `Int`
 has no memory origin (`escapingReference`), which the compiler finds once
 it has typed the place, and, in a `return`, compared its type with the
-result type `expected`, before any later error (#127). A temporary origin
+result type `expected`, before any later error (#127). A call of an
+operator method of the wrong number of operands is checked as a call too,
+which reports that before the missing origin (#231). A temporary origin
 argument is left out of the origins (#80). -/
 def refTarget (prog : Program) (fn : Name) (e : Expr) (expected : Option Ty := none) :
     CheckM (Ty × List Place × Bool) := do
@@ -48,14 +50,22 @@ def refTarget (prog : Program) (fn : Name) (e : Expr) (expected : Option Ty := n
     let t ← readPlace prog p
     pure (t, resolvePlace (← get).vars p, ← placeMutable p)
   | .call f _ =>
-    if (← findVar f).isSome then located else
+    if (← findVar f).isSome || misfit f then located else
     let .ok ⟨_, _, _, some _, _⟩ := callSig prog f | throw CheckError.notAReference
     located
   | .method p m args =>
-    let .ok ⟨_, _, _, some _, _⟩ := methodSig prog (← placeTy prog p) m args.length
+    let t ← placeTy prog p
+    if (structMisfit prog t m).isSome then located else
+    let .ok ⟨_, _, _, some _, _⟩ := methodSig prog t m args.length
       | throw CheckError.notAReference
     located
   | _ => throw CheckError.notAReference
+where
+  /-- Whether `f` calls an operator method of a struct of the wrong number
+  of operands, which the call reports before it has no memory origin
+  (`structMisfit`). -/
+  misfit (f : Name) : Bool :=
+    (calleeMethod f).any fun (s, m, _) => (structMisfit prog (.struct s) m).isSome
 
 /-- Whether a reference bound to `e` with `ref` is subscripted as one that
 may change: whether it may be changed, as `refTarget` finds, with each
