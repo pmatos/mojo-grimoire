@@ -101,6 +101,24 @@ is: `t < u` may give an `Int`.
   `pz(same(T(1)))` and `same(same(T(1)))` (#80), so
   `pz(same(same(T(1))) or t2)` is the `mut self` receiver,
   `immutablePlace`, on both.
+- The copies of an operation's operands, into its result too, are part
+  of its own expression, so they come before the misfit of the operator
+  or the call around it, as the pin reports them (#363,
+  `order/call_own_*`): with `M` `Movable`, `3 + (m or m2)` and
+  `3 + idM(m)` are `implicitCopy`, and `3 + same(m)` is the misfit,
+  since only the copy of what a call returns a reference to comes after
+  it, as it does for any other operator: `x + same(m)`, with `x` an
+  `Int`, is `typeMismatch`. A call that returns a reference is typed by reference, and the
+  copies inside it come first: with a `mut self` `__bool__`,
+  `same(t1 or t2) or bv` is `implicitCopy`, not the temporary's
+  `immutablePlace`. A literal on the right of an operator other than
+  `and` and `or` is converted to the type the operator expects, so,
+  unless it fits the left operand's type, the places it copies, and a
+  place on the left beside it, are copied after the misfit: with `NC` `Movable`, `t == [nc]` and `i + [nc]` are
+  `typeMismatch`, in an operand of `3 + …` too. `List.__add__` takes its
+  right operand by `var`, so beside a list on the left, which `+` reads
+  by reference, the right operand's copy comes first: `xs + sameL(ys)`,
+  `xs += sameL(ys)` and `rl + [ys]` are `implicitCopy`.
 - A `var self` `__bool__` gets a copy of the left operand of `and` or
   `or`, on either path, even of a temporary or `p^`, since the left
   operand may be the result: a struct that is not `ImplicitlyCopyable`

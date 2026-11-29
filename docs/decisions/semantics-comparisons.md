@@ -115,7 +115,10 @@ misfit (`heldLeft`). Either way the operands' own expressions are typed
 first, so that `[y] == -t` is `missingMethod`. On the right, beside a left operand that holds no
 such place, one that does not fit is a type mismatch before its
 elements are built: `rl == [y, [t]]` and `[[1]] >= [y]` are
-`typeMismatch`.
+`typeMismatch`. So is a literal on the right that does not fit a left
+operand of a scalar type: its places are copied after the misfit
+(#363), so `x == [[y]]` and `t == [[y]]` are `typeMismatch`, as the
+compiler says.
 
 Not yet modelled. Each stays rejected, with a class that is still not
 the compiler's; where #185 changed the class, the bullet says so:
@@ -125,9 +128,9 @@ the compiler's; where #185 changed the class, the bullet says so:
   #166 (`keepsBefore`), and wait for #338: a literal on the right that
   fits an array whose comparison does not conform, `al < [y, [x]]`,
   is `implicitCopy` where the compiler reports `violatedConstraint`
-  first, and one compared with an `Int` or a `Bool`, `x == [[y]]` or
-  `[y, y] == x`, whose conversion waits for #165 and #170, keeps its
-  class too. So does a comparison with `List[u]()`, which is no literal
+  first, and one on the left compared with an `Int`, `[y, y] == x`,
+  whose conversion waits for #165 and #170, keeps its class too. So
+  does a comparison with `List[u]()`, which is no literal
   the compiler converts: `List[Int]() < a` is `missingMethod`, as it
   says, but beside such a literal the compiler converts the literal to
   its type, so `[y, [x]] == List[List[Int]]()` is `typeMismatch` where it

@@ -20,7 +20,17 @@ checking it as a value would copy it (`copiedValue`). When both operands have th
 unless its `__bool__` takes a `var` or `deinit` `self`, is copied only
 once the right one is checked, after the right one's own errors
 (`copiedLate`); a `__bool__` of the wrong number of operands comes
-before that copy (#231). In the type
+before that copy (#231). A right operand of another operator that is a call that
+returns a reference, and that the operator does not take by reference,
+is copied once the operation is typed, as an argument's result is: its
+misfit comes first (#363). So are the places that a literal on the right
+of such an operator copies, which the compiler converts to the type the
+operator expects, and the copy of the left operand beside it, unless
+the literal fits the left operand's type (`operandFit`): once the
+literal's own expressions are typed (`typeB`), the operation's misfit
+comes first. `+` and `*` read a list on their left by reference
+(`readsSelf`, #188), and `+` takes the list on its right by `var`, so
+its copy comes first, before a misfit. In the type
 phase, a comparison that only that phase converts types its operands
 alone (`typedSimdLeft`). A literal on the left
 of a comparison that holds a place whose value is not implicitly copyable
@@ -52,6 +62,12 @@ def heldLeft (prog : Program) (op : BinOp) (a b : Expr) : CheckM (Option Bool) :
     | some none => none
     | _ => some false)
 
+/-- Whether the arithmetic operator `op` reads its left operand `a` by
+reference, uncopied: `+` and `*` of a list, whose `__add__` and `__mul__`
+take a `read` `self` (#188). -/
+def readsSelf (prog : Program) (op : BinOp) (a : Expr) : CheckM Bool := do
+  pure ((op == .add || op == .mul) && (← operandTy prog a) matches some (.list _))
+
 /-- Checks the binary operation `op` of the operands `a` and `b`, given the
 checks that `checkExprAs` makes of them: `typeA` and `typeB` type each
 (`typeArg`), `checkA` and `checkB` check each, by reference when they are
@@ -82,9 +98,17 @@ def checkBinary (prog : Program) (op : BinOp) (a b : Expr) (typeA typeB : CheckM
         leftTest prog op a ta false s (← get)
         let _ ← typeB)
     let right ← rightParamOf prog op a b
+    let litB := !logic && b matches .list ..
     let s ← get
-    let ta ← checkA (logic || (← byRef prog op a b))
+    let selfRead ← readsSelf prog op a
+    let refA := selfRead || (← byRef prog op a b)
+    let ownedB := selfRead && op == .add
+    let ta ← checkA (logic || refA || litB)
     let sa ← get
+    let defer ← if litB && !ownedB && (right ta).isNone then
+        pure ((← operandFit prog op b (some ta)) != some (some true)) else pure false
+    let copyA ← if litB && !refA then copiedValue prog a else pure false
+    if copyA && !defer then requireImplicitCopy prog ta
     let same := sameTest prog op a b ta
     let late := copiedLate prog same ta
     let copied ← if logic then copiedValue prog a else pure false
@@ -92,11 +116,22 @@ def checkBinary (prog : Program) (op : BinOp) (a b : Expr) (typeA typeB : CheckM
     if copied && !late then requireImplicitCopy prog ta
     leftTest prog op a ta same s sa
     let ka ← mark
-    let tb ← match right ta with
-      | some (fit, prm) => do argB fit prm; pure prm.ty
-      | none => checkB (← byRef prog op b a true)
-    if copied && late then requireImplicitCopy prog ta
-    leftConvention prog same ta
-    checkedBinaryTy prog op a b ta tb ka (← mark)
+    let rest (tb : Ty) (copyB : Bool) : CheckM Ty := do
+      if copied && late then requireImplicitCopy prog ta
+      leftConvention prog same ta
+      let t ← checkedBinaryTy prog op a b ta tb ka (← mark)
+      if copyB then requireImplicitCopy prog tb
+      pure t
+    match right ta with
+    | some (fit, prm) => do argB fit prm; rest prm.ty false
+    | none =>
+      let r ← byRef prog op b a true
+      if defer then
+        typedFirst (discard typeB) (copyLast do
+          if copyA then requireImplicitCopy prog ta
+          rest (← checkB r) false)
+      else
+        let refB := !logic && !r && !ownedB && (← returnsRef prog b)
+        rest (← checkB (r || refB)) refB
 
 end MojoGrimoire.Check

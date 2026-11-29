@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Arguments that do not fit: readable blocks" =>
 
-:::moduleDocs (fingerprint := "2109285671052164779")
+:::moduleDocs (fingerprint := "1136033581438311124")
 :::
 
 :::readable MojoGrimoire.Check.Fit MojoGrimoire.Check.Fit.misfit MojoGrimoire.Check.expectArg (fingerprint := "15738289546311638140")
@@ -135,15 +135,13 @@ are the flow phase's, and the literal and the constant index the
 instantiation phase's.
 :::
 
-:::readable MojoGrimoire.Check.wrongIntLiteral MojoGrimoire.Check.callResultTy MojoGrimoire.Check.rejectIntLiteral (fingerprint := "10486380525281511581")
+:::readable MojoGrimoire.Check.wrongIntLiteral MojoGrimoire.Check.rejectIntLiteral (fingerprint := "13665348524224343006")
 *Rule: a literal of the wrong length where an $`\mathsf{Int}` is
 expected.* A literal $`[e^*]_{\mathsf{Int}}` of any length but 1, which
 `wrongIntLiteral` picks out, fits no initializer of $`\mathsf{Int}`,
 which is $`\mathsf{SIMD}[\mathsf{int}, 1]` (#153, #154). The compiler
 types its elements before it reads any. So each element is typed first,
-in the type phase, which finds no error of a later phase. A call whose
-check gives the implicit copy of the value it returns a reference to has
-the type of its result (`callResultTy`). The first element that is no $`\mathsf{Int}`, nor such
+in the type phase, which finds no error of a later phase. The first element that is no $`\mathsf{Int}`, nor such
 a literal of $`\mathsf{Int}`s, is a misfit, reported before any element
 is read: by a function or a method, which converts the literal, as a type
 mismatch, and by an initializer of $`t` as `noMatchingInit` $`t`. With no

@@ -96,7 +96,7 @@ reports the implicit copy of the value that a call returns a reference to
 method call as a value reports that copy, `e` is checked again from the
 same state by reference, and a type that does not fit comes first. Every
 other error of `e`, its other copies included, comes before the misfit,
-as in a subscript's index (#356). `e` is checked again only when `retry`
+as in a subscript's index (#356) and an argument (#363). `e` is checked again only when `retry`
 holds, which `returnsRef` decides from the callee's signature alone. -/
 def resultCopyLast (e : Expr) (fit : Fit) (t : Ty) (check : Bool → CheckM Ty)
     (retry : CheckM Bool := pure true) : CheckM Unit := do
@@ -105,8 +105,8 @@ def resultCopyLast (e : Expr) (fit : Fit) (t : Ty) (check : Bool → CheckM Ty)
       if ← retry then expectArg fit t (← tryCatch (check true) fun _ => throw err)
     throw err)
 
-/-- Whether the call or method call `e` may return a reference, as its
-signature says, leaving the state as it was. Only then can checking `e`
+/-- Whether `e` is a call or a method call that may return a reference, as
+its signature says, leaving the state as it was. Only then can checking `e`
 by reference differ from checking it as a value (`refResult`), so a
 nested index is not checked again at each level (#356). -/
 def returnsRef (prog : Program) : Expr → CheckM Bool
@@ -119,11 +119,12 @@ def returnsRef (prog : Program) : Expr → CheckM Bool
       fun _ => pure true
     set s
     pure r
-  | _ => pure true
+  | _ => pure false
 
 /-- Checks the value `e` as `resultCopyLast` does, but with any value's
 copy after its misfit, such as of a place or of a literal's element
-(`copyLast`, #96 part 11), as a call checks its argument. -/
+(`copyLast`, #96 part 11), as an initial value is checked
+(`checkInitValue`). -/
 def misfitFirst (e : Expr) (fit : Fit) (t : Ty) (check : Bool → CheckM Ty) :
     CheckM Unit :=
   copyLast (resultCopyLast e fit t check)

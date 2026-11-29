@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Binary operations: readable blocks" =>
 
-:::moduleDocs (fingerprint := "8773403817130049691")
+:::moduleDocs (fingerprint := "5041744910221707448")
 :::
 
 :::readable MojoGrimoire.Check.heldLeft (fingerprint := "7670984892346008501")
@@ -31,7 +31,16 @@ operand whose type is not known, leave the comparison to the checks it
 had before #166.
 :::
 
-:::readable MojoGrimoire.Check.checkBinary (pin := MojoGrimoire.Check.structMisfit) (fingerprint := "15815866515735710992")
+:::readable MojoGrimoire.Check.readsSelf (fingerprint := "11163176642292112619")
+*Rule: a list on the left of `+` and `*`.* `List`'s `__add__` and
+`__mul__` take a `read` `self`, so a list on the left of `+` or `*` is
+read by reference, uncopied (#188), as the pin builds `ys + ys.copy()`
+and `ys * 2`; the right operand of `ys + ys` is still copied, and since
+`__add__` takes it by `var`, its copy comes before a misfit:
+`xs + sameL(ys)` and `rl + [ys]` are `implicitCopy` (#363).
+:::
+
+:::readable MojoGrimoire.Check.checkBinary (pin := MojoGrimoire.Check.structMisfit) (fingerprint := "11399881464275736459")
 *Rule: binary operations.* `checkExprAs` checks a binary operation by
 `checkBinary`, passing it the checks it makes of the two operands, so
 that this rule lives outside the mutual block of expressions. In the type
@@ -59,7 +68,7 @@ $`\mathsf{Bool}`. Otherwise:
   method's `other` parameter of that type (`rightParam`, #166, #185);
 * an operand compared as an array or a list, a place or a call that
   returns a reference, is read by reference, uncopied (`byRef`, #166,
-  #185): the left operand first, then the right one, with the checks that
+  #185), and so is a list on the left of `+` and `*` (`readsSelf`): the left operand first, then the right one, with the checks that
   a comparison kept from before #166 when `keepsBefore` holds
   (`Before.rightParam`);
 * the left operand of `and` and `or` is converted with `__bool__`
@@ -78,6 +87,18 @@ $`\mathsf{Bool}`. Otherwise:
   the left operand's test, in a subscript's index as outside it (#362):
   `pz(t1 or t2)`, with a `mut self` `__bool__` and `t1` a `read`
   parameter, is `immutablePlace`;
+* a right operand of an operator other than `and` and `or` that is a
+  call that returns a reference (`returnsRef`), and that is not read by
+  reference nor the right operand of `+` beside a list (`readsSelf`), is
+  checked by reference and copied only once the operation
+  is typed, as an argument's result is: with `x` an $`\mathsf{Int}`,
+  `x + same(m)` is the misfit, and `x + idM(m)` the copy inside it (#363);
+* a literal on the right of such an operator, but `+` beside a list,
+  with no parameter of its own, is converted to the type the operator expects, and when it does
+  not fit the left operand's type (`operandFit`), once its own
+  expressions are typed (`typeB`), the operation's misfit comes before
+  the places that it copies and the copy of the left operand beside it,
+  which is read by reference first (`copyLast`, #363);
 * once both operands are checked, the operation is typed as
   `checkedBinaryTy` says, which checks the test of a struct operand on
   the right of `and` and `or`.
