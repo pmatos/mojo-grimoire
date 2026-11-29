@@ -49,8 +49,12 @@ method. A body looks up:
   for a `var` or `deinit` `self` too;
 - for `-u`, `not u`, `p += e` and a mixed `and` or `or`, the method that
   inference calls, whose misfit of its arguments is the error;
-- for `ref r = e`, where `e` calls such a method by name or by an
-  operator, the method, before `e`'s missing origin.
+- for `ref r = e`, where `e` is itself a call of such a method, by name
+  or by an operator that inference makes a call of the method, such as
+  `1 + u` or `-u`, the method, before `e`'s missing origin. A `ref`
+  binding of `and`, `or` or `not` whose operand's `__bool__` takes the
+  wrong number of operands is still `notAReference` in the model, where
+  the pin reports the count first (#231).
 
 The model names the body that looked the method up as where it was
 found; the compiler's message points at the method's declaration.
