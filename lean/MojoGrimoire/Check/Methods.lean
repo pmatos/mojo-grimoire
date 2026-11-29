@@ -240,12 +240,18 @@ given does: a method with several overloads reports every misfit as
 change for `pop`. The arguments' own expressions, which `typing` types,
 come before any misfit, and the receiver is passed before the arguments
 are matched, in the order of `callOrder` (#89), which checks the
-exclusivity of the receiver too. The receiver is passed by its convention, but when
+exclusivity of the receiver too. Before all of it, the compiler resolves
+the method's signature: an operator method of a struct that takes another
+number of operands than its operator is that error (`operatorMisfit`,
+#231). The receiver is passed by its convention, but when
 it is `q^` and `self` is `var`: then `q` is consumed once the arguments
 are read. -/
 def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (args : List Expr)
     (sig : Signature) (typing : CheckM Unit) (check : Fit → CheckM (List (List Place × Nat))) :
     CheckM Ty := do
+  if let .struct s := t then
+    if let some err := ((findStruct prog s).bind (findMethod · m)).bind operatorMisfit then
+      throw err
   let some self := sig.self | throw (CheckError.invalidSelf m)
   let fit := if overloaded t m then Fit.overload m else .call
   let consumed := consumedReceiver self.conv p

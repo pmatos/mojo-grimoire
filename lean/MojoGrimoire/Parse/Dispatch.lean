@@ -18,6 +18,9 @@ also when `a` is an `Int`, a `Bool`, a list or an array, or a struct that
 lacks the method, of any type, its own too; `==` and `!=` reflect to
 themselves. When neither fits,
 the method of `a`'s struct is called, and the checker reports its misfit.
+A method that the compiler looks up and that takes another number of
+operands than its operator is called as one that fits, so that its
+misfit is the error where the compiler reports it (#231).
 A method fits only when its receiver and its other operand can be passed
 with their conventions: a `mut` parameter, `self` among them, takes only
 what may change, a place or a returned reference (`TyEnv.mutableAt`);
@@ -130,13 +133,19 @@ operand fits the parameter `prm`, and `canA prm` and `canB prm` whether
 the operand may be passed with its convention: a `mut` parameter, `self`
 among them, takes only a place that may change. A method that its
 receiver or its other operand cannot be passed to is not viable, as in
-the compiler. `none` leaves the operator as it is. -/
+the compiler. A method that the compiler looks up, the forward one, and the
+reflected one when the forward one is not viable, is called when it takes
+another number of operands than its operator (`operatorMisfit`): the
+compiler rejects that as it resolves the method's signature, before it
+matches its parameters, and the call's misfit is that error (#231).
+`none` leaves the operator as it is. -/
 def chooseBinary (prog : Program) (op : BinOp) (ta tb : Option Ty)
     (fitsA fitsB canA canB : Param → Bool) : Option (Name × FunDecl × Bool) :=
   let forward := declaredMethod prog ta (binaryMethod op)
   let reflected := declaredMethod prog tb (reflectedMethod op)
   let viable (self other : Param → Bool) (m : Option (Name × FunDecl)) :=
-    m.any fun (_, fd) => fd.params.head?.all self && (otherParam fd).any other
+    m.any fun (_, fd) => (operatorMisfit fd).isSome ||
+      fd.params.head?.all self && (otherParam fd).any other
   if viable canA (fun p => fitsB p && canB p) forward then forward.map fun (s, fd) => (s, fd, false)
   else if viable canB (fun p => fitsA p && canA p) reflected then
     reflected.map fun (s, fd) => (s, fd, true)

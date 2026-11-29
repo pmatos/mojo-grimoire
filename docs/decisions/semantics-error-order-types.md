@@ -28,7 +28,34 @@ The type phase follows the order of the compiler's first pass (#96 part
    place in that order like any error (#193).
 
 The compiler resolves a method's or a function's signature where a body
-first refers to it, which the model does not follow yet (#231).
+first refers to it, which the model does not follow yet (#231), but for
+one part of an operator method's signature: the number of its operands,
+`self` among them (`operatorMisfit`), probed on the pin
+(`order/operator_arity_*`). Where a body first looks the method up, a
+wrong number is `arityMismatch` there, ahead of the rest of that body
+and of the bodies after it; with no such use, step 3 reports it, at the
+method. A body looks up:
+
+- for `a op b`, the forward method of `a`'s struct, once both operands
+  are typed, and the reflected method of `b`'s struct only when the
+  forward one is missing or does not fit, by its operand's type or by a
+  receiver that cannot be passed with its convention. So `1 + u`, whose
+  `__radd__` takes only `self`, is `arityMismatch` before the misfit of
+  `Int`'s `__add__`, and `u + v` is rejected at a bad `U.__add__` even
+  when `V.__radd__` fits;
+- for `u.m(...)`, the method `m`, before its arguments are typed;
+- for `a and b` and `a or b` with both operands of the same struct type,
+  its `__bool__`, once the left operand is typed;
+- for `-u`, `not u`, `p += e` and a mixed `and` or `or`, the method that
+  inference calls, whose misfit of its arguments is the error.
+
+The model names the body that looked the method up as where it was
+found; the compiler's message points at the method's declaration.
+
+Looking one method up resolves no other: `1 + u` with a good `__radd__`
+leaves a bad `__neg__` of the same struct to step 3. A struct's own
+methods are checked after the free functions, so a use there comes after
+an error in any free function.
 
 ## Resolving a struct's declaration
 

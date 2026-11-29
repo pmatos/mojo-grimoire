@@ -6,7 +6,9 @@ operands of a unary or a binary operator, and the indices that Mojo
 computes when it compiles the program. The type of a binary operator's
 result, whatever its operands, is also what inference gives it. A `Bool`
 compared with an empty literal is a type mismatch, found from the forms
-of the operands before they are read (#286).
+of the operands before they are read (#286). An operator method declared
+with another number of operands than its operator takes is rejected where
+the compiler resolves its signature (`operatorMisfit`).
 -/
 
 namespace MojoGrimoire.Check
@@ -68,5 +70,26 @@ def constInt : Expr → Option Int
     let f ← op.arith
     pure (f (← constInt a) (← constInt b))
   | _ => none
+
+/-- The number of operands, `self` among them, that the operator method
+`m` takes, for the operator methods that inference calls (#191): two for
+a binary, reflected or in-place operator, one for `__neg__` and
+`__bool__`. -/
+def operatorArity (m : Name) : Option Nat :=
+  if m == "__neg__" || m == "__bool__" then some 1
+  else if ["__add__", "__sub__", "__mul__", "__floordiv__", "__mod__", "__lt__", "__le__",
+      "__gt__", "__ge__", "__eq__", "__ne__", "__radd__", "__rsub__", "__rmul__",
+      "__rfloordiv__", "__rmod__", "__iadd__", "__isub__", "__imul__"].contains m then some 2
+  else none
+
+/-- The error of the operator method `fd` when it takes another number of
+operands than its operator (`operatorArity`): the compiler reports it when
+it resolves the method's signature, where a body first looks the method up,
+by an operator or a call by name, or else once the bodies are checked
+(#231). -/
+def operatorMisfit (fd : FunDecl) : Option CheckError :=
+  match operatorArity fd.name with
+  | some n => if fd.params.length == n then none else some (.arityMismatch fd.name n fd.params.length)
+  | none => none
 
 end MojoGrimoire.Check

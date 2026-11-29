@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Methods of operators on structs: readable blocks" =>
 
-:::moduleDocs (fingerprint := "16533075547440842460")
+:::moduleDocs (fingerprint := "238833552094886479")
 :::
 
 :::readable MojoGrimoire.Parse.declaredMethod MojoGrimoire.Parse.inPlaceMethod MojoGrimoire.Parse.otherParam (fingerprint := "11709485608895280507")
@@ -43,7 +43,7 @@ or `ref` ones passed what may change. Only what may change is passed to a
 checker to reject, since its write-back is not yet modelled (#198).
 :::
 
-:::readable MojoGrimoire.Parse.chooseBinary (fingerprint := "10626963943619472608")
+:::readable MojoGrimoire.Parse.chooseBinary (fingerprint := "12914185747760064599")
 *Rule: the method of a binary operator.* $`a \mathbin{\mathit{op}} b`
 calls the method of $`a`'s struct that $`\mathit{op}` names when $`b`
 fits its parameter, else the reflected method of $`b`'s struct when $`a`
@@ -54,6 +54,11 @@ stays as it is (#191). A method fits only when its receiver and its
 other operand can be passed with their conventions: a `mut` parameter,
 `self` among them, takes only a place that may change, as in the
 compiler, so a temporary or a read-only operand moves the choice on.
+A method that the compiler looks up, the forward one, and the reflected
+one when the forward one does not fit, is called when it takes another
+number of operands than its operator (`operatorMisfit`): the compiler
+rejects it as it resolves its signature, after typing the operands, and
+the call's misfit of its arguments is that error (#231).
 :::
 
 :::readable MojoGrimoire.Parse.toBool (fingerprint := "6158316062790451282")

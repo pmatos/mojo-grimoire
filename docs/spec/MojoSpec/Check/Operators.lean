@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Operators: readable blocks" =>
 
-:::moduleDocs (fingerprint := "11643330475195301674")
+:::moduleDocs (fingerprint := "3747580010430883651")
 :::
 
 :::readable MojoGrimoire.Check.compares (fingerprint := "4667244952484152006")
@@ -46,6 +46,17 @@ take two values of the same type, $`\mathsf{Int}` or $`\mathsf{Bool}`,
 and give a $`\mathsf{Bool}` (#185); $`\mathsf{and}` and $`\mathsf{or}` take
 and give $`\mathsf{Bool}`. Negation takes an $`\mathsf{Int}`, and
 $`\mathsf{not}` a $`\mathsf{Bool}`.
+:::
+
+:::readable MojoGrimoire.Check.operatorArity MojoGrimoire.Check.operatorMisfit (fingerprint := "1750165709599360378")
+*Rule: the operands of an operator method.* An operator method that
+inference calls takes as many operands, `self` among them, as its
+operator: two for a binary, reflected or in-place operator, one for
+`__neg__` and `__bool__`. One that takes another number is
+`arityMismatch`, which the compiler reports as it resolves the
+method's signature: where a body first looks the method up, by an
+operator or by a call of it by name, or else once the bodies are
+checked (#231).
 :::
 
 :::readable MojoGrimoire.Check.constInt (fingerprint := "5788987419930283119")

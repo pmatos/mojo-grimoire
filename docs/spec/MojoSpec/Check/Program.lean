@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Programs: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3975551171943317770")
+:::moduleDocs (fingerprint := "12888181996573353152")
 :::
 
 :::readable MojoGrimoire.Check.paramState (fingerprint := "17933977108324489146")
@@ -48,15 +48,16 @@ return; the flow phase reports it first. The body also gives what the
 instantiation phase records in it (`InstEvent`).
 :::
 
-:::readable MojoGrimoire.Check.operatorArity MojoGrimoire.Check.checkFun MojoGrimoire.Check.checkMethod MojoGrimoire.Check.checkInit (fingerprint := "1184608070445364718")
+:::readable MojoGrimoire.Check.checkFun MojoGrimoire.Check.checkMethod MojoGrimoire.Check.checkInit (pin := MojoGrimoire.Check.operatorMisfit) (fingerprint := "7615802417689920605")
 *Rule: functions, methods and initializers.* A function's body is checked.
 A method of the struct $`S` has a first parameter `self` of type $`S`,
 `read`, `mut`, `var` or `ref`. An operator method that inference calls
 takes as many operands, `self` among them, as its operator: two for a
 binary, reflected or in-place operator and one for `__neg__` and
-`__bool__`, as the
-compiler checks when it parses the declaration; otherwise
-`arityMismatch` (#191). An initializer's first parameter is
+`__bool__`; otherwise `arityMismatch` (#191, `operatorMisfit`). The
+method's check reports it once the functions' bodies are checked, as
+the compiler does unless a body looked the method up first, where it is
+reported instead (#231). An initializer's first parameter is
 `out self` of type $`S`, and it returns nothing.
 Each is checked in the phase it is given.
 :::
