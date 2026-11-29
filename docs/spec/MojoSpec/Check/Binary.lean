@@ -51,10 +51,11 @@ builds the literal's elements: `f >= [List[Int](), 0, []]` is a type
 mismatch, not the empty literal's `invalidType`. The misfit comes once
 the operands' own expressions are typed, so the copy inside
 `f >= [ys + ys, []]` comes first (#338). A literal whose first element is
-an integer literal tries the initializers, `noMatchingInit` for
-`f >= [0, []]` (#165). One whose first element is a $`\mathsf{Bool}` or a
-literal is left to #165 and #300: the compiler gives `noMatchingInit`
-for `f >= [f, f]` and `typeMismatch` for `f >= [f, []]`.
+an integer literal, a $`\mathsf{Bool}` or a literal keeps the model's
+class, `invalidType` when it holds an empty literal, and waits for #165
+and #300: the compiler tries the initializers and gives
+`noMatchingInit` for `f >= [0, []]` and `f >= [f, f]`, and
+`typeMismatch` for `f >= [f, []]`.
 :::
 
 :::readable MojoGrimoire.Check.checkBinary (pin := MojoGrimoire.Check.structMisfit) (fingerprint := "13987732150101502255")

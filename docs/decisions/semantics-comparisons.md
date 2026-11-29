@@ -100,12 +100,12 @@ array, a struct or `None`, but no literal, `f >= [List[Int](), 0, []]`,
 is that type mismatch too, found before the literal's elements are
 built, so before its empty literal, once their own expressions are
 typed: `f >= [ys + ys, []]`, with `ys: List[Int]`, is `implicitCopy`
-(`boolRhsMisfit`, #338). One whose first element is an integer literal
-tries `Bool`'s initializers, so `f >= [0, []]` is `noMatchingInit`
-(#165). One whose first element is a `Bool` or a literal keeps the
-model's class: the compiler gives `noMatchingInit` for `f >= [f, f]` and
-`typeMismatch` for `f >= [f, []]` and `f >= [[1], []]`, which wait for
-#165 and #300.
+(`boolRhsMisfit`, #338). A literal whose first element is an integer
+literal, a `Bool` or a literal keeps the model's class, `invalidType`
+when it holds an empty literal, and waits for #165 and #300: the
+compiler tries `Bool`'s initializers and gives `noMatchingInit` for
+`f >= [0, []]` and `f >= [f, f]`, and `typeMismatch` for `f >= [f, []]`
+and `f >= [[1], []]`.
 
 Part 2 of #166 changed the class of some comparisons that `main`
 rejected otherwise. #260 bridged each statement and condition to

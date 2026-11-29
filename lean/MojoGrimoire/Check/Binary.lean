@@ -76,9 +76,11 @@ but no literal: none
 of `Bool`'s initializers takes it, so the compiler cannot convert it to
 the method's `rhs`, a type mismatch found before its elements are built,
 once their own expressions are typed. One whose first element is an
-integer literal tries `Bool`'s initializers (#165); one whose first
-element is a `Bool` or a literal, which the compiler converts or not
-by its other elements, waits for #165 and #300. -/
+integer literal, a `Bool` or a literal keeps the model's class,
+`invalidType` when it holds an empty literal, and waits for #165 and
+#300: the compiler tries `Bool`'s initializers, and gives
+`noMatchingInit` for `f >= [0, []]` but `typeMismatch` for
+`f >= [f, []]`. -/
 def boolRhsMisfit (prog : Program) (op : BinOp) (a b : Expr) : CheckM (Option CheckError) := do
   let .list .unknown (e :: _) := b | return none
   unless compares op && !intLiteral e && !(e matches .list .unknown _) do return none
