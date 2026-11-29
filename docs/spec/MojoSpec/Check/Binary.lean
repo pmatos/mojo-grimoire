@@ -84,7 +84,8 @@ $`\mathsf{Bool}`. Otherwise:
   is typed, as an argument's result is: with `x` an $`\mathsf{Int}`,
   `x + same(m)` is the misfit, and `x + idM(m)` the copy inside it (#363);
 * a literal on the right of such an operator, with no parameter of its
-  own, is converted to the type the operator expects: once its own
+  own, is converted to the type the operator expects, and when it does
+  not fit the left operand's type (`operandFit`), once its own
   expressions are typed (`typeB`), the operation's misfit comes before
   the places that it copies and the copy of the left operand beside it,
   which is read by reference first (`copyLast`, #363);

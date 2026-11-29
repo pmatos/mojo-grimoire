@@ -25,7 +25,8 @@ returns a reference, and that the operator does not take by reference,
 is copied once the operation is typed, as an argument's result is: its
 misfit comes first (#363). So are the places that a literal on the right
 of such an operator copies, which the compiler converts to the type the
-operator expects, and the copy of the left operand beside it: once the
+operator expects, and the copy of the left operand beside it, unless
+the literal fits the left operand's type (`operandFit`): once the
 literal's own expressions are typed (`typeB`), the operation's misfit
 comes first. `+` and `*` read a list on their left by reference
 (`readsSelf`, #188). In the type
@@ -101,7 +102,10 @@ def checkBinary (prog : Program) (op : BinOp) (a b : Expr) (typeA typeB : CheckM
     let refA := (← readsSelf prog op a) || (← byRef prog op a b)
     let ta ← checkA (logic || refA || litB)
     let sa ← get
+    let defer ← if litB && (right ta).isNone then
+        pure ((← operandFit prog op b (some ta)) != some (some true)) else pure false
     let copyA ← if litB && !refA then copiedValue prog a else pure false
+    if copyA && !defer then requireImplicitCopy prog ta
     let same := sameTest prog op a b ta
     let late := copiedLate prog same ta
     let copied ← if logic then copiedValue prog a else pure false
@@ -116,12 +120,10 @@ def checkBinary (prog : Program) (op : BinOp) (a b : Expr) (typeA typeB : CheckM
       if copyB then requireImplicitCopy prog tb
       pure t
     match right ta with
-    | some (fit, prm) => do
-      if copyA then requireImplicitCopy prog ta
-      argB fit prm; rest prm.ty false
+    | some (fit, prm) => do argB fit prm; rest prm.ty false
     | none =>
       let r ← byRef prog op b a true
-      if litB then
+      if defer then
         typedFirst (discard typeB) (copyLast do
           if copyA then requireImplicitCopy prog ta
           rest (← checkB r) false)

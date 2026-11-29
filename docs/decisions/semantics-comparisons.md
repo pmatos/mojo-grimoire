@@ -124,12 +124,13 @@ the compiler's; where #185 changed the class, the bullet says so:
   value is not implicitly copyable keep every check they had before
   #166 (`keepsBefore`), and wait for #338: a literal on the right that
   fits an array whose comparison does not conform, `al < [y, [x]]`,
-  is `typeMismatch` where the compiler reports `violatedConstraint`
+  is `implicitCopy` where the compiler reports `violatedConstraint`
   first, and one on the left compared with an `Int`, `[y, y] == x`,
   whose conversion waits for #165 and #170, keeps its class too. A
-  literal on the right, beside a left operand that is no literal, has
-  its places copied after the misfit (#363), so `x == [[y]]` and
-  `t == [[y]]` are `typeMismatch`, as the compiler says. So does a comparison with `List[u]()`, which is no literal
+  literal on the right that does not fit the left operand, which is no
+  literal, has its places copied after the misfit (#363), so
+  `x == [[y]]` and `t == [[y]]` are `typeMismatch`, as the compiler
+  says. So does a comparison with `List[u]()`, which is no literal
   the compiler converts: `List[Int]() < a` is `missingMethod`, as it
   says, but beside such a literal the compiler converts the literal to
   its type, so `[y, [x]] == List[List[Int]]()` is `typeMismatch` where it

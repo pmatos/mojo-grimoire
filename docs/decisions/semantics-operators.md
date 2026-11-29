@@ -112,9 +112,9 @@ is: `t < u` may give an `Int`.
   copies inside it come first: with a `mut self` `__bool__`,
   `same(t1 or t2) or bv` is `implicitCopy`, not the temporary's
   `immutablePlace`. A literal on the right of an operator other than
-  `and` and `or` is converted to the type the operator expects, so the
-  places it copies, and a place on the left beside it, are copied after
-  the misfit: with `NC` `Movable`, `t == [nc]` and `i + [nc]` are
+  `and` and `or` is converted to the type the operator expects, so,
+  unless it fits the left operand's type, the places it copies, and a
+  place on the left beside it, are copied after the misfit: with `NC` `Movable`, `t == [nc]` and `i + [nc]` are
   `typeMismatch`, in an operand of `3 + …` too.
 - A `var self` `__bool__` gets a copy of the left operand of `and` or
   `or`, on either path, even of a temporary or `p^`, since the left
