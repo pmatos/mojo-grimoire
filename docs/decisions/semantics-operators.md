@@ -121,7 +121,10 @@ is: `t < u` may give an `Int`.
   `xs += sameL(ys)` and `rl + [ys]` are `implicitCopy`. A literal there
   that does not fit the list's type is the misfit first: `y + [y]`,
   `y += [y]` and `xs + [m]`, with `y` and `xs` `List[Int]` and `m`
-  `Movable`, are `typeMismatch` (#391).
+  `Movable`, are `typeMismatch` (#391). One whose fit waits for #165,
+  an inner literal where a `Bool` is expected, keeps its copies first:
+  `lb + [[y]]`, with `lb: List[Bool]`, is `implicitCopy` where the
+  compiler says `typeMismatch`.
 - A `var self` `__bool__` gets a copy of the left operand of `and` or
   `or`, on either path, even of a temporary or `p^`, since the left
   operand may be the result: a struct that is not `ImplicitlyCopyable`
