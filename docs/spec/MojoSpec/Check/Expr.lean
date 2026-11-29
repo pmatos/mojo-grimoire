@@ -13,10 +13,10 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Expressions and arguments: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3342487182377350348")
+:::moduleDocs (fingerprint := "6837895191111370459")
 :::
 
-:::readable MojoGrimoire.Check.checkExprAs MojoGrimoire.Check.checkOperands MojoGrimoire.Check.typeArg MojoGrimoire.Check.typeArgs MojoGrimoire.Check.ownArgs MojoGrimoire.Check.literalElems MojoGrimoire.Check.lenLiteral MojoGrimoire.Check.lenFirst MojoGrimoire.Check.checkArgs MojoGrimoire.Check.checkArg MojoGrimoire.Check.checkIndices MojoGrimoire.Check.indicesOf MojoGrimoire.Check.checkIndex MojoGrimoire.Check.requireOwnOrigin MojoGrimoire.Check.typePlace (fingerprint := "3674272166861221108")
+:::readable MojoGrimoire.Check.checkExprAs MojoGrimoire.Check.checkOperands MojoGrimoire.Check.typeArg MojoGrimoire.Check.typeArgs MojoGrimoire.Check.ownArgs MojoGrimoire.Check.literalElems MojoGrimoire.Check.lenLiteral MojoGrimoire.Check.lenFirst MojoGrimoire.Check.checkArgs MojoGrimoire.Check.checkArg MojoGrimoire.Check.checkIndices MojoGrimoire.Check.indicesOf MojoGrimoire.Check.checkIndex MojoGrimoire.Check.requireOwnOrigin MojoGrimoire.Check.typePlace (fingerprint := "332035921558029947")
 *Rule: expressions.* An expression is checked from left to right, and has a
 type:
 
@@ -112,10 +112,10 @@ type:
   (`typeRangeArgs`), and an unknown name or a misfit of a call inside any
   argument is reported at once. An argument that holds a
   string or a call of `range` (`holdsStrOrRange`) is typed only in its
-  other parts, by `typeArg`, in the type phase, and a call whose check
-  gives the implicit copy of the value it returns a reference to, which
-  the compiler reports after the misfit, has the type of its result
-  (`callResultTy`). Then the call is `noMatchingInit` $`\mathsf{List}[u]`:
+  other parts, by `typeArg`, in the type phase, and a call that returns
+  a reference is typed by reference, uncopied (`returnsRef`): the
+  compiler reports the copy of the value it points to after the misfit,
+  and the copies inside the call before it (#363). Then the call is `noMatchingInit` $`\mathsf{List}[u]`:
   when an argument is not an $`\mathsf{Int}`, holds a string or a
   `range`, or is an open literal other than one of $`\mathsf{Int}`s at
   any depth; when the first argument is an empty literal, or one whose
@@ -170,8 +170,8 @@ Every index in a place is checked first, and must be an $`\mathsf{Int}`:
 an index of a list or an array is an argument of `__getitem__`, which has
 several overloads, so that a misfit is
 `noMatchingMethod` (`checkIndex`, #169), and one of an $`\mathsf{Int}` a
-type mismatch. An index that is a place or a literal is checked by
-`checkArg`; any other is checked in full, its implicit copies included,
+type mismatch. An index that is a place, a list literal or a string
+literal is checked by `checkArg`; any other is checked in full, its implicit copies included,
 before its misfit, and only the copy of the value that a call returns a
 reference to comes after it (`resultCopyLast`, #356);
 a constant index may not be negative, nor, into an array of $`n`
@@ -206,8 +206,9 @@ reference and is a located operand, passed to a `read`, `mut` or `ref`
 parameter, as a location, which must be mutable for `mut`, or the call is
 $`\mathsf{immutablePlace}`, named by its first origin; and any other
 expression by its type, which must be the parameter's, a misfit coming
-before the implicit copy of what a call returns a reference to
-(`misfitFirst`). A `mut` parameter
+before the implicit copy of what a call returns a reference to, and
+after every other error of the expression, its other copies included
+(`resultCopyLast`, #363). A `mut` parameter
 needs a place or such a call; any other argument, $`q\,\hat{}` included,
 is a temporary that cannot change, $`\mathsf{immutablePlace}`, as the
 compiler reports it (#81), or a subscript read late $`\mathsf{notAList}`

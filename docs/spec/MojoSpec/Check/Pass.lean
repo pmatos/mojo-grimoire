@@ -83,7 +83,8 @@ the state before it, for its type (`resultCopyLast`), when its callee's
 signature says that it may return a reference (`returnsRef`): otherwise
 the check by reference finds the same error, and a nested index would be
 checked again at each level. An index's other errors, its other copies
-included, come before its misfit (#356). Any
+included, come before its misfit (#356), and so do an argument's that
+is no place or literal (#363). Any
 other value whose check reports an implicit copy, a place or a literal's
 element, is checked again without the checks of copies (`copyLast`, #96
 part 11), so that its misfit comes first, and the copy only when it fits

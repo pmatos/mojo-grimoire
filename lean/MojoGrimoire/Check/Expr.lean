@@ -158,9 +158,9 @@ that holds a string or a call of the standard library's `range`
 (`holdsStrOrRange`) fits none: it
 is typed only in its other parts, and has no type here, `unknown`. So has a
 literal in it. A place is typed by `typePlace`, in the phase the caller
-types in (`inTypePhase`). A call whose check gives the implicit copy of the
-value it returns a reference to, which the compiler reports after the
-misfit, has the type of its result (`callResultTy`). -/
+types in (`inTypePhase`). A call that returns a reference is typed by
+reference (`returnsRef`): the compiler reports the copy of the value it
+points to after the misfit, and the copies inside the call before (#363). -/
 def typeArg (prog : Program) (e : Expr) : CheckM Ty :=
   if holdsStrOrRange prog e then do
     match e with
@@ -175,9 +175,7 @@ def typeArg (prog : Program) (e : Expr) : CheckM Ty :=
       typePlace prog p
       placeTy prog p
     | .list .unknown es | .list .int es@([]) | .list .int es@(_ :: _ :: _) => do typeArgs prog es; pure .unknown
-    | e => try checkExprAs prog false e catch err => do
-        let t ← callResultTy prog e
-        if (e matches .call .. | .method ..) && err == .implicitCopy t then pure t else throw err
+    | e => do checkExprAs prog ((e matches .call .. | .method ..) && (← returnsRef prog e)) e
   termination_by (sizeOf e, 1)
 
 /-- Types each of the expressions `es` (`typeArg`). -/
@@ -400,7 +398,7 @@ def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) :
           unless ← placeMutable p do
             throw (CheckError.transferFromBorrowed p)
         throw (notPlaceError prog fit callee e)
-      misfitFirst e fit prm.ty (checkExprAs prog · e)
+      resultCopyLast e fit prm.ty (checkExprAs prog · e) (returnsRef prog e)
       let k ← mark
       pure (← lateLocs prog e, k)
   termination_by e => (sizeOf e, 3)

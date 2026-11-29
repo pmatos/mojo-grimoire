@@ -101,6 +101,16 @@ is: `t < u` may give an `Int`.
   `pz(same(T(1)))` and `same(same(T(1)))` (#80), so
   `pz(same(same(T(1))) or t2)` is the `mut self` receiver,
   `immutablePlace`, on both.
+- The copies of an operation's operands, into its result too, are part
+  of its own expression, so they come before the misfit of the operator
+  or the call around it, as the pin reports them (#363,
+  `order/call_own_*`): with `M` `Movable`, `3 + (m or m2)` and
+  `3 + idM(m)` are `implicitCopy`, and `3 + same(m)` is the misfit,
+  since only the copy of what a call returns a reference to comes after
+  it. A call that returns a reference is typed by reference, and the
+  copies inside it come first: with a `mut self` `__bool__`,
+  `same(t1 or t2) or bv` is `implicitCopy`, not the temporary's
+  `immutablePlace`.
 - A `var self` `__bool__` gets a copy of the left operand of `and` or
   `or`, on either path, even of a temporary or `p^`, since the left
   operand may be the result: a struct that is not `ImplicitlyCopyable`
