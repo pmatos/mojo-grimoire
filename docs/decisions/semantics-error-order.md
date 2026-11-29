@@ -233,7 +233,12 @@ index after it, `l[0].nope[zz]`, and a subscript of a struct that
 declares neither `__getitem__` nor `__setitem__` before its index,
 `p[zz]`. An assignment types its target place in full before the value
 it assigns: `p.nope = zz` is `unknownAttribute`, and `p[0] = zz`
-`notAList`.
+`notAList`. The index's own expression is checked in full, its implicit
+copies included, before the index's misfit, as a call's argument's own
+expression is (#356, `rejected/index_own_*`): `xs[idM(m)]`, with `idM(var x: M)` and
+`M` not implicitly copyable, is `implicitCopy`, and `xs[idM(M(True))]`
+`noMatchingMethod`. Only the copy of the value that a call returns a
+reference to comes after the misfit: `xs[same(m)]` is `noMatchingMethod`.
 
 The checker checks a place's indices as before (`indicesOf`). When that
 fails with an error of the type phase, the place is typed in the
@@ -242,7 +247,9 @@ compiler's order first (`typePlace`), and its error comes first
 checks the value. A place through a subscript of a struct that declares
 `__getitem__` or `__setitem__` has no type in the model, which types
 such a subscript only as a call (#198): it keeps the index's error and
-the target's mutability (`throughGetter`).
+the target's mutability (`throughGetter`). An index of a list or an
+array that is neither a place nor a literal is checked with its copies
+on, and its misfit comes after its own errors (`resultCopyLast`).
 
 ## The order inside declarations and literals
 
@@ -322,9 +329,10 @@ left operand into the result comes after both operands' own errors and
 the left operand's test, unless a `var` or `deinit` `self` takes it
 first, wherever the operation stands, in a subscript's index too:
 `lT[pz(t1 or t2)]`, with a `mut self` `__bool__` and `t1` a `read`
-parameter, is `immutablePlace` (#362, `order/logic_own_*`). In an index
-the model still reports the copy that a `var` or `deinit` `self` takes
-after the other errors ([below](#a-var-self-copy-in-an-index)).
+parameter, is `immutablePlace` (#362, `order/logic_own_*`). The copy
+that a `var` or `deinit` `self` takes comes first in an index too: with
+`T(Copyable)` and `__bool__(var self) -> Int`, `lT[pz((t1 and t2))].n`
+is `implicitCopy` (#356, `order/logic_own_*_self_copy_index`).
 [semantics-operators.md](semantics-operators.md) gives the rule.
 
 ## Where the model differs today
@@ -346,15 +354,11 @@ a list. Its order beside a literal of `Int`s of the wrong length is no
 longer a difference
 ([above](#when-the-optimization-level-changes-the-order)).
 
-### A `var` self copy in an index
+### A list literal as an index
 
-The model checks a list's or an array's index with its copies last, so
-the copy that a `var` or `deinit` `self` `__bool__` takes of the left
-operand of `and` or `or` comes after the index's other errors there,
-where the pin reports it first. With `T(Copyable)` and
-`__bool__(var self) -> Int`, `lT[pz((t1 and t2))].n` is `implicitCopy`
-on the pin and `missingMethod` in the model, and so are its `or` and
-`deinit self` forms. #356 checks an index's copies first.
+The copy of an element of a list literal used as an index comes before
+the index's misfit in the model: `xs[[m]]`, with `M` not implicitly
+copyable, is `noMatchingMethod` on the pin and `implicitCopy` (#386).
 
 ## Comparisons not yet ordered
 

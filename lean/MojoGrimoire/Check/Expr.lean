@@ -291,7 +291,10 @@ in the strict pass, since elaboration does not name it (`inIndex`, #377). -/
 def checkIndex (prog : Program) (base : Option Ty) (i : Expr) : CheckM Unit :=
   let m := "__getitem__"
   inIndex do
-  if base.any (overloaded · m) then do let _ ← checkArg prog (.overload m) m ⟨.read, "idx", .int⟩ i
+  if base.any (overloaded · m) then
+    if i matches .place _ | .list .. | .str _ then do
+      let _ ← checkArg prog (.overload m) m ⟨.read, "idx", .int⟩ i
+    else resultCopyLast i (.overload m) .int (checkExprAs prog · i) (returnsRef prog i)
   else do expect .int (← checkExprAs prog false i)
   termination_by (sizeOf i, 4)
 

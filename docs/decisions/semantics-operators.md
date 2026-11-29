@@ -94,11 +94,9 @@ is: `t < u` may give an `Int`.
   right is `transferFromElement`. A misfit inside the left operand comes
   before every copy: `pz(idT(lT[0] or bv) or t1)` is `typeMismatch`. The
   pin keeps this order in a subscript's index too, and so does the
-  model, but for the copy that a `var` or `deinit` `self` takes: in an
-  index the model still reports that copy after the other errors, until
-  #356. With `T(Copyable)` and `__bool__(var self) -> Int`,
-  `lT[pz((t1 and t2))].n` is `implicitCopy` on the pin and
-  `missingMethod` in the model. A call that returns a reference into a
+  model, with the copy that a `var` or `deinit` `self` takes first there
+  as well (#356): with `T(Copyable)` and `__bool__(var self) -> Int`,
+  `lT[pz((t1 and t2))].n` is `implicitCopy`. A call that returns a reference into a
   temporary origin argument is passed by reference, as the pin passes
   `pz(same(T(1)))` and `same(same(T(1)))` (#80), so
   `pz(same(same(T(1))) or t2)` is the `mut self` receiver,
