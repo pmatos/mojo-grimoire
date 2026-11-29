@@ -13,10 +13,10 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Expressions and arguments: readable blocks" =>
 
-:::moduleDocs (fingerprint := "6837895191111370459")
+:::moduleDocs (fingerprint := "15311413133953012746")
 :::
 
-:::readable MojoGrimoire.Check.checkExprAs MojoGrimoire.Check.checkOperands MojoGrimoire.Check.typeArg MojoGrimoire.Check.typeArgs MojoGrimoire.Check.ownArgs MojoGrimoire.Check.literalElems MojoGrimoire.Check.lenLiteral MojoGrimoire.Check.lenFirst MojoGrimoire.Check.checkArgs MojoGrimoire.Check.checkArg MojoGrimoire.Check.checkIndices MojoGrimoire.Check.indicesOf MojoGrimoire.Check.checkIndex MojoGrimoire.Check.requireOwnOrigin MojoGrimoire.Check.typePlace (fingerprint := "332035921558029947")
+:::readable MojoGrimoire.Check.checkExprAs MojoGrimoire.Check.checkOperands MojoGrimoire.Check.typeArg MojoGrimoire.Check.typeArgs MojoGrimoire.Check.ownArgs MojoGrimoire.Check.literalElems MojoGrimoire.Check.lenLiteral MojoGrimoire.Check.lenFirst MojoGrimoire.Check.checkArgs MojoGrimoire.Check.checkArg MojoGrimoire.Check.checkIndices MojoGrimoire.Check.indicesOf MojoGrimoire.Check.checkIndex MojoGrimoire.Check.requireOwnOrigin MojoGrimoire.Check.typePlace (fingerprint := "4649535928303922294")
 *Rule: expressions.* An expression is checked from left to right, and has a
 type:
 
@@ -112,10 +112,10 @@ type:
   (`typeRangeArgs`), and an unknown name or a misfit of a call inside any
   argument is reported at once. An argument that holds a
   string or a call of `range` (`holdsStrOrRange`) is typed only in its
-  other parts, by `typeArg`, in the type phase, and a call that returns
-  a reference is typed by reference, uncopied (`returnsRef`): the
-  compiler reports the copy of the value it points to after the misfit,
-  and the copies inside the call before it (#363). Then the call is `noMatchingInit` $`\mathsf{List}[u]`:
+  other parts, by `typeArg`, in the type phase, and a call is typed by
+  reference, which leaves out only the copy of the value it returns a
+  reference to: the compiler reports that copy after the misfit, and the
+  copies inside the call before it (#363). Then the call is `noMatchingInit` $`\mathsf{List}[u]`:
   when an argument is not an $`\mathsf{Int}`, holds a string or a
   `range`, or is an open literal other than one of $`\mathsf{Int}`s at
   any depth; when the first argument is an empty literal, or one whose

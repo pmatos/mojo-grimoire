@@ -105,8 +105,8 @@ def resultCopyLast (e : Expr) (fit : Fit) (t : Ty) (check : Bool → CheckM Ty)
       if ← retry then expectArg fit t (← tryCatch (check true) fun _ => throw err)
     throw err)
 
-/-- Whether the call or method call `e` may return a reference, as its
-signature says, leaving the state as it was. Only then can checking `e`
+/-- Whether `e` is a call or a method call that may return a reference, as
+its signature says, leaving the state as it was. Only then can checking `e`
 by reference differ from checking it as a value (`refResult`), so a
 nested index is not checked again at each level (#356). -/
 def returnsRef (prog : Program) : Expr → CheckM Bool
@@ -119,11 +119,12 @@ def returnsRef (prog : Program) : Expr → CheckM Bool
       fun _ => pure true
     set s
     pure r
-  | _ => pure true
+  | _ => pure false
 
 /-- Checks the value `e` as `resultCopyLast` does, but with any value's
 copy after its misfit, such as of a place or of a literal's element
-(`copyLast`, #96 part 11), as a call checks its arguments (`callOrder`). -/
+(`copyLast`, #96 part 11), as an initial value is checked
+(`checkInitValue`). -/
 def misfitFirst (e : Expr) (fit : Fit) (t : Ty) (check : Bool → CheckM Ty) :
     CheckM Unit :=
   copyLast (resultCopyLast e fit t check)

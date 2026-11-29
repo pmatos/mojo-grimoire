@@ -20,7 +20,10 @@ checking it as a value would copy it (`copiedValue`). When both operands have th
 unless its `__bool__` takes a `var` or `deinit` `self`, is copied only
 once the right one is checked, after the right one's own errors
 (`copiedLate`); a `__bool__` of the wrong number of operands comes
-before that copy (#231). In the type
+before that copy (#231). A right operand of another operator that is a
+call that returns a reference, and that the operator does not take by
+reference, is copied once the operation is typed, as an argument's
+result is: its misfit comes first (#363). In the type
 phase, a comparison that only that phase converts types its operands
 alone (`typedSimdLeft`). A literal on the left
 of a comparison that holds a place whose value is not implicitly copyable
@@ -92,11 +95,16 @@ def checkBinary (prog : Program) (op : BinOp) (a b : Expr) (typeA typeB : CheckM
     if copied && !late then requireImplicitCopy prog ta
     leftTest prog op a ta same s sa
     let ka ← mark
-    let tb ← match right ta with
-      | some (fit, prm) => do argB fit prm; pure prm.ty
-      | none => checkB (← byRef prog op b a true)
+    let (tb, copyB) ← match right ta with
+      | some (fit, prm) => do argB fit prm; pure (prm.ty, false)
+      | none => do
+        let r ← byRef prog op b a true
+        let refB := !logic && !r && (← returnsRef prog b)
+        pure (← checkB (r || refB), refB)
     if copied && late then requireImplicitCopy prog ta
     leftConvention prog same ta
-    checkedBinaryTy prog op a b ta tb ka (← mark)
+    let t ← checkedBinaryTy prog op a b ta tb ka (← mark)
+    if copyB then requireImplicitCopy prog tb
+    pure t
 
 end MojoGrimoire.Check

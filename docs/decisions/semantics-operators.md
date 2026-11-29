@@ -107,7 +107,8 @@ is: `t < u` may give an `Int`.
   `order/call_own_*`): with `M` `Movable`, `3 + (m or m2)` and
   `3 + idM(m)` are `implicitCopy`, and `3 + same(m)` is the misfit,
   since only the copy of what a call returns a reference to comes after
-  it. A call that returns a reference is typed by reference, and the
+  it, as it does for any other operator: `x + same(m)`, with `x` an
+  `Int`, is `typeMismatch`. A call that returns a reference is typed by reference, and the
   copies inside it come first: with a `mut self` `__bool__`,
   `same(t1 or t2) or bv` is `implicitCopy`, not the temporary's
   `immutablePlace`.

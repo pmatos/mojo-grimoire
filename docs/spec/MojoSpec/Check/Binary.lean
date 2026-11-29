@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Binary operations: readable blocks" =>
 
-:::moduleDocs (fingerprint := "8773403817130049691")
+:::moduleDocs (fingerprint := "0")
 :::
 
 :::readable MojoGrimoire.Check.heldLeft (fingerprint := "7670984892346008501")
@@ -31,7 +31,7 @@ operand whose type is not known, leave the comparison to the checks it
 had before #166.
 :::
 
-:::readable MojoGrimoire.Check.checkBinary (pin := MojoGrimoire.Check.structMisfit) (fingerprint := "15815866515735710992")
+:::readable MojoGrimoire.Check.checkBinary (pin := MojoGrimoire.Check.structMisfit) (fingerprint := "0")
 *Rule: binary operations.* `checkExprAs` checks a binary operation by
 `checkBinary`, passing it the checks it makes of the two operands, so
 that this rule lives outside the mutual block of expressions. In the type
@@ -78,6 +78,11 @@ $`\mathsf{Bool}`. Otherwise:
   the left operand's test, in a subscript's index as outside it (#362):
   `pz(t1 or t2)`, with a `mut self` `__bool__` and `t1` a `read`
   parameter, is `immutablePlace`;
+* a right operand of an operator other than `and` and `or` that is a
+  call that returns a reference (`returnsRef`), and that is not read by
+  reference, is checked by reference and copied only once the operation
+  is typed, as an argument's result is: with `x` an $`\mathsf{Int}`,
+  `x + same(m)` is the misfit, and `x + idM(m)` the copy inside it (#363);
 * once both operands are checked, the operation is typed as
   `checkedBinaryTy` says, which checks the test of a struct operand on
   the right of `and` and `or`.

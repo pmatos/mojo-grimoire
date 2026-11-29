@@ -158,9 +158,10 @@ that holds a string or a call of the standard library's `range`
 (`holdsStrOrRange`) fits none: it
 is typed only in its other parts, and has no type here, `unknown`. So has a
 literal in it. A place is typed by `typePlace`, in the phase the caller
-types in (`inTypePhase`). A call that returns a reference is typed by
-reference (`returnsRef`): the compiler reports the copy of the value it
-points to after the misfit, and the copies inside the call before (#363). -/
+types in (`inTypePhase`). A call is typed by reference, which leaves out
+only the copy of the value it returns a reference to (`refResult`): the
+compiler reports that copy after the misfit, and the copies inside the
+call before (#363). -/
 def typeArg (prog : Program) (e : Expr) : CheckM Ty :=
   if holdsStrOrRange prog e then do
     match e with
@@ -175,7 +176,7 @@ def typeArg (prog : Program) (e : Expr) : CheckM Ty :=
       typePlace prog p
       placeTy prog p
     | .list .unknown es | .list .int es@([]) | .list .int es@(_ :: _ :: _) => do typeArgs prog es; pure .unknown
-    | e => do checkExprAs prog ((e matches .call .. | .method ..) && (← returnsRef prog e)) e
+    | e => checkExprAs prog (e matches .call .. | .method ..) e
   termination_by (sizeOf e, 1)
 
 /-- Types each of the expressions `es` (`typeArg`). -/
