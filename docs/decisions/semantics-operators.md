@@ -115,7 +115,10 @@ is: `t < u` may give an `Int`.
   `and` and `or` is converted to the type the operator expects, so,
   unless it fits the left operand's type, the places it copies, and a
   place on the left beside it, are copied after the misfit: with `NC` `Movable`, `t == [nc]` and `i + [nc]` are
-  `typeMismatch`, in an operand of `3 + …` too.
+  `typeMismatch`, in an operand of `3 + …` too. `List.__add__` takes its
+  right operand by `var`, so beside a list on the left, which `+` reads
+  by reference, the right operand's copy comes first: `xs + sameL(ys)`,
+  `xs += sameL(ys)` and `rl + [ys]` are `implicitCopy`.
 - A `var self` `__bool__` gets a copy of the left operand of `and` or
   `or`, on either path, even of a temporary or `p^`, since the left
   operand may be the result: a struct that is not `ImplicitlyCopyable`

@@ -29,7 +29,8 @@ operator expects, and the copy of the left operand beside it, unless
 the literal fits the left operand's type (`operandFit`): once the
 literal's own expressions are typed (`typeB`), the operation's misfit
 comes first. `+` and `*` read a list on their left by reference
-(`readsSelf`, #188). In the type
+(`readsSelf`, #188), and `+` takes the list on its right by `var`, so
+its copy comes first, before a misfit. In the type
 phase, a comparison that only that phase converts types its operands
 alone (`typedSimdLeft`). A literal on the left
 of a comparison that holds a place whose value is not implicitly copyable
@@ -99,10 +100,12 @@ def checkBinary (prog : Program) (op : BinOp) (a b : Expr) (typeA typeB : CheckM
     let right ← rightParamOf prog op a b
     let litB := !logic && b matches .list ..
     let s ← get
-    let refA := (← readsSelf prog op a) || (← byRef prog op a b)
+    let selfRead ← readsSelf prog op a
+    let refA := selfRead || (← byRef prog op a b)
+    let ownedB := selfRead && op == .add
     let ta ← checkA (logic || refA || litB)
     let sa ← get
-    let defer ← if litB && (right ta).isNone then
+    let defer ← if litB && !ownedB && (right ta).isNone then
         pure ((← operandFit prog op b (some ta)) != some (some true)) else pure false
     let copyA ← if litB && !refA then copiedValue prog a else pure false
     if copyA && !defer then requireImplicitCopy prog ta
@@ -128,7 +131,7 @@ def checkBinary (prog : Program) (op : BinOp) (a b : Expr) (typeA typeB : CheckM
           if copyA then requireImplicitCopy prog ta
           rest (← checkB r) false)
       else
-        let refB := !logic && !r && (← returnsRef prog b)
+        let refB := !logic && !r && !ownedB && (← returnsRef prog b)
         rest (← checkB (r || refB)) refB
 
 end MojoGrimoire.Check

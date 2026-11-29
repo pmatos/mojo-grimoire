@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Binary operations: readable blocks" =>
 
-:::moduleDocs (fingerprint := "9326616683055611304")
+:::moduleDocs (fingerprint := "5041744910221707448")
 :::
 
 :::readable MojoGrimoire.Check.heldLeft (fingerprint := "7670984892346008501")
@@ -35,10 +35,12 @@ had before #166.
 *Rule: a list on the left of `+` and `*`.* `List`'s `__add__` and
 `__mul__` take a `read` `self`, so a list on the left of `+` or `*` is
 read by reference, uncopied (#188), as the pin builds `ys + ys.copy()`
-and `ys * 2`; the right operand of `ys + ys` is still copied.
+and `ys * 2`; the right operand of `ys + ys` is still copied, and since
+`__add__` takes it by `var`, its copy comes before a misfit:
+`xs + sameL(ys)` and `rl + [ys]` are `implicitCopy` (#363).
 :::
 
-:::readable MojoGrimoire.Check.checkBinary (pin := MojoGrimoire.Check.structMisfit) (fingerprint := "16183692889283069371")
+:::readable MojoGrimoire.Check.checkBinary (pin := MojoGrimoire.Check.structMisfit) (fingerprint := "11399881464275736459")
 *Rule: binary operations.* `checkExprAs` checks a binary operation by
 `checkBinary`, passing it the checks it makes of the two operands, so
 that this rule lives outside the mutual block of expressions. In the type
@@ -87,11 +89,12 @@ $`\mathsf{Bool}`. Otherwise:
   parameter, is `immutablePlace`;
 * a right operand of an operator other than `and` and `or` that is a
   call that returns a reference (`returnsRef`), and that is not read by
-  reference, is checked by reference and copied only once the operation
+  reference nor the right operand of `+` beside a list (`readsSelf`), is
+  checked by reference and copied only once the operation
   is typed, as an argument's result is: with `x` an $`\mathsf{Int}`,
   `x + same(m)` is the misfit, and `x + idM(m)` the copy inside it (#363);
-* a literal on the right of such an operator, with no parameter of its
-  own, is converted to the type the operator expects, and when it does
+* a literal on the right of such an operator, but `+` beside a list,
+  with no parameter of its own, is converted to the type the operator expects, and when it does
   not fit the left operand's type (`operandFit`), once its own
   expressions are typed (`typeB`), the operation's misfit comes before
   the places that it copies and the copy of the left operand beside it,
