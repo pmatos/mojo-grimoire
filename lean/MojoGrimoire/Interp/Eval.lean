@@ -408,15 +408,11 @@ def execStmt (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (s : Stmt) 
     | .expr e => do
       destroy prog n (← evalExpr prog n env e)
       pure env
+    | .discard e => do
+      discardWith (placeRef prog n env) (evalResult prog n env) (destroy prog n) e
+      pure env
     | .print args => do
-      let os ← args.mapM fun
-        | .str t => pure (Sum.inl t)
-        | a => do pure (Sum.inr (← evalOperand prog n env a))
-      let late := fun | Sum.inr (o : Operand) => o.rank | .inl _ => 2
-      let parts ← loadFirst late (fun
-        | .inl t => pure t
-        | .inr o => do pure (← loadOperand prog n env o).show) os
-      emit (" ".intercalate parts)
+      printLine (evalOperand prog n env) (loadOperand prog n env) args
       pure env
     | .ifElse c a b => do
       let _ ← execBlock prog n refs env (if ← asBool (← evalExpr prog n env c) then a else b)

@@ -134,6 +134,7 @@ def Stmt.outside (prog : Program) (vs : List Name) (k : Nat) :
     foundIn k (Place.outside prog vs p <|> Expr.outside prog vs e)
     pure (k + 1, vs)
   | .expr e => do foundIn k (loopExit e <|> Expr.outside prog vs e); pure (k + 1, vs)
+  | .discard e => do foundIn k (Expr.outside prog vs e); pure (k + 1, vs)
   | .print args => do
     foundIn k (Expr.listOutside prog vs
       (if vs.contains "print" then args else args.filter (!· matches .str _)))

@@ -14,7 +14,9 @@ A `ref` binding, and a function that returns a reference, keep a place as
 it is (`inferTarget`), so a subscript of a struct there is not read
 through its getter (#198). `q[i] = v` on a struct that declares
 `__getitem__` and `__setitem__` calls the setter, and its value is read
-as it is evaluated (`eagerValue`, #191).
+as it is evaluated (`eagerValue`, #191). The value of `_ = p^` is the
+place `p^`, which the compiler checks as a transfer but does not move
+(#250).
 -/
 
 namespace MojoGrimoire.Parse
@@ -81,6 +83,10 @@ def inferStmt (prog : Program) (result : Ty) (env : TyEnv) : Stmt → Stmt × Ty
         (.assign p' (.binary op (.place p') (inferExpr prog env u e).1), env)
     | none => (.expr (inferExpr prog env .unknown (.call f [.place p, e])).1, env)
   | .expr e => (.expr (inferExpr prog env .unknown e).1, env)
+  | .discard e =>
+    (.discard (match (inferExpr prog env .unknown e).1 with
+      | .transfer p => .place (.transferred p)
+      | e' => e'), env)
   | .print args =>
     match declaredMethod prog (env.lookup "print") "__call__" with
     | some (s, fd) =>

@@ -156,7 +156,9 @@ and origin a `return` is checked against, when it holds no block: an `if`
 and a loop are checked by `MojoGrimoire.Check.checkStmt`. An expression
 statement that returns a reference through one bound to a temporary
 (`tempOrigin`) is `notAPlace`, as the binding was before #80: elaboration
-would destroy its value twice (#379). -/
+would destroy its value twice (#379). `_ = e` checks `e` as `print` checks
+an operand, by reference: a place, `p^` included, and a call that returns
+a reference are neither copied nor moved (#250). -/
 def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
   | .pass => pure ()
   | .decl x t init => do
@@ -232,6 +234,7 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
     let _ ← checkExpr prog e
     if !(e matches .place _) && (← tempOrigin prog false e) then
       throw (CheckError.notAPlace (calleeOf e))
+  | .discard e => do let _ ← checkExprAs prog true e
   | .print args => do
     rejectCalledVar prog "print" (typeArgs prog args)
     let ks ← typedFirst (args.forM (argOwn prog))

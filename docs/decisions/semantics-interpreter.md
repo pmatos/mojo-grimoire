@@ -24,6 +24,12 @@ against the compiler's recorded results (#25).
   right after its definition. A value moved away with `^` is not
   destroyed there, nor one that `p^.m(…)` gives to a method that takes
   `var self`.
+- `_ = e` evaluates `e` and discards its value (#250). The compiler
+  destroys that value after what the operation at the top of `e` last
+  uses, so that operation destroys those values itself, as a nested one
+  does, and the discarded value dies after them. A place, `p^` included, and a call that returns a reference
+  are only located: nothing is copied, moved or destroyed but what dies
+  there.
 - A branch of an `if` that does not use a value the other branch uses
   destroys it first. A value a loop uses dies after the loop.
 - A `var` parameter that the body never uses dies before the body runs.

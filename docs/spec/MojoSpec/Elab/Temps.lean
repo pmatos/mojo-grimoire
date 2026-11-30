@@ -13,10 +13,10 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Temporaries of returned references: readable blocks" =>
 
-:::moduleDocs (fingerprint := "17264293641758289773")
+:::moduleDocs (fingerprint := "10531458260136521221")
 :::
 
-:::readable MojoGrimoire.Elab.envAfter (fingerprint := "3023937792142485577")
+:::readable MojoGrimoire.Elab.envAfter (fingerprint := "16266678237180091601")
 *Definition: the types after a statement.* The types of the variables
 after a statement, which a declaration or a `ref` binding extends.
 :::
@@ -49,7 +49,7 @@ temporaries are recorded the last made first, and declared in the order
 they are made.
 :::
 
-:::readable MojoGrimoire.Elab.tempDecls MojoGrimoire.Elab.withTemps MojoGrimoire.Elab.tempStmt MojoGrimoire.Elab.tempBlock (fingerprint := "10517432367083144952")
+:::readable MojoGrimoire.Elab.tempDecls MojoGrimoire.Elab.withTemps MojoGrimoire.Elab.tempStmt MojoGrimoire.Elab.tempBlock (fingerprint := "12281927694340145444")
 *Definition: naming the temporaries of a body.* Each statement is preceded,
 in its own block, by the declarations with no value of the hidden variables
 of the temporaries in its expressions, in the order they are made. That

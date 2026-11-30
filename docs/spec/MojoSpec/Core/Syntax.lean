@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Places, expressions and statements: readable blocks" =>
 
-:::moduleDocs (fingerprint := "7217271212720065453")
+:::moduleDocs (fingerprint := "5116661614435659382")
 :::
 
 :::readable MojoGrimoire.Core.Place MojoGrimoire.Core.Expr (fingerprint := "12283163437355674375")
@@ -90,7 +90,7 @@ Here $`n` is an integer, $`b` a boolean and $`s` a string literal.
   program contains it either: elaboration inserts it.
 :::
 
-:::readable MojoGrimoire.Core.Stmt (fingerprint := "14081413901527619483")
+:::readable MojoGrimoire.Core.Stmt (fingerprint := "15496532392399366440")
 *Definition: statements.* A statement $`s` is one of the following, where a
 block $`s^*` is a sequence of statements:
 
@@ -101,6 +101,7 @@ decl       \mathsf{var}~x : t~(= e)^?
 refDecl    \mathsf{ref}~x = e
 assign     p = e
 expr       e
+discard    \_ = e
 print      \mathsf{print}(e^*)
 ifElse     \mathsf{if}~e : s^*~\mathsf{else} : s^*
 whileLoop  \mathsf{while}~e : s^*
@@ -112,6 +113,9 @@ An $`\mathsf{if}` with no $`\mathsf{else}` has an empty else block. The Lean
 calls the declaration `decl`, the loop `whileLoop` and the return `ret`.
 $`\mathsf{ref}~x = e` binds $`x` to the location that $`e` names, a place
 or a call that returns a reference, so that $`x` is another name for it.
+$`\_ = e` evaluates $`e` and discards it (#250): a place, or a call that
+returns a reference, is only located, neither copied nor moved, and any
+other value is destroyed after the values that its operation last uses.
 
 $`\mathsf{drop}~p` destroys the value in $`p`. No Mojo program contains it:
 Mojo destroys each value as soon as possible, after its last use, and

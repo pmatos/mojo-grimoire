@@ -79,14 +79,18 @@ when `e` is absent. `ifElse` and `whileLoop` hold blocks, sequences of
 statements; an `if` with no `else` has an empty else block. `ret` is
 `return`, with or without a value. `refDecl x e` is Mojo's `ref x = e`,
 which binds `x` to the location that `e` names: a place, or a call that
-returns a reference. `drop p` destroys the value in `p`; only elaboration
-inserts it. -/
+returns a reference. `discard e` is Mojo's `_ = e`: it evaluates `e` and
+destroys the value it gives, if any, after the values that its operation
+last uses; a place, or a call that returns a reference, is
+only located, neither copied nor moved (#250). `drop p` destroys the value
+in `p`; only elaboration inserts it. -/
 inductive Stmt where
   | pass
   | decl (name : Name) (ty : Ty) (init : Option Expr)
   | refDecl (name : Name) (target : Expr)
   | assign (target : Place) (value : Expr)
   | expr (e : Expr)
+  | discard (e : Expr)
   | print (args : List Expr)
   | ifElse (cond : Expr) (thenBlock elseBlock : List Stmt)
   | whileLoop (cond : Expr) (body : List Stmt)
