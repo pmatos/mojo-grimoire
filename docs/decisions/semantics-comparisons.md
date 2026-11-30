@@ -25,7 +25,8 @@ it to lists. Part 1 of #166 and #185 model the element types `Int`,
   `bump` changed. A value whose last use is the comparison is destroyed
   once it is done, as for a `read` argument. A bare `p^` operand is
   borrowed, not moved (#84): the compiler warns that the transfer has no
-  effect, and `p` stays usable, in any expression or condition. So
+  effect, and `p` stays usable, in any expression or condition. On the
+  left of `==` it is written `(p^)`, since `p^ == x` is XOR. So
   `while ab^ < [True, True] and t:` runs, and the condition's next run
   finds `ab` there (#272); `print([[1], [2]] == a^)` then `print(a[0])`
   runs too. `p^` must still be a value that the function could transfer:

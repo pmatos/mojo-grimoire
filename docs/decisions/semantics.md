@@ -132,11 +132,14 @@ two disagree, the model follows the compiler.
   too (#84): the compiler warns that the transfer has no effect, and `p`
   stays usable. That is either operand of an array's or a list's
   comparison, and of a struct's method whose parameter for it, `self` or
-  `other`, is `read` or `ref`, in any expression or condition. One passed
+  `other`, is `read` or `ref`, in any expression or condition. `p^ == x`
+  is XOR followed by a prefix `==`, outside the subset as the compiler
+  rejects it, so on the left of `==` the operand is `(p^)`. One passed
   to a `var` parameter moves the value. A bare `p^` elsewhere, passed to a
-  `read`, `ref` or `mut` parameter of a call, as a method's `self`, to
-  `print` or `len`, or as a `__bool__` operand of `and`, `or` and `not`,
-  still moves; the rest of #84 covers those.
+  `read` or `ref` parameter of a call, as a method's `self`, to `print` or
+  `len`, or as a `__bool__` operand of `and`, `or` and `not`, still
+  moves, and one passed `mut` is `immutablePlace` (below); the rest of
+  #84 covers those.
 - A temporary passed `mut` is `immutablePlace`, as the compiler reports
   it, a value that may not change (#81): a literal, a call's result, a
   construction, an operation, `p^` of a value the function owns, a call
