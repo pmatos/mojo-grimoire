@@ -236,7 +236,13 @@ is: `t < u` may give an `Int`.
   change, whatever the convention of the method's `self`
   (`immutablePlace`), which the compiler checks once it has typed the
   destination's indices, before it looks the method up or checks `e`. On any other type, `p op= e` is `p = p op e`,
-  with no reflected method.
+  with no reflected method, and its destination is checked first, as an
+  assignment's is: a destination that may not change is `immutablePlace`
+  before any error of `e`, as the compiler reports it on every type
+  (#204, `rejected/in_place_immutable_*`).
+- A call that misses an argument is `arityMismatch` before a misfit of
+  the others, as the compiler reports it (#201,
+  [the order inside a call](semantics-error-order.md#the-order-inside-a-call)).
 - A call `f(…)` of a variable or a parameter `f` whose struct declares
   `__call__` calls it. The variable hides a function, `len`, `range`,
   `print` or a struct of its name, also as `print(…)` on a line of its
@@ -263,11 +269,8 @@ Each of these keeps the result the model gave before #191:
   operand beside a struct, which the compiler accepts (#179, #187).
 - The order of the compiler's passes across a call
   ([semantics-error-order.md](semantics-error-order.md#calls-and-initializers)).
-- The order in which a call's temporaries are destroyed (#199), an
-  in-place method whose result is not `None` (#200), a missing argument
-  reported before a misfit of the others (#201), and the destination of
-  `p op= e` on a type that is not a struct, which the model checks after
-  `e` (#204).
+- The order in which a call's temporaries are destroyed (#199) and an
+  in-place method whose result is not `None` (#200).
 - `+` and `*` of lists, which the compiler's `List` declares (#188). The
   model types them as `Int` arithmetic, a type mismatch, but passes
   their operands as the compiler does: the list on the left is read by
