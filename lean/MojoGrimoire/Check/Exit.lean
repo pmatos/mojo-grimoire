@@ -24,7 +24,9 @@ that can reach its end must leave initialized every part that was
 initialized before the loop, and may not leave a field moved out that was
 initialized before the loop and not moved out, or its next iteration would
 use a moved value: like Mojo, the checker reports that as a use of an
-uninitialized value.
+uninitialized value. Before the loop means before its condition, which
+runs again at the start of each iteration, so a part that the condition
+moves out must be assigned again by the body (#272).
 -/
 
 namespace MojoGrimoire.Check
@@ -142,10 +144,10 @@ def joinStates (a b : State) : State :=
            a.vars b.vars,
          stale := union a.stale b.stale, interior := union a.interior b.interior }
 
-/-- Rejects a loop whose body, from the state `before`, ends in the state
-`after` with a part uninitialized that was initialized before, or with a
-part moved out that was initialized and not moved out before: the next
-iteration would use it uninitialized. A part uninitialized before the loop
+/-- Rejects a loop that, from the state `before` its condition, ends its
+body in the state `after` with a part uninitialized that was initialized
+before, or with a part moved out that was initialized and not moved out
+before: the next iteration would use it uninitialized. A part uninitialized before the loop
 may be assigned and moved out in each iteration. -/
 def checkLoop (before after : State) : CheckM Unit := flowCheck do
   if after.live then

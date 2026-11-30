@@ -160,9 +160,11 @@ the compiler's; where #185 changed the class, the bullet says so:
   is `implicitCopy`, and an uninitialized read is `uninitializedUse`, as
   the compiler says.
 - A transfer in a loop's condition, `while a^ < [1, 3] and t:`, which the
-  compiler borrows and the model moves: the second check of the condition
-  is stuck at run time (#84). `while ab^ < [True, True] and t:`, with
-  `ab` an array of `Bool`s, takes that form with part 2. So does a
+  compiler borrows and the model moves (#84): since the condition runs
+  again, the model rejects it as `uninitializedUse`, as it does any loop
+  whose body does not assign again what its condition moves out (#272).
+  `while ab^ < [True, True] and t:`, with `ab` an array of `Bool`s, takes
+  that form with part 2. So does a
   transferred operand read later: `print([[1], [2]] == a^)` then
   `print(a[0])` runs on the compiler, which borrows `a`, and is
   `uninitializedUse` with part 2, where `main` gave `typeMismatch` (#84).

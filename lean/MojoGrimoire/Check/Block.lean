@@ -28,21 +28,23 @@ def checkStmt (prog : Program) (sig : FunDecl) (s : Stmt) : CheckM Unit :=
     checkScope prog sig elseBlock
     restoreKeeping (joinStates s1 (← get))
   | .whileLoop c body => do
+    let pre ← get
     checkCond prog c
     let s0 ← get
     checkScope prog sig body
     let s1 ← get
-    checkLoop s0 s1
-    let head := if s1.live then { s0 with vars := List.zipWith joinMay s0.vars s1.vars,
-                                          stale := union s0.stale s1.stale,
-                                          interior := union s0.interior s1.interior } else s0
-    if head != s0 then
+    checkLoop pre s1
+    let head := { pre with vars := List.zipWith joinMay pre.vars s1.vars,
+                           stale := union pre.stale s1.stale,
+                           interior := union pre.interior s1.interior }
+    if s1.live && head != pre then
       set head
       checkCond prog c
+      let c1 ← get
       checkScope prog sig body
       let s2 ← get
-      set (if s2.live then { head with vars := List.zipWith joinMay head.vars s2.vars } else head)
-    else set head
+      set (if s2.live then { c1 with vars := List.zipWith joinMay c1.vars s2.vars } else c1)
+    else set s0
     modify fun s => { s with events := s1.events }
   | s => checkSimple prog sig s
 

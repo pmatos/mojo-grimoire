@@ -89,7 +89,9 @@ joins $`M`, $`H`, $`T` and $`P` the same way, as described below.
 *Rule: loops.* A loop body that can reach its end must leave initialized
 every part that was initialized before the loop, and may not add to $`M` a
 part that was initialized before it, or its next iteration would use a
-moved value. A part uninitialized before the loop may be assigned and
+moved value. Before the loop is before its test, which runs again at the
+start of the next iteration, so a part the test moves out must be
+assigned again by the body (#272). A part uninitialized before the loop may be assigned and
 moved out in each iteration. As Mojo does, the
 checker reports such a part as a use of an uninitialized value.
 The check is the flow phase's.

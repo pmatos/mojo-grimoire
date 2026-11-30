@@ -18,8 +18,9 @@ destroyed:
   that assignment destroys or consumes the old value, as in
   `s = s^.consume()`;
 - at the start of a branch of an `if` that does not use it, when the test
-  or the other branch does;
-- right after a loop that uses it, since the next iteration might use it;
+  or the other branch does, and likewise at the start of a loop's body
+  that does not use it, or right after the loop, when its test or the
+  other path does (#272);
 - at the start of a function body, for a `var` parameter the body never
   uses.
 
@@ -121,8 +122,11 @@ def elabStmt (ctx : Ctx) (s : Stmt) (after : List Place) : List Stmt :=
       (drops ctx.owned (diff avail lb) ++ elabBlock ctx b after)]
   | .whileLoop c body =>
     let head := diff (liveStmt sl (.whileLoop c body) after) (tempsIn c)
-    .whileLoop (elabExpr ctx false c head).out (elabBlock ctx body head) ::
-      drops ctx.owned (diff head (after ++ consumedIn ctx c))
+    let inBody := liveBlock sl body head
+    let c' := elabExpr ctx false c (union inBody after)
+    let avail := diff (diff head (moves sl c)) (c'.dropped ++ consumedIn ctx c)
+    .whileLoop c'.out (drops ctx.owned (diff avail inBody) ++ elabBlock ctx body head) ::
+      drops ctx.owned (diff avail after)
   | .ret value => [.ret (value.map (elabReturn ctx))]
   | .pass => [.pass]
   | .drop p => [.drop p]
