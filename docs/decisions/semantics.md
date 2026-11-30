@@ -189,7 +189,9 @@ two disagree, the model follows the compiler.
   so it copies nothing: a list may be printed from a `read` parameter or a
   `ref` binding. A struct, or a list or an array of
   structs, is rejected as `notPrintable`, as the compiler rejects a value
-  that does not conform to `Writable`.
+  that does not conform to `Writable`. A function or a struct of the
+  program named `print` hides it, as a variable of that name does, and
+  `print(…)` is then a call of it (#244).
 - `return x` moves a variable the function owns. Any other returned place
   is copied implicitly, so it must be implicitly copyable.
 - At every return, explicit or implicit, a `mut` parameter and the `self`
