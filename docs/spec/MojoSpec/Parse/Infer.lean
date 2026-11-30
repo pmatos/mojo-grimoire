@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Type inference: readable blocks" =>
 
-:::moduleDocs (fingerprint := "2044840157824065735")
+:::moduleDocs (fingerprint := "6417512435288903289")
 :::
 
 :::readable MojoGrimoire.Parse.eagerValue (fingerprint := "17332285368980072941")
@@ -23,7 +23,7 @@ in $`i`, as the compiler does: a subscript read late there is a call of
 its getter as a method (#191).
 :::
 
-:::readable MojoGrimoire.Parse.inferTarget MojoGrimoire.Parse.inferStmt MojoGrimoire.Parse.inferBlock (fingerprint := "16392578501341609014")
+:::readable MojoGrimoire.Parse.inferTarget MojoGrimoire.Parse.inferStmt MojoGrimoire.Parse.inferBlock (fingerprint := "1108406297765446336")
 *Definition: statements.* `var x = e` declares $`x` with the type of $`e`,
 $`\mathsf{None}` for a call that returns nothing (#131),
 and `ref x = e` binds $`x` with the type of $`e`; $`x` may change what

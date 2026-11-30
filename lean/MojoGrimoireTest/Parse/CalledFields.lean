@@ -28,15 +28,22 @@ private def withST (ty : String) (ms : List String) (rest : List String) : List 
   ["@fieldwise_init", "struct T(Movable):", "    var n: Int"] ++ ms.map ("    " ++ ·) ++
     ["@fieldwise_init", "struct S(Movable):", s!"    var x: {ty}", "    var t: T"] ++ rest
 
-/-- The outcome of `main`, whose body is `body`, beside `withST`'s structs. -/
-private def outcome (ty : String) (ms body : List String) : Option Outcome :=
-  runLines (withST ty ms (["def main():"] ++ body.map ("    " ++ ·)))
+/-- The lines of `main`, whose body is `body`. -/
+private def mainOf (body : List String) : List String :=
+  ["def main():"] ++ body.map ("    " ++ ·)
 
-private def rejects (ty : String) (body : List String) (e : CheckError) : Bool :=
-  outcome ty [] body == some (.rejected ⟨"main", e⟩)
+/-- Whether the function `fn` of the program `rest`, beside `withST`'s
+structs, is rejected with the error `e`. -/
+private def rejectsIn (rest : List String) (e : CheckError) (ty : String := "Int")
+    (ms : List String := []) (fn : String := "main") : Bool :=
+  runLines (withST ty ms rest) == some (.rejected ⟨fn, e⟩)
+
+private def rejects (ty : String) (body : List String) (e : CheckError)
+    (ms : List String := []) : Bool :=
+  rejectsIn (mainOf body) e ty ms
 
 private def prints (ms body out : List String) : Bool :=
-  outcome "Int" ms body == some (.finished out)
+  runLines (withST "Int" ms (mainOf body)) == some (.finished out)
 
 -- A field of each type lacks `__call__`, a struct with no `__call__` too.
 #guard rejects "Int" ["var s = S(1, T(2))", "print(s.x())"] (.missingMethod .int "__call__")
@@ -46,7 +53,7 @@ private def prints (ms body out : List String) : Bool :=
 #guard rejects "Array[Int, 2]" ["var s = S([1, 2], T(2))", "print(s.x())"]
   (.missingMethod (.array .int 2) "__call__")
 #guard rejects "Int" ["var s = S(1, T(2))", "print(s.t(1))"] (.missingMethod (.struct "T") "__call__")
--- A nested field, and a receiver that is an element.
+-- A nested field.
 #guard rejects "Int" ["var s = S(1, T(2))", "print(s.t.n(1, 2))"] (.missingMethod .int "__call__")
 -- An argument's own error comes first; its flow errors, and the
 -- receiver's, come after.
@@ -73,12 +80,22 @@ private def call : List String := ["def __call__(self, k: Int) -> Int:", "    re
 #guard prints call ["var s = S(1, T(4))", "print(s.t(s.t.n) + s.t(1))"] ["13"]
 #guard prints ["def __call__(mut self, k: Int):", "    self.n += k"]
   ["var s = S(1, T(4))", "s.t(3)", "s.t(2)", "print(s.t.n)"] ["9"]
-#guard outcome "Int" call ["var s = S(1, T(4))", "print(s.t(True))"] ==
-  some (.rejected ⟨"main", .typeMismatch .int .bool⟩)
-#guard outcome "Int" call ["var s = S(1, T(4))", "print(s.t(1, 2))"] ==
-  some (.rejected ⟨"main", .arityMismatch "T.__call__" 2 3⟩)
-#guard runLines (withST "Int" ["def __call__(mut self, k: Int):", "    self.n += k"]
-  ["def g(s: S):", "    s.t(3)", "def main():", "    g(S(1, T(4)))"]) ==
-  some (.rejected ⟨"g", .immutablePlace (.field (.var "s") "t")⟩)
+#guard rejects "Int" ["var s = S(1, T(4))", "print(s.t(True))"] (.typeMismatch .int .bool) call
+#guard rejects "Int" ["var s = S(1, T(4))", "print(s.t(1, 2))"]
+  (.arityMismatch "T.__call__" 2 3) call
+#guard rejectsIn (["def g(s: S):", "    s.t(3)"] ++ mainOf ["g(S(1, T(4)))"])
+  (.immutablePlace (.field (.var "s") "t")) (ms := ["def __call__(mut self, k: Int):", "    self.n += k"])
+  (fn := "g")
+
+-- `p.copy()` calls a field `copy` of a `Movable` struct.
+private def copyField (ty : String) (ms body : List String) : List String :=
+  ["@fieldwise_init", "struct T(Movable):", "    var n: Int"] ++ ms.map ("    " ++ ·) ++
+    ["@fieldwise_init", "struct C(Movable):", s!"    var copy: {ty}"] ++ mainOf body
+#guard runLines (copyField "Int" [] ["var c = C(1)", "print(c.copy())"]) ==
+  some (.rejected ⟨"main", .missingMethod .int "__call__"⟩)
+#guard runLines (copyField "Int" [] ["var c: C", "print(c.copy())"]) ==
+  some (.rejected ⟨"main", .missingMethod .int "__call__"⟩)
+#guard runLines (copyField "T" ["def __call__(self) -> Int:", "    return self.n + 1"]
+  ["var c = C(T(1))", "print(c.copy())"]) == some (.finished ["2"])
 
 end MojoGrimoireTest.Parse.CalledFields

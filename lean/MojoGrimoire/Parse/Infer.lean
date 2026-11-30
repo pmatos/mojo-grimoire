@@ -84,8 +84,7 @@ def inferStmt (prog : Program) (result : Ty) (env : TyEnv) : Stmt → Stmt × Ty
   | .print args =>
     match declaredMethod prog (env.lookup "print") "__call__" with
     | some (s, fd) =>
-      (.expr (.call (methodCallee s "__call__") (.place (.var "print") :: inferArgs prog env fd.params.tail args)),
-        env)
+      (.expr (callOfCallable s fd (.var "print") (inferArgs prog env fd.params.tail args)).1, env)
     | none => (.print ((inferList prog env [] args).map (·.1)), env)
   | .ifElse c a b =>
     (.ifElse (inferExpr prog env .unknown c).1 (inferBlock prog result env a)

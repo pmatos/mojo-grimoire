@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Type inference in expressions: readable blocks" =>
 
-:::moduleDocs (fingerprint := "4678038920061640826")
+:::moduleDocs (fingerprint := "6158921673082049938")
 :::
 
 :::readable MojoGrimoire.Parse.literalArg (fingerprint := "17348771588951125540")
@@ -35,7 +35,7 @@ type, as an empty literal, the literal stays open and nothing is
 expected of the others.
 :::
 
-:::readable MojoGrimoire.Parse.inferPlace MojoGrimoire.Parse.inferExpr MojoGrimoire.Parse.inferArgs MojoGrimoire.Parse.inferArg MojoGrimoire.Parse.inferLenArgs MojoGrimoire.Parse.inferLenLiteral MojoGrimoire.Parse.inferList (fingerprint := "15340981053920057381")
+:::readable MojoGrimoire.Parse.inferPlace MojoGrimoire.Parse.inferExpr MojoGrimoire.Parse.inferArgs MojoGrimoire.Parse.inferArg MojoGrimoire.Parse.inferLenArgs MojoGrimoire.Parse.inferLenLiteral MojoGrimoire.Parse.inferList (fingerprint := "12737205442885313433")
 *Definition: the types of places and expressions.* A variable has its
 declared type, a field the type its struct declares, and an element the
 element type of its list or array, or $`\mathsf{Int}` for the element of
@@ -60,7 +60,9 @@ follows no signature and has no type, so that the checker rejects it
 $`p.m(e^*)` whose receiver's struct has no method $`m` but a field $`m`
 whose struct declares `__call__` is a call of that `__call__` on the
 place $`p.m`, its arguments inferred against the method's parameters
-after `self` (#196). An operator, a
+after `self` (#196), and a method call otherwise. So is `p.copy()` when
+$`p`'s struct has a field `copy`. Each call of a `__call__` is built by
+`callOfCallable`. An operator, a
 subscript read as a value and a call whose operand is a struct that
 declares the method are calls of the method that `chooseBinary` and
 `declaredMethod` pick, with the type of its result: a subscript calls

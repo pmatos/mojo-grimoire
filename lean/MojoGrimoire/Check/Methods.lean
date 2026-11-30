@@ -331,15 +331,19 @@ never reaches it: inference makes the call one of the method (#191). -/
 def rejectCalledVar (prog : Program) (f : Name) (typing : CheckM Unit) : CheckM Unit := do
   rejectMisfit (lacks prog "__call__" ((← findVar f).map (·.ty))) typing
 
-/-- Rejects a call `p.m(…)` of the field `m` of a value of type `t`, when
-`t` has no method `m` called with `n` arguments and the field's type has
-no `__call__`, once `typing` has typed the call's arguments: the compiler
-finds the field, and types the arguments before it looks up `__call__`
+/-- The signature of the method `m` called with `n` arguments on a value
+of type `t` (`methodSig`). When `t` has no such method but a field `m`,
+the call is one of the field: its type has no `__call__`, which is
+`missingMethod` once `typing` has typed the call's arguments, since the
+compiler finds the field and types them before it looks up `__call__`
 (#196). A field whose struct type declares `__call__` never reaches it:
 inference makes the call one of the method. -/
-def rejectCalledField (prog : Program) (t : Ty) (m : Name) (n : Nat) (typing : CheckM Unit) :
-    CheckM Unit :=
-  if (methodSig prog t m n).toOption.isSome then pure ()
-  else rejectMisfit (lacks prog "__call__" (fieldOf prog t m).toOption) typing
+def calledMethodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) (typing : CheckM Unit) :
+    CheckM Signature :=
+  match methodSig prog t m n with
+  | .ok sig => pure sig
+  | .error err => do
+    rejectMisfit (lacks prog "__call__" (fieldOf prog t m).toOption) typing
+    throw err
 
 end MojoGrimoire.Check

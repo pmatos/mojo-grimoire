@@ -114,6 +114,11 @@ def declaredMethod (prog : Program) (t : Option Ty) (m : Name) : Option (Name ×
   | some (.struct s) => ((findStruct prog s).bind (findMethod · m)).map (s, ·)
   | _ => none
 
+/-- The call of the `__call__` method `fd` of the struct `s` on the place
+`q`, with the other arguments `args`, and the method's result. -/
+def callOfCallable (s : Name) (fd : FunDecl) (q : Place) (args : List Expr) : Expr × Option Ty :=
+  (.call (methodCallee s "__call__") (.place q :: args), some fd.result)
+
 /-- The in-place method that `p op= e` calls. -/
 def inPlaceMethod : BinOp → Name
   | .sub => "__isub__"

@@ -215,6 +215,8 @@ two disagree, the model follows the compiler.
   type, is one class, `unknownAttribute`, named with the type's name: the
   compiler reports both as "has no attribute" (#42,
   [conformance-classes.md](conformance-classes.md#unknown-fields-and-methods)).
+  A method call whose name is a field of the receiver's struct is a call
+  of that field instead (#196), as below.
 - An initialization whose arguments fit no initializer is one class,
   `noMatchingInit`, however they misfit: a construction `S(…)` with a
   wrong number of arguments, a wrong one, or a value passed to a `mut`
@@ -236,11 +238,12 @@ two disagree, the model follows the compiler.
   called. Within its scope a variable or a parameter hides, in a call, a
   function, `len`, `range`, `print` or a struct of its name, also before
   it is initialized (#176), and calls the struct's `__call__` when it
-  declares one. A method call `p.f(…)` whose receiver's struct has no
-  method `f` but a field `f` calls the field the same way: the field's
-  struct's `__call__`, on the place `p.f`, or `missingMethod` of the
-  field's type and `__call__` once the arguments are typed (#196). In a type, it hides a type of its name: `valueAsType`
-  (#193). An operator or a
+  declares one. In a type, it hides a type of its name: `valueAsType`
+  (#193). A method call `p.f(…)` whose receiver's struct has no method
+  `f` but a field `f` calls the field as a variable is called: the
+  field's struct's `__call__`, on the place `p.f`, or `missingMethod` of
+  the field's type and `__call__` once the arguments are typed; `p.copy()`
+  too, when the struct has a field `copy` (#196). An operator or a
   call on a struct calls the method it declares
   ([semantics-operators.md](semantics-operators.md), #191); operator
   methods that a trait supplies are not yet modelled (#194). The checker finds a missing method from the

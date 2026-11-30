@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Methods: readable blocks" =>
 
-:::moduleDocs (fingerprint := "6708841605886336741")
+:::moduleDocs (fingerprint := "16152496408278054352")
 :::
 
 :::readable MojoGrimoire.Check.binaryMethod MojoGrimoire.Check.reflectedMethod MojoGrimoire.Check.unaryMethod (fingerprint := "14078108206647463870")
@@ -183,15 +183,16 @@ struct type declares `__call__` never reaches this rule: inference makes
 the call one of the method (#191).
 :::
 
-:::readable MojoGrimoire.Check.rejectCalledField (fingerprint := "11860375834124973590")
-*Rule: a called field.* A method call $`p.m(e^*)` whose receiver's type
-has no method $`m` called with that many arguments, but has a field
-$`m`, calls the field: when the field's type has no `__call__`, it is
-`missingMethod` of that type and `__call__`, once the arguments are
-typed, since the compiler finds the field and types them before it looks
-up `__call__` (#196). A field whose struct type declares `__call__` never
-reaches this rule: inference makes the call one of the method, on the
-place $`p.m`.
+:::readable MojoGrimoire.Check.calledMethodSig (fingerprint := "821482626723423555")
+*Rule: a called field.* A method call $`p.m(e^*)` has the signature of
+the method $`m` of its receiver's type (`methodSig`). When the type has
+no such method but a field $`m`, the call is one of the field: when the
+field's type has no `__call__`, it is `missingMethod` of that type and
+`__call__`, once the arguments are typed, since the compiler finds the
+field and types them before it looks up `__call__` (#196). Otherwise the
+error of `methodSig` stands. A field whose struct type declares
+`__call__` never reaches this rule: inference makes the call one of the
+method, on the place $`p.m`.
 :::
 
 :::readable MojoGrimoire.Check.requireInPlace (fingerprint := "547376665106534574")
