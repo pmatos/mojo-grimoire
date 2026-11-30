@@ -174,8 +174,8 @@ theorem stripBlock_elabStmt (ctx : Ctx) (s : Stmt) (after : List Place) :
     simp [elabStmt, stripBlock, stripStmt, stripBlock_append, stripBlock_drops,
       stripBlock_elabBlock, stripExpr_elabExpr]
   | .whileLoop c body =>
-    simp [elabStmt, stripBlock, stripStmt, stripBlock_drops, stripBlock_elabBlock,
-      stripExpr_elabExpr]
+    simp [elabStmt, stripBlock, stripStmt, stripBlock_append, stripBlock_drops,
+      stripBlock_elabBlock, stripExpr_elabExpr]
   | .ret value =>
     cases value <;> simp [elabStmt, stripBlock, stripStmt, stripExpr_elabReturn]
   | .pass | .drop _ => simp [elabStmt, stripBlock, stripStmt]

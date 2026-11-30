@@ -30,9 +30,10 @@ of statements, and a condition needs a $`\mathsf{Bool}`.
   body leaves; when that adds anything, the condition and the body are
   checked once more from it. After the loop, which may have run any number
   of times, the state is the one after that second check of the
-  condition, with $`M`, $`H`, $`T` and $`P` of the second check of the
-  body joined in too; when nothing was added, it is the state after the
-  first check of the condition.
+  condition, with $`M`, $`H`, $`T` and $`P` joined with those of the
+  second check of the body when it can reach its end. When nothing was
+  added, or the first check of the body cannot reach its end, it is the
+  state after the first check of the condition.
 
 A block checks its statements in order, and the changes recorded for
 operands start afresh with each statement. What the instantiation phase records in a

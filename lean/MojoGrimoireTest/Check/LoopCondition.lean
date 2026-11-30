@@ -6,9 +6,9 @@ Tests of a `while` loop whose condition moves a value out (#272). The
 condition runs again at the start of each iteration, so the body must
 assign the value again before it ends, or the next test reads a moved
 value: the compiler rejects that as a use of an uninitialized value. A
-body that does assign it again runs, and after the loop the value is
-destroyed when the condition did not move it, as when `i < 2` ends
-`i < 2 and r^.take()`. Each expected outcome is the compiler's. The
+body that does assign it again runs, and the value is destroyed in the
+test when `and` or `or` skips the operand that moves it, as when `i < 2`
+ends `i < 2 and r^.take()`. Each expected outcome is the compiler's. The
 programs are parsed from text, one line per string, after the shared
 declarations.
 -/
@@ -79,10 +79,17 @@ private def a : Place := .var "a"
   some (.finished ["check 1", "drop 1", "check 2", "drop 2", "check 3", "drop 3", "2"])
 
 -- `i < 2` ends the loop without running `a^.take()`: `a` holds a value,
--- destroyed right after the loop.
+-- destroyed in the test, where `and` skips the call.
 #guard inMain ["    var a = Res(1, True)", "    var i = 0", "    while i < 2 and a^.take():",
     "        a = Res(2 + i, True)", "        i += 1", "    print(i)"] ==
   some (.finished ["take 1", "drop 1", "take 2", "drop 2", "drop 3", "2"])
+
+-- `i < 2` skips `check(a^)`: `a`, which the body assigns again before any
+-- use, dies in the test, before the body runs.
+#guard inMain ["    var a = Res(1, False)", "    var i = 0", "    while i < 2 or check(a^):",
+    "        print(\"body\", i)", "        a = Res(10 + i, False)", "        i += 1",
+    "    print(\"after\", i)"] ==
+  some (.finished ["drop 1", "body 0", "drop 10", "body 1", "check 11", "drop 11", "after 2"])
 
 -- `a^.take()` ends the loop: `a` was consumed, and is not destroyed again.
 #guard inMain ["    var a = Res(1, True)", "    var i = 0", "    while a^.take():",

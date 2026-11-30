@@ -1,0 +1,16 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "peek 1",
+    "drop 1",
+    "body 0",
+    "peek 10",
+    "drop 10",
+    "body 1",
+    "peek 11",
+    "drop 11",
+    "after 2"
+  ],
+  "class": null,
+  "diagnostic": null
+}

@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "ASAP elaboration: readable blocks" =>
 
-:::moduleDocs (fingerprint := "17669138584764180233")
+:::moduleDocs (fingerprint := "10971809011854230823")
 :::
 
 :::readable MojoGrimoire.Elab.elabPrintOps MojoGrimoire.Elab.elabPrintArgs (fingerprint := "17802690047684658857")
@@ -30,7 +30,7 @@ getters before it, and what the later operands use, live as its arguments
 are evaluated (#191).
 :::
 
-:::readable MojoGrimoire.Elab.elabReturn MojoGrimoire.Elab.elabStmt MojoGrimoire.Elab.elabBlock (fingerprint := "3895623043300238236")
+:::readable MojoGrimoire.Elab.elabReturn MojoGrimoire.Elab.elabStmt MojoGrimoire.Elab.elabBlock (fingerprint := "7841272523288200902")
 *Definition: elaboration.* Given the slots live after a statement:
 
 - a simple statement's expressions are elaborated, and the statement is
@@ -43,14 +43,17 @@ are evaluated (#191).
   either branch live after it, and each branch starts with the drops of
   the slots live before the `if` that the test neither moves, destroys nor
   consumes and that are not live at the start of the branch;
-- a `while` loop is followed by the drops of the slots live at its head
-  that are dead after it, even those its test may consume, since a test
-  such as `i < 2 and y^.m()` consumes `y` only on some runs, and a drop
-  of a value moved away destroys nothing (#272); its body is elaborated with the slots live at
-  its head live at its end, since the next iteration may use them. Its test
-  is elaborated with the slots live at the head live after it. Every slot
-  it uses is live there, so the test destroys only the temporaries it
-  makes, each time it runs; they are not live at the head (`tempsIn`);
+- the test of a `while` loop is elaborated with the slots live at the
+  start of its body or after the loop live after it, as an `if` test is,
+  so a value whose last use is in the test dies there, also when `and` or
+  `or` skips the operand that uses it (#272). The body starts with the
+  drops of the slots live after the test that are not live at its start,
+  and the loop is followed by the drops of those that are dead after it.
+  The body is elaborated with the slots live at the loop's head live at
+  its end, since the next iteration may use them. Each time the test
+  runs, it destroys the temporaries it makes, which are not live at the
+  head (`tempsIn`), and the values it last uses on both paths, such as one
+  that the body assigns again before any use;
 - a `return` gets no drops of its own: its value is elaborated with
   nothing live after it, and returning destroys whatever is still alive.
   When the value is a call that returns a reference, the owned slots it
