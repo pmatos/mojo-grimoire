@@ -80,7 +80,7 @@ def lateCall (prog : Program) : Expr → CheckM Bool
       fun _ => pure none
     let some ⟨_, params, _, some os, _⟩ := sig | pure false
     lateArgs prog os params args
-  | .withDrops e _ _ => lateCall prog e
+  | .withDrops e _ _ _ => lateCall prog e
   | _ => pure false
 
 /-- Whether an argument among `args` passed to a parameter among `params`
@@ -118,7 +118,7 @@ def locOfAs (prog : Program) (strict : Bool) : Expr → CheckM (Option (List Pla
         pure (some (resolvePlace (← get).vars p ++ rest, passOn s.conv (← passedMutable p) && mr))
       else pure (some (rest, mr))
     | none => pure (some (rest, mr))
-  | .withDrops e _ _ => locOfAs prog strict e
+  | .withDrops e _ _ _ => locOfAs prog strict e
   | _ => pure none
 
 /-- The origins of the arguments `args` passed to the parameters among
@@ -148,7 +148,7 @@ def locOf (prog : Program) (e : Expr) : CheckM (Option (List Place × Bool)) := 
 expression that is no call. -/
 def calleeOf : Expr → Name
   | .call f _ | .method _ f _ => f
-  | .withDrops e _ _ => calleeOf e
+  | .withDrops e _ _ _ => calleeOf e
   | _ => ""
 
 /-- Whether the place `p` is reached through a reference that may point
@@ -174,7 +174,7 @@ def tempOrigin (prog : Program) (direct : Bool) : Expr → CheckM Bool
     let some ⟨self, params, _, some os, _⟩ := sig | pure direct
     if self.any (os.contains ·.name) && (← throughTemp p) then return true
     tempArgs prog direct os params args
-  | .withDrops e _ _ => tempOrigin prog direct e
+  | .withDrops e _ _ _ => tempOrigin prog direct e
   | _ => pure direct
 
 /-- Whether an argument among `args` passed to a parameter among `params`

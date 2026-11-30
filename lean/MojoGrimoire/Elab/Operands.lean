@@ -17,13 +17,15 @@ namespace MojoGrimoire.Elab
 open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- What elaboration knows inside a function: the program, its slots, the
-slots it owns in the order they die when several die at once, and the types
-of the variables declared so far. -/
+slots it owns in the order they die when several die at once, the types
+of the variables declared so far, and the slots of its parameters among
+those it owns. -/
 structure Ctx where
   prog : Program
   sl : Slots
   owned : List Place
   env : TyEnv
+  params : List Place
 
 /-- The slot that a call of the method `m` with `n` arguments on the
 receiver `p` consumes: `q`, when `p` is `q^`, `q` is a whole slot, and the
@@ -41,7 +43,7 @@ def consumedIn (ctx : Ctx) : Expr → List Place
   | .method p m args => union (consumedSlot ctx p m args.length) (consumedList ctx args)
   | .call _ args | .list _ args | .listInit _ args => consumedList ctx args
   | .binary _ a b => union (consumedIn ctx a) (consumedIn ctx b)
-  | .unary _ a | .withDrops a _ _ | .temp _ a => consumedIn ctx a
+  | .unary _ a | .withDrops a _ _ _ | .temp _ a => consumedIn ctx a
   | _ => []
 
 /-- The slots that the method calls in `es` consume. -/
@@ -120,9 +122,16 @@ def opDrops (owned : List Place) (direct : List (List Place × Bool)) (after : L
    owned.filter fun x => byRef.contains x && !after.contains x,
    union atLoad byVal)
 
-/-- The operation `e`, destroying `pre` once its operands are read and
-`post` once it is done; `e` itself when it destroys nothing. -/
-def withDropsOf (e : Expr) (pre post : List Place) : Expr :=
-  if pre.isEmpty && post.isEmpty then e else .withDrops e pre post
+/-- The values `post` that die once an operation is done, split into the
+parameters, which die before the temporaries that a call borrows, and the
+local variables, which die after them (#407). -/
+def splitPost (ctx : Ctx) (post : List Place) : List Place × List Place :=
+  (post.filter ctx.params.contains, post.filter (!ctx.params.contains ·))
+
+/-- The operation `e`, destroying `pre` once its operands are read, and
+`early` then `post` once it is done; `e` itself when it destroys
+nothing. -/
+def withDropsOf (e : Expr) (pre early post : List Place) : Expr :=
+  if pre.isEmpty && early.isEmpty && post.isEmpty then e else .withDrops e pre early post
 
 end MojoGrimoire.Elab

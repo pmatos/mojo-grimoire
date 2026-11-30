@@ -270,9 +270,9 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
     let args' : List Expr := (inferList prog env [] args).map (·.1)
     (.listInit u (match args' with | [.transfer p] => [.place (.transferred p)] | as => as),
       some (.list u))
-  | .withDrops e pre post =>
+  | .withDrops e pre early post =>
     let (e', t) := inferExpr prog env exp e
-    (.withDrops e' pre post, t)
+    (.withDrops e' pre early post, t)
   | .temp x e => let (e', t) := inferExpr prog env exp e; (.temp x e', t)
   termination_by e => (sizeOf e, 0)
 

@@ -44,7 +44,7 @@ def Expr.withSelf (s : Name) : Expr → Expr
   | .binary op a b => .binary op (Expr.withSelf s a) (Expr.withSelf s b)
   | .list t es => .list (Ty.withSelf s t) (Expr.listWithSelf s es)
   | .listInit u es => .listInit (Ty.withSelf s u) (Expr.listWithSelf s es)
-  | .withDrops e pre post => .withDrops (Expr.withSelf s e) pre post
+  | .withDrops e pre early post => .withDrops (Expr.withSelf s e) pre early post
   | e => e
 
 /-- The expressions `es` with `Self` replaced by `s` in their types. -/

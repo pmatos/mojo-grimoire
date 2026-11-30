@@ -13,10 +13,10 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Evaluation: readable blocks" =>
 
-:::moduleDocs (fingerprint := "13284793829538770139")
+:::moduleDocs (fingerprint := "12844202472098724686")
 :::
 
-:::readable MojoGrimoire.Interp.destroy MojoGrimoire.Interp.runBody MojoGrimoire.Interp.destroyOwned MojoGrimoire.Interp.placeRef MojoGrimoire.Interp.evalExpr MojoGrimoire.Interp.evalResult MojoGrimoire.Interp.dropAll MojoGrimoire.Interp.evalOperand MojoGrimoire.Interp.loadOperand MojoGrimoire.Interp.loadGetter MojoGrimoire.Interp.loadArgs MojoGrimoire.Interp.loadArg MojoGrimoire.Interp.evalLogic MojoGrimoire.Interp.evalArgs MojoGrimoire.Interp.callFun MojoGrimoire.Interp.evalCall MojoGrimoire.Interp.evalListArg MojoGrimoire.Interp.evalRef MojoGrimoire.Interp.execStmt MojoGrimoire.Interp.evalReturn MojoGrimoire.Interp.execBlock (fingerprint := "15075027824867757263")
+:::readable MojoGrimoire.Interp.destroy MojoGrimoire.Interp.runBody MojoGrimoire.Interp.destroyOwned MojoGrimoire.Interp.placeRef MojoGrimoire.Interp.evalExpr MojoGrimoire.Interp.evalResult MojoGrimoire.Interp.dropAll MojoGrimoire.Interp.evalOperand MojoGrimoire.Interp.loadOperand MojoGrimoire.Interp.loadGetter MojoGrimoire.Interp.loadArgs MojoGrimoire.Interp.loadArg MojoGrimoire.Interp.evalLogic MojoGrimoire.Interp.evalArgs MojoGrimoire.Interp.callFun MojoGrimoire.Interp.evalCall MojoGrimoire.Interp.evalListArg MojoGrimoire.Interp.evalRef MojoGrimoire.Interp.execStmt MojoGrimoire.Interp.evalReturn MojoGrimoire.Interp.execBlock (fingerprint := "17153595762562429306")
 *Definition: evaluation.* Every function below takes fuel and spends one
 unit at each step; with none left, the run stops with `outOfFuel`.
 
@@ -62,10 +62,12 @@ unit at each step; with none left, the run stops with `outOfFuel`.
   (`loadFirst`, #191); a list literal reads its
   elements in order. The operand of a unary operator, `and` or `or` is
   read at once.
-  $`\mathsf{drops}(e; p^*; q^*)` evaluates $`e`, destroying the values in
-  $`p^*` once a call's arguments are read, before it is made, and those in
-  $`q^*` once $`e` is done; for an operation that is not a call, both once
-  it is done. $`\mathsf{List}[u](e)` reads its argument as `len` reads its list, and
+  $`\mathsf{drops}(e; p^*; q^*; r^*)` evaluates $`e`, destroying the
+  values in $`p^*` once a call's arguments are read, before it is made,
+  those in $`q^*` once the callee returns, before the temporaries among
+  the arguments are destroyed, and those in $`r^*` once $`e` is done; for
+  an operation that is not a call, all three once it is done, in order
+  (#407). $`\mathsf{List}[u](e)` reads its argument as `len` reads its list, and
   is a list of the same elements: values are trees, so this copies each
   element; a temporary argument is destroyed first (#103).
   $`\mathsf{List}[u](e^+)` with more arguments, which the checker always
@@ -86,7 +88,8 @@ unit at each step; with none left, the run stops with `outOfFuel`.
   to any other parameter is $`e` passed by value, read when the call is
   made, into a temporary (#103); a subscript read late is read when the
   call is made, by value or into a temporary; temporaries are
-  destroyed after the call. A temporary that elaboration names,
+  destroyed after the call, once its caller has destroyed the values in
+  $`q^*` (#407). A temporary that elaboration names,
   $`\mathsf{temp}~x := e`, is not one of them: the value of $`e` is moved
   into the hidden variable $`x` (`fillTemp`), which is passed by
   reference and lives until elaboration drops it (#80). `append` adds a

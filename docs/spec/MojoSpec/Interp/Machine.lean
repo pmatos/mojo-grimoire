@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The machine: readable blocks" =>
 
-:::moduleDocs (fingerprint := "8245598095297354006")
+:::moduleDocs (fingerprint := "15954757828950091399")
 :::
 
 :::readable MojoGrimoire.Interp.Ref MojoGrimoire.Interp.Binding MojoGrimoire.Interp.Env (fingerprint := "10228878087589298434")
@@ -73,7 +73,7 @@ two lists, in their order. Negation wraps too, and `not` negates a
 $`\mathsf{Bool}`.
 :::
 
-:::readable MojoGrimoire.Interp.placeTy MojoGrimoire.Interp.refTy (fingerprint := "12753431865140941902")
+:::readable MojoGrimoire.Interp.placeTy MojoGrimoire.Interp.refTy (fingerprint := "16068041343808317163")
 *Definition: static types.* The static type of a place follows from its
 variable's type, through fields, list and array elements, and the element
 of an $`\mathsf{Int}`, which is the $`\mathsf{Int}` (#127); that of a

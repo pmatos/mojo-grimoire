@@ -8,7 +8,7 @@ place, or an element of a list or an array, whose index is an expression.
 Mojo's `p^.f` and `p^.m(…)` read a field of, or call a method on, the place
 `p` reached by a transfer, which the compiler borrows instead of moving: the
 place `transferred p`. So is a bare `p^` that the compiler borrows, such as
-an operand of a comparison that takes it by `read` (#84). Places are their own syntactic category because Mojo's argument
+an operand of a comparison that takes it by `read` or `ref` (#84). Places are their own syntactic category because Mojo's argument
 conventions pass some arguments as locations and others as values: a place
 used as an argument is passed as a reference when the parameter's convention
 is `read`, `mut` or `ref`, and read as a value otherwise.
@@ -52,9 +52,11 @@ new list of copies of its elements (#103), and with one that calls the
 standard library's `range`, the list of the range's `Int`s (#121); with
 more, the compiler rejects it (#46): no initializer of `List` takes its
 elements as arguments.
-`withDrops e pre post` performs the operation `e` and destroys the values
-in the places `pre` once its operands are read, before it is performed,
-and those in `post` once it is done; only elaboration inserts it. So does
+`withDrops e pre early post` performs the operation `e` and destroys the
+values in the places `pre` once its operands are read, before it is
+performed, those in `early` once it is done, before the temporaries that a
+call borrows are destroyed, and those in `post` after them; only
+elaboration inserts it. So does
 `temp x e`, a temporary origin argument of a call that returns a reference:
 it moves the value of `e` into the hidden variable `x` and is the place `x`,
 so that the temporary lives until the reference's last use (#80). -/
@@ -71,7 +73,7 @@ inductive Expr where
   | binary (op : BinOp) (lhs rhs : Expr)
   | list (ty : Ty) (elems : List Expr)
   | listInit (elem : Ty) (args : List Expr)
-  | withDrops (e : Expr) (pre post : List Place)
+  | withDrops (e : Expr) (pre early post : List Place)
   | temp (name : Name) (value : Expr)
 end
 

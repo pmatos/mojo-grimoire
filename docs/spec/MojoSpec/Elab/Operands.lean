@@ -13,13 +13,14 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "What an operation destroys: readable blocks" =>
 
-:::moduleDocs (fingerprint := "9929536457847720112")
+:::moduleDocs (fingerprint := "8132445936686417448")
 :::
 
-:::readable MojoGrimoire.Elab.Ctx MojoGrimoire.Elab.locOperand MojoGrimoire.Elab.directOf MojoGrimoire.Elab.opKeep MojoGrimoire.Elab.directArgs MojoGrimoire.Elab.placeUses MojoGrimoire.Elab.opDrops MojoGrimoire.Elab.withDropsOf (fingerprint := "16788260925323604352")
+:::readable MojoGrimoire.Elab.Ctx MojoGrimoire.Elab.locOperand MojoGrimoire.Elab.directOf MojoGrimoire.Elab.opKeep MojoGrimoire.Elab.directArgs MojoGrimoire.Elab.placeUses MojoGrimoire.Elab.opDrops MojoGrimoire.Elab.splitPost MojoGrimoire.Elab.withDropsOf (fingerprint := "16686716721800065075")
 *Definition: what an operation destroys.* Inside a function, elaboration
 knows the program, the slots, the slots the function owns in the order they
-die, and the types of the variables declared so far. An operation uses
+die, the types of the variables declared so far, and the slots of its
+parameters. An operation uses
 directly the slots of the places among its operands, and those their
 index expressions use, and, by reference, the slots that a call returning
 a reference passed by reference points into, so that they outlive it:
@@ -37,7 +38,9 @@ is called (`placeUses`). Its other operands
 are operations of their own. Given the slots live once it is done, the
 slots it uses by value and nowhere later die once its operands are read,
 in the order they are read; those it uses by reference and nowhere later
-die once it is done, in the order of the owned slots. Its operands are
+die once it is done, in the order of the owned slots: the parameters
+among them before the temporaries that a call borrows, and the local
+variables after them (`splitPost`, #407). Its operands are
 evaluated with those slots, and the ones it reads, live after them. An
 operation that destroys nothing is left unwrapped. An operand read once
 it is done keeps alive what a call's reference points into, and for a
@@ -45,7 +48,7 @@ subscript read late only that. The slots that a list
 of operands read by reference uses directly are the union of theirs.
 :::
 
-:::readable MojoGrimoire.Elab.consumedSlot MojoGrimoire.Elab.consumedIn MojoGrimoire.Elab.consumedList (fingerprint := "10806009808688638107")
+:::readable MojoGrimoire.Elab.consumedSlot MojoGrimoire.Elab.consumedIn MojoGrimoire.Elab.consumedList (fingerprint := "7315922762911042040")
 *Definition: consumed receivers.* A method call on $`q\,\hat{}`, where
 $`q` is a whole slot and the method takes `var self`, consumes $`q`: it
 moves the value away, and the method destroys it. An expression consumes

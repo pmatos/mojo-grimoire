@@ -58,7 +58,7 @@ def Expr.markHidden (vs : List Name) : Expr → Expr
   | .binary op a b => .binary op (Expr.markHidden vs a) (Expr.markHidden vs b)
   | .list t es => .list (Ty.markHidden vs t) (Expr.listMarkHidden vs es)
   | .listInit u es => .listInit (Ty.markHidden vs u) (Expr.listMarkHidden vs es)
-  | .withDrops e pre post => .withDrops (Expr.markHidden vs e) pre post
+  | .withDrops e pre early post => .withDrops (Expr.markHidden vs e) pre early post
   | e => e
 
 /-- The expressions `es` with their types marked. -/

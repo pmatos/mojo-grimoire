@@ -13,10 +13,10 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Binary operations: readable blocks" =>
 
-:::moduleDocs (fingerprint := "8974950709230175394")
+:::moduleDocs (fingerprint := "15722518713999551162")
 :::
 
-:::readable MojoGrimoire.Check.heldLeft (fingerprint := "7670984892346008501")
+:::readable MojoGrimoire.Check.heldLeft (fingerprint := "4585483513147486064")
 *Rule: how a literal on the left is built.* A literal on the left of a
 comparison that holds a place whose value is not implicitly copyable
 (`heldCopy`) is converted to the type of a right operand that is no
@@ -42,7 +42,7 @@ that does not fit the list's type (`literalFits`) is the misfit first:
 `y + [y]`, with `y: List[Int]`, is `typeMismatch` (#391).
 :::
 
-:::readable MojoGrimoire.Check.boolRhsMisfit (fingerprint := "16740258891058271124")
+:::readable MojoGrimoire.Check.boolRhsMisfit (fingerprint := "5619232466574569745")
 *Rule: a literal compared with a `Bool`.* A literal on the right of a
 comparison whose left operand is a $`\mathsf{Bool}` is the argument
 `rhs` of the $`\mathsf{Bool}`'s method. When its first element is an
@@ -60,7 +60,7 @@ and #300: the compiler tries the initializers and gives
 `typeMismatch` for `f >= [f, []]`.
 :::
 
-:::readable MojoGrimoire.Check.checkBinary (pin := MojoGrimoire.Check.structMisfit) (fingerprint := "3536665558147875194")
+:::readable MojoGrimoire.Check.checkBinary (pin := MojoGrimoire.Check.structMisfit) (fingerprint := "1197226508479363234")
 *Rule: binary operations.* `checkExprAs` checks a binary operation by
 `checkBinary`, passing it the checks it makes of the two operands, so
 that this rule lives outside the mutual block of expressions. In the type

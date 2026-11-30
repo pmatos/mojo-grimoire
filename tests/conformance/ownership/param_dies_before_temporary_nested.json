@@ -1,0 +1,31 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "lt 1 5",
+    "drop 1",
+    "drop 5",
+    "h 6",
+    "drop 6",
+    "True",
+    "after inner",
+    "lt 2 7",
+    "drop 7",
+    "drop 2",
+    "h 8",
+    "drop 8",
+    "True",
+    "after local_inner 3",
+    "drop 3",
+    "lt 4 9",
+    "drop 4",
+    "drop 9",
+    "True",
+    "after logic",
+    "drop 10",
+    "True",
+    "after logic",
+    "end"
+  ],
+  "class": null,
+  "diagnostic": null
+}

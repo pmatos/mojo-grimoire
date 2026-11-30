@@ -55,9 +55,12 @@ Only values of struct type, and lists and arrays of them, are dropped:
 values of the other types of the core calculus have no destruction that can
 be observed.
 Several values destroyed at the same point are destroyed as the compiler
-does: the parameters first, then the local variables, each the last
-declared first; the fields of `self` in `__deinit__` in their order, and
-values read by value in the order they are read.
+does: the parameters first, then the temporaries that a call borrows, then
+the local variables, each the last declared first; the fields of `self` in
+`__deinit__` in their order, and values read by value in the order they
+are read. A parameter whose last use is the operation at the top of a
+statement dies once the operation is done, before its temporaries, not
+with the statement's other values (#407).
 
 `MojoGrimoire.Elab.Operations` elaborates the operations inside
 expressions; this module elaborates statements, blocks and bodies.
@@ -99,7 +102,7 @@ def elabReturn (ctx : Ctx) (e : Expr) : Expr :=
   | .place _, _ => e
   | e, keep =>
     let e' := (elabExpr ctx false e keep).out
-    if keep.isEmpty then e' else .withDrops (.withDrops e' [] []) keep []
+    if keep.isEmpty then e' else .withDrops (.withDrops e' [] [] []) keep [] []
 
 mutual
 /-- Elaborates the statement `s`, given the slots live after it. What dies at
@@ -168,7 +171,7 @@ last declared first. -/
 def elabBody (prog : Program) (sl : Slots) (env : TyEnv) (params : List Place)
     (body : List Stmt) : List Stmt :=
   let owned := union params (declaredBlock body).reverse
-  drops owned (diff params (liveBlock sl body [])) ++ elabBlock ⟨prog, sl, owned, env⟩ body []
+  drops owned (diff params (liveBlock sl body [])) ++ elabBlock ⟨prog, sl, owned, env, params⟩ body []
 
 /-- The slots of the `var` parameters among `params` whose values are dropped. -/
 def ownedParams (params : List Param) : List Place :=

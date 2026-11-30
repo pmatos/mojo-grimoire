@@ -13,12 +13,12 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Elaboration only inserts drops: readable blocks" =>
 
-:::moduleDocs (fingerprint := "5884568760521945247")
+:::moduleDocs (fingerprint := "11058240178689505522")
 :::
 
-:::readable MojoGrimoire.Elab.stripPlace MojoGrimoire.Elab.stripExpr MojoGrimoire.Elab.stripExprs (fingerprint := "11164421411142739363")
+:::readable MojoGrimoire.Elab.stripPlace MojoGrimoire.Elab.stripExpr MojoGrimoire.Elab.stripExprs (fingerprint := "13233074302161420519")
 *Definition: erasing drops from expressions.* A place or an expression with
-every $`\mathsf{drops}(e; p^*; q^*)` and every $`\mathsf{temp}~x := e` in
+every $`\mathsf{drops}(e; p^*; q^*; r^*)` and every $`\mathsf{temp}~x := e` in
 it replaced by $`e`, at every depth.
 :::
 
@@ -39,7 +39,7 @@ with its drops erased.
 that elaboration adds to nothing.
 :::
 
-:::readable MojoGrimoire.Elab.stripExpr_withDropsOf MojoGrimoire.Elab.stripExpr_elabExpr MojoGrimoire.Elab.stripExprs_elabOps MojoGrimoire.Elab.stripExpr_elabLate (fingerprint := "8640328033391100900")
+:::readable MojoGrimoire.Elab.stripExpr_withDropsOf MojoGrimoire.Elab.stripExpr_elabExpr MojoGrimoire.Elab.stripExprs_elabOps MojoGrimoire.Elab.stripExpr_elabLate (fingerprint := "17613292185573571081")
 *Lemma: expressions.* Erasing the drops of an operation that elaboration
 wraps gives the operation, and erasing the drops of an elaborated
 expression, or list of operands, gives what was elaborated, with its drops

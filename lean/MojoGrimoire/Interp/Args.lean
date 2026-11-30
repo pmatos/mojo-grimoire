@@ -38,13 +38,14 @@ mutual
 /-- An operand as evaluation first finds it: a place passed by value, or
 the reference that a call returns, located but not yet read; the value of
 any other expression; or a subscript of a struct, `getter fd args pre
-post`, whose getter `fd` is called with the arguments `args` when the
-operand is read, destroying the values in `pre` once they are read and
-those in `post` once it is done. -/
+early post`, whose getter `fd` is called with the arguments `args` when
+the operand is read, destroying the values in `pre` once they are read,
+and those in `early` then `post` once it is done, before and after the
+temporaries it borrows (`Core.Expr.withDrops`). -/
 inductive Operand where
   | loc (r : Ref)
   | val (v : Value)
-  | getter (fd : FunDecl) (args : List Pending) (pre post : List Place)
+  | getter (fd : FunDecl) (args : List Pending) (pre early post : List Place)
 
 /-- An argument before the operands passed by value are read: `load o` is
 read into a value when the call is made, `copy o` too, for a `var`
@@ -89,10 +90,11 @@ def loadFirst {α β : Type} (rank : α → Nat) (load : α → EvalM β) (xs : 
 
 /-- The getter, its arguments and its drops, of the operand `e` when it is
 a subscript read late (`MojoGrimoire.Check.lateGetter`). -/
-def lateCall (prog : Program) : Expr → Option (Name × List Expr × List Place × List Place)
-  | .call f args => if lateGetter prog f then some (f, args, [], []) else none
-  | .withDrops (.call f args) pre post =>
-    if lateGetter prog f then some (f, args, pre, post) else none
+def lateCall (prog : Program) :
+    Expr → Option (Name × List Expr × List Place × List Place × List Place)
+  | .call f args => if lateGetter prog f then some (f, args, [], [], []) else none
+  | .withDrops (.call f args) pre early post =>
+    if lateGetter prog f then some (f, args, pre, early, post) else none
   | _ => none
 
 /-- The variables a function starts with: its parameters bound to the
@@ -167,6 +169,20 @@ def rangeOf (fuel : Nat) (args : List Arg) : EvalM Value := do
     | [a, b, c] => pure (a, b, c)
     | _ => stuck "range with no argument or more than three"
   rangeList fuel a b c
+
+/-- Writes the line that `print` gives for its operands `args`: each
+evaluated in order by `eval`, then read by `load`, the subscripts read
+late first (`loadFirst`), and joined by spaces. -/
+def printArgs (eval : Expr → EvalM Operand) (load : Operand → EvalM Value) (args : List Expr) :
+    EvalM Unit := do
+  let os ← args.mapM fun
+    | .str t => pure (Sum.inl t)
+    | a => do pure (Sum.inr (← eval a))
+  let late := fun | Sum.inr (o : Operand) => o.rank | .inl _ => 2
+  let parts ← loadFirst late (fun
+    | .inl t => pure t
+    | .inr o => do pure (← load o).show) os
+  emit (" ".intercalate parts)
 
 /-- The binding of the variable `x`. -/
 def lookupVar (env : Env) (x : Name) : EvalM Ref := do
