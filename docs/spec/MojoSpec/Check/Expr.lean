@@ -13,10 +13,10 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Expressions and arguments: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15311413133953012746")
+:::moduleDocs (fingerprint := "15138652657944485222")
 :::
 
-:::readable MojoGrimoire.Check.checkExprAs MojoGrimoire.Check.checkOperands MojoGrimoire.Check.typeArg MojoGrimoire.Check.typeArgs MojoGrimoire.Check.ownArgs MojoGrimoire.Check.literalElems MojoGrimoire.Check.lenLiteral MojoGrimoire.Check.lenFirst MojoGrimoire.Check.checkArgs MojoGrimoire.Check.checkArg MojoGrimoire.Check.checkIndices MojoGrimoire.Check.indicesOf MojoGrimoire.Check.checkIndex MojoGrimoire.Check.requireOwnOrigin MojoGrimoire.Check.typePlace (fingerprint := "4649535928303922294")
+:::readable MojoGrimoire.Check.checkExprAs MojoGrimoire.Check.checkOperands MojoGrimoire.Check.typeArg MojoGrimoire.Check.typeArgs MojoGrimoire.Check.ownArgs MojoGrimoire.Check.literalElems MojoGrimoire.Check.lenLiteral MojoGrimoire.Check.lenFirst MojoGrimoire.Check.checkArgs MojoGrimoire.Check.checkArg MojoGrimoire.Check.checkIndices MojoGrimoire.Check.indicesOf MojoGrimoire.Check.checkIndex MojoGrimoire.Check.requireOwnOrigin MojoGrimoire.Check.typePlace (fingerprint := "4675283798607570074")
 *Rule: expressions.* An expression is checked from left to right, and has a
 type:
 
@@ -43,6 +43,9 @@ type:
   read again, $`q` is transferred. When a variable in scope has the name
   $`f` and its type has no `__call__`, the call is rejected by
   `rejectCalledVar`, once its arguments are typed by `typeArgs` (#176).
+  A method call $`p.m(e^*)` whose receiver's type has no method $`m`
+  but a field $`m` is a call of that field, rejected by
+  `rejectCalledField` once its arguments are typed (#196).
   The errors of a call come in the compiler's order (`callOrder`): each
   argument's own expression first, typed by `ownArgs`, a literal by its
   elements, then the number of arguments, each argument's type and

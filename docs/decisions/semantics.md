@@ -236,7 +236,10 @@ two disagree, the model follows the compiler.
   called. Within its scope a variable or a parameter hides, in a call, a
   function, `len`, `range`, `print` or a struct of its name, also before
   it is initialized (#176), and calls the struct's `__call__` when it
-  declares one. In a type, it hides a type of its name: `valueAsType`
+  declares one. A method call `p.f(…)` whose receiver's struct has no
+  method `f` but a field `f` calls the field the same way: the field's
+  struct's `__call__`, on the place `p.f`, or `missingMethod` of the
+  field's type and `__call__` once the arguments are typed (#196). In a type, it hides a type of its name: `valueAsType`
   (#193). An operator or a
   call on a struct calls the method it declares
   ([semantics-operators.md](semantics-operators.md), #191); operator

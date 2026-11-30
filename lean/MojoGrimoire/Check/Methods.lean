@@ -14,7 +14,8 @@ is the compiler's error "'T' does not implement the '__X__' method",
 or `__bool__`, a struct only the methods it declares, and `None` none.
 The methods that a trait such as `Equatable` supplies are not yet
 modelled (#194). A variable that is called is such a value too: its type
-lacks `__call__`. Inside its scope a variable, or a parameter, hides a
+lacks `__call__`; so is a field called as a method, `p.m(…)`, when the
+receiver's struct has no method `m` (#196). Inside its scope a variable, or a parameter, hides a
 function, `len`, `range`, `print` or a struct of the same name in a call,
 and a type of its name in a type (`valueAsType`, #193). An operator or a call whose
 operand is a struct that declares the method is a call of the method,
@@ -329,5 +330,16 @@ types them first (#176). A variable whose struct type declares `__call__`
 never reaches it: inference makes the call one of the method (#191). -/
 def rejectCalledVar (prog : Program) (f : Name) (typing : CheckM Unit) : CheckM Unit := do
   rejectMisfit (lacks prog "__call__" ((← findVar f).map (·.ty))) typing
+
+/-- Rejects a call `p.m(…)` of the field `m` of a value of type `t`, when
+`t` has no method `m` called with `n` arguments and the field's type has
+no `__call__`, once `typing` has typed the call's arguments: the compiler
+finds the field, and types the arguments before it looks up `__call__`
+(#196). A field whose struct type declares `__call__` never reaches it:
+inference makes the call one of the method. -/
+def rejectCalledField (prog : Program) (t : Ty) (m : Name) (n : Nat) (typing : CheckM Unit) :
+    CheckM Unit :=
+  if (methodSig prog t m n).toOption.isSome then pure ()
+  else rejectMisfit (lacks prog "__call__" (fieldOf prog t m).toOption) typing
 
 end MojoGrimoire.Check

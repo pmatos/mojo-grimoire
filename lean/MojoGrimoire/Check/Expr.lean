@@ -87,6 +87,7 @@ def checkExprAs (prog : Program) (asRef : Bool) : Expr → CheckM Ty
   | .method p m args => do
     checkIndices prog p
     let t ← placeTy prog p
+    rejectCalledField prog t m args.length (typeArgs prog args)
     let sig ← lift (methodSig prog t m args.length)
     let r ← methodCall prog asRef p t m args sig (ownArgs prog args) fun fit =>
       checkArgs prog fit m sig.params args sig.params.length args.length

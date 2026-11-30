@@ -23,6 +23,7 @@ import MojoGrimoireTest.Parse.Arrays
 import MojoGrimoireTest.Parse.TrivialTransfer
 import MojoGrimoireTest.Parse.ListPop
 import MojoGrimoireTest.Parse.ListPopIndex
+import MojoGrimoireTest.Parse.CalledFields
 import MojoGrimoireTest.Parse.Methods
 import MojoGrimoireTest.Parse.StructOperators
 import MojoGrimoireTest.Parse.OperatorArity

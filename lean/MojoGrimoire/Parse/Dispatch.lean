@@ -39,7 +39,8 @@ with no fallback to `__add__`. A subscript `p[i]` read as a value calls
 `__getitem__`, and assigned calls `__setitem__` when the struct declares
 both. A call `f(…)` of a variable `f` whose struct declares `__call__`
 calls it: the variable hides a function, `len`, `range`, `print` or a
-struct of its name.
+struct of its name. So does a call `p.f(…)` of a field `f` whose struct
+declares `__call__`, when the receiver's struct has no method `f` (#196).
 -/
 
 namespace MojoGrimoire.Parse
