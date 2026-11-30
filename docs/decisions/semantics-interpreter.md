@@ -88,7 +88,7 @@ corrected against the compiler's recorded results (#25):
 - `return` evaluates its value, then destroys what the function still
   owns, in declaration order.
 
-The store never reuses a location (`Interp/Machine.lean`): every call,
+The store never reuses a location (`Interp/Machine.lean`): every by-value parameter,
 declaration and temporary keeps its cell for the rest of the run. This is
 a cost in time and memory, not a difference in results, and was not
 checked against the compiler. One case is known (#210): a struct
