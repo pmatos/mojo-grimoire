@@ -30,8 +30,10 @@ transferred  p\,\hat{}
 $`x` is a variable, $`p.f` the field $`f` of the value in $`p`, and
 $`p[e]` the element at index $`e` of the list or array in $`p`. The place
 $`p\,\hat{}`, which the Lean calls `transferred`, is Mojo's `p^` followed
-by a field or a method, as in `p^.f` or `p^.m()`, or as the argument of
-`List[u](p^)` or the value of `_ = p^`: the compiler borrows
+by a field or a method, as in `p^.f` or `p^.m()`, or a bare `p^` that the
+compiler borrows, such as an operand of a comparison that takes it by
+`read` (#84), the argument of `List[u](p^)` (#103) or the value of
+`_ = p^` (#250): the compiler borrows
 $`p` instead of moving it, so it is the place $`p`, through which nothing
 may be changed, except that a method whose `self` is `var` consumes it.
 Places and expressions are defined together, since an index is an

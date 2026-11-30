@@ -53,7 +53,9 @@ reflected. `print(…)` calls the `__call__` of a variable named `print`
 whose struct declares one (`inferPrint`, #191). $`\_ = p\,\hat{}`
 discards the place $`p\,\hat{}`, which the compiler checks as a transfer
 but does not move, and $`\_ = \mathsf{print}(\ldots)` is read as
-`print(…)` on a line of its own, whose value is $`\mathsf{None}` (#250). A block is
+`print(…)` on a line of its own: the `print` statement, whose value is
+$`\mathsf{None}`, or the call of a variable's `__call__`, whose value is
+discarded (#250). A block is
 inferred in order, each statement seeing the variables declared before it;
 the variables of an inner block do not leave it.
 :::

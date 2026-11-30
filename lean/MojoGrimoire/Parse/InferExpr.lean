@@ -83,6 +83,12 @@ subscript passed `mut` or `ref`, bound with `ref` or returned as a
 reference stays a place, which the model does not yet read through a
 getter (#198).
 
+A bare `p^` on an operand of a comparison that borrows it, an array's or
+a list's, or a struct's method whose parameter for it is `read` or `ref`,
+is the place `transferred p`: Mojo warns that the transfer has no effect,
+and `p` stays usable (`borrowedOperand`, #84). One passed to a `var`
+parameter stays a transfer, which moves the value.
+
 Inference also gives `p^` its meaning when `p` is an `Int`, a `Bool` or
 `None` (#131).
 Mojo does not move such a value: it warns that the transfer has no effect,
@@ -111,6 +117,27 @@ def literalArg (prm : Param) (a' : Expr) : Expr :=
   if (prm.conv == .mutable || prm.conv == .ref) && !(a' matches .list ..) then .list .int [a']
   else a'
 
+/-- The expression `e`, but the place `p^` for a transfer `p^`, which the
+compiler checks as a transfer and borrows: the argument of `List[u](p^)`
+(#103), the value of `_ = p^` (#250), and an operand of a comparison
+that borrows it (`borrowedOperand`, #84). -/
+def borrowedTransfer : Expr → Expr
+  | .transfer p => .place (.transferred p)
+  | e => e
+
+/-- The operand `e` of the comparison `op`, which borrows it when `reads`
+holds: a transfer `p^` there is the place `transferred p`, since Mojo
+borrows it and warns that the transfer has no effect (#84). An array's or
+a list's comparison takes its operands by `read`, and a struct's method
+borrows an operand whose parameter is `read` or `ref`, but takes one
+passed `var`. Any other operand is unchanged. -/
+def borrowedOperand (op : BinOp) (reads : Bool) (e : Expr) : Expr :=
+  if compares op && reads then borrowedTransfer e else e
+
+/-- Whether the type `t` is an array's or a list's, whose comparisons take
+their operands by `read`. -/
+def seqTy (t : Option Ty) : Bool := t matches some (.array ..) | some (.list _)
+
 /-- The literal passed to `len` whose first element inference gave the form
 and the type `first`, and whose `n` other elements `rest` infers, given
 the types expected of them: an `Array[t, n + 1]` of the first's type `t`,
@@ -123,13 +150,6 @@ def lenConverted (first : Expr × Option Ty) (n : Nat)
     let u := Ty.array t (n + 1)
     (.list u (e :: (rest (List.replicate n t)).map (·.1)), some u)
   | (e, none) => (.list .unknown (e :: (rest []).map (·.1)), none)
-
-/-- The expression `e`, but the place `p^` for a transfer `p^`, which the
-compiler checks as a transfer and borrows: the argument of `List[u](p^)`
-(#103) and the value of `_ = p^` (#250). -/
-def borrowedTransfer : Expr → Expr
-  | .transfer p => .place (.transferred p)
-  | e => e
 
 mutual
 /-- Infers inside the place `p`, and gives its type, if it has one. -/
@@ -212,7 +232,11 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
       let a' := if a matches .list .. then literalArg prm (atA prm.ty).1 else a₀
       let b' := if b matches .list .. then literalArg prm (atB prm.ty).1 else b₀
       let m := if reflected then reflectedMethod op else binaryMethod op
-      (.call (methodCallee s m reflected) [a', b'], some fd.result)
+      let reads (q : Option Param) := q.any fun q => q.conv == .read || q.conv == .ref
+      let (ra, rb) := if reflected then (reads (otherParam fd), reads fd.params.head?)
+        else (reads fd.params.head?, reads (otherParam fd))
+      (.call (methodCallee s m reflected) [borrowedOperand op ra a', borrowedOperand op rb b'],
+        some fd.result)
     | none =>
     let before := compares op && (emptyList a || emptyList b ||
       env.heldCopy prog a && !(converts op tb₀ true &&
@@ -231,7 +255,8 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
           | _ => .unknown) b).1
         else (env.compared prog op ta false (inferExpr prog env .unknown b)).1
       else b₀
-    (.binary op a' b', some (binaryResult op))
+    (.binary op (borrowedOperand op (seqTy ta) a') (borrowedOperand op (seqTy tb₀) b'),
+      some (binaryResult op))
   | .list t es =>
     match t, exp, es with
     | .unknown, .int, [e] =>

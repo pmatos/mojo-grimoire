@@ -16,8 +16,9 @@ through its getter (#198). `q[i] = v` on a struct that declares
 `__getitem__` and `__setitem__` calls the setter, and its value is read
 as it is evaluated (`eagerValue`, #191). The value of `_ = p^` is the
 place `p^`, which the compiler checks as a transfer but does not move,
-and `_ = print(…)` is the `print` statement, whose value is `None`
-(#250).
+and `_ = print(…)` is read as `print(…)` on a line of its own: the
+`print` statement, whose value is `None`, or the call of a variable's
+`__call__`, whose value is discarded (#250).
 -/
 
 namespace MojoGrimoire.Parse

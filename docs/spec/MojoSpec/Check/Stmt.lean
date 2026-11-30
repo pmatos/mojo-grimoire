@@ -139,7 +139,7 @@ an expression, so a place is copied implicitly.
   reference bound to a temporary is $`\mathsf{notAPlace}`, as the binding
   was before #80. The compiler accepts it, but the model would destroy the
   temporary twice (#379);
-* $`\_ = e` checks $`e` by reference, as `print` checks an operand: a
+* $`\_ = e` checks $`e` by reference (`checkExprAs` with `asRef`): a
   place, $`p\,\hat{}` included, which is checked as a transfer, and a
   call that returns a reference are neither copied nor moved (#250);
 * `print`, unless a variable in scope named `print` hides it, which
