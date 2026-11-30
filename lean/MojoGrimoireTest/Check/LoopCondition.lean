@@ -91,6 +91,14 @@ private def a : Place := .var "a"
     "    print(\"after\", i)"] ==
   some (.finished ["drop 1", "body 0", "drop 10", "body 1", "check 11", "drop 11", "after 2"])
 
+-- A test that only reads `b.go`, in an `if` branch, with a body that
+-- assigns `b` again before any use: `b` dies at the start of the body or
+-- right after the loop, before the branch ends.
+#guard inMain ["    var i = 0", "    if i < 1:", "        var b = Res(10, False)",
+    "        while b.go:", "            b = Res(20, False)", "        print(\"then\")",
+    "    print(\"after\")"] ==
+  some (.finished ["drop 10", "then", "after"])
+
 -- `a^.take()` ends the loop: `a` was consumed, and is not destroyed again.
 #guard inMain ["    var a = Res(1, True)", "    var i = 0", "    while a^.take():",
     "        a = Res(2 + i, i < 1)", "        i += 1", "    print(i)"] ==

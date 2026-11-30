@@ -123,10 +123,10 @@ def elabStmt (ctx : Ctx) (s : Stmt) (after : List Place) : List Stmt :=
   | .whileLoop c body =>
     let head := diff (liveStmt sl (.whileLoop c body) after) (tempsIn c)
     let inBody := liveBlock sl body head
-    let test := union inBody after
-    .whileLoop (elabExpr ctx false c test).out
-        (drops ctx.owned (diff test inBody) ++ elabBlock ctx body head) ::
-      drops ctx.owned (diff test after)
+    let c' := elabExpr ctx false c (union inBody after)
+    let avail := diff (diff head (moves sl c)) (c'.dropped ++ consumedIn ctx c)
+    .whileLoop c'.out (drops ctx.owned (diff avail inBody) ++ elabBlock ctx body head) ::
+      drops ctx.owned (diff avail after)
   | .ret value => [.ret (value.map (elabReturn ctx))]
   | .pass => [.pass]
   | .drop p => [.drop p]
