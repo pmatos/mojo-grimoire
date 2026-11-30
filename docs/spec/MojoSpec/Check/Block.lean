@@ -13,22 +13,26 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Blocks: readable blocks" =>
 
-:::moduleDocs (fingerprint := "304662169746679265")
+:::moduleDocs (fingerprint := "1222195345292406907")
 :::
 
-:::readable MojoGrimoire.Check.checkCond MojoGrimoire.Check.checkStmt MojoGrimoire.Check.checkScope MojoGrimoire.Check.checkBlock (fingerprint := "6013654905548759369")
+:::readable MojoGrimoire.Check.checkCond MojoGrimoire.Check.checkStmt MojoGrimoire.Check.checkScope MojoGrimoire.Check.checkBlock (fingerprint := "145884383927278203")
 *Rule: blocks.* A statement that holds no block is checked by the rule
 of statements, and a condition needs a $`\mathsf{Bool}`.
 
 * `if` needs a $`\mathsf{Bool}` condition and joins its branches, each a
   scope of its own; `while` needs a $`\mathsf{Bool}` condition and a
-  body that keeps what was initialized. When the body can reach its end,
+  body that keeps what was initialized before the condition, since the
+  condition runs again: a part that the condition moves out must be
+  assigned again by the body (#272). When the body can reach its end,
   the next iteration starts from the state before the loop with $`M`,
   $`H`, $`T`, $`P` and the invalidated references joined with those the
   body leaves; when that adds anything, the condition and the body are
   checked once more from it. After the loop, which may have run any number
-  of times, the state is that one, with $`M`, $`H`, $`T` and $`P` of the
-  second check joined in too.
+  of times, the state is the one after that second check of the
+  condition, with $`M`, $`H`, $`T` and $`P` of the second check of the
+  body joined in too; when nothing was added, it is the state after the
+  first check of the condition.
 
 A block checks its statements in order, and the changes recorded for
 operands start afresh with each statement. What the instantiation phase records in a

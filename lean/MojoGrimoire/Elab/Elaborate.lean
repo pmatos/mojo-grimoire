@@ -19,7 +19,10 @@ destroyed:
   `s = s^.consume()`;
 - at the start of a branch of an `if` that does not use it, when the test
   or the other branch does;
-- right after a loop that uses it, since the next iteration might use it;
+- right after a loop that uses it, since the next iteration might use it,
+  even when its condition may consume it, as `i < 2 and y^.m()` does
+  only when `i < 2`: a value already moved away is not destroyed again
+  (#272);
 - at the start of a function body, for a `var` parameter the body never
   uses.
 
@@ -122,7 +125,7 @@ def elabStmt (ctx : Ctx) (s : Stmt) (after : List Place) : List Stmt :=
   | .whileLoop c body =>
     let head := diff (liveStmt sl (.whileLoop c body) after) (tempsIn c)
     .whileLoop (elabExpr ctx false c head).out (elabBlock ctx body head) ::
-      drops ctx.owned (diff head (after ++ consumedIn ctx c))
+      drops ctx.owned (diff head after)
   | .ret value => [.ret (value.map (elabReturn ctx))]
   | .pass => [.pass]
   | .drop p => [.drop p]

@@ -1,0 +1,97 @@
+import MojoGrimoire.Parse.Infer
+import MojoGrimoire.Interp.Run
+
+/-!
+Tests of a `while` loop whose condition moves a value out (#272). The
+condition runs again at the start of each iteration, so the body must
+assign the value again before it ends, or the next test reads a moved
+value: the compiler rejects that as a use of an uninitialized value. A
+body that does assign it again runs, and after the loop the value is
+destroyed when the condition did not move it, as when `i < 2` ends
+`i < 2 and r^.take()`. Each expected outcome is the compiler's. The
+programs are parsed from text, one line per string, after the shared
+declarations.
+-/
+
+namespace MojoGrimoireTest.Check.LoopCondition
+
+open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse MojoGrimoire.Interp
+
+/-- The declarations every program starts with. -/
+private def decls : List String := [
+  "@fieldwise_init",
+  "struct Res(Movable):",
+  "    var id: Int",
+  "    var go: Bool",
+  "    def take(var self) -> Bool:",
+  "        print(\"take\", self.id)",
+  "        return self.go",
+  "    def __deinit__(deinit self):",
+  "        print(\"drop\", self.id)",
+  "def check(var r: Res) -> Bool:",
+  "    print(\"check\", r.id)",
+  "    return r.go"]
+
+/-- Parses a `main` whose body is the lines `ls`, after the declarations. -/
+private def prog (ls : List String) : Option Program :=
+  (parse ("\n".intercalate (decls ++ "def main():" :: ls))).toOption
+
+/-- The class of error a `main` whose body is the lines `ls` is rejected
+with, or `none` if it is accepted. -/
+private def verdict (ls : List String) : Option (Option CheckError) :=
+  (prog ls).map fun p => match checkProgram p with
+    | .ok () => none
+    | .error r => some r.error
+
+/-- Parses, checks and runs a `main` whose body is the lines `ls`. -/
+private def inMain (ls : List String) : Option Outcome := (prog ls).map (run · 100000)
+
+private def a : Place := .var "a"
+
+-- `while check(a^): i += 1`: the second test reads `a`, moved by the first.
+#guard verdict ["    var a = Res(1, True)", "    var i = 0", "    while check(a^):",
+    "        i += 1", "    print(i)"] == some (some (.uninitializedUse a))
+
+-- The same when the first test is False, so the body never runs.
+#guard verdict ["    var a = Res(1, False)", "    var i = 0", "    while check(a^):",
+    "        i += 1", "    print(i)"] == some (some (.uninitializedUse a))
+
+-- Only in one operand of `and` or `or`, which may not run: still rejected.
+#guard verdict ["    var a = Res(1, True)", "    var i = 0", "    while i < 2 and a^.take():",
+    "        i += 1", "    print(i)"] == some (some (.uninitializedUse a))
+#guard verdict ["    var a = Res(1, True)", "    var i = 0", "    while i < 2 or check(a^):",
+    "        i += 1", "    print(i)"] == some (some (.uninitializedUse a))
+
+-- The body assigns `a` again in one branch only.
+#guard verdict ["    var a = Res(1, True)", "    var i = 0", "    while check(a^):",
+    "        if i == 0:", "            a = Res(2, True)", "        i += 1", "    print(i)"] ==
+  some (some (.uninitializedUse a))
+
+-- The body assigns `a` again: each test moves a new value.
+#guard inMain ["    var a = Res(1, True)", "    var i = 0", "    while check(a^):",
+    "        a = Res(2 + i, i < 1)", "        i += 1", "    print(i)"] ==
+  some (.finished ["check 1", "drop 1", "check 2", "drop 2", "check 3", "drop 3", "2"])
+
+-- In both branches.
+#guard inMain ["    var a = Res(1, True)", "    var i = 0", "    while check(a^):",
+    "        if i == 0:", "            a = Res(2, True)", "        else:",
+    "            a = Res(3, False)", "        i += 1", "    print(i)"] ==
+  some (.finished ["check 1", "drop 1", "check 2", "drop 2", "check 3", "drop 3", "2"])
+
+-- `i < 2` ends the loop without running `a^.take()`: `a` holds a value,
+-- destroyed right after the loop.
+#guard inMain ["    var a = Res(1, True)", "    var i = 0", "    while i < 2 and a^.take():",
+    "        a = Res(2 + i, True)", "        i += 1", "    print(i)"] ==
+  some (.finished ["take 1", "drop 1", "take 2", "drop 2", "drop 3", "2"])
+
+-- `a^.take()` ends the loop: `a` was consumed, and is not destroyed again.
+#guard inMain ["    var a = Res(1, True)", "    var i = 0", "    while a^.take():",
+    "        a = Res(2 + i, i < 1)", "        i += 1", "    print(i)"] ==
+  some (.finished ["take 1", "drop 1", "take 2", "drop 2", "take 3", "drop 3", "2"])
+
+-- The last test moved `a` out, so reading it after the loop is rejected.
+#guard inMain ["    var a = Res(1, True)", "    var i = 0", "    while check(a^):",
+    "        a = Res(2, False)", "        i += 1", "    print(i, a.id)"] ==
+  some (.rejected ⟨"main", .uninitializedUse (.field a "id")⟩)
+
+end MojoGrimoireTest.Check.LoopCondition

@@ -203,8 +203,10 @@ two disagree, the model follows the compiler.
   location and never clashes.
 - After an `if`, a part counts as initialized only when both branches leave
   it initialized. A loop body must leave initialized every part that was
-  initialized before the loop; as the compiler does, the checker reports
-  a body that does not as `uninitializedUse`. A part uninitialized before
+  initialized before the loop, and before its condition, which runs
+  again, so a part the condition moves out must be assigned again (#272);
+  as the compiler does, the checker reports a body that does not as
+  `uninitializedUse`. A part uninitialized before
   the loop may be assigned and moved out in each iteration. What the body
   moves out still counts in the next iteration, which the checker checks
   again from that state, and after the loop (#51).

@@ -11,6 +11,7 @@ import MojoGrimoireTest.Check.Lists
 import MojoGrimoireTest.Check.Refs
 import MojoGrimoireTest.Check.TempRefs
 import MojoGrimoireTest.Check.PartialMoves
+import MojoGrimoireTest.Check.LoopCondition
 import MojoGrimoireTest.Check.LeftOperand
 import MojoGrimoireTest.Interp.Run
 import MojoGrimoireTest.Parse.Programs

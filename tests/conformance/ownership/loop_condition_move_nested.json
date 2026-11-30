@@ -1,0 +1,21 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "check 1",
+    "drop 1",
+    "check 10",
+    "drop 10",
+    "check 11",
+    "drop 11",
+    "check 20",
+    "drop 20",
+    "check 10",
+    "drop 10",
+    "check 11",
+    "drop 11",
+    "drop 21",
+    "2"
+  ],
+  "class": null,
+  "diagnostic": null
+}

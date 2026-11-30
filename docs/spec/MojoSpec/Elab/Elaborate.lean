@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "ASAP elaboration: readable blocks" =>
 
-:::moduleDocs (fingerprint := "1046780278155584540")
+:::moduleDocs (fingerprint := "17669138584764180233")
 :::
 
 :::readable MojoGrimoire.Elab.elabPrintOps MojoGrimoire.Elab.elabPrintArgs (fingerprint := "17802690047684658857")
@@ -30,7 +30,7 @@ getters before it, and what the later operands use, live as its arguments
 are evaluated (#191).
 :::
 
-:::readable MojoGrimoire.Elab.elabReturn MojoGrimoire.Elab.elabStmt MojoGrimoire.Elab.elabBlock (fingerprint := "8045837836061175941")
+:::readable MojoGrimoire.Elab.elabReturn MojoGrimoire.Elab.elabStmt MojoGrimoire.Elab.elabBlock (fingerprint := "3895623043300238236")
 *Definition: elaboration.* Given the slots live after a statement:
 
 - a simple statement's expressions are elaborated, and the statement is
@@ -44,7 +44,9 @@ are evaluated (#191).
   the slots live before the `if` that the test neither moves, destroys nor
   consumes and that are not live at the start of the branch;
 - a `while` loop is followed by the drops of the slots live at its head
-  that are dead after it and that its test does not consume, and its body is elaborated with the slots live at
+  that are dead after it, even those its test may consume, since a test
+  such as `i < 2 and y^.m()` consumes `y` only on some runs, and a drop
+  of a value moved away destroys nothing (#272); its body is elaborated with the slots live at
   its head live at its end, since the next iteration may use them. Its test
   is elaborated with the slots live at the head live after it. Every slot
   it uses is live there, so the test destroys only the temporaries it
