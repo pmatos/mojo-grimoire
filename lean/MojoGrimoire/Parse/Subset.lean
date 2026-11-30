@@ -124,7 +124,8 @@ construct outside the subset, and the construct, or gives the index of the
 statement after `st` and those it holds, and the names in scope after it.
 A variable declared with `var` or bound with `ref` is in scope after its
 declaration in its block, not in its own initializer. The arguments of the
-`print` statement may be string literals. -/
+`print` statement may be string literals, unless a variable in scope, or a
+struct or a function of the program, named `print` makes it a call (#244). -/
 def Stmt.outside (prog : Program) (vs : List Name) (k : Nat) :
     Stmt → Except (Nat × String) (Nat × List Name)
   | .pass | .drop _ => pure (k + 1, vs)
