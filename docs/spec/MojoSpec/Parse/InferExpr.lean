@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Type inference in expressions: readable blocks" =>
 
-:::moduleDocs (fingerprint := "1959128784784277255")
+:::moduleDocs (fingerprint := "11672218009026198281")
 :::
 
 :::readable MojoGrimoire.Parse.literalArg (fingerprint := "17348771588951125540")
@@ -35,7 +35,15 @@ type, as an empty literal, the literal stays open and nothing is
 expected of the others.
 :::
 
-:::readable MojoGrimoire.Parse.inferPlace MojoGrimoire.Parse.inferExpr MojoGrimoire.Parse.inferArgs MojoGrimoire.Parse.inferArg MojoGrimoire.Parse.inferLenArgs MojoGrimoire.Parse.inferLenLiteral MojoGrimoire.Parse.inferList (fingerprint := "7823554431824650148")
+:::readable MojoGrimoire.Parse.borrowedTransfer (fingerprint := "16860328888919160893")
+*Definition: a borrowed transfer.* A transfer $`p\,\hat{}` that the
+compiler checks as a transfer but borrows becomes the place
+$`p\,\hat{}`: the one argument of $`\mathsf{List}[u](p\,\hat{})`
+(#103) and the value of $`\_ = p\,\hat{}` (#250). Any other expression
+stays as it is.
+:::
+
+:::readable MojoGrimoire.Parse.inferPlace MojoGrimoire.Parse.inferExpr MojoGrimoire.Parse.inferArgs MojoGrimoire.Parse.inferArg MojoGrimoire.Parse.inferLenArgs MojoGrimoire.Parse.inferLenLiteral MojoGrimoire.Parse.inferList (fingerprint := "17246184056781706052")
 *Definition: the types of places and expressions.* A variable has its
 declared type, a field the type its struct declares, and an element the
 element type of its list or array, or $`\mathsf{Int}` for the element of
@@ -113,8 +121,8 @@ above say so, and otherwise with no type expected, and then given the
 other operand's type when the rules above say so (`TyEnv.compared`).
 $`\mathsf{List}[u](e^+)` is a list of $`u`, whose arguments are expected
 to have no type. Its one argument $`p\,\hat{}` becomes the place
-$`p\,\hat{}`, which Mojo borrows, since the initializer takes it by `ref`
-(#103). The elements of a literal are expected to have its
+$`p\,\hat{}` (`borrowedTransfer`), which Mojo borrows, since the
+initializer takes it by `ref` (#103). The elements of a literal are expected to have its
 element type, and the arguments of a call the types of its parameters; the
 argument of `append` is expected to be an element of the list, and the
 index of `pop(i)` an $`\mathsf{Int}`. The drops

@@ -15,4 +15,5 @@ def main():
     _ = noisy(5)
     _ = noisy(a) + noisy(2)
     _ = a^
+    _ = print("discarded", a)
     print(a, b, len(xs))

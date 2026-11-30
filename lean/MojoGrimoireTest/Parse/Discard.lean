@@ -160,6 +160,10 @@ where
   some (.finished ["mk 0", "del T 0", "body 0", "mk 1", "del T 1", "body 1", "mk 9", "del T 9",
     "end"])
 
+-- `_ = print(…)` prints, as the `print` statement does.
+#guard go ["def main():", "    var a = 2", "    _ = print(\"p\", a)", "    print(\"end\")"] ==
+  some (.finished ["p 2", "end"])
+
 -- An index out of bounds stops the run.
 #guard go ["def main():", "    var xs: List[Int] = [1, 2]", "    _ = xs[5]", "    print(\"end\")"] ==
   some (.failed .indexOutOfBounds [])

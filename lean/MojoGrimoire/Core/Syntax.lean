@@ -26,6 +26,7 @@ namespace MojoGrimoire.Core
 mutual
 /-- A place: a variable `x`, a field `p.f` of a place `p`, the element
 `p[i]` of a list or an array, or `p^` when a field or a method follows it,
+or as the argument of `List[u](p^)` or the value of `_ = p^`,
 `transferred p`: the place `p`, which cannot be changed through it, unless
 a method that takes `var self` consumes it. -/
 inductive Place where

@@ -64,7 +64,8 @@ def simpleStmt (fuel : Nat) : P Stmt :=
       | .expr e => do pure (exprStmt (← exprTail n e))
       | .place lhs => do
         if ← acceptSym "=" then
-          if lhs == .var "_" then pure (.discard (← expr n)) else pure (.assign lhs (← expr n))
+          let e ← expr n
+          pure (if lhs == .var "_" then .discard e else .assign lhs e)
         else match ← acceptOp augOps with
           | some op => pure (.expr (.call (augCallee op) [.place lhs, ← expr n]))
           | none => pure (exprStmt (← exprTail n (.place lhs)))

@@ -124,6 +124,13 @@ def lenConverted (first : Expr × Option Ty) (n : Nat)
     (.list u (e :: (rest (List.replicate n t)).map (·.1)), some u)
   | (e, none) => (.list .unknown (e :: (rest []).map (·.1)), none)
 
+/-- The expression `e`, but the place `p^` for a transfer `p^`, which the
+compiler checks as a transfer and borrows: the argument of `List[u](p^)`
+(#103) and the value of `_ = p^` (#250). -/
+def borrowedTransfer : Expr → Expr
+  | .transfer p => .place (.transferred p)
+  | e => e
+
 mutual
 /-- Infers inside the place `p`, and gives its type, if it has one. -/
 def inferPlace (prog : Program) (env : TyEnv) : Place → Place × Option Ty
@@ -243,7 +250,7 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
       (.list t (es'.map (·.1)), if t' == .unknown then none else some t')
   | .listInit u args =>
     let args' : List Expr := (inferList prog env [] args).map (·.1)
-    (.listInit u (match args' with | [.transfer p] => [.place (.transferred p)] | as => as),
+    (.listInit u (match args' with | [a] => [borrowedTransfer a] | as => as),
       some (.list u))
   | .withDrops e pre post =>
     let (e', t) := inferExpr prog env exp e
