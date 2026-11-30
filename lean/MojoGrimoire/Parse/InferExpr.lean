@@ -86,6 +86,12 @@ subscript passed `mut` or `ref`, bound with `ref` or returned as a
 reference stays a place, which the model does not yet read through a
 getter (#198).
 
+A bare `p^` on an operand of a comparison that borrows it, an array's or
+a list's, or a struct's method whose parameter for it is `read` or `ref`,
+is the place `transferred p`: Mojo warns that the transfer has no effect,
+and `p` stays usable (`borrowedOperand`, #84). One passed to a `var`
+parameter stays a transfer, which moves the value.
+
 Inference also gives `p^` its meaning when `p` is an `Int`, a `Bool` or
 `None` (#131).
 Mojo does not move such a value: it warns that the transfer has no effect,
@@ -113,6 +119,20 @@ stays a temporary. Callers pass only the form of a literal. -/
 def literalArg (prm : Param) (a' : Expr) : Expr :=
   if (prm.conv == .mutable || prm.conv == .ref) && !(a' matches .list ..) then .list .int [a']
   else a'
+
+/-- The operand `e` of the comparison `op`, which borrows it when `reads`
+holds: a transfer `p^` there is the place `transferred p`, since Mojo
+borrows it and warns that the transfer has no effect (#84). An array's or
+a list's comparison takes its operands by `read`, and a struct's method
+borrows an operand whose parameter is `read` or `ref`, but takes one
+passed `var`. Any other operand is unchanged. -/
+def borrowedOperand (op : BinOp) (reads : Bool) : Expr → Expr
+  | .transfer p => if compares op && reads then .place (.transferred p) else .transfer p
+  | e => e
+
+/-- Whether the type `t` is an array's or a list's, whose comparisons take
+their operands by `read`. -/
+def seqTy (t : Option Ty) : Bool := t matches some (.array ..) | some (.list _)
 
 /-- The literal passed to `len` whose first element inference gave the form
 and the type `first`, and whose `n` other elements `rest` infers, given
@@ -214,7 +234,11 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
       let a' := if a matches .list .. then literalArg prm (atA prm.ty).1 else a₀
       let b' := if b matches .list .. then literalArg prm (atB prm.ty).1 else b₀
       let m := if reflected then reflectedMethod op else binaryMethod op
-      (.call (methodCallee s m reflected) [a', b'], some fd.result)
+      let reads (q : Option Param) := q.any fun q => q.conv == .read || q.conv == .ref
+      let (ra, rb) := if reflected then (reads (otherParam fd), reads fd.params.head?)
+        else (reads fd.params.head?, reads (otherParam fd))
+      (.call (methodCallee s m reflected) [borrowedOperand op ra a', borrowedOperand op rb b'],
+        some fd.result)
     | none =>
     let before := compares op && (emptyList a || emptyList b ||
       env.heldCopy prog a && !(converts op tb₀ true &&
@@ -233,7 +257,8 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
           | _ => .unknown) b).1
         else (env.compared prog op ta false (inferExpr prog env .unknown b)).1
       else b₀
-    (.binary op a' b', some (binaryResult op))
+    (.binary op (borrowedOperand op (seqTy ta) a') (borrowedOperand op (seqTy tb₀) b'),
+      some (binaryResult op))
   | .list t es =>
     match t, exp, es with
     | .unknown, .int, [e] =>

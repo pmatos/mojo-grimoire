@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Type inference in expressions: readable blocks" =>
 
-:::moduleDocs (fingerprint := "6158921673082049938")
+:::moduleDocs (fingerprint := "808773130786763073")
 :::
 
 :::readable MojoGrimoire.Parse.literalArg (fingerprint := "17348771588951125540")
@@ -23,6 +23,20 @@ argument is that form; when the parameter is `mut` or `ref` and the
 literal became an $`\mathsf{Int}`, it is put back in a literal, so that
 it stays a temporary. It infers nothing itself, and its callers pass it
 only the form of a literal.
+:::
+
+:::readable MojoGrimoire.Parse.borrowedOperand (fingerprint := "8878536471711363281")
+*Definition: a borrowed operand.* Given a comparison operator and whether
+the comparison takes an operand by `read` or `ref`, a bare transfer
+$`p\,\hat{}` there becomes the place $`p\,\hat{}`, which Mojo borrows:
+it warns that the transfer has no effect, and $`p` stays usable (#84).
+Any other operand, and any operand of another operator, is unchanged, so
+a transfer passed to a `var` parameter still moves the value.
+:::
+
+:::readable MojoGrimoire.Parse.seqTy (fingerprint := "16597009420801550771")
+*Definition: an array or a list type.* A type is one whose comparisons
+take their operands by `read` when it is an array's or a list's.
 :::
 
 :::readable MojoGrimoire.Parse.lenConverted (fingerprint := "10627972790977335799")
@@ -35,7 +49,7 @@ type, as an empty literal, the literal stays open and nothing is
 expected of the others.
 :::
 
-:::readable MojoGrimoire.Parse.inferPlace MojoGrimoire.Parse.inferExpr MojoGrimoire.Parse.inferArgs MojoGrimoire.Parse.inferArg MojoGrimoire.Parse.inferLenArgs MojoGrimoire.Parse.inferLenLiteral MojoGrimoire.Parse.inferList (fingerprint := "12737205442885313433")
+:::readable MojoGrimoire.Parse.inferPlace MojoGrimoire.Parse.inferExpr MojoGrimoire.Parse.inferArgs MojoGrimoire.Parse.inferArg MojoGrimoire.Parse.inferLenArgs MojoGrimoire.Parse.inferLenLiteral MojoGrimoire.Parse.inferList (fingerprint := "16811947521816267796")
 *Definition: the types of places and expressions.* A variable has its
 declared type, a field the type its struct declares, and an element the
 element type of its list or array, or $`\mathsf{Int}` for the element of
@@ -76,7 +90,13 @@ that inference is used again for the argument when the parameter is the
 same, so that nested operators cost no more at each level. `not` on a
 struct negates what its `__bool__` gives, and `and` and `or` convert each
 struct operand with `__bool__` (`toBool`), unless both have the same
-struct type, which the operator then gives (#191). Any other call with no signature has no type. A literal left open takes the type expected where
+struct type, which the operator then gives (#191). A comparison borrows a
+bare operand $`p\,\hat{}` that it takes by `read` or `ref`, which becomes
+the place $`p\,\hat{}` (`borrowedOperand`, #84): either operand of an
+array's or a list's comparison (`seqTy`), and one of a struct's method
+whose parameter for it, `self` or the other, is `read` or `ref`; for a
+reflected method, the left operand goes to the other parameter and the
+right one to `self`. Any other call with no signature has no type. A literal left open takes the type expected where
 it stands, a list type or an array type, and the checker compares an
 array's size with the literal's length. With no list or array expected, it is
 an array of its elements, of the type of the first: Mojo's

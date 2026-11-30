@@ -23,7 +23,17 @@ it to lists. Part 1 of #166 and #185 model the element types `Int`,
   reference, also one whose origin is a temporary. A place is read once
   both operands are evaluated, as any operand, so `a == bump(a)` sees what
   `bump` changed. A value whose last use is the comparison is destroyed
-  once it is done, as for a `read` argument.
+  once it is done, as for a `read` argument. A bare `p^` operand is
+  borrowed, not moved (#84): the compiler warns that the transfer has no
+  effect, and `p` stays usable, in any expression or condition. On the
+  left of `==` it is written `(p^)`, since `p^ == x` is XOR. So
+  `while ab^ < [True, True] and t:` runs, and the condition's next run
+  finds `ab` there (#272); `print([[1], [2]] == a^)` then `print(a[0])`
+  runs too. `p^` must still be a value that the function could transfer:
+  initialized, not a `read` or `ref` parameter, nor an element. The same
+  holds for a struct's comparison method whose parameter for the operand
+  is `read` or `ref`; a `var` one moves it
+  ([semantics.md](semantics.md#the-static-checker)).
 - A literal compared with an array or a list is converted to the other
   operand's type, element by element, as a call converts its argument
   (part 2 of #166, `literalFits`): an array of `n` elements takes `n`
@@ -159,15 +169,6 @@ the compiler's; where #185 changed the class, the bullet says so:
   checks it had before #166: the right operand is copied, so a named one
   is `implicitCopy`, and an uninitialized read is `uninitializedUse`, as
   the compiler says.
-- A transfer in a loop's condition, `while a^ < [1, 3] and t:`, which the
-  compiler borrows and the model moves (#84): since the condition runs
-  again, the model rejects it as `uninitializedUse`, as it does any loop
-  whose body does not assign again what its condition moves out (#272).
-  `while ab^ < [True, True] and t:`, with `ab` an array of `Bool`s, takes
-  that form with part 2. So does a
-  transferred operand read later: `print([[1], [2]] == a^)` then
-  `print(a[0])` runs on the compiler, which borrows `a`, and is
-  `uninitializedUse` with part 2, where `main` gave `typeMismatch` (#84).
 - A literal on the left with no type of its own that does not fit the
   right operand, or that the comparison does not convert, `[[]] == a`,
   `[[]] < v` or `[] == []`, which the compiler cannot type ("cannot emit an empty list without a contextual type", a message

@@ -87,3 +87,12 @@ corrected against the compiler's recorded results (#25):
   value's errors of earlier passes (#280).
 - `return` evaluates its value, then destroys what the function still
   owns, in declaration order.
+
+The store never reuses a location (`Interp/Machine.lean`): every by-value parameter,
+declaration and temporary keeps its cell for the rest of the run. This is
+a cost in time and memory, not a difference in results, and was not
+checked against the compiler. One case is known (#210): a struct
+temporary on the left of `and` or `or`, as in `mk(i) and …`, gets one
+more cell each time it is evaluated, besides the cells of the calls that
+build it, so a million such tests keep at least a million more cells. The
+human ruled on 2026-11-30 to keep the rule rather than free the cell.
