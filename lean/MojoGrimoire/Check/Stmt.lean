@@ -9,8 +9,11 @@ the branches of an `if` join and what a loop's body must leave.
 A block is a scope: the variables it declares end with it. A declaration
 may not reuse the name of a variable in scope, so no variable hides
 another, though sibling blocks may reuse a name; a variable named `print`
-hides it, and printing is then a call of the variable (#176), but not
-yet when its struct type declares `__call__` (#191). When inference could not
+hides it, and printing is then a call of the variable (#176); inference
+makes it a call of the method when its struct type declares `__call__`
+(#191). With no variable of that name in scope, inference makes it a call
+of the program's own struct or function named `print`, which this checks
+as any other call (#244). When inference could not
 find a declaration's type, the checker checks its initializer before it
 rejects the declaration, so that the initializer's own error is reported,
 as the compiler does (#123). A declared type in which a variable hides a
@@ -232,6 +235,7 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
     let _ ← checkExpr prog e
     if !(e matches .place _) && (← tempOrigin prog false e) then
       throw (CheckError.notAPlace (calleeOf e))
+  | .discard e => do let _ ← checkExprAs prog true e
   | .print args => do
     rejectCalledVar prog "print" (typeArgs prog args)
     let ks ← typedFirst (args.forM (argOwn prog))

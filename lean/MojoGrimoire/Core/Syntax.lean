@@ -27,8 +27,10 @@ namespace MojoGrimoire.Core
 mutual
 /-- A place: a variable `x`, a field `p.f` of a place `p`, the element
 `p[i]` of a list or an array, or `p^` when a field or a method follows it
-or the compiler borrows it, `transferred p`: the place `p`, which cannot be
-changed through it, unless a method that takes `var self` consumes it. -/
+or the compiler borrows it, as an operand of a comparison that takes it
+by `read`, the argument of `List[u](p^)` or the value of `_ = p^`,
+`transferred p`: the place `p`, which cannot be changed through it, unless
+a method that takes `var self` consumes it. -/
 inductive Place where
   | var (name : Name)
   | field (base : Place) (field : Name)
@@ -80,14 +82,18 @@ when `e` is absent. `ifElse` and `whileLoop` hold blocks, sequences of
 statements; an `if` with no `else` has an empty else block. `ret` is
 `return`, with or without a value. `refDecl x e` is Mojo's `ref x = e`,
 which binds `x` to the location that `e` names: a place, or a call that
-returns a reference. `drop p` destroys the value in `p`; only elaboration
-inserts it. -/
+returns a reference. `discard e` is Mojo's `_ = e`: it evaluates `e` and
+destroys the value it gives, if any, after the values that its operation
+last uses; a place, or a call that returns a reference, is
+only located, neither copied nor moved (#250). `drop p` destroys the value
+in `p`; only elaboration inserts it. -/
 inductive Stmt where
   | pass
   | decl (name : Name) (ty : Ty) (init : Option Expr)
   | refDecl (name : Name) (target : Expr)
   | assign (target : Place) (value : Expr)
   | expr (e : Expr)
+  | discard (e : Expr)
   | print (args : List Expr)
   | ifElse (cond : Expr) (thenBlock elseBlock : List Stmt)
   | whileLoop (cond : Expr) (body : List Stmt)

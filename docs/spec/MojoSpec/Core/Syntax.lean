@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Places, expressions and statements: readable blocks" =>
 
-:::moduleDocs (fingerprint := "7217271212720065453")
+:::moduleDocs (fingerprint := "5116661614435659382")
 :::
 
 :::readable MojoGrimoire.Core.Place MojoGrimoire.Core.Expr (fingerprint := "12283163437355674375")
@@ -32,7 +32,8 @@ $`p[e]` the element at index $`e` of the list or array in $`p`. The place
 $`p\,\hat{}`, which the Lean calls `transferred`, is Mojo's `p^` followed
 by a field or a method, as in `p^.f` or `p^.m()`, or a bare `p^` that the
 compiler borrows, such as an operand of a comparison that takes it by
-`read` (#84): the compiler borrows
+`read` (#84), the argument of `List[u](p^)` (#103) or the value of
+`_ = p^` (#250): the compiler borrows
 $`p` instead of moving it, so it is the place $`p`, through which nothing
 may be changed, except that a method whose `self` is `var` consumes it.
 Places and expressions are defined together, since an index is an
@@ -92,7 +93,7 @@ Here $`n` is an integer, $`b` a boolean and $`s` a string literal.
   program contains it either: elaboration inserts it.
 :::
 
-:::readable MojoGrimoire.Core.Stmt (fingerprint := "14081413901527619483")
+:::readable MojoGrimoire.Core.Stmt (fingerprint := "15496532392399366440")
 *Definition: statements.* A statement $`s` is one of the following, where a
 block $`s^*` is a sequence of statements:
 
@@ -103,6 +104,7 @@ decl       \mathsf{var}~x : t~(= e)^?
 refDecl    \mathsf{ref}~x = e
 assign     p = e
 expr       e
+discard    \_ = e
 print      \mathsf{print}(e^*)
 ifElse     \mathsf{if}~e : s^*~\mathsf{else} : s^*
 whileLoop  \mathsf{while}~e : s^*
@@ -114,6 +116,9 @@ An $`\mathsf{if}` with no $`\mathsf{else}` has an empty else block. The Lean
 calls the declaration `decl`, the loop `whileLoop` and the return `ret`.
 $`\mathsf{ref}~x = e` binds $`x` to the location that $`e` names, a place
 or a call that returns a reference, so that $`x` is another name for it.
+$`\_ = e` evaluates $`e` and discards it (#250): a place, or a call that
+returns a reference, is only located, neither copied nor moved, and any
+other value is destroyed after the values that its operation last uses.
 
 $`\mathsf{drop}~p` destroys the value in $`p`. No Mojo program contains it:
 Mojo destroys each value as soon as possible, after its last use, and

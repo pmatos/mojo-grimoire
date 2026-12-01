@@ -5,8 +5,9 @@ import MojoGrimoire.Check.Env
 The arguments and operands of the evaluator (`MojoGrimoire.Interp.Eval`):
 what a call receives, what evaluation finds of an operand before it
 reads it, once every operand of its operation is evaluated, the
-binding of a function's parameters to its arguments, and the indices of
-an assigned place, evaluated before its value.
+binding of a function's parameters to its arguments, the indices of
+an assigned place, evaluated before its value, the line that `print`
+writes, and what `_ = e` evaluates.
 
 An operand that is a place passed by value, or a call that returns a
 reference, is only located when it is evaluated: as in Mojo, it is read
@@ -86,6 +87,29 @@ def loadFirst {α β : Type} (rank : α → Nat) (load : α → EvalM β) (xs : 
     for (x, i) in xs.zipIdx do
       if rank x == r then out := out.set! i (some (← load x))
   pure (out.toList.filterMap id)
+
+/-- Writes the line that `print` writes of its operands `args`, given
+`operand`, which evaluates an operand, and `load`, which reads one: the
+operands are evaluated in order and then read (`loadFirst`), and a string
+literal is written as it is. -/
+def printLine (operand : Expr → EvalM Operand) (load : Operand → EvalM Value)
+    (args : List Expr) : EvalM Unit := do
+  let os ← args.mapM fun
+    | .str t => pure (Sum.inl t)
+    | a => do pure (Sum.inr (← operand a))
+  let late := fun | Sum.inr (o : Operand) => o.rank | .inl _ => 2
+  let parts ← loadFirst late (fun
+    | .inl t => pure t
+    | .inr o => do pure (← load o).show) os
+  emit (" ".intercalate parts)
+
+/-- Runs `_ = e`, given `locate`, which locates a place, `result`, which
+evaluates any other expression, and `destroy`: a place, and the reference
+that a call returns, are only located, and a value is destroyed (#250). -/
+def discardWith (locate : Place → EvalM Ref) (result : Expr → EvalM Result)
+    (destroy : Value → EvalM Unit) : Expr → EvalM Unit
+  | .place p => do let _ ← locate p
+  | e => do if let .value v ← result e then destroy v
 
 /-- The getter, its arguments and its drops, of the operand `e` when it is
 a subscript read late (`MojoGrimoire.Check.lateGetter`). -/

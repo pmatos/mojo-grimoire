@@ -132,7 +132,7 @@ def liveStmt (sl : Slots) (s : Stmt) (after : List Place) : List Place :=
   | .assign p e =>
     if sl.isSlot p then union (uses sl e) (diff after [p])
     else union (uses sl e) (union (union (sl.of p) (indexUses sl p)) after)
-  | .expr e => union (uses sl e) after
+  | .expr e | .discard e => union (uses sl e) after
   | .print args => union (usesList sl args) after
   | .ifElse c a b =>
     union (uses sl c) (union (liveBlock sl a after) (liveBlock sl b after))
@@ -162,13 +162,13 @@ def usesStmt (sl : Slots) : Stmt → List Place
   | .refDecl _ e => uses sl e
   | .assign p e =>
     if sl.isSlot p then uses sl e else union (uses sl e) (union (sl.of p) (indexUses sl p))
-  | .expr e => uses sl e
+  | .expr e | .discard e => uses sl e
   | .print args => usesList sl args
   | _ => []
 
 /-- The slots that the simple statement `s` moves away whole. -/
 def movesStmt (sl : Slots) : Stmt → List Place
-  | .decl _ _ (some e) | .refDecl _ e | .expr e => moves sl e
+  | .decl _ _ (some e) | .refDecl _ e | .expr e | .discard e => moves sl e
   | .assign p e => union (moves sl e) (indexMoves sl p)
   | .print args => movesList sl args
   | _ => []

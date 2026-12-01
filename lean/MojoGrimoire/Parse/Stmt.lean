@@ -9,7 +9,8 @@ the `else` block. `print(…)` is a statement of its own, and `x += e`,
 `x -= e` and `x *= e` are calls of the callees `+=`, `-=` and `*=` with
 `x` and `e`, which inference replaces: by `x.__iadd__(e)` when `x` is a
 struct, and otherwise by `x = x + e`, `x = x - e` or `x = x * e` (#191).
-No name of a program is such a callee. `break` and `continue` are calls
+No name of a program is such a callee. `_ = e` is the statement
+`discard e` (#250). `break` and `continue` are calls
 of callees of their names too (`loopExits`). A string literal on a line
 of its own, a docstring, is skipped. The line where each statement
 starts is recorded with its function, for the check of the constructs
@@ -34,7 +35,9 @@ def augCallee (op : BinOp) : Name :=
   ((augOps.find? (·.2 == op)).map (·.1)).getD "+="
 
 /-- The statement that an expression on a line of its own stands for: a
-call of `print` is a `print` statement. -/
+call of `print` is a `print` statement, which inference makes a call when
+a variable, a struct or a function of the program hides the standard
+library's `print` (#176, #244). -/
 def exprStmt : Expr → Stmt
   | .call "print" args => .print args
   | e => .expr e
@@ -62,7 +65,9 @@ def simpleStmt (fuel : Nat) : P Stmt :=
       match ← chain n with
       | .expr e => do pure (exprStmt (← exprTail n e))
       | .place lhs => do
-        if ← acceptSym "=" then pure (.assign lhs (← expr n))
+        if ← acceptSym "=" then
+          let e ← expr n
+          pure (if lhs == .var "_" then .discard e else .assign lhs e)
         else match ← acceptOp augOps with
           | some op => pure (.expr (.call (augCallee op) [.place lhs, ← expr n]))
           | none => pure (exprStmt (← exprTail n (.place lhs)))

@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Equality of terms: readable blocks" =>
 
-:::moduleDocs (fingerprint := "13486367665186715618")
+:::moduleDocs (fingerprint := "8382968644460280933")
 :::
 
 :::readable MojoGrimoire.Core.Place.beq MojoGrimoire.Core.instBEqPlace MojoGrimoire.Core.Expr.beq MojoGrimoire.Core.Place.beqList MojoGrimoire.Core.Expr.beqList MojoGrimoire.Core.Expr.beqOption MojoGrimoire.Core.instBEqExpr (fingerprint := "14332551025486297835")
@@ -25,7 +25,7 @@ the Lean writes it out by structural recursion, since equality derived by
 Lean would be partial on a type that nests lists of itself.
 :::
 
-:::readable MojoGrimoire.Core.Stmt.beq MojoGrimoire.Core.Stmt.beqList MojoGrimoire.Core.instBEqStmt (fingerprint := "16711564836129394078")
+:::readable MojoGrimoire.Core.Stmt.beq MojoGrimoire.Core.Stmt.beqList MojoGrimoire.Core.instBEqStmt (fingerprint := "1039860761087385869")
 *Definition: equality of statements.* Two statements are equal, written
 `==`, when they are the same tree, comparing their expressions with the
 equality above and their blocks statement by statement.

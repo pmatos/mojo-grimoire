@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Statements: readable blocks" =>
 
-:::moduleDocs (fingerprint := "5685521541703664326")
+:::moduleDocs (fingerprint := "8310152474385680465")
 :::
 
 :::readable MojoGrimoire.Check.checkExpr (fingerprint := "17693701935998565066")
@@ -74,7 +74,7 @@ function owns it, as Mojo does; any other returned expression is checked as
 an expression, so a place is copied implicitly.
 :::
 
-:::readable MojoGrimoire.Check.checkSimple (fingerprint := "12038199506860350061")
+:::readable MojoGrimoire.Check.checkSimple (fingerprint := "5337733200591160938")
 *Rule: statements.* A statement that holds no block is checked so; an
 `if` and a loop are checked by the rule of blocks, in the next section.
 
@@ -139,6 +139,9 @@ an expression, so a place is copied implicitly.
   reference bound to a temporary is $`\mathsf{notAPlace}`, as the binding
   was before #80. The compiler accepts it, but the model would destroy the
   temporary twice (#379);
+* $`\_ = e` checks $`e` by reference (`checkExprAs` with `asRef`): a
+  place, $`p\,\hat{}` included, which is checked as a transfer, and a
+  call that returns a reference are neither copied nor moved (#250);
 * `print`, unless a variable in scope named `print` hides it, which
   `rejectCalledVar` rejects once the arguments are typed (#176), checks
   its arguments as above, each argument's own expression typed before an

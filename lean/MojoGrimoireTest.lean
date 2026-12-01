@@ -21,6 +21,7 @@ import MojoGrimoireTest.Parse.LiteralCompare
 import MojoGrimoireTest.Parse.CompareOrder
 import MojoGrimoireTest.Parse.Arrays
 import MojoGrimoireTest.Parse.TrivialTransfer
+import MojoGrimoireTest.Parse.Discard
 import MojoGrimoireTest.Parse.CompareTransfer
 import MojoGrimoireTest.Parse.ListPop
 import MojoGrimoireTest.Parse.ListPopIndex
@@ -58,5 +59,6 @@ import MojoGrimoireTest.Parse.IntIndex
 import MojoGrimoireTest.Parse.Len
 import MojoGrimoireTest.Parse.HiddenTypes
 import MojoGrimoireTest.Parse.Subset
+import MojoGrimoireTest.Parse.UserPrint
 import MojoGrimoireTest.Parse.DeclOrder
 import MojoGrimoireCli
