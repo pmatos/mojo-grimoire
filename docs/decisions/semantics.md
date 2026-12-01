@@ -157,6 +157,20 @@ two disagree, the model follows the compiler.
   call, a subscript or a field of a temporary, such as `A(1).bump()` or
   `bump(In(3).n)`, is outside the subset (#206), and the pin reports it
   `immutablePlace` too.
+- An assignment without `var`, `x = e` or `x op= e`, to a name of the
+  standard library's prelude that no variable or parameter in scope has
+  is `immutablePlace`, before its value is typed, as the compiler reports
+  "expression must be mutable" (#411). The names, `preludeNames`, are
+  those the model knows (`len`, `print`, `range`, `Int`, `Bool`, `None`,
+  `NoneType`, `Array`, `Copyable`, `Movable`, `ImplicitlyCopyable`,
+  `TrivialRegisterPassable`), `abs` and `min`, which #243 brings in,
+  `max`, `pow`, `StringLiteral` and `Writable`; the pin says the same of
+  each. Another name of the prelude keeps `unknownVariable` until it is
+  probed and added, and `String` too, as #243 put it outside the subset. `List = e` exits 3,
+  since the parser reads `List` as a type. A name of no declaration keeps
+  `unknownVariable`, as the compiler's "implicit declaration" has no
+  class. So does a function of the program (#409) and a struct of the
+  program, whatever its name, where the pin says `immutablePlace`.
 - A struct variable declared without a value may be built field by field
   (#51). Mojo never counts such a struct, or a part built so, as
   initialized whole, even once every field is assigned: using it whole is
@@ -225,8 +239,12 @@ two disagree, the model follows the compiler.
   the loop may be assigned and moved out in each iteration. What the body
   moves out still counts in the next iteration, which the checker checks
   again from that state, and after the loop (#51).
-- Only a struct has fields, and only a struct or a list has methods. A
-  field or a method that the type of its receiver lacks, whatever that
+- Only a struct has fields, and only a struct or a list has methods, but
+  `copy`, which a list and an array have whatever their elements, as do an
+  `Int`, a `Bool` and a struct that can be copied; a struct that cannot be
+  copied lacks it as `notCopyable`, and `None` as `unknownAttribute`
+  (#410). Another
+  field or method that the type of its receiver lacks, whatever that
   type, is one class, `unknownAttribute`, named with the type's name: the
   compiler reports both as "has no attribute" (#42,
   [conformance-classes.md](conformance-classes.md#unknown-fields-and-methods)).

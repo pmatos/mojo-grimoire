@@ -13,10 +13,10 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The program's tables: readable blocks" =>
 
-:::moduleDocs (fingerprint := "5541087556230975750")
+:::moduleDocs (fingerprint := "673543469344135912")
 :::
 
-:::readable MojoGrimoire.Check.findStruct MojoGrimoire.Check.findFun MojoGrimoire.Check.fieldTy MojoGrimoire.Check.findMethod MojoGrimoire.Check.fieldOf MojoGrimoire.Check.fieldNames (fingerprint := "5447607349216654076")
+:::readable MojoGrimoire.Check.findStruct MojoGrimoire.Check.findFun MojoGrimoire.Check.fieldTy MojoGrimoire.Check.findMethod MojoGrimoire.Check.fieldOf MojoGrimoire.Check.fieldNames (fingerprint := "17218133367011701223")
 *Definition: lookups.* The checker finds a struct or a function of the
 program by its name, the first one declared with that name, and a field or
 method of a struct by its name. `fieldOf` gives the type of the field
@@ -71,7 +71,7 @@ operation is evaluated, when it calls the getter. With no setter the
 subscript is a value, and the getter is called in order.
 :::
 
-:::readable MojoGrimoire.Check.callSig MojoGrimoire.Check.methodSig (fingerprint := "11405014974626582237")
+:::readable MojoGrimoire.Check.callSig MojoGrimoire.Check.methodSig (fingerprint := "10640895605431309426")
 *Definition: the signature of a call.* $`f(e^*)` constructs the struct
 $`f`, when the program declares one, with the parameters of its `__init__`
 after `self`, or with one `var` parameter per field if it is
@@ -82,14 +82,26 @@ method is `missingMethod`: inference makes one only of $`p \mathrel{+}= e`
 on a struct that lacks `__iadd__`. `len` has no signature, since it takes a list or an
 array of any type, or an $`\mathsf{Int}`. $`p.m(e^*)` calls a method of the type of $`p`: one of
 a list's methods, or a method of a struct, whose `self` takes $`p`; a
-method of a struct with no parameter at all is rejected. An array has no
-methods, nor does any other type: a method that the type lacks is an
-unknown attribute of the type, as a missing field is, named with the
-type's name. Inference, the checker and
-elaboration all read the signatures of calls here.
+method of a struct with no parameter at all is rejected. Every type that
+can be copied has `copy`, which takes `self` `read` and nothing else: a
+list and an array whatever their elements, $`\mathsf{Int}`, $`\mathsf{Bool}`
+and a struct that declares no method and no field of that name. The parser
+reads $`p.\mathtt{copy}()` as a copy, so a call of the method has
+arguments, which the checker reports as `arityMismatch` once it has typed
+them, as the compiler does (#410). A struct that cannot be copied has no
+`copy`: `notCopyable`. An array has no other methods, nor does any other
+type: a method that the type lacks, and `copy` on `None`, is an unknown
+attribute of the type, as a missing field is, named with the type's name.
+Inference, the checker and elaboration all read the signatures of calls
+here.
 :::
 
-:::readable MojoGrimoire.Check.builtinPrint (fingerprint := "8704666644162448222")
+:::readable MojoGrimoire.Check.copySig (fingerprint := "2490878541917124696")
+*Definition: the signature of copy.* The method `copy` of a value of type
+$`t` takes its receiver `read` and gives a $`t`; it takes nothing else.
+:::
+
+:::readable MojoGrimoire.Check.builtinPrint (fingerprint := "4224650480880936574")
 *Definition: the standard library's print.* `print(…)` on a line of its
 own is the `print` statement when the program declares no struct and no
 function named `print`, and no variable in scope has that name. A struct
@@ -97,7 +109,26 @@ or a function of that name hides it, as one named `range` hides `range`,
 and inference makes the statement a call of it (#244).
 :::
 
-:::readable MojoGrimoire.Check.builtinRange MojoGrimoire.Check.rangeParams (fingerprint := "3464469792870554795")
+:::readable MojoGrimoire.Check.preludeNames MojoGrimoire.Check.builtinName (fingerprint := "8082726105085120709")
+*Definition: names of the prelude.* An assignment without `var` whose
+target is a name of the standard library's prelude, with no variable in
+scope of that name, assigns the library's declaration, which may not
+change: the compiler reports "expression must be mutable" (#411). The
+names are those the model knows, the functions `len`, `print` and
+`range`, the types `Int`, `Bool`, `None`, `NoneType` and `Array`, and the
+traits `Copyable`, `Movable`, `ImplicitlyCopyable` and
+`TrivialRegisterPassable`; the functions `abs` and `min`, which #243
+brings in, `max` and `pow`; and `StringLiteral` and `Writable`, each
+probed on the compiler. Another name of the prelude keeps
+`unknownVariable` until it is probed and added. A struct or a function of the program of that name
+hides it: an assignment to a function of the program is #409's, and one to
+a struct of the program keeps `unknownVariable`. `String` is outside the
+subset (#243), and the parser reads `List` as a type, so `List = e` is
+too. A name of no declaration is the compiler's "implicit declaration",
+which has no class.
+:::
+
+:::readable MojoGrimoire.Check.builtinRange MojoGrimoire.Check.rangeParams (fingerprint := "14051305228411214064")
 *Definition: the standard library's range.* A call of $`f` is the
 standard library's `range` when $`f` is `range` and the program declares
 no struct and no function of that name (#121); the checker also needs
