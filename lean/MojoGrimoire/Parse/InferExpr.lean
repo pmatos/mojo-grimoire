@@ -117,15 +117,22 @@ def literalArg (prm : Param) (a' : Expr) : Expr :=
   if (prm.conv == .mutable || prm.conv == .ref) && !(a' matches .list ..) then .list .int [a']
   else a'
 
+/-- The expression `e`, but the place `p^` for a transfer `p^`, which the
+compiler checks as a transfer and borrows: the argument of `List[u](p^)`
+(#103), the value of `_ = p^` (#250), and an operand of a comparison
+that borrows it (`borrowedOperand`, #84). -/
+def borrowedTransfer : Expr → Expr
+  | .transfer p => .place (.transferred p)
+  | e => e
+
 /-- The operand `e` of the comparison `op`, which borrows it when `reads`
 holds: a transfer `p^` there is the place `transferred p`, since Mojo
 borrows it and warns that the transfer has no effect (#84). An array's or
 a list's comparison takes its operands by `read`, and a struct's method
 borrows an operand whose parameter is `read` or `ref`, but takes one
 passed `var`. Any other operand is unchanged. -/
-def borrowedOperand (op : BinOp) (reads : Bool) : Expr → Expr
-  | .transfer p => if compares op && reads then .place (.transferred p) else .transfer p
-  | e => e
+def borrowedOperand (op : BinOp) (reads : Bool) (e : Expr) : Expr :=
+  if compares op && reads then borrowedTransfer e else e
 
 /-- Whether the type `t` is an array's or a list's, whose comparisons take
 their operands by `read`. -/
@@ -268,7 +275,7 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
       (.list t (es'.map (·.1)), if t' == .unknown then none else some t')
   | .listInit u args =>
     let args' : List Expr := (inferList prog env [] args).map (·.1)
-    (.listInit u (match args' with | [.transfer p] => [.place (.transferred p)] | as => as),
+    (.listInit u (match args' with | [a] => [borrowedTransfer a] | as => as),
       some (.list u))
   | .withDrops e pre early post =>
     let (e', t) := inferExpr prog env exp e

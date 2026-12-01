@@ -1,0 +1,18 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "make 1",
+    "drop 1",
+    "after make",
+    "drop 2",
+    "drop 12",
+    "after bump",
+    "add 3 4",
+    "drop 4",
+    "drop 3",
+    "drop 7",
+    "end"
+  ],
+  "class": null,
+  "diagnostic": null
+}

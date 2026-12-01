@@ -400,17 +400,8 @@ def execStmt (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (s : Stmt) 
       pure ((x, ⟨← alloc v, true, t⟩) :: env)
     | .refDecl x e => do pure ((x, ⟨← evalRef prog n env e, false, refTy prog env e⟩) :: env)
     | .assign p e => do
-      let (v, r) ← match intElem prog env p with
-        | some (q, i) => do
-          let r ← placeRef prog n env q
-          let o ← evalOperand prog n env i
-          let v ← evalExpr prog n env e
-          let _ ← position 1 (← asInt (← loadOperand prog n env o))
-          pure (v, r)
-        | none => do
-          let q ← fixIndices (fun i => do asInt (← evalExpr prog n env i)) (placeRef prog n env) p
-          let v ← evalExpr prog n env e
-          pure (v, ← placeRef prog n env q)
+      let (v, r) ← assignTo prog env (placeRef prog n env) (evalOperand prog n env)
+        (loadOperand prog n env) (evalExpr prog n env) p e
       let old ← readRef r
       writeRef r v
       destroy prog n old
@@ -418,8 +409,11 @@ def execStmt (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (s : Stmt) 
     | .expr e => do
       destroy prog n (← evalExpr prog n env e)
       pure env
+    | .discard e => do
+      discardWith (placeRef prog n env) (evalResult prog n env) (destroy prog n) e
+      pure env
     | .print args => do
-      printArgs (evalOperand prog n env) (loadOperand prog n env) args
+      printLine (evalOperand prog n env) (loadOperand prog n env) args
       pure env
     | .ifElse c a b => do
       let _ ← execBlock prog n refs env (if ← asBool (← evalExpr prog n env c) then a else b)

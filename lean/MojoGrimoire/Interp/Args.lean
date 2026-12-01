@@ -5,8 +5,9 @@ import MojoGrimoire.Check.Env
 The arguments and operands of the evaluator (`MojoGrimoire.Interp.Eval`):
 what a call receives, what evaluation finds of an operand before it
 reads it, once every operand of its operation is evaluated, the
-binding of a function's parameters to its arguments, and the indices of
-an assigned place, evaluated before its value.
+binding of a function's parameters to its arguments, the indices of
+an assigned place, evaluated before its value, the line that `print`
+writes, and what `_ = e` evaluates.
 
 An operand that is a place passed by value, or a call that returns a
 reference, is only located when it is evaluated: as in Mojo, it is read
@@ -87,6 +88,29 @@ def loadFirst {α β : Type} (rank : α → Nat) (load : α → EvalM β) (xs : 
     for (x, i) in xs.zipIdx do
       if rank x == r then out := out.set! i (some (← load x))
   pure (out.toList.filterMap id)
+
+/-- Writes the line that `print` writes of its operands `args`, given
+`operand`, which evaluates an operand, and `load`, which reads one: the
+operands are evaluated in order and then read (`loadFirst`), and a string
+literal is written as it is. -/
+def printLine (operand : Expr → EvalM Operand) (load : Operand → EvalM Value)
+    (args : List Expr) : EvalM Unit := do
+  let os ← args.mapM fun
+    | .str t => pure (Sum.inl t)
+    | a => do pure (Sum.inr (← operand a))
+  let late := fun | Sum.inr (o : Operand) => o.rank | .inl _ => 2
+  let parts ← loadFirst late (fun
+    | .inl t => pure t
+    | .inr o => do pure (← load o).show) os
+  emit (" ".intercalate parts)
+
+/-- Runs `_ = e`, given `locate`, which locates a place, `result`, which
+evaluates any other expression, and `destroy`: a place, and the reference
+that a call returns, are only located, and a value is destroyed (#250). -/
+def discardWith (locate : Place → EvalM Ref) (result : Expr → EvalM Result)
+    (destroy : Value → EvalM Unit) : Expr → EvalM Unit
+  | .place p => do let _ ← locate p
+  | e => do if let .value v ← result e then destroy v
 
 /-- The getter, its arguments and its drops, of the operand `e` when it is
 a subscript read late (`MojoGrimoire.Check.lateGetter`). -/
@@ -170,20 +194,6 @@ def rangeOf (fuel : Nat) (args : List Arg) : EvalM Value := do
     | _ => stuck "range with no argument or more than three"
   rangeList fuel a b c
 
-/-- Writes the line that `print` gives for its operands `args`: each
-evaluated in order by `eval`, then read by `load`, the subscripts read
-late first (`loadFirst`), and joined by spaces. -/
-def printArgs (eval : Expr → EvalM Operand) (load : Operand → EvalM Value) (args : List Expr) :
-    EvalM Unit := do
-  let os ← args.mapM fun
-    | .str t => pure (Sum.inl t)
-    | a => do pure (Sum.inr (← eval a))
-  let late := fun | Sum.inr (o : Operand) => o.rank | .inl _ => 2
-  let parts ← loadFirst late (fun
-    | .inl t => pure t
-    | .inr o => do pure (← load o).show) os
-  emit (" ".intercalate parts)
-
 /-- The binding of the variable `x`. -/
 def lookupVar (env : Env) (x : Name) : EvalM Ref := do
   let some b := env.lookup x | stuck s!"unknown variable {x}"
@@ -219,5 +229,28 @@ def fixIndices (index : Expr → EvalM Int) (locate : Place → EvalM Ref) : Pla
     let _ ← locate p
     pure p
   | .transferred q => do pure (.transferred (← fixIndices index locate q))
+
+/-- The value of the assignment `p = e` of the variables `env`, and the
+reference it is written to: the indices of `p` evaluated first, outermost
+first (`fixIndices`), then the value, then `p` located again, as the
+compiler does (#205, D-0002); into the element of an `Int`, the `Int`
+located and the index evaluated as an operand first, then the value, and
+the index read last and checked against 1 (#127). `locate`, `operand`,
+`load` and `eval` locate a place, evaluate an operand, read it and
+evaluate an expression. -/
+def assignTo (prog : Program) (env : Env) (locate : Place → EvalM Ref)
+    (operand : Expr → EvalM Operand) (load : Operand → EvalM Value) (eval : Expr → EvalM Value)
+    (p : Place) (e : Expr) : EvalM (Value × Ref) :=
+  match intElem prog env p with
+  | some (q, i) => do
+    let r ← locate q
+    let o ← operand i
+    let v ← eval e
+    let _ ← position 1 (← asInt (← load o))
+    pure (v, r)
+  | none => do
+    let q ← fixIndices (fun i => do asInt (← eval i)) locate p
+    let v ← eval e
+    pure (v, ← locate q)
 
 end MojoGrimoire.Interp

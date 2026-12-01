@@ -109,7 +109,10 @@ mutual
 /-- Elaborates the statement `s`, given the slots live after it. What dies at
 it, given what its expressions destroy or consume, dies right after it. The
 value that an assignment to a whole slot replaces is not live after its
-expression, whether or not the new one is (#191). -/
+expression, whether or not the new one is (#191). The value that `_ = e`
+discards dies after what its operation last uses, as in the compiler, so
+the operation destroys those itself, as one nested in an expression does
+(#250). -/
 def elabStmt (ctx : Ctx) (s : Stmt) (after : List Place) : List Stmt :=
   let sl := ctx.sl
   let rest (s' : Stmt) (inner : List Place) : List Stmt :=
@@ -149,6 +152,9 @@ def elabStmt (ctx : Ctx) (s : Stmt) (after : List Place) : List Stmt :=
   | .expr e =>
     let e' := elabExpr ctx true e after
     rest (.expr e'.out) (e'.dropped ++ consumedIn ctx e)
+  | .discard e =>
+    let e' := elabExpr ctx false e after
+    rest (.discard e'.out) (e'.dropped ++ consumedIn ctx e)
   | .print args =>
     let args' := elabPrintArgs ctx args after
     rest (.print args') (droppedList args' ++ consumedList ctx args)

@@ -75,6 +75,7 @@ def Stmt.markHidden (vs : List Name) : Stmt → Stmt × List Name
   | .refDecl x e => (.refDecl x (Expr.markHidden vs e), x :: vs)
   | .assign p e => (.assign (Place.markHidden vs p) (Expr.markHidden vs e), vs)
   | .expr e => (.expr (Expr.markHidden vs e), vs)
+  | .discard e => (.discard (Expr.markHidden vs e), vs)
   | .print args => (.print (Expr.listMarkHidden vs args), vs)
   | .ifElse c a b =>
     (.ifElse (Expr.markHidden vs c) (Stmt.blockMarkHidden vs a) (Stmt.blockMarkHidden vs b), vs)

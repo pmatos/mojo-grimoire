@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Statements and declarations: readable blocks" =>
 
-:::moduleDocs (fingerprint := "13021499228659217286")
+:::moduleDocs (fingerprint := "8192375292924409713")
 :::
 
 :::readable MojoGrimoire.Parse.augOps MojoGrimoire.Parse.augCallee MojoGrimoire.Parse.exprStmt (fingerprint := "8100351847032375515")
@@ -30,7 +30,7 @@ subset, which the check of the constructs outside it reports (#268),
 until #276 supports them.
 :::
 
-:::readable MojoGrimoire.Parse.simpleStmt MojoGrimoire.Parse.exprTail MojoGrimoire.Parse.stmt MojoGrimoire.Parse.ifRest MojoGrimoire.Parse.block MojoGrimoire.Parse.stmts (fingerprint := "14074465439634610945")
+:::readable MojoGrimoire.Parse.simpleStmt MojoGrimoire.Parse.exprTail MojoGrimoire.Parse.stmt MojoGrimoire.Parse.ifRest MojoGrimoire.Parse.block MojoGrimoire.Parse.stmts (fingerprint := "13722828438098239362")
 *Definition: statements and blocks.*
 
 $$`\begin{array}{lcl}
@@ -46,7 +46,8 @@ A block follows a `:`: one simple statement on the same line, or an
 indented sequence of statements. `elif` is an `if` alone in the `else`
 block. A string literal alone on a line, a docstring, is skipped. A
 statement that starts with a postfix chain is an assignment when the chain
-is a place followed by `=`, an augmented assignment, read as a call of
+is a place followed by `=`, but the discard statement $`\_ = e` when the
+place is the name `_` (#250), an augmented assignment, read as a call of
 its callee (`augCallee`), when it is followed by an augmented operator,
 and otherwise an expression whose first operand is that chain. The line
 where each statement starts is recorded, an `elif`'s and a simple

@@ -60,6 +60,7 @@ def Stmt.withSelf (s : Name) : Stmt → Stmt
   | .refDecl x e => .refDecl x (Expr.withSelf s e)
   | .assign p e => .assign (Place.withSelf s p) (Expr.withSelf s e)
   | .expr e => .expr (Expr.withSelf s e)
+  | .discard e => .discard (Expr.withSelf s e)
   | .print args => .print (Expr.listWithSelf s args)
   | .ifElse c a b => .ifElse (Expr.withSelf s c) (Stmt.blockWithSelf s a) (Stmt.blockWithSelf s b)
   | .whileLoop c body => .whileLoop (Expr.withSelf s c) (Stmt.blockWithSelf s body)

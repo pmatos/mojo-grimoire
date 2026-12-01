@@ -59,7 +59,7 @@ end
 
 /-- The places that the `withDrops` in the simple statement `s` destroy. -/
 def stmtDrops : Stmt → List Place
-  | .decl _ _ (some e) | .refDecl _ e | .expr e | .ret (some e) => exprDrops e
+  | .decl _ _ (some e) | .refDecl _ e | .expr e | .discard e | .ret (some e) => exprDrops e
   | .assign p e => placeDrops p ++ exprDrops e
   | .print args => exprsDrops args
   | _ => []
@@ -181,7 +181,7 @@ mutual
 a place (`indexCallIn`). -/
 def indexCallStmt : Stmt → Bool
   | .pass | .ret none | .decl _ _ none => false
-  | .decl _ _ (some e) | .refDecl _ e | .expr e | .ret (some e) => indexCallIn false e
+  | .decl _ _ (some e) | .refDecl _ e | .expr e | .discard e | .ret (some e) => indexCallIn false e
   | .assign p e => indexCallAt p || indexCallIn false e
   | .print args => indexCallsIn false args
   | .ifElse c a b => indexCallIn false c || indexCallBlock a || indexCallBlock b

@@ -11,9 +11,9 @@ human adds a construct to the list on `docs/decisions/semantics-parser.md`.
 Three constructs are on it today, each a ruling or a decision page puts
 outside the subset:
 
-- a string literal anywhere but as an argument of the `print` statement:
-  the Phase 1 subset has no string type, and `print` alone takes string
-  literals;
+- a string literal anywhere but as an argument of the `print` statement,
+  also written `_ = print(…)` (#250): the Phase 1 subset has no string
+  type, and `print` alone takes string literals;
 - a call of the standard library's `range` anywhere but as the one
   argument of `List[T](…)`, by the ruling of 2026-11-19 on #121;
 - the statements `break` and `continue`, wherever they stand, by the
@@ -124,8 +124,9 @@ construct outside the subset, and the construct, or gives the index of the
 statement after `st` and those it holds, and the names in scope after it.
 A variable declared with `var` or bound with `ref` is in scope after its
 declaration in its block, not in its own initializer. The arguments of the
-`print` statement may be string literals, unless a variable in scope, or a
-struct or a function of the program, named `print` makes it a call (#244). -/
+`print` statement may be string literals, also in `_ = print(…)`, which is the
+statement (#250), unless a variable in scope, or a struct or a function of
+the program, named `print` makes it a call (#244). -/
 def Stmt.outside (prog : Program) (vs : List Name) (k : Nat) :
     Stmt → Except (Nat × String) (Nat × List Name)
   | .pass | .drop _ => pure (k + 1, vs)
@@ -135,11 +136,12 @@ def Stmt.outside (prog : Program) (vs : List Name) (k : Nat) :
     foundIn k (Place.outside prog vs p <|> Expr.outside prog vs e)
     pure (k + 1, vs)
   | .expr e => do foundIn k (loopExit e <|> Expr.outside prog vs e); pure (k + 1, vs)
-  | .print args => do
+  | .discard (.call "print" args) | .print args => do
     foundIn k (Expr.listOutside prog vs
       (if vs.contains "print" || !MojoGrimoire.Check.builtinPrint prog then args
         else args.filter (!· matches .str _)))
     pure (k + 1, vs)
+  | .discard e => do foundIn k (Expr.outside prog vs e); pure (k + 1, vs)
   | .ifElse c a b => do
     foundIn k (Expr.outside prog vs c)
     let k' ← Stmt.blockOutside prog vs (k + 1) a

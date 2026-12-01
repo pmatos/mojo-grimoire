@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "ASAP elaboration: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3904268611208410795")
+:::moduleDocs (fingerprint := "3558677517787763766")
 :::
 
 :::readable MojoGrimoire.Elab.elabPrintOps MojoGrimoire.Elab.elabPrintArgs (fingerprint := "17802690047684658857")
@@ -30,7 +30,7 @@ getters before it, and what the later operands use, live as its arguments
 are evaluated (#191).
 :::
 
-:::readable MojoGrimoire.Elab.elabReturn MojoGrimoire.Elab.elabStmt MojoGrimoire.Elab.elabBlock (fingerprint := "3478353777624136913")
+:::readable MojoGrimoire.Elab.elabReturn MojoGrimoire.Elab.elabStmt MojoGrimoire.Elab.elabBlock (fingerprint := "8560517472146352792")
 *Definition: elaboration.* Given the slots live after a statement:
 
 - a simple statement's expressions are elaborated, and the statement is
@@ -38,7 +38,9 @@ are evaluated (#191).
   expressions destroy or consume; the operands of `print` are elaborated
   by `elabPrintArgs`. The value that an assignment to a whole slot
   replaces is not live after its expression, whether or not the new one
-  is;
+  is. The operation at the top of $`\_ = e` is elaborated as a nested
+  one, so it destroys what it last uses, and the discarded value dies
+  after those, as in the compiler (#250);
 - the test of an `if` is elaborated with the slots live at the start of
   either branch live after it, and each branch starts with the drops of
   the slots live before the `if` that the test neither moves, destroys nor

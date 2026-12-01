@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Elaboration only inserts drops: readable blocks" =>
 
-:::moduleDocs (fingerprint := "11058240178689505522")
+:::moduleDocs (fingerprint := "9040432796907905940")
 :::
 
 :::readable MojoGrimoire.Elab.stripPlace MojoGrimoire.Elab.stripExpr MojoGrimoire.Elab.stripExprs (fingerprint := "13233074302161420519")
@@ -22,7 +22,7 @@ every $`\mathsf{drops}(e; p^*; q^*; r^*)` and every $`\mathsf{temp}~x := e` in
 it replaced by $`e`, at every depth.
 :::
 
-:::readable MojoGrimoire.Elab.stripStmt MojoGrimoire.Elab.stripBlock (fingerprint := "16697511624580475593")
+:::readable MojoGrimoire.Elab.stripStmt MojoGrimoire.Elab.stripBlock (fingerprint := "67734931448853895")
 *Definition: erasing drops.* A statement or block with every `drop` in it
 removed, and every declaration of a hidden variable (`isTempName`), inside
 branches and loop bodies too, and the drops and temporaries erased from

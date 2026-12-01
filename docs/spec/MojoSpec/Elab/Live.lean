@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Uses, moves and liveness: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15356733517583638482")
+:::moduleDocs (fingerprint := "5252910279556823638")
 :::
 
 :::readable MojoGrimoire.Elab.Slots MojoGrimoire.Elab.Slots.of MojoGrimoire.Elab.Slots.isSlot (fingerprint := "3170317814218496663")
@@ -57,7 +57,7 @@ method's signature.
 *Definition: uses of an optional expression.* None when it is absent.
 :::
 
-:::readable MojoGrimoire.Elab.liveStmt MojoGrimoire.Elab.liveBlock (fingerprint := "3328152987503357313")
+:::readable MojoGrimoire.Elab.liveStmt MojoGrimoire.Elab.liveBlock (fingerprint := "12265457593643459839")
 *Definition: liveness.* A slot is live at a point when a path from there
 uses it before defining it again. Liveness runs backwards:
 
@@ -65,8 +65,8 @@ uses it before defining it again. Liveness runs backwards:
   whole slot, defines the slot, so it is live before only if the value
   uses it;
 - an assignment to a part of a slot uses the slot;
-- a `ref` binding, an expression or a `print` uses what its expressions
-  use;
+- a `ref` binding, an expression, a discard $`\_ = e` or a `print`
+  uses what its expressions use;
 - before an `if`, the slots its test uses and those live at the start of
   either branch are live;
 - before a `while`, the slots its test uses, those live after it, and those
@@ -78,9 +78,9 @@ liveness keeps each slot live after it, or removes it, or adds it, whatever
 else is live, so a second pass adds nothing.
 :::
 
-:::readable MojoGrimoire.Elab.defs MojoGrimoire.Elab.usesStmt MojoGrimoire.Elab.movesStmt MojoGrimoire.Elab.dying (fingerprint := "11068515715879896736")
+:::readable MojoGrimoire.Elab.defs MojoGrimoire.Elab.usesStmt MojoGrimoire.Elab.movesStmt MojoGrimoire.Elab.dying (fingerprint := "12843431800892204675")
 *Definition: what dies at a simple statement.* A declaration, `ref`
-binding, assignment, expression or `print` uses, moves and defines slots as its parts do; an
+binding, assignment, expression, discard or `print` uses, moves and defines slots as its parts do; an
 assignment to a part of a slot, such as an element or a field, uses the
 slot that holds it, and one through a reference the slots it may point
 into. The
@@ -109,7 +109,7 @@ of `self` in their order. A slot the function does not own, such as a
 borrowed parameter, is never dropped.
 :::
 
-:::readable MojoGrimoire.Elab.declared MojoGrimoire.Elab.declaredBlock (fingerprint := "2404514119192343687")
+:::readable MojoGrimoire.Elab.declared MojoGrimoire.Elab.declaredBlock (fingerprint := "4883483131413086510")
 *Definition: local variables.* The variables of a type whose values are
 dropped that a body declares, in order, each once. Variables of sibling blocks may share a
 name, and then share a slot, since neither is live in the other.

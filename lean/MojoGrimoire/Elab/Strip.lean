@@ -59,6 +59,7 @@ def stripStmt : Stmt → List Stmt
   | .refDecl x e => [.refDecl x (stripExpr e)]
   | .assign p e => [.assign (stripPlace p) (stripExpr e)]
   | .expr e => [.expr (stripExpr e)]
+  | .discard e => [.discard (stripExpr e)]
   | .print args => [.print (stripExprs args)]
   | .ret value => [.ret (value.map stripExpr)]
 
@@ -181,7 +182,7 @@ theorem stripBlock_elabStmt (ctx : Ctx) (s : Stmt) (after : List Place) :
   | .pass | .drop _ => simp [elabStmt, stripBlock, stripStmt]
   | .decl x t init =>
     cases init <;> simp [elabStmt, stripBlock, stripStmt, stripBlock_drops, stripExpr_elabExpr]
-  | .refDecl .. | .assign .. | .expr _ =>
+  | .refDecl .. | .assign .. | .expr _ | .discard _ =>
     simp [elabStmt, stripBlock, stripStmt, stripBlock_drops, stripExpr_elabExpr]
   | .print _ =>
     simp [elabStmt, elabPrintArgs, stripBlock, stripStmt, stripBlock_drops,
@@ -256,7 +257,7 @@ mutual
 theorem stripBlock_tempStmt (prog : Program) (env : TyEnv) (k : Nat) (s : Stmt) :
     stripBlock (tempStmt prog env k s).1 = stripStmt s := by
   match s with
-  | .decl _ _ (some _) | .refDecl .. | .expr _ | .ret (some _) =>
+  | .decl _ _ (some _) | .refDecl .. | .expr _ | .discard _ | .ret (some _) =>
     simp [tempStmt, stripBlock_withTemps, stripStmt, stripExpr_tempExpr]
   | .assign .. => simp [tempStmt, stripBlock_withTemps, stripStmt, stripExpr_tempExpr]
   | .print _ => simp [tempStmt, stripBlock_withTemps, stripStmt, stripExprs_tempArgs]

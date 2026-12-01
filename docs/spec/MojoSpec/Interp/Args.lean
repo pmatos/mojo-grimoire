@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Arguments and operands: readable blocks" =>
 
-:::moduleDocs (fingerprint := "6002880262611672053")
+:::moduleDocs (fingerprint := "10772524997873661214")
 :::
 
 :::readable MojoGrimoire.Interp.Arg MojoGrimoire.Interp.bindParams (fingerprint := "12042878878789727990")
@@ -55,10 +55,14 @@ struct fields of a `@fieldwise_init` construction, then the subscripts
 read late, whose getters Mojo calls then, then the other operands (#191).
 :::
 
-:::readable MojoGrimoire.Interp.printArgs (fingerprint := "6877874237488545310")
-*Definition: the line of `print`.* `print` evaluates its operands in
-order, reads them once every one is evaluated, the subscripts read late
-first, and writes them separated by spaces.
+:::readable MojoGrimoire.Interp.printLine MojoGrimoire.Interp.discardWith (fingerprint := "13689336554556876588")
+*Definition: two statements.* `print` evaluates its operands in order,
+then reads them in the rounds above, and writes the line of their values,
+and of its string literals as they are, separated by spaces.
+$`\_ = e` only locates $`e` when it is a place; otherwise it evaluates
+$`e`, and destroys the value it gives, but not a reference that a call
+returns, whose value its owner still holds (#250). The evaluator passes
+both its own functions for these steps.
 :::
 
 :::readable MojoGrimoire.Interp.asInt MojoGrimoire.Interp.asBool MojoGrimoire.Interp.lookupVar MojoGrimoire.Interp.fillTemp (fingerprint := "4249809753148583741")
@@ -68,7 +72,7 @@ stuck. A temporary that elaboration names is moved into its hidden
 variable, which must still be blank, and passed as its place (`fillTemp`).
 :::
 
-:::readable MojoGrimoire.Interp.intElem MojoGrimoire.Interp.fixIndices (fingerprint := "6052914679828733912")
+:::readable MojoGrimoire.Interp.intElem MojoGrimoire.Interp.fixIndices MojoGrimoire.Interp.assignTo (fingerprint := "13810693314141899785")
 *Definition: the indices of an assigned place.* An assignment into the
 element of an $`\mathsf{Int}` keeps the order of `__setitem__`'s
 arguments (#127). Into any other place, the indices are evaluated first,
@@ -77,7 +81,9 @@ it evaluates the value (#205). Once each index is evaluated, the element
 it names is located, so that an index out of bounds stops the run where
 the compiler's does, before any later index is evaluated. The element
 is located again once the value is evaluated, in the list as the value
-left it (D-0002).
+left it (D-0002). The evaluator passes its own functions for locating a
+place, evaluating and reading an operand, and evaluating the value
+(`assignTo`).
 :::
 
 :::readable MojoGrimoire.Interp.copiedTest (fingerprint := "18126999313800057970")
