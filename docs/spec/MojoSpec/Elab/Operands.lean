@@ -13,10 +13,10 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "What an operation destroys: readable blocks" =>
 
-:::moduleDocs (fingerprint := "8132445936686417448")
+:::moduleDocs (fingerprint := "17584158886049824850")
 :::
 
-:::readable MojoGrimoire.Elab.Ctx MojoGrimoire.Elab.locOperand MojoGrimoire.Elab.directOf MojoGrimoire.Elab.opKeep MojoGrimoire.Elab.directArgs MojoGrimoire.Elab.placeUses MojoGrimoire.Elab.opDrops MojoGrimoire.Elab.splitPost MojoGrimoire.Elab.withDropsOf (fingerprint := "16686716721800065075")
+:::readable MojoGrimoire.Elab.Ctx MojoGrimoire.Elab.locOperand MojoGrimoire.Elab.directOf MojoGrimoire.Elab.opKeep MojoGrimoire.Elab.directArgs MojoGrimoire.Elab.placeUses MojoGrimoire.Elab.opDrops MojoGrimoire.Elab.splitPost MojoGrimoire.Elab.withDropsOf (fingerprint := "8860617684921469225")
 *Definition: what an operation destroys.* Inside a function, elaboration
 knows the program, the slots, the slots the function owns in the order they
 die, the types of the variables declared so far, and the slots of its

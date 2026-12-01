@@ -123,7 +123,8 @@ def evalResult (prog : Program) (fuel : Nat) (env : Env) (e : Expr) : EvalM Resu
         | .call .. | .method .. => evalCall prog n env e pre early
         | e => do
           let v ← evalExpr prog n env e
-          dropAll prog n env (pre ++ early)
+          dropAll prog n env pre
+          dropAll prog n env early
           pure (.value v)
       dropAll prog n env post
       pure r
@@ -301,7 +302,9 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early : L
     EvalM Result :=
   match fuel with
   | 0 => fail .outOfFuel
-  | n + 1 => match e with
+  | n + 1 =>
+    let fin := dropAll prog n env early
+    match e with
     | .call f args =>
       match findStruct prog f, findCallee prog f, f, args with
       | some sd, _, _, _ => do
@@ -310,28 +313,28 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early : L
           let self ← alloc (← emptyStruct prog n sd)
           let rest ← loadArgs prog n env (← evalArgs prog n env fd.params.tail args)
           dropAll prog n env pre
-          let _ ← callFun prog n fd (.place self :: rest) (dropAll prog n env early)
+          let _ ← callFun prog n fd (.place self :: rest) fin
           pure (.value (← readRef self))
         | none => do
           let os ← args.mapM (evalOperand prog n env)
           let vs ← loadFirst (fun (o, t) => fieldRank o t) (loadOperand prog n env ·.1)
             (os.zip (sd.fields.map (·.2)))
-          dropAll prog n env (pre ++ early)
+          dropAll prog n env pre; fin
           pure (.value (.struct sd.name (sd.fields.zip vs |>.map fun ((x, _), v) => (x, v))))
       | none, some fd, _, _ => do
         let args ← loadArgs prog n env (← evalArgs prog n env fd.params args)
         dropAll prog n env pre
-        callFun prog n fd args (dropAll prog n env early)
+        callFun prog n fd args fin
       | none, none, "len", [a] => do
         let k ← match ← evalListArg prog n env a with
           | .list es => pure es.length
           | .int _ => pure 1
           | _ => stuck "len of a value that is not a list or an Int"
-        dropAll prog n env (pre ++ early)
+        dropAll prog n env pre; fin
         pure (.value (.int k))
       | none, none, "range", args => do
         let vs ← loadArgs prog n env (← evalArgs prog n env (rangeParams args.length) args)
-        dropAll prog n env (pre ++ early)
+        dropAll prog n env pre; fin
         pure (.value (← rangeOf n vs))
       | _, _, _, _ => stuck s!"unknown function {f}"
     | .method p m args => do
@@ -341,7 +344,7 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early : L
         let vs ← args.mapM (evalExpr prog n env)
         dropAll prog n env pre
         let res ← listMethodOn r m vs
-        dropAll prog n env early
+        fin
         pure res
       | .struct s _ => do
         let some fd := (findStruct prog s).bind (findMethod · m) | stuck s!"unknown method {m}"
@@ -352,7 +355,7 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early : L
         let args ← loadArgs prog n env rest
         if (consumedReceiver self.conv p).isSome then let _ ← take r
         dropAll prog n env pre
-        callFun prog n fd (recv :: args) (dropAll prog n env early)
+        callFun prog n fd (recv :: args) fin
       | _ => stuck "a method call on a value that is not a struct"
     | _ => stuck "not a call"
 

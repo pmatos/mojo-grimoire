@@ -1,0 +1,30 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "drop 1",
+    "declared 1",
+    "drop 1",
+    "9",
+    "drop 9",
+    "drop 2",
+    "assigned 2",
+    "drop 2",
+    "drop 3",
+    "method 3",
+    "drop 3",
+    "drop 4",
+    "reassigned 4",
+    "drop 4",
+    "drop 5",
+    "drop 6",
+    "with_temporary 6",
+    "drop 6",
+    "7",
+    "drop 7",
+    "in deinit 7",
+    "drop 7",
+    "end"
+  ],
+  "class": null,
+  "diagnostic": null
+}

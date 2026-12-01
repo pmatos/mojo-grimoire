@@ -126,7 +126,7 @@ def opDrops (owned : List Place) (direct : List (List Place × Bool)) (after : L
 parameters, which die before the temporaries that a call borrows, and the
 local variables, which die after them (#407). -/
 def splitPost (ctx : Ctx) (post : List Place) : List Place × List Place :=
-  (post.filter ctx.params.contains, post.filter (!ctx.params.contains ·))
+  post.partition ctx.params.contains
 
 /-- The operation `e`, destroying `pre` once its operands are read, and
 `early` then `post` once it is done; `e` itself when it destroys

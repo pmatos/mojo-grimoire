@@ -22,7 +22,9 @@ against the compiler's recorded results (#25).
   at the top of the statement, dies right after the statement, since the
   compiler destroys a discarded result first; a parameter last used by
   the operation at the top dies once the operation is done, as one nested
-  deeper does (#407). A value never used dies
+  deeper does (#407), unless a reference that the operation returns may
+  point into it: the statement reads that reference first, so the
+  parameter dies with the statement's other values. A value never used dies
   right after its definition. A value moved away with `^` is not
   destroyed there, nor one that `p^.m(…)` gives to a method that takes
   `var self`.

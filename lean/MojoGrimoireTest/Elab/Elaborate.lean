@@ -18,6 +18,8 @@ private def newRes (x : Name) (n : Int) : Stmt := .decl x res (some (.call "Res"
 private def showS (p : Place) : Stmt := .expr (.call "show" [.place p])
 private def consumeS (x : Name) : Stmt := .expr (.call "consume" [.transfer (v x)])
 private def say (s : String) : Stmt := .print [.str s]
+/-- `show(p)` that destroys `p`, a parameter, once `show` returns (#407). -/
+private def showD (p : Place) : Stmt := .expr (.withDrops (.call "show" [.place p]) [] [p] [])
 
 /-- A function body, elaborated with the `var` parameters `params`. -/
 private def body (b : List Stmt) (params : List Param := []) : List Stmt :=
@@ -104,7 +106,7 @@ private def body (b : List Stmt) (params : List Param := []) : List Stmt :=
 -- dies on entry; `t` is borrowed and never dropped. `s`, a parameter, dies
 -- once `show` returns, before the temporaries it borrows (#407).
 #guard body [showS (v "s")] [⟨.owned, "r", res⟩, ⟨.owned, "s", res⟩, ⟨.read, "t", res⟩] ==
-  [.drop (v "r"), .expr (.withDrops (.call "show" [.place (v "s")]) [] [v "s"] [])]
+  [.drop (v "r"), showD (v "s")]
 
 -- `return a.id`: no drop is inserted, since returning destroys what remains.
 #guard body [newRes "a" 1, .ret (some (.place (fld "a" "id")))] ==
@@ -126,10 +128,8 @@ private def deinitOf (sd : StructDecl) : Option (List Stmt) := (elabStruct { str
 -- `__deinit__`: `show(self.a); print("mid"); show(self.b)`: each field dies
 -- after its own last use, not all at the end, once the call is done, as a
 -- parameter does (#407).
-#guard
-  let showD (p : Place) : Stmt := .expr (.withDrops (.call "show" [.place p]) [] [p] [])
-  deinitOf (pair [showS (fld "self" "a"), say "mid", showS (fld "self" "b")]) ==
-    some [showD (fld "self" "a"), say "mid", showD (fld "self" "b")]
+#guard deinitOf (pair [showS (fld "self" "a"), say "mid", showS (fld "self" "b")]) ==
+  some [showD (fld "self" "a"), say "mid", showD (fld "self" "b")]
 
 -- `__deinit__`: `consume(self.a^)`: a field moved away is not destroyed.
 #guard deinitOf (pair [.expr (.call "consume" [.transfer (fld "self" "a")])]) ==

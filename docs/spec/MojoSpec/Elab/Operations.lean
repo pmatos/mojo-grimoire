@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Elaborating operations: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10115225663956963756")
+:::moduleDocs (fingerprint := "4738987178553551488")
 :::
 
 :::readable MojoGrimoire.Elab.droppedIn MojoGrimoire.Elab.droppedList (fingerprint := "18211058490867578282")
@@ -22,16 +22,18 @@ drops of an elaborated expression, or list of operands, name, at every
 depth, also inside the argument of $`\mathsf{List}[u](e)`.
 :::
 
-:::readable MojoGrimoire.Elab.Elaborated MojoGrimoire.Elab.Elaborated.op MojoGrimoire.Elab.Elaborated.opAt (fingerprint := "16528750796552755308")
+:::readable MojoGrimoire.Elab.Elaborated MojoGrimoire.Elab.Elaborated.op MojoGrimoire.Elab.Elaborated.opAt (fingerprint := "6096221321976589733")
 *Definition: an elaboration.* An elaborated expression, or list of
 operands, with the slots that the input uses and those that the
 elaborated form destroys. An elaborated operation is wrapped with what it
 destroys once its operands are read and once it is done, the parameters
 before the temporaries that a call borrows and the local variables after
-them, and destroys those slots before the ones its operands destroy.
+them, and destroys those slots before the ones its operands destroy. At
+the top of a statement, the local variables, and the parameters that a
+reference it returns may point into, are left to the statement.
 :::
 
-:::readable MojoGrimoire.Elab.elabExpr MojoGrimoire.Elab.elabOps MojoGrimoire.Elab.elabLate (fingerprint := "4434197942396367397")
+:::readable MojoGrimoire.Elab.elabExpr MojoGrimoire.Elab.elabOps MojoGrimoire.Elab.elabLate (fingerprint := "15432151749607879404")
 *Definition: elaborating expressions.* Each call, method call, operator,
 list literal, $`\mathsf{List}[u](e)` and `.copy()` is wrapped with what it
 destroys, and its operands are elaborated in turn, each with the slots that the later
@@ -53,7 +55,8 @@ reads it destroys what its element uses. The operation at the
 top of a statement leaves the local variables that die once it is done to
 the statement, as the compiler destroys a discarded result before those
 values; the parameters still die once it is done, before the temporaries
-it borrows (#407). The right
+it borrows (#407), but those that a reference it returns may point into,
+which the statement reads afterwards. The right
 operand of `and` and `or` may not run: elaborated with the slots live
 after the operation, and those that a call of it returning a reference
 points into (`opKeep`), it destroys what it uses once it is read when it

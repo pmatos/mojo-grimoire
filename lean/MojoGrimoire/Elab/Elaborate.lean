@@ -60,7 +60,8 @@ the local variables, each the last declared first; the fields of `self` in
 `__deinit__` in their order, and values read by value in the order they
 are read. A parameter whose last use is the operation at the top of a
 statement dies once the operation is done, before its temporaries, not
-with the statement's other values (#407).
+with the statement's other values (#407), unless a reference that the
+operation returns may point into it.
 
 `MojoGrimoire.Elab.Operations` elaborates the operations inside
 expressions; this module elaborates statements, blocks and bodies.
