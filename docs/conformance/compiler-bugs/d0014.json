@@ -24,7 +24,7 @@
       "https://github.com/modular/modular/issues/7488",
       "https://github.com/modular/modular/issues/6856"
     ],
-    "notes": "2026-12-01, states checked read-only: modular/modular#5347, closed as not planned, reported that a short-circuiting `or` with a parameter fails, related, not a duplicate. modular/modular#7488, closed as completed on 2026-11-09, reported that code after an early `return` in a `comptime if` is still elaborated when nested in a runtime `if` or loop, related, not a duplicate. modular/modular#6856, closed as completed on 2026-11-09, reported that SIMD and IndexList list-literal arity checks ran only in debug builds, the check that rejects the operand here; related, not a duplicate."
+    "notes": "2026-12-01, states checked read-only: modular/modular#5347, closed as not planned, reported that a short-circuiting `or` with a parameter fails, related, not a duplicate. modular/modular#7488, closed as completed on 2026-11-09, reported that code after an early `return` in a `comptime if` is still elaborated when nested in a runtime `if` or loop, related, not a duplicate. modular/modular#6856, closed as completed on 2026-11-09, reported that SIMD and IndexList list-literal arity checks ran only in debug builds; its fix is probably the check that rejects the operand here at every level, though that is unverified; related, not a duplicate."
   },
   "confirmation": {
     "status": "pending",
