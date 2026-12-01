@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Programs: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10698020259454524087")
+:::moduleDocs (fingerprint := "3849140543469672311")
 :::
 
 :::readable MojoGrimoire.Check.paramState (fingerprint := "17933977108324489146")
@@ -32,13 +32,15 @@ repeats. Only the `self` of `__init__` may be `out`, and only the
 `self` of `__deinit__` `deinit`.
 :::
 
-:::readable MojoGrimoire.Check.BodyResult MojoGrimoire.Check.checkSignature MojoGrimoire.Check.checkBody (fingerprint := "11869050697133866635")
+:::readable MojoGrimoire.Check.BodyResult MojoGrimoire.Check.checkSignature MojoGrimoire.Check.checkBody (fingerprint := "11173518747127155655")
 *Rule: function bodies.* The signature: the parameters have distinct names
 and declarable types, and the result type is declarable or $`\mathsf{None}`; a type in
 which a variable hides a name is `valueAsType`, in that order. An origin
 names parameters passed as locations, and needs a result. The body is
 checked from the parameters' states on entry, with no reference
-invalidated and no change recorded. If its end can be reached,
+invalidated and no change recorded, and with the test of an
+$`\mathsf{Int}` or a list rejected when it is checked for a constant
+test (`checkFolded`, #346). If its end can be reached,
 the result type must be $`\mathsf{None}`, and the state there is checked
 as at a return.
 The body is checked in the phase it is given, and in the flow phase up
@@ -48,7 +50,7 @@ return; the flow phase reports it first. The body also gives what the
 instantiation phase records in it (`InstEvent`).
 :::
 
-:::readable MojoGrimoire.Check.checkFun MojoGrimoire.Check.checkMethod MojoGrimoire.Check.checkInit (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit) (fingerprint := "16789989378255489829")
+:::readable MojoGrimoire.Check.checkFun MojoGrimoire.Check.checkMethod MojoGrimoire.Check.checkInit (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit) (fingerprint := "11000725962463851558")
 *Rule: functions, methods and initializers.* A function's body is checked.
 A method of the struct $`S` has a first parameter `self` of type $`S`,
 `read`, `mut`, `var` or `ref`. An operator method that inference calls
@@ -78,7 +80,7 @@ goes on only through a field of lists or arrays of lists or
 arrays, and is never rejected so. A field of a struct type leads nowhere.
 :::
 
-:::readable MojoGrimoire.Check.memberCheck MojoGrimoire.Check.checkStruct (fingerprint := "5715496458837014056")
+:::readable MojoGrimoire.Check.memberCheck MojoGrimoire.Check.checkStruct (fingerprint := "7421257044370306187")
 *Rule: structs.* A struct's members are checked once every free function
 and every struct's own declaration is: its initializer, its destructor,
 checked with the single parameter `deinit self`, and its methods, each with

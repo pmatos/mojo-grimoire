@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The checker's state: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3280789483382257050")
+:::moduleDocs (fingerprint := "18175966757681529728")
 :::
 
 :::readable MojoGrimoire.Check.Access (fingerprint := "10407628009956681730")
@@ -59,7 +59,7 @@ element of an $`\mathsf{Int}` is a step of its own, since it is no
 location (#127).
 :::
 
-:::readable MojoGrimoire.Check.Path MojoGrimoire.Check.VarState MojoGrimoire.Check.Phase MojoGrimoire.Check.State MojoGrimoire.Check.CheckM MojoGrimoire.Check.Stage MojoGrimoire.Check.flowCheckAt MojoGrimoire.Check.flowCheck MojoGrimoire.Check.flowThrowAt MojoGrimoire.Check.flowThrow MojoGrimoire.Check.InstEvent MojoGrimoire.Check.restoreKeeping MojoGrimoire.Check.inTypePhase MojoGrimoire.Check.inIndex MojoGrimoire.Check.instCheck MojoGrimoire.Check.instThrow MojoGrimoire.Check.instRecord (fingerprint := "18181847491881377944")
+:::readable MojoGrimoire.Check.Path MojoGrimoire.Check.VarState MojoGrimoire.Check.Phase MojoGrimoire.Check.State MojoGrimoire.Check.CheckM MojoGrimoire.Check.Stage MojoGrimoire.Check.flowCheckAt MojoGrimoire.Check.flowCheck MojoGrimoire.Check.flowThrowAt MojoGrimoire.Check.flowThrow MojoGrimoire.Check.InstEvent MojoGrimoire.Check.restoreKeeping MojoGrimoire.Check.inTypePhase MojoGrimoire.Check.inIndex MojoGrimoire.Check.instCheck MojoGrimoire.Check.instThrow MojoGrimoire.Check.instRecord (fingerprint := "3386465782837498362")
 *Definition: the checker's state.* A path $`\pi = f_1 \dots f_n` names a
 part of a variable: the empty path $`\epsilon` is the variable itself, and
 $`f_1 \dots f_n` its field $`f_1.\dots.f_n`. For each variable in scope,
@@ -86,9 +86,9 @@ before it reads is checked in the type phase, whatever the phase
 implicit copies while a call's arguments are matched again before their
 copies (`copyChecks`), and another rejects every temporary origin
 argument (`strictOrigins`): in a place's index (`inIndex`), when the
-checker's strict pass sets a flag (`strictIndices`, #377). A last field
-keeps whether the program holds a constant test that makes code dead,
-once a check has asked (`folds`, #346). The flow phase checks a function up to a
+checker's strict pass sets a flag (`strictIndices`, #377). A last flag
+rejects the test of an $`\mathsf{Int}` or a list, in the check of a
+program that holds a constant test that makes code dead (`folds`, #346). The flow phase checks a function up to a
 stage (`Stage`), in the order in which the compiler reports them: the
 uses and what the function leaves at a return, then the values that may
 not end. A check of uses runs in both stages, one of ends only in the

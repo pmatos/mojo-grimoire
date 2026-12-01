@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Constant tests: readable blocks" =>
 
-:::moduleDocs (fingerprint := "5716816021222732173")
+:::moduleDocs (fingerprint := "16879460497335775402")
 :::
 
 :::readable MojoGrimoire.Check.Folding MojoGrimoire.Check.comparison MojoGrimoire.Check.Folding.binary (fingerprint := "4946572739523448199")
@@ -43,16 +43,16 @@ body, or what follows an endless loop dead. A block does when one of its
 statements does.
 :::
 
-:::readable MojoGrimoire.Check.programFolds MojoGrimoire.Check.rejectFolded (fingerprint := "531119639409999714")
+:::readable MojoGrimoire.Check.programFolds MojoGrimoire.Check.rejectFolded (fingerprint := "2385494881933714025")
 *Rule: tests in a program that folds.* Code that the compiler makes dead
 is no use of the values it names, which then die earlier than the model
 destroys them; #346 holds this for Modular's answer. Before #187 the
 checker rejected every test of an $`\mathsf{Int}` or a list as
-`typeMismatch`, and in a program that holds a constant test that makes
-code dead in any body (`programFolds`) it still does: the test of
-$`\mathsf{not}`, of a condition, and of $`\mathsf{and}` and
-$`\mathsf{or}` once their operands are checked. The checker walks the
-program when a body's check first meets such a test, and keeps the
-answer in its state for the rest of that body. A program without a constant test runs such tests as the
-compiler does (#187).
+`typeMismatch`. A program that holds a constant test that makes code
+dead in any body (`programFolds`) and that the checker otherwise accepts
+is still rejected so: a last check of its bodies (`checkFolded`) rejects
+the test of $`\mathsf{not}`, of a condition, and of $`\mathsf{and}`
+and $`\mathsf{or}` once their operands are checked
+(`rejectFolded`, `State.folds`). A program without a constant test runs
+such tests as the compiler does (#187).
 :::

@@ -201,15 +201,41 @@ def indexedCalls (prog : Program) : Bool :=
   prog.funs.any fn || prog.structs.any fun sd =>
     sd.init.any fn || sd.deinit.any indexCallBlock || sd.methods.any fn
 
+/-- The bodies of the program `prog` written in its source, in the order of
+its declarations, each with where it is (`declBodies`). -/
+def sourceBodies (prog : Program) : List (Name × FunDecl) :=
+  prog.declOrder.flatMap fun
+    | .func i => (prog.funs[i]?.map fun fd => (fd.name, fd)).toList
+    | .struct i ms => match prog.structs[i]? with
+      | some sd => ms.filterMap fun
+        | .init => sd.init.map (sd.name ++ ".__init__", ·)
+        | .deinit => sd.deinit.map fun body =>
+          (sd.name ++ ".__deinit__", deinitDecl sd.name body)
+        | .method j => sd.methods[j]?.map fun fd => (sd.name ++ "." ++ fd.name, fd)
+        | .field _ => none
+      | none => []
+
+/-- Rejects a program that the checker accepts, and that holds a constant
+test that makes code dead (`programFolds`, #346), at its first test of an
+`Int` or a list, as `typeMismatch`: its bodies are checked again in the
+type phase with such a test rejected (`State.folds`). -/
+def checkFolded (prog : Program) : Except Rejection Unit :=
+  for (w, fd) in sourceBodies prog do
+    let _ ← (checkBody prog false .type .ends fd true).mapError (⟨w, ·⟩)
+
 /-- Checks a program as `checkProgramAs` does, twice. The first time, a
 temporary origin argument in a place's index is left out of the origins,
 as anywhere else, so that a rejected program gets the compiler's first
 error. A program that this accepts is checked again with every such
 argument rejected, as before #80, since elaboration does not keep it
 alive until it is read, and the model would read it destroyed (#377). The
-second time is needed only when an index holds a call (`indexedCalls`). -/
+second time is needed only when an index holds a call (`indexedCalls`).
+Between the two, a program that holds a constant test that makes code
+dead is rejected at its first test of an `Int` or a list
+(`checkFolded`). -/
 def checkProgram (prog : Program) : Except Rejection Unit := do
   checkProgramAs prog false
+  if programFolds prog then checkFolded prog
   if indexedCalls prog then checkProgramAs prog true
 
 end MojoGrimoire.Check

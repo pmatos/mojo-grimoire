@@ -241,8 +241,10 @@ it is not zero, and a list when it is not empty
   a right operand that is no constant, in any function or method), the
   model keeps the
   `typeMismatch` it gave before #187 for every test of an `Int` or a
-  list: `not`, a condition, and `and` or `or`
-  (`MojoGrimoire.Check.rejectFolded`). So `1 or f(a)`, `if 0:` and
+  list: `not`, a condition, and `and` or `or`. It does so in a last
+  check, once the program is otherwise accepted
+  (`MojoGrimoire.Check.checkFolded`), so a program that the compiler
+  rejects for another error gets that error. So `1 or f(a)`, `if 0:` and
   `if False: print(not n)` stay rejected, and `1 or 2` runs.
 - An `if` or `while` condition of struct type still gives what it gave
   before (#195), and an empty literal beside a list, `xs and []`, which

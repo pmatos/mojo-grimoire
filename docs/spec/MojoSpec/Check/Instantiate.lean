@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Instantiation: readable blocks" =>
 
-:::moduleDocs (fingerprint := "2044735553214580651")
+:::moduleDocs (fingerprint := "18288788928821896354")
 :::
 
 :::readable MojoGrimoire.Check.placeDrops MojoGrimoire.Check.exprDrops MojoGrimoire.Check.exprsDrops MojoGrimoire.Check.stmtDrops MojoGrimoire.Check.keptDrops MojoGrimoire.Check.withDropStmt MojoGrimoire.Check.withDropStmts MojoGrimoire.Check.dropsProgram MojoGrimoire.Check.synthesizedDestructors (fingerprint := "9556848630581483472")
@@ -31,7 +31,7 @@ checker. A struct that declares no
 destroys its fields, the last first.
 :::
 
-:::readable MojoGrimoire.Check.instantiate MojoGrimoire.Check.checkInst MojoGrimoire.Check.checkProgramAs MojoGrimoire.Check.indexCallIn MojoGrimoire.Check.indexCallsIn MojoGrimoire.Check.indexCallAt MojoGrimoire.Check.indexCallStmt MojoGrimoire.Check.indexCallBlock MojoGrimoire.Check.indexedCalls MojoGrimoire.Check.checkProgram (fingerprint := "17151432608017143288")
+:::readable MojoGrimoire.Check.instantiate MojoGrimoire.Check.checkInst MojoGrimoire.Check.checkProgramAs MojoGrimoire.Check.indexCallIn MojoGrimoire.Check.indexCallsIn MojoGrimoire.Check.indexCallAt MojoGrimoire.Check.indexCallStmt MojoGrimoire.Check.indexCallBlock MojoGrimoire.Check.indexedCalls MojoGrimoire.Check.checkProgram (fingerprint := "3919973056879733867")
 *Rule: instantiation.* A body is instantiated once. Its own errors come
 first, in the order of the body: a literal of $`\mathsf{Int}`s of the
 wrong length, and a constant index out of an array's or an
@@ -53,4 +53,20 @@ temporary in an index, so the model would read it after it is destroyed
 when an index of some body holds a call of a function or a method
 (`indexedCalls`): elsewhere the two passes cannot differ, and a program
 pays for one.
+
+Between the two, a program that the first pass accepts and that holds a
+constant test that makes code dead (`programFolds`, #346) is rejected at
+its first test of an $`\mathsf{Int}` or a list, as `typeMismatch`
+(`checkFolded`), as before #187.
+:::
+
+:::readable MojoGrimoire.Check.sourceBodies MojoGrimoire.Check.checkFolded (fingerprint := "12478759555937604685")
+*Rule: tests in a program that folds.* The bodies written in the source,
+the free functions and the members of the structs in the order of their
+declarations, are checked again in the type phase, with the test of an
+$`\mathsf{Int}` or a list rejected (`State.folds`), and the first such
+test rejects the program where it is. This pass runs once, after the
+first, so a program that the compiler rejects for another error gets
+that error first, and the walk of the program that finds a constant test
+runs once per check of a program.
 :::

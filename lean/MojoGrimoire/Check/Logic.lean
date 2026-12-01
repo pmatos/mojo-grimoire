@@ -188,7 +188,7 @@ def checkedBinaryTy (prog : Program) (op : BinOp) (a b : Expr) (ta tb : Ty) (ka 
     return t
   if let some (s, e) := boolTest b then testOperand prog s e false none
   if a matches .unary .truth _ || b matches .unary .truth _ || ta == tb && builtinTested ta then
-    rejectFolded prog
+    rejectFolded
   lift (methodBinaryTy prog op ta tb)
 
 /-- Whether the comparison `op` of `a` and `b` has, on the left, a literal

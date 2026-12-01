@@ -14,7 +14,7 @@ test of an `Int` or a list is `typeMismatch` in a program where a
 constant test makes code dead (`rejectFolded`, #346). -/
 def checkCond (prog : Program) (c : Expr) : CheckM Unit := do
   let t ← checkExpr prog c
-  if c matches .unary .truth _ then rejectFolded prog
+  if c matches .unary .truth _ then rejectFolded
   expect .bool t
 
 mutual

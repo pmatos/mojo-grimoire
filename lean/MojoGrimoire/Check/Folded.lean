@@ -9,12 +9,13 @@ earlier than the model destroys it. The pin holds this for `Bool` tests
 too, which the model has run since before #187, and #346 waits for
 Modular's answer on whether such code is meant to be checked at all.
 Before #187, a function that tested an `Int` or a list was rejected as
-`typeMismatch`; in a program that holds a constant test that makes code
-dead (`programFolds`), the checker still rejects it so (`rejectFolded`),
-where it did, so that no program it rejected runs with an order of
-destruction that the pin does not print. The program is walked in one
-linear pass, only when a body's check first meets the test of an `Int` or
-a list.
+`typeMismatch`. A program that holds a constant test that makes code dead
+(`programFolds`) and that the checker otherwise accepts is still rejected
+so, once, by a check of its bodies that rejects such a test
+(`rejectFolded`, `MojoGrimoire.Check.checkProgram`), so that no program
+it rejected runs with an order of destruction that the pin does not
+print. A program that the checker rejects otherwise gets its own first
+error, as on the pin.
 -/
 
 namespace MojoGrimoire.Check
@@ -130,17 +131,10 @@ def programFolds (prog : Program) : Bool :=
       sd.methods.any (blockFolds ·.body)
 
 /-- Rejects the test of an `Int` or a list as `typeMismatch`, as the
-checker did before #187, in a program that holds a constant test that
-makes code dead (`programFolds`, #346): the test of `not`, of a
-condition, and of `and` and `or`, once their operands are checked. The
-state keeps what `programFolds` found once it is asked (`State.folds`). -/
-def rejectFolded (prog : Program) : CheckM Unit := do
-  let folds ← match (← get).folds with
-    | some b => pure b
-    | none => do
-      let b := programFolds prog
-      modify fun s => { s with folds := some b }
-      pure b
-  if folds then throw (CheckError.typeMismatch .bool .int)
+checker did before #187, in a check of a program that holds a constant
+test that makes code dead (`State.folds`, #346): the test of `not`, of a
+condition, and of `and` and `or`, once their operands are checked. -/
+def rejectFolded : CheckM Unit := do
+  if (← get).folds then throw (CheckError.typeMismatch .bool .int)
 
 end MojoGrimoire.Check
