@@ -122,7 +122,9 @@ an array or `None` under `not`, `and` or `or`, either operand of the last
 two. It gives the same for a call of a variable, whose type lacks
 `__call__`: within its scope a variable or a parameter named like a
 function, `len`, `range`, `print` or a struct hides it in a call, and the
-arguments are typed without the hidden function's signature.
+arguments are typed without the hidden function's signature. A method
+call `p.f(…)` of a field `f` whose type lacks `__call__` gives it too,
+once the arguments are typed (#196).
 `diagnostics.json` maps the message, matched whole, to `missingMethod`,
 and the model reports it in each of these cases. The human ruled this on
 2026-11-20 (#176).

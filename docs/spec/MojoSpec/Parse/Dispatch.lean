@@ -13,7 +13,13 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Methods of operators on structs: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15321627236763394092")
+:::moduleDocs (fingerprint := "16666775463927720454")
+:::
+
+:::readable MojoGrimoire.Parse.callOfCallable (fingerprint := "5133732423339043889")
+*Definition: a call of `__call__`.* The `__call__` method of a struct,
+called on a place: the method's call with the place first, as `self`,
+then the other arguments, and the method's result as its type.
 :::
 
 :::readable MojoGrimoire.Parse.declaredMethod MojoGrimoire.Parse.inPlaceMethod MojoGrimoire.Parse.otherParam (fingerprint := "11709485608895280507")

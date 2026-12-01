@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Type inference in expressions: readable blocks" =>
 
-:::moduleDocs (fingerprint := "12727721087530323462")
+:::moduleDocs (fingerprint := "8556564366030331223")
 :::
 
 :::readable MojoGrimoire.Parse.literalArg (fingerprint := "2281211208117759758")
@@ -58,7 +58,7 @@ comparison that borrows it (`borrowedOperand`, #84). Any other expression
 stays as it is.
 :::
 
-:::readable MojoGrimoire.Parse.inferPlace MojoGrimoire.Parse.inferExpr MojoGrimoire.Parse.inferArgs MojoGrimoire.Parse.inferArg MojoGrimoire.Parse.inferLenArgs MojoGrimoire.Parse.inferLenLiteral MojoGrimoire.Parse.inferList (fingerprint := "12002528096645430452")
+:::readable MojoGrimoire.Parse.inferPlace MojoGrimoire.Parse.inferExpr MojoGrimoire.Parse.inferArgs MojoGrimoire.Parse.inferArg MojoGrimoire.Parse.inferLenArgs MojoGrimoire.Parse.inferLenLiteral MojoGrimoire.Parse.inferList (fingerprint := "12418732633205303813")
 *Definition: the types of places and expressions.* A variable has its
 declared type, a field the type its struct declares, and an element the
 element type of its list or array, or $`\mathsf{Int}` for the element of
@@ -79,7 +79,13 @@ literal, or one whose first element is, has no type, and stays open. A call of `
 function or struct `range`, expects an $`\mathsf{Int}` of each argument, by
 `rangeParams` (#121). A call of a name that a variable in scope hides
 follows no signature and has no type, so that the checker rejects it
-(#176), unless the variable's struct declares `__call__`. An operator, a
+(#176), unless the variable's struct declares `__call__`. A method call
+$`p.m(e^*)` whose receiver's struct has no method $`m` but a field $`m`
+whose struct declares `__call__` is a call of that `__call__` on the
+place $`p.m`, its arguments inferred against the method's parameters
+after `self` (#196), and a method call otherwise. So is `p.copy()` when
+$`p`'s struct has a field `copy`. Each call of a `__call__` is built by
+`callOfCallable`. An operator, a
 subscript read as a value and a call whose operand is a struct that
 declares the method are calls of the method that `chooseBinary` and
 `declaredMethod` pick, with the type of its result: a subscript calls

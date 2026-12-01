@@ -61,7 +61,10 @@ arguments. With one argument, `e`, Mojo takes it by `ref`, which borrows
 arguments, as the standard library's `range` does (#121). A call of a name
 that a variable in scope hides follows no signature and has no type: the
 checker rejects it, once it has typed the arguments (#176), unless the
-variable's struct declares `__call__`.
+variable's struct declares `__call__`. So does a method call `p.m(…)` of
+a field `m`, when the receiver's struct has no method `m`: a field whose
+struct declares `__call__` calls it, on the place `p.m` (#196). `p.copy()`
+is such a call when `p`'s struct has a field `copy`.
 
 An operator, a subscript read or assigned, an in-place operator and a
 call whose operand is a struct that declares the method become calls of
@@ -182,12 +185,16 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
   | .transfer p =>
     let (p', t) := inferPlace prog env p
     if t.any Ty.byValue then (.place p', t) else (.transfer p', t)
-  | .copy p => let (p', t) := inferPlace prog env p; (.copy p', t)
+  | .copy p =>
+    let (p', t) := inferPlace prog env p
+    match t.bind fun t => (fieldOf prog t "copy").toOption with
+    | some ft => match declaredMethod prog (some ft) "__call__" with
+      | some (s, fd) => callOfCallable s fd (.field p' "copy") []
+      | none => (.method p' "copy" [], none)
+    | none => (.copy p', t)
   | .call f args =>
     match declaredMethod prog (env.lookup f) "__call__" with
-    | some (s, fd) =>
-      (.call (methodCallee s "__call__") (.place (.var f) :: inferArgs prog env fd.params.tail args),
-        some fd.result)
+    | some (s, fd) => callOfCallable s fd (.var f) (inferArgs prog env fd.params.tail args)
     | none =>
       let hidden := (env.lookup f).isSome
       let sig := if hidden then none else (callSig prog f).toOption
@@ -200,7 +207,9 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
   | .method p m args =>
     let (p', pt) := inferPlace prog env p
     let sig := pt.bind fun t => (methodSig prog t m args.length).toOption
-    (.method p' m (inferArgs prog env (sig.elim [] (·.params)) args), sig.map (·.result))
+    match sig, declaredMethod prog (pt.bind fun t => (fieldOf prog t m).toOption) "__call__" with
+    | none, some (s, fd) => callOfCallable s fd (.field p' m) (inferArgs prog env fd.params.tail args)
+    | _, _ => (.method p' m (inferArgs prog env (sig.elim [] (·.params)) args), sig.map (·.result))
   | .unary op a =>
     let (a', ta) := inferExpr prog env .unknown a
     match declaredMethod prog ta (unaryMethod op), op with

@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Type inference: readable blocks" =>
 
-:::moduleDocs (fingerprint := "1632688904789233053")
+:::moduleDocs (fingerprint := "15144682832211334327")
 :::
 
 :::readable MojoGrimoire.Parse.eagerValue (fingerprint := "1235852850142766857")
@@ -23,7 +23,7 @@ in $`i`, as the compiler does: a subscript read late there is a call of
 its getter as a method (#191).
 :::
 
-:::readable MojoGrimoire.Parse.inferPrint (fingerprint := "8128734973417024571")
+:::readable MojoGrimoire.Parse.inferPrint (fingerprint := "16206445585531846833")
 *Definition: `print`.* `print(…)` is a call of the `__call__` of a
 variable named `print` whose struct declares one, its arguments expected
 to have the types of that method's parameters (#191); with no variable
