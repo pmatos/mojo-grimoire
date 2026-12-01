@@ -41,7 +41,7 @@ that such a run stops with `outOfFuel`, a defined result. The stack that a
 body under way holds grows with how deeply the call it makes is nested in
 its statements and expressions, and with how many arguments of a call
 come before it, so each body counts as many levels as its syntax nests
-(`bodyDepth`). Destroying a value holds the stack for each value it holds
+above the deepest place where another body may begin (`bodyDepth`). Destroying a value holds the stack for each value it holds
 in turn, so each of those counts one level too. The machine holds the
 levels left (`nested`), and a run that would need more stops.
 -/
@@ -131,65 +131,96 @@ def take (r : Ref) : EvalM Value := do
   writeRef r v.blank
   pure v
 
+/-- The levels of a node above the deepest site below it, `c` levels deep
+in its parts: one more, or none when no site lies below. -/
+def above (c : Nat) : Nat := if c == 0 then 0 else c + 1
+
+/-- Whether `e` is a scalar that a destroy needs nothing for: a literal, or
+an operator on `Int`s or `Bool`s, which elaboration leaves as an operator
+only then (struct operators become calls). -/
+def scalarExpr : Expr → Bool
+  | .int _ | .bool _ | .str _ | .unary .. => true
+  | .binary op _ _ => op != .and && op != .or
+  | _ => false
+
 mutual
-/-- How many levels the place `p` nests. -/
-def placeNesting : Place → Nat
-  | .var _ => 1
-  | .field p _ | .transferred p => placeNesting p + 1
-  | .index p i => max (placeNesting p) (exprNesting i) + 1
+/-- How deep below the place `p` its deepest site lies (`exprSites`). -/
+def placeSites : Place → Nat
+  | .var _ => 0
+  | .field p _ | .transferred p => above (placeSites p)
+  | .index p i => above (max (placeSites p) (exprSites i))
 
-/-- How many levels the expression `e` nests. -/
-def exprNesting : Expr → Nat
-  | .place p | .transfer p | .copy p => placeNesting p + 1
-  | .call _ es => argsNesting es + 1
-  | .list _ es | .listInit _ es => exprsNesting es + 1
-  | .method p _ es => max (placeNesting p) (argsNesting es) + 1
-  | .unary _ a | .temp _ a => exprNesting a + 1
-  | .binary _ a b => max (exprNesting a) (exprNesting b) + 1
+/-- How many levels deep in `e` its deepest site lies, counting `e` as the
+first, or 0 when it holds none. A site is where a function body or a
+destroy may begin: a call, a method call, `and` and `or`, which may call
+`__bool__` or destroy an operand, `List[u](e)`, and an expression that
+destroys values once evaluated. `and` and `or` count two levels, since
+evaluating one holds about twice the stack of another operation. -/
+def exprSites : Expr → Nat
+  | .place p | .transfer p | .copy p => above (placeSites p)
+  | .call _ es => argsSites es + 1
+  | .method p _ es => max (placeSites p) (argsSites es) + 1
+  | .binary op a b =>
+    let c := max (exprSites a) (exprSites b)
+    if op == .and || op == .or then c + 2 else above c
+  | .listInit _ es => exprsSites es + 1
+  | .list _ es => above (exprsSites es)
+  | .unary _ a | .temp _ a => above (exprSites a)
   | .withDrops e pre early post =>
-    max (exprNesting e) (max (placesNesting pre) (max (placesNesting early) (placesNesting post))) + 1
-  | .int _ | .bool _ | .str _ => 1
+    let c := max (exprSites e) (max (placesSites pre) (max (placesSites early) (placesSites post)))
+    if pre.isEmpty && early.isEmpty && post.isEmpty then above c else c + 1
+  | .int _ | .bool _ | .str _ => 0
 
-/-- How many levels the arguments `es` of a call nest: each is evaluated
-one level deeper than the one before it, since the interpreter holds a
-frame for each of those while it evaluates the next (`evalArgs`). -/
-def argsNesting : List Expr → Nat
+/-- How deep the deepest site of the arguments `es` of a call lies: each
+is evaluated one level deeper than the one before it, since the
+interpreter holds a frame for each of those while it evaluates the next
+(`evalArgs`). -/
+def argsSites : List Expr → Nat
   | [] => 0
-  | e :: es => max (exprNesting e) (argsNesting es + 1)
+  | e :: es => max (exprSites e) (above (argsSites es))
 
-/-- The most levels that one of the expressions `es` nests. -/
-def exprsNesting : List Expr → Nat
+/-- How deep the deepest site of the expressions `es` lies. -/
+def exprsSites : List Expr → Nat
   | [] => 0
-  | e :: es => max (exprNesting e) (exprsNesting es)
+  | e :: es => max (exprSites e) (exprsSites es)
 
-/-- The most levels that one of the places `ps` nests. -/
-def placesNesting : List Place → Nat
+/-- How deep the deepest site of the places `ps` lies. -/
+def placesSites : List Place → Nat
   | [] => 0
-  | p :: ps => max (placeNesting p) (placesNesting ps)
+  | p :: ps => max (placeSites p) (placesSites ps)
 end
 
 mutual
-/-- How many levels the statement `s` nests. -/
-def stmtNesting : Stmt → Nat
-  | .pass | .ret none => 1
-  | .decl _ _ e => (e.map exprNesting).getD 0 + 1
-  | .refDecl _ e | .expr e | .discard e | .ret (some e) => exprNesting e + 1
-  | .assign p e => max (placeNesting p) (exprNesting e) + 1
-  | .print es => exprsNesting es + 1
-  | .ifElse c a b => max (exprNesting c) (max (stmtsNesting a) (stmtsNesting b)) + 1
-  | .whileLoop c b => max (exprNesting c) (stmtsNesting b) + 1
-  | .drop p => placeNesting p + 1
+/-- How deep the deepest site of the statement `s` lies. A statement that
+destroys a value is a site itself: an assignment of a value that may hold
+a struct, an expression statement, `_ = e`, `return` and `drop`. -/
+def stmtSites : Stmt → Nat
+  | .pass => 0
+  | .decl _ _ e => above ((e.map exprSites).getD 0)
+  | .refDecl _ e => above (exprSites e)
+  | .print es => above (exprsSites es)
+  | .assign p e =>
+    let c := max (placeSites p) (exprSites e)
+    if scalarExpr e then above c else c + 1
+  | .expr e | .discard e | .ret (some e) => exprSites e + 1
+  | .ret none => 1
+  | .ifElse c a b => above (max (exprSites c) (max (stmtsSites a) (stmtsSites b)))
+  | .whileLoop c b => above (max (exprSites c) (stmtsSites b))
+  | .drop p => placeSites p + 1
 
-/-- The most levels that one of the statements `ss` nests. -/
-def stmtsNesting : List Stmt → Nat
+/-- How deep the deepest site of the statements `ss` lies. -/
+def stmtsSites : List Stmt → Nat
   | [] => 0
-  | s :: ss => max (stmtNesting s) (stmtsNesting ss)
+  | s :: ss => max (stmtSites s) (stmtsSites ss)
 end
 
 /-- The levels that a function body under way counts against the depth of
-calls: one for the body, and one for each level its syntax nests, which a
-call it makes may be nested in. -/
-def bodyDepth (body : List Stmt) : Nat := stmtsNesting body + 1
+calls: one for the body, which destroys what it owns when it returns, and
+one for each level its syntax nests above the deepest site where another
+body or a destroy may begin (`exprSites`). Syntax nested deeper with no
+site below holds the stack only while it is evaluated, and adds nothing
+to a recursion. -/
+def bodyDepth (body : List Stmt) : Nat := stmtsSites body + 1
 
 /-- Runs `act` with `d` levels of the depth of calls taken, for a function
 body (`bodyDepth`) or a value being destroyed, and gives them back once it

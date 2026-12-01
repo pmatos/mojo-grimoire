@@ -30,19 +30,28 @@ counts once elaborated (`bodyDepth`). -/
 private def funDepth (ls : List String) (f : Name) : Nat :=
   ((programOf ls).bind fun p => findFun (elabProgram p) f).elim 0 (bodyDepth ·.body)
 
--- The levels of syntax: a `pass` is one level, `return x + 1` four, and a
--- body one more than its deepest statement.
-#guard stmtNesting .pass == 1
-#guard stmtNesting (.ret (some (.binary .add (.place (.var "x")) (.int 1)))) == 4
-#guard bodyDepth [.pass, .ifElse (.bool true) [.pass] []] == 3
+-- A body counts one level, plus the levels of syntax above its deepest
+-- site: a `pass` holds none, `return x + 1` destroys what the body owns
+-- one level down, and `return f(x) + 1` calls `f` three levels down.
+#guard stmtSites .pass == 0
+#guard stmtSites (.ret (some (.binary .add (.place (.var "x")) (.int 1)))) == 1
+#guard stmtSites (.ret (some (.binary .add (.call "f" [.place (.var "x")]) (.int 1)))) == 3
+#guard bodyDepth [.pass, .ifElse (.bool true) [.pass] []] == 1
 #guard bodyDepth [] == 1
+
+-- Syntax with no site below it counts nothing: a sum of 300 terms, or an
+-- assignment of an `Int` at the end of a chain of `if`s.
+#guard stmtSites (.decl "s" .int (some ((List.replicate 300 (Expr.place (.var "n"))).foldl
+  (.binary .add) (.int 0)))) == 0
+#guard stmtSites ((List.range 300).foldl (fun s _ => .ifElse (.bool true) [] [s])
+  (.assign (.var "r") (.int 1))) == 0
 
 -- Each argument of a call is evaluated one level deeper than the one
 -- before it; the elements of a list are not.
-#guard exprNesting (.call "g" [.int 0]) == 2
-#guard exprNesting (.call "g" [.int 0, .int 0, .int 0]) == 4
-#guard exprNesting (.call "g" [.call "h" [.int 0, .int 0], .int 0]) == 4
-#guard exprNesting (.list .unknown [.int 0, .int 0, .int 0]) == 2
+#guard exprSites (.call "g" [.int 0]) == 1
+#guard exprSites (.call "g" [.call "h" [], .int 0, .int 0]) == 2
+#guard exprSites (.call "g" [.int 0, .int 0, .call "h" []]) == 4
+#guard exprSites (.list .unknown [.int 0, .int 0, .call "h" []]) == 2
 
 /-- `f(n)` prints `n` and recurses down to 0, so that the bodies of `main`
 and of `f` nest `n + 2` deep, and then prints `n`. -/

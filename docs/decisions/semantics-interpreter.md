@@ -131,47 +131,54 @@ depth of calls below that limit, so that such a run stops with
 `outOfFuel`, a defined result; an interpreter that does not use the native
 stack was the rejected alternative.
 
-- A body under way holds more of the stack the more deeply the call it
-  makes is nested in its statements and expressions, and the more
-  arguments of a call come before it, since the interpreter evaluates
-  each argument inside the frames of the ones before it. So each body, a
-  call's, `main`'s or a `__deinit__`'s, counts one level, plus one for each
-  level its elaborated syntax nests, an argument of a call one level more
-  than the one before it (`bodyDepth`). Destroying a value holds the stack
-  for each value it holds in turn, so each counts one level more. A run
-  stops with `outOfFuel` when the bodies under way and the values being
-  destroyed would count more than `maxDepth`, 1,000,000 levels. What has
-  ended counts nothing. The elements of a list and the values printed
-  are evaluated in a loop, and statements one after another, so their
-  number does not count.
-- The cap was set from the levels at which the uncapped interpreter
-  overflowed, for recursions of many shapes: a plain function, a method,
-  an `__init__` that builds its own struct, mutual recursion, twelve
-  arguments, lists passed by reference or moved, a `__deinit__` in each
-  frame, the recursive call nested 10 to 100 levels deep in arithmetic,
-  call arguments, method arguments, struct constructions, `and`,
-  negation, indices, `if`s and `while` loops, the last of 10 to 200
-  arguments, of 300 list elements, of 300 values printed or after 300
-  statements, and a `__deinit__` that builds a value 10 or 50 structs
-  deep, which it destroys. The fewest were 2.8 million levels, with the
-  call nested 100 deep in `g(S(…))`; that shape gave 3.0 million at 25
-  deep and 2.8 million at 50, so its floor lies near 2.7 million, 2.7
-  times the cap. A plain `f(n - 1) + 1` overflowed at 8.7 million, 1.24
-  million calls. The runaway form of every shape stops with `outOfFuel`,
-  with the stack of 1 GiB and with half of it. The guarantee holds for
-  the runtime's default stack: below about 400 MiB set with
-  `LEAN_STACK_SIZE_KB`, or with `LEAN_MAIN_USE_THREAD=0`, which runs `main`
-  on the process stack, a runaway recursion can still overflow first.
+- A body under way holds the stack for each level of its syntax above
+  the place where it begins another body: a *site*. Sites are calls,
+  method calls, `and` and `or` (which may call `__bool__` or destroy an
+  operand), `List[u](e)`, expressions whose drops destroy values, and
+  statements that destroy a value: an assignment of a value that is not a
+  scalar, an expression statement, `_ = e`, `return` and `drop`. Each
+  body, a call's, `main`'s or a `__deinit__`'s, counts one level plus the
+  levels of syntax above its deepest site (`bodyDepth`), where an argument
+  of a call lies one level deeper than the one before it, since the
+  interpreter evaluates it inside their frames, and `and` and `or` count
+  two levels, as they hold about twice the stack. Syntax with no site
+  below it, such as a long sum or a long chain of `elif`s that assign
+  `Int`s, holds the stack only while it is evaluated and counts nothing.
+  Destroying a value takes one level for each value it holds in turn. A
+  run stops with `outOfFuel` when the bodies under way and the values
+  being destroyed would count more than `maxDepth`, 1,000,000 levels.
+  What has ended counts nothing.
+- The cap was checked by bisecting `LEAN_STACK_SIZE_KB` for the runaway
+  form of 78 shapes: those of the first calibration (a plain function, a
+  method, an `__init__` that builds its own struct, mutual recursion,
+  twelve arguments, lists, a `__deinit__` in each frame, the call nested
+  10 to 100 deep in arithmetic, call and method arguments, struct
+  constructions, `and`, negation, indices, `if`s and `while`s, the last
+  of 10 to 200 arguments, of 300 list elements or values printed) and
+  those of an independent review (left-nested `and` and `or` chains up to
+  1,000 deep, getters, setters, `__deinit__` recursion, list nesting). The
+  tightest needs 432 MiB, the call nested 100 deep in `g(S(…))`, a
+  margin of 2.4 at the default 1 GiB; left-nested `and` chains need
+  254 MiB, a margin of 4.0, and a plain recursion 260 MiB, 3.9. None
+  overflows at 1 GiB. The guarantee holds for the runtime's default
+  stack: below about 440 MiB set with `LEAN_STACK_SIZE_KB`, or with
+  `LEAN_MAIN_USE_THREAD=0`, which runs `main` on the process stack, a
+  runaway recursion can overflow first.
 - `bodyDepth` walks a body's whole syntax each time the body runs, so a
   call costs time in proportion to the size of its body, run or not. On
   the suite, the sweep and the probes this was lost in the noise of a
   loaded machine; a call of a body with thousands of statements it skips
   is several times slower than before.
-- A plain recursion so stops after about 143,000 calls. A program that
-  the compiler finishes with deeper calls ends with `outOfFuel` in the
-  model; the ruling accepts this. The pinned compiler, with an 8 MiB
-  stack, finishes an `__init__` that recurses 400,000 deep, and turns a
-  plain recursion into a loop.
+- A plain recursion so stops after 249,999 calls, as do recursions with a
+  300-term sum, a 300-way `elif` chain or a 250-argument call beside the
+  recursive call. A program that the compiler finishes with deeper calls
+  ends with `outOfFuel` in the model; the ruling accepts this. The pinned
+  compiler, with an 8 MiB stack, finishes an `__init__` that recurses
+  400,000 deep, and turns a plain recursion into a loop.
+- A runaway recursion that holds many values in each frame, such as 300
+  owned locals, can exhaust memory before the cap: under an 8 GB address
+  limit the runtime then aborts with "INTERNAL PANIC: out of memory"
+  (exit 1). The model before the cap does the same.
 - The compiler's own overflow: an `__init__` that builds its own struct
   without end dies by `SIGSEGV`, with an LLVM stack trace on standard
   error and nothing printed, at `-O0` and at the default level; a plain
