@@ -18,7 +18,10 @@ as it is evaluated (`eagerValue`, #191). The `print` statement is a call
 of a variable named `print` whose struct type declares `__call__`, and,
 with no variable of that name in scope, a call of the program's own
 struct or function named `print`, which hides the standard library's
-(#244).
+(#244). The value of `_ = p^` is the place `p^`, which the compiler
+checks as a transfer but does not move, and `_ = print(…)` is read as
+`print(…)` on a line of its own: the `print` statement, whose value is
+`None`, or a call, whose value is discarded (#250).
 -/
 
 namespace MojoGrimoire.Parse
@@ -40,6 +43,19 @@ def eagerValue (prog : Program) : Expr → Expr
   | .call g (.place r :: args) =>
     if lateGetter prog g then .method r "__getitem__" args else .call g (.place r :: args)
   | e => e
+
+/-- Infers inside `print(args)`: a call of the `__call__` of a variable
+named `print` whose struct declares one (#191), with no variable of that
+name in scope a call of the program's own struct or function named
+`print` (#244), and otherwise the `print` statement. -/
+def inferPrint (prog : Program) (env : TyEnv) (args : List Expr) : Stmt :=
+  match declaredMethod prog (env.lookup "print") "__call__" with
+  | some (s, fd) =>
+    .expr (.call (methodCallee s "__call__") (.place (.var "print") :: inferArgs prog env fd.params.tail args))
+  | none =>
+    if (env.lookup "print").isNone && !builtinPrint prog then
+      .expr (inferExpr prog env .unknown (.call "print" args)).1
+    else .print ((inferList prog env [] args).map (·.1))
 
 mutual
 /-- Infers inside the statement `s` of a function whose result type is
@@ -85,15 +101,12 @@ def inferStmt (prog : Program) (result : Ty) (env : TyEnv) : Stmt → Stmt × Ty
         (.assign p' (.binary op (.place p') (inferExpr prog env u e).1), env)
     | none => (.expr (inferExpr prog env .unknown (.call f [.place p, e])).1, env)
   | .expr e => (.expr (inferExpr prog env .unknown e).1, env)
-  | .print args =>
-    match declaredMethod prog (env.lookup "print") "__call__" with
-    | some (s, fd) =>
-      (.expr (.call (methodCallee s "__call__") (.place (.var "print") :: inferArgs prog env fd.params.tail args)),
-        env)
-    | none =>
-      if (env.lookup "print").isNone && !builtinPrint prog then
-        (.expr (inferExpr prog env .unknown (.call "print" args)).1, env)
-      else (.print ((inferList prog env [] args).map (·.1)), env)
+  | .discard (.call "print" args) =>
+    match inferPrint prog env args with
+    | .expr e => (.discard e, env)
+    | s => (s, env)
+  | .discard e => (.discard (borrowedTransfer (inferExpr prog env .unknown e).1), env)
+  | .print args => (inferPrint prog env args, env)
   | .ifElse c a b =>
     (.ifElse (inferExpr prog env .unknown c).1 (inferBlock prog result env a)
       (inferBlock prog result env b), env)

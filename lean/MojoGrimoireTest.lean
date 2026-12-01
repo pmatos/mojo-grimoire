@@ -21,6 +21,7 @@ import MojoGrimoireTest.Parse.LiteralCompare
 import MojoGrimoireTest.Parse.CompareOrder
 import MojoGrimoireTest.Parse.Arrays
 import MojoGrimoireTest.Parse.TrivialTransfer
+import MojoGrimoireTest.Parse.Discard
 import MojoGrimoireTest.Parse.CompareTransfer
 import MojoGrimoireTest.Parse.ListPop
 import MojoGrimoireTest.Parse.ListPopIndex

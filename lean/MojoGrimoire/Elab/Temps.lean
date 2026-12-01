@@ -118,6 +118,7 @@ def tempStmt (prog : Program) (env : TyEnv) (k : Nat) : Stmt → List Stmt × Na
   | .refDecl x e => let r := tempExpr prog env (k, []) e; withTemps (.refDecl x r.1) r.2
   | .assign p e => let r := tempExpr prog env (k, []) e; withTemps (.assign p r.1) r.2
   | .expr e => let r := tempExpr prog env (k, []) e; withTemps (.expr r.1) r.2
+  | .discard e => let r := tempExpr prog env (k, []) e; withTemps (.discard r.1) r.2
   | .print args => let r := tempArgs prog env [] (k, []) args; withTemps (.print r.1) r.2
   | .ret (some e) => let r := tempExpr prog env (k, []) e; withTemps (.ret (some r.1)) r.2
   | .ifElse c a b =>

@@ -27,10 +27,14 @@ reads but the subset excludes end with exit 3 too
   ([semantics-operators.md](semantics-operators.md), #191); `print(...)`
   on a line of its own is the print statement, or, as inference decides, a
   call of a variable named `print`, or of a function or a struct of the
-  program of that name when no such variable is in scope (#244);
-  docstrings are skipped. Inside a struct's methods, `Self` is the
-  struct, also as the constructor `Self(…)`; not yet as a field's type
-  (#203). Before that, each name in a type that a variable or a
+  program of that name when no such variable is in scope (#244); `_ = e`
+  is the discard statement, which the compiler checks by reference
+  (`checkExprAs` with `asRef`), so that a place and a call that returns a
+  reference are neither copied nor moved, and whose `p^` it checks as a
+  transfer but does not move (#250); docstrings are skipped. Inside a
+  struct's methods, `Self` is the struct, also as the constructor
+  `Self(…)`; not yet as a field's type (#203). Before that, each name in
+  a type that a variable or a
   parameter in scope hides is marked, and the checker rejects it as
   `valueAsType`
   ([conformance-classes.md](conformance-classes.md#types-that-a-variable-hides),

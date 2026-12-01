@@ -13,10 +13,10 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Blocks: readable blocks" =>
 
-:::moduleDocs (fingerprint := "1222195345292406907")
+:::moduleDocs (fingerprint := "2791563738120717768")
 :::
 
-:::readable MojoGrimoire.Check.checkCond MojoGrimoire.Check.checkStmt MojoGrimoire.Check.checkScope MojoGrimoire.Check.checkBlock (fingerprint := "145884383927278203")
+:::readable MojoGrimoire.Check.checkCond MojoGrimoire.Check.checkStmt MojoGrimoire.Check.checkScope MojoGrimoire.Check.checkBlock (fingerprint := "4001203083040613904")
 *Rule: blocks.* A statement that holds no block is checked by the rule
 of statements, and a condition needs a $`\mathsf{Bool}`.
 

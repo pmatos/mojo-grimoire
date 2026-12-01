@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Arguments and operands: readable blocks" =>
 
-:::moduleDocs (fingerprint := "8589200513718073534")
+:::moduleDocs (fingerprint := "8445175019407196082")
 :::
 
 :::readable MojoGrimoire.Interp.Arg MojoGrimoire.Interp.bindParams (fingerprint := "12042878878789727990")
@@ -53,6 +53,16 @@ the value its reference points to. An operation's operands are read in
 three rounds, each in order: the copies into `var` parameters, and into
 struct fields of a `@fieldwise_init` construction, then the subscripts
 read late, whose getters Mojo calls then, then the other operands (#191).
+:::
+
+:::readable MojoGrimoire.Interp.printLine MojoGrimoire.Interp.discardWith (fingerprint := "5432236652891698403")
+*Definition: two statements.* `print` evaluates its operands in order,
+then reads them in the rounds above, and writes the line of their values,
+and of its string literals as they are, separated by spaces.
+$`\_ = e` only locates $`e` when it is a place; otherwise it evaluates
+$`e`, and destroys the value it gives, but not a reference that a call
+returns, whose value its owner still holds (#250). The evaluator passes
+both its own functions for these steps.
 :::
 
 :::readable MojoGrimoire.Interp.asInt MojoGrimoire.Interp.asBool MojoGrimoire.Interp.lookupVar MojoGrimoire.Interp.fillTemp (fingerprint := "4249809753148583741")

@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Type inference in expressions: readable blocks" =>
 
-:::moduleDocs (fingerprint := "17135272206207661473")
+:::moduleDocs (fingerprint := "15976458628406789046")
 :::
 
 :::readable MojoGrimoire.Parse.literalArg (fingerprint := "17348771588951125540")
@@ -25,11 +25,11 @@ it stays a temporary. It infers nothing itself, and its callers pass it
 only the form of a literal.
 :::
 
-:::readable MojoGrimoire.Parse.borrowedOperand (fingerprint := "8878536471711363281")
+:::readable MojoGrimoire.Parse.borrowedOperand (fingerprint := "15592028213812557815")
 *Definition: a borrowed operand.* Given a comparison operator and whether
 the comparison takes an operand by `read` or `ref`, a bare transfer
-$`p\,\hat{}` there becomes the place $`p\,\hat{}`, which Mojo borrows:
-it warns that the transfer has no effect, and $`p` stays usable (#84).
+$`p\,\hat{}` there becomes the place $`p\,\hat{}` (`borrowedTransfer`),
+which Mojo borrows: it warns that the transfer has no effect, and $`p` stays usable (#84).
 Any other operand, and any operand of another operator, is unchanged, so
 a transfer passed to a `var` parameter still moves the value.
 :::
@@ -49,7 +49,16 @@ type, as an empty literal, the literal stays open and nothing is
 expected of the others.
 :::
 
-:::readable MojoGrimoire.Parse.inferPlace MojoGrimoire.Parse.inferExpr MojoGrimoire.Parse.inferArgs MojoGrimoire.Parse.inferArg MojoGrimoire.Parse.inferLenArgs MojoGrimoire.Parse.inferLenLiteral MojoGrimoire.Parse.inferList (fingerprint := "11374748507849117804")
+:::readable MojoGrimoire.Parse.borrowedTransfer (fingerprint := "16860328888919160893")
+*Definition: a borrowed transfer.* A transfer $`p\,\hat{}` that the
+compiler checks as a transfer but borrows becomes the place
+$`p\,\hat{}`: the one argument of $`\mathsf{List}[u](p\,\hat{})`
+(#103), the value of $`\_ = p\,\hat{}` (#250), and an operand of a
+comparison that borrows it (`borrowedOperand`, #84). Any other expression
+stays as it is.
+:::
+
+:::readable MojoGrimoire.Parse.inferPlace MojoGrimoire.Parse.inferExpr MojoGrimoire.Parse.inferArgs MojoGrimoire.Parse.inferArg MojoGrimoire.Parse.inferLenArgs MojoGrimoire.Parse.inferLenLiteral MojoGrimoire.Parse.inferList (fingerprint := "2078792402327331995")
 *Definition: the types of places and expressions.* A variable has its
 declared type, a field the type its struct declares, and an element the
 element type of its list or array, or $`\mathsf{Int}` for the element of
@@ -133,8 +142,8 @@ above say so, and otherwise with no type expected, and then given the
 other operand's type when the rules above say so (`TyEnv.compared`).
 $`\mathsf{List}[u](e^+)` is a list of $`u`, whose arguments are expected
 to have no type. Its one argument $`p\,\hat{}` becomes the place
-$`p\,\hat{}`, which Mojo borrows, since the initializer takes it by `ref`
-(#103). The elements of a literal are expected to have its
+$`p\,\hat{}` (`borrowedTransfer`), which Mojo borrows, since the
+initializer takes it by `ref` (#103). The elements of a literal are expected to have its
 element type, and the arguments of a call the types of its parameters; the
 argument of `append` is expected to be an element of the list, and the
 index of `pop(i)` an $`\mathsf{Int}`. The drops

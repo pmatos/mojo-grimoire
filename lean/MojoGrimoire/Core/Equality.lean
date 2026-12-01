@@ -69,6 +69,7 @@ def Stmt.beq : Stmt → Stmt → Bool
   | .refDecl x e, .refDecl y f => x == y && Expr.beq e f
   | .assign p e, .assign q f => p == q && Expr.beq e f
   | .expr e, .expr f => Expr.beq e f
+  | .discard e, .discard f => Expr.beq e f
   | .print as, .print bs => Expr.beqList as bs
   | .ifElse c t e, .ifElse d u f => Expr.beq c d && Stmt.beqList t u && Stmt.beqList e f
   | .whileLoop c b, .whileLoop d e => Expr.beq c d && Stmt.beqList b e

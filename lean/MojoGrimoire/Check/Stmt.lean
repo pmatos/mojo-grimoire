@@ -235,6 +235,7 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
     let _ ← checkExpr prog e
     if !(e matches .place _) && (← tempOrigin prog false e) then
       throw (CheckError.notAPlace (calleeOf e))
+  | .discard e => do let _ ← checkExprAs prog true e
   | .print args => do
     rejectCalledVar prog "print" (typeArgs prog args)
     let ks ← typedFirst (args.forM (argOwn prog))
