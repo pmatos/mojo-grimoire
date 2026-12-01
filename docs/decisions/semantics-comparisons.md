@@ -232,16 +232,18 @@ it is not zero, and a list when it is not empty
   operand runs, unless it decides; the temporary of `not`, of `truth` and
   of a condition dies once it is tested, before the body runs. A place
   whose last use is the test dies then too.
-- The compiler folds a constant test, such as `1`, `not 0` or `True`
-  beside an `Int`, and code that it makes dead is no use of the values it
-  names, which then die earlier than the model destroys them (#346). So
-  the model keeps the `typeMismatch` it gave before for a right operand
-  of `and` or `or` that an integer literal on the left makes dead, or a
-  `Bool` literal beside an `Int` or a list (`1 or f(a)`,
-  `True or f(a)` with `f` returning an `Int`), and for a condition that
-  an integer literal makes constant (`if 1:`, `while 0:`), unless the
-  dead operand is a literal (`1 or 2` runs). `True or b` on `Bool`s
-  keeps its result, as before.
+- The compiler folds a constant test, such as `True`, `1`, `not 0` or
+  `1 < 2`, and code that it makes dead is no use of the values it names,
+  which then die earlier than the model destroys them (#346). The model
+  has run such `Bool` programs since before #187. In a program that holds
+  a constant test that makes code dead (an `if` or a loop with a constant
+  condition, or `and` or `or` whose constant left operand decides beside
+  a right operand that is no constant, in any function or method), the
+  model keeps the
+  `typeMismatch` it gave before #187 for every test of an `Int` or a
+  list: `not`, a condition, and `and` or `or`
+  (`MojoGrimoire.Check.rejectFolded`). So `1 or f(a)`, `if 0:` and
+  `if False: print(not n)` stay rejected, and `1 or 2` runs.
 - An `if` or `while` condition of struct type still gives what it gave
   before (#195), and an empty literal beside a list, `xs and []`, which
   the compiler cannot type ("cannot emit an empty list without a

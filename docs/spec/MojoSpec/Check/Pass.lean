@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Checking helpers: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10688840762465994115")
+:::moduleDocs (fingerprint := "2236412622249665972")
 :::
 
 :::readable MojoGrimoire.Check.Below (fingerprint := "7155315382040988747")
@@ -91,7 +91,7 @@ part 11), so that its misfit comes first, and the copy only when it fits
 (`misfitFirst`), as an initial value is checked.
 :::
 
-:::readable MojoGrimoire.Check.rejectIntElem MojoGrimoire.Check.rejectIntElemArg MojoGrimoire.Check.plainIndices (fingerprint := "5172434076327619572")
+:::readable MojoGrimoire.Check.rejectIntElem MojoGrimoire.Check.rejectIntElemArg MojoGrimoire.Check.plainIndices (fingerprint := "8867156369397688135")
 *Rule: the element of an $`\mathsf{Int}` where the model cannot follow
 the compiler.* A place through the element of an $`\mathsf{Int}` is
 rejected there as $`\mathsf{notAList}`, as before #127, once its indices

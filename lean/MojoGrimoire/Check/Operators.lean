@@ -17,18 +17,17 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
-/-- Whether `and` and `or` on two operands of the type `t` give the
-operand that decides, of that type, as the compiler's do: a struct,
-which its `__bool__` tests (#191), an `Int` or a list (#187). On operands
-of different types, they give a `Bool`. -/
-def testedSame : Ty → Bool
-  | .struct _ | .int | .list _ => true
-  | _ => false
-
 /-- Whether a value of the type `t` is tested by the `__bool__` that the
 model gives it, beside a `Bool`: an `Int` or a list (#187). -/
 def builtinTested (t : Ty) : Bool :=
   t == .int || t matches .list _
+
+/-- Whether `and` and `or` on two operands of the type `t` give the
+operand that decides, of that type, as the compiler's do: a struct,
+which its `__bool__` tests (#191), an `Int` or a list (#187). On operands
+of different types, they give a `Bool`. -/
+def testedSame (t : Ty) : Bool :=
+  t matches .struct _ || builtinTested t
 
 /-- Whether `not`, and the test `truth` that inference inserts, take an
 operand of the type `t`: a `Bool`, an `Int` or a list, whose `__bool__`

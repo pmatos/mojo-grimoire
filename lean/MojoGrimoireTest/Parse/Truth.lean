@@ -82,5 +82,21 @@ private def bi : List String :=
 #guard runMain ["var r = True or len(xs)"] matches some (.rejected ⟨"main", .typeMismatch ..⟩)
 #guard runMain ["if 0:", "    print(len(xs))"] matches some (.rejected ⟨"main", .typeMismatch ..⟩)
 #guard runMain ["print(1 or 2, 0 or x, not 0)"] == some (.finished ["1 2 True"])
+-- So does any test of an `Int` or a list in a function that holds such a
+-- test, a `Bool` literal one or one the compiler folds from `and` and `or`.
+#guard runMain ["if False:", "    print(not len(xs))"] matches
+  some (.rejected ⟨"main", .typeMismatch ..⟩)
+#guard runMain ["var r = True or not len(xs)"] matches some (.rejected ⟨"main", .typeMismatch ..⟩)
+#guard runMain ["var r = (1 or 0) or len(xs)"] matches some (.rejected ⟨"main", .typeMismatch ..⟩)
+#guard runMain ["if 1 < 2:", "    print(x and z)", "else:", "    print(len(xs))"] matches
+  some (.rejected ⟨"main", .typeMismatch ..⟩)
+#guard runMain ["var t = True", "if t:", "    print(x and z)", "else:", "    print(len(xs))"] ==
+  some (.finished ["0"])
+#guard runMain ["if True == False:", "    print(len(xs))", "print(x and z)"] matches
+  some (.rejected ⟨"main", .typeMismatch ..⟩)
+-- Whichever body of the program holds the constant test (#346).
+#guard ((parse ("\n".intercalate ["def h(k: Int) -> Bool:", "    return not k", "def main():",
+    "    var b = True", "    if False:", "        print(b)", "    print(h(1))"])).toOption.map
+    (run · 100000)) matches some (.rejected ⟨"h", .typeMismatch ..⟩)
 
 end MojoGrimoireTest.Parse.Truth

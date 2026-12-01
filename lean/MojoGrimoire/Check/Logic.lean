@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.Compare
+import MojoGrimoire.Check.Folded
 
 /-!
 The test of a struct operand of `and` and `or` (#191). The compiler tests
@@ -145,14 +146,13 @@ def leftTest (prog : Program) (op : BinOp) (a : Expr) (ta : Ty) (same : Bool)
 
 /-- Whether the left operand of a same-type test (`same`), of type `ta`, is
 copied only once the right operand is checked, after its own errors, as
-the pin reports them: when its struct's `__bool__` borrows `self`, and a
-list's, whose `__bool__` does (#187). A `var` or `deinit` `self` takes a
-copy as the operand is tested, which comes first. -/
+the pin reports them: when its struct's `__bool__` borrows `self`. A
+`var` or `deinit` `self` takes a copy as the operand is tested, which
+comes first. -/
 def copiedLate (prog : Program) (same : Bool) (ta : Ty) : Bool :=
   same && match ta with
     | .struct s => ((findStruct prog s).bind (findMethod · "__bool__")).any fun fd =>
         fd.params.head?.all fun p => p.conv != .owned && p.conv != .deinit
-    | .list _ => true
     | _ => false
 
 /-- Whether checking the operand `e` as a value copies what it gives: a
@@ -177,9 +177,8 @@ the operation is typed, what a literal operand reads late
 when tested. The left operand of `and` and `or` is tested before the
 right one is checked (`leftTest`); the test of a struct operand on the
 right whose `__bool__` returns no `Bool` lacks `__mlir_bool__`
-(`testOperand`). A right operand that a constant test on the left makes
-dead beside an `Int` or a list keeps the `typeMismatch` it had before
-#187 (`deadRight`, #346). -/
+(`testOperand`). A test of an `Int` or a list is `typeMismatch` in a
+program where a constant test makes code dead (`rejectFolded`, #346). -/
 def checkedBinaryTy (prog : Program) (op : BinOp) (a b : Expr) (ta tb : Ty) (ka kb : Nat) :
     CheckM Ty := do
   unless op == .and || op == .or do
@@ -188,7 +187,8 @@ def checkedBinaryTy (prog : Program) (op : BinOp) (a b : Expr) (ta tb : Ty) (ka 
     recheckLiterals prog [a, b] [ka, kb]
     return t
   if let some (s, e) := boolTest b then testOperand prog s e false none
-  if deadRight (op == .or) a b then throw (CheckError.typeMismatch .bool .int)
+  if a matches .unary .truth _ || b matches .unary .truth _ || ta == tb && builtinTested ta then
+    rejectFolded prog
   lift (methodBinaryTy prog op ta tb)
 
 /-- Whether the comparison `op` of `a` and `b` has, on the left, a literal

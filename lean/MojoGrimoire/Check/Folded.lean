@@ -1,0 +1,146 @@
+import MojoGrimoire.Check.Methods
+
+/-!
+Constant tests, and the code they make dead (#346). The compiler folds a
+test whose value it knows from literals alone, such as `True`, `1`,
+`not 0` or `1 < 2`, and code that the test makes dead is no use of the
+values it names: such a value dies right after its last use elsewhere,
+earlier than the model destroys it. The pin holds this for `Bool` tests
+too, which the model has run since before #187, and #346 waits for
+Modular's answer on whether such code is meant to be checked at all.
+Before #187, a function that tested an `Int` or a list was rejected as
+`typeMismatch`; in a program that holds a constant test that makes code
+dead (`programFolds`), the checker still rejects it so (`rejectFolded`),
+where it did, so that no program it rejected runs with an order of
+destruction that the pin does not print. The program is walked in one
+linear pass, only when a body's check first meets the test of an `Int` or
+a list.
+-/
+
+namespace MojoGrimoire.Check
+
+open MojoGrimoire.Core
+
+/-- What a walk of an expression finds (`Expr.folding`): its value when it
+is an integer literal expression (`constInt`), its truth value when it is
+a constant test, and whether it holds code that a constant test makes
+dead. -/
+structure Folding where
+  int : Option Int
+  test : Option Bool
+  folds : Bool
+
+/-- The truth value of the comparison `op` of two values, `x` and `y`. -/
+def comparison (op : BinOp) (x y : Int) : Bool :=
+  match op with
+  | .lt => decide (x < y) | .le => decide (x ≤ y) | .gt => decide (x > y)
+  | .ge => decide (x ≥ y) | .eq => x == y | _ => x != y
+
+/-- The folding of the binary operation `op` of operands whose foldings
+are `a` and `b`. Arithmetic on integer literals has a value, true when
+it is not zero; a comparison of two integer literal expressions, or of
+two constant tests, `False` first, is a constant test; `and` and `or`
+are when their left operand decides, or both are constant, and make
+their right operand dead when that is no constant test. -/
+def Folding.binary (op : BinOp) (a b : Folding) : Folding :=
+  let inner := a.folds || b.folds
+  match op.arith with
+  | some f =>
+    let k := a.int.bind fun x => b.int.map (f x)
+    ⟨k, k.map (· != 0), inner⟩
+  | none =>
+    if op == .and || op == .or then
+      let decides := a.test == some (op == .or)
+      ⟨none, if decides then a.test else a.test.bind fun _ => b.test,
+        inner || decides && b.test.isNone⟩
+    else
+      let bit (t : Bool) : Int := if t then 1 else 0
+      let ints := a.int.bind fun x => b.int.map (comparison op x)
+      let tests := a.test.bind fun x => b.test.map fun y => comparison op (bit x) (bit y)
+      ⟨none, ints <|> tests, inner⟩
+
+mutual
+/-- The folding of the expression `e`, found in one walk of it: a `Bool`
+literal, an integer literal expression, and `not`, `truth`, `and`, `or`
+and comparisons of constant tests are constant tests. It takes more
+shapes as constant than the compiler folds, such as `1 and 2`, which
+only makes `rejectFolded` reject more of what it rejected before
+#187. -/
+def Expr.folding : Expr → Folding
+  | .int k => ⟨some k, some (k != 0), false⟩
+  | .bool b => ⟨none, some b, false⟩
+  | .unary op a =>
+    let r := Expr.folding a
+    match op with
+    | .neg => let k := r.int.map (- ·); ⟨k, k.map (· != 0), r.folds⟩
+    | .not => ⟨none, r.test.map (!·), r.folds⟩
+    | .truth => ⟨none, r.test, r.folds⟩
+  | .binary op a b => (Expr.folding a).binary op (Expr.folding b)
+  | .withDrops a _ _ _ | .temp _ a => ⟨none, none, (Expr.folding a).folds⟩
+  | .call _ es | .list _ es | .listInit _ es => ⟨none, none, Expr.listFolds es⟩
+  | .method p _ es => ⟨none, none, Place.folds p || Expr.listFolds es⟩
+  | .place p | .transfer p | .copy p => ⟨none, none, Place.folds p⟩
+  | .str _ => ⟨none, none, false⟩
+
+/-- Whether one of the expressions `es` holds dead code (`Expr.folding`). -/
+def Expr.listFolds : List Expr → Bool
+  | [] => false
+  | e :: es => (Expr.folding e).folds || Expr.listFolds es
+
+/-- Whether an index of the place `p` holds dead code (`Expr.folding`). -/
+def Place.folds : Place → Bool
+  | .var _ => false
+  | .field p _ | .transferred p => Place.folds p
+  | .index p i => Place.folds p || (Expr.folding i).folds
+end
+
+/-- Whether the condition `c` of an `if` or a loop makes code dead: it is
+a constant test, which makes a branch, the body or what follows an
+endless loop dead, or holds code that one makes dead. -/
+def condFolds (c : Expr) : Bool :=
+  let r := Expr.folding c
+  r.test.isSome || r.folds
+
+mutual
+/-- Whether the statement `s` holds a constant test that makes code dead,
+in a condition (`condFolds`) or inside an expression (`Expr.folding`). -/
+def Stmt.folds : Stmt → Bool
+  | .decl _ _ (some e) | .refDecl _ e | .expr e | .discard e | .ret (some e) =>
+    (Expr.folding e).folds
+  | .assign p e => Place.folds p || (Expr.folding e).folds
+  | .print es => Expr.listFolds es
+  | .ifElse c a b => condFolds c || blockFolds a || blockFolds b
+  | .whileLoop c body => condFolds c || blockFolds body
+  | .decl _ _ none | .ret none | .pass | .drop _ => false
+
+/-- Whether one of the statements `ss` holds a constant test that makes
+code dead (`Stmt.folds`). -/
+def blockFolds : List Stmt → Bool
+  | [] => false
+  | s :: ss => Stmt.folds s || blockFolds ss
+end
+
+/-- Whether a body of the program `prog`, a function's, an initializer's,
+a method's or a destructor's, holds a constant test that makes code dead
+(`blockFolds`). The order of destruction it changes is that of the whole
+run, whichever function holds the test of an `Int` or a list. -/
+def programFolds (prog : Program) : Bool :=
+  prog.funs.any (blockFolds ·.body) || prog.structs.any fun sd =>
+    sd.init.any (blockFolds ·.body) || sd.deinit.any blockFolds ||
+      sd.methods.any (blockFolds ·.body)
+
+/-- Rejects the test of an `Int` or a list as `typeMismatch`, as the
+checker did before #187, in a program that holds a constant test that
+makes code dead (`programFolds`, #346): the test of `not`, of a
+condition, and of `and` and `or`, once their operands are checked. The
+state keeps what `programFolds` found once it is asked (`State.folds`). -/
+def rejectFolded (prog : Program) : CheckM Unit := do
+  let folds ← match (← get).folds with
+    | some b => pure b
+    | none => do
+      let b := programFolds prog
+      modify fun s => { s with folds := some b }
+      pure b
+  if folds then throw (CheckError.typeMismatch .bool .int)
+
+end MojoGrimoire.Check

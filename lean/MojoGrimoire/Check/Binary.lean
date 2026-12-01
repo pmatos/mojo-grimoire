@@ -72,7 +72,8 @@ def heldLeft (prog : Program) (op : BinOp) (a b : Expr) : CheckM (Option Bool) :
 reference, uncopied: `+` and `*` of a list, whose `__add__` and `__mul__`
 take a `read` `self` (#188). -/
 def readsSelf (prog : Program) (op : BinOp) (a : Expr) : CheckM Bool := do
-  pure ((op == .add || op == .mul) && (← operandTy prog a) matches some (.list _))
+  unless op == .add || op == .mul do return false
+  pure ((← operandTy prog a) matches some (.list _))
 
 /-- The misfit of the comparison `op` of `a`, a `Bool`, with `b`, a literal
 whose first element is an `Int`, a list, an array, a struct or `None`,
@@ -138,7 +139,7 @@ def checkBinary (prog : Program) (op : BinOp) (a b : Expr) (typeA typeB : CheckM
     let copyA ← if litB && !refA then copiedValue prog a else pure false
     if copyA && !defer then requireImplicitCopy prog ta
     let same := sameTest prog op a b ta
-    let late := copiedLate prog (same || logic && ta matches .list _) ta
+    let late := copiedLate prog same ta || logic && ta matches .list _
     let copied ← if logic then copiedValue prog a else pure false
     if same then if let some err := structMisfit prog ta "__bool__" then throw err
     if copied && !late then requireImplicitCopy prog ta

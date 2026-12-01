@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Operators: readable blocks" =>
 
-:::moduleDocs (fingerprint := "517579143296520517")
+:::moduleDocs (fingerprint := "543319404782829209")
 :::
 
 :::readable MojoGrimoire.Check.compares (fingerprint := "4667244952484152006")
@@ -41,7 +41,7 @@ whatever its operands: inference types an expression by it, but for
 $`\mathsf{and}` and $`\mathsf{or}` on two operands of the same tested type.
 :::
 
-:::readable MojoGrimoire.Check.testedSame MojoGrimoire.Check.builtinTested MojoGrimoire.Check.testable (fingerprint := "3402031749648015114")
+:::readable MojoGrimoire.Check.testedSame MojoGrimoire.Check.builtinTested MojoGrimoire.Check.testable (fingerprint := "7631209673898430910")
 *Definition: tested operands.* $`\mathsf{and}` and $`\mathsf{or}` on two
 operands of the same type give the operand that decides, of that type,
 when it is a struct (#191), an $`\mathsf{Int}` or a list (#187). The model

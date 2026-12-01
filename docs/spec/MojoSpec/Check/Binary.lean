@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Binary operations: readable blocks" =>
 
-:::moduleDocs (fingerprint := "12283081634508863177")
+:::moduleDocs (fingerprint := "9487203562351883709")
 :::
 
 :::readable MojoGrimoire.Check.heldLeft (fingerprint := "4585483513147486064")
@@ -31,7 +31,7 @@ operand whose type is not known, leave the comparison to the checks it
 had before #166.
 :::
 
-:::readable MojoGrimoire.Check.readsSelf (fingerprint := "11163176642292112619")
+:::readable MojoGrimoire.Check.readsSelf (fingerprint := "8181869315778693560")
 *Rule: a list on the left of `+` and `*`.* `List`'s `__add__` and
 `__mul__` take a `read` `self`, so a list on the left of `+` or `*` is
 read by reference, uncopied (#188), as the pin builds `ys + ys.copy()`
@@ -60,7 +60,7 @@ and #300: the compiler tries the initializers and gives
 `typeMismatch` for `f >= [f, []]`.
 :::
 
-:::readable MojoGrimoire.Check.checkBinary (pin := MojoGrimoire.Check.structMisfit) (fingerprint := "6689086681673017070")
+:::readable MojoGrimoire.Check.checkBinary (pin := MojoGrimoire.Check.structMisfit) (fingerprint := "12777373123522279069")
 *Rule: binary operations.* `checkExprAs` checks a binary operation by
 `checkBinary`, passing it the checks it makes of the two operands, so
 that this rule lives outside the mutual block of expressions. In the type

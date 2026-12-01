@@ -93,8 +93,8 @@ struct operand with `__bool__` (`toBool`), unless both have the same
 struct type, which the operator then gives (#191). They convert an
 $`\mathsf{Int}` or a list too, with $`\mathsf{truth}`, unless both
 operands have the same such type, which they then give, and `not` and
-$`\mathsf{truth}` borrow a bare $`p\,\hat{}` of a list
-(`borrowedTransfer`, #187). A comparison borrows a
+$`\mathsf{truth}` borrow a bare $`p\,\hat{}` of an $`\mathsf{Int}` or
+a list (`borrowedTransfer`, #187). A comparison borrows a
 bare operand $`p\,\hat{}` that it takes by `read` or `ref`, which becomes
 the place $`p\,\hat{}` (`borrowedOperand`, #84): either operand of an
 array's or a list's comparison (`seqTy`), and one of a struct's method

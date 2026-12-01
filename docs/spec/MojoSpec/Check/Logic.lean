@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The test of a struct operand: readable blocks" =>
 
-:::moduleDocs (fingerprint := "2972940137182468614")
+:::moduleDocs (fingerprint := "16987422629138094113")
 :::
 
 :::readable MojoGrimoire.Check.passLeft MojoGrimoire.Check.testOperand (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit) (fingerprint := "17854153678316102254")
@@ -56,7 +56,7 @@ $`p` there, where the compiler, on the left of a mixed `and` or `or`,
 only borrows it and leaves $`p` initialized (#84).
 :::
 
-:::readable MojoGrimoire.Check.sameTest MojoGrimoire.Check.leftLacks MojoGrimoire.Check.leftTest MojoGrimoire.Check.copiedLate MojoGrimoire.Check.copiedValue MojoGrimoire.Check.leftConvention MojoGrimoire.Check.checkedBinaryTy (fingerprint := "1324286088520086494")
+:::readable MojoGrimoire.Check.sameTest MojoGrimoire.Check.leftLacks MojoGrimoire.Check.leftTest MojoGrimoire.Check.copiedLate MojoGrimoire.Check.copiedValue MojoGrimoire.Check.leftConvention MojoGrimoire.Check.checkedBinaryTy (fingerprint := "14400250992474268413")
 *Rule: the left operand of `and` and `or` comes first.* The compiler
 converts the left operand of `and` or `or` with `__bool__` before it
 looks at the right one (#357). Once the left operand's own expression is
@@ -81,7 +81,7 @@ checking it as a value copies what it gives (`copiedValue`): a place, or
 a call or a method call that returns a reference. That copy comes before its test, but
 when both operands have the same struct type and their struct's
 `__bool__` borrows `self` (`copiedLate`), or are both lists, whose
-`__bool__` does (#187): then it comes once the right
+`__bool__` does (`checkBinary`, #187): then it comes once the right
 operand is checked, so the right operand's own errors come first, as the
 pin reports them. A `var` or `deinit` `self` takes a copy as the left
 operand is tested, which comes first. On a same-type test, an `out` or
@@ -96,9 +96,9 @@ operands are read when tested; the operation then has the type that its
 operands' types give, and only then is what a literal operand reads late
 checked again (`recheckLiterals`, #282), since the compiler reports a
 misfit of the types first. The test of a struct operand on the right of
-`and` or `or` is checked there, and then a right operand that a constant
-test on the left makes dead beside an $`\mathsf{Int}` or a list is
-`typeMismatch` (`deadRight`, #346).
+`and` or `or` is checked there, and then a test of an $`\mathsf{Int}`
+or a list is `typeMismatch` in a program that holds a constant test
+that makes code dead (`rejectFolded`, #346).
 :::
 
 :::readable MojoGrimoire.Check.typedSimdLeft (fingerprint := "17334420827578291007")
