@@ -38,8 +38,11 @@ recursion deep enough overflow that stack and crash the executable: the
 human ruled on 2026-11-30 to cap the depth of calls below that limit, so
 that such a run stops with `outOfFuel`, a defined result. The stack that a
 body under way holds grows with how deeply the call it makes is nested in
-its statements and expressions, so each body counts as many levels as its
-syntax nests (`bodyDepth`), and the cap bounds their sum (`enterBody`).
+its statements and expressions, and with how many arguments of a call
+come before it, so each body counts as many levels as its syntax nests
+(`bodyDepth`). Destroying a value holds the stack for each value it holds
+in turn, so each of those counts one level too. The machine holds the
+levels left (`enter`), and a run that would need more stops.
 -/
 
 namespace MojoGrimoire.Interp
@@ -85,7 +88,7 @@ inductive Signal where
   | returned (r : Result)
 
 /-- The machine: the store, the lines printed so far, and how many more
-levels the function bodies under way may nest (`enterBody`). -/
+levels of the depth of calls are left (`enter`). -/
 structure Machine where
   store : Array Value
   output : Array String
@@ -137,12 +140,20 @@ def placeNesting : Place → Nat
 /-- How many levels the expression `e` nests. -/
 def exprNesting : Expr → Nat
   | .place p | .transfer p | .copy p => placeNesting p + 1
-  | .call _ es | .list _ es | .listInit _ es => exprsNesting es + 1
-  | .method p _ es => max (placeNesting p) (exprsNesting es) + 1
+  | .call _ es => argsNesting es + 1
+  | .list _ es | .listInit _ es => exprsNesting es + 1
+  | .method p _ es => max (placeNesting p) (argsNesting es) + 1
   | .unary _ a | .temp _ a => exprNesting a + 1
   | .binary _ a b => max (exprNesting a) (exprNesting b) + 1
   | .withDrops e pre post => max (exprNesting e) (max (placesNesting pre) (placesNesting post)) + 1
   | .int _ | .bool _ | .str _ => 1
+
+/-- How many levels the arguments `es` of a call nest: each is evaluated
+one level deeper than the one before it, since the interpreter holds a
+frame for each of those while it evaluates the next (`evalArgs`). -/
+def argsNesting : List Expr → Nat
+  | [] => 0
+  | e :: es => max (exprNesting e) (argsNesting es + 1)
 
 /-- The most levels that one of the expressions `es` nests. -/
 def exprsNesting : List Expr → Nat
@@ -178,18 +189,15 @@ calls: one for the body, and one for each level its syntax nests, which a
 call it makes may be nested in. -/
 def bodyDepth (body : List Stmt) : Nat := stmtsNesting body + 1
 
-/-- Begins to run the function body `body`, a call's or a `__deinit__`'s,
-and gives the levels it counts (`bodyDepth`): stops the run with
-`outOfFuel` when the bodies under way leave fewer levels than that. -/
-def enterBody (body : List Stmt) : EvalM Nat := do
-  let d := bodyDepth body
+/-- Takes `d` levels of the depth of calls, for a function body
+(`bodyDepth`) or a value being destroyed: stops the run with `outOfFuel`
+when fewer are left. -/
+def enter (d : Nat) : EvalM Unit := do
   if (← get).depth < d then fail .outOfFuel
   modify fun m => { m with depth := m.depth - d }
-  pure d
 
-/-- Ends a function body that counted `d` levels, which the bodies that
-begin after it may use again. -/
-def leaveBody (d : Nat) : EvalM Unit :=
+/-- Gives back `d` levels that `enter` took. -/
+def leave (d : Nat) : EvalM Unit :=
   modify fun m => { m with depth := m.depth + d }
 
 /-- Prints a line. -/

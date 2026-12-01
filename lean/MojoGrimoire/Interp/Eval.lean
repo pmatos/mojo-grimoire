@@ -11,7 +11,7 @@ method `m` of `S` on its receiver, the first argument (#191); `and` and
 `or` on structs give the operand that decides (`evalLogic`). Every
 function takes fuel, which each step spends: a run that spends it all
 stops with `outOfFuel`, so every run ends, as does one whose calls nest
-deeper than the machine allows (`enterBody`). The standard library's
+deeper than the machine allows (`enter`). The standard library's
 `range`, which only `List[u](…)` takes (#121), gives the list of its
 `Int`s, whose length the fuel left at the call bounds.
 
@@ -23,11 +23,14 @@ namespace MojoGrimoire.Interp
 open MojoGrimoire.Core MojoGrimoire.Check
 
 mutual
-/-- Destroys the value `v`. -/
+/-- Destroys the value `v`, one level of the depth of calls deeper for
+each value it holds (`enter`). -/
 def destroy (prog : Program) (fuel : Nat) (v : Value) : EvalM Unit :=
   match fuel with
   | 0 => fail .outOfFuel
-  | n + 1 => if v.empty then pure () else match v with
+  | n + 1 => if v.empty then pure () else do
+    enter 1
+    match v with
     | .struct s fs => do
       if fs.any (·.2.empty) then stuck s!"destroying a partly built {s}"
       let some sd := findStruct prog s | stuck s!"unknown struct {s}"
@@ -38,24 +41,25 @@ def destroy (prog : Program) (fuel : Nat) (v : Value) : EvalM Unit :=
       | none => fs.forM fun (_, w) => destroy prog n w
     | .list es => es.forM (destroy prog n)
     | _ => pure ()
+    leave 1
 
 /-- Runs a function body from the variables `env`, and gives back what it
 returns: a reference when `refs` holds, for a function with an origin.
 Whatever the function still owns is destroyed when it returns. The body
-counts against the depth of calls (`enterBody`). -/
+counts its levels against the depth of calls (`bodyDepth`). -/
 def runBody (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (body : List Stmt) :
     EvalM Result :=
   match fuel with
   | 0 => fail .outOfFuel
   | n + 1 => do
-    let d ← enterBody body
+    enter (bodyDepth body)
     let r ← tryCatch (do
       let env' ← execBlock prog n refs env body
       destroyOwned prog n env'
       pure (.value .none)) fun
       | .returned r => pure r
       | e => throw e
-    leaveBody d
+    leave (bodyDepth body)
     pure r
 
 /-- Destroys what is left of each owned variable of `env`, in the order of

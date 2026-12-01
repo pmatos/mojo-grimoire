@@ -37,6 +37,13 @@ private def funDepth (ls : List String) (f : Name) : Nat :=
 #guard bodyDepth [.pass, .ifElse (.bool true) [.pass] []] == 3
 #guard bodyDepth [] == 1
 
+-- Each argument of a call is evaluated one level deeper than the one
+-- before it; the elements of a list are not.
+#guard exprNesting (.call "g" [.int 0]) == 2
+#guard exprNesting (.call "g" [.int 0, .int 0, .int 0]) == 4
+#guard exprNesting (.call "g" [.call "h" [.int 0, .int 0], .int 0]) == 4
+#guard exprNesting (.list .unknown [.int 0, .int 0, .int 0]) == 2
+
 /-- `f(n)` prints `n` and recurses down to 0, so that the bodies of `main`
 and of `f` nest `n + 2` deep, and then prints `n`. -/
 private def down (n : Nat) : List String := [
@@ -110,14 +117,15 @@ private def lifetimeDepths : Nat × Nat × Nat :=
   | none => (0, 0, 0)
 
 -- `__init__` and `__deinit__` each run as a body of their own, inside
--- `main`'s, one after the other.
+-- `main`'s, one after the other; destroying the struct takes one more
+-- level, inside which its `__deinit__` runs.
 #guard let (m, i, d) := lifetimeDepths
-  0 < i && 0 < d && runWith (m + max i d) lifetime ==
+  0 < i && 0 < d && runWith (m + max i (d + 1)) lifetime ==
     some (.finished ["init 1", "use 1", "deinit 1"])
 #guard let (m, i, _) := lifetimeDepths
   runWith (m + i - 1) lifetime == some (.failed .outOfFuel [])
 #guard let (m, i, d) := lifetimeDepths
-  !(i < d) || runWith (m + d - 1) lifetime == some (.failed .outOfFuel ["init 1", "use 1"])
+  !(i < d + 1) || runWith (m + d) lifetime == some (.failed .outOfFuel ["init 1", "use 1"])
 
 -- A recursion that never ends, through an `__init__` that builds its own
 -- struct, stops with `outOfFuel` at the bound, with fuel to spare.

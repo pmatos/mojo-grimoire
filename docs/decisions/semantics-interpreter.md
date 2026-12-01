@@ -116,22 +116,33 @@ depth of calls below that limit, so that such a run stops with
 stack was the rejected alternative.
 
 - A body under way holds more of the stack the more deeply the call it
-  makes is nested in its statements and expressions. So each body, a
+  makes is nested in its statements and expressions, and the more
+  arguments of a call come before it, since the interpreter evaluates
+  each argument inside the frames of the ones before it. So each body, a
   call's, `main`'s or a `__deinit__`'s, counts one level, plus one for each
-  level its elaborated syntax nests (`bodyDepth`), and a run stops with
-  `outOfFuel` when the bodies under way would count more than `maxDepth`,
-  1,000,000 levels. A body that has ended counts nothing.
+  level its elaborated syntax nests, an argument of a call one level more
+  than the one before it (`bodyDepth`). Destroying a value holds the stack
+  for each value it holds in turn, so each counts one level more. A run
+  stops with `outOfFuel` when the bodies under way and the values being
+  destroyed would count more than `maxDepth`, 1,000,000 levels. What has
+  ended counts nothing. The elements of a list and the values printed
+  are evaluated in a loop, and statements one after another, so their
+  number does not count.
 - The cap was set from the levels at which the uncapped interpreter
   overflowed, for recursions of many shapes: a plain function, a method,
   an `__init__` that builds its own struct, mutual recursion, twelve
   arguments, lists passed by reference or moved, a `__deinit__` in each
-  frame, and the recursive call nested 10 to 50 levels deep in arithmetic,
+  frame, the recursive call nested 10 to 100 levels deep in arithmetic,
   call arguments, method arguments, struct constructions, `and`,
-  negation, indices, `if`s and `while` loops. The fewest were 3.0 million
-  levels, with the call nested 25 deep in `g(S(…))`; a plain
-  `f(n - 1) + 1` overflowed at 8.7 million, 1.24 million calls. With half
-  the stack, every shape's runaway recursion still stops with
-  `outOfFuel`.
+  negation, indices, `if`s and `while` loops, the last of 10 to 200
+  arguments, of 300 list elements, of 300 values printed or after 300
+  statements, and a `__deinit__` that builds a value 10 or 50 structs
+  deep, which it destroys. The fewest were 2.8 million levels, with the
+  call nested 100 deep in `g(S(…))`; that shape gave 3.0 million at 25
+  deep and 2.8 million at 50, so its floor lies near 2.7 million, 2.7
+  times the cap. A plain `f(n - 1) + 1` overflowed at 8.7 million, 1.24
+  million calls. The runaway form of every shape stops with `outOfFuel`,
+  with the stack of 1 GiB and with half of it.
 - A plain recursion so stops after about 143,000 calls. A program that
   the compiler finishes with deeper calls ends with `outOfFuel` in the
   model; the ruling accepts this. The pinned compiler, with an 8 MiB

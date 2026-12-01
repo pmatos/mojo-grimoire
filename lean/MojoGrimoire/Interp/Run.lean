@@ -23,11 +23,11 @@ inductive Outcome where
   | failed (e : RunError) (output : List String)
   deriving BEq
 
-/-- The levels that the function bodies under way may nest in a run,
-`main`'s included, unless the caller gives another bound: a run whose
-bodies nest deeper stops with `outOfFuel` (`enterBody`, #246). It lies well
-below the levels at which a recursion overflows the executable's native
-stack. -/
+/-- The levels of the depth of calls that a run may take at once, for the
+function bodies under way, `main`'s included, and the values being
+destroyed, unless the caller gives another bound: a run that would take
+more stops with `outOfFuel` (`enter`, #246). It lies well below the levels
+at which a recursion overflows the executable's native stack. -/
 def maxDepth : Nat := 1000000
 
 /-- Runs `main` of an elaborated program with `fuel`, its function bodies

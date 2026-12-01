@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The machine: readable blocks" =>
 
-:::moduleDocs (fingerprint := "11424584789337060991")
+:::moduleDocs (fingerprint := "6020898867526692135")
 :::
 
 :::readable MojoGrimoire.Interp.Ref MojoGrimoire.Interp.Binding MojoGrimoire.Interp.Env (fingerprint := "10228878087589298434")
@@ -46,18 +46,21 @@ still shows what it printed.
 its blank in its place.
 :::
 
-:::readable MojoGrimoire.Interp.placeNesting MojoGrimoire.Interp.exprNesting MojoGrimoire.Interp.exprsNesting MojoGrimoire.Interp.placesNesting MojoGrimoire.Interp.stmtNesting MojoGrimoire.Interp.stmtsNesting MojoGrimoire.Interp.bodyDepth MojoGrimoire.Interp.enterBody MojoGrimoire.Interp.leaveBody (fingerprint := "17427654931091056643")
+:::readable MojoGrimoire.Interp.placeNesting MojoGrimoire.Interp.exprNesting MojoGrimoire.Interp.argsNesting MojoGrimoire.Interp.exprsNesting MojoGrimoire.Interp.placesNesting MojoGrimoire.Interp.stmtNesting MojoGrimoire.Interp.stmtsNesting MojoGrimoire.Interp.bodyDepth MojoGrimoire.Interp.enter MojoGrimoire.Interp.leave (fingerprint := "6866152765100122275")
 *Definition: the depth of calls.* The interpreter runs a call on the
 native stack of its executable, and a body under way holds more of it the
-more deeply the call it makes is nested in its syntax. So a place, an
-expression or a statement nests one level more than the deepest of its
-parts, a variable or a literal is one level, and a body counts one level
-more than its deepest statement. Each function body, a call's, `main`'s or
-a `__deinit__`'s, takes its levels from the machine when it begins and
-gives them back when it ends; a body that would take more levels than are
-left stops the run with `outOfFuel`, so that a recursion too deep for the
-native stack ends with a defined result. The human ruled on 2026-11-30 to
-cap the depth of calls so (#246).
+more deeply the call it makes is nested in its syntax. So a variable or a
+literal is one level, and a place, an expression or a statement nests one
+level more than its parts. Of the arguments of a call, each counts one
+level more than the one before it, since the interpreter holds a frame for
+each earlier one while it evaluates the next. A body counts one level more than its deepest
+statement. The machine holds the levels left. Each function body, a
+call's, `main`'s or a `__deinit__`'s, takes its levels when it begins and
+gives them back when it ends, and so does each value being destroyed, one
+level each; taking more levels than are left stops the run with
+`outOfFuel`, so that a recursion too deep for the native stack ends with a
+defined result. The human ruled on 2026-11-30 to cap the depth of calls so
+(#246).
 :::
 
 :::readable MojoGrimoire.Interp.alloc MojoGrimoire.Interp.readRef MojoGrimoire.Interp.writeRef MojoGrimoire.Interp.emit (fingerprint := "2040866529731932672")
