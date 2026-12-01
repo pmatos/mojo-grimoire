@@ -13,10 +13,10 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Places, expressions and statements: readable blocks" =>
 
-:::moduleDocs (fingerprint := "5116661614435659382")
+:::moduleDocs (fingerprint := "6517936438641120160")
 :::
 
-:::readable MojoGrimoire.Core.Place MojoGrimoire.Core.Expr (fingerprint := "12283163437355674375")
+:::readable MojoGrimoire.Core.Place MojoGrimoire.Core.Expr (fingerprint := "12889108974156402859")
 *Definition: places and expressions.* A place $`p` names a location that holds a value:
 
 ```grammar MojoGrimoire.Core.Place
@@ -32,7 +32,7 @@ $`p[e]` the element at index $`e` of the list or array in $`p`. The place
 $`p\,\hat{}`, which the Lean calls `transferred`, is Mojo's `p^` followed
 by a field or a method, as in `p^.f` or `p^.m()`, or a bare `p^` that the
 compiler borrows, such as an operand of a comparison that takes it by
-`read` (#84), the argument of `List[u](p^)` (#103) or the value of
+`read` or `ref` (#84), the argument of `List[u](p^)` (#103) or the value of
 `_ = p^` (#250): the compiler borrows
 $`p` instead of moving it, so it is the place $`p`, through which nothing
 may be changed, except that a method whose `self` is `var` consumes it.
@@ -52,7 +52,7 @@ unary         \mathit{unop}~e
 binary        e~\mathit{binop}~e
 list          [e^*]_t
 listInit      \mathsf{List}[t](e^+)
-withDrops     \mathsf{drops}(e; p^*; p^*)
+withDrops     \mathsf{drops}(e; p^*; p^*; p^*)
 temp          \mathsf{temp}~x := e
 ```
 
@@ -81,10 +81,13 @@ Here $`n` is an integer, $`b` a boolean and $`s` a string literal.
   copies of its elements (#103); with more, Mojo 1.2.0 rejects it (#46):
   no initializer of `List` takes its elements as arguments. The Lean
   calls it `listInit`.
-* $`\mathsf{drops}(e; p^*; q^*)` performs the operation $`e`, destroying
-  the values in the places $`p^*` once its operands are read and those in
-  $`q^*` once it is done. No program contains it: elaboration inserts it
-  where a value's last use is inside an expression.
+* $`\mathsf{drops}(e; p^*; q^*; r^*)` performs the operation $`e`,
+  destroying the values in the places $`p^*` once its operands are read,
+  those in $`q^*` once it is done, before the temporaries that a call
+  borrows are destroyed, and those in $`r^*` after them: elaboration puts
+  the parameters in $`q^*` and the local variables in $`r^*` (#407). No
+  program contains it: elaboration inserts it where a value's last use is
+  inside an expression.
 * $`\mathsf{temp}~x := e` is a temporary origin argument of a call that
   returns a reference: it moves the value of $`e` into the hidden
   variable $`x`, which a declaration with no value made blank, and is the
@@ -133,7 +136,7 @@ that elaboration names gets the hidden variable $`\%k`
 a variable of the program, and a name that starts with `%` is one.
 :::
 
-:::readable MojoGrimoire.Core.methodCallee MojoGrimoire.Core.calleeMethod MojoGrimoire.Core.inPlaceCallee MojoGrimoire.Core.boolTest (fingerprint := "7546573103766060768")
+:::readable MojoGrimoire.Core.methodCallee MojoGrimoire.Core.calleeMethod MojoGrimoire.Core.inPlaceCallee MojoGrimoire.Core.boolTest (fingerprint := "6298874466711637706")
 *Definition: method callees.* A call may name the method $`m` of the
 struct $`S` as a function, $`S.m`, which takes the receiver as its first
 argument, as Mojo's $`S.m(r, \ldots)` does: inference makes such a call of

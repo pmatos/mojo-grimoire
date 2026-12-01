@@ -84,8 +84,8 @@ Each move of the Mojo pin gets an entry below.
 - Decision and rationale: the model keeps its behaviour, since the
   compiler's store writes to memory the list no longer owns
   ([detail](decision-log-d0002.md#decision-and-rationale)).
-- Upstream report: not filed yet. A draft on #57 awaits the human's
-  approval; its link goes here once it is filed.
+- Upstream report: not filed; [the draft](compiler-bugs/d0002.json)
+  awaits the human.
 
 ### D-0003: a variable that ends partly built is rejected (R, provisional)
 
@@ -121,8 +121,8 @@ Each move of the Mojo pin gets an entry below.
   neither the compiler nor R. The evidence for the cases that R's sentence
   does not spell out is on
   [the detail page](decision-log-d0003.md#evidence-for-r).
-- Upstream report: not filed yet. A draft on #51 awaits the human's
-  approval; its link goes here once it is filed.
+- Upstream report: not filed; [the draft](compiler-bugs/d0003.json)
+  awaits the human.
 
 ### D-0004: `@fieldwise_init` inside a cycle of structs through a list
 
@@ -140,8 +140,8 @@ Each move of the Mojo pin gets an entry below.
   hand-written initializer; the error is probably D-0006's
   ([detail](decision-log-d0004.md#decision-and-rationale); what the
   nightly fixed is [there too](decision-log-d0004.md#fixed-by-the-nightly)).
-- Upstream report: not filed yet. A draft on #47 awaits the human's
-  approval; its link goes here once it is filed.
+- Upstream report: not filed; [the draft](compiler-bugs/d0004.json)
+  awaits the human.
 
 ### D-0005: a list literal of any length but 1 that initializes an `Int`
 
@@ -228,8 +228,8 @@ Each move of the Mojo pin gets an entry below.
 - Decision and rationale: the fixed compiler builds the range's elements,
   none of which overflows; only the reserved size does
   ([detail](decision-log-d0008.md#decision-and-rationale)).
-- Upstream report: not filed yet. A draft on #121 awaits the human's
-  approval; its link goes here once it is filed.
+- Upstream report: not filed; [the draft](compiler-bugs/d0008.json)
+  awaits the human.
 
 ### D-0009: an index of an `Int` other than 0 is ignored (provisional)
 
@@ -250,8 +250,8 @@ Each move of the Mojo pin gets an entry below.
 - Decision and rationale: the fixed compiler applies its own rule for
   arrays on the pin, by analogy, since neither the docs nor the compiler
   state one for `Int` ([evidence](decision-log-d0009.md#evidence)).
-- Upstream report: not filed yet. A draft on #127 awaits the human's
-  approval; its link goes here once it is filed.
+- Upstream report: not filed; [the draft](compiler-bugs/d0009.json)
+  awaits the human.
 
 ### D-0010: one-element arrays compare equal beside a printing destructor (provisional)
 
@@ -265,7 +265,8 @@ Each move of the Mojo pin gets an entry below.
   provisional.
 - Decision and rationale: the fixed compiler compares the elements, as
   `-O0` and every control do ([evidence](decision-log-d0010.md#evidence)).
-- Upstream report: not filed; a draft on #235 awaits the human.
+- Upstream report: not filed; [the draft](compiler-bugs/d0010.json)
+  awaits the human.
 
 ### D-0011: a getter-and-setter subscript that decides `and`/`or` calls its getter twice (provisional)
 
@@ -286,7 +287,8 @@ Each move of the Mojo pin gets an entry below.
 - Decision and rationale: the fixed compiler does what it does for the
   same struct without `__setitem__`, since `and` and `or` never write
   ([evidence](decision-log-d0011.md#evidence)).
-- Upstream report: not filed; a draft on #211 awaits the human.
+- Upstream report: not filed; [the draft](compiler-bugs/d0011.json)
+  awaits the human.
 
 ### D-0012: an assignment whose value is the target itself destroys the old value first (provisional)
 
@@ -310,7 +312,8 @@ Each move of the Mojo pin gets an entry below.
   copies, then destroys the old value
   ([evidence](decision-log-d0012.md#evidence)). The model did so already
   and needed no change.
-- Upstream report: not filed; a draft on #248 awaits the human.
+- Upstream report: not filed; [the draft](compiler-bugs/d0012.json)
+  awaits the human.
 
 ### D-0013: arrays of arrays of one-element arrays compare wrongly at -O3 (provisional)
 
@@ -327,7 +330,8 @@ Each move of the Mojo pin gets an entry below.
 - Decision and rationale: the fixed compiler compares the elements one by
   one, as `-O0`, `-O1` and `-O2` do
   ([evidence](decision-log-d0013.md#evidence)).
-- Upstream report: not filed; a draft on #257 awaits the human.
+- Upstream report: not filed; [the draft](compiler-bugs/d0013.json)
+  awaits the human.
 
 ### D-0014: a wrong-length literal under a short-circuited `or` runs at -O1 and above (provisional)
 
@@ -345,7 +349,8 @@ Each move of the Mojo pin gets an entry below.
 - Decision and rationale: the fixed compiler rejects it at every level,
   as `-O0` does and as every level rejects the comparison alone
   ([evidence](decision-log-d0014.md#evidence)). The model did so already.
-- Upstream report: not filed; a draft on #324 awaits the human.
+- Upstream report: not filed; [the approved draft](compiler-bugs/d0014.json)
+  awaits the human.
 
 ### D-0015: a `while` loop that reassigns what its test reads destroys values twice (provisional)
 

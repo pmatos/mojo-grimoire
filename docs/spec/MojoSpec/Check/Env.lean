@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The program's tables: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3154260731369122038")
+:::moduleDocs (fingerprint := "5541087556230975750")
 :::
 
 :::readable MojoGrimoire.Check.findStruct MojoGrimoire.Check.findFun MojoGrimoire.Check.fieldTy MojoGrimoire.Check.findMethod MojoGrimoire.Check.fieldOf MojoGrimoire.Check.fieldNames (fingerprint := "5447607349216654076")
@@ -176,7 +176,7 @@ parameter, or an $`\mathsf{Int}` or a $`\mathsf{Bool}` passed to a
 `read` one, is passed by value. Any other place is passed by reference.
 :::
 
-:::readable MojoGrimoire.Check.consumedReceiver (fingerprint := "11182513525488799340")
+:::readable MojoGrimoire.Check.consumedReceiver (fingerprint := "13953732742011056348")
 *Definition: consumed receivers.* A method call whose receiver is
 $`q\,\hat{}` consumes $`q` when the method's `self` is `var`: Mojo
 transfers $`q` into it. Any other receiver is passed by its convention.

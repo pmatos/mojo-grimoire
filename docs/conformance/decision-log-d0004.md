@@ -59,5 +59,5 @@ each prints `1`, as the model does; `known.json` no longer lists them.
 
 ## Upstream report
 
-Not filed yet. A draft on #47 awaits the human's
+Not filed yet. [The draft](compiler-bugs/d0004.json) awaits the human's
 approval; its link goes here once it is filed.

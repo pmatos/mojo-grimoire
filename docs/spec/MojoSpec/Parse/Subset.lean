@@ -13,10 +13,10 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Constructs outside the subset: readable blocks" =>
 
-:::moduleDocs (fingerprint := "4622551668362819485")
+:::moduleDocs (fingerprint := "16338201421925623042")
 :::
 
-:::readable MojoGrimoire.Parse.Outside MojoGrimoire.Parse.ReadError MojoGrimoire.Parse.outsideString MojoGrimoire.Parse.outsideRange MojoGrimoire.Parse.outsideLoopExit MojoGrimoire.Parse.outsideFunValue MojoGrimoire.Parse.outsideOverload MojoGrimoire.Parse.loopExit (pin := MojoGrimoire.Parse.loopExits) (fingerprint := "12388797458169296585")
+:::readable MojoGrimoire.Parse.Outside MojoGrimoire.Parse.ReadError MojoGrimoire.Parse.outsideString MojoGrimoire.Parse.outsideRange MojoGrimoire.Parse.outsideLoopExit MojoGrimoire.Parse.outsideFunValue MojoGrimoire.Parse.outsideOverload MojoGrimoire.Parse.loopExit (pin := MojoGrimoire.Parse.loopExits) (fingerprint := "2347850662853489825")
 *Definition: constructs outside the subset.* A construct outside the
 subset is reported with the line where the statement that holds it starts
 and what it is: a string literal outside `print`, a call of `range`
@@ -44,7 +44,7 @@ struct or function of the program, is named `range` (#176); the second
 half is the checker's own test, `builtinRange`.
 :::
 
-:::readable MojoGrimoire.Parse.Place.outside MojoGrimoire.Parse.Expr.outside MojoGrimoire.Parse.Expr.listOutside (fingerprint := "4101325789503330670")
+:::readable MojoGrimoire.Parse.Place.outside MojoGrimoire.Parse.Expr.outside MojoGrimoire.Parse.Expr.listOutside (fingerprint := "8847978526604796617")
 *Definition: constructs in an expression.* The first construct outside
 the subset in an expression, in the order of its text, is a string
 literal, a call of the standard library's `range`, or a function of the
@@ -54,7 +54,7 @@ $`\mathsf{List}[T](\mathsf{range}(\ldots))` is the call of `range` that
 the subset takes, whose own arguments are checked.
 :::
 
-:::readable MojoGrimoire.Parse.foundIn MojoGrimoire.Parse.Stmt.outside MojoGrimoire.Parse.Stmt.blockOutside (fingerprint := "5401020109870063464")
+:::readable MojoGrimoire.Parse.foundIn MojoGrimoire.Parse.Stmt.outside MojoGrimoire.Parse.Stmt.blockOutside (fingerprint := "8745283088590297848")
 *Definition: constructs in a block.* The statements are walked in the
 order of the file, each before the statements it holds, and numbered so;
 the walk stops at the first statement that holds a construct. A

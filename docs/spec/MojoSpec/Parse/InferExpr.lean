@@ -13,10 +13,10 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Type inference in expressions: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14687438631293558664")
+:::moduleDocs (fingerprint := "8556564366030331223")
 :::
 
-:::readable MojoGrimoire.Parse.literalArg (fingerprint := "17348771588951125540")
+:::readable MojoGrimoire.Parse.literalArg (fingerprint := "2281211208117759758")
 *Definition: a literal argument.* Given the form that inference gave a
 literal passed to a parameter, with the parameter's type expected, the
 argument is that form; when the parameter is `mut` or `ref` and the
@@ -49,7 +49,7 @@ type, as an empty literal, the literal stays open and nothing is
 expected of the others.
 :::
 
-:::readable MojoGrimoire.Parse.borrowedTransfer (fingerprint := "16860328888919160893")
+:::readable MojoGrimoire.Parse.borrowedTransfer (fingerprint := "10469368262331001772")
 *Definition: a borrowed transfer.* A transfer $`p\,\hat{}` that the
 compiler checks as a transfer but borrows becomes the place
 $`p\,\hat{}`: the one argument of $`\mathsf{List}[u](p\,\hat{})`
@@ -58,7 +58,7 @@ comparison that borrows it (`borrowedOperand`, #84). Any other expression
 stays as it is.
 :::
 
-:::readable MojoGrimoire.Parse.inferPlace MojoGrimoire.Parse.inferExpr MojoGrimoire.Parse.inferArgs MojoGrimoire.Parse.inferArg MojoGrimoire.Parse.inferLenArgs MojoGrimoire.Parse.inferLenLiteral MojoGrimoire.Parse.inferList (fingerprint := "1360279114735751457")
+:::readable MojoGrimoire.Parse.inferPlace MojoGrimoire.Parse.inferExpr MojoGrimoire.Parse.inferArgs MojoGrimoire.Parse.inferArg MojoGrimoire.Parse.inferLenArgs MojoGrimoire.Parse.inferLenLiteral MojoGrimoire.Parse.inferList (fingerprint := "12418732633205303813")
 *Definition: the types of places and expressions.* A variable has its
 declared type, a field the type its struct declares, and an element the
 element type of its list or array, or $`\mathsf{Int}` for the element of

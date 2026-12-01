@@ -1,0 +1,29 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "lt 1 9",
+    "drop 1",
+    "drop 9",
+    "True",
+    "lt 2 8",
+    "drop 2",
+    "drop 8",
+    "True",
+    "5",
+    "drop 5",
+    "lt 4 3",
+    "drop 4",
+    "drop 3",
+    "False",
+    "in deinit",
+    "lt 6 7",
+    "drop 6",
+    "drop 7",
+    "True",
+    "in init",
+    "6",
+    "end"
+  ],
+  "class": null,
+  "diagnostic": null
+}

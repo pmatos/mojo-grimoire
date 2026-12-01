@@ -68,7 +68,7 @@ def TyEnv.leafTy (prog : Program) (env : TyEnv) : Expr → Option Ty
   | .unary op _ => some (if op == .neg then .int else .bool)
   | .binary op _ _ => some (binaryResult op)
   | .listInit u _ => some (.list u)
-  | .withDrops e _ _ => env.leafTy prog e
+  | .withDrops e _ _ _ => env.leafTy prog e
   | _ => none
 
 /-- Whether the literal `lit`, once inferred with no type expected, so
