@@ -39,13 +39,14 @@ mutual
 /-- An operand as evaluation first finds it: a place passed by value, or
 the reference that a call returns, located but not yet read; the value of
 any other expression; or a subscript of a struct, `getter fd args pre
-post`, whose getter `fd` is called with the arguments `args` when the
-operand is read, destroying the values in `pre` once they are read and
-those in `post` once it is done. -/
+early post`, whose getter `fd` is called with the arguments `args` when
+the operand is read, destroying the values in `pre` once they are read,
+and those in `early` then `post` once it is done, before and after the
+temporaries it borrows (`Core.Expr.withDrops`). -/
 inductive Operand where
   | loc (r : Ref)
   | val (v : Value)
-  | getter (fd : FunDecl) (args : List Pending) (pre post : List Place)
+  | getter (fd : FunDecl) (args : List Pending) (pre early post : List Place)
 
 /-- An argument before the operands passed by value are read: `load o` is
 read into a value when the call is made, `copy o` too, for a `var`
@@ -113,10 +114,11 @@ def discardWith (locate : Place → EvalM Ref) (result : Expr → EvalM Result)
 
 /-- The getter, its arguments and its drops, of the operand `e` when it is
 a subscript read late (`MojoGrimoire.Check.lateGetter`). -/
-def lateCall (prog : Program) : Expr → Option (Name × List Expr × List Place × List Place)
-  | .call f args => if lateGetter prog f then some (f, args, [], []) else none
-  | .withDrops (.call f args) pre post =>
-    if lateGetter prog f then some (f, args, pre, post) else none
+def lateCall (prog : Program) :
+    Expr → Option (Name × List Expr × List Place × List Place × List Place)
+  | .call f args => if lateGetter prog f then some (f, args, [], [], []) else none
+  | .withDrops (.call f args) pre early post =>
+    if lateGetter prog f then some (f, args, pre, early, post) else none
   | _ => none
 
 /-- The variables a function starts with: its parameters bound to the
@@ -227,5 +229,28 @@ def fixIndices (index : Expr → EvalM Int) (locate : Place → EvalM Ref) : Pla
     let _ ← locate p
     pure p
   | .transferred q => do pure (.transferred (← fixIndices index locate q))
+
+/-- The value of the assignment `p = e` of the variables `env`, and the
+reference it is written to: the indices of `p` evaluated first, outermost
+first (`fixIndices`), then the value, then `p` located again, as the
+compiler does (#205, D-0002); into the element of an `Int`, the `Int`
+located and the index evaluated as an operand first, then the value, and
+the index read last and checked against 1 (#127). `locate`, `operand`,
+`load` and `eval` locate a place, evaluate an operand, read it and
+evaluate an expression. -/
+def assignTo (prog : Program) (env : Env) (locate : Place → EvalM Ref)
+    (operand : Expr → EvalM Operand) (load : Operand → EvalM Value) (eval : Expr → EvalM Value)
+    (p : Place) (e : Expr) : EvalM (Value × Ref) :=
+  match intElem prog env p with
+  | some (q, i) => do
+    let r ← locate q
+    let o ← operand i
+    let v ← eval e
+    let _ ← position 1 (← asInt (← load o))
+    pure (v, r)
+  | none => do
+    let q ← fixIndices (fun i => do asInt (← eval i)) locate p
+    let v ← eval e
+    pure (v, ← locate q)
 
 end MojoGrimoire.Interp

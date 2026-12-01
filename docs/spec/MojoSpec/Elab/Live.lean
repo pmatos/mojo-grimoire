@@ -13,10 +13,10 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Uses, moves and liveness: readable blocks" =>
 
-:::moduleDocs (fingerprint := "1332435031162639797")
+:::moduleDocs (fingerprint := "5252910279556823638")
 :::
 
-:::readable MojoGrimoire.Elab.Slots MojoGrimoire.Elab.Slots.of MojoGrimoire.Elab.Slots.isSlot (fingerprint := "2661377257414350841")
+:::readable MojoGrimoire.Elab.Slots MojoGrimoire.Elab.Slots.of MojoGrimoire.Elab.Slots.isSlot (fingerprint := "3170317814218496663")
 *Definition: slots.* A slot is what elaboration destroys on its own. It is
 a variable, except in `__deinit__`, where each field $`f` of `self` is
 the slot $`\mathit{self}.f`. A use of a place touches the slot of its
@@ -35,7 +35,7 @@ in the order they are found. Their union $`A \cup B` is the checker's;
 $`A \setminus B` keeps the slots of $`A` not in $`B`.
 :::
 
-:::readable MojoGrimoire.Elab.indexUses MojoGrimoire.Elab.uses MojoGrimoire.Elab.usesList (fingerprint := "228837542184320920")
+:::readable MojoGrimoire.Elab.indexUses MojoGrimoire.Elab.uses MojoGrimoire.Elab.usesList (fingerprint := "2265514860534421263")
 *Definition: uses.* An expression uses the slots of every place it reads,
 copies, transfers or calls a method on, the slots its index expressions
 use, and those of its arguments. A use of an element of a list or an
@@ -44,7 +44,7 @@ $`\mathsf{temp}~x := e`, uses the hidden variable $`x` and what $`e`
 uses, and moves what $`e` moves.
 :::
 
-:::readable MojoGrimoire.Elab.indexMoves MojoGrimoire.Elab.moves MojoGrimoire.Elab.movesList (fingerprint := "18196544866655410997")
+:::readable MojoGrimoire.Elab.indexMoves MojoGrimoire.Elab.moves MojoGrimoire.Elab.movesList (fingerprint := "6224088415256682063")
 *Definition: moves.* An expression moves away the whole slots it
 transfers with `^`. Transferring a part of a slot does not move the slot:
 what is left of it is still destroyed. Moves inside index expressions

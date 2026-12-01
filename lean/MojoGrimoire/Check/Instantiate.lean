@@ -47,7 +47,7 @@ def exprDrops : Expr → List Place
   | .method p _ args => placeDrops p ++ exprsDrops args
   | .unary _ a => exprDrops a
   | .binary _ a b => exprDrops a ++ exprDrops b
-  | .withDrops e pre post => exprDrops e ++ pre ++ post
+  | .withDrops e pre early post => exprDrops e ++ pre ++ early ++ post
   | .temp _ e => exprDrops e
   | .int _ | .bool _ | .str _ => []
 
@@ -160,7 +160,7 @@ def indexCallIn (inIndex : Bool) : Expr → Bool
   | .place p | .transfer p | .copy p => indexCallAt p
   | .call _ args => inIndex || indexCallsIn inIndex args
   | .method p _ args => inIndex || indexCallAt p || indexCallsIn inIndex args
-  | .unary _ a | .withDrops a _ _ | .temp _ a => indexCallIn inIndex a
+  | .unary _ a | .withDrops a _ _ _ | .temp _ a => indexCallIn inIndex a
   | .binary _ a b => indexCallIn inIndex a || indexCallIn inIndex b
   | .list _ es | .listInit _ es => indexCallsIn inIndex es
 

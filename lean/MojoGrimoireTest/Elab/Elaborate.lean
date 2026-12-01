@@ -18,6 +18,8 @@ private def newRes (x : Name) (n : Int) : Stmt := .decl x res (some (.call "Res"
 private def showS (p : Place) : Stmt := .expr (.call "show" [.place p])
 private def consumeS (x : Name) : Stmt := .expr (.call "consume" [.transfer (v x)])
 private def say (s : String) : Stmt := .print [.str s]
+/-- `show(p)` that destroys `p`, a parameter, once `show` returns (#407). -/
+private def showD (p : Place) : Stmt := .expr (.withDrops (.call "show" [.place p]) [] [p] [])
 
 /-- A function body, elaborated with the `var` parameters `params`. -/
 private def body (b : List Stmt) (params : List Param := []) : List Stmt :=
@@ -54,7 +56,7 @@ private def body (b : List Stmt) (params : List Param := []) : List Stmt :=
 -- and the new value still dies at once (#92).
 #guard body [newRes "a" 1, .assign (v "a") (.call "f" [.call "g" [.place (v "a")]])] ==
   [newRes "a" 1,
-    .assign (v "a") (.call "f" [.withDrops (.call "g" [.place (v "a")]) [] [v "a"]]),
+    .assign (v "a") (.call "f" [.withDrops (.call "g" [.place (v "a")]) [] [] [v "a"]]),
     .drop (v "a")]
 
 -- `if c: consume(a^) else: print("no")`: the branch that does not use `a`
@@ -67,7 +69,7 @@ private def body (b : List Stmt) (params : List Param := []) : List Stmt :=
 #guard body [newRes "a" 1,
     .ifElse (.binary .gt (.place (fld "a" "id")) (.int 0)) [say "pos"] [say "neg"]] ==
   [newRes "a" 1,
-    .ifElse (.withDrops (.binary .gt (.place (fld "a" "id")) (.int 0)) [v "a"] [])
+    .ifElse (.withDrops (.binary .gt (.place (fld "a" "id")) (.int 0)) [v "a"] [] [])
       [say "pos"] [say "neg"]]
 
 -- `if show(a): print("pos")`: a value used by reference in the test dies at
@@ -81,7 +83,7 @@ private def body (b : List Stmt) (params : List Param := []) : List Stmt :=
 #guard body [newRes "a" 1, newRes "b" 2,
     .print [.call "show" [.place (v "a")], .place (fld "b" "id")]] ==
   [newRes "a" 1, newRes "b" 2,
-    .print [.withDrops (.call "show" [.place (v "a")]) [] [v "a"], .place (fld "b" "id")],
+    .print [.withDrops (.call "show" [.place (v "a")]) [] [] [v "a"], .place (fld "b" "id")],
     .drop (v "b")]
 
 -- `while i < 3: show(a); i = i + 1`, then `print(i)`: `a` lives through the
@@ -101,9 +103,10 @@ private def body (b : List Stmt) (params : List Param := []) : List Stmt :=
     [.decl "i" .int (some (.int 0)), .whileLoop c [newRes "t" 0, showS (v "t"), .drop (v "t")]]
 
 -- `def f(var r: Res, var s: Res, t: Res): show(s)`: `r` is never used and
--- dies on entry; `t` is borrowed and never dropped.
+-- dies on entry; `t` is borrowed and never dropped. `s`, a parameter, dies
+-- once `show` returns, before the temporaries it borrows (#407).
 #guard body [showS (v "s")] [⟨.owned, "r", res⟩, ⟨.owned, "s", res⟩, ⟨.read, "t", res⟩] ==
-  [.drop (v "r"), showS (v "s"), .drop (v "s")]
+  [.drop (v "r"), showD (v "s")]
 
 -- `return a.id`: no drop is inserted, since returning destroys what remains.
 #guard body [newRes "a" 1, .ret (some (.place (fld "a" "id")))] ==
@@ -123,10 +126,10 @@ private def deinitOf (sd : StructDecl) : Option (List Stmt) := (elabStruct { str
     .drop (fld "self" "b")]
 
 -- `__deinit__`: `show(self.a); print("mid"); show(self.b)`: each field dies
--- after its own last use, not all at the end.
+-- after its own last use, not all at the end, once the call is done, as a
+-- parameter does (#407).
 #guard deinitOf (pair [showS (fld "self" "a"), say "mid", showS (fld "self" "b")]) ==
-  some [showS (fld "self" "a"), .drop (fld "self" "a"), say "mid", showS (fld "self" "b"),
-    .drop (fld "self" "b")]
+  some [showD (fld "self" "a"), say "mid", showD (fld "self" "b")]
 
 -- `__deinit__`: `consume(self.a^)`: a field moved away is not destroyed.
 #guard deinitOf (pair [.expr (.call "consume" [.transfer (fld "self" "a")])]) ==

@@ -20,7 +20,11 @@ against the compiler's recorded results (#25).
   reference. The core calculus marks these points with `withDrops`. A
   value last used by the statement itself, by `print` or by the operation
   at the top of the statement, dies right after the statement, since the
-  compiler destroys a discarded result first. A value never used dies
+  compiler destroys a discarded result first; a parameter last used by
+  the operation at the top dies once the operation is done, as one nested
+  deeper does (#407), unless a reference that the operation returns may
+  point into it: the statement reads that reference first, so the
+  parameter dies with the statement's other values. A value never used dies
   right after its definition. A value moved away with `^` is not
   destroyed there, nor one that `p^.m(…)` gives to a method that takes
   `var self`.
@@ -41,9 +45,17 @@ against the compiler's recorded results (#25).
   ruled on 2026-11-15 that the model gets this right from the start.
 - Only values of struct type are dropped. Values destroyed at the same
   point die as the compiler destroys them: the parameters first, then the
-  local variables, each the last declared first; the fields of `self` in
-  `__deinit__` in their order; values read by value in the order they are
-  read.
+  temporaries that a call borrows, then the local variables, each the last
+  declared first; the fields of `self` in `__deinit__` in their order;
+  values read by value in the order they are read. A parameter is a `var`
+  parameter, `self` in a `var self` method or a field of `self` in
+  `__deinit__`, wherever its value came from: one assigned again, or
+  moved out and back, is still one, and a local variable that a parameter
+  was moved into is not (#407). So with `p` a `var` parameter,
+  `print(p < S(5))` destroys `p` and then `S(5)`, and with `p` a local
+  variable, `S(5)` and then `p`; `g(p, l, S(5))` with `l` a local destroys
+  `p`, `S(5)`, `l`. The pin destroys a call's temporaries the last made
+  first, which the model does not yet do (#199).
 - A `return` gets no drops of its own: its value is elaborated, and the
   interpreter destroys what remains after evaluating it.
 
@@ -78,7 +90,8 @@ corrected against the compiler's recorded results (#25):
   blank included, is not destroyed. A struct that is partly built is never
   destroyed: the checker rejects the program (#51, D-0003).
 - A temporary passed to a borrowing parameter is destroyed right after the
-  call; the unused result of an expression statement is destroyed at once.
+  call, after the parameters and before the local variables whose last use
+  the call is (#407); the unused result of an expression statement is destroyed at once.
   A temporary origin argument of a call that returns a reference, whose
   value is dropped, is the exception: elaboration gives it a hidden
   variable, which the interpreter fills, and it dies where elaboration

@@ -82,7 +82,8 @@ def tempExpr (prog : Program) (env : TyEnv) (acc : Temps) (e : Expr) : Expr × T
     (.binary op r.1 s.1, s.2)
   | .list t es => let r := tempArgs prog env [] acc es; (.list t r.1, r.2)
   | .listInit u es => let r := tempArgs prog env [] acc es; (.listInit u r.1, r.2)
-  | .withDrops e pre post => let r := tempExpr prog env acc e; (.withDrops r.1 pre post, r.2)
+  | .withDrops e pre early post =>
+    let r := tempExpr prog env acc e; (.withDrops r.1 pre early post, r.2)
   | .temp x e => let r := tempExpr prog env acc e; (.temp x r.1, r.2)
   | e@(.int _) | e@(.bool _) | e@(.str _) | e@(.place _) | e@(.transfer _) | e@(.copy _) =>
     (e, acc)
@@ -150,7 +151,7 @@ mutual
 def tempsIn : Expr → List Place
   | .temp x e => .var x :: tempsIn e
   | .call _ args | .method _ _ args | .list _ args | .listInit _ args => tempsList args
-  | .unary _ a | .withDrops a _ _ => tempsIn a
+  | .unary _ a | .withDrops a _ _ _ => tempsIn a
   | .binary _ a b => tempsIn a ++ tempsIn b
   | .int _ | .bool _ | .str _ | .place _ | .transfer _ | .copy _ => []
 

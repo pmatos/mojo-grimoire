@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Arguments and operands: readable blocks" =>
 
-:::moduleDocs (fingerprint := "8445175019407196082")
+:::moduleDocs (fingerprint := "10772524997873661214")
 :::
 
 :::readable MojoGrimoire.Interp.Arg MojoGrimoire.Interp.bindParams (fingerprint := "12042878878789727990")
@@ -26,7 +26,7 @@ destroys after the call. The callee's parameters are bound to them, each
 value at a new location, with the parameter's type.
 :::
 
-:::readable MojoGrimoire.Interp.Operand MojoGrimoire.Interp.Pending (fingerprint := "3308486933099740856")
+:::readable MojoGrimoire.Interp.Operand MojoGrimoire.Interp.Pending (fingerprint := "5901650723640142160")
 *Definition: operands read late.* An operand that is a place passed by
 value, or the reference that a call returns, is first only located; it is read once every operand of its
 operation has been evaluated, as Mojo does. A call's arguments wait in
@@ -40,14 +40,14 @@ that elaboration gave it, when it is read (#191). A pending argument read
 into a temporary is passed to a borrowing parameter.
 :::
 
-:::readable MojoGrimoire.Interp.lateCall (fingerprint := "11407878043055436380")
+:::readable MojoGrimoire.Interp.lateCall (fingerprint := "4631013085758888223")
 *Definition: the getter of an operand.* An operand that is a subscript
 read late is a call of its getter, wrapped or not with the drops that
 elaboration gave it (`lateGetter`, #191): the getter, its arguments and
 those drops.
 :::
 
-:::readable MojoGrimoire.Interp.Result.read MojoGrimoire.Interp.Operand.rank MojoGrimoire.Interp.Pending.rank MojoGrimoire.Interp.fieldRank MojoGrimoire.Interp.loadFirst (fingerprint := "1139034311398040777")
+:::readable MojoGrimoire.Interp.Result.read MojoGrimoire.Interp.Operand.rank MojoGrimoire.Interp.Pending.rank MojoGrimoire.Interp.fieldRank MojoGrimoire.Interp.loadFirst (fingerprint := "14971224186506572500")
 *Definition: reading the operands.* A call's result gives its value, or
 the value its reference points to. An operation's operands are read in
 three rounds, each in order: the copies into `var` parameters, and into
@@ -55,7 +55,7 @@ struct fields of a `@fieldwise_init` construction, then the subscripts
 read late, whose getters Mojo calls then, then the other operands (#191).
 :::
 
-:::readable MojoGrimoire.Interp.printLine MojoGrimoire.Interp.discardWith (fingerprint := "5432236652891698403")
+:::readable MojoGrimoire.Interp.printLine MojoGrimoire.Interp.discardWith (fingerprint := "13689336554556876588")
 *Definition: two statements.* `print` evaluates its operands in order,
 then reads them in the rounds above, and writes the line of their values,
 and of its string literals as they are, separated by spaces.
@@ -72,7 +72,7 @@ stuck. A temporary that elaboration names is moved into its hidden
 variable, which must still be blank, and passed as its place (`fillTemp`).
 :::
 
-:::readable MojoGrimoire.Interp.intElem MojoGrimoire.Interp.fixIndices (fingerprint := "9312942343898440180")
+:::readable MojoGrimoire.Interp.intElem MojoGrimoire.Interp.fixIndices MojoGrimoire.Interp.assignTo (fingerprint := "13810693314141899785")
 *Definition: the indices of an assigned place.* An assignment into the
 element of an $`\mathsf{Int}` keeps the order of `__setitem__`'s
 arguments (#127). Into any other place, the indices are evaluated first,
@@ -81,7 +81,9 @@ it evaluates the value (#205). Once each index is evaluated, the element
 it names is located, so that an index out of bounds stops the run where
 the compiler's does, before any later index is evaluated. The element
 is located again once the value is evaluated, in the list as the value
-left it (D-0002).
+left it (D-0002). The evaluator passes its own functions for locating a
+place, evaluating and reading an operand, and evaluating the value
+(`assignTo`).
 :::
 
 :::readable MojoGrimoire.Interp.copiedTest (fingerprint := "18126999313800057970")

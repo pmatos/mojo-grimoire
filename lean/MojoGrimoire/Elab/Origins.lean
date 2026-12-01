@@ -58,7 +58,7 @@ def locSlots (prog : Program) (sl : Slots) (env : TyEnv) : Expr → List Place
       union (if sig.self.any (os.contains ·.name) then sl.of p else [])
         (originArgs prog sl env os sig.params args)
     | none => []
-  | .withDrops e _ _ => locSlots prog sl env e
+  | .withDrops e _ _ _ => locSlots prog sl env e
   | .temp x _ => sl.of (.var x)
   | _ => []
 

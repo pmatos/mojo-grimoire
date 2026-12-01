@@ -21,7 +21,7 @@ open MojoGrimoire.Core MojoGrimoire.Check
 mutual
 /-- The slots that the elaborated expression `e` destroys. -/
 def droppedIn : Expr → List Place
-  | .withDrops e pre post => pre ++ post ++ droppedIn e
+  | .withDrops e pre early post => pre ++ early ++ post ++ droppedIn e
   | .call _ args | .method _ _ args | .list _ args | .listInit _ args => droppedList args
   | .binary _ a b => droppedIn a ++ droppedIn b
   | .unary _ a | .temp _ a => droppedIn a
@@ -43,10 +43,23 @@ structure Elaborated (α : Type) where
   dropped : List Place
 
 /-- The elaborated operation `e`, which uses `u`, destroys `pre` once its
-operands are read and `post` once it is done, and whose operands destroy
-`inner`. -/
-def Elaborated.op (e : Expr) (u pre post inner : List Place) : Elaborated Expr :=
-  ⟨withDropsOf e pre post, u, pre ++ post ++ inner⟩
+operands are read and `early` then `post` once it is done, and whose
+operands destroy `inner`. -/
+def Elaborated.op (e : Expr) (u pre early post inner : List Place) : Elaborated Expr :=
+  ⟨withDropsOf e pre early post, u, pre ++ early ++ post ++ inner⟩
+
+/-- The elaborated operation `e`, made from `src`, which uses `u`, destroys
+`pre` once its operands are read and `post` once it is done, and whose
+operands destroy `inner`. The parameters among `post` die before the
+temporaries that a call borrows, even at the top of a statement, `top`;
+the local variables die after them, or with the statement's other values
+at its top (`splitPost`, #407). So do, at the top, the parameters that a
+reference it returns may point into, which the statement reads once the
+operation is done. -/
+def Elaborated.opAt (ctx : Ctx) (top : Bool) (src e : Expr) (u pre post inner : List Place) :
+    Elaborated Expr :=
+  let s := splitPost ctx (if top then diff post (locSlots ctx.prog ctx.sl ctx.env src) else post)
+  .op e u pre s.1 (if top then [] else s.2) inner
 
 mutual
 /-- Elaborates the expression `e`, given the slots live once it is
@@ -64,24 +77,24 @@ def elabExpr (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) : Elaborat
   | .call f args =>
     let d := opDrops ctx.owned (directArgs ctx args (callModes ctx.prog f)) after
     let r := elabOps ctx args d.2.2 []
-    .op (.call f r.out) r.uses d.1 (if top then [] else d.2.1) r.dropped
+    .opAt ctx top e (.call f r.out) r.uses d.1 d.2.1 r.dropped
   | .method p m args =>
     let ms := methodModes ctx.prog ctx.env p m args.length
     let d := opDrops ctx.owned (directOf ctx (.place p) ms.1 :: directArgs ctx args ms.2)
       after
     let gone := consumedSlot ctx p m args.length
     let r := elabOps ctx args d.2.2 []
-    .op (.method p m r.out) (union (uses ctx.sl (.place p)) r.uses) (diff d.1 gone)
-      (if top then [] else diff d.2.1 gone) r.dropped
+    .opAt ctx top e (.method p m r.out) (union (uses ctx.sl (.place p)) r.uses) (diff d.1 gone)
+      (diff d.2.1 gone) r.dropped
   | .binary op a b =>
     if op == .and || op == .or then
       let a₀ := if isGetter ctx.prog a then locOperand ctx a true else directOf ctx a true
       let rb := elabExpr ctx false b (union after (opKeep ctx b))
       let d := opDrops ctx.owned [a₀, (rb.uses, false)] after
       let rest := diff d.2.1 rb.dropped
-      let b' := if rest.isEmpty then rb.out else .withDrops (.withDrops rb.out [] []) [] rest
+      let b' := if rest.isEmpty then rb.out else .withDrops (.withDrops rb.out [] [] []) [] [] rest
       let ra := elabExpr ctx false a d.2.2
-      .op (.binary op ra.out b') (union ra.uses rb.uses) d.1 d.2.1
+      .op (.binary op ra.out b') (union ra.uses rb.uses) d.1 [] d.2.1
         (ra.dropped ++ (rest ++ rb.dropped))
     else
       let byVal := fun e => ((refSlots ctx.prog ctx.sl ctx.env e).2.bind (seqCompare op)).isNone
@@ -92,12 +105,12 @@ def elabExpr (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) : Elaborat
       let ra := if late a then
           elabLate ctx a (union d.2.2 (placeUses ctx ([b].filter (isGetter ctx.prog)))) rb.uses
         else elabExpr ctx false a (union d.2.2 rb.uses)
-      .op (.binary op ra.out rb.out) (union ra.uses rb.uses) d.1 (if top then [] else d.2.1)
+      .opAt ctx top e (.binary op ra.out rb.out) (union ra.uses rb.uses) d.1 d.2.1
         (ra.dropped ++ rb.dropped)
   | .unary op a =>
     let d := opDrops ctx.owned (directArgs ctx [a] [true]) after
     let r := elabExpr ctx false a d.2.2
-    .op (.unary op r.out) r.uses d.1 (if top then [] else d.2.1) r.dropped
+    .opAt ctx top e (.unary op r.out) r.uses d.1 d.2.1 r.dropped
   | .list t es =>
     if t == .int then
       let r := elabOps ctx es after []
@@ -105,14 +118,14 @@ def elabExpr (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) : Elaborat
     else
     let d := opDrops ctx.owned (directArgs ctx es (es.map fun _ => true)) after
     let r := elabOps ctx es d.2.2 []
-    .op (.list t r.out) r.uses d.1 (if top then [] else d.2.1) r.dropped
+    .opAt ctx top e (.list t r.out) r.uses d.1 d.2.1 r.dropped
   | .listInit u es =>
     let d := opDrops ctx.owned (directArgs ctx es []) after
     let r := elabOps ctx es d.2.2 []
-    .op (.listInit u r.out) r.uses d.1 (if top then [] else d.2.1) r.dropped
+    .opAt ctx top e (.listInit u r.out) r.uses d.1 d.2.1 r.dropped
   | .copy p =>
     let d := opDrops ctx.owned [directOf ctx (.place p) false] after
-    .op (.copy p) (uses ctx.sl (.copy p)) d.1 (if top then [] else d.2.1) []
+    .opAt ctx top e (.copy p) (uses ctx.sl (.copy p)) d.1 d.2.1 []
   | .temp x v =>
     let r := elabExpr ctx false v after
     ⟨.temp x r.out, union (ctx.sl.of (.var x)) r.uses, r.dropped⟩
@@ -145,13 +158,13 @@ def elabLate (ctx : Ctx) (e : Expr) (after held : List Place) : Elaborated Expr 
   | .call f args =>
     let d := opDrops ctx.owned (directArgs ctx args (callModes ctx.prog f)) after
     let r := elabOps ctx args d.2.2 held
-    .op (.call f r.out) r.uses d.1 d.2.1 r.dropped
+    .opAt ctx false e (.call f r.out) r.uses d.1 d.2.1 r.dropped
   | e => ⟨e, uses ctx.sl e, droppedIn e⟩
 end
 
 /-- An operation's drops come before those of its operands. -/
-theorem droppedIn_withDropsOf (e : Expr) (pre post : List Place) :
-    droppedIn (withDropsOf e pre post) = pre ++ post ++ droppedIn e := by
+theorem droppedIn_withDropsOf (e : Expr) (pre early post : List Place) :
+    droppedIn (withDropsOf e pre early post) = pre ++ early ++ post ++ droppedIn e := by
   unfold withDropsOf
   split <;> simp_all [droppedIn]
 
@@ -161,16 +174,16 @@ theorem elabExpr_uses (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) :
     (elabExpr ctx top e after).uses = uses ctx.sl e := by
   match e with
   | .call _ args | .method _ _ args | .listInit _ args =>
-    simp [elabExpr, Elaborated.op, uses, elabOps_uses]
+    simp [elabExpr, Elaborated.op, Elaborated.opAt, uses, elabOps_uses]
   | .binary op a b =>
     simp only [elabExpr]
     split <;> (try split) <;> (try split) <;>
-      simp [Elaborated.op, uses, elabExpr_uses, elabLate_uses]
-  | .unary op a => simp [elabExpr, Elaborated.op, uses, elabExpr_uses]
+      simp [Elaborated.op, Elaborated.opAt, uses, elabExpr_uses, elabLate_uses]
+  | .unary op a => simp [elabExpr, Elaborated.op, Elaborated.opAt, uses, elabExpr_uses]
   | .list t es =>
     simp only [elabExpr]
-    split <;> simp [Elaborated.op, uses, elabOps_uses]
-  | .copy p => simp [elabExpr, Elaborated.op]
+    split <;> simp [Elaborated.op, Elaborated.opAt, uses, elabOps_uses]
+  | .copy p => simp [elabExpr, Elaborated.op, Elaborated.opAt]
   | .temp x v => simp [elabExpr, uses, elabExpr_uses]
   | .int _ | .bool _ | .str _ | .place _ | .transfer _ | .withDrops .. => simp [elabExpr]
 termination_by structural e
@@ -189,7 +202,7 @@ termination_by structural es
 theorem elabLate_uses (ctx : Ctx) (e : Expr) (after held : List Place) :
     (elabLate ctx e after held).uses = uses ctx.sl e := by
   match e with
-  | .call f args => simp [elabLate, Elaborated.op, uses, elabOps_uses]
+  | .call f args => simp [elabLate, Elaborated.op, Elaborated.opAt, uses, elabOps_uses]
   | .method .. | .binary .. | .unary .. | .list .. | .listInit .. | .copy _ | .int _ | .bool _
     | .str _ | .place _ | .transfer _ | .withDrops .. | .temp .. =>
     simp [elabLate]
@@ -202,19 +215,19 @@ theorem elabExpr_dropped (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place
     (elabExpr ctx top e after).dropped = droppedIn (elabExpr ctx top e after).out := by
   match e with
   | .call _ args | .method _ _ args | .listInit _ args =>
-    simp [elabExpr, Elaborated.op, droppedIn_withDropsOf, droppedIn, elabOps_dropped]
+    simp [elabExpr, Elaborated.op, Elaborated.opAt, droppedIn_withDropsOf, droppedIn, elabOps_dropped]
   | .binary op a b =>
     simp only [elabExpr]
     split
     · split <;> split <;> simp_all [Elaborated.op, droppedIn_withDropsOf, droppedIn, elabExpr_dropped]
-    · split <;> split <;> simp [Elaborated.op, droppedIn_withDropsOf, droppedIn,
+    · split <;> split <;> simp [Elaborated.op, Elaborated.opAt, droppedIn_withDropsOf, droppedIn,
         elabExpr_dropped, elabLate_dropped]
   | .unary op a =>
-    simp [elabExpr, Elaborated.op, droppedIn_withDropsOf, droppedIn, elabExpr_dropped]
+    simp [elabExpr, Elaborated.op, Elaborated.opAt, droppedIn_withDropsOf, droppedIn, elabExpr_dropped]
   | .list t es =>
     simp only [elabExpr]
-    split <;> simp [Elaborated.op, droppedIn_withDropsOf, droppedIn, elabOps_dropped]
-  | .copy p => simp [elabExpr, Elaborated.op, droppedIn_withDropsOf, droppedIn]
+    split <;> simp [Elaborated.op, Elaborated.opAt, droppedIn_withDropsOf, droppedIn, elabOps_dropped]
+  | .copy p => simp [elabExpr, Elaborated.op, Elaborated.opAt, droppedIn_withDropsOf, droppedIn]
   | .temp x v => simp [elabExpr, droppedIn, elabExpr_dropped]
   | .int _ | .bool _ | .str _ | .place _ | .transfer _ | .withDrops .. => simp [elabExpr]
 termination_by structural e
@@ -235,7 +248,7 @@ theorem elabLate_dropped (ctx : Ctx) (e : Expr) (after held : List Place) :
     (elabLate ctx e after held).dropped = droppedIn (elabLate ctx e after held).out := by
   match e with
   | .call f args =>
-    simp [elabLate, Elaborated.op, droppedIn_withDropsOf, droppedIn, elabOps_dropped]
+    simp [elabLate, Elaborated.op, Elaborated.opAt, droppedIn_withDropsOf, droppedIn, elabOps_dropped]
   | .method .. | .binary .. | .unary .. | .list .. | .listInit .. | .copy _ | .int _ | .bool _
     | .str _ | .place _ | .transfer _ | .withDrops .. | .temp .. =>
     simp [elabLate]
