@@ -20,6 +20,11 @@
     "tracking": 262,
     "report": null
   },
+  "notes": [
+    "2026-12-01, from the draft's source comment, above its copy line: \"It is a sibling of the D-0010 draft on #235: both are wrong only at `-O3`, on one-element arrays. Filing them together, or cross-linking them once filed, may help Modular find a shared cause.\"",
+    "2026-12-01, from the draft's source comment, above its copy line: \"If you approve it, copy everything below the line into a new issue on `modular/modular`. Once it is filed, put its link in three places:\n- D-0013's `Upstream report` line;\n- `docs/conformance/compiler-bugs.json`;\n- the tracker #262 in epic #177.\"",
+    "2026-12-01, from the draft's source comment, above its copy line: \"Modular's `AI_TOOL_POLICY.md` asks for a human in the loop and an `Assisted-by: AI` label on AI-assisted issues\""
+  ],
   "confirmation": {
     "status": "pending",
     "notes": "provisional ruling, until the human has discussed it with Modular"

@@ -25,6 +25,10 @@
     ],
     "notes": "2026-12-01, states checked read-only: modular/modular#7645, open and labelled `repro: confirmed` and `needs: discussion`, reports that subscript assignment requires `__getitem__` and checks the right-hand side against its return type, related to how subscript assignment ties `__setitem__` to `__getitem__`, not a duplicate. modular/modular#5545, open, reports that the compiler enforces symmetry between `__getitem__` and `__setitem__` definitions, related in the same way, not a duplicate."
   },
+  "notes": [
+    "2026-12-01, from the draft's source comment, above its copy line: \"If you approve it, copy everything below the line into a new issue on `modular/modular`. Once it is filed, put its link in three places:\n- D-0011's `Upstream report` line;\n- `docs/conformance/compiler-bugs.json`;\n- the tracker in epic #177.\"",
+    "2026-12-01, from the draft's source comment, above its copy line: \"Modular's `AI_TOOL_POLICY.md` asks for a human in the loop and an `Assisted-by: AI` label on AI-assisted issues\""
+  ],
   "confirmation": {
     "status": "pending",
     "notes": "provisional ruling, until the human has discussed it with Modular"

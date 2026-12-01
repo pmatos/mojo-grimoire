@@ -24,6 +24,11 @@
     ],
     "notes": "2026-12-01, states checked read-only: modular/modular#7551, closed as completed on 2026-11-23 and labelled accepted, reported that calling a closure that mutably captures a collection does not invalidate interior references to it, a related bug with a different cause, which the draft cites. modular/modular#6846, open, reports that `for ref x in list`, `Span(list)` and `StringSlice(s)` bind the whole container's origin, not an interior one, another related bug with a different cause, which the draft cites."
   },
+  "notes": [
+    "2026-12-01, from the draft's source comment, above its copy line: \"Only the directories of files are shortened to `…/`. Links to Modular's issues are in code spans, so that this comment adds no cross-reference to them; take the backticks off when filing.\"",
+    "2026-12-01, from the draft's source comment, above its copy line: \"Modular's `AI_TOOL_POLICY.md` asks for a human in the loop and an `Assisted-by: AI` label on AI-assisted issues.\"",
+    "2026-12-01, from the draft's source comment, above its copy line: \"Once it is filed, its link goes on D-0002's `Upstream report` line, in `docs/conformance/compiler-bugs/d0002.json`, and on #70.\""
+  ],
   "confirmation": {
     "status": "pending",
     "notes": null

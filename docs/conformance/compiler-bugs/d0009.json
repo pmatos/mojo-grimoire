@@ -24,6 +24,11 @@
     ],
     "notes": "2026-12-01, states checked read-only: modular/modular#5688, an open feature request labelled `Needs Triage`, asks for assertions and constraints against out-of-bounds SIMD indexing, where `x = 2.0; print(x[5])` compiles, the same symptom; whether to file the draft as a new report or comment there instead is the human's call at the meeting."
   },
+  "notes": [
+    "2026-12-01, from the meeting pack on epic #177 (`#5688` is modular/modular#5688): \"**text ready; human decides** whether to file it as a bug or comment on `#5688`. Asked 2026-11-28; the human will decide at the meeting\"",
+    "2026-12-01, from the draft's source comment, above its copy line: \"Copy everything below the line into a new issue on `modular/modular` if you approve it. Once it is filed, its link goes on D-0009's `Upstream report` line, in `docs/conformance/compiler-bugs.json`, and on the tracker in epic #177.\"",
+    "2026-12-01, from the draft's source comment, above its copy line: \"Modular's `AI_TOOL_POLICY.md` asks for a human in the loop and an `Assisted-by: AI` label on AI-assisted issues\""
+  ],
   "confirmation": {
     "status": "pending",
     "notes": "provisional ruling, until the human has discussed it with Modular; its evidence is an analogy with arrays, which neither the docs nor the compiler states for Int"

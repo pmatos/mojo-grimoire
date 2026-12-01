@@ -23,6 +23,12 @@
     ],
     "notes": "2026-12-01, states checked read-only: modular/modular#7398, open and triaged by the Mojo Compiler team, reports that a synthesized `__deinit__` rejects structs that contain themselves through a conditionally Deinitable type; it is probably the cause of the holder-first failure, since its empty-`__deinit__` workaround on `A` applies, and the draft is a comment for it, which the human posts or drops at the meeting."
   },
+  "notes": [
+    "2026-12-01, from the draft's source comment, above its copy line: the human chooses between commenting on modular/modular#7398 with the `@fieldwise_init` holder-first reproducer and dropping the report, as #125 records. \"This draft is the text for the first option, so it is written as a comment, not a new issue. It does not make that choice.\"",
+    "2026-12-01, from the meeting pack on epic #177: \"**text ready; human decides** whether to comment on `#7398` or drop (as #125 records). Asked 2026-11-28; the human will decide at the meeting\"",
+    "2026-12-01, from the draft's source comment, above its copy line: \"Only the directories of files are shortened to `…/`. Links to Modular's issues are in code spans, so that this comment adds no cross-reference to them; take the backticks off when filing.\"",
+    "2026-12-01, from the draft's source comment, above its copy line: \"If it is posted, its link goes on D-0004's `Upstream report` line, in `docs/conformance/compiler-bugs/d0004.json`, and on #125.\""
+  ],
   "confirmation": {
     "status": "pending",
     "notes": null
