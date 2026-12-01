@@ -13,10 +13,22 @@
   "model": "rejects the reproducer as constantIndexOutOfBounds, for k[1]; with the constant indices removed, it fails at run time with indexOutOfBounds at k[three()]",
   "upstream": {
     "status": "unfiled",
-    "draft": "https://github.com/pmatos/mojo-grimoire/issues/127#issuecomment-7056408565",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] Indexing an `Int` ignores the index: `k[1]`, `k[-1]` and `k[n]` read and write `k` with no error\n\nAssisted-by: AI\n\n### Bug description\n\n`Int` is `SIMD[DType.int, 1]`, so `k[i]` calls `SIMD.__getitem__` and `k[i] = v` calls `SIMD.__setitem__`. Neither checks the index against the width. Every index acts on the one element: `k[1]`, `k[-1]` and `k[three()]` read `k`, and `k[1] = 5` stores 5 into `k`. There is no error at compile time and none at run time, with `-O0` and with `-D ASSERT=all` alike. Index 0 behaves as expected.\n\nThe same programs with an array of one element, `var k = [7]`, are checked: a constant index out of range is rejected at compile time, and a computed one fails at run time.\n\n### Steps to reproduce\n\nA constant index:\n\n```mojo\ndef main():\n    var k = 7\n    print(k[1], k[-1])\n    k[1] = 5\n    print(k)\n```\n\n```console\n$ mojo build constant.mojo -o constant && ./constant\n7 7\n5\n```\n\nA computed index:\n\n```mojo\ndef three() -> Int:\n    return 3\n\n\ndef main():\n    var k = 7\n    print(k[three()])\n```\n\n```console\n$ mojo build computed.mojo -o computed && ./computed\n7\n```\n\n**Expected:** the index of an `Int` is checked as the index of an array of length 1 is. So the first program is rejected at compile time, as `var k = [7]` is: `k[1]` with \"constraint failed: index is out of bounds\", and `k[-1]` with \"constraint failed: negative indexing is not supported\". The second program fails at run time, as `var k = [7]` does: \"index 3 is out of bounds, valid range is 0 to 0\".\n\n**Actual:** both compile, and print `7 7`, `5` and `7`.\n\n### Cause\n\nAt `10c54f6f5bf5725e3da0d189a67735594696a262`, `SIMD.__getitem__(self, idx: Int)` (`Mojo/stdlib/std/simd.mojo:1193`) and `SIMD.__setitem__(mut self, idx: Int, val)` (`simd.mojo:1209`) lower directly to `pop.simd.extractelement` and `pop.simd.insertelement`, with no bounds check. Nothing checks the index against the width; in the probes above, every index acts on the one element. `InlineArray.__getitem__` checks the same cases: its compile-time overload has `comptime assert index(idx) >= 0` and `comptime assert index(idx) < Self.length` (`Mojo/stdlib/std/collections/array.mojo`), and its run-time overload calls `check_bounds(index(idx), length=len(self))`. One fix is the same checks in `SIMD.__getitem__` and `SIMD.__setitem__`, at least when the width is known.\n\n### System information\n\n- `mojo --version`: `Mojo 1.3.0.dev2026111905 (a549e6a6)`; source read at `modular/modular` `10c54f6f5bf5725e3da0d189a67735594696a262`\n- Linux x86-64\n",
+    "draft_source": "https://github.com/pmatos/mojo-grimoire/issues/127#issuecomment-7056408565",
+    "target": "new report",
     "tracking": 221,
-    "report": null
+    "report": null,
+    "related": [
+      "https://github.com/modular/modular/issues/5688"
+    ],
+    "notes": "2026-12-01, states checked read-only: modular/modular#5688, an open feature request labelled `Needs Triage`, asks for assertions and constraints against out-of-bounds SIMD indexing, where `x = 2.0; print(x[5])` compiles, the same symptom; whether to file the draft as a new report or comment there instead is the human's call at the meeting."
   },
+  "notes": [
+    "2026-12-01, from the meeting pack on epic #177 (`#5688` is modular/modular#5688): \"**text ready; human decides** whether to file it as a bug or comment on `#5688`. Asked 2026-11-28; the human will decide at the meeting\"",
+    "2026-12-01, from the draft's source comment, above its copy line: \"Copy everything below the line into a new issue on `modular/modular` if you approve it. Once it is filed, its link goes on D-0009's `Upstream report` line, in `docs/conformance/compiler-bugs.json`, and on the tracker in epic #177.\"",
+    "2026-12-01, from the draft's source comment, above its copy line: \"Modular's `AI_TOOL_POLICY.md` asks for a human in the loop and an `Assisted-by: AI` label on AI-assisted issues\""
+  ],
   "confirmation": {
     "status": "pending",
     "notes": "provisional ruling, until the human has discussed it with Modular; its evidence is an analogy with arrays, which neither the docs nor the compiler states for Int"

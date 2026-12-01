@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Operators: readable blocks" =>
 
-:::moduleDocs (fingerprint := "7930444754278383451")
+:::moduleDocs (fingerprint := "517579143296520517")
 :::
 
 :::readable MojoGrimoire.Check.compares (fingerprint := "4667244952484152006")
@@ -21,7 +21,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 compare.
 :::
 
-:::readable MojoGrimoire.Check.boolLiteralMisfit (fingerprint := "7580903694873803838")
+:::readable MojoGrimoire.Check.boolLiteralMisfit (fingerprint := "7438339560901310622")
 *Rule: a $`\mathsf{Bool}` compared with an empty literal.* When the left
 operand of $`<`, $`\le`, $`>`, $`\ge`, $`==` or $`!=` is a
 $`\mathsf{Bool}` and the right one is an empty literal with no type,
@@ -72,7 +72,7 @@ operator or by a call of it by name, or else once the bodies are
 checked (#231).
 :::
 
-:::readable MojoGrimoire.Check.constInt (fingerprint := "18351666452010414016")
+:::readable MojoGrimoire.Check.constInt (fingerprint := "9756288911309015926")
 *Definition: constant indices.* An index made only of integer literals,
 negation, $`+`, $`-`, $`\times`, `//` and `%` has a value that Mojo
 computes when it compiles the program, with the same integer arithmetic

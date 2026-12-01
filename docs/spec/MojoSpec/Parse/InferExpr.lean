@@ -13,10 +13,10 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Type inference in expressions: readable blocks" =>
 
-:::moduleDocs (fingerprint := "2503323337205486046")
+:::moduleDocs (fingerprint := "5126709070136403276")
 :::
 
-:::readable MojoGrimoire.Parse.literalArg (fingerprint := "17348771588951125540")
+:::readable MojoGrimoire.Parse.literalArg (fingerprint := "2281211208117759758")
 *Definition: a literal argument.* Given the form that inference gave a
 literal passed to a parameter, with the parameter's type expected, the
 argument is that form; when the parameter is `mut` or `ref` and the
@@ -49,7 +49,7 @@ type, as an empty literal, the literal stays open and nothing is
 expected of the others.
 :::
 
-:::readable MojoGrimoire.Parse.inferPlace MojoGrimoire.Parse.inferExpr MojoGrimoire.Parse.inferArgs MojoGrimoire.Parse.inferArg MojoGrimoire.Parse.inferLenArgs MojoGrimoire.Parse.inferLenLiteral MojoGrimoire.Parse.inferList (fingerprint := "10025561371827010985")
+:::readable MojoGrimoire.Parse.inferPlace MojoGrimoire.Parse.inferExpr MojoGrimoire.Parse.inferArgs MojoGrimoire.Parse.inferArg MojoGrimoire.Parse.inferLenArgs MojoGrimoire.Parse.inferLenLiteral MojoGrimoire.Parse.inferList (fingerprint := "3653888247286867873")
 *Definition: the types of places and expressions.* A variable has its
 declared type, a field the type its struct declares, and an element the
 element type of its list or array, or $`\mathsf{Int}` for the element of

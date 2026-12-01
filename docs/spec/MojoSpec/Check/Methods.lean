@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Methods: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14672086634084118568")
+:::moduleDocs (fingerprint := "5798905609280417966")
 :::
 
 :::readable MojoGrimoire.Check.binaryMethod MojoGrimoire.Check.reflectedMethod MojoGrimoire.Check.unaryMethod (fingerprint := "7779408371689214238")
@@ -41,7 +41,7 @@ has none, nor has $`?`. A string literal, which is only printed, is
 taken to have them all: the model claims nothing of it.
 :::
 
-:::readable MojoGrimoire.Check.overloaded MojoGrimoire.Check.intLiteral (fingerprint := "6065397029848985839")
+:::readable MojoGrimoire.Check.overloaded MojoGrimoire.Check.intLiteral (fingerprint := "18342670123492884638")
 *Definition: methods with several overloads.* Of the methods the model
 calls, a list's `pop` has several overloads, and so has `__getitem__`
 of a list or an array, which an index calls. Their misfits are
@@ -51,7 +51,7 @@ them, negation and arithmetic, has the type `IntLiteral`, whose operators
 have several overloads too.
 :::
 
-:::readable MojoGrimoire.Check.constTest MojoGrimoire.Check.deadRight (fingerprint := "8795380715183042121")
+:::readable MojoGrimoire.Check.constTest MojoGrimoire.Check.deadRight (fingerprint := "9522913495972453872")
 *Definition: constant tests.* A $`\mathsf{Bool}` literal, an integer
 literal expression, and $`\mathsf{not}` or $`\mathsf{truth}` of one, is a
 constant test, whose truth value the compiler knows, and which it folds:
@@ -64,7 +64,7 @@ inference tests, and unless it is a literal itself, the model keeps the
 `typeMismatch` it gave before #187 (`deadRight`).
 :::
 
-:::readable MojoGrimoire.Check.operandTy MojoGrimoire.Check.operandTy.formTy MojoGrimoire.Check.operandTy.sameTy (fingerprint := "14269241787195997807")
+:::readable MojoGrimoire.Check.operandTy MojoGrimoire.Check.operandTy.formTy MojoGrimoire.Check.operandTy.sameTy (fingerprint := "3678113889965180801")
 *Definition: the type of an operand from its form.* The type of an
 operand is found, without checking or reading it, from its form: a
 literal's, a place's type, the result of the function, struct or method
@@ -212,7 +212,7 @@ error of `methodSig` stands. A field whose struct type declares
 method, on the place $`p.m`.
 :::
 
-:::readable MojoGrimoire.Check.requireInPlace (fingerprint := "14942046510586894169")
+:::readable MojoGrimoire.Check.requireInPlace (fingerprint := "1883576444608871049")
 *Rule: an in-place operator on a struct.* A call of a struct's
 `__iadd__`, `__isub__` or `__imul__`, which inference makes of
 $`p \mathrel{+}= e`, $`p \mathrel{-}= e` or $`p \mathrel{\times}= e`,

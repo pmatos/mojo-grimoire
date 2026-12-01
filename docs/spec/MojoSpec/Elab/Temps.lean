@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Temporaries of returned references: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10531458260136521221")
+:::moduleDocs (fingerprint := "6411907932058808391")
 :::
 
 :::readable MojoGrimoire.Elab.envAfter (fingerprint := "16266678237180091601")
@@ -21,7 +21,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 after a statement, which a declaration or a `ref` binding extends.
 :::
 
-:::readable MojoGrimoire.Elab.isTempArg MojoGrimoire.Elab.tempParams MojoGrimoire.Elab.Temps MojoGrimoire.Elab.wrapTemp (fingerprint := "5783578503431332955")
+:::readable MojoGrimoire.Elab.isTempArg MojoGrimoire.Elab.tempParams MojoGrimoire.Elab.Temps MojoGrimoire.Elab.wrapTemp (fingerprint := "15648638905746794401")
 *Definition: a temporary origin argument.* An argument passed to a
 parameter that the callee's origin names is a temporary when it is neither
 a place nor a call of a function or a method that returns a reference. A
@@ -36,7 +36,7 @@ is the argument with its own temporaries named, and it records `k` and the
 parameter's type.
 :::
 
-:::readable MojoGrimoire.Elab.tempExpr MojoGrimoire.Elab.tempArgs (fingerprint := "4693535660862386531")
+:::readable MojoGrimoire.Elab.tempExpr MojoGrimoire.Elab.tempArgs (fingerprint := "14390601483015809447")
 *Definition: naming the temporaries of an expression.* The walk follows the
 order of evaluation: the operands and arguments in order, and inside each
 argument before the argument itself. A call or a method call that returns
@@ -60,7 +60,7 @@ liveness. On each iteration of a loop the body declares its temporaries
 again, so that none of them lives across the back edge.
 :::
 
-:::readable MojoGrimoire.Elab.tempsIn MojoGrimoire.Elab.tempsList (fingerprint := "10168246435410966908")
+:::readable MojoGrimoire.Elab.tempsIn MojoGrimoire.Elab.tempsList (fingerprint := "14391628443970715544")
 *Definition: the temporaries of an expression.* These are the hidden
 variables that the `temp` expressions in an expression name; none is in
 the index of a place. A `while` loop keeps the temporaries of

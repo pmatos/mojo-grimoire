@@ -24,7 +24,9 @@ it to lists. Part 1 of #166 and #185 model the element types `Int`,
   reference, also one whose origin is a temporary. A place is read once
   both operands are evaluated, as any operand, so `a == bump(a)` sees what
   `bump` changed. A value whose last use is the comparison is destroyed
-  once it is done, as for a `read` argument. A bare `p^` operand is
+  once it is done, as for a `read` argument: a parameter before the
+  temporaries the comparison borrows, a local variable after them
+  ([semantics-interpreter.md](semantics-interpreter.md), #407). A bare `p^` operand is
   borrowed, not moved (#84): the compiler warns that the transfer has no
   effect, and `p` stays usable, in any expression or condition. On the
   left of `==` it is written `(p^)`, since `p^ == x` is XOR. So

@@ -1,0 +1,27 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "lt 1 5",
+    "drop 1",
+    "drop 5",
+    "True",
+    "after left",
+    "lt 6 2",
+    "drop 2",
+    "drop 6",
+    "False",
+    "after right",
+    "lt 3 7",
+    "drop 3",
+    "drop 7",
+    "True",
+    "after moved",
+    "lt 4 8",
+    "drop 8",
+    "drop 4",
+    "True",
+    "end"
+  ],
+  "class": null,
+  "diagnostic": null
+}

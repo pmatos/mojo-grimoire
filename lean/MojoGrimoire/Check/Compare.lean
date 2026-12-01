@@ -231,7 +231,7 @@ the elaborator adds: in an operand of struct type, a nested test of `and`
 or `or`, never a place nor a call. -/
 def nestedTest : Expr → Bool
   | .binary .. => true
-  | .withDrops e _ _ => nestedTest e
+  | .withDrops e _ _ _ => nestedTest e
   | _ => false
 
 /-- The type of the operand `e` of `and` or `or` found by `formTy`, as far
@@ -259,7 +259,7 @@ where
       else
         unless ← candidate b do return false
         candidate a
-    | .withDrops e _ _ => candidate e
+    | .withDrops e _ _ _ => candidate e
     | e => do pure (lacking (← formTy e)).isSome
 
 namespace Before

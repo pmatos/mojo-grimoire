@@ -113,7 +113,7 @@ private def after : Stmt := .print [.str "after"]
   some [.drop (.field (.var "self") "b"),
     .assign (.field (.var "self") "a") (.call "make"
       [.withDrops (.call "peek" [.place (.field (.var "self") "a")]) []
-        [.field (.var "self") "a"]]),
+        [.field (.var "self") "a"] []]),
     .drop (.field (.var "self") "a"), .print [.str "in deinit"]]
 #guard inMain ["    var p = Pair(Res(1), Res(2))", "    print(\"after\")"] ==
   some (.finished ["drop 2", "peek 1", "drop 1", "drop 101", "in deinit", "after"])
@@ -121,7 +121,7 @@ private def after : Stmt := .print [.str "after"]
 -- `s = make(peek(s))` with `s` used later: the old value is not live after
 -- the assigned expression, so `peek`'s call destroys it once done (#99).
 #guard elabMain ["    var s = Res(1)", "    s = make(peek(s))", "    print(\"after\", s.id)"]
-  matches some [_, .assign _ (.call "make" [.withDrops (.call "peek" [.place _]) [] [_]]), _, _]
+  matches some [_, .assign _ (.call "make" [.withDrops (.call "peek" [.place _]) [] [] [_]]), _, _]
 #guard inMain ["    var s = Res(1)", "    s = make(peek(s))", "    print(\"after\", s.id)"] ==
   some (.finished ["peek 1", "drop 1", "after 101", "drop 101"])
 #guard inMain ["    var s = Res(1)", "    var i = 0", "    while i < 2:",

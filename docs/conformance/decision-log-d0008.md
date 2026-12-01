@@ -66,5 +66,5 @@ arithmetic gives, as for every range that does not abort.
 
 ## Upstream report
 
-Not filed yet. A draft on #121 awaits the human's
+Not filed yet. [The draft](compiler-bugs/d0008.json) awaits the human's
 approval; its link goes here once it is filed.

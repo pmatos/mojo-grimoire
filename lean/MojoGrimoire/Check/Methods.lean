@@ -177,7 +177,7 @@ where
     | .list .int [_] => pure (some .int)
     | .list t@(.list _) _ | .list t@(.array ..) _ => pure (some t)
     | .listInit u _ => pure (some (.list u))
-    | .withDrops e _ _ => formTy e
+    | .withDrops e _ _ _ => formTy e
     | _ => pure none
   /-- Whether the form of each of `es` gives the type `u`. -/
   sameTy (u : Option Ty) : List Expr → CheckM Bool

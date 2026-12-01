@@ -72,7 +72,7 @@ def TyEnv.leafTy (prog : Program) (env : TyEnv) : Expr → Option Ty
       if tb.any testedSame && env.leafTy prog a == tb then tb else some .bool
     else some (binaryResult op)
   | .listInit u _ => some (.list u)
-  | .withDrops e _ _ => env.leafTy prog e
+  | .withDrops e _ _ _ => env.leafTy prog e
   | _ => none
 
 /-- Whether the literal `lit`, once inferred with no type expected, so

@@ -17,7 +17,8 @@
       "https://github.com/modular/modular/issues/7398",
       "https://github.com/modular/modular/issues/7290"
     ],
-    "report": "https://github.com/modular/modular/issues/7398"
+    "report": "https://github.com/modular/modular/issues/7398",
+    "notes": "2026-12-01, states checked read-only: modular/modular#7398, open and triaged by the Mojo Compiler team, reports this bug: a synthesized `__deinit__` rejects structs that contain themselves through a conditionally Deinitable type such as `List`, and a user-written `__deinit__` works around it. modular/modular#7290, open and labelled `Needs Triage`, reports that a struct holding a `List` of itself is rejected with the same non-'Deinitable' error, the one-struct shape of this bug."
   },
   "confirmation": {
     "status": "pending",

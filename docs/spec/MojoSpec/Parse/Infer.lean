@@ -13,10 +13,10 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Type inference: readable blocks" =>
 
-:::moduleDocs (fingerprint := "4680153631876394999")
+:::moduleDocs (fingerprint := "8050711830388689597")
 :::
 
-:::readable MojoGrimoire.Parse.eagerValue (fingerprint := "17332285368980072941")
+:::readable MojoGrimoire.Parse.eagerValue (fingerprint := "1235852850142766857")
 *Definition: the value of a setter.* The value $`v` of $`q[i] = v` is
 read as it is evaluated, before the getters of the subscripts read late
 in $`i`, as the compiler does: a subscript read late there is a call of
@@ -40,7 +40,7 @@ a bare $`p\,\hat{}` (`toBool`, #187). Any other condition stays as
 inference gives it: one of struct type waits for #195.
 :::
 
-:::readable MojoGrimoire.Parse.inferTarget MojoGrimoire.Parse.inferStmt MojoGrimoire.Parse.inferBlock (fingerprint := "8211640997667068472")
+:::readable MojoGrimoire.Parse.inferTarget MojoGrimoire.Parse.inferStmt MojoGrimoire.Parse.inferBlock (fingerprint := "17125842316643973106")
 *Definition: statements.* `var x = e` declares $`x` with the type of $`e`,
 $`\mathsf{None}` for a call that returns nothing (#131),
 and `ref x = e` binds $`x` with the type of $`e`; $`x` may change what

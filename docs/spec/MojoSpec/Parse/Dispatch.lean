@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Methods of operators on structs: readable blocks" =>
 
-:::moduleDocs (fingerprint := "13179336647138736486")
+:::moduleDocs (fingerprint := "15027571793923272744")
 :::
 
 :::readable MojoGrimoire.Parse.callOfCallable (fingerprint := "5133732423339043889")
@@ -39,7 +39,7 @@ change what they point to. A place may change when its variable may and
 it is no transfer. An operator's result has its `binaryResult`.
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.mutableAt MojoGrimoire.Parse.TyEnv.mutableArgs MojoGrimoire.Parse.TyEnv.canPass (fingerprint := "10931501318817769721")
+:::readable MojoGrimoire.Parse.TyEnv.mutableAt MojoGrimoire.Parse.TyEnv.mutableArgs MojoGrimoire.Parse.TyEnv.canPass (fingerprint := "9065735280227397370")
 *Definition: what may change.* An operand may change when it is a place
 that may, or a call or a method call that returns a reference whose
 origins are all parameters it may change: `mut` ones, `self` among them,
@@ -67,7 +67,7 @@ rejects it as it resolves its signature, after typing the operands, and
 the call's misfit of its arguments is that error (#231).
 :::
 
-:::readable MojoGrimoire.Parse.borrowedTransfer (fingerprint := "16860328888919160893")
+:::readable MojoGrimoire.Parse.borrowedTransfer (fingerprint := "10469368262331001772")
 *Definition: a borrowed transfer.* A transfer $`p\,\hat{}` that the
 compiler checks as a transfer but borrows becomes the place
 $`p\,\hat{}`: the one argument of $`\mathsf{List}[u](p\,\hat{})`

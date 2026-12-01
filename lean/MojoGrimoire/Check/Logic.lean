@@ -166,7 +166,7 @@ def copiedValue (prog : Program) : Expr → CheckM Bool
   | .method p m args => tryCatch (do
       pure ((methodSig prog (← placeTy prog p) m args.length).toOption.any (·.origin.isSome)))
       fun _ => pure false
-  | .withDrops e _ _ => copiedValue prog e
+  | .withDrops e _ _ _ => copiedValue prog e
   | _ => pure false
 
 /-- The type of the binary operation `a op b`, of operand types `ta` and `tb`
