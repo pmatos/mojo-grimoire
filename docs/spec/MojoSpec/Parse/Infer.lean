@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Type inference: readable blocks" =>
 
-:::moduleDocs (fingerprint := "2044840157824065735")
+:::moduleDocs (fingerprint := "18363387931331970993")
 :::
 
 :::readable MojoGrimoire.Parse.eagerValue (fingerprint := "17332285368980072941")
@@ -23,7 +23,7 @@ in $`i`, as the compiler does: a subscript read late there is a call of
 its getter as a method (#191).
 :::
 
-:::readable MojoGrimoire.Parse.inferTarget MojoGrimoire.Parse.inferStmt MojoGrimoire.Parse.inferBlock (fingerprint := "16392578501341609014")
+:::readable MojoGrimoire.Parse.inferTarget MojoGrimoire.Parse.inferStmt MojoGrimoire.Parse.inferBlock (fingerprint := "8300203102594494100")
 *Definition: statements.* `var x = e` declares $`x` with the type of $`e`,
 $`\mathsf{None}` for a call that returns nothing (#131),
 and `ref x = e` binds $`x` with the type of $`e`; $`x` may change what
@@ -43,7 +43,9 @@ $`p \mathrel{\mathit{op}{=}} e` calls the in-place method of $`p`'s
 struct (`inPlaceMethod`), which the checker reports when the struct lacks
 it, and is otherwise `p = p op e`, with no method of $`e`'s struct
 reflected. `print(…)` calls the `__call__` of a variable named `print`
-whose struct declares one (#191). A block is
+whose struct declares one (#191); with no variable of that name in scope,
+it calls the program's own struct or function named `print`, which hides
+the standard library's (`builtinPrint`, #244). A block is
 inferred in order, each statement seeing the variables declared before it;
 the variables of an inner block do not leave it.
 :::

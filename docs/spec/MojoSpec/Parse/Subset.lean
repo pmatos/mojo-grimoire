@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Constructs outside the subset: readable blocks" =>
 
-:::moduleDocs (fingerprint := "6713392529538466924")
+:::moduleDocs (fingerprint := "14791405351149606655")
 :::
 
 :::readable MojoGrimoire.Parse.Outside MojoGrimoire.Parse.ReadError MojoGrimoire.Parse.outsideString MojoGrimoire.Parse.outsideRange MojoGrimoire.Parse.outsideLoopExit MojoGrimoire.Parse.loopExit (pin := MojoGrimoire.Parse.loopExits) (fingerprint := "12198467578375226299")
@@ -43,14 +43,15 @@ $`\mathsf{List}[T](\mathsf{range}(\ldots))` is the call of `range` that
 the subset takes, whose own arguments are checked.
 :::
 
-:::readable MojoGrimoire.Parse.foundIn MojoGrimoire.Parse.Stmt.outside MojoGrimoire.Parse.Stmt.blockOutside (fingerprint := "7350593405211082892")
+:::readable MojoGrimoire.Parse.foundIn MojoGrimoire.Parse.Stmt.outside MojoGrimoire.Parse.Stmt.blockOutside (fingerprint := "882709468547363739")
 *Definition: constructs in a block.* The statements are walked in the
 order of the file, each before the statements it holds, and numbered so;
 the walk stops at the first statement that holds a construct. A
 $`\mathsf{var}~x` or $`\mathsf{ref}~x` brings $`x` into scope after its
 initializer, for the rest of its block. The arguments of the `print`
-statement may be string literals, unless a variable named `print` makes
-the statement a call of it. A $`\mathsf{break}` or $`\mathsf{continue}`
+statement may be string literals, unless a variable named `print`, or a
+struct or a function of the program of that name, makes the statement a
+call of it (#244). A $`\mathsf{break}` or $`\mathsf{continue}`
 statement is outside the subset wherever it stands.
 :::
 
