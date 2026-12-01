@@ -240,8 +240,10 @@ two disagree, the model follows the compiler.
   moves out still counts in the next iteration, which the checker checks
   again from that state, and after the loop (#51).
 - Only a struct has fields, and only a struct or a list has methods, but
-  `copy`, which every type that can be copied has, and which a struct that
-  cannot be copied lacks as `notCopyable` (#410). Another
+  `copy`, which a list and an array have whatever their elements, as do an
+  `Int`, a `Bool` and a struct that can be copied; a struct that cannot be
+  copied lacks it as `notCopyable`, and `None` as `unknownAttribute`
+  (#410). Another
   field or method that the type of its receiver lacks, whatever that
   type, is one class, `unknownAttribute`, named with the type's name: the
   compiler reports both as "has no attribute" (#42,
