@@ -67,8 +67,9 @@ $`\_ = p\,\hat{}` discards the place $`p\,\hat{}`, which the compiler
 checks as a transfer but does not move, and
 $`\_ = \mathsf{print}(\ldots)` is read as `print(…)` on a line of its
 own: the `print` statement, whose value is $`\mathsf{None}`, or a call,
-whose value is discarded (#250). A block is
-inferred in order, each statement seeing the variables declared before it;
+whose value is discarded (#250). The condition of an `if` or a loop is
+inferred by `inferCond`, which tests an $`\mathsf{Int}` or a list (#187).
+A block is inferred in order, each statement seeing the variables declared before it;
 the variables of an inner block do not leave it.
 :::
 
