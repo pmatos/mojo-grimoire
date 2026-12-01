@@ -61,4 +61,16 @@ private def xs : Expr := .place (.var "xs")
 #guard runMain ["var r: Bool = x and z"] matches some (.rejected ⟨"main", .typeMismatch ..⟩)
 #guard runMain ["print((x and b) + 1)"] matches some (.rejected ⟨"main", .missingMethod ..⟩)
 
+/-- A struct whose `__bool__` returns an `Int`. -/
+private def bi : List String :=
+  ["@fieldwise_init", "struct BI(ImplicitlyCopyable):", "    var n: Int",
+   "    def __bool__(self) -> Int:", "        return self.n"]
+
+-- Not yet: `not` of a struct whose `__bool__` returns an `Int`, which the
+-- compiler inverts with `__invert__`, printing `-3` (#420). The model keeps
+-- the `typeMismatch` it gave before #187.
+#guard ((parse ("\n".intercalate (bi ++ ["def main():", "    var s = BI(2)",
+    "    print(not s)"]))).toOption.map (run · 100000)) matches
+  some (.rejected ⟨"main", .typeMismatch ..⟩)
+
 end MojoGrimoireTest.Parse.Truth

@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Methods: readable blocks" =>
 
-:::moduleDocs (fingerprint := "6147276449927491694")
+:::moduleDocs (fingerprint := "12774285506724594430")
 :::
 
 :::readable MojoGrimoire.Check.binaryMethod MojoGrimoire.Check.reflectedMethod MojoGrimoire.Check.unaryMethod (fingerprint := "7779408371689214238")
@@ -121,10 +121,13 @@ the error the compiler reports as it resolves the method's signature
 (#231). A value of any other type has none.
 :::
 
-:::readable MojoGrimoire.Check.methodUnaryTy (fingerprint := "3940445427345741236")
+:::readable MojoGrimoire.Check.methodUnaryTy (fingerprint := "6884001699509052932")
 *Rule: the result of a unary operator, once its operand is checked.* A
 method that the operand's type lacks is `missingMethod`; otherwise the
-result is `unaryTy`'s.
+result is `unaryTy`'s. $`\mathsf{not}` on a struct's `__bool__` call
+that inference made takes only a $`\mathsf{Bool}`: on any other result
+the compiler applies its `__invert__`, which the model does not give
+yet, so it is `typeMismatch` (#420).
 :::
 
 :::readable MojoGrimoire.Check.rejectAfter MojoGrimoire.Check.rejectMisfit (fingerprint := "15010750981306176417")

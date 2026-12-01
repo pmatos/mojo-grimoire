@@ -233,4 +233,6 @@ it is not zero, and a list when it is not empty
 - An `if` or `while` condition of struct type still gives what it gave
   before (#195), and an empty literal beside a list, `xs and []`, which
   the compiler cannot type ("cannot emit an empty list without a
-  contextual type"), stays `invalidType`.
+  contextual type"), stays `invalidType` (#128). `not s` on a struct
+  whose `__bool__` returns no `Bool` stays `typeMismatch`, where the
+  compiler inverts the result with its `__invert__` (#420).
