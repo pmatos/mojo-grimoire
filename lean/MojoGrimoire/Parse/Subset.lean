@@ -32,10 +32,14 @@ their convention: `imm` and `mut` are one kind, `var` and `deinit` one
 other, and `ref` a third. Names and results are not compared: a match is
 "redefinition of function … with identical signature", or "cannot
 overload on return type" or "on argument conventions", which keeps the
-checker's `duplicate`. A free `main` takes no overloads, nor a name that is
-also a struct's, or a field's of the method's struct, which the compiler
-rejects. An `out` parameter, but the `self` of `__init__`, is compared as a
-result by rules not yet settled, so its name keeps `duplicate` too.
+checker's error. Where an `out` parameter is involved, the compiler
+accepts some matches, by rules not yet settled (#417), and they keep the
+checker's error too. A free `main` takes no overloads, nor a destructor, a
+name that is also a struct's, a field's of the method's struct, or a
+method of a struct declared twice, which the compiler rejects; nor do
+declarations of which one has two `out` parameters, a free function with
+a `deinit` one, or a method but `__init__` with an `out self`, which the
+compiler rejects alone.
 
 Telling whether `print` and `range` are the standard library's needs the
 names in scope: a variable, a parameter, a struct or a function named
@@ -211,56 +215,53 @@ def outsideSubset (prog : Program) : List (FunDecl × List Nat) → Option Outsi
 
 /-- The kind of the convention `c` that tells overloads apart: the compiler
 takes `imm` and `mut` as one, and `var` and `deinit` as one. -/
-def overloadKind : Conv → Nat
-  | .read | .mutable => 0
-  | .owned | .deinit => 1
-  | .ref => 2
-  | .out => 3
+def overloadKind : Conv → Conv
+  | .mutable => .read
+  | .deinit => .owned
+  | c => c
 
 /-- What tells the declaration `d` from another of its name: the type, with
 `Self` replaced by its struct, and the kind of convention of each of its
 parameters but the `out` ones. -/
-def Declared.signature (d : Declared) : List (Ty × Nat) :=
+def Declared.signature (d : Declared) : List (Ty × Conv) :=
   (d.decl.params.filter (·.conv != .out)).map fun p =>
     ((d.owner.map (Ty.withSelf · p.ty)).getD p.ty, overloadKind p.conv)
-
-/-- Whether the declaration `d` has an `out` parameter that is no `self`
-of `__init__`. -/
-def Declared.outResult (d : Declared) : Bool :=
-  d.decl.name != "__init__" && d.decl.params.any (·.conv == .out)
 
 /-- Whether the declarations `a` and `b` are of one name in one scope. -/
 def Declared.sameName (a b : Declared) : Bool :=
   a.owner == b.owner && a.decl.name == b.decl.name
 
-/-- Whether no two of the elements of `xs` are equal. -/
-def allDistinct {α : Type} [BEq α] : List α → Bool
-  | [] => true
-  | x :: xs => !xs.contains x && allDistinct xs
+/-- Whether the compiler takes the declaration `d` alone: it has one `out`
+parameter at most, a `deinit` one only as a method, and an `out self` only
+as `__init__`. -/
+def Declared.valid (d : Declared) : Bool :=
+  d.decl.params.countP (·.conv == .out) ≤ 1 &&
+    (d.owner.isSome || !d.decl.params.any (·.conv == .deinit)) &&
+    (d.decl.name == "__init__" || !d.decl.params.any fun p => p.conv == .out && p.name == "self")
 
-/-- Whether the declarations `ds`, all of one name in one scope, are
-overloads that the compiler takes, in the program `prog`: no two have one
-signature, none has an `out` parameter but the `self` of `__init__`, and
-the name is no free `main`, no struct's and no field's of the method's
-struct. -/
-def overloads (prog : Program) (ds : List Declared) : Bool :=
-  match ds with
-  | [] => false
-  | d :: _ =>
-    let f := d.decl.name
-    let clash := match d.owner with
-      | none => f == "main" || prog.structs.any (·.name == f)
-      | some s => prog.structs.any fun sd => sd.name == s && sd.fields.any (·.1 == f)
-    !clash && !ds.any (·.outResult) && allDistinct (ds.map (·.signature))
+/-- Whether the declarations `ds` of the name of `d`, in its scope, are
+overloads that the compiler takes, in the program `prog`: each is valid,
+no two have one signature, and the name is no free `main`, no struct's,
+no destructor's and no field's of the method's struct, which no struct of
+the program declares twice. -/
+def overloads (prog : Program) (d : Declared) (ds : List Declared) : Bool :=
+  let f := d.decl.name
+  let clash := match d.owner with
+    | none => f == "main" || (MojoGrimoire.Check.findStruct prog f).isSome
+    | some s => f == "__deinit__" || f == "__del__" ||
+      (prog.structs.filter (·.name == s)).length > 1 ||
+      ((MojoGrimoire.Check.findStruct prog s).bind (MojoGrimoire.Check.fieldTy · f)).isSome
+  !clash && ds.all (·.valid) && decide (ds.map (·.signature)).Nodup
 
 /-- The first overload of the program `prog`, in the order of its file:
 the declaration, after those `seen`, that repeats a name of the
-declarations `all` that are overloads, reported at the line of its `def`. -/
+declarations `all` that are overloads, reported at the line of its `def`.
+Each name is decided once, at its first repeat. -/
 def overloadOutside (prog : Program) (all : List Declared) :
     List Declared → List Declared → Option Outside
   | _, [] => none
   | seen, d :: rest =>
-    if seen.any d.sameName && overloads prog (all.filter d.sameName) then
+    if seen.countP d.sameName == 1 && overloads prog d (all.filter d.sameName) then
       some ⟨d.line, outsideOverload d.owner d.decl.name⟩
     else overloadOutside prog all (d :: seen) rest
 

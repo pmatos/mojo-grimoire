@@ -175,14 +175,18 @@ The excluded constructs, each temporary:
   A match is a redefinition ("redefinition of function 'f' with identical
   signature", "cannot overload on return type", "cannot overload on
   argument conventions"), and the name keeps the checker's `duplicate`,
-  whose class is #319's. A free `main` takes no overloads, nor a name that
-  is also a struct's, or a field's of the method's struct; the compiler
-  rejects those too, and the checker keeps its class. An `out` parameter
-  other than the `self` of `__init__` is compared as a result, by rules
-  the probes have not settled: `def f() -> S` and `def f(out r: S)` are
-  overloads, `def m(self) -> Int` and `def m(self, out r: Int)` are not.
-  A name with such a declaration keeps the checker's error until a ruling
-  settles it (#417). A second `__init__` or `__deinit__` of one signature
+  whose class is #319's. A free `main` takes no overloads, nor a
+  destructor (`__deinit__` or `__del__`, which takes `deinit self` alone),
+  a name that is also a struct's, a field's of the method's struct, or a
+  method of a struct declared twice, nor declarations of which one has two
+  `out` parameters, is a free function with a `deinit` one, or is a method
+  other than `__init__` with an `out self`; the compiler
+  rejects those for other reasons, and the checker keeps its class. Where
+  the other parameters match, an `out` parameter is compared as a result,
+  by rules the probes have not settled: `def f() -> S` and
+  `def f(out r: S)` are overloads, `def m(self) -> Int` and
+  `def m(self, out r: Int)` are not. Such a name keeps the checker's error
+  until a ruling settles it (#417). A second `__init__` or `__deinit__` of one signature
   replaces the first in the parser, so the model runs it where the
   compiler rejects it (#419).
 

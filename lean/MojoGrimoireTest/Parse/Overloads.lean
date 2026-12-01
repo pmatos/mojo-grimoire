@@ -131,8 +131,32 @@ private def dupM : Option Outcome := some (.rejected ⟨"S", .duplicate "m"⟩)
 #guard runLines ["struct f:", "    var v: Int", "    def __init__(out self):",
   "        self.v = 0", "def f(k: Int) -> Int:", "    return k", "def f(k: Bool) -> Int:",
   "    return 1", "def main():", "    print(1)"] == dupF
--- An `out` parameter but the `self` of `__init__` is compared as a result
--- by rules not yet settled, so its name keeps the checker's error.
+-- A method of a struct declared twice, a destructor, two `out` parameters,
+-- and a free function's `deinit` parameter, which the compiler rejects for
+-- themselves, keep the checker's error.
+#guard runLines ["struct S:", "    var v: Int", "    def m(self, a: Int) -> Int:",
+  "        return 1", "struct S:", "    var v: Int", "    def m(self, a: Bool) -> Int:",
+  "        return 2", "def main():", "    print(1)"] ==
+  some (.rejected ⟨"", .duplicate "S"⟩)
+#guard (readLines ["struct S:", "    var v: Int", "    def __init__(out self):",
+  "        self.v = 0", "    def __deinit__(deinit self):", "        print(1)",
+  "    def __deinit__(deinit self, y: Int):", "        print(2)", "def main():",
+  "    print(1)"]) matches .ok _
+#guard runLines ["struct S:", "    var v: Int", "    def __init__(out self):",
+  "        self.v = 0", "    def __del__(deinit self):", "        print(1)",
+  "    def __del__(deinit self, y: Int):", "        print(2)", "def main():",
+  "    print(1)"] == some (.rejected ⟨"S", .duplicate "__del__"⟩)
+#guard (readLines ["struct S:", "    var v: Int", "    def __init__(out self, k: Int):",
+  "        self.v = k", "    def __init__(out self, out r: Int):", "        self.v = 0",
+  "        r = 1", "def main():", "    print(1)"]) matches .ok _
+#guard runLines (twoFuns "x: Int" "deinit x: Int") == some (.rejected ⟨"", .duplicate "f"⟩)
+#guard runLines (twoMethods "self, k: Int" "out self, k: Int") == dupM
+-- An `out` parameter is no parameter of the signature: other parameters
+-- tell overloads apart, and where they match, the compiler accepts some
+-- by rules not yet settled, so the name keeps the checker's error.
+#guard outside ["struct S:", "    var v: Int", "    def __init__(out self):",
+  "        self.v = 0", "def f(x: Int):", "    pass", "def f(out x: Int):", "    x = 1",
+  "def main():", "    print(1)"] 7 overloadedF
 #guard runLines ["struct S:", "    var v: Int", "    def __init__(out self):",
   "        self.v = 0", "def f() -> S:", "    return S()", "def f(out r: S):",
   "    r = S()", "def main():", "    print(1)"] == dupF
