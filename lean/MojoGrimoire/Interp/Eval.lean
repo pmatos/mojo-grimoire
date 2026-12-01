@@ -258,11 +258,11 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
   | 0 => fail .outOfFuel
   | n + 1 => do
     let es := match e with | .call _ es | .method _ _ es => es | _ => []
+    let hid := if post.isEmpty then [] else es.map fun a => (tempsIn a).filter post.contains
     let fin := fun (k : Nat) (ps : List Pending) (res : EvalM Value) (as : List Arg) => do
       dropAll prog n env early
       if discard then destroy prog n (← res)
-      dropMade (destroy prog n) (dropAll prog n env [·]) as
-        (madeBy k (es.map fun a => (tempsIn a).filter post.contains) ps)
+      dropMade (destroy prog n) (dropAll prog n env [·]) as (madeBy k hid ps)
     let r ← match e with
     | .call f args =>
       match findStruct prog f, findCallee prog f, f, args with
@@ -320,7 +320,7 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
         callFun prog n fd (recv :: args) fun r as => fin 1 rest (pure r.owned) as
       | _ => stuck "a method call on a value that is not a struct"
     | _ => stuck "not a call"
-    dropAll prog n env (post.filter (!(tempsList es).contains ·))
+    dropAll prog n env (post.filter (!hid.flatten.contains ·))
     pure (if discard && r matches .value _ then .value .none else r)
 
 /-- The list or `Int` that `len` reads, or the list that `List[u](e)`
@@ -371,9 +371,7 @@ def execStmt (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (s : Stmt) 
       destroy prog n old
       pure env
     | .expr e => do
-      match ← evalResult prog n env e true with
-      | .value v => destroy prog n v
-      | .ref r => destroy prog n (← readRef r)
+      destroy prog n (← (← evalResult prog n env e true).read)
       pure env
     | .discard e => do
       discardWith (placeRef prog n env) (evalResult prog n env) (destroy prog n) e
