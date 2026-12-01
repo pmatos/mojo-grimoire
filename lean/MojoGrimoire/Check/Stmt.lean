@@ -193,7 +193,8 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
     modify fun s => { s with vars := ⟨x, t, .alias origins m sub tmp, [], [], [], [], []⟩ :: s.vars }
   | .assign p e => do
     if let .var x := p then
-      if builtinName prog x && (← findVar x).isNone then throw (CheckError.immutablePlace p)
+      if builtinName prog x then
+        if (← findVar x).isNone then throw (CheckError.immutablePlace p)
     rejectSetterOnly prog p
     if let some g ← valueSubscript prog p then
       return ← assignGetter prog p g fun t => checkInitValue prog t e (checkExpr prog e)

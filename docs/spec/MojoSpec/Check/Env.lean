@@ -13,10 +13,10 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The program's tables: readable blocks" =>
 
-:::moduleDocs (fingerprint := "1922667339471770073")
+:::moduleDocs (fingerprint := "673543469344135912")
 :::
 
-:::readable MojoGrimoire.Check.findStruct MojoGrimoire.Check.findFun MojoGrimoire.Check.fieldTy MojoGrimoire.Check.findMethod MojoGrimoire.Check.fieldOf MojoGrimoire.Check.fieldNames (fingerprint := "5447607349216654076")
+:::readable MojoGrimoire.Check.findStruct MojoGrimoire.Check.findFun MojoGrimoire.Check.fieldTy MojoGrimoire.Check.findMethod MojoGrimoire.Check.fieldOf MojoGrimoire.Check.fieldNames (fingerprint := "17218133367011701223")
 *Definition: lookups.* The checker finds a struct or a function of the
 program by its name, the first one declared with that name, and a field or
 method of a struct by its name. `fieldOf` gives the type of the field
@@ -71,7 +71,7 @@ operation is evaluated, when it calls the getter. With no setter the
 subscript is a value, and the getter is called in order.
 :::
 
-:::readable MojoGrimoire.Check.callSig MojoGrimoire.Check.methodSig (fingerprint := "4870066876738664203")
+:::readable MojoGrimoire.Check.callSig MojoGrimoire.Check.methodSig (fingerprint := "10640895605431309426")
 *Definition: the signature of a call.* $`f(e^*)` constructs the struct
 $`f`, when the program declares one, with the parameters of its `__init__`
 after `self`, or with one `var` parameter per field if it is
@@ -101,7 +101,7 @@ here.
 $`t` takes its receiver `read` and gives a $`t`; it takes nothing else.
 :::
 
-:::readable MojoGrimoire.Check.builtinPrint (fingerprint := "8704666644162448222")
+:::readable MojoGrimoire.Check.builtinPrint (fingerprint := "4224650480880936574")
 *Definition: the standard library's print.* `print(…)` on a line of its
 own is the `print` statement when the program declares no struct and no
 function named `print`, and no variable in scope has that name. A struct
@@ -128,7 +128,7 @@ too. A name of no declaration is the compiler's "implicit declaration",
 which has no class.
 :::
 
-:::readable MojoGrimoire.Check.builtinRange MojoGrimoire.Check.rangeParams (fingerprint := "3464469792870554795")
+:::readable MojoGrimoire.Check.builtinRange MojoGrimoire.Check.rangeParams (fingerprint := "14051305228411214064")
 *Definition: the standard library's range.* A call of $`f` is the
 standard library's `range` when $`f` is `range` and the program declares
 no struct and no function of that name (#121); the checker also needs

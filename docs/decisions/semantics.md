@@ -239,8 +239,10 @@ two disagree, the model follows the compiler.
   the loop may be assigned and moved out in each iteration. What the body
   moves out still counts in the next iteration, which the checker checks
   again from that state, and after the loop (#51).
-- Only a struct has fields, and only a struct or a list has methods. A
-  field or a method that the type of its receiver lacks, whatever that
+- Only a struct has fields, and only a struct or a list has methods, but
+  `copy`, which every type that can be copied has, and which a struct that
+  cannot be copied lacks as `notCopyable` (#410). Another
+  field or method that the type of its receiver lacks, whatever that
   type, is one class, `unknownAttribute`, named with the type's name: the
   compiler reports both as "has no attribute" (#42,
   [conformance-classes.md](conformance-classes.md#unknown-fields-and-methods)).

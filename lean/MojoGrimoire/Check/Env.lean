@@ -126,6 +126,16 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
     | some (s, m, _) => throw (.missingMethod (.struct s) m)
     | none => throw (.unknownFunction f)
 
+/-- How the values of the type `t` can be copied. `Int`, `Bool` and `None`
+are implicitly copyable, as in Mojo; a list or an array only explicitly,
+with `.copy()`, and only when its elements can be copied; string literals
+are never copied. -/
+def copyingOf (prog : Program) : Ty → Copying
+  | .int | .bool | .noneType => .implicit
+  | .struct s => (findStruct prog s).elim .none (·.copying)
+  | .list t | .array t _ => if copyingOf prog t == .none then .none else .explicit
+  | .str | .unknown => .none
+
 /-- The signature of `copy`, the method that `p.copy()` calls on a value
 of type `t`: it takes its receiver `read`, and nothing else. The parser
 reads `p.copy()` as a copy, so a call of it as a method has arguments, too
@@ -142,33 +152,20 @@ be copied has no `copy`, which the compiler reports as `notCopyable`
 (#410). The other methods that a type lacks, and `copy` on `None`, are
 unknown attributes, named with the type's name. -/
 def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError Signature :=
-  match t, m with
-  | .list u, m => match listMethod u m n with
-    | some sig => pure sig
-    | none => if m == "copy" then pure (copySig t) else throw (.unknownAttribute (typeName t) m)
-  | .struct s, m => do
+  let noMethod : Except CheckError Signature :=
+    if m == "copy" && t matches .list _ | .array .. | .int | .bool then pure (copySig t)
+    else throw (.unknownAttribute (typeName t) m)
+  match t with
+  | .list u => (listMethod u m n).elim noMethod pure
+  | .struct s => do
     let some sd := findStruct prog s | throw (.unknownStruct s)
     let some fd := findMethod sd m | do
       if m != "copy" || (fieldTy sd m).isSome then throw (.unknownAttribute s m)
-      if sd.copying == .none then throw (.notCopyable t)
+      if copyingOf prog t == .none then throw (.notCopyable t)
       pure (copySig t)
     if fd.params.isEmpty then throw (.invalidSelf m)
     pure (funSig fd true)
-  | .array .., "copy" | .int, "copy" | .bool, "copy" => pure (copySig t)
-  | t, m => throw (.unknownAttribute (typeName t) m)
-
-/-- Whether a call of `f` is one of the standard library's `range`: `f` is
-`range`, and the program declares no struct and no function of that name
-(#121). The checker also needs that no variable in scope has that name. -/
-def builtinRange (prog : Program) (f : Name) : Bool :=
-  f == "range" && (findStruct prog f).isNone && (findFun prog f).isNone
-
-/-- Whether the program declares no struct and no function named `print`,
-so that a call of `print` on a line of its own is the `print` statement,
-unless a variable in scope has that name. A struct or a function of that
-name hides the standard library's `print`, as for `range` (#244). -/
-def builtinPrint (prog : Program) : Bool :=
-  (findStruct prog "print").isNone && (findFun prog "print").isNone
+  | _ => noMethod
 
 /-- The names of the standard library's prelude that an assignment without
 `var` may not take as its target, as the pinned compiler says,
@@ -195,6 +192,19 @@ variable in scope has that name. -/
 def builtinName (prog : Program) (x : Name) : Bool :=
   preludeNames.contains x && (findStruct prog x).isNone && (findFun prog x).isNone
 
+/-- Whether a call of `f` is one of the standard library's `range`: `f` is
+`range`, and the program declares no struct and no function of that name
+(#121). The checker also needs that no variable in scope has that name. -/
+def builtinRange (prog : Program) (f : Name) : Bool :=
+  f == "range" && builtinName prog f
+
+/-- Whether the program declares no struct and no function named `print`,
+so that a call of `print` on a line of its own is the `print` statement,
+unless a variable in scope has that name. A struct or a function of that
+name hides the standard library's `print`, as for `range` (#244). -/
+def builtinPrint (prog : Program) : Bool :=
+  builtinName prog "print"
+
 /-- The parameters of the standard library's `range` called with `n`
 arguments, each an `Int` taken `read`: `end`; `start` and `end`; or
 `start`, `end` and `step`. With no argument it has one, and with more than
@@ -204,16 +214,6 @@ def rangeParams (n : Nat) : List Param :=
     | 0 | 1 => ["end"]
     | 2 => ["start", "end"]
     | _ => ["start", "end", "step"]).map (⟨.read, ·, .int⟩)
-
-/-- How the values of the type `t` can be copied. `Int`, `Bool` and `None`
-are implicitly copyable, as in Mojo; a list or an array only explicitly,
-with `.copy()`, and only when its elements can be copied; string literals
-are never copied. -/
-def copyingOf (prog : Program) : Ty → Copying
-  | .int | .bool | .noneType => .implicit
-  | .struct s => (findStruct prog s).elim .none (·.copying)
-  | .list t | .array t _ => if copyingOf prog t == .none then .none else .explicit
-  | .str | .unknown => .none
 
 /-- The type of the field `f` of a value of type `t`. Only a struct has
 fields; on any other type the field is an unknown attribute, named with

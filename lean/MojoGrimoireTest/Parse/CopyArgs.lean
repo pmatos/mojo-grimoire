@@ -64,6 +64,14 @@ private def arity : CheckError := .arityMismatch "copy" 0 1
 #guard rejects ["var xs: List[Int] = [1]", "print(len(xs.copy(1)))"] arity
 #guard rejects ["var xs: List[Int] = [1]", "xs.append(xs.copy(1))"] arity
 #guard rejects ["var xs: List[Int] = [1]", "var ys = xs.copy(xs.copy(1))"] arity
+-- Bound with `ref`, the call is checked first, as the compiler does; so is
+-- any method called with another number of arguments than it takes.
+#guard rejects ["var xs: List[Int] = [1]", "ref r = xs.copy(1)"] arity
+#guard rejects ["var xs: List[Int] = [1]", "ref r = xs.copy(zz)"] (.unknownVariable "zz")
+#guard rejects ["var xs: List[Int] = [1]", "ref r = xs.pop(1, 2)"] (.noMatchingMethod "pop")
+#guard runLines (["def f(xs: List[Int]) -> ref [xs] List[Int]:", "    return xs.copy(1)",
+    "def main():", "    var xs: List[Int] = [1]", "    print(len(f(xs)))"]) ==
+  some (.rejected ⟨"f", arity⟩)
 -- `copy()` itself, and a struct's own `copy`, are unchanged.
 #guard prints ["var xs: List[Int] = [1]", "var ys = xs.copy()", "print(len(ys))"] ["1"]
 #guard prints ["var c = C(4)", "var d = c.copy()", "print(d.x)"] ["4"]
