@@ -26,8 +26,11 @@ inductive Outcome where
 /-- The levels of the depth of calls that a run may take at once, for the
 function bodies under way, `main`'s included, and the values being
 destroyed, unless the caller gives another bound: a run that would take
-more stops with `outOfFuel` (`enter`, #246). It lies well below the levels
-at which a recursion overflows the executable's native stack. -/
+more stops with `outOfFuel` (`nested`, #246). It lies well below the levels
+at which a recursion overflows the executable's native stack, the 1 GiB
+that the Lean runtime gives `main` by default; a stack made smaller with
+`LEAN_STACK_SIZE_KB`, or `main` run on the process stack with
+`LEAN_MAIN_USE_THREAD=0`, can overflow first. -/
 def maxDepth : Nat := 1000000
 
 /-- Runs `main` of an elaborated program with `fuel`, its function bodies

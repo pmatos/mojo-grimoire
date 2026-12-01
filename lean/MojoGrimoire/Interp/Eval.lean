@@ -11,7 +11,7 @@ method `m` of `S` on its receiver, the first argument (#191); `and` and
 `or` on structs give the operand that decides (`evalLogic`). Every
 function takes fuel, which each step spends: a run that spends it all
 stops with `outOfFuel`, so every run ends, as does one whose calls nest
-too deep (`enter`). The standard library's
+too deep (`nested`). The standard library's
 `range`, which only `List[u](…)` takes (#121), gives the list of its
 `Int`s, whose length the fuel left at the call bounds.
 
@@ -27,8 +27,7 @@ mutual
 def destroy (prog : Program) (fuel : Nat) (v : Value) : EvalM Unit :=
   match fuel with
   | 0 => fail .outOfFuel
-  | n + 1 => if v.empty then pure () else do
-    enter 1
+  | n + 1 => if v.empty then pure () else nested 1 do
     match v with
     | .struct s fs => do
       if fs.any (·.2.empty) then stuck s!"destroying a partly built {s}"
@@ -40,7 +39,6 @@ def destroy (prog : Program) (fuel : Nat) (v : Value) : EvalM Unit :=
       | none => fs.forM fun (_, w) => destroy prog n w
     | .list es => es.forM (destroy prog n)
     | _ => pure ()
-    leave 1
 
 /-- Runs a function body from the variables `env`, and gives back what it
 returns: a reference when `refs` holds, for a function with an origin.
@@ -50,16 +48,12 @@ def runBody (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (body : List
     EvalM Result :=
   match fuel with
   | 0 => fail .outOfFuel
-  | n + 1 => do
-    enter (bodyDepth body)
-    let r ← tryCatch (do
+  | n + 1 => nested (bodyDepth body) <| tryCatch (do
       let env' ← execBlock prog n refs env body
       destroyOwned prog n env'
       pure (.value .none)) fun
       | .returned r => pure r
       | e => throw e
-    leave (bodyDepth body)
-    pure r
 
 /-- Destroys what is left of each owned variable of `env`, in the order of
 their declaration. -/

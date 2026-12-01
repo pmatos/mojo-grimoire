@@ -43,7 +43,7 @@ its statements and expressions, and with how many arguments of a call
 come before it, so each body counts as many levels as its syntax nests
 (`bodyDepth`). Destroying a value holds the stack for each value it holds
 in turn, so each of those counts one level too. The machine holds the
-levels left (`enter`), and a run that would need more stops.
+levels left (`nested`), and a run that would need more stops.
 -/
 
 namespace MojoGrimoire.Interp
@@ -89,7 +89,7 @@ inductive Signal where
   | returned (r : Result)
 
 /-- The machine: the store, the lines printed so far, and how many more
-levels of the depth of calls are left (`enter`). -/
+levels of the depth of calls are left (`nested`). -/
 structure Machine where
   store : Array Value
   output : Array String
@@ -191,16 +191,16 @@ calls: one for the body, and one for each level its syntax nests, which a
 call it makes may be nested in. -/
 def bodyDepth (body : List Stmt) : Nat := stmtsNesting body + 1
 
-/-- Takes `d` levels of the depth of calls, for a function body
-(`bodyDepth`) or a value being destroyed: stops the run with `outOfFuel`
-when fewer are left. -/
-def enter (d : Nat) : EvalM Unit := do
-  if (← get).depth < d then fail .outOfFuel
-  modify fun m => { m with depth := m.depth - d }
-
-/-- Gives back `d` levels that `enter` took. -/
-def leave (d : Nat) : EvalM Unit :=
+/-- Runs `act` with `d` levels of the depth of calls taken, for a function
+body (`bodyDepth`) or a value being destroyed, and gives them back once it
+ends: stops the run with `outOfFuel` when fewer than `d` are left. -/
+def nested {α : Type} (d : Nat) (act : EvalM α) : EvalM α := do
+  let ok ← modifyGet fun m =>
+    if m.depth < d then (false, m) else (true, { m with depth := m.depth - d })
+  unless ok do fail .outOfFuel
+  let r ← act
   modify fun m => { m with depth := m.depth + d }
+  pure r
 
 /-- Prints a line. -/
 def emit (line : String) : EvalM Unit :=

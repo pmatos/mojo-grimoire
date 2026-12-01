@@ -158,7 +158,15 @@ stack was the rejected alternative.
   deep and 2.8 million at 50, so its floor lies near 2.7 million, 2.7
   times the cap. A plain `f(n - 1) + 1` overflowed at 8.7 million, 1.24
   million calls. The runaway form of every shape stops with `outOfFuel`,
-  with the stack of 1 GiB and with half of it.
+  with the stack of 1 GiB and with half of it. The guarantee holds for
+  the runtime's default stack: below about 400 MiB set with
+  `LEAN_STACK_SIZE_KB`, or with `LEAN_MAIN_USE_THREAD=0`, which runs `main`
+  on the process stack, a runaway recursion can still overflow first.
+- `bodyDepth` walks a body's whole syntax each time the body runs, so a
+  call costs time in proportion to the size of its body, run or not. On
+  the suite, the sweep and the probes this was lost in the noise of a
+  loaded machine; a call of a body with thousands of statements it skips
+  is several times slower than before.
 - A plain recursion so stops after about 143,000 calls. A program that
   the compiler finishes with deeper calls ends with `outOfFuel` in the
   model; the ruling accepts this. The pinned compiler, with an 8 MiB

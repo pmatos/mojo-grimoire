@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The machine: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15370365281678667984")
+:::moduleDocs (fingerprint := "13597004597291503069")
 :::
 
 :::readable MojoGrimoire.Interp.Ref MojoGrimoire.Interp.Binding MojoGrimoire.Interp.Env (fingerprint := "10228878087589298434")
@@ -46,7 +46,7 @@ still shows what it printed.
 its blank in its place.
 :::
 
-:::readable MojoGrimoire.Interp.placeNesting MojoGrimoire.Interp.exprNesting MojoGrimoire.Interp.argsNesting MojoGrimoire.Interp.exprsNesting MojoGrimoire.Interp.placesNesting MojoGrimoire.Interp.stmtNesting MojoGrimoire.Interp.stmtsNesting MojoGrimoire.Interp.bodyDepth MojoGrimoire.Interp.enter MojoGrimoire.Interp.leave (fingerprint := "17601358302831802837")
+:::readable MojoGrimoire.Interp.placeNesting MojoGrimoire.Interp.exprNesting MojoGrimoire.Interp.argsNesting MojoGrimoire.Interp.exprsNesting MojoGrimoire.Interp.placesNesting MojoGrimoire.Interp.stmtNesting MojoGrimoire.Interp.stmtsNesting MojoGrimoire.Interp.bodyDepth MojoGrimoire.Interp.nested (fingerprint := "5701635938294014292")
 *Definition: the depth of calls.* The interpreter runs a call on the
 native stack of its executable, and a body under way holds more of it the
 more deeply the call it makes is nested in its syntax. So a variable or a
