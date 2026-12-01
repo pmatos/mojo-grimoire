@@ -25,6 +25,7 @@ import MojoGrimoireTest.Parse.Discard
 import MojoGrimoireTest.Parse.CompareTransfer
 import MojoGrimoireTest.Parse.ListPop
 import MojoGrimoireTest.Parse.ListPopIndex
+import MojoGrimoireTest.Parse.CalledFields
 import MojoGrimoireTest.Parse.Methods
 import MojoGrimoireTest.Parse.StructOperators
 import MojoGrimoireTest.Parse.OperatorArity

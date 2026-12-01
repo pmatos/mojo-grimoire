@@ -32,7 +32,8 @@ has no memory origin (`escapingReference`), which the compiler finds once
 it has typed the place, and, in a `return`, compared its type with the
 result type `expected`, before any later error (#127). A call of an
 operator method of the wrong number of operands is checked as a call too,
-which reports that before the missing origin (#231). A temporary origin
+which reports that before the missing origin (#231), and so is a method
+that the receiver's type lacks, such as a call of a field (#196). A temporary origin
 argument is left out of the origins (#80). -/
 def refTarget (prog : Program) (fn : Name) (e : Expr) (expected : Option Ty := none) :
     CheckM (Ty × List Place × Bool) := do
@@ -56,9 +57,9 @@ def refTarget (prog : Program) (fn : Name) (e : Expr) (expected : Option Ty := n
   | .method p m args =>
     let t ← placeTy prog p
     if (structMisfit prog t m).isSome then located else
-    let .ok ⟨_, _, _, some _, _⟩ := methodSig prog t m args.length
-      | throw CheckError.notAReference
-    located
+    match methodSig prog t m args.length with
+    | .ok ⟨_, _, _, some _, _⟩ | .error _ => located
+    | .ok _ => throw CheckError.notAReference
   | _ => throw CheckError.notAReference
 where
   /-- Whether `f` calls an operator method of a struct of the wrong number

@@ -50,8 +50,7 @@ name in scope a call of the program's own struct or function named
 `print` (#244), and otherwise the `print` statement. -/
 def inferPrint (prog : Program) (env : TyEnv) (args : List Expr) : Stmt :=
   match declaredMethod prog (env.lookup "print") "__call__" with
-  | some (s, fd) =>
-    .expr (.call (methodCallee s "__call__") (.place (.var "print") :: inferArgs prog env fd.params.tail args))
+  | some (s, fd) => .expr (callOfCallable s fd (.var "print") (inferArgs prog env fd.params.tail args)).1
   | none =>
     if (env.lookup "print").isNone && !builtinPrint prog then
       .expr (inferExpr prog env .unknown (.call "print" args)).1

@@ -39,7 +39,8 @@ with no fallback to `__add__`. A subscript `p[i]` read as a value calls
 `__getitem__`, and assigned calls `__setitem__` when the struct declares
 both. A call `f(…)` of a variable `f` whose struct declares `__call__`
 calls it: the variable hides a function, `len`, `range`, `print` or a
-struct of its name.
+struct of its name. So does a call `p.f(…)` of a field `f` whose struct
+declares `__call__`, when the receiver's struct has no method `f` (#196).
 -/
 
 namespace MojoGrimoire.Parse
@@ -112,6 +113,11 @@ def declaredMethod (prog : Program) (t : Option Ty) (m : Name) : Option (Name ×
   match t with
   | some (.struct s) => ((findStruct prog s).bind (findMethod · m)).map (s, ·)
   | _ => none
+
+/-- The call of the `__call__` method `fd` of the struct `s` on the place
+`q`, with the other arguments `args`, and the method's result. -/
+def callOfCallable (s : Name) (fd : FunDecl) (q : Place) (args : List Expr) : Expr × Option Ty :=
+  (.call (methodCallee s "__call__") (.place q :: args), some fd.result)
 
 /-- The in-place method that `p op= e` calls. -/
 def inPlaceMethod : BinOp → Name
