@@ -17,7 +17,12 @@
     "draft_source": "https://github.com/pmatos/mojo-grimoire/issues/57#issuecomment-7219521290",
     "target": "new report",
     "tracking": 70,
-    "report": null
+    "report": null,
+    "related": [
+      "https://github.com/modular/modular/issues/7551",
+      "https://github.com/modular/modular/issues/6846"
+    ],
+    "notes": "2026-12-01, states checked read-only: modular/modular#7551, closed as completed on 2026-11-23 and labelled accepted, reported that calling a closure that mutably captures a collection does not invalidate interior references to it, a related bug with a different cause, which the draft cites. modular/modular#6846, open, reports that `for ref x in list`, `Span(list)` and `StringSlice(s)` bind the whole container's origin, not an interior one, another related bug with a different cause, which the draft cites."
   },
   "confirmation": {
     "status": "pending",

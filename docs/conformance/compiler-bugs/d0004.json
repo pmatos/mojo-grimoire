@@ -20,7 +20,8 @@
     "report": null,
     "related": [
       "https://github.com/modular/modular/issues/7398"
-    ]
+    ],
+    "notes": "2026-12-01, states checked read-only: modular/modular#7398, open and triaged by the Mojo Compiler team, reports that a synthesized `__deinit__` rejects structs that contain themselves through a conditionally Deinitable type; it is probably the cause of the holder-first failure, since its empty-`__deinit__` workaround on `A` applies, and the draft is a comment for it, which the human posts or drops at the meeting."
   },
   "confirmation": {
     "status": "pending",

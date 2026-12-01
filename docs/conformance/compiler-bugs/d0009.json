@@ -18,7 +18,11 @@
     "draft_source": "https://github.com/pmatos/mojo-grimoire/issues/127#issuecomment-7056408565",
     "target": "new report",
     "tracking": 221,
-    "report": null
+    "report": null,
+    "related": [
+      "https://github.com/modular/modular/issues/5688"
+    ],
+    "notes": "2026-12-01, states checked read-only: modular/modular#5688, an open feature request labelled `Needs Triage`, asks for assertions and constraints against out-of-bounds SIMD indexing, where `x = 2.0; print(x[5])` compiles, the same symptom; whether to file the draft as a new report or comment there instead is the human's call at the meeting."
   },
   "confirmation": {
     "status": "pending",

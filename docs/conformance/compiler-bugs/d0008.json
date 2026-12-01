@@ -18,7 +18,11 @@
     "draft_source": "https://github.com/pmatos/mojo-grimoire/issues/121#issuecomment-7020135751",
     "target": "new report",
     "tracking": 121,
-    "report": null
+    "report": null,
+    "related": [
+      "https://github.com/modular/modular/issues/7756"
+    ],
+    "notes": "2026-12-01, states checked read-only: modular/modular#7756, open and triaged by the Mojo Libraries team, reports that `ceildiv(5, Int.MIN)` returns 1 and `ceildiv(Int.MIN, 1)` crashes with SIGFPE, an `Int.MIN` corner of `ceildiv`, which the range count here goes through; it is related, not a duplicate."
   },
   "confirmation": {
     "status": "pending",

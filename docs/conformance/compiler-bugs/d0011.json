@@ -18,7 +18,12 @@
     "draft_source": "https://github.com/pmatos/mojo-grimoire/issues/211#issuecomment-7067045067",
     "target": "new report",
     "tracking": 254,
-    "report": null
+    "report": null,
+    "related": [
+      "https://github.com/modular/modular/issues/7645",
+      "https://github.com/modular/modular/issues/5545"
+    ],
+    "notes": "2026-12-01, states checked read-only: modular/modular#7645, open and labelled `repro: confirmed` and `needs: discussion`, reports that subscript assignment requires `__getitem__` and checks the right-hand side against its return type, related to how subscript assignment ties `__setitem__` to `__getitem__`, not a duplicate. modular/modular#5545, open, reports that the compiler enforces symmetry between `__getitem__` and `__setitem__` definitions, related in the same way, not a duplicate."
   },
   "confirmation": {
     "status": "pending",

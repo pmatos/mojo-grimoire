@@ -18,7 +18,13 @@
     "draft_source": "https://github.com/pmatos/mojo-grimoire/issues/51#issuecomment-7246185619",
     "target": "comment on https://github.com/modular/modular/issues/7785",
     "tracking": 51,
-    "report": null
+    "report": null,
+    "related": [
+      "https://github.com/modular/modular/issues/7785",
+      "https://github.com/modular/modular/issues/7759",
+      "https://github.com/modular/modular/pull/7801"
+    ],
+    "notes": "2026-12-01, states checked read-only: modular/modular#7785, open and labelled accepted, `repro: confirmed` and `needs: discussion`, was filed by someone else on 2026-11-25 and reports this bug; the human ruled on 2026-11-28 (this project's #146) to comment there with the shapes it lacks, and the draft is that comment. modular/modular#7759, open and labelled accepted, reports that a variable whose last use is a field store in a loop is destroyed on every iteration; a Modular engineer said on modular/modular#7785 that it is the same code. modular/modular#7801, an open pull request, not merged, fixes modular/modular#7759 and says that it does not address modular/modular#7785."
   },
   "confirmation": {
     "status": "pending",
