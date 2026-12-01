@@ -2,7 +2,8 @@
 
 This page continues [semantics.md](semantics.md) and
 [semantics-operators.md](semantics-operators.md) with what a comparison
-means when it compares two arrays, two lists or two `Bool`s.
+means when it compares two arrays, two lists or two `Bool`s, and what
+`and`, `or`, `not` and a condition mean on `Int` and list operands.
 
 ## Comparisons of arrays and lists
 
@@ -198,3 +199,38 @@ the compiler's; where #185 changed the class, the bullet says so:
   compiler too, and `typeMismatch` in the model (#165), also
   `bs[-1] >= [[3]]`, whose negative index the flow phase finds after it
   (#96).
+
+## Tests of `Int` and list operands
+
+`and`, `or`, `not` and the condition of an `if` or a loop test an `Int`
+or a list with its `__bool__`, as the pinned nightly does (#187; #179
+for `not 1`, and the `Int` and list rows of #195): an `Int` is true when
+it is not zero, and a list when it is not empty
+(`MojoGrimoire.Interp.truthOf`).
+
+- `and` and `or` on two operands of the same type, two `Int`s or two
+  lists, give the operand that decides, of that type, as on two structs
+  of the same type (#191): `2 and 0` is `0`, `0 or 5` is `5`, and
+  `x and 3`, with `x` an `Int`, is an `Int`. A place that decides is
+  copied, so two lists there, `xs and ys` or `mk() or xs`, are
+  `implicitCopy`, while two temporaries or two transfers run. On
+  operands of different types, an `Int` beside a `Bool`, a list, or a
+  struct that declares `__bool__`, each is converted to a `Bool`, and so
+  is the result: `x and b` is a `Bool`, so `var r: Int = x and b` is
+  `typeMismatch` and `(x and b) + 1` is `missingMethod`.
+- Inference marks the test of an `Int` or a list beside an operand of
+  another type, and that of a condition, as `truth`, the model's
+  `e.__bool__()` (`MojoGrimoire.Parse.toBool`, `inferCond`). `not` and
+  `truth` read a place by reference, uncopied, and a bare `p^` there is
+  the place `transferred p`, which the compiler borrows: `not xs^`,
+  `if xs^:` and `xs^ and x` leave `xs` usable. A struct operand's `p^`
+  still moves (#84).
+- The right operand runs only when the left one does not decide. A
+  temporary list on the left dies once it is tested, before the right
+  operand runs, unless it decides; the temporary of `not`, of `truth` and
+  of a condition dies once it is tested, before the body runs. A place
+  whose last use is the test dies then too.
+- An `if` or `while` condition of struct type still gives what it gave
+  before (#195), and an empty literal beside a list, `xs and []`, which
+  the compiler cannot type ("cannot emit an empty list without a
+  contextual type"), stays `invalidType`.

@@ -13,10 +13,10 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Subscripts read late: readable blocks" =>
 
-:::moduleDocs (fingerprint := "2322873941866477339")
+:::moduleDocs (fingerprint := "9325613220323734489")
 :::
 
-:::readable MojoGrimoire.Elab.placeSlots MojoGrimoire.Elab.isGetter MojoGrimoire.Elab.lateValue (fingerprint := "12691388662068961543")
+:::readable MojoGrimoire.Elab.placeSlots MojoGrimoire.Elab.isGetter MojoGrimoire.Elab.lateValue (fingerprint := "14809924391632279429")
 *Definition: subscripts read late.* A subscript of a struct that declares
 `__getitem__` and `__setitem__` is a call of its getter that Mojo makes
 when its operation reads the operand (`lateGetter`, #191). The places

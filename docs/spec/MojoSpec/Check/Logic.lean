@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The test of a struct operand: readable blocks" =>
 
-:::moduleDocs (fingerprint := "1479181706882567837")
+:::moduleDocs (fingerprint := "10473462309531417283")
 :::
 
 :::readable MojoGrimoire.Check.passLeft MojoGrimoire.Check.testOperand (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit) (fingerprint := "16676763336073466791")
@@ -56,7 +56,7 @@ $`p` there, where the compiler, on the left of a mixed `and` or `or`,
 only borrows it and leaves $`p` initialized (#84).
 :::
 
-:::readable MojoGrimoire.Check.sameTest MojoGrimoire.Check.leftLacks MojoGrimoire.Check.leftTest MojoGrimoire.Check.copiedLate MojoGrimoire.Check.copiedValue MojoGrimoire.Check.leftConvention MojoGrimoire.Check.checkedBinaryTy (fingerprint := "18291831389458075345")
+:::readable MojoGrimoire.Check.sameTest MojoGrimoire.Check.leftLacks MojoGrimoire.Check.leftTest MojoGrimoire.Check.copiedLate MojoGrimoire.Check.copiedValue MojoGrimoire.Check.leftConvention MojoGrimoire.Check.checkedBinaryTy (fingerprint := "13737656044729248583")
 *Rule: the left operand of `and` and `or` comes first.* The compiler
 converts the left operand of `and` or `or` with `__bool__` before it
 looks at the right one (#357). Once the left operand's own expression is
@@ -80,7 +80,8 @@ The left operand is checked by reference, uncopied, and copied where
 checking it as a value copies what it gives (`copiedValue`): a place, or
 a call or a method call that returns a reference. That copy comes before its test, but
 when both operands have the same struct type and their struct's
-`__bool__` borrows `self` (`copiedLate`): then it comes once the right
+`__bool__` borrows `self` (`copiedLate`), or are both lists, whose
+`__bool__` does (#187): then it comes once the right
 operand is checked, so the right operand's own errors come first, as the
 pin reports them. A `var` or `deinit` `self` takes a copy as the left
 operand is tested, which comes first. On a same-type test, an `out` or

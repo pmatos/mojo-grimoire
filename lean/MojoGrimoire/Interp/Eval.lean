@@ -8,7 +8,8 @@ elements and printed values in order; `MojoGrimoire.Interp.Args` says
 when each is read. A literal of type `Int`, `[e]`, is the value of `e`,
 read into a temporary when passed `ref`. A method callee `S.m` runs the
 method `m` of `S` on its receiver, the first argument (#191); `and` and
-`or` on structs give the operand that decides (`evalLogic`). Every
+`or` give the operand that decides (`evalLogic`), and `not` and `truth`
+destroy a temporary once they test it (#187). Every
 function takes fuel, which each step spends: a run that spends it all
 stops with `outOfFuel`, so every run ends. The standard library's
 `range`, which only `List[u](…)` takes (#121), gives the list of its
@@ -93,7 +94,11 @@ def evalExpr (prog : Program) (fuel : Nat) (env : Env) (e : Expr) : EvalM Value 
     | .str _ => stuck "a string outside print"
     | .place p | .copy p => do readRef (← placeRef prog n env p)
     | .transfer p => do take (← placeRef prog n env p)
-    | .unary op a => do unary op (← evalExpr prog n env a)
+    | .unary op a =>
+      if op == .neg || a matches .place _ then do unary op (← evalExpr prog n env a)
+      else do match ← evalResult prog n env a with
+        | .ref r => unary op (← readRef r)
+        | .value v => do let w ← unary op v; destroy prog n v; pure w
     | .binary .and a b => evalLogic prog n env false a b [] []
     | .binary .or a b => evalLogic prog n env true a b [] []
     | .binary op a b => do
@@ -197,9 +202,9 @@ def loadArg (prog : Program) (fuel : Nat) (env : Env) (p : Pending) : EvalM Arg 
     | .temp o => do pure (.temp (← loadOperand prog n env o))
 
 /-- `a and b`, or `a or b` when `isOr`: `b` runs only when `a` does not
-decide. On structs it gives the operand that decides, which `__bool__`
-tests by reference, or a copy of it to a `var self` (#191): `a` copied,
-or moved out of its temporary,
+decide. It gives the operand that decides, which a struct's `__bool__`
+tests by reference, or a copy of it to a `var self` (#191), and
+`truthOf` any other (#187): `a` copied, or moved out of its temporary,
 which dies when `b` decides. A test of `a` that inference made gives a
 `var self` a copy (`copiedTest`), and a temporary dies once copied.
 `pre` dies once `a` is tested, after `post` when it decides; `b`
@@ -224,10 +229,10 @@ def evalLogic (prog : Program) (fuel : Nat) (env : Env) (isOr : Bool) (a b : Exp
       | .getter fd as p q => do
         match ← loadGetter prog n env fd as p q with
         | .ref r => pure (← readRef r, some r, false)
-        | .value v@(.struct ..) => pure (v, some (← alloc v), true)
+        | .value v@(.struct ..) | .value v@(.list _) => pure (v, some (← alloc v), true)
         | .value v => pure (v, none, false)
       | .loc r => do pure (← readRef r, some r, false)
-      | .val v@(.struct ..) => do pure (v, some (← alloc v), true)
+      | .val v@(.struct ..) | .val v@(.list _) => do pure (v, some (← alloc v), true)
       | .val v => pure (v, none, false)
     let decides ← match v, r with
       | .struct s _, some r => do
@@ -235,7 +240,7 @@ def evalLogic (prog : Program) (fuel : Nat) (env : Env) (isOr : Bool) (a b : Exp
           | stuck s!"a {s} with no __bool__"
         let arg := if fd.params.head?.any (·.conv == .owned) then Arg.value v else .place r
         pure ((← asBool (← (← callFun prog n fd [arg]).read)) == isOr)
-      | v, _ => do pure ((← asBool v) == isOr)
+      | v, _ => do pure ((← asTruth v) == isOr)
     if decides then
       let w ← match r with
         | some r => do

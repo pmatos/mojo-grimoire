@@ -72,9 +72,10 @@ the method, as
 `MojoGrimoire.Parse.Dispatch` decides (#191); a literal operand is
 inferred as an argument of the method's other parameter (`inferArg`,
 `literalArg`), so that one passed `mut` or `ref` stays a temporary. `not`,
-`and` and `or` convert a struct operand with its `__bool__` (`toBool`),
-unless both operands of `and` or `or` have the same struct type, which
-the operator then gives. Inference knows which
+`and` and `or` convert a struct operand with its `__bool__`, and the
+last two an `Int` or a list too (`toBool`), unless both operands of `and`
+or `or` have the same such type, which the operator then gives (#187).
+Inference knows which
 variables may not change, so that a method whose `mut` parameter an
 operand cannot be passed to is not chosen: a `ref` binding may change
 what it points to when its target, once inferred, may, such as a call of
@@ -119,14 +120,6 @@ stays a temporary. Callers pass only the form of a literal. -/
 def literalArg (prm : Param) (a' : Expr) : Expr :=
   if (prm.conv == .mutable || prm.conv == .ref) && !(a' matches .list ..) then .list .int [a']
   else a'
-
-/-- The expression `e`, but the place `p^` for a transfer `p^`, which the
-compiler checks as a transfer and borrows: the argument of `List[u](p^)`
-(#103), the value of `_ = p^` (#250), and an operand of a comparison
-that borrows it (`borrowedOperand`, #84). -/
-def borrowedTransfer : Expr → Expr
-  | .transfer p => .place (.transferred p)
-  | e => e
 
 /-- The operand `e` of the comparison `op`, which borrows it when `reads`
 holds: a transfer `p^` there is the place `transferred p`, since Mojo
@@ -215,6 +208,7 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
     match declaredMethod prog ta (unaryMethod op), op with
     | some (s, fd), .neg => (.call (methodCallee s "__neg__") [a'], some fd.result)
     | some (s, _), .not => (.unary .not (.call (methodCallee s "__bool__") [a']), some .bool)
+    | _, .not => (.unary .not (if ta.any builtinTested then borrowedTransfer a' else a'), some .bool)
     | _, _ => (.unary op a', some (if op == .neg then .int else .bool))
   | .binary op a b =>
     let (a₀, ta₀) := if a matches .list .. then (a, none) else inferExpr prog env .unknown a
@@ -222,7 +216,7 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
     if op == .and || op == .or then
       let (a', ta) := if a matches .list .. then inferExpr prog env .unknown a else (a₀, ta₀)
       let (b', tb) := if b matches .list .. then inferExpr prog env .unknown b else (b₀, tb₀)
-      if ta == tb && ta matches some (.struct _) then (.binary op a' b', ta)
+      if ta == tb && ta.any testedSame then (.binary op a' b', ta)
       else (.binary op (toBool prog a' ta) (toBool prog b' tb), some .bool)
     else
     let tyA := ((declaredMethod prog tb₀ (reflectedMethod op)).bind (otherParam ·.2)).map (·.ty)

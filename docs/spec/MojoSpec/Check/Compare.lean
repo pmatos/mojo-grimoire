@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Comparisons: readable blocks" =>
 
-:::moduleDocs (fingerprint := "1884408937923708109")
+:::moduleDocs (fingerprint := "12345845112867780221")
 :::
 
 :::readable MojoGrimoire.Check.seqCompare MojoGrimoire.Check.seqCompare.modelled MojoGrimoire.Check.seqCompare.conforms (fingerprint := "11022081997966745842")
@@ -150,13 +150,13 @@ and which of the two applies is decided before the left operand is read
 (`rightParamOf`).
 :::
 
-:::readable MojoGrimoire.Check.methodBinaryTy (fingerprint := "6442713632575443771")
+:::readable MojoGrimoire.Check.methodBinaryTy (fingerprint := "10037846033912567083")
 *Rule: the result of a binary operator, once its operands are checked.*
 A method that an operand's type lacks is `missingMethod`, and a
 comparison of arrays or lists that does not fit is its misfit, found
-again from the checked types; otherwise $`\mathsf{and}` and
-$`\mathsf{or}` on operands of the same struct type give the operand that
-decides, of that type: each place operand was copied, implicitly (#191);
-such a comparison gives a $`\mathsf{Bool}`, and any other operator's
-result is `binaryTy`'s.
+again from the checked types; otherwise such a comparison gives a
+$`\mathsf{Bool}`, and any other operator's result is `binaryTy`'s, so
+$`\mathsf{and}` and $`\mathsf{or}` on operands of the same struct type
+(#191), or two $`\mathsf{Int}`s or two lists (#187), give the operand
+that decides, of that type: each place operand was copied, implicitly.
 :::

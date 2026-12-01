@@ -13,10 +13,10 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Checking helpers: readable blocks" =>
 
-:::moduleDocs (fingerprint := "2969978586550080464")
+:::moduleDocs (fingerprint := "10265009879200876289")
 :::
 
-:::readable MojoGrimoire.Check.Below (fingerprint := "14111869609950496686")
+:::readable MojoGrimoire.Check.Below (fingerprint := "9604637211074093867")
 *Definition: a check below a bound.* A check of the values of a type no
 larger than a list of expressions $`r`, each given with a proof of that
 bound. The modules outside the mutual block of the checker of expressions

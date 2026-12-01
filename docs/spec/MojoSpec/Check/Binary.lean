@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Binary operations: readable blocks" =>
 
-:::moduleDocs (fingerprint := "8974950709230175394")
+:::moduleDocs (fingerprint := "7048590327417702423")
 :::
 
 :::readable MojoGrimoire.Check.heldLeft (fingerprint := "7670984892346008501")
@@ -60,7 +60,7 @@ and #300: the compiler tries the initializers and gives
 `typeMismatch` for `f >= [f, []]`.
 :::
 
-:::readable MojoGrimoire.Check.checkBinary (pin := MojoGrimoire.Check.structMisfit) (fingerprint := "3536665558147875194")
+:::readable MojoGrimoire.Check.checkBinary (pin := MojoGrimoire.Check.structMisfit) (fingerprint := "15228190083212249904")
 *Rule: binary operations.* `checkExprAs` checks a binary operation by
 `checkBinary`, passing it the checks it makes of the two operands, so
 that this rule lives outside the mutual block of expressions. In the type
@@ -102,7 +102,8 @@ $`\mathsf{Bool}`. Otherwise:
   its copy (`structMisfit`, #231). The left one is copied only once the
   right one is checked, unless its `__bool__` takes a `var` or `deinit`
   `self` (`copiedLate`), and an `out` or `deinit` `self` is rejected only
-  then (`leftConvention`). So the late copy of the left operand into
+  then (`leftConvention`). So is a list on the left beside a list, which
+  inference leaves untested (#187). So the late copy of the left operand into
   the result (`copiedLate`), for a `__bool__` that does not take a
   `var` or `deinit` `self`, comes after both operands' own errors and
   the left operand's test, in a subscript's index as outside it (#362):

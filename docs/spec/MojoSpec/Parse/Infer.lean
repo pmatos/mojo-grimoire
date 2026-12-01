@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Type inference: readable blocks" =>
 
-:::moduleDocs (fingerprint := "8979258487876057327")
+:::moduleDocs (fingerprint := "4680153631876394999")
 :::
 
 :::readable MojoGrimoire.Parse.eagerValue (fingerprint := "17332285368980072941")
@@ -33,7 +33,14 @@ named `print`, which hides the standard library's (`builtinPrint`,
 to have no type.
 :::
 
-:::readable MojoGrimoire.Parse.inferTarget MojoGrimoire.Parse.inferStmt MojoGrimoire.Parse.inferBlock (fingerprint := "5655000670353795996")
+:::readable MojoGrimoire.Parse.inferCond (fingerprint := "2481168706452734523")
+*Definition: a condition.* The condition of an `if` or a loop that is an
+$`\mathsf{Int}` or a list is its test $`\mathsf{truth}\ c`, which borrows
+a bare $`p\,\hat{}` (`toBool`, #187). Any other condition stays as
+inference gives it: one of struct type waits for #195.
+:::
+
+:::readable MojoGrimoire.Parse.inferTarget MojoGrimoire.Parse.inferStmt MojoGrimoire.Parse.inferBlock (fingerprint := "8211640997667068472")
 *Definition: statements.* `var x = e` declares $`x` with the type of $`e`,
 $`\mathsf{None}` for a call that returns nothing (#131),
 and `ref x = e` binds $`x` with the type of $`e`; $`x` may change what

@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The machine: readable blocks" =>
 
-:::moduleDocs (fingerprint := "8245598095297354006")
+:::moduleDocs (fingerprint := "16714709311249810755")
 :::
 
 :::readable MojoGrimoire.Interp.Ref MojoGrimoire.Interp.Binding MojoGrimoire.Interp.Env (fingerprint := "10228878087589298434")
@@ -63,14 +63,21 @@ when the first comes first, $`\le` unless it comes after, and $`==`
 when neither comes first (#166, #185).
 :::
 
-:::readable MojoGrimoire.Interp.wrap MojoGrimoire.Interp.binary MojoGrimoire.Interp.unary (fingerprint := "12054957525774758533")
+:::readable MojoGrimoire.Interp.truthOf MojoGrimoire.Interp.asTruth (fingerprint := "6908934753229280753")
+*Definition: truth values.* The $`\texttt{\_\_bool\_\_}` that the model gives
+a value tests it: a $`\mathsf{Bool}` is itself, an $`\mathsf{Int}` is true
+when it is not zero, and a list when it is not empty (#187). Any other
+value has no truth value here, and testing it is stuck.
+:::
+
+:::readable MojoGrimoire.Interp.wrap MojoGrimoire.Interp.binary MojoGrimoire.Interp.unary (fingerprint := "5618301053229336338")
 *Definition: arithmetic.* $`\mathsf{Int}` is 64-bit: an arithmetic operator
 computes its integer function, and the result is wrapped into
 $`[-2^{63}, 2^{63})`.
 Comparisons give a $`\mathsf{Bool}`, and also compare two
 $`\mathsf{Bool}`s, $`\mathsf{False}` first (#185), and two arrays or
-two lists, in their order. Negation wraps too, and `not` negates a
-$`\mathsf{Bool}`.
+two lists, in their order. Negation wraps too; `not` negates the truth
+value of its operand, and $`\mathsf{truth}` gives it (`truthOf`).
 :::
 
 :::readable MojoGrimoire.Interp.placeTy MojoGrimoire.Interp.refTy (fingerprint := "12753431865140941902")

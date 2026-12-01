@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Operators: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3747580010430883651")
+:::moduleDocs (fingerprint := "7930444754278383451")
 :::
 
 :::readable MojoGrimoire.Check.compares (fingerprint := "4667244952484152006")
@@ -37,16 +37,28 @@ empty literal on the left has no type at all.
 :::readable MojoGrimoire.Check.binaryResult (fingerprint := "7037857992261783058")
 *Definition: the result of an operator.* An arithmetic operator gives an
 $`\mathsf{Int}`, and every other binary operator a $`\mathsf{Bool}`,
-whatever its operands: inference types an expression by it.
+whatever its operands: inference types an expression by it, but for
+$`\mathsf{and}` and $`\mathsf{or}` on two operands of the same tested type.
 :::
 
-:::readable MojoGrimoire.Check.binaryTy MojoGrimoire.Check.unaryTy (fingerprint := "7769671662555249431")
+:::readable MojoGrimoire.Check.testedSame MojoGrimoire.Check.builtinTested MojoGrimoire.Check.testable (fingerprint := "3402031749648015114")
+*Definition: tested operands.* $`\mathsf{and}` and $`\mathsf{or}` on two
+operands of the same type give the operand that decides, of that type,
+when it is a struct (#191), an $`\mathsf{Int}` or a list (#187). The model
+gives the $`\texttt{\_\_bool\_\_}` of an $`\mathsf{Int}` and of a list, which
+$`\mathsf{not}` and $`\mathsf{truth}` take beside a $`\mathsf{Bool}`.
+:::
+
+:::readable MojoGrimoire.Check.binaryTy MojoGrimoire.Check.unaryTy (fingerprint := "13102704010626684889")
 *Rule: operators.* Arithmetic takes two $`\mathsf{Int}` and gives an
 $`\mathsf{Int}`; $`<`, $`\le`, $`>`, $`\ge`, $`==` and $`!=`
 take two values of the same type, $`\mathsf{Int}` or $`\mathsf{Bool}`,
-and give a $`\mathsf{Bool}` (#185); $`\mathsf{and}` and $`\mathsf{or}` take
-and give $`\mathsf{Bool}`. Negation takes an $`\mathsf{Int}`, and
-$`\mathsf{not}` a $`\mathsf{Bool}`.
+and give a $`\mathsf{Bool}` (#185); $`\mathsf{and}` and $`\mathsf{or}` give
+the type of two operands of the same tested type (`testedSame`), and
+otherwise take and give $`\mathsf{Bool}`. Negation takes an
+$`\mathsf{Int}`; $`\mathsf{not}` and $`\mathsf{truth}` take a
+$`\mathsf{Bool}`, an $`\mathsf{Int}` or a list, and give a $`\mathsf{Bool}`
+(`testable`, #187).
 :::
 
 :::readable MojoGrimoire.Check.operatorArity MojoGrimoire.Check.operatorMisfit (fingerprint := "1750165709599360378")
@@ -60,7 +72,7 @@ operator or by a call of it by name, or else once the bodies are
 checked (#231).
 :::
 
-:::readable MojoGrimoire.Check.constInt (fingerprint := "5788987419930283119")
+:::readable MojoGrimoire.Check.constInt (fingerprint := "18351666452010414016")
 *Definition: constant indices.* An index made only of integer literals,
 negation, $`+`, $`-`, $`\times`, `//` and `%` has a value that Mojo
 computes when it compiles the program, with the same integer arithmetic

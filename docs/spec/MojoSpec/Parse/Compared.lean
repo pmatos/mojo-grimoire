@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Expected types of literals: readable blocks" =>
 
-:::moduleDocs (fingerprint := "4043895337021314875")
+:::moduleDocs (fingerprint := "8070162947914084082")
 :::
 
 :::readable MojoGrimoire.Parse.openLiteralTy MojoGrimoire.Parse.elemExpected (fingerprint := "17740833371835876722")
@@ -31,13 +31,15 @@ $`[e]` of type $`\mathsf{Int}` that holds one stays a literal, so that the
 checker does not compute an index from it, as Mojo does not (#103).
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.leafTy MojoGrimoire.Parse.TyEnv.literalFit MojoGrimoire.Parse.TyEnv.heldCopy MojoGrimoire.Parse.converts (fingerprint := "2382498433404993431")
+:::readable MojoGrimoire.Parse.TyEnv.leafTy MojoGrimoire.Parse.TyEnv.literalFit MojoGrimoire.Parse.TyEnv.heldCopy MojoGrimoire.Parse.converts (fingerprint := "8119371460515875998")
 *Rule: the fit of a compared literal.* The literal is inferred once with
 no type expected, so that an operator or a call of a struct in it is a
 call of the method it calls. An element of it then has the type its form
 gives, as the checker's `operandTy` gives it: a literal's constant, a
 place's declared type, the result of a call or a method call that the
-program declares, and a built-in operator's result; a literal, a call of
+program declares, and a built-in operator's result, the type of two
+operands of $`\mathsf{and}` or $`\mathsf{or}` that have the same tested
+type (`MojoGrimoire.Check.testedSame`, #187); a literal, a call of
 a name that a variable hides, and a call the program does not declare,
 but `len`, have none. From these, a literal fits the type of the operand
 it is compared with or not, as the checker decides it

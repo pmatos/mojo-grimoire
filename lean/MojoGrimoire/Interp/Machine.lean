@@ -173,11 +173,28 @@ def binary (op : BinOp) (a b : Value) : EvalM Value :=
     | some r => pure (.bool r)
     | none => stuck "operands of the wrong type"
 
-/-- The result of the unary operator `op`. -/
+/-- The truth value of `v` that its `__bool__` gives, of the types whose
+`__bool__` the model gives: a `Bool`, an `Int` that is not zero, and a
+list that is not empty (#187). -/
+def truthOf : Value → Option Bool
+  | .bool b => some b
+  | .int x => some (x != 0)
+  | .list es => some !es.isEmpty
+  | _ => none
+
+/-- The truth value of `v` (`truthOf`), which `and` and `or` test. -/
+def asTruth (v : Value) : EvalM Bool :=
+  match truthOf v with
+  | some b => pure b
+  | none => stuck "expected a Bool, an Int or a list"
+
+/-- The result of the unary operator `op`: `not` and `truth` test their
+operand (`truthOf`). -/
 def unary (op : UnOp) (a : Value) : EvalM Value :=
   match op, a with
   | .neg, .int x => pure (.int (wrap (-x)))
-  | .not, .bool x => pure (.bool (!x))
+  | .not, a => do pure (.bool !(← asTruth a))
+  | .truth, a => do pure (.bool (← asTruth a))
   | _, _ => stuck "operand of the wrong type"
 
 /-- The static type of the place `p` of the variables `env`, from the

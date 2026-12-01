@@ -87,7 +87,7 @@ def reflectedMethod : BinOp → Name
 /-- The method that the unary operator `op` calls on its operand. -/
 def unaryMethod : UnOp → Name
   | .neg => "__neg__"
-  | .not => "__bool__"
+  | .not | .truth => "__bool__"
 
 /-- Whether a value of type `t` has the method `m`, of those that the
 model's operators and calls need. A struct has those it declares; the
@@ -145,7 +145,7 @@ where
     | .binary op a b => do
       if op == .and || op == .or then
         let tb ← formTy b
-        if !(tb matches some (.struct _)) then return some .bool
+        if !(tb.any testedSame) then return some .bool
         pure (if (← formTy a) == tb then tb else some .bool)
       else pure (some (binaryResult op))
     | .list .unknown (e :: es) => do

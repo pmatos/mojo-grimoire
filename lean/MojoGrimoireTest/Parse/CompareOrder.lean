@@ -53,12 +53,12 @@ private def rejects (body : List String) (cls : CheckError → Bool) : Bool :=
 #guard rejects ["print([a == [[1], [2]], [a] == n] == [True, True])"] (· matches .implicitCopy ..)
 #guard rejects ["print([1, 2] == [[1], [len([xs == [1]])]], [List[Int](), [a[-1]]] != [3, 1])"]
   (· matches .typeMismatch ..)
--- Not yet: an `Int` condition, in an `if`, an `elif` and a loop, which
--- the compiler runs and the model rejects (#195).
-#guard rejects ["if len([a == [[1], [2]]]):", "    print(1)"] (· matches .typeMismatch ..)
-#guard rejects ["if False:", "    print(0)", "elif len([a == [[1], [2]]]):", "    print(1)"]
-  (· matches .typeMismatch ..)
-#guard rejects ["while len([a == [[1], [2]]]):", "    return"] (· matches .typeMismatch ..)
+-- An `Int` condition, in an `if`, an `elif` and a loop, is tested by its
+-- `__bool__` (#187).
+#guard runMain ["if len([a == [[1], [2]]]):", "    print(1)"] == some (.finished ["1"])
+#guard runMain ["if False:", "    print(0)", "elif len([a == [[1], [2]]]):", "    print(1)"] ==
+  some (.finished ["1"])
+#guard runMain ["while len([a == [[1], [2]]]):", "    return"] == some (.finished [])
 -- The type phase reports a type error before the wrong-length literal,
 -- which the compiler finds when it instantiates the call (#170); alone,
 -- the literal is `noMatchingInit`, as the pin says.

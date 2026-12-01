@@ -19,8 +19,9 @@ checking it as a value would copy it (`copiedValue`). When both operands have th
 (`sameTest`), the operator gives the one that decides, and the left one,
 unless its `__bool__` takes a `var` or `deinit` `self`, is copied only
 once the right one is checked, after the right one's own errors
-(`copiedLate`); a `__bool__` of the wrong number of operands comes
-before that copy (#231). A right operand of another operator that is a call that
+(`copiedLate`), and so is a list on the left of `and` or `or` beside a
+list, which inference leaves untested (#187); a `__bool__` of the wrong
+number of operands comes before that copy (#231). A right operand of another operator that is a call that
 returns a reference, and that the operator does not take by reference,
 is copied once the operation is typed, as an argument's result is: its
 misfit comes first (#363). So are the places that a literal on the right
@@ -137,7 +138,7 @@ def checkBinary (prog : Program) (op : BinOp) (a b : Expr) (typeA typeB : CheckM
     let copyA ← if litB && !refA then copiedValue prog a else pure false
     if copyA && !defer then requireImplicitCopy prog ta
     let same := sameTest prog op a b ta
-    let late := copiedLate prog same ta
+    let late := copiedLate prog (same || logic && ta matches .list _) ta
     let copied ← if logic then copiedValue prog a else pure false
     if same then if let some err := structMisfit prog ta "__bool__" then throw err
     if copied && !late then requireImplicitCopy prog ta

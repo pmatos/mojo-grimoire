@@ -145,13 +145,14 @@ def leftTest (prog : Program) (op : BinOp) (a : Expr) (ta : Ty) (same : Bool)
 
 /-- Whether the left operand of a same-type test (`same`), of type `ta`, is
 copied only once the right operand is checked, after its own errors, as
-the pin reports them: when its struct's `__bool__` borrows `self`. A
-`var` or `deinit` `self` takes a copy as the operand is tested, which
-comes first. -/
+the pin reports them: when its struct's `__bool__` borrows `self`, and a
+list's, whose `__bool__` does (#187). A `var` or `deinit` `self` takes a
+copy as the operand is tested, which comes first. -/
 def copiedLate (prog : Program) (same : Bool) (ta : Ty) : Bool :=
   same && match ta with
     | .struct s => ((findStruct prog s).bind (findMethod · "__bool__")).any fun fd =>
         fd.params.head?.all fun p => p.conv != .owned && p.conv != .deinit
+    | .list _ => true
     | _ => false
 
 /-- Whether checking the operand `e` as a value copies what it gives: a
