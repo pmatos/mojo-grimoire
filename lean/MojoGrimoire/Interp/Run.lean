@@ -6,7 +6,8 @@ import MojoGrimoire.Elab.Elaborate
 Running a program as the compiler would: check it, elaborate it, and call
 `main`. The outcome is what the conformance suite compares with the
 compiler's: the class of error that rejects a program, or the lines a run
-prints and how the run ends.
+prints and how the run ends. A run is bounded by its fuel and by the depth
+of its calls (`maxDepth`), so that every run ends with a result.
 -/
 
 namespace MojoGrimoire.Interp
@@ -22,9 +23,17 @@ inductive Outcome where
   | failed (e : RunError) (output : List String)
   deriving BEq
 
-/-- Runs `main` of an elaborated program with `fuel`. -/
-def runMain (prog : Program) (fuel : Nat) : Outcome :=
-  let m : Machine := ⟨#[], #[]⟩
+/-- The levels that the function bodies under way may nest in a run,
+`main`'s included, unless the caller gives another bound: a run whose
+bodies nest deeper stops with `outOfFuel` (`enterBody`, #246). It lies well
+below the levels at which a recursion overflows the executable's native
+stack. -/
+def maxDepth : Nat := 1000000
+
+/-- Runs `main` of an elaborated program with `fuel`, its function bodies
+nested at most `depth` levels deep. -/
+def runMain (prog : Program) (fuel : Nat) (depth : Nat := maxDepth) : Outcome :=
+  let m : Machine := ⟨#[], #[], depth⟩
   match findFun prog "main" with
   | none => .failed (.stuck "no main") []
   | some fd =>
@@ -33,10 +42,11 @@ def runMain (prog : Program) (fuel : Nat) : Outcome :=
     | (.error (.error e), m') => .failed e m'.output.toList
     | (.error (.returned _), m') => .failed (.stuck "a return outside a call") m'.output.toList
 
-/-- Checks a program, elaborates it and runs it with `fuel`. -/
-def run (prog : Program) (fuel : Nat) : Outcome :=
+/-- Checks a program, elaborates it and runs it with `fuel`, its function
+bodies nested at most `depth` levels deep. -/
+def run (prog : Program) (fuel : Nat) (depth : Nat := maxDepth) : Outcome :=
   match checkProgram prog with
   | .error r => .rejected r
-  | .ok () => runMain (elabProgram prog) fuel
+  | .ok () => runMain (elabProgram prog) fuel depth
 
 end MojoGrimoire.Interp

@@ -102,3 +102,43 @@ temporary on the left of `and` or `or`, as in `mk(i) and …`, gets one
 more cell each time it is evaluated, besides the cells of the calls that
 build it, so a million such tests keep at least a million more cells. The
 human ruled on 2026-11-30 to keep the rule rather than free the cell.
+
+## The depth of calls
+
+The interpreter runs a Mojo call as nested calls of its own Lean
+functions, on the native stack of its executable. The Lean runtime runs
+`main` on a thread with a stack of 1 GiB, unless `LEAN_STACK_SIZE_KB` says
+otherwise; `ulimit -s` does not change it. A recursion deep enough
+overflows that stack, and the executable aborts with "Stack overflow
+detected. Aborting." (#246). The human ruled on 2026-11-30 to cap the
+depth of calls below that limit, so that such a run stops with
+`outOfFuel`, a defined result; an interpreter that does not use the native
+stack was the rejected alternative.
+
+- A body under way holds more of the stack the more deeply the call it
+  makes is nested in its statements and expressions. So each body, a
+  call's, `main`'s or a `__deinit__`'s, counts one level, plus one for each
+  level its elaborated syntax nests (`bodyDepth`), and a run stops with
+  `outOfFuel` when the bodies under way would count more than `maxDepth`,
+  1,000,000 levels. A body that has ended counts nothing.
+- The cap was set from the levels at which the uncapped interpreter
+  overflowed, for recursions of many shapes: a plain function, a method,
+  an `__init__` that builds its own struct, mutual recursion, twelve
+  arguments, lists passed by reference or moved, a `__deinit__` in each
+  frame, and the recursive call nested 10 or 50 levels deep in arithmetic,
+  call arguments, method arguments, `and`, negation, indices, `if`s and
+  `while` loops. The fewest were 3.3 million levels, with the call nested
+  50 deep in call or method arguments; a plain `f(n - 1) + 1` overflowed
+  at 8.9 million, 1.27 million calls. With half the stack, every shape's
+  runaway recursion still stops with `outOfFuel`.
+- A plain recursion so stops after about 143,000 calls. A program that
+  the compiler finishes with deeper calls ends with `outOfFuel` in the
+  model; the ruling accepts this. The pinned compiler, with an 8 MiB
+  stack, finishes an `__init__` that recurses 400,000 deep, and turns a
+  plain recursion into a loop.
+- The compiler's own overflow: an `__init__` that builds its own struct
+  without end dies by `SIGSEGV`, with an LLVM stack trace on standard
+  error and nothing printed, at `-O0` and at the default level; a plain
+  `return f(n + 1) + 1` dies so at `-O0` and runs without end at the
+  default level, which makes it a loop. Which class the suite gives such a
+  crash is a question for the human.

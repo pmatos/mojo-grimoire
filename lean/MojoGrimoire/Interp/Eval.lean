@@ -10,7 +10,8 @@ read into a temporary when passed `ref`. A method callee `S.m` runs the
 method `m` of `S` on its receiver, the first argument (#191); `and` and
 `or` on structs give the operand that decides (`evalLogic`). Every
 function takes fuel, which each step spends: a run that spends it all
-stops with `outOfFuel`, so every run ends. The standard library's
+stops with `outOfFuel`, so every run ends, as does one whose calls nest
+deeper than the machine allows (`enterBody`). The standard library's
 `range`, which only `List[u](…)` takes (#121), gives the list of its
 `Int`s, whose length the fuel left at the call bounds.
 
@@ -40,17 +41,22 @@ def destroy (prog : Program) (fuel : Nat) (v : Value) : EvalM Unit :=
 
 /-- Runs a function body from the variables `env`, and gives back what it
 returns: a reference when `refs` holds, for a function with an origin.
-Whatever the function still owns is destroyed when it returns. -/
+Whatever the function still owns is destroyed when it returns. The body
+counts against the depth of calls (`enterBody`). -/
 def runBody (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (body : List Stmt) :
     EvalM Result :=
   match fuel with
   | 0 => fail .outOfFuel
-  | n + 1 => tryCatch (do
+  | n + 1 => do
+    let d ← enterBody body
+    let r ← tryCatch (do
       let env' ← execBlock prog n refs env body
       destroyOwned prog n env'
       pure (.value .none)) fun
       | .returned r => pure r
       | e => throw e
+    leaveBody d
+    pure r
 
 /-- Destroys what is left of each owned variable of `env`, in the order of
 their declaration. -/

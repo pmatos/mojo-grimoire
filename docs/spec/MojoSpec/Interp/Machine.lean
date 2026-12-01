@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The machine: readable blocks" =>
 
-:::moduleDocs (fingerprint := "8245598095297354006")
+:::moduleDocs (fingerprint := "11424584789337060991")
 :::
 
 :::readable MojoGrimoire.Interp.Ref MojoGrimoire.Interp.Binding MojoGrimoire.Interp.Env (fingerprint := "10228878087589298434")
@@ -26,17 +26,19 @@ what it names. The variables in scope are listed innermost first.
 
 :::readable MojoGrimoire.Interp.RunError MojoGrimoire.Interp.Result MojoGrimoire.Interp.Signal (fingerprint := "12799556844993829968")
 *Definition: how evaluation stops.* A run stops early when it runs out of
-fuel or indexes a list out of its bounds. It is stuck,
-with a description, in a state that a program the checker accepts never
-reaches. A call gives back a value, or a reference when its function has
-an origin; a `return` carries it to the call.
+fuel, when its calls nest deeper than it allows, which is also
+`outOfFuel` (#246), or when it indexes a list out of its bounds. It is
+stuck, with a description, in a state that a program the checker accepts
+never reaches. A call gives back a value, or a reference when its function
+has an origin; a `return` carries it to the call.
 :::
 
-:::readable MojoGrimoire.Interp.Machine MojoGrimoire.Interp.EvalM MojoGrimoire.Interp.fail MojoGrimoire.Interp.stuck (fingerprint := "16235257191554833053")
+:::readable MojoGrimoire.Interp.Machine MojoGrimoire.Interp.EvalM MojoGrimoire.Interp.fail MojoGrimoire.Interp.stuck (fingerprint := "7665147673623912962")
 *Definition: the machine.* The machine holds the store, an array of values
-indexed by location, and the lines printed so far. Evaluation updates it,
-and may stop with a signal; the machine is kept when it does, so a failed
-run still shows what it printed.
+indexed by location, the lines printed so far, and how many more levels
+the function bodies under way may nest. Evaluation updates it, and may
+stop with a signal; the machine is kept when it does, so a failed run
+still shows what it printed.
 :::
 
 :::readable MojoGrimoire.Interp.take (fingerprint := "7253996121591754848")
@@ -44,7 +46,21 @@ run still shows what it printed.
 its blank in its place.
 :::
 
-:::readable MojoGrimoire.Interp.alloc MojoGrimoire.Interp.readRef MojoGrimoire.Interp.writeRef MojoGrimoire.Interp.emit (fingerprint := "4113611147714244786")
+:::readable MojoGrimoire.Interp.placeNesting MojoGrimoire.Interp.exprNesting MojoGrimoire.Interp.exprsNesting MojoGrimoire.Interp.placesNesting MojoGrimoire.Interp.stmtNesting MojoGrimoire.Interp.stmtsNesting MojoGrimoire.Interp.bodyDepth MojoGrimoire.Interp.enterBody MojoGrimoire.Interp.leaveBody (fingerprint := "17427654931091056643")
+*Definition: the depth of calls.* The interpreter runs a call on the
+native stack of its executable, and a body under way holds more of it the
+more deeply the call it makes is nested in its syntax. So a place, an
+expression or a statement nests one level more than the deepest of its
+parts, a variable or a literal is one level, and a body counts one level
+more than its deepest statement. Each function body, a call's, `main`'s or
+a `__deinit__`'s, takes its levels from the machine when it begins and
+gives them back when it ends; a body that would take more levels than are
+left stops the run with `outOfFuel`, so that a recursion too deep for the
+native stack ends with a defined result. The human ruled on 2026-11-30 to
+cap the depth of calls so (#246).
+:::
+
+:::readable MojoGrimoire.Interp.alloc MojoGrimoire.Interp.readRef MojoGrimoire.Interp.writeRef MojoGrimoire.Interp.emit (fingerprint := "2040866529731932672")
 *Definition: the store.* A new location is added at the end of the store
 and never reused. Reading and writing a reference reads and replaces the
 part of its location's value that its path names. Adding and writing
