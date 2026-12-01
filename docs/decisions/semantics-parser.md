@@ -117,10 +117,12 @@ is a call into other forms. The program is outside the subset wherever the
 construct stands, whatever other error it has; a syntax error anywhere
 comes first. The driver prints `outside the subset: line N: MESSAGE` on
 standard error and exits with 3. `N` is the line where the statement that
-holds the first construct in the order of the file starts, and `MESSAGE`
+holds the first construct in the order of the file starts, or for an
+overload the line of the `def` that repeats the name, and `MESSAGE`
 names the construct: `` a string literal outside `print` ``,
-`` a call of `range` outside `List[T](...)` ``, `` a `break` statement ``
-or `` a `continue` statement ``.
+`` a call of `range` outside `List[T](...)` ``, `` a `break` statement ``,
+`` a `continue` statement ``, `` the function `f` used as a value ``,
+`` an overloaded function `f` `` or `` an overloaded method `S.m` ``.
 
 The excluded constructs, each temporary:
 
@@ -153,6 +155,36 @@ The excluded constructs, each temporary:
   method's name in a struct and the name after `.` may be either word, or
   any other keyword, as in the compiler (#278). Supporting the two
   statements is #276.
+- A function of the program used as a value: any use of its name but a
+  call of it, such as `var x = f`, `print(f)`, `[f, f]`, `f == f`,
+  `g(f)`, `return f`, `f.x`, or `f = 5`, which the compiler rejects since
+  the function is no place. A variable or a parameter of its name hides
+  it for the rest of its block, and a field or a method of its name is no
+  use of it. Names of the standard library, of structs and of methods are
+  not covered: the compiler rejects them as values. The human ruled on
+  2026-11-30 (#197) that functions as values exit 3 for now (#409);
+  supporting them is #418.
+- Two functions, or two methods of one struct, initializers included, of
+  one name that the compiler takes as overloads, by the same ruling
+  (#408); supporting them is #417. The compiler takes two declarations of one
+  name as overloads unless their parameters, but `out` ones, match in
+  order, in type, with `Self` as its struct, and in the kind of their
+  convention: `imm` and `mut` are one kind, `var` and `deinit` another,
+  and `ref` a third. The names of the parameters and the results are not
+  compared, so `def f(a: Int) -> Int` and `def f(b: Int) -> Bool` match.
+  A match is a redefinition ("redefinition of function 'f' with identical
+  signature", "cannot overload on return type", "cannot overload on
+  argument conventions"), and the name keeps the checker's `duplicate`,
+  whose class is #319's. A free `main` takes no overloads, nor a name that
+  is also a struct's, or a field's of the method's struct; the compiler
+  rejects those too, and the checker keeps its class. An `out` parameter
+  other than the `self` of `__init__` is compared as a result, by rules
+  the probes have not settled: `def f() -> S` and `def f(out r: S)` are
+  overloads, `def m(self) -> Int` and `def m(self, out r: Int)` are not.
+  A name with such a declaration keeps the checker's error until a ruling
+  settles it (#417). A second `__init__` or `__deinit__` of one signature
+  replaces the first in the parser, so the model runs it where the
+  compiler rejects it (#419).
 
 Constructs that the checker still rejects with a class where the compiler
 accepts them, and that no ruling puts outside the subset, are not

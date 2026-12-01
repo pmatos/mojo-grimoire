@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Statements and declarations: readable blocks" =>
 
-:::moduleDocs (fingerprint := "9998590748466587500")
+:::moduleDocs (fingerprint := "12848319881848119110")
 :::
 
 :::readable MojoGrimoire.Parse.augOps MojoGrimoire.Parse.augCallee MojoGrimoire.Parse.exprStmt (fingerprint := "10466851165274512682")
@@ -55,7 +55,7 @@ statement's on the line of its block's `:` included, each statement
 before the statements it holds.
 :::
 
-:::readable MojoGrimoire.Parse.conv MojoGrimoire.Parse.params MojoGrimoire.Parse.originNames MojoGrimoire.Parse.funDecl (fingerprint := "16356271122745881202")
+:::readable MojoGrimoire.Parse.conv MojoGrimoire.Parse.params MojoGrimoire.Parse.originNames MojoGrimoire.Parse.funDecl (fingerprint := "9746674304875571102")
 *Definition: functions.*
 
 $$`\begin{array}{lcl}
@@ -76,10 +76,11 @@ errors. A result `ref [a, b] T` is a reference with the origins of the
 parameters named; it names at least one. A method's name may be a
 keyword, as in the compiler, and a function's may not (`memberName`,
 #268, #278). Each function is recorded with the lines where the
-statements of its body start.
+statements of its body start, and with the struct it belongs to and the
+line of its `def`, for the check of overloads (#408).
 :::
 
-:::readable MojoGrimoire.Parse.conformances MojoGrimoire.Parse.PState.deinitScope MojoGrimoire.Parse.members MojoGrimoire.Parse.structDecl (fingerprint := "4637067641820776598")
+:::readable MojoGrimoire.Parse.conformances MojoGrimoire.Parse.PState.deinitScope MojoGrimoire.Parse.members MojoGrimoire.Parse.structDecl (fingerprint := "17080866921129389058")
 *Definition: structs.*
 
 $$`\begin{array}{lcl}
@@ -100,12 +101,13 @@ and each method where it stands, and a second `__init__` or `__deinit__`,
 which replaces the first, where it stands.
 :::
 
-:::readable MojoGrimoire.Parse.addStruct MojoGrimoire.Parse.addFun MojoGrimoire.Parse.decls MojoGrimoire.Parse.parseLines MojoGrimoire.Parse.parseRaw (fingerprint := "3743957077990004232")
+:::readable MojoGrimoire.Parse.addStruct MojoGrimoire.Parse.addFun MojoGrimoire.Parse.decls MojoGrimoire.Parse.parseLines MojoGrimoire.Parse.parseRaw (fingerprint := "1756806551337176314")
 *Definition: programs.* A program is a sequence of structs and functions,
 in any order, which the parser records in the program's order of
 declarations, each struct with the order of its members (#96). The only decorator is `@fieldwise_init`. The parser is given
 ten times the number of tokens, plus a hundred, as fuel, which is more than
 any program spends. `parseLines` also gives every function, method,
 initializer and destructor in the order of the file, with the lines of its
-statements.
+statements, and each declaration, a replaced `__init__` or `__deinit__`
+included, with its struct and the line of its `def`.
 :::

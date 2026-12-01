@@ -13,10 +13,10 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The parser's monad: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10763513246733507314")
+:::moduleDocs (fingerprint := "15021349544152021456")
 :::
 
-:::readable MojoGrimoire.Parse.PState MojoGrimoire.Parse.P MojoGrimoire.Parse.peek MojoGrimoire.Parse.peek2 MojoGrimoire.Parse.curLine MojoGrimoire.Parse.markStmt MojoGrimoire.Parse.fail MojoGrimoire.Parse.next (fingerprint := "2346832099094864449")
+:::readable MojoGrimoire.Parse.Declared MojoGrimoire.Parse.PState MojoGrimoire.Parse.P MojoGrimoire.Parse.peek MojoGrimoire.Parse.peek2 MojoGrimoire.Parse.curLine MojoGrimoire.Parse.markStmt MojoGrimoire.Parse.fail MojoGrimoire.Parse.next (fingerprint := "7964045359047112439")
 *Definition: the parser's monad.* A parser holds the tokens left to read
 and may fail with a syntax error. It can look at the next token and the one
 after it, and read the next token. A failure is reported at the line of
@@ -24,7 +24,9 @@ the next token, the one the parser stopped at, or at line 0 when no token
 is left. It also records the line of the next token where a statement
 starts (`markStmt`), and each function it has read with the lines of its
 statements, from which the check of the constructs outside the subset
-reports a line (#180).
+reports a line (#180). It records each function declared too, with the
+struct whose member it is and the line of its `def` (`Declared`), from
+which that check finds overloads (#408).
 :::
 
 :::readable MojoGrimoire.Parse.atSym MojoGrimoire.Parse.atKw MojoGrimoire.Parse.acceptSym MojoGrimoire.Parse.acceptKw MojoGrimoire.Parse.expectSym MojoGrimoire.Parse.expectKw MojoGrimoire.Parse.expectNewline MojoGrimoire.Parse.skipNewlines (fingerprint := "2010067557158458911")

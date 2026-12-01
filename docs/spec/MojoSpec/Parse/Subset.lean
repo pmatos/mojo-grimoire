@@ -13,18 +13,28 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Constructs outside the subset: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15923306411380228944")
+:::moduleDocs (fingerprint := "3238262298591387725")
 :::
 
-:::readable MojoGrimoire.Parse.Outside MojoGrimoire.Parse.ReadError MojoGrimoire.Parse.outsideString MojoGrimoire.Parse.outsideRange MojoGrimoire.Parse.outsideLoopExit MojoGrimoire.Parse.loopExit (pin := MojoGrimoire.Parse.loopExits) (fingerprint := "12198467578375226299")
+:::readable MojoGrimoire.Parse.Outside MojoGrimoire.Parse.ReadError MojoGrimoire.Parse.outsideString MojoGrimoire.Parse.outsideRange MojoGrimoire.Parse.outsideLoopExit MojoGrimoire.Parse.outsideFunValue MojoGrimoire.Parse.outsideOverload MojoGrimoire.Parse.loopExit (pin := MojoGrimoire.Parse.loopExits) (fingerprint := "12388797458169296585")
 *Definition: constructs outside the subset.* A construct outside the
 subset is reported with the line where the statement that holds it starts
 and what it is: a string literal outside `print`, a call of `range`
-outside $`\mathsf{List}[T](\ldots)`, or a $`\mathsf{break}` or
+outside $`\mathsf{List}[T](\ldots)`, a $`\mathsf{break}` or
 $`\mathsf{continue}` statement (#268), which the parser reads as a call
-with no arguments of a callee of that name (`loopExit`). The text of a
+with no arguments of a callee of that name (`loopExit`), a function of
+the program used as a value (#409), or an overloaded function or method
+(#408), the last two by the ruling of 2026-11-30 on #197. The text of a
 file is no program of the subset when it has a syntax error or such a
 construct.
+:::
+
+:::readable MojoGrimoire.Parse.funValue (fingerprint := "8318866092176132597")
+*Definition: a function as a value.* A name that no variable or
+parameter in scope hides, and that a function of the program has, is that
+function used as a value wherever it is the root of a place, also as the
+target of an assignment, which the compiler rejects since a function is no
+place. A call of the function is no such use.
 :::
 
 :::readable MojoGrimoire.Parse.stdRange (fingerprint := "12363406301872528563")
@@ -34,11 +44,12 @@ struct or function of the program, is named `range` (#176); the second
 half is the checker's own test, `builtinRange`.
 :::
 
-:::readable MojoGrimoire.Parse.Place.outside MojoGrimoire.Parse.Expr.outside MojoGrimoire.Parse.Expr.listOutside (fingerprint := "5740984364388510973")
+:::readable MojoGrimoire.Parse.Place.outside MojoGrimoire.Parse.Expr.outside MojoGrimoire.Parse.Expr.listOutside (fingerprint := "4101325789503330670")
 *Definition: constructs in an expression.* The first construct outside
 the subset in an expression, in the order of its text, is a string
-literal, or a call of the standard library's `range`, at any depth, also
-in the index of a place. The one argument of
+literal, a call of the standard library's `range`, or a function of the
+program used as the root of a place, at any depth, also in the index of
+a place. The one argument of
 $`\mathsf{List}[T](\mathsf{range}(\ldots))` is the call of `range` that
 the subset takes, whose own arguments are checked.
 :::
@@ -56,13 +67,30 @@ call of it (#244). A $`\mathsf{break}` or $`\mathsf{continue}`
 statement is outside the subset wherever it stands.
 :::
 
-:::readable MojoGrimoire.Parse.FunDecl.outside MojoGrimoire.Parse.outsideSubset MojoGrimoire.Parse.parseSubset (fingerprint := "7885277836923273557")
+:::readable MojoGrimoire.Parse.overloadKind MojoGrimoire.Parse.Declared.signature MojoGrimoire.Parse.Declared.outResult MojoGrimoire.Parse.Declared.sameName MojoGrimoire.Parse.allDistinct MojoGrimoire.Parse.overloads MojoGrimoire.Parse.overloadOutside (fingerprint := "14710676620545085501")
+*Definition: overloads.* Two declarations of one name, two free
+functions or two methods of one struct, match when their parameters but
+the `out` ones match in order, in type, with `Self` as the struct, and in
+the kind of their convention: `imm` and `mut` are one kind, `var` and
+`deinit` another, and `ref` a third. The compiler rejects a match as a
+redefinition, whatever the names and the results, and the checker keeps
+`duplicate`. The declarations of a name are overloads when no two match,
+none has an `out` parameter but the `self` of `__init__`, which the
+compiler compares as a result by rules not yet settled, and the name is
+no free `main`, no struct's and no field's of the method's struct. The
+first overload is the declaration, in the order of the file, that repeats
+such a name, reported at the line of its `def`.
+:::
+
+:::readable MojoGrimoire.Parse.FunDecl.outside MojoGrimoire.Parse.outsideSubset MojoGrimoire.Parse.Outside.first MojoGrimoire.Parse.parseSubset (fingerprint := "13334743645052566537")
 *Definition: constructs in a program.* The functions, methods,
 initializers and destructors are walked in the order of the file, each
 with its parameters in scope, and the first construct is reported at the
 line that the parser recorded for its statement. `parseSubset` parses a
-file, fails with its syntax error or its first construct outside the
-subset, and otherwise gives the program that `parse` gives. The driver
+file, fails with its syntax error or the first construct outside the
+subset, an overload or one in a body, whichever comes first in the file,
+the overload on a tie, and otherwise gives the program that `parse`
+gives. The driver
 reports the construct as `outside the subset: line N: MESSAGE`, with
 exit 3 (#180).
 :::
