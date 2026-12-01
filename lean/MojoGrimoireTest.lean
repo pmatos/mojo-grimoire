@@ -62,4 +62,6 @@ import MojoGrimoireTest.Parse.HiddenTypes
 import MojoGrimoireTest.Parse.Subset
 import MojoGrimoireTest.Parse.UserPrint
 import MojoGrimoireTest.Parse.DeclOrder
+import MojoGrimoireTest.Parse.CopyArgs
+import MojoGrimoireTest.Parse.PreludeTargets
 import MojoGrimoireCli
