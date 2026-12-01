@@ -73,4 +73,14 @@ private def bi : List String :=
     "    print(not s)"]))).toOption.map (run · 100000)) matches
   some (.rejected ⟨"main", .typeMismatch ..⟩)
 
+-- Not yet: a constant test that an integer literal gives, which the
+-- compiler folds, and code it makes dead is no use of what it names: the
+-- pin destroys a value used only there earlier than the model (#346). The
+-- model keeps the `typeMismatch` it gave before #187, unless the dead
+-- operand is a literal.
+#guard runMain ["var r = 1 or len(xs)"] matches some (.rejected ⟨"main", .typeMismatch ..⟩)
+#guard runMain ["var r = True or len(xs)"] matches some (.rejected ⟨"main", .typeMismatch ..⟩)
+#guard runMain ["if 0:", "    print(len(xs))"] matches some (.rejected ⟨"main", .typeMismatch ..⟩)
+#guard runMain ["print(1 or 2, 0 or x, not 0)"] == some (.finished ["1 2 True"])
+
 end MojoGrimoireTest.Parse.Truth

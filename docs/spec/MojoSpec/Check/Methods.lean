@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Methods: readable blocks" =>
 
-:::moduleDocs (fingerprint := "12774285506724594430")
+:::moduleDocs (fingerprint := "14672086634084118568")
 :::
 
 :::readable MojoGrimoire.Check.binaryMethod MojoGrimoire.Check.reflectedMethod MojoGrimoire.Check.unaryMethod (fingerprint := "7779408371689214238")
@@ -49,6 +49,19 @@ of a list or an array, which an index calls. Their misfits are
 an ordinary call does. An integer literal, or an expression made only of
 them, negation and arithmetic, has the type `IntLiteral`, whose operators
 have several overloads too.
+:::
+
+:::readable MojoGrimoire.Check.constTest MojoGrimoire.Check.deadRight (fingerprint := "8795380715183042121")
+*Definition: constant tests.* A $`\mathsf{Bool}` literal, an integer
+literal expression, and $`\mathsf{not}` or $`\mathsf{truth}` of one, is a
+constant test, whose truth value the compiler knows, and which it folds:
+code that it makes dead is no use of what it names, so a value used only
+there dies earlier than the model destroys it (#346). The right operand of
+$`\mathsf{and}` or $`\mathsf{or}` is dead when the left one is a constant
+test that decides; beside an integer literal on the left, or a
+$`\mathsf{Bool}` literal beside an $`\mathsf{Int}` or a list that
+inference tests, and unless it is a literal itself, the model keeps the
+`typeMismatch` it gave before #187 (`deadRight`).
 :::
 
 :::readable MojoGrimoire.Check.operandTy MojoGrimoire.Check.operandTy.formTy MojoGrimoire.Check.operandTy.sameTy (fingerprint := "14269241787195997807")

@@ -177,7 +177,9 @@ the operation is typed, what a literal operand reads late
 when tested. The left operand of `and` and `or` is tested before the
 right one is checked (`leftTest`); the test of a struct operand on the
 right whose `__bool__` returns no `Bool` lacks `__mlir_bool__`
-(`testOperand`). -/
+(`testOperand`). A right operand that a constant test on the left makes
+dead beside an `Int` or a list keeps the `typeMismatch` it had before
+#187 (`deadRight`, #346). -/
 def checkedBinaryTy (prog : Program) (op : BinOp) (a b : Expr) (ta tb : Ty) (ka kb : Nat) :
     CheckM Ty := do
   unless op == .and || op == .or do
@@ -186,6 +188,7 @@ def checkedBinaryTy (prog : Program) (op : BinOp) (a b : Expr) (ta tb : Ty) (ka 
     recheckLiterals prog [a, b] [ka, kb]
     return t
   if let some (s, e) := boolTest b then testOperand prog s e false none
+  if deadRight (op == .or) a b then throw (CheckError.typeMismatch .bool .int)
   lift (methodBinaryTy prog op ta tb)
 
 /-- Whether the comparison `op` of `a` and `b` has, on the left, a literal

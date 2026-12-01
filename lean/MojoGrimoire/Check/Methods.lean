@@ -118,6 +118,29 @@ def intLiteral : Expr → Bool
   | .binary op a b => op.arith.isSome && intLiteral a && intLiteral b
   | _ => false
 
+/-- The truth value of `e` when it is a constant test, and whether an
+integer literal gives it: a `Bool` literal, an integer literal
+expression (`intLiteral`), or `not` or `truth` of one. The compiler
+folds such a test, and code that it makes dead is no use of what it
+names: a value used only there dies earlier than the model destroys it
+(#346). The model keeps the `typeMismatch` it gave before #187 where an
+`Int` or a list makes code dead (`deadRight`, `MojoGrimoire.Check.checkCond`). -/
+def constTest : Expr → Option (Bool × Bool)
+  | .bool b => some (b, false)
+  | .unary .not a => (constTest a).map fun (v, i) => (!v, i)
+  | .unary .truth a => constTest a
+  | e => if intLiteral e then (constInt e).map fun k => (k != 0, true) else none
+
+/-- Whether the right operand `b` of `and` or `or` (`isOr`) is dead code
+that the left operand `a`, a constant test (`constTest`), makes, beside
+an `Int` or a list: an integer literal on the left, or a `Bool` literal
+beside an `Int` or a list that inference tests. A literal on the right
+uses nothing. -/
+def deadRight (isOr : Bool) (a b : Expr) : Bool :=
+  match constTest a with
+  | some (v, fromInt) => v == isOr && (fromInt || b matches .unary .truth _) && (constTest b).isNone
+  | none => false
+
 /-- The type of the operand `e`, found from its form and from the types
 of the places it names, without checking or reading it; `none` when that
 does not give it, or fails. A call of the built-in `len`, which nothing
