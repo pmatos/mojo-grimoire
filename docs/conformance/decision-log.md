@@ -352,7 +352,7 @@ Each move of the Mojo pin gets an entry below.
 - Date: 2026-12-01
 - Mojo release and commit: nightly 1.3.0.dev2026111905 (D-0007)
 - Program: none in the suite; the reproducer is on
-  [the detail page](decision-log-d0015.md#compiler).
+  [the detail page](decision-log-d0015.md#programs).
 - Compiler: when the body assigns `a` and only the loop test reads it,
   each new value is destroyed right after the assignment and again after
   the body, at the default level and `-O0`
