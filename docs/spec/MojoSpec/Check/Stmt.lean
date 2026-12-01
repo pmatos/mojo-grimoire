@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Statements: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10685028717292538743")
+:::moduleDocs (fingerprint := "7576467147615087374")
 :::
 
 :::readable MojoGrimoire.Check.checkExpr (fingerprint := "17693701935998565066")
@@ -74,7 +74,7 @@ function owns it, as Mojo does; any other returned expression is checked as
 an expression, so a place is copied implicitly.
 :::
 
-:::readable MojoGrimoire.Check.checkSimple (fingerprint := "5290595758131210029")
+:::readable MojoGrimoire.Check.checkSimple (fingerprint := "10694812759199977652")
 *Rule: statements.* A statement that holds no block is checked so; an
 `if` and a loop are checked by the rule of blocks, in the next section.
 
@@ -93,6 +93,11 @@ an expression, so a place is copied implicitly.
 * $`\mathsf{ref}~x = e` binds $`x` to a reference, as the next section
   says; $`x` may not hide a variable in scope either, and the own
   expression of $`e` is typed before that is reported (`valueOwn`, #134);
+* $`x = e`, and $`x \mathrel{op}= e`, which inference reads so, where
+  $`x` is a name of the standard library's prelude (`builtinName`) and no
+  variable in scope has that name, is $`\mathsf{immutablePlace}` before
+  anything else, its value included: the compiler finds the library's
+  declaration, which may not change (#411);
 * $`p = e` where $`p` holds a subscript of a struct that has a setter
   and no getter is $`\mathsf{missingMethod}`, before anything else
   but the errors of the subscript's receiver (`rejectSetterOnly`, #296);

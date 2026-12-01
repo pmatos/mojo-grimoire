@@ -13,10 +13,10 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "References: readable blocks" =>
 
-:::moduleDocs (fingerprint := "12425645109394315958")
+:::moduleDocs (fingerprint := "5294966894249531780")
 :::
 
-:::readable MojoGrimoire.Check.refTarget (pin := MojoGrimoire.Check.structMisfit) (fingerprint := "1175655084865227464")
+:::readable MojoGrimoire.Check.refTarget (pin := MojoGrimoire.Check.structMisfit) (fingerprint := "15467327770980250026")
 *Rule: what a reference names.* $`\mathsf{ref}~x = e` needs $`e` to be a
 place, which must be initialized, or a call or a method call whose
 signature returns a reference. A place gives a reference to itself, or
@@ -31,7 +31,10 @@ inference from an operator such as `1 + u` or `-u`, which is
 `arityMismatch` before the missing origin (#231). So is a method call
 whose receiver's type lacks the method, which reports
 $`\mathsf{unknownAttribute}`, or $`\mathsf{missingMethod}` of `__call__`
-for a call of a field (#196), before the missing origin. An `and`, `or` or
+for a call of a field (#196), before the missing origin, and a method
+call with another number of arguments than its signature takes, such as
+$`xs.\mathtt{copy}(1)`, which reports its arguments' errors and then the
+misfit (#410). An `and`, `or` or
 `not` is no call, so a `ref` binding of one whose operand's `__bool__`
 has the wrong number of operands is still `notAReference`, where the pin
 reports the count first (#231).

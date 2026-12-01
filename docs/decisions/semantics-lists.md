@@ -15,7 +15,11 @@ Lists, `List[T]`, follow the rules of
 - Two places that go through elements of the same list overlap for
   argument exclusivity, whatever their indices.
 - A list is copied only explicitly, with `.copy()`, and only when its
-  elements can be copied.
+  elements can be copied. `copy` takes no argument: `xs.copy(e)` is
+  `arityMismatch` once `e` is typed, as the compiler reports "unexpected
+  argument", whatever the elements, and so it is on an array, an `Int`, a
+  `Bool` and a struct that can be copied. A struct that cannot be copied
+  has no `copy`, `notCopyable` (#410).
 - The only methods modelled are `append`, `pop()`, `pop(i)` and the
   built-in `len`, which a function named `len` hides (#40), and a variable
   or a parameter in scope too (#176), which calls its struct's `__call__`
@@ -161,7 +165,7 @@ here (#27).
   an empty literal, passed where no list, array or `Int` is expected,
   does not fit: `typeMismatch` for a parameter, `noMatchingInit` for an
   initializer (#341).
-- An array has no methods; two arrays compare
+- An array has no methods but `copy`; two arrays compare
   ([semantics-comparisons.md](semantics-comparisons.md#comparisons-of-arrays-and-lists)).
   `len` and indexing work as on a list. At run time an array is a list
   value whose length is its size `N`.
