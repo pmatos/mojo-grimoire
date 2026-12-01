@@ -172,19 +172,25 @@ def builtinPrint (prog : Program) : Bool :=
 
 /-- The names of the standard library's prelude that an assignment without
 `var` may not take as its target, as the pinned compiler says,
-"expression must be mutable in assignment" (#411): the functions `len`,
-`print`, `range`, `abs`, `min`, `max` and `pow`, the types `Int`, `Bool`,
-`None`, `NoneType` and `Array`, and the traits that a struct may declare.
+"expression must be mutable in assignment" (#411): the names the model
+knows, the functions `len`, `print` and `range`, the types `Int`, `Bool`,
+`None`, `NoneType` and `Array`, and the traits that a struct may declare;
+the functions `abs` and `min`, which #243 brings in, `max` and `pow`; and
+`StringLiteral` and `Writable`, each probed on the compiler. Another name
+of the prelude keeps `unknownVariable` until it is probed and added.
 `String` is outside the subset (#243), and so is `List = e`, as the parser
-reads `List` as a type. Another name is the compiler's "implicit
-declaration", which has no class. -/
+reads `List` as a type. A name of no declaration is the compiler's
+"implicit declaration", which has no class. -/
 def preludeNames : List Name :=
   ["len", "print", "range", "abs", "min", "max", "pow", "Int", "Bool", "None", "NoneType",
-   "Array", "Copyable", "Movable", "ImplicitlyCopyable", "TrivialRegisterPassable"]
+   "Array", "Copyable", "Movable", "ImplicitlyCopyable", "TrivialRegisterPassable",
+   "StringLiteral", "Writable"]
 
 /-- Whether the name `x` is one of the standard library's prelude
 (`preludeNames`) that the program does not hide with a struct or a function
-of its own, which the parser leaves for #409. The checker also needs that no
+of its own: an assignment to a function of the program is #409's, and one
+to a struct of the program, whatever its name, keeps `unknownVariable`,
+where the compiler says `immutablePlace`. The checker also needs that no
 variable in scope has that name. -/
 def builtinName (prog : Program) (x : Name) : Bool :=
   preludeNames.contains x && (findStruct prog x).isNone && (findFun prog x).isNone

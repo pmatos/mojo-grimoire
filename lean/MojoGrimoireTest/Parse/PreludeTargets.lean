@@ -67,6 +67,7 @@ private def prints (ls out : List String) : Bool :=
 -- `unknownVariable`.
 #guard rejects ["y = 5"] (.unknownVariable "y")
 #guard rejects ["String = 5"] (.unknownVariable "String")
+#guard rejects ["InlineArray = 5"] (.unknownVariable "InlineArray")
 -- A function of the program's own of that name keeps its earlier verdict,
 -- whose ruling is pending (#409); the compiler says `immutablePlace`.
 #guard rejectsIn (["def len() -> Int:", "    return 3"] ++ mainOf ["len = 5"])

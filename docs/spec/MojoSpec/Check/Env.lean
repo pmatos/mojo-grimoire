@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The program's tables: readable blocks" =>
 
-:::moduleDocs (fingerprint := "6561009506194988837")
+:::moduleDocs (fingerprint := "1922667339471770073")
 :::
 
 :::readable MojoGrimoire.Check.findStruct MojoGrimoire.Check.findFun MojoGrimoire.Check.fieldTy MojoGrimoire.Check.findMethod MojoGrimoire.Check.fieldOf MojoGrimoire.Check.fieldNames (fingerprint := "5447607349216654076")
@@ -109,18 +109,23 @@ or a function of that name hides it, as one named `range` hides `range`,
 and inference makes the statement a call of it (#244).
 :::
 
-:::readable MojoGrimoire.Check.preludeNames MojoGrimoire.Check.builtinName (fingerprint := "17377483855371684305")
+:::readable MojoGrimoire.Check.preludeNames MojoGrimoire.Check.builtinName (fingerprint := "8082726105085120709")
 *Definition: names of the prelude.* An assignment without `var` whose
 target is a name of the standard library's prelude, with no variable in
 scope of that name, assigns the library's declaration, which may not
 change: the compiler reports "expression must be mutable" (#411). The
-names are the functions `len`, `print`, `range`, `abs`, `min`, `max` and
-`pow`; the types `Int`, `Bool`, `None`, `NoneType` and `Array`; and the
+names are those the model knows, the functions `len`, `print` and
+`range`, the types `Int`, `Bool`, `None`, `NoneType` and `Array`, and the
 traits `Copyable`, `Movable`, `ImplicitlyCopyable` and
-`TrivialRegisterPassable`. A struct or a function of the program of that
-name hides it. `String` is outside the subset (#243), and the parser reads
-`List` as a type, so `List = e` is too. Any other name is the compiler's
-"implicit declaration", which has no class.
+`TrivialRegisterPassable`; the functions `abs` and `min`, which #243
+brings in, `max` and `pow`; and `StringLiteral` and `Writable`, each
+probed on the compiler. Another name of the prelude keeps
+`unknownVariable` until it is probed and added. A struct or a function of the program of that name
+hides it: an assignment to a function of the program is #409's, and one to
+a struct of the program keeps `unknownVariable`. `String` is outside the
+subset (#243), and the parser reads `List` as a type, so `List = e` is
+too. A name of no declaration is the compiler's "implicit declaration",
+which has no class.
 :::
 
 :::readable MojoGrimoire.Check.builtinRange MojoGrimoire.Check.rangeParams (fingerprint := "3464469792870554795")

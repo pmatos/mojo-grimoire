@@ -160,16 +160,17 @@ two disagree, the model follows the compiler.
 - An assignment without `var`, `x = e` or `x op= e`, to a name of the
   standard library's prelude that no variable or parameter in scope has
   is `immutablePlace`, before its value is typed, as the compiler reports
-  "expression must be mutable" (#411). The names, `preludeNames`, are the
-  ones the model knows and the functions that #243 brings in: `len`,
-  `print`, `range`, `abs`, `min`, `max`, `pow`, `Int`, `Bool`, `None`,
-  `NoneType`, `Array`, `Copyable`, `Movable`, `ImplicitlyCopyable` and
-  `TrivialRegisterPassable`; the pin says the same of each.
-  `String` is left out, as #243 put it outside the subset, and `List = e`
-  is outside it too, since the parser reads `List` as a type. Any other
-  name keeps `unknownVariable`, as the compiler's "implicit declaration"
-  has no class. So does a name the program declares as a function or a
-  struct, which #409 decides.
+  "expression must be mutable" (#411). The names, `preludeNames`, are
+  those the model knows (`len`, `print`, `range`, `Int`, `Bool`, `None`,
+  `NoneType`, `Array`, `Copyable`, `Movable`, `ImplicitlyCopyable`,
+  `TrivialRegisterPassable`), `abs` and `min`, which #243 brings in,
+  `max`, `pow`, `StringLiteral` and `Writable`; the pin says the same of
+  each. Another name of the prelude keeps `unknownVariable` until it is
+  probed and added, and `String` too, as #243 put it outside the subset. `List = e` exits 3,
+  since the parser reads `List` as a type. A name of no declaration keeps
+  `unknownVariable`, as the compiler's "implicit declaration" has no
+  class. So does a function of the program (#409) and a struct of the
+  program, whatever its name, where the pin says `immutablePlace`.
 - A struct variable declared without a value may be built field by field
   (#51). Mojo never counts such a struct, or a part built so, as
   initialized whole, even once every field is assigned: using it whole is
