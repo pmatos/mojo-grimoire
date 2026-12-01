@@ -157,6 +157,19 @@ two disagree, the model follows the compiler.
   call, a subscript or a field of a temporary, such as `A(1).bump()` or
   `bump(In(3).n)`, is outside the subset (#206), and the pin reports it
   `immutablePlace` too.
+- An assignment without `var`, `x = e` or `x op= e`, to a name of the
+  standard library's prelude that no variable or parameter in scope has
+  is `immutablePlace`, before its value is typed, as the compiler reports
+  "expression must be mutable" (#411). The names, `preludeNames`, are the
+  ones the model knows and the functions that #243 brings in: `len`,
+  `print`, `range`, `abs`, `min`, `max`, `pow`, `Int`, `Bool`, `None`,
+  `NoneType`, `Array`, `Copyable`, `Movable`, `ImplicitlyCopyable` and
+  `TrivialRegisterPassable`; the pin says the same of each.
+  `String` is left out, as #243 put it outside the subset, and `List = e`
+  is outside it too, since the parser reads `List` as a type. Any other
+  name keeps `unknownVariable`, as the compiler's "implicit declaration"
+  has no class. So does a name the program declares as a function or a
+  struct, which #409 decides.
 - A struct variable declared without a value may be built field by field
   (#51). Mojo never counts such a struct, or a part built so, as
   initialized whole, even once every field is assigned: using it whole is

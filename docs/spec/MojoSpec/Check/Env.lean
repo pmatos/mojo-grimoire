@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The program's tables: readable blocks" =>
 
-:::moduleDocs (fingerprint := "5541087556230975750")
+:::moduleDocs (fingerprint := "6561009506194988837")
 :::
 
 :::readable MojoGrimoire.Check.findStruct MojoGrimoire.Check.findFun MojoGrimoire.Check.fieldTy MojoGrimoire.Check.findMethod MojoGrimoire.Check.fieldOf MojoGrimoire.Check.fieldNames (fingerprint := "5447607349216654076")
@@ -71,7 +71,7 @@ operation is evaluated, when it calls the getter. With no setter the
 subscript is a value, and the getter is called in order.
 :::
 
-:::readable MojoGrimoire.Check.callSig MojoGrimoire.Check.methodSig (fingerprint := "11405014974626582237")
+:::readable MojoGrimoire.Check.callSig MojoGrimoire.Check.methodSig (fingerprint := "4870066876738664203")
 *Definition: the signature of a call.* $`f(e^*)` constructs the struct
 $`f`, when the program declares one, with the parameters of its `__init__`
 after `self`, or with one `var` parameter per field if it is
@@ -82,11 +82,23 @@ method is `missingMethod`: inference makes one only of $`p \mathrel{+}= e`
 on a struct that lacks `__iadd__`. `len` has no signature, since it takes a list or an
 array of any type, or an $`\mathsf{Int}`. $`p.m(e^*)` calls a method of the type of $`p`: one of
 a list's methods, or a method of a struct, whose `self` takes $`p`; a
-method of a struct with no parameter at all is rejected. An array has no
-methods, nor does any other type: a method that the type lacks is an
-unknown attribute of the type, as a missing field is, named with the
-type's name. Inference, the checker and
-elaboration all read the signatures of calls here.
+method of a struct with no parameter at all is rejected. Every type that
+can be copied has `copy`, which takes `self` `read` and nothing else: a
+list and an array whatever their elements, $`\mathsf{Int}`, $`\mathsf{Bool}`
+and a struct that declares no method and no field of that name. The parser
+reads $`p.\mathtt{copy}()` as a copy, so a call of the method has
+arguments, which the checker reports as `arityMismatch` once it has typed
+them, as the compiler does (#410). A struct that cannot be copied has no
+`copy`: `notCopyable`. An array has no other methods, nor does any other
+type: a method that the type lacks, and `copy` on `None`, is an unknown
+attribute of the type, as a missing field is, named with the type's name.
+Inference, the checker and elaboration all read the signatures of calls
+here.
+:::
+
+:::readable MojoGrimoire.Check.copySig (fingerprint := "2490878541917124696")
+*Definition: the signature of copy.* The method `copy` of a value of type
+$`t` takes its receiver `read` and gives a $`t`; it takes nothing else.
 :::
 
 :::readable MojoGrimoire.Check.builtinPrint (fingerprint := "8704666644162448222")
@@ -95,6 +107,20 @@ own is the `print` statement when the program declares no struct and no
 function named `print`, and no variable in scope has that name. A struct
 or a function of that name hides it, as one named `range` hides `range`,
 and inference makes the statement a call of it (#244).
+:::
+
+:::readable MojoGrimoire.Check.preludeNames MojoGrimoire.Check.builtinName (fingerprint := "17377483855371684305")
+*Definition: names of the prelude.* An assignment without `var` whose
+target is a name of the standard library's prelude, with no variable in
+scope of that name, assigns the library's declaration, which may not
+change: the compiler reports "expression must be mutable" (#411). The
+names are the functions `len`, `print`, `range`, `abs`, `min`, `max` and
+`pow`; the types `Int`, `Bool`, `None`, `NoneType` and `Array`; and the
+traits `Copyable`, `Movable`, `ImplicitlyCopyable` and
+`TrivialRegisterPassable`. A struct or a function of the program of that
+name hides it. `String` is outside the subset (#243), and the parser reads
+`List` as a type, so `List = e` is too. Any other name is the compiler's
+"implicit declaration", which has no class.
 :::
 
 :::readable MojoGrimoire.Check.builtinRange MojoGrimoire.Check.rangeParams (fingerprint := "3464469792870554795")

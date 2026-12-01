@@ -32,6 +32,11 @@ result fits no initializer of its type (#46), nor, where an `Int` is
 expected, does one of any length but 1 (#153, #154). A function that returns a reference
 returns a location within its own origin, as `withinOrigin` decides.
 
+An assignment to a name of the standard library's prelude (`builtinName`)
+that no variable in scope hides, `len = 5` or `len += 1`, is
+`immutablePlace` before anything else of it: the compiler finds the
+library's declaration, which may not change (#411).
+
 An assignment changes its place as a whole. Into a subscript of a struct
 that declares `__setitem__` but not `__getitem__`, it is `missingMethod`,
 before any error of the place but its receiver's (#296). It checks the
@@ -187,6 +192,8 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
     let tmp ← tempOrigin prog true e
     modify fun s => { s with vars := ⟨x, t, .alias origins m sub tmp, [], [], [], [], []⟩ :: s.vars }
   | .assign p e => do
+    if let .var x := p then
+      if builtinName prog x && (← findVar x).isNone then throw (CheckError.immutablePlace p)
     rejectSetterOnly prog p
     if let some g ← valueSubscript prog p then
       return ← assignGetter prog p g fun t => checkInitValue prog t e (checkExpr prog e)

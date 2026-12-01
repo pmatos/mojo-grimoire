@@ -126,22 +126,36 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
     | some (s, m, _) => throw (.missingMethod (.struct s) m)
     | none => throw (.unknownFunction f)
 
+/-- The signature of `copy`, the method that `p.copy()` calls on a value
+of type `t`: it takes its receiver `read`, and nothing else. The parser
+reads `p.copy()` as a copy, so a call of it as a method has arguments, too
+many: the compiler reports that once it has typed them (#410). -/
+def copySig (t : Ty) : Signature :=
+  ⟨some ⟨.read, "self", t⟩, [], t, none, false⟩
+
 /-- The signature of the method `m` on a value of type `t`, called with `n`
 arguments: one of a list's methods, or a method of a struct, whose first
-parameter takes the receiver. An array has no methods, and the other types
-none either: a method that the type lacks is an unknown attribute, named
-with the type's name. -/
+parameter takes the receiver. Every type that can be copied has `copy`
+(`copySig`), a list and an array whatever their elements, and a struct
+unless it declares a method or a field of that name; a struct that cannot
+be copied has no `copy`, which the compiler reports as `notCopyable`
+(#410). The other methods that a type lacks, and `copy` on `None`, are
+unknown attributes, named with the type's name. -/
 def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError Signature :=
-  match t with
-  | .list u => match listMethod u m n with
+  match t, m with
+  | .list u, m => match listMethod u m n with
     | some sig => pure sig
-    | none => throw (.unknownAttribute (typeName t) m)
-  | .struct s => do
+    | none => if m == "copy" then pure (copySig t) else throw (.unknownAttribute (typeName t) m)
+  | .struct s, m => do
     let some sd := findStruct prog s | throw (.unknownStruct s)
-    let some fd := findMethod sd m | throw (.unknownAttribute s m)
+    let some fd := findMethod sd m | do
+      if m != "copy" || (fieldTy sd m).isSome then throw (.unknownAttribute s m)
+      if sd.copying == .none then throw (.notCopyable t)
+      pure (copySig t)
     if fd.params.isEmpty then throw (.invalidSelf m)
     pure (funSig fd true)
-  | t => throw (.unknownAttribute (typeName t) m)
+  | .array .., "copy" | .int, "copy" | .bool, "copy" => pure (copySig t)
+  | t, m => throw (.unknownAttribute (typeName t) m)
 
 /-- Whether a call of `f` is one of the standard library's `range`: `f` is
 `range`, and the program declares no struct and no function of that name
@@ -155,6 +169,25 @@ unless a variable in scope has that name. A struct or a function of that
 name hides the standard library's `print`, as for `range` (#244). -/
 def builtinPrint (prog : Program) : Bool :=
   (findStruct prog "print").isNone && (findFun prog "print").isNone
+
+/-- The names of the standard library's prelude that an assignment without
+`var` may not take as its target, as the pinned compiler says,
+"expression must be mutable in assignment" (#411): the functions `len`,
+`print`, `range`, `abs`, `min`, `max` and `pow`, the types `Int`, `Bool`,
+`None`, `NoneType` and `Array`, and the traits that a struct may declare.
+`String` is outside the subset (#243), and so is `List = e`, as the parser
+reads `List` as a type. Another name is the compiler's "implicit
+declaration", which has no class. -/
+def preludeNames : List Name :=
+  ["len", "print", "range", "abs", "min", "max", "pow", "Int", "Bool", "None", "NoneType",
+   "Array", "Copyable", "Movable", "ImplicitlyCopyable", "TrivialRegisterPassable"]
+
+/-- Whether the name `x` is one of the standard library's prelude
+(`preludeNames`) that the program does not hide with a struct or a function
+of its own, which the parser leaves for #409. The checker also needs that no
+variable in scope has that name. -/
+def builtinName (prog : Program) (x : Name) : Bool :=
+  preludeNames.contains x && (findStruct prog x).isNone && (findFun prog x).isNone
 
 /-- The parameters of the standard library's `range` called with `n`
 arguments, each an `Int` taken `read`: `end`; `start` and `end`; or
