@@ -239,13 +239,22 @@ it is not zero, and a list when it is not empty
   a constant test that makes code dead (an `if` or a loop with a constant
   condition, or `and` or `or` whose constant left operand decides beside
   a right operand that is no constant, in any function or method), the
-  model keeps the
-  `typeMismatch` it gave before #187 for every test of an `Int` or a
-  list: `not`, a condition, and `and` or `or`. It does so in a last
-  check, once the program is otherwise accepted
-  (`MojoGrimoire.Check.checkFolded`), so a program that the compiler
-  rejects for another error gets that error. So `1 or f(a)`, `if 0:` and
+  model rejects every test of an `Int` or a list as `typeMismatch`:
+  `not`, a condition, and `and` or `or`. Before #187 such a test was
+  `typeMismatch` too, or `implicitCopy` where it copied a list place. The
+  model does so in a last check, once the program is otherwise accepted
+  (`MojoGrimoire.Check.checkFolded`, which takes the bodies in the order
+  of the type phase), so a program that the compiler rejects for another
+  error gets that error. So `1 or f(a)`, `if 0:` and
   `if False: print(not n)` stay rejected, and `1 or 2` runs.
+- The model wraps integer literal arithmetic to 64 bits, while the
+  compiler computes a literal expression at full precision (#433): `not
+  (4611686018427387904 * 4)` is `False` on the compiler. A program that
+  holds an integer literal expression that the two compute differently
+  is rejected in the same last check at its first test of an `Int` or a
+  list, as it was before #187, so that no such test, and no constant test
+  that the model folds otherwise, runs with an output the compiler does
+  not print. Such a program with only `Bool` tests waits for #433.
 - An `if` or `while` condition of struct type still gives what it gave
   before (#195), and an empty literal beside a list, `xs and []`, which
   the compiler cannot type ("cannot emit an empty list without a

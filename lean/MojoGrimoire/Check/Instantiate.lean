@@ -201,11 +201,15 @@ def indexedCalls (prog : Program) : Bool :=
   prog.funs.any fn || prog.structs.any fun sd =>
     sd.init.any fn || sd.deinit.any indexCallBlock || sd.methods.any fn
 
-/-- The bodies of the program `prog` written in its source, in the order of
-its declarations, each with where it is (`declBodies`). -/
+/-- The bodies of the program `prog` written in its source, each with where
+it is, in the order in which `checkTypes` checks them: the free functions
+in the order of their declarations, then each struct's members. -/
 def sourceBodies (prog : Program) : List (Name × FunDecl) :=
-  prog.declOrder.flatMap fun
+  let funs := prog.declOrder.flatMap fun
     | .func i => (prog.funs[i]?.map fun fd => (fd.name, fd)).toList
+    | .struct _ _ => []
+  funs ++ prog.declOrder.flatMap fun
+    | .func _ => []
     | .struct i ms => match prog.structs[i]? with
       | some sd => ms.filterMap fun
         | .init => sd.init.map (sd.name ++ ".__init__", ·)

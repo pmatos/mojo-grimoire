@@ -99,4 +99,18 @@ private def bi : List String :=
     "    var b = True", "    if False:", "        print(b)", "    print(h(1))"])).toOption.map
     (run · 100000)) matches some (.rejected ⟨"h", .typeMismatch ..⟩)
 
+-- The checker computes an integer literal expression as the interpreter
+-- does (`Folding.run`), and a program that holds one that the compiler,
+-- at full precision, computes differently keeps its `Int` tests rejected
+-- (#433).
+#guard [0, 1, -1, 2 ^ 63 - 1, 2 ^ 63, -(2 ^ 63), -(2 ^ 63) - 1, 2 ^ 64 + 1, 3 * 2 ^ 64 - 5].all
+  fun n => Int.bmod n (2 ^ 64) == wrap n
+#guard runMain ["print(not (4611686018427387904 * 4))"] matches
+  some (.rejected ⟨"main", .typeMismatch ..⟩)
+#guard runMain ["var r = ((4611686018427387904 * 4) == 0) or True", "print(x and z)"] matches
+  some (.rejected ⟨"main", .typeMismatch ..⟩)
+#guard runMain ["print(x + 9223372036854775808)", "print(x and z)"] matches
+  some (.rejected ⟨"main", .typeMismatch ..⟩)
+#guard runMain ["print(not (9223372036854775807 + 1 - 1))"] == some (.finished ["False"])
+
 end MojoGrimoireTest.Parse.Truth

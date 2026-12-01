@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Instantiation: readable blocks" =>
 
-:::moduleDocs (fingerprint := "18288788928821896354")
+:::moduleDocs (fingerprint := "6370795815894059891")
 :::
 
 :::readable MojoGrimoire.Check.placeDrops MojoGrimoire.Check.exprDrops MojoGrimoire.Check.exprsDrops MojoGrimoire.Check.stmtDrops MojoGrimoire.Check.keptDrops MojoGrimoire.Check.withDropStmt MojoGrimoire.Check.withDropStmts MojoGrimoire.Check.dropsProgram MojoGrimoire.Check.synthesizedDestructors (fingerprint := "9556848630581483472")
@@ -55,15 +55,16 @@ when an index of some body holds a call of a function or a method
 pays for one.
 
 Between the two, a program that the first pass accepts and that holds a
-constant test that makes code dead (`programFolds`, #346) is rejected at
-its first test of an $`\mathsf{Int}` or a list, as `typeMismatch`
-(`checkFolded`), as before #187.
+constant test that makes code dead, or an integer literal expression
+that the compiler and the interpreter compute differently
+(`programFolds`, #346, #433), is rejected at its first test of an
+$`\mathsf{Int}` or a list, as `typeMismatch` (`checkFolded`).
 :::
 
-:::readable MojoGrimoire.Check.sourceBodies MojoGrimoire.Check.checkFolded (fingerprint := "12478759555937604685")
+:::readable MojoGrimoire.Check.sourceBodies MojoGrimoire.Check.checkFolded (fingerprint := "2686661377266566648")
 *Rule: tests in a program that folds.* The bodies written in the source,
-the free functions and the members of the structs in the order of their
-declarations, are checked again in the type phase, with the test of an
+in the order of the type phase (the free functions in the order of their
+declarations, then the members of the structs), are checked again in the type phase, with the test of an
 $`\mathsf{Int}` or a list rejected (`State.folds`), and the first such
 test rejects the program where it is. This pass runs once, after the
 first, so a program that the compiler rejects for another error gets
