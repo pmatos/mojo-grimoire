@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Temporaries of returned references: readable blocks" =>
 
-:::moduleDocs (fingerprint := "6411907932058808391")
+:::moduleDocs (fingerprint := "14488681194529262712")
 :::
 
 :::readable MojoGrimoire.Elab.envAfter (fingerprint := "16266678237180091601")
@@ -58,12 +58,4 @@ name their own temporaries. Numbers run on through the body, so that each
 hidden variable is declared once. Each declaration kills its slot for
 liveness. On each iteration of a loop the body declares its temporaries
 again, so that none of them lives across the back edge.
-:::
-
-:::readable MojoGrimoire.Elab.tempsIn MojoGrimoire.Elab.tempsList (fingerprint := "14391628443970715544")
-*Definition: the temporaries of an expression.* These are the hidden
-variables that the `temp` expressions in an expression name; none is in
-the index of a place. A `while` loop keeps the temporaries of
-its condition out of the slots live at its head: each run of the condition
-makes them and destroys them again.
 :::

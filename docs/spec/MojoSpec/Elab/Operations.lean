@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Elaborating operations: readable blocks" =>
 
-:::moduleDocs (fingerprint := "4738987178553551488")
+:::moduleDocs (fingerprint := "4402637609338080472")
 :::
 
 :::readable MojoGrimoire.Elab.droppedIn MojoGrimoire.Elab.droppedList (fingerprint := "18211058490867578282")
@@ -22,7 +22,7 @@ drops of an elaborated expression, or list of operands, name, at every
 depth, also inside the argument of $`\mathsf{List}[u](e)`.
 :::
 
-:::readable MojoGrimoire.Elab.Elaborated MojoGrimoire.Elab.Elaborated.op MojoGrimoire.Elab.Elaborated.opAt (fingerprint := "6096221321976589733")
+:::readable MojoGrimoire.Elab.Elaborated MojoGrimoire.Elab.Elaborated.op MojoGrimoire.Elab.Elaborated.opAt (fingerprint := "3271106704962606301")
 *Definition: an elaboration.* An elaborated expression, or list of
 operands, with the slots that the input uses and those that the
 elaborated form destroys. An elaborated operation is wrapped with what it
@@ -30,7 +30,9 @@ destroys once its operands are read and once it is done, the parameters
 before the temporaries that a call borrows and the local variables after
 them, and destroys those slots before the ones its operands destroy. At
 the top of a statement, the local variables, and the parameters that a
-reference it returns may point into, are left to the statement.
+reference it returns may point into, are left to the statement, but the
+hidden variables of the temporaries made in its operands, which die with
+the temporaries that a call borrows, the last made first (#199).
 :::
 
 :::readable MojoGrimoire.Elab.elabExpr MojoGrimoire.Elab.elabOps MojoGrimoire.Elab.elabLate (fingerprint := "15432151749607879404")
@@ -54,7 +56,8 @@ $`[e]_{\mathsf{Int}}` has only its element elaborated: the operation that
 reads it destroys what its element uses. The operation at the
 top of a statement leaves the local variables that die once it is done to
 the statement, as the compiler destroys a discarded result before those
-values; the parameters still die once it is done, before the temporaries
+values, but the hidden variables of the temporaries made in its operands
+(#199); the parameters still die once it is done, before the temporaries
 it borrows (#407), but those that a reference it returns may point into,
 which the statement reads afterwards. The right
 operand of `and` and `or` may not run: elaborated with the slots live

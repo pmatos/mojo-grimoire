@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "ASAP elaboration: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3558677517787763766")
+:::moduleDocs (fingerprint := "3039265522782487112")
 :::
 
 :::readable MojoGrimoire.Elab.elabPrintOps MojoGrimoire.Elab.elabPrintArgs (fingerprint := "17802690047684658857")
@@ -30,7 +30,7 @@ getters before it, and what the later operands use, live as its arguments
 are evaluated (#191).
 :::
 
-:::readable MojoGrimoire.Elab.elabReturn MojoGrimoire.Elab.elabStmt MojoGrimoire.Elab.elabBlock (fingerprint := "8560517472146352792")
+:::readable MojoGrimoire.Elab.elabReturn MojoGrimoire.Elab.elabStmt MojoGrimoire.Elab.elabBlock (fingerprint := "9064244280720623670")
 *Definition: elaboration.* Given the slots live after a statement:
 
 - a simple statement's expressions are elaborated, and the statement is
@@ -83,7 +83,9 @@ end, the parameters' types, and the references the body binds, which
 `slotsOf` finds. The body's temporaries are named first
 (`tempBlock`): each hidden variable is a local variable declared where
 its temporary is made, so a temporary dies with the values that die
-where it does, as the one declared last (#80).
+where it does, as the one declared last (#80), or, when it dies at the
+call in whose arguments it is made, with that call's temporaries, the
+last made first (`Elaborated.opAt`, #199).
 :::
 
 :::readable MojoGrimoire.Elab.elabDeinit (fingerprint := "13967661530387209184")
