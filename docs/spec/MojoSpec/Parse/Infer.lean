@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Type inference: readable blocks" =>
 
-:::moduleDocs (fingerprint := "6156482522462642128")
+:::moduleDocs (fingerprint := "10136417591652377061")
 :::
 
 :::readable MojoGrimoire.Parse.eagerValue (fingerprint := "17332285368980072941")
@@ -23,11 +23,14 @@ in $`i`, as the compiler does: a subscript read late there is a call of
 its getter as a method (#191).
 :::
 
-:::readable MojoGrimoire.Parse.inferPrint (fingerprint := "8905367117165409398")
+:::readable MojoGrimoire.Parse.inferPrint (fingerprint := "8128734973417024571")
 *Definition: `print`.* `print(…)` is a call of the `__call__` of a
 variable named `print` whose struct declares one, its arguments expected
-to have the types of that method's parameters (#191), and otherwise the
-`print` statement, whose arguments are expected to have no type.
+to have the types of that method's parameters (#191); with no variable
+of that name in scope, a call of the program's own struct or function
+named `print`, which hides the standard library's (`builtinPrint`,
+#244); and otherwise the `print` statement, whose arguments are expected
+to have no type.
 :::
 
 :::readable MojoGrimoire.Parse.inferTarget MojoGrimoire.Parse.inferStmt MojoGrimoire.Parse.inferBlock (fingerprint := "5655000670353795996")
@@ -50,12 +53,14 @@ $`p \mathrel{\mathit{op}{=}} e` calls the in-place method of $`p`'s
 struct (`inPlaceMethod`), which the checker reports when the struct lacks
 it, and is otherwise `p = p op e`, with no method of $`e`'s struct
 reflected. `print(…)` calls the `__call__` of a variable named `print`
-whose struct declares one (`inferPrint`, #191). $`\_ = p\,\hat{}`
-discards the place $`p\,\hat{}`, which the compiler checks as a transfer
-but does not move, and $`\_ = \mathsf{print}(\ldots)` is read as
-`print(…)` on a line of its own: the `print` statement, whose value is
-$`\mathsf{None}`, or the call of a variable's `__call__`, whose value is
-discarded (#250). A block is
+whose struct declares one (#191); with no variable of that name in scope,
+it calls the program's own struct or function named `print`, which hides
+the standard library's (`inferPrint`, `builtinPrint`, #244).
+$`\_ = p\,\hat{}` discards the place $`p\,\hat{}`, which the compiler
+checks as a transfer but does not move, and
+$`\_ = \mathsf{print}(\ldots)` is read as `print(…)` on a line of its
+own: the `print` statement, whose value is $`\mathsf{None}`, or a call,
+whose value is discarded (#250). A block is
 inferred in order, each statement seeing the variables declared before it;
 the variables of an inner block do not leave it.
 :::

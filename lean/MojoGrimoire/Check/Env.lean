@@ -149,6 +149,13 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
 def builtinRange (prog : Program) (f : Name) : Bool :=
   f == "range" && (findStruct prog f).isNone && (findFun prog f).isNone
 
+/-- Whether the program declares no struct and no function named `print`,
+so that a call of `print` on a line of its own is the `print` statement,
+unless a variable in scope has that name. A struct or a function of that
+name hides the standard library's `print`, as for `range` (#244). -/
+def builtinPrint (prog : Program) : Bool :=
+  (findStruct prog "print").isNone && (findFun prog "print").isNone
+
 /-- The parameters of the standard library's `range` called with `n`
 arguments, each an `Int` taken `read`: `end`; `start` and `end`; or
 `start`, `end` and `step`. With no argument it has one, and with more than

@@ -14,11 +14,14 @@ A `ref` binding, and a function that returns a reference, keep a place as
 it is (`inferTarget`), so a subscript of a struct there is not read
 through its getter (#198). `q[i] = v` on a struct that declares
 `__getitem__` and `__setitem__` calls the setter, and its value is read
-as it is evaluated (`eagerValue`, #191). The value of `_ = p^` is the
-place `p^`, which the compiler checks as a transfer but does not move,
-and `_ = print(…)` is read as `print(…)` on a line of its own: the
-`print` statement, whose value is `None`, or the call of a variable's
-`__call__`, whose value is discarded (#250).
+as it is evaluated (`eagerValue`, #191). The `print` statement is a call
+of a variable named `print` whose struct type declares `__call__`, and,
+with no variable of that name in scope, a call of the program's own
+struct or function named `print`, which hides the standard library's
+(#244). The value of `_ = p^` is the place `p^`, which the compiler
+checks as a transfer but does not move, and `_ = print(…)` is read as
+`print(…)` on a line of its own: the `print` statement, whose value is
+`None`, or a call, whose value is discarded (#250).
 -/
 
 namespace MojoGrimoire.Parse
@@ -42,13 +45,17 @@ def eagerValue (prog : Program) : Expr → Expr
   | e => e
 
 /-- Infers inside `print(args)`: a call of the `__call__` of a variable
-named `print` whose struct declares one (#191), and otherwise the `print`
-statement. -/
+named `print` whose struct declares one (#191), with no variable of that
+name in scope a call of the program's own struct or function named
+`print` (#244), and otherwise the `print` statement. -/
 def inferPrint (prog : Program) (env : TyEnv) (args : List Expr) : Stmt :=
   match declaredMethod prog (env.lookup "print") "__call__" with
   | some (s, fd) =>
     .expr (.call (methodCallee s "__call__") (.place (.var "print") :: inferArgs prog env fd.params.tail args))
-  | none => .print ((inferList prog env [] args).map (·.1))
+  | none =>
+    if (env.lookup "print").isNone && !builtinPrint prog then
+      .expr (inferExpr prog env .unknown (.call "print" args)).1
+    else .print ((inferList prog env [] args).map (·.1))
 
 mutual
 /-- Infers inside the statement `s` of a function whose result type is

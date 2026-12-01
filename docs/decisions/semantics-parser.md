@@ -25,13 +25,16 @@ reads but the subset excludes end with exit 3 too
 - `p += e`, `-=` and `*=` are `p = p op e`, or, when `p` is a struct, a
   call of its `__iadd__`, `__isub__` or `__imul__`, as inference decides
   ([semantics-operators.md](semantics-operators.md), #191); `print(...)`
-  on a line of its own is the print statement, or a call of a variable
-  named `print`; `_ = e` is the discard statement, which the compiler
-  checks by reference (`checkExprAs` with `asRef`), so that a place and
-  a call that returns a reference are neither copied nor moved, and whose
-  `p^` it checks as a transfer but does not move (#250); docstrings are
-  skipped. Inside a struct's methods, `Self` is the struct, also as the
-  constructor `Self(…)`; not yet as a field's type (#203). Before that, each name in a type that a variable or a
+  on a line of its own is the print statement, or, as inference decides, a
+  call of a variable named `print`, or of a function or a struct of the
+  program of that name when no such variable is in scope (#244); `_ = e`
+  is the discard statement, which the compiler checks by reference
+  (`checkExprAs` with `asRef`), so that a place and a call that returns a
+  reference are neither copied nor moved, and whose `p^` it checks as a
+  transfer but does not move (#250); docstrings are skipped. Inside a
+  struct's methods, `Self` is the struct, also as the constructor
+  `Self(…)`; not yet as a field's type (#203). Before that, each name in
+  a type that a variable or a
   parameter in scope hides is marked, and the checker rejects it as
   `valueAsType`
   ([conformance-classes.md](conformance-classes.md#types-that-a-variable-hides),
@@ -109,8 +112,8 @@ accept it. The human ruled this on 2026-11-20. What the parser cannot read
 is a syntax error, as above. The parser reads the excluded constructs
 below, and `MojoGrimoire.Parse.Subset` finds them (#180). Each one needs
 only the syntax and the names in scope, so the check runs on the parsed program
-before inference, which rewrites `p += e` and a `print` statement of a
-variable into other forms. The program is outside the subset wherever the
+before inference, which rewrites `p += e` and a `print` statement that
+is a call into other forms. The program is outside the subset wherever the
 construct stands, whatever other error it has; a syntax error anywhere
 comes first. The driver prints `outside the subset: line N: MESSAGE` on
 standard error and exits with 3. `N` is the line where the statement that
@@ -127,10 +130,9 @@ The excluded constructs, each temporary:
   ([process.md](process.md#phase-1-the-core-calculus-in-lean)) has no
   string type, and `print` alone takes string literals
   ([semantics.md](semantics.md#the-static-checker)). A variable or a
-  parameter named `print` makes the statement a call of it, so its string
-  literals are outside the subset too; a function or a struct of the
-  program named `print` does not yet, as in the checker (#244). Covering
-  them is #238.
+  parameter named `print`, or a function or a struct of the program of
+  that name, makes the statement a call of it, so its string literals are
+  outside the subset too (#244). Covering them is #238.
 - A call of the standard library's `range` anywhere but as the one
   argument of `List[T](…)`, such as `var r = range(3)`, `len(range(3))`
   or `List[Int](range(p.x + range(2)))`: the human ruled on 2026-11-19
