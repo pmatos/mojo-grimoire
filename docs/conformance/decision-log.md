@@ -346,3 +346,22 @@ Each move of the Mojo pin gets an entry below.
   as `-O0` does and as every level rejects the comparison alone
   ([evidence](decision-log-d0014.md#evidence)). The model did so already.
 - Upstream report: not filed; a draft on #324 awaits the human.
+
+### D-0015: a `while` loop that reassigns what its test reads destroys values twice (provisional)
+
+- Date: 2026-12-01
+- Mojo release and commit: nightly 1.3.0.dev2026111905 (D-0007)
+- Program: none in the suite; the reproducer is on
+  [the detail page](decision-log-d0015.md#programs).
+- Compiler: when the body assigns `a` and only the loop test reads it,
+  each new value is destroyed right after the assignment and again after
+  the body, at the default level and `-O0`
+  ([detail](decision-log-d0015.md#compiler)).
+- Model: destroys each value once, after the test's last read of it.
+- Classification: compiler bug, ruled by the human on 2026-12-01 (#398),
+  provisional.
+- Decision and rationale: the fixed compiler destroys each value once, as
+  the pin does when the body also reads `a`
+  ([evidence](decision-log-d0015.md#evidence)). The model did so already.
+- Upstream report: not filed; the approved draft is in
+  [compiler-bugs/d0015.json](compiler-bugs/d0015.json), for the human.
