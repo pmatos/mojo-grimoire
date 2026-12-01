@@ -1,0 +1,23 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "join 7 1",
+    "drop 1",
+    "drop 7",
+    "after by_call 8",
+    "drop 8",
+    "add 8 2",
+    "drop 2",
+    "drop 8",
+    "after by_operator 10",
+    "drop 10",
+    "join 9 3",
+    "drop 9",
+    "drop 3",
+    "after local_control 12",
+    "drop 12",
+    "end"
+  ],
+  "class": null,
+  "diagnostic": null
+}
