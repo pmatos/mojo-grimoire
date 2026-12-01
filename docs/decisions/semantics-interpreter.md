@@ -31,7 +31,10 @@ against the compiler's recorded results (#25).
   are only located: nothing is copied, moved or destroyed but what dies
   there.
 - A branch of an `if` that does not use a value the other branch uses
-  destroys it first. A value a loop uses dies after the loop.
+  destroys it first. A value a loop uses dies after the loop. A value
+  that a `while` body assigns and only the loop test reads dies once,
+  after the test's last read of it; the pin destroys it twice, a compiler
+  bug (#398, [D-0015](../conformance/decision-log-d0015.md), provisional).
 - A `var` parameter that the body never uses dies before the body runs.
 - Inside `__deinit__`, each field of `self` dies on its own, after its own
   last use, and a field never used dies before the body runs. The human
