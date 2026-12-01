@@ -125,12 +125,13 @@ stack was the rejected alternative.
   overflowed, for recursions of many shapes: a plain function, a method,
   an `__init__` that builds its own struct, mutual recursion, twelve
   arguments, lists passed by reference or moved, a `__deinit__` in each
-  frame, and the recursive call nested 10 or 50 levels deep in arithmetic,
-  call arguments, method arguments, `and`, negation, indices, `if`s and
-  `while` loops. The fewest were 3.3 million levels, with the call nested
-  50 deep in call or method arguments; a plain `f(n - 1) + 1` overflowed
-  at 8.9 million, 1.27 million calls. With half the stack, every shape's
-  runaway recursion still stops with `outOfFuel`.
+  frame, and the recursive call nested 10 to 50 levels deep in arithmetic,
+  call arguments, method arguments, struct constructions, `and`,
+  negation, indices, `if`s and `while` loops. The fewest were 3.0 million
+  levels, with the call nested 25 deep in `g(S(…))`; a plain
+  `f(n - 1) + 1` overflowed at 8.7 million, 1.24 million calls. With half
+  the stack, every shape's runaway recursion still stops with
+  `outOfFuel`.
 - A plain recursion so stops after about 143,000 calls. A program that
   the compiler finishes with deeper calls ends with `outOfFuel` in the
   model; the ruling accepts this. The pinned compiler, with an 8 MiB
