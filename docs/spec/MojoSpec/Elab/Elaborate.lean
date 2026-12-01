@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "ASAP elaboration: readable blocks" =>
 
-:::moduleDocs (fingerprint := "17520010000041955317")
+:::moduleDocs (fingerprint := "3558677517787763766")
 :::
 
 :::readable MojoGrimoire.Elab.elabPrintOps MojoGrimoire.Elab.elabPrintArgs (fingerprint := "17802690047684658857")
@@ -30,7 +30,7 @@ getters before it, and what the later operands use, live as its arguments
 are evaluated (#191).
 :::
 
-:::readable MojoGrimoire.Elab.elabReturn MojoGrimoire.Elab.elabStmt MojoGrimoire.Elab.elabBlock (fingerprint := "9059533333050650844")
+:::readable MojoGrimoire.Elab.elabReturn MojoGrimoire.Elab.elabStmt MojoGrimoire.Elab.elabBlock (fingerprint := "8560517472146352792")
 *Definition: elaboration.* Given the slots live after a statement:
 
 - a simple statement's expressions are elaborated, and the statement is
@@ -71,11 +71,13 @@ statement with many temporaries would otherwise compute them once for each
 hidden variable declared before it.
 :::
 
-:::readable MojoGrimoire.Elab.elabBody MojoGrimoire.Elab.ownedParams MojoGrimoire.Elab.paramEnv MojoGrimoire.Elab.elabFun (fingerprint := "18357588521383928537")
+:::readable MojoGrimoire.Elab.elabBody MojoGrimoire.Elab.ownedParams MojoGrimoire.Elab.paramEnv MojoGrimoire.Elab.elabFun (fingerprint := "1233242865863244822")
 *Definition: function bodies.* A function owns its `var` parameters and
 its local variables whose values are dropped; when several die at once,
-the parameters die first, then the local variables, each the last declared
-first. An owned parameter that its body never uses is dropped before the
+the parameters die first, then the temporaries that a call borrows, then
+the local variables, each the last declared first: elaboration knows which
+owned slots are parameters, so that an operation destroys them before its
+temporaries even at the top of a statement (`splitPost`, #407). An owned parameter that its body never uses is dropped before the
 body runs; the rest of the body is elaborated with nothing live at its
 end, the parameters' types, and the references the body binds, which
 `slotsOf` finds. The body's temporaries are named first

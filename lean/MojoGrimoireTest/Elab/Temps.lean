@@ -53,7 +53,7 @@ private def newT0 : Stmt := .decl (tempName 0) (.struct "P") none
 -- dies once `vv`, the call that last uses the reference, is done.
 #guard elabMain ["    print(vv(same(P(1))))"] ==
   some [newT0, .print [.withDrops (.call "vv" [.call "same" [.temp (tempName 0)
-    (.call "P" [.int 1])]]) [] [t0]]]
+    (.call "P" [.int 1])]]) [] [] [t0]]]
 #guard inMain ["    print(vv(same(P(1))), vv(same(P(2))))"] ==
   some (.finished ["drop 1", "drop 2", "1 2"])
 

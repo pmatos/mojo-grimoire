@@ -39,7 +39,7 @@ def stripExpr : Expr → Expr
   | .binary op a b => .binary op (stripExpr a) (stripExpr b)
   | .list t es => .list t (stripExprs es)
   | .listInit u es => .listInit u (stripExprs es)
-  | .withDrops e _ _ | .temp _ e => stripExpr e
+  | .withDrops e _ _ _ | .temp _ e => stripExpr e
 
 /-- The expressions `es` with every `withDrops` in them erased. -/
 def stripExprs : List Expr → List Expr
@@ -98,8 +98,8 @@ theorem stripBlock_drops (owned d : List Place) : stripBlock (drops owned d) = [
   | cons p rest ih => simp [stripBlock, stripStmt, ih]
 
 /-- Erasing the drops of an operation leaves the operation. -/
-theorem stripExpr_withDropsOf (e : Expr) (pre post : List Place) :
-    stripExpr (withDropsOf e pre post) = stripExpr e := by
+theorem stripExpr_withDropsOf (e : Expr) (pre early post : List Place) :
+    stripExpr (withDropsOf e pre early post) = stripExpr e := by
   unfold withDropsOf
   split <;> simp [stripExpr]
 
@@ -108,19 +108,19 @@ mutual
 theorem stripExpr_elabExpr (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) :
     stripExpr (elabExpr ctx top e after).out = stripExpr e := by
   match e with
-  | .call f args => simp [elabExpr, Elaborated.op, stripExpr_withDropsOf, stripExpr, stripExprs_elabOps]
+  | .call f args => simp [elabExpr, Elaborated.op, Elaborated.opAt, stripExpr_withDropsOf, stripExpr, stripExprs_elabOps]
   | .method p m args =>
-    simp [elabExpr, Elaborated.op, stripExpr_withDropsOf, stripExpr, stripExprs_elabOps]
+    simp [elabExpr, Elaborated.op, Elaborated.opAt, stripExpr_withDropsOf, stripExpr, stripExprs_elabOps]
   | .binary op a b =>
     simp only [elabExpr]
     split <;> (try split) <;> (try split) <;> (try split) <;>
-      simp [Elaborated.op, stripExpr_withDropsOf, stripExpr, stripExpr_elabExpr, stripExpr_elabLate]
-  | .unary op a => simp [elabExpr, Elaborated.op, stripExpr_withDropsOf, stripExpr, stripExpr_elabExpr]
+      simp [Elaborated.op, Elaborated.opAt, stripExpr_withDropsOf, stripExpr, stripExpr_elabExpr, stripExpr_elabLate]
+  | .unary op a => simp [elabExpr, Elaborated.op, Elaborated.opAt, stripExpr_withDropsOf, stripExpr, stripExpr_elabExpr]
   | .list t es =>
     simp only [elabExpr]
-    split <;> simp [Elaborated.op, stripExpr_withDropsOf, stripExpr, stripExprs_elabOps]
-  | .listInit _ es => simp [elabExpr, Elaborated.op, stripExpr_withDropsOf, stripExpr, stripExprs_elabOps]
-  | .copy p => simp [elabExpr, Elaborated.op, stripExpr_withDropsOf]
+    split <;> simp [Elaborated.op, Elaborated.opAt, stripExpr_withDropsOf, stripExpr, stripExprs_elabOps]
+  | .listInit _ es => simp [elabExpr, Elaborated.op, Elaborated.opAt, stripExpr_withDropsOf, stripExpr, stripExprs_elabOps]
+  | .copy p => simp [elabExpr, Elaborated.op, Elaborated.opAt, stripExpr_withDropsOf]
   | .temp x v => simp [elabExpr, stripExpr, stripExpr_elabExpr]
   | .int _ | .bool _ | .str _ | .place _ | .transfer _ | .withDrops .. =>
     simp [elabExpr]
@@ -142,7 +142,7 @@ termination_by structural es
 theorem stripExpr_elabLate (ctx : Ctx) (e : Expr) (after held : List Place) :
     stripExpr (elabLate ctx e after held).out = stripExpr e := by
   match e with
-  | .call f args => simp [elabLate, Elaborated.op, stripExpr_withDropsOf, stripExpr, stripExprs_elabOps]
+  | .call f args => simp [elabLate, Elaborated.op, Elaborated.opAt, stripExpr_withDropsOf, stripExpr, stripExprs_elabOps]
   | .method .. | .binary .. | .unary .. | .list .. | .listInit .. | .copy _ | .int _ | .bool _
     | .str _ | .place _ | .transfer _ | .withDrops .. | .temp .. =>
     simp [elabLate]
@@ -230,7 +230,7 @@ theorem stripExpr_tempExpr (prog : Program) (env : TyEnv) (acc : Temps) (e : Exp
   match e with
   | .call _ args | .method _ _ args | .list _ args | .listInit _ args =>
     simp [tempExpr, stripExpr, stripExprs_tempArgs]
-  | .unary _ a | .withDrops a _ _ | .temp _ a => simp [tempExpr, stripExpr, stripExpr_tempExpr]
+  | .unary _ a | .withDrops a _ _ _ | .temp _ a => simp [tempExpr, stripExpr, stripExpr_tempExpr]
   | .binary _ a b => simp [tempExpr, stripExpr, stripExpr_tempExpr]
   | .int _ | .bool _ | .str _ | .place _ | .transfer _ | .copy _ => simp [tempExpr]
 termination_by structural e

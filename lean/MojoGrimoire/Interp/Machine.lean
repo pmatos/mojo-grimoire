@@ -19,7 +19,8 @@ lexicographically, element by element (#166, #185).
 The evaluator (`MojoGrimoire.Interp.Eval`) destroys values as follows.
 A value is destroyed where elaboration put a `drop` or a `withDrops`, when
 an assignment replaces it, after its call for a temporary passed to a
-borrowing parameter that elaboration does not name (`Expr.temp`), when a
+borrowing parameter that elaboration does not name (`Expr.temp`), once
+the values that the call's `withDrops` destroys early are destroyed, when a
 call's result is not used, when `len` or `List[u](e)` has read a list
 that is neither a place nor a returned reference, and when a function
 returns, for every value it still owns. `p^.m(…)` with `var self` takes
@@ -145,7 +146,8 @@ def exprNesting : Expr → Nat
   | .method p _ es => max (placeNesting p) (argsNesting es) + 1
   | .unary _ a | .temp _ a => exprNesting a + 1
   | .binary _ a b => max (exprNesting a) (exprNesting b) + 1
-  | .withDrops e pre post => max (exprNesting e) (max (placesNesting pre) (placesNesting post)) + 1
+  | .withDrops e pre early post =>
+    max (exprNesting e) (max (placesNesting pre) (max (placesNesting early) (placesNesting post))) + 1
   | .int _ | .bool _ | .str _ => 1
 
 /-- How many levels the arguments `es` of a call nest: each is evaluated
@@ -284,7 +286,7 @@ def refTy (prog : Program) (env : Env) : Expr → Ty
   | .method p m args =>
     (((placeTy prog env p).bind fun t => (methodSig prog t m args.length).toOption).map
       (·.result)).getD .unknown
-  | .withDrops e _ _ => refTy prog env e
+  | .withDrops e _ _ _ => refTy prog env e
   | _ => .unknown
 
 /-- The position in a list of length `len` that the index `i` names. Mojo's
