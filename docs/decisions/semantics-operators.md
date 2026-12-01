@@ -247,7 +247,10 @@ is: `t < u` may give an `Int`.
   `__call__` calls it. The variable hides a function, `len`, `range`,
   `print` or a struct of its name, also as `print(…)` on a line of its
   own; a variable whose type lacks `__call__` is `missingMethod`, as
-  [semantics.md](semantics.md#the-static-checker) says.
+  [semantics.md](semantics.md#the-static-checker) says. With no variable
+  of that name in scope, a function or a struct of the program named
+  `print` hides the standard library's, so `print(…)` on a line of its
+  own calls it as any other call (#244, `basics/print_user_function_*`).
 - Inside a struct's methods, `Self` is the struct, in the types of
   parameters, results, variables and list literals, and `Self(…)` builds
   it. As the type of a field, or outside a struct, it is left as the name

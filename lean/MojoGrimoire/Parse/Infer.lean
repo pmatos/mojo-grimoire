@@ -14,7 +14,11 @@ A `ref` binding, and a function that returns a reference, keep a place as
 it is (`inferTarget`), so a subscript of a struct there is not read
 through its getter (#198). `q[i] = v` on a struct that declares
 `__getitem__` and `__setitem__` calls the setter, and its value is read
-as it is evaluated (`eagerValue`, #191).
+as it is evaluated (`eagerValue`, #191). The `print` statement is a call
+of a variable named `print` whose struct type declares `__call__`, and,
+with no variable of that name in scope, a call of the program's own
+struct or function named `print`, which hides the standard library's
+(#244).
 -/
 
 namespace MojoGrimoire.Parse
@@ -86,7 +90,10 @@ def inferStmt (prog : Program) (result : Ty) (env : TyEnv) : Stmt → Stmt × Ty
     | some (s, fd) =>
       (.expr (.call (methodCallee s "__call__") (.place (.var "print") :: inferArgs prog env fd.params.tail args)),
         env)
-    | none => (.print ((inferList prog env [] args).map (·.1)), env)
+    | none =>
+      if (env.lookup "print").isNone && !builtinPrint prog then
+        (.expr (inferExpr prog env .unknown (.call "print" args)).1, env)
+      else (.print ((inferList prog env [] args).map (·.1)), env)
   | .ifElse c a b =>
     (.ifElse (inferExpr prog env .unknown c).1 (inferBlock prog result env a)
       (inferBlock prog result env b), env)

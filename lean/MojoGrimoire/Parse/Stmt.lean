@@ -34,7 +34,9 @@ def augCallee (op : BinOp) : Name :=
   ((augOps.find? (·.2 == op)).map (·.1)).getD "+="
 
 /-- The statement that an expression on a line of its own stands for: a
-call of `print` is a `print` statement. -/
+call of `print` is a `print` statement, which inference makes a call when
+a variable, a struct or a function of the program hides the standard
+library's `print` (#176, #244). -/
 def exprStmt : Expr → Stmt
   | .call "print" args => .print args
   | e => .expr e

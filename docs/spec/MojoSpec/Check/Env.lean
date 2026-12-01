@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The program's tables: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3060993648875094847")
+:::moduleDocs (fingerprint := "5541087556230975750")
 :::
 
 :::readable MojoGrimoire.Check.findStruct MojoGrimoire.Check.findFun MojoGrimoire.Check.fieldTy MojoGrimoire.Check.findMethod MojoGrimoire.Check.fieldOf MojoGrimoire.Check.fieldNames (fingerprint := "5447607349216654076")
@@ -87,6 +87,14 @@ methods, nor does any other type: a method that the type lacks is an
 unknown attribute of the type, as a missing field is, named with the
 type's name. Inference, the checker and
 elaboration all read the signatures of calls here.
+:::
+
+:::readable MojoGrimoire.Check.builtinPrint (fingerprint := "8704666644162448222")
+*Definition: the standard library's print.* `print(…)` on a line of its
+own is the `print` statement when the program declares no struct and no
+function named `print`, and no variable in scope has that name. A struct
+or a function of that name hides it, as one named `range` hides `range`,
+and inference makes the statement a call of it (#244).
 :::
 
 :::readable MojoGrimoire.Check.builtinRange MojoGrimoire.Check.rangeParams (fingerprint := "3464469792870554795")

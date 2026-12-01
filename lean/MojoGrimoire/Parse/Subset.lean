@@ -23,13 +23,13 @@ outside the subset:
   are keywords.
 
 Telling whether `print` and `range` are the standard library's needs the
-names in scope: a variable or a parameter named `print` makes the `print`
-statement a call of it, whose string arguments are outside the subset, and
-a variable, a parameter, a struct or a function named `range` hides the
+names in scope: a variable, a parameter, a struct or a function named
+`print` makes the `print` statement a call of it, whose string arguments
+are outside the subset (#176, #244), and one named `range` hides the
 standard library's `range` (#176). A destructor's body has `self` alone in
 scope, as in the checker. It needs no types, so this check runs on
-the program as parsed, before inference, which rewrites `p += e` and the
-`print` statement of a variable into other forms. Docstrings are skipped by
+the program as parsed, before inference, which rewrites `p += e` and a
+`print` statement that is a call into other forms. Docstrings are skipped by
 the parser and are not string literals of the program.
 
 The program is outside the subset wherever the construct stands, whatever
@@ -124,7 +124,8 @@ construct outside the subset, and the construct, or gives the index of the
 statement after `st` and those it holds, and the names in scope after it.
 A variable declared with `var` or bound with `ref` is in scope after its
 declaration in its block, not in its own initializer. The arguments of the
-`print` statement may be string literals. -/
+`print` statement may be string literals, unless a variable in scope, or a
+struct or a function of the program, named `print` makes it a call (#244). -/
 def Stmt.outside (prog : Program) (vs : List Name) (k : Nat) :
     Stmt → Except (Nat × String) (Nat × List Name)
   | .pass | .drop _ => pure (k + 1, vs)
@@ -136,7 +137,8 @@ def Stmt.outside (prog : Program) (vs : List Name) (k : Nat) :
   | .expr e => do foundIn k (loopExit e <|> Expr.outside prog vs e); pure (k + 1, vs)
   | .print args => do
     foundIn k (Expr.listOutside prog vs
-      (if vs.contains "print" then args else args.filter (!· matches .str _)))
+      (if vs.contains "print" || !MojoGrimoire.Check.builtinPrint prog then args
+        else args.filter (!· matches .str _)))
     pure (k + 1, vs)
   | .ifElse c a b => do
     foundIn k (Expr.outside prog vs c)
