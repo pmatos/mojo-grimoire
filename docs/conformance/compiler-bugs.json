@@ -10,7 +10,9 @@
     "`nightly` records the last check of the reproducer on a Mojo nightly, before the human meets Modular.",
     "`upstream.tracking` is this project's issue that tracks the report, or the upstream issues that track the bug when others filed it. `upstream.related` lists upstream issues and pull requests that probably share the bug's cause or would fix it. `upstream.notes`, when present, says what such an upstream report or fix leaves out, and what the human may want to do about it.",
     "`suite_programs` names the suite programs that show the bug. `scripts/conformance.py record` and `levels` excuse a difference between optimization levels in them, so a bug that shows only below -O3 is listed here even when known.json cannot list it (docs/decisions/conformance.md#optimization-levels).",
-    "`compiler` says what the current pin, the nightly 1.3.0.dev2026111905 since D-0007, does with the reproducer; `reference` keeps the pin it was ruled at."
+    "`compiler` says what the current pin, the nightly 1.3.0.dev2026111905 since D-0007, does with the reproducer; `reference` keeps the pin it was ruled at.",
+    "`notes`, when present, is a list of dated strings about the bug itself, for what fits no other field: a warning, a variant that behaves differently, how a result was established. It is apart from `confirmation.notes` and `upstream.notes`. The human allowed it on 2026-12-01: \"If necessary extend the json schema to be able to include notes about the bug.\"",
+    "`upstream.draft_text`, when present, holds the full text of the upstream report's draft, ready to paste, and `upstream.draft` is then null, per the human's ruling of 2026-12-01: \"the draft should go into the json file we keep for possible bugs, not tickets I won't look to anymore.\" To print a draft as markdown: `python3 -c \"import json,sys; print(json.load(open(sys.argv[1]))['upstream']['draft_text'])\" docs/conformance/compiler-bugs/dNNNN.json`."
   ],
   "bugs": [
     {
@@ -156,6 +158,13 @@
         "arrays/or_unevaluated_literal_length_call"
       ],
       "entry": "compiler-bugs/d0014.json"
+    },
+    {
+      "decision_log": "D-0015",
+      "issue": 398,
+      "title": "a while loop whose test reads a field of a value that the body reassigns destroys each new value twice",
+      "suite_programs": [],
+      "entry": "compiler-bugs/d0015.json"
     }
   ]
 }

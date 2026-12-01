@@ -1,0 +1,42 @@
+{
+  "issue": 398,
+  "title": "a while loop whose test reads a field of a value that the body reassigns destroys each new value twice",
+  "ruled": "2026-12-01",
+  "decision_log": "D-0015",
+  "reference": {
+    "release": "1.3.0.dev2026111905",
+    "commit": "a549e6a6"
+  },
+  "reproducer": "@fieldwise_init\nstruct Res(Movable):\n    var id: Int\n    var go: Bool\n\n    def __deinit__(deinit self):\n        print(\"drop\", self.id)\n\n\ndef main():\n    var a = Res(1, True)\n    var i = 0\n    while a.go:\n        a = Res(10 + i, i < 1)\n        i += 1\n    print(\"after\", i)\n",
+  "compiler": "prints `drop 1`, `drop 10`, `drop 10`, `drop 11`, `drop 11`, `after 2` at the default level and with -O0: each value assigned in the body is destroyed right after the assignment and again after the body, so the loop test of the next iteration reads `a.go` from a value already destroyed",
+  "fixed": "destroys each value once, after the loop test's last read of it: it prints `drop 1`, `drop 10`, `drop 11`, `after 2`, as the pin does when the body also reads `a`; the human ruled it a bug on 2026-12-01",
+  "model": "prints `drop 1`, `drop 10`, `drop 11`, `after 2`",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] A `while` loop whose test reads a field of a value that the body reassigns destroys each new value twice\n\n### Bug description\n\nWhen a `while` loop's test reads a field of a variable, and the body assigns a new value to that variable without reading it otherwise, each value assigned in the body is destroyed twice: once right after the assignment, and again after the body. The loop test of the next iteration then reads a field of a value that has already been destroyed.\n\nThe compiler also warns that the assignment was never used, although the next iteration's test reads it, and the loop's run depends on it. The warning suggests that the analysis misses the read of `a.go` in the next iteration's test.\n\n### Steps to reproduce\n\n`repro.mojo`:\n\n```mojo\n@fieldwise_init\nstruct Res(Movable):\n    var id: Int\n    var go: Bool\n\n    def __deinit__(deinit self):\n        print(\"drop\", self.id)\n\n\ndef main():\n    var a = Res(1, True)\n    var i = 0\n    while a.go:\n        a = Res(10 + i, i < 1)\n        i += 1\n    print(\"after\", i)\n```\n\n`mojo build repro.mojo && ./repro` prints the same at the default level and with `-O0`:\n\n```text\ndrop 1\ndrop 10\ndrop 10\ndrop 11\ndrop 11\nafter 2\n```\n\nThe program creates three `Res` values, 1, 10 and 11; 10 and 11 are each destroyed twice. Both builds warn at the assignment in the body:\n\n```text\nrepro.mojo:14:16: warning: assignment to 'a' was never used; assign to '_' instead?\n        a = Res(10 + i, i < 1)\n               ^\n```\n\nYet the loop stops only because the value 11, assigned in the second iteration, has `go` false.\n\n### Where the two destructor calls fall\n\nWith `__deinit__` printing `self.go` too, and a `print` after the assignment:\n\n```mojo\n@fieldwise_init\nstruct Res(Movable):\n    var id: Int\n    var go: Bool\n\n    def __deinit__(deinit self):\n        print(\"drop\", self.id, self.go)\n\n\ndef main():\n    var a = Res(1, True)\n    var i = 0\n    while a.go:\n        a = Res(10 + i, i < 1)\n        print(\"assigned\", 10 + i)\n        i += 1\n    print(\"after\", i)\n```\n\nthe default level and `-O0` print:\n\n```text\ndrop 1 True\ndrop 10 True\nassigned 10\ndrop 10 True\ndrop 11 False\nassigned 11\ndrop 11 False\nafter 2\n```\n\nWith a `print` before the assignment and another at the end of the body as well:\n\n```mojo\n@fieldwise_init\nstruct Res(Movable):\n    var id: Int\n    var go: Bool\n\n    def __deinit__(deinit self):\n        print(\"drop\", self.id, self.go)\n\n\ndef main():\n    var a = Res(1, True)\n    var i = 0\n    while a.go:\n        print(\"top\", i)\n        a = Res(10 + i, i < 1)\n        print(\"assigned\", 10 + i)\n        i += 1\n        print(\"end\", i)\n    print(\"after\", i)\n```\n\nthe default level and `-O0` print:\n\n```text\ndrop 1 True\ntop 0\ndrop 10 True\nassigned 10\nend 1\ndrop 10 True\ntop 1\ndrop 11 False\nassigned 11\nend 2\ndrop 11 False\nafter 2\n```\n\nEach new value is destroyed right after the assignment, before `assigned`, and again after the body, after `end` and before the next `top`, not when the next assignment replaces it. The loop test that runs between `end 1` and `top 1` reads `a.go` from the value 10, which was destroyed right after its assignment.\n\n### When the body reads the variable\n\nWhen the body also reads `a` before the assignment, each value is destroyed once, and there is no warning:\n\n```mojo\n@fieldwise_init\nstruct Res(Movable):\n    var id: Int\n    var go: Bool\n\n    def __deinit__(deinit self):\n        print(\"drop\", self.id)\n\n\ndef main():\n    var a = Res(1, True)\n    var i = 0\n    while a.go:\n        print(\"body\", i, a.id)\n        a = Res(10 + i, i < 1)\n        i += 1\n    print(\"after\", i)\n```\n\nprints, at the default level and with `-O0`:\n\n```text\nbody 0 1\ndrop 1\nbody 1 10\ndrop 10\ndrop 11\nafter 2\n```\n\n### Expected behavior\n\nEach value is destroyed once, after the loop test's last read of it. The first program should print:\n\n```text\ndrop 1\ndrop 10\ndrop 11\nafter 2\n```\n\nSystem information: `Mojo 1.3.0.dev2026111905 (a549e6a6)`, Linux x86-64.\n\nAssisted-by: AI\n",
+    "tracking": 398,
+    "report": null,
+    "related": [
+      "https://github.com/modular/modular/issues/7759",
+      "https://github.com/modular/modular/pull/7801"
+    ],
+    "notes": "2026-12-01: the human approved the draft, and files it; 2026-12-01, the human, on where drafts live: \"the draft should go into the json file we keep for possible bugs, not tickets I won't look to anymore.\" No upstream issue reports this shape. modular/modular#7759, accepted, reports a related loop bug in the same liveness: a variable whose last use is a store to one of its fields in a loop is destroyed on every iteration. It says that reassigning the whole variable in a loop is already correct, and its open fix, modular/modular#7801, says that whole-variable assignments take the same path as before. So neither probably covers this shape, where the whole variable is reassigned and the next loop test reads it; this is unverified. Whether to mention #7759 in the report is the human's call."
+  },
+  "notes": [
+    "2026-12-01: both levels warn at the assignment in the body: \"assignment to 'a' was never used; assign to '_' instead?\", although the next iteration's loop test reads `a.go` and the loop stops on it.",
+    "2026-12-01: when the body also reads `a`, with `print(\"body\", i, a.id)` before the assignment, the pin prints `body 0 1`, `drop 1`, `body 1 10`, `drop 10`, `drop 11`, `after 2` at both levels: each value once, and no warning.",
+    "2026-12-01: where the two drops fall was established with `print(\"top\", i)` first in the body, `print(\"assigned\", 10 + i)` after the assignment, `print(\"end\", i)` last, and `__deinit__` printing `self.go`. Both levels print `drop 1 True`, `top 0`, `drop 10 True`, `assigned 10`, `end 1`, `drop 10 True`, `top 1`, `drop 11 False`, `assigned 11`, `end 2`, `drop 11 False`, `after 2`: the first drop of a value comes between the assignment and `assigned`, the second after `end` and before the next `top`, not when the next assignment replaces it. The prints cannot tell whether the second drop comes before or after the next loop test's read; the first always comes before it. The model prints the same without the first drop of 10 and of 11.",
+    "2026-12-01: no suite program holds this shape. One would need a known.json entry under D-0015, which the ruling did not name; that is a follow-up."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "provisional ruling, until the human has discussed it with Modular"
+  },
+  "nightly": {
+    "version": "1.3.0.dev2026111905",
+    "checked": "2026-12-01",
+    "reproduces": true,
+    "result": "checked on the pin only; no newer nightly was run"
+  }
+}
