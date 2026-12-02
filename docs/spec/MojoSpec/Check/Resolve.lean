@@ -13,31 +13,29 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Resolution before a signature: readable blocks" =>
 
-:::moduleDocs (fingerprint := "1232126590561500792")
+:::moduleDocs (fingerprint := "23813777189258731")
 :::
 
-:::readable MojoGrimoire.Check.tyStructs MojoGrimoire.Check.exprNames MojoGrimoire.Check.exprsNames MojoGrimoire.Check.placeNames MojoGrimoire.Check.stmtsNames (fingerprint := "1441380985543274117")
+:::readable MojoGrimoire.Check.tyStructs MojoGrimoire.Check.exprNames MojoGrimoire.Check.exprsNames MojoGrimoire.Check.placeNames MojoGrimoire.Check.stmtsNames (fingerprint := "3310254313927995196")
 *Definition: the names a body uses.* A type names its struct, and the
 struct of its elements, at any depth. An expression names the functions
 and structs it calls or constructs, the methods it calls, the structs of
-its literals' types, the fields that its places reach, and the names in
-its operands and in the indices of its places. A block names those of its statements, and the structs of its
+its literals' types, the variables and fields that its places reach, and
+the names in its operands and in the indices of its places. A block also
+names the variables it declares. A block names those of its statements, and the structs of its
 declarations' types.
 :::
 
-:::readable MojoGrimoire.Check.readElemStructs MojoGrimoire.Check.isMethod MojoGrimoire.Check.resolvedBefore (fingerprint := "4995253808649343262")
-*Definition: what resolves before a signature.* Before a free function,
-the compiler resolves the functions and the structs declared before it,
-each struct with its fields and its initializer. Before a method, it
-resolves every function and struct, and the members of the structs
-declared before the method's own and of its own before the method, in the
-order of the declarations, their initializers and destructors among them.
-With them it resolves the functions, the methods and the structs that the
-bodies of those functions and members name: a method by its name in any
-struct, every operator method, and a struct when a body reaches a field
-of a name it declares. Then the structs that the signatures name: the
-elements of a `read` list or array parameter, of the function and of
-those before it, the result of those before it, and any type of a
-function or method called; and, through any number of fields, the structs
-of the elements of a field that is a list or an array (#231).
+:::readable MojoGrimoire.Check.isMethod MojoGrimoire.Check.resolvedBefore (fingerprint := "5886043956542545028")
+*Definition: what may resolve before a signature.* The set starts with
+the functions and the structs declared before a free function; before a
+method, with every function and struct, and the members of the structs
+declared before the method's own and of its own before it, in the order
+of the declarations. It grows by name until nothing more joins: a
+function, a struct or a method joins when its name appears in the text of
+the function's signature and body, or of what has joined, and a struct
+also when one of its fields' names does. Every operator method joins, and
+the function itself never does. The set may hold more than the compiler
+resolves first, which only keeps the error reported before (#231). A
+method is matched by name in its struct's members (`isMethod`).
 :::

@@ -50,10 +50,10 @@ return; the flow phase reports it first. The body also gives what the
 instantiation phase records in it (`InstEvent`).
 :::
 
-:::readable MojoGrimoire.Check.checkMethodShape MojoGrimoire.Check.checkInitShape MojoGrimoire.Check.resolvesBefore (pin := MojoGrimoire.Check.resolvedBefore) (fingerprint := "6363502178216888167")
-*Rule: what resolves before a signature.* The shape of a method's and an
+:::readable MojoGrimoire.Check.checkMethodShape MojoGrimoire.Check.checkInitShape MojoGrimoire.Check.resolvesBefore (pin := MojoGrimoire.Check.resolvedBefore) (fingerprint := "12004236719347948436")
+*Rule: what may resolve before a signature.* The shape of a method's and an
 initializer's parameters is checked on its own. A function resolves
-cleanly before its origin when no declaration that the compiler resolves
+cleanly before its origin when no declaration that the compiler may resolve
 first (`resolvedBefore`) has an error in its parameters, its conventions
 or its result, or an origin that names no parameter or a `mut` or `var`
 $`\mathsf{Int}`, $`\mathsf{Bool}` or $`\mathsf{None}`, and no such struct
