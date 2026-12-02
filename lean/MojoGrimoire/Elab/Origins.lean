@@ -103,10 +103,11 @@ def aliasBlock (prog : Program) (acc : Slots × TyEnv) : List Stmt → Slots × 
 end
 
 /-- The slots of a function body with the parameters `params`: `fieldwise`
-as given, and every reference the body binds. -/
+as given, every reference the body binds, and the `mut` parameters whose
+values are dropped, which the caller reads once it returns. -/
 def slotsOf (prog : Program) (fieldwise : Option (List Name)) (params : List Param)
     (body : List Stmt) : Slots :=
-  (aliasBlock prog (⟨fieldwise, []⟩, params.map fun prm => (prm.name, prm.ty)) body).1
+  (aliasBlock prog (⟨fieldwise, [], paramSlots [.mutable] params⟩, params.map fun prm => (prm.name, prm.ty)) body).1
 
 /-- Whether each argument of a call of `f` is passed by value, when it is a
 place, as its signature says. `len`, which has none, takes its list by
