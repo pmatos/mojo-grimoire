@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Arguments and operands: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10772524997873661214")
+:::moduleDocs (fingerprint := "14435252034382990142")
 :::
 
 :::readable MojoGrimoire.Interp.Arg MojoGrimoire.Interp.bindParams (fingerprint := "12042878878789727990")
@@ -55,6 +55,19 @@ struct fields of a `@fieldwise_init` construction, then the subscripts
 read late, whose getters Mojo calls then, then the other operands (#191).
 :::
 
+:::readable MojoGrimoire.Interp.Made MojoGrimoire.Interp.madeBy MojoGrimoire.Interp.dropMade (fingerprint := "14682311823373294044")
+*Definition: what a call makes.* Once a call returns, and its caller has
+destroyed the values that die before them (#407), the values it made die
+the last made first, as the compiler does (#199). They are its temporary
+arguments, made as its arguments are evaluated, in order; the hidden
+variables of the temporary origin arguments made in its arguments that die
+there (#80), each filled as its argument is evaluated, before the
+argument's own temporary; and the temporaries of its subscripts read late,
+made after all of these, when their getters are called (#191). So
+`g(S(1), b[2], S(3))` with `b[2]` read late destroys `b[2]`'s temporary,
+then `S(3)`, then `S(1)`.
+:::
+
 :::readable MojoGrimoire.Interp.printLine MojoGrimoire.Interp.discardWith (fingerprint := "13689336554556876588")
 *Definition: two statements.* `print` evaluates its operands in order,
 then reads them in the rounds above, and writes the line of their values,
@@ -65,7 +78,13 @@ returns, whose value its owner still holds (#250). The evaluator passes
 both its own functions for these steps.
 :::
 
-:::readable MojoGrimoire.Interp.asInt MojoGrimoire.Interp.asBool MojoGrimoire.Interp.lookupVar MojoGrimoire.Interp.fillTemp (fingerprint := "4249809753148583741")
+:::readable MojoGrimoire.Interp.Result.owned (fingerprint := "14008639374166575957")
+*Definition: the result a caller owns.* A call that returns a value gives
+it to its caller; one that returns a reference gives nothing the caller
+owns.
+:::
+
+:::readable MojoGrimoire.Interp.asInt MojoGrimoire.Interp.asBool MojoGrimoire.Interp.lookupVar MojoGrimoire.Interp.fillTemp (fingerprint := "13236083021892317545")
 *Definition: helpers.* An index is an $`\mathsf{Int}`, a condition a
 $`\mathsf{Bool}`, and a variable is looked up in scope; anything else is
 stuck. A temporary that elaboration names is moved into its hidden
@@ -94,7 +113,7 @@ compiler does, since that operand may be the result; a temporary operand
 is destroyed once it is copied, before `__bool__` runs.
 :::
 
-:::readable MojoGrimoire.Interp.listMethodOn (fingerprint := "5127198834850758513")
+:::readable MojoGrimoire.Interp.listMethodOn (fingerprint := "12144069704936305932")
 *Definition: the methods of a list.* `append` adds a value at the end of a
 list. `pop()` removes the last element and gives it back, failing with
 $`\mathsf{indexOutOfBounds}` on an empty list, and `pop(i)` removes the
@@ -103,9 +122,17 @@ $`\mathsf{indexOutOfBounds}` when $`i` is negative or past the last
 element.
 :::
 
-:::readable MojoGrimoire.Interp.rangeOf (fingerprint := "52919588600753195")
+:::readable MojoGrimoire.Interp.rangeOf (fingerprint := "14567767655669818897")
 *Definition: the list of a range.* The standard library's `range` reads
 its $`\mathsf{Int}`s by value and gives the list `rangeList` builds from
 them, with the call's fuel: the end alone counts from 0, and the step is
 1 unless a third argument gives it (#121).
+:::
+
+:::readable MojoGrimoire.Interp.logicWith (fingerprint := "17491215900760314229")
+*Definition: `and` and `or`.* `a and b`, or `a or b`, tests `a` and runs
+`b` only when `a` does not decide; on structs it gives the operand that
+decides, as the evaluation section says. The evaluator passes its own
+functions for evaluating an operand, calling a getter or a function,
+destroying values and evaluating `b`.
 :::

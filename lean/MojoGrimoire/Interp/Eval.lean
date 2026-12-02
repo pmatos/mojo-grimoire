@@ -108,26 +108,24 @@ def evalExpr (prog : Program) (fuel : Nat) (env : Env) (e : Expr) : EvalM Value 
     | e => do (← evalResult prog n env e).read
 
 /-- What the expression `e` gives: for a call, what it returns, which is a
-reference for a call that returns one; for any other expression, its
-value. -/
-def evalResult (prog : Program) (fuel : Nat) (env : Env) (e : Expr) : EvalM Result :=
+reference for a call that returns one, or nothing when it is `discard`ed
+(`evalCall`); for any other expression, its value. -/
+def evalResult (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (discard := false) :
+    EvalM Result :=
   match fuel with
   | 0 => fail .outOfFuel
   | n + 1 => match e with
-    | .call .. | .method .. => evalCall prog n env e [] []
+    | .call .. | .method .. => evalCall prog n env e [] [] [] discard
     | .temp x e => do pure (.ref (← fillTemp env x (← evalExpr prog n env e)))
     | .withDrops e pre early post => do
       if let .binary op a b := e then if op == .and || op == .or then
         return .value (← evalLogic prog n env (op == .or) a b pre (early ++ post))
-      let r ← match e with
-        | .call .. | .method .. => evalCall prog n env e pre early
+      match e with
+        | .call .. | .method .. => evalCall prog n env e pre early post discard
         | e => do
           let v ← evalExpr prog n env e
-          dropAll prog n env pre
-          dropAll prog n env early
+          dropAll prog n env (pre ++ early ++ post)
           pure (.value v)
-      dropAll prog n env post
-      pure r
     | e => do pure (.value (← evalExpr prog n env e))
 
 /-- Takes the values out of the places `ps` and destroys them, in order. -/
@@ -172,9 +170,11 @@ def loadGetter (prog : Program) (fuel : Nat) (env : Env) (fd : FunDecl) (args : 
   match fuel with
   | 0 => fail .outOfFuel
   | n + 1 => do
-    let args ← loadArgs prog n env args
+    let as ← loadArgs prog n env args
     dropAll prog n env pre
-    let r ← callFun prog n fd args (dropAll prog n env early)
+    let r ← callFun prog n fd as fun _ as => do
+      dropAll prog n env early
+      dropMade (destroy prog n) (fun _ => pure ()) as (madeBy 0 [] args)
     dropAll prog n env post
     pure r
 
@@ -199,59 +199,14 @@ def loadArg (prog : Program) (fuel : Nat) (env : Env) (p : Pending) : EvalM Arg 
       | .value v => pure (.temp v)
     | .temp o => do pure (.temp (← loadOperand prog n env o))
 
-/-- `a and b`, or `a or b` when `isOr`: `b` runs only when `a` does not
-decide. On structs it gives the operand that decides, which `__bool__`
-tests by reference, or a copy of it to a `var self` (#191): `a` copied,
-or moved out of its temporary,
-which dies when `b` decides. A test of `a` that inference made gives a
-`var self` a copy (`copiedTest`), and a temporary dies once copied.
-`pre` dies once `a` is tested, after `post` when it decides; `b`
-destroys what it uses. A subscript read late is read at once, its getter
-called once, as one of a struct with no setter is (#211). -/
+/-- `a and b`, or `a or b` when `isOr`, destroying `pre` and `post` as
+`logicWith` says. -/
 def evalLogic (prog : Program) (fuel : Nat) (env : Env) (isOr : Bool) (a b : Expr)
     (pre post : List Place) : EvalM Value :=
   match fuel with
   | 0 => fail .outOfFuel
-  | n + 1 => do
-    let o ← match copiedTest prog a with
-      | some (fd, e) => do
-        let v ← match ← evalOperand prog n env e with
-          | .loc r => readRef r
-          | .val v => do destroy prog n v; pure v
-          | .getter fd as p e q => do match ← loadGetter prog n env fd as p e q with
-            | .ref r => readRef r
-            | .value v => do destroy prog n v; pure v
-        pure (Operand.val (← (← callFun prog n fd [.value v]).read))
-      | none => evalOperand prog n env a
-    let (v, r, temp) ← match o with
-      | .getter fd as p e q => do
-        match ← loadGetter prog n env fd as p e q with
-        | .ref r => pure (← readRef r, some r, false)
-        | .value v@(.struct ..) => pure (v, some (← alloc v), true)
-        | .value v => pure (v, none, false)
-      | .loc r => do pure (← readRef r, some r, false)
-      | .val v@(.struct ..) => do pure (v, some (← alloc v), true)
-      | .val v => pure (v, none, false)
-    let decides ← match v, r with
-      | .struct s _, some r => do
-        let some fd := (findStruct prog s).bind (findMethod · "__bool__")
-          | stuck s!"a {s} with no __bool__"
-        let arg := if fd.params.head?.any (·.conv == .owned) then Arg.value v else .place r
-        pure ((← asBool (← (← callFun prog n fd [arg]).read)) == isOr)
-      | v, _ => do pure ((← asBool v) == isOr)
-    if decides then
-      let w ← match r with
-        | some r => do
-          let w ← if temp then take r else readRef r
-          dropAll prog n env post
-          pure w
-        | none => do dropAll prog n env post; pure v
-      dropAll prog n env pre
-      pure w
-    else
-      if let (true, some r) := (temp, r) then destroy prog n (← take r)
-      dropAll prog n env pre
-      evalExpr prog n env b
+  | n + 1 => logicWith prog (evalOperand prog n env) (loadGetter prog n env) (callFun prog n · ·)
+    (destroy prog n) (dropAll prog n env) (evalExpr prog n env) isOr a b pre post
 
 /-- The arguments `args` passed to the parameters `params`, before the
 places and returned references passed by value are read. A place passed
@@ -281,60 +236,67 @@ def evalArgs (prog : Program) (fuel : Nat) (env : Env) :
         pure (x :: (← evalArgs prog n env prms args))
       | _, _ => pure []
 
-/-- Calls the function `fd` with the arguments `args`, then runs `early`,
-then destroys the temporaries among the arguments. -/
+/-- Calls the function `fd` with the arguments `args`, then runs `fin` on
+what it gives back and on the arguments: what dies once it returns. -/
 def callFun (prog : Program) (fuel : Nat) (fd : FunDecl) (args : List Arg)
-    (early : EvalM Unit := pure ()) : EvalM Result :=
+    (fin : Result → List Arg → EvalM Unit := fun _ _ => pure ()) : EvalM Result :=
   match fuel with
   | 0 => fail .outOfFuel
   | n + 1 => do
-    let env ← bindParams fd.params args
-    let r ← runBody prog n fd.origin.isSome env fd.body
-    early
-    for a in args do
-      if let .temp v := a then destroy prog n v
+    let r ← runBody prog n fd.origin.isSome (← bindParams fd.params args) fd.body
+    fin r args
     pure r
 
 /-- Evaluates a call, a construction or a method call, destroying `pre`
-once the arguments are read, before the call is made, and `early` once it
-is done, before the temporaries it borrows. -/
-def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early : List Place) :
-    EvalM Result :=
+once the arguments are read, before the call is made, and once it is done
+`early`, then its result when it is `discard`ed, then what it made, the
+last made first (`madeBy`, #199), with the hidden variables among `post`,
+then the rest of `post`. -/
+def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early post : List Place)
+    (discard : Bool) : EvalM Result :=
   match fuel with
   | 0 => fail .outOfFuel
-  | n + 1 =>
-    let fin := dropAll prog n env early
-    match e with
+  | n + 1 => do
+    let es := match e with | .call _ es | .method _ _ es => es | _ => []
+    let hid := if post.isEmpty then [] else es.map fun a => (tempsIn a).filter post.contains
+    let fin := fun (k : Nat) (ps : List Pending) (res : EvalM Value) (as : List Arg) => do
+      dropAll prog n env early
+      if discard then destroy prog n (← res)
+      dropMade (destroy prog n) (dropAll prog n env [·]) as (madeBy k hid ps)
+    let r ← match e with
     | .call f args =>
       match findStruct prog f, findCallee prog f, f, args with
       | some sd, _, _, _ => do
         match sd.init with
         | some fd => do
           let self ← alloc (← emptyStruct prog n sd)
-          let rest ← loadArgs prog n env (← evalArgs prog n env fd.params.tail args)
+          let ps ← evalArgs prog n env fd.params.tail args
+          let rest ← loadArgs prog n env ps
           dropAll prog n env pre
-          let _ ← callFun prog n fd (.place self :: rest) fin
+          let _ ← callFun prog n fd (.place self :: rest) fun _ as => fin 1 ps (take self) as
           pure (.value (← readRef self))
         | none => do
           let os ← args.mapM (evalOperand prog n env)
           let vs ← loadFirst (fun (o, t) => fieldRank o t) (loadOperand prog n env ·.1)
             (os.zip (sd.fields.map (·.2)))
-          dropAll prog n env pre; fin
-          pure (.value (.struct sd.name (sd.fields.zip vs |>.map fun ((x, _), v) => (x, v))))
+          let v := Value.struct sd.name (sd.fields.zip vs |>.map fun ((x, _), v) => (x, v))
+          dropAll prog n env pre; fin 0 [] (pure v) []
+          pure (.value v)
       | none, some fd, _, _ => do
-        let args ← loadArgs prog n env (← evalArgs prog n env fd.params args)
+        let ps ← evalArgs prog n env fd.params args
+        let as ← loadArgs prog n env ps
         dropAll prog n env pre
-        callFun prog n fd args fin
+        callFun prog n fd as fun r as => fin 0 ps (pure r.owned) as
       | none, none, "len", [a] => do
         let k ← match ← evalListArg prog n env a with
           | .list es => pure es.length
           | .int _ => pure 1
           | _ => stuck "len of a value that is not a list or an Int"
-        dropAll prog n env pre; fin
+        dropAll prog n env pre; fin 0 [] (pure .none) []
         pure (.value (.int k))
       | none, none, "range", args => do
         let vs ← loadArgs prog n env (← evalArgs prog n env (rangeParams args.length) args)
-        dropAll prog n env pre; fin
+        dropAll prog n env pre; fin 0 [] (pure .none) []
         pure (.value (← rangeOf n vs))
       | _, _, _, _ => stuck s!"unknown function {f}"
     | .method p m args => do
@@ -344,7 +306,7 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early : L
         let vs ← args.mapM (evalExpr prog n env)
         dropAll prog n env pre
         let res ← listMethodOn r m vs
-        fin
+        fin 0 [] (pure res.owned) []
         pure res
       | .struct s _ => do
         let some fd := (findStruct prog s).bind (findMethod · m) | stuck s!"unknown method {m}"
@@ -355,9 +317,11 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early : L
         let args ← loadArgs prog n env rest
         if (consumedReceiver self.conv p).isSome then let _ ← take r
         dropAll prog n env pre
-        callFun prog n fd (recv :: args) fin
+        callFun prog n fd (recv :: args) fun r as => fin 1 rest (pure r.owned) as
       | _ => stuck "a method call on a value that is not a struct"
     | _ => stuck "not a call"
+    dropAll prog n env (post.filter (!hid.flatten.contains ·))
+    pure (if discard && r matches .value _ then .value .none else r)
 
 /-- The list or `Int` that `len` reads, or the list that `List[u](e)`
 copies: a place or a returned reference, read where it is, or a value,
@@ -407,7 +371,7 @@ def execStmt (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (s : Stmt) 
       destroy prog n old
       pure env
     | .expr e => do
-      destroy prog n (← evalExpr prog n env e)
+      destroy prog n (← (← evalResult prog n env e true).read)
       pure env
     | .discard e => do
       discardWith (placeRef prog n env) (evalResult prog n env) (destroy prog n) e

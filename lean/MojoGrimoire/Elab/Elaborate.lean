@@ -28,6 +28,8 @@ A temporary origin argument of a call that returns a reference, whose
 value is dropped, is a local variable of its own, declared where it is made
 (`MojoGrimoire.Elab.tempBlock`), so it dies as one, as the last declared:
 the compiler keeps it alive until the last use of the reference (#80).
+When that last use is the call in whose arguments it is made, it dies with
+that call's temporaries instead, even at the top of a statement (#199).
 
 A value moved away with `^` is not destroyed: its new owner destroys it.
 Nor is one that `p^.m(…)` gives to a method that takes `var self`. A
@@ -55,8 +57,9 @@ Only values of struct type, and lists and arrays of them, are dropped:
 values of the other types of the core calculus have no destruction that can
 be observed.
 Several values destroyed at the same point are destroyed as the compiler
-does: the parameters first, then the temporaries that a call borrows, then
-the local variables, each the last declared first; the fields of `self` in
+does: the parameters first, then what a call made, its temporaries
+the last made first (#199), then the local variables, each the last
+declared first; the fields of `self` in
 `__deinit__` in their order, and values read by value in the order they
 are read. A parameter whose last use is the operation at the top of a
 statement dies once the operation is done, before its temporaries, not

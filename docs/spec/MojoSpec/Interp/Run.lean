@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Running a program: readable blocks" =>
 
-:::moduleDocs (fingerprint := "11399531508702505835")
+:::moduleDocs (fingerprint := "16444986921065907662")
 :::
 
 :::readable MojoGrimoire.Interp.Outcome (fingerprint := "3429656939002660297")
@@ -23,7 +23,7 @@ the lines it printed; or it fails with a run-time error, after printing
 some lines.
 :::
 
-:::readable MojoGrimoire.Interp.runMain MojoGrimoire.Interp.run (fingerprint := "18047095681465992893")
+:::readable MojoGrimoire.Interp.runMain MojoGrimoire.Interp.run (fingerprint := "13731529556593669532")
 *Definition: running.* A program is checked; if it is accepted, it is
 elaborated, and `main` is called on an empty machine with the fuel given.
 :::

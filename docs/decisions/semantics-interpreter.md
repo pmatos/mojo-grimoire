@@ -45,7 +45,7 @@ against the compiler's recorded results (#25).
   ruled on 2026-11-15 that the model gets this right from the start.
 - Only values of struct type are dropped. Values destroyed at the same
   point die as the compiler destroys them: the parameters first, then the
-  temporaries that a call borrows, then the local variables, each the last
+  values that a call made, then the local variables, each the last
   declared first; the fields of `self` in `__deinit__` in their order;
   values read by value in the order they are read. A parameter is a `var`
   parameter, `self` in a `var self` method or a field of `self` in
@@ -54,8 +54,24 @@ against the compiler's recorded results (#25).
   was moved into is not (#407). So with `p` a `var` parameter,
   `print(p < S(5))` destroys `p` and then `S(5)`, and with `p` a local
   variable, `S(5)` and then `p`; `g(p, l, S(5))` with `l` a local destroys
-  `p`, `S(5)`, `l`. The pin destroys a call's temporaries the last made
-  first, which the model does not yet do (#199).
+  `p`, `S(5)`, `l`.
+- The values that a call made die the last made first (#199). They are
+  the temporaries that it borrows, made as its arguments are evaluated,
+  left to right; the hidden variables of the temporary origin arguments
+  (#80) made in its arguments whose last use is the call, each made before
+  its argument's own temporary; the temporaries of the subscripts read late
+  among its arguments (#191), made after all of these, when their getters
+  are called; and, at the top of an expression statement, the value it
+  returns, made last. So `g(S(1), S(2), S(3))` destroys `S(3)`, `S(2)`,
+  `S(1)`; `g(S(1), same(S(2)), S(3))` the same; `g(S(1), b[2], S(3))`,
+  with `b[2]` read late, destroys `b[2]`'s temporary, `S(3)`, `S(1)`; and
+  the statement `join(S(1), S(2))` destroys its result, `S(2)`, `S(1)`.
+  This holds for operators, constructions and method calls, at the top
+  of every statement and inside `print`, list literals, `and` and `or`,
+  at the default level and at `-O0`. A hidden variable made in an
+  earlier statement, for a `ref` binding, is a local variable: it dies
+  after the call's temporaries. `_ = e` keeps its value until the call's
+  temporaries are gone (#250).
 - A `return` gets no drops of its own: its value is elaborated, and the
   interpreter destroys what remains after evaluating it.
 
@@ -91,7 +107,8 @@ corrected against the compiler's recorded results (#25):
   destroyed: the checker rejects the program (#51, D-0003).
 - A temporary passed to a borrowing parameter is destroyed right after the
   call, after the parameters and before the local variables whose last use
-  the call is (#407); the unused result of an expression statement is destroyed at once.
+  the call is (#407); the unused result of an expression statement is
+  destroyed at once, before the call's temporaries (#199).
   A temporary origin argument of a call that returns a reference, whose
   value is dropped, is the exception: elaboration gives it a hidden
   variable, which the interpreter fills, and it dies where elaboration
