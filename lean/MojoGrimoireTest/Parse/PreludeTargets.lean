@@ -7,8 +7,9 @@ prelude (#411). With no variable or parameter of that name in scope, the
 compiler finds the library's declaration, which may not change:
 `immutablePlace`, before the value is typed, for `=` and each augmented
 assignment. A variable or a parameter of that name is assigned as any
-other. A name the program declares, and a name of no declaration, keep
-their earlier verdicts. Each verdict is the pinned compiler's for the
+other. A name of no declaration keeps its earlier verdict. A function of
+the program of that name, assigned to, is a function used as a value,
+outside the subset (#409). Each verdict is the pinned compiler's for the
 program, probed on the nightly 1.3.0.dev2026111905, but where a comment
 says otherwise.
 -/
@@ -68,9 +69,12 @@ private def prints (ls out : List String) : Bool :=
 #guard rejects ["y = 5"] (.unknownVariable "y")
 #guard rejects ["String = 5"] (.unknownVariable "String")
 #guard rejects ["InlineArray = 5"] (.unknownVariable "InlineArray")
--- A function of the program's own of that name keeps its earlier verdict,
--- whose ruling is pending (#409); the compiler says `immutablePlace`.
-#guard rejectsIn (["def len() -> Int:", "    return 3"] ++ mainOf ["len = 5"])
-  (.unknownVariable "len")
+-- A function of the program's own of that name, assigned to, is a function
+-- used as a value, outside the subset by the ruling of 2026-12-02 on #409;
+-- the compiler says `immutablePlace` (#431).
+#guard (match parseSubset ("\n".intercalate (["def len() -> Int:", "    return 3"] ++
+    mainOf ["len = 5"])) with
+  | .error e => e == .outside ⟨4, outsideFunValue "len"⟩
+  | .ok _ => false)
 
 end MojoGrimoireTest.Parse.PreludeTargets

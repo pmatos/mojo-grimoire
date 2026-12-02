@@ -63,6 +63,8 @@ import MojoGrimoireTest.Parse.Len
 import MojoGrimoireTest.Parse.HiddenTypes
 import MojoGrimoireTest.Parse.RemovedFn
 import MojoGrimoireTest.Parse.Subset
+import MojoGrimoireTest.Parse.Overloads
+import MojoGrimoireTest.Parse.FunctionValues
 import MojoGrimoireTest.Parse.UserPrint
 import MojoGrimoireTest.Parse.DeclOrder
 import MojoGrimoireTest.Parse.CopyArgs

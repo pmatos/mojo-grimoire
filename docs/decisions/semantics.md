@@ -169,8 +169,9 @@ two disagree, the model follows the compiler.
   probed and added, and `String` too, as #243 put it outside the subset. `List = e` exits 3,
   since the parser reads `List` as a type. A name of no declaration keeps
   `unknownVariable`, as the compiler's "implicit declaration" has no
-  class. So does a function of the program (#409) and a struct of the
-  program, whatever its name, where the pin says `immutablePlace`.
+  class. So does a struct of the program, whatever its name, and a
+  function of the program exits 3 (#409), where the pin says
+  `immutablePlace` of both.
 - A struct variable declared without a value may be built field by field
   (#51). Mojo never counts such a struct, or a part built so, as
   initialized whole, even once every field is assigned: using it whole is
