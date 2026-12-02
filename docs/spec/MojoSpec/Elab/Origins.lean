@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The origins of references: readable blocks" =>
 
-:::moduleDocs (fingerprint := "8454825156335757953")
+:::moduleDocs (fingerprint := "16553709473397985627")
 :::
 
 :::readable MojoGrimoire.Elab.TyEnv MojoGrimoire.Elab.placeTyOf MojoGrimoire.Elab.refCallee (fingerprint := "3525748478440810171")
@@ -35,13 +35,14 @@ origin, such as a struct's construction, points into nothing. The
 reference has the type of the place, or the result type of the call.
 :::
 
-:::readable MojoGrimoire.Elab.addAlias MojoGrimoire.Elab.aliasStmt MojoGrimoire.Elab.aliasBlock MojoGrimoire.Elab.slotsOf (fingerprint := "14557103289684646918")
+:::readable MojoGrimoire.Elab.addAlias MojoGrimoire.Elab.aliasStmt MojoGrimoire.Elab.aliasBlock MojoGrimoire.Elab.slotsOf (fingerprint := "16051481719362549164")
 *Definition: the references of a body.* A pass through the body, in order,
 records each `ref` binding with the slots it may point into, so that a
 reference bound to another reference points into the same slots. Two
 references of the same name in sibling blocks share one entry, with the
 slots of both. The pass also records the type of each variable, starting
-from the parameters', to find the methods that calls name.
+from the parameters', to find the methods that calls name. The kept slots
+are the `mut` parameters whose values are dropped.
 :::
 
 :::readable MojoGrimoire.Elab.callModes MojoGrimoire.Elab.methodModes (fingerprint := "15740976577910938643")

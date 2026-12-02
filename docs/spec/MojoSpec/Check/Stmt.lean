@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Statements: readable blocks" =>
 
-:::moduleDocs (fingerprint := "6059012366670971983")
+:::moduleDocs (fingerprint := "5812072639916398887")
 :::
 
 :::readable MojoGrimoire.Check.checkExpr (fingerprint := "17693701935998565066")
@@ -74,7 +74,7 @@ function owns it, as Mojo does; any other returned expression is checked as
 an expression, so a place is copied implicitly.
 :::
 
-:::readable MojoGrimoire.Check.checkSimple (fingerprint := "13370151899354050741")
+:::readable MojoGrimoire.Check.checkSimple (fingerprint := "173490482825561437")
 *Rule: statements.* A statement that holds no block is checked so; an
 `if` and a loop are checked by the rule of blocks, in the next section.
 
@@ -158,13 +158,16 @@ an expression, so a place is copied implicitly.
   follows unreachable. Where the result type is $`\mathsf{None}`, a value
   returned must have that type, or it is $`\mathsf{typeMismatch}` (#207).
   A list literal there, and any value returned from `__init__`, is
-  $`\mathsf{invalidReturn}` (#437, #438). A function that returns a
+  $`\mathsf{invalidReturn}` (#438, #437), once the value's own
+  expression is typed (`valueOwn`). A function that returns a
   reference returns a location whose origins are all within its own
   origin, as the previous section says, and that points into no temporary (`tempOrigin`, #80): it
   is $`\mathsf{escapingReference}` otherwise, and $`\mathsf{notAPlace}`
   when it is a call whose origin argument is itself a temporary (#366);
 * `drop p` transfers $`p` away, and calls the destructor of its struct
-  when it declares one (`dropCall`).
+  when it declares one (`dropCall`). Through a reference bound with
+  `ref`, which elaboration drops in place before an assignment through it
+  (#251), it only calls the destructor.
 That the old value may not end is a check of the flow phase's last
 stage, `ends`.
 :::

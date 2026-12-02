@@ -35,10 +35,11 @@ returns a location within its own origin, as `withinOrigin` decides.
 A function that returns nothing may return a value of type `None`, such as
 `return f()` of a function `f` that returns nothing: the compiler converts
 the value to `None`, and any other type is `typeMismatch`, after the
-value's own errors (#207). Two forms stay `invalidReturn`: a list literal,
-whose message the compiler gives no class yet (#438), and any value
-returned from `__init__`, which the compiler converts to the struct's type
-(#437).
+value's own errors (#207). Two forms stay `invalidReturn`, once the
+value's own expression is typed, as for any value (`valueOwn`): a list
+literal, whose message the compiler gives no class yet (#438), and any
+value returned from `__init__`, which the compiler converts to the
+struct's type (#437).
 
 An assignment to a name of the standard library's prelude (`builtinName`)
 that no variable in scope hides, `len = 5` or `len += 1`, is
@@ -262,8 +263,11 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
     match value, sig.origin with
     | none, _ => unless sig.result == .noneType do throw (CheckError.invalidReturn sig.name)
     | some e, none => do
-      if sig.result == .noneType && (sig.params.head?.any (·.conv == .out) || e matches .list .unknown _) then
-        throw (CheckError.invalidReturn sig.name)
+      if sig.result == .noneType then
+        if sig.params.head?.any (·.conv == .out) then
+          rejectAfter (valueOwn prog e) (CheckError.invalidReturn sig.name)
+        if let .list .unknown es := e then
+          rejectAfter (ownArgs prog es) (CheckError.invalidReturn sig.name)
       checkInitValue prog sig.result e (checkReturnValue prog e)
     | some e, some os => do
       let (t, origins, _) ← refTarget prog sig.name e sig.result
@@ -275,7 +279,12 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
     modify fun s => { s with live := false }
   | .drop p => do
     dropCall prog p
-    let _ ← transferPlace prog p
+    -- Elaboration destroys the value that a reference bound with `ref`
+    -- points to in place, before an assignment through it (#251); this
+    -- phase only records the destructor call, and the reference keeps
+    -- pointing to the place.
+    unless ((← lookup (splitPlace p).1).access matches .alias ..) do
+      let _ ← transferPlace prog p
   | .ifElse .. | .whileLoop .. => pure ()
 
 end MojoGrimoire.Check
