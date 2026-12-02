@@ -198,10 +198,16 @@ The excluded constructs, each temporary:
   whose class is #319's. A free `main` takes no overloads, nor a
   destructor (`__deinit__` or `__del__`, which takes `deinit self` alone),
   a name that is also a struct's, a field's of the method's struct, or a
-  method of a struct declared twice, nor declarations of which one has two
-  `out` parameters, is a free function with a `deinit` one, or is a method
-  other than `__init__` with an `out self`; the compiler
-  rejects those for other reasons, and the checker keeps its class. Where
+  method of a struct declared twice, nor declarations of which one the
+  compiler rejects alone: a parameter name repeated; a parameter or result
+  type that is not one of the program, such as `Self` outside a struct,
+  `List[None]` or a function; two `out` parameters, or one beside a
+  result; a `deinit` parameter outside a method or not of its struct's
+  type; an `out self` outside `__init__`; a method whose first parameter
+  is not its `self`, or an `__init__` without `out self`; an origin that
+  names no parameter passed as a location; an operator method of the
+  wrong number of operands. The compiler rejects those for other reasons,
+  and the checker keeps its class. Where
   the other parameters match, an `out` parameter is compared as a result,
   by rules the probes have not settled: `def f() -> S` and
   `def f(out r: S)` are overloads, `def m(self) -> Int` and

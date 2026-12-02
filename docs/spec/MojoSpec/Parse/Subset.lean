@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Constructs outside the subset: readable blocks" =>
 
-:::moduleDocs (fingerprint := "16338201421925623042")
+:::moduleDocs (fingerprint := "1659018317575691805")
 :::
 
 :::readable MojoGrimoire.Parse.Outside MojoGrimoire.Parse.ReadError MojoGrimoire.Parse.outsideString MojoGrimoire.Parse.outsideRange MojoGrimoire.Parse.outsideLoopExit MojoGrimoire.Parse.outsideFunValue MojoGrimoire.Parse.outsideOverload MojoGrimoire.Parse.loopExit (pin := MojoGrimoire.Parse.loopExits) (fingerprint := "2347850662853489825")
@@ -67,7 +67,7 @@ call of it (#244). A $`\mathsf{break}` or $`\mathsf{continue}`
 statement is outside the subset wherever it stands.
 :::
 
-:::readable MojoGrimoire.Parse.overloadKind MojoGrimoire.Parse.Declared.signature MojoGrimoire.Parse.Declared.sameName MojoGrimoire.Parse.Declared.valid MojoGrimoire.Parse.overloads MojoGrimoire.Parse.overloadOutside (fingerprint := "3440918208095256001")
+:::readable MojoGrimoire.Parse.overloadKind MojoGrimoire.Parse.Declared.ty MojoGrimoire.Parse.Declared.signature MojoGrimoire.Parse.Declared.sameName MojoGrimoire.Parse.Declared.selfValid MojoGrimoire.Parse.Declared.valid MojoGrimoire.Parse.overloads MojoGrimoire.Parse.overloadOutside (fingerprint := "17150087096670360630")
 *Definition: overloads.* Two declarations of one name, two free
 functions or two methods of one struct, match when their parameters but
 the `out` ones match in order, in type, with `Self` as the struct, and in
@@ -77,13 +77,24 @@ redefinition, whatever the names and the results, and the checker keeps
 its error; where an `out` parameter is involved it accepts some matches,
 by rules not yet settled (#417), which keep the checker's error too. The
 declarations of a name are overloads when no two match, each is one the
-compiler takes alone, with one `out` parameter at most, a `deinit` one
-only as a method and an `out self` only as `__init__`, and the name is no free `main`, no destructor's
+compiler takes alone, and the name is no free `main`, no destructor's
 (`__deinit__` or `__del__`), no struct's, no field's of the method's
 struct, and not that of a method of a struct declared twice. The first
 overload is the declaration, in the order of the file, that repeats such
 a name, reported at the line of its `def`; each name is decided once, at
 its first repeat.
+
+The compiler takes a declaration alone when its parameters have distinct
+names; its parameters and its result have types of the program, which
+`Self` outside a struct, `List[None]` and a function are not; it has one
+`out` parameter at most, and none beside a result; a `deinit` parameter
+only in a method, of its struct's type; an `out self` only in `__init__`;
+a method's first parameter is its `self`, of its struct's type, `out` in
+`__init__` and of another convention elsewhere (`selfValid`); an origin
+names parameters passed as locations; and an operator method has its
+operator's number of operands. Where the checker is stricter than the
+compiler in one of these, the name keeps the checker's error, never
+exit 3.
 :::
 
 :::readable MojoGrimoire.Parse.FunDecl.outside MojoGrimoire.Parse.outsideSubset MojoGrimoire.Parse.Outside.first MojoGrimoire.Parse.parseSubset (fingerprint := "13334743645052566537")

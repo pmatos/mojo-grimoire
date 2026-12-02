@@ -6,7 +6,8 @@ Tests of the overloads outside the subset (#408): two functions, or two
 methods of one struct, of one name that the compiler takes as overloads
 end with exit 3, at the line of the `def` that repeats the name, by the
 ruling of 2026-11-30 on #197. Two that it rejects as a redefinition keep
-the checker's `duplicate`. Each verdict is the pinned compiler's, probed
+the checker's `duplicate`, and so do two of which one the compiler
+rejects alone. Each verdict is the pinned compiler's, probed
 on the nightly 1.3.0.dev2026111905.
 -/
 
@@ -45,6 +46,10 @@ private def twoMethods (a b : String) : List String :=
   ["struct S:", "    var v: Int", "    def __init__(out self):", "        self.v = 0",
    s!"    def m({a}) -> Int:", "        return 1", s!"    def m({b}) -> Int:",
    "        return 2", "def main():", "    print(1)"]
+
+/-- Whether the program whose lines are `ls` is read, neither a syntax
+error nor outside the subset, so that the checker decides it. -/
+private def inSubset (ls : List String) : Bool := readLines ls matches .ok _
 
 private def overloadedF : String := outsideOverload none "f"
 
@@ -151,6 +156,40 @@ private def dupM : Option Outcome := some (.rejected ⟨"S", .duplicate "m"⟩)
   "        r = 1", "def main():", "    print(1)"]) matches .ok _
 #guard runLines (twoFuns "x: Int" "deinit x: Int") == some (.rejected ⟨"", .duplicate "f"⟩)
 #guard runLines (twoMethods "self, k: Int" "out self, k: Int") == dupM
+-- Any other declaration that the compiler rejects alone keeps the
+-- checker's error too: a parameter name repeated, a type that is not one
+-- of the program, an `out` parameter with a result, a `deinit` parameter
+-- not of the struct's type, a method without its `self`, an `__init__`
+-- without `out self`, an origin of no parameter, an operator of the wrong
+-- number of operands.
+#guard inSubset (twoFuns "a: Int, a: Int" "a: Bool")
+#guard inSubset (twoMethods "self, a: Int, a: Int" "self")
+#guard inSubset (twoMethods "self, self: Int" "self, k: Int")
+#guard inSubset (twoFuns "a: Self" "a: Int")
+#guard inSubset (twoFuns "a: List[None]" "a: Int")
+#guard inSubset (twoFuns "a: Foo" "a: Bar")
+#guard inSubset (twoFuns "a: main" "a: Int")
+#guard inSubset ["def f(x: Int, out r: Int) -> Int:", "    r = x", "    return x",
+  "def f(x: Bool) -> Int:", "    return 1", "def main():", "    print(1)"]
+#guard inSubset ["def f(ref x: Int) -> ref [y] Int:", "    return x", "def f(x: Bool) -> Int:",
+  "    return 1", "def main():", "    print(1)"]
+#guard inSubset (twoMethods "self, deinit k: Int" "self")
+#guard inSubset (twoMethods "k: Int" "k: Bool")
+#guard inSubset (twoMethods "k: Int, self" "self")
+#guard inSubset (twoMethods "self: Int" "self, k: Int")
+#guard inSubset ["struct S:", "    var v: Int", "    def __init__(out self, k: Int):",
+  "        self.v = k", "    def __init__(mut self, k: Bool):", "        self.v = 1",
+  "def main():", "    print(1)"]
+#guard inSubset ["struct S:", "    var v: Int", "    def __init__(out self, k: Int):",
+  "        self.v = k", "    def __init__(k: Int, j: Int):", "        pass",
+  "def main():", "    print(1)"]
+#guard inSubset ["struct S:", "    var v: Int", "    def __init__(out self):",
+  "        self.v = 0", "    def __add__(self, o: Self) -> Int:", "        return 1",
+  "    def __add__(self) -> Int:", "        return 2", "def main():", "    print(1)"]
+-- The `deinit` parameter of the struct's type, and `Self` in a method, are
+-- taken.
+#guard outside (twoMethods "self, deinit k: Self" "self, k: Self") 7 overloadedM
+#guard outside (twoMethods "self, k: List[Self]" "self, k: Int") 7 overloadedM
 -- An `out` parameter is no parameter of the signature: other parameters
 -- tell overloads apart, and where they match, the compiler accepts some
 -- by rules not yet settled, so the name keeps the checker's error.
