@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "ASAP elaboration: readable blocks" =>
 
-:::moduleDocs (fingerprint := "17709060436769593906")
+:::moduleDocs (fingerprint := "7808503472279854824")
 :::
 
 :::readable MojoGrimoire.Elab.elabPrintOps MojoGrimoire.Elab.elabPrintArgs (fingerprint := "17802690047684658857")
@@ -44,7 +44,38 @@ reference, or $`e` is no call, the old value dies when the new value is
 stored, as in the interpreter's assignment.
 :::
 
-:::readable MojoGrimoire.Elab.elabReturn MojoGrimoire.Elab.elabStmt MojoGrimoire.Elab.elabBlock (fingerprint := "12816125155673240643")
+:::readable MojoGrimoire.Elab.refOperands MojoGrimoire.Elab.topOperands MojoGrimoire.Elab.topDirect MojoGrimoire.Elab.topPlaces MojoGrimoire.Elab.topDrops MojoGrimoire.Elab.storeSplit MojoGrimoire.Elab.beforeStore MojoGrimoire.Elab.elabAssign (fingerprint := "10057834803752034986")
+*Definition: assignments.* In $`p = e`, the values that the operation at
+the top of $`e` last uses die with the statement's other values, in the
+order of the owned slots. When that operation reads the old value of
+$`p` too, where it is, the compiler destroys it with them, not after them
+(#252). It reads where they are the operands of an operator but `and` and
+`or`, and those that a call or a method call takes by reference, the
+receiver among them (`topOperands`); one it copies into a `var`
+parameter dies once the operands are read, as before:
+
+- the old value of a whole slot, one of those operands (`topPlaces`), not
+  only read in an index, dies in the place of its slot among them,
+  whether the statement destroys it or the operation does once done, and
+  the new value, when it is not live after the statement, dies after them
+  all;
+- the old value of a field, one of those operands (`topPlaces`), dies in
+  the place of its variable, or first when the function does not own the
+  variable, as `self` in `__init__`;
+- the old value of an element of a list, or of what a reference bound with
+  `ref` points to, which those operands, not their indices, or the
+  references they return use (`topDirect`), dies when the new value is
+  stored, after them all.
+
+Those that die before the old value die once the value is read, before it
+is stored (`beforeStore`), but those that a reference the operation
+returns may point into, which the store reads through it; the store destroys the old value, unless the
+operation did; the rest die after the statement. When the operation does
+not read the old value, or only a nested one does, the values die after
+the statement, as before.
+:::
+
+:::readable MojoGrimoire.Elab.elabReturn MojoGrimoire.Elab.elabStmt MojoGrimoire.Elab.elabBlock (fingerprint := "10281348005601202048")
 *Definition: elaboration.* Given the slots live after a statement:
 
 - a simple statement's expressions are elaborated, and the statement is
@@ -57,7 +88,9 @@ stored, as in the interpreter's assignment.
   dies once the call's operands are read, the last of what dies then. It
   dies when the new value is stored when the call takes by reference a
   value that the reference may point into or returns a reference, and
-  when the value is no call. The operation at the top of $`\_ = e` is
+  when the value is no call. Where the old value dies among the values
+  that the operation at the top of the value last uses is
+  `elabAssign`'s (#252). The operation at the top of $`\_ = e` is
   elaborated as a nested one, so it destroys what it last uses, and the discarded value dies
   after those, as in the compiler (#250);
 - the test of an `if` is elaborated with the slots live at the start of

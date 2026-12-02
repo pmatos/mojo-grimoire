@@ -135,7 +135,15 @@ corrected against the compiler's recorded results (#25):
   operands are read, before `f` runs, the last of what dies then: the
   compiler builds the new value in place (#251). A list literal, `p^`,
   and a call that returns a reference or takes the old value by
-  reference leave it to the store. An assignment into an `Int`'s element
+  reference leave it to the store. When the operation at the top of the
+  value reads the old value where it is, not copied into a `var`
+  parameter, the compiler destroys it with the values
+  that the operation last uses (#252): a whole variable's in its place
+  among them, as the last use of the variable, and the new value, if
+  nothing reads it, after them all; a field's in the place of its
+  variable; an element's, or what a `ref` binding points to, at the
+  store, after them all. Those before it die before the store. An
+  assignment into an `Int`'s element
   locates the `Int` and evaluates the index first, and reads the index after the value (#127). The
   checker checks the indices before the value too, so the value sees what
   an index moves out or changes, then that the place may be changed
