@@ -4,7 +4,9 @@ import MojoGrimoire.Check.Errors
 The types and constant values of operators, which the checker gives the
 operands of a unary or a binary operator, and the indices that Mojo
 computes when it compiles the program. The type of a binary operator's
-result, whatever its operands, is also what inference gives it. A `Bool`
+result, whatever its operands, is also what inference gives it, but for
+`and` and `or` on two operands of the same type that they give
+(`testedSame`, #187). A `Bool`
 compared with an empty literal is a type mismatch, found from the forms
 of the operands before they are read (#286). An operator method declared
 with another number of operands than its operator takes is rejected where
@@ -15,8 +17,28 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
+/-- Whether a value of the type `t` is tested by the `__bool__` that the
+model gives it, beside a `Bool`: an `Int` or a list (#187). -/
+def builtinTested (t : Ty) : Bool :=
+  t == .int || t matches .list _
+
+/-- Whether `and` and `or` on two operands of the type `t` give the
+operand that decides, of that type, as the compiler's do: a struct,
+which its `__bool__` tests (#191), an `Int` or a list (#187). On operands
+of different types, they give a `Bool`. -/
+def testedSame (t : Ty) : Bool :=
+  t matches .struct _ || builtinTested t
+
+/-- Whether `not`, and the test `truth` that inference inserts, take an
+operand of the type `t`: a `Bool`, an `Int` or a list, whose `__bool__`
+the model gives (#187). A struct's `__bool__` is a call that inference
+makes. -/
+def testable (t : Ty) : Bool :=
+  t == .bool || builtinTested t
+
 /-- The type of the result of the operator `op` on operands of types `a` and
-`b`. -/
+`b`. `and` and `or` on two operands of the same type give it when they
+give the operand that decides (`testedSame`). -/
 def binaryTy (op : BinOp) (a b : Ty) : Except CheckError Ty :=
   match op with
   | .add | .sub | .mul | .floorDiv | .mod => do
@@ -28,6 +50,7 @@ def binaryTy (op : BinOp) (a b : Ty) : Except CheckError Ty :=
     unless b == a do throw (.typeMismatch a b)
     pure .bool
   | .and | .or => do
+    if a == b && testedSame a then return a
     unless a == .bool do throw (.typeMismatch .bool a)
     unless b == .bool do throw (.typeMismatch .bool b)
     pure .bool
@@ -59,7 +82,7 @@ def binaryResult : BinOp → Ty
 def unaryTy (op : UnOp) (a : Ty) : Except CheckError Ty :=
   match op with
   | .neg => if a == .int then pure .int else throw (.typeMismatch .int a)
-  | .not => if a == .bool then pure .bool else throw (.typeMismatch .bool a)
+  | .not | .truth => if testable a then pure .bool else throw (.typeMismatch .bool a)
 
 /-- The value of an index made only of integer literals, negation, `+`, `-`,
 `*`, `//` and `%`: Mojo computes it when it compiles the program, with

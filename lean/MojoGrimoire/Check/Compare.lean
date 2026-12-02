@@ -379,13 +379,12 @@ def rightParamOf (prog : Program) (op : BinOp) (a b : Expr) :
 /-- The type of the result of the operator `op` on operands of types `ta`
 and `tb`: a method that a type lacks first, or the misfit of a comparison
 of arrays or lists, then a `Bool` for such a comparison, and `binaryTy`
-for any other. `and` and `or` on operands of the same struct type, which
-has `__bool__`, give the operand that decides, of that type (#191). -/
+for any other, which gives the operand of `and` and `or` that decides
+when both have the same struct type, which has `__bool__` (#191), or are
+both `Int`s or both lists (#187). -/
 def methodBinaryTy (prog : Program) (op : BinOp) (ta tb : Ty) : Except CheckError Ty :=
   match binaryMisfit prog op (some ta) (some tb) with
   | some err => throw err
-  | none =>
-    if (op == .and || op == .or) && ta == tb && ta matches .struct _ then pure ta
-    else if (seqCompare op ta).isSome then pure .bool else binaryTy op ta tb
+  | none => if (seqCompare op ta).isSome then pure .bool else binaryTy op ta tb
 
 end MojoGrimoire.Check

@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Arguments and operands: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14435252034382990142")
+:::moduleDocs (fingerprint := "11408698789328170754")
 :::
 
 :::readable MojoGrimoire.Interp.Arg MojoGrimoire.Interp.bindParams (fingerprint := "12042878878789727990")
@@ -105,6 +105,13 @@ place, evaluating and reading an operand, and evaluating the value
 (`assignTo`).
 :::
 
+:::readable MojoGrimoire.Interp.testedResult (fingerprint := "13106137029994831850")
+*Definition: a tested operand.* $`\mathsf{not}` and $`\mathsf{truth}`
+test what their operand gives: a reference is read in place, and a
+temporary value is destroyed once it is tested, before the result is
+used (#187).
+:::
+
 :::readable MojoGrimoire.Interp.copiedTest (fingerprint := "18126999313800057970")
 *Definition: a copied test.* A test of a struct operand that inference
 made, a call of a `__bool__` whose `self` is `var`, gives `self` a copy
@@ -129,10 +136,12 @@ them, with the call's fuel: the end alone counts from 0, and the step is
 1 unless a third argument gives it (#121).
 :::
 
-:::readable MojoGrimoire.Interp.logicWith (fingerprint := "17491215900760314229")
+:::readable MojoGrimoire.Interp.logicWith (fingerprint := "348912959187704752")
 *Definition: `and` and `or`.* `a and b`, or `a or b`, tests `a` and runs
-`b` only when `a` does not decide; on structs it gives the operand that
-decides, as the evaluation section says. The evaluator passes its own
+`b` only when `a` does not decide; it gives the operand that decides,
+which a struct's `__bool__` tests and `truthOf` tests otherwise (#187),
+and a temporary struct or list on the left is moved out when it decides
+and destroyed when it does not, as the evaluation section says. The evaluator passes its own
 functions for evaluating an operand, calling a getter or a function,
 destroying values and evaluating `b`.
 :::

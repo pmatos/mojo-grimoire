@@ -39,6 +39,7 @@ import MojoGrimoireTest.Parse.ReturnedElements
 import MojoGrimoireTest.Parse.CallSignatures
 import MojoGrimoireTest.Parse.PrintLists
 import MojoGrimoireTest.Parse.XorCaret
+import MojoGrimoireTest.Parse.Truth
 import MojoGrimoireTest.Parse.Conventions
 import MojoGrimoireTest.Parse.TransferField
 import MojoGrimoireTest.Parse.TransferRef
@@ -60,6 +61,7 @@ import MojoGrimoireTest.Parse.NoneValues
 import MojoGrimoireTest.Parse.IntIndex
 import MojoGrimoireTest.Parse.Len
 import MojoGrimoireTest.Parse.HiddenTypes
+import MojoGrimoireTest.Parse.RemovedFn
 import MojoGrimoireTest.Parse.Subset
 import MojoGrimoireTest.Parse.UserPrint
 import MojoGrimoireTest.Parse.DeclOrder

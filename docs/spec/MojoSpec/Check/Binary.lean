@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Binary operations: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15722518713999551162")
+:::moduleDocs (fingerprint := "9487203562351883709")
 :::
 
 :::readable MojoGrimoire.Check.heldLeft (fingerprint := "4585483513147486064")
@@ -31,7 +31,7 @@ operand whose type is not known, leave the comparison to the checks it
 had before #166.
 :::
 
-:::readable MojoGrimoire.Check.readsSelf (fingerprint := "11163176642292112619")
+:::readable MojoGrimoire.Check.readsSelf (fingerprint := "8181869315778693560")
 *Rule: a list on the left of `+` and `*`.* `List`'s `__add__` and
 `__mul__` take a `read` `self`, so a list on the left of `+` or `*` is
 read by reference, uncopied (#188), as the pin builds `ys + ys.copy()`
@@ -60,7 +60,7 @@ and #300: the compiler tries the initializers and gives
 `typeMismatch` for `f >= [f, []]`.
 :::
 
-:::readable MojoGrimoire.Check.checkBinary (pin := MojoGrimoire.Check.structMisfit) (fingerprint := "1197226508479363234")
+:::readable MojoGrimoire.Check.checkBinary (pin := MojoGrimoire.Check.structMisfit) (fingerprint := "12777373123522279069")
 *Rule: binary operations.* `checkExprAs` checks a binary operation by
 `checkBinary`, passing it the checks it makes of the two operands, so
 that this rule lives outside the mutual block of expressions. In the type
@@ -102,7 +102,8 @@ $`\mathsf{Bool}`. Otherwise:
   its copy (`structMisfit`, #231). The left one is copied only once the
   right one is checked, unless its `__bool__` takes a `var` or `deinit`
   `self` (`copiedLate`), and an `out` or `deinit` `self` is rejected only
-  then (`leftConvention`). So the late copy of the left operand into
+  then (`leftConvention`). So is a list on the left beside a list, which
+  inference leaves untested (#187). So the late copy of the left operand into
   the result (`copiedLate`), for a `__bool__` that does not take a
   `var` or `deinit` `self`, comes after both operands' own errors and
   the left operand's test, in a subscript's index as outside it (#362):

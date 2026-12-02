@@ -39,6 +39,22 @@ reads but the subset excludes end with exit 3 too
   `valueAsType`
   ([conformance-classes.md](conformance-classes.md#types-that-a-variable-hides),
   #193).
+- A function, a method, an initializer or a destructor declared with
+  `fn`, also after a decorator, and `fn` where a statement or an
+  expression starts or as the name of a `var` or `ref` declaration, is a
+  syntax error, "`fn` has been removed; use `def` instead", at its line,
+  with exit 3: the compiler removed `fn` and fails to parse it (#434).
+  Where `fn` starts a declaration with a name, or stands where an
+  expression is expected, its first error is "'fn' has been removed; use
+  'def' instead"; where a statement starts with `fn` and no name follows,
+  as `fn()` or `fn` alone, it is "expected function name", at the same
+  line. The human ruled on 2026-12-02 that such a program exits
+  3. It is a syntax error, not a construct
+  [outside the subset](#outside-the-subset): that list holds temporary
+  exclusions of what the compiler accepts, while the compiler rejects
+  `fn`, as it rejects `read` before a parameter
+  ([conformance.md](conformance.md#rejections-made-while-parsing)). A
+  method may still be named `fn`, as any keyword (#278).
 - `^` after a term is binary XOR, as in the compiler's postfix loop
   (`ParserExprs.cpp`), when the next token can start an expression
   (`isPrimaryExprStart`), is not `.`, and lies in the same statement. XOR is

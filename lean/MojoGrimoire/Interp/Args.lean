@@ -185,6 +185,17 @@ def asBool : Value → EvalM Bool
   | .bool b => pure b
   | _ => stuck "expected a Bool"
 
+/-- The result of `not` or `truth` (`op`) on what its operand gives, `r`:
+a reference is read in place, and a temporary value is destroyed by
+`destroy` once it is tested (#187). -/
+def testedResult (op : UnOp) (r : Result) (destroy : Value → EvalM Unit) : EvalM Value :=
+  match r with
+  | .ref r => do unary op (← readRef r)
+  | .value v => do
+    let w ← unary op v
+    destroy v
+    pure w
+
 /-- The `__bool__` and the operand of `e`, when `e` is a call of a `__bool__`
 whose `self` is `var` that inference made to test a struct operand
 (`MojoGrimoire.Core.boolTest`). As the left operand of `and` or `or`, the
@@ -290,9 +301,9 @@ def assignTo (prog : Program) (env : Env) (locate : Place → EvalM Ref)
     pure (v, ← locate q)
 
 /-- `a and b`, or `a or b` when `isOr`: `b` runs only when `a` does not
-decide. On structs it gives the operand that decides, which `__bool__`
-tests by reference, or a copy of it to a `var self` (#191): `a` copied,
-or moved out of its temporary,
+decide. It gives the operand that decides, which a struct's `__bool__`
+tests by reference, or a copy of it to a `var self` (#191), and
+`truthOf` any other (#187): `a` copied, or moved out of its temporary,
 which dies when `b` decides. A test of `a` that inference made gives a
 `var self` a copy (`copiedTest`), and a temporary dies once copied.
 `pre` dies once `a` is tested, after `post` when it decides; `b`
@@ -321,10 +332,10 @@ def logicWith (prog : Program) (operand : Expr → EvalM Operand)
     | .getter fd as p e q => do
       match ← getter fd as p e q with
       | .ref r => pure (← readRef r, some r, false)
-      | .value v@(.struct ..) => pure (v, some (← alloc v), true)
+      | .value v@(.struct ..) | .value v@(.list _) => pure (v, some (← alloc v), true)
       | .value v => pure (v, none, false)
     | .loc r => do pure (← readRef r, some r, false)
-    | .val v@(.struct ..) => do pure (v, some (← alloc v), true)
+    | .val v@(.struct ..) | .val v@(.list _) => do pure (v, some (← alloc v), true)
     | .val v => pure (v, none, false)
   let decides ← match v, r with
     | .struct s _, some r => do
@@ -332,7 +343,7 @@ def logicWith (prog : Program) (operand : Expr → EvalM Operand)
         | stuck s!"a {s} with no __bool__"
       let arg := if fd.params.head?.any (·.conv == .owned) then Arg.value v else .place r
       pure ((← asBool (← (← call fd [arg]).read)) == isOr)
-    | v, _ => do pure ((← asBool v) == isOr)
+    | v, _ => do pure ((← asTruth v) == isOr)
   if decides then
     let w ← match r with
       | some r => do

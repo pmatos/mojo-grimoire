@@ -8,7 +8,8 @@ elements and printed values in order; `MojoGrimoire.Interp.Args` says
 when each is read. A literal of type `Int`, `[e]`, is the value of `e`,
 read into a temporary when passed `ref`. A method callee `S.m` runs the
 method `m` of `S` on its receiver, the first argument (#191); `and` and
-`or` on structs give the operand that decides (`evalLogic`). Every
+`or` give the operand that decides (`evalLogic`), and `not` and `truth`
+destroy a temporary once they test it (`testedResult`, #187). Every
 function takes fuel, which each step spends: a run that spends it all
 stops with `outOfFuel`, so every run ends. The standard library's
 `range`, which only `List[u](…)` takes (#121), gives the list of its
@@ -93,7 +94,9 @@ def evalExpr (prog : Program) (fuel : Nat) (env : Env) (e : Expr) : EvalM Value 
     | .str _ => stuck "a string outside print"
     | .place p | .copy p => do readRef (← placeRef prog n env p)
     | .transfer p => do take (← placeRef prog n env p)
-    | .unary op a => do unary op (← evalExpr prog n env a)
+    | .unary op a =>
+      if op == .neg || a matches .place _ then do unary op (← evalExpr prog n env a)
+      else do testedResult op (← evalResult prog n env a) fun v => destroy prog n v
     | .binary .and a b => evalLogic prog n env false a b [] []
     | .binary .or a b => evalLogic prog n env true a b [] []
     | .binary op a b => do
