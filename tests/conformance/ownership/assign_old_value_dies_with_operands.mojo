@@ -28,6 +28,11 @@ def mk(k: Int) -> T:
     return T(k)
 
 
+def take2(var x: T, y: T) -> T:
+    print("take2", x.n, y.n)
+    return T(x.n + y.n + 1000)
+
+
 def later_declared():
     var a = T(1)
     var b = T(5)
@@ -80,6 +85,13 @@ def old_value_unread():
     print("unread")
 
 
+def copied_to_var_param():
+    var b = T(5)
+    var a = T(1)
+    a = take2(a, b)
+    print("copied")
+
+
 def in_loop():
     var a = T(1)
     var i = 0
@@ -119,6 +131,8 @@ def main():
     new_value_unused()
     print("--")
     old_value_unread()
+    print("--")
+    copied_to_var_param()
     print("--")
     in_loop()
     print("--")

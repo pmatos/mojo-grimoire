@@ -136,7 +136,8 @@ corrected against the compiler's recorded results (#25):
   compiler builds the new value in place (#251). A list literal, `p^`,
   and a call that returns a reference or takes the old value by
   reference leave it to the store. When the operation at the top of the
-  value reads the old value, the compiler destroys it with the values
+  value reads the old value where it is, not copied into a `var`
+  parameter, the compiler destroys it with the values
   that the operation last uses (#252): a whole variable's in its place
   among them, as the last use of the variable, and the new value, if
   nothing reads it, after them all; a field's in the place of its

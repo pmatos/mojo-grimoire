@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "ASAP elaboration: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3298856276659325139")
+:::moduleDocs (fingerprint := "13968792104485582479")
 :::
 
 :::readable MojoGrimoire.Elab.elabPrintOps MojoGrimoire.Elab.elabPrintArgs (fingerprint := "17802690047684658857")
@@ -44,20 +44,25 @@ reference, or $`e` is no call, the old value dies when the new value is
 stored, as in the interpreter's assignment.
 :::
 
-:::readable MojoGrimoire.Elab.topDirect MojoGrimoire.Elab.topPlaces MojoGrimoire.Elab.topDrops MojoGrimoire.Elab.storeSplit MojoGrimoire.Elab.beforeStore MojoGrimoire.Elab.elabAssign (fingerprint := "11320024920179884645")
+:::readable MojoGrimoire.Elab.refOperands MojoGrimoire.Elab.topOperands MojoGrimoire.Elab.topDirect MojoGrimoire.Elab.topPlaces MojoGrimoire.Elab.topDrops MojoGrimoire.Elab.storeSplit MojoGrimoire.Elab.beforeStore MojoGrimoire.Elab.elabAssign (fingerprint := "5998853692431339165")
 *Definition: assignments.* In $`p = e`, the values that the operation at
 the top of $`e` last uses die with the statement's other values, in the
 order of the owned slots. When that operation reads the old value of
-$`p` too, the compiler destroys it with them, not after them (#252):
+$`p` too, where it is, the compiler destroys it with them, not after them
+(#252). It reads where they are the operands of an operator but `and` and
+`or`, and those that a call or a method call takes by reference, the
+receiver among them (`topOperands`); one it copies into a `var`
+parameter dies once the operands are read, as before:
 
 - the old value of a whole slot dies in the place of its slot among them,
-  whether the statement or the operation destroys it, and the new value,
-  when it is not live after the statement, dies after them all;
-- the old value of a field, which the operation reads as one of its
-  operands (`topPlaces`), dies in the place of its variable;
+  whether the statement destroys it or the operation does once done, and
+  the new value, when it is not live after the statement, dies after them
+  all;
+- the old value of a field, one of those operands (`topPlaces`), dies in
+  the place of its variable;
 - the old value of an element of a list, or of what a reference bound with
-  `ref` points to, which the operation uses directly (`topDirect`), dies
-  when the new value is stored, after them all.
+  `ref` points to, which those operands or the references they return use
+  (`topDirect`), dies when the new value is stored, after them all.
 
 Those that die before the old value die once the value is read, before it
 is stored (`beforeStore`); the store destroys the old value, unless the

@@ -30,8 +30,9 @@ an assignment replaces dies, at these points, as a local variable's does
 (#251). An assignment through a reference bound with `ref` of the value of
 a call builds the value in place: the old value dies once the call's
 operands are read (`throughRef`). When the operation at the top of an
-assignment's value reads the old value, it dies with the values that the
-operation last uses, before the store or at it (`storeSplit`, #252).
+assignment's value reads the old value where it is, not copied into a
+`var` parameter, it dies with the values that the operation last uses,
+before the store or at it (`storeSplit`, #252).
 
 A temporary origin argument of a call that returns a reference, whose
 value is dropped, is a local variable of its own, declared where it is made
@@ -150,47 +151,53 @@ def throughRef (ctx : Ctx) (p : Place) (e e' : Expr) : Expr :=
     | _, _ => e'
   | _ => e'
 
-/-- The slots that the operation at the top of `e` uses directly
-(`directOf`); none for `and`, `or` and what is no operation. -/
-def topDirect (ctx : Ctx) (e : Expr) : List Place :=
-  let ds : List (List Place × Bool) := match e with
-    | .call _ args | .list _ args | .listInit _ args => directArgs ctx args []
-    | .method p _ args => directOf ctx (.place p) false :: directArgs ctx args []
-    | .binary op a b =>
-      if op == BinOp.and || op == BinOp.or then [] else directArgs ctx [a, b] []
-    | .unary _ a => directArgs ctx [a] []
-    | .copy p => [directOf ctx (.place p) false]
-    | _ => []
-  ds.foldl (fun acc d => union acc d.1) []
+/-- The operands among `es` that are not passed by value, as `ms` says. -/
+def refOperands : List Expr → List Bool → List Expr
+  | [], _ => []
+  | e :: es, ms => (if ms.headD false then [] else [e]) ++ refOperands es ms.tail
 
-/-- The places among the operands of the operation at the top of `e`. -/
-def topPlaces (e : Expr) : List Place :=
-  let placeOf : Expr → Option Place
-    | .place q | .copy q => some q
-    | _ => none
+/-- The operands that the operation at the top of `e` reads where they are:
+those of a call or a method call that it takes by reference, the receiver
+among them, and those of an operator but `and` and `or`. -/
+def topOperands (ctx : Ctx) (e : Expr) : List Expr :=
   match e with
-  | .call _ args | .list _ args | .listInit _ args => args.filterMap placeOf
-  | .method p _ args => p :: args.filterMap placeOf
-  | .binary op a b =>
-    if op == BinOp.and || op == BinOp.or then [] else [a, b].filterMap placeOf
-  | .unary _ a => [a].filterMap placeOf
-  | .copy p => [p]
+  | .call f args => refOperands args (callModes ctx.prog f)
+  | .method p m args =>
+    let ms := methodModes ctx.prog ctx.env p m args.length
+    refOperands (.place p :: args) (ms.1 :: ms.2)
+  | .binary op a b => if op == BinOp.and || op == BinOp.or then [] else [a, b]
+  | .unary _ a => [a]
+  | .copy p => [.place p]
   | _ => []
 
+/-- The slots that the operation at the top of `e` reads where they are
+(`topOperands`), with those that the references they return point into
+(`directOf`). -/
+def topDirect (ctx : Ctx) (e : Expr) : List Place :=
+  (directArgs ctx (topOperands ctx e) []).foldl (fun acc d => union acc d.1) []
+
+/-- The places among the operands that the operation at the top of `e`
+reads where they are (`topOperands`). -/
+def topPlaces (ctx : Ctx) (e : Expr) : List Place :=
+  (topOperands ctx e).filterMap fun
+    | .place q => some q
+    | _ => none
+
 /-- The places that the operation at the top of the elaborated `e`
-destroys. -/
+destroys once it is done. -/
 def topDrops : Expr → List Place
-  | .withDrops _ pre early post => pre ++ early ++ post
+  | .withDrops _ _ early post => early ++ post
   | _ => []
 
 /-- The slots among `d`, those that the value `e` of an assignment to `p`
 last uses at the top of the statement, in the order of `owned`, that die
-before the value is stored, when the old value that the store replaces
-dies at the top of `e` too (#252); `none` when it does not. The old value
-of a whole slot read at the top dies in the place of its slot in `owned`,
-even when the top operation destroys it, and a field's in the place of
-its variable; the old value of an element or of what a reference bound
-with `ref` points to dies when the new value is stored, after them all. -/
+before the value is stored, when the operation at the top of `e` reads
+the old value that the store replaces where it is (#252); `none` when it
+does not. The old value of a whole slot dies in the place of its slot in
+`owned`, even when that operation destroys it once done, and a field's
+in the place of its variable; the old value of an element or of what a
+reference bound with `ref` points to dies when the new value is stored,
+after them all. -/
 def storeSplit (ctx : Ctx) (p : Place) (e e' : Expr) (d : List Place) : Option (List Place) :=
   let before (x : Place) := d.filter fun y => ctx.owned.idxOf y < ctx.owned.idxOf x
   if ctx.sl.isSlot p then
@@ -199,7 +206,7 @@ def storeSplit (ctx : Ctx) (p : Place) (e e' : Expr) (d : List Place) : Option (
     else none
   else if (ctx.sl.aliases.lookup (splitPlace p).1).isNone && !splitPlace.indexed p then
     match ctx.sl.of p with
-    | [h] => if (topPlaces e).any (overlaps p) then some (before h) else none
+    | [h] => if (topPlaces ctx e).any (overlaps p) then some (before h) else none
     | _ => none
   else if (ctx.sl.of p).any (topDirect ctx e).contains then some d
   else none

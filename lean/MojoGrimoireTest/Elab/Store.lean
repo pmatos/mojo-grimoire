@@ -40,6 +40,8 @@ private def decls : List String := [
   "    return a",
   "def mk(k: Int) -> T:",
   "    return T(k)",
+  "def take2(var x: T, y: T) -> T:",
+  "    return T(x.n + y.n + 1000)",
   "def f(var y: T):",
   "    var b = T(5)",
   "    y = first(y, b)",
@@ -87,6 +89,11 @@ private def inMain (ls : List String) : Option Outcome := (prog ls).map (run · 
 -- A `var` parameter's old value dies first, its new value last.
 #guard inMain ["    f(T(1))"] ==
   some (.finished ["init 1", "init 5", "first 1 5", "del 1", "del 5", "del 1", "end f"])
+-- Copied into a `var` parameter, the old value dies once the operands are
+-- read, and the new value in the place of its variable.
+#guard inMain ["    var b = T(5)", "    var a = T(1)", "    a = take2(a, b)", "    print(\"end\")"] ==
+  some (.finished ["init 5", "init 1", "del 1", "del 1", "init 1006", "del 1006", "del 5",
+    "end"])
 -- An old value that the value does not read changes nothing: the new
 -- value dies in the place of its variable.
 #guard inMain ["    var b = T(5)", "    var c = T(6)", "    var a = T(1)", "    print(a.n)",
