@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Programs: readable blocks" =>
 
-:::moduleDocs (fingerprint := "4006113671741619547")
+:::moduleDocs (fingerprint := "8561442853564274170")
 :::
 
 :::readable MojoGrimoire.Check.paramState (fingerprint := "17933977108324489146")
@@ -52,7 +52,7 @@ return; the flow phase reports it first. The body also gives what the
 instantiation phase records in it (`InstEvent`).
 :::
 
-:::readable MojoGrimoire.Check.checkMethodShape MojoGrimoire.Check.checkInitShape MojoGrimoire.Check.resolvesBefore (pin := MojoGrimoire.Check.resolvedBefore) (fingerprint := "12004236719347948436")
+:::readable MojoGrimoire.Check.checkMethodShape MojoGrimoire.Check.checkInitShape MojoGrimoire.Check.resolvesBefore (pin := MojoGrimoire.Check.resolvedBefore) (fingerprint := "8960875345409674385")
 *Rule: what may resolve before a signature.* The shape of a method's and an
 initializer's parameters is checked on its own. A function resolves
 cleanly before its origin when no declaration that the compiler may resolve
@@ -63,7 +63,10 @@ an error in its fields. So an origin
 that names a `read` $`\mathsf{Int}` or $`\mathsf{Bool}`, which the
 compiler finds as it resolves that function, is
 $`\mathsf{escapingReference}` only then; otherwise the other error is
-reported, as before (#225, #231).
+reported, as before (#225, #231). Nor is it so when one of those structs
+declares no destructor and has a field of arrays on a rejected cycle,
+which the compiler reports as it resolves the struct, nor in a program
+that declares a struct named like a type or a name of the prelude.
 :::
 
 :::readable MojoGrimoire.Check.checkFun MojoGrimoire.Check.checkMethod MojoGrimoire.Check.checkInit (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit) (fingerprint := "12935058099033858666")

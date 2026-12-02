@@ -67,7 +67,12 @@ choices (#18):
   name, appears in the text of the function or of one that has joined.
   The set may be larger than what the compiler resolves first; then the
   model gives the other error where the compiler gives this one, as it
-  did before #225.
+  did before #225. It also keeps the error it reported before when a
+  struct in that set declares no destructor and has a field of arrays on
+  a rejected cycle, which the compiler reports as it resolves the struct,
+  and in any program that declares a struct named like a type of the
+  prelude, such as `Int`, which the parser reads as the builtin type
+  (#452).
   A field or a list element has an origin of its own and may not be
   returned, as the compiler does (#56, #67): `return p.a`, or `return
   xs[0]` for a list `xs`. An element of an array may be returned.

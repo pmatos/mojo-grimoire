@@ -92,9 +92,17 @@ the function `f` has an error in its resolution (`resolvedBefore`): in a
 function's, a method's or an initializer's parameters, conventions,
 result and origin, or in a struct's fields. So a `read` `Int` or `Bool` in
 an origin, which the compiler finds as it resolves `f`, is reported only
-when none of those comes first (`checkOrigin`, #225). -/
+when none of those comes first (`checkOrigin`, #225). It is never so when
+one of those structs declares no destructor and has a field of arrays on
+a cycle that the fixed compiler rejects (`rejectedCycle`), which the
+compiler reports as it resolves the struct (`resolveStruct`), nor in a program with a struct named as a type or a
+name of the prelude, such as `Int`, which the parser reads as the builtin
+type where the compiler takes the program's struct (#452). -/
 def resolvesBefore (prog : Program) (f : Option Name × Name) : Bool :=
   let (funs, structs, methods) := resolvedBefore prog f
+  !prog.structs.any (fun sd => ("List" :: preludeNames).contains sd.name) &&
+  !structs.any (fun sd => sd.deinit.isNone && (findMethod sd "__del__").isNone &&
+      sd.fields.any fun (_, t) => t matches .array .. && rejectedCycle prog sd.name t) &&
   funs.all (fun fd => ok do checkConventions fd.name fd.params; checkSignature prog fd; origin fd) &&
     structs.all (fun sd => ok (checkFieldDecls prog sd) &&
       sd.init.all fun fd => ok do checkInitShape sd.name fd; checkSignature prog fd) &&
