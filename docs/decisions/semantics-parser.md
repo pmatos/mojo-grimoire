@@ -82,7 +82,8 @@ reads but the subset excludes end with exit 3 too
   attributes"). The human ruled this on 2026-11-20 (#131). A function
   that returns nothing may return one, `return f()` or `return u` of
   such a variable, as the compiler does; any other value returned there
-  is `typeMismatch` (#207). `None` written
+  is `typeMismatch` (#207). A list literal there, and any value
+  returned from `__init__`, stay `invalidReturn` (#438, #437). `None` written
   as an expression, and parameters and fields of type `None`, are not
   modelled yet (#183): the parser reads `None` as an expression as a name,
   as before. `None` as a type argument, `List[None]`, is such a value

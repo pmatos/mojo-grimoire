@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Statements: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3022561738133064547")
+:::moduleDocs (fingerprint := "6059012366670971983")
 :::
 
 :::readable MojoGrimoire.Check.checkExpr (fingerprint := "17693701935998565066")
@@ -74,7 +74,7 @@ function owns it, as Mojo does; any other returned expression is checked as
 an expression, so a place is copied implicitly.
 :::
 
-:::readable MojoGrimoire.Check.checkSimple (fingerprint := "1349627776879174577")
+:::readable MojoGrimoire.Check.checkSimple (fingerprint := "13370151899354050741")
 *Rule: statements.* A statement that holds no block is checked so; an
 `if` and a loop are checked by the rule of blocks, in the next section.
 
@@ -154,14 +154,13 @@ an expression, so a place is copied implicitly.
   arguments before its misfit, #89), then that its place arguments, and what its
   literal arguments read late, are still initialized and not invalidated;
 * `return` needs a value of the result type exactly when the result type
-  is not $`\mathsf{None}`; when it is, a value may still be returned if
-  it has type $`\mathsf{None}`, such as a call of a function that returns
-  nothing, and another type is $`\mathsf{typeMismatch}` (#207), but for a
-  list literal and a value returned from `__init__`, which stay
-  $`\mathsf{invalidReturn}` (#437, #438). It checks the state at a
-  return, and makes what follows unreachable; a function that returns a reference returns a
-  location whose origins are all within its own origin, as the previous
-  section says, and that points into no temporary (`tempOrigin`, #80): it
+  is not $`\mathsf{None}`, checks the state at a return, and makes what
+  follows unreachable. Where the result type is $`\mathsf{None}`, a value
+  returned must have that type, or it is $`\mathsf{typeMismatch}` (#207).
+  A list literal there, and any value returned from `__init__`, is
+  $`\mathsf{invalidReturn}` (#437, #438). A function that returns a
+  reference returns a location whose origins are all within its own
+  origin, as the previous section says, and that points into no temporary (`tempOrigin`, #80): it
   is $`\mathsf{escapingReference}` otherwise, and $`\mathsf{notAPlace}`
   when it is a call whose origin argument is itself a temporary (#366);
 * `drop p` transfers $`p` away, and calls the destructor of its struct

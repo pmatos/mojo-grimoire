@@ -262,7 +262,7 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
     match value, sig.origin with
     | none, _ => unless sig.result == .noneType do throw (CheckError.invalidReturn sig.name)
     | some e, none => do
-      if sig.result == .noneType && (sig.params.head?.any (·.conv == .out) || e matches .list ..) then
+      if sig.result == .noneType && (sig.params.head?.any (·.conv == .out) || e matches .list .unknown _) then
         throw (CheckError.invalidReturn sig.name)
       checkInitValue prog sig.result e (checkReturnValue prog e)
     | some e, some os => do

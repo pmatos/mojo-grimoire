@@ -99,12 +99,10 @@ one message accept several classes, which loosens the comparison.
 "cannot implicitly convert 'T' value to 'None' in return value" is the
 compiler's error for `return e` in a function that returns nothing,
 where `e` is not `None`. The human ruled on 2026-11-30 (#207) that it is
-`typeMismatch`, as the same message with no suffix, or with "in 'T'
-initializer", already is: `diagnostics.json` extends that pattern with
-the suffix " in return value". The model checks such a `return` as one
-of a function with a result, so the value's own errors come first. A
-list literal returned there gets a message of no class yet (#438), and a
-value returned from `__init__` is converted to the struct's type (#437).
+`typeMismatch`, like the message's other forms: `diagnostics.json` adds
+the suffix " in return value" to that pattern. What the model accepts
+there is in
+[semantics-parser.md](semantics-parser.md#the-parser-and-the-driver).
 
 ## Calls that fit no overload, and methods a type lacks
 
