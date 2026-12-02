@@ -6,6 +6,7 @@ import MojoGrimoireTest.Core.Syntax
 import MojoGrimoireTest.Check.Program
 import MojoGrimoireTest.Elab.Elaborate
 import MojoGrimoireTest.Elab.NewValue
+import MojoGrimoireTest.Elab.Replaced
 import MojoGrimoireTest.Elab.Temps
 import MojoGrimoireTest.Check.Lists
 import MojoGrimoireTest.Check.Refs
@@ -59,7 +60,10 @@ import MojoGrimoireTest.Parse.NoneValues
 import MojoGrimoireTest.Parse.IntIndex
 import MojoGrimoireTest.Parse.Len
 import MojoGrimoireTest.Parse.HiddenTypes
+import MojoGrimoireTest.Parse.RemovedFn
 import MojoGrimoireTest.Parse.Subset
 import MojoGrimoireTest.Parse.UserPrint
 import MojoGrimoireTest.Parse.DeclOrder
+import MojoGrimoireTest.Parse.CopyArgs
+import MojoGrimoireTest.Parse.PreludeTargets
 import MojoGrimoireCli

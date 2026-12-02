@@ -22,12 +22,21 @@ destroyed:
   that does not use it, or right after the loop, when its test or the
   other path does (#272);
 - at the start of a function body, for a `var` parameter the body never
-  uses.
+  uses, or a `mut` parameter it assigns before it reads it.
+
+A `mut` parameter, `self` among them, is the caller's, which reads it once
+the function returns: it is live at every exit, so only the old value that
+an assignment replaces dies, at these points, as a local variable's does
+(#251). An assignment through a reference bound with `ref` of the value of
+a call builds the value in place: the old value dies once the call's
+operands are read (`throughRef`).
 
 A temporary origin argument of a call that returns a reference, whose
 value is dropped, is a local variable of its own, declared where it is made
 (`MojoGrimoire.Elab.tempBlock`), so it dies as one, as the last declared:
 the compiler keeps it alive until the last use of the reference (#80).
+When that last use is the call in whose arguments it is made, it dies with
+that call's temporaries instead, even at the top of a statement (#199).
 
 A value moved away with `^` is not destroyed: its new owner destroys it.
 Nor is one that `p^.m(…)` gives to a method that takes `var self`. A
@@ -55,8 +64,9 @@ Only values of struct type, and lists and arrays of them, are dropped:
 values of the other types of the core calculus have no destruction that can
 be observed.
 Several values destroyed at the same point are destroyed as the compiler
-does: the parameters first, then the temporaries that a call borrows, then
-the local variables, each the last declared first; the fields of `self` in
+does: the parameters first, then what a call made, its temporaries
+the last made first (#199), then the local variables, each the last
+declared first; the fields of `self` in
 `__deinit__` in their order, and values read by value in the order they
 are read. A parameter whose last use is the operation at the top of a
 statement dies once the operation is done, before its temporaries, not
@@ -97,13 +107,46 @@ is read once it is done, so the values it points into that the function
 owns live until then, and die then in the order of `owned`. The inner
 `withDrops` makes the call one operand, so that they die after it is read,
 not before it is made. A subscript read late keeps only what its getter's
-reference points into: its getter destroys what else it last uses. -/
+reference points into: its getter destroys what else it last uses. The
+`mut` parameters live on, for the caller (`Slots.kept`). -/
 def elabReturn (ctx : Ctx) (e : Expr) : Expr :=
-  match e, opKeep ctx e with
+  match e, diff (opKeep ctx e) ctx.sl.kept with
   | .place _, _ => e
   | e, keep =>
-    let e' := (elabExpr ctx false e keep).out
+    let e' := (elabExpr ctx false e (union keep ctx.sl.kept)).out
     if keep.isEmpty then e' else .withDrops (.withDrops e' [] [] []) keep [] []
+
+/-- The slots that a call of the signature `sig` takes by reference, given
+its arguments `args`, the receiver of a method first: those of the places
+among them and of the references they return. -/
+def byRefOf (ctx : Ctx) (sig : Signature) (args : List Expr) : List Place :=
+  ((directArgs ctx args (sig.allParams.map passedByValue)).filter (!·.2)).foldl
+    (fun acc d => union acc d.1) []
+
+/-- The operation `e`, which destroys the value in the place `p` too once
+its operands are read, the last of what dies then. -/
+def addPre (e : Expr) (p : Place) : Expr :=
+  match e with
+  | .withDrops x pre early post => .withDrops x (pre ++ [p]) early post
+  | e => .withDrops e [p] [] []
+
+/-- The elaboration `e'` of the value `e` of an assignment to the place `p`.
+When `p` is a reference bound with `ref`, and `e` calls a function, a
+method or an initializer that returns a value that is dropped, the compiler
+builds that value in place: the value that `p` points to dies once the
+call's operands are read, before it runs, the last of what dies then
+(#251). It dies when the new value is stored when the call takes it by
+reference, returns a reference, or `e` is no call. -/
+def throughRef (ctx : Ctx) (p : Place) (e e' : Expr) : Expr :=
+  match p with
+  | .var x =>
+    match ctx.sl.aliases.lookup x, refCallee ctx.prog ctx.env e with
+    | some os, some (sig, args) =>
+      if sig.origin.isNone && needsDrop sig.result && !(byRefOf ctx sig args).any os.contains then
+        addPre e' p
+      else e'
+    | _, _ => e'
+  | _ => e'
 
 mutual
 /-- Elaborates the statement `s`, given the slots live after it. What dies at
@@ -148,7 +191,7 @@ def elabStmt (ctx : Ctx) (s : Stmt) (after : List Place) : List Stmt :=
     let target := if sl.isSlot p then indexUses sl p else union (sl.of p) (indexUses sl p)
     let old := if sl.isSlot p then [p] else []
     let e' := elabExpr ctx true e (union (diff after old) target)
-    rest (.assign p e'.out) (e'.dropped ++ consumedIn ctx e)
+    rest (.assign p (throughRef ctx p e e'.out)) (e'.dropped ++ consumedIn ctx e)
   | .expr e =>
     let e' := elabExpr ctx true e after
     rest (.expr e'.out) (e'.dropped ++ consumedIn ctx e)
@@ -173,16 +216,21 @@ end
 
 /-- Elaborates a function body. `params` is the slots the function owns on
 entry, in the order they die when several die at once; those the body never
-uses are dropped before it runs. The local variables die after them, the
+uses before it defines them are dropped before it runs. The slots that the
+caller reads (`Slots.kept`) are live once it ends. The local variables die after them, the
 last declared first. -/
 def elabBody (prog : Program) (sl : Slots) (env : TyEnv) (params : List Place)
     (body : List Stmt) : List Stmt :=
   let owned := union params (declaredBlock body).reverse
-  drops owned (diff params (liveBlock sl body [])) ++ elabBlock ⟨prog, sl, owned, env, params⟩ body []
+  drops owned (diff params (liveBlock sl body sl.kept)) ++
+    elabBlock ⟨prog, sl, owned, env, params⟩ body sl.kept
 
-/-- The slots of the `var` parameters among `params` whose values are dropped. -/
-def ownedParams (params : List Param) : List Place :=
-  (params.filter fun prm => prm.conv == .owned && needsDrop prm.ty).map (.var ·.name)
+/-- The slots of the `var` and `mut` parameters among `params` whose values
+are dropped. A `mut` parameter is the caller's, which it reads once the
+function returns, so it lives until then, but where an assignment replaces
+it: its old value dies at its last use, as a local variable's does
+(#251). -/
+def ownedParams (params : List Param) : List Place := paramSlots [.owned, .mutable] params
 
 /-- The types of the parameters `params`. -/
 def paramEnv (params : List Param) : TyEnv := params.map fun prm => (prm.name, prm.ty)

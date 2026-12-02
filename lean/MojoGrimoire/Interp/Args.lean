@@ -7,7 +7,8 @@ what a call receives, what evaluation finds of an operand before it
 reads it, once every operand of its operation is evaluated, the
 binding of a function's parameters to its arguments, the indices of
 an assigned place, evaluated before its value, the line that `print`
-writes, and what `_ = e` evaluates.
+writes, what `_ = e` evaluates, the order in which the values that a call
+made die (#199), and `and` and `or`.
 
 An operand that is a place passed by value, or a call that returns a
 reference, is only located when it is evaluated: as in Mojo, it is read
@@ -89,6 +90,35 @@ def loadFirst {α β : Type} (rank : α → Nat) (load : α → EvalM β) (xs : 
       if rank x == r then out := out.set! i (some (← load x))
   pure (out.toList.filterMap id)
 
+/-- A value that a call makes and destroys once it returns, after the
+values that its `early` drops destroy: the temporary passed as its `i`th
+argument, or a hidden variable that elaboration gives a temporary origin
+argument made in its arguments (#80). -/
+inductive Made where
+  | arg (i : Nat)
+  | hidden (p : Place)
+
+/-- What a call makes, in the order it makes it, whose arguments from the
+`k`th are the pending arguments `ps`, and in each of which `hid` fills the
+hidden variables it gives: for each argument, those hidden variables, then
+the temporary it is evaluated into; then the temporaries of the subscripts
+read late among them, which are read once every argument is evaluated. -/
+def madeBy (k : Nat) (hid : List (List Place)) (ps : List Pending) : List Made :=
+  (List.range (max hid.length ps.length)).flatMap (fun j =>
+    (hid[j]?.getD []).map .hidden ++ if ps[j]? matches some (.arg (.temp _)) then [.arg (j + k)] else []) ++
+  (ps.zipIdx k).filterMap fun (p, i) => if p matches .temp _ then some (.arg i) else none
+
+/-- Destroys, the last made first, as the compiler does (#199), what a call
+made (`made`): the temporaries among its arguments `args` with `destroy`,
+and the hidden variables with `drop`. -/
+def dropMade (destroy : Value → EvalM Unit) (drop : Place → EvalM Unit) (args : List Arg)
+    (made : List Made) : EvalM Unit :=
+  made.reverse.forM fun
+    | .arg i => match args[i]? with
+      | some (.temp v) => destroy v
+      | _ => pure ()
+    | .hidden p => drop p
+
 /-- Writes the line that `print` writes of its operands `args`, given
 `operand`, which evaluates an operand, and `load`, which reads one: the
 operands are evaluated in order and then read (`loadFirst`), and a string
@@ -138,6 +168,12 @@ def bindParams : List Param → List Arg → EvalM Env
 def Result.read : Result → EvalM Value
   | .value v => pure v
   | .ref r => readRef r
+
+/-- What a call gives that its caller owns: the value it returns, or
+nothing for a reference. -/
+def Result.owned : Result → Value
+  | .value v => v
+  | .ref _ => .none
 
 /-- The value of an `Int` or `Bool` written by `print`, or of a literal. -/
 def asInt : Value → EvalM Int
@@ -263,5 +299,63 @@ def assignTo (prog : Program) (env : Env) (locate : Place → EvalM Ref)
     let q ← fixIndices (fun i => do asInt (← eval i)) locate p
     let v ← eval e
     pure (v, ← locate q)
+
+/-- `a and b`, or `a or b` when `isOr`: `b` runs only when `a` does not
+decide. It gives the operand that decides, which a struct's `__bool__`
+tests by reference, or a copy of it to a `var self` (#191), and
+`truthOf` any other (#187): `a` copied, or moved out of its temporary,
+which dies when `b` decides. A test of `a` that inference made gives a
+`var self` a copy (`copiedTest`), and a temporary dies once copied.
+`pre` dies once `a` is tested, after `post` when it decides; `b`
+destroys what it uses. A subscript read late is read at once, its getter
+called once, as one of a struct with no setter is (#211).
+It is given how to evaluate an operand, `operand`, call the getter of a
+subscript read late, `getter`, call a function, `call`, destroy a value,
+`destroy`, destroy the values of places, `drop`, and evaluate an
+expression, `eval`. -/
+def logicWith (prog : Program) (operand : Expr → EvalM Operand)
+    (getter : FunDecl → List Pending → List Place → List Place → List Place → EvalM Result)
+    (call : FunDecl → List Arg → EvalM Result) (destroy : Value → EvalM Unit)
+    (drop : List Place → EvalM Unit) (eval : Expr → EvalM Value) (isOr : Bool) (a b : Expr)
+    (pre post : List Place) : EvalM Value := do
+  let o ← match copiedTest prog a with
+    | some (fd, e) => do
+      let v ← match ← operand e with
+        | .loc r => readRef r
+        | .val v => do destroy v; pure v
+        | .getter fd as p e q => do match ← getter fd as p e q with
+          | .ref r => readRef r
+          | .value v => do destroy v; pure v
+      pure (Operand.val (← (← call fd [.value v]).read))
+    | none => operand a
+  let (v, r, temp) ← match o with
+    | .getter fd as p e q => do
+      match ← getter fd as p e q with
+      | .ref r => pure (← readRef r, some r, false)
+      | .value v@(.struct ..) | .value v@(.list _) => pure (v, some (← alloc v), true)
+      | .value v => pure (v, none, false)
+    | .loc r => do pure (← readRef r, some r, false)
+    | .val v@(.struct ..) | .val v@(.list _) => do pure (v, some (← alloc v), true)
+    | .val v => pure (v, none, false)
+  let decides ← match v, r with
+    | .struct s _, some r => do
+      let some fd := (findStruct prog s).bind (findMethod · "__bool__")
+        | stuck s!"a {s} with no __bool__"
+      let arg := if fd.params.head?.any (·.conv == .owned) then Arg.value v else .place r
+      pure ((← asBool (← (← call fd [arg]).read)) == isOr)
+    | v, _ => do pure ((← asTruth v) == isOr)
+  if decides then
+    let w ← match r with
+      | some r => do
+        let w ← if temp then take r else readRef r
+        drop post
+        pure w
+      | none => do drop post; pure v
+    drop pre
+    pure w
+  else
+    if let (true, some r) := (temp, r) then destroy (← take r)
+    drop pre
+    eval b
 
 end MojoGrimoire.Interp

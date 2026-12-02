@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Places, expressions and statements: readable blocks" =>
 
-:::moduleDocs (fingerprint := "6517936438641120160")
+:::moduleDocs (fingerprint := "14503142132465820730")
 :::
 
 :::readable MojoGrimoire.Core.Place MojoGrimoire.Core.Expr (fingerprint := "12889108974156402859")
@@ -134,6 +134,16 @@ never has to find a value's last use.
 that elaboration names gets the hidden variable $`\%k`
 (`Expr.temp`). No name of a program holds `%`, so no hidden variable is
 a variable of the program, and a name that starts with `%` is one.
+:::
+
+:::readable MojoGrimoire.Core.tempsIn MojoGrimoire.Core.tempsList (fingerprint := "2111201996290306885")
+*Definition: the temporaries of an expression.* These are the hidden
+variables that the `temp` expressions in an expression name, in the order
+evaluation fills them, those inside a temporary's value first; none is in
+the index of a place. A `while` loop keeps the temporaries of its
+condition out of the slots live at its head: each run of the condition
+makes them and destroys them again. Those made in a call's arguments that
+die at the call die with its temporaries, the last made first (#199).
 :::
 
 :::readable MojoGrimoire.Core.methodCallee MojoGrimoire.Core.calleeMethod MojoGrimoire.Core.inPlaceCallee MojoGrimoire.Core.boolTest (fingerprint := "6298874466711637706")

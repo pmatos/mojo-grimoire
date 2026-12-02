@@ -24,7 +24,7 @@ where
     "@fieldwise_init",
     "struct Res:",
     "    var id: Int",
-    "    fn __deinit__(deinit self):",
+    "    def __deinit__(deinit self):",
     "        print(\"drop\", self.id)",
     "@fieldwise_init",
     "struct Flags:",

@@ -1,0 +1,17 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "init C 1",
+    "copied 1",
+    "same 1",
+    "x 1 1",
+    "drop C 1",
+    "through 1",
+    "same 1",
+    "y 1 1",
+    "drop C 1",
+    "end"
+  ],
+  "class": null,
+  "diagnostic": null
+}
