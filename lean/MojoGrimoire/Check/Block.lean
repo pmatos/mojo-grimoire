@@ -9,9 +9,13 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
-/-- Checks the condition `c` of an `if` or a loop: it must be a `Bool`. -/
+/-- Checks the condition `c` of an `if` or a loop: it must be a `Bool`. The
+test of an `Int` or a list is `typeMismatch` in a program where a
+constant test makes code dead (`rejectFolded`, #346). -/
 def checkCond (prog : Program) (c : Expr) : CheckM Unit := do
-  expect .bool (← checkExpr prog c)
+  let t ← checkExpr prog c
+  if c matches .unary .truth _ then rejectFolded
+  expect .bool t
 
 mutual
 /-- Checks the statement `s` of the function `sig`. A statement that holds

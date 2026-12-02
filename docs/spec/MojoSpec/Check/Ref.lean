@@ -13,10 +13,10 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "References: readable blocks" =>
 
-:::moduleDocs (fingerprint := "5294966894249531780")
+:::moduleDocs (fingerprint := "12240893859907164088")
 :::
 
-:::readable MojoGrimoire.Check.refTarget (pin := MojoGrimoire.Check.structMisfit) (fingerprint := "15467327770980250026")
+:::readable MojoGrimoire.Check.refTarget (pin := MojoGrimoire.Check.structMisfit) (fingerprint := "6401388718854231137")
 *Rule: what a reference names.* $`\mathsf{ref}~x = e` needs $`e` to be a
 place, which must be initialized, or a call or a method call whose
 signature returns a reference. A place gives a reference to itself, or
@@ -45,7 +45,7 @@ once the place is typed, and in a return once its type is compared with
 the result type, before any later error (#127).
 :::
 
-:::readable MojoGrimoire.Check.refSubscripts (fingerprint := "14013248279989354603")
+:::readable MojoGrimoire.Check.refSubscripts (fingerprint := "2078394784438875983")
 *Rule: references that a subscript changes.* A reference bound with
 `ref` is subscripted as one that may change when it may be changed, as
 the rule above finds, with each `ref` parameter taken as one that may

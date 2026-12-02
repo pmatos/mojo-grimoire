@@ -154,8 +154,10 @@ every check runs, whatever the phase (`allChecks`), whether implicit
 copies are checked (`copyChecks`, cleared only while a value or a call's
 arguments are matched again before their copies, `copyLast`), whether a
 temporary origin argument is rejected (`strictOrigins`), whether it is in
-a place's index (`strictIndices`, #377), and what the instantiation phase
-records (`InstEvent`). After a
+a place's index (`strictIndices`, #377), whether the test of an `Int`
+or a list is rejected, in a program where a constant test makes code dead
+(`folds`, #346), and what the
+instantiation phase records (`InstEvent`). After a
 `return`, the current point cannot be reached. -/
 structure State where
   vars : List VarState
@@ -169,6 +171,7 @@ structure State where
   copyChecks : Bool := true
   strictOrigins : Bool := false
   strictIndices : Bool := false
+  folds : Bool := false
   events : List InstEvent := []
   deriving BEq
 

@@ -31,9 +31,10 @@ left operand, and the methods that a trait supplies by default are not
 modelled (#194).
 
 `-a` calls `__neg__`, and `not a` negates what `__bool__` gives. `a and b`
-and `a or b` convert each struct operand with `__bool__`, unless both
-operands have the same type: then the operator gives the operand that
-decides, as the checker and the interpreter say. `p += e`, `p -= e` and
+and `a or b` convert each struct operand with `__bool__`, and each `Int`
+or list operand with `truth` (#187), unless both operands have the same
+type: then the operator gives the operand that decides, as the checker
+and the interpreter say. `p += e`, `p -= e` and
 `p *= e` call `__iadd__`, `__isub__` and `__imul__` of `p`'s struct,
 with no fallback to `__add__`. A subscript `p[i]` read as a value calls
 `__getitem__`, and assigned calls `__setitem__` when the struct declares
@@ -157,11 +158,22 @@ def chooseBinary (prog : Program) (op : BinOp) (ta tb : Option Ty)
     reflected.map fun (s, fd) => (s, fd, true)
   else forward.map fun (s, fd) => (s, fd, false)
 
-/-- The operand `e` of type `t` of `and`, `or` or `not`, converted with
-`__bool__` when it is a struct that declares it. -/
+/-- The expression `e`, but the place `p^` for a transfer `p^`, which the
+compiler checks as a transfer and borrows: the argument of `List[u](p^)`
+(#103), the value of `_ = p^` (#250), an operand of a comparison
+that borrows it (`borrowedOperand`, #84), and an `Int` or a list that
+`not`, a mixed `and` or `or`, or a condition tests (#187). -/
+def borrowedTransfer : Expr → Expr
+  | .transfer p => .place (.transferred p)
+  | e => e
+
+/-- The operand `e` of type `t` of a mixed `and` or `or`, or a condition,
+converted with `__bool__` when it is a struct that declares it, an `Int`
+or a list, whose test borrows a transfer (`truth`, `borrowedTransfer`,
+#187). -/
 def toBool (prog : Program) (e : Expr) (t : Option Ty) : Expr :=
   match declaredMethod prog t "__bool__" with
   | some (s, _) => .call (methodCallee s "__bool__") [e]
-  | none => e
+  | none => if t.any builtinTested then .unary .truth (borrowedTransfer e) else e
 
 end MojoGrimoire.Parse

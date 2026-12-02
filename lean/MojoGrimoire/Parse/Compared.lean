@@ -66,7 +66,11 @@ def TyEnv.leafTy (prog : Program) (env : TyEnv) : Expr → Option Ty
   | .method p m args =>
     (env.placeTy prog p).bind fun t => (methodSig prog t m args.length).toOption.map (·.result)
   | .unary op _ => some (if op == .neg then .int else .bool)
-  | .binary op _ _ => some (binaryResult op)
+  | .binary op a b =>
+    if op == .and || op == .or then
+      let tb := env.leafTy prog b
+      if tb.any testedSame && env.leafTy prog a == tb then tb else some .bool
+    else some (binaryResult op)
   | .listInit u _ => some (.list u)
   | .withDrops e _ _ _ => env.leafTy prog e
   | _ => none
