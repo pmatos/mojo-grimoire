@@ -114,6 +114,14 @@ def name : P Name := do
   let x ← memberName
   if keywords.contains x then fail s!"`{x}` is a keyword" else pure x
 
+/-- Fails on `fn`, which the compiler removed and fails to parse (#434). -/
+def fnRemoved {α : Type} : P α := fail "`fn` has been removed; use `def` instead"
+
+/-- Reads the name of a `var` or `ref` declaration, which the compiler reads
+as an expression, where `fn` is removed. -/
+def declName : P Name := do
+  if ← atKw "fn" then fnRemoved else name
+
 /-- A type argument of `List` or `Array` as the parser reads it: `None`
 there is a value where Mojo expects a type, which the compiler rejects. It
 is read as `unknown`, which the checker rejects as `invalidType`, as it

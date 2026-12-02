@@ -60,6 +60,7 @@ import MojoGrimoireTest.Parse.NoneValues
 import MojoGrimoireTest.Parse.IntIndex
 import MojoGrimoireTest.Parse.Len
 import MojoGrimoireTest.Parse.HiddenTypes
+import MojoGrimoireTest.Parse.RemovedFn
 import MojoGrimoireTest.Parse.Subset
 import MojoGrimoireTest.Parse.UserPrint
 import MojoGrimoireTest.Parse.DeclOrder

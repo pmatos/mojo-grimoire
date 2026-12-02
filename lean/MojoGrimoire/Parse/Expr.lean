@@ -204,6 +204,7 @@ def primary (fuel : Nat) : P Term :=
     | some (.str s) => let _ ← next; pure (.expr (.str s))
     | some (.ident "True") => let _ ← next; pure (.expr (.bool true))
     | some (.ident "False") => let _ ← next; pure (.expr (.bool false))
+    | some (.ident "fn") => fnRemoved
     | some (.ident "List") =>
       let _ ← next
       expectSym "["
