@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "References: readable blocks" =>
 
-:::moduleDocs (fingerprint := "7747056459384703023")
+:::moduleDocs (fingerprint := "18317391981867023793")
 :::
 
 :::readable MojoGrimoire.Check.refTarget (pin := MojoGrimoire.Check.structMisfit) (fingerprint := "15467327770980250026")
@@ -66,14 +66,13 @@ one, or anything under one, is $`\mathsf{escapingReference}`; an element
 of an array, at any depth, stays within the array's origin.
 :::
 
-:::readable MojoGrimoire.Check.checkOrigin (fingerprint := "11226740200705928517")
+:::readable MojoGrimoire.Check.checkOrigin (fingerprint := "7415229801557872091")
 *Rule: declared origins.* A function that returns a reference has a result,
 and its origin names only parameters passed as locations: `read`, `mut`
 or `ref`. A `var` parameter dies with the call, so a reference into it
-would outlive its value. A `read` parameter of type $`\mathsf{Int}`,
-$`\mathsf{Bool}` or $`\mathsf{None}` is passed by value and has no memory
-origin, which is $`\mathsf{escapingReference}` (#225). The compiler finds
-it as it resolves the origin's names in order, until a name it does not
-know, and before it looks at the result or at the other parameters'
-conventions.
+would outlive its value. A `read` parameter of type $`\mathsf{Int}` or
+$`\mathsf{Bool}` is passed by value and has no memory origin, which is
+$`\mathsf{escapingReference}` (#225). The compiler finds it as it resolves
+the origin's names in order, until a name it does not know, and before it
+looks at the result or at the other parameters' conventions.
 :::

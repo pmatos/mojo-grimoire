@@ -174,6 +174,7 @@ private def br : Place := .field (v "b") "r"
   [.ret none], some ["a"]⟩]) == some (.escapingReference "sr")
 
 -- `def sr(a: Int) -> ref [b, a] Int`: a name it does not know comes first.
+-- The compiler reports it as `unknownVariable`, the model as `invalidOrigin`.
 #guard verdict (prog [] [⟨"sr", [⟨.read, "a", .int⟩], .int,
   [.ret (some (use "a"))], some ["b", "a"]⟩]) == some (.invalidOrigin "sr")
 

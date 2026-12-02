@@ -95,21 +95,17 @@ def withinOrigin (prog : Program) (os : List Name) (o : Place) : CheckM Bool := 
 
 /-- Rejects a function whose origin is not made of its parameters passed as
 locations, `read`, `mut` or `ref`, or that returns a reference to nothing.
-A `read` parameter of type `Int`, `Bool` or `None` is passed by value, so
-it has no memory origin (`escapingReference`): the compiler finds that as
-it resolves the origin's names in order, before a name it does not know
-ends the walk, and before it looks at the result or at the other
-parameters' conventions (#225). -/
+A `read` parameter of type `Int` or `Bool` has no memory origin
+(`escapingReference`), which the compiler finds as it resolves the origin's
+names in order, before the result and the conventions (#225). -/
 def checkOrigin (fd : FunDecl) : Except CheckError Unit := do
   let some os := fd.origin | pure ()
-  for o in os do
-    match fd.params.find? (·.name == o) with
-    | some prm => if prm.conv == .read && prm.ty.byValue then throw (.escapingReference fd.name)
-    | none => throw (.invalidOrigin fd.name)
+  let prms ← os.mapM fun o => do
+    let some prm := fd.params.find? (·.name == o) | throw (.invalidOrigin fd.name)
+    if prm.conv == .read && prm.ty.byValue then throw (.escapingReference fd.name)
+    pure prm
   if fd.result == .noneType then throw (.invalidOrigin fd.name)
-  for o in os do
-    if let some prm := fd.params.find? (·.name == o) then
-      unless prm.conv == .read || prm.conv == .mutable || prm.conv == .ref do
-        throw (.invalidOrigin fd.name)
+  unless prms.all fun prm => prm.conv == .read || prm.conv == .mutable || prm.conv == .ref do
+    throw (.invalidOrigin fd.name)
 
 end MojoGrimoire.Check

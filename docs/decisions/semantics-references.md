@@ -54,7 +54,9 @@ choices (#18):
   specifier", #225). The compiler finds it as it resolves the origin's
   names in order, before the result and the other parameters'
   conventions, so `def f(var b: Int, a: Int) -> ref [b, a] Int` is
-  `escapingReference` too.
+  `escapingReference` too. The model reports it where the function is
+  declared; the compiler reports it where a body first calls the function,
+  when that comes first (#231).
   A field or a list element has an origin of its own and may not be
   returned, as the compiler does (#56, #67): `return p.a`, or `return
   xs[0]` for a list `xs`. An element of an array may be returned.

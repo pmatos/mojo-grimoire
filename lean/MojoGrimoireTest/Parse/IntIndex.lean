@@ -126,7 +126,8 @@ private def kAt (i : Int) : Place := .index (.var "k") (.int i)
 #guard rejects ["var s = S(7)", "inc(s.k[0])"] (.notAList .int)
 #guard rejects ["var xs: List[Int] = [1]", "inc(xs[0][0])"] (.notAList .int)
 -- A callee whose origin names a `read` `Int` parameter is rejected in its
--- signature, before `main` passes it `k[0]` (#225).
+-- signature, declared before `main` passes it `k[0]` (#225). Declared after
+-- `main`, the compiler still reports it first, the model does not (#231).
 #guard runLines (["def sr(a: Int) -> ref [a] Int:", "    return a"] ++ inMain ["print(sr(k[0]))"]) ==
   some (.rejected ⟨"sr", .escapingReference "sr"⟩)
 -- Its index is checked first, as before, but for a constant out of the
