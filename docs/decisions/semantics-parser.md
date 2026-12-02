@@ -79,7 +79,10 @@ reads but the subset excludes end with exit 3 too
   `Int`; a literal may hold them, as `Array[None, n]`. `print` cannot
   write one (`notPrintable`), and it has no operator methods
   (`missingMethod`) and no `.copy()` (`unknownAttribute`, "'None' has no
-  attributes"). The human ruled this on 2026-11-20 (#131). `None` written
+  attributes"). The human ruled this on 2026-11-20 (#131). A function
+  that returns nothing may return one, `return f()` or `return u` of
+  such a variable, as the compiler does; any other value returned there
+  is `typeMismatch` (#207). `None` written
   as an expression, and parameters and fields of type `None`, are not
   modelled yet (#183): the parser reads `None` as an expression as a name,
   as before. `None` as a type argument, `List[None]`, is such a value

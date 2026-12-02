@@ -94,6 +94,18 @@ Rejected: leaving the message unclassified, which the suite counts as a
 disagreement, so that these programs could never be compared; and letting
 one message accept several classes, which loosens the comparison.
 
+## Values returned where `None` is expected
+
+"cannot implicitly convert 'T' value to 'None' in return value" is the
+compiler's error for `return e` in a function that returns nothing,
+where `e` is not `None`. The human ruled on 2026-11-30 (#207) that it is
+`typeMismatch`, as the same message with no suffix, or with "in 'T'
+initializer", already is: `diagnostics.json` extends that pattern with
+the suffix " in return value". The model checks such a `return` as one
+of a function with a result, so the value's own errors come first. A
+list literal returned there gets a message of no class yet (#438), and a
+value returned from `__init__` is converted to the struct's type (#437).
+
 ## Calls that fit no overload, and methods a type lacks
 
 The compiler gives "no matching method in call to 'NAME'" for a call of
