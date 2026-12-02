@@ -117,20 +117,21 @@ where
 have declarable types, its origin must name parameters passed as locations,
 and the body must be accepted. It is checked in the phase `phase`, and in
 the flow phase up to the stage `stage`, with every temporary origin
-argument in a place's index rejected when `strict` holds (`strictIndices`).
+argument in a place's index rejected when `strict` holds (`strictIndices`),
+and the test of an `Int` or a list when `folds` does (`State.folds`).
 When the body can
 reach its end and the function returns a result, it gives the missing
 return, which the flow phase reports before its other errors
 (`checkFlow`); otherwise the state at the end is checked as at a
 return. -/
 def checkBody (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage) (fd : FunDecl)
-    (owner : Option (Option Name) := none) :
+    (folds : Bool := false) (owner : Option (Option Name) := none) :
     Except CheckError BodyResult := do
   checkSignature prog fd
   checkOrigin fd (fd.origin.isSome && owner.any fun s => resolvesBefore prog (s, fd.name))
   let start : State :=
     { vars := fd.params.reverse.map paramState, live := true, stale := [], changes := [], phase,
-      stage, strictIndices := strict }
+      stage, strictIndices := strict, folds }
   let (missing, s) ← (do
       checkBlock prog fd fd.body
       if !(← get).live then return none
@@ -143,7 +144,7 @@ def checkBody (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage) (
 def checkFun (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage) (fd : FunDecl) :
     Except CheckError BodyResult := do
   checkConventions fd.name fd.params
-  checkBody prog strict phase stage fd (some none)
+  checkBody prog strict phase stage fd (owner := some none)
 
 /-- Checks a method of the struct `s`: an operator method takes as many
 operands as its operator (`operatorMisfit`), which the compiler checks here,
@@ -156,7 +157,7 @@ def checkMethod (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage)
     Except CheckError BodyResult := do
   if let some err := operatorMisfit fd then throw err
   checkMethodShape s fd
-  checkBody prog strict phase stage fd (some (some s))
+  checkBody prog strict phase stage fd (owner := some (some s))
 
 /-- Checks the initializer of the struct `s`: its first parameter is
 `out self`, and it returns nothing. -/

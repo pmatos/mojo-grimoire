@@ -65,10 +65,15 @@ inductive Conv where
   | deinit
   deriving DecidableEq, Repr
 
-/-- The unary operators: `-e` on `Int` and `not e` on `Bool`. -/
+/-- The unary operators: `-e` on `Int`, and `not e` on a `Bool`, an `Int`
+or a list. `truth e` is the test of an `Int` or a list by its
+`__bool__`, Mojo's `e.__bool__()`, which only inference inserts, for an
+operand of `and` or `or` beside one of another type and for the
+condition of an `if` or a loop (#187). -/
 inductive UnOp where
   | neg
   | not
+  | truth
   deriving DecidableEq, Repr
 
 /-- The binary operators. `floorDiv` is Mojo's `//`. `and` and `or`

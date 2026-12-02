@@ -87,7 +87,7 @@ def reflectedMethod : BinOp → Name
 /-- The method that the unary operator `op` calls on its operand. -/
 def unaryMethod : UnOp → Name
   | .neg => "__neg__"
-  | .not => "__bool__"
+  | .not | .truth => "__bool__"
 
 /-- Whether a value of type `t` has the method `m`, of those that the
 model's operators and calls need. A struct has those it declares; the
@@ -145,7 +145,7 @@ where
     | .binary op a b => do
       if op == .and || op == .or then
         let tb ← formTy b
-        if !(tb matches some (.struct _)) then return some .bool
+        if !(tb.any testedSame) then return some .bool
         pure (if (← formTy a) == tb then tb else some .bool)
       else pure (some (binaryResult op))
     | .list .unknown (e :: es) => do
@@ -277,12 +277,17 @@ def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (
   for q in ← changedArgs prog sig.allParams (.place p :: args) do changePlace prog q
   refResult prog asRef sig args
 
-/-- The type of the result of the operator `op` on an operand of type `ta`:
-a method that the type lacks first, then `unaryTy`. -/
-def methodUnaryTy (prog : Program) (op : UnOp) (ta : Ty) : Except CheckError Ty :=
+/-- The type of the result of the operator `op` on the operand `a` of type
+`ta`: a method that the type lacks first, then `unaryTy`. `not` on the
+test of a struct by its `__bool__` that inference made (`boolTest`)
+takes only a `Bool`: the compiler inverts any other result with its
+`__invert__`, which the model does not give yet, so `not` of an `Int`
+that `__bool__` gives is `typeMismatch`, as before #187 (#420). -/
+def methodUnaryTy (prog : Program) (op : UnOp) (a : Expr) (ta : Ty) : Except CheckError Ty :=
   match unaryMisfit prog op (some ta) with
   | some err => throw err
-  | none => unaryTy op ta
+  | none =>
+    if (boolTest a).isSome && ta != .bool then throw (.typeMismatch .bool ta) else unaryTy op ta
 
 /-- Rejects with the error `misfit`, when there is one, as `rejectAfter`
 does. -/

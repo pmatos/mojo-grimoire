@@ -2,7 +2,8 @@
 
 This page continues [semantics.md](semantics.md) and
 [semantics-operators.md](semantics-operators.md) with what a comparison
-means when it compares two arrays, two lists or two `Bool`s.
+means when it compares two arrays, two lists or two `Bool`s, and what
+`and`, `or`, `not` and a condition mean on `Int` and list operands.
 
 ## Comparisons of arrays and lists
 
@@ -200,3 +201,63 @@ the compiler's; where #185 changed the class, the bullet says so:
   compiler too, and `typeMismatch` in the model (#165), also
   `bs[-1] >= [[3]]`, whose negative index the flow phase finds after it
   (#96).
+
+## Tests of `Int` and list operands
+
+`and`, `or`, `not` and the condition of an `if` or a loop test an `Int`
+or a list with its `__bool__`, as the pinned nightly does (#187; #179
+for `not 1`, and the `Int` and list rows of #195): an `Int` is true when
+it is not zero, and a list when it is not empty
+(`MojoGrimoire.Interp.truthOf`).
+
+- `and` and `or` on two operands of the same type, two `Int`s or two
+  lists, give the operand that decides, of that type, as on two structs
+  of the same type (#191): `2 and 0` is `0`, `0 or 5` is `5`, and
+  `x and 3`, with `x` an `Int`, is an `Int`. A place that decides is
+  copied, so two lists there, `xs and ys` or `mk() or xs`, are
+  `implicitCopy`, while two temporaries or two transfers run. On
+  operands of different types, an `Int` beside a `Bool`, a list, or a
+  struct that declares `__bool__`, each is converted to a `Bool`, and so
+  is the result: `x and b` is a `Bool`, so `var r: Int = x and b` is
+  `typeMismatch` and `(x and b) + 1` is `missingMethod`.
+- Inference marks the test of an `Int` or a list beside an operand of
+  another type, and that of a condition, as `truth`, the model's
+  `e.__bool__()` (`MojoGrimoire.Parse.toBool`, `inferCond`). `not` and
+  `truth` read a place by reference, uncopied, and a bare `p^` there is
+  the place `transferred p`, which the compiler borrows: `not xs^`,
+  `if xs^:` and `xs^ and x` leave `xs` usable. A struct operand's `p^`
+  still moves (#84).
+- The right operand runs only when the left one does not decide. A
+  temporary list on the left dies once it is tested, before the right
+  operand runs, unless it decides; the temporary of `not`, of `truth` and
+  of a condition dies once it is tested, before the body runs. A place
+  whose last use is the test dies then too.
+- The compiler folds a constant test, such as `True`, `1`, `not 0` or
+  `1 < 2`, and code that it makes dead is no use of the values it names,
+  which then die earlier than the model destroys them (#346). The model
+  has run such `Bool` programs since before #187. In a program that holds
+  a constant test that makes code dead (an `if` or a loop with a constant
+  condition, or `and` or `or` whose constant left operand decides beside
+  a right operand that is no constant, in any function or method), the
+  model rejects every test of an `Int` or a list as `typeMismatch`:
+  `not`, a condition, and `and` or `or`. Before #187 such a test was
+  `typeMismatch` too, or `implicitCopy` where it copied a list place. The
+  model does so in a last check, once the program is otherwise accepted
+  (`MojoGrimoire.Check.checkFolded`, which takes the bodies in the order
+  of the type phase), so a program that the compiler rejects for another
+  error gets that error. So `1 or f(a)`, `if 0:` and
+  `if False: print(not n)` stay rejected, and `1 or 2` runs.
+- The model wraps integer literal arithmetic to 64 bits, while the
+  compiler computes a literal expression at full precision (#433): `not
+  (4611686018427387904 * 4)` is `False` on the compiler. A program that
+  holds an integer literal expression that the two compute differently
+  is rejected in the same last check at its first test of an `Int` or a
+  list, as it was before #187, so that no such test, and no constant test
+  that the model folds otherwise, runs with an output the compiler does
+  not print. Such a program with only `Bool` tests waits for #433.
+- An `if` or `while` condition of struct type still gives what it gave
+  before (#195), and an empty literal beside a list, `xs and []`, which
+  the compiler cannot type ("cannot emit an empty list without a
+  contextual type"), stays `invalidType` (#128). `not s` on a struct
+  whose `__bool__` returns no `Bool` stays `typeMismatch`, where the
+  compiler inverts the result with its `__invert__` (#420).

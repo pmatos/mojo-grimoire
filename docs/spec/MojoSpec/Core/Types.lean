@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Names, types, conventions and operators: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15066610695699916859")
+:::moduleDocs (fingerprint := "17860952304913672577")
 :::
 
 :::readable MojoGrimoire.Core.Name (fingerprint := "17987575212195285839")
@@ -88,16 +88,21 @@ deinit   \mathsf{deinit}
   of `__deinit__` has it.
 :::
 
-:::readable MojoGrimoire.Core.UnOp (fingerprint := "1802749205680380359")
+:::readable MojoGrimoire.Core.UnOp (fingerprint := "8648923710348118765")
 *Definition: unary operators.*
 
 ```grammar MojoGrimoire.Core.UnOp
 \mathit{unop}
 neg  -
 not  \mathsf{not}
+truth  \mathsf{truth}
 ```
 
-$`-` negates an $`\mathsf{Int}`, and $`\mathsf{not}` a $`\mathsf{Bool}`.
+$`-` negates an $`\mathsf{Int}`, and $`\mathsf{not}` a $`\mathsf{Bool}`,
+an $`\mathsf{Int}` or a list. $`\mathsf{truth}\ e` is no Mojo syntax: it
+is the test $`e\texttt{.\_\_bool\_\_()}` of an $`\mathsf{Int}` or a list, which
+inference inserts for an operand of $`\mathsf{and}` or $`\mathsf{or}` beside
+one of another type and for a condition (#187).
 :::
 
 :::readable MojoGrimoire.Core.BinOp (fingerprint := "3044402931478875106")
