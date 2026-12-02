@@ -52,11 +52,18 @@ choices (#18):
   origin that names one is `escapingReference`, as the compiler reports
   it ("value of type 'Int' doesn't have a memory origin in origin
   specifier", #225). The compiler finds it as it resolves the origin's
-  names in order, before the result and the other parameters'
-  conventions, so `def f(var b: Int, a: Int) -> ref [b, a] Int` is
-  `escapingReference` too. The model reports it where the function is
-  declared; the compiler reports it where a body first calls the function,
-  when that comes first (#231).
+  names in order, after the types of the parameters and the result and
+  before a `None` result and the other parameters' conventions, so
+  `def f(var b: Int, a: Int) -> ref [b, a] Int` is `escapingReference`
+  too. The model reports it where the function is declared, but the
+  compiler resolves a declaration where a body first calls it, and an
+  initializer with its struct, in the order of the declarations (#231).
+  So the model reports it only when no function, method or initializer has
+  an error in its signature and no struct an error in its fields
+  (`resolvesCleanly`); otherwise it reports that other error, as before.
+  Where the compiler would still report the origin first, such as with a
+  duplicate parameter in an uncalled function after `f`, the model
+  disagrees, as it did before #225.
   A field or a list element has an origin of its own and may not be
   returned, as the compiler does (#56, #67): `return p.a`, or `return
   xs[0]` for a list `xs`. An element of an array may be returned.

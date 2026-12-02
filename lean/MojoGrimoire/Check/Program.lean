@@ -50,6 +50,59 @@ def checkSignature (prog : Program) (fd : FunDecl) : Except CheckError Unit := d
     unless validTy prog prm.ty do throw (typeError prm.ty)
   unless fd.result == .noneType || validTy prog fd.result do throw (typeError fd.result)
 
+/-- Rejects a parameter list in which a parameter has the convention `out` or
+`deinit`, which only the `self` of `__init__` and `__deinit__` may have. -/
+def checkConventions (fn : Name) (params : List Param) : Except CheckError Unit :=
+  for prm in params do
+    if prm.conv == .out || prm.conv == .deinit then throw (.invalidConvention fn)
+
+/-- Checks the fields of the struct `sd`, as the compiler does when it
+resolves the struct's declaration: they have distinct names, no method has
+the name of a field, and they have declarable types. Two methods of one
+name are not checked here: `checkTypes` checks them once the struct is
+resolved. -/
+def checkFieldDecls (prog : Program) (sd : StructDecl) : Except CheckError Unit := do
+  checkDistinct (sd.fields.map (·.1))
+  for fd in sd.methods do
+    if (fieldTy sd fd.name).isSome then throw (.duplicate fd.name)
+  for (_, t) in sd.fields do
+    unless validTy prog t do throw (.invalidType t)
+
+/-- Checks the parameters of the method `fd` of the struct `s`: the first is
+`self`, of the struct's type, with the convention `read`, `mut`, `var` or
+`ref`, and no other is `out` or `deinit`. -/
+def checkMethodShape (s : Name) (fd : FunDecl) : Except CheckError Unit := do
+  let some self := fd.params.head? | throw (.invalidSelf fd.name)
+  unless self.name == "self" && self.ty == .struct s do throw (.invalidSelf fd.name)
+  if self.conv == .out || self.conv == .deinit then throw (.invalidSelf fd.name)
+  checkConventions fd.name fd.params.tail
+
+/-- Checks the shape of the initializer `fd` of the struct `s`: its first
+parameter is `out self`, no other is `out` or `deinit`, and it returns
+nothing. -/
+def checkInitShape (s : Name) (fd : FunDecl) : Except CheckError Unit := do
+  let some self := fd.params.head? | throw (.invalidSelf fd.name)
+  unless self == ⟨.out, "self", .struct s⟩ do throw (.invalidSelf fd.name)
+  unless fd.result == .noneType do throw (.invalidReturn fd.name)
+  checkConventions fd.name fd.params.tail
+
+/-- Whether no declaration of the program has an error that the compiler
+finds as it resolves the declaration: in a function's, a method's or an
+initializer's parameters and result, or in a struct's fields. The
+compiler resolves a declaration where a body first refers to it, and an
+initializer with its struct, in the order of the declarations, which the
+model does not follow yet (#231). So a `read` `Int` or `Bool` in an origin,
+which the compiler finds as it resolves that function, is reported only
+when no such error may come first (`checkOrigin`, #225). -/
+def resolvesCleanly (prog : Program) : Bool :=
+  prog.funs.all (fun fd => ok do checkConventions fd.name fd.params; checkSignature prog fd) &&
+  prog.structs.all fun sd =>
+    ok (checkFieldDecls prog sd) &&
+    sd.init.all (fun fd => ok do checkInitShape sd.name fd; checkSignature prog fd) &&
+    sd.methods.all fun fd => ok do checkMethodShape sd.name fd; checkSignature prog fd
+where
+  ok (e : Except CheckError Unit) : Bool := e matches .ok _
+
 /-- Checks the body of the function `fd`: its parameters and result must
 have declarable types, its origin must name parameters passed as locations,
 and the body must be accepted. It is checked in the phase `phase`, and in
@@ -63,7 +116,7 @@ return. -/
 def checkBody (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage) (fd : FunDecl) :
     Except CheckError BodyResult := do
   checkSignature prog fd
-  checkOrigin fd
+  checkOrigin fd (fd.origin.isSome && resolvesCleanly prog)
   let start : State :=
     { vars := fd.params.reverse.map paramState, live := true, stale := [], changes := [], phase,
       stage, strictIndices := strict }
@@ -74,12 +127,6 @@ def checkBody (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage) (
       checkExit prog
       return none).run start
   pure (missing, s.events)
-
-/-- Rejects a parameter list in which a parameter has the convention `out` or
-`deinit`, which only the `self` of `__init__` and `__deinit__` may have. -/
-def checkConventions (fn : Name) (params : List Param) : Except CheckError Unit :=
-  for prm in params do
-    if prm.conv == .out || prm.conv == .deinit then throw (.invalidConvention fn)
 
 /-- Checks a function. -/
 def checkFun (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage) (fd : FunDecl) :
@@ -97,10 +144,7 @@ def checkMethod (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage)
     (fd : FunDecl) :
     Except CheckError BodyResult := do
   if let some err := operatorMisfit fd then throw err
-  let some self := fd.params.head? | throw (.invalidSelf fd.name)
-  unless self.name == "self" && self.ty == .struct s do throw (.invalidSelf fd.name)
-  if self.conv == .out || self.conv == .deinit then throw (.invalidSelf fd.name)
-  checkConventions fd.name fd.params.tail
+  checkMethodShape s fd
   checkBody prog strict phase stage fd
 
 /-- Checks the initializer of the struct `s`: its first parameter is
@@ -108,23 +152,8 @@ def checkMethod (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage)
 def checkInit (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage) (s : Name)
     (fd : FunDecl) :
     Except CheckError BodyResult := do
-  let some self := fd.params.head? | throw (.invalidSelf fd.name)
-  unless self == ⟨.out, "self", .struct s⟩ do throw (.invalidSelf fd.name)
-  unless fd.result == .noneType do throw (.invalidReturn fd.name)
-  checkConventions fd.name fd.params.tail
+  checkInitShape s fd
   checkBody prog strict phase stage fd
-
-/-- Checks the fields of the struct `sd`, as the compiler does when it
-resolves the struct's declaration: they have distinct names, no method has
-the name of a field, and they have declarable types. Two methods of one
-name are not checked here: `checkTypes` checks them once the struct is
-resolved. -/
-def checkFieldDecls (prog : Program) (sd : StructDecl) : Except CheckError Unit := do
-  checkDistinct (sd.fields.map (·.1))
-  for fd in sd.methods do
-    if (fieldTy sd fd.name).isSome then throw (.duplicate fd.name)
-  for (_, t) in sd.fields do
-    unless validTy prog t do throw (.invalidType t)
 
 /-- The struct that the elements of a list or an array of type `t` lead
 to, under any number of lists and arrays; none for any other type. -/

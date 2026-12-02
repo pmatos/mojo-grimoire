@@ -18,7 +18,8 @@ A function returns a reference within its own origin: each origin of the
 returned reference is a parameter the origin names, or an element of an
 array, at any depth, of one. The compiler gives a field and an element of a
 list an origin of their own. A `read` parameter of type `Int` or `Bool` has
-no memory origin, so an origin may not name one (#225).
+no memory origin, so an origin may not name one, which the checker reports
+when no other declaration's resolution may fail first (#225, #231).
 -/
 
 namespace MojoGrimoire.Check
@@ -95,14 +96,15 @@ def withinOrigin (prog : Program) (os : List Name) (o : Place) : CheckM Bool := 
 
 /-- Rejects a function whose origin is not made of its parameters passed as
 locations, `read`, `mut` or `ref`, or that returns a reference to nothing.
-A `read` parameter of type `Int` or `Bool` has no memory origin
-(`escapingReference`), which the compiler finds as it resolves the origin's
-names in order, before the result and the conventions (#225). -/
-def checkOrigin (fd : FunDecl) : Except CheckError Unit := do
+With `byValue`, a `read` parameter of type `Int` or `Bool` has no memory
+origin (`escapingReference`), which the compiler finds as it resolves the
+origin's names in order, once it has resolved the types of the parameters
+and the result, and before a `None` result and the conventions (#225). -/
+def checkOrigin (fd : FunDecl) (byValue : Bool) : Except CheckError Unit := do
   let some os := fd.origin | pure ()
   let prms ← os.mapM fun o => do
     let some prm := fd.params.find? (·.name == o) | throw (.invalidOrigin fd.name)
-    if prm.conv == .read && prm.ty.byValue then throw (.escapingReference fd.name)
+    if byValue && prm.conv == .read && prm.ty.byValue then throw (.escapingReference fd.name)
     pure prm
   if fd.result == .noneType then throw (.invalidOrigin fd.name)
   unless prms.all fun prm => prm.conv == .read || prm.conv == .mutable || prm.conv == .ref do
