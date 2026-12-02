@@ -29,7 +29,10 @@ the function returns: it is live at every exit, so only the old value that
 an assignment replaces dies, at these points, as a local variable's does
 (#251). An assignment through a reference bound with `ref` of the value of
 a call builds the value in place: the old value dies once the call's
-operands are read (`throughRef`).
+operands are read (`throughRef`). When the operation at the top of an
+assignment's value reads the old value where it is, not copied into a
+`var` parameter, it dies with the values that the operation last uses,
+before the store or at it (`storeSplit`, #252).
 
 A temporary origin argument of a call that returns a reference, whose
 value is dropped, is a local variable of its own, declared where it is made
@@ -148,6 +151,100 @@ def throughRef (ctx : Ctx) (p : Place) (e e' : Expr) : Expr :=
     | _, _ => e'
   | _ => e'
 
+/-- The operands among `es` that are not passed by value, as `ms` says. -/
+def refOperands : List Expr → List Bool → List Expr
+  | [], _ => []
+  | e :: es, ms => (if ms.headD false then [] else [e]) ++ refOperands es ms.tail
+
+/-- The operands that the operation at the top of `e` reads where they are:
+those of a call or a method call that it takes by reference, the receiver
+among them, and those of an operator but `and` and `or`. -/
+def topOperands (ctx : Ctx) (e : Expr) : List Expr :=
+  match e with
+  | .call f args => refOperands args (callModes ctx.prog f)
+  | .method p m args =>
+    let ms := methodModes ctx.prog ctx.env p m args.length
+    refOperands (.place p :: args) (ms.1 :: ms.2)
+  | .binary op a b => if op == BinOp.and || op == BinOp.or then [] else [a, b]
+  | .unary _ a => [a]
+  | .copy p => [.place p]
+  | _ => []
+
+/-- The slots that the operation at the top of `e` reads where they are
+(`topOperands`): those of its places, not of their indices, and those that
+the references its other operands return point into. -/
+def topDirect (ctx : Ctx) (e : Expr) : List Place :=
+  (topOperands ctx e).foldl (fun acc o => union acc (match o with
+    | .place q => ctx.sl.of q
+    | o => locSlots ctx.prog ctx.sl ctx.env o)) []
+
+/-- The places among the operands that the operation at the top of `e`
+reads where they are (`topOperands`). -/
+def topPlaces (ctx : Ctx) (e : Expr) : List Place :=
+  (topOperands ctx e).filterMap fun
+    | .place q => some q
+    | _ => none
+
+/-- The places that the operation at the top of the elaborated `e`
+destroys once it is done. -/
+def topDrops : Expr → List Place
+  | .withDrops _ _ early post => early ++ post
+  | _ => []
+
+/-- The slots among `d`, those that the value `e` of an assignment to `p`
+last uses at the top of the statement, in the order of `owned`, that die
+before the value is stored, when the operation at the top of `e` reads
+the old value that the store replaces where it is (#252); `none` when it
+does not. The old value of a whole slot dies in the place of its slot in
+`owned`, even when that operation destroys it once done, and a field's
+in the place of its variable, first when the function does not own it,
+as `self` in `__init__`; the old value of an element or of what a
+reference bound with `ref` points to dies when the new value is stored,
+after them all. -/
+def storeSplit (ctx : Ctx) (p : Place) (e e' : Expr) (d : List Place) : Option (List Place) :=
+  let before (x : Place) :=
+    if ctx.owned.contains x then d.filter (ctx.owned.takeWhile (· != x)).contains else []
+  if ctx.sl.isSlot p then
+    if !(topPlaces ctx e).any (overlaps p) then none
+    else if d.contains p then some (before p)
+    else if (topDrops e').contains p then some d
+    else none
+  else if (ctx.sl.aliases.lookup (splitPlace p).1).isNone && !splitPlace.indexed p then
+    match ctx.sl.of p with
+    | [h] => if (topPlaces ctx e).any (overlaps p) then some (before h) else none
+    | _ => none
+  else if (ctx.sl.of p).any (topDirect ctx e).contains then some d
+  else none
+
+/-- The value `e` of an assignment, which destroys the places `ds` once it
+is read, before it is stored. -/
+def beforeStore (e : Expr) : List Place → Expr
+  | [] => e
+  | ds => .withDrops (.withDrops e [] [] []) ds [] []
+
+/-- The elaboration of the assignment `p = e`, given the slots live after
+it, `after`. The values that `e` last uses at the top of the statement die
+with the statement's other values, after it, unless the old value that it
+replaces dies at the top of `e` too (`storeSplit`): those that die before
+it die before the new value is stored, but those that a reference that `e`
+returns may point into, which the store reads, and those after it after
+the store, then the new value of a whole slot that is not live after it
+(#252). -/
+def elabAssign (ctx : Ctx) (p : Place) (e : Expr) (after : List Place) : List Stmt :=
+  let sl := ctx.sl
+  let target := if sl.isSlot p then indexUses sl p else union (sl.of p) (indexUses sl p)
+  let live := union (diff after (if sl.isSlot p then [p] else [])) target
+  let e' := elabExpr ctx true e live
+  let gone := e'.dropped ++ consumedIn ctx e
+  let out := throughRef ctx p e e'.out
+  let dead := dying sl (.assign p e) gone after
+  let d := ctx.owned.filter (diff e'.uses (union (moves sl e) (union gone live))).contains
+  match (storeSplit ctx p e e'.out d).map (diff · (locSlots ctx.prog sl ctx.env e)) with
+  | none => .assign p out :: drops ctx.owned dead
+  | some pre =>
+    .assign p (beforeStore out pre) ::
+      (drops ctx.owned (diff dead (p :: pre)) ++ drops ctx.owned (dead.filter (· == p)))
+
 mutual
 /-- Elaborates the statement `s`, given the slots live after it. What dies at
 it, given what its expressions destroy or consume, dies right after it. The
@@ -187,11 +284,7 @@ def elabStmt (ctx : Ctx) (s : Stmt) (after : List Place) : List Stmt :=
   | .refDecl x e =>
     let e' := elabExpr ctx true e after
     rest (.refDecl x e'.out) (e'.dropped ++ consumedIn ctx e)
-  | .assign p e =>
-    let target := if sl.isSlot p then indexUses sl p else union (sl.of p) (indexUses sl p)
-    let old := if sl.isSlot p then [p] else []
-    let e' := elabExpr ctx true e (union (diff after old) target)
-    rest (.assign p (throughRef ctx p e e'.out)) (e'.dropped ++ consumedIn ctx e)
+  | .assign p e => elabAssign ctx p e after
   | .expr e =>
     let e' := elabExpr ctx true e after
     rest (.expr e'.out) (e'.dropped ++ consumedIn ctx e)
