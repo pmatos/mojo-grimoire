@@ -6,7 +6,7 @@ The parser's monad, its token helpers, and the parsing of types.
 
 The parser reads tokens from the front of a list and may fail with a
 syntax error at the line of the token it stopped at. It also records where
-each statement starts. Every recursive
+each statement starts, and where each function is declared. Every recursive
 function of the parser takes fuel, which each call spends, so parsing is
 total; a run that spends it all reports a program too deeply nested to
 parse. Fuel of a few times the number of tokens is always enough, since
@@ -21,15 +21,25 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core
 
+/-- A function as declared: the struct whose member it is, if any, the line
+of its `def` and the function. A second `__init__` or `__deinit__` of a
+struct replaces the first in the program, but each keeps its declaration
+here, for the check of overloads (`MojoGrimoire.Parse.Subset`). -/
+structure Declared where
+  owner : Option Name
+  line : Nat
+  decl : FunDecl
+
 /-- The parser's state: the tokens left to read; the lines where the
-statements of the function being read start, last first; and each function
-read so far, with those lines in order, last first. The check of the
-constructs outside the subset reports a line from them
-(`MojoGrimoire.Parse.Subset`). -/
+statements of the function being read start, last first; each function
+read so far, with those lines in order, last first; and each function
+declared so far, last first. The check of the constructs outside the
+subset reports a line from them (`MojoGrimoire.Parse.Subset`). -/
 structure PState where
   toks : List Token
   lines : List Nat
   bodies : List (FunDecl × List Nat)
+  declared : List Declared := []
 
 /-- The parser's monad: its state, and failure with a syntax error. -/
 abbrev P := StateT PState (Except SyntaxError)

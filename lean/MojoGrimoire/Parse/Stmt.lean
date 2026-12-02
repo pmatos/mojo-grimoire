@@ -13,10 +13,11 @@ No name of a program is such a callee. `_ = e` is the statement
 `discard e` (#250). `break` and `continue` are calls
 of callees of their names too (`loopExits`). A string literal on a line
 of its own, a docstring, is skipped. The line where each statement
-starts is recorded with its function, for the check of the constructs
-outside the subset (`MojoGrimoire.Parse.Subset`). A function or a
-method declared with `fn`, which the compiler removed, is a syntax error,
-as the compiler fails to parse it (#434).
+starts is recorded with its function, and each function with its struct
+and the line of its `def`, for the check of the constructs outside the
+subset (`MojoGrimoire.Parse.Subset`). A function or a method declared
+with `fn`, which the compiler removed, is a syntax error, as the compiler
+fails to parse it (#434).
 
 A struct's `self` parameters may be written without a type: the struct is
 their type. A struct's conformances say how it is copied:
@@ -197,9 +198,11 @@ def originNames : Nat → P (List Name)
       pure [x]
 
 /-- Reads a function, from its `def`, with the type of `self` for a
-method, and records it with the lines where its statements start. -/
+method, and records it with the lines where its statements start, and with
+the struct it belongs to and the line of its `def`. -/
 def funDecl (selfTy : Option Ty) (fuel : Nat) : P FunDecl := do
   modify fun s => { s with lines := [] }
+  let line ← curLine
   let f ← if selfTy.isSome then memberName else name
   expectSym "("
   let ps ← params selfTy fuel
@@ -213,7 +216,11 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) : P FunDecl := do
     else pure (none, .noneType)
   let body ← block fuel
   let fd : FunDecl := ⟨f, ps, result, body, origin⟩
-  modify fun s => { s with bodies := (fd, s.lines.reverse) :: s.bodies }
+  let owner := match selfTy with
+    | some (.struct s) => some s
+    | _ => none
+  modify fun s => { s with bodies := (fd, s.lines.reverse) :: s.bodies,
+                           declared := ⟨owner, line, fd⟩ :: s.declared }
   pure fd
 
 /-- Reads the conformances of a struct, after its `(`, and gives how its
@@ -320,10 +327,12 @@ def decls : Nat → Program → P Program
 function, method, initializer and destructor in the order of the file,
 with the lines where its statements start, in the order that a walk of its
 body visits them, each statement before the statements it holds. -/
-def parseLines (source : String) : Except SyntaxError (Program × List (FunDecl × List Nat)) := do
+def parseLines (source : String) :
+    Except SyntaxError (Program × List (FunDecl × List Nat) × List Declared) := do
   let toks ← lex source
-  let (prog, st) ← (decls (10 * toks.length + 100) { structs := [], funs := [] }).run ⟨toks, [], []⟩
-  pure (prog, st.bodies.reverse)
+  let (prog, st) ← (decls (10 * toks.length + 100) { structs := [], funs := [] }).run
+    ⟨toks, [], [], []⟩
+  pure (prog, st.bodies.reverse, st.declared.reverse)
 
 /-- Parses the text of a `.mojo` file, before inference. -/
 def parseRaw (source : String) : Except SyntaxError Program := do
