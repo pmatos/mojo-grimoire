@@ -55,15 +55,17 @@ choices (#18):
   names in order, after the types of the parameters and the result and
   before a `None` result and the other parameters' conventions, so
   `def f(var b: Int, a: Int) -> ref [b, a] Int` is `escapingReference`
-  too. The model reports it where the function is declared, but the
-  compiler resolves a declaration where a body first calls it, and an
-  initializer with its struct, in the order of the declarations (#231).
-  So the model reports it only when no function, method or initializer has
-  an error in its signature and no struct an error in its fields
-  (`resolvesCleanly`); otherwise it reports that other error, as before.
-  Where the compiler would still report the origin first, such as with a
-  duplicate parameter in an uncalled function after `f`, the model
-  disagrees, as it did before #225.
+  too. The compiler resolves the declarations before the function first:
+  the functions and structs declared before it, with each struct's fields
+  and initializer, and what a body before it calls or uses (#231). The
+  model reports the error only when none of those has an error in its
+  signature or fields (`resolvesBefore`); otherwise it reports that other
+  error, as before. Its set of those declarations errs on the large side:
+  a method counts as used when any struct's method of that name is
+  called, every operator method counts as used, and a struct counts as
+  used when a used signature or a used struct's field names it. Where the
+  set is too large, the model gives the other error where the compiler
+  gives this one, as it did before #225.
   A field or a list element has an origin of its own and may not be
   returned, as the compiler does (#56, #67): `return p.a`, or `return
   xs[0]` for a list `xs`. An element of an array may be returned.

@@ -24,6 +24,7 @@ import MojoGrimoire.Check.Subscript
 import MojoGrimoire.Check.Exit
 import MojoGrimoire.Check.Stmt
 import MojoGrimoire.Check.Block
+import MojoGrimoire.Check.Resolve
 import MojoGrimoire.Check.Program
 import MojoGrimoire.Check.Instantiate
 import MojoGrimoire.Elab.Live

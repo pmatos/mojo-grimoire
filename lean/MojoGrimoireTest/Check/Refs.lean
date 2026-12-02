@@ -173,10 +173,13 @@ private def br : Place := .field (v "b") "r"
 #guard verdict (prog [] [⟨"sr", [⟨.read, "a", .int⟩], .noneType,
   [.ret none], some ["a"]⟩]) == some (.escapingReference "sr")
 
--- `def sr(a: Int) -> ref [a] Int`, then `def g(a: Int, a: Int)`: another
--- signature's error may come first in the compiler (#231), so the model
--- keeps reporting it.
+-- `def sr(a: Int) -> ref [a] Int`, then `def g(a: Int, a: Int)`: the
+-- compiler resolves `g` after `sr`, unless a body before `sr` calls it
+-- (#231).
 #guard verdict (prog [] [⟨"sr", [⟨.read, "a", .int⟩], .int, [.ret (some (use "a"))], some ["a"]⟩,
+  ⟨"g", [⟨.read, "a", .int⟩, ⟨.read, "a", .int⟩], .noneType, [], none⟩]) == some (.escapingReference "sr")
+#guard verdict (prog [] [⟨"h", [], .noneType, [call "g" [.int 1, .int 2]], none⟩,
+  ⟨"sr", [⟨.read, "a", .int⟩], .int, [.ret (some (use "a"))], some ["a"]⟩,
   ⟨"g", [⟨.read, "a", .int⟩, ⟨.read, "a", .int⟩], .noneType, [], none⟩]) == some (.duplicate "a")
 
 -- `def sr(a: Int) -> ref [b, a] Int`: a name it does not know comes first.

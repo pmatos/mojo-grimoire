@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.Block
+import MojoGrimoire.Check.Resolve
 
 /-!
 The checking of whole programs: their declarations, and the body of every
@@ -86,20 +87,18 @@ def checkInitShape (s : Name) (fd : FunDecl) : Except CheckError Unit := do
   unless fd.result == .noneType do throw (.invalidReturn fd.name)
   checkConventions fd.name fd.params.tail
 
-/-- Whether no declaration of the program has an error that the compiler
-finds as it resolves the declaration: in a function's, a method's or an
-initializer's parameters and result, or in a struct's fields. The
-compiler resolves a declaration where a body first refers to it, and an
-initializer with its struct, in the order of the declarations, which the
-model does not follow yet (#231). So a `read` `Int` or `Bool` in an origin,
-which the compiler finds as it resolves that function, is reported only
-when no such error may come first (`checkOrigin`, #225). -/
-def resolvesCleanly (prog : Program) : Bool :=
-  prog.funs.all (fun fd => ok do checkConventions fd.name fd.params; checkSignature prog fd) &&
-  prog.structs.all fun sd =>
-    ok (checkFieldDecls prog sd) &&
-    sd.init.all (fun fd => ok do checkInitShape sd.name fd; checkSignature prog fd) &&
-    sd.methods.all fun fd => ok do checkMethodShape sd.name fd; checkSignature prog fd
+/-- Whether no declaration that the compiler resolves before the origin of
+the function `f` has an error in its resolution (`resolvedBefore`): in a
+function's, a method's or an initializer's parameters, conventions and
+result, or in a struct's fields. So a `read` `Int` or `Bool` in an origin,
+which the compiler finds as it resolves `f`, is reported only when none of
+those comes first (`checkOrigin`, #225). -/
+def resolvesBefore (prog : Program) (f : Option Name × Name) : Bool :=
+  let (funs, structs, methods) := resolvedBefore prog f
+  funs.all (fun fd => ok do checkConventions fd.name fd.params; checkSignature prog fd) &&
+    structs.all (fun sd => ok (checkFieldDecls prog sd) &&
+      sd.init.all fun fd => ok do checkInitShape sd.name fd; checkSignature prog fd) &&
+    methods.all fun (s, fd) => ok do checkMethodShape s fd; checkSignature prog fd
 where
   ok (e : Except CheckError Unit) : Bool := e matches .ok _
 
@@ -113,10 +112,11 @@ reach its end and the function returns a result, it gives the missing
 return, which the flow phase reports before its other errors
 (`checkFlow`); otherwise the state at the end is checked as at a
 return. -/
-def checkBody (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage) (fd : FunDecl) :
+def checkBody (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage) (fd : FunDecl)
+    (owner : Option (Option Name) := none) :
     Except CheckError BodyResult := do
   checkSignature prog fd
-  checkOrigin fd (fd.origin.isSome && resolvesCleanly prog)
+  checkOrigin fd (fd.origin.isSome && owner.any fun s => resolvesBefore prog (s, fd.name))
   let start : State :=
     { vars := fd.params.reverse.map paramState, live := true, stale := [], changes := [], phase,
       stage, strictIndices := strict }
@@ -132,7 +132,7 @@ def checkBody (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage) (
 def checkFun (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage) (fd : FunDecl) :
     Except CheckError BodyResult := do
   checkConventions fd.name fd.params
-  checkBody prog strict phase stage fd
+  checkBody prog strict phase stage fd (some none)
 
 /-- Checks a method of the struct `s`: an operator method takes as many
 operands as its operator (`operatorMisfit`), which the compiler checks here,
@@ -145,7 +145,7 @@ def checkMethod (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage)
     Except CheckError BodyResult := do
   if let some err := operatorMisfit fd then throw err
   checkMethodShape s fd
-  checkBody prog strict phase stage fd
+  checkBody prog strict phase stage fd (some (some s))
 
 /-- Checks the initializer of the struct `s`: its first parameter is
 `out self`, and it returns nothing. -/

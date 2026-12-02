@@ -72,8 +72,8 @@ and its origin names only parameters passed as locations: `read`, `mut`
 or `ref`. A `var` parameter dies with the call, so a reference into it
 would outlive its value. A `read` parameter of type $`\mathsf{Int}` or
 $`\mathsf{Bool}` is passed by value and has no memory origin, which is
-$`\mathsf{escapingReference}` (#225), when the program resolves cleanly
-(`resolvesCleanly`). The compiler finds it as it resolves the origin's
+$`\mathsf{escapingReference}` (#225), when what the compiler resolves first
+resolves cleanly (`resolvesBefore`). The compiler finds it as it resolves the origin's
 names in order, until a name it does not know, once it has resolved the
 types of the parameters and the result, and before a $`\mathsf{None}`
 result and the other parameters' conventions.
