@@ -24,17 +24,16 @@ inductive Outcome where
   deriving BEq
 
 /-- The levels of the depth of calls that a run may take at once, for the
-function bodies under way, `main`'s included, and the values being
-destroyed, unless the caller gives another bound: a run that would take
-more stops with `outOfFuel` (`nested`, #246). It lies well below the levels
-at which a recursion overflows the executable's native stack, the 1 GiB
-that the Lean runtime gives `main` by default; a stack made smaller with
-`LEAN_STACK_SIZE_KB`, or `main` run on the process stack with
-`LEAN_MAIN_USE_THREAD=0`, can overflow first. -/
-def maxDepth : Nat := 1000000
+steps of evaluation under way, unless the caller gives another bound: a
+run that would take more stops with `outOfFuel` (`nested`, #246). It is at
+most half the levels at which each recursion measured overflows the
+executable's native stack, the 1 GiB that the Lean runtime gives `main` by default; a
+stack made smaller with `LEAN_STACK_SIZE_KB`, or `main` run on the process
+stack with `LEAN_MAIN_USE_THREAD=0`, can overflow first. -/
+def maxDepth : Nat := 2700000
 
-/-- Runs `main` of an elaborated program with `fuel`, its function bodies
-nested at most `depth` levels deep. -/
+/-- Runs `main` of an elaborated program with `fuel`, its steps of
+evaluation nested at most `depth` levels deep. -/
 def runMain (prog : Program) (fuel : Nat) (depth : Nat := maxDepth) : Outcome :=
   let m : Machine := ⟨#[], #[], depth⟩
   match findFun prog "main" with
@@ -45,8 +44,8 @@ def runMain (prog : Program) (fuel : Nat) (depth : Nat := maxDepth) : Outcome :=
     | (.error (.error e), m') => .failed e m'.output.toList
     | (.error (.returned _), m') => .failed (.stuck "a return outside a call") m'.output.toList
 
-/-- Checks a program, elaborates it and runs it with `fuel`, its function
-bodies nested at most `depth` levels deep. -/
+/-- Checks a program, elaborates it and runs it with `fuel`, its steps of
+evaluation nested at most `depth` levels deep. -/
 def run (prog : Program) (fuel : Nat) (depth : Nat := maxDepth) : Outcome :=
   match checkProgram prog with
   | .error r => .rejected r

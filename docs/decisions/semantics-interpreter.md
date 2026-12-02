@@ -165,50 +165,48 @@ depth of calls below that limit, so that such a run stops with
 `outOfFuel`, a defined result; an interpreter that does not use the native
 stack was the rejected alternative.
 
-- A body under way holds the stack for each level of its syntax above
-  the place where it begins another body: a *site*. Sites are calls,
-  method calls, `and` and `or` (which may call `__bool__` or destroy an
-  operand), `List[u](e)`, expressions whose drops destroy values, and
-  statements that destroy a value: an assignment of a value that is not a
-  scalar, an expression statement, `_ = e`, `return` and `drop`. Each
-  body, a call's, `main`'s or a `__deinit__`'s, counts one level plus the
-  levels of syntax above its deepest site (`bodyDepth`), where an argument
-  of a call lies one level deeper than the one before it, since the
-  interpreter evaluates it inside their frames, and `and` and `or` count
-  two levels, as they hold about twice the stack. Syntax with no site
-  below it, such as a long sum or a long chain of `elif`s that assign
-  `Int`s, holds the stack only while it is evaluated and counts nothing.
-  Destroying a value takes one level for each value it holds in turn. A
-  run stops with `outOfFuel` when the bodies under way and the values
-  being destroyed would count more than `maxDepth`, 1,000,000 levels.
-  What has ended counts nothing.
+- Each step of evaluation that holds the native stack while the steps
+  inside it run takes levels of the depth of calls for as long as it
+  runs (`nested`): a function body, a statement, an expression, the value
+  of an operand, a call, the arguments of a call and a place being
+  located take one; `and` and `or` and a getter read late take two, a
+  value being destroyed three, and an `if` or a `while` one more for the
+  block it runs, as those steps hold more stack. The levels taken are so
+  those of the steps under way, on the path to what runs now: a deep
+  `elif` chain, a call deep in a sum, in another statement or in nested
+  `if`s, or anything else that has ended before a recursive call adds
+  nothing to it. A `return` gives back the levels of the steps it leaves
+  where its body catches it. The iterations of a `while` and the
+  statements of a block, run in turn, hold no stack of their own and take
+  nothing, and the arguments of a call are evaluated one after the other,
+  so one after many others takes no more than the first. A run stops with
+  `outOfFuel` when the steps under way would take more than `maxDepth`,
+  2,700,000 levels.
 - The cap was checked by bisecting `LEAN_STACK_SIZE_KB` for the runaway
-  form of 78 shapes: those of the first calibration (a plain function, a
-  method, an `__init__` that builds its own struct, mutual recursion,
-  twelve arguments, lists, a `__deinit__` in each frame, the call nested
-  10 to 100 deep in arithmetic, call and method arguments, struct
-  constructions, `and`, negation, indices, `if`s and `while`s, the last
-  of 10 to 200 arguments, of 300 list elements or values printed) and
-  those of an independent review (left-nested `and` and `or` chains up to
-  1,000 deep, getters, setters, `__deinit__` recursion, list nesting). The
-  tightest needs 432 MiB, the call nested 100 deep in `g(S(…))`, a
-  margin of 2.4 at the default 1 GiB; left-nested `and` chains need
-  254 MiB, a margin of 4.0, and a plain recursion 260 MiB, 3.9. None
-  overflows at 1 GiB. The guarantee holds for the runtime's default
-  stack: below about 440 MiB set with `LEAN_STACK_SIZE_KB`, or with
+  form of SHAPES shapes: those of the first calibration (a plain
+  function, a method, an `__init__` that builds its own struct, mutual
+  recursion, twelve arguments, lists, a `__deinit__` in each frame, the
+  call nested 10 to 100 deep in arithmetic, call and method arguments,
+  struct constructions, `and`, negation, indices, `if`s and `while`s, the
+  last of 10 to 200 arguments, of 300 list elements or values printed, a
+  `__deinit__` that discards what a call returns) and those of two
+  independent reviews (left-nested `and` and `or` chains up to 1,000
+  deep, getters, setters, `var` parameters, `__deinit__` recursion, list
+  nesting, `elif` and `if` chains around the recursive call). TIGHTEST
+  None overflows at 1 GiB. The guarantee holds for the runtime's default
+  stack: below about MINSTACK MiB set with `LEAN_STACK_SIZE_KB`, or with
   `LEAN_MAIN_USE_THREAD=0`, which runs `main` on the process stack, a
   runaway recursion can overflow first.
-- `bodyDepth` walks a body's whole syntax each time the body runs, so a
-  call costs time in proportion to the size of its body, run or not. On
-  the suite, the sweep and the probes this was lost in the noise of a
-  loaded machine; a call of a body with thousands of statements it skips
-  is several times slower than before.
-- A plain recursion so stops after 249,999 calls, as do recursions with a
-  300-term sum, a 300-way `elif` chain or a 250-argument call beside the
-  recursive call. A program that the compiler finishes with deeper calls
-  ends with `outOfFuel` in the model; the ruling accepts this. The pinned
-  compiler, with an 8 MiB stack, finishes an `__init__` that recurses
-  400,000 deep, and turns a plain recursion into a loop.
+- Taking and giving back levels is a step of its own at each step of
+  evaluation, and costs time: SPEED
+- A plain recursion so stops after PLAIN calls, and one whose call is
+  nested deeper in its statement after fewer: a recursion with a 300-term
+  sum, a 300-way `elif` chain, a call deep in nested `if`s or a 250-argument
+  call beside the recursive call stops where a plain one does. A program
+  that the compiler finishes with deeper calls ends with `outOfFuel` in
+  the model; the ruling accepts this. The pinned compiler, with an 8 MiB
+  stack, finishes an `__init__` that recurses 400,000 deep, and turns a
+  plain recursion into a loop.
 - A runaway recursion that holds many values in each frame, such as 300
   owned locals, can exhaust memory before the cap: under an 8 GB address
   limit the runtime then aborts with "INTERNAL PANIC: out of memory"

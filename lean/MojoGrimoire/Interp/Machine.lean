@@ -37,13 +37,13 @@ Calls nest no deeper than the run allows (#246). The interpreter runs a
 Mojo call on the native stack of its own executable, and so would a
 recursion deep enough overflow that stack and crash the executable: the
 human ruled on 2026-11-30 to cap the depth of calls below that limit, so
-that such a run stops with `outOfFuel`, a defined result. The stack that a
-body under way holds grows with how deeply the call it makes is nested in
-its statements and expressions, and with how many arguments of a call
-come before it, so each body counts as many levels as its syntax nests
-above the deepest place where another body may begin (`bodyDepth`). Destroying a value holds the stack for each value it holds
-in turn, so each of those counts one level too. The machine holds the
-levels left (`nested`), and a run that would need more stops.
+that such a run stops with `outOfFuel`, a defined result. Each step of
+evaluation that holds the native stack while the steps inside it run, a
+function body, a statement, an expression, the arguments of a call or a
+value being destroyed, takes levels for as long as it runs, more for a
+step that holds more stack, so that the levels taken are those of the
+steps under way, as the native stack holds frames for each. The machine
+holds the levels left (`nested`), and a run that would need more stops.
 -/
 
 namespace MojoGrimoire.Interp
@@ -131,101 +131,13 @@ def take (r : Ref) : EvalM Value := do
   writeRef r v.blank
   pure v
 
-/-- The levels of a node above the deepest site below it, `c` levels deep
-in its parts: one more, or none when no site lies below. -/
-def above (c : Nat) : Nat := if c == 0 then 0 else c + 1
-
-/-- Whether `e` is a scalar that a destroy needs nothing for: a literal, or
-an operator on `Int`s or `Bool`s, which elaboration leaves as an operator
-only then (struct operators become calls). -/
-def scalarExpr : Expr → Bool
-  | .int _ | .bool _ | .str _ | .unary .. => true
-  | .binary op _ _ => op != .and && op != .or
-  | _ => false
-
-mutual
-/-- How deep below the place `p` its deepest site lies (`exprSites`). -/
-def placeSites : Place → Nat
-  | .var _ => 0
-  | .field p _ | .transferred p => above (placeSites p)
-  | .index p i => above (max (placeSites p) (exprSites i))
-
-/-- How many levels deep in `e` its deepest site lies, counting `e` as the
-first, or 0 when it holds none. A site is where a function body or a
-destroy may begin: a call, a method call, `and` and `or`, which may call
-`__bool__` or destroy an operand, `List[u](e)`, and an expression that
-destroys values once evaluated. `and` and `or` count two levels, since
-evaluating one holds about twice the stack of another operation. -/
-def exprSites : Expr → Nat
-  | .place p | .transfer p | .copy p => above (placeSites p)
-  | .call _ es => argsSites es + 1
-  | .method p _ es => max (placeSites p) (argsSites es) + 1
-  | .binary op a b =>
-    let c := max (exprSites a) (exprSites b)
-    if op == .and || op == .or then c + 2 else above c
-  | .listInit _ es => exprsSites es + 1
-  | .list _ es => above (exprsSites es)
-  | .unary _ a | .temp _ a => above (exprSites a)
-  | .withDrops e pre early post =>
-    let c := max (exprSites e) (max (placesSites pre) (max (placesSites early) (placesSites post)))
-    if pre.isEmpty && early.isEmpty && post.isEmpty then above c else c + 1
-  | .int _ | .bool _ | .str _ => 0
-
-/-- How deep the deepest site of the arguments `es` of a call lies: each
-is evaluated one level deeper than the one before it, since the
-interpreter holds a frame for each of those while it evaluates the next
-(`evalArgs`). -/
-def argsSites : List Expr → Nat
-  | [] => 0
-  | e :: es => max (exprSites e) (above (argsSites es))
-
-/-- How deep the deepest site of the expressions `es` lies. -/
-def exprsSites : List Expr → Nat
-  | [] => 0
-  | e :: es => max (exprSites e) (exprsSites es)
-
-/-- How deep the deepest site of the places `ps` lies. -/
-def placesSites : List Place → Nat
-  | [] => 0
-  | p :: ps => max (placeSites p) (placesSites ps)
-end
-
-mutual
-/-- How deep the deepest site of the statement `s` lies. A statement that
-destroys a value is a site itself: an assignment of a value that may hold
-a struct, an expression statement, `_ = e`, `return` and `drop`. -/
-def stmtSites : Stmt → Nat
-  | .pass => 0
-  | .decl _ _ e => above ((e.map exprSites).getD 0)
-  | .refDecl _ e => above (exprSites e)
-  | .print es => above (exprsSites es)
-  | .assign p e =>
-    let c := max (placeSites p) (exprSites e)
-    if scalarExpr e then above c else c + 1
-  | .expr e | .discard e | .ret (some e) => exprSites e + 1
-  | .ret none => 1
-  | .ifElse c a b => above (max (exprSites c) (max (stmtsSites a) (stmtsSites b)))
-  | .whileLoop c b => above (max (exprSites c) (stmtsSites b))
-  | .drop p => placeSites p + 1
-
-/-- How deep the deepest site of the statements `ss` lies. -/
-def stmtsSites : List Stmt → Nat
-  | [] => 0
-  | s :: ss => max (stmtSites s) (stmtsSites ss)
-end
-
-/-- The levels that a function body under way counts against the depth of
-calls: one for the body, which destroys what it owns when it returns, and
-one for each level its syntax nests above the deepest site where another
-body or a destroy may begin (`exprSites`). Syntax nested deeper with no
-site below holds the stack only while it is evaluated, and adds nothing
-to a recursion. -/
-def bodyDepth (body : List Stmt) : Nat := stmtsSites body + 1
-
-/-- Runs `act` with `d` levels of the depth of calls taken, for a function
-body (`bodyDepth`) or a value being destroyed, and gives them back once it
-ends: stops the run with `outOfFuel` when fewer than `d` are left. -/
-def nested {α : Type} (d : Nat) (act : EvalM α) : EvalM α := do
+/-- Runs `act` with `d` levels of the depth of calls taken, and gives them
+back once it ends: stops the run with `outOfFuel` when fewer than `d` are
+left. Each step of evaluation that holds the native stack while another
+runs takes its levels this way, so the levels taken are those of the steps
+under way. A `return` gives back the levels of its body's steps where the
+body catches it (`runBody`). -/
+@[inline] def nested {α : Type} (d : Nat) (act : EvalM α) : EvalM α := do
   let ok ← modifyGet fun m =>
     if m.depth < d then (false, m) else (true, { m with depth := m.depth - d })
   unless ok do fail .outOfFuel

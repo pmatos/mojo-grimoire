@@ -2,12 +2,11 @@ import MojoGrimoire.Parse.Subset
 import MojoGrimoire.Interp.Run
 
 /-!
-Tests of the bound on the depth of calls (#246). Each function body under
-way, `main`'s, a call's, an `__init__`'s or a `__deinit__`'s, counts the
-levels its syntax nests (`bodyDepth`), and a run whose bodies under way
-count more levels than the bound stops with `outOfFuel`, after the lines it
-printed, however much fuel is left. Only the bodies under way count, not
-those that have ended. The tests give small bounds; the driver's is
+Tests of the bound on the depth of calls (#246). Each step of evaluation
+under way takes its levels (`nested`), and a run whose steps under way
+would take more levels than the bound stops with `outOfFuel`, after the
+lines it printed, however much fuel is left. Only the steps under way
+count, not those that have ended. The tests give small bounds; the driver's is
 `maxDepth`.
 -/
 
@@ -25,79 +24,88 @@ nested at most `depth` levels deep. -/
 private def runWith (depth : Nat) (ls : List String) : Option Outcome :=
   (programOf ls).map (run · 100000 depth)
 
-/-- The levels that the function `f` of the program whose lines are `ls`
-counts once elaborated (`bodyDepth`). -/
-private def funDepth (ls : List String) (f : Name) : Nat :=
-  ((programOf ls).bind fun p => findFun (elabProgram p) f).elim 0 (bodyDepth ·.body)
+/-- The fewest levels at which the program whose lines are `ls` finishes,
+if it does with at most 400. -/
+private def least (ls : List String) : Option Nat :=
+  (List.range 401).find? fun d => runWith d ls matches some (.finished _)
 
--- A body counts one level, plus the levels of syntax above its deepest
--- site: a `pass` holds none, `return x + 1` destroys what the body owns
--- one level down, and `return f(x) + 1` calls `f` three levels down.
-#guard stmtSites .pass == 0
-#guard stmtSites (.ret (some (.binary .add (.place (.var "x")) (.int 1)))) == 1
-#guard stmtSites (.ret (some (.binary .add (.call "f" [.place (.var "x")]) (.int 1)))) == 3
-#guard bodyDepth [.pass, .ifElse (.bool true) [.pass] []] == 1
-#guard bodyDepth [] == 1
-
--- Syntax with no site below it counts nothing: a sum of 300 terms, or an
--- assignment of an `Int` at the end of a chain of `if`s.
-#guard stmtSites (.decl "s" .int (some ((List.replicate 300 (Expr.place (.var "n"))).foldl
-  (.binary .add) (.int 0)))) == 0
-#guard stmtSites ((List.range 300).foldl (fun s _ => .ifElse (.bool true) [] [s])
-  (.assign (.var "r") (.int 1))) == 0
-
--- Each argument of a call is evaluated one level deeper than the one
--- before it; the elements of a list are not.
-#guard exprSites (.call "g" [.int 0]) == 1
-#guard exprSites (.call "g" [.call "h" [], .int 0, .int 0]) == 2
-#guard exprSites (.call "g" [.int 0, .int 0, .call "h" []]) == 4
-#guard exprSites (.list .unknown [.int 0, .int 0, .call "h" []]) == 2
-
-/-- `f(n)` prints `n` and recurses down to 0, so that the bodies of `main`
-and of `f` nest `n + 2` deep, and then prints `n`. -/
-private def down (n : Nat) : List String := [
+/-- `f(n)` recurses down to 0 after the statements `pre`, its call written
+as `call`, and then prints `n`. -/
+private def down (n : Nat) (pre : List String := []) (call := "f(n - 1) + 1") :
+    List String := [
+  "def g(n: Int) -> Int:",
+  "    return 1",
+  "",
+  "def h(a: Int, b: Int, c: Int, d: Int) -> Int:",
+  "    return a + b + c + d",
+  "",
   "def f(n: Int) -> Int:",
-  "    print(n)",
   "    if n == 0:",
-  "        return 0",
-  "    return f(n - 1) + 1",
+  "        return 0"] ++ pre.map ("    " ++ ·) ++ [
+  s!"    return {call}",
   "",
   "def main():",
   s!"    print(f({n}))"]
 
-/-- The levels that `main` and `k` bodies of `f` of `down` count. -/
-private def downDepth (k : Nat) : Nat :=
-  funDepth (down 0) "main" + k * funDepth (down 0) "f"
+/-- The levels that each call of `f` of `down` takes, from the fewest at
+which `f(4)` and `f(8)` finish. -/
+private def perCall (pre : List String := []) (call := "f(n - 1) + 1") : Option Nat := do
+  let a ← least (down 4 pre call)
+  let b ← least (down 8 pre call)
+  pure ((b - a) / 4)
 
--- `main`, `f(3)`, `f(2)`, `f(1)` and `f(0)` nest five bodies deep.
-#guard runWith (downDepth 4) (down 3) == some (.finished ["3", "2", "1", "0", "3"])
-#guard runWith (downDepth 4 - 1) (down 3) == some (.failed .outOfFuel ["3", "2", "1"])
-#guard runWith (downDepth 0) (down 3) == some (.failed .outOfFuel [])
+-- Each call under way takes the same levels, and a run that would take
+-- more stops with `outOfFuel` after the lines it printed, with fuel to
+-- spare. `main` and the calls `f(3)` down to `f(0)` are under way at once.
+#guard (least (down 4)).bind (fun b => (least (down 3)).bind fun a =>
+  (least (down 5)).map fun c => b - a == c - b && 0 < b - a) == some true
+#guard (least (down 3)).map (fun d => runWith (d - 1) (down 3)) ==
+  some (some (.failed .outOfFuel []))
 #guard runWith 0 (down 3) == some (.failed .outOfFuel [])
 
--- A call nested deeper in its body counts more levels.
-#guard funDepth (down 0) "f" < funDepth (down 0 |>.set 4 "    return ((f(n - 1) + 1) + 1) - 1") "f"
+-- Only the steps under way count. A deep `elif` chain, or a call deep in
+-- a sum or in `if`s, that ends before the recursive call adds nothing to
+-- each call; nor does a call deep in the same expression, evaluated
+-- before it.
+private def elifs : List String := ("if n == -1:" :: "    return 1" ::
+  (List.range 30).flatMap fun k => [s!"elif n == -{k + 2}:", s!"    return {k + 2}"])
+#guard perCall elifs == perCall []
+#guard perCall ["var s = g(n)" ++ String.join (List.replicate 30 " + 1")] == perCall []
+#guard perCall ("var x = 0" :: (List.range 30).map (fun k =>
+  "".pushn ' ' (4 * k) ++ s!"if n > {k} - 1000:") ++
+  ["".pushn ' ' 120 ++ "x = g(1)"]) == perCall []
+#guard perCall [] == perCall (call := "g(n)" ++ String.join (List.replicate 30 " + 1") ++
+  " - 30 + f(n - 1)")
 
-/-- Fifty calls of `g`, one after the other. -/
-private def fifty : List String := [
+-- A call nested deeper in its statement takes more levels; one in an
+-- argument after others takes no more than one in the first, since the
+-- arguments are evaluated one after the other.
+#guard (perCall []).bind (fun a =>
+  (perCall (call := "((f(n - 1) + 1) + 1) - 1")).map (decide <| a < ·)) == some true
+#guard perCall (call := "h(f(n - 1), 1, 1, 1)") == perCall (call := "h(1, 1, 1, f(n - 1))")
+
+/-- `g` called `k` times, one call after the other, each returning from
+inside `if`s. -/
+private def calls (k : Nat) : List String := [
   "def g(k: Int) -> Int:",
-  "    if k > 100:",
-  "        return 0",
-  "    return 1",
+  "    if k >= 0:",
+  "        if k > 100000:",
+  "            return 0",
+  "        return 1",
+  "    return 2",
   "",
   "def main():",
   "    var s = 0",
   "    var i = 0",
-  "    while i < 50:",
+  s!"    while i < {k}:",
   "        s += g(i)",
   "        i += 1",
   "    print(s)"]
 
--- Calls made one after the other do not add up: only one `g` is under way
--- at a time.
-#guard runWith (funDepth fifty "main" + funDepth fifty "g") fifty == some (.finished ["50"])
-#guard runWith (funDepth fifty "main" + funDepth fifty "g" - 1) fifty ==
-  some (.failed .outOfFuel [])
+-- Calls made one after the other do not add up, nor do the iterations of
+-- a loop, nor the levels of the steps a `return` leaves.
+#guard least (calls 1000) == least (calls 1)
+#guard (least (calls 1)).isSome
 
 /-- A struct whose `__init__` and `__deinit__` each print, and a `main`
 that builds one. -/
@@ -116,25 +124,13 @@ private def lifetime : List String := [
   "    var d = D(1)",
   "    print(\"use\", d.k)"]
 
-/-- The levels of `main`, `__init__` and `__deinit__` of `lifetime`. -/
-private def lifetimeDepths : Nat × Nat × Nat :=
-  match (programOf lifetime).map elabProgram with
-  | some p => match findStruct p "D" with
-    | some sd => (funDepth lifetime "main", (sd.init.map (bodyDepth ·.body)).getD 0,
-        (sd.deinit.map bodyDepth).getD 0)
-    | none => (0, 0, 0)
-  | none => (0, 0, 0)
-
--- `__init__` and `__deinit__` each run as a body of their own, inside
--- `main`'s, one after the other; destroying the struct takes one more
--- level, inside which its `__deinit__` runs.
-#guard let (m, i, d) := lifetimeDepths
-  0 < i && 0 < d && runWith (m + max i (d + 1)) lifetime ==
-    some (.finished ["init 1", "use 1", "deinit 1"])
-#guard let (m, i, _) := lifetimeDepths
-  runWith (m + i - 1) lifetime == some (.failed .outOfFuel [])
-#guard let (m, i, d) := lifetimeDepths
-  !(i < d + 1) || runWith (m + d) lifetime == some (.failed .outOfFuel ["init 1", "use 1"])
+-- `__init__` and `__deinit__` each run inside `main`, one after the other;
+-- below the levels that the run takes, it stops where the steps under way
+-- would take more.
+#guard (least lifetime).map (fun d => runWith (d - 1) lifetime != runWith d lifetime) ==
+  some true
+#guard (least lifetime).map (runWith · lifetime) ==
+  some (some (.finished ["init 1", "use 1", "deinit 1"]))
 
 -- A recursion that never ends, through an `__init__` that builds its own
 -- struct, stops with `outOfFuel` at the bound, with fuel to spare.

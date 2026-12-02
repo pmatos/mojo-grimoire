@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The machine: readable blocks" =>
 
-:::moduleDocs (fingerprint := "7382260103032121843")
+:::moduleDocs (fingerprint := "14800154941978023203")
 :::
 
 :::readable MojoGrimoire.Interp.Ref MojoGrimoire.Interp.Binding MojoGrimoire.Interp.Env (fingerprint := "10228878087589298434")
@@ -46,27 +46,21 @@ still shows what it printed.
 its blank in its place.
 :::
 
-:::readable MojoGrimoire.Interp.above MojoGrimoire.Interp.scalarExpr MojoGrimoire.Interp.placeSites MojoGrimoire.Interp.exprSites MojoGrimoire.Interp.argsSites MojoGrimoire.Interp.exprsSites MojoGrimoire.Interp.placesSites MojoGrimoire.Interp.stmtSites MojoGrimoire.Interp.stmtsSites MojoGrimoire.Interp.bodyDepth MojoGrimoire.Interp.nested (fingerprint := "6840371096690227462")
+:::readable MojoGrimoire.Interp.nested (fingerprint := "5234039720460722982")
 *Definition: the depth of calls.* The interpreter runs a call on the
-native stack of its executable, and a body under way holds that stack for
-each level of its syntax that lies above the place where it begins another
-body: a *site*. A site is a call or a method call; `and` or `or`, which may
-call `__bool__` or destroy an operand; `List[u](e)`; an expression whose
-drops destroy values; and a statement that destroys a value: an
-assignment of a value that is not a scalar, an expression statement,
-`_ = e`, `return` and `drop`. A body counts one level, for what it destroys
-when it returns, plus the levels of syntax above its deepest site, where
-`and` and `or` count two levels, as they hold about twice the stack; of the
-arguments of a call, each lies one level deeper than the one before it,
-since the interpreter holds a frame for each earlier one while it
-evaluates the next. Syntax with no site below it holds the stack only
-while it is evaluated, so it counts nothing. The machine holds the levels
-left. Each function body, a call's, `main`'s or a `__deinit__`'s, takes its
-levels when it begins and gives them back when it ends, and so does each
-value being destroyed, one level each; taking more levels than are left
-stops the run with `outOfFuel`, so that a recursion too deep for the
-native stack ends with a defined result. The human ruled on 2026-11-30 to
-cap the depth of calls so (#246).
+native stack of its executable, which holds a frame for each step of
+evaluation under way. Each step that holds the stack while the steps
+inside it run, a function body, a statement, an expression, the arguments
+of a call, a place being located or a value being destroyed, takes
+levels of the depth of calls when it begins and gives them back when it
+ends: one, or more for a step that holds more stack. A `while` takes its
+levels once, however many times it iterates, and a block takes none for
+running its statements in turn, as neither holds the stack for them. A `return` gives back the levels of
+the steps it leaves where its body catches it. The machine holds the
+levels left, and taking more than are left stops the run with
+`outOfFuel`, so that a recursion too deep for the native stack ends with a
+defined result. The human ruled on 2026-11-30 to cap the depth of calls so
+(#246).
 :::
 
 :::readable MojoGrimoire.Interp.alloc MojoGrimoire.Interp.readRef MojoGrimoire.Interp.writeRef MojoGrimoire.Interp.emit (fingerprint := "2040866529731932672")
