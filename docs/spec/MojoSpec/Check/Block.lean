@@ -13,12 +13,16 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Blocks: readable blocks" =>
 
-:::moduleDocs (fingerprint := "12841059658165555149")
+:::moduleDocs (fingerprint := "11866764863067030305")
 :::
 
-:::readable MojoGrimoire.Check.checkCond MojoGrimoire.Check.checkStmt MojoGrimoire.Check.checkScope MojoGrimoire.Check.checkBlock (fingerprint := "3279653372282290893")
+:::readable MojoGrimoire.Check.checkCond MojoGrimoire.Check.checkStmt MojoGrimoire.Check.checkScope MojoGrimoire.Check.checkBlock (fingerprint := "4598878238584978569")
 *Rule: blocks.* A statement that holds no block is checked by the rule
-of statements, and a condition needs a $`\mathsf{Bool}`.
+of statements, and a condition needs a $`\mathsf{Bool}`: inference
+makes one of an $`\mathsf{Int}` or a list its test $`\mathsf{truth}\ c`
+(`MojoGrimoire.Parse.inferCond`, #187). That test is `typeMismatch`, as
+before #187, in a program that holds a constant test that makes code
+dead (`rejectFolded`, #346).
 
 * `if` needs a $`\mathsf{Bool}` condition and joins its branches, each a
   scope of its own; `while` needs a $`\mathsf{Bool}` condition and a

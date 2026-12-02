@@ -21,7 +21,9 @@ struct or function named `print`, which hides the standard library's
 (#244). The value of `_ = p^` is the place `p^`, which the compiler
 checks as a transfer but does not move, and `_ = print(…)` is read as
 `print(…)` on a line of its own: the `print` statement, whose value is
-`None`, or a call, whose value is discarded (#250).
+`None`, or a call, whose value is discarded (#250). The condition of an
+`if` or a loop that is an `Int` or a list is tested by its `__bool__`
+(`inferCond`, #187).
 -/
 
 namespace MojoGrimoire.Parse
@@ -35,6 +37,13 @@ def inferTarget (prog : Program) (env : TyEnv) (exp : Ty) (e : Expr) : Expr × O
   match e with
   | .place p => let (p', t) := inferPlace prog env p; (.place p', t)
   | e => inferExpr prog env exp e
+
+/-- Infers inside the condition `c` of an `if` or a loop, which tests an
+`Int` or a list by its `__bool__`, and borrows a transfer (`toBool`,
+#187). -/
+def inferCond (prog : Program) (env : TyEnv) (c : Expr) : Expr :=
+  let (c', t) := inferExpr prog env .unknown c
+  if t.any builtinTested then toBool prog c' t else c'
 
 /-- The value `e` of `q[i] = e`, which the compiler reads before it calls
 the getters of the subscripts read late in `i` (#191): such a subscript is
@@ -107,10 +116,10 @@ def inferStmt (prog : Program) (result : Ty) (env : TyEnv) : Stmt → Stmt × Ty
   | .discard e => (.discard (borrowedTransfer (inferExpr prog env .unknown e).1), env)
   | .print args => (inferPrint prog env args, env)
   | .ifElse c a b =>
-    (.ifElse (inferExpr prog env .unknown c).1 (inferBlock prog result env a)
+    (.ifElse (inferCond prog env c) (inferBlock prog result env a)
       (inferBlock prog result env b), env)
   | .whileLoop c body =>
-    (.whileLoop (inferExpr prog env .unknown c).1 (inferBlock prog result env body), env)
+    (.whileLoop (inferCond prog env c) (inferBlock prog result env body), env)
   | .ret value =>
     (.ret (value.map fun e => (if result == .unknown then inferTarget prog env result e
       else inferExpr prog env result e).1), env)

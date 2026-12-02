@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Type inference in expressions: readable blocks" =>
 
-:::moduleDocs (fingerprint := "8556564366030331223")
+:::moduleDocs (fingerprint := "5126709070136403276")
 :::
 
 :::readable MojoGrimoire.Parse.literalArg (fingerprint := "2281211208117759758")
@@ -49,16 +49,7 @@ type, as an empty literal, the literal stays open and nothing is
 expected of the others.
 :::
 
-:::readable MojoGrimoire.Parse.borrowedTransfer (fingerprint := "10469368262331001772")
-*Definition: a borrowed transfer.* A transfer $`p\,\hat{}` that the
-compiler checks as a transfer but borrows becomes the place
-$`p\,\hat{}`: the one argument of $`\mathsf{List}[u](p\,\hat{})`
-(#103), the value of $`\_ = p\,\hat{}` (#250), and an operand of a
-comparison that borrows it (`borrowedOperand`, #84). Any other expression
-stays as it is.
-:::
-
-:::readable MojoGrimoire.Parse.inferPlace MojoGrimoire.Parse.inferExpr MojoGrimoire.Parse.inferArgs MojoGrimoire.Parse.inferArg MojoGrimoire.Parse.inferLenArgs MojoGrimoire.Parse.inferLenLiteral MojoGrimoire.Parse.inferList (fingerprint := "12418732633205303813")
+:::readable MojoGrimoire.Parse.inferPlace MojoGrimoire.Parse.inferExpr MojoGrimoire.Parse.inferArgs MojoGrimoire.Parse.inferArg MojoGrimoire.Parse.inferLenArgs MojoGrimoire.Parse.inferLenLiteral MojoGrimoire.Parse.inferList (fingerprint := "3653888247286867873")
 *Definition: the types of places and expressions.* A variable has its
 declared type, a field the type its struct declares, and an element the
 element type of its list or array, or $`\mathsf{Int}` for the element of
@@ -99,7 +90,11 @@ that inference is used again for the argument when the parameter is the
 same, so that nested operators cost no more at each level. `not` on a
 struct negates what its `__bool__` gives, and `and` and `or` convert each
 struct operand with `__bool__` (`toBool`), unless both have the same
-struct type, which the operator then gives (#191). A comparison borrows a
+struct type, which the operator then gives (#191). They convert an
+$`\mathsf{Int}` or a list too, with $`\mathsf{truth}`, unless both
+operands have the same such type, which they then give, and `not` and
+$`\mathsf{truth}` borrow a bare $`p\,\hat{}` of an $`\mathsf{Int}` or
+a list (`borrowedTransfer`, #187). A comparison borrows a
 bare operand $`p\,\hat{}` that it takes by `read` or `ref`, which becomes
 the place $`p\,\hat{}` (`borrowedOperand`, #84): either operand of an
 array's or a list's comparison (`seqTy`), and one of a struct's method
