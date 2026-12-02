@@ -173,6 +173,19 @@ theorem stripExpr_throughRef (ctx : Ctx) (p : Place) (e e' : Expr) :
   repeat' split
   all_goals simp [stripExpr]
 
+/-- Destroying values before an assignment stores its value only inserts
+drops. -/
+theorem stripExpr_beforeStore (e : Expr) (ds : List Place) :
+    stripExpr (beforeStore e ds) = stripExpr e := by
+  cases ds <;> simp [beforeStore, stripExpr]
+
+/-- Elaborating an assignment only inserts drops. -/
+theorem stripBlock_elabAssign (ctx : Ctx) (p : Place) (e : Expr) (after : List Place) :
+    stripBlock (elabAssign ctx p e after) = stripStmt (.assign p e) := by
+  simp only [elabAssign]
+  split <;> simp [stripBlock, stripStmt, stripBlock_append, stripBlock_drops,
+    stripExpr_beforeStore, stripExpr_throughRef, stripExpr_elabExpr]
+
 mutual
 /-- Elaborating a statement only inserts drops. -/
 theorem stripBlock_elabStmt (ctx : Ctx) (s : Stmt) (after : List Place) :
@@ -189,9 +202,9 @@ theorem stripBlock_elabStmt (ctx : Ctx) (s : Stmt) (after : List Place) :
   | .pass | .drop _ => simp [elabStmt, stripBlock, stripStmt]
   | .decl x t init =>
     cases init <;> simp [elabStmt, stripBlock, stripStmt, stripBlock_drops, stripExpr_elabExpr]
-  | .refDecl .. | .assign .. | .expr _ | .discard _ =>
-    simp [elabStmt, stripBlock, stripStmt, stripBlock_drops, stripExpr_elabExpr,
-      stripExpr_throughRef]
+  | .assign p e => simp [elabStmt, stripBlock_elabAssign]
+  | .refDecl .. | .expr _ | .discard _ =>
+    simp [elabStmt, stripBlock, stripStmt, stripBlock_drops, stripExpr_elabExpr]
   | .print _ =>
     simp [elabStmt, elabPrintArgs, stripBlock, stripStmt, stripBlock_drops,
       stripExprs_elabPrintOps]
