@@ -9,7 +9,8 @@ through each block. The unit it tracks is a slot: a variable, except in a
 `__deinit__`, where each field of `self` is a slot of its own, since Mojo
 destroys the fields of a value being destroyed one by one, each after its
 own last use. A reference bound with `ref` is no slot: a use of it is a use
-of every slot it may point into.
+of every slot it may point into. A `mut` parameter is live at every exit,
+since the caller reads it (#251).
 
 The checker forbids a declaration that hides a variable in scope, so a name
 names one variable wherever it is used, and the analysis can track slots by
@@ -26,10 +27,13 @@ open MojoGrimoire.Core MojoGrimoire.Check
 /-- The slots of a function: `fieldwise` is `some fs` in a `__deinit__`,
 where the fields `fs` of `self` are slots of their own, and `none`
 elsewhere. `aliases` maps each reference bound with `ref` to the slots it
-may point into. -/
+may point into. `kept` holds the `mut` parameters, `self` among them, whose
+values are dropped: the caller reads them once the function returns, so
+they are live at every exit (#251). -/
 structure Slots where
   fieldwise : Option (List Name)
   aliases : List (Name × List Place)
+  kept : List Place
 
 /-- The slots that a use of the place `p` touches: the slot of its variable,
 or, for `self` in a `__deinit__`, the slot of the field of `self` it is in,
@@ -123,7 +127,8 @@ declaration or an assignment to a whole slot defines it, so it is not live
 before unless the value uses it. A `ref` binding uses what it binds to. A loop's live slots are those of its
 condition, those live after it, and those its body uses before defining
 them; one pass through the body reaches that fixed point, since the body's
-liveness only adds the slots it uses and keeps or removes the others. -/
+liveness only adds the slots it uses and keeps or removes the others. A
+`return` uses its value and the slots that the caller reads (`kept`). -/
 def liveStmt (sl : Slots) (s : Stmt) (after : List Place) : List Place :=
   match s with
   | .pass | .drop _ => after
@@ -139,7 +144,7 @@ def liveStmt (sl : Slots) (s : Stmt) (after : List Place) : List Place :=
   | .whileLoop c body =>
     let start := union (uses sl c) after
     union start (liveBlock sl body start)
-  | .ret value => usesOpt sl value
+  | .ret value => union (usesOpt sl value) sl.kept
 
 /-- The slots live before the block `b`, given those live after it. -/
 def liveBlock (sl : Slots) (b : List Stmt) (after : List Place) : List Place :=

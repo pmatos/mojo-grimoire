@@ -40,6 +40,15 @@ against the compiler's recorded results (#25).
   after the test's last read of it; the pin destroys it twice, a compiler
   bug (#398, [D-0015](../conformance/decision-log-d0015.md), provisional).
 - A `var` parameter that the body never uses dies before the body runs.
+- A `mut` parameter, `self` in a `mut self` method among them, is the
+  caller's: the function never destroys its value, which lives at every
+  `return` and at the end of the body, unless an assignment replaces the
+  whole of it. Its old value then dies at its last use, as a local
+  variable's does: inside the assigned expression, right after an earlier
+  statement, at the start of a branch or of a loop's body, or before the
+  body runs when the body assigns it before reading it (#251). A
+  `return` of a call whose reference may point into it does not destroy
+  it.
 - Inside `__deinit__`, each field of `self` dies on its own, after its own
   last use, and a field never used dies before the body runs. The human
   ruled on 2026-11-15 that the model gets this right from the start.
@@ -48,8 +57,9 @@ against the compiler's recorded results (#25).
   values that a call made, then the local variables, each the last
   declared first; the fields of `self` in `__deinit__` in their order;
   values read by value in the order they are read. A parameter is a `var`
-  parameter, `self` in a `var self` method or a field of `self` in
-  `__deinit__`, wherever its value came from: one assigned again, or
+  or `mut` parameter, `self` in a `var self` or `mut self` method, or a
+  field of `self` in `__deinit__`, the parameters dying the last declared
+  first, wherever its value came from: one assigned again, or
   moved out and back, is still one, and a local variable that a parameter
   was moved into is not (#407). So with `p` a `var` parameter,
   `print(p < S(5))` destroys `p` and then `S(5)`, and with `p` a local
@@ -118,7 +128,14 @@ corrected against the compiler's recorded results (#25):
   first, and stops at an index out of bounds, as the compiler does
   (#205). It then evaluates its value, locates the element in the list as
   the value left it (D-0002), and destroys the old value after storing the
-  new one. Into an `Int`'s element, it locates the `Int` and evaluates
+  new one, unless elaboration destroyed it first. Through a whole `ref`
+  binding, `r = f(…)`, where `f` is a function, a method or an
+  initializer that returns a value, not a reference, and takes no value
+  that `r` may point into by reference, the old value dies once `f`'s
+  operands are read, before `f` runs, the last of what dies then: the
+  compiler builds the new value in place (#251). A list literal, `p^`,
+  and a call that returns a reference or takes the old value by
+  reference leave it to the store. Into an `Int`'s element, it locates the `Int` and evaluates
   the index first, and reads the index after the value (#127). The
   checker checks the indices before the value too, so the value sees what
   an index moves out or changes, then that the place may be changed

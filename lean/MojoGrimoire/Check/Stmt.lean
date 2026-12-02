@@ -266,7 +266,10 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
     modify fun s => { s with live := false }
   | .drop p => do
     dropCall prog p
-    let _ ← transferPlace prog p
+    -- A value that a reference bound with `ref` points to is destroyed in
+    -- place, before an assignment through the reference stores a new one
+    -- (#251): the reference still points to it.
+    unless ← noOwnOrigin p do let _ ← transferPlace prog p
   | .ifElse .. | .whileLoop .. => pure ()
 
 end MojoGrimoire.Check

@@ -166,6 +166,16 @@ theorem stripExpr_elabReturn (ctx : Ctx) (e : Expr) :
   · rfl
   · split <;> simp [stripExpr, stripExpr_elabExpr]
 
+/-- Destroying the old value of a reference in place only inserts drops. -/
+theorem stripExpr_throughRef (ctx : Ctx) (p : Place) (e e' : Expr) :
+    stripExpr (throughRef ctx p e e') = stripExpr e' := by
+  unfold throughRef addPre
+  split
+  · split
+    · split <;> simp [stripExpr]
+    · rfl
+  · rfl
+
 mutual
 /-- Elaborating a statement only inserts drops. -/
 theorem stripBlock_elabStmt (ctx : Ctx) (s : Stmt) (after : List Place) :
@@ -183,7 +193,8 @@ theorem stripBlock_elabStmt (ctx : Ctx) (s : Stmt) (after : List Place) :
   | .decl x t init =>
     cases init <;> simp [elabStmt, stripBlock, stripStmt, stripBlock_drops, stripExpr_elabExpr]
   | .refDecl .. | .assign .. | .expr _ | .discard _ =>
-    simp [elabStmt, stripBlock, stripStmt, stripBlock_drops, stripExpr_elabExpr]
+    simp [elabStmt, stripBlock, stripStmt, stripBlock_drops, stripExpr_elabExpr,
+      stripExpr_throughRef]
   | .print _ =>
     simp [elabStmt, elabPrintArgs, stripBlock, stripStmt, stripBlock_drops,
       stripExprs_elabPrintOps]
