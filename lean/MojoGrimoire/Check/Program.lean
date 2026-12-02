@@ -89,18 +89,29 @@ def checkInitShape (s : Name) (fd : FunDecl) : Except CheckError Unit := do
 
 /-- Whether no declaration that the compiler resolves before the origin of
 the function `f` has an error in its resolution (`resolvedBefore`): in a
-function's, a method's or an initializer's parameters, conventions and
-result, or in a struct's fields. So a `read` `Int` or `Bool` in an origin,
-which the compiler finds as it resolves `f`, is reported only when none of
-those comes first (`checkOrigin`, #225). -/
+function's, a method's or an initializer's parameters, conventions,
+result and origin, or in a struct's fields. So a `read` `Int` or `Bool` in
+an origin, which the compiler finds as it resolves `f`, is reported only
+when none of those comes first (`checkOrigin`, #225). -/
 def resolvesBefore (prog : Program) (f : Option Name × Name) : Bool :=
   let (funs, structs, methods) := resolvedBefore prog f
-  funs.all (fun fd => ok do checkConventions fd.name fd.params; checkSignature prog fd) &&
+  funs.all (fun fd => ok do checkConventions fd.name fd.params; checkSignature prog fd; origin fd) &&
     structs.all (fun sd => ok (checkFieldDecls prog sd) &&
       sd.init.all fun fd => ok do checkInitShape sd.name fd; checkSignature prog fd) &&
-    methods.all fun (s, fd) => ok do checkMethodShape s fd; checkSignature prog fd
+    methods.all fun (s, fd) => ok do checkMethodShape s fd; checkSignature prog fd; origin fd
 where
   ok (e : Except CheckError Unit) : Bool := e matches .ok _
+  /-- Rejects an origin that the compiler rejects as it resolves the
+  signature, before it reports a `read` `Int` or `Bool` in an origin: one
+  that names no parameter, or a `mut` or `var` parameter of type `Int`,
+  `Bool` or `None`. -/
+  origin (fd : FunDecl) : Except CheckError Unit :=
+    for o in fd.origin.getD [] do
+      match fd.params.find? (·.name == o) with
+      | none => throw (.invalidOrigin fd.name)
+      | some prm =>
+        if prm.ty.byValue && (prm.conv == .mutable || prm.conv == .owned) then
+          throw (.invalidOrigin fd.name)
 
 /-- Checks the body of the function `fd`: its parameters and result must
 have declarable types, its origin must name parameters passed as locations,

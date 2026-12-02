@@ -57,15 +57,18 @@ choices (#18):
   `def f(var b: Int, a: Int) -> ref [b, a] Int` is `escapingReference`
   too. The compiler resolves the declarations before the function first:
   the functions and structs declared before it, with each struct's fields
-  and initializer, and what a body before it calls or uses (#231). The
-  model reports the error only when none of those has an error in its
-  signature or fields (`resolvesBefore`); otherwise it reports that other
-  error, as before. Its set of those declarations errs on the large side:
-  a method counts as used when any struct's method of that name is
-  called, every operator method counts as used, and a struct counts as
-  used when a used signature or a used struct's field names it. Where the
-  set is too large, the model gives the other error where the compiler
-  gives this one, as it did before #225.
+  and initializer, the structs that the function's `read` list parameters
+  hold, and what a body before it calls or uses (#231). For a method, the
+  bodies before it include the members of the structs before its own, and
+  of its own before it. The model reports the error only when none of
+  those has an error in its signature, its origin or its fields
+  (`resolvesBefore`); otherwise it reports that other error, as before.
+  Its set of those declarations errs on the large side: a method counts as
+  used when any struct's method of that name is called, every operator
+  method counts as used, a struct counts as used when a body reaches a
+  field of a name it declares, and every type of a called signature
+  counts. Where the set is too large, the model gives the other error
+  where the compiler gives this one, as it did before #225.
   A field or a list element has an origin of its own and may not be
   returned, as the compiler does (#56, #67): `return p.a`, or `return
   xs[0]` for a list `xs`. An element of an array may be returned.

@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Programs: readable blocks" =>
 
-:::moduleDocs (fingerprint := "13808614559913169664")
+:::moduleDocs (fingerprint := "13029020171073484976")
 :::
 
 :::readable MojoGrimoire.Check.paramState (fingerprint := "17933977108324489146")
@@ -50,12 +50,14 @@ return; the flow phase reports it first. The body also gives what the
 instantiation phase records in it (`InstEvent`).
 :::
 
-:::readable MojoGrimoire.Check.checkMethodShape MojoGrimoire.Check.checkInitShape MojoGrimoire.Check.resolvesBefore (pin := MojoGrimoire.Check.resolvedBefore) (fingerprint := "351213631218999292")
+:::readable MojoGrimoire.Check.checkMethodShape MojoGrimoire.Check.checkInitShape MojoGrimoire.Check.resolvesBefore (pin := MojoGrimoire.Check.resolvedBefore) (fingerprint := "6363502178216888167")
 *Rule: what resolves before a signature.* The shape of a method's and an
 initializer's parameters is checked on its own. A function resolves
 cleanly before its origin when no declaration that the compiler resolves
 first (`resolvedBefore`) has an error in its parameters, its conventions
-or its result, and no such struct an error in its fields. So an origin
+or its result, or an origin that names no parameter or a `mut` or `var`
+$`\mathsf{Int}`, $`\mathsf{Bool}` or $`\mathsf{None}`, and no such struct
+an error in its fields. So an origin
 that names a `read` $`\mathsf{Int}` or $`\mathsf{Bool}`, which the
 compiler finds as it resolves that function, is
 $`\mathsf{escapingReference}` only then; otherwise the other error is
