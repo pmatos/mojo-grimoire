@@ -238,10 +238,15 @@ compiler and compare its first error with this list
 | `var pass = 1` | unexpected token in expression | `Subset.lean`: `inMain ["var pass = 1", "print(pass)"]` |
 | `def pass() -> Int` | 'pass' cannot be used as a function name in this context | `Subset.lean`: `"def pass() -> Int:"` |
 | `var True: Int`, a field | expected name for 'var' declaration | `Subset.lean`: `"    var True: Int"` |
+| `fn g(n: Int) -> Int` | 'fn' has been removed; use 'def' instead | `RemovedFn.lean`: `"fn g(n: Int) -> Int:"` |
+| `fn get(self) -> Int`, a method | 'fn' has been removed; use 'def' instead | `RemovedFn.lean`: `"    fn get(self) -> Int:"` |
+| `fn h() -> Int`, nested in `main` | 'fn' has been removed; use 'def' instead | `RemovedFn.lean`: `"    fn h() -> Int:"` |
+| `var fn = 1` | 'fn' has been removed; use 'def' instead | `RemovedFn.lean`: `"    var fn = 1"` |
 
 The four rows for `break` and `continue` were probed against the
 nightly alone, on 2026-11-22 (#268), and the last three on 2026-11-25
-(#278).
+(#278). The four rows for `fn` were probed against the nightly alone on
+2026-12-02 (#434).
 
 `x^ + 1` and `x^ 5`, which #54 also pins as syntax errors, are not on the
 list: the compiler builds them and prints `2` and `6`. They are outside the
