@@ -35,11 +35,11 @@ returns a location within its own origin, as `withinOrigin` decides.
 A function that returns nothing may return a value of type `None`, such as
 `return f()` of a function `f` that returns nothing: the compiler converts
 the value to `None`, and any other type is `typeMismatch`, after the
-value's own errors (#207). Two forms stay `invalidReturn`, once the
-value's own expression is typed, as for any value (`valueOwn`): a list
-literal, whose message the compiler gives no class yet (#438), and any
-value returned from `__init__`, which the compiler converts to the
-struct's type (#437).
+value's own errors (#207). A list literal fits no initializer of `None`,
+as for a declared variable (`checkInitValue`, #438). Any value returned
+from `__init__` stays `invalidReturn`, once its own expression is typed, as
+for any value (`valueOwn`): the compiler converts it to the struct's type
+(#437).
 
 An assignment to a name of the standard library's prelude (`builtinName`)
 that no variable in scope hides, `len = 5` or `len += 1`, is
@@ -266,8 +266,6 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
       if sig.result == .noneType then
         if sig.params.head?.any (·.conv == .out) then
           rejectAfter (valueOwn prog e) (CheckError.invalidReturn sig.name)
-        if let .list .unknown es := e then
-          rejectAfter (ownArgs prog es) (CheckError.invalidReturn sig.name)
       checkInitValue prog sig.result e (checkReturnValue prog e)
     | some e, some os => do
       let (t, origins, _) ← refTarget prog sig.name e sig.result
