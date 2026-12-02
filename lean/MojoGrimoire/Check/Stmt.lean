@@ -266,7 +266,12 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
     modify fun s => { s with live := false }
   | .drop p => do
     dropCall prog p
-    let _ ← transferPlace prog p
+    -- Elaboration destroys the value that a reference bound with `ref`
+    -- points to in place, before an assignment through it (#251); this
+    -- phase only records the destructor call, and the reference keeps
+    -- pointing to the place.
+    unless ((← lookup (splitPlace p).1).access matches .alias ..) do
+      let _ ← transferPlace prog p
   | .ifElse .. | .whileLoop .. => pure ()
 
 end MojoGrimoire.Check

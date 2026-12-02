@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Statements: readable blocks" =>
 
-:::moduleDocs (fingerprint := "7576467147615087374")
+:::moduleDocs (fingerprint := "11222363199744990140")
 :::
 
 :::readable MojoGrimoire.Check.checkExpr (fingerprint := "17693701935998565066")
@@ -74,7 +74,7 @@ function owns it, as Mojo does; any other returned expression is checked as
 an expression, so a place is copied implicitly.
 :::
 
-:::readable MojoGrimoire.Check.checkSimple (fingerprint := "10694812759199977652")
+:::readable MojoGrimoire.Check.checkSimple (fingerprint := "14687430627077059558")
 *Rule: statements.* A statement that holds no block is checked so; an
 `if` and a loop are checked by the rule of blocks, in the next section.
 
@@ -161,7 +161,9 @@ an expression, so a place is copied implicitly.
   is $`\mathsf{escapingReference}` otherwise, and $`\mathsf{notAPlace}`
   when it is a call whose origin argument is itself a temporary (#366);
 * `drop p` transfers $`p` away, and calls the destructor of its struct
-  when it declares one (`dropCall`).
+  when it declares one (`dropCall`). Through a reference bound with
+  `ref`, which elaboration drops in place before an assignment through it
+  (#251), it only calls the destructor.
 That the old value may not end is a check of the flow phase's last
 stage, `ends`.
 :::

@@ -13,10 +13,10 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Uses, moves and liveness: readable blocks" =>
 
-:::moduleDocs (fingerprint := "5252910279556823638")
+:::moduleDocs (fingerprint := "11388216373482991726")
 :::
 
-:::readable MojoGrimoire.Elab.Slots MojoGrimoire.Elab.Slots.of MojoGrimoire.Elab.Slots.isSlot (fingerprint := "3170317814218496663")
+:::readable MojoGrimoire.Elab.Slots MojoGrimoire.Elab.Slots.of MojoGrimoire.Elab.Slots.isSlot (fingerprint := "11090298367741844362")
 *Definition: slots.* A slot is what elaboration destroys on its own. It is
 a variable, except in `__deinit__`, where each field $`f` of `self` is
 the slot $`\mathit{self}.f`. A use of a place touches the slot of its
@@ -26,7 +26,9 @@ place is a whole slot when transferring it or assigning to it moves or
 defines the slot: a variable, other than `self` in `__deinit__`, or a
 field of `self` there. A
 reference is no slot: a use of it touches every slot it may point into, so
-that their values live as long as it is used.
+that their values live as long as it is used. The `mut` parameters whose
+values are dropped, `self` among them, are kept: the caller reads them once
+the function returns (#251).
 :::
 
 :::readable MojoGrimoire.Elab.diff (fingerprint := "9653185907753345644")
@@ -57,7 +59,7 @@ method's signature.
 *Definition: uses of an optional expression.* None when it is absent.
 :::
 
-:::readable MojoGrimoire.Elab.liveStmt MojoGrimoire.Elab.liveBlock (fingerprint := "12265457593643459839")
+:::readable MojoGrimoire.Elab.liveStmt MojoGrimoire.Elab.liveBlock (fingerprint := "13359231152443901653")
 *Definition: liveness.* A slot is live at a point when a path from there
 uses it before defining it again. Liveness runs backwards:
 
@@ -71,7 +73,7 @@ uses it before defining it again. Liveness runs backwards:
   either branch are live;
 - before a `while`, the slots its test uses, those live after it, and those
   live at the start of its body when those two are live at its end;
-- before a `return`, only the slots its value uses.
+- before a `return`, the slots its value uses and the kept slots.
 
 For the loop, one pass through the body gives the fixed point: the body's
 liveness keeps each slot live after it, or removes it, or adds it, whatever
@@ -107,6 +109,13 @@ compiler destroys values that die at once: its `var` parameters, then its
 local variables, each the last declared first; in `__deinit__`, the fields
 of `self` in their order. A slot the function does not own, such as a
 borrowed parameter, is never dropped.
+:::
+
+:::readable MojoGrimoire.Elab.paramSlots (fingerprint := "5809128010274488444")
+*Definition: parameter slots.* The slots of the parameters of given
+conventions whose values are dropped, in declaration order: the `mut`
+ones are the kept slots, and the `var` and `mut` ones are those a function
+owns on entry.
 :::
 
 :::readable MojoGrimoire.Elab.declared MojoGrimoire.Elab.declaredBlock (fingerprint := "4883483131413086510")
