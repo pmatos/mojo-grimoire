@@ -183,7 +183,7 @@ stack was the rejected alternative.
   `outOfFuel` when the steps under way would take more than `maxDepth`,
   2,700,000 levels.
 - The cap was checked by bisecting `LEAN_STACK_SIZE_KB` for the runaway
-  form of SHAPES shapes: those of the first calibration (a plain
+  form of 153 shapes: those of the first calibration (a plain
   function, a method, an `__init__` that builds its own struct, mutual
   recursion, twelve arguments, lists, a `__deinit__` in each frame, the
   call nested 10 to 100 deep in arithmetic, call and method arguments,
@@ -192,14 +192,21 @@ stack was the rejected alternative.
   `__deinit__` that discards what a call returns) and those of two
   independent reviews (left-nested `and` and `or` chains up to 1,000
   deep, getters, setters, `var` parameters, `__deinit__` recursion, list
-  nesting, `elif` and `if` chains around the recursive call). TIGHTEST
-  None overflows at 1 GiB. The guarantee holds for the runtime's default
-  stack: below about MINSTACK MiB set with `LEAN_STACK_SIZE_KB`, or with
-  `LEAN_MAIN_USE_THREAD=0`, which runs `main` on the process stack, a
-  runaway recursion can overflow first.
+  nesting, `elif` and `if` chains around the recursive call). The
+  tightest need 481 MiB, a margin of 2.13 at the default 1 GiB: the call
+  nested 50 deep in `g(S(…))` whose `S` has an `__init__`, and nested 100
+  deep in a chain of struct comparisons; a plain recursion needs 359 MiB,
+  2.86. None overflows at 1 GiB, and five more shapes, too slow to
+  bisect, stop with `outOfFuel` there. The guarantee holds for the
+  runtime's default stack: below about 485 MiB set with
+  `LEAN_STACK_SIZE_KB`, or with `LEAN_MAIN_USE_THREAD=0`, which runs
+  `main` on the process stack, a runaway recursion can overflow first.
 - Taking and giving back levels is a step of its own at each step of
-  evaluation, and costs time: SPEED
-- A plain recursion so stops after PLAIN calls, and one whose call is
+  evaluation, and costs time where steps are many and short: a million
+  calls of a function that returns at once take 1.7 times as long as
+  before the cap, and a body of 1,000 statements run in full 1.4 times.
+  A call costs nothing for the statements its body skips.
+- A plain recursion so stops after 337,499 calls, and one whose call is
   nested deeper in its statement after fewer: a recursion with a 300-term
   sum, a 300-way `elif` chain, a call deep in nested `if`s or a 250-argument
   call beside the recursive call stops where a plain one does. A program
@@ -215,5 +222,10 @@ stack was the rejected alternative.
   without end dies by `SIGSEGV`, with an LLVM stack trace on standard
   error and nothing printed, at `-O0` and at the default level; a plain
   `return f(n + 1) + 1` dies so at `-O0` and runs without end at the
-  default level, which makes it a loop. Which class the suite gives such a
-  crash is a question for the human.
+  default level, which makes it a loop. The human ruled on 2026-12-02
+  (#425) that a program whose compiled binary overflows its stack is left
+  out of the suite and the gate, and is not recorded: whether and where it
+  overflows depends on `ulimit -s` and on the optimization level, not on
+  the program alone, so no outcome of it is the compiler's. Recording it
+  as a run-time failure that agrees with `outOfFuel` was the rejected
+  alternative.
