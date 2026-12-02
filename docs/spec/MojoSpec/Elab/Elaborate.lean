@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "ASAP elaboration: readable blocks" =>
 
-:::moduleDocs (fingerprint := "13968792104485582479")
+:::moduleDocs (fingerprint := "7808503472279854824")
 :::
 
 :::readable MojoGrimoire.Elab.elabPrintOps MojoGrimoire.Elab.elabPrintArgs (fingerprint := "17802690047684658857")
@@ -44,7 +44,7 @@ reference, or $`e` is no call, the old value dies when the new value is
 stored, as in the interpreter's assignment.
 :::
 
-:::readable MojoGrimoire.Elab.refOperands MojoGrimoire.Elab.topOperands MojoGrimoire.Elab.topDirect MojoGrimoire.Elab.topPlaces MojoGrimoire.Elab.topDrops MojoGrimoire.Elab.storeSplit MojoGrimoire.Elab.beforeStore MojoGrimoire.Elab.elabAssign (fingerprint := "5998853692431339165")
+:::readable MojoGrimoire.Elab.refOperands MojoGrimoire.Elab.topOperands MojoGrimoire.Elab.topDirect MojoGrimoire.Elab.topPlaces MojoGrimoire.Elab.topDrops MojoGrimoire.Elab.storeSplit MojoGrimoire.Elab.beforeStore MojoGrimoire.Elab.elabAssign (fingerprint := "10057834803752034986")
 *Definition: assignments.* In $`p = e`, the values that the operation at
 the top of $`e` last uses die with the statement's other values, in the
 order of the owned slots. When that operation reads the old value of
@@ -54,18 +54,22 @@ $`p` too, where it is, the compiler destroys it with them, not after them
 receiver among them (`topOperands`); one it copies into a `var`
 parameter dies once the operands are read, as before:
 
-- the old value of a whole slot dies in the place of its slot among them,
+- the old value of a whole slot, one of those operands (`topPlaces`), not
+  only read in an index, dies in the place of its slot among them,
   whether the statement destroys it or the operation does once done, and
   the new value, when it is not live after the statement, dies after them
   all;
 - the old value of a field, one of those operands (`topPlaces`), dies in
-  the place of its variable;
+  the place of its variable, or first when the function does not own the
+  variable, as `self` in `__init__`;
 - the old value of an element of a list, or of what a reference bound with
-  `ref` points to, which those operands or the references they return use
-  (`topDirect`), dies when the new value is stored, after them all.
+  `ref` points to, which those operands, not their indices, or the
+  references they return use (`topDirect`), dies when the new value is
+  stored, after them all.
 
 Those that die before the old value die once the value is read, before it
-is stored (`beforeStore`); the store destroys the old value, unless the
+is stored (`beforeStore`), but those that a reference the operation
+returns may point into, which the store reads through it; the store destroys the old value, unless the
 operation did; the rest die after the statement. When the operation does
 not read the old value, or only a nested one does, the values die after
 the statement, as before.

@@ -28,6 +28,13 @@ def mk(k: Int) -> T:
     return T(k)
 
 
+def pickc(ref a: T, ref b: T, c: T, f: Bool) -> ref [a, b] T:
+    print("pickc", a.n, b.n, c.n)
+    if f:
+        return a
+    return b
+
+
 def take2(var x: T, y: T) -> T:
     print("take2", x.n, y.n)
     return T(x.n + y.n + 1000)
@@ -92,6 +99,21 @@ def copied_to_var_param():
     print("copied")
 
 
+def returned_reference():
+    var a = T(1)
+    var b = T(5)
+    var c = T(6)
+    a = pickc(a, b, c, False)
+    print("a", a.n)
+
+
+def read_in_index_only():
+    var l = [T(10), T(20)]
+    var a = T(0)
+    a = l[a.n]
+    print("index only")
+
+
 def in_loop():
     var a = T(1)
     var i = 0
@@ -133,6 +155,10 @@ def main():
     old_value_unread()
     print("--")
     copied_to_var_param()
+    print("--")
+    returned_reference()
+    print("--")
+    read_in_index_only()
     print("--")
     in_loop()
     print("--")

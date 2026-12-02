@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Elaboration only inserts drops: readable blocks" =>
 
-:::moduleDocs (fingerprint := "13335352117562991009")
+:::moduleDocs (fingerprint := "1529287064460144965")
 :::
 
 :::readable MojoGrimoire.Elab.stripPlace MojoGrimoire.Elab.stripExpr MojoGrimoire.Elab.stripExprs (fingerprint := "13233074302161420519")
@@ -58,10 +58,9 @@ in place only adds a drop to the operation that builds the new value, so
 erasing the drops gives the elaborated value with its drops erased.
 :::
 
-:::readable MojoGrimoire.Elab.stripBlock_mapDrop MojoGrimoire.Elab.stripExpr_beforeStore MojoGrimoire.Elab.stripBlock_elabAssign (fingerprint := "154856437375050949")
-*Lemma: assignments.* The drops of a list of places erase to nothing, and
-destroying values before an assignment stores its value only wraps the
-value in drops, so erasing the drops of an elaborated assignment gives the
+:::readable MojoGrimoire.Elab.stripExpr_beforeStore MojoGrimoire.Elab.stripBlock_elabAssign (fingerprint := "17696069346434783585")
+*Lemma: assignments.* Destroying values before an assignment stores its
+value only wraps the value in drops, so erasing the drops of an elaborated assignment gives the
 assignment, with its drops erased (#252).
 :::
 

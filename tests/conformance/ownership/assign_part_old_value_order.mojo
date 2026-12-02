@@ -49,6 +49,36 @@ struct G(Movable):
         print("del G")
 
 
+struct I(Movable):
+    var u: T
+    var v: T
+
+    def __init__(out self, var u: T, var v: T):
+        self.u = u^
+        self.v = v^
+        var b = T(5)
+        self.u = first(self.u, b)
+        print("init done")
+
+    def upd(mut self, var c: T):
+        var b = T(6)
+        self.u = first3(self.u, b, c)
+        print("upd done")
+
+
+def mut_param(mut h: I, var c: T):
+    var b = T(8)
+    h.u = first3(h.u, c, b)
+    print("mut_param done")
+
+
+def field_of_self():
+    var i = I(T(1), T(2))
+    i.upd(T(3))
+    mut_param(i, T(9))
+    print("i", i.u.n)
+
+
 def field_later_declared():
     var h = H(T(1), T(2))
     var b = T(5)
@@ -106,6 +136,8 @@ def element_holder_unused():
 
 
 def main():
+    field_of_self()
+    print("--")
     field_later_declared()
     print("--")
     field_earlier_declared()

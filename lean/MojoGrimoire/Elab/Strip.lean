@@ -173,12 +173,6 @@ theorem stripExpr_throughRef (ctx : Ctx) (p : Place) (e e' : Expr) :
   repeat' split
   all_goals simp [stripExpr]
 
-/-- The drops of a list of places erase to nothing. -/
-theorem stripBlock_mapDrop (ps : List Place) : stripBlock (ps.map .drop) = [] := by
-  induction ps with
-  | nil => rfl
-  | cons p rest ih => simp [stripBlock, stripStmt, ih]
-
 /-- Destroying values before an assignment stores its value only inserts
 drops. -/
 theorem stripExpr_beforeStore (e : Expr) (ds : List Place) :
@@ -189,7 +183,7 @@ theorem stripExpr_beforeStore (e : Expr) (ds : List Place) :
 theorem stripBlock_elabAssign (ctx : Ctx) (p : Place) (e : Expr) (after : List Place) :
     stripBlock (elabAssign ctx p e after) = stripStmt (.assign p e) := by
   simp only [elabAssign]
-  split <;> simp [stripBlock, stripStmt, stripBlock_append, stripBlock_mapDrop, List.map_append,
+  split <;> simp [stripBlock, stripStmt, stripBlock_append, stripBlock_drops,
     stripExpr_beforeStore, stripExpr_throughRef, stripExpr_elabExpr]
 
 mutual
