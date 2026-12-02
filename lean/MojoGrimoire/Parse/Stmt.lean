@@ -15,7 +15,9 @@ of callees of their names too (`loopExits`). A string literal on a line
 of its own, a docstring, is skipped. The line where each statement
 starts is recorded with its function, and each function with its struct
 and the line of its `def`, for the check of the constructs outside the
-subset (`MojoGrimoire.Parse.Subset`).
+subset (`MojoGrimoire.Parse.Subset`). A function or a method declared
+with `fn`, which the compiler removed, is a syntax error, as the compiler
+fails to parse it (#434).
 
 A struct's `self` parameters may be written without a type: the struct is
 their type. A struct's conformances say how it is copied:
@@ -54,12 +56,12 @@ def simpleStmt (fuel : Nat) : P Stmt :=
     else if ← acceptKw "return" then
       if (← peek) == some .newline then pure (.ret none) else pure (.ret (some (← expr n)))
     else if ← acceptKw "var" then
-      let x ← name
+      let x ← declName
       let t ← if ← acceptSym ":" then ty n else pure .unknown
       let init ← if ← acceptSym "=" then pure (some (← expr n)) else pure none
       pure (.decl x t init)
     else if ← acceptKw "ref" then
-      let x ← name
+      let x ← declName
       expectSym "="
       pure (.refDecl x (← expr n))
     else
@@ -195,7 +197,7 @@ def originNames : Nat → P (List Name)
       expectSym "]"
       pure [x]
 
-/-- Reads a function, from its `def` or `fn`, with the type of `self` for a
+/-- Reads a function, from its `def`, with the type of `self` for a
 method, and records it with the lines where its statements start, and with
 the struct it belongs to and the line of its `def`. -/
 def funDecl (selfTy : Option Ty) (fuel : Nat) : P FunDecl := do
@@ -262,7 +264,8 @@ def members (s : Name) : Nat → StructDecl → List Member → P (StructDecl ×
       let t ← ty n
       expectNewline
       members s n { sd with fields := sd.fields ++ [(f, t)] } (ms ++ [.field sd.fields.length])
-    | some (.ident "def") | some (.ident "fn") =>
+    | some (.ident "fn") => fnRemoved
+    | some (.ident "def") =>
       let _ ← next
       let fd ← funDecl (some (.struct s)) n
       match fd.name with
@@ -306,6 +309,7 @@ def decls : Nat → Program → P Program
       let d ← name
       unless d == "fieldwise_init" do fail s!"unknown decorator @{d}"
       expectNewline
+      if ← atKw "fn" then fnRemoved
       expectKw "struct"
       let (sd, ms) ← structDecl true n
       decls n (addStruct prog sd ms)
@@ -313,7 +317,8 @@ def decls : Nat → Program → P Program
       let _ ← next
       let (sd, ms) ← structDecl false n
       decls n (addStruct prog sd ms)
-    | some (.ident "def") | some (.ident "fn") =>
+    | some (.ident "fn") => fnRemoved
+    | some (.ident "def") =>
       let _ ← next
       decls n (addFun prog (← funDecl none n))
     | _ => fail "expected a struct or a function"

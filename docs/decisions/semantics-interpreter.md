@@ -40,22 +40,48 @@ against the compiler's recorded results (#25).
   after the test's last read of it; the pin destroys it twice, a compiler
   bug (#398, [D-0015](../conformance/decision-log-d0015.md), provisional).
 - A `var` parameter that the body never uses dies before the body runs.
+- A `mut` parameter, `self` in a `mut self` method among them, is the
+  caller's: the function never destroys its value, which lives at every
+  `return` and at the end of the body, unless an assignment replaces the
+  whole of it. Its old value then dies at its last use, as a local
+  variable's does: inside the assigned expression, right after an earlier
+  statement, at the start of a branch or of a loop's body, or before the
+  body runs when the body assigns it before reading it (#251). A
+  `return` of a call whose reference may point into it does not destroy
+  it.
 - Inside `__deinit__`, each field of `self` dies on its own, after its own
   last use, and a field never used dies before the body runs. The human
   ruled on 2026-11-15 that the model gets this right from the start.
 - Only values of struct type are dropped. Values destroyed at the same
   point die as the compiler destroys them: the parameters first, then the
-  temporaries that a call borrows, then the local variables, each the last
+  values that a call made, then the local variables, each the last
   declared first; the fields of `self` in `__deinit__` in their order;
   values read by value in the order they are read. A parameter is a `var`
-  parameter, `self` in a `var self` method or a field of `self` in
-  `__deinit__`, wherever its value came from: one assigned again, or
+  or `mut` parameter, `self` in a `var self` or `mut self` method, the
+  `var` and `mut` parameters dying the last declared first, or a field of
+  `self` in `__deinit__`, wherever its value came from: one assigned again, or
   moved out and back, is still one, and a local variable that a parameter
   was moved into is not (#407). So with `p` a `var` parameter,
   `print(p < S(5))` destroys `p` and then `S(5)`, and with `p` a local
   variable, `S(5)` and then `p`; `g(p, l, S(5))` with `l` a local destroys
-  `p`, `S(5)`, `l`. The pin destroys a call's temporaries the last made
-  first, which the model does not yet do (#199).
+  `p`, `S(5)`, `l`.
+- The values that a call made die the last made first (#199). They are
+  the temporaries that it borrows, made as its arguments are evaluated,
+  left to right; the hidden variables of the temporary origin arguments
+  (#80) made in its arguments whose last use is the call, each made before
+  its argument's own temporary; the temporaries of the subscripts read late
+  among its arguments (#191), made after all of these, when their getters
+  are called; and, at the top of an expression statement, the value it
+  returns, made last. So `g(S(1), S(2), S(3))` destroys `S(3)`, `S(2)`,
+  `S(1)`; `g(S(1), same(S(2)), S(3))` the same; `g(S(1), b[2], S(3))`,
+  with `b[2]` read late, destroys `b[2]`'s temporary, `S(3)`, `S(1)`; and
+  the statement `join(S(1), S(2))` destroys its result, `S(2)`, `S(1)`.
+  This holds for operators, constructions and method calls, at the top
+  of every statement and inside `print`, list literals, `and` and `or`,
+  at the default level and at `-O0`. A hidden variable made in an
+  earlier statement, for a `ref` binding, is a local variable: it dies
+  after the call's temporaries. `_ = e` keeps its value until the call's
+  temporaries are gone (#250).
 - A `return` gets no drops of its own: its value is elaborated, and the
   interpreter destroys what remains after evaluating it.
 
@@ -91,7 +117,8 @@ corrected against the compiler's recorded results (#25):
   destroyed: the checker rejects the program (#51, D-0003).
 - A temporary passed to a borrowing parameter is destroyed right after the
   call, after the parameters and before the local variables whose last use
-  the call is (#407); the unused result of an expression statement is destroyed at once.
+  the call is (#407); the unused result of an expression statement is
+  destroyed at once, before the call's temporaries (#199).
   A temporary origin argument of a call that returns a reference, whose
   value is dropped, is the exception: elaboration gives it a hidden
   variable, which the interpreter fills, and it dies where elaboration
@@ -101,8 +128,15 @@ corrected against the compiler's recorded results (#25):
   first, and stops at an index out of bounds, as the compiler does
   (#205). It then evaluates its value, locates the element in the list as
   the value left it (D-0002), and destroys the old value after storing the
-  new one. Into an `Int`'s element, it locates the `Int` and evaluates
-  the index first, and reads the index after the value (#127). The
+  new one, unless elaboration destroyed it first. Through a whole `ref`
+  binding, `r = f(…)`, where `f` is a function, a method or an
+  initializer that returns a value, not a reference, and takes no value
+  that `r` may point into by reference, the old value dies once `f`'s
+  operands are read, before `f` runs, the last of what dies then: the
+  compiler builds the new value in place (#251). A list literal, `p^`,
+  and a call that returns a reference or takes the old value by
+  reference leave it to the store. An assignment into an `Int`'s element
+  locates the `Int` and evaluates the index first, and reads the index after the value (#127). The
   checker checks the indices before the value too, so the value sees what
   an index moves out or changes, then that the place may be changed
   (#174). An index's error of a later pass than typing waits for the

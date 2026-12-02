@@ -94,6 +94,16 @@ Rejected: leaving the message unclassified, which the suite counts as a
 disagreement, so that these programs could never be compared; and letting
 one message accept several classes, which loosens the comparison.
 
+## Values returned where `None` is expected
+
+"cannot implicitly convert 'T' value to 'None' in return value" is the
+compiler's error for `return e` in a function that returns nothing,
+where `e` is not `None`. The human ruled on 2026-11-30 (#207) that it is
+`typeMismatch`, like the message's other forms: `diagnostics.json` adds
+the suffix " in return value" to that pattern. What the model accepts
+there is in
+[semantics-parser.md](semantics-parser.md#the-parser-and-the-driver).
+
 ## Calls that fit no overload, and methods a type lacks
 
 The compiler gives "no matching method in call to 'NAME'" for a call of

@@ -13,10 +13,10 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "References: readable blocks" =>
 
-:::moduleDocs (fingerprint := "12425645109394315958")
+:::moduleDocs (fingerprint := "12240893859907164088")
 :::
 
-:::readable MojoGrimoire.Check.refTarget (pin := MojoGrimoire.Check.structMisfit) (fingerprint := "1175655084865227464")
+:::readable MojoGrimoire.Check.refTarget (pin := MojoGrimoire.Check.structMisfit) (fingerprint := "6401388718854231137")
 *Rule: what a reference names.* $`\mathsf{ref}~x = e` needs $`e` to be a
 place, which must be initialized, or a call or a method call whose
 signature returns a reference. A place gives a reference to itself, or
@@ -31,7 +31,10 @@ inference from an operator such as `1 + u` or `-u`, which is
 `arityMismatch` before the missing origin (#231). So is a method call
 whose receiver's type lacks the method, which reports
 $`\mathsf{unknownAttribute}`, or $`\mathsf{missingMethod}` of `__call__`
-for a call of a field (#196), before the missing origin. An `and`, `or` or
+for a call of a field (#196), before the missing origin, and a method
+call with another number of arguments than its signature takes, such as
+$`xs.\mathtt{copy}(1)`, which reports its arguments' errors and then the
+misfit (#410). An `and`, `or` or
 `not` is no call, so a `ref` binding of one whose operand's `__bool__`
 has the wrong number of operands is still `notAReference`, where the pin
 reports the count first (#231).
@@ -42,7 +45,7 @@ once the place is typed, and in a return once its type is compared with
 the result type, before any later error (#127).
 :::
 
-:::readable MojoGrimoire.Check.refSubscripts (fingerprint := "14013248279989354603")
+:::readable MojoGrimoire.Check.refSubscripts (fingerprint := "2078394784438875983")
 *Rule: references that a subscript changes.* A reference bound with
 `ref` is subscripted as one that may change when it may be changed, as
 the rule above finds, with each `ref` parameter taken as one that may

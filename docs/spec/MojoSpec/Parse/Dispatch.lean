@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Methods of operators on structs: readable blocks" =>
 
-:::moduleDocs (fingerprint := "16666775463927720454")
+:::moduleDocs (fingerprint := "15027571793923272744")
 :::
 
 :::readable MojoGrimoire.Parse.callOfCallable (fingerprint := "5133732423339043889")
@@ -67,8 +67,20 @@ rejects it as it resolves its signature, after typing the operands, and
 the call's misfit of its arguments is that error (#231).
 :::
 
-:::readable MojoGrimoire.Parse.toBool (fingerprint := "6158316062790451282")
+:::readable MojoGrimoire.Parse.borrowedTransfer (fingerprint := "10469368262331001772")
+*Definition: a borrowed transfer.* A transfer $`p\,\hat{}` that the
+compiler checks as a transfer but borrows becomes the place
+$`p\,\hat{}`: the one argument of $`\mathsf{List}[u](p\,\hat{})`
+(#103), the value of $`\_ = p\,\hat{}` (#250), an operand of a
+comparison that borrows it (`borrowedOperand`, #84), and an
+$`\mathsf{Int}` or a list that $`\mathsf{not}`, a mixed $`\mathsf{and}`
+or $`\mathsf{or}`, or a condition tests (#187). Any other expression
+stays as it is.
+:::
+
+:::readable MojoGrimoire.Parse.toBool (fingerprint := "16354005452214137451")
 *Definition: converting to a Bool.* An operand of $`\mathsf{not}`,
 $`\mathsf{and}` or $`\mathsf{or}` whose struct declares `__bool__` is the
-call of it.
+call of it. An $`\mathsf{Int}` or a list is its test
+$`\mathsf{truth}\ e`, which borrows a bare $`p\,\hat{}` (#187).
 :::

@@ -9,7 +9,8 @@ reference, such as `T(1)` in `same(T(1))`. Mojo keeps such a temporary
 alive as it would an unnamed local variable declared where the argument is
 evaluated: until the last use of the reference that points into it. It
 then destroys it with the other values that die there, as the one declared
-last.
+last, but when that last use is the call in whose arguments it is made: it
+then dies with that call's temporaries, the last made first (#199).
 
 Elaboration gives each such temporary whose value is dropped a hidden
 variable of its own (`tempName`), declared with no value right before its
@@ -142,23 +143,8 @@ def tempBlock (prog : Program) (env : TyEnv) (k : Nat) : List Stmt → List Stmt
   | [] => ([], k)
   | s :: rest =>
     let r := tempStmt prog env k s
-    let q := tempBlock prog (envAfter prog ⟨none, []⟩ env s) r.2 rest
+    let q := tempBlock prog (envAfter prog ⟨none, [], []⟩ env s) r.2 rest
     (r.1 ++ q.1, q.2)
-end
-
-mutual
-/-- The hidden variables of the temporaries in the expression `e`. -/
-def tempsIn : Expr → List Place
-  | .temp x e => .var x :: tempsIn e
-  | .call _ args | .method _ _ args | .list _ args | .listInit _ args => tempsList args
-  | .unary _ a | .withDrops a _ _ _ => tempsIn a
-  | .binary _ a b => tempsIn a ++ tempsIn b
-  | .int _ | .bool _ | .str _ | .place _ | .transfer _ | .copy _ => []
-
-/-- The hidden variables of the temporaries in the expressions `es`. -/
-def tempsList : List Expr → List Place
-  | [] => []
-  | e :: es => tempsIn e ++ tempsList es
 end
 
 end MojoGrimoire.Elab

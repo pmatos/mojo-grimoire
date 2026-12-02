@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Statements and declarations: readable blocks" =>
 
-:::moduleDocs (fingerprint := "11063672696241394435")
+:::moduleDocs (fingerprint := "17765975223697739108")
 :::
 
 :::readable MojoGrimoire.Parse.augOps MojoGrimoire.Parse.augCallee MojoGrimoire.Parse.exprStmt (fingerprint := "8100351847032375515")
@@ -30,7 +30,7 @@ subset, which the check of the constructs outside it reports (#268),
 until #276 supports them.
 :::
 
-:::readable MojoGrimoire.Parse.simpleStmt MojoGrimoire.Parse.exprTail MojoGrimoire.Parse.stmt MojoGrimoire.Parse.ifRest MojoGrimoire.Parse.block MojoGrimoire.Parse.stmts (fingerprint := "13722828438098239362")
+:::readable MojoGrimoire.Parse.simpleStmt MojoGrimoire.Parse.exprTail MojoGrimoire.Parse.stmt MojoGrimoire.Parse.ifRest MojoGrimoire.Parse.block MojoGrimoire.Parse.stmts (fingerprint := "4667180184316085766")
 *Definition: statements and blocks.*
 
 $$`\begin{array}{lcl}
@@ -52,14 +52,16 @@ its callee (`augCallee`), when it is followed by an augmented operator,
 and otherwise an expression whose first operand is that chain. The line
 where each statement starts is recorded, an `elif`'s and a simple
 statement's on the line of its block's `:` included, each statement
-before the statements it holds.
+before the statements it holds. The name of a `var` or `ref` declaration
+is read by `declName`, so `fn` there is the syntax error for `fn`, which
+the compiler removed (#434).
 :::
 
 :::readable MojoGrimoire.Parse.conv MojoGrimoire.Parse.params MojoGrimoire.Parse.originNames MojoGrimoire.Parse.funDecl (fingerprint := "9746674304875571102")
 *Definition: functions.*
 
 $$`\begin{array}{lcl}
-\mathit{fun} & ::= & (\mathsf{def} \mid \mathsf{fn})~f(\mathit{param}^*)~\mathsf{raises}^?~(\to \mathit{result})^?~\mathit{block} \\
+\mathit{fun} & ::= & \mathsf{def}~f(\mathit{param}^*)~\mathsf{raises}^?~(\to \mathit{result})^?~\mathit{block} \\
 \mathit{param} & ::= & \mathit{conv}^?~x~(:\mathit{type})^? \\
 \mathit{conv} & ::= & \mathsf{imm} \mid \mathsf{mut} \mid \mathsf{var} \mid \mathsf{ref} \mid \mathsf{out} \mid \mathsf{deinit} \\
 \mathit{result} & ::= & \mathit{type} \mid \mathsf{ref}~[x^+]~\mathit{type}
@@ -80,7 +82,7 @@ statements of its body start, and with the struct it belongs to and the
 line of its `def`, for the check of overloads (#408).
 :::
 
-:::readable MojoGrimoire.Parse.conformances MojoGrimoire.Parse.PState.deinitScope MojoGrimoire.Parse.members MojoGrimoire.Parse.structDecl (fingerprint := "17080866921129389058")
+:::readable MojoGrimoire.Parse.conformances MojoGrimoire.Parse.PState.deinitScope MojoGrimoire.Parse.members MojoGrimoire.Parse.structDecl (fingerprint := "12675118583196851241")
 *Definition: structs.*
 
 $$`\begin{array}{lcl}
@@ -98,13 +100,16 @@ function is a method. The destructor is recorded with `self` alone as its
 parameter (`deinitScope`), the scope in which the later passes check it.
 The parser also gives the order of the members in the source: each field
 and each method where it stands, and a second `__init__` or `__deinit__`,
-which replaces the first, where it stands.
+which replaces the first, where it stands. A member declared with `fn`
+is a syntax error (`fnRemoved`, #434).
 :::
 
-:::readable MojoGrimoire.Parse.addStruct MojoGrimoire.Parse.addFun MojoGrimoire.Parse.decls MojoGrimoire.Parse.parseLines MojoGrimoire.Parse.parseRaw (fingerprint := "1756806551337176314")
+:::readable MojoGrimoire.Parse.addStruct MojoGrimoire.Parse.addFun MojoGrimoire.Parse.decls MojoGrimoire.Parse.parseLines MojoGrimoire.Parse.parseRaw (fingerprint := "15838344383999612698")
 *Definition: programs.* A program is a sequence of structs and functions,
 in any order, which the parser records in the program's order of
-declarations, each struct with the order of its members (#96). The only decorator is `@fieldwise_init`. The parser is given
+declarations, each struct with the order of its members (#96). The only decorator is `@fieldwise_init`.
+A function declared with `fn` is a syntax error (`fnRemoved`, #434), after
+the decorator too. The parser is given
 ten times the number of tokens, plus a hundred, as fuel, which is more than
 any program spends. `parseLines` also gives every function, method,
 initializer and destructor in the order of the file, with the lines of its

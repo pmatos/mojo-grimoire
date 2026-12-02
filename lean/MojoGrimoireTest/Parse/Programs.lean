@@ -28,7 +28,7 @@ private def res : List String := [
   "struct Res:",
   "    var id: Int",
   "",
-  "    fn __deinit__(deinit self):",
+  "    def __deinit__(deinit self):",
   "        print(\"drop\", self.id)",
   ""]
 
@@ -68,7 +68,7 @@ private def res : List String := [
   "    \"\"\"A counter.\"\"\"",
   "    var count: Int",
   "",
-  "    fn __init__(out self, start: Int):",
+  "    def __init__(out self, start: Int):",
   "        self.count = start",
   "",
   "    def bump(mut self, by: Int):",

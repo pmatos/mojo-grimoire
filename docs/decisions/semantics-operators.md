@@ -268,12 +268,11 @@ Each of these keeps the result the model gave before #191:
 - The methods that `Equatable` and `Comparable` supply by default (#194),
   an `if` or
   `while` condition of struct type (#195), and a call of a field (#196).
-- `not` on an `Int` that `__bool__` gives, and `and` or `or` on an `Int`
-  operand beside a struct, which the compiler accepts (#179, #187).
+- `not s` on a struct whose `__bool__` returns no `Bool`, which the
+  compiler inverts with the result's `__invert__` (#420): `typeMismatch`.
 - The order of the compiler's passes across a call
   ([semantics-error-order.md](semantics-error-order.md#calls-and-initializers)).
-- The order in which a call's temporaries are destroyed (#199) and an
-  in-place method whose result is not `None` (#200).
+- An in-place method whose result is not `None` (#200).
 - `+` and `*` of lists, which the compiler's `List` declares (#188). The
   model types them as `Int` arithmetic, a type mismatch, but passes
   their operands as the compiler does: the list on the left is read by

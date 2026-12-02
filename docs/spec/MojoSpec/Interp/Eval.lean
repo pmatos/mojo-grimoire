@@ -13,10 +13,10 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Evaluation: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3996524301403106401")
+:::moduleDocs (fingerprint := "11052854291936225170")
 :::
 
-:::readable MojoGrimoire.Interp.destroy MojoGrimoire.Interp.runBody MojoGrimoire.Interp.destroyOwned MojoGrimoire.Interp.placeRef MojoGrimoire.Interp.evalExpr MojoGrimoire.Interp.evalResult MojoGrimoire.Interp.dropAll MojoGrimoire.Interp.evalOperand MojoGrimoire.Interp.loadOperand MojoGrimoire.Interp.loadGetter MojoGrimoire.Interp.loadArgs MojoGrimoire.Interp.loadArg MojoGrimoire.Interp.evalLogic MojoGrimoire.Interp.evalArgs MojoGrimoire.Interp.callFun MojoGrimoire.Interp.evalCall MojoGrimoire.Interp.evalListArg MojoGrimoire.Interp.evalRef MojoGrimoire.Interp.execStmt MojoGrimoire.Interp.evalReturn MojoGrimoire.Interp.execBlock (fingerprint := "3940438785541084729")
+:::readable MojoGrimoire.Interp.destroy MojoGrimoire.Interp.runBody MojoGrimoire.Interp.destroyOwned MojoGrimoire.Interp.placeRef MojoGrimoire.Interp.evalExpr MojoGrimoire.Interp.evalResult MojoGrimoire.Interp.dropAll MojoGrimoire.Interp.evalOperand MojoGrimoire.Interp.loadOperand MojoGrimoire.Interp.loadGetter MojoGrimoire.Interp.loadArgs MojoGrimoire.Interp.loadArg MojoGrimoire.Interp.evalLogic MojoGrimoire.Interp.evalArgs MojoGrimoire.Interp.callFun MojoGrimoire.Interp.evalCall MojoGrimoire.Interp.evalListArg MojoGrimoire.Interp.evalRef MojoGrimoire.Interp.execStmt MojoGrimoire.Interp.evalReturn MojoGrimoire.Interp.execBlock (fingerprint := "3738464922591907698")
 *Definition: evaluation.* Every function below takes fuel and spends one
 unit at each step; with none left, the run stops with `outOfFuel`.
 
@@ -42,14 +42,17 @@ unit at each step; with none left, the run stops with `outOfFuel`.
   structs of the same type they give the operand that decides, which its
   `__bool__` tests as a call would pass it, by reference, or a copy to a
   `var self`: a place is copied, and a temporary is
-  moved out when it decides and destroyed when it does not (#191). A
+  moved out when it decides and destroyed when it does not (#191); so on
+  two $`\mathsf{Int}`s or two lists, which `truthOf` tests (#187). A
   test of the left operand that inference made gives a `var self` a copy
   (`copiedTest`), and destroys a temporary once it is copied. What
   the left operand last uses dies once it is tested, after what the right
   one would have used when the left one decides. A subscript read late on
   the left is read at once, its getter called once, as one of a struct
   with no setter is; the compiler calls it twice there, a bug (D-0011,
-  #211).
+  #211). The evaluator gives `logicWith` its own functions for these
+  steps. `not` and $`\mathsf{truth}` read a place in place, and destroy
+  a temporary operand once they test it (`testedResult`, #187).
   The operands of an operator, the elements of a list literal and the
   values printed are evaluated left to right, and those that are places,
   or calls that return a reference, are read after the last one is
@@ -65,7 +68,9 @@ unit at each step; with none left, the run stops with `outOfFuel`.
   $`\mathsf{drops}(e; p^*; q^*; r^*)` evaluates $`e`, destroying the
   values in $`p^*` once a call's arguments are read, before it is made,
   those in $`q^*` once the callee returns, before the temporaries among
-  the arguments are destroyed, and those in $`r^*` once $`e` is done; for
+  the arguments are destroyed, and those in $`r^*` once $`e` is done,
+  but the hidden variables among them made in a call's arguments, which
+  die with its temporaries (`madeBy`, #199); for
   an operation that is not a call, all three once it is done, in order
   (#407). $`\mathsf{List}[u](e)` reads its argument as `len` reads its list, and
   is a list of the same elements: values are trees, so this copies each
@@ -89,7 +94,8 @@ unit at each step; with none left, the run stops with `outOfFuel`.
   made, into a temporary (#103); a subscript read late is read when the
   call is made, by value or into a temporary; temporaries are
   destroyed after the call, once its caller has destroyed the values in
-  $`q^*` (#407). A temporary that elaboration names,
+  $`q^*` (#407), the last made first, with the hidden variables made in
+  its arguments that die there (`madeBy`, `dropMade`, #199). A temporary that elaboration names,
   $`\mathsf{temp}~x := e`, is not one of them: the value of $`e` is moved
   into the hidden variable $`x` (`fillTemp`), which is passed by
   reference and lives until elaboration drops it (#80). `append` adds a
@@ -120,7 +126,8 @@ unit at each step; with none left, the run stops with `outOfFuel`.
   as the arguments of `__setitem__` are (#127). Whether the base is an
   $`\mathsf{Int}` is decided from the place's static type, never from what
   its lists hold. An expression statement destroys its
-  result. $`\_ = e` locates a place, and destroys any other value $`e`
+  result: the value a call returns dies once the values in $`q^*` die,
+  before the call's temporaries, as the one it made last (#199). $`\_ = e` locates a place, and destroys any other value $`e`
   gives, but a reference that a call returns (`discardWith`, #250).
   `print` writes its arguments separated by spaces (`printLine`). `if` and
   `while` run their blocks in scopes of their own. `return x` of an owned

@@ -163,7 +163,9 @@ choices (#18):
   or an array of them, lives as an unnamed local variable declared where
   it is made, as the compiler keeps it (#80): until the last use of the
   reference that points into it, and it dies then with the values that
-  die there, as the one declared last. `print(vv(same(P(1))), f(2))`
+  die there, as the one declared last; when that last use is the call in
+  whose arguments it is made, it dies with that call's temporaries, the
+  last made first (#199). `print(vv(same(P(1))), f(2))`
   destroys it right after `vv`, `same(mk(1)) + same(mk(2))` destroys
   both after `__add__`, the second first, and `ref r = same(T(1))` keeps
   it until `r`'s last use. Elaboration gives it a hidden variable,

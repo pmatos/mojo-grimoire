@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Type inference: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15144682832211334327")
+:::moduleDocs (fingerprint := "8050711830388689597")
 :::
 
 :::readable MojoGrimoire.Parse.eagerValue (fingerprint := "1235852850142766857")
@@ -33,7 +33,14 @@ named `print`, which hides the standard library's (`builtinPrint`,
 to have no type.
 :::
 
-:::readable MojoGrimoire.Parse.inferTarget MojoGrimoire.Parse.inferStmt MojoGrimoire.Parse.inferBlock (fingerprint := "10614617707354447204")
+:::readable MojoGrimoire.Parse.inferCond (fingerprint := "2481168706452734523")
+*Definition: a condition.* The condition of an `if` or a loop that is an
+$`\mathsf{Int}` or a list is its test $`\mathsf{truth}\ c`, which borrows
+a bare $`p\,\hat{}` (`toBool`, #187). Any other condition stays as
+inference gives it: one of struct type waits for #195.
+:::
+
+:::readable MojoGrimoire.Parse.inferTarget MojoGrimoire.Parse.inferStmt MojoGrimoire.Parse.inferBlock (fingerprint := "17125842316643973106")
 *Definition: statements.* `var x = e` declares $`x` with the type of $`e`,
 $`\mathsf{None}` for a call that returns nothing (#131),
 and `ref x = e` binds $`x` with the type of $`e`; $`x` may change what
@@ -60,8 +67,9 @@ $`\_ = p\,\hat{}` discards the place $`p\,\hat{}`, which the compiler
 checks as a transfer but does not move, and
 $`\_ = \mathsf{print}(\ldots)` is read as `print(…)` on a line of its
 own: the `print` statement, whose value is $`\mathsf{None}`, or a call,
-whose value is discarded (#250). A block is
-inferred in order, each statement seeing the variables declared before it;
+whose value is discarded (#250). The condition of an `if` or a loop is
+inferred by `inferCond`, which tests an $`\mathsf{Int}` or a list (#187).
+A block is inferred in order, each statement seeing the variables declared before it;
 the variables of an inner block do not leave it.
 :::
 

@@ -110,6 +110,24 @@ def tempName (k : Nat) : Name := "%" ++ toString k
 /-- Whether `x` is the hidden variable of a temporary (`tempName`). -/
 def isTempName (x : Name) : Bool := x.startsWith "%"
 
+mutual
+/-- The hidden variables of the temporaries in the expression `e`, in the
+order they are filled, as `e` is evaluated: those inside a temporary's
+value before its own. -/
+def tempsIn : Expr → List Place
+  | .temp x e => tempsIn e ++ [.var x]
+  | .call _ args | .method _ _ args | .list _ args | .listInit _ args => tempsList args
+  | .unary _ a | .withDrops a _ _ _ => tempsIn a
+  | .binary _ a b => tempsIn a ++ tempsIn b
+  | .int _ | .bool _ | .str _ | .place _ | .transfer _ | .copy _ => []
+
+/-- The hidden variables of the temporaries in the expressions `es`, in the
+order they are filled. -/
+def tempsList : List Expr → List Place
+  | [] => []
+  | e :: es => tempsIn e ++ tempsList es
+end
+
 /-- The callee of a call of the method `m` of the struct `s` as a
 function, written `s.m`, which takes the receiver as its first argument,
 as Mojo's `S.m(r, …)` does. Inference makes such a call of an operator

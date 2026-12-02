@@ -94,7 +94,9 @@ def checkExprAs (prog : Program) (asRef : Bool) : Expr → CheckM Ty
     pure r
   | .unary op a => do
     rejectMisfit (unaryMisfit prog op (← operandTy prog a)) (do let _ ← typeArg prog a)
-    lift (methodUnaryTy prog op (← checkExprAs prog false a))
+    let ta ← checkExprAs prog (op != .neg) a
+    if op == .not && builtinTested ta then rejectFolded
+    lift (methodUnaryTy prog op a ta)
   | .binary op a b =>
     checkBinary prog op a b (typeArg prog a) (typeArg prog b) (checkExprAs prog · a)
       (checkExprAs prog · b) (match a with | .list _ es => ownArgs prog es | _ => pure ())
