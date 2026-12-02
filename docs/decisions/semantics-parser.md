@@ -195,7 +195,7 @@ The excluded constructs, each temporary:
   A match is a redefinition ("redefinition of function 'f' with identical
   signature", "cannot overload on return type", "cannot overload on
   argument conventions"), and the name keeps the checker's `duplicate`,
-  whose class is #319's. A free `main` takes no overloads, nor a
+  the class the human ruled for those messages on 2026-12-02 (#319). A free `main` takes no overloads, nor a
   destructor (`__deinit__` or `__del__`, which takes `deinit self` alone),
   a name that is also a struct's, a field's of the method's struct, or a
   method of a struct declared twice, nor declarations of which one the
@@ -215,6 +215,19 @@ The excluded constructs, each temporary:
   until a ruling settles it (#417). A second `__init__` or `__deinit__` of one signature
   replaces the first in the parser, so the model runs it where the
   compiler rejects it (#419).
+- An `__init__` of a `@fieldwise_init` struct is compared with the
+  initializer that the compiler synthesizes, by a rule of its own (#449).
+  One that takes, after `out self`, one parameter per field, of the
+  field's type in order, each `imm` or `var`, is "'S' has an explicitly
+  declared fieldwise initializer", and the checker rejects it as
+  `duplicate` when it resolves the struct (`repeatsFieldwise`); so is one
+  whose parameters are each `imm` or `mut` with every field an `Int`, a
+  `Bool` or `None`, on which the pin crashes (D-0016). Any other is an
+  overload of the synthesized one, which the compiler accepts, such as
+  `x: Bool`, `ref x: Int`, or `var x: Int, mut y: Bool`. It is not
+  excluded yet: the parser keeps the explicit `__init__` alone, so the
+  model calls it where the compiler may pick the synthesized one, or
+  rejects a call that only the synthesized one fits (#417).
 
 Constructs that the checker still rejects with a class where the compiler
 accepts them, and that no ruling puts outside the subset, are not

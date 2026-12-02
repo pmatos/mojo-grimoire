@@ -21,17 +21,17 @@ private def say (s : String) : Stmt := .print [.str s]
 /-- `@fieldwise_init struct Res: var id: Int; def __deinit__(deinit self): print(self.id)` -/
 private def resDecl : StructDecl :=
   ⟨"Res", [("id", .int)], .none, true, none,
-    some [.print [.place (.field (v "self") "id")]], []⟩
+    some [.print [.place (.field (v "self") "id")]], [], []⟩
 
 /-- `@fieldwise_init struct Box: var r: Res; def get(ref self) -> ref [self] Box: return self` -/
 private def boxDecl : StructDecl :=
   ⟨"Box", [("r", res)], .none, true, none, none,
     [⟨"get", [⟨.ref, "self", .struct "Box"⟩], .struct "Box",
-      [.ret (some (use "self"))], some ["self"]⟩]⟩
+      [.ret (some (use "self"))], some ["self"]⟩], []⟩
 
 /-- `@fieldwise_init struct Pair: var items: Array[Int, 2]` -/
 private def pairDecl : StructDecl :=
-  ⟨"Pair", [("items", .array .int 2)], .none, true, none, none, []⟩
+  ⟨"Pair", [("items", .array .int 2)], .none, true, none, none, [], []⟩
 
 /-- `def pick(ref a: Res, ref b: Res, first: Bool) -> ref [a, b] Res:
 if first: return a else: return b` -/

@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Functions, structs and programs: readable blocks" =>
 
-:::moduleDocs (fingerprint := "13188387416140284251")
+:::moduleDocs (fingerprint := "5395189894762911067")
 :::
 
 :::readable MojoGrimoire.Core.Param (fingerprint := "15254264730588750988")
@@ -51,7 +51,7 @@ wherever it is read as a value. Every struct can be moved: Mojo synthesizes
 a move initializer for a struct that declares no conformance.
 :::
 
-:::readable MojoGrimoire.Core.StructDecl (fingerprint := "13720803519696074767")
+:::readable MojoGrimoire.Core.StructDecl (fingerprint := "11894612023282697231")
 *Definition: structs.* A struct declaration has:
 
 * a name $`S`, and fields $`(f : t)^*`;
@@ -61,7 +61,11 @@ a move initializer for a struct that declares no conformance.
 * an optional initializer $`\mathsf{\_\_init\_\_}(\mathsf{out}~\mathsf{self}, \dots)`;
 * the body of an optional destructor
   $`\mathsf{\_\_deinit\_\_}(\mathsf{deinit}~\mathsf{self})`;
-* its other methods.
+* its other methods;
+* the initializers it declares before the last, which nothing calls: two
+  initializers are overloads, outside the subset (#417), or a pair the
+  compiler rejects; only the check for a repeat of the synthesized
+  initializer reads them (#449).
 
 Copy and move initializers are always the ones Mojo synthesizes.
 :::

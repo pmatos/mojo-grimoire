@@ -269,7 +269,9 @@ def members (s : Name) : Nat → StructDecl → List Member → P (StructDecl ×
       let _ ← next
       let fd ← funDecl (some (.struct s)) n
       match fd.name with
-      | "__init__" => members s n { sd with init := some fd } (ms.filter (· != .init) ++ [.init])
+      | "__init__" =>
+        members s n { sd with init := some fd, replacedInits := sd.replacedInits ++ sd.init.toList }
+          (ms.filter (· != .init) ++ [.init])
       | "__deinit__" => do
         modify (PState.deinitScope s)
         members s n { sd with deinit := some fd.body } (ms.filter (· != .deinit) ++ [.deinit])
@@ -285,7 +287,7 @@ def structDecl (fieldwise : Bool) (fuel : Nat) : P (StructDecl × List Member) :
   expectNewline
   unless (← peek) == some .indent do fail "expected an indented struct body"
   let _ ← next
-  members s fuel ⟨s, [], copying, fieldwise, none, none, []⟩ []
+  members s fuel ⟨s, [], copying, fieldwise, none, none, [], []⟩ []
 
 /-- The program `prog` with the struct `sd`, whose members stand in the
 order `ms`, declared after its other declarations. -/

@@ -4,7 +4,8 @@ import MojoGrimoire.Check.Block
 The checking of whole programs: their declarations, and the body of every
 function, method, initializer and destructor.
 
-A program is accepted when its names are declared once, its types are
+A program is accepted when its names are declared once, no initializer
+of a `@fieldwise_init` struct repeats the one it synthesizes, its types are
 those it declares, no struct lies on a cycle of fields that the fixed compiler
 rejects, every function and method has parameters of the conventions its
 kind allows, every operator method that inference calls takes as many
@@ -155,7 +156,10 @@ before it reaches it (#358). `started` holds the structs resolved or being
 resolved, and `stack` those being resolved, innermost first. It gives
 `started` with the structs resolved.
 
-The struct's fields are checked first (`checkFieldDecls`). Then, field by
+The struct's fields are checked first (`checkFieldDecls`), then that no
+initializer repeats the one that `@fieldwise_init` synthesizes
+(`repeatedFieldwise`, #449), which the compiler reports here too, even when
+another struct resolves this one early. Then, field by
 field, a field that is a list or an array of a struct leads to that
 struct, which is resolved now if it is not yet. A struct that declares no
 destructor (`declaresDestructor`) gets one synthesized, which needs each
@@ -178,6 +182,7 @@ def resolveStruct (prog : Program) :
     | none => pure started
     | some sd => do
       (checkFieldDecls prog sd).mapError (⟨s, ·⟩)
+      if repeatedFieldwise sd then throw ⟨s, .duplicate "__init__"⟩
       let synthesized := !declaresDestructor sd
       let mut started := s :: started
       for (_, t) in sd.fields do
