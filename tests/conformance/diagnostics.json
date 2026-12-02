@@ -122,7 +122,7 @@
       "class": "typeMismatch"
     },
     {
-      "pattern": "^cannot implicitly convert '[^']*' value to '[^']*'( in '[^']*' initializer)?$",
+      "pattern": "^cannot implicitly convert '[^']*' value to '[^']*'( in '[^']*' initializer| in return value)?$",
       "class": "typeMismatch"
     },
     {
