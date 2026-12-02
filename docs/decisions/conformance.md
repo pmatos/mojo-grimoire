@@ -244,8 +244,8 @@ compiler and compare its first error with this list
 | `var fn = 1` | 'fn' has been removed; use 'def' instead | `RemovedFn.lean`: `"    var fn = 1"` |
 
 The four rows for `break` and `continue` were probed against the
-nightly alone, on 2026-11-22 (#268), and the last three on 2026-11-25
-(#278). The four rows for `fn` were probed against the nightly alone on
+nightly alone, on 2026-11-22 (#268), and the three for `pass` and `True`
+on 2026-11-25 (#278). The four rows for `fn` were probed against the nightly alone on
 2026-12-02 (#434).
 
 `x^ + 1` and `x^ 5`, which #54 also pins as syntax errors, are not on the

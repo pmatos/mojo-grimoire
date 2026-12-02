@@ -302,6 +302,7 @@ def decls : Nat → Program → P Program
       let d ← name
       unless d == "fieldwise_init" do fail s!"unknown decorator @{d}"
       expectNewline
+      if ← atKw "fn" then fnRemoved
       expectKw "struct"
       let (sd, ms) ← structDecl true n
       decls n (addStruct prog sd ms)

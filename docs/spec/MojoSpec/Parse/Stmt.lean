@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Statements and declarations: readable blocks" =>
 
-:::moduleDocs (fingerprint := "1004308468439673541")
+:::moduleDocs (fingerprint := "3565555025607421662")
 :::
 
 :::readable MojoGrimoire.Parse.augOps MojoGrimoire.Parse.augCallee MojoGrimoire.Parse.exprStmt (fingerprint := "8100351847032375515")
@@ -78,8 +78,7 @@ errors. A result `ref [a, b] T` is a reference with the origins of the
 parameters named; it names at least one. A method's name may be a
 keyword, as in the compiler, and a function's may not (`memberName`,
 #268, #278). Each function is recorded with the lines where the
-statements of its body start. A function or a method declared with `fn`,
-which the compiler removed, is a syntax error (`fnRemoved`, #434).
+statements of its body start.
 :::
 
 :::readable MojoGrimoire.Parse.conformances MojoGrimoire.Parse.PState.deinitScope MojoGrimoire.Parse.members MojoGrimoire.Parse.structDecl (fingerprint := "4893513580212603341")
@@ -104,11 +103,12 @@ which replaces the first, where it stands. A member declared with `fn`
 is a syntax error (`fnRemoved`, #434).
 :::
 
-:::readable MojoGrimoire.Parse.addStruct MojoGrimoire.Parse.addFun MojoGrimoire.Parse.decls MojoGrimoire.Parse.parseLines MojoGrimoire.Parse.parseRaw (fingerprint := "9038534537077550531")
+:::readable MojoGrimoire.Parse.addStruct MojoGrimoire.Parse.addFun MojoGrimoire.Parse.decls MojoGrimoire.Parse.parseLines MojoGrimoire.Parse.parseRaw (fingerprint := "15854012940933359464")
 *Definition: programs.* A program is a sequence of structs and functions,
 in any order, which the parser records in the program's order of
-declarations, each struct with the order of its members (#96). The only decorator is `@fieldwise_init`. A function declared with `fn`
-is a syntax error (`fnRemoved`, #434). The parser is given
+declarations, each struct with the order of its members (#96). The only decorator is `@fieldwise_init`.
+A function declared with `fn` is a syntax error (`fnRemoved`, #434), after
+the decorator too. The parser is given
 ten times the number of tokens, plus a hundred, as fuel, which is more than
 any program spends. `parseLines` also gives every function, method,
 initializer and destructor in the order of the file, with the lines of its

@@ -55,6 +55,11 @@ private def runLines (ls : List String) : Option Outcome :=
 #guard removedAt ["def main():", "    var x = 1", "    ref fn = x", "    print(1)"] 3
 #guard removedAt ["def main():", "    var x = 1", "    if fn:", "        print(1)"] 3
 #guard removedAt ["def main():", "    var x = 1", "    x = fn", "    print(x)"] 3
+-- After a decorator, as the compiler's first error at line 2.
+#guard removedAt ["@fieldwise_init", "fn g():", "    pass", "def main():", "    print(1)"] 2
+-- A statement of `fn` alone, where the compiler's first error, at the
+-- same line, is "expected function name".
+#guard removedAt ["def main():", "    print(1)", "    fn"] 3
 -- A syntax error before the `fn` comes first, as in the compiler.
 #guard match readLines ["def main():", "    var x = )", "fn g(n: Int) -> Int:", "    return n"] with
   | .error (.syntax e) => e.line == 2
