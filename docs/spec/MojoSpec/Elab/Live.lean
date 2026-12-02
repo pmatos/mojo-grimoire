@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Uses, moves and liveness: readable blocks" =>
 
-:::moduleDocs (fingerprint := "13738450553728066129")
+:::moduleDocs (fingerprint := "11388216373482991726")
 :::
 
 :::readable MojoGrimoire.Elab.Slots MojoGrimoire.Elab.Slots.of MojoGrimoire.Elab.Slots.isSlot (fingerprint := "11090298367741844362")
@@ -109,6 +109,13 @@ compiler destroys values that die at once: its `var` parameters, then its
 local variables, each the last declared first; in `__deinit__`, the fields
 of `self` in their order. A slot the function does not own, such as a
 borrowed parameter, is never dropped.
+:::
+
+:::readable MojoGrimoire.Elab.paramSlots (fingerprint := "5809128010274488444")
+*Definition: parameter slots.* The slots of the parameters of given
+conventions whose values are dropped, in declaration order: the `mut`
+ones are the kept slots, and the `var` and `mut` ones are those a function
+owns on entry.
 :::
 
 :::readable MojoGrimoire.Elab.declared MojoGrimoire.Elab.declaredBlock (fingerprint := "4883483131413086510")

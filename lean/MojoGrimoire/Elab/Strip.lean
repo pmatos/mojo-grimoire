@@ -170,11 +170,8 @@ theorem stripExpr_elabReturn (ctx : Ctx) (e : Expr) :
 theorem stripExpr_throughRef (ctx : Ctx) (p : Place) (e e' : Expr) :
     stripExpr (throughRef ctx p e e') = stripExpr e' := by
   unfold throughRef addPre
-  split
-  · split
-    · split <;> simp [stripExpr]
-    · rfl
-  · rfl
+  repeat' split
+  all_goals simp [stripExpr]
 
 mutual
 /-- Elaborating a statement only inserts drops. -/

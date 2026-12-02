@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "ASAP elaboration: readable blocks" =>
 
-:::moduleDocs (fingerprint := "6710449535391907125")
+:::moduleDocs (fingerprint := "17709060436769593906")
 :::
 
 :::readable MojoGrimoire.Elab.elabPrintOps MojoGrimoire.Elab.elabPrintArgs (fingerprint := "17802690047684658857")
@@ -30,7 +30,7 @@ getters before it, and what the later operands use, live as its arguments
 are evaluated (#191).
 :::
 
-:::readable MojoGrimoire.Elab.byRefOf MojoGrimoire.Elab.addPre MojoGrimoire.Elab.throughRef (fingerprint := "14271255617511807608")
+:::readable MojoGrimoire.Elab.byRefOf MojoGrimoire.Elab.addPre MojoGrimoire.Elab.throughRef (fingerprint := "2041553738960503498")
 *Definition: values built in place.* The compiler builds the value of a
 call in the place it is assigned to. Through a reference bound with `ref`,
 $`r = e`, when $`e` calls a function, a method or an initializer that
@@ -54,10 +54,11 @@ stored, as in the interpreter's assignment.
   replaces is not live after its expression, whether or not the new one
   is. Through a reference bound with `ref`, the value of a call that
   returns a value is built in place (`throughRef`, #251): the old value
-  dies once the call's operands are read, the last of what dies then,
-  unless the call takes by reference a value that the reference may
-  point into; it dies when the new value is stored otherwise; The operation at the top of $`\_ = e` is elaborated as a nested
-  one, so it destroys what it last uses, and the discarded value dies
+  dies once the call's operands are read, the last of what dies then. It
+  dies when the new value is stored when the call takes by reference a
+  value that the reference may point into or returns a reference, and
+  when the value is no call. The operation at the top of $`\_ = e` is
+  elaborated as a nested one, so it destroys what it last uses, and the discarded value dies
   after those, as in the compiler (#250);
 - the test of an `if` is elaborated with the slots live at the start of
   either branch live after it, and each branch starts with the drops of
@@ -89,7 +90,7 @@ statement with many temporaries would otherwise compute them once for each
 hidden variable declared before it.
 :::
 
-:::readable MojoGrimoire.Elab.elabBody MojoGrimoire.Elab.ownedParams MojoGrimoire.Elab.paramEnv MojoGrimoire.Elab.elabFun (fingerprint := "14696113750045884201")
+:::readable MojoGrimoire.Elab.elabBody MojoGrimoire.Elab.ownedParams MojoGrimoire.Elab.paramEnv MojoGrimoire.Elab.elabFun (fingerprint := "10537274117982299868")
 *Definition: function bodies.* A function owns its `var` and `mut`
 parameters and its local variables whose values are dropped; a `mut`
 parameter, `self` among them, is kept for the caller, so only the old

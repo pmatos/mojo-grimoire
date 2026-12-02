@@ -116,17 +116,12 @@ def elabReturn (ctx : Ctx) (e : Expr) : Expr :=
     let e' := (elabExpr ctx false e (union keep ctx.sl.kept)).out
     if keep.isEmpty then e' else .withDrops (.withDrops e' [] [] []) keep [] []
 
-/-- The slots that the operation `e`, a call or a method call, takes by
-reference: those of the places among its operands and of the references
-they return. -/
-def byRefOf (ctx : Ctx) (e : Expr) : List Place :=
-  let direct := match e with
-    | .call f args => directArgs ctx args (callModes ctx.prog f)
-    | .method p m args =>
-      let ms := methodModes ctx.prog ctx.env p m args.length
-      directOf ctx (.place p) ms.1 :: directArgs ctx args ms.2
-    | _ => []
-  (direct.filter (!·.2)).foldl (fun acc d => union acc d.1) []
+/-- The slots that a call of the signature `sig` takes by reference, given
+its arguments `args`, the receiver of a method first: those of the places
+among them and of the references they return. -/
+def byRefOf (ctx : Ctx) (sig : Signature) (args : List Expr) : List Place :=
+  ((directArgs ctx args (sig.allParams.map passedByValue)).filter (!·.2)).foldl
+    (fun acc d => union acc d.1) []
 
 /-- The operation `e`, which destroys the value in the place `p` too once
 its operands are read, the last of what dies then. -/
@@ -143,12 +138,15 @@ call's operands are read, before it runs, the last of what dies then
 (#251). It dies when the new value is stored when the call takes it by
 reference, returns a reference, or `e` is no call. -/
 def throughRef (ctx : Ctx) (p : Place) (e e' : Expr) : Expr :=
-  match p, ctx.sl.aliases.lookup (splitPlace p).1, refCallee ctx.prog ctx.env e with
-  | .var _, some os, some (sig, _) =>
-    if sig.origin.isNone && needsDrop sig.result && !(byRefOf ctx e).any os.contains then
-      addPre e' p
-    else e'
-  | _, _, _ => e'
+  match p with
+  | .var x =>
+    match ctx.sl.aliases.lookup x, refCallee ctx.prog ctx.env e with
+    | some os, some (sig, args) =>
+      if sig.origin.isNone && needsDrop sig.result && !(byRefOf ctx sig args).any os.contains then
+        addPre e' p
+      else e'
+    | _, _ => e'
+  | _ => e'
 
 mutual
 /-- Elaborates the statement `s`, given the slots live after it. What dies at
@@ -232,9 +230,7 @@ are dropped. A `mut` parameter is the caller's, which it reads once the
 function returns, so it lives until then, but where an assignment replaces
 it: its old value dies at its last use, as a local variable's does
 (#251). -/
-def ownedParams (params : List Param) : List Place :=
-  (params.filter fun prm => (prm.conv == .owned || prm.conv == .mutable) && needsDrop prm.ty).map
-    (.var ·.name)
+def ownedParams (params : List Param) : List Place := paramSlots [.owned, .mutable] params
 
 /-- The types of the parameters `params`. -/
 def paramEnv (params : List Param) : TyEnv := params.map fun prm => (prm.name, prm.ty)

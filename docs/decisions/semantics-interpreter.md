@@ -57,9 +57,9 @@ against the compiler's recorded results (#25).
   values that a call made, then the local variables, each the last
   declared first; the fields of `self` in `__deinit__` in their order;
   values read by value in the order they are read. A parameter is a `var`
-  or `mut` parameter, `self` in a `var self` or `mut self` method, or a
-  field of `self` in `__deinit__`, the parameters dying the last declared
-  first, wherever its value came from: one assigned again, or
+  or `mut` parameter, `self` in a `var self` or `mut self` method, the
+  `var` and `mut` parameters dying the last declared first, or a field of
+  `self` in `__deinit__`, wherever its value came from: one assigned again, or
   moved out and back, is still one, and a local variable that a parameter
   was moved into is not (#407). So with `p` a `var` parameter,
   `print(p < S(5))` destroys `p` and then `S(5)`, and with `p` a local
@@ -135,8 +135,8 @@ corrected against the compiler's recorded results (#25):
   operands are read, before `f` runs, the last of what dies then: the
   compiler builds the new value in place (#251). A list literal, `p^`,
   and a call that returns a reference or takes the old value by
-  reference leave it to the store. Into an `Int`'s element, it locates the `Int` and evaluates
-  the index first, and reads the index after the value (#127). The
+  reference leave it to the store. An assignment into an `Int`'s element
+  locates the `Int` and evaluates the index first, and reads the index after the value (#127). The
   checker checks the indices before the value too, so the value sees what
   an index moves out or changes, then that the place may be changed
   (#174). An index's error of a later pass than typing waits for the

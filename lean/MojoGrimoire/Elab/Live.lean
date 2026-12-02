@@ -202,6 +202,11 @@ dropped. -/
 def drops (owned d : List Place) : List Stmt :=
   (owned.filter (d.contains ·)).map .drop
 
+/-- The slots of the parameters among `params` whose convention is among
+`convs` and whose values are dropped. -/
+def paramSlots (convs : List Conv) (params : List Param) : List Place :=
+  (params.filter fun prm => convs.contains prm.conv && needsDrop prm.ty).map (.var ·.name)
+
 mutual
 /-- The local variables whose values are dropped that the statement `s`
 declares, in order, each once. -/
