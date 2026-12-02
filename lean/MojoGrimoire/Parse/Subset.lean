@@ -275,7 +275,7 @@ def Declared.valid (prog : Program) (d : Declared) : Bool :=
     ps.all (fun p => p.conv != .deinit || d.owner.any (d.ty p.ty == .struct ·)) &&
     (d.decl.name == "__init__" || !ps.any fun p => p.conv == .out && p.name == "self") &&
     d.selfValid &&
-    (MojoGrimoire.Check.checkOrigin d.decl matches .ok _) &&
+    (MojoGrimoire.Check.checkOrigin d.decl false matches .ok _) &&
     (d.owner.isNone || (MojoGrimoire.Check.operatorMisfit d.decl).isNone)
 
 /-- Whether the declarations `ds` of the name of `d`, in its scope, are
