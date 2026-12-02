@@ -17,7 +17,8 @@ used through a reference to it.
 A function returns a reference within its own origin: each origin of the
 returned reference is a parameter the origin names, or an element of an
 array, at any depth, of one. The compiler gives a field and an element of a
-list an origin of their own.
+list an origin of their own. A `read` parameter of type `Int` or `Bool` has
+no memory origin, so an origin may not name one (#225).
 -/
 
 namespace MojoGrimoire.Check
@@ -93,15 +94,22 @@ def withinOrigin (prog : Program) (os : List Name) (o : Place) : CheckM Bool := 
   pure (os.contains x && steps.all (· == .arrayElem))
 
 /-- Rejects a function whose origin is not made of its parameters passed as
-locations, `read`, `mut` or `ref`, or that returns a reference to nothing. -/
+locations, `read`, `mut` or `ref`, or that returns a reference to nothing.
+A `read` parameter of type `Int`, `Bool` or `None` is passed by value, so
+it has no memory origin (`escapingReference`): the compiler finds that as
+it resolves the origin's names in order, before a name it does not know
+ends the walk, and before it looks at the result or at the other
+parameters' conventions (#225). -/
 def checkOrigin (fd : FunDecl) : Except CheckError Unit := do
   let some os := fd.origin | pure ()
-  if fd.result == .noneType then throw (.invalidOrigin fd.name)
   for o in os do
     match fd.params.find? (·.name == o) with
-    | some prm =>
+    | some prm => if prm.conv == .read && prm.ty.byValue then throw (.escapingReference fd.name)
+    | none => throw (.invalidOrigin fd.name)
+  if fd.result == .noneType then throw (.invalidOrigin fd.name)
+  for o in os do
+    if let some prm := fd.params.find? (·.name == o) then
       unless prm.conv == .read || prm.conv == .mutable || prm.conv == .ref do
         throw (.invalidOrigin fd.name)
-    | none => throw (.invalidOrigin fd.name)
 
 end MojoGrimoire.Check

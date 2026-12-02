@@ -157,6 +157,26 @@ private def br : Place := .field (v "b") "r"
 #guard verdict (prog [] [⟨"owned", [⟨.owned, "a", res⟩], res,
   [.ret (some (use "a"))], some ["a"]⟩]) == some (.invalidOrigin "owned")
 
+-- `def sr(a: Int) -> ref [a] Int`: a `read` `Int` or `Bool` has no memory
+-- origin (#225). A `mut` or `ref` one does not count.
+#guard verdict (prog [] [⟨"sr", [⟨.read, "a", .int⟩], .int,
+  [.ret (some (use "a"))], some ["a"]⟩]) == some (.escapingReference "sr")
+#guard verdict (prog [] [⟨"sr", [⟨.read, "a", .bool⟩], .bool,
+  [.ret (some (use "a"))], some ["a"]⟩]) == some (.escapingReference "sr")
+#guard verdict (prog [] [⟨"sr", [⟨.ref, "a", .int⟩], .int,
+  [.ret (some (use "a"))], some ["a"]⟩]) == none
+
+-- `def sr(var b: Int, a: Int) -> ref [b, a] Int`: the compiler finds the
+-- `read` `Int` before the `var` parameter, and before a `None` result.
+#guard verdict (prog [] [⟨"sr", [⟨.owned, "b", .int⟩, ⟨.read, "a", .int⟩], .int,
+  [.ret (some (use "a"))], some ["b", "a"]⟩]) == some (.escapingReference "sr")
+#guard verdict (prog [] [⟨"sr", [⟨.read, "a", .int⟩], .noneType,
+  [.ret none], some ["a"]⟩]) == some (.escapingReference "sr")
+
+-- `def sr(a: Int) -> ref [b, a] Int`: a name it does not know comes first.
+#guard verdict (prog [] [⟨"sr", [⟨.read, "a", .int⟩], .int,
+  [.ret (some (use "a"))], some ["b", "a"]⟩]) == some (.invalidOrigin "sr")
+
 /-- The body of `main` once elaborated. -/
 private def elabMain (body : List Stmt) : List Stmt :=
   (elabFun (prog body) ⟨"main", [], .noneType, body, none⟩).body

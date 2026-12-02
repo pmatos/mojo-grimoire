@@ -48,6 +48,13 @@ choices (#18):
   binding to the place itself, `ref r = a^.k`, may still change it.
 - An origin names only `read`, `mut` or `ref` parameters, and a returned
   reference must stay within the function's origin (`escapingReference`).
+  A `read` parameter of type `Int` or `Bool` has no memory origin, so an
+  origin that names one is `escapingReference`, as the compiler reports
+  it ("value of type 'Int' doesn't have a memory origin in origin
+  specifier", #225). The compiler finds it as it resolves the origin's
+  names in order, before the result and the other parameters'
+  conventions, so `def f(var b: Int, a: Int) -> ref [b, a] Int` is
+  `escapingReference` too.
   A field or a list element has an origin of its own and may not be
   returned, as the compiler does (#56, #67): `return p.a`, or `return
   xs[0]` for a list `xs`. An element of an array may be returned.

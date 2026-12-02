@@ -39,7 +39,6 @@ private def lib : List String := [
   "def seti(mut i: Int) -> Int:", "    i = 2", "    return 6",
   "def zero(mut i: Int) -> Int:", "    i = 0", "    return 6",
   "def clr(mut ys: List[Int]) -> Int:", "    ys = [5, 5, 5]", "    return 6",
-  "def sr(a: Int) -> ref [a] Int:", "    return a",
   "@fieldwise_init", "struct S(Copyable, Movable):", "    var k: Int",
   "    def put(self, mut x: Int):", "        x += self.k",
   "    def peek(self, ref x: Int) -> Int:", "        return x + self.k",
@@ -126,10 +125,10 @@ private def kAt (i : Int) : Place := .index (.var "k") (.int i)
 #guard rejects ["inc(k[0]^)"] (.notAList .int)
 #guard rejects ["var s = S(7)", "inc(s.k[0])"] (.notAList .int)
 #guard rejects ["var xs: List[Int] = [1]", "inc(xs[0][0])"] (.notAList .int)
--- So is `k[0]` passed to a `read` parameter that the callee's origin
--- names, which the compiler rejects in the signature.
-#guard rejects ["print(sr(k[0]))"] (.notAList .int)
-#guard rejects ["ref r = sr(k[0])", "k = 9", "print(r)"] (.notAList .int)
+-- A callee whose origin names a `read` `Int` parameter is rejected in its
+-- signature, before `main` passes it `k[0]` (#225).
+#guard runLines (["def sr(a: Int) -> ref [a] Int:", "    return a"] ++ inMain ["print(sr(k[0]))"]) ==
+  some (.rejected ⟨"sr", .escapingReference "sr"⟩)
 -- Its index is checked first, as before, but for a constant out of the
 -- `Int`'s range. An index's error of a later pass is left to the flow
 -- phase, as the compiler reports it after the types (#96).
