@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The lexer: readable blocks" =>
 
-:::moduleDocs (fingerprint := "2211775908552720783")
+:::moduleDocs (fingerprint := "6648745337439406431")
 :::
 
 :::readable MojoGrimoire.Parse.Tok MojoGrimoire.Parse.Token MojoGrimoire.Parse.SyntaxError (fingerprint := "12871311785592106213")
@@ -35,7 +35,7 @@ carries the line it starts on, counted from 1. A syntax error, from the
 lexer or the parser, gives a line and a message.
 :::
 
-:::readable MojoGrimoire.Parse.symbols MojoGrimoire.Parse.isNameStart MojoGrimoire.Parse.isNameChar (fingerprint := "961679266447367512")
+:::readable MojoGrimoire.Parse.symbols MojoGrimoire.Parse.isNameStart MojoGrimoire.Parse.isNameChar (fingerprint := "13048498942753237224")
 *Definition: symbols and names.* The symbols are listed longest first, so
 that the longest symbol at a position is read: `->` before `-`, `==`
 before `=`. A name starts with a letter or `_` and continues with letters,
