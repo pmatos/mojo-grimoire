@@ -215,6 +215,16 @@ stack was the rejected alternative.
   runtime's default stack: below about 485 MiB set with
   `LEAN_STACK_SIZE_KB`, or with `LEAN_MAIN_USE_THREAD=0`, which runs
   `main` on the process stack, a runaway recursion can overflow first.
+- After integrating #457, the evaluator was measured on the runtime's
+  default 1,024 MiB stack using terminating programs from 151 recorded
+  families. In 150 families the program finished at its recorded or
+  recalculated near-budget depth. One costly indexed case finished at
+  depth 14 and exceeded the measurement timeout at depth 20. The largest
+  touched stack mapping was 492.07 MiB, a measured margin of 2.08×.
+  Eleven comparisons exceeded the December 2 allowance of about 10%
+  earlier termination than `9f35541`. In two of them the deepest
+  successful case moved from 4,925 calls to 3,345 (32.08%). Issue #246
+  records the decision requested for those cases.
 - Taking and giving back levels is a step of its own at each step of
   evaluation, and costs time where steps are many and short: a million
   calls of a function that returns at once take 1.7 times as long as

@@ -25,10 +25,9 @@ inductive Outcome where
 
 /-- The levels of the depth of calls that a run may take at once, for the
 steps of evaluation under way, unless the caller gives another bound: a
-run that would take more stops with `outOfFuel` (`nested`, #246). It is at
-most half the levels at which each recursion measured overflows the
-executable's native stack, the 1 GiB that the Lean runtime gives `main` by default; a
-stack made smaller with `LEAN_STACK_SIZE_KB`, or `main` run on the process
+run that would take more stops with `outOfFuel` (`nested`, #246). The measured recursive paths used less than half of
+the default 1 GiB native stack. See the interpreter decision page for
+measurement coverage. A stack made smaller with `LEAN_STACK_SIZE_KB`, or `main` run on the process
 stack with `LEAN_MAIN_USE_THREAD=0`, can overflow first. -/
 def maxDepth : Nat := 2700000
 
