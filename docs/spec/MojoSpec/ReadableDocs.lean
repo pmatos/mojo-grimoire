@@ -3,6 +3,7 @@ import MojoSpec.Core.Types
 import MojoSpec.Core.Syntax
 import MojoSpec.Core.Equality
 import MojoSpec.Core.Program
+import MojoSpec.Core.Source
 import MojoSpec.Check.Errors
 import MojoSpec.Check.Env
 import MojoSpec.Check.State
@@ -16,6 +17,7 @@ import MojoSpec.Check.Methods
 import MojoSpec.Check.Folded
 import MojoSpec.Check.Compare
 import MojoSpec.Check.Logic
+import MojoSpec.Check.Ownership
 import MojoSpec.Check.Binary
 import MojoSpec.Check.Elems
 import MojoSpec.Check.Range
@@ -28,6 +30,16 @@ import MojoSpec.Check.Block
 import MojoSpec.Check.Resolve
 import MojoSpec.Check.Program
 import MojoSpec.Check.Instantiate
+import MojoSpec.Check.Elaboration
+import MojoSpec.Check.ElaborationDecl
+import MojoSpec.Check.ElaborationFold
+import MojoSpec.Check.ElaborationIndex
+import MojoSpec.Check.ElaborationStorage
+import MojoSpec.Check.ElaborationBodies
+import MojoSpec.Check.ElaborationTypes
+import MojoSpec.Check.ElaborationFlow
+import MojoSpec.Check.ElaborationFoldedBodies
+import MojoSpec.Check.ElaborationValidation
 import MojoSpec.Elab.Live
 import MojoSpec.Elab.Origins
 import MojoSpec.Elab.Temps
@@ -36,6 +48,7 @@ import MojoSpec.Elab.Operands
 import MojoSpec.Elab.Operations
 import MojoSpec.Elab.Elaborate
 import MojoSpec.Elab.Strip
+import MojoSpec.Elab.Source
 import MojoSpec.Interp.Value
 import MojoSpec.Interp.Machine
 import MojoSpec.Interp.Args
