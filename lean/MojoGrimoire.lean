@@ -1,6 +1,8 @@
 import MojoGrimoire.Check.Ownership
 import MojoGrimoire.Check.Elaboration
 import MojoGrimoire.Check.ElaborationDecl
+import MojoGrimoire.Check.ElaborationFold
+import MojoGrimoire.Check.ElaborationIndex
 import MojoGrimoire.Check.ElaborationStorage
 import MojoGrimoire.Reference
 import MojoGrimoire.Core.Types

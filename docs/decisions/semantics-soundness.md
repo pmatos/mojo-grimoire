@@ -58,6 +58,11 @@ for malformed metadata. The executable checker obtains the same signatures,
 type and copy policies, recursive field graph, and complete struct
 resolution verdict on either side (`DeclPreservation`, #38).
 
+The whole-program diagnostic deciding whether to check folded conditions is
+preserved for every program (`programFolds_elabProgram`), including full-precision
+integers that differ from their fixed-width runtime values. The test that
+schedules the stricter index check is also preserved (`indexedCalls_elabProgram`).
+
 Every storage check uses the same declaration information after elaboration.
 For all initial checker states, explicit destruction, scope exit and function
 exit return the same result and record the same instantiation events. When a
