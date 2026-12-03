@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Statements: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10638408008687970321")
+:::moduleDocs (fingerprint := "15940918734205805889")
 :::
 
 :::readable MojoGrimoire.Check.checkExpr (fingerprint := "17693701935998565066")
@@ -74,7 +74,7 @@ function owns it, as Mojo does; any other returned expression is checked as
 an expression, so a place is copied implicitly.
 :::
 
-:::readable MojoGrimoire.Check.checkPartEnd MojoGrimoire.Check.checkSimple (fingerprint := "6141988565354578108")
+:::readable MojoGrimoire.Check.checkPartEnd MojoGrimoire.Check.checkDrop MojoGrimoire.Check.checkSimple (fingerprint := "14243652845933977728")
 *Rule: statements.* A statement that holds no block is checked so; an
 `if` and a loop are checked by the rule of blocks, in the next section.
 
@@ -166,13 +166,14 @@ an expression, so a place is copied implicitly.
   origin, as the previous section says, and that points into no temporary (`tempOrigin`, #80): it
   is $`\mathsf{escapingReference}` otherwise, and $`\mathsf{notAPlace}`
   when it is a call whose origin argument is itself a temporary (#366);
-* `drop p` transfers $`p` away, and calls the destructor of its struct
-  when it declares one (`dropCall`). Through a reference bound with
-  `ref`, which elaboration drops in place before an assignment through it
-  (#251), it only calls the destructor. A conditional drop marks the
-  owned place as moved even on a path where it was already empty.
-  Before replacement or conditional destruction, `checkPartEnd` checks
-  whether a struct would end partly built (D-0003).
+* `drop p` requires all of $`p` to be initialized. A struct built by
+  assigning all its fields may be destroyed here (#38). A conditional
+  drop also permits an empty slot. Each drop records its destructor call
+  (`dropCall`), checks that the owned place may end, and marks it as
+  moved (`checkDrop`). A strict drop through a reference bound with
+  `ref` records the destructor call for an assignment in place (#251).
+  Before replacement or destruction, `checkPartEnd` checks whether a
+  struct would end partly built (D-0003).
 That the old value may not end is a check of the flow phase's last
 stage, `ends`.
 :::

@@ -160,13 +160,30 @@ def checkInitValue (prog : Program) (t : Ty) (e : Expr) (value : CheckM Ty) : Ch
   typedFirst (valueOwn prog e) do
     misfitFirst e .call t fun r => if r then checkExprAs prog true e else value
 
-/-- The part at `path` must be allowed to end before it is replaced or
-conditionally destroyed. -/
+/-- The part at `path` must be allowed to end before replacement or
+destruction. -/
 def checkPartEnd (prog : Program) (v : VarState) (path : Path) : CheckM Unit := do
   let ts := (if (above path v.touched).isEmpty then [] else [[]]) ++ atOrBelow path v.touched
   if cannotEnd prog (partTy prog v.ty path) (partsWithin path v.uninit) (atOrBelow path v.moved)
       (partsWithin path v.held) ts (atOrBelow path v.pieces) 0 then
     flowThrowAt .ends (CheckError.partiallyDestroyed v.name)
+
+/-- Checks an explicit destruction. A strict drop needs an initialized
+slot, including a struct whose fields were all initialized separately.
+Either drop may only end a part that is legal to destroy. An assignment
+through a bound reference destroys its old target in place and retains
+the reference for the store. -/
+def checkDrop (prog : Program) (p : Place) (ifPresent : Bool) : CheckM Unit := do
+  dropCall prog p
+  let (x, path) := splitPlace p
+  let v ← lookup x
+  if !ifPresent && (v.access matches .alias ..) then return
+  let _ ← placeTy prog p
+  if ← noOwnOrigin p then throw (CheckError.transferFromElement p)
+  unless ifPresent || initialized v.uninit path do flowThrow (CheckError.uninitializedUse p)
+  unless v.access.canChange do throw (CheckError.transferFromBorrowed p)
+  checkPartEnd prog v path
+  markMoved prog p
 
 /-- The type of the value of `return e`: a variable that the function owns
 is moved out, and any other expression is checked as usual. -/
@@ -280,23 +297,8 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
         throw (CheckError.escapingReference sig.name)
     checkExit prog
     modify fun s => { s with live := false }
-  | .dropIfPresent p => do
-    dropCall prog p
-    let _ ← placeTy prog p
-    if ← noOwnOrigin p then throw (CheckError.transferFromElement p)
-    unless (← lookup (splitPlace p).1).access.canChange do
-      throw (CheckError.transferFromBorrowed p)
-    let (x, path) := splitPlace p
-    checkPartEnd prog (← lookup x) path
-    markMoved prog p
-  | .drop p => do
-    dropCall prog p
-    -- Elaboration destroys the value that a reference bound with `ref`
-    -- points to in place, before an assignment through it (#251); this
-    -- phase only records the destructor call, and the reference keeps
-    -- pointing to the place.
-    unless ((← lookup (splitPlace p).1).access matches .alias ..) do
-      let _ ← transferPlace prog p
+  | .dropIfPresent p => checkDrop prog p true
+  | .drop p => checkDrop prog p false
   | .ifElse .. | .whileLoop .. => pure ()
 
 end MojoGrimoire.Check
