@@ -180,6 +180,12 @@ with the compiler.
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarTyping "Scalar expression typing" MojoSpec.Soundness.ScalarTyping (level := 2)}
 
+{includeReadable "." MojoGrimoire.Soundness.ScalarLocals "Executing local declarations and assignments" MojoSpec.Soundness.ScalarLocals (level := 2)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarPrint "Printing scalar arguments" MojoSpec.Soundness.ScalarPrint (level := 2)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarCleanup "Function-exit cleanup of scalar locals" MojoSpec.Soundness.ScalarCleanup (level := 2)}
+
 {includeReadable "." MojoGrimoire.Soundness.Execution "Stateful execution at every budget" MojoSpec.Soundness.Execution (level := 2)}
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarFrame "Scalar local frames" MojoSpec.Soundness.ScalarFrame (level := 2)}
