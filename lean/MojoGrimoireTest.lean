@@ -6,6 +6,9 @@ import MojoGrimoire.Soundness.ScalarOperators
 import MojoGrimoire.Soundness.ScalarElab
 import MojoGrimoire.Soundness.ScalarCheck
 import MojoGrimoire.Soundness.ScalarTyping
+import MojoGrimoire.Soundness.Execution
+import MojoGrimoire.Soundness.ScalarFrame
+import MojoGrimoire.Soundness.ScalarStore
 import MojoGrimoire.Soundness.ReadOnly
 import MojoGrimoire.Soundness.ScalarOperand
 import MojoGrimoire.Soundness.ScalarLogic
