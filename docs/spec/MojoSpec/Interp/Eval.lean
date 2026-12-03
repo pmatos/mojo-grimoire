@@ -16,19 +16,19 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "8832463372256085030")
 :::
 
-The big-step evaluation of elaborated programs.
+The big-step evaluation of programs whose destruction is explicit.
 
 Evaluation goes left to right, as in Mojo: operands, arguments, list
 elements and printed values in order; `MojoGrimoire.Interp.Args` says
 when each is read. A literal of type `Int`, `[e]`, is the value of `e`,
 read into a temporary when passed `ref`. A method callee `S.m` runs the
-method `m` of `S` on its receiver, the first argument (#191); `and` and
+method `m` of `S` on its receiver, the first argument; `and` and
 `or` give the operand that decides (`evalLogic`), and `not` and `truth`
-destroy a temporary once they test it (`testedResult`, #187). Every
+destroy a temporary once they test it (`testedResult`). Every
 function takes fuel, which each step spends: a run that spends it all
 stops with `outOfFuel`, so every run ends, as does one whose calls nest
 too deep (`nested`). The standard library's
-`range`, which only `List[u](…)` takes (#121), gives the list of its
+`range`, which only `List[u](…)` takes, gives the list of its
 `Int`s, whose length the fuel left at the call bounds.
 
 A strict read or destruction requires an initialized value. Conditional
@@ -41,8 +41,8 @@ unit at each step; with none left, the run stops with `outOfFuel`.
 
 - *Destruction.* Destroying a value requires it to be initialized.
   Attempting to destroy an empty place again is stuck. Destruction of a
-  partly built struct is also stuck (R, D-0003). Destroying a struct
-  with a `__deinit__` runs it on the value, and its elaborated body destroys the fields. A struct
+  partly built struct is also stuck (Appendix A). Destroying a struct
+  with a `__deinit__` runs it on the value, and its explicit body destroys the fields. A struct
   without one has its fields destroyed in order, and a list its elements;
   other values need nothing.
 - *Bodies.* A body runs from its parameters until it returns or ends.
@@ -64,7 +64,7 @@ unit at each step; with none left, the run stops with `outOfFuel`.
 - *Places.* A place names a reference: a variable's, then a field or an
   element on the way, whose index is evaluated and checked against the
   list's length; an index into an $`\mathsf{Int}`, its own one element,
-  is checked against 1 and names the $`\mathsf{Int}` (#127);
+  is checked against 1 and names the $`\mathsf{Int}`;
   $`p\,\hat{}` names the reference of $`p`.
 - *Expressions.* Literals are values, and $`[e]_{\mathsf{Int}}` is the value
   of $`e`; a place is read, a transfer takes its value out, leaving its
@@ -73,17 +73,16 @@ unit at each step; with none left, the run stops with `outOfFuel`.
   structs of the same type they give the operand that decides, which its
   `__bool__` tests as a call would pass it, by reference, or a copy to a
   `var self`: a place is copied, and a temporary is
-  moved out when it decides and destroyed when it does not (#191); so on
-  two $`\mathsf{Int}`s or two lists, which `truthOf` tests (#187). A
+  moved out when it decides and destroyed when it does not; so on
+  two $`\mathsf{Int}`s or two lists, which `truthOf` tests. A
   test of the left operand that inference made gives a `var self` a copy
   (`copiedTest`), and destroys a temporary once it is copied. What
   the left operand last uses dies once it is tested, after what the right
   one would have used when the left one decides. A subscript read late on
   the left is read at once, its getter called once, as one of a struct
-  with no setter is; the compiler calls it twice there, a bug (D-0011,
-  #211). The evaluator gives `logicWith` its own functions for these
+  with no setter is; Mojo calls it twice there, which Appendix A lists as a divergence. The evaluator gives `logicWith` its own functions for these
   steps. `not` and $`\mathsf{truth}` read a place in place, and destroy
-  a temporary operand once they test it (`testedResult`, #187).
+  a temporary operand once they test it (`testedResult`).
   The operands of an operator, the elements of a list literal and the
   values printed are evaluated left to right, and those that are places,
   or calls that return a reference, are read after the last one is
@@ -93,7 +92,7 @@ unit at each step; with none left, the run stops with `outOfFuel`.
   the getters of the subscripts read late among their operands before
   they read the others, but the copies into `var` parameters and into
   struct fields of a `@fieldwise_init` construction, which come first
-  (`loadFirst`, #191); a list literal reads its
+  (`loadFirst`); a list literal reads its
   elements in order. The operand of a unary operator, `and` or `or` is
   read at once.
   $`\mathsf{drops}(e; p^*; q^*; r^*)` evaluates $`e`, destroying the
@@ -101,18 +100,17 @@ unit at each step; with none left, the run stops with `outOfFuel`.
   those in $`q^*` once the callee returns, before the temporaries among
   the arguments are destroyed, and those in $`r^*` once $`e` is done,
   but the hidden variables among them made in a call's arguments, which
-  die with its temporaries (`madeBy`, #199); for
-  an operation that is not a call, all three once it is done, in order
-  (#407). $`\mathsf{List}[u](e)` reads its argument as `len` reads its list, and
+  die with its temporaries (`madeBy`); for
+  an operation that is not a call, all three once it is done, in order. $`\mathsf{List}[u](e)` reads its argument as `len` reads its list, and
   is a list of the same elements: values are trees, so this copies each
-  element; a temporary argument is destroyed first (#103).
-  $`\mathsf{List}[u](e^+)` with more arguments, which the checker always
-  rejects, gets stuck. $`\mathsf{range}(e^*)`, which the checker
+  element; a temporary argument is destroyed first.
+  $`\mathsf{List}[u](e^+)` with more arguments, which validation always
+  rejects, gets stuck. $`\mathsf{range}(e^*)`, which validation
   accepts only as the argument of $`\mathsf{List}[u]`, evaluates its
   arguments as `read` arguments of type $`\mathsf{Int}`, read when the
   call is made, and gives the list `rangeList` builds from them, with the
   call's fuel: the end alone counts from 0, and the step is 1 unless a
-  third argument gives it (#121).
+  third argument gives it.
 - *Calls.* A struct with `__init__` is built in a location holding the
   struct with blank fields, passed as `out self`; a `@fieldwise_init` struct from its
   arguments. A function's arguments are evaluated left to right by their
@@ -122,22 +120,21 @@ unit at each step; with none left, the run stops with `outOfFuel`.
   $`\mathsf{Bool}` passed `read`, which is read when the call is made, as
   it is for a `var` parameter, and a literal $`[e]_{\mathsf{Int}}` passed
   to any other parameter is $`e` passed by value, read when the call is
-  made, into a temporary (#103). A literal that supplies a returned reference
+  made, into a temporary. A literal that supplies a returned reference
 uses the same loading order and fills its hidden slot then. A subscript read late is read when the
   call is made, by value or into a temporary; temporaries are
   destroyed after the call, once its caller has destroyed the values in
-  $`q^*` (#407), the last made first, with the hidden variables made in
-  its arguments that die there (`madeBy`, `dropMade`, #199). A temporary that elaboration names,
+  $`q^*`, the last made first, with the hidden variables made in
+  its arguments that die there (`madeBy`, `dropMade`). A temporary that the destruction of values names,
   $`\mathsf{temp}~x := e`, is not one of them: the value of $`e` is moved
   into the hidden variable $`x` (`fillTemp`), which is passed by
-  reference and lives until elaboration drops it (#80). `append` adds a
+  reference and lives until the destruction of values drops it. `append` adds a
   value at the end of a list, `pop()` removes the last element and gives
   it back, failing with $`\mathsf{indexOutOfBounds}` on an empty list,
   `pop(i)` evaluates $`i`, then removes the element at the position $`i`
   names and gives it back, failing with $`\mathsf{indexOutOfBounds}` when
   $`i` is negative or past the last element, and
-  `len` gives the length of a list or an array, 1 for an $`\mathsf{Int}`
-  (#190), and destroys its argument
+  `len` gives the length of a list or an array, 1 for an $`\mathsf{Int}`, and destroys its argument
   when that is neither a place nor a reference that a call returns. A
   method gets its receiver by reference, or a copy for a `var self`; a
   `var self` on $`q\,\hat{}` takes the value of $`q`, leaving its blank
@@ -150,17 +147,17 @@ uses the same loading order and fills its hidden slot then. A subscript read lat
   when it has none, at a new location the function owns. An assignment evaluates the indices of its place,
   outermost first, locating each element once its index is evaluated, so
   that an index out of bounds stops the run before the value is evaluated
-  (`fixIndices`, #205); then it evaluates the value, locates the element
-  again, in the list as the value left it (D-0002), writes it, and
+  (`fixIndices`); then it evaluates the value, locates the element
+  again, in the list as the value left it (Appendix A), writes it, and
   destroys the previous value if the place held one. Into the element of an $`\mathsf{Int}`,
   it locates the $`\mathsf{Int}` and evaluates the index as an operand
   first, then the value, and reads the index last and checks it against 1,
-  as the arguments of `__setitem__` are (#127). Whether the base is an
+  as the arguments of `__setitem__` are. Whether the base is an
   $`\mathsf{Int}` is decided from the place's static type, never from what
   its lists hold. An expression statement destroys its
   result: the value a call returns dies once the values in $`q^*` die,
-  before the call's temporaries, as the one it made last (#199). $`\_ = e` locates a place, and destroys any other value $`e`
-  gives, but a reference that a call returns (`discardWith`, #250).
+  before the call's temporaries, as the one it made last. $`\_ = e` locates a place, and destroys any other value $`e`
+  gives, but a reference that a call returns (`discardWith`).
   `print` writes its arguments separated by spaces (`printLine`). `if` and
   `while` run their blocks in scopes of their own. `return x` of an owned
   variable takes it out. `drop p` takes the value out of $`p` and destroys

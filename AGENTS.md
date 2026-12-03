@@ -166,8 +166,12 @@ commands until it succeeds. Start agents in another worktree with
   `MojoSpecSite.implementationModules` instead.
 - The spec documents the language, not the software. Its prose never
   mentions the compiler, the parser, the checker, the interpreter or the
-  driver, except in Appendix A, "Divergences from the Mojo compiler"
+  driver, except in the introduction's reference version and in Appendix A,
+  "Gaps and divergences"
   ([the rules of its prose](docs/decisions/spec.md#the-spec-documents-the-language)).
+- A PR that fixes or files a conformance gap, or adds a decision-log entry,
+  updates its entry in Appendix A in the same PR
+  ([Appendix A](docs/decisions/spec.md#appendix-a)).
 
 ## File-size budget
 
