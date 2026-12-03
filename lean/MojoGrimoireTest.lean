@@ -5,6 +5,7 @@ import MojoGrimoire.Check.ElaborationDecl
 import MojoGrimoire.Check.ElaborationFold
 import MojoGrimoire.Check.ElaborationIndex
 import MojoGrimoireTest.Check.ElaborationFold
+import MojoGrimoire.Check.ElaborationStorage
 import MojoGrimoire.Core.Source
 import MojoGrimoire.Elab.Source
 import MojoGrimoireTest.Elab.Source

@@ -165,6 +165,8 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.ElaborationIndex "Calls in indices after elaboration" MojoSpec.Check.ElaborationIndex (level := 2)}
 
+{includeReadable "." MojoGrimoire.Check.ElaborationStorage "Storage checks after elaboration" MojoSpec.Check.ElaborationStorage (level := 2)}
+
 # Destruction of values
 
 Mojo destroys each value as soon as possible, right after its last use.
