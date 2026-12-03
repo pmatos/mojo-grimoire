@@ -230,6 +230,8 @@ with the compiler.
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarWriteEffect "Filling an owned scalar cell" MojoSpec.Soundness.ScalarWriteEffect (level := 2)}
 
+{includeReadable "." MojoGrimoire.Soundness.ScalarAssignCheck "Whole scalar assignment" MojoSpec.Soundness.ScalarAssignCheck (level := 2)}
+
 # The parser
 
 The parser reads the text of a `.mojo` file into a program of the core
