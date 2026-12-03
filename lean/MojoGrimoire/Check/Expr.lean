@@ -26,7 +26,6 @@ lacks, no overload that fits or a comparison that does not fit, is
 reported before they are read, as
 `MojoGrimoire.Check.Methods` and `MojoGrimoire.Check.Compare` say. The binary checker owns the ordering of a comparison's misfit
 and the copies of its literals (`MojoGrimoire.Check.Binary`, #338).
-Elaborated temporary expressions fill and release their hidden cells (#38).
 -/
 
 namespace MojoGrimoire.Check
@@ -38,7 +37,9 @@ mutual
 only be printed, which `checkPrint` checks. A call that returns a reference
 gives the value it points to, which is copied implicitly, unless `asRef`
 holds: then the reference itself is bound, by `ref`, and a place is read. -/
-def checkExprAs (prog : Program) (asRef : Bool) : Expr → CheckM Ty
+def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
+    (target : Option Place := none) : CheckM Ty :=
+  match e with
   | .int _ => pure .int
   | .bool _ => pure .bool
   | .str _ => throw CheckError.stringOutsidePrint
@@ -61,10 +62,7 @@ def checkExprAs (prog : Program) (asRef : Bool) : Expr → CheckM Ty
       let locs ← locationArgs prog sig.params args
       let ks ← callOrder (ownArgs prog args) (arityMisfit fit f sig.params.length args.length) locs
         (checkArgs prog fit f sig.params args sig.params.length args.length)
-      recheckArgs prog args ks
-      for q in ← changedArgs prog sig.params args do changePlace prog q
-      instCall prog f
-      refResult prog asRef sig args
+      finishCall prog asRef late f sig args ks
     | .error err =>
       match f, args, err with
       | "len", [e], .unknownFunction _ => lenCall prog args (typeArgs prog args) (match e with
@@ -83,6 +81,7 @@ def checkExprAs (prog : Program) (asRef : Bool) : Expr → CheckM Ty
     let sig ← calledMethodSig prog t m args.length (typeArgs prog args)
     let r ← methodCall prog asRef p t m args sig (ownArgs prog args) fun fit =>
       checkArgs prog fit m sig.params args sig.params.length args.length
+    let _ ← finishGetterLoads prog args true .noneType
     if let .struct s := t then instCall prog (methodCallee s m)
     pure r
   | .unary op a => do
@@ -91,21 +90,21 @@ def checkExprAs (prog : Program) (asRef : Bool) : Expr → CheckM Ty
     if op == .not && builtinTested ta then rejectFolded
     lift (methodUnaryTy prog op a ta)
   | original@(.binary op a b) | original@(.withDrops (.binary op a b) _ _ _) =>
-    checkBinaryTemps prog original fun right =>
-      checkBinary prog op a b (typeArg prog a) (typeArg prog b) (checkExprAs prog · a)
-        (checkExprAs prog · b) (match a with | .list _ es => ownArgs prog es | _ => pure ())
+    checkBinaryTemps prog original fun delayed right =>
+      checkBinary prog op a b (typeArg prog a) (typeArg prog b) (checkExprAs prog · a delayed)
+        (checkExprAs prog · b delayed) (match a with | .list _ es => ownArgs prog es | _ => pure ())
         (fun fit prm => do let _ ← checkArg prog fit (binaryMethod op) prm b) right
   | .list .unknown [] => throw (CheckError.invalidType .unknown)
   | .list .unknown (e :: es) => do
     let lit : CheckM Ty := do
-      let u ← checkExprAs prog false e
+      let u ← checkExprAs prog false e true
       let t := Ty.array u (es.length + 1)
       unless declarableTy prog u do throw (CheckError.invalidType t)
       let k ← mark
       recheckLocs prog ((← firstElemLocs prog e, k) ::
         (← checkArgs prog .call "Array" (es.map fun _ => ⟨.owned, "value", u⟩) es
           es.length es.length))
-      pure t
+      finishGetterLoads prog (e :: es) false t
     typedFirst (do ownArgs prog (e :: es); literalElems prog (e :: es)) (copyLast lit)
   | .list .int [e] => do expect .int (← checkExprAs prog false e); pure .int
   | .list .int es => do
@@ -115,7 +114,7 @@ def checkExprAs (prog : Program) (asRef : Bool) : Expr → CheckM Ty
     let u ← literalElem prog (.init t) t es.length
     recheckLocs prog (← checkArgs prog (.init t) (typeName t)
       (es.map fun _ => ⟨.owned, "value", u⟩) es es.length es.length)
-    pure t
+    finishGetterLoads prog es false t
   | .listInit u [e] => do
     rejectHidden u
     let t ← match e with
@@ -145,9 +144,10 @@ def checkExprAs (prog : Program) (asRef : Bool) : Expr → CheckM Ty
     rejectHidden u
     checkOperands prog args
     throw (CheckError.noMatchingInit (.list u))
-  | .withDrops e pre early post => do endTemps prog (pre ++ early ++ post) (← checkExprAs prog asRef e)
+  | .withDrops e pre early post =>
+    checkCleanup prog e late target pre (early ++ post) (checkExprAs prog asRef e · target)
   | .temp x e => do checkTemp x (← checkExprAs prog asRef e)
-  termination_by e => (sizeOf e, 0)
+  termination_by (sizeOf e, 0)
 
 /-- The type of the argument `e` of `range`, or of an element of one, as
 the compiler types it before it finds the form of `range` that fits. One
@@ -374,7 +374,7 @@ def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) :
         let u ← literalElem prog .call t es.length
         recheckLocs prog (← checkArgs prog .call (typeName t)
           (es.map fun _ => ⟨.owned, "value", u⟩) es es.length es.length)
-        pure t
+        finishGetterLoads prog es false t
     expectArg fit prm.ty t'
     let k ← mark
     pure (← nestedLocs prog (.list t es), k)
@@ -385,7 +385,7 @@ def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) :
       throw (CheckError.invalidConvention callee)
     match ← if passedByValue prm then pure none else locOf prog e with
     | some (os, mq) =>
-      expectArg fit prm.ty (← checkExprAs prog true e)
+      expectArg fit prm.ty (← checkExprAs prog true e true)
       if prm.conv == .mutable && !mq then
         throw (fit.misfit (CheckError.immutablePlace (os.headD (.var callee))))
       pure (os, ← mark)
@@ -396,7 +396,7 @@ def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) :
           unless ← placeMutable p do
             throw (CheckError.transferFromBorrowed p)
         throw (notPlaceError prog fit callee e)
-      resultCopyLast e fit prm.ty (checkExprAs prog · e) (returnsRef prog e)
+      resultCopyLast e fit prm.ty (checkExprAs prog · e true) (returnsRef prog e)
       let k ← mark
       pure (← lateLocs prog e, k)
   termination_by e => (sizeOf e, 3)

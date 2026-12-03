@@ -13,15 +13,14 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Binary operations: readable blocks" =>
 
-:::moduleDocs (fingerprint := "11807973045873164360")
+:::moduleDocs (fingerprint := "17324516143878296824")
 :::
 
-:::readable MojoGrimoire.Check.checkLogicTemps MojoGrimoire.Check.checkBinaryTemps (fingerprint := "3572062550846630101")
-*Rule: temporary cells in logical operands.* The short branch releases
+:::readable MojoGrimoire.Check.checkLogicTemps MojoGrimoire.Check.checkBinaryTemps (fingerprint := "5505753795786029285")
+*Rule: lifetimes in logical operands.* The short branch releases
 the cells due there, except any the skipped right operand would fill.
 The branch that evaluates the right operand releases the cells due before
-it and checks the right operand's own cleanups. A hidden cell may still
-hold a value after the operation if it does on either path. A literal
+it and checks the right operand's own cleanups. The checker combines the possible states of temporary cells and every source slot that a cleanup can end. A literal
 left Boolean selects its known exit state. This also applies when the
 logical operator has no cleanup of its own. For an
 ordinary binary operation the cleanups follow its operands.

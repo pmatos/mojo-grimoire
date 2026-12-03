@@ -1,5 +1,5 @@
 import MojoGrimoire.Check.Logic
-import MojoGrimoire.Check.Exit
+import MojoGrimoire.Check.Ownership
 
 /-!
 The checking of a binary operation, for `MojoGrimoire.Check.checkExprAs`,
@@ -59,19 +59,19 @@ are joined here; the source checker keeps its ordinary operand state. -/
 def checkLogicTemps (prog : Program) (op : BinOp) (lhs rhs : Expr) (pre post : List Place)
     (checkRight : CheckM Ty) : CheckM Ty := do
   let before ← get
-  if pre.isEmpty && post.isEmpty && !before.vars.any (isTempName ·.name) then
-    return ← checkRight
+  let ends := (pre ++ post ++ exprDrops rhs).map (fun p => (splitPlace p).1)
+  if ends.isEmpty && !before.vars.any (isTempName ·.name) then return ← checkRight
   let skipped := tempsIn rhs
-  let _ ← endTemps prog (post.filter (!skipped.contains ·) ++ pre) .noneType
+  let _ ← endDrops prog (post.filter (!skipped.contains ·) ++ pre) .noneType
   let short ← get
   set before
-  let _ ← endTemps prog pre .noneType
+  let _ ← endDrops prog pre .noneType
   let t ← checkRight
   let after ← get
   let possible := match lhs with
     | .bool b => if b == (op == BinOp.or) then short else after
     | _ => joinStates after short
-  let vars := List.zipWith (fun v j => if isTempName v.name then j else v)
+  let vars := List.zipWith (fun v j => if isTempName v.name || ends.contains v.name then j else v)
     after.vars possible.vars
   set { after with vars }
   pure t
@@ -80,14 +80,14 @@ def checkLogicTemps (prog : Program) (op : BinOp) (lhs rhs : Expr) (pre post : L
 operation. An ordinary annotated operation releases its cells on
 completion. The source form has no cells to release. -/
 def checkBinaryTemps (prog : Program) (original : Expr)
-    (check : (CheckM Ty → CheckM Ty) → CheckM Ty) : CheckM Ty := do
+    (check : Bool → (CheckM Ty → CheckM Ty) → CheckM Ty) : CheckM Ty := do
+  let operands (op : BinOp) (a b : Expr) (pre post : List Place) := do
+    if op == .and || op == .or then check false (checkLogicTemps prog op a b pre post)
+    else endDrops prog (pre ++ post) (← finishGetterLoads prog [a, b] true (← check true id))
   match original with
-  | .withDrops (.binary op a b) pre early post =>
-    if op == .and || op == .or then check (checkLogicTemps prog op a b pre (early ++ post))
-    else do endTemps prog (pre ++ early ++ post) (← check id)
-  | .binary op a b =>
-    if op == .and || op == .or then check (checkLogicTemps prog op a b [] []) else check id
-  | _ => check id
+  | .withDrops (.binary op a b) pre early post => operands op a b pre (early ++ post)
+  | .binary op a b => operands op a b [] []
+  | _ => check false id
 
 /-- How the comparison `op` builds its left operand `a`, a literal that
 holds a place whose value is not implicitly copyable (`heldCopy`), when

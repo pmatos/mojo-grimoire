@@ -59,19 +59,6 @@ def checkTemp (x : Name) (t : Ty) : CheckM Ty := do
   setVar { v with uninit := [], moved := [], held := [[]], touched := [], pieces := [] }
   pure t
 
-/-- Ends the hidden temporary cells that an elaborated expression destroys
-before the next expression. Its ordinary destruction sites are recorded
-separately by the instantiation phase. -/
-def endTemps (prog : Program) (ps : List Place) (t : Ty) : CheckM Ty := do
-  for p in ps do
-    if let .var x := p then
-      if isTempName x then
-        let v ← lookup x
-        unless v.access == .owned do throw (CheckError.transferFromBorrowed p)
-        requireInit v p
-        markMoved prog p
-  pure t
-
 /-- The position of the phase `ph` in the order of phases. -/
 def Phase.rank : Phase → Nat
   | .type => 0

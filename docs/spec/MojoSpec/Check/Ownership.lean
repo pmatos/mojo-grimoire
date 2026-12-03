@@ -1,0 +1,35 @@
+import VersoManual
+import MojoGrimoire.Check.Ownership
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Checking explicit ownership operations" =>
+
+:::moduleDocs (fingerprint := "2781175735484425074")
+:::
+
+:::readable MojoGrimoire.Check.checkPartEnd MojoGrimoire.Check.checkDrop (fingerprint := "3325791877431130336")
+A strict destruction of owned storage requires the addressed value to be initialized. A conditional destruction may skip an empty slot. The checker validates the remaining initialized fields and live parts, then marks the destroyed part empty. A standalone drop cannot destroy through an alias. Instantiation records a replacement through a bound reference at its normalized destruction statement.
+:::
+
+:::readable MojoGrimoire.Check.placeDrops MojoGrimoire.Check.exprDrops MojoGrimoire.Check.exprsDrops (fingerprint := "7227425154042297600")
+The destruction sites inside an expression include the sites in indexed places, nested operators and operands. They identify the ordinary variables that can end on just one path of a logical expression.
+:::
+
+:::readable MojoGrimoire.Check.getterHasCleanup MojoGrimoire.Check.gettersHaveCleanup MojoGrimoire.Check.getterOperand (fingerprint := "16236602223352259775")
+A struct subscript that has a getter and a setter is loaded after its operands are evaluated. Its own explicit cleanup and cleanup of getter arguments wait for that load. An ordinary operation needs no additional getter-lifetime check when none of its deferred getters carries cleanup.
+:::
+
+:::readable MojoGrimoire.Check.endDrops MojoGrimoire.Check.readCaptured (fingerprint := "5182382005023547514")
+Every annotated destruction checks the slot it names. A replacement call may destroy its assignment target through a mutable reference exactly once, after checking the value and each possible origin. The reference stays available for the store. A captured place, a filled temporary or the origins of a returned reference must remain available until the pending operand is read.
+:::
+
+:::readable MojoGrimoire.Check.readBorrowingArgs MojoGrimoire.Check.checkPreCall MojoGrimoire.Check.checkCleanup (fingerprint := "15343359292104641514")
+A call loads its arguments, performs its pre-call destruction, and still needs the places it borrows when the callee starts. A by-value argument was already loaded. A borrowed argument cannot overlap the old referent destroyed for an in-place result. Later destructions are checked after the call. A deferred getter carries its entire sequence to its load.
+:::
+
+:::readable MojoGrimoire.Check.checkGetterLoad MojoGrimoire.Check.checkGetterLoads MojoGrimoire.Check.finishGetterLoads MojoGrimoire.Check.finishCall (fingerprint := "1095057901881250366")
+At load each getter reads its saved operands and executes its own destruction. The next operand sees the resulting state. Binary operations, calls and printing load getters before other operands. A literal loads its elements in their original order. Completing a function call also records its changes, destructor events and result origins.
+:::

@@ -1,0 +1,94 @@
+import MojoGrimoire.Check.Elaboration
+import MojoGrimoire.Interp.Run
+import MojoGrimoire.Parse.Subset
+
+/-!
+Direct rechecks of explicit source-visible destruction, including its
+timing around calls and delayed struct subscripts.
+-/
+
+namespace MojoGrimoireTest.Check.Ownership
+
+open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Elab MojoGrimoire.Interp MojoGrimoire.Parse
+
+private def verdict (p : Program) : Option CheckError :=
+  match checkElaborated ⟨p⟩ with
+  | .error r => some r.error
+  | .ok () => none
+
+private def withMain (b : List Stmt) : Program :=
+  { structs := [], funs := [⟨"main", [], .noneType, b, none⟩] }
+
+private def afterDrop (op : BinOp) (left : Expr) : Option CheckError :=
+  verdict (withMain [.decl "x" .int (some (.int 1)), .decl "flag" .bool (some (.bool true)),
+    .discard (.binary op left (.withDrops (.bool true) [] [] [.var "x"])),
+    .print [.place (.var "x")]])
+
+#guard afterDrop .and (.bool false) == none
+#guard afterDrop .and (.bool true) == some (.uninitializedUse (.var "x"))
+#guard afterDrop .or (.bool true) == none
+#guard afterDrop .or (.bool false) == some (.uninitializedUse (.var "x"))
+#guard afterDrop .or (.place (.var "flag")) == some (.uninitializedUse (.var "x"))
+#guard verdict (withMain [.discard (.withDrops (.bool true) [.var "missing"] [] [])]) ==
+  some (.unknownVariable "missing")
+
+private def declarations : Option Program :=
+  (parseSubset ("\n".intercalate [
+    "@fieldwise_init", "struct W(Copyable):", "    var n: Int",
+    "    def __getitem__(self, i: Int) -> Int:", "        return self.n + i",
+    "    def __setitem__(mut self, i: Int, v: Int):", "        self.n = v",
+    "def first(w: W) -> Int:", "    return w.n",
+    "def main():", "    pass"])).toOption
+
+private def w : Place := .var "w"
+private def x : Place := .var "x"
+
+private def getter (p : Place) : Expr :=
+  .call (methodCallee "W" "__getitem__") [.place p, .int 0]
+
+private def printing (args : List Expr) : Option Program := do
+  let p ← declarations
+  let body := [Stmt.decl "w" (.struct "W") (some (.call "W" [.int 1])),
+    .decl "x" (.struct "W") (some (.call "W" [.int 2])), .print args]
+  return { p with funs := p.funs.map fun f => if f.name == "main" then { f with body } else f }
+
+private def rejection (args : List Expr) : Option CheckError := (printing args).bind verdict
+private def endW : Expr := .withDrops (getter w) [] [] [w]
+
+-- Earlier and later ordinary operands load after getters. Another getter
+-- loads in its own position among the getters.
+#guard rejection [endW, getter w] == some (.uninitializedUse w)
+#guard rejection [endW, .place (.field w "n")] == some (.uninitializedUse (.field w "n"))
+#guard rejection [.place (.field w "n"), endW] == some (.uninitializedUse (.field w "n"))
+#guard rejection [.withDrops (getter w) [] [] [], .withDrops (.int 2) [] [] [w]] ==
+  some (.uninitializedUse w)
+#guard rejection [.withDrops (.withDrops (getter w) [] [] []) [] [] [.var "missing"]] ==
+  some (.unknownVariable "missing")
+
+-- A getter or a free function that borrows w still needs it after its
+-- arguments have been loaded. The after-call cleanup is valid.
+#guard rejection [.withDrops (getter w) [w] [] []] == some (.uninitializedUse w)
+#guard rejection [.withDrops (.call "first" [.place w]) [w] [] []] == some (.uninitializedUse w)
+#guard (printing [endW, getter x]).any fun p =>
+  (verdict p).isNone && runMain p 1000 == .finished ["1 2"]
+#guard (printing [.withDrops (.call "first" [.place w]) [] [] [w]]).any fun p =>
+  (verdict p).isNone && runMain p 1000 == .finished ["1"]
+
+-- Only the assignment's own reference can end the old target of a call
+-- building in place. The reference stays live for the store.
+private def viaRef (b : List Stmt) : Option Program := do
+  let p ← declarations
+  let body := [Stmt.decl "w" (.struct "W") (some (.call "W" [.int 1])),
+    .refDecl "r" (.place w)] ++ b
+  return { p with funs := p.funs.map fun f => if f.name == "main" then { f with body } else f }
+
+private def r : Place := .var "r"
+private def build (pre : List Place) := Expr.withDrops (.call "W" [.int 3]) pre [] []
+
+#guard (viaRef [.assign r (build [r]), .print [.place (.field w "n")]]).any fun p =>
+  (verdict p).isNone && runMain p 1000 == .finished ["3"]
+#guard (viaRef [.assign r (build [r, r])]).bind verdict == some (.transferFromElement r)
+#guard (viaRef [.discard (build [r])]).bind verdict == some (.transferFromElement r)
+#guard (viaRef [.drop r]).bind verdict == some (.transferFromElement r)
+
+end MojoGrimoireTest.Check.Ownership

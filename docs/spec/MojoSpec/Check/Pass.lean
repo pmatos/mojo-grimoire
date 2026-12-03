@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Checking helpers: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10696890575309539510")
+:::moduleDocs (fingerprint := "18106593089296714507")
 :::
 
 :::readable MojoGrimoire.Check.Below (fingerprint := "7155315382040988747")
@@ -29,12 +29,10 @@ expressions they check, so that the checker's recursion still ends (#96).
 the checker, and `expect` rejects a type other than the one expected.
 :::
 
-:::readable MojoGrimoire.Check.checkTemp MojoGrimoire.Check.endTemps (fingerprint := "14346556423111105549")
+:::readable MojoGrimoire.Check.checkTemp (fingerprint := "14045333806490787148")
 *Rule: a temporary origin cell.* Filling a hidden cell requires owned
 storage of the value's type and, in the flow check, an empty cell. The
-fill initializes the whole value. An explicit expression cleanup of a
-hidden cell requires a live owned value and leaves its storage empty.
-The instantiation pass records ordinary destructor calls separately.
+fill initializes the whole value.
 :::
 
 :::readable MojoGrimoire.Check.requireMutable (fingerprint := "3665794792439843375")
@@ -99,7 +97,7 @@ part 11), so that its misfit comes first, and the copy only when it fits
 (`misfitFirst`), as an initial value is checked.
 :::
 
-:::readable MojoGrimoire.Check.rejectIntElem MojoGrimoire.Check.rejectIntElemArg MojoGrimoire.Check.plainIndices (fingerprint := "8304465280101887787")
+:::readable MojoGrimoire.Check.rejectIntElem MojoGrimoire.Check.rejectIntElemArg MojoGrimoire.Check.plainIndices (fingerprint := "8867156369397688135")
 *Rule: the element of an $`\mathsf{Int}` where the model cannot follow
 the compiler.* A place through the element of an $`\mathsf{Int}` is
 rejected there as $`\mathsf{notAList}`, as before #127, once its indices
