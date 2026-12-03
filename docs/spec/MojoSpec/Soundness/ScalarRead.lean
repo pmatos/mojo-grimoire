@@ -22,5 +22,5 @@ At every budget, evaluating an integer or Boolean literal gives its own scalar v
 :::
 
 :::readable MojoGrimoire.Soundness.readScalarSlot MojoGrimoire.Soundness.readVariable (fingerprint := "8668591392596542848")
-The executable strict read of a scalar slot returns the value it contains. In an agreeing frame, evaluating a live scalar variable that the checker knows to be initialized returns a scalar of its checked type or exhausts a budget.
+The executable strict read of a scalar slot returns the value it contains. In an agreeing frame, evaluating a live scalar variable that validation knows to be initialized returns a scalar of its checked type or exhausts a budget.
 :::

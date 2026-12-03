@@ -22,17 +22,17 @@ A reference bound with `ref r = e` points into the slots of the place `e`,
 or, when `e` calls a function or a method that returns a reference, into
 the slots of the arguments passed to the parameters its origin names, the
 receiver of a method among them; an argument that is such a call points
-into the slots of its own origin arguments. Elaboration counts
+into the slots of its own origin arguments. The destruction of values counts
 every use of `r` as a use of those slots, so that the values a reference
 may point into live as long as it is used: Mojo extends their lifetimes to
 the reference's last use.
 
-To find the signature of the method a call names, elaboration needs the
+To find the signature of the method a call names, the destruction of values needs the
 type of the receiver. It follows the types of the variables declared so far, which a
-body that the checker accepts gives.
+body that validation accepts gives.
 
 :::readable MojoGrimoire.Elab.TyEnv MojoGrimoire.Elab.placeTyOf MojoGrimoire.Elab.refCallee (fingerprint := "3525748478440810171")
-*Definition: callees.* Elaboration follows the types of the variables
+*Definition: callees.* The destruction of values follows the types of the variables
 declared so far, to find the type of a place, $`p\,\hat{}` having the
 type of $`p`, and so the signature of the method a call names. A call's signature, that of a function, of a
 struct's construction or of a method, comes with its arguments, the
@@ -90,7 +90,7 @@ convention, so a `@fieldwise_init` struct takes its fields by value,
 `append` its list by reference and its element by value, and `pop` its
 list by reference and its index by value. `len`, which has no signature,
 takes its list by reference, and the standard library's `range` its
-$`\mathsf{Int}`s by value (#121). A method's receiver is passed by value only
+$`\mathsf{Int}`s by value. A method's receiver is passed by value only
 to a `var self`; the receiver's type, from the variables declared so far,
 gives the method.
 :::
