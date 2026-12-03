@@ -216,6 +216,12 @@ with the compiler.
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarPrintCheck "Checking the arguments of print" MojoSpec.Soundness.ScalarPrintCheck (level := 2)}
 
+{includeReadable "." MojoGrimoire.Soundness.ScalarWrites "Assignments to outer scalar locals" MojoSpec.Soundness.ScalarWrites (level := 2)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarWritesJoin "Effects of branches and repeated loop checks" MojoSpec.Soundness.ScalarWritesJoin (level := 2)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarLoopCheck "Checking scalar loop backedges" MojoSpec.Soundness.ScalarLoopCheck (level := 2)}
+
 # The parser
 
 The parser reads the text of a `.mojo` file into a program of the core

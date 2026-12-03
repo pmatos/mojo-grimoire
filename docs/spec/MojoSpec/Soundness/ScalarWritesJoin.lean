@@ -1,0 +1,19 @@
+import VersoManual
+import MojoGrimoire.Soundness.ScalarWritesJoin
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Effects of branches and repeated loop checks" =>
+
+:::moduleDocs (fingerprint := "4161692378563110064")
+:::
+
+:::readable MojoGrimoire.Soundness.ScalarChanges.branches MojoGrimoire.Soundness.ScalarChanges.head (fingerprint := "11192674577083028578")
+The branch join records the union of possible assignments on each side. The loop head combines the incoming state with the state after one trip through its body.
+:::
+
+:::readable MojoGrimoire.Soundness.ScalarChanges.backedge MojoGrimoire.Soundness.ScalarChanges.repeat (fingerprint := "3338823937103628177")
+Checking the same loop body twice introduces no additional potentially occupied outer variable on the second check. A body exit from the second check satisfies the initialization facts at the head, so the next iteration can start there.
+:::

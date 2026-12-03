@@ -25,6 +25,9 @@ import MojoGrimoire.Soundness.ScalarUnaryCheck
 import MojoGrimoire.Soundness.ScalarBinaryOperands
 import MojoGrimoire.Soundness.ScalarCheckExpr
 import MojoGrimoire.Soundness.ScalarStmtExpr
+import MojoGrimoire.Soundness.ScalarWrites
+import MojoGrimoire.Soundness.ScalarWritesJoin
+import MojoGrimoire.Soundness.ScalarLoopCheck
 import MojoGrimoire.Soundness.ScalarDeclCheck
 import MojoGrimoire.Soundness.ScalarPrintCheck
 import MojoGrimoire
