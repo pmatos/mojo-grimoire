@@ -34,7 +34,13 @@ their convention: `imm` and `mut` are one kind, `var` and `deinit` one
 other, and `ref` a third. Names and results are not compared: a match is
 "redefinition of function … with identical signature", or "cannot
 overload on return type" or "on argument conventions", which keeps the
-checker's error. Where an `out` parameter is involved, the compiler
+checker's error. An `__init__` that repeats the synthesized initializer
+of a `@fieldwise_init` struct is rejected too, with "'S' has an explicitly
+declared fieldwise initializer", and keeps the checker's `duplicate`, by
+a rule of its own (`MojoGrimoire.Check.repeatsFieldwise`, #449). An
+`__init__` that is an overload of the synthesized one is not excluded yet:
+the parser keeps the last `__init__` alone, in place of the synthesized
+one (#417). Where an `out` parameter is involved, the compiler
 accepts some matches, by rules not yet settled (#417), and they keep the
 checker's error too. A free `main` takes no overloads, nor a destructor, a
 name that is also a struct's, a field's of the method's struct, or a
@@ -278,9 +284,27 @@ def Declared.valid (prog : Program) (d : Declared) : Bool :=
     (MojoGrimoire.Check.checkOrigin d.decl (Thunk.pure false) matches .ok _) &&
     (d.owner.isNone || (MojoGrimoire.Check.operatorMisfit d.decl).isNone)
 
+/-- The struct of the program `prog` whose `__init__` the declaration `d`
+is, when that struct is `@fieldwise_init` (#449). -/
+def Declared.fieldwiseOf (prog : Program) (d : Declared) : Option StructDecl :=
+  match d.owner with
+  | some s =>
+    if d.decl.name == "__init__" then
+      (MojoGrimoire.Check.findStruct prog s).filter (·.fieldwiseInit)
+    else none
+  | none => none
+
+/-- Whether the declaration `d`, an initializer of the `@fieldwise_init`
+struct `sd`, repeats the synthesized one, with `Self` replaced by its
+struct (`MojoGrimoire.Check.repeatsFieldwise`). -/
+def Declared.repeatsFieldwise (sd : StructDecl) (d : Declared) : Bool :=
+  MojoGrimoire.Check.repeatsFieldwise sd
+    { d.decl with params := d.decl.params.map fun p => { p with ty := d.ty p.ty } }
+
 /-- Whether the declarations `ds` of the name of `d`, in its scope, are
 overloads that the compiler takes, in the program `prog`: each is valid
-(`Declared.valid`), no two have one signature, and the name is no free
+(`Declared.valid`), no two have one signature, none repeats the
+initializer that `@fieldwise_init` synthesizes, and the name is no free
 `main`, no struct's, no destructor's and no field's of the method's struct,
 which no struct of the program declares twice. -/
 def overloads (prog : Program) (d : Declared) (ds : List Declared) : Bool :=
@@ -290,7 +314,8 @@ def overloads (prog : Program) (d : Declared) (ds : List Declared) : Bool :=
     | some s => f == "__deinit__" || f == "__del__" ||
       (prog.structs.filter (·.name == s)).length > 1 ||
       ((MojoGrimoire.Check.findStruct prog s).bind (MojoGrimoire.Check.fieldTy · f)).isSome
-  !clash && ds.all (·.valid prog) && decide (ds.map (·.signature)).Nodup
+  let repeated := (d.fieldwiseOf prog).any fun sd => ds.any (·.repeatsFieldwise sd)
+  !clash && !repeated && ds.all (·.valid prog) && decide (ds.map (·.signature)).Nodup
 
 /-- The first overload of the program `prog`, in the order of its file:
 the declaration, after those `seen`, that repeats a name of the

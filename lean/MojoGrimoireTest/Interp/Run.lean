@@ -22,12 +22,12 @@ private def say (s : String) : Stmt := .print [.str s]
 def __deinit__(deinit self): print("drop", self.id)` -/
 private def resDecl : StructDecl :=
   ⟨"Res", [("id", .int)], .none, true, none,
-    some [.print [.str "drop", .place (fld "self" "id")]], []⟩
+    some [.print [.str "drop", .place (fld "self" "id")]], [], []⟩
 
 /-- `@fieldwise_init struct Pair: var a: Res; var b: Res`, with the
 destructor body `deinit` when it is given. -/
 private def pairDecl (deinit : Option (List Stmt)) : StructDecl :=
-  ⟨"Pair", [("a", res), ("b", res)], .none, true, none, deinit, []⟩
+  ⟨"Pair", [("a", res), ("b", res)], .none, true, none, deinit, [], []⟩
 
 /-- `struct Counter: var count: Int; def __init__(out self, start: Int):
 self.count = start; def get(self) -> Int: return self.count` -/
@@ -36,7 +36,7 @@ private def counterDecl : StructDecl :=
     some ⟨"__init__", [⟨.out, "self", .struct "Counter"⟩, ⟨.read, "start", .int⟩], .noneType,
       [.assign (fld "self" "count") (use "start")], none⟩, none,
     [⟨"get", [⟨.read, "self", .struct "Counter"⟩], .int,
-      [.ret (some (.place (fld "self" "count")))], none⟩]⟩
+      [.ret (some (.place (fld "self" "count")))], none⟩], []⟩
 
 private def lib : List FunDecl :=
   [⟨"show", [⟨.read, "r", res⟩], .noneType, [.print [.place (fld "r" "id")]], none⟩,

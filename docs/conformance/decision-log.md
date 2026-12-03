@@ -96,31 +96,24 @@ Each move of the Mojo pin gets an entry below.
   `field_by_field_unset_destroyed.mojo` on, and
   `rejected/field_by_field_move_all_one_path.mojo`, all listed on
   [the detail page](decision-log-d0003.md#programs).
-- Compiler: a variable of struct type declared without a value, whose
-  fields are then assigned one by one, is destroyed whole even when some
-  fields were never assigned: the compiler runs the destructor of each
-  such field on whatever memory it holds. It rejects the same shapes when
-  a field was moved out rather than never assigned: "field 'd.a' destroyed
-  out of the middle of a value, preventing the overall value from being
-  destroyed". Every shape probed is on
-  [the detail page](decision-log-d0003.md#compiler).
+- Compiler: a struct variable whose fields are assigned one by one is
+  destroyed whole even when some were never assigned, running their
+  destructors on whatever memory they hold; it rejects the same shapes
+  when a field was moved out instead
+  ([detail](decision-log-d0003.md#compiler)).
 - Model: rejects as `partiallyDestroyed` a variable, or a part assigned
   whole, that may end with a field never assigned or moved out while it
   may hold another, on some path
   ([detail](decision-log-d0003.md#model)).
 - Classification: compiler bug, ruled by the human on 2026-11-17 (#51).
-  The fixed behaviour is R, ruled by the human on 2026-11-19 (#51): a
-  variable that ends with only some of its fields set is rejected, however
-  it got there, as the compiler already does for a field moved out. **R is
-  provisional** until the human has discussed it with Modular's engineers;
-  if that changes the semantics, the model changes to match.
-- Decision and rationale: the model does what the fixed compiler would do,
-  and the fixed compiler applies its rule for a field moved out to a field
-  never assigned, at a join of paths too. R replaces the 2026-11-17
-  behaviour, which destroyed only the fields assigned and so matched
-  neither the compiler nor R. The evidence for the cases that R's sentence
-  does not spell out is on
-  [the detail page](decision-log-d0003.md#evidence-for-r).
+  The fixed behaviour is R, ruled on 2026-11-19 (#51): a variable that
+  ends with only some of its fields set is rejected, however it got there,
+  as the compiler already does for a field moved out. **R is
+  provisional** until the human has discussed it with Modular.
+- Decision and rationale: the fixed compiler applies its rule for a field
+  moved out to a field never assigned, at a join of paths too. R replaces
+  the 2026-11-17 behaviour, which matched neither the compiler nor R
+  ([evidence](decision-log-d0003.md#evidence-for-r)).
 - Upstream report: not filed; [the draft](compiler-bugs/d0003.json)
   awaits the human.
 
@@ -195,20 +188,9 @@ Each move of the Mojo pin gets an entry below.
 - Classification: n/a, a pin is not a disagreement
 - Decision and rationale: the human ruled on 2026-11-19 that the reference
   is the latest nightly, pinned as the wheel `mojo==1.3.0.dev2026111905`
-  from Modular's nightly index and checked by sha256 (#160).
-  `scripts/install-mojo.sh` replaces `scripts/build-mojo.sh`: it installs
-  the wheel outside the repository and refuses it unless the wheels of the
-  driver, `mojo` (`8fe3eaa6…`), the compiler, `mojo_compiler`
-  (`55270afc…`), and the standard library, `mojo_compiler_mojo_libs`
-  (`80df184f…`), have their pinned sha256. Every suite program was
-  recorded again from the nightly. Against the results of 1.2.0, only
-  five changed outcome, all departures that the nightly fixes: D-0005's
-  three programs, which it now rejects, and two of D-0004's, which it now
-  compiles. One program changed against the model,
-  `basics/int_literal_left_comparison`, until then in `rejected/`: the
-  nightly reads a literal `[e]` on the left of a comparison with an `Int`
-  as an `Int`, and the model follows it. D-0002, D-0003 and D-0006
-  reproduce unchanged.
+  from Modular's nightly index and checked by sha256 (#160). Every suite
+  program was recorded again from it; what changed, and how the wheels
+  are checked, is on [the detail page](decision-log-d0007.md).
 
 ### D-0008: a range whose start and end lie 2^63 apart aborts (provisional)
 
@@ -370,3 +352,22 @@ Each move of the Mojo pin gets an entry below.
   ([evidence](decision-log-d0015.md#evidence)). The model did so already.
 - Upstream report: not filed; the approved draft is in
   [compiler-bugs/d0015.json](compiler-bugs/d0015.json), for the human.
+
+### D-0016: a `@fieldwise_init` struct whose `__init__` takes a `mut` field crashes the compiler (provisional)
+
+- Date: 2026-12-02
+- Mojo release and commit: nightly 1.3.0.dev2026111905 (D-0007)
+- Program: none in the suite; the reproducer and its variants are on
+  [the detail page](decision-log-d0016.md#programs), and `#guard` tests
+  in `lean/MojoGrimoireTest/Parse/FieldwiseRepeat.lean` pin them.
+- Compiler: crashes, "Crash resolving decl body", when the explicit
+  `__init__` repeats the fields' types with `mut`, and every field is an
+  `Int`, a `Bool` or `None` ([detail](decision-log-d0016.md#compiler)).
+- Model: rejects it as `duplicate`.
+- Classification: compiler bug, ruled by the human on 2026-12-02 (#423),
+  provisional.
+- Decision and rationale: the fixed compiler reports "'S' has an
+  explicitly declared fieldwise initializer", as the pin does for `imm`
+  and `var` ([evidence](decision-log-d0016.md#evidence)).
+- Upstream report: not filed; the approved draft is in
+  [compiler-bugs/d0016.json](compiler-bugs/d0016.json), for the human.

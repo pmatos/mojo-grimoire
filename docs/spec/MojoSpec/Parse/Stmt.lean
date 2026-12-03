@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Statements and declarations: readable blocks" =>
 
-:::moduleDocs (fingerprint := "17765975223697739108")
+:::moduleDocs (fingerprint := "9966314369977518689")
 :::
 
 :::readable MojoGrimoire.Parse.augOps MojoGrimoire.Parse.augCallee MojoGrimoire.Parse.exprStmt (fingerprint := "8100351847032375515")
@@ -82,7 +82,7 @@ statements of its body start, and with the struct it belongs to and the
 line of its `def`, for the check of overloads (#408).
 :::
 
-:::readable MojoGrimoire.Parse.conformances MojoGrimoire.Parse.PState.deinitScope MojoGrimoire.Parse.members MojoGrimoire.Parse.structDecl (fingerprint := "12675118583196851241")
+:::readable MojoGrimoire.Parse.conformances MojoGrimoire.Parse.PState.deinitScope MojoGrimoire.Parse.members MojoGrimoire.Parse.structDecl (fingerprint := "14980571079226378480")
 *Definition: structs.*
 
 $$`\begin{array}{lcl}
@@ -95,7 +95,8 @@ implicitly, and so `TrivialRegisterPassable`, which implies it (#164);
 `Copyable` explicitly; and otherwise not at all. Other conformances, such
 as `Movable`, are read and ignored. Parentheses after
 the name hold at least one conformance. The method `__init__` is the
-initializer and the body of `__deinit__` is the destructor; every other
+initializer, the last one declared, with the ones before it kept apart,
+and the body of `__deinit__` is the destructor; every other
 function is a method. The destructor is recorded with `self` alone as its
 parameter (`deinitScope`), the scope in which the later passes check it.
 The parser also gives the order of the members in the source: each field

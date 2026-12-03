@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Programs: readable blocks" =>
 
-:::moduleDocs (fingerprint := "12488727161810794806")
+:::moduleDocs (fingerprint := "9620805079177117047")
 :::
 
 :::readable MojoGrimoire.Check.paramState (fingerprint := "17933977108324489146")
@@ -52,7 +52,7 @@ return; the flow phase reports it first. The body also gives what the
 instantiation phase records in it (`InstEvent`).
 :::
 
-:::readable MojoGrimoire.Check.checkMethodShape MojoGrimoire.Check.checkInitShape MojoGrimoire.Check.resolvesBefore (pin := MojoGrimoire.Check.resolvedBefore) (fingerprint := "10362085775964543464")
+:::readable MojoGrimoire.Check.checkMethodShape MojoGrimoire.Check.checkInitShape MojoGrimoire.Check.resolvesBefore (pin := MojoGrimoire.Check.resolvedBefore) (fingerprint := "13007577677051937906")
 *Rule: what may resolve before a signature.* The shape of a method's and an
 initializer's parameters is checked on its own. A function resolves
 cleanly before its origin when no declaration that the compiler may resolve
@@ -83,11 +83,14 @@ reported instead (#231). An initializer's first parameter is
 Each is checked in the phase it is given.
 :::
 
-:::readable MojoGrimoire.Check.checkFieldDecls MojoGrimoire.Check.containerStruct MojoGrimoire.Check.nestedContainer MojoGrimoire.Check.declaresDestructor MojoGrimoire.Check.resolveStruct (fingerprint := "11213035927156677330")
+:::readable MojoGrimoire.Check.checkFieldDecls MojoGrimoire.Check.containerStruct MojoGrimoire.Check.nestedContainer MojoGrimoire.Check.resolveStruct (fingerprint := "11397188635827698213")
 *Rule: struct declarations.* A struct's declaration is resolved at its
 place in the source, or earlier, when a struct resolved before it reaches
 it (#358). Its fields have distinct names, no method has a field's name,
-and its fields declarable types. Then, field by field, a field that is a
+and its fields declarable types. Then no initializer of a
+`@fieldwise_init` struct repeats the one it synthesizes
+(`repeatedFieldwise`), `duplicate`, as the compiler reports "'S' has an
+explicitly declared fieldwise initializer" here (#449). Then, field by field, a field that is a
 list or an array of a struct, at any depth, resolves that struct now if
 it is not resolved yet. A struct that declares no `__deinit__`, nor a
 method `__del__`, the destructor's older name, gets one synthesized,

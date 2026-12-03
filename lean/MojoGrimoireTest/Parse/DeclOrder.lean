@@ -69,7 +69,7 @@ private def mixed : List String := [
 -- its structs, then its functions.
 private def counter : StructDecl :=
   ⟨"C", [("a", .int), ("b", .int)], .none, false, some ⟨"__init__", [], .noneType, [], none⟩,
-    some [], [⟨"m", [], .noneType, [], none⟩]⟩
+    some [], [⟨"m", [], .noneType, [], none⟩], []⟩
 
 #guard ({ structs := [counter], funs := [⟨"f", [], .noneType, [], none⟩, ⟨"main", [], .noneType, [], none⟩] } :
     Program).declOrder ==

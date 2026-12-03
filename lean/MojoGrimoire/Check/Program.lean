@@ -5,7 +5,8 @@ import MojoGrimoire.Check.Resolve
 The checking of whole programs: their declarations, and the body of every
 function, method, initializer and destructor.
 
-A program is accepted when its names are declared once, its types are
+A program is accepted when its names are declared once, no initializer
+of a `@fieldwise_init` struct repeats the one it synthesizes, its types are
 those it declares, no struct lies on a cycle of fields that the fixed compiler
 rejects, every function and method has parameters of the conventions its
 kind allows, every operator method that inference calls takes as many
@@ -101,7 +102,7 @@ type where the compiler takes the program's struct (#452). -/
 def resolvesBefore (prog : Program) (f : Option Name × Name) : Bool :=
   let (funs, structs, methods) := resolvedBefore prog f
   !prog.structs.any (fun sd => ("List" :: preludeNames).contains sd.name) &&
-  !structs.any (fun sd => sd.deinit.isNone && (findMethod sd "__del__").isNone &&
+  !structs.any (fun sd => !declaresDestructor sd &&
       sd.fields.any fun (_, t) => t matches .array .. && rejectedCycle prog sd.name t) &&
   funs.all (fun fd => ok do checkConventions fd.name fd.params; checkSignature prog fd; origin fd) &&
     structs.all (fun sd => ok (checkFieldDecls prog sd) &&
@@ -189,21 +190,16 @@ def nestedContainer : Ty → Bool
   | .list (.list _) | .list (.array _ _) | .array (.list _) _ | .array (.array _ _) _ => true
   | _ => false
 
-/-- Whether the struct `sd` declares its own destructor: a `__deinit__`, or
-a method `__del__`, the destructor's older name, which the pin takes as one
-when it resolves the struct. Only `resolveStruct` asks it yet; the
-destructor that the flow and instantiation phases call, and `__del__`
-itself, are #364's. -/
-def declaresDestructor (sd : StructDecl) : Bool :=
-  sd.deinit.isSome || (findMethod sd "__del__").isSome
-
 /-- Resolves the declaration of the struct `s`, as the compiler's first
 pass does at its place in the source, or earlier, when a struct resolved
 before it reaches it (#358). `started` holds the structs resolved or being
 resolved, and `stack` those being resolved, innermost first. It gives
 `started` with the structs resolved.
 
-The struct's fields are checked first (`checkFieldDecls`). Then, field by
+The struct's fields are checked first (`checkFieldDecls`), then that no
+initializer repeats the one that `@fieldwise_init` synthesizes
+(`repeatedFieldwise`, #449), which the compiler reports here too, even when
+another struct resolves this one early. Then, field by
 field, a field that is a list or an array of a struct leads to that
 struct, which is resolved now if it is not yet. A struct that declares no
 destructor (`declaresDestructor`) gets one synthesized, which needs each
@@ -226,6 +222,7 @@ def resolveStruct (prog : Program) :
     | none => pure started
     | some sd => do
       (checkFieldDecls prog sd).mapError (⟨s, ·⟩)
+      if repeatedFieldwise sd then throw ⟨s, .duplicate "__init__"⟩
       let synthesized := !declaresDestructor sd
       let mut started := s :: started
       for (_, t) in sd.fields do

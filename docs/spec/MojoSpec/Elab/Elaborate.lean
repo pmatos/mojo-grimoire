@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "ASAP elaboration: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15008452032046245482")
+:::moduleDocs (fingerprint := "5643152972630107091")
 :::
 
 :::readable MojoGrimoire.Elab.elabPrintOps MojoGrimoire.Elab.elabPrintArgs (fingerprint := "17802690047684658857")
@@ -154,7 +154,7 @@ other one right after its own last use, as the compiler does. The body's
 temporaries are named as in a function.
 :::
 
-:::readable MojoGrimoire.Elab.elabStruct MojoGrimoire.Elab.elabProgram (fingerprint := "9827350811176813833")
+:::readable MojoGrimoire.Elab.elabStruct MojoGrimoire.Elab.elabProgram (fingerprint := "6862667628672580624")
 *Definition: programs.* A program is elaborated function by function:
-every function, initializer, method and destructor.
+every function, initializer, method and destructor. The initializers a struct declares before its last (`replacedInits`) are left as parsed: nothing runs them.
 :::

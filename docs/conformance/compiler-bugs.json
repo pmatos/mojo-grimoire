@@ -167,6 +167,13 @@
       "title": "a while loop whose test reads a field of a value that the body reassigns destroys each new value twice",
       "suite_programs": [],
       "entry": "compiler-bugs/d0015.json"
+    },
+    {
+      "decision_log": "D-0016",
+      "issue": 423,
+      "title": "a @fieldwise_init struct whose explicit __init__ takes a mut argument of the field's type crashes the compiler",
+      "suite_programs": [],
+      "entry": "compiler-bugs/d0016.json"
     }
   ]
 }
