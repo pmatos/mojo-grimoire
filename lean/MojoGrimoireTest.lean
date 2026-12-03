@@ -6,6 +6,9 @@ import MojoGrimoire.Soundness.ScalarOperators
 import MojoGrimoire.Soundness.ScalarElab
 import MojoGrimoire.Soundness.ScalarCheck
 import MojoGrimoire.Soundness.ScalarTyping
+import MojoGrimoire.Soundness.CheckerReads
+import MojoGrimoire.Soundness.ScalarCheckOperand
+import MojoGrimoire.Soundness.ScalarUnaryCheck
 import MojoGrimoire
 import MojoGrimoire.Check.Resolve
 import MojoGrimoireTest.Axioms
