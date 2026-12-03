@@ -61,12 +61,11 @@ def requireTransferable (prog : Program) (p : Place) : CheckM Ty := do
     throw (CheckError.transferFromBorrowed p)
   pure t
 
-/-- Transfers the value out of the place `p`, Mojo's `p^`, which leaves `p`
+/-- Records that the value was taken out of the place `p`, leaving it
 uninitialized and holding nothing, with no pieces. It is recorded as moved,
 and a part held whole above it as touched. In Mojo, `p^` of an `Int` or a
 `Bool` is the place `p`, which inference puts in its stead. -/
-def transferPlace (prog : Program) (p : Place) : CheckM Ty := do
-  let t ← requireTransferable prog p
+def markMoved (prog : Program) (p : Place) : CheckM Unit := do
   let (x, path) := splitPlace p
   let v ← lookup x
   setVar { v with uninit := uninitialize v.uninit path, moved := path :: v.moved,
@@ -74,6 +73,11 @@ def transferPlace (prog : Program) (p : Place) : CheckM Ty := do
                   touched := union (v.touched.filter fun c =>
                       (c == path && !path.isEmpty) || !path.isPrefixOf c) (above path v.held),
                   pieces := v.pieces.filter (!path.isPrefixOf ·) }
+
+/-- A transfer requires a live value and marks its storage as moved. -/
+def transferPlace (prog : Program) (p : Place) : CheckM Ty := do
+  let t ← requireTransferable prog p
+  markMoved prog p
   pure t
 
 end MojoGrimoire.Check

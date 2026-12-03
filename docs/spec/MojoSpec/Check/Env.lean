@@ -13,13 +13,14 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The program's tables: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3963482736046098207")
+:::moduleDocs (fingerprint := "2748366111034608850")
 :::
 
-:::readable MojoGrimoire.Check.findStruct MojoGrimoire.Check.findFun MojoGrimoire.Check.fieldTy MojoGrimoire.Check.findMethod MojoGrimoire.Check.fieldOf MojoGrimoire.Check.fieldNames (fingerprint := "11437027075255243405")
+:::readable MojoGrimoire.Check.findStruct MojoGrimoire.Check.findFun MojoGrimoire.Check.fieldTy MojoGrimoire.Check.findMethod MojoGrimoire.Check.declaresDestructor MojoGrimoire.Check.fieldOf MojoGrimoire.Check.fieldNames (fingerprint := "875885721924815740")
 *Definition: lookups.* The checker finds a struct or a function of the
 program by its name, the first one declared with that name, and a field or
-method of a struct by its name. `fieldOf` gives the type of the field
+method of a struct by its name. A struct declares a destructor if it has
+a `__deinit__` or a method named `__del__`. `fieldOf` gives the type of the field
 $`f` of a value of type $`t`. Only a struct has fields: when $`t` is
 any other type, or a struct with no field $`f`, $`f` is an unknown
 attribute of the type, named with the type's name; an unknown struct is

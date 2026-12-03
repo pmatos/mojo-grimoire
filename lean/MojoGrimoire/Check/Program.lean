@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.Block
+import MojoGrimoire.Check.Resolve
 
 /-!
 The checking of whole programs: their declarations, and the body of every
@@ -51,70 +52,11 @@ def checkSignature (prog : Program) (fd : FunDecl) : Except CheckError Unit := d
     unless validTy prog prm.ty do throw (typeError prm.ty)
   unless fd.result == .noneType || validTy prog fd.result do throw (typeError fd.result)
 
-/-- Checks the body of the function `fd`: its parameters and result must
-have declarable types, its origin must name parameters passed as locations,
-and the body must be accepted. It is checked in the phase `phase`, and in
-the flow phase up to the stage `stage`, with every temporary origin
-argument in a place's index rejected when `strict` holds (`strictIndices`),
-and the test of an `Int` or a list when `folds` does (`State.folds`).
-When the body can
-reach its end and the function returns a result, it gives the missing
-return, which the flow phase reports before its other errors
-(`checkFlow`); otherwise the state at the end is checked as at a
-return. -/
-def checkBody (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage) (fd : FunDecl)
-    (folds : Bool := false) : Except CheckError BodyResult := do
-  checkSignature prog fd
-  checkOrigin fd
-  let start : State :=
-    { vars := fd.params.reverse.map paramState, live := true, stale := [], changes := [], phase,
-      stage, strictIndices := strict, folds }
-  let (missing, s) ← (do
-      checkBlock prog fd fd.body
-      if !(← get).live then return none
-      if fd.result != Ty.noneType then return some (CheckError.missingReturn fd.name)
-      checkExit prog
-      return none).run start
-  pure (missing, s.events)
-
 /-- Rejects a parameter list in which a parameter has the convention `out` or
 `deinit`, which only the `self` of `__init__` and `__deinit__` may have. -/
 def checkConventions (fn : Name) (params : List Param) : Except CheckError Unit :=
   for prm in params do
     if prm.conv == .out || prm.conv == .deinit then throw (.invalidConvention fn)
-
-/-- Checks a function. -/
-def checkFun (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage) (fd : FunDecl) :
-    Except CheckError BodyResult := do
-  checkConventions fd.name fd.params
-  checkBody prog strict phase stage fd
-
-/-- Checks a method of the struct `s`: an operator method takes as many
-operands as its operator (`operatorMisfit`), which the compiler checks here,
-once the bodies of the functions are checked, unless a body looked the
-method up first and found it there (#231); its first parameter is `self`,
-of the struct's type, with the convention `read`, `mut`, `var` or
-`ref`. -/
-def checkMethod (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage) (s : Name)
-    (fd : FunDecl) :
-    Except CheckError BodyResult := do
-  if let some err := operatorMisfit fd then throw err
-  let some self := fd.params.head? | throw (.invalidSelf fd.name)
-  unless self.name == "self" && self.ty == .struct s do throw (.invalidSelf fd.name)
-  if self.conv == .out || self.conv == .deinit then throw (.invalidSelf fd.name)
-  checkConventions fd.name fd.params.tail
-  checkBody prog strict phase stage fd
-
-/-- Checks the initializer of the struct `s`: its first parameter is
-`out self`, and it returns nothing. -/
-def checkInit (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage) (s : Name)
-    (fd : FunDecl) :
-    Except CheckError BodyResult := do
-  let some self := fd.params.head? | throw (.invalidSelf fd.name)
-  unless self == ⟨.out, "self", .struct s⟩ do throw (.invalidSelf fd.name)
-  unless fd.result == .noneType do throw (.invalidReturn fd.name)
-  checkConventions fd.name fd.params.tail
-  checkBody prog strict phase stage fd
 
 /-- Checks the fields of the struct `sd`, as the compiler does when it
 resolves the struct's declaration: they have distinct names, no method has
@@ -127,6 +69,112 @@ def checkFieldDecls (prog : Program) (sd : StructDecl) : Except CheckError Unit 
     if (fieldTy sd fd.name).isSome then throw (.duplicate fd.name)
   for (_, t) in sd.fields do
     unless validTy prog t do throw (.invalidType t)
+
+/-- Checks the parameters of the method `fd` of the struct `s`: the first is
+`self`, of the struct's type, with the convention `read`, `mut`, `var` or
+`ref`, and no other is `out` or `deinit`. -/
+def checkMethodShape (s : Name) (fd : FunDecl) : Except CheckError Unit := do
+  let some self := fd.params.head? | throw (.invalidSelf fd.name)
+  unless self.name == "self" && self.ty == .struct s do throw (.invalidSelf fd.name)
+  if self.conv == .out || self.conv == .deinit then throw (.invalidSelf fd.name)
+  checkConventions fd.name fd.params.tail
+
+/-- Checks the shape of the initializer `fd` of the struct `s`: its first
+parameter is `out self`, no other is `out` or `deinit`, and it returns
+nothing. -/
+def checkInitShape (s : Name) (fd : FunDecl) : Except CheckError Unit := do
+  let some self := fd.params.head? | throw (.invalidSelf fd.name)
+  unless self == ⟨.out, "self", .struct s⟩ do throw (.invalidSelf fd.name)
+  unless fd.result == .noneType do throw (.invalidReturn fd.name)
+  checkConventions fd.name fd.params.tail
+
+/-- Whether no declaration that the compiler resolves before the origin of
+the function `f` has an error in its resolution (`resolvedBefore`): in a
+function's, a method's or an initializer's parameters, conventions,
+result and origin, or in a struct's fields. So a `read` `Int` or `Bool` in
+an origin, which the compiler finds as it resolves `f`, is reported only
+when none of those comes first (`checkOrigin`, #225). It is never so when
+one of those structs declares no destructor and has a field of arrays on
+a cycle that the fixed compiler rejects (`rejectedCycle`), which the
+compiler reports as it resolves the struct (`resolveStruct`), nor in a program with a struct named as a type or a
+name of the prelude, such as `Int`, which the parser reads as the builtin
+type where the compiler takes the program's struct (#452). -/
+def resolvesBefore (prog : Program) (f : Option Name × Name) : Bool :=
+  let (funs, structs, methods) := resolvedBefore prog f
+  !prog.structs.any (fun sd => ("List" :: preludeNames).contains sd.name) &&
+  !structs.any (fun sd => !declaresDestructor sd &&
+      sd.fields.any fun (_, t) => t matches .array .. && rejectedCycle prog sd.name t) &&
+  funs.all (fun fd => ok do checkConventions fd.name fd.params; checkSignature prog fd; origin fd) &&
+    structs.all (fun sd => ok (checkFieldDecls prog sd) &&
+      sd.init.all fun fd => ok do checkInitShape sd.name fd; checkSignature prog fd) &&
+    methods.all fun (s, fd) => ok do checkMethodShape s fd; checkSignature prog fd; origin fd
+where
+  ok (e : Except CheckError Unit) : Bool := e matches .ok _
+  /-- Rejects an origin that the compiler rejects as it resolves the
+  signature, before it reports a `read` `Int` or `Bool` in an origin: one
+  that names no parameter, or a `mut` or `var` parameter of type `Int`,
+  `Bool` or `None`. -/
+  origin (fd : FunDecl) : Except CheckError Unit :=
+    for o in fd.origin.getD [] do
+      match fd.params.find? (·.name == o) with
+      | none => throw (.invalidOrigin fd.name)
+      | some prm =>
+        if prm.ty.byValue && (prm.conv == .mutable || prm.conv == .owned) then
+          throw (.invalidOrigin fd.name)
+
+/-- Checks the body of the function `fd`: its parameters and result must
+have declarable types, its origin must name parameters passed as locations,
+and the body must be accepted. It is checked in the phase `phase`, and in
+the flow phase up to the stage `stage`, with every temporary origin
+argument in a place's index rejected when `strict` holds (`strictIndices`),
+and the test of an `Int` or a list when `folds` does (`State.folds`).
+When the body can
+reach its end and the function returns a result, it gives the missing
+return, which the flow phase reports before its other errors
+(`checkFlow`); otherwise the state at the end is checked as at a
+return. -/
+def checkBody (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage) (fd : FunDecl)
+    (folds : Bool := false) (owner : Option (Option Name) := none) :
+    Except CheckError BodyResult := do
+  checkSignature prog fd
+  checkOrigin fd (Thunk.mk fun _ => owner.any fun s => resolvesBefore prog (s, fd.name))
+  let start : State :=
+    { vars := fd.params.reverse.map paramState, live := true, stale := [], changes := [], phase,
+      stage, strictIndices := strict, folds }
+  let (missing, s) ← (do
+      checkBlock prog fd fd.body
+      if !(← get).live then return none
+      if fd.result != Ty.noneType then return some (CheckError.missingReturn fd.name)
+      checkExit prog
+      return none).run start
+  pure (missing, s.events)
+
+/-- Checks a function. -/
+def checkFun (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage) (fd : FunDecl) :
+    Except CheckError BodyResult := do
+  checkConventions fd.name fd.params
+  checkBody prog strict phase stage fd (owner := some none)
+
+/-- Checks a method of the struct `s`: an operator method takes as many
+operands as its operator (`operatorMisfit`), which the compiler checks here,
+once the bodies of the functions are checked, unless a body looked the
+method up first and found it there (#231); its first parameter is `self`,
+of the struct's type, with the convention `read`, `mut`, `var` or
+`ref`. -/
+def checkMethod (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage) (s : Name)
+    (fd : FunDecl) :
+    Except CheckError BodyResult := do
+  if let some err := operatorMisfit fd then throw err
+  checkMethodShape s fd
+  checkBody prog strict phase stage fd (owner := some (some s))
+
+/-- Checks the initializer of the struct `s`: its first parameter is
+`out self`, and it returns nothing. -/
+def checkInit (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage) (s : Name)
+    (fd : FunDecl) :
+    Except CheckError BodyResult := do
+  checkInitShape s fd
+  checkBody prog strict phase stage fd
 
 /-- The struct that the elements of a list or an array of type `t` lead
 to, under any number of lists and arrays; none for any other type. -/
@@ -141,14 +189,6 @@ too. -/
 def nestedContainer : Ty → Bool
   | .list (.list _) | .list (.array _ _) | .array (.list _) _ | .array (.array _ _) _ => true
   | _ => false
-
-/-- Whether the struct `sd` declares its own destructor: a `__deinit__`, or
-a method `__del__`, the destructor's older name, which the pin takes as one
-when it resolves the struct. Only `resolveStruct` asks it yet; the
-destructor that the flow and instantiation phases call, and `__del__`
-itself, are #364's. -/
-def declaresDestructor (sd : StructDecl) : Bool :=
-  sd.deinit.isSome || (findMethod sd "__del__").isSome
 
 /-- Resolves the declaration of the struct `s`, as the compiler's first
 pass does at its place in the source, or earlier, when a struct resolved

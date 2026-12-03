@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Places, expressions and statements: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14503142132465820730")
+:::moduleDocs (fingerprint := "6013030504753766793")
 :::
 
 :::readable MojoGrimoire.Core.Place MojoGrimoire.Core.Expr (fingerprint := "12889108974156402859")
@@ -96,7 +96,7 @@ Here $`n` is an integer, $`b` a boolean and $`s` a string literal.
   program contains it either: elaboration inserts it.
 :::
 
-:::readable MojoGrimoire.Core.Stmt (fingerprint := "15496532392399366440")
+:::readable MojoGrimoire.Core.Stmt (fingerprint := "5996268315942938883")
 *Definition: statements.* A statement $`s` is one of the following, where a
 block $`s^*` is a sequence of statements:
 
@@ -113,6 +113,7 @@ ifElse     \mathsf{if}~e : s^*~\mathsf{else} : s^*
 whileLoop  \mathsf{while}~e : s^*
 ret        \mathsf{return}~e^?
 drop       \mathsf{drop}~p
+dropIfPresent  \mathsf{dropIfPresent}~p
 ```
 
 An $`\mathsf{if}` with no $`\mathsf{else}` has an empty else block. The Lean
@@ -123,10 +124,11 @@ $`\_ = e` evaluates $`e` and discards it (#250): a place, or a call that
 returns a reference, is only located, neither copied nor moved, and any
 other value is destroyed after the values that its operation last uses.
 
-$`\mathsf{drop}~p` destroys the value in $`p`. No Mojo program contains it:
-Mojo destroys each value as soon as possible, after its last use, and
-elaboration makes this explicit by inserting $`\mathsf{drop}`, so that a run
-never has to find a value's last use.
+Only elaboration inserts the two drop statements. $`\mathsf{drop}~p`
+takes the value out of $`p` and destroys it. An empty place makes this
+operation stuck. $`\mathsf{dropIfPresent}~p` first tests whether $`p`
+holds a value. For example, on leaving a loop, a slot initialized in
+the body can still be empty if the loop ran zero times.
 :::
 
 :::readable MojoGrimoire.Core.tempName MojoGrimoire.Core.isTempName (fingerprint := "7959265706676719582")

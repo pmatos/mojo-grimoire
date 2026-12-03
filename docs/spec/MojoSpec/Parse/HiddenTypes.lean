@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Types that a variable hides: readable blocks" =>
 
-:::moduleDocs (fingerprint := "6235133043124108551")
+:::moduleDocs (fingerprint := "4752620394563211960")
 :::
 
 :::readable MojoGrimoire.Parse.Ty.markHidden (fingerprint := "2266457470116632289")
@@ -31,7 +31,7 @@ they stand in an expression, also inside an index of a place. A literal's
 type, which inference finds, is left as it is.
 :::
 
-:::readable MojoGrimoire.Parse.Stmt.markHidden MojoGrimoire.Parse.Stmt.blockMarkHidden (fingerprint := "14202110898888800279")
+:::readable MojoGrimoire.Parse.Stmt.markHidden MojoGrimoire.Parse.Stmt.blockMarkHidden (fingerprint := "3862229482203691464")
 *Definition: marking a block.* A statement's types and expressions are
 marked where the variables before it are in scope. $`\mathsf{var}~x : t`
 marks $`t` and its initializer without $`x`, then brings $`x` into scope,

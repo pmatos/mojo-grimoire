@@ -27,6 +27,14 @@ def fieldTy (sd : StructDecl) (f : Name) : Option Ty :=
 def findMethod (sd : StructDecl) (m : Name) : Option FunDecl :=
   sd.methods.find? (·.name == m)
 
+/-- Whether the struct `sd` declares its own destructor: a `__deinit__`, or
+a method `__del__`, the destructor's older name, which the pin takes as one
+when it resolves the struct. The
+destructor that the flow and instantiation phases call, and `__del__`
+itself, are #364's. -/
+def declaresDestructor (sd : StructDecl) : Bool :=
+  sd.deinit.isSome || (findMethod sd "__del__").isSome
+
 /-- Whether the field type `t` is one of those whose `@fieldwise_init`
 initializer the pin crashes on when an explicit `__init__` repeats it
 with `mut` (D-0016): `Int`, `Bool` or `None`, a field type that the

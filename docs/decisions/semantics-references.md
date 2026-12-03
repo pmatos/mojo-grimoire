@@ -48,6 +48,31 @@ choices (#18):
   binding to the place itself, `ref r = a^.k`, may still change it.
 - An origin names only `read`, `mut` or `ref` parameters, and a returned
   reference must stay within the function's origin (`escapingReference`).
+  A `read` parameter of type `Int` or `Bool` has no memory origin, so an
+  origin that names one is `escapingReference`, as the compiler reports
+  it ("value of type 'Int' doesn't have a memory origin in origin
+  specifier", #225). The compiler finds it as it resolves the origin's
+  names in order, after the types of the parameters and the result and
+  before a `None` result and the other parameters' conventions, so
+  `def f(var b: Int, a: Int) -> ref [b, a] Int` is `escapingReference`
+  too. The compiler resolves some declarations before the function
+  first: those declared before it, with each struct's fields and
+  initializer, and what a body before it calls or uses (#231). The model
+  reports the error only when no declaration that may come first has an
+  error in its signature, its origin or its fields (`resolvesBefore`);
+  otherwise it reports that other error, as before. The human ruled on
+  2026-12-02 for a broad rule (#163): the declarations that may come first
+  are those before the function, then, until nothing more joins, every
+  function, struct or method whose name, or for a struct whose field's
+  name, appears in the text of the function or of one that has joined.
+  The set may be larger than what the compiler resolves first; then the
+  model gives the other error where the compiler gives this one, as it
+  did before #225. It also keeps the error it reported before when a
+  struct in that set declares no destructor and has a field of arrays on
+  a rejected cycle, which the compiler reports as it resolves the struct,
+  and in any program that declares a struct named like a type of the
+  prelude, such as `Int`, which the parser reads as the builtin type
+  (#452).
   A field or a list element has an origin of its own and may not be
   returned, as the compiler does (#56, #67): `return p.a`, or `return
   xs[0]` for a list `xs`. An element of an array may be returned.
@@ -158,10 +183,11 @@ choices (#18):
   (#76). Before #76 they were destroyed when the inner call returned, so
   the interpreter read a destroyed value (#94). The value of a `return`
   reads it first, then destroys them in the same order: the parameters
-  first, then the local variables, each the last declared first.
-- A temporary origin argument whose value is dropped, a struct or a list
-  or an array of them, lives as an unnamed local variable declared where
-  it is made, as the compiler keeps it (#80): until the last use of the
+  first, then the local variables, each the last declared first. Each binding
+  applies within its lexical block. References with the same name in
+  sibling branches keep their respective origins alive.
+- A temporary origin argument lives as an unnamed local variable declared
+  where it is made, as the compiler keeps it (#80, #31): until the last use of the
   reference that points into it, and it dies then with the values that
   die there, as the one declared last; when that last use is the call in
   whose arguments it is made, it dies with that call's temporaries, the
@@ -171,13 +197,12 @@ choices (#18):
   it until `r`'s last use. Elaboration gives it a hidden variable,
   declared with no value right before its statement, in the same block
   (`MojoGrimoire.Elab.tempBlock`); in a `while` condition, each run of
-  the condition makes and destroys it. A temporary of another type is
-  destroyed when its call returns, as before, since nothing shows when.
-  So are two kinds that the model does not name yet: a temporary in the
-  index of a place, as `xs[vv(same(T(1)))]`, since elaboration does not
-  look inside indices (#377), and a subscript that Mojo reads late
-  (#191), as `same(s[1])`, which is read only once its call's arguments
-  are evaluated (#378).
+  the condition makes and destroys it. This also keeps an `Int` or an
+  array of `Int` alive for a call such as `show(id(5))`. In an index
+  expression the reference must remain valid until the index has read
+  it. The timing of ordinary locals last used in an index is tracked in
+  #377. A subscript that Mojo reads late (#191), as in `same(s[1])`,
+  still has the lifetime described in #378.
 - The checker accepts a temporary origin argument only where elaboration
   keeps it alive. So it keeps these rejected as before #80, where the
   compiler accepts them, until the issue named:

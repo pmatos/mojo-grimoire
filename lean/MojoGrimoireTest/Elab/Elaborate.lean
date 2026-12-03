@@ -62,7 +62,7 @@ private def body (b : List Stmt) (params : List Param := []) : List Stmt :=
 -- `if c: consume(a^) else: print("no")`: the branch that does not use `a`
 -- destroys it first.
 #guard body [newRes "a" 1, .ifElse (.bool true) [consumeS "a"] [say "no"]] ==
-  [newRes "a" 1, .ifElse (.bool true) [consumeS "a"] [.drop (v "a"), say "no"]]
+  [newRes "a" 1, .ifElse (.bool true) [consumeS "a"] [.dropIfPresent (v "a"), say "no"]]
 
 -- `if a.id > 0: print("pos") else: print("neg")`: `a` dies inside the test,
 -- once `>` has read `a.id`.
@@ -75,8 +75,8 @@ private def body (b : List Stmt) (params : List Param := []) : List Stmt :=
 -- `if show(a): print("pos")`: a value used by reference in the test dies at
 -- the start of each branch.
 #guard body [newRes "a" 1, .ifElse (.call "show" [.place (v "a")]) [say "pos"] []] ==
-  [newRes "a" 1, .ifElse (.call "show" [.place (v "a")]) [.drop (v "a"), say "pos"]
-    [.drop (v "a")]]
+  [newRes "a" 1, .ifElse (.call "show" [.place (v "a")]) [.dropIfPresent (v "a"), say "pos"]
+    [.dropIfPresent (v "a")]]
 
 -- `print(show(a), b.id)`: `a` dies once `show` returns, before `print`, and
 -- `b` once `print` is done.
@@ -92,7 +92,7 @@ private def body (b : List Stmt) (params : List Param := []) : List Stmt :=
   let loop := Stmt.whileLoop (.binary .lt (.place (v "i")) (.int 3))
     [showS (v "a"), .assign (v "i") (.binary .add (.place (v "i")) (.int 1))]
   body [newRes "a" 1, .decl "i" .int (some (.int 0)), loop, .print [.place (v "i")]] ==
-    [newRes "a" 1, .decl "i" .int (some (.int 0)), loop, .drop (v "a"),
+    [newRes "a" 1, .decl "i" .int (some (.int 0)), loop, .dropIfPresent (v "a"),
       .print [.place (v "i")]]
 
 -- `while ...: var t = Res(i); show(t)`: a value declared in the loop dies in

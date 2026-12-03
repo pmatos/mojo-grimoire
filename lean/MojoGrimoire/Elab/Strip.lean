@@ -51,7 +51,7 @@ mutual
 /-- The statement `s` with every `drop`, `withDrops`, `temp` and
 declaration of a hidden variable in it erased. -/
 def stripStmt : Stmt → List Stmt
-  | .drop _ => []
+  | .drop _ | .dropIfPresent _ => []
   | .ifElse c a b => [.ifElse (stripExpr c) (stripBlock a) (stripBlock b)]
   | .whileLoop c body => [.whileLoop (stripExpr c) (stripBlock body)]
   | .pass => [.pass]
@@ -91,11 +91,12 @@ theorem stripBlock_append (a b : List Stmt) :
   | cons s rest ih => simp [stripBlock, ih]
 
 /-- Dropped slots erase to nothing. -/
-theorem stripBlock_drops (owned d : List Place) : stripBlock (drops owned d) = [] := by
+theorem stripBlock_drops (owned d : List Place) (ifPresent : Place → Bool) :
+    stripBlock (drops owned d ifPresent) = [] := by
   unfold drops
   induction owned.filter (d.contains ·) with
   | nil => rfl
-  | cons p rest ih => simp [stripBlock, stripStmt, ih]
+  | cons p rest ih => cases h : ifPresent p <;> simp [stripBlock, stripStmt, h, ih]
 
 /-- Erasing the drops of an operation leaves the operation. -/
 theorem stripExpr_withDropsOf (e : Expr) (pre early post : List Place) :
@@ -110,7 +111,7 @@ theorem stripExpr_elabExpr (ctx : Ctx) (top : Bool) (e : Expr) (after : List Pla
   match e with
   | .call f args => simp [elabExpr, Elaborated.op, Elaborated.opAt, stripExpr_withDropsOf, stripExpr, stripExprs_elabOps]
   | .method p m args =>
-    simp [elabExpr, Elaborated.op, Elaborated.opAt, stripExpr_withDropsOf, stripExpr, stripExprs_elabOps]
+    simp [elabExpr, Elaborated.op, Elaborated.opAt, stripExpr_withDropsOf, stripExpr, stripExprs_elabOps, stripPlace_elabPlace]
   | .binary op a b =>
     simp only [elabExpr]
     split <;> (try split) <;> (try split) <;> (try split) <;>
@@ -120,10 +121,10 @@ theorem stripExpr_elabExpr (ctx : Ctx) (top : Bool) (e : Expr) (after : List Pla
     simp only [elabExpr]
     split <;> simp [Elaborated.op, Elaborated.opAt, stripExpr_withDropsOf, stripExpr, stripExprs_elabOps]
   | .listInit _ es => simp [elabExpr, Elaborated.op, Elaborated.opAt, stripExpr_withDropsOf, stripExpr, stripExprs_elabOps]
-  | .copy p => simp [elabExpr, Elaborated.op, Elaborated.opAt, stripExpr_withDropsOf]
+  | .copy p => simp [elabExpr, Elaborated.op, Elaborated.opAt, stripExpr_withDropsOf, stripExpr, stripPlace_elabPlace]
   | .temp x v => simp [elabExpr, stripExpr, stripExpr_elabExpr]
   | .int _ | .bool _ | .str _ | .place _ | .transfer _ | .withDrops .. =>
-    simp [elabExpr]
+    simp [elabExpr, stripExpr, stripPlace_elabPlace]
 termination_by structural e
 
 /-- Elaborating operands only inserts drops. -/
@@ -147,6 +148,19 @@ theorem stripExpr_elabLate (ctx : Ctx) (e : Expr) (after held : List Place) :
     | .str _ | .place _ | .transfer _ | .withDrops .. | .temp .. =>
     simp [elabLate]
 termination_by structural e
+
+/-- Elaborating a place preserves its indices after erasure, whether it
+loads its final index immediately or after an assignment's RHS. -/
+theorem stripPlace_elabPlace (ctx : Ctx) (p : Place) (after : List Place) (defer : Bool) :
+    stripPlace (elabPlace ctx p after defer).1 = stripPlace p := by
+  match p with
+  | .var _ => rfl
+  | .field q f | .transferred q => simp [elabPlace, stripPlace, stripPlace_elabPlace]
+  | .index q e =>
+    simp only [elabPlace]
+    repeat' split
+    all_goals simp [stripPlace, stripExpr, stripPlace_elabPlace, stripExpr_elabExpr]
+termination_by structural p
 end
 
 /-- Elaborating the operands of `print` only inserts drops. -/
@@ -163,7 +177,7 @@ theorem stripExpr_elabReturn (ctx : Ctx) (e : Expr) :
     stripExpr (elabReturn ctx e) = stripExpr e := by
   unfold elabReturn
   split
-  · rfl
+  · simp [stripExpr, stripPlace_elabPlace]
   · split <;> simp [stripExpr, stripExpr_elabExpr]
 
 /-- Destroying the old value of a reference in place only inserts drops. -/
@@ -184,7 +198,7 @@ theorem stripBlock_elabAssign (ctx : Ctx) (p : Place) (e : Expr) (after : List P
     stripBlock (elabAssign ctx p e after) = stripStmt (.assign p e) := by
   simp only [elabAssign]
   split <;> simp [stripBlock, stripStmt, stripBlock_append, stripBlock_drops,
-    stripExpr_beforeStore, stripExpr_throughRef, stripExpr_elabExpr]
+    stripExpr_beforeStore, stripExpr_throughRef, stripExpr_elabExpr, stripPlace_elabPlace]
 
 mutual
 /-- Elaborating a statement only inserts drops. -/
@@ -193,13 +207,13 @@ theorem stripBlock_elabStmt (ctx : Ctx) (s : Stmt) (after : List Place) :
   match s with
   | .ifElse c a b =>
     simp [elabStmt, stripBlock, stripStmt, stripBlock_append, stripBlock_drops,
-      stripBlock_elabBlock, stripExpr_elabExpr]
+      stripBlock_elabBlockLive, stripExpr_elabExpr]
   | .whileLoop c body =>
     simp [elabStmt, stripBlock, stripStmt, stripBlock_append, stripBlock_drops,
-      stripBlock_elabBlock, stripExpr_elabExpr]
+      stripBlock_elabBlockLive, stripExpr_elabExpr]
   | .ret value =>
     cases value <;> simp [elabStmt, stripBlock, stripStmt, stripExpr_elabReturn]
-  | .pass | .drop _ => simp [elabStmt, stripBlock, stripStmt]
+  | .pass | .drop _ | .dropIfPresent _ => simp [elabStmt, stripBlock, stripStmt]
   | .decl x t init =>
     cases init <;> simp [elabStmt, stripBlock, stripStmt, stripBlock_drops, stripExpr_elabExpr]
   | .assign p e => simp [elabStmt, stripBlock_elabAssign]
@@ -209,20 +223,25 @@ theorem stripBlock_elabStmt (ctx : Ctx) (s : Stmt) (after : List Place) :
     simp [elabStmt, elabPrintArgs, stripBlock, stripStmt, stripBlock_drops,
       stripExprs_elabPrintOps]
 
-/-- Elaborating a block only inserts drops. -/
-theorem stripBlock_elabBlock (ctx : Ctx) (b : List Stmt) (after : List Place) :
-    stripBlock (elabBlock ctx b after) = stripBlock b := by
+/-- Computing entry liveness alongside an elaborated block only inserts drops. -/
+theorem stripBlock_elabBlockLive (ctx : Ctx) (b : List Stmt) (after : List Place) :
+    stripBlock (elabBlockLive ctx b after).2 = stripBlock b := by
   match b with
-  | [] => simp [elabBlock, stripBlock]
+  | [] => simp [elabBlockLive, stripBlock]
   | s :: rest =>
-    simp only [elabBlock, stripBlock, stripBlock_append, stripBlock_elabBlock _ rest after]
+    simp only [elabBlockLive, stripBlock, stripBlock_append, stripBlock_elabBlockLive _ rest after]
     split <;> simp [stripBlock, stripBlock_elabStmt]
 end
+
+/-- Elaborating a block only inserts drops. -/
+theorem stripBlock_elabBlock (ctx : Ctx) (b : List Stmt) (after : List Place) :
+    stripBlock (elabBlock ctx b after) = stripBlock b :=
+  stripBlock_elabBlockLive ctx b after
 
 /-- Elaborating a function body only inserts drops. -/
 theorem stripBlock_elabBody (prog : Program) (sl : Slots) (env : TyEnv) (params : List Place)
     (body : List Stmt) : stripBlock (elabBody prog sl env params body) = stripBlock body := by
-  simp [elabBody, stripBlock_append, stripBlock_drops, stripBlock_elabBlock]
+  simp [elabBody, stripBlock_append, stripBlock_drops, stripBlock_elabBlockLive]
 
 /-- The hidden variable of a temporary is one (`isTempName`). -/
 theorem isTempName_tempName (k : Nat) : isTempName (tempName k) = true := by
@@ -249,12 +268,25 @@ mutual
 theorem stripExpr_tempExpr (prog : Program) (env : TyEnv) (acc : Temps) (e : Expr) :
     stripExpr (tempExpr prog env acc e).1 = stripExpr e := by
   match e with
-  | .call _ args | .method _ _ args | .list _ args | .listInit _ args =>
+  | .call _ args | .list _ args | .listInit _ args =>
     simp [tempExpr, stripExpr, stripExprs_tempArgs]
+  | .method p m args =>
+    simp [tempExpr, stripExpr, stripExprs_tempArgs, stripPlace_tempPlace]
   | .unary _ a | .withDrops a _ _ _ | .temp _ a => simp [tempExpr, stripExpr, stripExpr_tempExpr]
   | .binary _ a b => simp [tempExpr, stripExpr, stripExpr_tempExpr]
-  | .int _ | .bool _ | .str _ | .place _ | .transfer _ | .copy _ => simp [tempExpr]
+  | .int _ | .bool _ | .str _ => simp [tempExpr]
+  | .place p | .transfer p | .copy p => simp [tempExpr, stripExpr, stripPlace_tempPlace]
 termination_by structural e
+
+/-- Naming and cleaning up temporary origins preserves the indices of a place. -/
+theorem stripPlace_tempPlace (prog : Program) (env : TyEnv) (acc : Temps) (p : Place) :
+    stripPlace (tempPlace prog env acc p).1 = stripPlace p := by
+  match p with
+  | .var x => rfl
+  | .field q _ | .transferred q => simp [tempPlace, stripPlace, stripPlace_tempPlace]
+  | .index q i =>
+    simp [tempPlace, stripPlace, stripPlace_tempPlace, stripExpr_tempExpr]
+termination_by structural p
 
 /-- Naming the temporaries in arguments only inserts them. -/
 theorem stripExprs_tempArgs (prog : Program) (env : TyEnv) (ps : List (Option Ty))
@@ -280,12 +312,12 @@ theorem stripBlock_tempStmt (prog : Program) (env : TyEnv) (k : Nat) (s : Stmt) 
   match s with
   | .decl _ _ (some _) | .refDecl .. | .expr _ | .discard _ | .ret (some _) =>
     simp [tempStmt, stripBlock_withTemps, stripStmt, stripExpr_tempExpr]
-  | .assign .. => simp [tempStmt, stripBlock_withTemps, stripStmt, stripExpr_tempExpr]
+  | .assign .. => simp [tempStmt, stripBlock_withTemps, stripStmt, stripExpr_tempExpr, stripPlace_tempPlace]
   | .print _ => simp [tempStmt, stripBlock_withTemps, stripStmt, stripExprs_tempArgs]
   | .ifElse .. | .whileLoop .. =>
     simp [tempStmt, stripBlock_append, stripBlock_tempDecls, stripBlock, stripStmt,
       stripExpr_tempExpr, stripBlock_tempBlock]
-  | .decl _ _ none | .ret none | .pass | .drop _ => simp [tempStmt, stripBlock]
+  | .decl _ _ none | .ret none | .pass | .drop _ | .dropIfPresent _ => simp [tempStmt, stripBlock]
 
 /-- Naming the temporaries of a block only inserts them. -/
 theorem stripBlock_tempBlock (prog : Program) (env : TyEnv) (k : Nat) (b : List Stmt) :

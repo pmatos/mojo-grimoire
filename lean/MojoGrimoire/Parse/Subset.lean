@@ -178,7 +178,7 @@ statement (#250), unless a variable in scope, or a struct or a function of
 the program, named `print` makes it a call (#244). -/
 def Stmt.outside (prog : Program) (vs : List Name) (k : Nat) :
     Stmt → Except (Nat × String) (Nat × List Name)
-  | .pass | .drop _ => pure (k + 1, vs)
+  | .pass | .drop _ | .dropIfPresent _ => pure (k + 1, vs)
   | .decl x _ init => do foundIn k (init.bind (Expr.outside prog vs)); pure (k + 1, x :: vs)
   | .refDecl x e => do foundIn k (Expr.outside prog vs e); pure (k + 1, x :: vs)
   | .assign p e => do
@@ -281,7 +281,7 @@ def Declared.valid (prog : Program) (d : Declared) : Bool :=
     ps.all (fun p => p.conv != .deinit || d.owner.any (d.ty p.ty == .struct ·)) &&
     (d.decl.name == "__init__" || !ps.any fun p => p.conv == .out && p.name == "self") &&
     d.selfValid &&
-    (MojoGrimoire.Check.checkOrigin d.decl matches .ok _) &&
+    (MojoGrimoire.Check.checkOrigin d.decl (Thunk.pure false) matches .ok _) &&
     (d.owner.isNone || (MojoGrimoire.Check.operatorMisfit d.decl).isNone)
 
 /-- The struct of the program `prog` whose `__init__` the declaration `d`

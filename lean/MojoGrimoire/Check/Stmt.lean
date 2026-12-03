@@ -35,11 +35,11 @@ returns a location within its own origin, as `withinOrigin` decides.
 A function that returns nothing may return a value of type `None`, such as
 `return f()` of a function `f` that returns nothing: the compiler converts
 the value to `None`, and any other type is `typeMismatch`, after the
-value's own errors (#207). Two forms stay `invalidReturn`, once the
-value's own expression is typed, as for any value (`valueOwn`): a list
-literal, whose message the compiler gives no class yet (#438), and any
-value returned from `__init__`, which the compiler converts to the
-struct's type (#437).
+value's own errors (#207). A list literal fits no initializer of `None`,
+as for a declared variable (`checkInitValue`, #438). Any value returned
+from `__init__` stays `invalidReturn`, once its own expression is typed, as
+for any value (`valueOwn`): the compiler converts it to the struct's type
+(#437).
 
 An assignment to a name of the standard library's prelude (`builtinName`)
 that no variable in scope hides, `len = 5` or `len += 1`, is
@@ -160,6 +160,14 @@ def checkInitValue (prog : Program) (t : Ty) (e : Expr) (value : CheckM Ty) : Ch
   typedFirst (valueOwn prog e) do
     misfitFirst e .call t fun r => if r then checkExprAs prog true e else value
 
+/-- The part at `path` must be allowed to end before it is replaced or
+conditionally destroyed. -/
+def checkPartEnd (prog : Program) (v : VarState) (path : Path) : CheckM Unit := do
+  let ts := (if (above path v.touched).isEmpty then [] else [[]]) ++ atOrBelow path v.touched
+  if cannotEnd prog (partTy prog v.ty path) (partsWithin path v.uninit) (atOrBelow path v.moved)
+      (partsWithin path v.held) ts (atOrBelow path v.pieces) 0 then
+    flowThrowAt .ends (CheckError.partiallyDestroyed v.name)
+
 /-- The type of the value of `return e`: a variable that the function owns
 is moved out, and any other expression is checked as usual. -/
 def checkReturnValue (prog : Program) : Expr → CheckM Ty
@@ -236,10 +244,7 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
       let _ ← readPlace prog p
       set s
       return
-    let ts := (if (above path v.touched).isEmpty then [] else [[]]) ++ atOrBelow path v.touched
-    if cannotEnd prog (partTy prog v.ty path) (partsWithin path v.uninit) (atOrBelow path v.moved)
-        (partsWithin path v.held) ts (atOrBelow path v.pieces) 0 then
-      flowThrowAt .ends (CheckError.partiallyDestroyed x)
+    checkPartEnd prog v path
     let uninit := initPart prog v.uninit v.ty path
     let outside (us : List Path) := us.filter (!path.isPrefixOf ·)
     let pieces := union (outside v.pieces) ((above path v.uninit).flatMap (piecesTo · path))
@@ -266,8 +271,6 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
       if sig.result == .noneType then
         if sig.params.head?.any (·.conv == .out) then
           rejectAfter (valueOwn prog e) (CheckError.invalidReturn sig.name)
-        if let .list .unknown es := e then
-          rejectAfter (ownArgs prog es) (CheckError.invalidReturn sig.name)
       checkInitValue prog sig.result e (checkReturnValue prog e)
     | some e, some os => do
       let (t, origins, _) ← refTarget prog sig.name e sig.result
@@ -277,6 +280,15 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
         throw (CheckError.escapingReference sig.name)
     checkExit prog
     modify fun s => { s with live := false }
+  | .dropIfPresent p => do
+    dropCall prog p
+    let _ ← placeTy prog p
+    if ← noOwnOrigin p then throw (CheckError.transferFromElement p)
+    unless (← lookup (splitPlace p).1).access.canChange do
+      throw (CheckError.transferFromBorrowed p)
+    let (x, path) := splitPlace p
+    checkPartEnd prog (← lookup x) path
+    markMoved prog p
   | .drop p => do
     dropCall prog p
     -- Elaboration destroys the value that a reference bound with `ref`

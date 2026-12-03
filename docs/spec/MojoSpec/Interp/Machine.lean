@@ -13,23 +13,24 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The machine: readable blocks" =>
 
-:::moduleDocs (fingerprint := "937081590755022030")
+:::moduleDocs (fingerprint := "7637936464188688010")
 :::
 
-:::readable MojoGrimoire.Interp.Ref MojoGrimoire.Interp.Binding MojoGrimoire.Interp.Env (fingerprint := "10228878087589298434")
+:::readable MojoGrimoire.Interp.Ref MojoGrimoire.Interp.Binding MojoGrimoire.Interp.Env (fingerprint := "6702162018561632806")
 *Definition: references and variables.* A reference is a location of the
 store and a path to a part of its value. A variable names a reference, and
 says whether the function owns the value there, and has a static type:
 its declared type, its parameter's, or for a `ref` binding the type of
-what it names. The variables in scope are listed innermost first.
+what it names. An explicit `ref` binding records that assignment goes
+through an alias. The variables in scope are listed innermost first.
 :::
 
 :::readable MojoGrimoire.Interp.RunError MojoGrimoire.Interp.Result MojoGrimoire.Interp.Signal (fingerprint := "12799556844993829968")
 *Definition: how evaluation stops.* A run stops early when it runs out of
-fuel or indexes a list out of its bounds. It is stuck,
-with a description, in a state that a program the checker accepts never
-reaches. A call gives back a value, or a reference when its function has
-an origin; a `return` carries it to the call.
+fuel or indexes a list out of its bounds. An ownership or type error
+stops the run with `stuck` and a description. For example, reading a location after its value was moved
+out is an ownership error. A call gives back a value, or a reference
+when its function has an origin. A `return` carries it to the call.
 :::
 
 :::readable MojoGrimoire.Interp.Machine MojoGrimoire.Interp.EvalM MojoGrimoire.Interp.fail MojoGrimoire.Interp.stuck (fingerprint := "16235257191554833053")
@@ -39,21 +40,26 @@ and may stop with a signal; the machine is kept when it does, so a failed
 run still shows what it printed.
 :::
 
-:::readable MojoGrimoire.Interp.take (fingerprint := "7253996121591754848")
-*Definition: taking a value.* Taking the value out of a reference leaves
-its blank in its place.
+:::readable MojoGrimoire.Interp.take MojoGrimoire.Interp.destroyRef (fingerprint := "3722671032670697599")
+*Definition: taking a value.* Taking the value out of a reference reads it
+and leaves its blank in its place. Destruction through a reference also
+blanks the slot before running the destructor. Conditional cleanup skips
+a wholly empty slot. An attempt to destroy a partly built struct is stuck.
 :::
 
-:::readable MojoGrimoire.Interp.alloc MojoGrimoire.Interp.readRef MojoGrimoire.Interp.writeRef MojoGrimoire.Interp.emit (fingerprint := "4113611147714244786")
+:::readable MojoGrimoire.Interp.alloc MojoGrimoire.Interp.inspectRef MojoGrimoire.Interp.readValue MojoGrimoire.Interp.readRef MojoGrimoire.Interp.writeRef MojoGrimoire.Interp.emit (fingerprint := "11391204531764753445")
 *Definition: the store.* A new location is added at the end of the store
-and never reused. Reading and writing a reference reads and replaces the
-part of its location's value that its path names. Adding and writing
-change the store in place, so a run that adds $`n` locations takes time
-linear in $`n`. `emit` adds a printed
-line.
+and never reused. A reference names the part reached by its path. A read
+of the whole value requires every part to be initialized. A list operation
+that only needs the container, such as locating an index, may inspect it
+without reading all its elements. Reading through an
+alias after the value was moved or destroyed is stuck. Initialization and
+scope cleanup may inspect a blank slot. Writing replaces its contents.
+Adding and writing change the store in place, so a run that adds $`n`
+locations takes time linear in $`n`. `emit` adds a printed line.
 :::
 
-:::readable MojoGrimoire.Interp.Value.order MojoGrimoire.Interp.Value.orderList MojoGrimoire.Interp.ordered (fingerprint := "16410843023315055946")
+:::readable MojoGrimoire.Interp.Value.order MojoGrimoire.Interp.Value.orderList MojoGrimoire.Interp.ordered (fingerprint := "4344865148258276982")
 *Definition: the order of array and list elements.* $`\mathsf{Int}`s
 are ordered by value, $`\mathsf{Bool}`s with $`\mathsf{False}` first,
 and list values, which hold arrays and lists, lexicographically: the first elements that differ
@@ -70,7 +76,7 @@ when it is not zero, and a list when it is not empty (#187). Any other
 value has no truth value here, and testing it is stuck.
 :::
 
-:::readable MojoGrimoire.Interp.wrap MojoGrimoire.Interp.binary MojoGrimoire.Interp.unary (fingerprint := "5618301053229336338")
+:::readable MojoGrimoire.Interp.wrap MojoGrimoire.Interp.binary MojoGrimoire.Interp.unary (fingerprint := "10106522897821464562")
 *Definition: arithmetic.* $`\mathsf{Int}` is 64-bit: an arithmetic operator
 computes its integer function, and the result is wrapped into
 $`[-2^{63}, 2^{63})`.
@@ -89,7 +95,7 @@ So the interpreter tells whether a place is an $`\mathsf{Int}` whatever
 its lists hold.
 :::
 
-:::readable MojoGrimoire.Interp.position MojoGrimoire.Interp.blankOf MojoGrimoire.Interp.emptyStruct (fingerprint := "3758052026648494389")
+:::readable MojoGrimoire.Interp.position MojoGrimoire.Interp.blankOf MojoGrimoire.Interp.emptyStruct (fingerprint := "5963724809430043533")
 *Definition: indices and blanks.* An index into a list of length
 $`l` names position $`i` when $`0 \le i < l`; any other index, a negative
 one included, stops the run, since Mojo's `List` does not count from the
