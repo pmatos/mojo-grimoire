@@ -15,6 +15,40 @@ namespace MojoGrimoire.Core
 /-- A name: of a variable, a field, a function, a method or a struct. -/
 abbrev Name := String
 
+/-- The first character of an ordinary identifier is a letter or underscore. -/
+def Name.isStart (c : Char) : Bool := c.isAlpha || c == '_'
+
+/-- The remaining characters of an identifier may also be digits. -/
+def Name.isContinue (c : Char) : Bool := c.isAlphanum || c == '_'
+
+/-- Whether a name can be written as an ordinary source identifier. -/
+def Name.isIdentifier (n : Name) : Bool := match n.toList with
+  | [] => false
+  | c :: cs => isStart c && cs.all isContinue
+
+/-- The identifier token built by taking the maximal run accepted by the
+lexical rules has the ordinary source spelling. -/
+theorem Name.scanned_isIdentifier (c : Char) (cs : List Char) (first : isStart c = true) :
+    isIdentifier (String.ofList ((c :: cs).takeWhile isContinue)) = true := by
+  have cont : isContinue c = true := by
+    simp only [isStart,Bool.or_eq_true] at first
+    rcases first with alpha | underline
+    · simp [isContinue,Char.isAlphanum,alpha]
+    · simp [isContinue,underline]
+  simp only [List.takeWhile_cons, cont, ite_true, isIdentifier, String.toList_ofList,
+    first, Bool.true_and, List.all_takeWhile]
+
+/-- Loop-exit keywords, reserved even before the subset gives them a control-flow rule. -/
+def Name.loopExits : List Name := ["break", "continue"]
+
+/-- Keywords that the source grammar excludes at an ordinary binding. -/
+def Name.keywords : List Name :=
+  ["def", "fn", "struct", "var", "ref", "if", "elif", "else", "while", "return", "pass",
+   "and", "or", "not", "True", "False", "out", "mut", "deinit", "raises"] ++ loopExits
+
+/-- The non-keyword identifier token required after `struct`. -/
+def Name.isStructName (n : Name) : Bool := isIdentifier n && !keywords.contains n
+
 /-- The types of the core calculus. `str` is the type of string literals,
 which may only be printed, and `noneType` the type of a call that returns
 nothing, Mojo's `None`. `list t` is Mojo's `List[t]`, whose length may
