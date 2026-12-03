@@ -2,6 +2,11 @@ import VersoManual
 import MojoGrimoire
 import MojoSpecSite.ReadableElab
 import MojoSpec.ReadableDocs
+import MojoSpec.Chapters.Gaps
+import MojoSpec.Chapters.CompilerBugs
+import MojoSpec.Chapters.Validity
+import MojoSpec.Chapters.Errors
+import MojoSpec.Chapters.Behaviour
 
 open Verso.Genre Manual
 open MojoSpecSite
@@ -11,25 +16,23 @@ set_option pp.rawOnError true
 #doc (Manual) "The Mojo specification" =>
 
 Mojo is a programming language in the Python family for systems and
-accelerator programming. Mojo has no written specification: the open-source
-Mojo compiler at a pinned release is the reference (ADR-2026-11-15-1907).
-This document is mojo-grimoire's specification of Mojo, an executable,
-proof-carrying semantics in Lean 4 whose fidelity to that compiler is
-checked by differential testing.
+accelerator programming. This document specifies a subset of Mojo: structs
+and their methods, the argument conventions, ownership, moves, copies and
+references, the destruction of values, control flow, `Int`, `Bool`, lists
+and arrays. It says which programs of the subset are valid, which error an
+invalid program reports, and what a valid program does when it runs.
 
-The specification is literate Lean (ADR-2026-11-15-2030). Its formal content
-is the Lean definitions of the package `mojo-grimoire` in the repository's
-`lean/` directory, and the prose beside them explains them. This document
-renders both from the same source on every change, so the readable
-specification cannot drift from the formal one. Where the two seem to
-disagree, the Lean definitions are normative.
+Mojo has no written specification of its own. This specification was
+extracted from the open-source Mojo compiler at one version, the reference
+version, nightly 1.3.0.dev2026111905, which served as its oracle: it
+describes Mojo as that compiler implements it.
 
-Each section shows each Lean declaration as a readable block: what it says,
-in words and in mathematical notation, in the style of the WebAssembly
+The specification is formal. Its definitions are written in Lean 4, and
+each section shows each definition as a readable block: what it says, in
+words and in mathematical notation, in the style of the WebAssembly
 specification. The Lean, with its statements and proofs, is hidden under
-each block and opens with a click. The build checks every block against the
-Lean it explains, and fails when the Lean changes under it
-(ADR-2026-11-15-2030).
+each block and opens with a click. The Lean definitions are normative:
+where a block and its Lean seem to disagree, the Lean is right.
 
 Readable blocks use the notation of the WebAssembly specification.
 $`A ::= B \mid C` gives the alternatives of $`A`, one per row of a grammar
@@ -37,46 +40,77 @@ box. $`A^?` is an optional $`A`, and $`A^*` a possibly empty sequence of
 $`A`. $`\epsilon` is the empty sequence, and $`|s|` the length of the
 sequence $`s`.
 
-The decisions behind the definitions are architecture decision records
-(ADRs), cited by their ids, such as ADR-2026-11-15-1908. Each citation
-links to the ADR in the appendix, which holds every ADR.
+The chapters follow the life of a program. Structure gives the syntax of
+programs. What a program leaves implicit fills in the types and calls that
+a program does not write out. Validation decides which programs are valid,
+and which error an invalid one reports. Destruction of values says where a
+valid program destroys each value, and execution says what it does when it
+runs. Soundness states what validation guarantees about execution.
 
-# The reference compiler
+# The reference version
 
-The model is tested against one release line of the Mojo compiler, and the
-model, the conformance suite and the decision log name the same one.
+The reference version is the version of Mojo that this specification
+describes.
 
-{includeReadable "." MojoGrimoire.Reference "The reference version" MojoSpec.Reference (level := 2)}
+{includeReadable "." MojoGrimoire.Reference "Versions of Mojo" MojoSpec.Reference (level := 2)}
 
-# The core calculus
+# Structure
 
-The core calculus is the subset of Mojo that Phase 1 models: structs and
-their methods, the argument conventions, moves and copies, control flow and
-`Int`. Its abstract syntax is designed in this project's own terms
-(ADR-2026-11-15-1908).
+A program is a sequence of declarations of functions and structs. This
+chapter gives its lexical structure, its abstract syntax, and the concrete
+syntax in which a program is written.
+
+{includeReadable "." MojoGrimoire.Parse.Lexer "Lexical structure" MojoSpec.Parse.Lexer (level := 2)}
 
 {includeReadable "." MojoGrimoire.Core.Types "Names, types, conventions and operators" MojoSpec.Core.Types (level := 2)}
 
 {includeReadable "." MojoGrimoire.Core.Syntax "Places, expressions and statements" MojoSpec.Core.Syntax (level := 2)}
 
-{includeReadable "." MojoGrimoire.Core.Equality "Equality of terms" MojoSpec.Core.Equality (level := 2)}
-
 {includeReadable "." MojoGrimoire.Core.Program "Functions, structs and programs" MojoSpec.Core.Program (level := 2)}
 
-{includeReadable "." MojoGrimoire.Core.Source "Source and elaborated programs" MojoSpec.Core.Source (level := 2)}
+{includeReadable "." MojoGrimoire.Core.Source "Source syntax and explicit ownership" MojoSpec.Core.Source (level := 2)}
 
-# The static checker
+{includeReadable "." MojoGrimoire.Core.Equality "Equality of terms" MojoSpec.Core.Equality (level := 2)}
 
-The static checker decides which programs of the core calculus Mojo
-accepts: it checks types, the argument conventions and ownership, and
-rejects a program with a class of error. Its classes, not its wording, are
-compared with the compiler's diagnostics.
+{includeReadable "." MojoGrimoire.Parse.Parser "Names, keywords and types" MojoSpec.Parse.Parser (level := 2)}
+
+{includeReadable "." MojoGrimoire.Parse.Expr "The syntax of expressions" MojoSpec.Parse.Expr (level := 2)}
+
+{includeReadable "." MojoGrimoire.Parse.Stmt "The syntax of statements and declarations" MojoSpec.Parse.Stmt (level := 2)}
+
+{includeReadable "." MojoGrimoire.Parse.Subset "What the subset leaves out" MojoSpec.Parse.Subset (level := 2)}
+
+# What a program leaves implicit
+
+A program leaves some things implicit: the type of a variable declared
+without one, the type of a literal, the struct that `Self` names, and the
+method that an operator on a struct calls. This chapter makes them
+explicit, so that the later chapters see only programs that write them out.
+
+{includeReadable "." MojoGrimoire.Parse.SelfType "Self in methods" MojoSpec.Parse.SelfType (level := 2)}
+
+{includeReadable "." MojoGrimoire.Parse.Dispatch "Operators on structs" MojoSpec.Parse.Dispatch (level := 2)}
+
+{includeReadable "." MojoGrimoire.Parse.HiddenTypes "Types that a variable hides" MojoSpec.Parse.HiddenTypes (level := 2)}
+
+{includeReadable "." MojoGrimoire.Parse.Compared "Expected types of literals" MojoSpec.Parse.Compared (level := 2)}
+
+{includeReadable "." MojoGrimoire.Parse.InferExpr "Type inference in expressions" MojoSpec.Parse.InferExpr (level := 2)}
+
+{includeReadable "." MojoGrimoire.Parse.Infer "Type inference" MojoSpec.Parse.Infer (level := 2)}
+
+# Validation
+
+Validation decides which programs are valid. It checks types, the argument
+conventions and ownership. An invalid program is rejected with a class of
+error; when a program has several errors, the rules below say which one it
+reports.
 
 {includeReadable "." MojoGrimoire.Check.Errors "Errors" MojoSpec.Check.Errors (level := 2)}
 
 {includeReadable "." MojoGrimoire.Check.Env "The program's tables" MojoSpec.Check.Env (level := 2)}
 
-{includeReadable "." MojoGrimoire.Check.State "The checker's state" MojoSpec.Check.State (level := 2)}
+{includeReadable "." MojoGrimoire.Check.State "The context of validation" MojoSpec.Check.State (level := 2)}
 
 {includeReadable "." MojoGrimoire.Check.Loc "Located operands" MojoSpec.Check.Loc (level := 2)}
 
@@ -85,7 +119,8 @@ compared with the compiler's diagnostics.
 {includeReadable "." MojoGrimoire.Check.Change "Changes and late re-checks" MojoSpec.Check.Change (level := 2)}
 
 {includeReadable "." MojoGrimoire.Check.Transfer "Reading and transferring" MojoSpec.Check.Transfer (level := 2)}
-{includeReadable "." MojoGrimoire.Check.Pass "Checking helpers" MojoSpec.Check.Pass (level := 2)}
+
+{includeReadable "." MojoGrimoire.Check.Pass "Passing arguments" MojoSpec.Check.Pass (level := 2)}
 
 {includeReadable "." MojoGrimoire.Check.Operators "Operators" MojoSpec.Check.Operators (level := 2)}
 
@@ -96,6 +131,8 @@ compared with the compiler's diagnostics.
 {includeReadable "." MojoGrimoire.Check.Compare "Comparisons" MojoSpec.Check.Compare (level := 2)}
 
 {includeReadable "." MojoGrimoire.Check.Logic "The test of a struct operand" MojoSpec.Check.Logic (level := 2)}
+
+{includeReadable "." MojoGrimoire.Check.Ownership "Checking explicit ownership" MojoSpec.Check.Ownership (level := 2)}
 
 {includeReadable "." MojoGrimoire.Check.Binary "Binary operations" MojoSpec.Check.Binary (level := 2)}
 
@@ -127,11 +164,11 @@ compared with the compiler's diagnostics.
 
 {includeReadable "." MojoGrimoire.Check.ElaborationStorage "Storage checks after elaboration" MojoSpec.Check.ElaborationStorage (level := 2)}
 
-# ASAP elaboration
+# Destruction of values
 
 Mojo destroys each value as soon as possible, right after its last use.
-Elaboration makes those points explicit: it inserts a `drop` wherever the
-compiler destroys a value, so that the interpreter destroys only what a
+This chapter says where that is. It makes each point of destruction
+explicit as a `drop` of the value, so that execution destroys only what a
 `drop` names and what remains when a function returns.
 
 {includeReadable "." MojoGrimoire.Elab.Live "Uses, moves and liveness" MojoSpec.Elab.Live (level := 2)}
@@ -144,23 +181,22 @@ compiler destroys a value, so that the interpreter destroys only what a
 
 {includeReadable "." MojoGrimoire.Elab.Operands "What an operation destroys" MojoSpec.Elab.Operands (level := 2)}
 
-{includeReadable "." MojoGrimoire.Elab.Operations "Elaborating operations" MojoSpec.Elab.Operations (level := 2)}
+{includeReadable "." MojoGrimoire.Elab.Operations "Destruction in operations" MojoSpec.Elab.Operations (level := 2)}
 
-{includeReadable "." MojoGrimoire.Elab.Elaborate "Inserting drops" MojoSpec.Elab.Elaborate (level := 2)}
+{includeReadable "." MojoGrimoire.Elab.Elaborate "Points of destruction" MojoSpec.Elab.Elaborate (level := 2)}
 
-{includeReadable "." MojoGrimoire.Elab.Strip "Elaboration only inserts drops" MojoSpec.Elab.Strip (level := 2)}
+{includeReadable "." MojoGrimoire.Elab.Strip "Destruction adds only drops" MojoSpec.Elab.Strip (level := 2)}
 
-{includeReadable "." MojoGrimoire.Elab.Source "One elaboration of a source program" MojoSpec.Elab.Source (level := 2)}
+{includeReadable "." MojoGrimoire.Elab.Source "Making ownership explicit in source programs" MojoSpec.Elab.Source (level := 2)}
 
-# The interpreter
+# Execution
 
-The interpreter runs an elaborated program, step by step, with fuel: what
-it prints, and how the run ends, is what the conformance suite compares
-with the compiler.
+Execution runs a valid program, with its points of destruction made
+explicit, step by step: what it prints, and how the run ends.
 
 {includeReadable "." MojoGrimoire.Interp.Value "Values" MojoSpec.Interp.Value (level := 2)}
 
-{includeReadable "." MojoGrimoire.Interp.Machine "The machine" MojoSpec.Interp.Machine (level := 2)}
+{includeReadable "." MojoGrimoire.Interp.Machine "Runtime structure" MojoSpec.Interp.Machine (level := 2)}
 
 {includeReadable "." MojoGrimoire.Interp.Args "Arguments and operands" MojoSpec.Interp.Args (level := 2)}
 
@@ -170,62 +206,50 @@ with the compiler.
 
 # Soundness
 
+Soundness states what validation guarantees about execution: a run of a
+valid program never gets stuck. It ends, runs out of steps, or stops with
+one of the errors that execution defines. The statement is made for one
+fragment of the language at a time, and so far it is proved for the
+fragments below.
+
 {includeReadable "." MojoGrimoire.Soundness.Statement "The statement" MojoSpec.Soundness.Statement (level := 2)}
 
-{includeReadable "." MojoGrimoire.Soundness.Frame "The checker and the store" MojoSpec.Soundness.Frame (level := 2)}
+{includeReadable "." MojoGrimoire.Soundness.Frame "Validation and the store" MojoSpec.Soundness.Frame (level := 2)}
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarOperators "Scalar operators" MojoSpec.Soundness.ScalarOperators (level := 2)}
 
+{includeReadable "." MojoGrimoire.Soundness.ScalarElab "Destruction in scalar programs" MojoSpec.Soundness.ScalarElab (level := 2)}
+
 {includeReadable "." MojoGrimoire.Soundness.ScalarRead "Scalar reads" MojoSpec.Soundness.ScalarRead (level := 2)}
 
-# The parser
+{includeReadable "." MojoGrimoire.Soundness.ScalarCheck "Validity of scalar variable reads" MojoSpec.Soundness.ScalarCheck (level := 2)}
 
-The parser reads the text of a `.mojo` file into a program of the core
-calculus: the lexer splits it into tokens and marks its indentation, the
-parser builds the abstract syntax, and inference fills in the types that
-the program leaves implicit. The driver runs the result from the command
-line, as the compiler's `mojo run` does.
+{includeReadable "." MojoGrimoire.Soundness.ScalarTyping "Scalar expression types" MojoSpec.Soundness.ScalarTyping (level := 2)}
 
-{includeReadable "." MojoGrimoire.Parse.Lexer "The lexer" MojoSpec.Parse.Lexer (level := 2)}
-
-{includeReadable "." MojoGrimoire.Parse.Parser "The parser's monad and types" MojoSpec.Parse.Parser (level := 2)}
-
-{includeReadable "." MojoGrimoire.Parse.Expr "Expressions" MojoSpec.Parse.Expr (level := 2)}
-
-{includeReadable "." MojoGrimoire.Parse.Stmt "Statements and declarations" MojoSpec.Parse.Stmt (level := 2)}
-
-{includeReadable "." MojoGrimoire.Parse.HiddenTypes "Types that a variable hides" MojoSpec.Parse.HiddenTypes (level := 2)}
-
-{includeReadable "." MojoGrimoire.Parse.SelfType "Self in methods" MojoSpec.Parse.SelfType (level := 2)}
-
-{includeReadable "." MojoGrimoire.Parse.Dispatch "Methods of operators on structs" MojoSpec.Parse.Dispatch (level := 2)}
-
-{includeReadable "." MojoGrimoire.Parse.Compared "Expected types of literals" MojoSpec.Parse.Compared (level := 2)}
-
-{includeReadable "." MojoGrimoire.Parse.InferExpr "Type inference in expressions" MojoSpec.Parse.InferExpr (level := 2)}
-
-{includeReadable "." MojoGrimoire.Parse.Infer "Type inference" MojoSpec.Parse.Infer (level := 2)}
-
-{includeReadable "." MojoGrimoire.Parse.Subset "Constructs outside the subset" MojoSpec.Parse.Subset (level := 2)}
-
-{includeReadable "." MojoGrimoire.Driver.Main "The command-line driver" MojoSpec.Driver.Main (level := 2)}
-
-# Architecture decision records
+# Appendix A: Gaps and divergences
 %%%
-tag := "adrs"
-file := "adrs"
+tag := "gaps-and-divergences"
+file := "gaps-and-divergences"
 number := false
-htmlToc := false
 %%%
 
-An architecture decision record, or ADR, records one decision about
-mojo-grimoire: what was decided, why, and what was rejected. This appendix
-holds every ADR in the repository's `docs/adrs/` directory, one page each,
-rendered from its Markdown file when this document is built, so it matches
-the commit named at the foot of each page.
+This appendix says where the specification and the Mojo compiler at the
+reference version part ways. A known gap is a part of Mojo that the
+specification does not define yet. A known divergence is a part that it
+defines, where it differs from the compiler today: either the compiler has
+a bug, and the specification does what the fixed compiler does, or the
+specification is wrong, and a tracked issue will bring it in line with the
+compiler. Each entry gives an example program.
 
-An ADR's id is the UTC minute it was written, and the spec and the ADRs cite
-it as `ADR-` followed by the id, such as ADR-2026-11-15-1902, which also says
-how ids stay unique. Every citation links to the ADR's page. An accepted ADR
-is edited in place when its decision changes, and git keeps its history. A
-deleted ADR's id is never used again.
+Outside this appendix and the reference version, the specification does
+not speak of the compiler.
+
+{include 2 MojoSpec.Chapters.Gaps}
+
+{include 2 MojoSpec.Chapters.CompilerBugs}
+
+{include 2 MojoSpec.Chapters.Validity}
+
+{include 2 MojoSpec.Chapters.Errors}
+
+{include 2 MojoSpec.Chapters.Behaviour}
