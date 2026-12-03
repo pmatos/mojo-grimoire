@@ -38,6 +38,7 @@ import MojoGrimoire.Soundness.ScalarWritesJoin
 import MojoGrimoire.Soundness.ScalarLoopCheck
 import MojoGrimoire.Soundness.ScalarDeclCheck
 import MojoGrimoire.Soundness.ScalarPrintCheck
+import MojoGrimoire.Soundness.ScalarElab
 import MojoGrimoire
 import MojoGrimoire.Check.Resolve
 import MojoGrimoireTest.Axioms

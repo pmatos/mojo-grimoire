@@ -42,6 +42,11 @@ integer-literal overload's right operand. Conditions require a Boolean,
 print arguments have a scalar type, and an initializer has its declared
 target type.
 The continuation's live parts matter because elaboration destroys an
-owned value after its last use. The proofs of expression evaluation,
+owned value after its last use. For a scalar main whose locals require no destruction, elaboration
+preserves the entire syntax, including both branches and every loop body
+(`elabProgram_scalar`). Its first pass introduces no temporary origin.
+The remaining slot condition concerns names reserved for compiler-generated
+temporaries, which can own a slot even at scalar type.
+The proofs of expression evaluation,
 statement and block preservation, and soundness for all scalar programs
 continue in #32.

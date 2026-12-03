@@ -166,6 +166,8 @@ with the compiler.
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarOperators "Scalar operators" MojoSpec.Soundness.ScalarOperators (level := 2)}
 
+{includeReadable "." MojoGrimoire.Soundness.ScalarElab "Elaboration of scalar programs" MojoSpec.Soundness.ScalarElab (level := 2)}
+
 {includeReadable "." MojoGrimoire.Soundness.ScalarRead "Scalar reads" MojoSpec.Soundness.ScalarRead (level := 2)}
 
 {includeReadable "." MojoGrimoire.Soundness.ReadOnly "Read-only evaluation" MojoSpec.Soundness.ReadOnly (level := 2)}
