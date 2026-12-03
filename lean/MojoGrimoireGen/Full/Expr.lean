@@ -1,5 +1,6 @@
 import MojoGrimoireGen.Full.Env
 import MojoGrimoireGen.Scalar
+import MojoGrimoireGen.Checksum
 
 /-!
 The expressions of the generator over the whole subset (#501). An

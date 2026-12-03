@@ -1,4 +1,5 @@
 import MojoGrimoireGen.Basic
+import MojoGrimoireGen.Checksum
 
 /-!
 The generator of programs of the scalar fragment (#294, #500): a `main`
@@ -172,6 +173,8 @@ structure Shape where
   exprDepth : Nat := 2
   blockLength : Nat := 4
   nesting : Nat := 2
+  /-- Whether the checksum's values are printed as they are folded in. -/
+  verbose : Bool := false
   deriving Repr
 
 /-- `x = e` for `e` of the type of `x`. -/
@@ -266,13 +269,16 @@ def genStmts (sh : Shape) (ctx : Ctx) (loops : Nat) (n : Nat) : Nat → G (List 
 termination_by len => (n, 1, len)
 end
 
-/-- A program of the scalar fragment of the shape `sh`: a `main` whose
-body ends by printing every variable that holds a value, so that every
-value it computes is seen. -/
+/-- A program of the scalar fragment of the shape `sh`: a `main` that
+starts by declaring the checksum's accumulator and ends by folding every
+variable that holds a value into it and printing it, so that every value
+it computes is seen (`MojoGrimoireGen.Checksum`). -/
 def genProgram (sh : Shape := {}) : G Program := do
   let (body, ctx) ← genBlock sh [] 0 sh.nesting
-  let shown := (ctx.filter (·.init)).reverse.map fun v => Expr.place (.var v.name)
-  let tail := if shown.isEmpty then [] else [Stmt.print shown]
-  pure (mainProgram (body ++ tail))
+  let folds := (ctx.filter (·.init)).reverse.flatMap fun v =>
+    fold sh.verbose (.place (.var v.name)) v.ty
+  -- The fragment has no strings, and `main` is its one function: the
+  -- checkpoint prints the checksum alone.
+  pure (mainProgram (accDecl :: body ++ folds ++ [.print [.place acc]]))
 
 end MojoGrimoireGen.Scalar
