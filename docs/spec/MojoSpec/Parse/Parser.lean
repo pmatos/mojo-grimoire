@@ -11,29 +11,14 @@ The readable blocks of the section that renders `MojoGrimoire.Parse.Parser`
 pins their fingerprint; the build fails when the Lean changes under it.
 -/
 
-#doc (Manual) "The parser's monad: readable blocks" =>
+#doc (Manual) "Names, keywords and types: readable blocks" =>
 
-:::moduleDocs (fingerprint := "8003334589945275660")
+:::moduleDocs (fingerprint := "11337901759917628482")
 :::
 
-:::readable MojoGrimoire.Parse.Declared MojoGrimoire.Parse.PState MojoGrimoire.Parse.P MojoGrimoire.Parse.peek MojoGrimoire.Parse.peek2 MojoGrimoire.Parse.curLine MojoGrimoire.Parse.markStmt MojoGrimoire.Parse.fail MojoGrimoire.Parse.next (fingerprint := "7964045359047112439")
-*Definition: the parser's monad.* A parser holds the tokens left to read
-and may fail with a syntax error. It can look at the next token and the one
-after it, and read the next token. A failure is reported at the line of
-the next token, the one the parser stopped at, or at line 0 when no token
-is left. It also records the line of the next token where a statement
-starts (`markStmt`), and each function it has read with the lines of its
-statements, from which the check of the constructs outside the subset
-reports a line (#180). It records each function declared too, with the
-struct whose member it is and the line of its `def` (`Declared`), from
-which that check finds overloads (#408).
-:::
-
-:::readable MojoGrimoire.Parse.atSym MojoGrimoire.Parse.atKw MojoGrimoire.Parse.acceptSym MojoGrimoire.Parse.acceptKw MojoGrimoire.Parse.expectSym MojoGrimoire.Parse.expectKw MojoGrimoire.Parse.expectNewline MojoGrimoire.Parse.skipNewlines (fingerprint := "2010067557158458911")
-*Definition: reading expected tokens.* `at` tests the next token, `accept`
-reads it when it is the one given and says whether it was, and `expect`
-reads it or fails. Empty logical lines may be skipped.
-:::
+The names, keywords and types of the concrete syntax. A type that a
+program leaves implicit is written $`?` here; the section on type
+inference says which type it stands for.
 
 :::readable MojoGrimoire.Parse.loopExits MojoGrimoire.Parse.keywords MojoGrimoire.Parse.name MojoGrimoire.Parse.memberName MojoGrimoire.Parse.fnRemoved MojoGrimoire.Parse.declName (fingerprint := "7818567949236812804")
 *Definition: names.* A name is an identifier token that is not a keyword:
@@ -52,7 +37,7 @@ the compiler reads as an expression, `fn` is the syntax error "`fn` has
 been removed; use `def` instead" (`fnRemoved`, `declName`, #434).
 :::
 
-:::readable MojoGrimoire.Parse.ty MojoGrimoire.Parse.typeArgument (fingerprint := "4722139437781860587")
+:::readable MojoGrimoire.Parse.ty MojoGrimoire.Parse.typeArgument (fingerprint := "12998033184445009965")
 *Definition: types.*
 
 $$`\begin{array}{lcl}

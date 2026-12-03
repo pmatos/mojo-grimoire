@@ -16,6 +16,27 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "6013030504753766793")
 :::
 
+The places, expressions and statements of the core calculus.
+
+A place names a location that holds a value: a variable, a field of a
+place, or an element of a list or an array, whose index is an expression.
+Mojo's `p^.f` and `p^.m(…)` read a field of, or call a method on, the place
+`p` reached by a transfer, which the compiler borrows instead of moving: the
+place `transferred p`. So is a bare `p^` that the compiler borrows, such as
+an operand of a comparison that takes it by `read` or `ref` (#84). Places are their own syntactic category because Mojo's argument
+conventions pass some arguments as locations and others as values: a place
+used as an argument is passed as a reference when the parameter's convention
+is `read`, `mut` or `ref`, and read as a value otherwise.
+
+Mojo destroys each value as soon as possible, right after its last use.
+The core calculus makes destruction explicit with the statement `drop`, and
+with `dropIfPresent` when a slot may have no value on that path, and
+with the expression `withDrops` for a value whose last use is inside an
+expression. No Mojo program contains them: elaboration inserts them, so
+that running a program never has to find a value's last use. It also gives
+each temporary that a returned reference may point into a hidden variable,
+which `temp` fills (`tempName`).
+
 :::readable MojoGrimoire.Core.Place MojoGrimoire.Core.Expr (fingerprint := "12889108974156402859")
 *Definition: places and expressions.* A place $`p` names a location that holds a value:
 

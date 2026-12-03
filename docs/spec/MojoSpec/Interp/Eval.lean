@@ -16,6 +16,25 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "8832463372256085030")
 :::
 
+The big-step evaluation of elaborated programs.
+
+Evaluation goes left to right, as in Mojo: operands, arguments, list
+elements and printed values in order; `MojoGrimoire.Interp.Args` says
+when each is read. A literal of type `Int`, `[e]`, is the value of `e`,
+read into a temporary when passed `ref`. A method callee `S.m` runs the
+method `m` of `S` on its receiver, the first argument (#191); `and` and
+`or` give the operand that decides (`evalLogic`), and `not` and `truth`
+destroy a temporary once they test it (`testedResult`, #187). Every
+function takes fuel, which each step spends: a run that spends it all
+stops with `outOfFuel`, so every run ends, as does one whose calls nest
+too deep (`nested`). The standard library's
+`range`, which only `List[u](…)` takes (#121), gives the list of its
+`Int`s, whose length the fuel left at the call bounds.
+
+A strict read or destruction requires an initialized value. Conditional
+cleanup of an owned slot, by a guarded drop, at return or on assignment,
+skips a completely empty slot. When values are destroyed is in `MojoGrimoire.Interp.Machine`.
+
 :::readable MojoGrimoire.Interp.destroy MojoGrimoire.Interp.runBody MojoGrimoire.Interp.destroyOwned MojoGrimoire.Interp.placeRef MojoGrimoire.Interp.evalExpr MojoGrimoire.Interp.evalResult MojoGrimoire.Interp.dropAll MojoGrimoire.Interp.evalOperand MojoGrimoire.Interp.loadOperand MojoGrimoire.Interp.loadGetter MojoGrimoire.Interp.loadArgs MojoGrimoire.Interp.loadArg MojoGrimoire.Interp.evalLogic MojoGrimoire.Interp.evalArgs MojoGrimoire.Interp.callFun MojoGrimoire.Interp.evalCall MojoGrimoire.Interp.evalListArg MojoGrimoire.Interp.evalRef MojoGrimoire.Interp.execStmt MojoGrimoire.Interp.evalReturn MojoGrimoire.Interp.execWhile MojoGrimoire.Interp.execBlock (fingerprint := "12093222281829974602")
 *Definition: evaluation.* Every function below takes fuel and spends one
 unit at each step; with none left, the run stops with `outOfFuel`.

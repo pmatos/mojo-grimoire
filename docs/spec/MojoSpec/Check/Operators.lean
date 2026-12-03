@@ -16,6 +16,17 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "543319404782829209")
 :::
 
+The types and constant values of operators, which the checker gives the
+operands of a unary or a binary operator, and the indices that Mojo
+computes when it compiles the program. The type of a binary operator's
+result, whatever its operands, is also what inference gives it, but for
+`and` and `or` on two operands of the same type that they give
+(`testedSame`, #187). A `Bool`
+compared with an empty literal is a type mismatch, found from the forms
+of the operands before they are read (#286). An operator method declared
+with another number of operands than its operator takes is rejected where
+the compiler resolves its signature (`operatorMisfit`).
+
 :::readable MojoGrimoire.Check.compares (fingerprint := "4667244952484152006")
 *Definition: comparisons.* $`<`, $`\le`, $`>`, $`\ge`, $`==` and $`!=`
 compare.

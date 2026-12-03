@@ -16,6 +16,73 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "12763515758661642542")
 :::
 
+The constructs outside the subset that the model covers (#180).
+
+A program outside the subset ends with exit 3, never with a checker error
+class: a class claims that Mojo rejects the program, and the compiler may
+accept it. The human ruled this on 2026-11-20. Every exclusion is
+temporary, since the goal is a model of the whole of Mojo, and only the
+human adds a construct to the list on `docs/decisions/semantics-parser.md`.
+Five constructs are on it today, each a ruling or a decision page puts
+outside the subset:
+
+- a string literal anywhere but as an argument of the `print` statement,
+  also written `_ = print(…)` (#250): the Phase 1 subset has no string
+  type, and `print` alone takes string literals;
+- a call of the standard library's `range` anywhere but as the one
+  argument of `List[T](…)`, by the ruling of 2026-11-19 on #121;
+- the statements `break` and `continue`, wherever they stand, by the
+  ruling of 2026-11-22 on #268, until #276 supports them after #96's flow
+  parts. The parser reads each as a call of a callee of its name
+  (`loopExits`), which no function or struct of a program has, since both
+  are keywords;
+- a function of the program used as a value, any use of its name but a
+  call of it, by the ruling of 2026-11-30 on #197 (#409);
+- two functions, or two methods of one struct, of one name that the
+  compiler takes as overloads, by the same ruling (#408).
+
+The compiler takes two declarations of one name as overloads unless their
+parameters, but `out` ones, match in order, in type and in the kind of
+their convention: `imm` and `mut` are one kind, `var` and `deinit` one
+other, and `ref` a third. Names and results are not compared: a match is
+"redefinition of function … with identical signature", or "cannot
+overload on return type" or "on argument conventions", which keeps the
+checker's error. An `__init__` that repeats the synthesized initializer
+of a `@fieldwise_init` struct is rejected too, with "'S' has an explicitly
+declared fieldwise initializer", and keeps the checker's `duplicate`, by
+a rule of its own (`MojoGrimoire.Check.repeatsFieldwise`, #449). An
+`__init__` that is an overload of the synthesized one is not excluded yet:
+the parser keeps the last `__init__` alone, in place of the synthesized
+one (#417). Where an `out` parameter is involved, the compiler
+accepts some matches, by rules not yet settled (#417), and they keep the
+checker's error too. A free `main` takes no overloads, nor a destructor, a
+name that is also a struct's, a field's of the method's struct, or a
+method of a struct declared twice, which the compiler rejects; nor do
+declarations of which one the compiler rejects alone: a parameter name
+repeated, a type that is not one of the program, such as `Self` outside a
+struct, `List[None]` or a function, two `out` parameters or one with a
+result, a `deinit` one but on a method's parameter of its struct's type, an
+`out self` but on `__init__`, a method whose first parameter is not its
+`self`, an `__init__` without `out self`, an origin that names no
+parameter passed as a location, or an operator method of the wrong number
+of operands.
+
+Telling whether `print` and `range` are the standard library's needs the
+names in scope: a variable, a parameter, a struct or a function named
+`print` makes the `print` statement a call of it, whose string arguments
+are outside the subset (#176, #244), and one named `range` hides the
+standard library's `range` (#176). A destructor's body has `self` alone in
+scope, as in the checker. It needs no types, so this check runs on
+the program as parsed, before inference, which rewrites `p += e` and a
+`print` statement that is a call into other forms. Docstrings are skipped by
+the parser and are not string literals of the program.
+
+The program is outside the subset wherever the construct stands, whatever
+other error it has: the check reports the first construct in the order of
+the file, at the line where the statement that holds it starts, or for an
+overload at the line of the `def` that repeats the name, and the driver
+prints `outside the subset: line N: MESSAGE` and exits with 3.
+
 :::readable MojoGrimoire.Parse.Outside MojoGrimoire.Parse.ReadError MojoGrimoire.Parse.outsideString MojoGrimoire.Parse.outsideRange MojoGrimoire.Parse.outsideLoopExit MojoGrimoire.Parse.outsideFunValue MojoGrimoire.Parse.outsideOverload MojoGrimoire.Parse.loopExit (pin := MojoGrimoire.Parse.loopExits) (fingerprint := "2347850662853489825")
 *Definition: constructs outside the subset.* A construct outside the
 subset is reported with the line where the statement that holds it starts

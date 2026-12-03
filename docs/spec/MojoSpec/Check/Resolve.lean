@@ -16,6 +16,23 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "15916598030272567776")
 :::
 
+The declarations that the compiler may resolve before a function's own
+signature, as far as the checker needs them to order the errors of a
+signature (#225, #231).
+
+The compiler resolves, in the order of the declarations, each free
+function's signature and each struct's fields and initializer, then each
+struct's methods; and it resolves a declaration that a body checked before
+the function calls or uses where that body refers to it (#231). The
+checker does not follow that order yet. Before it reports an error that
+the compiler finds as it resolves a signature, it asks which declarations
+may come first. It answers broadly, by name: everything declared before
+the function, and everything whose name appears in the text of what it
+has already, until nothing more joins. The human chose this broad rule
+on 2026-12-02 over a precise walk of what the compiler resolves: it may
+take in more than the compiler resolves, which only keeps the error that
+the checker reported before, never a wrong one.
+
 :::readable MojoGrimoire.Check.tyStructs MojoGrimoire.Check.exprNames MojoGrimoire.Check.exprsNames MojoGrimoire.Check.placeNames MojoGrimoire.Check.stmtsNames (fingerprint := "5800458892374200598")
 *Definition: the names a body uses.* A type names its struct, and the
 struct of its elements, at any depth. An expression names the functions

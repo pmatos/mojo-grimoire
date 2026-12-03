@@ -10,6 +10,11 @@ open MojoSpecSite
 :::moduleDocs (fingerprint := "11690909908899795662")
 :::
 
+Scalar operators preserve the types assigned by the checker. The arithmetic
+and comparison cases use the interpreter's actual operations, including
+wrapping integer arithmetic and the order on booleans. Short-circuiting
+operators enter the evaluator separately and use the scalar truth-value lemma.
+
 :::readable MojoGrimoire.Soundness.ScalarValue (fingerprint := "17352902732339008982")
 An integer value inhabits the Mojo type `Int`. A boolean value inhabits
 `Bool`. An uninitialized slot inhabits neither scalar type.

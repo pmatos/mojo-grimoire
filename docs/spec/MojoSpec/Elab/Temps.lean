@@ -16,6 +16,31 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "14338739837182010881")
 :::
 
+The temporaries that a returned reference may point into (#80).
+
+A call that returns a reference may take a temporary as an origin
+argument: an argument that is neither a place nor a call that returns a
+reference, such as `T(1)` in `same(T(1))`. Mojo keeps such a temporary
+alive as it would an unnamed local variable declared where the argument is
+evaluated: until the last use of the reference that points into it. It
+then destroys it with the other values that die there, as the one declared
+last, but when that last use is the call in whose arguments it is made: it
+then dies with that call's temporaries, the last made first (#199).
+
+Elaboration gives each such temporary a hidden
+variable of its own (`tempName`), declared with no value right before its
+statement, in the same block, and replaces the argument with
+`Expr.temp`, which moves the value into it. A statement declares its
+hidden variables in the order its temporaries are made, those inside an
+argument before the argument's own. Liveness and the drops then treat each
+one as a local variable, and a use of a reference into it as a use of it
+(`MojoGrimoire.Elab.locSlots`). An index owns its temporary origins until it reads them.
+An assignment to an integer element reads the final index after its
+right-hand side (#127).
+The timing of ordinary locals in an index is tracked by #377. A subscript
+that Mojo reads late (#191) is read only once its call's arguments are
+evaluated (#378).
+
 :::readable MojoGrimoire.Elab.isTempArg MojoGrimoire.Elab.tempParams MojoGrimoire.Elab.Temps MojoGrimoire.Elab.wrapTemp (fingerprint := "17248000658068794701")
 *Definition: a temporary origin argument.* An argument passed to a
 parameter that the callee's origin names is a temporary when it is neither
