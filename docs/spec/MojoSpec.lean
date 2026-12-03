@@ -135,6 +135,12 @@ compared with the compiler's diagnostics.
 
 {includeReadable "." MojoGrimoire.Check.ElaborationEntry "Checking destruction on function entry" MojoSpec.Check.ElaborationEntry (level := 2)}
 
+{includeReadable "." MojoGrimoire.Check.ElaborationFunctionExit "Parameters at the end of an empty body" MojoSpec.Check.ElaborationFunctionExit (level := 2)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationEmptyBody "Validity of empty functions and methods" MojoSpec.Check.ElaborationEmptyBody (level := 2)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationPassBody "Bodies consisting of pass statements" MojoSpec.Check.ElaborationPassBody (level := 2)}
+
 # ASAP elaboration
 
 Mojo destroys each value as soon as possible, right after its last use.

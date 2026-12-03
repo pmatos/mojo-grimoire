@@ -36,6 +36,9 @@ import MojoSpec.Check.ElaborationLivenessInput
 import MojoSpec.Check.ElaborationLiveness
 import MojoSpec.Check.ElaborationFrame
 import MojoSpec.Check.ElaborationEntry
+import MojoSpec.Check.ElaborationFunctionExit
+import MojoSpec.Check.ElaborationEmptyBody
+import MojoSpec.Check.ElaborationPassBody
 import MojoSpec.Elab.Live
 import MojoSpec.Elab.Origins
 import MojoSpec.Elab.Temps

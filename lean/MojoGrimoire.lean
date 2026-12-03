@@ -5,6 +5,9 @@ import MojoGrimoire.Check.ElaborationLivenessInput
 import MojoGrimoire.Check.ElaborationLiveness
 import MojoGrimoire.Check.ElaborationFrame
 import MojoGrimoire.Check.ElaborationEntry
+import MojoGrimoire.Check.ElaborationFunctionExit
+import MojoGrimoire.Check.ElaborationEmptyBody
+import MojoGrimoire.Check.ElaborationPassBody
 import MojoGrimoire.Reference
 import MojoGrimoire.Core.Types
 import MojoGrimoire.Core.Syntax
