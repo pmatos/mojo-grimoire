@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs (fingerprint := "7203005242722887696")
 :::
 
-Elaboration preserves a scalar main whose locals require no destruction.
+The destruction of values preserves a scalar main whose locals require no destruction.
 Scalar expressions make no calls with temporary origins. Arithmetic,
 comparisons and short-circuiting keep their operands when the function
 owns no slots to destroy. Both passes preserve branches and loop bodies.
@@ -25,7 +25,7 @@ arguments of any length. The pass also returns its original temporary counter.
 
 :::readable MojoGrimoire.Soundness.scalar_not_late MojoGrimoire.Soundness.opDrops_no_owned MojoGrimoire.Soundness.out_no_drops MojoGrimoire.Soundness.elabExpr_scalar (fingerprint := "13011441162714414184")
 A scalar operand has no call that borrows a temporary or reads a getter late.
-When the context owns no slots, no operand contributes a drop. The elaborated
+When the context owns no slots, no operand contributes a drop. The explicit
 operation has the original syntax. This also covers short-circuiting operations
 whose right operand might never run.
 :::
@@ -39,8 +39,8 @@ change which variables the remaining statements can see.
 
 :::readable MojoGrimoire.Soundness.elabFun_scalar MojoGrimoire.Soundness.elabProgram_scalar (fingerprint := "15990986124144852074")
 A scalar main whose declarations contribute no destructor-owned slots
-elaborates to exactly its original program. This conclusion covers every
+makes explicit to exactly its original program. This conclusion covers every
 declaration order. The slot condition matters for hand-built core terms
-because the compiler's reserved temporary names can designate owned slots
+because Mojo's reserved temporary names can designate owned slots
 even at scalar type.
 :::

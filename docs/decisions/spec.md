@@ -79,11 +79,6 @@ places that may name the compiler: the introduction before the first
 chapter, the chapter on the reference version, and Appendix A with the
 chapters it includes.
 
-The prose of the sections written before 2026-12-03 is being brought under
-these rules one chapter at a time. Until then, the readable documents not
-yet rewritten are listed in `proseNotYetRewritten`, which the check skips;
-the PR that rewrites one removes it from the list.
-
 ## Appendix A
 
 Appendix A, "Gaps and divergences", lists every known place where the

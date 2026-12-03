@@ -64,5 +64,5 @@ statements in a scope that ends with them.
 the parameters before it are in scope, and the result and the body where
 every parameter is. A program's functions, and its structs' methods,
 initializers and destructors, are marked; a field's type is not, since no
-variable is in scope there. The initializers a struct declares before its last (`replacedInits`) are left as parsed: nothing runs them.
+variable is in scope there. The initializers a struct declares before its last (`replacedInits`) are left as written: nothing runs them.
 :::

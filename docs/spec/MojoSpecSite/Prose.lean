@@ -18,9 +18,6 @@ introduction of `MojoSpec.lean`, before its first chapter; the chapter on
 the reference version, `MojoSpec/Reference.lean`; and Appendix A, from its
 heading in `MojoSpec.lean` on, with the chapters it includes from
 `MojoSpec/Chapters/`. Appendix A may also link issues.
-
-The readable documents whose prose has not yet been rewritten are listed
-in `proseNotYetRewritten`; the PR that rewrites one removes it.
 -/
 
 namespace MojoSpecSite
@@ -31,23 +28,6 @@ def softwareWords : Array String := #[
   "checker", "checkers", "lexer", "lexers", "driver", "drivers",
   "elaborate", "elaborates", "elaborated", "elaboration", "elaborations",
   "elaborator"]
-
-/--
-The readable documents, relative to `docs/spec`, whose prose still names
-the software, and so are not checked yet. The prose sweep of #489 removes
-each one as it rewrites it; the list then goes.
--/
-def proseNotYetRewritten : Array String := #[
-  "MojoSpec/Elab/Elaborate.lean", "MojoSpec/Elab/Late.lean",
-  "MojoSpec/Elab/Live.lean", "MojoSpec/Elab/Operands.lean",
-  "MojoSpec/Elab/Operations.lean", "MojoSpec/Elab/Origins.lean",
-  "MojoSpec/Elab/Strip.lean", "MojoSpec/Elab/Temps.lean",
-  "MojoSpec/Interp/Args.lean", "MojoSpec/Interp/Eval.lean",
-  "MojoSpec/Interp/Machine.lean", "MojoSpec/Interp/Run.lean",
-  "MojoSpec/Interp/Value.lean", "MojoSpec/Soundness/Frame.lean",
-  "MojoSpec/Soundness/ScalarElab.lean",
-  "MojoSpec/Soundness/ScalarOperators.lean",
-  "MojoSpec/Soundness/ScalarRead.lean", "MojoSpec/Soundness/Statement.lean"]
 
 /-- The readable documents that may name the compiler, relative to `docs/spec`. -/
 def proseMayNameCompiler : Array String := #["MojoSpec/Reference.lean"]
@@ -129,12 +109,8 @@ def checkProse (root : System.FilePath) : IO (Array String) := do
     (← IO.FS.readFile (spec / "MojoSpec.lean")) (chapters := true)
   let docs ← filesUnder spec "MojoSpec" (· == "Chapters") (·.endsWith ".lean")
   for doc in docs.qsort (· < ·) do
-    unless proseNotYetRewritten.contains doc || proseMayNameCompiler.contains doc ||
-        doc == "MojoSpec/ReadableDocs.lean" do
+    unless proseMayNameCompiler.contains doc || doc == "MojoSpec/ReadableDocs.lean" do
       out := out ++ proseErrors s!"docs/spec/{doc}" (← IO.FS.readFile (spec / doc))
-  for doc in proseNotYetRewritten do
-    unless docs.contains doc do
-      out := out.push s!"{doc} is in MojoSpecSite.proseNotYetRewritten, but is no readable document: remove it from the list"
   return out
 
 end MojoSpecSite

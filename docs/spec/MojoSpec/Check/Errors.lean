@@ -17,9 +17,8 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::
 
 The ways validation rejects a program. Each rejection names a class
-of error and the declaration it was found in. The classes are what the
-conformance suite compares with Mojo's diagnostics; Mojo's
-wording is not compared.
+of error and the declaration it was found in. Each class stands for a
+kind of Mojo's diagnostics; Mojo's wording is not specified.
 
 :::readable MojoGrimoire.Check.CheckError (fingerprint := "6577089619069243287")
 *Definition: the classes of error.* Validation rejects a program with one
