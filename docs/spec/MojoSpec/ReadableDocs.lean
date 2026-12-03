@@ -17,6 +17,7 @@ import MojoSpec.Check.Methods
 import MojoSpec.Check.Folded
 import MojoSpec.Check.Compare
 import MojoSpec.Check.Logic
+import MojoSpec.Check.Ownership
 import MojoSpec.Check.Binary
 import MojoSpec.Check.Elems
 import MojoSpec.Check.Range
@@ -30,6 +31,7 @@ import MojoSpec.Check.Resolve
 import MojoSpec.Check.Program
 import MojoSpec.Check.Instantiate
 import MojoSpec.Check.Elaboration
+import MojoSpec.Check.ElaborationDecl
 import MojoSpec.Check.ElaborationFold
 import MojoSpec.Check.ElaborationIndex
 import MojoSpec.Elab.Live

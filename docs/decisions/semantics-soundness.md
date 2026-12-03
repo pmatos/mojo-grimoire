@@ -41,6 +41,23 @@ actual explicit input with the type, flow and instantiation tiers. Its
 agreement with source checking is proved for any program whose terms
 are identical after elaboration (`checkElaborated_of_fixed`). The
 general induction over inserted ownership operations remains in #38.
+
+The explicit checker validates ordinary expression cleanups as well as
+hidden cells. A short-circuit expression joins the lifetime of a slot
+whose destruction depends on taking the right operand. A getter that
+Mojo loads late retains its receiver and releases its slots at load, in
+the order the consuming operation reads its operands. Borrowed arguments
+must remain available after pre-call destruction.
+
+Ordinary calls copy `var` arguments before they load deferred getters. A
+borrowed one-element integer literal retains its operand until that load,
+including the fill of any temporary cell named for it.
+
+Elaboration preserves declaration and member order, including the fallback
+for malformed metadata. The executable checker obtains the same signatures,
+type and copy policies, recursive field graph, and complete struct
+resolution verdict on either side (`DeclPreservation`, #38).
+
 The whole-program diagnostic deciding whether to check folded conditions is
 preserved for every program (`programFolds_elabProgram`), including full-precision
 integers that differ from their fixed-width runtime values. The test that
