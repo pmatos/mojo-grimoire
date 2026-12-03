@@ -1,4 +1,4 @@
-import MojoGrimoire.Elab.Source
+import MojoGrimoire.Check.Elaboration
 import MojoGrimoire.Parse.Subset
 
 /-!
@@ -8,7 +8,7 @@ ownership annotations even when nested in a place or an inactive declaration.
 
 namespace MojoGrimoireTest.Elab.Source
 
-open MojoGrimoire.Core MojoGrimoire.Elab MojoGrimoire.Parse
+open MojoGrimoire.Core MojoGrimoire.Elab MojoGrimoire.Parse MojoGrimoire.Check
 
 private def parsedSource (lines : List String) : Bool :=
   match parseSubset ("\n".intercalate lines) with
@@ -43,6 +43,28 @@ private def staleOrder : Program :=
 private def earlier : FunDecl := ⟨"__init__", [], .noneType, [.drop (.var "x")], none⟩
 private def retainingEarlier : StructDecl := ⟨"S", [], .none, false, none, none, [], [earlier]⟩
 #guard !retainingEarlier.sourceSyntax
+
+-- The typed source entry supplies the single lowering of this ordinary
+-- fieldwise struct. Its real explicit drop passes the independent recheck.
+private def structSource : Option SourceProgram := do
+  let p ← (parseSubset ("\n".intercalate ["@fieldwise_init", "struct S(Movable):", "    var i: Int",
+    "def main():", "    var s = S(1)", "    print(s.i)"])).toOption
+  SourceProgram.ofCore? p
+
+#guard structSource.any fun p =>
+  match checkSource p with
+  | .error _ => false
+  | .ok ir => ir.core == (elaborateSource p).core && (checkElaborated ir).isOk
+
+-- A bad ownership operation added to otherwise accepted explicit code is
+-- rejected by the flow tier.
+private def extraDrop : ElaboratedProgram :=
+  ⟨{ structs := [], funs := [⟨"main", [], .noneType,
+    [.decl "x" .int (some (.int 1)), .drop (.var "x"), .drop (.var "x")], none⟩] }⟩
+
+#guard match checkElaborated extraDrop with
+  | .ok _ => false
+  | .error r => r.decl == "main" && r.error == .uninitializedUse (.var "x")
 
 -- A hidden type is a legitimate result of desugaring. A source declaration
 -- cannot introduce a struct under that marker, even in hand-built syntax.

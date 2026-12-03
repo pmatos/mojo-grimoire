@@ -103,7 +103,7 @@ def Expr.folding : Expr → Folding
     | .not => ⟨none, none, r.test.map (!·), r.used⟩
     | .truth => ⟨none, none, r.test, r.used⟩
   | .binary op a b => (Expr.folding a).binary op (Expr.folding b)
-  | .withDrops a _ _ _ | .temp _ a => ⟨none, none, none, (Expr.folding a).used⟩
+  | .withDrops a _ _ _ | .temp _ a => Expr.folding a
   | .call _ es | .list _ es | .listInit _ es => ⟨none, none, none, Expr.listFolds es⟩
   | .method p _ es => ⟨none, none, none, Place.folds p || Expr.listFolds es⟩
   | .place p | .transfer p | .copy p => ⟨none, none, none, Place.folds p⟩

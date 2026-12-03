@@ -1,0 +1,187 @@
+import MojoGrimoire.Check.Elaboration
+
+/-!
+The strict index pass runs when a call occurs in a place index. Lowering
+preserves those calls, and all newly generated drop destinations are named
+cells or fields of `self`.
+-/
+
+namespace MojoGrimoire.Check
+
+open MojoGrimoire.Core MojoGrimoire.Elab
+
+namespace IndexPreservation
+
+mutual
+theorem index_strip (i : Bool) (e : Expr) : indexCallIn i (stripExpr e) = indexCallIn i e := by
+  match e with
+  | .int _ | .bool _ | .str _ => rfl
+  | .unary _ a | .withDrops a _ _ _ | .temp _ a => simp [stripExpr, indexCallIn, index_strip i a]
+  | .binary op a b => simp [stripExpr, indexCallIn, index_strip i a, index_strip i b]
+  | .call _ es | .list _ es | .listInit _ es => simp [stripExpr, indexCallIn, indices_strip i es]
+  | .place p | .copy p | .transfer p => simp [stripExpr, indexCallIn, indexAt_strip p]
+  | .method p _ es => simp [stripExpr, indexCallIn, indexAt_strip p, indices_strip i es]
+termination_by structural e
+
+theorem indices_strip (i : Bool) (es : List Expr) : indexCallsIn i (stripExprs es) = indexCallsIn i es := by
+  match es with
+  | [] => rfl
+  | e :: rest => simp [stripExprs, indexCallsIn, index_strip i e, indices_strip i rest]
+termination_by structural es
+
+theorem indexAt_strip (p : Place) : indexCallAt (stripPlace p) = indexCallAt p := by
+  match p with
+  | .var _ => rfl
+  | .field q _ | .transferred q => simp [stripPlace, indexCallAt, indexAt_strip q]
+  | .index q e => simp [stripPlace, indexCallAt, indexAt_strip q, index_strip true e]
+termination_by structural p
+end
+
+theorem index_eq {a b : Expr} (h : stripExpr a = stripExpr b) :
+    indexCallIn false a = indexCallIn false b := by rw [← index_strip false a, h, index_strip]
+
+theorem indices_eq {as bs : List Expr} (h : stripExprs as = stripExprs bs) :
+    indexCallsIn false as = indexCallsIn false bs := by rw [← indices_strip false as, h, indices_strip]
+
+theorem indexAt_eq {p q : Place} (h : stripPlace p = stripPlace q) :
+    indexCallAt p = indexCallAt q := by rw [← indexAt_strip p, h, indexAt_strip]
+
+def NoIndexCalls (ps : List Place) := ∀ p ∈ ps, indexCallAt p = false
+
+theorem noIndexCalls_union {a b : List Place} (ha : NoIndexCalls a) (hb : NoIndexCalls b) :
+    NoIndexCalls (union a b) := by
+  intro p h
+  simp only [union, List.mem_append, List.mem_filter] at h
+  rcases h with h | ⟨h, _⟩
+  · exact ha p h
+  · exact hb p h
+
+mutual
+theorem noIndexCalls_declared (s : Stmt) : NoIndexCalls (declared s) := by
+  match s with
+  | .ifElse _ a b => exact noIndexCalls_union (noIndexCalls_declaredBlock a) (noIndexCalls_declaredBlock b)
+  | .whileLoop _ body => exact noIndexCalls_declaredBlock body
+  | .decl x t e => simp only [declared]; split <;> simp [NoIndexCalls, indexCallAt]
+  | .assign .. | .refDecl .. | .expr _ | .print _ | .discard _ | .pass | .drop _ | .dropIfPresent _ | .ret _ =>
+    simp [declared, NoIndexCalls]
+
+theorem noIndexCalls_declaredBlock (b : List Stmt) : NoIndexCalls (declaredBlock b) := by
+  match b with
+  | [] => simp [declaredBlock, NoIndexCalls]
+  | s :: rest => exact noIndexCalls_union (noIndexCalls_declared s) (noIndexCalls_declaredBlock rest)
+end
+
+theorem index_append (a b : List Stmt) : indexCallBlock (a ++ b) = (indexCallBlock a || indexCallBlock b) := by
+  induction a with
+  | nil => simp [indexCallBlock]
+  | cons s rest ih => simp [indexCallBlock, ih, Bool.or_assoc]
+
+theorem index_drops {owned : List Place} (h : NoIndexCalls owned) (d : List Place) (ifPresent : Place → Bool) :
+    indexCallBlock (drops owned d ifPresent) = false := by
+  unfold drops
+  have allClear : NoIndexCalls (owned.filter (d.contains ·)) := fun p hp => h p (List.mem_filter.mp hp).1
+  generalize he : owned.filter (d.contains ·) = slots at allClear ⊢
+  clear he
+  induction slots with
+  | nil => rfl
+  | cons p rest ih =>
+    have hp := allClear p List.mem_cons_self
+    have hr : NoIndexCalls rest := fun q hq => allClear q (List.mem_cons_of_mem p hq)
+    cases hv : ifPresent p <;> simp [indexCallBlock, indexCallStmt, hv, hp, ih hr]
+
+theorem index_assign (ctx : Ctx) (h : NoIndexCalls ctx.owned) (p : Place) (e : Expr) (after : List Place) :
+    indexCallBlock (elabAssign ctx p e after) = indexCallStmt (.assign p e) := by
+  simp only [elabAssign]
+  split <;> simp [indexCallBlock, indexCallStmt, index_append, index_drops h,
+    index_eq (stripExpr_beforeStore ..), index_eq (stripExpr_throughRef ..),
+    index_eq (stripExpr_elabExpr ..), indexAt_eq (stripPlace_elabPlace ..)]
+
+mutual
+theorem index_elabStmt (ctx : Ctx) (h : NoIndexCalls ctx.owned) (s : Stmt) (after : List Place) :
+    indexCallBlock (elabStmt ctx s after) = indexCallStmt s := by
+  match s with
+  | .ifElse _ _ _ | .whileLoop _ _ =>
+    simp [elabStmt, indexCallBlock, indexCallStmt, index_append, index_drops h,
+      index_elabBlockLive _ h, index_eq (stripExpr_elabExpr ..)]
+  | .ret value =>
+    cases value <;> simp [elabStmt, indexCallBlock, indexCallStmt, index_eq (stripExpr_elabReturn ..)]
+  | .pass | .drop _ | .dropIfPresent _ => simp [elabStmt, indexCallBlock, indexCallStmt]
+  | .decl x t init =>
+    cases init <;> simp [elabStmt, indexCallBlock, indexCallStmt, index_drops h, index_eq (stripExpr_elabExpr ..)]
+  | .assign p e => simp [elabStmt, index_assign ctx h]
+  | .refDecl .. | .expr _ | .discard _ =>
+    simp [elabStmt, indexCallBlock, indexCallStmt, index_drops h, index_eq (stripExpr_elabExpr ..)]
+  | .print _ =>
+    simp [elabStmt, elabPrintArgs, indexCallBlock, indexCallStmt, index_drops h,
+      indices_eq (stripExprs_elabPrintOps ..)]
+
+theorem index_elabBlockLive (ctx : Ctx) (h : NoIndexCalls ctx.owned) (b : List Stmt) (after : List Place) :
+    indexCallBlock (elabBlockLive ctx b after).2 = indexCallBlock b := by
+  match b with
+  | [] => simp [elabBlockLive, indexCallBlock]
+  | s :: rest =>
+    simp only [elabBlockLive, indexCallBlock, index_append]
+    rw [index_elabBlockLive {ctx with sl := (scopeAfter ctx.prog ctx.sl ctx.env s).1, env := (scopeAfter ctx.prog ctx.sl ctx.env s).2} h rest after]
+    split <;> simp [indexCallBlock, index_elabStmt _ h]
+end
+
+theorem index_elabBody (prog : Program) (sl : Slots) (env : TyEnv) (params : List Place)
+    (hp : NoIndexCalls params) (body : List Stmt) : indexCallBlock (elabBody prog sl env params body) = indexCallBlock body := by
+  have hd : NoIndexCalls (declaredBlock body).reverse := fun p h => noIndexCalls_declaredBlock body p (List.mem_reverse.mp h)
+  have h := noIndexCalls_union hp hd
+  simp only [elabBody, index_append, index_drops h, Bool.false_or]
+  exact index_elabBlockLive _ h _ _
+
+theorem index_tempDecls (ds : List (Nat × Ty)) : indexCallBlock (tempDecls ds) = false := by
+  induction ds with
+  | nil => rfl
+  | cons d ds ih =>
+    simp only [tempDecls, List.map_cons, List.reverse_cons, index_append] at *
+    simp [ih, indexCallBlock, indexCallStmt]
+
+theorem index_withTemps (s : Stmt) (acc : Temps) : indexCallBlock (withTemps s acc).1 = indexCallStmt s := by
+  simp [withTemps, index_append, index_tempDecls, indexCallBlock]
+
+mutual
+theorem index_tempStmt (prog : Program) (env : TyEnv) (k : Nat) (s : Stmt) :
+    indexCallBlock (tempStmt prog env k s).1 = indexCallStmt s := by
+  match s with
+  | .decl _ _ (some _) | .refDecl .. | .expr _ | .discard _ | .ret (some _) =>
+    simp [tempStmt, index_withTemps, indexCallStmt, index_eq (stripExpr_tempExpr ..)]
+  | .assign .. => simp [tempStmt, index_withTemps, indexCallStmt, index_eq (stripExpr_tempExpr ..),
+      indexAt_eq (stripPlace_tempPlace ..)]
+  | .print _ => simp [tempStmt, index_withTemps, indexCallStmt, indices_eq (stripExprs_tempArgs ..)]
+  | .ifElse .. | .whileLoop .. =>
+    simp [tempStmt, index_append, index_tempDecls, indexCallBlock, indexCallStmt,
+      index_eq (stripExpr_tempExpr ..), index_tempBlock]
+  | .decl _ _ none | .ret none | .pass | .drop _ | .dropIfPresent _ => simp [tempStmt, indexCallBlock]
+
+theorem index_tempBlock (prog : Program) (env : TyEnv) (k : Nat) (b : List Stmt) :
+    indexCallBlock (tempBlock prog env k b).1 = indexCallBlock b := by
+  match b with
+  | [] => simp [tempBlock, indexCallBlock]
+  | s :: rest => simp [tempBlock, indexCallBlock, index_append, index_tempStmt, index_tempBlock]
+end
+
+end IndexPreservation
+
+open IndexPreservation
+
+/-- The strict pass for calls in an index runs on precisely the same
+programs before and after the elaborator has inserted ownership operations. -/
+theorem indexedCalls_elabProgram (prog : Program) : indexedCalls (elabProgram prog) = indexedCalls prog := by
+  have hf (fd : FunDecl) : indexCallBlock (elabFun prog fd).body = indexCallBlock fd.body := by
+    have hp : NoIndexCalls (ownedParams fd.params).reverse := by
+      intro p h
+      obtain ⟨_, _, rfl⟩ := List.mem_map.mp (List.mem_reverse.mp h)
+      rfl
+    simp [elabFun, index_elabBody _ _ _ _ hp, index_tempBlock]
+  have hd (sd : StructDecl) (b : List Stmt) : indexCallBlock (elabDeinit prog sd b) = indexCallBlock b := by
+    have hp : NoIndexCalls ((sd.fields.filter (needsDrop ·.2)).map (.field (.var "self") ·.1)) := by
+      intro p h
+      obtain ⟨_, _, rfl⟩ := List.mem_map.mp h
+      rfl
+    simp [elabDeinit, index_elabBody _ _ _ _ hp, index_tempBlock]
+  simp [indexedCalls, elabProgram, elabStruct, Option.any_map, Function.comp_def, hf, hd]
+
+end MojoGrimoire.Check

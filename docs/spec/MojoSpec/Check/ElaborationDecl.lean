@@ -1,0 +1,39 @@
+import VersoManual
+import MojoGrimoire.Check.ElaborationDecl
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Declarations after elaboration" =>
+
+:::moduleDocs (fingerprint := "11348044555322829073")
+:::
+
+:::readable MojoGrimoire.Check.DeclPreservation.findStruct_eq MojoGrimoire.Check.DeclPreservation.findFun_eq MojoGrimoire.Check.DeclPreservation.findMethod_eq MojoGrimoire.Check.DeclPreservation.fieldTy_eq MojoGrimoire.Check.DeclPreservation.declaresDestructor_eq (fingerprint := "11725465161100178796")
+Name lookup selects the same struct, function, or method in a program and in its explicit form, where only the bodies differ. Field types remain identical. Both forms recognize the same destructor spellings in the same declarations.
+:::
+
+:::readable MojoGrimoire.Check.DeclPreservation.validTy_eq MojoGrimoire.Check.DeclPreservation.declarableTy_eq MojoGrimoire.Check.DeclPreservation.copyingOf_eq (fingerprint := "16555489657263283912")
+Validation assigns the same type validity and copy policy to all scalar, struct, list and array types in a program and in its explicit form.
+:::
+
+:::readable MojoGrimoire.Check.DeclPreservation.reflectedSig_eq MojoGrimoire.Check.DeclPreservation.callSig_eq MojoGrimoire.Check.DeclPreservation.methodSig_eq MojoGrimoire.Check.DeclPreservation.lateGetter_eq (fingerprint := "2893126527254244")
+Calls produce the same signature or the same resolution error. This covers explicit and fieldwise initializers, reflected operator arguments, method overloads, and copy methods. Both programs defer the same getters.
+:::
+
+:::readable MojoGrimoire.Check.DeclPreservation.successors_eq MojoGrimoire.Check.DeclPreservation.reach_eq MojoGrimoire.Check.DeclPreservation.rejectedCycle_eq (fingerprint := "9338189007210199993")
+Every field edge in a struct has the same destination. The bounded graph walk gives the same reached names or exhaustion result with any starting frontier and fuel. Recursive layout diagnostics therefore agree.
+:::
+
+:::readable MojoGrimoire.Check.DeclPreservation.repeatedFieldwise_eq MojoGrimoire.Check.DeclPreservation.checkSignature_eq MojoGrimoire.Check.DeclPreservation.checkFieldDecls_eq MojoGrimoire.Check.DeclPreservation.checkCopying_eq (fingerprint := "6941392769876225446")
+Checking parameter and field declarations, active or replaced fieldwise initializers, and synthesized copy initializers produces the same verdict. This includes duplicate field or method names and invalid copy policies.
+:::
+
+:::readable MojoGrimoire.Check.DeclPreservation.completeMembers_eq MojoGrimoire.Check.DeclPreservation.defaultMembers_eq MojoGrimoire.Check.DeclPreservation.completeOrder_eq MojoGrimoire.Check.DeclPreservation.declOrder_eq (fingerprint := "17593765596732934102")
+Making ownership explicit preserves the validity of recorded declaration and member ordering. A complete order is reused. For empty or malformed metadata, both programs choose the same fallback with every struct and function.
+:::
+
+:::readable MojoGrimoire.Check.DeclPreservation.resolveStruct_eq (fingerprint := "12545772462347829840")
+Recursive struct resolution gives the exact same located rejection or the same ordered list of started declarations. The theorem covers every fuel, starting stack and set of already started structs.
+:::

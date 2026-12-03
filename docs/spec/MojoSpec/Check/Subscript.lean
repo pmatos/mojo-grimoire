@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Assigning a subscript of a struct: readable blocks" =>
 
-:::moduleDocs (fingerprint := "18087210548959858568")
+:::moduleDocs (fingerprint := "1006623601127350597")
 :::
 
 The assignment of a subscript of a struct. Inference makes
@@ -47,7 +47,7 @@ cannot be typed, such as one read through a getter, is left to the
 checking that reports its error.
 :::
 
-:::readable MojoGrimoire.Check.assignGetter (fingerprint := "11123381970825316891")
+:::readable MojoGrimoire.Check.assignGetter (fingerprint := "13529389863745157033")
 *Rule: assigning a subscript with no setter.* Mojo first types
 the getter call `q[i]`, by reference: its type errors and its implicit
 copies come first, but not the errors of a later pass, such as a read of
@@ -61,7 +61,7 @@ $`\mathsf{notAList}`, as for the other subscripts of a struct used as
 places.
 :::
 
-:::readable MojoGrimoire.Check.checkSetter (fingerprint := "8730822458097276173")
+:::readable MojoGrimoire.Check.checkSetter (fingerprint := "14814177904908329130")
 *Definition: checking a setter call.* Before it checks `q[i] = v` as the
 call `S.__setitem__(q, i, v)`, Mojo checks the types of the getter
 call `q[i]`, which is never made, so its implicit copies and the errors of
