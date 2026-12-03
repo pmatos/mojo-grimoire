@@ -19,21 +19,14 @@ changes, are checked as `MojoGrimoire.Check.Change` says. An argument that
 does not fit is reported as `MojoGrimoire.Check.Fit` says, which also gives
 the rules of literals, of `List[u](…)` and of its `range` argument; the
 elements of some literals are checked as `MojoGrimoire.Check.Elems` says,
-and the arguments of `range` as `MojoGrimoire.Check.Range` says. A
-literal passed to `len` has the type that inference gives it
-(`MojoGrimoire.Parse.inferLenLiteral`), the array it initializes, so a misfit
-inside it is `noMatchingInit`, reported before its copies (`lenLiteral`);
-one with no type, empty or whose first element is, is `noMatchingInit`
-once its elements are typed (#341). An
+and the arguments of `range` as `MojoGrimoire.Check.Range` says. The literal accepted
+by `len` and its diagnostic order are described at `lenLiteral` (#341). An
 operator or a call that its operands' types reject, a method that a type
 lacks, no overload that fits or a comparison that does not fit, is
 reported before they are read, as
-`MojoGrimoire.Check.Methods` and `MojoGrimoire.Check.Compare` say. A
-binary operation is checked as `MojoGrimoire.Check.Binary` says: a
-literal on the left of a comparison that holds a place whose value is
-not implicitly copyable, and that the comparison does not convert, is
-checked before the misfit, once both operands' own expressions are
-typed (`MojoGrimoire.Check.heldLeft`, #338).
+`MojoGrimoire.Check.Methods` and `MojoGrimoire.Check.Compare` say. The binary checker owns the ordering of a comparison's misfit
+and the copies of its literals (`MojoGrimoire.Check.Binary`, #338).
+Elaborated temporary expressions fill and release their hidden cells (#38).
 -/
 
 namespace MojoGrimoire.Check
@@ -97,10 +90,11 @@ def checkExprAs (prog : Program) (asRef : Bool) : Expr → CheckM Ty
     let ta ← checkExprAs prog (op != .neg) a
     if op == .not && builtinTested ta then rejectFolded
     lift (methodUnaryTy prog op a ta)
-  | .binary op a b =>
-    checkBinary prog op a b (typeArg prog a) (typeArg prog b) (checkExprAs prog · a)
-      (checkExprAs prog · b) (match a with | .list _ es => ownArgs prog es | _ => pure ())
-      fun fit prm => do let _ ← checkArg prog fit (binaryMethod op) prm b
+  | original@(.binary op a b) | original@(.withDrops (.binary op a b) _ _ _) =>
+    checkBinaryTemps prog original fun right =>
+      checkBinary prog op a b (typeArg prog a) (typeArg prog b) (checkExprAs prog · a)
+        (checkExprAs prog · b) (match a with | .list _ es => ownArgs prog es | _ => pure ())
+        (fun fit prm => do let _ ← checkArg prog fit (binaryMethod op) prm b) right
   | .list .unknown [] => throw (CheckError.invalidType .unknown)
   | .list .unknown (e :: es) => do
     let lit : CheckM Ty := do
@@ -151,7 +145,8 @@ def checkExprAs (prog : Program) (asRef : Bool) : Expr → CheckM Ty
     rejectHidden u
     checkOperands prog args
     throw (CheckError.noMatchingInit (.list u))
-  | .withDrops e _ _ _ | .temp _ e => checkExprAs prog asRef e
+  | .withDrops e pre early post => do endTemps prog (pre ++ early ++ post) (← checkExprAs prog asRef e)
+  | .temp x e => do checkTemp x (← checkExprAs prog asRef e)
   termination_by e => (sizeOf e, 0)
 
 /-- The type of the argument `e` of `range`, or of an element of one, as
