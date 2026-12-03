@@ -8,4 +8,4 @@ the list of the package's `.lean` files, so a file that nothing imports
 reruns the check, even when every other module comes from a warm build. Nothing may follow the check, since it would not see it.
 -/
 
-#check_axioms MojoGrimoire MojoGrimoireTest MojoGrimoireCli MojoGrimoireSuite
+#check_axioms MojoGrimoire MojoGrimoireTest MojoGrimoireCli MojoGrimoireSuite MojoGrimoireGen
