@@ -55,4 +55,5 @@ import MojoGrimoire.Parse.Compared
 import MojoGrimoire.Parse.InferExpr
 import MojoGrimoire.Parse.Infer
 import MojoGrimoire.Parse.Subset
+import MojoGrimoire.Print.Source
 import MojoGrimoire.Driver.Main
