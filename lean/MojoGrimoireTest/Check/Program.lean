@@ -317,4 +317,16 @@ private def chain (n : Nat) (wrap : Ty → Ty) (last : Ty) : List StructDecl :=
 #guard reach (prog [] [] (chain 4 id .int)) (fun _ => true) 4 ["S0"] ["S0"] ==
   some ["S0", "S1", "S2", "S3"]
 
+-- An inconsistent order cannot hide an unchecked read in main, nor in
+-- a struct method, even if main never calls that method (#458).
+private def uncheckedRead := [Stmt.decl "x" .int none, .print [use "x"]]
+private def missedMain : Program :=
+  { structs := [], funs := [⟨"main", [], .noneType, uncheckedRead, none⟩], order := [.func 1] }
+#guard verdict missedMain == some (.uninitializedUse (v "x"))
+private def missedMethod : Program :=
+  { structs := [{ptDecl with methods :=
+      [⟨"m", [⟨.read, "self", .struct "Pt"⟩], .noneType, uncheckedRead, none⟩]}],
+    funs := [⟨"main", [], .noneType, [], none⟩], order := [.func 0, .struct 0 [.field 0, .field 1]] }
+#guard verdict missedMethod == some (.uninitializedUse (v "x"))
+
 end MojoGrimoireTest.Check

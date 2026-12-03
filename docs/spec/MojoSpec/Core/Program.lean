@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Functions, structs and programs: readable blocks" =>
 
-:::moduleDocs (fingerprint := "5395189894762911067")
+:::moduleDocs (fingerprint := "15648912156080050111")
 :::
 
 :::readable MojoGrimoire.Core.Param (fingerprint := "15254264730588750988")
@@ -102,12 +102,20 @@ by calling the function $`\mathsf{main}`. Two programs are equal when
 their structs, functions and order of declarations are.
 :::
 
-:::readable MojoGrimoire.Core.StructDecl.defaultMembers MojoGrimoire.Core.Program.declOrder (fingerprint := "8311956066181836934")
-*Definition: the order of a program.* The order of a program's
-declarations is the one that the parser recorded. A program built with no
-order, such as one built by hand, takes its structs and then its
-functions, and each struct its fields, then its initializer, its
-destructor and its other methods. Later passes read the order so.
+:::readable MojoGrimoire.Core.StructDecl.defaultMembers MojoGrimoire.Core.completeIndices MojoGrimoire.Core.completeIndices_perm MojoGrimoire.Core.StructDecl.completeMembers MojoGrimoire.Core.Program.completeOrder MojoGrimoire.Core.Program.declOrder MojoGrimoire.Core.Program.declOrder_singleFun (fingerprint := "5327837932521101146")
+*Definition: the order of a program.* A complete order lists every
+function, struct, field and method by its index exactly once, with one
+entry for each defined initializer and destructor. Each group's indices
+are a permutation of the indices in bounds. Only the last explicit
+initializer has an entry when it replaces an earlier one.
+
+A complete recorded order preserves the positions the program supplied.
+A missing, repeated or out-of-range entry anywhere selects the full
+default order for all declarations (#458). This order visits the structs
+and then the functions, with each struct's fields, initializer,
+destructor and methods in that order. An empty order uses the same
+default. A program with one function and no structs therefore always
+visits function zero.
 :::
 
 :::readable MojoGrimoire.Core.deinitDecl (fingerprint := "824444876881085203")
