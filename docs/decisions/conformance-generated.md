@@ -123,6 +123,27 @@ behaviour the compiler may choose, the trap that C-Reduce describes.
   each with its outcome, so that a caller that runs the compiler can keep
   the first that still disagrees.
 
+## The differential run
+
+`scripts/conformance.py differ --mojo WRAPPER --seed S --count N`, with
+`--fragment`, `--rejected`, `--jobs J` and `--out DIR` as options, runs
+where the compiler is installed (#292); no CI job runs it. The model's
+executable writes the programs of the seeds, or their rejected mutations,
+each with the model's outcome. The compiler builds each at the default
+`-O3` and runs it, and the two outcomes are compared as `check` compares a
+suite program. A disagreement is shrunk with `mojo-grimoire shrink`: the
+first smaller program that the compiler still disagrees with in the same
+way, by its outcome, its output or its class, takes its place, until none
+does or 400 builds are spent. The shrunk program is then built at `-O0`,
+and a disagreement that is gone there is reported as a compiler bug (#242).
+A shrunk program whose text, without comments and blank lines, is that of
+a suite program that `known.json` or `compiler-bugs.json` names is listed
+with its entry and not reported again. Every other disagreement is written
+to `DIR` (`differ-out` by default): the program, the shrunk one, and how
+they disagree. `scripts/test_conformance_differ.py` tests the command
+against stand-ins for the model and the compiler, `scripts/fake_model.py`
+and `scripts/fake_mojo.py`.
+
 Generated programs are not committed. A disagreement that a run finds
 becomes an issue, and its shrunk program joins the suite with the PR that
 fixes it.
