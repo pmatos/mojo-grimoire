@@ -71,6 +71,22 @@ complete target traversal includes nested indices, deferred operand loads
 and both sides of short-circuit expressions. The theorem covers every
 source expression (`sourceExpr_keeps_live_slot`, #38).
 
+A strict or conditional destruction at an arbitrary owned field path has
+an exact checker-state transition when its pieces can end. Successful
+expression cleanup leaves every other root’s visible variable record
+unchanged, including when a mutable reference supplies the destruction
+target. In ordinary functions each owned slot is a whole root. For a live
+source variable, both cleanup from an elaborated expression and the
+function’s entry destructions preserve that record (`sourceCleanup_keeps_root`,
+`entryDrops_keeps`, #38).
+
+The complete destruction preamble of an ordinary function also passes
+the type and flow checkers in their real initial parameter state for any
+body with distinct parameter names. In particular, `checkBlock` accepts the entire
+elaborated empty body for every accepted signature, including
+all inserted destructions of unused owned arguments
+(`entry_accepts`, `elabFun_empty_accepts`, #38).
+
 The first part of #32 defines the scalar grammar and proves the empty
 main case of the statement. In a frame that agrees with the checker, the
 evaluator reads a live initialized scalar variable at its checked type or

@@ -3,6 +3,8 @@ import MojoGrimoire.Check.Elaboration
 import MojoGrimoire.Check.ElaborationSlots
 import MojoGrimoire.Check.ElaborationLivenessInput
 import MojoGrimoire.Check.ElaborationLiveness
+import MojoGrimoire.Check.ElaborationFrame
+import MojoGrimoire.Check.ElaborationEntry
 import MojoGrimoire.Reference
 import MojoGrimoire.Core.Types
 import MojoGrimoire.Core.Syntax

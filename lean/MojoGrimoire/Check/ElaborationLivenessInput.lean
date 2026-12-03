@@ -127,65 +127,81 @@ theorem sourcePlace_ne_tempName (q : Place) (ordinary : q.sourceSyntax = true) (
   subst q
   simp [Place.sourceSyntax, isTempName_tempName] at ordinary
 
-theorem wrapTemp_keeps_source_slot (p : Program) (env : TyEnv) (q : Place) (ordinary : q.sourceSyntax = true)
+theorem wrapTemp_keeps_slot (p : Program) (env : TyEnv) (q : Place) (fresh : ∀ k, q ≠ .var (tempName k))
     (o : Option Ty) (a a' : Expr) (acc : Temps) (h : q ∉ inputExprSlots a') : q ∉ inputExprSlots (wrapTemp p env o a a' acc).1 := by
   cases o with
   | none => exact h
   | some t =>
     simp only [wrapTemp]
     split
-    · simp [inputExprSlots, sourcePlace_ne_tempName q ordinary acc.1, h]
+    · simp [inputExprSlots, fresh acc.1, h]
     · exact h
 
 mutual
 /-- Temporary naming preserves absence of an ordinary source slot from the
 explicit ownership targets. New cells have generated names. -/
-theorem tempExpr_keeps_source_slot (p : Program) (env : TyEnv) (q : Place) (ordinary : q.sourceSyntax = true) (acc : Temps)
+theorem tempExpr_keeps_slot (p : Program) (env : TyEnv) (q : Place) (fresh : ∀ k, q ≠ .var (tempName k)) (acc : Temps)
     (e : Expr) (clear : q ∉ inputExprSlots e) : q ∉ inputExprSlots (tempExpr p env acc e).1 := by
   match e with
   | .int _ | .bool _ | .str _ => simp [tempExpr, inputExprSlots]
-  | .place a | .copy a | .transfer a => exact tempPlace_keeps_source_slot p env q ordinary acc a clear
-  | .unary _ a => exact tempExpr_keeps_source_slot p env q ordinary acc a clear
+  | .place a | .copy a | .transfer a => exact tempPlace_keeps_slot p env q fresh acc a clear
+  | .unary _ a => exact tempExpr_keeps_slot p env q fresh acc a clear
   | .temp x a =>
     simp only [inputExprSlots, List.mem_cons, not_or] at clear
-    simpa only [tempExpr, inputExprSlots, List.mem_cons, not_or] using And.intro clear.1 (tempExpr_keeps_source_slot p env q ordinary acc a clear.2)
+    simpa only [tempExpr, inputExprSlots, List.mem_cons, not_or] using And.intro clear.1 (tempExpr_keeps_slot p env q fresh acc a clear.2)
   | .withDrops a pre early post =>
     simp only [inputExprSlots, List.mem_append, not_or] at clear
     simpa only [tempExpr, inputExprSlots, List.mem_append, not_or] using
-      And.intro (And.intro (And.intro (tempExpr_keeps_source_slot p env q ordinary acc a clear.1.1.1) clear.1.1.2) clear.1.2) clear.2
+      And.intro (And.intro (And.intro (tempExpr_keeps_slot p env q fresh acc a clear.1.1.1) clear.1.1.2) clear.1.2) clear.2
   | .binary _ a b =>
     simp only [inputExprSlots, List.mem_append, not_or] at clear
     simp only [tempExpr, inputExprSlots, List.mem_append, not_or]
-    exact ⟨tempExpr_keeps_source_slot p env q ordinary acc a clear.1, tempExpr_keeps_source_slot p env q ordinary _ b clear.2⟩
+    exact ⟨tempExpr_keeps_slot p env q fresh acc a clear.1, tempExpr_keeps_slot p env q fresh _ b clear.2⟩
   | .call _ es | .list _ es | .listInit _ es =>
-    simp only [tempExpr, inputExprSlots]; exact tempArgs_keeps_source_slot p env q ordinary _ acc es clear
+    simp only [tempExpr, inputExprSlots]; exact tempArgs_keeps_slot p env q fresh _ acc es clear
   | .method a _ es =>
     simp only [inputExprSlots, List.mem_append, not_or] at clear
     simp only [tempExpr, inputExprSlots, List.mem_append, not_or]
-    exact ⟨tempPlace_keeps_source_slot p env q ordinary acc a clear.1, tempArgs_keeps_source_slot p env q ordinary _ _ es clear.2⟩
+    exact ⟨tempPlace_keeps_slot p env q fresh acc a clear.1, tempArgs_keeps_slot p env q fresh _ _ es clear.2⟩
 termination_by structural e
 
-theorem tempPlace_keeps_source_slot (p : Program) (env : TyEnv) (q : Place) (ordinary : q.sourceSyntax = true) (acc : Temps)
+theorem tempPlace_keeps_slot (p : Program) (env : TyEnv) (q : Place) (fresh : ∀ k, q ≠ .var (tempName k)) (acc : Temps)
     (a : Place) (clear : q ∉ inputPlaceSlots a) : q ∉ inputPlaceSlots (tempPlace p env acc a).1 := by
   match a with
   | .var _ => simp [tempPlace, inputPlaceSlots]
-  | .field a _ | .transferred a => exact tempPlace_keeps_source_slot p env q ordinary acc a clear
+  | .field a _ | .transferred a => exact tempPlace_keeps_slot p env q fresh acc a clear
   | .index a e =>
     simp only [inputPlaceSlots, List.mem_append, not_or] at clear
     simp only [tempPlace, inputPlaceSlots, List.mem_append, not_or]
-    exact ⟨tempPlace_keeps_source_slot p env q ordinary acc a clear.1, tempExpr_keeps_source_slot p env q ordinary _ e clear.2⟩
+    exact ⟨tempPlace_keeps_slot p env q fresh acc a clear.1, tempExpr_keeps_slot p env q fresh _ e clear.2⟩
 termination_by structural a
 
-theorem tempArgs_keeps_source_slot (p : Program) (env : TyEnv) (q : Place) (ordinary : q.sourceSyntax = true) (ps : List (Option Ty))
+theorem tempArgs_keeps_slot (p : Program) (env : TyEnv) (q : Place) (fresh : ∀ k, q ≠ .var (tempName k)) (ps : List (Option Ty))
     (acc : Temps) (es : List Expr) (clear : q ∉ inputOperandSlots es) : q ∉ inputOperandSlots (MojoGrimoire.Elab.tempArgs p env ps acc es).1 := by
   match es with
   | [] => simp [MojoGrimoire.Elab.tempArgs, inputOperandSlots]
   | e :: rest =>
     simp only [inputOperandSlots, List.mem_append, not_or] at clear
     simp only [MojoGrimoire.Elab.tempArgs, inputOperandSlots, List.mem_append, not_or]
-    exact ⟨wrapTemp_keeps_source_slot p env q ordinary _ _ _ _ (tempExpr_keeps_source_slot p env q ordinary acc e clear.1),
-      tempArgs_keeps_source_slot p env q ordinary _ _ rest clear.2⟩
+    exact ⟨wrapTemp_keeps_slot p env q fresh _ _ _ _ (tempExpr_keeps_slot p env q fresh acc e clear.1),
+      tempArgs_keeps_slot p env q fresh _ _ rest clear.2⟩
 termination_by structural es
 end
+
+theorem wrapTemp_keeps_source_slot (p : Program) (env : TyEnv) (q : Place) (ordinary : q.sourceSyntax = true)
+    (o : Option Ty) (a a' : Expr) (acc : Temps) (h : q ∉ inputExprSlots a') : q ∉ inputExprSlots (wrapTemp p env o a a' acc).1 :=
+  wrapTemp_keeps_slot p env q (sourcePlace_ne_tempName q ordinary) o a a' acc h
+
+theorem tempExpr_keeps_source_slot (p : Program) (env : TyEnv) (q : Place) (ordinary : q.sourceSyntax = true) (acc : Temps)
+    (e : Expr) (clear : q ∉ inputExprSlots e) : q ∉ inputExprSlots (tempExpr p env acc e).1 :=
+  tempExpr_keeps_slot p env q (sourcePlace_ne_tempName q ordinary) acc e clear
+
+theorem tempPlace_keeps_source_slot (p : Program) (env : TyEnv) (q : Place) (ordinary : q.sourceSyntax = true) (acc : Temps)
+    (a : Place) (clear : q ∉ inputPlaceSlots a) : q ∉ inputPlaceSlots (tempPlace p env acc a).1 :=
+  tempPlace_keeps_slot p env q (sourcePlace_ne_tempName q ordinary) acc a clear
+
+theorem tempArgs_keeps_source_slot (p : Program) (env : TyEnv) (q : Place) (ordinary : q.sourceSyntax = true) (ps : List (Option Ty))
+    (acc : Temps) (es : List Expr) (clear : q ∉ inputOperandSlots es) : q ∉ inputOperandSlots (MojoGrimoire.Elab.tempArgs p env ps acc es).1 :=
+  tempArgs_keeps_slot p env q (sourcePlace_ne_tempName q ordinary) ps acc es clear
 
 end MojoGrimoire.Check.ExpressionLiveness

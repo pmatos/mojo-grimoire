@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Equality of terms: readable blocks" =>
 
-:::moduleDocs (fingerprint := "8445378112735777434")
+:::moduleDocs (fingerprint := "1600793053569506627")
 :::
 
 :::readable MojoGrimoire.Core.Place.beq MojoGrimoire.Core.instBEqPlace MojoGrimoire.Core.Expr.beq MojoGrimoire.Core.Place.beqList MojoGrimoire.Core.Expr.beqList MojoGrimoire.Core.Expr.beqOption MojoGrimoire.Core.instBEqExpr (fingerprint := "5409718965930232761")
@@ -29,4 +29,8 @@ Lean would be partial on a type that nests lists of itself.
 *Definition: equality of statements.* Two statements are equal, written
 `==`, when they are the same tree, comparing their expressions with the
 equality above and their blocks statement by statement.
+:::
+
+:::readable MojoGrimoire.Core.Place.beq_iff MojoGrimoire.Core.Expr.beq_iff MojoGrimoire.Core.Place.beqList_iff MojoGrimoire.Core.Expr.beqList_iff (fingerprint := "1474401612995995614")
+The code’s Boolean comparisons of places, expressions and their lists return true exactly when the corresponding trees are equal in Lean. In particular, membership tests on destruction targets compare the index expressions embedded in places as well as root names and field paths.
 :::
