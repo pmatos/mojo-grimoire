@@ -10,8 +10,10 @@ open MojoSpecSite
 :::moduleDocs (fingerprint := "15231761703750310086")
 :::
 
+A scalar scope records the names, types and ownership of its local variables.
+
 :::readable MojoGrimoire.Soundness.ScalarVars MojoGrimoire.Soundness.ScalarVars.nil MojoGrimoire.Soundness.ScalarVars.noTemps MojoGrimoire.Soundness.ScalarVars.declare (fingerprint := "16763464190902200624")
-An empty function scope and a scope extended by a fresh source declaration contain distinctly named owned scalar variables. Ordinary source names exclude the temporary-cell path in the expression checker.
+An empty scope and a scope extended by a fresh source declaration have distinctly named, owned scalar variables. Ordinary source names are disjoint from the names reserved for temporary cells.
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarVars.ofLayout MojoGrimoire.Soundness.ScalarVars.drop (fingerprint := "10530784913092700473")

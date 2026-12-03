@@ -10,6 +10,8 @@ open MojoSpecSite
 :::moduleDocs (fingerprint := "4161692378563110064")
 :::
 
+Changes from either branch contribute to the effects of a conditional. Repeating validation of a loop body does not add a new assignment site.
+
 :::readable MojoGrimoire.Soundness.ScalarChanges.branches MojoGrimoire.Soundness.ScalarChanges.head (fingerprint := "11192674577083028578")
 The branch join records the union of possible assignments on each side. The loop head combines the incoming state with the state after one trip through its body.
 :::

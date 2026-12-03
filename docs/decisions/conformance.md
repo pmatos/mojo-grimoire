@@ -63,13 +63,17 @@ human's ruling of 2026-11-15.
 The pin moves forward to a newer nightly
 ([semantics.md](semantics.md#the-reference)) in one PR, which:
 
-- updates `scripts/install-mojo.sh`, the decision log and
-  [semantics.md](semantics.md#the-reference);
+- updates `scripts/install-mojo.sh`, the decision log,
+  [semantics.md](semantics.md#the-reference), `MojoGrimoire.referenceMojo`
+  and the version that the spec's introduction names
+  ([spec.md](spec.md#the-spec-documents-the-language));
 - records the whole suite again with `scripts/conformance.py record`;
 - passes the [level sweep](#optimization-levels),
   `scripts/conformance.py levels`;
 - builds each program of [the parse rejections](#rejections-made-while-parsing)
   again and compares its first error with their list.
+- checks each entry of the spec's Appendix A again against the new pin
+  ([spec.md](spec.md#appendix-a)).
 
 ## The suite
 
