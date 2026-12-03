@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The machine: readable blocks" =>
 
-:::moduleDocs (fingerprint := "7637936464188688010")
+:::moduleDocs (fingerprint := "4816322419142255069")
 :::
 
 :::readable MojoGrimoire.Interp.Ref MojoGrimoire.Interp.Binding MojoGrimoire.Interp.Env (fingerprint := "6702162018561632806")
@@ -27,17 +27,19 @@ through an alias. The variables in scope are listed innermost first.
 
 :::readable MojoGrimoire.Interp.RunError MojoGrimoire.Interp.Result MojoGrimoire.Interp.Signal (fingerprint := "12799556844993829968")
 *Definition: how evaluation stops.* A run stops early when it runs out of
-fuel or indexes a list out of its bounds. An ownership or type error
-stops the run with `stuck` and a description. For example, reading a location after its value was moved
-out is an ownership error. A call gives back a value, or a reference
-when its function has an origin. A `return` carries it to the call.
+fuel, exceeds its call-depth budget, or indexes a list out of bounds.
+An ownership or type error stops the run with `stuck` and a description.
+Reading a location after its value was moved out is an ownership error.
+A call gives back a value, or a reference when its function has an origin.
+A `return` carries it to the call.
 :::
 
-:::readable MojoGrimoire.Interp.Machine MojoGrimoire.Interp.EvalM MojoGrimoire.Interp.fail MojoGrimoire.Interp.stuck (fingerprint := "16235257191554833053")
+:::readable MojoGrimoire.Interp.Machine MojoGrimoire.Interp.EvalM MojoGrimoire.Interp.fail MojoGrimoire.Interp.stuck (fingerprint := "7665147673623912962")
 *Definition: the machine.* The machine holds the store, an array of values
-indexed by location, and the lines printed so far. Evaluation updates it,
-and may stop with a signal; the machine is kept when it does, so a failed
-run still shows what it printed.
+indexed by location, the lines printed so far, and how many more levels
+the function bodies under way may nest. Evaluation updates it, and may
+stop with a signal; the machine is kept when it does, so a failed run
+still shows what it printed.
 :::
 
 :::readable MojoGrimoire.Interp.take MojoGrimoire.Interp.destroyRef (fingerprint := "3722671032670697599")
@@ -47,7 +49,24 @@ blanks the slot before running the destructor. Conditional cleanup skips
 a wholly empty slot. An attempt to destroy a partly built struct is stuck.
 :::
 
-:::readable MojoGrimoire.Interp.alloc MojoGrimoire.Interp.inspectRef MojoGrimoire.Interp.readValue MojoGrimoire.Interp.readRef MojoGrimoire.Interp.writeRef MojoGrimoire.Interp.emit (fingerprint := "11391204531764753445")
+:::readable MojoGrimoire.Interp.nested (fingerprint := "5234039720460722982")
+*Definition: the depth of calls.* The interpreter runs a call on the
+native stack of its executable, which holds a frame for each step of
+evaluation under way. Each step that holds the stack while the steps
+inside it run, a function body, a statement, an expression, the arguments
+of a call, a place being located or a value being destroyed, takes
+levels of the depth of calls when it begins and gives them back when it
+ends: one, or more for a step that holds more stack. A `while` takes its
+levels once, however many times it iterates, and a block takes none for
+running its statements in turn, as neither holds the stack for them. A `return` gives back the levels of
+the steps it leaves where its body catches it. The machine holds the
+levels left, and taking more than are left stops the run with
+`outOfFuel`, so that a recursion too deep for the native stack ends with a
+defined result. The human ruled on 2026-11-30 to cap the depth of calls so
+(#246).
+:::
+
+:::readable MojoGrimoire.Interp.alloc MojoGrimoire.Interp.inspectRef MojoGrimoire.Interp.readValue MojoGrimoire.Interp.readRef MojoGrimoire.Interp.writeRef MojoGrimoire.Interp.emit (fingerprint := "13761498290559833720")
 *Definition: the store.* A new location is added at the end of the store
 and never reused. A reference names the part reached by its path. A read
 of the whole value requires every part to be initialized. A list operation

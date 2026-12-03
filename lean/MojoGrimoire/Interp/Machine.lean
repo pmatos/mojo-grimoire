@@ -32,6 +32,18 @@ destroyed, since the checker rejects a program that would (R, D-0003). A
 value taken out of a place leaves its blank there, and a variable declared
 without a value starts as the blank of its type. A value that `print`
 writes holds only `Int`s and `Bool`s, so it needs nothing.
+
+Calls nest no deeper than the run allows (#246). The interpreter runs a
+Mojo call on the native stack of its own executable, and so would a
+recursion deep enough overflow that stack and crash the executable: the
+human ruled on 2026-11-30 to cap the depth of calls below that limit, so
+that such a run stops with `outOfFuel`, a defined result. Each step of
+evaluation that holds the native stack while the steps inside it run, a
+function body, a statement, an expression, the arguments of a call or a
+value being destroyed, takes levels for as long as it runs, more for a
+step that holds more stack, so that the levels taken are those of the
+steps under way, as the native stack holds frames for each. The machine
+holds the levels left (`nested`), and a run that would need more stops.
 -/
 
 namespace MojoGrimoire.Interp
@@ -78,10 +90,12 @@ inductive Signal where
   | error (e : RunError)
   | returned (r : Result)
 
-/-- The machine: the store and the lines printed so far. -/
+/-- The machine: the store, the lines printed so far, and how many more
+levels of the depth of calls are left (`nested`). -/
 structure Machine where
   store : Array Value
   output : Array String
+  depth : Nat
 
 /-- The monad of the interpreter. The machine survives an error, so that a
 failed run still shows what it printed. -/
@@ -131,6 +145,20 @@ def take (r : Ref) : EvalM Value := do
   let v ← readRef r
   writeRef r v.blank
   pure v
+
+/-- Runs `act` with `d` levels of the depth of calls taken, and gives them
+back once it ends: stops the run with `outOfFuel` when fewer than `d` are
+left. Each step of evaluation that holds the native stack while another
+runs takes its levels this way, so the levels taken are those of the steps
+under way. A `return` gives back the levels of its body's steps where the
+body catches it (`runBody`). -/
+@[inline] def nested {α : Type} (d : Nat) (act : EvalM α) : EvalM α := do
+  let ok ← modifyGet fun m =>
+    if m.depth < d then (false, m) else (true, { m with depth := m.depth - d })
+  unless ok do fail .outOfFuel
+  let r ← act
+  modify fun m => { m with depth := m.depth + d }
+  pure r
 
 /-- Removes and destroys the value at `r`. Conditional cleanup, selected
 by `ifPresent`, skips a slot that holds nothing. A partial value is

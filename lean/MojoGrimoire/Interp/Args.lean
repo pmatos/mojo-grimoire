@@ -62,6 +62,12 @@ inductive Pending where
   | literal (o : Operand) (name : Option Name)
 end
 
+/-- The operand retained from evaluating an expression. A returned
+reference is located now and may be read later. -/
+def Operand.ofResult : Result → Operand
+  | .ref r => .loc r
+  | .value v => .val v
+
 /-- When the operand `o` is read among its operation's: a subscript read
 late, `1`, before any other, `2`. -/
 def Operand.rank : Operand → Nat
@@ -152,6 +158,34 @@ def lateCall (prog : Program) :
   | .withDrops (.call f args) pre early post =>
     if lateGetter prog f then some (f, args, pre, early, post) else none
   | _ => none
+
+/-- Prepare one call argument in evaluation order. A scalar literal borrowed
+by the callee is copied when the pending arguments are loaded. -/
+@[inline] def prepareArg (prog : Program) (locate : Place → EvalM Ref)
+    (operand : Expr → EvalM Operand) (result copyResult : Expr → EvalM Result)
+    (prm : Param) (a : Expr) : EvalM Pending :=
+  match prm.conv, a with
+  | .owned, a => do
+    if a matches .place _ then return .copy (← operand a)
+    if (lateCall prog a).isSome then return .copy (← operand a)
+    return .copy (.ofResult (← copyResult a))
+  | .read, .place p =>
+    if prm.ty.byValue then do pure (.load (← operand (.place p)))
+    else do pure (.arg (.place (← locate p)))
+  | _, .place p => do pure (.arg (.place (← locate p)))
+  | _, .list .int [e] => do
+    let o ← operand e
+    pure (if passedByValue prm then .load o else .literal o none)
+  | _, .temp x (.list .int [e]) => do pure (.literal (← operand e) (some x))
+  | _, a => match lateCall prog a with
+    | some _ => do
+      let o ← operand a
+      pure (if passedByValue prm then .load o else .temp o)
+    | none => do match ← result a with
+      | .ref r => if passedByValue prm then pure (.load (.loc r)) else pure (.arg (.place r))
+      | .value v =>
+        if passedByValue prm then pure (.arg (.value v))
+        else do pure (.arg (.temp (← alloc v)))
 
 /-- The variables a function starts with: its parameters bound to the
 arguments, each owned when it is passed `var`. The temporaries are given
