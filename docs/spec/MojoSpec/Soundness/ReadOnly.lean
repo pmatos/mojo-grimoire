@@ -10,6 +10,8 @@ open MojoSpecSite
 :::moduleDocs (fingerprint := "8677654134901042084")
 :::
 
+A read may produce a value or exhaust a resource budget. When it produces a value, the store and the available stack depth are preserved.
+
 :::readable MojoGrimoire.Soundness.runReadBind MojoGrimoire.Soundness.ReadsAs.bind (fingerprint := "8191766536652437595")
 When evaluation succeeds, its result and the resulting machine enter the next computation. A read preserves the machine, and budget exhaustion stops the sequence.
 :::

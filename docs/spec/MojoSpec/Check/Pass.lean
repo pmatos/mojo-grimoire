@@ -16,6 +16,20 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "10696890575309539510")
 :::
 
+Helpers for the checking of expressions (`MojoGrimoire.Check.Expr`):
+lifting the program's tables into the checker, comparing types, the
+result of a call that returns a reference, and passing a place to a parameter, which reads it by its convention: `read`
+and `ref` pass the location, which must be initialized, `mut` also needs a
+place the function may change, and `var` copies it implicitly
+(`MojoGrimoire.Check.Transfer`). A misfit is reported as the call's fit
+says (`MojoGrimoire.Check.Fit`). Each error has its phase
+(`CheckError.phase`). An error of the instantiation phase, in an argument
+of `range`, may be recorded instead of thrown (`lateErrors`), so that the
+errors report in the compiler's order of passes (#121). What a call types before it reads its first argument is in
+`typeFirst`. A module outside the mutual block of the checker of
+expressions is given the checks of the expressions inside the ones it
+checks as `Below` says.
+
 :::readable MojoGrimoire.Check.Below (fingerprint := "7155315382040988747")
 *Definition: a check below a bound.* A check of the values of a type no
 larger than a list of expressions $`r`, each given with a proof of that

@@ -16,6 +16,12 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "4660311993842403516")
 :::
 
+Running a program as the compiler would: check it, elaborate it, and call
+`main`. The outcome is what the conformance suite compares with the
+compiler's: the class of error that rejects a program, or the lines a run
+prints and how the run ends. A run is bounded by its fuel and by the depth
+of its calls (`maxDepth`), so that every run ends with a result.
+
 :::readable MojoGrimoire.Interp.Outcome (fingerprint := "3429656939002660297")
 *Definition: outcomes.* Running a program ends in one of three ways: it is
 rejected by the checker, with the first error found; it finishes, with

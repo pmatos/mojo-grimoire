@@ -16,6 +16,10 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "8445378112735777434")
 :::
 
+Equality of places, expressions and statements, as a test that two terms are the
+same tree. Lean's derived equality would be partial on these types, because
+they nest lists of themselves, and the build accepts no partial code, so it is written here by structural recursion.
+
 :::readable MojoGrimoire.Core.Place.beq MojoGrimoire.Core.instBEqPlace MojoGrimoire.Core.Expr.beq MojoGrimoire.Core.Place.beqList MojoGrimoire.Core.Expr.beqList MojoGrimoire.Core.Expr.beqOption MojoGrimoire.Core.instBEqExpr (fingerprint := "5409718965930232761")
 *Definition: equality of places and expressions.* Two places, or two
 expressions, are equal when they are the same tree: the same constructor, with equal parts. Lists of

@@ -10,8 +10,10 @@ open MojoSpecSite
 :::moduleDocs (fingerprint := "51046992875410157")
 :::
 
+A branch executes the chosen arm. A while loop enters a fresh scope on each iteration and tests its condition again after the scope exits.
+
 :::readable MojoGrimoire.Soundness.RunsScope MojoGrimoire.Soundness.RunsBlock.scoped (fingerprint := "10868703546975593203")
-When execution returns from a nested block its declarations leave scope. The outer environment keeps the assignments made there. The checking description may forget initialization facts at the join.
+When a nested block ends, its declarations leave scope. The outer cells retain the assignments made there. A join retains only the definite-initialization facts that hold on both paths.
 :::
 
 :::readable MojoGrimoire.Soundness.scalarCondition MojoGrimoire.Soundness.RunsStmt.branch (fingerprint := "6738901033483527616")
@@ -19,5 +21,5 @@ A checked scalar condition produces a Boolean on success. Whichever branch runs 
 :::
 
 :::readable MojoGrimoire.Soundness.execScalarWhile MojoGrimoire.Soundness.RunsStmt.loop (fingerprint := "6858553253754914658")
-A loop tests its condition at its current fuel, runs the body in a fresh scope when true, and reestablishes the head invariant for its next iteration. Induction on remaining fuel covers any number of iterations and resource exhaustion.
+A loop tests its condition with the current fuel. When the result is true, the body runs in a fresh scope and restores the head invariant for the next iteration. This applies to every number of iterations and includes resource exhaustion.
 :::

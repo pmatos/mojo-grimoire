@@ -17,6 +17,29 @@ when the Lean changes under it.
 :::moduleDocs (fingerprint := "3304282710326511316")
 :::
 
+The instantiation phase, and the checking of whole programs in the
+compiler's three tiers (#96 part 7).
+
+The compiler instantiates the functions from `main`, after its pass
+manager has checked every body, and reports the first that fails: a
+literal of `Int`s of the wrong length, or a constant index out of an
+array's or an `Int`'s range, in a body, in the order of the body, and
+then each of its calls, the last first, depth first. A negative constant
+index of a list fails as a call does, and the destructor of a value is
+called where the value is destroyed, the one that the struct declares or
+else the one that the compiler synthesizes for its fields, and a list's
+or an array's calls its elements': the elaborated body's `drop`
+statements show where (`MojoGrimoire.Elab.elabProgram`), which the
+model keeps among the body's own statements, with a value that an
+expression destroys destroyed after its statement (`withDropStmts`). A body is instantiated once. The
+bodies that `main` does not reach are then checked in the order of the
+declarations, as the model does not yet accept them as the compiler does
+(#96's Q2). The order from `main` is the compiler's at `-O3`, the
+default. Where its order at `-O0` differs, the order is left undefined
+(#324, #331): the model keeps `-O3`'s in a body, and `-O0`'s between a
+literal and a constant index into an array in the arguments of `range`,
+where it reports the literal first (`MojoGrimoire.Check.Fit`).
+
 :::readable MojoGrimoire.Check.placeDrops MojoGrimoire.Check.exprDrops MojoGrimoire.Check.exprsDrops MojoGrimoire.Check.stmtDrops MojoGrimoire.Check.keptDrops MojoGrimoire.Check.withDropStmt MojoGrimoire.Check.withDropStmts MojoGrimoire.Check.dropsProgram MojoGrimoire.Check.synthesizedDestructors (fingerprint := "3736119072925382566")
 *Definition: where values are destroyed.* The instantiation phase checks
 each body as written, keeping the strict and conditional drops that

@@ -16,6 +16,29 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "9966314369977518689")
 :::
 
+The parsing of statements, blocks, functions, structs and programs.
+
+A block follows a `:`: either one simple statement on the same line, or
+statements on the lines after it, indented further. `elif` is an `if` in
+the `else` block. `print(…)` is a statement of its own, and `x += e`,
+`x -= e` and `x *= e` are calls of the callees `+=`, `-=` and `*=` with
+`x` and `e`, which inference replaces: by `x.__iadd__(e)` when `x` is a
+struct, and otherwise by `x = x + e`, `x = x - e` or `x = x * e` (#191).
+No name of a program is such a callee. `_ = e` is the statement
+`discard e` (#250). `break` and `continue` are calls
+of callees of their names too (`loopExits`). A string literal on a line
+of its own, a docstring, is skipped. The line where each statement
+starts is recorded with its function, and each function with its struct
+and the line of its `def`, for the check of the constructs outside the
+subset (`MojoGrimoire.Parse.Subset`). A function or a method declared
+with `fn`, which the compiler removed, is a syntax error, as the compiler
+fails to parse it (#434).
+
+A struct's `self` parameters may be written without a type: the struct is
+their type. A struct's conformances say how it is copied:
+`ImplicitlyCopyable` implicitly, as `TrivialRegisterPassable`, which
+implies it (#164); `Copyable` explicitly; and otherwise not at all.
+
 :::readable MojoGrimoire.Parse.augOps MojoGrimoire.Parse.augCallee MojoGrimoire.Parse.exprStmt (fingerprint := "8100351847032375515")
 *Definition: sugar.* `p += e`, `p -= e` and `p *= e` are read as calls of
 the callees `+=`, `-=` and `*=` with $`p` and $`e`, which no name of a

@@ -16,6 +16,27 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "9834317137415513250")
 :::
 
+Constant tests, and the code they make dead (#346). The compiler folds a
+test whose value it knows from literals alone, such as `True`, `1`,
+`not 0` or `1 < 2`, and code that the test makes dead is no use of the
+values it names: such a value dies right after its last use elsewhere,
+earlier than the model destroys it. The pin holds this for `Bool` tests
+too, which the model has run since before #187, and #346 waits for
+Modular's answer on whether such code is meant to be checked at all.
+Before #187, the checker rejected a function that tested an `Int` or a
+list, as `typeMismatch`, or as `implicitCopy` when the test copied a list
+place. A program that holds a constant test that makes code dead
+(`programFolds`) and that the checker otherwise accepts is now rejected as
+`typeMismatch` at its first such test, by a check of its bodies that
+rejects it (`rejectFolded`, `MojoGrimoire.Check.checkProgram`), so that
+no program it rejected runs with an order of destruction that the pin
+does not print. A program that the checker rejects otherwise gets its own
+first error, as on the pin. So does a program that holds an integer
+literal expression whose value the compiler, computing at full
+precision, and the interpreter, wrapping to 64 bits, find different:
+there a constant test could fold otherwise than the model runs it
+(#433).
+
 :::readable MojoGrimoire.Check.Folding MojoGrimoire.Check.Folding.differs MojoGrimoire.Check.Folding.used MojoGrimoire.Check.comparison MojoGrimoire.Check.Folding.binary (fingerprint := "15935379981714643099")
 *Definition: constant tests.* A walk of an expression finds its value
 when it is an integer literal expression, both as the compiler computes
