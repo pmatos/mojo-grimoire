@@ -174,11 +174,11 @@ with the compiler.
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarTyping "Scalar expression typing" MojoSpec.Soundness.ScalarTyping (level := 2)}
 
-{includeReadable "." MojoGrimoire.Soundness.CheckerReads "Reading a checker frame" MojoSpec.Soundness.CheckerReads (level := 2)}
+{includeReadable "." MojoGrimoire.Soundness.CheckerReads "Validation that preserves local bindings" MojoSpec.Soundness.CheckerReads (level := 2)}
 
-{includeReadable "." MojoGrimoire.Soundness.ScalarCheckOperand "Inspecting scalar operand forms" MojoSpec.Soundness.ScalarCheckOperand (level := 2)}
+{includeReadable "." MojoGrimoire.Soundness.ScalarCheckOperand "Types and uses of scalar operands" MojoSpec.Soundness.ScalarCheckOperand (level := 2)}
 
-{includeReadable "." MojoGrimoire.Soundness.ScalarUnaryCheck "Checking scalar variables and unary expressions" MojoSpec.Soundness.ScalarUnaryCheck (level := 2)}
+{includeReadable "." MojoGrimoire.Soundness.ScalarUnaryCheck "Variable reads and unary operator types" MojoSpec.Soundness.ScalarUnaryCheck (level := 2)}
 
 # The parser
 
