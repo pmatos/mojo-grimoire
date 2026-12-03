@@ -34,6 +34,8 @@ import MojoGrimoire.Soundness.ScalarSimple
 import MojoGrimoire.Soundness.CheckMain
 import MojoGrimoire.Soundness.ScalarEntry
 import MojoGrimoire.Soundness.RunMain
+import MojoGrimoire.Soundness.ScalarBlockCheck
+import MojoGrimoire.Soundness.ScalarMain
 import MojoGrimoire.Soundness.ScalarWhileCheck
 import MojoGrimoire.Soundness.ScalarCheckState
 import MojoGrimoire.Soundness.ScalarScopeCheck
