@@ -69,6 +69,14 @@ derives `//` from truncating division. A failure names its seed and prints
 its program. Fixed seeds keep CI deterministic; the generator's own run on
 other seeds is the fuzzer's job (#493).
 
+`MojoGrimoireTest.Gen.Full` checks 200 programs of the whole subset
+(#501) the same way, but against no reference evaluator: each comes back
+from its printed text, is accepted, is still accepted after elaboration,
+never gets stuck, and is defined. It also checks that at least one in
+twenty of them uses each construct the generator writes, so that the
+generator cannot quietly lose one, and that shrinking one keeps it defined
+and makes it smaller.
+
 Rejected: Plausible's `#test` with fresh random seeds in the build, which
 would make CI flaky and a failure hard to reproduce.
 
