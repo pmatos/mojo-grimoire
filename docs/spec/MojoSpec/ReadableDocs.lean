@@ -31,6 +31,7 @@ import MojoSpec.Check.Program
 import MojoSpec.Check.Instantiate
 import MojoSpec.Check.Elaboration
 import MojoSpec.Check.ElaborationDecl
+import MojoSpec.Check.ElaborationStorage
 import MojoSpec.Elab.Live
 import MojoSpec.Elab.Origins
 import MojoSpec.Elab.Temps

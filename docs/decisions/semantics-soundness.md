@@ -44,6 +44,13 @@ for malformed metadata. The executable checker obtains the same signatures,
 type and copy policies, recursive field graph, and complete struct
 resolution verdict on either side (`DeclPreservation`, #38).
 
+Every storage check uses the same declaration information after elaboration.
+For all initial checker states, explicit destruction, scope exit and function
+exit return the same result and record the same instantiation events. When a
+place itself is elaborated, its field path, type and index shape agree, and
+reading, copying or transferring its storage preserves every successful result
+and final state. Its index operands are checked as expressions (#38).
+
 The first part of #32 defines the scalar grammar and proves the empty
 main case of the statement. In a frame that agrees with the checker, the
 evaluator reads a live initialized scalar variable at its checked type or
