@@ -3,7 +3,9 @@ import MojoGrimoire.Soundness.Statement
 /-!
 The program-level checker exposes its type and flow checks of main to
 the soundness proof. In a single-function program both phases must have
-visited the same body that the interpreter executes.
+visited the same body that the interpreter executes. The scalar proof uses
+only the flow-phase result; the type-phase result is kept for later
+fragments.
 -/
 
 namespace MojoGrimoire.Soundness
