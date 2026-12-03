@@ -7,6 +7,11 @@ fuel exhaustion or an out-of-bounds index. An ownership or type error
 gives `stuck` and is forbidden. The statement also applies to the checked
 driver by unfolding its successful-check branch (ADR-2026-12-03-1316).
 
+The [elaborator and interpreter](semantics-interpreter.md#the-interpreter)
+model ownership at run time. Reading or printing a moved or uninitialized
+value, destroying it twice, or reading through a reference to a destroyed
+value stops the interpreter with `stuck` (#31).
+
 The human agreed the sequence in epic #30 on November 16, 2026. The first
 fragment (#32) has a single scalar `main`. Later issues widen the syntax
 through calls, structs, destruction, lists and references. The full

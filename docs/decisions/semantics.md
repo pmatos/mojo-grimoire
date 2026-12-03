@@ -9,11 +9,6 @@ driver](semantics-parser.md), [error order](semantics-error-order.md)
 [the order of type errors](semantics-error-order-types.md) and
 [soundness](semantics-soundness.md).
 
-The [elaborator and interpreter](semantics-interpreter.md#the-interpreter)
-model ownership at run time. Reading or printing a moved or uninitialized
-value, destroying it twice, or reading through a reference to a destroyed
-value stops the interpreter with `stuck` (#31).
-
 ## The reference
 
 The open-source Mojo compiler at a pinned version is the reference
