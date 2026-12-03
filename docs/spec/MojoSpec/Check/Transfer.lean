@@ -18,7 +18,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 Reading a place as a value, and transferring the value out of it, Mojo's
 `p^`. A read copies the value implicitly, unless the place's location is
-used, as a comparison of arrays or lists uses its operands (#166, #185).
+used, as a comparison of arrays or lists uses its operands.
 A transfer needs a value with an origin of its own, initialized, in a
 variable that the function owns or holds `mut`, and leaves the place
 uninitialized.
@@ -28,8 +28,7 @@ uninitialized.
 implicitly: $`p` must be initialized, and its type implicitly copyable,
 while copies are checked (`copyChecks`). A check that reports an implicit
 copy is run again without copies (`copyLast`), and another error that it
-finds comes first: the compiler reports a copy once the types fit (#89,
-#96 parts 9 and 11).
+finds comes first: Mojo reports a copy once the types fit.
 Transferring it, $`p\,\hat{}`, needs $`p` initialized and a variable
 that the function may change, owned or held `mut`, not a `read` or `ref`
 parameter (`transferFromBorrowed`); afterwards $`p` is uninitialized and
@@ -38,8 +37,7 @@ any, to $`T`, the parts of $`T` strictly below it and of $`P` at or below
 it are removed, and a variable moved out whole keeps nothing in $`T`. The
 value in $`p` must have an origin of its own: an element of a list or an
 array, or a part of one, cannot be transferred out, nor can a value
-through a reference bound with `ref`, even one that may be changed. The
-compiler rejects both alike (`transferFromElement`), once the place has a
+through a reference bound with `ref`, even one that may be changed. Mojo rejects both alike (`transferFromElement`), once the place has a
 type and before anything else. Its later errors, which such a transfer
 comes before, are the use of an uninitialized or invalidated value and a
 constant index out of range. These conditions, without the move, are
@@ -48,6 +46,6 @@ what $`q\,\hat{}` before a field or a method needs of $`q`.
 
 :::readable MojoGrimoire.Check.usePlace (fingerprint := "173479358898358411")
 *Rule: using a place.* A place whose location is used, as a comparison
-of arrays or lists uses its operands (#166, #185), is read, uncopied;
+of arrays or lists uses its operands, is read, uncopied;
 any other use copies it implicitly.
 :::

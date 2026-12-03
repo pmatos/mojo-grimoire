@@ -1,10 +1,13 @@
 import VersoManual
 import MojoSpecSite.Sources
 import MojoSpecSite.Modules
+import MojoSpecSite.Prose
 
 /-!
 What `mojospec` checks before Verso renders the document: that it includes
-every module of the language (`docs/decisions/spec.md#module-docs-and-every-module`).
+every module of the language (`docs/decisions/spec.md#module-docs-and-every-module`),
+and that its prose documents the language, not the software
+(`docs/decisions/spec.md#the-spec-documents-the-language`).
 -/
 
 open Verso.Genre Manual
@@ -31,11 +34,11 @@ def headingCss : String :=
 
 /--
 The document `doc`, once the modules of the repository at `root` are
-checked. Fails with one message per module that the document leaves out
-wrongly or includes wrongly.
+checked and its prose read. Fails with one message per module that the
+document leaves out wrongly or includes wrongly, and per problem of its prose.
 -/
 def prepare (root : System.FilePath) (doc : Verso.Doc.Part Manual) : IO (Except (Array String) (Verso.Doc.Part Manual)) := do
-  let errors ← checkModules root
+  let errors := (← checkModules root) ++ (← checkProse root)
   return if errors.isEmpty then .ok doc else .error errors
 
 end MojoSpecSite
