@@ -16,73 +16,71 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "2710839151543503885")
 :::
 
-The elaboration of the operations of an expression: the drops that each
+Making destruction explicit in the operations of an expression: the drops that each
 call, method call, operator, list literal, `List[u](e)` and `.copy()`
 makes, given the slots live once it is evaluated, and those of a subscript
 that Mojo reads late (`MojoGrimoire.Elab.Late`). `MojoGrimoire.Elab.Elaborate`
-elaborates the statements that hold them.
+makes explicit the statements that hold them.
 
-Elaboration returns, with each elaborated expression, the slots that the
+The destruction of values returns, with each explicit expression, the slots that the
 expression uses, those that it transfers in whole or in part, and those
-that the elaboration destroys. An operation reads
+that the explicit form destroys. An operation reads
 them from its operands instead of walking the operands again, so that a
 right-nested chain of operators, such as `a and (b or (a and …))` or
-`k + (k + …)`, is elaborated in time linear in its depth (#283).
+`k + (k + …)`, is made explicit in time linear in its depth.
 
 :::readable MojoGrimoire.Elab.droppedIn MojoGrimoire.Elab.droppedList (fingerprint := "18211058490867578282")
-*Definition: what an elaborated expression destroys.* The slots that the
-drops of an elaborated expression, or list of operands, name, at every
+*Definition: what an explicit expression destroys.* The slots that the
+drops of an explicit expression, or list of operands, name, at every
 depth, also inside the argument of $`\mathsf{List}[u](e)`.
 :::
 
 :::readable MojoGrimoire.Elab.Elaborated MojoGrimoire.Elab.Elaborated.op MojoGrimoire.Elab.Elaborated.opAt (fingerprint := "11583110849403189341")
-*Definition: an elaboration.* An elaborated expression, or list of
+*Definition: the explicit form.* An explicit expression, or list of
 operands, with the slots the input uses, the owners it transfers in whole or
-in part, and the slots the elaborated form destroys. An elaborated operation is wrapped with what it
+in part, and the slots the explicit form destroys. An explicit operation is wrapped with what it
 destroys once its operands are read and once it is done, the parameters
 before the temporaries that a call borrows and the local variables after
 them, and destroys those slots before the ones its operands destroy. At
 the top of a statement, the local variables, and the parameters that a
 reference it returns may point into, are left to the statement, but the
 hidden variables of the temporaries made in its operands, which die with
-the temporaries that a call borrows, the last made first (#199).
+the temporaries that a call borrows, the last made first.
 :::
 
 :::readable MojoGrimoire.Elab.elabExpr MojoGrimoire.Elab.elabOps MojoGrimoire.Elab.elabLate MojoGrimoire.Elab.elabPlace (fingerprint := "3500787914133319489")
 *Definition: elaborating expressions.* Each call, method call, operator,
 list literal, $`\mathsf{List}[u](e)` and `.copy()` is wrapped with what it
-destroys, and its operands are elaborated in turn, each with the slots that the later
+destroys, and its operands are made explicit in turn, each with the slots that the later
 operands use, and the places of the subscripts read late before it, live
 after it. A subscript read late whose getter returns a value is read only
-once every operand is evaluated: it is elaborated with the slots live
+once every operand is evaluated: it is made explicit with the slots live
 then and those of the subscripts read late after it, so its getter
 destroys what it last uses right after it is called, while the places of
 those read late before it, and what the later operands use, live as its
-arguments are evaluated, in operand order (#191).
-On the left of `and` or `or`, a subscript read late is elaborated as a
+arguments are evaluated, in operand order.
+On the left of `and` or `or`, a subscript read late is made explicit as a
 call of its getter made as it is evaluated, as a subscript of a struct
 with no setter is, so it destroys what its index last uses before its
-getter is called; the compiler reads it again there, a bug (D-0011,
-#211). As the right operand, such a subscript keeps only what its
-reference points into. Each subscript keeps its own temporary origins live until the interpreter
+getter is called; Mojo reads it again there, which Appendix A lists as a divergence. As the right operand, such a subscript keeps only what its
+reference points into. Each subscript keeps its own temporary origins live until execution
 loads the index. The final index of an assignment to an integer element
 is loaded after the right-hand side. On that path the assignment releases
-the remaining origins after the store (#127). When an index short-circuits
+the remaining origins after the store. When an index short-circuits
 past a transfer, it destroys the surviving value at its last use.
 A literal
-$`[e]_{\mathsf{Int}}` has only its element elaborated: the operation that
+$`[e]_{\mathsf{Int}}` has only its element made explicit: the operation that
 reads it destroys what its element uses. The operation at the
 top of a statement leaves the local variables that die once it is done to
-the statement, as the compiler destroys a discarded result before those
-values, but the hidden variables of the temporaries made in its operands
-(#199); the parameters still die once it is done, before the temporaries
-it borrows (#407), but those that a reference it returns may point into,
+the statement, as Mojo destroys a discarded result before those
+values, but the hidden variables of the temporaries made in its operands; the parameters still die once it is done, before the temporaries
+it borrows, but those that a reference it returns may point into,
 which the statement reads afterwards. The right
-operand of `and` and `or` may not run: elaborated with the slots live
+operand of `and` and `or` may not run: made explicit with the slots live
 after the operation, and those that a call of it returning a reference
 points into (`opKeep`), it destroys what it uses once it is read when it
 runs, and the operation destroys what it uses when it does not, before
-what the left operand last uses, which dies once that is tested (#191).
+what the left operand last uses, which dies once that is tested.
 When the right operand runs, a value that it consumes dies in that
 operation. When it is skipped, temporaries that it would have created
 need no cleanup.
@@ -91,34 +89,33 @@ consumes, though it uses it. The argument of $`\mathsf{List}[u](e)` is
 used by reference, as that of `len`, so a value whose last use it is dies
 once the new list is built. So is an operand of a comparison of two
 arrays or two lists, a place or a call that returns a reference, which
-the comparison reads by reference (`MojoGrimoire.Check.byRef`, #166,
-#185): what it last uses dies once the comparison is done.
+the comparison reads by reference (`MojoGrimoire.Check.byRef`): what it last uses dies once the comparison is done.
 
-A temporary, $`\mathsf{temp}~x := e`, has its value $`e` elaborated with
+A temporary, $`\mathsf{temp}~x := e`, has its value $`e` made explicit with
 the slots live once it is evaluated: the call it is passed to uses $`x` by
 reference, as it uses a place, so $`x` dies with the values that the call
 or the reference it returns last uses.
 
-Each elaboration also gives the slots that the expression uses and those
-that its elaborated form destroys, built from those of its operands. The
-later operands are elaborated first, so that an operand finds what those
+Making an expression explicit also gives the slots that the expression uses and those
+that its explicit form destroys, built from those of its operands. The
+later operands are made explicit first, so that an operand finds what those
 after it use without walking them again. A short-circuiting operation
 uses the transfer information from its right operand to place cleanup
 on each path without traversing that operand again.
 :::
 
 :::readable MojoGrimoire.Elab.droppedIn_withDropsOf (fingerprint := "4874657960795735325")
-*Lemma.* An operation that elaboration wraps destroys what its wrapper
+*Lemma.* An operation that the destruction of values wraps destroys what its wrapper
 names, then what its operands destroy.
 :::
 
 :::readable MojoGrimoire.Elab.elabExpr_uses MojoGrimoire.Elab.elabOps_uses MojoGrimoire.Elab.elabLate_uses MojoGrimoire.Elab.elabExpr_dropped MojoGrimoire.Elab.elabOps_dropped MojoGrimoire.Elab.elabLate_dropped (fingerprint := "9983275770642050946")
-*Lemma: elaboration finds uses and drops.* The slots that an elaboration
+*Lemma: the destruction of values finds uses and drops.* The slots that the explicit form
 gives as used are those that the expression, or list of operands, uses,
-and the slots it gives as destroyed are those that its elaborated form
+and the slots it gives as destroyed are those that its explicit form
 destroys. So each operation decides its drops as it would by walking its
 operands again, and a right-nested chain of operators, such as
-$`a\ \mathsf{and}\ (b\ \mathsf{or}\ \ldots)` or $`k + (k + \ldots)`, is elaborated
-in time linear in its depth (#283). The proofs are by mutual induction on
+$`a\ \mathsf{and}\ (b\ \mathsf{or}\ \ldots)` or $`k + (k + \ldots)`, is made explicit
+in time linear in its depth. The proofs are by mutual induction on
 expressions and lists of them.
 :::

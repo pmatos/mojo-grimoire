@@ -2,6 +2,11 @@ import VersoManual
 import MojoGrimoire
 import MojoSpecSite.ReadableElab
 import MojoSpec.ReadableDocs
+import MojoSpec.Chapters.Gaps
+import MojoSpec.Chapters.CompilerBugs
+import MojoSpec.Chapters.Validity
+import MojoSpec.Chapters.Errors
+import MojoSpec.Chapters.Behaviour
 
 open Verso.Genre Manual
 open MojoSpecSite
@@ -216,3 +221,31 @@ fragments below.
 {includeReadable "." MojoGrimoire.Soundness.ScalarLogic "Short-circuit evaluation on scalars" MojoSpec.Soundness.ScalarLogic (level := 2)}
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarEval "Preservation of scalar expression types" MojoSpec.Soundness.ScalarEval (level := 2)}
+
+# Appendix A: Gaps and divergences
+%%%
+tag := "gaps-and-divergences"
+file := "gaps-and-divergences"
+number := false
+%%%
+
+This appendix says where the specification and the Mojo compiler at the
+reference version part ways. A known gap is a part of Mojo that the
+specification does not define yet. A known divergence is a part that it
+defines, where it differs from the compiler today: either the compiler has
+a bug, and the specification does what the fixed compiler does, or the
+specification is wrong, and a tracked issue will bring it in line with the
+compiler. Each entry gives an example program.
+
+Outside this appendix and the reference version, the specification does
+not speak of the compiler.
+
+{include 2 MojoSpec.Chapters.Gaps}
+
+{include 2 MojoSpec.Chapters.CompilerBugs}
+
+{include 2 MojoSpec.Chapters.Validity}
+
+{include 2 MojoSpec.Chapters.Errors}
+
+{include 2 MojoSpec.Chapters.Behaviour}

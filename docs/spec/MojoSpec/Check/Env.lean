@@ -16,13 +16,12 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "2748366111034608850")
 :::
 
-What the checker looks up in a program: its structs and functions, the
+What validation looks up in a program: its structs and functions, the
 fields and methods of a struct, the signature of each call and method call,
-and how the values of a type are copied and destroyed. Inference, the
-checker and elaboration all read the signatures of calls here.
+and how the values of a type are copied and destroyed. Inference, validation and the destruction of values all read the signatures of calls here.
 
 :::readable MojoGrimoire.Check.findStruct MojoGrimoire.Check.findFun MojoGrimoire.Check.fieldTy MojoGrimoire.Check.findMethod MojoGrimoire.Check.declaresDestructor MojoGrimoire.Check.fieldOf MojoGrimoire.Check.fieldNames (fingerprint := "875885721924815740")
-*Definition: lookups.* The checker finds a struct or a function of the
+*Definition: lookups.* Validation finds a struct or a function of the
 program by its name, the first one declared with that name, and a field or
 method of a struct by its name. A struct declares a destructor if it has
 a `__deinit__` or a method named `__del__`. `fieldOf` gives the type of the field
@@ -65,7 +64,7 @@ $`f`, or, when $`f` is a method callee $`S.m`, the method $`m` of the
 struct $`S` as a function, its receiver its first argument; a reflected
 callee $`{\sim}S.m` swaps its first two parameters, so that the
 reflected operator's operands, evaluated left to right, bind the right
-one to `self` (#191).
+one to `self`.
 :::
 
 :::readable MojoGrimoire.Check.lateGetter (fingerprint := "42637902341149441")
@@ -91,31 +90,30 @@ a list's methods, or a method of a struct, whose `self` takes $`p`; a
 method of a struct with no parameter at all is rejected. Every type that
 can be copied has `copy`, which takes `self` `read` and nothing else: a
 list and an array whatever their elements, $`\mathsf{Int}`, $`\mathsf{Bool}`
-and a struct that declares no method and no field of that name. The parser
-reads $`p.\mathtt{copy}()` as a copy, so a call of the method has
-arguments, which the checker reports as `arityMismatch` once it has typed
-them, as the compiler does (#410). A struct that cannot be copied has no
+and a struct that declares no method and no field of that name.
+$`p.\mathtt{copy}()` reads as a copy, so a call of the method has
+arguments, which validation reports as `arityMismatch` once it has typed
+them, as Mojo does. A struct that cannot be copied has no
 `copy`: `notCopyable`. An array has no other methods, nor does any other
 type: a method that the type lacks, and `copy` on `None`, is an unknown
 attribute of the type, as a missing field is, named with the type's name.
-Inference, the checker and elaboration all read the signatures of calls
+Inference, validation and the destruction of values all read the signatures of calls
 here.
 :::
 
 :::readable MojoGrimoire.Check.crashFieldTy MojoGrimoire.Check.repeatsFieldwise MojoGrimoire.Check.repeatedFieldwise (fingerprint := "7544306807885131531")
 *Definition: a repeat of the fieldwise initializer.* An initializer of a
-`@fieldwise_init` struct $`S` repeats the one that the compiler
+`@fieldwise_init` struct $`S` repeats the one that Mojo
 synthesizes when it takes $`\mathsf{out}~\mathsf{self}` of type $`S`,
 then one parameter per field, of the field's type, in the order of the
 fields, whatever their names, and returns nothing; and either each of
 those parameters is `imm` or `var`, in any mix, or each is `imm` or `mut`
 and every field is an $`\mathsf{Int}`, a $`\mathsf{Bool}` or `None`
-(`crashFieldTy`). The pin crashes on the second shape when it has a `mut`
-parameter; the fixed compiler rejects it as it does the first (D-0016,
-provisional). The compiler takes any other initializer as an overload of
+(`crashFieldTy`). The second shape with a `mut` parameter is rejected
+as the first is, which Appendix A lists as a divergence. Mojo takes any other initializer as an overload of
 the synthesized one, `var` beside `mut` and any `ref` included. A struct
 repeats it when it is `@fieldwise_init` and one of its initializers,
-the last or one before it, does (#449).
+the last or one before it, does.
 :::
 
 :::readable MojoGrimoire.Check.copySig (fingerprint := "2490878541917124696")
@@ -128,36 +126,35 @@ $`t` takes its receiver `read` and gives a $`t`; it takes nothing else.
 own is the `print` statement when the program declares no struct and no
 function named `print`, and no variable in scope has that name. A struct
 or a function of that name hides it, as one named `range` hides `range`,
-and inference makes the statement a call of it (#244).
+and inference makes the statement a call of it.
 :::
 
 :::readable MojoGrimoire.Check.preludeNames MojoGrimoire.Check.builtinName (fingerprint := "8082726105085120709")
 *Definition: names of the prelude.* An assignment without `var` whose
 target is a name of the standard library's prelude, with no variable in
 scope of that name, assigns the library's declaration, which may not
-change: the compiler reports "expression must be mutable" (#411). The
+change: Mojo reports "expression must be mutable". The
 names are those the model knows, the functions `len`, `print` and
 `range`, the types `Int`, `Bool`, `None`, `NoneType` and `Array`, and the
 traits `Copyable`, `Movable`, `ImplicitlyCopyable` and
-`TrivialRegisterPassable`; the functions `abs` and `min`, which #243
-brings in, `max` and `pow`; and `StringLiteral` and `Writable`, each
-probed on the compiler. Another name of the prelude keeps
-`unknownVariable` until it is probed and added. A struct or a function of the program of that name
-hides it: an assignment to a function of the program is #409's, and one to
-a struct of the program keeps `unknownVariable`. `String` is outside the
-subset (#243), and the parser reads `List` as a type, so `List = e` is
-too. A name of no declaration is the compiler's "implicit declaration",
+`TrivialRegisterPassable`; the functions `abs`, `min`, `max` and `pow`;
+and `StringLiteral` and `Writable`. Another name of the prelude is
+`unknownVariable`, which Appendix A lists as a gap. A struct or a
+function of the program of that name hides it: an assignment to a
+function of the program is outside the subset, and one to a struct of
+the program is `unknownVariable`. `String` is outside the subset, and
+`List` reads as a type, so `List = e` is too. A name of no declaration is Mojo's "implicit declaration",
 which has no class.
 :::
 
 :::readable MojoGrimoire.Check.builtinRange MojoGrimoire.Check.rangeParams (fingerprint := "14051305228411214064")
 *Definition: the standard library's range.* A call of $`f` is the
 standard library's `range` when $`f` is `range` and the program declares
-no struct and no function of that name (#121); the checker also needs
+no struct and no function of that name; validation also needs
 that no variable in scope has it. It then takes one, two or three
 $`\mathsf{Int}`s, each `read`: the end; the start and the end; or the
 start, the end and the step. Called with no argument it is given one
-parameter, and with more than three, three; the checker rejects a wrong
+parameter, and with more than three, three; validation rejects a wrong
 number of arguments itself.
 :::
 
@@ -180,8 +177,8 @@ array type that a program writes.
 :::readable MojoGrimoire.Check.declarableTy (fingerprint := "9281051138973713621")
 *Definition: the types of variables.* A variable may have a type that a
 parameter may have, $`\mathsf{None}`, the type of a call that returns
-nothing, or a list or an array of values of such a type, as the nightly
-accepts (#131); so may the elements of a literal. $`?`, a type that
+nothing, or a list or an array of values of such a type, as Mojo
+accepts; so may the elements of a literal. $`?`, a type that
 inference could not find, is no such type.
 :::
 
@@ -213,7 +210,7 @@ type, through a list when some list wraps it. A cycle of fields none of
 which is through a list is rejected: a struct that holds itself, directly
 or through arrays, has no finite layout. A cycle with a field through a
 list is accepted, whatever its other fields, since the list keeps it
-finite; the compiler rejects some of these, a compiler bug (D-0006). A
+finite, which Appendix A lists as a divergence. A
 field of the struct $`S` that is not through a list is rejected when it
 leads back to $`S` along fields none of which is through a list. Each
 step of the search adds a struct of the program not reached yet, except

@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs (fingerprint := "17208425244013883903")
 :::
 
-The relation between one checker frame, the interpreter's environment and
+The relation between one frame of validation, execution's environment and
 the store. It describes the fields of a partially initialized object
 separately. A join can leave a slot definitely initialized, definitely
 empty, or possibly in either state.
