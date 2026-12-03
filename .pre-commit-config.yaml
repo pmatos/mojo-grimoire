@@ -67,14 +67,15 @@ repos:
         pass_filenames: false
         files: ^scripts/(((test_)?check_adr_(citations|ids)|run_unittests)\.py|adr-citation-cases\.json)$
       # Builds lean/ with --wfail, which runs the Lean tests and the axiom
-      # check (ADR-2026-11-15-1905, ADR-2026-11-15-1906).
+      # check (ADR-2026-11-15-1905, ADR-2026-11-15-1906). It also runs on a
+      # program of tests/, which MojoGrimoireSuite reads (#499).
       - id: lean-build
         name: Build the Lean model, run its tests and check its axioms
         entry: scripts/build-lean.sh
         language: unsupported_script
         stages: [pre-commit]
         pass_filenames: false
-        files: ^(lean/|scripts/(build-lean\.sh|suite_summary\.py)$)
+        files: ^(lean/|scripts/(build-lean\.sh|suite_summary\.py)$|tests/.+\.mojo$)
       # Renders the spec, which checks every readable block against its Lean,
       # every module's section, and every ADR citation in the spec's sources
       # and the ADRs (docs/decisions/spec.md#building-the-spec).

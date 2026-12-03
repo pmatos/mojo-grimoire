@@ -5,6 +5,7 @@ import MojoGrimoire.Soundness.Statement
 import MojoGrimoire.Soundness.ScalarOperators
 import MojoGrimoire.Soundness.ScalarElab
 import MojoGrimoire
+import MojoGrimoireSuite
 import MojoGrimoire.Check.Resolve
 import MojoGrimoireTest.Axioms
 import MojoGrimoireTest.AxiomsGuard
@@ -25,6 +26,7 @@ import MojoGrimoireTest.Check.LeftOperand
 import MojoGrimoireTest.Interp.CallDepth
 import MojoGrimoireTest.Interp.Run
 import MojoGrimoireTest.Parse.Programs
+import MojoGrimoireTest.Print.Source
 import MojoGrimoireTest.Parse.ArrayCompare
 import MojoGrimoireTest.Parse.ListCompare
 import MojoGrimoireTest.Parse.LiteralCompare

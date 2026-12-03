@@ -34,6 +34,21 @@ lean_lib MojoGrimoireCli
 @[default_target]
 lean_lib MojoGrimoireTest
 
+/-- The programs of the suite and the sweep, `../tests`, which
+`MojoGrimoireSuite` reads from the disk. Lake traces their text, so that
+adding or changing one reruns its checks. -/
+input_dir suitePrograms where
+  path := "../tests"
+  text := true
+  filter := .extension "mojo"
+
+/-- The checks that read the programs of `tests/`: the printer's round trip
+(#499). A library of its own, so that only its one module reruns when a
+program changes. -/
+@[default_target]
+lean_lib MojoGrimoireSuite where
+  needs := #[`@/suitePrograms]
+
 /-- The paths of the package's `.lean` files, outside hidden directories such
 as `.lake`, sorted, one per line. `#check_axioms` in `MojoGrimoireCheck` reads
 the same list from the disk, and Lake would not see that read by itself. Only
