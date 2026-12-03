@@ -39,7 +39,7 @@ source (`stripProgram_elaborateSource`, #38). The Lean proposition
 `SoundOnSource` applies the same obligation to any source fragment (#32).
 
 Theorem `soundScalarMain` proves `SoundOnSource ScalarMain` (#32).
-It applies to every accepted source program with one parameterless main over
+It applies to every accepted source program consisting only of a parameterless main over
 `Int` and `Bool`, including nested declarations, assignments, arithmetic and
 comparisons, short-circuit logic, print, branches and while loops. The
 stronger `runScalarMain` allows every interpreter stack depth as well as
