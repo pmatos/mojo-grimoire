@@ -2,11 +2,13 @@ import MojoGrimoire.Elab.Operations
 import MojoGrimoire.Elab.Temps
 
 /-!
-ASAP elaboration: the insertion of an explicit `drop` wherever Mojo destroys
-a value.
+ASAP elaboration: making each destruction explicit.
 
 Mojo destroys a value right after its last use. Elaboration makes those
-points explicit, so that the interpreter only destroys what a `drop` or a
+points explicit. A control-flow edge can reach a slot before it has ever
+held a value, and moving a field can leave a slot wholly empty. Their
+`dropIfPresent` checks the slot before destroying it. Other last uses
+require a live value. The interpreter destroys what a drop or a
 `withDrops` names, and what remains when a function returns. A value is
 destroyed:
 
@@ -114,7 +116,7 @@ reference points into: its getter destroys what else it last uses. The
 `mut` parameters live on, for the caller (`Slots.kept`). -/
 def elabReturn (ctx : Ctx) (e : Expr) : Expr :=
   match e, diff (opKeep ctx e) ctx.sl.kept with
-  | .place _, _ => e
+  | .place p, _ => .place (elabPlace ctx p ctx.sl.kept false).1
   | e, keep =>
     let e' := (elabExpr ctx false e (union keep ctx.sl.kept)).out
     if keep.isEmpty then e' else .withDrops (.withDrops e' [] [] []) keep [] []
@@ -234,16 +236,19 @@ def elabAssign (ctx : Ctx) (p : Place) (e : Expr) (after : List Place) : List St
   let sl := ctx.sl
   let target := if sl.isSlot p then indexUses sl p else union (sl.of p) (indexUses sl p)
   let live := union (diff after (if sl.isSlot p then [p] else [])) target
+  let late := match p with | .index q _ => placeTyOf ctx.prog ctx.env q == some .int | _ => false
+  let (q, pending) := elabPlace ctx p (union after (uses sl e)) late
   let e' := elabExpr ctx true e live
-  let gone := e'.dropped ++ consumedIn ctx e
+  let gone := e'.dropped ++ consumedIn ctx e ++ consumedIndex ctx p
   let out := throughRef ctx p e e'.out
-  let dead := dying sl (.assign p e) gone after
+  let dead := union (dying sl (.assign p e) gone after) pending
   let d := ctx.owned.filter (diff e'.uses (union (moves sl e) (union gone live))).contains
+  let guarded := (union pending (partlyMoved ctx (.assign p e))).contains
   match (storeSplit ctx p e e'.out d).map (diff · (locSlots ctx.prog sl ctx.env e)) with
-  | none => .assign p out :: drops ctx.owned dead
+  | none => .assign q out :: drops ctx.owned dead guarded
   | some pre =>
-    .assign p (beforeStore out pre) ::
-      (drops ctx.owned (diff dead (p :: pre)) ++ drops ctx.owned (dead.filter (· == p)))
+    .assign q (beforeStore out pre) ::
+      (drops ctx.owned (diff dead (p :: pre)) guarded ++ drops ctx.owned (dead.filter (· == p)))
 
 mutual
 /-- Elaborates the statement `s`, given the slots live after it. What dies at
@@ -256,27 +261,30 @@ the operation destroys those itself, as one nested in an expression does
 def elabStmt (ctx : Ctx) (s : Stmt) (after : List Place) : List Stmt :=
   let sl := ctx.sl
   let rest (s' : Stmt) (inner : List Place) : List Stmt :=
-    s' :: drops ctx.owned (dying sl s inner after)
+    s' :: drops ctx.owned (dying sl s inner after) (partlyMoved ctx s).contains
   match s with
   | .ifElse c a b =>
-    let la := liveBlock sl a after
-    let lb := liveBlock sl b after
-    let c' := elabExpr ctx true c (union la lb)
-    let avail := diff (diff (liveStmt sl (.ifElse c a b) after) (moves sl c))
-      (c'.dropped ++ consumedIn ctx c)
+    let yes := elabBlockLive ctx a after
+    let no := elabBlockLive ctx b after
+    let branches := union yes.1 no.1
+    let c' := elabExpr ctx true c branches
+    let avail := diff (diff (union c'.uses branches) (moves sl c)) (c'.dropped ++ consumedIn ctx c)
     [.ifElse c'.out
-      (drops ctx.owned (diff avail la) ++ elabBlock ctx a after)
-      (drops ctx.owned (diff avail lb) ++ elabBlock ctx b after)]
+      (drops ctx.owned (diff avail yes.1) (fun _ => true) ++ yes.2)
+      (drops ctx.owned (diff avail no.1) (fun _ => true) ++ no.2)]
   | .whileLoop c body =>
-    let head := diff (liveStmt sl (.whileLoop c body) after) (tempsIn c)
-    let inBody := liveBlock sl body head
-    let c' := elabExpr ctx false c (union inBody after)
-    let avail := diff (diff head (moves sl c)) (c'.dropped ++ consumedIn ctx c)
-    .whileLoop c'.out (drops ctx.owned (diff avail inBody) ++ elabBlock ctx body head) ::
-      drops ctx.owned (diff avail after)
+    let head := diff (liveStmt ctx.prog sl ctx.env (.whileLoop c body) after) (tempsIn c)
+    let loop := elabBlockLive ctx body head
+    -- Read a returned Boolean reference before either loop edge releases its origins.
+    let origins := locSlots ctx.prog sl ctx.env c
+    let c' := elabExpr ctx false c (union origins (union loop.1 after))
+    let avail := diff (diff (union head origins) (moves sl c)) (c'.dropped ++ consumedIn ctx c)
+    .whileLoop c'.out (drops ctx.owned (diff avail loop.1) (fun _ => true) ++ loop.2) ::
+      drops ctx.owned (diff avail after) (fun _ => true)
   | .ret value => [.ret (value.map (elabReturn ctx))]
   | .pass => [.pass]
   | .drop p => [.drop p]
+  | .dropIfPresent p => [.dropIfPresent p]
   | .decl x t init =>
     let init' := init.map (elabExpr ctx true · after)
     rest (.decl x t (init'.map (·.out)))
@@ -295,17 +303,21 @@ def elabStmt (ctx : Ctx) (s : Stmt) (after : List Place) : List Stmt :=
     let args' := elabPrintArgs ctx args after
     rest (.print args') (droppedList args' ++ consumedList ctx args)
 
-/-- Elaborates the block `b`, given the slots live after it. A declaration
-with no value is its own elaboration, whatever is live after it, so the
-slots live after it are not computed, which the hidden variables of a
-statement's temporaries would otherwise do once each. -/
-def elabBlock (ctx : Ctx) (b : List Stmt) (after : List Place) : List Stmt :=
+/-- The slots live on entry and the elaborated block. Lexical scope flows
+into the suffix; its entry liveness flows back to the current statement. -/
+def elabBlockLive (ctx : Ctx) (b : List Stmt) (after : List Place) : List Place × List Stmt :=
   match b with
-  | [] => []
+  | [] => (after, [])
   | s :: rest =>
-    (if s matches .decl _ _ none then [s] else elabStmt ctx s (liveBlock ctx.sl rest after)) ++
-      elabBlock { ctx with env := envAfter ctx.prog ctx.sl ctx.env s } rest after
+    let (sl, env) := scopeAfter ctx.prog ctx.sl ctx.env s
+    let tail := elabBlockLive { ctx with sl, env } rest after
+    let out := if s matches .decl _ _ none then [s] else elabStmt ctx s tail.1
+    (liveStmt ctx.prog ctx.sl ctx.env s tail.1, out ++ tail.2)
 end
+
+/-- Elaborates the block `b` given the slots live after it. -/
+def elabBlock (ctx : Ctx) (b : List Stmt) (after : List Place) : List Stmt :=
+  (elabBlockLive ctx b after).2
 
 /-- Elaborates a function body. `params` is the slots the function owns on
 entry, in the order they die when several die at once; those the body never
@@ -315,8 +327,8 @@ last declared first. -/
 def elabBody (prog : Program) (sl : Slots) (env : TyEnv) (params : List Place)
     (body : List Stmt) : List Stmt :=
   let owned := union params (declaredBlock body).reverse
-  drops owned (diff params (liveBlock sl body sl.kept)) ++
-    elabBlock ⟨prog, sl, owned, env, params⟩ body sl.kept
+  let block := elabBlockLive ⟨prog, sl, owned, env, params⟩ body sl.kept
+  drops owned (diff params block.1) ++ block.2
 
 /-- The slots of the `var` and `mut` parameters among `params` whose values
 are dropped. A `mut` parameter is the caller's, which it reads once the
@@ -333,7 +345,7 @@ def paramEnv (params : List Param) : TyEnv := params.map fun prm => (prm.name, p
 def elabFun (prog : Program) (fd : FunDecl) : FunDecl :=
   let body := (tempBlock prog (paramEnv fd.params) 0 fd.body).1
   { fd with
-    body := elabBody prog (slotsOf prog none fd.params body) (paramEnv fd.params)
+    body := elabBody prog (slotsOf none fd.params) (paramEnv fd.params)
       (ownedParams fd.params).reverse body }
 
 /-- Elaborates the body of the `__deinit__` of the struct `sd`: each field
@@ -341,7 +353,7 @@ is a slot of its own, and those whose values are dropped are owned. -/
 def elabDeinit (prog : Program) (sd : StructDecl) (body : List Stmt) : List Stmt :=
   let self : Param := ⟨.deinit, "self", .struct sd.name⟩
   let body := (tempBlock prog (paramEnv [self]) 0 body).1
-  elabBody prog (slotsOf prog (some (sd.fields.map (·.1))) [self] body) (paramEnv [self])
+  elabBody prog (slotsOf (some (sd.fields.map (·.1))) [self]) (paramEnv [self])
     ((sd.fields.filter (needsDrop ·.2)).map (.field (.var "self") ·.1)) body
 
 /-- Elaborates a struct: its initializer, destructor and methods. -/

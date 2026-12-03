@@ -27,7 +27,7 @@ returns, for every value it still owns. `p^.m(…)` with `var self` takes
 the value out of `p`. Destroying a struct
 runs its `__deinit__`, whose elaborated body destroys its fields, or else
 destroys its fields in order, and a list its elements. A value that holds
-nothing, a blank included, needs nothing; a struct partly built is never
+nothing, a blank included, is skipped by conditional cleanup; a struct partly built is never
 destroyed, since the checker rejects a program that would (R, D-0003). A
 value taken out of a place leaves its blank there, and a variable declared
 without a value starts as the blank of its type. A value that `print`
@@ -51,6 +51,8 @@ structure Binding where
   ref : Ref
   owned : Bool
   ty : Ty
+  /-- An explicit `ref` binding writes through a live referent. -/
+  alias : Bool := false
   deriving DecidableEq, Repr
 
 /-- The variables in scope, innermost first. -/
@@ -97,11 +99,24 @@ copied, and a run that allocates `n` locations takes time linear in `n`. -/
 def alloc (v : Value) : EvalM Ref :=
   modifyGet fun m => (⟨m.store.size, []⟩, { m with store := m.store.push v })
 
-/-- The value at the reference `r`. -/
-def readRef (r : Ref) : EvalM Value := do
+/-- The contents of the slot at `r`, including a blank. Initializing and
+cleaning up a slot inspect it even when it holds no value. -/
+def inspectRef (r : Ref) : EvalM Value := do
   let some v := (← get).store[r.loc]? | stuck "no such location"
   let some w := v.get r.path | stuck "no such part"
   pure w
+
+/-- Reading a value requires it to be initialized all the way down. -/
+def readValue (v : Value) : EvalM Value := do
+  unless v.initialized do stuck "reading an uninitialized or destroyed value"
+  pure v
+
+/-- Reads the value reached by `r`. An operation on a list's storage,
+such as locating an index, only needs the list itself to be present. -/
+def readRef (r : Ref) (elements := true) : EvalM Value := do
+  let v ← inspectRef r
+  if !elements && v matches .list _ then return v
+  readValue v
 
 /-- Replaces the value at the reference `r` by `w`, in place, as `alloc`
 does. -/
@@ -116,6 +131,15 @@ def take (r : Ref) : EvalM Value := do
   let v ← readRef r
   writeRef r v.blank
   pure v
+
+/-- Removes and destroys the value at `r`. Conditional cleanup, selected
+by `ifPresent`, skips a slot that holds nothing. A partial value is
+still passed to `destroy` to report the ownership error. -/
+def destroyRef (r : Ref) (destroy : Value → EvalM Unit) (ifPresent := false) : EvalM Unit := do
+  let v ← inspectRef r
+  if ifPresent && v.empty then return
+  writeRef r v.blank
+  destroy v
 
 /-- Prints a line. -/
 def emit (line : String) : EvalM Unit :=

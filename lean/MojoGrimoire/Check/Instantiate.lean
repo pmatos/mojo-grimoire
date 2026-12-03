@@ -78,6 +78,7 @@ drops of the hidden variables of temporaries are left out, as their
 declarations are (`stripStmt`). -/
 def withDropStmt : Stmt → List Stmt
   | .drop p => keptDrops [p]
+  | .dropIfPresent p => if isTempName (splitPlace p).1 then [] else [.dropIfPresent p]
   | .ifElse c a b =>
     let ds := keptDrops (exprDrops c)
     [.ifElse (stripExpr c) (ds ++ withDropStmts a) (ds ++ withDropStmts b)]
@@ -186,7 +187,7 @@ def indexCallStmt : Stmt → Bool
   | .print args => indexCallsIn false args
   | .ifElse c a b => indexCallIn false c || indexCallBlock a || indexCallBlock b
   | .whileLoop c body => indexCallIn false c || indexCallBlock body
-  | .drop p => indexCallAt p
+  | .drop p | .dropIfPresent p => indexCallAt p
 
 /-- Whether a statement of the block `b` does (`indexCallStmt`). -/
 def indexCallBlock : List Stmt → Bool

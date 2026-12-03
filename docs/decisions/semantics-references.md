@@ -158,10 +158,11 @@ choices (#18):
   (#76). Before #76 they were destroyed when the inner call returned, so
   the interpreter read a destroyed value (#94). The value of a `return`
   reads it first, then destroys them in the same order: the parameters
-  first, then the local variables, each the last declared first.
-- A temporary origin argument whose value is dropped, a struct or a list
-  or an array of them, lives as an unnamed local variable declared where
-  it is made, as the compiler keeps it (#80): until the last use of the
+  first, then the local variables, each the last declared first. Each binding
+  applies within its lexical block. References with the same name in
+  sibling branches keep their respective origins alive.
+- A temporary origin argument lives as an unnamed local variable declared
+  where it is made, as the compiler keeps it (#80, #31): until the last use of the
   reference that points into it, and it dies then with the values that
   die there, as the one declared last; when that last use is the call in
   whose arguments it is made, it dies with that call's temporaries, the
@@ -171,13 +172,12 @@ choices (#18):
   it until `r`'s last use. Elaboration gives it a hidden variable,
   declared with no value right before its statement, in the same block
   (`MojoGrimoire.Elab.tempBlock`); in a `while` condition, each run of
-  the condition makes and destroys it. A temporary of another type is
-  destroyed when its call returns, as before, since nothing shows when.
-  So are two kinds that the model does not name yet: a temporary in the
-  index of a place, as `xs[vv(same(T(1)))]`, since elaboration does not
-  look inside indices (#377), and a subscript that Mojo reads late
-  (#191), as `same(s[1])`, which is read only once its call's arguments
-  are evaluated (#378).
+  the condition makes and destroys it. This also keeps an `Int` or an
+  array of `Int` alive for a call such as `show(id(5))`. In an index
+  expression the reference must remain valid until the index has read
+  it. The timing of ordinary locals last used in an index is tracked in
+  #377. A subscript that Mojo reads late (#191), as in `same(s[1])`,
+  still has the lifetime described in #378.
 - The checker accepts a temporary origin argument only where elaboration
   keeps it alive. So it keeps these rejected as before #80, where the
   compiler accepts them, until the issue named:

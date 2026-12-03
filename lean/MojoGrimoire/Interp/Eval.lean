@@ -15,7 +15,9 @@ stops with `outOfFuel`, so every run ends. The standard library's
 `range`, which only `List[u](…)` takes (#121), gives the list of its
 `Int`s, whose length the fuel left at the call bounds.
 
-When values are destroyed is in `MojoGrimoire.Interp.Machine`.
+A strict read or destruction requires an initialized value. Conditional
+cleanup of an owned slot, by a guarded drop, at return or on assignment,
+skips a completely empty slot. When values are destroyed is in `MojoGrimoire.Interp.Machine`.
 -/
 
 namespace MojoGrimoire.Interp
@@ -23,18 +25,18 @@ namespace MojoGrimoire.Interp
 open MojoGrimoire.Core MojoGrimoire.Check
 
 mutual
-/-- Destroys the value `v`. -/
+/-- Destroys the live value `v`. Destroying absent or partial storage is stuck. -/
 def destroy (prog : Program) (fuel : Nat) (v : Value) : EvalM Unit :=
   match fuel with
   | 0 => fail .outOfFuel
-  | n + 1 => if v.empty then pure () else match v with
+  | n + 1 => if v.empty then stuck "destroying an uninitialized value" else match v with
     | .struct s fs => do
-      if fs.any (·.2.empty) then stuck s!"destroying a partly built {s}"
+      unless v.initialized do stuck s!"destroying a partly built {s}"
       let some sd := findStruct prog s | stuck s!"unknown struct {s}"
       match sd.deinit with
       | some body => do
         let r ← alloc v
-        let _ ← runBody prog n false [("self", ⟨r, false, .struct s⟩)] body
+        let _ ← runBody prog n false [("self", ⟨r, false, .struct s, false⟩)] body
       | none => fs.forM fun (_, w) => destroy prog n w
     | .list es => es.forM (destroy prog n)
     | _ => pure ()
@@ -59,7 +61,7 @@ def destroyOwned (prog : Program) (fuel : Nat) (env : Env) : EvalM Unit :=
   match fuel with
   | 0 => fail .outOfFuel
   | n + 1 => env.reverse.forM fun (_, b) => do
-    if b.owned then destroy prog n (← take b.ref)
+    if b.owned then destroyRef b.ref (destroy prog n) (ifPresent := true)
 
 /-- The reference that the place `p` names. An index is checked against the
 length of the list, or, into an `Int`, which is its own one element, against
@@ -75,7 +77,7 @@ def placeRef (prog : Program) (fuel : Nat) (env : Env) (p : Place) : EvalM Ref :
     | .index q i => do
       let r ← placeRef prog n env q
       let k ← asInt (← evalExpr prog n env i)
-      match ← readRef r with
+      match ← readRef r (elements := false) with
       | .list es => do
         let j ← position es.length k
         pure { r with path := r.path ++ [.elem j] }
@@ -135,7 +137,7 @@ def evalResult (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (discard := 
 def dropAll (prog : Program) (fuel : Nat) (env : Env) (ps : List Place) : EvalM Unit :=
   match fuel with
   | 0 => fail .outOfFuel
-  | n + 1 => ps.forM fun p => do destroy prog n (← take (← placeRef prog n env p))
+  | n + 1 => ps.forM fun p => do destroyRef (← placeRef prog n env p) (destroy prog n)
 
 /-- The operand `e`: a place, or a call that returns a reference, is
 located, a subscript read late has its arguments evaluated, its getter
@@ -199,8 +201,9 @@ def loadArg (prog : Program) (fuel : Nat) (env : Env) (p : Pending) : EvalM Arg 
     | .temp (.getter fd as pre early post) => do
       match ← loadGetter prog n env fd as pre early post with
       | .ref r => pure (.place r)
-      | .value v => pure (.temp v)
-    | .temp o => do pure (.temp (← loadOperand prog n env o))
+      | .value v => do pure (.temp (← alloc v))
+    | .temp o | .literal o none => do pure (.temp (← alloc (← loadOperand prog n env o)))
+    | .literal o (some x) => do pure (.place (← fillTemp env x (← loadOperand prog n env o)))
 
 /-- `a and b`, or `a or b` when `isOr`, destroying `pre` and `post` as
 `logicWith` says. -/
@@ -228,14 +231,19 @@ def evalArgs (prog : Program) (fuel : Nat) (env : Env) :
             if prm.ty.byValue then do pure (.load (← evalOperand prog n env (.place p)))
             else do pure (.arg (.place (← placeRef prog n env p)))
           | _, .place p => do pure (.arg (.place (← placeRef prog n env p)))
-          | _, .list .int [e] => do pure (.load (← evalOperand prog n env e))
+          | _, .list .int [e] => do
+            let o ← evalOperand prog n env e
+            pure (if passedByValue prm then .load o else .literal o none)
+          | _, .temp x (.list .int [e]) => do pure (.literal (← evalOperand prog n env e) (some x))
           | _, a => match lateCall prog a with
             | some _ => do
               let o ← evalOperand prog n env a
               pure (if passedByValue prm then .load o else .temp o)
             | none => do match ← evalResult prog n env a with
               | .ref r => if passedByValue prm then pure (.load (.loc r)) else pure (.arg (.place r))
-              | .value v => pure (.arg (.temp v))
+              | .value v =>
+                if passedByValue prm then pure (.arg (.value v))
+                else do pure (.arg (.temp (← alloc v)))
         pure (x :: (← evalArgs prog n env prms args))
       | _, _ => pure []
 
@@ -277,7 +285,7 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
           let rest ← loadArgs prog n env ps
           dropAll prog n env pre
           let _ ← callFun prog n fd (.place self :: rest) fun _ as => fin 1 ps (take self) as
-          pure (.value (← readRef self))
+          pure (.value (← if discard then pure .none else readRef self))
         | none => do
           let os ← args.mapM (evalOperand prog n env)
           let vs ← loadFirst (fun (o, t) => fieldRank o t) (loadOperand prog n env ·.1)
@@ -291,7 +299,7 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
         dropAll prog n env pre
         callFun prog n fd as fun r as => fin 0 ps (pure r.owned) as
       | none, none, "len", [a] => do
-        let k ← match ← evalListArg prog n env a with
+        let k ← match ← evalListArg prog n env a (elements := false) with
           | .list es => pure es.length
           | .int _ => pure 1
           | _ => stuck "len of a value that is not a list or an Int"
@@ -304,7 +312,7 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
       | _, _, _, _ => stuck s!"unknown function {f}"
     | .method p m args => do
       let r ← placeRef prog n env p
-      match ← readRef r with
+      match ← readRef r (elements := false) with
       | .list _ => do
         let vs ← args.mapM (evalExpr prog n env)
         dropAll prog n env pre
@@ -329,14 +337,14 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
 /-- The list or `Int` that `len` reads, or the list that `List[u](e)`
 copies: a place or a returned reference, read where it is, or a value,
 then destroyed. -/
-def evalListArg (prog : Program) (fuel : Nat) (env : Env) (a : Expr) : EvalM Value :=
+def evalListArg (prog : Program) (fuel : Nat) (env : Env) (a : Expr) (elements := true) : EvalM Value :=
   match fuel with
   | 0 => fail .outOfFuel
   | n + 1 => match a with
-    | .place p => do readRef (← placeRef prog n env p)
+    | .place p => do readRef (← placeRef prog n env p) elements
     | a => do
       match ← evalResult prog n env a with
-      | .ref r => readRef r
+      | .ref r => readRef r elements
       | .value v => do
         destroy prog n v
         pure v
@@ -364,14 +372,14 @@ def execStmt (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (s : Stmt) 
       let v ← match init with
         | some e => evalExpr prog n env e
         | none => blankOf prog n t
-      pure ((x, ⟨← alloc v, true, t⟩) :: env)
-    | .refDecl x e => do pure ((x, ⟨← evalRef prog n env e, false, refTy prog env e⟩) :: env)
+      pure ((x, ⟨← alloc v, true, t, false⟩) :: env)
+    | .refDecl x e => do pure ((x, ⟨← evalRef prog n env e, false, refTy prog env e, true⟩) :: env)
     | .assign p e => do
       let (v, r) ← assignTo prog env (placeRef prog n env) (evalOperand prog n env)
         (loadOperand prog n env) (evalExpr prog n env) p e
-      let old ← readRef r
+      let old ← inspectRef r
       writeRef r v
-      destroy prog n old
+      unless old.empty do destroy prog n old
       pure env
     | .expr e => do
       destroy prog n (← (← evalResult prog n env e true).read)
@@ -398,6 +406,9 @@ def execStmt (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (s : Stmt) 
           else evalReturn prog n env e
       destroyOwned prog n env
       throw (.returned r)
+    | .dropIfPresent p => do
+      destroyRef (← placeRef prog n env p) (destroy prog n) (ifPresent := true)
+      pure env
     | .drop p => do
       dropAll prog n env [p]
       pure env
