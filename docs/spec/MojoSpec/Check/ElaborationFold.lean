@@ -23,5 +23,5 @@ Naming temporaries inserts blank declarations before an expression that still co
 :::
 
 :::readable MojoGrimoire.Check.programFolds_elabProgram (fingerprint := "5032409315274546892")
-The checker enables its folded-condition pass for precisely the same programs before and after elaboration. The proof follows expressions, indexed places, nested branches and loops, functions, initializers, methods and destructors. Generated blank variables and destruction statements add no constant conditions. The equality holds for all programs and covers both folded dead code and disagreements about integer precision.
+Validation checks constant conditions for precisely the same programs in source form and in explicit form. The proof follows expressions, indexed places, nested branches and loops, functions, initializers, methods and destructors. Generated blank variables and destruction statements add no constant conditions. The equality holds for all programs and covers both folded dead code and disagreements about integer precision.
 :::
