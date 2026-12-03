@@ -27,30 +27,58 @@ structure Ctx where
   env : TyEnv
   params : List Place
 
-/-- The slot that a call of the method `m` with `n` arguments on the
-receiver `p` consumes: `q`, when `p` is `q^`, `q` is a whole slot, and the
-method takes `var self`. The call moves it away, so nothing destroys it. -/
-def consumedSlot (ctx : Ctx) (p : Place) (m : Name) (n : Nat) : List Place :=
+/-- The slot moved out by a method on a transferred receiver with `var self`.
+With `partsOnly`, find the enclosing slot when the receiver is a proper part. -/
+def consumedSlot (ctx : Ctx) (p : Place) (m : Name) (n : Nat) (partsOnly := false) : List Place :=
   let self := (placeTyOf ctx.prog ctx.env p).bind fun t =>
     (methodSig ctx.prog t m n).toOption.bind (·.self)
   match self.bind (consumedReceiver ·.conv p) with
-  | some q => if ctx.sl.isSlot q then [q] else []
+  | some q => if ctx.sl.isSlot q != partsOnly then ctx.sl.of q else []
   | none => []
 
 mutual
-/-- The slots that the method calls in `e` consume. -/
-def consumedIn (ctx : Ctx) : Expr → List Place
-  | .method p m args => union (consumedSlot ctx p m args.length) (consumedList ctx args)
-  | .call _ args | .list _ args | .listInit _ args => consumedList ctx args
-  | .binary _ a b => union (consumedIn ctx a) (consumedIn ctx b)
-  | .unary _ a | .withDrops a _ _ _ | .temp _ a => consumedIn ctx a
+/-- The slots that method calls in `e` consume, or whose proper parts they
+consume when `partsOnly` holds. Calls in index expressions count too. -/
+def consumedIn (ctx : Ctx) (e : Expr) (partsOnly := false) : List Place :=
+  match e with
+  | .method p m args => union (consumedSlot ctx p m args.length partsOnly)
+      (union (consumedIndex ctx p partsOnly) (consumedList ctx args partsOnly))
+  | .call _ args | .list _ args | .listInit _ args => consumedList ctx args partsOnly
+  | .binary _ a b => union (consumedIn ctx a partsOnly) (consumedIn ctx b partsOnly)
+  | .unary _ a | .withDrops a _ _ _ | .temp _ a => consumedIn ctx a partsOnly
+  | .place p | .transfer p | .copy p => consumedIndex ctx p partsOnly
   | _ => []
 
-/-- The slots that the method calls in `es` consume. -/
-def consumedList (ctx : Ctx) : List Expr → List Place
+/-- The slots of consuming method calls among the arguments `es`. -/
+def consumedList (ctx : Ctx) (es : List Expr) (partsOnly := false) : List Place :=
+  match es with
   | [] => []
-  | e :: es => union (consumedIn ctx e) (consumedList ctx es)
+  | e :: es => union (consumedIn ctx e partsOnly) (consumedList ctx es partsOnly)
+
+/-- The slots of consuming method calls in the indices of `p`. -/
+def consumedIndex (ctx : Ctx) (p : Place) (partsOnly := false) : List Place :=
+  match p with
+  | .var _ => []
+  | .field q _ | .transferred q => consumedIndex ctx q partsOnly
+  | .index q i => union (consumedIndex ctx q partsOnly) (consumedIn ctx i partsOnly)
 end
+
+/-- The slots from which an expression transfers a whole value or a part,
+including calls on consuming receivers. Used where a place's indices are
+read without elaborating them as operands. -/
+def transferredIn (ctx : Ctx) (e : Expr) : List Place :=
+  union (union (moves ctx.sl e) (moves ctx.sl e true))
+    (union (consumedIn ctx e) (consumedIn ctx e true))
+
+/-- The slots whose fields the statement moves out, by a transfer or a
+consuming method. Cleanup may find the slot entirely empty. -/
+def partlyMoved (ctx : Ctx) (s : Stmt) : List Place :=
+  let methods := match s with
+    | .decl _ _ (some e) | .refDecl _ e | .expr e | .discard e => consumedIn ctx e true
+    | .assign p e => union (consumedIndex ctx p true) (consumedIn ctx e true)
+    | .print args => consumedList ctx args true
+    | _ => []
+  union (movesStmt ctx.sl s true) methods
 
 /-- The slots that the operand `e`, neither a place, a literal of type
 `Int` nor a subscript read late, uses directly, with whether it is passed
@@ -74,7 +102,9 @@ points into, as a call that returns one does; its getter destroys what
 else it last uses right after it (#191). -/
 def directOf (ctx : Ctx) (e : Expr) (m : Bool) : List Place × Bool :=
   match e with
-  | .place p => (union (ctx.sl.of p) (indexUses ctx.sl p), m)
+  | .place p =>
+    let gone := transferredIn ctx (.place p)
+    (union (ctx.sl.of p) (diff (indexUses ctx.sl p) gone), m)
   | .list .int [x] => directOf ctx x true
   | e =>
     match e with
@@ -93,6 +123,8 @@ subscript read late that gives a value has none: its getter destroys what
 it last uses (`lateValue`). -/
 def directArgs (ctx : Ctx) : List Expr → List Bool → List (List Place × Bool)
   | [], _ => []
+  | e@(.temp _ (.list .int [inner])) :: es, ms =>
+    directOf ctx inner true :: directOf ctx e (ms.headD false) :: directArgs ctx es ms.tail
   | e :: es, ms =>
     (if lateValue ctx.prog e then ([], true) else directOf ctx e (ms.headD false)) ::
       directArgs ctx es ms.tail

@@ -6,12 +6,13 @@ which runs the elaborated program.
 
 ## ASAP elaboration
 
-Elaboration, `MojoGrimoire.Elab`, makes Mojo's destruction points explicit:
-it inserts a `drop` wherever the compiler destroys a value, and is proved
-to insert nothing else (`stripProgram_elabProgram`). The interpreter
-destroys what a `drop` names, and what is still alive when a function
-returns. As with the checker, each choice below was confirmed or corrected
-against the compiler's recorded results (#25).
+Elaboration, `MojoGrimoire.Elab`, makes Mojo's destruction points explicit.
+Erasing the inserted drops and temporary bindings recovers the original
+program up to the same erasure (`stripProgram_elabProgram`). A `drop`
+requires a value. On a branch or loop edge where the slot may be empty,
+`dropIfPresent` first checks whether that path left a value to destroy
+(#31). The interpreter also destroys what a function still owns at return.
+The compiler's recorded results pin the observable order (#25).
 
 - A value dies right after its last use, which may be inside a statement:
   right after a nested operation reads it, when the operation takes it by
@@ -112,17 +113,22 @@ corrected against the compiler's recorded results (#25):
   order, and a list its elements in index order. A variable of struct type
   declared without a value holds the blank of its type, the struct with
   no field assigned, and a value taken out of a place leaves its blank:
-  so its fields can be assigned one by one. A value that holds nothing, a
-  blank included, is not destroyed. A struct that is partly built is never
-  destroyed: the checker rejects the program (#51, D-0003).
+  so its fields can be assigned one by one. Reading or printing a value
+  requires it to be initialized. A read through a reference to a destroyed
+  value gets `stuck` at the read, and a second destruction gets `stuck`
+  too (#31). An assignment through a `ref` binding checks its referent
+  before evaluating the new value, since evaluation itself may destroy
+  the old value during in-place construction. Cleanup at scope exit
+  destroys only what the scope still owns. For example, when one branch
+  moves a local away, cleanup destroys it only on the other branch. The checker rejects a struct that
+  would reach destruction partly built (#51, D-0003).
 - A temporary passed to a borrowing parameter is destroyed right after the
   call, after the parameters and before the local variables whose last use
   the call is (#407); the unused result of an expression statement is
   destroyed at once, before the call's temporaries (#199).
-  A temporary origin argument of a call that returns a reference, whose
-  value is dropped, is the exception: elaboration gives it a hidden
-  variable, which the interpreter fills, and it dies where elaboration
-  drops it, at the last use of the reference (#80,
+  A temporary origin argument of a call that returns a reference can
+  outlive the call. Its location stays live for the reference's last use,
+  including when it holds a scalar (#31, #80,
   [semantics-references.md](semantics-references.md#references)).
 - An assignment evaluates the indices of its place first, outermost
   first, and stops at an index out of bounds, as the compiler does
@@ -135,7 +141,15 @@ corrected against the compiler's recorded results (#25):
   operands are read, before `f` runs, the last of what dies then: the
   compiler builds the new value in place (#251). A list literal, `p^`,
   and a call that returns a reference or takes the old value by
-  reference leave it to the store. An assignment into an `Int`'s element
+  reference leave it to the store. When the operation at the top of the
+  value reads the old value where it is, not copied into a `var`
+  parameter, the compiler destroys it with the values
+  that the operation last uses (#252): a whole variable's in its place
+  among them, as the last use of the variable, and the new value, if
+  nothing reads it, after them all; a field's in the place of its
+  variable; an element's, or what a `ref` binding points to, at the
+  store, after them all. Those before it die before the store. An
+  assignment into an `Int`'s element
   locates the `Int` and evaluates the index first, and reads the index after the value (#127). The
   checker checks the indices before the value too, so the value sees what
   an index moves out or changes, then that the place may be changed
@@ -182,7 +196,7 @@ stack was the rejected alternative.
   so one after many others takes no more than the first. A run stops with
   `outOfFuel` when the steps under way would take more than `maxDepth`,
   2,700,000 levels.
-- The cap was checked by bisecting `LEAN_STACK_SIZE_KB` for the runaway
+- The calibration of the path-based evaluator from `0d06541` checked the cap by bisecting `LEAN_STACK_SIZE_KB` for the runaway
   form of 153 shapes: those of the first calibration (a plain
   function, a method, an `__init__` that builds its own struct, mutual
   recursion, twelve arguments, lists, a `__deinit__` in each frame, the
@@ -193,7 +207,7 @@ stack was the rejected alternative.
   independent reviews (left-nested `and` and `or` chains up to 1,000
   deep, getters, setters, `var` parameters, `__deinit__` recursion, list
   nesting, `elif` and `if` chains around the recursive call). The
-  tightest need 481 MiB, a margin of 2.13 at the default 1 GiB: the call
+  tightest measured cases used 481 MiB, a margin of 2.13 at the default 1 GiB: the call
   nested 50 deep in `g(S(…))` whose `S` has an `__init__`, and nested 100
   deep in a chain of struct comparisons; a plain recursion needs 359 MiB,
   2.86. None overflows at 1 GiB, and five more shapes, too slow to

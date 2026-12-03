@@ -15,6 +15,7 @@ is `read`, `mut` or `ref`, and read as a value otherwise.
 
 Mojo destroys each value as soon as possible, right after its last use.
 The core calculus makes destruction explicit with the statement `drop`, and
+with `dropIfPresent` when a slot may have no value on that path, and
 with the expression `withDrops` for a value whose last use is inside an
 expression. No Mojo program contains them: elaboration inserts them, so
 that running a program never has to find a value's last use. It also gives
@@ -88,7 +89,8 @@ returns a reference. `discard e` is Mojo's `_ = e`: it evaluates `e` and
 destroys the value it gives, if any, after the values that its operation
 last uses; a place, or a call that returns a reference, is
 only located, neither copied nor moved (#250). `drop p` destroys the value
-in `p`; only elaboration inserts it. -/
+in `p`; `dropIfPresent p` cleans up that slot if it holds a value. Both
+are inserted by elaboration. -/
 inductive Stmt where
   | pass
   | decl (name : Name) (ty : Ty) (init : Option Expr)
@@ -101,6 +103,8 @@ inductive Stmt where
   | whileLoop (cond : Expr) (body : List Stmt)
   | ret (value : Option Expr)
   | drop (p : Place)
+  /-- Cleans up a slot whose last use may leave it empty on this path. -/
+  | dropIfPresent (p : Place)
 
 /-- The hidden variable of the `k`th temporary of a function body that
 elaboration names (`Expr.temp`). No name of a program holds `%`, so none

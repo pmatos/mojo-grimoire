@@ -27,6 +27,8 @@ private def decls : List String := [
   "        print(\"drop\", self.v)",
   "def same(ref x: P) -> ref [x] P:",
   "    return x",
+  "def sameBool(ref x: Bool) -> ref [x] Bool:",
+  "    return x",
   "def vv(ref x: P) -> Int:",
   "    return x.v",
   "def mk(v: Int) -> P:",
@@ -70,8 +72,29 @@ private def newT0 : Stmt := .decl (tempName 0) (.struct "P") none
     "    print(\"end\")"] ==
   some (.finished ["mk 0", "drop 0", "mk 1", "drop 1", "mk 2", "drop 2", "end"])
 
--- A temporary whose value is not dropped gets no hidden variable.
+-- Each loop test reads its returned reference before releasing the temporary Boolean.
+#guard inMain ["    var i = 0", "    while sameBool(i < 2):", "        print(i)",
+    "        i += 1", "    print(\"end\")"] == some (.finished ["0", "1", "end"])
+
+-- Even a list of integers needs a live slot until the returned reference is read.
 #guard elabMain ["    print(len(first([1, 2])))"] ==
-  some [.print [.call "len" [.call "first" [.list (.list .int) [.int 1, .int 2]]]]]
+  some [.decl (tempName 0) (.list .int) none, .print [.withDrops (.call "len" [.call "first"
+    [.temp (tempName 0) (.list (.list .int) [.int 1, .int 2])]]) [] [] [t0]]]
+
+-- An alias belongs to its branch. The other branch's temporary has no slot here.
+private def siblingRefs : Option Outcome :=
+  (parse ("\n".intercalate (decls ++ [
+    "def show(flag: Bool):",
+    "    if flag:",
+    "        ref r = same(P(1))",
+    "        print(r.v)",
+    "    else:",
+    "        ref r = same(P(2))",
+    "        print(r.v)",
+    "def main():",
+    "    show(True)",
+    "    show(False)"]))).toOption.map (run · 100000)
+
+#guard siblingRefs == some (.finished ["1", "drop 1", "2", "drop 2"])
 
 end MojoGrimoireTest.Elab.Temps

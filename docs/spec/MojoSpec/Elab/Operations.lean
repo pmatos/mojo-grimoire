@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Elaborating operations: readable blocks" =>
 
-:::moduleDocs (fingerprint := "16920943917787310591")
+:::moduleDocs (fingerprint := "2710839151543503885")
 :::
 
 :::readable MojoGrimoire.Elab.droppedIn MojoGrimoire.Elab.droppedList (fingerprint := "18211058490867578282")
@@ -22,10 +22,10 @@ drops of an elaborated expression, or list of operands, name, at every
 depth, also inside the argument of $`\mathsf{List}[u](e)`.
 :::
 
-:::readable MojoGrimoire.Elab.Elaborated MojoGrimoire.Elab.Elaborated.op MojoGrimoire.Elab.Elaborated.opAt (fingerprint := "3271106704962606301")
+:::readable MojoGrimoire.Elab.Elaborated MojoGrimoire.Elab.Elaborated.op MojoGrimoire.Elab.Elaborated.opAt (fingerprint := "11583110849403189341")
 *Definition: an elaboration.* An elaborated expression, or list of
-operands, with the slots that the input uses and those that the
-elaborated form destroys. An elaborated operation is wrapped with what it
+operands, with the slots the input uses, the owners it transfers in whole or
+in part, and the slots the elaborated form destroys. An elaborated operation is wrapped with what it
 destroys once its operands are read and once it is done, the parameters
 before the temporaries that a call borrows and the local variables after
 them, and destroys those slots before the ones its operands destroy. At
@@ -35,7 +35,7 @@ hidden variables of the temporaries made in its operands, which die with
 the temporaries that a call borrows, the last made first (#199).
 :::
 
-:::readable MojoGrimoire.Elab.elabExpr MojoGrimoire.Elab.elabOps MojoGrimoire.Elab.elabLate (fingerprint := "405095787625939355")
+:::readable MojoGrimoire.Elab.elabExpr MojoGrimoire.Elab.elabOps MojoGrimoire.Elab.elabLate MojoGrimoire.Elab.elabPlace (fingerprint := "3500787914133319489")
 *Definition: elaborating expressions.* Each call, method call, operator,
 list literal, $`\mathsf{List}[u](e)` and `.copy()` is wrapped with what it
 destroys, and its operands are elaborated in turn, each with the slots that the later
@@ -51,7 +51,12 @@ call of its getter made as it is evaluated, as a subscript of a struct
 with no setter is, so it destroys what its index last uses before its
 getter is called; the compiler reads it again there, a bug (D-0011,
 #211). As the right operand, such a subscript keeps only what its
-reference points into. A place is left as it is, and a literal
+reference points into. Each subscript keeps its own temporary origins live until the interpreter
+loads the index. The final index of an assignment to an integer element
+is loaded after the right-hand side. On that path the assignment releases
+the remaining origins after the store (#127). When an index short-circuits
+past a transfer, it destroys the surviving value at its last use.
+A literal
 $`[e]_{\mathsf{Int}}` has only its element elaborated: the operation that
 reads it destroys what its element uses. The operation at the
 top of a statement leaves the local variables that die once it is done to
@@ -65,6 +70,9 @@ after the operation, and those that a call of it returning a reference
 points into (`opKeep`), it destroys what it uses once it is read when it
 runs, and the operation destroys what it uses when it does not, before
 what the left operand last uses, which dies once that is tested (#191).
+When the right operand runs, a value that it consumes dies in that
+operation. When it is skipped, temporaries that it would have created
+need no cleanup.
 A method call never destroys the slot it
 consumes, though it uses it. The argument of $`\mathsf{List}[u](e)` is
 used by reference, as that of `len`, so a value whose last use it is dies
@@ -81,7 +89,9 @@ or the reference it returns last uses.
 Each elaboration also gives the slots that the expression uses and those
 that its elaborated form destroys, built from those of its operands. The
 later operands are elaborated first, so that an operand finds what those
-after it use without walking them again.
+after it use without walking them again. A short-circuiting operation
+uses the transfer information from its right operand to place cleanup
+on each path without traversing that operand again.
 :::
 
 :::readable MojoGrimoire.Elab.droppedIn_withDropsOf (fingerprint := "4874657960795735325")

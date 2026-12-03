@@ -79,35 +79,56 @@ def refSlots (prog : Program) (sl : Slots) (env : TyEnv) (e : Expr) :
   | .place p => (sl.of p, placeTyOf prog env p)
   | e => (locSlots prog sl env e, (refCallee prog env e).map (·.1.result))
 
-/-- Adds the reference `x`, which may point into the slots `os`. Two
-references of the same name, in sibling blocks, share one entry. -/
-def addAlias (sl : Slots) (x : Name) (os : List Place) : Slots :=
-  { sl with aliases := (x, union ((sl.aliases.lookup x).getD []) os) ::
-      sl.aliases.filter (·.1 != x) }
+/-- The slots and types in scope after a statement. A declaration enters
+only the remainder of its own block. Each branch inherits the incoming
+scope and can bind a reference to its own origins. -/
+def scopeAfter (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) : Slots × TyEnv :=
+  match s with
+  | .decl x t _ => (sl, (x, t) :: env)
+  | .refDecl x e =>
+    let (os, t) := refSlots prog sl env e
+    ({ sl with aliases := (x, os) :: sl.aliases },
+      match t with | some t => (x, t) :: env | none => env)
+  | _ => (sl, env)
+
+/-- Slots in scope on entry to a body. The caller keeps its mutable
+parameters alive across a return. -/
+def slotsOf (fieldwise : Option (List Name)) (params : List Param) : Slots :=
+  ⟨fieldwise, [], paramSlots [.mutable] params⟩
 
 mutual
-/-- The references and variable types after the statement `s`. -/
-def aliasStmt (prog : Program) (acc : Slots × TyEnv) : Stmt → Slots × TyEnv
-  | .decl x t _ => (acc.1, (x, t) :: acc.2)
-  | .refDecl x e =>
-    let (os, t) := refSlots prog acc.1 acc.2 e
-    (addAlias acc.1 x os, match t with | some t => (x, t) :: acc.2 | none => acc.2)
-  | .ifElse _ a b => aliasBlock prog (aliasBlock prog acc a) b
-  | .whileLoop _ body => aliasBlock prog acc body
-  | _ => acc
+/-- The slots live before the statement `s`, given those live after it. A
+declaration or an assignment to a whole slot defines it, so it is not live
+before unless the value uses it. A `ref` binding uses what it binds to. A loop's live slots are those of its
+condition, those live after it, and those its body uses before defining
+them; one pass through the body reaches that fixed point, since the body's
+liveness only adds the slots it uses and keeps or removes the others. A
+`return` uses its value and the slots that the caller reads (`kept`). -/
+def liveStmt (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) (after : List Place) : List Place :=
+  match s with
+  | .pass | .drop _ | .dropIfPresent _ => after
+  | .decl x _ init => union (usesOpt sl init) (diff after [.var x])
+  | .refDecl _ e => union (uses sl e) after
+  | .assign p e =>
+    if sl.isSlot p then union (uses sl e) (diff after [p])
+    else union (uses sl e) (union (union (sl.of p) (indexUses sl p)) after)
+  | .expr e | .discard e => union (uses sl e) after
+  | .print args => union (usesList sl args) after
+  | .ifElse c a b =>
+    union (uses sl c) (union (liveBlock prog sl env a after) (liveBlock prog sl env b after))
+  | .whileLoop c body =>
+    let start := union (uses sl c) after
+    union start (liveBlock prog sl env body start)
+  | .ret value => union (usesOpt sl value) sl.kept
 
-/-- The references and variable types after the block `b`. -/
-def aliasBlock (prog : Program) (acc : Slots × TyEnv) : List Stmt → Slots × TyEnv
-  | [] => acc
-  | s :: rest => aliasBlock prog (aliasStmt prog acc s) rest
+/-- The slots live before the block `b`, given those live after it. -/
+def liveBlock (prog : Program) (sl : Slots) (env : TyEnv) (b : List Stmt) (after : List Place) : List Place :=
+  match b with
+  | [] => after
+  | s :: rest =>
+    let (next, types) := scopeAfter prog sl env s
+    liveStmt prog sl env s (liveBlock prog next types rest after)
 end
-
-/-- The slots of a function body with the parameters `params`: `fieldwise`
-as given, every reference the body binds, and the `mut` parameters whose
-values are dropped, which the caller reads once it returns. -/
-def slotsOf (prog : Program) (fieldwise : Option (List Name)) (params : List Param)
-    (body : List Stmt) : Slots :=
-  (aliasBlock prog (⟨fieldwise, [], paramSlots [.mutable] params⟩, params.map fun prm => (prm.name, prm.ty)) body).1
 
 /-- Whether each argument of a call of `f` is passed by value, when it is a
 place, as its signature says. `len`, which has none, takes its list by

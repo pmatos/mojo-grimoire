@@ -7,6 +7,7 @@ import MojoGrimoireTest.Check.Program
 import MojoGrimoireTest.Elab.Elaborate
 import MojoGrimoireTest.Elab.NewValue
 import MojoGrimoireTest.Elab.Replaced
+import MojoGrimoireTest.Elab.Store
 import MojoGrimoireTest.Elab.Temps
 import MojoGrimoireTest.Check.Lists
 import MojoGrimoireTest.Check.Refs

@@ -1,5 +1,5 @@
 import MojoGrimoire.Interp.Machine
-import MojoGrimoire.Check.Env
+import MojoGrimoire.Check.State
 
 /-!
 The arguments and operands of the evaluator (`MojoGrimoire.Interp.Eval`):
@@ -30,11 +30,11 @@ open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- An argument as a call receives it: a place, passed by reference, or a
 value, passed by moving or copying it. `temp` is a value passed to a
-borrowing parameter, which the caller destroys after the call. -/
+borrowing parameter in its own slot, which the caller destroys after the call. -/
 inductive Arg where
   | place (r : Ref)
   | value (v : Value)
-  | temp (v : Value)
+  | temp (r : Ref)
 
 mutual
 /-- An operand as evaluation first finds it: a place passed by value, or
@@ -52,12 +52,14 @@ inductive Operand where
 /-- An argument before the operands passed by value are read: `load o` is
 read into a value when the call is made, `copy o` too, for a `var`
 parameter, and `temp o` into a temporary passed to a borrowing
-parameter. -/
+parameter. For a borrowed scalar literal, `literal o name` copies the
+loaded operand into its named slot or a call-owned temporary. -/
 inductive Pending where
   | arg (a : Arg)
   | load (o : Operand)
   | copy (o : Operand)
   | temp (o : Operand)
+  | literal (o : Operand) (name : Option Name)
 end
 
 /-- When the operand `o` is read among its operation's: a subscript read
@@ -70,7 +72,7 @@ def Operand.rank : Operand → Nat
 `var` parameter first, `0`, then a subscript read late, then any other. -/
 def Pending.rank : Pending → Nat
   | .copy o => if o.rank == 1 then 1 else 0
-  | .load o | .temp o => o.rank
+  | .load o | .temp o | .literal o _ => o.rank
   | .arg _ => 2
 
 /-- When the operand `o` of the field of type `t` of a `@fieldwise_init`
@@ -106,7 +108,7 @@ read late among them, which are read once every argument is evaluated. -/
 def madeBy (k : Nat) (hid : List (List Place)) (ps : List Pending) : List Made :=
   (List.range (max hid.length ps.length)).flatMap (fun j =>
     (hid[j]?.getD []).map .hidden ++ if ps[j]? matches some (.arg (.temp _)) then [.arg (j + k)] else []) ++
-  (ps.zipIdx k).filterMap fun (p, i) => if p matches .temp _ then some (.arg i) else none
+  (ps.zipIdx k).filterMap fun (p, i) => if p matches .temp _ | .literal _ none then some (.arg i) else none
 
 /-- Destroys, the last made first, as the compiler does (#199), what a call
 made (`made`): the temporaries among its arguments `args` with `destroy`,
@@ -115,7 +117,7 @@ def dropMade (destroy : Value → EvalM Unit) (drop : Place → EvalM Unit) (arg
     (made : List Made) : EvalM Unit :=
   made.reverse.forM fun
     | .arg i => match args[i]? with
-      | some (.temp v) => destroy v
+      | some (.temp r) => destroyRef r destroy
       | _ => pure ()
     | .hidden p => drop p
 
@@ -151,6 +153,31 @@ def lateCall (prog : Program) :
     if lateGetter prog f then some (f, args, pre, early, post) else none
   | _ => none
 
+/-- Prepare one call argument in evaluation order. A scalar literal borrowed
+by the callee is copied when the pending arguments are loaded. -/
+@[inline] def prepareArg (prog : Program) (locate : Place → EvalM Ref)
+    (operand : Expr → EvalM Operand) (result : Expr → EvalM Result)
+    (prm : Param) (a : Expr) : EvalM Pending :=
+  match prm.conv, a with
+  | .owned, a => do pure (.copy (← operand a))
+  | .read, .place p =>
+    if prm.ty.byValue then do pure (.load (← operand (.place p)))
+    else do pure (.arg (.place (← locate p)))
+  | _, .place p => do pure (.arg (.place (← locate p)))
+  | _, .list .int [e] => do
+    let o ← operand e
+    pure (if passedByValue prm then .load o else .literal o none)
+  | _, .temp x (.list .int [e]) => do pure (.literal (← operand e) (some x))
+  | _, a => match lateCall prog a with
+    | some _ => do
+      let o ← operand a
+      pure (if passedByValue prm then .load o else .temp o)
+    | none => do match ← result a with
+      | .ref r => if passedByValue prm then pure (.load (.loc r)) else pure (.arg (.place r))
+      | .value v =>
+        if passedByValue prm then pure (.arg (.value v))
+        else do pure (.arg (.temp (← alloc v)))
+
 /-- The variables a function starts with: its parameters bound to the
 arguments, each owned when it is passed `var`. The temporaries are given
 locations of their own. -/
@@ -158,9 +185,11 @@ def bindParams : List Param → List Arg → EvalM Env
   | prm :: prms, a :: args => do
     let rest ← bindParams prms args
     let b ← match a with
-      | .place r => pure ⟨r, false, prm.ty⟩
-      | .value v => do pure ⟨← alloc v, prm.conv == .owned, prm.ty⟩
-      | .temp v => do pure ⟨← alloc v, false, prm.ty⟩
+      | .place r => do
+        unless prm.conv == .out do discard (readRef r (elements := false))
+        pure ⟨r, false, prm.ty, false⟩
+      | .value v => do pure ⟨← alloc v, prm.conv == .owned, prm.ty, false⟩
+      | .temp r => pure ⟨r, false, prm.ty, false⟩
     pure ((prm.name, b) :: rest)
   | _, _ => pure []
 
@@ -210,20 +239,22 @@ def copiedTest (prog : Program) (e : Expr) : Option (FunDecl × Expr) :=
 arguments: `append` adds its element at the end, and `pop` takes out the
 last element, or the one at its index, and gives it. -/
 def listMethodOn (r : Ref) (m : Name) (vs : List Value) : EvalM Result := do
-  let .list es ← readRef r | stuck s!"{m} on a value that is not a list"
+  let .list es ← readRef r (elements := false) | stuck s!"{m} on a value that is not a list"
   match m, vs with
   | "append", [v] => do
     writeRef r (.list (es ++ [v]))
     pure (.value .none)
   | "pop", [] => do
     let some v := es.getLast? | fail .indexOutOfBounds
+    let w ← readValue v
     writeRef r (.list es.dropLast)
-    pure (.value v)
+    pure (.value w)
   | "pop", [k] => do
     let j ← position es.length (← asInt k)
     let some v := es[j]? | fail .indexOutOfBounds
+    let w ← readValue v
     writeRef r (.list (es.eraseIdx j))
-    pure (.value v)
+    pure (.value w)
   | _, _ => stuck s!"unknown list method {m}"
 
 /-- The list that the standard library's `range`, which only `List[u](…)`
@@ -232,7 +263,8 @@ a call reads `read` arguments. The fuel left at the call, `fuel`, bounds
 its length: a longer range runs out of fuel before the list is built. -/
 def rangeOf (fuel : Nat) (args : List Arg) : EvalM Value := do
   let ks ← args.mapM fun
-    | .value v | .temp v => asInt v
+    | .value v => asInt v
+    | .temp r => do asInt (← readRef r)
     | .place _ => stuck "range reads its Ints by value"
   let (a, b, c) ← match ks with
     | [b] => pure (0, b, 1)
@@ -251,7 +283,7 @@ its declaration left blank (`MojoGrimoire.Elab.tempBlock`), and gives the
 place `x`. -/
 def fillTemp (env : Env) (x : Name) (v : Value) : EvalM Ref := do
   let r ← lookupVar env x
-  unless (← readRef r).empty do stuck s!"a temporary {x} filled twice"
+  unless (← inspectRef r).empty do stuck s!"a temporary {x} filled twice"
   writeRef r v
   pure r
 
@@ -287,7 +319,11 @@ the index read last and checked against 1 (#127). `locate`, `operand`,
 evaluate an expression. -/
 def assignTo (prog : Program) (env : Env) (locate : Place → EvalM Ref)
     (operand : Expr → EvalM Operand) (load : Operand → EvalM Value) (eval : Expr → EvalM Value)
-    (p : Place) (e : Expr) : EvalM (Value × Ref) :=
+    (p : Place) (e : Expr) : EvalM (Value × Ref) := do
+  -- A write through an alias needs its referent on entry. An in-place
+  -- initializer on the right can legitimately destroy it before the store.
+  if let some b := env.lookup (splitPlace p).1 then
+    if b.alias then discard (readRef b.ref (elements := false))
   match intElem prog env p with
   | some (q, i) => do
     let r ← locate q
@@ -345,12 +381,14 @@ def logicWith (prog : Program) (operand : Expr → EvalM Operand)
       pure ((← asBool (← (← call fd [arg]).read)) == isOr)
     | v, _ => do pure ((← asTruth v) == isOr)
   if decides then
+    let skipped := if post.isEmpty then [] else tempsIn b
+    let due := post.filter (!skipped.contains ·)
     let w ← match r with
       | some r => do
         let w ← if temp then take r else readRef r
-        drop post
+        drop due
         pure w
-      | none => do drop post; pure v
+      | none => do drop due; pure v
     drop pre
     pure w
   else

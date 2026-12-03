@@ -13,28 +13,27 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Evaluation: readable blocks" =>
 
-:::moduleDocs (fingerprint := "12194942117671504929")
+:::moduleDocs (fingerprint := "9702754043007984211")
 :::
 
-:::readable MojoGrimoire.Interp.destroy MojoGrimoire.Interp.runBody MojoGrimoire.Interp.destroyOwned MojoGrimoire.Interp.placeRef MojoGrimoire.Interp.evalExpr MojoGrimoire.Interp.evalResult MojoGrimoire.Interp.dropAll MojoGrimoire.Interp.evalOperand MojoGrimoire.Interp.loadOperand MojoGrimoire.Interp.loadGetter MojoGrimoire.Interp.loadArgs MojoGrimoire.Interp.loadArg MojoGrimoire.Interp.evalLogic MojoGrimoire.Interp.evalArgs MojoGrimoire.Interp.callFun MojoGrimoire.Interp.evalCall MojoGrimoire.Interp.evalListArg MojoGrimoire.Interp.evalRef MojoGrimoire.Interp.execStmt MojoGrimoire.Interp.evalReturn MojoGrimoire.Interp.execWhile MojoGrimoire.Interp.execBlock (fingerprint := "16482099443881734285")
+:::readable MojoGrimoire.Interp.destroy MojoGrimoire.Interp.runBody MojoGrimoire.Interp.destroyOwned MojoGrimoire.Interp.placeRef MojoGrimoire.Interp.evalExpr MojoGrimoire.Interp.evalResult MojoGrimoire.Interp.dropAll MojoGrimoire.Interp.evalOperand MojoGrimoire.Interp.loadOperand MojoGrimoire.Interp.loadGetter MojoGrimoire.Interp.loadArgs MojoGrimoire.Interp.loadArg MojoGrimoire.Interp.evalLogic MojoGrimoire.Interp.evalArgs MojoGrimoire.Interp.callFun MojoGrimoire.Interp.evalCall MojoGrimoire.Interp.evalListArg MojoGrimoire.Interp.evalRef MojoGrimoire.Interp.execStmt MojoGrimoire.Interp.evalReturn MojoGrimoire.Interp.execWhile MojoGrimoire.Interp.execBlock (fingerprint := "459401343529507735")
 *Definition: evaluation.* Every function below takes fuel and spends one
 unit at each step; with none left, the run stops with `outOfFuel`.
 
-- *Destruction.* A value that holds nothing, a blank included, needs
-  nothing. A struct with some fields that hold nothing and others that hold
-  a value is stuck: the checker rejects a program that would destroy one,
-  however it came to be partly built (R, D-0003). Destroying a struct with a `__deinit__` runs
-  it on the value; its elaborated body destroys the fields. A struct
+- *Destruction.* Destroying a value requires it to be initialized.
+  Attempting to destroy an empty place again is stuck. Destruction of a
+  partly built struct is also stuck (R, D-0003). Destroying a struct
+  with a `__deinit__` runs it on the value, and its elaborated body destroys the fields. A struct
   without one has its fields destroyed in order, and a list its elements;
   other values need nothing.
 - *Bodies.* A body runs from its parameters until it returns or ends.
   Either way, every value the function still owns is destroyed, in order
-  of declaration, after the returned value is computed. Each step of
-  evaluation under way, a body, a statement, an expression or an argument
-  evaluated before the next, holds levels of the depth of calls while it
-  runs, as destroying a value does; the iterations of a `while`
-  (`execWhile`) and the statements of a block, run in turn, hold none of
-  their own. A `return` gives back the levels of the steps it leaves.
+  of declaration, after the returned value is computed. A local moved out
+  on one branch needs cleanup only on the branch that still owns it.
+  A body, statement, expression or argument holds levels of the call-depth
+  budget while it runs, as does destroying a value. Loop iterations
+  (`execWhile`) and successive statements reuse the same levels.
+  A `return` gives back the levels of the steps it leaves.
 - *Places.* A place names a reference: a variable's, then a field or an
   element on the way, whose index is evaluated and checked against the
   list's length; an index into an $`\mathsf{Int}`, its own one element,
@@ -96,7 +95,8 @@ unit at each step; with none left, the run stops with `outOfFuel`.
   $`\mathsf{Bool}` passed `read`, which is read when the call is made, as
   it is for a `var` parameter, and a literal $`[e]_{\mathsf{Int}}` passed
   to any other parameter is $`e` passed by value, read when the call is
-  made, into a temporary (#103); a subscript read late is read when the
+  made, into a temporary (#103). A literal that supplies a returned reference
+uses the same loading order and fills its hidden slot then. A subscript read late is read when the
   call is made, by value or into a temporary; temporaries are
   destroyed after the call, once its caller has destroyed the values in
   $`q^*` (#407), the last made first, with the hidden variables made in
@@ -125,7 +125,7 @@ unit at each step; with none left, the run stops with `outOfFuel`.
   that an index out of bounds stops the run before the value is evaluated
   (`fixIndices`, #205); then it evaluates the value, locates the element
   again, in the list as the value left it (D-0002), writes it, and
-  destroys the old value; into the element of an $`\mathsf{Int}`,
+  destroys the previous value if the place held one. Into the element of an $`\mathsf{Int}`,
   it locates the $`\mathsf{Int}` and evaluates the index as an operand
   first, then the value, and reads the index last and checks it against 1,
   as the arguments of `__setitem__` are (#127). Whether the base is an
@@ -137,5 +137,6 @@ unit at each step; with none left, the run stops with `outOfFuel`.
   `print` writes its arguments separated by spaces (`printLine`). `if` and
   `while` run their blocks in scopes of their own. `return x` of an owned
   variable takes it out. `drop p` takes the value out of $`p` and destroys
-  it, as $`\mathsf{drops}` does for each of its places.
+  it. A second such destruction of the empty place is stuck.
+  `dropIfPresent p` inspects $`p` first and skips an empty place.
 :::

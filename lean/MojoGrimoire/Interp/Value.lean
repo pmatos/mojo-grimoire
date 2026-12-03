@@ -11,7 +11,7 @@ interpreter needs no value of its own for it. A location, or a part of
 one, that holds no value holds `uninit`, or, when it is of a struct type
 with fields, a blank: the struct with each field blank in turn. A blank
 keeps the shape of the struct, so that its fields can be assigned one by
-one, and destroying it does nothing. A part of a value is named by a path
+one. Cleanup of a slot skips its blank. A part of a value is named by a path
 of steps: a field of a struct, or an element of a list or an array.
 -/
 
@@ -37,14 +37,18 @@ inductive Step where
   | elem (index : Nat)
   deriving DecidableEq, Repr
 
-/-- The part of the value `v` that the path `path` names, if there is one. -/
+/-- The part a path reaches. Descending through an absent value yields
+`uninit`, so following an old reference into a moved list reports the
+absent value even though its element path no longer exists. -/
 def Value.get (v : Value) : List Step → Option Value
   | [] => some v
   | .field f :: rest => match v with
     | .struct _ fs => (fs.lookup f).bind (·.get rest)
+    | .uninit => some .uninit
     | _ => Option.none
   | .elem i :: rest => match v with
     | .list es => es[i]?.bind (·.get rest)
+    | .uninit => some .uninit
     | _ => Option.none
 
 /-- The value `v` with the part that `path` names replaced by `w`, if there
@@ -90,6 +94,26 @@ def Value.empty : Value → Bool
 def Value.emptyFields : List (Name × Value) → Bool
   | [] => true
   | (_, w) :: fs => w.empty && Value.emptyFields fs
+end
+
+mutual
+/-- Whether every part of a value can be read. An empty list or a struct
+with no fields is a complete value. -/
+def Value.initialized : Value → Bool
+  | .uninit => false
+  | .struct _ fs => Value.initializedFields fs
+  | .list es => Value.initializedElems es
+  | _ => true
+
+/-- Whether every field holds a complete value. -/
+def Value.initializedFields : List (Name × Value) → Bool
+  | [] => true
+  | (_, w) :: fs => w.initialized && Value.initializedFields fs
+
+/-- Whether every element holds a complete value. -/
+def Value.initializedElems : List Value → Bool
+  | [] => true
+  | v :: vs => v.initialized && Value.initializedElems vs
 end
 
 /-- How `print` writes a value: an `Int` in decimal, a `Bool` as `True` or
