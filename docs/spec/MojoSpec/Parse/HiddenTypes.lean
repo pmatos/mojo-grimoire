@@ -16,6 +16,26 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "4752620394563211960")
 :::
 
+Types whose name a variable hides.
+
+Inside its scope, a variable or a parameter hides a type of its name, as
+it hides a function in a call, so the name is invalid in a type: "cannot
+use a dynamic value in type specification" for a whole type, and "cannot
+use a dynamic value in a parameter list" inside `List[…]` or `Array[…]`.
+The hidden name is `Int`, `Bool`, a struct of the program, or any other
+name, which no struct declares. Each such name is marked with
+`hiddenTy` in the types that the program writes, before `Self` is
+resolved and before inference, which writes types that the program does
+not, and validation rejects the mark as `valueAsType`.
+
+A parameter hides the types of the parameters after it and the
+function's result, and a variable declared with `var` or bound with `ref`
+the types after its declaration in its block, not its own. A field hides
+nothing. `List` and `Array` themselves are not marked: `List[…]` stays
+the type even where a variable of that name is in scope, which Appendix A
+lists as a divergence. Nor are `None`, which no variable may be named, and
+`Self`.
+
 :::readable MojoGrimoire.Parse.Ty.markHidden (fingerprint := "2266457470116632289")
 *Definition: marking a type.* Where the variables $`vs` are in scope, a
 type $`\mathsf{Int}`, $`\mathsf{Bool}` or a struct $`S` other than
@@ -44,5 +64,5 @@ statements in a scope that ends with them.
 the parameters before it are in scope, and the result and the body where
 every parameter is. A program's functions, and its structs' methods,
 initializers and destructors, are marked; a field's type is not, since no
-variable is in scope there. The initializers a struct declares before its last (`replacedInits`) are left as parsed: nothing runs them.
+variable is in scope there. The initializers a struct declares before its last (`replacedInits`) are left as written: nothing runs them.
 :::

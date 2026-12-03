@@ -48,6 +48,30 @@ def requireMutable (p : Place) (fit : Fit := .call) : CheckM Unit := do
   unless v.access.canChange && !throughTransfer p do
     throw (fit.misfit (CheckError.immutablePlace p))
 
+/-- Records the value put into the hidden variable `x` by an elaborated
+temporary expression. The slot is owned, empty and of the value's type.
+After the store it may be read or destroyed. -/
+def checkTemp (x : Name) (t : Ty) : CheckM Ty := do
+  let v ← lookup x
+  unless isTempName x && v.access == .owned do throw (CheckError.immutablePlace (.var x))
+  expect v.ty t
+  unless v.held.isEmpty do flowThrow (CheckError.duplicate x)
+  setVar { v with uninit := [], moved := [], held := [[]], touched := [], pieces := [] }
+  pure t
+
+/-- Ends the hidden temporary cells that an elaborated expression destroys
+before the next expression. Its ordinary destruction sites are recorded
+separately by the instantiation phase. -/
+def endTemps (prog : Program) (ps : List Place) (t : Ty) : CheckM Ty := do
+  for p in ps do
+    if let .var x := p then
+      if isTempName x then
+        let v ← lookup x
+        unless v.access == .owned do throw (CheckError.transferFromBorrowed p)
+        requireInit v p
+        markMoved prog p
+  pure t
+
 /-- The position of the phase `ph` in the order of phases. -/
 def Phase.rank : Phase → Nat
   | .type => 0
