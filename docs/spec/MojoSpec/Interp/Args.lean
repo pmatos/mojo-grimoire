@@ -16,6 +16,27 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "193731448173382096")
 :::
 
+The arguments and operands of the evaluator (`MojoGrimoire.Interp.Eval`):
+what a call receives, what evaluation finds of an operand before it
+reads it, once every operand of its operation is evaluated, the
+binding of a function's parameters to its arguments, the indices of
+an assigned place, evaluated before its value, the line that `print`
+writes, what `_ = e` evaluates, the order in which the values that a call
+made die (#199), and `and` and `or`.
+
+An operand that is a place passed by value, or a call that returns a
+reference, is only located when it is evaluated: as in Mojo, it is read
+once every operand has been evaluated, so a call among the later operands
+may change it first. A subscript `p[i]` of a struct that declares
+`__getitem__` and `__setitem__`, which inference makes a call of the
+getter (#191), is an operand of its own kind: Mojo locates its receiver
+and evaluates its index in order, but calls the getter only when it
+reads the operand (`MojoGrimoire.Check.lateGetter`), before it reads the
+operation's other operands, but after it copies the arguments of `var`
+parameters (`loadFirst`). The operand of a unary operator, and those of
+`and` and `or`, are read at once. An `Int` or a `Bool` passed to a `read`
+parameter is passed by value: Mojo copies it.
+
 :::readable MojoGrimoire.Interp.Arg MojoGrimoire.Interp.bindParams (fingerprint := "2896084198643707456")
 *Definition: arguments.* A call receives each argument as a place, passed
 by reference to a `read`, `mut`, `ref` or `out` parameter; as a value,

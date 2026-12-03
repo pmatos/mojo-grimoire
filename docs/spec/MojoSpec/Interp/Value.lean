@@ -16,6 +16,19 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "10147281626438305907")
 :::
 
+The values of the interpreter, and how a part of a value is read and
+replaced.
+
+A value is an `Int`, a `Bool`, a struct with its fields, or a list with its
+elements. An array is a list value too: its length is fixed by its type,
+`Array[T, N]` holding `N` elements, which the checker ensures, so the
+interpreter needs no value of its own for it. A location, or a part of
+one, that holds no value holds `uninit`, or, when it is of a struct type
+with fields, a blank: the struct with each field blank in turn. A blank
+keeps the shape of the struct, so that its fields can be assigned one by
+one. Cleanup of a slot skips its blank. A part of a value is named by a path
+of steps: a field of a struct, or an element of a list or an array.
+
 :::readable MojoGrimoire.Interp.Value (fingerprint := "6154955959241713508")
 *Definition: values.* A value $`v` is one of:
 

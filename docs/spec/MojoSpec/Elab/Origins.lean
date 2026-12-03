@@ -16,6 +16,21 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "18216425568435198778")
 :::
 
+The slots that each reference of a function body may point into.
+
+A reference bound with `ref r = e` points into the slots of the place `e`,
+or, when `e` calls a function or a method that returns a reference, into
+the slots of the arguments passed to the parameters its origin names, the
+receiver of a method among them; an argument that is such a call points
+into the slots of its own origin arguments. Elaboration counts
+every use of `r` as a use of those slots, so that the values a reference
+may point into live as long as it is used: Mojo extends their lifetimes to
+the reference's last use.
+
+To find the signature of the method a call names, elaboration needs the
+type of the receiver. It follows the types of the variables declared so far, which a
+body that the checker accepts gives.
+
 :::readable MojoGrimoire.Elab.TyEnv MojoGrimoire.Elab.placeTyOf MojoGrimoire.Elab.refCallee (fingerprint := "3525748478440810171")
 *Definition: callees.* Elaboration follows the types of the variables
 declared so far, to find the type of a place, $`p\,\hat{}` having the

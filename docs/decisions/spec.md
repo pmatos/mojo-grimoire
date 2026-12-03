@@ -17,12 +17,64 @@ approach on 2026-11-15.
 `docs/spec/` is a Lake package, `mojospec`, that requires `lean/` by path and
 Verso at the tag of the Lean toolchain. It holds the document
 `MojoSpec.lean`, the readable documents of each module in `MojoSpec/`, and
-the library `MojoSpecSite/` that checks them and renders the ADR appendix. It
-adds no definition that the semantics depends on. The rendered document is a
-build output and is not committed.
+the library `MojoSpecSite/` that checks them. It adds no definition that the
+semantics depends on. The rendered document is a build output and is not
+committed.
 
 Rejected: readable prose in `lean/`'s doc comments only. `lean/` has no Verso
 dependency, so its doc comments cannot hold the checked directives.
+
+## The spec documents the language
+
+The spec is a specification of Mojo, the subset that the model defines, not
+documentation of the software that implements it. The human ruled this on
+2026-12-03. Its chapters follow the life of a program, in the manner of the
+WebAssembly specification:
+
+0. The reference version: the version of Mojo that the spec describes.
+1. Structure: lexical structure, abstract syntax and concrete syntax, and
+   what the subset leaves out.
+2. What a program leaves implicit: `Self`, operators on structs, and the
+   types that inference fills in.
+3. Validation: which programs are valid, and which error an invalid one
+   reports.
+4. Destruction of values: where a valid program destroys each value.
+5. Execution: what a valid program does when it runs.
+6. Soundness: what validation guarantees about execution.
+7. Appendix A, "Divergences from the Mojo compiler": each known gap, a part
+   of Mojo that the model does not cover yet, and each known divergence, a
+   part that it covers but where it differs from the compiler today, with
+   an example.
+
+The introduction names the reference version, the version of the Mojo
+compiler that served as the oracle of the specification, and the first
+chapter defines it. A move of the Mojo pin updates both.
+
+The spec's own prose, in `MojoSpec.lean` and in the readable documents,
+follows these rules:
+
+- It states each rule as the language's: "a program is rejected with…",
+  "evaluating e…", not "the checker rejects…" or "as the compiler does".
+- It names the Mojo compiler only in the introduction, the chapter on the
+  reference version and Appendix A. It does not name the
+  software of the model, such as the parser, the checker, the elaborator,
+  the interpreter, the driver or the conformance suite.
+- It cites no issue and no ADR. That history stays in git, in the ADRs and
+  in the Lean.
+
+The spec does not render what documents the software: the modules that
+only implement the model, the `/-! -/` docs of the Lean modules, and the
+ADRs. Those stay in `lean/` and `docs/adrs/`. The hidden Lean under each
+block is the Lean itself, doc comments included, and is not held to these
+rules.
+
+The prose of the sections written before 2026-12-03 is being brought under
+these rules one chapter at a time, and Appendix A is being written; until
+then, some of the prose still speaks of the software.
+
+Rejected: rendering the software's documentation in a second document on
+the same site, or in an appendix of the spec. The human chose on 2026-12-03
+to leave it to the Lean doc comments and `docs/adrs/`.
 
 ## Every module, from the first
 
@@ -30,7 +82,9 @@ No Lean module of the model merges without its spec section, formal and
 readable. The human ruled this on 2026-11-15: as soon as there is Lean code,
 it has its documentation.
 
-The readable blocks of the module `MojoGrimoire.X.Y` are the Verso document
+Every module of the language, that is, each module of `lean/MojoGrimoire`
+but those that only implement the model, has its section. The readable
+blocks of the module `MojoGrimoire.X.Y` are the Verso document
 `docs/spec/MojoSpec/X/Y.lean`, the module `MojoSpec.X.Y`, which
 `MojoSpec/ReadableDocs.lean` imports. `MojoSpec.lean` renders the section
 with `{includeReadable "." MojoGrimoire.X.Y "Title" MojoSpec.X.Y (level := 2)}`.
@@ -67,44 +121,27 @@ rewrite; that stays with review.
 
 ### Module docs and every module
 
-Each readable document holds one `:::moduleDocs (fingerprint := "…")`
-directive, closed by `:::` on the next line, when its module has `/-! -/`
-docs. Its fingerprint covers every declaration of the module, so a change to
-what the module declares fails this pin too. Read the module's docs again,
+A module's `/-! -/` docs document the implementation, and the spec does not
+render them; the prose that opens a section is in its readable document,
+before its first block. Each readable document still holds one
+`:::moduleDocs (fingerprint := "…")` directive, closed by `:::` on the next
+line, when its module has `/-! -/` docs. Its fingerprint covers every
+declaration of the module, so a change to what the module declares fails
+this pin too. Read the module's docs and the section's opening prose again,
 then pin the value the build prints.
 
-Every module under `lean/MojoGrimoire` is in the spec. `mojospec` fails when
-`docs/spec/MojoSpec.lean`, or a chapter it includes with
-`{include 1 MojoSpec.Chapters.Name}`, has no `{includeReadable}` or
-`{includeLiterate}` line for a module. A chapter that would push
-`MojoSpec.lean` over the file-size budget moves to `MojoSpec/Chapters/`.
-
-## The ADR appendix and its citations
-
-The spec's last part is the appendix "Architecture decision records", tagged
-`adrs`. When `mojospec` renders, it reads each ADR in `docs/adrs/` in name
-order, every `.md` file but `README.md` and `INDEX.md`, parses it with
-MD4Lean and adds one page per ADR after an index table. Nothing is generated
-into the tree, so the site matches the commit it names.
-
-An ADR's page has the tag `ADR-<id>` and the address `adrs/ADR-<id>/`. The
-block after the level-1 heading must be the `Status:` line. The build fails,
-naming the file, on Markdown the document cannot show as GitHub does: raw
-HTML, images, horizontal rules, strikethrough, task lists and hard line
-breaks. A relative path to another ADR links to its page; any other relative
-path links to the file on GitHub at `main`, and must exist.
-
-`mojospec` turns each ADR citation in the document's text, in the docs that
-`{includeLiterate}` renders and in the ADRs into a link to the ADR's page. A
-citation in a heading, or in the text of another link, fails the build. A
-citation in code is quoted, not linked. A citation of no ADR fails the
-build, with its file, line and column.
-
-The `adr-citations` hook checks every citation in every tracked text file on
-every commit (ADR-2026-11-15-1902). Its grammar and `MojoSpecSite`'s share
-the cases in `scripts/adr-citation-cases.json`, which both test suites read,
-so a change to either grammar adds a case. `MojoSpecSite`'s `#guard` tests
-run when it builds.
+Every module of the language under `lean/MojoGrimoire` is in the spec.
+`mojospec` fails when `docs/spec/MojoSpec.lean`, or a chapter it includes
+with `{include 1 MojoSpec.Chapters.Name}`, has no `{includeReadable}` or
+`{includeLiterate}` line for a module. The modules that only implement the
+model are listed in `MojoSpecSite.implementationModules`, today the
+parser's monad (`MojoGrimoire.Parse.Monad`) and the command-line driver
+(`MojoGrimoire.Driver.Main`). `mojospec` fails when a listed module has a
+section, or does not exist. A module goes on the list only when none of its
+declarations defines part of the language; a module that mixes the two is
+split first, as `MojoGrimoire.Parse.Monad` was split from
+`MojoGrimoire.Parse.Parser`. A chapter that would push `MojoSpec.lean` over
+the file-size budget moves to `MojoSpec/Chapters/`.
 
 ## Building the spec
 
@@ -119,8 +156,8 @@ toolchain bump moves Verso's `rev` to the matching tag in the same PR.
 `docs/spec/` builds without `--wfail`: Verso's warnings are not ours. Our
 code in `lean/` still fails on any warning through `lean-build`.
 
-The `spec` pre-commit hook runs the script when a file under `lean/`,
-`docs/spec/` or `docs/adrs/` changes, and CI runs it in the `lean` job after
+The `spec` pre-commit hook runs the script when a file under `lean/` or
+`docs/spec/` changes, and CI runs it in the `lean` job after
 `lean-build`. CI caches `docs/spec/.lake/packages` with the toolchain, keyed
 by `lean/lean-toolchain` and `docs/spec/lake-manifest.json`; Verso's build
 lives there.

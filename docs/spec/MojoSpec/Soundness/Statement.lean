@@ -10,6 +10,10 @@ open MojoSpecSite
 :::moduleDocs (fingerprint := "3763761728434306333")
 :::
 
+The statement of checker soundness. A fragment specifies the source syntax
+covered by a proof. Acceptance is the result of the executable checker,
+and evaluation starts from the output of the executable elaborator.
+
 :::readable MojoGrimoire.Soundness.Allowed MojoGrimoire.Soundness.SoundOn (fingerprint := "6331403124429071487")
 For each source program in the fragment that the checker accepts, run its elaboration at the default depth. At every amount of fuel it must finish, exhaust fuel or depth, or stop at an out-of-bounds index. An ownership or type error is excluded.
 :::

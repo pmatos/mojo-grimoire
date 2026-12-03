@@ -16,6 +16,15 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "2211775908552720783")
 :::
 
+The lexer: from the text of a `.mojo` file to a list of tokens.
+
+Mojo, like Python, marks blocks by indentation. The lexer turns the start of
+each logical line into `newline`, and a change of indentation into `indent`
+or `dedent`, so that the parser sees blocks as brackets. A line that is
+empty or holds only a comment does not count. Inside parentheses or square
+brackets, a line break does not end the line. A comment runs from `#` to
+the end of the line.
+
 :::readable MojoGrimoire.Parse.Tok MojoGrimoire.Parse.Token MojoGrimoire.Parse.SyntaxError (fingerprint := "12871311785592106213")
 *Definition: tokens and syntax errors.*
 

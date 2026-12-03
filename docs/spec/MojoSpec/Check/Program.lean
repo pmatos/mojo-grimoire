@@ -16,6 +16,20 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "9620805079177117047")
 :::
 
+The checking of whole programs: their declarations, and the body of every
+function, method, initializer and destructor.
+
+A program is accepted when its names are declared once, no initializer
+of a `@fieldwise_init` struct repeats the one it synthesizes, its types are
+those it declares, no struct lies on a cycle of fields that the fixed compiler
+rejects, every function and method has parameters of the conventions its
+kind allows, every operator method that inference calls takes as many
+operands as its operator, every body is accepted, every field of a struct that declares `Copyable`
+or `ImplicitlyCopyable` can be copied so, and it has a `main` that takes
+nothing and returns nothing. The checker checks all of it in the type
+phase, then checks every body in the flow phase, in the compiler's
+order, and a rejection names the first error found, and where.
+
 :::readable MojoGrimoire.Check.paramState (fingerprint := "17933977108324489146")
 *Definition: parameters on entry.* A `read` parameter is read-only, a
 `ref` parameter held as one, read-only too but subscripted as one that
@@ -133,7 +147,7 @@ body there, or gives its missing return (`located`).
 the flow phase and the instantiation phase
 (`MojoGrimoire.Check.checkProgram`), and is rejected with the first error
 of the first phase that finds one: the compiler reports its errors in
-tiers (ADR-2026-11-21-1941).
+tiers.
 
 The type phase follows the compiler's first pass (#96 part 6). First, no
 struct has the name of another struct or of a function. Then, in the

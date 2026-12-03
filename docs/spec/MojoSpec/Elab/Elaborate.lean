@@ -16,6 +16,85 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "5643152972630107091")
 :::
 
+ASAP elaboration: making each destruction explicit.
+
+Mojo destroys a value right after its last use. Elaboration makes those
+points explicit. A control-flow edge can reach a slot before it has ever
+held a value, and moving a field can leave a slot wholly empty. Their
+`dropIfPresent` checks the slot before destroying it. Other last uses
+require a live value. The interpreter destroys what a drop or a
+`withDrops` names, and what remains when a function returns. A value is
+destroyed:
+
+- inside an expression, when an operation nested in it last uses the value:
+  right after the operation reads it, for an operand passed by value, or
+  right after the operation is done, for one passed by reference;
+- right after the statement that last uses it otherwise, or right after the
+  declaration or assignment that gives it when nothing uses it, even when
+  that assignment destroys or consumes the old value, as in
+  `s = s^.consume()`;
+- at the start of a branch of an `if` that does not use it, when the test
+  or the other branch does, and likewise at the start of a loop's body
+  that does not use it, or right after the loop, when its test or the
+  other path does (#272);
+- at the start of a function body, for a `var` parameter the body never
+  uses, or a `mut` parameter it assigns before it reads it.
+
+A `mut` parameter, `self` among them, is the caller's, which reads it once
+the function returns: it is live at every exit, so only the old value that
+an assignment replaces dies, at these points, as a local variable's does
+(#251). An assignment through a reference bound with `ref` of the value of
+a call builds the value in place: the old value dies once the call's
+operands are read (`throughRef`). When the operation at the top of an
+assignment's value reads the old value where it is, not copied into a
+`var` parameter, it dies with the values that the operation last uses,
+before the store or at it (`storeSplit`, #252).
+
+A temporary origin argument of a call that returns a reference, whose
+value is dropped, is a local variable of its own, declared where it is made
+(`MojoGrimoire.Elab.tempBlock`), so it dies as one, as the last declared:
+the compiler keeps it alive until the last use of the reference (#80).
+When that last use is the call in whose arguments it is made, it dies with
+that call's temporaries instead, even at the top of a statement (#199).
+
+A value moved away with `^` is not destroyed: its new owner destroys it.
+Nor is one that `p^.m(…)` gives to a method that takes `var self`. A
+use of a reference bound with `ref` is a use of every value it may point
+into, so those values live until its last use. A call that returns a
+reference, passed by reference to an operation, uses the values it points
+into the same way, so they live until that operation is done; read by
+value, it uses them until the operation's operands are read, since Mojo
+reads the reference only then, and those that die then are destroyed the
+last declared first. An operand of a comparison of two arrays or two
+lists is passed by reference (#166, #185). The value of a `return` uses
+them until it is read.
+A subscript of a struct that Mojo reads late (#191) uses the places among
+its getter's arguments: they live until the operands are read, when the
+getter is called, and the getter destroys what it last uses right after it,
+but what a reference it returns points into (`MojoGrimoire.Elab.Late`),
+also under `print`, before `print` writes. On the left of `and` or `or`, it is read as a
+subscript of a struct with no setter is, once, as it is evaluated: the
+compiler reads it twice there, a bug (D-0011, #211).
+Inside `__deinit__(deinit self)`, each field of `self` is destroyed on its own,
+at the same points, so a field the body never uses is destroyed before the
+body runs.
+
+Only values of struct type, and lists and arrays of them, are dropped:
+values of the other types of the core calculus have no destruction that can
+be observed.
+Several values destroyed at the same point are destroyed as the compiler
+does: the parameters first, then what a call made, its temporaries
+the last made first (#199), then the local variables, each the last
+declared first; the fields of `self` in
+`__deinit__` in their order, and values read by value in the order they
+are read. A parameter whose last use is the operation at the top of a
+statement dies once the operation is done, before its temporaries, not
+with the statement's other values (#407), unless a reference that the
+operation returns may point into it.
+
+`MojoGrimoire.Elab.Operations` elaborates the operations inside
+expressions; this module elaborates statements, blocks and bodies.
+
 :::readable MojoGrimoire.Elab.elabPrintOps MojoGrimoire.Elab.elabPrintArgs (fingerprint := "17802690047684658857")
 *Definition: the operands of print.* `print` reads its operands once every
 operand is evaluated, and a place operand lives until it is done: each

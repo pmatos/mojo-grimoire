@@ -16,6 +16,13 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "11933827031565755785")
 :::
 
+The arguments of the standard library's `range` in the argument of
+`List[u](…)` (#121), which the checking of expressions
+(`MojoGrimoire.Check.Expr`) types and then reads in the compiler's order of
+passes, as `rangeList` says. Each check is given the checks of the
+expressions and places inside the arguments (`Below`), so that it lives
+outside the mutual block of the expression checker.
+
 :::readable MojoGrimoire.Check.typeLiteral MojoGrimoire.Check.typeRangeArgs (fingerprint := "14822727095389236989")
 *Rule: typing the arguments of `range`.* Each argument of the standard
 library's `range` in the argument of $`\mathsf{List}[u](\ldots)` is typed

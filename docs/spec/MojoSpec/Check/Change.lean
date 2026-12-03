@@ -16,6 +16,32 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "13217185134339827257")
 :::
 
+The changes that the checker records, and the operands it checks again
+once every operand of an operation is evaluated.
+
+A call records as changed each place it is passed `mut`, or `ref` when the
+place may be changed and is not reached through `q^`, once its operands are
+checked; a call that returns a reference passed so changes its origins. That invalidates the references
+into the elements of a list that the place holds: the `ref` bindings, and
+the operands of an enclosing operation that were located before the call.
+
+A subscript `q[i]` of an array `q` that may change changes `q` too, for
+the references into an element of a list inside it (#282): the compiler
+calls `__getitem__` with a mutable `self`, which invalidates them. A
+`read` parameter, or `q` reached through `p^`, passes an immutable one;
+a `ref` parameter passes one that may be mutable. Such a reference bound
+with `ref` is invalidated apart (`State.interior`): a store through it is
+rejected only when it was invalidated before the store's value. A literal
+operand is built only once every operand of its operation is evaluated,
+so what its elements read is read late too (`literalLocs`).
+
+Mojo reads a place operand only once every operand of its operation is
+evaluated, and so it reads a call that returns a reference, used as a
+value, and a reference argument is used during the call. Each such operand
+is checked again then: the places it is read from must still be
+initialized, and not invalidated by a change recorded after it was
+checked.
+
 :::readable MojoGrimoire.Check.mark MojoGrimoire.Check.invalidatedBy MojoGrimoire.Check.recordChange MojoGrimoire.Check.changePlace MojoGrimoire.Check.changedArgs (fingerprint := "5356398666954126487")
 *Rule: changes.* A call changes as a whole each place it is passed `mut`,
 and each place it is passed `ref` that the function may change and that
