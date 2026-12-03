@@ -46,8 +46,8 @@ def runMain (prog : Program) (fuel : Nat) (depth : Nat := maxDepth) : Outcome :=
 /-- Checks a program, elaborates it and runs it with `fuel`, its steps of
 evaluation nested at most `depth` levels deep. -/
 def run (prog : Program) (fuel : Nat) (depth : Nat := maxDepth) : Outcome :=
-  match checkProgram prog with
+  match checkedElaboration prog with
   | .error r => .rejected r
-  | .ok () => runMain (elabProgram prog) fuel depth
+  | .ok ir => runMain ir fuel depth
 
 end MojoGrimoire.Interp

@@ -14,10 +14,10 @@ when the Lean changes under it.
 
 #doc (Manual) "Instantiation: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3304282710326511316")
+:::moduleDocs (fingerprint := "18127342442409298810")
 :::
 
-:::readable MojoGrimoire.Check.placeDrops MojoGrimoire.Check.exprDrops MojoGrimoire.Check.exprsDrops MojoGrimoire.Check.stmtDrops MojoGrimoire.Check.keptDrops MojoGrimoire.Check.withDropStmt MojoGrimoire.Check.withDropStmts MojoGrimoire.Check.dropsProgram MojoGrimoire.Check.synthesizedDestructors (fingerprint := "3736119072925382566")
+:::readable MojoGrimoire.Check.placeDrops MojoGrimoire.Check.exprDrops MojoGrimoire.Check.exprsDrops MojoGrimoire.Check.stmtDrops MojoGrimoire.Check.keptDrops MojoGrimoire.Check.withDropStmt MojoGrimoire.Check.withDropStmts MojoGrimoire.Check.instantiationView MojoGrimoire.Check.dropsProgram MojoGrimoire.Check.synthesizedDestructors (fingerprint := "7775237827169989749")
 *Definition: where values are destroyed.* The instantiation phase checks
 each body as written, keeping the strict and conditional drops that
 elaboration inserts after a last use. It erases the other changes of
@@ -31,7 +31,7 @@ checker. A struct that declares no
 destroys its fields, the last first.
 :::
 
-:::readable MojoGrimoire.Check.instantiate MojoGrimoire.Check.checkInst MojoGrimoire.Check.checkProgramAs MojoGrimoire.Check.indexCallIn MojoGrimoire.Check.indexCallsIn MojoGrimoire.Check.indexCallAt MojoGrimoire.Check.indexCallStmt MojoGrimoire.Check.indexCallBlock MojoGrimoire.Check.indexedCalls MojoGrimoire.Check.checkProgram (fingerprint := "16355877808398925053")
+:::readable MojoGrimoire.Check.instantiate MojoGrimoire.Check.checkInstBodies MojoGrimoire.Check.checkInst MojoGrimoire.Check.checkTiers MojoGrimoire.Check.checkProgramAs MojoGrimoire.Check.checkWithBodies MojoGrimoire.Check.indexCallIn MojoGrimoire.Check.indexCallsIn MojoGrimoire.Check.indexCallAt MojoGrimoire.Check.indexCallStmt MojoGrimoire.Check.indexCallBlock MojoGrimoire.Check.indexedCalls MojoGrimoire.Check.checkProgram (fingerprint := "15434647437781181691")
 *Rule: instantiation.* A body is instantiated once. Its own errors come
 first, in the order of the body: a literal of $`\mathsf{Int}`s of the
 wrong length, and a constant index out of an array's or an
@@ -43,7 +43,8 @@ program is checked in the type phase, then the flow phase, then the
 instantiation phase, and rejected with the first error found (#96 part
 7).
 
-It is checked twice (`checkProgramAs`). The first pass leaves a temporary
+Both passes check the same input terms and reuse their explicit bodies for instantiation.
+The source checker may check a program twice (`checkProgramAs`). The first pass leaves a temporary
 origin argument in a place's index out of the origins, as anywhere else
 (#80), so that a rejected program gets the compiler's first error. A
 program that the first pass accepts is checked again, in a strict pass that
@@ -70,4 +71,8 @@ test rejects the program where it is. This pass runs once, after the
 first, so a program that the compiler rejects for another error gets
 that error first, and the walk of the program that finds a constant test
 runs once per check of a program.
+:::
+
+:::readable MojoGrimoire.Check.checkedElaboration MojoGrimoire.Check.checkedElaboration_eq (fingerprint := "13149940094090221764")
+The checked pipeline returns the explicit program used by instantiation. It forces elaboration once, when instantiation first needs it. A type or flow rejection during the first pass returns immediately. Its verdict agrees with the source checker for every input.
 :::
