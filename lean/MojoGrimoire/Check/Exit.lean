@@ -89,8 +89,8 @@ def cannotEnd (prog : Program) (t : Ty) (us ms hs ts ps : List Path) (start : Na
     ts.any (fun c => fields.any (c.isPrefixOf ·)) ||
     partlyBuilt prog t us hs ps start
 
-/-- Rejects the variable `v` if it may not end as it is. For the `self` of
-`__deinit__`, only fields of its fields count. -/
+/-- Rejects a variable that cannot end in its present state. Each direct
+field of destructor `self` may end independently. -/
 def checkEnd (prog : Program) (v : VarState) : CheckM Unit := do
   let start := if v.access == .dying then 1 else 0
   if cannotEnd prog v.ty v.uninit v.moved v.held v.touched v.pieces start then
