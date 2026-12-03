@@ -2,7 +2,8 @@
 
 This page says what holds today for the differential tests against the Mojo
 compiler. [conformance-classes.md](conformance-classes.md) continues it
-with the classes of error that the compiler's diagnostics map to.
+with the classes of error that the compiler's diagnostics map to, and
+[conformance-generated.md](conformance-generated.md) with generated programs.
 
 ## The decision log
 

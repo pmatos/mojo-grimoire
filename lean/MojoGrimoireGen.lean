@@ -1,5 +1,7 @@
 import MojoGrimoireGen.Basic
 import MojoGrimoireGen.Scalar
+import MojoGrimoireGen.Shrink
+import MojoGrimoireGen.Cli
 
 /-!
 The generators of Mojo programs (#493): random programs written from the

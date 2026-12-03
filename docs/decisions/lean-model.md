@@ -22,7 +22,8 @@ has six libraries and an executable:
   `lean-build` hook runs on a change to such a program too.
   `MojoGrimoireTest` imports it and the axiom check names it as a root;
 - `MojoGrimoireGen`, the generators of Mojo programs on Plausible (#493):
-  today the scalar fragment, `MojoGrimoireGen.Scalar`. A generator is
+  today the scalar fragment, `MojoGrimoireGen.Scalar`, and the shrinker,
+  `MojoGrimoireGen.Shrink`. A generator is
   deterministic in its seed and its size. `MojoGrimoireTest` imports it
   and the axiom check names it as a root;
 - the executable `mojo-grimoire`, whose root is the one module
@@ -30,7 +31,11 @@ has six libraries and an executable:
   `MojoGrimoire.Driver.main`. It is outside `MojoGrimoire` because the spec
   document imports that library and is an executable with its own `main`.
   The axiom check names `MojoGrimoireCli` as a root, so it is checked like
-  the rest, and every build links the executable;
+  the rest, and every build links the executable. Its first argument
+  `generate` or `shrink` runs the generator's command instead
+  ([conformance-generated.md](conformance-generated.md#the-command)): one
+  executable, since two top-level `main`s could not both be imported by the
+  axiom check;
 - `MojoGrimoireCli`, the executable's root module declared as a library too
   (#100). `MojoGrimoireTest` imports it for the axiom check, and Lake builds
   an import first only when a library declares its module. Without this
