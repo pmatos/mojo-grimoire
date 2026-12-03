@@ -175,6 +175,8 @@ two disagree, the model follows the compiler.
   initialized whole, even once every field is assigned: using it whole is
   `uninitializedUse`, as the compiler reports "used with all fields
   manually initialized". The `self` of `__init__` is the exception. A
+  strict drop inserted after the last use of a struct built field by
+  field accepts it once every field is initialized (#38). A
   variable that holds nothing may end with fields moved out, since
   nothing of it is destroyed; one that still holds a part may not. A
   field moved out of a part that was held whole, or whose inside was

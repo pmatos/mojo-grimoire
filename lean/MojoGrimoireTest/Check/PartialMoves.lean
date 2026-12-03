@@ -169,4 +169,19 @@ private def moveOut (p : Place) : Stmt := .expr (.call "consume" [.transfer p])
 #guard verdict (elabProgram (prog [] [] [⟨"Holder", [("p", pair), ("r", res)], .none, true, none,
   some [moveOut (fld "self" "r")], [], []⟩])) == none
 
+-- Destruction of a struct built by fields requires all its fields, even
+-- though the source checker cannot transfer that struct as a whole value.
+private def builtPair := [Stmt.decl "p" pair none,
+  .assign (fld "p" "a") (newRes 1), .assign (fld "p" "b") (newRes 2)]
+
+#guard verdict (prog builtPair) == none
+#guard verdict (elabProgram (prog builtPair)) == none
+#guard verdict (prog (builtPair ++ [.drop (v "p")])) == none
+#guard verdict (prog (builtPair ++ [.drop (v "p"), .drop (v "p")])) ==
+  some (.uninitializedUse (v "p"))
+#guard verdict (prog ((builtPair.take 2) ++ [.drop (v "p")])) ==
+  some (.uninitializedUse (v "p"))
+#guard verdict (prog (builtPair ++ [.decl "q" pair (some (.transfer (v "p")))])) ==
+  some (.uninitializedUse (v "p"))
+
 end MojoGrimoireTest.Check.PartialMoves
