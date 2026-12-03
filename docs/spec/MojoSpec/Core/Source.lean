@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Source syntax and explicit ownership" =>
 
-:::moduleDocs (fingerprint := "15493788175773725220")
+:::moduleDocs (fingerprint := "7922519832614111174")
 :::
 
 :::readable MojoGrimoire.Core.Ty.sourceNames MojoGrimoire.Core.Place.sourceSyntax MojoGrimoire.Core.Expr.sourceSyntax MojoGrimoire.Core.sourceOperands (fingerprint := "1429428829481760344")
@@ -22,8 +22,12 @@ A source block consists of source statements. Each declaration and reference bin
 An ordinary declaration in source cannot bind a name beginning with `%`. Every member of a source block is a source statement, including each member of its nested source blocks.
 :::
 
-:::readable MojoGrimoire.Core.FunDecl.sourceSyntax MojoGrimoire.Core.StructDecl.sourceSyntax MojoGrimoire.Core.Program.IsSource (fingerprint := "11506356460891329304")
-The grammar covers a program’s functions, fields, methods, destructor and initializers. It includes earlier initializer declarations retained for diagnosis. Source syntax admits both complete and incomplete declaration and member orders. Its grammar is independent of the program’s type and ownership validity.
+:::readable MojoGrimoire.Core.FunDecl.sourceSyntax MojoGrimoire.Core.StructDecl.sourceSyntax MojoGrimoire.Core.Program.IsSource (fingerprint := "15925673529651890776")
+The grammar covers a program’s functions, fields, methods, destructor and initializers. A struct declaration binds a non-keyword identifier token. It includes earlier initializer declarations retained for diagnosis. Source syntax admits both complete and incomplete declaration and member orders. Its grammar is independent of the program’s type and ownership validity.
+:::
+
+:::readable MojoGrimoire.Core.StructDecl.sourceSyntax_not_hidden MojoGrimoire.Core.Program.IsSource.findHidden (fingerprint := "8772540231692197049")
+When a variable hides the name of a type, the type use retains that information. A source struct cannot declare the internal name used to represent such a hidden type.
 :::
 
 :::readable MojoGrimoire.Core.SourceProgram.ofCore? MojoGrimoire.Core.SourceProgram.ofCore?_isSome (fingerprint := "5178491328698860495")

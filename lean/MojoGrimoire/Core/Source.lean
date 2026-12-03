@@ -89,16 +89,34 @@ def FunDecl.sourceSyntax (fd : FunDecl) : Bool :=
   fd.origin.all (·.all (!isTempName ·)) && sourceBlock fd.body
 
 /-- All the recorded parts of a source struct are source, including
-earlier initializer declarations retained for diagnosis. -/
+earlier initializer declarations retained for diagnosis. A struct is bound
+by an identifier token, distinct from internal names for hidden type uses. -/
 def StructDecl.sourceSyntax (sd : StructDecl) : Bool :=
-  !isTempName sd.name && sd.fields.all (fun (n, t) => !isTempName n && t.sourceNames) &&
+  Name.isStructName sd.name && sd.fields.all (fun (n, t) => !isTempName n && t.sourceNames) &&
   sd.init.all FunDecl.sourceSyntax && sd.deinit.all sourceBlock &&
   sd.methods.all FunDecl.sourceSyntax && sd.replacedInits.all FunDecl.sourceSyntax
+
+/-- Source cannot bind a struct under the internal name used when a value
+hides a type. The type occurrence itself is still part of the source grammar. -/
+theorem StructDecl.sourceSyntax_not_hidden (sd : StructDecl) (source : sd.sourceSyntax = true) (x : Name) :
+    sd.name ≠ "$" ++ x := by
+  intro hidden
+  simp [StructDecl.sourceSyntax,hidden,Name.isStructName,Name.isIdentifier,Name.isStart] at source
 
 /-- The syntactic domain of inputs to a single elaboration. It includes
 ill-typed programs and does not consult the checker or interpreter. -/
 abbrev Program.IsSource (p : Program) : Prop :=
   p.funs.all FunDecl.sourceSyntax && p.structs.all StructDecl.sourceSyntax
+
+/-- Searching a source program for a struct under any hidden-type marker
+always fails, including in hand-built programs with invalid declarations. -/
+theorem Program.IsSource.findHidden {p : Program} (source : p.IsSource) (x : Name) :
+    p.structs.find? (fun sd => sd.name == "$" ++ x) = none := by
+  simp only [Program.IsSource, Bool.and_eq_true] at source
+  have structs := source.2
+  apply List.find?_eq_none.mpr
+  intro sd mem
+  simpa using StructDecl.sourceSyntax_not_hidden sd (List.all_eq_true.mp structs sd mem) x
 
 /-- A core program in source form. The evidence is erased at execution. -/
 structure SourceProgram where
