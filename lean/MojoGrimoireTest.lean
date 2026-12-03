@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.Elaboration
+import MojoGrimoire.Check.ElaborationDecl
 import MojoGrimoire.Core.Source
 import MojoGrimoire.Elab.Source
 import MojoGrimoireTest.Elab.Source

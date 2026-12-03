@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.Elaboration
+import MojoGrimoire.Check.ElaborationDecl
 import MojoGrimoire.Reference
 import MojoGrimoire.Core.Types
 import MojoGrimoire.Core.Syntax

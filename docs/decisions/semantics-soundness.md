@@ -39,6 +39,11 @@ agreement with source checking is proved for any program whose terms
 are identical after elaboration (`checkElaborated_of_fixed`). The
 general induction over inserted ownership operations remains in #38.
 
+Elaboration preserves declaration and member order, including the fallback
+for malformed metadata. The executable checker obtains the same signatures,
+type and copy policies, recursive field graph, and complete struct
+resolution verdict on either side (`DeclPreservation`, #38).
+
 The first part of #32 defines the scalar grammar and proves the empty
 main case of the statement. In a frame that agrees with the checker, the
 evaluator reads a live initialized scalar variable at its checked type or

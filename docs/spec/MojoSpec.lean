@@ -123,6 +123,8 @@ compared with the compiler's diagnostics.
 
 {includeReadable "." MojoGrimoire.Check.Elaboration "Checking source and explicit code" MojoSpec.Check.Elaboration (level := 2)}
 
+{includeReadable "." MojoGrimoire.Check.ElaborationDecl "Declarations after elaboration" MojoSpec.Check.ElaborationDecl (level := 2)}
+
 # ASAP elaboration
 
 Mojo destroys each value as soon as possible, right after its last use.
