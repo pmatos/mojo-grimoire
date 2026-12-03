@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Checking helpers: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10696890575309539510")
+:::moduleDocs (fingerprint := "17270600455080949537")
 :::
 
 Helpers for the checking of expressions (`MojoGrimoire.Check.Expr`):
@@ -43,12 +43,10 @@ expressions they check, so that validation's recursion still ends.
 validation, and `expect` rejects a type other than the one expected.
 :::
 
-:::readable MojoGrimoire.Check.checkTemp MojoGrimoire.Check.endTemps (fingerprint := "14346556423111105549")
+:::readable MojoGrimoire.Check.checkTemp (fingerprint := "14045333806490787148")
 *Rule: a temporary origin cell.* Filling a hidden cell requires owned
 storage of the value's type and, in the flow check, an empty cell. The
-fill initializes the whole value. An explicit expression cleanup of a
-hidden cell requires a live owned value and leaves its storage empty.
-The instantiation pass records ordinary destructor calls separately.
+fill initializes the whole value.
 :::
 
 :::readable MojoGrimoire.Check.requireMutable (fingerprint := "3665794792439843375")
@@ -110,7 +108,7 @@ element, is checked again without the checks of copies (`copyLast`), so that its
 (`misfitFirst`), as an initial value is checked.
 :::
 
-:::readable MojoGrimoire.Check.rejectIntElem MojoGrimoire.Check.rejectIntElemArg MojoGrimoire.Check.plainIndices (fingerprint := "8304465280101887787")
+:::readable MojoGrimoire.Check.rejectIntElem MojoGrimoire.Check.rejectIntElemArg MojoGrimoire.Check.plainIndices (fingerprint := "8867156369397688135")
 *Rule: the element of an $`\mathsf{Int}` where the model cannot follow
 Mojo.* A place through the element of an $`\mathsf{Int}` is
 rejected there as $`\mathsf{notAList}`, once its indices
@@ -142,4 +140,8 @@ not fit in it comes before a use of a moved or uninitialized receiver. So does a
 a `var` parameter, which Mojo reports after the types but before
 such a use. Errors of a later pass do not count there, nor an index with no type there, such as a literal of
 $`\mathsf{Int}`s of the wrong length, which the call reports later; validation's state is left as it was.
+:::
+
+:::readable MojoGrimoire.Check.ArgLoad MojoGrimoire.Check.passExprArg (fingerprint := "15029457237505188457")
+A call borrows or copies a value argument according to the parameter convention. An implicit copy of a returned reference and an invalid transfer retain their ordinary places in the order of diagnostics. The caller specifies whether ordinary operands, borrowed integer literals or neither remain pending for later loading.
 :::
