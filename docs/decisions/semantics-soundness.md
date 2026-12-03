@@ -34,7 +34,13 @@ identifier rule as the text parser. Hidden type uses marked with `$` remain
 in the grammar, but a hand-built declaration cannot introduce a struct under
 that marker. `Elab.elaborateSource` produces an
 `ElaboratedProgram`. Erasing that result recovers the exact original
-source (`stripProgram_elaborateSource`, #38).
+source (`stripProgram_elaborateSource`, #38). The checked interpreter and
+the typed source entry `Check.checkSource` reuse this single elaboration
+for instantiation and execution. `Check.checkElaborated` rechecks its
+actual explicit input with the type, flow and instantiation tiers. Its
+agreement with source checking is proved for any program whose terms
+are identical after elaboration (`checkElaborated_of_fixed`). The
+general induction over inserted ownership operations remains in #38.
 
 The first part of #32 defines the scalar grammar and proves the empty
 main case of the statement. In a frame that agrees with the checker, the
