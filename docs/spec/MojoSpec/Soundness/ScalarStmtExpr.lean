@@ -10,18 +10,20 @@ open MojoSpecSite
 :::moduleDocs (fingerprint := "14938294999015793668")
 :::
 
+The same scalar expression can be valid in one statement and invalid in another. An integer can be printed or stored in an Int variable. A condition must produce a Boolean.
+
 :::readable MojoGrimoire.Soundness.ScalarCheck.expectScalar MojoGrimoire.Soundness.ScalarCheck.copyLastReads (fingerprint := "9826962402167492848")
-Matching a scalar against a target type can only succeed when the two types agree. Retrying after a copy error selects an error to report and cannot turn that failed check into success.
+A scalar fits a required type only if the two types agree. When an implicit copy is invalid, another operand error may take precedence. The expression is still rejected.
 :::
 
 :::readable MojoGrimoire.Soundness.checkedScalarCond (fingerprint := "15650899129063258622")
-A successful condition check in a scalar source frame derives the condition at Bool and preserves the frame. This includes the folded-test diagnostic on an explicit truth conversion.
+In a scope of owned scalars, the condition of a valid `if` or `while` has type Bool. A truth conversion subject to the constant-folding restriction must also satisfy that restriction. Validating the condition preserves the local state.
 :::
 
 :::readable MojoGrimoire.Soundness.checkedScalarPrintArg (fingerprint := "2472166363913862236")
-Each accepted scalar print argument has a scalar type. Reading a variable directly for printing, or checking another expression by reference, preserves the frame.
+Each valid scalar argument to `print` has type Int or Bool. Reading a variable directly, or using another scalar expression by reference, preserves the local bindings.
 :::
 
 :::readable MojoGrimoire.Soundness.checkedScalarInitValue (fingerprint := "3746665881329765229")
-An accepted scalar initializer has the declared target type. The check returns the same frame and covers the diagnostic ordering used for implicit copies.
+A valid scalar initializer has the declared type of its destination. Validating that initializer, including its implicit copy requirements, preserves the state of local variables.
 :::

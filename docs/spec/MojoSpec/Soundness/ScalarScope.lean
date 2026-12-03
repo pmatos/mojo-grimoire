@@ -10,8 +10,10 @@ open MojoSpecSite
 :::moduleDocs (fingerprint := "1971516500692302511")
 :::
 
+A nested block may add local bindings and write to the cells of its enclosing scope.
+
 :::readable MojoGrimoire.Soundness.ScopePost MojoGrimoire.Soundness.ScopePost.same MojoGrimoire.Soundness.ScopePost.decl (fingerprint := "5671314448714972544")
-After a block executes, the new locals form a prefix of its environment, and their number matches the new checker entries. An operation without a declaration leaves the prefix empty. A declaration extends it by one.
+The locals introduced by a block form a prefix of its final environment. Their number equals the number of declarations added to its validation state. A statement that declares no variable adds no binding. An individual declaration adds one.
 :::
 
 :::readable MojoGrimoire.Soundness.ScopePost.then_ MojoGrimoire.Soundness.ScopePost.exit (fingerprint := "2465613775803409040")

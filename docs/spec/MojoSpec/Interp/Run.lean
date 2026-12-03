@@ -16,16 +16,21 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "4660311993842403516")
 :::
 
+Running a program as Mojo would: validate it, make its destruction
+explicit, and call `main`. The outcome is the class of error that rejects
+a program, or the lines a run prints and how the run ends. A run is bounded by its fuel and by the depth
+of its calls (`maxDepth`), so that every run ends with a result.
+
 :::readable MojoGrimoire.Interp.Outcome (fingerprint := "3429656939002660297")
 *Definition: outcomes.* Running a program ends in one of three ways: it is
-rejected by the checker, with the first error found; it finishes, with
+rejected by validation, with the first error found; it finishes, with
 the lines it printed; or it fails with a run-time error, after printing
 some lines.
 :::
 
 :::readable MojoGrimoire.Interp.maxDepth MojoGrimoire.Interp.runMain MojoGrimoire.Interp.run (fingerprint := "10193766868488636370")
 *Definition: running.* A program is checked; if it is accepted, it is
-elaborated, and `main` is called on an empty machine with the fuel given,
+made explicit, and `main` is called on an empty machine with the fuel given,
 its steps of evaluation allowed to nest 2,700,000 levels deep unless the
-caller allows another depth (#246).
+caller allows another depth.
 :::

@@ -160,7 +160,18 @@ commands until it succeeds. Start agents in another worktree with
   check fails.
 - Every module ships with its spec section in the same PR: a readable
   document under `docs/spec/MojoSpec/`, pinned to the Lean
-  ([`docs/spec/README.md`](docs/spec/README.md), ADR-2026-11-15-2030).
+  ([`docs/spec/README.md`](docs/spec/README.md), ADR-2026-11-15-2030). A
+  module that only implements the model, such as the parser's monad or the
+  driver, has no section and is listed in
+  `MojoSpecSite.implementationModules` instead.
+- The spec documents the language, not the software. Its prose never
+  mentions the compiler, the parser, the checker, the interpreter or the
+  driver, except in the introduction's reference version and in Appendix A,
+  "Gaps and divergences"
+  ([the rules of its prose](docs/decisions/spec.md#the-spec-documents-the-language)).
+- A PR that fixes or files a conformance gap, or adds a decision-log entry,
+  updates its entry in Appendix A in the same PR
+  ([Appendix A](docs/decisions/spec.md#appendix-a)).
 
 ## File-size budget
 

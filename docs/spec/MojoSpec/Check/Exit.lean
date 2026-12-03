@@ -16,6 +16,33 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "6899498556216186114")
 :::
 
+What the checking of statements and blocks needs where variables end,
+where a function returns, where two branches join and after a loop's body
+(`MojoGrimoire.Check.Stmt`, `MojoGrimoire.Check.Block`).
+
+Where a variable ends, at the end of its block or when the function
+returns, the parts it still holds are destroyed. Mojo destroys a
+struct whole, so a variable may not end with a field moved out and not
+assigned again while it still holds a part, nor partly built on some path,
+with a field never assigned while it holds another, as the human ruled
+(R, D-0003). A variable that holds nothing may end, unless a field was
+moved out of a part held whole. The `self` of `__deinit__` is the
+exception: its own fields may stay moved out, since it is being destroyed
+field by field. When a function returns, its `mut` parameters and the
+`self` of `__init__` must be wholly initialized, since the caller holds
+them.
+
+After an `if`, a part of a variable is initialized only when both branches
+leave it initialized, and a branch that returns does not count; a
+reference is invalidated when either branch invalidates it. A loop body
+that can reach its end must leave initialized every part that was
+initialized before the loop, and may not leave a field moved out that was
+initialized before the loop and not moved out, or its next iteration would
+use a moved value: like Mojo, validation reports that as a use of an
+uninitialized value. Before the loop means before its condition, which
+runs again at the start of each iteration, so a part that the condition
+moves out must be assigned again by the body.
+
 :::readable MojoGrimoire.Check.holdsAll (fingerprint := "14941134587914973476")
 *Definition: holding a part whole.* The parts $`H` hold all of the part
 $`q` when one of them is at or above $`q`, or $`q` is a struct and they
@@ -24,22 +51,21 @@ assigned again is recorded as its fields, which hold all of it.
 :::
 
 :::readable MojoGrimoire.Check.partlyBuilt MojoGrimoire.Check.cannotEnd MojoGrimoire.Check.checkEnd (fingerprint := "13664442982382925334")
-*Rule: the end of a variable.* The compiler destroys a struct whole, so a
+*Rule: the end of a variable.* Mojo destroys a struct whole, so a
 variable may not end when it still holds a part, in $`H`, and a field is
 in $`M`, moved out and not assigned again, or $`\epsilon` is in both
 $`M` and $`P`, so that it was moved out whole and then built from its
 fields. A variable that holds nothing may end with fields moved out, since
-nothing of it is destroyed (#51), unless a field in $`M` is at or below a
+nothing of it is destroyed, unless a field in $`M` is at or below a
 touched part in $`T`: a field moved out of a part held whole, or out of
 one whose inside was assigned. Nor may it end partly built, however it got
-there, which is the human's ruling R on D-0003, provisional until it is
-discussed with Modular. It is partly built when a part $`u` in $`U` and a
+there, a provisional rule that Appendix A lists as a divergence. It is partly built when a part $`u` in $`U` and a
 different part $`h` in $`H` meet: disjoint, or $`h` above $`u`, or
 $`u` above $`h` while $`H` does not hold all of $`u`; or when a piece
 in $`P` with a part of $`U` at or above it has a part of $`H` at,
 above or below it. Since $`U`, $`H` and $`P` hold what may be so on
 some path, a field uninitialized on one path and held on another counts,
-as the compiler counts a field moved out on one path only. A part held
+as Mojo counts a field moved out on one path only. A part held
 whole on every path that holds it does not, as for a variable assigned
 whole in only one branch; a part built from its fields is a piece, which
 counts even when the join of $`H` folded its fields into it. This
@@ -51,8 +77,8 @@ fields are, and is no piece then. The `self` of
 of its own, which may stay moved out. Each error is
 $`\mathsf{partiallyDestroyed}`.
 It is a check of the flow phase's last stage, `ends` (`flowThrowAt`),
-which the type phase skips: the compiler reports it after a function's
-other flow errors (#159).
+which the type phase skips: Mojo reports it after a function's
+other flow errors.
 :::
 
 :::readable MojoGrimoire.Check.checkExit (fingerprint := "5419639758414477040")
@@ -60,11 +86,10 @@ other flow errors (#159).
 `self` of `__init__` must be wholly initialized, since the caller holds
 them, with no piece in $`P`: otherwise the error is
 $`\mathsf{uninitializedAtExit}`, or a use of the variable when it is
-itself the only piece and nothing of it is uninitialized, as the compiler
+itself the only piece and nothing of it is uninitialized, as Mojo
 reports. The `mut` parameters are checked in their order, then the
-`self` of `__init__`, as the compiler reports them. Every variable must
-then be allowed to end; the parameters are checked first, since the
-compiler reports a parameter left uninitialized before a variable that may
+`self` of `__init__`, as Mojo reports them. Every variable must
+then be allowed to end; the parameters are checked first, since Mojo reports a parameter left uninitialized before a variable that may
 not end.
 The whole check is the flow phase's, a use's stage, but for a variable
 that may not end, which is the last stage's.
@@ -91,8 +116,7 @@ every part that was initialized before the loop, and may not add to $`M` a
 part that was initialized before it, or its next iteration would use a
 moved value. Before the loop is before its test, which runs again at the
 start of the next iteration, so a part the test moves out must be
-assigned again by the body (#272). A part uninitialized before the loop may be assigned and
-moved out in each iteration. As Mojo does, the
-checker reports such a part as a use of an uninitialized value.
+assigned again by the body. A part uninitialized before the loop may be assigned and
+moved out in each iteration. As Mojo does, validation reports such a part as a use of an uninitialized value.
 The check is the flow phase's.
 :::

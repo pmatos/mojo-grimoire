@@ -10,6 +10,8 @@ open MojoSpecSite
 :::moduleDocs (fingerprint := "1550668776232880416")
 :::
 
+Leaving a scalar function clears the roots of the local variables it owns.
+
 :::readable MojoGrimoire.Soundness.CleanupBindings MojoGrimoire.Soundness.ScalarFrame.cleanupBindings MojoGrimoire.Soundness.CleanupBindings.clear (fingerprint := "5569883002541366609")
 At function exit every owned scalar binding designates a blank or a complete scalar. Clearing any allocated root preserves that condition for the other bindings.
 :::
