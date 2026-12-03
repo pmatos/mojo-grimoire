@@ -16,6 +16,44 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "18165779184416040162")
 :::
 
+The comparisons of arrays and of lists, and the misfits of a binary
+operator found from the types of its operands (#166, #185).
+
+Two arrays compare with `<`, `<=`, `>`, `>=`, `==` and `!=`, which `Array`
+declares, and two lists with `==` and `!=`, which `List` declares, when
+they have the same type and their element type conforms to `Comparable`,
+or for `==` and `!=` to `Equatable`: `Int`, `Bool`, arrays of them and,
+for `==` and `!=`, lists of them (`seqCompare`). Each operand is passed
+by reference, as these methods take a `read` argument: a place is read,
+uncopied (`byRef`). Another type is a type mismatch, found from the
+operands' types, as an `Int` or a `Bool` compared with an array or a list
+is; an element type that does not conform, `None` or, to order them, a
+list, is the compiler's "violated constraint", `violatedConstraint`,
+found the same way. A list has no order: it lacks the methods
+(`missingMethod`).
+
+A literal operand is converted to the type of the other operand, element
+by element, as a call converts its argument (#166, #185): a literal on
+the right to the type of the left operand, and one on the left to the
+type of the right operand, unless that is a literal too or its
+comparison does not conform (`convertsTo`, `literalFits`, `operandFit`).
+Inference gives a literal that fits that type, and the checker checks
+one on the right against the parameter of the method (`rightParam`). One
+that does not fit is a type mismatch, found before the operands are
+read. A comparison with `List[u]()` keeps the checks it had before #166
+(`keepsBefore`), and so does one with a literal that holds a place whose
+value is not implicitly copyable, unless its fit decides its order
+(#338): one on the left that fits a right operand that is no literal is
+converted, and one on the right that does not fit is a type mismatch. A
+literal on the left that holds an inner literal of another length than
+one where an `Int` is expected is not converted: the order of SIMD's
+failure and the reads waits for #338. An element type that holds a struct
+waits for its conformances (#194), and a literal that would initialize a
+`Bool` for #165: those comparisons keep the checks they had before #166.
+A list of structs compared with an empty literal, `List[P]() == []`, is
+a type mismatch where the compiler gives `violatedConstraint` (#194).
+So is a `Bool` compared with one, in the type phase (`boolLiteralMisfit`).
+
 :::readable MojoGrimoire.Check.seqCompare MojoGrimoire.Check.seqCompare.modelled MojoGrimoire.Check.seqCompare.conforms (fingerprint := "11022081997966745842")
 *Definition: comparable arrays and lists.* Two arrays compare when their element type
 conforms to `Comparable`, to order them, or to `Equatable`, for $`==`

@@ -1,16 +1,13 @@
-import MojoSpecSite.Citation
-import MojoSpecSite.Markdown
-import MojoSpecSite.Adr
-import MojoSpecSite.Link
+import VersoManual
 import MojoSpecSite.Sources
 import MojoSpecSite.Modules
-import MojoSpecSite.Rendered
 
 /-!
-What `mojospec` adds to the document before Verso renders it, and what it
-checks after: the appendix of ADRs and the links of ADR citations
-(`docs/decisions/spec.md#the-adr-appendix-and-its-citations`).
+What `mojospec` checks before Verso renders the document: that it includes
+every module of the language (`docs/decisions/spec.md#module-docs-and-every-module`).
 -/
+
+open Verso.Genre Manual
 
 namespace MojoSpecSite
 
@@ -33,22 +30,12 @@ def headingCss : String :=
   "}\n"
 
 /--
-The document `doc` with its appendix of ADRs filled and every ADR citation
-linked, read from the repository at `root`, together with the ADRs' ids. Fails
-with one message per problem: an ADR that cannot be rendered, or a citation
-in the spec's sources or the document that names no ADR or cannot be a link.
+The document `doc`, once the modules of the repository at `root` are
+checked. Fails with one message per module that the document leaves out
+wrongly or includes wrongly.
 -/
-def prepare (root : System.FilePath) (doc : Prt) : IO (Except (Array String) (Prt × Array String)) := do
-  unless ← (root / adrDir).isDir do
-    return .error #[s!"{root / adrDir} is not a directory; run mojospec from docs/spec"]
-  match ← loadAdrs root with
-  | .error errors => return .error errors
-  | .ok adrs =>
-    let ids := adrs.map (·.id)
-    let errors := (← checkSources root ids) ++ (← checkModules root)
-    unless errors.isEmpty do return .error errors
-    match addAppendix doc adrs with
-    | .error e => return .error #[e]
-    | .ok doc => return (linkCitations adrs doc).map (·, ids)
+def prepare (root : System.FilePath) (doc : Verso.Doc.Part Manual) : IO (Except (Array String) (Verso.Doc.Part Manual)) := do
+  let errors ← checkModules root
+  return if errors.isEmpty then .ok doc else .error errors
 
 end MojoSpecSite

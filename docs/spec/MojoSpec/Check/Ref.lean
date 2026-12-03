@@ -16,6 +16,26 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "406644345525816811")
 :::
 
+The checking of references: what a `ref` binding or a returned reference may
+point into, and whether it may be changed.
+
+A reference is bound with `ref x = e`, where `e` is a located operand
+(`MojoGrimoire.Check.locOf`): a place, or a call of a function or method
+that returns a reference, whose temporary origin arguments are left out
+(#80). Its origins are the places it may point into: the
+place itself, or the origins of the arguments, a method's receiver
+included, passed to the parameters that the callee's origin names. A
+reference may be changed only when every origin may be, and a use of it
+needs every origin initialized, so a value cannot be moved away and then
+used through a reference to it.
+
+A function returns a reference within its own origin: each origin of the
+returned reference is a parameter the origin names, or an element of an
+array, at any depth, of one. The compiler gives a field and an element of a
+list an origin of their own. A `read` parameter of type `Int` or `Bool` has
+no memory origin, so an origin may not name one, which the checker reports
+when no other declaration's resolution may fail first (#225, #231).
+
 :::readable MojoGrimoire.Check.refTarget (pin := MojoGrimoire.Check.structMisfit) (fingerprint := "6401388718854231137")
 *Rule: what a reference names.* $`\mathsf{ref}~x = e` needs $`e` to be a
 place, which must be initialized, or a call or a method call whose

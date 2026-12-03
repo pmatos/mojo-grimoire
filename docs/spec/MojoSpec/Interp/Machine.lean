@@ -16,6 +16,49 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "4816322419142255069")
 :::
 
+The machine that runs a program: a store of locations, the lines printed so
+far, and the ways a run can stop early.
+
+Every variable lives at a location of the store. A reference is a location
+with a path to a part of its value, so that a `read`, `mut` or `ref`
+argument and a `ref` binding name the very place they were given, and a
+change through them is a change to that place. Locations are never reused.
+
+`Int` is Mojo's 64-bit signed integer: arithmetic wraps around, `//` rounds
+toward negative infinity and `%` takes the sign of the divisor, as in Mojo.
+Both give 0 for a zero divisor, as Mojo's standard library defines them.
+Two `Bool`s compare with `False` first, and two arrays or two lists
+lexicographically, element by element (#166, #185).
+
+The evaluator (`MojoGrimoire.Interp.Eval`) destroys values as follows.
+A value is destroyed where elaboration put a `drop` or a `withDrops`, when
+an assignment replaces it, after its call for a temporary passed to a
+borrowing parameter that elaboration does not name (`Expr.temp`), once
+the values that the call's `withDrops` destroys early are destroyed, when a
+call's result is not used, when `len` or `List[u](e)` has read a list
+that is neither a place nor a returned reference, and when a function
+returns, for every value it still owns. `p^.m(…)` with `var self` takes
+the value out of `p`. Destroying a struct
+runs its `__deinit__`, whose elaborated body destroys its fields, or else
+destroys its fields in order, and a list its elements. A value that holds
+nothing, a blank included, is skipped by conditional cleanup; a struct partly built is never
+destroyed, since the checker rejects a program that would (R, D-0003). A
+value taken out of a place leaves its blank there, and a variable declared
+without a value starts as the blank of its type. A value that `print`
+writes holds only `Int`s and `Bool`s, so it needs nothing.
+
+Calls nest no deeper than the run allows (#246). The interpreter runs a
+Mojo call on the native stack of its own executable, and so would a
+recursion deep enough overflow that stack and crash the executable: the
+human ruled on 2026-11-30 to cap the depth of calls below that limit, so
+that such a run stops with `outOfFuel`, a defined result. Each step of
+evaluation that holds the native stack while the steps inside it run, a
+function body, a statement, an expression, the arguments of a call or a
+value being destroyed, takes levels for as long as it runs, more for a
+step that holds more stack, so that the levels taken are those of the
+steps under way, as the native stack holds frames for each. The machine
+holds the levels left (`nested`), and a run that would need more stops.
+
 :::readable MojoGrimoire.Interp.Ref MojoGrimoire.Interp.Binding MojoGrimoire.Interp.Env (fingerprint := "6702162018561632806")
 *Definition: references and variables.* A reference is a location of the
 store and a path to a part of its value. A variable names a reference, and
