@@ -17,6 +17,10 @@ when the Lean changes under it.
 :::moduleDocs (fingerprint := "13133016968976901803")
 :::
 
+Mojo has no written specification. This specification describes Mojo as
+the open-source Mojo compiler implements it at one version, the reference
+version.
+
 :::readable MojoGrimoire.MojoVersion (fingerprint := "6034071841426746647")
 *Definition: a Mojo version.* A version $`v` is a tuple of natural numbers
 $`(\mathit{major}, \mathit{minor}, \mathit{patch})`, written
@@ -31,11 +35,8 @@ release 1.3.0 itself.
 *Definition: the reference version.* The reference version is
 $$`v_{\mathrm{ref}} = 1.3.0.\mathrm{dev}2026111905`
 
-The model's behaviour is checked against the open-source Mojo compiler of
-this nightly, by the human's ruling of 2026-11-19 (ADR-2026-11-15-1907). The
-conformance suite runs it as installed by `scripts/install-mojo.sh`, which
-pins its wheels by sha256; `docs/decisions/semantics.md` records the
-nearest public commit of its source. Moving to another version changes this
-definition, that pin, the suite's recorded results and the decision log
-together.
+This specification describes Mojo as the open-source Mojo compiler of this
+nightly implements it. A new reference version changes this definition,
+and the specification is checked again against the compiler of that
+version.
 :::

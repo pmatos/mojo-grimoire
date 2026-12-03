@@ -5,13 +5,13 @@ import MojoSpecSite.ReadableElab
 open Verso.Genre Manual
 open MojoSpecSite
 
-#doc (Manual) "One elaboration of a source program" =>
+#doc (Manual) "Making ownership explicit in source programs" =>
 
 :::moduleDocs (fingerprint := "13213535121365104044")
 :::
 
 :::readable MojoGrimoire.Elab.elaborateSource (fingerprint := "13391103738982160661")
-Elaborating a source program produces an elaborated program containing all the drops and temporary operations inserted by the elaborator.
+The ownership rules insert a destruction at each lifetime end and give stored temporaries explicit names.
 :::
 
 :::readable MojoGrimoire.Elab.stripPlace_source MojoGrimoire.Elab.stripExpr_source MojoGrimoire.Elab.stripExprs_source (fingerprint := "9938894298285800718")
@@ -31,5 +31,5 @@ Erasure preserves the body of a source function and every member body of a sourc
 :::
 
 :::readable MojoGrimoire.Elab.stripProgram_elaborateSource (fingerprint := "11711478401752280478")
-Erasing the inserted ownership operations from a single elaboration recovers the exact input source program. This equation holds for every source program, including ill-typed programs. The checker addresses the separate question of whether an inserted ownership operation is legal.
+Adding the ownership operations once and then erasing them recovers the original source program exactly. This equation holds for every source program, including ill-typed programs.
 :::
