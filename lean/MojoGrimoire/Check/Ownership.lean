@@ -116,7 +116,8 @@ By-value arguments were loaded before the pre-call destruction. -/
 def readBorrowingArgs (prog : Program) (params : List Param) (args : List Expr)
     (replaced : List Place) : CheckM Unit := do
   for (param, arg) in params.zip args do
-    unless passedByValue param || param.conv == .out do
+    let namedLiteral := param.conv != .owned && (arg matches .temp _ (.list .int [_]))
+    if namedLiteral || (!passedByValue param && param.conv != .out) then
       readCaptured prog arg
       unless replaced.isEmpty do
         let origins ← match arg with
@@ -222,6 +223,7 @@ def checkGetterLoads (prog : Program) (es : List Expr) (order : LoadOrder) : Che
     for _member : e in es do
       if order.rank prog i e == rank then checkGetterLoad prog (order.param i) e
       i := i + 1
+  if let .arguments params false := order then readBorrowingArgs prog params es []
 termination_by (sizeOf es, 1)
 end
 

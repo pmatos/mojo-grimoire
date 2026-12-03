@@ -101,6 +101,18 @@ private def withCell (args : List Expr) : Option Program := do
 #guard (withCell [.temp "%0" (.list .int [getter w]), .withDrops (.int 2) [] [] [.var "%0"]]).bind verdict ==
   some (.uninitializedUse (.var "%0"))
 
+-- A named literal is handed to the callee by place. Another getter at
+-- the same priority may end that filled cell before parameters are bound.
+private def bindsCell (endCell : Bool) (pre : List Place := []) : Option Program := do
+  let later := if endCell then Expr.withDrops (getter w) [] [] [.var "%0"] else getter w
+  let p ← printing [.withDrops (.call "plus" [.temp "%0" (.list .int [getter w]), later]) pre [] []]
+  return {p with funs := p.funs.map fun f => if f.name == "main" then
+    {f with body := .decl "%0" .int none :: f.body} else f}
+
+#guard (bindsCell true).bind verdict == some (.uninitializedUse (.var "%0"))
+#guard (bindsCell false [.var "%0"]).bind verdict == some (.uninitializedUse (.var "%0"))
+#guard (bindsCell false).any fun p => (verdict p).isNone && runMain p 1000 == .finished ["2"]
+
 -- Only the assignment's own reference can end the old target of a call
 -- building in place. The reference stays live for the store.
 private def viaRef (b : List Stmt) : Option Program := do
