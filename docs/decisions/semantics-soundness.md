@@ -44,6 +44,16 @@ for malformed metadata. The executable checker obtains the same signatures,
 type and copy policies, recursive field graph, and complete struct
 resolution verdict on either side (`DeclPreservation`, #38).
 
+The global type pass carries the exact ordered missing-return list if valid
+bodies keep their missing returns. The global flow and folded passes each
+carry acceptance from valid bodies. These statements quantify only over
+actual source declarations, including destructors with fieldwise receiver
+lifetimes. Combined with the two independently proved mode-selection
+equalities and instantiation invariance, they reduce direct acceptance of
+the entire explicit program to preserving its selected body validations
+(`ValidationPreservation.checkElaborated_of_bodies`, #38). Preservation
+of arbitrary individual bodies remains to be proved.
+
 The first part of #32 defines the scalar grammar and proves the empty
 main case of the statement. In a frame that agrees with the checker, the
 evaluator reads a live initialized scalar variable at its checked type or

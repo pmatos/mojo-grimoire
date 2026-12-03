@@ -1,5 +1,10 @@
 import MojoGrimoire.Check.Elaboration
 import MojoGrimoire.Check.ElaborationDecl
+import MojoGrimoire.Check.ElaborationBodies
+import MojoGrimoire.Check.ElaborationTypes
+import MojoGrimoire.Check.ElaborationFlow
+import MojoGrimoire.Check.ElaborationFoldedBodies
+import MojoGrimoire.Check.ElaborationValidation
 import MojoGrimoire.Core.Source
 import MojoGrimoire.Elab.Source
 import MojoGrimoireTest.Elab.Source
