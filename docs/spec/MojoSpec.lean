@@ -170,6 +170,14 @@ with the compiler.
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarRead "Scalar reads" MojoSpec.Soundness.ScalarRead (level := 2)}
 
+{includeReadable "." MojoGrimoire.Soundness.ReadOnly "Read-only evaluation" MojoSpec.Soundness.ReadOnly (level := 2)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarOperand "Scalar operands and delayed reads" MojoSpec.Soundness.ScalarOperand (level := 2)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarLogic "Short-circuit evaluation on scalars" MojoSpec.Soundness.ScalarLogic (level := 2)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarEval "Preservation of scalar expression types" MojoSpec.Soundness.ScalarEval (level := 2)}
+
 {includeReadable "." MojoGrimoire.Soundness.ScalarCheck "Checking scalar variables" MojoSpec.Soundness.ScalarCheck (level := 2)}
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarTyping "Scalar expression typing" MojoSpec.Soundness.ScalarTyping (level := 2)}
