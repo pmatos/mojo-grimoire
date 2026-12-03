@@ -1,3 +1,6 @@
+import MojoGrimoire.Core.Source
+import MojoGrimoire.Elab.Source
+import MojoGrimoireTest.Elab.Source
 import MojoGrimoireTest.Soundness.Frame
 import MojoGrimoire.Soundness.ScalarRead
 import MojoGrimoire.Soundness.Frame

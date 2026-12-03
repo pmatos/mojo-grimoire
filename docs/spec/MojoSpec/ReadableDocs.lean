@@ -3,6 +3,7 @@ import MojoSpec.Core.Types
 import MojoSpec.Core.Syntax
 import MojoSpec.Core.Equality
 import MojoSpec.Core.Program
+import MojoSpec.Core.Source
 import MojoSpec.Check.Errors
 import MojoSpec.Check.Env
 import MojoSpec.Check.State
@@ -36,6 +37,7 @@ import MojoSpec.Elab.Operands
 import MojoSpec.Elab.Operations
 import MojoSpec.Elab.Elaborate
 import MojoSpec.Elab.Strip
+import MojoSpec.Elab.Source
 import MojoSpec.Interp.Value
 import MojoSpec.Interp.Machine
 import MojoSpec.Interp.Args
