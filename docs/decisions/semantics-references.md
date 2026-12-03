@@ -219,11 +219,13 @@ choices (#18):
     to a temporary, as `psame(r)` after `ref r = psame(pmk(1))`, is
     `notAPlace` (#379).
 
-  A location passed to a `ref` parameter or a `ref self` receiver that
-  may be changed through it, and aliases another argument, is
-  `argumentExclusivity`, as the compiler reports it, when either may
-  point into a temporary: `vv(pick(r, y, False))` after
-  `ref r = pick(y, T(1), True)`, `m.cmp(mpick(M(1), m, False))`, and
-  `two(y, pick(T(1), y, False))` for a `ref` parameter `y`, whose
-  mutability is a parameter (#139). The compiler rejects the case with no
-  temporary too, which the model still runs (#381).
+  A mutable location passed to a `ref` parameter or a `ref self` receiver
+  must be exclusive (#381). Its other possible origins may be ordinary
+  variables or temporaries. After `ref r = pick(y, z, True)`, passing `r`
+  and `y` by `ref` in the same call reports `argumentExclusivity`. The
+  same rule rejects passing a list by `ref` and a reference to one of its
+  elements by `read`. Two immutable borrows may overlap. Forwarding a
+  `ref` parameter preserves its caller-dependent mutability through a local
+  binding or a call returning that reference (#139). Returning a reference
+  through a `read` parameter makes the result immutable even when the
+  original variable may change.

@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Statements: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15940918734205805889")
+:::moduleDocs (fingerprint := "11154727900939965642")
 :::
 
 The checking of statements. `MojoGrimoire.Check.Block` checks the blocks
@@ -139,7 +139,7 @@ function owns it, as Mojo does; any other returned expression is checked as
 an expression, so a place is copied implicitly.
 :::
 
-:::readable MojoGrimoire.Check.checkPartEnd MojoGrimoire.Check.checkDrop MojoGrimoire.Check.checkSimple (fingerprint := "14243652845933977728")
+:::readable MojoGrimoire.Check.checkPartEnd MojoGrimoire.Check.checkDrop MojoGrimoire.Check.checkSimple (fingerprint := "8009464824205999387")
 *Rule: statements.* A statement that holds no block is checked so; an
 `if` and a loop are checked by the rule of blocks, in the next section.
 

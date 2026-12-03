@@ -222,8 +222,8 @@ two disagree, the model follows the compiler.
   of `__init__` must be wholly initialized. Otherwise the program is
   rejected as `uninitializedAtExit`, the class of the compiler's "is
   uninitialized at (the implicit) return from this function" (#52).
-- Argument exclusivity rejects a `mut` argument that overlaps another
-  argument passed as a location. The manual exempts `Int` and `Bool`, but
+- Argument exclusivity rejects a location passed `mut` or mutably to
+  `ref` that overlaps another argument passed as a location (#381). The manual exempts `Int` and `Bool`, but
   the compiler rejects two aliasing `mut` arguments of any type. An `Int`
   or a `Bool` passed to a `read` parameter is copied, so it is not a
   location and never clashes.

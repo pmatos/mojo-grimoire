@@ -23,10 +23,9 @@ and so does a place's index in the checker's strict pass
 (`MojoGrimoire.Check.checkProgram`, #377); a subscript read late is never
 left out (#378).
 
-A `mut` argument may not alias another argument that is passed as a location,
-Mojo's argument exclusivity. An `Int` or a `Bool` passed to a `read`
-parameter is not passed as a location: Mojo copies it. A `mut` argument of
-any type is.
+A location passed `mut` or passed mutably to `ref` must be exclusive. This
+includes the receiver of a method. An `Int` or `Bool` passed to a `read`
+parameter is copied and does not participate in this check.
 -/
 
 namespace MojoGrimoire.Check
@@ -39,6 +38,15 @@ def Access.canChange : Access → Bool
   | .readOnly | .refParam => false
   | .alias _ m _ _ => m
   | _ => true
+
+/-- The access `a` as a subscript sees it (#282): a `ref` parameter, whose
+mutability the compiler does not know, as one that may change, and a
+reference bound with `ref` as one that may change when it is subscripted
+so. -/
+def Access.asSubscripted : Access → Access
+  | .refParam => .mutable
+  | .alias os _ s t => .alias os s s t
+  | a => a
 
 /-- Whether the variable of the place `p` may be changed through; a place
 whose variable is not in scope may not. It ignores `q^`: a `ref` binding to
@@ -53,6 +61,11 @@ not reached through `q^`, which the compiler borrows as a value that cannot
 be changed. -/
 def passedMutable (p : Place) : CheckM Bool := do
   pure ((← placeMutable p) && !throughTransfer p)
+
+/-- The mutability a local binding can forward, including the unknown
+mutability of a `ref` parameter and references derived from one. -/
+def mayChange (p : Place) : CheckM Bool := do
+  pure ((← findVar (splitPlace p).1).any (·.access.asSubscripted.canChange))
 
 /-- Whether a reference that a callee returns through a parameter of
 convention `c` may be changed, when its argument `m` may be: a `mut`
@@ -100,36 +113,39 @@ with no origins, so that checking it as a call rejects it (#176). Unless
 `strict` holds, such an argument, a temporary, is skipped instead: the
 call then gives the origins of its other origin arguments, and may not be
 changed through. A subscript read late is not skipped (#378). -/
-def locOfAs (prog : Program) (strict : Bool) : Expr → CheckM (Option (List Place × Bool))
-  | .place p => do pure (some (resolvePlace (← get).vars p, ← passedMutable p))
+def locOfAs (prog : Program) (strict : Bool) (e : Expr) (mutableOf : Place → CheckM Bool := passedMutable) :
+    CheckM (Option (List Place × Bool)) :=
+  match e with
+  | .place p => do pure (some (resolvePlace (← get).vars p, ← mutableOf p))
   | .call f args => do
     if (← findVar f).isSome then pure (some ([], false)) else
     match callSig prog f with
-    | .ok ⟨_, params, _, some os, _⟩ => originsOf prog strict os params args
+    | .ok ⟨_, params, _, some os, _⟩ => originsOf prog strict os params args mutableOf
     | _ => pure none
   | .method p m args => do
     let sig ← tryCatch (do pure (methodSig prog (← placeTy prog p) m args.length).toOption)
       fun _ => pure none
     let some ⟨self, params, _, some os, _⟩ := sig | pure none
-    let some (rest, mr) ← originsOf prog strict os params args | pure none
+    let some (rest, mr) ← originsOf prog strict os params args mutableOf | pure none
     match self with
     | some s =>
       if os.contains s.name then
-        pure (some (resolvePlace (← get).vars p ++ rest, passOn s.conv (← passedMutable p) && mr))
+        pure (some (resolvePlace (← get).vars p ++ rest, passOn s.conv (← mutableOf p) && mr))
       else pure (some (rest, mr))
     | none => pure (some (rest, mr))
-  | .withDrops e _ _ _ => locOfAs prog strict e
+  | .withDrops e _ _ _ => locOfAs prog strict e mutableOf
   | _ => pure none
 
 /-- The origins of the arguments `args` passed to the parameters among
 `params` that the names `os` of a callee's origin name, and whether the
 reference the callee returns may be changed through. -/
-def originsOf (prog : Program) (strict : Bool) (os : List Name) :
-    List Param → List Expr → CheckM (Option (List Place × Bool))
+def originsOf (prog : Program) (strict : Bool) (os : List Name) (params : List Param) (args : List Expr)
+    (mutableOf : Place → CheckM Bool := passedMutable) : CheckM (Option (List Place × Bool)) :=
+  match params, args with
   | prm :: prms, a :: args => do
-    let some (rest, m) ← originsOf prog strict os prms args | pure none
+    let some (rest, m) ← originsOf prog strict os prms args mutableOf | pure none
     if os.contains prm.name then
-      let some (qs, mq) ← locOfAs prog strict a
+      let some (qs, mq) ← locOfAs prog strict a mutableOf
         | do pure (if strict || (← lateCall prog a) then none else some (rest, false))
       pure (some (qs ++ rest, m && passOn prm.conv mq))
     else pure (some (rest, m))
@@ -198,28 +214,25 @@ def overlaps (p q : Place) : Bool :=
 /-- A location passed to a call: the convention it is passed by, the place
 reported when it is aliased, the places it may be, whether it is a
 location passed to a `ref` parameter that may be changed through it
-(`lent`, `mayChange`), and whether it may point into a temporary (`temp`,
-`tempOrigin`). -/
+(`lent`, `mayChange`). -/
 structure PassedLoc where
   conv : Conv
   place : Place
   places : List Place
   lent : Bool := false
-  temp : Bool := false
 
-/-- Whether the place `p` may be changed through when it is passed to a
-`ref` parameter: it passes on a mutable reference (`passedMutable`), or
-its variable is a `ref` parameter, whose mutability is a parameter of its
-own (#139). -/
-def mayChange (p : Place) : CheckM Bool := do
-  let v := (← get).vars.find? (·.name == (splitPlace p).1)
-  pure ((← passedMutable p) || v.any (·.access == .refParam))
+/-- The located operand and its possible mutability, following the original
+origin parameters' passing conventions. A result returned through `read`
+remains immutable even when its caller supplies a mutable variable. -/
+def possibleLocation (prog : Program) (e : Expr) : CheckM (Option (List Place × Bool)) := do
+  locOfAs prog (← get).strictOrigins e fun p =>
+    if throughTransfer p then pure false else mayChange p
 
 /-- The place `p` passed by the convention `c`. A reference counts as every
 place it may point into. -/
 def passedPlace (c : Conv) (p : Place) : CheckM PassedLoc := do
   pure { conv := c, place := p, places := resolvePlace (← get).vars p,
-         lent := c == .ref && (← mayChange p), temp := ← throughTemp p }
+         lent := c == .ref && !throughTransfer p && (← mayChange p) }
 
 /-- The arguments among `args` that are passed as locations: every located
 operand whose parameter is `read`, `mut` or `ref`, except an `Int` or a
@@ -229,20 +242,14 @@ def locationArgs (prog : Program) : List Param → List Expr → CheckM (List Pa
   | prm :: prms, a :: args => do
     let rest ← locationArgs prog prms args
     if passedByValue prm then return rest
-    match a, ← locOf prog a with
-    | .place p, some _ => pure ((← passedPlace prm.conv p) :: rest)
-    | _, some (o :: os, m) =>
-      let temp ← tempOrigin prog true a
-      let lent := prm.conv == .ref && (m || !temp && (← (o :: os).allM mayChange))
-      pure ({ conv := prm.conv, place := o, places := o :: os, lent, temp } :: rest)
-    | _, _ => pure rest
+    if let .place p := a then return (← passedPlace prm.conv p) :: rest
+    let isRef := prm.conv == .ref
+    let some (o :: os, mutable) ← (if isRef then possibleLocation prog a else locOf prog a) | return rest
+    pure ({ conv := prm.conv, place := o, places := o :: os, lent := isRef && mutable } :: rest)
   | _, _ => pure []
 
-/-- Rejects a `mut` location among `locs` that overlaps another one, and a
-mutable location passed to a `ref` parameter that overlaps another one
-when either may point into a temporary. The compiler rejects the latter
-when neither does too, but the model does not yet (#381), and so keeps
-the programs that reach it through a temporary rejected. -/
+/-- A location passed `mut` or passed mutably to `ref` must be disjoint
+from every other location passed to the same call. -/
 def checkExclusive (locs : List PassedLoc) : CheckM Unit :=
   go locs []
 where
@@ -251,8 +258,7 @@ where
     | [], _ => pure ()
     | l :: rest, seen => do
       let clash (o : PassedLoc) := l.places.any fun a => o.places.any (overlaps a)
-      let lentClash (o : PassedLoc) := (l.temp || o.temp) && clash o
-      if l.conv == .mutable && (seen ++ rest).any clash || l.lent && (seen ++ rest).any lentClash then
+      if (l.conv == .mutable || l.lent) && (seen ++ rest).any clash then
         throw (CheckError.argumentExclusivity l.place)
       go rest (l :: seen)
 

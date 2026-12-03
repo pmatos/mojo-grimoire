@@ -60,15 +60,6 @@ def recordChange (prog : Program) (p : Place) (apart : Bool) : CheckM Unit := do
 /-- Records that the place `p` is changed as a whole (`recordChange`). -/
 def changePlace (prog : Program) (p : Place) : CheckM Unit := recordChange prog p false
 
-/-- The access `a` as a subscript sees it (#282): a `ref` parameter, whose
-mutability the compiler does not know, as one that may change, and a
-reference bound with `ref` as one that may change when it is subscripted
-so. -/
-def Access.asSubscripted : Access → Access
-  | .refParam => .mutable
-  | .alias os _ s t => .alias os s s t
-  | a => a
-
 /-- Whether a variable held this way is passed to `__getitem__` as a
 mutable `self` when it is subscripted (`Access.asSubscripted`). -/
 def Access.subscriptsMutable (a : Access) : Bool := a.asSubscripted.canChange
