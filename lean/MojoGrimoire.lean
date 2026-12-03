@@ -1,8 +1,15 @@
+import MojoGrimoire.Check.Ownership
+import MojoGrimoire.Check.Elaboration
+import MojoGrimoire.Check.ElaborationDecl
+import MojoGrimoire.Check.ElaborationFold
+import MojoGrimoire.Check.ElaborationIndex
+import MojoGrimoire.Check.ElaborationStorage
 import MojoGrimoire.Reference
 import MojoGrimoire.Core.Types
 import MojoGrimoire.Core.Syntax
 import MojoGrimoire.Core.Equality
 import MojoGrimoire.Core.Program
+import MojoGrimoire.Core.Source
 import MojoGrimoire.Check.Errors
 import MojoGrimoire.Check.Env
 import MojoGrimoire.Check.State
@@ -35,6 +42,7 @@ import MojoGrimoire.Elab.Operands
 import MojoGrimoire.Elab.Operations
 import MojoGrimoire.Elab.Elaborate
 import MojoGrimoire.Elab.Strip
+import MojoGrimoire.Elab.Source
 import MojoGrimoire.Interp.Value
 import MojoGrimoire.Interp.Machine
 import MojoGrimoire.Interp.Args
@@ -52,4 +60,5 @@ import MojoGrimoire.Parse.Compared
 import MojoGrimoire.Parse.InferExpr
 import MojoGrimoire.Parse.Infer
 import MojoGrimoire.Parse.Subset
+import MojoGrimoire.Print.Source
 import MojoGrimoire.Driver.Main

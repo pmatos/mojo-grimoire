@@ -25,6 +25,51 @@ or member order uses the complete default order (#458). A theorem about
 a separate evaluator was rejected because it would require a proof
 connecting that evaluator to the executable.
 
+The shared input is `Core.SourceProgram`. Its grammar includes inferred
+and desugared expressions, earlier initializers retained for checking, and
+core programs built by hand. It excludes explicit ownership operations
+and names reserved for their hidden cells at every depth. Its membership
+depends only on syntax. A struct declaration name uses the same non-keyword
+identifier rule as the text parser. Hidden type uses marked with `$` remain
+in the grammar, but a hand-built declaration cannot introduce a struct under
+that marker. `Elab.elaborateSource` produces an
+`ElaboratedProgram`. Erasing that result recovers the exact original
+source (`stripProgram_elaborateSource`, #38). The checked interpreter and
+the typed source entry `Check.checkSource` reuse this single elaboration
+for instantiation and execution. `Check.checkElaborated` rechecks its
+actual explicit input with the type, flow and instantiation tiers. Its
+agreement with source checking is proved for any program whose terms
+are identical after elaboration (`checkElaborated_of_fixed`). The
+general induction over inserted ownership operations remains in #38.
+
+The explicit checker validates ordinary expression cleanups as well as
+hidden cells. A short-circuit expression joins the lifetime of a slot
+whose destruction depends on taking the right operand. A getter that
+Mojo loads late retains its receiver and releases its slots at load, in
+the order the consuming operation reads its operands. Borrowed arguments
+must remain available after pre-call destruction.
+
+Ordinary calls copy `var` arguments before they load deferred getters. A
+borrowed one-element integer literal retains its operand until that load,
+including the fill of any temporary cell named for it.
+
+Elaboration preserves declaration and member order, including the fallback
+for malformed metadata. The executable checker obtains the same signatures,
+type and copy policies, recursive field graph, and complete struct
+resolution verdict on either side (`DeclPreservation`, #38).
+
+The whole-program diagnostic deciding whether to check folded conditions is
+preserved for every program (`programFolds_elabProgram`), including full-precision
+integers that differ from their fixed-width runtime values. The test that
+schedules the stricter index check is also preserved (`indexedCalls_elabProgram`).
+
+Every storage check uses the same declaration information after elaboration.
+For all initial checker states, explicit destruction, scope exit and function
+exit return the same result and record the same instantiation events. When a
+place itself is elaborated, its field path, type and index shape agree, and
+reading, copying or transferring its storage preserves every successful result
+and final state. Its index operands are checked as expressions (#38).
+
 The first part of #32 defines the scalar grammar and proves the empty
 main case of the statement. In a frame that agrees with the checker, the
 evaluator reads a live initialized scalar variable at its checked type or

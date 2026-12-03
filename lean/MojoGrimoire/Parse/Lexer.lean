@@ -1,3 +1,5 @@
+import MojoGrimoire.Core.Types
+
 /-!
 The lexer: from the text of a `.mojo` file to a list of tokens.
 
@@ -42,10 +44,10 @@ def symbols : List String :=
    "=", "+", "-", "*", "%", "<", ">", "^", "@"]
 
 /-- Whether `c` may start a name. -/
-def isNameStart (c : Char) : Bool := c.isAlpha || c == '_'
+def isNameStart := Core.Name.isStart
 
 /-- Whether `c` may continue a name. -/
-def isNameChar (c : Char) : Bool := c.isAlphanum || c == '_'
+def isNameChar := Core.Name.isContinue
 
 /-- The tokens of the characters `cs` of one line, given the bracket depth
 before them, with the bracket depth after them. Each step reads at least
