@@ -146,8 +146,17 @@ of such copies, including repeated uses of different variables,
 `CopySequence.checked` proves that the actual transformed block also
 passes the reachable flow phase and preserves every live-after binding. A generated temporary can also be filled and immediately ended
 when its checked operand gives the issued type and preserves that cell.
-Binary branches, pre-call borrows and general statement sequencing still
-require their own state relations.
+For a free call or a method on directly named whole variables, pre-call
+destruction protects each borrowed argument, including a variable that
+also appears by value. With a distinct owned-slot order, readable
+dying owned inputs and readable non-alias bindings for the retained
+arguments, the actual lowered call checks at the original result type
+and consumes precisely its scheduled roots. Method selection uses the
+same receiver type before and after the releases
+(`CallLive.checked_call`, `CallLive.checked_method`, #38). These
+results cover calls without an in-place replacement target. General
+call operands, binary branches and statement sequencing still require
+their own storage invariants.
 
 The first part of #32 defines the scalar grammar and proves the empty
 main case of the statement. In a frame that agrees with the checker, the

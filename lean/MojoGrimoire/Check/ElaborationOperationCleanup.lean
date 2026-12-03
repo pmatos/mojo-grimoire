@@ -2,8 +2,8 @@ import MojoGrimoire.Check.ElaborationRootCleanup
 
 /-!
 Strict destruction before and after the evaluation of a non-binary
-operation. The pre-operation schedule must be empty for free and
-method calls. The last-use transformation partitions the eligible
+operation. An operation with a pre-call schedule
+additionally validates its retained arguments at entry. The last-use transformation partitions the eligible
 roots by parameter, reference origin and hidden temporary.
 -/
 
@@ -24,39 +24,51 @@ theorem pre_noCall (terms : Program) (e : Expr) (pre : List Place) (target : Opt
     have plain : noCall e = true := nocall.elim (by intro eq; cases eq) id
     cases e <;> first | contradiction | simp [checkPreCall] | (simp [noCall] at plain)
 
+/-- A non-call with any pre-operation list, and a call with an empty list,
+only has to end the selected roots before the operation. -/
+theorem end_pre (terms : Program) (s : State) (e : Expr) (pre : List Place) (target : Option Place)
+    (nocall : pre = [] ∨ noCall e = true) (ready : Available pre s) (phase : s.phase ≠ .inst) :
+    ∃ out, Consumed pre s out ∧ (checkPreCall terms e pre target).run s = .ok ((),out) := by
+  obtain ⟨out,frame,ended⟩ := end_roots terms s pre .noneType none ready.2 ready.1 phase
+  exact ⟨out,frame,by rw [pre_noCall terms e pre target nocall,StateT.run_bind,ended]; rfl⟩
+
+theorem recheck_with_pre (terms : Program) (start mid : State) (e : Expr) (asRef : Bool) (target : Option Place) (pre early post : List Place) (t : Ty)
+    (plain : ∀ op a b, e ≠ .binary op a b) (value : (checkExprAs terms asRef e false target).run start = .ok (t,mid)) (phase : mid.phase ≠ .inst)
+    (available : Available (pre ++ (early ++ post)) mid)
+    (releases : ∃ after, Consumed pre mid after ∧ (checkPreCall terms e pre target).run mid = .ok ((),after)) :
+    ∃ out, Consumed (pre ++ (early ++ post)) mid out ∧ (checkExprAs terms asRef (withDropsOf e pre early post) false target).run start = .ok (t,out) := by
+  obtain ⟨afterPre,first,runPre⟩ := releases
+  have later (q) (mem : q ∈ early ++ post) : Ready q afterPre := by
+    obtain ⟨x,ty,held,touched,rfl,vis⟩ := available.2 q (List.mem_append_right _ mem)
+    have untouched (bad : Place.var x ∈ pre) : False := (List.nodup_append.mp available.1).2.2 _ bad _ mem rfl
+    exact ⟨x,ty,held,touched,rfl,(first.keeps x untouched).trans vis⟩
+  obtain ⟨out,last,runPost⟩ := end_roots terms afterPre (early ++ post) t none later (List.nodup_append.mp available.1).2.1 (first.phase ▸ phase)
+  by_cases empty : (pre.isEmpty && early.isEmpty && post.isEmpty) = true
+  · simp only [Bool.and_eq_true,List.isEmpty_iff] at empty
+    obtain ⟨⟨rfl,rfl⟩,rfl⟩ := empty
+    exact ⟨mid,.done mid,value⟩
+  · refine ⟨out,first.append last,?_⟩
+    simp only [withDropsOf,ite_eq_right empty]
+    rw [checkExprAs.eq_22]
+    · simp only [checkCleanup,Bool.false_and,Bool.false_eq_true,ite_false,StateT.run_bind,value]
+      change (do checkPreCall terms e pre target; endDrops terms (early ++ post) t).run mid = _
+      rw [StateT.run_bind,runPre]
+      exact runPost
+    · exact plain
+
 theorem recheck_before_after (terms : Program) (s mid : State) (e : Expr) (asRef : Bool) (target : Option Place)
     (pre early post : List Place) (t : Ty) (plain : ∀ op a b, e ≠ .binary op a b) (nocall : pre = [] ∨ noCall e = true)
     (value : (checkExprAs terms asRef e false target).run s = .ok (t,mid))
     (available : Available (pre ++ (early ++ post)) mid) (phase : mid.phase ≠ .inst) :
   ∃ finalState, Consumed (pre ++ (early ++ post)) mid finalState ∧
     (checkExprAs terms asRef (withDropsOf e pre early post) false target).run s = .ok (t,finalState) := by
-  have unique := List.nodup_append.mp available.1
-  have left (q : Place) (mem : q ∈ pre) := available.2 q (List.mem_append_left _ mem)
-  obtain ⟨afterPre,first,runPre⟩ := end_roots terms mid pre .noneType none left unique.1 phase
-  have right (q : Place) (mem : q ∈ early ++ post) : Ready q afterPre := by
-    obtain ⟨y,ty,hs,ts,rfl,vis⟩ := available.2 q (List.mem_append_right _ mem)
-    have outside (wrong : Place.var y ∈ pre) : False := unique.2.2 _ wrong _ mem rfl
-    exact ⟨y,ty,hs,ts,rfl,(first.keeps y outside).trans vis⟩
-  obtain ⟨out,second,runPost⟩ := end_roots terms afterPre (early ++ post) t none right unique.2.1 (first.phase ▸ phase)
-  by_cases empty : (pre.isEmpty && early.isEmpty && post.isEmpty) = true
-  · simp only [Bool.and_eq_true,List.isEmpty_iff] at empty
-    obtain ⟨⟨rfl,rfl⟩,rfl⟩ := empty
-    exact ⟨mid,.done mid,value⟩
-  · refine ⟨out,first.append second,?_⟩
-    simp only [withDropsOf,ite_eq_right_of_eq_false _ _ (eq_false empty)]
-    rw [checkExprAs.eq_22 _ _ _ _ _ _ _ _ _ plain]
-    simp only [checkCleanup,Bool.false_and,Bool.false_eq_true,ite_false,pre_noCall terms e pre target nocall,bind_assoc,pure_bind]
-    rw [StateT.run_bind,value]
-    change (do let _ ← endDrops terms pre .noneType; endDrops terms (early ++ post) t).run mid = _
-    rw [StateT.run_bind,runPre]
-    exact runPost
+  apply recheck_with_pre terms s mid e asRef target pre early post t plain value phase available
+  exact end_pre terms mid e pre target nocall ⟨(List.nodup_append.mp available.1).1,fun q h => available.2 q (List.mem_append_left _ h)⟩ phase
 
-/-- Check the exact release order and expression returned by the ownership pass.
-Binary operators have a separate rule. When a free or method call has
-pre-call releases, it must also validate the arguments still borrowed. -/
-theorem opAt_rechecks (ctx : Ctx) (terms : Program) (top : Bool) (src e : Expr) (u pre post inner moved : List Place)
-    (s mid : State) (asRef : Bool) (target : Option Place) (t : Ty) (plain : ∀ op a b, e ≠ .binary op a b) (nocall : pre = [] ∨ noCall e = true)
-    (value : (checkExprAs terms asRef e false target).run s = .ok (t,mid)) (ready : Available (pre ++ post) mid) (stage : mid.phase ≠ .inst) :
+theorem opAt_with_pre (ctx : Ctx) (terms : Program) (top : Bool) (src e : Expr) (u pre post inner moved : List Place)
+    (s mid : State) (asRef : Bool) (target : Option Place) (t : Ty) (plain : ∀ op a b, e ≠ .binary op a b)
+    (value : (checkExprAs terms asRef e false target).run s = .ok (t,mid)) (ready : Available (pre ++ post) mid) (stage : mid.phase ≠ .inst)
+    (releases : ∃ after, Consumed pre mid after ∧ (checkPreCall terms e pre target).run mid = .ok ((),after)) :
     ∃ (due : List Place) (out : State), (Elaborated.opAt ctx top src e u pre post inner moved).dropped = due ++ inner ∧ Consumed due mid out ∧
       (checkExprAs terms asRef (Elaborated.opAt ctx top src e u pre post inner moved).out false target).run s = .ok (t,out) := by
   let ds := if top then diff post (locSlots ctx.prog ctx.sl ctx.env src) else post
@@ -87,8 +99,19 @@ theorem opAt_rechecks (ctx : Ctx) (terms : Program) (top : Bool) (src e : Expr) 
       cases top with
       | false => exact (List.mem_filter.mp right).1
       | true => exact (List.mem_filter.mp (List.mem_filter.mp right).1).1
-  obtain ⟨out,frame,checked⟩ := recheck_before_after terms s mid e asRef target pre early later t plain nocall value
-    (ready.append_subset selected subset) stage
+  obtain ⟨out,frame,checked⟩ := recheck_with_pre terms s mid e asRef target pre early later t plain value stage
+    (ready.append_subset selected subset) releases
   exact ⟨pre ++ (early ++ later),out,by simp [Elaborated.opAt,Elaborated.op,early,later,ds,List.append_assoc],frame,checked⟩
+
+/-- Check the exact release order and expression returned by the ownership pass.
+Binary operators have a separate rule. When a free or method call has
+pre-call releases, it must also validate the arguments still borrowed. -/
+theorem opAt_rechecks (ctx : Ctx) (terms : Program) (top : Bool) (src e : Expr) (u pre post inner moved : List Place)
+    (s mid : State) (asRef : Bool) (target : Option Place) (t : Ty) (plain : ∀ op a b, e ≠ .binary op a b) (nocall : pre = [] ∨ noCall e = true)
+    (value : (checkExprAs terms asRef e false target).run s = .ok (t,mid)) (ready : Available (pre ++ post) mid) (stage : mid.phase ≠ .inst) :
+    ∃ (due : List Place) (out : State), (Elaborated.opAt ctx top src e u pre post inner moved).dropped = due ++ inner ∧ Consumed due mid out ∧
+      (checkExprAs terms asRef (Elaborated.opAt ctx top src e u pre post inner moved).out false target).run s = .ok (t,out) := by
+  apply opAt_with_pre ctx terms top src e u pre post inner moved s mid asRef target t plain value ready stage
+  exact end_pre terms mid e pre target nocall ⟨(List.nodup_append.mp ready.1).1,fun q h => ready.2 q (List.mem_append_left _ h)⟩ stage
 
 end MojoGrimoire.Check.RootCleanup

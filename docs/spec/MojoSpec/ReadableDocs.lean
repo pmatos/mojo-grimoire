@@ -52,6 +52,9 @@ import MojoSpec.Check.ElaborationTempPrefix
 import MojoSpec.Check.ElaborationReadableRoot
 import MojoSpec.Check.ElaborationRootCleanup
 import MojoSpec.Check.ElaborationOperationCleanup
+import MojoSpec.Check.ElaborationCallBorrow
+import MojoSpec.Check.ElaborationCallSlots
+import MojoSpec.Check.ElaborationNamedCalls
 import MojoSpec.Check.ElaborationRootOperand
 import MojoSpec.Check.ElaborationCopyBlock
 import MojoSpec.Check.ElaborationTempEnd
