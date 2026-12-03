@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Type inference: readable blocks" =>
 
-:::moduleDocs (fingerprint := "8050711830388689597")
+:::moduleDocs (fingerprint := "17475374667703910758")
 :::
 
 :::readable MojoGrimoire.Parse.eagerValue (fingerprint := "1235852850142766857")
@@ -40,7 +40,7 @@ a bare $`p\,\hat{}` (`toBool`, #187). Any other condition stays as
 inference gives it: one of struct type waits for #195.
 :::
 
-:::readable MojoGrimoire.Parse.inferTarget MojoGrimoire.Parse.inferStmt MojoGrimoire.Parse.inferBlock (fingerprint := "17125842316643973106")
+:::readable MojoGrimoire.Parse.inferTarget MojoGrimoire.Parse.inferStmt MojoGrimoire.Parse.inferBlock (fingerprint := "6936356694231806665")
 *Definition: statements.* `var x = e` declares $`x` with the type of $`e`,
 $`\mathsf{None}` for a call that returns nothing (#131),
 and `ref x = e` binds $`x` with the type of $`e`; $`x` may change what

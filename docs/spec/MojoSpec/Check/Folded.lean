@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Constant tests: readable blocks" =>
 
-:::moduleDocs (fingerprint := "12735153493682438832")
+:::moduleDocs (fingerprint := "9834317137415513250")
 :::
 
 :::readable MojoGrimoire.Check.Folding MojoGrimoire.Check.Folding.differs MojoGrimoire.Check.Folding.used MojoGrimoire.Check.comparison MojoGrimoire.Check.Folding.binary (fingerprint := "15935379981714643099")
@@ -33,7 +33,7 @@ the left operand decides it and the right operand is no constant test,
 the right operand is dead code.
 :::
 
-:::readable MojoGrimoire.Check.Expr.folding MojoGrimoire.Check.Expr.listFolds MojoGrimoire.Check.Place.folds MojoGrimoire.Check.condFolds MojoGrimoire.Check.Stmt.folds MojoGrimoire.Check.blockFolds (fingerprint := "16738795923835299930")
+:::readable MojoGrimoire.Check.Expr.folding MojoGrimoire.Check.Expr.listFolds MojoGrimoire.Check.Place.folds MojoGrimoire.Check.condFolds MojoGrimoire.Check.Stmt.folds MojoGrimoire.Check.blockFolds (fingerprint := "3284342793520165824")
 *Definition: code made dead.* One walk of an expression folds it: a
 $`\mathsf{Bool}` literal, an integer literal expression, and
 $`\mathsf{not}`, $`\mathsf{truth}`, $`\mathsf{and}`, $`\mathsf{or}`

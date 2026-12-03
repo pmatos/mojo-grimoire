@@ -125,6 +125,7 @@ def inferStmt (prog : Program) (result : Ty) (env : TyEnv) : Stmt → Stmt × Ty
       else inferExpr prog env result e).1), env)
   | .pass => (.pass, env)
   | .drop p => (.drop p, env)
+  | .dropIfPresent p => (.dropIfPresent p, env)
 
 /-- Infers inside the statements of a block, in order. -/
 def inferBlock (prog : Program) (result : Ty) (env : TyEnv) : List Stmt → List Stmt
