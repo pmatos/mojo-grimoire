@@ -26,6 +26,10 @@ import MojoGrimoire.Soundness.ScalarBinaryOperands
 import MojoGrimoire.Soundness.ScalarCheckExpr
 import MojoGrimoire.Soundness.ScalarStmtExpr
 import MojoGrimoire.Soundness.ScalarElab
+import MojoGrimoire.Soundness.ScalarCheckState
+import MojoGrimoire.Soundness.ScalarScopeCheck
+import MojoGrimoire.Soundness.ScalarStateEq
+import MojoGrimoire.Soundness.ScalarWriteEffect
 import MojoGrimoire.Soundness.ScalarWrites
 import MojoGrimoire.Soundness.ScalarWritesJoin
 import MojoGrimoire.Soundness.ScalarLoopCheck
