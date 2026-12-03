@@ -16,6 +16,11 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "7978961595469069275")
 :::
 
+The ways the static checker rejects a program. Each rejection names a class
+of error and the declaration it was found in. The classes are what the
+conformance suite compares with the compiler's diagnostics; the compiler's
+wording is not compared.
+
 :::readable MojoGrimoire.Check.CheckError (fingerprint := "6577089619069243287")
 *Definition: the classes of error.* The checker rejects a program with one
 of these classes, each with the names or types it concerns:

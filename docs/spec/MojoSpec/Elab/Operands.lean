@@ -16,6 +16,16 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "17689819492523709059")
 :::
 
+What an operation of an elaborated expression destroys (#191), for
+`MojoGrimoire.Elab.Elaborate`. An operation uses directly the slots of the
+places among its operands, by value or by reference, and those that a call
+returning a reference points into; a subscript that Mojo reads late uses
+the places among its getter's arguments until its getter is called
+(`MojoGrimoire.Elab.Late`). Given the slots live once it is done, those it
+uses by value and nowhere later die once its operands are read, and those
+it uses by reference once it is done. A method call that takes `var self`
+on `q^` consumes `q`, so nothing destroys it.
+
 :::readable MojoGrimoire.Elab.Ctx MojoGrimoire.Elab.locOperand MojoGrimoire.Elab.directOf MojoGrimoire.Elab.opKeep MojoGrimoire.Elab.directArgs MojoGrimoire.Elab.placeUses MojoGrimoire.Elab.opDrops MojoGrimoire.Elab.splitPost MojoGrimoire.Elab.withDropsOf (fingerprint := "5325101184204466905")
 *Definition: what an operation destroys.* Inside a function, elaboration
 knows the program, the slots, the slots the function owns in the order they

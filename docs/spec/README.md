@@ -1,8 +1,14 @@
 # The Mojo specification
 
 mojo-grimoire's specification of Mojo is literate Lean, rendered with Verso
-(ADR-2026-11-15-2030). Its formal content is the Lean modules of the package
-`mojo-grimoire` in [`lean/`](../../lean); this directory is the Verso
+(ADR-2026-11-15-2030). It documents the language, not the software that
+implements it: its prose names the Mojo compiler only in Appendix A,
+"Divergences from the Mojo compiler", and never the parser, the checker or
+the interpreter
+([the rules of its prose](../decisions/spec.md#the-spec-documents-the-language)).
+
+Its formal content is the Lean modules of the package `mojo-grimoire` in
+[`lean/`](../../lean); this directory is the Verso
 document that renders them, with prose in the style of the WebAssembly
 specification. [`MojoSpec.lean`](MojoSpec.lean) gives the order of the
 chapters and the prose that belongs to no definition. Once GitHub Pages is
@@ -41,17 +47,20 @@ under `lean/MojoGrimoire` has no section
 
 To add a module: write its document under `MojoSpec/`, import it in
 `MojoSpec/ReadableDocs.lean`, add its `{includeReadable}` line to
-`MojoSpec.lean`, build once with `"0"` as every fingerprint, and pin the
-values the build prints after reading each block against the Lean.
+`MojoSpec.lean` in the chapter it belongs to, build once with `"0"` as
+every fingerprint, and pin the values the build prints after reading each
+block against the Lean.
 
-## Appendix and build
+## Modules the spec leaves out
 
-The document ends with an appendix that renders every ADR in
-[`docs/adrs/`](../adrs), and every ADR citation in the spec and the ADRs
-links to the ADR's page. The library in [`MojoSpecSite/`](MojoSpecSite) adds
-both when `mojospec` renders the document, and the build fails, naming the
-file and line, on a citation of an ADR that does not exist
-([the ADR appendix](../decisions/spec.md#the-adr-appendix-and-its-citations)).
+A module that only implements the model, such as the parser's monad or the
+command-line driver, has no section. It is listed in
+`implementationModules` in [`MojoSpecSite/Modules.lean`](MojoSpecSite/Modules.lean),
+and its Lean doc comments document it. The Lean modules' `/-! -/` docs are
+not rendered either: the prose that opens a section is in its readable
+document, before the first block.
+
+## Build
 
 ```sh
 scripts/build-spec.sh            # writes docs/spec/_out/html-multi/index.html

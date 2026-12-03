@@ -16,6 +16,15 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "17860952304913672577")
 :::
 
+The names, types, argument conventions and operators of the core calculus,
+the subset of Mojo that Phase 1 models: structs and their methods, the
+argument conventions, moves and copies, control flow, `Int`, lists and
+arrays (`docs/decisions/process.md`). They are the leaves of the abstract syntax,
+which the next sections build from them.
+
+The core calculus is designed in this project's own terms; Mojo's own spelling of each construct is given beside
+it.
+
 :::readable MojoGrimoire.Core.Name (fingerprint := "17987575212195285839")
 *Definition: names.* A name $`x` is a string. Variables, fields, functions,
 methods and structs are all named by names, and the context says which.

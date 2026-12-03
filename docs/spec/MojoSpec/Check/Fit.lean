@@ -16,6 +16,49 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "8033830113043653893")
 :::
 
+How a call reports an argument that does not fit its parameter (#46).
+
+A function or a method reports the misfit itself: a type mismatch, a wrong
+number of arguments, or a place that may not change passed `mut`, which a
+temporary passed `mut` is too (#81). An initializer reports every misfit as
+`noMatchingInit` of its type, since the compiler tries each initializer
+and reports only that none fits: a construction `S(…)`, and a literal that
+initializes the list or array expected where it stands, and `List[u](e)`
+from a source that is not a list or an array of `u` that can be copied,
+or from `range(…)` with arguments that fit no form of `range` (#121). A
+literal passed to a function or a method is converted to its parameter's
+type, and the compiler reports one that does not fit, also inside it, as a
+type mismatch; a literal with no type that is or holds an empty literal
+fits no type but a list or an array (#341). A literal with no expected type takes the type of its
+elements, and an element that differs from the first is a type mismatch
+too. A literal of type `Int`, which inference keeps only for `[e]` of one
+`Int` element made of literals and operators, or passed `mut` or `ref`,
+has the type of `e` (#103); passed so, what `e` is read from is read late,
+as an operand. One of any other length where an `Int` is expected fits
+nowhere (`rejectIntLiteral`, #153, #154): an element that is no `Int` fits
+no initializer, or is a type mismatch where the literal is converted; else
+it is `noMatchingInit` once its elements are read. A method or an
+operator with several overloads reports every misfit as
+`noMatchingMethod`, a wrong number of arguments included
+(`MojoGrimoire.Check.Methods`).
+
+With one argument, `List[u](e)` copies the elements of a list or an array
+of `u`, which can be copied (#103): `e` is passed by `ref`, as `len` takes
+its list, and a mutable place passed so may be changed. `List[u](range(…))`,
+when neither the program nor a variable in scope is named `range`, takes
+one to three `Int`s, read as `read` arguments, and needs `u` to be `Int`;
+any misfit is `noMatchingInit` (#121). Its errors come in the compiler's
+order of passes: typing errors in any argument first, then the misfits of
+`range`, then uses of uninitialized or invalidated values, then a literal
+of `Int`s of the wrong length, then a constant index out of range. Between
+a literal and a constant index into an array the compiler's order depends
+on the optimization level and is left undefined, and the model reports the
+literal first, `-O0`'s order (#331); otherwise the compiler's order is
+tiered more finely, which is left to #339. Anywhere
+else `range` is an unknown function, and a string literal outside `print`
+is `stringOutsidePrint`; the driver finds such a program outside the
+subset before the checker runs (`MojoGrimoire.Parse.Subset`, #180).
+
 :::readable MojoGrimoire.Check.Fit MojoGrimoire.Check.Fit.misfit MojoGrimoire.Check.expectArg (fingerprint := "15738289546311638140")
 *Definition: how a call reports a misfit.* A call of a function or a method
 reports an argument that does not fit its parameter by the error itself: a
