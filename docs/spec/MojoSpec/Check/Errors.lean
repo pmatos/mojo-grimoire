@@ -16,23 +16,23 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "7978961595469069275")
 :::
 
-The ways the static checker rejects a program. Each rejection names a class
+The ways validation rejects a program. Each rejection names a class
 of error and the declaration it was found in. The classes are what the
-conformance suite compares with the compiler's diagnostics; the compiler's
+conformance suite compares with Mojo's diagnostics; Mojo's
 wording is not compared.
 
 :::readable MojoGrimoire.Check.CheckError (fingerprint := "6577089619069243287")
-*Definition: the classes of error.* The checker rejects a program with one
+*Definition: the classes of error.* Validation rejects a program with one
 of these classes, each with the names or types it concerns:
 
 * names: an unknown variable, function or struct, a field or a method that
-  a type does not have (`unknownAttribute`, one class, since the compiler
+  a type does not have (`unknownAttribute`, one class, since Mojo
   reports both alike), and a name declared twice where it must be unique
   (`duplicate`);
 * types: a type that may not be declared, such as that of string literals
   (`invalidType`), a type written as a name that a variable or a
-  parameter in scope hides, where the compiler finds a value
-  (`valueAsType`, #193), a struct on a cycle of fields none of which holds the next
+  parameter in scope hides, where Mojo finds a value
+  (`valueAsType`), a struct on a cycle of fields none of which holds the next
   struct through a list (`recursiveStruct`), a type other than the one expected
   (`typeMismatch`), an index into a
   value that is neither a list, an array nor an $`\mathsf{Int}`
@@ -41,28 +41,28 @@ of these classes, each with the names or types it concerns:
   (`negativeIndex`) or, into an array or an $`\mathsf{Int}`, past its last element
   (`constantIndexOutOfBounds`), a value that
   `print` cannot print (`notPrintable`), a string literal outside
-  `print` (`stringOutsidePrint`, which the driver never reports, since it
-  finds such a program outside the subset first, #180), a call with the wrong number of
+  `print` (`stringOutsidePrint`, which no program of the subset has,
+  since such a program is outside the subset), a call with the wrong number of
   arguments (`arityMismatch`), and an initialization of a type whose
   arguments fit no initializer (`noMatchingInit`, one class however they
-  misfit, since the compiler reports them alike): a construction with
+  misfit, since Mojo reports them alike): a construction with
   wrong arguments, a literal that does not fit the list or array it
   initializes, or that initializes another type, `List[u](e1, …, en)`,
-  and a call of the built-in `len` that no overload fits (#190), a call of a method or an operator with several overloads, none of which
+  and a call of the built-in `len` that no overload fits, a call of a method or an operator with several overloads, none of which
   its arguments fit, a wrong number of them included (`noMatchingMethod`,
-  one class for the same reason, #88), and a method that a type lacks, an
+  one class for the same reason), and a method that a type lacks, an
   operator's on its operand's type, `__call__` on a variable that is
   called, or `__getitem__` on a struct with a setter whose subscript is
-  assigned to (`missingMethod`, #176, #296), and a call of a method whose constraint
+  assigned to (`missingMethod`), and a call of a method whose constraint
   on its type's parameters fails, two arrays compared whose element type
-  does not conform to the operator's trait (`violatedConstraint`, #166);
+  does not conform to the operator's trait (`violatedConstraint`);
 * declarations: a parameter of a convention its function may not have
   (`invalidConvention`), a method or initializer whose `self` is wrong
   (`invalidSelf`), a construction of a struct with no initializer
   (`noInitializer`), a field of a struct that declares `Copyable`, or
   `ImplicitlyCopyable`, whose type cannot be copied, or not implicitly
-  (`uncopyableField`, #164), a bare `return` in a function with a
-  result, a value returned from an `out self` initializer (#437), and an
+  (`uncopyableField`), a bare `return` in a function with a
+  result, a value returned from an `out self` initializer, and an
   `__init__` that declares a result (`invalidReturn`), a function with a result that can end without
   returning (`missingReturn`), a program with no `main` (`noMain`), and
   an origin that names something other than a parameter passed as a
@@ -74,8 +74,8 @@ of these classes, each with the names or types it concerns:
   (`transferFromBorrowed`) or out of an element of a list or an array,
   or through a reference bound with `ref` (`transferFromElement`), a
   change to a place the function may not change, or a temporary passed
-  `mut`, which the compiler reports alike (`immutablePlace`, #81), a
-  temporary origin argument of a returned call (`notAPlace`, #366), a
+  `mut`, which Mojo reports alike (`immutablePlace`), a
+  temporary origin argument of a returned call (`notAPlace`), a
   `mut` argument that aliases
   another argument, or a call that builds its result into an element of
   a list it changes

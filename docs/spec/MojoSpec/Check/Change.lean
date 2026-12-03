@@ -16,7 +16,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "13217185134339827257")
 :::
 
-The changes that the checker records, and the operands it checks again
+The changes that validation records, and the operands it checks again
 once every operand of an operation is evaluated.
 
 A call records as changed each place it is passed `mut`, or `ref` when the
@@ -26,7 +26,7 @@ into the elements of a list that the place holds: the `ref` bindings, and
 the operands of an enclosing operation that were located before the call.
 
 A subscript `q[i]` of an array `q` that may change changes `q` too, for
-the references into an element of a list inside it (#282): the compiler
+the references into an element of a list inside it: Mojo
 calls `__getitem__` with a mutable `self`, which invalidates them. A
 `read` parameter, or `q` reached through `p^`, passes an immutable one;
 a `ref` parameter passes one that may be mutable. Such a reference bound
@@ -47,7 +47,7 @@ checked.
 and each place it is passed `ref` that the function may change and that
 is not reached through `p^`; for a
 call that returns a reference passed so, its origins; `append` and `pop`
-change their list. The checker records the change once the
+change their list. Validation records the change once the
 call's operands are checked, and marks as invalidated every reference
 bound with `ref` whose origin the change invalidates. The mark of an
 operand is the number of changes recorded once it is checked.
@@ -57,12 +57,12 @@ operand is the number of changes recorded once it is checked.
 *Rule: subscripts.* Once the index of $`q[i]` is evaluated, $`q` must
 not be invalidated by it, and $`q` is passed to `__getitem__`. An array
 passed so as a mutable `self` is changed as a whole, as far as the
-references into an element of a list inside it go (#282): with
+references into an element of a list inside it go: with
 `v: Array[List[Int], 1]`, the subscript in `print(v[0][0], v[0])`
 invalidates `v[0][0]` before it is read, and a `ref` binding to
 `v[0][0]` is invalidated by any later subscript of `v`. Its `self` is
 mutable when its variable may be changed, is a `ref` parameter, whose
-mutability the compiler does not know, or is a reference bound with `ref`
+mutability Mojo does not know, or is a reference bound with `ref`
 that is subscripted so (`refSubscripts`), and when $`q` is not reached
 through $`p\,\hat{}`. A `read` parameter, and a subscript of a list,
 change nothing. The references that such a subscript invalidates are kept
@@ -81,7 +81,7 @@ Mojo also does only then: `two(first(xs), take(xs^))` and
 is a temporary is left out. A subscript of a struct read late
 (`lateGetter`) reads the places among its getter's arguments then, its
 receiver among them: `print(w[0], take(w^))` is a use of `w` after its
-move when `w`'s struct declares `__setitem__` (#191). The first element
+move when `w`'s struct declares `__setitem__`. The first element
 of an untyped literal is read again from those places too
 (`firstElemLocs`), so `[w[0], take(w^)]` is rejected; its other elements
 are rechecked as operands. A place is also
@@ -91,13 +91,13 @@ the list that holds `xs[0]` before `xs[0]` is read. A place located once
 $`k` changes were recorded is invalidated when a change recorded since
 then invalidates it. A literal operand is built from its elements only
 once every operand is evaluated, so what its elements read is read late
-too: `print([xs[0]], xs.pop())` is rejected (#282), and so is a literal
+too: `print([xs[0]], xs.pop())` is rejected, and so is a literal
 argument of a call. A place that a later operand transfers, $`q\,\hat{}`,
 is given up only once the literal is built, so `print([b[0]], b^)` runs,
 while a call that takes $`q\,\hat{}` runs first. A literal among the
 elements of a literal is built in its turn, before the elements after it
 are evaluated, so it reads late only what a literal $`[e]_{\mathsf{Int}}`,
 the $`\mathsf{Int}` $`e`, reads; that it reads the rest after the
-operation's later operands waits for #308.
+operation's later operands is not yet specified.
 Both rejections are checks of the flow phase.
 :::
