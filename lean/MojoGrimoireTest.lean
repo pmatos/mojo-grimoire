@@ -24,6 +24,7 @@ import MojoGrimoire.Soundness.ScalarCheckOperand
 import MojoGrimoire.Soundness.ScalarUnaryCheck
 import MojoGrimoire.Soundness.ScalarBinaryOperands
 import MojoGrimoire.Soundness.ScalarCheckExpr
+import MojoGrimoire.Soundness.ScalarStmtExpr
 import MojoGrimoire
 import MojoGrimoire.Check.Resolve
 import MojoGrimoireTest.Axioms
