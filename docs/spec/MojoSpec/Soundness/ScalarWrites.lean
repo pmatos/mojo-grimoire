@@ -10,6 +10,8 @@ open MojoSpecSite
 :::moduleDocs (fingerprint := "2958524267893718593")
 :::
 
+The effects of a scalar block record which existing variables it may assign, independently of the values that determine the path through the block.
+
 :::readable MojoGrimoire.Soundness.scalarWrites MojoGrimoire.Soundness.scalarWritesBlock (fingerprint := "11317466692089493383")
 A direct assignment may write its named variable. A branch or loop may write any variable that an assignment in its bodies may write. A declaration introduces a fresh local and contributes no assignment to an existing one.
 :::
