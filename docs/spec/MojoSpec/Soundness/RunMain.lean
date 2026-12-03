@@ -10,10 +10,12 @@ open MojoSpecSite
 :::moduleDocs (fingerprint := "8189061475045830955")
 :::
 
+A parameterless main starts with empty storage. Its local variables remain subject to destruction when control reaches the end of the function.
+
 :::readable MojoGrimoire.Soundness.MainCall.runCatch MojoGrimoire.Soundness.MainCall.runScalarBody (fingerprint := "13289610401003794499")
-After a scalar body falls through, the interpreter destroys its owned locals. If execution exhausts the budget, the function propagates that resource error through its exception handler.
+After control reaches the end of a scalar body, the function destroys its owned locals. A resource error encountered during execution propagates to the caller.
 :::
 
 :::readable MojoGrimoire.Soundness.runMain_of_block (fingerprint := "9137168073324301759")
-Running a parameterless main executes its block from empty storage, then destroys the remaining owned locals. If the block and its resulting cleanup are safe at every budget, running the actual program at any fuel and available stack depth has an allowed outcome.
+A run starts by executing the block and then destroying the remaining owned locals. If both stages are safe at every budget, running the program has an allowed outcome for every amount of fuel and available stack depth.
 :::

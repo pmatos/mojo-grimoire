@@ -1,4 +1,3 @@
-import MojoGrimoire.Soundness.Source
 import MojoGrimoire.Core.Source
 import MojoGrimoire.Elab.Source
 import MojoGrimoireTest.Elab.Source
@@ -7,8 +6,10 @@ import MojoGrimoire.Soundness.ScalarRead
 import MojoGrimoire.Soundness.Frame
 import MojoGrimoire.Soundness.Statement
 import MojoGrimoire.Soundness.ScalarOperators
+import MojoGrimoire.Soundness.ScalarElab
 import MojoGrimoire.Soundness.ScalarCheck
 import MojoGrimoire.Soundness.ScalarTyping
+import MojoGrimoire.Soundness.Source
 import MojoGrimoire.Soundness.ScalarWeaker
 import MojoGrimoire.Soundness.ScalarJoin
 import MojoGrimoire.Soundness.ScalarScope
@@ -31,11 +32,6 @@ import MojoGrimoire.Soundness.ScalarCheckExpr
 import MojoGrimoire.Soundness.ScalarStmtExpr
 import MojoGrimoire.Soundness.ScalarControlEffect
 import MojoGrimoire.Soundness.ScalarSimple
-import MojoGrimoire.Soundness.CheckMain
-import MojoGrimoire.Soundness.ScalarEntry
-import MojoGrimoire.Soundness.RunMain
-import MojoGrimoire.Soundness.ScalarBlockCheck
-import MojoGrimoire.Soundness.ScalarMain
 import MojoGrimoire.Soundness.ScalarWhileCheck
 import MojoGrimoire.Soundness.ScalarCheckState
 import MojoGrimoire.Soundness.ScalarScopeCheck
@@ -47,7 +43,11 @@ import MojoGrimoire.Soundness.ScalarWritesJoin
 import MojoGrimoire.Soundness.ScalarLoopCheck
 import MojoGrimoire.Soundness.ScalarDeclCheck
 import MojoGrimoire.Soundness.ScalarPrintCheck
-import MojoGrimoire.Soundness.ScalarElab
+import MojoGrimoire.Soundness.CheckMain
+import MojoGrimoire.Soundness.ScalarEntry
+import MojoGrimoire.Soundness.RunMain
+import MojoGrimoire.Soundness.ScalarBlockCheck
+import MojoGrimoire.Soundness.ScalarMain
 import MojoGrimoire
 import MojoGrimoire.Check.Resolve
 import MojoGrimoireTest.Axioms

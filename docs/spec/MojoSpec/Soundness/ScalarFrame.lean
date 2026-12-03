@@ -10,12 +10,14 @@ open MojoSpecSite
 :::moduleDocs (fingerprint := "12333206894728116073")
 :::
 
+Each owned scalar variable has its own root in the store. A frame relates those cells to the initialization facts for the variables in scope.
+
 :::readable MojoGrimoire.Soundness.scalarBinding MojoGrimoire.Soundness.ScalarCell MojoGrimoire.Soundness.ScalarFrame (fingerprint := "484940389209107713")
-The environment lists owned root bindings in the same order as the checker lists its locals. Their names and addresses are distinct. A scalar cell holds a blank or a complete value. Definite initialization and definite emptiness each restrict what can be stored there.
+Owned bindings occur in scope order and have distinct names and addresses. Each scalar cell holds a blank or a complete value. Definite initialization and definite emptiness each restrict its contents.
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarFrame.lookup MojoGrimoire.Soundness.ScalarFrame.separate MojoGrimoire.Soundness.ScalarValue.valueAt MojoGrimoire.Soundness.ScalarFrame.agrees (fingerprint := "11161906127432910681")
-Looking up a live scalar local finds its own allocated root. A complete scalar value has its declared core type, so the scalar frame satisfies the general checker-to-store agreement at each live root.
+A live scalar name denotes its own allocated root. A complete scalar value has its declared type, so an initialized root agrees with the static type and initialization facts of its binding.
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarFrame.keep MojoGrimoire.Soundness.ScalarFrame.allocated MojoGrimoire.Soundness.ScalarFrame.push MojoGrimoire.Soundness.ScalarFrame.declare (fingerprint := "10524859774154568669")
