@@ -167,6 +167,16 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.ElaborationStorage "Storage checks after elaboration" MojoSpec.Check.ElaborationStorage (level := 2)}
 
+{includeReadable "." MojoGrimoire.Check.ElaborationBodies "Corresponding declarations" MojoSpec.Check.ElaborationBodies (level := 2)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationTypes "Type validity and missing returns" MojoSpec.Check.ElaborationTypes (level := 2)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationFlow "Ownership validity in declaration order" MojoSpec.Check.ElaborationFlow (level := 2)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationFoldedBodies "Validation of folded conditions" MojoSpec.Check.ElaborationFoldedBodies (level := 2)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationValidation "From valid bodies to a valid explicit program" MojoSpec.Check.ElaborationValidation (level := 2)}
+
 # Destruction of values
 
 Mojo destroys each value as soon as possible, right after its last use.
