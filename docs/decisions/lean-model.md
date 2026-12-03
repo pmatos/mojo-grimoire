@@ -5,9 +5,12 @@ organised.
 
 ## The package
 
-`lean/` is one Lake package with no dependencies, pinned to Lean 4.36.0 in
-`lean/lean-toolchain` (ADR-2026-11-15-1905). It has five libraries and an
-executable:
+`lean/` is one Lake package, pinned to Lean 4.36.0 in `lean/lean-toolchain`,
+whose one dependency is Plausible at the tag `v4.36.0`
+(ADR-2026-11-15-1905). The human ruled Plausible in on 2026-11-26 (#294),
+for the generators of programs and the property tests. The model,
+`MojoGrimoire`, imports it nowhere, so the spec renders no part of it. It
+has six libraries and an executable:
 
 - `MojoGrimoire`, the model;
 - `MojoGrimoireTest`, its tests, whose root imports every module of `lean/`;
@@ -18,6 +21,10 @@ executable:
   Lake traces, so that a new or changed program reruns its one module. The
   `lean-build` hook runs on a change to such a program too.
   `MojoGrimoireTest` imports it and the axiom check names it as a root;
+- `MojoGrimoireGen`, the generators of Mojo programs on Plausible (#493):
+  today the scalar fragment, `MojoGrimoireGen.Scalar`. A generator is
+  deterministic in its seed and its size. `MojoGrimoireTest` imports it
+  and the axiom check names it as a root;
 - the executable `mojo-grimoire`, whose root is the one module
   `MojoGrimoireCli` (#23). It holds only the top-level `main`, which calls
   `MojoGrimoire.Driver.main`. It is outside `MojoGrimoire` because the spec
@@ -43,6 +50,22 @@ on every program of `tests/conformance` and `tests/sweep` that the parser
 reads, in every build. Constructs that only elaboration inserts are outside
 its domain (`Program.printable`). `mojo-grimoire --print FILE` prints a file
 back, to show how the model reads it.
+
+## Property tests on generated programs
+
+`MojoGrimoireTest.Gen.Scalar` checks, in every build, 300 programs of the
+scalar fragment generated from the seeds 0 to 299 (#294): each comes back
+from its printed text, is in the fragment after inference, is accepted,
+is still accepted after elaboration (the statement of #38), never gets
+stuck and finishes, and prints what a naive reference evaluator
+(`MojoGrimoireTest.Gen.Reference`) prints. The reference evaluator shares
+no code with the model's execution: it wraps through Lean's `Int64` and
+derives `//` from truncating division. A failure names its seed and prints
+its program. Fixed seeds keep CI deterministic; the generator's own run on
+other seeds is the fuzzer's job (#493).
+
+Rejected: Plausible's `#test` with fresh random seeds in the build, which
+would make CI flaky and a failure hard to reproduce.
 
 Rejected: printing the program after inference. Inference rewrites forms
 such as `x += 1` and inserts calls of methods that no program writes, so
