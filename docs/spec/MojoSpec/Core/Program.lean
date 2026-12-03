@@ -16,6 +16,14 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "15648912156080050111")
 :::
 
+The declarations of the core calculus: functions, structs and programs.
+
+A struct declares its fields, whether its values can be copied, and its
+lifecycle methods. Every struct can be moved: Mojo synthesizes a move
+initializer for a struct that declares no conformance, and the core
+calculus has no immovable struct. Copy and move initializers are always
+the synthesized ones.
+
 :::readable MojoGrimoire.Core.Param (fingerprint := "15254264730588750988")
 *Definition: parameters.* A parameter $`c~x : t` has a convention $`c`, a
 name $`x` and a type $`t`.
@@ -63,9 +71,9 @@ a move initializer for a struct that declares no conformance.
   $`\mathsf{\_\_deinit\_\_}(\mathsf{deinit}~\mathsf{self})`;
 * its other methods;
 * the initializers it declares before the last, which nothing calls: two
-  initializers are overloads, outside the subset (#417), or a pair the
-  compiler rejects; only the check for a repeat of the synthesized
-  initializer reads them (#449).
+  initializers are overloads, outside the subset, or an invalid pair;
+  only the check for a repeat of the synthesized initializer reads
+  them.
 
 Copy and move initializers are always the ones Mojo synthesizes.
 :::
@@ -90,14 +98,14 @@ struct  \mathsf{struct}~i~m^*
 
 A member of a struct is its $`i`-th field, its initializer, its destructor
 or its $`i`-th other method. A declaration of a program is its $`i`-th
-function, or its $`i`-th struct with the order of its members. The
-compiler reports some errors in the order of the source (#96).
+function, or its $`i`-th struct with the order of its members. Some
+errors of a program are reported in the order of the source.
 :::
 
 :::readable MojoGrimoire.Core.Program (fingerprint := "1897037947152094274")
 *Definition: programs.* A program is a list of structs and a list of
-functions, with the order of its declarations in the source, which the
-parser records and which is empty in a program built otherwise. It runs
+functions, with the order of its declarations in the source, which is
+empty for a program that has no source. It runs
 by calling the function $`\mathsf{main}`. Two programs are equal when
 their structs, functions and order of declarations are.
 :::
@@ -111,7 +119,7 @@ initializer has an entry when it replaces an earlier one.
 
 A complete recorded order preserves the positions the program supplied.
 A missing, repeated or out-of-range entry anywhere selects the full
-default order for all declarations (#458). This order visits the structs
+default order for all declarations. This order visits the structs
 and then the functions, with each struct's fields, initializer,
 destructor and methods in that order. An empty order uses the same
 default. A program with one function and no structs therefore always

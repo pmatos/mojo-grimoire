@@ -10,6 +10,8 @@ open MojoSpecSite
 :::moduleDocs (fingerprint := "10712011780416949141")
 :::
 
+Execution may change the store and consume fuel. A successful nested operation returns the stack levels reserved for it.
+
 :::readable MojoGrimoire.Soundness.ExecResult MojoGrimoire.Soundness.Executes MojoGrimoire.Soundness.Executes.run (fingerprint := "11424822120424006178")
 A computation that finishes restores the starting stack depth and satisfies its postcondition on the result and final store. Reaching the fuel or stack limit may stop it at an earlier step. This applies at every starting depth, including the actual depth of the input machine.
 :::

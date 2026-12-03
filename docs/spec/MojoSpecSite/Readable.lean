@@ -5,7 +5,8 @@ The readable layer of the spec (ADR-2026-11-15-2030). A section that moves
 to it is rendered from two sources: the Lean module in `lean/`, and a Verso
 document in `docs/spec/MojoSpec/` that holds one readable block per
 declaration of the module: prose for a newcomer, with notation in KaTeX.
-The module's own prose shows as before. Each declaration's Lean, its doc
+The module's own `/-! -/` docs do not show: they document the
+implementation. Each declaration's Lean, its doc
 comment, its statement and its proof, shows hidden in an HTML `<details>`
 right under its readable block, with the code that defines nothing placed
 by `leanOwners`.
@@ -204,7 +205,9 @@ def leanOwners (items : Array ModuleItem') : Array (Option Nat) := Id.run do
 The section of the Lean module `mod`, titled `title`, with each declaration
 shown by its readable block from `readable`, and its Lean hidden under it.
 
-The module's own prose shows where it stands in the module. A readable
+The module's own `/-! -/` docs document the implementation, not the
+language, and do not show; the prose of the section is in `readable`
+(`docs/decisions/spec.md#module-docs-and-every-module`). A readable
 block stands where the first declaration it explains stands. Its hidden Lean
 holds each declaration it explains, with the code around it that defines
 nothing, as `leanOwners` places it, so no line of the module is left out.
@@ -230,30 +233,10 @@ partial def readablePage (mod : LitMod) (title : Array (Inline Manual)) (titleSt
     | some j => leanOf := leanOf.modify j (· ++ code)
     | none => unowned := unowned ++ code
   let mut errors : Array String := #[]
-  let mut stack : Array (Part Manual) := #[]
   let mut p : Part Manual := {title, titleString, metadata := none, content := intro, subParts := #[]}
   let mut emitted := Array.replicate entries.size false
   for h : i in [0:items.size] do
     let item := items[i]
-    for c in item.code do
-      match c with
-      | .modDoc doc =>
-        for b in doc.text do
-          p := pushBlock p (loadBlock b)
-        for (lvl, sec) in doc.sections do
-          if lvl > stack.size then
-            stack := stack.push p
-            p := loadPart sec
-          else
-            while h : lvl < stack.size do
-              let p' := stack.back
-              stack := stack.pop
-              p := pushPart p' p
-            stack := stack.push p
-            p := loadPart sec
-      | .markdownModDoc .. =>
-        errors := errors.push s!"{mod.name}: Markdown module docs cannot be shown in a readable section"
-      | _ => pure ()
     unless item.defines.isEmpty do
       match owner item with
       | none => errors := errors.push s!"{mod.name}: no readable block explains {item.defines}"
@@ -271,10 +254,6 @@ partial def readablePage (mod : LitMod) (title : Array (Inline Manual)) (titleSt
   for h : e in [0:entries.size] do
     unless emitted[e]! do
       errors := errors.push s!"{mod.name}: the readable block for {entries[e].1} explains nothing it defines"
-  while h : stack.size > 0 do
-    let p' := stack.back
-    stack := stack.pop
-    p := pushPart p' p
   for e in errors do
     p := pushBlock p (.other (Block.readableError e) #[])
   return VersoDoc.mk (fun _ => p) "{}"
