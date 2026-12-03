@@ -80,7 +80,8 @@ and makes it smaller.
 
 `MojoGrimoireTest.Gen.Reject` checks the rejected mutations of 40 of
 those programs (#503): each reads back from its text and is rejected with
-the class it is for.
+the class it is for. `MojoGrimoireTest.Gen.Variants` checks that the
+variants of 40 programs (#504) are defined with their program's outcome.
 
 Rejected: Plausible's `#test` with fresh random seeds in the build, which
 would make CI flaky and a failure hard to reproduce.

@@ -56,6 +56,12 @@ class Differ(unittest.TestCase):
     def test_options(self):
         opts = options(["--mojo", "m", "--seed", "3", "--count", "2", "--rejected"])
         self.assertEqual((opts["seed"], opts["count"], opts["rejected"]), (3, 2, True))
+        self.assertFalse(opts["variants"])
+        self.assertTrue(
+            options(["--mojo", "m", "--seed", "3", "--count", "2", "--variants"])[
+                "variants"
+            ]
+        )
         self.assertEqual((opts["fragment"], opts["jobs"]), ("full", 4))
         for bad in (["--seed", "3", "--count", "2"], ["--mojo", "m", "--seed", "x"]):
             with self.assertRaises(ValueError):

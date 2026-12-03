@@ -89,6 +89,21 @@ programs, each read back from its text and rejected with its class, and
 `scripts/test_conformance.py` checks that every class of the patterns has
 a mutation.
 
+## Variants
+
+`MojoGrimoireGen.Variants` makes programs that the model shows equivalent
+to a generated one, with the same outcome, so that the compiler must agree
+on all of them (#504). Deletions follow equivalence modulo inputs (Le,
+Afshari and Su, PLDI 2014): a step of the shrinker that leaves the outcome
+alone. EMI deletes the statements that a run never executes; the model's
+run decides instead, which takes in those and others whose effect never
+shows. Rewrites swap two statements of a block, compute an expression or
+one of its operands first into a temporary, which splits it, and replace
+a call in `main` of a function that returns nothing by its body. These
+move last uses, and so destruction, which targets the compiler's
+ownership pass. Every build checks the variants of 40 programs, and that
+each kind is made.
+
 ## Defined programs and shrinking
 
 A program is defined, `MojoGrimoireGen.defined`, when its printed text reads
@@ -108,15 +123,16 @@ behaviour the compiler may choose, the trap that C-Reduce describes.
 
 `mojo-grimoire`, built by `scripts/build-lean.sh`:
 
-- `generate [--fragment F] [--verbose] [--rejected] --seed S --count N
-  --out DIR` writes the programs of the seeds `S` to `S + N - 1` of the fragment
+- `generate [--fragment F] [--verbose] [--rejected] [--variants] --seed S
+  --count N --out DIR` writes the programs of the seeds `S` to `S + N - 1` of the fragment
   `F`, `full` (the default) or `scalar`, as `DIR/F_SEED.mojo`, each with
   the outcome that the model predicts in `DIR/F_SEED.json`, in the format
   that
   `scripts/conformance.py` records, the model's class and run-time error
   names in place of the compiler's diagnostic. With `--rejected` it writes
   instead each seed's rejected programs, `DIR/CLASS_SEED.mojo`, one for
-  each class. It exits with 1 when a seed gave no defined program, or a
+  each class, and with `--variants` each program's variants beside it,
+  `DIR/F_SEED_KIND_I.mojo`. It exits with 1 when a seed gave no defined program, or a
   mutation was not rejected with its class.
 - `shrink FILE --out DIR` writes the defined programs one step smaller than
   `FILE`, as `DIR/0000.mojo`, `DIR/0001.mojo`, …, in the shrinker's order,
@@ -126,7 +142,8 @@ behaviour the compiler may choose, the trap that C-Reduce describes.
 ## The differential run
 
 `scripts/conformance.py differ --mojo WRAPPER --seed S --count N`, with
-`--fragment`, `--rejected`, `--jobs J` and `--out DIR` as options, runs
+`--fragment`, `--rejected`, `--variants`, `--jobs J` and `--out DIR` as
+options, runs
 where the compiler is installed (#292); no CI job runs it. The model's
 executable writes the programs of the seeds, or their rejected mutations,
 each with the model's outcome. The compiler builds each at the default
