@@ -1,0 +1,236 @@
+import VersoManual
+
+open Verso.Genre Manual
+
+/-!
+The known gaps of Appendix A: the parts of Mojo that the specification does
+not define yet (`docs/decisions/spec.md#appendix-a`). A PR that covers a gap
+removes its entry; a PR that finds one adds it.
+-/
+
+#doc (Manual) "Known gaps" =>
+%%%
+tag := "known-gaps"
+%%%
+
+A known gap is a part of Mojo that this specification does not define yet.
+Mojo programs that use one are outside the subset that the specification
+covers. Some of them the specification marks as outside the subset (the
+section "What the subset leaves out"); others it rejects with an error
+class, although the compiler accepts them. Each gap below is tracked by an
+issue of mojo-grimoire, which the entry links.
+
+# Whole parts of the language
+
+These parts of Mojo have no syntax in the specification at all. A program
+that uses one is a syntax error here.
+
+- Numeric types other than `Int` and `Bool`: `Float64` and the other
+  floating-point types, `UInt` and the sized integers, and `SIMD` vectors.
+- The operators `/`, `**`, `&`, `|`, `^`, `~`, `<<`, `>>`, `is` and `in`.
+- Strings as values: the type `String`, string literals anywhere but as
+  arguments of `print`, and string methods
+  ([#238](https://github.com/pmatos/mojo-grimoire/issues/238),
+  [#243](https://github.com/pmatos/mojo-grimoire/issues/243)).
+- Tuples, `Optional`, `Dict`, `Set`, `Span`, pointers and the rest of the
+  standard library's types, and the methods of `List` other than `append`,
+  `pop` and `copy`
+  ([#427](https://github.com/pmatos/mojo-grimoire/issues/427),
+  [#436](https://github.com/pmatos/mojo-grimoire/issues/436)).
+- `for` loops, `break` and `continue`
+  ([#276](https://github.com/pmatos/mojo-grimoire/issues/276)), and the
+  statements `with`, `match`, `del` and `assert`.
+- Errors: `raises`, `raise`, `try`, `except` and `finally`.
+- Traits as declarations, parametric functions and structs (`[T: Trait]`),
+  compile-time parameters, `comptime` and `@parameter`. A struct's
+  conformances are read only for its copying mode.
+- Functions as values, closures and nested functions
+  ([#418](https://github.com/pmatos/mojo-grimoire/issues/418)), and
+  overloaded functions and methods
+  ([#417](https://github.com/pmatos/mojo-grimoire/issues/417)).
+- Keyword arguments and default values of parameters
+  ([#352](https://github.com/pmatos/mojo-grimoire/issues/352)), and
+  variadic parameters.
+- Modules and packages: `import` and `from … import`.
+
+# Constructs outside the subset
+
+The specification recognizes these constructs and marks a program that
+holds one as outside the subset, without rejecting it.
+
+```
+def main():
+    var r = range(3)        # range outside List[T](…)
+    var s = "hello"         # a string literal outside print
+    var i = 0
+    while True:
+        if i > 2:
+            break           # break and continue
+        i += 1
+```
+
+- A string literal anywhere but as an argument of `print`
+  ([#238](https://github.com/pmatos/mojo-grimoire/issues/238)).
+- A call of `range` anywhere but as the one argument of `List[T](…)`
+  ([#239](https://github.com/pmatos/mojo-grimoire/issues/239)).
+- `break` and `continue`
+  ([#276](https://github.com/pmatos/mojo-grimoire/issues/276)).
+- A function used as a value
+  ([#418](https://github.com/pmatos/mojo-grimoire/issues/418)).
+- Two functions, or two methods of one struct, that Mojo takes as overloads
+  ([#417](https://github.com/pmatos/mojo-grimoire/issues/417)).
+
+# Constructs the specification rejects
+
+The compiler accepts each program below, and the specification rejects it,
+because it does not define the construct yet.
+
+## Methods that traits supply
+
+```
+struct T(Sized, Movable):
+    var a: Int
+    def __init__(out self):
+        self.a = 2
+    def __len__(self) -> Int:
+        return self.a
+
+def main():
+    var t = T()
+    print(len(t))
+```
+
+The compiler calls `__len__` and prints `2`; the specification rejects the
+program with `noMatchingInit`, since it does not read the conformance to
+`Sized` ([#230](https://github.com/pmatos/mojo-grimoire/issues/230)). The
+same holds for the comparison methods that `Equatable` and `Comparable`
+supply ([#194](https://github.com/pmatos/mojo-grimoire/issues/194)), and
+for the rules of `TrivialRegisterPassable` beyond copying
+([#217](https://github.com/pmatos/mojo-grimoire/issues/217)). A
+conformance to a trait that does not exist is accepted, where the compiler
+reports `unknownVariable`
+([#435](https://github.com/pmatos/mojo-grimoire/issues/435)).
+
+## A hand-written copy initializer
+
+With `Res` a `Movable` struct with one field `id`:
+
+```
+@fieldwise_init
+struct S(Copyable):
+    var r: Res
+    def __init__(out self, *, copy: Self):
+        print("copying")
+        self.r = Res(copy.r.id)
+```
+
+The compiler calls the initializer for `s.copy()`, and prints `copying`.
+The specification does not define a keyword-only parameter
+([#184](https://github.com/pmatos/mojo-grimoire/issues/184)).
+`__copyinit__` and `__moveinit__` that return a value are not covered
+either ([#447](https://github.com/pmatos/mojo-grimoire/issues/447)), nor a
+method named `__del__`, the older name of `__deinit__`
+([#364](https://github.com/pmatos/mojo-grimoire/issues/364)).
+
+## None as a value
+
+```
+def main():
+    var u = None
+    var a = print(2)
+```
+
+The compiler accepts `None` written as an expression, as the type of a
+parameter or of a field, and a call of `print` used as a value of type
+`None`. The specification accepts `None` only as the value of a call that
+returns nothing ([#183](https://github.com/pmatos/mojo-grimoire/issues/183),
+[#442](https://github.com/pmatos/mojo-grimoire/issues/442)).
+
+## An out parameter of a free function
+
+```
+def mk(out r: Int):
+    r = 5
+
+def main():
+    print(mk())
+```
+
+The compiler prints `5`; the specification rejects the program with
+`invalidConvention`, since it allows `out` only on the `self` of
+`__init__` ([#448](https://github.com/pmatos/mojo-grimoire/issues/448)).
+
+## Operators on lists, and methods called by name
+
+```
+def main():
+    var xs: List[Int] = [5, 6]
+    xs *= 2
+    var a = [1]
+    var b = [2]
+    print(len(xs), a.__lt__(b))
+```
+
+The compiler repeats and concatenates lists with `*` and `+`, and lets a
+program call an array's comparison methods by name; the specification has
+neither ([#188](https://github.com/pmatos/mojo-grimoire/issues/188),
+[#236](https://github.com/pmatos/mojo-grimoire/issues/236)). It does not
+call a method through its struct's name, as in `M.same(m)`, either
+([#387](https://github.com/pmatos/mojo-grimoire/issues/387)).
+
+## Fields and methods of values that are not places
+
+With `T` a struct with a field `n` and a method `__neg__(self) -> Self`:
+
+```
+def main():
+    var t = T(1)
+    print((-t).n)
+```
+
+The compiler reads a field or calls a method of any value, such as the
+result of an operator or of a call that returns a value. The specification
+reads them only on a place or on a call that returns a reference
+([#206](https://github.com/pmatos/mojo-grimoire/issues/206)), and only a
+place through a struct's subscript getter and setter as far as the section
+on subscripts says ([#198](https://github.com/pmatos/mojo-grimoire/issues/198)).
+
+## References bound to values and to moved places
+
+```
+def mk() -> List[Int]:
+    return [1, 2]
+
+def main():
+    ref r = mk()
+    r.append(3)
+    print(r)
+```
+
+The compiler binds `ref r = e` to a temporary when `e` is a value, to `a`
+for `ref r = a^`, and to a place whose value was moved away; the
+specification binds a reference only to an initialized place or to a call
+that returns a reference
+([#124](https://github.com/pmatos/mojo-grimoire/issues/124),
+[#102](https://github.com/pmatos/mojo-grimoire/issues/102),
+[#132](https://github.com/pmatos/mojo-grimoire/issues/132)).
+
+## Names the compiler reads in context
+
+```
+def main():
+    var mut = 3
+    _: Int = 4
+    print(mut)
+```
+
+The compiler reads `mut`, `out`, `deinit` and `raises` as names outside a
+convention, and accepts an annotated discard `_: T = e`; the specification
+reserves the four words and has no annotated discard
+([#78](https://github.com/pmatos/mojo-grimoire/issues/78),
+[#401](https://github.com/pmatos/mojo-grimoire/issues/401)). It reads `_`
+as a variable, where the compiler reads it as a discard pattern
+([#399](https://github.com/pmatos/mojo-grimoire/issues/399)), and it
+always reads `Int`, `Bool`, `None`, `List` and `Array` as the builtin
+types, even when the program declares a struct of that name
+([#452](https://github.com/pmatos/mojo-grimoire/issues/452)).
