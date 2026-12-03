@@ -44,17 +44,17 @@ import MojoSpec.Interp.Args
 import MojoSpec.Interp.Eval
 import MojoSpec.Interp.Run
 import MojoSpec.Soundness.Statement
-import MojoSpec.Soundness.Source
 import MojoSpec.Soundness.Frame
 import MojoSpec.Soundness.ScalarOperators
 import MojoSpec.Soundness.ScalarElab
 import MojoSpec.Soundness.ScalarRead
+import MojoSpec.Soundness.ScalarCheck
+import MojoSpec.Soundness.ScalarTyping
+import MojoSpec.Soundness.Source
 import MojoSpec.Soundness.ReadOnly
 import MojoSpec.Soundness.ScalarOperand
 import MojoSpec.Soundness.ScalarLogic
 import MojoSpec.Soundness.ScalarEval
-import MojoSpec.Soundness.ScalarCheck
-import MojoSpec.Soundness.ScalarTyping
 import MojoSpec.Soundness.ScalarWeaker
 import MojoSpec.Soundness.ScalarJoin
 import MojoSpec.Soundness.ScalarScope
@@ -98,7 +98,6 @@ import MojoSpec.Parse.Compared
 import MojoSpec.Parse.InferExpr
 import MojoSpec.Parse.Infer
 import MojoSpec.Parse.Subset
-import MojoSpec.Driver.Main
 
 /-!
 The readable documents that `MojoSpec.lean` renders with `{includeReadable}`,

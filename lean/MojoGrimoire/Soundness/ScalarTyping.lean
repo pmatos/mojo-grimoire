@@ -2,10 +2,10 @@ import MojoGrimoire.Soundness.Frame
 import MojoGrimoire.Soundness.ScalarOperators
 
 /-!
-The expression typing facts that the scalar soundness proof extracts
-from the successful type and flow checks. Their variable rule uses the same lookup
-and initialization predicate as the executable checker. The operator
-rules use its unary and binary type functions.
+The scalar expression typing rules describe the operand and result types
+used in the soundness proof. The variable rule uses the executable
+checker’s lookup and initialization predicate. The operator rules use
+its unary and binary type functions.
 -/
 
 namespace MojoGrimoire.Soundness

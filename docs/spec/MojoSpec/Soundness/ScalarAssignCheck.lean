@@ -10,8 +10,10 @@ open MojoSpecSite
 :::moduleDocs (fingerprint := "9175506682368721366")
 :::
 
+Assigning to a scalar variable replaces its whole value and makes the destination definitely initialized.
+
 :::readable MojoGrimoire.Soundness.ScalarAssign.forIn_yield MojoGrimoire.Soundness.ScalarAssign.invalidatedBy_owned MojoGrimoire.Soundness.ScalarAssign.recordOwned (fingerprint := "4828844477730885140")
-Writing a whole variable in a frame of owned scalars records one change at its root. The scan for invalidated aliases preserves its accumulator at each owned binding, so the existing invalidation lists are preserved.
+Writing a scalar root records one change at that root. In a frame of owned scalars, the sets of invalidated references are preserved.
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarAssign.wholeFilter MojoGrimoire.Soundness.ScalarAssign.wholeInit MojoGrimoire.Soundness.ScalarAssign.wholeHeld (fingerprint := "322519734158445385")
@@ -23,9 +25,9 @@ A successful assignment checks the right operand at the existing variable's type
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarAssign.assignedSource (fingerprint := "4855402366679290069")
-The checker replaces its first binding for the destination with a filled binding of the same name, type and access. It appends the whole-place write to the change history and preserves the remaining checker state.
+Assignment fills the innermost matching binding while preserving its name, type and access mode. The root write is appended to the change history. All other validation facts are preserved.
 :::
 
 :::readable MojoGrimoire.Soundness.checkedScalarAssign (fingerprint := "3325083654631361504")
-Under an agreeing scalar frame, an accepted assignment writes a value of the destination's declared type or exhausts a budget. The flow certificate records the write at that name. Checking preserves the current phase and reachability.
+In a frame that agrees with the store, a valid assignment writes a value of the declared type or exhausts a budget. Its effect identifies the destination. The current phase and reachability are preserved.
 :::
