@@ -17,46 +17,45 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::
 
 The methods that operators and calls need, and the two errors found from
-the types of their operands alone (#88, #176).
+the types of their operands alone.
 
 Mojo's operators are methods of their operand's type: `a + b` calls
 `a.__add__(b)`, `-a` calls `a.__neg__()`, and `not a`, `a and b` and
 `a or b` call `__bool__` on each operand. A type that lacks the method
-is the compiler's error "'T' does not implement the '__X__' method",
+is Mojo's error "'T' does not implement the '__X__' method",
 `missingMethod`: a `Bool` has no arithmetic and no negation, a list no
 `-`, `//`, `%`, ordering or negation, an array no arithmetic, negation
 or `__bool__`, a struct only the methods it declares, and `None` none.
 The methods that a trait such as `Equatable` supplies are not yet
-modelled (#194). A variable that is called is such a value too: its type
+modelled. A variable that is called is such a value too: its type
 lacks `__call__`; so is a field called as a method, `p.m(…)`, when the
-receiver's struct has no method `m` (#196). Inside its scope a variable, or a parameter, hides a
+receiver's struct has no method `m`. Inside its scope a variable, or a parameter, hides a
 function, `len`, `range`, `print` or a struct of the same name in a call,
-and a type of its name in a type (`valueAsType`, #193). An operator or a call whose
+and a type of its name in a type (`valueAsType`). An operator or a call whose
 operand is a struct that declares the method is a call of the method,
-which inference makes (`MojoGrimoire.Parse.Dispatch`, #191): it reaches
-the checker as any other call, a method that a struct lacks only for
+which inference makes (`MojoGrimoire.Parse.Dispatch`): it reaches
+validation as any other call, a method that a struct lacks only for
 `p += e`. Such a call of `__iadd__` needs a receiver that may change
 (`requireInPlace`).
 
 An integer literal, and an expression made only of them and of
 arithmetic (`intLiteral`), has the type `IntLiteral`, whose operators have
-several overloads: a right operand that is no `Int` fits none, and the
-compiler reports only that, `noMatchingMethod`. So does an index of a
+several overloads: a right operand that is no `Int` fits none, and Mojo reports only that, `noMatchingMethod`. So does an index of a
 list or an array that is no `Int`, and any misfit of a list's `pop`,
 whose overloads also differ. An index of an `Int` has one overload, and
 its misfit stays a type mismatch.
 
-The compiler types every operand before it looks up the method, and
-reads them only in a later pass. So the checker finds a missing method
+Mojo types every operand before it looks up the method, and
+reads them only in a later pass. So validation finds a missing method
 from the operands' types (`operandTy`) before it reads them; the operands
 are then typed, so that an error inside one comes first (`rejectAfter`).
 It finds it again once the operands are read, from their checked types,
 when their form did not give one. A misfit of the built-in `len` is found
 the same way (`lenCall`), and a wrong number of its arguments once they
-are typed (#190). A misfit of a method's overload set is found as
+are typed. A misfit of a method's overload set is found as
 an ordinary call finds its misfit; the type phase finds it before the
 flow phase reads the argument, so an uninitialized argument of the wrong
-type is its misfit first, as the compiler reports it (#96 part 4).
+type is its misfit first, as Mojo reports it.
 
 The comparisons of arrays and lists, and the operands they read by
 reference, are `MojoGrimoire.Check.Compare`'s.
@@ -81,7 +80,7 @@ calls need, an $`\mathsf{Int}` has every one but `__call__`. A
 $`\mathsf{Bool}` has the comparisons and `__bool__`, and no arithmetic
 or negation. A list has `__add__`, `__mul__`, `__eq__`, `__ne__` and
 `__bool__`. An array has the comparisons only. A struct has the methods
-it declares; those its traits supply are not yet modelled (#194). `None`
+it declares; those its traits supply are not yet modelled. `None`
 has none, nor has $`?`. A string literal, which is only printed, is
 taken to have them all: the model claims nothing of it.
 :::
@@ -102,8 +101,8 @@ operand is found, without checking or reading it, from its form: a
 literal's, a place's type, the result of the function, struct or method
 it calls, an $`\mathsf{Int}` for the built-in `len` that nothing hides,
 the result of its operator, or, for $`\mathsf{and}` and $`\mathsf{or}`
-on operands whose forms give the same struct type (#191), $`\mathsf{Int}`
-or list type (#187), that type, an
+on operands whose forms give the same struct type, $`\mathsf{Int}`
+or list type, that type, an
 array of its first element's type for a
 literal with no type expected each of whose elements' forms gives that
 type (one whose element's form gives none, or another type, is left to
@@ -117,7 +116,7 @@ lookup that fails: checking the operand then reports why.
 *Rule: a method that an operand's type lacks.* An operand whose type is
 known and lacks the method $`m` is `missingMethod` of that type and
 $`m`. A unary operator's misfit is that its operand's type lacks the
-operator's method (#176); a binary operator's is `binaryMisfit`'s, with
+operator's method; a binary operator's is `binaryMisfit`'s, with
 the comparisons of arrays and lists
 (`MojoGrimoire.Check.Compare`).
 :::
@@ -127,8 +126,8 @@ the comparisons of arrays and lists
 $`\mathsf{Int}`, a SIMD vector of width 1, and gives an $`\mathsf{Int}`.
 A string is left to the check of a string outside `print`. Any other type,
 a $`\mathsf{Bool}`, `None` or a struct, fits none of its overloads:
-`noMatchingInit` of that type (#190). The model ignores a struct's
-`Sized` conformance, which the compiler accepts (#230). The misfit is
+`noMatchingInit` of that type. The model ignores a struct's
+`Sized` conformance, which Mojo accepts. The misfit is
 found from the argument's form once the arguments are typed, so that an
 error inside one comes first, and again from its checked type once it is
 read. Any other number of arguments is `noMatchingInit` of $`?`, once
@@ -147,23 +146,22 @@ checked last (`callOrder`). The receiver and the arguments are
 checked with the fit
 `overload m` when the method has several overloads, `pop` of a list, so
 that every misfit, a wrong number of arguments or a receiver that may not
-change included, is `noMatchingMethod` (#88, #169), and as an ordinary
+change included, is `noMatchingMethod`, and as an ordinary
 call otherwise. The
 receiver and the arguments are checked again once all are read, and so
-is what a literal argument reads late (`recheckLiterals`, #282); the
+is what a literal argument reads late (`recheckLiterals`); the
 places the call changes are changed, and the call gives its result.
 Before all of it, an operator method of a struct that takes another
 number of operands than its operator is `arityMismatch`
-(`operatorMisfit`), as the compiler resolves the method's signature
-before it types the arguments (#231).
+(`operatorMisfit`), as Mojo resolves the method's signature
+before it types the arguments.
 :::
 
 :::readable MojoGrimoire.Check.structMisfit (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit) (fingerprint := "4163078531837823400")
 *Definition: an operator method of the wrong count.* The method $`m` of
 a value of a struct type is an operator method that takes another number
 of operands, `self` among them, than its operator (`operatorMisfit`):
-the error the compiler reports as it resolves the method's signature
-(#231). A value of any other type has none.
+the error Mojo reports as it resolves the method's signature. A value of any other type has none.
 :::
 
 :::readable MojoGrimoire.Check.methodUnaryTy (fingerprint := "6884001699509052932")
@@ -171,38 +169,36 @@ the error the compiler reports as it resolves the method's signature
 method that the operand's type lacks is `missingMethod`; otherwise the
 result is `unaryTy`'s. $`\mathsf{not}` on a struct's `__bool__` call
 that inference made takes only a $`\mathsf{Bool}`: on any other result
-the compiler applies its `__invert__`, which the model does not give
-yet, so it is `typeMismatch` (#420).
+Mojo applies its `__invert__`, which the model does not give
+yet, so it is `typeMismatch`.
 :::
 
 :::readable MojoGrimoire.Check.rejectAfter MojoGrimoire.Check.rejectMisfit (fingerprint := "15010750981306176417")
 *Rule: an error found from types.* An error found from the types of
 operands, before they are read, is reported once the operands are typed
-in the type phase (`inTypePhase`): an error inside an operand, which the
-compiler finds as it types it, comes first, and an error of a later
+in the type phase (`inTypePhase`): an error inside an operand, which Mojo finds as it types it, comes first, and an error of a later
 phase, such as a read of an uninitialized value, comes after it.
 :::
 
 :::readable MojoGrimoire.Check.typedFirst MojoGrimoire.Check.throughGetter (fingerprint := "13884700146837457187")
 *Rule: typing first.* When a check fails with an error of the type
-phase, what the compiler types before it is typed first, in the type
+phase, what Mojo types before it is typed first, in the type
 phase, and an error found there comes first (`typedFirst`); an error of
 a later phase comes only once the type phase has passed it. A place that
 goes through a subscript of a struct that declares `__getitem__` or
 `__setitem__` has no type here, since the model types such a subscript
-only through the call that inference makes of it (#198), and is left to
+only through the call that inference makes of it, and is left to
 the checks that report its error (`throughGetter`).
 :::
 
 :::readable MojoGrimoire.Check.callOrder MojoGrimoire.Check.arityMisfit (fingerprint := "3623084511445525448")
-*Rule: the order inside a call.* The compiler reports a call's errors in
-this order (#89, #96 part 9): each argument's own expression, in full,
+*Rule: the order inside a call.* Mojo reports a call's errors in
+this order: each argument's own expression, in full,
 left to right, the errors of a call nested in it included; the number of
 arguments; each argument's type and mutability, left to right, the
 receiver of a method first; the implicit copies; and the exclusivity of
 the arguments passed by reference, whose locations are found before the
-arguments are checked. The
-checker checks the arguments in one pass and puts its errors in that
+arguments are checked. Validation checks the arguments in one pass and puts its errors in that
 order where they meet. When the check fails with an error of the type
 phase, the arguments' own expressions are typed first, and an error
 inside one comes first. A wrong number of arguments comes before any
@@ -215,8 +211,8 @@ first.
 :::readable MojoGrimoire.Check.rejectNoneCopy (fingerprint := "15599202572189854255")
 *Rule: no copy of `None`.* $`p.\mathsf{copy}()` with $`p` of type
 $`\mathsf{None}` is an unknown attribute: `None` has no `.copy()`, and
-the compiler says that it has no attributes as it types the call, before
-it reads $`p` (#131). So $`p` is typed first, in the type phase; an
+Mojo says that it has no attributes as it types the call, before
+it reads $`p`. So $`p` is typed first, in the type phase; an
 error found while typing it is left to the checks that follow, and the
 state is restored.
 :::
@@ -227,9 +223,9 @@ parameter, its name is the variable, also before it is initialized: a
 call $`f(e^*)` where $`f` names one hides the function, `len`, `range`,
 `print` or the struct $`f`. A variable whose type has no `__call__` cannot be
 called: `missingMethod` of its type and `__call__`, once the arguments
-are typed, since the compiler types them first (#176). A variable whose
+are typed, since Mojo types them first. A variable whose
 struct type declares `__call__` never reaches this rule: inference makes
-the call one of the method (#191).
+the call one of the method.
 :::
 
 :::readable MojoGrimoire.Check.calledMethodSig (fingerprint := "821482626723423555")
@@ -237,8 +233,8 @@ the call one of the method (#191).
 the method $`m` of its receiver's type (`methodSig`). When the type has
 no such method but a field $`m`, the call is one of the field: when the
 field's type has no `__call__`, it is `missingMethod` of that type and
-`__call__`, once the arguments are typed, since the compiler finds the
-field and types them before it looks up `__call__` (#196). Otherwise the
+`__call__`, once the arguments are typed, since Mojo finds the
+field and types them before it looks up `__call__`. Otherwise the
 error of `methodSig` stands. A field whose struct type declares
 `__call__` never reaches this rule: inference makes the call one of the
 method, on the place $`p.m`.
@@ -251,5 +247,5 @@ $`p \mathrel{+}= e`, $`p \mathrel{-}= e` or $`p \mathrel{\times}= e`,
 needs a receiver $`p` that may change, once its indices are typed, before
 the method is looked up and its arguments checked, whatever the convention
 of the method's `self`:
-`immutablePlace` otherwise, as the compiler reports it (#191).
+`immutablePlace` otherwise, as Mojo reports it.
 :::
