@@ -202,6 +202,18 @@ with the compiler.
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarStore "Assignments to scalar storage" MojoSpec.Soundness.ScalarStore (level := 2)}
 
+{includeReadable "." MojoGrimoire.Soundness.CheckerReads "Reading a checker frame" MojoSpec.Soundness.CheckerReads (level := 2)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarCheckOperand "Inspecting scalar operand forms" MojoSpec.Soundness.ScalarCheckOperand (level := 2)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarUnaryCheck "Checking scalar variables and unary expressions" MojoSpec.Soundness.ScalarUnaryCheck (level := 2)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarBinaryOperands "Checking binary operands and their locations" MojoSpec.Soundness.ScalarBinaryOperands (level := 2)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarCheckExpr "Deriving scalar expression types from the flow checker" MojoSpec.Soundness.ScalarCheckExpr (level := 2)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarStmtExpr "Scalar expressions in statements" MojoSpec.Soundness.ScalarStmtExpr (level := 2)}
+
 # The parser
 
 The parser reads the text of a `.mojo` file into a program of the core

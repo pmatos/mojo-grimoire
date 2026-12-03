@@ -3,7 +3,6 @@ import MojoGrimoire.Soundness.ScalarRead
 import MojoGrimoire.Soundness.Frame
 import MojoGrimoire.Soundness.Statement
 import MojoGrimoire.Soundness.ScalarOperators
-import MojoGrimoire.Soundness.ScalarElab
 import MojoGrimoire.Soundness.ScalarCheck
 import MojoGrimoire.Soundness.ScalarTyping
 import MojoGrimoire.Soundness.ScalarWeaker
@@ -20,6 +19,13 @@ import MojoGrimoire.Soundness.ReadOnly
 import MojoGrimoire.Soundness.ScalarOperand
 import MojoGrimoire.Soundness.ScalarLogic
 import MojoGrimoire.Soundness.ScalarEval
+import MojoGrimoire.Soundness.CheckerReads
+import MojoGrimoire.Soundness.ScalarCheckOperand
+import MojoGrimoire.Soundness.ScalarUnaryCheck
+import MojoGrimoire.Soundness.ScalarBinaryOperands
+import MojoGrimoire.Soundness.ScalarCheckExpr
+import MojoGrimoire.Soundness.ScalarStmtExpr
+import MojoGrimoire.Soundness.ScalarElab
 import MojoGrimoire
 import MojoGrimoire.Check.Resolve
 import MojoGrimoireTest.Axioms
