@@ -260,4 +260,55 @@ private def popid (p : Place) : Expr := .method (.transferred p) "popid" []
    .print [.listInit .int [.call "range" [.place (.index (v "xs") (popid (v "i")))]]]],
   none⟩] } 1000 == .finished ["drop 1", "1", "drop 1", "[0, 1]"]
 
+-- An integer operand reads the indexed element after its index has consumed
+-- the only initialized field of its owner.
+#guard run { structs := [takingRes, pairDecl none], funs := [⟨"main", [], .noneType,
+  [.decl "p" (.struct "Pair") none, .assign (fld "p" "a") (.call "Res" [.int 1]),
+   .decl "xs" (.list .int) (some (.list (.list .int) [.int 4, .int 5])),
+   .decl "result" .int (some (.binary .add (.place (.index (v "xs") (popid (fld "p" "a")))) (.int 1))),
+   .print [use "result"]], none⟩] } 1000 == .finished ["drop 1", "6"]
+
+-- An integer setter loads its index after the right side. The reference
+-- may select either a named temporary or the local changed by the RHS.
+private def lateIntSetter (first : Bool) : Outcome :=
+  let pick : FunDecl := ⟨"pick", [⟨.ref, "a", .int⟩, ⟨.ref, "b", .int⟩, ⟨.read, "first", .bool⟩],
+    .int, [.ifElse (use "first") [.ret (some (use "a"))] [], .ret (some (use "b"))], some ["a", "b"]⟩
+  let zero : FunDecl := ⟨"zero", [⟨.mutable, "i", .int⟩], .int,
+    [.assign (v "i") (.int 0), .ret (some (.int 17))], none⟩
+  let i := Expr.call "pick" [.int 0, use "i", .bool first]
+  run { structs := [], funs := [pick, zero, ⟨"main", [], .noneType,
+    [.decl "x" .int (some (.int 1)), .decl "i" .int (some (.int 1)),
+     .assign (.index (v "x") i) (.call "zero" [use "i"]), .print [use "x"]], none⟩] } 1000
+
+#guard lateIntSetter false == .finished ["17"]
+#guard lateIntSetter true == .finished ["17"]
+
+-- When an index skips the consuming method, its receiver still dies
+-- before the next operand is evaluated. On the other path the method
+-- has already destroyed the receiver.
+private def shortIndex (k : Int) : Outcome :=
+  let idx := Expr.binary .or (use "k") (popid (v "r"))
+  let left := Expr.binary .add (.place (.index (v "xs") idx)) (.int 1)
+  let side : FunDecl := ⟨"side", [], .int, [say "side", .ret (some (.int 0))], none⟩
+  run { structs := [takingRes], funs := [side, ⟨"main", [], .noneType,
+    [.decl "k" .int (some (.int k)), newRes "r" 0, .decl "xs" (.list .int) (some (.list (.list .int) [.int 4, .int 5])),
+     .decl "result" .int (some (.binary .add left (.call "side" []))), .print [use "result"]],
+    none⟩] } 1000
+
+#guard shortIndex 1 == .finished ["drop 0", "side", "6"]
+#guard shortIndex 0 == .finished ["drop 0", "side", "5"]
+
+-- An index inside another index still releases its temporary before the
+-- outer operand is read and printed.
+private def nestedIndex : Program :=
+  let same : FunDecl := ⟨"same", [⟨.ref, "x", res⟩], res, [.ret (some (use "x"))], some ["x"]⟩
+  let pos : FunDecl := ⟨"pos", [⟨.ref, "x", res⟩], .int, [.ret (some (.place (fld "x" "id")))], none⟩
+  let i := Expr.call "pos" [.call "same" [.call "Res" [.int 0]]]
+  { structs := [{ resDecl with copying := .implicit }], funs := [same, pos, ⟨"main", [], .noneType,
+    [.decl "xs" (.list .int) (some (.list (.list .int) [.int 4, .int 5])),
+     .decl "ys" (.list .int) (some (.list (.list .int) [.int 1])),
+     .print [.place (.index (v "xs") (.place (.index (v "ys") i)))]], none⟩] }
+
+#guard run nestedIndex 1000 == .finished ["drop 0", "5"]
+
 end MojoGrimoireTest.Interp

@@ -52,12 +52,14 @@ inductive Operand where
 /-- An argument before the operands passed by value are read: `load o` is
 read into a value when the call is made, `copy o` too, for a `var`
 parameter, and `temp o` into a temporary passed to a borrowing
-parameter. -/
+parameter. For a borrowed scalar literal, `literal o name` copies the
+loaded operand into its named slot or a call-owned temporary. -/
 inductive Pending where
   | arg (a : Arg)
   | load (o : Operand)
   | copy (o : Operand)
   | temp (o : Operand)
+  | literal (o : Operand) (name : Option Name)
 end
 
 /-- When the operand `o` is read among its operation's: a subscript read
@@ -70,7 +72,7 @@ def Operand.rank : Operand → Nat
 `var` parameter first, `0`, then a subscript read late, then any other. -/
 def Pending.rank : Pending → Nat
   | .copy o => if o.rank == 1 then 1 else 0
-  | .load o | .temp o => o.rank
+  | .load o | .temp o | .literal o _ => o.rank
   | .arg _ => 2
 
 /-- When the operand `o` of the field of type `t` of a `@fieldwise_init`
@@ -106,7 +108,7 @@ read late among them, which are read once every argument is evaluated. -/
 def madeBy (k : Nat) (hid : List (List Place)) (ps : List Pending) : List Made :=
   (List.range (max hid.length ps.length)).flatMap (fun j =>
     (hid[j]?.getD []).map .hidden ++ if ps[j]? matches some (.arg (.temp _)) then [.arg (j + k)] else []) ++
-  (ps.zipIdx k).filterMap fun (p, i) => if p matches .temp _ then some (.arg i) else none
+  (ps.zipIdx k).filterMap fun (p, i) => if p matches .temp _ | .literal _ none then some (.arg i) else none
 
 /-- Destroys, the last made first, as the compiler does (#199), what a call
 made (`made`): the temporaries among its arguments `args` with `destroy`,

@@ -63,6 +63,13 @@ def consumedIndex (ctx : Ctx) (p : Place) (partsOnly := false) : List Place :=
   | .index q i => union (consumedIndex ctx q partsOnly) (consumedIn ctx i partsOnly)
 end
 
+/-- The slots from which an expression transfers a whole value or a part,
+including calls on consuming receivers. Used where a place's indices are
+read without elaborating them as operands. -/
+def transferredIn (ctx : Ctx) (e : Expr) : List Place :=
+  union (union (moves ctx.sl e) (moves ctx.sl e true))
+    (union (consumedIn ctx e) (consumedIn ctx e true))
+
 /-- The slots whose fields the statement moves out, by a transfer or a
 consuming method. Cleanup may find the slot entirely empty. -/
 def partlyMoved (ctx : Ctx) (s : Stmt) : List Place :=
@@ -96,7 +103,7 @@ else it last uses right after it (#191). -/
 def directOf (ctx : Ctx) (e : Expr) (m : Bool) : List Place × Bool :=
   match e with
   | .place p =>
-    let gone := union (indexMoves ctx.sl p) (consumedIndex ctx p)
+    let gone := transferredIn ctx (.place p)
     (union (ctx.sl.of p) (diff (indexUses ctx.sl p) gone), m)
   | .list .int [x] => directOf ctx x true
   | e =>
@@ -116,6 +123,8 @@ subscript read late that gives a value has none: its getter destroys what
 it last uses (`lateValue`). -/
 def directArgs (ctx : Ctx) : List Expr → List Bool → List (List Place × Bool)
   | [], _ => []
+  | e@(.temp _ (.list .int [inner])) :: es, ms =>
+    directOf ctx inner true :: directOf ctx e (ms.headD false) :: directArgs ctx es ms.tail
   | e :: es, ms =>
     (if lateValue ctx.prog e then ([], true) else directOf ctx e (ms.headD false)) ::
       directArgs ctx es ms.tail

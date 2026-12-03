@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Arguments and operands: readable blocks" =>
 
-:::moduleDocs (fingerprint := "16214092680440147438")
+:::moduleDocs (fingerprint := "3584435045410507414")
 :::
 
 :::readable MojoGrimoire.Interp.Arg MojoGrimoire.Interp.bindParams (fingerprint := "10780479819238965725")
@@ -30,7 +30,7 @@ the call binds it. An `out` parameter may receive empty storage to
 initialize.
 :::
 
-:::readable MojoGrimoire.Interp.Operand MojoGrimoire.Interp.Pending (fingerprint := "5901650723640142160")
+:::readable MojoGrimoire.Interp.Operand MojoGrimoire.Interp.Pending (fingerprint := "11018941145664657588")
 *Definition: operands read late.* An operand that is a place passed by
 value, or the reference that a call returns, is first only located; it is read once every operand of its
 operation has been evaluated, as Mojo does. A call's arguments wait in
@@ -41,7 +41,9 @@ passed by value. A subscript of a struct that declares `__getitem__`
 and `__setitem__` is an operand of its own: its receiver is located and
 its index evaluated in order, and its getter is called, with the drops
 that elaboration gave it, when it is read (#191). A pending argument read
-into a temporary is passed to a borrowing parameter.
+into a temporary is passed to a borrowing parameter. For a scalar literal
+`[e]`, the caller copies the loaded value of `e` into that temporary.
+A named temporary occupies the hidden slot that elaboration gave it.
 :::
 
 :::readable MojoGrimoire.Interp.lateCall (fingerprint := "4631013085758888223")
@@ -51,7 +53,7 @@ elaboration gave it (`lateGetter`, #191): the getter, its arguments and
 those drops.
 :::
 
-:::readable MojoGrimoire.Interp.Result.read MojoGrimoire.Interp.Operand.rank MojoGrimoire.Interp.Pending.rank MojoGrimoire.Interp.fieldRank MojoGrimoire.Interp.loadFirst (fingerprint := "4995484959688263342")
+:::readable MojoGrimoire.Interp.Result.read MojoGrimoire.Interp.Operand.rank MojoGrimoire.Interp.Pending.rank MojoGrimoire.Interp.fieldRank MojoGrimoire.Interp.loadFirst (fingerprint := "14132267464486569096")
 *Definition: reading the operands.* A call's result gives its value, or
 the value its reference points to. An operation's operands are read in
 three rounds, each in order: the copies into `var` parameters, and into
@@ -59,7 +61,7 @@ struct fields of a `@fieldwise_init` construction, then the subscripts
 read late, whose getters Mojo calls then, then the other operands (#191).
 :::
 
-:::readable MojoGrimoire.Interp.Made MojoGrimoire.Interp.madeBy MojoGrimoire.Interp.dropMade (fingerprint := "17086758216493190056")
+:::readable MojoGrimoire.Interp.Made MojoGrimoire.Interp.madeBy MojoGrimoire.Interp.dropMade (fingerprint := "6111682900801821138")
 *Definition: what a call makes.* Once a call returns, and its caller has
 destroyed the values that die before them (#407), the values it made die
 the last made first, as the compiler does (#199). They are its temporary

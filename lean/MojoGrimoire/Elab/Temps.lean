@@ -19,8 +19,9 @@ statement, in the same block, and replaces the argument with
 hidden variables in the order its temporaries are made, those inside an
 argument before the argument's own. Liveness and the drops then treat each
 one as a local variable, and a use of a reference into it as a use of it
-(`MojoGrimoire.Elab.locSlots`). An index owns its temporary origins
-until it reads them, before evaluation proceeds to the next operand.
+(`MojoGrimoire.Elab.locSlots`). An index owns its temporary origins until it reads them.
+An assignment to an integer element reads the final index after its
+right-hand side (#127).
 The timing of ordinary locals in an index is tracked by #377. A subscript
 that Mojo reads late (#191) is read only once its call's arguments are
 evaluated (#378).
@@ -29,13 +30,6 @@ evaluated (#378).
 namespace MojoGrimoire.Elab
 
 open MojoGrimoire.Core MojoGrimoire.Check
-
-/-- The variable types after the statement `s`, from those before it. -/
-def envAfter (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) : TyEnv :=
-  match s with
-  | .decl x t _ => (x, t) :: env
-  | .refDecl .. => (aliasStmt prog (sl, env) s).2
-  | _ => env
 
 /-- Whether the origin argument `e` is a temporary that gets a hidden
 variable: neither a place, a call of a function or a method that returns a
@@ -67,17 +61,6 @@ def wrapTemp (prog : Program) (env : TyEnv) (o : Option Ty) (a a' : Expr) (acc :
     else (a', acc)
   | none => (a', acc)
 
-/-- Elaborates the lifetimes of the temporary origins inside one index.
-An index gives an integer, so no reference into its temporaries escapes.
-Read the result before destroying any origins it still needs. -/
-def indexTemps (prog : Program) (env : TyEnv) (e : Expr) : Expr :=
-  let slots := (tempsIn e).reverse
-  if slots.isEmpty then e else
-    let ctx : Ctx := ⟨prog, ⟨none, [], []⟩, slots, env, []⟩
-    let i := elabExpr ctx true e []
-    let due := diff slots i.dropped
-    if due.isEmpty then i.out else .withDrops (.withDrops i.out [] [] []) [] [] due
-
 mutual
 /-- Names the temporary origin arguments in the expression `e`, in the
 order Mojo evaluates them, including those in its indices. -/
@@ -106,7 +89,7 @@ def tempExpr (prog : Program) (env : TyEnv) (acc : Temps) (e : Expr) : Expr × T
   | .copy p => let q := tempPlace prog env acc p; (.copy q.1, q.2)
   | e@(.int _) | e@(.bool _) | e@(.str _) => (e, acc)
 
-/-- Names and cleans up the temporary origins of each index as it is read. -/
+/-- Names the temporary origins of each index as it is evaluated. -/
 def tempPlace (prog : Program) (env : TyEnv) (acc : Temps) : Place → Place × Temps
   | .var x => (.var x, acc)
   | .field p f => let q := tempPlace prog env acc p; (.field q.1 f, q.2)
@@ -114,7 +97,7 @@ def tempPlace (prog : Program) (env : TyEnv) (acc : Temps) : Place → Place × 
   | .index p i =>
     let q := tempPlace prog env acc p
     let r := tempExpr prog env q.2 i
-    (.index q.1 (indexTemps prog env r.1), r.2)
+    (.index q.1 r.1, r.2)
 
 /-- Names the temporaries in the arguments `es`, passed to the parameters
 for which `tempParams` gives `ps`. -/
@@ -174,7 +157,7 @@ def tempBlock (prog : Program) (env : TyEnv) (k : Nat) : List Stmt → List Stmt
   | [] => ([], k)
   | s :: rest =>
     let r := tempStmt prog env k s
-    let q := tempBlock prog (envAfter prog ⟨none, [], []⟩ env s) r.2 rest
+    let q := tempBlock prog (scopeAfter prog ⟨none, [], []⟩ env s).2 r.2 rest
     (r.1 ++ q.1, q.2)
 end
 

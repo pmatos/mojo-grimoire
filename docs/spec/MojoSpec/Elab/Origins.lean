@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The origins of references: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3251928821372581747")
+:::moduleDocs (fingerprint := "18216425568435198778")
 :::
 
 :::readable MojoGrimoire.Elab.TyEnv MojoGrimoire.Elab.placeTyOf MojoGrimoire.Elab.refCallee (fingerprint := "3525748478440810171")
@@ -35,14 +35,34 @@ origin, such as a struct's construction, points into nothing. The
 reference has the type of the place, or the result type of the call.
 :::
 
-:::readable MojoGrimoire.Elab.addAlias MojoGrimoire.Elab.aliasStmt MojoGrimoire.Elab.aliasBlock MojoGrimoire.Elab.slotsOf (fingerprint := "5831884541891630228")
-*Definition: the references of a body.* A pass through the body, in order,
-records each `ref` binding with the slots it may point into, so that a
-reference bound to another reference points into the same slots. Two
-references of the same name in sibling blocks share one entry, with the
-slots of both. The pass also records the type of each variable, starting
-from the parameters', to find the methods that calls name. The kept slots
-are the `mut` parameters whose values are dropped.
+:::readable MojoGrimoire.Elab.scopeAfter MojoGrimoire.Elab.slotsOf (fingerprint := "1576897259275865512")
+A function starts with its parameter types and the mutable parameters the
+caller keeps live. Each declaration extends the scope of the statements
+that follow it in the same block. Each reference records the slots that
+its expression can reach through the bindings already in scope. Sibling
+branches start from the same incoming bindings and can use the same
+name for references into different slots.
+:::
+
+:::readable MojoGrimoire.Elab.liveStmt MojoGrimoire.Elab.liveBlock (fingerprint := "16274103452541779922")
+*Definition: liveness.* A slot is live at a point when a path from there
+uses it before defining it again. Liveness runs backwards:
+
+- a declaration, with or without an initial value, or an assignment to a
+  whole slot, defines the slot, so it is live before only if the value
+  uses it;
+- an assignment to a part of a slot uses the slot;
+- a `ref` binding, an expression, a discard $`\_ = e` or a `print`
+  uses what its expressions use;
+- before an `if`, the slots its test uses and those live at the start of
+  either branch are live;
+- before a `while`, the slots its test uses, those live after it, and those
+  live at the start of its body when those two are live at its end;
+- before a `return`, the slots its value uses and the kept slots.
+
+For the loop, one pass through the body gives the fixed point: the body's
+liveness keeps each slot live after it, or removes it, or adds it, whatever
+else is live, so a second pass adds nothing.
 :::
 
 :::readable MojoGrimoire.Elab.callModes MojoGrimoire.Elab.methodModes (fingerprint := "15740976577910938643")

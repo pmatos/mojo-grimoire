@@ -202,7 +202,8 @@ def loadArg (prog : Program) (fuel : Nat) (env : Env) (p : Pending) : EvalM Arg 
       match ← loadGetter prog n env fd as pre early post with
       | .ref r => pure (.place r)
       | .value v => do pure (.temp (← alloc v))
-    | .temp o => do pure (.temp (← alloc (← loadOperand prog n env o)))
+    | .temp o | .literal o none => do pure (.temp (← alloc (← loadOperand prog n env o)))
+    | .literal o (some x) => do pure (.place (← fillTemp env x (← loadOperand prog n env o)))
 
 /-- `a and b`, or `a or b` when `isOr`, destroying `pre` and `post` as
 `logicWith` says. -/
@@ -230,7 +231,10 @@ def evalArgs (prog : Program) (fuel : Nat) (env : Env) :
             if prm.ty.byValue then do pure (.load (← evalOperand prog n env (.place p)))
             else do pure (.arg (.place (← placeRef prog n env p)))
           | _, .place p => do pure (.arg (.place (← placeRef prog n env p)))
-          | _, .list .int [e] => do pure (.load (← evalOperand prog n env e))
+          | _, .list .int [e] => do
+            let o ← evalOperand prog n env e
+            pure (if passedByValue prm then .load o else .literal o none)
+          | _, .temp x (.list .int [e]) => do pure (.literal (← evalOperand prog n env e) (some x))
           | _, a => match lateCall prog a with
             | some _ => do
               let o ← evalOperand prog n env a

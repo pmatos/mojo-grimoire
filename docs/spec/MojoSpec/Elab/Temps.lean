@@ -13,12 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Temporaries of returned references: readable blocks" =>
 
-:::moduleDocs (fingerprint := "5108478457085898007")
-:::
-
-:::readable MojoGrimoire.Elab.envAfter (fingerprint := "15931397572028460221")
-*Definition: the types after a statement.* The types of the variables
-after a statement, which a declaration or a `ref` binding extends.
+:::moduleDocs (fingerprint := "14338739837182010881")
 :::
 
 :::readable MojoGrimoire.Elab.isTempArg MojoGrimoire.Elab.tempParams MojoGrimoire.Elab.Temps MojoGrimoire.Elab.wrapTemp (fingerprint := "17248000658068794701")
@@ -35,21 +30,19 @@ is the argument with its own temporaries named, and it records `k` and the
 parameter's type.
 :::
 
-:::readable MojoGrimoire.Elab.indexTemps MojoGrimoire.Elab.tempPlace MojoGrimoire.Elab.tempExpr MojoGrimoire.Elab.tempArgs (fingerprint := "17408021864835502377")
+:::readable MojoGrimoire.Elab.tempPlace MojoGrimoire.Elab.tempExpr MojoGrimoire.Elab.tempArgs (fingerprint := "10738791567673225004")
 *Definition: naming the temporaries of an expression.* The walk follows the
 order of evaluation: the operands and arguments in order, and inside each
 argument before the argument itself. A call or a method call that returns
 a reference passes its arguments through `wrapTemp` with the parameters
 that `tempParams` gives, from its signature (`refCallee`). Inside a place, the walk
-follows its indices in evaluation order. Each index can return only an
-integer. Its temporary origins live until their last use within that
-index, and any still needed for the result die once it is read. The
-index handles these drops before evaluation moves to another operand.
+follows its indices in evaluation order. When operations are elaborated, `elabPlace`
+schedules cleanup for the point where each index is read.
 The temporaries are recorded the last made first, and declared in the order
 they are made.
 :::
 
-:::readable MojoGrimoire.Elab.tempDecls MojoGrimoire.Elab.withTemps MojoGrimoire.Elab.tempStmt MojoGrimoire.Elab.tempBlock (fingerprint := "8347278996596549133")
+:::readable MojoGrimoire.Elab.tempDecls MojoGrimoire.Elab.withTemps MojoGrimoire.Elab.tempStmt MojoGrimoire.Elab.tempBlock (fingerprint := "13741538448862034336")
 *Definition: naming the temporaries of a body.* Each statement is preceded,
 in its own block, by the declarations with no value of the hidden variables
 of the temporaries in its expressions, in the order they are made. That

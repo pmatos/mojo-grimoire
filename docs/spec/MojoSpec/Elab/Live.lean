@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Uses, moves and liveness: readable blocks" =>
 
-:::moduleDocs (fingerprint := "9708767544921149178")
+:::moduleDocs (fingerprint := "15203520826846548402")
 :::
 
 :::readable MojoGrimoire.Elab.Slots MojoGrimoire.Elab.Slots.of MojoGrimoire.Elab.Slots.isSlot (fingerprint := "11090298367741844362")
@@ -62,27 +62,6 @@ method's signature.
 *Definition: uses of an optional expression.* None when it is absent.
 :::
 
-:::readable MojoGrimoire.Elab.liveStmt MojoGrimoire.Elab.liveBlock (fingerprint := "15533208919943817833")
-*Definition: liveness.* A slot is live at a point when a path from there
-uses it before defining it again. Liveness runs backwards:
-
-- a declaration, with or without an initial value, or an assignment to a
-  whole slot, defines the slot, so it is live before only if the value
-  uses it;
-- an assignment to a part of a slot uses the slot;
-- a `ref` binding, an expression, a discard $`\_ = e` or a `print`
-  uses what its expressions use;
-- before an `if`, the slots its test uses and those live at the start of
-  either branch are live;
-- before a `while`, the slots its test uses, those live after it, and those
-  live at the start of its body when those two are live at its end;
-- before a `return`, the slots its value uses and the kept slots.
-
-For the loop, one pass through the body gives the fixed point: the body's
-liveness keeps each slot live after it, or removes it, or adds it, whatever
-else is live, so a second pass adds nothing.
-:::
-
 :::readable MojoGrimoire.Elab.defs MojoGrimoire.Elab.usesStmt MojoGrimoire.Elab.movesStmt MojoGrimoire.Elab.dying (fingerprint := "5962777397871869413")
 *Definition: what dies at a simple statement.* A declaration, `ref`
 binding, assignment, expression, discard or `print` uses, moves and defines slots as its parts do; an
@@ -123,7 +102,7 @@ ones are the kept slots, and the `var` and `mut` ones are those a function
 owns on entry.
 :::
 
-:::readable MojoGrimoire.Elab.declared MojoGrimoire.Elab.declaredBlock (fingerprint := "10157841431465849402")
+:::readable MojoGrimoire.Elab.declared MojoGrimoire.Elab.declaredBlock (fingerprint := "14819588167061528204")
 *Definition: local variables.* The variables of a type whose values are
 dropped and the hidden variables allocated for temporary origins,
 in declaration order, each once. Variables of sibling blocks may share a

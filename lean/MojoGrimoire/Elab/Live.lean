@@ -13,11 +13,10 @@ of every slot it may point into. A `mut` parameter is live at every exit,
 since the caller reads it (#251).
 
 The checker forbids a declaration that hides a variable in scope, so a name
-names one variable wherever it is used, and the analysis can track slots by
-name. A simple statement uses, moves and defines slots as its parts do,
-and the slots that die right after it follow from them (`dying`). Only
-values of struct type, and lists and arrays of them, are dropped
-(`needsDrop`), each by a `drop` statement (`drops`).
+denotes one variable within its lexical scope. The slots that die after a
+simple statement follow from the slots it uses, moves and defines (`dying`).
+Elaboration drops struct values, lists and arrays of them (`needsDrop`),
+and hidden slots that must live as long as a reference into them.
 -/
 
 namespace MojoGrimoire.Elab
@@ -127,41 +126,8 @@ def usesOpt (sl : Slots) : Option Expr → List Place
   | some e => uses sl e
   | none => []
 
-mutual
-/-- The slots live before the statement `s`, given those live after it. A
-declaration or an assignment to a whole slot defines it, so it is not live
-before unless the value uses it. A `ref` binding uses what it binds to. A loop's live slots are those of its
-condition, those live after it, and those its body uses before defining
-them; one pass through the body reaches that fixed point, since the body's
-liveness only adds the slots it uses and keeps or removes the others. A
-`return` uses its value and the slots that the caller reads (`kept`). -/
-def liveStmt (sl : Slots) (s : Stmt) (after : List Place) : List Place :=
-  match s with
-  | .pass | .drop _ | .dropIfPresent _ => after
-  | .decl x _ init => union (usesOpt sl init) (diff after [.var x])
-  | .refDecl _ e => union (uses sl e) after
-  | .assign p e =>
-    if sl.isSlot p then union (uses sl e) (diff after [p])
-    else union (uses sl e) (union (union (sl.of p) (indexUses sl p)) after)
-  | .expr e | .discard e => union (uses sl e) after
-  | .print args => union (usesList sl args) after
-  | .ifElse c a b =>
-    union (uses sl c) (union (liveBlock sl a after) (liveBlock sl b after))
-  | .whileLoop c body =>
-    let start := union (uses sl c) after
-    union start (liveBlock sl body start)
-  | .ret value => union (usesOpt sl value) sl.kept
-
-/-- The slots live before the block `b`, given those live after it. -/
-def liveBlock (sl : Slots) (b : List Stmt) (after : List Place) : List Place :=
-  match b with
-  | [] => after
-  | s :: rest => liveStmt sl s (liveBlock sl rest after)
-end
-
-/-- The slots that the simple statement `s` defines: a declaration with an
-initial value, or an assignment to a whole slot. With `partsOnly`, it reports the slots of transferred proper
-parts: after such a move the slot may hold no value to destroy. -/
+/-- The slots defined by a declaration with an initial value or an assignment
+to a whole slot. -/
 def defs (sl : Slots) : Stmt → List Place
   | .decl x _ (some _) => [.var x]
   | .assign p _ => if sl.isSlot p then [p] else []

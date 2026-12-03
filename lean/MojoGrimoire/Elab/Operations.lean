@@ -8,7 +8,8 @@ that Mojo reads late (`MojoGrimoire.Elab.Late`). `MojoGrimoire.Elab.Elaborate`
 elaborates the statements that hold them.
 
 Elaboration returns, with each elaborated expression, the slots that the
-expression uses and those that the elaboration destroys. An operation reads
+expression uses, those that it transfers in whole or in part, and those
+that the elaboration destroys. An operation reads
 them from its operands instead of walking the operands again, so that a
 right-nested chain of operators, such as `a and (b or (a and …))` or
 `k + (k + …)`, is elaborated in time linear in its depth (#283).
@@ -36,17 +37,19 @@ end
 /-- An elaboration, `out`, of an expression or of a list of operands, with
 the slots that the input uses, `uses`, and those that `out` destroys,
 `dropped`: `elabExpr_uses` and `elabExpr_dropped` show that they are
-`uses` and `droppedIn`. -/
+`uses` and `droppedIn`. `transferred` holds each slot from which the input may
+transfer a whole value or a part, including a consuming method receiver. -/
 structure Elaborated (α : Type) where
   out : α
   uses : List Place
   dropped : List Place
+  transferred : List Place
 
 /-- The elaborated operation `e`, which uses `u`, destroys `pre` once its
 operands are read and `early` then `post` once it is done, and whose
-operands destroy `inner`. -/
-def Elaborated.op (e : Expr) (u pre early post inner : List Place) : Elaborated Expr :=
-  ⟨withDropsOf e pre early post, u, pre ++ early ++ post ++ inner⟩
+operands destroy `inner`. The inputs may transfer from `moved`. -/
+def Elaborated.op (e : Expr) (u pre early post inner moved : List Place) : Elaborated Expr :=
+  ⟨withDropsOf e pre early post, u, pre ++ early ++ post ++ inner, moved⟩
 
 /-- The elaborated operation `e`, made from `src`, which uses `u`, destroys
 `pre` once its operands are read and `post` once it is done, and whose
@@ -58,10 +61,10 @@ temporaries made in its operands, which die with the temporaries that a
 call borrows (#199). So do, at the top, the parameters that a reference it
 returns may point into, which the statement reads once the operation is
 done. -/
-def Elaborated.opAt (ctx : Ctx) (top : Bool) (src e : Expr) (u pre post inner : List Place) :
+def Elaborated.opAt (ctx : Ctx) (top : Bool) (src e : Expr) (u pre post inner moved : List Place) :
     Elaborated Expr :=
   let s := splitPost ctx (if top then diff post (locSlots ctx.prog ctx.sl ctx.env src) else post)
-  .op e u pre s.1 (if top then s.2.filter (tempsIn e).contains else s.2) inner
+  .op e u pre s.1 (if top then s.2.filter (tempsIn e).contains else s.2) inner moved
 
 mutual
 /-- Elaborates the expression `e`, given the slots live once it is
@@ -79,26 +82,26 @@ def elabExpr (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) : Elaborat
   | .call f args =>
     let d := opDrops ctx.owned (directArgs ctx args (callModes ctx.prog f)) after
     let r := elabOps ctx args d.2.2 []
-    .opAt ctx top e (.call f r.out) r.uses d.1 d.2.1 r.dropped
+    .opAt ctx top e (.call f r.out) r.uses d.1 d.2.1 r.dropped r.transferred
   | .method p m args =>
     let ms := methodModes ctx.prog ctx.env p m args.length
     let d := opDrops ctx.owned (directOf ctx (.place p) ms.1 :: directArgs ctx args ms.2)
       after
     let gone := union (consumedSlot ctx p m args.length) (consumedSlot ctx p m args.length true)
     let r := elabOps ctx args d.2.2 []
-    .opAt ctx top e (.method p m r.out) (union (uses ctx.sl (.place p)) r.uses) (diff d.1 gone)
-      (diff d.2.1 gone) r.dropped
+    let q := (elabPlace ctx p (union d.2.2 r.uses) false).1
+    .opAt ctx top e (.method q m r.out) (union (uses ctx.sl (.place p)) r.uses) (diff d.1 gone)
+      (diff d.2.1 gone) r.dropped (union gone (union (transferredIn ctx (.place p)) r.transferred))
   | .binary op a b =>
     if op == .and || op == .or then
       let a₀ := if isGetter ctx.prog a then locOperand ctx a true else directOf ctx a true
       let rb := elabExpr ctx false b (union after (opKeep ctx b))
       let d := opDrops ctx.owned [a₀, (rb.uses, false)] after
-      let gone := moves ctx.sl b ++ consumedIn ctx b ++ moves ctx.sl b true ++ consumedIn ctx b true
-      let rest := diff (diff d.2.1 rb.dropped) gone
+      let rest := diff (diff d.2.1 rb.dropped) rb.transferred
       let b' := if rest.isEmpty then rb.out else .withDrops (.withDrops rb.out [] [] []) [] [] rest
       let ra := elabExpr ctx false a d.2.2
       .op (.binary op ra.out b') (union ra.uses rb.uses) d.1 [] d.2.1
-        (ra.dropped ++ (rest ++ rb.dropped))
+        (ra.dropped ++ (rest ++ rb.dropped)) (union ra.transferred rb.transferred)
     else
       let byVal := fun e => ((refSlots ctx.prog ctx.sl ctx.env e).2.bind (seqCompare op)).isNone
       let d := opDrops ctx.owned (directArgs ctx [a, b] [byVal a, byVal b]) after
@@ -109,30 +112,34 @@ def elabExpr (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) : Elaborat
           elabLate ctx a (union d.2.2 (placeUses ctx ([b].filter (isGetter ctx.prog)))) rb.uses
         else elabExpr ctx false a (union d.2.2 rb.uses)
       .opAt ctx top e (.binary op ra.out rb.out) (union ra.uses rb.uses) d.1 d.2.1
-        (ra.dropped ++ rb.dropped)
+        (ra.dropped ++ rb.dropped) (union ra.transferred rb.transferred)
   | .unary op a =>
     let d := opDrops ctx.owned (directArgs ctx [a] [true]) after
     let r := elabExpr ctx false a d.2.2
-    .opAt ctx top e (.unary op r.out) r.uses d.1 d.2.1 r.dropped
+    .opAt ctx top e (.unary op r.out) r.uses d.1 d.2.1 r.dropped r.transferred
   | .list t es =>
     if t == .int then
       let r := elabOps ctx es after []
-      ⟨.list t r.out, r.uses, r.dropped⟩
+      ⟨.list t r.out, r.uses, r.dropped, r.transferred⟩
     else
     let d := opDrops ctx.owned (directArgs ctx es (es.map fun _ => true)) after
     let r := elabOps ctx es d.2.2 []
-    .opAt ctx top e (.list t r.out) r.uses d.1 d.2.1 r.dropped
+    .opAt ctx top e (.list t r.out) r.uses d.1 d.2.1 r.dropped r.transferred
   | .listInit u es =>
     let d := opDrops ctx.owned (directArgs ctx es []) after
     let r := elabOps ctx es d.2.2 []
-    .opAt ctx top e (.listInit u r.out) r.uses d.1 d.2.1 r.dropped
+    .opAt ctx top e (.listInit u r.out) r.uses d.1 d.2.1 r.dropped r.transferred
   | .copy p =>
     let d := opDrops ctx.owned [directOf ctx (.place p) false] after
-    .opAt ctx top e (.copy p) (uses ctx.sl (.copy p)) d.1 d.2.1 []
+    let q := (elabPlace ctx p d.2.2 false).1
+    .opAt ctx top e (.copy q) (uses ctx.sl (.copy p)) d.1 d.2.1 [] (transferredIn ctx (.copy p))
   | .temp x v =>
     let r := elabExpr ctx false v after
-    ⟨.temp x r.out, union (ctx.sl.of (.var x)) r.uses, r.dropped⟩
-  | e => ⟨e, uses ctx.sl e, droppedIn e⟩
+    ⟨.temp x r.out, union (ctx.sl.of (.var x)) r.uses, r.dropped, r.transferred⟩
+  | .place p => ⟨.place (elabPlace ctx p after false).1, uses ctx.sl e, [], transferredIn ctx e⟩
+  | .transfer p => ⟨.transfer (elabPlace ctx p after false).1, uses ctx.sl e, [], transferredIn ctx e⟩
+  | e => ⟨e, uses ctx.sl e, droppedIn e, transferredIn ctx e⟩
+termination_by structural e
 
 /-- Elaborates the operands `es`, evaluated in order, given the slots live
 once they are read, `after`, and those that the subscripts read late
@@ -141,7 +148,7 @@ operands after it use live; a subscript read late that gives a value is
 read later, while what those after it use lives. -/
 def elabOps (ctx : Ctx) (es : List Expr) (after held : List Place) : Elaborated (List Expr) :=
   match es with
-  | [] => ⟨[], [], []⟩
+  | [] => ⟨[], [], [], []⟩
   | e :: rest =>
     let held' := if isGetter ctx.prog e then union held (placeUses ctx [e]) else held
     let rs := elabOps ctx rest after held'
@@ -149,7 +156,8 @@ def elabOps (ctx : Ctx) (es : List Expr) (after held : List Place) : Elaborated 
         elabLate ctx e (union after (placeUses ctx (rest.filter (isGetter ctx.prog))))
           (union held rs.uses)
       else elabExpr ctx false e (union (union after held) rs.uses)
-    ⟨r.out :: rs.out, union r.uses rs.uses, r.dropped ++ rs.dropped⟩
+    ⟨r.out :: rs.out, union r.uses rs.uses, r.dropped ++ rs.dropped, union r.transferred rs.transferred⟩
+termination_by structural es
 
 /-- Elaborates the subscript read late `e`, given the slots live once it is
 read, `after`: the slots `held`, which the subscripts read late before it
@@ -161,8 +169,32 @@ def elabLate (ctx : Ctx) (e : Expr) (after held : List Place) : Elaborated Expr 
   | .call f args =>
     let d := opDrops ctx.owned (directArgs ctx args (callModes ctx.prog f)) after
     let r := elabOps ctx args d.2.2 held
-    .opAt ctx false e (.call f r.out) r.uses d.1 d.2.1 r.dropped
-  | e => ⟨e, uses ctx.sl e, droppedIn e⟩
+    .opAt ctx false e (.call f r.out) r.uses d.1 d.2.1 r.dropped r.transferred
+  | e => ⟨e, uses ctx.sl e, droppedIn e, transferredIn ctx e⟩
+termination_by structural e
+
+/-- Elaborates the indices of a place. A temporary origin dies after the
+index loads it. A conditional transfer destroys its receiver on the path
+which skips it when it is the receiver's last use. Other ordinary locals
+keep their existing lifetime (#377). An integer setter loads its final
+index after its RHS (#127), so it receives the outstanding origins in the
+second component and releases them after the store. -/
+def elabPlace (ctx : Ctx) (p : Place) (after : List Place) (defer : Bool) : Place × List Place :=
+  match p with
+  | .var _ => (p, [])
+  | .field q f => (.field (elabPlace ctx q after false).1 f, [])
+  | .transferred q => (.transferred (elabPlace ctx q after false).1, [])
+  | .index q e =>
+    let keep := union after (ctx.sl.of q)
+    let base := (elabPlace ctx q (union keep (uses ctx.sl e)) false).1
+    let temps := (tempsIn e).reverse
+    let owned := union (ctx.owned.filter (transferredIn ctx e).contains) temps
+    let i := elabExpr { ctx with owned } true e keep
+    let due := diff temps i.dropped
+    if defer then (.index base i.out, due)
+    else if due.isEmpty then (.index base i.out, [])
+    else (.index base (.withDrops (.withDrops i.out [] [] []) [] [] due), [])
+termination_by structural p
 end
 
 /-- An operation's drops come before those of its operands. -/
@@ -188,7 +220,7 @@ theorem elabExpr_uses (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) :
     split <;> simp [Elaborated.op, Elaborated.opAt, uses, elabOps_uses]
   | .copy p => simp [elabExpr, Elaborated.op, Elaborated.opAt]
   | .temp x v => simp [elabExpr, uses, elabExpr_uses]
-  | .int _ | .bool _ | .str _ | .place _ | .transfer _ | .withDrops .. => simp [elabExpr]
+  | .int _ | .bool _ | .str _ | .place _ | .transfer _ | .withDrops .. => simp [elabExpr, droppedIn]
 termination_by structural e
 
 /-- Elaboration finds the slots that operands use. -/
@@ -232,7 +264,7 @@ theorem elabExpr_dropped (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place
     split <;> simp [Elaborated.op, Elaborated.opAt, droppedIn_withDropsOf, droppedIn, elabOps_dropped]
   | .copy p => simp [elabExpr, Elaborated.op, Elaborated.opAt, droppedIn_withDropsOf, droppedIn]
   | .temp x v => simp [elabExpr, droppedIn, elabExpr_dropped]
-  | .int _ | .bool _ | .str _ | .place _ | .transfer _ | .withDrops .. => simp [elabExpr]
+  | .int _ | .bool _ | .str _ | .place _ | .transfer _ | .withDrops .. => simp [elabExpr, droppedIn]
 termination_by structural e
 
 /-- Elaboration finds the slots that the elaborated operands destroy. -/

@@ -158,7 +158,9 @@ choices (#18):
   (#76). Before #76 they were destroyed when the inner call returned, so
   the interpreter read a destroyed value (#94). The value of a `return`
   reads it first, then destroys them in the same order: the parameters
-  first, then the local variables, each the last declared first.
+  first, then the local variables, each the last declared first. Each binding
+  applies within its lexical block. References with the same name in
+  sibling branches keep their respective origins alive.
 - A temporary origin argument lives as an unnamed local variable declared
   where it is made, as the compiler keeps it (#80, #31): until the last use of the
   reference that points into it, and it dies then with the values that
