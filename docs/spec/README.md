@@ -2,10 +2,12 @@
 
 mojo-grimoire's specification of Mojo is literate Lean, rendered with Verso
 (ADR-2026-11-15-2030). It documents the language, not the software that
-implements it: its prose names the Mojo compiler only in Appendix A,
-"Divergences from the Mojo compiler", and never the parser, the checker or
-the interpreter
+implements it: its prose names the Mojo compiler only where it names the
+reference version and in Appendix A, "Gaps and divergences", and never the
+parser, the checker or the interpreter
 ([the rules of its prose](../decisions/spec.md#the-spec-documents-the-language)).
+The build fails when the prose of a section names the software or the
+compiler, or cites an issue or an ADR (`MojoSpecSite/Prose.lean`).
 
 Its formal content is the Lean modules of the package `mojo-grimoire` in
 [`lean/`](../../lean); this directory is the Verso
