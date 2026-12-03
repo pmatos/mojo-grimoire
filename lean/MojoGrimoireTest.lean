@@ -1,3 +1,4 @@
+import MojoGrimoireTest.Soundness.Frame
 import MojoGrimoire.Soundness.ScalarRead
 import MojoGrimoire.Soundness.Frame
 import MojoGrimoire.Soundness.Statement

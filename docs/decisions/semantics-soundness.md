@@ -11,15 +11,25 @@ The human agreed the sequence in epic #30 on November 16, 2026. The first
 fragment (#32) has a single scalar `main`. Later issues widen the syntax
 through calls, structs, destruction, lists and references. The full
 soundness theorem and preservation of acceptance by elaboration together
-form gate G2. A theorem about a separate evaluator was rejected because it
-would require a proof connecting that evaluator to the executable.
+form gate G2. On December 3 the human chose a single source domain for
+both theorems (#459). Soundness covers every accepted source program
+after one elaboration. Preservation directly rechecks the generated
+drops in that elaboration. The source domain excludes inserted drops,
+temporary operations and hidden temporary names. A malformed declaration
+or member order uses the complete default order (#458). A theorem about
+a separate evaluator was rejected because it would require a proof
+connecting that evaluator to the executable.
 
 The first part of #32 defines the scalar grammar and proves the empty
 main case of the statement. In a frame that agrees with the checker, the
 evaluator reads a live initialized scalar variable at its checked type or
 exhausts its fuel or depth budget. A branch join can mark a variable as
 possibly uninitialized even when the branch actually taken assigned it.
-The frame relation distinguishes such a slot from one that must be blank.
+Such a scalar holds either its typed value or a blank. A field of a
+partly built struct retains storage of its declared type. An alias holds
+no storage of its own, so its empty held-parts list says nothing about
+whether its target is initialized. Each owned local has a separate root
+cell in the store, so a scalar assignment updates its own cell.
 The continuation's live parts matter because elaboration destroys an
 owned value after its last use. The proofs of expression evaluation,
 statement and block preservation, and soundness for all scalar programs

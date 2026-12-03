@@ -13,9 +13,14 @@ uses the driver's default depth bound. The output printed before an error
 is unrestricted. Every `stuck` result is forbidden, whatever its message.
 
 `Soundness.SoundOn` states this proposition for a given fragment. Each
-fragment is specified by its syntax. Increasing the fragment preserves
-the statement. Gate G2 requires a proof for every accepted program. The
-human agreed this sequence in epic #30 on November 16, 2026.
+fragment restricts the syntax. Gate G2 requires it for every accepted
+source program after one elaboration. The companion theorem checks the
+resulting elaborated code directly, including its inserted ownership
+operations. Both use the same source domain. Elaboration-only syntax
+and hidden temporary names belong to the elaborated domain. The human
+agreed the sequence in epic #30 on November 16, 2026 and ruled on the
+source domain on December 3 (#459). Malformed declaration and member
+order metadata uses the complete default order (#458).
 
 ## Why
 
