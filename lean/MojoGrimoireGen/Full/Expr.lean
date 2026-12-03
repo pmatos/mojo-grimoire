@@ -1,0 +1,154 @@
+import MojoGrimoireGen.Full.Env
+import MojoGrimoireGen.Scalar
+
+/-!
+The expressions of the generator over the whole subset (#501). An
+expression is generated for a type, `Int`, `Bool`, a struct or `List[Int]`,
+where its value is owned: a variable, a field, an element, a call, a
+method, a construction, a copy or a transfer. Each production that reads a
+variable marks it busy, and each that moves it or passes it `mut` locks it
+(`MojoGrimoireGen.Full.Ctx`). A transfer `x^` leaves `x` without a value.
+A production that cannot be made here, such as a call whose `mut` argument
+has no free place, gives way to one that can: every type has a fallback
+that always can, a literal, a construction, or an empty list.
+-/
+
+namespace MojoGrimoireGen.Full
+
+open MojoGrimoire.Core MojoGrimoireGen
+
+/-- Lifts a generator into `GC`. -/
+def lift {α : Type} (g : G α) : GC α := liftM g
+
+/-- Runs `g`, and undoes what it did to the context when it gives
+`none`. -/
+def attempt {α : Type} (g : GC (Option α)) : GC (Option α) := do
+  let saved ← get
+  match ← g with
+  | some a => pure (some a)
+  | none => set saved; pure none
+
+/-- One of `xs` drawn uniformly, or `none` when it is empty. -/
+def choose? {α : Type} (xs : List α) : GC (Option α) := do
+  if xs.isEmpty then pure none else pure xs[← lift (below xs.length)]?
+
+/-- A place of type `t` that the statement may read, marked busy. -/
+def readPlace (env : Env) (t : Ty) : GC (Option Place) := do
+  let some (p, v) ← choose? (readablePlaces env (← get) t) | pure none
+  markBusy v.name
+  pure (some p)
+
+/-- An element `xs[k]` of a list that has more than `k` elements on every
+path, marked busy. -/
+def element (_ : Env) : GC (Option Expr) := do
+  let c ← get
+  let lists := c.vars.filter fun v => v.ty == .list .int && readable c v && v.minLen > 0
+  let some v ← choose? lists | pure none
+  let k ← lift (below v.minLen)
+  markBusy v.name
+  pure (some (.place (.index (.var v.name) (.int k))))
+
+/-- `len(xs)` of a list that the statement may read. -/
+def lenOf (env : Env) : GC (Option Expr) := do
+  let some p ← readPlace env (.list .int) | pure none
+  pure (some (.call "len" [.place p]))
+
+/-- Moves the value out of a variable of type `t`: `x^`, which leaves `x`
+without a value. -/
+def transferOf (env : Env) (t : Ty) : GC (Option Expr) := do
+  if !env.features.transfers then return none
+  let some v ← choose? (movable (← get) t) | pure none
+  markLocked v.name
+  modifyVar v.name fun v => { v with init := false }
+  pure (some (.transfer (.var v.name)))
+
+/-- An explicit copy `p.copy()` of a place of type `t` that can be copied. -/
+def copyOf (env : Env) (t : Ty) : GC (Option Expr) := do
+  if env.copying t == .none then return none
+  let some p ← readPlace env t | pure none
+  pure (some (.copy p))
+
+/-- An implicit copy of a place of type `t`, for a type that is copied
+implicitly. -/
+def implicitOf (env : Env) (t : Ty) : GC (Option Expr) := do
+  if env.copying t != .implicit then return none
+  let some p ← readPlace env t | pure none
+  pure (some (.place p))
+
+/-- A call `p.g()` of a getter that gives a `t`. -/
+def getterOf (env : Env) (t : Ty) : GC (Option Expr) := do
+  if !env.features.methods then return none
+  let c ← get
+  let options := env.structs.flatMap fun si =>
+    (si.getters.filter (·.2.2 == t)).flatMap fun (g, _, _) =>
+      (readablePlaces env c (.struct si.name)).map fun (p, v) => (p, v, g)
+  let some (p, v, g) ← choose? options | pure none
+  markBusy v.name
+  pure (some (.method p g []))
+
+/-- The first of `gs` that gives something, tried in a random order. -/
+def firstOf {α : Type} (gs : List (GC (Option α))) : GC (Option α) := do
+  let rec go : Nat → List (GC (Option α)) → GC (Option α)
+    | 0, _ | _, [] => pure none
+    | n + 1, gs => do
+      let i ← lift (below gs.length)
+      match gs[i]? with
+      | some g => match ← attempt g with
+        | some a => pure (some a)
+        | none => go n (gs.eraseIdx i)
+      | none => pure none
+  go gs.length gs
+
+/-- The value of type `t` that is always possible: a literal, an empty
+list, or a construction of such values. A struct's fields are of structs
+declared before it, so `fuel` of one more than the number of structs is
+enough. -/
+def defaultValue (env : Env) (t : Ty) : Nat → Expr
+  | 0 => .int 0
+  | fuel + 1 => match t with
+    | .int => .int 0
+    | .bool => .bool false
+    | .list u => .list (.list u) []
+    | .struct s => match env.struct? s with
+      | some si => .call s (si.fields.map fun (_, ft) => defaultValue env ft fuel)
+      | none => .int 0
+    | _ => .int 0
+
+mutual
+/-- A value of the type `t` whose shape nests at most `fuel` structs deep:
+a literal, a variable, or a construction whose arguments are such values. -/
+def leaf (env : Env) (t : Ty) : Nat → GC Expr
+  | 0 => pure (defaultValue env t (env.structs.length + 1))
+  | fuel + 1 => do
+    let found ← match t with
+      | .int => firstOf [readPlace env .int |>.map (·.map .place), element env, lenOf env,
+          do pure (some (.int (← lift Scalar.intLit)))]
+      | .bool => firstOf [readPlace env .bool |>.map (·.map .place),
+          do pure (some (.bool (← lift (chance 1 2))))]
+      | .struct _ => firstOf [transferOf env t, implicitOf env t, copyOf env t,
+          do pure (some (← construct env t fuel))]
+      | .list _ => firstOf [transferOf env t, copyOf env t]
+      | _ => pure none
+    match found with
+    | some e => pure e
+    | none => pure (defaultValue env t (env.structs.length + 1))
+
+/-- A construction `S(e₁, …)` of the struct `t`, its arguments leaves. -/
+def construct (env : Env) (t : Ty) : Nat → GC Expr
+  | 0 => pure (defaultValue env t (env.structs.length + 1))
+  | fuel + 1 => do
+    let .struct s := t | pure (defaultValue env t (env.structs.length + 1))
+    let some si := env.struct? s | pure (defaultValue env t (env.structs.length + 1))
+    let args ← leaves env (si.fields.map (·.2)) fuel
+    pure (.call s args)
+
+/-- One leaf for each of the types `ts`. -/
+def leaves (env : Env) (ts : List Ty) (fuel : Nat) : GC (List Expr) :=
+  match ts with
+  | [] => pure []
+  | t :: rest => do
+    let e ← leaf env t fuel
+    pure (e :: (← leaves env rest fuel))
+end
+
+end MojoGrimoireGen.Full

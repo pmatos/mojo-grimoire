@@ -1,0 +1,100 @@
+import Lean.Elab.Command
+import MojoGrimoireGen.Full.Program
+import MojoGrimoireGen.Shrink
+import MojoGrimoire.Print.Source
+import MojoGrimoire.Parse.Infer
+import MojoGrimoire.Interp.Run
+import MojoGrimoire.Elab.Elaborate
+
+/-!
+The property tests of the model on generated programs of the whole subset
+(#501), over fixed seeds, as for the scalar fragment
+(`MojoGrimoireTest.Gen.Scalar`). For each generated program:
+
+- the parser reads its printed text back as the same program;
+- it is accepted, `checkProgram`: a rejection is a bug in the generator or
+  in validation;
+- it is still accepted after elaboration, the statement of #38;
+- its run never gets stuck, and it finishes, or fails with an index out
+  of bounds, within the generator's fuel: it is `defined`.
+
+The programs together use every construct the generator writes: a test
+that some fraction of them does keeps the generator from quietly losing
+one. Shrinking one keeps it defined and makes it smaller.
+-/
+
+namespace MojoGrimoireTest.Gen.Full
+
+open MojoGrimoire.Core MojoGrimoire.Parse MojoGrimoire.Check MojoGrimoire.Elab
+  MojoGrimoire.Interp MojoGrimoireGen
+
+/-- The seeds that every build checks. -/
+def seeds : List Nat := List.range 200
+
+/-- The properties that the program generated from `seed` breaks. -/
+def problems (seed : Nat) : List String :=
+  match runG Full.genProgram seed with
+  | none => ["the generator failed"]
+  | some raw =>
+    let prog := inferRaw raw
+    let checks : List (Bool × String) := [
+      (raw.roundTrips, "the printer's round trip fails"),
+      ((checkProgram prog).isOk, "it is rejected"),
+      (!(checkProgram prog).isOk || (checkProgram (elabProgram prog)).isOk,
+        "it is accepted, but rejected after elaboration"),
+      (match run prog genFuel with
+        | .failed (.stuck _) _ => false
+        | _ => true, "its run gets stuck"),
+      ((defined raw).isSome, "it is not defined")]
+    checks.filterMap fun (ok, why) => if ok then none else some why
+
+open Lean Elab Command in
+#eval show CommandElabM Unit from do
+  let failures := seeds.filterMap fun seed =>
+    match problems seed with
+    | [] => none
+    | ps =>
+      let text := ((runG Full.genProgram seed).map (·.print)).getD ""
+      some s!"seed {seed}: {", ".intercalate ps}\n{text}"
+  unless failures.isEmpty do
+    throwError m!"{failures.length} generated programs break a property:\n" ++
+      "\n".intercalate failures
+
+/-- The constructs that the generated programs should use, each with a
+piece of text that shows it. -/
+def constructs : List (String × String) := [
+  ("a struct", "struct "), ("a destructor", "__deinit__"), ("an initializer", "__init__"),
+  ("a setter call", ".add_f"), ("a getter call", ".get_f"), ("a list", "List[Int]"), ("an append", ".append("),
+  ("a transfer", "^"), ("a reference binding", "ref r"), ("a reference result", "-> ref"),
+  ("a loop", "while "), ("a call", "f0("), ("a deferred initialization", "var u")]
+
+open Lean Elab Command in
+#eval show CommandElabM Unit from do
+  let texts := seeds.filterMap fun seed => (runG Full.genProgram seed).map (·.print)
+  let rare := constructs.filter fun (_, piece) =>
+    (texts.filter fun t => (t.splitOn piece).length > 1).length * 20 < texts.length
+  unless rare.isEmpty do
+    throwError m!"fewer than one in twenty generated programs use " ++
+      ", ".intercalate (rare.map (·.1))
+
+/-- A property to shrink for: the program prints a line that holds `-`. -/
+def printsNegative (_ : Program) : Outcome → Bool
+  | .finished out => out.any (·.contains '-')
+  | _ => false
+
+/-- The number of lines of the program's text: its size. -/
+def size (prog : Program) : Nat := (prog.print.splitOn "\n").length
+
+/-- The first generated program that has the property `printsNegative`. -/
+def withNegative : Option Program :=
+  (List.range 20).findSome? fun seed => (runG Full.genProgram seed).filter fun p =>
+    (defined p).any (printsNegative p)
+
+-- Shrinking a generated program for `printsNegative` keeps it defined and
+-- with the property, and makes it smaller.
+#guard withNegative.isSome
+#guard withNegative.all fun p =>
+  let q := shrink printsNegative p 200
+  (defined q).any (printsNegative q) && size q < size p
+
+end MojoGrimoireTest.Gen.Full

@@ -112,9 +112,12 @@ def replaceEach {α : Type} (xs : List α) (f : α → List α) : List (List α)
     | some x => (f x).map fun y => xs.set i y
     | none => []
 
-/-- The structs one step smaller than `sd`: a method removed or smaller, or
-its initializer's or destructor's body smaller. -/
+/-- The structs one step smaller than `sd`: a method or the destructor
+removed, a method smaller, or its initializer's or destructor's body
+smaller. -/
 def structShrinks (sd : StructDecl) : List StructDecl :=
+  (List.range sd.methods.length).map (fun i => { sd with methods := sd.methods.eraseIdx i }) ++
+  (if sd.deinit.isSome then [{ sd with deinit := none }] else []) ++
   (replaceEach sd.methods funShrinks).map (fun ms => { sd with methods := ms }) ++
   (sd.init.map fun fd => (funShrinks fd).map fun fd' => { sd with init := some fd' }).getD [] ++
   (sd.deinit.map fun b => (blockShrinks b).map fun b' => { sd with deinit := some b' }).getD []
@@ -134,7 +137,8 @@ def programShrinks (prog : Program) : List Program :=
   -- Body-only steps keep the order; the others renumber.
   let sameShape (p : Program) := p.funs.length == prog.funs.length &&
     p.structs.length == prog.structs.length &&
-    (p.structs.zip prog.structs).all fun (a, b) => a.methods.length == b.methods.length
+    (p.structs.zip prog.structs).all fun (a, b) =>
+      a.methods.length == b.methods.length && a.deinit.isSome == b.deinit.isSome
   (funs ++ structs).map fun p => if sameShape p then p else reorder p
 
 /-- The defined programs one step smaller than `prog`, with their
