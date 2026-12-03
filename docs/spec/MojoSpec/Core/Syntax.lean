@@ -21,9 +21,9 @@ The places, expressions and statements of the core calculus.
 A place names a location that holds a value: a variable, a field of a
 place, or an element of a list or an array, whose index is an expression.
 Mojo's `p^.f` and `p^.m(…)` read a field of, or call a method on, the place
-`p` reached by a transfer, which the compiler borrows instead of moving: the
-place `transferred p`. So is a bare `p^` that the compiler borrows, such as
-an operand of a comparison that takes it by `read` or `ref` (#84). Places are their own syntactic category because Mojo's argument
+`p` reached by a transfer, which borrows `p` instead of moving it: the
+place `transferred p`. So is a bare `p^` where it is borrowed, such as
+an operand of a comparison that takes it by `read` or `ref`. Places are their own syntactic category because Mojo's argument
 conventions pass some arguments as locations and others as values: a place
 used as an argument is passed as a reference when the parameter's convention
 is `read`, `mut` or `ref`, and read as a value otherwise.
@@ -32,8 +32,9 @@ Mojo destroys each value as soon as possible, right after its last use.
 The core calculus makes destruction explicit with the statement `drop`, and
 with `dropIfPresent` when a slot may have no value on that path, and
 with the expression `withDrops` for a value whose last use is inside an
-expression. No Mojo program contains them: elaboration inserts them, so
-that running a program never has to find a value's last use. It also gives
+expression. No Mojo program contains them: the chapter on the
+destruction of values makes them explicit, so that running a program
+never has to find a value's last use. That chapter also gives
 each temporary that a returned reference may point into a hidden variable,
 which `temp` fills (`tempName`).
 
@@ -51,11 +52,11 @@ transferred  p\,\hat{}
 $`x` is a variable, $`p.f` the field $`f` of the value in $`p`, and
 $`p[e]` the element at index $`e` of the list or array in $`p`. The place
 $`p\,\hat{}`, which the Lean calls `transferred`, is Mojo's `p^` followed
-by a field or a method, as in `p^.f` or `p^.m()`, or a bare `p^` that the
-compiler borrows, such as an operand of a comparison that takes it by
-`read` or `ref` (#84), the argument of `List[u](p^)` (#103) or the value of
-`_ = p^` (#250): the compiler borrows
-$`p` instead of moving it, so it is the place $`p`, through which nothing
+by a field or a method, as in `p^.f` or `p^.m()`, or a bare `p^` where it
+is borrowed, such as an operand of a comparison that takes it by
+`read` or `ref`, the argument of `List[u](p^)` or the value of
+`_ = p^`: there $`p` is borrowed
+instead of moved, so it is the place $`p`, through which nothing
 may be changed, except that a method whose `self` is `var` consumes it.
 Places and expressions are defined together, since an index is an
 expression.
@@ -92,29 +93,28 @@ Here $`n` is an integer, $`b` a boolean and $`s` a string literal.
 * $`[e^*]_t` builds a value of the type $`t`, a list or an array, with the
   elements $`e^*`: Mojo's literal `[e1, e2]`, or `List[u]()` when it is
   empty. Mojo gives `[e1, e2]` the type `Array[u, 2]` unless a list is
-  expected where it stands. The parser gives a literal the type $`?`,
+  expected where it stands. A literal as written has the type $`?`,
   which inference replaces only when a list or an array is expected, or
   with $`\mathsf{Int}` for a literal `[e]` of one `Int` made of literals
-  and operators where an `Int` is expected, which is the value of $`e`
-  (#103).
+  and operators where an `Int` is expected, which is the value of $`e`.
 * $`\mathsf{List}[t](e^+)` is Mojo's `List[u](e1, e2)` with at least one
   argument. With one, a list or an array of $`t`, it is a new list of
-  copies of its elements (#103); with more, Mojo 1.2.0 rejects it (#46):
-  no initializer of `List` takes its elements as arguments. The Lean
+  copies of its elements; with more it is invalid: no initializer of
+  `List` takes its elements as arguments. The Lean
   calls it `listInit`.
 * $`\mathsf{drops}(e; p^*; q^*; r^*)` performs the operation $`e`,
   destroying the values in the places $`p^*` once its operands are read,
   those in $`q^*` once it is done, before the temporaries that a call
-  borrows are destroyed, and those in $`r^*` after them: elaboration puts
-  the parameters in $`q^*` and the local variables in $`r^*` (#407). No
-  program contains it: elaboration inserts it where a value's last use is
+  borrows are destroyed, and those in $`r^*` after them: the parameters
+  go in $`q^*` and the local variables in $`r^*`. No program contains
+  it: the destruction of values adds it where a value's last use is
   inside an expression.
 * $`\mathsf{temp}~x := e` is a temporary origin argument of a call that
   returns a reference: it moves the value of $`e` into the hidden
   variable $`x`, which a declaration with no value made blank, and is the
   place $`x`. So the temporary lives as long as a local variable would:
-  until the last use of the reference that points into it (#80). No
-  program contains it either: elaboration inserts it.
+  until the last use of the reference that points into it. No
+  program contains it either: the destruction of values adds it.
 :::
 
 :::readable MojoGrimoire.Core.Stmt (fingerprint := "5996268315942938883")
@@ -141,11 +141,11 @@ An $`\mathsf{if}` with no $`\mathsf{else}` has an empty else block. The Lean
 calls the declaration `decl`, the loop `whileLoop` and the return `ret`.
 $`\mathsf{ref}~x = e` binds $`x` to the location that $`e` names, a place
 or a call that returns a reference, so that $`x` is another name for it.
-$`\_ = e` evaluates $`e` and discards it (#250): a place, or a call that
+$`\_ = e` evaluates $`e` and discards it: a place, or a call that
 returns a reference, is only located, neither copied nor moved, and any
 other value is destroyed after the values that its operation last uses.
 
-Only elaboration inserts the two drop statements. $`\mathsf{drop}~p`
+Only the destruction of values adds the two drop statements. $`\mathsf{drop}~p`
 takes the value out of $`p` and destroys it. An empty place makes this
 operation stuck. $`\mathsf{dropIfPresent}~p` first tests whether $`p`
 holds a value. For example, on leaving a loop, a slot initialized in
@@ -154,7 +154,7 @@ the body can still be empty if the loop ran zero times.
 
 :::readable MojoGrimoire.Core.tempName MojoGrimoire.Core.isTempName (fingerprint := "7959265706676719582")
 *Definition: hidden variables.* The $`k`th temporary of a function body
-that elaboration names gets the hidden variable $`\%k`
+that the destruction of values names gets the hidden variable $`\%k`
 (`Expr.temp`). No name of a program holds `%`, so no hidden variable is
 a variable of the program, and a name that starts with `%` is one.
 :::
@@ -166,7 +166,7 @@ evaluation fills them, those inside a temporary's value first; none is in
 the index of a place. A `while` loop keeps the temporaries of its
 condition out of the slots live at its head: each run of the condition
 makes them and destroys them again. Those made in a call's arguments that
-die at the call die with its temporaries, the last made first (#199).
+die at the call die with its temporaries, the last made first.
 :::
 
 :::readable MojoGrimoire.Core.methodCallee MojoGrimoire.Core.calleeMethod MojoGrimoire.Core.inPlaceCallee MojoGrimoire.Core.boolTest (fingerprint := "6298874466711637706")
@@ -174,7 +174,7 @@ die at the call die with its temporaries, the last made first (#199).
 struct $`S` as a function, $`S.m`, which takes the receiver as its first
 argument, as Mojo's $`S.m(r, \ldots)` does: inference makes such a call of
 an operator or a call whose operand is a struct that declares the
-method (#191). A reflected callee $`{\sim}S.m` swaps the
+method. A reflected callee $`{\sim}S.m` swaps the
 method's first two parameters: a reflected operator, such as $`a + b`
 that calls $`b.\mathtt{\_\_radd\_\_}(a)`, evaluates its operands left to
 right and passes the right one as the receiver. No name of a program

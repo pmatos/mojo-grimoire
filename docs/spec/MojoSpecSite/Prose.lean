@@ -50,25 +50,16 @@ def proseNotYetRewritten : Array String := #[
   "MojoSpec/Check/Range.lean", "MojoSpec/Check/Ref.lean",
   "MojoSpec/Check/Resolve.lean", "MojoSpec/Check/State.lean",
   "MojoSpec/Check/Stmt.lean", "MojoSpec/Check/Subscript.lean",
-  "MojoSpec/Check/Transfer.lean",
-  "MojoSpec/Core/Program.lean", "MojoSpec/Core/Syntax.lean",
-  "MojoSpec/Core/Types.lean",
-  "MojoSpec/Elab/Elaborate.lean", "MojoSpec/Elab/Late.lean",
-  "MojoSpec/Elab/Live.lean", "MojoSpec/Elab/Operands.lean",
-  "MojoSpec/Elab/Operations.lean", "MojoSpec/Elab/Origins.lean",
-  "MojoSpec/Elab/Strip.lean", "MojoSpec/Elab/Temps.lean",
-  "MojoSpec/Interp/Args.lean", "MojoSpec/Interp/Eval.lean",
-  "MojoSpec/Interp/Machine.lean", "MojoSpec/Interp/Run.lean",
-  "MojoSpec/Interp/Value.lean",
-  "MojoSpec/Parse/Compared.lean", "MojoSpec/Parse/Dispatch.lean",
-  "MojoSpec/Parse/Expr.lean", "MojoSpec/Parse/HiddenTypes.lean",
-  "MojoSpec/Parse/Infer.lean", "MojoSpec/Parse/InferExpr.lean",
-  "MojoSpec/Parse/Lexer.lean", "MojoSpec/Parse/Parser.lean",
-  "MojoSpec/Parse/SelfType.lean", "MojoSpec/Parse/Stmt.lean",
-  "MojoSpec/Parse/Subset.lean",
+  "MojoSpec/Check/Transfer.lean", "MojoSpec/Elab/Elaborate.lean",
+  "MojoSpec/Elab/Late.lean", "MojoSpec/Elab/Live.lean",
+  "MojoSpec/Elab/Operands.lean", "MojoSpec/Elab/Operations.lean",
+  "MojoSpec/Elab/Origins.lean", "MojoSpec/Elab/Strip.lean",
+  "MojoSpec/Elab/Temps.lean", "MojoSpec/Interp/Args.lean",
+  "MojoSpec/Interp/Eval.lean", "MojoSpec/Interp/Machine.lean",
+  "MojoSpec/Interp/Run.lean", "MojoSpec/Interp/Value.lean",
   "MojoSpec/Soundness/Frame.lean", "MojoSpec/Soundness/ScalarElab.lean",
-  "MojoSpec/Soundness/ScalarOperators.lean", "MojoSpec/Soundness/ScalarRead.lean",
-  "MojoSpec/Soundness/Statement.lean"]
+  "MojoSpec/Soundness/ScalarOperators.lean",
+  "MojoSpec/Soundness/ScalarRead.lean", "MojoSpec/Soundness/Statement.lean"]
 
 /-- The readable documents that may name the compiler, relative to `docs/spec`. -/
 def proseMayNameCompiler : Array String := #["MojoSpec/Reference.lean"]
@@ -159,4 +150,3 @@ def checkProse (root : System.FilePath) : IO (Array String) := do
   return out
 
 end MojoSpecSite
-
