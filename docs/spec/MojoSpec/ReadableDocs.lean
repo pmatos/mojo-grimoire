@@ -67,6 +67,9 @@ import MojoSpec.Soundness.ScalarUnaryCheck
 import MojoSpec.Soundness.ScalarBinaryOperands
 import MojoSpec.Soundness.ScalarCheckExpr
 import MojoSpec.Soundness.ScalarStmtExpr
+import MojoSpec.Soundness.ScalarControlEffect
+import MojoSpec.Soundness.ScalarSimple
+import MojoSpec.Soundness.ScalarWhileCheck
 import MojoSpec.Soundness.ScalarCheckState
 import MojoSpec.Soundness.ScalarScopeCheck
 import MojoSpec.Soundness.ScalarStateEq
