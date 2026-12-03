@@ -13,17 +13,18 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Resolution before a signature: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14403612990593054306")
+:::moduleDocs (fingerprint := "15916598030272567776")
 :::
 
-:::readable MojoGrimoire.Check.tyStructs MojoGrimoire.Check.exprNames MojoGrimoire.Check.exprsNames MojoGrimoire.Check.placeNames MojoGrimoire.Check.stmtsNames (fingerprint := "1867801469458044748")
+:::readable MojoGrimoire.Check.tyStructs MojoGrimoire.Check.exprNames MojoGrimoire.Check.exprsNames MojoGrimoire.Check.placeNames MojoGrimoire.Check.stmtsNames (fingerprint := "5800458892374200598")
 *Definition: the names a body uses.* A type names its struct, and the
 struct of its elements, at any depth. An expression names the functions
 and structs it calls or constructs, the methods it calls, the structs of
 its literals' types, the variables and fields that its places reach, and
 the names in its operands and in the indices of its places. A block also
 names the variables it declares. A block names those of its statements, and the structs of its
-declarations' types.
+declarations' types. Elaboration's strict and conditional drops contribute no
+names.
 :::
 
 :::readable MojoGrimoire.Check.isMethod MojoGrimoire.Check.resolvedBefore (fingerprint := "7841297645850604165")

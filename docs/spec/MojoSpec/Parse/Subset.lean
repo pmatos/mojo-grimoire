@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Constructs outside the subset: readable blocks" =>
 
-:::moduleDocs (fingerprint := "16246919125959242508")
+:::moduleDocs (fingerprint := "10383083337204678723")
 :::
 
 :::readable MojoGrimoire.Parse.Outside MojoGrimoire.Parse.ReadError MojoGrimoire.Parse.outsideString MojoGrimoire.Parse.outsideRange MojoGrimoire.Parse.outsideLoopExit MojoGrimoire.Parse.outsideFunValue MojoGrimoire.Parse.outsideOverload MojoGrimoire.Parse.loopExit (pin := MojoGrimoire.Parse.loopExits) (fingerprint := "2347850662853489825")
@@ -54,7 +54,7 @@ $`\mathsf{List}[T](\mathsf{range}(\ldots))` is the call of `range` that
 the subset takes, whose own arguments are checked.
 :::
 
-:::readable MojoGrimoire.Parse.foundIn MojoGrimoire.Parse.Stmt.outside MojoGrimoire.Parse.Stmt.blockOutside (fingerprint := "8745283088590297848")
+:::readable MojoGrimoire.Parse.foundIn MojoGrimoire.Parse.Stmt.outside MojoGrimoire.Parse.Stmt.blockOutside (fingerprint := "16916885560223471307")
 *Definition: constructs in a block.* The statements are walked in the
 order of the file, each before the statements it holds, and numbered so;
 the walk stops at the first statement that holds a construct. A

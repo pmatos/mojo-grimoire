@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "noMatchingInit",
+  "diagnostic": "MLIR type 'None' must be created with an MLIR operation, not constructor syntax"
+}
