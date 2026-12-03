@@ -49,6 +49,12 @@ import MojoSpec.Check.ElaborationSignatureValidity
 import MojoSpec.Check.ElaborationOriginTypes
 import MojoSpec.Check.ElaborationTempAllocation
 import MojoSpec.Check.ElaborationTempPrefix
+import MojoSpec.Check.ElaborationReadableRoot
+import MojoSpec.Check.ElaborationRootCleanup
+import MojoSpec.Check.ElaborationOperationCleanup
+import MojoSpec.Check.ElaborationRootOperand
+import MojoSpec.Check.ElaborationCopyBlock
+import MojoSpec.Check.ElaborationTempEnd
 import MojoSpec.Check.ElaborationFold
 import MojoSpec.Check.ElaborationIndex
 import MojoSpec.Elab.Live
