@@ -64,6 +64,13 @@ parameterless function whose only declaration initializes a managed local
 from a nullary call, the actual function elaborator inserts a strict drop
 and the body checker accepts its result in the same declaration environment.
 
+After temporary naming and lifetime elaboration, no cleanup target equals
+a source place in the expression’s live list. The elaborator represents
+container and alias dependencies through canonical storage slots. The
+complete target traversal includes nested indices, deferred operand loads
+and both sides of short-circuit expressions. The theorem covers every
+source expression (`sourceExpr_keeps_live_slot`, #38).
+
 The first part of #32 defines the scalar grammar and proves the empty
 main case of the statement. In a frame that agrees with the checker, the
 evaluator reads a live initialized scalar variable at its checked type or

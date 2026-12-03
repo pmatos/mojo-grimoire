@@ -2,6 +2,8 @@ import MojoGrimoireTest.Check.Ownership
 import MojoGrimoire.Check.Ownership
 import MojoGrimoire.Check.Elaboration
 import MojoGrimoire.Check.ElaborationSlots
+import MojoGrimoire.Check.ElaborationLivenessInput
+import MojoGrimoire.Check.ElaborationLiveness
 import MojoGrimoire.Core.Source
 import MojoGrimoire.Elab.Source
 import MojoGrimoireTest.Elab.Source

@@ -127,6 +127,10 @@ compared with the compiler's diagnostics.
 
 {includeReadable "." MojoGrimoire.Check.ElaborationSlots "Checking the lifetime of a whole slot" MojoSpec.Check.ElaborationSlots (level := 2)}
 
+{includeReadable "." MojoGrimoire.Check.ElaborationLivenessInput "Ownership targets of input expressions" MojoSpec.Check.ElaborationLivenessInput (level := 2)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationLiveness "Keeping slots live across expressions" MojoSpec.Check.ElaborationLiveness (level := 2)}
+
 # ASAP elaboration
 
 Mojo destroys each value as soon as possible, right after its last use.

@@ -1,6 +1,8 @@
 import MojoGrimoire.Check.Ownership
 import MojoGrimoire.Check.Elaboration
 import MojoGrimoire.Check.ElaborationSlots
+import MojoGrimoire.Check.ElaborationLivenessInput
+import MojoGrimoire.Check.ElaborationLiveness
 import MojoGrimoire.Reference
 import MojoGrimoire.Core.Types
 import MojoGrimoire.Core.Syntax
