@@ -7,7 +7,11 @@ open MojoSpecSite
 
 #doc (Manual) "Readable owned variables" =>
 
-:::moduleDocs (fingerprint := "8388008997695011930")
+:::moduleDocs (fingerprint := "6007418573896601104")
+:::
+
+:::readable MojoGrimoire.Check.RootCleanup.read_root_verdict (fingerprint := "6014954231422703253")
+On a reachable flow path, a directly named non-alias variable can be read exactly when it has no uninitialized, moved-out or separately constructed part. A successful read yields its declared type and keeps the entire state.
 :::
 
 :::readable MojoGrimoire.Check.RootCleanup.readable MojoGrimoire.Check.RootCleanup.no_ancestor MojoGrimoire.Check.RootCleanup.filter_none MojoGrimoire.Check.RootCleanup.clear_all (fingerprint := "5893326673485190038")
