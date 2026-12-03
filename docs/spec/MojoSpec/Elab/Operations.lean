@@ -16,6 +16,19 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "2710839151543503885")
 :::
 
+The elaboration of the operations of an expression: the drops that each
+call, method call, operator, list literal, `List[u](e)` and `.copy()`
+makes, given the slots live once it is evaluated, and those of a subscript
+that Mojo reads late (`MojoGrimoire.Elab.Late`). `MojoGrimoire.Elab.Elaborate`
+elaborates the statements that hold them.
+
+Elaboration returns, with each elaborated expression, the slots that the
+expression uses, those that it transfers in whole or in part, and those
+that the elaboration destroys. An operation reads
+them from its operands instead of walking the operands again, so that a
+right-nested chain of operators, such as `a and (b or (a and …))` or
+`k + (k + …)`, is elaborated in time linear in its depth (#283).
+
 :::readable MojoGrimoire.Elab.droppedIn MojoGrimoire.Elab.droppedList (fingerprint := "18211058490867578282")
 *Definition: what an elaborated expression destroys.* The slots that the
 drops of an elaborated expression, or list of operands, name, at every

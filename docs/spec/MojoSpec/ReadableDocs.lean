@@ -62,7 +62,6 @@ import MojoSpec.Parse.Compared
 import MojoSpec.Parse.InferExpr
 import MojoSpec.Parse.Infer
 import MojoSpec.Parse.Subset
-import MojoSpec.Driver.Main
 
 /-!
 The readable documents that `MojoSpec.lean` renders with `{includeReadable}`,

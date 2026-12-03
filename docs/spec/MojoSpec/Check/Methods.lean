@@ -16,6 +16,51 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "3761551466335250129")
 :::
 
+The methods that operators and calls need, and the two errors found from
+the types of their operands alone (#88, #176).
+
+Mojo's operators are methods of their operand's type: `a + b` calls
+`a.__add__(b)`, `-a` calls `a.__neg__()`, and `not a`, `a and b` and
+`a or b` call `__bool__` on each operand. A type that lacks the method
+is the compiler's error "'T' does not implement the '__X__' method",
+`missingMethod`: a `Bool` has no arithmetic and no negation, a list no
+`-`, `//`, `%`, ordering or negation, an array no arithmetic, negation
+or `__bool__`, a struct only the methods it declares, and `None` none.
+The methods that a trait such as `Equatable` supplies are not yet
+modelled (#194). A variable that is called is such a value too: its type
+lacks `__call__`; so is a field called as a method, `p.m(…)`, when the
+receiver's struct has no method `m` (#196). Inside its scope a variable, or a parameter, hides a
+function, `len`, `range`, `print` or a struct of the same name in a call,
+and a type of its name in a type (`valueAsType`, #193). An operator or a call whose
+operand is a struct that declares the method is a call of the method,
+which inference makes (`MojoGrimoire.Parse.Dispatch`, #191): it reaches
+the checker as any other call, a method that a struct lacks only for
+`p += e`. Such a call of `__iadd__` needs a receiver that may change
+(`requireInPlace`).
+
+An integer literal, and an expression made only of them and of
+arithmetic (`intLiteral`), has the type `IntLiteral`, whose operators have
+several overloads: a right operand that is no `Int` fits none, and the
+compiler reports only that, `noMatchingMethod`. So does an index of a
+list or an array that is no `Int`, and any misfit of a list's `pop`,
+whose overloads also differ. An index of an `Int` has one overload, and
+its misfit stays a type mismatch.
+
+The compiler types every operand before it looks up the method, and
+reads them only in a later pass. So the checker finds a missing method
+from the operands' types (`operandTy`) before it reads them; the operands
+are then typed, so that an error inside one comes first (`rejectAfter`).
+It finds it again once the operands are read, from their checked types,
+when their form did not give one. A misfit of the built-in `len` is found
+the same way (`lenCall`), and a wrong number of its arguments once they
+are typed (#190). A misfit of a method's overload set is found as
+an ordinary call finds its misfit; the type phase finds it before the
+flow phase reads the argument, so an uninitialized argument of the wrong
+type is its misfit first, as the compiler reports it (#96 part 4).
+
+The comparisons of arrays and lists, and the operands they read by
+reference, are `MojoGrimoire.Check.Compare`'s.
+
 :::readable MojoGrimoire.Check.binaryMethod MojoGrimoire.Check.reflectedMethod MojoGrimoire.Check.unaryMethod (fingerprint := "7779408371689214238")
 *Definition: the method of an operator.* $`a + b` calls `__add__` on
 $`a`, and likewise `__sub__`, `__mul__`, `__floordiv__` and `__mod__`

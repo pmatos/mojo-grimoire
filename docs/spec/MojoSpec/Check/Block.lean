@@ -16,6 +16,9 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "11320194326347905075")
 :::
 
+The checking of blocks: the statements of a block in order, the conditions
+of `if` and loops, and the joins of their branches and iterations.
+
 :::readable MojoGrimoire.Check.checkCond MojoGrimoire.Check.checkStmt MojoGrimoire.Check.checkScope MojoGrimoire.Check.checkBlock (fingerprint := "8518700597615512863")
 *Rule: blocks.* A statement that holds no block is checked by the rule
 of statements, and a condition needs a $`\mathsf{Bool}`: inference

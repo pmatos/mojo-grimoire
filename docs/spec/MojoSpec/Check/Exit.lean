@@ -16,6 +16,33 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "6899498556216186114")
 :::
 
+What the checking of statements and blocks needs where variables end,
+where a function returns, where two branches join and after a loop's body
+(`MojoGrimoire.Check.Stmt`, `MojoGrimoire.Check.Block`).
+
+Where a variable ends, at the end of its block or when the function
+returns, the parts it still holds are destroyed. The compiler destroys a
+struct whole, so a variable may not end with a field moved out and not
+assigned again while it still holds a part, nor partly built on some path,
+with a field never assigned while it holds another, as the human ruled
+(R, D-0003). A variable that holds nothing may end, unless a field was
+moved out of a part held whole (#51). The `self` of `__deinit__` is the
+exception: its own fields may stay moved out, since it is being destroyed
+field by field. When a function returns, its `mut` parameters and the
+`self` of `__init__` must be wholly initialized, since the caller holds
+them.
+
+After an `if`, a part of a variable is initialized only when both branches
+leave it initialized, and a branch that returns does not count; a
+reference is invalidated when either branch invalidates it. A loop body
+that can reach its end must leave initialized every part that was
+initialized before the loop, and may not leave a field moved out that was
+initialized before the loop and not moved out, or its next iteration would
+use a moved value: like Mojo, the checker reports that as a use of an
+uninitialized value. Before the loop means before its condition, which
+runs again at the start of each iteration, so a part that the condition
+moves out must be assigned again by the body (#272).
+
 :::readable MojoGrimoire.Check.holdsAll (fingerprint := "14941134587914973476")
 *Definition: holding a part whole.* The parts $`H` hold all of the part
 $`q` when one of them is at or above $`q`, or $`q` is a struct and they
