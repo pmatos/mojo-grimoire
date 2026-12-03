@@ -14,6 +14,12 @@ requires a value. On a branch or loop edge where the slot may be empty,
 (#31). The interpreter also destroys what a function still owns at return.
 The compiler's recorded results pin the observable order (#25).
 
+Rechecking the elaboration also checks the hidden cells that keep temporary
+reference origins alive (#38). Filling one requires empty owned storage of
+the value's type. A cleanup inside an expression releases it. For `and`
+and `or`, the checker accounts for the path that skips the right operand,
+where its temporaries were never filled.
+
 - A value dies right after its last use, which may be inside a statement:
   right after a nested operation reads it, when the operation takes it by
   value (a `var` argument, an `Int` or `Bool` passed `read`, an operator's

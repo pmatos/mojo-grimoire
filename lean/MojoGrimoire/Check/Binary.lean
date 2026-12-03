@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.Logic
+import MojoGrimoire.Check.Exit
 
 /-!
 The checking of a binary operation, for `MojoGrimoire.Check.checkExprAs`,
@@ -49,6 +50,44 @@ before the literal's elements are built (`boolRhsMisfit`).
 namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
+
+/-- Checks both possible lifetimes of the hidden cells of a short-circuit
+operation. The short path skips any cells that its right operand would
+fill. The other path releases the left operand's cells, then checks the
+right operand and its own explicit destructions. Only temporary cells
+are joined here; the source checker keeps its ordinary operand state. -/
+def checkLogicTemps (prog : Program) (op : BinOp) (lhs rhs : Expr) (pre post : List Place)
+    (checkRight : CheckM Ty) : CheckM Ty := do
+  let before ← get
+  if pre.isEmpty && post.isEmpty && !before.vars.any (isTempName ·.name) then
+    return ← checkRight
+  let skipped := tempsIn rhs
+  let _ ← endTemps prog (post.filter (!skipped.contains ·) ++ pre) .noneType
+  let short ← get
+  set before
+  let _ ← endTemps prog pre .noneType
+  let t ← checkRight
+  let after ← get
+  let possible := match lhs with
+    | .bool b => if b == (op == BinOp.or) then short else after
+    | _ => joinStates after short
+  let vars := List.zipWith (fun v j => if isTempName v.name then j else v)
+    after.vars possible.vars
+  set { after with vars }
+  pure t
+
+/-- Supplies the right-operand lifetime check of an annotated logical
+operation. An ordinary annotated operation releases its cells on
+completion. The source form has no cells to release. -/
+def checkBinaryTemps (prog : Program) (original : Expr)
+    (check : (CheckM Ty → CheckM Ty) → CheckM Ty) : CheckM Ty := do
+  match original with
+  | .withDrops (.binary op a b) pre early post =>
+    if op == .and || op == .or then check (checkLogicTemps prog op a b pre (early ++ post))
+    else do endTemps prog (pre ++ early ++ post) (← check id)
+  | .binary op a b =>
+    if op == .and || op == .or then check (checkLogicTemps prog op a b [] []) else check id
+  | _ => check id
 
 /-- How the comparison `op` builds its left operand `a`, a literal that
 holds a place whose value is not implicitly copyable (`heldCopy`), when
@@ -104,7 +143,8 @@ the operator's method (`checkArg`). Once the left operand of a same-type
 test is checked, a `__bool__` of the wrong number of operands is the
 error, before the left operand's copy (`structMisfit`, #231). -/
 def checkBinary (prog : Program) (op : BinOp) (a b : Expr) (typeA typeB : CheckM Ty)
-    (checkA checkB : Bool → CheckM Ty) (ownA : CheckM Unit) (argB : Fit → Param → CheckM Unit) :
+    (checkA checkB : Bool → CheckM Ty) (ownA : CheckM Unit) (argB : Fit → Param → CheckM Unit)
+    (rightTemps : CheckM Ty → CheckM Ty := id) :
     CheckM Ty := do
   if (← get).phase == .type then
     if ← typedSimdLeft prog op a b then
@@ -151,16 +191,17 @@ def checkBinary (prog : Program) (op : BinOp) (a b : Expr) (typeA typeB : CheckM
       let t ← checkedBinaryTy prog op a b ta tb ka (← mark)
       if copyB then requireImplicitCopy prog tb
       pure t
-    match right ta with
-    | some (fit, prm) => do argB fit prm; rest prm.ty false
-    | none =>
-      let r ← byRef prog op b a true
-      if defer then
-        typedFirst (discard typeB) (copyLast do
-          if copyA then requireImplicitCopy prog ta
-          rest (← checkB r) false)
-      else
-        let refB := !logic && !r && !ownedB && (← returnsRef prog b)
-        rest (← checkB (r || refB)) refB
+    rightTemps do
+      match right ta with
+      | some (fit, prm) => do argB fit prm; rest prm.ty false
+      | none =>
+        let r ← byRef prog op b a true
+        if defer then
+          typedFirst (discard typeB) (copyLast do
+            if copyA then requireImplicitCopy prog ta
+            rest (← checkB r) false)
+        else
+          let refB := !logic && !r && !ownedB && (← returnsRef prog b)
+          rest (← checkB (r || refB)) refB
 
 end MojoGrimoire.Check

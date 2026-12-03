@@ -44,6 +44,11 @@ no storage of its own, so its empty held-parts list says nothing about
 whether its target is initialized. Each owned local has a separate root
 cell in the store, so a scalar assignment updates its own cell.
 The continuation's live parts matter because elaboration destroys an
-owned value after its last use. The proofs of expression evaluation,
+owned value after its last use. For a scalar main whose locals require no destruction, elaboration
+preserves the entire syntax, including both branches and every loop body
+(`elabProgram_scalar`). Its first pass introduces no temporary origin.
+The remaining slot condition concerns names reserved for compiler-generated
+temporaries, which can own a slot even at scalar type.
+The proofs of expression evaluation,
 statement and block preservation, and soundness for all scalar programs
 continue in #32.
