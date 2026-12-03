@@ -8,6 +8,7 @@ import MojoGrimoire.Soundness.ScalarCheck
 import MojoGrimoire.Soundness.ScalarTyping
 import MojoGrimoire
 import MojoGrimoireSuite
+import MojoGrimoireGen
 import MojoGrimoire.Check.Resolve
 import MojoGrimoireTest.Axioms
 import MojoGrimoireTest.AxiomsGuard
@@ -29,6 +30,8 @@ import MojoGrimoireTest.Interp.CallDepth
 import MojoGrimoireTest.Interp.Run
 import MojoGrimoireTest.Parse.Programs
 import MojoGrimoireTest.Print.Source
+import MojoGrimoireTest.Gen.Reference
+import MojoGrimoireTest.Gen.Scalar
 import MojoGrimoireTest.Parse.ArrayCompare
 import MojoGrimoireTest.Parse.ListCompare
 import MojoGrimoireTest.Parse.LiteralCompare

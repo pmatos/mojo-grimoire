@@ -3,12 +3,17 @@ open Lake DSL
 
 /-
 The Lean model of Mojo: the semantics, its tests, and the check that every
-declaration is trusted. It has no dependencies (ADR-2026-11-15-1905). Build it
+declaration is trusted. Its one dependency is Plausible (ADR-2026-11-15-1905). Build it
 with `scripts/build-lean.sh`, which applies the build's guards. Module and
 declaration docs are written in Verso markup, so that the spec document in
 `docs/spec/` renders them (ADR-2026-11-15-2030). TOML cannot set both doc
 options below, because one name extends the other.
 -/
+/-- Lean's QuickCheck, for the generators of programs and the property
+tests: the one dependency, at the tag of the pinned Lean release
+(ADR-2026-11-15-1905, ruled on 2026-11-26 in #294). -/
+require plausible from git "https://github.com/leanprover-community/plausible" @ "v4.36.0"
+
 package «mojo-grimoire» where
   leanOptions := #[
     ⟨`autoImplicit, false⟩,
@@ -48,6 +53,10 @@ program changes. -/
 @[default_target]
 lean_lib MojoGrimoireSuite where
   needs := #[`@/suitePrograms]
+
+/-- The generators of Mojo programs (#493), on Plausible. -/
+@[default_target]
+lean_lib MojoGrimoireGen
 
 /-- The paths of the package's `.lean` files, outside hidden directories such
 as `.lake`, sorted, one per line. `#check_axioms` in `MojoGrimoireCheck` reads
