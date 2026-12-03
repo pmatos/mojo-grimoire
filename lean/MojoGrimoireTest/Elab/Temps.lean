@@ -51,6 +51,78 @@ private def elabMain (ls : List String) : Option (List Stmt) :=
 private def t0 : Place := .var (tempName 0)
 private def newT0 : Stmt := .decl (tempName 0) (.struct "P") none
 
+/-- The checker's verdict on a core program, including explicit temporary
+cells in an elaborated body. -/
+private def rejection (p : Program) : Option CheckError :=
+  match checkProgram p with
+  | .error r => some r.error
+  | .ok () => none
+
+-- Borrowed temporaries are initialized by their expression before their
+-- last-use drop. Recheck the actual output of the elaborator.
+#guard (prog ["    ref r = same(mk(1))", "    print(7)"]).map
+  (fun p => rejection (elabProgram p)) == some none
+#guard (prog ["    ref xs = first([1, 2])", "    print(7)"]).map
+  (fun p => rejection (elabProgram p)) == some none
+
+-- A condition releases its cell before the next iteration fills it again.
+#guard (prog ["    var i = 0", "    while vv(same(mk(i))) < 2:", "        i += 1"]).map
+  (fun p => rejection (elabProgram p)) == some none
+
+-- The right operand's temporary is never filled on the short branch.
+#guard (prog ["    var b = True or vv(same(mk(3))) == 3", "    print(b)"]).map
+  (fun p => rejection (elabProgram p)) == some none
+
+private def withCell (b : List Stmt) : Program :=
+  { structs := [], funs := [⟨"main", [], .noneType, b, none⟩] }
+
+private def declCell : Stmt := .decl "%0" .int none
+private def fillInt : Stmt := .discard (.temp "%0" (.int 3))
+
+#guard rejection (withCell [declCell, fillInt, .drop (.var "%0")]) == none
+#guard rejection (withCell [fillInt]) == some (.unknownVariable "%0")
+#guard rejection (withCell [declCell, .discard (.temp "%0" (.bool true))]) ==
+  some (.typeMismatch .int .bool)
+#guard rejection (withCell [.decl "local" .int none, .discard (.temp "local" (.int 3))]) ==
+  some (.immutablePlace (.var "local"))
+#guard rejection (withCell [declCell, fillInt, fillInt]) == some (.duplicate "%0")
+
+-- A naked logical operation can still have an elaborated right operand.
+-- A later strict drop needs the cell to be filled on the actual path.
+private def condFill (op : BinOp) (left : Expr) : Expr :=
+  .binary op left (.temp "%0" (.bool true))
+
+private def afterCond (e : Expr) : Option CheckError :=
+  rejection (withCell [.decl "%0" .bool none, .discard e, .drop (.var "%0")])
+
+#guard afterCond (condFill .and (.bool false)) == some (.uninitializedUse (.var "%0"))
+#guard afterCond (condFill .or (.bool true)) == some (.uninitializedUse (.var "%0"))
+#guard afterCond (condFill .and (.bool true)) == none
+#guard afterCond (condFill .or (.bool false)) == none
+#guard afterCond (.binary .and (.bool true) (condFill .or (.bool true))) ==
+  some (.uninitializedUse (.var "%0"))
+#guard afterCond (.withDrops (condFill .and (.bool false)) [] [] []) ==
+  some (.uninitializedUse (.var "%0"))
+
+-- The skipped right operand does not excuse destruction of an unrelated,
+-- never-filled temporary cell.
+#guard rejection (withCell [declCell, .discard (.withDrops
+  (.binary .and (.bool false) (.bool true)) [] [] [.var "%0"])]) ==
+    some (.uninitializedUse (.var "%0"))
+
+#guard rejection (withCell [.discard (.withDrops
+  (.binary .and (.bool false) (.bool true)) [] [] [.var "%missing"])]) ==
+    some (.unknownVariable "%missing")
+
+-- A variable condition can take either path. Only conditional destruction
+-- is valid after a right operand that fills this cell for one of them.
+private def afterFlag (op : BinOp) (final : Stmt) : Option CheckError :=
+  rejection (withCell [.decl "flag" .bool (some (.bool true)), .decl "%0" .bool none,
+    .discard (condFill op (.place (.var "flag"))), final])
+
+#guard afterFlag .and (.drop (.var "%0")) == some (.uninitializedUse (.var "%0"))
+#guard afterFlag .or (.dropIfPresent (.var "%0")) == none
+
 -- The temporary gets a hidden variable, declared before its statement, and
 -- dies once `vv`, the call that last uses the reference, is done.
 #guard elabMain ["    print(vv(same(P(1))))"] ==
