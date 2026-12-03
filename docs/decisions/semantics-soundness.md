@@ -35,7 +35,7 @@ partly built struct retains storage of its declared type. An alias holds
 no storage of its own, so its empty held-parts list says nothing about
 whether its target is initialized. Each owned local has a separate root
 cell in the store, so a scalar assignment updates its own cell.
-In a source frame containing owned scalar locals, a successful flow check
+In a source frame containing only owned scalar locals, a successful flow check
 of a scalar expression gives a typing derivation at its returned type
 and preserves the entire frame. This covers both reference modes and the
 integer-literal overload's right operand. Conditions require a Boolean,
