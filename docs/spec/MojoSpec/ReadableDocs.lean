@@ -51,6 +51,9 @@ import MojoSpec.Soundness.ScalarLogic
 import MojoSpec.Soundness.ScalarEval
 import MojoSpec.Soundness.ScalarCheck
 import MojoSpec.Soundness.ScalarTyping
+import MojoSpec.Soundness.Execution
+import MojoSpec.Soundness.ScalarFrame
+import MojoSpec.Soundness.ScalarStore
 import MojoSpec.Parse.Lexer
 import MojoSpec.Parse.Parser
 import MojoSpec.Parse.Expr

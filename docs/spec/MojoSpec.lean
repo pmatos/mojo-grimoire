@@ -180,6 +180,12 @@ with the compiler.
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarTyping "Scalar expression typing" MojoSpec.Soundness.ScalarTyping (level := 2)}
 
+{includeReadable "." MojoGrimoire.Soundness.Execution "Stateful execution at every budget" MojoSpec.Soundness.Execution (level := 2)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarFrame "Scalar local frames" MojoSpec.Soundness.ScalarFrame (level := 2)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarStore "Assignments to scalar storage" MojoSpec.Soundness.ScalarStore (level := 2)}
+
 # The parser
 
 The parser reads the text of a `.mojo` file into a program of the core
