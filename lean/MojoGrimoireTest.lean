@@ -5,6 +5,10 @@ import MojoGrimoire.Soundness.Statement
 import MojoGrimoire.Soundness.ScalarOperators
 import MojoGrimoire.Soundness.ScalarCheck
 import MojoGrimoire.Soundness.ScalarTyping
+import MojoGrimoire.Soundness.ScalarWeaker
+import MojoGrimoire.Soundness.ScalarJoin
+import MojoGrimoire.Soundness.ScalarScope
+import MojoGrimoire.Soundness.ScalarControl
 import MojoGrimoire.Soundness.ScalarLocals
 import MojoGrimoire.Soundness.ScalarPrint
 import MojoGrimoire.Soundness.ScalarCleanup
