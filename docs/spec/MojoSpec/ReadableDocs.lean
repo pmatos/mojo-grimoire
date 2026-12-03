@@ -65,6 +65,9 @@ import MojoSpec.Soundness.ReadOnly
 import MojoSpec.Soundness.ScalarOperand
 import MojoSpec.Soundness.ScalarLogic
 import MojoSpec.Soundness.ScalarEval
+import MojoSpec.Soundness.CheckerReads
+import MojoSpec.Soundness.ScalarCheckOperand
+import MojoSpec.Soundness.ScalarUnaryCheck
 import MojoSpec.Parse.Lexer
 import MojoSpec.Parse.Parser
 import MojoSpec.Parse.Expr

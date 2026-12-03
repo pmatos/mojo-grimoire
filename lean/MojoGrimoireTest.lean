@@ -26,6 +26,9 @@ import MojoGrimoire.Soundness.ReadOnly
 import MojoGrimoire.Soundness.ScalarOperand
 import MojoGrimoire.Soundness.ScalarLogic
 import MojoGrimoire.Soundness.ScalarEval
+import MojoGrimoire.Soundness.CheckerReads
+import MojoGrimoire.Soundness.ScalarCheckOperand
+import MojoGrimoire.Soundness.ScalarUnaryCheck
 import MojoGrimoire
 import MojoGrimoireSuite
 import MojoGrimoireGen
