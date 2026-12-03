@@ -4,6 +4,16 @@ This page continues [semantics-error-order.md](semantics-error-order.md)
 with the order in which the type phase, the compiler's first pass,
 reports a program's errors.
 
+## Recorded declaration order
+
+The parser records the positions of all functions, structs and their
+members. The checker uses this order when each occurs exactly once.
+A missing, repeated or out-of-range entry anywhere selects the complete
+default order for the program. It visits the structs in list order,
+each struct's fields, initializer, destructor and methods, followed by
+the free functions in list order. An empty program order uses the same
+default. The human ruled this on 2026-12-03 (#458, ADR-2026-11-21-1941).
+
 ## The order of the type phase
 
 The type phase follows the order of the compiler's first pass (#96 part
