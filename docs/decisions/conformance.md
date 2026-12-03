@@ -72,6 +72,8 @@ The pin moves forward to a newer nightly
   `scripts/conformance.py levels`;
 - builds each program of [the parse rejections](#rejections-made-while-parsing)
   again and compares its first error with their list.
+- checks each entry of the spec's Appendix A again against the new pin
+  ([spec.md](spec.md#appendix-a)).
 
 ## The suite
 

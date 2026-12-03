@@ -22,14 +22,14 @@ reads it, once every operand of its operation is evaluated, the
 binding of a function's parameters to its arguments, the indices of
 an assigned place, evaluated before its value, the line that `print`
 writes, what `_ = e` evaluates, the order in which the values that a call
-made die (#199), and `and` and `or`.
+made die, and `and` and `or`.
 
 An operand that is a place passed by value, or a call that returns a
 reference, is only located when it is evaluated: as in Mojo, it is read
 once every operand has been evaluated, so a call among the later operands
 may change it first. A subscript `p[i]` of a struct that declares
 `__getitem__` and `__setitem__`, which inference makes a call of the
-getter (#191), is an operand of its own kind: Mojo locates its receiver
+getter, is an operand of its own kind: Mojo locates its receiver
 and evaluates its index in order, but calls the getter only when it
 reads the operand (`MojoGrimoire.Check.lateGetter`), before it reads the
 operation's other operands, but after it copies the arguments of `var`
@@ -61,16 +61,16 @@ $`\mathsf{Int}` or a $`\mathsf{Bool}` passed to a `read` parameter is
 passed by value. A subscript of a struct that declares `__getitem__`
 and `__setitem__` is an operand of its own: its receiver is located and
 its index evaluated in order, and its getter is called, with the drops
-that elaboration gave it, when it is read (#191). A pending argument read
+that the destruction of values gave it, when it is read. A pending argument read
 into a temporary is passed to a borrowing parameter. For a scalar literal
 `[e]`, the caller copies the loaded value of `e` into that temporary.
-A named temporary occupies the hidden slot that elaboration gave it.
+A named temporary occupies the hidden slot that the destruction of values gave it.
 :::
 
 :::readable MojoGrimoire.Interp.lateCall MojoGrimoire.Interp.prepareArg (fingerprint := "11589999233994739995")
 *Definition: the getter of an operand.* An operand that is a subscript
 read late is a call of its getter, wrapped or not with the drops that
-elaboration gave it (`lateGetter`, #191): the getter, its arguments and
+the destruction of values gave it (`lateGetter`): the getter, its arguments and
 those drops.
 Preparing each argument preserves its evaluation order. For an owned
 argument, a place is located and a late getter stays pending. Any other
@@ -87,18 +87,18 @@ after the remaining arguments have been evaluated.
 the value its reference points to. An operation's operands are read in
 three rounds, each in order: the copies into `var` parameters, and into
 struct fields of a `@fieldwise_init` construction, then the subscripts
-read late, whose getters Mojo calls then, then the other operands (#191).
+read late, whose getters Mojo calls then, then the other operands.
 :::
 
 :::readable MojoGrimoire.Interp.Made MojoGrimoire.Interp.madeBy MojoGrimoire.Interp.dropMade (fingerprint := "6111682900801821138")
 *Definition: what a call makes.* Once a call returns, and its caller has
-destroyed the values that die before them (#407), the values it made die
-the last made first, as the compiler does (#199). They are its temporary
+destroyed the values that die before them, the values it made die
+the last made first, as Mojo does. They are its temporary
 arguments, made as its arguments are evaluated, in order; the hidden
 variables of the temporary origin arguments made in its arguments that die
-there (#80), each filled as its argument is evaluated, before the
+there, each filled as its argument is evaluated, before the
 argument's own temporary; and the temporaries of its subscripts read late,
-made after all of these, when their getters are called (#191). So
+made after all of these, when their getters are called. So
 `g(S(1), b[2], S(3))` with `b[2]` read late destroys `b[2]`'s temporary,
 then `S(3)`, then `S(1)`.
 :::
@@ -109,7 +109,7 @@ then reads them in the rounds above, and writes the line of their values,
 and of its string literals as they are, separated by spaces.
 $`\_ = e` only locates $`e` when it is a place; otherwise it evaluates
 $`e`, and destroys the value it gives, but not a reference that a call
-returns, whose value its owner still holds (#250). The evaluator passes
+returns, whose value its owner still holds. The evaluator passes
 both its own functions for these steps.
 :::
 
@@ -122,7 +122,7 @@ owns.
 :::readable MojoGrimoire.Interp.asInt MojoGrimoire.Interp.asBool MojoGrimoire.Interp.lookupVar MojoGrimoire.Interp.fillTemp (fingerprint := "5815407661366860597")
 *Definition: helpers.* An index is an $`\mathsf{Int}`, a condition a
 $`\mathsf{Bool}`, and a variable is looked up in scope; anything else is
-stuck. A temporary that elaboration names is moved into its hidden
+stuck. A temporary that the destruction of values names is moved into its hidden
 variable, which must still be blank, and passed as its place (`fillTemp`).
 :::
 
@@ -131,13 +131,13 @@ variable, which must still be blank, and passed as its place (`fillTemp`).
 `ref` binding requires a live referent before evaluation of the new
 value begins. An initializer can then replace that value in place.
 Assignment into the element of an $`\mathsf{Int}` keeps the order of `__setitem__`'s
-arguments (#127). Into any other place, the indices are evaluated first,
-outermost first, each replaced by its value, as the compiler does before
-it evaluates the value (#205). Once each index is evaluated, the element
+arguments. Into any other place, the indices are evaluated first,
+outermost first, each replaced by its value, as Mojo does before
+it evaluates the value. Once each index is evaluated, the element
 it names is located, so that an index out of bounds stops the run where
-the compiler's does, before any later index is evaluated. The element
+Mojo's does, before any later index is evaluated. The element
 is located again once the value is evaluated, in the list as the value
-left it (D-0002). The evaluator passes its own functions for locating a
+left it (Appendix A). The evaluator passes its own functions for locating a
 place, evaluating and reading an operand, and evaluating the value
 (`assignTo`).
 :::
@@ -146,14 +146,13 @@ place, evaluating and reading an operand, and evaluating the value
 *Definition: a tested operand.* $`\mathsf{not}` and $`\mathsf{truth}`
 test what their operand gives: a reference is read in place, and a
 temporary value is destroyed once it is tested, before the result is
-used (#187).
+used.
 :::
 
 :::readable MojoGrimoire.Interp.copiedTest (fingerprint := "18126999313800057970")
 *Definition: a copied test.* A test of a struct operand that inference
 made, a call of a `__bool__` whose `self` is `var`, gives `self` a copy
-of its operand when it is the left operand of `and` or `or`, as the
-compiler does, since that operand may be the result; a temporary operand
+of its operand when it is the left operand of `and` or `or`, as Mojo does, since that operand may be the result; a temporary operand
 is destroyed once it is copied, before `__bool__` runs.
 :::
 
@@ -170,13 +169,13 @@ element.
 *Definition: the list of a range.* The standard library's `range` reads
 its $`\mathsf{Int}`s by value and gives the list `rangeList` builds from
 them, with the call's fuel: the end alone counts from 0, and the step is
-1 unless a third argument gives it (#121).
+1 unless a third argument gives it.
 :::
 
 :::readable MojoGrimoire.Interp.logicWith (fingerprint := "6032702494695273574")
 *Definition: `and` and `or`.* `a and b`, or `a or b`, tests `a` and runs
 `b` only when `a` does not decide; it gives the operand that decides,
-which a struct's `__bool__` tests and `truthOf` tests otherwise (#187),
+which a struct's `__bool__` tests and `truthOf` tests otherwise,
 and a temporary struct or list on the left is moved out when it decides
 and destroyed when it does not, as the evaluation section says. If the
 left operand decides, temporary origins that would have been made in

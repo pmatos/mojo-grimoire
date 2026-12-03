@@ -24,17 +24,16 @@ inference says which type it stands for.
 *Definition: names.* A name is an identifier token that is not a keyword:
 `def`, `fn`, `struct`, `var`, `ref`, the control-flow words, the boolean
 operators and literals, the argument conventions `mut`, `out` and
-`deinit`, and `raises`. `imm`, `read` and `owned` are names, as in the
-compiler; the parser reads `imm` and `read` specially where a parameter
-starts. `break` and `continue` (`loopExits`) are keywords, so that a
-variable, a parameter, a function or a field of either name is a syntax
-error, as the compiler fails to parse it (#268). As in the compiler, a
-method's name in a struct and the name after `.` may be any identifier,
-a keyword included (`memberName`, #278). The compiler removed `fn` and
-fails to parse it: where a function, a method, a statement or an
-expression starts, and as the name of a `var` or `ref` declaration, which
-the compiler reads as an expression, `fn` is the syntax error "`fn` has
-been removed; use `def` instead" (`fnRemoved`, `declName`, #434).
+`deinit`, and `raises`. `imm`, `read` and `owned` are names, and `imm`
+and `read` mean a convention only where a parameter starts. `break` and
+`continue` (`loopExits`) are keywords, so that a variable, a parameter,
+a function or a field of either name is a syntax error. A method's name
+in a struct and the name after `.` may be any identifier, a keyword
+included (`memberName`). `fn` is no longer part of Mojo: where a
+function, a method, a statement or an expression starts, and as the
+name of a `var` or `ref` declaration, which then reads as an
+expression, `fn` is the syntax error "`fn` has been removed; use `def`
+instead" (`fnRemoved`, `declName`).
 :::
 
 :::readable MojoGrimoire.Parse.ty MojoGrimoire.Parse.typeArgument (fingerprint := "12998033184445009965")
@@ -47,10 +46,9 @@ $$`\begin{array}{lcl}
 \end{array}`
 
 The size $`n` of an array is an integer literal. Any other name is the
-name of a struct, which the checker looks up. In the
-parser's output, $`?` stands for a type that the program leaves to
-inference (#131). $`\mathsf{None}` as the type argument of a list or an
-array is a value where Mojo expects a type, which the compiler rejects:
-`typeArgument` reads it as $`?`, which the checker rejects as `invalidType`
-(#183).
+name of a struct, which validation looks up. In the syntax, $`?` stands
+for a type that the program leaves to inference. $`\mathsf{None}` as the
+type argument of a list or an array is a value where Mojo expects a
+type, which is invalid: `typeArgument` reads it as $`?`, which validation
+rejects as `invalidType`.
 :::
