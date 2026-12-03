@@ -73,6 +73,22 @@ fields, so that when and in which order values are destroyed is part of
 the output. With `--verbose`, a program prints each value before folding
 it in, for the triage of a shrunk program.
 
+## Rejected programs
+
+`MojoGrimoireGen.Reject` turns an accepted generated program into one that
+validation rejects, once for each of the 28 classes of rejection that
+`tests/conformance/diagnostics.json` maps the compiler's errors to (#503):
+a use after a move, a temporary passed as `mut`, a call with an argument
+left out, a function that loses its `return`, an `__init__` that leaves a
+field without a value, a struct that holds itself, and so on. A mutation
+changes a struct or a function of the program where one fits, and
+otherwise adds a few statements to the end of `main`, or a declaration of
+its own when the program has none that fits, so that every class is
+reached from every program. Every build checks the mutations of 40
+programs, each read back from its text and rejected with its class, and
+`scripts/test_conformance.py` checks that every class of the patterns has
+a mutation.
+
 ## Defined programs and shrinking
 
 A program is defined, `MojoGrimoireGen.defined`, when its printed text reads
@@ -92,14 +108,16 @@ behaviour the compiler may choose, the trap that C-Reduce describes.
 
 `mojo-grimoire`, built by `scripts/build-lean.sh`:
 
-- `generate [--fragment F] [--verbose] --seed S --count N --out DIR`
-  writes the programs of the seeds `S` to `S + N - 1` of the fragment
+- `generate [--fragment F] [--verbose] [--rejected] --seed S --count N
+  --out DIR` writes the programs of the seeds `S` to `S + N - 1` of the fragment
   `F`, `full` (the default) or `scalar`, as `DIR/F_SEED.mojo`, each with
   the outcome that the model predicts in `DIR/F_SEED.json`, in the format
   that
   `scripts/conformance.py` records, the model's class and run-time error
-  names in place of the compiler's diagnostic. It exits with 1 when a seed
-  gave no defined program.
+  names in place of the compiler's diagnostic. With `--rejected` it writes
+  instead each seed's rejected programs, `DIR/CLASS_SEED.mojo`, one for
+  each class. It exits with 1 when a seed gave no defined program, or a
+  mutation was not rejected with its class.
 - `shrink FILE --out DIR` writes the defined programs one step smaller than
   `FILE`, as `DIR/0000.mojo`, `DIR/0001.mojo`, …, in the shrinker's order,
   each with its outcome, so that a caller that runs the compiler can keep
