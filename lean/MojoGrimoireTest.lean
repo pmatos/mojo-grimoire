@@ -1,4 +1,7 @@
 import MojoGrimoire.Check.Elaboration
+import MojoGrimoire.Check.ElaborationFold
+import MojoGrimoire.Check.ElaborationIndex
+import MojoGrimoireTest.Check.ElaborationFold
 import MojoGrimoire.Core.Source
 import MojoGrimoire.Elab.Source
 import MojoGrimoireTest.Elab.Source
