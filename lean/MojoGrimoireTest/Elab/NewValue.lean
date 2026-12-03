@@ -96,7 +96,7 @@ private def after : Stmt := .print [.str "after"]
 #guard elabMain ["    var s = Res(1)", "    if True:", "        s = s^.consume()",
     "        print(\"in\")", "    else:", "        print(\"no\")", "    print(\"after\")"] ==
   some [newS, .ifElse (.bool true) [.assign s consumeS, .drop s, .print [.str "in"]]
-    [.drop s, .print [.str "no"]], after]
+    [.dropIfPresent s, .print [.str "no"]], after]
 #guard inMain ["    var s = Res(1)", "    if True:", "        s = s^.consume()",
     "        print(\"in\")", "    else:", "        print(\"no\")", "    print(\"after\")"] ==
   some (.finished ["consume 1", "drop 1", "drop 101", "in", "after"])

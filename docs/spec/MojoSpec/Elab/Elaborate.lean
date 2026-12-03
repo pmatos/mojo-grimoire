@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "ASAP elaboration: readable blocks" =>
 
-:::moduleDocs (fingerprint := "7808503472279854824")
+:::moduleDocs (fingerprint := "12242616272936853837")
 :::
 
 :::readable MojoGrimoire.Elab.elabPrintOps MojoGrimoire.Elab.elabPrintArgs (fingerprint := "17802690047684658857")
@@ -44,7 +44,7 @@ reference, or $`e` is no call, the old value dies when the new value is
 stored, as in the interpreter's assignment.
 :::
 
-:::readable MojoGrimoire.Elab.refOperands MojoGrimoire.Elab.topOperands MojoGrimoire.Elab.topDirect MojoGrimoire.Elab.topPlaces MojoGrimoire.Elab.topDrops MojoGrimoire.Elab.storeSplit MojoGrimoire.Elab.beforeStore MojoGrimoire.Elab.elabAssign (fingerprint := "10057834803752034986")
+:::readable MojoGrimoire.Elab.refOperands MojoGrimoire.Elab.topOperands MojoGrimoire.Elab.topDirect MojoGrimoire.Elab.topPlaces MojoGrimoire.Elab.topDrops MojoGrimoire.Elab.storeSplit MojoGrimoire.Elab.beforeStore MojoGrimoire.Elab.elabAssign (fingerprint := "247093764160909074")
 *Definition: assignments.* In $`p = e`, the values that the operation at
 the top of $`e` last uses die with the statement's other values, in the
 order of the owned slots. When that operation reads the old value of
@@ -75,7 +75,7 @@ not read the old value, or only a nested one does, the values die after
 the statement, as before.
 :::
 
-:::readable MojoGrimoire.Elab.elabReturn MojoGrimoire.Elab.elabStmt MojoGrimoire.Elab.elabBlock (fingerprint := "10281348005601202048")
+:::readable MojoGrimoire.Elab.elabReturn MojoGrimoire.Elab.elabStmt MojoGrimoire.Elab.elabBlock (fingerprint := "5035406302214136187")
 *Definition: elaboration.* Given the slots live after a statement:
 
 - a simple statement's expressions are elaborated, and the statement is
@@ -96,7 +96,8 @@ the statement, as before.
 - the test of an `if` is elaborated with the slots live at the start of
   either branch live after it, and each branch starts with the drops of
   the slots live before the `if` that the test neither moves, destroys nor
-  consumes and that are not live at the start of the branch;
+  consumes and that are not live at the start of the branch. These drops
+  inspect the slot because it can already be empty on this path;
 - the test of a `while` loop is elaborated with the slots live at the
   start of its body or after the loop live after it, as an `if` test is,
   so an operation in the test destroys a value whose last use it is, also
@@ -105,7 +106,8 @@ the statement, as before.
   head that the test neither moves, destroys nor consumes and that are not
   live at the start of the body, such as one that a test `b.go`, a place,
   only reads and that the body assigns again before any use; the loop is
-  followed by the drops of those that are dead after it. The body is
+  followed by the drops of those that are dead after it. Both sets of
+  drops are conditional on finding a value at run time. The body is
   elaborated with the slots live at the loop's head live at its end, since
   the next iteration may use them. The temporaries that the test makes are
   not live at the head (`tempsIn`), so it destroys them each time it runs;
@@ -123,7 +125,7 @@ statement with many temporaries would otherwise compute them once for each
 hidden variable declared before it.
 :::
 
-:::readable MojoGrimoire.Elab.elabBody MojoGrimoire.Elab.ownedParams MojoGrimoire.Elab.paramEnv MojoGrimoire.Elab.elabFun (fingerprint := "10537274117982299868")
+:::readable MojoGrimoire.Elab.elabBody MojoGrimoire.Elab.ownedParams MojoGrimoire.Elab.paramEnv MojoGrimoire.Elab.elabFun (fingerprint := "12411280225899089810")
 *Definition: function bodies.* A function owns its `var` and `mut`
 parameters and its local variables whose values are dropped; a `mut`
 parameter, `self` among them, is kept for the caller, so only the old

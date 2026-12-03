@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Elaborating operations: readable blocks" =>
 
-:::moduleDocs (fingerprint := "16920943917787310591")
+:::moduleDocs (fingerprint := "781816683257347956")
 :::
 
 :::readable MojoGrimoire.Elab.droppedIn MojoGrimoire.Elab.droppedList (fingerprint := "18211058490867578282")
@@ -35,7 +35,7 @@ hidden variables of the temporaries made in its operands, which die with
 the temporaries that a call borrows, the last made first (#199).
 :::
 
-:::readable MojoGrimoire.Elab.elabExpr MojoGrimoire.Elab.elabOps MojoGrimoire.Elab.elabLate (fingerprint := "405095787625939355")
+:::readable MojoGrimoire.Elab.elabExpr MojoGrimoire.Elab.elabOps MojoGrimoire.Elab.elabLate (fingerprint := "5666228206772059792")
 *Definition: elaborating expressions.* Each call, method call, operator,
 list literal, $`\mathsf{List}[u](e)` and `.copy()` is wrapped with what it
 destroys, and its operands are elaborated in turn, each with the slots that the later
@@ -65,6 +65,9 @@ after the operation, and those that a call of it returning a reference
 points into (`opKeep`), it destroys what it uses once it is read when it
 runs, and the operation destroys what it uses when it does not, before
 what the left operand last uses, which dies once that is tested (#191).
+When the right operand runs, a value that it consumes dies in that
+operation. When it is skipped, temporaries that it would have created
+need no cleanup.
 A method call never destroys the slot it
 consumes, though it uses it. The argument of $`\mathsf{List}[u](e)` is
 used by reference, as that of `len`, so a value whose last use it is dies

@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Uses, moves and liveness: readable blocks" =>
 
-:::moduleDocs (fingerprint := "11388216373482991726")
+:::moduleDocs (fingerprint := "9708767544921149178")
 :::
 
 :::readable MojoGrimoire.Elab.Slots MojoGrimoire.Elab.Slots.of MojoGrimoire.Elab.Slots.isSlot (fingerprint := "11090298367741844362")
@@ -37,7 +37,7 @@ in the order they are found. Their union $`A \cup B` is the checker's;
 $`A \setminus B` keeps the slots of $`A` not in $`B`.
 :::
 
-:::readable MojoGrimoire.Elab.indexUses MojoGrimoire.Elab.uses MojoGrimoire.Elab.usesList (fingerprint := "2265514860534421263")
+:::readable MojoGrimoire.Elab.indexUses MojoGrimoire.Elab.uses MojoGrimoire.Elab.usesList (fingerprint := "15600367691513956484")
 *Definition: uses.* An expression uses the slots of every place it reads,
 copies, transfers or calls a method on, the slots its index expressions
 use, and those of its arguments. A use of an element of a list or an
@@ -46,10 +46,13 @@ $`\mathsf{temp}~x := e`, uses the hidden variable $`x` and what $`e`
 uses, and moves what $`e` moves.
 :::
 
-:::readable MojoGrimoire.Elab.indexMoves MojoGrimoire.Elab.moves MojoGrimoire.Elab.movesList (fingerprint := "6224088415256682063")
+:::readable MojoGrimoire.Elab.indexMoves MojoGrimoire.Elab.moves MojoGrimoire.Elab.movesList (fingerprint := "18234129964632883384")
 *Definition: moves.* An expression moves away the whole slots it
 transfers with `^`. Transferring a part of a slot does not move the slot:
-what is left of it is still destroyed. Moves inside index expressions
+the slot may still hold a value to destroy. With `partsOnly` set, the
+same walk finds the slots from which only a part was transferred. An ASAP
+drop of such a slot must check whether the last live field moved away.
+Moves inside index expressions
 count too. A method that takes `var self` on $`p\,\hat{}` consumes $`p`,
 which the expression alone does not show: elaboration finds it with the
 method's signature.
@@ -59,7 +62,7 @@ method's signature.
 *Definition: uses of an optional expression.* None when it is absent.
 :::
 
-:::readable MojoGrimoire.Elab.liveStmt MojoGrimoire.Elab.liveBlock (fingerprint := "13359231152443901653")
+:::readable MojoGrimoire.Elab.liveStmt MojoGrimoire.Elab.liveBlock (fingerprint := "15533208919943817833")
 *Definition: liveness.* A slot is live at a point when a path from there
 uses it before defining it again. Liveness runs backwards:
 
@@ -80,7 +83,7 @@ liveness keeps each slot live after it, or removes it, or adds it, whatever
 else is live, so a second pass adds nothing.
 :::
 
-:::readable MojoGrimoire.Elab.defs MojoGrimoire.Elab.usesStmt MojoGrimoire.Elab.movesStmt MojoGrimoire.Elab.dying (fingerprint := "12843431800892204675")
+:::readable MojoGrimoire.Elab.defs MojoGrimoire.Elab.usesStmt MojoGrimoire.Elab.movesStmt MojoGrimoire.Elab.dying (fingerprint := "5962777397871869413")
 *Definition: what dies at a simple statement.* A declaration, `ref`
 binding, assignment, expression, discard or `print` uses, moves and defines slots as its parts do; an
 assignment to a part of a slot, such as an element or a field, uses the
@@ -102,13 +105,15 @@ $`\mathsf{Bool}`, string and $`\mathsf{None}` type have no destruction a
 program can observe.
 :::
 
-:::readable MojoGrimoire.Elab.drops (fingerprint := "5696115969548938391")
+:::readable MojoGrimoire.Elab.drops (fingerprint := "2433257112413743789")
 *Definition: drops.* The `drop` statements for a set of slots, in the
 order of the slots the function owns, which is the order in which the
 compiler destroys values that die at once: its `var` parameters, then its
 local variables, each the last declared first; in `__deinit__`, the fields
 of `self` in their order. A slot the function does not own, such as a
-borrowed parameter, is never dropped.
+borrowed parameter, is never dropped. A guard selects the slots that
+need `dropIfPresent`. Each such statement checks whether its slot still
+holds a value.
 :::
 
 :::readable MojoGrimoire.Elab.paramSlots (fingerprint := "5809128010274488444")
@@ -118,8 +123,9 @@ ones are the kept slots, and the `var` and `mut` ones are those a function
 owns on entry.
 :::
 
-:::readable MojoGrimoire.Elab.declared MojoGrimoire.Elab.declaredBlock (fingerprint := "4883483131413086510")
+:::readable MojoGrimoire.Elab.declared MojoGrimoire.Elab.declaredBlock (fingerprint := "10157841431465849402")
 *Definition: local variables.* The variables of a type whose values are
-dropped that a body declares, in order, each once. Variables of sibling blocks may share a
+dropped and the hidden variables allocated for temporary origins,
+in declaration order, each once. Variables of sibling blocks may share a
 name, and then share a slot, since neither is live in the other.
 :::

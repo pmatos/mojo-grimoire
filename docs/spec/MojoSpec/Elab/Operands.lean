@@ -13,16 +13,16 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "What an operation destroys: readable blocks" =>
 
-:::moduleDocs (fingerprint := "17584158886049824850")
+:::moduleDocs (fingerprint := "10056789904486456734")
 :::
 
-:::readable MojoGrimoire.Elab.Ctx MojoGrimoire.Elab.locOperand MojoGrimoire.Elab.directOf MojoGrimoire.Elab.opKeep MojoGrimoire.Elab.directArgs MojoGrimoire.Elab.placeUses MojoGrimoire.Elab.opDrops MojoGrimoire.Elab.splitPost MojoGrimoire.Elab.withDropsOf (fingerprint := "8860617684921469225")
+:::readable MojoGrimoire.Elab.Ctx MojoGrimoire.Elab.locOperand MojoGrimoire.Elab.directOf MojoGrimoire.Elab.opKeep MojoGrimoire.Elab.directArgs MojoGrimoire.Elab.placeUses MojoGrimoire.Elab.opDrops MojoGrimoire.Elab.splitPost MojoGrimoire.Elab.withDropsOf (fingerprint := "13197230196171474697")
 *Definition: what an operation destroys.* Inside a function, elaboration
 knows the program, the slots, the slots the function owns in the order they
 die, the types of the variables declared so far, and the slots of its
 parameters. An operation uses
 directly the slots of the places among its operands, and those their
-index expressions use, and, by reference, the slots that a call returning
+index expressions use and leave in place, and, by reference, the slots that a call returning
 a reference passed by reference points into, so that they outlive it:
 `len(first(xs))` destroys `xs` once `len` is done. By value, it uses the
 owned slots that such a call read by value points into, in the order of
@@ -48,10 +48,14 @@ subscript read late only that. The slots that a list
 of operands read by reference uses directly are the union of theirs.
 :::
 
-:::readable MojoGrimoire.Elab.consumedSlot MojoGrimoire.Elab.consumedIn MojoGrimoire.Elab.consumedList (fingerprint := "7315922762911042040")
+:::readable MojoGrimoire.Elab.consumedSlot MojoGrimoire.Elab.consumedIn MojoGrimoire.Elab.consumedList MojoGrimoire.Elab.consumedIndex MojoGrimoire.Elab.partlyMoved (fingerprint := "6701299883270120096")
 *Definition: consumed receivers.* A method call on $`q\,\hat{}`, where
 $`q` is a whole slot and the method takes `var self`, consumes $`q`: it
 moves the value away, and the method destroys it. An expression consumes
 the slots that the method calls in it consume, at any depth, also inside
-the argument of $`\mathsf{List}[u](e)` and the value of a temporary.
+an index expression, the argument of $`\mathsf{List}[u](e)`, or the value
+of a temporary. With `partsOnly` set, the walk collects the owners of
+receivers consumed through a proper part. A statement that transfers a
+field or passes it to a consuming method uses `partlyMoved` to decide
+which enclosing slots need conditional cleanup.
 :::

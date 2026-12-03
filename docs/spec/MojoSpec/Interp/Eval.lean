@@ -13,23 +13,23 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Evaluation: readable blocks" =>
 
-:::moduleDocs (fingerprint := "11052854291936225170")
+:::moduleDocs (fingerprint := "13641198321933857552")
 :::
 
-:::readable MojoGrimoire.Interp.destroy MojoGrimoire.Interp.runBody MojoGrimoire.Interp.destroyOwned MojoGrimoire.Interp.placeRef MojoGrimoire.Interp.evalExpr MojoGrimoire.Interp.evalResult MojoGrimoire.Interp.dropAll MojoGrimoire.Interp.evalOperand MojoGrimoire.Interp.loadOperand MojoGrimoire.Interp.loadGetter MojoGrimoire.Interp.loadArgs MojoGrimoire.Interp.loadArg MojoGrimoire.Interp.evalLogic MojoGrimoire.Interp.evalArgs MojoGrimoire.Interp.callFun MojoGrimoire.Interp.evalCall MojoGrimoire.Interp.evalListArg MojoGrimoire.Interp.evalRef MojoGrimoire.Interp.execStmt MojoGrimoire.Interp.evalReturn MojoGrimoire.Interp.execBlock (fingerprint := "3738464922591907698")
+:::readable MojoGrimoire.Interp.destroy MojoGrimoire.Interp.runBody MojoGrimoire.Interp.destroyOwned MojoGrimoire.Interp.placeRef MojoGrimoire.Interp.evalExpr MojoGrimoire.Interp.evalResult MojoGrimoire.Interp.dropAll MojoGrimoire.Interp.evalOperand MojoGrimoire.Interp.loadOperand MojoGrimoire.Interp.loadGetter MojoGrimoire.Interp.loadArgs MojoGrimoire.Interp.loadArg MojoGrimoire.Interp.evalLogic MojoGrimoire.Interp.evalArgs MojoGrimoire.Interp.callFun MojoGrimoire.Interp.evalCall MojoGrimoire.Interp.evalListArg MojoGrimoire.Interp.evalRef MojoGrimoire.Interp.execStmt MojoGrimoire.Interp.evalReturn MojoGrimoire.Interp.execBlock (fingerprint := "17658793031097824428")
 *Definition: evaluation.* Every function below takes fuel and spends one
 unit at each step; with none left, the run stops with `outOfFuel`.
 
-- *Destruction.* A value that holds nothing, a blank included, needs
-  nothing. A struct with some fields that hold nothing and others that hold
-  a value is stuck: the checker rejects a program that would destroy one,
-  however it came to be partly built (R, D-0003). Destroying a struct with a `__deinit__` runs
-  it on the value; its elaborated body destroys the fields. A struct
+- *Destruction.* Destroying a value requires it to be initialized.
+  Attempting to destroy an empty place again is stuck. Destruction of a
+  partly built struct is also stuck (R, D-0003). Destroying a struct
+  with a `__deinit__` runs it on the value, and its elaborated body destroys the fields. A struct
   without one has its fields destroyed in order, and a list its elements;
   other values need nothing.
 - *Bodies.* A body runs from its parameters until it returns or ends.
   Either way, every value the function still owns is destroyed, in order
-  of declaration, after the returned value is computed.
+  of declaration, after the returned value is computed. A local moved out
+  on one branch needs cleanup only on the branch that still owns it.
 - *Places.* A place names a reference: a variable's, then a field or an
   element on the way, whose index is evaluated and checked against the
   list's length; an index into an $`\mathsf{Int}`, its own one element,
@@ -120,7 +120,7 @@ unit at each step; with none left, the run stops with `outOfFuel`.
   that an index out of bounds stops the run before the value is evaluated
   (`fixIndices`, #205); then it evaluates the value, locates the element
   again, in the list as the value left it (D-0002), writes it, and
-  destroys the old value; into the element of an $`\mathsf{Int}`,
+  destroys the previous value if the place held one. Into the element of an $`\mathsf{Int}`,
   it locates the $`\mathsf{Int}` and evaluates the index as an operand
   first, then the value, and reads the index last and checks it against 1,
   as the arguments of `__setitem__` are (#127). Whether the base is an
@@ -132,5 +132,6 @@ unit at each step; with none left, the run stops with `outOfFuel`.
   `print` writes its arguments separated by spaces (`printLine`). `if` and
   `while` run their blocks in scopes of their own. `return x` of an owned
   variable takes it out. `drop p` takes the value out of $`p` and destroys
-  it, as $`\mathsf{drops}` does for each of its places.
+  it. A second such destruction of the empty place is stuck.
+  `dropIfPresent p` inspects $`p` first and skips an empty place.
 :::

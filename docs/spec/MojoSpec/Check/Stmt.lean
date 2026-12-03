@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Statements: readable blocks" =>
 
-:::moduleDocs (fingerprint := "7747240479603730563")
+:::moduleDocs (fingerprint := "12750635031768033663")
 :::
 
 :::readable MojoGrimoire.Check.checkExpr (fingerprint := "17693701935998565066")
@@ -74,7 +74,7 @@ function owns it, as Mojo does; any other returned expression is checked as
 an expression, so a place is copied implicitly.
 :::
 
-:::readable MojoGrimoire.Check.checkSimple (fingerprint := "4074875138759946442")
+:::readable MojoGrimoire.Check.checkPartEnd MojoGrimoire.Check.checkSimple (fingerprint := "10196117030812235090")
 *Rule: statements.* A statement that holds no block is checked so; an
 `if` and a loop are checked by the rule of blocks, in the next section.
 
@@ -167,7 +167,10 @@ an expression, so a place is copied implicitly.
 * `drop p` transfers $`p` away, and calls the destructor of its struct
   when it declares one (`dropCall`). Through a reference bound with
   `ref`, which elaboration drops in place before an assignment through it
-  (#251), it only calls the destructor.
+  (#251), it only calls the destructor. A conditional drop marks the
+  owned place as moved even on a path where it was already empty.
+  Before replacement or conditional destruction, `checkPartEnd` checks
+  whether a struct would end partly built (D-0003).
 That the old value may not end is a check of the flow phase's last
 stage, `ends`.
 :::

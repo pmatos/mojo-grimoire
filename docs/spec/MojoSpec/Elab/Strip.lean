@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Elaboration only inserts drops: readable blocks" =>
 
-:::moduleDocs (fingerprint := "1529287064460144965")
+:::moduleDocs (fingerprint := "11227440532313216124")
 :::
 
 :::readable MojoGrimoire.Elab.stripPlace MojoGrimoire.Elab.stripExpr MojoGrimoire.Elab.stripExprs (fingerprint := "13233074302161420519")
@@ -22,9 +22,9 @@ every $`\mathsf{drops}(e; p^*; q^*; r^*)` and every $`\mathsf{temp}~x := e` in
 it replaced by $`e`, at every depth.
 :::
 
-:::readable MojoGrimoire.Elab.stripStmt MojoGrimoire.Elab.stripBlock (fingerprint := "67734931448853895")
-*Definition: erasing drops.* A statement or block with every `drop` in it
-removed, and every declaration of a hidden variable (`isTempName`), inside
+:::readable MojoGrimoire.Elab.stripStmt MojoGrimoire.Elab.stripBlock (fingerprint := "6532171878101081865")
+*Definition: erasing drops.* A statement or block with every `drop` and
+`dropIfPresent` in it removed, and every declaration of a hidden variable (`isTempName`), inside
 branches and loop bodies too, and the drops and temporaries erased from
 its expressions.
 :::
@@ -34,7 +34,7 @@ its expressions.
 with its drops erased.
 :::
 
-:::readable MojoGrimoire.Elab.stripBlock_append MojoGrimoire.Elab.stripBlock_drops (fingerprint := "7754265541661857393")
+:::readable MojoGrimoire.Elab.stripBlock_append MojoGrimoire.Elab.stripBlock_drops (fingerprint := "18319415859729765720")
 *Lemma.* Erasing drops distributes over concatenation, and erases the drops
 that elaboration adds to nothing.
 :::
@@ -72,7 +72,7 @@ drops erased. The proof is by mutual induction on statements and blocks,
 using the lemmas on expressions.
 :::
 
-:::readable MojoGrimoire.Elab.isTempName_tempName MojoGrimoire.Elab.stripBlock_tempDecls MojoGrimoire.Elab.stripExpr_wrapTemp MojoGrimoire.Elab.stripExpr_tempExpr MojoGrimoire.Elab.stripExprs_tempArgs MojoGrimoire.Elab.stripBlock_withTemps MojoGrimoire.Elab.stripBlock_tempStmt MojoGrimoire.Elab.stripBlock_tempBlock (fingerprint := "14623661532255733941")
+:::readable MojoGrimoire.Elab.isTempName_tempName MojoGrimoire.Elab.stripBlock_tempDecls MojoGrimoire.Elab.stripExpr_wrapTemp MojoGrimoire.Elab.stripExpr_indexTemps MojoGrimoire.Elab.stripPlace_tempPlace MojoGrimoire.Elab.stripExpr_tempExpr MojoGrimoire.Elab.stripExprs_tempArgs MojoGrimoire.Elab.stripBlock_withTemps MojoGrimoire.Elab.stripBlock_tempStmt MojoGrimoire.Elab.stripBlock_tempBlock (fingerprint := "9636582208972197223")
 *Lemma: temporaries.* The declarations of hidden variables erase to
 nothing, and so does a temporary in an argument. So naming the
 temporaries of an expression, a list of arguments, a statement or a block,

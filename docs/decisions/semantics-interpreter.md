@@ -6,12 +6,13 @@ which runs the elaborated program.
 
 ## ASAP elaboration
 
-Elaboration, `MojoGrimoire.Elab`, makes Mojo's destruction points explicit:
-it inserts a `drop` wherever the compiler destroys a value, and is proved
-to insert nothing else (`stripProgram_elabProgram`). The interpreter
-destroys what a `drop` names, and what is still alive when a function
-returns. As with the checker, each choice below was confirmed or corrected
-against the compiler's recorded results (#25).
+Elaboration, `MojoGrimoire.Elab`, makes Mojo's destruction points explicit.
+Erasing the inserted drops and temporary bindings recovers the original
+program up to the same erasure (`stripProgram_elabProgram`). A `drop`
+requires a value. On a branch or loop edge where the slot may be empty,
+`dropIfPresent` first checks whether that path left a value to destroy
+(#31). The interpreter also destroys what a function still owns at return.
+The compiler's recorded results pin the observable order (#25).
 
 - A value dies right after its last use, which may be inside a statement:
   right after a nested operation reads it, when the operation takes it by
@@ -112,17 +113,22 @@ corrected against the compiler's recorded results (#25):
   order, and a list its elements in index order. A variable of struct type
   declared without a value holds the blank of its type, the struct with
   no field assigned, and a value taken out of a place leaves its blank:
-  so its fields can be assigned one by one. A value that holds nothing, a
-  blank included, is not destroyed. A struct that is partly built is never
-  destroyed: the checker rejects the program (#51, D-0003).
+  so its fields can be assigned one by one. Reading or printing a value
+  requires it to be initialized. A read through a reference to a destroyed
+  value gets `stuck` at the read, and a second destruction gets `stuck`
+  too (#31). An assignment through a `ref` binding checks its referent
+  before evaluating the new value, since evaluation itself may destroy
+  the old value during in-place construction. Cleanup at scope exit
+  destroys only what the scope still owns. For example, when one branch
+  moves a local away, cleanup destroys it only on the other branch. The checker rejects a struct that
+  would reach destruction partly built (#51, D-0003).
 - A temporary passed to a borrowing parameter is destroyed right after the
   call, after the parameters and before the local variables whose last use
   the call is (#407); the unused result of an expression statement is
   destroyed at once, before the call's temporaries (#199).
-  A temporary origin argument of a call that returns a reference, whose
-  value is dropped, is the exception: elaboration gives it a hidden
-  variable, which the interpreter fills, and it dies where elaboration
-  drops it, at the last use of the reference (#80,
+  A temporary origin argument of a call that returns a reference can
+  outlive the call. Its location stays live for the reference's last use,
+  including when it holds a scalar (#31, #80,
   [semantics-references.md](semantics-references.md#references)).
 - An assignment evaluates the indices of its place first, outermost
   first, and stops at an index out of bounds, as the compiler does

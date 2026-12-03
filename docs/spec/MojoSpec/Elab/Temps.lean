@@ -13,43 +13,43 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Temporaries of returned references: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3358357245536084258")
+:::moduleDocs (fingerprint := "5108478457085898007")
 :::
 
-:::readable MojoGrimoire.Elab.envAfter (fingerprint := "16266678237180091601")
+:::readable MojoGrimoire.Elab.envAfter (fingerprint := "15931397572028460221")
 *Definition: the types after a statement.* The types of the variables
 after a statement, which a declaration or a `ref` binding extends.
 :::
 
-:::readable MojoGrimoire.Elab.isTempArg MojoGrimoire.Elab.tempParams MojoGrimoire.Elab.Temps MojoGrimoire.Elab.wrapTemp (fingerprint := "15648638905746794401")
+:::readable MojoGrimoire.Elab.isTempArg MojoGrimoire.Elab.tempParams MojoGrimoire.Elab.Temps MojoGrimoire.Elab.wrapTemp (fingerprint := "17248000658068794701")
 *Definition: a temporary origin argument.* An argument passed to a
 parameter that the callee's origin names is a temporary when it is neither
 a place nor a call of a function or a method that returns a reference. A
 subscript that Mojo reads late (`lateGetter`, #191) is left as it is: it
 is read once its call's arguments are evaluated, and so it is destroyed when
-its call returns, as before. It
-gets a hidden variable when the parameter's type is dropped: a struct, or a
-list or an array of structs. Values of the other types cannot be seen being
-destroyed. The `k`th temporary of a body is the place `tempName k`,
+its call returns. An origin temporary gets a hidden variable even if it is
+an integer, since the returned reference needs the same live storage.
+The `k`th temporary of a body is the place `tempName k`,
 and `wrapTemp` replaces the argument with `temp (tempName k) a'`. Here `a'`
 is the argument with its own temporaries named, and it records `k` and the
 parameter's type.
 :::
 
-:::readable MojoGrimoire.Elab.tempExpr MojoGrimoire.Elab.tempArgs (fingerprint := "14390601483015809447")
+:::readable MojoGrimoire.Elab.indexTemps MojoGrimoire.Elab.tempPlace MojoGrimoire.Elab.tempExpr MojoGrimoire.Elab.tempArgs (fingerprint := "17408021864835502377")
 *Definition: naming the temporaries of an expression.* The walk follows the
 order of evaluation: the operands and arguments in order, and inside each
 argument before the argument itself. A call or a method call that returns
 a reference passes its arguments through `wrapTemp` with the parameters
-that `tempParams` gives, from its signature (`refCallee`). Every other
-expression is rebuilt as it is. A place is left as it is, indices and all:
-elaboration does not look inside an index, so a temporary there would
-never be dropped, and it keeps the old lifetime instead (#377). The
-temporaries are recorded the last made first, and declared in the order
+that `tempParams` gives, from its signature (`refCallee`). Inside a place, the walk
+follows its indices in evaluation order. Each index can return only an
+integer. Its temporary origins live until their last use within that
+index, and any still needed for the result die once it is read. The
+index handles these drops before evaluation moves to another operand.
+The temporaries are recorded the last made first, and declared in the order
 they are made.
 :::
 
-:::readable MojoGrimoire.Elab.tempDecls MojoGrimoire.Elab.withTemps MojoGrimoire.Elab.tempStmt MojoGrimoire.Elab.tempBlock (fingerprint := "1967082771495076922")
+:::readable MojoGrimoire.Elab.tempDecls MojoGrimoire.Elab.withTemps MojoGrimoire.Elab.tempStmt MojoGrimoire.Elab.tempBlock (fingerprint := "8347278996596549133")
 *Definition: naming the temporaries of a body.* Each statement is preceded,
 in its own block, by the declarations with no value of the hidden variables
 of the temporaries in its expressions, in the order they are made. That

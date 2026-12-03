@@ -2,11 +2,13 @@ import MojoGrimoire.Elab.Operations
 import MojoGrimoire.Elab.Temps
 
 /-!
-ASAP elaboration: the insertion of an explicit `drop` wherever Mojo destroys
-a value.
+ASAP elaboration: making each destruction explicit.
 
 Mojo destroys a value right after its last use. Elaboration makes those
-points explicit, so that the interpreter only destroys what a `drop` or a
+points explicit. A control-flow edge can reach a slot before it has ever
+held a value, and moving a field can leave a slot wholly empty. Their
+`dropIfPresent` checks the slot before destroying it. Other last uses
+require a live value. The interpreter destroys what a drop or a
 `withDrops` names, and what remains when a function returns. A value is
 destroyed:
 
@@ -235,15 +237,16 @@ def elabAssign (ctx : Ctx) (p : Place) (e : Expr) (after : List Place) : List St
   let target := if sl.isSlot p then indexUses sl p else union (sl.of p) (indexUses sl p)
   let live := union (diff after (if sl.isSlot p then [p] else [])) target
   let e' := elabExpr ctx true e live
-  let gone := e'.dropped ++ consumedIn ctx e
+  let gone := e'.dropped ++ consumedIn ctx e ++ consumedIndex ctx p
   let out := throughRef ctx p e e'.out
   let dead := dying sl (.assign p e) gone after
   let d := ctx.owned.filter (diff e'.uses (union (moves sl e) (union gone live))).contains
+  let guarded := (partlyMoved ctx (.assign p e)).contains
   match (storeSplit ctx p e e'.out d).map (diff · (locSlots ctx.prog sl ctx.env e)) with
-  | none => .assign p out :: drops ctx.owned dead
+  | none => .assign p out :: drops ctx.owned dead guarded
   | some pre =>
     .assign p (beforeStore out pre) ::
-      (drops ctx.owned (diff dead (p :: pre)) ++ drops ctx.owned (dead.filter (· == p)))
+      (drops ctx.owned (diff dead (p :: pre)) guarded ++ drops ctx.owned (dead.filter (· == p)))
 
 mutual
 /-- Elaborates the statement `s`, given the slots live after it. What dies at
@@ -256,7 +259,7 @@ the operation destroys those itself, as one nested in an expression does
 def elabStmt (ctx : Ctx) (s : Stmt) (after : List Place) : List Stmt :=
   let sl := ctx.sl
   let rest (s' : Stmt) (inner : List Place) : List Stmt :=
-    s' :: drops ctx.owned (dying sl s inner after)
+    s' :: drops ctx.owned (dying sl s inner after) (partlyMoved ctx s).contains
   match s with
   | .ifElse c a b =>
     let la := liveBlock sl a after
@@ -265,18 +268,19 @@ def elabStmt (ctx : Ctx) (s : Stmt) (after : List Place) : List Stmt :=
     let avail := diff (diff (liveStmt sl (.ifElse c a b) after) (moves sl c))
       (c'.dropped ++ consumedIn ctx c)
     [.ifElse c'.out
-      (drops ctx.owned (diff avail la) ++ elabBlock ctx a after)
-      (drops ctx.owned (diff avail lb) ++ elabBlock ctx b after)]
+      (drops ctx.owned (diff avail la) (fun _ => true) ++ elabBlock ctx a after)
+      (drops ctx.owned (diff avail lb) (fun _ => true) ++ elabBlock ctx b after)]
   | .whileLoop c body =>
     let head := diff (liveStmt sl (.whileLoop c body) after) (tempsIn c)
     let inBody := liveBlock sl body head
     let c' := elabExpr ctx false c (union inBody after)
     let avail := diff (diff head (moves sl c)) (c'.dropped ++ consumedIn ctx c)
-    .whileLoop c'.out (drops ctx.owned (diff avail inBody) ++ elabBlock ctx body head) ::
-      drops ctx.owned (diff avail after)
+    .whileLoop c'.out (drops ctx.owned (diff avail inBody) (fun _ => true) ++ elabBlock ctx body head) ::
+      drops ctx.owned (diff avail after) (fun _ => true)
   | .ret value => [.ret (value.map (elabReturn ctx))]
   | .pass => [.pass]
   | .drop p => [.drop p]
+  | .dropIfPresent p => [.dropIfPresent p]
   | .decl x t init =>
     let init' := init.map (elabExpr ctx true · after)
     rest (.decl x t (init'.map (·.out)))

@@ -84,7 +84,7 @@ def elabExpr (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) : Elaborat
     let ms := methodModes ctx.prog ctx.env p m args.length
     let d := opDrops ctx.owned (directOf ctx (.place p) ms.1 :: directArgs ctx args ms.2)
       after
-    let gone := consumedSlot ctx p m args.length
+    let gone := union (consumedSlot ctx p m args.length) (consumedSlot ctx p m args.length true)
     let r := elabOps ctx args d.2.2 []
     .opAt ctx top e (.method p m r.out) (union (uses ctx.sl (.place p)) r.uses) (diff d.1 gone)
       (diff d.2.1 gone) r.dropped
@@ -93,7 +93,8 @@ def elabExpr (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) : Elaborat
       let a₀ := if isGetter ctx.prog a then locOperand ctx a true else directOf ctx a true
       let rb := elabExpr ctx false b (union after (opKeep ctx b))
       let d := opDrops ctx.owned [a₀, (rb.uses, false)] after
-      let rest := diff d.2.1 rb.dropped
+      let gone := moves ctx.sl b ++ consumedIn ctx b ++ moves ctx.sl b true ++ consumedIn ctx b true
+      let rest := diff (diff d.2.1 rb.dropped) gone
       let b' := if rest.isEmpty then rb.out else .withDrops (.withDrops rb.out [] [] []) [] [] rest
       let ra := elabExpr ctx false a d.2.2
       .op (.binary op ra.out b') (union ra.uses rb.uses) d.1 [] d.2.1

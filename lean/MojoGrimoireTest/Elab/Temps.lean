@@ -70,8 +70,9 @@ private def newT0 : Stmt := .decl (tempName 0) (.struct "P") none
     "    print(\"end\")"] ==
   some (.finished ["mk 0", "drop 0", "mk 1", "drop 1", "mk 2", "drop 2", "end"])
 
--- A temporary whose value is not dropped gets no hidden variable.
+-- Even a list of integers needs a live slot until the returned reference is read.
 #guard elabMain ["    print(len(first([1, 2])))"] ==
-  some [.print [.call "len" [.call "first" [.list (.list .int) [.int 1, .int 2]]]]]
+  some [.decl (tempName 0) (.list .int) none, .print [.withDrops (.call "len" [.call "first"
+    [.temp (tempName 0) (.list (.list .int) [.int 1, .int 2])]]) [] [] [t0]]]
 
 end MojoGrimoireTest.Elab.Temps

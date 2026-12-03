@@ -184,13 +184,80 @@ private def destroyStop (w : Value) : Option RunError :=
   | .error (.error e) => some e
   | _ => none
 
--- A struct that holds nothing, or holds every field, is destroyed; one that
--- is partly built is stuck, since the checker rejects a program that would
--- destroy one (R, D-0003).
-#guard destroyStop (.struct "Pair" [("a", .uninit), ("b", .uninit)]) == none
+-- Unchecked destruction distinguishes an absent value from a partial one (D-0003).
+#guard destroyStop .uninit == some (.stuck "destroying an uninitialized value")
+#guard destroyStop (.struct "Pair" [("a", .uninit), ("b", .uninit)]) ==
+  some (.stuck "destroying an uninitialized value")
 #guard destroyStop (.struct "Pair" [("a", .struct "Res" [("id", .int 1)]),
   ("b", .struct "Res" [("id", .int 2)])]) == none
 #guard destroyStop (.struct "Pair" [("a", .struct "Res" [("id", .int 1)]), ("b", .uninit)]) ==
   some (.stuck "destroying a partly built Pair")
+
+/-- Execute core terms directly, including ones the checker would reject. -/
+private def unchecked (body : List Stmt) : Outcome :=
+  runMain { structs := [resDecl], funs := [⟨"main", [], .noneType, body, none⟩] } 1000
+
+private def badRead := RunError.stuck "reading an uninitialized or destroyed value"
+
+#guard unchecked [.decl "x" .int none, .decl "y" .int (some (use "x"))] == .failed badRead []
+#guard unchecked [newRes "x" 1, .decl "y" res (some (.transfer (v "x"))),
+  .decl "z" res (some (.transfer (v "x")))] == .failed badRead []
+#guard unchecked [say "before", .decl "x" .int none, .print [use "x"]] == .failed badRead ["before"]
+#guard unchecked [newRes "x" 1, .refDecl "r" (.place (fld "x" "id")), .drop (v "x"),
+  .print [use "r"]] == .failed badRead ["drop 1"]
+#guard unchecked [newRes "x" 1, .drop (v "x"), .drop (v "x")] ==
+  .failed (.stuck "destroying an uninitialized value") ["drop 1"]
+
+-- An alias into a list keeps its element path even when the owner loses its list.
+#guard unchecked [.decl "xs" (.list .int) (some (.list (.list .int) [.int 1])),
+  .refDecl "r" (.place (.index (v "xs") (.int 0))), .drop (v "xs"), .print [use "r"]] ==
+  .failed badRead []
+
+-- A stale alias cannot bring its owner back by writing through it. The
+-- caller may still initialize the same owned slot directly.
+#guard unchecked [newRes "x" 1, .refDecl "r" (use "x"), .drop (v "x"),
+  .assign (v "r") (.call "Res" [.int 2])] == .failed badRead ["drop 1"]
+#guard unchecked [newRes "x" 1, .drop (v "x"), .assign (v "x") (.call "Res" [.int 2])] ==
+  .finished ["drop 1", "drop 2"]
+
+-- Raw core without lifetime extension can return a reference to a temporary
+-- that the caller has already destroyed. The reference sees the emptied slot.
+private def escapeTemp : Program :=
+  let same : FunDecl := ⟨"same", [⟨.ref, "x", res⟩], res, [.ret (some (use "x"))], some ["x"]⟩
+  let body := [Stmt.refDecl "r" (.call "same" [.call "Res" [.int 1]]),
+    .print [.place (fld "r" "id")]]
+  { structs := [resDecl], funs := [same, ⟨"main", [], .noneType, body, none⟩] }
+
+#guard runMain escapeTemp 1000 == .failed badRead ["drop 1"]
+#guard run escapeTemp 1000 == .finished ["1", "drop 1"]
+
+-- Conditional cleanup handles an absent slot; a partly built struct still cannot die.
+#guard unchecked [newRes "x" 1, .drop (v "x"), .dropIfPresent (v "x")] ==
+  .finished ["drop 1"]
+#guard go [.decl "p" (.struct "Pair") none, .assign (fld "p" "a") (.call "Res" [.int 1]),
+  .dropIfPresent (v "p")] == .rejected ⟨"main", .partiallyDestroyed "p"⟩
+
+-- A conditional move leaves scope cleanup to destroy the value on the path that owns it.
+private def conditionalMove (move : Bool) : Outcome :=
+  go [newRes "x" 1, .ifElse (.bool move) [call "consume" [.transfer (v "x")]] [],
+    say "end"]
+
+#guard conditionalMove true == .finished ["consumed 1", "drop 1", "end"]
+#guard conditionalMove false == .finished ["drop 1", "end"]
+
+-- Consuming a subfield may empty the entire owner. A consuming index operand
+-- has already destroyed its receiver before the surrounding list is read.
+private def takingRes : StructDecl :=
+  { resDecl with methods := [⟨"popid", [⟨.owned, "self", res⟩], .int,
+    [.ret (some (.place (fld "self" "id")))], none⟩] }
+
+private def popid (p : Place) : Expr := .method (.transferred p) "popid" []
+
+#guard run { structs := [takingRes, pairDecl none], funs := [⟨"main", [], .noneType,
+  [.decl "p" (.struct "Pair") none, .assign (fld "p" "a") (.call "Res" [.int 1]),
+   .print [popid (fld "p" "a")], newRes "i" 1,
+   .decl "xs" (.list .int) (some (.list (.list .int) [.int 1, .int 2])),
+   .print [.listInit .int [.call "range" [.place (.index (v "xs") (popid (v "i")))]]]],
+  none⟩] } 1000 == .finished ["drop 1", "1", "drop 1", "[0, 1]"]
 
 end MojoGrimoireTest.Interp
