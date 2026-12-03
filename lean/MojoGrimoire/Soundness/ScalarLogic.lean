@@ -87,7 +87,8 @@ end ScalarLogic
 
 open ScalarLogic
 
-/-- A scalar short-circuiting operation reads just its deciding operand. -/
+/-- A scalar short-circuiting operation tests the left operand, then evaluates
+the right operand only when the left does not decide the result. -/
 theorem evalLogicScalar {prog : Program} {env : Env} {m : Machine} {a b : Expr} {t : Ty}
     (isOr : Bool) (left : ScalarEvaluation prog env m a t)
     (right : ScalarEvaluation prog env m b t) (scalar : t = .int ∨ t = .bool)
