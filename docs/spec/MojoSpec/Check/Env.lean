@@ -16,6 +16,11 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "2748366111034608850")
 :::
 
+What the checker looks up in a program: its structs and functions, the
+fields and methods of a struct, the signature of each call and method call,
+and how the values of a type are copied and destroyed. Inference, the
+checker and elaboration all read the signatures of calls here.
+
 :::readable MojoGrimoire.Check.findStruct MojoGrimoire.Check.findFun MojoGrimoire.Check.fieldTy MojoGrimoire.Check.findMethod MojoGrimoire.Check.declaresDestructor MojoGrimoire.Check.fieldOf MojoGrimoire.Check.fieldNames (fingerprint := "875885721924815740")
 *Definition: lookups.* The checker finds a struct or a function of the
 program by its name, the first one declared with that name, and a field or

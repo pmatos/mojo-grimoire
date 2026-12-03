@@ -16,6 +16,17 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "16939842644571304392")
 :::
 
+Elaboration only inserts drops and the hidden variables of temporaries.
+`stripProgram` erases every `drop` statement, every `withDrops`, every
+`temp`, and every declaration of a variable whose name starts with `%`
+(`isTempName`). `stripProgram_elabProgram` says exactly that a program and
+its elaboration erase to the same program. It says nothing about where the
+inserted parts are, nor about a program that already holds some of them,
+which loses them on both sides. A parsed program holds none: the parser
+makes no `drop`, `withDrops` or `temp`, and no name starts with `%`, an
+operator in Mojo. For such a program, elaboration changes only what the
+erasure erases, and so when values are destroyed.
+
 :::readable MojoGrimoire.Elab.stripPlace MojoGrimoire.Elab.stripExpr MojoGrimoire.Elab.stripExprs (fingerprint := "13233074302161420519")
 *Definition: erasing drops from expressions.* A place or an expression with
 every $`\mathsf{drops}(e; p^*; q^*; r^*)` and every $`\mathsf{temp}~x := e` in

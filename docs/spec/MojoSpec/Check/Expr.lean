@@ -16,6 +16,31 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "5905997315442954847")
 :::
 
+The checking of expressions and of the arguments of calls.
+
+An expression is checked from left to right, as Mojo evaluates it, and the
+state follows: a transfer `p^` leaves `p` uninitialized for what comes
+after it (`MojoGrimoire.Check.Transfer`). Before a field or a method, `p^`
+borrows `p`, which must be whole and could be transferred, and cannot be
+changed through it; a method whose `self` is `var` takes it, once the
+arguments are read. A place passed as an argument is passed by its
+parameter's convention (`passPlace`), and so is a call that returns a
+reference and is a located operand (`MojoGrimoire.Check.locOf`), passed to
+a `read`, `mut` or `ref` parameter or to `len`: it is not copied, and it
+stands for its origins. The operands read late, and the places that a call
+changes, are checked as `MojoGrimoire.Check.Change` says. An argument that
+does not fit is reported as `MojoGrimoire.Check.Fit` says, which also gives
+the rules of literals, of `List[u](…)` and of its `range` argument; the
+elements of some literals are checked as `MojoGrimoire.Check.Elems` says,
+and the arguments of `range` as `MojoGrimoire.Check.Range` says. The literal accepted
+by `len` and its diagnostic order are described at `lenLiteral` (#341). An
+operator or a call that its operands' types reject, a method that a type
+lacks, no overload that fits or a comparison that does not fit, is
+reported before they are read, as
+`MojoGrimoire.Check.Methods` and `MojoGrimoire.Check.Compare` say. The binary checker owns the ordering of a comparison's misfit
+and the copies of its literals (`MojoGrimoire.Check.Binary`, #338).
+Elaborated temporary expressions fill and release their hidden cells (#38).
+
 :::readable MojoGrimoire.Check.checkExprAs MojoGrimoire.Check.checkOperands MojoGrimoire.Check.typeArg MojoGrimoire.Check.typeArgs MojoGrimoire.Check.ownArgs MojoGrimoire.Check.literalElems MojoGrimoire.Check.lenLiteral MojoGrimoire.Check.lenFirst MojoGrimoire.Check.checkArgs MojoGrimoire.Check.checkArg MojoGrimoire.Check.checkIndices MojoGrimoire.Check.indicesOf MojoGrimoire.Check.checkIndex MojoGrimoire.Check.requireOwnOrigin MojoGrimoire.Check.typePlace (fingerprint := "14585459624474381563")
 *Rule: expressions.* An expression is checked from left to right, and has a
 type:
