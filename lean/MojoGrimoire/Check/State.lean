@@ -179,12 +179,13 @@ structure State where
 the program. -/
 abbrev CheckM := StateT State (Except CheckError)
 
-/-- Runs `check`, a check of the stage `k` of the flow phase, only in that
-phase, from that stage on: it is skipped in the type phase and in the
-stages before `k`. -/
+/-- Runs a check of the flow stage `k` on a reachable path, in the
+flow phase from that stage onward or when all checks are requested. After
+every incoming path returns, the suffix is still typed but has no
+reachable ownership state to validate. -/
 def flowCheckAt (k : Stage) (check : CheckM Unit) : CheckM Unit := do
   let s ← get
-  if (s.phase == .flow || s.allChecks) && (k == .uses || s.stage == .ends) then check
+  if s.live && (s.phase == .flow || s.allChecks) && (k == .uses || s.stage == .ends) then check
 
 /-- Runs `check`, a check of a use in the flow phase (`flowCheckAt`). -/
 def flowCheck (check : CheckM Unit) : CheckM Unit := flowCheckAt .uses check

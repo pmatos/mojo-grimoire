@@ -50,6 +50,11 @@ Ordinary calls copy `var` arguments before they load deferred getters. A
 borrowed one-element integer literal retains its operand until that load,
 including the fill of any temporary cell named for it.
 
+After a return, or after both arms return, the suffix retains name and type
+checking. No ownership state reaches it, so reading a formerly live or
+blank slot there causes no uninitialized-use error. With a continuing
+branch, flow checks apply to its state as usual (#38).
+
 The first part of #32 defines the scalar grammar and proves the empty
 main case of the statement. In a frame that agrees with the checker, the
 evaluator reads a live initialized scalar variable at its checked type or
