@@ -1,0 +1,143 @@
+import MojoGrimoire.Core.Program
+
+/-!
+The source and elaborated domains of the core calculus (#459).
+Source includes the core forms produced by inference and desugaring.
+Elaboration alone introduces explicit destruction, temporary cells, and
+names beginning with `%`. A source program may still have type, ownership
+or declaration errors. Its declaration-order metadata imposes no
+restriction on source membership.
+-/
+
+namespace MojoGrimoire.Core
+
+/-- A type in source cannot name an elaboration temporary. Desugared type
+names, including names marked hidden by the parser, remain available. -/
+def Ty.sourceNames : Ty → Bool
+  | .struct n => !isTempName n
+  | .list t | .array t _ => t.sourceNames
+  | .int | .bool | .str | .noneType | .unknown => true
+
+mutual
+/-- Source locations, including computed indices and borrowed transfers. -/
+def Place.sourceSyntax : Place → Bool
+  | .var x => !isTempName x
+  | .field p f => p.sourceSyntax && !isTempName f
+  | .index p e => p.sourceSyntax && e.sourceSyntax
+  | .transferred p => p.sourceSyntax
+
+/-- Source expressions can use every ordinary operand. They cannot fill a
+temporary cell or perform the explicit destructions of an elaboration. -/
+def Expr.sourceSyntax : Expr → Bool
+  | .int _ | .bool _ | .str _ => true
+  | .place p | .transfer p | .copy p => p.sourceSyntax
+  | .call f args => !isTempName f && sourceOperands args
+  | .method p m args => p.sourceSyntax && !isTempName m && sourceOperands args
+  | .unary _ a => a.sourceSyntax
+  | .binary _ a b => a.sourceSyntax && b.sourceSyntax
+  | .list t es | .listInit t es => t.sourceNames && sourceOperands es
+  | .temp .. | .withDrops .. => false
+
+/-- Every operand in the list belongs to source syntax. -/
+def sourceOperands : List Expr → Bool
+  | [] => true
+  | e :: es => e.sourceSyntax && sourceOperands es
+end
+
+mutual
+/-- A source statement has ordinary local names, source operands and source
+statements throughout its nested branches and loops. -/
+def Stmt.sourceSyntax : Stmt → Bool
+  | .pass => true
+  | .decl x t e => !isTempName x && t.sourceNames && e.all Expr.sourceSyntax
+  | .refDecl x e => !isTempName x && e.sourceSyntax
+  | .assign p e => p.sourceSyntax && e.sourceSyntax
+  | .expr e | .discard e => e.sourceSyntax
+  | .print es => sourceOperands es
+  | .ifElse c a b => c.sourceSyntax && sourceBlock a && sourceBlock b
+  | .whileLoop c b => c.sourceSyntax && sourceBlock b
+  | .ret e => e.all Expr.sourceSyntax
+  | .drop _ | .dropIfPresent _ => false
+
+/-- All statements of a source block belong to source syntax. -/
+def sourceBlock : List Stmt → Bool
+  | [] => true
+  | s :: b => s.sourceSyntax && sourceBlock b
+end
+
+/-- The assertion that a statement belongs to source syntax. -/
+abbrev Stmt.IsSource (s : Stmt) : Prop := s.sourceSyntax = true
+
+/-- An ordinary declaration in source cannot bind an elaboration cell. -/
+theorem Stmt.IsSource.decl_name {x : Name} {t : Ty} {e : Option Expr}
+    (h : (Stmt.decl x t e).IsSource) : isTempName x = false := by
+  simp [Stmt.IsSource, Stmt.sourceSyntax] at h
+  exact h.1.1
+
+/-- A statement in a source block is a source statement. -/
+theorem sourceBlock_iff (b : List Stmt) :
+    sourceBlock b = true ↔ ∀ s ∈ b, s.IsSource := by
+  induction b with
+  | nil => simp [sourceBlock]
+  | cons s b ih => simp [sourceBlock, Stmt.IsSource, ih]
+
+/-- A source function has ordinary parameter and origin names and a source
+body. Resolved method names may contain the qualification used by the parser. -/
+def FunDecl.sourceSyntax (fd : FunDecl) : Bool :=
+  !isTempName fd.name && fd.result.sourceNames &&
+  fd.params.all (fun p => !isTempName p.name && p.ty.sourceNames) &&
+  fd.origin.all (·.all (!isTempName ·)) && sourceBlock fd.body
+
+/-- All the recorded parts of a source struct are source, including
+earlier initializer declarations retained for diagnosis. A struct is bound
+by an identifier token, distinct from internal names for hidden type uses. -/
+def StructDecl.sourceSyntax (sd : StructDecl) : Bool :=
+  Name.isStructName sd.name && sd.fields.all (fun (n, t) => !isTempName n && t.sourceNames) &&
+  sd.init.all FunDecl.sourceSyntax && sd.deinit.all sourceBlock &&
+  sd.methods.all FunDecl.sourceSyntax && sd.replacedInits.all FunDecl.sourceSyntax
+
+/-- Source cannot bind a struct under the internal name used when a value
+hides a type. The type occurrence itself is still part of the source grammar. -/
+theorem StructDecl.sourceSyntax_not_hidden (sd : StructDecl) (source : sd.sourceSyntax = true) (x : Name) :
+    sd.name ≠ "$" ++ x := by
+  intro hidden
+  simp [StructDecl.sourceSyntax,hidden,Name.isStructName,Name.isIdentifier,Name.isStart] at source
+
+/-- The syntactic domain of inputs to a single elaboration. It includes
+ill-typed programs and does not consult the checker or interpreter. -/
+abbrev Program.IsSource (p : Program) : Prop :=
+  p.funs.all FunDecl.sourceSyntax && p.structs.all StructDecl.sourceSyntax
+
+/-- Searching a source program for a struct under any hidden-type marker
+always fails, including in hand-built programs with invalid declarations. -/
+theorem Program.IsSource.findHidden {p : Program} (source : p.IsSource) (x : Name) :
+    p.structs.find? (fun sd => sd.name == "$" ++ x) = none := by
+  simp only [Program.IsSource, Bool.and_eq_true] at source
+  have structs := source.2
+  apply List.find?_eq_none.mpr
+  intro sd mem
+  simpa using StructDecl.sourceSyntax_not_hidden sd (List.all_eq_true.mp structs sd mem) x
+
+/-- A core program in source form. The evidence is erased at execution. -/
+structure SourceProgram where
+  core : Program
+  source : core.IsSource
+
+/-- Recognizes source syntax in a core program without changing it. -/
+def SourceProgram.ofCore? (p : Program) : Option SourceProgram :=
+  if h : p.IsSource then some ⟨p, h⟩ else none
+
+/-- Recognition succeeds exactly for the source grammar. -/
+theorem SourceProgram.ofCore?_isSome (p : Program) :
+    (ofCore? p).isSome = true ↔ p.IsSource := by
+  unfold ofCore?
+  split <;> rename_i h
+  · exact ⟨fun _ => h, fun _ => rfl⟩
+  · exact ⟨fun hsome => by contradiction, fun hs => (h hs).elim⟩
+
+/-- An elaborated core program. Its explicit ownership operations are
+available to the checker and interpreter. -/
+structure ElaboratedProgram where
+  core : Program
+
+end MojoGrimoire.Core

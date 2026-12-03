@@ -22,7 +22,7 @@ the types of their operands alone.
 Mojo's operators are methods of their operand's type: `a + b` calls
 `a.__add__(b)`, `-a` calls `a.__neg__()`, and `not a`, `a and b` and
 `a or b` call `__bool__` on each operand. A type that lacks the method
-is Mojo's error "'T' does not implement the '__X__' method",
+is Mojo's error "'T' does not implement the `__X__` method",
 `missingMethod`: a `Bool` has no arithmetic and no negation, a list no
 `-`, `//`, `%`, ordering or negation, an array no arithmetic, negation
 or `__bool__`, a struct only the methods it declares, and `None` none.

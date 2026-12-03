@@ -25,6 +25,17 @@ or member order uses the complete default order (#458). A theorem about
 a separate evaluator was rejected because it would require a proof
 connecting that evaluator to the executable.
 
+The shared input is `Core.SourceProgram`. Its grammar includes inferred
+and desugared expressions, earlier initializers retained for checking, and
+core programs built by hand. It excludes explicit ownership operations
+and names reserved for their hidden cells at every depth. Its membership
+depends only on syntax. A struct declaration name uses the same non-keyword
+identifier rule as the text parser. Hidden type uses marked with `$` remain
+in the grammar, but a hand-built declaration cannot introduce a struct under
+that marker. `Elab.elaborateSource` produces an
+`ElaboratedProgram`. Erasing that result recovers the exact original
+source (`stripProgram_elaborateSource`, #38).
+
 The first part of #32 defines the scalar grammar and proves the empty
 main case of the statement. In a frame that agrees with the checker, the
 evaluator reads a live initialized scalar variable at its checked type or
