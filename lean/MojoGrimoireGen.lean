@@ -1,5 +1,6 @@
 import MojoGrimoireGen.Basic
 import MojoGrimoireGen.Scalar
+import MojoGrimoireGen.Full.Program
 import MojoGrimoireGen.Shrink
 import MojoGrimoireGen.Cli
 
