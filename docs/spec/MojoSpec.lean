@@ -63,6 +63,8 @@ their methods, the argument conventions, moves and copies, control flow and
 
 {includeReadable "." MojoGrimoire.Core.Program "Functions, structs and programs" MojoSpec.Core.Program (level := 2)}
 
+{includeReadable "." MojoGrimoire.Core.Source "Source and elaborated programs" MojoSpec.Core.Source (level := 2)}
+
 # The static checker
 
 The static checker decides which programs of the core calculus Mojo
@@ -142,6 +144,8 @@ compiler destroys a value, so that the interpreter destroys only what a
 
 {includeReadable "." MojoGrimoire.Elab.Strip "Elaboration only inserts drops" MojoSpec.Elab.Strip (level := 2)}
 
+{includeReadable "." MojoGrimoire.Elab.Source "One elaboration of a source program" MojoSpec.Elab.Source (level := 2)}
+
 # The interpreter
 
 The interpreter runs an elaborated program, step by step, with fuel: what
@@ -161,6 +165,8 @@ with the compiler.
 # Soundness
 
 {includeReadable "." MojoGrimoire.Soundness.Statement "The statement" MojoSpec.Soundness.Statement (level := 2)}
+
+{includeReadable "." MojoGrimoire.Soundness.Source "Soundness of accepted source programs" MojoSpec.Soundness.Source (level := 2)}
 
 {includeReadable "." MojoGrimoire.Soundness.Frame "The checker and the store" MojoSpec.Soundness.Frame (level := 2)}
 
