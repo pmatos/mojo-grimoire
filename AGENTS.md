@@ -141,17 +141,21 @@ commands until it succeeds. Start agents in another worktree with
 
 ## The Lean code
 
+- No `sorry`, `admit`, stub definitions or placeholder proofs, including in
+  tests and `example` declarations. Track unfinished proof obligations in
+  the issue until they are proved.
 - Build `lean/` only with `scripts/build-lean.sh` and the spec only with
   `scripts/build-spec.sh`; they apply the guards that keep Lake's git calls
   and CI tokens away from this repository (ADR-2026-11-15-1905).
-- The build fails on any warning, on `sorry`, on `unsafe` or `partial` code,
-  on `implemented_by` or `extern`, and on an axiom beyond Lean's standard
-  three. A proof by native evaluation (`native_decide`, `decide +native`,
-  `bv_decide`) adds an axiom that passes only when the check runs its closed
-  `Bool` term again and gets `true`. One exception to the `unsafe` and
-  `implemented_by` bans: `T.ctorIdx` implemented by the `unsafe`
-  `T.ctorIdx._impl`, in exactly the shape Lean generates for a type of two or
-  more constructors; both still pass every other test (ADR-2026-11-15-1906).
+- Resolve every build warning. Proofs may use Lean's standard axioms
+  (`propext`, `Classical.choice` and `Quot.sound`). For native evaluation
+  (`native_decide`, `decide +native`, `bv_decide`), the axiom check reruns
+  the closed `Bool` term and requires `true`. It rejects all other axioms.
+- The build rejects `unsafe`, `partial`, `implemented_by` and `extern`.
+  The sole exception permits `T.ctorIdx` implemented by the `unsafe`
+  `T.ctorIdx._impl` in the exact shape Lean generates for a type with two or
+  more constructors. Both declarations must pass every other check
+  (ADR-2026-11-15-1906).
 - Import every new module from `lean/MojoGrimoireTest.lean`, or the axiom
   check fails.
 - Every module ships with its spec section in the same PR: a readable
