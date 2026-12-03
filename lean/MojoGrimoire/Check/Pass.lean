@@ -53,7 +53,7 @@ temporary expression. The slot is owned, empty and of the value's type.
 After the store it may be read or destroyed. -/
 def checkTemp (x : Name) (t : Ty) : CheckM Ty := do
   let v ← lookup x
-  unless v.access == .owned do throw (CheckError.immutablePlace (.var x))
+  unless isTempName x && v.access == .owned do throw (CheckError.immutablePlace (.var x))
   expect v.ty t
   unless v.held.isEmpty do flowThrow (CheckError.duplicate x)
   setVar { v with uninit := [], moved := [], held := [[]], touched := [], pieces := [] }

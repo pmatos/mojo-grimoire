@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Checking helpers: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10075344378610560832")
+:::moduleDocs (fingerprint := "10696890575309539510")
 :::
 
 :::readable MojoGrimoire.Check.Below (fingerprint := "7155315382040988747")
@@ -29,7 +29,7 @@ expressions they check, so that the checker's recursion still ends (#96).
 the checker, and `expect` rejects a type other than the one expected.
 :::
 
-:::readable MojoGrimoire.Check.checkTemp MojoGrimoire.Check.endTemps (fingerprint := "14983559287702029675")
+:::readable MojoGrimoire.Check.checkTemp MojoGrimoire.Check.endTemps (fingerprint := "14346556423111105549")
 *Rule: a temporary origin cell.* Filling a hidden cell requires owned
 storage of the value's type and, in the flow check, an empty cell. The
 fill initializes the whole value. An explicit expression cleanup of a

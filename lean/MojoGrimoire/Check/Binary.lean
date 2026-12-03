@@ -56,9 +56,11 @@ operation. The short path skips any cells that its right operand would
 fill. The other path releases the left operand's cells, then checks the
 right operand and its own explicit destructions. Only temporary cells
 are joined here; the source checker keeps its ordinary operand state. -/
-def checkLogicTemps (prog : Program) (rhs : Expr) (pre post : List Place)
+def checkLogicTemps (prog : Program) (op : BinOp) (lhs rhs : Expr) (pre post : List Place)
     (checkRight : CheckM Ty) : CheckM Ty := do
   let before ← get
+  if pre.isEmpty && post.isEmpty && !before.vars.any (isTempName ·.name) then
+    return ← checkRight
   let skipped := tempsIn rhs
   let _ ← endTemps prog (post.filter (!skipped.contains ·) ++ pre) .noneType
   let short ← get
@@ -66,8 +68,11 @@ def checkLogicTemps (prog : Program) (rhs : Expr) (pre post : List Place)
   let _ ← endTemps prog pre .noneType
   let t ← checkRight
   let after ← get
+  let possible := match lhs with
+    | .bool b => if b == (op == BinOp.or) then short else after
+    | _ => joinStates after short
   let vars := List.zipWith (fun v j => if isTempName v.name then j else v)
-    after.vars (joinStates after short).vars
+    after.vars possible.vars
   set { after with vars }
   pure t
 
@@ -76,11 +81,13 @@ operation. An ordinary annotated operation releases its cells on
 completion. The source form has no cells to release. -/
 def checkBinaryTemps (prog : Program) (original : Expr)
     (check : (CheckM Ty → CheckM Ty) → CheckM Ty) : CheckM Ty := do
-  if let .withDrops (.binary op _ b) pre early post := original then
-    if op == .and || op == .or then
-      return ← check (checkLogicTemps prog b pre (early ++ post))
-    return ← endTemps prog (pre ++ early ++ post) (← check id)
-  check id
+  match original with
+  | .withDrops (.binary op a b) pre early post =>
+    if op == .and || op == .or then check (checkLogicTemps prog op a b pre (early ++ post))
+    else do endTemps prog (pre ++ early ++ post) (← check id)
+  | .binary op a b =>
+    if op == .and || op == .or then check (checkLogicTemps prog op a b [] []) else check id
+  | _ => check id
 
 /-- How the comparison `op` builds its left operand `a`, a literal that
 holds a place whose value is not implicitly copyable (`heldCopy`), when
