@@ -16,6 +16,18 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "18087210548959858568")
 :::
 
+The assignment of a subscript of a struct (#191). Inference makes
+`q[i] = v` a call of the struct's `__setitem__` when it declares one,
+which the checker checks as any call, after what the compiler checks
+first (`checkSetter`). A subscript of a struct that declares
+`__getitem__` but not `__setitem__` is what the getter gives, and is
+assigned only through a reference that may be changed through
+(`valueSubscript`, `assignGetter`). A subscript of a struct that declares
+`__setitem__` but not `__getitem__`, in a place assigned to, is
+`missingMethod` of its getter, which the compiler reports once it has
+typed the subscript's receiver, before its index and the value
+(`rejectSetterOnly`, #296).
+
 :::readable MojoGrimoire.Check.valueSubscript (fingerprint := "12469105936927497755")
 *Definition: a subscript read through its getter.* A subscript `q[i]` of
 a struct that declares `__getitem__` but not `__setitem__` is what its

@@ -16,6 +16,23 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "15203520826846548402")
 :::
 
+The uses, moves and liveness that ASAP elaboration needs.
+
+Mojo destroys each value as soon as possible: right after its last use.
+Elaboration finds those points with a liveness analysis that runs backwards
+through each block. The unit it tracks is a slot: a variable, except in a
+`__deinit__`, where each field of `self` is a slot of its own, since Mojo
+destroys the fields of a value being destroyed one by one, each after its
+own last use. A reference bound with `ref` is no slot: a use of it is a use
+of every slot it may point into. A `mut` parameter is live at every exit,
+since the caller reads it (#251).
+
+The checker forbids a declaration that hides a variable in scope, so a name
+denotes one variable within its lexical scope. The slots that die after a
+simple statement follow from the slots it uses, moves and defines (`dying`).
+Elaboration drops struct values, lists and arrays of them (`needsDrop`),
+and hidden slots that must live as long as a reference into them.
+
 :::readable MojoGrimoire.Elab.Slots MojoGrimoire.Elab.Slots.of MojoGrimoire.Elab.Slots.isSlot (fingerprint := "11090298367741844362")
 *Definition: slots.* A slot is what elaboration destroys on its own. It is
 a variable, except in `__deinit__`, where each field $`f` of `self` is

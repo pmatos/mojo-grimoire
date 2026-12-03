@@ -16,6 +16,27 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "4752620394563211960")
 :::
 
+Types whose name a variable hides.
+
+Inside its scope, a variable or a parameter hides a type of its name, as
+it hides a function in a call (#176), so the compiler rejects the name in
+a type: "cannot use a dynamic value in type specification" for a whole
+type, and "cannot use a dynamic value in a parameter list" inside
+`List[…]` or `Array[…]`, as the pinned nightly 1.3.0.dev2026111905 does.
+The hidden name is `Int`, `Bool`, a struct of the program, or any other
+name, which no struct declares. This pass marks each such name with
+`hiddenTy` in the types that the program writes, before `Self` is
+resolved and before inference, which writes types that the program does
+not, and the checker rejects the mark as `valueAsType` (#193).
+
+A parameter hides the types of the parameters after it and the
+function's result, and a variable declared with `var` or bound with `ref`
+the types after its declaration in its block, not its own. A field hides
+nothing. `List` and `Array` themselves are not marked: a variable of that
+name makes `List[…]` a subscript of the variable, which the compiler
+reports otherwise. Nor are `None`, which no variable may be named, and
+`Self`.
+
 :::readable MojoGrimoire.Parse.Ty.markHidden (fingerprint := "2266457470116632289")
 *Definition: marking a type.* Where the variables $`vs` are in scope, a
 type $`\mathsf{Int}`, $`\mathsf{Bool}` or a struct $`S` other than

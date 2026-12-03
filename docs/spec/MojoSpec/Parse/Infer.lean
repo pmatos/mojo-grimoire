@@ -16,6 +16,30 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "588014429393700447")
 :::
 
+Type inference for what the parser leaves open: the type of a variable
+declared as `var x = e`, and the type of a literal `[e₁, …, eₙ]`. This
+module infers statements, functions and the program; inference inside an
+expression, and what it expects there, is `MojoGrimoire.Parse.InferExpr`.
+
+A variable takes the type of its initial value, `None` for a call that
+returns nothing (#131), unless it declares one. A literal there is
+expected to have the declared type of its variable, the type of the
+place it is assigned to, or the function's result when it is returned.
+A `ref` binding, and a function that returns a reference, keep a place as
+it is (`inferTarget`), so a subscript of a struct there is not read
+through its getter (#198). `q[i] = v` on a struct that declares
+`__getitem__` and `__setitem__` calls the setter, and its value is read
+as it is evaluated (`eagerValue`, #191). The `print` statement is a call
+of a variable named `print` whose struct type declares `__call__`, and,
+with no variable of that name in scope, a call of the program's own
+struct or function named `print`, which hides the standard library's
+(#244). The value of `_ = p^` is the place `p^`, which the compiler
+checks as a transfer but does not move, and `_ = print(…)` is read as
+`print(…)` on a line of its own: the `print` statement, whose value is
+`None`, or a call, whose value is discarded (#250). The condition of an
+`if` or a loop that is an `Int` or a list is tested by its `__bool__`
+(`inferCond`, #187).
+
 :::readable MojoGrimoire.Parse.eagerValue (fingerprint := "1235852850142766857")
 *Definition: the value of a setter.* The value $`v` of $`q[i] = v` is
 read as it is evaluated, before the getters of the subscripts read late

@@ -5,27 +5,29 @@ import MojoSpecSite.ReadableElab
 open Verso.Genre Manual
 open MojoSpecSite
 
-#doc (Manual) "Checking binary operands and their locations" =>
+#doc (Manual) "Binary operands and delayed variable reads" =>
 
 :::moduleDocs (fingerprint := "12606556229636179423")
 :::
 
+A binary operator may read a variable’s value after its other operand has been evaluated. The variable must still be readable at that point.
+
 :::readable MojoGrimoire.Soundness.ScalarCheck.scalarCheckVariableRead MojoGrimoire.Soundness.ScalarCheck.scalarPlaces MojoGrimoire.Soundness.ScalarCheck.scalarLateLocs (fingerprint := "15232761990962999361")
-A variable checked by reference reads its place directly. The only location a scalar expression can read late is the variable itself when it is the entire operand.
+Passing a scalar variable by reference reads its location. A bare variable supplies the only location whose read can be delayed in a scalar expression. A compound scalar operand supplies a value.
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarCheck.markReads MojoGrimoire.Soundness.ScalarCheck.unchangedAtMark (fingerprint := "9692278121071330475")
-A mark records the current number of place changes. Checking for changes since a mark taken in the same frame leaves the frame intact.
+The position of a read in the history of writes determines which later changes matter. If that position is still the end of the history, no write intervened.
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarCheck.expectInt MojoGrimoire.Soundness.ScalarCheck.resultCopyReads MojoGrimoire.Soundness.ScalarCheck.locOfValue MojoGrimoire.Soundness.ScalarCheck.scalarIntArgument (fingerprint := "3449258885216247219")
-A non-logical operator of an integer literal checks its right operand as a read argument of type Int. A variable uses the place check. A scalar value expression has no result location, so successful checking establishes that its own type is Int.
+A non-logical operator overloaded on an integer literal takes its right operand as a read argument of type Int. A variable supplies its location. Any other scalar expression supplies an Int value.
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarCheck.recheckOne MojoGrimoire.Soundness.ScalarCheck.recheckBoth MojoGrimoire.Soundness.ScalarCheck.scalarLiteralLocs MojoGrimoire.Soundness.ScalarCheck.recheckNoLiterals (fingerprint := "9929261532568131193")
-When both scalar operands preserve their starting frame, their late variable reads use the original mark. They have no literal elements to recheck.
+When neither scalar operand changes a binding, a delayed variable read refers to the same location and encounters no intervening write. Scalar operands contain no list or array literal elements to read again.
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarCheck.binaryTyOfMethod MojoGrimoire.Soundness.ScalarCheck.scalarCheckedBinary (fingerprint := "1801935035896503835")
-A successful binary result check on scalar operands agrees with the built-in operator type. This includes the folded-test check for logical operators and the late reads for other operators.
+If the operands satisfy a built-in binary operator’s requirements, a valid expression has the result type of that operator. Logical operators can also be subject to restrictions on constant tests, and other operators can require delayed variable reads.
 :::
