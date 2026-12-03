@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Checking explicit ownership operations" =>
 
-:::moduleDocs (fingerprint := "2781175735484425074")
+:::moduleDocs (fingerprint := "419960232083409766")
 :::
 
 :::readable MojoGrimoire.Check.checkPartEnd MojoGrimoire.Check.checkDrop (fingerprint := "3325791877431130336")
@@ -18,7 +18,7 @@ A strict destruction of owned storage requires the addressed value to be initial
 The destruction sites inside an expression include the sites in indexed places, nested operators and operands. They identify the ordinary variables that can end on just one path of a logical expression.
 :::
 
-:::readable MojoGrimoire.Check.getterHasCleanup MojoGrimoire.Check.gettersHaveCleanup MojoGrimoire.Check.getterOperand (fingerprint := "16236602223352259775")
+:::readable MojoGrimoire.Check.getterHasCleanup MojoGrimoire.Check.gettersHaveCleanup MojoGrimoire.Check.getterOperand (fingerprint := "6930876094634817079")
 A struct subscript that has a getter and a setter is loaded after its operands are evaluated. Its own explicit cleanup and cleanup of getter arguments wait for that load. An ordinary operation needs no additional getter-lifetime check when none of its deferred getters carries cleanup.
 :::
 
@@ -30,6 +30,10 @@ Every annotated destruction checks the slot it names. A replacement call may des
 A call loads its arguments, performs its pre-call destruction, and still needs the places it borrows when the callee starts. A by-value argument was already loaded. A borrowed argument cannot overlap the old referent destroyed for an in-place result. Later destructions are checked after the call. A deferred getter carries its entire sequence to its load.
 :::
 
-:::readable MojoGrimoire.Check.checkGetterLoad MojoGrimoire.Check.checkGetterLoads MojoGrimoire.Check.finishGetterLoads MojoGrimoire.Check.finishCall (fingerprint := "1095057901881250366")
-At load each getter reads its saved operands and executes its own destruction. The next operand sees the resulting state. Binary operations, calls and printing load getters before other operands. A literal loads its elements in their original order. Completing a function call also records its changes, destructor events and result origins.
+:::readable MojoGrimoire.Check.LoadOrder MojoGrimoire.Check.LoadOrder.param MojoGrimoire.Check.LoadOrder.rank MojoGrimoire.Check.callLoadOrder (fingerprint := "330799743928206180")
+An ordinary call first copies the non-getter values passed to `var` parameters. A fieldwise construction first copies non-getter operands into struct fields. Both then load deferred getters in argument order, followed by the other operands. A one-element literal of `Int` borrowed by a call retains its inner operand and, when elaboration names the literal, fills the hidden cell at that load.
+:::
+
+:::readable MojoGrimoire.Check.checkGetterLoad MojoGrimoire.Check.checkGetterLoads MojoGrimoire.Check.finishGetterLoads MojoGrimoire.Check.finishCall (fingerprint := "2488111791749739029")
+At load each getter reads its saved operands and executes its own destruction. The next operand sees the resulting state. Binary operations and printing load getters before other operands. An ordinary call follows its parameter priorities, and a fieldwise construction follows its field priorities. A collection literal loads its elements in their original order. Completing a function call also records its changes, destructor events and result origins.
 :::

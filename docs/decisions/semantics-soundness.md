@@ -46,6 +46,10 @@ Mojo loads late retains its receiver and releases its slots at load, in
 the order the consuming operation reads its operands. Borrowed arguments
 must remain available after pre-call destruction.
 
+Ordinary calls copy `var` arguments before they load deferred getters. A
+borrowed one-element integer literal retains its operand until that load,
+including the fill of any temporary cell named for it.
+
 The first part of #32 defines the scalar grammar and proves the empty
 main case of the statement. In a frame that agrees with the checker, the
 evaluator reads a live initialized scalar variable at its checked type or

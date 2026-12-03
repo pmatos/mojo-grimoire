@@ -13,10 +13,10 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "References: readable blocks" =>
 
-:::moduleDocs (fingerprint := "5688649315215386201")
+:::moduleDocs (fingerprint := "12256677617143959448")
 :::
 
-:::readable MojoGrimoire.Check.refTarget (pin := MojoGrimoire.Check.structMisfit) (fingerprint := "3567854172931786403")
+:::readable MojoGrimoire.Check.refTarget (pin := MojoGrimoire.Check.structMisfit) (fingerprint := "8682664638302362002")
 *Rule: what a reference names.* $`\mathsf{ref}~x = e` needs $`e` to be a
 place, which must be initialized, or a call or a method call whose
 signature returns a reference. A place gives a reference to itself, or

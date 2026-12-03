@@ -1,4 +1,4 @@
-import MojoGrimoire.Check.Pass
+import MojoGrimoire.Check.Ownership
 import MojoGrimoire.Check.Operators
 
 /-!
@@ -273,6 +273,9 @@ def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (
     pure (k, ← check fit)
   recheckLocs prog (([p], k) :: ks)
   recheckLiterals prog args (ks.map (·.2))
+  if (t matches .struct _) && gettersHaveCleanup prog args then
+    checkGetterLoads prog args (.arguments sig.params false)
+    unless self.conv == .owned do discard (readPlace prog p)
   if let some q := consumed then let _ ← transferPlace prog q
   for q in ← changedArgs prog sig.allParams (.place p :: args) do changePlace prog q
   refResult prog asRef sig args

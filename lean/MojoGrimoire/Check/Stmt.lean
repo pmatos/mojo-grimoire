@@ -257,7 +257,7 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
       (args.attach.mapM fun ⟨e, _⟩ => do checkPrintArg prog e; mark)
     recheckPlaces prog args ks
     recheckLiterals prog args ks
-    let _ ← finishGetterLoads prog args true .noneType
+    let _ ← finishGetterLoads prog args .getters .noneType
   | .ret value => do
     match value, sig.origin with
     | none, _ => unless sig.result == .noneType do throw (CheckError.invalidReturn sig.name)

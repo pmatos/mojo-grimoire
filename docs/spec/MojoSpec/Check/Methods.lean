@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Methods: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3761551466335250129")
+:::moduleDocs (fingerprint := "8628193395826185755")
 :::
 
 :::readable MojoGrimoire.Check.binaryMethod MojoGrimoire.Check.reflectedMethod MojoGrimoire.Check.unaryMethod (fingerprint := "7779408371689214238")
@@ -90,7 +90,7 @@ read. Any other number of arguments is `noMatchingInit` of $`?`, once
 they are typed.
 :::
 
-:::readable MojoGrimoire.Check.methodCall (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit) (fingerprint := "17192959763354447181")
+:::readable MojoGrimoire.Check.methodCall (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit) (fingerprint := "7321280866768619255")
 *Rule: a method call.* A call $`p.m(e^*)` of a method of signature
 $`\mathit{sig}`, once the indices of $`p` are checked, takes the method's
 receiver by its convention: $`p` is passed as a place, or, when $`p` is
@@ -107,6 +107,8 @@ call otherwise. The
 receiver and the arguments are checked again once all are read, and so
 is what a literal argument reads late (`recheckLiterals`, #282); the
 places the call changes are changed, and the call gives its result.
+A struct method loads its pending arguments in parameter order of priority.
+A borrowed receiver must still be readable after a getter has destroyed its last operands.
 Before all of it, an operator method of a struct that takes another
 number of operands than its operator is `arityMismatch`
 (`operatorMisfit`), as the compiler resolves the method's signature

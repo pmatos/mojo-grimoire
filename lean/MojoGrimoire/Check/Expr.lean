@@ -38,7 +38,7 @@ only be printed, which `checkPrint` checks. A call that returns a reference
 gives the value it points to, which is copied implicitly, unless `asRef`
 holds: then the reference itself is bound, by `ref`, and a place is read. -/
 def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
-    (target : Option Place := none) : CheckM Ty :=
+    (target : Option Place := none) (scalarArg := false) : CheckM Ty :=
   match e with
   | .int _ => pure .int
   | .bool _ => pure .bool
@@ -61,7 +61,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
       let fit := if (findStruct prog f).isSome then Fit.init (.struct f) else .call
       let locs ← locationArgs prog sig.params args
       let ks ← callOrder (ownArgs prog args) (arityMisfit fit f sig.params.length args.length) locs
-        (checkArgs prog fit f sig.params args sig.params.length args.length)
+        (checkArgs prog fit f .call sig.params args sig.params.length args.length)
       finishCall prog asRef late f sig args ks
     | .error err =>
       match f, args, err with
@@ -80,8 +80,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
     let t ← placeTy prog p
     let sig ← calledMethodSig prog t m args.length (typeArgs prog args)
     let r ← methodCall prog asRef p t m args sig (ownArgs prog args) fun fit =>
-      checkArgs prog fit m sig.params args sig.params.length args.length
-    let _ ← finishGetterLoads prog args true .noneType
+      checkArgs prog fit m (if t matches .struct _ then .call else .value) sig.params args sig.params.length args.length
     if let .struct s := t then instCall prog (methodCallee s m)
     pure r
   | .unary op a => do
@@ -93,7 +92,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
     checkBinaryTemps prog original fun delayed right =>
       checkBinary prog op a b (typeArg prog a) (typeArg prog b) (checkExprAs prog · a delayed)
         (checkExprAs prog · b delayed) (match a with | .list _ es => ownArgs prog es | _ => pure ())
-        (fun fit prm => do let _ ← checkArg prog fit (binaryMethod op) prm b) right
+        (fun fit prm => do let _ ← checkArg prog fit (binaryMethod op) prm .operand b) right
   | .list .unknown [] => throw (CheckError.invalidType .unknown)
   | .list .unknown (e :: es) => do
     let lit : CheckM Ty := do
@@ -102,19 +101,19 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
       unless declarableTy prog u do throw (CheckError.invalidType t)
       let k ← mark
       recheckLocs prog ((← firstElemLocs prog e, k) ::
-        (← checkArgs prog .call "Array" (es.map fun _ => ⟨.owned, "value", u⟩) es
+        (← checkArgs prog .call "Array" .operand (es.map fun _ => ⟨.owned, "value", u⟩) es
           es.length es.length))
-      finishGetterLoads prog (e :: es) false t
+      finishGetterLoads prog (e :: es) .source t
     typedFirst (do ownArgs prog (e :: es); literalElems prog (e :: es)) (copyLast lit)
-  | .list .int [e] => do expect .int (← checkExprAs prog false e); pure .int
+  | .list .int [e] => do expect .int (← checkExprAs prog false e scalarArg); pure .int
   | .list .int es => do
     rejectIntElems prog .call es (fun p _ => typePlace prog p) (fun a _ => checkExprAs prog false a)
     pure .int
   | .list t es => typedFirst (ownArgs prog es) do
     let u ← literalElem prog (.init t) t es.length
-    recheckLocs prog (← checkArgs prog (.init t) (typeName t)
+    recheckLocs prog (← checkArgs prog (.init t) (typeName t) .operand
       (es.map fun _ => ⟨.owned, "value", u⟩) es es.length es.length)
-    finishGetterLoads prog es false t
+    finishGetterLoads prog es .source t
   | .listInit u [e] => do
     rejectHidden u
     let t ← match e with
@@ -146,7 +145,9 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
     throw (CheckError.noMatchingInit (.list u))
   | .withDrops e pre early post =>
     checkCleanup prog e late target pre (early ++ post) (checkExprAs prog asRef e · target)
-  | .temp x e => do checkTemp x (← checkExprAs prog asRef e)
+  | .temp x e => do
+    if scalarArg && (e matches .list .int [_]) then checkExprAs prog asRef e false none true
+    else checkTemp x (← checkExprAs prog asRef e)
   termination_by (sizeOf e, 0)
 
 /-- The type of the argument `e` of `range`, or of an element of one, as
@@ -216,7 +217,7 @@ def lenLiteral (prog : Program) : List Expr → CheckM Ty
     unless declarableTy prog u do throw (CheckError.invalidType t)
     let k ← mark
     recheckLocs prog ((← firstElemLocs prog e, k) ::
-      (← checkArgs prog (.init t) "Array" (es.map fun _ => ⟨.owned, "value", u⟩) es
+      (← checkArgs prog (.init t) "Array" .operand (es.map fun _ => ⟨.owned, "value", u⟩) es
         es.length es.length))
     pure t
   termination_by es => (sizeOf es, 3)
@@ -289,7 +290,7 @@ def checkIndex (prog : Program) (base : Option Ty) (i : Expr) : CheckM Unit :=
   inIndex do
   if base.any (overloaded · m) then
     if i matches .place _ | .list .. | .str _ then do
-      let _ ← checkArg prog (.overload m) m ⟨.read, "idx", .int⟩ i
+      let _ ← checkArg prog (.overload m) m ⟨.read, "idx", .int⟩ .value i
     else resultCopyLast i (.overload m) .int (checkExprAs prog · i) (returnsRef prog i)
   else do expect .int (← checkExprAs prog false i)
   termination_by (sizeOf i, 4)
@@ -338,12 +339,12 @@ with a temporary origin argument is checked as a value. A value passed
 when they differ.
 The call's fit `fit` says how a misfit is reported; a literal passed to a
 function or a method is converted to its parameter's type. -/
-def checkArgs (prog : Program) (fit : Fit) (callee : Name) :
+def checkArgs (prog : Program) (fit : Fit) (callee : Name) (load : ArgLoad) :
     List Param → List Expr → Nat → Nat → CheckM (List (List Place × Nat))
   | [], [], _, _ => pure []
   | prm :: prms, e :: args, n, m => do
-    let l ← checkArg prog fit callee prm e
-    pure (l :: (← checkArgs prog fit callee prms args n m))
+    let l ← checkArg prog fit callee prm load e
+    pure (l :: (← checkArgs prog fit callee load prms args n m))
   | _, _, n, m => throw (fit.misfit (CheckError.arityMismatch callee n m))
   termination_by _ args _ _ => (sizeOf args, 2)
 
@@ -353,7 +354,7 @@ from once every argument is evaluated, with how many changes were
 recorded once it was checked. A string literal fits no overload, and a
 literal with no type that is or holds an empty literal fits no parameter
 but a list or an array, once its elements are typed (#341). -/
-def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) :
+def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : ArgLoad) :
     Expr → CheckM (List Place × Nat)
   | .place p => do
     rejectIntElemArg prog prm.conv p (checkIndices prog p)
@@ -369,36 +370,19 @@ def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) :
           && !(prm.ty matches .list _ | .array ..) then
         rejectAfter (typeArgs prog es) (fit.misfit (CheckError.typeMismatch prm.ty t))
       else if !(t matches .list _ | .array ..) || fit matches .init _ then
-        checkExprAs prog false (.list t es)
+        checkExprAs prog false (.list t es) false none ((load matches .call) && prm.conv != .owned)
       else do
         let u ← literalElem prog .call t es.length
-        recheckLocs prog (← checkArgs prog .call (typeName t)
+        recheckLocs prog (← checkArgs prog .call (typeName t) .operand
           (es.map fun _ => ⟨.owned, "value", u⟩) es es.length es.length)
-        finishGetterLoads prog es false t
+        finishGetterLoads prog es .source t
     expectArg fit prm.ty t'
     let k ← mark
     pure (← nestedLocs prog (.list t es), k)
-  | e => do
-    if e matches .str _ && fit matches .overload _ then
-      throw (fit.misfit (CheckError.typeMismatch prm.ty .str))
-    if prm.conv == .out || prm.conv == .deinit then
-      throw (CheckError.invalidConvention callee)
-    match ← if passedByValue prm then pure none else locOf prog e with
-    | some (os, mq) =>
-      expectArg fit prm.ty (← checkExprAs prog true e true)
-      if prm.conv == .mutable && !mq then
-        throw (fit.misfit (CheckError.immutablePlace (os.headD (.var callee))))
-      pure (os, ← mark)
-    | none =>
-      if prm.conv == .mutable then
-        if let .transfer p := e then
-          requireOwnOrigin prog p
-          unless ← placeMutable p do
-            throw (CheckError.transferFromBorrowed p)
-        throw (notPlaceError prog fit callee e)
-      resultCopyLast e fit prm.ty (checkExprAs prog · e true) (returnsRef prog e)
-      let k ← mark
-      pure (← lateLocs prog e, k)
+  | e => passExprArg prog fit callee prm e (checkExprAs prog · e (!(load matches .value)) none ((load matches .call) && prm.conv != .owned)) do
+    if let .transfer p := e then
+      requireOwnOrigin prog p
+      unless ← placeMutable p do throw (CheckError.transferFromBorrowed p)
   termination_by e => (sizeOf e, 3)
 
 end

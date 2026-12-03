@@ -37,6 +37,9 @@ private def declarations : Option Program :=
     "@fieldwise_init", "struct W(Copyable):", "    var n: Int",
     "    def __getitem__(self, i: Int) -> Int:", "        return self.n + i",
     "    def __setitem__(mut self, i: Int, v: Int):", "        self.n = v",
+    "    def add(self, i: Int) -> Int:", "        return self.n + i",
+    "def plus(a: Int, b: Int) -> Int:", "    return a + b",
+    "def useInt(var a: Int, b: Int) -> Int:", "    return a + b",
     "def first(w: W) -> Int:", "    return w.n",
     "def main():", "    pass"])).toOption
 
@@ -73,6 +76,30 @@ private def endW : Expr := .withDrops (getter w) [] [] [w]
   (verdict p).isNone && runMain p 1000 == .finished ["1 2"]
 #guard (printing [.withDrops (.call "first" [.place w]) [] [] [w]]).any fun p =>
   (verdict p).isNone && runMain p 1000 == .finished ["1"]
+
+-- A single-element Int literal borrowed by a call retains its getter. The
+-- getter in the first position is loaded before the second ends the receiver.
+#guard (printing [.call "plus" [getter w, .list .int [endW]]]).any fun p =>
+  (verdict p).isNone && runMain p 1000 == .finished ["2"]
+#guard rejection [.call "plus" [.list .int [endW], getter w]] == some (.uninitializedUse w)
+
+-- A copy into a `var` argument precedes a getter, even when the getter
+-- subsequently destroys the slot containing the copied scalar.
+#guard (printing [.call "useInt" [.place (.field w "n"), endW]]).any fun p =>
+  (verdict p).isNone && runMain p 1000 == .finished ["2"]
+#guard rejection [.method w "add" [endW]] == some (.uninitializedUse w)
+
+-- A named scalar literal fills its cell when the enclosed getter loads.
+-- An argument evaluated before that point cannot destroy the blank cell.
+private def withCell (args : List Expr) : Option Program := do
+  let p ← printing [.call "plus" args]
+  return { p with funs := p.funs.map fun f => if f.name == "main" then
+    {f with body := .decl "%0" .int none :: f.body ++ [.drop (.var "%0")]} else f }
+
+#guard (withCell [getter w, .temp "%0" (.list .int [endW])]).any fun p =>
+  (verdict p).isNone && runMain p 1000 == .finished ["2"]
+#guard (withCell [.temp "%0" (.list .int [getter w]), .withDrops (.int 2) [] [] [.var "%0"]]).bind verdict ==
+  some (.uninitializedUse (.var "%0"))
 
 -- Only the assignment's own reference can end the old target of a call
 -- building in place. The reference stays live for the store.

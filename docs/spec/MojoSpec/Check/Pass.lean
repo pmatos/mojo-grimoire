@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Checking helpers: readable blocks" =>
 
-:::moduleDocs (fingerprint := "18106593089296714507")
+:::moduleDocs (fingerprint := "17270600455080949537")
 :::
 
 :::readable MojoGrimoire.Check.Below (fingerprint := "7155315382040988747")
@@ -131,4 +131,8 @@ a `var` parameter, which the compiler reports after the types but before
 such a use. Errors of a later pass do not count there, nor an index with no type there, such as a literal of
 $`\mathsf{Int}`s of the wrong length, which the call reports later; the
 checker's state is left as it was.
+:::
+
+:::readable MojoGrimoire.Check.ArgLoad MojoGrimoire.Check.passExprArg (fingerprint := "15029457237505188457")
+A call borrows or copies a value argument according to the parameter convention. Checking an implicit copy of a returned reference or the mutability of a transferred place preserves the source checker's error order. The caller specifies whether ordinary operands, borrowed integer literals or neither remain pending for later loading.
 :::

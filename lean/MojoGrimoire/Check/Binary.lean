@@ -83,7 +83,7 @@ def checkBinaryTemps (prog : Program) (original : Expr)
     (check : Bool → (CheckM Ty → CheckM Ty) → CheckM Ty) : CheckM Ty := do
   let operands (op : BinOp) (a b : Expr) (pre post : List Place) := do
     if op == .and || op == .or then check false (checkLogicTemps prog op a b pre post)
-    else endDrops prog (pre ++ post) (← finishGetterLoads prog [a, b] true (← check true id))
+    else endDrops prog (pre ++ post) (← finishGetterLoads prog [a, b] .getters (← check true id))
   match original with
   | .withDrops (.binary op a b) pre early post => operands op a b pre (early ++ post)
   | .binary op a b => operands op a b [] []

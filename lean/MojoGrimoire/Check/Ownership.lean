@@ -70,6 +70,8 @@ def getterHasCleanup (prog : Program) : Expr → Bool
   | .withDrops (.call f args) pre early post =>
     lateGetter prog f && (!pre.isEmpty || !early.isEmpty || !post.isEmpty || gettersHaveCleanup prog args)
   | .call f args => lateGetter prog f && gettersHaveCleanup prog args
+  | .list .int [a] => getterHasCleanup prog a
+  | .temp _ (.list .int [_]) => true
   | _ => false
 
 /-- Whether any operand carries cleanup until its getter is called. -/
@@ -153,36 +155,80 @@ def checkCleanup (prog : Program) (e : Expr) (late : Bool) (target : Option Plac
   checkPreCall prog e pre target
   endDrops prog post t
 
+/-- The order of explicit operand loads. Fieldwise construction copies struct
+fields first. Ordinary calls copy `var` arguments first. Both then load their
+pending getters, followed by the remaining operands. -/
+inductive LoadOrder where
+  | source | getters
+  | arguments (params : List Param) (fieldwise : Bool)
+
+/-- The parameter of a pending operand when it is a call argument. -/
+def LoadOrder.param : LoadOrder → Nat → Option Param
+  | .arguments ps _, i => ps[i]?
+  | _, _ => none
+
+/-- The priority of a pending operand. A one-element literal of `Int`
+borrowed by a call retains its inner operand until argument loading. -/
+def LoadOrder.rank (order : LoadOrder) (prog : Program) (i : Nat) (e : Expr) : Nat :=
+  match order with
+  | .source => 0
+  | .getters => if getterOperand prog e then 1 else 2
+  | .arguments ps fieldwise =>
+    let p := ps[i]?
+    let scalar := !fieldwise && p.any (·.conv != .owned)
+    let operand := match e with
+      | .list .int [a] | .temp _ (.list .int [a]) => if scalar then a else e
+      | _ => e
+    if getterOperand prog operand then 1
+    else if p.any (fun prm => if fieldwise then prm.ty matches .struct _ else prm.conv == .owned) then 0
+    else 2
+
+/-- The pending-argument order of a named call, including fieldwise construction. -/
+def callLoadOrder (prog : Program) (callee : Name) (ps : List Param) : LoadOrder :=
+  .arguments ps ((findStruct prog callee).any fun sd => sd.init.isNone)
+
 mutual
 /-- Reads the operands of a getter at its load and consumes its own
-cleanup before the following operand is loaded. -/
-def checkGetterLoad (prog : Program) : Expr → CheckM Unit
+cleanup before the following operand is loaded. A scalar literal retained
+by a call loads its enclosed operand here and fills its named cell, if any. -/
+def checkGetterLoad (prog : Program) (prm : Option Param) : Expr → CheckM Unit
   | .withDrops (.call f args) pre early post => do
     if lateGetter prog f then
-      checkGetterLoads prog args true
+      let sig ← lift (callSig prog f)
+      checkGetterLoads prog args (callLoadOrder prog f sig.params)
       checkPreCall prog (.call f args) pre
       let _ ← endDrops prog (early ++ post) .noneType
     else readCaptured prog (.call f args)
   | .call f args => do
-    if lateGetter prog f then checkGetterLoads prog args true else readCaptured prog (.call f args)
+    if lateGetter prog f then
+      let sig ← lift (callSig prog f)
+      checkGetterLoads prog args (callLoadOrder prog f sig.params)
+    else readCaptured prog (.call f args)
+  | .list .int [e] => do
+    if prm.any (·.conv != .owned) then checkGetterLoad prog none e
+  | .temp x (.list .int [e]) => do
+    if prm.any (·.conv != .owned) then
+      checkGetterLoad prog none e
+      let _ ← checkTemp x .int
+    else discard (readPlace prog (.var x))
   | e => readCaptured prog e
 termination_by e => (sizeOf e, 0)
 
-/-- Reads an operation's captured operands in order, getters first when
-the operator requests it. -/
-def checkGetterLoads (prog : Program) (es : List Expr) (gettersFirst : Bool) : CheckM Unit := do
-  if gettersFirst then
-    for _member : e in es do if getterOperand prog e then checkGetterLoad prog e
-    for _member : e in es do unless getterOperand prog e do checkGetterLoad prog e
-  else
-    for _member : e in es do checkGetterLoad prog e
+/-- Reads captured operands in their operation's order, preserving the
+original argument order within each priority. -/
+def checkGetterLoads (prog : Program) (es : List Expr) (order : LoadOrder) : CheckM Unit := do
+  for rank in [0, 1, 2] do
+    let mut i := 0
+    for _member : e in es do
+      if order.rank prog i e == rank then checkGetterLoad prog (order.param i) e
+      i := i + 1
 termination_by (sizeOf es, 1)
 end
 
-/-- Once a getter owns a pending cleanup, later loads must be validated
-against the state left by that cleanup. -/
-def finishGetterLoads (prog : Program) (es : List Expr) (gettersFirst : Bool) (t : Ty) : CheckM Ty := do
-  if gettersHaveCleanup prog es then checkGetterLoads prog es gettersFirst
+/-- When cleanup or a deferred scalar fill is due, validate captured
+operands at their scheduled loads. -/
+def finishGetterLoads (prog : Program) (es : List Expr) (order : LoadOrder) (t : Ty) : CheckM Ty := do
+  if gettersHaveCleanup prog es then checkGetterLoads prog es order
   pure t
 
 /-- Rechecks captured arguments, then performs any getter cleanups that
@@ -192,7 +238,7 @@ def finishCall (prog : Program) (asRef late : Bool) (callee : Name) (sig : Signa
     (args : List Expr) (marks : List (List Place × Nat)) : CheckM Ty := do
   recheckArgs prog args marks
   unless late && lateGetter prog callee do
-    let _ ← finishGetterLoads prog args true .noneType
+    let _ ← finishGetterLoads prog args (callLoadOrder prog callee sig.params) .noneType
   for q in ← changedArgs prog sig.params args do changePlace prog q
   instCall prog callee
   refResult prog asRef sig args
