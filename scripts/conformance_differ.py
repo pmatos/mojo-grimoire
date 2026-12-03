@@ -3,11 +3,13 @@ run by the model and by the compiler, compared, and every disagreement
 shrunk (docs/decisions/conformance-generated.md).
 
     scripts/conformance.py differ --mojo WRAPPER --seed S --count N
-        [--fragment full|scalar] [--rejected] [--jobs J] [--out DIR]
+        [--fragment full|scalar] [--rejected] [--variants] [--jobs J] [--out DIR]
 
 The model's executable writes the programs of the seeds S to S + N - 1,
 each with the outcome it predicts, or with --rejected the mutations of
-them that it rejects. Each is built with the compiler at the default -O3
+them that it rejects, and with --variants beside each program the variants
+that it shows equivalent to it, which the compiler must agree on too
+(#504). Each is built with the compiler at the default -O3
 and run, J at a time (4 unless --jobs says), and compared with the model's
 outcome as `check` compares a suite program. A disagreement is shrunk: the
 model writes the programs one step smaller, and the first that the
@@ -42,12 +44,13 @@ SHRINK_BUILDS = 400
 
 def options(args: list[str]) -> dict:
     """The options of `differ`; ValueError when one is missing or unknown."""
-    opts = {"fragment": "full", "rejected": False, "jobs": 4, "out": "differ-out"}
+    opts = {"fragment": "full", "jobs": 4, "out": "differ-out"}
+    opts |= {"rejected": False, "variants": False}
     rest = list(args)
     while rest:
         arg = rest.pop(0)
-        if arg == "--rejected":
-            opts["rejected"] = True
+        if arg in ("--rejected", "--variants"):
+            opts[arg[2:]] = True
         elif arg in ("--mojo", "--seed", "--count", "--fragment", "--jobs", "--out"):
             if not rest:
                 raise ValueError(f"no value for {arg}")
@@ -153,7 +156,7 @@ def differ(args, model, ruled, patterns, compare, suite: Path) -> int:
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
         gen = [str(model), "generate", "--fragment", opts["fragment"]]
-        gen += ["--rejected"] if opts["rejected"] else []
+        gen += [f"--{o}" for o in ("rejected", "variants") if opts[o]]
         gen += ["--seed", str(opts["seed"]), "--count", str(opts["count"])]
         made = subprocess.run([*gen, "--out", str(work / "gen")], check=False)
         if made.returncode not in (0, 1):
