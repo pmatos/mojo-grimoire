@@ -6,12 +6,8 @@ arrays](semantics-lists.md), [indexing an `Int`](semantics-int-index.md),
 [operators and calls on structs](semantics-operators.md),
 [comparisons](semantics-comparisons.md), [the parser and
 driver](semantics-parser.md), [error order](semantics-error-order.md)
-and [the order of type errors](semantics-error-order-types.md).
-
-The [elaborator and interpreter](semantics-interpreter.md#the-interpreter)
-model ownership at run time. Reading or printing a moved or uninitialized
-value, destroying it twice, or reading through a reference to a destroyed
-value stops the interpreter with `stuck` (#31).
+[the order of type errors](semantics-error-order-types.md) and
+[soundness](semantics-soundness.md).
 
 ## The reference
 
