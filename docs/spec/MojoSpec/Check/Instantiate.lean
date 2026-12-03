@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Instantiation: readable blocks" =>
 
-:::moduleDocs (fingerprint := "13313505112181825345")
+:::moduleDocs (fingerprint := "4066786565665692294")
 :::
 
 :::readable MojoGrimoire.Check.placeDrops MojoGrimoire.Check.exprDrops MojoGrimoire.Check.exprsDrops MojoGrimoire.Check.stmtDrops MojoGrimoire.Check.keptDrops MojoGrimoire.Check.withDropStmt MojoGrimoire.Check.withDropStmts MojoGrimoire.Check.dropsProgram MojoGrimoire.Check.synthesizedDestructors (fingerprint := "2665067384385704220")
@@ -61,7 +61,7 @@ that the compiler and the interpreter compute differently
 $`\mathsf{Int}` or a list, as `typeMismatch` (`checkFolded`).
 :::
 
-:::readable MojoGrimoire.Check.sourceBodies MojoGrimoire.Check.checkFolded (fingerprint := "2686661377266566648")
+:::readable MojoGrimoire.Check.sourceBodies MojoGrimoire.Check.checkFolded (fingerprint := "11112430017270229583")
 *Rule: tests in a program that folds.* The bodies written in the source,
 in the order of the type phase (the free functions in the order of their
 declarations, then the members of the structs), are checked again in the type phase, with the test of an

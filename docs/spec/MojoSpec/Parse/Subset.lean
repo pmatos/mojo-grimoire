@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Constructs outside the subset: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10817420569773805194")
+:::moduleDocs (fingerprint := "10383083337204678723")
 :::
 
 :::readable MojoGrimoire.Parse.Outside MojoGrimoire.Parse.ReadError MojoGrimoire.Parse.outsideString MojoGrimoire.Parse.outsideRange MojoGrimoire.Parse.outsideLoopExit MojoGrimoire.Parse.outsideFunValue MojoGrimoire.Parse.outsideOverload MojoGrimoire.Parse.loopExit (pin := MojoGrimoire.Parse.loopExits) (fingerprint := "2347850662853489825")
@@ -67,7 +67,7 @@ call of it (#244). A $`\mathsf{break}` or $`\mathsf{continue}`
 statement is outside the subset wherever it stands.
 :::
 
-:::readable MojoGrimoire.Parse.overloadKind MojoGrimoire.Parse.Declared.ty MojoGrimoire.Parse.Declared.signature MojoGrimoire.Parse.Declared.sameName MojoGrimoire.Parse.Declared.selfValid MojoGrimoire.Parse.Declared.valid MojoGrimoire.Parse.overloads MojoGrimoire.Parse.overloadOutside (fingerprint := "17150087096670360630")
+:::readable MojoGrimoire.Parse.overloadKind MojoGrimoire.Parse.Declared.ty MojoGrimoire.Parse.Declared.signature MojoGrimoire.Parse.Declared.sameName MojoGrimoire.Parse.Declared.selfValid MojoGrimoire.Parse.Declared.valid MojoGrimoire.Parse.overloads MojoGrimoire.Parse.overloadOutside (fingerprint := "12523904378446287979")
 *Definition: overloads.* Two declarations of one name, two free
 functions or two methods of one struct, match when their parameters but
 the `out` ones match in order, in type, with `Self` as the struct, and in

@@ -150,7 +150,7 @@
       "class": "escapingReference"
     },
     {
-      "pattern": "^value of type '[^']*' doesn't have a memory origin in ('ref' binding|return value)$",
+      "pattern": "^value of type '[^']*' doesn't have a memory origin in ('ref' binding|return value|origin specifier)$",
       "class": "escapingReference"
     },
     {

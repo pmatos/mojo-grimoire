@@ -1,4 +1,5 @@
 import MojoGrimoire
+import MojoGrimoire.Check.Resolve
 import MojoGrimoireTest.Axioms
 import MojoGrimoireTest.AxiomsGuard
 import MojoGrimoireTest.Reference
