@@ -16,6 +16,13 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "4007280649216815710")
 :::
 
+Reading a place as a value, and transferring the value out of it, Mojo's
+`p^`. A read copies the value implicitly, unless the place's location is
+used, as a comparison of arrays or lists uses its operands (#166, #185).
+A transfer needs a value with an origin of its own, initialized, in a
+variable that the function owns or holds `mut`, and leaves the place
+uninitialized.
+
 :::readable MojoGrimoire.Check.requireImplicitCopy MojoGrimoire.Check.copyLast MojoGrimoire.Check.copyPlace MojoGrimoire.Check.noOwnOrigin MojoGrimoire.Check.requireTransferable MojoGrimoire.Check.markMoved MojoGrimoire.Check.transferPlace (fingerprint := "13827215681145767282")
 *Rule: reading and moving a place.* Using a place $`p` as a value copies it
 implicitly: $`p` must be initialized, and its type implicitly copyable,

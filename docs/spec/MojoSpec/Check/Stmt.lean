@@ -16,6 +16,74 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "15940918734205805889")
 :::
 
+The checking of statements. `MojoGrimoire.Check.Block` checks the blocks
+themselves, and `MojoGrimoire.Check.Exit` says where variables end, how
+the branches of an `if` join and what a loop's body must leave.
+
+A block is a scope: the variables it declares end with it. A declaration
+may not reuse the name of a variable in scope, so no variable hides
+another, though sibling blocks may reuse a name; a variable named `print`
+hides it, and printing is then a call of the variable (#176); inference
+makes it a call of the method when its struct type declares `__call__`
+(#191). With no variable of that name in scope, inference makes it a call
+of the program's own struct or function named `print`, which this checks
+as any other call (#244). When inference could not
+find a declaration's type, the checker checks its initializer before it
+rejects the declaration, so that the initializer's own error is reported,
+as the compiler does (#123). A declared type in which a variable hides a
+name is `valueAsType`, before any other error of the declaration (#193).
+
+Assigning to a part destroys its old value, so the same holds for the
+part as for a variable that ends (`cannotEnd`), and a part moved out may
+not be assigned whole once some of its fields were assigned. Assigning
+through a reference, or to an element, needs the old value initialized,
+with no field moved out.
+
+Returning a variable that the function owns moves it out, as Mojo does; any
+other place is copied, implicitly. A literal with no list or array expected
+that initializes a declared variable, a place assigned to or a function's
+result fits no initializer of its type (#46), nor, where an `Int` is
+expected, does one of any length but 1 (#153, #154). A function that returns a reference
+returns a location within its own origin, as `withinOrigin` decides.
+
+A function that returns nothing may return a value of type `None`, such as
+`return f()` of a function `f` that returns nothing: the compiler converts
+the value to `None`, and any other type is `typeMismatch`, after the
+value's own errors (#207). A list literal fits no initializer of `None`,
+as for a declared variable (`checkInitValue`, #438). Any value returned
+from `__init__` stays `invalidReturn`, once its own expression is typed, as
+for any value (`valueOwn`): the compiler converts it to the struct's type
+(#437).
+
+An assignment to a name of the standard library's prelude (`builtinName`)
+that no variable in scope hides, `len = 5` or `len += 1`, is
+`immutablePlace` before anything else of it: the compiler finds the
+library's declaration, which may not change (#411).
+
+An assignment changes its place as a whole. Into a subscript of a struct
+that declares `__setitem__` but not `__getitem__`, it is `missingMethod`,
+before any error of the place but its receiver's (#296). It checks the
+indices of its place before its value, as the compiler does, so the value
+sees what an index moves out or changes; an index's error of a later
+pass than typing comes in that pass's phase, after the value's errors of
+earlier passes (#280, #96 part 7). That the place may be changed is checked once its
+indices are typed, before the value, as the compiler does (#174). Into the
+element of an `Int`,
+it locates the `Int` before it evaluates the value, as `__setitem__` takes
+it as `self`, so the value may not invalidate that location, and reads
+the index, an argument of `__setitem__`, once the value is evaluated, so
+the value may not invalidate a place the index is read from (#127). As
+`p op= e` is read as `p = p op e`, which evaluates the indices of `p`
+twice where the compiler evaluates them once (#198), `p = p op e` into the
+element of an `Int` is rejected as `notAList`, as before #127, unless each
+index of `p` is a constant or a variable. A loop whose body can reach
+its end and leaves a part moved out, a part that may hold a value, a
+touched part, a piece or an invalidated reference that the state before
+the loop lacks is checked once more from the state before it with those
+added, since the next iteration starts so; the state after the loop has
+them too. The changes recorded for operands start afresh with each
+statement.
+
 :::readable MojoGrimoire.Check.checkExpr (fingerprint := "17693701935998565066")
 *Definition: an expression's type.* An expression used as a value is
 checked by `checkExprAs`, not as a reference, and has the type it gives.

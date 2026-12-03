@@ -10,6 +10,13 @@ open MojoSpecSite
 :::moduleDocs (fingerprint := "7203005242722887696")
 :::
 
+Elaboration preserves a scalar main whose locals require no destruction.
+Scalar expressions make no calls with temporary origins. Arithmetic,
+comparisons and short-circuiting keep their operands when the function
+owns no slots to destroy. Both passes preserve branches and loop bodies.
+A hidden temporary, recognizable by its reserved name, can own a slot
+even at scalar type. The final theorem states the slot condition explicitly.
+
 :::readable MojoGrimoire.Soundness.tempExpr_scalar MojoGrimoire.Soundness.tempArgs_scalar MojoGrimoire.Soundness.tempStmt_scalar MojoGrimoire.Soundness.tempBlock_scalar (fingerprint := "10431382310806038658")
 The pass that names temporary origins leaves scalar expressions and statements
 unchanged. This holds under both branches, under loops, and for print

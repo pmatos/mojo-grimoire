@@ -16,6 +16,14 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "15648912156080050111")
 :::
 
+The declarations of the core calculus: functions, structs and programs.
+
+A struct declares its fields, whether its values can be copied, and its
+lifecycle methods. Every struct can be moved: Mojo synthesizes a move
+initializer for a struct that declares no conformance, and the core
+calculus has no immovable struct. Copy and move initializers are always
+the synthesized ones.
+
 :::readable MojoGrimoire.Core.Param (fingerprint := "15254264730588750988")
 *Definition: parameters.* A parameter $`c~x : t` has a convention $`c`, a
 name $`x` and a type $`t`.

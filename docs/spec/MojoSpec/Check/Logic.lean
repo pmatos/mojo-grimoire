@@ -16,6 +16,19 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "4553325003137333824")
 :::
 
+The test of a struct operand of `and` and `or` (#191). The compiler tests
+such an operand with its struct's `__bool__`, and converts what that
+returns with `__mlir_bool__`, which only a `Bool` implements. Inference
+makes the test a call of `S.__bool__` when the operands have different
+types (`MojoGrimoire.Parse.toBool`), which the checker checks as any
+call. When both have the struct type `S`, the operator gives the operand
+that decides, and the test of the left one is no call of its own: it is
+checked here as that call would be, its operand passed to `self` as an
+argument (`MojoGrimoire.Check.checkArg`), without being checked again
+(`passLeft`). The left operand's test comes before the right operand is
+checked, as the compiler converts the left operand first (`leftTest`,
+#357).
+
 :::readable MojoGrimoire.Check.passLeft MojoGrimoire.Check.testOperand (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit) (fingerprint := "17854153678316102254")
 *Rule: the test of a struct operand.* A struct operand of `and` or `or`
 is tested with its struct's `__bool__`, which takes only `self`, as the

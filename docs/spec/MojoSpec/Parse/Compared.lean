@@ -16,6 +16,23 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "4970093873927159190")
 :::
 
+The types that inference expects of literals, and of a literal compared
+with an array or a list (#166, #185).
+
+A literal compared with an array or a list is converted to that operand's
+type, as the checker's `MojoGrimoire.Check.literalFits` decides from the
+forms of its elements. Inference infers the literal once, with no type
+expected, so that an operator or a call of a struct in it is a call of
+the method it calls, and finds the fit from the forms of what results,
+as the checker finds it from the same forms (`TyEnv.leafTy`). A literal
+that fits then takes that type: inference gives each literal in it the
+type expected of it (`TyEnv.retype`), as it would have, had it expected
+that type from the start, without inferring the rest of it again.
+A comparison with a literal that holds a place whose value is not
+implicitly copyable keeps the expectations it had before #166
+(`TyEnv.heldCopy`), as the checker keeps its checks, unless its fit
+decides its order (#338).
+
 :::readable MojoGrimoire.Parse.openLiteralTy MojoGrimoire.Parse.elemExpected (fingerprint := "17740833371835876722")
 *Definition: expected types.* A literal expected to have a list type or an
 array type has that type, which the checker compares with its elements;

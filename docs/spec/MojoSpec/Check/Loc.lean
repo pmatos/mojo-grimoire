@@ -16,6 +16,33 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "9866164600392425299")
 :::
 
+Located operands: the expressions that name a location, which an argument
+passed by reference passes as it is, without copying it.
+
+A located operand is a place, or a call of a function or a method that
+returns a reference, whose origin arguments are located operands in turn:
+`len(first(xs))` and `first(first(xs))` read `xs` where it is. A call of
+a name that a variable in scope hides is one with no origins, so that
+checking it as a call rejects it (#176). Its origins
+are the places it may point into: the place itself, or the same place in
+each origin of the reference it starts from, or the origins of the arguments
+that a call passes to the parameters its origin names, the receiver of a
+method among them. It may be changed through when its place may be, or,
+for a call, when each origin argument passes on a mutable reference. A
+place reached through `q^` passes on an immutable one: the compiler borrows
+it as a value that cannot be changed.
+An origin argument may be a temporary, which the compiler keeps alive as
+long as the reference (#80): it is left out of the origins, and the
+reference may not be changed through it. A `return` rejects it (#366),
+and so does a place's index in the checker's strict pass
+(`MojoGrimoire.Check.checkProgram`, #377); a subscript read late is never
+left out (#378).
+
+A `mut` argument may not alias another argument that is passed as a location,
+Mojo's argument exclusivity. An `Int` or a `Bool` passed to a `read`
+parameter is not passed as a location: Mojo copies it. A `mut` argument of
+any type is.
+
 :::readable MojoGrimoire.Check.Access.canChange MojoGrimoire.Check.placeMutable MojoGrimoire.Check.passedMutable (fingerprint := "4781551392938097025")
 *Definition: places that may change.* A function may change a place, by
 assigning to it or passing it `mut`, unless its variable is a `read` or
