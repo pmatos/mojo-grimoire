@@ -16,7 +16,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "14338739837182010881")
 :::
 
-The temporaries that a returned reference may point into (#80).
+The temporaries that a returned reference may point into.
 
 A call that returns a reference may take a temporary as an origin
 argument: an argument that is neither a place nor a call that returns a
@@ -25,9 +25,9 @@ alive as it would an unnamed local variable declared where the argument is
 evaluated: until the last use of the reference that points into it. It
 then destroys it with the other values that die there, as the one declared
 last, but when that last use is the call in whose arguments it is made: it
-then dies with that call's temporaries, the last made first (#199).
+then dies with that call's temporaries, the last made first.
 
-Elaboration gives each such temporary a hidden
+The destruction of values gives each such temporary a hidden
 variable of its own (`tempName`), declared with no value right before its
 statement, in the same block, and replaces the argument with
 `Expr.temp`, which moves the value into it. A statement declares its
@@ -36,16 +36,17 @@ argument before the argument's own. Liveness and the drops then treat each
 one as a local variable, and a use of a reference into it as a use of it
 (`MojoGrimoire.Elab.locSlots`). An index owns its temporary origins until it reads them.
 An assignment to an integer element reads the final index after its
-right-hand side (#127).
-The timing of ordinary locals in an index is tracked by #377. A subscript
-that Mojo reads late (#191) is read only once its call's arguments are
-evaluated (#378).
+right-hand side.
+When an ordinary local in an index is destroyed differs from Mojo, which
+Appendix A lists as a divergence. A subscript
+that Mojo reads late is read only once its call's arguments are
+evaluated.
 
 :::readable MojoGrimoire.Elab.isTempArg MojoGrimoire.Elab.tempParams MojoGrimoire.Elab.Temps MojoGrimoire.Elab.wrapTemp (fingerprint := "17248000658068794701")
 *Definition: a temporary origin argument.* An argument passed to a
 parameter that the callee's origin names is a temporary when it is neither
 a place nor a call of a function or a method that returns a reference. A
-subscript that Mojo reads late (`lateGetter`, #191) is left as it is: it
+subscript that Mojo reads late (`lateGetter`) is left as it is: it
 is read once its call's arguments are evaluated, and so it is destroyed when
 its call returns. An origin temporary gets a hidden variable even if it is
 an integer, since the returned reference needs the same live storage.
@@ -61,7 +62,7 @@ order of evaluation: the operands and arguments in order, and inside each
 argument before the argument itself. A call or a method call that returns
 a reference passes its arguments through `wrapTemp` with the parameters
 that `tempParams` gives, from its signature (`refCallee`). Inside a place, the walk
-follows its indices in evaluation order. When operations are elaborated, `elabPlace`
+follows its indices in evaluation order. When operations are made explicit, `elabPlace`
 schedules cleanup for the point where each index is read.
 The temporaries are recorded the last made first, and declared in the order
 they are made.
