@@ -72,6 +72,7 @@ import MojoSpec.Soundness.ScalarCheckState
 import MojoSpec.Soundness.ScalarScopeCheck
 import MojoSpec.Soundness.ScalarStateEq
 import MojoSpec.Soundness.ScalarWriteEffect
+import MojoSpec.Soundness.ScalarAssignCheck
 import MojoSpec.Soundness.ScalarWrites
 import MojoSpec.Soundness.ScalarWritesJoin
 import MojoSpec.Soundness.ScalarLoopCheck
