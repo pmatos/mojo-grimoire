@@ -1,3 +1,4 @@
+import MojoGrimoire.Soundness.Source
 import MojoGrimoire.Core.Source
 import MojoGrimoire.Elab.Source
 import MojoGrimoireTest.Elab.Source

@@ -166,6 +166,8 @@ with the compiler.
 
 {includeReadable "." MojoGrimoire.Soundness.Statement "The statement" MojoSpec.Soundness.Statement (level := 2)}
 
+{includeReadable "." MojoGrimoire.Soundness.Source "Soundness of accepted source programs" MojoSpec.Soundness.Source (level := 2)}
+
 {includeReadable "." MojoGrimoire.Soundness.Frame "The checker and the store" MojoSpec.Soundness.Frame (level := 2)}
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarOperators "Scalar operators" MojoSpec.Soundness.ScalarOperators (level := 2)}

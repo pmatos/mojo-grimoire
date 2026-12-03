@@ -31,7 +31,9 @@ core programs built by hand. It excludes explicit ownership operations
 and names reserved for their hidden cells at every depth. Its membership
 depends only on syntax. `Elab.elaborateSource` produces an
 `ElaboratedProgram`. Erasing that result recovers the exact original
-source (`stripProgram_elaborateSource`, #38).
+source (`stripProgram_elaborateSource`, #38). The Lean proposition
+`SourceSoundness` states the whole-language obligation on this domain.
+`SoundOnSource` applies the same obligation to any source fragment (#32).
 
 The first part of #32 defines the scalar grammar and proves the empty
 main case of the statement. In a frame that agrees with the checker, the
