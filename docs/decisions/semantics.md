@@ -76,7 +76,9 @@ two disagree, the model follows the compiler.
   the compiler gives, since that depends on what follows (#39). Nor may
   any struct end partly built, on some path, with a field never assigned
   while it holds another (D-0003, see below). Inside `__deinit__`, `self`'s own fields may
-  stay moved out, but not fields of its fields.
+  stay moved out, but not fields of its fields. After moving `self.a`,
+  rebuilding it through `self.a.i` is `partiallyDestroyed` even if `i` is
+  its only field. Replacing `self.a` whole succeeds (#38).
 - Until a field moved out is assigned again at its path, the compiler
   reports a use of it, or of a part above it, as `uninitializedUse`, even
   after each of its sub-fields was assigned. The same holds for a loop

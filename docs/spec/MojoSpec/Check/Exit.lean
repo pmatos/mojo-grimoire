@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Ends, exits, joins and loops: readable blocks" =>
 
-:::moduleDocs (fingerprint := "6899498556216186114")
+:::moduleDocs (fingerprint := "13316392041182664049")
 :::
 
 :::readable MojoGrimoire.Check.holdsAll (fingerprint := "14941134587914973476")
@@ -23,7 +23,7 @@ hold each of its fields. A part held whole whose field was moved out and
 assigned again is recorded as its fields, which hold all of it.
 :::
 
-:::readable MojoGrimoire.Check.partlyBuilt MojoGrimoire.Check.cannotEnd MojoGrimoire.Check.checkEnd (fingerprint := "13664442982382925334")
+:::readable MojoGrimoire.Check.partlyBuilt MojoGrimoire.Check.cannotEnd MojoGrimoire.Check.checkEnd (fingerprint := "1033401149564220773")
 *Rule: the end of a variable.* The compiler destroys a struct whole, so a
 variable may not end when it still holds a part, in $`H`, and a field is
 in $`M`, moved out and not assigned again, or $`\epsilon` is in both
@@ -48,7 +48,9 @@ a loop, and a struct whose fields are all `Int`s too. The `self` of
 `__init__` built wholly in one branch is not, since it is whole once its
 fields are, and is no piece then. The `self` of
 `__deinit__` is destroyed field by field: each of its fields is a value
-of its own, which may stay moved out. Each error is
+of its own, which may stay moved out. If a direct field was moved whole
+and then rebuilt through its subfields, it cannot end while any of that
+field is held. Assigning the whole field again restores it. Each error is
 $`\mathsf{partiallyDestroyed}`.
 It is a check of the flow phase's last stage, `ends` (`flowThrowAt`),
 which the type phase skips: the compiler reports it after a function's
