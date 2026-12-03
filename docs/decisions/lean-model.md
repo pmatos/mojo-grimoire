@@ -6,12 +6,18 @@ organised.
 ## The package
 
 `lean/` is one Lake package with no dependencies, pinned to Lean 4.36.0 in
-`lean/lean-toolchain` (ADR-2026-11-15-1905). It has four libraries and an
+`lean/lean-toolchain` (ADR-2026-11-15-1905). It has five libraries and an
 executable:
 
 - `MojoGrimoire`, the model;
 - `MojoGrimoireTest`, its tests, whose root imports every module of `lean/`;
 - `MojoGrimoireCheck`, which runs the axiom check;
+- `MojoGrimoireSuite`, the checks that read the programs of `tests/` from
+  the disk: today the printer's round trip (#499). It needs the input
+  directory `suitePrograms`, the `.mojo` files under `tests/`, whose text
+  Lake traces, so that a new or changed program reruns its one module. The
+  `lean-build` hook runs on a change to such a program too.
+  `MojoGrimoireTest` imports it and the axiom check names it as a root;
 - the executable `mojo-grimoire`, whose root is the one module
   `MojoGrimoireCli` (#23). It holds only the top-level `main`, which calls
   `MojoGrimoire.Driver.main`. It is outside `MojoGrimoire` because the spec
@@ -23,6 +29,24 @@ executable:
   an import first only when a library declares its module. Without this
   target, building `MojoGrimoireTest` alone failed with "unknown module
   prefix 'MojoGrimoireCli'". The human approved this target on 2026-11-18.
+
+## The printer
+
+`MojoGrimoire.Print.Source` writes a program back as Mojo source
+(`Program.print`), so that generated programs can be given to the compiler
+(#493, #499). The human ruled on 2026-12-03 that the model may hold it; it
+implements the model, so the spec does not render it
+(`MojoSpecSite.implementationModules`). Its domain is the programs that the
+parser gives before inference, `parseRaw`, and on them the parser reads its
+text back as the same program. `MojoGrimoireSuite` checks this round trip
+on every program of `tests/conformance` and `tests/sweep` that the parser
+reads, in every build. Constructs that only elaboration inserts are outside
+its domain (`Program.printable`). `mojo-grimoire --print FILE` prints a file
+back, to show how the model reads it.
+
+Rejected: printing the program after inference. Inference rewrites forms
+such as `x += 1` and inserts calls of methods that no program writes, so
+its result is not a program of the source.
 
 `scripts/build-lean.sh` is the one way to build it. It applies the build's
 guards and runs `lake build --wfail`. The roadmap's layers, the core calculus,
