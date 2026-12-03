@@ -66,4 +66,28 @@ private def extraDrop : ElaboratedProgram :=
   | .ok _ => false
   | .error r => r.decl == "main" && r.error == .uninitializedUse (.var "x")
 
+-- A hidden type is a legitimate result of desugaring. A source declaration
+-- cannot introduce a struct under that marker, even in hand-built syntax.
+private def structNameCase (n : Name) : Program :=
+  let t := Ty.struct n
+  let sd : StructDecl := ⟨n, [("i", .int)], .none, true, none, none, [], []⟩
+  let same : FunDecl := ⟨"same", [⟨.ref, "x", t⟩], t, [.ret (some (.place (.var "x")))], some ["x"]⟩
+  let main : FunDecl := ⟨"main", [], .noneType, [.discard (.call "same" [.call n [.int 7]])], none⟩
+  ⟨[sd], [same, main], []⟩
+
+#guard (SourceProgram.ofCore? (structNameCase "_W2")).isSome
+#guard !(SourceProgram.ofCore? (structNameCase "$W")).isSome
+#guard !(SourceProgram.ofCore? (structNameCase "W.name")).isSome
+#guard !(SourceProgram.ofCore? (structNameCase "2W")).isSome
+#guard !(SourceProgram.ofCore? (structNameCase "while")).isSome
+#guard (hiddenTy "W").sourceNames
+
+private def parsedHiddenType : Bool :=
+  match parseSubset ("\n".intercalate ["struct W:", "    pass", "def main():", "    var W = 3", "    var x: W"]) with
+  | .error _ => false
+  | .ok p => (SourceProgram.ofCore? p).isSome && p.funs.any fun f =>
+      f.body.contains (.decl "x" (hiddenTy "W") none)
+
+#guard parsedHiddenType
+
 end MojoGrimoireTest.Elab.Source

@@ -104,12 +104,10 @@ until #276 supports them (#268). The parser reads each as a call of a
 callee of its name, for the check of the constructs outside the subset to
 report: no function or struct of a program has either name, since both
 are keywords. -/
-def loopExits : List String := ["break", "continue"]
+def loopExits : List String := Core.Name.loopExits
 
 /-- The keywords, which are not names. -/
-def keywords : List String :=
-  ["def", "fn", "struct", "var", "ref", "if", "elif", "else", "while", "return", "pass",
-   "and", "or", "not", "True", "False", "out", "mut", "deinit", "raises"] ++ loopExits
+def keywords : List String := Core.Name.keywords
 
 /-- Reads a name where the compiler also takes every keyword, since it reads
 it with `allowKeyword`: a method's name in a struct, and the name of a field
