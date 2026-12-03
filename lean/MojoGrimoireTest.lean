@@ -1,3 +1,5 @@
+import MojoGrimoireTest.Check.Ownership
+import MojoGrimoire.Check.Ownership
 import MojoGrimoire.Check.Elaboration
 import MojoGrimoire.Core.Source
 import MojoGrimoire.Elab.Source

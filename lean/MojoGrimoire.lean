@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.Ownership
 import MojoGrimoire.Check.Elaboration
 import MojoGrimoire.Reference
 import MojoGrimoire.Core.Types
