@@ -16,6 +16,61 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "18175966757681529728")
 :::
 
+What the checker knows at each point of a function body: the variables in
+scope, how the function holds each one, and which parts of each are
+initialized.
+
+A part of a variable is a path of field names from the variable: the empty
+path is the whole variable, and `[f, g]` is its field `f.g`. The state of a
+variable is the list of its uninitialized parts. An initialized variable has
+none, and one that is declared without a value, or whose value was
+transferred, has the whole variable, the empty path. Moving a field out adds
+that field's path. A part is initialized when no uninitialized part is
+above or below it. The elements of a list or an array are not parts: they
+are initialized whenever the list or array is, and so is the element of an
+`Int`, the `Int` itself (#127).
+
+A variable also records the fields moved out of it with `^` that it has not
+been given again. The compiler cannot destroy a struct with such a field
+missing, nor overwrite it, so while the variable still holds a part, or
+when the field was moved out of a part held whole, the variable may not
+end, and no part above such a field may be assigned, until that same field
+is assigned again.
+Assigning its sub-fields one by one does not count: until then, the field
+and the parts above it may not be read whole. A variable moved out whole is
+recorded as moved too, at the empty path.
+
+Mojo builds a struct field by field when its fields are assigned while it
+is uninitialized, and treats it otherwise than one initialized whole (#51).
+The state records three more lists of parts for it. The parts that may
+hold a value, on some path through the function, are what destroying the
+variable destroys: a variable that holds nothing may end even with fields
+moved out, since nothing of it is destroyed. The touched parts are those
+held whole whose inside changed, by a part of them moved out or assigned:
+a field moved out of such a part must be assigned again before it ends.
+The pieces are the parts built from their fields, which Mojo never counts
+as initialized whole, even once every field is assigned, so they may not
+be read whole. The `self` of `__init__` is the exception: once its fields
+are all assigned, it is whole, unless it was moved out whole before.
+
+A reference into an element of a list is invalidated when the list, or a
+place that holds it, is changed as a whole: assigned, or passed `mut`, or
+`ref` from a place that may be changed, which includes the list methods
+`append` and `pop`. Changing one element of a list does not invalidate
+it, and an array's elements are not invalidated by changes to the array,
+since an array holds them in place. A subscript of an array that may change
+invalidates it too, when the list is inside the array (#282): the compiler
+passes the array to `__getitem__` as a mutable `self`. The state
+records the references bound with `ref` that are invalidated, those that
+only such a subscript invalidated apart, and the
+changes made so far in the current statement, so that an operand located
+before a later operand changes its list is found too.
+
+The checker checks a program in three phases, which report the compiler's
+tiers of errors (`Phase`): the type phase skips the checks of the later
+phases, uses of what is uninitialized and of invalidated references among
+them, so that in it every variable is whole.
+
 :::readable MojoGrimoire.Check.Access (fingerprint := "10407628009956681730")
 *Definition: access.* How a function holds a variable:
 

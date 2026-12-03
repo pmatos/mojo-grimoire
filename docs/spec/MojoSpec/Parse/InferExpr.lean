@@ -16,6 +16,104 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "5126709070136403276")
 :::
 
+Type inference inside expressions, for `MojoGrimoire.Parse.Infer`.
+
+Inference follows the program's declarations: the types of the
+parameters, of the variables declared so far, of the fields of each
+struct, and the signature of each call and method call. A variable takes the
+type of its initial value, `None` for a call that returns nothing (#131),
+unless it declares one. A literal takes the type expected where it
+stands: the declared type of its variable, the type of the place it is
+assigned to, the function's result when it is returned, the parameter it
+is passed to, or the element type of the literal or list that holds it.
+A literal `[e]` of one `Int` element where an `Int` is expected is an
+`Int`, the value of `e`, as Mojo's `SIMD` initializer from a list literal
+makes it (#103). Mojo reads it as it reads the operand `e`: a place in it
+is read once every operand of the operation is evaluated, and destroyed
+then. So inference puts `e` in its stead, unless `e` is made only of
+literals and operators: that literal stays, typed `Int`, since Mojo does
+not compute an index that holds it when it compiles the program. Passed
+`mut` or `ref`, the literal is a temporary, so it stays too
+(`inferArg`), and a function that returns a reference expects no
+`Int` of what it returns, which must be a place. A literal of any other
+length where an `Int` is expected is typed `Int` too, and so is each of
+its elements, as SIMD's initializer takes them; the checker rejects it
+(#153, #154). An `Int`
+is also expected by an index, and by either operand of an operator other
+than `and` and `or` whose other operand is an `Int`, as Mojo reads it
+(#160). A literal compared with an array or a list is expected to have
+that operand's type, as the argument of its comparison method, when it
+fits it (`MojoGrimoire.Check.literalFits`): on the right, of the left
+operand, and on the left, of a right operand that is no literal and
+whose comparison conforms (#166), unless either operand is `List[u]()`,
+or a literal that holds a place whose value is not implicitly copyable
+and that the checker does not convert by its fit
+(`MojoGrimoire.Check.keepsBefore`, #338): such a literal on the left
+that fits is converted, and one on the right, beside an operand that is
+no literal, that does not fit keeps no type. Beside a literal on the
+left, whose type is an array, the right one is expected to have none
+either way.
+The right operand of `==` or `!=` whose left operand is a list is
+expected to have the list's type unless it does not fit it, also when its
+fit is not known (#185). Where none is expected, it is an `Array[t, n]` of its `n` elements, with
+the type `t` of the first, as in Mojo: inference gives that type to what
+holds the literal, and leaves the literal's own type `unknown`, so that the
+checker tells a literal that initializes an expected type from one that
+takes the type of its elements (#46). Passed to the built-in `len`, a
+literal with no type expected is expected to have the type `Array[t, n]`
+of its first element's type `t`, which this rule gives when that element
+is such a literal, so that its other elements are converted to `t`, as
+the compiler converts the literal to `len`'s parameter; an empty literal,
+or one whose first element is, has none (`inferLenLiteral`, #341). What
+inference cannot find stays `unknown`, which the checker rejects as a type
+that may not be declared, once it has checked the initializer, whose own
+error comes first (#123).
+`List[u](e₁, …, eₙ)` is a list of `u`; nothing is expected of its
+arguments. With one argument, `e`, Mojo takes it by `ref`, which borrows
+`p^`: inference gives it the place `transferred p` (#103). A call of
+`range` that the program does not declare expects an `Int` of each of its
+arguments, as the standard library's `range` does (#121). A call of a name
+that a variable in scope hides follows no signature and has no type: the
+checker rejects it, once it has typed the arguments (#176), unless the
+variable's struct declares `__call__`. So does a method call `p.m(…)` of
+a field `m`, when the receiver's struct has no method `m`: a field whose
+struct declares `__call__` calls it, on the place `p.m` (#196). `p.copy()`
+is such a call when `p`'s struct has a field `copy`.
+
+An operator, a subscript read or assigned, an in-place operator and a
+call whose operand is a struct that declares the method become calls of
+the method, as
+`MojoGrimoire.Parse.Dispatch` decides (#191); a literal operand is
+inferred as an argument of the method's other parameter (`inferArg`,
+`literalArg`), so that one passed `mut` or `ref` stays a temporary. `not`,
+`and` and `or` convert a struct operand with its `__bool__`, and the
+last two an `Int` or a list too (`toBool`), unless both operands of `and`
+or `or` have the same such type, which the operator then gives (#187).
+Inference knows which
+variables may not change, so that a method whose `mut` parameter an
+operand cannot be passed to is not chosen: a `ref` binding may change
+what it points to when its target, once inferred, may, such as a call of
+a method that returns a reference through a `mut` parameter, or a place
+of a variable that may change, also through `q^`, whose transfer has no
+effect there, as the checker's `refTarget` reads it. The value of an
+assignment through a setter is read as it is evaluated (`eagerValue`). A
+subscript passed `mut` or `ref`, bound with `ref` or returned as a
+reference stays a place, which the model does not yet read through a
+getter (#198).
+
+A bare `p^` on an operand of a comparison that borrows it, an array's or
+a list's, or a struct's method whose parameter for it is `read` or `ref`,
+is the place `transferred p`: Mojo warns that the transfer has no effect,
+and `p` stays usable (`borrowedOperand`, #84). One passed to a `var`
+parameter stays a transfer, which moves the value.
+
+Inference also gives `p^` its meaning when `p` is an `Int`, a `Bool` or
+`None` (#131).
+Mojo does not move such a value: it warns that the transfer has no effect,
+and uses the place `p`, which is what inference puts in its stead. That
+holds wherever `p` is, also an element of a list or an array, or a field of
+one, which keeps its value.
+
 :::readable MojoGrimoire.Parse.literalArg (fingerprint := "2281211208117759758")
 *Definition: a literal argument.* Given the form that inference gave a
 literal passed to a parameter, with the parameter's type expected, the

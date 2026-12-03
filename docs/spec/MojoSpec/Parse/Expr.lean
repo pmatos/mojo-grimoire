@@ -16,6 +16,29 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "6603630863259623101")
 :::
 
+The parsing of expressions, with Mojo's precedence, loosest first: `or`,
+`and`, `not`, comparisons, `+` and `-`, `*`, `//` and `%`, unary `-`, and
+then the postfix forms of a primary expression.
+
+A postfix chain starts from a primary expression. From a name, it stays a
+place while it reads fields and indices; `x^`, `x.copy()`, a method call
+`x.m(…)` and a call `f(…)` make it an expression. `x^` followed by `.`
+stays a place, `transferred x`, whose fields and methods the chain goes on
+to read: the compiler reads `x^.f` as the field `f` of `x`, which it
+borrows, and `x^.m(…)` as a call on `x` that takes it only for a method
+whose `self` is `var`. The type of a literal `[…]` is left for
+inference, and `List[T]()` is an empty list of `T`, where `T` is a type
+argument (`typeArgument`), so `List[None]` is not a list of `None`. `List[T](e₁, …, eₙ)`
+with arguments is read as a call of `List`'s initializer, which the checker
+accepts only for one argument, a list or an array of `T` that it copies
+(#103), or a call of the standard library's `range` (#121), and rejects
+otherwise (#46). The compiler also accepts other iterables, which are
+outside the subset.
+
+`^` is also binary XOR, which is outside the subset. As in the compiler,
+`^` after a term is XOR when the next token of the logical line can start
+an expression and is not `.`, and a transfer otherwise.
+
 :::readable MojoGrimoire.Parse.Term MojoGrimoire.Parse.Term.toExpr (fingerprint := "13183905014692490612")
 *Definition: terms.* A postfix chain is a place while it reads only fields
 and indices of a name, and an expression once it reads anything else. A

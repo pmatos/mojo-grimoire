@@ -10,6 +10,9 @@ open MojoSpecSite
 :::moduleDocs (fingerprint := "17041487213726078867")
 :::
 
+Scalar literals and variable reads in the executable evaluator, including
+exhaustion of either of its finite budgets.
+
 :::readable MojoGrimoire.Soundness.ReadsAs (fingerprint := "12746027245151985575")
 A read-only computation returns the indicated value and preserves the machine, or stops when its fuel or depth budget is exhausted.
 :::
