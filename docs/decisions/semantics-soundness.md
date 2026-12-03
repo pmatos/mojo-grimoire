@@ -53,6 +53,11 @@ Ordinary calls copy `var` arguments before they load deferred getters. A
 borrowed one-element integer literal retains its operand until that load,
 including the fill of any temporary cell named for it.
 
+Elaboration preserves declaration and member order, including the fallback
+for malformed metadata. The executable checker obtains the same signatures,
+type and copy policies, recursive field graph, and complete struct
+resolution verdict on either side (`DeclPreservation`, #38).
+
 The first part of #32 defines the scalar grammar and proves the empty
 main case of the statement. In a frame that agrees with the checker, the
 evaluator reads a live initialized scalar variable at its checked type or
