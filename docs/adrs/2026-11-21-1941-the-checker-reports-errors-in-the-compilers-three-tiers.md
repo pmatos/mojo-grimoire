@@ -26,6 +26,11 @@ checks its tier, which the area page records with its evidence;
 `MojoGrimoire.Parse.Subset` still runs before the checker. The parts of
 #96 land this in steps, and the area page says which of it holds today.
 
+On 2026-12-03 the human ruled that when a core program has an incomplete
+or invalid declaration order, every phase uses the full default order,
+including each struct's default member order (#458). The parser records
+a complete order. Hand-built core programs can supply one explicitly.
+
 ## Why
 
 The compiler is the reference (ADR-2026-11-15-1907), and the suite
@@ -38,6 +43,9 @@ approximates it for one construct and loses the errors after it. The
 human ruled this option, (A), on 2026-11-20.
 
 ## Rejected alternatives
+
+- Reject malformed order metadata with a new error. The declarations
+  already determine a complete order and can be checked directly (#458).
 
 - A local fix per construct (#89, #142, #170): option (B); each needs
   another deferral like `lateElemTy`.
