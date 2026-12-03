@@ -13,10 +13,10 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Expressions and arguments: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3479031536767164733")
+:::moduleDocs (fingerprint := "5905997315442954847")
 :::
 
-:::readable MojoGrimoire.Check.checkExprAs MojoGrimoire.Check.checkOperands MojoGrimoire.Check.typeArg MojoGrimoire.Check.typeArgs MojoGrimoire.Check.ownArgs MojoGrimoire.Check.literalElems MojoGrimoire.Check.lenLiteral MojoGrimoire.Check.lenFirst MojoGrimoire.Check.checkArgs MojoGrimoire.Check.checkArg MojoGrimoire.Check.checkIndices MojoGrimoire.Check.indicesOf MojoGrimoire.Check.checkIndex MojoGrimoire.Check.requireOwnOrigin MojoGrimoire.Check.typePlace (fingerprint := "6120600472074301297")
+:::readable MojoGrimoire.Check.checkExprAs MojoGrimoire.Check.checkOperands MojoGrimoire.Check.typeArg MojoGrimoire.Check.typeArgs MojoGrimoire.Check.ownArgs MojoGrimoire.Check.literalElems MojoGrimoire.Check.lenLiteral MojoGrimoire.Check.lenFirst MojoGrimoire.Check.checkArgs MojoGrimoire.Check.checkArg MojoGrimoire.Check.checkIndices MojoGrimoire.Check.indicesOf MojoGrimoire.Check.checkIndex MojoGrimoire.Check.requireOwnOrigin MojoGrimoire.Check.typePlace (fingerprint := "14585459624474381563")
 *Rule: expressions.* An expression is checked from left to right, and has a
 type:
 
@@ -157,7 +157,9 @@ type:
   is, at any depth (`emptyFirst`), is `noMatchingInit` once its elements
   are typed;
 * $`\mathsf{drops}(e; p^*; q^*; r^*)`, which only elaboration inserts, after
-  checking, has the type of $`e`.
+  checking, has the type of $`e`. Its hidden temporary cells are released
+  as specified at `endTemps` and `checkBinaryTemps`. A `temp` expression
+  initializes its named cell with the checked value (`checkTemp`, #38).
 
 In the instantiation phase, each call of a function, an initializer or a
 method that the program declares is recorded once its arguments are

@@ -44,6 +44,7 @@ import MojoSpec.Interp.Run
 import MojoSpec.Soundness.Statement
 import MojoSpec.Soundness.Frame
 import MojoSpec.Soundness.ScalarOperators
+import MojoSpec.Soundness.ScalarElab
 import MojoSpec.Soundness.ScalarRead
 import MojoSpec.Soundness.ScalarCheck
 import MojoSpec.Soundness.ScalarTyping

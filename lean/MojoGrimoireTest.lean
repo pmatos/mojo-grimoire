@@ -3,6 +3,7 @@ import MojoGrimoire.Soundness.ScalarRead
 import MojoGrimoire.Soundness.Frame
 import MojoGrimoire.Soundness.Statement
 import MojoGrimoire.Soundness.ScalarOperators
+import MojoGrimoire.Soundness.ScalarElab
 import MojoGrimoire.Soundness.ScalarCheck
 import MojoGrimoire.Soundness.ScalarTyping
 import MojoGrimoire
