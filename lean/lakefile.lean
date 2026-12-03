@@ -25,8 +25,9 @@ package «mojo-grimoire» where
 @[default_target]
 lean_lib MojoGrimoire
 
-/-- The interpreter as a command: `mojo-grimoire FILE.mojo` runs a file. It
-is a default target, so every build links it. -/
+/-- The interpreter as a command: `mojo-grimoire FILE.mojo` runs a file, and
+`mojo-grimoire generate …` and `mojo-grimoire shrink …` run the generator
+(#500). It is a default target, so every build links it. -/
 @[default_target]
 lean_exe «mojo-grimoire» where
   root := `MojoGrimoireCli

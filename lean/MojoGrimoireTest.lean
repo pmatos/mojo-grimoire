@@ -35,6 +35,7 @@ import MojoGrimoireTest.Parse.Programs
 import MojoGrimoireTest.Print.Source
 import MojoGrimoireTest.Gen.Reference
 import MojoGrimoireTest.Gen.Scalar
+import MojoGrimoireTest.Gen.Shrink
 import MojoGrimoireTest.Parse.ArrayCompare
 import MojoGrimoireTest.Parse.ListCompare
 import MojoGrimoireTest.Parse.LiteralCompare
