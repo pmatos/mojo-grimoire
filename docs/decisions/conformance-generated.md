@@ -45,12 +45,33 @@ defined:
 - calls are acyclic, so every program terminates;
 - a loop's test reads no field (D-0015), and no struct is both
   `@fieldwise_init` and has an `__init__` (D-0016);
-- `main` ends by printing every `Int` and `Bool` that its variables hold,
-  in them or in their fields.
+- every function, `main` among them, ends by folding every `Int` and
+  `Bool` that its variables hold, in them or in their fields, into the
+  checksum, and printing it.
 
 Every build checks 300 seeds of the scalar fragment and 200 of the whole
 subset, and that the latter together use every construct above
 ([lean-model.md](lean-model.md#property-tests-on-generated-programs)).
+
+## The checksum
+
+As Csmith does, a generated program keeps a checksum of what it computes
+(#502), so that a wrong value changes the output even when nothing
+crashes. `main` declares an `Int` accumulator first, `var h: Int = 0`, and
+every generated function takes it as its last parameter, `mut h: Int`.
+A statement may fold an `Int` into it, `h = h * 31 + x`, which wraps as
+`Int` does, or a `Bool`, as `1` or `0` by an `if`. Every function ends by
+folding in every value its variables hold and printing the checksum with
+its name, `print("f1", h)`, so that the first line that differs locates
+the difference; in the scalar fragment, which has no strings, `main`
+prints it alone.
+
+A destructor cannot reach `main`'s accumulator, since the subset has no
+global variables. Instead, when a program draws destructors, every struct
+has a `__deinit__` that prints the struct's name and its `Int` and `Bool`
+fields, so that when and in which order values are destroyed is part of
+the output. With `--verbose`, a program prints each value before folding
+it in, for the triage of a shrunk program.
 
 ## Defined programs and shrinking
 
@@ -71,10 +92,11 @@ behaviour the compiler may choose, the trap that C-Reduce describes.
 
 `mojo-grimoire`, built by `scripts/build-lean.sh`:
 
-- `generate [--fragment F] --seed S --count N --out DIR` writes the
-  programs of the seeds `S` to `S + N - 1` of the fragment `F`, `full`
-  (the default) or `scalar`, as `DIR/F_SEED.mojo`, each with the outcome
-  that the model predicts in `DIR/F_SEED.json`, in the format that
+- `generate [--fragment F] [--verbose] --seed S --count N --out DIR`
+  writes the programs of the seeds `S` to `S + N - 1` of the fragment
+  `F`, `full` (the default) or `scalar`, as `DIR/F_SEED.mojo`, each with
+  the outcome that the model predicts in `DIR/F_SEED.json`, in the format
+  that
   `scripts/conformance.py` records, the model's class and run-time error
   names in place of the compiler's diagnostic. It exits with 1 when a seed
   gave no defined program.

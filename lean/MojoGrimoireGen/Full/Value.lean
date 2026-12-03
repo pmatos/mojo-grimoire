@@ -10,7 +10,8 @@ An argument is generated for its parameter's convention: a `read` struct
 or list a place, which is borrowed, or a temporary; a `ref` one a place; a
 `mut` one a place whose root may change and is free in the statement,
 which it locks; a `var` one an owned value, a copy, a construction or a
-transfer.
+transfer. The checksum's accumulator `h` is passed to every function as
+`mut`, at most once in a statement.
 -/
 
 namespace MojoGrimoireGen.Full
@@ -93,6 +94,13 @@ termination_by (d, 2)
 /-- An argument for the parameter `p`, or `none` when no place fits a
 `mut` or `ref` one here. -/
 def genArg (env : Env) (p : Param) (d : Nat) : GC (Option Expr) := do
+  if p.name == accName then
+    -- The checksum's accumulator, which no other part of the statement
+    -- reads, but which another call in it may pass.
+    let c ← get
+    if c.busy.contains accName || c.locked.contains accName then return none
+    markLocked accName
+    return some (.place acc)
   match p.conv, p.ty with
   | .read, .int | .read, .bool | .owned, _ => pure (some (← genE env p.ty d))
   | .read, t => do

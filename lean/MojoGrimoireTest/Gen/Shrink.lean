@@ -58,9 +58,11 @@ open Lean Elab Command in
 #guard Cli.outcomeJson (.failed .indexOutOfBounds []) ==
   "{\n  \"outcome\": \"failed\",\n  \"stdout\": [],\n  \"class\": null,\n  \"diagnostic\": \"indexOutOfBounds\"\n}\n"
 #guard Cli.parseArgs ["generate", "--seed", "3", "--count", "10", "--out", "d"] matches
-  some (.generate .full 3 10 "d")
+  some (.generate .full false 3 10 "d")
 #guard Cli.parseArgs ["generate", "--fragment", "scalar", "--seed", "3", "--count", "10", "--out", "d"]
-  matches some (.generate .scalar 3 10 "d")
+  matches some (.generate .scalar false 3 10 "d")
+#guard Cli.parseArgs ["generate", "--verbose", "--fragment", "scalar", "--seed", "3", "--count", "10",
+  "--out", "d"] matches some (.generate .scalar true 3 10 "d")
 #guard Cli.parseArgs ["generate", "--fragment", "all", "--seed", "3", "--count", "10", "--out", "d"]
   matches none
 #guard Cli.parseArgs ["shrink", "f.mojo", "--out", "d"] matches some (.shrink "f.mojo" "d")

@@ -8,18 +8,21 @@ A program draws its features first, then up to three structs, each with
 `Int` and `Bool` fields and fields of the structs before it, so that no
 struct holds itself. A struct is copied implicitly, explicitly or not at
 all, never more freely than its fields; it is `@fieldwise_init` or has an
-`__init__` of its own, never both (D-0016); it may have a `__deinit__`
-that prints, so that when values are destroyed shows in the output, and
-getters and setters. No struct holds a `List`, so none is on a cycle
+`__init__` of its own, never both (D-0016); when the program draws
+destructors, it has a `__deinit__` that prints, so that when values are
+destroyed shows in the output (#502); and it may have getters and
+setters. No struct holds a `List`, so none is on a cycle
 through one (D-0004, D-0006).
 
 Then up to four functions, each of which may call only the ones before it,
 so that the calls are acyclic and every program terminates, under the
 native stack limit (#426). A parameter takes each convention: `read`,
 `mut`, `var`, and `ref`; a function returns nothing, a value, or its
-`ref` parameter, `-> ref [a] Int`. Each body ends with
-its one `return`. Last, `main`, which ends by printing every `Int` and
-`Bool` that its variables hold, so that every value it computes is seen.
+`ref` parameter, `-> ref [a] Int`, and takes the checksum's accumulator
+last, `mut h: Int` (`MojoGrimoireGen.Checksum`). Each body ends by folding
+every `Int` and `Bool` that its variables hold into the checksum, printing
+it, and its one `return`. Last, `main`, which declares the accumulator
+first and ends the same way, so that every value it computes is seen.
 -/
 
 namespace MojoGrimoireGen.Full
@@ -58,7 +61,7 @@ def genStruct (env : Env) (i : Nat) : G SInfo := do
         if ← chance 1 2 then pure (some (s!"add_{f}", f)) else pure none
     else pure []
   pure { name := s!"S{i}", fields, copying, fieldwise := ← chance 2 3,
-         deinit := env.features.deinits && (← chance 1 2), getters, setters }
+         deinit := env.features.deinits, getters, setters }
 
 /-- The declaration of a struct. -/
 def SInfo.decl (si : SInfo) : StructDecl :=
@@ -99,6 +102,17 @@ def paramVar (p : Param) : Var :=
   | .mutable => { name := p.name, ty := p.ty, pinned := true }
   | _ => { name := p.name, ty := p.ty }
 
+/-- The folds into the checksum that end a function: of every `Int` and
+`Bool` that a variable holds, itself or in its fields. -/
+def foldAll (env : Env) (sh : Shape) : GC (List Stmt) := do
+  newStatement
+  let c ← get
+  pure (c.vars.reverse.flatMap fun v =>
+    if readable c v then
+      (paths env v).flatMap fun (p, t) =>
+        if t == .int || t == .bool then fold sh.verbose (.place p) t else []
+    else [])
+
 /-- The function `f{i}` of the shape `sh`, which may call the functions of
 `env`. -/
 def genFunction (env : Env) (sh : Shape) (i : Nat) : G (FunDecl × FInfo) := do
@@ -108,40 +122,26 @@ def genFunction (env : Env) (sh : Shape) (i : Nat) : G (FunDecl × FInfo) := do
   let returnsRef ← if env.features.refs then chance 1 4 else pure false
   let n ← below 4
   let others ← (List.range n).mapM fun j => genParam env (j + if returnsRef then 1 else 0)
-  let params := if returnsRef then ⟨.ref, "p0", .int⟩ :: others else others
+  let own := if returnsRef then ⟨.ref, "p0", .int⟩ :: others else others
+  let params := own ++ [accParam]
   let refResult : Option Name := if returnsRef then some "p0" else none
   let result ← match refResult with
     | some _ => pure Ty.int
     | none => pick ([.noneType, .int, .bool] ++ (varTypes env).filter (· matches .struct _)) .noneType
-  let ctx : Ctx := { vars := params.reverse.map paramVar }
+  let ctx : Ctx := { vars := own.reverse.map paramVar }
+  let name := s!"f{i}"
   let body : GC (List Stmt) := do
     let ss ← genBlock env { sh with nesting := min sh.nesting 1 } (min sh.nesting 1)
+    let folds ← foldAll env sh
     newStatement
     let ret ← match refResult with
       | some a => pure [Stmt.ret (some (.place (.var a)))]
       | none => if result == .noneType then pure [] else do
         pure [Stmt.ret (some (← genE env result sh.exprDepth))]
-    pure (ss ++ ret)
+    pure (ss ++ folds ++ [checkpoint name] ++ ret)
   let (stmts, _) ← body.run ctx
-  let name := s!"f{i}"
   let origin := refResult.map fun a => [a]
   pure (⟨name, params, result, stmts, origin⟩, { name, params, result, origin })
-
-/-- The prints that end `main`: every `Int` and `Bool` that a variable
-holds, itself or in its fields. -/
-def finalPrints (env : Env) : GC (List Stmt) := do
-  newStatement
-  let c ← get
-  let shown := c.vars.reverse.flatMap fun v =>
-    if readable c v then
-      (paths env v).filterMap fun (p, t) =>
-        if t == .int || t == .bool then some (Expr.place p) else none
-    else []
-  let rec chunks (fuel : Nat) (es : List Expr) : List Stmt :=
-    match fuel, es with
-    | 0, _ | _, [] => []
-    | fuel + 1, es => .print (es.take 6) :: chunks fuel (es.drop 6)
-  pure (chunks shown.length shown)
 
 /-- A program over the whole subset, of the shape `sh`. -/
 def genProgram (sh : Shape := {}) : G Program := do
@@ -161,7 +161,7 @@ def genProgram (sh : Shape := {}) : G Program := do
     funs := funs ++ [fd]
   let main : GC (List Stmt) := do
     let body ← genBlock env sh sh.nesting
-    pure (body ++ (← finalPrints env))
+    pure (accDecl :: body ++ (← foldAll env sh) ++ [checkpoint "main"])
   let (body, _) ← main.run {}
   let prog : Program := { structs, funs := funs ++ [⟨"main", [], .noneType, body, none⟩] }
   pure { prog with order := prog.declOrder }
