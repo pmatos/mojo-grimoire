@@ -3,7 +3,7 @@ import MojoGrimoire.Parse.Stmt
 /-!
 `Self` in the methods of a struct.
 
-Inside a struct's methods, its initializer and its destructor, the type
+Inside a struct's methods, its initializers and its destructor, the type
 `Self` is the struct itself: in the types of parameters and results, of
 the variables declared and of the literals `List[Self]()` and
 `List[Self](…)`, and `Self(…)` constructs the struct. The parser reads
@@ -80,12 +80,13 @@ def FunDecl.withSelf (s : Name) (fd : FunDecl) : FunDecl :=
             result := Ty.withSelf s fd.result,
             body := Stmt.blockWithSelf s fd.body }
 
-/-- The program `prog` with `Self` replaced, in the methods, initializer
+/-- The program `prog` with `Self` replaced, in the methods, initializers
 and destructor of each struct, by the struct. -/
 def resolveSelf (prog : Program) : Program :=
   { prog with structs := prog.structs.map fun sd =>
       { sd with init := sd.init.map (FunDecl.withSelf sd.name),
                 deinit := sd.deinit.map (Stmt.blockWithSelf sd.name),
-                methods := sd.methods.map (FunDecl.withSelf sd.name) } }
+                methods := sd.methods.map (FunDecl.withSelf sd.name),
+                replacedInits := sd.replacedInits.map (FunDecl.withSelf sd.name) } }
 
 end MojoGrimoire.Parse

@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Constructs outside the subset: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10817420569773805194")
+:::moduleDocs (fingerprint := "12763515758661642542")
 :::
 
 :::readable MojoGrimoire.Parse.Outside MojoGrimoire.Parse.ReadError MojoGrimoire.Parse.outsideString MojoGrimoire.Parse.outsideRange MojoGrimoire.Parse.outsideLoopExit MojoGrimoire.Parse.outsideFunValue MojoGrimoire.Parse.outsideOverload MojoGrimoire.Parse.loopExit (pin := MojoGrimoire.Parse.loopExits) (fingerprint := "2347850662853489825")
@@ -67,7 +67,7 @@ call of it (#244). A $`\mathsf{break}` or $`\mathsf{continue}`
 statement is outside the subset wherever it stands.
 :::
 
-:::readable MojoGrimoire.Parse.overloadKind MojoGrimoire.Parse.Declared.ty MojoGrimoire.Parse.Declared.signature MojoGrimoire.Parse.Declared.sameName MojoGrimoire.Parse.Declared.selfValid MojoGrimoire.Parse.Declared.valid MojoGrimoire.Parse.overloads MojoGrimoire.Parse.overloadOutside (fingerprint := "17150087096670360630")
+:::readable MojoGrimoire.Parse.overloadKind MojoGrimoire.Parse.Declared.ty MojoGrimoire.Parse.Declared.signature MojoGrimoire.Parse.Declared.sameName MojoGrimoire.Parse.Declared.selfValid MojoGrimoire.Parse.Declared.valid MojoGrimoire.Parse.Declared.fieldwiseOf MojoGrimoire.Parse.Declared.repeatsFieldwise MojoGrimoire.Parse.overloads MojoGrimoire.Parse.overloadOutside (fingerprint := "6291806596492517106")
 *Definition: overloads.* Two declarations of one name, two free
 functions or two methods of one struct, match when their parameters but
 the `out` ones match in order, in type, with `Self` as the struct, and in
@@ -75,8 +75,13 @@ the kind of their convention: `imm` and `mut` are one kind, `var` and
 `deinit` another, and `ref` a third. The compiler rejects a match as a
 redefinition, whatever the names and the results, and the checker keeps
 its error; where an `out` parameter is involved it accepts some matches,
-by rules not yet settled (#417), which keep the checker's error too. The
-declarations of a name are overloads when no two match, each is one the
+by rules not yet settled (#417), which keep the checker's error too. An
+`__init__` of a `@fieldwise_init` struct that repeats the synthesized
+initializer (`fieldwiseOf`, `Declared.repeatsFieldwise`, with `Self` as
+the struct) is rejected too, and keeps the checker's `duplicate` (#449);
+an overload of the synthesized one is not excluded yet (#417). The
+declarations of a name are overloads when no two match, none repeats the
+synthesized initializer, each is one the
 compiler takes alone, and the name is no free `main`, no destructor's
 (`__deinit__` or `__del__`), no struct's, no field's of the method's
 struct, and not that of a method of a struct declared twice. The first

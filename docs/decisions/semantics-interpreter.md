@@ -215,16 +215,25 @@ stack was the rejected alternative.
   runtime's default stack: below about 485 MiB set with
   `LEAN_STACK_SIZE_KB`, or with `LEAN_MAIN_USE_THREAD=0`, which runs
   `main` on the process stack, a runaway recursion can overflow first.
-- After integrating #457, the evaluator was measured on the runtime's
-  default 1,024 MiB stack using terminating programs from 151 recorded
-  families. In 150 families the program finished at its recorded or
-  recalculated near-budget depth. One costly indexed case finished at
-  depth 14 and exceeded the measurement timeout at depth 20. The largest
-  touched stack mapping was 492.07 MiB, a measured margin of 2.08×.
-  Eleven comparisons exceeded the December 2 allowance of about 10%
-  earlier termination than `9f35541`. In two of them the deepest
-  successful case moved from 4,925 calls to 3,345 (32.08%). Issue #246
-  records the decision requested for those cases.
+- On December 3 the human retained the roughly 10% limit on earlier
+  termination relative to `9f35541` (#246). An owned argument records
+  its value or reference directly in its pending copy. Places and late
+  getters keep their delayed loads. Evaluating arguments in order releases
+  each argument's native frame before the next, while preserving the fuel
+  spent on each argument and on the first test of a loop.
+- On the final build, all 151 terminating workload families with a measured
+  baseline completed at least 90% of their previous depth. The largest
+  observed reduction was at most 9.77%: two cases completed 4,444 calls
+  against a previous 4,925. On the default 1,024 MiB stack, the largest
+  measured footprint was 477.95 MiB, a 2.14× margin, in a nested-list
+  program at depth 17,528. Extending the measurements to the modeled
+  ceilings gave a maximum estimate of 478.07 MiB. In 150 families the
+  measurement reached within 0.75% of the modeled ceiling. The remaining
+  case, an indexed setter whose running time grows exponentially, completed
+  its full historical depth of 20 in 131 seconds and used 756 KiB there.
+  These measurements cover the tested workloads on this host. Four further
+  index cases ran at shallow depths, and twelve templates lacked a verified
+  large-depth baseline.
 - Taking and giving back levels is a step of its own at each step of
   evaluation, and costs time where steps are many and short: a million
   calls of a function that returns at once take 1.7 times as long as

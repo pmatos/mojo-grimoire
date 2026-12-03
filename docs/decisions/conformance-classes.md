@@ -77,8 +77,18 @@ messages a `range` misfit gets depends on whether every argument
 converts to the first's type, which the model does not follow. The human
 ruled on 2026-11-19 (#121) that `diagnostics.json` maps it, matched
 whole, to `noMatchingInit`, and on 2026-11-20 widened it to any name
-(#190). It is tried first, as the name could match a later pattern. Each
-of the four messages reaches only that class.
+(#190). It is tried first, as the name could match a later pattern.
+
+It gives a fifth, "MLIR type 'None' must be created with an MLIR
+operation, not constructor syntax", for a list literal where `None` is
+expected: returned from a function that returns nothing, or initializing
+a variable or a place of type `None`. The compiler tries `None`'s
+initializer with the elements, as for any type (#46), and `None` has
+none. The human ruled on 2026-12-02 (#438) that `diagnostics.json` maps
+it, matched whole with the type a name slot, to `noMatchingInit`, so
+`return [1, 2]` there is `noMatchingInit` as `var u: None = [1, 2]` is.
+The literal's own elements are typed first, so `return [nope]` is still
+`unknownVariable`. Each of the five messages reaches only that class.
 
 Ordinary calls keep their classes, since the compiler names the misfit
 there: `typeMismatch` and `arityMismatch`. So does a literal passed to a
@@ -243,12 +253,9 @@ disagreement, since the compiler rejects them.
 
 ## Variables declared again
 
-A variable declared again in its scope, by `var` or `ref`, is
-"invalid redefinition of 'V'". `diagnostics.json` maps it, matched
-whole, to `duplicate`, as the model reports it (#134). The compiler
-reports it after the initializer's own errors and before the initializer's
-conversion to a declared type
-([semantics-error-order.md](semantics-error-order.md#the-order-inside-declarations-and-literals)).
+The `duplicate` class covers local names, repeated signatures and
+fieldwise initializers. The messages and their priority are recorded in
+[redeclaration diagnostics](conformance-classes-redefinitions.md).
 
 ## Subscripts of types that cannot be indexed
 

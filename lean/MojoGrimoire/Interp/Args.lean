@@ -62,6 +62,12 @@ inductive Pending where
   | literal (o : Operand) (name : Option Name)
 end
 
+/-- The operand retained from evaluating an expression. A returned
+reference is located now and may be read later. -/
+def Operand.ofResult : Result → Operand
+  | .ref r => .loc r
+  | .value v => .val v
+
 /-- When the operand `o` is read among its operation's: a subscript read
 late, `1`, before any other, `2`. -/
 def Operand.rank : Operand → Nat
@@ -156,10 +162,13 @@ def lateCall (prog : Program) :
 /-- Prepare one call argument in evaluation order. A scalar literal borrowed
 by the callee is copied when the pending arguments are loaded. -/
 @[inline] def prepareArg (prog : Program) (locate : Place → EvalM Ref)
-    (operand : Expr → EvalM Operand) (result : Expr → EvalM Result)
+    (operand : Expr → EvalM Operand) (result copyResult : Expr → EvalM Result)
     (prm : Param) (a : Expr) : EvalM Pending :=
   match prm.conv, a with
-  | .owned, a => do pure (.copy (← operand a))
+  | .owned, a => do
+    if a matches .place _ then return .copy (← operand a)
+    if (lateCall prog a).isSome then return .copy (← operand a)
+    return .copy (.ofResult (← copyResult a))
   | .read, .place p =>
     if prm.ty.byValue then do pure (.load (← operand (.place p)))
     else do pure (.arg (.place (← locate p)))

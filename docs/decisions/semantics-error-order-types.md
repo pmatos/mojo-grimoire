@@ -70,7 +70,13 @@ The compiler resolves a struct's declaration, in step 2, in this order
 (#358, `resolveStruct`), probed on the pin (`order/type_358_*`):
 
 1. Its fields have distinct names, no method has a field's name, and the
-   fields have declarable types.
+   fields have declarable types. Then no `__init__` of a
+   `@fieldwise_init` struct repeats the initializer it synthesizes: "'S'
+   has an explicitly declared fieldwise initializer", `duplicate` (#449,
+   `order/type_*fieldwise_repeated*`). It comes before every body, a
+   missing `main`, two methods of one name, a cycle and the copy
+   initializer, and with the resolution in step 2 when an earlier struct
+   reaches it through a list.
 2. Then, field by field, a field that is a list or an array of a struct,
    under any number of lists and arrays, resolves that struct's
    declaration at once, if it is not resolved yet, ahead of the

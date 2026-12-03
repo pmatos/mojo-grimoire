@@ -156,10 +156,7 @@ def evalOperand (prog : Program) (fuel : Nat) (env : Env) (e : Expr) : EvalM Ope
       | some (f, args, pre, early, post) => do
         let some fd := findCallee prog f | stuck s!"unknown function {f}"
         pure (.getter fd (← evalArgs prog n env fd.params args) pre early post)
-      | none => do
-        match ← evalResult prog n env e with
-        | .ref r => pure (.loc r)
-        | .value v => pure (.val v)
+      | none => do pure (.ofResult (← evalResult prog n env e))
 
 /-- The value of the operand `o`, once every operand of its operation has
 been evaluated. -/
@@ -224,13 +221,22 @@ def evalLogic (prog : Program) (fuel : Nat) (env : Env) (isOr : Bool) (a b : Exp
 places and returned references passed by value are read. A place passed
 to a `read`, `mut` or `ref` parameter is passed by reference, except an
 `Int` or a `Bool` passed `read`, and so is the reference that a call
-returns; anything else is passed by value. -/
-def evalArgs (prog : Program) (fuel : Nat) (env : Env) :
-    List Param → List Expr → EvalM (List Pending)
-  | prms, args => match fuel with
-    | 0 => fail .outOfFuel
-    | n + 1 => nested 1 <| (prms.zip args).mapM fun (prm, a) =>
-      prepareArg prog (placeRef prog n env) (evalOperand prog n env) (evalResult prog n env ·) prm a
+returns; anything else is passed by value. Each argument spends a unit of
+fuel and releases its level before the next. `acc` holds the prepared
+arguments in reverse order. -/
+def evalArgs (prog : Program) (fuel : Nat) (env : Env) (prms : List Param)
+    (args : List Expr) (acc : List Pending := []) : EvalM (List Pending) :=
+  match fuel with
+  | 0 => fail .outOfFuel
+  | n + 1 => match prms, args with
+    | prm :: tail, a :: rest => do
+      let copyResult a := match n with
+        | 0 => fail .outOfFuel
+        | k + 1 => evalResult prog k env a
+      let arg ← nested 1 <| prepareArg prog (placeRef prog n env) (evalOperand prog n env)
+        (evalResult prog n env ·) copyResult prm a
+      evalArgs prog n env tail rest (arg :: acc)
+    | _, _ => nested 1 (pure acc.reverse)
 
 /-- Calls the function `fd` with the arguments `args`, then runs `fin` on
 what it gives back and on the arguments: what dies once it returns. -/
@@ -379,7 +385,12 @@ def execStmt (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (s : Stmt) 
       let blk := if ← asBool (← evalExpr prog n env c) then a else b
       let _ ← nested 1 (execBlock prog n refs env blk)
       pure env
-    | .whileLoop c body => nested 1 (execWhile prog n refs env c body)
+    | .whileLoop c body => nested 1 do
+      -- This statement has spent the first iteration's unit of fuel.
+      if ← asBool (← evalExpr prog n env c) then
+        let _ ← execBlock prog n refs env body
+        execWhile prog n refs env c body
+      else pure env
     | .ret value => do
       let r ← match value with
         | none => pure (Result.value .none)

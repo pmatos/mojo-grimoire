@@ -1,6 +1,6 @@
 {
   "outcome": "rejected",
   "stdout": [],
-  "class": null,
+  "class": "duplicate",
   "diagnostic": "redefinition of function 'dup' with identical signature"
 }

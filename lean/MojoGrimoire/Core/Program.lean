@@ -43,8 +43,12 @@ inductive Copying where
   deriving DecidableEq, Repr
 
 /-- A struct: its name and fields, how its values can be copied, whether it is
-`@fieldwise_init`, its optional `__init__`, the body of its optional
-`__deinit__(deinit self)`, and its other methods. -/
+`@fieldwise_init`, its optional `__init__`, the last one it declares, the
+body of its optional `__deinit__(deinit self)`, its other methods, and the
+`__init__`s it declares before the last, `replacedInits`. The model calls
+none of those: two initializers are overloads, outside the subset (#417),
+or a pair the compiler rejects (#419). Only the check that an initializer
+repeats the one that `@fieldwise_init` synthesizes reads them (#449). -/
 structure StructDecl where
   name : Name
   fields : List (Name × Ty)
@@ -53,6 +57,7 @@ structure StructDecl where
   init : Option FunDecl
   deinit : Option (List Stmt)
   methods : List FunDecl
+  replacedInits : List FunDecl := []
   deriving BEq
 
 /-- A member of a struct, where its declaration stands in the source: its

@@ -24,6 +24,28 @@ nested at most `depth` levels deep. -/
 private def runWith (depth : Nat) (ls : List String) : Option Outcome :=
   (programOf ls).map (run · 100000 depth)
 
+-- Entering the next argument spends fuel even after the preceding argument has returned.
+#guard (programOf [
+  "def mark(x: Int) -> Int:",
+  "    print(x)",
+  "    return x",
+  "",
+  "def take(var a: Int, var b: Int, var c: Int) -> Int:",
+  "    return a + b + c",
+  "",
+  "def main():",
+  "    print(take(mark(1), mark(2), mark(3)))"]).map (run · 18 maxDepth) ==
+  some (.failed .outOfFuel ["1", "2"])
+
+-- The first while test receives the fuel left by its enclosing statement.
+#guard (programOf [
+  "def main():",
+  "    var i = 0",
+  "    while i < 2:",
+  "        print(i)",
+  "        i += 1"]).map (run · 13 maxDepth) ==
+  some (.finished ["0", "1"])
+
 /-- The fewest levels at which the program whose lines are `ls` finishes,
 if it does with at most 400. -/
 private def least (ls : List String) : Option Nat :=
@@ -83,6 +105,20 @@ private def elifs : List String := ("if n == -1:" :: "    return 1" ::
 #guard (perCall []).bind (fun a =>
   (perCall (call := "((f(n - 1) + 1) + 1) - 1")).map (decide <| a < ·)) == some true
 #guard perCall (call := "h(f(n - 1), 1, 1, 1)") == perCall (call := "h(1, 1, 1, f(n - 1))")
+
+/-- The extra active levels for two more calls nested inside an integer
+argument. Both conventions receive the value returned by the inner call. -/
+private def argumentLevels (conv : String) : Option Nat := do
+  let body (n : Nat) := [
+    "def g(" ++ conv ++ "x: Int) -> Int:", "    return x",
+    "def f(n: Int) -> Int:", "    if n == 0:", "        return 0",
+    "    return g(g(f(n - 1)))", "def main():", s!"    print(f({n}))"]
+  let a ← least (body 2)
+  let b ← least (body 4)
+  return b - a
+
+-- Delaying the copy requires no additional active frame for each call.
+#guard (argumentLevels "").isSome && argumentLevels "var " == argumentLevels ""
 
 /-- `g` called `k` times, one call after the other, each returning from
 inside `if`s. -/

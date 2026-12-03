@@ -13,10 +13,10 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Arguments and operands: readable blocks" =>
 
-:::moduleDocs (fingerprint := "2411393947027304766")
+:::moduleDocs (fingerprint := "193731448173382096")
 :::
 
-:::readable MojoGrimoire.Interp.Arg MojoGrimoire.Interp.bindParams (fingerprint := "6753338209744029058")
+:::readable MojoGrimoire.Interp.Arg MojoGrimoire.Interp.bindParams (fingerprint := "2896084198643707456")
 *Definition: arguments.* A call receives each argument as a place, passed
 by reference to a `read`, `mut`, `ref` or `out` parameter; as a value,
 moved or copied into a `var` parameter, which the callee owns, or copied
@@ -30,7 +30,7 @@ the call binds it. An `out` parameter may receive empty storage to
 initialize.
 :::
 
-:::readable MojoGrimoire.Interp.Operand MojoGrimoire.Interp.Pending (fingerprint := "11018941145664657588")
+:::readable MojoGrimoire.Interp.Operand MojoGrimoire.Interp.Pending MojoGrimoire.Interp.Operand.ofResult (fingerprint := "7630623805292097744")
 *Definition: operands read late.* An operand that is a place passed by
 value, or the reference that a call returns, is first only located; it is read once every operand of its
 operation has been evaluated, as Mojo does. A call's arguments wait in
@@ -46,12 +46,16 @@ into a temporary is passed to a borrowing parameter. For a scalar literal
 A named temporary occupies the hidden slot that elaboration gave it.
 :::
 
-:::readable MojoGrimoire.Interp.lateCall MojoGrimoire.Interp.prepareArg (fingerprint := "15706191924992469451")
+:::readable MojoGrimoire.Interp.lateCall MojoGrimoire.Interp.prepareArg (fingerprint := "11589999233994739995")
 *Definition: the getter of an operand.* An operand that is a subscript
 read late is a call of its getter, wrapped or not with the drops that
 elaboration gave it (`lateGetter`, #191): the getter, its arguments and
 those drops.
-Preparing each argument preserves its evaluation order. An owned argument
+Preparing each argument preserves its evaluation order. For an owned
+argument, a place is located and a late getter stays pending. Any other
+argument yields its result directly in the argument evaluator's frame.
+A returned reference becomes a located operand, and a value becomes an
+immediate operand. Both stay marked for copying at the usual load point. An owned argument
 is copied when the arguments are loaded. Passing a value by reference
 gives it a temporary slot. A borrowed integer literal receives its copy
 after the remaining arguments have been evaluated.
@@ -117,7 +121,7 @@ place, evaluating and reading an operand, and evaluating the value
 (`assignTo`).
 :::
 
-:::readable MojoGrimoire.Interp.testedResult (fingerprint := "13615129220679927800")
+:::readable MojoGrimoire.Interp.testedResult (fingerprint := "5158347424236021499")
 *Definition: a tested operand.* $`\mathsf{not}` and $`\mathsf{truth}`
 test what their operand gives: a reference is read in place, and a
 temporary value is destroyed once it is tested, before the result is
@@ -132,7 +136,7 @@ compiler does, since that operand may be the result; a temporary operand
 is destroyed once it is copied, before `__bool__` runs.
 :::
 
-:::readable MojoGrimoire.Interp.listMethodOn (fingerprint := "2944032485738303648")
+:::readable MojoGrimoire.Interp.listMethodOn (fingerprint := "9529734297738112990")
 *Definition: the methods of a list.* `append` adds a value at the end of a
 list. `pop()` removes the last element and gives it back, failing with
 $`\mathsf{indexOutOfBounds}` on an empty list, and `pop(i)` removes the
@@ -141,14 +145,14 @@ $`\mathsf{indexOutOfBounds}` when $`i` is negative or past the last
 element.
 :::
 
-:::readable MojoGrimoire.Interp.rangeOf (fingerprint := "4541629735418522980")
+:::readable MojoGrimoire.Interp.rangeOf (fingerprint := "14086828449567313810")
 *Definition: the list of a range.* The standard library's `range` reads
 its $`\mathsf{Int}`s by value and gives the list `rangeList` builds from
 them, with the call's fuel: the end alone counts from 0, and the step is
 1 unless a third argument gives it (#121).
 :::
 
-:::readable MojoGrimoire.Interp.logicWith (fingerprint := "3964424577465562217")
+:::readable MojoGrimoire.Interp.logicWith (fingerprint := "6032702494695273574")
 *Definition: `and` and `or`.* `a and b`, or `a or b`, tests `a` and runs
 `b` only when `a` does not decide; it gives the operand that decides,
 which a struct's `__bool__` tests and `truthOf` tests otherwise (#187),

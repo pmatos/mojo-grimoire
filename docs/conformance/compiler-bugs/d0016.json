@@ -1,0 +1,40 @@
+{
+  "issue": 423,
+  "title": "a @fieldwise_init struct whose explicit __init__ takes a mut argument of the field's type crashes the compiler",
+  "ruled": "2026-12-02",
+  "decision_log": "D-0016",
+  "reference": {
+    "release": "1.3.0.dev2026111905",
+    "commit": "a549e6a6"
+  },
+  "reproducer": "@fieldwise_init\nstruct S:\n    var x: Int\n    def __init__(out self, mut x: Int):\n        self.x = 7\n\ndef main():\n    var s = S(4)\n    print(s.x)\n",
+  "compiler": "crashes with no diagnostic, \"Crash resolving decl body\" at the struct, in `mlir::Attribute::getContext`; the same frames for every crashing variant in `notes`",
+  "fixed": "reports \"'S' has an explicitly declared fieldwise initializer\", as the pin does for `x: Int` and `var x: Int`; the human ruled it a bug on 2026-12-02, and that the message is `duplicate`",
+  "model": "rejects it as `duplicate` in `S` (#449)",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] Compiler crash resolving a `@fieldwise_init` struct whose explicit `__init__` takes a `mut` field-typed argument\n\n### Bug description\n\nThe compiler crashes, with no diagnostic, in \"resolving decl body\" (`mlir::Attribute::getContext`) on a `@fieldwise_init` struct whose explicit `__init__` takes a `mut` argument of the field's type. A non-`mut` explicit initializer with the same types is reported as \"has an explicitly declared fieldwise initializer\".\n\n### Steps to reproduce\n\n`repro.mojo`:\n\n```mojo\n@fieldwise_init\nstruct S:\n    var x: Int\n    def __init__(out self, mut x: Int):\n        self.x = 7\n\ndef main():\n    var s = S(4)\n    print(s.x)\n```\n\n`mojo build repro.mojo` crashes:\n\n```text\nPlease submit a bug report to https://github.com/modular/modular/issues and include the crash backtrace along with all the relevant source codes.\nStack dump:\n1.\tCrash resolving decl body at loc(\"repro.mojo\":2:8)\n    >> struct S:\n #4 mlir::Attribute::getContext() const (libMLIR.so)\n```\n\n### Expected behavior\n\nA diagnostic. With `__init__(out self, x: Int)` or `__init__(out self, var x: Int)` in place of `mut x: Int`, the same compiler reports:\n\n```text\nerror: 'S' has an explicitly declared fieldwise initializer\n```\n\nWith `x: Bool`, it accepts the explicit initializer as an overload of the synthesized one.\n\nSystem information: `Mojo 1.3.0.dev2026111905 (a549e6a6)`, Linux x86-64.\n\nAssisted-by: AI\n",
+    "draft_source": "https://github.com/pmatos/mojo-grimoire/issues/423",
+    "target": "new report",
+    "tracking": 423,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-02: the human approved the draft of #423's body, and files it. The draft above is that draft, with the reproducer, the crash and the expected behaviour of the same body. Searched read-only on 2026-12-02 in modular/modular for \"fieldwise_init\", \"fieldwise\", \"explicitly declared\", \"fieldwise_init mut\", \"fieldwise_init crash\" and \"Crash resolving decl body\": no issue reports this crash or a crash on `@fieldwise_init`. modular/modular#6641, open, crashes in \"resolving decl body\" too, on `print(*my_p)` of a `Pointer`, a different construct, so it is unrelated and not listed."
+  },
+  "notes": [
+    "2026-12-02: the pin crashes in the same frames (\"Crash resolving decl body\", `mlir::Attribute::getContext`) whenever the explicit `__init__` takes, after `out self`, one parameter per field, of the field's type in order, each `imm` or `mut` with at least one `mut`, and every field is an `Int`, a `Bool` or `None`: `mut x: Int`; `mut b: Bool`; `mut n: None`; with fields `x: Int, y: Bool`, `(mut x: Int, mut y: Bool)`, `(mut x: Int, y: Bool)` and `(x: Int, mut y: Bool)`; with fields `x, y, z: Int`, `(x: Int, mut y: Int, z: Int)`; and whether or not `main` constructs `S`. The model rejects all of them as `duplicate` (D-0016). Whether the report should name these variants is the human's call.",
+    "2026-12-02: the pin does not crash, and accepts the initializer as an overload of the synthesized one, when a field has another type or a parameter is `var` or `ref` beside the `mut` one: `mut xs: List[Int]`, `mut t: T` for a struct `T`, `mut a: Array[Int, 2]`, `(var x: Int, mut y: Bool)`, `(mut x: Int, var y: Bool)`, `(mut x: Int, ref y: Bool)`, `(mut x: Int, xs: List[Int])`, `(x: Int, mut xs: List[Int])` and `(x: Int, mut y: Int, var z: Int)`. A repeat of the field types with `imm` or `var` only, in any mix and of any field type, is \"'S' has an explicitly declared fieldwise initializer\"; one with `ref` is an overload.",
+    "2026-12-02, for the human: the same frames crash on `__init__(out self, x: Int) -> Int` in a `@fieldwise_init` struct with one field `x: Int`, an initializer that both repeats the fieldwise one and returns a value, while `var x: Int` there, `x: Bool` there and the same initializer in a struct that is not `@fieldwise_init` all get \"functions must not declare both an 'out' argument and a return type\". The ruling does not cover it, and no model change depends on it: the model rejects it as `invalidReturn`. Whether it belongs to this report, to another, or to none is the human's call."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "provisional ruling, until the human has discussed it with Modular"
+  },
+  "nightly": {
+    "version": "1.3.0.dev2026111905",
+    "checked": "2026-12-02",
+    "reproduces": true,
+    "result": "checked on the pin only; no newer nightly was run"
+  }
+}

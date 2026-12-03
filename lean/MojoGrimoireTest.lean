@@ -1,4 +1,5 @@
 import MojoGrimoire
+import MojoGrimoire.Check.Resolve
 import MojoGrimoireTest.Axioms
 import MojoGrimoireTest.AxiomsGuard
 import MojoGrimoireTest.Reference
@@ -65,6 +66,7 @@ import MojoGrimoireTest.Parse.HiddenTypes
 import MojoGrimoireTest.Parse.RemovedFn
 import MojoGrimoireTest.Parse.Subset
 import MojoGrimoireTest.Parse.Overloads
+import MojoGrimoireTest.Parse.FieldwiseRepeat
 import MojoGrimoireTest.Parse.FunctionValues
 import MojoGrimoireTest.Parse.UserPrint
 import MojoGrimoireTest.Parse.DeclOrder

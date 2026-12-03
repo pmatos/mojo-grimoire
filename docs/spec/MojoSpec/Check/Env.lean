@@ -13,13 +13,14 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The program's tables: readable blocks" =>
 
-:::moduleDocs (fingerprint := "673543469344135912")
+:::moduleDocs (fingerprint := "2748366111034608850")
 :::
 
-:::readable MojoGrimoire.Check.findStruct MojoGrimoire.Check.findFun MojoGrimoire.Check.fieldTy MojoGrimoire.Check.findMethod MojoGrimoire.Check.fieldOf MojoGrimoire.Check.fieldNames (fingerprint := "17218133367011701223")
+:::readable MojoGrimoire.Check.findStruct MojoGrimoire.Check.findFun MojoGrimoire.Check.fieldTy MojoGrimoire.Check.findMethod MojoGrimoire.Check.declaresDestructor MojoGrimoire.Check.fieldOf MojoGrimoire.Check.fieldNames (fingerprint := "875885721924815740")
 *Definition: lookups.* The checker finds a struct or a function of the
 program by its name, the first one declared with that name, and a field or
-method of a struct by its name. `fieldOf` gives the type of the field
+method of a struct by its name. A struct declares a destructor if it has
+a `__deinit__` or a method named `__del__`. `fieldOf` gives the type of the field
 $`f` of a value of type $`t`. Only a struct has fields: when $`t` is
 any other type, or a struct with no field $`f`, $`f` is an unknown
 attribute of the type, named with the type's name; an unknown struct is
@@ -53,7 +54,7 @@ its parameters, names the type in an error about its methods or about
 the elements of a list literal of that type.
 :::
 
-:::readable MojoGrimoire.Check.asCallee MojoGrimoire.Check.findCallee (fingerprint := "2476315838996834988")
+:::readable MojoGrimoire.Check.asCallee MojoGrimoire.Check.findCallee (fingerprint := "14517043357936422800")
 *Definition: the function a call runs.* A call of $`f` runs the function
 $`f`, or, when $`f` is a method callee $`S.m`, the method $`m` of the
 struct $`S` as a function, its receiver its first argument; a reflected
@@ -94,6 +95,22 @@ type: a method that the type lacks, and `copy` on `None`, is an unknown
 attribute of the type, as a missing field is, named with the type's name.
 Inference, the checker and elaboration all read the signatures of calls
 here.
+:::
+
+:::readable MojoGrimoire.Check.crashFieldTy MojoGrimoire.Check.repeatsFieldwise MojoGrimoire.Check.repeatedFieldwise (fingerprint := "7544306807885131531")
+*Definition: a repeat of the fieldwise initializer.* An initializer of a
+`@fieldwise_init` struct $`S` repeats the one that the compiler
+synthesizes when it takes $`\mathsf{out}~\mathsf{self}` of type $`S`,
+then one parameter per field, of the field's type, in the order of the
+fields, whatever their names, and returns nothing; and either each of
+those parameters is `imm` or `var`, in any mix, or each is `imm` or `mut`
+and every field is an $`\mathsf{Int}`, a $`\mathsf{Bool}` or `None`
+(`crashFieldTy`). The pin crashes on the second shape when it has a `mut`
+parameter; the fixed compiler rejects it as it does the first (D-0016,
+provisional). The compiler takes any other initializer as an overload of
+the synthesized one, `var` beside `mut` and any `ref` included. A struct
+repeats it when it is `@fieldwise_init` and one of its initializers,
+the last or one before it, does (#449).
 :::
 
 :::readable MojoGrimoire.Check.copySig (fingerprint := "2490878541917124696")
@@ -174,7 +191,7 @@ through a list when some list wraps it, under any number of arrays and
 lists.
 :::
 
-:::readable MojoGrimoire.Check.successors MojoGrimoire.Check.reach (fingerprint := "1875719550834205496")
+:::readable MojoGrimoire.Check.successors MojoGrimoire.Check.reach (fingerprint := "7918048337687715206")
 *Definition: reachable structs.* A field leads to the struct of its
 element type. The successors of a struct, through the fields whose type
 satisfies a predicate, are the structs that those fields lead to. The
@@ -185,7 +202,7 @@ that, the search gives nothing, rather than the structs it has reached so
 far.
 :::
 
-:::readable MojoGrimoire.Check.rejectedCycle (pin := MojoGrimoire.Check.elemBase) (pin := MojoGrimoire.Check.throughList) (pin := MojoGrimoire.Check.successors) (pin := MojoGrimoire.Check.reach) (fingerprint := "16941789551282394544")
+:::readable MojoGrimoire.Check.rejectedCycle (pin := MojoGrimoire.Check.elemBase) (pin := MojoGrimoire.Check.throughList) (pin := MojoGrimoire.Check.successors) (pin := MojoGrimoire.Check.reach) (fingerprint := "18012464000051533909")
 *Definition: rejected cycles.* A field leads to the struct of its element
 type, through a list when some list wraps it. A cycle of fields none of
 which is through a list is rejected: a struct that holds itself, directly
