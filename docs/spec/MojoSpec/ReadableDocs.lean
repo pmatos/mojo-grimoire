@@ -52,6 +52,10 @@ import MojoSpec.Soundness.ScalarLogic
 import MojoSpec.Soundness.ScalarEval
 import MojoSpec.Soundness.ScalarCheck
 import MojoSpec.Soundness.ScalarTyping
+import MojoSpec.Soundness.ScalarWeaker
+import MojoSpec.Soundness.ScalarJoin
+import MojoSpec.Soundness.ScalarScope
+import MojoSpec.Soundness.ScalarControl
 import MojoSpec.Soundness.ScalarLocals
 import MojoSpec.Soundness.ScalarPrint
 import MojoSpec.Soundness.ScalarCleanup
