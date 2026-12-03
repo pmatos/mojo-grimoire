@@ -45,6 +45,8 @@ import MojoSpec.Check.ElaborationTypes
 import MojoSpec.Check.ElaborationFlow
 import MojoSpec.Check.ElaborationFoldedBodies
 import MojoSpec.Check.ElaborationValidation
+import MojoSpec.Check.ElaborationFold
+import MojoSpec.Check.ElaborationIndex
 import MojoSpec.Elab.Live
 import MojoSpec.Elab.Origins
 import MojoSpec.Elab.Temps

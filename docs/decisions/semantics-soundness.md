@@ -38,6 +38,10 @@ actual explicit input with the type, flow and instantiation tiers. Its
 agreement with source checking is proved for any program whose terms
 are identical after elaboration (`checkElaborated_of_fixed`). The
 general induction over inserted ownership operations remains in #38.
+The whole-program diagnostic deciding whether to check folded conditions is
+preserved for every program (`programFolds_elabProgram`), including full-precision
+integers that differ from their fixed-width runtime values. The test that
+schedules the stricter index check is also preserved (`indexedCalls_elabProgram`).
 
 The explicit checker validates ordinary expression cleanups as well as
 hidden cells. A short-circuit expression joins the lifetime of a slot

@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Constant tests: readable blocks" =>
 
-:::moduleDocs (fingerprint := "9834317137415513250")
+:::moduleDocs (fingerprint := "4679678242913781168")
 :::
 
 :::readable MojoGrimoire.Check.Folding MojoGrimoire.Check.Folding.differs MojoGrimoire.Check.Folding.used MojoGrimoire.Check.comparison MojoGrimoire.Check.Folding.binary (fingerprint := "15935379981714643099")
@@ -33,14 +33,14 @@ the left operand decides it and the right operand is no constant test,
 the right operand is dead code.
 :::
 
-:::readable MojoGrimoire.Check.Expr.folding MojoGrimoire.Check.Expr.listFolds MojoGrimoire.Check.Place.folds MojoGrimoire.Check.condFolds MojoGrimoire.Check.Stmt.folds MojoGrimoire.Check.blockFolds (fingerprint := "3284342793520165824")
+:::readable MojoGrimoire.Check.Expr.folding MojoGrimoire.Check.Expr.listFolds MojoGrimoire.Check.Place.folds MojoGrimoire.Check.condFolds MojoGrimoire.Check.Stmt.folds MojoGrimoire.Check.blockFolds (fingerprint := "15513584185713655106")
 *Definition: code made dead.* One walk of an expression folds it: a
 $`\mathsf{Bool}` literal, an integer literal expression, and
 $`\mathsf{not}`, $`\mathsf{truth}`, $`\mathsf{and}`, $`\mathsf{or}`
 and comparisons of constant tests are constant tests, and dead code in
 any operand, argument, element or index is dead code in the expression.
 The model takes a few more shapes as constant than the compiler folds,
-such as `1 and 2`, which only keeps more programs rejected. An integer
+such as `1 and 2`, which only keeps more programs rejected. A temporary fill or an expression cleanup keeps the full folding information of its value. An integer
 literal expression computed differently counts as dead code. A statement
 holds dead code when an expression in it does, or when it is an `if` or
 a loop whose condition is a constant test, which makes a branch, the
