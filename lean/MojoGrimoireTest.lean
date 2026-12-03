@@ -1,6 +1,7 @@
 import MojoGrimoireTest.Check.Ownership
 import MojoGrimoire.Check.Ownership
 import MojoGrimoire.Check.Elaboration
+import MojoGrimoire.Check.ElaborationSlots
 import MojoGrimoire.Core.Source
 import MojoGrimoire.Elab.Source
 import MojoGrimoireTest.Elab.Source

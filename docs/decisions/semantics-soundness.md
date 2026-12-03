@@ -55,6 +55,15 @@ checking. No ownership state reaches it, so reading a formerly live or
 blank slot there causes no uninitialized-use error. With a continuing
 branch, flow checks apply to its state as usual (#38).
 
+The checker proofs for whole slots cover both body passes. After any
+accepted initialized declaration, immediately destroying the root succeeds
+and records exactly one move. Filling a declared hidden cell and destroying
+it also succeeds. Conditional destruction handles an already empty slot;
+a strict destruction of the same slot fails on a reachable flow path. For a
+parameterless function whose only declaration initializes a managed local
+from a nullary call, the actual function elaborator inserts a strict drop
+and the body checker accepts its result in the same declaration environment.
+
 The first part of #32 defines the scalar grammar and proves the empty
 main case of the statement. In a frame that agrees with the checker, the
 evaluator reads a live initialized scalar variable at its checked type or

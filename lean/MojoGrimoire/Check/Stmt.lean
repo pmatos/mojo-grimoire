@@ -168,6 +168,23 @@ def checkReturnValue (prog : Program) : Expr → CheckM Ty
     if v.access == .owned then transferPlace prog (.var x) else copyPlace prog (.var x)
   | e => checkExpr prog e
 
+/-- Checks a local declaration's name, type and optional initializer before
+introducing its slot. Errors in the initializer take their ordinary place
+among the duplicate-name and invalid-type diagnostics. -/
+def checkDeclInput (prog : Program) (x : Name) (t : Ty) (init : Option Expr) : CheckM Unit := do
+  rejectHidden t
+  if (← get).vars.any (·.name == x) then
+    let own := match init with
+      | some e@(.list ..) => if declarableTy prog t then checkInitValue prog t e (checkExpr prog e)
+          else valueOwn prog e
+      | some e => valueOwn prog e
+      | none => pure ()
+    typedFirst own (throw (CheckError.duplicate x))
+  unless declarableTy prog t do
+    if let (.unknown, some e) := (t, init) then let _ ← checkExpr prog e
+    throw (CheckError.invalidType t)
+  if let some e := init then checkInitValue prog t e (checkExpr prog e)
+
 /-- Checks the statement `s` of the function `sig`, whose name, result type
 and origin a `return` is checked against, when it holds no block: an `if`
 and a loop are checked by `MojoGrimoire.Check.checkStmt`. An expression
@@ -177,21 +194,9 @@ would destroy its value twice (#379). -/
 def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
   | .pass => pure ()
   | .decl x t init => do
-    rejectHidden t
-    if (← get).vars.any (·.name == x) then
-      let own := match init with
-        | some e@(.list ..) => if declarableTy prog t then checkInitValue prog t e (checkExpr prog e)
-            else valueOwn prog e
-        | some e => valueOwn prog e
-        | none => pure ()
-      typedFirst own (throw (CheckError.duplicate x))
-    unless declarableTy prog t do
-      if let (.unknown, some e) := (t, init) then let _ ← checkExpr prog e
-      throw (CheckError.invalidType t)
-    let us ← match init with
-      | some e => do checkInitValue prog t e (checkExpr prog e); pure []
-      | none => pure [[]]
-    let hs := if us.isEmpty then [[]] else []
+    checkDeclInput prog x t init
+    let us := if init.isSome then [] else [[]]
+    let hs := if init.isSome then [[]] else []
     modify fun s => { s with vars := ⟨x, t, .owned, us, [], hs, [], []⟩ :: s.vars }
   | .refDecl x e => do
     if (← get).vars.any (·.name == x) then
