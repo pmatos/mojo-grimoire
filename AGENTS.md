@@ -31,17 +31,24 @@ reviews it and files it. Modular's `AI_TOOL_POLICY.md` requires a human in
 the loop and an `Assisted-by: AI` label on AI-assisted issues. The human
 ruled this on 2026-11-18.
 
-## Ambition without shortcuts
+## Impossible is nothing
 
-- Finish everything the ticket asks for. File additional work separately and
-  obtain the human's ruling before widening the ticket.
-- Size is never a reason to cut scope. Large work gets a plan: break it into
-  issues and a sequence of reviewable PRs, then deliver all of them.
-- No `sorry`, stub or placeholder to make work look finished. Anything left is
-  tracked in an issue that says what remains.
-- A real blocker is a contradiction in the decisions, a missing direction
-  call, or a technical limit you have evidence for. Name it, with what would
-  unblock it.
+That is our mantra. We are ambitious: we do not shy away from large amounts of
+work, and we set out to achieve what looks impossible. In practice:
+
+- Ambition means completing the agreed scope. Finish everything the ticket
+  asks for. File additional work separately and obtain the human's ruling
+  before widening the ticket.
+- Size is never a reason to cut scope. Never call a task "too large", and never
+  take "the simple road" when it gives up part of the goal.
+- Large work gets a plan, not a smaller target. Break it into issues and a
+  sequence of reviewable PRs, then deliver all of them.
+- No stubs, placeholder implementations or "out of scope for now" to make work
+  look finished. Anything left is tracked in an issue that says what remains.
+- A real blocker is a contradiction in the spec, a missing direction call, or
+  a technical limit you have evidence for. Name it, with what would unblock
+  it. Effort is never a blocker.
+- Ambition does not relax rigour: every change still passes every check below.
 
 ## Where we are going: roadmap, decisions, ADRs
 
@@ -134,22 +141,37 @@ commands until it succeeds. Start agents in another worktree with
 
 ## The Lean code
 
+- No `sorry`, `admit`, stub definitions or placeholder proofs, including in
+  tests and `example` declarations. Track unfinished proof obligations in
+  the issue until they are proved.
 - Build `lean/` only with `scripts/build-lean.sh` and the spec only with
   `scripts/build-spec.sh`; they apply the guards that keep Lake's git calls
   and CI tokens away from this repository (ADR-2026-11-15-1905).
-- The build fails on any warning, on `sorry`, on `unsafe` or `partial` code,
-  on `implemented_by` or `extern`, and on an axiom beyond Lean's standard
-  three. A proof by native evaluation (`native_decide`, `decide +native`,
-  `bv_decide`) adds an axiom that passes only when the check runs its closed
-  `Bool` term again and gets `true`. One exception to the `unsafe` and
-  `implemented_by` bans: `T.ctorIdx` implemented by the `unsafe`
-  `T.ctorIdx._impl`, in exactly the shape Lean generates for a type of two or
-  more constructors; both still pass every other test (ADR-2026-11-15-1906).
+- Resolve every build warning. Proofs may use Lean's standard axioms
+  (`propext`, `Classical.choice` and `Quot.sound`). For native evaluation
+  (`native_decide`, `decide +native`, `bv_decide`), the axiom check reruns
+  the closed `Bool` term and requires `true`. It rejects all other axioms.
+- The build rejects `unsafe`, `partial`, `implemented_by` and `extern`.
+  The sole exception permits `T.ctorIdx` implemented by the `unsafe`
+  `T.ctorIdx._impl` in the exact shape Lean generates for a type with two or
+  more constructors. Both declarations must pass every other check
+  (ADR-2026-11-15-1906).
 - Import every new module from `lean/MojoGrimoireTest.lean`, or the axiom
   check fails.
 - Every module ships with its spec section in the same PR: a readable
   document under `docs/spec/MojoSpec/`, pinned to the Lean
-  ([`docs/spec/README.md`](docs/spec/README.md), ADR-2026-11-15-2030).
+  ([`docs/spec/README.md`](docs/spec/README.md), ADR-2026-11-15-2030). A
+  module that only implements the model, such as the parser's monad or the
+  driver, has no section and is listed in
+  `MojoSpecSite.implementationModules` instead.
+- The spec documents the language, not the software. Its prose never
+  mentions the compiler, the parser, the checker, the interpreter or the
+  driver, except in the introduction's reference version and in Appendix A,
+  "Gaps and divergences"
+  ([the rules of its prose](docs/decisions/spec.md#the-spec-documents-the-language)).
+- A PR that fixes or files a conformance gap, or adds a decision-log entry,
+  updates its entry in Appendix A in the same PR
+  ([Appendix A](docs/decisions/spec.md#appendix-a)).
 
 ## File-size budget
 
