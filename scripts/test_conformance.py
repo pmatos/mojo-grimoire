@@ -328,9 +328,11 @@ class Record(unittest.TestCase):
 def load_tests(loader, tests, _pattern):
     """Runs the tests of the patterns and of the probe sweep with the
     runner's, under its hook."""
+    import test_conformance_differ
     import test_conformance_patterns
     import test_sweep
 
+    tests.addTests(loader.loadTestsFromModule(test_conformance_differ))
     tests.addTests(loader.loadTestsFromModule(test_conformance_patterns))
     tests.addTests(loader.loadTestsFromModule(test_sweep))
     return tests
