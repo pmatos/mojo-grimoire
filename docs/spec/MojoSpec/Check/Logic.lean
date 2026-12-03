@@ -16,6 +16,18 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "4553325003137333824")
 :::
 
+The test of a struct operand of `and` and `or`. Mojo tests
+such an operand with its struct's `__bool__`, and converts what that
+returns with `__mlir_bool__`, which only a `Bool` implements. Inference
+makes the test a call of `S.__bool__` when the operands have different
+types (`MojoGrimoire.Parse.toBool`), which validation checks as any
+call. When both have the struct type `S`, the operator gives the operand
+that decides, and the test of the left one is no call of its own: it is
+checked here as that call would be, its operand passed to `self` as an
+argument (`MojoGrimoire.Check.checkArg`), without being checked again
+(`passLeft`). The left operand's test comes before the right operand is
+checked, as Mojo converts the left operand first (`leftTest`).
+
 :::readable MojoGrimoire.Check.passLeft MojoGrimoire.Check.testOperand (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit) (fingerprint := "17854153678316102254")
 *Rule: the test of a struct operand.* A struct operand of `and` or `or`
 is tested with its struct's `__bool__`, which takes only `self`, as the
@@ -26,16 +38,14 @@ the result, and is `missingMethod`. This holds for the calls of
 the same struct type, which the operator gives without a call of its
 own. That operand is passed to `self` as an argument of a call is, from
 the state before it was checked, or, for a place, from the state after
-it. The receiver's misfit comes before the result's, as the pin reports
+it. The receiver's misfit comes before the result's, as Mojo reports
 them. Before all of it, a `__bool__` that takes another number of
-operands than one is `arityMismatch` (`operatorMisfit`), as the
-compiler resolves its signature there (#231).
+operands than one is `arityMismatch` (`operatorMisfit`), as Mojo resolves its signature there.
 
 A `mut self` takes only a place that may change (`immutablePlace`) or
-a mutable returned reference, and no temporary, which the compiler
-reports as a value that may not change (`immutablePlace`, #81). An
-`out` or `deinit` `self` takes nothing (`invalidConvention`), where the
-compiler takes a `deinit self` as it takes a `var self` (#361).
+a mutable returned reference, and no temporary, which Mojo
+reports as a value that may not change (`immutablePlace`). An
+`out` or `deinit` `self` takes nothing (`invalidConvention`), where Mojo takes a `deinit self` as it takes a `var self`.
 
 The left operand is not checked a second time, whatever its form: a
 place, a call, an operator or a nested test (`passLeft`). That
@@ -49,17 +59,17 @@ A `var self` gets a copy of the left
 operand on either path, even of a temporary or a transfer, since the
 left operand may be the result: a struct that is not `ImplicitlyCopyable`
 is `implicitCopy`. On a same-type test a `deinit self` takes that copy
-too, which the pin reports before anything else of the test, though the
+too, which Mojo reports before anything else of the test, though the
 model then rejects the convention; on a mixed one the model rejects the
-convention first (#361). The model moves a transfer $`p\,\hat{}` out of
-$`p` there, where the compiler, on the left of a mixed `and` or `or`,
-only borrows it and leaves $`p` initialized (#84).
+convention first. The model moves a transfer $`p\,\hat{}` out of
+$`p` there, where Mojo, on the left of a mixed `and` or `or`,
+only borrows it and leaves $`p` initialized.
 :::
 
 :::readable MojoGrimoire.Check.sameTest MojoGrimoire.Check.leftLacks MojoGrimoire.Check.leftTest MojoGrimoire.Check.copiedLate MojoGrimoire.Check.copiedValue MojoGrimoire.Check.leftConvention MojoGrimoire.Check.checkedBinaryTy (fingerprint := "182746142602684472")
-*Rule: the left operand of `and` and `or` comes first.* The compiler
+*Rule: the left operand of `and` and `or` comes first.* Mojo
 converts the left operand of `and` or `or` with `__bool__` before it
-looks at the right one (#357). Once the left operand's own expression is
+looks at the right one. Once the left operand's own expression is
 typed, a type that lacks `__bool__`, found from its form (`leftLacks`,
 `lackingTy`), is `missingMethod`, whatever the right operand holds, an
 unknown name included; an integer literal is left to checking, and so
@@ -81,12 +91,12 @@ checking it as a value copies what it gives (`copiedValue`): a place, or
 a call or a method call that returns a reference. That copy comes before its test, but
 when both operands have the same struct type and their struct's
 `__bool__` borrows `self` (`copiedLate`), or are both lists, whose
-`__bool__` does (`checkBinary`, #187): then it comes once the right
+`__bool__` does (`checkBinary`): then it comes once the right
 operand is checked, so the right operand's own errors come first, as the
 pin reports them. A `var` or `deinit` `self` takes a copy as the left
 operand is tested, which comes first. On a same-type test, an `out` or
 `deinit` `self`, which the model rejects (`invalidConvention`) where the
-pin takes a `deinit self` as a `var self` (#361), is rejected only once
+pin takes a `deinit self` as a `var self`, is rejected only once
 the right operand is checked (`leftConvention`), so that the right
 operand's errors come first; the test's other checks keep their place.
 
@@ -94,22 +104,22 @@ Once both operands are checked (`checkedBinaryTy`), the places among them
 that are read late are checked again, but for `and` and `or`, whose
 operands are read when tested; the operation then has the type that its
 operands' types give, and only then is what a literal operand reads late
-checked again (`recheckLiterals`, #282), since the compiler reports a
+checked again (`recheckLiterals`), since Mojo reports a
 misfit of the types first. The test of a struct operand on the right of
 `and` or `or` is checked there, and then a test of an $`\mathsf{Int}`
 or a list is `typeMismatch` in a program that holds a constant test
-that makes code dead (`rejectFolded`, #346).
+that makes code dead (`rejectFolded`).
 :::
 
 :::readable MojoGrimoire.Check.typedSimdLeft (fingerprint := "17334420827578291007")
 *Rule: a comparison that only the type phase converts.* A literal on the
 left of a comparison that holds an inner literal of another length than
-one where an $`\mathsf{Int}` is expected keeps the checks it had before
-#166, which find errors the compiler does not report. The compiler fails
+one where an $`\mathsf{Int}` is expected is checked without conversion,
+which finds errors Mojo does not report. Mojo fails
 SIMD's constraint of that inner literal only when it instantiates the
-call. So when the other operand is no literal, the comparison keeps no checks
-from before #166 for another reason (`keepsBefore`), and the left literal
-fits the other operand's type, with that inner literal fitting as the
-compiler types it, as off the left (`literalFits`), the type phase types
-the left literal and checks the right operand, read by reference (#96).
+call. So when the other operand is no literal, the comparison is not
+checked without conversion for another reason (`keepsBefore`), and the
+left literal
+fits the other operand's type, with that inner literal fitting as Mojo types it, as off the left (`literalFits`), the type phase types
+the left literal and checks the right operand, read by reference.
 :::

@@ -16,23 +16,50 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "5905997315442954847")
 :::
 
+The checking of expressions and of the arguments of calls.
+
+An expression is checked from left to right, as Mojo evaluates it, and the
+state follows: a transfer `p^` leaves `p` uninitialized for what comes
+after it (`MojoGrimoire.Check.Transfer`). Before a field or a method, `p^`
+borrows `p`, which must be whole and could be transferred, and cannot be
+changed through it; a method whose `self` is `var` takes it, once the
+arguments are read. A place passed as an argument is passed by its
+parameter's convention (`passPlace`), and so is a call that returns a
+reference and is a located operand (`MojoGrimoire.Check.locOf`), passed to
+a `read`, `mut` or `ref` parameter or to `len`: it is not copied, and it
+stands for its origins. The operands read late, and the places that a call
+changes, are checked as `MojoGrimoire.Check.Change` says. An argument that
+does not fit is reported as `MojoGrimoire.Check.Fit` says, which also gives
+the rules of literals, of `List[u](…)` and of its `range` argument; the
+elements of some literals are checked as `MojoGrimoire.Check.Elems` says,
+and the arguments of `range` as `MojoGrimoire.Check.Range` says. The literal accepted
+by `len` and its diagnostic order are described at `lenLiteral`. An
+operator or a call that its operands' types reject, a method that a type
+lacks, no overload that fits or a comparison that does not fit, is
+reported before they are read, as
+`MojoGrimoire.Check.Methods` and `MojoGrimoire.Check.Compare` say. The
+checks of binary operators order a comparison's misfit and the copies of
+its literals (`MojoGrimoire.Check.Binary`). The temporary expressions
+that the destruction of values adds fill and release their hidden
+variables.
+
 :::readable MojoGrimoire.Check.checkExprAs MojoGrimoire.Check.checkOperands MojoGrimoire.Check.typeArg MojoGrimoire.Check.typeArgs MojoGrimoire.Check.ownArgs MojoGrimoire.Check.literalElems MojoGrimoire.Check.lenLiteral MojoGrimoire.Check.lenFirst MojoGrimoire.Check.checkArgs MojoGrimoire.Check.checkArg MojoGrimoire.Check.checkIndices MojoGrimoire.Check.indicesOf MojoGrimoire.Check.checkIndex MojoGrimoire.Check.requireOwnOrigin MojoGrimoire.Check.typePlace (fingerprint := "14585459624474381563")
 *Rule: expressions.* An expression is checked from left to right, and has a
 type:
 
 * a literal has its type, but a string literal is rejected outside
   `print`;
-* the indices of a place are checked (`indicesOf`) as the compiler types
+* the indices of a place are checked (`indicesOf`) as Mojo types
   the place, from its variable outward: when that fails with an error of
   the type phase, the place is typed in that order first (`typePlace`),
   so that an unknown variable or field, or a type that cannot be indexed,
-  comes before an index's error (`checkIndices`, #142, #227); a place
+  comes before an index's error (`checkIndices`); a place
   through a struct's getter keeps the index's error (`throughGetter`);
 * $`p` is copied implicitly, or read by reference where its location is
   used (`usePlace`), $`p\,\hat{}` transferred, and
   $`p.\mathsf{copy}()` needs an initialized place of a copyable type,
   other than $`\mathsf{None}`, which has no `.copy()`, as
-  `rejectNoneCopy` reports before anything else (#131);
+  `rejectNoneCopy` reports before anything else;
 * $`f(e^*)` and $`p.m(e^*)` pass their arguments to the parameters of
   their signature, $`p` first, by the convention of the method's `self`,
   and have its result type; when $`f` names a struct, the call is an
@@ -42,31 +69,31 @@ type:
   whose `self` is `var` is not copied: once the arguments are checked and
   read again, $`q` is transferred. When a variable in scope has the name
   $`f` and its type has no `__call__`, the call is rejected by
-  `rejectCalledVar`, once its arguments are typed by `typeArgs` (#176).
+  `rejectCalledVar`, once its arguments are typed by `typeArgs`.
   A method call $`p.m(e^*)` takes its signature from `calledMethodSig`:
   when the receiver's type has no method $`m` but a field $`m`, it is a
-  call of that field, rejected once its arguments are typed (#196).
-  The errors of a call come in the compiler's order (`callOrder`): each
+  call of that field, rejected once its arguments are typed.
+  The errors of a call come in Mojo's order (`callOrder`): each
   argument's own expression first, typed by `ownArgs`, a literal by its
   elements, then the number of arguments, each argument's type and
   mutability, the implicit copies, and last the exclusivity of the
   arguments passed by reference.
   A call of a method callee $`S.m`, which inference makes of an operator
-  or a call on a struct (#191), passes its receiver as its
+  or a call on a struct, passes its receiver as its
   first argument; one of an in-place method needs a receiver that may
   change, once its indices are typed (`typePlace`), before anything else
   (`requireInPlace`); one of a getter that a subscript makes has its index
   typed first (`typeFirst`), as any subscript's is; and one whose struct
   lacks the method is `missingMethod`, once its arguments are typed;
 * operators have the types above, but a method that an operand's type
-  lacks is `missingMethod` (#176): found from the operands' types
+  lacks is `missingMethod`: found from the operands' types
   (`operandTy`, `binaryMisfit`, `unaryMisfit`) before they are
   read, once both are typed by `typeArg`, and else from their checked
   types. A binary operation is checked by `checkBinary`
   (`MojoGrimoire.Check.Binary`), given the checks of its operands that
   this mutual block makes. The operand of `not` and of
   $`\mathsf{truth}`, which `__bool__` borrows, is checked by reference,
-  uncopied (#187);
+  uncopied;
 * $`[e^*]_t`, with $`t` a list or an array of $`u` and $`u` a type a
   variable may have, initializes $`t`: it passes each element as to a `var`
   parameter of type $`u`, and an array must have as many elements as its
@@ -75,43 +102,41 @@ type:
   its first element, whose other elements must have that type. Once
   every element is evaluated, the first element is read again from its
   place, or, for a subscript that Mojo reads late, from its getter's
-  arguments, since the getter is called only then (`firstElemLocs`,
-  #191); so an element after it that moves that place is caught. When
+  arguments, since the getter is called only then (`firstElemLocs`); so an element after it that moves that place is caught. When
   the literal's check fails in the type phase, its elements' own
-  expressions are typed first, at any depth (`ownArgs`, `typedFirst`,
-  #133, #96 part 11), so an element's own error comes before the literal's
-  element type, as the compiler does; then its elements that are literals
+  expressions are typed first, at any depth (`ownArgs`, `typedFirst`), so an element's own error comes before the literal's
+  element type, as Mojo does; then its elements that are literals
   with no type expected are built in order (`literalElems`): an empty one
   has no type, and one with elements is checked in full, its copies
   included. The copy of any other element comes after the literal's
   misfit (`copyLast`);
 * $`[e]_{\mathsf{Int}}` has the type of $`e`, which must be an
-  $`\mathsf{Int}` (#103). Passed to a parameter, a literal whose type is
+  $`\mathsf{Int}`. Passed to a parameter, a literal whose type is
   not a list or an array is checked as a value, as is any literal
   passed to an initializer;
 * $`[e^*]_{\mathsf{Int}}` of any other length, converted, is rejected by
-  `rejectIntLiteral` (#153, #154), its elements typed and read as the
+  `rejectIntLiteral`, its elements typed and read as the
   section on the elements of literals says (`rejectIntElems`), a place
   typed by `typePlace`. Passed to a parameter, it is rejected by the
   call's fit;
 * $`\mathsf{List}[u](e)` with one argument copies the elements of a list
-  or an array (#103). First, a $`u` in which a variable hides a name is
-  `valueAsType` (`rejectHidden`, #193), with any number of arguments. Its argument is passed by `ref`, as `len` takes its
+  or an array. First, a $`u` in which a variable hides a name is
+  `valueAsType` (`rejectHidden`), with any number of arguments. Its argument is passed by `ref`, as `len` takes its
   list: a place is located, its type must fit by `iterableFits`, and then
   it must be initialized; a call that returns a reference and is a
   located operand is passed as a location, and any other expression is
   checked as a value, whose type must fit. A string fits no initializer.
   A literal with no type expected is checked as the section on the
   elements of literals says (`checkIterableElems`), and typed by
-  `iterableLiteralTy`: the compiler infers its type while it looks for an
+  `iterableLiteralTy`: Mojo infers its type while it looks for an
   initializer, so a literal with no elements, or elements of different
   types, also inside a nested literal, fit none. A place passed so that
   may be changed, by the rule of `changedArgs` for a `ref` parameter, is
   recorded as changed. The expression is a $`\mathsf{List}[u]`;
 * $`\mathsf{List}[u](\mathsf{range}(e^*))`, when the program declares no
   function or struct `range` and no variable in scope is named `range`, is
-  the standard library's range (#121), whose one to three arguments are
-  checked in the compiler's order of passes, as `rangeList` says; a
+  the standard library's range, whose one to three arguments are
+  checked in Mojo's order of passes, as `rangeList` says; a
   function of the program named `range` is typed as any other. First every
   argument is typed, as the section on the arguments of `range` says
   (`typeRangeArgs`), and an unknown name or a misfit of a call inside any
@@ -119,8 +144,8 @@ type:
   string or a call of `range` (`holdsStrOrRange`) is typed only in its
   other parts, by `typeArg`, in the type phase, and a call is typed by
   reference, which leaves out only the copy of the value it returns a
-  reference to: the compiler reports that copy after the misfit, and the
-  copies inside the call before it (#363). Then the call is `noMatchingInit` $`\mathsf{List}[u]`:
+  reference to: Mojo reports that copy after the misfit, and the
+  copies inside the call before it. Then the call is `noMatchingInit` $`\mathsf{List}[u]`:
   when an argument is not an $`\mathsf{Int}`, holds a string or a
   `range`, or is an open literal other than one of $`\mathsf{Int}`s at
   any depth; when the first argument is an empty literal, or one whose
@@ -130,11 +155,11 @@ type:
   (`readRangeArgs`). The first use of an uninitialized or invalidated value comes
   first, also among the places read late; then such a literal of
   $`\mathsf{Int}`s, or an empty one, or one of the wrong length nested in
-  an argument, is `noMatchingInit`, as the compiler
+  an argument, is `noMatchingInit`, as Mojo
   fails only when it instantiates the call; then a constant index out of
   range. `range` anywhere else is an unknown function, unless a variable
-  hides it: a range is not a value of its own, and the driver finds such
-  a program outside the subset first (#180);
+  hides it: a range is not a value of its own, and such a program is
+  outside the subset;
 * $`\mathsf{List}[u](e^+)` with more than one argument checks each
   argument on its own, locating a place without reading it, and is then
   rejected as `noMatchingInit` $`\mathsf{List}[u]`: no initializer of
@@ -146,9 +171,8 @@ type:
   argument, or a call that returns a reference that is a located
   operand, is read, not copied. A $`\mathsf{Bool}`, `None` or a struct,
   or another number of arguments, fits no overload of `len`:
-  `noMatchingInit`, found by `lenCall` before any argument is read
-  (#190). A literal argument has the type that inference gives it
-  (`inferLenLiteral`, #341), the array it initializes, so a misfit inside it
+  `noMatchingInit`, found by `lenCall` before any argument is read. A literal argument has the type that inference gives it
+  (`inferLenLiteral`), the array it initializes, so a misfit inside it
   is `noMatchingInit`, reported after its elements' own errors and before
   its copies (`copyLast`). It is checked by `lenLiteral` as a literal with
   no type expected is: its first element on its own, by this rule when it
@@ -156,14 +180,14 @@ type:
   element's type. One with no type, empty or whose first element
   is, at any depth (`emptyFirst`), is `noMatchingInit` once its elements
   are typed;
-* $`\mathsf{drops}(e; p^*; q^*; r^*)`, which only elaboration inserts, after
+* $`\mathsf{drops}(e; p^*; q^*; r^*)`, which only the destruction of values adds, after
   checking, has the type of $`e`. Its hidden temporary cells are released
   as specified at `endTemps` and `checkBinaryTemps`. A `temp` expression
-  initializes its named cell with the checked value (`checkTemp`, #38).
+  initializes its named cell with the checked value (`checkTemp`).
 
 In the instantiation phase, each call of a function, an initializer or a
 method that the program declares is recorded once its arguments are
-checked (`instCall`), for the order of the bodies that the compiler
+checked (`instCall`), for the order of the bodies that Mojo
 instantiates.
 
 The place operands of a call, a method call, a binary operator other
@@ -172,24 +196,24 @@ operand among them that is a call that returns a reference and is a
 located operand, are checked again once every operand is, by
 `recheckLocs`; then the call records what it changes.
 A place through the element of an $`\mathsf{Int}` passed `mut` or `ref`
-is rejected by `rejectIntElemArg`, once its indices are checked (#222).
+is rejected by `rejectIntElemArg`, once its indices are checked.
 Every index in a place is checked first, and must be an $`\mathsf{Int}`:
 an index of a list or an array is an argument of `__getitem__`, which has
 several overloads, so that a misfit is
-`noMatchingMethod` (`checkIndex`, #169), and one of an $`\mathsf{Int}` a
+`noMatchingMethod` (`checkIndex`), and one of an $`\mathsf{Int}` a
 type mismatch. An index that is a place, a list literal or a string
 literal is checked by `checkArg`; any other is checked in full, its implicit copies included,
 before its misfit, and only the copy of the value that a call returns a
-reference to comes after it (`resultCopyLast`, #356);
+reference to comes after it (`resultCopyLast`);
 a constant index may not be negative, nor, into an array of $`n`
-elements, $`n` or more, nor, into an $`\mathsf{Int}`, 1 or more (#127). Mojo locates $`q` in $`q[i]` before it
+elements, $`n` or more, nor, into an $`\mathsf{Int}`, 1 or more. Mojo locates $`q` in $`q[i]` before it
 evaluates $`i`, so $`i` may not invalidate $`q`, and then subscripts
-$`q`, which changes an array that may change (`subscript`, #282). Each $`q\,\hat{}` in a
+$`q`, which changes an array that may change (`subscript`). Each $`q\,\hat{}` in a
 place needs $`q` whole, as `p^` would, and a value that $`q\,\hat{}`
 could transfer, by the conditions above.
 Before that, $`p\,\hat{}` and each $`q\,\hat{}` in a place is rejected
 when the value has no origin of its own, as $`\mathsf{transferFromElement}`,
-once the place is typed as the compiler types it (#119): from its
+once the place is typed as Mojo types it: from its
 variable outward, each field, each indexed place before its index,
 each index as an
 $`\mathsf{Int}`, checked as an expression, whose own errors come first but for the later ones, and
@@ -207,7 +231,7 @@ The arguments of a call are checked in order against the parameters, each
 by `checkArg`, after the exclusivity rule; a string literal fits no
 overload, and a literal with no type that is or holds an empty literal
 (`holdsEmpty`) fits no parameter but a list or an array: once its
-elements are typed, the call's fit reports a type mismatch (#341). A place is
+elements are typed, the call's fit reports a type mismatch. A place is
 passed by `passPlace`; a call that returns a
 reference and is a located operand, passed to a `read`, `mut` or `ref`
 parameter, as a location, which must be mutable for `mut`, or the call is
@@ -215,25 +239,24 @@ $`\mathsf{immutablePlace}`, named by its first origin; and any other
 expression by its type, which must be the parameter's, a misfit coming
 before the implicit copy of what a call returns a reference to, and
 after every other error of the expression, its other copies included
-(`resultCopyLast`, #363). A `mut` parameter
+(`resultCopyLast`). A `mut` parameter
 needs a place or such a call; any other argument, $`q\,\hat{}` included,
-is a temporary that cannot change, $`\mathsf{immutablePlace}`, as the
-compiler reports it (#81), or a subscript read late $`\mathsf{notAList}`
-(`notPlaceError`, #198), with two exceptions: a $`q` with no origin of its own is
+is a temporary that cannot change, $`\mathsf{immutablePlace}`, as Mojo reports it, or a subscript read late $`\mathsf{notAList}`
+(`notPlaceError`), with two exceptions: a $`q` with no origin of its own is
 $`\mathsf{transferFromElement}`, as above, and any other $`q`, once it
 has a type, whose variable is a `read` or `ref` parameter is
-$`\mathsf{transferFromBorrowed}`, as the compiler reports them.
+$`\mathsf{transferFromBorrowed}`, as Mojo reports them.
 The numbers of arguments and parameters must be equal. A literal of an
 expected type passed to a function or a method is converted to the
 parameter's type, and one that does not fit, or holds such a literal, is a
-type mismatch, as the compiler reports it. A literal passed to a parameter is
+type mismatch, as Mojo reports it. A literal passed to a parameter is
 read late, as a literal operand is, so what its elements read is checked
 again with the other operands, once the call's arguments are
-(`recheckArgs`, #282), and a literal among the elements of a literal reads
+(`recheckArgs`), and a literal among the elements of a literal reads
 only what the rule of `nestedLocs` gives;
 so is a literal
 $`[e]_{\mathsf{Int}}` passed `mut` or `ref`, a value read as the operand
-$`e` would be (#103).
+$`e` would be.
 Checking the arguments gives the mark of each.
 A constant index that is negative or past the last element is a check
 of the instantiation phase, which the other phases skip: into an array
