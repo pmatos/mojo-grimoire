@@ -69,9 +69,20 @@ ADRs. Those stay in `lean/` and `docs/adrs/`. The hidden Lean under each
 block is the Lean itself, doc comments included, and is not held to these
 rules.
 
+The build checks these rules with a plain search, which the human asked
+for on 2026-12-03, to be refined if it gets in the way
+(`MojoSpecSite/Prose.lean`). In the prose of `MojoSpec.lean` and of each
+readable document, outside code, directives and metadata, it fails on a
+word that names the software or the compiler (`softwareWords`), on an
+issue number such as `#12` and on an ADR citation. It skips the three
+places that may name the compiler: the introduction before the first
+chapter, the chapter on the reference version, and Appendix A with the
+chapters it includes.
+
 The prose of the sections written before 2026-12-03 is being brought under
-these rules one chapter at a time; until then, some of it still speaks of
-the software.
+these rules one chapter at a time. Until then, the readable documents not
+yet rewritten are listed in `proseNotYetRewritten`, which the check skips;
+the PR that rewrites one removes it from the list.
 
 ## Appendix A
 
