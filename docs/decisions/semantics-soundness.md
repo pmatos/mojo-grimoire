@@ -121,6 +121,17 @@ the entire explicit program to preserving its selected body validations
 (`ValidationPreservation.checkElaborated_of_bodies`, #38). Preservation
 of arbitrary individual bodies remains to be proved.
 
+For accepted source, every temporary-origin declaration generated immediately
+before a statement succeeds in the explicit program’s declaration environment
+(`TempPrefixPreservation.checkedSource_prefix`). The starting counter and
+all higher numbers must be fresh in the current scope. This holds at entry
+with ordinary source parameters. The exact resulting state contains the new
+blank cells, the remaining counter is still fresh, and checking the full
+sequence reduces to checking the single rewritten statement there. The result
+covers temporary naming for every constructor, including conditionals and
+loops. Acceptance of that rewritten statement and any later last-use drops
+remain part of the general body proof (#38).
+
 The first part of #32 defines the scalar grammar and proves the empty
 main case of the statement. In a frame that agrees with the checker, the
 evaluator reads a live initialized scalar variable at its checked type or

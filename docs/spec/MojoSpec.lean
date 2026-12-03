@@ -152,6 +152,10 @@ compared with the compiler's diagnostics.
 {includeReadable "." MojoGrimoire.Check.ElaborationFoldedBodies "Validation of folded conditions" MojoSpec.Check.ElaborationFoldedBodies (level := 2)}
 
 {includeReadable "." MojoGrimoire.Check.ElaborationValidation "From valid bodies to a valid explicit program" MojoSpec.Check.ElaborationValidation (level := 2)}
+{includeReadable "." MojoGrimoire.Check.ElaborationSignatureValidity "Parameter types in accepted programs" MojoSpec.Check.ElaborationSignatureValidity (level := 2)}
+{includeReadable "." MojoGrimoire.Check.ElaborationOriginTypes "Parameter types of reference-returning calls" MojoSpec.Check.ElaborationOriginTypes (level := 2)}
+{includeReadable "." MojoGrimoire.Check.ElaborationTempAllocation "Numbering temporary reference origins" MojoSpec.Check.ElaborationTempAllocation (level := 2)}
+{includeReadable "." MojoGrimoire.Check.ElaborationTempPrefix "Checking generated temporary declarations" MojoSpec.Check.ElaborationTempPrefix (level := 2)}
 
 {includeReadable "." MojoGrimoire.Check.ElaborationFold "Constant conditions after elaboration" MojoSpec.Check.ElaborationFold (level := 2)}
 
