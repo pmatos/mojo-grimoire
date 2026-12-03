@@ -158,6 +158,16 @@ with the compiler.
 
 {includeReadable "." MojoGrimoire.Interp.Run "Running a program" MojoSpec.Interp.Run (level := 2)}
 
+# Soundness
+
+{includeReadable "." MojoGrimoire.Soundness.Statement "The statement" MojoSpec.Soundness.Statement (level := 2)}
+
+{includeReadable "." MojoGrimoire.Soundness.Frame "The checker and the store" MojoSpec.Soundness.Frame (level := 2)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarOperators "Scalar operators" MojoSpec.Soundness.ScalarOperators (level := 2)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarRead "Scalar reads" MojoSpec.Soundness.ScalarRead (level := 2)}
+
 # The parser
 
 The parser reads the text of a `.mojo` file into a program of the core
