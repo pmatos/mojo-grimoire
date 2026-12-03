@@ -3,12 +3,17 @@ open Lake DSL
 
 /-
 The Lean model of Mojo: the semantics, its tests, and the check that every
-declaration is trusted. It has no dependencies (ADR-2026-11-15-1905). Build it
+declaration is trusted. Its one dependency is Plausible (ADR-2026-11-15-1905). Build it
 with `scripts/build-lean.sh`, which applies the build's guards. Module and
 declaration docs are written in Verso markup, so that the spec document in
 `docs/spec/` renders them (ADR-2026-11-15-2030). TOML cannot set both doc
 options below, because one name extends the other.
 -/
+/-- Lean's QuickCheck, for the generators of programs and the property
+tests: the one dependency, at the tag of the pinned Lean release
+(ADR-2026-11-15-1905, ruled on 2026-11-26 in #294). -/
+require plausible from git "https://github.com/leanprover-community/plausible" @ "v4.36.0"
+
 package «mojo-grimoire» where
   leanOptions := #[
     ⟨`autoImplicit, false⟩,
@@ -20,8 +25,9 @@ package «mojo-grimoire» where
 @[default_target]
 lean_lib MojoGrimoire
 
-/-- The interpreter as a command: `mojo-grimoire FILE.mojo` runs a file. It
-is a default target, so every build links it. -/
+/-- The interpreter as a command: `mojo-grimoire FILE.mojo` runs a file, and
+`mojo-grimoire generate …` and `mojo-grimoire shrink …` run the generator
+(#500). It is a default target, so every build links it. -/
 @[default_target]
 lean_exe «mojo-grimoire» where
   root := `MojoGrimoireCli
@@ -33,6 +39,25 @@ lean_lib MojoGrimoireCli
 /-- The Lean tests: building them runs their checks. -/
 @[default_target]
 lean_lib MojoGrimoireTest
+
+/-- The programs of the suite and the sweep, `../tests`, which
+`MojoGrimoireSuite` reads from the disk. Lake traces their text, so that
+adding or changing one reruns its checks. -/
+input_dir suitePrograms where
+  path := "../tests"
+  text := true
+  filter := .extension "mojo"
+
+/-- The checks that read the programs of `tests/`: the printer's round trip
+(#499). A library of its own, so that only its one module reruns when a
+program changes. -/
+@[default_target]
+lean_lib MojoGrimoireSuite where
+  needs := #[`@/suitePrograms]
+
+/-- The generators of Mojo programs (#493), on Plausible. -/
+@[default_target]
+lean_lib MojoGrimoireGen
 
 /-- The paths of the package's `.lean` files, outside hidden directories such
 as `.lake`, sorted, one per line. `#check_axioms` in `MojoGrimoireCheck` reads

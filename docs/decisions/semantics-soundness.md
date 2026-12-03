@@ -29,7 +29,10 @@ The shared input is `Core.SourceProgram`. Its grammar includes inferred
 and desugared expressions, earlier initializers retained for checking, and
 core programs built by hand. It excludes explicit ownership operations
 and names reserved for their hidden cells at every depth. Its membership
-depends only on syntax. `Elab.elaborateSource` produces an
+depends only on syntax. A struct declaration name uses the same non-keyword
+identifier rule as the text parser. Hidden type uses marked with `$` remain
+in the grammar, but a hand-built declaration cannot introduce a struct under
+that marker. `Elab.elaborateSource` produces an
 `ElaboratedProgram`. Erasing that result recovers the exact original
 source (`stripProgram_elaborateSource`, #38). The checked interpreter and
 the typed source entry `Check.checkSource` reuse this single elaboration
@@ -55,6 +58,11 @@ no storage of its own, so its empty held-parts list says nothing about
 whether its target is initialized. Each owned local has a separate root
 cell in the store, so a scalar assignment updates its own cell.
 The continuation's live parts matter because elaboration destroys an
-owned value after its last use. The proofs of expression evaluation,
+owned value after its last use. For a scalar main whose locals require no destruction, elaboration
+preserves the entire syntax, including both branches and every loop body
+(`elabProgram_scalar`). Its first pass introduces no temporary origin.
+The remaining slot condition concerns names reserved for compiler-generated
+temporaries, which can own a slot even at scalar type.
+The proofs of expression evaluation,
 statement and block preservation, and soundness for all scalar programs
 continue in #32.

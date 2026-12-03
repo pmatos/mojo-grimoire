@@ -45,6 +45,7 @@ import MojoGrimoire.Interp.Args
 import MojoGrimoire.Interp.Eval
 import MojoGrimoire.Interp.Run
 import MojoGrimoire.Parse.Lexer
+import MojoGrimoire.Parse.Monad
 import MojoGrimoire.Parse.Parser
 import MojoGrimoire.Parse.Expr
 import MojoGrimoire.Parse.Stmt
@@ -55,4 +56,5 @@ import MojoGrimoire.Parse.Compared
 import MojoGrimoire.Parse.InferExpr
 import MojoGrimoire.Parse.Infer
 import MojoGrimoire.Parse.Subset
+import MojoGrimoire.Print.Source
 import MojoGrimoire.Driver.Main
