@@ -8,6 +8,12 @@ import MojoGrimoire.Check.ElaborationEntry
 import MojoGrimoire.Check.ElaborationFunctionExit
 import MojoGrimoire.Check.ElaborationEmptyBody
 import MojoGrimoire.Check.ElaborationPassBody
+import MojoGrimoire.Check.ElaborationDecl
+import MojoGrimoire.Check.ElaborationBodies
+import MojoGrimoire.Check.ElaborationTypes
+import MojoGrimoire.Check.ElaborationFlow
+import MojoGrimoire.Check.ElaborationFoldedBodies
+import MojoGrimoire.Check.ElaborationValidation
 import MojoGrimoire.Reference
 import MojoGrimoire.Core.Types
 import MojoGrimoire.Core.Syntax
