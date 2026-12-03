@@ -10,14 +10,16 @@ open MojoSpecSite
 :::moduleDocs (fingerprint := "17965723726534988052")
 :::
 
+Each local declaration allocates a fresh scalar root. Assignment reuses an existing root.
+
 :::readable MojoGrimoire.Soundness.scalarLocal MojoGrimoire.Soundness.ScalarCell.initial MojoGrimoire.Soundness.ScalarCell.blank MojoGrimoire.Soundness.blankScalar (fingerprint := "8636621087278803466")
-An owned declaration with an initializer is definitely full. A scalar declaration without one starts with a blank. The interpreter constructs the blank at every fuel setting where the operation completes.
+A declaration with an initializer introduces a definitely full cell. A scalar declaration without an initializer creates a blank when evaluation completes.
 :::
 
 :::readable MojoGrimoire.Soundness.allocRoot MojoGrimoire.Soundness.declareSlot MojoGrimoire.Soundness.ScalarFrame.eval MojoGrimoire.Soundness.execScalarDecl (fingerprint := "3155379955892316452")
-The interpreter allocates a fresh root for a local. When present, a typed initializer is evaluated in the old frame before allocation. The resulting environment extends the old one by exactly the declared binding.
+An initializer is evaluated in the previous scope. Successful allocation extends that scope by exactly the declared binding and assigns the new local a fresh root.
 :::
 
 :::readable MojoGrimoire.Soundness.assignVariable MojoGrimoire.Soundness.ScalarCell.nonempty MojoGrimoire.Soundness.execScalarAssign (fingerprint := "12456855815616222442")
-An assignment evaluates its right side and locates the target by name. It stores the new value and destroys the old value if present. A nonempty scalar is complete even after conditional initialization. The updated checker frame agrees with the resulting store.
+Assignment evaluates the right side, locates the target by name, stores the new value and destroys the old value if present. A nonempty scalar is complete even after conditional initialization. The resulting store agrees with the updated initialization facts.
 :::

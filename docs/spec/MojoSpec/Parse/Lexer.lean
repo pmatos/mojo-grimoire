@@ -11,10 +11,19 @@ The readable blocks of the section that renders `MojoGrimoire.Parse.Lexer`
 pins their fingerprint; the build fails when the Lean changes under it.
 -/
 
-#doc (Manual) "The lexer: readable blocks" =>
+#doc (Manual) "Lexical structure: readable blocks" =>
 
 :::moduleDocs (fingerprint := "2211775908552720783")
 :::
+
+The text of a program, a `.mojo` file, is a sequence of tokens.
+
+Mojo, like Python, marks blocks by indentation. The end of each logical
+line is the token `newline`, and a change of indentation is `indent` or
+`dedent`, so that the grammar sees blocks as brackets. A line that is
+empty or holds only a comment does not count. Inside parentheses or square
+brackets, a line break does not end the line. A comment runs from `#` to
+the end of the line.
 
 :::readable MojoGrimoire.Parse.Tok MojoGrimoire.Parse.Token MojoGrimoire.Parse.SyntaxError (fingerprint := "12871311785592106213")
 *Definition: tokens and syntax errors.*
@@ -31,8 +40,8 @@ $$`\begin{array}{lcl}
 
 A token is a name or keyword, a natural-number literal, a string literal,
 a symbol, the end of a logical line, or a change of indentation. Each token
-carries the line it starts on, counted from 1. A syntax error, from the
-lexer or the parser, gives a line and a message.
+carries the line it starts on, counted from 1. A syntax error, in the
+tokens or in the grammar, gives a line and a message.
 :::
 
 :::readable MojoGrimoire.Parse.symbols MojoGrimoire.Parse.isNameStart MojoGrimoire.Parse.isNameChar (fingerprint := "961679266447367512")
@@ -47,20 +56,20 @@ digits and `_`.
 to right. Blanks are skipped and `#` ends the line. Digits make an integer
 literal, and a name start makes a name. `"""…"""` is a docstring, which
 must close on its line, and `"…"` a string literal. Anything else is the
-longest symbol that matches, or an error. The lexer counts open
-parentheses and square brackets, the bracket depth, across lines. Each step
-reads at least one character, so the length of the line is enough fuel.
+longest symbol that matches, or an error. Open parentheses and square
+brackets are counted across lines: the bracket depth. Each step reads at
+least one character, so the length of the line bounds the steps.
 :::
 
 :::readable MojoGrimoire.Parse.indentation MojoGrimoire.Parse.isBlank (fingerprint := "3986675793349799579")
 *Definition: indentation and blank lines.* A line's indentation is its
 number of leading spaces. A line that is empty, or holds only blanks and a
-comment, is blank, and the lexer skips it.
+comment, is blank, and holds no token.
 :::
 
 :::readable MojoGrimoire.Parse.lexLines MojoGrimoire.Parse.lex (fingerprint := "18025934526813102547")
-*Definition: layout.* The lexer keeps a stack of the indentations of the
-enclosing blocks, starting with $`[0]`. A line deeper than the top of the
+*Definition: layout.* The layout of the text is a stack of the
+indentations of the enclosing blocks, starting with $`[0]`. A line deeper than the top of the
 stack pushes it and starts with $`\mathsf{indent}`; a shallower line pops
 every deeper indentation, with one $`\mathsf{dedent}` each, and must land on
 one that is on the stack. A logical line ends with $`\mathsf{newline}`,

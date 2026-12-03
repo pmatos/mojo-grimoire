@@ -10,10 +10,12 @@ open MojoSpecSite
 :::moduleDocs (fingerprint := "15887178655088548106")
 :::
 
+A variable definitely initialized on entering a scalar loop must remain initialized after an iteration.
+
 :::readable MojoGrimoire.Soundness.ScalarLoopCheck.visit MojoGrimoire.Soundness.ScalarLoopCheck.fullOfNoFresh MojoGrimoire.Soundness.ScalarLoopCheck.visit_ok (fingerprint := "6526915201092745432")
-The checker visits pairs of locals from before and after the body. If the check succeeds, no previously initialized root has acquired a new uninitialized part. This visit preserves the checker state.
+Compare each variable before the body with its binding after the body. The backedge is valid only if an initialized root gains no new uninitialized part. This comparison preserves the validation state.
 :::
 
 :::readable MojoGrimoire.Soundness.checkedLoopFull (fingerprint := "10347684425950275653")
-For a live body in the flow phase, the executable loop check guarantees that every incoming root known to be initialized is still initialized at the end of the body.
+For a reachable body that passes flow validation, every incoming root known to be initialized is still initialized at the end of the body.
 :::
