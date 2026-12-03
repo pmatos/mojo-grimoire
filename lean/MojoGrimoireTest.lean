@@ -1,3 +1,5 @@
+import MojoGrimoireTest.Check.Ownership
+import MojoGrimoire.Check.Ownership
 import MojoGrimoire.Check.Elaboration
 import MojoGrimoire.Check.ElaborationDecl
 import MojoGrimoire.Check.ElaborationBodies
@@ -13,7 +15,12 @@ import MojoGrimoire.Soundness.ScalarRead
 import MojoGrimoire.Soundness.Frame
 import MojoGrimoire.Soundness.Statement
 import MojoGrimoire.Soundness.ScalarOperators
+import MojoGrimoire.Soundness.ScalarElab
+import MojoGrimoire.Soundness.ScalarCheck
+import MojoGrimoire.Soundness.ScalarTyping
 import MojoGrimoire
+import MojoGrimoireSuite
+import MojoGrimoireGen
 import MojoGrimoire.Check.Resolve
 import MojoGrimoireTest.Axioms
 import MojoGrimoireTest.AxiomsGuard
@@ -34,6 +41,13 @@ import MojoGrimoireTest.Check.LeftOperand
 import MojoGrimoireTest.Interp.CallDepth
 import MojoGrimoireTest.Interp.Run
 import MojoGrimoireTest.Parse.Programs
+import MojoGrimoireTest.Print.Source
+import MojoGrimoireTest.Gen.Reference
+import MojoGrimoireTest.Gen.Scalar
+import MojoGrimoireTest.Gen.Shrink
+import MojoGrimoireTest.Gen.Full
+import MojoGrimoireTest.Gen.Reject
+import MojoGrimoireTest.Gen.Variants
 import MojoGrimoireTest.Parse.ArrayCompare
 import MojoGrimoireTest.Parse.ListCompare
 import MojoGrimoireTest.Parse.LiteralCompare

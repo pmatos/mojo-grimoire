@@ -16,8 +16,25 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "15203520826846548402")
 :::
 
+The uses, moves and liveness that destroying values as soon as possible needs.
+
+Mojo destroys each value as soon as possible: right after its last use.
+The destruction of values finds those points with a liveness analysis that runs backwards
+through each block. The unit it tracks is a slot: a variable, except in a
+`__deinit__`, where each field of `self` is a slot of its own, since Mojo
+destroys the fields of a value being destroyed one by one, each after its
+own last use. A reference bound with `ref` is no slot: a use of it is a use
+of every slot it may point into. A `mut` parameter is live at every exit,
+since the caller reads it.
+
+Validation forbids a declaration that hides a variable in scope, so a name
+denotes one variable within its lexical scope. The slots that die after a
+simple statement follow from the slots it uses, moves and defines (`dying`).
+The destruction of values drops struct values, lists and arrays of them (`needsDrop`),
+and hidden slots that must live as long as a reference into them.
+
 :::readable MojoGrimoire.Elab.Slots MojoGrimoire.Elab.Slots.of MojoGrimoire.Elab.Slots.isSlot (fingerprint := "11090298367741844362")
-*Definition: slots.* A slot is what elaboration destroys on its own. It is
+*Definition: slots.* A slot is what the destruction of values destroys on its own. It is
 a variable, except in `__deinit__`, where each field $`f` of `self` is
 the slot $`\mathit{self}.f`. A use of a place touches the slot of its
 variable, through any $`p\,\hat{}` on the way; in `__deinit__`, a use of $`\mathit{self}.f.\ldots` touches
@@ -28,12 +45,12 @@ field of `self` there. A
 reference is no slot: a use of it touches every slot it may point into, so
 that their values live as long as it is used. The `mut` parameters whose
 values are dropped, `self` among them, are kept: the caller reads them once
-the function returns (#251).
+the function returns.
 :::
 
 :::readable MojoGrimoire.Elab.diff (fingerprint := "9653185907753345644")
 *Definition: sets of slots.* Sets of slots are lists without repeats, kept
-in the order they are found. Their union $`A \cup B` is the checker's;
+in the order they are found. Their union $`A \cup B` is validation's;
 $`A \setminus B` keeps the slots of $`A` not in $`B`.
 :::
 
@@ -54,7 +71,7 @@ same walk finds the slots from which only a part was transferred. An ASAP
 drop of such a slot must check whether the last live field moved away.
 Moves inside index expressions
 count too. A method that takes `var self` on $`p\,\hat{}` consumes $`p`,
-which the expression alone does not show: elaboration finds it with the
+which the expression alone does not show: the destruction of values finds it with the
 method's signature.
 :::
 
@@ -86,8 +103,7 @@ program can observe.
 
 :::readable MojoGrimoire.Elab.drops (fingerprint := "2433257112413743789")
 *Definition: drops.* The `drop` statements for a set of slots, in the
-order of the slots the function owns, which is the order in which the
-compiler destroys values that die at once: its `var` parameters, then its
+order of the slots the function owns, which is the order in which Mojo destroys values that die at once: its `var` parameters, then its
 local variables, each the last declared first; in `__deinit__`, the fields
 of `self` in their order. A slot the function does not own, such as a
 borrowed parameter, is never dropped. A guard selects the slots that

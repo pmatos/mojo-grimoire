@@ -13,15 +13,58 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Binary operations: readable blocks" =>
 
-:::moduleDocs (fingerprint := "11807973045873164360")
+:::moduleDocs (fingerprint := "9648980484747230689")
 :::
 
-:::readable MojoGrimoire.Check.checkLogicTemps MojoGrimoire.Check.checkBinaryTemps (fingerprint := "3572062550846630101")
-*Rule: temporary cells in logical operands.* The short branch releases
+The checking of a binary operation, for `MojoGrimoire.Check.checkExprAs`,
+which passes the checks of its operands.
+
+A binary operation's misfit, found from its operands' forms, is reported
+before they are read (`operandMisfit`), once they are typed; then its left
+operand is checked, and its right one, as an argument of the operator's
+method when it is one (`rightParamOf`), each read by reference where a
+comparison takes it so (`byRef`), and the operation is typed
+(`checkedBinaryTy`). The left operand of `and` and `or` is converted
+with `__bool__` before the right operand is looked at, as Mojo
+converts it: a type that lacks `__bool__`, found from the left
+operand's form once it is typed, a literal checked in full, and then its
+test (`leftTest`), also before the right operand's missing `__bool__`.
+The left operand is read by reference, and copied before its test as
+checking it as a value would copy it (`copiedValue`). When both operands have the same struct type
+(`sameTest`), the operator gives the one that decides, and the left one,
+unless its `__bool__` takes a `var` or `deinit` `self`, is copied only
+once the right one is checked, after the right one's own errors
+(`copiedLate`), and so is a list on the left of `and` or `or` beside a
+list, which inference leaves untested; a `__bool__` of the wrong
+number of operands comes before that copy. A right operand of another operator that is a call that
+returns a reference, and that the operator does not take by reference,
+is copied once the operation is typed, as an argument's result is: its
+misfit comes first. So are the places that a literal on the right
+of such an operator copies, which Mojo converts to the type the
+operator expects, and the copy of the left operand beside it, unless
+the literal fits the left operand's type (`operandFit`): once the
+literal's own expressions are typed (`typeB`), the operation's misfit
+comes first. `+` and `*` read a list on their left by reference
+(`readsSelf`), and `+` takes the list on its right by `var`, so
+its copy comes first, before a misfit, and so do the places that a
+literal on its right copies, unless the literal does not fit the list's
+type, which `+` converts it to (`literalFits`): then the misfit comes
+first. In the type
+phase, a comparison that only that phase converts types its operands
+alone (`typedSimdLeft`). A literal on the left
+of a comparison that holds a place whose value is not implicitly copyable
+is built once both operands' own expressions are typed, as Mojo
+builds it (`heldLeft`): one that the comparison does not convert, or that
+does not fit, is checked in full before the misfit, so that its own
+errors, its copies among them, come first. A `Bool` compared with a literal
+whose first element is an `Int`, a list, an array, a struct or `None` is a type mismatch,
+before the literal's elements are built (`boolRhsMisfit`).
+
+:::readable MojoGrimoire.Check.checkLogicTemps MojoGrimoire.Check.checkBinaryTemps (fingerprint := "13315021262380343976")
+*Rule: lifetimes in logical operands.* The short branch releases
 the cells due there, except any the skipped right operand would fill.
 The branch that evaluates the right operand releases the cells due before
-it and checks the right operand's own cleanups. A hidden cell may still
-hold a value after the operation if it does on either path. A literal
+it and checks the right operand's own cleanups. After the branches join, a temporary cell or source slot that may have ended on one branch is possibly uninitialized. A literal
 left Boolean selects its known exit state. This also applies when the
 logical operator has no cleanup of its own. For an
 ordinary binary operation the cleanups follow its operands.
@@ -34,23 +77,23 @@ comparison that holds a place whose value is not implicitly copyable
 literal when it fits it (`operandFit`), and is built on its own, and
 checked in full before the comparison's misfit, when the right operand
 is a literal too, but `List[u]()`, or has a known type that the literal
-is not converted to or does not fit. Either way the compiler first
+is not converted to or does not fit. Either way Mojo first
 types both operands' own expressions, then builds the literal, so its
 copies come after an error in the right operand and before the
-comparison's misfit (#338). A fit that is not known, and a right
-operand whose type is not known, leave the comparison to the checks it
-had before #166.
+comparison's misfit. A fit that is not known, and a right
+operand whose type is not known, leave the comparison to the checks
+without conversion.
 :::
 
 :::readable MojoGrimoire.Check.readsSelf (fingerprint := "8181869315778693560")
 *Rule: a list on the left of `+` and `*`.* `List`'s `__add__` and
 `__mul__` take a `read` `self`, so a list on the left of `+` or `*` is
-read by reference, uncopied (#188), as the pin builds `ys + ys.copy()`
+read by reference, uncopied, as Mojo builds `ys + ys.copy()`
 and `ys * 2`; the right operand of `ys + ys` is still copied, and since
 `__add__` takes it by `var`, its copy comes before a misfit:
-`xs + sameL(ys)` and `rl + [ys]` are `implicitCopy` (#363). A literal
+`xs + sameL(ys)` and `rl + [ys]` are `implicitCopy`. A literal
 that does not fit the list's type (`literalFits`) is the misfit first:
-`y + [y]`, with `y: List[Int]`, is `typeMismatch` (#391).
+`y + [y]`, with `y: List[Int]`, is `typeMismatch`.
 :::
 
 :::readable MojoGrimoire.Check.boolRhsMisfit (fingerprint := "5619232466574569745")
@@ -58,15 +101,14 @@ that does not fit the list's type (`literalFits`) is the misfit first:
 comparison whose left operand is a $`\mathsf{Bool}` is the argument
 `rhs` of the $`\mathsf{Bool}`'s method. When its first element is an
 $`\mathsf{Int}`, a list, an array, a struct or `None`, but no literal and no integer literal
-expression, none of $`\mathsf{Bool}`'s initializers takes it, and the
-compiler reports that it cannot convert it, `typeMismatch`, before it
+expression, none of $`\mathsf{Bool}`'s initializers takes it, and Mojo reports that it cannot convert it, `typeMismatch`, before it
 builds the literal's elements: `f >= [List[Int](), 0, []]` is a type
 mismatch, not the empty literal's `invalidType`. The misfit comes once
 the operands' own expressions are typed, so the copy inside
-`f >= [ys + ys, []]` comes first (#338). A literal whose first element is
-an integer literal, a $`\mathsf{Bool}` or a literal keeps the model's
-class, `invalidType` when it holds an empty literal, and waits for #165
-and #300: the compiler tries the initializers and gives
+`f >= [ys + ys, []]` comes first. A literal whose first element is
+an integer literal, a $`\mathsf{Bool}` or a literal is `invalidType`
+when it holds an empty literal, and is not yet specified otherwise: Mojo
+tries the initializers and gives
 `noMatchingInit` for `f >= [0, []]` and `f >= [f, f]`, and
 `typeMismatch` for `f >= [f, []]`.
 :::
@@ -90,34 +132,33 @@ $`\mathsf{Bool}`. Otherwise:
 * when the left literal is one that `heldLeft` builds, converted or not,
   and the check fails in the type phase, both operands' own expressions
   are typed first (`typedFirst`), so an error in the right operand comes
-  before the literal's copy (#338);
+  before the literal's copy;
 * the right operand of an operator whose left operand is an integer
   literal expression (`intLiteral`), but `and` and `or`, is passed as to
   a `read` $`\mathsf{Int}` parameter of a method with several overloads:
-  one that is no $`\mathsf{Int}` is `noMatchingMethod` (#88). A literal on
+  one that is no $`\mathsf{Int}` is `noMatchingMethod`. A literal on
   the right of a comparison that converts it to the type of an array or a
   list on the left, and that inference gave that type, is passed as the
-  method's `other` parameter of that type (`rightParam`, #166, #185);
+  method's `other` parameter of that type (`rightParam`);
 * an operand compared as an array or a list, a place or a call that
-  returns a reference, is read by reference, uncopied (`byRef`, #166,
-  #185), and so is a list on the left of `+` and `*` (`readsSelf`): the left operand first, then the right one, with the checks that
-  a comparison kept from before #166 when `keepsBefore` holds
+  returns a reference, is read by reference, uncopied (`byRef`), and so is a list on the left of `+` and `*` (`readsSelf`): the left operand first, then the right one, with the checks that
+  a comparison without conversion when `keepsBefore` holds
   (`Before.rightParam`);
 * the left operand of `and` and `or` is converted with `__bool__`
-  before the right operand is looked at (#357): a type that lacks
+  before the right operand is looked at: a type that lacks
   `__bool__`, found from its form once it is typed (`leftLacks`), and,
   once it is checked, by reference and then copied as its value would be
   (`copiedValue`), its test (`leftTest`). When both operands have the
   same struct type (`sameTest`), a `__bool__` of the wrong number of
   operands is `arityMismatch` once the left operand is checked, before
-  its copy (`structMisfit`, #231). The left one is copied only once the
+  its copy (`structMisfit`). The left one is copied only once the
   right one is checked, unless its `__bool__` takes a `var` or `deinit`
   `self` (`copiedLate`), and an `out` or `deinit` `self` is rejected only
   then (`leftConvention`). So is a list on the left beside a list, which
-  inference leaves untested (#187). So the late copy of the left operand into
+  inference leaves untested. So the late copy of the left operand into
   the result (`copiedLate`), for a `__bool__` that does not take a
   `var` or `deinit` `self`, comes after both operands' own errors and
-  the left operand's test, in a subscript's index as outside it (#362):
+  the left operand's test, in a subscript's index as outside it:
   `pz(t1 or t2)`, with a `mut self` `__bool__` and `t1` a `read`
   parameter, is `immutablePlace`;
 * a right operand of an operator other than `and` and `or` that is a
@@ -125,15 +166,15 @@ $`\mathsf{Bool}`. Otherwise:
   reference nor the right operand of `+` beside a list (`readsSelf`), is
   checked by reference and copied only once the operation
   is typed, as an argument's result is: with `x` an $`\mathsf{Int}`,
-  `x + same(m)` is the misfit, and `x + idM(m)` the copy inside it (#363);
+  `x + same(m)` is the misfit, and `x + idM(m)` the copy inside it;
 * a literal on the right of such an operator, with no parameter of its
   own, is converted to the type the operator expects, and when it does
   not fit the left operand's type (`operandFit`; beside a list on the
   left of `+`, only when it is known not to fit the list's type,
-  `literalFits`, #391), once its own
+  `literalFits`), once its own
   expressions are typed (`typeB`), the operation's misfit comes before
   the places that it copies and the copy of the left operand beside it,
-  which is read by reference first (`copyLast`, #363);
+  which is read by reference first (`copyLast`);
 * once both operands are checked, the operation is typed as
   `checkedBinaryTy` says, which checks the test of a struct operand on
   the right of `and` and `or`.

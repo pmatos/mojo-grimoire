@@ -17,6 +17,7 @@ import MojoSpec.Check.Methods
 import MojoSpec.Check.Folded
 import MojoSpec.Check.Compare
 import MojoSpec.Check.Logic
+import MojoSpec.Check.Ownership
 import MojoSpec.Check.Binary
 import MojoSpec.Check.Elems
 import MojoSpec.Check.Range
@@ -53,7 +54,10 @@ import MojoSpec.Interp.Run
 import MojoSpec.Soundness.Statement
 import MojoSpec.Soundness.Frame
 import MojoSpec.Soundness.ScalarOperators
+import MojoSpec.Soundness.ScalarElab
 import MojoSpec.Soundness.ScalarRead
+import MojoSpec.Soundness.ScalarCheck
+import MojoSpec.Soundness.ScalarTyping
 import MojoSpec.Parse.Lexer
 import MojoSpec.Parse.Parser
 import MojoSpec.Parse.Expr
@@ -65,7 +69,6 @@ import MojoSpec.Parse.Compared
 import MojoSpec.Parse.InferExpr
 import MojoSpec.Parse.Infer
 import MojoSpec.Parse.Subset
-import MojoSpec.Driver.Main
 
 /-!
 The readable documents that `MojoSpec.lean` renders with `{includeReadable}`,

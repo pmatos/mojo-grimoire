@@ -30,33 +30,6 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core MojoGrimoire.Elab
 
-mutual
-/-- The places that the `withDrops` in the place `p` destroy, in order. -/
-def placeDrops : Place → List Place
-  | .var _ => []
-  | .field p _ => placeDrops p
-  | .index p i => placeDrops p ++ exprDrops i
-  | .transferred p => placeDrops p
-
-/-- The places that the `withDrops` in the expression `e` destroy, in the
-order in which elaboration destroys them: an operation's operands' first,
-then those destroyed before it is performed, then after. -/
-def exprDrops : Expr → List Place
-  | .place p | .transfer p | .copy p => placeDrops p
-  | .call _ args | .list _ args | .listInit _ args => exprsDrops args
-  | .method p _ args => placeDrops p ++ exprsDrops args
-  | .unary _ a => exprDrops a
-  | .binary _ a b => exprDrops a ++ exprDrops b
-  | .withDrops e pre early post => exprDrops e ++ pre ++ early ++ post
-  | .temp _ e => exprDrops e
-  | .int _ | .bool _ | .str _ => []
-
-/-- The places that the `withDrops` in the expressions `es` destroy. -/
-def exprsDrops : List Expr → List Place
-  | [] => []
-  | e :: es => exprDrops e ++ exprsDrops es
-end
-
 /-- The places that the `withDrops` in the simple statement `s` destroy. -/
 def stmtDrops : Stmt → List Place
   | .decl _ _ (some e) | .refDecl _ e | .expr e | .discard e | .ret (some e) => exprDrops e

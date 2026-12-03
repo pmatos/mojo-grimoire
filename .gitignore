@@ -6,3 +6,6 @@ __pycache__/
 /docs/spec/_out/
 
 .claude/settings.local.json
+
+# The differential run of generated programs (scripts/conformance.py differ).
+differ-out/

@@ -29,7 +29,10 @@ The shared input is `Core.SourceProgram`. Its grammar includes inferred
 and desugared expressions, earlier initializers retained for checking, and
 core programs built by hand. It excludes explicit ownership operations
 and names reserved for their hidden cells at every depth. Its membership
-depends only on syntax. `Elab.elaborateSource` produces an
+depends only on syntax. A struct declaration name uses the same non-keyword
+identifier rule as the text parser. Hidden type uses marked with `$` remain
+in the grammar, but a hand-built declaration cannot introduce a struct under
+that marker. `Elab.elaborateSource` produces an
 `ElaboratedProgram`. Erasing that result recovers the exact original
 source (`stripProgram_elaborateSource`, #38). The checked interpreter and
 the typed source entry `Check.checkSource` reuse this single elaboration
@@ -38,6 +41,17 @@ actual explicit input with the type, flow and instantiation tiers. Its
 agreement with source checking is proved for any program whose terms
 are identical after elaboration (`checkElaborated_of_fixed`). The
 general induction over inserted ownership operations remains in #38.
+
+The explicit checker validates ordinary expression cleanups as well as
+hidden cells. A short-circuit expression joins the lifetime of a slot
+whose destruction depends on taking the right operand. A getter that
+Mojo loads late retains its receiver and releases its slots at load, in
+the order the consuming operation reads its operands. Borrowed arguments
+must remain available after pre-call destruction.
+
+Ordinary calls copy `var` arguments before they load deferred getters. A
+borrowed one-element integer literal retains its operand until that load,
+including the fill of any temporary cell named for it.
 
 Elaboration preserves declaration and member order, including the fallback
 for malformed metadata. The executable checker obtains the same signatures,
@@ -65,6 +79,11 @@ no storage of its own, so its empty held-parts list says nothing about
 whether its target is initialized. Each owned local has a separate root
 cell in the store, so a scalar assignment updates its own cell.
 The continuation's live parts matter because elaboration destroys an
-owned value after its last use. The proofs of expression evaluation,
+owned value after its last use. For a scalar main whose locals require no destruction, elaboration
+preserves the entire syntax, including both branches and every loop body
+(`elabProgram_scalar`). Its first pass introduces no temporary origin.
+The remaining slot condition concerns names reserved for compiler-generated
+temporaries, which can own a slot even at scalar type.
+The proofs of expression evaluation,
 statement and block preservation, and soundness for all scalar programs
 continue in #32.
