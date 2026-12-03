@@ -206,6 +206,10 @@ with the compiler.
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarUnaryCheck "Checking scalar variables and unary expressions" MojoSpec.Soundness.ScalarUnaryCheck (level := 2)}
 
+{includeReadable "." MojoGrimoire.Soundness.ScalarBinaryOperands "Checking binary operands and their locations" MojoSpec.Soundness.ScalarBinaryOperands (level := 2)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarCheckExpr "Deriving scalar expression types from the flow checker" MojoSpec.Soundness.ScalarCheckExpr (level := 2)}
+
 # The parser
 
 The parser reads the text of a `.mojo` file into a program of the core
