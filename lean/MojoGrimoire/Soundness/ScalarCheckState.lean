@@ -63,7 +63,7 @@ theorem ScalarVars.ofLayout {a b} (locals : ScalarVars a) (same : a.map scalarLa
       simpa [List.map_map, Function.comp_def, scalarLayout] using congrArg (List.map Prod.fst) same
     exact names ▸ locals.distinct
 
-/-- A removed prefix contains only locals of the nested scope. -/
+/-- Dropping a prefix of a source frame leaves a source frame. -/
 theorem ScalarVars.drop {a} (locals : ScalarVars a) (k : Nat) : ScalarVars (a.drop k) := by
   refine ⟨fun v mem => locals.owned v (List.mem_of_mem_drop mem),
     fun v mem => locals.ordinary v (List.mem_of_mem_drop mem), ?_⟩
