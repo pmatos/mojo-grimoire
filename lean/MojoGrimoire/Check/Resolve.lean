@@ -127,17 +127,22 @@ def resolvedBefore (prog : Program) (f : Option Name × Name) :
   let structText (sd : StructDecl) : List Name :=
     sd.fields.flatMap (fun (x, t) => x :: tyStructs t) ++ (sd.init.map funText).getD [] ++
       (sd.deinit.map stmtsNames).getD [] ++ sd.methods.flatMap fun m => m.name :: funText m
-  for _ in [0:prog.funs.length + prog.structs.length + 1] do
+  let bound := prog.structs.foldl (fun n sd => n + 1 + sd.methods.length) prog.funs.length
+  for _ in [0:bound] do
     let names := own.flatMap funText ++ bodies.flatMap stmtsNames ++ funs.flatMap funText ++
       methods.flatMap (funText ·.2) ++ structs ++
       (prog.structs.filter (structs.contains ·.name)).flatMap structText
-    funs := funs ++ prog.funs.filter fun fd =>
+    let moreFuns := prog.funs.filter fun fd =>
       names.contains fd.name && !funs.contains fd && !(f.1.isNone && fd.name == f.2)
-    structs := structs ++ (prog.structs.filter fun sd => !structs.contains sd.name &&
+    let moreStructs := (prog.structs.filter fun sd => !structs.contains sd.name &&
       (names.contains sd.name || sd.fields.any (names.contains ·.1))).map (·.name)
-    methods := methods ++ prog.structs.flatMap fun sd => (sd.methods.filter fun m =>
+    let moreMethods := prog.structs.flatMap fun sd => (sd.methods.filter fun m =>
       (names.contains m.name || m.name.startsWith "__") &&
-        !methods.contains (sd.name, m)).map (sd.name, ·)
+        f != (some sd.name, m.name) && !methods.contains (sd.name, m)).map (sd.name, ·)
+    if moreFuns.isEmpty && moreStructs.isEmpty && moreMethods.isEmpty then break
+    funs := funs ++ moreFuns
+    structs := structs ++ moreStructs
+    methods := methods ++ moreMethods
   pure (funs, prog.structs.filter (structs.contains ·.name), methods)
 
 end MojoGrimoire.Check

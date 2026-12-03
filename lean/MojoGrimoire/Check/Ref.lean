@@ -96,15 +96,15 @@ def withinOrigin (prog : Program) (os : List Name) (o : Place) : CheckM Bool := 
 
 /-- Rejects a function whose origin is not made of its parameters passed as
 locations, `read`, `mut` or `ref`, or that returns a reference to nothing.
-With `byValue`, a `read` parameter of type `Int` or `Bool` has no memory
+When `byValue` holds, a `read` parameter of type `Int` or `Bool` has no memory
 origin (`escapingReference`), which the compiler finds as it resolves the
 origin's names in order, once it has resolved the types of the parameters
 and the result, and before a `None` result and the conventions (#225). -/
-def checkOrigin (fd : FunDecl) (byValue : Bool) : Except CheckError Unit := do
+def checkOrigin (fd : FunDecl) (byValue : Thunk Bool) : Except CheckError Unit := do
   let some os := fd.origin | pure ()
   let prms ← os.mapM fun o => do
     let some prm := fd.params.find? (·.name == o) | throw (.invalidOrigin fd.name)
-    if byValue && prm.conv == .read && prm.ty.byValue then throw (.escapingReference fd.name)
+    if prm.conv == .read && prm.ty.byValue && byValue.get then throw (.escapingReference fd.name)
     pure prm
   if fd.result == .noneType then throw (.invalidOrigin fd.name)
   unless prms.all fun prm => prm.conv == .read || prm.conv == .mutable || prm.conv == .ref do

@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Resolution before a signature: readable blocks" =>
 
-:::moduleDocs (fingerprint := "6998669499800080891")
+:::moduleDocs (fingerprint := "14403612990593054306")
 :::
 
 :::readable MojoGrimoire.Check.tyStructs MojoGrimoire.Check.exprNames MojoGrimoire.Check.exprsNames MojoGrimoire.Check.placeNames MojoGrimoire.Check.stmtsNames (fingerprint := "1867801469458044748")
@@ -26,7 +26,7 @@ names the variables it declares. A block names those of its statements, and the 
 declarations' types.
 :::
 
-:::readable MojoGrimoire.Check.isMethod MojoGrimoire.Check.resolvedBefore (fingerprint := "5886043956542545028")
+:::readable MojoGrimoire.Check.isMethod MojoGrimoire.Check.resolvedBefore (fingerprint := "7841297645850604165")
 *Definition: what may resolve before a signature.* The set starts with
 the functions and the structs declared before a free function; before a
 method, with every function and struct, and the members of the structs
@@ -35,7 +35,8 @@ of the declarations. It grows by name until nothing more joins: a
 function, a struct or a method joins when its name appears in the text of
 the function's signature and body, or of what has joined, and a struct
 also when one of its fields' names does. Every operator method joins, and
-the function itself never does. The set may hold more than the compiler
+the function or method being checked is excluded. The walk ends as soon as
+a round adds no declaration. The set may hold more than the compiler
 resolves first, which only keeps the error reported before (#231). A
 method is matched by name in its struct's members (`isMethod`).
 :::
