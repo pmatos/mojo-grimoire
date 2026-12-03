@@ -1,6 +1,7 @@
 import MojoGrimoireGen.Scalar
 import MojoGrimoireGen.Full.Program
 import MojoGrimoireGen.Reject
+import MojoGrimoireGen.Variants
 import MojoGrimoireGen.Shrink
 import MojoGrimoire.Driver.Main
 
@@ -18,7 +19,9 @@ them when its first argument names one (`MojoGrimoireCli`):
   checksum (`MojoGrimoireGen.Checksum`). With `--rejected`, it writes
   instead, for each seed, each mutation of its program that validation
   rejects (`MojoGrimoireGen.Reject`), as `DIR/CLASS_SEED.mojo`, named by
-  the class of the rejection, with its outcome. A seed whose program
+  the class of the rejection, with its outcome. With `--variants`, it
+  writes beside each program the variants that the model shows equivalent
+  to it (`MojoGrimoireGen.Variants`), as `DIR/F_SEED_KIND_I.mojo`. A seed whose program
   is not defined (`defined`) is skipped and named on standard error: the
   generator should never make one.
 - `mojo-grimoire shrink FILE --out DIR` writes each defined program one
@@ -91,29 +94,34 @@ def Fragment.gen (verbose : Bool) : Fragment → G Program
 
 /-- What the command line asks for. -/
 inductive Command where
-  | generate (fragment : Fragment) (verbose rejected : Bool) (seed count : Nat) (out : String)
+  | generate (fragment : Fragment) (verbose rejected variants : Bool) (seed count : Nat)
+      (out : String)
   | shrink (file out : String)
 
 /-- The command `generate` with the options that `args` give, after those
-given so far. -/
-def parseGenerate (fragment : Fragment) (verbose rejected : Bool) : List String → Option Command
-  | "--fragment" :: f :: rest => do parseGenerate (← Fragment.ofName? f) verbose rejected rest
-  | "--verbose" :: rest => parseGenerate fragment true rejected rest
-  | "--rejected" :: rest => parseGenerate fragment verbose true rest
+given so far: whether the programs print their checksum's values, are
+rejected mutations, and come with their variants. -/
+def parseGenerate (fragment : Fragment) (verbose rejected variants : Bool) :
+    List String → Option Command
+  | "--fragment" :: f :: rest => do
+    parseGenerate (← Fragment.ofName? f) verbose rejected variants rest
+  | "--verbose" :: rest => parseGenerate fragment true rejected variants rest
+  | "--rejected" :: rest => parseGenerate fragment verbose true variants rest
+  | "--variants" :: rest => parseGenerate fragment verbose rejected true rest
   | ["--seed", s, "--count", n, "--out", out] => do
-    pure (.generate fragment verbose rejected (← s.toNat?) (← n.toNat?) out)
+    pure (.generate fragment verbose rejected variants (← s.toNat?) (← n.toNat?) out)
   | _ => none
 
 /-- The command that the arguments give. -/
 def parseArgs : List String → Option Command
-  | "generate" :: rest => parseGenerate .full false false rest
+  | "generate" :: rest => parseGenerate .full false false false rest
   | ["shrink", file, "--out", out] => some (.shrink file out)
   | _ => none
 
 /-- The usage line. -/
 def usage : String :=
-  "usage: mojo-grimoire generate [--fragment full|scalar] [--verbose] [--rejected] --seed S " ++
-    "--count N " ++
+  "usage: mojo-grimoire generate [--fragment full|scalar] [--verbose] [--rejected] " ++
+    "[--variants] --seed S --count N " ++
     "--out DIR | " ++
     "mojo-grimoire shrink FILE --out DIR"
 
@@ -126,7 +134,7 @@ def fourDigits (n : Nat) : String :=
 def main (args : List String) : IO UInt32 := do
   let some cmd := parseArgs args | IO.eprintln usage; pure 4
   match cmd with
-  | .generate fragment verbose rejected seed count out =>
+  | .generate fragment verbose rejected variants seed count out =>
     IO.FS.createDirAll out
     let mut skipped := 0
     for i in List.range count do
@@ -136,7 +144,11 @@ def main (args : List String) : IO UInt32 := do
         IO.eprintln s!"seed {s}: the generator made no defined program"
         skipped := skipped + 1
       | some (p, o) =>
-        if !rejected then writeProgram out s!"{fragment.name}_{s}" p o
+        if !rejected then
+          writeProgram out s!"{fragment.name}_{s}" p o
+          if variants then
+            for ((kind, v), i) in (Variants.variants p).zip (List.range 100) do
+              writeProgram out s!"{fragment.name}_{s}_{kind}_{i}" v o
         else
           for (cls, mutate) in Reject.mutations do
             let q := mutate p

@@ -58,13 +58,15 @@ open Lean Elab Command in
 #guard Cli.outcomeJson (.failed .indexOutOfBounds []) ==
   "{\n  \"outcome\": \"failed\",\n  \"stdout\": [],\n  \"class\": null,\n  \"diagnostic\": \"indexOutOfBounds\"\n}\n"
 #guard Cli.parseArgs ["generate", "--seed", "3", "--count", "10", "--out", "d"] matches
-  some (.generate .full false false 3 10 "d")
+  some (.generate .full false false false 3 10 "d")
 #guard Cli.parseArgs ["generate", "--fragment", "scalar", "--seed", "3", "--count", "10", "--out", "d"]
-  matches some (.generate .scalar false false 3 10 "d")
+  matches some (.generate .scalar false false false 3 10 "d")
 #guard Cli.parseArgs ["generate", "--verbose", "--fragment", "scalar", "--seed", "3", "--count", "10",
-  "--out", "d"] matches some (.generate .scalar true false 3 10 "d")
+  "--out", "d"] matches some (.generate .scalar true false false 3 10 "d")
 #guard Cli.parseArgs ["generate", "--rejected", "--seed", "3", "--count", "10", "--out", "d"] matches
-  some (.generate .full false true 3 10 "d")
+  some (.generate .full false true false 3 10 "d")
+#guard Cli.parseArgs ["generate", "--variants", "--seed", "3", "--count", "10", "--out", "d"] matches
+  some (.generate .full false false true 3 10 "d")
 #guard Cli.parseArgs ["generate", "--fragment", "all", "--seed", "3", "--count", "10", "--out", "d"]
   matches none
 #guard Cli.parseArgs ["shrink", "f.mojo", "--out", "d"] matches some (.shrink "f.mojo" "d")
