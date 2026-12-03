@@ -16,16 +16,16 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "16939842644571304392")
 :::
 
-Elaboration only inserts drops and the hidden variables of temporaries.
+The destruction of values only inserts drops and the hidden variables of temporaries.
 `stripProgram` erases every `drop` statement, every `withDrops`, every
 `temp`, and every declaration of a variable whose name starts with `%`
 (`isTempName`). `stripProgram_elabProgram` says exactly that a program and
-its elaboration erase to the same program. It says nothing about where the
+its explicit form erase to the same program. It says nothing about where the
 inserted parts are, nor about a program that already holds some of them,
-which loses them on both sides. A parsed program holds none: the parser
-makes no `drop`, `withDrops` or `temp`, and no name starts with `%`, an
-operator in Mojo. For such a program, elaboration changes only what the
-erasure erases, and so when values are destroyed.
+which loses them on both sides. A program as written holds none: its
+syntax has no `drop`, `withDrops` or `temp`, and no name starts with `%`,
+an operator in Mojo. For such a program, making destruction explicit
+changes only what the erasure erases, and so when values are destroyed.
 
 :::readable MojoGrimoire.Elab.stripPlace MojoGrimoire.Elab.stripExpr MojoGrimoire.Elab.stripExprs (fingerprint := "13233074302161420519")
 *Definition: erasing drops from expressions.* A place or an expression with
@@ -42,23 +42,23 @@ its expressions.
 
 :::readable MojoGrimoire.Elab.stripFun MojoGrimoire.Elab.stripStruct MojoGrimoire.Elab.stripProgram (fingerprint := "4132834312086351755")
 *Definition: erasing the drops of a program.* Every body of the program,
-with its drops erased. The initializers a struct declares before its last (`replacedInits`) are left as parsed: nothing runs them.
+with its drops erased. The initializers a struct declares before its last (`replacedInits`) are left as written: nothing runs them.
 :::
 
 :::readable MojoGrimoire.Elab.stripBlock_append MojoGrimoire.Elab.stripBlock_drops (fingerprint := "18319415859729765720")
 *Lemma.* Erasing drops distributes over concatenation, and erases the drops
-that elaboration adds to nothing.
+that the destruction of values adds to nothing.
 :::
 
 :::readable MojoGrimoire.Elab.stripExpr_withDropsOf MojoGrimoire.Elab.stripExpr_elabExpr MojoGrimoire.Elab.stripExprs_elabOps MojoGrimoire.Elab.stripExpr_elabLate MojoGrimoire.Elab.stripPlace_elabPlace (fingerprint := "12121844542401999068")
-*Lemma: expressions.* Erasing the drops of an operation that elaboration
-wraps gives the operation, and erasing the drops of an elaborated
-expression, or list of operands, gives what was elaborated, with its drops
+*Lemma: expressions.* Erasing the drops of an operation that the destruction of values
+wraps gives the operation, and erasing the drops of an explicit
+expression, or list of operands, gives what was made explicit, with its drops
 erased. The proof is by mutual induction on expressions and lists of them.
 :::
 
 :::readable MojoGrimoire.Elab.stripExprs_elabPrintOps (fingerprint := "4068548137934973793")
-*Lemma: the operands of print.* Erasing the drops of the elaborated
+*Lemma: the operands of print.* Erasing the drops of the explicit
 operands of `print` gives the operands, with their drops erased, by
 induction on the list of operands.
 :::
@@ -66,19 +66,19 @@ induction on the list of operands.
 :::readable MojoGrimoire.Elab.stripExpr_throughRef (fingerprint := "3007530083037032864")
 *Lemma: values built in place.* Destroying the old value of a reference
 in place only adds a drop to the operation that builds the new value, so
-erasing the drops gives the elaborated value with its drops erased.
+erasing the drops gives the explicit value with its drops erased.
 :::
 
 :::readable MojoGrimoire.Elab.stripExpr_beforeStore MojoGrimoire.Elab.stripBlock_elabAssign (fingerprint := "17696069346434783585")
 *Lemma: assignments.* Destroying values before an assignment stores its
-value only wraps the value in drops, so erasing the drops of an elaborated assignment gives the
-assignment, with its drops erased (#252).
+value only wraps the value in drops, so erasing the drops of an explicit assignment gives the
+assignment, with its drops erased.
 :::
 
 :::readable MojoGrimoire.Elab.stripExpr_elabReturn MojoGrimoire.Elab.stripBlock_elabStmt MojoGrimoire.Elab.stripBlock_elabBlockLive MojoGrimoire.Elab.stripBlock_elabBlock MojoGrimoire.Elab.stripBlock_elabBody (fingerprint := "8552418987395670685")
 *Lemma: statements, blocks and bodies.* Erasing the drops of the
-elaborated value of a `return` gives the value, and erasing the drops of
-an elaborated statement, block or body gives what was elaborated, with its
+explicit value of a `return` gives the value, and erasing the drops of
+an explicit statement, block or body gives what was made explicit, with its
 drops erased. The proof is by mutual induction on statements and blocks,
 using the lemmas on expressions.
 :::
@@ -93,9 +93,9 @@ statements and blocks.
 :::
 
 :::readable MojoGrimoire.Elab.stripProgram_elabProgram (fingerprint := "18027251158332834446")
-*Theorem: elaboration only inserts drops.* A program and its elaboration
+*Theorem: the destruction of values only inserts drops.* A program and its explicit form
 are the same once their drops, `withDrops`, temporaries and declarations
-of `%`-named variables are erased. That is all it says. A parsed program
-holds none of these, since no Mojo name starts with `%`, so for a parsed
-program elaboration changes only when values are destroyed.
+of `%`-named variables are erased. That is all it says. A program as written
+holds none of these, since no Mojo name starts with `%`, so for such a
+program making destruction explicit changes only when values are destroyed.
 :::

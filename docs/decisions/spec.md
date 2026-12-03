@@ -41,7 +41,7 @@ WebAssembly specification:
 4. Destruction of values: where a valid program destroys each value.
 5. Execution: what a valid program does when it runs.
 6. Soundness: what validation guarantees about execution.
-7. Appendix A, "Divergences from the Mojo compiler": each known gap, a part
+7. Appendix A, "Gaps and divergences": each known gap, a part
    of Mojo that the model does not cover yet, and each known divergence, a
    part that it covers but where it differs from the compiler today, with
    an example.
@@ -59,8 +59,9 @@ follows these rules:
   reference version and Appendix A. It does not name the
   software of the model, such as the parser, the checker, the elaborator,
   the interpreter, the driver or the conformance suite.
-- It cites no issue and no ADR. That history stays in git, in the ADRs and
-  in the Lean.
+- It cites no issue and no ADR, but in Appendix A, whose entries link the
+  issues that track them. That history stays in git, in the ADRs and in
+  the Lean.
 
 The spec does not render what documents the software: the modules that
 only implement the model, the `/-! -/` docs of the Lean modules, and the
@@ -68,9 +69,42 @@ ADRs. Those stay in `lean/` and `docs/adrs/`. The hidden Lean under each
 block is the Lean itself, doc comments included, and is not held to these
 rules.
 
-The prose of the sections written before 2026-12-03 is being brought under
-these rules one chapter at a time, and Appendix A is being written; until
-then, some of the prose still speaks of the software.
+The build checks these rules with a plain search, which the human asked
+for on 2026-12-03, to be refined if it gets in the way
+(`MojoSpecSite/Prose.lean`). In the prose of `MojoSpec.lean` and of each
+readable document, outside code, directives and metadata, it fails on a
+word that names the software or the compiler (`softwareWords`), on an
+issue number such as `#12` and on an ADR citation. It skips the three
+places that may name the compiler: the introduction before the first
+chapter, the chapter on the reference version, and Appendix A with the
+chapters it includes.
+
+## Appendix A
+
+Appendix A, "Gaps and divergences", lists every known place where the
+spec and the compiler at the reference version part ways, each with an
+example program. The human asked on 2026-12-03 for all of them:
+
+- **Known gaps** (`MojoSpec/Chapters/Gaps.lean`): parts of Mojo that the
+  spec does not define yet, whether it marks them as outside the subset or
+  rejects them.
+- **Divergences where the compiler has a bug**
+  (`MojoSpec/Chapters/CompilerBugs.lean`): one entry per entry of the
+  [decision log](../conformance/decision-log.md) that is neither a pin nor
+  resolved, saying what the fixed compiler does.
+- **Divergences where the spec is wrong**: every open conformance gap,
+  under the epics #163 and #445, that changes which programs are valid
+  (`Validity.lean`), which error a program reports (`Errors.lean`) or what
+  a program does (`Behaviour.lean`).
+
+Each entry links its issue or names its decision-log entry. The appendix
+leaves out the open issues that change no program's meaning: the cost of
+checking and running, and the conformance runner's own patterns.
+
+The appendix follows the work in the same PR. A PR that fixes a gap or a
+divergence removes or narrows its entry; a PR that files a conformance
+gap, or adds a decision-log entry, adds one. An entry may hold several
+issues of one shape; it goes when the last of them closes.
 
 Rejected: rendering the software's documentation in a second document on
 the same site, or in an appendix of the spec. The human chose on 2026-12-03

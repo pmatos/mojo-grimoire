@@ -97,4 +97,16 @@ private def anonymous := cmd "declaration"
 -- With no declaration at all, no item has an owner.
 #guard leanOwners #[cmd "namespace", anonymous] == #[none, none]
 
+/-! The prose check finds the software's names and citations outside code, and skips the introduction and Appendix A. -/
+
+#guard wordsOf "the compiler's rule, a_b" == #["the", "compiler", "s", "rule", "a", "b"]
+#guard withoutCode "see `checker` here" == "see           here"
+#guard lineProblems "as the compiler does (#12)" ==
+  #["it names the compiler", "it cites an issue"]
+#guard lineProblems "a C# name, ADR-2026-11-15-1907" == #["it cites an ADR"]
+#guard (proseErrors "f" "#doc x\n\nThe checker.\n```\nparser\n```\n`driver`\n").size == 1
+#guard (proseErrors "f" "#doc x\nThe compiler.\n# Structure\nok\n# Appendix A: x\ncompiler #1\n"
+  (chapters := true)).size == 0
+#guard (proseErrors "f" "#doc x\n# Structure\nthe interpreter\n" (chapters := true)).size == 1
+
 end MojoSpecSite.Tests
