@@ -13,7 +13,16 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Binary operations: readable blocks" =>
 
-:::moduleDocs (fingerprint := "9487203562351883709")
+:::moduleDocs (fingerprint := "11679483991717514808")
+:::
+
+:::readable MojoGrimoire.Check.checkLogicTemps MojoGrimoire.Check.checkBinaryTemps (fingerprint := "14316667630874839445")
+*Rule: temporary cells in logical operands.* The short branch releases
+the cells due there, except any the skipped right operand would fill.
+The branch that evaluates the right operand releases the cells due before
+it and checks the right operand's own cleanups. A hidden cell may still
+hold a value after the operation if it does on either path. For an
+ordinary binary operation the cleanups follow its operands.
 :::
 
 :::readable MojoGrimoire.Check.heldLeft (fingerprint := "4585483513147486064")
@@ -60,7 +69,7 @@ and #300: the compiler tries the initializers and gives
 `typeMismatch` for `f >= [f, []]`.
 :::
 
-:::readable MojoGrimoire.Check.checkBinary (pin := MojoGrimoire.Check.structMisfit) (fingerprint := "12777373123522279069")
+:::readable MojoGrimoire.Check.checkBinary (pin := MojoGrimoire.Check.structMisfit) (fingerprint := "1505526065341009502")
 *Rule: binary operations.* `checkExprAs` checks a binary operation by
 `checkBinary`, passing it the checks it makes of the two operands, so
 that this rule lives outside the mutual block of expressions. In the type
