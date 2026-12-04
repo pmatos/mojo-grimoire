@@ -103,17 +103,29 @@ at the same pin with the human's ruling.
 
 The build fails on any warning, on a declaration that depends on an axiom other
 than Lean's three standard ones, on `unsafe` or `partial` code, and on
-`implemented_by`, `extern` or `init` (ADR-2026-11-15-1906). So a proof by
-native evaluation (`native_decide`, `decide +native`, `bv_decide`) fails: it
-trusts the compiled code to compute what the kernel would, and an `init`
-attribute, which replaces a definition's value when its module loads, once
-let it prove `False` (#544). The human banned both on 2026-12-04, while
-nothing used native evaluation; lifting the ban needs their ruling.
+`implemented_by`, `extern` or `init` (ADR-2026-11-15-1906). It also fails
+when a `.lean` file of `lean/`, outside hidden directories, is not imported
+by the check or lies outside the checked libraries.
+
+Each ban keeps the compiled code equal to the definitions that the proofs
+are about. The human ruled four of them on 2026-12-04 (#544):
+
+- native evaluation (`native_decide`, `decide +native`, and `bv_decide`
+  when it reaches its SAT step), which trusts the compiled code to compute
+  what the kernel would. Each adds an axiom, which the check rejects.
+  Nothing in `lean/` used it; lifting the ban needs the human's ruling;
+- an `init` attribute, regular or builtin, which replaces a definition's
+  value when its module loads. With native evaluation it once proved
+  `False`. An `initialize` block gives one;
+- a definition `f._unsafe_rec` that Lean did not make: Lean compiles `f`
+  from it whenever one exists. Lean makes its own only as a `partial`
+  definition, which the check accepts;
+- `runST`, `runEST`, `Void.mk` and the primitives of `ST.Prim`. Code that
+  uses one state token twice reads a reference twice in the kernel's eyes
+  but once at run time.
 
 Rejected: allowing native evaluation when the check reruns the term and gets
-`true`. The rerun runs the same compiled code, so it confirms any mismatch. It also fails when a `.lean` file of `lean/`, outside
-hidden directories, is not imported by the check or lies outside the checked
-libraries.
+`true`. The rerun runs the same compiled code, so it confirms any mismatch.
 
 No file in git lists the modules of `MojoGrimoire`, `MojoGrimoireTest` or
 `MojoGrimoireGen`: each builds every module under its directory, by Lake's

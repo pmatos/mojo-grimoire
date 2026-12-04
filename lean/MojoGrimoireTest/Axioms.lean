@@ -4,6 +4,7 @@ import Lean.Compiler.InitAttr
 import Lean.Compiler.LCNF.Util
 import Lean.Elab.Command
 import Lean.Util.CollectAxioms
+import Lean.Util.FoldConsts
 
 /-!
 The check that every declaration of `lean/` is trusted (ADR-2026-11-15-1906).
@@ -20,9 +21,16 @@ under the root of the module that runs it, or of that module itself:
 * is `unsafe` or `partial`;
 * is `implemented_by` other code, or `extern`, or has an `init` attribute,
   so that a program would not run the definition that the proofs are about.
-  An `init` attribute replaces a definition's value with the result of other
-  code when its module is loaded (#544), and also marks the code that an
-  `initialize` block runs then.
+  An `init` attribute, regular or builtin, replaces a definition's value with
+  the result of other code when its module is loaded (#544). An `initialize`
+  block gives one: to the constant that it names, or to its code if it names
+  none;
+* is a definition `f._unsafe_rec` that Lean did not make. Lean compiles `f`
+  from `f._unsafe_rec` whenever one exists, and makes one only as a
+  `partial` definition, for `partial` or well-founded recursion (#544);
+* uses `runST`, `runEST`, `Void.mk` or a primitive of `ST.Prim`. Code that
+  uses one state token twice reads a reference twice in the kernel's eyes
+  but once at run time, so a proof about it need not hold (#544).
 
 There is one exception to the last two. For every inductive type `T`
 except one of exactly one constructor, Lean 4.36 generates `T.ctorIdx`,
@@ -55,7 +63,8 @@ a root has no declaration, so that a renamed library is not skipped in
 silence; and when any text follows it, since the check would not see a
 command there.
 
-The bans on `unsafe`, `partial`, `implemented_by`, `extern` and `init` keep
+The bans on `unsafe`, `partial`, `implemented_by`, `extern`, `init`, a
+hand-written `_unsafe_rec` and the state primitives keep
 the compiled code equal to the definitions that the proofs are about, up to
 the exception above. Native evaluation is banned because it trusts that the
 compiled code computes what the kernel would; the human ruled so on
@@ -132,6 +141,12 @@ def isGeneratedCtorIdx (env : Environment) (t : Name) : MetaM Bool := do
   return d.type == type && d.value == value && i.type == type &&
     i.value == (← ctorIdxImplValue type)
 
+/-- Whether a declaration that uses `c` could run code with a state token
+used twice, which compiled code and the kernel read differently (#544):
+the primitives of `ST` and the two ways to make a token. -/
+def tokenEscape (c : Name) : Bool :=
+  c == ``runST || c == ``runEST || c == ``Void.mk || (`ST.Prim).isPrefixOf c
+
 /-- Why the declaration `n` is not trusted, if it is not. -/
 def untrusted (env : Environment) (n : Name) (info : ConstantInfo) :
     CommandElabM (Option String) := do
@@ -151,6 +166,12 @@ def untrusted (env : Environment) (n : Name) (info : ConstantInfo) :
       return some s!"is implemented by {impl}"
   if isExtern env n then return some "is extern"
   if hasInitAttr env n || isIOUnitInitFn env n then return some "has an init attribute"
+  -- Lean compiles `f` from `f._unsafe_rec` whenever one exists, and makes
+  -- its own only as a `partial` definition.
+  if n matches .str _ "_unsafe_rec" && !(info matches .defnInfo { safety := .partial, .. }) then
+    return some "is an _unsafe_rec that Lean did not make"
+  let escapes := info.getUsedConstantsAsSet.toList.filter tokenEscape
+  unless escapes.isEmpty do return some s!"uses {escapes}"
   let bad := (← liftCoreM (collectAxioms n)).filter (!standardAxioms.contains ·)
   if bad.isEmpty then return none
   return some s!"depends on the axioms {bad.toList}"

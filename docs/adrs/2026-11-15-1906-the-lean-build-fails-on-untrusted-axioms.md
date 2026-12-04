@@ -11,10 +11,13 @@ Tier: direction; area: lean-model
   every imported module under those roots or under its own root, and
   fails, naming each declaration, on one that:
   - depends on an axiom other than `propext`, `Classical.choice` and
-    `Quot.sound`, so a proof by native evaluation (`native_decide`,
-    `decide +native`, `bv_decide`) fails too (the human, 2026-12-04, #544);
-  - is `unsafe` or `partial`;
-  - has an `implemented_by`, an `extern` or an `init` attribute (#544).
+    `Quot.sound`, so a proof by native evaluation fails too;
+  - is `unsafe` or `partial`, or a hand-written `_unsafe_rec`;
+  - has an `implemented_by`, an `extern` or an `init` attribute;
+  - uses `runST`, `runEST`, `Void.mk` or a primitive of `ST.Prim`.
+
+  The human ruled the bans on native evaluation, `init`, `_unsafe_rec`
+  and the state primitives on 2026-12-04 (#544).
 
   One exception (the human, 2026-11-27, #343): Lean 4.36 gives every
   inductive type but a one-constructor one a `T.ctorIdx` implemented by the
@@ -28,8 +31,8 @@ Tier: direction; area: lean-model
   module is under a root, and when any text follows it.
 - `scripts/build-lean.sh` builds with `lake build --wfail`, so any warning
   fails the build, a `sorry` inside an `example` included.
-- Code that must be `partial`, `unsafe` or `extern` stays out of `lean/`
-  until this ADR is edited to allow it.
+- Code that needs any of these stays out of `lean/` until this ADR is
+  edited to allow it.
 
 The check is funk's, ported as it stands there.
 

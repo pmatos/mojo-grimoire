@@ -1,8 +1,9 @@
 import MojoGrimoireTest.AxiomsGuard
 
 /-!
-Guard tests for two bans of the axiom check (ADR-2026-11-15-1906, #544): a
-declaration with an `init` attribute, and a proof by native evaluation. Each
+Guard tests for the bans of the axiom check that the human ruled on
+2026-12-04 (ADR-2026-11-15-1906, #544): an `init` attribute, native
+evaluation, a hand-written `_unsafe_rec` and the state primitives. Each
 case declares what it needs in a scratch environment, asks `untrusted`
 about each declaration, and throws the environment away, as
 `MojoGrimoireTest.AxiomsGuard` does.
@@ -37,3 +38,50 @@ run_cmd
     (elabSource ["theorem twoNative : 1 + 1 = 2 := by native_decide",
       "theorem twoKernel : 1 + 1 = 2 := by decide"])
     [`twoNative, `twoKernel]
+
+/--
+info: myFlag: has an init attribute
+myBuiltin: has an init attribute
+twoNativeDecide: depends on the axioms [twoNativeDecide._native.decide.ax_1_1]
+-/
+#guard_msgs in
+run_cmd
+  verdicts
+    (elabSource ["initialize myFlag : Bool ← pure true",
+      "builtin_initialize myBuiltin : Bool ← pure true",
+      "theorem twoNativeDecide : 1 + 1 = 2 := by decide +native"])
+    [`myFlag, `myBuiltin, `twoNativeDecide]
+
+/-!
+A hand-written `odd._unsafe_rec` becomes the compiled code of `odd`, so
+`odd 3` would run as `true` while the kernel proves it `false`. Lean's own
+`_unsafe_rec` for well-founded recursion is `partial` and passes.
+-/
+
+/--
+info: odd._unsafe_rec: is an _unsafe_rec that Lean did not make
+odd: trusted
+halve._unsafe_rec: trusted
+halve: trusted
+-/
+#guard_msgs in
+run_cmd
+  verdicts
+    (elabSource ["def odd._unsafe_rec (n : Nat) : Bool := n == n",
+      "def odd (n : Nat) : Bool := n == n + 1",
+      "def halve (n : Nat) : Nat := if h : n = 0 then 0 else halve (n / 2) + 1\n\
+        termination_by n\ndecreasing_by omega"])
+    [`odd._unsafe_rec, `odd, `halve._unsafe_rec, `halve]
+
+/--
+info: viaRunST: uses [runST]
+viaToken: uses [Void.mk]
+viaPrim: uses [ST.Prim.Ref.get]
+-/
+#guard_msgs in
+run_cmd
+  verdicts
+    (elabSource ["def viaRunST : Nat := runST fun _ => pure 1",
+      "def viaToken : Void Unit := Void.mk ()",
+      "def viaPrim (r : ST.Ref Unit Nat) : ST Unit Nat := ST.Prim.Ref.get r"])
+    [`viaRunST, `viaToken, `viaPrim]

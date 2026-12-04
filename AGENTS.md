@@ -157,8 +157,9 @@ commands until it succeeds. Start agents in another worktree with
 - Resolve every build warning. Proofs may use only Lean's standard axioms
   (`propext`, `Classical.choice` and `Quot.sound`), so native evaluation
   (`native_decide`, `decide +native`, `bv_decide`) is rejected (#544).
-- The build rejects `unsafe`, `partial`, `implemented_by`, `extern` and
-  `init`, `initialize` included.
+- The build rejects `unsafe`, `partial`, `implemented_by`, `extern`,
+  `init` (`initialize` included), a hand-written `_unsafe_rec`, and any
+  use of `runST`, `runEST`, `Void.mk` or `ST.Prim`.
   The sole exception permits `T.ctorIdx` implemented by the `unsafe`
   `T.ctorIdx._impl` in the exact shape Lean generates for a type with two or
   more constructors. Both declarations must pass every other check

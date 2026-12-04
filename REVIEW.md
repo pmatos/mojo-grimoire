@@ -22,7 +22,7 @@ decide what it means for the model to agree with the compiler.
 - `lean/MojoGrimoireCheck.lean` (the trusted-declaration check)
 - `lean/MojoGrimoireTest/Axioms.lean` (the axiom check)
 - `lean/MojoGrimoireTest/AxiomsGuard.lean` (the guard tests that pin what the axiom check excuses)
-- `lean/MojoGrimoireTest/AxiomsBans.lean` (the guard tests for the bans on `init` and native evaluation)
+- `lean/MojoGrimoireTest/AxiomsBans.lean` (the guard tests for the bans of #544)
 - `lean/lakefile.lean` (build options and targets)
 - `.github/rulesets/` (the merge gate on main)
 - `.mergify.yml` (how the queue merges into main)
