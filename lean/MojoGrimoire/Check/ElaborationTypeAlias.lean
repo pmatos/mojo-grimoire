@@ -117,20 +117,6 @@ theorem legal_step (p : Program) (target : Option Place) (q : Place) (flag : Boo
   cases h : v.access <;> first | (rw [h] at plain; contradiction) | skip
   all_goals simp [endStep,StateT.run_bind,found,h,released]; rfl
 
-/-- Strict releases of legal places keep the flag. -/
-theorem legal_loop (p : Program) (target : Option Place) (xs : List Place) (flag : Bool) (s : State)
-    (quiet : Silent s) (phase : s.phase ≠ .inst) (legal : ∀ q ∈ xs, Legal p s q) :
-    ∃ out, Same s out ∧ (forIn xs flag (endStep p target)).run s = .ok (flag,out) := by
-  induction xs generalizing s with
-  | nil => exact ⟨s,Same.refl s,rfl⟩
-  | cons q qs ih =>
-    obtain ⟨mid,first,ran⟩ := legal_step p target q flag s quiet phase (legal q List.mem_cons_self)
-    obtain ⟨out,rest,tail⟩ := ih mid (first.silent quiet) (first.phase phase)
-      (fun u h => (legal u (List.mem_cons_of_mem _ h)).extends first.fwd)
-    refine ⟨out,first.trans rest,?_⟩
-    rw [List.forIn_cons,StateT.run_bind,ran]
-    exact tail
-
 /-- A read of a typed place in a quiet state, whose reference origins, if
 any, are visible, succeeds and keeps the state. -/
 theorem quiet_read (p : Program) (s : State) (q : Place) (t : Ty) (v : VarState) (quiet : Silent s)
@@ -233,7 +219,6 @@ theorem alias_step (p : Program) (q : Place) (s : State) (quiet : Silent s) (pha
   rw [bind_value ends,bind_value dropped]
   rfl
 
-
 theorem legal_prefix (p : Program) (target : Option Place) (before rest : List Place) (flag : Bool) (s : State)
     (quiet : Silent s) (phase : s.phase ≠ .inst) (legal : ∀ q ∈ before, Legal p s q) :
     ∃ mid, Same s mid ∧ (forIn (before ++ rest) flag (endStep p target)).run s = (forIn rest flag (endStep p target)).run mid := by
@@ -246,6 +231,14 @@ theorem legal_prefix (p : Program) (target : Option Place) (before rest : List P
     refine ⟨out,first.trans more,?_⟩
     rw [List.cons_append,List.forIn_cons,StateT.run_bind,ran]
     exact tail
+
+/-- Strict releases of legal places keep the flag. -/
+theorem legal_loop (p : Program) (target : Option Place) (xs : List Place) (flag : Bool) (s : State)
+    (quiet : Silent s) (phase : s.phase ≠ .inst) (legal : ∀ q ∈ xs, Legal p s q) :
+    ∃ out, Same s out ∧ (forIn xs flag (endStep p target)).run s = .ok (flag,out) := by
+  obtain ⟨out,frame,shift⟩ := legal_prefix p target xs [] flag s quiet phase legal
+  rw [List.append_nil] at shift
+  exact ⟨out,frame,shift⟩
 
 /-- The releases of an expression boundary: strict releases of legal
 places, with at most one release of the assigned local reference, the

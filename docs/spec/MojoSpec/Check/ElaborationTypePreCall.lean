@@ -31,5 +31,5 @@ In a quiet state outside instantiation, the destructions before a free call or a
 :::
 
 :::readable MojoGrimoire.Check.TypeCleanup.wrapped_call (fingerprint := "14113702945051802149")
-An expression other than a binary operation, such as a call or method call, with destructions before, between and after it has the type of the same expression without them, and keeps the shape of the state. This holds when the destructions before the call succeed and keep the shape, and the later ones are of destructible places.
+An expression other than a binary operation, such as a call or method call, with destructions once its operands are read, once it is done and after the temporaries it borrows end, has the type of the same expression without them, and keeps the shape of the state. This holds when the destructions due before it is performed succeed and keep the shape, and the later ones are of destructible places.
 :::

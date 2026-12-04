@@ -75,7 +75,7 @@ theorem resolve_same {s out : State} (frame : Same s out) (q : Place) :
 /-- What a callee borrows from an argument at entry is readable, and apart
 from the locations `R` that an in-place release ended: a place by its
 possible locations, a named cell by itself, and any other argument by the
-locations it gives in every state that keeps the visible declarations. -/
+locations it gives in every state of the same shape. -/
 def Borrows (p : Program) (s : State) (R : List Place) : Expr → Prop
   | .place q => Readable p s q ∧ ∀ o ∈ resolvePlace s.vars q, ∀ r ∈ R, overlaps o r = false
   | .temp x _ => Readable p s (.var x)

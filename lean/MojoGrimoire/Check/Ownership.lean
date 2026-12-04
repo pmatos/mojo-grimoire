@@ -81,8 +81,9 @@ def gettersHaveCleanup (prog : Program) : List Expr → Bool
 end
 
 /-- The places that the outermost `withDrops` of `e` destroys, in order. A
-call of `range` that builds a list releases them once it is read. -/
-def topDrops : Expr → List Place
+call of `range` that builds a list releases them once its arguments are
+read. -/
+def wrappedDrops : Expr → List Place
   | .withDrops _ pre early post => pre ++ early ++ post
   | _ => []
 

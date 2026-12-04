@@ -12,6 +12,11 @@ namespace MojoGrimoire.Check.TypeCleanup
 
 open MojoGrimoire.Core MojoGrimoire.Elab SlotPreservation ElaborationFrame RootCleanup CallInput
 
+theorem indexed_shape (p : Program) (q : Place) (st : State) (sh : Shape)
+    (h : (shapeOf p q).run st = .ok (sh,st)) : (intIndexed p q).run st = .ok (sh.2.contains .intElem,st) := by
+  show tryCatch ((shapeOf p q >>= fun x => pure (x.2.contains .intElem)).run st) _ = _
+  rw [StateT.run_bind,h]; rfl
+
 theorem indexed_reads (p : Program) (q : Place) (s : State) : ∃ b, (intIndexed p q).run s = .ok (b,s) := by
   unfold intIndexed
   cases h : (shapeOf p q).run s with
@@ -23,18 +28,18 @@ theorem indexed_reads (p : Program) (q : Place) (s : State) : ∃ b, (intIndexed
     obtain ⟨sh,out⟩ := pair
     have same : out = s := shape_readonly p q s out sh h
     subst same
-    refine ⟨sh.2.contains .intElem,?_⟩
-    show tryCatch ((shapeOf p q >>= fun x => pure (x.2.contains .intElem)).run out) _ = _
-    rw [StateT.run_bind,h]; rfl
+    exact ⟨_,indexed_shape p q out sh h⟩
 
-/-- The rerun of the indices, with every check on, fails in a later phase
-than the current one, and not by an out-of-bounds constant index into a
-place of type `Int`. -/
+/-- A failing action under a handler runs the handler from the state
+before the action. -/
 theorem try_fails {α : Type} (x : CheckM α) (h : CheckError → CheckM α) (s : State) (e : CheckError)
     (fails : x.run s = .error e) : (tryCatch x h).run s = (h e).run s := by
   show tryCatch (x.run s) (fun e => (h e).run s) = _
   rw [fails]; rfl
 
+/-- The rerun of the indices, with every check on, fails in a later phase
+than the current one, and not by an out-of-bounds constant index into a
+place of type `Int`. -/
 def Excused (p : Program) (s : State) (check : CheckM Unit) : Prop :=
   ∃ e, check.run {s with allChecks := true} = .error e ∧ s.phase.rank < e.phase.rank ∧
     ∀ r i, e = .constantIndexOutOfBounds (.index r i) → ∃ t, (placeTy p r).run s = .ok (t,s) ∧ t ≠ .int
@@ -99,11 +104,6 @@ theorem shape_extends (p : Program) (s out : State) (frame : Extends s out) :
       bind_value (preserves_place p mid' out mid' a t frame typed)]
     change Except.ok _ = _ at last
     cases last; rfl
-
-theorem indexed_shape (p : Program) (q : Place) (st : State) (sh : Shape)
-    (h : (shapeOf p q).run st = .ok (sh,st)) : (intIndexed p q).run st = .ok (sh.2.contains .intElem,st) := by
-  show tryCatch ((shapeOf p q >>= fun x => pure (x.2.contains .intElem)).run st) _ = _
-  rw [StateT.run_bind,h]; rfl
 
 /-- The check accepts, and keeps the state, in ordinary type checking when
 the place goes through no element of an `Int`. -/

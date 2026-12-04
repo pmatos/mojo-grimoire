@@ -129,7 +129,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
               (fun a _ => checkExprAs prog false a) es (Nat.le_refl _))
           | c@(.call f args) | c@(.withDrops (.call f args) _ _ _) =>
             if builtinRange prog f && (← findVar f).isNone then do
-              endDrops prog (topDrops c) (← rangeList prog u args.length
+              endDrops prog (wrappedDrops c) (← rangeList prog u args.length
                 (typeRangeArgs (fun a _ => typeArg prog a) true args (Nat.le_refl _))
                 (readRangeArgs prog (fun p _ => checkIndices prog p)
                   (fun a _ => checkExprAs prog false a) args (Nat.le_refl _)))

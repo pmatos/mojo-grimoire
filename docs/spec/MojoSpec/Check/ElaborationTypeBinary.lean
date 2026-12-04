@@ -11,7 +11,7 @@ open MojoSpecSite
 :::
 
 :::readable MojoGrimoire.Check.TypeCleanup.empty_end MojoGrimoire.Check.TypeCleanup.arith_drops MojoGrimoire.Check.TypeCleanup.arith_wrapped (fingerprint := "10645256800683723528")
-An empty schedule gives back its type at once. An arithmetic operation or comparison with destructions is the same operation without them, followed by its destructions before, between and after its operands, in that order. In a quiet state outside instantiation, when those places are destructible, it has the type of the operation without them and keeps the shape of the state.
+An empty schedule gives back its type at once. An arithmetic operation or comparison with destructions is the same operation without them, followed by its destructions: those due once its operands are read, those due once it is done, and those due after the temporaries it borrows end, in that order. In a quiet state outside instantiation, when those places are destructible, it has the type of the operation without them and keeps the shape of the state.
 :::
 
 :::readable MojoGrimoire.Check.TypeCleanup.zip_aligned MojoGrimoire.Check.TypeCleanup.join_aligned (fingerprint := "7472188554196314423")

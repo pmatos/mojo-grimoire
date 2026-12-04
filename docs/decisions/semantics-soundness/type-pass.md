@@ -25,10 +25,13 @@ slots of the copied place that are not live after the copy.
 
 `TypeCleanup.wrapped_operation` covers non-binary operations, and calls
 only with an empty before-call schedule. The cases below extend it (#38).
-Each keeps the shape of the state (`TypeCleanup.Same`): the bindings keep
-their names, declared types and access modes position by position, and
-nothing else changes. That is stronger than `Extends` both ways, and it
-is what the joins of short-circuit paths need.
+The state results keep the shape of the state (`TypeCleanup.Same`): the
+bindings keep their names, declared types and access modes position by
+position, and nothing else changes. That is stronger than `Extends` both
+ways, and it is what the joins of short-circuit paths need. A block of
+destruction statements keeps the shape up to the changes that each
+statement records (`TypeCleanup.Kept`), and `TypeCleanup.logic_drops` is
+an equation between two checks.
 
 - In-place replacement through a local reference: a schedule may
   destroy the assignment's target through the reference once, among
