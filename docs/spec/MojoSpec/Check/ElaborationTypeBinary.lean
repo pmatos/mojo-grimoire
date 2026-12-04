@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Destructions around binary operations" =>
 
-:::moduleDocs (fingerprint := "7104411276187786829")
+:::moduleDocs (fingerprint := "1996484303983122626")
 :::
 
 :::readable MojoGrimoire.Check.TypeCleanup.empty_end MojoGrimoire.Check.TypeCleanup.arith_drops MojoGrimoire.Check.TypeCleanup.arith_wrapped (fingerprint := "10645256800683723528")
@@ -18,6 +18,6 @@ An empty schedule gives back its type at once. An arithmetic operation or compar
 Joining two aligned lists of bindings position by position, keeping each binding's name, type and access, gives a list aligned with the first. The join of two states of aligned bindings, at the end of two paths, is aligned with the first.
 :::
 
-:::readable MojoGrimoire.Check.TypeCleanup.logic_quiet MojoGrimoire.Check.TypeCleanup.logic_drops (fingerprint := "9595256434745217114")
-A short-circuit operation checks both lifetimes of its hidden cells: the short path ends the cells that the right operand would not fill and those of the left operand, and the long path ends the left operand's cells and then checks the right operand. In a quiet state outside instantiation, with destructible places on both paths, the long path's destructions keep the shape. When the right operand then keeps the shape too, the joined state has that operand's shape and the operation's type. The operation with destructions and the same operation without them check their operands alike, and differ only in that lifetime check.
+:::readable MojoGrimoire.Check.TypeCleanup.logic_quiet MojoGrimoire.Check.TypeCleanup.operandCheck MojoGrimoire.Check.TypeCleanup.logic_drops (fingerprint := "5673299517055469457")
+A short-circuit operation checks both lifetimes of its hidden cells: the short path ends the cells that the right operand would not fill and those of the left operand, and the long path ends the left operand's cells and then checks the right operand. In a quiet state outside instantiation, with destructible places on both paths, the long path's destructions keep the shape. When the right operand then keeps the shape too, the joined state has that operand's shape and the operation's type. The operation with destructions and the same operation without them run one and the same check of their operands, given only that lifetime check: with the destructions, or with none.
 :::

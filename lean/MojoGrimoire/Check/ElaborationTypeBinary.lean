@@ -103,18 +103,23 @@ theorem logic_quiet (p : Program) (op : BinOp) (lhs rhs : Expr) (pre post : List
         bind_value ran,bind_value (getOf after)]
       cases lhs <;> rfl
 
+/-- The check of a binary operation's operands, given whether its operands
+are checked late and the check that ends its hidden cells. -/
+def operandCheck (p : Program) (op : BinOp) (a b : Expr) (delayed : Bool) (right : CheckM Ty → CheckM Ty) :
+    CheckM Ty :=
+  checkBinary p op a b (typeArg p a) (typeArg p b) (checkExprAs p · a delayed)
+    (checkExprAs p · b delayed) (match a with | .list _ es => ownArgs p es | _ => pure ())
+    (fun fit prm => do let _ ← checkArg p fit (binaryMethod op) prm .operand b) right
+
 /-- A short-circuit operation with releases and the same operation without
 them run the same check of their operands, and differ only in the lifetime
 check of their hidden cells. -/
 theorem logic_drops (p : Program) (asRef : Bool) (op : BinOp) (a b : Expr) (pre early post : List Place)
     (late : Bool) (target : Option Place) (scalar : Bool) (logic : (op == .and || op == .or) = true) :
-    ∃ check : Bool → (CheckM Ty → CheckM Ty) → CheckM Ty,
-      checkExprAs p asRef (.withDrops (.binary op a b) pre early post) late target scalar =
-        check false (checkLogicTemps p op a b pre (early ++ post)) ∧
-      checkExprAs p asRef (.binary op a b) late target scalar = check false (checkLogicTemps p op a b [] []) := by
-  refine ⟨fun delayed right => checkBinary p op a b (typeArg p a) (typeArg p b) (checkExprAs p · a delayed)
-    (checkExprAs p · b delayed) (match a with | .list _ es => ownArgs p es | _ => pure ())
-    (fun fit prm => do let _ ← checkArg p fit (binaryMethod op) prm .operand b) right,?_,?_⟩ <;>
-  rw [checkExprAs.eq_def] <;> simp only [checkBinaryTemps,logic,ite_true] <;> cases a <;> rfl
+    checkExprAs p asRef (.withDrops (.binary op a b) pre early post) late target scalar =
+        operandCheck p op a b false (checkLogicTemps p op a b pre (early ++ post)) ∧
+      checkExprAs p asRef (.binary op a b) late target scalar =
+        operandCheck p op a b false (checkLogicTemps p op a b [] []) := by
+  constructor <;> rw [checkExprAs.eq_def] <;> simp only [checkBinaryTemps,logic,ite_true] <;> cases a <;> rfl
 
 end MojoGrimoire.Check.TypeCleanup
