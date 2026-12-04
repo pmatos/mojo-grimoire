@@ -168,6 +168,8 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.ElaborationStorage "Storage checks after elaboration" MojoSpec.Check.ElaborationStorage (level := 2)}
 
+{includeReadable "." MojoGrimoire.Check.ElaborationSlots "Checking the lifetime of a whole slot" MojoSpec.Check.ElaborationSlots (level := 2)}
+
 {includeReadable "." MojoGrimoire.Check.ElaborationBodies "Corresponding declarations" MojoSpec.Check.ElaborationBodies (level := 2)}
 
 {includeReadable "." MojoGrimoire.Check.ElaborationTypes "Type validity and missing returns" MojoSpec.Check.ElaborationTypes (level := 2)}
@@ -307,6 +309,16 @@ fragments below.
 {includeReadable "." MojoGrimoire.Soundness.ScalarSimple "Checking and executing simple scalar statements" MojoSpec.Soundness.ScalarSimple (level := 2)}
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarWhileCheck "Checking scalar while loops" MojoSpec.Soundness.ScalarWhileCheck (level := 2)}
+
+{includeReadable "." MojoGrimoire.Soundness.CheckMain "Checking the entry point" MojoSpec.Soundness.CheckMain (level := 2)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarEntry "Scalar source programs" MojoSpec.Soundness.ScalarEntry (level := 2)}
+
+{includeReadable "." MojoGrimoire.Soundness.RunMain "Running main and its final cleanup" MojoSpec.Soundness.RunMain (level := 2)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarBlockCheck "Checking scalar blocks and nested scopes" MojoSpec.Soundness.ScalarBlockCheck (level := 2)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarMain "Soundness for integer and Boolean programs" MojoSpec.Soundness.ScalarMain (level := 2)}
 
 # Appendix A: Gaps and divergences
 %%%

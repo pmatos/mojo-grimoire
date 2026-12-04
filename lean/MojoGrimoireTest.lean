@@ -6,6 +6,7 @@ import MojoGrimoire.Check.ElaborationFold
 import MojoGrimoire.Check.ElaborationIndex
 import MojoGrimoireTest.Check.ElaborationFold
 import MojoGrimoire.Check.ElaborationStorage
+import MojoGrimoire.Check.ElaborationSlots
 import MojoGrimoire.Check.ElaborationBodies
 import MojoGrimoire.Check.ElaborationTypes
 import MojoGrimoire.Check.ElaborationFlow
@@ -45,6 +46,11 @@ import MojoGrimoire.Soundness.ScalarCheckExpr
 import MojoGrimoire.Soundness.ScalarStmtExpr
 import MojoGrimoire.Soundness.ScalarDeclCheck
 import MojoGrimoire.Soundness.ScalarPrintCheck
+import MojoGrimoire.Soundness.CheckMain
+import MojoGrimoire.Soundness.ScalarEntry
+import MojoGrimoire.Soundness.RunMain
+import MojoGrimoire.Soundness.ScalarBlockCheck
+import MojoGrimoire.Soundness.ScalarMain
 import MojoGrimoire.Soundness.ScalarWrites
 import MojoGrimoire.Soundness.ScalarWritesJoin
 import MojoGrimoire.Soundness.ScalarLoopCheck

@@ -4,6 +4,7 @@ import MojoGrimoire.Check.ElaborationDecl
 import MojoGrimoire.Check.ElaborationFold
 import MojoGrimoire.Check.ElaborationIndex
 import MojoGrimoire.Check.ElaborationStorage
+import MojoGrimoire.Check.ElaborationSlots
 import MojoGrimoire.Check.ElaborationBodies
 import MojoGrimoire.Check.ElaborationTypes
 import MojoGrimoire.Check.ElaborationFlow
