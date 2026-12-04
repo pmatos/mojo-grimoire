@@ -104,8 +104,9 @@ at the same pin with the human's ruling.
 The build fails on any warning, on a declaration that depends on an axiom other
 than Lean's three standard ones or a native-evaluation axiom that holds, on
 `unsafe` or `partial` code, and on `implemented_by` or `extern`
-(ADR-2026-11-15-1906). It also fails when a `.lean` file of `lean/` is not
-imported by the check or lies outside the checked libraries.
+(ADR-2026-11-15-1906). It also fails when a `.lean` file of `lean/`, outside
+hidden directories, is not imported by the check or lies outside the checked
+libraries.
 
 No file in git lists the modules of `MojoGrimoire`, `MojoGrimoireTest` or
 `MojoGrimoireGen`: each builds every module under its directory, by Lake's

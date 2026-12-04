@@ -11,8 +11,8 @@ The check that every declaration of `lean/` is trusted (ADR-2026-11-15-1906).
 `#check_axioms` names the root modules of the libraries to check. `MojoGrimoireCheck`
 imports `MojoGrimoireCheckImports`, which Lake generates with one import for
 each module of the checked libraries (#525), and runs it as its last command.
-It fails the build when a declaration of one of their modules, or of the
-module that runs it:
+It fails the build when a declaration of one of their modules, of a module
+under the root of the module that runs it, or of that module itself:
 
 * depends on an axiom other than Lean's three standard ones, `propext`,
   `Classical.choice` and `Quot.sound`, and the axioms of native evaluation
