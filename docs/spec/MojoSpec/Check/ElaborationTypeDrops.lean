@@ -15,5 +15,5 @@ A state is quiet when its point is unreachable, or when types are validated with
 :::
 
 :::readable MojoGrimoire.Check.TypeCleanup.silent_drop MojoGrimoire.Check.TypeCleanup.head_end MojoGrimoire.Check.TypeCleanup.end_schedule (fingerprint := "7039081443403031932")
-Any sequence of such destructions preserves all visible declared types and accesses in both directions. The sequence may include the same location several times. Only the variable records can change. In reachable flow, destruction also depends on the initialization and assembly of the value.
+Any sequence of such strict destructions preserves all visible declared types and accesses in both directions. The sequence may include the same location several times. Only the variable records can change. In reachable flow, destruction also depends on the initialization and assembly of the value.
 :::

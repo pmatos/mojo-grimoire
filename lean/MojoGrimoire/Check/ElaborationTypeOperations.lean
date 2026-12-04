@@ -62,29 +62,22 @@ theorem scheduled (ctx : Ctx) (top : Bool) (src e : Expr) (used pre post inner m
   · exact eligible q (List.mem_append_left _ a)
   · exact eligible q (List.mem_append_right _ (selected q b))
 
-theorem selected_owner (owned : List Place) (direct : List (List Place × Bool)) (after : List Place) (q : Place)
-    (h : q ∈ (opDrops owned direct after).1 ++ (opDrops owned direct after).2.1) : q ∈ owned := by
-  haveI : LawfulBEq Place := {eq_of_beq := (Place.beq_iff _ _).mp, rfl := (Place.beq_iff _ _).mpr rfl}
-  rcases List.mem_append.mp h with a | b
-  · have h := (List.mem_filter.mp a).2
-    simp only [Bool.and_eq_true,List.contains_iff_mem] at h
-    exact h.1
-  · exact (List.mem_filter.mp b).1
-
 /-- The actual last-use transformation of the explicit copy of any field path
-is accepted in a type or unreachable state once the source copy was accepted
-in a scope with the same visible declarations. The selected storage may be a
-whole root or a destructor's individual field. -/
-theorem copy_fields (ctx : Ctx) (s lowered mid : State) (x : Name) (path : Path) (t : Ty)
+is accepted in a quiet state outside instantiation once the source copy was
+accepted in a scope whose visible declarations the state keeps. The hypothesis
+covers only the storage the copy itself releases: the owned slots it reads that
+are not live after it. Each may be a whole root or a destructor's individual
+field. -/
+theorem copy_fields (ctx : Ctx) (s lowered mid : State) (q : Place) (field : Fields q) (t : Ty)
     (asRef top : Bool) (after : List Place) (replacement : Option Place)
     (scope : Extends s lowered) (silent : Silent lowered) (phase : lowered.phase ≠ .inst)
-    (owners : ∀ q ∈ ctx.owned, Legal ctx.prog lowered q)
-    (source : (checkExprAs ctx.prog asRef (.copy (partPlace x path)) false replacement).run s = .ok (t,mid)) :
+    (released : ∀ d ∈ (opDrops ctx.owned [directOf ctx (.place q) false] after).1 ++
+      (opDrops ctx.owned [directOf ctx (.place q) false] after).2.1, Legal ctx.prog lowered d)
+    (source : (checkExprAs ctx.prog asRef (.copy q) false replacement).run s = .ok (t,mid)) :
     ∃ out, Extends lowered out ∧ Extends out lowered ∧ out = {lowered with vars := out.vars} ∧
-      (checkExprAs ctx.prog asRef (elabExpr ctx top (.copy (partPlace x path)) after).out false replacement).run lowered = .ok (t,out) := by
-  rw [elabExpr,field_elab ctx _ _ false (field_path x path)]
-  apply scheduled _ _ _ _ _ _ _ _ _ _ _ _ _ _ (by intro op a b eq; cases eq) (Or.inr rfl)
-    (copy_read ctx.prog s lowered mid x path t asRef replacement scope silent source) silent phase
-  intro q h; exact owners q (selected_owner _ _ _ q h)
+      (checkExprAs ctx.prog asRef (elabExpr ctx top (.copy q) after).out false replacement).run lowered = .ok (t,out) := by
+  rw [elabExpr,field_elab ctx _ _ false field]
+  exact scheduled _ _ _ _ _ _ _ _ _ _ _ _ _ _ (by intro op a b eq; cases eq) (Or.inr rfl)
+    (copy_read ctx.prog s lowered mid q field t asRef replacement scope silent source) silent phase released
 
 end MojoGrimoire.Check.TypeCleanup

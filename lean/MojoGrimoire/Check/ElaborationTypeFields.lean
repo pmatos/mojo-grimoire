@@ -1,7 +1,7 @@
 import MojoGrimoire.Check.ElaborationTypeRead
 
 /-!
-Field paths on ordinary variables and locally bound references. Each successful source read by value or by reference, and each successful explicit copy, gives the same type after the generated cleanup under ordinary type checking or in unreachable code.
+Field paths on ordinary variables and locally bound references. In a quiet state, each successful source read by value or by reference gives the same type after the generated cleanup, and each successful explicit copy gives the same type in an extended scope.
 -/
 
 namespace MojoGrimoire.Check.TypeCleanup
@@ -35,15 +35,15 @@ theorem field_indices (p : Program) (q : Place) (field : Fields q) : checkIndice
   rfl
 
 /-- The actual transformation and checker for an arbitrary field read in a
-scope that may already contain generated storage and any ownership history. -/
-theorem field_read (ctx : Ctx) (s lowered mid : State) (x : Name) (path : Path) (t : Ty)
+quiet scope that may already contain generated storage and any ownership
+history. -/
+theorem field_read (ctx : Ctx) (s lowered mid : State) (q : Place) (field : Fields q) (t : Ty)
     (asRef top : Bool) (after : List Place) (target : Option Place)
     (scope : Extends s lowered) (silent : Silent lowered) (policy : lowered.copyChecks = s.copyChecks)
-    (source : (checkExprAs ctx.prog asRef (.place (partPlace x path)) false target).run s = .ok (t,mid)) :
-    (checkExprAs ctx.prog asRef (elabExpr ctx top (.place (partPlace x path)) after).out false target).run lowered = .ok (t,lowered) := by
-  have fields := field_path x path
-  rw [elabExpr,field_elab ctx _ after false fields]
-  simp only [checkExprAs,field_indices ctx.prog _ fields,pure_bind] at source ⊢
+    (source : (checkExprAs ctx.prog asRef (.place q) false target).run s = .ok (t,mid)) :
+    (checkExprAs ctx.prog asRef (elabExpr ctx top (.place q) after).out false target).run lowered = .ok (t,lowered) := by
+  rw [elabExpr,field_elab ctx _ after false field]
+  simp only [checkExprAs,field_indices ctx.prog _ field,pure_bind] at source ⊢
   exact use_place ctx.prog s lowered mid _ t asRef scope silent policy source
 
 theorem type_fields (p : Program) (q : Place) (field : Fields q) (st : State) (t : Ty)
@@ -108,14 +108,13 @@ theorem probe_state (p : Program) (q : Place) (typing : CheckM Unit) (st out : S
     · change Except.ok (ε := CheckError) ((),st) = .ok (u,out) at ok
       cases ok; rfl
 
-/-- An explicit copy of a field path accepted in the source scope is accepted
-with the same type in any scope with the same visible declarations, during
-ordinary type validation or in unreachable code. -/
-theorem copy_read (p : Program) (s lowered mid : State) (x : Name) (path : Path) (t : Ty) (asRef : Bool)
+/-- An explicit copy of a field path accepted in the source scope is accepted,
+without cleanup, with the same type in any quiet scope that keeps the source's
+visible declarations. -/
+theorem copy_read (p : Program) (s lowered mid : State) (q : Place) (fields : Fields q) (t : Ty) (asRef : Bool)
     (target : Option Place) (scope : Extends s lowered) (silent : Silent lowered)
-    (source : (checkExprAs p asRef (.copy (partPlace x path)) false target).run s = .ok (t,mid)) :
-    (checkExprAs p asRef (.copy (partPlace x path)) false target).run lowered = .ok (t,lowered) := by
-  have fields := field_path x path
+    (source : (checkExprAs p asRef (.copy q) false target).run s = .ok (t,mid)) :
+    (checkExprAs p asRef (.copy q) false target).run lowered = .ok (t,lowered) := by
   simp only [checkExprAs,field_indices p _ fields,pure_bind] at source ⊢
   obtain ⟨_,s1,reject,reading⟩ := bind_success source
   have restored := probe_state p _ _ s s1 _ reject
@@ -134,7 +133,7 @@ theorem copy_read (p : Program) (s lowered mid : State) (x : Name) (path : Path)
     · rfl
     · rw [h] at reject; contradiction
   have lowTy := preserves_place p s3 lowered s3 _ ty scope typed
-  have probe : (rejectNoneCopy p (partPlace x path) (typePlace p (partPlace x path))).run lowered = .ok ((),lowered) := by
+  have probe : (rejectNoneCopy p q (typePlace p q)).run lowered = .ok ((),lowered) := by
     rw [probe_fields p _ fields lowered ty lowTy,notNone]; rfl
   rw [bind_value probe,bind_value (choose_read p s3 lowered s3 _ u scope silent read)]
   split at rest
@@ -143,21 +142,22 @@ theorem copy_read (p : Program) (s lowered mid : State) (x : Name) (path : Path)
     obtain ⟨rfl,-⟩ := Prod.mk.inj (Except.ok.inj rest)
     rw [ite_eq_right h]; rfl
 
-/-- After any sequence of legal field or root releases in a type or unreachable
-state, all accepted source reads of projected fields still give the same type.
-This includes local aliases and implicit copies with their policy respected. -/
-theorem after_releases (ctx : Ctx) (s lowered mid : State) (x : Name) (path : Path) (t : Ty)
+/-- After any sequence of strict legal field or root releases in a quiet state
+outside instantiation, all accepted source reads of field paths still give the
+same type. This includes local aliases and implicit copies with their policy
+respected. -/
+theorem after_releases (ctx : Ctx) (s lowered mid : State) (q : Place) (field : Fields q) (t : Ty)
     (asRef top : Bool) (after targets : List Place) (replacement : Option Place)
     (scope : Extends s lowered) (silent : Silent lowered) (phase : lowered.phase ≠ .inst)
-    (policy : lowered.copyChecks = s.copyChecks) (eligible : ∀ q ∈ targets, Legal ctx.prog lowered q)
-    (source : (checkExprAs ctx.prog asRef (.place (partPlace x path)) false replacement).run s = .ok (t,mid)) :
+    (policy : lowered.copyChecks = s.copyChecks) (eligible : ∀ d ∈ targets, Legal ctx.prog lowered d)
+    (source : (checkExprAs ctx.prog asRef (.place q) false replacement).run s = .ok (t,mid)) :
     ∃ out, Extends lowered out ∧ Extends out lowered ∧ out = {lowered with vars := out.vars} ∧
       (do let _ ← endDrops ctx.prog targets .noneType replacement
-          checkExprAs ctx.prog asRef (elabExpr ctx top (.place (partPlace x path)) after).out false replacement).run lowered = .ok (t,out) := by
+          checkExprAs ctx.prog asRef (elabExpr ctx top (.place q) after).out false replacement).run lowered = .ok (t,out) := by
   obtain ⟨out,forward,backward,shape,drops⟩ := end_schedule ctx.prog lowered targets .noneType replacement silent phase eligible
   refine ⟨out,forward,backward,shape,?_⟩
   rw [bind_value drops]
-  exact field_read ctx s out mid x path t asRef top after replacement (scope.trans forward)
+  exact field_read ctx s out mid q field t asRef top after replacement (scope.trans forward)
     (by rw [shape]; exact silent) (by rw [shape]; exact policy) source
 
 end MojoGrimoire.Check.TypeCleanup
