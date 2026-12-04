@@ -88,14 +88,14 @@ theorem evalScalarTyped {prog live s env m e t} (agree : FrameAgrees prog live s
     apply ScalarEvaluation.ofValue agree use (.bool b)
     exact fun fuel => ⟨_, .bool b, fun _ => readBool ..⟩
   | var found scalar init =>
-    obtain ⟨b, w, name, slot, type⟩ := typedVariableSlot agree use found scalar init
+    obtain ⟨b, w, name, slot, type⟩ := typedVariableSlot agree use found scalar (init trivial)
     apply ScalarEvaluation.ofValue agree use (.var found scalar init)
     intro fuel
     cases fuel with
     | zero => exact Gives.out m type
     | succ n => exact ⟨w, type, ((readVariableRef name prog n m).bind (readSlot slot type)).nested 1⟩
   | unary arg checked ih =>
-    have typed := ScalarTyped.unary arg checked
+    have typed := ScalarTypedAs.unary arg checked
     apply ScalarEvaluation.ofValue agree use typed
     intro fuel
     cases fuel with
@@ -103,7 +103,7 @@ theorem evalScalarTyped {prog live s env m e t} (agree : FrameAgrees prog live s
     | succ n => exact unaryStep ih checked n
   | binary left right checked ha hb =>
     rename_i op a b ta tb result
-    have typed := ScalarTyped.binary left right checked
+    have typed := ScalarTypedAs.binary left right checked
     apply ScalarEvaluation.ofValue agree use typed
     intro fuel
     cases fuel with

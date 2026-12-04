@@ -5,7 +5,9 @@ import MojoGrimoire.Soundness.Statement
 Acceptance of a program with any number of functions checks the body of
 each of them in the flow phase, whatever the recorded declaration order.
 The body of a function is checked from the frame of its parameters, and
-an accepted program has a `main` for the run to call.
+an accepted program has a `main` for the run to call. The type phase
+records the missing return of every function, and acceptance requires
+that there is none: a body whose end is reachable returns nothing.
 -/
 
 namespace MojoGrimoire.Soundness
@@ -82,5 +84,187 @@ theorem accepted_fun_block {prog : Program} (accepted : checkProgram prog = .ok 
     ∃ st, (checkBlock prog fd fd.body).run (funStart fd .flow) = .ok ((), st) := by
   obtain ⟨r, hc⟩ := accepted_fun_flow accepted mem
   exact checkFun_block hc
+
+/-- A loop that yields at every step it takes keeps a reflexive and
+transitive relation from its start to its end, and keeps what each
+element's step establishes, when the relation preserves it. -/
+theorem forIn_yields {α σ ε : Type} (xs : List α) (f : α → σ → Except ε (ForInStep σ))
+    (R : σ → σ → Prop) (D : α → σ → Prop) (refl : ∀ b, R b b)
+    (trans : ∀ {a b c}, R a b → R b c → R a c) (mono : ∀ {x b c}, D x b → R b c → D x c)
+    (step : ∀ x ∈ xs, ∀ b r, f x b = .ok r → ∃ c, r = .yield c ∧ R b c ∧ D x c) :
+    ∀ init s, forIn xs init f = .ok s → R init s ∧ ∀ x ∈ xs, D x s := by
+  induction xs with
+  | nil =>
+    intro init s h
+    cases h
+    exact ⟨refl _, fun _ h => nomatch h⟩
+  | cons x rest ih =>
+    intro init s h
+    rw [List.forIn_cons] at h
+    cases hf : f x init with
+    | error e => simp [hf, bind, Except.bind] at h
+    | ok r =>
+      obtain ⟨c, rfl, rc, dc⟩ := step x (List.mem_cons_self ..) init r hf
+      simp only [hf, bind, Except.bind] at h
+      obtain ⟨rs, ds⟩ := ih (fun y hy => step y (List.mem_cons_of_mem _ hy)) c s h
+      refine ⟨trans rc rs, fun y hy => ?_⟩
+      rcases List.mem_cons.mp hy with rfl | hy
+      · exact mono dc rs
+      · exact ds y hy
+
+/-- Locating the result of a body check that succeeds gives its missing
+return, if any, at the body's name. -/
+theorem located_ok {w : Name} {c : Except CheckError BodyResult} {out : List Rejection}
+    (h : located w c = .ok out) : ∃ r ev, c = .ok (r, ev) ∧ ∀ e, r = some e → ⟨w, e⟩ ∈ out := by
+  cases c with
+  | error e => cases h
+  | ok pair =>
+    obtain ⟨r, ev⟩ := pair
+    refine ⟨r, ev, rfl, fun e eq => ?_⟩
+    subst eq
+    cases h
+    exact List.mem_singleton_self _
+
+/-- The type phase records the missing return of each function among those
+it gives. -/
+theorem checkTypes_fun {prog : Program} {missing : List Rejection}
+    (h : checkTypes prog false = .ok missing) {i : Nat} {fd : FunDecl} (found : prog.funs[i]? = some fd) :
+    ∃ r ev, checkFun prog false .type .ends fd = .ok (r, ev) ∧ ∀ e, r = some e → ⟨fd.name, e⟩ ∈ missing := by
+  unfold checkTypes at h
+  cases hd : Except.mapError (fun x => (⟨"", x⟩ : Rejection)) (checkDistinct (prog.structs.map (·.name))) with
+  | error e => simp [hd, bind, Except.bind] at h
+  | ok u =>
+    simp only [hd, bind, Except.bind] at h
+    split at h
+    · simp [throw, throwThe, MonadExceptOf.throw] at h
+    · simp only [pure, Except.pure] at h
+      split at h
+      · cases h
+      · rename_i first ok1
+        split at h
+        · cases h
+        · rename_i last ok2
+          cases h
+          obtain ⟨grow, _⟩ := forIn_yields _ _ (fun a b => a ⊆ b) (fun _ _ => True)
+            (fun _ => List.Subset.refl _) (fun ab bc => List.Subset.trans ab bc) (fun _ _ => trivial)
+            (fun x _ b r hr => by
+              obtain ⟨sd, ms⟩ := x
+              cases hc : checkStruct prog false sd ms with
+              | error e => simp [hc] at hr
+              | ok out =>
+                simp only [hc] at hr
+                cases hr
+                exact ⟨_, rfl, List.subset_append_left _ _, trivial⟩) _ _ ok2
+          have done := (forIn_yields _ _ (fun a b => a.1 ⊆ b.1)
+            (fun d st => ∀ i fd, d = .func i → prog.funs[i]? = some fd →
+              ∃ r ev, checkFun prog false .type .ends fd = .ok (r, ev) ∧
+                ∀ e, r = some e → (⟨fd.name, e⟩ : Rejection) ∈ st.1)
+            (fun _ => List.Subset.refl _) (fun ab bc => List.Subset.trans ab bc)
+            (fun d sub i fd eq f => by
+              obtain ⟨r, ev, c, m⟩ := d i fd eq f
+              exact ⟨r, ev, c, fun e h => sub (m e h)⟩)
+            (fun x _ b r hr => ?_) _ _ ok1).2 (.func i) (TempPrefixPreservation.schedule_fun prog i fd found) i fd rfl found
+          · obtain ⟨r, ev, c, m⟩ := done
+            exact ⟨r, ev, c, fun e h => grow (m e h)⟩
+          · obtain ⟨mi, se, de, st⟩ := b
+            cases x with
+            | struct j ms =>
+              simp only at hr
+              split at hr
+              · rename_i sd _
+                cases hs : resolveStruct prog (prog.structs.length + 1) [] st sd.name with
+                | error e => simp [hs] at hr
+                | ok st' =>
+                  simp only [hs] at hr
+                  cases hm : Except.mapError (fun x => (⟨sd.name, x⟩ : Rejection))
+                    (checkDistinct (sd.methods.map (·.name))) with
+                  | error e => simp [hm] at hr
+                  | ok _ =>
+                    simp only [hm] at hr
+                    cases hr
+                    exact ⟨_, rfl, List.Subset.refl _, fun _ _ eq => nomatch eq⟩
+              · cases hr
+                exact ⟨_, rfl, List.Subset.refl _, fun _ _ eq => nomatch eq⟩
+            | func j =>
+              simp only at hr
+              split at hr
+              · rename_i g gfound
+                have finish : ∀ (seen : List Name) (r : ForInStep _),
+                    (do
+                      let out ← located g.name (checkFun prog false .type .ends g)
+                      pure (ForInStep.yield (mi ++ out, seen, de, st))) = Except.ok r →
+                    ∃ c, r = .yield c ∧ mi ⊆ c.1 ∧ ∀ i fd, Decl.func j = .func i →
+                      prog.funs[i]? = some fd → ∃ r ev, checkFun prog false .type .ends fd = .ok (r, ev) ∧
+                        ∀ e, r = some e → (⟨fd.name, e⟩ : Rejection) ∈ c.1 := by
+                  intro seen r eq
+                  cases hl : located g.name (checkFun prog false .type .ends g) with
+                  | error e => simp [hl, bind, Except.bind] at eq
+                  | ok out =>
+                    simp only [hl, bind, Except.bind, pure, Except.pure] at eq
+                    cases eq
+                    refine ⟨_, rfl, List.subset_append_left _ _, fun i fd eq f => ?_⟩
+                    cases eq
+                    rw [gfound] at f
+                    cases f
+                    obtain ⟨r, ev, c, m⟩ := located_ok hl
+                    exact ⟨r, ev, c, fun e h => List.mem_append_right _ (m e h)⟩
+                split at hr
+                · simp [throw, throwThe, MonadExceptOf.throw] at hr
+                · split at hr
+                  · cases hsig : Except.mapError (fun x => (⟨"main", x⟩ : Rejection)) (checkSignature prog g) with
+                    | error e => simp [hsig] at hr
+                    | ok _ =>
+                      simp only [hsig] at hr
+                      split at hr
+                      · exact finish _ _ hr
+                      · simp [throw, throwThe, MonadExceptOf.throw] at hr
+                  · exact finish _ _ hr
+              · cases hr
+                refine ⟨_, rfl, List.Subset.refl _, fun i fd eq f => ?_⟩
+                cases eq
+                rename_i absent _
+                simp_all
+
+/-- A function of an accepted program has no missing return: the type
+phase checks its whole body, and the end of the body is unreachable unless
+the function returns nothing. -/
+theorem accepted_fun_ends {prog : Program} (accepted : checkProgram prog = .ok ())
+    {fd : FunDecl} (mem : fd ∈ prog.funs) :
+    ∃ st, (checkBlock prog fd fd.body).run (funStart fd .type) = .ok ((), st) ∧
+      (st.live = true → fd.result = .noneType) := by
+  obtain ⟨missing, typed, flow⟩ := accepted_phases accepted
+  obtain ⟨i, found⟩ := List.mem_iff_getElem?.mp mem
+  obtain ⟨r, ev, hc, recorded⟩ := checkTypes_fun typed found
+  have notFound := ((ValidationPreservation.flow_iff prog false missing).mp flow).1 _
+    (TempPrefixPreservation.free_action prog i fd found)
+  have absent : r = none := by
+    cases r with
+    | none => rfl
+    | some e =>
+      have := List.find?_eq_none.mp notFound _ (recorded e rfl)
+      simp at this
+  subst absent
+  obtain ⟨st, hb⟩ := checkFun_block hc
+  refine ⟨st, hb, fun live => ?_⟩
+  unfold checkFun checkBody at hc
+  cases h1 : checkConventions fd.name fd.params with
+  | error e => simp [h1, bind, Except.bind] at hc
+  | ok u =>
+    cases h2 : checkSignature prog fd with
+    | error e => simp [h1, h2, bind, Except.bind] at hc
+    | ok v =>
+      simp only [h1, h2, bind, Except.bind] at hc
+      split at hc
+      · cases hc
+      · simp only [funStart, StateT.run] at hb
+        simp only [List.map_reverse] at hc hb
+        simp only [StateT.run, StateT.bind, bind, Except.bind] at hc
+        rw [hb] at hc
+        simp only [get, getThe, MonadStateOf.get, StateT.get, pure, Except.pure, live,
+          Bool.not_true, Bool.false_eq_true, ite_false] at hc
+        cases eq : fd.result == Ty.noneType with
+        | true => exact eq_of_beq eq
+        | false =>
+          simp [bne, eq, StateT.pure, pure, Except.pure] at hc
 
 end MojoGrimoire.Soundness

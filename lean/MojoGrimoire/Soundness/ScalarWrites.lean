@@ -5,17 +5,34 @@ Scalar assignments do not move values out of a variable. Checking both
 branches therefore tracks the set of old variables that may have been
 written, independently of the values taken by their conditions. This
 fact closes the initialization invariant after the second loop check.
+A branch or loop body that always returns contributes no write to the
+code after it, and the checker drops its state at the join.
 -/
 
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check
 
 mutual
-/-- Whether a scalar statement can write an existing local of the given name. -/
+/-- Whether control can reach the end of a statement: every path through a
+`return` leaves the body instead. -/
+def falls : Stmt → Bool
+  | .ret _ => false
+  | .ifElse _ a b => fallsBlock a || fallsBlock b
+  | _ => true
+
+/-- Whether control can reach the end of a block. -/
+def fallsBlock : List Stmt → Bool
+  | [] => true
+  | st :: tail => falls st && fallsBlock tail
+end
+
+mutual
+/-- Whether a scalar statement can write an existing local of the given
+name on a path that reaches its end. -/
 def scalarWrites (x : Name) : Stmt → Bool
   | .assign (.var y) _ => x == y
-  | .ifElse _ a b => scalarWritesBlock x a || scalarWritesBlock x b
-  | .whileLoop _ body => scalarWritesBlock x body
+  | .ifElse _ a b => (fallsBlock a && scalarWritesBlock x a) || (fallsBlock b && scalarWritesBlock x b)
+  | .whileLoop _ body => fallsBlock body && scalarWritesBlock x body
   | _ => false
 
 /-- A scalar block may write a local when one of its statements may write it. -/

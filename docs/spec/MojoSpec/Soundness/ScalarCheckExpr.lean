@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Types of scalar expressions" =>
 
-:::moduleDocs (fingerprint := "13632949363524791750")
+:::moduleDocs (fingerprint := "2847125030967241981")
 :::
 
 In a comparison such as `x + 1 < y`, addition must produce an integer before the comparison can produce a Boolean. The same typing rules apply when expressions are nested inside logical operands.
@@ -20,7 +20,7 @@ A non-logical operator overloaded on an integer literal requires an Int right op
 Testing the left operand and requiring an implicit copy can each make the expression invalid. When both uses are valid, they preserve the state of local variables.
 :::
 
-:::readable MojoGrimoire.Soundness.ScalarCheck.binaryOperandReads (fingerprint := "10873134601572130008")
+:::readable MojoGrimoire.Soundness.ScalarCheck.binaryOperandReads (fingerprint := "6314447229570327613")
 The operator’s calling convention determines how the right operand is used. When that use preserves the local state, the two operand types determine the result according to the built-in binary typing rule.
 :::
 
@@ -28,10 +28,10 @@ The operator’s calling convention determines how the right operand is used. Wh
 In an ordinary scalar source scope there are no reserved temporary bindings. A short-circuit expression written without explicit destructions requires only the normal validation of its right operand at that point.
 :::
 
-:::readable MojoGrimoire.Soundness.scalarBinaryReads (fingerprint := "14785665871201961244")
+:::readable MojoGrimoire.Soundness.scalarBinaryReads (fingerprint := "2531681785638726527")
 Loading scalar operands after their evaluation requires no further destruction. A valid binary expression has the result type determined by its operation and the types of its two operands. Short-circuiting affects which values are evaluated at run time, while the types of both operands still have to fit.
 :::
 
-:::readable MojoGrimoire.Soundness.checkedScalarExpr (fingerprint := "7952332707606441557")
-In a reachable scope of owned Int and Bool variables with ordinary names, every valid scalar expression has the type derived from its syntax and its variable bindings. Its validation preserves the entire local state in both reference modes and at every stage of flow validation.
+:::readable MojoGrimoire.Soundness.checkedScalarExpr (fingerprint := "6903390442013887120")
+In a scope of owned Int and Bool variables with ordinary names, in either phase of validation, whether or not it is reachable, every valid scalar expression has the type derived from its syntax and its variable bindings, and where ownership is validated its variables are initialized. Its validation preserves the entire local state in both reference modes and at every stage of flow validation.
 :::
