@@ -102,9 +102,16 @@ at the same pin with the human's ruling.
 ## What the Lean code may not do
 
 The build fails on any warning, on a declaration that depends on an axiom other
-than Lean's three standard ones or a native-evaluation axiom that holds, on
-`unsafe` or `partial` code, and on `implemented_by` or `extern`
-(ADR-2026-11-15-1906). It also fails when a `.lean` file of `lean/`, outside
+than Lean's three standard ones, on `unsafe` or `partial` code, and on
+`implemented_by`, `extern` or `init` (ADR-2026-11-15-1906). So a proof by
+native evaluation (`native_decide`, `decide +native`, `bv_decide`) fails: it
+trusts the compiled code to compute what the kernel would, and an `init`
+attribute, which replaces a definition's value when its module loads, once
+let it prove `False` (#544). The human banned both on 2026-12-04, while
+nothing used native evaluation; lifting the ban needs their ruling.
+
+Rejected: allowing native evaluation when the check reruns the term and gets
+`true`. The rerun runs the same compiled code, so it confirms any mismatch. It also fails when a `.lean` file of `lean/`, outside
 hidden directories, is not imported by the check or lies outside the checked
 libraries.
 
@@ -136,8 +143,7 @@ that shape is accepted whoever wrote it, since it behaves the same. So "no
 declaration is unsafe" and "none is implemented by other code" each have
 this one exception, and "the compiled code equals the definitions that the
 proofs are about" also assumes that Lean's run-time tag equals the
-constructor's index; a proof by native evaluation that uses derived equality
-rests on it too.
+constructor's index.
 
 Rejected: staying on Lean 4.35.0 to avoid the exception, which stops every
 Lean update; and `genCtorIdx false`, which breaks `noConfusion`.

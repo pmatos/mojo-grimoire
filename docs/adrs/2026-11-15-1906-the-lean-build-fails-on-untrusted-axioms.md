@@ -10,11 +10,11 @@ Tier: direction; area: lean-model
   of `lean/`, the generated `MojoGrimoireCheckImports` included. It checks
   every imported module under those roots or under its own root, and
   fails, naming each declaration, on one that:
-  - depends on an axiom other than `propext`, `Classical.choice`,
-    `Quot.sound` or an axiom of native evaluation that holds when the check
-    runs it again;
+  - depends on an axiom other than `propext`, `Classical.choice` and
+    `Quot.sound`, so a proof by native evaluation (`native_decide`,
+    `decide +native`, `bv_decide`) fails too (the human, 2026-12-04, #544);
   - is `unsafe` or `partial`;
-  - has an `implemented_by` or an `extern` attribute.
+  - has an `implemented_by`, an `extern` or an `init` attribute (#544).
 
   One exception (the human, 2026-11-27, #343): Lean 4.36 gives every
   inductive type but a one-constructor one a `T.ctorIdx` implemented by the
@@ -43,8 +43,11 @@ sees one; only `--wfail` catches a `sorry` in it.
 Lean needs the pair for `noConfusion`. It narrows three guarantees: "no
 declaration is unsafe" and "none is implemented by other code" each get this
 exception, and "the compiled code equals the definitions that the proofs are
-about", native proofs included, also assumes that Lean's run-time tag equals
-the constructor's index.
+about" also assumes that Lean's run-time tag equals the constructor's index.
+
+Native evaluation trusts the compiled code to compute what the kernel would.
+`@[init]` breaks that: it replaces a definition's value when its module
+loads, so `native_decide` proved `flag = true` beside `rfl : flag = false`.
 
 ## Rejected alternatives
 
@@ -53,5 +56,7 @@ the constructor's index.
 - **`#print axioms` for each theorem.** A missing line passes in silence.
 - **A separate executable that loads the built modules.** It is a second
   Lake entry point to guard.
+- **Native evaluation when the check reruns it and gets `true`.** The rerun
+  runs the same compiled code, so it confirms any mismatch; nothing used it.
 - **Staying on Lean 4.35.0.** It stops every Lean update;
   `genCtorIdx false` breaks `noConfusion`.

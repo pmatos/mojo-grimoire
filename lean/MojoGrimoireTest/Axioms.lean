@@ -1,9 +1,8 @@
-import Lean.Compiler.CSimpAttr
 import Lean.Compiler.ExternAttr
 import Lean.Compiler.ImplementedByAttr
+import Lean.Compiler.InitAttr
 import Lean.Compiler.LCNF.Util
 import Lean.Elab.Command
-import Lean.Meta.Native
 import Lean.Util.CollectAxioms
 
 /-!
@@ -15,11 +14,15 @@ It fails the build when a declaration of one of their modules, of a module
 under the root of the module that runs it, or of that module itself:
 
 * depends on an axiom other than Lean's three standard ones, `propext`,
-  `Classical.choice` and `Quot.sound`, and the axioms of native evaluation
-  below. A `sorry` depends on `sorryAx`, so it fails the check;
+  `Classical.choice` and `Quot.sound`. A `sorry` depends on `sorryAx`, and
+  a proof by native evaluation (`native_decide`, `decide +native` or
+  `bv_decide`) on an axiom that its tactic adds, so both fail the check;
 * is `unsafe` or `partial`;
-* is `implemented_by` other code, or `extern`, so that a program would not
-  run the definition that the proofs are about.
+* is `implemented_by` other code, or `extern`, or has an `init` attribute,
+  so that a program would not run the definition that the proofs are about.
+  An `init` attribute replaces a definition's value with the result of other
+  code when its module is loaded (#544), and also marks the code that an
+  `initialize` block runs then.
 
 There is one exception to the last two. For every inductive type `T`
 except one of exactly one constructor, Lean 4.36 generates `T.ctorIdx`,
@@ -43,8 +46,7 @@ constructor's index; its implementation is exactly `T.ctorIdx._impl`, of the
 same type, whose value is exactly `getObjTagNat` of its last argument. The
 compiled code of `T.ctorIdx` then equals its definition only if Lean's
 run-time tag of a value is its constructor's index, and the check trusts
-that, as it trusts the compiler. Derived equality calls `T.ctorIdx`, so a
-proof by native evaluation may rest on it too. `MojoGrimoireTest.AxiomsGuard`
+that, as it trusts the compiler. `MojoGrimoireTest.AxiomsGuard`
 shows that a pair that differs from the shape is rejected.
 
 It also fails when a source file in `lean/` is not imported, or belongs to a
@@ -53,22 +55,16 @@ a root has no declaration, so that a renamed library is not skipped in
 silence; and when any text follows it, since the check would not see a
 command there.
 
-A proof by native evaluation (`native_decide`, `decide +native` or
-`bv_decide`) compiles a closed term `e : Bool`, runs it, and adds an axiom
-`e = true`, named after the declaration, `_native`, the tactic and `ax_…`.
-The check allows such an axiom only when it compiles and runs `e` again
-itself and gets `true`, so the proof trusts the compiler and nothing else
-(ADR-2026-11-15-1906). The bans on `unsafe`, `partial`, `implemented_by` and
-`extern` keep the compiled code equal to the definitions that the proofs are
-about, up to the exception above. A `@[csimp]` swap is allowed because it
-is proved, but only from the standard axioms: the compiler applies every
-swap when the check runs a claim again, so a swap proved from a native axiom
-could make a false claim run as true and so confirm that axiom.
+The bans on `unsafe`, `partial`, `implemented_by`, `extern` and `init` keep
+the compiled code equal to the definitions that the proofs are about, up to
+the exception above. Native evaluation is banned because it trusts that the
+compiled code computes what the kernel would; the human ruled so on
+2026-12-04 (#544), while nothing in `lean/` used it.
 
 Lean does not keep an `example`, so the check cannot see one. A `sorry` in an
 example gives a warning, and `lean/` builds with `lake build --wfail`, so it
-fails the build (ADR-2026-11-15-1906). Native evaluation is allowed in an
-example, as it is anywhere.
+fails the build (ADR-2026-11-15-1906). Native evaluation in an example proves
+nothing that another declaration can use.
 -/
 
 namespace MojoGrimoireTest
@@ -77,23 +73,6 @@ open Lean Elab Command Meta
 
 /-- Lean's three standard axioms: the only ones a declaration may use. -/
 def standardAxioms : List Name := [``propext, ``Classical.choice, ``Quot.sound]
-
-/-- Whether `n` is an axiom that Lean's native evaluation added
-(`Lean.Meta.nativeEqTrue`) and whose claim holds. Its name ends in `_native`,
-the tactic and `ax_…`; it states `e = true` for a closed term `e : Bool`; and
-`e` gives `true` when the check compiles and runs it again. -/
-def isNativeAxiom (env : Environment) (n : Name) : CommandElabM Bool := do
-  let some (.axiomInfo info) := env.find? n | return false
-  let named := match n.components.reverse with
-    | .str _ ax :: _ :: native :: _ => ax.startsWith "ax_" && native == `_native
-    | _ => false
-  let (``Eq, #[.const ``Bool [], e, .const ``Bool.true []]) :=
-      info.type.getAppFnArgs | return false
-  if info.isUnsafe || !named || e.hasLooseBVars || e.hasFVar || e.hasMVar then
-    return false
-  liftTermElabM <| withoutModifyingEnv do
-    try return (← Meta.nativeEqTrue `check_axioms e) matches .success _
-    catch _ => return false
 
 /-- The type and the value that Lean generates for `T.ctorIdx`, given an
 inductive type `T` of other than one constructor (`Lean.mkCtorIdx`): the
@@ -153,10 +132,9 @@ def isGeneratedCtorIdx (env : Environment) (t : Name) : MetaM Bool := do
   return d.type == type && d.value == value && i.type == type &&
     i.value == (← ctorIdxImplValue type)
 
-/-- Why the declaration `n` is not trusted, if it is not. `natives` holds the
-axioms of native evaluation already found to hold. -/
-def untrusted (env : Environment) (natives : IO.Ref NameSet) (n : Name)
-    (info : ConstantInfo) : CommandElabM (Option String) := do
+/-- Why the declaration `n` is not trusted, if it is not. -/
+def untrusted (env : Environment) (n : Name) (info : ConstantInfo) :
+    CommandElabM (Option String) := do
   let generated (t : Name) := liftTermElabM (isGeneratedCtorIdx env t)
   if info.isUnsafe then
     let isImpl := n matches .str (.str _ "ctorIdx") "_impl"
@@ -172,15 +150,8 @@ def untrusted (env : Environment) (natives : IO.Ref NameSet) (n : Name)
     unless isIdx && impl == n.str "_impl" && (← generated n.getPrefix) do
       return some s!"is implemented by {impl}"
   if isExtern env n then return some "is extern"
-  -- A `@[csimp]` swap changes the code that the check runs to confirm a native
-  -- claim, so a swap that rests on a native axiom could confirm itself.
-  let csimp := Compiler.hasCSimpAttribute env n
-  let mut bad := #[]
-  for a in ← liftCoreM (collectAxioms n) do
-    if standardAxioms.contains a then continue
-    if !csimp && (← natives.get).contains a then continue
-    if !csimp && (← isNativeAxiom env a) then natives.modify (·.insert a)
-    else bad := bad.push a
+  if hasInitAttr env n || isIOUnitInitFn env n then return some "has an init attribute"
+  let bad := (← liftCoreM (collectAxioms n)).filter (!standardAxioms.contains ·)
   if bad.isEmpty then return none
   return some s!"depends on the axioms {bad.toList}"
 
@@ -219,7 +190,6 @@ def elabCheckAxioms : CommandElab
     let env ← getEnv
     let main := env.mainModule
     let roots := roots.map (·.getId)
-    let natives ← IO.mkRef ({} : NameSet)
     let mut problems : Array String := #[]
     let mut checked : NameSet := {}
     for h : i in [0:env.header.moduleNames.size] do
@@ -228,11 +198,11 @@ def elabCheckAxioms : CommandElab
       checked := checked.insert mod.getRoot
       for n in env.header.moduleData[i]!.constNames do
         let some info := env.find? n | continue
-        if let some why ← untrusted env natives n info then
+        if let some why ← untrusted env n info then
           problems := problems.push s!"{n}, in {mod}, {why}"
     for (n, info) in env.constants.map₂.toList do
       checked := checked.insert main.getRoot
-      if let some why ← untrusted env natives n info then
+      if let some why ← untrusted env n info then
         problems := problems.push s!"{n}, in {main}, {why}"
     for r in roots do
       unless checked.contains r do

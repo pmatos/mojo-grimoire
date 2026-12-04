@@ -154,11 +154,11 @@ commands until it succeeds. Start agents in another worktree with
 - Build `lean/` only with `scripts/build-lean.sh` and the spec only with
   `scripts/build-spec.sh`; they apply the guards that keep Lake's git calls
   and CI tokens away from this repository (ADR-2026-11-15-1905).
-- Resolve every build warning. Proofs may use Lean's standard axioms
-  (`propext`, `Classical.choice` and `Quot.sound`). For native evaluation
-  (`native_decide`, `decide +native`, `bv_decide`), the axiom check reruns
-  the closed `Bool` term and requires `true`. It rejects all other axioms.
-- The build rejects `unsafe`, `partial`, `implemented_by` and `extern`.
+- Resolve every build warning. Proofs may use only Lean's standard axioms
+  (`propext`, `Classical.choice` and `Quot.sound`), so native evaluation
+  (`native_decide`, `decide +native`, `bv_decide`) is rejected (#544).
+- The build rejects `unsafe`, `partial`, `implemented_by`, `extern` and
+  `init`, `initialize` included.
   The sole exception permits `T.ctorIdx` implemented by the `unsafe`
   `T.ctorIdx._impl` in the exact shape Lean generates for a type with two or
   more constructors. Both declarations must pass every other check
