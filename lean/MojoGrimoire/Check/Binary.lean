@@ -204,4 +204,16 @@ def checkBinary (prog : Program) (op : BinOp) (a b : Expr) (typeA typeB : CheckM
           let refB := !logic && !r && !ownedB && (← returnsRef prog b)
           rest (← checkB (r || refB)) refB
 
+/-- An expression other than a list literal does not match the pattern of
+one, as `heldLeft` and `checkBinary` test it. Stated here, beside them, so
+that a proof about either needs no name of the test's generated code. -/
+theorem listLiteral_matches {e : Expr} :
+    (e matches .list ..) = false ↔ ∀ t es, e ≠ .list t es := by
+  cases e <;> simp
+
+/-- A type other than a list does not match the pattern of one, as
+`checkBinary` tests the type of its left operand. -/
+theorem listTy_matches {t : Ty} : (t matches .list _) = false ↔ ∀ u, t ≠ .list u := by
+  cases t <;> simp
+
 end MojoGrimoire.Check
