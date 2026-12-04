@@ -23,7 +23,7 @@ Tier: direction; area: lean-model
   shows that any other pair is rejected.
 
   It also fails when a `.lean` file of `lean/` is not imported or lies
-  outside the checked roots, when a root has no declaration, and when any
+  outside the checked roots, when no imported module is under a root, and when any
   text follows it.
 - `scripts/build-lean.sh` builds with `lake build --wfail`, so any warning
   fails the build, a `sorry` inside an `example` included.

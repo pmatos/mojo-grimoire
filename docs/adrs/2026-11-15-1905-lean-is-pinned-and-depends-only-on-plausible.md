@@ -18,8 +18,8 @@ Tier: direction; area: lean-model
   package that requires Verso (ADR-2026-11-15-2030); `lean/` never does.
 - **Its libraries and executable.** `MojoGrimoire` is the model,
   `MojoGrimoireTest` its tests, and `MojoGrimoireCheck` runs the axiom
-  check (ADR-2026-11-15-1906). Each library builds every module under its
-  directory. The executable `mojo-grimoire` has the root module
+  check (ADR-2026-11-15-1906). `MojoGrimoire`, `MojoGrimoireTest` and
+  `MojoGrimoireGen` build every module under their directories. The executable `mojo-grimoire` has the root module
   `MojoGrimoireCli`, which is also declared as a library, so that the axiom
   check can import it and Lake builds it first. The human approved that library on 2026-11-18
   (#100). `MojoGrimoireSuite` reads the programs of `tests/`, and

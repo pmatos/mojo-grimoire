@@ -107,18 +107,21 @@ than Lean's three standard ones or a native-evaluation axiom that holds, on
 (ADR-2026-11-15-1906). It also fails when a `.lean` file of `lean/` is not
 imported by the check or lies outside the checked libraries.
 
-No file in git lists the modules of `lean/`. Each library builds every
-module under its directory, by Lake's globs. The target `checkImports`
+No file in git lists the modules of `MojoGrimoire`, `MojoGrimoireTest` or
+`MojoGrimoireGen`: each builds every module under its directory, by Lake's
+globs. `MojoGrimoireSuite` and `MojoGrimoireCli` are one module each; a
+module added under their directories must be imported from that root, or
+the check reports it. The target `checkImports`
 writes `.lake/gen/MojoGrimoireCheckImports.lean`, one import for each module
-of the libraries, and the axiom check imports it, so Lean checks every
+of the libraries, and the axiom check imports it and names it as a root
+too, so Lean checks every
 module in an ordinary import, with its attributes and extensions loaded. A
 PR that adds a module touches no Lean list; its spec section goes in the
 chapter of its area. The human ruled this on 2026-12-04 (#525). Rejected:
 an import list kept in git and checked by a hook, on which two PRs that add
-neighbouring modules still conflict. Also rejected, after review (#530):
-loading the compiled modules with `importModules` inside the check, which
-leaves extensions such as `@[csimp]` empty, so it accepted a swap proved by
-native evaluation, and took a stale compiled file for a built module.
+neighbouring modules still conflict. Also rejected (#530): loading the
+compiled modules inside the check, which left `@[csimp]` and other
+extensions empty.
 
 One exception, ruled by the human on 2026-11-27 (#343): Lean 4.36 generates,
 for every inductive type `T` except one of exactly one constructor,
