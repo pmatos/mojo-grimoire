@@ -75,7 +75,7 @@ run_cmd
 
 /--
 info: viaRunST: uses [runST]
-viaToken: uses [Void.mk]
+viaToken: uses [Void.mk, Void]
 viaPrim: uses [ST.Prim.Ref.get]
 -/
 #guard_msgs in
@@ -85,3 +85,40 @@ run_cmd
       "def viaToken : Void Unit := Void.mk ()",
       "def viaPrim (r : ST.Ref Unit Nat) : ST Unit Nat := ST.Prim.Ref.get r"])
     [`viaRunST, `viaToken, `viaPrim]
+
+/-!
+IO code that passes the world token by hand can use it twice; it must name
+the token's type and the constructor of the result that carries it. Plain
+`do` code names neither.
+-/
+
+/--
+info: reuseIO: uses [ST.Out.mk, Void]
+okIO: trusted
+-/
+#guard_msgs in
+run_cmd
+  verdicts
+    (elabSource ["def reuseIO : BaseIO (Nat × Nat) := fun w =>\n\
+        match IO.monoNanosNow w with\n\
+        | ⟨a, _⟩ => match IO.monoNanosNow w with | ⟨b, w'⟩ => ⟨(a, b), w'⟩",
+      "def okIO : IO Nat := do let r ← IO.mkRef 1; r.set 2; r.get"])
+    [`reuseIO, `okIO]
+
+/-!
+A private declaration of Lean that uses the state token counts: one hands
+its caller's code to `runST`. A private one that does not, such as the
+matcher of `List.anyM` that Lean's own lemmas use, does not count.
+-/
+
+/-- info: true false -/
+#guard_msgs in
+run_cmd do
+  let env ← getEnv
+  let some (c, _) := env.constants.map₁.toList.find? fun (n, _) =>
+      MojoGrimoireTest.privateEscape env n
+    | logInfo "no private declaration that uses the state token"
+  let anyM := env.constants.map₁.toList.find? fun (n, _) =>
+    isPrivateName n && (`List.anyM.match_1).isSuffixOf n
+  logInfo m!"{MojoGrimoireTest.privateEscape env c} \
+    {anyM.any fun (n, _) => MojoGrimoireTest.privateEscape env n}"

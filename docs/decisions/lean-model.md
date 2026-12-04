@@ -117,12 +117,19 @@ are about. The human ruled four of them on 2026-12-04 (#544):
 - an `init` attribute, regular or builtin, which replaces a definition's
   value when its module loads. With native evaluation it once proved
   `False`. An `initialize` block gives one;
-- a definition `f._unsafe_rec` that Lean did not make: Lean compiles `f`
-  from it whenever one exists. Lean makes its own only as a `partial`
-  definition, which the check accepts;
-- `runST`, `runEST`, `Void.mk` and the primitives of `ST.Prim`. Code that
-  uses one state token twice reads a reference twice in the kernel's eyes
-  but once at run time.
+- a definition `f._unsafe_rec` that is not `partial`: Lean compiles `f`
+  from it whenever one exists, and makes its own only as a `partial`
+  definition, which the check accepts. The check looks at the shape, so
+  code that runs during the build could still add a `partial` one; review
+  guards that, as it guards all such code;
+- direct use of `runST`, `runEST`, the token type `Void`, `Void.mk`, the
+  constructors of `ST.Out` and `EST.Out`, and the primitives of `ST.Prim`.
+  Code that uses one state token twice reads a reference twice in the
+  kernel's eyes but once at run time, and code that passes a token by hand
+  names `Void` or those constructors. Direct use of a private declaration
+  of Lean or of a dependency that itself uses one of these is rejected too,
+  since one of them hands its caller's code to `runST`. A safe public wrapper that did the same would
+  need a new rule.
 
 Rejected: allowing native evaluation when the check reruns the term and gets
 `true`. The rerun runs the same compiled code, so it confirms any mismatch.

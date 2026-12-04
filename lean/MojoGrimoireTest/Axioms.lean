@@ -16,8 +16,9 @@ under the root of the module that runs it, or of that module itself:
 
 * depends on an axiom other than Lean's three standard ones, `propext`,
   `Classical.choice` and `Quot.sound`. A `sorry` depends on `sorryAx`, and
-  a proof by native evaluation (`native_decide`, `decide +native` or
-  `bv_decide`) on an axiom that its tactic adds, so both fail the check;
+  a proof by native evaluation (`native_decide`, `decide +native`, or
+  `bv_decide` when it reaches its SAT step) on an axiom that its tactic
+  adds, so both fail the check;
 * is `unsafe` or `partial`;
 * is `implemented_by` other code, or `extern`, or has an `init` attribute,
   so that a program would not run the definition that the proofs are about.
@@ -25,14 +26,20 @@ under the root of the module that runs it, or of that module itself:
   the result of other code when its module is loaded (#544). An `initialize`
   block gives one: to the constant that it names, or to its code if it names
   none;
-* is a definition `f._unsafe_rec` that Lean did not make. Lean compiles `f`
-  from `f._unsafe_rec` whenever one exists, and makes one only as a
-  `partial` definition, for `partial` or well-founded recursion (#544);
-* uses `runST`, `runEST`, `Void.mk` or a primitive of `ST.Prim`. Code that
-  uses one state token twice reads a reference twice in the kernel's eyes
-  but once at run time, so a proof about it need not hold (#544).
+* is a definition `f._unsafe_rec` that is not `partial`. Lean compiles `f`
+  from `f._unsafe_rec` whenever one exists, and makes its own only as a
+  `partial` definition, for any recursion (#544). The check looks at the
+  shape, not at who made it;
+* uses directly `runST`, `runEST`, the token type `Void`, `Void.mk`, the
+  constructors of `ST.Out` or `EST.Out`, or a primitive of `ST.Prim`. Code
+  that uses one state token twice reads a reference twice in the kernel's
+  eyes but once at run time, so a proof about it need not hold; code that
+  passes a token by hand names `Void` or those constructors (#544);
+* uses directly a private declaration of Lean's libraries or of a
+  dependency that itself uses one of those: only `import all` reaches it,
+  and one of them hands its caller's code to `runST` (#544).
 
-There is one exception to the last two. For every inductive type `T`
+There is one exception to the bans on `unsafe` and `implemented_by`. For every inductive type `T`
 except one of exactly one constructor, Lean 4.36 generates `T.ctorIdx`,
 which gives each constructor's index, and has it implemented by
 `T.ctorIdx._impl`, an `unsafe` definition that reads the tag of the value at
@@ -64,8 +71,8 @@ silence; and when any text follows it, since the check would not see a
 command there.
 
 The bans on `unsafe`, `partial`, `implemented_by`, `extern`, `init`, a
-hand-written `_unsafe_rec` and the state primitives keep
-the compiled code equal to the definitions that the proofs are about, up to
+hand-written `_unsafe_rec`, the state primitives and private library code
+keep the compiled code equal to the definitions that the proofs are about, up to
 the exception above. Native evaluation is banned because it trusts that the
 compiled code computes what the kernel would; the human ruled so on
 2026-12-04 (#544), while nothing in `lean/` used it.
@@ -142,10 +149,27 @@ def isGeneratedCtorIdx (env : Environment) (t : Name) : MetaM Bool := do
     i.value == (← ctorIdxImplValue type)
 
 /-- Whether a declaration that uses `c` could run code with a state token
-used twice, which compiled code and the kernel read differently (#544):
-the primitives of `ST` and the two ways to make a token. -/
+used twice, which compiled code and the kernel read differently (#544): the
+primitives of `ST`, the two ways to run it, and the token's type and the
+results that carry it, which code that passes a token by hand must name. -/
 def tokenEscape (c : Name) : Bool :=
-  c == ``runST || c == ``runEST || c == ``Void.mk || (`ST.Prim).isPrefixOf c
+  [``runST, ``runEST, ``Void, ``Void.mk, ``ST.Out.mk, ``EST.Out.ok,
+    ``EST.Out.error].contains c || (`ST.Prim).isPrefixOf c
+
+/-- The roots of Lean's own libraries and of the package's dependency. -/
+def libraryRoots : List Name := [`Init, `Std, `Lean, `Lake, `Plausible]
+
+/-- Whether `c` is a private declaration of Lean's libraries or of a
+dependency that itself uses the state token or its primitives. Only
+`import all` reaches one, and one of them hands its caller's code to
+`runST` (#544). Lean's own code may use the others, which are safe. -/
+def privateEscape (env : Environment) (c : Name) : Bool := Id.run do
+  unless isPrivateName c do return false
+  let some idx := env.getModuleIdxFor? c | return false
+  let some mod := env.header.moduleNames[idx.toNat]? | return false
+  let some info := env.find? c | return false
+  return libraryRoots.contains mod.getRoot &&
+    info.getUsedConstantsAsSet.toList.any tokenEscape
 
 /-- Why the declaration `n` is not trusted, if it is not. -/
 def untrusted (env : Environment) (n : Name) (info : ConstantInfo) :
@@ -170,8 +194,11 @@ def untrusted (env : Environment) (n : Name) (info : ConstantInfo) :
   -- its own only as a `partial` definition.
   if n matches .str _ "_unsafe_rec" && !(info matches .defnInfo { safety := .partial, .. }) then
     return some "is an _unsafe_rec that Lean did not make"
-  let escapes := info.getUsedConstantsAsSet.toList.filter tokenEscape
+  let used := info.getUsedConstantsAsSet.toList
+  let escapes := used.filter tokenEscape
   unless escapes.isEmpty do return some s!"uses {escapes}"
+  let privates := used.filter (privateEscape env)
+  unless privates.isEmpty do return some s!"uses the private {privates}"
   let bad := (← liftCoreM (collectAxioms n)).filter (!standardAxioms.contains ·)
   if bad.isEmpty then return none
   return some s!"depends on the axioms {bad.toList}"

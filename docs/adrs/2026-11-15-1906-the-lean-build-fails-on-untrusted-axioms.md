@@ -12,9 +12,10 @@ Tier: direction; area: lean-model
   fails, naming each declaration, on one that:
   - depends on an axiom other than `propext`, `Classical.choice` and
     `Quot.sound`, so a proof by native evaluation fails too;
-  - is `unsafe` or `partial`, or a hand-written `_unsafe_rec`;
+  - is `unsafe` or `partial`, or an `_unsafe_rec` that is not `partial`;
   - has an `implemented_by`, an `extern` or an `init` attribute;
-  - uses `runST`, `runEST`, `Void.mk` or a primitive of `ST.Prim`.
+  - uses directly the state token of `ST` or its primitives, or a private
+    declaration of Lean that does.
 
   The human ruled the bans on native evaluation, `init`, `_unsafe_rec`
   and the state primitives on 2026-12-04 (#544).
