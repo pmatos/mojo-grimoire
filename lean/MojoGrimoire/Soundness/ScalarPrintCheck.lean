@@ -84,7 +84,7 @@ open ScalarStmtCheck
 /-- Success of the full print checker yields one derivation per argument,
 even in the presence of prechecks and postchecks for diagnostic order. -/
 theorem checkedScalarPrint {prog : Program} {sig : FunDecl} {s : Check.State} {args : List Expr}
-    (phase : s.phase = .flow) (ordinary : s.vars.any (isTempName ·.name) = false)
+    (phase : s.phase = .flow) (reachable : s.live = true) (ordinary : s.vars.any (isTempName ·.name) = false)
     (locals : ∀ v ∈ s.vars, v.access = .owned ∧ (v.ty = .int ∨ v.ty = .bool))
     (scalar : ∀ e ∈ args, scalarExpr e = true) :
     CheckReads (checkSimple prog sig (.print args)) s
@@ -97,7 +97,7 @@ theorem checkedScalarPrint {prog : Program} {sig : FunDecl} {s : Check.State} {a
   let q := fun e : {e // e ∈ args} => ∃ t, ScalarTyped s.vars e.val t
   have each (e : {e // e ∈ args}) (_ : e ∈ args.attach) :
       CheckReads (action e) s (fun n => n = s.changes.length ∧ q e) := by
-    apply CheckReads.bind (checkedScalarPrintArg phase ordinary locals (scalar e.val e.property))
+    apply CheckReads.bind (checkedScalarPrintArg phase reachable ordinary locals (scalar e.val e.property))
     intro _ typed
     exact (markReads s).weaken (fun _ eq => ⟨eq, typed⟩)
   have preparation := mapMarks args.attach action s s.changes.length q each
@@ -106,9 +106,11 @@ theorem checkedScalarPrint {prog : Program} {sig : FunDecl} {s : Check.State} {a
   simp only [List.length_attach] at same
   subst marks
   apply CheckReads.bind (printRecheck args scalar fun e mem =>
-    checkedScalarExpr phase ordinary locals (scalar e mem) true)
+    checkedScalarExpr phase reachable ordinary locals (scalar e mem) true)
   intro _ _
   rw [printLiterals prog args _ scalar]
+  have noCleanup := ScalarCheck.scalarGettersCleanup prog (List.all_eq_true.mpr scalar)
+  simp only [finishGetterLoads, noCleanup, Bool.false_eq_true, ite_false, pure_bind]
   exact CheckReads.pure s (fun e mem => typed ⟨e, mem⟩ (List.mem_attach ..))
 
 end MojoGrimoire.Soundness

@@ -26,7 +26,7 @@ def SoundOn (fragment : Program → Prop) : Prop :=
 same result on every accepted program, at any depth. -/
 theorem run_of_accepted (prog : Program) (h : checkProgram prog = .ok ()) (fuel depth : Nat) :
     run prog fuel depth = runMain (elabProgram prog) fuel depth := by
-  simp [run, h]
+  simp [run, checkedElaboration_eq, h, Except.map]
 
 /-- Every proof for the elaborated program also applies through the
 checked entry point used by the conformance runner. -/

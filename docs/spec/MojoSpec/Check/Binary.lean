@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Binary operations: readable blocks" =>
 
-:::moduleDocs (fingerprint := "11807973045873164360")
+:::moduleDocs (fingerprint := "9648980484747230689")
 :::
 
 The checking of a binary operation, for `MojoGrimoire.Check.checkExprAs`,
@@ -60,12 +60,11 @@ errors, its copies among them, come first. A `Bool` compared with a literal
 whose first element is an `Int`, a list, an array, a struct or `None` is a type mismatch,
 before the literal's elements are built (`boolRhsMisfit`).
 
-:::readable MojoGrimoire.Check.checkLogicTemps MojoGrimoire.Check.checkBinaryTemps (fingerprint := "3572062550846630101")
-*Rule: temporary cells in logical operands.* The short branch releases
+:::readable MojoGrimoire.Check.checkLogicTemps MojoGrimoire.Check.checkBinaryTemps (fingerprint := "13315021262380343976")
+*Rule: lifetimes in logical operands.* The short branch releases
 the cells due there, except any the skipped right operand would fill.
 The branch that evaluates the right operand releases the cells due before
-it and checks the right operand's own cleanups. A hidden cell may still
-hold a value after the operation if it does on either path. A literal
+it and checks the right operand's own cleanups. After the branches join, a temporary cell or source slot that may have ended on one branch is possibly uninitialized. A literal
 left Boolean selects its known exit state. This also applies when the
 logical operator has no cleanup of its own. For an
 ordinary binary operation the cleanups follow its operands.

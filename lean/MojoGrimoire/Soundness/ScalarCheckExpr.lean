@@ -51,7 +51,7 @@ theorem ScalarCheck.binaryOperandReads {prog : Program} {s : Check.State} {op : 
     (own : CheckM Unit) (right : CheckM Ty → CheckM Ty)
     (wrap : ∀ {x : CheckM Ty} {P}, CheckReads x s P → CheckReads (right x) s P) :
     CheckReads (checkBinary prog op a b (typeArg prog a) (typeArg prog b) (checkExprAs prog · a)
-      (checkExprAs prog · b) own (fun fit prm => do let _ ← checkArg prog fit (binaryMethod op) prm b)
+      (checkExprAs prog · b) own (fun fit prm => do let _ ← checkArg prog fit (binaryMethod op) prm .operand b)
       right) s (ScalarTyped s.vars (.binary op a b)) := by
   unfold checkBinary
   apply CheckReads.bind (get s)
@@ -109,12 +109,12 @@ theorem ScalarCheck.binaryOperandReads {prog : Program} {s : Check.State} {op : 
 /-- A source frame contains no hidden temporary cells. A source
 short-circuit operation therefore checks its right operand directly. -/
 theorem ScalarCheck.sourceLogicTemps {prog : Program} {s : Check.State} {op : BinOp} {a b : Expr}
-    {x : CheckM Ty} {P} (noTemps : s.vars.any (isTempName ·.name) = false) (h : CheckReads x s P) :
+    {x : CheckM Ty} {P} (hb : scalarExpr b = true) (noTemps : s.vars.any (isTempName ·.name) = false) (h : CheckReads x s P) :
     CheckReads (checkLogicTemps prog op a b [] [] x) s P := by
   unfold checkLogicTemps
   apply CheckReads.bind (get s)
   rintro input rfl
-  simp only [List.isEmpty_nil, noTemps, Bool.not_false, Bool.and_self, ↓reduceIte]
+  simp only [List.nil_append, scalarExprDrops hb, List.map_nil, List.isEmpty_nil, noTemps, Bool.not_false, Bool.and_self, ↓reduceIte]
   exact h
 
 /-- In a scalar source frame, a successful binary check supplies the two
@@ -126,27 +126,36 @@ theorem scalarBinaryReads {prog : Program} {s : Check.State} {op : BinOp} {a b :
     (vb : ∀ ref, CheckReads (checkExprAs prog ref b) s (ScalarTyped s.vars b)) :
     CheckReads (checkExprAs prog asRef (.binary op a b)) s (ScalarTyped s.vars (.binary op a b)) := by
   rw [checkExprAs, checkBinaryTemps]
+  dsimp only
   split
-  · exact binaryOperandReads phase ha hb va vb _ _ (sourceLogicTemps noTemps)
-  · exact binaryOperandReads phase ha hb va vb _ _ id
-  case x_2 =>
+  · exact binaryOperandReads phase ha hb va vb _ _ (sourceLogicTemps hb noTemps)
+  · have delayed (e : Expr) (h : scalarExpr e = true) :
+        (fun r => checkExprAs prog r e true) = (fun r => checkExprAs prog r e) :=
+      funext (fun r => scalarExprModes prog h r true none false)
+    rw [delayed a ha, delayed b hb]
+    apply CheckReads.bind (binaryOperandReads phase ha hb va vb _ _ id)
+    intro t typed
+    have clean : gettersHaveCleanup prog [a,b] = false := scalarGettersCleanup prog (by simp [ha,hb])
+    simp only [finishGetterLoads, clean, Bool.false_eq_true, ↓reduceIte, pure_bind]
+    exact CheckReads.pure _ typed
+  case x_1 =>
     intro t es eq
     have same := Expr.binary.inj eq
     rw [same.2.1] at ha
     cases ha
 
-/-- The actual flow checker derives a scalar expression at its returned
+/-- In a reachable frame the actual flow checker derives a scalar expression at its returned
 type and preserves the whole frame. This holds in both reference modes,
 at every flow stage and irrespective of which implicit copies it checks. -/
 theorem checkedScalarExpr {prog : Program} {s : Check.State} {e : Expr}
-    (phase : s.phase = .flow) (noTemps : s.vars.any (isTempName ·.name) = false)
+    (phase : s.phase = .flow) (reachable : s.live = true) (noTemps : s.vars.any (isTempName ·.name) = false)
     (locals : ∀ v ∈ s.vars, v.access = .owned ∧ (v.ty = .int ∨ v.ty = .bool))
     (scalar : scalarExpr e = true) (asRef : Bool) :
     CheckReads (checkExprAs prog asRef e) s (ScalarTyped s.vars e) := by
   induction e using scalarExpr.induct generalizing asRef with
   | case1 n => rw [checkExprAs]; exact CheckReads.pure _ (.int n)
   | case2 b => rw [checkExprAs]; exact CheckReads.pure _ (.bool b)
-  | case3 x => exact scalarVariableReads asRef phase locals
+  | case3 x => exact scalarVariableReads asRef phase reachable locals
   | case4 op a ih => exact scalarUnaryReads asRef scalar (ih scalar _)
   | case5 op a b iha ihb =>
     obtain ⟨ha,hb⟩ := Bool.and_eq_true_iff.mp scalar

@@ -36,12 +36,6 @@ theorem initialized_join_root (a b : List Path) :
 /-- The non-flow-sensitive part of the variable needed to align two paths. -/
 def scalarLayout (v : VarState) : Name × Ty × Access := (v.name, v.ty, v.access)
 
-/-- A consistent weakening preserves the layout of the whole scope. -/
-theorem ScalarWeaker.layout {a b} (less : ScalarWeaker a b) : b.map scalarLayout = a.map scalarLayout := by
-  induction less with
-  | nil => rfl
-  | cons head tail ih => simp [scalarLayout, head.name, head.type, head.access, ih]
-
 /-- A variable entering a branch join satisfies the resulting less precise facts. -/
 theorem scalarJoin_pair (v w : VarState) (layout : scalarLayout v = scalarLayout w) :
     let joined := {joinMay v w with uninit := joinUninit v.uninit w.uninit}
