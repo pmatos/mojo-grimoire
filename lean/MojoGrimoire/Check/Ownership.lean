@@ -80,6 +80,12 @@ def gettersHaveCleanup (prog : Program) : List Expr → Bool
   | e :: es => getterHasCleanup prog e || gettersHaveCleanup prog es
 end
 
+/-- The places that the outermost `withDrops` of `e` destroys, in order. A
+call of `range` that builds a list releases them once it is read. -/
+def topDrops : Expr → List Place
+  | .withDrops _ pre early post => pre ++ early ++ post
+  | _ => []
+
 /-- Checks each destruction performed at an expression boundary. -/
 def endDrops (prog : Program) (ps : List Place) (t : Ty) (target : Option Place := none) :
     CheckM Ty := do
