@@ -91,10 +91,10 @@ enforce this. `main.json` requires a pull request, squash merges, linear
 history and the `pre-commit` and `PR title` checks, and blocks force pushes
 and deletion, for every actor, Mergify included. `main-updates.json` lets
 only the Mergify app move `main`. So every PR merges through Mergify's serial
-queue (`.mergify.yml`). Mergify queues each PR that is not a draft and not
-Dependabot's; a Dependabot PR is queued by hand after review. The human
-ruled this on 2026-12-04 (#526), and chose it over queueing only the PRs
-that the owner opened, which would also hold back PRs from forks.
+queue (`.mergify.yml`). Mergify queues each PR that is not a draft and that
+the owner, `pmatos`, opened, as every agent does. A PR from Dependabot, a
+fork or anyone else is queued by hand after review, so it cannot merge
+unreviewed once its checks pass. The human ruled this on 2026-12-04 (#526).
 
 Rejected: one ruleset with Mergify as its bypass actor. A bypass skips every
 rule of its ruleset, so Mergify's merges would escape squash-only and linear
@@ -111,12 +111,16 @@ history.
    squash-merges it. Its update is a commit on the branch, so fetch before
    pushing to a queued PR. A ready PR re-enters the queue after every push,
    so turn it back into a draft (`gh pr ready --undo <N>`) before pushing
-   work that still needs review. A Dependabot PR is queued by hand after
-   review: `mergify queue add <N>`.
-5. If Mergify reports a conflict, merge `main` into the PR by hand and push;
-   the PR re-enters the queue. `docs/adrs/INDEX.md` is generated: resolve every other conflict
-   first, then run `python3 scripts/adr_index.py --write`. Never merge red,
-   and never merge outside the queue.
+   work that still needs review. A PR from Dependabot, a fork or anyone else
+   is queued by hand after review: `mergify queue add <N>`.
+5. If Mergify reports a conflict, merge `main` into the PR by hand.
+   `docs/adrs/INDEX.md` is generated: resolve every other conflict first,
+   then run `python3 scripts/adr_index.py --write`. A resolution that only
+   keeps one side, the other or both, and writes no new code, is pushed as it
+   is, and the PR re-enters the queue. A resolution that writes new code is
+   new work: make the PR a draft, push, review it, say in a PR comment what
+   the resolution changed, then mark it ready again. Never merge red, and
+   never merge outside the queue.
 
 The format is `type(scope)!: summary`, with the types `feat`, `fix`, `perf`,
 `refactor`, `docs`, `test`, `build`, `ci`, `chore`, `style` and `revert`.
