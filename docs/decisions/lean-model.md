@@ -133,9 +133,14 @@ reads the declaration's axioms, not its proof, so it accepted a theorem of
 `False` made so. After the check passes, `scripts/build-lean.sh` runs
 `lake env leanchecker --fresh MojoGrimoireCheck`, which replays every
 declaration that the check's module imports, Lean's own included, into a
-fresh kernel, and fails on that theorem (the human, 2026-12-04, #545). It
-adds a minute or two to each build. Without `--fresh`, leanchecker replays
-each module on a thread of its own, and it crashed on two of the libraries.
+fresh kernel, and fails on that theorem (the human, 2026-12-04, #545). Lean
+skips `unsafe` and `partial` declarations, which no checked declaration may
+use. The replay takes about two minutes on a fast machine, more in CI, on one
+core. The script records a passing replay with the hash of the check's module
+and its imports, and skips it while that hash stays the same, so the
+conformance hook's second call of the script costs nothing. Without `--fresh`,
+leanchecker replays each module on a thread of its own, and it crashed on two
+of the libraries.
 
 Rejected: replaying only this package's declarations with
 `Environment.replay` in the check itself. It is cheaper, but the human chose

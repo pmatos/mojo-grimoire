@@ -162,7 +162,7 @@ commands until it succeeds. Start agents in another worktree with
   (`propext`, `Classical.choice` and `Quot.sound`). For native evaluation
   (`native_decide`, `decide +native`, `bv_decide`), the axiom check reruns
   the closed `Bool` term and requires `true`. It rejects all other axioms.
-- The build replays every declaration into a fresh kernel with
+- The build replays every safe declaration into a fresh kernel with
   `leanchecker --fresh` (#545), so a declaration added without the kernel
   checking it, such as under `debug.skipKernelTC`, fails it.
 - The build rejects `unsafe`, `partial`, `implemented_by` and `extern`.
