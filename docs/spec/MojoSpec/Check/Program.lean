@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Programs: readable blocks" =>
 
-:::moduleDocs (fingerprint := "11904230764946192484")
+:::moduleDocs (fingerprint := "10613827204669368365")
 :::
 
 The checking of whole programs: their declarations, and the body of every
@@ -66,15 +66,15 @@ return; the flow phase reports it first. The body also gives what the
 instantiation phase records in it (`InstEvent`).
 :::
 
-:::readable MojoGrimoire.Check.checkMethodShape MojoGrimoire.Check.checkInitShape MojoGrimoire.Check.resolvesBefore (pin := MojoGrimoire.Check.resolvedBefore) (fingerprint := "16137080699662912927")
+:::readable MojoGrimoire.Check.checkMethodShape MojoGrimoire.Check.checkInitShape MojoGrimoire.Check.resolvesBefore (pin := MojoGrimoire.Check.resolvedBefore) (fingerprint := "13007577677051937906")
 *Rule: what may resolve before a signature.* The shape of a method's and an
 initializer's parameters is checked on its own. A function resolves
 cleanly before its origin when no declaration that Mojo may resolve
 first (`resolvedBefore`) has an error in its parameters, its conventions
 or its result, or an origin that names no parameter or a `mut` or `var`
-parameter of a type used by value (`byValueIn`), and no such struct
+$`\mathsf{Int}`, $`\mathsf{Bool}` or $`\mathsf{None}`, and no such struct
 an error in its fields. So an origin
-that names a `read` parameter of such a type, which Mojo finds as it resolves that function, is
+that names a `read` parameter of a type used by value (`byValueIn`), which Mojo finds as it resolves that function, is
 $`\mathsf{escapingReference}` only then; otherwise the other error is
 reported, as before. Nor is it so when one of those structs
 declares no destructor and has a field of arrays on a rejected cycle,

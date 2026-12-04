@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Arguments and operands: readable blocks" =>
 
-:::moduleDocs (fingerprint := "54129936750223059")
+:::moduleDocs (fingerprint := "5251935441735729544")
 :::
 
 The arguments and operands of the evaluator (`MojoGrimoire.Interp.Eval`):
@@ -68,7 +68,7 @@ into a temporary is passed to a borrowing parameter. For a scalar literal
 A named temporary occupies the hidden slot that the destruction of values gave it.
 :::
 
-:::readable MojoGrimoire.Interp.lateCall MojoGrimoire.Interp.prepareArg (fingerprint := "18053336623853682424")
+:::readable MojoGrimoire.Interp.lateCall MojoGrimoire.Interp.prepareArg (fingerprint := "3646200718748393539")
 *Definition: the getter of an operand.* An operand that is a subscript
 read late is a call of its getter, wrapped or not with the drops that
 the destruction of values gave it (`lateGetter`): the getter, its arguments and

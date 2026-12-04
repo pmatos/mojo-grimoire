@@ -219,12 +219,11 @@ def evalLogic (prog : Program) (fuel : Nat) (env : Env) (isOr : Bool) (a b : Exp
 
 /-- The arguments `args` passed to the parameters `params`, before the
 places and returned references passed by value are read. A place passed
-to a `read`, `mut` or `ref` parameter is passed by reference, except a
-value of a type used by value (`byValueIn`) passed `read`, and so is the
-reference that a call returns; anything else is passed by value. Each
-argument spends a unit of
-fuel and releases its level before the next. `acc` holds the prepared
-arguments in reverse order. -/
+to a `read`, `mut` or `ref` parameter is passed by reference, except one
+used by value passed `read`, and so is the reference that a call returns;
+anything else is passed by value. Each argument spends a unit of fuel and
+releases its level before the next. `acc` holds the prepared arguments in
+reverse order. -/
 def evalArgs (prog : Program) (fuel : Nat) (env : Env) (prms : List Param)
     (args : List Expr) (acc : List Pending := []) : EvalM (List Pending) :=
   match fuel with
@@ -315,12 +314,12 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
         let some fd := (findStruct prog s).bind (findMethod · m) | stuck s!"unknown method {m}"
         let some self := fd.params.head? | stuck "a method with no self"
         let rest ← evalArgs prog n env fd.params.tail args
-        let recv ← if passedByValue prog self then do pure (Arg.value (← readRef r))
-          else pure (Arg.place r)
-        let args ← loadArgs prog n env rest
+        let recv := if self.conv == .owned then Pending.copy (.loc r)
+          else if passedByValue prog self then .load (.loc r) else .arg (.place r)
+        let args ← loadArgs prog n env (recv :: rest)
         if (consumedReceiver self.conv p).isSome then let _ ← take r
         dropAll prog n env pre
-        callFun prog n fd (recv :: args) fun r as => fin 1 rest (pure r.owned) as
+        callFun prog n fd args fun r as => fin 1 rest (pure r.owned) as
       | _ => stuck "a method call on a value that is not a struct"
     | _ => stuck "not a call"
     dropAll prog n env (post.filter (!hid.flatten.contains ·))

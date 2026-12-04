@@ -112,14 +112,14 @@ where
   ok (e : Except CheckError Unit) : Bool := e matches .ok _
   /-- Rejects an origin that the compiler rejects as it resolves the
   signature, before it reports a `read` `Int` or `Bool` in an origin: one
-  that names no parameter, or a `mut` or `var` parameter of a type used by
-  value (`byValueIn`). -/
+  that names no parameter, or a `mut` or `var` parameter of type `Int`,
+  `Bool` or `None`. -/
   origin (fd : FunDecl) : Except CheckError Unit :=
     for o in fd.origin.getD [] do
       match fd.params.find? (·.name == o) with
       | none => throw (.invalidOrigin fd.name)
       | some prm =>
-        if byValueIn prog prm.ty && (prm.conv == .mutable || prm.conv == .owned) then
+        if prm.ty.byValue && (prm.conv == .mutable || prm.conv == .owned) then
           throw (.invalidOrigin fd.name)
 
 /-- Checks the body of the function `fd`: its parameters and result must

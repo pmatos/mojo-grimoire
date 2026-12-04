@@ -170,10 +170,9 @@ by the callee is copied when the pending arguments are loaded. -/
     if a matches .place _ then return .copy (← operand a)
     if (lateCall prog a).isSome then return .copy (← operand a)
     return .copy (.ofResult (← copyResult a))
-  | .read, .place p =>
-    if byValueIn prog prm.ty then do pure (.load (← operand (.place p)))
+  | _, .place p =>
+    if passedByValue prog prm then do pure (.load (← operand (.place p)))
     else do pure (.arg (.place (← locate p)))
-  | _, .place p => do pure (.arg (.place (← locate p)))
   | _, .list .int [e] => do
     let o ← operand e
     pure (if passedByValue prog prm then .load o else .literal o none)
