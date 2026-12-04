@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Expressions and arguments: readable blocks" =>
 
-:::moduleDocs (fingerprint := "5905997315442954847")
+:::moduleDocs (fingerprint := "9404134255278098085")
 :::
 
 The checking of expressions and of the arguments of calls.
@@ -43,7 +43,7 @@ its literals (`MojoGrimoire.Check.Binary`). The temporary expressions
 that the destruction of values adds fill and release their hidden
 variables.
 
-:::readable MojoGrimoire.Check.checkExprAs MojoGrimoire.Check.checkOperands MojoGrimoire.Check.typeArg MojoGrimoire.Check.typeArgs MojoGrimoire.Check.ownArgs MojoGrimoire.Check.literalElems MojoGrimoire.Check.lenLiteral MojoGrimoire.Check.lenFirst MojoGrimoire.Check.checkArgs MojoGrimoire.Check.checkArg MojoGrimoire.Check.checkIndices MojoGrimoire.Check.indicesOf MojoGrimoire.Check.checkIndex MojoGrimoire.Check.requireOwnOrigin MojoGrimoire.Check.typePlace (fingerprint := "14585459624474381563")
+:::readable MojoGrimoire.Check.checkExprAs MojoGrimoire.Check.checkOperands MojoGrimoire.Check.typeArg MojoGrimoire.Check.typeArgs MojoGrimoire.Check.ownArgs MojoGrimoire.Check.literalElems MojoGrimoire.Check.lenLiteral MojoGrimoire.Check.lenFirst MojoGrimoire.Check.checkArgs MojoGrimoire.Check.checkArg MojoGrimoire.Check.checkIndices MojoGrimoire.Check.indicesOf MojoGrimoire.Check.checkIndex MojoGrimoire.Check.requireOwnOrigin MojoGrimoire.Check.typePlace (fingerprint := "16289916560883473413")
 *Rule: expressions.* An expression is checked from left to right, and has a
 type:
 
@@ -265,5 +265,5 @@ as a call does (`InstEvent`). In the
 type phase, a comparison whose left literal holds an inner literal of
 another length where an $`\mathsf{Int}` is expected, and fits the other
 operand, types the literal and checks the other operand, read by
-reference (`typedSimdLeft`).
+reference (`typedSimdLeft`). A source-visible destruction is checked at its annotated use. Getter operands retain their receiver and their cleanup until the consuming operation loads them.
 :::
