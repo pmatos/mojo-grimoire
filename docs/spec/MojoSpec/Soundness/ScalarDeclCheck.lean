@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Checking scalar declarations" =>
 
-:::moduleDocs (fingerprint := "567172813534689394")
+:::moduleDocs (fingerprint := "10370312381358039702")
 :::
 
 A reachable scalar declaration introduces a fresh local name. Any initializer is evaluated in the scope that precedes the declaration.
@@ -18,8 +18,4 @@ In sequential validation the state produced by one step is the input to the next
 
 :::readable MojoGrimoire.Soundness.checkedScalarDecl (fingerprint := "15798474939659996431")
 A valid declaration has a fresh name. An initializer has the declared type. The declaration prepends one local to the current scope and marks it initialized exactly when it supplies an initializer.
-:::
-
-:::readable MojoGrimoire.Soundness.ScalarFrame.ownedScalars MojoGrimoire.Soundness.evalCheckedScalar (fingerprint := "2327702295410472843")
-In a reachable frame of owned scalar cells with ordinary source names, validating a scalar expression preserves the state. At every fuel and stack depth, evaluation returns a value of the assigned type or exhausts a resource budget.
 :::

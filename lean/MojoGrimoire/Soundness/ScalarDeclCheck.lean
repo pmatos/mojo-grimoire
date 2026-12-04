@@ -74,21 +74,4 @@ theorem checkedScalarDecl {prog : Program} {sig : FunDecl} {s s' : Check.State}
       · cases rest
         rfl
 
-/-- A scalar runtime frame supplies the ownership and type hypotheses of
-the source expression checker. -/
-theorem ScalarFrame.ownedScalars {store vars env} (frame : ScalarFrame store vars env) :
-    ∀ v ∈ vars, v.access = .owned ∧ (v.ty = .int ∨ v.ty = .bool) := by
-  intro v mem
-  obtain ⟨_, _, _, _, cell⟩ := frame.lookup mem
-  exact ⟨cell.owned, cell.scalar⟩
-
-/-- Checking a source scalar expression and evaluating it yields a scalar
-of the checked type whenever the budgets suffice. -/
-theorem evalCheckedScalar {prog : Program} {s s' : Check.State} {env m e t} {asRef : Bool}
-    (phase : s.phase = .flow) (reachable : s.live = true) (ordinary : s.vars.any (isTempName ·.name) = false)
-    (scalar : scalarExpr e = true) (check : (checkExprAs prog asRef e).run s = .ok (t, s'))
-    (frame : ScalarFrame m.store s.vars env) : s' = s ∧ ScalarEvaluation prog env m e t := by
-  obtain ⟨state, typed⟩ := checkedScalarExpr phase reachable ordinary frame.ownedScalars scalar asRef t s' check
-  exact ⟨state, frame.eval prog typed⟩
-
 end MojoGrimoire.Soundness
