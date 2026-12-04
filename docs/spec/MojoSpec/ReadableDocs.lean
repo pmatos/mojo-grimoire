@@ -88,7 +88,14 @@ import MojoSpec.Soundness.ScalarFrame
 import MojoSpec.Soundness.ScalarStore
 import MojoSpec.Soundness.ScalarBinaryOperands
 import MojoSpec.Soundness.ScalarCheckExpr
+import MojoSpec.Soundness.ScalarLocals
+import MojoSpec.Soundness.ScalarPrint
+import MojoSpec.Soundness.ScalarCleanup
 import MojoSpec.Soundness.ScalarStmtExpr
+import MojoSpec.Soundness.ScalarWeaker
+import MojoSpec.Soundness.ScalarJoin
+import MojoSpec.Soundness.ScalarScope
+import MojoSpec.Soundness.ScalarControl
 import MojoSpec.Soundness.ScalarDeclCheck
 import MojoSpec.Soundness.ScalarPrintCheck
 import MojoSpec.Soundness.CheckMain
