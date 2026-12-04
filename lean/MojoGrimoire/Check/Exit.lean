@@ -77,16 +77,20 @@ touched parts `ts` and its pieces `ps`. It may not when it still holds a
 part and a field was moved out of it, or it was moved out whole and then
 built from its fields; when a field was moved out of a touched part; or
 when it may be partly built. Parts from depth `start` down count, as in
-`partlyBuilt`. -/
+`partlyBuilt`. In a destructor each direct field of `self` is a root. A
+field moved whole and rebuilt from its subfields cannot end while any of
+its own storage is held. -/
 def cannotEnd (prog : Program) (t : Ty) (us ms hs ts ps : List Path) (start : Nat) : Bool :=
+  let rebuiltField := start != 0 && ms.any fun q =>
+    q.length == start && ps.contains q && !(partsWithin q hs).isEmpty
   let ms := ms.filter fun m => start == 0 || start < m.length
   let fields := ms.filter (!·.isEmpty)
-  ((!fields.isEmpty || (ms.contains [] && ps.contains [])) && !hs.isEmpty) ||
+  rebuiltField || ((!fields.isEmpty || (ms.contains [] && ps.contains [])) && !hs.isEmpty) ||
     ts.any (fun c => fields.any (c.isPrefixOf ·)) ||
     partlyBuilt prog t us hs ps start
 
-/-- Rejects the variable `v` if it may not end as it is. For the `self` of
-`__deinit__`, only fields of its fields count. -/
+/-- Rejects a variable that cannot end in its present state. Each direct
+field of destructor `self` may end independently. -/
 def checkEnd (prog : Program) (v : VarState) : CheckM Unit := do
   let start := if v.access == .dying then 1 else 0
   if cannotEnd prog v.ty v.uninit v.moved v.held v.touched v.pieces start then
