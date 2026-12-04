@@ -42,21 +42,28 @@ if ! command -v elan >/dev/null; then
 fi
 
 cd "$repo_root/lean"
-log=$(mktemp)
-trap 'rm -f "$log"' EXIT
 # Every warning fails the build, a `sorry` inside an `example` included
 # (ADR-2026-11-15-1906). Plausible, the one dependency, builds without
-# warnings at its pinned tag (ADR-2026-11-15-1905).
-lake build --wfail 2>&1 | tee "$log"
+# warnings at its pinned tag (ADR-2026-11-15-1905). The check is named too,
+# so it is built for the current sources even if it is no default target.
+lake build --wfail
+lake build --wfail MojoGrimoireCheck
 
-# The axiom check logs this line only when it ran and passed. A macro,
-# elaborator or syntax that takes `#check_axioms` over stops the check from
-# running without failing the build (#537). Lake shows the line again when
-# the check comes from a warm build.
-if ! grep -Eq '^info: MojoGrimoireCheck\.lean:[0-9]+:[0-9]+: #check_axioms passed: ' "$log"; then
-    echo "The axiom check in MojoGrimoireCheck.lean did not report that it passed (ADR-2026-11-15-1906)" >&2
-    exit 1
-fi
+# The axiom check logs a line that starts with `#check_axioms passed:` only
+# when it ran and passed. A macro, elaborator or syntax that takes
+# `#check_axioms` over stops the check from running without failing the
+# build (#537). The line is read from the log that Lake keeps for the check's
+# module alone, since any module can print text to Lake's output.
+python3 -I - .lake/build/lib/lean/MojoGrimoireCheck.trace <<'PY'
+import json, re, sys
+try:
+    log = json.load(open(sys.argv[1]))["log"]
+except (OSError, ValueError, KeyError) as e:
+    sys.exit(f"Cannot read the axiom check's log: {e}")
+line = re.compile(r"MojoGrimoireCheck\.lean:\d+:\d+: #check_axioms passed: ")
+if not any(e.get("level") == "info" and line.match(e.get("message", "")) for e in log):
+    sys.exit("The axiom check in MojoGrimoireCheck.lean did not report that it passed (ADR-2026-11-15-1906)")
+PY
 
 # In CI, the counts of the Lean checks go to the job summary
 # (ADR-2026-11-15-1903).

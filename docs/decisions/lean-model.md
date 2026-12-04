@@ -113,8 +113,10 @@ So a library or an executable whose sources lie outside `lean/` is not
 skipped. A new dependency's root joins the list only in a reviewed change. A macro, an
 elaborator or a keyword syntax for `#check_axioms` other than the check's
 own fails it, since Lean would try it first; `scripts/build-lean.sh` fails
-unless the check logged its success line, which catches any takeover that
-stops the check from running. The human ruled both on 2026-12-04 (#537).
+unless Lake's log of the check's own module holds its success line, which
+catches any takeover that stops the check from running. Lake refuses to
+write `MojoGrimoireCheckImports` when an executable's root is in no library,
+since nothing would check it. The human ruled both on 2026-12-04 (#537).
 
 Rejected: judging a module by where its `.olean` lies. A lakefile setting
 can move this package's `.olean` files among a dependency's.

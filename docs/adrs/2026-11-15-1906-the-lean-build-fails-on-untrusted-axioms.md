@@ -33,8 +33,9 @@ Tier: direction; area: lean-model
   it passes, it logs `#check_axioms passed: …`.
 - `scripts/build-lean.sh` builds with `lake build --wfail`, so any warning
   fails the build, a `sorry` inside an `example` included, and fails unless
-  `MojoGrimoireCheck.lean` logged that line, so a takeover that stops the
-  check from running fails too (the human, 2026-12-04, #537).
+  Lake's log of the `MojoGrimoireCheck` module holds that line, so a
+  takeover that stops the check from running fails too (the human,
+  2026-12-04, #537). An executable's root must be a library module.
 - Code that must be `partial`, `unsafe` or `extern` stays out of `lean/`
   until this ADR is edited to allow it.
 
