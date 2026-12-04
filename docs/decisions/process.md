@@ -109,11 +109,12 @@ history.
 4. Once its review is done, mark it ready (`gh pr ready <N>`). Mergify then
    queues it, merges `main` into it, waits for its checks on that head and
    squash-merges it. Its update is a commit on the branch, so fetch before
-   pushing to a queued PR. A push may take the PR out of the queue; Mergify
-   queues it again. A PR from Dependabot or a fork is queued by hand after
-   review: `mergify queue add <N>`.
-5. If Mergify reports a conflict, merge `main` into the PR by hand, then queue
-   it again. `docs/adrs/INDEX.md` is generated: resolve every other conflict
+   pushing to a queued PR. A ready PR re-enters the queue after every push,
+   so turn it back into a draft (`gh pr ready --undo <N>`) before pushing
+   work that still needs review. A PR from Dependabot or a fork is queued by
+   hand after review: `mergify queue add <N>`.
+5. If Mergify reports a conflict, merge `main` into the PR by hand and push;
+   the PR re-enters the queue. `docs/adrs/INDEX.md` is generated: resolve every other conflict
    first, then run `python3 scripts/adr_index.py --write`. Never merge red,
    and never merge outside the queue.
 
