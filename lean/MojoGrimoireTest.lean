@@ -33,6 +33,8 @@ import MojoGrimoire.Soundness.Source
 import MojoGrimoire.Soundness.Execution
 import MojoGrimoire.Soundness.ScalarFrame
 import MojoGrimoire.Soundness.ScalarStore
+import MojoGrimoire.Soundness.ScalarBinaryOperands
+import MojoGrimoire.Soundness.ScalarCheckExpr
 import MojoGrimoire
 import MojoGrimoireSuite
 import MojoGrimoireGen
