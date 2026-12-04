@@ -225,7 +225,7 @@ uses it, and a whitelist entry only by the human's ruling.
 - **Independent kernels.** Lean 4.36 bundles `lean4lean`, `nanoda_bin`,
   `con-leche`, `con-ron` and `leanchecker-paranoid`, and
   `lake check --paranoid` runs them all over an export. Tried here on a
-  warm build (4 cores, no sandbox): 12 minutes. `leanchecker-paranoid`,
+  warm build (4 cores, 15 GB, no sandbox): 12 minutes. `leanchecker-paranoid`,
   `lean4lean`, `con-leche`, `con-ron` and the default kernel accepted all
   123,082 declarations (Lean's own included); `nanoda` was killed (exit
   137, out of memory), so the run failed. Recommended as a nightly or
