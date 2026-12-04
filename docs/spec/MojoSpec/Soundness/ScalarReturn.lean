@@ -13,11 +13,11 @@ open MojoSpecSite
 A `return` leaves the body with a value. Returning an owned local moves its value out and blanks its cell; any other value is computed. The owned locals are then destroyed, and only the cells of the body's variables change.
 
 :::readable MojoGrimoire.Soundness.takeScalar (fingerprint := "6225271133672248174")
-Moving the value out of a complete scalar local gives that value and blanks its cell, and no other cell.
+Moving the value out of a complete scalar local gives that value, and changes only cells of the body's variables.
 :::
 
 :::readable MojoGrimoire.Soundness.evalScalarReturn (fingerprint := "15666631495417138419")
-The value of `return e`, for a scalar expression `e` of the type `t`, is a value of `t`. Computing it and destroying the owned locals keeps the bindings of the body, which still name only cells of its own, and changes no other cell.
+The value of `return e`, for a scalar expression `e` of the type `t`, is a value of `t`. Computing it keeps the bindings of the body, which still name only cells of its own, and changes no other cell.
 :::
 
 :::readable MojoGrimoire.Soundness.RunsStmt.ret (fingerprint := "14378732491904755846")

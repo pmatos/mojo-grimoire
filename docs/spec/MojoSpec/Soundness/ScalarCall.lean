@@ -13,7 +13,7 @@ open MojoSpecSite
 A statement may call a function with no arguments. The call runs the body of the function with less fuel, and destroys the value it gives back, `None`, an integer or a Boolean.
 
 :::readable MojoGrimoire.Soundness.evalArgs_nil MojoGrimoire.Soundness.loadArgs_nil MojoGrimoire.Soundness.destroy_none MojoGrimoire.Soundness.destroy_returned (fingerprint := "10078061790722711572")
-A call with no arguments evaluates and reads none, and destroys no places before or after it. Destroying `None`, or any value that a function of the fragment gives back, changes nothing.
+A call with no arguments evaluates and reads none. Destroying `None`, or any value that a function of the fragment gives back, changes nothing.
 :::
 
 :::readable MojoGrimoire.Soundness.evalCall_discard MojoGrimoire.Soundness.execCall (fingerprint := "7203857213439549878")

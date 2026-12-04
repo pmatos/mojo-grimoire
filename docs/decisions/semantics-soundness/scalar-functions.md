@@ -1,7 +1,7 @@
 # Programs of scalar functions
 
 Theorem `soundScalarFunctions` proves `SoundOnSource ScalarFunctions`,
-the first three steps of #33. The fragment has no structs and any number
+the first two steps of #33 and the `return` half of the third. The fragment has no structs and any number
 of functions, under any names and in any declaration order, each taking
 no parameters, returning `None`, `Int` or `Bool`, with no origin and a
 body in the scalar grammar of [the scalar fragment](scalar-main.md).
@@ -34,9 +34,9 @@ with branches, loops, early returns, self and mutual recursion.
 The statement results quantify over every fuel, so a callee's safety has
 to come from smaller fuel. `RunsStmt`, `RunsBlock` and `RunsScope` assume
 `SafeCalls prog fuel`: every function of the program, run from no
-variables at any fuel below the statement's, gives back nothing and keeps
-every cell of its caller (`Extends`), or runs out of fuel or stack. What
-it gives back is a value of its result type (`Returns`).
+variables at any fuel below the statement's, gives back a value of its
+result type (`Returns`) and keeps every cell of its caller (`Extends`),
+or runs out of fuel or stack.
 `scalarBodyRuns` proves a body safe at a fuel from `SafeCalls` at that
 fuel, and `scalarSafeCalls` closes the loop by induction on fuel. A run
 that never returns ends in `outOfFuel`, which the statement allows.

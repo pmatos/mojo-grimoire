@@ -117,7 +117,7 @@ theorem checkedWhileStmt {prog sig res s s' c body} (mode : ScalarMode s)
       cases rest
       have vars := eqScalarVarsOfBeq locals same
       refine .ofScope locals rfl (fun strict => ?_) ?_ rfl rfl rfl
-      · exact (scalarLoopOnce (typed.strict strict) (first.runs strict live1) writes1 vars).1
+      · exact scalarLoopOnce (typed.strict strict) (first.runs strict live1) writes1 vars
       · have joined : s.vars.zipWith joinMay s1.vars = s.vars := vars
         have h := writes1.head
         rw [joined] at h
@@ -143,6 +143,6 @@ theorem checkedWhileStmt {prog sig res s s' c body} (mode : ScalarMode s)
       cases rest
       have writes2 := (second.writes live2).congr bodyWrites
       refine .ofScope locals rfl (fun strict => (scalarLoopTwice writes1 (headTyped.strict strict)
-        (second.runs strict live2) writes2).1) (writes1.head.repeat writes2.head) rfl rfl rfl
+        (second.runs strict live2) writes2)) (writes1.head.repeat writes2.head) rfl rfl rfl
 
 end MojoGrimoire.Soundness

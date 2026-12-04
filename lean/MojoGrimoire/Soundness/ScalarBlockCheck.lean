@@ -28,6 +28,29 @@ structure CheckedScalarBlock (prog : Program) (res : Ty) (body : List Stmt) (bef
   phase : after.phase = before.phase
   quiet : after.allChecks = before.allChecks
 
+/-- Beside a branch `dead` that never finishes, the other branch `kept`
+finishes exactly when the branch statement does, and its writes are the
+statement's. -/
+theorem keptBranch {prog res s dead kept} {exit kexit : Check.State}
+    (gone : CheckedScalarScope prog res dead s exit) (stays : CheckedScalarScope prog res kept s kexit)
+    (never : exit.live = false) :
+    kexit.live = (s.live && (fallsBlock dead || fallsBlock kept)) ∧
+      (kexit.live = true → ∀ x, scalarWritesBlock x kept =
+        ((fallsBlock dead && scalarWritesBlock x dead) || (fallsBlock kept && scalarWritesBlock x kept))) := by
+  have l := gone.live
+  rw [never] at l
+  constructor
+  · rw [stays.live]
+    cases hs : s.live with
+    | false => rfl
+    | true => rw [hs, Bool.true_and] at l; simp [← l]
+  · intro h x
+    have r := stays.live
+    rw [h] at r
+    obtain ⟨hs, hk⟩ := Bool.and_eq_true_iff.mp r.symm
+    rw [hs, Bool.true_and] at l
+    simp [← l, hk]
+
 /-- A branch that never finishes leaves the other branch's exit as the
 join. -/
 theorem branchOneDead {prog res s c yes no} {left right : Check.State}
@@ -35,28 +58,14 @@ theorem branchOneDead {prog res s c yes no} {left right : Check.State}
     (one : CheckedScalarScope prog res yes s left) (two : CheckedScalarScope prog res no s right)
     (deadL : left.live = false) :
     CheckedScalarStmt prog res (.ifElse c yes no) s right := by
+  have kept := keptBranch one two deadL
   have length : right.live = true → right.vars.length = s.vars.length := fun h => by
     simpa using (congrArg List.length (two.writes h).layout).symm
-  have liveLaw : right.live = (s.live && falls (.ifElse c yes no)) := by
-    have l := one.live; have r := two.live
-    rw [deadL] at l
-    rw [r]
-    cases hs : s.live with
-    | false => rfl
-    | true =>
-      rw [hs, Bool.true_and] at l
-      show fallsBlock no = (true && (fallsBlock yes || fallsBlock no))
-      rw [← l]; rfl
-  refine ⟨fun strict => ?_, fun h => ⟨[], _, rfl, (two.writes h).congr fun x => ?_⟩, two.vars, liveLaw,
+  refine ⟨fun strict => ?_, fun h => ⟨[], _, rfl, (two.writes h).congr (kept.2 h)⟩, two.vars, kept.1,
     two.phase, two.quiet⟩
-  · have run := RunsStmt.branch (typed.strict strict) ((one.runs strict deadL).dead right.vars false)
-      (two.run strict) (fun h => length (by simpa using h))
-    simpa using run
-  · have l := one.live; have r := two.live
-    rw [deadL] at l; rw [h] at r
-    obtain ⟨hs, hn⟩ := Bool.and_eq_true_iff.mp r.symm
-    rw [hs, Bool.true_and] at l
-    simp [scalarWrites, ← l, hn]
+  have run := RunsStmt.branch (typed.strict strict) ((one.runs strict deadL).dead right.vars false)
+    (two.run strict) (fun h => length (by simpa using h))
+  simpa using run
 
 /-- When the else branch never finishes, the join is the then branch's exit. -/
 theorem branchOtherDead {prog res s c yes no} {left right : Check.State}
@@ -64,28 +73,15 @@ theorem branchOtherDead {prog res s c yes no} {left right : Check.State}
     (one : CheckedScalarScope prog res yes s left) (two : CheckedScalarScope prog res no s right)
     (deadR : right.live = false) :
     CheckedScalarStmt prog res (.ifElse c yes no) s left := by
+  have kept := keptBranch two one deadR
   have length : left.live = true → left.vars.length = s.vars.length := fun h => by
     simpa using (congrArg List.length (one.writes h).layout).symm
-  have liveLaw : left.live = (s.live && falls (.ifElse c yes no)) := by
-    have l := one.live; have r := two.live
-    rw [deadR] at r
-    rw [l]
-    cases hs : s.live with
-    | false => rfl
-    | true =>
-      rw [hs, Bool.true_and] at r
-      show fallsBlock yes = (true && (fallsBlock yes || fallsBlock no))
-      rw [← r, Bool.or_false]; rfl
-  refine ⟨fun strict => ?_, fun h => ⟨[], _, rfl, (one.writes h).congr fun x => ?_⟩, one.vars, liveLaw,
+  refine ⟨fun strict => ?_, fun h => ⟨[], _, rfl, (one.writes h).congr fun x =>
+      (kept.2 h x).trans (Bool.or_comm _ _)⟩, one.vars, kept.1.trans (by rw [Bool.or_comm]; rfl),
     one.phase, one.quiet⟩
-  · have run := RunsStmt.branch (typed.strict strict) (one.run strict)
-      ((two.runs strict deadR).dead left.vars false) (fun h => length (by simpa using h))
-    simpa using run
-  · have l := one.live; have r := two.live
-    rw [deadR] at r; rw [h] at l
-    obtain ⟨hs, hy⟩ := Bool.and_eq_true_iff.mp l.symm
-    rw [hs, Bool.true_and] at r
-    simp [scalarWrites, ← r, hy]
+  have run := RunsStmt.branch (typed.strict strict) (one.run strict)
+    ((two.runs strict deadR).dead left.vars false) (fun h => length (by simpa using h))
+  simpa using run
 
 /-- The checker's record of events takes no part in a statement's certificate. -/
 theorem CheckedScalarStmt.events {prog res stmt s t} (checked : CheckedScalarStmt prog res stmt s t)
@@ -148,7 +144,7 @@ theorem checkedBranchStmt {prog sig res s s' c yes no} (mode : ScalarMode s)
         rw [fallsY, fallsN, Bool.true_and, Bool.true_and]
       have writes := ((one.writes liveL).branches (two.writes liveR)).congr same
       exact .ofScope locals through (fun strict => (scalarBranchEffects (typed.strict strict)
-        (one.runs strict liveL) (two.runs strict liveR) (one.writes liveL) (two.writes liveR)).1)
+        (one.runs strict liveL) (two.runs strict liveR) (one.writes liveL) (two.writes liveR)))
         writes liveS.symm one.phase one.quiet
 
 mutual

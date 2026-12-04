@@ -11,8 +11,8 @@ value. Each step changes only the cells of the body's variables.
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
-/-- Moving the value out of a complete scalar local gives that value and
-blanks its cell, and no other. -/
+/-- Moving the value out of a complete scalar local gives that value, and
+changes only cells of the body's variables. -/
 theorem takeScalar {m : Machine} {env : Env} {loc : Nat} {t : Ty} {w : Value} {ret}
     (bindings : CleanupBindings m.store env) (named : ∃ b ∈ env, b.2.ref.loc = loc)
     (slot : m.store[loc]? = some w) (typed : ScalarValue t w) :

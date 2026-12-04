@@ -30,6 +30,14 @@ private def accepted (source : String) : Bool :=
   | .ok p => (checkProgram p matches .ok ())
   | .error _ => false
 
+/-- The error the checker rejects the source with, if it parses. -/
+private def rejection (source : String) : Option CheckError :=
+  match parse source with
+  | .ok p => match checkProgram p with
+    | .ok () => none
+    | .error r => some r.error
+  | .error _ => none
+
 /-- The outcome of checking and running the source with the given fuel. -/
 private def outcome (source : String) (fuel : Nat) : Option Outcome :=
   (parse source).toOption.map (MojoGrimoire.Interp.run · fuel)
@@ -83,10 +91,12 @@ private def deadCode : String :=
 
 -- A function with a result whose end is reachable is rejected, even when
 -- every iteration of a loop would return.
-#guard !accepted "def f() -> Int:\n    var x: Int = 1\n\ndef main():\n    f()\n"
-#guard !accepted "def f() -> Int:\n    while True:\n        return 1\n\ndef main():\n    f()\n"
-#guard !accepted ("def f() -> Bool:\n    var x: Int = 1\n    if x > 0:\n        return True\n\n" ++
-  "def main():\n    f()\n")
+#guard rejection "def f() -> Int:\n    var x: Int = 1\n\ndef main():\n    f()\n" ==
+  some (.missingReturn "f")
+#guard rejection "def f() -> Int:\n    while True:\n        return 1\n\ndef main():\n    f()\n" ==
+  some (.missingReturn "f")
+#guard rejection ("def f() -> Bool:\n    var x: Int = 1\n    if x > 0:\n        return True\n\n" ++
+  "def main():\n    f()\n") == some (.missingReturn "f")
 -- A value of the wrong type is rejected.
 #guard !accepted "def f() -> Int:\n    return True\n\ndef main():\n    f()\n"
 #guard !accepted "def main():\n    return 1\n"
