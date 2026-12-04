@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Expressions and arguments: readable blocks" =>
 
-:::moduleDocs (fingerprint := "9404134255278098085")
+:::moduleDocs (fingerprint := "16131328560918199241")
 :::
 
 The checking of expressions and of the arguments of calls.
@@ -43,7 +43,7 @@ its literals (`MojoGrimoire.Check.Binary`). The temporary expressions
 that the destruction of values adds fill and release their hidden
 variables.
 
-:::readable MojoGrimoire.Check.checkExprAs MojoGrimoire.Check.checkOperands MojoGrimoire.Check.typeArg MojoGrimoire.Check.typeArgs MojoGrimoire.Check.ownArgs MojoGrimoire.Check.literalElems MojoGrimoire.Check.lenLiteral MojoGrimoire.Check.lenFirst MojoGrimoire.Check.checkArgs MojoGrimoire.Check.checkArg MojoGrimoire.Check.checkIndices MojoGrimoire.Check.indicesOf MojoGrimoire.Check.checkIndex MojoGrimoire.Check.requireOwnOrigin MojoGrimoire.Check.typePlace (fingerprint := "16289916560883473413")
+:::readable MojoGrimoire.Check.checkExprAs MojoGrimoire.Check.checkOperands MojoGrimoire.Check.typeArg MojoGrimoire.Check.typeArgs MojoGrimoire.Check.ownArgs MojoGrimoire.Check.literalElems MojoGrimoire.Check.lenLiteral MojoGrimoire.Check.lenFirst MojoGrimoire.Check.checkArgs MojoGrimoire.Check.checkArg MojoGrimoire.Check.checkIndices MojoGrimoire.Check.indicesOf MojoGrimoire.Check.checkIndex MojoGrimoire.Check.requireOwnOrigin MojoGrimoire.Check.typePlace (fingerprint := "11199596502756841921")
 *Rule: expressions.* An expression is checked from left to right, and has a
 type:
 
@@ -157,7 +157,9 @@ type:
   $`\mathsf{Int}`s, or an empty one, or one of the wrong length nested in
   an argument, is `noMatchingInit`, as Mojo
   fails only when it instantiates the call; then a constant index out of
-  range. `range` anywhere else is an unknown function, unless a variable
+  range. Storage that the call of `range` uses for the last time ends once
+  its arguments are read, as the destructions around that call say
+  (`wrappedDrops`). `range` anywhere else is an unknown function, unless a variable
   hides it: a range is not a value of its own, and such a program is
   outside the subset;
 * $`\mathsf{List}[u](e^+)` with more than one argument checks each

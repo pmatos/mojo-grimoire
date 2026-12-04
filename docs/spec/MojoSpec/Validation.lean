@@ -66,6 +66,10 @@ import MojoSpec.Check.ElaborationTypeDrops
 import MojoSpec.Check.ElaborationTypeRead
 import MojoSpec.Check.ElaborationTypeFields
 import MojoSpec.Check.ElaborationTypeOperations
+import MojoSpec.Check.ElaborationTypeAlias
+import MojoSpec.Check.ElaborationTypePreCall
+import MojoSpec.Check.ElaborationTypeBinary
+import MojoSpec.Check.ElaborationTypeElem
 import MojoSpec.Check.ElaborationRootOperand
 import MojoSpec.Check.ElaborationCopyBlock
 import MojoSpec.Check.ElaborationTempEnd
@@ -220,6 +224,14 @@ reports.
 {includeReadable "." MojoGrimoire.Check.ElaborationTypeFields "Field reads after releases" MojoSpec.Check.ElaborationTypeFields (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ElaborationTypeOperations "Field copies and last-use releases" MojoSpec.Check.ElaborationTypeOperations (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationTypeAlias "In-place destruction through a reference" MojoSpec.Check.ElaborationTypeAlias (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationTypePreCall "Destructions before a call" MojoSpec.Check.ElaborationTypePreCall (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationTypeBinary "Destructions around binary operations" MojoSpec.Check.ElaborationTypeBinary (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationTypeElem "Places through an element of an Int" MojoSpec.Check.ElaborationTypeElem (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ElaborationRootOperand "Last-use copies and unary operations" MojoSpec.Check.ElaborationRootOperand (level := 1)}
 
