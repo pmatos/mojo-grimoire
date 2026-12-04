@@ -101,8 +101,9 @@ updates its area page in the same PR and regenerates the index with
 
 A ruleset on `main` ([`.github/rulesets/main.json`](.github/rulesets/main.json))
 blocks direct pushes, force pushes and deletion for everyone, the human
-included. Every commit reaches `main` as the squash merge of a PR whose
-required checks, `pre-commit` and `PR title`, are green
+included. Only Mergify may update `main`, so every commit reaches `main` as
+the squash merge, by Mergify's queue, of a PR whose required checks,
+`pre-commit` and `PR title`, are green on the latest `main`
 (ADR-2026-11-15-1900).
 
 1. Branch from an up-to-date `main`. Never commit on `main`.

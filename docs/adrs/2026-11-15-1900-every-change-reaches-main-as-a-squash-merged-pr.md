@@ -7,13 +7,14 @@ Tier: direction; area: process
 
 - A repository ruleset on `main`, versioned in `.github/rulesets/main.json`,
   requires a pull request, blocks force pushes and deletion, requires linear
-  history and requires the `pre-commit` and `PR title` checks to pass. It has
-  no bypass actors: nobody, admins included, pushes to `main` directly. In an
-  emergency the human edits the ruleset in GitHub settings, then restores it
-  from the file.
-- The ruleset sets `strict_required_status_checks_policy` to `true`. A pull
-  request merges only when its branch contains the head of `main` and the
-  required checks passed on the branch's own head.
+  history and requires the `pre-commit` and `PR title` checks to pass. Its
+  `update` rule ("Restrict updates") lets only its one bypass actor, the
+  Mergify app in `exempt` mode, update `main`: nobody else, admins
+  included, pushes or merges to `main` directly. In an emergency the human
+  edits the ruleset in GitHub settings, then restores it from the file.
+- The ruleset sets `strict_required_status_checks_policy` to `false`. The
+  queue keeps `main` tested instead: Mergify merges `main` into each PR and
+  waits for the required checks on that head before it merges it.
 - The live ruleset follows the file. It is created with
   `gh api -X POST repos/pmatos/mojo-grimoire/rulesets --input .github/rulesets/main.json`,
   and an edit is applied with
@@ -24,8 +25,10 @@ Tier: direction; area: process
 - PRs land through Mergify's serial queue, configured in `.mergify.yml`. A PR
   is queued explicitly. Mergify merges `main` into it, waits for the required
   checks on that head and squash-merges it, one PR at a time. Checks run on
-  the PR itself, so the up-to-date rule above holds and Mergify is no bypass
-  actor. The human chose Mergify and the serial queue on 2026-12-04 (#526).
+  the PR itself. The human chose Mergify and the serial queue on 2026-12-04
+  (#526), then the same day turned the up-to-date rule off and made Mergify
+  the only actor that can update `main`, so no green PR can merge outside
+  the queue untested against the latest `main`.
 - Commit messages and PR titles are Conventional Commits. One checker,
   `conventional-pre-commit`, runs as the local `commit-msg` hook and, in CI,
   against the PR title, through the same `.pre-commit-config.yaml`.
@@ -46,9 +49,9 @@ adopts them as they stand there.
 
 - **GitHub's merge queue.** GitHub offers one only to repositories that an
   organization owns, and the repository stays on the human's account.
-- **Batched queue runs.** Mergify tests a batch on a draft PR, which needs the
-  up-to-date rule turned off or Mergify exempted from the ruleset. Either one
-  lets a merge outside the checked head reach `main`.
+- **Batched queue runs.** The human chose a serial queue (#526).
+- **The up-to-date rule with no bypass actor.** Anyone could still merge a
+  green PR outside the queue, and each merge left every other PR out of date.
 - **commitlint, as jsse uses.** A second implementation in Node that could
   disagree with the local hook.
 - **Also lint commits pushed to `main`.** Every commit on `main` is a squash

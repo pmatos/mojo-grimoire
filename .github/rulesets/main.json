@@ -8,7 +8,9 @@
       "exclude": []
     }
   },
-  "bypass_actors": [],
+  "bypass_actors": [
+    { "actor_id": 10562, "actor_type": "Integration", "bypass_mode": "exempt" }
+  ],
   "rules": [
     { "type": "deletion" },
     { "type": "non_fast_forward" },
@@ -20,6 +22,8 @@
         "dismiss_stale_reviews_on_push": false,
         "require_code_owner_review": false,
         "require_last_push_approval": false,
+        "require_extra_approval_for_unattributed_changes": true,
+        "required_reviewers": [],
         "required_review_thread_resolution": false,
         "allowed_merge_methods": ["squash"]
       }
@@ -27,13 +31,14 @@
     {
       "type": "required_status_checks",
       "parameters": {
-        "strict_required_status_checks_policy": true,
+        "strict_required_status_checks_policy": false,
         "do_not_enforce_on_create": false,
         "required_status_checks": [
           { "context": "pre-commit" },
           { "context": "PR title" }
         ]
       }
-    }
+    },
+    { "type": "update" }
   ]
 }

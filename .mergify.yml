@@ -2,9 +2,9 @@
 # ADR-2026-11-15-1900). Queue a PR with `@mergifyio queue` or
 # `mergify queue add <N>`. Mergify merges main into it, waits for the
 # required checks on that head, and squash-merges it. Checks run in place
-# on the PR itself, so the ruleset's up-to-date rule holds unchanged.
-# Batching is off: it would need that rule relaxed, which the human ruled
-# against on 2026-12-04.
+# on the PR itself. The ruleset lets only Mergify update main, so no PR
+# merges outside this queue. Batching is off: the human chose a serial
+# queue on 2026-12-04.
 
 merge_queue:
   mode: serial

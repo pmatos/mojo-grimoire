@@ -88,11 +88,13 @@ would make the model depend on code and tests we may not reuse.
 Every change reaches `main` as a squash-merged pull request
 (ADR-2026-11-15-1900). A repository ruleset, versioned in
 `.github/rulesets/main.json`, enforces this. It requires a pull request and
-linear history, blocks force pushes and deletion, and has no bypass actors.
-It requires the `pre-commit` and `PR title` checks, and a pull request must be
-up to date with `main` before it merges. Mergify's serial queue does that
-update and the merge (`.mergify.yml`). The human chose it on 2026-12-04, with
-batching left off so that the up-to-date rule holds (#526).
+linear history, blocks force pushes and deletion, and requires the
+`pre-commit` and `PR title` checks. Only the Mergify app may update `main`:
+it is the ruleset's one bypass actor, of its "Restrict updates" rule. So
+every PR merges through Mergify's serial queue (`.mergify.yml`), which merges
+`main` into it and waits for its checks before it merges it. The ruleset does
+not itself require a PR to be up to date. The human chose the serial queue
+on 2026-12-04 (#526) and applied the ruleset the same day.
 
 1. Branch from an up-to-date `main`. Never commit on `main`.
 2. Write commit messages as Conventional Commits; the `commit-msg` hook checks.
