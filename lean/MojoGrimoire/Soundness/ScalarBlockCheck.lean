@@ -1,12 +1,14 @@
 import MojoGrimoire.Core.Source
 import MojoGrimoire.Soundness.ScalarScopeCheck
 import MojoGrimoire.Soundness.ScalarWhileCheck
+import MojoGrimoire.Soundness.ScalarCallCheck
 
 /-!
 Checking and running a scalar source block proceed statement by statement.
 Each nested scope removes its own declarations and retains assignments to
 the enclosing cells. The induction follows the source syntax, including
-both branches and the body that may run repeatedly in a while loop.
+both branches, the body that may run repeatedly in a while loop, and
+calls to the functions of a program of scalar functions.
 -/
 
 namespace MojoGrimoire.Soundness
@@ -54,8 +56,10 @@ theorem checkedBranchStmt {prog sig s s' c yes no} (phase : s.phase = .flow) (li
   exact .ofScope locals run writes live.symm one.phase
 
 mutual
-/-- Every checked scalar source statement runs at every budget in its frame. -/
-theorem checkedStmtRun (stmt : Stmt) {prog sig s s'} (phase : s.phase = .flow) (live : s.live = true)
+/-- Every checked scalar source statement runs in its frame at every budget
+at which every function is safe to call with less fuel. -/
+theorem checkedStmtRun (stmt : Stmt) {prog sig s s'} (fragment : ScalarFunctions prog)
+    (phase : s.phase = .flow) (live : s.live = true)
     (locals : ScalarVars s.vars) (scalar : scalarStmt stmt = true) (source : stmt.IsSource)
     (ok : (checkStmt prog sig stmt).run s = .ok ((),s')) : CheckedScalarStmt prog stmt s s' := by
   match stmt with
@@ -79,19 +83,24 @@ theorem checkedStmtRun (stmt : Stmt) {prog sig s s'} (phase : s.phase = .flow) (
     obtain ⟨scy, sn⟩ := Bool.and_eq_true_iff.mp source
     obtain ⟨_, sy⟩ := Bool.and_eq_true_iff.mp scy
     exact checkedBranchStmt phase live locals hc
-      (fun a b ph lv vs => checkedScopeRun yes (s := a) (s' := b) ph lv vs hy sy)
-      (fun a b ph lv vs => checkedScopeRun no (s := a) (s' := b) ph lv vs hn sn) ok
+      (fun a b ph lv vs => checkedScopeRun yes (s := a) (s' := b) fragment ph lv vs hy sy)
+      (fun a b ph lv vs => checkedScopeRun no (s := a) (s' := b) fragment ph lv vs hn sn) ok
   | .whileLoop c body =>
     obtain ⟨hc, hb⟩ := Bool.and_eq_true_iff.mp scalar
     obtain ⟨_, sb⟩ := Bool.and_eq_true_iff.mp source
     exact checkedWhileStmt phase live locals hc
-      (fun a b ph lv vs => checkedScopeRun body (s := a) (s' := b) ph lv vs hb sb) ok
+      (fun a b ph lv vs => checkedScopeRun body (s := a) (s' := b) fragment ph lv vs hb sb) ok
+  | .expr e =>
+    obtain ⟨f, rfl⟩ := scalarStmt_expr scalar
+    simp only [checkStmt] at ok
+    exact checkedCallStmt phase locals fragment ok
   | .assign (.field ..) _ | .assign (.index ..) _ | .assign (.transferred _) _
-  | .refDecl .. | .expr _ | .discard _ | .ret _ | .drop _ | .dropIfPresent _ => contradiction
+  | .refDecl .. | .discard _ | .ret _ | .drop _ | .dropIfPresent _ => contradiction
 termination_by (sizeOf stmt, 0)
 
 /-- Each checked statement supplies the frame and checker information for the tail. -/
-theorem checkedBlockRun (body : List Stmt) {prog sig s s'} (phase : s.phase = .flow) (live : s.live = true)
+theorem checkedBlockRun (body : List Stmt) {prog sig s s'} (fragment : ScalarFunctions prog)
+    (phase : s.phase = .flow) (live : s.live = true)
     (locals : ScalarVars s.vars) (scalar : scalarBlock body = true) (source : sourceBlock body = true)
     (ok : (checkBlock prog sig body).run s = .ok ((),s')) : CheckedScalarBlock prog body s s' := by
   match body with
@@ -107,20 +116,22 @@ theorem checkedBlockRun (body : List Stmt) {prog sig s s'} (phase : s.phase = .f
     have clear : (modify (fun st : Check.State => {st with changes := []}) : CheckM Unit).run s = .ok ((),start) := rfl
     rw [checkBlock, bindOk _ clear] at ok
     obtain ⟨⟨⟩,mid,one,tail⟩ := bind_ok ok
-    have first := checkedStmtRun stmt (s := start) phase live locals hs ss one
-    have last := checkedBlockRun rest (s := mid) (first.phase.trans phase) (first.live.trans live) first.vars hr sr tail
+    have first := checkedStmtRun stmt (s := start) fragment phase live locals hs ss one
+    have last := checkedBlockRun rest (s := mid) fragment (first.phase.trans phase)
+      (first.live.trans live) first.vars hr sr tail
     exact ⟨RunsBlock.cons first.run last.run, first.writes.then_ last.writes, last.vars,
       last.live.trans first.live, last.phase.trans first.phase⟩
 termination_by (sizeOf body, 1)
 
 /-- Leaving a nested block restores the enclosing scope while retaining outer assignments. -/
-theorem checkedScopeRun (body : List Stmt) {prog sig s s'} (phase : s.phase = .flow) (live : s.live = true)
+theorem checkedScopeRun (body : List Stmt) {prog sig s s'} (fragment : ScalarFunctions prog)
+    (phase : s.phase = .flow) (live : s.live = true)
     (locals : ScalarVars s.vars) (scalar : scalarBlock body = true) (source : sourceBlock body = true)
     (ok : (checkScope prog sig body).run s = .ok ((),s')) : CheckedScalarScope prog body s s' := by
   have get : (MonadState.get : CheckM State).run s = .ok (s,s) := rfl
   rw [checkScope, bindOk _ get] at ok
   obtain ⟨⟨⟩,mid,inside,exit⟩ := bind_ok ok
-  have block := checkedBlockRun body phase live locals scalar source inside
+  have block := checkedBlockRun body fragment phase live locals scalar source inside
   obtain ⟨vars, live', phase'⟩ := checkedScopeExit s.vars.length exit
   refine ⟨?_, ?_, ?_, live'.trans block.live, phase'.trans block.phase⟩
   · rw [vars]; exact block.run.scoped (.refl _)

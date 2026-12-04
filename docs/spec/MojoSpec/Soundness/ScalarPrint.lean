@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Printing scalar arguments" =>
 
-:::moduleDocs (fingerprint := "8488894446783153497")
+:::moduleDocs (fingerprint := "17811385952455221066")
 :::
 
 A print of scalar arguments either exhausts its budget or succeeds without changing the store.
@@ -16,6 +16,6 @@ A print of scalar arguments either exhausts its budget or succeeds without chang
 Evaluating a list of independent read-only arguments preserves the machine and supplies a result for each argument in order when evaluation finishes.
 :::
 
-:::readable MojoGrimoire.Soundness.printScalar MojoGrimoire.Soundness.execScalarPrint (fingerprint := "4328814705568340405")
-Printing first prepares the scalar operands, then loads each value and obtains its text. Emitting the line preserves the local environment and its store cells.
+:::readable MojoGrimoire.Soundness.printScalar MojoGrimoire.Soundness.execScalarPrint (fingerprint := "11862422948141110230")
+Printing first prepares the scalar operands, then loads each value and obtains its text. Emitting the line preserves the local environment and the whole store.
 :::
