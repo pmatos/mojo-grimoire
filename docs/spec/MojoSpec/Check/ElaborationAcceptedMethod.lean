@@ -1,0 +1,19 @@
+import VersoManual
+import MojoGrimoire.Check.ElaborationAcceptedMethod
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Last-use preservation for methods" =>
+
+:::moduleDocs (fingerprint := "17734823506088554931")
+:::
+
+:::readable MojoGrimoire.Check.CallInput.method_inputs MojoGrimoire.Check.CallInput.method_input_state (fingerprint := "16389559368413829902")
+Successful reachable flow validation of a method on directly named non-alias variables requires the receiver and every argument to be whole and readable. The receiver’s type selects the declaration. All accepted parameter conventions and result origins are covered, including mutable self and reference returns.
+:::
+
+:::readable MojoGrimoire.Check.CallInput.accepted_method (fingerprint := "1351747366432891390")
+Under the same whole-slot and ownership conditions as a free call, its actual last-use destructions preserve the method’s accepted result type. The entry binding and the surrounding type declarations must agree on the receiver type. Its argument locations may repeat, including the receiver, whenever that call is accepted. The claim covers calls without an in-place replacement target.
+:::

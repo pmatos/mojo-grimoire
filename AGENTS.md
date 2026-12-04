@@ -99,22 +99,33 @@ updates its area page in the same PR and regenerates the index with
 
 ## Every change goes through a PR
 
-A ruleset on `main` ([`.github/rulesets/main.json`](.github/rulesets/main.json))
-blocks direct pushes, force pushes and deletion for everyone, the human
-included. Every commit reaches `main` as the squash merge of a PR whose
-required checks, `pre-commit` and `PR title`, are green
-(ADR-2026-11-15-1900).
+Two rulesets on `main` ([`.github/rulesets/`](.github/rulesets/)) block
+direct pushes, force pushes and deletion for everyone, the human included,
+and let only Mergify move `main`. Every commit reaches `main` as the squash
+merge, by Mergify's queue, of a PR whose required checks, `pre-commit` and
+`PR title`, are green on the latest `main` (ADR-2026-11-15-1900).
 
 1. Branch from an up-to-date `main`. Never commit on `main`.
 2. Write commit messages as Conventional Commits; the `commit-msg` hook checks.
-3. Open a PR whose title is a Conventional Commit header: squash merging makes
-   it the commit message on `main`. Body: what changed and why, `Closes #N`,
-   or `Part of #N` for one PR of several
-   ([process.md](docs/decisions/process.md#one-issue-several-prs)).
-4. If the PR is behind `main`, merge `main` into it and wait for its checks on
-   the new head. Never resolve a conflict in `docs/adrs/INDEX.md` by hand:
-   resolve the rest, then run `python3 scripts/adr_index.py --write`.
-5. Merge by squash once CI is green. Never merge red.
+3. Open the PR as a draft (`gh pr create --draft`), with a title that is a
+   Conventional Commit header: squash merging makes it the commit message on
+   `main`. Body: what changed and why, `Closes #N`, or `Part of #N` for one
+   PR of several ([process.md](docs/decisions/process.md#one-issue-several-prs)).
+4. Mark it ready (`gh pr ready <N>`) only once its review is done: Mergify
+   queues every ready PR opened as `pmatos`, merges `main` into it, waits
+   for its checks and squash-merges it (`.mergify.yml`). Fetch before
+   pushing to a queued PR: the update is a commit on the branch. A ready PR
+   re-enters the queue after every push, so make it a draft again
+   (`gh pr ready --undo <N>`) before pushing work that still needs review.
+   Queue a PR from Dependabot, a fork or anyone else by hand after review,
+   with `mergify queue add <N>`, only while its head is the reviewed commit;
+   after a push, review and queue it again.
+5. If Mergify reports a conflict, merge `main` into the PR. Never resolve a
+   conflict in `docs/adrs/INDEX.md` by hand: resolve the rest, then run
+   `python3 scripts/adr_index.py --write`. Push a resolution that writes no
+   new code as it is. A resolution that writes new code is new work: make
+   the PR a draft before you push it, review it, say in a PR comment what it
+   changed, then mark it ready again. Never merge red, and never merge outside the queue.
 
 Format: `type(scope)!: summary`. Types: `feat`, `fix`, `perf`, `refactor`,
 `docs`, `test`, `build`, `ci`, `chore`, `style`, `revert`. Write the summary
@@ -156,8 +167,12 @@ commands until it succeeds. Start agents in another worktree with
   `T.ctorIdx._impl` in the exact shape Lean generates for a type with two or
   more constructors. Both declarations must pass every other check
   (ADR-2026-11-15-1906).
-- Import every new module from `lean/MojoGrimoireTest.lean`, or the axiom
-  check fails.
+- No Lean file lists the modules of `MojoGrimoire`, `MojoGrimoireTest` or
+  `MojoGrimoireGen`: each builds every module under its directory, and the
+  axiom check imports a list that Lake generates. A new module there needs
+  only its file, plus, under `MojoGrimoire/`, its spec section in the
+  chapter of its area. `MojoGrimoireSuite` and `MojoGrimoireCli` are one
+  module each: import a new module from their root.
 - Every module ships with its spec section in the same PR: a readable
   document under `docs/spec/MojoSpec/`, pinned to the Lean
   ([`docs/spec/README.md`](docs/spec/README.md), ADR-2026-11-15-2030). A

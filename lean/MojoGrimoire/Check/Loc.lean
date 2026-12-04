@@ -112,7 +112,9 @@ that is not one. A call of a name that a variable in scope hides is one,
 with no origins, so that checking it as a call rejects it (#176). Unless
 `strict` holds, such an argument, a temporary, is skipped instead: the
 call then gives the origins of its other origin arguments, and may not be
-changed through. A subscript read late is not skipped (#378). -/
+changed through. A subscript read late is not skipped (#378). Whether a
+place may be changed through is `mutableOf`, `passedMutable` unless an
+argument-exclusivity check asks for `mayChange` (`possibleLocation`). -/
 def locOfAs (prog : Program) (strict : Bool) (e : Expr) (mutableOf : Place → CheckM Bool := passedMutable) :
     CheckM (Option (List Place × Bool)) :=
   match e with

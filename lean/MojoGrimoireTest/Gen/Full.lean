@@ -16,7 +16,8 @@ The property tests of the model on generated programs of the whole subset
   in validation;
 - it is still accepted after elaboration, the statement of #38;
 - its run never gets stuck, and it finishes, or fails with an index out
-  of bounds, within the generator's fuel: it is `defined`.
+  of bounds, within the generator's fuel: it is `defined`;
+- a run that finishes ends by printing `main`'s checksum (#502).
 
 The programs together use every construct the generator writes: a test
 that some fraction of them does keeps the generator from quietly losing
@@ -45,7 +46,10 @@ def problems (seed : Nat) : List String :=
       (match run prog genFuel with
         | .failed (.stuck _) _ => false
         | _ => true, "its run gets stuck"),
-      ((defined raw).isSome, "it is not defined")]
+      ((defined raw).isSome, "it is not defined"),
+      (match run prog genFuel with
+        | .finished out => (out.getLast?.getD "").startsWith "main "
+        | _ => true, "it does not end by printing its checksum")]
     checks.filterMap fun (ok, why) => if ok then none else some why
 
 open Lean Elab Command in
@@ -66,7 +70,8 @@ def constructs : List (String × String) := [
   ("a struct", "struct "), ("a destructor", "__deinit__"), ("an initializer", "__init__"),
   ("a setter call", ".add_f"), ("a getter call", ".get_f"), ("a list", "List[Int]"), ("an append", ".append("),
   ("a transfer", "^"), ("a reference binding", "ref r"), ("a reference result", "-> ref"),
-  ("a loop", "while "), ("a call", "f0("), ("a deferred initialization", "var u")]
+  ("a loop", "while "), ("a call", "f0("), ("a deferred initialization", "var u"),
+  ("a fold into the checksum", "h = h * 31 + "), ("a function's checkpoint", "print(\"f0\", h)")]
 
 open Lean Elab Command in
 #eval show CommandElabM Unit from do
@@ -76,6 +81,10 @@ open Lean Elab Command in
   unless rare.isEmpty do
     throwError m!"fewer than one in twenty generated programs use " ++
       ", ".intercalate (rare.map (·.1))
+
+-- In the verbose mode, the programs are still defined.
+#guard (List.range 20).all fun seed =>
+  (runG (Full.genProgram { verbose := true }) seed).any fun p => (defined p).isSome
 
 /-- A property to shrink for: the program prints a line that holds `-`. -/
 def printsNegative (_ : Program) : Outcome → Bool

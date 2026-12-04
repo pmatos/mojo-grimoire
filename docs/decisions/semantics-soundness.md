@@ -25,22 +25,49 @@ or member order uses the complete default order (#458). A theorem about
 a separate evaluator was rejected because it would require a proof
 connecting that evaluator to the executable.
 
-The first part of #32 defines the scalar grammar and proves the empty
-main case of the statement. In a frame that agrees with the checker, the
-evaluator reads a live initialized scalar variable at its checked type or
-exhausts its fuel or depth budget. A branch join can mark a variable as
-possibly uninitialized even when the branch actually taken assigned it.
-Such a scalar holds either its typed value or a blank. A field of a
-partly built struct retains storage of its declared type. An alias holds
-no storage of its own, so its empty held-parts list says nothing about
-whether its target is initialized. Each owned local has a separate root
-cell in the store, so a scalar assignment updates its own cell.
-The continuation's live parts matter because elaboration destroys an
-owned value after its last use. For a scalar main whose locals require no destruction, elaboration
-preserves the entire syntax, including both branches and every loop body
-(`elabProgram_scalar`). Its first pass introduces no temporary origin.
-The remaining slot condition concerns names reserved for compiler-generated
-temporaries, which can own a slot even at scalar type.
-The proofs of expression evaluation,
-statement and block preservation, and soundness for all scalar programs
-continue in #32.
+The shared input is `Core.SourceProgram`. Its grammar includes inferred
+and desugared expressions, earlier initializers retained for checking, and
+core programs built by hand. It excludes explicit ownership operations
+and names reserved for their hidden cells at every depth. Its membership
+depends only on syntax. A struct declaration name uses the same non-keyword
+identifier rule as the text parser. Hidden type uses marked with `$` remain
+in the grammar, but a hand-built declaration cannot introduce a struct under
+that marker. `Elab.elaborateSource` produces an
+`ElaboratedProgram`. Erasing that result recovers the exact original
+source (`stripProgram_elaborateSource`, #38). The checked interpreter and
+the typed source entry `Check.checkSource` reuse this single elaboration
+for instantiation and execution. `Check.checkElaborated` rechecks its
+actual explicit input with the type, flow and instantiation tiers. Its
+agreement with source checking is proved for any program whose terms
+are identical after elaboration (`checkElaborated_of_fixed`). The
+general induction over inserted ownership operations remains in #38.
+
+The Lean proposition `SourceSoundness` states the whole-language
+obligation on this domain. `SoundOnSource` applies the same obligation to
+any source fragment (#32).
+
+## Results
+
+Each result of epic #30 has a file of its own under
+[`semantics-soundness/`](semantics-soundness/), listed here in reading order
+(ADR-2026-12-04-1122). A PR that proves a new result adds its file and one line
+here.
+
+- [The scalar fragment](semantics-soundness/scalar-main.md)
+- [Declaration and member order](semantics-soundness/declaration-order.md)
+- [Folded conditions and indexed calls](semantics-soundness/folded-conditions.md)
+- [Storage checks](semantics-soundness/storage-checks.md)
+- [From valid bodies to a valid program](semantics-soundness/body-validation.md)
+- [Cleanups in expressions](semantics-soundness/expression-cleanups.md)
+- [Whole slots](semantics-soundness/whole-slots.md)
+- [Cleanups keep live slots](semantics-soundness/live-slots.md)
+- [Destruction at a field path](semantics-soundness/field-destruction.md)
+- [Destruction at function entry](semantics-soundness/entry-destruction.md)
+- [Empty and pass-only bodies](semantics-soundness/empty-bodies.md)
+- [Generated temporary declarations](semantics-soundness/temp-prefix.md)
+- [Last-use copies](semantics-soundness/copies.md)
+- [Filling and ending a temporary](semantics-soundness/temp-end.md)
+- [Borrowed arguments at a call](semantics-soundness/call-borrows.md)
+- [Accepted calls](semantics-soundness/call-input.md)
+- [Programs with managed parameters](semantics-soundness/managed-program.md)
+- [Code after a return](semantics-soundness/returns.md)

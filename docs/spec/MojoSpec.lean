@@ -1,7 +1,12 @@
 import VersoManual
-import MojoGrimoire
 import MojoSpecSite.ReadableElab
-import MojoSpec.ReadableDocs
+import MojoSpec.Reference
+import MojoSpec.Structure
+import MojoSpec.Implicit
+import MojoSpec.Validation
+import MojoSpec.Destruction
+import MojoSpec.Execution
+import MojoSpec.Soundness
 import MojoSpec.Chapters.Gaps
 import MojoSpec.Chapters.CompilerBugs
 import MojoSpec.Chapters.Validity
@@ -54,165 +59,17 @@ describes.
 
 {includeReadable "." MojoGrimoire.Reference "Versions of Mojo" MojoSpec.Reference (level := 2)}
 
-# Structure
+{include 1 MojoSpec.Structure}
 
-A program is a sequence of declarations of functions and structs. This
-chapter gives its lexical structure, its abstract syntax, and the concrete
-syntax in which a program is written.
+{include 1 MojoSpec.Implicit}
 
-{includeReadable "." MojoGrimoire.Parse.Lexer "Lexical structure" MojoSpec.Parse.Lexer (level := 2)}
+{include 1 MojoSpec.Validation}
 
-{includeReadable "." MojoGrimoire.Core.Types "Names, types, conventions and operators" MojoSpec.Core.Types (level := 2)}
+{include 1 MojoSpec.Destruction}
 
-{includeReadable "." MojoGrimoire.Core.Syntax "Places, expressions and statements" MojoSpec.Core.Syntax (level := 2)}
+{include 1 MojoSpec.Execution}
 
-{includeReadable "." MojoGrimoire.Core.Program "Functions, structs and programs" MojoSpec.Core.Program (level := 2)}
-
-{includeReadable "." MojoGrimoire.Core.Equality "Equality of terms" MojoSpec.Core.Equality (level := 2)}
-
-{includeReadable "." MojoGrimoire.Parse.Parser "Names, keywords and types" MojoSpec.Parse.Parser (level := 2)}
-
-{includeReadable "." MojoGrimoire.Parse.Expr "The syntax of expressions" MojoSpec.Parse.Expr (level := 2)}
-
-{includeReadable "." MojoGrimoire.Parse.Stmt "The syntax of statements and declarations" MojoSpec.Parse.Stmt (level := 2)}
-
-{includeReadable "." MojoGrimoire.Parse.Subset "What the subset leaves out" MojoSpec.Parse.Subset (level := 2)}
-
-# What a program leaves implicit
-
-A program leaves some things implicit: the type of a variable declared
-without one, the type of a literal, the struct that `Self` names, and the
-method that an operator on a struct calls. This chapter makes them
-explicit, so that the later chapters see only programs that write them out.
-
-{includeReadable "." MojoGrimoire.Parse.SelfType "Self in methods" MojoSpec.Parse.SelfType (level := 2)}
-
-{includeReadable "." MojoGrimoire.Parse.Dispatch "Operators on structs" MojoSpec.Parse.Dispatch (level := 2)}
-
-{includeReadable "." MojoGrimoire.Parse.HiddenTypes "Types that a variable hides" MojoSpec.Parse.HiddenTypes (level := 2)}
-
-{includeReadable "." MojoGrimoire.Parse.Compared "Expected types of literals" MojoSpec.Parse.Compared (level := 2)}
-
-{includeReadable "." MojoGrimoire.Parse.InferExpr "Type inference in expressions" MojoSpec.Parse.InferExpr (level := 2)}
-
-{includeReadable "." MojoGrimoire.Parse.Infer "Type inference" MojoSpec.Parse.Infer (level := 2)}
-
-# Validation
-
-Validation decides which programs are valid. It checks types, the argument
-conventions and ownership. An invalid program is rejected with a class of
-error; when a program has several errors, the rules below say which one it
-reports.
-
-{includeReadable "." MojoGrimoire.Check.Errors "Errors" MojoSpec.Check.Errors (level := 2)}
-
-{includeReadable "." MojoGrimoire.Check.Env "The program's tables" MojoSpec.Check.Env (level := 2)}
-
-{includeReadable "." MojoGrimoire.Check.State "The context of validation" MojoSpec.Check.State (level := 2)}
-
-{includeReadable "." MojoGrimoire.Check.Loc "Located operands" MojoSpec.Check.Loc (level := 2)}
-
-{includeReadable "." MojoGrimoire.Check.Fit "Arguments that do not fit" MojoSpec.Check.Fit (level := 2)}
-
-{includeReadable "." MojoGrimoire.Check.Change "Changes and late re-checks" MojoSpec.Check.Change (level := 2)}
-
-{includeReadable "." MojoGrimoire.Check.Transfer "Reading and transferring" MojoSpec.Check.Transfer (level := 2)}
-
-{includeReadable "." MojoGrimoire.Check.Pass "Passing arguments" MojoSpec.Check.Pass (level := 2)}
-
-{includeReadable "." MojoGrimoire.Check.Operators "Operators" MojoSpec.Check.Operators (level := 2)}
-
-{includeReadable "." MojoGrimoire.Check.Methods "Methods" MojoSpec.Check.Methods (level := 2)}
-
-{includeReadable "." MojoGrimoire.Check.Folded "Constant tests" MojoSpec.Check.Folded (level := 2)}
-
-{includeReadable "." MojoGrimoire.Check.Compare "Comparisons" MojoSpec.Check.Compare (level := 2)}
-
-{includeReadable "." MojoGrimoire.Check.Logic "The test of a struct operand" MojoSpec.Check.Logic (level := 2)}
-
-{includeReadable "." MojoGrimoire.Check.Binary "Binary operations" MojoSpec.Check.Binary (level := 2)}
-
-{includeReadable "." MojoGrimoire.Check.Elems "Elements of literals" MojoSpec.Check.Elems (level := 2)}
-
-{includeReadable "." MojoGrimoire.Check.Range "The arguments of range" MojoSpec.Check.Range (level := 2)}
-
-{includeReadable "." MojoGrimoire.Check.Expr "Expressions and arguments" MojoSpec.Check.Expr (level := 2)}
-
-{includeReadable "." MojoGrimoire.Check.Ref "References" MojoSpec.Check.Ref (level := 2)}
-
-{includeReadable "." MojoGrimoire.Check.Subscript "Assigning a subscript of a struct" MojoSpec.Check.Subscript (level := 2)}
-
-{includeReadable "." MojoGrimoire.Check.Exit "Ends, exits, joins and loops" MojoSpec.Check.Exit (level := 2)}
-
-{includeReadable "." MojoGrimoire.Check.Stmt "Statements" MojoSpec.Check.Stmt (level := 2)}
-
-{includeReadable "." MojoGrimoire.Check.Block "Blocks" MojoSpec.Check.Block (level := 2)}
-
-{includeReadable "." MojoGrimoire.Check.Resolve "Resolution before a signature" MojoSpec.Check.Resolve (level := 2)}
-
-{includeReadable "." MojoGrimoire.Check.Program "Programs" MojoSpec.Check.Program (level := 2)}
-
-{includeReadable "." MojoGrimoire.Check.Instantiate "Instantiation" MojoSpec.Check.Instantiate (level := 2)}
-
-# Destruction of values
-
-Mojo destroys each value as soon as possible, right after its last use.
-This chapter says where that is. It makes each point of destruction
-explicit as a `drop` of the value, so that execution destroys only what a
-`drop` names and what remains when a function returns.
-
-{includeReadable "." MojoGrimoire.Elab.Live "Uses, moves and liveness" MojoSpec.Elab.Live (level := 2)}
-
-{includeReadable "." MojoGrimoire.Elab.Origins "The origins of references" MojoSpec.Elab.Origins (level := 2)}
-
-{includeReadable "." MojoGrimoire.Elab.Temps "Temporaries of returned references" MojoSpec.Elab.Temps (level := 2)}
-
-{includeReadable "." MojoGrimoire.Elab.Late "Subscripts read late" MojoSpec.Elab.Late (level := 2)}
-
-{includeReadable "." MojoGrimoire.Elab.Operands "What an operation destroys" MojoSpec.Elab.Operands (level := 2)}
-
-{includeReadable "." MojoGrimoire.Elab.Operations "Destruction in operations" MojoSpec.Elab.Operations (level := 2)}
-
-{includeReadable "." MojoGrimoire.Elab.Elaborate "Points of destruction" MojoSpec.Elab.Elaborate (level := 2)}
-
-{includeReadable "." MojoGrimoire.Elab.Strip "Destruction adds only drops" MojoSpec.Elab.Strip (level := 2)}
-
-# Execution
-
-Execution runs a valid program, with its points of destruction made
-explicit, step by step: what it prints, and how the run ends.
-
-{includeReadable "." MojoGrimoire.Interp.Value "Values" MojoSpec.Interp.Value (level := 2)}
-
-{includeReadable "." MojoGrimoire.Interp.Machine "Runtime structure" MojoSpec.Interp.Machine (level := 2)}
-
-{includeReadable "." MojoGrimoire.Interp.Args "Arguments and operands" MojoSpec.Interp.Args (level := 2)}
-
-{includeReadable "." MojoGrimoire.Interp.Eval "Evaluation" MojoSpec.Interp.Eval (level := 2)}
-
-{includeReadable "." MojoGrimoire.Interp.Run "Running a program" MojoSpec.Interp.Run (level := 2)}
-
-# Soundness
-
-Soundness states what validation guarantees about execution: a run of a
-valid program never gets stuck. It ends, runs out of steps, or stops with
-one of the errors that execution defines. The statement is made for one
-fragment of the language at a time, and so far it is proved for the
-fragments below.
-
-{includeReadable "." MojoGrimoire.Soundness.Statement "The statement" MojoSpec.Soundness.Statement (level := 2)}
-
-{includeReadable "." MojoGrimoire.Soundness.Frame "Validation and the store" MojoSpec.Soundness.Frame (level := 2)}
-
-{includeReadable "." MojoGrimoire.Soundness.ScalarOperators "Scalar operators" MojoSpec.Soundness.ScalarOperators (level := 2)}
-
-{includeReadable "." MojoGrimoire.Soundness.ScalarElab "Destruction in scalar programs" MojoSpec.Soundness.ScalarElab (level := 2)}
-
-{includeReadable "." MojoGrimoire.Soundness.ScalarRead "Scalar reads" MojoSpec.Soundness.ScalarRead (level := 2)}
-
-{includeReadable "." MojoGrimoire.Soundness.ScalarCheck "Validity of scalar variable reads" MojoSpec.Soundness.ScalarCheck (level := 2)}
-
-{includeReadable "." MojoGrimoire.Soundness.ScalarTyping "Scalar expression types" MojoSpec.Soundness.ScalarTyping (level := 2)}
+{include 1 MojoSpec.Soundness}
 
 # Appendix A: Gaps and divergences
 %%%

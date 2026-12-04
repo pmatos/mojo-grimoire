@@ -17,7 +17,9 @@ id, and CI runs it on each PR's merge with `main` (ADR-2026-11-15-1902).
 
 Each area has a page in [`docs/decisions/`](../decisions/), `AREA.md`, that says
 what holds today and cites the ADRs it rests on. A page that outgrows the file
-size budget continues in a sibling, `AREA-TOPIC.md`. The page is the record:
+size budget continues in a sibling, `AREA-TOPIC.md`. A page that grows by one
+result per PR keeps one file per result under `docs/decisions/PAGE/` and an
+index of them (ADR-2026-12-04-1122). The page is the record:
 when a page and an ADR disagree, the page wins, and the ADR is fixed or deleted.
 
 - Each direction rule on a page keeps one line on the main alternative that was

@@ -17,11 +17,11 @@ Tier: direction; area: lean-model
   it, renders none. The spec document in `docs/spec/` is a separate
   package that requires Verso (ADR-2026-11-15-2030); `lean/` never does.
 - **Its libraries and executable.** `MojoGrimoire` is the model,
-  `MojoGrimoireTest` its tests, whose root imports every module, and
-  `MojoGrimoireCheck` runs the axiom check (ADR-2026-11-15-1906). The
-  executable `mojo-grimoire` has the root module `MojoGrimoireCli`, which is
-  also declared as a library, so that `MojoGrimoireTest` can import it and
-  Lake builds it first. The human approved that library on 2026-11-18
+  `MojoGrimoireTest` its tests, and `MojoGrimoireCheck` runs the axiom
+  check (ADR-2026-11-15-1906). `MojoGrimoire`, `MojoGrimoireTest` and
+  `MojoGrimoireGen` build every module under their directories. The executable `mojo-grimoire` has the root module
+  `MojoGrimoireCli`, which is also declared as a library, so that the axiom
+  check can import it and Lake builds it first. The human approved that library on 2026-11-18
   (#100). `MojoGrimoireSuite` reads the programs of `tests/`, and
   `MojoGrimoireGen` holds the generators of programs (#493);
   `docs/decisions/lean-model.md` lists them all.

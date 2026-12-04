@@ -1,5 +1,7 @@
 import MojoGrimoireGen.Scalar
 import MojoGrimoireGen.Full.Program
+import MojoGrimoireGen.Reject
+import MojoGrimoireGen.Variants
 import MojoGrimoireGen.Shrink
 import MojoGrimoire.Driver.Main
 
@@ -8,11 +10,18 @@ The commands of the generator, which write generated programs to the disk
 for the compiler to run (#500, #292). The executable `mojo-grimoire` runs
 them when its first argument names one (`MojoGrimoireCli`):
 
-- `mojo-grimoire generate [--fragment F] --seed S --count N --out DIR`
-  writes the programs of the seeds `S` to `S + N - 1` of the fragment `F`,
-  `full` (the default) or `scalar`, as `DIR/F_SEED.mojo`, each with the
-  outcome that the model predicts beside it, `DIR/F_SEED.json`, in the
-  format that `scripts/conformance.py` records. A seed whose program
+- `mojo-grimoire generate [--fragment F] [--verbose] --seed S --count N
+  --out DIR` writes the programs of the seeds `S` to `S + N - 1` of the
+  fragment `F`, `full` (the default) or `scalar`, as `DIR/F_SEED.mojo`,
+  each with the outcome that the model predicts beside it,
+  `DIR/F_SEED.json`, in the format that `scripts/conformance.py` records.
+  With `--verbose`, each program prints every value it folds into its
+  checksum (`MojoGrimoireGen.Checksum`). With `--rejected`, it writes
+  instead, for each seed, each mutation of its program that validation
+  rejects (`MojoGrimoireGen.Reject`), as `DIR/CLASS_SEED.mojo`, named by
+  the class of the rejection, with its outcome. With `--variants`, it
+  writes beside each program the variants that the model shows equivalent
+  to it (`MojoGrimoireGen.Variants`), as `DIR/F_SEED_KIND_I.mojo`. A seed whose program
   is not defined (`defined`) is skipped and named on standard error: the
   generator should never make one.
 - `mojo-grimoire shrink FILE --out DIR` writes each defined program one
@@ -78,28 +87,42 @@ def Fragment.name : Fragment → String
   | .scalar => "scalar"
   | .full => "full"
 
-/-- The generator of the fragment. -/
-def Fragment.gen : Fragment → G Program
-  | .scalar => Scalar.genProgram
-  | .full => Full.genProgram
+/-- The generator of the fragment, verbose or not. -/
+def Fragment.gen (verbose : Bool) : Fragment → G Program
+  | .scalar => Scalar.genProgram { verbose }
+  | .full => Full.genProgram { verbose }
 
 /-- What the command line asks for. -/
 inductive Command where
-  | generate (fragment : Fragment) (seed count : Nat) (out : String)
+  | generate (fragment : Fragment) (verbose rejected variants : Bool) (seed count : Nat)
+      (out : String)
   | shrink (file out : String)
+
+/-- The command `generate` with the options that `args` give, after those
+given so far: whether the programs print their checksum's values, are
+rejected mutations, and come with their variants. -/
+def parseGenerate (fragment : Fragment) (verbose rejected variants : Bool) :
+    List String → Option Command
+  | "--fragment" :: f :: rest => do
+    parseGenerate (← Fragment.ofName? f) verbose rejected variants rest
+  | "--verbose" :: rest => parseGenerate fragment true rejected variants rest
+  | "--rejected" :: rest => parseGenerate fragment verbose true variants rest
+  | "--variants" :: rest => parseGenerate fragment verbose rejected true rest
+  | ["--seed", s, "--count", n, "--out", out] => do
+    pure (.generate fragment verbose rejected variants (← s.toNat?) (← n.toNat?) out)
+  | _ => none
 
 /-- The command that the arguments give. -/
 def parseArgs : List String → Option Command
-  | ["generate", "--seed", s, "--count", n, "--out", out] => do
-    pure (.generate .full (← s.toNat?) (← n.toNat?) out)
-  | ["generate", "--fragment", f, "--seed", s, "--count", n, "--out", out] => do
-    pure (.generate (← Fragment.ofName? f) (← s.toNat?) (← n.toNat?) out)
+  | "generate" :: rest => parseGenerate .full false false false rest
   | ["shrink", file, "--out", out] => some (.shrink file out)
   | _ => none
 
 /-- The usage line. -/
 def usage : String :=
-  "usage: mojo-grimoire generate [--fragment full|scalar] --seed S --count N --out DIR | " ++
+  "usage: mojo-grimoire generate [--fragment full|scalar] [--verbose] [--rejected] " ++
+    "[--variants] --seed S --count N " ++
+    "--out DIR | " ++
     "mojo-grimoire shrink FILE --out DIR"
 
 /-- `n` written with at least four digits. -/
@@ -111,16 +134,34 @@ def fourDigits (n : Nat) : String :=
 def main (args : List String) : IO UInt32 := do
   let some cmd := parseArgs args | IO.eprintln usage; pure 4
   match cmd with
-  | .generate fragment seed count out =>
+  | .generate fragment verbose rejected variants seed count out =>
     IO.FS.createDirAll out
     let mut skipped := 0
     for i in List.range count do
       let s := seed + i
-      match (runG fragment.gen s).bind fun p => (defined p).map (p, ·) with
-      | some (p, o) => writeProgram out s!"{fragment.name}_{s}" p o
+      match (runG (fragment.gen verbose) s).bind fun p => (defined p).map (p, ·) with
       | none =>
         IO.eprintln s!"seed {s}: the generator made no defined program"
         skipped := skipped + 1
+      | some (p, o) =>
+        if !rejected then
+          writeProgram out s!"{fragment.name}_{s}" p o
+          if variants then
+            for ((kind, v), i) in (Variants.variants p).zip (List.range 100) do
+              writeProgram out s!"{fragment.name}_{s}_{kind}_{i}" v o
+        else
+          for (cls, mutate) in Reject.mutations do
+            let q := mutate p
+            match run (inferRaw q) genFuel with
+            | o@(.rejected r) =>
+              if CheckError.className r.error == cls && q.roundTrips then
+                writeProgram out s!"{cls}_{s}" q o
+              else
+                IO.eprintln s!"seed {s}: the mutation for {cls} is not rejected with it"
+                skipped := skipped + 1
+            | _ =>
+              IO.eprintln s!"seed {s}: the mutation for {cls} is accepted"
+              skipped := skipped + 1
     pure (if skipped == 0 then 0 else 1)
   | .shrink file out =>
     let source ← try IO.FS.readFile file catch e => do

@@ -10,26 +10,27 @@ whose one dependency is Plausible at the tag `v4.36.0`
 (ADR-2026-11-15-1905). The human ruled Plausible in on 2026-11-26 (#294),
 for the generators of programs and the property tests. The model,
 `MojoGrimoire`, imports it nowhere, so the spec renders no part of it. It
-has six libraries and an executable:
+has seven libraries and an executable:
 
 - `MojoGrimoire`, the model;
-- `MojoGrimoireTest`, its tests, whose root imports every module of `lean/`;
-- `MojoGrimoireCheck`, which runs the axiom check;
+- `MojoGrimoireTest`, its tests;
+- `MojoGrimoireCheck`, which runs the axiom check, and
+  `MojoGrimoireCheckImports`, the module it imports, which Lake generates;
 - `MojoGrimoireSuite`, the checks that read the programs of `tests/` from
   the disk: today the printer's round trip (#499). It needs the input
   directory `suitePrograms`, the `.mojo` files under `tests/`, whose text
   Lake traces, so that a new or changed program reruns its one module. The
   `lean-build` hook runs on a change to such a program too.
-  `MojoGrimoireTest` imports it and the axiom check names it as a root;
+  The axiom check names it as a root;
 - `MojoGrimoireGen`, the generators of Mojo programs on Plausible (#493):
   today the scalar fragment, `MojoGrimoireGen.Scalar`, and the shrinker,
   `MojoGrimoireGen.Shrink`. A generator is
-  deterministic in its seed and its size. `MojoGrimoireTest` imports it
-  and the axiom check names it as a root;
+  deterministic in its seed and its size. The axiom check names it as a
+  root;
 - the executable `mojo-grimoire`, whose root is the one module
   `MojoGrimoireCli` (#23). It holds only the top-level `main`, which calls
-  `MojoGrimoire.Driver.main`. It is outside `MojoGrimoire` because the spec
-  document imports that library and is an executable with its own `main`.
+  `MojoGrimoire.Driver.main`. It is outside `MojoGrimoire` because it is an
+  executable with its own `main`, which would clash with the spec's.
   The axiom check names `MojoGrimoireCli` as a root, so it is checked like
   the rest, and every build links the executable. Its first argument
   `generate` or `shrink` runs the generator's command instead
@@ -37,10 +38,10 @@ has six libraries and an executable:
   executable, since two top-level `main`s could not both be imported by the
   axiom check;
 - `MojoGrimoireCli`, the executable's root module declared as a library too
-  (#100). `MojoGrimoireTest` imports it for the axiom check, and Lake builds
-  an import first only when a library declares its module. Without this
-  target, building `MojoGrimoireTest` alone failed with "unknown module
-  prefix 'MojoGrimoireCli'". The human approved this target on 2026-11-18.
+  (#100). The axiom check imports it, and Lake builds an import first only
+  when a library declares its module. Without this target, the import
+  failed with "unknown module prefix 'MojoGrimoireCli'". The human approved
+  this target on 2026-11-18.
 
 ## The printer
 
@@ -72,10 +73,16 @@ other seeds is the fuzzer's job (#493).
 `MojoGrimoireTest.Gen.Full` checks 200 programs of the whole subset
 (#501) the same way, but against no reference evaluator: each comes back
 from its printed text, is accepted, is still accepted after elaboration,
-never gets stuck, and is defined. It also checks that at least one in
+never gets stuck, is defined, and ends by printing its checksum. It also
+checks that at least one in
 twenty of them uses each construct the generator writes, so that the
 generator cannot quietly lose one, and that shrinking one keeps it defined
 and makes it smaller.
+
+`MojoGrimoireTest.Gen.Reject` checks the rejected mutations of 40 of
+those programs (#503): each reads back from its text and is rejected with
+the class it is for. `MojoGrimoireTest.Gen.Variants` checks that the
+variants of 40 programs (#504) are defined with their program's outcome.
 
 Rejected: Plausible's `#test` with fresh random seeds in the build, which
 would make CI flaky and a failure hard to reproduce.
@@ -97,9 +104,25 @@ at the same pin with the human's ruling.
 The build fails on any warning, on a declaration that depends on an axiom other
 than Lean's three standard ones or a native-evaluation axiom that holds, on
 `unsafe` or `partial` code, and on `implemented_by` or `extern`
-(ADR-2026-11-15-1906). It also fails when a `.lean` file of `lean/` is not
-imported by `MojoGrimoireTest`'s root. So a new module is imported there in
-the same PR.
+(ADR-2026-11-15-1906). It also fails when a `.lean` file of `lean/`, outside
+hidden directories, is not imported by the check or lies outside the checked
+libraries.
+
+No file in git lists the modules of `MojoGrimoire`, `MojoGrimoireTest` or
+`MojoGrimoireGen`: each builds every module under its directory, by Lake's
+globs. `MojoGrimoireSuite` and `MojoGrimoireCli` are one module each; a
+module added under their directories must be imported from that root, or
+the check reports it. The target `checkImports`
+writes `.lake/gen/MojoGrimoireCheckImports.lean`, one import for each module
+of the libraries, and the axiom check imports it and names it as a root
+too, so Lean checks every
+module in an ordinary import, with its attributes and extensions loaded. A
+PR that adds a module touches no Lean list; its spec section goes in the
+chapter of its area. The human ruled this on 2026-12-04 (#525). Rejected:
+an import list kept in git and checked by a hook, on which two PRs that add
+neighbouring modules still conflict. Also rejected (#530): loading the
+compiled modules inside the check, which left `@[csimp]` and other
+extensions empty.
 
 One exception, ruled by the human on 2026-11-27 (#343): Lean 4.36 generates,
 for every inductive type `T` except one of exactly one constructor,

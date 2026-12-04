@@ -1,0 +1,157 @@
+import VersoManual
+import MojoSpecSite.ReadableElab
+import MojoSpec.Soundness.Statement
+import MojoSpec.Soundness.Frame
+import MojoSpec.Soundness.ScalarOperators
+import MojoSpec.Soundness.ScalarElab
+import MojoSpec.Soundness.ScalarRead
+import MojoSpec.Soundness.ScalarCheck
+import MojoSpec.Soundness.ScalarTyping
+import MojoSpec.Soundness.ReadOnly
+import MojoSpec.Soundness.ScalarOperand
+import MojoSpec.Soundness.ScalarLogic
+import MojoSpec.Soundness.ScalarEval
+import MojoSpec.Soundness.CheckerReads
+import MojoSpec.Soundness.ScalarCheckOperand
+import MojoSpec.Soundness.ScalarUnaryCheck
+import MojoSpec.Soundness.Source
+import MojoSpec.Soundness.Execution
+import MojoSpec.Soundness.ScalarFrame
+import MojoSpec.Soundness.ScalarStore
+import MojoSpec.Soundness.ScalarBinaryOperands
+import MojoSpec.Soundness.ScalarCheckExpr
+import MojoSpec.Soundness.ScalarLocals
+import MojoSpec.Soundness.ScalarPrint
+import MojoSpec.Soundness.ScalarCleanup
+import MojoSpec.Soundness.ScalarStmtExpr
+import MojoSpec.Soundness.ScalarWeaker
+import MojoSpec.Soundness.ScalarJoin
+import MojoSpec.Soundness.ScalarScope
+import MojoSpec.Soundness.ScalarControl
+import MojoSpec.Soundness.ScalarDeclCheck
+import MojoSpec.Soundness.ScalarPrintCheck
+import MojoSpec.Soundness.ScalarWrites
+import MojoSpec.Soundness.ScalarWritesJoin
+import MojoSpec.Soundness.ScalarLoopCheck
+import MojoSpec.Soundness.ScalarCheckState
+import MojoSpec.Soundness.ScalarScopeCheck
+import MojoSpec.Soundness.ScalarStateEq
+import MojoSpec.Soundness.ScalarWriteEffect
+import MojoSpec.Soundness.ScalarAssignCheck
+import MojoSpec.Soundness.ScalarControlEffect
+import MojoSpec.Soundness.ScalarSimple
+import MojoSpec.Soundness.ScalarWhileCheck
+import MojoSpec.Soundness.CheckMain
+import MojoSpec.Soundness.ScalarEntry
+import MojoSpec.Soundness.RunMain
+import MojoSpec.Soundness.ScalarBlockCheck
+import MojoSpec.Soundness.ScalarMain
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+/-!
+The chapter on soundness. It imports and includes the section of each
+module under `MojoGrimoire.Soundness`, in reading order, so that a new
+section changes only this chapter (#525).
+-/
+
+#doc (Manual) "Soundness" =>
+
+Soundness states what validation guarantees about execution: a run of a
+valid program never gets stuck. It ends, runs out of steps, or stops with
+one of the errors that execution defines. The statement is made for one
+fragment of the language at a time, and so far it is proved for the
+fragments below.
+
+{includeReadable "." MojoGrimoire.Soundness.Statement "The statement" MojoSpec.Soundness.Statement (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.Frame "Validation and the store" MojoSpec.Soundness.Frame (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarOperators "Scalar operators" MojoSpec.Soundness.ScalarOperators (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarElab "Destruction in scalar programs" MojoSpec.Soundness.ScalarElab (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarRead "Scalar reads" MojoSpec.Soundness.ScalarRead (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarCheck "Validity of scalar variable reads" MojoSpec.Soundness.ScalarCheck (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarTyping "Scalar expression types" MojoSpec.Soundness.ScalarTyping (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ReadOnly "Read-only evaluation" MojoSpec.Soundness.ReadOnly (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarOperand "Scalar operands and delayed reads" MojoSpec.Soundness.ScalarOperand (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarLogic "Short-circuit evaluation on scalars" MojoSpec.Soundness.ScalarLogic (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarEval "Preservation of scalar expression types" MojoSpec.Soundness.ScalarEval (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.CheckerReads "Validation that preserves local bindings" MojoSpec.Soundness.CheckerReads (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarCheckOperand "Types and uses of scalar operands" MojoSpec.Soundness.ScalarCheckOperand (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarUnaryCheck "Variable reads and unary operator types" MojoSpec.Soundness.ScalarUnaryCheck (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.Source "Soundness of accepted source programs" MojoSpec.Soundness.Source (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.Execution "Stateful execution at every budget" MojoSpec.Soundness.Execution (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarFrame "Scalar local frames" MojoSpec.Soundness.ScalarFrame (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarStore "Assignments to scalar storage" MojoSpec.Soundness.ScalarStore (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarBinaryOperands "Binary operands and delayed variable reads" MojoSpec.Soundness.ScalarBinaryOperands (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarCheckExpr "Types of scalar expressions" MojoSpec.Soundness.ScalarCheckExpr (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarLocals "Executing local declarations and assignments" MojoSpec.Soundness.ScalarLocals (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarPrint "Printing scalar arguments" MojoSpec.Soundness.ScalarPrint (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarCleanup "Function-exit cleanup of scalar locals" MojoSpec.Soundness.ScalarCleanup (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarStmtExpr "Scalar expressions in statements" MojoSpec.Soundness.ScalarStmtExpr (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarWeaker "Weakening scalar initialization facts" MojoSpec.Soundness.ScalarWeaker (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarJoin "Initialization after scalar control-flow joins" MojoSpec.Soundness.ScalarJoin (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarScope "Execution of scalar blocks" MojoSpec.Soundness.ScalarScope (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarControl "Execution of scalar branches and loops" MojoSpec.Soundness.ScalarControl (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarDeclCheck "Checking scalar declarations" MojoSpec.Soundness.ScalarDeclCheck (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarPrintCheck "Checking the arguments of print" MojoSpec.Soundness.ScalarPrintCheck (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarWrites "Assignments to outer scalar locals" MojoSpec.Soundness.ScalarWrites (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarWritesJoin "Effects of branches and repeated loop checks" MojoSpec.Soundness.ScalarWritesJoin (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarLoopCheck "Checking scalar loop backedges" MojoSpec.Soundness.ScalarLoopCheck (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarCheckState "Source names in scalar frames" MojoSpec.Soundness.ScalarCheckState (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarScopeCheck "Checking scalar scope exits" MojoSpec.Soundness.ScalarScopeCheck (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarStateEq "Equality of scalar loop-head states" MojoSpec.Soundness.ScalarStateEq (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarWriteEffect "Filling an owned scalar cell" MojoSpec.Soundness.ScalarWriteEffect (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarAssignCheck "Checking a whole scalar assignment" MojoSpec.Soundness.ScalarAssignCheck (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarControlEffect "Executing joined branches and loop heads" MojoSpec.Soundness.ScalarControlEffect (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarSimple "Checking and executing simple scalar statements" MojoSpec.Soundness.ScalarSimple (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarWhileCheck "Checking scalar while loops" MojoSpec.Soundness.ScalarWhileCheck (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.CheckMain "Checking the entry point" MojoSpec.Soundness.CheckMain (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarEntry "Scalar source programs" MojoSpec.Soundness.ScalarEntry (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.RunMain "Running main and its final cleanup" MojoSpec.Soundness.RunMain (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarBlockCheck "Checking scalar blocks and nested scopes" MojoSpec.Soundness.ScalarBlockCheck (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarMain "Soundness for integer and Boolean programs" MojoSpec.Soundness.ScalarMain (level := 1)}

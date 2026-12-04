@@ -4,7 +4,8 @@ import MojoGrimoireGen.Full.Value
 The statements of the generator over the whole subset (#501): those of the
 scalar fragment over every type, and field and element assignments,
 `append`, calls and setters as statements, `_ =` discards, and `ref`
-bindings to a place or to a call that returns a reference.
+bindings to a place or to a call that returns a reference, and folds of a
+value into the checksum.
 
 A `while` restores the state that its variables had before it: the loop
 may run no iteration, and its body moves only variables declared in it, so
@@ -26,6 +27,8 @@ structure Shape where
   exprDepth : Nat := 2
   blockLength : Nat := 4
   nesting : Nat := 2
+  /-- Whether the checksum's values are printed as they are folded in. -/
+  verbose : Bool := false
   deriving Repr
 
 /-- The types a variable may have: `Int`, `Bool`, and, as the features
@@ -154,6 +157,16 @@ def refStmt (env : Env) (sh : Shape) : GC (Option (List Stmt)) := do
     declare { name := r, ty := t, mutable := v.mutable, pinned := true, depth := c.depth }
     pure (some [.refDecl r (.place p)])
 
+/-- Folds an `Int` or `Bool` place that the statement may read into the
+checksum (`MojoGrimoireGen.Checksum`). -/
+def foldStmt (env : Env) (sh : Shape) : GC (Option (List Stmt)) := do
+  let c ← get
+  let places := (readablePlaces env c .int).map (fun (p, v) => (p, v, Ty.int)) ++
+    (readablePlaces env c .bool).map fun (p, v) => (p, v, Ty.bool)
+  let some (p, v, t) ← choose? places | pure none
+  markBusy v.name
+  pure (some (fold sh.verbose (.place p) t))
+
 /-- `print(…)` of one to three expressions of `Int` or `Bool`. -/
 def printStmt (env : Env) (sh : Shape) : GC (List Stmt) := do
   let n ← lift (between 1 3)
@@ -173,6 +186,7 @@ def simpleStmt (env : Env) (sh : Shape) : GC (List Stmt) := do
     (if env.features.calls then 2 else 0, callStmt env sh),
     (if env.features.methods then 2 else 0, setterStmt env sh),
     (if env.features.refs then 1 else 0, refStmt env sh),
+    (2, foldStmt env sh),
     (3, do pure (some (← printStmt env sh))),
     (1, pure (some [.pass]))]
   -- A statement that cannot be made here is drawn again, up to three

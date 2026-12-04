@@ -1,0 +1,25 @@
+# Mergify lands PRs on main one at a time (ADR-2026-11-15-1900). It queues
+# every ready PR that the owner, pmatos, opened, merges main into it,
+# waits for the required checks on that head, and squash-merges it.
+
+merge_queue:
+  mode: serial
+  max_parallel_checks: 1
+
+queue_rules:
+  - name: default
+    batch_size: 1
+    merge_method: squash
+    update_method: merge
+    queue_conditions:
+      - base = main
+      - -draft
+    merge_conditions:
+      - check-success = pre-commit
+      - check-success = PR title
+
+# Auto-queueing needs Merge Protections, which is on for this repository.
+merge_protections_settings:
+  auto_merge_conditions:
+    - -draft
+    - author = pmatos

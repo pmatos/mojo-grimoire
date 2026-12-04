@@ -1,0 +1,21 @@
+import VersoManual
+import MojoGrimoire.Soundness.ScalarMain
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Soundness for integer and Boolean programs" =>
+
+:::moduleDocs (fingerprint := "17375644740740744302")
+:::
+
+Soundness for the first fragment covers programs that consist only of a parameterless main with local variables of type Int or Bool. For these programs it is the source form of the statement, restricted to source syntax.
+
+:::readable MojoGrimoire.Soundness.runScalarMain (fingerprint := "15399298442250195796")
+Every valid scalar source main, with its implicit operations made explicit once, finishes or reports an allowed error at every fuel and available stack depth. Execution includes the destruction of all remaining owned locals when main exits. No execution of such a program gets stuck or is rejected.
+:::
+
+:::readable MojoGrimoire.Soundness.soundScalarMain (fingerprint := "14632876175780509641")
+The guarantee applies in particular at the default stack depth. The fragment permits initialized and blank local declarations, assignment, arithmetic, comparison, short-circuit logic, print, if and while.
+:::

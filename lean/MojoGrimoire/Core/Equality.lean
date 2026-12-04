@@ -51,6 +51,30 @@ def Expr.beqList : List Expr → List Expr → Bool
   | _, _ => false
 end
 
+mutual
+/-- The executable comparison of places agrees with tree equality, including index expressions. -/
+theorem Place.beq_iff (p q : Place) : p.beq q = true ↔ p = q := by
+  match p with
+  | .var _ | .field .. | .index .. | .transferred _ => cases q <;> simp [Place.beq, Place.beq_iff, Expr.beq_iff]
+termination_by structural p
+
+theorem Expr.beq_iff (e f : Expr) : e.beq f = true ↔ e = f := by
+  match e with
+  | .int _ | .bool _ | .str _ | .place _ | .transfer _ | .copy _ | .call .. | .method .. | .unary .. | .binary .. |
+    .list .. | .listInit .. | .withDrops .. | .temp .. => cases f <;> simp [Expr.beq, Place.beq_iff, Expr.beq_iff, Place.beqList_iff, Expr.beqList_iff, and_assoc]
+termination_by structural e
+
+theorem Place.beqList_iff (ps qs : List Place) : Place.beqList ps qs = true ↔ ps = qs := by
+  match ps with
+  | [] | _ :: _ => cases qs <;> simp [Place.beqList, Place.beq_iff, Place.beqList_iff]
+termination_by structural ps
+
+theorem Expr.beqList_iff (es fs : List Expr) : Expr.beqList es fs = true ↔ es = fs := by
+  match es with
+  | [] | _ :: _ => cases fs <;> simp [Expr.beqList, Expr.beq_iff, Expr.beqList_iff]
+termination_by structural es
+end
+
 /-- Whether two optional expressions are both absent, or the same. -/
 def Expr.beqOption : Option Expr → Option Expr → Bool
   | none, none => true

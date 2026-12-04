@@ -5,10 +5,11 @@ Tier: direction; area: lean-model
 
 ## Decision
 
-- `MojoGrimoireCheck` runs
-  `#check_axioms MojoGrimoire MojoGrimoireTest MojoGrimoireCli` as
-  its last command (`lean/MojoGrimoireTest/Axioms.lean`). It fails, naming
-  each declaration, on one that:
+- `MojoGrimoireCheck` runs `#check_axioms` as its last command
+  (`lean/MojoGrimoireTest/Axioms.lean`), naming the root of every library
+  of `lean/`, the generated `MojoGrimoireCheckImports` included. It checks
+  every imported module under those roots or under its own root, and
+  fails, naming each declaration, on one that:
   - depends on an axiom other than `propext`, `Classical.choice`,
     `Quot.sound` or an axiom of native evaluation that holds when the check
     runs it again;
@@ -22,9 +23,9 @@ Tier: direction; area: lean-model
   (`isGeneratedCtorIdx`), whoever wrote it; `MojoGrimoireTest.AxiomsGuard`
   shows that any other pair is rejected.
 
-  It also fails when a `.lean` file of `lean/` is not imported or lies
-  outside the checked roots, when a root has no declaration, and when any
-  text follows it.
+  It also fails when a `.lean` file of `lean/` outside hidden directories
+  is not imported or lies outside the checked roots, when no imported
+  module is under a root, and when any text follows it.
 - `scripts/build-lean.sh` builds with `lake build --wfail`, so any warning
   fails the build, a `sorry` inside an `example` included.
 - Code that must be `partial`, `unsafe` or `extern` stays out of `lean/`

@@ -94,7 +94,7 @@ def checkPrintArg (prog : Program) : Expr → CheckM Unit
   | e => do
     let t ← match e with
       | .place p => do checkIndices prog p; readPlace prog p
-      | e => checkExprAs prog true e
+      | e => checkExprAs prog true e true
     unless printable t do throw (CheckError.notPrintable t)
 
 /-- Rejects the assignment of the value `e` to the place `p` inside an
@@ -160,31 +160,6 @@ def checkInitValue (prog : Program) (t : Ty) (e : Expr) (value : CheckM Ty) : Ch
   typedFirst (valueOwn prog e) do
     misfitFirst e .call t fun r => if r then checkExprAs prog true e else value
 
-/-- The part at `path` must be allowed to end before replacement or
-destruction. -/
-def checkPartEnd (prog : Program) (v : VarState) (path : Path) : CheckM Unit := do
-  let ts := (if (above path v.touched).isEmpty then [] else [[]]) ++ atOrBelow path v.touched
-  if cannotEnd prog (partTy prog v.ty path) (partsWithin path v.uninit) (atOrBelow path v.moved)
-      (partsWithin path v.held) ts (atOrBelow path v.pieces) 0 then
-    flowThrowAt .ends (CheckError.partiallyDestroyed v.name)
-
-/-- Checks an explicit destruction. A strict drop needs an initialized
-slot, including a struct whose fields were all initialized separately.
-Either drop may only end a part that is legal to destroy. An assignment
-through a bound reference destroys its old target in place and retains
-the reference for the store. -/
-def checkDrop (prog : Program) (p : Place) (ifPresent : Bool) : CheckM Unit := do
-  dropCall prog p
-  let (x, path) := splitPlace p
-  let v ← lookup x
-  if !ifPresent && (v.access matches .alias ..) then return
-  let _ ← placeTy prog p
-  if ← noOwnOrigin p then throw (CheckError.transferFromElement p)
-  unless ifPresent || initialized v.uninit path do flowThrow (CheckError.uninitializedUse p)
-  unless v.access.canChange do throw (CheckError.transferFromBorrowed p)
-  checkPartEnd prog v path
-  markMoved prog p
-
 /-- The type of the value of `return e`: a variable that the function owns
 is moved out, and any other expression is checked as usual. -/
 def checkReturnValue (prog : Program) : Expr → CheckM Ty
@@ -192,6 +167,23 @@ def checkReturnValue (prog : Program) : Expr → CheckM Ty
     let v ← lookup x
     if v.access == .owned then transferPlace prog (.var x) else copyPlace prog (.var x)
   | e => checkExpr prog e
+
+/-- Checks a local declaration's name, type and optional initializer before
+introducing its slot. Errors in the initializer take their ordinary place
+among the duplicate-name and invalid-type diagnostics. -/
+def checkDeclInput (prog : Program) (x : Name) (t : Ty) (init : Option Expr) : CheckM Unit := do
+  rejectHidden t
+  if (← get).vars.any (·.name == x) then
+    let own := match init with
+      | some e@(.list ..) => if declarableTy prog t then checkInitValue prog t e (checkExpr prog e)
+          else valueOwn prog e
+      | some e => valueOwn prog e
+      | none => pure ()
+    typedFirst own (throw (CheckError.duplicate x))
+  unless declarableTy prog t do
+    if let (.unknown, some e) := (t, init) then let _ ← checkExpr prog e
+    throw (CheckError.invalidType t)
+  if let some e := init then checkInitValue prog t e (checkExpr prog e)
 
 /-- Checks the statement `s` of the function `sig`, whose name, result type
 and origin a `return` is checked against, when it holds no block: an `if`
@@ -202,21 +194,9 @@ would destroy its value twice (#379). -/
 def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
   | .pass => pure ()
   | .decl x t init => do
-    rejectHidden t
-    if (← get).vars.any (·.name == x) then
-      let own := match init with
-        | some e@(.list ..) => if declarableTy prog t then checkInitValue prog t e (checkExpr prog e)
-            else valueOwn prog e
-        | some e => valueOwn prog e
-        | none => pure ()
-      typedFirst own (throw (CheckError.duplicate x))
-    unless declarableTy prog t do
-      if let (.unknown, some e) := (t, init) then let _ ← checkExpr prog e
-      throw (CheckError.invalidType t)
-    let us ← match init with
-      | some e => do checkInitValue prog t e (checkExpr prog e); pure []
-      | none => pure [[]]
-    let hs := if us.isEmpty then [[]] else []
+    checkDeclInput prog x t init
+    let us := if init.isSome then [] else [[]]
+    let hs := if init.isSome then [[]] else []
     modify fun s => { s with vars := ⟨x, t, .owned, us, [], hs, [], []⟩ :: s.vars }
   | .refDecl x e => do
     if (← get).vars.any (·.name == x) then
@@ -229,9 +209,10 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
     if let .var x := p then
       if builtinName prog x then
         if (← findVar x).isNone then throw (CheckError.immutablePlace p)
+    let value := checkExprAs prog false e false (some p)
     rejectSetterOnly prog p
     if let some g ← valueSubscript prog p then
-      return ← assignGetter prog p g fun t => checkInitValue prog t e (checkExpr prog e)
+      return ← assignGetter prog p g fun t => checkInitValue prog t e value
     let k ← mark
     let before := (← get).interior
     if let .binary _ (.place q) _ := e then
@@ -240,9 +221,9 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
     unless ← throughGetter prog p do let _ ← placeTy prog p
     requireMutable p
     if e matches .list .unknown _ || (wrongIntLiteral e).isSome then
-      checkInitValue prog (← placeTy prog p) e (checkExpr prog e)
+      checkInitValue prog (← placeTy prog p) e value
     else typedFirst (valueOwn prog e) <| copyLast do
-      let t ← tryCatch (checkExpr prog e) fun err => do
+      let t ← tryCatch value fun err => do
         if err matches .implicitCopy _ && e matches .call .. | .method .. then
           expect (← placeTy prog p) (← tryCatch (checkExprAs prog true e) fun _ => throw err)
         throw err
@@ -281,6 +262,7 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
       (args.attach.mapM fun ⟨e, _⟩ => do checkPrintArg prog e; mark)
     recheckPlaces prog args ks
     recheckLiterals prog args ks
+    let _ ← finishGetterLoads prog args .getters .noneType
   | .ret value => do
     match value, sig.origin with
     | none, _ => unless sig.result == .noneType do throw (CheckError.invalidReturn sig.name)

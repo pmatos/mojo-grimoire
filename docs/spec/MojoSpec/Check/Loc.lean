@@ -115,7 +115,7 @@ example, `pick(r, y, False)` is rejected when `r` may point to `y`,
 whether its other origin is a second variable or a temporary. Likewise,
 passing a list mutably to `ref` and a reference to one of its elements
 by `read` in the same call violates exclusivity. A `ref` parameter can
-forward its caller’s mutability through a local reference or a returned
+forward its caller's mutability through a local reference or a returned
 reference. A result returned through a `read` parameter is immutable,
 even when its argument is a mutable variable. The diagnostic names the
 place passed, or the first origin of a call returning a reference.
