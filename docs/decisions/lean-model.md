@@ -106,10 +106,11 @@ than Lean's three standard ones or a native-evaluation axiom that holds, on
 `unsafe` or `partial` code, and on `implemented_by` or `extern`
 (ADR-2026-11-15-1906). It also fails when a `.lean` file of `lean/`, outside
 hidden directories, is not imported by the check or lies outside the checked
-libraries, and when a module of a library, as `MojoGrimoireCheckImports`
-lists them, is under no checked root, so a library whose sources lie outside
-`lean/` is not skipped. A package that the lakefile requires is not checked;
-review of the lakefile is the guard against a new one. A macro, an
+libraries; when an imported module is under neither a checked root nor a
+dependency's (`Init`, `Std`, `Lean`, `Plausible`); and when a module of a
+library, as `MojoGrimoireCheckImports` lists them, is under no checked root.
+So a library or an executable whose sources lie outside `lean/` is not
+skipped. A new dependency's root joins the list only in a reviewed change. A macro, an
 elaborator or a keyword syntax for `#check_axioms` other than the check's
 own fails it, since Lean would try it first; `scripts/build-lean.sh` fails
 unless the check logged its success line, which catches any takeover that

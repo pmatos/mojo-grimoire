@@ -29,7 +29,8 @@ export GIT_CEILING_DIRECTORIES="$repo_root/lean/.lake/packages"
 unset GH_TOKEN GITHUB_TOKEN
 
 # A module that Lake restores from its artifact cache replays no messages,
-# so the axiom check's success line below would be missing.
+# so the axiom check's success line below would be missing. The variable
+# turns the cache off unless the lakefile turns it on.
 export LAKE_ARTIFACT_CACHE=false
 
 if ! command -v elan >/dev/null && [[ -x "$HOME/.elan/bin/elan" ]]; then

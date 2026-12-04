@@ -24,8 +24,10 @@ Tier: direction; area: lean-model
   shows that any other pair is rejected.
 
   It also fails when a `.lean` file of `lean/` is not imported or lies
-  outside the checked roots; when a module of a library, as
-  `MojoGrimoireCheckImports` lists them, is under no checked root; when no
+  outside the checked roots; when an imported module is under neither a
+  checked root nor a dependency's (`Init`, `Std`, `Lean`, `Plausible`), or a
+  module of a library, as `MojoGrimoireCheckImports` lists them, is under no
+  checked root; when no
   module is under a root; when a macro, another elaborator or another
   keyword syntax for `#check_axioms` exists; and when text follows it. When
   it passes, it logs `#check_axioms passed: …`.
