@@ -61,7 +61,7 @@ theorem readPlace_owned {prog : Program} {s : Check.State} {x : Name} {v : VarSt
 
 theorem readPlace_unreadable {prog : Program} {s : Check.State} {x : Name} {v : VarState}
     (found : s.vars.find? (·.name == x) = some v) (owned : v.access = .owned)
-    (phase : s.phase = .flow)
+    (phase : s.phase = .flow) (reachable : s.live = true)
     (invalid : (initialized v.uninit [] && !(v.moved ++ v.pieces).any ([].isPrefixOf ·)) = false) :
     (readPlace prog (.var x)).run s = .error (.uninitializedUse (.var x)) := by
   unfold readPlace
@@ -72,21 +72,21 @@ theorem readPlace_unreadable {prog : Program} {s : Check.State} {x : Name} {v : 
   simp only [requireInit, splitPlace, invalid, Bool.false_eq_true, ite_false]
   have atState : (getThe State : CheckM State) s = .ok (s, s) := rfl
   simp [flowThrow, flowThrowAt, flowCheckAt, bind, StateT.bind, StateT.run, get, atState,
-    Except.bind, phase]
+    Except.bind, reachable, phase]
   rfl
 
 theorem usePlace_unreadable {prog : Program} {s : Check.State} {x : Name} {v : VarState}
     (found : s.vars.find? (·.name == x) = some v) (owned : v.access = .owned)
-    (phase : s.phase = .flow)
+    (phase : s.phase = .flow) (reachable : s.live = true)
     (invalid : (initialized v.uninit [] && !(v.moved ++ v.pieces).any ([].isPrefixOf ·)) = false) (asRef : Bool) :
     (checkExprAs prog asRef (.place (.var x))).run s = .error (.uninitializedUse (.var x)) := by
   simp only [checkExprAs, indicesOf_var, pure_bind, usePlace]
   cases asRef with
-  | true => exact readPlace_unreadable found owned phase invalid
+  | true => exact readPlace_unreadable found owned phase reachable invalid
   | false =>
     change (copyPlace prog (.var x)).run s = _
     unfold copyPlace
-    exact bindError _ (readPlace_unreadable found owned phase invalid)
+    exact bindError _ (readPlace_unreadable found owned phase reachable invalid)
 
 theorem implicitScalar {prog : Program} {s : Check.State} {t : Ty}
     (scalar : t = .int ∨ t = .bool) : (requireImplicitCopy prog t).run s = .ok ((), s) := by
@@ -117,14 +117,14 @@ open ScalarCheck
 /-- A successful flow check of an owned scalar variable gives its declared
 type, leaves the state unchanged, and certifies the variable is initialized. -/
 theorem checkedVariable {prog : Program} {s s' : Check.State} {x : Name} {v : VarState}
-    {asRef : Bool} {t : Ty} (phase : s.phase = .flow)
+    {asRef : Bool} {t : Ty} (phase : s.phase = .flow) (reachable : s.live = true)
     (found : s.vars.find? (·.name == x) = some v) (owned : v.access = .owned)
     (scalar : v.ty = .int ∨ v.ty = .bool)
     (check : (checkExprAs prog asRef (.place (.var x))).run s = .ok (t, s')) :
     t = v.ty ∧ s' = s ∧ initialized v.uninit [] = true := by
   cases valid : initialized v.uninit [] && !(v.moved ++ v.pieces).any ([].isPrefixOf ·) with
   | false =>
-    rw [usePlace_unreadable found owned phase valid] at check
+    rw [usePlace_unreadable found owned phase reachable valid] at check
     contradiction
   | true =>
     rw [usePlace_readable found owned scalar valid] at check
@@ -161,7 +161,7 @@ inferred type. This includes both location and copy checking modes. -/
 theorem evalCheckedVariable {prog live s env m}
     (agree : FrameAgrees prog live s env m)
     (locals : ∀ v ∈ s.vars, v.access = .owned ∧ (v.ty = .int ∨ v.ty = .bool))
-    (phase : s.phase = .flow) {x : Name} (use : live x [])
+    (phase : s.phase = .flow) (reachable : s.live = true) {x : Name} (use : live x [])
     {asRef t s'} (check : (checkExprAs prog asRef (.place (.var x))).run s = .ok (t, s'))
     (fuel : Nat) :
     s' = s ∧ ∃ w, ScalarValue t w ∧ ReadsAs (evalExpr prog fuel env (.place (.var x))) m w := by
@@ -171,7 +171,7 @@ theorem evalCheckedVariable {prog live s env m}
     have mem := List.mem_of_find?_eq_some found
     have name : v.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
     obtain ⟨owned, scalar⟩ := locals v mem
-    obtain ⟨type, state, init⟩ := checkedVariable phase found owned scalar check
+    obtain ⟨type, state, init⟩ := checkedVariable phase reachable found owned scalar check
     subst x
     subst t
     exact ⟨state, readVariable agree mem use scalar init fuel⟩
