@@ -46,28 +46,29 @@ theorem checkedScalarDecl {prog : Program} {sig : FunDecl} {s s' : Check.State}
   have get : (MonadState.get : CheckM State).run s = .ok (s, s) := rfl
   unfold checkSimple at ok
   dsimp only at ok
-  with_reducible rw [scalar_visible scalar] at ok
-  with_reducible rw [pure_bind] at ok
-  rw [ScalarCheck.bindOk _ get] at ok
+  obtain ⟨u, mid, input, rest⟩ := bind_ok ok
+  unfold checkDeclInput at input
+  with_reducible rw [scalar_visible scalar] at input
+  with_reducible rw [pure_bind] at input
+  rw [ScalarCheck.bindOk _ get] at input
   cases present : s.vars.any (·.name == x) with
   | true =>
-    simp only [present, ite_true] at ok
-    obtain ⟨a, mid, dup, _⟩ := bind_ok ok
-    exact False.elim ((CheckReads.typedFirst _ (CheckReads.fail (post := fun _ => False) _)) a mid dup).2
+    simp only [present, ite_true] at input
+    obtain ⟨a, mid', dup, _⟩ := bind_ok input
+    exact False.elim ((CheckReads.typedFirst _ (CheckReads.fail (post := fun _ => False) _)) a mid' dup).2
   | false =>
     have fresh : ∀ v ∈ s.vars, v.name ≠ x := fun v mem eq =>
       (List.any_eq_false.mp present v mem) (by simp [eq])
     refine ⟨fresh, ?_⟩
-    simp only [present, Bool.false_eq_true, ite_false, scalar_declarable prog scalar, ite_true,
-      pure_bind] at ok
+    simp only [present, Bool.false_eq_true, ite_false, scalar_declarable prog scalar, ite_true] at input
     cases init with
     | none =>
+      cases input
       refine ⟨by simp, ?_⟩
-      cases ok
+      cases rest
       rfl
     | some e =>
-      obtain ⟨a, mid, value, rest⟩ := bind_ok ok
-      obtain ⟨rfl, typed⟩ := checkedScalarInitValue t phase reachable noTemps locals (expr e rfl) a mid value
+      obtain ⟨rfl, typed⟩ := checkedScalarInitValue t phase reachable noTemps locals (expr e rfl) u mid input
       refine ⟨?_, ?_⟩
       · rintro e' ⟨⟩
         exact typed

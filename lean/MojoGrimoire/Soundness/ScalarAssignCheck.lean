@@ -140,7 +140,7 @@ theorem assignedSource {prog : Program} {sig : FunDecl} {s s' : Check.State} {x 
   have noList : checkInitValue.match_7 (fun _ => Bool) e (fun _ => true) (fun _ => false) = false := by
     cases e <;> first | rfl | cases scalar
   have wrong : wrongIntLiteral e = none := by cases e <;> first | rfl | cases scalar
-  have leftPlace (k : CheckM Unit) : checkSimple.match_13 (fun _ => CheckM Unit) e
+  have leftPlace (k : CheckM Unit) : checkSimple.match_5 (fun _ => CheckM Unit) e
       (fun _ _ _ => k) (fun _ => k) = k := by
     cases e <;> try rfl
     rename_i op lhs right
