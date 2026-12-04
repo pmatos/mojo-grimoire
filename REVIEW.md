@@ -26,4 +26,5 @@ decide what it means for the model to agree with the compiler.
 - `scripts/build-lean.sh` (builds `lean/` and requires the axiom check's success line)
 - `lean/lakefile.lean` (build options and targets)
 - `.github/rulesets/` (the merge gate on main)
+- `.mergify.yml` (how the queue merges into main)
 - `.pre-commit-config.yaml` (every check the project runs)

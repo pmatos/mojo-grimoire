@@ -86,28 +86,49 @@ would make the model depend on code and tests we may not reuse.
 ## How a change reaches main
 
 Every change reaches `main` as a squash-merged pull request
-(ADR-2026-11-15-1900). A repository ruleset, versioned in
-`.github/rulesets/main.json`, enforces this. It requires a pull request and
-linear history, blocks force pushes and deletion, and has no bypass actors.
-It requires the `pre-commit` and `PR title` checks, and a pull request must be
-up to date with `main` before it merges. Mergify's serial queue does that
-update and the merge (`.mergify.yml`). The human chose it on 2026-12-04, with
-batching left off so that the up-to-date rule holds (#526).
+(ADR-2026-11-15-1900). Two rulesets, versioned in `.github/rulesets/`,
+enforce this. `main.json` requires a pull request, squash merges, linear
+history and the `pre-commit` and `PR title` checks, and blocks force pushes
+and deletion, for every actor, Mergify included. `main-updates.json` lets
+only the Mergify app move `main`. So every PR merges through Mergify's serial
+queue (`.mergify.yml`). Mergify queues each PR that is not a draft and that
+the owner, `pmatos`, opened; agents open every PR as `pmatos`. A PR from
+Dependabot, a fork or anyone else is queued by hand after review, so it
+cannot merge unreviewed once its checks pass. The human ruled this on
+2026-12-04 (#526).
+
+Rejected: one ruleset with Mergify as its bypass actor. A bypass skips every
+rule of its ruleset, so Mergify's merges would escape squash-only and linear
+history. Rejected too: auto-queueing every ready PR but Dependabot's, since
+a ready PR from a fork would merge unreviewed once its checks pass.
 
 1. Branch from an up-to-date `main`. Never commit on `main`.
 2. Write commit messages as Conventional Commits; the `commit-msg` hook checks.
-3. Open a PR whose title is a Conventional Commit header: squash merging makes
-   it the commit message on `main`. Body: what changed and why, `Closes #N`,
-   or `Part of #N` for a part that does not finish the issue.
-4. Queue the PR once it is ready: comment `@mergifyio queue` on it, or run
-   `mergify queue add <N>`. Mergify merges `main` into it, waits for its
-   checks on that head and squash-merges it. Its update is a commit on the
-   branch, so fetch before pushing to a queued PR. A push may take the PR out
-   of the queue, and then it is queued again.
-5. If Mergify reports a conflict, merge `main` into the PR by hand, then queue
-   it again. `docs/adrs/INDEX.md` is generated: resolve every other conflict
-   first, then run `python3 scripts/adr_index.py --write`. Never merge red,
-   and never merge outside the queue.
+3. Open the PR as a draft (`gh pr create --draft`), with a title that is a
+   Conventional Commit header: squash merging makes it the commit message on
+   `main`. Body: what changed and why, `Closes #N`, or `Part of #N` for a
+   part that does not finish the issue.
+4. Once its review is done, mark it ready (`gh pr ready <N>`). Mergify then
+   queues it, merges `main` into it, waits for its checks on that head and
+   squash-merges it. Its update is a commit on the branch, so fetch before
+   pushing to a queued PR. A ready PR re-enters the queue after every push,
+   so turn it back into a draft (`gh pr ready --undo <N>`) before pushing
+   work that still needs review. A PR from Dependabot, a fork or anyone else
+   is queued by hand after review: check that its head commit
+   (`gh pr view <N> --json headRefOid`) is the one reviewed, run
+   `mergify queue add <N>`, then check the head again. A push takes such a
+   PR out of the queue for good; review the new commits and queue it again.
+5. If Mergify reports a conflict, merge `main` into the PR by hand.
+   `docs/adrs/INDEX.md` is generated: resolve every other conflict first,
+   then run `python3 scripts/adr_index.py --write`. A resolution that only
+   keeps one side, the other or both, and writes no new code, is pushed as it
+   is; a PR opened as `pmatos` re-enters the queue, and any other is queued
+   again by hand. A resolution that writes new code is new work: make the PR
+   a draft before you push it, review it, say in a PR comment what the
+   resolution changed, then mark it ready again. The human ruled this on
+   2026-12-04, as for monk. Rejected: pushing every resolution as it is,
+   which would merge a resolution's new code unreviewed. Never merge red, and
+   never merge outside the queue.
 
 The format is `type(scope)!: summary`, with the types `feat`, `fix`, `perf`,
 `refactor`, `docs`, `test`, `build`, `ci`, `chore`, `style` and `revert`.
