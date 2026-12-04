@@ -21,8 +21,8 @@ structure CheckedScalarScope (prog : Program) (body : List Stmt) (before after :
   live : after.live = before.live
   phase : after.phase = before.phase
 
-/-- Both possible checker paths for a scalar loop imply execution at every budget,
-given the certificate for each successful check of its body. -/
+/-- Both possible checker paths for a scalar loop imply execution at every budget
+at which every function is safe to call with less fuel, given the certificate for each successful check of its body. -/
 theorem checkedWhileStmt {prog sig s s' c body} (phase : s.phase = .flow) (live : s.live = true)
     (locals : ScalarVars s.vars) (scalar : scalarExpr c = true)
     (bodyStep : ∀ before after : Check.State, before.phase = .flow → before.live = true → ScalarVars before.vars →
