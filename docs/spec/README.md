@@ -21,10 +21,11 @@ enabled, every push to `main` publishes it
 
 Each section shows a readable block in place of each declaration, and hides
 the Lean under it in a `<details>`. The blocks of the module
-`MojoGrimoire.X.Y` are the Verso document `MojoSpec/X/Y.lean`, which
-[`MojoSpec/ReadableDocs.lean`](MojoSpec/ReadableDocs.lean) imports, and
-`MojoSpec.lean` renders the section with
-`{includeReadable "." MojoGrimoire.X.Y "Title" MojoSpec.X.Y (level := 2)}`.
+`MojoGrimoire.X.Y` are the Verso document `MojoSpec/X/Y.lean`. The chapter
+of its area, such as [`MojoSpec/Validation.lean`](MojoSpec/Validation.lean),
+imports it and renders the section with
+`{includeReadable "." MojoGrimoire.X.Y "Title" MojoSpec.X.Y (level := 1)}`.
+`MojoSpec.lean` includes only the chapters.
 [`MojoSpec/Reference.lean`](MojoSpec/Reference.lean) is the first example.
 
 A block names the declarations it explains, pins with `(pin := …)` each
@@ -47,9 +48,9 @@ module's `:::moduleDocs (fingerprint := "…")` pin is stale, and when a module
 under `lean/MojoGrimoire` has no section
 ([the checks](../decisions/spec.md#checks-that-keep-the-prose-true-to-the-lean)).
 
-To add a module: write its document under `MojoSpec/`, import it in
-`MojoSpec/ReadableDocs.lean`, add its `{includeReadable}` line to
-`MojoSpec.lean` in the chapter it belongs to, build once with `"0"` as
+To add a module: write its document under `MojoSpec/`, import it in the
+chapter of its area and add its `{includeReadable}` line there, in reading
+order, build once with `"0"` as
 every fingerprint, and pin the values the build prints after reading each
 block against the Lean.
 
