@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs (fingerprint := "16871088353795794894")
 :::
 
-The guarantees for a scalar statement extend to sequences and nested lexical scopes.
+The guarantees for a reachable scalar statement extend to sequences and nested lexical scopes.
 
 :::readable MojoGrimoire.Soundness.CheckedScalarBlock MojoGrimoire.Soundness.checkedBranchStmt (fingerprint := "5464302641111085151")
 A valid sequence determines its runtime frame and the assignments it may make to existing variables. Both alternatives of a conditional must be valid. Their common initialization facts suffice to execute either selected arm.

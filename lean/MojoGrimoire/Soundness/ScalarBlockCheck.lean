@@ -33,7 +33,7 @@ theorem checkedBranchStmt {prog sig s s' c yes no} (phase : s.phase = .flow) (li
   have get (t : Check.State) : (MonadState.get : CheckM State).run t = .ok (t,t) := rfl
   rw [checkStmt] at ok
   obtain ⟨⟨⟩,s0,condition,rest⟩ := bind_ok ok
-  obtain ⟨same, typed⟩ := checkedScalarCond phase locals.noTemps locals.owned cond () s0 condition
+  obtain ⟨same, typed⟩ := checkedScalarCond phase live locals.noTemps locals.owned cond () s0 condition
   subst s0
   rw [bindOk _ (get s)] at rest
   obtain ⟨⟨⟩,left,hy,rest⟩ := bind_ok rest
@@ -66,13 +66,13 @@ theorem checkedStmtRun (stmt : Stmt) {prog sig s s'} (phase : s.phase = .flow) (
     simp only [checkStmt] at ok
     obtain ⟨ty, expr⟩ := Bool.and_eq_true_iff.mp scalar
     have ht : t = .int ∨ t = .bool := by simpa only [beq_iff_eq] using Bool.or_eq_true_iff.mp ty
-    exact checkedDeclStmt phase locals source.decl_name ht (fun e eq => by simpa [eq] using expr) ok
+    exact checkedDeclStmt phase live locals source.decl_name ht (fun e eq => by simpa [eq] using expr) ok
   | .assign (.var x) e =>
     simp only [checkStmt] at ok
-    exact checkedAssignStmt phase locals scalar ok
+    exact checkedAssignStmt phase live locals scalar ok
   | .print args =>
     simp only [checkStmt] at ok
-    exact checkedPrintStmt phase locals (List.all_eq_true.mp scalar) ok
+    exact checkedPrintStmt phase live locals (List.all_eq_true.mp scalar) ok
   | .ifElse c yes no =>
     obtain ⟨cy, hn⟩ := Bool.and_eq_true_iff.mp scalar
     obtain ⟨hc, hy⟩ := Bool.and_eq_true_iff.mp cy

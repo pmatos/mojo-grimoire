@@ -38,12 +38,12 @@ end ScalarCheck
 
 /-- A successful condition check derives the condition at Bool. -/
 theorem checkedScalarCond {prog : Program} {s : Check.State} {e : Expr}
-    (phase : s.phase = .flow) (noTemps : s.vars.any (isTempName ·.name) = false)
+    (phase : s.phase = .flow) (reachable : s.live = true) (noTemps : s.vars.any (isTempName ·.name) = false)
     (locals : ∀ v ∈ s.vars, v.access = .owned ∧ (v.ty = .int ∨ v.ty = .bool))
     (scalar : scalarExpr e = true) :
     CheckReads (checkCond prog e) s (fun _ => ScalarTyped s.vars e .bool) := by
   unfold checkCond
-  apply CheckReads.bind (checkedScalarExpr phase noTemps locals scalar false)
+  apply CheckReads.bind (checkedScalarExpr phase reachable noTemps locals scalar false)
   intro t typed
   have required : CheckReads (expect .bool t) s (fun _ => ScalarTyped s.vars e .bool) :=
     (expectScalar .bool typed.scalar .call).weaken (fun _ same => same ▸ typed)
@@ -54,11 +54,11 @@ theorem checkedScalarCond {prog : Program} {s : Check.State} {e : Expr}
 
 /-- A successful check of a scalar print argument derives its type. -/
 theorem checkedScalarPrintArg {prog : Program} {s : Check.State} {e : Expr}
-    (phase : s.phase = .flow) (noTemps : s.vars.any (isTempName ·.name) = false)
+    (phase : s.phase = .flow) (reachable : s.live = true) (noTemps : s.vars.any (isTempName ·.name) = false)
     (locals : ∀ v ∈ s.vars, v.access = .owned ∧ (v.ty = .int ∨ v.ty = .bool))
     (scalar : scalarExpr e = true) :
     CheckReads (checkPrintArg prog e) s (fun _ => ∃ t, ScalarTyped s.vars e t) := by
-  have check := checkedScalarExpr (prog := prog) phase noTemps locals scalar true
+  have check := checkedScalarExpr (prog := prog) phase reachable noTemps locals scalar true
   have printResult {act : CheckM Ty} (read : CheckReads act s (ScalarTyped s.vars e)) :
       CheckReads (do let t ← act; unless printable t do throw (CheckError.notPrintable t)) s
         (fun _ => ∃ t, ScalarTyped s.vars e t) := by
@@ -70,6 +70,7 @@ theorem checkedScalarPrintArg {prog : Program} {s : Check.State} {e : Expr}
   cases e using scalarExpr.induct with
   | case1 | case2 | case4 | case5 =>
     rw [checkPrintArg] <;> try (solve | simp)
+    rw [scalarExprModes prog scalar]
     exact printResult check
   | case3 x =>
     rw [checkPrintArg, indicesOf_var, pure_bind] <;> try (solve | simp)
@@ -80,12 +81,12 @@ theorem checkedScalarPrintArg {prog : Program} {s : Check.State} {e : Expr}
 /-- A successful scalar initializer check derives the expression at its
 declared target type. -/
 theorem checkedScalarInitValue {prog : Program} {s : Check.State} {e : Expr} (target : Ty)
-    (phase : s.phase = .flow) (noTemps : s.vars.any (isTempName ·.name) = false)
+    (phase : s.phase = .flow) (reachable : s.live = true) (noTemps : s.vars.any (isTempName ·.name) = false)
     (locals : ∀ v ∈ s.vars, v.access = .owned ∧ (v.ty = .int ∨ v.ty = .bool))
     (scalar : scalarExpr e = true) :
     CheckReads (checkInitValue prog target e (checkExpr prog e)) s
       (fun _ => ScalarTyped s.vars e target) := by
-  have check := checkedScalarExpr (prog := prog) phase noTemps locals scalar false
+  have check := checkedScalarExpr (prog := prog) phase reachable noTemps locals scalar false
   have ordinary : CheckReads (misfitFirst e .call target fun r =>
       if r then checkExprAs prog true e else checkExpr prog e) s (fun _ => ScalarTyped s.vars e target) := by
     apply copyLastReads

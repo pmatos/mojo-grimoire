@@ -34,9 +34,60 @@ identifier rule as the text parser. Hidden type uses marked with `$` remain
 in the grammar, but a hand-built declaration cannot introduce a struct under
 that marker. `Elab.elaborateSource` produces an
 `ElaboratedProgram`. Erasing that result recovers the exact original
-source (`stripProgram_elaborateSource`, #38). The Lean proposition
-`SourceSoundness` states the whole-language obligation on this domain.
-`SoundOnSource` applies the same obligation to any source fragment (#32).
+source (`stripProgram_elaborateSource`, #38). The checked interpreter and
+the typed source entry `Check.checkSource` reuse this single elaboration
+for instantiation and execution. `Check.checkElaborated` rechecks its
+actual explicit input with the type, flow and instantiation tiers. Its
+agreement with source checking is proved for any program whose terms
+are identical after elaboration (`checkElaborated_of_fixed`). The
+general induction over inserted ownership operations remains in #38.
+
+The Lean proposition `SourceSoundness` states the whole-language
+obligation on this domain. `SoundOnSource` applies the same obligation to
+any source fragment (#32).
+
+The explicit checker validates ordinary expression cleanups as well as
+hidden cells. A short-circuit expression joins the lifetime of a slot
+whose destruction depends on taking the right operand. A getter that
+Mojo loads late retains its receiver and releases its slots at load, in
+the order the consuming operation reads its operands. Borrowed arguments
+must remain available after pre-call destruction.
+
+Ordinary calls copy `var` arguments before they load deferred getters. A
+borrowed one-element integer literal retains its operand until that load,
+including the fill of any temporary cell named for it.
+
+Elaboration preserves declaration and member order, including the fallback
+for malformed metadata. The executable checker obtains the same signatures,
+type and copy policies, recursive field graph, and complete struct
+resolution verdict on either side (`DeclPreservation`, #38).
+
+The whole-program diagnostic deciding whether to check folded conditions is
+preserved for every program (`programFolds_elabProgram`), including full-precision
+integers that differ from their fixed-width runtime values. The test that
+schedules the stricter index check is also preserved (`indexedCalls_elabProgram`).
+
+Every storage check uses the same declaration information after elaboration.
+For all initial checker states, explicit destruction, scope exit and function
+exit return the same result and record the same instantiation events. When a
+place itself is elaborated, its field path, type and index shape agree, and
+reading, copying or transferring its storage preserves every successful result
+and final state. Its index operands are checked as expressions (#38).
+
+The global type pass carries the exact ordered missing-return list if valid
+bodies keep their missing returns. The global flow and folded passes each
+carry acceptance from valid bodies. These statements quantify only over
+actual source declarations, including destructors with fieldwise receiver
+lifetimes. Combined with the two independently proved mode-selection
+equalities and instantiation invariance, they reduce direct acceptance of
+the entire explicit program to preserving its selected body validations
+(`ValidationPreservation.checkElaborated_of_bodies`, #38). Preservation
+of arbitrary individual bodies remains to be proved.
+
+After a return, or after both arms return, the suffix retains name and type
+checking. No ownership state reaches it, so reading a formerly live or
+blank slot there causes no uninitialized-use error. With a continuing
+branch, flow checks apply to its state as usual (#38).
 
 Theorem `soundScalarMain` proves `SoundOnSource ScalarMain` (#32).
 It applies to every accepted source program consisting only of a parameterless main over
@@ -52,7 +103,7 @@ partly built struct retains storage of its declared type. An alias holds
 no storage of its own, so its empty held-parts list says nothing about
 whether its target is initialized. Each owned local has a separate root
 cell in the store, so a scalar assignment updates its own cell.
-In a source frame containing owned scalar locals, a successful flow check
+In a source frame containing only owned scalar locals, a successful flow check
 of a scalar expression gives a typing derivation at its returned type
 and preserves the entire frame. This covers both reference modes and the
 integer-literal overload's right operand. Conditions require a Boolean,
