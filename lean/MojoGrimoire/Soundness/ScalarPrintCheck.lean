@@ -89,8 +89,7 @@ theorem checkedScalarPrint {prog : Program} {sig : FunDecl} {s : Check.State} {a
     (scalar : ∀ e ∈ args, scalarExpr e = true) :
     CheckReads (checkSimple prog sig (.print args)) s
       (fun _ => ∀ e ∈ args, ∃ t, ScalarTyped s.vars e t) := by
-  unfold checkSimple
-  dsimp only
+  rw [checkSimple_print]
   apply CheckReads.bind (rejectCalledVar_reads prog s "print" (typeArgs prog args))
   intro _ _
   let action (e : {e // e ∈ args}) : CheckM Nat := do checkPrintArg prog e.val; mark

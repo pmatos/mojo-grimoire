@@ -56,7 +56,7 @@ theorem checkedScopeExit {prog : Program} {s s' : Check.State} (n : Nat)
     exact ⟨rfl, rfl, rfl⟩
   | true =>
     simp only [live, ite_true] at ok
-    obtain ⟨done, mid, step, last⟩ := bind_ok ok
+    obtain ⟨done, mid, step, last⟩ := run_bind_ok ok
     obtain ⟨rfl, _⟩ := endsRead prog s _ done mid step
     cases last
     exact ⟨rfl, rfl, rfl⟩

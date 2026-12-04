@@ -151,6 +151,8 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.Stmt "Statements" MojoSpec.Check.Stmt (level := 2)}
 
+{includeReadable "." MojoGrimoire.Check.StmtCases "Statements, case by case" MojoSpec.Check.StmtCases (level := 2)}
+
 {includeReadable "." MojoGrimoire.Check.Block "Blocks" MojoSpec.Check.Block (level := 2)}
 
 {includeReadable "." MojoGrimoire.Check.Resolve "Resolution before a signature" MojoSpec.Check.Resolve (level := 2)}

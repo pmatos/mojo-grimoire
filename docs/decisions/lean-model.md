@@ -127,3 +127,18 @@ Lean update; and `genCtorIdx false`, which breaks `noConfusion`.
 
 Rejected: `#print axioms` lines per theorem, where a missing line passes in
 silence.
+
+## How proofs use the checker
+
+A proof reaches a function of the checker only through lemmas that state
+what it does, one case at a time, next to the function
+(ADR-2026-12-04-1042). `MojoGrimoire/Check/StmtCases.lean` states them for
+`checkSimple`: a declaration, an assignment to a variable and a `print`.
+Only those lemmas unfold the function, and no source names a matcher that
+Lean generates, such as `checkSimple.match_5`. The rule binds new proofs
+and proofs that a PR changes anyway; older proofs move to lemmas over time
+(#527). The human ruled this on 2026-12-04, after #476 broke two proofs
+without changing what the checker does.
+
+Rejected: a convention without the rule and the hook, which lets new
+proofs unfold the checker again.
