@@ -84,6 +84,15 @@ the entire explicit program to preserving its selected body validations
 (`ValidationPreservation.checkElaborated_of_bodies`, #38). Preservation
 of arbitrary individual bodies remains to be proved.
 
+The complete result `ManagedProgramPreservation.checkedSource_rechecks`
+applies to programs whose ordinary free functions and methods return by value
+(including `None`) and contain only `pass` statements, with no explicit struct
+initializer or destructor. Fields, parameter types, declaration order and
+the numbers of declarations and arguments are unrestricted. If the typed
+source entry accepts, the actual explicit program it returns passes all
+three checking tiers. It may have arbitrarily many generated strict drops.
+Arbitrary function, initializer and destructor bodies remain in #38.
+
 After a return, or after both arms return, the suffix retains name and type
 checking. No ownership state reaches it, so reading a formerly live or
 blank slot there causes no uninitialized-use error. With a continuing

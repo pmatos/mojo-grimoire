@@ -195,6 +195,8 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.ElaborationValidation "From valid bodies to a valid explicit program" MojoSpec.Check.ElaborationValidation (level := 2)}
 
+{includeReadable "." MojoGrimoire.Check.ElaborationManagedProgram "Rechecking programs with managed parameters" MojoSpec.Check.ElaborationManagedProgram (level := 2)}
+
 # Destruction of values
 
 Mojo destroys each value as soon as possible, right after its last use.
