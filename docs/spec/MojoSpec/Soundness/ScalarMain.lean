@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs (fingerprint := "17375644740740744302")
 :::
 
-Soundness for the first fragment covers programs that consist only of a parameterless main with local variables of type Int or Bool. For these programs it is the source form of the statement, restricted to source syntax.
+Soundness for the first fragment covers programs that consist only of a parameterless main with local variables of type Int or Bool. For these programs it is the source form of the statement, restricted to source syntax. Such a program is one program of scalar functions, so the result is an instance of the soundness of that wider fragment.
 
 :::readable MojoGrimoire.Soundness.runScalarMain (fingerprint := "15399298442250195796")
 Every valid scalar source main, with its implicit operations made explicit once, finishes or reports an allowed error at every fuel and available stack depth. Execution includes the destruction of all remaining owned locals when main exits. No execution of such a program gets stuck or is rejected.

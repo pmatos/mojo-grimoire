@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Checker soundness" =>
 
-:::moduleDocs (fingerprint := "3763761728434306333")
+:::moduleDocs (fingerprint := "1657526765184615407")
 :::
 
 The statement of soundness: a program that validation accepts runs
@@ -25,6 +25,10 @@ On an accepted program, running it as a whole and executing it with its destruct
 
 :::readable MojoGrimoire.Soundness.scalarExpr MojoGrimoire.Soundness.scalarStmt MojoGrimoire.Soundness.scalarBlock MojoGrimoire.Soundness.ScalarMain (fingerprint := "6853443276216469114")
 The scalar fragment has a single parameterless `main` returning `None`. Its expressions are integer and Boolean literals, variables, and unary and binary operators. Its statements are `pass`, scalar declarations (with or without an initializer), assignment to a variable, `print`, `if` and `while`. The grammar allows arbitrary nesting and places no bound on iteration. Validation supplies the typing and initialization conditions.
+:::
+
+:::readable MojoGrimoire.Soundness.scalarFun MojoGrimoire.Soundness.ScalarFunctions MojoGrimoire.Soundness.scalarFun_parts MojoGrimoire.Soundness.ScalarMain.functions (fingerprint := "288380906659973377")
+A scalar function takes no parameters, returns `None`, has no origin and has a body in the scalar grammar. The fragment of scalar functions has no structs and any number of such functions, under any names. Validation requires one of them to be `main`. The single scalar main is one program of this fragment.
 :::
 
 :::readable MojoGrimoire.Soundness.soundEmptyMain (fingerprint := "1440040450761337491")

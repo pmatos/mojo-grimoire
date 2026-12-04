@@ -7,10 +7,10 @@ open MojoSpecSite
 
 #doc (Manual) "Elaboration of scalar programs" =>
 
-:::moduleDocs (fingerprint := "7203005242722887696")
+:::moduleDocs (fingerprint := "5143986778179896430")
 :::
 
-The destruction of values preserves a scalar main whose locals require no destruction.
+The destruction of values preserves a parameterless scalar function, and so a program of them, whose locals require no destruction.
 Scalar expressions make no calls with temporary origins. Arithmetic,
 comparisons and short-circuiting keep their operands when the function
 owns no slots to destroy. Both passes preserve branches and loop bodies.
@@ -37,10 +37,11 @@ before an assignment. The result extends to whole blocks as declarations
 change which variables the remaining statements can see.
 :::
 
-:::readable MojoGrimoire.Soundness.elabFun_scalar MojoGrimoire.Soundness.elabProgram_scalar (fingerprint := "15990986124144852074")
-A scalar main whose declarations contribute no destructor-owned slots
-makes explicit to exactly its original program. This conclusion covers every
-declaration order. The slot condition matters for hand-built core terms
+:::readable MojoGrimoire.Soundness.elabFun_scalar MojoGrimoire.Soundness.elabProgram_scalar (fingerprint := "2342453701873528428")
+A parameterless function with a scalar body whose declarations contribute
+no destructor-owned slots makes explicit to exactly itself, whatever its
+name. A program of such functions makes explicit to exactly its original
+program. This conclusion covers every declaration order. The slot condition matters for hand-built core terms
 because Mojo's reserved temporary names can designate owned slots
 even at scalar type.
 :::
