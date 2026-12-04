@@ -138,7 +138,9 @@ skips `unsafe` and `partial` declarations, which no checked declaration may
 use. The replay takes about two minutes on a fast machine, more in CI, on one
 core. The script records a passing replay with the hash of the check's module
 and its imports, and skips it while that hash stays the same, so the
-conformance hook's second call of the script costs nothing. Without `--fresh`,
+conformance hook's second call of the script costs nothing. Code that runs
+during the build could write that record; review guards it, as it guards
+all such code. Without `--fresh`,
 leanchecker replays each module on a thread of its own, and it crashed on two
 of the libraries.
 
