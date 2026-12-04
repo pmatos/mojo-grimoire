@@ -59,16 +59,17 @@ theorem visit_ok (pairs : List (VarState × VarState)) {s s' : Check.State}
 
 end ScalarLoopCheck
 
-/-- Success of the executable flow check for a live loop body enforces
-the root initialization obligation needed by the weaker head frame. -/
+/-- Success of the executable flow check for a live loop body leaves the
+checker state unchanged, and every root initialized before the body is
+still initialized after it. -/
 theorem checkedLoopFull {before after s s' : Check.State} (phase : s.phase = .flow)
-    (live : after.live = true) (check : (checkLoop before after).run s = .ok ((), s')) :
+    (reachable : s.live = true) (live : after.live = true) (check : (checkLoop before after).run s = .ok ((), s')) :
     s' = s ∧ ∀ vw ∈ before.vars.zip after.vars,
       initialized vw.1.uninit [] = true → initialized vw.2.uninit [] = true := by
   apply ScalarLoopCheck.visit_ok
   have atState : (getThe State : CheckM State) s = .ok (s, s) := rfl
   unfold checkLoop flowCheck flowCheckAt at check
-  simp only [bind, StateT.bind, StateT.run, get, atState, Except.bind, phase, ite_true, live] at check
+  simp only [bind, StateT.bind, StateT.run, get, atState, Except.bind, reachable, phase, ite_true, live] at check
   exact check
 
 end MojoGrimoire.Soundness

@@ -30,33 +30,6 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core MojoGrimoire.Elab
 
-mutual
-/-- The places that the `withDrops` in the place `p` destroy, in order. -/
-def placeDrops : Place → List Place
-  | .var _ => []
-  | .field p _ => placeDrops p
-  | .index p i => placeDrops p ++ exprDrops i
-  | .transferred p => placeDrops p
-
-/-- The places that the `withDrops` in the expression `e` destroy, in the
-order in which elaboration destroys them: an operation's operands' first,
-then those destroyed before it is performed, then after. -/
-def exprDrops : Expr → List Place
-  | .place p | .transfer p | .copy p => placeDrops p
-  | .call _ args | .list _ args | .listInit _ args => exprsDrops args
-  | .method p _ args => placeDrops p ++ exprsDrops args
-  | .unary _ a => exprDrops a
-  | .binary _ a b => exprDrops a ++ exprDrops b
-  | .withDrops e pre early post => exprDrops e ++ pre ++ early ++ post
-  | .temp _ e => exprDrops e
-  | .int _ | .bool _ | .str _ => []
-
-/-- The places that the `withDrops` in the expressions `es` destroy. -/
-def exprsDrops : List Expr → List Place
-  | [] => []
-  | e :: es => exprDrops e ++ exprsDrops es
-end
-
 /-- The places that the `withDrops` in the simple statement `s` destroy. -/
 def stmtDrops : Stmt → List Place
   | .decl _ _ (some e) | .refDecl _ e | .expr e | .discard e | .ret (some e) => exprDrops e
@@ -94,17 +67,18 @@ def withDropStmts : List Stmt → List Stmt
   | s :: rest => withDropStmt s ++ withDropStmts rest
 end
 
-/-- The program `prog` elaborated, with the `drop` statements of its
-bodies kept and every `withDrops` erased: its own statements, and where
-each value is destroyed. -/
-def dropsProgram (prog : Program) : Program :=
-  let e := elabProgram prog
+/-- The instantiation view of explicit core. Its visible destruction sites
+record the calls of destructors in instantiation order. -/
+def instantiationView (e : Program) : Program :=
   let fn (fd : FunDecl) : FunDecl := { fd with body := withDropStmts fd.body }
   { e with
     funs := e.funs.map fn
     structs := e.structs.map fun sd =>
       { sd with init := sd.init.map fn, deinit := sd.deinit.map withDropStmts,
                 methods := sd.methods.map fn } }
+
+/-- The instantiation view of a source program after one elaboration. -/
+def dropsProgram (prog : Program) : Program := instantiationView (elabProgram prog)
 
 /-- The destructors that the compiler synthesizes, `S.__del__`, for each
 struct `S` that declares no `__deinit__`: each destroys the fields, which
@@ -134,24 +108,33 @@ def instantiate (bodies : List (Name × (Stage → Except CheckError BodyResult)
       | .call c => seen ← instantiate bodies n c seen
     pure seen
 
-/-- Checks a program in the instantiation phase, on a program that the
-type and flow phases accept: from `main`, then the bodies that it does not
-reach, in the order of the declarations (`instantiate`). -/
-def checkInst (prog : Program) (strict : Bool) : Except Rejection Unit := do
-  let bodies := declBodies (dropsProgram prog) strict .inst ++ synthesizedDestructors prog
+/-- Instantiates the explicit bodies `ir`, with the synthetic destructors
+of their declarations. No lowering takes place during this pass. -/
+def checkInstBodies (decls ir : Program) (strict : Bool) : Except Rejection Unit := do
+  let bodies := declBodies (instantiationView ir) strict .inst ++ synthesizedDestructors decls
   let fuel := bodies.length + 1
   let mut seen ← instantiate bodies fuel "main" []
   for (w, _) in bodies do
     seen ← instantiate bodies fuel w seen
+
+/-- Checks a source program's instantiation tier on its elaboration. -/
+def checkInst (prog : Program) (strict : Bool) : Except Rejection Unit :=
+  checkInstBodies prog (elabProgram prog) strict
+
+/-- Runs the type and flow checks on the supplied terms. Only their success
+forces the explicit bodies for instantiation. -/
+def checkTiers (terms : Program) (bodies : Thunk Program) (strict : Bool) :
+    Except Rejection Unit := do
+  checkFlow terms strict (← checkTypes terms strict)
+  checkInstBodies terms bodies.get strict
 
 /-- Checks a program: it is accepted, or rejected with the first error of
 the type phase, or else of the flow phase, or else of the instantiation
 phase, which the compiler reports in that order of tiers (`Phase`,
 ADR-2026-11-21-1941). When `strict` holds, a temporary origin argument in
 a place's index is rejected (`strictIndices`). -/
-def checkProgramAs (prog : Program) (strict : Bool) : Except Rejection Unit := do
-  checkFlow prog strict (← checkTypes prog strict)
-  checkInst prog strict
+def checkProgramAs (prog : Program) (strict : Bool) : Except Rejection Unit :=
+  checkTiers prog (Thunk.mk fun _ => elabProgram prog) strict
 
 mutual
 /-- Whether the expression `e` calls a function or a method in the index of
@@ -228,6 +211,13 @@ def checkFolded (prog : Program) : Except Rejection Unit :=
   for (w, fd) in sourceBodies prog do
     let _ ← (checkBody prog false .type .ends fd true).mapError (⟨w, ·⟩)
 
+/-- Checks the ordinary and, when needed, strict index passes on the
+given terms. Both passes share the same explicit bodies for instantiation. -/
+def checkWithBodies (terms : Program) (bodies : Thunk Program) : Except Rejection Unit := do
+  checkTiers terms bodies false
+  if programFolds terms then checkFolded terms
+  if indexedCalls terms then checkTiers terms bodies true
+
 /-- Checks a program as `checkProgramAs` does, twice. The first time, a
 temporary origin argument in a place's index is left out of the origins,
 as anywhere else, so that a rejected program gets the compiler's first
@@ -238,9 +228,18 @@ second time is needed only when an index holds a call (`indexedCalls`).
 Between the two, a program that holds a constant test that makes code
 dead is rejected at its first test of an `Int` or a list
 (`checkFolded`). -/
-def checkProgram (prog : Program) : Except Rejection Unit := do
-  checkProgramAs prog false
-  if programFolds prog then checkFolded prog
-  if indexedCalls prog then checkProgramAs prog true
+def checkProgram (prog : Program) : Except Rejection Unit :=
+  checkWithBodies prog (Thunk.mk fun _ => elabProgram prog)
+
+/-- Checks source terms and returns the same elaboration used by the
+instantiation pass. Rejection in the type or flow phase needs no elaboration. -/
+def checkedElaboration (prog : Program) : Except Rejection Program :=
+  let bodies := Thunk.mk fun _ => elabProgram prog
+  (checkWithBodies prog bodies).map fun _ => bodies.get
+
+/-- The checked pipeline has the existing source verdict and supplies its
+elaboration on success. -/
+theorem checkedElaboration_eq (prog : Program) :
+    checkedElaboration prog = (checkProgram prog).map (fun _ => elabProgram prog) := rfl
 
 end MojoGrimoire.Check
