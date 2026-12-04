@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Names, types, conventions and operators: readable blocks" =>
 
-:::moduleDocs (fingerprint := "17860952304913672577")
+:::moduleDocs (fingerprint := "3508266513556476283")
 :::
 
 The names, types, argument conventions and operators of the core calculus,
@@ -28,6 +28,14 @@ spelling of each construct is given beside it.
 :::readable MojoGrimoire.Core.Name (fingerprint := "17987575212195285839")
 *Definition: names.* A name $`x` is a string. Variables, fields, functions,
 methods and structs are all named by names, and the context says which.
+:::
+
+:::readable MojoGrimoire.Core.Name.isStart MojoGrimoire.Core.Name.isContinue MojoGrimoire.Core.Name.isIdentifier MojoGrimoire.Core.Name.scanned_isIdentifier (fingerprint := "14051367514778625077")
+An identifier token begins with a letter or underscore and continues with letters, digits or underscores. The maximal run of these characters from a valid first character always has this spelling.
+:::
+
+:::readable MojoGrimoire.Core.Name.loopExits MojoGrimoire.Core.Name.keywords MojoGrimoire.Core.Name.isStructName (fingerprint := "3577947882826270591")
+A struct declaration requires a non-keyword identifier after `struct`. Reserved words include `break` and `continue` even where the subset gives those statements no control-flow rule.
 :::
 
 :::readable MojoGrimoire.Core.Ty (fingerprint := "197235755055621481")

@@ -1,0 +1,196 @@
+import MojoGrimoireGen.Basic
+
+/-!
+The context of the generator of programs over the whole subset (#501): the
+structs and functions declared so far, the variables in scope with their
+ownership state, and the swarm configuration that a program draws.
+
+A variable's state is what `MojoGrimoire.Check.State` tracks for it, in the
+terms a generator needs to pick only valid productions:
+
+- `init`: it holds a value on every path; a transfer `x^` clears it, and
+  an assignment sets it;
+- `mutable`: it may be changed: a local, or a `mut` or `var` parameter;
+- `pinned`: it is a parameter that the caller still owns, or a reference,
+  or the target of a reference, so it is never moved nor replaced whole;
+- `frozen`: a reference points into it, so it is only read: never passed
+  `mut` or `ref`, appended to, nor assigned in part, which could
+  invalidate the reference;
+- `depth`: the number of loops around its declaration: only a variable
+  declared in the innermost loop may be moved there, or a later iteration
+  would read it after the move;
+- `minLen`: for a `List[Int]`, a length it has at least on every path, so
+  that a constant index below it is in bounds.
+
+Within one statement, `busy` holds the variables it has read so far and
+`locked` those it has passed `mut`, transferred, or is assigning: a later
+part of the statement may not read a locked variable, nor lock a busy one,
+which keeps every call clear of `argumentExclusivity` and every assignment
+clear of reading its own target (D-0012).
+-/
+
+namespace MojoGrimoireGen.Full
+
+open MojoGrimoire.Core MojoGrimoireGen
+
+/-- The constructs a program may use: each program draws some, as in swarm
+testing (Groce et al., ISSTA 2012), which finds more than allowing all. -/
+structure Features where
+  structs : Bool := true
+  deinits : Bool := true
+  methods : Bool := true
+  lists : Bool := true
+  calls : Bool := true
+  refs : Bool := true
+  transfers : Bool := true
+  loops : Bool := true
+  deriving Repr
+
+/-- A struct the program declares: its fields, how it is copied, whether it
+is `@fieldwise_init` (otherwise it declares `__init__`), whether it has a
+`__deinit__`, its getters `g(self) -> T`, and its setters
+`s(mut self, d: Int)`, each with the `Int` field it adds `d` to. -/
+structure SInfo where
+  name : Name
+  fields : List (Name × Ty)
+  copying : Copying
+  fieldwise : Bool
+  deinit : Bool
+  getters : List (Name × Name × Ty) := []
+  setters : List (Name × Name) := []
+
+/-- A function the program declares: its name, parameters, result and
+origin. -/
+structure FInfo where
+  name : Name
+  params : List Param
+  result : Ty
+  origin : Option (List Name) := none
+
+/-- What the declarations so far give: the structs, the functions that a
+later function may call, and the features of the program. -/
+structure Env where
+  structs : List SInfo := []
+  funs : List FInfo := []
+  features : Features := {}
+
+/-- The struct of the name `s`. -/
+def Env.struct? (env : Env) (s : Name) : Option SInfo := env.structs.find? (·.name == s)
+
+/-- How a value of the type `t` is copied: `Int` and `Bool` implicitly, a
+list explicitly, a struct as it declares. -/
+def Env.copying (env : Env) : Ty → Copying
+  | .int | .bool => .implicit
+  | .list _ => .explicit
+  | .struct s => ((env.struct? s).map (·.copying)).getD .none
+  | _ => .none
+
+/-- A variable in scope and its ownership state. -/
+structure Var where
+  name : Name
+  ty : Ty
+  init : Bool := true
+  mutable : Bool := true
+  pinned : Bool := false
+  frozen : Bool := false
+  counter : Bool := false
+  depth : Nat := 0
+  minLen : Nat := 0
+  deriving Repr
+
+/-- The context of a statement: the variables in scope, the latest first,
+the loops around it, and what the statement has read and locked so far. -/
+structure Ctx where
+  vars : List Var := []
+  depth : Nat := 0
+  busy : List Name := []
+  locked : List Name := []
+  deriving Repr
+
+/-- The generator's monad inside a function: `G` with the context. -/
+abbrev GC := StateT Ctx G
+
+/-- The variable named `x`. -/
+def Ctx.var? (ctx : Ctx) (x : Name) : Option Var := ctx.vars.find? (·.name == x)
+
+/-- `ctx` with the variable `x` changed by `f`. -/
+def Ctx.update (ctx : Ctx) (x : Name) (f : Var → Var) : Ctx :=
+  { ctx with vars := ctx.vars.map fun v => if v.name == x then f v else v }
+
+/-- Changes the variable `x` by `f`. -/
+def modifyVar (x : Name) (f : Var → Var) : GC Unit := modify (·.update x f)
+
+/-- Declares the variable `v`. -/
+def declare (v : Var) : GC Unit := modify fun c => { c with vars := v :: c.vars }
+
+/-- Whether the statement may read the variable `x`: it holds a value and
+is not locked. -/
+def readable (c : Ctx) (v : Var) : Bool := v.init && !c.locked.contains v.name
+
+/-- Whether the statement may lock the variable `v`: it is neither busy
+nor locked. -/
+def lockable (c : Ctx) (v : Var) : Bool := !c.busy.contains v.name && !c.locked.contains v.name
+
+/-- Records that the statement reads `x`. -/
+def markBusy (x : Name) : GC Unit := modify fun c => { c with busy := x :: c.busy }
+
+/-- Records that the statement locks `x`. -/
+def markLocked (x : Name) : GC Unit := modify fun c => { c with locked := x :: c.locked }
+
+/-- Starts a new statement: nothing read or locked yet. -/
+def newStatement : GC Unit := modify fun c => { c with busy := [], locked := [] }
+
+/-- The root variable of a place. -/
+def Place.root : Place → Name
+  | .var x => x
+  | .field p _ | .index p _ | .transferred p => Place.root p
+
+/-- The places of the variable `v` of type `t`, at most two fields deep,
+with their types. -/
+def paths (env : Env) (v : Var) : List (Place × Ty) :=
+  let base : Place := .var v.name
+  let fieldsOf (p : Place) (t : Ty) : List (Place × Ty) := match t with
+    | .struct s => ((env.struct? s).map fun si => si.fields.map fun (f, ft) => (.field p f, ft)).getD []
+    | _ => []
+  let one := fieldsOf base v.ty
+  (base, v.ty) :: one ++ one.flatMap fun (p, t) => fieldsOf p t
+
+/-- The places of type `t` that the statement may read, with whether their
+root may change. -/
+def readablePlaces (env : Env) (c : Ctx) (t : Ty) : List (Place × Var) :=
+  c.vars.flatMap fun v =>
+    if readable c v then (paths env v).filterMap fun (p, pt) => if pt == t then some (p, v) else none
+    else []
+
+/-- The places of type `t` that the statement may pass `mut` or change:
+their root may change, holds a value, and is neither busy nor locked. -/
+def mutablePlaces (env : Env) (c : Ctx) (t : Ty) : List (Place × Var) :=
+  (readablePlaces env c t).filter fun (_, v) => v.mutable && !v.counter && !v.frozen && lockable c v
+
+/-- The variables of type `t` that the statement may move: owned, not
+pinned, declared in the innermost loop, neither busy nor locked. -/
+def movable (c : Ctx) (t : Ty) : List Var :=
+  c.vars.filter fun v => v.ty == t && v.init && v.mutable && !v.pinned && !v.counter &&
+    v.depth == c.depth && lockable c v
+
+/-- The variables of `outer` with the state each has after a block whose
+context ends as `inner`: the block's own variables go out of scope. What
+a reference in the block pinned or froze stays so, which is more than the
+language asks, but never less. -/
+def restrict (outer inner : List Var) : List Var :=
+  outer.map fun v => match inner.find? (·.name == v.name) with
+    | some w =>
+      let pinned := v.pinned || w.pinned
+      let frozen := v.frozen || w.frozen
+      { v with init := w.init, minLen := w.minLen, pinned, frozen }
+    | none => v
+
+/-- The variables of `outer` after an `if` whose blocks end as `yes` and
+`no`: one holds a value when both blocks leave it one, and a list has the
+shorter of the two lengths. -/
+def join (outer yes no : List Var) : List Var :=
+  let y := restrict outer yes
+  let n := restrict outer no
+  (y.zip n).map fun (a, b) => { a with init := a.init && b.init, minLen := min a.minLen b.minLen }
+
+end MojoGrimoireGen.Full
