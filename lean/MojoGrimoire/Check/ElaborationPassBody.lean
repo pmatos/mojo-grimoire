@@ -1,0 +1,127 @@
+import MojoGrimoire.Check.ElaborationEmptyBody
+
+/-!
+Any sequence of source `pass` statements has the same lifetime obligations
+as an empty body. In the explicit program, the unused owned parameters end
+first, then each pass clears the transient record of operand changes. The
+complete type or flow verdict, including missing returns, is preserved.
+-/
+
+namespace MojoGrimoire.Check.PassBodyPreservation
+
+open MojoGrimoire.Core MojoGrimoire.Elab
+open SlotPreservation ElaborationFrame EntryPreservation FunctionExitPreservation
+
+abbrev passes (n : Nat) := List.replicate n Stmt.pass
+
+theorem check_pass (p : Program) (fd : FunDecl) : checkStmt p fd .pass = pure () := by
+  rw [checkStmt]
+  · rfl
+  · intro _ _ _ a; cases a
+  · intro _ _ a; cases a
+
+theorem run_passes (p : Program) (fd : FunDecl) (n : Nat) (s : State) :
+  (checkBlock p fd (passes n)).run s = .ok ((),if n = 0 then s else {s with changes := []}) := by
+  induction n generalizing s with
+  | zero => simp [passes,checkBlock]; rfl
+  | succ n ih =>
+    simp only [passes,List.replicate_succ,checkBlock,check_pass,pure_bind,Nat.succ_ne_zero,ite_false]
+    change (checkBlock p fd (passes n)).run {s with changes := []} = _
+    rw [ih]
+    split <;> rfl
+
+theorem append_blocks (p : Program) (fd : FunDecl) (xs ys : List Stmt) :
+   checkBlock p fd (xs ++ ys) = (checkBlock p fd xs >>= fun _ => checkBlock p fd ys) := by
+  induction xs with
+  | nil => simp only [List.nil_append,checkBlock,pure_bind]
+  | cons a xs ih => simp only [List.cons_append,checkBlock,ih,bind_assoc]
+
+theorem temp_passes (p : Program) (env : TyEnv) (k n : Nat) : tempBlock p env k (passes n) = (passes n,k) := by
+  induction n with
+  | zero => simp [passes,tempBlock]
+  | succ n ih => simp only [passes,List.replicate_succ,tempBlock,tempStmt,scopeAfter]; rw [ih]; rfl
+
+theorem declared_passes (n : Nat) : declaredBlock (passes n) = [] := by
+  induction n with
+  | zero => rfl
+  | succ n ih => simp only [passes,List.replicate_succ,declaredBlock,declared]; rw [ih]; rfl
+
+theorem live_passes (ctx : Ctx) (n : Nat) (after : List Place) : elabBlockLive ctx (passes n) after = (after,passes n) := by
+  induction n with
+  | zero => simp [passes,elabBlockLive]
+  | succ n ih =>
+    simp only [passes,List.replicate_succ,elabBlockLive,elabStmt,scopeAfter]
+    change (liveStmt ctx.prog ctx.sl ctx.env .pass (elabBlockLive ctx (passes n) after).1,
+      [Stmt.pass] ++ (elabBlockLive ctx (passes n) after).2) = _
+    rw [ih];rfl
+
+theorem lowered_passes (p : Program) (fd : FunDecl) (n : Nat) (body : fd.body = passes n) :
+    (elabFun p fd).body = (elabFun p {fd with body := []}).body ++ passes n := by
+  simp [elabFun,body,elabBody,temp_passes,declared_passes,live_passes,tempBlock,elabBlockLive,declaredBlock]
+
+
+def initial (fd : FunDecl) (mode : Bool) (ph : Phase) (stage : Stage) (folds : Bool) : State :=
+  {vars := fd.params.reverse.map paramState, live := true, stale := [], changes := [], phase := ph, stage := stage, strictIndices := mode, folds := folds}
+
+def NormalExit (p : Program) (fd : FunDecl) (s : State) : Prop :=
+    ∃ t, (checkBlock p fd fd.body).run s = .ok ((),t) ∧ t.live = true ∧ t.events = [] ∧ EndState t
+
+theorem normal_verdict (p : Program) (fd : FunDecl) (mode : Bool) (ph : Phase) (stage : Stage) (folds : Bool) (owner : Option (Option Name))
+    (normal : checkSignature p fd = .ok () → NormalExit p fd (initial fd mode ph stage folds)) :
+  checkBody p mode ph stage fd folds owner = (do checkSignature p fd
+                                                 checkOrigin fd (Thunk.mk fun _ => owner.any (fun o => resolvesBefore p (o,fd.name)))
+                                                 pure (if fd.result == .noneType then none else some (.missingReturn fd.name), [])) := by
+  cases h : checkSignature p fd with
+  | error err => simp only [checkBody,h,Bind.bind,Except.bind]
+  | ok tok =>
+    obtain ⟨after,checked,alive,events,he⟩ := normal h
+    have ex := complete_exit p after he
+    dsimp only [initial] at checked
+    simp only [checkBody,h,StateT.run_bind,StateT.run_get,pure_bind,checked]
+    have bindOK {α β : Type} (a : α) (next : α → Except CheckError β) : (Except.ok a >>= next) = next a := rfl
+    simp only [bindOK,alive,Bool.not_true,Bool.false_eq_true,ite_false]
+    cases res : fd.result == Ty.noneType <;>
+      simp only [bne,res,Bool.not_true,Bool.not_false,Bool.false_eq_true,ite_true,ite_false,StateT.run_pure,StateT.run_bind,ex,bindOK,pure_bind,events]
+
+theorem pass_normal (p : Program) (fd : FunDecl) (mode : Bool) (ph : Phase) (stage : Stage) (folds : Bool)
+    (n : Nat) (body : fd.body = passes n) (ordinary : ∀ a ∈ fd.params, a.conv ≠ .out) : NormalExit p fd (initial fd mode ph stage folds) := by
+  let s := initial fd mode ph stage folds
+  refine ⟨s, ?_,rfl,rfl,?_⟩
+  · change (checkBlock p fd fd.body).run s = _
+    rw [body,run_passes]
+    split <;> rfl
+  · intro v h
+    obtain ⟨prm,mem,rfl⟩ := List.mem_map.mp h
+    exact param_complete prm (ordinary _ (List.mem_reverse.mp mem))
+
+theorem explicit_normal (p env : Program) (fd : FunDecl) (mode : Bool) (ph : Phase) (stage : Stage) (folds : Bool)
+    (n : Nat) (body : fd.body = passes n) (ordinary : ∀ a ∈ fd.params, a.conv ≠ .out) (phase : ph ≠ .inst)
+    (signature : checkSignature env (elabFun p fd) = .ok ()) : NormalExit env (elabFun p fd) (initial (elabFun p fd) mode ph stage folds) := by
+  let s := initial fd mode ph stage folds
+  let f := {fd with body := []}
+  have distinct := signature_distinct _ _ signature
+  obtain ⟨t,run,live,events,ends,_⟩ := empty_body_exit p env f (elabFun p fd) s rfl distinct ordinary phase
+  change (checkBlock env (elabFun p fd) (elabFun p f).body).run s = .ok ((),t) at run
+  cases n
+  all_goals
+    unfold NormalExit
+    rw [lowered_passes _ _ _ body,append_blocks,StateT.run_bind]
+  · refine ⟨t,?_,live,events,ends⟩
+    change ((checkBlock env (elabFun p fd) (elabFun p f).body).run s >>= _) = _
+    rw [run]; change (checkBlock env (elabFun p fd) (passes 0)).run t = _
+    exact run_passes _ _ _ _
+  · rename_i k
+    refine ⟨{t with changes := []},?_,live,events,ends⟩
+    change ((checkBlock env (elabFun p fd) (elabFun p f).body).run s >>= _) = _
+    rw [run]; change (checkBlock env (elabFun p fd) (passes (k+1))).run t = _
+    exact run_passes _ _ _ _
+
+theorem pass_body_eq (p : Program) (fd : FunDecl) (mode : Bool) (ph : Phase) (stage : Stage) (folds : Bool) (owner : Option (Option Name))
+    (n : Nat) (body : fd.body = passes n) (ordinary : ∀ a ∈ fd.params, a.conv ≠ .out) (noOrigin : fd.origin = none) (phase : ph ≠ .inst) :
+    checkBody (elabProgram p) mode ph stage (elabFun p fd) folds owner = checkBody p mode ph stage fd folds owner := by
+  rw [normal_verdict _ _ _ _ _ _ _ (explicit_normal p _ fd mode ph stage folds n body ordinary phase),
+    normal_verdict _ _ _ _ _ _ _ (fun _ => pass_normal p fd mode ph stage folds n body ordinary)]
+  have names : (elabProgram p).structs.map StructDecl.name = p.structs.map StructDecl.name := by simp [elabProgram,elabStruct]
+  simp only [checkSignature,checkOrigin,elabFun,noOrigin,validTy_names _ _ names]
+
+end MojoGrimoire.Check.PassBodyPreservation
