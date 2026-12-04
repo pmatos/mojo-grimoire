@@ -214,6 +214,20 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.ElaborationNamedCalls "Free calls and methods on whole variables" MojoSpec.Check.ElaborationNamedCalls (level := 2)}
 
+{includeReadable "." MojoGrimoire.Check.ElaborationCallState "State observations during calls" MojoSpec.Check.ElaborationCallState (level := 2)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationCallArguments "Initialization of named arguments" MojoSpec.Check.ElaborationCallArguments (level := 2)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationCallOrder "Order and retries in argument validation" MojoSpec.Check.ElaborationCallOrder (level := 2)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationCallChanges "Mutable calls and reference invalidation" MojoSpec.Check.ElaborationCallChanges (level := 2)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationCallReads "Reading call operands at their saved positions" MojoSpec.Check.ElaborationCallReads (level := 2)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationAcceptedCall "Last-use preservation for free calls" MojoSpec.Check.ElaborationAcceptedCall (level := 2)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationAcceptedMethod "Last-use preservation for methods" MojoSpec.Check.ElaborationAcceptedMethod (level := 2)}
+
 {includeReadable "." MojoGrimoire.Check.ElaborationRootOperand "Last-use copies and unary operations" MojoSpec.Check.ElaborationRootOperand (level := 2)}
 
 {includeReadable "." MojoGrimoire.Check.ElaborationCopyBlock "Last use in a sequence of copies" MojoSpec.Check.ElaborationCopyBlock (level := 2)}

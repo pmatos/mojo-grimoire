@@ -111,10 +111,14 @@ required checks, `pre-commit` and `PR title`, are green
    it the commit message on `main`. Body: what changed and why, `Closes #N`,
    or `Part of #N` for one PR of several
    ([process.md](docs/decisions/process.md#one-issue-several-prs)).
-4. If the PR is behind `main`, merge `main` into it and wait for its checks on
-   the new head. Never resolve a conflict in `docs/adrs/INDEX.md` by hand:
-   resolve the rest, then run `python3 scripts/adr_index.py --write`.
-5. Merge by squash once CI is green. Never merge red.
+4. Queue the PR once it is ready: comment `@mergifyio queue`, or run
+   `mergify queue add <N>`. Mergify's serial queue merges `main` into it,
+   waits for its checks and squash-merges it (`.mergify.yml`). Fetch before
+   pushing to a queued PR: the update is a commit on the branch.
+5. If Mergify reports a conflict, merge `main` into the PR, then queue it
+   again. Never resolve a conflict in `docs/adrs/INDEX.md` by hand: resolve
+   the rest, then run `python3 scripts/adr_index.py --write`. Never merge
+   red, and never merge outside the queue.
 
 Format: `type(scope)!: summary`. Types: `feat`, `fix`, `perf`, `refactor`,
 `docs`, `test`, `build`, `ci`, `chore`, `style`, `revert`. Write the summary
