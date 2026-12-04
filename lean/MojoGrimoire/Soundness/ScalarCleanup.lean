@@ -74,15 +74,23 @@ theorem cleanupEach (prog : Program) (fuel : Nat) (env : Env) (entries : Env)
     apply (ih (fun b mem => included b (.tail _ mem)) state h.1).weaken
     exact fun _ _ next => ⟨next.1, h.2.trans next.2⟩
 
-/-- The actual function-exit cleanup of an arbitrary scalar frame is safe
-at every fuel and stack depth, and changes only the cells of its locals. -/
-theorem destroyOwnedScalar {vars env m} (frame : ScalarFrame m.store vars env)
+/-- The actual function-exit cleanup of locals that each hold a blank or a
+complete scalar is safe at every fuel and stack depth, and changes only
+the cells of those locals. -/
+theorem destroyOwnedBindings {env m} (bindings : CleanupBindings m.store env)
     (prog : Program) (fuel : Nat) :
     Executes (destroyOwned prog fuel env) m (fun _ store => Confined env env m.store store) := by
   cases fuel with
   | zero => exact Executes.out m _
   | succ n =>
     exact ((cleanupEach prog n env env.reverse (fun _ mem => List.mem_reverse.mp mem) m
-      frame.cleanupBindings).weaken (fun _ _ done => done.2)).nested 1
+      bindings).weaken (fun _ _ done => done.2)).nested 1
+
+/-- The actual function-exit cleanup of an arbitrary scalar frame is safe
+at every fuel and stack depth, and changes only the cells of its locals. -/
+theorem destroyOwnedScalar {vars env m} (frame : ScalarFrame m.store vars env)
+    (prog : Program) (fuel : Nat) :
+    Executes (destroyOwned prog fuel env) m (fun _ store => Confined env env m.store store) :=
+  destroyOwnedBindings frame.cleanupBindings prog fuel
 
 end MojoGrimoire.Soundness

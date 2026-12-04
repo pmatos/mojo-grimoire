@@ -94,7 +94,7 @@ theorem ScalarEvaluation.ofValue {prog live s env m e t} (agree : FrameAgrees pr
     cases typed with
     | int | bool | unary | binary => exact wrap.nested 1
     | var found scalar init =>
-      obtain ⟨b, v, name, slot, type⟩ := typedVariableSlot agree use found scalar init
+      obtain ⟨b, v, name, slot, type⟩ := typedVariableSlot agree use found scalar (init trivial)
       exact ⟨_, .loc slot type, ((readVariableRef name prog n m).bind (ReadOnly.pure (Operand.loc b.ref) m)).nested 1⟩
 
 end MojoGrimoire.Soundness

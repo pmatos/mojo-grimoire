@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Elaboration of scalar programs" =>
 
-:::moduleDocs (fingerprint := "119705674159136956")
+:::moduleDocs (fingerprint := "9327790311154140574")
 :::
 
 The destruction of values preserves a parameterless scalar function, and so a program of them, whose locals require no destruction.
@@ -31,17 +31,17 @@ operation has the original syntax. This also covers short-circuiting operations
 whose right operand might never run.
 :::
 
-:::readable MojoGrimoire.Soundness.printOps_scalar MojoGrimoire.Soundness.split_no_owned MojoGrimoire.Soundness.assign_scalar MojoGrimoire.Soundness.elabStmt_scalar MojoGrimoire.Soundness.elabBlock_scalar (fingerprint := "14449617964721238731")
+:::readable MojoGrimoire.Soundness.printOps_scalar MojoGrimoire.Soundness.split_no_owned MojoGrimoire.Soundness.assign_scalar MojoGrimoire.Soundness.elabReturn_scalar MojoGrimoire.Soundness.elabStmt_scalar MojoGrimoire.Soundness.elabBlock_scalar (fingerprint := "682943976009264797")
 When the context owns no slots, the destruction pass preserves every scalar
 statement. It keeps print arguments in order, has nothing to destroy
-before an assignment, and leaves a call with no arguments as it is. The result extends to whole blocks as declarations
+before an assignment, leaves a call with no arguments as it is, and keeps the value of a `return`: a variable moved out, or an operation that keeps no owned slot alive. The result extends to whole blocks as declarations
 change which variables the remaining statements can see.
 :::
 
 :::readable MojoGrimoire.Soundness.elabFun_scalar MojoGrimoire.Soundness.elabProgram_scalar (fingerprint := "2342453701873528428")
 A parameterless function with a scalar body whose declarations contribute
 no destructor-owned slots makes explicit to exactly itself, whatever its
-name. A program of such functions makes explicit to exactly its original
+name and result. A program of such functions makes explicit to exactly its original
 program. This conclusion covers every declaration order. The slot condition matters for hand-built core terms
 because Mojo's reserved temporary names can designate owned slots
 even at scalar type.

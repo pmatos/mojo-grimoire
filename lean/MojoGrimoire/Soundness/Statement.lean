@@ -47,10 +47,13 @@ def scalarExpr : Expr → Bool
 mutual
 /-- The statements in the scalar fragment. Declarations may start empty,
 blocks have lexical scope, and loops can take arbitrarily many steps. A
-statement may call a function with no arguments, recursively too. -/
+statement may call a function with no arguments, recursively too, and may
+return, with or without a value. -/
 def scalarStmt : Stmt → Bool
   | .pass => true
   | .expr (.call _ []) => true
+  | .ret none => true
+  | .ret (some e) => scalarExpr e
   | .decl _ t init => (t == .int || t == .bool) && init.all scalarExpr
   | .assign (.var _) e => scalarExpr e
   | .print args => args.all scalarExpr
@@ -70,10 +73,11 @@ def ScalarMain (prog : Program) : Prop :=
   prog.structs = [] ∧ ∃ body, prog.funs = [⟨"main", [], .noneType, body, none⟩] ∧
     scalarBlock body = true
 
-/-- A parameterless function returning `None`, with no origin, built only
-from the scalar grammar. -/
+/-- A parameterless function returning `None`, an `Int` or a `Bool`, with
+no origin, built only from the scalar grammar. -/
 def scalarFun (fd : FunDecl) : Bool :=
-  fd.params.isEmpty && fd.result == .noneType && fd.origin.isNone && scalarBlock fd.body
+  fd.params.isEmpty && (fd.result == .noneType || fd.result == .int || fd.result == .bool) &&
+    fd.origin.isNone && scalarBlock fd.body
 
 /-- A program with no structs whose functions are all scalar functions,
 under any names and in any number. Acceptance requires one of them to be
@@ -81,11 +85,12 @@ under any names and in any number. Acceptance requires one of them to be
 def ScalarFunctions (prog : Program) : Prop :=
   prog.structs = [] ∧ ∀ fd ∈ prog.funs, scalarFun fd = true
 
-/-- A scalar function takes no parameters and has a body in the scalar grammar. -/
+/-- A scalar function takes no parameters, returns no reference and has a
+body in the scalar grammar. -/
 theorem scalarFun_parts {fd : FunDecl} (h : scalarFun fd = true) :
-    fd.params = [] ∧ scalarBlock fd.body = true := by
-  simp only [scalarFun, Bool.and_eq_true, List.isEmpty_iff] at h
-  exact ⟨h.1.1.1, h.2⟩
+    fd.params = [] ∧ fd.origin = none ∧ scalarBlock fd.body = true := by
+  simp only [scalarFun, Bool.and_eq_true, List.isEmpty_iff, Option.isNone_iff_eq_none] at h
+  exact ⟨h.1.1.1, h.1.2, h.2⟩
 
 /-- A single scalar main is one program of scalar functions. -/
 theorem ScalarMain.functions {prog : Program} (h : ScalarMain prog) : ScalarFunctions prog := by

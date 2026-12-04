@@ -7,10 +7,14 @@ open MojoSpecSite
 
 #doc (Manual) "Validity of scalar variable reads" =>
 
-:::moduleDocs (fingerprint := "5022811446014139440")
+:::moduleDocs (fingerprint := "8747544658196529498")
 :::
 
 On a reachable path, reading an owned integer or Boolean variable requires its entire value to be definitely initialized. The same initialization requirement applies when the expression yields a copy or a reference.
+
+:::readable MojoGrimoire.Soundness.Strict MojoGrimoire.Soundness.ScalarMode (fingerprint := "16404135420553853325")
+Ownership is validated at a point that is reachable, in the flow phase. Elsewhere, in unreachable code or in the type phase, validation checks only names and types. The scalar results hold in both phases, as long as validation is not asked to run every check everywhere.
+:::
 
 :::readable MojoGrimoire.Soundness.ScalarCheck.indicesOf_var MojoGrimoire.Soundness.ScalarCheck.lookup_found MojoGrimoire.Soundness.ScalarCheck.typeOf_var (fingerprint := "6134703406487713033")
 A variable name denotes its innermost matching binding. Its place has the type declared by that binding. Resolving a plain name preserves the validation state and introduces no subscript to validate.
@@ -38,4 +42,8 @@ A valid use of an owned integer or Boolean variable on a reachable path has the 
 
 :::readable MojoGrimoire.Soundness.evalCheckedVariable (fingerprint := "15482209415407310613")
 When the store agrees with the bindings of a live frame of owned scalars, evaluating a valid variable read returns a value of its declared type or exhausts a step or depth budget. A successful read preserves the execution state.
+:::
+
+:::readable MojoGrimoire.Soundness.ScalarCheck.flowCheckAt_loose MojoGrimoire.Soundness.ScalarCheck.readPlace_loose MojoGrimoire.Soundness.checkedVariableAs (fingerprint := "3275158701931144431")
+Where ownership is not validated, the checks of ownership are skipped, and reading an owned scalar variable succeeds whatever its initialization, changing nothing. A valid use of an owned scalar variable therefore has its declared type and preserves the validation state in either phase of validation, whether or not it is reachable; where ownership is validated, the variable is initialized.
 :::

@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Calls and the cells of the caller" =>
 
-:::moduleDocs (fingerprint := "2025533954238605276")
+:::moduleDocs (fingerprint := "16148203045970881910")
 :::
 
 A function body starts with no variables, so the only cells it may change are the ones it allocates. The cells of its caller keep their contents across the call.
@@ -24,6 +24,6 @@ A run that changes nothing is confined, and so is one that only extends the stor
 Declaring a variable in a cell just past the end of the store is confined, and so is writing the cell of one of the variables.
 :::
 
-:::readable MojoGrimoire.Soundness.SafeCalls MojoGrimoire.Soundness.SafeCalls.mono (fingerprint := "12777696722458910874")
-Every function of a program is safe to call below some fuel when, at each smaller fuel and from any store, its body run from no variables gives back nothing and extends the store, or runs out of fuel or stack. Safety below some fuel gives safety below any smaller fuel.
+:::readable MojoGrimoire.Soundness.Returns MojoGrimoire.Soundness.SafeCalls MojoGrimoire.Soundness.SafeCalls.mono (fingerprint := "13601725542279242212")
+Every function of a program is safe to call below some fuel when, at each smaller fuel and from any store, its body run from no variables gives back a value of its result type, `None` for the type `None` and a complete scalar for a scalar type, and extends the store, or runs out of fuel or stack. Safety below some fuel gives safety below any smaller fuel.
 :::
