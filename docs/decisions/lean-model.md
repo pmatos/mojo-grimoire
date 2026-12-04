@@ -129,17 +129,18 @@ are about. The human ruled four of them on 2026-12-04 (#544):
   definition, which the check accepts. The check looks at the shape, so
   code that runs during the build could still add a `partial` one; review
   guards that, as it guards all such code;
-- direct use, outside a theorem, of `runST`, `runEST`, the token type
-  `Void` or `Void.nonemptyType`, `Void.mk`, anything of `ST.Out` and
-  `EST.Out`, and the primitives of `ST.Prim`. For code that uses one state
-  token twice, the kernel takes two reads of a reference to give the same
-  value, while the program reads twice and can see a change. Code that
-  passes a token by hand names the token's type or the result that carries
-  it. Direct use of a private declaration of Lean or of a dependency that
-  itself uses one of these is rejected too, since one of them hands its
-  caller's code to `runST`. A safe public wrapper that did the same would
-  need a new rule; none exists in Lean 4.36. A theorem is never compiled,
-  so it may unfold `ST`.
+- direct use of `runST`, `runEST`, the token type `Void` or
+  `Void.nonemptyType`, `Void.mk`, anything of `ST.Out` and `EST.Out`, and the
+  primitives of `ST.Prim`. For code that uses one state token twice, the
+  kernel takes two reads of a reference to give the same value, while the
+  program reads twice and can see a change. Code that passes a token by hand
+  names the token's type or the result that carries it, in its own binders or
+  in a proof from which `Classical.choose` draws it, so theorems follow this
+  rule too. Direct use of a private declaration of Lean or of a dependency
+  that itself uses one of these is rejected too, since one of them hands its
+  caller's code to `runST`. A safe public wrapper that did the same would need
+  a new rule; none exists in Lean 4.36. A proof that unfolds `ST` is rejected;
+  none exists in `lean/`.
 
 Rejected: allowing native evaluation when the check reruns the term and gets
 `true`. The rerun runs the same compiled code, so it confirms any mismatch.

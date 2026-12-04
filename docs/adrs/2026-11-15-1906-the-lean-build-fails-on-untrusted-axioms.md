@@ -12,8 +12,8 @@ Tier: direction; area: lean-model
     `Quot.sound`, so a proof by native evaluation fails too;
   - is `unsafe` or `partial`, or an `_unsafe_rec` that is not `partial`;
   - has an `implemented_by`, an `extern` or an `init` attribute;
-  - is no theorem and uses directly the state token of `ST` or its
-    primitives, or a private declaration of Lean or a dependency that does.
+  - uses directly the state token of `ST` or its primitives, or a private
+    declaration of Lean or a dependency that does.
 
   The human ruled the bans on native evaluation, `init`, `_unsafe_rec`
   and the state token on 2026-12-04 (#544). One exception (the human,

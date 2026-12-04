@@ -30,17 +30,18 @@ under the root of the module that runs it, or of that module itself:
   from `f._unsafe_rec` whenever one exists, and makes its own only as a
   `partial` definition, for any recursion (#544). The check looks at the
   shape, not at who made it;
-* is not a theorem, and uses directly `runST`, `runEST`, the token type
-  `Void` (or `Void.nonemptyType`, which defines it), `Void.mk`, anything of
-  `ST.Out` or `EST.Out`, or a primitive of `ST.Prim`. For code that uses one
-  state token twice, the kernel takes two reads of a reference to give the
-  same value, while the program reads twice and can see a change, so a
-  proof about it need not hold. Code that passes a token by hand names the
-  token's type or the result that carries it (#544). A theorem is never
-  compiled, so it may unfold `ST`;
-* is not a theorem, and uses directly a private declaration of Lean or of a
-  dependency that itself uses one of those: only `import all` reaches it,
-  and one of them hands its caller's code to `runST` (#544).
+* uses directly `runST`, `runEST`, the token type `Void` (or
+  `Void.nonemptyType`, which defines it), `Void.mk`, anything of `ST.Out` or
+  `EST.Out`, or a primitive of `ST.Prim`. For code that uses one state token
+  twice, the kernel takes two reads of a reference to give the same value,
+  while the program reads twice and can see a change, so a proof about it
+  need not hold (#544). Code that passes a token by hand must name the
+  token's type somewhere: in its own binders, or in a proof from which
+  `Classical.choose` draws it. So theorems follow this rule too, and a proof
+  that unfolds `ST` is rejected;
+* uses directly a private declaration of Lean or of a dependency that
+  itself uses one of those: only `import all` reaches it, and one of them
+  hands its caller's code to `runST` (#544).
 
 There is one exception to the bans on `unsafe` and `implemented_by`. For every
 inductive type `T` except one of exactly one constructor, Lean 4.36 generates
@@ -187,7 +188,8 @@ def isGeneratedCtorIdx (env : Environment) (t : Name) : MetaM Bool := do
 used twice, which compiled code and the kernel see differently (#544): the
 primitives of `ST`, the two ways to run it, the token's type under either of
 its names, and the results that carry it, with their fields. Code that
-passes a token by hand must name one of them. -/
+passes a token by hand must name one of them, or draw it from a proof that
+does. -/
 def tokenEscape (c : Name) : Bool :=
   [``runST, ``runEST, ``Void, ``Void.mk, ``Void.nonemptyType].contains c ||
     [`ST.Prim, `ST.Out, `EST.Out].any (·.isPrefixOf c)
@@ -232,13 +234,12 @@ def untrusted (env : Environment) (n : Name) (info : ConstantInfo) :
   -- its own only as a `partial` definition.
   if n matches .str _ "_unsafe_rec" && !(info matches .defnInfo { safety := .partial, .. }) then
     return some "is an _unsafe_rec that Lean did not make"
-  -- A theorem is never compiled, so it may unfold `ST` to prove facts about it.
-  unless info.isTheorem do
-    let used := info.getUsedConstantsAsSet.toList
-    let escapes := used.filter tokenEscape
-    unless escapes.isEmpty do return some s!"uses {escapes}"
-    let privates := used.filter (privateEscape env)
-    unless privates.isEmpty do return some s!"uses the private {privates}"
+  -- Theorems too: `Classical.choose` can draw the token's type out of a proof.
+  let used := info.getUsedConstantsAsSet.toList
+  let escapes := used.filter tokenEscape
+  unless escapes.isEmpty do return some s!"uses {escapes}"
+  let privates := used.filter (privateEscape env)
+  unless privates.isEmpty do return some s!"uses the private {privates}"
   let bad := (← liftCoreM (collectAxioms n)).filter (!standardAxioms.contains ·)
   if bad.isEmpty then return none
   return some s!"depends on the axioms {bad.toList}"

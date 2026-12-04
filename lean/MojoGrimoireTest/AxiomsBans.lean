@@ -90,15 +90,15 @@ run_cmd
 /-!
 IO code that passes the world token by hand can use it twice; it must name
 the token's type, under either name, or the result that carries it. Plain
-`do` code names none of them. A theorem may unfold `ST`, since it is never
-compiled.
+`do` code names none of them. A theorem that unfolds `ST` is rejected too,
+since `Classical.choose` could draw the token's type out of its proof.
 -/
 
 /--
 info: reuseIO: uses [ST.Out.mk, Void, ST.Out]
 viaVal: uses [ST.Out.val, Void.nonemptyType]
 okIO: trusted
-unfoldsST: trusted
+unfoldsST: uses [ST.Out.mk, ST.Out.val, Void, ST.Out, ST.Out.state]
 -/
 #guard_msgs in
 run_cmd
