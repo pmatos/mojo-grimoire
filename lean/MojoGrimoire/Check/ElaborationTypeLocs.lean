@@ -26,59 +26,33 @@ theorem Agrees.bind {α β : Type} {act : CheckM α} {cont : α → CheckM β} {
   obtain ⟨b,ks,ko⟩ := k a
   exact ⟨b,by rw [bind_value hs]; exact ks,by rw [bind_value ho]; exact ko⟩
 
-/-- The innermost binding of a name has the same key in aligned lists. -/
-theorem Aligned.find_key {a b : List VarState} (h : Aligned a b) (x : Name) :
-    (a.find? (·.name == x)).map bindingKey = (b.find? (·.name == x)).map bindingKey := by
-  induction a generalizing b with
-  | nil => cases b with
-    | nil => rfl
-    | cons _ _ => cases h
-  | cons u us ih =>
-    cases b with
-    | nil => cases h
-    | cons w ws =>
-      simp only [Aligned,List.map_cons,List.cons.injEq] at h
-      obtain ⟨head,tail⟩ := h
-      have name : u.name = w.name := congrArg Prod.fst head
-      by_cases hit : u.name = x
-      · simp [hit,← name,head]
-      · simp [hit,← name]; exact ih tail
-
-theorem Same.found {s out : State} (frame : Same s out) (x : Name) {β : Type} (f : VarState → β)
-    (keyed : ∀ v w, bindingKey v = bindingKey w → f v = f w) :
-    (s.vars.find? (·.name == x)).map f = (out.vars.find? (·.name == x)).map f := by
-  have keys := frame.1.find_key x
-  cases hs : s.vars.find? (·.name == x) <;> cases ho : out.vars.find? (·.name == x) <;>
-    simp only [hs,ho,Option.map_none,Option.map_some,reduceCtorEq,Option.some.injEq] at keys ⊢
-  exact keyed _ _ keys
-
-theorem Same.any {s out : State} (frame : Same s out) (x : Name) (f : VarState → Bool)
-    (keyed : ∀ v w, bindingKey v = bindingKey w → f v = f w) :
-    (s.vars.find? (·.name == x)).any f = (out.vars.find? (·.name == x)).any f := by
-  have h := frame.found x f keyed
-  cases hs : s.vars.find? (·.name == x) <;> cases ho : out.vars.find? (·.name == x) <;>
-    simp_all
-
-theorem key_access {v w : VarState} (same : bindingKey v = bindingKey w) : v.access = w.access := by
-  simp only [bindingKey,Prod.mk.injEq] at same; exact same.2.2
+/-- The innermost binding of a name has the same access mode in two states
+of the same shape, or is missing in both. -/
+theorem Same.access {s out : State} (frame : Same s out) (x : Name) :
+    (visible x s).map (·.access) = (visible x out).map (·.access) := by
+  cases h : visible x s with
+  | none =>
+    cases g : visible x out with
+    | none => rfl
+    | some w =>
+      obtain ⟨u,found,_,_⟩ := frame.bwd _ w g
+      rw [h] at found; cases found
+  | some v =>
+    obtain ⟨w,look,_,access⟩ := frame.fwd _ v h
+    rw [look]; simp [access]
 
 theorem placeMutable_agrees {s out : State} (frame : Same s out) (p : Place) :
     Agrees (placeMutable p) s out := by
   refine ⟨_,rfl,?_⟩
   change Except.ok ((out.vars.find? _).any _,out) = Except.ok ((s.vars.find? _).any _,out)
-  rw [frame.any _ _ (fun v w same => by rw [key_access same])]
+  have h := frame.access (splitPlace p).1
+  unfold visible at h
+  cases hs : s.vars.find? (·.name == (splitPlace p).1) <;>
+    cases ho : out.vars.find? (·.name == (splitPlace p).1) <;> simp_all
 
 theorem passedMutable_agrees {s out : State} (frame : Same s out) (p : Place) :
     Agrees (passedMutable p) s out :=
   (placeMutable_agrees frame p).bind fun _ => Agrees.ret _ s out
-
-theorem findVar_some {s out : State} (frame : Same s out) (x : Name) :
-    ((findVar x).run s = .ok (s.vars.find? (·.name == x),s)) ∧
-    ((findVar x).run out = .ok (out.vars.find? (·.name == x),out)) ∧
-    (s.vars.find? (·.name == x)).isSome = (out.vars.find? (·.name == x)).isSome := by
-  refine ⟨rfl,rfl,?_⟩
-  have h := frame.any x (fun _ => true) (fun _ _ _ => rfl)
-  cases hs : s.vars.find? (·.name == x) <;> cases ho : out.vars.find? (·.name == x) <;> simp_all
 
 /-- A typed probe of a place that turns a failure into `none`. -/
 theorem probe_agrees {s out : State} (frame : Same s out) (p : Program) (q : Place) {β : Type}
@@ -116,9 +90,10 @@ theorem hidden_agrees {s out : State} (frame : Same s out) (x : Name) {β : Type
     (cont : Option VarState → CheckM β) (k : ∀ v w : Option VarState, v.isSome = w.isSome →
       ∃ r, (cont v).run s = .ok (r,s) ∧ (cont w).run out = .ok (r,out)) :
     Agrees (findVar x >>= cont) s out := by
-  obtain ⟨hs,ho,same⟩ := findVar_some frame x
+  have same : (s.vars.find? (·.name == x)).isSome = (out.vars.find? (·.name == x)).isSome := by
+    simpa [visible] using congrArg Option.isSome (frame.access x)
   obtain ⟨r,ks,ko⟩ := k _ _ same
-  exact ⟨r,by rw [bind_value hs]; exact ks,by rw [bind_value ho]; exact ko⟩
+  exact ⟨r,ks,ko⟩
 
 mutual
 theorem lateCall_agrees {s out : State} (frame : Same s out) (p : Program) :
@@ -256,11 +231,8 @@ end
 theorem locOf_agrees {s out : State} (frame : Same s out) (p : Program) (e : Expr) :
     Agrees (locOf p e) s out := by
   obtain ⟨r,hs,ho⟩ := locOfAs_agrees frame p s.strictOrigins e
-  have getS : (get : CheckM State).run s = .ok (s,s) := rfl
   have getO : (get : CheckM State).run out = .ok (out,out) := rfl
-  refine ⟨r,?_,?_⟩
-  · show (get >>= fun st => locOfAs p st.strictOrigins e).run s = _
-    rw [bind_value getS]; exact hs
+  refine ⟨r,hs,?_⟩
   · show (get >>= fun st => locOfAs p st.strictOrigins e).run out = _
     have strict : out.strictOrigins = s.strictOrigins := by rw [frame.2]
     rw [bind_value getO,strict]; exact ho

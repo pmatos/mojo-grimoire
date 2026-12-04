@@ -7,14 +7,14 @@ open MojoSpecSite
 
 #doc (Manual) "Destructions before a call" =>
 
-:::moduleDocs (fingerprint := "3545415234515636774")
+:::moduleDocs (fingerprint := "3374187227891118146")
 :::
 
 :::readable MojoGrimoire.Check.TypeCleanup.Readable MojoGrimoire.Check.TypeCleanup.Readable.extends MojoGrimoire.Check.TypeCleanup.readable_reads (fingerprint := "15414804405472066029")
 A place is readable when it is typed, its variable is visible and so are the origins of a reference variable. Readability survives any change that keeps the visible declarations. A readable place reads, in a quiet state, without changing anything.
 :::
 
-:::readable MojoGrimoire.Check.TypeCleanup.Borrows MojoGrimoire.Check.TypeCleanup.Borrows.located MojoGrimoire.Check.TypeCleanup.Borrows.same MojoGrimoire.Check.TypeCleanup.apart_none (fingerprint := "10952591492707037565")
+:::readable MojoGrimoire.Check.TypeCleanup.Borrows MojoGrimoire.Check.TypeCleanup.Borrows.same MojoGrimoire.Check.TypeCleanup.apart_none (fingerprint := "9148323334631577141")
 An argument is borrowed safely across a set of replaced places when it is readable and none of its possible places overlaps a replaced one. A named place gives its possible places, a temporary cell gives none, and any other argument gives the locations it reports. Those are the same in every state of the same shape, so safe borrowing survives any change of the same shape. A list of places that overlaps no replaced one has no overlapping member.
 :::
 

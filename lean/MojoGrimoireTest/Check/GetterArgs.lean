@@ -14,20 +14,11 @@ namespace MojoGrimoireTest.Check.GetterArgs
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Elab MojoGrimoire.Parse
 
-/-- The source passes `checkSource` and its elaboration passes
-`checkElaborated`. -/
-private def rechecks (src : String) : Bool :=
-  match parseSubset src with
-  | .error _ => false
-  | .ok p => match SourceProgram.ofCore? p with
-    | none => false
-    | some s => (checkSource s).toOption.any fun ir => (checkElaborated ir).isOk
-
 /-- The arguments of a subscript whose index is a call, or a method call,
 with releases around it. -/
 private def wrappedIndex : List Expr → Bool
-  | [_, .withDrops (.call ..) pre early post] | [_, .withDrops (.method ..) pre early post] =>
-    !(pre ++ early ++ post).isEmpty
+  | [_, .withDrops c pre early post] =>
+    (c matches .call .. | .method ..) && !(pre ++ early ++ post).isEmpty
   | _ => false
 
 mutual
@@ -45,14 +36,20 @@ private def anyWrapped : List Expr → Bool
   | e :: es => holdsWrapped e || anyWrapped es
 end
 
-/-- The elaborated body of the function `f` holds such a subscript. -/
-private def wrapsIndex (f : Name) (src : String) : Bool :=
+/-- The source passes `checkSource`, the body of the function `f` in its
+elaboration holds such a subscript, and the elaboration passes
+`checkElaborated`. -/
+private def rechecks (f : Name) (src : String) : Bool :=
   match parseSubset src with
   | .error _ => false
-  | .ok p => ((elabProgram p).funs.find? (·.name == f)).any fun fd => fd.body.any fun
-    | .print es => anyWrapped es
-    | .decl _ _ (some e) | .ifElse e _ _ | .ret (some e) => holdsWrapped e
-    | _ => false
+  | .ok p => match SourceProgram.ofCore? p with
+    | none => false
+    | some s => (checkSource s).toOption.any fun ir =>
+      (ir.core.funs.find? (·.name == f)).any (fun fd => fd.body.any fun
+        | .print es => anyWrapped es
+        | .decl _ _ (some e) | .ifElse e _ _ | .ret (some e) => holdsWrapped e
+        | _ => false) &&
+      (checkElaborated ir).isOk
 
 private def header : String :=
   "@fieldwise_init\nstruct Key(Movable):\n    var v: Int\n\n" ++
@@ -92,12 +89,12 @@ private def returned : String :=
   header ++ "def g(c: C, var r: Res) -> Int:\n    var k = Key(2)\n    return c[pick(k, r)]\n\n" ++
   "def main():\n    var c = C(1)\n    print(g(c, Res(3)))\n"
 
-#guard wrapsIndex "main" printed && rechecks printed
-#guard wrapsIndex "main" declared && rechecks declared
-#guard wrapsIndex "main" summed && rechecks summed
-#guard wrapsIndex "main" tested && rechecks tested
-#guard wrapsIndex "main" temporary && rechecks temporary
-#guard wrapsIndex "main" method && rechecks method
-#guard wrapsIndex "g" returned && rechecks returned
+#guard rechecks "main" printed
+#guard rechecks "main" declared
+#guard rechecks "main" summed
+#guard rechecks "main" tested
+#guard rechecks "main" temporary
+#guard rechecks "main" method
+#guard rechecks "g" returned
 
 end MojoGrimoireTest.Check.GetterArgs

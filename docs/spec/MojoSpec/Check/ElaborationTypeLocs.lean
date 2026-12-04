@@ -7,19 +7,15 @@ open MojoSpecSite
 
 #doc (Manual) "Located operands in states of the same shape" =>
 
-:::moduleDocs (fingerprint := "10833850172901742577")
+:::moduleDocs (fingerprint := "4264395747925585296")
 :::
 
 :::readable MojoGrimoire.Check.TypeCleanup.Agrees MojoGrimoire.Check.TypeCleanup.Agrees.ret MojoGrimoire.Check.TypeCleanup.Agrees.bind (fingerprint := "13630290736029108597")
 An action agrees in two states when it succeeds in both, leaves each unchanged, and gives the same value in both. A value given at once agrees, and so does a sequence of actions that each agree.
 :::
 
-:::readable MojoGrimoire.Check.TypeCleanup.Aligned.find_key MojoGrimoire.Check.TypeCleanup.Same.found MojoGrimoire.Check.TypeCleanup.Same.any MojoGrimoire.Check.TypeCleanup.key_access (fingerprint := "1329443925177427676")
-In two lists of bindings with the same names, declared types and access modes, position by position, the innermost binding of a name has the same name, type and mode in both. So in two states of the same shape, anything found from that binding's name, type and mode is the same, such as whether it may be changed through.
-:::
-
-:::readable MojoGrimoire.Check.TypeCleanup.placeMutable_agrees MojoGrimoire.Check.TypeCleanup.passedMutable_agrees MojoGrimoire.Check.TypeCleanup.findVar_some MojoGrimoire.Check.TypeCleanup.hidden_agrees (fingerprint := "17846973872456822019")
-Whether a place may be changed through, and whether it passes on a mutable reference, agree in two states of the same shape. A variable that hides a name is found in one exactly when it is found in the other, so a choice made on it agrees when each branch does.
+:::readable MojoGrimoire.Check.TypeCleanup.Same.access MojoGrimoire.Check.TypeCleanup.placeMutable_agrees MojoGrimoire.Check.TypeCleanup.passedMutable_agrees MojoGrimoire.Check.TypeCleanup.hidden_agrees (fingerprint := "14940051328472366241")
+In two states of the same shape, the innermost binding of a name has the same access mode in both, or is missing in both. So whether a place may be changed through, and whether it passes on a mutable reference, agree in the two states. A variable that hides a name is found in one exactly when it is found in the other, so a choice made on it agrees when each branch does.
 :::
 
 :::readable MojoGrimoire.Check.TypeCleanup.probe_agrees (fingerprint := "8634273751091784741")

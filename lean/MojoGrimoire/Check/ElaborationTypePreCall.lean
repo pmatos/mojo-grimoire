@@ -56,17 +56,6 @@ def Borrows (p : Program) (s : State) (R : List Place) : Expr → Prop
   | e => ∃ ls, (locsOf p e).run s = .ok (ls,s) ∧
       (∀ l ∈ ls, Readable p s l) ∧ ∀ l ∈ ls, ∀ r ∈ R, overlaps l r = false
 
-theorem Borrows.located {p : Program} {s out : State} {R : List Place} {e : Expr} (frame : Same s out)
-    (h : ∃ ls, (locsOf p e).run s = .ok (ls,s) ∧
-      (∀ l ∈ ls, Readable p s l) ∧ ∀ l ∈ ls, ∀ r ∈ R, overlaps l r = false) :
-    ∃ ls, (locsOf p e).run out = .ok (ls,out) ∧
-      (∀ l ∈ ls, Readable p out l) ∧ ∀ l ∈ ls, ∀ r ∈ R, overlaps l r = false := by
-  obtain ⟨ls,located,ready,apart⟩ := h
-  obtain ⟨r,hs,ho⟩ := locsOf_agrees frame p e
-  rw [located] at hs
-  cases hs
-  exact ⟨ls,ho,fun l mem => (ready l mem).extends frame.fwd,apart⟩
-
 theorem Borrows.same {p : Program} {s out : State} {R : List Place} {e : Expr} (h : Borrows p s R e)
     (frame : Same s out) : Borrows p out R e := by
   match e, h with
@@ -74,7 +63,11 @@ theorem Borrows.same {p : Program} {s out : State} {R : List Place} {e : Expr} (
   | .temp x _, ready => exact ready.extends frame.fwd
   | .int _, h | .bool _, h | .str _, h | .transfer _, h | .copy _, h | .call .., h | .method .., h
     | .unary .., h | .binary .., h | .list .., h | .listInit .., h | .withDrops .., h =>
-    exact Borrows.located frame h
+    obtain ⟨ls,located,ready,apart⟩ := h
+    obtain ⟨r,hs,ho⟩ := locsOf_agrees frame p _
+    rw [located] at hs
+    cases hs
+    exact ⟨ls,ho,fun l mem => (ready l mem).extends frame.fwd,apart⟩
 
 theorem apart_none (R ls : List Place) (apart : ∀ l ∈ ls, ∀ r ∈ R, overlaps l r = false) :
     ls.find? (fun l => R.any (overlaps l)) = none := by
