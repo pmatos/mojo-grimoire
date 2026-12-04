@@ -1,7 +1,8 @@
 import MojoGrimoire.Soundness.Statement
 
 /-!
-Elaboration preserves a scalar main whose locals require no destruction.
+Elaboration preserves a parameterless scalar function, and so a program of
+them, whose locals require no destruction.
 Scalar expressions make no calls with temporary origins. Arithmetic,
 comparisons and short-circuiting keep their operands when the function
 owns no slots to destroy. Both passes preserve branches and loop bodies.
@@ -180,28 +181,35 @@ theorem elabBlock_scalar (ctx : Ctx) (owned : ctx.owned = []) (body : List Stmt)
 termination_by structural body
 end
 
-/-- A scalar main body without destructor-owned slots elaborates to itself.
-Scalar locals parsed from source satisfy the slot condition; names beginning
-with a percent sign are reserved for the elaborator's hidden temporaries. -/
-theorem elabFun_scalar (prog : Program) (body : List Stmt) (h : scalarBlock body = true)
-    (slots : declaredBlock body = []) :
-    elabFun prog ⟨"main", [], .noneType, body, none⟩ = ⟨"main", [], .noneType, body, none⟩ := by
+/-- A parameterless function with a scalar body and no destructor-owned slots
+elaborates to itself, whatever its name, result and origin. Scalar locals
+parsed from source satisfy the slot condition; names beginning with a
+percent sign are reserved for the elaborator's hidden temporaries. -/
+theorem elabFun_scalar (prog : Program) (fd : FunDecl) (params : fd.params = [])
+    (h : scalarBlock fd.body = true) (slots : declaredBlock fd.body = []) : elabFun prog fd = fd := by
+  obtain ⟨name, ps, result, body, origin⟩ := fd
+  simp only at params h slots
+  subst ps
   simp [elabFun, tempBlock_scalar prog _ 0 body h, elabBody, ownedParams, paramSlots, slots,
     MojoGrimoire.Check.union, drops]
   exact elabBlock_scalar _ rfl body _ h
 
-/-- A scalar program with no destructor-owned locals is itself the result
-of elaboration. The program's declaration order is preserved for every
-representation of that order. -/
-theorem elabProgram_scalar (prog : Program) (h : ScalarMain prog)
+/-- A program of scalar functions with no destructor-owned locals is itself
+the result of elaboration. The program's declaration order is preserved
+for every representation of that order. -/
+theorem elabProgram_scalar (prog : Program) (h : ScalarFunctions prog)
     (slots : ∀ fd ∈ prog.funs, declaredBlock fd.body = []) : elabProgram prog = prog := by
-  obtain ⟨hs, body, hf, hb⟩ := h
-  have noSlots := slots ⟨"main", [], .noneType, body, none⟩ (by simp [hf])
+  obtain ⟨hs, funs⟩ := h
+  have same : prog.funs.map (elabFun prog) = prog.funs := by
+    conv => rhs; rw [← List.map_id prog.funs]
+    apply List.map_congr_left
+    intro fd mem
+    obtain ⟨params, body⟩ := scalarFun_parts (funs fd mem)
+    exact elabFun_scalar prog fd params body (slots fd mem)
   cases prog with
   | mk ss fs order =>
-    simp only at hs hf
+    simp only at hs same
     subst ss
-    subst fs
-    simp [elabProgram, elabFun_scalar _ body hb noSlots]
+    simp [elabProgram, same]
 
 end MojoGrimoire.Soundness
