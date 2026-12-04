@@ -26,6 +26,9 @@ import MojoGrimoire.Check.ElaborationTempPrefix
 import MojoGrimoire.Check.ElaborationReadableRoot
 import MojoGrimoire.Check.ElaborationRootCleanup
 import MojoGrimoire.Check.ElaborationOperationCleanup
+import MojoGrimoire.Check.ElaborationCallBorrow
+import MojoGrimoire.Check.ElaborationCallSlots
+import MojoGrimoire.Check.ElaborationNamedCalls
 import MojoGrimoire.Check.ElaborationRootOperand
 import MojoGrimoire.Check.ElaborationCopyBlock
 import MojoGrimoire.Check.ElaborationTempEnd

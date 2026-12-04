@@ -209,6 +209,12 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.ElaborationOperationCleanup "Destruction around ordinary operations" MojoSpec.Check.ElaborationOperationCleanup (level := 2)}
 
+{includeReadable "." MojoGrimoire.Check.ElaborationCallBorrow "Borrowed arguments at call entry" MojoSpec.Check.ElaborationCallBorrow (level := 2)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationCallSlots "Whole slots used by a call" MojoSpec.Check.ElaborationCallSlots (level := 2)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationNamedCalls "Free calls and methods on whole variables" MojoSpec.Check.ElaborationNamedCalls (level := 2)}
+
 {includeReadable "." MojoGrimoire.Check.ElaborationRootOperand "Last-use copies and unary operations" MojoSpec.Check.ElaborationRootOperand (level := 2)}
 
 {includeReadable "." MojoGrimoire.Check.ElaborationCopyBlock "Last use in a sequence of copies" MojoSpec.Check.ElaborationCopyBlock (level := 2)}
