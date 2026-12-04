@@ -1,3 +1,4 @@
+import MojoGrimoire.Soundness.RunMain
 import MojoGrimoire.Soundness.ScalarScope
 
 /-!
@@ -47,7 +48,7 @@ gives nothing back and extends the store, when every function is safe to
 call with less fuel. -/
 theorem evalCall_none {prog : Program} {f fd env m fuel}
     (noStruct : findStruct prog f = none) (callee : findCallee prog f = some fd)
-    (params : fd.params = []) (mem : fd ∈ prog.funs) (calls : SafeCalls prog (fuel + 1)) :
+    (params : fd.params = []) (mem : fd ∈ prog.funs) (calls : SafeCalls prog fuel) :
     Executes (evalCall prog fuel env (.call f []) [] [] [] true) m
       (fun r store => r = .value .none ∧ Extends m.store store) := by
   cases fuel with
@@ -62,31 +63,24 @@ theorem evalCall_none {prog : Program} {f fd env m fuel}
     rintro _ s1 ⟨rfl, e1⟩
     apply (dropAll_nil prog j env s1).bind
     intro _ s2 e2
-    cases j with
-    | zero => exact Executes.out _ _
-    | succ i =>
-      rw [callFun]
-      simp only [params, bindParams, pure_bind]
-      have body := calls fd mem i (by omega) s2
-      apply Executes.bind (q := fun r store => r = .value .none ∧ Extends m.store store)
-      · apply Executes.nested 1
-        apply body.bind
-        rintro r s3 ⟨rfl, e3⟩
-        simp only [bind_assoc]
-        apply (dropAll_nil prog (i + 1) env s3).bind
+    have start : s2.store = m.store := by rw [e2, e1, e0]
+    apply Executes.bind (q := fun r store => r = .value .none ∧ Extends m.store store)
+    · apply callFun_of_body (bound := fun env' store => env' = [] ∧ store = m.store)
+        (returned := fun r store => r = .value .none ∧ Extends m.store store) j
+      · rw [params]
+        exact Executes.pure ⟨rfl, start⟩
+      · rintro n _ s eq ⟨rfl, same⟩
+        exact (calls fd mem n (by omega) s).weaken fun _ _ ⟨r, grown⟩ => ⟨r, same ▸ grown⟩
+      · rintro n r s3 - ⟨rfl, e3⟩
+        apply (dropAll_nil prog j env s3).bind
         intro _ s4 e4
-        apply (destroy_none prog (i + 1) s4).bind
+        apply (destroy_none prog j s4).bind
         intro _ s5 e5
-        apply Executes.bind (q := fun _ store => store = s5.store)
-        · exact Executes.pure rfl
-        · intro _ s6 e6
-          refine Executes.pure ⟨rfl, ?_⟩
-          rw [e6, e5, e4, ← e0, ← e1, ← e2]
-          exact e3
-      · rintro r s3 ⟨rfl, e3⟩
-        apply (dropAll_nil prog (i + 1) env s3).bind
-        intro _ s4 e4
-        exact Executes.pure ⟨rfl, e4 ▸ e3⟩
+        exact Executes.pure ⟨rfl, by rw [e5, e4]; exact e3⟩
+    · rintro r s3 ⟨rfl, e3⟩
+      apply (dropAll_nil prog j env s3).bind
+      intro _ s4 e4
+      exact Executes.pure ⟨rfl, e4 ▸ e3⟩
 
 /-- A call statement keeps the variables and extends the store, when every
 function is safe to call with less fuel than the statement has. -/

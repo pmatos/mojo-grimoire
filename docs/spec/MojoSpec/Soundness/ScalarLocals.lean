@@ -21,5 +21,5 @@ An initializer is evaluated in the previous scope. Successful allocation extends
 :::
 
 :::readable MojoGrimoire.Soundness.assignVariable MojoGrimoire.Soundness.ScalarCell.nonempty MojoGrimoire.Soundness.lookup_mem MojoGrimoire.Soundness.execScalarAssign (fingerprint := "1432121956998548112")
-Assignment evaluates the right side, locates the target by name, stores the new value and destroys the old value if present. A nonempty scalar is complete even after conditional initialization. The resulting store agrees with the updated initialization facts. Only the cell of the target, one of the variables, changes.
+Assignment evaluates the right side, locates the target by name, stores the new value and destroys the old value if present. A nonempty scalar is complete even after conditional initialization. The resulting store agrees with the updated initialization facts. No cell outside those of the variables changes.
 :::

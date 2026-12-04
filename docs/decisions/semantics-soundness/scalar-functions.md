@@ -50,8 +50,8 @@ and a method name of a missing struct are rejected, so the interpreter's
 builtin arms are never reached.
 
 The general call lemma `callFun_of_body` covers any function, arguments,
-cleanup and start environment; `runMain_of_body` and `runMain_of_block`
-are its instances for `main`.
+cleanup and start environment. `runMain_of_body` is its instance for
+`main`, and `evalCall_none` its instance for a call statement.
 
 `return`, results, calls in expressions, parameters by convention,
 argument exclusivity and operand order remain in #33.

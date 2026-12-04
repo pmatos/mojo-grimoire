@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Executing a call statement" =>
 
-:::moduleDocs (fingerprint := "11743254993310825597")
+:::moduleDocs (fingerprint := "457748008525184941")
 :::
 
 A statement may call a function with no arguments. The call runs the body of the function with less fuel, and destroys the `None` it gives back.
@@ -16,7 +16,7 @@ A statement may call a function with no arguments. The call runs the body of the
 A call with no arguments evaluates and reads none, and destroys no places before or after it. Destroying `None` changes nothing.
 :::
 
-:::readable MojoGrimoire.Soundness.evalCall_none MojoGrimoire.Soundness.execCall (fingerprint := "4468734410209335950")
+:::readable MojoGrimoire.Soundness.evalCall_none MojoGrimoire.Soundness.execCall (fingerprint := "13226997350733476190")
 When every function is safe to call with less fuel, calling a function with no parameters and discarding what it gives back yields nothing, and extends the store. The statement keeps its variables.
 :::
 

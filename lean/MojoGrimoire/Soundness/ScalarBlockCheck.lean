@@ -56,7 +56,8 @@ theorem checkedBranchStmt {prog sig s s' c yes no} (phase : s.phase = .flow) (li
   exact .ofScope locals run writes live.symm one.phase
 
 mutual
-/-- Every checked scalar source statement runs at every budget in its frame. -/
+/-- Every checked scalar source statement runs in its frame at every budget
+at which every function is safe to call with less fuel. -/
 theorem checkedStmtRun (stmt : Stmt) {prog sig s s'} (fragment : ScalarFunctions prog)
     (phase : s.phase = .flow) (live : s.live = true)
     (locals : ScalarVars s.vars) (scalar : scalarStmt stmt = true) (source : stmt.IsSource)

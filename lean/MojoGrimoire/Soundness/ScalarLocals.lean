@@ -95,17 +95,8 @@ theorem ScalarCell.nonempty {v w} (cell : ScalarCell v w) (present : w.empty ≠
 /-- A variable that the environment finds is one of its bindings. -/
 theorem lookup_mem {env : Env} {x : Name} {b : Binding} (found : env.lookup x = some b) :
     (x, b) ∈ env := by
-  induction env with
-  | nil => simp at found
-  | cons head rest ih =>
-    obtain ⟨y, c⟩ := head
-    by_cases same : x = y
-    · subst same
-      simp only [List.lookup, beq_self_eq_true, Option.some.injEq] at found
-      subst found
-      exact .head _
-    · simp only [List.lookup, beq_eq_false_iff_ne.mpr same] at found
-      exact .tail _ (ih found)
+  obtain ⟨pre, post, eq, _⟩ := List.lookup_eq_some_iff.mp found
+  simp [eq]
 
 /-- Updating an existing owned scalar keeps the bindings and changes only
 the target's store cell and the corresponding checker variable. -/

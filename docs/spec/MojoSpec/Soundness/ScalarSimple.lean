@@ -11,7 +11,7 @@ open MojoSpecSite
 :::
 
 :::readable MojoGrimoire.Soundness.CheckedScalarStmt MojoGrimoire.Soundness.CheckedScalarStmt.ofScope (fingerprint := "3553294876142921247")
-A reachable, valid scalar statement can execute at any budget subject to resource exhaustion. Its resulting scope agrees with the declared bindings and possible assignments. Reachability and the phase of validation are preserved.
+When every function is safe to call with less fuel, a reachable, valid scalar statement can execute at any budget subject to resource exhaustion. Its resulting scope agrees with the declared bindings and possible assignments. Reachability and the phase of validation are preserved.
 :::
 
 :::readable MojoGrimoire.Soundness.checkedDeclStmt MojoGrimoire.Soundness.checkedAssignStmt (fingerprint := "7843767399853434873")

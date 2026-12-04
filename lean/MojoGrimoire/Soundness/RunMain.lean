@@ -117,17 +117,4 @@ theorem runMain_of_body {prog : Program} {fd : FunDecl}
     | returned => exact safe.elim
     | error err => cases err <;> first | trivial | exact safe.elim
 
-/-- A `main` whose body and final cleanup are safe from no variables and an
-empty store at every fuel is a case of `runMain_of_body`. -/
-theorem runMain_of_block {prog : Program} {fd : FunDecl}
-    (found : findFun prog "main" = some fd) (params : fd.params = [])
-    {post : Env → Array Value → Prop}
-    (block : ∀ n (m : Machine), m.store = #[] →
-      Executes (execBlock prog n fd.origin.isSome [] fd.body) m post)
-    (cleanup : ∀ n env (s : Machine), post env s.store →
-      Executes (destroyOwned prog n env) s (fun _ _ => True)) (fuel depth : Nat) :
-    Allowed (runMain prog fuel depth) :=
-  runMain_of_body found params (fun n m empty => runBody_of_block (done := fun _ => True) n
-    (fun k _ => block k m empty) (fun k env s _ ok => cleanup k env s ok)) fuel depth
-
 end MojoGrimoire.Soundness

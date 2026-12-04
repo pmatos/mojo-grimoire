@@ -25,5 +25,5 @@ When every function is safe to call with less fuel, execution of a statement or 
 :::
 
 :::readable MojoGrimoire.Soundness.RunsStmt.declare MojoGrimoire.Soundness.RunsStmt.assign MojoGrimoire.Soundness.RunsStmt.print (fingerprint := "1186471530055545805")
-A scalar declaration enters one fresh name. Assignment updates an existing cell. Printing values leaves the whole store intact.
+A scalar declaration enters one fresh name. Assignment updates an existing cell. Printing values leaves all local bindings intact.
 :::
