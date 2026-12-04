@@ -243,3 +243,10 @@ template.
 
 Rejected: immutable ADRs with `superseded by` chains, which in funk grew
 chains no one read.
+
+A page to which most PRs of an epic add a paragraph keeps one file per
+result under `docs/decisions/PAGE/`, and the page keeps an index, written
+by hand in reading order (ADR-2026-12-04-1122). The soundness page was the
+first (#525). The human ruled this on 2026-12-04, with the ADR. Rejected:
+an index generated from the files, which would order the results by file
+name.
