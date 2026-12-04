@@ -206,11 +206,11 @@ def sourceModules (dir : System.FilePath) : IO (Array Name) := do
   return mods
 
 /-- `#check_axioms R₁ R₂ …` checks every declaration of the module that runs
-it and of every imported module whose name starts with one of the roots `Rᵢ`,
-and fails with each one that is not trusted. It also fails when a module whose
-source is in the running module's library directory is not imported or not
-under a root, when no imported module is under a root, and when any text
-follows it. -/
+it and of every imported module whose name starts with one of the roots `Rᵢ`
+or with the root of the running module, and fails with each one that is not
+trusted. It also fails when a module whose source is in the running module's
+library directory is not imported or not under a root, when no imported
+module is under a root, and when any text follows it. -/
 syntax (name := checkAxioms) "#check_axioms " ident+ : command
 
 @[command_elab checkAxioms]
@@ -224,7 +224,7 @@ def elabCheckAxioms : CommandElab
     let mut checked : NameSet := {}
     for h : i in [0:env.header.moduleNames.size] do
       let mod := env.header.moduleNames[i]
-      unless roots.contains mod.getRoot do continue
+      unless roots.contains mod.getRoot || mod.getRoot == main.getRoot do continue
       checked := checked.insert mod.getRoot
       for n in env.header.moduleData[i]!.constNames do
         let some info := env.find? n | continue
