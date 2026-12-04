@@ -73,10 +73,16 @@ rather than a keyword, since Lean files it under no token. A takeover that
 stops the check from running is caught outside it:
 the check logs a line that starts with `#check_axioms passed:` when it
 passes, and `scripts/build-lean.sh` fails unless that line is in the log
-that Lake keeps for `MojoGrimoireCheck` alone, so text that another module
-prints does not count. Code written to log that line while
+that Lake keeps for `MojoGrimoireCheck` alone, so a message that another
+module logs does not count. Code written to log that line while
 `MojoGrimoireCheck.lean` is checked is not caught; review is the guard
 against it, as against any other code that runs during the build.
+
+The lakefile is trusted configuration, which review guards: the check
+defends against Lean source, not against a change to `lakefile.lean`
+(the human, 2026-12-04, #537). #548 lists the routes that a lakefile change
+opens, such as a new `require`, a moved build directory or native code
+linked into the executable.
 
 A proof by native evaluation (`native_decide`, `decide +native` or
 `bv_decide`) compiles a closed term `e : Bool`, runs it, and adds an axiom

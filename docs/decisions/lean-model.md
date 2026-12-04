@@ -110,13 +110,21 @@ libraries; when an imported module is under neither a checked root nor a
 dependency's (`Init`, `Std`, `Lean`, `Plausible`); and when a module of a
 library, as `MojoGrimoireCheckImports` lists them, is under no checked root.
 So a library or an executable whose sources lie outside `lean/` is not
-skipped. A new dependency's root joins the list only in a reviewed change. A macro, an
-elaborator or a keyword syntax for `#check_axioms` other than the check's
+skipped. A new dependency's root joins the list only in a reviewed change.
+A macro, an elaborator or a keyword syntax for `#check_axioms` other than the check's
 own fails it, since Lean would try it first; `scripts/build-lean.sh` fails
 unless Lake's log of the check's own module holds its success line, which
 catches any takeover that stops the check from running. Lake refuses to
 write `MojoGrimoireCheckImports` when an executable's root is not a
-library's module read from the same file, since nothing would check it. The human ruled both on 2026-12-04 (#537).
+library's module read from the same file, since nothing would check it.
+The script ends with `lake build --no-build`, which fails if building the
+check rebuilt anything. The human ruled both on 2026-12-04 (#537).
+
+The lakefile is trusted configuration, which review guards: the check
+defends against Lean source, not against a change to `lean/lakefile.lean`, a
+high-stakes path (the human, 2026-12-04, #537). #548 lists the routes that a
+lakefile change opens, such as a new `require`, a moved build directory or
+native code linked into the executable.
 
 Rejected: judging a module by where its `.olean` lies. A lakefile setting
 can move this package's `.olean` files among a dependency's.
