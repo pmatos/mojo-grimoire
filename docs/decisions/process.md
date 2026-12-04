@@ -86,26 +86,30 @@ would make the model depend on code and tests we may not reuse.
 ## How a change reaches main
 
 Every change reaches `main` as a squash-merged pull request
-(ADR-2026-11-15-1900). A repository ruleset, versioned in
-`.github/rulesets/main.json`, enforces this. It requires a pull request and
-linear history, blocks force pushes and deletion, and requires the
-`pre-commit` and `PR title` checks. Only the Mergify app may update `main`:
-it is the ruleset's one bypass actor, of its "Restrict updates" rule. So
-every PR merges through Mergify's serial queue (`.mergify.yml`), which merges
-`main` into it and waits for its checks before it merges it. The ruleset does
-not itself require a PR to be up to date. The human chose the serial queue
-on 2026-12-04 (#526) and applied the ruleset the same day.
+(ADR-2026-11-15-1900). Two rulesets, versioned in `.github/rulesets/`,
+enforce this. `main.json` requires a pull request, squash merges, linear
+history and the `pre-commit` and `PR title` checks, and blocks force pushes
+and deletion, for every actor, Mergify included. `main-updates.json` lets
+only the Mergify app move `main`. So every PR merges through Mergify's serial
+queue (`.mergify.yml`). Mergify queues each PR that is not a draft and not
+Dependabot's. The human ruled this on 2026-12-04 (#526).
+
+Rejected: one ruleset with Mergify as its bypass actor. A bypass skips every
+rule of its ruleset, so Mergify's merges would escape squash-only and linear
+history.
 
 1. Branch from an up-to-date `main`. Never commit on `main`.
 2. Write commit messages as Conventional Commits; the `commit-msg` hook checks.
-3. Open a PR whose title is a Conventional Commit header: squash merging makes
-   it the commit message on `main`. Body: what changed and why, `Closes #N`,
-   or `Part of #N` for a part that does not finish the issue.
-4. Queue the PR once it is ready: comment `@mergifyio queue` on it, or run
-   `mergify queue add <N>`. Mergify merges `main` into it, waits for its
-   checks on that head and squash-merges it. Its update is a commit on the
-   branch, so fetch before pushing to a queued PR. A push may take the PR out
-   of the queue, and then it is queued again.
+3. Open the PR as a draft (`gh pr create --draft`), with a title that is a
+   Conventional Commit header: squash merging makes it the commit message on
+   `main`. Body: what changed and why, `Closes #N`, or `Part of #N` for a
+   part that does not finish the issue.
+4. Once its review is done, mark it ready (`gh pr ready <N>`). Mergify then
+   queues it, merges `main` into it, waits for its checks on that head and
+   squash-merges it. Its update is a commit on the branch, so fetch before
+   pushing to a queued PR. A push may take the PR out of the queue; Mergify
+   queues it again. A Dependabot PR is queued by hand after review:
+   `mergify queue add <N>`.
 5. If Mergify reports a conflict, merge `main` into the PR by hand, then queue
    it again. `docs/adrs/INDEX.md` is generated: resolve every other conflict
    first, then run `python3 scripts/adr_index.py --write`. Never merge red,

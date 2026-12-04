@@ -8,9 +8,7 @@
       "exclude": []
     }
   },
-  "bypass_actors": [
-    { "actor_id": 10562, "actor_type": "Integration", "bypass_mode": "exempt" }
-  ],
+  "bypass_actors": [],
   "rules": [
     { "type": "deletion" },
     { "type": "non_fast_forward" },
@@ -38,7 +36,6 @@
           { "context": "PR title" }
         ]
       }
-    },
-    { "type": "update" }
+    }
   ]
 }
