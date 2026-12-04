@@ -18,8 +18,9 @@ Tier: direction; area: process
   and squash-merges it, so the rulesets need not require a PR to be up to
   date. The commit on `main` is `<PR title> (#N)`, and the branch is deleted.
 - Agents open PRs as drafts and mark them ready once reviewed. Mergify queues
-  every ready PR but Dependabot's, again after each push; an agent queues a
-  Dependabot PR by hand after review.
+  every ready PR that the owner, `pmatos`, opened, again after each push; an
+  agent queues any other PR, such as Dependabot's or a fork's, by hand after
+  review. A conflict resolution that writes new code is reviewed first.
 - Commit messages and PR titles are Conventional Commits. One checker,
   `conventional-pre-commit`, runs as the local `commit-msg` hook and, in CI,
   against the PR title, through the same `.pre-commit-config.yaml`.
@@ -48,8 +49,8 @@ adopts them as they stand there.
 - **The up-to-date rule with no bypass actor.** Anyone could still merge a
   green PR outside the queue, and each merge left every other PR out of date.
 - **Queueing only on request.** A manual step after every review.
-- **Auto-queueing only the owner's PRs.** The human chose to hold back only
-  Dependabot's.
+- **Auto-queueing every ready PR but Dependabot's.** A ready PR from a fork
+  would merge unreviewed once its checks pass.
 - **commitlint, as jsse uses.** A second implementation in Node that could
   disagree with the local hook.
 - **Also lint commits pushed to `main`.** Every commit on `main` is a squash
