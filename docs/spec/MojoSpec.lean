@@ -170,6 +170,10 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.ElaborationSlots "Checking the lifetime of a whole slot" MojoSpec.Check.ElaborationSlots (level := 2)}
 
+{includeReadable "." MojoGrimoire.Check.ElaborationLivenessInput "Ownership targets of input expressions" MojoSpec.Check.ElaborationLivenessInput (level := 2)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationLiveness "Keeping slots live across expressions" MojoSpec.Check.ElaborationLiveness (level := 2)}
+
 {includeReadable "." MojoGrimoire.Check.ElaborationBodies "Corresponding declarations" MojoSpec.Check.ElaborationBodies (level := 2)}
 
 {includeReadable "." MojoGrimoire.Check.ElaborationTypes "Type validity and missing returns" MojoSpec.Check.ElaborationTypes (level := 2)}

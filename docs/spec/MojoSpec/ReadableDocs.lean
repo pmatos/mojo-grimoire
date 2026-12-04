@@ -36,6 +36,8 @@ import MojoSpec.Check.ElaborationFold
 import MojoSpec.Check.ElaborationIndex
 import MojoSpec.Check.ElaborationStorage
 import MojoSpec.Check.ElaborationSlots
+import MojoSpec.Check.ElaborationLivenessInput
+import MojoSpec.Check.ElaborationLiveness
 import MojoSpec.Check.ElaborationBodies
 import MojoSpec.Check.ElaborationTypes
 import MojoSpec.Check.ElaborationFlow
