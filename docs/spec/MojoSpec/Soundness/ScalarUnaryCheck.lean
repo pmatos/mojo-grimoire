@@ -7,13 +7,13 @@ open MojoSpecSite
 
 #doc (Manual) "Variable reads and unary operator types" =>
 
-:::moduleDocs (fingerprint := "9439344060624515977")
+:::moduleDocs (fingerprint := "5982463869358015624")
 :::
 
 In a scope of owned integers and Booleans, a variable read supplies the variable’s declared type. Applying a unary operator then requires a valid operand type for that operator.
 
-:::readable MojoGrimoire.Soundness.scalarVariableReads (fingerprint := "9392001593125285535")
-A valid read of an owned scalar variable uses its first binding in scope and requires an initialized value. Reading it by value or by reference preserves every local binding.
+:::readable MojoGrimoire.Soundness.scalarVariableReads (fingerprint := "10279072774587153218")
+At a reachable point, a valid read of an owned scalar variable uses its first binding in scope and requires an initialized value. Reading it by value or by reference preserves every local binding.
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarCheck.unaryTyOfMethod MojoGrimoire.Soundness.scalarUnaryReads (fingerprint := "8562571856383690937")
