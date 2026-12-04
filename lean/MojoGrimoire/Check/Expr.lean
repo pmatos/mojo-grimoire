@@ -127,13 +127,13 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
           | .list .unknown es => do
             iterableLiteralTy prog u (← checkIterableElems prog u
               (fun a _ => checkExprAs prog false a) es (Nat.le_refl _))
-          | .call f args =>
-            if builtinRange prog f && (← findVar f).isNone then
-              rangeList prog u args.length
+          | c@(.call f args) | c@(.withDrops (.call f args) _ _ _) =>
+            if builtinRange prog f && (← findVar f).isNone then do
+              endDrops prog (wrappedDrops c) (← rangeList prog u args.length
                 (typeRangeArgs (fun a _ => typeArg prog a) true args (Nat.le_refl _))
                 (readRangeArgs prog (fun p _ => checkIndices prog p)
-                  (fun a _ => checkExprAs prog false a) args (Nat.le_refl _))
-            else do checkExprAs prog (← locOf prog (.call f args)).isSome (.call f args)
+                  (fun a _ => checkExprAs prog false a) args (Nat.le_refl _)))
+            else do checkExprAs prog (← locOf prog c).isSome c
           | e => do checkExprAs prog (← locOf prog e).isSome e
         iterableFits prog u t
         pure t

@@ -7,13 +7,21 @@ open MojoSpecSite
 
 #doc (Manual) "Soundness for programs of scalar functions" =>
 
-:::moduleDocs (fingerprint := "1914423686906890278")
+:::moduleDocs (fingerprint := "8678370177450815287")
 :::
 
-Soundness extends from a single main to programs with any number of parameterless functions over Int and Bool. The scalar grammar has no calls yet, so only `main` runs; every other function must still pass validation.
+Soundness extends from a single main to programs with any number of parameterless functions over Int and Bool, which may call each other, recursively too. Every function must pass validation.
+
+:::readable MojoGrimoire.Soundness.scalarBodyRuns (fingerprint := "7103349127222867587")
+The body of every function of a valid program of scalar functions, run from no variables, is safe at some fuel when every function is safe to call with less fuel. It gives back nothing, and keeps every cell of its caller: its own locals live in new cells, and its final cleanup destroys only those.
+:::
+
+:::readable MojoGrimoire.Soundness.scalarSafeCalls (fingerprint := "3458836349923332510")
+By induction on fuel, every function of such a program is safe to call at every fuel. There is no fuel below zero, and the body of a function run at some fuel calls functions only with less.
+:::
 
 :::readable MojoGrimoire.Soundness.runScalarFunctions (fingerprint := "9429362161231986154")
-Every valid source program of scalar functions, with its implicit operations made explicit once, finishes or reports an allowed error at every fuel and available stack depth. The run calls its `main`, and its execution includes the destruction of all remaining owned locals when main exits. No execution of such a program gets stuck or is rejected.
+Every valid source program of scalar functions, with its implicit operations made explicit once, finishes or reports an allowed error at every fuel and available stack depth. The run calls its `main`, which is safe like every other function. A call that never returns, such as a function that calls itself, runs out of fuel or stack. No execution of such a program gets stuck or is rejected.
 :::
 
 :::readable MojoGrimoire.Soundness.soundScalarFunctions (fingerprint := "11198637395752956447")

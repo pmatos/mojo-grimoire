@@ -46,9 +46,11 @@ def scalarExpr : Expr → Bool
 
 mutual
 /-- The statements in the scalar fragment. Declarations may start empty,
-blocks have lexical scope, and loops can take arbitrarily many steps. -/
+blocks have lexical scope, and loops can take arbitrarily many steps. A
+statement may call a function with no arguments, recursively too. -/
 def scalarStmt : Stmt → Bool
   | .pass => true
+  | .expr (.call _ []) => true
   | .decl _ t init => (t == .int || t == .bool) && init.all scalarExpr
   | .assign (.var _) e => scalarExpr e
   | .print args => args.all scalarExpr
@@ -75,7 +77,7 @@ def scalarFun (fd : FunDecl) : Bool :=
 
 /-- A program with no structs whose functions are all scalar functions,
 under any names and in any number. Acceptance requires one of them to be
-`main`. The scalar grammar has no calls, so the others never run. -/
+`main`, and a body may call any of them, itself included. -/
 def ScalarFunctions (prog : Program) : Prop :=
   prog.structs = [] ∧ ∀ fd ∈ prog.funs, scalarFun fd = true
 

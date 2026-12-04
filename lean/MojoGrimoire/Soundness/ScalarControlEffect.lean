@@ -20,8 +20,8 @@ theorem ScalarWeaker.refl (vs : List VarState) : ScalarWeaker vs vs := by
 /-- A nested block can discharge any weaker description of its outer cells. -/
 theorem RunsScope.weaken {prog before after target body} (run : RunsScope prog before after body)
     (less : ScalarWeaker after target) : RunsScope prog before target body := by
-  intro fuel refs env m frame
-  exact (run fuel refs env m frame).weaken (fun _ _ result => result.weaken less)
+  intro fuel refs env m calls frame
+  exact (run fuel refs env m calls frame).weaken (fun _ _ result => ⟨result.1.weaken less, result.2⟩)
 
 /-- The selected branch gives both a concrete joined frame and the set of
 outer cells which either body may assign. -/
