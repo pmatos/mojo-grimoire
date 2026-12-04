@@ -31,7 +31,8 @@ position, and nothing else changes. That is stronger than `Extends` both
 ways, and it is what the joins of short-circuit paths need. A block of
 destruction statements keeps the shape up to the changes that each
 statement records (`TypeCleanup.Kept`), and `TypeCleanup.logic_drops` is
-an equation between two checks.
+two equations between checks that share their operand check
+(`TypeCleanup.operandCheck`).
 
 - In-place replacement through a local reference: a schedule may
   destroy the assignment's target through the reference once, among
@@ -40,7 +41,11 @@ an equation between two checks.
   `TypeCleanup.pre_method` hold when every argument the callee borrows at
   entry is readable and overlaps no replaced place (`TypeCleanup.Borrows`).
   `TypeCleanup.wrapped_call` then gives the call's type with all its
-  destructions.
+  destructions. `Borrows` is a condition on one state: the locations
+  that any operand reports, and whether it may be changed through, are
+  the same in every state of the same shape, and reporting them changes
+  neither (`TypeCleanup.locsOf_agrees`, `TypeCleanup.locOfAs_agrees`,
+  `TypeCleanup.lateCall_agrees`).
 - Binary operations: an arithmetic operation or comparison with
   destructions is the same operation followed by its schedule
   (`TypeCleanup.arith_drops`, `TypeCleanup.arith_wrapped`). A
@@ -61,4 +66,19 @@ accept and keep the shape, the arguments borrow safely, and the rerun of
 an `Int`-element check is excused in the elaborated state. Discharging
 them by induction over expressions and statements remains in #38, with
 the reachable flow analogue, which needs initialization and lifetime
-facts.
+facts. The rerun's excuse splits by phase. An instantiation-phase excuse,
+a constant index out of range, depends on declared types and constants.
+A flow-phase excuse depends on ownership records that elaboration
+changes, so it is a hypothesis tied to the source's flow tier, not a
+type-pass fact.
+
+The induction must follow every place where the checker inspects the
+form of an operand, since elaboration wraps operations in releases
+(`withDrops`) and names temporaries (`temp`). One such place was a
+counterexample: `typeArg` typed a call by reference only when it was
+unwrapped, so the index of a struct's subscript that called a function
+returning a reference to a value that is not implicitly copyable passed
+`checkSource` and failed `checkElaborated` with `implicitCopy` when a
+value died at that call (`c[pick(k, r)]`). The pinned compiler accepts
+it at every level. `typeArg` now decides by `callForm`, which sees through
+the releases (`MojoGrimoireTest/Check/GetterArgs.lean`).

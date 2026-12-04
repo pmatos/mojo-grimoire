@@ -1,4 +1,4 @@
-import MojoGrimoire.Check.ElaborationTypeAlias
+import MojoGrimoire.Check.ElaborationTypeLocs
 import MojoGrimoire.Check.ElaborationCallBorrow
 
 /-!
@@ -45,42 +45,16 @@ theorem readable_reads (p : Program) (s : State) (quiet : Silent s) (ps : List P
     rw [List.forIn_cons,StateT.run_bind,bind_value disc]
     exact ih fun u h => ready u (List.mem_cons_of_mem _ h)
 
-/-- The locations a variable may be found at depend only on visible access
-modes. -/
-theorem resolve_same {s out : State} (frame : Same s out) (q : Place) :
-    resolvePlace out.vars q = resolvePlace s.vars q := by
-  unfold resolvePlace
-  cases h : visible (splitPlace q).1 s with
-  | none =>
-    have none : visible (splitPlace q).1 out = none := by
-      cases g : visible (splitPlace q).1 out with
-      | none => rfl
-      | some w =>
-        obtain ⟨u,found,_,_⟩ := frame.bwd _ w g
-        rw [h] at found; cases found
-    change (match visible (splitPlace q).1 out with | some ⟨_, _, .alias os _ _ _, _, _, _, _, _⟩ => _ | _ => _) =
-      (match visible (splitPlace q).1 s with | some ⟨_, _, .alias os _ _ _, _, _, _, _, _⟩ => _ | _ => _)
-    rw [h,none]
-  | some v =>
-    obtain ⟨w,look,_,access⟩ := frame.fwd _ v h
-    change (match visible (splitPlace q).1 out with | some ⟨_, _, .alias os _ _ _, _, _, _, _, _⟩ => _ | _ => _) =
-      (match visible (splitPlace q).1 s with | some ⟨_, _, .alias os _ _ _, _, _, _, _, _⟩ => _ | _ => _)
-    rw [h,look]
-    obtain ⟨_,_,a,_,_,_,_,_⟩ := v
-    obtain ⟨_,_,b,_,_,_,_,_⟩ := w
-    simp only at access
-    subst access
-    cases b <;> rfl
-
 /-- What a callee borrows from an argument at entry is readable, and apart
 from the locations `R` that an in-place release ended: a place by its
 possible locations, a named cell by itself, and any other argument by the
-locations it gives in every state of the same shape. -/
+locations it gives (`locsOf`), which are the same in every state of the
+same shape (`locsOf_agrees`). -/
 def Borrows (p : Program) (s : State) (R : List Place) : Expr → Prop
   | .place q => Readable p s q ∧ ∀ o ∈ resolvePlace s.vars q, ∀ r ∈ R, overlaps o r = false
   | .temp x _ => Readable p s (.var x)
-  | e => ∀ out, Same s out → ∃ ls, (locsOf p e).run out = .ok (ls,out) ∧
-      (∀ l ∈ ls, Readable p out l) ∧ ∀ l ∈ ls, ∀ r ∈ R, overlaps l r = false
+  | e => ∃ ls, (locsOf p e).run s = .ok (ls,s) ∧
+      (∀ l ∈ ls, Readable p s l) ∧ ∀ l ∈ ls, ∀ r ∈ R, overlaps l r = false
 
 theorem Borrows.same {p : Program} {s out : State} {R : List Place} {e : Expr} (h : Borrows p s R e)
     (frame : Same s out) : Borrows p out R e := by
@@ -89,7 +63,11 @@ theorem Borrows.same {p : Program} {s out : State} {R : List Place} {e : Expr} (
   | .temp x _, ready => exact ready.extends frame.fwd
   | .int _, h | .bool _, h | .str _, h | .transfer _, h | .copy _, h | .call .., h | .method .., h
     | .unary .., h | .binary .., h | .list .., h | .listInit .., h | .withDrops .., h =>
-    exact fun last more => h last (frame.trans more)
+    obtain ⟨ls,located,ready,apart⟩ := h
+    obtain ⟨r,hs,ho⟩ := locsOf_agrees frame p _
+    rw [located] at hs
+    cases hs
+    exact ⟨ls,ho,fun l mem => (ready l mem).extends frame.fwd,apart⟩
 
 theorem apart_none (R ls : List Place) (apart : ∀ l ∈ ls, ∀ r ∈ R, overlaps l r = false) :
     ls.find? (fun l => R.any (overlaps l)) = none := by
@@ -113,7 +91,7 @@ theorem borrow_read (p : Program) (s : State) (R : List Place) (quiet : Silent s
   | .temp x _, ready => exact captured_loop p s quiet (pure [.var x]) [.var x] rfl (by simpa [Borrows] using ready)
   | .int _, h | .bool _, h | .str _, h | .transfer _, h | .copy _, h | .call .., h | .method .., h
     | .unary .., h | .binary .., h | .list .., h | .listInit .., h | .withDrops .., h =>
-    obtain ⟨ls,located,ready,_⟩ := h s (Same.refl s)
+    obtain ⟨ls,located,ready,_⟩ := h
     exact captured_loop p s quiet _ ls located ready
 
 theorem ok_bind {ε α β : Type} (a : α) (f : α → Except ε β) : (Except.ok a >>= f : Except ε β) = f a := rfl
@@ -154,7 +132,7 @@ theorem quiet_borrows (p : Program) (params : List Param) (args : List Expr) (R 
             exact next
           | .int _, h | .bool _, h | .str _, h | .transfer _, h | .copy _, h | .call .., h | .method .., h
             | .unary .., h | .binary .., h | .list .., h | .listInit .., h | .withDrops .., h =>
-            obtain ⟨ls,located,_,apart⟩ := h s (Same.refl s)
+            obtain ⟨ls,located,_,apart⟩ := h
             have none := apart_none R ls apart
             rw [ok_bind]
             simp only [hR,Bool.false_eq_true,ite_false,pure_bind] at next ⊢
