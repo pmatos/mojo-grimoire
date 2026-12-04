@@ -138,7 +138,9 @@ call of its getter, has its index typed against the getter's parameter,
 as any subscript's index is, so that an unknown name or a type that does
 not fit in it comes before a use of a moved or uninitialized receiver. So does an implicit copy in the index, or of a place it passes to
 a `var` parameter, which Mojo reports after the types but before
-such a use. Errors of a later pass do not count there, nor an index with no type there, such as a literal of
+such a use. An index that is itself a call returning a reference, with
+releases around it or not, is typed by reference there, so the value it
+points to is not copied. Errors of a later pass do not count there, nor an index with no type there, such as a literal of
 $`\mathsf{Int}`s of the wrong length, which the call reports later; validation's state is left as it was.
 :::
 

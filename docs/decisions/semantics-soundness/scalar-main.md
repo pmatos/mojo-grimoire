@@ -7,7 +7,8 @@ comparisons, short-circuit logic, print, branches and while loops. The
 stronger `runScalarMain` allows every interpreter stack depth as well as
 every amount of fuel. The second step of #33 added call statements with
 no arguments to the scalar grammar, so `ScalarMain` also admits a `main`
-that calls itself; it follows from
+that calls itself, and the `return` half of the third step added `return`, which in a
+`main` has no value; it follows from
 [programs of scalar functions](scalar-functions.md).
 
 The first part of #32 defines the scalar grammar and proves the empty

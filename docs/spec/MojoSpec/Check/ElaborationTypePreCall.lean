@@ -7,15 +7,15 @@ open MojoSpecSite
 
 #doc (Manual) "Destructions before a call" =>
 
-:::moduleDocs (fingerprint := "4795799663038001760")
+:::moduleDocs (fingerprint := "7260299074526767425")
 :::
 
-:::readable MojoGrimoire.Check.TypeCleanup.Readable MojoGrimoire.Check.TypeCleanup.Readable.extends MojoGrimoire.Check.TypeCleanup.readable_reads MojoGrimoire.Check.TypeCleanup.resolve_same (fingerprint := "16292488448955827841")
-A place is readable when it is typed, its variable is visible and so are the origins of a reference variable. Readability survives any change that keeps the visible declarations. A readable place reads, in a quiet state, without changing anything. The places that a reference may point into are the same in two states of the same shape.
+:::readable MojoGrimoire.Check.TypeCleanup.Readable MojoGrimoire.Check.TypeCleanup.Readable.extends MojoGrimoire.Check.TypeCleanup.readable_reads (fingerprint := "15414804405472066029")
+A place is readable when it is typed, its variable is visible and so are the origins of a reference variable. Readability survives any change that keeps the visible declarations. A readable place reads, in a quiet state, without changing anything.
 :::
 
-:::readable MojoGrimoire.Check.TypeCleanup.Borrows MojoGrimoire.Check.TypeCleanup.Borrows.same MojoGrimoire.Check.TypeCleanup.apart_none (fingerprint := "16844297871809103764")
-An argument is borrowed safely across a set of replaced places when it is readable and none of its possible places overlaps a replaced one. A named place gives its possible places, a temporary cell gives none, and any other argument gives them in every state of the same shape. Safe borrowing survives any change of the same shape. A list of places that overlaps no replaced one has no overlapping member.
+:::readable MojoGrimoire.Check.TypeCleanup.Borrows MojoGrimoire.Check.TypeCleanup.Borrows.same MojoGrimoire.Check.TypeCleanup.apart_none (fingerprint := "9148323334631577141")
+An argument is borrowed safely across a set of replaced places when it is readable and none of its possible places overlaps a replaced one. A named place gives its possible places, a temporary cell gives none, and any other argument gives the locations it reports. Those are the same in every state of the same shape, so safe borrowing survives any change of the same shape. A list of places that overlaps no replaced one has no overlapping member.
 :::
 
 :::readable MojoGrimoire.Check.TypeCleanup.captured_loop MojoGrimoire.Check.TypeCleanup.borrow_read MojoGrimoire.Check.TypeCleanup.ok_bind MojoGrimoire.Check.TypeCleanup.quiet_borrows (fingerprint := "893743356704943615")

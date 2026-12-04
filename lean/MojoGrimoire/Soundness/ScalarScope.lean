@@ -7,7 +7,8 @@ or loop body discards exactly those new bindings. Outer cells still
 reflect assignments performed inside the nested scope. A block changes no
 cell that its starting variables do not name, and adds its locals in new
 cells, under the assumption that every function is safe to call with less
-fuel.
+fuel. A `return` leaves the block early with a value of the body's result
+type, after code that changed only the cells of its variables.
 -/
 
 namespace MojoGrimoire.Soundness
@@ -51,69 +52,108 @@ theorem ScopePost.exit {before after env old result store}
   have trim := done.frame.drop (after.length - before.length)
   simpa [eq, length] using trim
 
+/-- What a `return` from code that starts from the variables `env` and the
+store `old` leaves: a value of the body's result type `res`, and no change
+to a cell of `old` that `env` does not name. -/
+def ReturnPost (res : Ty) (env : Env) (old : Array Value) (r : Result) (store : Array Value) : Prop :=
+  Returns res r ∧ Confined env env old store
+
 /-- All-budget block execution including the shape of the environment at
-exit, when every function is safe to call with less fuel. -/
-def RunsBlock (prog : Program) (before after : List VarState) (body : List Stmt) : Prop :=
-  ∀ fuel refs env m, SafeCalls prog fuel → ScalarFrame m.store before env →
-    Executes (execBlock prog fuel refs env body) m (ScopePost before after env m.store)
+exit, when every function is safe to call with less fuel. The block
+finishes only if `live` holds, and returns a value of the type `res`. -/
+def RunsBlock (prog : Program) (res : Ty) (before after : List VarState) (live : Bool)
+    (body : List Stmt) : Prop :=
+  ∀ fuel env m, SafeCalls prog fuel → ScalarFrame m.store before env →
+    Executes (execBlock prog fuel false env body) m
+      (fun result store => live = true ∧ ScopePost before after env m.store result store)
+      (ReturnPost res env m.store)
 
 /-- All-budget statement execution including its declaration, if any,
-when every function is safe to call with less fuel. -/
-def RunsStmt (prog : Program) (before after : List VarState) (stmt : Stmt) : Prop :=
-  ∀ fuel refs env m, SafeCalls prog fuel → ScalarFrame m.store before env →
-    Executes (execStmt prog fuel refs env stmt) m (ScopePost before after env m.store)
+when every function is safe to call with less fuel. The statement
+finishes only if `live` holds, and returns a value of the type `res`. -/
+def RunsStmt (prog : Program) (res : Ty) (before after : List VarState) (live : Bool)
+    (stmt : Stmt) : Prop :=
+  ∀ fuel env m, SafeCalls prog fuel → ScalarFrame m.store before env →
+    Executes (execStmt prog fuel false env stmt) m
+      (fun result store => live = true ∧ ScopePost before after env m.store result store)
+      (ReturnPost res env m.store)
 
-/-- A running statement followed by a running suffix executes in order. -/
-theorem RunsBlock.cons {prog before mid after stmt body} (first : RunsStmt prog before mid stmt)
-    (rest : RunsBlock prog mid after body) : RunsBlock prog before after (stmt :: body) := by
-  intro fuel refs env m calls frame
+/-- A `return` after code that changed only the cells of its variables is
+a `return` from the start of that code. -/
+theorem ReturnPost.after {before after : List VarState} {res env mid old new r store}
+    (done : ScopePost before after env old mid new) (ret : ReturnPost res mid new r store) :
+    ReturnPost res env old r store :=
+  ⟨ret.1, (done.confined.trans ret.2).scope⟩
+
+/-- A statement that finishes in a live state, followed by a block that
+runs from it, executes in order. A statement that never finishes needs no
+block after it. -/
+theorem RunsBlock.cons {prog res before mid after stmt body} {midLive live : Bool}
+    (first : RunsStmt prog res before mid midLive stmt)
+    (rest : midLive = true → RunsBlock prog res mid after live body) :
+    RunsBlock prog res before after live (stmt :: body) := by
+  intro fuel env m calls frame
   cases fuel with
   | zero => exact Executes.out m _
   | succ n =>
     have calls := calls.mono (Nat.le_succ n)
-    apply (first n refs env m calls frame).bind
-    intro env' state done
-    exact (rest n refs env' state calls done.frame).weaken fun _ _ next => done.then_ next
+    apply (first n env m calls frame).bind
+    rintro env' state ⟨alive, done⟩
+    exact (rest alive n env' state calls done.frame).mono
+      (fun _ _ next => ⟨next.1, done.then_ next.2⟩) fun _ _ ret => ReturnPost.after done ret
 
 /-- Running an empty block can finish immediately or exhaust the fuel. -/
-theorem RunsBlock.nil (prog : Program) (vars : List VarState) : RunsBlock prog vars vars [] := by
-  intro fuel refs env m _ frame
+theorem RunsBlock.nil (prog : Program) (res : Ty) (vars : List VarState) :
+    RunsBlock prog res vars vars true [] := by
+  intro fuel env m _ frame
   cases fuel with
   | zero => exact Executes.out m _
-  | succ n => exact Executes.pure (ScopePost.same frame rfl (Confined.refl env m.store))
+  | succ n => exact Executes.pure ⟨rfl, ScopePost.same frame rfl (Confined.refl env m.store)⟩
+
+/-- A statement that finishes in its frame and never returns. -/
+theorem RunsStmt.ofExec {prog res before after stmt}
+    (exec : ∀ fuel env m, SafeCalls prog fuel → ScalarFrame m.store before env →
+      Executes (execStmt prog fuel false env stmt) m (ScopePost before after env m.store)) :
+    RunsStmt prog res before after true stmt := fun fuel env m calls frame =>
+  (exec fuel env m calls frame).noReturn.weaken fun _ _ done => ⟨rfl, done⟩
 
 /-- Running a pass statement can finish immediately or exhaust the budget. -/
-theorem RunsStmt.pass (prog : Program) (vars : List VarState) : RunsStmt prog vars vars .pass := by
-  intro fuel refs env m _ frame
+theorem RunsStmt.pass (prog : Program) (res : Ty) (vars : List VarState) :
+    RunsStmt prog res vars vars true .pass := by
+  apply RunsStmt.ofExec
+  intro fuel env m _ frame
   cases fuel with
   | zero => exact Executes.out m _
   | succ n => exact (Executes.pure (ScopePost.same frame rfl (Confined.refl env m.store))).nested 1
 
 /-- Declaring a scalar extends the block's local scope by one fresh binding. -/
-theorem RunsStmt.declare {prog vars x t init} (fresh : ∀ u ∈ vars, u.name ≠ x)
+theorem RunsStmt.declare {prog res vars x t init} (fresh : ∀ u ∈ vars, u.name ≠ x)
     (scalar : t = .int ∨ t = .bool) (typed : ∀ e, init = some e → ScalarTyped vars e t) :
-    RunsStmt prog vars (scalarLocal x t init.isSome :: vars) (.decl x t init) := by
-  intro fuel refs env m _ frame
-  apply (execScalarDecl (prog := prog) frame fresh scalar typed refs fuel).weaken
+    RunsStmt prog res vars (scalarLocal x t init.isSome :: vars) true (.decl x t init) := by
+  apply RunsStmt.ofExec
+  intro fuel env m _ frame
+  apply (execScalarDecl (prog := prog) frame fresh scalar typed false fuel).weaken
   rintro _ store ⟨rfl, next, confined⟩
   exact ScopePost.decl next confined
 
 /-- Assigning an owned scalar updates its checker binding and its cell,
 leaving the names in scope unchanged. -/
-theorem RunsStmt.assign {prog vars e} {old new : VarState} (member : old ∈ vars)
+theorem RunsStmt.assign {prog res vars e} {old new : VarState} (member : old ∈ vars)
     (name : new.name = old.name) (type : new.ty = old.ty) (typed : ScalarTyped vars e old.ty)
     (newCell : ∀ w, ScalarValue old.ty w → ScalarCell new w) :
-    RunsStmt prog vars (setVar.go new vars) (.assign (.var old.name) e) := by
-  intro fuel refs env m _ frame
-  apply (execScalarAssign (prog := prog) frame member name type typed newCell refs fuel).weaken
+    RunsStmt prog res vars (setVar.go new vars) true (.assign (.var old.name) e) := by
+  apply RunsStmt.ofExec
+  intro fuel env m _ frame
+  apply (execScalarAssign (prog := prog) frame member name type typed newCell false fuel).weaken
   rintro _ store ⟨rfl, after, confined⟩
   exact ScopePost.same after (by simpa using congrArg List.length (setVar_names new vars)) confined
 
 /-- Printing values preserves the entire local scope. -/
-theorem RunsStmt.print {prog vars args} (typed : ∀ e ∈ args, ∃ t, ScalarTyped vars e t) :
-    RunsStmt prog vars vars (.print args) := by
-  intro fuel refs env m _ frame
-  apply (execScalarPrint frame prog args typed refs fuel).weaken
+theorem RunsStmt.print {prog res vars args} (typed : ∀ e ∈ args, ∃ t, ScalarTyped vars e t) :
+    RunsStmt prog res vars vars true (.print args) := by
+  apply RunsStmt.ofExec
+  intro fuel env m _ frame
+  apply (execScalarPrint frame prog args typed false fuel).weaken
   rintro _ store ⟨rfl, after, confined⟩
   exact ScopePost.same after rfl confined
 

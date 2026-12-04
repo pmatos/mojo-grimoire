@@ -1,4 +1,5 @@
 import MojoGrimoire.Soundness.Execution
+import MojoGrimoire.Soundness.ScalarOperators
 
 /-!
 What running code does to the cells it does not own. A function body
@@ -80,13 +81,19 @@ theorem set {env : Env} {store : Array Value} {loc : Nat} (w : Value)
 
 end Confined
 
+/-- The result `r` is a value of the type `t`: `None` for the type `None`,
+or a scalar of a scalar type. -/
+def Returns (t : Ty) (r : Result) : Prop :=
+  ∃ v, r = .value v ∧ (v = .none ∧ t = .noneType ∨ ScalarValue t v)
+
 /-- Every function of `prog` is safe to call with no arguments at each fuel
-below `fuel`: run from no variables, its body gives back nothing and keeps
-every cell of its caller, or runs out of fuel or stack. -/
+below `fuel`: run from no variables, its body gives back a value of its
+result type and keeps every cell of its caller, or runs out of fuel or
+stack. -/
 def SafeCalls (prog : Program) (fuel : Nat) : Prop :=
   ∀ fd ∈ prog.funs, ∀ n < fuel, ∀ m : Machine,
     Executes (runBody prog n fd.origin.isSome [] fd.body) m
-      (fun r store => r = .value .none ∧ Extends m.store store)
+      (fun r store => Returns fd.result r ∧ Extends m.store store)
 
 /-- Safety below some fuel gives safety below any smaller fuel. -/
 theorem SafeCalls.mono {prog : Program} {fuel k : Nat} (calls : SafeCalls prog fuel)

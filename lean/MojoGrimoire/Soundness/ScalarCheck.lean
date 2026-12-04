@@ -2,13 +2,38 @@ import MojoGrimoire.Soundness.ScalarRead
 
 /-!
 The initialization and type facts supplied by the actual flow-phase check
-of a scalar variable.
+of a scalar variable. The same check in the type phase, or in code after a
+`return`, gives the variable's type without its initialization.
 -/
 
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
+/-- The checker validates ownership at this point: it is reachable, in
+the flow phase. -/
+def Strict (s : Check.State) : Prop := s.live = true ∧ s.phase = .flow
+
+/-- A state of the ordinary type or flow phase, with no check forced on. -/
+structure ScalarMode (s : Check.State) : Prop where
+  phase : s.phase = .flow ∨ s.phase = .type
+  quiet : s.allChecks = false
+
 namespace ScalarCheck
+
+/-- Where the checker does not validate ownership, a flow check is skipped. -/
+theorem flowCheckAt_loose {s : Check.State} (mode : ScalarMode s) (loose : ¬ Strict s)
+    (k : Stage) (check : CheckM Unit) : (flowCheckAt k check).run s = .ok ((), s) := by
+  have skip : (s.live && (s.phase == .flow || s.allChecks) && (k == .uses || s.stage == .ends)) = false := by
+    cases live : s.live with
+    | false => rfl
+    | true =>
+      rcases mode.phase with h | h
+      · exact absurd ⟨live, h⟩ loose
+      · rw [h, mode.quiet]; rfl
+  change (if (s.live && (s.phase == .flow || s.allChecks) && (k == .uses || s.stage == .ends)) = true
+    then check else pure ()).run s = _
+  rw [skip]
+  rfl
 
 theorem indicesOf_var (prog : Program) (x : Name) :
     checkIndices prog (.var x) = pure () := by
@@ -95,6 +120,26 @@ theorem implicitScalar {prog : Program} {s : Check.State} {t : Ty}
     simp [requireImplicitCopy, bind, StateT.bind, StateT.run, get, atState, Except.bind, copyingOf]
     <;> rfl
 
+/-- Where the checker does not validate ownership, reading an owned scalar
+variable succeeds whatever its initialization, and changes nothing. -/
+theorem readPlace_loose {prog : Program} {s : Check.State} {x : Name} {v : VarState}
+    (found : s.vars.find? (·.name == x) = some v) (owned : v.access = .owned)
+    (mode : ScalarMode s) (loose : ¬ Strict s) :
+    (readPlace prog (.var x)).run s = .ok (v.ty, s) := by
+  unfold readPlace
+  rw [bindOk _ (typeOf_var found)]
+  simp only [splitPlace]
+  rw [bindOk _ (lookup_found found)]
+  rw [owned]
+  cases valid : initialized v.uninit [] && !(v.moved ++ v.pieces).any ([].isPrefixOf ·) with
+  | true =>
+    simp only [requireInit, splitPlace, valid, ite_true]
+    rfl
+  | false =>
+    simp only [requireInit, splitPlace, valid, Bool.false_eq_true, ite_false, flowThrow, flowThrowAt]
+    rw [bindOk _ (flowCheckAt_loose mode loose .uses _)]
+    rfl
+
 theorem usePlace_readable {prog : Program} {s : Check.State} {x : Name} {v : VarState}
     (found : s.vars.find? (·.name == x) = some v) (owned : v.access = .owned)
     (scalar : v.ty = .int ∨ v.ty = .bool)
@@ -130,6 +175,31 @@ theorem checkedVariable {prog : Program} {s s' : Check.State} {x : Name} {v : Va
     rw [usePlace_readable found owned scalar valid] at check
     cases check
     exact ⟨rfl, rfl, (Bool.and_eq_true_iff.mp valid).1⟩
+
+/-- A successful check of an owned scalar variable in either phase gives
+its declared type and leaves the state unchanged. Where the checker
+validates ownership, the variable is initialized. -/
+theorem checkedVariableAs {prog : Program} {s s' : Check.State} {x : Name} {v : VarState}
+    {asRef : Bool} {t : Ty} (mode : ScalarMode s)
+    (found : s.vars.find? (·.name == x) = some v) (owned : v.access = .owned)
+    (scalar : v.ty = .int ∨ v.ty = .bool)
+    (check : (checkExprAs prog asRef (.place (.var x))).run s = .ok (t, s')) :
+    t = v.ty ∧ s' = s ∧ (Strict s → initialized v.uninit [] = true) := by
+  by_cases strict : Strict s
+  · obtain ⟨type, state, init⟩ := checkedVariable strict.2 strict.1 found owned scalar check
+    exact ⟨type, state, fun _ => init⟩
+  · have read : (checkExprAs prog asRef (.place (.var x))).run s = .ok (v.ty, s) := by
+      simp only [checkExprAs, indicesOf_var, pure_bind, usePlace]
+      cases asRef with
+      | true => exact readPlace_loose found owned mode strict
+      | false =>
+        change (copyPlace prog (.var x)).run s = _
+        unfold copyPlace
+        rw [bindOk _ (readPlace_loose found owned mode strict), bindOk _ (implicitScalar scalar)]
+        rfl
+    rw [read] at check
+    cases check
+    exact ⟨rfl, rfl, fun h => absurd h strict⟩
 
 /-- The checker rejects a variable with no binding in its frame. -/
 theorem unknownVariable {prog : Program} {s : Check.State} {x : Name}

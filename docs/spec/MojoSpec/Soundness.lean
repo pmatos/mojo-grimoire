@@ -30,6 +30,7 @@ import MojoSpec.Soundness.ScalarJoin
 import MojoSpec.Soundness.ScalarScope
 import MojoSpec.Soundness.ScalarControl
 import MojoSpec.Soundness.ScalarCall
+import MojoSpec.Soundness.ScalarReturn
 import MojoSpec.Soundness.ScalarDeclCheck
 import MojoSpec.Soundness.ScalarPrintCheck
 import MojoSpec.Soundness.ScalarWrites
@@ -43,6 +44,7 @@ import MojoSpec.Soundness.ScalarAssignCheck
 import MojoSpec.Soundness.ScalarControlEffect
 import MojoSpec.Soundness.ScalarSimple
 import MojoSpec.Soundness.ScalarCallCheck
+import MojoSpec.Soundness.ScalarReturnCheck
 import MojoSpec.Soundness.ScalarWhileCheck
 import MojoSpec.Soundness.CheckFunctions
 import MojoSpec.Soundness.ScalarEntry
@@ -128,6 +130,8 @@ fragments below.
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarCall "Executing a call statement" MojoSpec.Soundness.ScalarCall (level := 1)}
 
+{includeReadable "." MojoGrimoire.Soundness.ScalarReturn "Executing a return" MojoSpec.Soundness.ScalarReturn (level := 1)}
+
 {includeReadable "." MojoGrimoire.Soundness.ScalarDeclCheck "Checking scalar declarations" MojoSpec.Soundness.ScalarDeclCheck (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarPrintCheck "Checking the arguments of print" MojoSpec.Soundness.ScalarPrintCheck (level := 1)}
@@ -153,6 +157,8 @@ fragments below.
 {includeReadable "." MojoGrimoire.Soundness.ScalarSimple "Checking and executing simple scalar statements" MojoSpec.Soundness.ScalarSimple (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarCallCheck "Validating a call statement" MojoSpec.Soundness.ScalarCallCheck (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarReturnCheck "Validating a return" MojoSpec.Soundness.ScalarReturnCheck (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarWhileCheck "Checking scalar while loops" MojoSpec.Soundness.ScalarWhileCheck (level := 1)}
 

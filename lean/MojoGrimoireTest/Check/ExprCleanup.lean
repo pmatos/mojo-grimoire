@@ -4,9 +4,9 @@ import MojoGrimoire.Parse.Subset
 /-!
 Releases inside expressions that the direct recheck of the explicit program
 accepts (#38). A `List[Int](range(…))` whose `range` call reads the last
-use of a variable releases that variable once `range` is read. An
-assignment through a local reference to a call or a method call destroys
-the old target in place before the call.
+use of a variable releases that variable once the arguments of `range`
+are read. An assignment through a local reference to a call or a method
+call destroys the old target in place before the call.
 -/
 
 namespace MojoGrimoireTest.Check.ExprCleanup
