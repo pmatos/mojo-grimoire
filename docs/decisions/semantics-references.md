@@ -239,5 +239,6 @@ choices (#18):
   another element, and an array element has no such exemption. The
   compiler accepts an element passed `mut` beside its list passed
   immutably too, but what the callee then reads of the list depends on
-  the optimization level. The model rejects it, as before, until the
-  ruling of #557.
+  the optimization level: a compiler bug, D-0017, whose fixed compiler
+  rejects it, and an element passed through a `ref` with a mutable
+  origin too, which the model must reject once it parses one (#557).

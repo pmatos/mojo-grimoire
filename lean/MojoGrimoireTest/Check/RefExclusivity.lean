@@ -112,7 +112,7 @@ private def verdict (ls : List String) : Option (Name × CheckError) :=
 -- An element passed `mut` beside its list by `read`, with a dying by-value
 -- argument, is rejected by the source check, not by the recheck. The
 -- compiler accepts it, but what the callee reads of the list then depends
--- on how it is optimized; whether it is rejected awaits a ruling (#381).
+-- on how it is optimized; the fixed compiler rejects it (D-0017, #557).
 #guard verdict ["def grow(var a: W, mut w: W, xs: List[W]):", "    w.n += len(xs)",
     "def main():", "    var a = W(3)", "    var xs: List[W] = [W(4)]",
     "    grow(a, xs[0], xs)"] matches some ("main", .argumentExclusivity _)

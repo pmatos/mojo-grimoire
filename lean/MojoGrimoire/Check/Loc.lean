@@ -311,9 +311,9 @@ place `b`, of shape `sb`: they may overlap (`shapesOverlap`, or
 passed to `ref` and `b` immutably, and `a` is reached through an element
 of a list that `b` holds whole. The compiler accepts that call: the
 callee may not change the element through `ref`, nor the list. An element
-passed `mut` beside its list passed immutably is rejected: the compiler
-accepts it too, but what the callee then reads of the list depends on how
-the compiler optimizes it, a question of #381 for the human's ruling. -/
+passed `mut` beside its list passed immutably is rejected, as the fixed
+compiler rejects it (D-0017, #557): the compiler accepts it, but what the
+callee then reads of the list depends on how it is optimized. -/
 def clashes (a : Place) (sa : Option Shape) (b : Place) (sb : Option Shape) (borrowed : Bool) : Bool :=
   let overlap := match sa, sb with
     | some x, some y => shapesOverlap x y
