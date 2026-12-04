@@ -67,13 +67,13 @@ theorem printScalar {vars env m} (frame : ScalarFrame m.store vars env) (prog : 
 theorem execScalarPrint {vars env m} (frame : ScalarFrame m.store vars env) (prog : Program)
     (args : List Expr) (typed : ∀ e ∈ args, ∃ t, ScalarTyped vars e t) (refs : Bool) (fuel : Nat) :
     Executes (execStmt prog fuel refs env (.print args)) m (fun env' store =>
-      env' = env ∧ ScalarFrame store vars env') := by
+      env' = env ∧ ScalarFrame store vars env' ∧ Confined env env m.store store) := by
   cases fuel with
   | zero => exact Executes.out m _
   | succ n =>
     apply Executes.nested 1
     apply (printScalar frame prog args typed n).bind
     intro _ state same
-    exact Executes.pure ⟨rfl, same ▸ frame⟩
+    exact Executes.pure ⟨rfl, same ▸ frame, same ▸ Confined.refl env m.store⟩
 
 end MojoGrimoire.Soundness

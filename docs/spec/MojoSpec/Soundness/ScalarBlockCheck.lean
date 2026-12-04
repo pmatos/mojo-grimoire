@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Checking scalar blocks and nested scopes" =>
 
-:::moduleDocs (fingerprint := "16871088353795794894")
+:::moduleDocs (fingerprint := "3865373904448016407")
 :::
 
 The guarantees for a reachable scalar statement extend to sequences and nested lexical scopes.
@@ -16,6 +16,6 @@ The guarantees for a reachable scalar statement extend to sequences and nested l
 A valid sequence determines its runtime frame and the assignments it may make to existing variables. Both alternatives of a conditional must be valid. Their common initialization facts suffice to execute either selected arm.
 :::
 
-:::readable MojoGrimoire.Soundness.checkedStmtRun MojoGrimoire.Soundness.checkedBlockRun MojoGrimoire.Soundness.checkedScopeRun (fingerprint := "17831648833760785190")
-Each statement supplies the validation state for the remainder of its sequence. Leaving a nested scope discards its local declarations while retaining assignments to outer cells. A loop body may begin in different states on its first and later iterations.
+:::readable MojoGrimoire.Soundness.checkedStmtRun MojoGrimoire.Soundness.checkedBlockRun MojoGrimoire.Soundness.checkedScopeRun (fingerprint := "14765289620339495567")
+In a program of scalar functions, each statement, a call included, supplies the validation state for the remainder of its sequence. Leaving a nested scope discards its local declarations while retaining assignments to outer cells. A loop body may begin in different states on its first and later iterations.
 :::

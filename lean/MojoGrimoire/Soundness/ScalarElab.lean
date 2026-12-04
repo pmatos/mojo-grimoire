@@ -5,7 +5,8 @@ Elaboration preserves a parameterless scalar function, and so a program of
 them, whose locals require no destruction.
 Scalar expressions make no calls with temporary origins. Arithmetic,
 comparisons and short-circuiting keep their operands when the function
-owns no slots to destroy. Both passes preserve branches and loop bodies.
+owns no slots to destroy. A call statement with no arguments has no
+operand to destroy. Both passes preserve branches and loop bodies.
 A hidden temporary, recognizable by its reserved name, can own a slot
 even at scalar type. The final theorem states the slot condition explicitly.
 -/
@@ -38,6 +39,16 @@ theorem tempArgs_scalar (prog : Program) (env : TyEnv) (acc : Temps) (args : Lis
     obtain ⟨ha, hr⟩ := Bool.and_eq_true_iff.mp h
     simp [tempArgs, tempExpr_scalar prog env acc a ha, wrapTemp, ih hr]
 
+/-- The only expression statement of the scalar grammar calls a function
+with no arguments. -/
+theorem scalarStmt_expr {e : Expr} (h : scalarStmt (.expr e) = true) : ∃ f, e = .call f [] := by
+  cases e with
+  | call f args =>
+    cases args with
+    | nil => exact ⟨f, rfl⟩
+    | cons => simp [scalarStmt] at h
+  | _ => simp [scalarStmt] at h
+
 mutual
 /-- The temporary pass preserves a scalar statement and introduces no declarations. -/
 theorem tempStmt_scalar (prog : Program) (env : TyEnv) (k : Nat) (s : Stmt)
@@ -60,8 +71,11 @@ theorem tempStmt_scalar (prog : Program) (env : TyEnv) (k : Nat) (s : Stmt)
     obtain ⟨hc, hb⟩ := Bool.and_eq_true_iff.mp h
     simp [tempStmt, tempExpr_scalar prog env (k, []) c hc, tempBlock_scalar prog env k body hb,
       tempDecls]
+  | .expr e =>
+    obtain ⟨f, rfl⟩ := scalarStmt_expr h
+    simp [tempStmt, tempExpr, tempArgs, withTemps, tempDecls]
   | .assign (.field ..) _ | .assign (.index ..) _ | .assign (.transferred _) _
-  | .refDecl .. | .expr _ | .discard _ | .ret _ | .drop _ | .dropIfPresent _ => contradiction
+  | .refDecl .. | .discard _ | .ret _ | .drop _ | .dropIfPresent _ => contradiction
 termination_by structural s
 
 /-- Every block of scalar code passes through temporary naming unchanged. -/
@@ -163,8 +177,12 @@ theorem elabStmt_scalar (ctx : Ctx) (owned : ctx.owned = []) (s : Stmt)
     obtain ⟨hc, hb⟩ := Bool.and_eq_true_iff.mp h
     simp [elabStmt, owned, drops, elabExpr_scalar ctx owned false c _ hc,
       elabBlock_scalar ctx owned body _ hb]
+  | .expr e =>
+    obtain ⟨f, rfl⟩ := scalarStmt_expr h
+    simp [elabStmt, elabExpr, owned, (opDrops_no_owned ..).1, (opDrops_no_owned ..).2,
+      out_no_drops, elabOps, drops]
   | .assign (.field ..) _ | .assign (.index ..) _ | .assign (.transferred _) _
-  | .refDecl .. | .expr _ | .discard _ | .ret _ | .drop _ | .dropIfPresent _ => contradiction
+  | .refDecl .. | .discard _ | .ret _ | .drop _ | .dropIfPresent _ => contradiction
 termination_by structural s
 
 /-- Elaboration keeps the syntax of every scalar statement in a block with no

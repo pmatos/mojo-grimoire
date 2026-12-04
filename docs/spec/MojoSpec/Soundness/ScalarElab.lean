@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Elaboration of scalar programs" =>
 
-:::moduleDocs (fingerprint := "5143986778179896430")
+:::moduleDocs (fingerprint := "119705674159136956")
 :::
 
 The destruction of values preserves a parameterless scalar function, and so a program of them, whose locals require no destruction.
@@ -17,8 +17,9 @@ owns no slots to destroy. Both passes preserve branches and loop bodies.
 A hidden temporary, recognizable by its reserved name, can own a slot
 even at scalar type. The final theorem states the slot condition explicitly.
 
-:::readable MojoGrimoire.Soundness.tempExpr_scalar MojoGrimoire.Soundness.tempArgs_scalar MojoGrimoire.Soundness.tempStmt_scalar MojoGrimoire.Soundness.tempBlock_scalar (fingerprint := "10431382310806038658")
-The pass that names temporary origins leaves scalar expressions and statements
+:::readable MojoGrimoire.Soundness.tempExpr_scalar MojoGrimoire.Soundness.tempArgs_scalar MojoGrimoire.Soundness.scalarStmt_expr MojoGrimoire.Soundness.tempStmt_scalar MojoGrimoire.Soundness.tempBlock_scalar (fingerprint := "7415461244440275336")
+The only expression statement of the scalar grammar calls a function with no
+arguments. The pass that names temporary origins leaves scalar expressions and statements
 unchanged. This holds under both branches, under loops, and for print
 arguments of any length. The pass also returns its original temporary counter.
 :::
@@ -32,8 +33,8 @@ whose right operand might never run.
 
 :::readable MojoGrimoire.Soundness.printOps_scalar MojoGrimoire.Soundness.split_no_owned MojoGrimoire.Soundness.assign_scalar MojoGrimoire.Soundness.elabStmt_scalar MojoGrimoire.Soundness.elabBlock_scalar (fingerprint := "14449617964721238731")
 When the context owns no slots, the destruction pass preserves every scalar
-statement. It keeps print arguments in order and has nothing to destroy
-before an assignment. The result extends to whole blocks as declarations
+statement. It keeps print arguments in order, has nothing to destroy
+before an assignment, and leaves a call with no arguments as it is. The result extends to whole blocks as declarations
 change which variables the remaining statements can see.
 :::
 

@@ -1,9 +1,10 @@
 import MojoGrimoire.Soundness.ScalarStore
 import MojoGrimoire.Soundness.ScalarEval
+import MojoGrimoire.Soundness.CallFrame
 
 /-!
 Scalar local declarations allocate a new cell and assignments write the
-existing one. Initializing a formerly blank slot skips destruction;
+existing one; no other cell changes. Initializing a formerly blank slot skips destruction;
 overwriting a complete scalar destroys its former value.
 -/
 
@@ -41,10 +42,10 @@ theorem declareSlot {m : Machine} {env vars x t init w} (frame : ScalarFrame m.s
     (fresh : ∀ u ∈ vars, u.name ≠ x) (cell : ScalarCell (scalarLocal x t init) w) :
     Executes (do pure ((x, ⟨← alloc w, true, t, false⟩) :: env)) m (fun env' store =>
       env' = (x, scalarBinding m.store.size t) :: env ∧
-      ScalarFrame store (scalarLocal x t init :: vars) env') := by
+      ScalarFrame store (scalarLocal x t init :: vars) env' ∧ Confined env env' m.store store) := by
   apply (allocRoot w m).bind
   rintro _ state ⟨rfl, slot⟩
-  exact Executes.pure ⟨rfl, slot ▸ frame.declare fresh cell⟩
+  exact Executes.pure ⟨rfl, slot ▸ frame.declare fresh cell, slot ▸ Confined.push w rfl⟩
 
 /-- The frame supplies all variable reads required by an expression derivation. -/
 theorem ScalarFrame.eval {vars env m e t} (frame : ScalarFrame m.store vars env)
@@ -59,7 +60,8 @@ theorem execScalarDecl {prog : Program} {env vars m x t init}
     (typed : ∀ e, init = some e → ScalarTyped vars e t) (refs : Bool) (fuel : Nat) :
     Executes (execStmt prog fuel refs env (.decl x t init)) m (fun env' store =>
       env' = (x, scalarBinding m.store.size t) :: env ∧
-      ScalarFrame store (scalarLocal x t init.isSome :: vars) env') := by
+      ScalarFrame store (scalarLocal x t init.isSome :: vars) env' ∧
+      Confined env env' m.store store) := by
   cases fuel with
   | zero => exact Executes.out m _
   | succ n =>
@@ -90,6 +92,21 @@ theorem ScalarCell.nonempty {v w} (cell : ScalarCell v w) (present : w.empty ≠
   · exact (present rfl).elim
   · exact hv
 
+/-- A variable that the environment finds is one of its bindings. -/
+theorem lookup_mem {env : Env} {x : Name} {b : Binding} (found : env.lookup x = some b) :
+    (x, b) ∈ env := by
+  induction env with
+  | nil => simp at found
+  | cons head rest ih =>
+    obtain ⟨y, c⟩ := head
+    by_cases same : x = y
+    · subst same
+      simp only [List.lookup, beq_self_eq_true, Option.some.injEq] at found
+      subst found
+      exact .head _
+    · simp only [List.lookup, beq_eq_false_iff_ne.mpr same] at found
+      exact .tail _ (ih found)
+
 /-- Updating an existing owned scalar keeps the bindings and changes only
 the target's store cell and the corresponding checker variable. -/
 theorem execScalarAssign {prog : Program} {env vars m e} {old new : VarState}
@@ -97,7 +114,7 @@ theorem execScalarAssign {prog : Program} {env vars m e} {old new : VarState}
     (name : new.name = old.name) (type : new.ty = old.ty) (typed : ScalarTyped vars e old.ty)
     (newCell : ∀ w, ScalarValue old.ty w → ScalarCell new w) (refs : Bool) (fuel : Nat) :
     Executes (execStmt prog fuel refs env (.assign (.var old.name) e)) m (fun env' store =>
-      env' = env ∧ ScalarFrame store (setVar.go new vars) env') := by
+      env' = env ∧ ScalarFrame store (setVar.go new vars) env' ∧ Confined env env m.store store) := by
   cases fuel with
   | zero => exact Executes.out m _
   | succ n =>
@@ -109,9 +126,10 @@ theorem execScalarAssign {prog : Program} {env vars m e} {old new : VarState}
     apply (inspectRoot slot).bindExec
     apply (writeRoot slot w).bind
     intro _ state stored
+    have named : ∃ b ∈ env, b.2.ref.loc = loc := ⟨_, lookup_mem binding, rfl⟩
     have ready : Executes (pure env) state (fun env' store =>
-        env' = env ∧ ScalarFrame store (setVar.go new vars) env') :=
-      Executes.pure ⟨rfl, stored ▸ frame.write lookup (newCell w hw)⟩
+        env' = env ∧ ScalarFrame store (setVar.go new vars) env' ∧ Confined env env m.store store) :=
+      Executes.pure ⟨rfl, stored ▸ frame.write lookup (newCell w hw), stored ▸ Confined.set w named⟩
     by_cases empty : prior.empty = true
     · simpa only [empty, ite_true] using ready
     · simp only [empty]
