@@ -62,6 +62,10 @@ import MojoGrimoire.Soundness.ScalarPrintCheck
 import MojoGrimoire.Soundness.ScalarWrites
 import MojoGrimoire.Soundness.ScalarWritesJoin
 import MojoGrimoire.Soundness.ScalarLoopCheck
+import MojoGrimoire.Soundness.ScalarCheckState
+import MojoGrimoire.Soundness.ScalarScopeCheck
+import MojoGrimoire.Soundness.ScalarStateEq
+import MojoGrimoire.Soundness.ScalarWriteEffect
 import MojoGrimoire
 import MojoGrimoireSuite
 import MojoGrimoireGen

@@ -101,6 +101,10 @@ import MojoSpec.Soundness.ScalarPrintCheck
 import MojoSpec.Soundness.ScalarWrites
 import MojoSpec.Soundness.ScalarWritesJoin
 import MojoSpec.Soundness.ScalarLoopCheck
+import MojoSpec.Soundness.ScalarCheckState
+import MojoSpec.Soundness.ScalarScopeCheck
+import MojoSpec.Soundness.ScalarStateEq
+import MojoSpec.Soundness.ScalarWriteEffect
 import MojoSpec.Parse.Lexer
 import MojoSpec.Parse.Parser
 import MojoSpec.Parse.Expr
