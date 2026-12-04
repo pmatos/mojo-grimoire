@@ -112,16 +112,20 @@ merge, by Mergify's queue, of a PR whose required checks, `pre-commit` and
    `main`. Body: what changed and why, `Closes #N`, or `Part of #N` for one
    PR of several ([process.md](docs/decisions/process.md#one-issue-several-prs)).
 4. Mark it ready (`gh pr ready <N>`) only once its review is done: Mergify
-   queues every ready PR but Dependabot's, merges `main` into it, waits
+   queues every ready PR opened as `pmatos`, merges `main` into it, waits
    for its checks and squash-merges it (`.mergify.yml`). Fetch before
    pushing to a queued PR: the update is a commit on the branch. A ready PR
    re-enters the queue after every push, so make it a draft again
    (`gh pr ready --undo <N>`) before pushing work that still needs review.
-   Queue a Dependabot PR by hand after review: `mergify queue add <N>`.
-5. If Mergify reports a conflict, merge `main` into the PR and push; it
-   re-enters the queue. Never resolve a conflict in `docs/adrs/INDEX.md` by hand: resolve
-   the rest, then run `python3 scripts/adr_index.py --write`. Never merge
-   red, and never merge outside the queue.
+   Queue a PR from Dependabot, a fork or anyone else by hand after review,
+   with `mergify queue add <N>`, only while its head is the reviewed commit;
+   after a push, review and queue it again.
+5. If Mergify reports a conflict, merge `main` into the PR. Never resolve a
+   conflict in `docs/adrs/INDEX.md` by hand: resolve the rest, then run
+   `python3 scripts/adr_index.py --write`. Push a resolution that writes no
+   new code as it is. A resolution that writes new code is new work: make
+   the PR a draft before you push it, review it, say in a PR comment what it
+   changed, then mark it ready again. Never merge red, and never merge outside the queue.
 
 Format: `type(scope)!: summary`. Types: `feat`, `fix`, `perf`, `refactor`,
 `docs`, `test`, `build`, `ci`, `chore`, `style`, `revert`. Write the summary
