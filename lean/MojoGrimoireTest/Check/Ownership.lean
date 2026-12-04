@@ -130,4 +130,21 @@ private def build (pre : List Place) := Expr.withDrops (.call "W" [.int 3]) pre 
 #guard (viaRef [.discard (build [r])]).bind verdict == some (.transferFromElement r)
 #guard (viaRef [.drop r]).bind verdict == some (.transferFromElement r)
 
+-- A visit to syntactically present code after both arms return still
+-- resolves names and types. It has no reachable ownership state. The
+-- program has already destroyed w when checking its explicit result.
+private def afterReturn (tail : Stmt) (both : Bool) : Option Program := do
+  let p ← declarations
+  let body := [Stmt.decl "w" (.struct "W") (some (.call "W" [.int 1])), .decl "flag" .bool (some (.bool true)),
+    .ifElse (.place (.var "flag")) [.ret none] (if both then [.ret none] else []), tail]
+  return {p with funs := p.funs.map fun f => if f.name == "main" then {f with body} else f}
+
+#guard (afterReturn (.print [.place (.field w "n")]) true).any fun p =>
+  match SourceProgram.ofCore? p with
+  | some source => (checkSource source).toOption.any fun ir => (checkElaborated ir).isOk
+  | none => false
+#guard (afterReturn (.print [.place (.var "missing")]) true).bind verdict == some (.unknownVariable "missing")
+#guard verdict (withMain [.decl "n" .int none, .decl "f" .bool (some (.bool true)),
+  .ifElse (.place (.var "f")) [.ret none] [], .print [.place (.var "n")]]) == some (.uninitializedUse (.var "n"))
+
 end MojoGrimoireTest.Check.Ownership
