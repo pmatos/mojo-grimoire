@@ -79,13 +79,6 @@ import MojoSpec.Soundness.ScalarWeaker
 import MojoSpec.Soundness.ScalarJoin
 import MojoSpec.Soundness.ScalarScope
 import MojoSpec.Soundness.ScalarControl
-import MojoSpec.Soundness.CheckerReads
-import MojoSpec.Soundness.ScalarCheckOperand
-import MojoSpec.Soundness.ScalarUnaryCheck
-import MojoSpec.Soundness.Source
-import MojoSpec.Soundness.Execution
-import MojoSpec.Soundness.ScalarFrame
-import MojoSpec.Soundness.ScalarStore
 import MojoSpec.Soundness.ScalarBinaryOperands
 import MojoSpec.Soundness.ScalarCheckExpr
 import MojoSpec.Soundness.ScalarStmtExpr

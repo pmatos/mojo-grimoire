@@ -40,13 +40,6 @@ import MojoGrimoire.Soundness.ScalarWeaker
 import MojoGrimoire.Soundness.ScalarJoin
 import MojoGrimoire.Soundness.ScalarScope
 import MojoGrimoire.Soundness.ScalarControl
-import MojoGrimoire.Soundness.CheckerReads
-import MojoGrimoire.Soundness.ScalarCheckOperand
-import MojoGrimoire.Soundness.ScalarUnaryCheck
-import MojoGrimoire.Soundness.Source
-import MojoGrimoire.Soundness.Execution
-import MojoGrimoire.Soundness.ScalarFrame
-import MojoGrimoire.Soundness.ScalarStore
 import MojoGrimoire.Soundness.ScalarBinaryOperands
 import MojoGrimoire.Soundness.ScalarCheckExpr
 import MojoGrimoire.Soundness.ScalarStmtExpr
