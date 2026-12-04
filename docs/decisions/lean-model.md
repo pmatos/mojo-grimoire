@@ -102,11 +102,10 @@ at the same pin with the human's ruling.
 ## What the Lean code may not do
 
 The build fails on any warning, on a declaration that depends on an axiom other
-than Lean's three standard ones or a native-evaluation axiom that holds, on
-`unsafe` or `partial` code, and on `implemented_by` or `extern`
-(ADR-2026-11-15-1906). It also fails when a `.lean` file of `lean/`, outside
-hidden directories, is not imported by the check or lies outside the checked
-libraries; when an imported module is under neither a checked root nor a
+than Lean's three standard ones, on `unsafe` or `partial` code, and on
+`implemented_by`, `extern` or `init` (ADR-2026-11-15-1906). It also fails
+when a `.lean` file of `lean/`, outside hidden directories, is not imported
+by the check or lies outside the checked libraries; when an imported module is under neither a checked root nor a
 dependency's (`Init`, `Std`, `Lean`, `Plausible`); and when a module of a
 library, as `MojoGrimoireCheckImports` lists them, is under no checked root.
 So a library or an executable whose sources lie outside `lean/` is not
@@ -114,6 +113,37 @@ skipped. A new dependency's root joins the list only in a reviewed change.
 The check also fails when no module under one of its roots was checked, so
 that a renamed library is not skipped in silence, and when any text follows
 it, since it would not see a command there.
+
+Each ban keeps the compiled code equal to the definitions that the proofs
+are about. The human ruled four of them on 2026-12-04 (#544):
+
+- native evaluation (`native_decide`, `decide +native`, and `bv_decide`
+  when it reaches its SAT step), which trusts the compiled code to compute
+  what the kernel would. Each adds an axiom, which the check rejects.
+  Nothing in `lean/` used it; lifting the ban needs the human's ruling;
+- an `init` attribute, regular or builtin, which replaces a definition's
+  value when its module loads. With native evaluation it once proved
+  `False`. An `initialize` block gives one;
+- a definition `f._unsafe_rec` that is not `partial`: Lean compiles `f`
+  from it whenever one exists, and makes its own only as a `partial`
+  definition, which the check accepts. The check looks at the shape, so
+  code that runs during the build could still add a `partial` one; review
+  guards that, as it guards all such code;
+- direct use of `runST`, `runEST`, the token type `Void` or
+  `Void.nonemptyType`, `Void.mk`, anything of `ST.Out` and `EST.Out`, and the
+  primitives of `ST.Prim`. For code that uses one state token twice, the
+  kernel takes two reads of a reference to give the same value, while the
+  program reads twice and can see a change. Code that passes a token by hand
+  names the token's type or the result that carries it, in its own binders or
+  in a proof from which `Classical.choose` draws it, so theorems follow this
+  rule too. Direct use of a private declaration of Lean or of a dependency
+  that itself uses one of these is rejected too, since one of them hands its
+  caller's code to `runST`. A safe public wrapper that did the same would need
+  a new rule; none exists in Lean 4.36. A proof that unfolds `ST` is rejected;
+  none exists in `lean/`.
+
+Rejected: allowing native evaluation when the check reruns the term and gets
+`true`. The rerun runs the same compiled code, so it confirms any mismatch.
 
 A macro, an elaborator or a keyword syntax for `#check_axioms` other than
 the check's own fails it, since Lean would try it first; and
@@ -164,8 +194,7 @@ that shape is accepted whoever wrote it, since it behaves the same. So "no
 declaration is unsafe" and "none is implemented by other code" each have
 this one exception, and "the compiled code equals the definitions that the
 proofs are about" also assumes that Lean's run-time tag equals the
-constructor's index; a proof by native evaluation that uses derived equality
-rests on it too.
+constructor's index.
 
 Rejected: staying on Lean 4.35.0 to avoid the exception, which stops every
 Lean update; and `genCtorIdx false`, which breaks `noConfusion`.

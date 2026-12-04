@@ -66,11 +66,10 @@ def verdicts (setup : CommandElabM Unit) (names : List Name) : CommandElabM Unit
   withoutModifyingEnv do
     setup
     let env ← getEnv
-    let natives ← IO.mkRef ({} : NameSet)
     let mut out := #[]
     for n in names do
       let some info := env.find? n | throwError "{n} was not declared"
-      out := out.push s!"{n}: {(← untrusted env natives n info).getD "trusted"}"
+      out := out.push s!"{n}: {(← untrusted env n info).getD "trusted"}"
     logInfo ("\n".intercalate out.toList)
 
 /-- The 0 and 1 literals of a `ctorIdx` value swapped. -/
