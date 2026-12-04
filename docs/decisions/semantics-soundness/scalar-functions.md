@@ -45,8 +45,9 @@ A call keeps the caller's cells because every statement is `Confined`: it
 changes no cell of the store it starts from that its starting variables
 do not name, and the variables it adds live in new cells. `ScopePost`
 carries this fact. A body starts with no variables, so it and its exit
-cleanup (`destroyOwnedScalar`) leave every older cell as it was, and the
-caller's `ScalarFrame` survives the call (`RunsStmt.call`).
+cleanup (`destroyOwnedScalar` at the end of the body,
+`destroyOwnedBindings` on a `return`) leave every older cell as it was,
+and the caller's `ScalarFrame` survives the call (`RunsStmt.call`).
 
 On the checker side, the zero-argument call is read-only in the flow
 and type phases (`checkedScalarCall`): no argument to check, recheck or change,
@@ -70,8 +71,8 @@ code; it defaults to `False`, so code proved without it never returns.
 and a `return` from it gives back a value of the type `res` with the
 caller's cells untouched (`ReturnPost`). `runBody` catches the return
 (`runBody_of_block`). A `return` moves an owned variable out or computes
-its value, then destroys the owned locals itself (`evalScalarReturn`,
-`RunsStmt.ret`).
+its value (`evalScalarReturn`), then destroys the owned locals itself
+(`RunsStmt.ret`).
 
 On the checker side, a `return` leaves the state unreachable
 (`checkedRetStmt`). Reachability is syntactic: after a statement the
