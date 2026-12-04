@@ -8,10 +8,10 @@ namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check
 open CheckReads ScalarCheck
 
-/-- In a frame of owned scalars, every successful flow check of a variable
+/-- In a reachable frame of owned scalars, every successful flow check of a variable
 derives its type and records that its value is initialized. -/
 theorem scalarVariableReads {prog : Program} {s : Check.State} {x : Name} (asRef : Bool)
-    (phase : s.phase = .flow)
+    (phase : s.phase = .flow) (reachable : s.live = true)
     (locals : ∀ v ∈ s.vars, v.access = .owned ∧ (v.ty = .int ∨ v.ty = .bool)) :
     CheckReads (checkExprAs prog asRef (.place (.var x))) s
       (ScalarTyped s.vars (.place (.var x))) := by
@@ -20,7 +20,7 @@ theorem scalarVariableReads {prog : Program} {s : Check.State} {x : Name} (asRef
   | none => rw [unknownVariable found] at check; contradiction
   | some v =>
     obtain ⟨owned, scalar⟩ := locals v (List.mem_of_find?_eq_some found)
-    obtain ⟨rfl, state, initialized⟩ := checkedVariable phase found owned scalar check
+    obtain ⟨rfl, state, initialized⟩ := checkedVariable phase reachable found owned scalar check
     exact ⟨state, .var found scalar initialized⟩
 
 theorem ScalarCheck.unaryTyOfMethod {prog : Program} {op : UnOp} {a : Expr} {ta t : Ty}
