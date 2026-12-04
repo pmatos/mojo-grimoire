@@ -319,6 +319,8 @@ fragments below.
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarWriteEffect "Filling an owned scalar cell" MojoSpec.Soundness.ScalarWriteEffect (level := 2)}
 
+{includeReadable "." MojoGrimoire.Soundness.ScalarAssignCheck "Checking a whole scalar assignment" MojoSpec.Soundness.ScalarAssignCheck (level := 2)}
+
 # Appendix A: Gaps and divergences
 %%%
 tag := "gaps-and-divergences"
