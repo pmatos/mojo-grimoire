@@ -59,7 +59,7 @@ def moduleErrors (files : Array String) (left : Array String) (text : String) : 
   let included := includedModules text
   let modules := files.map moduleOfPath
   let missing := (modules.filter fun m => !included.contains m && !left.contains m).map fun m =>
-    s!"{m} is under lean/MojoGrimoire, but docs/spec/MojoSpec.lean does not include it: add a section for it, in MojoSpec.lean or a chapter it includes, with includeReadable, or with includeLiterate if it declares nothing"
+    s!"{m} is under lean/MojoGrimoire, but docs/spec/MojoSpec.lean does not include it: add a section for it in the chapter of its area, such as docs/spec/MojoSpec/Validation.lean, with includeReadable, or with includeLiterate if it declares nothing"
   let shown := (left.filter included.contains).map fun m =>
     s!"{m} implements the model, and the spec leaves it out (MojoSpecSite.implementationModules), but docs/spec/MojoSpec.lean includes it: remove its section, or remove it from implementationModules"
   let gone := (left.filter (!modules.contains ·)).map fun m =>

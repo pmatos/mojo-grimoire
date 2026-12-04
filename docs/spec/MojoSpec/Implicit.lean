@@ -1,0 +1,38 @@
+import VersoManual
+import MojoSpecSite.ReadableElab
+import MojoSpec.Parse.SelfType
+import MojoSpec.Parse.Dispatch
+import MojoSpec.Parse.HiddenTypes
+import MojoSpec.Parse.Compared
+import MojoSpec.Parse.InferExpr
+import MojoSpec.Parse.Infer
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+set_option pp.rawOnError true
+
+/-!
+The chapter on what a program leaves implicit. It imports and includes the
+section of each module of its area, in reading order, so that a new section
+changes only this chapter (#525).
+-/
+
+#doc (Manual) "What a program leaves implicit" =>
+
+A program leaves some things implicit: the type of a variable declared
+without one, the type of a literal, the struct that `Self` names, and the
+method that an operator on a struct calls. This chapter makes them
+explicit, so that the later chapters see only programs that write them out.
+
+{includeReadable "." MojoGrimoire.Parse.SelfType "Self in methods" MojoSpec.Parse.SelfType (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.Dispatch "Operators on structs" MojoSpec.Parse.Dispatch (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.HiddenTypes "Types that a variable hides" MojoSpec.Parse.HiddenTypes (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.Compared "Expected types of literals" MojoSpec.Parse.Compared (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.InferExpr "Type inference in expressions" MojoSpec.Parse.InferExpr (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.Infer "Type inference" MojoSpec.Parse.Infer (level := 1)}

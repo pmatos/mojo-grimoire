@@ -1,14 +1,59 @@
 import VersoManual
 import MojoSpecSite.ReadableElab
-import MojoSpec.ReadableDocs
+import MojoSpec.Soundness.Statement
+import MojoSpec.Soundness.Frame
+import MojoSpec.Soundness.ScalarOperators
+import MojoSpec.Soundness.ScalarElab
+import MojoSpec.Soundness.ScalarRead
+import MojoSpec.Soundness.ScalarCheck
+import MojoSpec.Soundness.ScalarTyping
+import MojoSpec.Soundness.ReadOnly
+import MojoSpec.Soundness.ScalarOperand
+import MojoSpec.Soundness.ScalarLogic
+import MojoSpec.Soundness.ScalarEval
+import MojoSpec.Soundness.CheckerReads
+import MojoSpec.Soundness.ScalarCheckOperand
+import MojoSpec.Soundness.ScalarUnaryCheck
+import MojoSpec.Soundness.Source
+import MojoSpec.Soundness.Execution
+import MojoSpec.Soundness.ScalarFrame
+import MojoSpec.Soundness.ScalarStore
+import MojoSpec.Soundness.ScalarBinaryOperands
+import MojoSpec.Soundness.ScalarCheckExpr
+import MojoSpec.Soundness.ScalarLocals
+import MojoSpec.Soundness.ScalarPrint
+import MojoSpec.Soundness.ScalarCleanup
+import MojoSpec.Soundness.ScalarStmtExpr
+import MojoSpec.Soundness.ScalarWeaker
+import MojoSpec.Soundness.ScalarJoin
+import MojoSpec.Soundness.ScalarScope
+import MojoSpec.Soundness.ScalarControl
+import MojoSpec.Soundness.ScalarDeclCheck
+import MojoSpec.Soundness.ScalarPrintCheck
+import MojoSpec.Soundness.ScalarWrites
+import MojoSpec.Soundness.ScalarWritesJoin
+import MojoSpec.Soundness.ScalarLoopCheck
+import MojoSpec.Soundness.ScalarCheckState
+import MojoSpec.Soundness.ScalarScopeCheck
+import MojoSpec.Soundness.ScalarStateEq
+import MojoSpec.Soundness.ScalarWriteEffect
+import MojoSpec.Soundness.ScalarAssignCheck
+import MojoSpec.Soundness.ScalarControlEffect
+import MojoSpec.Soundness.ScalarSimple
+import MojoSpec.Soundness.ScalarWhileCheck
+import MojoSpec.Soundness.CheckMain
+import MojoSpec.Soundness.ScalarEntry
+import MojoSpec.Soundness.RunMain
+import MojoSpec.Soundness.ScalarBlockCheck
+import MojoSpec.Soundness.ScalarMain
 
 open Verso.Genre Manual
 open MojoSpecSite
 
 /-!
-The chapter on soundness. It includes the section of each module under
-`MojoGrimoire.Soundness`, which keeps the root document within the
-20,000-byte budget (ADR-2026-11-15-1901).
+The chapter on soundness. It imports and includes the section of each
+module under `MojoGrimoire.Soundness`, in reading order, so that a new
+section changes only this chapter (#525).
 -/
 
 #doc (Manual) "Soundness" =>

@@ -109,7 +109,7 @@ def checkProse (root : System.FilePath) : IO (Array String) := do
     (← IO.FS.readFile (spec / "MojoSpec.lean")) (chapters := true)
   let docs ← filesUnder spec "MojoSpec" (· == "Chapters") (·.endsWith ".lean")
   for doc in docs.qsort (· < ·) do
-    unless proseMayNameCompiler.contains doc || doc == "MojoSpec/ReadableDocs.lean" do
+    unless proseMayNameCompiler.contains doc do
       out := out ++ proseErrors s!"docs/spec/{doc}" (← IO.FS.readFile (spec / doc))
   return out
 
