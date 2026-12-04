@@ -10,6 +10,11 @@ open MojoSpecSite
 :::moduleDocs (fingerprint := "17208425244013883903")
 :::
 
+The relation between one frame of validation, execution's environment and
+the store. It describes the fields of a partially initialized object
+separately. A join can leave a slot definitely initialized, definitely
+empty, or possibly in either state.
+
 :::readable MojoGrimoire.Soundness.ValueAt (fingerprint := "17707899744951322184")
 A complete value has its declared core type. Struct values match the declared field names in order and the type of each field. Lists and arrays contain elements of their element type, and an array also has its declared length.
 :::

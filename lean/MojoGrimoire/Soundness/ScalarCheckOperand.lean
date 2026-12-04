@@ -1,0 +1,210 @@
+import MojoGrimoire.Soundness.CheckerReads
+import MojoGrimoire.Soundness.Statement
+
+/-! Reading scalar operand forms in the executable checker. -/
+
+namespace MojoGrimoire.Soundness
+open MojoGrimoire.Core MojoGrimoire.Check
+open CheckReads
+
+namespace ScalarCheck
+
+theorem scalarGetterCleanup (prog : Program) {e : Expr} (h : scalarExpr e = true) :
+    getterHasCleanup prog e = false := by
+  cases e using scalarExpr.induct with
+  | case1 | case2 | case3 | case4 | case5 => rfl
+  | case6 => rw [scalarExpr] at h <;> (first | contradiction | assumption)
+
+theorem scalarGettersCleanup (prog : Program) {es : List Expr} (h : es.all scalarExpr = true) :
+    gettersHaveCleanup prog es = false := by
+  induction es with
+  | nil => rfl
+  | cons e es ih =>
+    obtain ⟨he, hes⟩ := Bool.and_eq_true_iff.mp h
+    simp [gettersHaveCleanup, scalarGetterCleanup prog he, ih hes]
+
+theorem scalarExprDrops {e : Expr} (h : scalarExpr e = true) : exprDrops e = [] := by
+  induction e using scalarExpr.induct with
+  | case1 | case2 | case3 => rfl
+  | case4 _ _ ih => exact ih h
+  | case5 _ _ _ a b =>
+    obtain ⟨ha,hb⟩ := Bool.and_eq_true_iff.mp h
+    simp [exprDrops,a ha,b hb]
+  | case6 => rw [scalarExpr] at h <;> (first | contradiction | assumption)
+
+/-- Tracking the use of a getter or its assignment target does not change a scalar expression check. -/
+theorem scalarExprModes (prog : Program) {e : Expr} (h : scalarExpr e = true)
+    (ref late : Bool) (target : Option Place) (arg : Bool) :
+    checkExprAs prog ref e late target arg = checkExprAs prog ref e := by
+  cases e using scalarExpr.induct with
+  | case1 | case2 | case3 | case4 => rw [checkExprAs, checkExprAs]
+  | case5 op a b =>
+    have ha := (Bool.and_eq_true_iff.mp h).1
+    rw [checkExprAs, checkExprAs] <;>
+      (intro t es eq; rw [(Expr.binary.inj eq).2.1] at ha; cases ha)
+  | case6 => rw [scalarExpr] at h <;> (first | contradiction | assumption)
+
+theorem formTyReads {prog : Program} {s : Check.State} {e : Expr}
+    (scalar : scalarExpr e = true) :
+    CheckReads (operandTy.formTy prog e) s (fun _ => True) := by
+  induction e using scalarExpr.induct with
+  | case1 => rw [operandTy.formTy]; exact CheckReads.pure _ trivial
+  | case2 => rw [operandTy.formTy]; exact CheckReads.pure _ trivial
+  | case3 x =>
+    rw [operandTy.formTy, placeTy]
+    apply CheckReads.bind (P := fun _ => True)
+    · apply CheckReads.bind (P := fun _ => True)
+      · unfold Check.lookup findVar
+        apply CheckReads.bind (P := fun _ => True)
+        · apply CheckReads.bind (get s); intro _ _; exact CheckReads.pure _ trivial
+        · intro found _
+          cases found with
+          | none => exact fail _
+          | some v => exact CheckReads.pure _ trivial
+      · intro _ _; exact CheckReads.pure _ trivial
+    · intro _ _; exact CheckReads.pure _ trivial
+  | case4 => rw [operandTy.formTy]; exact CheckReads.pure _ trivial
+  | case5 op a b iha ihb =>
+    obtain ⟨ha,hb⟩ := Bool.and_eq_true_iff.mp scalar
+    rw [operandTy.formTy]
+    split
+    · apply CheckReads.bind (ihb hb)
+      intro t _
+      split
+      · exact CheckReads.pure _ trivial
+      · apply CheckReads.bind (iha ha)
+        intro _ _
+        exact CheckReads.pure _ trivial
+    · exact CheckReads.pure _ trivial
+  | case6 => simp_all [scalarExpr]
+
+theorem operandTyReads {prog : Program} {s : Check.State} {e : Expr}
+    (scalar : scalarExpr e = true) :
+    CheckReads (operandTy prog e) s (fun _ => True) :=
+  catchAll (formTyReads scalar) (fun _ => CheckReads.pure _ trivial)
+
+theorem scalarEmptyList {e : Expr} (h : scalarExpr e = true) : emptyList e = false := by
+  cases e <;> first | rfl | cases h
+
+theorem scalarBoolTest {e : Expr} (h : scalarExpr e = true) : boolTest e = none := by
+  cases e <;> first | rfl | cases h
+
+theorem scalarOperandFit {e : Expr} (h : scalarExpr e = true)
+    (prog : Program) (op : BinOp) (t : Option Ty) (left : Bool) :
+    operandFit prog op e t left = pure none := by cases e <;> first | rfl | cases h
+
+theorem scalarHeldCopy {e : Expr} (h : scalarExpr e = true) (prog : Program) :
+    heldCopy prog e = pure false := by cases e <;> first | rfl | cases h
+
+theorem scalarHeldLeft {a : Expr} (ha : scalarExpr a = true) (prog : Program) (op : BinOp)
+    (b : Expr) : heldLeft prog op a b = pure none := by
+  simp [heldLeft, scalarHeldCopy ha, apply_ite]
+
+theorem scalarKeepsBefore {a b : Expr} (ha : scalarExpr a = true) (hb : scalarExpr b = true)
+    (prog : Program) (op : BinOp) : keepsBefore prog op a b = pure false := by
+  simp [keepsBefore, scalarHeldCopy ha, scalarHeldCopy hb, scalarEmptyList ha, scalarEmptyList hb]
+
+theorem scalarBoolRhsMisfit {b : Expr} (hb : scalarExpr b = true) (prog : Program) (op : BinOp)
+    (a : Expr) : boolRhsMisfit prog op a b = pure none := by
+  cases b <;> first | rfl | cases hb
+
+theorem scalarReturnsRef {e : Expr} (h : scalarExpr e = true) (prog : Program) :
+    returnsRef prog e = pure false := by cases e <;> first | rfl | cases h
+
+theorem scalarCopiedValue {e : Expr} (h : scalarExpr e = true) (prog : Program) :
+    ∃ copy : Bool, copiedValue prog e = pure copy := by
+  cases e <;> first | exact ⟨_, rfl⟩ | cases h
+
+theorem candidateReads {e : Expr} (scalar : scalarExpr e = true)
+    (prog : Program) (s : Check.State) :
+    CheckReads (lackingTy.candidate prog (operandTy prog) e) s (fun _ => True) := by
+  induction e using scalarExpr.induct with
+  | case1 | case2 | case3 | case4 =>
+    rw [lackingTy.candidate] <;> try (solve | simp)
+    exact CheckReads.bind (operandTyReads scalar) (fun _ _ => CheckReads.pure _ trivial)
+  | case5 op a b iha ihb =>
+    obtain ⟨ha,hb⟩ := Bool.and_eq_true_iff.mp scalar
+    rw [lackingTy.candidate]
+    split
+    · split
+      · apply CheckReads.bind (iha ha)
+        intro r _; cases r
+        · exact CheckReads.pure _ trivial
+        · exact ihb hb
+      · apply CheckReads.bind (ihb hb)
+        intro r _; cases r
+        · exact CheckReads.pure _ trivial
+        · exact iha ha
+    · exact CheckReads.bind (operandTyReads scalar) (fun _ _ => CheckReads.pure _ trivial)
+  | case6 => simp_all [scalarExpr]
+
+theorem scalarLackingReads {e : Expr} (scalar : scalarExpr e = true)
+    (prog : Program) (s : Check.State) :
+    CheckReads (lackingTy prog (operandTy prog) e) s (fun _ => True) := by
+  unfold lackingTy
+  apply CheckReads.bind (candidateReads scalar prog s)
+  intro r _; cases r
+  · exact CheckReads.pure _ trivial
+  · exact CheckReads.bind (operandTyReads scalar) (fun _ _ => CheckReads.pure _ trivial)
+
+theorem scalarBeforeMisfit {a b : Expr} (ha : scalarExpr a = true) (hb : scalarExpr b = true)
+    (prog : Program) (s : Check.State) (op : BinOp) :
+    CheckReads (Before.operandMisfit prog op a b) s (fun _ => True) := by
+  by_cases left : intLiteral a = true <;>
+    by_cases logic : (op == .and || op == .or) = true <;>
+    simp only [Before.operandMisfit, left, logic, ↓reduceIte, pure_bind] <;>
+    repeat' first
+      | exact CheckReads.pure _ trivial
+      | apply CheckReads.bind (scalarLackingReads ha prog s); intro _ _
+      | apply CheckReads.bind (scalarLackingReads hb prog s); intro _ _
+      | apply CheckReads.bind (operandTyReads (prog := prog) ha); intro _ _
+      | apply CheckReads.bind (operandTyReads (prog := prog) hb); intro _ _
+      | split
+
+theorem scalarOperandMisfit {a b : Expr} (ha : scalarExpr a = true) (hb : scalarExpr b = true)
+    (prog : Program) (s : Check.State) (op : BinOp) :
+    CheckReads (operandMisfit prog op a b) s (fun _ => True) := by
+  unfold operandMisfit
+  simp only [scalarKeepsBefore ha hb, pure_bind]
+  split
+  · exact scalarBeforeMisfit ha hb prog s op
+  · simp only [scalarOperandFit ha, scalarOperandFit hb, pure_bind]
+    repeat' first
+      | exact CheckReads.pure _ trivial
+      | apply CheckReads.bind (operandTyReads (prog := prog) ha); intro _ _
+      | apply CheckReads.bind (operandTyReads (prog := prog) hb); intro _ _
+      | split
+
+theorem scalarLeftLacks {a : Expr} (ha : scalarExpr a = true)
+    (prog : Program) (s : Check.State) (op : BinOp) :
+    CheckReads (leftLacks prog op a) s (fun _ => True) := by
+  unfold leftLacks
+  split
+  · split
+    · exact CheckReads.pure _ trivial
+    · exact CheckReads.bind (scalarLackingReads ha prog s) (fun _ _ => CheckReads.pure _ trivial)
+  · exact CheckReads.pure _ trivial
+
+theorem scalarByRef {a b : Expr} (ha : scalarExpr a = true) (hb : scalarExpr b = true)
+    (prog : Program) (s : Check.State) (op : BinOp) (left : Bool) :
+    CheckReads (byRef prog op a b left) s (fun _ => True) := by
+  unfold byRef
+  simp only [scalarKeepsBefore ha hb, scalarKeepsBefore hb ha, ite_self, pure_bind, Bool.false_eq_true,
+    ↓reduceIte]
+  split
+  · exact CheckReads.pure _ trivial
+  · apply CheckReads.bind (operandTyReads ha)
+    intro t _
+    simp only [scalarOperandFit hb, pure_bind]
+    split <;> exact CheckReads.pure _ trivial
+
+theorem scalarReadsSelf {a : Expr} (ha : scalarExpr a = true)
+    (prog : Program) (s : Check.State) (op : BinOp) :
+    CheckReads (readsSelf prog op a) s (fun _ => True) := by
+  unfold readsSelf
+  split
+  · exact CheckReads.bind (operandTyReads ha) (fun _ _ => CheckReads.pure _ trivial)
+  · exact CheckReads.pure _ trivial
+
+end ScalarCheck
+end MojoGrimoire.Soundness
