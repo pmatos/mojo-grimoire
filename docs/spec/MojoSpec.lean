@@ -203,6 +203,18 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.ElaborationTempPrefix "Checking generated temporary declarations" MojoSpec.Check.ElaborationTempPrefix (level := 2)}
 
+{includeReadable "." MojoGrimoire.Check.ElaborationReadableRoot "Readable owned variables" MojoSpec.Check.ElaborationReadableRoot (level := 2)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationRootCleanup "Ending an ordered list of owned variables" MojoSpec.Check.ElaborationRootCleanup (level := 2)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationOperationCleanup "Destruction around ordinary operations" MojoSpec.Check.ElaborationOperationCleanup (level := 2)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationRootOperand "Last-use copies and unary operations" MojoSpec.Check.ElaborationRootOperand (level := 2)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationCopyBlock "Last use in a sequence of copies" MojoSpec.Check.ElaborationCopyBlock (level := 2)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationTempEnd "Filling and ending a generated origin cell" MojoSpec.Check.ElaborationTempEnd (level := 2)}
+
 {includeReadable "." MojoGrimoire.Check.ElaborationManagedProgram "Rechecking programs with managed parameters" MojoSpec.Check.ElaborationManagedProgram (level := 2)}
 
 # Destruction of values

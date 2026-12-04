@@ -23,6 +23,12 @@ import MojoGrimoire.Check.ElaborationSignatureValidity
 import MojoGrimoire.Check.ElaborationOriginTypes
 import MojoGrimoire.Check.ElaborationTempAllocation
 import MojoGrimoire.Check.ElaborationTempPrefix
+import MojoGrimoire.Check.ElaborationReadableRoot
+import MojoGrimoire.Check.ElaborationRootCleanup
+import MojoGrimoire.Check.ElaborationOperationCleanup
+import MojoGrimoire.Check.ElaborationRootOperand
+import MojoGrimoire.Check.ElaborationCopyBlock
+import MojoGrimoire.Check.ElaborationTempEnd
 import MojoGrimoire.Check.ElaborationManagedProgram
 import MojoGrimoire.Core.Source
 import MojoGrimoire.Elab.Source
