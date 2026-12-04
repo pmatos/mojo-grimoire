@@ -1,0 +1,166 @@
+# Current decisions: generated programs
+
+This page continues [conformance.md](conformance.md) with the programs that
+the model generates to test itself and the compiler, in the manner of
+Csmith (#493). The human ruled on 2026-12-03 that the generator is written
+in Lean, on Plausible (ADR-2026-11-15-1905), and replaces the Python
+generator that #292 first described.
+
+## The generator
+
+`MojoGrimoireGen` generates programs from the model's syntax, as the
+parser reads them before inference, so that the printer writes each back
+as its source ([lean-model.md](lean-model.md#the-printer)). A program is a
+function of its seed and its size: a seed names it for good. It has
+two generators. `MojoGrimoireGen.Scalar` generates the scalar fragment:
+`Int` and `Bool` variables, the operators, `print`, `if` and `else`, and
+`while`, in one `main` (#294, #500). `MojoGrimoireGen.Full` generates the
+whole subset (#501): up to three structs, each `@fieldwise_init` or with an
+`__init__` of its own, copied implicitly, explicitly or not at all, with a
+`__deinit__` that prints and getters and setters; `List[Int]` with
+literals, `len`, `append`, indexing and copies; up to four functions, which
+call only the ones declared before them, with `read`, `mut`, `var` and
+`ref` parameters, and which return nothing, a value, or a reference to a
+`ref` parameter; `ref` bindings, transfers `x^`, declarations without a
+value that both branches of an `if` give one, and the statements of the
+scalar fragment over every type. Each program draws which of these it may
+use, as in swarm testing (Groce et al., ISSTA 2012).
+
+A generator keeps a context of the variables in scope: whether each holds
+a value, may change, is pinned by a reference or by its caller, or is read
+through a reference, how many loops it is declared in, and how long a list
+is at least. Within a statement it tracks what the statement has read and
+what it has locked, passed `mut`, transferred or is assigning. So every
+program is accepted by construction, and every program is built to be
+defined:
+
+- every loop is bounded by a counter of its own that only its last
+  statement writes, at most 4 iterations and two loops deep, and moves
+  only variables declared in it;
+- `//` and `%` take a literal divisor from 2 to 9 or from -9 to -2, never
+  `0` or `-1`;
+- an operation on literals alone, which Mojo computes exactly as an
+  `IntLiteral`, has a value within 62 bits;
+- a constant index is below the length its list has on every path;
+- calls are acyclic, so every program terminates;
+- a loop's test reads no field (D-0015), and no struct is both
+  `@fieldwise_init` and has an `__init__` (D-0016);
+- every function, `main` among them, ends by folding every `Int` and
+  `Bool` that its variables hold, in them or in their fields, into the
+  checksum, and printing it.
+
+Every build checks 300 seeds of the scalar fragment and 200 of the whole
+subset, and that the latter together use every construct above
+([lean-model.md](lean-model.md#property-tests-on-generated-programs)).
+
+## The checksum
+
+As Csmith does, a generated program keeps a checksum of what it computes
+(#502), so that a wrong value changes the output even when nothing
+crashes. `main` declares an `Int` accumulator first, `var h: Int = 0`, and
+every generated function takes it as its last parameter, `mut h: Int`.
+A statement may fold an `Int` into it, `h = h * 31 + x`, which wraps as
+`Int` does, or a `Bool`, as `1` or `0` by an `if`. Every function ends by
+folding in every value its variables hold and printing the checksum with
+its name, `print("f1", h)`, so that the first line that differs locates
+the difference; in the scalar fragment, which has no strings, `main`
+prints it alone.
+
+A destructor cannot reach `main`'s accumulator, since the subset has no
+global variables. Instead, when a program draws destructors, every struct
+has a `__deinit__` that prints the struct's name and its `Int` and `Bool`
+fields, so that when and in which order values are destroyed is part of
+the output. With `--verbose`, a program prints each value before folding
+it in, for the triage of a shrunk program.
+
+## Rejected programs
+
+`MojoGrimoireGen.Reject` turns an accepted generated program into one that
+validation rejects, once for each of the 28 classes of rejection that
+`tests/conformance/diagnostics.json` maps the compiler's errors to (#503):
+a use after a move, a temporary passed as `mut`, a call with an argument
+left out, a function that loses its `return`, an `__init__` that leaves a
+field without a value, a struct that holds itself, and so on. A mutation
+changes a struct or a function of the program where one fits, and
+otherwise adds a few statements to the end of `main`, or a declaration of
+its own when the program has none that fits, so that every class is
+reached from every program. Every build checks the mutations of 40
+programs, each read back from its text and rejected with its class, and
+`scripts/test_conformance.py` checks that every class of the patterns has
+a mutation.
+
+## Variants
+
+`MojoGrimoireGen.Variants` makes programs that the model shows equivalent
+to a generated one, with the same outcome, so that the compiler must agree
+on all of them (#504). Deletions follow equivalence modulo inputs (Le,
+Afshari and Su, PLDI 2014): a step of the shrinker that leaves the outcome
+alone. EMI deletes the statements that a run never executes; the model's
+run decides instead, which takes in those and others whose effect never
+shows. Rewrites swap two statements of a block, compute an expression or
+one of its operands first into a temporary, which splits it, and replace
+a call in `main` of a function that returns nothing by its body. These
+move last uses, and so destruction, which targets the compiler's
+ownership pass. Every build checks the variants of 40 programs, and that
+each kind is made.
+
+## Defined programs and shrinking
+
+A program is defined, `MojoGrimoireGen.defined`, when its printed text reads
+back as itself, it is accepted, and its run finishes, or fails with an
+index out of bounds, within the fuel `genFuel`. Only a defined program is
+written out or kept while shrinking. A run that gets stuck is a
+counterexample to soundness (#30), never a compiler bug.
+
+`MojoGrimoireGen.shrink` takes, step by step, the first defined program one
+step smaller that keeps a property: a statement, a declaration, a method,
+a destructor or an argument removed, a block statement replaced by one of its blocks, an
+expression by an operand or a literal nearer `0`. Because every candidate
+must be defined, a shrunk disagreement cannot turn into a program whose
+behaviour the compiler may choose, the trap that C-Reduce describes.
+
+## The command
+
+`mojo-grimoire`, built by `scripts/build-lean.sh`:
+
+- `generate [--fragment F] [--verbose] [--rejected] [--variants] --seed S
+  --count N --out DIR` writes the programs of the seeds `S` to `S + N - 1` of the fragment
+  `F`, `full` (the default) or `scalar`, as `DIR/F_SEED.mojo`, each with
+  the outcome that the model predicts in `DIR/F_SEED.json`, in the format
+  that
+  `scripts/conformance.py` records, the model's class and run-time error
+  names in place of the compiler's diagnostic. With `--rejected` it writes
+  instead each seed's rejected programs, `DIR/CLASS_SEED.mojo`, one for
+  each class, and with `--variants` each program's variants beside it,
+  `DIR/F_SEED_KIND_I.mojo`. It exits with 1 when a seed gave no defined program, or a
+  mutation was not rejected with its class.
+- `shrink FILE --out DIR` writes the defined programs one step smaller than
+  `FILE`, as `DIR/0000.mojo`, `DIR/0001.mojo`, …, in the shrinker's order,
+  each with its outcome, so that a caller that runs the compiler can keep
+  the first that still disagrees.
+
+## The differential run
+
+`scripts/conformance.py differ --mojo WRAPPER --seed S --count N`, with
+`--fragment`, `--rejected`, `--variants`, `--jobs J` and `--out DIR` as
+options, runs
+where the compiler is installed (#292); no CI job runs it. The model's
+executable writes the programs of the seeds, or their rejected mutations,
+each with the model's outcome. The compiler builds each at the default
+`-O3` and runs it, and the two outcomes are compared as `check` compares a
+suite program. A disagreement is shrunk with `mojo-grimoire shrink`: the
+first smaller program that the compiler still disagrees with in the same
+way, by its outcome, its output or its class, takes its place, until none
+does or 400 builds are spent. The shrunk program is then built at `-O0`,
+and a disagreement that is gone there is reported as a compiler bug (#242).
+A shrunk program whose text, without comments and blank lines, is that of
+a suite program that `known.json` or `compiler-bugs.json` names is listed
+with its entry and not reported again. Every other disagreement is written
+to `DIR` (`differ-out` by default): the program, the shrunk one, and how
+they disagree. `scripts/test_conformance_differ.py` tests the command
+against stand-ins for the model and the compiler, `scripts/fake_model.py`
+and `scripts/fake_mojo.py`.
+
+Generated programs are not committed. A disagreement that a run finds
+becomes an issue, and its shrunk program joins the suite with the PR that
+fixes it.

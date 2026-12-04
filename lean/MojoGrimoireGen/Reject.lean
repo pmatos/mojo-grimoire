@@ -1,0 +1,229 @@
+import MojoGrimoireGen.Checksum
+
+/-!
+Rejected programs (#503): for each class of rejection that
+`tests/conformance/diagnostics.json` maps the compiler's errors to, a
+mutation of an accepted generated program that validation rejects with
+that class. A mutation changes a declaration of the program where one
+fits, a struct, a function or its body, and otherwise adds to it: a few
+statements at the end of `main`, which may use the program's structs and
+functions, or a declaration of its own when the program has none that
+fits. Every class of the file is reached:
+
+- `duplicate`, `typeMismatch`, `unknownVariable`, `unknownAttribute`,
+  `notAList`, `noMatchingMethod`, `violatedConstraint`, `implicitCopy`,
+  `uninitializedUse`, `invalidatedReference`, `transferFromElement`,
+  `negativeIndex` and `constantIndexOutOfBounds` by statements at the end
+  of `main`;
+- `arityMismatch`, `immutablePlace` and `argumentExclusivity` by a call of
+  one of the program's functions, with an argument left out, a literal
+  passed for its `mut h`, or `h` passed for its `ref` parameter too;
+- `missingReturn`, `escapingReference` and `transferFromBorrowed` by a
+  change of the body of a function that returns a value, returns a
+  reference, or takes a `read` struct or list;
+- `uninitializedAtExit` by an `__init__` that leaves a field without a
+  value;
+- `recursiveStruct`, `uncopyableField`, `notCopyable`, `notPrintable`,
+  `missingMethod`, `valueAsType`, `noMatchingInit` and
+  `partiallyDestroyed` by a struct that holds itself, a copyable struct
+  with a field that is not, or a use of one of the program's structs that
+  it does not allow.
+
+The names a mutation adds start with `m`, which no generated name does.
+-/
+
+namespace MojoGrimoireGen.Reject
+
+open MojoGrimoire.Core
+
+/-- A value of the type `t`: a literal, an empty list, or a construction
+of such values, `fuel` structs deep. -/
+def valueOf (prog : Program) (t : Ty) : Nat → Expr
+  | 0 => .int 0
+  | fuel + 1 => match t with
+    | .int => .int 0
+    | .bool => .bool false
+    | .list u => .list (.list u) []
+    | .struct s => match prog.structs.find? (·.name == s) with
+      | some sd => .call s (sd.fields.map fun (_, ft) => valueOf prog ft fuel)
+      | none => .int 0
+    | _ => .int 0
+
+/-- A value of the type `t`. -/
+def value (prog : Program) (t : Ty) : Expr := valueOf prog t (prog.structs.length + 1)
+
+/-- `prog` with its declarations in the default order, after one was added
+or changed. -/
+def reorder (prog : Program) : Program := { prog with order := { prog with order := [] }.declOrder }
+
+/-- `prog` with the statements `ss` at the end of `main`. -/
+def atEnd (prog : Program) (ss : List Stmt) : Program :=
+  { prog with funs := prog.funs.map fun fd =>
+      if fd.name == "main" then { fd with body := fd.body ++ ss } else fd }
+
+/-- `prog` with the function `fd` added before `main`. -/
+def addFun (prog : Program) (fd : FunDecl) : Program :=
+  let (mains, others) := prog.funs.partition (·.name == "main")
+  reorder { prog with funs := others ++ [fd] ++ mains }
+
+/-- `prog` with the struct `sd` added after its own. -/
+def addStruct (prog : Program) (sd : StructDecl) : Program :=
+  reorder { prog with structs := prog.structs ++ [sd] }
+
+/-- A `@fieldwise_init` struct of the fields `fields`, copied as `c`. -/
+def plainStruct (name : Name) (fields : List (Name × Ty)) (c : Copying := .none) : StructDecl :=
+  { name, fields, copying := c, fieldwiseInit := true, init := none, deinit := none, methods := [] }
+
+/-- `prog` with the function `f` changed by `g`. -/
+def changeFun (prog : Program) (f : Name) (g : FunDecl → FunDecl) : Program :=
+  { prog with funs := prog.funs.map fun fd => if fd.name == f then g fd else fd }
+
+/-- A struct of the program that `p` holds for, or else the struct `M0`
+of one `Int` field, added to it: the struct's name, and the program. -/
+def structWhere (prog : Program) (p : StructDecl → Bool) : Name × Program :=
+  match prog.structs.find? p with
+  | some sd => (sd.name, prog)
+  | none => ("M0", addStruct prog (plainStruct "M0" [("a", .int)]))
+
+/-- A call of `fd` from the end of `main`, as a statement: the locals that
+its `mut` and `ref` arguments need, and the call with the arguments
+changed by `change`. -/
+def callOf (prog : Program) (fd : FunDecl) (change : List Expr → List Expr) : List Stmt :=
+  let parts := (fd.params.zip (List.range fd.params.length)).map fun (p, j) =>
+    if p.name == accName then ([], Expr.place acc)
+    else match p.conv with
+      | .mutable | .ref =>
+        let x := s!"ma{j}"
+        ([Stmt.decl x p.ty (some (value prog p.ty))], Expr.place (.var x))
+      | _ => ([], value prog p.ty)
+  let call := Expr.call fd.name (change (parts.map (·.2)))
+  parts.flatMap (·.1) ++ [if fd.result == .noneType then .expr call else .discard call]
+
+/-- The functions of the program but `main`. -/
+def funsOf (prog : Program) : List FunDecl := prog.funs.filter (·.name != "main")
+
+/-- `var x: List[Int] = [1]`. -/
+def oneList (x : Name) : Stmt := .decl x (.list .int) (some (.list .unknown [.int 1]))
+
+/-- `x[k]`. -/
+def elemOf (x : Name) (k : Expr) : Expr := .place (.index (.var x) k)
+
+/-- `var m0 = [List[Int]()]`, an array of lists. -/
+def arrayOfLists : Stmt := .decl "m0" .unknown (some (.list .unknown [.list (.list .int) []]))
+
+/-- The statements that make `main` rejected with each class, given the
+program. -/
+def inMain : List (String × (Program → Program)) := [
+  ("duplicate", fun p => atEnd p [.decl "m0" .int (some (.int 0)), .decl "m0" .int (some (.int 0))]),
+  ("typeMismatch", fun p => atEnd p [.decl "m0" .int (some (.bool true))]),
+  ("unknownVariable", fun p => atEnd p [.print [.place (.var "m0")]]),
+  ("unknownAttribute", fun p =>
+    atEnd p [.decl "m0" .int (some (.int 0)), .print [.place (.field (.var "m0") "m1")]]),
+  ("notAList", fun p => atEnd p [.decl "m0" .bool (some (.bool true)), .print [elemOf "m0" (.int 0)]]),
+  ("noMatchingMethod", fun p => atEnd p [oneList "m0", .print [elemOf "m0" (.bool true)]]),
+  ("violatedConstraint", fun p =>
+    atEnd p [arrayOfLists, .print [.binary .lt (.place (.var "m0")) (.place (.var "m0"))]]),
+  ("implicitCopy", fun p => atEnd p [oneList "m0", .decl "m1" .unknown (some (.place (.var "m0"))),
+    .decl "m2" .unknown (some (.transfer (.var "m0")))]),
+  ("uninitializedUse", fun p => atEnd p [oneList "m0", .decl "m1" .unknown (some (.transfer (.var "m0"))),
+    .print [.call "len" [.place (.var "m0")]]]),
+  ("invalidatedReference", fun p => atEnd p [oneList "m0", .refDecl "m1" (elemOf "m0" (.int 0)),
+    .expr (.method (.var "m0") "append" [.int 2]), .print [.place (.var "m1")]]),
+  ("transferFromElement", fun p =>
+    atEnd p [arrayOfLists, .decl "m1" .unknown (some (.transfer (.index (.var "m0") (.int 0))))]),
+  ("negativeIndex", fun p => atEnd p [oneList "m0", .print [elemOf "m0" (.int (-1))]]),
+  ("constantIndexOutOfBounds", fun p =>
+    atEnd p [.decl "m0" .unknown (some (.list .unknown [.int 1, .int 2])), .print [elemOf "m0" (.int 5)]])]
+
+/-- The calls of the program's functions that make it rejected with each
+class, or with a function of its own when it has none that fits. -/
+def calls : List (String × (Program → Program)) := [
+  ("arityMismatch", fun p => match funsOf p with
+    | fd :: _ => atEnd p (callOf p fd (·.dropLast))
+    | [] => atEnd (addFun p ⟨"mf", [⟨.read, "a", .int⟩], .noneType, [.pass], none⟩) [.expr (.call "mf" [])]),
+  ("immutablePlace", fun p => match funsOf p with
+    | fd :: _ => atEnd p (callOf p fd fun args => args.dropLast ++ [.int 0])
+    | [] => addFun p ⟨"mf", [⟨.read, "a", .int⟩], .noneType, [.assign (.var "a") (.int 1)], none⟩),
+  ("argumentExclusivity", fun p => match (funsOf p).find? (·.origin.isSome) with
+    | some fd => atEnd p (callOf p fd fun args => .place acc :: args.drop 1)
+    | none =>
+      atEnd (addFun p ⟨"mf", [⟨.mutable, "a", .int⟩, ⟨.mutable, "b", .int⟩], .noneType, [.pass], none⟩)
+        [.expr (.call "mf" [.place acc, .place acc])])]
+
+/-- `fd` without the `return` that ends it. -/
+def dropReturn (fd : FunDecl) : FunDecl :=
+  { fd with body := match fd.body.getLast? with
+    | some (.ret _) => fd.body.dropLast
+    | _ => fd.body }
+
+/-- The changes of the program's functions that make it rejected with each
+class, or functions of its own when it has none that fits. -/
+def bodies : List (String × (Program → Program)) := [
+  ("missingReturn", fun p => match (funsOf p).find? (·.result != .noneType) with
+    | some fd => changeFun p fd.name dropReturn
+    | none => addFun p ⟨"mf", [], .int, [.pass], none⟩),
+  ("escapingReference", fun p => match (funsOf p).find? (·.origin.isSome) with
+    | some fd => changeFun p fd.name fun fd =>
+      { dropReturn fd with
+        body := (dropReturn fd).body ++ [.decl "m0" .int (some (.int 0)), .ret (some (.place (.var "m0")))] }
+    | none => addFun p ⟨"mf", [⟨.ref, "a", .int⟩], .int,
+      [.decl "m0" .int (some (.int 0)), .ret (some (.place (.var "m0")))], some ["a"]⟩),
+  ("transferFromBorrowed", fun p =>
+    let borrowed (fd : FunDecl) := fd.params.find? fun q =>
+      q.conv == .read && (q.ty matches .struct _ || q.ty matches .list _)
+    match (funsOf p).findSome? fun fd => (borrowed fd).map (fd, ·) with
+    | some (fd, q) => changeFun p fd.name fun fd =>
+      { fd with body := .decl "m0" .unknown (some (.transfer (.var q.name))) :: fd.body }
+    | none => addFun p ⟨"mf", [⟨.read, "a", .list .int⟩], .noneType,
+      [.decl "m0" .unknown (some (.transfer (.var "a")))], none⟩),
+  ("uninitializedAtExit", fun p => match p.structs.find? (·.init.isSome) with
+    | some sd => { p with structs := p.structs.map fun s =>
+        if s.name == sd.name then
+          { s with init := s.init.map fun i =>
+            { i with body := match i.body.dropLast with | [] => [.pass] | b => b } }
+        else s }
+    | none => addFun p ⟨"mf", [⟨.mutable, "a", .list .int⟩], .noneType,
+      [.decl "m0" .unknown (some (.transfer (.var "a")))], none⟩)]
+
+/-- The structs, and uses of them, that make the program rejected with
+each class. -/
+def structs : List (String × (Program → Program)) := [
+  ("recursiveStruct", fun p => addStruct p (plainStruct "M1" [("a", .struct "M1")])),
+  ("uncopyableField", fun p => match p.structs.find? (·.copying == .none) with
+    | some sd => addStruct p (plainStruct "M1" [("a", .struct sd.name)] .explicit)
+    | none => addStruct p (plainStruct "M1" [("a", .list .int)] .implicit)),
+  ("notCopyable", fun p =>
+    let (s, p) := structWhere p (·.copying == .none)
+    atEnd p [.decl "m0" .unknown (some (value p (.struct s))), .decl "m1" .unknown (some (.copy (.var "m0")))]),
+  ("notPrintable", fun p =>
+    let (s, p) := structWhere p fun _ => true
+    atEnd p [.print [value p (.struct s)]]),
+  ("missingMethod", fun p =>
+    let (s, p) := structWhere p fun _ => true
+    atEnd p [.decl "m0" .unknown (some (value p (.struct s))),
+      .decl "m1" .unknown (some (.binary .add (.place (.var "m0")) (.place (.var "m0"))))]),
+  ("valueAsType", fun p =>
+    let (s, p) := structWhere p fun _ => true
+    atEnd p [.decl s .int (some (.int 0)), .decl "m1" (.struct s) none]),
+  ("noMatchingInit", fun p =>
+    let (s, p) := structWhere p fun _ => true
+    match value p (.struct s) with
+    | .call c args => atEnd p [.decl "m0" .unknown (some (.call c (args ++ [.int 0])))]
+    | e => atEnd p [.decl "m0" .unknown (some e)]),
+  ("partiallyDestroyed", fun p =>
+    let fits (sd : StructDecl) := sd.deinit.isSome && sd.fields.any (·.2 matches .struct _)
+    let (sd, p) : StructDecl × Program := match p.structs.find? fits with
+      | some sd => (sd, p)
+      | none =>
+        let inner := plainStruct "M1" [("a", .int)]
+        let outer := { plainStruct "M0" [("a", .struct "M1")] with deinit := some [.pass] }
+        (outer, addStruct (addStruct p inner) outer)
+    match sd.fields.find? (·.2 matches .struct _) with
+    | some (f, _) => atEnd p [.decl "m0" .unknown (some (value p (.struct sd.name))),
+        .decl "m1" .unknown (some (.transfer (.field (.var "m0") f)))]
+    | none => p)]
+
+/-- Every mutation, with the class of the rejection it makes. -/
+def mutations : List (String × (Program → Program)) := inMain ++ calls ++ bodies ++ structs
+
+end MojoGrimoireGen.Reject
