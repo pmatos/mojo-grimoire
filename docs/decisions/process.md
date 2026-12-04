@@ -92,13 +92,15 @@ history and the `pre-commit` and `PR title` checks, and blocks force pushes
 and deletion, for every actor, Mergify included. `main-updates.json` lets
 only the Mergify app move `main`. So every PR merges through Mergify's serial
 queue (`.mergify.yml`). Mergify queues each PR that is not a draft and that
-the owner, `pmatos`, opened, as every agent does. A PR from Dependabot, a
-fork or anyone else is queued by hand after review, so it cannot merge
-unreviewed once its checks pass. The human ruled this on 2026-12-04 (#526).
+the owner, `pmatos`, opened; agents open every PR as `pmatos`. A PR from
+Dependabot, a fork or anyone else is queued by hand after review, so it
+cannot merge unreviewed once its checks pass. The human ruled this on
+2026-12-04 (#526).
 
 Rejected: one ruleset with Mergify as its bypass actor. A bypass skips every
 rule of its ruleset, so Mergify's merges would escape squash-only and linear
-history.
+history. Rejected too: auto-queueing every ready PR but Dependabot's, since
+a ready PR from a fork would merge unreviewed once its checks pass.
 
 1. Branch from an up-to-date `main`. Never commit on `main`.
 2. Write commit messages as Conventional Commits; the `commit-msg` hook checks.
@@ -112,14 +114,20 @@ history.
    pushing to a queued PR. A ready PR re-enters the queue after every push,
    so turn it back into a draft (`gh pr ready --undo <N>`) before pushing
    work that still needs review. A PR from Dependabot, a fork or anyone else
-   is queued by hand after review: `mergify queue add <N>`.
+   is queued by hand after review: check that its head commit
+   (`gh pr view <N> --json headRefOid`) is the one reviewed, run
+   `mergify queue add <N>`, then check the head again. A push takes such a
+   PR out of the queue for good; review the new commits and queue it again.
 5. If Mergify reports a conflict, merge `main` into the PR by hand.
    `docs/adrs/INDEX.md` is generated: resolve every other conflict first,
    then run `python3 scripts/adr_index.py --write`. A resolution that only
    keeps one side, the other or both, and writes no new code, is pushed as it
-   is, and the PR re-enters the queue. A resolution that writes new code is
-   new work: make the PR a draft, push, review it, say in a PR comment what
-   the resolution changed, then mark it ready again. Never merge red, and
+   is; a PR opened as `pmatos` re-enters the queue, and any other is queued
+   again by hand. A resolution that writes new code is new work: make the PR
+   a draft before you push it, review it, say in a PR comment what the
+   resolution changed, then mark it ready again. The human ruled this on
+   2026-12-04, as for monk. Rejected: pushing every resolution as it is,
+   which would merge a resolution's new code unreviewed. Never merge red, and
    never merge outside the queue.
 
 The format is `type(scope)!: summary`, with the types `feat`, `fix`, `perf`,
