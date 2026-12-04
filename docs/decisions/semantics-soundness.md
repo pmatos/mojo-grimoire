@@ -42,6 +42,10 @@ agreement with source checking is proved for any program whose terms
 are identical after elaboration (`checkElaborated_of_fixed`). The
 general induction over inserted ownership operations remains in #38.
 
+The Lean proposition `SourceSoundness` states the whole-language
+obligation on this domain. `SoundOnSource` applies the same obligation to
+any source fragment (#32).
+
 The explicit checker validates ordinary expression cleanups as well as
 hidden cells. A short-circuit expression joins the lifetime of a slot
 whose destruction depends on taking the right operand. A getter that
