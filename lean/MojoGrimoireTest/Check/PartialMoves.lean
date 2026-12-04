@@ -1,4 +1,4 @@
-import MojoGrimoire.Check.Instantiate
+import MojoGrimoire.Check.Elaboration
 import MojoGrimoire.Elab.Elaborate
 
 /-!
@@ -168,6 +168,21 @@ private def moveOut (p : Place) : Stmt := .expr (.call "consume" [.transfer p])
   .expr (.call "show" [.place (fld "p" "b")]), .assign (fld "p" "a") (newRes 3)])) == none
 #guard verdict (elabProgram (prog [] [] [⟨"Holder", [("p", pair), ("r", res)], .none, true, none,
   some [moveOut (fld "self" "r")], [], []⟩])) == none
+
+-- A destructor may leave self.r moved or replace it whole. Rebuilding the
+-- resource through its only subfield cannot restore the consumed value.
+private def deinitRecheck (tail : List Stmt) : Option CheckError × Option CheckError :=
+  let body := moveOut (fld "self" "r") :: tail
+  let p := prog [] [] [⟨"Holder", [("p", pair), ("r", res)], .none, true, none, some body, [], []⟩]
+  let actual := match checkElaborated ⟨elabProgram p⟩ with
+    | .ok () => none
+    | .error r => some r.error
+  (verdict p, actual)
+
+#guard deinitRecheck [] == (none, none)
+#guard deinitRecheck [.assign (fld "self" "r") (newRes 2)] == (none, none)
+#guard deinitRecheck [.assign (fld2 "self" "r" "id") (.int 2)] ==
+  (some (.partiallyDestroyed "self"), some (.partiallyDestroyed "self"))
 
 -- Destruction of a struct built by fields requires all its fields, even
 -- though the source checker cannot transfer that struct as a whole value.
