@@ -78,6 +78,10 @@ import MojoSpec.Soundness.ScalarLocals
 import MojoSpec.Soundness.ScalarPrint
 import MojoSpec.Soundness.ScalarCleanup
 import MojoSpec.Soundness.ScalarStmtExpr
+import MojoSpec.Soundness.ScalarWeaker
+import MojoSpec.Soundness.ScalarJoin
+import MojoSpec.Soundness.ScalarScope
+import MojoSpec.Soundness.ScalarControl
 import MojoSpec.Parse.Lexer
 import MojoSpec.Parse.Parser
 import MojoSpec.Parse.Expr
