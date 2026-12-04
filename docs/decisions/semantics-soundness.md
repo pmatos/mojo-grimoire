@@ -42,6 +42,10 @@ agreement with source checking is proved for any program whose terms
 are identical after elaboration (`checkElaborated_of_fixed`). The
 general induction over inserted ownership operations remains in #38.
 
+The Lean proposition `SourceSoundness` states the whole-language
+obligation on this domain. `SoundOnSource` applies the same obligation to
+any source fragment (#32).
+
 The explicit checker validates ordinary expression cleanups as well as
 hidden cells. A short-circuit expression joins the lifetime of a slot
 whose destruction depends on taking the right operand. A getter that
@@ -79,6 +83,11 @@ equalities and instantiation invariance, they reduce direct acceptance of
 the entire explicit program to preserving its selected body validations
 (`ValidationPreservation.checkElaborated_of_bodies`, #38). Preservation
 of arbitrary individual bodies remains to be proved.
+
+After a return, or after both arms return, the suffix retains name and type
+checking. No ownership state reaches it, so reading a formerly live or
+blank slot there causes no uninitialized-use error. With a continuing
+branch, flow checks apply to its state as usual (#38).
 
 The first part of #32 defines the scalar grammar and proves the empty
 main case of the statement. In a frame that agrees with the checker, the
