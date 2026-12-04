@@ -91,8 +91,10 @@ enforce this. `main.json` requires a pull request, squash merges, linear
 history and the `pre-commit` and `PR title` checks, and blocks force pushes
 and deletion, for every actor, Mergify included. `main-updates.json` lets
 only the Mergify app move `main`. So every PR merges through Mergify's serial
-queue (`.mergify.yml`). Mergify queues each PR that is not a draft and not
-Dependabot's. The human ruled this on 2026-12-04 (#526).
+queue (`.mergify.yml`). Mergify queues each PR that is not a draft and that
+the owner, `pmatos`, opened, as agents do. The human ruled this on 2026-12-04
+(#526): a Dependabot PR is queued by hand after review, and so is a PR from
+a fork, which would otherwise merge unreviewed once its checks pass.
 
 Rejected: one ruleset with Mergify as its bypass actor. A bypass skips every
 rule of its ruleset, so Mergify's merges would escape squash-only and linear
@@ -108,8 +110,8 @@ history.
    queues it, merges `main` into it, waits for its checks on that head and
    squash-merges it. Its update is a commit on the branch, so fetch before
    pushing to a queued PR. A push may take the PR out of the queue; Mergify
-   queues it again. A Dependabot PR is queued by hand after review:
-   `mergify queue add <N>`.
+   queues it again. A PR from Dependabot or a fork is queued by hand after
+   review: `mergify queue add <N>`.
 5. If Mergify reports a conflict, merge `main` into the PR by hand, then queue
    it again. `docs/adrs/INDEX.md` is generated: resolve every other conflict
    first, then run `python3 scripts/adr_index.py --write`. Never merge red,

@@ -112,10 +112,10 @@ merge, by Mergify's queue, of a PR whose required checks, `pre-commit` and
    `main`. Body: what changed and why, `Closes #N`, or `Part of #N` for one
    PR of several ([process.md](docs/decisions/process.md#one-issue-several-prs)).
 4. Mark it ready (`gh pr ready <N>`) only once its review is done: Mergify
-   queues every ready PR, merges `main` into it, waits for its checks and
-   squash-merges it (`.mergify.yml`). Fetch before pushing to a queued PR:
-   the update is a commit on the branch. Queue a Dependabot PR by hand after
-   review: `mergify queue add <N>`.
+   queues every ready PR opened as `pmatos`, merges `main` into it, waits
+   for its checks and squash-merges it (`.mergify.yml`). Fetch before
+   pushing to a queued PR: the update is a commit on the branch. Queue a PR
+   from Dependabot or a fork by hand after review: `mergify queue add <N>`.
 5. If Mergify reports a conflict, merge `main` into the PR, then queue it
    again. Never resolve a conflict in `docs/adrs/INDEX.md` by hand: resolve
    the rest, then run `python3 scripts/adr_index.py --write`. Never merge

@@ -21,8 +21,8 @@ Tier: direction; area: process
   and squash-merges it, so the rulesets need not require a PR to be up to
   date. The commit on `main` is `<PR title> (#N)`, and the branch is deleted.
 - Agents open PRs as drafts and mark them ready once reviewed. Mergify queues
-  every PR that is not a draft and not Dependabot's; an agent reviews and
-  queues a Dependabot PR by hand.
+  every PR that is not a draft and that the owner, `pmatos`, opened; an agent
+  reviews and queues a PR from Dependabot or a fork by hand.
 - Commit messages and PR titles are Conventional Commits. One checker,
   `conventional-pre-commit`, runs as the local `commit-msg` hook and, in CI,
   against the PR title, through the same `.pre-commit-config.yaml`.
