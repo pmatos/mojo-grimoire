@@ -84,6 +84,17 @@ the entire explicit program to preserving its selected body validations
 (`ValidationPreservation.checkElaborated_of_bodies`, #38). Preservation
 of arbitrary individual bodies remains to be proved.
 
+For accepted source, every temporary-origin declaration generated immediately
+before a statement succeeds in the explicit program’s declaration environment
+(`TempPrefixPreservation.checkedSource_prefix`). The starting counter and
+all higher numbers must be fresh in the current scope. This holds at entry
+with ordinary source parameters. The exact resulting state contains the new
+blank cells, the remaining counter is still fresh, and checking the full
+sequence reduces to checking the single rewritten statement there. The result
+covers temporary naming for every constructor, including conditionals and
+loops. Acceptance of that rewritten statement and any later last-use drops
+remain part of the general body proof (#38).
+
 The complete result `ManagedProgramPreservation.checkedSource_rechecks`
 applies to programs whose ordinary free functions and methods return by value
 (including `None`) and contain only `pass` statements, with no explicit struct

@@ -48,6 +48,10 @@ import MojoSpec.Check.ElaborationTypes
 import MojoSpec.Check.ElaborationFlow
 import MojoSpec.Check.ElaborationFoldedBodies
 import MojoSpec.Check.ElaborationValidation
+import MojoSpec.Check.ElaborationSignatureValidity
+import MojoSpec.Check.ElaborationOriginTypes
+import MojoSpec.Check.ElaborationTempAllocation
+import MojoSpec.Check.ElaborationTempPrefix
 import MojoSpec.Check.ElaborationManagedProgram
 import MojoSpec.Elab.Live
 import MojoSpec.Elab.Origins

@@ -17,6 +17,10 @@ import MojoGrimoire.Check.ElaborationTypes
 import MojoGrimoire.Check.ElaborationFlow
 import MojoGrimoire.Check.ElaborationFoldedBodies
 import MojoGrimoire.Check.ElaborationValidation
+import MojoGrimoire.Check.ElaborationSignatureValidity
+import MojoGrimoire.Check.ElaborationOriginTypes
+import MojoGrimoire.Check.ElaborationTempAllocation
+import MojoGrimoire.Check.ElaborationTempPrefix
 import MojoGrimoire.Check.ElaborationManagedProgram
 import MojoGrimoire.Reference
 import MojoGrimoire.Core.Types
