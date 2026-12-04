@@ -164,9 +164,9 @@ commands until it succeeds. Start agents in another worktree with
   is rejected (#544).
 - The build rejects `unsafe`, `partial`, `implemented_by`, `extern`,
   `init` (`initialize` included), an `_unsafe_rec` that is not `partial`,
-  direct use of `runST`, `runEST`, `Void`, `Void.mk`, `ST.Out`, `EST.Out`
-  or `ST.Prim`, and direct use of a private declaration of Lean that uses
-  them.
+  and, outside theorems, direct use of `runST`, `runEST`, `Void`,
+  `Void.mk`, `Void.nonemptyType`, `ST.Out`, `EST.Out` or `ST.Prim`, or of
+  a private declaration of Lean that uses them.
   The sole exception permits `T.ctorIdx` implemented by the `unsafe`
   `T.ctorIdx._impl` in the exact shape Lean generates for a type with two or
   more constructors. Both declarations must pass every other check

@@ -103,9 +103,9 @@ at the same pin with the human's ruling.
 
 The build fails on any warning, on a declaration that depends on an axiom other
 than Lean's three standard ones, on `unsafe` or `partial` code, and on
-`implemented_by`, `extern` or `init` (ADR-2026-11-15-1906). It also fails when a `.lean` file of `lean/`, outside
-hidden directories, is not imported by the check or lies outside the checked
-libraries; when an imported module is under neither a checked root nor a
+`implemented_by`, `extern` or `init` (ADR-2026-11-15-1906). It also fails
+when a `.lean` file of `lean/`, outside hidden directories, is not imported
+by the check or lies outside the checked libraries; when an imported module is under neither a checked root nor a
 dependency's (`Init`, `Std`, `Lean`, `Plausible`); and when a module of a
 library, as `MojoGrimoireCheckImports` lists them, is under no checked root.
 So a library or an executable whose sources lie outside `lean/` is not
@@ -129,14 +129,17 @@ are about. The human ruled four of them on 2026-12-04 (#544):
   definition, which the check accepts. The check looks at the shape, so
   code that runs during the build could still add a `partial` one; review
   guards that, as it guards all such code;
-- direct use of `runST`, `runEST`, the token type `Void`, `Void.mk`, the
-  constructors of `ST.Out` and `EST.Out`, and the primitives of `ST.Prim`.
-  Code that uses one state token twice reads a reference twice in the
-  kernel's eyes but once at run time, and code that passes a token by hand
-  names `Void` or those constructors. Direct use of a private declaration
-  of Lean or of a dependency that itself uses one of these is rejected too,
-  since one of them hands its caller's code to `runST`. A safe public
-  wrapper that did the same would need a new rule.
+- direct use, outside a theorem, of `runST`, `runEST`, the token type
+  `Void` or `Void.nonemptyType`, `Void.mk`, anything of `ST.Out` and
+  `EST.Out`, and the primitives of `ST.Prim`. For code that uses one state
+  token twice, the kernel takes two reads of a reference to give the same
+  value, while the program reads twice and can see a change. Code that
+  passes a token by hand names the token's type or the result that carries
+  it. Direct use of a private declaration of Lean or of a dependency that
+  itself uses one of these is rejected too, since one of them hands its
+  caller's code to `runST`. A safe public wrapper that did the same would
+  need a new rule; none exists in Lean 4.36. A theorem is never compiled,
+  so it may unfold `ST`.
 
 Rejected: allowing native evaluation when the check reruns the term and gets
 `true`. The rerun runs the same compiled code, so it confirms any mismatch.

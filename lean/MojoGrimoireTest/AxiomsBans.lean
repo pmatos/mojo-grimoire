@@ -1,4 +1,5 @@
 import MojoGrimoireTest.AxiomsGuard
+import Std.Tactic.BVDecide.Bitblast.EfficientEval
 
 /-!
 Guard tests for the bans of the axiom check that the human ruled on
@@ -88,13 +89,16 @@ run_cmd
 
 /-!
 IO code that passes the world token by hand can use it twice; it must name
-the token's type and the constructor of the result that carries it. Plain
-`do` code names neither.
+the token's type, under either name, or the result that carries it. Plain
+`do` code names none of them. A theorem may unfold `ST`, since it is never
+compiled.
 -/
 
 /--
-info: reuseIO: uses [ST.Out.mk, Void]
+info: reuseIO: uses [ST.Out.mk, Void, ST.Out]
+viaVal: uses [ST.Out.val, Void.nonemptyType]
 okIO: trusted
+unfoldsST: trusted
 -/
 #guard_msgs in
 run_cmd
@@ -102,23 +106,25 @@ run_cmd
     (elabSource ["def reuseIO : BaseIO (Nat × Nat) := fun w =>\n\
         match IO.monoNanosNow w with\n\
         | ⟨a, _⟩ => match IO.monoNanosNow w with | ⟨b, w'⟩ => ⟨(a, b), w'⟩",
-      "def okIO : IO Nat := do let r ← IO.mkRef 1; r.set 2; r.get"])
-    [`reuseIO, `okIO]
+      "def viaVal (r : IO.Ref Nat) (w : (Void.nonemptyType IO.RealWorld).type) : Nat :=\n\
+        ((r.get : BaseIO Nat) w).val",
+      "def okIO : IO Nat := do let r ← IO.mkRef 1; r.set 2; r.get",
+      "theorem unfoldsST (x : ST Unit Nat) : (x >>= pure) = x := by\n\
+        funext s; simp only [bind, ST.bind, pure, ST.pure]"])
+    [`reuseIO, `viaVal, `okIO, `unfoldsST]
 
 /-!
-A private declaration of Lean that uses the state token counts: one hands
-its caller's code to `runST`. A private one that does not, such as the
-matcher of `List.anyM` that Lean's own lemmas use, does not count.
+`EvalM.run` of `Std` is private, reached only with `import all`, and hands
+its caller's code to `runST`, so it counts. The private matcher of
+`List.anyM`, which Lean's own lemmas use, does not.
 -/
 
 /-- info: true false -/
 #guard_msgs in
 run_cmd do
   let env ← getEnv
-  let some (c, _) := env.constants.map₁.toList.find? fun (n, _) =>
-      MojoGrimoireTest.privateEscape env n
-    | logInfo "no private declaration that uses the state token"
-  let anyM := env.constants.map₁.toList.find? fun (n, _) =>
-    isPrivateName n && (`List.anyM.match_1).isSuffixOf n
-  logInfo m!"{MojoGrimoireTest.privateEscape env c} \
-    {anyM.any fun (n, _) => MojoGrimoireTest.privateEscape env n}"
+  let named (suffix : Name) := env.constants.map₁.toList.find? fun (n, _) =>
+    isPrivateName n && suffix.isSuffixOf n
+  let check (suffix : Name) :=
+    (named suffix).any fun (n, _) => MojoGrimoireTest.privateEscape env n
+  logInfo m!"{check `EfficientEval.EvalM.run} {check `List.anyM.match_1}"

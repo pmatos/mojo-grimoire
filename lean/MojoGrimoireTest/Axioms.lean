@@ -30,28 +30,31 @@ under the root of the module that runs it, or of that module itself:
   from `f._unsafe_rec` whenever one exists, and makes its own only as a
   `partial` definition, for any recursion (#544). The check looks at the
   shape, not at who made it;
-* uses directly `runST`, `runEST`, the token type `Void`, `Void.mk`, the
-  constructors of `ST.Out` or `EST.Out`, or a primitive of `ST.Prim`. Code
-  that uses one state token twice reads a reference twice in the kernel's
-  eyes but once at run time, so a proof about it need not hold; code that
-  passes a token by hand names `Void` or those constructors (#544);
-* uses directly a private declaration of Lean's libraries or of a
+* is not a theorem, and uses directly `runST`, `runEST`, the token type
+  `Void` (or `Void.nonemptyType`, which defines it), `Void.mk`, anything of
+  `ST.Out` or `EST.Out`, or a primitive of `ST.Prim`. For code that uses one
+  state token twice, the kernel takes two reads of a reference to give the
+  same value, while the program reads twice and can see a change, so a
+  proof about it need not hold. Code that passes a token by hand names the
+  token's type or the result that carries it (#544). A theorem is never
+  compiled, so it may unfold `ST`;
+* is not a theorem, and uses directly a private declaration of Lean or of a
   dependency that itself uses one of those: only `import all` reaches it,
   and one of them hands its caller's code to `runST` (#544).
 
-There is one exception to the bans on `unsafe` and `implemented_by`. For every inductive type `T`
-except one of exactly one constructor, Lean 4.36 generates `T.ctorIdx`,
-which gives each constructor's index, and has it implemented by
+There is one exception to the bans on `unsafe` and `implemented_by`. For every
+inductive type `T` except one of exactly one constructor, Lean 4.36 generates
+`T.ctorIdx`, which gives each constructor's index, and has it implemented by
 `T.ctorIdx._impl`, an `unsafe` definition that reads the tag of the value at
 run time (`Lean.mkCtorIdx`). Lean needs both: without them it cannot build
 `T.noConfusion`. The check allows `T.ctorIdx` to be implemented by
 `T.ctorIdx._impl`, and `T.ctorIdx._impl` to be `unsafe`, only for a type of
 two or more constructors, so the pair of a type of no constructors is still
 rejected, and only when the pair has exactly the shape that Lean generates
-(`isGeneratedCtorIdx`); each must still pass every other test. The check
-looks at the shape, not at who wrote the pair: any pair that differs from
-the generated shape is rejected, and a pair in exactly that shape is
-accepted even when it is written by hand, since it behaves the same.
+(`isGeneratedCtorIdx`); each must still pass every other test. The check looks
+at the shape, not at who wrote the pair: any pair that differs from the
+generated shape is rejected, and a pair in exactly that shape is accepted even
+when it is written by hand, since it behaves the same.
 
 The shape is: `T` is a safe inductive type of two or more constructors, not
 in `Prop` and not one that the run time represents in its own way, declared
@@ -181,12 +184,13 @@ def isGeneratedCtorIdx (env : Environment) (t : Name) : MetaM Bool := do
     i.value == (← ctorIdxImplValue type)
 
 /-- Whether a declaration that uses `c` could run code with a state token
-used twice, which compiled code and the kernel read differently (#544): the
-primitives of `ST`, the two ways to run it, and the token's type and the
-results that carry it, which code that passes a token by hand must name. -/
+used twice, which compiled code and the kernel see differently (#544): the
+primitives of `ST`, the two ways to run it, the token's type under either of
+its names, and the results that carry it, with their fields. Code that
+passes a token by hand must name one of them. -/
 def tokenEscape (c : Name) : Bool :=
-  [``runST, ``runEST, ``Void, ``Void.mk, ``ST.Out.mk, ``EST.Out.ok,
-    ``EST.Out.error].contains c || (`ST.Prim).isPrefixOf c
+  [``runST, ``runEST, ``Void, ``Void.mk, ``Void.nonemptyType].contains c ||
+    [`ST.Prim, `ST.Out, `EST.Out].any (·.isPrefixOf c)
 
 /-- The roots of the dependencies' modules that the package imports: Lean's
 toolchain and Plausible (ADR-2026-11-15-1905). An import under another root
@@ -228,11 +232,13 @@ def untrusted (env : Environment) (n : Name) (info : ConstantInfo) :
   -- its own only as a `partial` definition.
   if n matches .str _ "_unsafe_rec" && !(info matches .defnInfo { safety := .partial, .. }) then
     return some "is an _unsafe_rec that Lean did not make"
-  let used := info.getUsedConstantsAsSet.toList
-  let escapes := used.filter tokenEscape
-  unless escapes.isEmpty do return some s!"uses {escapes}"
-  let privates := used.filter (privateEscape env)
-  unless privates.isEmpty do return some s!"uses the private {privates}"
+  -- A theorem is never compiled, so it may unfold `ST` to prove facts about it.
+  unless info.isTheorem do
+    let used := info.getUsedConstantsAsSet.toList
+    let escapes := used.filter tokenEscape
+    unless escapes.isEmpty do return some s!"uses {escapes}"
+    let privates := used.filter (privateEscape env)
+    unless privates.isEmpty do return some s!"uses the private {privates}"
   let bad := (← liftCoreM (collectAxioms n)).filter (!standardAxioms.contains ·)
   if bad.isEmpty then return none
   return some s!"depends on the axioms {bad.toList}"

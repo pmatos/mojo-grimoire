@@ -12,8 +12,8 @@ Tier: direction; area: lean-model
     `Quot.sound`, so a proof by native evaluation fails too;
   - is `unsafe` or `partial`, or an `_unsafe_rec` that is not `partial`;
   - has an `implemented_by`, an `extern` or an `init` attribute;
-  - uses directly the state token of `ST` or its primitives, or a private
-    declaration of Lean that does.
+  - is no theorem and uses directly the state token of `ST` or its
+    primitives, or a private declaration of Lean or a dependency that does.
 
   The human ruled the bans on native evaluation, `init`, `_unsafe_rec`
   and the state token on 2026-12-04 (#544). One exception (the human,
@@ -40,8 +40,7 @@ claim nobody checked. An `example` is not a declaration, so the check never
 sees one; only `--wfail` catches a `sorry` in it.
 
 Lean needs the `ctorIdx` pair for `noConfusion`; the area page says which
-guarantees it narrows. Native evaluation trusts the compiled code to compute
-what the kernel would, and `@[init]` once let it prove `False` (#544).
+guarantees it narrows, and why each ban of #544 is needed.
 
 ## Rejected alternatives
 
@@ -52,5 +51,3 @@ what the kernel would, and `@[init]` once let it prove `False` (#544).
   move this package's `.olean` files among a dependency's.
 - **A separate executable that loads the built modules.** It is a second
   Lake entry point to guard.
-- **Native evaluation when the check reruns it and gets `true`.** The rerun
-  runs the same compiled code, so it confirms any mismatch.
