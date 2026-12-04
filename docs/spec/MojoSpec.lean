@@ -268,6 +268,8 @@ fragments below.
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarCleanup "Function-exit cleanup of scalar locals" MojoSpec.Soundness.ScalarCleanup (level := 2)}
 
+{includeReadable "." MojoGrimoire.Soundness.ScalarStmtExpr "Scalar expressions in statements" MojoSpec.Soundness.ScalarStmtExpr (level := 2)}
+
 # Appendix A: Gaps and divergences
 %%%
 tag := "gaps-and-divergences"
