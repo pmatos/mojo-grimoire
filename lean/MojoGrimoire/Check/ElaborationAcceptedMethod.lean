@@ -42,7 +42,7 @@ theorem method_inputs (p : Program) (s out : State) (x f : Name) (ty : Ty) (sig 
         simpa only [finish,changes,resultOfArgs,fit,places,List.map_cons,takes,ite_true,List.nil_append,bind_assoc,pure_bind] using checked
       · simp only [ite_eq_right takes] at checked
         obtain ⟨r,mid,read,valid⟩ := bind_success checked
-        have same : mid = s := passed_state self.conv x s mid r read
+        have same : mid = s := passed_state p self.conv (.var x) s mid r read
         subst mid
         refine ⟨[r],?_⟩
         simpa only [finish,changes,resultOfArgs,fit,places,List.map_cons,bind_assoc,pure_bind] using valid

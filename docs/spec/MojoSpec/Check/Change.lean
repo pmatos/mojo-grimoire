@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Changes and late re-checks: readable blocks" =>
 
-:::moduleDocs (fingerprint := "16107843121346458308")
+:::moduleDocs (fingerprint := "17337664846145846742")
 :::
 
 The changes that validation records, and the operands it checks again
@@ -53,7 +53,7 @@ bound with `ref` whose origin the change invalidates. The mark of an
 operand is the number of changes recorded once it is checked.
 :::
 
-:::readable MojoGrimoire.Check.Access.subscriptsMutable MojoGrimoire.Check.subscriptsMutable MojoGrimoire.Check.subscript (fingerprint := "5297909312208499987")
+:::readable MojoGrimoire.Check.subscript (fingerprint := "15151580133602152185")
 *Rule: subscripts.* Once the index of $`q[i]` is evaluated, $`q` must
 not be invalidated by it, and $`q` is passed to `__getitem__`. An array
 passed so as a mutable `self` is changed as a whole, as far as the
@@ -64,7 +64,7 @@ invalidates `v[0][0]` before it is read, and a `ref` binding to
 mutable when its variable may be changed, is a `ref` parameter, whose
 mutability Mojo does not know, or is a reference bound with `ref`
 that is subscripted so (`refSubscripts`), and when $`q` is not reached
-through $`p\,\hat{}`. A `read` parameter, and a subscript of a list,
+through $`p\,\hat{}` (`subscriptsMutable`). A `read` parameter, and a subscript of a list,
 change nothing. The references that such a subscript invalidates are kept
 apart from the others, as `State.interior` says.
 :::

@@ -60,17 +60,6 @@ def recordChange (prog : Program) (p : Place) (apart : Bool) : CheckM Unit := do
 /-- Records that the place `p` is changed as a whole (`recordChange`). -/
 def changePlace (prog : Program) (p : Place) : CheckM Unit := recordChange prog p false
 
-/-- Whether a variable held this way is passed to `__getitem__` as a
-mutable `self` when it is subscripted (`Access.asSubscripted`). -/
-def Access.subscriptsMutable (a : Access) : Bool := a.asSubscripted.canChange
-
-/-- Whether a subscript of the place `p` passes it to `__getitem__` as a
-mutable `self`: its variable is so held, and `p` is not reached through
-`q^`, which the compiler borrows as a value that cannot be changed. -/
-def subscriptsMutable (p : Place) : CheckM Bool := do
-  if throughTransfer p then return false
-  pure (((← get).vars.find? (·.name == (splitPlace p).1)).any (·.access.subscriptsMutable))
-
 /-- The places among the arguments `args` that a call changes: those passed
 `mut`, and those passed `ref` that pass on a mutable reference. A call that
 returns a reference changes its origins. -/

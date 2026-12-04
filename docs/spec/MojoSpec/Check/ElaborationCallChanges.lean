@@ -7,11 +7,11 @@ open MojoSpecSite
 
 #doc (Manual) "Mutable calls and reference invalidation" =>
 
-:::moduleDocs (fingerprint := "2238299131321874170")
+:::moduleDocs (fingerprint := "5318077724400944061")
 :::
 
-:::readable MojoGrimoire.Check.CallInput.type_readonly MojoGrimoire.Check.CallInput.shape_readonly MojoGrimoire.Check.CallInput.invalidated_readonly (fingerprint := "3101508269400399074")
-Finding a place’s type, following its path through fields and subscripts, and identifying which existing references a change could invalidate all leave the state intact.
+:::readable MojoGrimoire.Check.CallInput.invalidated_readonly (fingerprint := "14051590959327824317")
+Identifying which existing references a change could invalidate leaves the state intact.
 :::
 
 :::readable MojoGrimoire.Check.CallInput.change_storage MojoGrimoire.Check.CallInput.changes_readonly MojoGrimoire.Check.CallInput.changed_storage (fingerprint := "17224745143500064650")

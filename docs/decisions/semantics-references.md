@@ -229,3 +229,12 @@ choices (#18):
   binding or a call returning that reference (#139). Returning a reference
   through a `read` parameter makes the result immutable even when the
   original variable may change.
+
+  Every element of a list or an array counts as one location, so two
+  elements may alias, as `a[0]` and `a[1]`; distinct fields of elements,
+  as `a[0].w` and `a[1].k`, do not. An element of a list passed `mut`, or
+  mutably to `ref`, does not clash with the list, or a place holding it,
+  passed immutably: the compiler borrows the element from the list, which
+  may be read meanwhile, as `bump(xs[0], xs)`. It still clashes with the
+  list passed mutably and with another element. An array element does
+  not have this exemption, as `bump(a[0], a)` is rejected.

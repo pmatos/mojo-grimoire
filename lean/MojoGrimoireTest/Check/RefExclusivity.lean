@@ -31,7 +31,15 @@ private def decls : List String := [
   "def two(ref a: W, b: W):",
   "    print(a.n + b.n)",
   "def fixed(w: W) -> ref [w] W:",
-  "    return w"]
+  "    return w",
+  "def keep(var a: W, ref w: W, xs: List[W]):",
+  "    print(w.n)",
+  "@fieldwise_init",
+  "struct P(Copyable):",
+  "    var w: W",
+  "    var k: W",
+  "def bump(var a: W, mut w: W, k: W):",
+  "    w.n += k.n"]
 
 /-- The rejection of the source whose functions after the declarations are
 the lines `ls`, or `none` when the source check accepts it and the explicit
@@ -80,5 +88,29 @@ private def verdict (ls : List String) : Option (Name × CheckError) :=
 -- A reference returned through a `read` parameter is immutable, so it may
 -- overlap a `read` argument. The compiler prints `2`, `drop 1`.
 #guard verdict ["def main():", "    var w = W(1)", "    ref r = fixed(w)", "    two(r, w)"] == none
+
+-- An element passed mutably to `ref` beside its list by `read`, with a
+-- dying by-value argument: the compiler borrows the element from the list,
+-- which may be read meanwhile, and prints `drop 3`, `drop 3`, `4`, `drop 4`.
+#guard verdict ["def main():", "    var a = W(3)", "    var xs: List[W] = [W(4)]",
+    "    keep(a, xs[0], xs)"] == none
+
+-- So is an element of a `ref` parameter beside the parameter by `read`; the
+-- compiler prints `drop 1`, `4`, `drop 4`, `drop 5`.
+#guard verdict ["def g(ref xs: List[W]):", "    keep(W(1), xs[0], xs)", "def main():",
+    "    var xs: List[W] = [W(4), W(5)]", "    g(xs)"] == none
+
+-- Two elements of a list passed mutably may be the same location.
+#guard verdict ["def h(ref xs: List[W]):", "    both(xs[0], xs[1])", "def main():",
+    "    var xs: List[W] = [W(4), W(5)]", "    h(xs)"] matches some ("h", .argumentExclusivity _)
+
+-- Two fields of one element are disjoint, an element of a list or an array
+-- standing for every one: the compiler prints `drop 5`, `drop 5`, `3`.
+#guard verdict ["def main():", "    var b = W(5)", "    var ps: List[P] = [P(W(1), W(2))]",
+    "    bump(b, ps[0].w, ps[1].k)", "    print(ps[0].w.n)"] == none
+
+-- The same field of two elements may be the same location.
+#guard verdict ["def main():", "    var b = W(5)", "    var ps: List[P] = [P(W(1), W(2))]",
+    "    bump(b, ps[0].w, ps[1].w)"] matches some ("main", .argumentExclusivity _)
 
 end MojoGrimoireTest.Check.RefExclusivity

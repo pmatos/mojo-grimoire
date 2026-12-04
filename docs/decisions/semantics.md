@@ -227,7 +227,7 @@ two disagree, the model follows the compiler.
 - Argument exclusivity rejects a location passed `mut` or mutably to
   `ref` that overlaps another argument passed as a location (#381). The
   manual exempts `Int` and `Bool`, but the compiler rejects two aliasing
-  `mut` arguments, or `ref` arguments, of any type. An `Int`
+  `mut` arguments, or `ref` arguments passed mutably, of any type. An `Int`
   or a `Bool` passed to a `read` parameter is copied, so it is not a
   location and never clashes.
 - After an `if`, a part counts as initialized only when both branches leave

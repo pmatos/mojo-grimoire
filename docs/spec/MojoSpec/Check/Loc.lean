@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Located operands: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3231300615470344779")
+:::moduleDocs (fingerprint := "18412380234222650135")
 :::
 
 Located operands: the expressions that name a location, which an argument
@@ -60,7 +60,7 @@ returns through a `mut` parameter may be changed; through a `ref`
 parameter, when its argument may be; through a `read` parameter, never.
 :::
 
-:::readable MojoGrimoire.Check.lateCall MojoGrimoire.Check.lateArgs MojoGrimoire.Check.locOfAs MojoGrimoire.Check.originsOf MojoGrimoire.Check.locOf (fingerprint := "9761857008933284076")
+:::readable MojoGrimoire.Check.lateCall MojoGrimoire.Check.lateArgs MojoGrimoire.Check.locOfAs MojoGrimoire.Check.originsOf MojoGrimoire.Check.locOf (fingerprint := "7415374245596833187")
 *Rule: located operands.* A located operand names a location. A place is
 one: its origins are the place, or the same place in each origin of the
 reference it goes through, and it passes on a mutable reference when its
@@ -81,7 +81,9 @@ is no located operand. So it is too in a place's index, in validation's
 strict pass (`strictOrigins`, `inIndex`), since the destruction of values does not name
 the temporary there, and it would die before it is read. A subscript that Mojo reads late is never left
 out, nor a call that returns a reference with one among its origin
-arguments, at any depth (`lateCall`), for the same reason.
+arguments, at any depth (`lateCall`), for the same reason. Argument
+exclusivity reads a located operand with places passed mutably in place
+of those that pass on a mutable reference (`possibleLocation`).
 :::
 
 :::readable MojoGrimoire.Check.calleeOf MojoGrimoire.Check.throughTemp MojoGrimoire.Check.tempOrigin MojoGrimoire.Check.tempArgs (fingerprint := "6164257051502369459")
@@ -99,9 +101,22 @@ escaping reference. The name of the callee is what that error
 reports (`calleeOf`).
 :::
 
-:::readable MojoGrimoire.Check.overlaps MojoGrimoire.Check.PassedLoc MojoGrimoire.Check.mayChange MojoGrimoire.Check.possibleLocation MojoGrimoire.Check.passedPlace MojoGrimoire.Check.locationArgs MojoGrimoire.Check.checkExclusive MojoGrimoire.Check.checkExclusive.go (fingerprint := "3834821234872283910")
+:::readable MojoGrimoire.Check.Access.subscriptsMutable MojoGrimoire.Check.mayChange MojoGrimoire.Check.subscriptsMutable (fingerprint := "16280129850210274450")
+*Definition: places passed mutably.* A variable may be changed through,
+as far as Mojo can tell, when it may change, or is a `ref` parameter,
+whose mutability is a parameter, or a reference bound from one. A place
+is passed mutably when its variable may be so changed and it is not
+reached through $`p\,\hat{}`: a subscript of it passes it to
+`__getitem__` as a mutable `self`, and a `ref` parameter or a `ref self`
+receiver takes it as passed mutably.
+:::
+
+:::readable MojoGrimoire.Check.overlaps MojoGrimoire.Check.placeShape MojoGrimoire.Check.listOf MojoGrimoire.Check.holds MojoGrimoire.Check.PassedLoc MojoGrimoire.Check.PassedLoc.located MojoGrimoire.Check.PassedLoc.immutable MojoGrimoire.Check.possibleLocation MojoGrimoire.Check.passedPlace MojoGrimoire.Check.locationArgs MojoGrimoire.Check.shapesOverlap MojoGrimoire.Check.clashes MojoGrimoire.Check.checkExclusive MojoGrimoire.Check.checkExclusive.go (fingerprint := "8503858516599412296")
 *Rule: argument exclusivity.* Two places overlap when they have the same
-variable and one path is a prefix of the other. The arguments of a call
+variable and one path is a prefix of the other, where every element of a
+list or an array is one step: `a[0]` and `a[1]` overlap, `a[0].w` and
+`a[1].k` do not. A place whose type is unknown overlaps by its fields
+before its first subscript. The arguments of a call
 that are passed as locations are the located operands whose parameters
 are `read`, `mut` or `ref`, and the receiver of a method unless its
 `self` is `var`, except a receiver $`q\,\hat{}` that a `var self`
@@ -117,6 +132,12 @@ passing a list mutably to `ref` and a reference to one of its elements
 by `read` in the same call violates exclusivity. A `ref` parameter can
 forward its caller's mutability through a local reference or a returned
 reference. A result returned through a `read` parameter is immutable,
-even when its argument is a mutable variable. The diagnostic names the
+even when its argument is a mutable variable. A location passed `mut`,
+or mutably to `ref`, through an element of a list does not clash with a
+location passed immutably that holds the whole list: the list itself,
+or a struct or an array the list is in. Mojo borrows the element from
+the list, which may be read meanwhile, so `bump(xs[0], xs)` is accepted
+when `bump` takes its first argument `mut` and its second `read`. An
+element of an array has no such exemption. The diagnostic names the
 place passed, or the first origin of a call returning a reference.
 :::
