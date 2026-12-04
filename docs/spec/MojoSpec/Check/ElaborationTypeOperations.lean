@@ -1,0 +1,19 @@
+import VersoManual
+import MojoGrimoire.Check.ElaborationTypeOperations
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Field copies and last-use releases" =>
+
+:::moduleDocs (fingerprint := "6463544435980973031")
+:::
+
+:::readable MojoGrimoire.Check.TypeCleanup.wrapped_operation MojoGrimoire.Check.TypeCleanup.scheduled (fingerprint := "5485246429538202262")
+An operation can end destructible storage before and after it runs. The result below covers non-binary expressions. For free or method calls it covers an empty before-call schedule. In a quiet state outside instantiation, it preserves the operation’s result type and all visible declarations.
+:::
+
+:::readable MojoGrimoire.Check.TypeCleanup.selected_owner MojoGrimoire.Check.TypeCleanup.copy_fields (fingerprint := "13315649270499692498")
+When a source copy of a named variable or a chain of named fields is accepted in one scope, its generated last-use destructions preserve the copy’s result type in any quiet extended scope outside instantiation. Each owned location of the context must be destructible storage there. It may be an individual field. The operation includes the actual separation of parameter, local and temporary lifetimes.
+:::

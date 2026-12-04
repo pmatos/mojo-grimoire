@@ -61,6 +61,11 @@ import MojoSpec.Check.ElaborationCallChanges
 import MojoSpec.Check.ElaborationCallReads
 import MojoSpec.Check.ElaborationAcceptedCall
 import MojoSpec.Check.ElaborationAcceptedMethod
+import MojoSpec.Check.ElaborationTypeScope
+import MojoSpec.Check.ElaborationTypeDrops
+import MojoSpec.Check.ElaborationTypeRead
+import MojoSpec.Check.ElaborationTypeFields
+import MojoSpec.Check.ElaborationTypeOperations
 import MojoSpec.Check.ElaborationRootOperand
 import MojoSpec.Check.ElaborationCopyBlock
 import MojoSpec.Check.ElaborationTempEnd
@@ -205,6 +210,16 @@ reports.
 {includeReadable "." MojoGrimoire.Check.ElaborationAcceptedCall "Last-use preservation for free calls" MojoSpec.Check.ElaborationAcceptedCall (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ElaborationAcceptedMethod "Last-use preservation for methods" MojoSpec.Check.ElaborationAcceptedMethod (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationTypeScope "Visible storage types" MojoSpec.Check.ElaborationTypeScope (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationTypeDrops "Destruction of typed storage" MojoSpec.Check.ElaborationTypeDrops (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationTypeRead "Reference and value reads" MojoSpec.Check.ElaborationTypeRead (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationTypeFields "Field reads after releases" MojoSpec.Check.ElaborationTypeFields (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationTypeOperations "Field copies and last-use releases" MojoSpec.Check.ElaborationTypeOperations (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ElaborationRootOperand "Last-use copies and unary operations" MojoSpec.Check.ElaborationRootOperand (level := 1)}
 
