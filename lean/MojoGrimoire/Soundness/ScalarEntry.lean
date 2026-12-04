@@ -47,6 +47,13 @@ theorem declaredBlock_scalar_source (b : List Stmt) (hs : scalarBlock b = true)
 termination_by structural b
 end
 
+/-- The body of every function of a source program is a source block. -/
+theorem sourceBlock_of_fun (p : SourceProgram) {fd : FunDecl} (mem : fd ∈ p.core.funs) :
+    sourceBlock fd.body = true := by
+  have source := List.all_eq_true.mp (Bool.and_eq_true_iff.mp p.source).1 fd mem
+  simp only [FunDecl.sourceSyntax, Bool.and_eq_true] at source
+  exact source.2
+
 /-- Elaborating any source program of scalar functions gives back the
 identical program. No acceptance, execution or declaration-order
 assumption is needed. -/
@@ -54,10 +61,6 @@ theorem elabProgram_scalar_source (p : SourceProgram) (h : ScalarFunctions p.cor
     elabProgram p.core = p.core := by
   apply elabProgram_scalar p.core h
   intro fd mem
-  have scalar := h.2 fd mem
-  simp only [scalarFun, Bool.and_eq_true] at scalar
-  have source := List.all_eq_true.mp (Bool.and_eq_true_iff.mp p.source).1 fd mem
-  simp only [FunDecl.sourceSyntax, Bool.and_eq_true] at source
-  exact declaredBlock_scalar_source fd.body scalar.2 source.2
+  exact declaredBlock_scalar_source fd.body (scalarFun_parts (h.2 fd mem)).2 (sourceBlock_of_fun p mem)
 
 end MojoGrimoire.Soundness

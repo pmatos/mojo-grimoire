@@ -1,5 +1,5 @@
 import MojoGrimoire.Soundness.Execution
-import MojoGrimoire.Soundness.CheckMain
+import MojoGrimoire.Soundness.Statement
 
 /-!
 The scalar body proof runs the real block and checks its remaining locals

@@ -41,7 +41,6 @@ import MojoSpec.Soundness.ScalarAssignCheck
 import MojoSpec.Soundness.ScalarControlEffect
 import MojoSpec.Soundness.ScalarSimple
 import MojoSpec.Soundness.ScalarWhileCheck
-import MojoSpec.Soundness.CheckMain
 import MojoSpec.Soundness.CheckFunctions
 import MojoSpec.Soundness.ScalarEntry
 import MojoSpec.Soundness.RunMain
@@ -147,8 +146,6 @@ fragments below.
 {includeReadable "." MojoGrimoire.Soundness.ScalarSimple "Checking and executing simple scalar statements" MojoSpec.Soundness.ScalarSimple (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarWhileCheck "Checking scalar while loops" MojoSpec.Soundness.ScalarWhileCheck (level := 1)}
-
-{includeReadable "." MojoGrimoire.Soundness.CheckMain "Checking the entry point" MojoSpec.Soundness.CheckMain (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.CheckFunctions "Checking every function" MojoSpec.Soundness.CheckFunctions (level := 1)}
 

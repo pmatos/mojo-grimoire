@@ -1,5 +1,5 @@
 import MojoGrimoire.Check.ElaborationSignatureValidity
-import MojoGrimoire.Soundness.CheckMain
+import MojoGrimoire.Soundness.Statement
 
 /-!
 Acceptance of a program with any number of functions checks the body of
@@ -11,16 +11,28 @@ an accepted program has a `main` for the run to call.
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- The state just before the type or flow phase checks the body of `fd`:
-its parameters, bound by their conventions, are its only locals. -/
+/-- Acceptance supplies successful results from both the ordinary type and flow phases. -/
+theorem accepted_phases {prog : Program} (h : checkProgram prog = .ok ()) :
+    ∃ missing, checkTypes prog false = .ok missing ∧ checkFlow prog false missing = .ok () := by
+  cases ht : checkTypes prog false with
+  | error err => simp [checkProgram, checkWithBodies, checkTiers, ht, bind, Except.bind] at h
+  | ok missing =>
+    refine ⟨missing, rfl, ?_⟩
+    cases hf : checkFlow prog false missing with
+    | error err => simp [checkProgram, checkWithBodies, checkTiers, ht, hf, bind, Except.bind] at h
+    | ok => rfl
+
+/-- The state just before the ordinary, non-strict pass of the type or flow
+phase checks the body of `fd` up to its final stage: its parameters, bound
+by their conventions, are its only locals. -/
 def funStart (fd : FunDecl) (phase : Phase) : Check.State :=
   { vars := fd.params.reverse.map paramState, live := true, stale := [], changes := [], phase,
     stage := .ends, strictIndices := false, folds := false }
 
-/-- A parameterless function starts from the same empty frame as main. -/
-theorem funStart_params_nil {fd : FunDecl} (params : fd.params = []) (phase : Phase) :
-    funStart fd phase = mainStart phase := by
-  simp [funStart, mainStart, params]
+/-- A parameterless function starts with no locals. -/
+theorem funStart_vars_nil {fd : FunDecl} (params : fd.params = []) (phase : Phase) :
+    (funStart fd phase).vars = [] := by
+  simp [funStart, params]
 
 /-- A successful check of a function checked its whole body from the frame
 of its parameters. -/
@@ -51,13 +63,9 @@ theorem checkFun_block {prog : Program} {fd : FunDecl} {phase : Phase} {r : Body
 theorem accepted_fun_flow {prog : Program} (accepted : checkProgram prog = .ok ())
     {fd : FunDecl} (mem : fd ∈ prog.funs) :
     ∃ r, checkFun prog false .flow .ends fd = .ok r := by
-  obtain ⟨missing, _, hf⟩ := accepted_phases accepted
   obtain ⟨i, found⟩ := List.mem_iff_getElem?.mp mem
-  have scheduled := TempPrefixPreservation.schedule_fun prog i fd found
-  have body : (fd.name, fun st => checkFun prog false .flow st fd) ∈ declBodies prog false .flow := by
-    simp only [declBodies, List.mem_flatMap]
-    exact ⟨.func i, scheduled, by simp [found]⟩
-  exact ((ValidationPreservation.flow_iff prog false missing).mp hf).2.1 _ body
+  exact TempPrefixPreservation.accepted_actions accepted _
+    (TempPrefixPreservation.free_action prog i fd found)
 
 /-- An accepted program declares the `main` that a run looks up. -/
 theorem accepted_main {prog : Program} (accepted : checkProgram prog = .ok ()) :

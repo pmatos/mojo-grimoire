@@ -26,18 +26,15 @@ theorem runScalarFunctions (p : SourceProgram) (fragment : ScalarFunctions p.cor
   change Allowed (runMain (elabProgram p.core) fuel depth)
   rw [elabProgram_scalar_source p fragment]
   obtain ⟨fd, found, mem⟩ := accepted_main accepted
-  have scalar := fragment.2 fd mem
-  simp only [scalarFun, Bool.and_eq_true, List.isEmpty_iff] at scalar
-  obtain ⟨⟨⟨params, _⟩, _⟩, body⟩ := scalar
-  have source := List.all_eq_true.mp (Bool.and_eq_true_iff.mp p.source).1 fd mem
-  simp only [FunDecl.sourceSyntax, Bool.and_eq_true] at source
+  obtain ⟨params, body⟩ := scalarFun_parts (fragment.2 fd mem)
   obtain ⟨after, flow⟩ := accepted_fun_block accepted mem
-  rw [funStart_params_nil params] at flow
-  have checked := checkedBlockRun fd.body (s := mainStart .flow) rfl rfl ScalarVars.nil body
-    source.2 flow
+  have empty := funStart_vars_nil params .flow
+  have checked := checkedBlockRun fd.body rfl rfl (empty ▸ ScalarVars.nil) body
+    (sourceBlock_of_fun p mem) flow
   apply runMain_of_block found params (post := ScopePost [] after.vars []) _ _ fuel depth
   · intro n
-    exact checked.run n _ [] ⟨#[], #[], 0⟩ ScalarFrame.nil
+    have run := checked.run n fd.origin.isSome [] ⟨#[], #[], 0⟩ (empty ▸ ScalarFrame.nil)
+    rwa [empty] at run
   · intro n env machine retained
     exact destroyOwnedScalar retained.frame p.core n
 

@@ -13,9 +13,12 @@ interpreter stack depth as well as every amount of fuel, and
 Acceptance runs the flow check of every declared function, whatever the
 recorded declaration order, and declares the `main` that a run looks up
 (`accepted_fun_block`, `accepted_main`). Each body is checked from the
-frame of its parameters (`funStart`). Elaborating a parameterless function
-with a scalar body changes nothing, whatever its name
-(`elabFun_scalar`). A run looks up `main`, and calls it with no arguments
+frame of its parameters (`funStart`), in the ordinary pass that
+acceptance always runs. The single-main checking lemmas of #32 gave way
+to these. Elaborating a parameterless function
+with a scalar source body changes nothing, whatever its name: its source
+declarations own no slot that needs a drop (`elabFun_scalar`,
+`elabProgram_scalar_source`). A run looks up `main`, and calls it with no arguments
 (`runMain_of_block`).
 
 Calls, parameters by convention, `return`, argument exclusivity and

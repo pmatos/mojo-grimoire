@@ -79,6 +79,12 @@ under any names and in any number. Acceptance requires one of them to be
 def ScalarFunctions (prog : Program) : Prop :=
   prog.structs = [] ∧ ∀ fd ∈ prog.funs, scalarFun fd = true
 
+/-- A scalar function takes no parameters and has a body in the scalar grammar. -/
+theorem scalarFun_parts {fd : FunDecl} (h : scalarFun fd = true) :
+    fd.params = [] ∧ scalarBlock fd.body = true := by
+  simp only [scalarFun, Bool.and_eq_true, List.isEmpty_iff] at h
+  exact ⟨h.1.1.1, h.2⟩
+
 /-- A single scalar main is one program of scalar functions. -/
 theorem ScalarMain.functions {prog : Program} (h : ScalarMain prog) : ScalarFunctions prog := by
   obtain ⟨structs, body, funs, scalar⟩ := h

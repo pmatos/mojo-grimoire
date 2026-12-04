@@ -7,13 +7,17 @@ open MojoSpecSite
 
 #doc (Manual) "Checking every function" =>
 
-:::moduleDocs (fingerprint := "1556350297796895296")
+:::moduleDocs (fingerprint := "4942150415115754935")
 :::
 
 A valid program may declare any number of functions, in any recorded declaration order. Lifetime validation covers the body of each of them, and the program has a `main` to run.
 
-:::readable MojoGrimoire.Soundness.funStart MojoGrimoire.Soundness.funStart_params_nil (fingerprint := "15940295103630216644")
-Validation starts the body of a function with its parameters as its only locals, each held as its convention says, with reachable control flow and the lifetime obligations that apply at the end of a variable's lifetime. A function without parameters starts from the same empty frame as main.
+:::readable MojoGrimoire.Soundness.accepted_phases (fingerprint := "12705420851103616722")
+Acceptance of a program supplies the missing-return reports from the type phase and a successful flow check using those reports.
+:::
+
+:::readable MojoGrimoire.Soundness.funStart MojoGrimoire.Soundness.funStart_vars_nil (fingerprint := "6033914332764938802")
+In its ordinary pass, validation starts the body of a function with its parameters as its only locals, each held as its convention says, with reachable control flow and the lifetime obligations that apply at the end of a variable's lifetime. A function without parameters starts with no locals.
 :::
 
 :::readable MojoGrimoire.Soundness.checkFun_block (fingerprint := "12222599897277371087")

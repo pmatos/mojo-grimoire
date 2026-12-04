@@ -204,8 +204,7 @@ theorem elabProgram_scalar (prog : Program) (h : ScalarFunctions prog)
     conv => rhs; rw [← List.map_id prog.funs]
     apply List.map_congr_left
     intro fd mem
-    simp only [scalarFun, Bool.and_eq_true, List.isEmpty_iff] at funs
-    obtain ⟨⟨⟨params, _⟩, _⟩, body⟩ := funs fd mem
+    obtain ⟨params, body⟩ := scalarFun_parts (funs fd mem)
     exact elabFun_scalar prog fd params body (slots fd mem)
   cases prog with
   | mk ss fs order =>
