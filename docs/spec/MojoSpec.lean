@@ -168,6 +168,8 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.ElaborationStorage "Storage checks after elaboration" MojoSpec.Check.ElaborationStorage (level := 2)}
 
+{includeReadable "." MojoGrimoire.Check.ElaborationSlots "Checking the lifetime of a whole slot" MojoSpec.Check.ElaborationSlots (level := 2)}
+
 {includeReadable "." MojoGrimoire.Check.ElaborationBodies "Corresponding declarations" MojoSpec.Check.ElaborationBodies (level := 2)}
 
 {includeReadable "." MojoGrimoire.Check.ElaborationTypes "Type validity and missing returns" MojoSpec.Check.ElaborationTypes (level := 2)}

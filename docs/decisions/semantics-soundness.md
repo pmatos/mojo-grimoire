@@ -95,6 +95,18 @@ It applies to every accepted source program consisting only of a parameterless m
 comparisons, short-circuit logic, print, branches and while loops. The
 stronger `runScalarMain` allows every interpreter stack depth as well as
 every amount of fuel. In a frame that agrees with the checker, the
+
+The checker proofs for whole slots cover both body passes. After any
+accepted initialized declaration, immediately destroying the root succeeds
+and records exactly one move. Filling a declared hidden cell and destroying
+it also succeeds. Conditional destruction handles an already empty slot;
+a strict destruction of the same slot fails on a reachable flow path. For a
+parameterless function whose only declaration initializes a managed local
+from a nullary call, the actual function elaborator inserts a strict drop
+and the body checker accepts its result in the same declaration environment.
+
+The first part of #32 defines the scalar grammar and proves the empty
+main case of the statement. In a frame that agrees with the checker, the
 evaluator reads a live initialized scalar variable at its checked type or
 exhausts its fuel or depth budget. A branch join can mark a variable as
 possibly uninitialized even when the branch actually taken assigned it.
