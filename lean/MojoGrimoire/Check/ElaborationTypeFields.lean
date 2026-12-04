@@ -1,7 +1,7 @@
 import MojoGrimoire.Check.ElaborationTypeRead
 
 /-!
-Field paths on ordinary variables and locally bound references. In a quiet state, each successful source read by value or by reference gives the same type after the generated cleanup, and each successful explicit copy gives the same type in an extended scope.
+Field paths on ordinary variables and locally bound references. In a quiet extended scope with the same implicit-copy setting, each successful source read by value or by reference gives the same type after the generated cleanup. Each successful explicit copy gives the same type in a quiet extended scope.
 -/
 
 namespace MojoGrimoire.Check.TypeCleanup

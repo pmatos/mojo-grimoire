@@ -15,5 +15,5 @@ An operation can end destructible storage before and after it runs. The result b
 :::
 
 :::readable MojoGrimoire.Check.TypeCleanup.copy_fields (fingerprint := "14605455084838186822")
-When a source copy of a named variable or a chain of named fields is accepted in one scope, its generated last-use destructions preserve the copy’s result type in any quiet extended scope outside instantiation. The storage the copy releases must be destructible there: the owned slots of the copied place that are not live after it. Each may be an individual field. The operation includes the actual separation of parameter, local and temporary lifetimes.
+When a source copy of a named variable or a chain of named fields is accepted in one scope, its generated last-use destructions preserve the copy’s result type in any quiet extended scope outside instantiation. The copy’s last-use storage must be destructible there: the owned slots of the copied place that are not live after it, whether the copy or its enclosing statement releases them. Each may be an individual field. The operation includes the actual separation of parameter, local and temporary lifetimes.
 :::

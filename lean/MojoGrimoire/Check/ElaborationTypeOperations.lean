@@ -65,9 +65,9 @@ theorem scheduled (ctx : Ctx) (top : Bool) (src e : Expr) (used pre post inner m
 /-- The actual last-use transformation of the explicit copy of any field path
 is accepted in a quiet state outside instantiation once the source copy was
 accepted in a scope whose visible declarations the state keeps. The hypothesis
-covers only the storage the copy itself releases: the owned slots it reads that
-are not live after it. Each may be a whole root or a destructor's individual
-field. -/
+covers only the copy's last-use set: the owned slots it reads that are not live
+after it. At the top of a statement the statement releases some of them
+instead. Each may be a whole root or a destructor's individual field. -/
 theorem copy_fields (ctx : Ctx) (s lowered mid : State) (q : Place) (field : Fields q) (t : Ty)
     (asRef top : Bool) (after : List Place) (replacement : Option Place)
     (scope : Extends s lowered) (silent : Silent lowered) (phase : lowered.phase ≠ .inst)

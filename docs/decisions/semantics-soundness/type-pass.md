@@ -11,17 +11,17 @@ sequence of such strict destructions, repeats included, keeps every
 visible declared type and access mode in both directions. Only variable
 records change (`TypeCleanup.end_schedule`).
 
-The read and copy results relate a source check in one state to the
-elaborated check in another state, which keeps every visible declaration
-of the first and may add bindings (`Extends`). So they chain after
-earlier destructions. An accepted source read of a field path, by value
-or through a local reference, gives its original type after such a
-sequence when the implicit-copy setting agrees
-(`TypeCleanup.after_releases`). An accepted explicit copy of a field path
-also keeps its type (`TypeCleanup.copy_read`). So does its actual
-last-use transformation (`TypeCleanup.copy_fields`, #38), when the
-storage it releases is destructible in the target state. That storage is
-the owned slots of the copied place that are not live after the copy.
+The read and copy results relate a source check in one state to a check
+in another state, which keeps every visible declaration of the first and
+may add bindings (`Extends`). So they chain after earlier destructions.
+An accepted source read of a field path, by value or through a local
+reference, gives its original type after such a sequence when the
+implicit-copy setting agrees (`TypeCleanup.after_releases`). An
+accepted explicit copy of a field path keeps its type unchanged in the
+other state (`TypeCleanup.copy_read`). So does its actual last-use
+transformation (`TypeCleanup.copy_fields`, #38), when its last-use
+storage is destructible in the target state. That storage is the owned
+slots of the copied place that are not live after the copy.
 
 `TypeCleanup.wrapped_operation` covers non-binary operations, and calls
 only with an empty before-call schedule. Several cases remain in #38:
