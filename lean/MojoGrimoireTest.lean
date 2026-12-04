@@ -67,6 +67,9 @@ import MojoGrimoire.Soundness.ScalarScopeCheck
 import MojoGrimoire.Soundness.ScalarStateEq
 import MojoGrimoire.Soundness.ScalarWriteEffect
 import MojoGrimoire.Soundness.ScalarAssignCheck
+import MojoGrimoire.Soundness.ScalarControlEffect
+import MojoGrimoire.Soundness.ScalarSimple
+import MojoGrimoire.Soundness.ScalarWhileCheck
 import MojoGrimoire
 import MojoGrimoireSuite
 import MojoGrimoireGen
