@@ -60,7 +60,8 @@ The modules of the libraries are those that the modules imported by the
 running module import (`libraryModules`): `MojoGrimoireCheckImports`, a
 `prelude`, imports every module of every library but the check's module and
 itself, and Lake fails to write it when an executable's root is not a
-library's module read from the same file. That catches a module of the package named after a dependency, such as
+library's module, or is built from another file than that module's. That
+catches a module of the package named after a dependency, such as
 `Plausible.X`. A package that the lakefile requires is a dependency only
 once its root joins `dependencyRoots`, which review of the lakefile guards.
 
@@ -241,9 +242,9 @@ it and of every imported module whose name starts with one of the roots `Rᵢ`
 or with the root of the running module, and fails with each one that is not
 trusted. It also fails when a module whose source is in the running module's
 library directory is not imported or not under a root, when an imported
-module is under neither a root, the running module's root nor a dependency's, when a module of a library
-that its imports list is under no root, when no module under a root
-was checked, when another macro, elaborator or syntax could take the
+module is under neither a root, the running module's root nor a
+dependency's, when a module of a library that its imports list is under no
+root, when no module under a root was checked, when another macro, elaborator or syntax could take the
 command over, and when any text follows it. When it passes, it logs a line
 that starts with `#check_axioms passed:`. -/
 syntax (name := checkAxioms) "#check_axioms " ident+ : command

@@ -18,7 +18,7 @@ Tier: direction; area: lean-model
   4.36 implements by the `unsafe` `T.ctorIdx._impl`, only in exactly the
   generated shape (`isGeneratedCtorIdx`).
 - The build also fails when a module could escape the check or stop it
-  from running (the human, 2026-12-04, #537): `scripts/build-lean.sh`
+  from running (#537): `scripts/build-lean.sh`
   builds with `lake build --wfail` and fails unless Lake's log of the
   check's own module holds its success line. The area page lists each
   rule.

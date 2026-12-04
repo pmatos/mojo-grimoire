@@ -83,9 +83,10 @@ target sourcePaths pkg : String := Job.async do
 
 /-- The source of `MojoGrimoireCheckImports`: one import line for each module
 that the libraries' globs name, other than the check and this module (#525).
-It fails when an executable's root module is not one of them, read from the
-same file, since the check would not see the code that the executable runs. The axiom check imports it, so it sees every module of every
-library, and Lake builds each one first. It is a `prelude`, so that an import
+It fails when an executable's root module is not one of them, or is built
+from another file than that module's, since the check would not see the code
+that the executable runs. The axiom check imports it, so it sees every
+module of every library, and Lake builds each one first. It is a `prelude`, so that an import
 of a module named `Init` is one of the package's. Its text is traced, so
 adding, removing or renaming a module reruns the check. The file is rewritten
 only when its text changes, since Lake also compares modification times. -/
