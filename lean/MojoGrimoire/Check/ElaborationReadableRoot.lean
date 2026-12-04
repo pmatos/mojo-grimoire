@@ -80,6 +80,18 @@ theorem probe_variable (prog : Program) (s : State) (x : Name) (v : VarState) (s
   unfold finish
   split <;> rfl
 
+/-- The exact reachable-flow verdict on an ordinary named variable. -/
+theorem read_root_verdict (prog : Program) (s : State) (x : Name) (v : VarState)
+    (seen : visible x s = some v) (plain : ∀ os m sub tmp, v.access ≠ .alias os m sub tmp)
+    (phase : s.phase = .flow) (reachable : s.live = true) :
+    (readPlace prog (.var x)).run s =
+      (if initialized v.uninit [] && !(v.moved ++ v.pieces).any ([].isPrefixOf ·) then .ok (v.ty,s)
+       else .error (.uninitializedUse (.var x))) := by
+  have found : s.vars.find? (·.name == x) = some v := seen
+  cases kind : v.access <;> first | exact False.elim (plain _ _ _ _ kind) | simp [readPlace,placeTy,lookup,findVar,splitPlace,found,kind,requireInit,flowThrow,flowThrowAt,flowCheckAt]
+  all_goals split <;> simp [StateT.run_bind]
+  all_goals first | rfl | simp [phase,reachable,show (Phase.flow == Phase.flow) = true from rfl,show (Stage.uses == Stage.uses) = true from rfl]; rfl
+
 /-- The complete reachable-flow verdict of an owned-root copy depends only on
 its visible binding. A successful copy returns the same state. -/
 theorem copy_verdict (prog : Program) (s : State) (x : Name) (v : VarState) (asRef : Bool) (target : Option Place)
@@ -89,11 +101,9 @@ theorem copy_verdict (prog : Program) (s : State) (x : Name) (v : VarState) (asR
        else if !(initialized v.uninit [] && !(v.moved ++ v.pieces).any ([].isPrefixOf ·)) then .error (.uninitializedUse (.var x))
        else if copyingOf prog v.ty == Copying.none then .error (.notCopyable v.ty)
        else .ok (v.ty,s)) := by
-  have found : s.vars.find? (·.name == x) = some v := seen
-  have root : (readPlace prog (.var x)).run s = (if initialized v.uninit [] && !(v.moved ++ v.pieces).any ([].isPrefixOf ·) then .ok (v.ty,s) else .error (.uninitializedUse (.var x))) := by
-    simp [readPlace,placeTy,lookup,findVar,splitPlace,found,owned,requireInit,flowThrow,flowThrowAt,flowCheckAt]
-    split <;> simp [StateT.run_bind]
-    all_goals first | rfl | simp [flow,reachable,show (Phase.flow == Phase.flow) = true from rfl,show (Stage.uses == Stage.uses) = true from rfl]; rfl
+  have plain (os : List Place) (mutable sub tmp : Bool) : v.access ≠ .alias os mutable sub tmp := by
+    rw [owned]; intro h; cases h
+  have root := read_root_verdict prog s x v seen plain flow reachable
   simp only [checkExprAs,checkIndices,indicesOf]
   rw [StateT.run_bind,probe_variable prog s x v seen]
   split
