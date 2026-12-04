@@ -9,6 +9,41 @@ open CheckReads
 
 namespace ScalarCheck
 
+theorem scalarGetterCleanup (prog : Program) {e : Expr} (h : scalarExpr e = true) :
+    getterHasCleanup prog e = false := by
+  cases e using scalarExpr.induct with
+  | case1 | case2 | case3 | case4 | case5 => rfl
+  | case6 => rw [scalarExpr] at h <;> (first | contradiction | assumption)
+
+theorem scalarGettersCleanup (prog : Program) {es : List Expr} (h : es.all scalarExpr = true) :
+    gettersHaveCleanup prog es = false := by
+  induction es with
+  | nil => rfl
+  | cons e es ih =>
+    obtain ⟨he, hes⟩ := Bool.and_eq_true_iff.mp h
+    simp [gettersHaveCleanup, scalarGetterCleanup prog he, ih hes]
+
+theorem scalarExprDrops {e : Expr} (h : scalarExpr e = true) : exprDrops e = [] := by
+  induction e using scalarExpr.induct with
+  | case1 | case2 | case3 => rfl
+  | case4 _ _ ih => exact ih h
+  | case5 _ _ _ a b =>
+    obtain ⟨ha,hb⟩ := Bool.and_eq_true_iff.mp h
+    simp [exprDrops,a ha,b hb]
+  | case6 => rw [scalarExpr] at h <;> (first | contradiction | assumption)
+
+/-- Tracking the use of a getter or its assignment target does not change a scalar expression check. -/
+theorem scalarExprModes (prog : Program) {e : Expr} (h : scalarExpr e = true)
+    (ref late : Bool) (target : Option Place) (arg : Bool) :
+    checkExprAs prog ref e late target arg = checkExprAs prog ref e := by
+  cases e using scalarExpr.induct with
+  | case1 | case2 | case3 | case4 => rw [checkExprAs, checkExprAs]
+  | case5 op a b =>
+    have ha := (Bool.and_eq_true_iff.mp h).1
+    rw [checkExprAs, checkExprAs] <;>
+      (intro t es eq; rw [(Expr.binary.inj eq).2.1] at ha; cases ha)
+  | case6 => rw [scalarExpr] at h <;> (first | contradiction | assumption)
+
 theorem formTyReads {prog : Program} {s : Check.State} {e : Expr}
     (scalar : scalarExpr e = true) :
     CheckReads (operandTy.formTy prog e) s (fun _ => True) := by
