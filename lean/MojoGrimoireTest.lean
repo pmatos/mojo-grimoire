@@ -38,6 +38,7 @@ import MojoGrimoire.Soundness.ScalarCheckExpr
 import MojoGrimoire.Soundness.ScalarLocals
 import MojoGrimoire.Soundness.ScalarPrint
 import MojoGrimoire.Soundness.ScalarCleanup
+import MojoGrimoire.Soundness.ScalarStmtExpr
 import MojoGrimoire.Soundness.ScalarWeaker
 import MojoGrimoire.Soundness.ScalarJoin
 import MojoGrimoire.Soundness.ScalarScope

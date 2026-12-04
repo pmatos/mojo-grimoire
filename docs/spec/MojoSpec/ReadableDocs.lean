@@ -77,6 +77,7 @@ import MojoSpec.Soundness.ScalarCheckExpr
 import MojoSpec.Soundness.ScalarLocals
 import MojoSpec.Soundness.ScalarPrint
 import MojoSpec.Soundness.ScalarCleanup
+import MojoSpec.Soundness.ScalarStmtExpr
 import MojoSpec.Soundness.ScalarWeaker
 import MojoSpec.Soundness.ScalarJoin
 import MojoSpec.Soundness.ScalarScope
