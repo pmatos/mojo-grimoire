@@ -224,10 +224,13 @@ uses it, and a whitelist entry only by the human's ruling.
 
 - **Independent kernels.** Lean 4.36 bundles `lean4lean`, `nanoda_bin`,
   `con-leche`, `con-ron` and `leanchecker-paranoid`, and
-  `lake check --paranoid` runs them all over an export. Recommended as a
-  nightly or weekly workflow on `main`, not per PR: it guards against a
-  kernel bug, which no agent can steer, and costs minutes we do not need on
-  each PR. (Open question 4.)
+  `lake check --paranoid` runs them all over an export. Tried here on a
+  warm build (4 cores, no sandbox): 12 minutes. `leanchecker-paranoid`,
+  `lean4lean`, `con-leche`, `con-ron` and the default kernel accepted all
+  123,082 declarations (Lean's own included); `nanoda` was killed (exit
+  137, out of memory), so the run failed. Recommended as a nightly or
+  weekly workflow on `main` on a larger runner, not per PR: it guards
+  against a kernel bug, which no agent can steer. (Open question 4.)
 - **Vacuity guards are part of the proof's trust.** Add
   `lean/MojoGrimoireTest/Gen/` and `tests/conformance/` acceptance to the
   judge set: a PR that makes the checker reject more programs must not also
