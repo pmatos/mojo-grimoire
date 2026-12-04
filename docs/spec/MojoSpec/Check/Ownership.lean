@@ -11,7 +11,7 @@ open MojoSpecSite
 :::
 
 :::readable MojoGrimoire.Check.checkPartEnd MojoGrimoire.Check.checkDrop (fingerprint := "3325791877431130336")
-A strict destruction of owned storage requires the addressed value to be initialized. A conditional destruction may skip an empty slot. The checker validates the remaining initialized fields and live parts, then marks the destroyed part empty. A standalone drop cannot destroy through an alias. Instantiation records a replacement through a bound reference at its normalized destruction statement.
+A strict destruction of owned storage requires the addressed value to be initialized. A conditional destruction may skip an empty slot. Every remaining initialized field and live part must permit destruction. The destroyed part then becomes empty. A standalone drop cannot destroy through an alias. Instantiation records a replacement through a bound reference at its normalized destruction statement.
 :::
 
 :::readable MojoGrimoire.Check.placeDrops MojoGrimoire.Check.exprDrops MojoGrimoire.Check.exprsDrops (fingerprint := "7227425154042297600")
@@ -31,7 +31,7 @@ A call loads its arguments, performs its pre-call destruction, and still needs t
 :::
 
 :::readable MojoGrimoire.Check.LoadOrder MojoGrimoire.Check.LoadOrder.param MojoGrimoire.Check.LoadOrder.rank MojoGrimoire.Check.callLoadOrder (fingerprint := "330799743928206180")
-An ordinary call first copies the non-getter values passed to `var` parameters. A fieldwise construction first copies non-getter operands into struct fields. Both then load deferred getters in argument order, followed by the other operands. A one-element literal of `Int` borrowed by a call retains its inner operand and, when elaboration names the literal, fills the hidden cell at that load.
+An ordinary call first copies the non-getter values passed to `var` parameters. A fieldwise construction first copies non-getter operands into struct fields. Both then load deferred getters in argument order, followed by the other operands. A one-element literal of `Int` borrowed by a call retains its inner operand and, when the literal has a named temporary cell, fills the hidden cell at that load.
 :::
 
 :::readable MojoGrimoire.Check.checkGetterLoad MojoGrimoire.Check.checkGetterLoads MojoGrimoire.Check.finishGetterLoads MojoGrimoire.Check.finishCall (fingerprint := "14188694038006908006")

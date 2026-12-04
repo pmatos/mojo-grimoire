@@ -19,11 +19,11 @@ Wrapping an operation with cleanup preserves a live slot when its operands and c
 :::
 
 :::readable MojoGrimoire.Check.ExpressionLiveness.elabExpr_keeps MojoGrimoire.Check.ExpressionLiveness.elabOps_keeps MojoGrimoire.Check.ExpressionLiveness.elabLate_keeps MojoGrimoire.Check.ExpressionLiveness.elabPlace_keeps (fingerprint := "7498558533023353311")
-Across any expression, operand list, deferred getter or subscript, elaboration excludes a live slot from all scheduled destruction when the input has no explicit ownership operation targeting that slot. This includes both paths through a logical operator, cleanup in the index of a method receiver and the cleanup retained until an integer assignment finishes.
+Across any expression, operand list, deferred getter or subscript, making ownership explicit excludes a live slot from all scheduled destruction when the input has no explicit ownership operation targeting that slot. This includes both paths through a logical operator, cleanup in the index of a method receiver and the cleanup retained until an integer assignment finishes.
 :::
 
 :::readable MojoGrimoire.Check.ExpressionLiveness.sourceExpr_keeps_live_slot (fingerprint := "8911217323777658713")
-For any source expression, the temporary-naming pass followed by lifetime elaboration produces no cleanup target equal to an ordinary source place in the expression’s live list. The theorem uses the same complete cleanup traversal as the executable checker. The slot identity in the live list comes from the elaborator’s storage representation, including its separate receiver-field slots in destructors. There is no checker-acceptance premise.
+For any source expression, naming its temporaries and then making ownership explicit produces no cleanup target equal to an ordinary source place in the expression’s live list. The statement covers every cleanup that the explicit form schedules. The live list identifies each slot by its storage, including the separate receiver-field slots in destructors. The statement does not assume that the program is valid.
 :::
 
 :::readable MojoGrimoire.Check.ExpressionLiveness.Protected MojoGrimoire.Check.ExpressionLiveness.protected_union_left MojoGrimoire.Check.ExpressionLiveness.opDrops_protects MojoGrimoire.Check.ExpressionLiveness.elabExpr_protects MojoGrimoire.Check.ExpressionLiveness.elabOps_protects MojoGrimoire.Check.ExpressionLiveness.elabLate_protects MojoGrimoire.Check.ExpressionLiveness.elabPlace_protects (fingerprint := "15431360444287360744")

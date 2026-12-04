@@ -16,6 +16,15 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "3508266513556476283")
 :::
 
+The names, types, argument conventions and operators of the core calculus,
+the abstract syntax of the subset of Mojo that this specification covers:
+structs and their methods, the argument conventions, moves and copies,
+control flow, `Int`, `Bool`, lists and arrays. They are the leaves of the
+abstract syntax, which the next sections build from them.
+
+The core calculus has its own names for its constructs; Mojo's own
+spelling of each construct is given beside it.
+
 :::readable MojoGrimoire.Core.Name (fingerprint := "17987575212195285839")
 *Definition: names.* A name $`x` is a string. Variables, fields, functions,
 methods and structs are all named by names, and the context says which.
@@ -49,17 +58,17 @@ values of type $`t`, whose length may change, and
 $`\mathsf{Array}[t, n]` an array of exactly $`n` of them. $`\mathsf{Str}` is the type of string
 literals, which a program may only print, and $`\mathsf{None}` the type of a
 call to a function that returns nothing. $`?` is no Mojo type: it stands
-for a type that the parser leaves for inference, and stays where
-inference finds none, so that a failed inference and a real
-$`\mathsf{None}` differ (#131).
+for a type that a program leaves implicit, and stays where type inference
+finds none, so that a failed inference and a real $`\mathsf{None}`
+differ.
 :::
 
 :::readable MojoGrimoire.Core.hiddenTy MojoGrimoire.Core.Ty.hidden (fingerprint := "11496827655101955311")
 *Definition: a hidden type.* A type written as the name $`x` where a
 variable of that name is in scope, which hides the type there, is marked
 as a struct whose name, $`\$x`, no program can declare, since no name of a
-program holds `$`. The checker rejects it as `valueAsType` (#193). The
-hidden name of a type is that of such a mark in it, itself or inside its
+program holds `$`. A program that uses it is rejected as `valueAsType`.
+The hidden name of a type is that of such a mark in it, itself or inside its
 lists and arrays.
 :::
 
@@ -108,9 +117,9 @@ truth  \mathsf{truth}
 
 $`-` negates an $`\mathsf{Int}`, and $`\mathsf{not}` a $`\mathsf{Bool}`,
 an $`\mathsf{Int}` or a list. $`\mathsf{truth}\ e` is no Mojo syntax: it
-is the test $`e\texttt{.\_\_bool\_\_()}` of an $`\mathsf{Int}` or a list, which
-inference inserts for an operand of $`\mathsf{and}` or $`\mathsf{or}` beside
-one of another type and for a condition (#187).
+is the test $`e\texttt{.\_\_bool\_\_()}` of an $`\mathsf{Int}` or a list,
+which a program leaves implicit for an operand of $`\mathsf{and}` or
+$`\mathsf{or}` beside one of another type, and for a condition.
 :::
 
 :::readable MojoGrimoire.Core.BinOp (fingerprint := "3044402931478875106")
@@ -135,5 +144,5 @@ one does not decide the result.
 function on the integers, before any wrapping to 64 bits: $`/\!/` rounds
 toward negative infinity and $`\%` takes the sign of the divisor, and both
 give $`0` for a zero divisor, as Mojo defines them. Constant indices and
-runs use the same functions.
+execution use the same functions.
 :::
