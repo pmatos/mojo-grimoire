@@ -15,21 +15,21 @@ An initialized whole variable records one held root. A blank or destroyed one re
 :::
 
 :::readable MojoGrimoire.Check.SlotPreservation.drop_whole MojoGrimoire.Check.SlotPreservation.dropIfPresent_vacant MojoGrimoire.Check.SlotPreservation.drop_vacant_rejects (fingerprint := "6409081671661254207")
-The executable type and flow checks accept a strict or conditional destruction of a whole owned local or mutable parameter and record that the whole value moved. A conditional destruction of an empty slot keeps it empty. On a reachable path the flow pass rejects a strict destruction of that same empty slot. The equalities specify the complete checker state, including unchanged neighboring variables.
+Type and flow validation accept a strict or conditional destruction of a whole owned local or mutable parameter and record that the whole value moved. A conditional destruction of an empty slot keeps it empty. On a reachable path the flow pass rejects a strict destruction of that same empty slot. The equalities specify the complete validation state, including unchanged neighboring variables.
 :::
 
 :::readable MojoGrimoire.Check.SlotPreservation.fill_vacant MojoGrimoire.Check.SlotPreservation.fill_then_drop (fingerprint := "17996816493395009739")
-Filling a blank hidden slot at its own type clears its move history. Composing that check with a strict destruction succeeds for every generated temporary name and type in the type and flow passes. The surrounding scope and checker state remain available exactly as before.
+Filling a blank hidden slot at its own type clears its move history. Composing that check with a strict destruction succeeds for every generated temporary name and type in the type and flow passes. The surrounding scope and validation state remain available exactly as before.
 :::
 
 :::readable MojoGrimoire.Check.SlotPreservation.pushed_slot MojoGrimoire.Check.SlotPreservation.declared_slot MojoGrimoire.Check.SlotPreservation.check_decl_then_drop MojoGrimoire.Check.SlotPreservation.check_decl_fill_drop (fingerprint := "10753969909159402851")
-After the checker accepts an initialized declaration, immediately destroying its root succeeds. This holds for every initializer, including one that changes other variables. After an accepted blank declaration with a generated temporary name, filling it at its declared type and destroying it also succeeds. Each result specifies the checker state after the inserted operations.
+After validation accepts an initialized declaration, immediately destroying its root succeeds. This holds for every initializer, including one that changes other variables. After an accepted blank declaration with a generated temporary name, filling it at its declared type and destroying it also succeeds. Each result specifies the validation state after the inserted operations.
 :::
 
 :::readable MojoGrimoire.Check.SlotPreservation.checkBlock_singleton MojoGrimoire.Check.SlotPreservation.checkBlock_append MojoGrimoire.Check.SlotPreservation.checkBlock_decl_drop (fingerprint := "18059306231365612409")
-A one-statement block clears its operand change history. Checking a block followed by more statements continues from its resulting state. Consequently the block checker accepts an additional strict destruction after any accepted initialized declaration and records the move of exactly that local.
+A one-statement block clears its operand change history. Checking a block followed by more statements continues from its resulting state. Consequently block validation accepts an additional strict destruction after any accepted initialized declaration and records the move of exactly that local.
 :::
 
 :::readable MojoGrimoire.Check.SlotPreservation.elab_terminal_call MojoGrimoire.Check.SlotPreservation.elabFun_single_call MojoGrimoire.Check.SlotPreservation.checkBlock_elabFun_single_call (fingerprint := "5505367240973817586")
-Consider a function with no parameters whose only statement declares a managed local initialized by a call with no arguments. Its new local is unused. Elaboration produces the declaration and a strict destruction of that local. If the original body checks, the elaborated body checks in the same declaration environment in the type and flow passes. Its final state records the move. This applies to every such function and callee in that environment.
+Consider a function with no parameters whose only statement declares a managed local initialized by a call with no arguments. Its new local is unused. Making ownership explicit produces the declaration and a strict destruction of that local. If the original body is valid, the explicit body is valid in the same declaration environment in the type and flow passes. Its final state records the move. This applies to every such function and callee in that environment.
 :::

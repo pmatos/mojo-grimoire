@@ -31,6 +31,10 @@ import MojoSpec.Check.Resolve
 import MojoSpec.Check.Program
 import MojoSpec.Check.Instantiate
 import MojoSpec.Check.Elaboration
+import MojoSpec.Check.ElaborationDecl
+import MojoSpec.Check.ElaborationFold
+import MojoSpec.Check.ElaborationIndex
+import MojoSpec.Check.ElaborationStorage
 import MojoSpec.Check.ElaborationSlots
 import MojoSpec.Check.ElaborationLivenessInput
 import MojoSpec.Check.ElaborationLiveness
@@ -39,7 +43,6 @@ import MojoSpec.Check.ElaborationEntry
 import MojoSpec.Check.ElaborationFunctionExit
 import MojoSpec.Check.ElaborationEmptyBody
 import MojoSpec.Check.ElaborationPassBody
-import MojoSpec.Check.ElaborationDecl
 import MojoSpec.Check.ElaborationBodies
 import MojoSpec.Check.ElaborationTypes
 import MojoSpec.Check.ElaborationFlow
@@ -49,8 +52,7 @@ import MojoSpec.Check.ElaborationSignatureValidity
 import MojoSpec.Check.ElaborationOriginTypes
 import MojoSpec.Check.ElaborationTempAllocation
 import MojoSpec.Check.ElaborationTempPrefix
-import MojoSpec.Check.ElaborationFold
-import MojoSpec.Check.ElaborationIndex
+import MojoSpec.Check.ElaborationManagedProgram
 import MojoSpec.Elab.Live
 import MojoSpec.Elab.Origins
 import MojoSpec.Elab.Temps
@@ -68,7 +70,49 @@ import MojoSpec.Interp.Run
 import MojoSpec.Soundness.Statement
 import MojoSpec.Soundness.Frame
 import MojoSpec.Soundness.ScalarOperators
+import MojoSpec.Soundness.ScalarElab
 import MojoSpec.Soundness.ScalarRead
+import MojoSpec.Soundness.ScalarCheck
+import MojoSpec.Soundness.ScalarTyping
+import MojoSpec.Soundness.ReadOnly
+import MojoSpec.Soundness.ScalarOperand
+import MojoSpec.Soundness.ScalarLogic
+import MojoSpec.Soundness.ScalarEval
+import MojoSpec.Soundness.CheckerReads
+import MojoSpec.Soundness.ScalarCheckOperand
+import MojoSpec.Soundness.ScalarUnaryCheck
+import MojoSpec.Soundness.Source
+import MojoSpec.Soundness.Execution
+import MojoSpec.Soundness.ScalarFrame
+import MojoSpec.Soundness.ScalarStore
+import MojoSpec.Soundness.ScalarLocals
+import MojoSpec.Soundness.ScalarPrint
+import MojoSpec.Soundness.ScalarCleanup
+import MojoSpec.Soundness.ScalarWeaker
+import MojoSpec.Soundness.ScalarJoin
+import MojoSpec.Soundness.ScalarScope
+import MojoSpec.Soundness.ScalarControl
+import MojoSpec.Soundness.ScalarBinaryOperands
+import MojoSpec.Soundness.ScalarCheckExpr
+import MojoSpec.Soundness.ScalarStmtExpr
+import MojoSpec.Soundness.ScalarDeclCheck
+import MojoSpec.Soundness.ScalarPrintCheck
+import MojoSpec.Soundness.CheckMain
+import MojoSpec.Soundness.ScalarEntry
+import MojoSpec.Soundness.RunMain
+import MojoSpec.Soundness.ScalarBlockCheck
+import MojoSpec.Soundness.ScalarMain
+import MojoSpec.Soundness.ScalarWrites
+import MojoSpec.Soundness.ScalarWritesJoin
+import MojoSpec.Soundness.ScalarLoopCheck
+import MojoSpec.Soundness.ScalarCheckState
+import MojoSpec.Soundness.ScalarScopeCheck
+import MojoSpec.Soundness.ScalarStateEq
+import MojoSpec.Soundness.ScalarWriteEffect
+import MojoSpec.Soundness.ScalarAssignCheck
+import MojoSpec.Soundness.ScalarControlEffect
+import MojoSpec.Soundness.ScalarSimple
+import MojoSpec.Soundness.ScalarWhileCheck
 import MojoSpec.Parse.Lexer
 import MojoSpec.Parse.Parser
 import MojoSpec.Parse.Expr
@@ -80,7 +124,6 @@ import MojoSpec.Parse.Compared
 import MojoSpec.Parse.InferExpr
 import MojoSpec.Parse.Infer
 import MojoSpec.Parse.Subset
-import MojoSpec.Driver.Main
 
 /-!
 The readable documents that `MojoSpec.lean` renders with `{includeReadable}`,

@@ -16,6 +16,13 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "9571478856664017277")
 :::
 
+The elements of two kinds of literal, which the checking of expressions
+(`MojoGrimoire.Check.Expr`) checks one by one: a literal with no type
+expected that is the argument of `List[u](…)`, and a literal of any length
+but 1 where an `Int` is expected. Each check is given the
+checks of the expressions and places inside the literal (`Below`), so that
+it stands apart from the mutual definition of the checks of expressions.
+
 :::readable MojoGrimoire.Check.checkIterableElems (fingerprint := "5060174434360933625")
 *Rule: the elements of an iterable literal.* The elements of a literal
 $`[e^*]_{?}`, with no type expected, that is the argument of
@@ -24,7 +31,7 @@ $`\mathsf{List}[u](\ldots)` are checked in order, each as passed to a
 type, with the places it is read from once every element is evaluated and
 the number of changes recorded once it was checked; `iterableLiteralTy`
 gives the literal's type from them. Any other element is checked by the
-check that the checker of expressions gives (`Below`).
+check that validation of expressions gives (`Below`).
 :::
 
 :::readable MojoGrimoire.Check.intMisfit MojoGrimoire.Check.readIntElems MojoGrimoire.Check.rejectIntElems (fingerprint := "127869058588426043")
