@@ -35,7 +35,7 @@ Tier: direction; area: lean-model
   fails the build, a `sorry` inside an `example` included, and fails unless
   Lake's log of the `MojoGrimoireCheck` module holds that line, so a
   takeover that stops the check from running fails too (the human,
-  2026-12-04, #537). An executable's root must be a library module.
+  2026-12-04, #537). An executable's root must be a library module, from the same file.
 - Code that must be `partial`, `unsafe` or `extern` stays out of `lean/`
   until this ADR is edited to allow it.
 

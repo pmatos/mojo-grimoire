@@ -83,8 +83,8 @@ target sourcePaths pkg : String := Job.async do
 
 /-- The source of `MojoGrimoireCheckImports`: one import line for each module
 that the libraries' globs name, other than the check and this module (#525).
-It fails when an executable's root module is not one of them, since nothing
-would import it. The axiom check imports it, so it sees every module of every
+It fails when an executable's root module is not one of them, read from the
+same file, since the check would not see the code that the executable runs. The axiom check imports it, so it sees every module of every
 library, and Lake builds each one first. It is a `prelude`, so that an import
 of a module named `Init` is one of the package's. Its text is traced, so
 adding, removing or renaming a module reruns the check. The file is rewritten
@@ -101,9 +101,10 @@ target checkImports pkg : System.FilePath := Job.async do
       unless own.contains mod.name do
         mods := mods.push mod.name.toString
   for exe in pkg.leanExes do
-    unless mods.contains exe.config.root.toString do
-      error s!"the root {exe.config.root} of the executable {exe.name} is in no \
-        library, so the axiom check would not see it"
+    let same := (pkg.findModule? exe.config.root).any (·.leanFile == exe.root.leanFile)
+    unless mods.contains exe.config.root.toString && same do
+      error s!"the root {exe.config.root} of the executable {exe.name} is not the \
+        same file as a library's module, so the axiom check would not see it"
   let text := "prelude\n" ++ String.join ((mods.qsort (· < ·)).toList.map (s!"import {·}\n"))
   createParentDirs file
   let old ← if ← file.pathExists then some <$> IO.FS.readFile file else pure none

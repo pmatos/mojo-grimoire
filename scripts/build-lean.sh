@@ -48,6 +48,10 @@ cd "$repo_root/lean"
 # so it is built for the current sources even if it is no default target.
 lake build --wfail
 lake build --wfail MojoGrimoireCheck
+# The second build must not have rebuilt what the first one built: two
+# targets that build one module from different files would make the check
+# pass on one file while the executable runs the other.
+lake build --no-build
 
 # The axiom check logs a line that starts with `#check_axioms passed:` only
 # when it ran and passed. A macro, elaborator or syntax that takes

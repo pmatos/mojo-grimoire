@@ -59,9 +59,8 @@ since the check would not see a command there.
 The modules of the libraries are those that the modules imported by the
 running module import (`libraryModules`): `MojoGrimoireCheckImports`, a
 `prelude`, imports every module of every library but the check's module and
-itself, and Lake fails to write it when an executable's root is in no
-library.
-That catches a module of the package named after a dependency, such as
+itself, and Lake fails to write it when an executable's root is not a
+library's module read from the same file. That catches a module of the package named after a dependency, such as
 `Plausible.X`. A package that the lakefile requires is a dependency only
 once its root joins `dependencyRoots`, which review of the lakefile guards.
 
