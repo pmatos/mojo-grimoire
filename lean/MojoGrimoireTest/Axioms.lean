@@ -9,10 +9,10 @@ import Lean.Util.CollectAxioms
 /-!
 The check that every declaration of `lean/` is trusted (ADR-2026-11-15-1906).
 `#check_axioms` names the root modules of the libraries to check. `MojoGrimoireCheck`
-imports `MojoGrimoireTest`'s root module, which imports every module of
-`lean/`, and runs it as its last command.
-It fails the build when a declaration of one of their modules, or of the
-module that runs it:
+imports `MojoGrimoireCheckImports`, which Lake generates with one import for
+each module of the checked libraries (#525), and runs it as its last command.
+It fails the build when a declaration of one of their modules, of a module
+under the root of the module that runs it, or of that module itself:
 
 * depends on an axiom other than Lean's three standard ones, `propext`,
   `Classical.choice` and `Quot.sound`, and the axioms of native evaluation
@@ -206,10 +206,11 @@ def sourceModules (dir : System.FilePath) : IO (Array Name) := do
   return mods
 
 /-- `#check_axioms R₁ R₂ …` checks every declaration of the module that runs
-it and of every imported module whose name starts with one of the roots `Rᵢ`,
-and fails with each one that is not trusted. It also fails when a module whose
-source is in the running module's library directory is not imported or not
-under a root, when a root has no declaration, and when any text follows it. -/
+it and of every imported module whose name starts with one of the roots `Rᵢ`
+or with the root of the running module, and fails with each one that is not
+trusted. It also fails when a module whose source is in the running module's
+library directory is not imported or not under a root, when no imported
+module is under a root, and when any text follows it. -/
 syntax (name := checkAxioms) "#check_axioms " ident+ : command
 
 @[command_elab checkAxioms]
@@ -223,9 +224,9 @@ def elabCheckAxioms : CommandElab
     let mut checked : NameSet := {}
     for h : i in [0:env.header.moduleNames.size] do
       let mod := env.header.moduleNames[i]
-      unless roots.contains mod.getRoot do continue
+      unless roots.contains mod.getRoot || mod.getRoot == main.getRoot do continue
+      checked := checked.insert mod.getRoot
       for n in env.header.moduleData[i]!.constNames do
-        checked := checked.insert mod.getRoot
         let some info := env.find? n | continue
         if let some why ← untrusted env natives n info then
           problems := problems.push s!"{n}, in {mod}, {why}"
@@ -235,7 +236,7 @@ def elabCheckAxioms : CommandElab
         problems := problems.push s!"{n}, in {main}, {why}"
     for r in roots do
       unless checked.contains r do
-        problems := problems.push s!"no declaration of {r} was checked"
+        problems := problems.push s!"no module of {r} was checked"
     let dir := sourceDir ⟨← getFileName⟩ main
     for mod in ← sourceModules dir do
       if mod == main then continue
