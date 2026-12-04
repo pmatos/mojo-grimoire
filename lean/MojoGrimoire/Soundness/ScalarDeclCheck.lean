@@ -37,7 +37,7 @@ open ScalarStmtCheck
 and its initializer, if present, has a typing derivation at its declared type. -/
 theorem checkedScalarDecl {prog : Program} {sig : FunDecl} {s s' : Check.State}
     {x : Name} {t : Ty} {init : Option Expr}
-    (phase : s.phase = .flow) (noTemps : s.vars.any (isTempName ·.name) = false)
+    (phase : s.phase = .flow) (reachable : s.live = true) (noTemps : s.vars.any (isTempName ·.name) = false)
     (locals : ∀ v ∈ s.vars, v.access = .owned ∧ (v.ty = .int ∨ v.ty = .bool))
     (scalar : t = .int ∨ t = .bool) (expr : ∀ e, init = some e → scalarExpr e = true)
     (ok : (checkSimple prog sig (.decl x t init)).run s = .ok ((), s')) :
@@ -67,7 +67,7 @@ theorem checkedScalarDecl {prog : Program} {sig : FunDecl} {s s' : Check.State}
       rfl
     | some e =>
       obtain ⟨a, mid, value, rest⟩ := bind_ok ok
-      obtain ⟨rfl, typed⟩ := checkedScalarInitValue t phase noTemps locals (expr e rfl) a mid value
+      obtain ⟨rfl, typed⟩ := checkedScalarInitValue t phase reachable noTemps locals (expr e rfl) a mid value
       refine ⟨?_, ?_⟩
       · rintro e' ⟨⟩
         exact typed
@@ -85,10 +85,10 @@ theorem ScalarFrame.ownedScalars {store vars env} (frame : ScalarFrame store var
 /-- Checking a source scalar expression and evaluating it yields a scalar
 of the checked type whenever the budgets suffice. -/
 theorem evalCheckedScalar {prog : Program} {s s' : Check.State} {env m e t} {asRef : Bool}
-    (phase : s.phase = .flow) (ordinary : s.vars.any (isTempName ·.name) = false)
+    (phase : s.phase = .flow) (reachable : s.live = true) (ordinary : s.vars.any (isTempName ·.name) = false)
     (scalar : scalarExpr e = true) (check : (checkExprAs prog asRef e).run s = .ok (t, s'))
     (frame : ScalarFrame m.store s.vars env) : s' = s ∧ ScalarEvaluation prog env m e t := by
-  obtain ⟨state, typed⟩ := checkedScalarExpr phase ordinary frame.ownedScalars scalar asRef t s' check
+  obtain ⟨state, typed⟩ := checkedScalarExpr phase reachable ordinary frame.ownedScalars scalar asRef t s' check
   exact ⟨state, frame.eval prog typed⟩
 
 end MojoGrimoire.Soundness

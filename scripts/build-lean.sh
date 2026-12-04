@@ -37,8 +37,9 @@ if ! command -v elan >/dev/null; then
 fi
 
 cd "$repo_root/lean"
-# lean/ has no dependencies, so every warning is in our own code and fails
-# the build, a `sorry` inside an `example` included (ADR-2026-11-15-1906).
+# Every warning fails the build, a `sorry` inside an `example` included
+# (ADR-2026-11-15-1906). Plausible, the one dependency, builds without
+# warnings at its pinned tag (ADR-2026-11-15-1905).
 lake build --wfail
 
 # In CI, the counts of the Lean checks go to the job summary

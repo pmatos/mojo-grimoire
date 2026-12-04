@@ -34,12 +34,6 @@ theorem ReadsAs.bind {α β : Type} {x : EvalM α} {f : α → EvalM β} {m a b}
     change signal = _ at err
     rw [err]
 
-/-- A pure result is a read at any budget. -/
-theorem ReadsAs.pure {α : Type} (a : α) (m : Machine) : ReadsAs (pure a) m a := .inl rfl
-
-/-- Exhaustion is a permitted result of a scalar read. -/
-theorem ReadsAs.out {α : Type} (a : α) (m : Machine) : ReadsAs (fail .outOfFuel) m a := .inr rfl
-
 /-- A read-only computation gives the same value at each depth where its
 resources suffice. Store and output are the components a read may inspect. -/
 def ReadOnly {α : Type} (act : EvalM α) (m : Machine) (w : α) : Prop :=
@@ -94,7 +88,7 @@ theorem ReadOnly.nested {α : Type} {x : EvalM α} {m w} (levels : Nat)
       change signal = _ at err
       rw [err]
 
-/-- A scalar read can be sequenced at any depth with a fresh budget. -/
+/-- A pure result is read-only at every depth. -/
 theorem ReadOnly.pure {α : Type} (a : α) (m : Machine) : ReadOnly (pure a) m a :=
   fun _ => .inl rfl
 
@@ -111,7 +105,7 @@ def Gives {α : Type} (act : EvalM α) (m : Machine) (post : α → Prop) : Prop
 theorem Gives.pure {α : Type} {a : α} {post : α → Prop} (m : Machine) (h : post a) :
     Gives (pure a) m post := ⟨a, h, ReadOnly.pure a m⟩
 
-/-- Exhaustion is allowed for any inhabited result type. -/
+/-- Exhaustion gives any postcondition that some value satisfies. -/
 theorem Gives.out {α : Type} {a : α} {post : α → Prop} (m : Machine) (h : post a) :
     Gives (fail .outOfFuel) m post := ⟨a, h, ReadOnly.out a m⟩
 
