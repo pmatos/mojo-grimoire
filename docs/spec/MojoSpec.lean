@@ -132,6 +132,8 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.Logic "The test of a struct operand" MojoSpec.Check.Logic (level := 2)}
 
+{includeReadable "." MojoGrimoire.Check.Ownership "Checking explicit ownership" MojoSpec.Check.Ownership (level := 2)}
+
 {includeReadable "." MojoGrimoire.Check.Binary "Binary operations" MojoSpec.Check.Binary (level := 2)}
 
 {includeReadable "." MojoGrimoire.Check.Elems "Elements of literals" MojoSpec.Check.Elems (level := 2)}
@@ -155,6 +157,25 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Program "Programs" MojoSpec.Check.Program (level := 2)}
 
 {includeReadable "." MojoGrimoire.Check.Instantiate "Instantiation" MojoSpec.Check.Instantiate (level := 2)}
+
+{includeReadable "." MojoGrimoire.Check.Elaboration "Checking source and explicit code" MojoSpec.Check.Elaboration (level := 2)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationDecl "Declarations after elaboration" MojoSpec.Check.ElaborationDecl (level := 2)}
+{includeReadable "." MojoGrimoire.Check.ElaborationFold "Constant conditions after elaboration" MojoSpec.Check.ElaborationFold (level := 2)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationIndex "Calls in indices after elaboration" MojoSpec.Check.ElaborationIndex (level := 2)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationStorage "Storage checks after elaboration" MojoSpec.Check.ElaborationStorage (level := 2)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationBodies "Corresponding declarations" MojoSpec.Check.ElaborationBodies (level := 2)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationTypes "Type validity and missing returns" MojoSpec.Check.ElaborationTypes (level := 2)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationFlow "Ownership validity in declaration order" MojoSpec.Check.ElaborationFlow (level := 2)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationFoldedBodies "Validation of folded conditions" MojoSpec.Check.ElaborationFoldedBodies (level := 2)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationValidation "From valid bodies to a valid explicit program" MojoSpec.Check.ElaborationValidation (level := 2)}
 
 # Destruction of values
 
@@ -218,8 +239,6 @@ fragments below.
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarTyping "Scalar expression types" MojoSpec.Soundness.ScalarTyping (level := 2)}
 
-{includeReadable "." MojoGrimoire.Soundness.Source "Soundness of accepted source programs" MojoSpec.Soundness.Source (level := 2)}
-
 {includeReadable "." MojoGrimoire.Soundness.ReadOnly "Read-only evaluation" MojoSpec.Soundness.ReadOnly (level := 2)}
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarOperand "Scalar operands and delayed reads" MojoSpec.Soundness.ScalarOperand (level := 2)}
@@ -227,6 +246,24 @@ fragments below.
 {includeReadable "." MojoGrimoire.Soundness.ScalarLogic "Short-circuit evaluation on scalars" MojoSpec.Soundness.ScalarLogic (level := 2)}
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarEval "Preservation of scalar expression types" MojoSpec.Soundness.ScalarEval (level := 2)}
+{includeReadable "." MojoGrimoire.Soundness.CheckerReads "Validation that preserves local bindings" MojoSpec.Soundness.CheckerReads (level := 2)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarCheckOperand "Types and uses of scalar operands" MojoSpec.Soundness.ScalarCheckOperand (level := 2)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarUnaryCheck "Variable reads and unary operator types" MojoSpec.Soundness.ScalarUnaryCheck (level := 2)}
+{includeReadable "." MojoGrimoire.Soundness.Source "Soundness of accepted source programs" MojoSpec.Soundness.Source (level := 2)}
+
+{includeReadable "." MojoGrimoire.Soundness.Execution "Stateful execution at every budget" MojoSpec.Soundness.Execution (level := 2)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarFrame "Scalar local frames" MojoSpec.Soundness.ScalarFrame (level := 2)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarStore "Assignments to scalar storage" MojoSpec.Soundness.ScalarStore (level := 2)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarLocals "Executing local declarations and assignments" MojoSpec.Soundness.ScalarLocals (level := 2)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarPrint "Printing scalar arguments" MojoSpec.Soundness.ScalarPrint (level := 2)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarCleanup "Function-exit cleanup of scalar locals" MojoSpec.Soundness.ScalarCleanup (level := 2)}
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarWeaker "Weakening scalar initialization facts" MojoSpec.Soundness.ScalarWeaker (level := 2)}
 
@@ -236,23 +273,18 @@ fragments below.
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarControl "Execution of scalar branches and loops" MojoSpec.Soundness.ScalarControl (level := 2)}
 
-{includeReadable "." MojoGrimoire.Soundness.ScalarLocals "Executing local declarations and assignments" MojoSpec.Soundness.ScalarLocals (level := 2)}
+{includeReadable "." MojoGrimoire.Soundness.CheckerReads "Validation that preserves local bindings" MojoSpec.Soundness.CheckerReads (level := 2)}
 
-{includeReadable "." MojoGrimoire.Soundness.ScalarPrint "Printing scalar arguments" MojoSpec.Soundness.ScalarPrint (level := 2)}
+{includeReadable "." MojoGrimoire.Soundness.ScalarCheckOperand "Types and uses of scalar operands" MojoSpec.Soundness.ScalarCheckOperand (level := 2)}
 
-{includeReadable "." MojoGrimoire.Soundness.ScalarCleanup "Function-exit cleanup of scalar locals" MojoSpec.Soundness.ScalarCleanup (level := 2)}
+{includeReadable "." MojoGrimoire.Soundness.ScalarUnaryCheck "Variable reads and unary operator types" MojoSpec.Soundness.ScalarUnaryCheck (level := 2)}
+{includeReadable "." MojoGrimoire.Soundness.Source "Soundness of accepted source programs" MojoSpec.Soundness.Source (level := 2)}
 
 {includeReadable "." MojoGrimoire.Soundness.Execution "Stateful execution at every budget" MojoSpec.Soundness.Execution (level := 2)}
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarFrame "Scalar local frames" MojoSpec.Soundness.ScalarFrame (level := 2)}
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarStore "Assignments to scalar storage" MojoSpec.Soundness.ScalarStore (level := 2)}
-
-{includeReadable "." MojoGrimoire.Soundness.CheckerReads "Validation that preserves local bindings" MojoSpec.Soundness.CheckerReads (level := 2)}
-
-{includeReadable "." MojoGrimoire.Soundness.ScalarCheckOperand "Types and uses of scalar operands" MojoSpec.Soundness.ScalarCheckOperand (level := 2)}
-
-{includeReadable "." MojoGrimoire.Soundness.ScalarUnaryCheck "Variable reads and unary operator types" MojoSpec.Soundness.ScalarUnaryCheck (level := 2)}
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarBinaryOperands "Binary operands and delayed variable reads" MojoSpec.Soundness.ScalarBinaryOperands (level := 2)}
 

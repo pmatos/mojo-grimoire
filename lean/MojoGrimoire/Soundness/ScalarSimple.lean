@@ -29,28 +29,28 @@ theorem CheckedScalarStmt.ofScope {prog stmt s s'} (locals : ScalarVars s.vars)
 
 /-- A source declaration passes its fresh ordinary name and initial value
 into the scalar frame used by the rest of the block. -/
-theorem checkedDeclStmt {prog sig s s' x t init} (phase : s.phase = .flow) (locals : ScalarVars s.vars)
+theorem checkedDeclStmt {prog sig s s' x t init} (phase : s.phase = .flow) (reachable : s.live = true) (locals : ScalarVars s.vars)
     (ordinary : isTempName x = false) (scalar : t = .int ∨ t = .bool)
     (expr : ∀ e, init = some e → scalarExpr e = true)
     (check : (checkSimple prog sig (.decl x t init)).run s = .ok ((),s')) :
     CheckedScalarStmt prog (.decl x t init) s s' := by
-  obtain ⟨fresh, typed, state⟩ := checkedScalarDecl phase locals.noTemps locals.owned scalar expr check
+  obtain ⟨fresh, typed, state⟩ := checkedScalarDecl phase reachable locals.noTemps locals.owned scalar expr check
   subst s'
   exact ⟨RunsStmt.declare fresh scalar typed, BlockChanges.declare _ _,
     locals.declare fresh ordinary scalar, rfl, rfl⟩
 
 /-- Checking an assignment gives an update to exactly its scalar target. -/
-theorem checkedAssignStmt {prog sig s s' x e} (phase : s.phase = .flow) (locals : ScalarVars s.vars)
+theorem checkedAssignStmt {prog sig s s' x e} (phase : s.phase = .flow) (reachable : s.live = true) (locals : ScalarVars s.vars)
     (scalar : scalarExpr e = true) (check : (checkSimple prog sig (.assign (.var x) e)).run s = .ok ((),s')) :
     CheckedScalarStmt prog (.assign (.var x) e) s s' := by
-  obtain ⟨run, writes, live, stay⟩ := checkedScalarAssign phase locals scalar check
+  obtain ⟨run, writes, live, stay⟩ := checkedScalarAssign phase reachable locals scalar check
   exact .ofScope locals run writes live stay
 
 /-- Checking a print supplies all argument types and preserves the input frame. -/
-theorem checkedPrintStmt {prog sig s s' args} (phase : s.phase = .flow) (locals : ScalarVars s.vars)
+theorem checkedPrintStmt {prog sig s s' args} (phase : s.phase = .flow) (reachable : s.live = true) (locals : ScalarVars s.vars)
     (scalar : ∀ e ∈ args, scalarExpr e = true) (check : (checkSimple prog sig (.print args)).run s = .ok ((),s')) :
     CheckedScalarStmt prog (.print args) s s' := by
-  obtain ⟨eq, typed⟩ := checkedScalarPrint phase locals.noTemps locals.owned scalar () s' check
+  obtain ⟨eq, typed⟩ := checkedScalarPrint phase reachable locals.noTemps locals.owned scalar () s' check
   subst s'
   exact .ofScope locals (RunsStmt.print typed) (ScalarChanges.unchanged _) rfl rfl
 

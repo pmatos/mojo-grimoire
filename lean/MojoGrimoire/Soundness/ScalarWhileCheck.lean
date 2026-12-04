@@ -33,7 +33,7 @@ theorem checkedWhileStmt {prog sig s s' c body} (phase : s.phase = .flow) (live 
   have setTo (a b : Check.State) : (set a : CheckM Unit).run b = .ok ((),a) := rfl
   rw [checkStmt, bindOk _ (get s)] at ok
   obtain ⟨⟨⟩,s0,condition,rest⟩ := bind_ok ok
-  obtain ⟨s0Eq, typed⟩ := checkedScalarCond phase locals.noTemps locals.owned scalar () s0 condition
+  obtain ⟨s0Eq, typed⟩ := checkedScalarCond phase live locals.noTemps locals.owned scalar () s0 condition
   subst s0
   rw [bindOk _ (get s)] at rest
   obtain ⟨⟨⟩,s1,checkBody,rest⟩ := bind_ok rest
@@ -41,7 +41,7 @@ theorem checkedWhileStmt {prog sig s s' c body} (phase : s.phase = .flow) (live 
   have live1 := first.live.trans live
   rw [bindOk _ (get s1)] at rest
   obtain ⟨⟨⟩,afterGuard,guard,rest⟩ := bind_ok rest
-  obtain ⟨guardEq, _⟩ := checkedLoopFull (first.phase.trans phase) live1 guard
+  obtain ⟨guardEq, _⟩ := checkedLoopFull (first.phase.trans phase) live1 live1 guard
   subst afterGuard
   let head : State := { s with
     vars := s.vars.zipWith joinMay s1.vars
@@ -62,7 +62,7 @@ theorem checkedWhileStmt {prog sig s s' c body} (phase : s.phase = .flow) (live 
     rw [bindOk _ (setTo head s1)] at rest
     obtain ⟨⟨⟩,c1,secondCond,rest⟩ := bind_ok rest
     have headVars : ScalarVars head.vars := locals.ofLayout first.writes.head.layout
-    obtain ⟨c1Eq, headTyped⟩ := checkedScalarCond (s := head) phase headVars.noTemps headVars.owned scalar () c1 secondCond
+    obtain ⟨c1Eq, headTyped⟩ := checkedScalarCond (s := head) phase live headVars.noTemps headVars.owned scalar () c1 secondCond
     subst c1
     rw [bindOk _ (get head)] at rest
     obtain ⟨⟨⟩,s2,checked,rest⟩ := bind_ok rest

@@ -1,9 +1,9 @@
 import MojoGrimoire.Soundness.ScalarLocals
 
 /-!
-Scalar print arguments are prepared before their values are loaded. Each
-scalar has the ordinary load rank, so the resulting line preserves source
-order. Emitting it changes the output and preserves the store.
+Scalar print arguments are prepared before their values are loaded. A print
+of checked scalar arguments either exhausts its budget or succeeds, and a
+successful print preserves the store and the local environment.
 -/
 
 namespace MojoGrimoire.Soundness

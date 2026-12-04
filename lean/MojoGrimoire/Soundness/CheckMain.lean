@@ -15,11 +15,11 @@ open MojoGrimoire.Core MojoGrimoire.Check
 theorem accepted_phases {prog : Program} (h : checkProgram prog = .ok ()) :
     ∃ missing, checkTypes prog false = .ok missing ∧ checkFlow prog false missing = .ok () := by
   cases ht : checkTypes prog false with
-  | error err => simp [checkProgram, checkProgramAs, ht, bind, Except.bind] at h
+  | error err => simp [checkProgram, checkWithBodies, checkTiers, ht, bind, Except.bind] at h
   | ok missing =>
     refine ⟨missing, rfl, ?_⟩
     cases hf : checkFlow prog false missing with
-    | error err => simp [checkProgram, checkProgramAs, ht, hf, bind, Except.bind] at h
+    | error err => simp [checkProgram, checkWithBodies, checkTiers, ht, hf, bind, Except.bind] at h
     | ok => rfl
 
 /-- The state just before the type or flow phase checks a parameterless main body. -/

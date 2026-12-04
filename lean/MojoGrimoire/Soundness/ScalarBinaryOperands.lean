@@ -57,12 +57,12 @@ directly without calling the ordinary expression checker. -/
 theorem scalarIntArgument {prog : Program} {s : Check.State} {b : Expr}
     (scalar : scalarExpr b = true) (methodName callee : Name)
     (value : ∀ ref, CheckReads (checkExprAs prog ref b) s (ScalarTyped s.vars b)) :
-    CheckReads (checkArg prog (.overload methodName) callee ⟨.read, "rhs", .int⟩ b) s (fun _ => ScalarTyped s.vars b .int) := by
-  have takeValue (arg : checkArg prog (.overload methodName) callee ⟨.read, "rhs", .int⟩ b = do
+    CheckReads (checkArg prog (.overload methodName) callee ⟨.read, "rhs", .int⟩ .operand b) s (fun _ => ScalarTyped s.vars b .int) := by
+  have takeValue (arg : checkArg prog (.overload methodName) callee ⟨.read, "rhs", .int⟩ .operand b = do
         resultCopyLast b (.overload methodName) .int (checkExprAs prog · b) (returnsRef prog b)
         let k ← mark
         pure (← lateLocs prog b, k)) :
-      CheckReads (checkArg prog (.overload methodName) callee ⟨.read, "rhs", .int⟩ b) s (fun _ => ScalarTyped s.vars b .int) := by
+      CheckReads (checkArg prog (.overload methodName) callee ⟨.read, "rhs", .int⟩ .operand b) s (fun _ => ScalarTyped s.vars b .int) := by
     rw [arg]
     apply CheckReads.bind (resultCopyReads scalar (.overload methodName) (value false))
     intro _ typed
@@ -74,7 +74,7 @@ theorem scalarIntArgument {prog : Program} {s : Check.State} {b : Expr}
   | case1 | case2 | case4 | case5 =>
     apply takeValue
     rw [checkArg] <;> try (solve | simp)
-    rw [locOfValue scalar rfl]
+    simp only [passExprArg, passedByValue, Ty.byValue, pure_bind, scalarExprModes prog scalar]
     rfl
   | case3 x =>
     have read := value true
