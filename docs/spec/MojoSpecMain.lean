@@ -20,29 +20,9 @@ def builtFrom : IO (Array Html) := do
   return #[html%{<p class="mojo-built-from"><small>Built from commit {name}.</small></p>}]
 
 /--
-Where `manualMain` writes the multi-page site, given the same options: the
-last `--output`, and none when the last of `--with-html-multi` and
-`--without-html-multi` turns it off.
--/
-def htmlMultiDir (args : List String) (dir : System.FilePath := "_out") (on : Bool := true) :
-    Option System.FilePath :=
-  match args with
-  | "--output" :: dir :: more => htmlMultiDir more dir on
-  | "--with-html-multi" :: more => htmlMultiDir more dir true
-  | "--without-html-multi" :: more => htmlMultiDir more dir false
-  | _ :: more => htmlMultiDir more dir on
-  | [] => if on then some (dir / "html-multi") else none
-
-#guard htmlMultiDir [] == some ("_out" / "html-multi" : System.FilePath)
-#guard htmlMultiDir ["--output", "a", "--verbose", "--output", "b"] == some ("b" / "html-multi" : System.FilePath)
-#guard htmlMultiDir ["--without-html-multi"] == none
-#guard htmlMultiDir ["--without-html-multi", "--with-html-multi"] == some ("_out" / "html-multi" : System.FilePath)
-
-/--
-Renders the document with its appendix of ADRs and its ADR citations linked
-(`docs/decisions/spec.md#the-adr-appendix-and-its-citations`), then
-checks the citations on the rendered pages. It runs in `docs/spec/`, two
-levels below the repository's root.
+Renders the document, once `MojoSpecSite.prepare` has checked that it
+includes every module of the language. It runs in `docs/spec/`, two levels
+below the repository's root.
 -/
 def main (args : List String) : IO UInt32 := do
   let report (errors : Array String) : IO UInt32 := do
@@ -50,13 +30,9 @@ def main (args : List String) : IO UInt32 := do
     return 1
   match ← MojoSpecSite.prepare "../.." (%doc MojoSpec) with
   | .error errors => report errors
-  | .ok (doc, ids) =>
+  | .ok doc =>
     let config : RenderConfig := {
       extraContents := ← builtFrom
-      extraCss := {CSS.mk MojoSpecSite.adrIndexCss, CSS.mk MojoSpecSite.headingCss}
+      extraCss := {CSS.mk MojoSpecSite.headingCss}
     }
-    let status ← manualMain doc (options := args) (config := config)
-    if status != 0 then return status
-    let some dir := htmlMultiDir args | return 0
-    let errors ← MojoSpecSite.checkRendered dir ids
-    if errors.isEmpty then return 0 else report errors
+    manualMain doc (options := args) (config := config)

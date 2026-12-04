@@ -6,7 +6,9 @@ This page continues [semantics.md](semantics.md) with how the model reads a
 ## The parser and the driver
 
 `MojoGrimoire.Parse` reads a `.mojo` file into the core calculus, and
-`mojo-grimoire FILE [--fuel N]` runs it (#23). It fails with a syntax
+`mojo-grimoire FILE [--fuel N]` runs it (#23), and `mojo-grimoire --print
+FILE` prints the program back as the parser reads it, before inference
+(#499; [lean-model.md](lean-model.md#the-printer)). It fails with a syntax
 error, line and message, on what it cannot read, and the constructs it
 reads but the subset excludes end with exit 3 too
 ([below](#outside-the-subset)). These choices hold:

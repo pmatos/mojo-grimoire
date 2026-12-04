@@ -16,6 +16,49 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "4816322419142255069")
 :::
 
+The machine that runs a program: a store of locations, the lines printed so
+far, and the ways a run can stop early.
+
+Every variable lives at a location of the store. A reference is a location
+with a path to a part of its value, so that a `read`, `mut` or `ref`
+argument and a `ref` binding name the very place they were given, and a
+change through them is a change to that place. Locations are never reused.
+
+`Int` is Mojo's 64-bit signed integer: arithmetic wraps around, `//` rounds
+toward negative infinity and `%` takes the sign of the divisor, as in Mojo.
+Both give 0 for a zero divisor, as Mojo's standard library defines them.
+Two `Bool`s compare with `False` first, and two arrays or two lists
+lexicographically, element by element.
+
+The evaluator (`MojoGrimoire.Interp.Eval`) destroys values as follows.
+A value is destroyed where the destruction of values put a `drop` or a `withDrops`, when
+an assignment replaces it, after its call for a temporary passed to a
+borrowing parameter that the destruction of values does not name (`Expr.temp`), once
+the values that the call's `withDrops` destroys early are destroyed, when a
+call's result is not used, when `len` or `List[u](e)` has read a list
+that is neither a place nor a returned reference, and when a function
+returns, for every value it still owns. `p^.m(…)` with `var self` takes
+the value out of `p`. Destroying a struct
+runs its `__deinit__`, whose explicit body destroys its fields, or else
+destroys its fields in order, and a list its elements. A value that holds
+nothing, a blank included, is skipped by conditional cleanup; a struct partly built is never
+destroyed, since validation rejects a program that would (Appendix A). A
+value taken out of a place leaves its blank there, and a variable declared
+without a value starts as the blank of its type. A value that `print`
+writes holds only `Int`s and `Bool`s, so it needs nothing.
+
+Calls nest no deeper than the run allows. Execution runs a
+Mojo call on the native stack of its own executable, and so would a
+recursion deep enough overflow that stack and crash the executable: the
+human ruled on 2026-11-30 to cap the depth of calls below that limit, so
+that such a run stops with `outOfFuel`, a defined result. Each step of
+evaluation that holds the native stack while the steps inside it run, a
+function body, a statement, an expression, the arguments of a call or a
+value being destroyed, takes levels for as long as it runs, more for a
+step that holds more stack, so that the levels taken are those of the
+steps under way, as the native stack holds frames for each. The machine
+holds the levels left (`nested`), and a run that would need more stops.
+
 :::readable MojoGrimoire.Interp.Ref MojoGrimoire.Interp.Binding MojoGrimoire.Interp.Env (fingerprint := "6702162018561632806")
 *Definition: references and variables.* A reference is a location of the
 store and a path to a part of its value. A variable names a reference, and
@@ -50,7 +93,7 @@ a wholly empty slot. An attempt to destroy a partly built struct is stuck.
 :::
 
 :::readable MojoGrimoire.Interp.nested (fingerprint := "5234039720460722982")
-*Definition: the depth of calls.* The interpreter runs a call on the
+*Definition: the depth of calls.* Execution runs a call on the
 native stack of its executable, which holds a frame for each step of
 evaluation under way. Each step that holds the stack while the steps
 inside it run, a function body, a statement, an expression, the arguments
@@ -62,8 +105,7 @@ running its statements in turn, as neither holds the stack for them. A `return` 
 the steps it leaves where its body catches it. The machine holds the
 levels left, and taking more than are left stops the run with
 `outOfFuel`, so that a recursion too deep for the native stack ends with a
-defined result. The human ruled on 2026-11-30 to cap the depth of calls so
-(#246).
+defined result. The human ruled on 2026-11-30 to cap the depth of calls so.
 :::
 
 :::readable MojoGrimoire.Interp.alloc MojoGrimoire.Interp.inspectRef MojoGrimoire.Interp.readValue MojoGrimoire.Interp.readRef MojoGrimoire.Interp.writeRef MojoGrimoire.Interp.emit (fingerprint := "13761498290559833720")
@@ -85,13 +127,13 @@ and list values, which hold arrays and lists, lexicographically: the first eleme
 decide, and a list that is a prefix of the other comes first. A
 comparison holds of two values in an order as its operator says: $`<`
 when the first comes first, $`\le` unless it comes after, and $`==`
-when neither comes first (#166, #185).
+when neither comes first.
 :::
 
 :::readable MojoGrimoire.Interp.truthOf MojoGrimoire.Interp.asTruth (fingerprint := "6908934753229280753")
 *Definition: truth values.* The $`\texttt{\_\_bool\_\_}` that the model gives
 a value tests it: a $`\mathsf{Bool}` is itself, an $`\mathsf{Int}` is true
-when it is not zero, and a list when it is not empty (#187). Any other
+when it is not zero, and a list when it is not empty. Any other
 value has no truth value here, and testing it is stuck.
 :::
 
@@ -100,7 +142,7 @@ value has no truth value here, and testing it is stuck.
 computes its integer function, and the result is wrapped into
 $`[-2^{63}, 2^{63})`.
 Comparisons give a $`\mathsf{Bool}`, and also compare two
-$`\mathsf{Bool}`s, $`\mathsf{False}` first (#185), and two arrays or
+$`\mathsf{Bool}`s, $`\mathsf{False}` first, and two arrays or
 two lists, in their order. Negation wraps too; `not` negates the truth
 value of its operand, and $`\mathsf{truth}` gives it (`truthOf`).
 :::
@@ -108,9 +150,9 @@ value of its operand, and $`\mathsf{truth}` gives it (`truthOf`).
 :::readable MojoGrimoire.Interp.placeTy MojoGrimoire.Interp.refTy (fingerprint := "16068041343808317163")
 *Definition: static types.* The static type of a place follows from its
 variable's type, through fields, list and array elements, and the element
-of an $`\mathsf{Int}`, which is the $`\mathsf{Int}` (#127); that of a
+of an $`\mathsf{Int}`, which is the $`\mathsf{Int}`; that of a
 reference is the type of the place or the result of the call it names.
-So the interpreter tells whether a place is an $`\mathsf{Int}` whatever
+So execution tells whether a place is an $`\mathsf{Int}` whatever
 its lists hold.
 :::
 
@@ -121,7 +163,7 @@ one included, stops the run, since Mojo's `List` does not count from the
 end. A variable declared without a value starts as the blank of its type:
 for a struct type with fields, the struct whose fields are the blanks of
 their types, and $`\bot` for any other type, so that its fields can be
-assigned one by one (#51). The `self` of `__init__` starts as the struct
+assigned one by one. The `self` of `__init__` starts as the struct
 whose fields are the blanks of their types.
 :::
 
@@ -131,7 +173,7 @@ $`\mathsf{Int}`s $`a + k s`, for $`k = 0, 1, \ldots`, that come before
 $`b` in the direction of $`s`: those below $`b` when $`s > 0`, those above
 it when $`s < 0`, and none when $`s = 0`. Each lies between $`a` and $`b`,
 so none wraps around, and the list is the one that unbounded arithmetic
-gives (#121, D-0008); `rangeElems` builds it from its last element to its
+gives (Appendix A); `rangeElems` builds it from its last element to its
 first. The fuel $`f` left at the call bounds the list's length, as it
 bounds the depth of evaluation: a range of more than $`f` elements stops
 the run with `outOfFuel` before the list is built.

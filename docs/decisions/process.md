@@ -77,9 +77,8 @@ Phase 1 on 2026-11-15. In order:
    compares the model with them.
 
 Gate G1: the model agrees with the recorded compiler results on our suite.
-As an optional cross-check run outside this repository, it also agrees with
-the compiler on the Isabelle formalisation's 65 programs. The human agreed
-this wording on 2026-11-15.
+The human agreed this gate on 2026-11-15, and removed an optional
+cross-check from it on 2026-12-03.
 
 Rejected: retargeting the Isabelle translator and passing its suite, which
 would make the model depend on code and tests we may not reuse.

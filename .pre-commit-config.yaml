@@ -67,24 +67,25 @@ repos:
         pass_filenames: false
         files: ^scripts/(((test_)?check_adr_(citations|ids)|run_unittests)\.py|adr-citation-cases\.json)$
       # Builds lean/ with --wfail, which runs the Lean tests and the axiom
-      # check (ADR-2026-11-15-1905, ADR-2026-11-15-1906).
+      # check (ADR-2026-11-15-1905, ADR-2026-11-15-1906). It also runs on a
+      # program of tests/, which MojoGrimoireSuite reads (#499).
       - id: lean-build
         name: Build the Lean model, run its tests and check its axioms
         entry: scripts/build-lean.sh
         language: unsupported_script
         stages: [pre-commit]
         pass_filenames: false
-        files: ^(lean/|scripts/(build-lean\.sh|suite_summary\.py)$)
+        files: ^(lean/|scripts/(build-lean\.sh|suite_summary\.py)$|tests/.+\.mojo$)
       # Renders the spec, which checks every readable block against its Lean,
       # every module's section, and every ADR citation in the spec's sources
       # and the ADRs (docs/decisions/spec.md#building-the-spec).
       - id: spec
-        name: Render the spec and check it against the Lean and the ADRs
+        name: Render the spec and check it against the Lean
         entry: scripts/build-spec.sh
         language: unsupported_script
         stages: [pre-commit]
         pass_filenames: false
-        files: ^(lean/|docs/spec/|docs/adrs/|scripts/build-spec\.sh$)
+        files: ^(lean/|docs/spec/|scripts/build-spec\.sh$)
       # Runs the model's executable on the conformance suite and compares
       # it with the compiler's recorded results
       # (docs/decisions/conformance.md#the-suite). A program with no
@@ -101,7 +102,7 @@ repos:
         entry: python scripts/run_unittests.py conformance-test scripts/test_conformance.py
         language: python
         pass_filenames: false
-        files: ^(scripts/((test_)?(conformance(_compiler)?|sweep)|run_unittests|fake_mojo)\.py|docs/conformance/(compiler-bugs\.json|decision-log\.md)|tests/conformance/.+\.json|lean/MojoGrimoire/Driver/Main\.lean)$
+        files: ^(scripts/((test_)?(conformance(_compiler|_patterns|_differ)?|sweep)|run_unittests|fake_(mojo|model))\.py|docs/conformance/(compiler-bugs\.json|decision-log\.md)|tests/conformance/.+\.json|lean/MojoGrimoire/Driver/Main\.lean|lean/MojoGrimoireGen/Reject\.lean)$
       - id: explorer-test
         name: The explorer passes its tests
         entry: python scripts/run_unittests.py explorer-test -m unittest discover -s scripts -p test_explorer*.py
