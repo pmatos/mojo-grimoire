@@ -72,3 +72,4 @@ here.
 - [Accepted calls](semantics-soundness/call-input.md)
 - [Programs with managed parameters](semantics-soundness/managed-program.md)
 - [Code after a return](semantics-soundness/returns.md)
+- [Destruction in the type pass](semantics-soundness/type-pass.md)
