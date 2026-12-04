@@ -11,21 +11,21 @@ open MojoSpecSite
 :::
 
 :::readable MojoGrimoire.Check.checkSource MojoGrimoire.Check.checkSource_eq (fingerprint := "15627211701300228030")
-The source entry runs the executable checker. On success it returns the exact elaboration used by instantiation. Every rejection has the source checker's original location and error.
+An accepted source program yields the form with ownership made explicit that was used for instantiation. Rejection retains the original location and error.
 :::
 
 :::readable MojoGrimoire.Check.checkElaborated (fingerprint := "15979225364423328429")
-The explicit entry runs the type and flow checks on its input and builds the instantiation view from those same terms. An inserted destruction statement is therefore present during type and flow checking. Rechecking makes no further call to the elaborator.
+Validation of an explicit program uses its supplied terms for typing, ownership and instantiation. Every inserted destruction participates in the type and ownership rules.
 :::
 
 :::readable MojoGrimoire.Check.destructorOf_elabProgram MojoGrimoire.Check.synthesizedDestructors_elabProgram (fingerprint := "12263408716934805655")
-Elaborating bodies preserves destructor selection for every type. A struct keeps the same name, fields, and presence of an explicitly declared destructor. The synthesized bodies therefore preserve every field destructor call in the same order.
+Making ownership explicit preserves destructor selection for every type. A struct keeps its name, fields and explicitly declared destructor, if present. Its synthesized destructor calls the same field destructors in the same order.
 :::
 
 :::readable MojoGrimoire.Check.checkInstBodies_elaborateSource (fingerprint := "3235830218220014768")
-The complete instantiation tier of a source program agrees with instantiation of its explicit result. The equality holds for all sources and both index modes, for successes as well as located rejections.
+Instantiation gives the same verdict for a source program and its explicit form in both index modes, including the location of every rejection.
 :::
 
 :::readable MojoGrimoire.Check.checkElaborated_of_fixed (fingerprint := "13964070617204807112")
-For a source program that elaboration leaves identical, its explicit recheck and source verdict agree, including the location and error of a rejection.
+If making ownership explicit leaves a program identical, the full verdict of its explicit form agrees with the verdict of its source, including the location and error of a rejection.
 :::
