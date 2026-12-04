@@ -2,7 +2,7 @@ import MojoGrimoire.Core.Source
 import MojoGrimoire.Soundness.ScalarElab
 
 /-!
-The entry point for the proof about a source program with one scalar main.
+The entry point for the proof about a source program of scalar functions.
 Source names and scalar types suffice to make the executable elaboration
 an identity on this fragment.
 -/
@@ -47,18 +47,17 @@ theorem declaredBlock_scalar_source (b : List Stmt) (hs : scalarBlock b = true)
 termination_by structural b
 end
 
-/-- Elaborating any scalar source main gives back the identical program.
-No acceptance, execution or declaration-order assumption is needed. -/
-theorem elabProgram_scalar_source (p : SourceProgram) (h : ScalarMain p.core) :
+/-- Elaborating any source program of scalar functions gives back the
+identical program. No acceptance, execution or declaration-order
+assumption is needed. -/
+theorem elabProgram_scalar_source (p : SourceProgram) (h : ScalarFunctions p.core) :
     elabProgram p.core = p.core := by
   apply elabProgram_scalar p.core h
-  obtain ⟨_, body, fs, hb⟩ := h
   intro fd mem
-  rw [fs] at mem
-  simp only [List.mem_singleton] at mem
-  subst fd
-  have source := (Bool.and_eq_true_iff.mp p.source).1
-  simp only [fs, List.all_cons, List.all_nil, Bool.and_true] at source
-  exact declaredBlock_scalar_source body hb (Bool.and_eq_true_iff.mp source).2
+  have scalar := h.2 fd mem
+  simp only [scalarFun, Bool.and_eq_true] at scalar
+  have source := List.all_eq_true.mp (Bool.and_eq_true_iff.mp p.source).1 fd mem
+  simp only [FunDecl.sourceSyntax, Bool.and_eq_true] at source
+  exact declaredBlock_scalar_source fd.body scalar.2 source.2
 
 end MojoGrimoire.Soundness

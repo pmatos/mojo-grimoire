@@ -68,6 +68,25 @@ def ScalarMain (prog : Program) : Prop :=
   prog.structs = [] ∧ ∃ body, prog.funs = [⟨"main", [], .noneType, body, none⟩] ∧
     scalarBlock body = true
 
+/-- A parameterless function returning `None`, with no origin, built only
+from the scalar grammar. -/
+def scalarFun (fd : FunDecl) : Bool :=
+  fd.params.isEmpty && fd.result == .noneType && fd.origin.isNone && scalarBlock fd.body
+
+/-- A program with no structs whose functions are all scalar functions,
+under any names and in any number. Acceptance requires one of them to be
+`main`. The scalar grammar has no calls, so the others never run. -/
+def ScalarFunctions (prog : Program) : Prop :=
+  prog.structs = [] ∧ ∀ fd ∈ prog.funs, scalarFun fd = true
+
+/-- A single scalar main is one program of scalar functions. -/
+theorem ScalarMain.functions {prog : Program} (h : ScalarMain prog) : ScalarFunctions prog := by
+  obtain ⟨structs, body, funs, scalar⟩ := h
+  refine ⟨structs, fun fd mem => ?_⟩
+  rw [funs, List.mem_singleton] at mem
+  subst fd
+  simp [scalarFun, scalar]
+
 /-- The empty main satisfies the soundness statement at every fuel.
 This base case runs the actual elaborated function, including cleanup. -/
 theorem soundEmptyMain : SoundOn (fun p =>

@@ -42,9 +42,11 @@ import MojoSpec.Soundness.ScalarControlEffect
 import MojoSpec.Soundness.ScalarSimple
 import MojoSpec.Soundness.ScalarWhileCheck
 import MojoSpec.Soundness.CheckMain
+import MojoSpec.Soundness.CheckFunctions
 import MojoSpec.Soundness.ScalarEntry
 import MojoSpec.Soundness.RunMain
 import MojoSpec.Soundness.ScalarBlockCheck
+import MojoSpec.Soundness.ScalarFunctions
 import MojoSpec.Soundness.ScalarMain
 
 open Verso.Genre Manual
@@ -148,10 +150,14 @@ fragments below.
 
 {includeReadable "." MojoGrimoire.Soundness.CheckMain "Checking the entry point" MojoSpec.Soundness.CheckMain (level := 1)}
 
+{includeReadable "." MojoGrimoire.Soundness.CheckFunctions "Checking every function" MojoSpec.Soundness.CheckFunctions (level := 1)}
+
 {includeReadable "." MojoGrimoire.Soundness.ScalarEntry "Scalar source programs" MojoSpec.Soundness.ScalarEntry (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.RunMain "Running main and its final cleanup" MojoSpec.Soundness.RunMain (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarBlockCheck "Checking scalar blocks and nested scopes" MojoSpec.Soundness.ScalarBlockCheck (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarFunctions "Soundness for programs of scalar functions" MojoSpec.Soundness.ScalarFunctions (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarMain "Soundness for integer and Boolean programs" MojoSpec.Soundness.ScalarMain (level := 1)}

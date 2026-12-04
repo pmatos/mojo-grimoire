@@ -4,6 +4,8 @@ import MojoGrimoire.Soundness.CheckMain
 /-!
 The scalar body proof runs the real block and checks its remaining locals
 at function exit. The enclosing function call can only add budget checks.
+The program may declare other functions; only the `main` that the run
+looks up is called.
 -/
 
 namespace MojoGrimoire.Soundness
@@ -25,17 +27,17 @@ theorem runCatch {α : Type} (x : EvalM α) (handler : Signal → EvalM α) (m :
 
 /-- Successful execution of a function body falls through into cleanup
 of the locals; an exhausted execution reports the resource error. -/
-theorem runScalarBody {prog : Program} {body : List Stmt} {m : Machine}
+theorem runScalarBody {prog : Program} {refs : Bool} {body : List Stmt} {m : Machine}
     {post : Env → Array Value → Prop}
-    (block : ∀ n, Executes (execBlock prog n false [] body) m post)
+    (block : ∀ n, Executes (execBlock prog n refs [] body) m post)
     (cleanup : ∀ n env (s : Machine), post env s.store →
       Executes (destroyOwned prog n env) s (fun _ _ => True)) (fuel : Nat) :
-    Executes (runBody prog fuel false [] body) m (fun _ _ => True) := by
+    Executes (runBody prog fuel refs [] body) m (fun _ _ => True) := by
   cases fuel with
   | zero => exact Executes.out _ _
   | succ n =>
     have inner : Executes (do
-        let env ← execBlock prog n false [] body
+        let env ← execBlock prog n refs [] body
         destroyOwned prog n env
         pure (Result.value .none)) m (fun _ _ => True) :=
       (block n).bind fun env s ok => (cleanup n env s ok).bind fun _ _ _ =>
@@ -44,7 +46,7 @@ theorem runScalarBody {prog : Program} {body : List Stmt} {m : Machine}
     intro d
     have actual := guarded d
     generalize h : (nested 1 (do
-      let env ← execBlock prog n false [] body
+      let env ← execBlock prog n refs [] body
       destroyOwned prog n env
       pure (Result.value .none))).run {m with depth := d} = r at actual
     obtain ⟨signal, after⟩ := r
@@ -59,22 +61,22 @@ theorem runScalarBody {prog : Program} {body : List Stmt} {m : Machine}
 
 end MainCall
 
-/-- A parameterless main whose block and final cleanup are safe runs to an allowed
-outcome at every fuel and every call-stack depth. -/
-theorem runMain_of_block {prog : Program} {body : List Stmt}
-    (funs : prog.funs = [mainDecl body]) {post : Env → Array Value → Prop}
-    (block : ∀ n, Executes (execBlock prog n false [] body) ⟨#[], #[], 0⟩ post)
+/-- A program whose `main` takes no parameters, and whose body and final
+cleanup are safe, runs to an allowed outcome at every fuel and every
+call-stack depth, whatever other functions it declares. -/
+theorem runMain_of_block {prog : Program} {fd : FunDecl}
+    (found : findFun prog "main" = some fd) (params : fd.params = [])
+    {post : Env → Array Value → Prop}
+    (block : ∀ n, Executes (execBlock prog n fd.origin.isSome [] fd.body) ⟨#[], #[], 0⟩ post)
     (cleanup : ∀ n env (s : Machine), post env s.store →
       Executes (destroyOwned prog n env) s (fun _ _ => True)) (fuel depth : Nat) :
     Allowed (runMain prog fuel depth) := by
-  have found : findFun prog "main" = some (mainDecl body) := by simp [findFun, funs, mainDecl]
-  have calls : Executes (callFun prog fuel (mainDecl body) []) ⟨#[], #[], 0⟩
-      (fun _ _ => True) := by
+  have calls : Executes (callFun prog fuel fd []) ⟨#[], #[], 0⟩ (fun _ _ => True) := by
     cases fuel with
     | zero => exact Executes.out _ _
     | succ n =>
       rw [callFun]
-      simp only [mainDecl, bindParams, pure_bind]
+      simp only [params, bindParams, pure_bind]
       apply Executes.nested
       apply (MainCall.runScalarBody block cleanup n).bind
       intro r s _
@@ -82,7 +84,7 @@ theorem runMain_of_block {prog : Program} {body : List Stmt}
   unfold runMain
   simp only [found]
   have safe := calls depth
-  generalize h : (callFun prog fuel (mainDecl body) []).run ⟨#[], #[], depth⟩ = result at *
+  generalize h : (callFun prog fuel fd []).run ⟨#[], #[], depth⟩ = result at *
   obtain ⟨signal, m⟩ := result
   cases signal with
   | ok => trivial
