@@ -1,5 +1,4 @@
 import VersoManual
-import MojoGrimoire
 import MojoSpecSite.ReadableElab
 import MojoSpec.ReadableDocs
 import MojoSpec.Soundness

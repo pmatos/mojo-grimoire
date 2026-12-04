@@ -21,9 +21,11 @@ package «mojo-grimoire» where
     ⟨`doc.verso.suggestions, false⟩
   ]
 
-/-- The model of Mojo. -/
+/-- The model of Mojo: every module under `MojoGrimoire/`, found by its
+path, so that no list names them (#525). -/
 @[default_target]
-lean_lib MojoGrimoire
+lean_lib MojoGrimoire where
+  globs := #[.submodules `MojoGrimoire]
 
 /-- The interpreter as a command: `mojo-grimoire FILE.mojo` runs a file, and
 `mojo-grimoire generate …` and `mojo-grimoire shrink …` run the generator
@@ -36,9 +38,11 @@ lean_exe «mojo-grimoire» where
 can import it and Lake builds it first. -/
 lean_lib MojoGrimoireCli
 
-/-- The Lean tests: building them runs their checks. -/
+/-- The Lean tests, every module under `MojoGrimoireTest/`: building them
+runs their checks. -/
 @[default_target]
-lean_lib MojoGrimoireTest
+lean_lib MojoGrimoireTest where
+  globs := #[.submodules `MojoGrimoireTest]
 
 /-- The programs of the suite and the sweep, `../tests`, which
 `MojoGrimoireSuite` reads from the disk. Lake traces their text, so that
@@ -55,9 +59,15 @@ program changes. -/
 lean_lib MojoGrimoireSuite where
   needs := #[`@/suitePrograms]
 
-/-- The generators of Mojo programs (#493), on Plausible. -/
+/-- The generators of Mojo programs (#493), every module under
+`MojoGrimoireGen/`: random programs written from the model's syntax, which
+validation must accept and whose outcome execution predicts, so that they
+test the model and the compiler. They are built on Plausible
+(ADR-2026-11-15-1905) and live outside `MojoGrimoire`, so that the model
+imports no dependency. -/
 @[default_target]
-lean_lib MojoGrimoireGen
+lean_lib MojoGrimoireGen where
+  globs := #[.submodules `MojoGrimoireGen]
 
 /-- The paths of the package's `.lean` files, outside hidden directories such
 as `.lake`, sorted, one per line. `#check_axioms` in `MojoGrimoireCheck` reads
@@ -76,8 +86,10 @@ target sourcePaths pkg : String := Job.async do
   return list
 
 /-- The check that every declaration of `lean/` is trusted and every source
-file is imported (ADR-2026-11-15-1906). It is a library of its own so that
-only its one module reruns when the list of files changes. -/
+file is built (ADR-2026-11-15-1906). It loads the compiled modules of the
+other libraries itself, so it needs them built first, and the list of files,
+so that a file that no library builds reruns it. -/
 @[default_target]
 lean_lib MojoGrimoireCheck where
-  needs := #[`@/sourcePaths]
+  needs := #[`@/sourcePaths, `@/MojoGrimoire, `@/MojoGrimoireTest, `@/MojoGrimoireCli,
+    `@/MojoGrimoireSuite, `@/MojoGrimoireGen]

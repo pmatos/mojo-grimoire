@@ -13,19 +13,19 @@ for the generators of programs and the property tests. The model,
 has six libraries and an executable:
 
 - `MojoGrimoire`, the model;
-- `MojoGrimoireTest`, its tests, whose root imports every module of `lean/`;
+- `MojoGrimoireTest`, its tests;
 - `MojoGrimoireCheck`, which runs the axiom check;
 - `MojoGrimoireSuite`, the checks that read the programs of `tests/` from
   the disk: today the printer's round trip (#499). It needs the input
   directory `suitePrograms`, the `.mojo` files under `tests/`, whose text
   Lake traces, so that a new or changed program reruns its one module. The
   `lean-build` hook runs on a change to such a program too.
-  `MojoGrimoireTest` imports it and the axiom check names it as a root;
+  The axiom check names it as a root;
 - `MojoGrimoireGen`, the generators of Mojo programs on Plausible (#493):
   today the scalar fragment, `MojoGrimoireGen.Scalar`, and the shrinker,
   `MojoGrimoireGen.Shrink`. A generator is
-  deterministic in its seed and its size. `MojoGrimoireTest` imports it
-  and the axiom check names it as a root;
+  deterministic in its seed and its size. The axiom check names it as a
+  root;
 - the executable `mojo-grimoire`, whose root is the one module
   `MojoGrimoireCli` (#23). It holds only the top-level `main`, which calls
   `MojoGrimoire.Driver.main`. It is outside `MojoGrimoire` because the spec
@@ -104,8 +104,15 @@ The build fails on any warning, on a declaration that depends on an axiom other
 than Lean's three standard ones or a native-evaluation axiom that holds, on
 `unsafe` or `partial` code, and on `implemented_by` or `extern`
 (ADR-2026-11-15-1906). It also fails when a `.lean` file of `lean/` is not
-imported by `MojoGrimoireTest`'s root. So a new module is imported there in
-the same PR.
+built or lies outside the checked libraries.
+
+No file lists the modules. Each library builds every module under its
+directory, by Lake's globs, and the axiom check finds the source files on
+the disk and loads each compiled module itself. So a PR that adds a module
+adds only its file, and two such PRs never conflict over a list. The human
+ruled this on 2026-12-04 (#525). Rejected: a generated list of imports,
+checked by a hook, on which two PRs that add neighbouring modules still
+conflict.
 
 One exception, ruled by the human on 2026-11-27 (#343): Lean 4.36 generates,
 for every inductive type `T` except one of exactly one constructor,

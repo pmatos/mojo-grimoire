@@ -8,9 +8,10 @@ import Lean.Util.CollectAxioms
 
 /-!
 The check that every declaration of `lean/` is trusted (ADR-2026-11-15-1906).
-`#check_axioms` names the root modules of the libraries to check. `MojoGrimoireCheck`
-imports `MojoGrimoireTest`'s root module, which imports every module of
-`lean/`, and runs it as its last command.
+`#check_axioms` names the root modules of the libraries to check.
+`MojoGrimoireCheck` runs it as its last command. It finds every source file
+of `lean/` on the disk and loads the compiled module of each one, so that no
+file lists the modules (#525).
 It fails the build when a declaration of one of their modules, or of the
 module that runs it:
 
@@ -47,7 +48,7 @@ that, as it trusts the compiler. Derived equality calls `T.ctorIdx`, so a
 proof by native evaluation may rest on it too. `MojoGrimoireTest.AxiomsGuard`
 shows that a pair that differs from the shape is rejected.
 
-It also fails when a source file in `lean/` is not imported, or belongs to a
+It also fails when a source file in `lean/` was not built, or belongs to a
 library that is not checked, so that every module of `lean/` is checked; when
 a root has no declaration, so that a renamed library is not skipped in
 silence; and when any text follows it, since the check would not see a
@@ -205,44 +206,52 @@ def sourceModules (dir : System.FilePath) : IO (Array Name) := do
     mods := mods.push ((dirs ++ [stem]).foldl Name.str .anonymous)
   return mods
 
-/-- `#check_axioms R₁ R₂ …` checks every declaration of the module that runs
-it and of every imported module whose name starts with one of the roots `Rᵢ`,
-and fails with each one that is not trusted. It also fails when a module whose
-source is in the running module's library directory is not imported or not
-under a root, when a root has no declaration, and when any text follows it. -/
+/-- `#check_axioms R₁ R₂ …` finds the modules whose sources are in the running
+module's library directory, loads the compiled form of each one, and checks
+every declaration of each loaded module whose name starts with one of the
+roots `Rᵢ`, and of the module that runs it. It fails with each declaration that
+is not trusted, and when a module whose source is there is not under a root or
+was not built, when a root has no declaration, and when any text follows it. -/
 syntax (name := checkAxioms) "#check_axioms " ident+ : command
 
 @[command_elab checkAxioms]
 def elabCheckAxioms : CommandElab
   | `(#check_axioms $roots*) => do
-    let env ← getEnv
-    let main := env.mainModule
+    let own ← getEnv
+    let main := own.mainModule
     let roots := roots.map (·.getId)
     let natives ← IO.mkRef ({} : NameSet)
     let mut problems : Array String := #[]
     let mut checked : NameSet := {}
-    for h : i in [0:env.header.moduleNames.size] do
-      let mod := env.header.moduleNames[i]
-      unless roots.contains mod.getRoot do continue
-      for n in env.header.moduleData[i]!.constNames do
-        checked := checked.insert mod.getRoot
-        let some info := env.find? n | continue
-        if let some why ← untrusted env natives n info then
-          problems := problems.push s!"{n}, in {mod}, {why}"
-    for (n, info) in env.constants.map₂.toList do
+    for (n, info) in own.constants.map₂.toList do
       checked := checked.insert main.getRoot
-      if let some why ← untrusted env natives n info then
+      if let some why ← untrusted own natives n info then
         problems := problems.push s!"{n}, in {main}, {why}"
+    let dir := sourceDir ⟨← getFileName⟩ main
+    let mut mods : Array Name := #[]
+    for mod in ← sourceModules dir do
+      if mod == main then continue
+      if roots.contains mod.getRoot then mods := mods.push mod
+      else problems := problems.push s!"{mod} is not in a checked library"
+    let env ← try
+        importModules (mods.map ({ module := · })) (← getOptions)
+      catch e =>
+        throwError m!"#check_axioms could not load the modules of {main}: {e.toMessageData}"
+    setEnv env
+    try
+      for h : i in [0:env.header.moduleNames.size] do
+        let mod := env.header.moduleNames[i]
+        unless roots.contains mod.getRoot do continue
+        for n in env.header.moduleData[i]!.constNames do
+          checked := checked.insert mod.getRoot
+          let some info := env.find? n | continue
+          if let some why ← untrusted env natives n info then
+            problems := problems.push s!"{n}, in {mod}, {why}"
+    finally
+      setEnv own
     for r in roots do
       unless checked.contains r do
         problems := problems.push s!"no declaration of {r} was checked"
-    let dir := sourceDir ⟨← getFileName⟩ main
-    for mod in ← sourceModules dir do
-      if mod == main then continue
-      unless env.header.moduleNames.contains mod do
-        problems := problems.push s!"{mod} is not imported by {main}"
-      unless roots.contains mod.getRoot do
-        problems := problems.push s!"{mod} is not in a checked library"
     let src := (← getFileMap).source
     let tail := (← getRef).getTailPos?.getD 0
     let rest := String.Pos.Raw.extract src tail ⟨src.utf8ByteSize⟩

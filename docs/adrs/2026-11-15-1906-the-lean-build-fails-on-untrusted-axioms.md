@@ -22,7 +22,9 @@ Tier: direction; area: lean-model
   (`isGeneratedCtorIdx`), whoever wrote it; `MojoGrimoireTest.AxiomsGuard`
   shows that any other pair is rejected.
 
-  It also fails when a `.lean` file of `lean/` is not imported or lies
+  The check finds the `.lean` files of `lean/` on the disk and loads the
+  compiled module of each one, so no file lists the modules (#525, ruled
+  2026-12-04). It also fails when such a file was not built or lies
   outside the checked roots, when a root has no declaration, and when any
   text follows it.
 - `scripts/build-lean.sh` builds with `lake build --wfail`, so any warning
