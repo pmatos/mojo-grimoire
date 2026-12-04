@@ -37,11 +37,11 @@ open ScalarStmtCheck
 and its initializer, if present, has a typing derivation at its declared type. -/
 theorem checkedScalarDecl {prog : Program} {sig : FunDecl} {s s' : Check.State}
     {x : Name} {t : Ty} {init : Option Expr}
-    (phase : s.phase = .flow) (reachable : s.live = true) (noTemps : s.vars.any (isTempName ·.name) = false)
+    (mode : ScalarMode s) (noTemps : s.vars.any (isTempName ·.name) = false)
     (locals : ∀ v ∈ s.vars, v.access = .owned ∧ (v.ty = .int ∨ v.ty = .bool))
     (scalar : t = .int ∨ t = .bool) (expr : ∀ e, init = some e → scalarExpr e = true)
     (ok : (checkSimple prog sig (.decl x t init)).run s = .ok ((), s')) :
-    (∀ v ∈ s.vars, v.name ≠ x) ∧ (∀ e, init = some e → ScalarTyped s.vars e t) ∧
+    (∀ v ∈ s.vars, v.name ≠ x) ∧ (∀ e, init = some e → ScalarTypedAs (Strict s) s.vars e t) ∧
     s' = {s with vars := scalarLocal x t init.isSome :: s.vars} := by
   have get : (MonadState.get : CheckM State).run s = .ok (s, s) := rfl
   unfold checkSimple at ok
@@ -68,7 +68,7 @@ theorem checkedScalarDecl {prog : Program} {sig : FunDecl} {s s' : Check.State}
       cases rest
       rfl
     | some e =>
-      obtain ⟨rfl, typed⟩ := checkedScalarInitValue t phase reachable noTemps locals (expr e rfl) u mid input
+      obtain ⟨rfl, typed⟩ := checkedScalarInitValue t mode noTemps locals (expr e rfl) u mid input
       refine ⟨?_, ?_⟩
       · rintro e' ⟨⟩
         exact typed

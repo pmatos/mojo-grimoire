@@ -4,61 +4,82 @@ import MojoGrimoire.Soundness.ScalarPrintCheck
 /-!
 The scalar statement proof uses both an execution result and the checker's
 assignment effects on enclosing variables. A declaration, assignment,
-print or pass obtains these facts directly from the executable checker.
+print or pass obtains these facts directly from the executable checker,
+in either phase and whether or not the code is reachable.
 -/
 
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- The properties of a successfully checked scalar statement needed by
-the next statement and by any enclosing branch or loop. -/
-structure CheckedScalarStmt (prog : Program) (stmt : Stmt) (before after : Check.State) : Prop where
-  run : RunsStmt prog before.vars after.vars stmt
-  writes : BlockChanges (fun x => scalarWrites x stmt) before.vars after.vars
+the next statement and by any enclosing branch or loop, in a body whose
+result type is `res`. It runs where the checker validates ownership, and
+finishes only if the state after it is reachable. Its writes matter only
+then. -/
+structure CheckedScalarStmt (prog : Program) (res : Ty) (stmt : Stmt) (before after : Check.State) :
+    Prop where
+  run : Strict before → RunsStmt prog res before.vars after.vars after.live stmt
+  writes : after.live = true → BlockChanges (fun x => scalarWrites x stmt) before.vars after.vars
   vars : ScalarVars after.vars
-  live : after.live = before.live
+  live : after.live = (before.live && falls stmt)
   phase : after.phase = before.phase
+  quiet : after.allChecks = before.allChecks
+
+/-- The checker state after a statement is in the same mode as before it. -/
+theorem CheckedScalarStmt.mode {prog res stmt before after}
+    (checked : CheckedScalarStmt prog res stmt before after) (mode : ScalarMode before) :
+    ScalarMode after :=
+  ⟨checked.phase ▸ mode.phase, checked.quiet ▸ mode.quiet⟩
 
 /-- A statement that leaves the names in scope unchanged retains the
 ownership and type layout of its enclosing scope. -/
-theorem CheckedScalarStmt.ofScope {prog stmt s s'} (locals : ScalarVars s.vars)
-    (run : RunsStmt prog s.vars s'.vars stmt)
+theorem CheckedScalarStmt.ofScope {prog res stmt s s'} (locals : ScalarVars s.vars)
+    (through : falls stmt = true)
+    (run : Strict s → RunsStmt prog res s.vars s'.vars true stmt)
     (writes : ScalarChanges (fun x => scalarWrites x stmt) s.vars s'.vars)
-    (live : s'.live = s.live) (phase : s'.phase = s.phase) : CheckedScalarStmt prog stmt s s' :=
-  ⟨run, ⟨[], _, rfl, writes⟩, locals.ofLayout writes.layout, live, phase⟩
+    (live : s'.live = s.live) (phase : s'.phase = s.phase) (quiet : s'.allChecks = s.allChecks) :
+    CheckedScalarStmt prog res stmt s s' :=
+  ⟨fun strict => by rw [live, strict.1]; exact run strict, fun _ => ⟨[], _, rfl, writes⟩,
+    locals.ofLayout writes.layout, by rw [live, through, Bool.and_true], phase, quiet⟩
 
 /-- A source declaration passes its fresh ordinary name and initial value
 into the scalar frame used by the rest of the block. -/
-theorem checkedDeclStmt {prog sig s s' x t init} (phase : s.phase = .flow) (reachable : s.live = true) (locals : ScalarVars s.vars)
+theorem checkedDeclStmt {prog sig res s s' x t init} (mode : ScalarMode s) (locals : ScalarVars s.vars)
     (ordinary : isTempName x = false) (scalar : t = .int ∨ t = .bool)
     (expr : ∀ e, init = some e → scalarExpr e = true)
     (check : (checkSimple prog sig (.decl x t init)).run s = .ok ((),s')) :
-    CheckedScalarStmt prog (.decl x t init) s s' := by
-  obtain ⟨fresh, typed, state⟩ := checkedScalarDecl phase reachable locals.noTemps locals.owned scalar expr check
+    CheckedScalarStmt prog res (.decl x t init) s s' := by
+  obtain ⟨fresh, typed, state⟩ := checkedScalarDecl mode locals.noTemps locals.owned scalar expr check
   subst s'
-  exact ⟨RunsStmt.declare fresh scalar typed, BlockChanges.declare _ _,
-    locals.declare fresh ordinary scalar, rfl, rfl⟩
+  refine ⟨fun strict => ?_, fun _ => BlockChanges.declare _ _,
+    locals.declare fresh ordinary scalar, by simp [falls], rfl, rfl⟩
+  change RunsStmt prog res s.vars _ s.live _
+  rw [strict.1]
+  exact RunsStmt.declare fresh scalar fun e h => (typed e h).strict strict
 
 /-- Checking an assignment gives an update to exactly its scalar target. -/
-theorem checkedAssignStmt {prog sig s s' x e} (phase : s.phase = .flow) (reachable : s.live = true) (locals : ScalarVars s.vars)
+theorem checkedAssignStmt {prog sig res s s' x e} (mode : ScalarMode s) (locals : ScalarVars s.vars)
     (scalar : scalarExpr e = true) (check : (checkSimple prog sig (.assign (.var x) e)).run s = .ok ((),s')) :
-    CheckedScalarStmt prog (.assign (.var x) e) s s' := by
-  obtain ⟨run, writes, live, stay⟩ := checkedScalarAssign phase reachable locals scalar check
-  exact .ofScope locals run writes live stay
+    CheckedScalarStmt prog res (.assign (.var x) e) s s' := by
+  obtain ⟨run, writes, live, stay, quiet⟩ := checkedScalarAssign mode locals scalar check
+  exact .ofScope locals rfl run writes live stay quiet
 
 /-- Checking a print supplies all argument types and preserves the input frame. -/
-theorem checkedPrintStmt {prog sig s s' args} (phase : s.phase = .flow) (reachable : s.live = true) (locals : ScalarVars s.vars)
+theorem checkedPrintStmt {prog sig res s s' args} (mode : ScalarMode s) (locals : ScalarVars s.vars)
     (scalar : ∀ e ∈ args, scalarExpr e = true) (check : (checkSimple prog sig (.print args)).run s = .ok ((),s')) :
-    CheckedScalarStmt prog (.print args) s s' := by
-  obtain ⟨eq, typed⟩ := checkedScalarPrint phase reachable locals.noTemps locals.owned scalar () s' check
+    CheckedScalarStmt prog res (.print args) s s' := by
+  obtain ⟨eq, typed⟩ := checkedScalarPrint mode locals.noTemps locals.owned scalar () s' check
   subst s'
-  exact .ofScope locals (RunsStmt.print typed) (ScalarChanges.unchanged _) rfl rfl
+  refine .ofScope locals rfl (fun strict => RunsStmt.print fun e mem => ?_)
+    (ScalarChanges.unchanged _) rfl rfl rfl
+  obtain ⟨t, h⟩ := typed e mem
+  exact ⟨t, h.strict strict⟩
 
 /-- A pass leaves the checker and interpreter frames unchanged. -/
-theorem checkedPassStmt {prog sig s s'} (locals : ScalarVars s.vars)
-    (check : (checkSimple prog sig .pass).run s = .ok ((),s')) : CheckedScalarStmt prog .pass s s' := by
+theorem checkedPassStmt {prog sig res s s'} (locals : ScalarVars s.vars)
+    (check : (checkSimple prog sig .pass).run s = .ok ((),s')) : CheckedScalarStmt prog res .pass s s' := by
   change Except.ok (ε := CheckError) ((), s) = .ok ((), s') at check
   cases check
-  exact .ofScope locals (RunsStmt.pass prog _) (ScalarChanges.unchanged _) rfl rfl
+  exact .ofScope locals rfl (fun _ => RunsStmt.pass prog _ _) (ScalarChanges.unchanged _) rfl rfl rfl
 
 end MojoGrimoire.Soundness

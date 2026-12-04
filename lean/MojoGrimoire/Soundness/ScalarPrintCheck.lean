@@ -55,7 +55,7 @@ theorem printLocs (prog : Program) (args : List Expr) (k : Nat)
 /-- Rechecking a whole list of scalar places at their marks preserves the state. -/
 theorem printRecheck {prog : Program} {s : Check.State} (args : List Expr)
     (scalar : ∀ e ∈ args, scalarExpr e = true)
-    (value : ∀ e ∈ args, CheckReads (checkExprAs prog true e) s (ScalarTyped s.vars e)) :
+    (value : ∀ e ∈ args, CheckReads (checkExprAs prog true e) s (ScalarTypedAs (Strict s) s.vars e)) :
     CheckReads (recheckPlaces prog args (List.replicate args.length s.changes.length)) s (fun _ => True) := by
   simp only [recheckPlaces, printLocs prog args _ scalar, pure_bind]
   induction args with
@@ -84,20 +84,20 @@ open ScalarStmtCheck
 /-- Success of the full print checker yields one derivation per argument,
 even in the presence of prechecks and postchecks for diagnostic order. -/
 theorem checkedScalarPrint {prog : Program} {sig : FunDecl} {s : Check.State} {args : List Expr}
-    (phase : s.phase = .flow) (reachable : s.live = true) (ordinary : s.vars.any (isTempName ·.name) = false)
+    (mode : ScalarMode s) (ordinary : s.vars.any (isTempName ·.name) = false)
     (locals : ∀ v ∈ s.vars, v.access = .owned ∧ (v.ty = .int ∨ v.ty = .bool))
     (scalar : ∀ e ∈ args, scalarExpr e = true) :
     CheckReads (checkSimple prog sig (.print args)) s
-      (fun _ => ∀ e ∈ args, ∃ t, ScalarTyped s.vars e t) := by
+      (fun _ => ∀ e ∈ args, ∃ t, ScalarTypedAs (Strict s) s.vars e t) := by
   unfold checkSimple
   dsimp only
   apply CheckReads.bind (rejectCalledVar_reads prog s "print" (typeArgs prog args))
   intro _ _
   let action (e : {e // e ∈ args}) : CheckM Nat := do checkPrintArg prog e.val; mark
-  let q := fun e : {e // e ∈ args} => ∃ t, ScalarTyped s.vars e.val t
+  let q := fun e : {e // e ∈ args} => ∃ t, ScalarTypedAs (Strict s) s.vars e.val t
   have each (e : {e // e ∈ args}) (_ : e ∈ args.attach) :
       CheckReads (action e) s (fun n => n = s.changes.length ∧ q e) := by
-    apply CheckReads.bind (checkedScalarPrintArg phase reachable ordinary locals (scalar e.val e.property))
+    apply CheckReads.bind (checkedScalarPrintArg mode ordinary locals (scalar e.val e.property))
     intro _ typed
     exact (markReads s).weaken (fun _ eq => ⟨eq, typed⟩)
   have preparation := mapMarks args.attach action s s.changes.length q each
@@ -106,7 +106,7 @@ theorem checkedScalarPrint {prog : Program} {sig : FunDecl} {s : Check.State} {a
   simp only [List.length_attach] at same
   subst marks
   apply CheckReads.bind (printRecheck args scalar fun e mem =>
-    checkedScalarExpr phase reachable ordinary locals (scalar e mem) true)
+    checkedScalarExpr mode ordinary locals (scalar e mem) true)
   intro _ _
   rw [printLiterals prog args _ scalar]
   have noCleanup := ScalarCheck.scalarGettersCleanup prog (List.all_eq_true.mpr scalar)
