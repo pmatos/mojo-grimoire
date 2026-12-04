@@ -89,6 +89,13 @@ checking. No ownership state reaches it, so reading a formerly live or
 blank slot there causes no uninitialized-use error. With a continuing
 branch, flow checks apply to its state as usual (#38).
 
+Theorem `soundScalarMain` proves `SoundOnSource ScalarMain` (#32).
+It applies to every accepted source program consisting only of a parameterless main over
+`Int` and `Bool`, including nested declarations, assignments, arithmetic and
+comparisons, short-circuit logic, print, branches and while loops. The
+stronger `runScalarMain` allows every interpreter stack depth as well as
+every amount of fuel. In a frame that agrees with the checker, the
+
 The checker proofs for whole slots cover both body passes. After any
 accepted initialized declaration, immediately destroying the root succeeds
 and records exactly one move. Filling a declared hidden cell and destroying
@@ -149,12 +156,10 @@ and preserves the entire frame. This covers both reference modes and the
 integer-literal overload's right operand. Conditions require a Boolean,
 print arguments have a scalar type, and an initializer has its declared
 target type.
-The continuation's live parts matter because elaboration destroys an
-owned value after its last use. For a scalar main whose locals require no destruction, elaboration
-preserves the entire syntax, including both branches and every loop body
-(`elabProgram_scalar`). Its first pass introduces no temporary origin.
-The remaining slot condition concerns names reserved for compiler-generated
-temporaries, which can own a slot even at scalar type.
-The proofs of expression evaluation,
-statement and block preservation, and soundness for all scalar programs
-continue in #32.
+The checker visits both arms of a branch. Its loop head can require a
+second body check, whose assignment effects reestablish the same frame
+for every later iteration. Execution starts from the actual successful
+flow check of main and includes destruction of its final owned locals.
+Elaboration preserves the entire scalar source syntax. Every declaration
+uses an ordinary name and scalar type, so it requires no hidden
+ownership slot (`elabProgram_scalar_source`).

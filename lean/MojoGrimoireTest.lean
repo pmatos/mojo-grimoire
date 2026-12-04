@@ -53,6 +53,11 @@ import MojoGrimoire.Soundness.ScalarCheckExpr
 import MojoGrimoire.Soundness.ScalarStmtExpr
 import MojoGrimoire.Soundness.ScalarDeclCheck
 import MojoGrimoire.Soundness.ScalarPrintCheck
+import MojoGrimoire.Soundness.CheckMain
+import MojoGrimoire.Soundness.ScalarEntry
+import MojoGrimoire.Soundness.RunMain
+import MojoGrimoire.Soundness.ScalarBlockCheck
+import MojoGrimoire.Soundness.ScalarMain
 import MojoGrimoire.Soundness.ScalarWrites
 import MojoGrimoire.Soundness.ScalarWritesJoin
 import MojoGrimoire.Soundness.ScalarLoopCheck
