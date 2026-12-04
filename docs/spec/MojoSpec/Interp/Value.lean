@@ -16,6 +16,18 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "10147281626438305907")
 :::
 
+The values of execution, and how a part of a value is read and
+replaced.
+
+A value is an `Int`, a `Bool`, a struct with its fields, or a list with its
+elements. An array is a list value too: its length is fixed by its type,
+`Array[T, N]` holding `N` elements, which validation ensures, so execution needs no value of its own for it. A location, or a part of
+one, that holds no value holds `uninit`, or, when it is of a struct type
+with fields, a blank: the struct with each field blank in turn. A blank
+keeps the shape of the struct, so that its fields can be assigned one by
+one. Cleanup of a slot skips its blank. A part of a value is named by a path
+of steps: a field of a struct, or an element of a list or an array.
+
 :::readable MojoGrimoire.Interp.Value (fingerprint := "6154955959241713508")
 *Definition: values.* A value $`v` is one of:
 
@@ -40,7 +52,7 @@ blocks say.
 *Definition: parts of a value.* A path of steps names a part of a value:
 each step is a field of a struct, or the element at a position of a list
 or an array. An array is a list value whose length is the size $`N` of
-its type $`\mathsf{Array}[t, N]`, which the checker ensures.
+its type $`\mathsf{Array}[t, N]`, which validation ensures.
 Looking up a path through $`\bot` also gives $`\bot`, so a reference
 to an element of a moved list still reports a read of an absent value.
 Otherwise a lookup fails when the path names no part. Replacing a part
