@@ -174,6 +174,10 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.ElaborationLiveness "Keeping slots live across expressions" MojoSpec.Check.ElaborationLiveness (level := 2)}
 
+{includeReadable "." MojoGrimoire.Check.ElaborationFrame "Checker state after a destruction" MojoSpec.Check.ElaborationFrame (level := 2)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationEntry "Checking destruction on function entry" MojoSpec.Check.ElaborationEntry (level := 2)}
+
 {includeReadable "." MojoGrimoire.Check.ElaborationBodies "Corresponding declarations" MojoSpec.Check.ElaborationBodies (level := 2)}
 
 {includeReadable "." MojoGrimoire.Check.ElaborationTypes "Type validity and missing returns" MojoSpec.Check.ElaborationTypes (level := 2)}

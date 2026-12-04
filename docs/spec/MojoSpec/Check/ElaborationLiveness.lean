@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Keeping slots live across expressions" =>
 
-:::moduleDocs (fingerprint := "771327659252394476")
+:::moduleDocs (fingerprint := "6682598513699432595")
 :::
 
 :::readable MojoGrimoire.Check.ExpressionLiveness.live_union_left MojoGrimoire.Check.ExpressionLiveness.absent_diff_of_absent MojoGrimoire.Check.ExpressionLiveness.opDrops_keeps (fingerprint := "11447408320335032111")
@@ -24,4 +24,8 @@ Across any expression, operand list, deferred getter or subscript, making owners
 
 :::readable MojoGrimoire.Check.ExpressionLiveness.sourceExpr_keeps_live_slot (fingerprint := "8911217323777658713")
 For any source expression, naming its temporaries and then making ownership explicit produces no cleanup target equal to an ordinary source place in the expression’s live list. The statement covers every cleanup that the explicit form schedules. The live list identifies each slot by its storage, including the separate receiver-field slots in destructors. The statement does not assume that the program is valid.
+:::
+
+:::readable MojoGrimoire.Check.ExpressionLiveness.Protected MojoGrimoire.Check.ExpressionLiveness.protected_union_left MojoGrimoire.Check.ExpressionLiveness.opDrops_protects MojoGrimoire.Check.ExpressionLiveness.elabExpr_protects MojoGrimoire.Check.ExpressionLiveness.elabOps_protects MojoGrimoire.Check.ExpressionLiveness.elabLate_protects MojoGrimoire.Check.ExpressionLiveness.elabPlace_protects (fingerprint := "15431360444287360744")
+Existing input ownership operations aside, cleanup can only target an owned slot that is dead afterward. In a subscript’s narrower ownership context, additional eligible slots come from the temporary cells in its operand. This statement combines both restrictions throughout the complete expression tree.
 :::
