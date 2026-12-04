@@ -7,10 +7,14 @@ open MojoSpecSite
 
 #doc (Manual) "Types and uses of scalar operands" =>
 
-:::moduleDocs (fingerprint := "13257825323291623896")
+:::moduleDocs (fingerprint := "15197634415058531330")
 :::
 
 An operator can use the form of an operand to select a typing rule. An integer literal, a variable and a nested expression can supply different information before the whole expression has a type.
+
+:::readable MojoGrimoire.Soundness.ScalarCheck.scalarGetterCleanup MojoGrimoire.Soundness.ScalarCheck.scalarGettersCleanup MojoGrimoire.Soundness.ScalarCheck.scalarExprDrops MojoGrimoire.Soundness.ScalarCheck.scalarExprModes (fingerprint := "5600298936750830005")
+Scalar operands contain no explicit destructions. Evaluating a scalar or a list of scalar operands leaves no getter cleanup to perform. Delaying the read, retaining an argument, or assigning directly to a destination preserves the outcome for the scalar expression.
+:::
 
 :::readable MojoGrimoire.Soundness.ScalarCheck.formTyReads MojoGrimoire.Soundness.ScalarCheck.operandTyReads (fingerprint := "3894612221001315250")
 Looking at an operand’s form can establish a candidate type using the variables currently in scope. An undeclared variable can leave that type undetermined. Only successful validation establishes the expression’s type.

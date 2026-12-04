@@ -72,6 +72,8 @@ import MojoSpec.Soundness.Source
 import MojoSpec.Soundness.Execution
 import MojoSpec.Soundness.ScalarFrame
 import MojoSpec.Soundness.ScalarStore
+import MojoSpec.Soundness.ScalarBinaryOperands
+import MojoSpec.Soundness.ScalarCheckExpr
 import MojoSpec.Soundness.ScalarLocals
 import MojoSpec.Soundness.ScalarPrint
 import MojoSpec.Soundness.ScalarCleanup
