@@ -1,0 +1,22 @@
+# Mergify lands PRs on main one at a time, through a serial queue (#526,
+# ADR-2026-11-15-1900). Queue a PR with `@mergifyio queue` or
+# `mergify queue add <N>`. Mergify merges main into it, waits for the
+# required checks on that head, and squash-merges it. Checks run in place
+# on the PR itself, so the ruleset's up-to-date rule holds unchanged.
+# Batching is off: it would need that rule relaxed, which the human ruled
+# against on 2026-12-04.
+
+merge_queue:
+  mode: serial
+  max_parallel_checks: 1
+
+queue_rules:
+  - name: default
+    batch_size: 1
+    merge_method: squash
+    update_method: merge
+    queue_conditions:
+      - base = main
+    merge_conditions:
+      - check-success = pre-commit
+      - check-success = PR title

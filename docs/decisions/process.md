@@ -90,17 +90,24 @@ Every change reaches `main` as a squash-merged pull request
 `.github/rulesets/main.json`, enforces this. It requires a pull request and
 linear history, blocks force pushes and deletion, and has no bypass actors.
 It requires the `pre-commit` and `PR title` checks, and a pull request must be
-up to date with `main` before it merges.
+up to date with `main` before it merges. Mergify's serial queue does that
+update and the merge (`.mergify.yml`). The human chose it on 2026-12-04, with
+batching left off so that the up-to-date rule holds (#526).
 
 1. Branch from an up-to-date `main`. Never commit on `main`.
 2. Write commit messages as Conventional Commits; the `commit-msg` hook checks.
 3. Open a PR whose title is a Conventional Commit header: squash merging makes
    it the commit message on `main`. Body: what changed and why, `Closes #N`,
    or `Part of #N` for a part that does not finish the issue.
-4. If the PR is behind `main`, merge `main` into it and wait for its checks on
-   the new head. `docs/adrs/INDEX.md` is generated: resolve every other
-   conflict first, then run `python3 scripts/adr_index.py --write`.
-5. Merge by squash once CI is green. Never merge red.
+4. Queue the PR once it is ready: comment `@mergifyio queue` on it, or run
+   `mergify queue add <N>`. Mergify merges `main` into it, waits for its
+   checks on that head and squash-merges it. Its update is a commit on the
+   branch, so fetch before pushing to a queued PR. A push may take the PR out
+   of the queue, and then it is queued again.
+5. If Mergify reports a conflict, merge `main` into the PR by hand, then queue
+   it again. `docs/adrs/INDEX.md` is generated: resolve every other conflict
+   first, then run `python3 scripts/adr_index.py --write`. Never merge red,
+   and never merge outside the queue.
 
 The format is `type(scope)!: summary`, with the types `feat`, `fix`, `perf`,
 `refactor`, `docs`, `test`, `build`, `ci`, `chore`, `style` and `revert`.
