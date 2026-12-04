@@ -82,11 +82,14 @@ target sourcePaths pkg : String := Job.async do
   return list
 
 /-- The source of `MojoGrimoireCheckImports`: one import line for each module
-that the other libraries build, from their globs (#525). The axiom check
-imports it, so it sees every module of every checked library, and Lake builds
-each one first. Its text is traced, so adding, removing or renaming a module
-reruns the check. The file is rewritten only when its text changes, since
-Lake also compares modification times. -/
+that the libraries' globs name, other than the check and this module (#525).
+It fails when an executable's root module is not one of them, or is built
+from another file than that module's, since the check would not see the code
+that the executable runs. The axiom check imports it, so it sees every
+module of every library, and Lake builds each one first. It is a `prelude`, so that an import
+of a module named `Init` is one of the package's. Its text is traced, so
+adding, removing or renaming a module reruns the check. The file is rewritten
+only when its text changes, since Lake also compares modification times. -/
 target checkImports pkg : System.FilePath := Job.async do
   let own := [`MojoGrimoireCheck, `MojoGrimoireCheckImports]
   let some gen := pkg.leanLibs.find? (·.name == `MojoGrimoireCheckImports)
@@ -95,10 +98,15 @@ target checkImports pkg : System.FilePath := Job.async do
   let file := gen.leanFile
   let mut mods : Array String := #[]
   for lib in pkg.leanLibs do
-    unless own.contains lib.name do
-      for mod in ← lib.getModuleArray do
+    for mod in ← lib.getModuleArray do
+      unless own.contains mod.name do
         mods := mods.push mod.name.toString
-  let text := String.join ((mods.qsort (· < ·)).toList.map (s!"import {·}\n"))
+  for exe in pkg.leanExes do
+    let same := (pkg.findModule? exe.config.root).any (·.leanFile == exe.root.leanFile)
+    unless mods.contains exe.config.root.toString && same do
+      error s!"the root {exe.config.root} of the executable {exe.name} is not the \
+        same file as a library's module, so the axiom check would not see it"
+  let text := "prelude\n" ++ String.join ((mods.qsort (· < ·)).toList.map (s!"import {·}\n"))
   createParentDirs file
   let old ← if ← file.pathExists then some <$> IO.FS.readFile file else pure none
   unless old == some text do

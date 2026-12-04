@@ -106,7 +106,35 @@ than Lean's three standard ones or a native-evaluation axiom that holds, on
 `unsafe` or `partial` code, and on `implemented_by` or `extern`
 (ADR-2026-11-15-1906). It also fails when a `.lean` file of `lean/`, outside
 hidden directories, is not imported by the check or lies outside the checked
-libraries.
+libraries; when an imported module is under neither a checked root nor a
+dependency's (`Init`, `Std`, `Lean`, `Plausible`); and when a module of a
+library, as `MojoGrimoireCheckImports` lists them, is under no checked root.
+So a library or an executable whose sources lie outside `lean/` is not
+skipped. A new dependency's root joins the list only in a reviewed change.
+The check also fails when no module under one of its roots was checked, so
+that a renamed library is not skipped in silence, and when any text follows
+it, since it would not see a command there.
+
+A macro, an elaborator or a keyword syntax for `#check_axioms` other than
+the check's own fails it, since Lean would try it first; and
+`scripts/build-lean.sh` fails unless Lake's log of the check's own module
+holds its success line, which catches any takeover that stops the check from
+running. The human ruled both on 2026-12-04 (#537).
+
+Lake refuses to write `MojoGrimoireCheckImports` when an executable's root
+is not a library's module, or is built from another file than that module's,
+since the check would not see the code that the executable runs. After
+building the check, the script runs `lake build --no-build`, which fails if
+building the check rebuilt anything that the first build had built.
+
+The lakefile is trusted configuration, which review guards: the check
+defends against Lean source, not against a change to `lean/lakefile.lean`, a
+high-stakes path (the human, 2026-12-04, #537). #548 lists the routes that a
+lakefile change opens, such as a new `require`, a moved build directory or
+native code linked into the executable.
+
+Rejected: judging a module by where its `.olean` lies. A lakefile setting
+can move this package's `.olean` files among a dependency's.
 
 No file in git lists the modules of `MojoGrimoire`, `MojoGrimoireTest` or
 `MojoGrimoireGen`: each builds every module under its directory, by Lake's
