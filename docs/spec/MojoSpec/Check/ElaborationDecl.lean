@@ -11,11 +11,11 @@ open MojoSpecSite
 :::
 
 :::readable MojoGrimoire.Check.DeclPreservation.findStruct_eq MojoGrimoire.Check.DeclPreservation.findFun_eq MojoGrimoire.Check.DeclPreservation.findMethod_eq MojoGrimoire.Check.DeclPreservation.fieldTy_eq MojoGrimoire.Check.DeclPreservation.declaresDestructor_eq (fingerprint := "11725465161100178796")
-Name lookup selects the same struct, function, or method after lowering, with its body elaborated. Field types remain identical. Resolution recognizes both destructor spellings in the same declarations.
+Name lookup selects the same struct, function, or method in a program and in its explicit form, where only the bodies differ. Field types remain identical. Both forms recognize the same destructor spellings in the same declarations.
 :::
 
 :::readable MojoGrimoire.Check.DeclPreservation.validTy_eq MojoGrimoire.Check.DeclPreservation.declarableTy_eq MojoGrimoire.Check.DeclPreservation.copyingOf_eq (fingerprint := "16555489657263283912")
-The checker assigns the same type-validity and copy policy to all scalar, struct, list and array types on either side of elaboration.
+Validation assigns the same type validity and copy policy to all scalar, struct, list and array types in a program and in its explicit form.
 :::
 
 :::readable MojoGrimoire.Check.DeclPreservation.reflectedSig_eq MojoGrimoire.Check.DeclPreservation.callSig_eq MojoGrimoire.Check.DeclPreservation.methodSig_eq MojoGrimoire.Check.DeclPreservation.lateGetter_eq (fingerprint := "2893126527254244")
@@ -31,7 +31,7 @@ Checking parameter and field declarations, active or replaced fieldwise initiali
 :::
 
 :::readable MojoGrimoire.Check.DeclPreservation.completeMembers_eq MojoGrimoire.Check.DeclPreservation.defaultMembers_eq MojoGrimoire.Check.DeclPreservation.completeOrder_eq MojoGrimoire.Check.DeclPreservation.declOrder_eq (fingerprint := "17593765596732934102")
-Elaboration preserves the validity of recorded declaration and member ordering. A complete order is reused. For empty or malformed metadata, both programs choose the same fallback with every struct and function.
+Making ownership explicit preserves the validity of recorded declaration and member ordering. A complete order is reused. For empty or malformed metadata, both programs choose the same fallback with every struct and function.
 :::
 
 :::readable MojoGrimoire.Check.DeclPreservation.resolveStruct_eq (fingerprint := "12545772462347829840")

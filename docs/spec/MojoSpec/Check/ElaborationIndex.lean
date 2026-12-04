@@ -19,7 +19,7 @@ A list of owned slots contains no indexed calls if each place has that property.
 :::
 
 :::readable MojoGrimoire.Check.IndexPreservation.index_append MojoGrimoire.Check.IndexPreservation.index_drops MojoGrimoire.Check.IndexPreservation.index_assign MojoGrimoire.Check.IndexPreservation.index_elabStmt MojoGrimoire.Check.IndexPreservation.index_elabBlockLive MojoGrimoire.Check.IndexPreservation.index_elabBody (fingerprint := "8078236270452183323")
-Elaboration can insert destructions to the left or right of a statement or on a control-flow edge. Every inserted target comes from the owned slots. These places add no calls in indices, and the original statement and its indices remain visible.
+Making ownership explicit can insert destructions to the left or right of a statement or on a control-flow edge. Every inserted target comes from the owned slots. These places add no calls in indices, and the original statement and its indices remain visible.
 :::
 
 :::readable MojoGrimoire.Check.IndexPreservation.index_tempDecls MojoGrimoire.Check.IndexPreservation.index_withTemps MojoGrimoire.Check.IndexPreservation.index_tempStmt MojoGrimoire.Check.IndexPreservation.index_tempBlock (fingerprint := "4909329367561306808")
@@ -27,5 +27,5 @@ Blank declarations of temporary cells contain no indices. Filling a temporary pr
 :::
 
 :::readable MojoGrimoire.Check.indexedCalls_elabProgram (fingerprint := "11609773802365449819")
-The checker enables strict index checking exactly when the original program contains a call in a place index. Elaboration preserves every such expression inside a subscript, branch, loop or declaration. An inserted destruction can only target a named slot or a field of the destructor's receiver, so it introduces no indexed call. This holds for every program before either checker runs.
+Validation checks indices strictly exactly when the source program contains a call in a place index. Making ownership explicit preserves every such expression inside a subscript, branch, loop or declaration. An inserted destruction can only target a named slot or a field of the destructor's receiver, so it introduces no indexed call. This holds for every program, whether or not it is valid.
 :::
