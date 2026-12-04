@@ -11,9 +11,9 @@ open MojoSpecSite
 :::
 
 :::readable MojoGrimoire.Soundness.CheckedScalarScope (fingerprint := "10733641111339490290")
-The body of a loop removes its own locals. Its outer bindings retain the effects of assignments, satisfy the runtime frame, and preserve the checker's phase and reachability.
+The body of a loop removes its own locals. Its outer bindings retain the effects of assignments, satisfy the runtime frame, and preserve the validation phase and reachability.
 :::
 
 :::readable MojoGrimoire.Soundness.checkedWhileStmt (fingerprint := "5121285481830890252")
-A successful flow check of a scalar while loop checks its Boolean condition and body from the incoming scope. If it visits them again from a joined head, the second body check supplies the execution proof for later iterations. If it skips that visit, the executable state comparison identifies the same outer variables. In both cases the loop is safe at every budget, assuming the nested scope satisfies its own statement proof.
+A reachable, valid loop has a Boolean condition and a valid body from the incoming scope. If validation repeats from a joined head, the second pass establishes the facts for later iterations. If it skips that pass, the loop-head comparison identifies the same outer bindings. The guarantees for the nested body therefore extend to the entire loop at every budget.
 :::

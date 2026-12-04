@@ -1,10 +1,13 @@
 import MojoGrimoire.Parse.Subset
 import MojoGrimoire.Interp.Run
+import MojoGrimoire.Print.Source
 
 /-!
 The command-line driver: `mojo-grimoire FILE.mojo [--fuel N]` parses,
 checks, elaborates and runs a `.mojo` file, as the compiler's `mojo run`
-does.
+does. `mojo-grimoire --print FILE.mojo` parses the file and prints the
+program back as Mojo source (`MojoGrimoire.Print`), which shows how the
+model reads it, with the exit code 0, or 3 on a syntax error.
 
 The lines the program prints go to standard output. How the run ends is
 the exit code, with a line on standard error that names the class of the
@@ -81,20 +84,46 @@ def RunError.name : RunError → String
 /-- The fuel of a run unless the command line gives another. -/
 def defaultFuel : Nat := 100000000
 
-/-- The file and the fuel that the command-line arguments give. -/
-def parseArgs : List String → Option (String × Nat)
-  | [file] => some (file, defaultFuel)
-  | [file, "--fuel", n] => n.toNat?.map (file, ·)
+/-- What the command line asks for: to run a file with some fuel, or to
+print it back. -/
+inductive Command where
+  | run (file : String) (fuel : Nat)
+  | print (file : String)
+
+/-- The command that the command-line arguments give. -/
+def parseArgs : List String → Option Command
+  | [file] => some (.run file defaultFuel)
+  | [file, "--fuel", n] => n.toNat?.map (.run file ·)
+  | ["--print", file] => some (.print file)
   | _ => none
+
+/-- The file that a command reads. -/
+def Command.file : Command → String
+  | .run file _ | .print file => file
+
+/-- Prints the program of the text `source` back as Mojo source, as the
+parser reads it before inference, and gives the exit code. -/
+def printBack (source : String) : IO UInt32 := do
+  match MojoGrimoire.Parse.parseRaw source with
+  | .error e =>
+    IO.eprintln s!"syntax error: line {e.line}: {e.message}"
+    pure 3
+  | .ok prog =>
+    IO.print prog.print
+    pure 0
 
 /-- Runs the driver on the command-line arguments `args`, and gives the
 exit code. -/
 def main (args : List String) : IO UInt32 := do
-  let some (file, fuel) := parseArgs args
-    | IO.eprintln "usage: mojo-grimoire FILE.mojo [--fuel N]"; pure 4
+  let some cmd := parseArgs args
+    | IO.eprintln "usage: mojo-grimoire FILE.mojo [--fuel N] | mojo-grimoire --print FILE.mojo"; pure 4
+  let file := cmd.file
   let source ← try IO.FS.readFile file catch e => do
     IO.eprintln s!"cannot read {file}: {e}"
     return 4
+  let fuel ← match cmd with
+    | .print _ => return (← printBack source)
+    | .run _ fuel => pure fuel
   match MojoGrimoire.Parse.parseSubset source with
   | .error (.syntax e) =>
     IO.eprintln s!"syntax error: line {e.line}: {e.message}"

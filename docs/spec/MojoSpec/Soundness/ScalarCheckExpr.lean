@@ -5,31 +5,33 @@ import MojoSpecSite.ReadableElab
 open Verso.Genre Manual
 open MojoSpecSite
 
-#doc (Manual) "Deriving scalar expression types from the flow checker" =>
+#doc (Manual) "Types of scalar expressions" =>
 
-:::moduleDocs (fingerprint := "13331961664873406794")
+:::moduleDocs (fingerprint := "13632949363524791750")
 :::
 
+In a comparison such as `x + 1 < y`, addition must produce an integer before the comparison can produce a Boolean. The same typing rules apply when expressions are nested inside logical operands.
+
 :::readable MojoGrimoire.Soundness.ScalarCheck.sameScalar MojoGrimoire.Soundness.ScalarCheck.scalarRightParam (fingerprint := "11216179909377993447")
-On scalar operands the same-struct logical rule cannot apply. An integer-literal overload checks its right operand as an Int argument. Other scalar operators use the ordinary expression check for their right operand.
+A non-logical operator overloaded on an integer literal requires an Int right operand. The other scalar operators use the type of the right-hand expression directly. The rule for a logical operation on two values of the same struct type applies only to structs.
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarCheck.leftTestReads MojoGrimoire.Soundness.ScalarCheck.requireCopyReads (fingerprint := "1966127531491690518")
-A scalar test of the left operand and a required implicit copy can each reject the expression. On success both preserve the frame.
+Testing the left operand and requiring an implicit copy can each make the expression invalid. When both uses are valid, they preserve the state of local variables.
 :::
 
-:::readable MojoGrimoire.Soundness.ScalarCheck.binaryOperandReads (fingerprint := "10348676263567872301")
-The binary checker checks the right operand according to the operator's calling convention. When the selected right-operand path preserves the frame, both operand derivations give the ordinary binary result type.
+:::readable MojoGrimoire.Soundness.ScalarCheck.binaryOperandReads (fingerprint := "10873134601572130008")
+The operator’s calling convention determines how the right operand is used. When that use preserves the local state, the two operand types determine the result according to the built-in binary typing rule.
 :::
 
-:::readable MojoGrimoire.Soundness.ScalarCheck.sourceLogicTemps (fingerprint := "7919504543606465357")
-A source frame contains no reserved temporary names, and a source logical operation has no annotated drops. In that case the short-circuit lifetime check runs its right-operand check directly.
+:::readable MojoGrimoire.Soundness.ScalarCheck.sourceLogicTemps (fingerprint := "1089894619584001721")
+In an ordinary scalar source scope there are no reserved temporary bindings. A short-circuit expression written without explicit destructions requires only the normal validation of its right operand at that point.
 :::
 
-:::readable MojoGrimoire.Soundness.scalarBinaryReads (fingerprint := "11965543752967290562")
-A successful flow check of a binary expression in a source frame derives its result at the types of its two operands. Both operands must type-check even when a logical operator may skip evaluating the right operand at run time.
+:::readable MojoGrimoire.Soundness.scalarBinaryReads (fingerprint := "14785665871201961244")
+Loading scalar operands after their evaluation requires no further destruction. A valid binary expression has the result type determined by its operation and the types of its two operands. Short-circuiting affects which values are evaluated at run time, while the types of both operands still have to fit.
 :::
 
-:::readable MojoGrimoire.Soundness.checkedScalarExpr (fingerprint := "983314197393676422")
-In a frame of owned Int and Bool variables with no reserved temporary names, every scalar expression accepted by the flow checker has a scalar typing derivation at its returned type, and the entire frame is preserved. The result holds for either reference mode and at every flow stage.
+:::readable MojoGrimoire.Soundness.checkedScalarExpr (fingerprint := "7952332707606441557")
+In a reachable scope of owned Int and Bool variables with ordinary names, every valid scalar expression has the type derived from its syntax and its variable bindings. Its validation preserves the entire local state in both reference modes and at every stage of flow validation.
 :::

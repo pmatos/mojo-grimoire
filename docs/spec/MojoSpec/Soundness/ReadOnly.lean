@@ -7,14 +7,16 @@ open MojoSpecSite
 
 #doc (Manual) "Read-only evaluation" =>
 
-:::moduleDocs (fingerprint := "8677654134901042084")
+:::moduleDocs (fingerprint := "15015505495954559793")
 :::
+
+A read may produce a value or exhaust a resource budget. When it produces a value, the store and the available stack depth are preserved.
 
 :::readable MojoGrimoire.Soundness.runReadBind MojoGrimoire.Soundness.ReadsAs.bind (fingerprint := "8191766536652437595")
 When evaluation succeeds, its result and the resulting machine enter the next computation. A read preserves the machine, and budget exhaustion stops the sequence.
 :::
 
-:::readable MojoGrimoire.Soundness.ReadsAs.pure MojoGrimoire.Soundness.ReadsAs.out MojoGrimoire.Soundness.ReadOnly MojoGrimoire.Soundness.ReadOnly.pure MojoGrimoire.Soundness.ReadOnly.out MojoGrimoire.Soundness.ReadOnly.bind (fingerprint := "15249611717267458396")
+:::readable MojoGrimoire.Soundness.ReadOnly MojoGrimoire.Soundness.ReadOnly.pure MojoGrimoire.Soundness.ReadOnly.out MojoGrimoire.Soundness.ReadOnly.bind (fingerprint := "10552233841866481917")
 At any starting depth a read may finish with its specified result or exhaust its budget. Returning a value, reporting exhaustion and sequencing two reads satisfy this condition.
 :::
 

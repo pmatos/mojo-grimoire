@@ -7,17 +7,15 @@ open MojoSpecSite
 
 #doc (Manual) "Checking scalar declarations" =>
 
-:::moduleDocs (fingerprint := "5624051721033918972")
+:::moduleDocs (fingerprint := "10370312381358039702")
 :::
+
+A reachable scalar declaration introduces a fresh local name. Any initializer is evaluated in the scope that precedes the declaration.
 
 :::readable MojoGrimoire.Soundness.ScalarStmtCheck.bind_ok MojoGrimoire.Soundness.ScalarStmtCheck.scalar_visible MojoGrimoire.Soundness.ScalarStmtCheck.scalar_declarable (fingerprint := "18382358122777589894")
-A successful sequence of checker actions passes the state produced by the first action to the second. Both Int and Bool are visible types that can be declared.
+In sequential validation the state produced by one step is the input to the next. Both Int and Bool are visible types that may appear in a declaration.
 :::
 
-:::readable MojoGrimoire.Soundness.checkedScalarDecl (fingerprint := "18208718092884619723")
-A declaration that passes flow checking has a fresh name. An initializer has its declared type. The declaration adds exactly one local to the front of the checker state, marked full when the declaration supplies a value.
-:::
-
-:::readable MojoGrimoire.Soundness.ScalarFrame.ownedScalars MojoGrimoire.Soundness.evalCheckedScalar (fingerprint := "9962700351358523761")
-A frame of scalar cells supplies the ownership and type facts needed to check an expression. In such a frame with ordinary source names, a successful expression check preserves the checker state. The interpreter can evaluate the expression at its checked type at every fuel and stack depth, subject to resource exhaustion.
+:::readable MojoGrimoire.Soundness.checkedScalarDecl (fingerprint := "15798474939659996431")
+A valid declaration has a fresh name. An initializer has the declared type. The declaration prepends one local to the current scope and marks it initialized exactly when it supplies an initializer.
 :::

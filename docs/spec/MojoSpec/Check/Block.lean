@@ -16,19 +16,22 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "11320194326347905075")
 :::
 
+The checking of blocks: the statements of a block in order, the conditions
+of `if` and loops, and the joins of their branches and iterations.
+
 :::readable MojoGrimoire.Check.checkCond MojoGrimoire.Check.checkStmt MojoGrimoire.Check.checkScope MojoGrimoire.Check.checkBlock (fingerprint := "8518700597615512863")
 *Rule: blocks.* A statement that holds no block is checked by the rule
 of statements, and a condition needs a $`\mathsf{Bool}`: inference
 makes one of an $`\mathsf{Int}` or a list its test $`\mathsf{truth}\ c`
-(`MojoGrimoire.Parse.inferCond`, #187). That test is `typeMismatch`, as
-before #187, in a program that holds a constant test that makes code
-dead (`rejectFolded`, #346).
+(`MojoGrimoire.Parse.inferCond`). That test is `typeMismatch` in a
+program that holds a constant test that makes code dead
+(`rejectFolded`).
 
 * `if` needs a $`\mathsf{Bool}` condition and joins its branches, each a
   scope of its own; `while` needs a $`\mathsf{Bool}` condition and a
   body that keeps what was initialized before the condition, since the
   condition runs again: a part that the condition moves out must be
-  assigned again by the body (#272). When the body can reach its end,
+  assigned again by the body. When the body can reach its end,
   the next iteration starts from the state before the loop with $`M`,
   $`H`, $`T`, $`P` and the invalidated references joined with those the
   body leaves; when that adds anything, the condition and the body are

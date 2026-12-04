@@ -15,9 +15,9 @@ Each scalar frame satisfies its own initialization facts. A block which returns 
 :::
 
 :::readable MojoGrimoire.Soundness.scalarBranchEffects (fingerprint := "13611209919810158106")
-Whichever branch the Boolean condition selects, its final frame satisfies the checker's join. The joined state records the possible assignments from either branch.
+Whichever branch the Boolean condition selects, its final frame satisfies the join of the two branches. The joined state records the possible assignments from either branch.
 :::
 
 :::readable MojoGrimoire.Soundness.scalarLoopOnce MojoGrimoire.Soundness.scalarLoopTwice (fingerprint := "10585950166644082717")
-If the first loop check leaves its incoming head unchanged, that head supports every later iteration. If the checker visits the body again, the second execution proof starts from the joined head and reestablishes it. Both cases preserve the outer scope at every fuel and available stack depth and give the assignment effects recorded at loop exit.
+If the first validation of the loop leaves its incoming head unchanged, that head supports every later iteration. If validation visits the body again, the second execution starts from the joined head and reestablishes it. Both cases preserve the outer scope at every fuel and available stack depth and give the assignment effects recorded at loop exit.
 :::
