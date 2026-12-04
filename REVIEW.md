@@ -24,4 +24,5 @@ decide what it means for the model to agree with the compiler.
 - `lean/MojoGrimoireTest/AxiomsGuard.lean` (the guard tests that pin what the axiom check excuses)
 - `lean/lakefile.lean` (build options and targets)
 - `.github/rulesets/` (the merge gate on main)
+- `.mergify.yml` (how the queue merges into main)
 - `.pre-commit-config.yaml` (every check the project runs)
