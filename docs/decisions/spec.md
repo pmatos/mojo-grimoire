@@ -119,9 +119,16 @@ it has its documentation.
 Every module of the language, that is, each module of `lean/MojoGrimoire`
 but those that only implement the model, has its section. The readable
 blocks of the module `MojoGrimoire.X.Y` are the Verso document
-`docs/spec/MojoSpec/X/Y.lean`, the module `MojoSpec.X.Y`, which
-`MojoSpec/ReadableDocs.lean` imports. `MojoSpec.lean` renders the section
-with `{includeReadable "." MojoGrimoire.X.Y "Title" MojoSpec.X.Y (level := 2)}`.
+`docs/spec/MojoSpec/X/Y.lean`, the module `MojoSpec.X.Y`. The chapter of
+its area, such as `MojoSpec/Validation.lean`, imports it and renders the
+section with
+`{includeReadable "." MojoGrimoire.X.Y "Title" MojoSpec.X.Y (level := 1)}`,
+in the order that the chapter is read. `MojoSpec.lean` includes only the
+chapters, so a PR that adds a section edits only the chapter of its area,
+and the root document stops growing. The human ruled on 2026-12-04 that
+each area has its own chapter with a hand-ordered list (#525). Rejected:
+lists generated from the module names, which would order the reading by
+file name.
 A module that declares nothing renders with `{includeLiterate}` and has no
 document.
 
