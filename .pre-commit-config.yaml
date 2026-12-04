@@ -138,6 +138,14 @@ repos:
         language: python
         pass_filenames: false
         files: ^scripts/((test_)?run_unittests|suite_summary)\.py$
+      # A proof reaches a function of the checker through lemmas beside it,
+      # never through a matcher that Lean generates and renumbers when the
+      # function changes (ADR-2026-12-04-1042).
+      - id: no-generated-matchers
+        name: No Lean source names a generated matcher (.match_N)
+        entry: '\.match_[0-9]+'
+        language: pygrep
+        files: ^lean/.*\.lean$
 
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0

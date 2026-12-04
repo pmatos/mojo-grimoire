@@ -135,7 +135,11 @@ what it does, one case at a time, next to the function
 (ADR-2026-12-04-1042). `MojoGrimoire/Check/StmtCases.lean` states them for
 `checkSimple`: a declaration, an assignment to a variable and a `print`.
 Only those lemmas unfold the function, and no source names a matcher that
-Lean generates, such as `checkSimple.match_5`. The rule binds new proofs
+Lean generates, such as `checkSimple.match_5`: the `no-generated-matchers`
+hook rejects `.match_` followed by digits in `lean/`. A proof that needs
+the outcome of a `matches` test uses a lemma stated in the test's module,
+such as `listLiteral_matches` in `Check/Binary.lean`, whose statement Lean
+elaborates to the same matcher. The rule binds new proofs
 and proofs that a PR changes anyway; older proofs move to lemmas over time
 (#527). The human ruled this on 2026-12-04, after #476 broke two proofs
 without changing what the checker does.

@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Binary operations: readable blocks" =>
 
-:::moduleDocs (fingerprint := "9648980484747230689")
+:::moduleDocs (fingerprint := "11910860034816322749")
 :::
 
 The checking of a binary operation, for `MojoGrimoire.Check.checkExprAs`,
@@ -178,4 +178,10 @@ $`\mathsf{Bool}`. Otherwise:
 * once both operands are checked, the operation is typed as
   `checkedBinaryTy` says, which checks the test of a struct operand on
   the right of `and` and `or`.
+:::
+
+:::readable MojoGrimoire.Check.listLiteral_matches MojoGrimoire.Check.listTy_matches (fingerprint := "987729345974770923")
+Only a list literal has the shape of one, and only a list type has the
+shape of a list type. The rules above test both shapes, and these results
+state the test's outcome for any other expression or type.
 :::

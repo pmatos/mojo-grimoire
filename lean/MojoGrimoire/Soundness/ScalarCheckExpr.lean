@@ -84,10 +84,10 @@ theorem ScalarCheck.binaryOperandReads {prog : Program} {s : Check.State} {op : 
   subst after
   obtain ⟨copy,hcopy⟩ := scalarCopiedValue ha prog
   -- The checker tests these two constructors before its list-only paths.
-  have ordinary : heldLeft.match_1 (fun _ => Bool) b (fun _ _ => true) (fun _ => false) = false := by
-    cases b <;> first | rfl | cases hb
-  have scalarTy : checkBinary.match_1 (fun _ => Bool) ta (fun _ => true) (fun _ => false) = false := by
-    rcases typed.scalar with ht | ht <;> rw [ht] <;> rfl
+  have ordinary := (listLiteral_matches (e := b)).mpr (by rintro t es rfl; cases hb)
+  have scalarTy := (listTy_matches (t := ta)).mpr (by
+    rintro u rfl
+    rcases typed.scalar with ht | ht <;> cases ht)
   simp only [ordinary, scalarTy, Bool.and_false, Bool.false_and, Bool.false_eq_true, ↓reduceIte,
     sameScalar prog op a b typed.scalar, copiedLate, Bool.false_or, pure_bind,
     hcopy, scalarReturnsRef hb, scalarRightParam op a b typed.scalar, leftConvention]
