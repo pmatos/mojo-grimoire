@@ -55,6 +55,7 @@ import MojoGrimoire.Check.Ref
 import MojoGrimoire.Check.Subscript
 import MojoGrimoire.Check.Exit
 import MojoGrimoire.Check.Stmt
+import MojoGrimoire.Check.StmtCases
 import MojoGrimoire.Check.Block
 import MojoGrimoire.Check.Resolve
 import MojoGrimoire.Check.Program

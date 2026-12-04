@@ -32,16 +32,16 @@ theorem checkedBranchStmt {prog sig s s' c yes no} (phase : s.phase = .flow) (li
     CheckedScalarStmt prog (.ifElse c yes no) s s' := by
   have get (t : Check.State) : (MonadState.get : CheckM State).run t = .ok (t,t) := rfl
   rw [checkStmt] at ok
-  obtain ⟨⟨⟩,s0,condition,rest⟩ := bind_ok ok
+  obtain ⟨⟨⟩,s0,condition,rest⟩ := run_bind_ok ok
   obtain ⟨same, typed⟩ := checkedScalarCond phase live locals.noTemps locals.owned cond () s0 condition
   subst s0
   rw [bindOk _ (get s)] at rest
-  obtain ⟨⟨⟩,left,hy,rest⟩ := bind_ok rest
+  obtain ⟨⟨⟩,left,hy,rest⟩ := run_bind_ok rest
   have one := thenStep s left phase live locals hy
   let start := {s with events := left.events}
   have restore : (restoreKeeping s).run left = .ok ((),start) := rfl
   rw [bindOk _ (get left), bindOk _ restore] at rest
-  obtain ⟨⟨⟩,right,hn,rest⟩ := bind_ok rest
+  obtain ⟨⟨⟩,right,hn,rest⟩ := run_bind_ok rest
   have two := elseStep start right phase live locals hn
   have liveL := one.live.trans live
   have liveR := two.live.trans live
@@ -106,7 +106,7 @@ theorem checkedBlockRun (body : List Stmt) {prog sig s s'} (phase : s.phase = .f
     let start := {s with changes := []}
     have clear : (modify (fun st : Check.State => {st with changes := []}) : CheckM Unit).run s = .ok ((),start) := rfl
     rw [checkBlock, bindOk _ clear] at ok
-    obtain ⟨⟨⟩,mid,one,tail⟩ := bind_ok ok
+    obtain ⟨⟨⟩,mid,one,tail⟩ := run_bind_ok ok
     have first := checkedStmtRun stmt (s := start) phase live locals hs ss one
     have last := checkedBlockRun rest (s := mid) (first.phase.trans phase) (first.live.trans live) first.vars hr sr tail
     exact ⟨RunsBlock.cons first.run last.run, first.writes.then_ last.writes, last.vars,
@@ -119,7 +119,7 @@ theorem checkedScopeRun (body : List Stmt) {prog sig s s'} (phase : s.phase = .f
     (ok : (checkScope prog sig body).run s = .ok ((),s')) : CheckedScalarScope prog body s s' := by
   have get : (MonadState.get : CheckM State).run s = .ok (s,s) := rfl
   rw [checkScope, bindOk _ get] at ok
-  obtain ⟨⟨⟩,mid,inside,exit⟩ := bind_ok ok
+  obtain ⟨⟨⟩,mid,inside,exit⟩ := run_bind_ok ok
   have block := checkedBlockRun body phase live locals scalar source inside
   obtain ⟨vars, live', phase'⟩ := checkedScopeExit s.vars.length exit
   refine ⟨?_, ?_, ?_, live'.trans block.live, phase'.trans block.phase⟩

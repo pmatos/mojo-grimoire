@@ -26,6 +26,7 @@ import MojoSpec.Check.Ref
 import MojoSpec.Check.Subscript
 import MojoSpec.Check.Exit
 import MojoSpec.Check.Stmt
+import MojoSpec.Check.StmtCases
 import MojoSpec.Check.Block
 import MojoSpec.Check.Resolve
 import MojoSpec.Check.Program

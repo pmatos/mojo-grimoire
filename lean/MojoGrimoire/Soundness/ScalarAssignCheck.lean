@@ -1,4 +1,5 @@
 import MojoGrimoire.Soundness.ScalarWriteEffect
+import MojoGrimoire.Check.StmtCases
 
 /-! A successful assignment to a scalar local checks its value, records a
 whole-place change, and replaces the same binding with a filled one. -/
@@ -125,9 +126,12 @@ theorem assignedSource {prog : Program} {sig : FunDecl} {s s' : Check.State} {x 
       scalarLayout old = scalarLayout new ∧ ScalarTyped s.vars e old.ty ∧
       initialized new.uninit [] = true ∧ initialized new.held [] = false ∧
       s' = {s with vars := setVar.go new s.vars, changes := s.changes ++ [(x,[])]} := by
-  unfold checkSimple at ok
-  simp only [scalarExprModes prog scalar false false (some (.var x)) false, rejectSetterOnly, valueSubscript, plainIndices, indicesOf_var, throughGetter,
-    pure_bind, Bool.not_true, Bool.and_false, Bool.false_eq_true, ↓reduceIte] at ok
+  have notList (es : List Expr) : e ≠ .list .unknown es := by
+    rintro rfl; cases scalar
+  have wrong : wrongIntLiteral e = none := by cases e <;> first | rfl | cases scalar
+  rw [checkSimple_assign_var prog sig x e notList wrong] at ok
+  simp only [scalarExprModes prog scalar false false (some (.var x)) false, rejectSetterOnly, valueSubscript, indicesOf_var, throughGetter,
+    pure_bind, Bool.false_eq_true, ↓reduceIte] at ok
   have get : (MonadState.get : CheckM State).run s = .ok (s,s) := rfl
   have marked : mark.run s = .ok (s.changes.length,s) := rfl
   have find : (findVar x).run s = .ok (s.vars.find? (·.name == x), s) := rfl
@@ -137,16 +141,7 @@ theorem assignedSource {prog : Program} {sig : FunDecl} {s s' : Check.State} {x 
         expect (← placeTy prog (.var x)) (← tryCatch (checkExprAs prog true e) fun _ => throw err)
       throw err
     expect (← placeTy prog (.var x)) t) = rhs at ok
-  have noList : checkInitValue.match_7 (fun _ => Bool) e (fun _ => true) (fun _ => false) = false := by
-    cases e <;> first | rfl | cases scalar
-  have wrong : wrongIntLiteral e = none := by cases e <;> first | rfl | cases scalar
-  have leftPlace (k : CheckM Unit) : checkSimple.match_5 (fun _ => CheckM Unit) e
-      (fun _ _ _ => k) (fun _ => k) = k := by
-    cases e <;> try rfl
-    rename_i op lhs right
-    cases lhs <;> rfl
-  simp only [noList, wrong, Option.isSome_none, Bool.or_false, Bool.false_eq_true, ↓reduceIte,
-    scalarConstructed scalar, pure_bind, leftPlace] at ok
+  simp only [scalarConstructed scalar, pure_bind] at ok
   have run := builtInPrefix x _ (prog := prog) ok
   rw [bindOk _ marked, bindOk _ get] at run
   clear ok
@@ -167,7 +162,7 @@ theorem assignedSource {prog : Program} {sig : FunDecl} {s s' : Check.State} {x 
       rw [bindOk _ (lookup_found found), owned]
       rfl
     rw [bindOk _ (typeOf_var found), bindOk _ mutableRun] at run
-    obtain ⟨⟨⟩,mid,rightOk,rest⟩ := bind_ok run
+    obtain ⟨⟨⟩,mid,rightOk,rest⟩ := run_bind_ok run
     rw [← rhsEq] at rightOk
     obtain ⟨midEq, typed⟩ := assignmentValue (prog := prog) found phase reachable locals scalar () mid rightOk
     subst mid
@@ -178,7 +173,7 @@ theorem assignedSource {prog : Program} {sig : FunDecl} {s s' : Check.State} {x 
     simp only [splitPlace] at rest
     rw [bindOk _ record, bindOk _ (lookup_found foundAgain)] at rest
     simp only [owned, splitPlace.indexed, Bool.false_or, Bool.false_eq_true, ↓reduceIte] at rest
-    obtain ⟨⟨⟩,last,ended,finish⟩ := bind_ok rest
+    obtain ⟨⟨⟩,last,ended,finish⟩ := run_bind_ok rest
     obtain ⟨lastEq, _⟩ := partEndReads prog changed old () last ended
     subst last
     have stateOf {new : VarState} (update : (setVar new).run changed = .ok ((),s')) :
