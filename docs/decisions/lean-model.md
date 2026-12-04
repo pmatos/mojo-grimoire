@@ -106,7 +106,13 @@ than Lean's three standard ones or a native-evaluation axiom that holds, on
 `unsafe` or `partial` code, and on `implemented_by` or `extern`
 (ADR-2026-11-15-1906). It also fails when a `.lean` file of `lean/`, outside
 hidden directories, is not imported by the check or lies outside the checked
-libraries.
+libraries, and when an imported module outside the checked roots was built
+in this package or comes from neither Lean's toolchain nor a dependency, so
+a library whose sources lie outside `lean/` is not skipped. A macro, an
+elaborator or a syntax for `#check_axioms` other than the check's own fails
+it, since Lean would try it first; `scripts/build-lean.sh` fails unless the
+check logged its success line, which catches a takeover that stops the check
+from running. The human ruled both on 2026-12-04 (#537).
 
 No file in git lists the modules of `MojoGrimoire`, `MojoGrimoireTest` or
 `MojoGrimoireGen`: each builds every module under its directory, by Lake's

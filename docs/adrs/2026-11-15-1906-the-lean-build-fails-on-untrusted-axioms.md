@@ -24,10 +24,16 @@ Tier: direction; area: lean-model
   shows that any other pair is rejected.
 
   It also fails when a `.lean` file of `lean/` outside hidden directories
-  is not imported or lies outside the checked roots, when no imported
-  module is under a root, and when any text follows it.
+  is not imported or lies outside the checked roots; when an imported
+  module outside those roots was built in this package, or by neither
+  Lean's toolchain nor a dependency; when no imported module is under a
+  root; when a macro, another elaborator or another syntax for
+  `#check_axioms` exists, since Lean could run it instead; and when any
+  text follows it. When it passes, it logs `#check_axioms passed: …`.
 - `scripts/build-lean.sh` builds with `lake build --wfail`, so any warning
-  fails the build, a `sorry` inside an `example` included.
+  fails the build, a `sorry` inside an `example` included. It also fails
+  unless `MojoGrimoireCheck.lean` logged that line, so a takeover that stops
+  the check from running fails too (the human, 2026-12-04, #537).
 - Code that must be `partial`, `unsafe` or `extern` stays out of `lean/`
   until this ADR is edited to allow it.
 
@@ -51,6 +57,9 @@ the constructor's index.
 - **A text search for `sorry` and `partial`.** It cannot see axioms used
   through other declarations, nor code that a macro writes.
 - **`#print axioms` for each theorem.** A missing line passes in silence.
+- **A fixed list of dependency roots, such as `Lean` and `Lake`.** A library
+  of this package whose module is named `Lake.X` would pass it; where the
+  module was built cannot be named away.
 - **A separate executable that loads the built modules.** It is a second
   Lake entry point to guard.
 - **Staying on Lean 4.35.0.** It stops every Lean update;
