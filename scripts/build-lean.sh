@@ -28,6 +28,10 @@ export GIT_CEILING_DIRECTORIES="$repo_root/lean/.lake/packages"
 # Lakefiles and elaboration run arbitrary code; keep CI tokens away from them.
 unset GH_TOKEN GITHUB_TOKEN
 
+# A module that Lake restores from its artifact cache replays no messages,
+# so the axiom check's success line below would be missing.
+export LAKE_ARTIFACT_CACHE=false
+
 if ! command -v elan >/dev/null && [[ -x "$HOME/.elan/bin/elan" ]]; then
     PATH="$HOME/.elan/bin:$PATH"
 fi

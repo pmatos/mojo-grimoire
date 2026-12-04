@@ -49,17 +49,27 @@ shows that a pair that differs from the shape is rejected.
 
 It also fails when a source file in `lean/` is not imported, or belongs to a
 library that is not checked, so that every module of `lean/` is checked; when
-an imported module is not under a checked root and was not built by Lean's
-toolchain or a dependency, so that a library whose sources lie outside
-`lean/` is not skipped in silence; when no module under a root was checked,
+a module of a library is under no checked root, so that a library whose
+sources lie outside `lean/` is not skipped in silence; when no module under a
+root was checked,
 so that a renamed library is not skipped in silence; and when any text
 follows it, since the check would not see a command there.
+
+The modules of the libraries are those that the modules imported by the
+running module import (`libraryModules`): `MojoGrimoireCheckImports` imports
+every module of every library. Lake builds a module of a library only when
+one of the library's globs matches the module or a root above it, so every
+module that the package builds has the first name of one of them. A package
+that the lakefile requires is a dependency and is not checked; review of the
+lakefile is the guard against a new one.
 
 Lean tries a command's macros before its elaborators, and the parser of
 higher priority wins, so any module could stop the check from running: a
 macro for `#check_axioms`, another elaborator for it, or another syntax that
 starts with it (#537). The check fails when it finds one of them
-(`takeovers`). A takeover that stops it from running is caught outside it:
+(`takeovers`). It does not see a syntax that starts with a syntax category
+rather than a keyword, since Lean files it under no token. A takeover that
+stops the check from running is caught outside it:
 the check logs a line that starts with `#check_axioms passed:` when it
 passes, and `scripts/build-lean.sh` fails unless that line comes from
 `MojoGrimoireCheck.lean`. Code written to print that line itself is not
@@ -222,9 +232,9 @@ def sourceModules (dir : System.FilePath) : IO (Array Name) := do
 it and of every imported module whose name starts with one of the roots `Rᵢ`
 or with the root of the running module, and fails with each one that is not
 trusted. It also fails when a module whose source is in the running module's
-library directory is not imported or not under a root, when another imported
-module was not built by the toolchain or a dependency, when no module under a
-root was checked, when another macro, elaborator or syntax could take the
+library directory is not imported or not under a root, when a module of a
+library that its imports list is under no root, when no module under a root
+was checked, when another macro, elaborator or syntax could take the
 command over, and when any text follows it. When it passes, it logs a line
 that starts with `#check_axioms passed:`. -/
 syntax (name := checkAxioms) "#check_axioms " ident+ : command
@@ -243,8 +253,16 @@ def takeovers (env : Environment) (self : Name) : List String :=
     [s!"{parsers.length} syntaxes start with #check_axioms"]
   macros ++ elabs ++ syntaxes
 
-/-- Whether the path `p` is under the directory `dir`. -/
-def isUnder (dir p : System.FilePath) : Bool := dir.components.isPrefixOf p.components
+/-- The modules that the modules imported by the running module import, other
+than `Init`, which every module imports unless it is a `prelude`. -/
+def libraryModules (env : Environment) : Array Name := Id.run do
+  let explicit (imps : Array Import) := imps.map (·.module) |>.filter (· != `Init)
+  let mut mods := #[]
+  for imp in explicit env.header.imports do
+    let some idx := env.getModuleIdx? imp | continue
+    let some data := env.header.moduleData[idx.toNat]? | continue
+    mods := mods ++ explicit data.imports
+  return mods
 
 @[command_elab checkAxioms]
 def elabCheckAxioms : CommandElab
@@ -256,21 +274,15 @@ def elabCheckAxioms : CommandElab
     let mut problems : Array String := (takeovers env decl_name%).toArray
     let mut checked : NameSet := {}
     let mut decls : Nat := 0
-    let dir := sourceDir ⟨← getFileName⟩ main
-    -- A module outside the roots must come from the toolchain or a
-    -- dependency; one that this package built is under a root.
-    let build ← IO.FS.realPath (dir / ".lake" / "build")
-    let deps ← [dir / ".lake" / "packages", ← getLibDir (← getBuildDir)].filterMapM
-      fun d => do if ← d.pathExists then some <$> IO.FS.realPath d else pure none
+    let isChecked (mod : Name) := roots.contains mod.getRoot || mod.getRoot == main.getRoot
+    let mut unchecked : NameSet := {}
+    for mod in libraryModules env do
+      unless isChecked mod || unchecked.contains mod.getRoot do
+        unchecked := unchecked.insert mod.getRoot
+        problems := problems.push s!"{mod} is in a library but under no checked root"
     for h : i in [0:env.header.moduleNames.size] do
       let mod := env.header.moduleNames[i]
-      unless roots.contains mod.getRoot || mod.getRoot == main.getRoot do
-        let olean ← IO.FS.realPath (← findOLean mod)
-        if isUnder build olean then
-          problems := problems.push s!"{mod} is built in {dir} but is under no checked root"
-        else unless deps.any (isUnder · olean) do
-          problems := problems.push s!"{mod} comes from {olean}, not the toolchain or a dependency"
-        continue
+      unless isChecked mod do continue
       checked := checked.insert mod.getRoot
       for n in env.header.moduleData[i]!.constNames do
         let some info := env.find? n | continue
@@ -285,6 +297,7 @@ def elabCheckAxioms : CommandElab
     for r in roots do
       unless checked.contains r do
         problems := problems.push s!"no module of {r} was checked"
+    let dir := sourceDir ⟨← getFileName⟩ main
     for mod in ← sourceModules dir do
       if mod == main then continue
       unless env.header.moduleNames.contains mod do

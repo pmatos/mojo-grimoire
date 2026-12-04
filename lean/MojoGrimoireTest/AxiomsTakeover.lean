@@ -52,8 +52,3 @@ run_cmd
 run_cmd
   findings (elabSource
     ["syntax (name := otherCheck) (priority := high) \"#check_axioms \" ident+ : command"])
-
--- A path is under a directory only when the directory's components start it.
-#guard MojoGrimoireTest.isUnder "/a/b" "/a/b/c.olean"
-#guard !MojoGrimoireTest.isUnder "/a/b" "/a/bc/d.olean"
-#guard !MojoGrimoireTest.isUnder "/a/b/c" "/a/b"
