@@ -1,0 +1,49 @@
+import VersoManual
+import MojoSpecSite.ReadableElab
+import MojoSpec.Parse.Lexer
+import MojoSpec.Core.Types
+import MojoSpec.Core.Syntax
+import MojoSpec.Core.Program
+import MojoSpec.Core.Source
+import MojoSpec.Core.Equality
+import MojoSpec.Parse.Parser
+import MojoSpec.Parse.Expr
+import MojoSpec.Parse.Stmt
+import MojoSpec.Parse.Subset
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+set_option pp.rawOnError true
+
+/-!
+The chapter on the syntax of programs. It imports and includes the section
+of each module of its area, in reading order, so that a new section changes
+only this chapter (#525).
+-/
+
+#doc (Manual) "Structure" =>
+
+A program is a sequence of declarations of functions and structs. This
+chapter gives its lexical structure, its abstract syntax, and the concrete
+syntax in which a program is written.
+
+{includeReadable "." MojoGrimoire.Parse.Lexer "Lexical structure" MojoSpec.Parse.Lexer (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.Types "Names, types, conventions and operators" MojoSpec.Core.Types (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.Syntax "Places, expressions and statements" MojoSpec.Core.Syntax (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.Program "Functions, structs and programs" MojoSpec.Core.Program (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.Source "Source syntax and explicit ownership" MojoSpec.Core.Source (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.Equality "Equality of terms" MojoSpec.Core.Equality (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.Parser "Names, keywords and types" MojoSpec.Parse.Parser (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.Expr "The syntax of expressions" MojoSpec.Parse.Expr (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.Stmt "The syntax of statements and declarations" MojoSpec.Parse.Stmt (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.Subset "What the subset leaves out" MojoSpec.Parse.Subset (level := 1)}

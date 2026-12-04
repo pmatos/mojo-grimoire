@@ -1,0 +1,47 @@
+import VersoManual
+import MojoSpecSite.ReadableElab
+import MojoSpec.Elab.Live
+import MojoSpec.Elab.Origins
+import MojoSpec.Elab.Temps
+import MojoSpec.Elab.Late
+import MojoSpec.Elab.Operands
+import MojoSpec.Elab.Operations
+import MojoSpec.Elab.Elaborate
+import MojoSpec.Elab.Strip
+import MojoSpec.Elab.Source
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+set_option pp.rawOnError true
+
+/-!
+The chapter on the destruction of values. It imports and includes the
+section of each module of its area, in reading order, so that a new section
+changes only this chapter (#525).
+-/
+
+#doc (Manual) "Destruction of values" =>
+
+Mojo destroys each value as soon as possible, right after its last use.
+This chapter says where that is. It makes each point of destruction
+explicit as a `drop` of the value, so that execution destroys only what a
+`drop` names and what remains when a function returns.
+
+{includeReadable "." MojoGrimoire.Elab.Live "Uses, moves and liveness" MojoSpec.Elab.Live (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.Origins "The origins of references" MojoSpec.Elab.Origins (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.Temps "Temporaries of returned references" MojoSpec.Elab.Temps (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.Late "Subscripts read late" MojoSpec.Elab.Late (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.Operands "What an operation destroys" MojoSpec.Elab.Operands (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.Operations "Destruction in operations" MojoSpec.Elab.Operations (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.Elaborate "Points of destruction" MojoSpec.Elab.Elaborate (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.Strip "Destruction adds only drops" MojoSpec.Elab.Strip (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.Source "Making ownership explicit in source programs" MojoSpec.Elab.Source (level := 1)}
