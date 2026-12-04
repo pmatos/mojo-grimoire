@@ -69,6 +69,14 @@ if not any(e.get("level") == "info" and line.match(e.get("message", "")) for e i
     sys.exit("The axiom check in MojoGrimoireCheck.lean did not report that it passed (ADR-2026-11-15-1906)")
 PY
 
+# Lean code can add a declaration that the kernel never checked, for example
+# under `debug.skipKernelTC`, and the axiom check would accept a proof of
+# `False` made so (#545). leanchecker replays every declaration that the
+# check's module imports, Lean's own included, into a fresh kernel. Without
+# `--fresh` it replays each module on its own thread, and it crashed on two
+# of the libraries.
+lake env leanchecker --fresh MojoGrimoireCheck
+
 # In CI, the counts of the Lean checks go to the job summary
 # (ADR-2026-11-15-1903).
 if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then

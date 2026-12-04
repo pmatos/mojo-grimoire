@@ -24,6 +24,10 @@ Tier: direction; area: lean-model
   rule.
 - The lakefile is trusted configuration, which review guards (the human,
   2026-12-04, #537; #548 lists what a change to it can open).
+- `scripts/build-lean.sh` then runs `leanchecker --fresh` on the check's
+  module, which replays every declaration it imports into a fresh kernel,
+  so a declaration that the kernel never checked fails the build (the
+  human, 2026-12-04, #545).
 - Code that must be `partial`, `unsafe` or `extern` stays out of `lean/`
   until this ADR is edited to allow it.
 
