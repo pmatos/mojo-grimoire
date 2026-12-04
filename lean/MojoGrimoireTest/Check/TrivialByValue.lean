@@ -9,8 +9,9 @@ Tests of a `TrivialRegisterPassable` struct used by value, as an `Int` is
 passed `read` is a copy, so it never clashes with another argument. Each
 result is the pinned compiler's (nightly 1.3.0.dev2026111905);
 `tests/conformance/structs/trivial_*` and `tests/conformance/refs/trivial_*`
-hold such programs. A source that the checker accepts must also pass the
-explicit recheck of its elaboration, so each accepted program is rechecked.
+hold such programs. Each accepted program here is also rechecked through its
+elaboration (`checkElaborated`). That recheck still rejects a `ref` bound to
+a call whose by-value argument is destroyed before the call (#38).
 -/
 
 namespace MojoGrimoireTest.Check.TrivialByValue
