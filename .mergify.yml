@@ -1,5 +1,5 @@
 # Mergify lands PRs on main one at a time (ADR-2026-11-15-1900). It queues
-# every ready PR that the owner, pmatos, opened, merges main into it,
+# every PR that is not a draft and not Dependabot's, merges main into it,
 # waits for the required checks on that head, and squash-merges it.
 
 merge_queue:
@@ -22,4 +22,4 @@ queue_rules:
 merge_protections_settings:
   auto_merge_conditions:
     - -draft
-    - author = pmatos
+    - author != dependabot[bot]
