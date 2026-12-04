@@ -136,7 +136,9 @@ a place, the receiver of an in-place method that inference made is typed,
 its indices included. A subscript of a struct, which inference makes a
 call of its getter, has its index typed against the getter's parameter,
 as any subscript's index is, so that an unknown name or a type that does
-not fit in it comes before a use of a moved or uninitialized receiver. So does an implicit copy in the index, or of a place it passes to
+not fit in it comes before a use of a moved or uninitialized receiver. A
+call in the index that returns a reference is typed by reference there,
+with releases around it or not, so the value it points to is not copied. So does an implicit copy in the index, or of a place it passes to
 a `var` parameter, which Mojo reports after the types but before
 such a use. Errors of a later pass do not count there, nor an index with no type there, such as a literal of
 $`\mathsf{Int}`s of the wrong length, which the call reports later; validation's state is left as it was.
