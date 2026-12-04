@@ -45,6 +45,9 @@ Usage:
       entry, which must exist. A program with no expected result fails
       unless --allow-unrecorded is given; then the model must still read
       the program and run it without getting stuck.
+  scripts/conformance.py differ --mojo WRAPPER --seed S --count N [...]
+      Runs generated programs through the model and the compiler, and
+      shrinks every disagreement (scripts/conformance_differ.py).
 """
 
 from __future__ import annotations
@@ -378,6 +381,10 @@ def main(argv: list[str]) -> int:
         return check(argv[1:])
     if argv and argv[0] == "levels":
         return levels(argv[1:])
+    if argv and argv[0] == "differ":
+        from conformance_differ import differ
+
+        return differ(argv[1:], MODEL, ruled_bugs(), load_patterns(), compare, SUITE)
     print(__doc__, file=sys.stderr)
     return 2
 

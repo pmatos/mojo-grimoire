@@ -14,17 +14,26 @@ Tier: direction; area: spec
   place of each Lean declaration it shows a readable block: prose for a
   capable newcomer, with KaTeX math and grammar boxes. The Lean of the
   declarations, statements and proofs included, sits under the block in a
-  `<details>`, one click away. Every line of a module is on the page.
+  `<details>`, one click away. Every line of a module's declarations is on
+  the page.
 - Drift between a block and its Lean fails the build. A block names the
   declarations it explains and pins a fingerprint of their terms, and of
   each definition its prose restates. A document explains every declaration
-  of its module exactly once, and every module of `lean/MojoGrimoire` is in
-  the spec.
+  of its module exactly once, and every module of `lean/MojoGrimoire` that
+  defines part of the language is in the spec.
+- **The spec documents the language, not the software.** It specifies Mojo
+  as the model defines it, in chapters on structure, validation,
+  destruction, execution and soundness. It does not render the modules that
+  only implement the model, the Lean module docs, or the ADRs. It names the
+  Mojo compiler only in its appendix of divergences, which gives each known
+  difference with an example. The human ruled this on 2026-12-03.
 - **From the first module on.** No Lean module of the model merges without
   its spec section, formal and readable. CI builds the document on every PR,
   and every push to `main` publishes it to GitHub Pages.
 - The machinery is funk's spec site, ported: its readable blocks,
-  fingerprints, grammar boxes, ADR appendix and Pages workflow.
+  fingerprints, grammar boxes and Pages workflow. Funk's ADR appendix was
+  ported too, and removed on 2026-12-03 with the rest of what documents the
+  software rather than the language.
 
 The human asked on 2026-11-15 for funk's way of documenting the
 specification, prose with boxed Lean code, from the very beginning.
@@ -38,6 +47,16 @@ block, keeps them together. Starting with the first module avoids a backlog
 of undocumented Lean.
 
 ## Rejected alternatives
+
+- **A spec that follows the software.** Until 2026-12-03 the spec had one
+  part per component of the model: the checker, elaboration, the
+  interpreter, the parser and the driver, and its prose explained each rule
+  by what the compiler does. It read as documentation of the software. The
+  human asked on 2026-12-03 for a specification of the language instead,
+  with the compiler confined to an appendix of divergences.
+- **Rendering the software's documentation, in a second document or an
+  appendix.** The human chose on 2026-12-03 to leave it to the Lean doc
+  comments and `docs/adrs/`.
 
 - **Prose in `lean/`'s doc comments only.** `lean/` has no Verso dependency,
   so its doc comments cannot hold the checked directives, and doc comments
