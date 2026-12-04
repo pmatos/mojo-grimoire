@@ -69,6 +69,23 @@ if not any(e.get("level") == "info" and line.match(e.get("message", "")) for e i
     sys.exit("The axiom check in MojoGrimoireCheck.lean did not report that it passed (ADR-2026-11-15-1906)")
 PY
 
+# Lean code can add a declaration that the kernel never checked, for example
+# under `debug.skipKernelTC`, and the axiom check would accept a proof of
+# `False` made so (#545). leanchecker replays every safe declaration that the
+# check's module imports, Lean's own included, into a fresh kernel. Without
+# `--fresh` it replays each module on its own thread, and it crashed on two
+# of the libraries. The replay takes minutes, and the conformance hook runs
+# this script again after the lean-build hook, so a passing replay is
+# recorded with the hash of the check's module and its imports, and skipped
+# while that hash stays the same.
+trace_hash=$(python3 -I -c 'import json, sys; t = json.load(open(sys.argv[1])); print(t["depHash"], *t["outputs"]["o"])' .lake/build/lib/lean/MojoGrimoireCheck.trace)
+replayed=.lake/build/leanchecker-passed
+if [[ "$(cat "$replayed" 2>/dev/null)" != "$trace_hash" ]]; then
+    rm -f "$replayed"
+    lake env leanchecker --fresh MojoGrimoireCheck
+    echo "$trace_hash" > "$replayed"
+fi
+
 # In CI, the counts of the Lean checks go to the job summary
 # (ADR-2026-11-15-1903).
 if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
