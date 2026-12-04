@@ -281,7 +281,7 @@ def Declared.valid (prog : Program) (d : Declared) : Bool :=
     ps.all (fun p => p.conv != .deinit || d.owner.any (d.ty p.ty == .struct ·)) &&
     (d.decl.name == "__init__" || !ps.any fun p => p.conv == .out && p.name == "self") &&
     d.selfValid &&
-    (MojoGrimoire.Check.checkOrigin d.decl (Thunk.pure false) matches .ok _) &&
+    (MojoGrimoire.Check.checkOrigin prog d.decl (Thunk.pure false) matches .ok _) &&
     (d.owner.isNone || (MojoGrimoire.Check.operatorMisfit d.decl).isNone)
 
 /-- The struct of the program `prog` whose `__init__` the declaration `d`

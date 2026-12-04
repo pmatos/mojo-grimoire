@@ -20,8 +20,9 @@ and evaluates its index in order, but calls the getter only when it
 reads the operand (`MojoGrimoire.Check.lateGetter`), before it reads the
 operation's other operands, but after it copies the arguments of `var`
 parameters (`loadFirst`). The operand of a unary operator, and those of
-`and` and `or`, are read at once. An `Int` or a `Bool` passed to a `read`
-parameter is passed by value: Mojo copies it.
+`and` and `or`, are read at once. A value used by value (`byValueIn`), such
+as an `Int`, a `Bool` or a `TrivialRegisterPassable` struct, passed to a
+`read` parameter is passed by value: Mojo copies it.
 -/
 
 namespace MojoGrimoire.Interp
@@ -170,21 +171,21 @@ by the callee is copied when the pending arguments are loaded. -/
     if (lateCall prog a).isSome then return .copy (← operand a)
     return .copy (.ofResult (← copyResult a))
   | .read, .place p =>
-    if prm.ty.byValue then do pure (.load (← operand (.place p)))
+    if byValueIn prog prm.ty then do pure (.load (← operand (.place p)))
     else do pure (.arg (.place (← locate p)))
   | _, .place p => do pure (.arg (.place (← locate p)))
   | _, .list .int [e] => do
     let o ← operand e
-    pure (if passedByValue prm then .load o else .literal o none)
+    pure (if passedByValue prog prm then .load o else .literal o none)
   | _, .temp x (.list .int [e]) => do pure (.literal (← operand e) (some x))
   | _, a => match lateCall prog a with
     | some _ => do
       let o ← operand a
-      pure (if passedByValue prm then .load o else .temp o)
+      pure (if passedByValue prog prm then .load o else .temp o)
     | none => do match ← result a with
-      | .ref r => if passedByValue prm then pure (.load (.loc r)) else pure (.arg (.place r))
+      | .ref r => if passedByValue prog prm then pure (.load (.loc r)) else pure (.arg (.place r))
       | .value v =>
-        if passedByValue prm then pure (.arg (.value v))
+        if passedByValue prog prm then pure (.arg (.value v))
         else do pure (.arg (.temp (← alloc v)))
 
 /-- The variables a function starts with: its parameters bound to the

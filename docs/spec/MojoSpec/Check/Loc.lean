@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Located operands: readable blocks" =>
 
-:::moduleDocs (fingerprint := "9866164600392425299")
+:::moduleDocs (fingerprint := "5968113941037699390")
 :::
 
 Located operands: the expressions that name a location, which an argument
@@ -98,14 +98,15 @@ escaping reference. The name of the callee is what that error
 reports (`calleeOf`).
 :::
 
-:::readable MojoGrimoire.Check.overlaps MojoGrimoire.Check.PassedLoc MojoGrimoire.Check.mayChange MojoGrimoire.Check.passedPlace MojoGrimoire.Check.locationArgs MojoGrimoire.Check.checkExclusive MojoGrimoire.Check.checkExclusive.go (fingerprint := "4558202036878508938")
+:::readable MojoGrimoire.Check.overlaps MojoGrimoire.Check.PassedLoc MojoGrimoire.Check.mayChange MojoGrimoire.Check.passedPlace MojoGrimoire.Check.locationArgs MojoGrimoire.Check.checkExclusive MojoGrimoire.Check.checkExclusive.go (fingerprint := "3188730060704427863")
 *Rule: argument exclusivity.* Two places overlap when they have the same
 variable and one path is a prefix of the other. The arguments of a call
 that are passed as locations are the located operands whose parameters
-are `read`, `mut` or `ref`, and the receiver of a method unless its
-`self` is `var`, except a receiver $`q\,\hat{}` that a `var self`
-consumes, which counts as $`q` passed `mut`; an $`\mathsf{Int}` or a $`\mathsf{Bool}` passed `read`
-is copied instead. A call is rejected when a location passed `mut`, of
+are `read`, `mut` or `ref`, and the receiver of a method unless it is
+passed by value, to a `var self` or as a value used by value to a `read
+self`, except a receiver $`q\,\hat{}` that a `var self` consumes, which
+counts as $`q` passed `mut`; a value used by value (`byValueIn`), such as
+an $`\mathsf{Int}`, passed `read` is copied instead. A call is rejected when a location passed `mut`, of
 any type, overlaps another location of the same call. A reference, and a
 call that returns one, overlaps what its origins overlap: `n(first(xs),
 xs)` is rejected when `n` takes its second argument `mut`. So is a

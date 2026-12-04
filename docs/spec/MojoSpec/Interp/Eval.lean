@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Evaluation: readable blocks" =>
 
-:::moduleDocs (fingerprint := "8832463372256085030")
+:::moduleDocs (fingerprint := "9138715218130588896")
 :::
 
 The big-step evaluation of programs whose destruction is explicit.
@@ -35,7 +35,7 @@ A strict read or destruction requires an initialized value. Conditional
 cleanup of an owned slot, by a guarded drop, at return or on assignment,
 skips a completely empty slot. When values are destroyed is in `MojoGrimoire.Interp.Machine`.
 
-:::readable MojoGrimoire.Interp.destroy MojoGrimoire.Interp.runBody MojoGrimoire.Interp.destroyOwned MojoGrimoire.Interp.placeRef MojoGrimoire.Interp.evalExpr MojoGrimoire.Interp.evalResult MojoGrimoire.Interp.dropAll MojoGrimoire.Interp.evalOperand MojoGrimoire.Interp.loadOperand MojoGrimoire.Interp.loadGetter MojoGrimoire.Interp.loadArgs MojoGrimoire.Interp.loadArg MojoGrimoire.Interp.evalLogic MojoGrimoire.Interp.evalArgs MojoGrimoire.Interp.callFun MojoGrimoire.Interp.evalCall MojoGrimoire.Interp.evalListArg MojoGrimoire.Interp.evalRef MojoGrimoire.Interp.execStmt MojoGrimoire.Interp.evalReturn MojoGrimoire.Interp.execWhile MojoGrimoire.Interp.execBlock (fingerprint := "12093222281829974602")
+:::readable MojoGrimoire.Interp.destroy MojoGrimoire.Interp.runBody MojoGrimoire.Interp.destroyOwned MojoGrimoire.Interp.placeRef MojoGrimoire.Interp.evalExpr MojoGrimoire.Interp.evalResult MojoGrimoire.Interp.dropAll MojoGrimoire.Interp.evalOperand MojoGrimoire.Interp.loadOperand MojoGrimoire.Interp.loadGetter MojoGrimoire.Interp.loadArgs MojoGrimoire.Interp.loadArg MojoGrimoire.Interp.evalLogic MojoGrimoire.Interp.evalArgs MojoGrimoire.Interp.callFun MojoGrimoire.Interp.evalCall MojoGrimoire.Interp.evalListArg MojoGrimoire.Interp.evalRef MojoGrimoire.Interp.execStmt MojoGrimoire.Interp.evalReturn MojoGrimoire.Interp.execWhile MojoGrimoire.Interp.execBlock (fingerprint := "6995574377479195492")
 *Definition: evaluation.* Every function below takes fuel and spends one
 unit at each step; with none left, the run stops with `outOfFuel`.
 
@@ -116,8 +116,8 @@ unit at each step; with none left, the run stops with `outOfFuel`.
   arguments. A function's arguments are evaluated left to right by their
   parameters' conventions, and those passed by value are read when the
   call is made; the reference that a call returns is passed by reference
-  to a `read`, `mut` or `ref` parameter, except an $`\mathsf{Int}` or a
-  $`\mathsf{Bool}` passed `read`, which is read when the call is made, as
+  to a `read`, `mut` or `ref` parameter, except a value used by value,
+  such as an $`\mathsf{Int}`, passed `read`, which is read when the call is made, as
   it is for a `var` parameter, and a literal $`[e]_{\mathsf{Int}}` passed
   to any other parameter is $`e` passed by value, read when the call is
   made, into a temporary. A literal that supplies a returned reference
@@ -136,7 +136,8 @@ uses the same loading order and fills its hidden slot then. A subscript read lat
   $`i` is negative or past the last element, and
   `len` gives the length of a list or an array, 1 for an $`\mathsf{Int}`, and destroys its argument
   when that is neither a place nor a reference that a call returns. A
-  method gets its receiver by reference, or a copy for a `var self`; a
+  method gets its receiver by reference, or a copy for a `var self` and,
+  when it is used by value, for a `read self`; a
   `var self` on $`q\,\hat{}` takes the value of $`q`, leaving its blank
   behind once the arguments are read.
 - *References.* A `ref` binding, and the `return` of a function with an

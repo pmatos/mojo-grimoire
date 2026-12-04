@@ -112,14 +112,14 @@ where
   ok (e : Except CheckError Unit) : Bool := e matches .ok _
   /-- Rejects an origin that the compiler rejects as it resolves the
   signature, before it reports a `read` `Int` or `Bool` in an origin: one
-  that names no parameter, or a `mut` or `var` parameter of type `Int`,
-  `Bool` or `None`. -/
+  that names no parameter, or a `mut` or `var` parameter of a type used by
+  value (`byValueIn`). -/
   origin (fd : FunDecl) : Except CheckError Unit :=
     for o in fd.origin.getD [] do
       match fd.params.find? (·.name == o) with
       | none => throw (.invalidOrigin fd.name)
       | some prm =>
-        if prm.ty.byValue && (prm.conv == .mutable || prm.conv == .owned) then
+        if byValueIn prog prm.ty && (prm.conv == .mutable || prm.conv == .owned) then
           throw (.invalidOrigin fd.name)
 
 /-- Checks the body of the function `fd`: its parameters and result must
@@ -137,7 +137,7 @@ def checkBody (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage) (
     (folds : Bool := false) (owner : Option (Option Name) := none) :
     Except CheckError BodyResult := do
   checkSignature prog fd
-  checkOrigin fd (Thunk.mk fun _ => owner.any fun s => resolvesBefore prog (s, fd.name))
+  checkOrigin prog fd (Thunk.mk fun _ => owner.any fun s => resolvesBefore prog (s, fd.name))
   let start : State :=
     { vars := fd.params.reverse.map paramState, live := true, stale := [], changes := [], phase,
       stage, strictIndices := strict, folds }

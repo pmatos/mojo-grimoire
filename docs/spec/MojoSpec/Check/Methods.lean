@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Methods: readable blocks" =>
 
-:::moduleDocs (fingerprint := "8628193395826185755")
+:::moduleDocs (fingerprint := "15346784211837294611")
 :::
 
 The methods that operators and calls need, and the two errors found from
@@ -134,12 +134,13 @@ read. Any other number of arguments is `noMatchingInit` of $`?`, once
 they are typed.
 :::
 
-:::readable MojoGrimoire.Check.methodCall (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit) (fingerprint := "7321280866768619255")
+:::readable MojoGrimoire.Check.methodCall (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit) (fingerprint := "17178127564775228671")
 *Rule: a method call.* A call $`p.m(e^*)` of a method of signature
 $`\mathit{sig}`, once the indices of $`p` are checked, takes the method's
-receiver by its convention: $`p` is passed as a place, or, when $`p` is
-$`q\hat{}` and `self` is `var`, $`q` is consumed once the arguments are
-read. The arguments' own expressions come before any misfit, the
+receiver by its convention: $`p` is passed as a place, or by value to a
+`var self`, or to a `read self` when it is used by value (`byValueIn`),
+or, when $`p` is $`q\hat{}` and `self` is `var`, $`q` is consumed once
+the arguments are read. The arguments' own expressions come before any misfit, the
 receiver is passed before the arguments are matched, and the receiver
 and the location arguments must not alias a mutable one, which is
 checked last (`callOrder`). The receiver and the arguments are

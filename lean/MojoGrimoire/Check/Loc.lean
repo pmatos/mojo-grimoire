@@ -24,7 +24,8 @@ and so does a place's index in the checker's strict pass
 left out (#378).
 
 A `mut` argument may not alias another argument that is passed as a location,
-Mojo's argument exclusivity. An `Int` or a `Bool` passed to a `read`
+Mojo's argument exclusivity. A value used by value (`byValueIn`), such as an
+`Int`, a `Bool` or a `TrivialRegisterPassable` struct, passed to a `read`
 parameter is not passed as a location: Mojo copies it. A `mut` argument of
 any type is.
 -/
@@ -228,7 +229,7 @@ reported by its first origin. -/
 def locationArgs (prog : Program) : List Param → List Expr → CheckM (List PassedLoc)
   | prm :: prms, a :: args => do
     let rest ← locationArgs prog prms args
-    if passedByValue prm then return rest
+    if passedByValue prog prm then return rest
     match a, ← locOf prog a with
     | .place p, some _ => pure ((← passedPlace prm.conv p) :: rest)
     | _, some (o :: os, m) =>

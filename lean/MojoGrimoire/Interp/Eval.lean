@@ -219,9 +219,10 @@ def evalLogic (prog : Program) (fuel : Nat) (env : Env) (isOr : Bool) (a b : Exp
 
 /-- The arguments `args` passed to the parameters `params`, before the
 places and returned references passed by value are read. A place passed
-to a `read`, `mut` or `ref` parameter is passed by reference, except an
-`Int` or a `Bool` passed `read`, and so is the reference that a call
-returns; anything else is passed by value. Each argument spends a unit of
+to a `read`, `mut` or `ref` parameter is passed by reference, except a
+value of a type used by value (`byValueIn`) passed `read`, and so is the
+reference that a call returns; anything else is passed by value. Each
+argument spends a unit of
 fuel and releases its level before the next. `acc` holds the prepared
 arguments in reverse order. -/
 def evalArgs (prog : Program) (fuel : Nat) (env : Env) (prms : List Param)
@@ -314,7 +315,7 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
         let some fd := (findStruct prog s).bind (findMethod · m) | stuck s!"unknown method {m}"
         let some self := fd.params.head? | stuck "a method with no self"
         let rest ← evalArgs prog n env fd.params.tail args
-        let recv ← if self.conv == .owned then do pure (Arg.value (← readRef r))
+        let recv ← if passedByValue prog self then do pure (Arg.value (← readRef r))
           else pure (Arg.place r)
         let args ← loadArgs prog n env rest
         if (consumedReceiver self.conv p).isSome then let _ ← take r

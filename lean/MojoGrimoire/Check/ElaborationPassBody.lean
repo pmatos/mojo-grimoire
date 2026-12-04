@@ -69,7 +69,7 @@ def NormalExit (p : Program) (fd : FunDecl) (s : State) : Prop :=
 theorem normal_verdict (p : Program) (fd : FunDecl) (mode : Bool) (ph : Phase) (stage : Stage) (folds : Bool) (owner : Option (Option Name))
     (normal : checkSignature p fd = .ok () → NormalExit p fd (initial fd mode ph stage folds)) :
   checkBody p mode ph stage fd folds owner = (do checkSignature p fd
-                                                 checkOrigin fd (Thunk.mk fun _ => owner.any (fun o => resolvesBefore p (o,fd.name)))
+                                                 checkOrigin p fd (Thunk.mk fun _ => owner.any (fun o => resolvesBefore p (o,fd.name)))
                                                  pure (if fd.result == .noneType then none else some (.missingReturn fd.name), [])) := by
   cases h : checkSignature p fd with
   | error err => simp only [checkBody,h,Bind.bind,Except.bind]

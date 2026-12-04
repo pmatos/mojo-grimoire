@@ -21,8 +21,9 @@ generated program. Outside the domain lie:
 - forms the parser never builds, such as `-` applied to an integer literal
   (the parser reads `-1` as the literal), an empty block, a string literal
   that holds `"` or a line break, a name that is a keyword, the type
-  `String`, or an order of declarations that does not number each kind in
-  the order of the text (`Program.order`).
+  `String`, an order of declarations that does not number each kind in
+  the order of the text (`Program.order`), or a `TrivialRegisterPassable`
+  struct that is not implicitly copyable.
 
 The printer puts parentheses only where the grammar needs them, by the
 precedence of `MojoGrimoire.Parse.expr`, loosest first: `or`, `and`, `not`,
@@ -235,6 +236,11 @@ def copyingText : Copying → String
   | .explicit => "(Copyable)"
   | .implicit => "(ImplicitlyCopyable)"
 
+/-- The conformances of the struct `sd`: `TrivialRegisterPassable` when it
+is so, which implies implicit copying, and otherwise its copying's. -/
+def conformanceText (sd : StructDecl) : String :=
+  if sd.registerPassable then "(TrivialRegisterPassable)" else copyingText sd.copying
+
 /-- The lines of a member of the struct `sd`. Its `__init__` comes after
 the ones it replaces, so that the parser keeps it, and its `__deinit__`
 takes `deinit self`. -/
@@ -252,7 +258,7 @@ def memberLines (sd : StructDecl) : Member → List String
 with no members holds `pass`. -/
 def structLines (sd : StructDecl) (ms : List Member) : List String :=
   let header := (if sd.fieldwiseInit then ["@fieldwise_init"] else []) ++
-    ["struct " ++ sd.name ++ copyingText sd.copying ++ ":"]
+    ["struct " ++ sd.name ++ conformanceText sd ++ ":"]
   let body := ms.flatMap (memberLines sd)
   header ++ (if body.isEmpty then line 1 "pass" else body)
 
