@@ -66,9 +66,41 @@ shows that a pair that differs from the shape is rejected.
 
 It also fails when a source file in `lean/` is not imported, or belongs to a
 library that is not checked, so that every module of `lean/` is checked; when
-a root has no declaration, so that a renamed library is not skipped in
-silence; and when any text follows it, since the check would not see a
-command there.
+an imported module is under neither a checked root nor the root of a
+dependency (`dependencyRoots`), or a module of a library is under no checked
+root, so that a library or an executable whose sources lie outside `lean/` is
+not skipped in silence; when no module under a root was checked, so that a
+renamed library is not skipped in silence; and when any text follows it,
+since the check would not see a command there.
+
+The modules of the libraries are those that the modules imported by the
+running module import (`libraryModules`): `MojoGrimoireCheckImports`, a
+`prelude`, imports every module of every library but the check's module and
+itself, and Lake fails to write it when an executable's root is not a
+library's module, or is built from another file than that module's. That
+catches a module of the package named after a dependency, such as
+`Plausible.X`. A package that the lakefile requires is a dependency only
+once its root joins `dependencyRoots`, which review of the lakefile guards.
+
+Lean tries a command's macros before its elaborators, and the parser of
+higher priority wins, so any module could stop the check from running: a
+macro for `#check_axioms`, another elaborator for it, or another syntax that
+starts with it (#537). The check fails when it finds one of them
+(`takeovers`). It does not see a syntax that starts with a syntax category
+rather than a keyword, since Lean files it under no token. A takeover that
+stops the check from running is caught outside it:
+the check logs a line that starts with `#check_axioms passed:` when it
+passes, and `scripts/build-lean.sh` fails unless that line is in the log
+that Lake keeps for `MojoGrimoireCheck` alone, so a message that another
+module logs does not count. Code written to log that line while
+`MojoGrimoireCheck.lean` is checked is not caught; review is the guard
+against it, as against any other code that runs during the build.
+
+The lakefile is trusted configuration, which review guards: the check
+defends against Lean source, not against a change to `lakefile.lean`
+(the human, 2026-12-04, #537). #548 lists the routes that a lakefile change
+opens, such as a new `require`, a moved build directory or native code
+linked into the executable.
 
 The bans on `unsafe`, `partial`, `implemented_by`, `extern`, `init`, a
 hand-written `_unsafe_rec`, the state primitives and private library code
@@ -156,8 +188,10 @@ def tokenEscape (c : Name) : Bool :=
   [``runST, ``runEST, ``Void, ``Void.mk, ``ST.Out.mk, ``EST.Out.ok,
     ``EST.Out.error].contains c || (`ST.Prim).isPrefixOf c
 
-/-- The roots of Lean's own libraries and of the package's dependency. -/
-def libraryRoots : List Name := [`Init, `Std, `Lean, `Lake, `Plausible]
+/-- The roots of the dependencies' modules that the package imports: Lean's
+toolchain and Plausible (ADR-2026-11-15-1905). An import under another root
+of theirs, such as `Lake`, fails the check until the root is added here. -/
+def dependencyRoots : List Name := [`Init, `Std, `Lean, `Plausible]
 
 /-- Whether `c` is a private declaration of Lean's libraries or of a
 dependency that itself uses the state token or its primitives. Only
@@ -168,7 +202,7 @@ def privateEscape (env : Environment) (c : Name) : Bool := Id.run do
   let some idx := env.getModuleIdxFor? c | return false
   let some mod := env.header.moduleNames[idx.toNat]? | return false
   let some info := env.find? c | return false
-  return libraryRoots.contains mod.getRoot &&
+  return dependencyRoots.contains mod.getRoot &&
     info.getUsedConstantsAsSet.toList.any tokenEscape
 
 /-- Why the declaration `n` is not trusted, if it is not. -/
@@ -228,9 +262,39 @@ def sourceModules (dir : System.FilePath) : IO (Array Name) := do
 it and of every imported module whose name starts with one of the roots `Rᵢ`
 or with the root of the running module, and fails with each one that is not
 trusted. It also fails when a module whose source is in the running module's
-library directory is not imported or not under a root, when no imported
-module is under a root, and when any text follows it. -/
+library directory is not imported or not under a root, when an imported
+module is under neither a root, the running module's root nor a
+dependency's, when a module of a library that its imports list is under no
+root, when no module under a root was checked, when another macro, elaborator or syntax could take the
+command over, and when any text follows it. When it passes, it logs a line
+that starts with `#check_axioms passed:`. -/
 syntax (name := checkAxioms) "#check_axioms " ident+ : command
+
+/-- What could stop `#check_axioms` from running as written: a macro for it,
+an elaborator for it other than `self`, and a second syntax that starts with
+its keyword. -/
+def takeovers (env : Environment) (self : Name) : List String :=
+  let macros := (macroAttribute.getEntries env ``checkAxioms).map fun e =>
+    s!"{e.declName} is a macro for #check_axioms"
+  let elabs := (commandElabAttribute.getEntries env ``checkAxioms).filterMap fun e =>
+    if e.declName == self then none else some s!"{e.declName} elaborates #check_axioms"
+  let parsers := (Parser.parserExtension.getState env).categories.find? `command
+    |>.bind (·.tables.leadingTable.get? (.mkSimple "#check_axioms")) |>.getD []
+  let syntaxes := if parsers.length ≤ 1 then [] else
+    [s!"{parsers.length} syntaxes start with #check_axioms"]
+  macros ++ elabs ++ syntaxes
+
+/-- The modules that the modules imported by the running module import. The
+running module's own import of `Init`, which every module but a `prelude`
+has, is left out. -/
+def libraryModules (env : Environment) : Array Name := Id.run do
+  let mut mods := #[]
+  for imp in env.header.imports do
+    if imp.module == `Init then continue
+    let some idx := env.getModuleIdx? imp.module | continue
+    let some data := env.header.moduleData[idx.toNat]? | continue
+    mods := mods ++ data.imports.map (·.module)
+  return mods
 
 @[command_elab checkAxioms]
 def elabCheckAxioms : CommandElab
@@ -238,18 +302,31 @@ def elabCheckAxioms : CommandElab
     let env ← getEnv
     let main := env.mainModule
     let roots := roots.map (·.getId)
-    let mut problems : Array String := #[]
+    let mut problems : Array String := (takeovers env decl_name%).toArray
     let mut checked : NameSet := {}
+    let mut decls : Nat := 0
+    let isChecked (mod : Name) := roots.contains mod.getRoot || mod.getRoot == main.getRoot
+    let mut unchecked : NameSet := {}
+    for mod in libraryModules env do
+      unless isChecked mod || unchecked.contains mod.getRoot do
+        unchecked := unchecked.insert mod.getRoot
+        problems := problems.push s!"{mod} is in a library but under no checked root"
     for h : i in [0:env.header.moduleNames.size] do
       let mod := env.header.moduleNames[i]
-      unless roots.contains mod.getRoot || mod.getRoot == main.getRoot do continue
+      unless isChecked mod do
+        unless dependencyRoots.contains mod.getRoot || unchecked.contains mod.getRoot do
+          unchecked := unchecked.insert mod.getRoot
+          problems := problems.push s!"{mod} is under no checked root and no dependency's"
+        continue
       checked := checked.insert mod.getRoot
       for n in env.header.moduleData[i]!.constNames do
         let some info := env.find? n | continue
+        decls := decls + 1
         if let some why ← untrusted env n info then
           problems := problems.push s!"{n}, in {mod}, {why}"
     for (n, info) in env.constants.map₂.toList do
       checked := checked.insert main.getRoot
+      decls := decls + 1
       if let some why ← untrusted env n info then
         problems := problems.push s!"{n}, in {main}, {why}"
     for r in roots do
@@ -270,6 +347,7 @@ def elabCheckAxioms : CommandElab
     unless problems.isEmpty do
       throwError m!"#check_axioms found {problems.size} problems:\n" ++
         "\n".intercalate problems.toList
+    logInfo s!"#check_axioms passed: {decls} declarations under {checked.size} roots"
   | _ => throwUnsupportedSyntax
 
 end MojoGrimoireTest

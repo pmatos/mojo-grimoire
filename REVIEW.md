@@ -23,6 +23,8 @@ decide what it means for the model to agree with the compiler.
 - `lean/MojoGrimoireTest/Axioms.lean` (the axiom check)
 - `lean/MojoGrimoireTest/AxiomsGuard.lean` (the guard tests that pin what the axiom check excuses)
 - `lean/MojoGrimoireTest/AxiomsBans.lean` (the guard tests for the bans of #544)
+- `lean/MojoGrimoireTest/AxiomsTakeover.lean` (the guard tests that pin what could take the axiom check over)
+- `scripts/build-lean.sh` (builds `lean/` and requires the axiom check's success line)
 - `lean/lakefile.lean` (build options and targets)
 - `.github/rulesets/` (the merge gate on main)
 - `.mergify.yml` (how the queue merges into main)
