@@ -30,6 +30,9 @@ import MojoGrimoire.Soundness.CheckerReads
 import MojoGrimoire.Soundness.ScalarCheckOperand
 import MojoGrimoire.Soundness.ScalarUnaryCheck
 import MojoGrimoire.Soundness.Source
+import MojoGrimoire.Soundness.Execution
+import MojoGrimoire.Soundness.ScalarFrame
+import MojoGrimoire.Soundness.ScalarStore
 import MojoGrimoire
 import MojoGrimoireSuite
 import MojoGrimoireGen
