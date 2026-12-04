@@ -56,6 +56,25 @@ private def structSource : Option SourceProgram := do
   | .error _ => false
   | .ok ir => ir.core == (elaborateSource p).core && (checkElaborated ir).isOk
 
+-- An owned argument whose last use before a loop is a copy ends inside
+-- that copy, and the loop's assignment ends it again on each iteration. The
+-- explicit program passes the recheck (generated seed 488, #38).
+private def copyBeforeLoop : Option SourceProgram := do
+  let p ← (parseSubset ("\n".intercalate ["@fieldwise_init", "struct S0(Copyable):",
+    "    var f0: Int", "def f1(var p1: S0) -> Int:", "    var v5: S0 = p1.copy()",
+    "    while False:", "        p1 = S0(0)", "    return 0", "def main():",
+    "    _ = f1(S0(1))"])).toOption
+  SourceProgram.ofCore? p
+
+#guard copyBeforeLoop.any fun p =>
+  match checkSource p with
+  | .error _ => false
+  | .ok ir =>
+    (checkElaborated ir).isOk && ir.core.funs.any fun f =>
+      f.name == "f1" && match f.body with
+        | .decl "v5" _ (some (.withDrops _ [] [.var "p1"] [])) :: _ => true
+        | _ => false
+
 -- A bad ownership operation added to otherwise accepted explicit code is
 -- rejected by the flow tier.
 private def extraDrop : ElaboratedProgram :=
