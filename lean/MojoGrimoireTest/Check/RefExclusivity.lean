@@ -104,10 +104,18 @@ private def verdict (ls : List String) : Option (Name × CheckError) :=
 #guard verdict ["def h(ref xs: List[W]):", "    both(xs[0], xs[1])", "def main():",
     "    var xs: List[W] = [W(4), W(5)]", "    h(xs)"] matches some ("h", .argumentExclusivity _)
 
--- Two fields of one element are disjoint, an element of a list or an array
--- standing for every one: the compiler prints `drop 5`, `drop 5`, `3`.
+-- Two fields of one element are disjoint: the compiler prints `drop 5`,
+-- `drop 5`, `3`, `drop 3`, `drop 2`.
 #guard verdict ["def main():", "    var b = W(5)", "    var ps: List[P] = [P(W(1), W(2))]",
-    "    bump(b, ps[0].w, ps[1].k)", "    print(ps[0].w.n)"] == none
+    "    bump(b, ps[0].w, ps[0].k)", "    print(ps[0].w.n)"] == none
+
+-- An element passed `mut` beside its list by `read`, with a dying by-value
+-- argument, is rejected by the source check, not by the recheck. The
+-- compiler accepts it, but what the callee reads of the list then depends
+-- on how it is optimized; whether it is rejected awaits a ruling (#381).
+#guard verdict ["def grow(var a: W, mut w: W, xs: List[W]):", "    w.n += len(xs)",
+    "def main():", "    var a = W(3)", "    var xs: List[W] = [W(4)]",
+    "    grow(a, xs[0], xs)"] matches some ("main", .argumentExclusivity _)
 
 -- The same field of two elements may be the same location.
 #guard verdict ["def main():", "    var b = W(5)", "    var ps: List[P] = [P(W(1), W(2))]",

@@ -268,6 +268,26 @@ The compiler consumes a copy of the operand to test it, and prints `2`.
 The specification rejects the `deinit self` as `invalidConvention`
 ([#361](https://github.com/pmatos/mojo-grimoire/issues/361)).
 
+## A list element passed `mut` beside its list
+
+```
+def bump(mut w: W, xs: List[W]):    # W has a field n: Int
+    w.n += 10
+    print(xs[0].n)
+
+def main():
+    var xs: List[W] = [W(1), W(2)]
+    bump(xs[0], xs)
+    print(xs[0].n)
+```
+
+The compiler accepts the call, and prints `1` and `11`, or `11` and `11`
+at `-O0`: what the callee reads of the list depends on the optimization
+level. The specification rejects it as `argumentExclusivity`, as it does
+an array element beside its array. Whether the compiler has a bug here
+waits for a ruling
+([#557](https://github.com/pmatos/mojo-grimoire/issues/557)).
+
 ## The element of an `Int` passed `mut`
 
 ```

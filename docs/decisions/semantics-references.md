@@ -232,9 +232,12 @@ choices (#18):
 
   Every element of a list or an array counts as one location, so two
   elements may alias, as `a[0]` and `a[1]`; distinct fields of elements,
-  as `a[0].w` and `a[1].k`, do not. An element of a list passed `mut`, or
-  mutably to `ref`, does not clash with the list, or a place holding it,
-  passed immutably: the compiler borrows the element from the list, which
-  may be read meanwhile, as `bump(xs[0], xs)`. It still clashes with the
-  list passed mutably and with another element. An array element does
-  not have this exemption, as `bump(a[0], a)` is rejected.
+  as `a[0].w` and `a[1].k`, do not. An element of a list passed mutably
+  to `ref` does not clash with the list, or a place holding it, passed
+  immutably, as the compiler accepts `inspect(xs[0], xs)`; the callee may
+  change neither. It still clashes with the list passed mutably and with
+  another element, and an array element has no such exemption. The
+  compiler accepts an element passed `mut` beside its list passed
+  immutably too, but what the callee then reads of the list depends on
+  the optimization level. The model rejects it, as before, until the
+  ruling of #557.

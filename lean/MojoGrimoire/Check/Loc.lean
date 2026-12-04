@@ -27,8 +27,8 @@ A location passed `mut` or passed mutably to `ref` must be exclusive. This
 includes the receiver of a method. An `Int` or `Bool` passed to a `read`
 parameter is copied and does not participate in this check. Every element
 of a list or an array is one location, though its distinct fields are
-not, and an element of a list passed so does not clash with the list
-passed immutably, from which the compiler borrows it (#381).
+not, and an element of a list passed mutably to `ref` does not clash
+with the list passed immutably (#381).
 -/
 
 namespace MojoGrimoire.Check
@@ -306,16 +306,19 @@ are disjoint, as the compiler finds them (#381). -/
 def shapesOverlap (a b : Shape) : Bool := a.1 == b.1 && (a.2.isPrefixOf b.2 || b.2.isPrefixOf a.2)
 
 /-- Whether the place `a`, of shape `sa`, passed mutably, clashes with the
-place `b`, of shape `sb`, of a location passed immutably or not
-(`immut`): they may overlap (`shapesOverlap`, or `overlaps` when a shape
-is not known), unless `a` is reached through an element of a list that
-`b`, passed immutably, holds whole. The compiler then takes the element
-as borrowed from the list, which may be read meanwhile. -/
-def clashes (a : Place) (sa : Option Shape) (b : Place) (sb : Option Shape) (immut : Bool) : Bool :=
+place `b`, of shape `sb`: they may overlap (`shapesOverlap`, or
+`overlaps` when a shape is not known), unless `borrowed` holds, `a` being
+passed to `ref` and `b` immutably, and `a` is reached through an element
+of a list that `b` holds whole. The compiler accepts that call: the
+callee may not change the element through `ref`, nor the list. An element
+passed `mut` beside its list passed immutably is rejected: the compiler
+accepts it too, but what the callee then reads of the list depends on how
+the compiler optimizes it, a question of #381 for the human's ruling. -/
+def clashes (a : Place) (sa : Option Shape) (b : Place) (sb : Option Shape) (borrowed : Bool) : Bool :=
   let overlap := match sa, sb with
     | some x, some y => shapesOverlap x y
     | _, _ => overlaps a b
-  overlap && !(immut && match sa.bind listOf, sb with
+  overlap && !(borrowed && match sa.bind listOf, sb with
     | some l, some o => holds o l
     | _, _ => false)
 
@@ -329,7 +332,7 @@ where
     | [], _ => pure ()
     | l :: rest, seen => do
       let clash (o : PassedLoc) := l.located.any fun (a, sa) =>
-        o.located.any fun (b, sb) => clashes a sa b sb o.immutable
+        o.located.any fun (b, sb) => clashes a sa b sb (l.lent && o.immutable)
       if (l.conv == .mutable || l.lent) && (seen ++ rest).any clash then
         throw (CheckError.argumentExclusivity l.place)
       go rest (l :: seen)

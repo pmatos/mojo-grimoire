@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Located operands: readable blocks" =>
 
-:::moduleDocs (fingerprint := "18412380234222650135")
+:::moduleDocs (fingerprint := "10831935909209082639")
 :::
 
 Located operands: the expressions that name a location, which an argument
@@ -111,7 +111,7 @@ reached through $`p\,\hat{}`: a subscript of it passes it to
 receiver takes it as passed mutably.
 :::
 
-:::readable MojoGrimoire.Check.overlaps MojoGrimoire.Check.placeShape MojoGrimoire.Check.listOf MojoGrimoire.Check.holds MojoGrimoire.Check.PassedLoc MojoGrimoire.Check.PassedLoc.located MojoGrimoire.Check.PassedLoc.immutable MojoGrimoire.Check.possibleLocation MojoGrimoire.Check.passedPlace MojoGrimoire.Check.locationArgs MojoGrimoire.Check.shapesOverlap MojoGrimoire.Check.clashes MojoGrimoire.Check.checkExclusive MojoGrimoire.Check.checkExclusive.go (fingerprint := "8503858516599412296")
+:::readable MojoGrimoire.Check.overlaps MojoGrimoire.Check.placeShape MojoGrimoire.Check.listOf MojoGrimoire.Check.holds MojoGrimoire.Check.PassedLoc MojoGrimoire.Check.PassedLoc.located MojoGrimoire.Check.PassedLoc.immutable MojoGrimoire.Check.possibleLocation MojoGrimoire.Check.passedPlace MojoGrimoire.Check.locationArgs MojoGrimoire.Check.shapesOverlap MojoGrimoire.Check.clashes MojoGrimoire.Check.checkExclusive MojoGrimoire.Check.checkExclusive.go (fingerprint := "394840884905638848")
 *Rule: argument exclusivity.* Two places overlap when they have the same
 variable and one path is a prefix of the other, where every element of a
 list or an array is one step: `a[0]` and `a[1]` overlap, `a[0].w` and
@@ -132,12 +132,12 @@ passing a list mutably to `ref` and a reference to one of its elements
 by `read` in the same call violates exclusivity. A `ref` parameter can
 forward its caller's mutability through a local reference or a returned
 reference. A result returned through a `read` parameter is immutable,
-even when its argument is a mutable variable. A location passed `mut`,
-or mutably to `ref`, through an element of a list does not clash with a
-location passed immutably that holds the whole list: the list itself,
-or a struct or an array the list is in. Mojo borrows the element from
-the list, which may be read meanwhile, so `bump(xs[0], xs)` is accepted
-when `bump` takes its first argument `mut` and its second `read`. An
-element of an array has no such exemption. The diagnostic names the
+even when its argument is a mutable variable. A location passed mutably
+to `ref` through an element of a list does not clash with a location
+passed immutably that holds the whole list: the list itself, or a
+struct or an array the list is in. Neither may be changed during the
+call, so `inspect(xs[0], xs)` is accepted when `inspect` takes its first
+argument `ref` and its second `read`. An element passed `mut`, and an
+element of an array, have no such exemption. The diagnostic names the
 place passed, or the first origin of a call returning a reference.
 :::
