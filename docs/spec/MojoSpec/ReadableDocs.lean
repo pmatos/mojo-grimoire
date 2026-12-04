@@ -84,6 +84,9 @@ import MojoSpec.Soundness.ScalarCheckExpr
 import MojoSpec.Soundness.ScalarStmtExpr
 import MojoSpec.Soundness.ScalarDeclCheck
 import MojoSpec.Soundness.ScalarPrintCheck
+import MojoSpec.Soundness.CheckMain
+import MojoSpec.Soundness.ScalarEntry
+import MojoSpec.Soundness.RunMain
 import MojoSpec.Soundness.ScalarWrites
 import MojoSpec.Soundness.ScalarWritesJoin
 import MojoSpec.Soundness.ScalarLoopCheck
