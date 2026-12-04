@@ -21,7 +21,7 @@ Tier: direction; area: lean-model
   check (ADR-2026-11-15-1906). Each library builds every module under its
   directory. The executable `mojo-grimoire` has the root module
   `MojoGrimoireCli`, which is also declared as a library, so that the axiom
-  check can load it and Lake builds it first. The human approved that library on 2026-11-18
+  check can import it and Lake builds it first. The human approved that library on 2026-11-18
   (#100). `MojoGrimoireSuite` reads the programs of `tests/`, and
   `MojoGrimoireGen` holds the generators of programs (#493);
   `docs/decisions/lean-model.md` lists them all.

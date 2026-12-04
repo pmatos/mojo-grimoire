@@ -10,11 +10,12 @@ whose one dependency is Plausible at the tag `v4.36.0`
 (ADR-2026-11-15-1905). The human ruled Plausible in on 2026-11-26 (#294),
 for the generators of programs and the property tests. The model,
 `MojoGrimoire`, imports it nowhere, so the spec renders no part of it. It
-has six libraries and an executable:
+has seven libraries and an executable:
 
 - `MojoGrimoire`, the model;
 - `MojoGrimoireTest`, its tests;
-- `MojoGrimoireCheck`, which runs the axiom check;
+- `MojoGrimoireCheck`, which runs the axiom check, and
+  `MojoGrimoireCheckImports`, the module it imports, which Lake generates;
 - `MojoGrimoireSuite`, the checks that read the programs of `tests/` from
   the disk: today the printer's round trip (#499). It needs the input
   directory `suitePrograms`, the `.mojo` files under `tests/`, whose text
@@ -28,8 +29,8 @@ has six libraries and an executable:
   root;
 - the executable `mojo-grimoire`, whose root is the one module
   `MojoGrimoireCli` (#23). It holds only the top-level `main`, which calls
-  `MojoGrimoire.Driver.main`. It is outside `MojoGrimoire` because the spec
-  document imports that library and is an executable with its own `main`.
+  `MojoGrimoire.Driver.main`. It is outside `MojoGrimoire` because it is an
+  executable with its own `main`, which would clash with the spec's.
   The axiom check names `MojoGrimoireCli` as a root, so it is checked like
   the rest, and every build links the executable. Its first argument
   `generate` or `shrink` runs the generator's command instead
@@ -37,10 +38,10 @@ has six libraries and an executable:
   executable, since two top-level `main`s could not both be imported by the
   axiom check;
 - `MojoGrimoireCli`, the executable's root module declared as a library too
-  (#100). `MojoGrimoireTest` imports it for the axiom check, and Lake builds
-  an import first only when a library declares its module. Without this
-  target, building `MojoGrimoireTest` alone failed with "unknown module
-  prefix 'MojoGrimoireCli'". The human approved this target on 2026-11-18.
+  (#100). The axiom check imports it, and Lake builds an import first only
+  when a library declares its module. Without this target, the import
+  failed with "unknown module prefix 'MojoGrimoireCli'". The human approved
+  this target on 2026-11-18.
 
 ## The printer
 
@@ -104,15 +105,20 @@ The build fails on any warning, on a declaration that depends on an axiom other
 than Lean's three standard ones or a native-evaluation axiom that holds, on
 `unsafe` or `partial` code, and on `implemented_by` or `extern`
 (ADR-2026-11-15-1906). It also fails when a `.lean` file of `lean/` is not
-built or lies outside the checked libraries.
+imported by the check or lies outside the checked libraries.
 
-No file lists the modules. Each library builds every module under its
-directory, by Lake's globs, and the axiom check finds the source files on
-the disk and loads each compiled module itself. So a PR that adds a module
-adds only its file, and two such PRs never conflict over a list. The human
-ruled this on 2026-12-04 (#525). Rejected: a generated list of imports,
-checked by a hook, on which two PRs that add neighbouring modules still
-conflict.
+No file in git lists the modules of `lean/`. Each library builds every
+module under its directory, by Lake's globs. The target `checkImports`
+writes `.lake/gen/MojoGrimoireCheckImports.lean`, one import for each module
+of the libraries, and the axiom check imports it, so Lean checks every
+module in an ordinary import, with its attributes and extensions loaded. A
+PR that adds a module touches no Lean list; its spec section goes in the
+chapter of its area. The human ruled this on 2026-12-04 (#525). Rejected:
+an import list kept in git and checked by a hook, on which two PRs that add
+neighbouring modules still conflict. Also rejected, after review (#530):
+loading the compiled modules with `importModules` inside the check, which
+leaves extensions such as `@[csimp]` empty, so it accepted a swap proved by
+native evaluation, and took a stale compiled file for a built module.
 
 One exception, ruled by the human on 2026-11-27 (#343): Lean 4.36 generates,
 for every inductive type `T` except one of exactly one constructor,

@@ -160,9 +160,10 @@ commands until it succeeds. Start agents in another worktree with
   `T.ctorIdx._impl` in the exact shape Lean generates for a type with two or
   more constructors. Both declarations must pass every other check
   (ADR-2026-11-15-1906).
-- No file lists the modules: each library builds every module under its
-  directory, and the axiom check loads them all. A new module needs only
-  its file.
+- No Lean file lists the modules: each library builds every module under
+  its directory, and the axiom check imports a list that Lake generates. A
+  new module needs its file and its spec section, in the chapter of its
+  area.
 - Every module ships with its spec section in the same PR: a readable
   document under `docs/spec/MojoSpec/`, pinned to the Lean
   ([`docs/spec/README.md`](docs/spec/README.md), ADR-2026-11-15-2030). A
