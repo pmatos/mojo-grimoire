@@ -16,8 +16,18 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "17689819492523709059")
 :::
 
+What an operation of an explicit expression destroys, for
+`MojoGrimoire.Elab.Elaborate`. An operation uses directly the slots of the
+places among its operands, by value or by reference, and those that a call
+returning a reference points into; a subscript that Mojo reads late uses
+the places among its getter's arguments until its getter is called
+(`MojoGrimoire.Elab.Late`). Given the slots live once it is done, those it
+uses by value and nowhere later die once its operands are read, and those
+it uses by reference once it is done. A method call that takes `var self`
+on `q^` consumes `q`, so nothing destroys it.
+
 :::readable MojoGrimoire.Elab.Ctx MojoGrimoire.Elab.locOperand MojoGrimoire.Elab.directOf MojoGrimoire.Elab.opKeep MojoGrimoire.Elab.directArgs MojoGrimoire.Elab.placeUses MojoGrimoire.Elab.opDrops MojoGrimoire.Elab.splitPost MojoGrimoire.Elab.withDropsOf (fingerprint := "5325101184204466905")
-*Definition: what an operation destroys.* Inside a function, elaboration
+*Definition: what an operation destroys.* Inside a function, the destruction of values
 knows the program, the slots, the slots the function owns in the order they
 die, the types of the variables declared so far, and the slots of its
 parameters. An operation uses
@@ -28,22 +38,21 @@ a reference passed by reference points into, so that they outlive it:
 owned slots that such a call read by value points into, in the order of
 the owned slots, since Mojo reads the reference only once every operand
 is evaluated. A literal $`[e]_{\mathsf{Int}}` uses what $`e` uses, by
-value, since Mojo reads it as it reads $`e` (#103). When the literal
+value, since Mojo reads it as it reads $`e`. When the literal
 supplies a returned reference, its source lives until the call copies it,
 and the hidden slot holding that copy lives through the reference's last use.
 A subscript of a
 struct that Mojo reads late (`lateGetter`) whose getter returns a
 reference uses, as any call that returns one, what the reference points
 into; one whose getter returns a value uses nothing directly, since its
-getter, called once the operands are read, destroys what it last uses
-(#191). The places among a late getter's arguments live until its getter
+getter, called once the operands are read, destroys what it last uses. The places among a late getter's arguments live until its getter
 is called (`placeUses`). Its other operands
 are operations of their own. Given the slots live once it is done, the
 slots it uses by value and nowhere later die once its operands are read,
 in the order they are read; those it uses by reference and nowhere later
 die once it is done, in the order of the owned slots: the parameters
 among them before the temporaries that a call borrows, and the local
-variables after them (`splitPost`, #407). Its operands are
+variables after them (`splitPost`). Its operands are
 evaluated with those slots, and the ones it reads, live after them. An
 operation that destroys nothing is left unwrapped. An operand read once
 it is done keeps alive what a call's reference points into, and for a
