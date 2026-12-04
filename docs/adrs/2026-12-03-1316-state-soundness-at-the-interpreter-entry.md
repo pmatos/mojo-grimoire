@@ -13,7 +13,10 @@ uses the driver's default depth bound. The output printed before an error
 is unrestricted. Every `stuck` result is forbidden, whatever its message.
 
 `Soundness.SoundOn` states this proposition for a given fragment. Each
-fragment restricts the syntax. Gate G2 requires it for every accepted
+fragment restricts the syntax. `Soundness.SoundOnSource` states it for the
+source programs of a fragment, and `SourceSoundness` is the obligation for
+the whole language. `soundOnSource_iff` proves the source form equivalent
+to `SoundOn` of the source programs in the fragment. Gate G2 requires it for every accepted
 source program after one elaboration. The companion theorem checks the
 resulting elaborated code directly, including its inserted ownership
 operations. Both use the same source domain. Elaboration-only syntax

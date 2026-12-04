@@ -141,7 +141,8 @@ Mojo reads late reads those of its getter's arguments then, when it calls
 the getter (`lateGetter`, #191). -/
 def lateLocs (prog : Program) : Expr → CheckM (List Place)
   | .place p => pure [p]
-  | .call f args => if lateGetter prog f then lateLocsList prog args else locsOf prog (.call f args)
+  | e@(.call f args) | e@(.withDrops (.call f args) _ _ _) =>
+    if lateGetter prog f then lateLocsList prog args else locsOf prog e
   | e => locsOf prog e
 
 /-- The places that the operands `es` are read from late (`lateLocs`). -/
