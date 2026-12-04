@@ -21,9 +21,11 @@ package «mojo-grimoire» where
     ⟨`doc.verso.suggestions, false⟩
   ]
 
-/-- The model of Mojo. -/
+/-- The model of Mojo: every module under `MojoGrimoire/`, found by its
+path, so that no list names them (#525). -/
 @[default_target]
-lean_lib MojoGrimoire
+lean_lib MojoGrimoire where
+  globs := #[.submodules `MojoGrimoire]
 
 /-- The interpreter as a command: `mojo-grimoire FILE.mojo` runs a file, and
 `mojo-grimoire generate …` and `mojo-grimoire shrink …` run the generator
@@ -32,13 +34,15 @@ lean_lib MojoGrimoire
 lean_exe «mojo-grimoire» where
   root := `MojoGrimoireCli
 
-/-- The executable's root module as a library, so that `MojoGrimoireTest`
-can import it and Lake builds it first. -/
+/-- The executable's root module as a library, so that the axiom check can
+import it and Lake builds it first. -/
 lean_lib MojoGrimoireCli
 
-/-- The Lean tests: building them runs their checks. -/
+/-- The Lean tests, every module under `MojoGrimoireTest/`: building them
+runs their checks. -/
 @[default_target]
-lean_lib MojoGrimoireTest
+lean_lib MojoGrimoireTest where
+  globs := #[.submodules `MojoGrimoireTest]
 
 /-- The programs of the suite and the sweep, `../tests`, which
 `MojoGrimoireSuite` reads from the disk. Lake traces their text, so that
@@ -55,9 +59,11 @@ program changes. -/
 lean_lib MojoGrimoireSuite where
   needs := #[`@/suitePrograms]
 
-/-- The generators of Mojo programs (#493), on Plausible. -/
+/-- The generators of Mojo programs (#493), on Plausible: every module under
+`MojoGrimoireGen/`. -/
 @[default_target]
-lean_lib MojoGrimoireGen
+lean_lib MojoGrimoireGen where
+  globs := #[.submodules `MojoGrimoireGen]
 
 /-- The paths of the package's `.lean` files, outside hidden directories such
 as `.lake`, sorted, one per line. `#check_axioms` in `MojoGrimoireCheck` reads
@@ -74,6 +80,40 @@ target sourcePaths pkg : String := Job.async do
   let list := "\n".intercalate (paths.qsort (· < ·)).toList
   addPureTrace list "the paths of the Lean sources"
   return list
+
+/-- The source of `MojoGrimoireCheckImports`: one import line for each module
+that the other libraries build, from their globs (#525). The axiom check
+imports it, so it sees every module of every checked library, and Lake builds
+each one first. Its text is traced, so adding, removing or renaming a module
+reruns the check. The file is rewritten only when its text changes, since
+Lake also compares modification times. -/
+target checkImports pkg : System.FilePath := Job.async do
+  let own := [`MojoGrimoireCheck, `MojoGrimoireCheckImports]
+  let some gen := pkg.leanLibs.find? (·.name == `MojoGrimoireCheckImports)
+    |>.bind (·.rootModules[0]?)
+    | error "the library MojoGrimoireCheckImports has no root module"
+  let file := gen.leanFile
+  let mut mods : Array String := #[]
+  for lib in pkg.leanLibs do
+    unless own.contains lib.name do
+      for mod in ← lib.getModuleArray do
+        mods := mods.push mod.name.toString
+  let text := String.join ((mods.qsort (· < ·)).toList.map (s!"import {·}\n"))
+  createParentDirs file
+  let old ← if ← file.pathExists then some <$> IO.FS.readFile file else pure none
+  unless old == some text do
+    IO.FS.writeFile file text
+  addPureTrace text "the modules of the checked libraries"
+  return file
+
+/-- The module that `checkImports` writes. Lake runs that target before it
+reads the module's source only when it builds the module as an import, so
+it is built through `MojoGrimoireCheck` and is not a target of its own. The
+axiom check names it as a root, so a module under `.lake/gen` that some
+module imports is checked like the rest. -/
+lean_lib MojoGrimoireCheckImports where
+  srcDir := ".lake/gen"
+  needs := #[`@/checkImports]
 
 /-- The check that every declaration of `lean/` is trusted and every source
 file is imported (ADR-2026-11-15-1906). It is a library of its own so that
