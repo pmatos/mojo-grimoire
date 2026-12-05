@@ -97,6 +97,32 @@ repos:
         stages: [pre-commit]
         pass_filenames: false
         files: ^(lean/|tests/conformance/|docs/conformance/decision-log\.md$|scripts/(conformance(_compiler)?\.py|build-lean\.sh)$)
+      # Fails a change whose pinned statements differ from what the base's
+      # manifest allows, judged by the base's copy of the check
+      # (docs/decisions/lean-model-trust.md#pinned-statements).
+      - id: pinned-statements
+        name: Pinned statements match the manifest of the base
+        entry: scripts/check-pinned-statements.sh
+        language: unsupported_script
+        stages: [pre-commit]
+        pass_filenames: false
+        files: ^(lean/|docs/pinned-statements\.json$|scripts/(check-pinned-statements\.sh|check_pinned_statements\.py|pinned_statements\.lean|build-lean\.sh)$)
+      # Checks the model's proofs with every kernel that Lean bundles. Slow,
+      # so only the nightly workflow kernels.yml runs it, on main
+      # (docs/decisions/lean-model-trust.md#independent-kernels).
+      - id: kernels
+        name: Lean's bundled kernels accept the model's proofs
+        entry: scripts/check-kernels.sh
+        language: unsupported_script
+        stages: [manual]
+        pass_filenames: false
+        always_run: true
+      - id: pinned-statements-test
+        name: The pinned-statement check passes its tests
+        entry: python scripts/run_unittests.py pinned-statements-test scripts/test_check_pinned_statements.py
+        language: python
+        pass_filenames: false
+        files: ^scripts/((test_)?check_pinned_statements|run_unittests)\.py$
       - id: conformance-test
         name: The conformance runner passes its tests
         entry: python scripts/run_unittests.py conformance-test scripts/test_conformance.py
