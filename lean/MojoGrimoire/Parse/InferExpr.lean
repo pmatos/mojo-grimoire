@@ -93,12 +93,14 @@ is the place `transferred p`: Mojo warns that the transfer has no effect,
 and `p` stays usable (`borrowedOperand`, #84). One passed to a `var`
 parameter stays a transfer, which moves the value.
 
-Inference also gives `p^` its meaning when `p` is an `Int`, a `Bool` or
-`None` (#131).
-Mojo does not move such a value: it warns that the transfer has no effect,
-and uses the place `p`, which is what inference puts in its stead. That
-holds wherever `p` is, also an element of a list or an array, or a field of
-one, which keeps its value.
+Inference also gives `p^` its meaning when `p` is used by value
+(`byValueIn`): an `Int`, a `Bool`, `None` (#131) or a
+`TrivialRegisterPassable` struct (#217). Mojo does not move such a value:
+it warns that the transfer has no effect, and uses the place `p`, which is
+what inference puts in its stead. That holds wherever `p` is, also an
+element of a list or an array, or a field of one, which keeps its value,
+and before a field or a method, which then take `p` itself: a `var self`
+method copies it, and a `mut self` one changes it.
 -/
 
 namespace MojoGrimoire.Parse
@@ -157,7 +159,9 @@ def inferPlace (prog : Program) (env : TyEnv) : Place → Place × Option Ty
   | .index p i =>
     let (p', t) := inferPlace prog env p
     (.index p' (inferExpr prog env .int i).1, t.bind fun t => (indexedOf t).toOption)
-  | .transferred p => let (p', t) := inferPlace prog env p; (.transferred p', t)
+  | .transferred p =>
+    let (p', t) := inferPlace prog env p
+    if t.any (byValueIn prog) then (p', t) else (.transferred p', t)
   termination_by p => (sizeOf p, 0)
 
 /-- Infers inside the expression `e`, expected to have the type `exp`
@@ -177,7 +181,7 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
   | .place p => let (p', t) := inferPlace prog env p; (.place p', t)
   | .transfer p =>
     let (p', t) := inferPlace prog env p
-    if t.any Ty.byValue then (.place p', t) else (.transfer p', t)
+    if t.any (byValueIn prog) then (.place p', t) else (.transfer p', t)
   | .copy p =>
     let (p', t) := inferPlace prog env p
     match t.bind fun t => (fieldOf prog t "copy").toOption with

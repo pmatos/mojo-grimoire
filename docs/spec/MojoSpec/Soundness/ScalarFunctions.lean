@@ -7,13 +7,13 @@ open MojoSpecSite
 
 #doc (Manual) "Soundness for programs of scalar functions" =>
 
-:::moduleDocs (fingerprint := "8678370177450815287")
+:::moduleDocs (fingerprint := "3797399082965179302")
 :::
 
-Soundness extends from a single main to programs with any number of parameterless functions over Int and Bool, which may call each other, recursively too. Every function must pass validation.
+Soundness extends from a single main to programs with any number of parameterless functions over Int and Bool, which may call each other, recursively too, and may return an Int or a Bool. Every function must pass validation.
 
-:::readable MojoGrimoire.Soundness.scalarBodyRuns (fingerprint := "7103349127222867587")
-The body of every function of a valid program of scalar functions, run from no variables, is safe at some fuel when every function is safe to call with less fuel. It gives back nothing, and keeps every cell of its caller: its own locals live in new cells, and its final cleanup destroys only those.
+:::readable MojoGrimoire.Soundness.scalarBodyRuns (fingerprint := "7144646126668630274")
+The body of every function of a valid program of scalar functions, run from no variables, is safe at some fuel when every function is safe to call with less fuel. It gives back a value of the function's result type, and keeps every cell of its caller: its own locals live in new cells, and its final cleanup, or the cleanup of a `return`, destroys only those. A body whose end is reachable belongs to a function that returns `None`, since a valid program has no missing return, and reaching the end gives back `None`.
 :::
 
 :::readable MojoGrimoire.Soundness.scalarSafeCalls (fingerprint := "3458836349923332510")

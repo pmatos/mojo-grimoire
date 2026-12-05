@@ -6,7 +6,8 @@ Calling a function binds its parameters, runs its body, cleans up the
 locals the body leaves and then runs what dies once the call returns. A
 run calls `main` with no arguments, whatever other functions the program
 declares. Each step is safe when the one before it leaves a state that
-the next accepts.
+the next accepts. A `return` leaves the body with its value, skipping the
+cleanup at the end of the body.
 -/
 
 namespace MojoGrimoire.Soundness
@@ -28,24 +29,27 @@ theorem runCatch {α : Type} (x : EvalM α) (handler : Signal → EvalM α) (m :
 
 end MainCall
 
-/-- Running a body from the variables `env` with fuel `fuel` falls through
-into the cleanup of the locals it leaves, and gives back nothing. Both
-steps need hold only at the fuel that the body is given. -/
+/-- Running a body from the variables `env` with fuel `fuel` either falls
+through into the cleanup of the locals it leaves, and gives back nothing,
+or returns, and gives back what `ret` describes. Both steps need hold only
+at the fuel that the body is given. -/
 theorem runBody_of_block {prog : Program} {refs : Bool} {env : Env} {body : List Stmt}
-    {m : Machine} {post : Env → Array Value → Prop} {done : Array Value → Prop} (fuel : Nat)
-    (block : ∀ n, fuel = n + 1 → Executes (execBlock prog n refs env body) m post)
+    {m : Machine} {post : Env → Array Value → Prop} {done : Array Value → Prop}
+    {ret : Result → Array Value → Prop} (fuel : Nat)
+    (block : ∀ n, fuel = n + 1 → Executes (execBlock prog n refs env body) m post ret)
     (cleanup : ∀ n env' (s : Machine), fuel = n + 1 → post env' s.store →
       Executes (destroyOwned prog n env') s (fun _ store => done store)) :
-    Executes (runBody prog fuel refs env body) m (fun r store => r = .value .none ∧ done store) := by
+    Executes (runBody prog fuel refs env body) m
+      (fun r store => (r = .value .none ∧ done store) ∨ ret r store) := by
   cases fuel with
   | zero => exact Executes.out _ _
   | succ n =>
     have inner : Executes (do
         let env' ← execBlock prog n refs env body
         destroyOwned prog n env'
-        pure (Result.value .none)) m (fun r store => r = .value .none ∧ done store) :=
-      (block n rfl).bind fun env' s ok => (cleanup n env' s rfl ok).bind fun _ _ fin =>
-        Executes.pure ⟨rfl, fin⟩
+        pure (Result.value .none)) m (fun r store => (r = .value .none ∧ done store) ∨ ret r store) ret :=
+      (block n rfl).bind fun env' s ok => (cleanup n env' s rfl ok).noReturn.bind fun _ _ fin =>
+        Executes.pure (.inl ⟨rfl, fin⟩)
     have guarded := inner.nested 1
     intro d
     have actual := guarded d
@@ -55,13 +59,13 @@ theorem runBody_of_block {prog : Program} {refs : Bool} {env : Env} {body : List
       pure (Result.value .none))).run {m with depth := d} = r at actual
     obtain ⟨signal, after⟩ := r
     rw [runBody, runReadBind]
-    change ExecResult d _ ((tryCatch _ _ : EvalM Result).run {m with depth := d})
+    change ExecResult d _ _ ((tryCatch _ _ : EvalM Result).run {m with depth := d})
     rw [MainCall.runCatch, h]
     cases signal with
     | ok => exact actual
     | error e => cases e with
-      | returned => exact actual.elim
-      | error => exact actual
+      | returned r => exact ⟨rfl, .inr actual⟩
+      | error err => cases err <;> first | trivial | exact actual.elim
 
 /-- Calling `fd` with the arguments `args` is safe when binding them, running
 the body from the variables they give, and then running `fin` on what it

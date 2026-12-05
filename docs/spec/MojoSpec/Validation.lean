@@ -67,9 +67,15 @@ import MojoSpec.Check.ElaborationTypeRead
 import MojoSpec.Check.ElaborationTypeFields
 import MojoSpec.Check.ElaborationTypeOperations
 import MojoSpec.Check.ElaborationTypeAlias
+import MojoSpec.Check.ElaborationTypeLocs
 import MojoSpec.Check.ElaborationTypePreCall
 import MojoSpec.Check.ElaborationTypeBinary
 import MojoSpec.Check.ElaborationTypeElem
+import MojoSpec.Check.ElaborationSwapBase
+import MojoSpec.Check.ElaborationSwapCalls
+import MojoSpec.Check.ElaborationSwapOps
+import MojoSpec.Check.ElaborationSwapStep
+import MojoSpec.Check.ElaborationSwapExpr
 import MojoSpec.Check.ElaborationRootOperand
 import MojoSpec.Check.ElaborationCopyBlock
 import MojoSpec.Check.ElaborationTempEnd
@@ -227,11 +233,23 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.ElaborationTypeAlias "In-place destruction through a reference" MojoSpec.Check.ElaborationTypeAlias (level := 1)}
 
+{includeReadable "." MojoGrimoire.Check.ElaborationTypeLocs "Located operands in states of the same shape" MojoSpec.Check.ElaborationTypeLocs (level := 1)}
+
 {includeReadable "." MojoGrimoire.Check.ElaborationTypePreCall "Destructions before a call" MojoSpec.Check.ElaborationTypePreCall (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ElaborationTypeBinary "Destructions around binary operations" MojoSpec.Check.ElaborationTypeBinary (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ElaborationTypeElem "Places through an element of an Int" MojoSpec.Check.ElaborationTypeElem (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationSwapBase "Locating operands under the explicit form" MojoSpec.Check.ElaborationSwapBase (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationSwapCalls "Calls under the explicit form" MojoSpec.Check.ElaborationSwapCalls (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationSwapOps "Operators and literals under the explicit form" MojoSpec.Check.ElaborationSwapOps (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationSwapStep "The induction over the checks of expressions" MojoSpec.Check.ElaborationSwapStep (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationSwapExpr "Expressions under the explicit form" MojoSpec.Check.ElaborationSwapExpr (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ElaborationRootOperand "Last-use copies and unary operations" MojoSpec.Check.ElaborationRootOperand (level := 1)}
 

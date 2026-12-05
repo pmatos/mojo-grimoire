@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Assignments to scalar storage" =>
 
-:::moduleDocs (fingerprint := "17316349494486125965")
+:::moduleDocs (fingerprint := "10402131438872017933")
 :::
 
 An assignment replaces the contents of the root belonging to its target variable.
@@ -16,6 +16,6 @@ An assignment replaces the contents of the root belonging to its target variable
 Replacing the innermost binding of a name preserves the names in scope. Updating its root in the store changes only that cell. The new value must satisfy the binding’s type and initialization facts.
 :::
 
-:::readable MojoGrimoire.Soundness.inspectRoot MojoGrimoire.Soundness.writeRoot (fingerprint := "11565162870770189791")
+:::readable MojoGrimoire.Soundness.inspectRoot MojoGrimoire.Soundness.writeRoot (fingerprint := "228871997426430559")
 Inspection of an allocated root succeeds even when it contains a blank. Writing that root replaces the value at its index in the store.
 :::
