@@ -41,13 +41,19 @@ def listDropFree : List Expr → Bool
   | e :: es => exprDropFree e && listDropFree es
 end
 
+/-- The second wrapper around a wrapping `j` of an index `i` releases the
+hidden cells made inside the index, so the index holds one. -/
+def IndexHeld (i j : Expr) : Prop :=
+  ∀ e due, j = .withDrops (.withDrops e [] [] []) [] [] due → tempsIn i ≠ []
+
 mutual
 /-- The place `q` is the place `p` with releases in its indices. -/
 inductive WrapsPlace : Place → Place → Prop
   | var (x : Name) : WrapsPlace (.var x) (.var x)
   | field {p q : Place} (f : Name) : WrapsPlace p q → WrapsPlace (.field p f) (.field q f)
   | transferred {p q : Place} : WrapsPlace p q → WrapsPlace (.transferred p) (.transferred q)
-  | index {p q : Place} {i j : Expr} : WrapsPlace p q → WrapsInner i j → WrapsPlace (.index p i) (.index q j)
+  | index {p q : Place} {i j : Expr} : WrapsPlace p q → WrapsInner i j → IndexHeld i j →
+      WrapsPlace (.index p i) (.index q j)
 
 /-- The operand `e'` is `e` with releases, and possibly the releases `due`
 after it, in a second wrapper around it: an index, or the right operand
@@ -72,9 +78,11 @@ inductive Wraps : Expr → Expr → Prop
       WrapsPlace p q → WrapsList args args' →
       Wraps (.method p m args) (withDropsOf (.method q m args') pre early post)
   | unary {op : UnOp} {a a' : Expr} {pre early post : List Place} : Wraps a a' →
+      constInt (.unary op a) = none ∨ pre ++ early ++ post = [] →
       Wraps (.unary op a) (withDropsOf (.unary op a') pre early post)
   | arith {op : BinOp} {a a' b b' : Expr} {pre early post : List Place} :
       (op == .and || op == .or) = false → Wraps a a' → Wraps b b' →
+      constInt (.binary op a b) = none ∨ pre ++ early ++ post = [] →
       Wraps (.binary op a b) (withDropsOf (.binary op a' b') pre early post)
   | logic {op : BinOp} {a a' b b' : Expr} {pre post : List Place} :
       (op == .and || op == .or) = true → Wraps a a' → WrapsInner b b' →
@@ -91,6 +99,35 @@ inductive WrapsList : List Expr → List Expr → Prop
   | nil : WrapsList [] []
   | cons {e e' : Expr} {es es' : List Expr} : Wraps e e' → WrapsList es es' → WrapsList (e :: es) (e' :: es')
 end
+
+theorem fold_empty (ds : List (List Place × Bool)) (h : ∀ d ∈ ds, d.1 = []) :
+    ds.foldl (fun acc d => union acc d.1) [] = [] := by
+  induction ds with
+  | nil => rfl
+  | cons d ds ih =>
+    simp only [List.foldl_cons]
+    rw [h d (by simp)]
+    exact ih fun x m => h x (by simp [m])
+
+/-- An operation whose operands use no place directly releases nothing
+around it. -/
+theorem drops_empty (ctx : Ctx) (top : Bool) (keep : List Place) (f : Place → Bool) (after : List Place)
+    (ds : List (List Place × Bool)) (h : ∀ d ∈ ds, d.1 = []) :
+    (opDrops ctx.owned ds after).1 ++ (splitPost ctx (if top then diff (opDrops ctx.owned ds after).2.1 keep
+      else (opDrops ctx.owned ds after).2.1)).1 ++
+      (if top then (splitPost ctx (if top then diff (opDrops ctx.owned ds after).2.1 keep
+        else (opDrops ctx.owned ds after).2.1)).2.filter f
+        else (splitPost ctx (if top then diff (opDrops ctx.owned ds after).2.1 keep
+          else (opDrops ctx.owned ds after).2.1)).2) = [] := by
+  have byRef := fold_empty (ds.filter (!·.2)) fun d m => h d (List.mem_filter.mp m).1
+  have byVal := fold_empty (ds.filter (·.2)) fun d m => h d (List.mem_filter.mp m).1
+  simp only [opDrops,byRef,byVal]
+  cases top <;> simp [splitPost,diff]
+
+/-- A wrapping is never itself a second wrapper. -/
+theorem Wraps.held {e e' : Expr} (w : Wraps e e') (i : Expr) : IndexHeld i e' := by
+  intro x due h
+  cases w <;> (try unfold withDropsOf at h) <;> (try split at h) <;> simp at h
 
 mutual
 /-- An expression with no releases is a wrapping of itself. -/
@@ -112,11 +149,11 @@ theorem wraps_refl (e : Expr) (free : exprDropFree e = true) : Wraps e e := by
     exact Wraps.method (pre := []) (early := []) (post := []) (wrapsPlace_refl p free.1) (wrapsList_refl args free.2)
   | .unary op a =>
     exact Wraps.unary (pre := []) (early := []) (post := [])
-      (wraps_refl a (by simpa [exprDropFree] using free))
+      (wraps_refl a (by simpa [exprDropFree] using free)) (.inr rfl)
   | .binary op a b =>
     simp only [exprDropFree,Bool.and_eq_true] at free
     cases logic : (op == .and || op == .or)
-    · exact Wraps.arith (pre := []) (early := []) (post := []) logic (wraps_refl a free.1) (wraps_refl b free.2)
+    · exact Wraps.arith (pre := []) (early := []) (post := []) logic (wraps_refl a free.1) (wraps_refl b free.2) (.inr rfl)
     · exact Wraps.logic (pre := []) (post := []) logic (wraps_refl a free.1) (.plain (wraps_refl b free.2))
   | .list t es =>
     have inner := wrapsList_refl es (by simpa [exprDropFree] using free)
@@ -147,7 +184,7 @@ theorem wrapsPlace_refl (p : Place) (free : placeDropFree p = true) : WrapsPlace
   | .transferred q => exact .transferred (wrapsPlace_refl q (by simpa [placeDropFree] using free))
   | .index q i =>
     simp only [placeDropFree,Bool.and_eq_true] at free
-    exact .index (wrapsPlace_refl q free.1) (.plain (wraps_refl i free.2))
+    exact .index (wrapsPlace_refl q free.1) (.plain (wraps_refl i free.2)) ((wraps_refl i free.2).held i)
 termination_by structural p
 end
 
@@ -189,10 +226,29 @@ theorem elabExpr_wraps (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) 
       · split
         · exact elabLate_wraps ctx b _ _ free.2
         · exact elabExpr_wraps ctx false b _ free.2
+      · by_cases c : constInt (.binary op a b) = none
+        · exact .inl c
+        · right
+          have ha : constInt a ≠ none := fun n => c (by simp [constInt,n])
+          have hb : constInt b ≠ none := fun n => c (by cases op.arith <;> simp [constInt,n])
+          apply drops_empty
+          intro d m
+          cases a <;> simp [constInt] at ha <;> cases b <;> simp [constInt] at hb <;>
+            simp only [directArgs,lateValue,List.mem_cons,List.not_mem_nil,or_false] at m <;>
+            rcases m with rfl | rfl <;> simp [directOf,locOperand,locSlots]
   | .unary op a =>
     simp only [exprDropFree] at free
     simp only [elabExpr,Elaborated.opAt,Elaborated.op]
-    exact .unary (elabExpr_wraps ctx false a _ free)
+    refine .unary (elabExpr_wraps ctx false a _ free) ?_
+    by_cases c : constInt (.unary op a) = none
+    · exact .inl c
+    · right
+      have ha : constInt a ≠ none := fun n => c (by cases op <;> simp [constInt,n])
+      apply drops_empty
+      intro d m
+      cases a <;> simp [constInt] at ha <;>
+        simp only [directArgs,lateValue,List.mem_cons,List.not_mem_nil,or_false] at m <;>
+        subst m <;> simp [directOf,locOperand,locSlots]
   | .list t es =>
     simp only [exprDropFree] at free
     simp only [elabExpr]
@@ -276,9 +332,14 @@ theorem elabPlace_wraps (ctx : Ctx) (p : Place) (after : List Place) (defer : Bo
     simp only [elabPlace]
     split
     · exact .index (elabPlace_wraps ctx q _ false free.1) (.plain (elabExpr_wraps _ true i _ free.2))
+        ((elabExpr_wraps _ true i _ free.2).held i)
     · split
       · exact .index (elabPlace_wraps ctx q _ false free.1) (.plain (elabExpr_wraps _ true i _ free.2))
-      · exact .index (elabPlace_wraps ctx q _ false free.1) (.after _ (elabExpr_wraps _ true i _ free.2))
+          ((elabExpr_wraps _ true i _ free.2).held i)
+      · rename_i due
+        refine .index (elabPlace_wraps ctx q _ false free.1) (.after _ (elabExpr_wraps _ true i _ free.2))
+          fun _ _ _ none => due ?_
+        simp [none,diff]
 termination_by structural p
 end
 

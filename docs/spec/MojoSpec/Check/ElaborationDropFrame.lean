@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "The frame of the second-pass induction" =>
 
-:::moduleDocs (fingerprint := "9038330145172876071")
+:::moduleDocs (fingerprint := "15599574791807815451")
 :::
 
 The second pass of the explicit form wraps operations in releases and adds no binding. A source check of an expression runs in one state, and the check of a wrapping of it in another, which has the same shape, is quiet and outside instantiation, and can destroy every place that a wrapper releases. The wrapped check follows the source check when whatever the source gives, the wrapped one gives too, in a state of the same shape that keeps the bindings, the reachability, the phase and the setting of every check of the state it started from.
@@ -28,8 +28,8 @@ Two states of the same shape are so either way round, and stay so when each take
 *Definition: a start.* A state is a start of the check of a wrapping, against the state of the source check, when the two have the same shape, it is quiet and outside instantiation, and every place in a given list is destructible in it. A start carries over to any later pair of states of the same shape whose second keeps its frame, and to any part of the list.
 :::
 
-:::readable MojoGrimoire.Check.TypeCleanup.Follows MojoGrimoire.Check.TypeCleanup.Follows.bind MojoGrimoire.Check.TypeCleanup.Follows.pure MojoGrimoire.Check.TypeCleanup.Follows.keeps MojoGrimoire.Check.TypeCleanup.Follows.reads MojoGrimoire.Check.TypeCleanup.Follows.discard (fingerprint := "5522977747783502201")
-*Definition: following a check.* A check follows another from two states when, whenever the other succeeds from the first state, it succeeds from the second with a related value, in a state of the same shape as the other's that keeps the frame of the second. Following composes along a sequence of checks. Returning related values follows; so do two checks that each keep the shape of their own state and give the same value, and in particular two reads. Discarding the value keeps following.
+:::readable MojoGrimoire.Check.TypeCleanup.Follows MojoGrimoire.Check.TypeCleanup.Follows.bind MojoGrimoire.Check.TypeCleanup.Follows.pure MojoGrimoire.Check.TypeCleanup.Follows.keeps MojoGrimoire.Check.TypeCleanup.Follows.reads (fingerprint := "8477457706344424033")
+*Definition: following a check.* A check follows another from two states when, whenever the other succeeds from the first state, it succeeds from the second with a related value, in a state of the same shape as the other's that keeps the frame of the second. Following composes along a sequence of checks. Returning related values follows; so do two checks that each keep the shape of their own state and give the same value, and in particular two reads.
 :::
 
 :::readable MojoGrimoire.Check.TypeCleanup.Wraps.strip MojoGrimoire.Check.TypeCleanup.WrapsInner.strip MojoGrimoire.Check.TypeCleanup.WrapsList.strip MojoGrimoire.Check.TypeCleanup.WrapsPlace.strip (fingerprint := "6830834811902788956")
