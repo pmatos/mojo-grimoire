@@ -65,9 +65,6 @@ theorem cleanup_eq (p : Program) :
   · simp only [gettersHaveCleanup]
   · intro e es ih rest; simp only [gettersHaveCleanup, ih, rest]
 
-theorem getterHasCleanup_eq (p : Program) (e : Expr) :
-    getterHasCleanup (elabProgram p) e = getterHasCleanup p e := (cleanup_eq p).1 e
-
 theorem gettersHaveCleanup_eq (p : Program) (es : List Expr) :
     gettersHaveCleanup (elabProgram p) es = gettersHaveCleanup p es := (cleanup_eq p).2 es
 
@@ -126,9 +123,6 @@ theorem loads_eq (p : Program) :
        split <;> first | (exfalso; solve_by_elim) | simp_all [readCaptured_eq, readPlace_eq])
     | (rw [checkGetterLoads.eq_def, checkGetterLoads.eq_def]
        simp (disch := assumption) only [rank_eq, readBorrowingArgs_eq, *])
-
-theorem checkGetterLoad_eq (p : Program) (prm : Option Param) (e : Expr) :
-    checkGetterLoad (elabProgram p) prm e = checkGetterLoad p prm e := (loads_eq p).1 prm e
 
 theorem checkGetterLoads_eq (p : Program) (es : List Expr) (order : LoadOrder) :
     checkGetterLoads (elabProgram p) es order = checkGetterLoads p es order := (loads_eq p).2 es order

@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Executing a return" =>
 
-:::moduleDocs (fingerprint := "7810295779450237119")
+:::moduleDocs (fingerprint := "13758387099554740143")
 :::
 
 A `return` leaves the body with a value. Returning an owned local moves its value out and blanks its cell; any other value is computed. The owned locals are then destroyed, and only the cells of the body's variables change.
@@ -16,10 +16,10 @@ A `return` leaves the body with a value. Returning an owned local moves its valu
 Moving the value out of a complete scalar local gives that value, and changes only cells of the body's variables.
 :::
 
-:::readable MojoGrimoire.Soundness.evalScalarReturn (fingerprint := "15666631495417138419")
+:::readable MojoGrimoire.Soundness.evalScalarReturn (fingerprint := "9869479323863126241")
 The value of `return e`, for a scalar expression `e` of the type `t`, is a value of `t`. Computing it keeps the bindings of the body, which still name only cells of its own, and changes no other cell.
 :::
 
-:::readable MojoGrimoire.Soundness.RunsStmt.ret (fingerprint := "14378732491904755846")
+:::readable MojoGrimoire.Soundness.RunsStmt.ret (fingerprint := "1493461370383244532")
 A `return` gives back a value of the body's result type: the value of its expression, which has that type, or `None` for a bare `return`, which only a body whose result type is `None` contains. Control never reaches the end of a `return`.
 :::

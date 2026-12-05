@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Checking the arguments of print" =>
 
-:::moduleDocs (fingerprint := "4866117600924531972")
+:::moduleDocs (fingerprint := "17544309907461290428")
 :::
 
 Every argument to a valid scalar print statement has an integer or Boolean type.
@@ -16,10 +16,10 @@ Every argument to a valid scalar print statement has an integer or Boolean type.
 A successful check that a builtin name can be called leaves the state unchanged. Visiting scalar print arguments records the current change mark for each and preserves each typing result.
 :::
 
-:::readable MojoGrimoire.Soundness.ScalarStmtCheck.printLocs MojoGrimoire.Soundness.ScalarStmtCheck.printRecheck MojoGrimoire.Soundness.ScalarStmtCheck.printLiterals (fingerprint := "2550523155671111817")
+:::readable MojoGrimoire.Soundness.ScalarStmtCheck.printLocs MojoGrimoire.Soundness.ScalarStmtCheck.printRecheck MojoGrimoire.Soundness.ScalarStmtCheck.printLiterals (fingerprint := "12301959688299538666")
 Only whole-variable operands contribute delayed places to these scalar expressions. Checking those places at their marks preserves the state. Scalar operands carry neither deferred destruction nor literal storage to validate at load.
 :::
 
-:::readable MojoGrimoire.Soundness.checkedScalarPrint (fingerprint := "1381620982324016594")
+:::readable MojoGrimoire.Soundness.checkedScalarPrint (fingerprint := "12783001022735129821")
 If a print statement passes validation, in either phase of validation, whether or not it is reachable, each argument has a scalar type and the validation state is preserved. This holds for every number of arguments, including zero.
 :::
