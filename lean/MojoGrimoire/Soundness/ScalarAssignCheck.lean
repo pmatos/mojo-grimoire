@@ -66,24 +66,26 @@ theorem wholeHeld (us : List Path) : initialized (uninitialize us []) [] = false
   · simp [initialized]
 
 theorem assignmentValue {prog : Program} {s : Check.State} {e : Expr} {x : Name} {v : VarState}
-    (found : s.vars.find? (·.name == x) = some v) (mode : ScalarMode s) (locals : ScalarVars s.vars)
-    (scalar : scalarExpr e = true) :
+    (found : s.vars.find? (·.name == x) = some v) (mode : ScalarMode s)
+    (fragment : ScalarFunctions prog) (locals : ScalarVars s.vars) (scalar : scalarExpr e = true) :
     CheckReads (typedFirst (valueOwn prog e) <| copyLast do
       let t ← tryCatch (checkExpr prog e) fun err => do
         if err matches .implicitCopy _ && e matches .call .. | .method .. then
           expect (← placeTy prog (.var x)) (← tryCatch (checkExprAs prog true e) fun _ => throw err)
         throw err
-      expect (← placeTy prog (.var x)) t) s (fun _ => ScalarTypedAs (Strict s) s.vars e v.ty) := by
+      expect (← placeTy prog (.var x)) t) s (fun _ => ScalarTypedAs prog (Strict s) s.vars e v.ty) := by
   apply CheckReads.typedFirst
-  apply copyLastReads
-  apply CheckReads.bind (P := ScalarTypedAs (Strict s) s.vars e)
-  · apply CheckReads.catchAll (checkedScalarExpr mode locals.noTemps locals.owned scalar false)
+  apply CheckReads.copyLast
+  apply CheckReads.bind (P := ScalarTypedAs prog (Strict s) s.vars e)
+  · apply CheckReads.catchAll (checkedScalarExpr mode fragment locals.noTemps locals.owned scalar false)
     intro err
-    cases e <;> first | (solve | cases scalar) |
-      (simp only [Bool.and_false, Bool.false_eq_true, ↓reduceIte]; exact CheckReads.fail _)
+    cases e <;> first
+      | (solve | cases scalar)
+      | (simp only [Bool.and_false, Bool.false_eq_true, ↓reduceIte]; exact CheckReads.fail _)
+      | (repeat' first | exact CheckReads.fail _ | (apply CheckReads.afterAny; intro _ _) | split)
   · intro t typed val last ok
     rw [bindOk _ (typeOf_var found)] at ok
-    exact (expectScalar v.ty typed.scalar .call).weaken (fun _ same => same ▸ typed) val last ok
+    exact (expectScalar v.ty typed.valueTy .call).weaken (fun _ same => same ▸ typed) val last ok
 
 theorem builtInPrefix {prog : Program} {s s' : Check.State} (x : Name) (body : CheckM Unit)
     (ok : (if builtinName prog x then do
@@ -101,8 +103,12 @@ theorem builtInPrefix {prog : Program} {s s' : Check.State} (x : Name) (body : C
 theorem scalarConstructed {prog : Program} {p : Place} {e : Expr} (scalar : scalarExpr e = true) :
     checkConstructed prog p e = pure () := by
   cases e using scalarExpr.induct with
-  | case1 | case2 | case3 | case4 | case5 => rfl
-  | case6 => rw [scalarExpr] at scalar <;> (first | contradiction | assumption)
+  | case1 | case2 | case3 | case5 | case6 => rfl
+  | case4 f =>
+    have nil : ∀ ps, changedArgs prog ps [] = pure [] := fun ps => by cases ps <;> rfl
+    simp only [checkConstructed, nil, pure_bind, List.forIn_nil, ite_self]
+    split <;> (funext s; rfl)
+  | case7 => rw [scalarExpr] at scalar <;> (first | contradiction | assumption)
 
 theorem partEndReads (prog : Program) (s : Check.State) (v : VarState) :
     CheckReads (checkPartEnd prog v []) s (fun _ => True) := by
@@ -119,14 +125,15 @@ theorem partEndReads (prog : Program) (s : Check.State) (v : VarState) :
   exact gate _
 
 theorem assignedSource {prog : Program} {sig : FunDecl} {s s' : Check.State} {x : Name} {e : Expr}
-    (mode : ScalarMode s) (locals : ScalarVars s.vars) (scalar : scalarExpr e = true)
+    (mode : ScalarMode s) (fragment : ScalarFunctions prog) (locals : ScalarVars s.vars)
+    (scalar : scalarExpr e = true)
     (ok : (checkSimple prog sig (.assign (.var x) e)).run s = .ok ((),s')) :
     ∃ old new : VarState, s.vars.find? (·.name == x) = some old ∧ old.name = x ∧ new.name = x ∧
-      scalarLayout old = scalarLayout new ∧ ScalarTypedAs (Strict s) s.vars e old.ty ∧
+      scalarLayout old = scalarLayout new ∧ ScalarTypedAs prog (Strict s) s.vars e old.ty ∧
       initialized new.uninit [] = true ∧ initialized new.held [] = false ∧
       s' = {s with vars := setVar.go new s.vars, changes := s.changes ++ [(x,[])]} := by
   unfold checkSimple at ok
-  simp only [scalarExprModes prog scalar false false (some (.var x)) false, rejectSetterOnly, valueSubscript, plainIndices, indicesOf_var, throughGetter,
+  simp only [scalarExprModes fragment.1 scalar false false (some (.var x)) false, rejectSetterOnly, valueSubscript, plainIndices, indicesOf_var, throughGetter,
     pure_bind, Bool.not_true, Bool.and_false, Bool.false_eq_true, ↓reduceIte] at ok
   have get : (MonadState.get : CheckM State).run s = .ok (s,s) := rfl
   have marked : mark.run s = .ok (s.changes.length,s) := rfl
@@ -169,7 +176,7 @@ theorem assignedSource {prog : Program} {sig : FunDecl} {s s' : Check.State} {x 
     rw [bindOk _ (typeOf_var found), bindOk _ mutableRun] at run
     obtain ⟨⟨⟩,mid,rightOk,rest⟩ := bind_ok run
     rw [← rhsEq] at rightOk
-    obtain ⟨midEq, typed⟩ := assignmentValue (prog := prog) found mode locals scalar () mid rightOk
+    obtain ⟨midEq, typed⟩ := assignmentValue (prog := prog) found mode fragment locals scalar () mid rightOk
     subst mid
     let changed := {s with changes := s.changes ++ [(x,[])]}
     have record : (changePlace prog (.var x)).run s = .ok ((),changed) :=
@@ -197,14 +204,14 @@ end ScalarAssign
 validates ownership, writes exactly that variable, and preserves
 reachability, the phase and which checks are on. -/
 theorem checkedScalarAssign {prog : Program} {sig : FunDecl} {res : Ty} {s s' : Check.State}
-    {x : Name} {e : Expr} (mode : ScalarMode s) (locals : ScalarVars s.vars)
-    (scalar : scalarExpr e = true)
+    {x : Name} {e : Expr} (mode : ScalarMode s) (fragment : ScalarFunctions prog)
+    (locals : ScalarVars s.vars) (scalar : scalarExpr e = true)
     (ok : (checkSimple prog sig (.assign (.var x) e)).run s = .ok ((),s')) :
     (Strict s → RunsStmt prog res s.vars s'.vars true (.assign (.var x) e)) ∧
       ScalarChanges (· == x) s.vars s'.vars ∧
       s'.live = s.live ∧ s'.phase = s.phase ∧ s'.allChecks = s.allChecks := by
   obtain ⟨old, new, found, oldName, newName, layout, typed, full, held, state⟩ :=
-    ScalarAssign.assignedSource mode locals scalar ok
+    ScalarAssign.assignedSource mode fragment locals scalar ok
   have access : old.access = new.access := congrArg (fun q => q.2.2) layout
   have type : old.ty = new.ty := congrArg (fun q => q.2.1) layout
   have member := List.mem_of_find?_eq_some found

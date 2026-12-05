@@ -74,6 +74,18 @@ theorem rejectAfter {α : Type} (x : CheckM Unit) (err : CheckError) {s} {P : α
   | ok pair => cases pair; simp [hx, Except.bind] at h; contradiction
   | error e => simp [hx, Except.bind] at h
 
+/-- A check whose second step never succeeds, from any state, never
+succeeds, whatever its first step does. -/
+theorem afterAny {α β : Type} {x : CheckM α} {f : α → CheckM β} {s} {P : β → Prop}
+    (k : ∀ a st, CheckReads (f a) st (fun _ => False)) : CheckReads (x >>= f) s P := by
+  intro b s' ok
+  change (x s).bind _ = _ at ok
+  cases hx : x s with
+  | error err => simp [hx, Except.bind] at ok
+  | ok pair =>
+    obtain ⟨a, sa⟩ := pair
+    exact (k a sa b s' (by simpa [hx, Except.bind, StateT.run] using ok)).2.elim
+
 theorem rejectMisfit (misfit : Option CheckError) (x : CheckM Unit) (s : Check.State) :
     CheckReads (Check.rejectMisfit misfit x) s (fun _ => True) := by
   cases misfit with
@@ -96,5 +108,86 @@ theorem rejectFolded (s : Check.State) : CheckReads Check.rejectFolded s (fun _ 
   · exact fail _
   · exact pure _ trivial
 
+/-- The retry of `copyLast` after an implicit copy never succeeds: it reruns
+the check only to report what else it rejects, then fails. -/
+theorem copyLastRetry {α : Type} (x : CheckM α) (err : CheckError) (s : Check.State) :
+    CheckReads (do
+      unless err matches .implicitCopy _ do throw err
+      modify ({ · with copyChecks := false })
+      discard x
+      throw err : CheckM α) s (fun _ => False) := by
+  repeat' first | exact fail _ | (apply afterAny; intro _ _) | split
+
+theorem copyLast {α : Type} {x : CheckM α} {s} {P} (h : CheckReads x s P) :
+    CheckReads (Check.copyLast x) s P :=
+  catchAll h fun err => (copyLastRetry x err s).weaken fun _ f => f.elim
+
+/-- A loop whose body only reads leaves the state unchanged. -/
+theorem forIn_unit {α : Type} {s : Check.State} (xs : List α)
+    (f : α → PUnit → CheckM (ForInStep PUnit))
+    (h : ∀ x ∈ xs, CheckReads (f x PUnit.unit) s (fun _ => True)) :
+    CheckReads (forIn xs PUnit.unit f) s (fun _ => True) := by
+  induction xs with
+  | nil => exact CheckReads.pure _ trivial
+  | cons x rest ih =>
+    rw [List.forIn_cons]
+    apply CheckReads.bind (h x (.head _))
+    intro step _
+    cases step with
+    | done => exact CheckReads.pure _ trivial
+    | yield b => exact ih (fun y mem => h y (.tail _ mem))
+
 end CheckReads
+
+/-- Every successful run of the check `x` from the state `s` gives a result
+and a state that satisfy `Q`. -/
+def CheckDoes {α : Type} (x : CheckM α) (s : Check.State) (Q : α → Check.State → Prop) : Prop :=
+  ∀ a s', x.run s = .ok (a, s') → Q a s'
+
+namespace CheckDoes
+
+/-- A check that only reads satisfies what it gives at the state it starts from. -/
+theorem ofReads {α : Type} {x : CheckM α} {s} {P : α → Prop} {Q : α → Check.State → Prop}
+    (h : CheckReads x s P) (k : ∀ a, P a → Q a s) : CheckDoes x s Q := by
+  intro a s' ok
+  obtain ⟨rfl, p⟩ := h a s' ok
+  exact k a p
+
+/-- Two checks in sequence satisfy what the second gives from every result
+and state of the first. -/
+theorem bind {α β : Type} {x : CheckM α} {f : α → CheckM β} {s} {Q R}
+    (h : CheckDoes x s Q) (k : ∀ a mid, Q a mid → CheckDoes (f a) mid R) :
+    CheckDoes (x >>= f) s R := by
+  intro b s' ok
+  change (x s).bind _ = _ at ok
+  cases hx : x s with
+  | error err => simp [hx, Except.bind] at ok
+  | ok pair =>
+    obtain ⟨a, mid⟩ := pair
+    exact k a mid (h a mid hx) b s' (by simpa [hx, Except.bind, StateT.run] using ok)
+
+/-- A check with a handler for its errors satisfies what both the check and
+every run of the handler from the starting state give. -/
+theorem catchAll {α : Type} {x : CheckM α} {s} {handler : CheckError → CheckM α} {Q}
+    (h : CheckDoes x s Q) (k : ∀ e, CheckDoes (handler e) s Q) :
+    CheckDoes (tryCatch x handler) s Q := by
+  intro a s' ok
+  change Except.tryCatch (x s) (fun e => handler e s) = _ at ok
+  cases hx : x s with
+  | ok pair => rw [hx, Except.tryCatch] at ok; cases ok; exact h _ _ hx
+  | error e => apply k e _ _; simpa [hx, Except.tryCatch, StateT.run] using ok
+
+/-- A check that never succeeds satisfies every postcondition. -/
+theorem never {α : Type} {x : CheckM α} {s} {Q : α → Check.State → Prop}
+    (h : CheckReads x s (fun _ => False)) : CheckDoes x s Q :=
+  ofReads h fun _ f => f.elim
+
+/-- A check that copies last satisfies what the check gives: the retry
+after an implicit copy never succeeds. -/
+theorem copyLast {α : Type} {x : CheckM α} {s} {Q} (h : CheckDoes x s Q) :
+    CheckDoes (Check.copyLast x) s Q :=
+  catchAll h fun err => never (CheckReads.copyLastRetry x err s)
+
+end CheckDoes
+
 end MojoGrimoire.Soundness

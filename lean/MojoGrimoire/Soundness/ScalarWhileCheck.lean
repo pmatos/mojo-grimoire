@@ -1,6 +1,6 @@
 import MojoGrimoire.Soundness.ScalarSimple
 import MojoGrimoire.Soundness.ScalarControlEffect
-import MojoGrimoire.Soundness.ScalarLoopCheck
+import MojoGrimoire.Soundness.ScalarJoin
 import MojoGrimoire.Soundness.ScalarStateEq
 
 /-!
@@ -39,32 +39,28 @@ theorem CheckedScalarScope.runs {prog res body before after} {live : Bool}
 
 /-- The loop check that compares the head with the body's exit only reads
 the state. -/
-theorem checkLoop_same {before after s s' : Check.State} (mode : ScalarMode s)
+theorem checkLoop_same {before after s s' : Check.State}
     (check : (checkLoop before after).run s = .ok ((), s')) : s' = s := by
-  by_cases strict : Strict s
-  · cases live : after.live with
-    | true => exact (checkedLoopFull strict.2 strict.1 live check).1
-    | false =>
-      have reads : CheckReads (checkLoop before after) s (fun _ => True) := by
-        unfold checkLoop flowCheck flowCheckAt
-        apply CheckReads.bind (CheckReads.get s)
-        rintro _ rfl
+  have reads : CheckReads (checkLoop before after) s (fun _ => True) := by
+    unfold checkLoop flowCheck flowCheckAt
+    apply CheckReads.bind (CheckReads.get s)
+    rintro _ rfl
+    split
+    · split
+      · refine CheckReads.bind (CheckReads.forIn_unit _ _ fun _ _ => ?_) fun _ _ => CheckReads.pure _ trivial
         split
-        · simp only [live, Bool.false_eq_true, ite_false]
-          exact CheckReads.pure _ trivial
-        · exact CheckReads.pure _ trivial
-      exact (reads () s' check).1
-  · unfold checkLoop flowCheck at check
-    rw [ScalarCheck.flowCheckAt_loose mode strict] at check
-    cases check
-    rfl
+        simp only
+        split <;> first | exact CheckReads.fail _ | exact CheckReads.pure _ trivial
+      · exact CheckReads.pure _ trivial
+    · exact CheckReads.pure _ trivial
+  exact (reads () s' check).1
 
 /-- Both possible checker paths for a scalar loop imply execution at every
 budget at which every function is safe to call with less fuel, given the
 certificate for each successful check of its body. A body that always
 returns leaves the incoming state. -/
 theorem checkedWhileStmt {prog sig res s s' c body} (mode : ScalarMode s)
-    (locals : ScalarVars s.vars) (scalar : scalarExpr c = true)
+    (fragment : ScalarFunctions prog) (locals : ScalarVars s.vars) (scalar : scalarExpr c = true)
     (bodyStep : ∀ before after : Check.State, ScalarMode before → ScalarVars before.vars →
       (checkScope prog sig body).run before = .ok ((),after) → CheckedScalarScope prog res body before after)
     (ok : (checkStmt prog sig (.whileLoop c body)).run s = .ok ((),s')) :
@@ -73,14 +69,14 @@ theorem checkedWhileStmt {prog sig res s s' c body} (mode : ScalarMode s)
   have setTo (a b : Check.State) : (set a : CheckM Unit).run b = .ok ((),a) := rfl
   rw [checkStmt, bindOk _ (get s)] at ok
   obtain ⟨⟨⟩,s0,condition,rest⟩ := bind_ok ok
-  obtain ⟨s0Eq, typed⟩ := checkedScalarCond mode locals.noTemps locals.owned scalar () s0 condition
+  obtain ⟨s0Eq, typed⟩ := checkedScalarCond mode fragment locals.noTemps locals.owned scalar () s0 condition
   subst s0
   rw [bindOk _ (get s)] at rest
   obtain ⟨⟨⟩,s1,checkBody,rest⟩ := bind_ok rest
   have first := bodyStep _ _ mode locals checkBody
   rw [bindOk _ (get s1)] at rest
   obtain ⟨⟨⟩,afterGuard,guard,rest⟩ := bind_ok rest
-  have guardEq := checkLoop_same (first.mode' mode) guard
+  have guardEq := checkLoop_same guard
   subst afterGuard
   let head : State := { s with
     vars := s.vars.zipWith joinMay s1.vars
@@ -129,7 +125,7 @@ theorem checkedWhileStmt {prog sig res s s' c body} (mode : ScalarMode s)
       have headVars : ScalarVars head.vars := locals.ofLayout (first.writes live1).head.layout
       have headMode : ScalarMode head := ⟨mode.phase, mode.quiet⟩
       obtain ⟨c1Eq, headTyped⟩ :=
-        checkedScalarCond (s := head) headMode headVars.noTemps headVars.owned scalar () c1 secondCond
+        checkedScalarCond (s := head) headMode fragment headVars.noTemps headVars.owned scalar () c1 secondCond
       subst c1
       rw [bindOk _ (get head)] at rest
       obtain ⟨⟨⟩,s2,checked,rest⟩ := bind_ok rest

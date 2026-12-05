@@ -75,6 +75,55 @@ theorem order_ok {α} (typing : CheckM Unit) (arity : Option CheckError) (locs :
   | none => exact copy_last_ok act s out a base
   | some e => contradiction
 
+theorem type_readonly (p : Program) (q : Place) : ReadOnly (placeTy p q) := by
+  match q with
+  | .var x => exact (readonly_lookup _).bind fun _ => Preserves.pure _
+  | .field q _ => exact (type_readonly p q).bind fun _ => Preserves.lift _
+  | .index q _ => exact (type_readonly p q).bind fun _ => Preserves.lift _
+  | .transferred q => exact type_readonly p q
+
+theorem shape_readonly (p : Program) (q : Place) : ReadOnly (shapeOf p q) := by
+  match q with
+  | .var _ => exact Preserves.pure _
+  | .field q _ => exact (shape_readonly p q).bind fun _ => Preserves.pure _
+  | .index q _ => exact (shape_readonly p q).bind fun _ => (type_readonly p q).bind fun _ => Preserves.pure _
+  | .transferred q => exact shape_readonly p q
+
+theorem readonly_try {α} {act : CheckM α} {handler : CheckError → CheckM α}
+    (body : ReadOnly act) (caught : ∀ e, ReadOnly (handler e)) : ReadOnly (tryCatch act handler) := by
+  intro s out a run
+  change Except.tryCatch (act.run s) (fun e => (handler e).run s) = _ at run
+  cases h : act.run s with
+  | ok pair =>
+    rw [h] at run
+    cases run
+    exact body s _ _ h
+  | error e =>
+    rw [h] at run
+    exact caught e s out a run
+
+theorem readonly_mapM {α β} (f : α → CheckM β) (each : ∀ a, ReadOnly (f a)) :
+    ∀ xs : List α, ReadOnly (xs.mapM f)
+  | [] => Preserves.pure _
+  | a :: as => by
+    rw [List.mapM_cons]
+    exact (each a).bind fun _ => (readonly_mapM f each as).bind fun _ => Preserves.pure _
+
+theorem shapes_readonly (p : Program) (qs : List Place) : ReadOnly (qs.mapM (placeShape p)) :=
+  readonly_mapM _ (fun q => readonly_try ((shape_readonly p q).bind fun _ => Preserves.pure _)
+    (fun _ => Preserves.pure _)) qs
+
+theorem subscripts_readonly (q : Place) : ReadOnly (subscriptsMutable q) := by
+  unfold subscriptsMutable mayChange findVar
+  split
+  · exact Preserves.pure _
+  · exact Preserves.get.bind fun _ => Preserves.pure _
+
+theorem passed_state (p : Program) (mode : Conv) (q : Place) : ReadOnly (passedPlace p mode q) := by
+  unfold passedPlace
+  exact Preserves.get.bind fun _ => (shapes_readonly p _).bind fun _ =>
+    (subscripts_readonly q).bind fun _ => Preserves.pure _
+
 theorem location_state (p : Program) (params : List Param) (xs : List Name) :
     ReadOnly (locationArgs p params (places xs)) := by
   induction params generalizing xs with
@@ -87,9 +136,7 @@ theorem location_state (p : Program) (params : List Param) (xs : List Name) :
       apply (ih xs).bind; intro rest
       split
       · exact Preserves.pure _
-      · intro s out res run
-        simp [locOf,locOfAs,passedPlace,passedMutable,placeMutable,throughTransfer,throughTemp,mayChange,splitPlace] at run
-        cases run; rfl
+      · exact (passed_state p prm.conv (.var x)).bind fun _ => Preserves.pure _
 
 theorem inplace_state (f : Name) (xs : List Name) : ReadOnly (requireInPlace f (places xs)) := by
   cases xs with
@@ -123,10 +170,5 @@ theorem type_first_state (p : Program) (f : Name) (recv : CheckM Unit) (rs : Lis
     · obtain ⟨_,_,_,last⟩ := bind_success later
       cases last; rfl
     · cases later; rfl
-
-theorem passed_state (mode : Conv) (x : Name) : ReadOnly (passedPlace mode (.var x)) := by
-  intro s t a run
-  simp [passedPlace,passedMutable,placeMutable,throughTransfer,throughTemp,mayChange,splitPlace] at run
-  cases run; rfl
 
 end MojoGrimoire.Check.CallInput

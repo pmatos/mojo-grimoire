@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Scalar operator soundness" =>
 
-:::moduleDocs (fingerprint := "11690909908899795662")
+:::moduleDocs (fingerprint := "11549925358064554023")
 :::
 
 Scalar operators preserve the types assigned by validation. The arithmetic
@@ -18,6 +18,10 @@ operators enter the evaluator separately and use the scalar truth-value lemma.
 :::readable MojoGrimoire.Soundness.ScalarValue (fingerprint := "17352902732339008982")
 An integer value inhabits the Mojo type `Int`. A boolean value inhabits
 `Bool`. An uninitialized slot inhabits neither scalar type.
+:::
+
+:::readable MojoGrimoire.Soundness.ValueOf MojoGrimoire.Soundness.ScalarValue.valueOf MojoGrimoire.Soundness.ValueOf.scalar (fingerprint := "3282610446043723194")
+*Definition: a value of a type.* A value of the type `None` is `None`, and a value of `Int` or `Bool` is a complete scalar of that type, so a value of a scalar type is a complete scalar.
 :::
 
 :::readable MojoGrimoire.Soundness.scalarTruth MojoGrimoire.Soundness.scalarUnary MojoGrimoire.Soundness.scalarBinary (fingerprint := "7528708211028573079")

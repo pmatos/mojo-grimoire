@@ -161,11 +161,12 @@ theorem resolve_same {s out : State} (frame : Same s out) (q : Place) :
     subst access
     cases b <;> rfl
 
-/-- The locations of a place and whether it passes on a mutable reference. -/
-theorem resolved_agrees {s out : State} (frame : Same s out) (q : Place) {β : Type}
-    (k : List Place → Bool → β) :
-    Agrees (do let st ← get; let m ← passedMutable q; pure (k (resolvePlace st.vars q) m)) s out := by
-  obtain ⟨b,hs,ho⟩ := passedMutable_agrees frame q
+/-- The locations of a place and whether it passes on a mutable reference,
+as `mutableOf` finds it, when that agrees in both states. -/
+theorem resolved_agrees {s out : State} (frame : Same s out) {mutableOf : Place → CheckM Bool}
+    (mo : ∀ q, Agrees (mutableOf q) s out) (q : Place) {β : Type} (k : List Place → Bool → β) :
+    Agrees (do let st ← get; let m ← mutableOf q; pure (k (resolvePlace st.vars q) m)) s out := by
+  obtain ⟨b,hs,ho⟩ := mo q
   have getS : (get : CheckM State).run s = .ok (s,s) := rfl
   have getO : (get : CheckM State).run out = .ok (out,out) := rfl
   refine ⟨k (resolvePlace s.vars q) b,?_,?_⟩
@@ -173,11 +174,12 @@ theorem resolved_agrees {s out : State} (frame : Same s out) (q : Place) {β : T
   · rw [bind_value getO,bind_value ho,resolve_same frame]; rfl
 
 mutual
-theorem locOfAs_agrees {s out : State} (frame : Same s out) (p : Program) (strict : Bool) :
-    (e : Expr) → Agrees (locOfAs p strict e) s out
+theorem locOfAs_agrees {s out : State} (frame : Same s out) (p : Program) (strict : Bool)
+    {mutableOf : Place → CheckM Bool} (mo : ∀ q, Agrees (mutableOf q) s out) :
+    (e : Expr) → Agrees (locOfAs p strict e mutableOf) s out
   | .place q => by
     unfold locOfAs
-    exact resolved_agrees frame q (fun l m => some (l,m))
+    exact resolved_agrees frame mo q (fun l m => some (l,m))
   | .call f args => by
     unfold locOfAs
     apply hidden_agrees frame f
@@ -187,37 +189,38 @@ theorem locOfAs_agrees {s out : State} (frame : Same s out) (p : Program) (stric
     · simp only [hv,ite_true]; exact Agrees.ret _ s out
     · simp only [hv,Bool.false_eq_true,ite_false]
       split
-      · exact originsOf_agrees frame p strict _ _ _
+      · exact originsOf_agrees frame p strict mo _ _ _
       · exact Agrees.ret _ s out
   | .method q m args => by
     unfold locOfAs
     refine (probe_agrees frame p q (fun t => (methodSig p t m args.length).toOption)).bind fun sig => ?_
     split
     · rename_i self params _ os _
-      refine (originsOf_agrees frame p strict os params args).bind fun r => ?_
+      refine (originsOf_agrees frame p strict mo os params args).bind fun r => ?_
       split
       · rename_i rest mr
         split
         · rename_i recv
           split
-          · exact resolved_agrees frame q (fun l b => some (l ++ rest,passOn recv.conv b && mr))
+          · exact resolved_agrees frame mo q (fun l b => some (l ++ rest,passOn recv.conv b && mr))
           · exact Agrees.ret _ s out
         · exact Agrees.ret _ s out
       · exact Agrees.ret _ s out
     · exact Agrees.ret _ s out
-  | .withDrops e _ _ _ => by unfold locOfAs; exact locOfAs_agrees frame p strict e
+  | .withDrops e _ _ _ => by unfold locOfAs; exact locOfAs_agrees frame p strict mo e
   | .int _ | .bool _ | .str _ | .transfer _ | .copy _ | .unary .. | .binary ..
     | .list .. | .listInit .. | .temp .. => by unfold locOfAs; exact Agrees.ret _ s out
 
-theorem originsOf_agrees {s out : State} (frame : Same s out) (p : Program) (strict : Bool) (os : List Name) :
-    (params : List Param) → (args : List Expr) → Agrees (originsOf p strict os params args) s out
+theorem originsOf_agrees {s out : State} (frame : Same s out) (p : Program) (strict : Bool)
+    {mutableOf : Place → CheckM Bool} (mo : ∀ q, Agrees (mutableOf q) s out) (os : List Name) :
+    (params : List Param) → (args : List Expr) → Agrees (originsOf p strict os params args mutableOf) s out
   | prm :: prms, a :: args => by
     unfold originsOf
-    refine (originsOf_agrees frame p strict os prms args).bind fun r => ?_
+    refine (originsOf_agrees frame p strict mo os prms args).bind fun r => ?_
     split
     · rename_i rest m
       split
-      · refine (locOfAs_agrees frame p strict a).bind fun l => ?_
+      · refine (locOfAs_agrees frame p strict mo a).bind fun l => ?_
         split
         · exact Agrees.ret _ s out
         · exact (lateCall_agrees frame p a).bind fun _ => Agrees.ret _ s out
@@ -230,10 +233,10 @@ end
 
 theorem locOf_agrees {s out : State} (frame : Same s out) (p : Program) (e : Expr) :
     Agrees (locOf p e) s out := by
-  obtain ⟨r,hs,ho⟩ := locOfAs_agrees frame p s.strictOrigins e
+  obtain ⟨r,hs,ho⟩ := locOfAs_agrees frame p s.strictOrigins (passedMutable_agrees frame) e
   have getO : (get : CheckM State).run out = .ok (out,out) := rfl
   refine ⟨r,hs,?_⟩
-  · show (get >>= fun st => locOfAs p st.strictOrigins e).run out = _
+  · show (get >>= fun st => locOfAs p st.strictOrigins e passedMutable).run out = _
     have strict : out.strictOrigins = s.strictOrigins := by rw [frame.2]
     rw [bind_value getO,strict]; exact ho
 

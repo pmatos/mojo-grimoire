@@ -1,35 +1,50 @@
-import MojoGrimoire.Soundness.ReadOnly
+import MojoGrimoire.Soundness.CallFrame
 import MojoGrimoire.Soundness.ScalarTyping
 
 /-!
-Scalar operands retain either a value or a reference to a complete slot.
-Evaluation and subsequent loading may consume different fuel and depth.
+Scalar operands retain either a value or the root of a complete scalar
+cell. Evaluation and subsequent loading may consume different fuel and
+depth. An operand may call a function, which extends the store and keeps
+every cell it had, so an operand located before a later one is evaluated
+still holds its value when the operation loads it.
 -/
 
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
-/-- A scalar operand determined by evaluation, before loading. -/
-inductive OperandAt (m : Machine) (t : Ty) : Operand → Prop where
-  | val {v} (typed : ScalarValue t v) : OperandAt m t (.val v)
-  | loc {b w} (slot : slotAt m b [] = some w) (typed : ScalarValue t w) :
-      OperandAt m t (.loc b.ref)
-
-/-- A result containing a scalar value. -/
-inductive ResultAt (t : Ty) : Result → Prop where
-  | value {v} (typed : ScalarValue t v) : ResultAt t (.value v)
+/-- A scalar operand determined by evaluation, before loading: a value of
+the type `t`, or the root of a cell of `store` that holds a scalar of it. -/
+inductive OperandAt (store : Array Value) (t : Ty) : Operand → Prop where
+  | val {v} (typed : ValueOf t v) : OperandAt store t (.val v)
+  | loc {loc w} (slot : store[loc]? = some w) (typed : ScalarValue t w) :
+      OperandAt store t (.loc ⟨loc, []⟩)
 
 /-- All scalar operands load at the ordinary rank. -/
-theorem OperandAt.rank {m t o} (h : OperandAt m t o) : o.rank = 2 := by cases h <;> rfl
+theorem OperandAt.rank {store t o} (h : OperandAt store t o) : o.rank = 2 := by cases h <;> rfl
+
+/-- An operand keeps its value in a store that extends its own. -/
+theorem OperandAt.extend {store store' t o} (h : OperandAt store t o) (ext : Extends store store') :
+    OperandAt store' t o := by
+  cases h with
+  | val typed => exact .val typed
+  | loc slot typed => exact .loc (ext.get slot) typed
 
 /-- A located scalar can be read at every depth without changing the machine. -/
 theorem readSlot {m : Machine} {b : Binding} {t w} (slot : slotAt m b [] = some w)
     (typed : ScalarValue t w) : ReadOnly (readRef b.ref) m w :=
   fun _ => .inl (readScalarSlot slot typed)
 
+/-- The root of a cell that holds a complete scalar can be read at every
+depth without changing the machine. -/
+theorem readRoot {m : Machine} {loc : Nat} {t w} (slot : m.store[loc]? = some w)
+    (typed : ScalarValue t w) : ReadOnly (readRef ⟨loc, []⟩) m w := by
+  let b : Binding := ⟨⟨loc, []⟩, true, t, false⟩
+  have at_ : slotAt m b [] = some w := by simp [slotAt, b, slot, Value.get]
+  exact readSlot at_ typed
+
 /-- Loading a typed operand at any fuel preserves its type and the machine. -/
-theorem OperandAt.load {m t o} (h : OperandAt m t o) (prog : Program) (fuel : Nat)
-    (env : Env) : Gives (loadOperand prog fuel env o) m (ScalarValue t) := by
+theorem OperandAt.load {m : Machine} {t o} (h : OperandAt m.store t o) (prog : Program) (fuel : Nat)
+    (env : Env) : Gives (loadOperand prog fuel env o) m (ValueOf t) := by
   cases h with
   | val hv =>
     cases fuel with
@@ -37,8 +52,8 @@ theorem OperandAt.load {m t o} (h : OperandAt m t o) (prog : Program) (fuel : Na
     | succ n => exact (Gives.pure m hv).nested 1
   | loc slot hv =>
     cases fuel with
-    | zero => exact Gives.out m hv
-    | succ n => exact ⟨_, hv, (readSlot slot hv).nested 1⟩
+    | zero => exact Gives.out m hv.valueOf
+    | succ n => exact ⟨_, hv.valueOf, (readRoot slot hv).nested 1⟩
 
 /-- Reference lookup for a known plain variable at every fuel. -/
 theorem readVariableRef {env : Env} {x : Name} {b : Binding} (name : env.lookup x = some b)
@@ -50,51 +65,21 @@ theorem readVariableRef {env : Env} {x : Name} {b : Binding} (name : env.lookup 
     simp only [placeRef, lookupVar, name]
     exact (ReadOnly.pure _ _).nested 1
 
-/-- Binding and complete value of the local used by the variable rule. -/
-theorem typedVariableSlot {prog live s env m} (agree : FrameAgrees prog live s env m)
-    (use : ∀ x, live x []) {x : Name} {v : VarState}
-    (found : s.vars.find? (·.name == x) = some v)
-    (scalar : v.ty = .int ∨ v.ty = .bool) (init : initialized v.uninit [] = true) :
-    ∃ b w, env.lookup x = some b ∧ slotAt m b [] = some w ∧ ScalarValue v.ty w := by
-  have name := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
-  have known : partTy prog v.ty [] ≠ .unknown := by rcases scalar with h | h <;> simp [partTy, h]
-  obtain ⟨b, w, lookup, slot, typed⟩ := agree.read (List.mem_of_find?_eq_some found)
-    (use v.name) known init
-  refine ⟨b, w, name ▸ lookup, slot, ?_⟩
-  change ValueAt prog v.ty w at typed
-  rcases scalar with h | h <;> rw [h] at typed ⊢ <;> cases typed <;> constructor
+/-- A read-only computation runs, keeping every cell of the store. -/
+theorem Gives.exec {α : Type} {act : EvalM α} {m : Machine} {q : α → Prop} {ret}
+    (h : Gives act m q) : Executes act m (fun a store => q a ∧ Extends m.store store) ret := by
+  obtain ⟨a, qa, read⟩ := h
+  exact read.executes.weaken fun _ _ ⟨eq, same⟩ => ⟨eq ▸ qa, same ▸ Extends.refl _⟩
 
-/-- The value, operand and result forms of a scalar expression at each fuel. -/
-structure ScalarEvaluation (prog : Program) (env : Env) (m : Machine) (e : Expr) (t : Ty) : Prop where
-  value : ∀ fuel, Gives (evalExpr prog fuel env e) m (ScalarValue t)
-  operand : ∀ fuel, Gives (evalOperand prog fuel env e) m (OperandAt m t)
-  result : ∀ fuel, Gives (evalResult prog fuel env e) m (ResultAt t)
-
-/-- From the value semantics, recover both delayed forms of an expression.
-A variable operand keeps the actual location until its operation loads it. -/
-theorem ScalarEvaluation.ofValue {prog live s env m e t} (agree : FrameAgrees prog live s env m)
-    (use : ∀ x, live x []) (typed : ScalarTyped s.vars e t)
-    (value : ∀ fuel, Gives (evalExpr prog fuel env e) m (ScalarValue t)) :
-    ScalarEvaluation prog env m e t := by
-  obtain ⟨w, hw⟩ := scalarInhabited typed.scalar
-  have result (fuel : Nat) : Gives (evalResult prog fuel env e) m (ResultAt t) := by
-    cases fuel with
-    | zero => exact Gives.out m (.value hw)
-    | succ n =>
-      have wrap : Gives (do pure (.value (← evalExpr prog n env e))) m (ResultAt t) :=
-        (value n).bind fun _ h => Gives.pure m (.value h)
-      cases typed <;> exact wrap.nested 1
-  refine ⟨value, ?_, result⟩
-  intro fuel
-  cases fuel with
-  | zero => exact Gives.out m (.val hw)
-  | succ n =>
-    have wrap : Gives (do pure (Operand.ofResult (← evalResult prog n env e))) m (OperandAt m t) :=
-      (result n).bind fun _ h => by cases h with | value hv => exact Gives.pure m (.val hv)
-    cases typed with
-    | int | bool | unary | binary => exact wrap.nested 1
-    | var found scalar init =>
-      obtain ⟨b, v, name, slot, type⟩ := typedVariableSlot agree use found scalar (init trivial)
-      exact ⟨_, .loc slot type, ((readVariableRef name prog n m).bind (ReadOnly.pure (Operand.loc b.ref) m)).nested 1⟩
+/-- The value, operand and result forms of an expression of the type `t`,
+run from the machine `m` at the fuel `fuel`. Each gives a value of the
+type and keeps every cell of the store; an operand located in a cell
+holds it in the store it leaves. -/
+structure ScalarEvaluation (prog : Program) (fuel : Nat) (env : Env) (m : Machine) (e : Expr)
+    (t : Ty) : Prop where
+  value : Executes (evalExpr prog fuel env e) m (fun v store => ValueOf t v ∧ Extends m.store store)
+  operand : Executes (evalOperand prog fuel env e) m
+    (fun o store => OperandAt store t o ∧ Extends m.store store)
+  result : Executes (evalResult prog fuel env e) m (fun r store => Returns t r ∧ Extends m.store store)
 
 end MojoGrimoire.Soundness

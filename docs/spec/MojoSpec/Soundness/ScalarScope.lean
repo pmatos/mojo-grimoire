@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Execution of scalar blocks" =>
 
-:::moduleDocs (fingerprint := "2099874332729529881")
+:::moduleDocs (fingerprint := "11088205744868397402")
 :::
 
 A nested block may add local bindings and write to the cells of its enclosing scope.
@@ -24,6 +24,6 @@ Running two pieces of a block concatenates their new bindings in reverse declara
 When every function is safe to call with less fuel, execution of a statement or block preserves the corresponding store agreement and records its new bindings. It finishes normally only where it is marked as able to. A `return` inside it gives back a value of the result type of the body and changes no cell that the starting variables do not name, whatever ran before it. The empty block and pass statement preserve the frame, and sequential execution passes the resulting frame to the suffix, which runs only if the statement before it can finish.
 :::
 
-:::readable MojoGrimoire.Soundness.RunsStmt.declare MojoGrimoire.Soundness.RunsStmt.assign MojoGrimoire.Soundness.RunsStmt.print (fingerprint := "15840418194701587196")
+:::readable MojoGrimoire.Soundness.RunsStmt.declare MojoGrimoire.Soundness.RunsStmt.assign MojoGrimoire.Soundness.RunsStmt.print (fingerprint := "11809253279302772559")
 A scalar declaration enters one fresh name. Assignment updates an existing cell. Printing values leaves all local bindings intact.
 :::

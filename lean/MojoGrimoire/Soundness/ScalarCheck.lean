@@ -176,6 +176,25 @@ theorem checkedVariable {prog : Program} {s s' : Check.State} {x : Name} {v : Va
     cases check
     exact ⟨rfl, rfl, (Bool.and_eq_true_iff.mp valid).1⟩
 
+/-- A successful read of an owned scalar variable gives its type and keeps
+the state. Where the checker validates ownership, it is initialized. -/
+theorem readPlaceAs {prog : Program} {s s' : Check.State} {x : Name} {v : VarState} {t : Ty}
+    (mode : ScalarMode s) (found : s.vars.find? (·.name == x) = some v) (owned : v.access = .owned)
+    (ok : (readPlace prog (.var x)).run s = .ok (t, s')) :
+    t = v.ty ∧ s' = s ∧ (Strict s → initialized v.uninit [] = true) := by
+  by_cases strict : Strict s
+  · cases valid : initialized v.uninit [] && !(v.moved ++ v.pieces).any ([].isPrefixOf ·) with
+    | false =>
+      rw [readPlace_unreadable found owned strict.2 strict.1 valid] at ok
+      contradiction
+    | true =>
+      rw [readPlace_owned found owned valid] at ok
+      cases ok
+      exact ⟨rfl, rfl, fun _ => (Bool.and_eq_true_iff.mp valid).1⟩
+  · rw [readPlace_loose found owned mode strict] at ok
+    cases ok
+    exact ⟨rfl, rfl, fun h => absurd h strict⟩
+
 /-- A successful check of an owned scalar variable in either phase gives
 its declared type and leaves the state unchanged. Where the checker
 validates ownership, the variable is initialized. -/
@@ -185,21 +204,20 @@ theorem checkedVariableAs {prog : Program} {s s' : Check.State} {x : Name} {v : 
     (scalar : v.ty = .int ∨ v.ty = .bool)
     (check : (checkExprAs prog asRef (.place (.var x))).run s = .ok (t, s')) :
     t = v.ty ∧ s' = s ∧ (Strict s → initialized v.uninit [] = true) := by
-  by_cases strict : Strict s
-  · obtain ⟨type, state, init⟩ := checkedVariable strict.2 strict.1 found owned scalar check
-    exact ⟨type, state, fun _ => init⟩
-  · have read : (checkExprAs prog asRef (.place (.var x))).run s = .ok (v.ty, s) := by
-      simp only [checkExprAs, indicesOf_var, pure_bind, usePlace]
-      cases asRef with
-      | true => exact readPlace_loose found owned mode strict
-      | false =>
-        change (copyPlace prog (.var x)).run s = _
-        unfold copyPlace
-        rw [bindOk _ (readPlace_loose found owned mode strict), bindOk _ (implicitScalar scalar)]
-        rfl
-    rw [read] at check
-    cases check
-    exact ⟨rfl, rfl, fun h => absurd h strict⟩
+  simp only [checkExprAs, indicesOf_var, pure_bind, usePlace] at check
+  cases asRef with
+  | true => exact readPlaceAs mode found owned check
+  | false =>
+    change (copyPlace prog (.var x)).run s = _ at check
+    unfold copyPlace at check
+    cases read : (readPlace prog (.var x)).run s with
+    | error e => rw [bindError _ read] at check; contradiction
+    | ok pair =>
+      obtain ⟨u, mid⟩ := pair
+      obtain ⟨rfl, rfl, init⟩ := readPlaceAs mode found owned read
+      rw [bindOk _ read, bindOk _ (implicitScalar scalar)] at check
+      cases check
+      exact ⟨rfl, rfl, init⟩
 
 /-- The checker rejects a variable with no binding in its frame. -/
 theorem unknownVariable {prog : Program} {s : Check.State} {x : Name}
