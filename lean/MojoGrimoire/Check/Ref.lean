@@ -26,25 +26,52 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
+/-- Whether the call `e` is checked as a reference: a call of a function or
+method that returns one. A call of a name that a variable in scope hides
+is checked as a call, which rejects it (#176). So is a call of an operator
+method of the wrong number of operands, which reports that before the
+missing origin (#231), a method that the receiver's type lacks, such as a
+call of a field (#196), and a method called with another number of
+arguments than it takes, such as `xs.copy(1)` (#410). A call with releases
+around it (`withDrops`), which elaboration makes when a value dies at the
+call, is checked as the call is, at any depth of releases (#38). Any other
+expression is no reference. -/
+def refCall (prog : Program) : Expr → CheckM Bool
+  | .call f _ => do
+    if (← findVar f).isSome || misfit f then return true
+    pure (callSig prog f matches .ok ⟨_, _, _, some _, _⟩)
+  | .method p m args => do
+    let t ← placeTy prog p
+    if (structMisfit prog t m).isSome then return true
+    match methodSig prog t m args.length with
+    | .ok ⟨_, _, _, some _, _⟩ | .error _ => pure true
+    | .ok sig => pure (sig.params.length != args.length)
+  | .withDrops e _ _ _ => refCall prog e
+  | _ => pure false
+where
+  /-- Whether `f` calls an operator method of a struct of the wrong number
+  of operands, which the call reports before it has no memory origin
+  (`structMisfit`). -/
+  misfit (f : Name) : Bool :=
+    (calleeMethod f).any fun (s, m, _) => (structMisfit prog (.struct s) m).isSome
+
+/-- The type and origins of the reference that the call `e` returns, and
+whether it may be changed: `e` is checked by reference, with its releases,
+and located (`locOf`). -/
+def refLocated (prog : Program) (e : Expr) : CheckM (Ty × List Place × Bool) := do
+  let t ← checkExprAs prog true e
+  let some (origins, m) ← locOf prog e | throw (CheckError.notAPlace (calleeOf e))
+  pure (t, origins, m)
+
 /-- The type, origins and mutability of the reference that `e` names, in
-the function `fn`: a place, or a call of a function or method that returns
-a reference. A call of a name that a variable in scope hides is checked as
-a call, which rejects it (#176). A place through the element of an `Int`
-has no memory origin (`escapingReference`), which the compiler finds once
-it has typed the place, and, in a `return`, compared its type with the
-result type `expected`, before any later error (#127). A call of an
-operator method of the wrong number of operands is checked as a call too,
-which reports that before the missing origin (#231), and so is a method
-that the receiver's type lacks, such as a call of a field (#196), and a
-method called with another number of arguments than it takes, such as
-`xs.copy(1)` (#410). A temporary origin
-argument is left out of the origins (#80). -/
+the function `fn`: a place, or a call that `refCall` checks as a reference,
+whose releases, if any, are checked with it. A place through the element of
+an `Int` has no memory origin (`escapingReference`), which the compiler
+finds once it has typed the place, and, in a `return`, compared its type
+with the result type `expected`, before any later error (#127). A
+temporary origin argument is left out of the origins (#80). -/
 def refTarget (prog : Program) (fn : Name) (e : Expr) (expected : Option Ty := none) :
     CheckM (Ty × List Place × Bool) := do
-  let located : CheckM (Ty × List Place × Bool) := do
-    let t ← checkExprAs prog true e
-    let some (origins, m) ← locOf prog e | throw (CheckError.notAPlace (calleeOf e))
-    pure (t, origins, m)
   match e with
   | .place p =>
     if ← intIndexed prog p then
@@ -54,23 +81,7 @@ def refTarget (prog : Program) (fn : Name) (e : Expr) (expected : Option Ty := n
     checkIndices prog p
     let t ← readPlace prog p
     pure (t, resolvePlace (← get).vars p, ← placeMutable p)
-  | .call f _ =>
-    if (← findVar f).isSome || misfit f then located else
-    let .ok ⟨_, _, _, some _, _⟩ := callSig prog f | throw CheckError.notAReference
-    located
-  | .method p m args =>
-    let t ← placeTy prog p
-    if (structMisfit prog t m).isSome then located else
-    match methodSig prog t m args.length with
-    | .ok ⟨_, _, _, some _, _⟩ | .error _ => located
-    | .ok sig => if sig.params.length != args.length then located else throw CheckError.notAReference
-  | _ => throw CheckError.notAReference
-where
-  /-- Whether `f` calls an operator method of a struct of the wrong number
-  of operands, which the call reports before it has no memory origin
-  (`structMisfit`). -/
-  misfit (f : Name) : Bool :=
-    (calleeMethod f).any fun (s, m, _) => (structMisfit prog (.struct s) m).isSome
+  | e => do if ← refCall prog e then refLocated prog e else throw CheckError.notAReference
 
 /-- Whether a reference bound to `e` with `ref` is subscripted as one that
 may change: whether it may be changed, as `refTarget` finds, with each
