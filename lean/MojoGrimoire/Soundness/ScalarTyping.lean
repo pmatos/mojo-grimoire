@@ -36,10 +36,20 @@ theorem exists_zip_of_mem_left {α β : Type} {xs : List α} {ys : List β} (len
   have lt : i < (xs.zip ys).length := by simp [List.length_zip]; omega
   exact ⟨ys[i]'(by omega), by simpa using List.getElem_mem (l := xs.zip ys) lt⟩
 
+/-- The variables that the arguments `args` pass to the `mut` parameters
+among `params`, in order. -/
+def mutNames : List Expr → List Param → List Name
+  | a :: args, prm :: prms =>
+    (if prm.conv == .mutable then (match a with | .place (.var x) => [x] | _ => []) else []) ++
+      mutNames args prms
+  | _, _ => []
+
 /-- An expression whose operands type-check in the scalar context of the
 program `prog`. Each variable it reads is initialized when `strict` holds.
 A call has its function's result type, no variable hides the function,
-and it passes one argument of each parameter's type. -/
+and it passes one argument of each parameter's type; the argument of a
+`mut` parameter is a variable, and no variable is passed to two `mut`
+parameters. -/
 inductive ScalarTypedAs (prog : Program) (strict : Prop) (vars : List VarState) : Expr → Ty → Prop where
   | int (n : Int) : ScalarTypedAs prog strict vars (.int n) .int
   | bool (b : Bool) : ScalarTypedAs prog strict vars (.bool b) .bool
@@ -50,7 +60,9 @@ inductive ScalarTypedAs (prog : Program) (strict : Prop) (vars : List VarState) 
       (result : ValueTy fd.result) (test : boolTest (.call f args) = none)
       (notLen : ¬ (f = "len" ∧ args.length = 1))
       (arity : args.length = fd.params.length)
-      (typed : ∀ a prm, (a, prm) ∈ args.zip fd.params → ScalarTypedAs prog strict vars a prm.ty) :
+      (typed : ∀ a prm, (a, prm) ∈ args.zip fd.params → ScalarTypedAs prog strict vars a prm.ty)
+      (places : ∀ a prm, (a, prm) ∈ args.zip fd.params → prm.conv = .mutable → ∃ x, a = .place (.var x))
+      (exclusive : (mutNames args fd.params).Nodup) :
       ScalarTypedAs prog strict vars (.call f args) fd.result
   | unary {op a ta t} (arg : ScalarTypedAs prog strict vars a ta) (checked : unaryTy op ta = .ok t) :
       ScalarTypedAs prog strict vars (.unary op a) t
@@ -70,8 +82,8 @@ theorem ScalarTypedAs.strict {P : Prop} {prog vars e t} (h : P) (typed : ScalarT
   | int n => exact .int n
   | bool b => exact .bool b
   | var found scalar init => exact .var found scalar fun _ => init h
-  | call callee unbound result test notLen arity _ ih =>
-    exact .call callee unbound result test notLen arity ih
+  | call callee unbound result test notLen arity _ places exclusive ih =>
+    exact .call callee unbound result test notLen arity ih places exclusive
   | unary _ checked ih => exact .unary ih checked
   | binary _ _ checked ih1 ih2 => exact .binary ih1 ih2 checked
 
@@ -80,7 +92,7 @@ theorem ScalarTypedAs.scalarExpr {prog strict vars e t} (h : ScalarTypedAs prog 
     scalarExpr e = true := by
   induction h with
   | int | bool | var => rfl
-  | @call f fd args _ _ _ test notLen arity _ ih =>
+  | @call f fd args _ _ _ test notLen arity _ _ _ ih =>
     have len : (!(f == "len" && args.length == 1)) = true := by
       simp only [Bool.not_eq_true', Bool.and_eq_false_iff, beq_eq_false_iff_ne, ne_eq]
       by_cases h : f = "len"

@@ -17,7 +17,7 @@ A call to a function of a program of scalar functions, whatever its arguments, p
 :::
 
 :::readable MojoGrimoire.Soundness.checkedScalarCall (fingerprint := "13616525101734367036")
-In a scope of `Int` and `Bool` variables with ordinary names, each owned or read-only, validating a scalar call statement reads the state, and a valid one gives the call a type.
+In a scope of `Int` and `Bool` variables with ordinary names, each owned, `read` or `mut`, validating a scalar call statement records no change but those of its `mut` arguments, and a valid one gives the call a type.
 :::
 
 :::readable MojoGrimoire.Soundness.checkedCallStmt (fingerprint := "15540080473419884693")

@@ -49,7 +49,7 @@ theorem scalarCondition {prog vars env m c fuel} {ret : Result → Array Value �
     (frame : ScalarFrame m.store vars env) (calls : SafeCalls prog fuel)
     (condition : ScalarTyped prog vars c .bool) :
     Executes (evalExpr prog fuel env c) m
-      (fun v store => (∃ b, v = .bool b) ∧ Extends m.store store) ret :=
+      (fun v store => (∃ b, v = .bool b) ∧ Overwrites env m.store store) ret :=
   (frame.eval calls condition).value.mono (fun _ _ ⟨typed, grown⟩ => ⟨typed.bool, grown⟩)
     (fun _ _ h => h.elim)
 
@@ -57,13 +57,13 @@ theorem scalarCondition {prog vars env m c fuel} {ret : Result → Array Value �
 frame it started with, and the cells it was confined to. -/
 theorem RunsScope.after {prog res before after live body} (run : RunsScope prog res before after live body)
     {fuel env} {m s : Machine} (calls : SafeCalls prog fuel) (frame : ScalarFrame m.store before env)
-    (grown : Extends m.store s.store) :
+    (grown : Overwrites env m.store s.store) :
     Executes (execBlock prog fuel false env body) s
       (fun _ store => live = true ∧ ScalarFrame store after env ∧ Confined env env m.store store)
       (ReturnPost res env m.store) :=
-  (run fuel env s calls (frame.extend grown)).mono
-    (fun _ _ done => ⟨done.1, done.2.1, (Confined.ofExtends grown).trans done.2.2⟩)
-    (fun _ _ ret => ⟨ret.1, (Confined.ofExtends grown).trans ret.2⟩)
+  (run fuel env s calls (frame.overwrite grown)).mono
+    (fun _ _ done => ⟨done.1, done.2.1, (Confined.ofOverwrites grown).trans done.2.2⟩)
+    (fun _ _ ret => ⟨ret.1, (Confined.ofOverwrites grown).trans ret.2.1, ret.2.2⟩)
 
 /-- Either branch leaves the same outer checker frame after the join. The
 branch statement finishes only if one of its branches may. -/
@@ -107,13 +107,13 @@ theorem execScalarWhile {prog res head c body live} (condition : ScalarTyped pro
     apply (scalarCondition frame calls condition).bind
     rintro _ s ⟨⟨b, rfl⟩, grown⟩
     cases b <;> simp only [asBool, pure_bind, Bool.false_eq_true, ite_false, ite_true]
-    · exact Executes.pure ⟨rfl, frame.extend grown, Confined.ofExtends grown⟩
+    · exact Executes.pure ⟨rfl, frame.overwrite grown, Confined.ofOverwrites grown⟩
     · apply (bodyRuns.after calls frame grown).bind
       intro _ state done
       apply (ih state calls done.2.1).mono
       · rintro _ store ⟨rfl, last, confined⟩
         exact ⟨rfl, last, done.2.2.trans confined⟩
-      · exact fun _ _ ret => ⟨ret.1, done.2.2.trans ret.2⟩
+      · exact fun _ _ ret => ⟨ret.1, done.2.2.trans ret.2.1, ret.2.2⟩
 
 /-- A loop's initial entry and every later iteration satisfy its head
 invariant. Its outer scope after termination satisfies the exit state. -/
@@ -133,13 +133,13 @@ theorem RunsStmt.loop {prog res before head after c body live} (entry : ScalarWe
     apply (scalarCondition frame calls condition).bind
     rintro _ s ⟨⟨b, rfl⟩, grown⟩
     cases b <;> simp only [asBool, pure_bind, Bool.false_eq_true, ite_false, ite_true]
-    · exact Executes.pure ⟨by trivial, ScopePost.same ((frame.extend grown).weaken exit) names
-        (Confined.ofExtends grown)⟩
+    · exact Executes.pure ⟨by trivial, ScopePost.same ((frame.overwrite grown).weaken exit) names
+        (Confined.ofOverwrites grown)⟩
     · apply (bodyRuns.after calls frame grown).bind
       intro _ state done
       apply (execScalarWhile condition bodyRuns n env state calls done.2.1).mono
       · rintro _ store ⟨rfl, last, confined⟩
         exact ⟨by trivial, ScopePost.same (last.weaken exit) names (done.2.2.trans confined)⟩
-      · exact fun _ _ ret => ⟨ret.1, done.2.2.trans ret.2⟩
+      · exact fun _ _ ret => ⟨ret.1, done.2.2.trans ret.2.1, ret.2.2⟩
 
 end MojoGrimoire.Soundness

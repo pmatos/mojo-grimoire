@@ -154,9 +154,9 @@ def ScalarMain (prog : Program) : Prop :=
     scalarBlock body = true
 
 /-- A parameter of the scalar fragment: an `Int` or a `Bool`, passed
-`read` or `var`. -/
+`read`, `var` or `mut`. -/
 def scalarParam (prm : Param) : Bool :=
-  (prm.conv == .read || prm.conv == .owned) && (prm.ty == .int || prm.ty == .bool)
+  (prm.conv == .read || prm.conv == .owned || prm.conv == .mutable) && (prm.ty == .int || prm.ty == .bool)
 
 /-- A function with scalar parameters, returning `None`, an `Int` or a
 `Bool`, with no origin, built only from the scalar grammar. -/
@@ -170,11 +170,11 @@ under any names and in any number. Acceptance requires one of them to be
 def ScalarFunctions (prog : Program) : Prop :=
   prog.structs = [] ∧ ∀ fd ∈ prog.funs, scalarFun fd = true
 
-/-- A scalar parameter is passed `read` or `var`, and has the type `Int`
-or `Bool`. -/
+/-- A scalar parameter is passed `read`, `var` or `mut`, and has the type
+`Int` or `Bool`. -/
 theorem scalarParam_parts {prm : Param} (h : scalarParam prm = true) :
-    (prm.conv = .read ∨ prm.conv = .owned) ∧ (prm.ty = .int ∨ prm.ty = .bool) := by
-  simpa [scalarParam] using h
+    (prm.conv = .read ∨ prm.conv = .owned ∨ prm.conv = .mutable) ∧ (prm.ty = .int ∨ prm.ty = .bool) := by
+  simpa [scalarParam, or_assoc] using h
 
 /-- A scalar function takes scalar parameters, returns no reference and
 has a body in the scalar grammar. -/

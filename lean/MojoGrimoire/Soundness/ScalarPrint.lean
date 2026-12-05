@@ -31,16 +31,16 @@ theorem Gives.mapList {α β : Type} {m : Machine} (f : α → EvalM β) (xs : L
 /-- Running each element of a list in turn, where each step keeps every
 cell of the store, gives one result per element that holds in the final
 store, provided the results stay true as the store grows. -/
-theorem Executes.mapList {α β : Type} {m : Machine} (f : α → EvalM β) (xs : List α)
-    (q : Array Value → β → Prop) (grow : ∀ s s' b, q s b → Extends s s' → q s' b)
-    (each : ∀ a ∈ xs, ∀ s : Machine, Extends m.store s.store →
-      Executes (f a) s (fun b store => q store b ∧ Extends s.store store)) :
-    Executes (xs.mapM f) m (fun ys store => (∀ y ∈ ys, q store y) ∧ Extends m.store store) := by
+theorem Executes.mapList {α β : Type} {m : Machine} {env : Env} (f : α → EvalM β) (xs : List α)
+    (q : Array Value → β → Prop) (grow : ∀ s s' b, q s b → Overwrites env s s' → q s' b)
+    (each : ∀ a ∈ xs, ∀ s : Machine, Overwrites env m.store s.store →
+      Executes (f a) s (fun b store => q store b ∧ Overwrites env s.store store)) :
+    Executes (xs.mapM f) m (fun ys store => (∀ y ∈ ys, q store y) ∧ Overwrites env m.store store) := by
   induction xs generalizing m with
-  | nil => exact Executes.pure ⟨by simp, Extends.refl _⟩
+  | nil => exact Executes.pure ⟨by simp, Overwrites.refl _ _⟩
   | cons x xs ih =>
     simp only [List.mapM_cons]
-    apply (each x (.head _) m (Extends.refl _)).bind
+    apply (each x (.head _) m (Overwrites.refl _ _)).bind
     rintro b s ⟨qb, first⟩
     apply (ih (m := s) fun a mem s' more => each a (.tail _ mem) s' (first.trans more)).bind
     rintro bs s' ⟨all, rest⟩
@@ -56,22 +56,22 @@ theorem printScalar {prog vars env m fuel} (frame : ScalarFrame m.store vars env
     (calls : SafeCalls prog fuel) (args : List Expr)
     (typed : ∀ e ∈ args, ∃ t, ScalarTyped prog vars e t) :
     Executes (printLine (evalOperand prog fuel env) (loadOperand prog fuel env) args)
-      m (fun _ store => Extends m.store store) := by
+      m (fun _ store => Overwrites env m.store store) := by
   let prep : Expr → EvalM (Sum String Operand) := fun
     | .str text => pure (.inl text)
     | e => do pure (.inr (← evalOperand prog fuel env e))
   let good : Array Value → Sum String Operand → Prop := fun store part =>
     ∃ t o, part = .inr o ∧ OperandAt store t o
-  have prepAll (e) (mem : e ∈ args) (s : Machine) (grown : Extends m.store s.store) :
-      Executes (prep e) s (fun part store => good store part ∧ Extends s.store store) := by
+  have prepAll (e) (mem : e ∈ args) (s : Machine) (grown : Overwrites env m.store s.store) :
+      Executes (prep e) s (fun part store => good store part ∧ Overwrites env s.store store) := by
     obtain ⟨t, deriv⟩ := typed e mem
-    have run := (evalScalarTyped deriv fuel s calls (frame.extend grown)).operand
+    have run := (evalScalarTyped deriv fuel s calls (frame.overwrite grown)).operand
     have wrap : Executes (do pure (Sum.inr (α := String) (← evalOperand prog fuel env e))) s
-        (fun part store => good store part ∧ Extends s.store store) :=
+        (fun part store => good store part ∧ Overwrites env s.store store) :=
       run.bind fun o _ ⟨ho, more⟩ => Executes.pure ⟨⟨t, o, rfl, ho⟩, more⟩
     cases deriv <;> exact wrap
-  have grow : ∀ s s' part, good s part → Extends s s' → good s' part :=
-    fun _ _ _ ⟨t, o, eq, ho⟩ more => ⟨t, o, eq, ho.extend more⟩
+  have grow : ∀ s s' part, good s part → Overwrites env s s' → good s' part :=
+    fun _ _ _ ⟨t, o, eq, ho⟩ more => ⟨t, o, eq, ho.overwrite more⟩
   apply (Executes.mapList prep args good grow prepAll).bind
   rintro os s ⟨ok, grown⟩
   let rank := fun | Sum.inr (o : Operand) => o.rank | Sum.inl (_ : String) => 2
@@ -106,6 +106,6 @@ theorem execScalarPrint {prog vars env m fuel} (frame : ScalarFrame m.store vars
     apply Executes.nested 1
     apply (printScalar frame (calls.mono (Nat.le_succ n)) args typed).bind
     intro _ state grown
-    exact Executes.pure ⟨rfl, frame.extend grown, Confined.ofExtends grown⟩
+    exact Executes.pure ⟨rfl, frame.overwrite grown, Confined.ofOverwrites grown⟩
 
 end MojoGrimoire.Soundness

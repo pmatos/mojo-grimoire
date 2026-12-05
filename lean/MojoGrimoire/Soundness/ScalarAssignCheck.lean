@@ -9,45 +9,6 @@ open ScalarCheck ScalarStmtCheck
 
 namespace ScalarAssign
 
-theorem forIn_yield {α β : Type} (xs : List α) (f : α → β → CheckM (ForInStep β))
-    (skip : ∀ x ∈ xs, ∀ b, f x b = pure (.yield b)) (b : β) :
-    forIn xs b f = pure b := by
-  induction xs generalizing b with
-  | nil => rfl
-  | cons x xs ih =>
-    rw [List.forIn_cons, skip x (by simp), pure_bind]
-    exact ih (fun y hy => skip y (by simp [hy])) b
-
-theorem invalidatedBy_owned {prog : Program} {s : Check.State} (m : Shape)
-    (locals : ∀ v ∈ s.vars, ScalarAccess v.access) :
-    (invalidatedBy prog m).run s = .ok ([], s) := by
-  have get : (MonadState.get : CheckM State).run s = .ok (s,s) := rfl
-  unfold invalidatedBy
-  rw [bindOk _ get]
-  rw [forIn_yield s.vars _ (by
-    intro v member acc
-    rcases locals v member with h | h <;> rw [h] <;> rfl)]
-  rfl
-
-theorem recordOwned {prog : Program} {s : Check.State} {v : VarState} {x : Name}
-    (found : s.vars.find? (·.name == x) = some v) (locals : ∀ u ∈ s.vars, ScalarAccess u.access) :
-    (changePlace prog (.var x)).run s = .ok ((), {s with changes := s.changes ++ [(x,[])]}) := by
-  have get : (MonadState.get : CheckM State).run s = .ok (s,s) := rfl
-  have owned := locals v (List.mem_of_find?_eq_some found)
-  have places : resolvePlace s.vars (.var x) = [.var x] := by
-    unfold resolvePlace
-    change (match s.vars.find? (·.name == x) with
-      | some ⟨_, _, .alias os _ _ _, _, _, _, _, _⟩ => os.map (rebase · (.var x))
-      | _ => [Place.var x]) = _
-    rw [found]
-    rcases owned with h | h <;> (cases v; simp_all)
-  unfold changePlace recordChange
-  rw [bindOk _ get, places]
-  simp only [List.forIn_cons, List.forIn_nil, shapeOf, pure_bind, bind_assoc]
-  rw [bindOk _ (invalidatedBy_owned (prog := prog) (x,[]) locals)]
-  change Except.ok (ε := CheckError) ((), {s with stale := union s.stale [], changes := s.changes ++ [(x,[])]}) = _
-  simp [union]
-
 theorem wholeFilter (us : List Path) : us.filter (fun p => !([].isPrefixOf p)) = [] := by
   simp [List.filter_eq_nil_iff]
 
@@ -83,9 +44,9 @@ theorem assignmentValue {prog : Program} {s : Check.State} {e : Expr} {x : Name}
       | (solve | cases scalar)
       | (simp only [Bool.and_false, Bool.false_eq_true, ↓reduceIte]; exact CheckReads.fail _)
       | (repeat' first | exact CheckReads.fail _ | (apply CheckReads.afterAny; intro _ _) | split)
-  · intro t typed val last ok
-    rw [bindOk _ (typeOf_var found)] at ok
-    exact (expectSame .call v.ty _).weaken (fun _ same => same ▸ typed) val last ok
+  · intro t typed c val last ok
+    rw [bindOk _ (typeOf_var (s := {s with changes := c}) found)] at ok
+    exact (expectSame .call v.ty _).weaken (fun _ same => same ▸ typed) c val last ok
 
 theorem builtInPrefix {prog : Program} {s s' : Check.State} (x : Name) (body : CheckM Unit)
     (ok : (if builtinName prog x then do
@@ -135,10 +96,11 @@ theorem assignedSource {prog : Program} {sig : FunDecl} {s s' : Check.State} {x 
     (mode : ScalarMode s) (fragment : ScalarFunctions prog) (locals : ScalarVars s.vars)
     (scalar : scalarExpr e = true)
     (ok : (checkSimple prog sig (.assign (.var x) e)).run s = .ok ((),s')) :
-    ∃ old new : VarState, s.vars.find? (·.name == x) = some old ∧ old.access = .owned ∧
+    ∃ old new : VarState, s.vars.find? (·.name == x) = some old ∧
+      (old.access = .owned ∨ old.access = .mutable) ∧
       old.name = x ∧ new.name = x ∧ scalarLayout old = scalarLayout new ∧ ScalarTypedAs prog (Strict s) s.vars e old.ty ∧
       initialized new.uninit [] = true ∧ initialized new.held [] = false ∧
-      s' = {s with vars := setVar.go new s.vars, changes := s.changes ++ [(x,[])]} := by
+      s' = {s with vars := setVar.go new s.vars, changes := s'.changes} := by
   unfold checkSimple at ok
   simp only [scalarExprModes fragment.1 scalar false false (some (.var x)) false, rejectSetterOnly, valueSubscript, plainIndices, indicesOf_var, throughGetter,
     pure_bind, Bool.not_true, Bool.and_false, Bool.false_eq_true, ↓reduceIte] at ok
@@ -174,9 +136,9 @@ theorem assignedSource {prog : Program} {sig : FunDecl} {s s' : Check.State} {x 
     contradiction
   | some old =>
     have name : old.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
-    have owned : old.access = .owned := by
-      rcases (locals.access old (List.mem_of_find?_eq_some found)).1 with owned | readOnly
-      · exact owned
+    have writable : old.access = .owned ∨ old.access = .mutable := by
+      rcases (locals.access old (List.mem_of_find?_eq_some found)).1 with owned | readOnly | mutable
+      · exact .inl owned
       · have immutable : (requireMutable (.var x)).run s =
             .error (Fit.call.misfit (CheckError.immutablePlace (.var x))) := by
           unfold requireMutable
@@ -185,39 +147,47 @@ theorem assignedSource {prog : Program} {sig : FunDecl} {s s' : Check.State} {x 
           rfl
         rw [bindOk _ (typeOf_var found), bindError _ immutable] at run
         contradiction
+      · exact .inr mutable
     have mutableRun : (requireMutable (.var x)).run s = .ok ((),s) := by
       unfold requireMutable
       simp only [splitPlace]
-      rw [bindOk _ (lookup_found found), owned]
-      rfl
+      rw [bindOk _ (lookup_found found)]
+      rcases writable with h | h <;> rw [h] <;> rfl
     rw [bindOk _ (typeOf_var found), bindOk _ mutableRun] at run
     obtain ⟨⟨⟩,mid,rightOk,rest⟩ := bind_ok run
     rw [← rhsEq] at rightOk
-    obtain ⟨midEq, typed⟩ := assignmentValue (prog := prog) found mode fragment locals scalar () mid rightOk
+    obtain ⟨midEq, typed⟩ := assignmentValue (prog := prog) found mode fragment locals scalar
+      s.changes () mid rightOk
+    generalize mid.changes = c at midEq
     subst mid
-    let changed := {s with changes := s.changes ++ [(x,[])]}
-    have record : (changePlace prog (.var x)).run s = .ok ((),changed) :=
-      recordOwned found (fun v mem => (locals.access v mem).1)
+    let changed := {s with changes := c ++ [(x,[])]}
+    have record : (changePlace prog (.var x)).run {s with changes := c} = .ok ((),changed) :=
+      recordScalar (s := {s with changes := c}) (fun v mem => (locals.access v mem).1)
     have foundAgain : changed.vars.find? (·.name == x) = some old := found
     simp only [splitPlace] at rest
     rw [bindOk _ record, bindOk _ (lookup_found foundAgain)] at rest
-    simp only [owned, splitPlace.indexed, Bool.false_or, Bool.false_eq_true, ↓reduceIte] at rest
-    obtain ⟨⟨⟩,last,ended,finish⟩ := bind_ok rest
-    obtain ⟨lastEq, _⟩ := partEndReads prog changed old () last ended
-    subst last
-    have stateOf {new : VarState} (update : (setVar new).run changed = .ok ((),s')) :
-        s' = {s with vars := setVar.go new s.vars, changes := s.changes ++ [(x,[])]} := by
-      change Except.ok (ε := CheckError) ((), {changed with vars := setVar.go new s.vars}) = _ at update
-      exact (congrArg Prod.snd (Except.ok.inj update)).symm
-    refine ⟨old, _, rfl, owned, name, ?_, ?_, typed, ?_, ?_, stateOf finish⟩
-    · exact name
-    · simp [scalarLayout, owned]
-    · rw [wholeInit]; rfl
-    · exact wholeHeld _
+    have writable' := writable
+    rcases writable' with h | h <;>
+      simp only [h, splitPlace.indexed, Bool.false_or, Bool.false_eq_true, ↓reduceIte] at rest
+    all_goals
+      obtain ⟨⟨⟩,last,ended,finish⟩ := bind_ok rest
+      obtain ⟨lastEq, _⟩ := partEndReads prog changed old changed.changes () last ended
+      generalize last.changes = d at lastEq
+      subst last
+      have stateOf {new : VarState} (update : (setVar new).run {changed with changes := d} = .ok ((),s')) :
+          s' = {s with vars := setVar.go new s.vars, changes := s'.changes} := by
+        change Except.ok (ε := CheckError) ((), {s with vars := setVar.go new s.vars, changes := d}) = _ at update
+        cases update
+        rfl
+      refine ⟨old, _, rfl, writable, name, ?_, ?_, typed, ?_, ?_, stateOf finish⟩
+      · exact name
+      · simp [scalarLayout, h]
+      · rw [wholeInit]; rfl
+      · exact wholeHeld _
 
 end ScalarAssign
 
-/-- An accepted assignment to an owned scalar runs safely where the checker
+/-- An accepted assignment to an owned scalar or a `mut` parameter runs safely where the checker
 validates ownership, writes exactly that variable, and preserves
 reachability, the phase and which checks are on. -/
 theorem checkedScalarAssign {prog : Program} {sig : FunDecl} {res : Ty} {s s' : Check.State}
@@ -227,17 +197,22 @@ theorem checkedScalarAssign {prog : Program} {sig : FunDecl} {res : Ty} {s s' : 
     (Strict s → RunsStmt prog res s.vars s'.vars true (.assign (.var x) e)) ∧
       ScalarChanges (· == x) s.vars s'.vars ∧
       s'.live = s.live ∧ s'.phase = s.phase ∧ s'.allChecks = s.allChecks := by
-  obtain ⟨old, new, found, owned, oldName, newName, layout, typed, full, held, state⟩ :=
+  obtain ⟨old, new, found, writable, oldName, newName, layout, typed, full, held, state⟩ :=
     ScalarAssign.assignedSource mode fragment locals scalar ok
   have access : old.access = new.access := congrArg (fun q => q.2.2) layout
   have type : old.ty = new.ty := congrArg (fun q => q.2.1) layout
   have member := List.mem_of_find?_eq_some found
-  subst s'
+  rw [state]
   refine ⟨fun strict => ?_, ?_, rfl, rfl, rfl⟩
   · rw [← oldName]
-    exact RunsStmt.assign member owned (newName.trans oldName.symm) type.symm
+    have scalarAccess : ScalarAccess new.access := by
+      rw [← access]
+      rcases writable with h | h
+      · exact .inl h
+      · exact .inr (.inr h)
+    exact RunsStmt.assign member (newName.trans oldName.symm) type.symm
       access.symm (typed.strict strict)
-      (fun _ hw => filledScalarCell (access ▸ owned) (type ▸ hw) held)
+      (fun _ hw => filledScalarCell scalarAccess (type ▸ hw) held)
   · rw [← newName]
     exact ScalarChanges.assign locals.distinct (newName ▸ found) layout full held
 

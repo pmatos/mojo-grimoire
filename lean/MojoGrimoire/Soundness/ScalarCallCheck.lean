@@ -36,7 +36,7 @@ theorem checkSetterReads (prog : Program) (e : Expr) (s : Check.State) :
   unfold checkSetter
   repeat' first
     | exact CheckReads.pure _ trivial
-    | (apply CheckReads.bind (CheckReads.get s); rintro _ rfl; exact setBack _ _)
+    | (apply CheckReads.bindGet; intro _; exact setBack _ _ _)
     | split
 
 /-- Checking a call statement reads the state, and types the call. -/
@@ -63,8 +63,8 @@ theorem checkedCallStmt {prog sig res s s' f args} (mode : ScalarMode s) (locals
     (check : (checkSimple prog sig (.expr (.call f args))).run s = .ok ((),s')) :
     CheckedScalarStmt prog res (.expr (.call f args)) s s' := by
   obtain ⟨same, t, typed⟩ :=
-    checkedScalarCall mode fragment locals.noTemps locals.access scalar () s' check
-  subst s'
+    checkedScalarCall mode fragment locals.noTemps locals.access scalar s.changes () s' check
+  rw [same]
   exact .ofScope locals rfl (fun strict => RunsStmt.call (typed.strict strict))
     (ScalarChanges.unchanged _) rfl rfl rfl
 

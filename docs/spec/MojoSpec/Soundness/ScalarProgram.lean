@@ -7,10 +7,10 @@ open MojoSpecSite
 
 #doc (Manual) "Functions of scalar programs" =>
 
-:::moduleDocs (fingerprint := "9035083266798479632")
+:::moduleDocs (fingerprint := "5834796207970407063")
 :::
 
-A program of scalar functions declares no struct. A call then runs one of its functions, which takes `Int` and `Bool` parameters, passed `read` or `var`, and gives back a value of its result type, `None`, an `Int` or a `Bool`, never a reference.
+A program of scalar functions declares no struct. A call then runs one of its functions, which takes `Int` and `Bool` parameters, passed `read`, `var` or `mut`, and gives back a value of its result type, `None`, an `Int` or a `Bool`, never a reference.
 
 :::readable MojoGrimoire.Soundness.ScalarCallee (fingerprint := "3255491195634880690")
 *Definition: the callee of a call.* The function that a call of `f` runs is one that the program declares under the name `f`, with scalar parameters and no origin. The program declares no struct, so none has the name `f`, and the call constructs nothing.
@@ -28,6 +28,6 @@ With no structs, no getter of a struct is read late through a call. In a program
 The signature of such a call is that of its callee. A call therefore returns no reference, and what a function gives back is `None`, an `Int` or a `Bool`.
 :::
 
-:::readable MojoGrimoire.Soundness.passedByValue_scalar (fingerprint := "7589421319331323009")
-A scalar parameter is passed by value.
+:::readable MojoGrimoire.Soundness.passedByValue_scalar MojoGrimoire.Soundness.passedByValue_byValue (fingerprint := "4520525272281848422")
+A scalar parameter is passed by value unless it is `mut`.
 :::

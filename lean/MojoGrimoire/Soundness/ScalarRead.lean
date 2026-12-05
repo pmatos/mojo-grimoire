@@ -11,9 +11,9 @@ namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
 /-- How a scalar variable may be held: as an owned local or `var`
-parameter, or as a `read` parameter. Neither is a reference bound with
-`ref`. -/
-def ScalarAccess (a : Access) : Prop := a = .owned ∨ a = .readOnly
+parameter, as a `read` parameter, or as a `mut` parameter. None is a
+reference bound with `ref`. -/
+def ScalarAccess (a : Access) : Prop := a = .owned ∨ a = .readOnly ∨ a = .mutable
 
 /-- A read-only computation returns the value `w` with its input machine
 unchanged, or exhausts its fuel or depth budget. -/

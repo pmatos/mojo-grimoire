@@ -101,13 +101,17 @@ theorem checkedBranchStmt {prog sig res s s' c yes no} (mode : ScalarMode s)
   have get (t : Check.State) : (MonadState.get : CheckM State).run t = .ok (t,t) := rfl
   rw [checkStmt] at ok
   obtain ⟨⟨⟩,s0,condition,rest⟩ := bind_ok ok
-  obtain ⟨same, typed⟩ := checkedScalarCond mode fragment locals.noTemps locals.access cond () s0 condition
+  obtain ⟨same, typed⟩ := checkedScalarCond mode fragment locals.noTemps locals.access cond
+    s.changes () s0 condition
+  generalize s0.changes = c0 at same
   subst s0
-  rw [bindOk _ (get s)] at rest
+  rw [bindOk _ (get _)] at rest
   obtain ⟨⟨⟩,left,hy,rest⟩ := bind_ok rest
-  have one := thenStep s left mode locals hy
-  let start := {s with events := left.events}
-  have restore : (restoreKeeping s).run left = .ok ((),start) := rfl
+  have one' := thenStep _ left (mode.changes c0) locals hy
+  have one : CheckedScalarScope prog res yes s left :=
+    ⟨one'.run, one'.writes, one'.vars, one'.live, one'.phase, one'.quiet⟩
+  let start := {s with changes := c0, events := left.events}
+  have restore : (restoreKeeping {s with changes := c0}).run left = .ok ((),start) := rfl
   rw [bindOk _ (get left), bindOk _ restore] at rest
   obtain ⟨⟨⟩,right,hn,rest⟩ := bind_ok rest
   have two' := elseStep start right ⟨mode.phase, mode.quiet⟩ locals hn

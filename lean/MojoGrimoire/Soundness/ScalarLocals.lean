@@ -19,12 +19,13 @@ def scalarLocal (x : Name) (t : Ty) (hasValue : Bool) : VarState :=
 /-- A complete initializer satisfies the state a declaration records. -/
 theorem ScalarCell.initial {x t w} (value : ScalarValue t w) : ScalarCell (scalarLocal x t true) w := by
   have scalar : t = .int ∨ t = .bool := by cases value <;> simp
-  exact ⟨.inl rfl, scalar, .inr value, fun _ => value, by simp [scalarLocal, initialized]⟩
+  exact ⟨.inl rfl, scalar, .inr value, fun _ => value, by simp [scalarLocal, initialized], fun _ => value⟩
 
 /-- A declaration without an initializer starts blank. -/
 theorem ScalarCell.blank {x t} (scalar : t = .int ∨ t = .bool) :
     ScalarCell (scalarLocal x t false) .uninit :=
-  ⟨.inl rfl, scalar, .inl rfl, by simp [scalarLocal, initialized], fun _ => rfl⟩
+  ⟨.inl rfl, scalar, .inl rfl, by simp [scalarLocal, initialized], fun _ => rfl,
+    fun owned => absurd rfl owned⟩
 
 /-- Uninitialized scalars have a blank representation. -/
 theorem blankScalar {t : Ty} (scalar : t = .int ∨ t = .bool) (prog : Program) (fuel : Nat)
@@ -65,16 +66,16 @@ theorem execScalarDecl {prog : Program} {env vars m x t init fuel}
   cases fuel with
   | zero => exact Executes.out m _
   | succ n =>
-    have grow : ∀ (s : Machine), Extends m.store s.store → ∀ v, ScalarCell (scalarLocal x t init.isSome) v →
+    have grow : ∀ (s : Machine), Overwrites env m.store s.store → ∀ v, ScalarCell (scalarLocal x t init.isSome) v →
         Executes (do pure ((x, ⟨← alloc v, true, t, false⟩) :: env)) s (fun env' store =>
           (∃ loc, env' = (x, scalarBinding loc t) :: env) ∧
           ScalarFrame store (scalarLocal x t init.isSome :: vars) env' ∧
           Confined env env' m.store store) := fun s grown v cell =>
-      (declareSlot (frame.extend grown) fresh cell).weaken fun _ _ ⟨eq, next, confined⟩ =>
-        ⟨⟨_, eq⟩, next, (Confined.ofExtends grown).trans confined⟩
+      (declareSlot (frame.overwrite grown) fresh cell).weaken fun _ _ ⟨eq, next, confined⟩ =>
+        ⟨⟨_, eq⟩, next, (Confined.ofOverwrites grown).trans confined⟩
     cases init with
     | none => exact ((blankScalar scalar prog n m).bindExec
-        (grow m (Extends.refl _) _ (ScalarCell.blank scalar))).nested 1
+        (grow m (Overwrites.refl _ _) _ (ScalarCell.blank scalar))).nested 1
     | some e =>
       apply Executes.nested 1
       apply ((frame.eval (calls.mono (Nat.le_succ n)) (typed e rfl)).value).bind
@@ -83,13 +84,13 @@ theorem execScalarDecl {prog : Program} {env vars m x t init fuel}
 
 /-- The target of a scalar variable assignment is located after evaluating
 its right side, which may call a function; locating it changes nothing. -/
-theorem assignVariable {prog : Program} {env m x loc t e} {q : Value → Array Value → Prop} {ret}
-    (name : env.lookup x = some (scalarBinding loc t)) (fuel : Nat)
+theorem assignVariable {prog : Program} {env m x loc e} {v : VarState} {q : Value → Array Value → Prop}
+    {ret} (name : env.lookup x = some (varBinding loc v)) (fuel : Nat)
     (value : Executes (evalExpr prog fuel env e) m q ret) :
     Executes (assignTo prog env (placeRef prog fuel env) (evalOperand prog fuel env)
       (loadOperand prog fuel env) (evalExpr prog fuel env) (.var x) e) m
       (fun p store => q p.1 store ∧ p.2 = ⟨loc, []⟩) ret := by
-  simp only [assignTo, splitPlace, name, scalarBinding, Bool.false_eq_true, ite_false, intElem,
+  simp only [assignTo, splitPlace, name, varBinding, Bool.false_eq_true, ite_false, intElem,
     fixIndices, pure_bind]
   apply value.bind
   intro w s hw
@@ -103,11 +104,11 @@ theorem ScalarCell.nonempty {v w} (cell : ScalarCell v w) (present : w.empty ≠
   · exact (present rfl).elim
   · exact hv
 
-/-- Updating an existing owned scalar keeps the bindings and changes only
-the target's store cell and the corresponding checker variable, after
-the right side, which may extend the store by calling a function. -/
+/-- Updating an existing scalar, a local or a parameter, keeps the bindings
+and changes only the target's store cell and the corresponding checker
+variable, after the right side, which may call a function. -/
 theorem execScalarAssign {prog : Program} {env vars m e fuel} {old new : VarState}
-    (frame : ScalarFrame m.store vars env) (member : old ∈ vars) (owned : old.access = .owned)
+    (frame : ScalarFrame m.store vars env) (member : old ∈ vars)
     (name : new.name = old.name) (type : new.ty = old.ty) (access : new.access = old.access)
     (typed : ScalarTyped prog vars e old.ty)
     (newCell : ∀ w, ScalarValue old.ty w → ScalarCell new w) (refs : Bool)
@@ -118,15 +119,13 @@ theorem execScalarAssign {prog : Program} {env vars m e fuel} {old new : VarStat
   | zero => exact Executes.out m _
   | succ n =>
     obtain ⟨loc, -, binding, -, -⟩ := frame.lookup member
-    rw [varBinding_owned owned] at binding
     have lookup : env.lookup new.name = some (varBinding loc new) := by
-      rw [varBinding_owned (access.trans owned)]
-      simpa [name, type] using binding
+      simpa [name, varBinding, type, access] using binding
     apply Executes.nested 1
     apply (assignVariable binding n (frame.eval (calls.mono (Nat.le_succ n)) typed).value).bind
     rintro ⟨w, r⟩ s ⟨⟨hw, grown⟩, rfl⟩
-    obtain ⟨loc', prior, binding', slot, cell⟩ := (frame.extend grown).lookup member
-    rw [varBinding_owned owned, binding] at binding'
+    obtain ⟨loc', prior, binding', slot, cell⟩ := (frame.overwrite grown).lookup member
+    rw [binding] at binding'
     cases binding'
     have hw := hw.scalar cell.scalar
     apply (inspectRoot slot).bindExec
@@ -135,8 +134,8 @@ theorem execScalarAssign {prog : Program} {env vars m e fuel} {old new : VarStat
     have named : ∃ b ∈ env, b.2.ref.loc = loc := ⟨_, lookup_mem binding, rfl⟩
     have ready : Executes (pure env) state (fun env' store =>
         env' = env ∧ ScalarFrame store (setVar.go new vars) env' ∧ Confined env env m.store store) :=
-      Executes.pure ⟨rfl, stored ▸ (frame.extend grown).write lookup (newCell w hw),
-        (Confined.ofExtends grown).trans (stored ▸ Confined.set w named)⟩
+      Executes.pure ⟨rfl, stored ▸ (frame.overwrite grown).write lookup (newCell w hw),
+        (Confined.ofOverwrites grown).trans (stored ▸ Confined.set w named)⟩
     by_cases empty : prior.empty = true
     · simpa only [empty, ite_true] using ready
     · simp only [empty]

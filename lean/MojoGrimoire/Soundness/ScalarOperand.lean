@@ -5,8 +5,9 @@ import MojoGrimoire.Soundness.ScalarTyping
 Scalar operands retain either a value or the root of a complete scalar
 cell. Evaluation and subsequent loading may consume different fuel and
 depth. An operand may call a function, which extends the store and keeps
-every cell it had, so an operand located before a later one is evaluated
-still holds its value when the operation loads it.
+every cell it had but those of variables it overwrites with scalars of
+the same types, so an operand located before a later one is evaluated
+still holds a value of its type when the operation loads it.
 -/
 
 namespace MojoGrimoire.Soundness
@@ -22,12 +23,14 @@ inductive OperandAt (store : Array Value) (t : Ty) : Operand → Prop where
 /-- All scalar operands load at the ordinary rank. -/
 theorem OperandAt.rank {store t o} (h : OperandAt store t o) : o.rank = 2 := by cases h <;> rfl
 
-/-- An operand keeps its value in a store that extends its own. -/
-theorem OperandAt.extend {store store' t o} (h : OperandAt store t o) (ext : Extends store store') :
-    OperandAt store' t o := by
+/-- An operand keeps its type in a store that overwrites its own. -/
+theorem OperandAt.overwrite {env store store' t o} (h : OperandAt store t o)
+    (ext : Overwrites env store store') : OperandAt store' t o := by
   cases h with
   | val typed => exact .val typed
-  | loc slot typed => exact .loc (ext.get slot) typed
+  | loc slot typed =>
+    obtain ⟨w', slot', typed'⟩ := ext.scalar slot typed
+    exact .loc slot' typed'
 
 /-- A located scalar can be read at every depth without changing the machine. -/
 theorem readSlot {m : Machine} {b : Binding} {t w} (slot : slotAt m b [] = some w)
@@ -66,20 +69,21 @@ theorem readVariableRef {env : Env} {x : Name} {b : Binding} (name : env.lookup 
     exact (ReadOnly.pure _ _).nested 1
 
 /-- A read-only computation runs, keeping every cell of the store. -/
-theorem Gives.exec {α : Type} {act : EvalM α} {m : Machine} {q : α → Prop} {ret}
-    (h : Gives act m q) : Executes act m (fun a store => q a ∧ Extends m.store store) ret := by
+theorem Gives.exec {α : Type} {act : EvalM α} {m : Machine} {q : α → Prop} {env : Env} {ret}
+    (h : Gives act m q) : Executes act m (fun a store => q a ∧ Overwrites env m.store store) ret := by
   obtain ⟨a, qa, read⟩ := h
-  exact read.executes.weaken fun _ _ ⟨eq, same⟩ => ⟨eq ▸ qa, same ▸ Extends.refl _⟩
+  exact read.executes.weaken fun _ _ ⟨eq, same⟩ => ⟨eq ▸ qa, same ▸ Overwrites.refl _ _⟩
 
 /-- The value, operand and result forms of an expression of the type `t`,
 run from the machine `m` at the fuel `fuel`. Each gives a value of the
-type and keeps every cell of the store; an operand located in a cell
-holds it in the store it leaves. -/
+type and keeps every cell of the store, but may overwrite a scalar in a
+cell of a variable of `env` with another of the same type; an operand
+located in a cell holds a value of its type in the store it leaves. -/
 structure ScalarEvaluation (prog : Program) (fuel : Nat) (env : Env) (m : Machine) (e : Expr)
     (t : Ty) : Prop where
-  value : Executes (evalExpr prog fuel env e) m (fun v store => ValueOf t v ∧ Extends m.store store)
+  value : Executes (evalExpr prog fuel env e) m (fun v store => ValueOf t v ∧ Overwrites env m.store store)
   operand : Executes (evalOperand prog fuel env e) m
-    (fun o store => OperandAt store t o ∧ Extends m.store store)
-  result : Executes (evalResult prog fuel env e) m (fun r store => Returns t r ∧ Extends m.store store)
+    (fun o store => OperandAt store t o ∧ Overwrites env m.store store)
+  result : Executes (evalResult prog fuel env e) m (fun r store => Returns t r ∧ Overwrites env m.store store)
 
 end MojoGrimoire.Soundness

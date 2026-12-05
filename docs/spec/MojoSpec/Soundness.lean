@@ -13,9 +13,11 @@ import MojoSpec.Soundness.ScalarOperand
 import MojoSpec.Soundness.ScalarLogic
 import MojoSpec.Soundness.LoadFirst
 import MojoSpec.Soundness.ScalarArgs
+import MojoSpec.Soundness.ScalarBind
 import MojoSpec.Soundness.ScalarCallValue
 import MojoSpec.Soundness.ScalarEval
 import MojoSpec.Soundness.CheckerReads
+import MojoSpec.Soundness.ScalarMutCheck
 import MojoSpec.Soundness.ScalarArgCheck
 import MojoSpec.Soundness.ScalarCallOperand
 import MojoSpec.Soundness.ScalarCheckOperand
@@ -101,11 +103,15 @@ fragments below.
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarArgs "Evaluating the arguments of a call" MojoSpec.Soundness.ScalarArgs (level := 1)}
 
+{includeReadable "." MojoGrimoire.Soundness.ScalarBind "Binding the parameters of a call" MojoSpec.Soundness.ScalarBind (level := 1)}
+
 {includeReadable "." MojoGrimoire.Soundness.ScalarCallValue "Evaluating a call" MojoSpec.Soundness.ScalarCallValue (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarEval "Preservation of scalar expression types" MojoSpec.Soundness.ScalarEval (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.CheckerReads "Validation that preserves local bindings" MojoSpec.Soundness.CheckerReads (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarMutCheck "Validating the `mut` arguments of a call" MojoSpec.Soundness.ScalarMutCheck (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarArgCheck "Validating the arguments of a call" MojoSpec.Soundness.ScalarArgCheck (level := 1)}
 
