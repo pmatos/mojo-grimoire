@@ -37,7 +37,7 @@ theorem PendingAt.shape {store t p} (h : PendingAt store t p) :
   | .load o, _ => exact .inr (.inl ⟨o, rfl⟩)
   | .arg (.value v), _ => exact .inr (.inr ⟨v, rfl⟩)
 
-/-- An evaluated scalar argument is read in the first pass or the last. -/
+/-- An evaluated scalar argument is read in one of the passes. -/
 theorem PendingAt.rank {store t p} (h : PendingAt store t p) : p.rank ≤ 2 := by
   match p, h with
   | .copy _, _ => simp only [Pending.rank]; split <;> omega

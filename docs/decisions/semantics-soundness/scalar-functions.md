@@ -110,8 +110,7 @@ expression (`checkedScalarCall`).
 
 The interpreter evaluates every argument of a call before it reads any.
 `evalArgs_scalar` gives each evaluated argument its parameter's type: a
-copy of an operand for a `var` parameter, a located variable or a
-computed value for a `read` one. `loadArgs_scalar` reads each into a
+copy or a load of an operand of that type, or a value of it. `loadArgs_scalar` reads each into a
 value of that type; every read is read-only, so the values read do not
 depend on the order of the reads (`loadFirst_read`). The theorems do not
 state the order itself; the outputs in

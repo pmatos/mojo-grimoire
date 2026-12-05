@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.ElaborationSignatureValidity
+import MojoGrimoire.Check.ElaborationEntry
 import MojoGrimoire.Soundness.Statement
 
 /-!
@@ -31,24 +32,11 @@ def funStart (fd : FunDecl) (phase : Phase) : Check.State :=
   { vars := fd.params.reverse.map paramState, live := true, stale := [], changes := [], phase,
     stage := .ends, strictIndices := false, folds := false }
 
-/-- A list of names that `checkDistinct` accepts holds each name once. -/
-theorem checkDistinct_nodup : ∀ {xs : List Name}, checkDistinct xs = .ok () → xs.Nodup
-  | [], _ => .nil
-  | x :: xs, h => by
-    unfold checkDistinct at h
-    split at h
-    · cases h
-    · rename_i out
-      exact List.nodup_cons.mpr ⟨by simpa using out, checkDistinct_nodup h⟩
-
 /-- The parameters of every function of an accepted program have distinct
 names. -/
 theorem accepted_params_distinct {prog : Program} (accepted : checkProgram prog = .ok ())
-    {fd : FunDecl} (mem : fd ∈ prog.funs) : (fd.params.map Param.name).Nodup := by
-  have sig := TempPrefixPreservation.accepted_free accepted fd mem
-  cases d : checkDistinct (fd.params.map Param.name) with
-  | error err => simp only [checkSignature, d] at sig; cases sig
-  | ok _ => exact checkDistinct_nodup d
+    {fd : FunDecl} (mem : fd ∈ prog.funs) : (fd.params.map Param.name).Nodup :=
+  EntryPreservation.signature_distinct _ fd (TempPrefixPreservation.accepted_free accepted fd mem)
 
 /-- A successful check of a function checked its whole body from the frame
 of its parameters. -/

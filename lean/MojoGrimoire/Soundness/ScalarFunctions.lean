@@ -38,6 +38,16 @@ theorem paramState_scalar {prm : Param} (param : scalarParam prm = true) :
       (paramState prm).uninit = [] ∧ (paramState prm).held = [[]] := by
   rcases (scalarParam_parts param).1 with h | h <;> simp [paramState, h, ScalarAccess] <;> rfl
 
+/-- A function starts with its parameters, listed in the reverse of their
+order. -/
+theorem funStart_names (fd : FunDecl) (phase : Phase) :
+    (funStart fd phase).vars.map VarState.name = (fd.params.map Param.name).reverse := by
+  simp only [funStart, List.map_map, List.map_reverse]
+  congr 1
+  apply List.map_congr_left
+  intro prm _
+  cases h : prm.conv <;> simp [paramState, h]
+
 /-- A function with scalar parameters of distinct ordinary names starts
 with scalar variables. -/
 theorem funStart_scalarVars {fd : FunDecl} (phase : Phase)
@@ -53,13 +63,7 @@ theorem funStart_scalarVars {fd : FunDecl} (phase : Phase)
     have hp := List.mem_reverse.mp hp
     rw [(paramState_scalar (params prm hp)).1]
     exact ordinary prm hp
-  · have names : (funStart fd phase).vars.map VarState.name = (fd.params.map Param.name).reverse := by
-      simp only [funStart, List.map_map, List.map_reverse]
-      congr 1
-      apply List.map_congr_left
-      intro prm mem
-      exact (paramState_scalar (params prm mem)).1
-    rw [names]
+  · rw [funStart_names]
     exact (List.reverse_perm _).nodup_iff.mpr distinct
 
 /-- The names of the variables that a call binds are its parameters'. -/
@@ -78,12 +82,7 @@ theorem ParamCells.frame {fd : FunDecl} {store : Array Value} {env : Env} (phase
     (cells : ParamCells fd.params store env) (params : ∀ prm ∈ fd.params, scalarParam prm = true)
     (distinct : (fd.params.map Param.name).Nodup) :
     ScalarFrame store (funStart fd phase).vars env := by
-  have names : (funStart fd phase).vars.map VarState.name = (fd.params.map Param.name).reverse := by
-    simp only [funStart, List.map_map, List.map_reverse]
-    congr 1
-    apply List.map_congr_left
-    intro prm mem
-    exact (paramState_scalar (params prm mem)).1
+  have names := funStart_names fd phase
   have envNames := cells.names
   have envDistinct : (env.map Prod.fst).Nodup := envNames ▸ distinct
   have perm : ((funStart fd phase).vars.map VarState.name).Perm (env.map Prod.fst) := by

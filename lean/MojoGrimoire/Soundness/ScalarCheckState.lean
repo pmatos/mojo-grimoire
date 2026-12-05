@@ -19,8 +19,6 @@ structure ScalarVars (vs : List VarState) : Prop where
   ordinary : ∀ v ∈ vs, isTempName v.name = false
   distinct : (vs.map VarState.name).Nodup
 
-theorem ScalarVars.nil : ScalarVars [] := ⟨by simp, by simp, by simp⟩
-
 /-- No temporary-name cell can activate the elaborated-code checker path. -/
 theorem ScalarVars.noTemps {vars} (locals : ScalarVars vars) :
     vars.any (isTempName ·.name) = false := by simpa [List.any_eq_false] using locals.ordinary

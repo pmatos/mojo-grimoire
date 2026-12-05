@@ -7,12 +7,12 @@ open MojoSpecSite
 
 #doc (Manual) "Functions of scalar programs" =>
 
-:::moduleDocs (fingerprint := "18251332133452547525")
+:::moduleDocs (fingerprint := "9035083266798479632")
 :::
 
 A program of scalar functions declares no struct. A call then runs one of its functions, which takes `Int` and `Bool` parameters, passed `read` or `var`, and gives back a value of its result type, `None`, an `Int` or a `Bool`, never a reference.
 
-:::readable MojoGrimoire.Soundness.ScalarCallee (fingerprint := "1437698953781126499")
+:::readable MojoGrimoire.Soundness.ScalarCallee (fingerprint := "3255491195634880690")
 *Definition: the callee of a call.* The function that a call of `f` runs is one that the program declares under the name `f`, with scalar parameters and no origin. The program declares no struct, so none has the name `f`, and the call constructs nothing.
 :::
 

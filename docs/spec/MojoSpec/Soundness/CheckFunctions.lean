@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Checking every function" =>
 
-:::moduleDocs (fingerprint := "7341692777138236981")
+:::moduleDocs (fingerprint := "10124722631057869160")
 :::
 
 A valid program may declare any number of functions, in any recorded declaration order. Lifetime validation covers the body of each of them, and the program has a `main` to run.
@@ -20,8 +20,8 @@ Acceptance of a program supplies the missing-return reports from the type phase 
 In its ordinary pass, validation starts the body of a function with its parameters as its only locals, each held as its convention says, with reachable control flow and the lifetime obligations that apply at the end of a variable's lifetime.
 :::
 
-:::readable MojoGrimoire.Soundness.checkDistinct_nodup MojoGrimoire.Soundness.accepted_params_distinct (fingerprint := "13880548724080426687")
-A list of names that passes the check for duplicates holds each name once. The parameters of every function of a valid program therefore have distinct names.
+:::readable MojoGrimoire.Soundness.accepted_params_distinct (fingerprint := "6961534818665768598")
+The parameters of every function of a valid program have distinct names.
 :::
 
 :::readable MojoGrimoire.Soundness.checkFun_block (fingerprint := "12222599897277371087")

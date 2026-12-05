@@ -20,10 +20,6 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 `None`, which only a call gives. -/
 def ValueTy (t : Ty) : Prop := t = .int ∨ t = .bool ∨ t = .noneType
 
-/-- A scalar type is a value type. -/
-theorem ValueTy.ofScalar {t : Ty} (h : t = .int ∨ t = .bool) : ValueTy t :=
-  h.elim .inl fun h => .inr (.inl h)
-
 /-- Each element of the second of two lists of the same length is paired
 with one of the first. -/
 theorem exists_zip_of_mem {α β : Type} {xs : List α} {ys : List β} (len : ys.length = xs.length)

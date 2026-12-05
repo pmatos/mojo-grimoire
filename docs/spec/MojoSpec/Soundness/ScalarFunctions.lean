@@ -7,13 +7,13 @@ open MojoSpecSite
 
 #doc (Manual) "Soundness for programs of scalar functions" =>
 
-:::moduleDocs (fingerprint := "3791931460578046950")
+:::moduleDocs (fingerprint := "14626022321226659130")
 :::
 
 Soundness extends from a single main to programs with any number of functions over Int and Bool, which take `Int` and `Bool` parameters, passed `read` or `var`, may call each other with scalar arguments, recursively too, and may return an Int or a Bool. Every function must pass validation.
 
-:::readable MojoGrimoire.Soundness.sourceParams_of_fun MojoGrimoire.Soundness.paramState_scalar MojoGrimoire.Soundness.funStart_scalarVars (fingerprint := "10925038790492675584")
-The parameters of every function of a source program have ordinary names. Validation holds a scalar parameter as a variable of its name and type, owned exactly when the parameter is `var` and read-only otherwise, and initialized. A function whose scalar parameters have distinct ordinary names therefore starts from a scalar scope.
+:::readable MojoGrimoire.Soundness.sourceParams_of_fun MojoGrimoire.Soundness.paramState_scalar MojoGrimoire.Soundness.funStart_names MojoGrimoire.Soundness.funStart_scalarVars (fingerprint := "8324562149042409096")
+The parameters of every function of a source program have ordinary names. Validation holds a scalar parameter as a variable of its name and type, owned exactly when the parameter is `var` and read-only otherwise, and initialized. A function starts with its parameters as its variables, listed in the reverse of their order. A function whose scalar parameters have distinct ordinary names therefore starts from a scalar scope.
 :::
 
 :::readable MojoGrimoire.Soundness.ParamCells.names MojoGrimoire.Soundness.ParamCells.frame (fingerprint := "4965977892575505276")
@@ -21,7 +21,7 @@ The variables that bind the parameters of a function have the parameters' names.
 :::
 
 :::readable MojoGrimoire.Soundness.scalarBodyRuns (fingerprint := "13122215336670607782")
-The body of every function of a valid program of scalar functions, run from variables that bind its parameters to cells of their own, is safe at some fuel when every function is safe to call with less fuel. It gives back a value of the function's result type, only grows the store, and changes no cell of the store it started from but those of its parameters: its own locals live in new cells, and its final cleanup, or the cleanup of a `return`, destroys only those. A body whose end is reachable belongs to a function that returns `None`, since a valid program has no missing return, and reaching the end gives back `None`.
+The body of every function of a valid program of scalar functions, run from variables that bind its parameters to cells of their own, is safe at some fuel when every function is safe to call with less fuel. It gives back a value of the function's result type, only grows the store, and changes no cell of the store it started from but those of its parameters: its locals live in new cells, and its final cleanup, or the cleanup of a `return`, destroys only its owned locals and `var` parameters. A body whose end is reachable belongs to a function that returns `None`, since a valid program has no missing return, and reaching the end gives back `None`.
 :::
 
 :::readable MojoGrimoire.Soundness.scalarSafeCalls (fingerprint := "3458836349923332510")

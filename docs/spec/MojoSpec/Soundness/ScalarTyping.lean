@@ -7,12 +7,12 @@ open MojoSpecSite
 
 #doc (Manual) "Scalar expression types" =>
 
-:::moduleDocs (fingerprint := "9375827242150144061")
+:::moduleDocs (fingerprint := "3226416254312437954")
 :::
 
 The scalar expression rules assign types to literals, variable references, calls with scalar arguments and applications of unary or binary operators.
 
-:::readable MojoGrimoire.Soundness.ValueTy MojoGrimoire.Soundness.ValueTy.ofScalar (fingerprint := "16620201420318746909")
+:::readable MojoGrimoire.Soundness.ValueTy (fingerprint := "10594879266749144482")
 *Definition: the types of values.* A scalar expression has the type `Int`, `Bool` or, for a call of a function that returns nothing, `None`.
 :::
 

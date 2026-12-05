@@ -15,7 +15,6 @@ declares no struct, so none has the name `f`, and `f` is one of the
 program's functions, with scalar parameters and no origin. -/
 structure ScalarCallee (prog : Program) (f : Name) (fd : FunDecl) : Prop where
   noStructs : prog.structs = []
-  noStruct : findStruct prog f = none
   found : findCallee prog f = some fd
   mem : fd ∈ prog.funs
   params : ∀ prm ∈ fd.params, scalarParam prm = true
@@ -69,7 +68,7 @@ theorem ScalarFunctions.callee {prog : Program} (fragment : ScalarFunctions prog
     {fd : FunDecl} (found : findCallee prog f = some fd) : ScalarCallee prog f fd := by
   have mem := findCallee_mem fragment.1 found
   obtain ⟨params, origin, _⟩ := scalarFun_parts (fragment.2 fd mem)
-  exact ⟨fragment.1, findStruct_nil fragment.1 f, found, mem, params, origin⟩
+  exact ⟨fragment.1, found, mem, params, origin⟩
 
 /-- In a program of scalar functions, a call's signature is that of the
 function it runs, which returns no reference. -/

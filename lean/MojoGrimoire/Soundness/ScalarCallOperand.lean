@@ -183,7 +183,7 @@ theorem checkedCallOperand {prog : Program} {s : Check.State} {f : Name} {args :
       obtain ⟨fd, callee, rfl⟩ := fragment.signature hsig
       have result : ValueTy fd.result := by
         rcases fragment.result callee.mem with h | h | h <;> simp [ValueTy, h]
-      simp only [funSig, callee.noStruct, Option.isSome_none, Bool.false_eq_true, ite_false]
+      simp only [funSig, findStruct_nil callee.noStructs, Option.isSome_none, Bool.false_eq_true, ite_false]
       apply CheckReads.bind (ScalarCheck.scalarLocationArgs fd.params _ callee.params)
       rintro _ rfl
       unfold callOrder

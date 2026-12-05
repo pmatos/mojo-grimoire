@@ -92,10 +92,6 @@ structure ScalarFrame (store : Array Value) (vars : List VarState) (env : Env) :
 
 namespace ScalarFrame
 
-/-- No variables agree with no bindings. -/
-theorem nil (store : Array Value) : ScalarFrame store [] [] :=
-  ⟨.nil, .nil, by simp, .nil, by simp⟩
-
 /-- The environment of a frame binds each name once. -/
 theorem envDistinct {store vars env} (frame : ScalarFrame store vars env) :
     (env.map Prod.fst).Nodup :=

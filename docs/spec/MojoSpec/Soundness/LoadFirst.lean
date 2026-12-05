@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs (fingerprint := "405668856004318520")
 :::
 
-Once every operand of an operation, or every argument of a call, is evaluated, each is read into a value. The reads go in passes by rank. When every read only reads, the values are those of the reads, whatever the ranks.
+Once every operand of an operation, or every argument of a call, is evaluated, each is read into a value. The reads go in passes by rank. When every read only reads, and every rank is one of the passes, the values are those of the reads, whatever the order of the passes.
 
 :::readable MojoGrimoire.Soundness.ReadOnly.forIn MojoGrimoire.Soundness.ReadOnly.mapM (fingerprint := "253891746280409260")
 A loop whose body only reads, and yields a state fixed by each element and the state it is given, only reads and gives the fold of those states. Applying a computation that only reads to each element of a list only reads, and gives the list of the values.

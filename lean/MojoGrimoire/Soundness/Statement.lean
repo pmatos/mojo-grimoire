@@ -40,8 +40,9 @@ mutual
 /-- The expressions over integer and Boolean literals, simple variables and
 calls whose arguments are themselves such expressions, in the scalar
 fragment. A call is not the test of a struct by its `__bool__` that
-inference makes, `S.__bool__(e)`, nor a call of the standard library's
-`len`. The checker determines operand types. -/
+inference makes, `S.__bool__(e)`, nor a call named `len` with one
+argument, which may be the standard library's `len`. The checker
+determines operand types. -/
 def scalarExpr : Expr → Bool
   | .int _ | .bool _ | .place (.var _) => true
   | .call f args =>

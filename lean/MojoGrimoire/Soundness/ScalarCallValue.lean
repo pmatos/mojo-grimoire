@@ -69,7 +69,7 @@ theorem evalCall_returns {prog : Program} {vars f fd env m fuel} {args : List Ex
   | zero => exact Executes.out _ _
   | succ j =>
     rw [evalCall]
-    simp only [callee.noStruct, callee.found, List.isEmpty_nil, ite_true, List.filter_nil]
+    simp only [findStruct_nil callee.noStructs, callee.found, List.isEmpty_nil, ite_true, List.filter_nil]
     apply Executes.nested 1
     apply (evalArgs_scalar callee.noStructs fd.params args [] j m callee.params argsRun.arity
       argsRun.scalar argsRun.runs (calls.mono (Nat.le_succ j)) frame).bind

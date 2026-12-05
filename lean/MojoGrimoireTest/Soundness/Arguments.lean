@@ -36,12 +36,10 @@ private def rejection (source : String) : Option CheckError :=
     | .error r => some r.error
   | .error _ => none
 
-/-- Whether the source parses to a program whose functions are all in the
-fragment's grammar. -/
-private def grammar (source : String) : Bool :=
-  match parse source with
-  | .ok p => p.funs.all scalarFun
-  | .error _ => false
+/-- Whether the functions of the program the source parses to are all in
+the fragment's grammar; `none` when it does not parse. -/
+private def grammar (source : String) : Option Bool :=
+  (parse source).toOption.map (·.funs.all scalarFun)
 
 /-- The outcome of checking and running the source with the given fuel. -/
 private def outcome (source : String) (fuel : Nat) : Option Outcome :=
@@ -124,12 +122,12 @@ private def arity : String :=
 -- A call of `len` with one argument, and the test of a struct by its
 -- `__bool__` that inference makes, are outside the grammar; other calls
 -- with scalar arguments are in it.
-#guard !grammar "def main():\n    var x: Int = 1\n    print(len(x))\n"
+#guard grammar "def main():\n    var x: Int = 1\n    print(len(x))\n" == some false
 #guard !scalarExpr (.call "len" [.place (.var "x")])
 #guard !scalarExpr (.call "S.__bool__" [.int 1])
 #guard scalarExpr (.call "f" [.int 1, .call "g" [.place (.var "x")]])
 
 -- A `mut` parameter is outside the fragment.
-#guard !grammar "def inc(mut n: Int):\n    n = n + 1\n\ndef main():\n    var x: Int = 1\n    inc(x)\n"
+#guard grammar "def inc(mut n: Int):\n    n = n + 1\n\ndef main():\n    var x: Int = 1\n    inc(x)\n" == some false
 
 end MojoGrimoireTest.Soundness.Arguments

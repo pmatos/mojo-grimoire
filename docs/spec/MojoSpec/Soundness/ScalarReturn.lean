@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs (fingerprint := "13758387099554740143")
 :::
 
-A `return` leaves the body with a value. Returning an owned local moves its value out and blanks its cell, a `read` parameter is read, and any other value is computed. The owned locals are then destroyed, and only the cells of the body's variables change.
+A `return` leaves the body with a value. Returning an owned variable, a local or a `var` parameter, moves its value out and blanks its cell, a `read` parameter is read, and any other value is computed. The owned variables are then destroyed, and only the cells of the body's variables change.
 
 :::readable MojoGrimoire.Soundness.takeScalar (fingerprint := "6225271133672248174")
 Moving the value out of a complete scalar local gives that value, and changes only cells of the body's variables.

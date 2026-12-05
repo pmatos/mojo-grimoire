@@ -7,13 +7,13 @@ open MojoSpecSite
 
 #doc (Manual) "Scalar local frames" =>
 
-:::moduleDocs (fingerprint := "4661078139728020206")
+:::moduleDocs (fingerprint := "5581130130216519778")
 :::
 
 Each scalar variable, an owned local or a parameter passed by value, has its own root in the store. A frame relates those cells to the initialization facts for the variables in scope. It relates the variables to their bindings by name, not by position, since the parameters of a function are bound in the reverse of the order in which they are listed.
 
-:::readable MojoGrimoire.Soundness.scalarBinding MojoGrimoire.Soundness.varBinding MojoGrimoire.Soundness.varBinding_owned MojoGrimoire.Soundness.ScalarCell MojoGrimoire.Soundness.ScalarFrame MojoGrimoire.Soundness.ScalarFrame.nil (fingerprint := "16996520318788417487")
-*Definition: a scalar frame.* A variable is bound at the root of its cell, and the binding is owned when the variable is: an owned variable has an owned binding. A scalar cell belongs to an `Int` or `Bool` variable, owned or read-only, and holds a blank or a complete value of the variable's type. Definite initialization and definite emptiness each restrict its contents. In a frame, the variables and the bindings name the same variables, in any order, and no name twice; each variable is bound at the root of a cell of its own, allocated in the store, whose contents agree with the variable. No variables and no bindings form a frame.
+:::readable MojoGrimoire.Soundness.scalarBinding MojoGrimoire.Soundness.varBinding MojoGrimoire.Soundness.varBinding_owned MojoGrimoire.Soundness.ScalarCell MojoGrimoire.Soundness.ScalarFrame (fingerprint := "7482881504993021287")
+*Definition: a scalar frame.* A variable is bound at the root of its cell, and the binding is owned when the variable is: an owned variable has an owned binding. A scalar cell belongs to an `Int` or `Bool` variable, owned or read-only, and holds a blank or a complete value of the variable's type. Definite initialization and definite emptiness each restrict its contents. In a frame, the variables and the bindings name the same variables, in any order, and no name twice; each variable is bound at the root of a cell of its own, allocated in the store, whose contents agree with the variable.
 :::
 
 :::readable MojoGrimoire.Soundness.lookup_mem MojoGrimoire.Soundness.lookup_of_mem MojoGrimoire.Soundness.lookup_append_out MojoGrimoire.Soundness.apart_of_mem MojoGrimoire.Soundness.ScalarFrame.envDistinct MojoGrimoire.Soundness.ScalarFrame.lookup (fingerprint := "7814234416121847009")
