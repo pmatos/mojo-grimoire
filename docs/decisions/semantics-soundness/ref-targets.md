@@ -35,11 +35,12 @@ outside instantiation, the target follows from `wrapped_call` and
 the releases keep the shape. The other checks of the statement read only
 names, declared types and access modes, so they agree in any two states
 of the same shape. These are `tempOrigin` (by the argument of
-`lateCall_agrees`) and `refSubscripts`. For a `return`, they are
-`locOfAs` and `withinOrigin`'s shapes, and then `checkExit`, which reads
-ownership records. A returned reference's origins are parameters passed
-as locations, so the function owns nothing the call points into, and
-`elabReturn` adds no second wrapper.
+`lateCall_agrees`) and `refSubscripts`, and for a `return` also
+`locOfAs` and `withinOrigin`'s shapes. A `return` then runs `checkExit`,
+which reads ownership records, so it does not agree that way: it belongs
+to the flow work of step 3. A returned reference's origins are
+parameters passed as locations, so the function owns nothing the call
+points into, and `elabReturn` adds no second wrapper.
 
 PR #580 proved the binding case on top of `wrapped_call` (commit
 6211ccc6, `Check/ElaborationTypeRef.lean`: `refTarget_wrapped`,
