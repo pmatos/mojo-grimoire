@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Calls under the declarations of the explicit form" =>
 
-:::moduleDocs (fingerprint := "3943833294659872460")
+:::moduleDocs (fingerprint := "9159186413747926434")
 :::
 
 :::readable MojoGrimoire.Check.SwapPreservation.refResult_eq MojoGrimoire.Check.SwapPreservation.returnsRef_eq MojoGrimoire.Check.SwapPreservation.rejectIntElem_eq MojoGrimoire.Check.SwapPreservation.calleeBody_eq MojoGrimoire.Check.SwapPreservation.instCall_eq MojoGrimoire.Check.SwapPreservation.rejectIntElemArg_eq MojoGrimoire.Check.SwapPreservation.passPlace_eq MojoGrimoire.Check.SwapPreservation.typeFirst_eq MojoGrimoire.Check.SwapPreservation.passExprArg_eq (fingerprint := "17380746619951874757")
@@ -15,15 +15,15 @@ The value a call that returns a reference gives, whether an operand returns a re
 :::
 
 :::readable MojoGrimoire.Check.SwapPreservation.cleanup_eq MojoGrimoire.Check.SwapPreservation.getterHasCleanup_eq MojoGrimoire.Check.SwapPreservation.gettersHaveCleanup_eq MojoGrimoire.Check.SwapPreservation.endDrops_eq MojoGrimoire.Check.SwapPreservation.getterOperand_eq MojoGrimoire.Check.SwapPreservation.readCaptured_eq MojoGrimoire.Check.SwapPreservation.readBorrowingArgs_eq MojoGrimoire.Check.SwapPreservation.checkPreCall_eq MojoGrimoire.Check.SwapPreservation.checkCleanup_eq (fingerprint := "2162882058963826391")
-Whether a call through a getter is followed by destructions, the destruction of the places released after an operation, the reads of the operands a getter captures and of the arguments that borrow from a destroyed place, and the destructions before and after an operation, are the same under the declarations of the explicit form.
+Whether a call through a getter is followed by destructions, the destruction of the places released after an operation, the operand a getter reads, the reads of the operands a getter captures and of the arguments that borrow from a destroyed place, and the destructions before and after an operation, are the same under the declarations of the explicit form.
 :::
 
 :::readable MojoGrimoire.Check.SwapPreservation.rank_eq MojoGrimoire.Check.SwapPreservation.callLoadOrder_eq MojoGrimoire.Check.SwapPreservation.loads_eq MojoGrimoire.Check.SwapPreservation.checkGetterLoad_eq MojoGrimoire.Check.SwapPreservation.checkGetterLoads_eq MojoGrimoire.Check.SwapPreservation.finishGetterLoads_eq MojoGrimoire.Check.SwapPreservation.finishCall_eq (fingerprint := "7770082770443586402")
 The order in which the loads of a call's getter arguments are checked, each load, and the checks that finish a call once its arguments are read, are the same under the declarations of the explicit form.
 :::
 
-:::readable MojoGrimoire.Check.SwapPreservation.hasMethod_eq MojoGrimoire.Check.SwapPreservation.form_eq MojoGrimoire.Check.SwapPreservation.formTy_eq MojoGrimoire.Check.SwapPreservation.operandTy_eq MojoGrimoire.Check.SwapPreservation.lacks_eq MojoGrimoire.Check.SwapPreservation.unaryMisfit_eq MojoGrimoire.Check.SwapPreservation.throughGetter_eq MojoGrimoire.Check.SwapPreservation.structMisfit_eq (fingerprint := "4315575399444362121")
-Whether a type has a method, the type an operand's form gives, the method a type lacks, the misfit of a unary operator, whether a place goes through a struct's getter, and the misfit of a struct's method, are the same under the declarations of the explicit form.
+:::readable MojoGrimoire.Check.SwapPreservation.hasMethod_eq MojoGrimoire.Check.SwapPreservation.form_eq MojoGrimoire.Check.SwapPreservation.formTy_eq MojoGrimoire.Check.SwapPreservation.operandTy_eq MojoGrimoire.Check.SwapPreservation.lacks_eq MojoGrimoire.Check.SwapPreservation.unaryMisfit_eq MojoGrimoire.Check.SwapPreservation.throughGetter_eq MojoGrimoire.Check.SwapPreservation.structMethod_eq MojoGrimoire.Check.SwapPreservation.structMisfit_eq (fingerprint := "6183850617663278231")
+Whether a type has a method, the type an operand's form gives, the method a type lacks, the misfit of a unary operator, whether a place goes through a struct's getter, and the misfit of a struct's method, are the same, and a struct's method of a given name is the method of the source with its body made explicit, so it has the same parameters and result under the declarations of the explicit form.
 :::
 
 :::readable MojoGrimoire.Check.SwapPreservation.methodCall_eq MojoGrimoire.Check.SwapPreservation.methodUnaryTy_eq MojoGrimoire.Check.SwapPreservation.lenCall_eq MojoGrimoire.Check.SwapPreservation.rejectNoneCopy_eq MojoGrimoire.Check.SwapPreservation.rejectCalledVar_eq MojoGrimoire.Check.SwapPreservation.calledMethodSig_eq (fingerprint := "5311970263707746073")

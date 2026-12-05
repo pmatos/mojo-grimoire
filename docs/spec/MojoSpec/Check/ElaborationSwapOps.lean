@@ -7,11 +7,11 @@ open MojoSpecSite
 
 #doc (Manual) "Operators, literals and `range` under the declarations of the explicit form" =>
 
-:::moduleDocs (fingerprint := "9090614600940508893")
+:::moduleDocs (fingerprint := "17408792892270390133")
 :::
 
-:::readable MojoGrimoire.Check.SwapPreservation.operandTy_fun MojoGrimoire.Check.SwapPreservation.passLeft_eq MojoGrimoire.Check.SwapPreservation.boolMethod_eq MojoGrimoire.Check.SwapPreservation.testOperand_eq MojoGrimoire.Check.SwapPreservation.leftConvention_eq MojoGrimoire.Check.SwapPreservation.sameTest_eq MojoGrimoire.Check.SwapPreservation.lackingTy_eq MojoGrimoire.Check.SwapPreservation.leftLacks_eq MojoGrimoire.Check.SwapPreservation.leftTest_eq MojoGrimoire.Check.SwapPreservation.copiedLate_eq MojoGrimoire.Check.SwapPreservation.copiedValue_eq (fingerprint := "3926045077340480639")
-The type of an operand's form, the `__bool__` method of a struct, which the explicit form gives the same parameters and result, and so the passing of a short-circuit's left operand to it, its test, its convention, and the copies it makes, are the same under the declarations of the explicit form.
+:::readable MojoGrimoire.Check.SwapPreservation.operandTy_fun MojoGrimoire.Check.SwapPreservation.passLeft_eq MojoGrimoire.Check.SwapPreservation.testOperand_eq MojoGrimoire.Check.SwapPreservation.leftConvention_eq MojoGrimoire.Check.SwapPreservation.sameTest_eq MojoGrimoire.Check.SwapPreservation.lackingTy_eq MojoGrimoire.Check.SwapPreservation.leftLacks_eq MojoGrimoire.Check.SwapPreservation.leftTest_eq MojoGrimoire.Check.SwapPreservation.copiedLate_eq MojoGrimoire.Check.SwapPreservation.copiedValue_eq (fingerprint := "874473318530873715")
+The type of an operand's form, the `__bool__` method of a struct, which the explicit form gives the same parameters and result, and so the passing of a short-circuit's left operand to it, its test, its convention, the type whose method a left operand lacks, and the copies it makes, are the same under the declarations of the explicit form.
 :::
 
 :::readable MojoGrimoire.Check.SwapPreservation.binaryMisfit_eq MojoGrimoire.Check.SwapPreservation.methodBinaryTy_eq MojoGrimoire.Check.SwapPreservation.checkedBinaryTy_eq MojoGrimoire.Check.SwapPreservation.operandFit_eq MojoGrimoire.Check.SwapPreservation.heldCopy_eq MojoGrimoire.Check.SwapPreservation.keepsBefore_eq MojoGrimoire.Check.SwapPreservation.typedSimdLeft_eq MojoGrimoire.Check.SwapPreservation.before_operandMisfit_eq MojoGrimoire.Check.SwapPreservation.operandMisfit_eq MojoGrimoire.Check.SwapPreservation.byRef_eq MojoGrimoire.Check.SwapPreservation.rightParamOf_eq (fingerprint := "5257373996507614417")

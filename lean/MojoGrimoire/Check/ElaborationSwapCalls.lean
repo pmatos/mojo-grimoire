@@ -179,16 +179,17 @@ theorem throughGetter_eq (p : Program) : (q : Place) → throughGetter (elabProg
   | .field q _ | .transferred q => by simp only [throughGetter, throughGetter_eq p q]
   | .index q _ => by simp only [throughGetter, placeTy_eq, hasMethod_eq, throughGetter_eq p q]
 
+theorem structMethod_eq (p : Program) (s m : Name) :
+    (findStruct (elabProgram p) s).bind (findMethod · m) =
+      ((findStruct p s).bind (findMethod · m)).map (elabFun p) := by
+  rw [findStruct_eq]; cases findStruct p s <;> simp [findMethod_eq]
+
 theorem structMisfit_eq (p : Program) (t : Ty) (m : Name) :
     structMisfit (elabProgram p) t m = structMisfit p t m := by
   cases t with
   | struct s =>
-    simp only [structMisfit, findStruct_eq]
-    cases findStruct p s with
-    | none => rfl
-    | some sd =>
-      simp only [Option.map_some, Option.bind_some, findMethod_eq]
-      cases findMethod sd m <;> rfl
+    simp only [structMisfit, structMethod_eq]
+    cases (findStruct p s).bind (findMethod · m) <;> rfl
   | _ => rfl
 
 theorem methodCall_eq (p : Program) (asRef : Bool) (q : Place) (t : Ty) (m : Name) (args : List Expr)

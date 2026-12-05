@@ -21,15 +21,10 @@ theorem passLeft_eq (p : Program) (self : Param) (callee : Name) (a : Expr) (t :
     passLeft (elabProgram p) self callee a t before after = passLeft p self callee a t before after := by
   unfold passLeft; split <;> simp
 
-theorem boolMethod_eq (p : Program) (s : Name) :
-    (findStruct (elabProgram p) s).bind (findMethod · "__bool__") =
-      ((findStruct p s).bind (findMethod · "__bool__")).map (elabFun p) := by
-  rw [findStruct_eq]; cases findStruct p s <;> simp [findMethod_eq]
-
 theorem testOperand_eq (p : Program) (s : Name) (e : Expr) (isLeft : Bool) (pass : Option (Ty × State × State)) :
     testOperand (elabProgram p) s e isLeft pass = testOperand p s e isLeft pass := by
   unfold testOperand
-  rw [boolMethod_eq]
+  rw [structMethod_eq]
   cases (findStruct p s).bind (findMethod · "__bool__") with
   | none => rfl
   | some fd => simp [elabFun, operatorMisfit, testOperand.resultIsBool, passLeft_eq]
@@ -37,12 +32,12 @@ theorem testOperand_eq (p : Program) (s : Name) (e : Expr) (isLeft : Bool) (pass
 theorem leftConvention_eq (p : Program) (same : Bool) (ta : Ty) :
     leftConvention (elabProgram p) same ta = leftConvention p same ta := by
   unfold leftConvention; split
-  · rw [boolMethod_eq]; cases (findStruct p _).bind (findMethod · "__bool__") <;> rfl
+  · rw [structMethod_eq]; cases (findStruct p _).bind (findMethod · "__bool__") <;> rfl
   · rfl
 
 theorem sameTest_eq (p : Program) (op : BinOp) (a b : Expr) (ta : Ty) :
     sameTest (elabProgram p) op a b ta = sameTest p op a b ta := by
-  unfold sameTest; split <;> simp only [boolMethod_eq, Option.isSome_map]
+  unfold sameTest; split <;> simp only [structMethod_eq, Option.isSome_map]
 
 theorem lackingTy_eq (p : Program) (formTy : Expr → CheckM (Option Ty)) (e : Expr) :
     lackingTy (elabProgram p) formTy e = lackingTy p formTy e := by
@@ -65,7 +60,7 @@ theorem leftTest_eq (p : Program) (op : BinOp) (a : Expr) (ta : Ty) (same : Bool
 
 theorem copiedLate_eq (p : Program) (same : Bool) (ta : Ty) :
     copiedLate (elabProgram p) same ta = copiedLate p same ta := by
-  unfold copiedLate; split <;> simp only [boolMethod_eq, Option.any_map] <;> rfl
+  unfold copiedLate; split <;> simp only [structMethod_eq, Option.any_map] <;> rfl
 
 theorem copiedValue_eq (p : Program) : (e : Expr) → copiedValue (elabProgram p) e = copiedValue p e
   | .withDrops e .. => by simp only [copiedValue, copiedValue_eq p e]
@@ -86,8 +81,7 @@ theorem checkedBinaryTy_eq (p : Program) (op : BinOp) (a b : Expr) (ta tb : Ty) 
 
 theorem operandFit_eq (p : Program) (op : BinOp) (e : Expr) (t : Option Ty) (left : Bool) :
     operandFit (elabProgram p) op e t left = operandFit p op e t left := by
-  have same : operandTy (elabProgram p) = operandTy p := funext (operandTy_eq p)
-  unfold operandFit; split <;> simp only [same]
+  unfold operandFit; split <;> simp only [operandTy_fun]
 
 theorem heldCopy_eq (p : Program) (e : Expr) : heldCopy (elabProgram p) e = heldCopy p e := by
   simp [heldCopy]
@@ -98,15 +92,13 @@ theorem keepsBefore_eq (p : Program) (op : BinOp) (a b : Expr) :
 
 theorem typedSimdLeft_eq (p : Program) (op : BinOp) (a b : Expr) :
     typedSimdLeft (elabProgram p) op a b = typedSimdLeft p op a b := by
-  have same : operandTy (elabProgram p) = operandTy p := funext (operandTy_eq p)
-  simp [typedSimdLeft, keepsBefore_eq, operandFit_eq, same]
+  simp [typedSimdLeft, keepsBefore_eq, operandFit_eq]
 
 theorem before_operandMisfit_eq (p : Program) (op : BinOp) (a b : Expr) :
     Before.operandMisfit (elabProgram p) op a b = Before.operandMisfit p op a b := by
-  have same : operandTy (elabProgram p) = operandTy p := funext (operandTy_eq p)
   have lacking : lackingTy (elabProgram p) (operandTy p) = lackingTy p (operandTy p) :=
     funext (lackingTy_eq p _)
-  simp [Before.operandMisfit, same, lacking, binaryMisfit_eq]
+  simp [Before.operandMisfit, lacking, binaryMisfit_eq]
 
 theorem operandMisfit_eq (p : Program) (op : BinOp) (a b : Expr) :
     operandMisfit (elabProgram p) op a b = operandMisfit p op a b := by
@@ -145,10 +137,9 @@ theorem checkBinary_eq (p : Program) (op : BinOp) (a b : Expr) (typeA typeB : Ch
     (rightTemps : CheckM Ty → CheckM Ty) :
     checkBinary (elabProgram p) op a b typeA typeB checkA checkB ownA argB rightTemps =
       checkBinary p op a b typeA typeB checkA checkB ownA argB rightTemps := by
-  have same : operandTy (elabProgram p) = operandTy p := funext (operandTy_eq p)
   unfold checkBinary
   simp only [typedSimdLeft_eq, heldLeft_eq, leftLacks_eq, operandMisfit_eq, boolRhsMisfit_eq, leftTest_eq,
-    rightParamOf_eq, readsSelf_eq, byRef_eq, same, operandFit_eq, copiedValue_eq, requireImplicitCopy_eq,
+    rightParamOf_eq, readsSelf_eq, byRef_eq, operandTy_fun, operandFit_eq, copiedValue_eq, requireImplicitCopy_eq,
     sameTest_eq, copiedLate_eq, structMisfit_eq, leftConvention_eq, checkedBinaryTy_eq, returnsRef_eq]
 
 theorem checkIterableElems_eq (p : Program) (u : Ty) {r : List Expr} (check : Below Expr Ty r) :

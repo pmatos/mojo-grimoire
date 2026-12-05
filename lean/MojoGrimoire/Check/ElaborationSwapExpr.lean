@@ -4,8 +4,8 @@ import MojoGrimoire.Check.ElaborationSwapStep
 The expression checker, `checkExprAs`, is the same action under the
 elaborated program as under the source program, on every expression and
 every state, and so is each function of its mutual block (#38). Each
-reads only the declarations of the program, which elaboration keeps, and
-the bodies it does not read. The proof is the induction of
+reads only the declarations of the program, which elaboration keeps,
+never the bodies, which are all that elaboration rewrites. The proof is the induction of
 `MojoGrimoire.Check.SwapPreservation.SwapBelow`.
 -/
 

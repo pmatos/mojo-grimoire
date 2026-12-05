@@ -2,12 +2,12 @@ import MojoGrimoire.Check.ElaborationSwapExpr
 import MojoGrimoire.Parse.Subset
 
 /-!
-Expressions with releases around them that the recheck of the explicit
-program accepts (#38). Each source puts a release around one form whose
-check `MojoGrimoire.Check.SwapPreservation.checkExprAs_eq` reads under the
-declarations of the explicit form: a list literal, a call, a binary
+Whole programs with releases around expressions, which the source check
+accepts and the recheck of the explicit program accepts too (#38). Each
+source puts a release around one form: a list literal, a call, a binary
 operation, a short-circuit with a release around its right operand and
-another around the whole operation, and a literal passed to `len`.
+another around the whole operation, and a literal with a release passed
+to `len`, which `len` then types as any other list operand.
 -/
 
 namespace MojoGrimoireTest.Check.ExprSwap
@@ -48,7 +48,7 @@ private def binary : String :=
 private def shortCircuit : String :=
   header ++ "def main():\n    var p = P(1)\n    var b = True\n    if b and p.x > 0:\n        print(1)\n"
 
-private def lenLiteral : String :=
+private def lenOfLiteral : String :=
   header ++ "def main():\n    var p = P(1)\n    print(len([p.x, 2]))\n"
 
 #guard anyStmt literal fun | .decl "l" _ (some (.withDrops (.list ..) [.var "p"] [] [])) => true | _ => false
@@ -61,9 +61,9 @@ private def lenLiteral : String :=
   | .ifElse (.withDrops (.binary .and _ (.withDrops (.binary ..) [.var "p"] [] [])) [] [] [.var "p"]) .. => true
   | _ => false
 #guard rechecks shortCircuit
-#guard anyStmt lenLiteral fun
+#guard anyStmt lenOfLiteral fun
   | .print [.call "len" [.withDrops (.list ..) [.var "p"] [] []]] => true
   | _ => false
-#guard rechecks lenLiteral
+#guard rechecks lenOfLiteral
 
 end MojoGrimoireTest.Check.ExprSwap
