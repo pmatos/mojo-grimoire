@@ -18,6 +18,23 @@ structure Extends (old new : Array Value) : Prop where
   size : old.size ≤ new.size
   same : ∀ i < old.size, new[i]? = old[i]?
 
+namespace Extends
+
+/-- A store extends itself. -/
+theorem refl (store : Array Value) : Extends store store := ⟨Nat.le_refl _, fun _ _ => rfl⟩
+
+/-- Extending an extension extends the first store. -/
+theorem trans {a b c : Array Value} (first : Extends a b) (second : Extends b c) : Extends a c :=
+  ⟨Nat.le_trans first.size second.size, fun i lt =>
+    (second.same i (Nat.lt_of_lt_of_le lt first.size)).trans (first.same i lt)⟩
+
+/-- A cell of the old store keeps its contents. -/
+theorem get {old new : Array Value} (h : Extends old new) {i : Nat} {w : Value}
+    (slot : old[i]? = some w) : new[i]? = some w :=
+  (h.same i (getElem?_eq_some_iff.mp slot).choose).trans slot
+
+end Extends
+
 /-- Running code from the variables `env` to the variables `result` changed
 no cell of `old` that `env` does not name, and each variable it added is
 in a cell that `old` did not have. -/
@@ -84,7 +101,7 @@ end Confined
 /-- The result `r` is a value of the type `t`: `None` for the type `None`,
 or a scalar of a scalar type. -/
 def Returns (t : Ty) (r : Result) : Prop :=
-  ∃ v, r = .value v ∧ (v = .none ∧ t = .noneType ∨ ScalarValue t v)
+  ∃ v, r = .value v ∧ ValueOf t v
 
 /-- Every function of `prog` is safe to call with no arguments at each fuel
 below `fuel`: run from no variables, its body gives back a value of its
