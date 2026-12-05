@@ -77,8 +77,9 @@ theorem checkedCallOperand {prog : Program} {s : Check.State} {f : Name} (mode :
 
 /-- A call with no arguments in a program of scalar functions reads no
 place: no getter is read late through it, and it returns no reference. -/
-theorem locOfAs_call {prog : Program} (fragment : ScalarFunctions prog) (f : Name) (st : Bool) :
-    (do pure (((← locOfAs prog st (.call f [])).map (·.1)).getD []) : CheckM (List Place)) =
+theorem locOfAs_call {prog : Program} (fragment : ScalarFunctions prog) (f : Name) (st : Bool)
+    (mutableOf : Place → CheckM Bool) :
+    (do pure (((← locOfAs prog st (.call f []) mutableOf).map (·.1)).getD []) : CheckM (List Place)) =
       pure [] := by
   simp only [locOfAs]
   cases h : callSig prog f with
@@ -103,6 +104,6 @@ theorem lateLocs_call {prog : Program} (fragment : ScalarFunctions prog) (f : Na
   simp only [lateLocs, lateGetter_nil fragment.1, Bool.false_eq_true, ite_false, locsOf, locOf]
   funext s
   simp only [bind, StateT.bind, get, getThe, MonadStateOf.get, StateT.get]
-  exact congrFun (locOfAs_call fragment f s.strictOrigins) s
+  exact congrFun (locOfAs_call fragment f s.strictOrigins passedMutable) s
 
 end MojoGrimoire.Soundness

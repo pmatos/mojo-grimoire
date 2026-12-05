@@ -273,7 +273,7 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
       checkInitValue prog sig.result e (checkReturnValue prog e)
     | some e, some os => do
       let (t, origins, _) ← refTarget prog sig.name e sig.result
-      if (← locOfAs prog true e).isNone then throw (CheckError.notAPlace (calleeOf e))
+      if (← locOfAs prog true e passedMutable).isNone then throw (CheckError.notAPlace (calleeOf e))
       expect sig.result t
       unless (← origins.allM (withinOrigin prog os)) && !(← tempOrigin prog true e) do
         throw (CheckError.escapingReference sig.name)
