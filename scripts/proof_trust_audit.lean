@@ -1,8 +1,9 @@
 import MojoGrimoireCheckImports
 
 /-!
-A read-only audit of what the declarations of `lean/` trust, for
-`docs/proof-trust.md`. It is not part of the build and enforces nothing:
+A read-only audit of what the declarations of `lean/` trust
+(`docs/decisions/lean-model-trust.md`). It is not part of the build and
+enforces nothing:
 `#check_axioms` in `lean/MojoGrimoireCheck.lean` is the check that fails
 the build (ADR-2026-11-15-1906). Run it after `scripts/build-lean.sh`, from
 `lean/`:
@@ -45,7 +46,7 @@ def flagged : List Name :=
 def isNative (ax : Name) : Bool :=
   ax.components.contains `_native
 
-/-- The results whose statements must not drift (docs/proof-trust.md). -/
+/-- The headline results (docs/decisions/lean-model-trust.md). -/
 def headline : List Name := [
   `MojoGrimoire.Soundness.soundScalarMain,
   `MojoGrimoire.Soundness.soundScalarFunctions,
