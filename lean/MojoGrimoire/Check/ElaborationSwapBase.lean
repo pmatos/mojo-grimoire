@@ -1,0 +1,202 @@
+import MojoGrimoire.Check.ElaborationStorage
+import MojoGrimoire.Check.Fit
+
+/-!
+The checker reads a program's declarations, never its bodies, when it
+decides whether a value is used by value, locates an operand, records
+what an argument changes, or checks the
+literal and `range` forms of a list. So each of these actions is the same
+action under the elaborated program as under the source program, on every
+state, with the same errors (#38).
+-/
+
+namespace MojoGrimoire.Check.SwapPreservation
+
+open MojoGrimoire.Core MojoGrimoire.Elab DeclPreservation StoragePreservation
+
+theorem byValueIn_eq (p : Program) (t : Ty) : byValueIn (elabProgram p) t = byValueIn p t := by
+  simp only [byValueIn, findStruct_eq]
+  split
+  · cases findStruct p _ <;> rfl
+  · rfl
+
+theorem passedByValue_eq (p : Program) (prm : Param) :
+    passedByValue (elabProgram p) prm = passedByValue p prm := by
+  simp only [passedByValue, byValueIn_eq]
+
+theorem builtinName_eq (p : Program) (x : Name) : builtinName (elabProgram p) x = builtinName p x := by
+  simp only [builtinName, findStruct_eq, findFun_eq, Option.isNone_map]
+
+theorem builtinRange_eq (p : Program) (f : Name) : builtinRange (elabProgram p) f = builtinRange p f := by
+  simp only [builtinRange, builtinName_eq]
+
+theorem intIndexed_eq (p : Program) (q : Place) : intIndexed (elabProgram p) q = intIndexed p q := by
+  simp only [intIndexed, shapeOf_eq]
+
+theorem requireImplicitCopy_eq (p : Program) (t : Ty) :
+    requireImplicitCopy (elabProgram p) t = requireImplicitCopy p t := by
+  simp only [requireImplicitCopy, copyingOf_eq]
+
+theorem usePlace_eq (p : Program) (asRef : Bool) (q : Place) :
+    usePlace (elabProgram p) asRef q = usePlace p asRef q := by
+  simp only [usePlace, readPlace_eq, copyPlace_eq]
+
+theorem requireTransferable_eq (p : Program) (q : Place) :
+    requireTransferable (elabProgram p) q = requireTransferable p q := by
+  simp only [requireTransferable, placeTy_eq, readPlace_eq]
+
+mutual
+theorem lateCall_eq (p : Program) : (e : Expr) → lateCall (elabProgram p) e = lateCall p e
+  | .call f args => by simp only [lateCall, lateGetter_eq, callSig_eq, lateArgs_eq p]
+  | .method q m args => by simp only [lateCall, placeTy_eq, methodSig_eq, lateArgs_eq p]
+  | .withDrops e _ _ _ => by simp only [lateCall, lateCall_eq p e]
+  | .int _ | .bool _ | .str _ | .place _ | .transfer _ | .copy _ | .unary .. | .binary ..
+  | .list .. | .listInit .. | .temp .. => by simp only [lateCall]
+
+theorem lateArgs_eq (p : Program) (os : List Name) :
+    (ps : List Param) → (es : List Expr) → lateArgs (elabProgram p) os ps es = lateArgs p os ps es
+  | _ :: prms, a :: args => by simp only [lateArgs, lateCall_eq p a, lateArgs_eq p os prms args]
+  | [], _ | _ :: _, [] => by simp only [lateArgs]
+end
+
+mutual
+theorem locOfAs_eq (p : Program) (strict : Bool) :
+    (e : Expr) → locOfAs (elabProgram p) strict e = locOfAs p strict e
+  | .call f args => by simp only [locOfAs, callSig_eq, originsOf_eq p strict]
+  | .method q m args => by simp only [locOfAs, placeTy_eq, methodSig_eq, originsOf_eq p strict]
+  | .withDrops e _ _ _ => by simp only [locOfAs, locOfAs_eq p strict e]
+  | .place _ | .int _ | .bool _ | .str _ | .transfer _ | .copy _ | .unary .. | .binary ..
+  | .list .. | .listInit .. | .temp .. => by simp only [locOfAs]
+
+theorem originsOf_eq (p : Program) (strict : Bool) (os : List Name) :
+    (ps : List Param) → (es : List Expr) →
+      originsOf (elabProgram p) strict os ps es = originsOf p strict os ps es
+  | _ :: prms, a :: args => by
+    simp only [originsOf, originsOf_eq p strict os prms args, locOfAs_eq p strict a, lateCall_eq]
+  | [], _ | _ :: _, [] => by simp only [originsOf]
+end
+
+theorem locOf_eq (p : Program) (e : Expr) : locOf (elabProgram p) e = locOf p e := by
+  simp only [locOf, locOfAs_eq]
+
+mutual
+theorem tempOrigin_eq (p : Program) (direct : Bool) :
+    (e : Expr) → tempOrigin (elabProgram p) direct e = tempOrigin p direct e
+  | .call f args => by simp only [tempOrigin, callSig_eq, tempArgs_eq p direct]
+  | .method q m args => by simp only [tempOrigin, placeTy_eq, methodSig_eq, tempArgs_eq p direct]
+  | .withDrops e _ _ _ => by simp only [tempOrigin, tempOrigin_eq p direct e]
+  | .place _ | .int _ | .bool _ | .str _ | .transfer _ | .copy _ | .unary .. | .binary ..
+  | .list .. | .listInit .. | .temp .. => by simp only [tempOrigin]
+
+theorem tempArgs_eq (p : Program) (direct : Bool) (os : List Name) :
+    (ps : List Param) → (es : List Expr) →
+      tempArgs (elabProgram p) direct os ps es = tempArgs p direct os ps es
+  | _ :: prms, a :: args => by
+    simp only [tempArgs, tempOrigin_eq p direct a, tempArgs_eq p direct os prms args]
+  | [], _ | _ :: _, [] => by simp only [tempArgs]
+end
+
+theorem locationArgs_eq (p : Program) :
+    (ps : List Param) → (es : List Expr) → locationArgs (elabProgram p) ps es = locationArgs p ps es
+  | _ :: prms, a :: args => by
+    simp only [locationArgs, locationArgs_eq p prms args, locOf_eq, tempOrigin_eq, passedByValue_eq]
+  | [], _ | _ :: _, [] => by simp only [locationArgs]
+
+theorem changePlace_eq (p : Program) (q : Place) : changePlace (elabProgram p) q = changePlace p q := by
+  simp only [changePlace, recordChange_eq]
+
+theorem changedArgs_eq (p : Program) :
+    (ps : List Param) → (es : List Expr) → changedArgs (elabProgram p) ps es = changedArgs p ps es
+  | _ :: prms, a :: args => by simp only [changedArgs, changedArgs_eq p prms args, locOf_eq]
+  | [], _ | _ :: _, [] => by simp only [changedArgs]
+
+theorem locsOf_eq (p : Program) (e : Expr) : locsOf (elabProgram p) e = locsOf p e := by
+  simp only [locsOf, locOf_eq]
+
+theorem recheckLocs_eq (p : Program) (ls : List (List Place × Nat)) :
+    recheckLocs (elabProgram p) ls = recheckLocs p ls := by
+  simp only [recheckLocs, readPlace_eq, requireUnchanged_eq]
+
+mutual
+theorem lateLocs_eq (p : Program) : (e : Expr) → lateLocs (elabProgram p) e = lateLocs p e
+  | .call f args => by simp only [lateLocs, lateGetter_eq, lateLocsList_eq p args, locsOf_eq]
+  | .withDrops (.call f args) _ _ _ => by
+    simp only [lateLocs, lateGetter_eq, lateLocsList_eq p args, locsOf_eq]
+  | .place _ => by simp only [lateLocs]
+  | .withDrops (.int _) .. | .withDrops (.bool _) .. | .withDrops (.str _) ..
+  | .withDrops (.place _) .. | .withDrops (.transfer _) .. | .withDrops (.copy _) ..
+  | .withDrops (.method ..) .. | .withDrops (.unary ..) .. | .withDrops (.binary ..) ..
+  | .withDrops (.list ..) .. | .withDrops (.listInit ..) .. | .withDrops (.withDrops ..) ..
+  | .withDrops (.temp ..) .. | .int _ | .bool _ | .str _ | .transfer _ | .copy _ | .method ..
+  | .unary .. | .binary .. | .list .. | .listInit .. | .temp .. => by
+    simp only [lateLocs, locsOf_eq]
+
+theorem lateLocsList_eq (p : Program) : (es : List Expr) → lateLocsList (elabProgram p) es = lateLocsList p es
+  | [] => by simp only [lateLocsList]
+  | e :: es => by simp only [lateLocsList, lateLocs_eq p e, lateLocsList_eq p es]
+end
+
+theorem nestedLocs_eq (p : Program) (e : Expr) : nestedLocs (elabProgram p) e = nestedLocs p e := by
+  unfold nestedLocs; split <;> simp only [lateLocs_eq]
+
+theorem literalLocs_eq (p : Program) (e : Expr) : literalLocs (elabProgram p) e = literalLocs p e := by
+  have same : nestedLocs (elabProgram p) = nestedLocs p := funext (nestedLocs_eq p)
+  unfold literalLocs; split <;> simp only [same]
+
+theorem recheckPlaces_eq (p : Program) (es : List Expr) (ks : List Nat) :
+    recheckPlaces (elabProgram p) es ks = recheckPlaces p es ks := by
+  simp only [recheckPlaces, lateLocs_eq, recheckLocs_eq]
+
+theorem recheckLiterals_eq (p : Program) :
+    (es : List Expr) → (ks : List Nat) → recheckLiterals (elabProgram p) es ks = recheckLiterals p es ks
+  | e :: es, k :: ks => by
+    simp only [recheckLiterals, literalLocs_eq, readPlace_eq, requireUnchanged_eq, recheckLiterals_eq p es ks]
+  | [], _ | _ :: _, [] => by simp only [recheckLiterals]
+
+theorem recheckArgs_eq (p : Program) (args : List Expr) (ls : List (List Place × Nat)) :
+    recheckArgs (elabProgram p) args ls = recheckArgs p args ls := by
+  simp only [recheckArgs, recheckLocs_eq, recheckLiterals_eq]
+
+theorem firstElemLocs_eq (p : Program) (e : Expr) : firstElemLocs (elabProgram p) e = firstElemLocs p e := by
+  unfold firstElemLocs; split <;> simp only [lateGetter_eq, lateLocsList_eq]
+
+theorem notPlaceError_eq (p : Program) (fit : Fit) (callee : Name) (e : Expr) :
+    notPlaceError (elabProgram p) fit callee e = notPlaceError p fit callee e := by
+  simp only [notPlaceError, lateGetter_eq]
+
+theorem literalElem_eq (p : Program) (fit : Fit) (t : Ty) (n : Nat) :
+    literalElem (elabProgram p) fit t n = literalElem p fit t n := by
+  simp only [literalElem, declarableTy_eq]
+
+theorem iterableFits_eq (p : Program) (u t : Ty) : iterableFits (elabProgram p) u t = iterableFits p u t := by
+  simp only [iterableFits, copyingOf_eq]
+
+theorem iterableLiteralTy_eq (p : Program) (u : Ty) (ts : List (Ty × List Place × Nat)) :
+    iterableLiteralTy (elabProgram p) u ts = iterableLiteralTy p u ts := by
+  simp only [iterableLiteralTy, declarableTy_eq, recheckLocs_eq]
+
+mutual
+theorem holdsStrOrRange_eq (p : Program) : (e : Expr) → holdsStrOrRange (elabProgram p) e = holdsStrOrRange p e
+  | .call f _ => by simp only [holdsStrOrRange, builtinRange_eq]
+  | .list _ es => by simp only [holdsStrOrRange, holdsStrOrRangeList_eq p es]
+  | .unary _ a => by simp only [holdsStrOrRange, holdsStrOrRange_eq p a]
+  | .binary _ a b => by simp only [holdsStrOrRange, holdsStrOrRange_eq p a, holdsStrOrRange_eq p b]
+  | .str _ | .int _ | .bool _ | .place _ | .transfer _ | .copy _ | .method .. | .listInit ..
+  | .withDrops .. | .temp .. => by simp only [holdsStrOrRange]
+
+theorem holdsStrOrRangeList_eq (p : Program) :
+    (es : List Expr) → holdsStrOrRangeList (elabProgram p) es = holdsStrOrRangeList p es
+  | [] => by simp only [holdsStrOrRangeList]
+  | e :: es => by simp only [holdsStrOrRangeList, holdsStrOrRange_eq p e, holdsStrOrRangeList_eq p es]
+end
+
+theorem rangeList_eq (p : Program) (u : Ty) (n : Nat) (typing : CheckM (Bool × Bool)) (reading : CheckM RangeArgs) :
+    rangeList (elabProgram p) u n typing reading = rangeList p u n typing reading := by
+  simp only [rangeList, recheckLocs_eq]
+
+theorem rejectIntLiteral_eq (p : Program) (fit : Fit) (misfit : CheckM (Option Ty))
+    (reads : CheckM (List (List Place × Nat))) :
+    rejectIntLiteral (elabProgram p) fit misfit reads = rejectIntLiteral p fit misfit reads := by
+  simp only [rejectIntLiteral, recheckLocs_eq]
+
+end MojoGrimoire.Check.SwapPreservation
