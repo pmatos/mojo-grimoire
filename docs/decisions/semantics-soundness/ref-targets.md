@@ -62,13 +62,20 @@ accepted source into a rejected recheck.
 - `resultCopyLast` (`Pass.lean`) and the retry in `checkSimple`'s
   assignment rethrow on every path of their handlers. So they accept
   exactly when the value check accepts, and the shape test changes only
-  the class of an error. That class matters only to a catching site,
-  which the expression induction of step 1 covers.
+  the class of an error. On a wrapped call they throw `implicitCopy`
+  wherever the unwrapped call throws `implicitCopy` or a misfit. Both are
+  errors of the type phase, so a site that excuses by phase treats them
+  alike. Three sites catch a single class. `Subscript.lean` and
+  `Transfer.lean` tolerate `implicitCopy`, which the wrapped form gives
+  at least as often. `typeFirst` tolerates `noMatchingInit Int`, which
+  no misfit here gives: a fit names a struct, a list or an array, or is
+  `.call` or `.overload`. So the recheck is never stricter.
 - `checkConstructed` (`Stmt.lean`) skips a wrapped call, which can only
   loosen the recheck.
 - `returnsRef` (`Pass.lean`, used at `Binary.lean:204`) is false on a
   wrapper. Then the operand is checked as a value, and the copy is
   required inside the call rather than after the operation. That should
-  change only the order of errors. `print(1 + pk(a, n))`, where `a` dies
-  at `pk`, rechecks. Step 1's expression induction must confirm it,
-  since this test is on a success path.
+  change only the order of errors. Three programs pin it: `1 + pk(a, n)`,
+  where `a` dies at `pk`, which returns a reference to an `Int`. They
+  recheck, and the compiler prints `3`. Step 1's expression induction
+  must confirm it in general, since this test is on a success path.

@@ -7,7 +7,8 @@ A reference bound with `ref`, or returned, to a call with releases around it
 wraps the call in `withDrops`, and the recheck of the elaboration
 (`checkElaborated`) must see through the wrapper as the source check sees
 the call. Each program here runs at the pinned compiler
-(nightly 1.3.0.dev2026111905), which prints 2.
+(nightly 1.3.0.dev2026111905), which prints 2, or 3 for the operators
+(`summed`).
 
 The value dies in one of three ways. An argument passed `var`, and a
 `TrivialRegisterPassable` argument passed `read`, which is a copy (#566),
@@ -129,6 +130,31 @@ private def valueRechecks (src : String) : Bool :=
 
 #guard valueRechecks (valueReturn "var ")
 #guard valueRechecks (valueReturn "")
+
+/-- An operand of an operator that is a call returning a reference to an
+`Int`, at which a value dies: wrapped, it is checked as a value, the copy
+of the `Int` required inside the call rather than after the operation.
+Each prints 3. -/
+private def summed (trait conv line : String) : String :=
+  header trait conv ++ s!"def pk({conv}a: Q, ref n: Int) -> ref[n] Int:\n    return n\n\n" ++
+  s!"def main():\n    var a = Q(1)\n    var n = 2\n{line}"
+
+/-- The source passes `checkSource`, `main` holds an operator whose right
+operand is a wrapped call, and the elaboration passes `checkElaborated`. -/
+private def sumRechecks (src : String) : Bool :=
+  match parse src with
+  | .error _ => false
+  | .ok p => match SourceProgram.ofCore? p with
+    | none => false
+    | some s => (checkSource s).toOption.any fun ir =>
+      (ir.core.funs.find? (·.name == "main")).any (fun fd => fd.body.any fun
+        | .print [.binary _ _ b] | .decl _ _ (some (.binary _ _ b)) => wrapped b
+        | _ => false) &&
+      (checkElaborated ir).isOk
+
+#guard sumRechecks (summed ic "var " "    print(1 + pk(a, n))\n")
+#guard sumRechecks (summed ic "" "    var m = 1 + pk(a, n)\n    print(m)\n")
+#guard sumRechecks (summed trp "" "    print(1 + pk(a, n))\n")
 
 /-- The rejection of a `ref` binding to `e` in `main`, given the function
 `one`, which returns no reference, and the variable `a`. -/
