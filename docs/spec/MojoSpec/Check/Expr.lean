@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Expressions and arguments: readable blocks" =>
 
-:::moduleDocs (fingerprint := "9404134255278098085")
+:::moduleDocs (fingerprint := "16765507808515321313")
 :::
 
 The checking of expressions and of the arguments of calls.
@@ -43,7 +43,7 @@ its literals (`MojoGrimoire.Check.Binary`). The temporary expressions
 that the destruction of values adds fill and release their hidden
 variables.
 
-:::readable MojoGrimoire.Check.checkExprAs MojoGrimoire.Check.checkOperands MojoGrimoire.Check.typeArg MojoGrimoire.Check.typeArgs MojoGrimoire.Check.ownArgs MojoGrimoire.Check.literalElems MojoGrimoire.Check.lenLiteral MojoGrimoire.Check.lenFirst MojoGrimoire.Check.checkArgs MojoGrimoire.Check.checkArg MojoGrimoire.Check.checkIndices MojoGrimoire.Check.indicesOf MojoGrimoire.Check.checkIndex MojoGrimoire.Check.requireOwnOrigin MojoGrimoire.Check.typePlace (fingerprint := "16289916560883473413")
+:::readable MojoGrimoire.Check.checkExprAs MojoGrimoire.Check.checkOperands MojoGrimoire.Check.typeArg MojoGrimoire.Check.typeArgs MojoGrimoire.Check.ownArgs MojoGrimoire.Check.literalElems MojoGrimoire.Check.lenLiteral MojoGrimoire.Check.lenFirst MojoGrimoire.Check.checkArgs MojoGrimoire.Check.checkArg MojoGrimoire.Check.checkIndices MojoGrimoire.Check.indicesOf MojoGrimoire.Check.checkIndex MojoGrimoire.Check.requireOwnOrigin MojoGrimoire.Check.typePlace (fingerprint := "2948749336553983961")
 *Rule: expressions.* An expression is checked from left to right, and has a
 type:
 
@@ -142,9 +142,9 @@ type:
   (`typeRangeArgs`), and an unknown name or a misfit of a call inside any
   argument is reported at once. An argument that holds a
   string or a call of `range` (`holdsStrOrRange`) is typed only in its
-  other parts, by `typeArg`, in the type phase, and a call is typed by
-  reference, which leaves out only the copy of the value it returns a
-  reference to: Mojo reports that copy after the misfit, and the
+  other parts, by `typeArg`, in the type phase, and a call, also one with
+  releases around it (`callForm`), is typed by reference, which leaves out
+  only the copy of the value it returns a reference to: Mojo reports that copy after the misfit, and the
   copies inside the call before it. Then the call is `noMatchingInit` $`\mathsf{List}[u]`:
   when an argument is not an $`\mathsf{Int}`, holds a string or a
   `range`, or is an open literal other than one of $`\mathsf{Int}`s at
@@ -157,7 +157,9 @@ type:
   $`\mathsf{Int}`s, or an empty one, or one of the wrong length nested in
   an argument, is `noMatchingInit`, as Mojo
   fails only when it instantiates the call; then a constant index out of
-  range. `range` anywhere else is an unknown function, unless a variable
+  range. Storage that the call of `range` uses for the last time ends once
+  its arguments are read, as the destructions around that call say
+  (`wrappedDrops`). `range` anywhere else is an unknown function, unless a variable
   hides it: a range is not a value of its own, and such a program is
   outside the subset;
 * $`\mathsf{List}[u](e^+)` with more than one argument checks each

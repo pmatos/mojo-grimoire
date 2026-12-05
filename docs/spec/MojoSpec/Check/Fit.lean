@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Arguments that do not fit: readable blocks" =>
 
-:::moduleDocs (fingerprint := "8033830113043653893")
+:::moduleDocs (fingerprint := "15393557751876093342")
 :::
 
 How a call reports an argument that does not fit its parameter.
@@ -146,6 +146,11 @@ string or a call of the standard library's `range` when it is one, or a
 literal or an operator holds one at any depth; a function of the program
 named `range` is no such call. Such an argument of the standard library's `range`
 fits none of its forms.
+:::
+
+:::readable MojoGrimoire.Check.callForm (fingerprint := "13987500314534745040")
+*Definition: a call form.* An expression is a call form when it is a
+call or a method call, also one with releases around it.
 :::
 
 :::readable MojoGrimoire.Check.RangeArgs MojoGrimoire.Check.RangeArgs.append (fingerprint := "18106920273850531528")

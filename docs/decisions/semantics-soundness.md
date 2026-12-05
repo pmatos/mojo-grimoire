@@ -54,6 +54,7 @@ Each result of epic #30 has a file of its own under
 here.
 
 - [The scalar fragment](semantics-soundness/scalar-main.md)
+- [Programs of scalar functions](semantics-soundness/scalar-functions.md)
 - [Declaration and member order](semantics-soundness/declaration-order.md)
 - [Folded conditions and indexed calls](semantics-soundness/folded-conditions.md)
 - [Storage checks](semantics-soundness/storage-checks.md)
@@ -71,3 +72,5 @@ here.
 - [Accepted calls](semantics-soundness/call-input.md)
 - [Programs with managed parameters](semantics-soundness/managed-program.md)
 - [Code after a return](semantics-soundness/returns.md)
+- [Destruction in the type pass](semantics-soundness/type-pass.md)
+- [Expressions under the elaborated program](semantics-soundness/program-swap.md)

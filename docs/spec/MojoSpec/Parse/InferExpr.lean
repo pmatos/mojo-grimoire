@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Type inference in expressions: readable blocks" =>
 
-:::moduleDocs (fingerprint := "5126709070136403276")
+:::moduleDocs (fingerprint := "13360268947674682921")
 :::
 
 Type inference inside expressions, for `MojoGrimoire.Parse.Infer`.
@@ -143,7 +143,7 @@ type, as an empty literal, the literal stays open and nothing is
 expected of the others.
 :::
 
-:::readable MojoGrimoire.Parse.inferPlace MojoGrimoire.Parse.inferExpr MojoGrimoire.Parse.inferArgs MojoGrimoire.Parse.inferArg MojoGrimoire.Parse.inferLenArgs MojoGrimoire.Parse.inferLenLiteral MojoGrimoire.Parse.inferList (fingerprint := "3653888247286867873")
+:::readable MojoGrimoire.Parse.inferPlace MojoGrimoire.Parse.inferExpr MojoGrimoire.Parse.inferArgs MojoGrimoire.Parse.inferArg MojoGrimoire.Parse.inferLenArgs MojoGrimoire.Parse.inferLenLiteral MojoGrimoire.Parse.inferList (fingerprint := "462485263341094752")
 *Definition: the types of places and expressions.* A variable has its
 declared type, a field the type its struct declares, and an element the
 element type of its list or array, or $`\mathsf{Int}` for the element of
@@ -242,10 +242,12 @@ argument of `append` is expected to be an element of the list, and the
 index of `pop(i)` an $`\mathsf{Int}`. The drops
 that the destruction of values adds have the type of their operation. Inference fills
 in the literals inside an expression as it goes; where it finds no type,
-it gives none. A transfer $`p\,\hat{}` of an $`\mathsf{Int}`, a
-$`\mathsf{Bool}` or a $`\mathsf{None}` becomes the place $`p`, since Mojo does not move such a
-value, wherever $`p` is: also an element of a list or an array, or a field
-of one.
+it gives none. A transfer $`p\,\hat{}` of a value used by value, an
+$`\mathsf{Int}`, a $`\mathsf{Bool}`, a $`\mathsf{None}` or a
+`TrivialRegisterPassable` struct, becomes the place $`p`, since Mojo does
+not move such a value, wherever $`p` is: also an element of a list or an
+array, or a field of one, and before a field or a method, which then take
+$`p` itself.
 :::
 
 :::readable MojoGrimoire.Parse.unsignedResult (fingerprint := "17872486900115442035")

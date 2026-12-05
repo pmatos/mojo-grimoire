@@ -40,11 +40,12 @@ theorem endsRead (prog : Program) (s : Check.State) (vars : List VarState) :
     exact ih
 
 /-- The final checker variables are the suffix of the body variables that
-remains when returning to the enclosing scope. The flow phase and the
-reachability flag survive unchanged. -/
+remains when returning to the enclosing scope. The phase, the
+reachability flag and the checks that are on survive unchanged. -/
 theorem checkedScopeExit {prog : Program} {s s' : Check.State} (n : Nat)
     (ok : (endScope prog n).run s = .ok ((), s')) :
-    s'.vars = s.vars.drop (s.vars.length - n) ∧ s'.live = s.live ∧ s'.phase = s.phase := by
+    s'.vars = s.vars.drop (s.vars.length - n) ∧ s'.live = s.live ∧ s'.phase = s.phase ∧
+      s'.allChecks = s.allChecks := by
   unfold endScope at ok
   have get : (MonadState.get : CheckM State).run s = .ok (s,s) := rfl
   rw [ScalarCheck.bindOk _ get] at ok
@@ -53,12 +54,12 @@ theorem checkedScopeExit {prog : Program} {s s' : Check.State} (n : Nat)
   | false =>
     simp only [live, Bool.false_eq_true, ite_false] at ok
     cases ok
-    exact ⟨rfl, rfl, rfl⟩
+    exact ⟨rfl, rfl, rfl, rfl⟩
   | true =>
     simp only [live, ite_true] at ok
     obtain ⟨done, mid, step, last⟩ := bind_ok ok
     obtain ⟨rfl, _⟩ := endsRead prog s _ done mid step
     cases last
-    exact ⟨rfl, rfl, rfl⟩
+    exact ⟨rfl, rfl, rfl, rfl⟩
 
 end MojoGrimoire.Soundness

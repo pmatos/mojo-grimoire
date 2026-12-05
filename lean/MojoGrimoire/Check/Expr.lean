@@ -127,13 +127,13 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
           | .list .unknown es => do
             iterableLiteralTy prog u (← checkIterableElems prog u
               (fun a _ => checkExprAs prog false a) es (Nat.le_refl _))
-          | .call f args =>
-            if builtinRange prog f && (← findVar f).isNone then
-              rangeList prog u args.length
+          | c@(.call f args) | c@(.withDrops (.call f args) _ _ _) =>
+            if builtinRange prog f && (← findVar f).isNone then do
+              endDrops prog (wrappedDrops c) (← rangeList prog u args.length
                 (typeRangeArgs (fun a _ => typeArg prog a) true args (Nat.le_refl _))
                 (readRangeArgs prog (fun p _ => checkIndices prog p)
-                  (fun a _ => checkExprAs prog false a) args (Nat.le_refl _))
-            else do checkExprAs prog (← locOf prog (.call f args)).isSome (.call f args)
+                  (fun a _ => checkExprAs prog false a) args (Nat.le_refl _)))
+            else do checkExprAs prog (← locOf prog c).isSome c
           | e => do checkExprAs prog (← locOf prog e).isSome e
         iterableFits prog u t
         pure t
@@ -156,10 +156,10 @@ that holds a string or a call of the standard library's `range`
 (`holdsStrOrRange`) fits none: it
 is typed only in its other parts, and has no type here, `unknown`. So has a
 literal in it. A place is typed by `typePlace`, in the phase the caller
-types in (`inTypePhase`). A call is typed by reference, which leaves out
-only the copy of the value it returns a reference to (`refResult`): the
-compiler reports that copy after the misfit, and the copies inside the
-call before (#363). -/
+types in (`inTypePhase`). A call, also one with releases (`callForm`), is
+typed by reference, which leaves out only the copy of the value it returns
+a reference to (`refResult`): the compiler reports that copy after the
+misfit, and the copies inside the call before (#363). -/
 def typeArg (prog : Program) (e : Expr) : CheckM Ty :=
   if holdsStrOrRange prog e then do
     match e with
@@ -174,7 +174,7 @@ def typeArg (prog : Program) (e : Expr) : CheckM Ty :=
       typePlace prog p
       placeTy prog p
     | .list .unknown es | .list .int es@([]) | .list .int es@(_ :: _ :: _) => do typeArgs prog es; pure .unknown
-    | e => checkExprAs prog (e matches .call .. | .method ..) e
+    | e => checkExprAs prog (callForm e) e
   termination_by (sizeOf e, 1)
 
 /-- Types each of the expressions `es` (`typeArg`). -/
@@ -321,7 +321,7 @@ def typePlace (prog : Program) : Place → CheckM Unit
     let _ ← placeTy prog (.index p i)
   | .transferred p => do
     typePlace prog p
-    unless (← placeTy prog p).byValue do
+    unless byValueIn prog (← placeTy prog p) do
       if ← noOwnOrigin p then throw (CheckError.transferFromElement p)
       unless (← lookup (splitPlace p).1).access.canChange do
         throw (CheckError.transferFromBorrowed p)

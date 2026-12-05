@@ -80,6 +80,13 @@ def gettersHaveCleanup (prog : Program) : List Expr → Bool
   | e :: es => getterHasCleanup prog e || gettersHaveCleanup prog es
 end
 
+/-- The places that the outermost `withDrops` of `e` destroys, in order. A
+call of `range` that builds a list releases them once its arguments are
+read. -/
+def wrappedDrops : Expr → List Place
+  | .withDrops _ pre early post => pre ++ early ++ post
+  | _ => []
+
 /-- Checks each destruction performed at an expression boundary. -/
 def endDrops (prog : Program) (ps : List Place) (t : Ty) (target : Option Place := none) :
     CheckM Ty := do
@@ -117,7 +124,7 @@ def readBorrowingArgs (prog : Program) (params : List Param) (args : List Expr)
     (replaced : List Place) : CheckM Unit := do
   for (param, arg) in params.zip args do
     let namedLiteral := param.conv != .owned && (arg matches .temp _ (.list .int [_]))
-    if namedLiteral || (!passedByValue param && param.conv != .out) then
+    if namedLiteral || (!passedByValue prog param && param.conv != .out) then
       readCaptured prog arg
       unless replaced.isEmpty do
         let origins ← match arg with

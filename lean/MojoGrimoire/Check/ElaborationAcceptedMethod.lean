@@ -37,7 +37,7 @@ theorem method_inputs (p : Program) (s out : State) (x f : Name) (ty : Ty) (sig 
     | none =>
       simp only [mismatch,selfParam,consumedReceiver,Option.isNone_none,ite_true,plain_literals,
         no_cleanup,Bool.and_false,Bool.false_eq_true,ite_false,pure_bind] at checked
-      by_cases takes : (self.conv == .owned) = true
+      by_cases takes : passedByValue p self = true
       · refine ⟨[],?_⟩
         simpa only [finish,changes,resultOfArgs,fit,places,List.map_cons,takes,ite_true,List.nil_append,bind_assoc,pure_bind] using checked
       · simp only [ite_eq_right takes] at checked

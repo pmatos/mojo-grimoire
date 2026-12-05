@@ -5,17 +5,21 @@ import MojoSpecSite.ReadableElab
 open Verso.Genre Manual
 open MojoSpecSite
 
-#doc (Manual) "Running main and its final cleanup" =>
+#doc (Manual) "Calling a function and running main" =>
 
-:::moduleDocs (fingerprint := "8189061475045830955")
+:::moduleDocs (fingerprint := "10750004462498497525")
 :::
 
-A parameterless main starts with empty storage. Its local variables remain subject to destruction when control reaches the end of the function.
+A call binds the parameters of the function, runs its body, destroys the locals the body leaves, and then destroys what dies once the call returns. A run calls a parameterless `main` with no arguments, starting from empty storage, whether or not the program declares other functions.
 
-:::readable MojoGrimoire.Soundness.MainCall.runCatch MojoGrimoire.Soundness.MainCall.runScalarBody (fingerprint := "13289610401003794499")
-After control reaches the end of a scalar body, the function destroys its owned locals. A resource error encountered during execution propagates to the caller.
+:::readable MojoGrimoire.Soundness.MainCall.runCatch MojoGrimoire.Soundness.runBody_of_block (fingerprint := "7863482323697066391")
+After control reaches the end of a body, the function destroys its owned locals and gives back nothing. A `return` gives back its value, and the function satisfies whatever the body promises for a `return`. A resource error encountered during execution propagates to the caller. Both stages need to be safe only at the fuel the body is given.
 :::
 
-:::readable MojoGrimoire.Soundness.runMain_of_block (fingerprint := "9137168073324301759")
-A run starts by executing the block and then destroying the remaining owned locals. If both stages are safe at every budget, running the program has an allowed outcome for every amount of fuel and available stack depth.
+:::readable MojoGrimoire.Soundness.callFun_of_body (fingerprint := "5545390825644898114")
+A call is safe when binding its arguments, running the body from the variables they give, and destroying what dies once it returns are each safe at the fuel the call gives them.
+:::
+
+:::readable MojoGrimoire.Soundness.runMain_of_body (fingerprint := "12137682927481617192")
+A run looks up `main` and, when it takes no parameters, runs its body from no variables. If the body is safe from empty storage at every budget, running the program has an allowed outcome for every amount of fuel and available stack depth, whatever other functions the program declares.
 :::

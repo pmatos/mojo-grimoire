@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Checking scalar scope exits" =>
 
-:::moduleDocs (fingerprint := "13612616312968622204")
+:::moduleDocs (fingerprint := "11109644643325129112")
 :::
 
 A scalar scope exit removes exactly the declarations belonging to that scope.
@@ -16,6 +16,6 @@ A scalar scope exit removes exactly the declarations belonging to that scope.
 Checking whether one local or a list of locals may end can reject. A successful check leaves the state unchanged.
 :::
 
-:::readable MojoGrimoire.Soundness.checkedScopeExit (fingerprint := "2068058981425843971")
-Leaving a scope removes the prefix of variables introduced since entry. It preserves the order of outer variables, reachability and the current phase of validation.
+:::readable MojoGrimoire.Soundness.checkedScopeExit (fingerprint := "5322726849876860967")
+Leaving a scope removes the prefix of variables introduced since entry. It preserves the order of outer variables, reachability, the current phase of validation and whether every check runs everywhere.
 :::

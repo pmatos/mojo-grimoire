@@ -16,6 +16,7 @@ import MojoSpec.Soundness.ScalarCheckOperand
 import MojoSpec.Soundness.ScalarUnaryCheck
 import MojoSpec.Soundness.Source
 import MojoSpec.Soundness.Execution
+import MojoSpec.Soundness.CallFrame
 import MojoSpec.Soundness.ScalarFrame
 import MojoSpec.Soundness.ScalarStore
 import MojoSpec.Soundness.ScalarBinaryOperands
@@ -28,6 +29,8 @@ import MojoSpec.Soundness.ScalarWeaker
 import MojoSpec.Soundness.ScalarJoin
 import MojoSpec.Soundness.ScalarScope
 import MojoSpec.Soundness.ScalarControl
+import MojoSpec.Soundness.ScalarCall
+import MojoSpec.Soundness.ScalarReturn
 import MojoSpec.Soundness.ScalarDeclCheck
 import MojoSpec.Soundness.ScalarPrintCheck
 import MojoSpec.Soundness.ScalarWrites
@@ -40,11 +43,14 @@ import MojoSpec.Soundness.ScalarWriteEffect
 import MojoSpec.Soundness.ScalarAssignCheck
 import MojoSpec.Soundness.ScalarControlEffect
 import MojoSpec.Soundness.ScalarSimple
+import MojoSpec.Soundness.ScalarCallCheck
+import MojoSpec.Soundness.ScalarReturnCheck
 import MojoSpec.Soundness.ScalarWhileCheck
-import MojoSpec.Soundness.CheckMain
+import MojoSpec.Soundness.CheckFunctions
 import MojoSpec.Soundness.ScalarEntry
 import MojoSpec.Soundness.RunMain
 import MojoSpec.Soundness.ScalarBlockCheck
+import MojoSpec.Soundness.ScalarFunctions
 import MojoSpec.Soundness.ScalarMain
 
 open Verso.Genre Manual
@@ -96,6 +102,8 @@ fragments below.
 
 {includeReadable "." MojoGrimoire.Soundness.Execution "Stateful execution at every budget" MojoSpec.Soundness.Execution (level := 1)}
 
+{includeReadable "." MojoGrimoire.Soundness.CallFrame "Calls and the cells of the caller" MojoSpec.Soundness.CallFrame (level := 1)}
+
 {includeReadable "." MojoGrimoire.Soundness.ScalarFrame "Scalar local frames" MojoSpec.Soundness.ScalarFrame (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarStore "Assignments to scalar storage" MojoSpec.Soundness.ScalarStore (level := 1)}
@@ -119,6 +127,10 @@ fragments below.
 {includeReadable "." MojoGrimoire.Soundness.ScalarScope "Execution of scalar blocks" MojoSpec.Soundness.ScalarScope (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarControl "Execution of scalar branches and loops" MojoSpec.Soundness.ScalarControl (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarCall "Executing a call statement" MojoSpec.Soundness.ScalarCall (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarReturn "Executing a return" MojoSpec.Soundness.ScalarReturn (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarDeclCheck "Checking scalar declarations" MojoSpec.Soundness.ScalarDeclCheck (level := 1)}
 
@@ -144,14 +156,20 @@ fragments below.
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarSimple "Checking and executing simple scalar statements" MojoSpec.Soundness.ScalarSimple (level := 1)}
 
+{includeReadable "." MojoGrimoire.Soundness.ScalarCallCheck "Validating a call statement" MojoSpec.Soundness.ScalarCallCheck (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarReturnCheck "Validating a return" MojoSpec.Soundness.ScalarReturnCheck (level := 1)}
+
 {includeReadable "." MojoGrimoire.Soundness.ScalarWhileCheck "Checking scalar while loops" MojoSpec.Soundness.ScalarWhileCheck (level := 1)}
 
-{includeReadable "." MojoGrimoire.Soundness.CheckMain "Checking the entry point" MojoSpec.Soundness.CheckMain (level := 1)}
+{includeReadable "." MojoGrimoire.Soundness.CheckFunctions "Checking every function" MojoSpec.Soundness.CheckFunctions (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarEntry "Scalar source programs" MojoSpec.Soundness.ScalarEntry (level := 1)}
 
-{includeReadable "." MojoGrimoire.Soundness.RunMain "Running main and its final cleanup" MojoSpec.Soundness.RunMain (level := 1)}
+{includeReadable "." MojoGrimoire.Soundness.RunMain "Calling a function and running main" MojoSpec.Soundness.RunMain (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarBlockCheck "Checking scalar blocks and nested scopes" MojoSpec.Soundness.ScalarBlockCheck (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarFunctions "Soundness for programs of scalar functions" MojoSpec.Soundness.ScalarFunctions (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarMain "Soundness for integer and Boolean programs" MojoSpec.Soundness.ScalarMain (level := 1)}

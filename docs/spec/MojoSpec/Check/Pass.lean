@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Checking helpers: readable blocks" =>
 
-:::moduleDocs (fingerprint := "17270600455080949537")
+:::moduleDocs (fingerprint := "13979175822375477486")
 :::
 
 Helpers for the checking of expressions (`MojoGrimoire.Check.Expr`):
@@ -138,10 +138,12 @@ call of its getter, has its index typed against the getter's parameter,
 as any subscript's index is, so that an unknown name or a type that does
 not fit in it comes before a use of a moved or uninitialized receiver. So does an implicit copy in the index, or of a place it passes to
 a `var` parameter, which Mojo reports after the types but before
-such a use. Errors of a later pass do not count there, nor an index with no type there, such as a literal of
+such a use. An index that is itself a call returning a reference, with
+releases around it or not, is typed by reference there, so the value it
+points to is not copied. Errors of a later pass do not count there, nor an index with no type there, such as a literal of
 $`\mathsf{Int}`s of the wrong length, which the call reports later; validation's state is left as it was.
 :::
 
-:::readable MojoGrimoire.Check.ArgLoad MojoGrimoire.Check.passExprArg (fingerprint := "15029457237505188457")
+:::readable MojoGrimoire.Check.ArgLoad MojoGrimoire.Check.passExprArg (fingerprint := "17489743090685686930")
 A call borrows or copies a value argument according to the parameter convention. An implicit copy of a returned reference and an invalid transfer retain their ordinary places in the order of diagnostics. The caller specifies whether ordinary operands, borrowed integer literals or neither remain pending for later loading.
 :::

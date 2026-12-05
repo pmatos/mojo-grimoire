@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Statements: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14948493161636296051")
+:::moduleDocs (fingerprint := "2553268802038692827")
 :::
 
 The checking of statements. `MojoGrimoire.Check.Block` checks the blocks
@@ -98,14 +98,14 @@ value it points to, uncopied. Anything else, a struct or a list of
 structs, is $`\mathsf{notPrintable}`.
 :::
 
-:::readable MojoGrimoire.Check.checkConstructed (fingerprint := "12334086286746765167")
+:::readable MojoGrimoire.Check.checkConstructed (fingerprint := "1834439970033613447")
 *Rule: building into an element.* $`p = e` is rejected as
 $`\mathsf{argumentExclusivity}` when $`p` is inside an element of a list,
 and $`e` is a call that builds its result in place and is passed `mut`, or
 `ref` when it may change it, the list or a place that holds it, or a call
 that returns a reference to one: the change would invalidate $`p`. A call of a function or a method builds its result
-in place unless it returns an $`\mathsf{Int}`, a $`\mathsf{Bool}`, a
-$`\mathsf{None}` or a reference, and so does a struct's `__init__`; a call whose signature has
+in place unless it returns a value used by value (`byValueIn`), such as
+an $`\mathsf{Int}`, or a reference, and so does a struct's `__init__`; a call whose signature has
 a generic result, such as a list method that gives an element, always
 does. $`\mathsf{List}[u](e)` builds its result in place, and passes $`e`
 by `ref`.

@@ -173,6 +173,13 @@ def holdsStrOrRangeList (prog : Program) : List Expr → Bool
   | e :: es => holdsStrOrRange prog e || holdsStrOrRangeList prog es
 end
 
+/-- Whether the expression `e` is a call or a method call, also one with
+releases around it (`withDrops`). -/
+def callForm : Expr → Bool
+  | .call .. | .method .. => true
+  | .withDrops e _ _ _ => callForm e
+  | _ => false
+
 /-- What reading the arguments of the standard library's `range` finds of
 the instantiation phase's errors, which the model reports in this order
 (#121, #331):

@@ -7,15 +7,15 @@ open MojoSpecSite
 
 #doc (Manual) "Checking scalar blocks and nested scopes" =>
 
-:::moduleDocs (fingerprint := "16871088353795794894")
+:::moduleDocs (fingerprint := "13209124034105230933")
 :::
 
-The guarantees for a reachable scalar statement extend to sequences and nested lexical scopes.
+The guarantees for a scalar statement extend to sequences and nested lexical scopes. Code after a `return` is unreachable, and so is code after a conditional whose arms both return.
 
-:::readable MojoGrimoire.Soundness.CheckedScalarBlock MojoGrimoire.Soundness.checkedBranchStmt (fingerprint := "5464302641111085151")
-A valid sequence determines its runtime frame and the assignments it may make to existing variables. Both alternatives of a conditional must be valid. Their common initialization facts suffice to execute either selected arm.
+:::readable MojoGrimoire.Soundness.CheckedScalarBlock MojoGrimoire.Soundness.keptBranch MojoGrimoire.Soundness.branchOneDead MojoGrimoire.Soundness.branchOtherDead MojoGrimoire.Soundness.CheckedScalarStmt.events MojoGrimoire.Soundness.checkedBranchStmt (fingerprint := "11763566410478078786")
+A valid sequence determines its runtime frame and the assignments it may make to existing variables. Both alternatives of a conditional must be valid. Their common initialization facts suffice to execute either selected arm. An arm that cannot finish normally takes no part in the join, and the conditional can finish only if one of its arms can.
 :::
 
-:::readable MojoGrimoire.Soundness.checkedStmtRun MojoGrimoire.Soundness.checkedBlockRun MojoGrimoire.Soundness.checkedScopeRun (fingerprint := "17831648833760785190")
-Each statement supplies the validation state for the remainder of its sequence. Leaving a nested scope discards its local declarations while retaining assignments to outer cells. A loop body may begin in different states on its first and later iterations.
+:::readable MojoGrimoire.Soundness.checkedStmtRun MojoGrimoire.Soundness.checkedBlockRun MojoGrimoire.Soundness.checkedScopeRun (fingerprint := "4879325294315244032")
+In a program of scalar functions, in a function with no parameters and no origin, each statement, a call and a `return` included, supplies the validation state for the remainder of its sequence, in either phase of validation, whether or not it is reachable. The remainder is reachable exactly when the sequence before it can finish normally. Leaving a nested scope discards its local declarations while retaining assignments to outer cells. A loop body may begin in different states on its first and later iterations.
 :::

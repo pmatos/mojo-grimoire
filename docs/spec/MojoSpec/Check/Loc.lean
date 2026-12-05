@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Located operands: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10831935909209082639")
+:::moduleDocs (fingerprint := "5996673049876620705")
 :::
 
 Located operands: the expressions that name a location, which an argument
@@ -111,17 +111,18 @@ reached through $`p\,\hat{}`: a subscript of it passes it to
 receiver takes it as passed mutably.
 :::
 
-:::readable MojoGrimoire.Check.overlaps MojoGrimoire.Check.placeShape MojoGrimoire.Check.listOf MojoGrimoire.Check.holds MojoGrimoire.Check.PassedLoc MojoGrimoire.Check.PassedLoc.located MojoGrimoire.Check.PassedLoc.immutable MojoGrimoire.Check.possibleLocation MojoGrimoire.Check.passedPlace MojoGrimoire.Check.locationArgs MojoGrimoire.Check.shapesOverlap MojoGrimoire.Check.clashes MojoGrimoire.Check.checkExclusive MojoGrimoire.Check.checkExclusive.go (fingerprint := "394840884905638848")
+:::readable MojoGrimoire.Check.overlaps MojoGrimoire.Check.placeShape MojoGrimoire.Check.listOf MojoGrimoire.Check.holds MojoGrimoire.Check.PassedLoc MojoGrimoire.Check.PassedLoc.located MojoGrimoire.Check.PassedLoc.immutable MojoGrimoire.Check.possibleLocation MojoGrimoire.Check.passedPlace MojoGrimoire.Check.locationArgs MojoGrimoire.Check.shapesOverlap MojoGrimoire.Check.clashes MojoGrimoire.Check.checkExclusive MojoGrimoire.Check.checkExclusive.go (fingerprint := "4422692609699424246")
 *Rule: argument exclusivity.* Two places overlap when they have the same
 variable and one path is a prefix of the other, where every element of a
 list or an array is one step: `a[0]` and `a[1]` overlap, `a[0].w` and
 `a[1].k` do not. A place whose type is unknown overlaps by its fields
 before its first subscript. The arguments of a call
 that are passed as locations are the located operands whose parameters
-are `read`, `mut` or `ref`, and the receiver of a method unless its
-`self` is `var`, except a receiver $`q\,\hat{}` that a `var self`
-consumes, which counts as $`q` passed `mut`; an $`\mathsf{Int}` or a $`\mathsf{Bool}` passed `read`
-is copied instead. A call is rejected when a location passed `mut`, of
+are `read`, `mut` or `ref`, and the receiver of a method unless it is
+passed by value, to a `var self` or as a value used by value to a `read
+self`, except a receiver $`q\,\hat{}` that a `var self` consumes, which
+counts as $`q` passed `mut`; a value used by value (`byValueIn`), such as
+an $`\mathsf{Int}`, passed `read` is copied instead. A call is rejected when a location passed `mut`, of
 any type, overlaps another location of the same call. A reference, and a
 call that returns one, overlaps what its origins overlap: `n(first(xs),
 xs)` is rejected when `n` takes its second argument `mut`. A location passed mutably to a `ref`

@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Types that a variable hides: readable blocks" =>
 
-:::moduleDocs (fingerprint := "4752620394563211960")
+:::moduleDocs (fingerprint := "10137614505015104797")
 :::
 
 Types whose name a variable hides.
@@ -59,7 +59,7 @@ as $`\mathsf{ref}~x = e` does; the blocks of `if` and `while` mark their
 statements in a scope that ends with them.
 :::
 
-:::readable MojoGrimoire.Parse.Param.listMarkHidden MojoGrimoire.Parse.FunDecl.markHidden MojoGrimoire.Parse.markHidden (fingerprint := "8523725994213723901")
+:::readable MojoGrimoire.Parse.Param.listMarkHidden MojoGrimoire.Parse.FunDecl.markHidden MojoGrimoire.Parse.markHidden (fingerprint := "3699964324019225256")
 *Definition: marking a program.* Each parameter's type is marked where
 the parameters before it are in scope, and the result and the body where
 every parameter is. A program's functions, and its structs' methods,

@@ -7,17 +7,17 @@ open MojoSpecSite
 
 #doc (Manual) "Checking and executing simple scalar statements" =>
 
-:::moduleDocs (fingerprint := "15163558845509268964")
+:::moduleDocs (fingerprint := "11856317644766162669")
 :::
 
-:::readable MojoGrimoire.Soundness.CheckedScalarStmt MojoGrimoire.Soundness.CheckedScalarStmt.ofScope (fingerprint := "3553294876142921247")
-A reachable, valid scalar statement can execute at any budget subject to resource exhaustion. Its resulting scope agrees with the declared bindings and possible assignments. Reachability and the phase of validation are preserved.
+:::readable MojoGrimoire.Soundness.CheckedScalarStmt MojoGrimoire.Soundness.CheckedScalarStmt.mode MojoGrimoire.Soundness.CheckedScalarStmt.ofScope (fingerprint := "9333437008241804086")
+A valid scalar statement, in either phase of validation, whether or not it is reachable, keeps the phase and the mode of validation, and leaves the code after it reachable exactly when the code before it was and the statement can finish normally. Where ownership is validated, and every function is safe to call with less fuel, it can execute at any budget subject to resource exhaustion, finishing normally only if the code after it is reachable. When that code is reachable, its resulting scope agrees with the declared bindings and possible assignments.
 :::
 
-:::readable MojoGrimoire.Soundness.checkedDeclStmt MojoGrimoire.Soundness.checkedAssignStmt (fingerprint := "7843767399853434873")
+:::readable MojoGrimoire.Soundness.checkedDeclStmt MojoGrimoire.Soundness.checkedAssignStmt (fingerprint := "5085751768416813951")
 A declaration introduces a fresh ordinary local. An assignment fills the existing target. In both cases the store satisfies the type and initialization facts of the resulting frame.
 :::
 
-:::readable MojoGrimoire.Soundness.checkedPrintStmt MojoGrimoire.Soundness.checkedPassStmt (fingerprint := "15206181485521835642")
+:::readable MojoGrimoire.Soundness.checkedPrintStmt MojoGrimoire.Soundness.checkedPassStmt (fingerprint := "16971076152868688352")
 The argument checks of a print produce the types needed to print every value. Printing and passing both preserve the existing local bindings.
 :::

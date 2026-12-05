@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Checking explicit ownership operations" =>
 
-:::moduleDocs (fingerprint := "13385467623361568593")
+:::moduleDocs (fingerprint := "11297466814311068846")
 :::
 
 :::readable MojoGrimoire.Check.checkPartEnd MojoGrimoire.Check.checkDrop (fingerprint := "3325791877431130336")
@@ -22,11 +22,11 @@ The destruction sites inside an expression include the sites in indexed places, 
 A struct subscript that has a getter and a setter is loaded after its operands are evaluated. Its own explicit cleanup and cleanup of getter arguments wait for that load. An ordinary operation needs no additional getter-lifetime check when none of its deferred getters carries cleanup.
 :::
 
-:::readable MojoGrimoire.Check.endDrops MojoGrimoire.Check.readCaptured (fingerprint := "5182382005023547514")
-Every annotated destruction checks the slot it names. A replacement call may destroy its assignment target through a mutable reference exactly once, after checking the value and each possible origin. The reference stays available for the store. A captured place, a filled temporary or the origins of a returned reference must remain available until the pending operand is read.
+:::readable MojoGrimoire.Check.wrappedDrops MojoGrimoire.Check.endDrops MojoGrimoire.Check.readCaptured (fingerprint := "14457796603390697807")
+Every annotated destruction checks the slot it names. The destructions around an expression are those due once its operands are read, those due once it is done, and those due after the temporaries it borrows end, in that order. A replacement call may destroy its assignment target through a mutable reference exactly once, after checking the value and each possible origin. The reference stays available for the store. A captured place, a filled temporary or the origins of a returned reference must remain available until the pending operand is read.
 :::
 
-:::readable MojoGrimoire.Check.readBorrowingArgs MojoGrimoire.Check.checkPreCall MojoGrimoire.Check.checkCleanup (fingerprint := "9831151950125636830")
+:::readable MojoGrimoire.Check.readBorrowingArgs MojoGrimoire.Check.checkPreCall MojoGrimoire.Check.checkCleanup (fingerprint := "16596711512556772664")
 A call loads its arguments, performs its pre-call destruction, and still needs the places it borrows when the callee starts. An ordinary by-value argument was already loaded. A named scalar literal passes its filled cell by place, so the cell must still be readable when the callee binds it, after sibling getters and pre-call destructions. A borrowed argument cannot overlap the old referent destroyed for an in-place result. Later destructions are checked after the call. A deferred getter carries its entire sequence to its load.
 :::
 

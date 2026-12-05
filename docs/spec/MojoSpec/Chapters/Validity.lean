@@ -99,16 +99,31 @@ The compiler rejects the destructor: `self.a` is never whole again. The
 specification rejects the same shape outside a destructor, but accepts it
 here ([#152](https://github.com/pmatos/mojo-grimoire/issues/152)).
 
-## A `read` `Int` parameter in a reference's origin
+## A `mut` `Int` parameter in a reference's origin
 
 ```
-def sr(a: Int) -> ref [a] Int:
-    return a
+def get(mut s: Int) -> ref [s] Int:
+    return s
 ```
 
-The compiler rejects the origin, since a `read` `Int` has no memory origin:
-`escapingReference`. The specification accepts it
+The compiler rejects the origin, since a value used by value, such as an
+`Int` or a `TrivialRegisterPassable` struct, passed `mut` or `var` has no
+origin that a reference may keep: `escapingReference`. The specification
+accepts it, though it rejects such a value passed `read` in an origin
 ([#225](https://github.com/pmatos/mojo-grimoire/issues/225)).
+
+## A `ref` binding to a `read` `Int` parameter
+
+```
+def show(a: Int):
+    ref c = a
+    print(c)
+```
+
+The compiler rejects the binding, since a `read` `Int` has no memory
+origin. So does a `read` `TrivialRegisterPassable` struct. The
+specification accepts it
+([#569](https://github.com/pmatos/mojo-grimoire/issues/569)).
 
 ## Declarations the compiler checks without a use
 

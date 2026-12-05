@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Self in methods: readable blocks" =>
 
-:::moduleDocs (fingerprint := "9682044569713599941")
+:::moduleDocs (fingerprint := "14320437405165230519")
 :::
 
 `Self` in the methods of a struct.
@@ -35,7 +35,7 @@ place, an expression or a statement holds: the type of a declared
 variable, of a list literal and of $`\mathsf{List}[u](\ldots)`.
 :::
 
-:::readable MojoGrimoire.Parse.FunDecl.withSelf MojoGrimoire.Parse.resolveSelf (fingerprint := "11119980722596564454")
+:::readable MojoGrimoire.Parse.FunDecl.withSelf MojoGrimoire.Parse.resolveSelf (fingerprint := "13629624024399227820")
 *Definition: Self in a program.* In each struct's methods, initializers and
 destructor, `Self` is the struct: in the types of their parameters and
 results, and inside their bodies. The fields of a struct, and the

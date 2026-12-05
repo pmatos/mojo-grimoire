@@ -1,8 +1,8 @@
 import MojoGrimoire.Soundness.ScalarLocals
 
 /-!
-Returning from a scalar main destroys its owned locals, including
-conditionally initialized ones. Clearing a visited cell preserves the
+Returning from a scalar function destroys its owned locals, including
+conditionally initialized ones, and changes no other cell. Clearing a visited cell preserves the
 fact that each remaining location contains a blank or a complete scalar.
 -/
 
@@ -43,19 +43,20 @@ complete value. Both leave the remaining scalar slots compatible. -/
 theorem cleanupRoot {prog : Program} {fuel : Nat} {m : Machine} {env : Env}
     (bindings : CleanupBindings m.store env) {entry : Name × Binding} (mem : entry ∈ env) :
     Executes (do if entry.2.owned then destroyRef entry.2.ref (destroy prog fuel) (ifPresent := true))
-      m (fun _ store => CleanupBindings store env) := by
+      m (fun _ store => CleanupBindings store env ∧ Confined env env m.store store) := by
   obtain ⟨loc, t, w, binding, slot, typed⟩ := bindings entry mem
+  have named : ∃ b ∈ env, b.2.ref.loc = loc := ⟨entry, mem, by simp [binding, scalarBinding]⟩
   simp only [binding, scalarBinding, ite_true, destroyRef]
   apply (inspectRoot slot).bindExec
   by_cases empty : w.empty = true
   · simp only [empty, Bool.and_self, ite_true]
-    exact Executes.pure bindings
+    exact Executes.pure ⟨bindings, Confined.refl env m.store⟩
   · have scalar : ScalarValue t w := typed.resolve_left (by rintro rfl; exact empty rfl)
     simp only [Bool.true_and, empty, scalar.blank]
     apply (writeRoot slot .uninit).bind
     intro _ state stored
     exact (destroyScalar scalar prog fuel state).executes.weaken fun _ _ h =>
-      h.2 ▸ stored ▸ bindings.clear (getElem?_eq_some_iff.mp slot).choose
+      h.2 ▸ stored ▸ ⟨bindings.clear (getElem?_eq_some_iff.mp slot).choose, Confined.set .uninit named⟩
 
 /-- Visiting the chosen scalar locals in order can exhaust the budget
 or finish cleanup. The input list may be the environment in reverse order. -/
@@ -63,22 +64,33 @@ theorem cleanupEach (prog : Program) (fuel : Nat) (env : Env) (entries : Env)
     (included : ∀ b ∈ entries, b ∈ env) (m : Machine) (bindings : CleanupBindings m.store env) :
     Executes (entries.forM fun entry => do
       if entry.2.owned then destroyRef entry.2.ref (destroy prog fuel) (ifPresent := true))
-      m (fun _ store => CleanupBindings store env) := by
+      m (fun _ store => CleanupBindings store env ∧ Confined env env m.store store) := by
   induction entries generalizing m with
-  | nil => exact Executes.pure bindings
+  | nil => exact Executes.pure ⟨bindings, Confined.refl env m.store⟩
   | cons e rest ih =>
     rw [List.forM]
     apply (cleanupRoot bindings (included e (.head _))).bind
-    exact fun _ state h => ih (fun b mem => included b (.tail _ mem)) state h
+    intro _ state h
+    apply (ih (fun b mem => included b (.tail _ mem)) state h.1).weaken
+    exact fun _ _ next => ⟨next.1, h.2.trans next.2⟩
 
-/-- The actual function-exit cleanup of an arbitrary scalar frame is safe
-at every fuel and stack depth. -/
-theorem destroyOwnedScalar {vars env m} (frame : ScalarFrame m.store vars env)
-    (prog : Program) (fuel : Nat) : Executes (destroyOwned prog fuel env) m (fun _ _ => True) := by
+/-- The actual function-exit cleanup of locals that each hold a blank or a
+complete scalar is safe at every fuel and stack depth, and changes only
+the cells of those locals. -/
+theorem destroyOwnedBindings {env m} (bindings : CleanupBindings m.store env)
+    (prog : Program) (fuel : Nat) :
+    Executes (destroyOwned prog fuel env) m (fun _ store => Confined env env m.store store) := by
   cases fuel with
   | zero => exact Executes.out m _
   | succ n =>
     exact ((cleanupEach prog n env env.reverse (fun _ mem => List.mem_reverse.mp mem) m
-      frame.cleanupBindings).weaken (fun _ _ _ => True.intro)).nested 1
+      bindings).weaken (fun _ _ done => done.2)).nested 1
+
+/-- The actual function-exit cleanup of an arbitrary scalar frame is safe
+at every fuel and stack depth, and changes only the cells of its locals. -/
+theorem destroyOwnedScalar {vars env m} (frame : ScalarFrame m.store vars env)
+    (prog : Program) (fuel : Nat) :
+    Executes (destroyOwned prog fuel env) m (fun _ store => Confined env env m.store store) :=
+  destroyOwnedBindings frame.cleanupBindings prog fuel
 
 end MojoGrimoire.Soundness

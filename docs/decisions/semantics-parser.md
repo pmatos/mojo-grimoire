@@ -15,8 +15,14 @@ reads but the subset excludes end with exit 3 too
 
 - A struct's conformances give its copying: `ImplicitlyCopyable` implicit,
   and so `TrivialRegisterPassable`, which implies it on the pinned
-  nightly (#164); `Copyable` explicit; and otherwise none. The other
-  rules of `TrivialRegisterPassable` types are not modelled yet (#217).
+  nightly (#164); `Copyable` explicit; and otherwise none.
+  `TrivialRegisterPassable` also makes the struct used by value, as `Int`
+  is (`byValueIn`, `StructDecl.registerPassable`): a transfer `p^` of it
+  has no effect, also before a field or a method, and a `read` argument or
+  receiver is a copy, so it never clashes with another argument (#217). Its
+  rules on the declaration, fields that are themselves register-passable
+  and no `__deinit__`, are not modelled yet; they wait for the class
+  `traitConformance` that the human chose on 2026-11-21 (#217).
   Other conformances, `raises` and the decorator `@fieldwise_init` aside,
   are read and ignored.
 - `imm` is the immutable convention, which the checker calls `read`, as

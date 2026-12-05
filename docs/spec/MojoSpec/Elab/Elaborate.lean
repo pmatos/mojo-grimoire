@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "ASAP elaboration: readable blocks" =>
 
-:::moduleDocs (fingerprint := "5643152972630107091")
+:::moduleDocs (fingerprint := "3785722197583633271")
 :::
 
 Destruction as soon as possible: making each destruction explicit.
@@ -107,7 +107,7 @@ getters before it, and what the later operands use, live as its arguments
 are evaluated.
 :::
 
-:::readable MojoGrimoire.Elab.byRefOf MojoGrimoire.Elab.addPre MojoGrimoire.Elab.throughRef (fingerprint := "2041553738960503498")
+:::readable MojoGrimoire.Elab.byRefOf MojoGrimoire.Elab.addPre MojoGrimoire.Elab.throughRef (fingerprint := "9575221339321751652")
 *Definition: values built in place.* Mojo builds the value of a
 call in the place it is assigned to. Through a reference bound with `ref`,
 $`r = e`, when $`e` calls a function, a method or an initializer that
@@ -229,7 +229,7 @@ other one right after its own last use, as Mojo does. The body's
 temporaries are named as in a function.
 :::
 
-:::readable MojoGrimoire.Elab.elabStruct MojoGrimoire.Elab.elabProgram (fingerprint := "6862667628672580624")
+:::readable MojoGrimoire.Elab.elabStruct MojoGrimoire.Elab.elabProgram (fingerprint := "5281188126600842730")
 *Definition: programs.* A program is made explicit function by function:
 every function, initializer, method and destructor. The initializers a struct declares before its last (`replacedInits`) are left as written: nothing runs them.
 :::

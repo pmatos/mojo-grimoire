@@ -1,11 +1,14 @@
 import MojoGrimoire.Soundness.Statement
 
 /-!
-Elaboration preserves a scalar main whose locals require no destruction.
+Elaboration preserves a parameterless scalar function, and so a program of
+them, whose locals require no destruction.
 Scalar expressions make no calls with temporary origins. Arithmetic,
 comparisons and short-circuiting keep their operands when the function
-owns no slots to destroy. Both passes preserve branches and loop bodies.
-A hidden temporary, recognizable by its reserved name, can own a slot
+owns no slots to destroy. A call statement with no arguments has no
+operand to destroy. A `return` keeps its value: it moves a variable out
+or computes an operation that keeps no owned slot alive. Both passes
+preserve branches and loop bodies. A hidden temporary, recognizable by its reserved name, can own a slot
 even at scalar type. The final theorem states the slot condition explicitly.
 -/
 
@@ -37,6 +40,16 @@ theorem tempArgs_scalar (prog : Program) (env : TyEnv) (acc : Temps) (args : Lis
     obtain ⟨ha, hr⟩ := Bool.and_eq_true_iff.mp h
     simp [tempArgs, tempExpr_scalar prog env acc a ha, wrapTemp, ih hr]
 
+/-- The only expression statement of the scalar grammar calls a function
+with no arguments. -/
+theorem scalarStmt_expr {e : Expr} (h : scalarStmt (.expr e) = true) : ∃ f, e = .call f [] := by
+  cases e with
+  | call f args =>
+    cases args with
+    | nil => exact ⟨f, rfl⟩
+    | cons => simp [scalarStmt] at h
+  | _ => simp [scalarStmt] at h
+
 mutual
 /-- The temporary pass preserves a scalar statement and introduces no declarations. -/
 theorem tempStmt_scalar (prog : Program) (env : TyEnv) (k : Nat) (s : Stmt)
@@ -59,8 +72,14 @@ theorem tempStmt_scalar (prog : Program) (env : TyEnv) (k : Nat) (s : Stmt)
     obtain ⟨hc, hb⟩ := Bool.and_eq_true_iff.mp h
     simp [tempStmt, tempExpr_scalar prog env (k, []) c hc, tempBlock_scalar prog env k body hb,
       tempDecls]
+  | .expr e =>
+    obtain ⟨f, rfl⟩ := scalarStmt_expr h
+    simp [tempStmt, tempExpr, tempArgs, withTemps, tempDecls]
+  | .ret none => rfl
+  | .ret (some e) =>
+    simp [tempStmt, tempExpr_scalar prog env (k, []) e h, withTemps, tempDecls]
   | .assign (.field ..) _ | .assign (.index ..) _ | .assign (.transferred _) _
-  | .refDecl .. | .expr _ | .discard _ | .ret _ | .drop _ | .dropIfPresent _ => contradiction
+  | .refDecl .. | .discard _ | .drop _ | .dropIfPresent _ => contradiction
 termination_by structural s
 
 /-- Every block of scalar code passes through temporary naming unchanged. -/
@@ -142,6 +161,18 @@ theorem assign_scalar (ctx : Ctx) (owned : ctx.owned = []) (x : Name) (e : Expr)
     simp [elabAssign, owned, elabPlace, elabExpr_scalar ctx owned true e _ he, href, hs,
       diff, beforeStore, drops]
 
+/-- The value of a scalar `return` elaborates to itself when no slots are owned. -/
+theorem elabReturn_scalar (ctx : Ctx) (owned : ctx.owned = []) (e : Expr)
+    (h : scalarExpr e = true) : elabReturn ctx e = e := by
+  match e with
+  | .place (.var _) => rfl
+  | .int _ | .bool _ | .unary .. | .binary .. =>
+    simp [elabReturn, opKeep, directOf, locOperand, owned, diff, (scalar_not_late ctx.prog ctx.env _ h).2.1,
+      elabExpr_scalar ctx owned false _ _ h]
+  | .place (.field ..) | .place (.index ..) | .place (.transferred _) | .str _ | .transfer _
+  | .copy _ | .call .. | .method .. | .list .. | .listInit .. | .withDrops .. | .temp .. =>
+    contradiction
+
 mutual
 /-- Elaboration preserves a scalar statement in a context with no owned slots. -/
 theorem elabStmt_scalar (ctx : Ctx) (owned : ctx.owned = []) (s : Stmt)
@@ -162,8 +193,14 @@ theorem elabStmt_scalar (ctx : Ctx) (owned : ctx.owned = []) (s : Stmt)
     obtain ⟨hc, hb⟩ := Bool.and_eq_true_iff.mp h
     simp [elabStmt, owned, drops, elabExpr_scalar ctx owned false c _ hc,
       elabBlock_scalar ctx owned body _ hb]
+  | .expr e =>
+    obtain ⟨f, rfl⟩ := scalarStmt_expr h
+    simp [elabStmt, elabExpr, owned, (opDrops_no_owned ..).1, (opDrops_no_owned ..).2,
+      out_no_drops, elabOps, drops]
+  | .ret none => simp [elabStmt]
+  | .ret (some e) => simp [elabStmt, elabReturn_scalar ctx owned e h]
   | .assign (.field ..) _ | .assign (.index ..) _ | .assign (.transferred _) _
-  | .refDecl .. | .expr _ | .discard _ | .ret _ | .drop _ | .dropIfPresent _ => contradiction
+  | .refDecl .. | .discard _ | .drop _ | .dropIfPresent _ => contradiction
 termination_by structural s
 
 /-- Elaboration keeps the syntax of every scalar statement in a block with no
@@ -180,28 +217,35 @@ theorem elabBlock_scalar (ctx : Ctx) (owned : ctx.owned = []) (body : List Stmt)
 termination_by structural body
 end
 
-/-- A scalar main body without destructor-owned slots elaborates to itself.
-Scalar locals parsed from source satisfy the slot condition; names beginning
-with a percent sign are reserved for the elaborator's hidden temporaries. -/
-theorem elabFun_scalar (prog : Program) (body : List Stmt) (h : scalarBlock body = true)
-    (slots : declaredBlock body = []) :
-    elabFun prog ⟨"main", [], .noneType, body, none⟩ = ⟨"main", [], .noneType, body, none⟩ := by
+/-- A parameterless function with a scalar body and no destructor-owned slots
+elaborates to itself, whatever its name, result and origin. Scalar locals
+parsed from source satisfy the slot condition; names beginning with a
+percent sign are reserved for the elaborator's hidden temporaries. -/
+theorem elabFun_scalar (prog : Program) (fd : FunDecl) (params : fd.params = [])
+    (h : scalarBlock fd.body = true) (slots : declaredBlock fd.body = []) : elabFun prog fd = fd := by
+  obtain ⟨name, ps, result, body, origin⟩ := fd
+  simp only at params h slots
+  subst ps
   simp [elabFun, tempBlock_scalar prog _ 0 body h, elabBody, ownedParams, paramSlots, slots,
     MojoGrimoire.Check.union, drops]
   exact elabBlock_scalar _ rfl body _ h
 
-/-- A scalar program with no destructor-owned locals is itself the result
-of elaboration. The program's declaration order is preserved for every
-representation of that order. -/
-theorem elabProgram_scalar (prog : Program) (h : ScalarMain prog)
+/-- A program of scalar functions with no destructor-owned locals is itself
+the result of elaboration. The program's declaration order is preserved
+for every representation of that order. -/
+theorem elabProgram_scalar (prog : Program) (h : ScalarFunctions prog)
     (slots : ∀ fd ∈ prog.funs, declaredBlock fd.body = []) : elabProgram prog = prog := by
-  obtain ⟨hs, body, hf, hb⟩ := h
-  have noSlots := slots ⟨"main", [], .noneType, body, none⟩ (by simp [hf])
+  obtain ⟨hs, funs⟩ := h
+  have same : prog.funs.map (elabFun prog) = prog.funs := by
+    conv => rhs; rw [← List.map_id prog.funs]
+    apply List.map_congr_left
+    intro fd mem
+    obtain ⟨params, -, body⟩ := scalarFun_parts (funs fd mem)
+    exact elabFun_scalar prog fd params body (slots fd mem)
   cases prog with
   | mk ss fs order =>
-    simp only at hs hf
+    simp only at hs same
     subst ss
-    subst fs
-    simp [elabProgram, elabFun_scalar _ body hb noSlots]
+    simp [elabProgram, same]
 
 end MojoGrimoire.Soundness

@@ -61,6 +61,21 @@ import MojoSpec.Check.ElaborationCallChanges
 import MojoSpec.Check.ElaborationCallReads
 import MojoSpec.Check.ElaborationAcceptedCall
 import MojoSpec.Check.ElaborationAcceptedMethod
+import MojoSpec.Check.ElaborationTypeScope
+import MojoSpec.Check.ElaborationTypeDrops
+import MojoSpec.Check.ElaborationTypeRead
+import MojoSpec.Check.ElaborationTypeFields
+import MojoSpec.Check.ElaborationTypeOperations
+import MojoSpec.Check.ElaborationTypeAlias
+import MojoSpec.Check.ElaborationTypeLocs
+import MojoSpec.Check.ElaborationTypePreCall
+import MojoSpec.Check.ElaborationTypeBinary
+import MojoSpec.Check.ElaborationTypeElem
+import MojoSpec.Check.ElaborationSwapBase
+import MojoSpec.Check.ElaborationSwapCalls
+import MojoSpec.Check.ElaborationSwapOps
+import MojoSpec.Check.ElaborationSwapStep
+import MojoSpec.Check.ElaborationSwapExpr
 import MojoSpec.Check.ElaborationRootOperand
 import MojoSpec.Check.ElaborationCopyBlock
 import MojoSpec.Check.ElaborationTempEnd
@@ -205,6 +220,36 @@ reports.
 {includeReadable "." MojoGrimoire.Check.ElaborationAcceptedCall "Last-use preservation for free calls" MojoSpec.Check.ElaborationAcceptedCall (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ElaborationAcceptedMethod "Last-use preservation for methods" MojoSpec.Check.ElaborationAcceptedMethod (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationTypeScope "Visible storage types" MojoSpec.Check.ElaborationTypeScope (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationTypeDrops "Destruction of typed storage" MojoSpec.Check.ElaborationTypeDrops (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationTypeRead "Reference and value reads" MojoSpec.Check.ElaborationTypeRead (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationTypeFields "Field reads after releases" MojoSpec.Check.ElaborationTypeFields (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationTypeOperations "Field copies and last-use releases" MojoSpec.Check.ElaborationTypeOperations (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationTypeAlias "In-place destruction through a reference" MojoSpec.Check.ElaborationTypeAlias (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationTypeLocs "Located operands in states of the same shape" MojoSpec.Check.ElaborationTypeLocs (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationTypePreCall "Destructions before a call" MojoSpec.Check.ElaborationTypePreCall (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationTypeBinary "Destructions around binary operations" MojoSpec.Check.ElaborationTypeBinary (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationTypeElem "Places through an element of an Int" MojoSpec.Check.ElaborationTypeElem (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationSwapBase "Locating operands under the explicit form" MojoSpec.Check.ElaborationSwapBase (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationSwapCalls "Calls under the explicit form" MojoSpec.Check.ElaborationSwapCalls (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationSwapOps "Operators and literals under the explicit form" MojoSpec.Check.ElaborationSwapOps (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationSwapStep "The induction over the checks of expressions" MojoSpec.Check.ElaborationSwapStep (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationSwapExpr "Expressions under the explicit form" MojoSpec.Check.ElaborationSwapExpr (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ElaborationRootOperand "Last-use copies and unary operations" MojoSpec.Check.ElaborationRootOperand (level := 1)}
 

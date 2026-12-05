@@ -24,8 +24,9 @@ and so does a place's index in the checker's strict pass
 left out (#378).
 
 A location passed `mut` or passed mutably to `ref` must be exclusive. This
-includes the receiver of a method. An `Int` or `Bool` passed to a `read`
-parameter is copied and does not participate in this check. Every element
+includes the receiver of a method. A value used by value (`byValueIn`),
+such as an `Int`, a `Bool` or a `TrivialRegisterPassable` struct, passed
+to a `read` parameter is copied and does not participate in this check. Every element
 of a list or an array is one location, though its distinct fields are
 not, and an element of a list passed mutably to `ref` does not clash
 with the list passed immutably (#381).
@@ -291,7 +292,7 @@ reported by its first origin. -/
 def locationArgs (prog : Program) : List Param → List Expr → CheckM (List PassedLoc)
   | prm :: prms, a :: args => do
     let rest ← locationArgs prog prms args
-    if passedByValue prm then return rest
+    if passedByValue prog prm then return rest
     if let .place p := a then return (← passedPlace prog prm.conv p) :: rest
     let some (o :: os, mutable) ← possibleLocation prog a | return rest
     let shapes ← (o :: os).mapM (placeShape prog)
