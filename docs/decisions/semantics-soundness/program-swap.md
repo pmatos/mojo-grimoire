@@ -12,7 +12,10 @@ that block. So the proof is a strong induction on the measure the block
 recurses on, five times the size plus the level
 (`SwapPreservation.SwapBelow`). What remains is the difference between
 the expressions, source `e` against `elabExpr e`, and the hidden
-temporary bindings.
+temporary bindings. The relation that leaves the hidden bindings out,
+and the exact positions where releases may appear, are in
+[hidden-cells.md](hidden-cells.md). The induction over operand forms
+that uses them remains in #38.
 
 The induction that remains, over operand forms, proves acceptance, not
 the same error. On a program that the source rejects, the type tier of
