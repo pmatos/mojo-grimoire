@@ -39,17 +39,7 @@ Each move of the Mojo pin gets an entry below.
 
 ## Entry template
 
-```markdown
-### D-NNNN: <short title>
-
-- Date: YYYY-MM-DD
-- Mojo release and commit: <version> (<sha>)
-- Program: <path to the test program>
-- Compiler: <what the compiler does>
-- Model: <what the model does>
-- Classification: compiler bug, ruled by the human on YYYY-MM-DD (#N)
-- Decision and rationale: <what the fixed compiler does, which the model does from now on, and the evidence for it>
-```
+Each entry follows [the template](decision-log-template.md).
 
 ## Entries
 
@@ -105,11 +95,9 @@ Each move of the Mojo pin gets an entry below.
   whole, that may end with a field never assigned or moved out while it
   may hold another, on some path
   ([detail](decision-log-d0003.md#model)).
-- Classification: compiler bug, ruled by the human on 2026-11-17 (#51).
-  The fixed behaviour is R, ruled on 2026-11-19 (#51): a variable that
-  ends with only some of its fields set is rejected, however it got there,
-  as the compiler already does for a field moved out. **R is
-  provisional** until the human has discussed it with Modular.
+- Classification: compiler bug, ruled by the human on 2026-11-17 (#51);
+  its fixed behaviour, R, ruled on 2026-11-19 (#51), is **provisional**
+  until the human has discussed it with Modular.
 - Decision and rationale: the fixed compiler applies its rule for a field
   moved out to a field never assigned, at a join of paths too. R replaces
   the 2026-11-17 behaviour, which matched neither the compiler nor R
@@ -287,13 +275,10 @@ Each move of the Mojo pin gets an entry below.
   levels agree included; ruled by the human on 2026-11-21 (#248),
   provisional.
 - Decision and rationale: the fixed compiler destroys the old value at
-  its last use, as the pin does for any other target, at every level: for
-  a fresh target that comes before the expression, and through a call it
-  is the call. When the target is an operand, its last use comes inside
-  the expression, at the copy when it decides, so the fixed compiler
-  copies, then destroys the old value
-  ([evidence](decision-log-d0012.md#evidence)). The model did so already
-  and needed no change.
+  its last use, as the pin does for any other target, at every level; a
+  target that is an operand and decides is copied, then its old value is
+  destroyed ([evidence](decision-log-d0012.md#evidence)). The model did
+  so already.
 - Upstream report: not filed; [the draft](compiler-bugs/d0012.json)
   awaits the human.
 
@@ -371,3 +356,21 @@ Each move of the Mojo pin gets an entry below.
   and `var` ([evidence](decision-log-d0016.md#evidence)).
 - Upstream report: not filed; the approved draft is in
   [compiler-bugs/d0016.json](compiler-bugs/d0016.json), for the human.
+
+### D-0017: a list element passed mutably beside its `read` list is accepted (provisional)
+
+- Date: 2026-12-04
+- Mojo release and commit: nightly 1.3.0.dev2026111905 (D-0007)
+- Program: none in the suite ([reproducers](decision-log-d0017.md#programs)).
+- Compiler: accepts `bump(xs[0], xs)`, the element `mut` or through a
+  mutable-origin `ref`, the list `read`; the callee's read of the list
+  misses its write at -O3, not at -O0 ([detail](decision-log-d0017.md#compiler)).
+- Model: rejects the `mut` form; it cannot parse origin parameters yet.
+- Classification: compiler bug, ruled by the human on 2026-12-04 (#557),
+  provisional.
+- Decision and rationale: the fixed compiler rejects both, as it does an
+  array element beside its array
+  ([evidence](decision-log-d0017.md#evidence)). The model must reject the
+  `ref` form once it parses it (#557).
+- Upstream report: not filed; [the draft](compiler-bugs/d0017.json)
+  awaits the human.

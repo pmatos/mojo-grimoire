@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Validating the arguments of a call" =>
 
-:::moduleDocs (fingerprint := "8363480721109609457")
+:::moduleDocs (fingerprint := "14269732701011176790")
 :::
 
 In a program of scalar functions, an argument for an `Int` or `Bool` parameter is passed by value, so no other argument can alias it. Validating it reads the state and changes nothing, and a valid argument has its parameter's type. A variable passed as an argument is read once every argument is evaluated, so it is validated again at that point; since validating the other arguments changes nothing, it has not changed.
@@ -20,7 +20,7 @@ Comparing the type of an argument with its parameter's reads the state, and succ
 Using a variable by reference reads its place, and using it by value copies its place. In a frame of `Int` and `Bool` variables, each owned or read-only, either use reads the state and has the variable's type; where ownership is validated, the variable is initialized.
 :::
 
-:::readable MojoGrimoire.Soundness.ScalarCheck.locOfAs_call MojoGrimoire.Soundness.ScalarCheck.lateLocs_call (fingerprint := "7731904684510528137")
+:::readable MojoGrimoire.Soundness.ScalarCheck.locOfAs_call MojoGrimoire.Soundness.ScalarCheck.lateLocs_call (fingerprint := "15471649846848995134")
 In a program of scalar functions, a call, whatever its arguments, points into no place. An operand evaluated after it therefore has nothing of it to change before the operation reads it.
 :::
 

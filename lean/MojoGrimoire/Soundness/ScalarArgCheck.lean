@@ -49,9 +49,9 @@ theorem scalarCheckVariableCopy (prog : Program) (x : Name) :
 /-- In a program of scalar functions, a call has no location of its own:
 it reads no getter late and returns no reference. -/
 theorem locOfAs_call {prog : Program} (fragment : ScalarFunctions prog) (f : Name)
-    (args : List Expr) (st : Bool) :
-    (do pure (((← locOfAs prog st (.call f args)).map (·.1)).getD []) : CheckM (List Place)) =
-      pure [] := by
+    (args : List Expr) (st : Bool) (mutableOf : Place → CheckM Bool) :
+    (do pure (((← locOfAs prog st (.call f args) mutableOf).map (·.1)).getD []) :
+      CheckM (List Place)) = pure [] := by
   simp only [locOfAs]
   cases h : callSig prog f with
   | error =>
@@ -73,7 +73,7 @@ theorem lateLocs_call {prog : Program} (fragment : ScalarFunctions prog) (f : Na
   simp only [lateLocs, lateGetter_nil fragment.1, Bool.false_eq_true, ite_false, locsOf, locOf]
   funext s
   simp only [bind, StateT.bind, get, getThe, MonadStateOf.get, StateT.get]
-  exact congrFun (locOfAs_call fragment f args s.strictOrigins) s
+  exact congrFun (locOfAs_call fragment f args s.strictOrigins passedMutable) s
 
 /-- The only late location of a scalar expression is its top-level variable. -/
 def scalarPlaces : Expr → List Place

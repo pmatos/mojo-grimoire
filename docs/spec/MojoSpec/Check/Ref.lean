@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "References: readable blocks" =>
 
-:::moduleDocs (fingerprint := "6061376999976539634")
+:::moduleDocs (fingerprint := "14895033523190110604")
 :::
 
 The checking of references: what a `ref` binding or a returned reference may
@@ -64,7 +64,7 @@ once the place is typed, and in a return once its type is compared with
 the result type, before any later error.
 :::
 
-:::readable MojoGrimoire.Check.refSubscripts (fingerprint := "2078394784438875983")
+:::readable MojoGrimoire.Check.refSubscripts (fingerprint := "3776101953588429585")
 *Rule: references that a subscript changes.* A reference bound with
 `ref` is subscripted as one that may change when it may be changed, as
 the rule above finds, with each `ref` parameter taken as one that may
