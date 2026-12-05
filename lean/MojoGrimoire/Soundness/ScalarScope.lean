@@ -128,32 +128,32 @@ theorem RunsStmt.pass (prog : Program) (res : Ty) (vars : List VarState) :
 
 /-- Declaring a scalar extends the block's local scope by one fresh binding. -/
 theorem RunsStmt.declare {prog res vars x t init} (fresh : ∀ u ∈ vars, u.name ≠ x)
-    (scalar : t = .int ∨ t = .bool) (typed : ∀ e, init = some e → ScalarTyped vars e t) :
+    (scalar : t = .int ∨ t = .bool) (typed : ∀ e, init = some e → ScalarTyped prog vars e t) :
     RunsStmt prog res vars (scalarLocal x t init.isSome :: vars) true (.decl x t init) := by
   apply RunsStmt.ofExec
-  intro fuel env m _ frame
-  apply (execScalarDecl (prog := prog) frame fresh scalar typed false fuel).weaken
-  rintro _ store ⟨rfl, next, confined⟩
+  intro fuel env m calls frame
+  apply (execScalarDecl frame fresh scalar typed false calls).weaken
+  rintro _ store ⟨⟨_, rfl⟩, next, confined⟩
   exact ScopePost.decl next confined
 
 /-- Assigning an owned scalar updates its checker binding and its cell,
 leaving the names in scope unchanged. -/
 theorem RunsStmt.assign {prog res vars e} {old new : VarState} (member : old ∈ vars)
-    (name : new.name = old.name) (type : new.ty = old.ty) (typed : ScalarTyped vars e old.ty)
+    (name : new.name = old.name) (type : new.ty = old.ty) (typed : ScalarTyped prog vars e old.ty)
     (newCell : ∀ w, ScalarValue old.ty w → ScalarCell new w) :
     RunsStmt prog res vars (setVar.go new vars) true (.assign (.var old.name) e) := by
   apply RunsStmt.ofExec
-  intro fuel env m _ frame
-  apply (execScalarAssign (prog := prog) frame member name type typed newCell false fuel).weaken
+  intro fuel env m calls frame
+  apply (execScalarAssign frame member name type typed newCell false calls).weaken
   rintro _ store ⟨rfl, after, confined⟩
   exact ScopePost.same after (by simpa using congrArg List.length (setVar_names new vars)) confined
 
 /-- Printing values preserves the entire local scope. -/
-theorem RunsStmt.print {prog res vars args} (typed : ∀ e ∈ args, ∃ t, ScalarTyped vars e t) :
+theorem RunsStmt.print {prog res vars args} (typed : ∀ e ∈ args, ∃ t, ScalarTyped prog vars e t) :
     RunsStmt prog res vars vars true (.print args) := by
   apply RunsStmt.ofExec
-  intro fuel env m _ frame
-  apply (execScalarPrint frame prog args typed false fuel).weaken
+  intro fuel env m calls frame
+  apply (execScalarPrint frame args typed false calls).weaken
   rintro _ store ⟨rfl, after, confined⟩
   exact ScopePost.same after rfl confined
 

@@ -1,14 +1,17 @@
 # Programs of scalar functions
 
 Theorem `soundScalarFunctions` proves `SoundOnSource ScalarFunctions`,
-the first two steps of #33 and the `return` half of the third. The fragment has no structs and any number
+the first three steps of #33. The fragment has no structs and any number
 of functions, under any names and in any declaration order, each taking
 no parameters, returning `None`, `Int` or `Bool`, with no origin and a
 body in the scalar grammar of [the scalar fragment](scalar-main.md).
 Acceptance requires one of them to be `main`. A body may call any of them
-with no arguments, as a statement that discards the result, itself
-included (`f()`, `Stmt.expr (.call f [])`), so mutual and unbounded
-recursion are in the fragment. A body may `return` with a scalar value
+with no arguments, itself included, so mutual and unbounded recursion are
+in the fragment. A call may be a statement that discards the result
+(`f()`, `Stmt.expr (.call f [])`) or an expression (`.call f []`): an
+operand of an arithmetic, comparison, negation or short-circuit operator,
+an initializer, an assigned value, a condition, a printed value or a
+returned value. A body may `return` with a scalar value
 (`.ret (some e)`) or without one (`.ret none`), anywhere, in a branch or
 a loop too. `runScalarFunctions` allows
 every interpreter stack depth as well as every amount of fuel, and
@@ -22,12 +25,17 @@ acceptance always runs. Elaborating a parameterless function with a
 scalar source body changes nothing, whatever its name and result, call
 statements and returns included: its source declarations own no slot
 that needs a drop, a call with no arguments has no operand to destroy,
-and a returned value is a variable moved out or an operation that keeps
-no owned slot alive (`elabReturn_scalar`, `elabFun_scalar`,
-`elabProgram_scalar_source`). Elaboration inserts no temporary and no
-drop. The tests in `MojoGrimoireTest/Soundness/Calls.lean` and
-`MojoGrimoireTest/Soundness/Returns.lean` check this on parsed programs
-with branches, loops, early returns, self and mutual recursion.
+a returned value is a variable moved out or an operation that keeps
+no owned slot alive, and a call inside an expression gives back `None`,
+an `Int` or a `Bool`, which needs no destruction, and no reference, so it
+gets no temporary (`throughRef_scalar`, `elabExpr_scalar`,
+`elabReturn_scalar`, `elabFun_scalar`, `elabProgram_scalar_source`).
+Elaboration inserts no temporary and no drop. The tests in
+`MojoGrimoireTest/Soundness/Calls.lean`,
+`MojoGrimoireTest/Soundness/Returns.lean` and
+`MojoGrimoireTest/Soundness/CallOperands.lean` check this on parsed
+programs with branches, loops, early returns, self and mutual recursion,
+and calls inside expressions. Their outputs match the reference compiler.
 
 ## Calls
 
@@ -50,17 +58,51 @@ cleanup (`destroyOwnedScalar` at the end of the body,
 and the caller's `ScalarFrame` survives the call (`RunsStmt.call`).
 
 On the checker side, the zero-argument call is read-only in the flow
-and type phases (`checkedScalarCall`): no argument to check, recheck or change,
+and type phases, wherever it appears and however its value is used
+(`checkedCallOperand`): no argument to check, recheck or change,
 `instCall` records nothing outside the instantiation phase, and a callee
-with no origin points into no temporary. Success gives the callee
-(`callSig_ok`, `findCallee_mem`). An undeclared name, `len()`, `range()`
-and a method name of a missing struct are rejected, so the interpreter's
-builtin arms are never reached.
+with no origin returns no reference, so the operand-order checks find no
+place in it (`lateLocs_call`). Success gives the callee (`ScalarCallee`)
+and types the call at its result type. A local of type `Int` or `Bool`
+cannot be called, so a local named like the function hides it and the
+call is rejected (`rejectCalledVar_unbound`). An undeclared name,
+`len()`, `range()` and a method name of a missing struct are rejected,
+so the interpreter's builtin arms are never reached. A call statement
+checks the call as an expression (`checkedScalarCall`).
 
 The general call lemma `callFun_of_body` covers any function, arguments,
 cleanup and start environment. `runMain_of_body` is its instance for
-`main`, and `evalCall_discard` its instance for a call statement that
-discards the result.
+`main`, and `evalCall_returns` its instance for a call with no
+arguments, which keeps or destroys the result.
+
+## Calls inside expressions
+
+A call inside an expression changes the store, so scalar expression
+evaluation is an `Executes` fact, not a read-only one
+(`ScalarEvaluation`, `ScalarRuns`). Under `SafeCalls`, evaluating a
+well-typed expression gives a value of its type and extends the store:
+it keeps every cell it starts from and may only add new ones (`Extends`,
+`evalScalarTyped`). The
+proofs follow the interpreter's order. The operands of an operator run
+left to right, each call with its effects, before the operator loads
+them; the left operand, located first, still holds its value in the
+store that the right one leaves (`OperandAt.extend`,
+`ScalarFrame.extend`). A short-circuit operator runs its right operand
+only when the left one does not decide the result, and `print` evaluates
+every argument before it writes any. The theorems state what each step
+gives, not the order itself; the outputs in
+`MojoGrimoireTest/Soundness/CallOperands.lean` pin the order against the
+compiler. A call's result
+has the callee's declared result type (`evalResult_call`), and the
+frame of the caller survives every call.
+
+The typing gives a call the callee's result type (`ScalarTypedAs.call`),
+which may be `None` (`ValueTy`). Where an `Int` or a `Bool` is required,
+the check rejects `None`: as an operand, an initializer, an assigned
+value, a condition or a printed value (`notPrintable`,
+`checkedScalarPrintArg`). Of the positions that use a value, only
+`return` accepts it, in a function returning `None`, as the compiler
+does; a call statement discards it.
 
 ## Returns
 
@@ -92,5 +134,5 @@ reachable only in a function returning `None`. A function with a result
 whose end is reachable is rejected, even `while True: return 1`, whose
 end the checker treats as reachable.
 
-Calls inside expressions, parameters by convention, argument exclusivity
+Calls with arguments, parameters by convention, argument exclusivity
 and operand order remain in #33.

@@ -36,10 +36,11 @@ theorem SoundOn.run {fragment : Program → Prop} (h : SoundOn fragment)
   rw [run_of_accepted prog check]
   exact h prog mem check fuel
 
-/-- The expressions over integer and Boolean literals and simple variables
-in the first soundness fragment. The checker determines operand types. -/
+/-- The expressions over integer and Boolean literals, simple variables and
+calls with no arguments in the scalar fragment. The checker determines
+operand types. -/
 def scalarExpr : Expr → Bool
-  | .int _ | .bool _ | .place (.var _) => true
+  | .int _ | .bool _ | .place (.var _) | .call _ [] => true
   | .unary _ a => scalarExpr a
   | .binary _ a b => scalarExpr a && scalarExpr b
   | _ => false
