@@ -10,8 +10,10 @@ reachable the tests of a return apply to every binding. Given what the
 statement simulation of the remaining parts of #38 gives for the block
 (`ReceiverBlocks`), the type and flow results of these bodies carry over to
 the elaborated program. For an initializer the record of `self` is the
-same in both programs, and its tests carry over; for a destructor the
-elaborated `self` ends destroyed field by field, which passes its tests.
+same in both programs, and its tests carry over. For a destructor the
+results take any relation between the two receivers that carries those
+tests over; one that holds whenever `self` stays in place is that the
+elaborated `self` ends destroyed field by field.
 -/
 
 namespace MojoGrimoire.Check.ReceiverPreservation
@@ -175,7 +177,7 @@ theorem init_shape_result (s : Name) (fd : FunDecl) (u : Unit) (shape : checkIni
 
 /-- The type results of an initializer carry over to the elaborated
 program, given the statement simulation of its block that keeps every
-binding rooting no owned slot, when `self` is its only `out` parameter and
+binding rooting no owned slot, when every parameter named `self` is `out` and
 its body declares no slot named `self`. -/
 theorem init_types (p : Program) (strict : Bool) (s : Name) (fd : FunDecl)
     (selfOut : ∀ prm ∈ fd.params, prm.name = "self" → prm.conv = .out)
@@ -211,8 +213,10 @@ theorem init_flow (p : Program) (strict : Bool) (s : Name) (fd : FunDecl)
     (checkOrigin_elab p fd) rfl none none rfl blocks (init_receiver p fd selfOut fresh) r events ok
   exact ⟨(r, emitted), low⟩
 
-/-- Where the tests of a return apply, the elaborated destructor's
-receiver ends destroyed field by field. -/
+/-- A receiver relation for destructors: the elaborated receiver ends
+destroyed field by field. It holds for every destructor that keeps `self`
+in place, but not for one that moves `self` out whole, so the destructor
+results take any relation that carries the tests of a return over. -/
 def FieldwiseEnd (_v w : VarState) : Prop := ∃ ds, Fieldwise w ds
 
 /-- A receiver destroyed field by field passes the destructor's tests of a
@@ -225,26 +229,30 @@ theorem deinit_receiver (p : Program) (v w : VarState) (_named : v.name = "self"
   cases param
 
 /-- The type results of a destructor carry over, given the statement
-simulation of its block in which the elaborated receiver ends destroyed
-field by field. -/
+simulation of its block and a relation between the two receivers that
+carries the destructor's tests of a return over. -/
 theorem deinit_types (p : Program) (strict : Bool) (sd : StructDecl) (b : List Stmt)
+    (Receiver : VarState → VarState → Prop)
+    (receiver : ∀ v w, v.name = "self" → Receiver v w → ExitBinding p v → ExitBinding (elabProgram p) w)
     (blocks : ReceiverBlocks p (elabProgram p) (deinitDecl sd.name b) (deinitDecl sd.name (elabDeinit p sd b))
-      (initial (deinitDecl sd.name b) strict .type .ends false) FieldwiseEnd) :
+      (initial (deinitDecl sd.name b) strict .type .ends false) Receiver) :
     TypeResults (fun ph st => checkBody p strict ph st (deinitDecl sd.name b))
       (fun ph st => checkBody (elabProgram p) strict ph st (deinitDecl sd.name (elabDeinit p sd b))) :=
   receiver_body p (elabProgram p) (deinitDecl sd.name b) (deinitDecl sd.name (elabDeinit p sd b)) strict .type false
-    FieldwiseEnd (checkSignature_deinit p sd.name b _) (fun _ => rfl) rfl rfl rfl rfl blocks (deinit_receiver p)
+    Receiver (checkSignature_deinit p sd.name b _) (fun _ => rfl) rfl rfl rfl rfl blocks receiver
 
 /-- The flow results of a destructor carry over likewise. -/
 theorem deinit_flow (p : Program) (strict : Bool) (sd : StructDecl) (b : List Stmt)
+    (Receiver : VarState → VarState → Prop)
+    (receiver : ∀ v w, v.name = "self" → Receiver v w → ExitBinding p v → ExitBinding (elabProgram p) w)
     (blocks : ReceiverBlocks p (elabProgram p) (deinitDecl sd.name b) (deinitDecl sd.name (elabDeinit p sd b))
-      (initial (deinitDecl sd.name b) strict .flow .ends false) FieldwiseEnd) :
+      (initial (deinitDecl sd.name b) strict .flow .ends false) Receiver) :
     FlowResults (fun ph st => checkBody p strict ph st (deinitDecl sd.name b))
       (fun ph st => checkBody (elabProgram p) strict ph st (deinitDecl sd.name (elabDeinit p sd b))) := by
   rintro ⟨⟨r, events⟩, ok⟩
   obtain ⟨emitted, low⟩ := receiver_body p (elabProgram p) (deinitDecl sd.name b)
-    (deinitDecl sd.name (elabDeinit p sd b)) strict .flow false FieldwiseEnd
-    (checkSignature_deinit p sd.name b _) (fun _ => rfl) rfl rfl rfl rfl blocks (deinit_receiver p) r events ok
+    (deinitDecl sd.name (elabDeinit p sd b)) strict .flow false Receiver
+    (checkSignature_deinit p sd.name b _) (fun _ => rfl) rfl rfl rfl rfl blocks receiver r events ok
   exact ⟨(r, emitted), low⟩
 
 end MojoGrimoire.Check.ReceiverPreservation

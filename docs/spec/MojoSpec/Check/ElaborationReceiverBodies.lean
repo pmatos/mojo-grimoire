@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Initializers and destructors in the explicit program" =>
 
-:::moduleDocs (fingerprint := "8458474034355784634")
+:::moduleDocs (fingerprint := "1925977886496153402")
 :::
 
 :::readable MojoGrimoire.Check.ReceiverPreservation.ReceiverBlocks MojoGrimoire.Check.ReceiverPreservation.exit_inactive MojoGrimoire.Check.ReceiverPreservation.bodyRun MojoGrimoire.Check.ReceiverPreservation.checkBody_run MojoGrimoire.Check.ReceiverPreservation.initial_params (fingerprint := "12954048093844533946")
@@ -19,9 +19,9 @@ Given such a simulation and a relation that carries the receiver's tests over, a
 :::
 
 :::readable MojoGrimoire.Check.ReceiverPreservation.checkOrigin_elab MojoGrimoire.Check.ReceiverPreservation.checkSignature_deinit MojoGrimoire.Check.ReceiverPreservation.KeepsUnowned MojoGrimoire.Check.ReceiverPreservation.initOwned MojoGrimoire.Check.ReceiverPreservation.init_receiver MojoGrimoire.Check.ReceiverPreservation.init_shape_result MojoGrimoire.Check.ReceiverPreservation.init_types MojoGrimoire.Check.ReceiverPreservation.init_flow (fingerprint := "15735849733222001426")
-An initializer keeps its signature, origin and shape and returns nothing. A simulation that keeps the record of every binding rooting no owned slot keeps its receiver's record, since the receiver roots none, so its type and ownership results carry over given the simulation of its block.
+An initializer keeps its signature, origin and shape and returns nothing. When every parameter of the receiver's name is an `out` parameter and the body declares no slot of that name, the receiver roots no owned slot, so a simulation that keeps the record of every binding rooting no owned slot keeps the receiver's record. Its type and ownership results then carry over given the simulation of its block.
 :::
 
-:::readable MojoGrimoire.Check.ReceiverPreservation.FieldwiseEnd MojoGrimoire.Check.ReceiverPreservation.deinit_receiver MojoGrimoire.Check.ReceiverPreservation.deinit_types MojoGrimoire.Check.ReceiverPreservation.deinit_flow (fingerprint := "5571669480153385567")
-A receiver destroyed field by field passes the destructor's tests of a return, whatever the source's receiver was. A destructor keeps its signature, so its results carry over given a simulation of its block in which, where those tests apply, the explicit receiver ends destroyed field by field.
+:::readable MojoGrimoire.Check.ReceiverPreservation.FieldwiseEnd MojoGrimoire.Check.ReceiverPreservation.deinit_receiver MojoGrimoire.Check.ReceiverPreservation.deinit_types MojoGrimoire.Check.ReceiverPreservation.deinit_flow (fingerprint := "1177285775178840399")
+A destructor keeps its signature, so its results carry over given a simulation of its block and a relation between the two receivers that carries the destructor's tests of a return over. One such relation is that the explicit receiver ends destroyed field by field, which passes those tests whatever the source's receiver was; it does not hold when the destructor moves its receiver out whole.
 :::

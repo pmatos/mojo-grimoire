@@ -1,4 +1,4 @@
-import MojoGrimoire.Check.ElaborationDeinitProgram
+import MojoGrimoire.Check.Elaboration
 import MojoGrimoire.Parse.Subset
 
 /-!

@@ -19,5 +19,5 @@ Naming the temporaries of a block declares only the slots that the block declare
 :::
 
 :::readable MojoGrimoire.Check.ReceiverPreservation.self_not_temp MojoGrimoire.Check.ReceiverPreservation.init_unrooted (fingerprint := "2155856705544087685")
-No slot that an initializer owns has its receiver as its root: the receiver is its only `out` parameter, a hidden cell has another name, and the body declares no slot of that name. So destroying the slots it owns never touches the receiver.
+No slot that an initializer owns has its receiver as its root: every parameter of the receiver's name is an `out` parameter, a hidden cell has another name, and the body declares no slot of that name. So destroying the slots it owns never touches the receiver.
 :::

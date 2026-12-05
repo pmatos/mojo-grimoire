@@ -86,7 +86,7 @@ theorem lowered_normal (p env : Program) (sd : StructDecl) (found : findStruct e
       t.live = true ∧ t.events = [] ∧ (checkExit env).run t = .ok ((), t) := by
   let fd := deinitDecl sd.name (elabDeinit p sd (passes n))
   let st := initial fd mode ph stage folds
-  obtain ⟨w, ch, ds, entry, fw, _, _⟩ := deinit_entry env fd sd found distinct st phase (deinit_start _ _ _ _ _ _) [] []
+  obtain ⟨w, ch, ds, entry, fw⟩ := deinit_entry env fd sd found distinct st phase (deinit_start _ _ _ _ _ _) [] []
   let mid := {st with vars := [w], changes := ch}
   refine ⟨if n = 0 then mid else {mid with changes := []}, ?_, ?_, ?_, ?_⟩
   · change (checkBlock env fd (elabDeinit p sd (passes n))).run st = _

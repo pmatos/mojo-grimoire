@@ -120,7 +120,7 @@ theorem self_not_temp (n : Nat) : tempName n ≠ "self" := by
   simp [isTempName] at h
 
 /-- No slot that an elaborated initializer owns has `self` as its root,
-when `self` is its only `out` parameter and its body declares no slot
+when every parameter named `self` is `out` and its body declares no slot
 named `self`. -/
 theorem init_unrooted (p : Program) (fd : FunDecl)
     (selfOut : ∀ prm ∈ fd.params, prm.name = "self" → prm.conv = .out)

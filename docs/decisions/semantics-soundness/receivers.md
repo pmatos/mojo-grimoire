@@ -1,58 +1,69 @@
 # Initializers and destructors
 
-The receiver of an explicit `__init__` or `__deinit__` has its own rules:
+The receiver of an explicit `__init__` or `__deinit__` has its own rules.
 `out self` is built field by field and must be whole when the initializer
-returns, and `deinit self` is destroyed field by field. These results
-cover the checks that only receiver bodies have (#38, step 6).
+returns. `deinit self` is destroyed field by field (#38, step 6).
 
-- An initializer's elaboration never destroys any part of `self`: no slot
-  it owns has `self` as its root (`ReceiverPreservation.init_unrooted`).
-  This takes as a premise that the body declares no managed slot named
-  `self`, which the duplicate-name check of an accepted body guarantees.
-- A destructor's preamble, which drops each field that needs a drop and
-  that the body never uses, passes from the real entry state, and leaves
-  `self` destroyed field by field (`Fieldwise`, `deinit_entry`). Such a
-  `self` may always end under the destructor's rule (`fieldwise_end`).
-- The tests of a return split binding by binding, in both directions
-  (`ExitBinding`, `exit_of_bindings`, `bindings_of_exit`), so the
-  receiver's tests carry over separately from the other bindings'.
-- In an accepted program a struct's name finds it and its fields have
-  distinct names (`accepted_struct`), which the preamble needs.
+## Destructors of pass statements
 
-A whole-program result follows for programs whose destructors are implicit
-or consist of `pass` statements, with the functions and methods of the
-managed-parameter class (`checkedSource_rechecks_deinits`).
+Elaboration drops each direct field of `self` that needs a drop as a slot
+of its own, before the body when it is not live on entry to the body.
 
-For arbitrary receiver bodies, `init_types`, `init_flow`, `deinit_types`
-and `deinit_flow` give exactly the `inits` and `deinits` obligations of
-`checkElaborated_of_bodies` from `ReceiverBlocks`, the statement simulation
-of the block that steps 1 to 5 of #38 deliver. It applies to a source
-block whose return passes where its end is reachable, and relates the two
-receivers only where the tests of a return apply.
+- After any set of distinct direct fields is destroyed whole, `self` is
+  `Fieldwise`. Such a `self` allows a further direct field to be
+  destroyed, and may always end under the destructor's rule
+  (`ReceiverPreservation.drop_field`, `fieldwise_moved`, `fieldwise_end`).
+- The preamble passes from the real entry state of every destructor,
+  whatever its body keeps alive, and leaves `self` fieldwise
+  (`deinit_entry`).
+- In an accepted program a struct's name finds it, and its fields have
+  distinct names (`accepted_struct`).
 
-- For an initializer the simulation needs only the receiver-agnostic frame
-  that every binding rooting no owned slot keeps its record
-  (`KeepsUnowned`). `self` roots none, so it is the same in both programs
-  and its tests carry over (`init_receiver`).
-- For a destructor it needs that the elaborated `self` ends destroyed field
-  by field (`FieldwiseEnd`). Such a `self` passes the destructor's tests,
-  whatever the source's `self` was (`deinit_receiver`).
+A destructor of `pass` statements therefore has the same verdict after
+elaboration, folded or not (`deinit_pass_eq`). The whole-program result
+`checkedSource_rechecks_deinits` covers programs with these properties:
 
-Proving `ReceiverBlocks`, these two receiver clauses included, is the
-statement simulation that remains in #38.
+- every initializer is implicit;
+- every destructor is implicit or consists of `pass` statements;
+- free functions and methods are those of
+  [the managed-parameter class](managed-program.md).
+
+## Groundwork for arbitrary receiver bodies
+
+The tests of a return split binding by binding, in both directions
+(`ExitBinding`, `exit_of_bindings`, `bindings_of_exit`). No slot that an
+elaborated initializer owns has `self` as its root (`init_unrooted`).
+
+`init_types`, `init_flow`, `deinit_types` and `deinit_flow` state the
+`inits` and `deinits` obligations of `checkElaborated_of_bodies`. They
+cover the type and flow passes, not the folded one. Their open premises
+are:
+
+- `ReceiverBlocks`, the block simulation that steps 1 to 5 of #38
+  deliver. It applies to a source block whose return passes where its end
+  is reachable, and relates the receivers only where the tests of a return
+  apply.
+- For an initializer, the frame `KeepsUnowned` inside `ReceiverBlocks`: a
+  binding rooting no owned slot keeps its record. The initializer results
+  also take `selfOut` (every parameter named `self` is `out`) and `fresh`
+  (the body declares no managed slot named `self`). Both follow from an
+  accepted signature and the duplicate-name check of an accepted body.
+- For a destructor, a relation between the two receivers that carries the
+  destructor's tests over. `FieldwiseEnd`, the elaborated `self` destroyed
+  field by field, carries them (`deinit_receiver`). It holds in every
+  scanned destructor that keeps `self` in place. It fails once `self` is
+  moved out whole: `take(self^)` leaves `[]` among the moved parts. If
+  `self` is moved in one branch and a field is assigned after the join,
+  parts are built from fields. Which relation covers every accepted
+  destructor is open.
+
+## Searches
 
 The searches found no counterexample specific to receivers. They covered
-the 2,753 corpus files with an explicit receiver (230 accepted) and 30,762
-generated variants: field moves and refills, sub-field moves, branches,
-loops, nested and list fields, `mut` parameters, references to fields,
-method calls on `self`, `Int` and list conditions, and indexed calls. Every
-accepted program rechecks except the `notAReference` family of `refTarget`,
-which is already tracked on #38. The final records were compared body by
-body in both phases:
-
-- In every initializer whose source body passes, `self` is the same in both
-  programs.
-- In every destructor whose source body passes in the flow phase,
-  elaborated `self` is destroyed field by field.
-- Every destructor block that fails only after elaboration belongs to a
-  source body that is rejected at its return.
+the 230 accepted corpus programs with an explicit receiver and 33,262
+generated variants: field and sub-field moves, refills, moves of `self`
+whole, branches, loops, nested and list fields, `mut` parameters,
+references to fields, method calls on `self`, and indexed calls. Every
+accepted program rechecks except the `notAReference` family of
+`refTarget`. In the flow phase, an accepted initializer's final `self` is
+the same in both programs.
