@@ -2,7 +2,7 @@ import MojoGrimoire.Soundness.ScalarScope
 
 /-!
 Scalar branch and loop execution follows the Boolean value of the
-condition. Each iteration starts with the loop head's invariant, runs
+condition, which may call a function and so extend the store. Each iteration starts with the loop head's invariant, runs
 in its own local scope, and uses the remaining fuel for the next test.
 Neither changes a cell that the outer variables do not name, and a
 `return` inside either leaves it early.
@@ -37,17 +37,38 @@ theorem RunsScope.dead {prog res before after body} (run : RunsScope prog res be
   intro fuel env m calls frame
   exact (run fuel env m calls frame).weaken fun _ _ done => nomatch done.1
 
-/-- A scalar condition evaluates to a Boolean, at each budget where it finishes. -/
-theorem scalarCondition {vars env m c} (frame : ScalarFrame m.store vars env) (prog : Program)
-    (condition : ScalarTyped vars c .bool) (fuel : Nat) :
-    ∃ b, ReadOnly (evalExpr prog fuel env c) m (.bool b) := by
-  obtain ⟨v, typed, value⟩ := (frame.eval prog condition).value fuel
-  cases typed with | bool b => exact ⟨b, value⟩
+/-- A value of the type `Bool` is a Boolean. -/
+theorem ValueOf.bool {v : Value} (typed : ValueOf .bool v) : ∃ b, v = .bool b := by
+  rcases typed with ⟨-, h⟩ | typed
+  · cases h
+  · cases typed with | bool b => exact ⟨b, rfl⟩
+
+/-- A scalar condition evaluates to a Boolean and keeps every cell of the
+store, when every function is safe to call with less fuel. -/
+theorem scalarCondition {prog vars env m c fuel} {ret : Result → Array Value → Prop}
+    (frame : ScalarFrame m.store vars env) (calls : SafeCalls prog fuel)
+    (condition : ScalarTyped prog vars c .bool) :
+    Executes (evalExpr prog fuel env c) m
+      (fun v store => (∃ b, v = .bool b) ∧ Extends m.store store) ret :=
+  (frame.eval calls condition).value.mono (fun _ _ ⟨typed, grown⟩ => ⟨typed.bool, grown⟩)
+    (fun _ _ h => h.elim)
+
+/-- Running a branch's block from the store a condition leaves keeps the
+frame it started with, and the cells it was confined to. -/
+theorem RunsScope.after {prog res before after live body} (run : RunsScope prog res before after live body)
+    {fuel env} {m s : Machine} (calls : SafeCalls prog fuel) (frame : ScalarFrame m.store before env)
+    (grown : Extends m.store s.store) :
+    Executes (execBlock prog fuel false env body) s
+      (fun _ store => live = true ∧ ScalarFrame store after env ∧ Confined env env m.store store)
+      (ReturnPost res env m.store) :=
+  (run fuel env s calls (frame.extend grown)).mono
+    (fun _ _ done => ⟨done.1, done.2.1, (Confined.ofExtends grown).trans done.2.2⟩)
+    (fun _ _ ret => ⟨ret.1, (Confined.ofExtends grown).trans ret.2⟩)
 
 /-- Either branch leaves the same outer checker frame after the join. The
 branch statement finishes only if one of its branches may. -/
 theorem RunsStmt.branch {prog res before after c yes no liveYes liveNo}
-    (condition : ScalarTyped before c .bool)
+    (condition : ScalarTyped prog before c .bool)
     (thenRuns : RunsScope prog res before after liveYes yes)
     (elseRuns : RunsScope prog res before after liveNo no)
     (length : (liveYes || liveNo) = true → after.length = before.length) :
@@ -57,22 +78,22 @@ theorem RunsStmt.branch {prog res before after c yes no liveYes liveNo}
   | zero => exact Executes.out m _
   | succ n =>
     have calls := calls.mono (Nat.le_succ n)
-    obtain ⟨b, test⟩ := scalarCondition frame prog condition n
     apply Executes.nested 1
-    apply test.bindExec
+    apply (scalarCondition frame calls condition).bind
+    rintro _ s ⟨⟨b, rfl⟩, grown⟩
     cases b <;> simp only [asBool, pure_bind, Bool.false_eq_true, ite_false, ite_true]
-    · apply ((elseRuns n env m calls frame).nested 1).bind
+    · apply ((elseRuns.after calls frame grown).nested 1).bind
       intro _ state done
       have live : (liveYes || liveNo) = true := by simp [done.1]
       exact Executes.pure ⟨live, ScopePost.same done.2.1 (length live) done.2.2⟩
-    · apply ((thenRuns n env m calls frame).nested 1).bind
+    · apply ((thenRuns.after calls frame grown).nested 1).bind
       intro _ state done
       have live : (liveYes || liveNo) = true := by simp [done.1]
       exact Executes.pure ⟨live, ScopePost.same done.2.1 (length live) done.2.2⟩
 
 /-- The interpreter's loop worker can run any number of iterations. The
 backedge reestablishes the head frame used for the next condition. -/
-theorem execScalarWhile {prog res head c body live} (condition : ScalarTyped head c .bool)
+theorem execScalarWhile {prog res head c body live} (condition : ScalarTyped prog head c .bool)
     (bodyRuns : RunsScope prog res head head live body) (fuel : Nat) (env : Env)
     (m : Machine) (calls : SafeCalls prog fuel) (frame : ScalarFrame m.store head env) :
     Executes (execWhile prog fuel false env c body) m (fun env' store =>
@@ -82,12 +103,12 @@ theorem execScalarWhile {prog res head c body live} (condition : ScalarTyped hea
   | zero => exact Executes.out m _
   | succ n ih =>
     have calls := calls.mono (Nat.le_succ n)
-    obtain ⟨b, test⟩ := scalarCondition frame prog condition n
     rw [execWhile]
-    apply test.bindExec
+    apply (scalarCondition frame calls condition).bind
+    rintro _ s ⟨⟨b, rfl⟩, grown⟩
     cases b <;> simp only [asBool, pure_bind, Bool.false_eq_true, ite_false, ite_true]
-    · exact Executes.pure ⟨rfl, frame, Confined.refl env m.store⟩
-    · apply (bodyRuns n env m calls frame).bind
+    · exact Executes.pure ⟨rfl, frame.extend grown, Confined.ofExtends grown⟩
+    · apply (bodyRuns.after calls frame grown).bind
       intro _ state done
       apply (ih state calls done.2.1).mono
       · rintro _ store ⟨rfl, last, confined⟩
@@ -97,7 +118,7 @@ theorem execScalarWhile {prog res head c body live} (condition : ScalarTyped hea
 /-- A loop's initial entry and every later iteration satisfy its head
 invariant. Its outer scope after termination satisfies the exit state. -/
 theorem RunsStmt.loop {prog res before head after c body live} (entry : ScalarWeaker before head)
-    (condition : ScalarTyped head c .bool) (bodyRuns : RunsScope prog res head head live body)
+    (condition : ScalarTyped prog head c .bool) (bodyRuns : RunsScope prog res head head live body)
     (exit : ScalarWeaker head after) (length : after.length = before.length) :
     RunsStmt prog res before after true (.whileLoop c body) := by
   intro fuel env m calls pre
@@ -106,13 +127,14 @@ theorem RunsStmt.loop {prog res before head after c body live} (entry : ScalarWe
   | zero => exact Executes.out m _
   | succ n =>
     have calls := calls.mono (Nat.le_succ n)
-    obtain ⟨b, test⟩ := scalarCondition frame prog condition n
     apply Executes.nested 1
     apply Executes.nested 1
-    apply test.bindExec
+    apply (scalarCondition frame calls condition).bind
+    rintro _ s ⟨⟨b, rfl⟩, grown⟩
     cases b <;> simp only [asBool, pure_bind, Bool.false_eq_true, ite_false, ite_true]
-    · exact Executes.pure ⟨by trivial, ScopePost.same (frame.weaken exit) length (Confined.refl env m.store)⟩
-    · apply (bodyRuns n env m calls frame).bind
+    · exact Executes.pure ⟨by trivial, ScopePost.same ((frame.extend grown).weaken exit) length
+        (Confined.ofExtends grown)⟩
+    · apply (bodyRuns.after calls frame grown).bind
       intro _ state done
       apply (execScalarWhile condition bodyRuns n env state calls done.2.1).mono
       · rintro _ store ⟨rfl, last, confined⟩

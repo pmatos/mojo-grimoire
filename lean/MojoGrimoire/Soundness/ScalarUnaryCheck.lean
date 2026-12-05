@@ -1,5 +1,4 @@
-import MojoGrimoire.Soundness.ScalarCheck
-import MojoGrimoire.Soundness.ScalarTyping
+import MojoGrimoire.Soundness.ScalarCallOperand
 import MojoGrimoire.Soundness.ScalarCheckOperand
 
 /-! Extracting the scalar operand types from the executable checker. -/
@@ -15,7 +14,7 @@ theorem scalarVariableReads {prog : Program} {s : Check.State} {x : Name} (asRef
     (mode : ScalarMode s)
     (locals : ∀ v ∈ s.vars, v.access = .owned ∧ (v.ty = .int ∨ v.ty = .bool)) :
     CheckReads (checkExprAs prog asRef (.place (.var x))) s
-      (ScalarTypedAs (Strict s) s.vars (.place (.var x))) := by
+      (ScalarTypedAs prog (Strict s) s.vars (.place (.var x))) := by
   intro t s' check
   cases found : s.vars.find? (·.name == x) with
   | none => rw [unknownVariable found] at check; contradiction
@@ -38,8 +37,8 @@ the built-in typing rule. Both the operand precheck and folded-test check
 may reject before the final result. -/
 theorem scalarUnaryReads {prog : Program} {s : Check.State} {op : UnOp} {a : Expr}
     (asRef : Bool) (scalar : scalarExpr a = true)
-    (arg : CheckReads (checkExprAs prog (op != .neg) a) s (ScalarTypedAs (Strict s) s.vars a)) :
-    CheckReads (checkExprAs prog asRef (.unary op a)) s (ScalarTypedAs (Strict s) s.vars (.unary op a)) := by
+    (arg : CheckReads (checkExprAs prog (op != .neg) a) s (ScalarTypedAs prog (Strict s) s.vars a)) :
+    CheckReads (checkExprAs prog asRef (.unary op a)) s (ScalarTypedAs prog (Strict s) s.vars (.unary op a)) := by
   rw [checkExprAs]
   apply CheckReads.bind (operandTyReads scalar)
   intro form _
@@ -48,7 +47,7 @@ theorem scalarUnaryReads {prog : Program} {s : Check.State} {op : UnOp} {a : Exp
   apply CheckReads.bind arg
   intro ta typed
   have result : CheckReads (Check.lift (methodUnaryTy prog op a ta)) s
-      (ScalarTypedAs (Strict s) s.vars (.unary op a)) :=
+      (ScalarTypedAs prog (Strict s) s.vars (.unary op a)) :=
     (CheckReads.lift s _).weaken fun _ h => .unary typed (unaryTyOfMethod h)
   dsimp only
   split

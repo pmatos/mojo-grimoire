@@ -98,6 +98,11 @@ theorem ScalarFrame.allocated {store vars env} (frame : ScalarFrame store vars e
     · exact (getElem?_eq_some_iff.mp slot).choose
     · exact ih mem
 
+/-- A store that keeps every cell of the frame's store keeps the frame. -/
+theorem ScalarFrame.extend {store other vars env} (frame : ScalarFrame store vars env)
+    (ext : Extends store other) : ScalarFrame other vars env :=
+  frame.keep fun _ mem => ext.same _ (frame.allocated mem)
+
 /-- The old addresses remain allocated and unchanged when a new local is allocated. -/
 theorem ScalarFrame.push {store vars env} (frame : ScalarFrame store vars env) (w : Value) :
     ScalarFrame (store.push w) vars env := by

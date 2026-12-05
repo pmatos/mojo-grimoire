@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Validity of scalar variable reads" =>
 
-:::moduleDocs (fingerprint := "8747544658196529498")
+:::moduleDocs (fingerprint := "12776417316667142589")
 :::
 
 On a reachable path, reading an owned integer or Boolean variable requires its entire value to be definitely initialized. The same initialization requirement applies when the expression yields a copy or a reference.
@@ -44,6 +44,6 @@ A valid use of an owned integer or Boolean variable on a reachable path has the 
 When the store agrees with the bindings of a live frame of owned scalars, evaluating a valid variable read returns a value of its declared type or exhausts a step or depth budget. A successful read preserves the execution state.
 :::
 
-:::readable MojoGrimoire.Soundness.ScalarCheck.flowCheckAt_loose MojoGrimoire.Soundness.ScalarCheck.readPlace_loose MojoGrimoire.Soundness.checkedVariableAs (fingerprint := "3275158701931144431")
-Where ownership is not validated, the checks of ownership are skipped, and reading an owned scalar variable succeeds whatever its initialization, changing nothing. A valid use of an owned scalar variable therefore has its declared type and preserves the validation state in either phase of validation, whether or not it is reachable; where ownership is validated, the variable is initialized.
+:::readable MojoGrimoire.Soundness.ScalarCheck.flowCheckAt_loose MojoGrimoire.Soundness.ScalarCheck.readPlace_loose MojoGrimoire.Soundness.readPlaceAs MojoGrimoire.Soundness.checkedVariableAs (fingerprint := "12504904882820031804")
+Where ownership is not validated, the checks of ownership are skipped, and reading an owned scalar variable succeeds whatever its initialization, changing nothing. Reading an owned scalar local therefore gives its type and keeps the state in either case; where ownership is validated, the local is initialized. A valid use of an owned scalar variable therefore has its declared type and preserves the validation state in either phase of validation, whether or not it is reachable; where ownership is validated, the variable is initialized.
 :::
