@@ -2,7 +2,7 @@ import MojoGrimoire.Soundness.ScalarScope
 
 /-!
 Scalar branch and loop execution follows the Boolean value of the
-condition, which may call a function and so extend the store. Each iteration starts with the loop head's invariant, runs
+condition, which may call a function and so overwrite the store. Each iteration starts with the loop head's invariant, runs
 in its own local scope, and uses the remaining fuel for the next test.
 Neither changes a cell that the outer variables do not name, and a
 `return` inside either leaves it early.
@@ -43,8 +43,8 @@ theorem ValueOf.bool {v : Value} (typed : ValueOf .bool v) : ∃ b, v = .bool b 
   · cases h
   · cases typed with | bool b => exact ⟨b, rfl⟩
 
-/-- A scalar condition evaluates to a Boolean and keeps every cell of the
-store, when every function is safe to call with less fuel. -/
+/-- A scalar condition evaluates to a Boolean and overwrites the store
+for the variables, when every function is safe to call with less fuel. -/
 theorem scalarCondition {prog vars env m c fuel} {ret : Result → Array Value → Prop}
     (frame : ScalarFrame m.store vars env) (calls : SafeCalls prog fuel)
     (condition : ScalarTyped prog vars c .bool) :

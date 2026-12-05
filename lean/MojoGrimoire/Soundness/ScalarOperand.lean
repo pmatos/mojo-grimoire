@@ -4,9 +4,9 @@ import MojoGrimoire.Soundness.ScalarTyping
 /-!
 Scalar operands retain either a value or the root of a complete scalar
 cell. Evaluation and subsequent loading may consume different fuel and
-depth. An operand may call a function, which extends the store and keeps
-every cell it had but those of variables it overwrites with scalars of
-the same types, so an operand located before a later one is evaluated
+depth. An operand may call a function, which adds cells and keeps every
+cell it had but those of variables it overwrites with scalars of the
+same types, so an operand located before a later one is evaluated
 still holds a value of its type when the operation loads it.
 -/
 
@@ -34,16 +34,16 @@ theorem OperandAt.overwrite {env store store' t o} (h : OperandAt store t o)
 
 /-- A located scalar can be read at every depth without changing the machine. -/
 theorem readSlot {m : Machine} {b : Binding} {t w} (slot : slotAt m b [] = some w)
-    (typed : ScalarValue t w) : ReadOnly (readRef b.ref) m w :=
-  fun _ => .inl (readScalarSlot slot typed)
+    (typed : ScalarValue t w) (elements : Bool := true) : ReadOnly (readRef b.ref elements) m w :=
+  fun d => .inl (readScalarSlot (m := {m with depth := d}) slot typed elements)
 
 /-- The root of a cell that holds a complete scalar can be read at every
 depth without changing the machine. -/
 theorem readRoot {m : Machine} {loc : Nat} {t w} (slot : m.store[loc]? = some w)
-    (typed : ScalarValue t w) : ReadOnly (readRef ⟨loc, []⟩) m w := by
+    (typed : ScalarValue t w) (elements : Bool := true) : ReadOnly (readRef ⟨loc, []⟩ elements) m w := by
   let b : Binding := ⟨⟨loc, []⟩, true, t, false⟩
   have at_ : slotAt m b [] = some w := by simp [slotAt, b, slot, Value.get]
-  exact readSlot at_ typed
+  exact readSlot at_ typed elements
 
 /-- Loading a typed operand at any fuel preserves its type and the machine. -/
 theorem OperandAt.load {m : Machine} {t o} (h : OperandAt m.store t o) (prog : Program) (fuel : Nat)

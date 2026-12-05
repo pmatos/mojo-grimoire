@@ -8,11 +8,11 @@ import MojoGrimoire.Soundness.Source
 /-!
 Soundness for programs of scalar functions. Each accepted program runs
 its `main`, found among any number of scalar functions, which take `Int`
-and `Bool` parameters by `read` or `var`, on the actual elaborator and
+and `Bool` parameters by `read`, `var` or `mut`, on the actual elaborator and
 interpreter at every fuel and available stack depth. A body may call any
 of the functions, itself included, with scalar arguments. The body of
 every function, run from variables that bind its parameters to cells of
-their own, is safe at some fuel when every function is safe at less
+their own, the caller's for a `mut` parameter, is safe at some fuel when every function is safe at less
 fuel, and induction on fuel makes every function safe at every fuel. The
 flow check of a function, from the frame of its parameters, supplies the
 frame of its body and its final locals to the interpreter's function-exit

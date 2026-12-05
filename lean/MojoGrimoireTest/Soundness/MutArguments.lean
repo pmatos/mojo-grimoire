@@ -57,7 +57,7 @@ private def aliased : String :=
   "    var a: Int = 1\n    two(a, a)\n    print(a)\n"
 
 private def mutRead : String :=
-  "def two(mut x: Int, y: Int):\n    x = y + 1\n\n\ndef main():\n" ++
+  "def two(mut x: Int, y: Int):\n    x = 5\n    x = y + 1\n\n\ndef main():\n" ++
   "    var a: Int = 1\n    two(a, a)\n    print(a)\n"
 
 private def chain : String :=
@@ -74,7 +74,7 @@ private def literalToMut : String :=
   "def inc(mut x: Int):\n    x = x + 1\n\n\ndef main():\n    inc(3)\n"
 
 private def mutVar : String :=
-  "def two(mut x: Int, var y: Int):\n    x = y + 1\n\n\ndef main():\n" ++
+  "def two(mut x: Int, var y: Int):\n    x = 5\n    x = y + 1\n\n\ndef main():\n" ++
   "    var a: Int = 1\n    two(a, a)\n    print(a)\n"
 
 private def uninit : String :=
@@ -113,7 +113,7 @@ private def passOn : String :=
 -- variable read late sees what a call among the later operands wrote.
 #guard outcome incGet 1000 == some (.finished ["2", "8 4", "20"])
 -- A `read` or `var` argument is copied before the callee writes the
--- variable it also gets `mut`.
+-- variable it also gets `mut`: the write of 5 does not reach `y`.
 #guard outcome mutRead 1000 == some (.finished ["2"])
 #guard outcome mutVar 1000 == some (.finished ["2"])
 -- A `mut` parameter passed on to another `mut` parameter, and a `Bool`.
@@ -126,7 +126,7 @@ private def passOn : String :=
 
 -- The same variable passed to two `mut` parameters, a `read` parameter or
 -- a literal passed `mut`, and an uninitialized variable passed `mut` are
--- rejected; each program is in the grammar.
+-- rejected; the first is in the grammar, so the rejection is the checker's.
 #guard grammar aliased == some true
 #guard rejection aliased == some (.argumentExclusivity (.var "a"))
 #guard (rejection readToMut).any (· matches .immutablePlace _)

@@ -8,7 +8,8 @@ import MojoGrimoire.Soundness.ScalarCheckExpr
 Validating a statement that calls a function with scalar arguments, in a
 program of scalar functions. The statement checks the call as an
 expression, then finds that it points into no temporary. Every step reads
-the state and changes nothing, and success types the call.
+the state and changes nothing but the changes it records, and success
+types the call.
 -/
 
 namespace MojoGrimoire.Soundness

@@ -59,6 +59,26 @@ theorem madeBy_scalar {env : Env} {store : Array Value} {params : List Param} {p
       rcases shape p (List.mem_of_getElem? hj) with ⟨o, rfl⟩ | ⟨o, rfl⟩ | ⟨v, rfl⟩ | ⟨r, rfl⟩ <;> rfl
   · rcases shape p (List.fst_mem_of_mem_zipIdx mem) with ⟨o, rfl⟩ | ⟨o, rfl⟩ | ⟨v, rfl⟩ | ⟨r, rfl⟩ <;> rfl
 
+/-- The variables of `env` that the arguments `args` pass to the `mut`
+parameters among `params`. -/
+def mutBindings (env : Env) (args : List Expr) (params : List Param) : Env :=
+  env.filter fun b => (mutNames args params).contains b.1
+
+/-- Every variable a call passes `mut` is bound in the caller's frame. -/
+theorem mutNames_bound {prog : Program} {vars : List VarState} {env : Env} {store : Array Value}
+    {fd : FunDecl} {args : List Expr} (argsRun : ArgsRun prog vars env fd args)
+    (frame : ScalarFrame store vars env) {x : Name} (mem : x ∈ mutNames args fd.params) :
+    ∃ b, env.lookup x = some b := by
+  obtain ⟨prm, hp⟩ := mem_mutNames mem
+  generalize hty : prm.ty = t
+  have typed := argsRun.typed _ _ hp
+  rw [hty] at typed
+  cases typed with
+  | var found =>
+    have name : _ = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
+    obtain ⟨loc, w, lookup, -⟩ := frame.lookup (List.mem_of_find?_eq_some found)
+    exact ⟨_, name ▸ lookup⟩
+
 /-- The cells that a call passes by reference to `mut` parameters are
 pairwise distinct: the call passes distinct variables, and distinct
 variables of a frame have distinct cells. -/
@@ -66,36 +86,28 @@ theorem argLocs_nodup {prog : Program} {vars : List VarState} {env : Env} {store
     {fd : FunDecl} {args : List Expr} (argsRun : ArgsRun prog vars env fd args)
     (frame : ScalarFrame store vars env) :
     ((mutNames args fd.params).map (cellOf env)).Nodup := by
-  have bound (x) (mem : x ∈ mutNames args fd.params) : ∃ b, env.lookup x = some b := by
-    obtain ⟨prm, hp⟩ := mem_mutNames mem
-    generalize hty : prm.ty = t
-    have typed := argsRun.typed _ _ hp
-    rw [hty] at typed
-    cases typed with
-    | var found =>
-      have name : _ = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
-      obtain ⟨loc, w, lookup, -⟩ := frame.lookup (List.mem_of_find?_eq_some found)
-      exact ⟨_, name ▸ lookup⟩
   refine nodup_map_on (fun x hx y hy same => ?_) argsRun.exclusive
-  obtain ⟨bx, lx⟩ := bound x hx
-  obtain ⟨by', ly⟩ := bound y hy
+  obtain ⟨bx, lx⟩ := mutNames_bound argsRun frame hx
+  obtain ⟨by', ly⟩ := mutNames_bound argsRun frame hy
   simp only [cellOf, lx, ly, Option.map_some, Option.getD_some] at same
   by_cases ne : x = y
   · exact ne
   · exact absurd same (apart_of_mem frame.apart (lookup_mem lx) (lookup_mem ly) ne)
 
 /-- A call to a function with scalar parameters, of scalar arguments of
-their types, changes the caller's store only in the cells of the
-variables it passes `mut`, each from a scalar of the parameter's type to
-another, and in new cells, when every function is safe to call with
-less fuel. It gives back a value of the function's result type, or
-nothing when it is discarded, once it destroys that value. -/
+their types, when every function is safe to call with less fuel, first
+evaluates its arguments, which overwrite the store as any expression
+does. Then the call itself changes, of the caller's cells, only those of
+the variables it passes `mut`, each from a scalar of the parameter's type
+to another, and adds new cells. It gives back a value of the function's
+result type, or nothing when it is discarded, once it destroys that
+value. -/
 theorem evalCall_returns {prog : Program} {vars f fd env m fuel} {args : List Expr} (discard : Bool)
     (callee : ScalarCallee prog f fd) (argsRun : ArgsRun prog vars env fd args)
     (calls : SafeCalls prog fuel) (frame : ScalarFrame m.store vars env) :
     Executes (evalCall prog fuel env (.call f args) [] [] [] discard) m (fun r store =>
       (discard = true → r = .value .none) ∧ (discard = false → Returns fd.result r) ∧
-        Overwrites env m.store store) := by
+        ∃ mid, Overwrites env m.store mid ∧ Overwrites (mutBindings env args fd.params) mid store) := by
   cases fuel with
   | zero => exact Executes.out _ _
   | succ j =>
@@ -114,17 +126,26 @@ theorem evalCall_returns {prog : Program} {vars f fd env m fuel} {args : List Ex
     rw [← same] at typedAs
     apply (dropEmptyRead prog j env s1).bindExec
     have start : Overwrites env m.store s1.store := same ▸ e0
-    apply Executes.bind (q := fun r store => Returns fd.result r ∧ Overwrites env m.store store)
+    let passed := mutBindings env args fd.params
+    have named (b : Name × Binding) (inArgs : b.2.ref.loc ∈ argLocs as) :
+        ∃ c ∈ passed, c.2.ref.loc = b.2.ref.loc := by
+      rw [asEq, argLocs_map, locs] at inArgs
+      obtain ⟨x, hx, eq⟩ := List.mem_map.mp inArgs
+      obtain ⟨c, lookup⟩ := mutNames_bound argsRun frame hx
+      refine ⟨(x, c), List.mem_filter.mpr ⟨lookup_mem lookup, by simpa using hx⟩, ?_⟩
+      rw [← eq]
+      simp [cellOf, lookup]
+    apply Executes.bind (q := fun r store => Returns fd.result r ∧ Overwrites passed s1.store store)
     · apply callFun_of_body (bound := fun env' store => ParamCells fd.params store env' ∧
-          Overwrites env s1.store store ∧ ∀ b ∈ env', s1.store.size ≤ b.2.ref.loc ∨
+          Overwrites [] s1.store store ∧ ∀ b ∈ env', s1.store.size ≤ b.2.ref.loc ∨
             (b.2.ref.loc ∈ argLocs as ∧ b.2.owned = false ∧ (∃ c ∈ env, c.2.ref.loc = b.2.ref.loc) ∧
               ∃ w, s1.store[b.2.ref.loc]? = some w ∧ ScalarValue b.2.ty w))
-        (returned := fun r store => Returns fd.result r ∧ Overwrites env m.store store) j
+        (returned := fun r store => Returns fd.result r ∧ Overwrites passed s1.store store) j
       · exact bindParams_scalar s1 lenAs typedAs distinct
       · rintro n env' s eq ⟨cells, bound, above⟩
         exact (calls fd callee.mem n (by omega) s env' cells).weaken fun _ _ ⟨r, confined, borrowed⟩ =>
-          ⟨r, start.trans (confined.overwrites_bound borrowed bound fun b mem =>
-            (above b mem).imp_right fun h => h.2)⟩
+          ⟨r, confined.overwrites_bound borrowed (bound.mono (by simp)) fun b mem =>
+            (above b mem).imp_right fun h => ⟨h.2.1, named b h.1, h.2.2.2⟩⟩
       · rintro n r s3 - ⟨typed, e3⟩
         apply (dropEmptyRead prog j env s3).bindExec
         simp only [made, dropMade, List.reverse_nil, pure_bind]
@@ -137,8 +158,21 @@ theorem evalCall_returns {prog : Program} {vars f fd env m fuel} {args : List Ex
       apply (dropEmptyRead prog j env s3).bindExec
       obtain ⟨v, rfl, hv⟩ := typed
       cases discard
-      · exact Executes.pure ⟨nofun, fun _ => ⟨v, rfl, hv⟩, e3⟩
-      · exact Executes.pure ⟨fun _ => rfl, nofun, e3⟩
+      · exact Executes.pure ⟨nofun, fun _ => ⟨v, rfl, hv⟩, s1.store, start, e3⟩
+      · exact Executes.pure ⟨fun _ => rfl, nofun, s1.store, start, e3⟩
+
+/-- The variables a call passes `mut` are variables of the caller. -/
+theorem mutBindings_sub (env : Env) (args : List Expr) (params : List Param) :
+    ∀ b ∈ mutBindings env args params, b ∈ env :=
+  fun _ mem => (List.mem_filter.mp mem).1
+
+/-- What a call does to the caller's store, its arguments' effects and its
+own, overwrites the store for the caller's variables. -/
+theorem Overwrites.call {env : Env} {args : List Expr} {params : List Param} {old new : Array Value}
+    (h : ∃ mid, Overwrites env old mid ∧ Overwrites (mutBindings env args params) mid new) :
+    Overwrites env old new := by
+  obtain ⟨mid, first, second⟩ := h
+  exact first.trans (second.mono (mutBindings_sub env args params))
 
 /-- A call gives back a value of its function's result type and
 overwrites only scalars in cells of the caller's variables. -/
@@ -152,7 +186,7 @@ theorem evalResult_call {prog : Program} {vars f fd env m fuel} {args : List Exp
   | succ n =>
     rw [evalResult]
     exact ((evalCall_returns false callee argsRun (calls.mono (Nat.le_succ n)) frame).weaken
-      fun _ _ ⟨_, typed, grown⟩ => ⟨typed rfl, grown⟩).nested 1
+      fun _ _ ⟨_, typed, grown⟩ => ⟨typed rfl, Overwrites.call grown⟩).nested 1
 
 /-- The value, operand and result of a call: a value of its function's
 result type, in a store that overwrites only scalars in cells of the

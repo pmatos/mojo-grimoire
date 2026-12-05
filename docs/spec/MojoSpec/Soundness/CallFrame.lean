@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Calls and the cells of the caller" =>
 
-:::moduleDocs (fingerprint := "9291795292489160857")
+:::moduleDocs (fingerprint := "8792652496158185350")
 :::
 
 A function body starts with its parameters as its only variables, each in a cell of its own, so the only cells it may change are those of its parameters and the ones it allocates. A `read` or `var` parameter is in a new cell; a `mut` parameter is in the cell of the caller's variable passed to it, which the body may overwrite with another scalar of the same type. Every other cell of its caller keeps its contents across the call.
@@ -16,8 +16,8 @@ A function body starts with its parameters as its only variables, each in a cell
 A complete scalar has one type. One store overwrites another, for some variables, when it is at least as large and every cell of the other keeps its contents, except that a cell of one of the variables that holds a scalar may come to hold another scalar of the same type. A run from some variables to others is confined when the store only grows, every cell of the old store that none of the starting variables names keeps its contents, and every variable added along the way lives in a cell that the old store did not have.
 :::
 
-:::readable MojoGrimoire.Soundness.Overwrites.refl MojoGrimoire.Soundness.Overwrites.scalar MojoGrimoire.Soundness.Overwrites.trans MojoGrimoire.Soundness.Overwrites.push MojoGrimoire.Soundness.Overwrites.outside (fingerprint := "13739754964077304877")
-A store overwrites itself. A cell that holds a scalar holds a scalar of the same type in every store that overwrites its own, and a store that overwrites one that overwrites another overwrites that other. Allocating a new cell overwrites nothing, and a cell that none of the variables names keeps its contents.
+:::readable MojoGrimoire.Soundness.Overwrites.refl MojoGrimoire.Soundness.Overwrites.scalar MojoGrimoire.Soundness.Overwrites.trans MojoGrimoire.Soundness.Overwrites.mono MojoGrimoire.Soundness.Overwrites.push MojoGrimoire.Soundness.Overwrites.outside (fingerprint := "8570874738591656081")
+A store overwrites itself. A cell that holds a scalar holds a scalar of the same type in every store that overwrites its own, and a store that overwrites one that overwrites another overwrites that other. An overwrite for some variables is one for any variables that include them. Allocating a new cell overwrites nothing, and a cell that none of the variables names keeps its contents.
 :::
 
 :::readable MojoGrimoire.Soundness.Confined.refl MojoGrimoire.Soundness.Confined.ofOverwrites MojoGrimoire.Soundness.Confined.trans MojoGrimoire.Soundness.Confined.scope (fingerprint := "10387776740533973400")
@@ -32,8 +32,8 @@ Declaring a variable in a cell just past the end of the store is confined, and s
 A result is a value of a type when it is `None` for the type `None`, and a complete scalar for a scalar type. Variables bind the parameters of a function when there is one for each parameter, in order, under its name, at the root of a cell of its own that holds a scalar of the parameter's type, owned when the parameter is `var`; no two of them share a cell. No variables bind no parameters.
 :::
 
-:::readable MojoGrimoire.Soundness.Borrowed MojoGrimoire.Soundness.Borrowed.suffix MojoGrimoire.Soundness.ParamCells.borrowed (fingerprint := "895140743873518417")
-*Definition: the cells of what the code does not own.* Every variable that the code does not own, a `read` or a `mut` parameter, holds a scalar of its type in the store. What holds of an environment holds of each of its later parts, and the parameters a call binds hold scalars of their types.
+:::readable MojoGrimoire.Soundness.Borrowed MojoGrimoire.Soundness.Borrowed.suffix (fingerprint := "5191217137515066670")
+*Definition: the cells of what the code does not own.* Every variable that the code does not own, a `read` or a `mut` parameter, holds a scalar of its type in the store. What holds of an environment holds of each of its later parts.
 :::
 
 :::readable MojoGrimoire.Soundness.Confined.overwrites_bound (fingerprint := "9767338239661546518")

@@ -13,7 +13,7 @@ open MojoSpecSite
 The same scalar expression can be valid in one statement and invalid in another. An integer can be printed or stored in an Int variable. A condition must produce a Boolean.
 
 :::readable MojoGrimoire.Soundness.checkedScalarCond (fingerprint := "4905336927911356730")
-In a program of scalar functions and a scope of `Int` and `Bool` variables with ordinary names, each owned, `read` or `mut`, in either phase of validation, whether or not it is reachable, the condition of a valid `if` or `while` has type Bool. A truth conversion subject to the constant-folding restriction must also satisfy that restriction. Validating the condition preserves the local state.
+In a program of scalar functions and a scope of `Int` and `Bool` variables with ordinary names, each owned, `read` or `mut`, in either phase of validation, whether or not it is reachable, the condition of a valid `if` or `while` has type Bool. A truth conversion subject to the constant-folding restriction must also satisfy that restriction. Validating the condition preserves the local state but the changes it records.
 :::
 
 :::readable MojoGrimoire.Soundness.checkedScalarPrintArg (fingerprint := "16055069713671717942")

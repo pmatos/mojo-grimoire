@@ -3,8 +3,9 @@ import MojoGrimoire.Soundness.ScalarScope
 
 /-!
 A `return` in a scalar body. It computes its value: an owned variable is
-moved out of its cell, which is left blank, a `read` parameter is read,
-and any other expression is evaluated, and may call a function, which extends the store. It then destroys the owned locals and leaves the body with the
+moved out of its cell, which is left blank, a `read` or `mut` parameter
+is read, and any other expression is evaluated, and may call a function,
+which overwrites the store. It then destroys the owned locals and leaves the body with the
 value. Each step changes only the cells of the body's variables.
 -/
 

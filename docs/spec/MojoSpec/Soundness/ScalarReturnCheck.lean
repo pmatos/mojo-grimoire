@@ -13,7 +13,7 @@ open MojoSpecSite
 A `return` must give a value of the body's result type, and a bare `return` belongs only in a body whose result type is `None`. Returning an owned local moves its value out, which changes only that local's initialization. Nothing after a `return` is reachable.
 
 :::readable MojoGrimoire.Soundness.exitReads (fingerprint := "7768848823737349446")
-Validating what the body leaves at a `return` leaves the state unchanged.
+Validating what the body leaves at a `return` changes nothing but the changes it records.
 :::
 
 :::readable MojoGrimoire.Soundness.transferVar MojoGrimoire.Soundness.setVar_layout (fingerprint := "9087769006381540120")

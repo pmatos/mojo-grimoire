@@ -5,7 +5,7 @@ import MojoGrimoire.Soundness.CallFrame
 /-!
 Scalar local declarations allocate a new cell and assignments write the
 existing one; no other cell changes, except that a call on the right side
-may extend the store. Initializing a formerly blank slot skips destruction;
+may add cells and overwrite the scalars of variables passed `mut`. Initializing a formerly blank slot skips destruction;
 overwriting a complete scalar destroys its former value.
 -/
 
@@ -52,8 +52,8 @@ theorem ScalarFrame.eval {prog vars env m e t fuel} (frame : ScalarFrame m.store
   evalScalarTyped typed fuel m calls frame
 
 /-- A scalar declaration may start initialized or blank. An initializer
-runs first, and may extend the store by calling a function; the new cell
-follows every cell it leaves. -/
+runs first, and may overwrite the store by calling a function; the new
+cell follows every cell it leaves. -/
 theorem execScalarDecl {prog : Program} {env vars m x t init fuel}
     (frame : ScalarFrame m.store vars env) (fresh : ∀ u ∈ vars, u.name ≠ x)
     (scalar : t = .int ∨ t = .bool)

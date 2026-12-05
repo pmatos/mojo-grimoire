@@ -13,7 +13,7 @@ open MojoSpecSite
 Every argument to a valid scalar print statement has an integer or Boolean type.
 
 :::readable MojoGrimoire.Soundness.ScalarStmtCheck.rejectCalledVar_reads MojoGrimoire.Soundness.ScalarStmtCheck.mapMarks (fingerprint := "11353701649626456684")
-A successful check that a builtin name can be called leaves the state unchanged. Visiting scalar print arguments records a change mark for each and preserves each typing result.
+A successful check that a builtin name can be called changes nothing but the changes it records. Visiting scalar print arguments records a change mark for each and preserves each typing result.
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarStmtCheck.printLocs MojoGrimoire.Soundness.ScalarStmtCheck.printRecheck MojoGrimoire.Soundness.ScalarStmtCheck.printLiterals (fingerprint := "8988095564205799551")

@@ -78,11 +78,16 @@ exit cleanup (`destroyOwnedScalar` at the end of the body,
 `destroyOwnedBindings` on a `return`; both destroy the owned locals and
 `var` parameters and skip the `read` and `mut` ones, whose cells keep a
 scalar) therefore change, of the caller's cells, exactly those of the
-variables passed `mut`, each from a scalar of the parameter's type to
-another (`Confined.overwrites_bound`, `evalCall_returns`). That is the
-relation `Overwrites env old new`: the store keeps every cell, but a cell
-of a variable of `env` that holds a scalar may come to hold another of
-the same type. The caller's `ScalarFrame` survives it
+variables passed `mut` (`mutBindings`), each from a scalar of the
+parameter's type to another (`Confined.overwrites_bound`,
+`evalCall_returns`). That is the relation `Overwrites env old new`: the
+store keeps every cell, but a cell of a variable of `env` that holds a
+scalar may come to hold another of the same type. `evalCall_returns`
+states it in two parts: the arguments, which may contain calls of their
+own, overwrite the store for the caller's variables, and then the call
+itself overwrites it for the variables passed `mut` only. An expression
+or a statement, which may contain several calls, states the union,
+`Overwrites env` (`Overwrites.call`). The caller's `ScalarFrame` survives it
 (`ScalarFrame.overwrite`, `RunsStmt.call`), and so does every operand
 located before the call (`OperandAt.overwrite`, `PendingAt.overwrite`).
 
@@ -115,10 +120,10 @@ checker's state but the changes it records, in the flow and type phases,
 wherever it appears and however its value is used (`checkedCallOperand`).
 `CheckReads` states this of every check of an expression: from the frame,
 whatever changes are recorded so far, a successful check changes nothing
-but the list of recorded changes. Each argument is checked as an operand
+but the list of recorded changes, about which it says nothing. Each argument is checked as an operand
 of its parameter's type (`scalarArgument`, `scalarArguments`); the
-argument of a `mut` parameter must be a variable that may change
-(`notPlaceMut`, `requireMutableReads`). The locations passed are exactly
+argument of a `mut` parameter must be a variable (`notPlaceMut`), and the
+tests pin that a `read` parameter or a literal passed `mut` is rejected. The locations passed are exactly
 the variables passed `mut` (`scalarLocationArgs`), and the exclusivity
 check succeeds only when they are pairwise distinct (`exclusiveMut`):
 an accepted call passes distinct variables to its `mut` parameters,

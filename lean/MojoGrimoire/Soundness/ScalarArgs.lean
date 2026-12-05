@@ -17,15 +17,30 @@ the same type.
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
+/-- An argument for the parameter `prm` as the call receives it: a value
+of the parameter's type, or, for a `mut` parameter, the root of the cell
+of a variable of `env` that holds a scalar of the type. -/
+def ArgAt (env : Env) (store : Array Value) (prm : Param) : Arg → Prop
+  | .value v => ScalarValue prm.ty v
+  | .place r => prm.conv = .mutable ∧ r.path = [] ∧ (∃ b ∈ env, b.2.ref.loc = r.loc) ∧
+      ∃ w, store[r.loc]? = some w ∧ ScalarValue prm.ty w
+  | .temp _ => False
+
+/-- An argument keeps its type in a store that overwrites its own. -/
+theorem ArgAt.overwrite {env outer store store' prm a} (h : ArgAt env store prm a)
+    (ext : Overwrites outer store store') : ArgAt env store' prm a := by
+  match a, h with
+  | .value _, h => exact h
+  | .place _, ⟨conv, path, named, w, slot, typed⟩ =>
+    obtain ⟨w', slot', typed'⟩ := ext.scalar slot typed
+    exact ⟨conv, path, named, w', slot', typed'⟩
+
 /-- An argument for the parameter `prm`, evaluated but not yet read: an
 operand of the parameter's type, copied into a `var` parameter or read for
-a `read` one, a value of the type, or, for a `mut` parameter, the root of
-the cell of a variable of `env` that holds a scalar of the type. -/
+a `read` one, or an argument of the parameter as the call receives it. -/
 def PendingAt (env : Env) (store : Array Value) (prm : Param) : Pending → Prop
   | .copy o | .load o => OperandAt store prm.ty o
-  | .arg (.value v) => ScalarValue prm.ty v
-  | .arg (.place r) => prm.conv = .mutable ∧ r.path = [] ∧ (∃ b ∈ env, b.2.ref.loc = r.loc) ∧
-      ∃ w, store[r.loc]? = some w ∧ ScalarValue prm.ty w
+  | .arg a => ArgAt env store prm a
   | _ => False
 
 /-- An evaluated argument keeps its type in a store that overwrites its own. -/
@@ -33,10 +48,7 @@ theorem PendingAt.overwrite {env outer store store' prm p} (h : PendingAt env st
     (ext : Overwrites outer store store') : PendingAt env store' prm p := by
   match p, h with
   | .copy _, h | .load _, h => exact OperandAt.overwrite h ext
-  | .arg (.value _), h => exact h
-  | .arg (.place _), ⟨conv, path, named, w, slot, typed⟩ =>
-    obtain ⟨w', slot', typed'⟩ := ext.scalar slot typed
-    exact ⟨conv, path, named, w', slot', typed'⟩
+  | .arg _, h => exact ArgAt.overwrite h ext
 
 /-- An evaluated scalar argument is a copy, a load, a value or a place. -/
 theorem PendingAt.shape {env store prm p} (h : PendingAt env store prm p) :
@@ -46,22 +58,14 @@ theorem PendingAt.shape {env store prm p} (h : PendingAt env store prm p) :
   | .load o, _ => exact .inr (.inl ⟨o, rfl⟩)
   | .arg (.value v), _ => exact .inr (.inr (.inl ⟨v, rfl⟩))
   | .arg (.place r), _ => exact .inr (.inr (.inr ⟨r, rfl⟩))
+  | .arg (.temp _), h => exact h.elim
 
 /-- An evaluated scalar argument is read in one of the passes. -/
 theorem PendingAt.rank {env store prm p} (h : PendingAt env store prm p) : p.rank ≤ 2 := by
   match p, h with
   | .copy _, _ => simp only [Pending.rank]; split <;> omega
   | .load _, h => have := OperandAt.rank h; simp only [Pending.rank]; omega
-  | .arg (.value _), _ | .arg (.place _), _ => simp [Pending.rank]
-
-/-- An argument for the parameter `prm` as the call receives it: a value
-of the parameter's type, or, for a `mut` parameter, the root of the cell
-of a variable of `env` that holds a scalar of the type. -/
-def ArgAt (env : Env) (store : Array Value) (prm : Param) : Arg → Prop
-  | .value v => ScalarValue prm.ty v
-  | .place r => prm.conv = .mutable ∧ r.path = [] ∧ (∃ b ∈ env, b.2.ref.loc = r.loc) ∧
-      ∃ w, store[r.loc]? = some w ∧ ScalarValue prm.ty w
-  | .temp _ => False
+  | .arg _, _ => simp [Pending.rank]
 
 /-- The value that reading the operand `o` gives from `store`. -/
 def operandValue (store : Array Value) : Operand → Value
@@ -103,13 +107,11 @@ theorem loadArg_scalar {prog : Program} {fuel : Nat} {env : Env} {m : Machine} {
   cases fuel with
   | zero =>
     match p, pending with
-    | .arg (.value v), typed => exact ⟨ReadOnly.out _ _, typed⟩
-    | .arg (.place r), h => exact ⟨ReadOnly.out _ _, h⟩
+    | .arg _, h => exact ⟨ReadOnly.out _ _, h⟩
     | .copy o, h | .load o, h => exact ⟨ReadOnly.out _ _, (h.loadExact scalar prog 0 env).2⟩
   | succ n =>
     match p, pending with
-    | .arg (.value v), typed => exact ⟨(ReadOnly.pure _ m).nested 1, typed⟩
-    | .arg (.place r), h => exact ⟨(ReadOnly.pure _ m).nested 1, h⟩
+    | .arg _, h => exact ⟨(ReadOnly.pure _ m).nested 1, h⟩
     | .copy o, h | .load o, h =>
       have read := h.loadExact scalar prog n env
       exact ⟨(read.1.bind (ReadOnly.pure (Arg.value (operandValue m.store o)) m)).nested 1, read.2⟩

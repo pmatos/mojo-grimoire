@@ -21,7 +21,7 @@ Using a known result or looking up the current state preserves all facts about l
 :::
 
 :::readable MojoGrimoire.Soundness.CheckReads.bind MojoGrimoire.Soundness.CheckReads.weaken MojoGrimoire.Soundness.CheckReads.catchAll (fingerprint := "10931203505291216877")
-For a sequence of such rules, each result is available to the next rule in the same state, with more changes recorded. Any consequence of the result also holds. If a rule recovers from an error, the recovery starts in the original state and must meet the same requirements.
+For a sequence of such rules, each result is available to the next rule in the same state, with the changes it recorded. Any consequence of the result also holds. If a rule recovers from an error, the recovery starts in the original state and must meet the same requirements.
 :::
 
 :::readable MojoGrimoire.Soundness.CheckReads.rejectAfter MojoGrimoire.Soundness.CheckReads.rejectMisfit MojoGrimoire.Soundness.CheckReads.typedFirst (fingerprint := "8998339261536848180")

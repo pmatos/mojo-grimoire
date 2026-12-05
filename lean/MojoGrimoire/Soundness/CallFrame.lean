@@ -57,6 +57,14 @@ theorem trans {env : Env} {a b c : Array Value} (first : Overwrites env a b)
   · obtain ⟨w'', now, hw''⟩ := second.scalar mid hw'
     exact .inr ⟨named, t, w, w'', old, now, hw, hw''⟩
 
+/-- An overwrite for some variables is one for any variables that include them. -/
+theorem mono {env env' : Env} {old new : Array Value} (h : Overwrites env old new)
+    (sub : ∀ b ∈ env, b ∈ env') : Overwrites env' old new := by
+  refine ⟨h.size, fun i lt => ?_⟩
+  rcases h.cells i lt with same | ⟨⟨b, mem, eq⟩, rest⟩
+  · exact .inl same
+  · exact .inr ⟨⟨b, sub b mem, eq⟩, rest⟩
+
 /-- Allocating a new cell at the end of the store overwrites nothing. -/
 theorem push (env : Env) (store : Array Value) (w : Value) : Overwrites env store (store.push w) :=
   ⟨by simp, fun i lt => .inl (by simp [Array.getElem?_push, Nat.ne_of_lt lt])⟩
@@ -177,18 +185,6 @@ structure ParamCells (params : List Param) (store : Array Value) (env : Env) : P
 
 /-- No parameters are bound to no variables. -/
 theorem ParamCells.nil (store : Array Value) : ParamCells [] store [] := ⟨rfl, by simp, .nil⟩
-
-/-- The parameters a call binds hold scalars of their types. -/
-theorem ParamCells.borrowed {params : List Param} {store : Array Value} {env : Env}
-    (cells : ParamCells params store env) : Borrowed env store := by
-  intro b mem _
-  obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp mem
-  have lt : i < (params.zip env).length := by simp [List.length_zip, cells.length] at hi ⊢; omega
-  have hp := List.getElem_mem (l := params.zip env) lt
-  simp only [List.getElem_zip] at hp
-  obtain ⟨-, loc, w, binding, slot, typed⟩ := cells.cells _ _ hp
-  rw [binding]
-  exact ⟨w, slot, typed⟩
 
 /-- Every function of `prog` is safe to call at each fuel below `fuel`:
 run from variables that bind its parameters to cells of their own, its

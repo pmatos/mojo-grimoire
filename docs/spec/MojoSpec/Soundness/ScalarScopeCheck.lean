@@ -13,7 +13,7 @@ open MojoSpecSite
 A scalar scope exit removes exactly the declarations belonging to that scope.
 
 :::readable MojoGrimoire.Soundness.endReads (fingerprint := "16174000604383528854")
-Checking whether a local may end can reject. A successful check leaves the state unchanged.
+Checking whether a local may end can reject. A successful check changes nothing but the changes it records.
 :::
 
 :::readable MojoGrimoire.Soundness.checkedScopeExit (fingerprint := "5322726849876860967")

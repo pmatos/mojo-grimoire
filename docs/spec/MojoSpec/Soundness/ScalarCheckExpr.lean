@@ -21,7 +21,7 @@ Testing the left operand and requiring an implicit copy can each make the expres
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarCheck.binaryOperandReads (fingerprint := "4189536373043561516")
-The operator’s calling convention determines how the right operand is used. When that use preserves the local state, the two operand types determine the result according to the built-in binary typing rule.
+The operator’s calling convention determines how the right operand is used. When that use preserves the local state but the changes it records, the two operand types determine the result according to the built-in binary typing rule.
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarCheck.sourceLogicTemps (fingerprint := "1089894619584001721")

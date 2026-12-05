@@ -7,13 +7,13 @@ open MojoSpecSite
 
 #doc (Manual) "Evaluating the arguments of a call" =>
 
-:::moduleDocs (fingerprint := "14588613885713166602")
+:::moduleDocs (fingerprint := "4015548493986945543")
 :::
 
 A call to a function whose parameters are `Int` or `Bool` values, passed `read`, `var` or `mut`, evaluates its arguments and then reads each of them into a value, or, for a `mut` parameter, locates the variable passed. Every read only reads the store, so the values are the same whatever the order of the reads. A later argument may call a function that overwrites the cell of a variable located before it, with a scalar of the same type.
 
-:::readable MojoGrimoire.Soundness.PendingAt MojoGrimoire.Soundness.PendingAt.overwrite MojoGrimoire.Soundness.PendingAt.shape MojoGrimoire.Soundness.PendingAt.rank MojoGrimoire.Soundness.ArgAt (fingerprint := "17169949182064035099")
-An argument for a scalar parameter, evaluated but not yet read, is the copy of an operand of the parameter's type, the load of such an operand, a value of the type, or, for a `mut` parameter, the root of the cell of a variable that holds a scalar of the type. It keeps its type in every store that overwrites its own, and its rank is at most 2. An argument as a call receives it is a value of its parameter's type or, for a `mut` parameter, such a root.
+:::readable MojoGrimoire.Soundness.ArgAt MojoGrimoire.Soundness.ArgAt.overwrite MojoGrimoire.Soundness.PendingAt MojoGrimoire.Soundness.PendingAt.overwrite MojoGrimoire.Soundness.PendingAt.shape MojoGrimoire.Soundness.PendingAt.rank (fingerprint := "974661482916079042")
+An argument for a scalar parameter as a call receives it is a value of the parameter's type or, for a `mut` parameter, the root of the cell of a variable that holds a scalar of the type. Evaluated but not yet read, it is the copy of an operand of the parameter's type, the load of such an operand, or such an argument. Either keeps its type in every store that overwrites its own, and an evaluated argument's rank is at most 2.
 :::
 
 :::readable MojoGrimoire.Soundness.operandValue MojoGrimoire.Soundness.pendingValue MojoGrimoire.Soundness.OperandAt.loadExact MojoGrimoire.Soundness.loadArg_scalar MojoGrimoire.Soundness.loadArgs_scalar (fingerprint := "12397947138813807196")

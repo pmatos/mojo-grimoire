@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs (fingerprint := "16097793421761848345")
 :::
 
-In a program of scalar functions, an argument for an `Int` or `Bool` parameter passed `read` or `var` is passed by value; one passed `mut` is a variable, passed by reference. Validating an argument reads the state and records no change, and a valid argument has its parameter's type. A variable passed as an argument is read once every argument is evaluated, so it is validated again at that point; a change recorded since then invalidates no whole variable.
+In a program of scalar functions, an argument for an `Int` or `Bool` parameter passed `read` or `var` is passed by value; one passed `mut` is a variable, passed by reference. Validating an argument reads the state, changing nothing but the changes it records, and a valid argument has its parameter's type. A variable passed as an argument is read once every argument is evaluated, so it is validated again at that point; a change recorded since then invalidates no whole variable.
 
 :::readable MojoGrimoire.Soundness.ScalarCheck.expectSame MojoGrimoire.Soundness.ScalarCheck.markReads (fingerprint := "14924871441029951806")
 Comparing the type of an argument with its parameter's reads the state, and succeeds only when the two types are the same. Taking the position of a read in the history of changes reads the state.

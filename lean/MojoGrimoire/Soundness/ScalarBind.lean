@@ -59,21 +59,6 @@ theorem allocRoot (w : Value) (m : Machine) :
     Executes (alloc w) m (fun r store => r = ⟨m.store.size, []⟩ ∧ store = m.store.push w) :=
   fun _ => ⟨rfl, rfl, rfl⟩
 
-/-- The root of a cell that holds a complete scalar can be read, with or
-without the elements of a list, at every depth without changing the
-machine. -/
-theorem readRootAny {m : Machine} {loc : Nat} {t w} (slot : m.store[loc]? = some w)
-    (typed : ScalarValue t w) (elements : Bool) : ReadOnly (readRef ⟨loc, []⟩ elements) m w := by
-  intro depth
-  left
-  have state : (get : EvalM Machine) {m with depth} = (.ok {m with depth}, {m with depth}) := rfl
-  have access : (inspectRef ⟨loc, []⟩).run {m with depth} = (.ok w, {m with depth}) := by
-    simp [inspectRef, bind, ExceptT.bind, StateT.bind, state, ExceptT.bindCont, slot, Value.get]
-    rfl
-  change inspectRef ⟨loc, []⟩ {m with depth} = _ at access
-  simp [readRef, bind, ExceptT.bind, StateT.bind, access, ExceptT.bindCont]
-  cases typed <;> cases elements <;> rfl
-
 /-- Binding scalar parameters to arguments of their types gives each a
 cell of its own: a new one, past every cell of the store it starts from,
 for a value, or the caller's cell of the variable passed `mut`, which
@@ -82,7 +67,7 @@ theorem bindParams_scalar {outer : Env} : ∀ {params : List Param} {as : List A
     as.length = params.length → (∀ prm a, (prm, a) ∈ params.zip as → ArgAt outer m.store prm a) →
     (argLocs as).Nodup →
     Executes (bindParams params as) m (fun env store => ParamCells params store env ∧
-      Overwrites outer m.store store ∧ ∀ b ∈ env, m.store.size ≤ b.2.ref.loc ∨
+      Overwrites [] m.store store ∧ ∀ b ∈ env, m.store.size ≤ b.2.ref.loc ∨
         (b.2.ref.loc ∈ argLocs as ∧ b.2.owned = false ∧ (∃ c ∈ outer, c.2.ref.loc = b.2.ref.loc) ∧
           ∃ w, m.store[b.2.ref.loc]? = some w ∧ ScalarValue b.2.ty w))
   | [], [], m, _, _, _ => Executes.pure ⟨ParamCells.nil _, Overwrites.refl _ _, by simp⟩
@@ -142,7 +127,7 @@ theorem bindParams_scalar {outer : Env} : ∀ {params : List Param} {as : List A
       have below : r.loc < m.store.size := (getElem?_eq_some_iff.mp slot).choose
       simp only [notOut]
       rw [root]
-      apply ((readRootAny slot' hw' false).bindExec (Executes.pure (a := ()) (m := state)
+      apply ((readRoot slot' hw' false).bindExec (Executes.pure (a := ()) (m := state)
         (post := fun _ store => store = state.store) rfl)).bind
       intro _ last same
       simp only [pure_bind]

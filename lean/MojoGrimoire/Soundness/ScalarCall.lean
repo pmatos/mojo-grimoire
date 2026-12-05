@@ -4,7 +4,8 @@ import MojoGrimoire.Soundness.ScalarScope
 /-!
 A statement that calls a function with scalar arguments and destroys the
 value it gives back, `None` or a scalar. When every function is safe to
-call with less fuel, the call keeps every cell of the caller, so the
+call with less fuel, the call keeps every cell of the caller but those
+of variables passed `mut`, which hold scalars of the same types, so the
 caller's frame holds after it.
 -/
 
@@ -30,7 +31,8 @@ theorem execCall {prog : Program} {vars f fd refs env m fuel} {args : List Expr}
       rw [evalResult]
       apply Executes.bind (Executes.nested 1
         (evalCall_returns true callee argsRun (calls.mono (by omega)) frame))
-      rintro _ s0 ⟨none, -, e0⟩
+      rintro _ s0 ⟨none, -, call⟩
+      have e0 := Overwrites.call call
       rw [none rfl]
       apply (Executes.pure (a := Value.none) (m := s0)
         (post := fun v s => v = .none ∧ s = s0.store) ⟨rfl, rfl⟩).bind

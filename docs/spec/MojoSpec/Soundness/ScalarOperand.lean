@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Scalar operands and delayed reads" =>
 
-:::moduleDocs (fingerprint := "2479744044485448497")
+:::moduleDocs (fingerprint := "16159747595551717552")
 :::
 
 A scalar operand may retain a reference to a cell until its value is needed. An operand may call a function, which adds cells to the store and may overwrite the scalar of a variable passed `mut` with another of the same type, so an operand located before a later one is evaluated still holds a value of its type when the operation loads it.
@@ -16,8 +16,8 @@ A scalar operand may retain a reference to a cell until its value is needed. An 
 A scalar operand is either a value of its type or a reference to a cell that holds a complete scalar of its type. Both kinds load at the usual operand rank, and both keep their type in every store that overwrites their own.
 :::
 
-:::readable MojoGrimoire.Soundness.readSlot MojoGrimoire.Soundness.readRoot MojoGrimoire.Soundness.OperandAt.load (fingerprint := "17202983823234855939")
-A reference to a complete scalar can be read at every depth. Loading either form of operand gives a value of its type at every fuel level where evaluation succeeds, and changes nothing.
+:::readable MojoGrimoire.Soundness.readSlot MojoGrimoire.Soundness.readRoot MojoGrimoire.Soundness.OperandAt.load (fingerprint := "6282957508047566822")
+A reference to a complete scalar can be read at every depth, with or without the elements of a list. Loading either form of operand gives a value of its type at every fuel level where evaluation succeeds, and changes nothing.
 :::
 
 :::readable MojoGrimoire.Soundness.readVariableRef MojoGrimoire.Soundness.Gives.exec (fingerprint := "17218820319930804288")

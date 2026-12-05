@@ -4,8 +4,9 @@ import MojoGrimoire.Soundness.ScalarLocals
 Scalar print arguments are all evaluated, from left to right, before
 their values are loaded. A print of checked scalar arguments either
 exhausts its budget or succeeds, and a successful print keeps the local
-environment and every cell of the store; a call among its arguments may
-add cells.
+environment and overwrites the store for its variables: a call among its
+arguments may add cells and overwrite the scalars of variables passed
+`mut`.
 -/
 
 namespace MojoGrimoire.Soundness
@@ -28,9 +29,10 @@ theorem Gives.mapList {α β : Type} {m : Machine} (f : α → EvalM β) (xs : L
     · simp only [List.mapM_cons]
       exact read.bind (rest.bind (ReadOnly.pure _ _))
 
-/-- Running each element of a list in turn, where each step keeps every
-cell of the store, gives one result per element that holds in the final
-store, provided the results stay true as the store grows. -/
+/-- Running each element of a list in turn, where each step overwrites
+the store for the variables `env`, gives one result per element that
+holds in the final store, provided the results stay true as the store is
+overwritten. -/
 theorem Executes.mapList {α β : Type} {m : Machine} {env : Env} (f : α → EvalM β) (xs : List α)
     (q : Array Value → β → Prop) (grow : ∀ s s' b, q s b → Overwrites env s s' → q s' b)
     (each : ∀ a ∈ xs, ∀ s : Machine, Overwrites env m.store s.store →
@@ -51,7 +53,8 @@ theorem Executes.mapList {α β : Type} {m : Machine} {env : Env} (f : α → Ev
 
 /-- The actual print operation evaluates every scalar argument, from left
 to right, and then loads them. Evaluating an argument may call a
-function, which extends the store; nothing else changes it. -/
+function, which overwrites the store for the variables; nothing else
+changes it. -/
 theorem printScalar {prog vars env m fuel} (frame : ScalarFrame m.store vars env)
     (calls : SafeCalls prog fuel) (args : List Expr)
     (typed : ∀ e ∈ args, ∃ t, ScalarTyped prog vars e t) :
@@ -93,8 +96,8 @@ theorem printScalar {prog vars env m fuel} (frame : ScalarFrame m.store vars env
   exact loaded.bindExec (show Executes (emit (" ".intercalate parts)) s _ from
     fun _ => ⟨rfl, grown⟩)
 
-/-- A scalar print statement keeps the local environment and its store
-cells, and may extend the store by calling a function. -/
+/-- A scalar print statement keeps the local environment, and overwrites
+the store for its variables by calling functions. -/
 theorem execScalarPrint {prog vars env m fuel} (frame : ScalarFrame m.store vars env)
     (args : List Expr) (typed : ∀ e ∈ args, ∃ t, ScalarTyped prog vars e t) (refs : Bool)
     (calls : SafeCalls prog fuel) :

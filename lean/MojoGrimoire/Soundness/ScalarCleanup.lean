@@ -115,8 +115,8 @@ theorem cleanupEach (prog : Program) (fuel : Nat) (env : Env) (entries : Env)
 
 /-- The actual function-exit cleanup of locals that each hold a blank or a
 complete scalar is safe at every fuel and stack depth, changes only the
-cells of those locals, and keeps the cells of the parameters the function
-does not own. -/
+cells of those locals, and leaves a scalar of its type in the cell of
+each parameter the function does not own. -/
 theorem destroyOwnedBindings {env m} (bindings : CleanupBindings m.store env) (owners : Owners env)
     (prog : Program) (fuel : Nat) :
     Executes (destroyOwned prog fuel env) m
@@ -129,7 +129,8 @@ theorem destroyOwnedBindings {env m} (bindings : CleanupBindings m.store env) (o
 
 /-- The actual function-exit cleanup of an arbitrary scalar frame is safe
 at every fuel and stack depth, changes only the cells of its locals, and
-keeps the cells of the parameters the function does not own. -/
+leaves a scalar of its type in the cell of each parameter the function
+does not own. -/
 theorem destroyOwnedScalar {vars env m} (frame : ScalarFrame m.store vars env)
     (prog : Program) (fuel : Nat) :
     Executes (destroyOwned prog fuel env) m

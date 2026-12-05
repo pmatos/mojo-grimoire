@@ -115,8 +115,8 @@ open ScalarEval
 
 /-- All the evaluation forms of a well-typed scalar expression preserve
 its type at any fuel and depth, when every function is safe to call with
-less fuel. Successful evaluation keeps every cell of the store, so the
-frame holds after it. -/
+less fuel. Successful evaluation overwrites the store for the variables,
+so the frame holds after it. -/
 theorem evalScalarTyped {prog : Program} {vars env e t} (typed : ScalarTyped prog vars e t) :
     ScalarRuns prog vars env e t := by
   induction typed with
