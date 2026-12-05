@@ -50,7 +50,7 @@ theorem checkedDeclStmt {prog sig res s s' x t init} (mode : ScalarMode s)
     (expr : ∀ e, init = some e → scalarExpr e = true)
     (check : (checkSimple prog sig (.decl x t init)).run s = .ok ((),s')) :
     CheckedScalarStmt prog res (.decl x t init) s s' := by
-  obtain ⟨fresh, typed, state⟩ := checkedScalarDecl mode fragment locals.noTemps locals.owned scalar expr check
+  obtain ⟨fresh, typed, state⟩ := checkedScalarDecl mode fragment locals.noTemps locals.access scalar expr check
   subst s'
   refine ⟨fun strict => ?_, fun _ => BlockChanges.declare _ _,
     locals.declare fresh ordinary scalar, by simp [falls], rfl, rfl⟩
@@ -71,7 +71,7 @@ theorem checkedPrintStmt {prog sig res s s' args} (mode : ScalarMode s)
     (fragment : ScalarFunctions prog) (locals : ScalarVars s.vars)
     (scalar : ∀ e ∈ args, scalarExpr e = true) (check : (checkSimple prog sig (.print args)).run s = .ok ((),s')) :
     CheckedScalarStmt prog res (.print args) s s' := by
-  obtain ⟨eq, typed⟩ := checkedScalarPrint mode fragment locals.noTemps locals.owned scalar () s' check
+  obtain ⟨eq, typed⟩ := checkedScalarPrint mode fragment locals.noTemps locals.access scalar () s' check
   subst s'
   refine .ofScope locals rfl (fun strict => RunsStmt.print fun e mem => ?_)
     (ScalarChanges.unchanged _) rfl rfl rfl

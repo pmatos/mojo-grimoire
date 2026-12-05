@@ -39,7 +39,7 @@ theorem checkedScalarDecl {prog : Program} {sig : FunDecl} {s s' : Check.State}
     {x : Name} {t : Ty} {init : Option Expr}
     (mode : ScalarMode s) (fragment : ScalarFunctions prog)
     (noTemps : s.vars.any (isTempName ·.name) = false)
-    (locals : ∀ v ∈ s.vars, v.access = .owned ∧ (v.ty = .int ∨ v.ty = .bool))
+    (locals : ∀ v ∈ s.vars, ScalarAccess v.access ∧ (v.ty = .int ∨ v.ty = .bool))
     (scalar : t = .int ∨ t = .bool) (expr : ∀ e, init = some e → scalarExpr e = true)
     (ok : (checkSimple prog sig (.decl x t init)).run s = .ok ((), s')) :
     (∀ v ∈ s.vars, v.name ≠ x) ∧ (∀ e, init = some e → ScalarTypedAs prog (Strict s) s.vars e t) ∧

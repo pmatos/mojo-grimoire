@@ -86,7 +86,7 @@ even in the presence of prechecks and postchecks for diagnostic order. -/
 theorem checkedScalarPrint {prog : Program} {sig : FunDecl} {s : Check.State} {args : List Expr}
     (mode : ScalarMode s) (fragment : ScalarFunctions prog)
     (ordinary : s.vars.any (isTempName ·.name) = false)
-    (locals : ∀ v ∈ s.vars, v.access = .owned ∧ (v.ty = .int ∨ v.ty = .bool))
+    (locals : ∀ v ∈ s.vars, ScalarAccess v.access ∧ (v.ty = .int ∨ v.ty = .bool))
     (scalar : ∀ e ∈ args, scalarExpr e = true) :
     CheckReads (checkSimple prog sig (.print args)) s
       (fun _ => ∀ e ∈ args, ∃ t, ScalarTypedAs prog (Strict s) s.vars e t ∧ (t = .int ∨ t = .bool)) := by
@@ -111,7 +111,8 @@ theorem checkedScalarPrint {prog : Program} {sig : FunDecl} {s : Check.State} {a
     checkedScalarExpr mode fragment ordinary locals (scalar e mem) true)
   intro _ _
   rw [printLiterals prog args _ scalar]
-  have noCleanup := ScalarCheck.scalarGettersCleanup prog (List.all_eq_true.mpr scalar)
+  have noCleanup := ScalarCheck.scalarGettersCleanup prog
+    ((scalarArgs_eq_all args).trans (List.all_eq_true.mpr scalar))
   simp only [finishGetterLoads, noCleanup, Bool.false_eq_true, ite_false, pure_bind]
   exact CheckReads.pure s (fun e mem => typed ⟨e, mem⟩ (List.mem_attach ..))
 

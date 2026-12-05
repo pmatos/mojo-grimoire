@@ -7,10 +7,10 @@ open MojoSpecSite
 
 #doc (Manual) "Checking scalar while loops" =>
 
-:::moduleDocs (fingerprint := "4657835922850236105")
+:::moduleDocs (fingerprint := "7639589507524861723")
 :::
 
-:::readable MojoGrimoire.Soundness.CheckedScalarScope MojoGrimoire.Soundness.CheckedScalarScope.mode' MojoGrimoire.Soundness.CheckedScalarScope.runs MojoGrimoire.Soundness.checkLoop_same (fingerprint := "1642673115923181430")
+:::readable MojoGrimoire.Soundness.CheckedScalarScope MojoGrimoire.Soundness.CheckedScalarScope.runs MojoGrimoire.Soundness.checkLoop_same (fingerprint := "10677744071750584416")
 The body of a loop removes its own locals. Its outer bindings retain the effects of assignments, satisfy the runtime frame, and preserve the phase and mode of validation. The code after it is reachable exactly when the code before it was and the body can finish normally. The comparison of the loop head with the end of the body only reads the validation state.
 :::
 

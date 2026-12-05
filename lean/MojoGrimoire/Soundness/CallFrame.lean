@@ -3,11 +3,12 @@ import MojoGrimoire.Soundness.ScalarOperators
 
 /-!
 What running code does to the cells it does not own. A function body
-starts with no variables, so it may change only the cells it allocates:
-its caller's cells keep their contents across the call. A statement
-changes only the cells of its own variables and the ones it allocates.
-Proofs about a body that calls functions assume that every function is
-safe to call with less fuel than the body has.
+starts with its parameters, each bound to a cell of its own, so it may
+change only those cells and the ones it allocates: its caller's cells
+keep their contents across the call. A statement changes only the cells
+of its own variables and the ones it allocates. Proofs about a body that
+calls functions assume that every function is safe to call with less
+fuel than the body has.
 -/
 
 namespace MojoGrimoire.Soundness
@@ -74,10 +75,14 @@ theorem scope {env result : Env} {old new : Array Value} (h : Confined env resul
     Confined env env old new :=
   ⟨h.size, h.outside, fun _ mem => .inl mem⟩
 
-/-- Code that starts with no variables keeps every cell it did not allocate. -/
-theorem extends_nil {result : Env} {old new : Array Value} (h : Confined [] result old new) :
-    Extends old new :=
-  ⟨h.size, fun i lt => h.outside i lt (by simp)⟩
+/-- Code confined to variables in cells past those of `base`, run from a
+store that extends `base`, leaves a store that extends `base`. -/
+theorem extends_below {env result : Env} {old new base : Array Value}
+    (h : Confined env result old new) (grown : Extends base old)
+    (above : ∀ b ∈ env, base.size ≤ b.2.ref.loc) : Extends base new :=
+  ⟨Nat.le_trans grown.size h.size, fun i lt =>
+    (h.outside i (Nat.lt_of_lt_of_le lt grown.size) fun b mem eq =>
+      Nat.lt_irrefl _ (Nat.lt_of_lt_of_le lt (eq ▸ above b mem))).trans (grown.same i lt)⟩
 
 /-- Allocating a new variable at the end of the store is confined. -/
 theorem push {env : Env} {b : Name × Binding} {store : Array Value} (w : Value)
@@ -103,14 +108,28 @@ or a scalar of a scalar type. -/
 def Returns (t : Ty) (r : Result) : Prop :=
   ∃ v, r = .value v ∧ ValueOf t v
 
-/-- Every function of `prog` is safe to call with no arguments at each fuel
-below `fuel`: run from no variables, its body gives back a value of its
-result type and keeps every cell of its caller, or runs out of fuel or
+/-- The variables `env` that a call binds to the parameters `params`, in
+order: each parameter, under its name, at the root of a cell of its own
+that holds a scalar of the parameter's type, owned when the parameter is
+`var`. -/
+structure ParamCells (params : List Param) (store : Array Value) (env : Env) : Prop where
+  length : env.length = params.length
+  cells : ∀ prm b, (prm, b) ∈ params.zip env → b.1 = prm.name ∧ ∃ loc w,
+    b.2 = ⟨⟨loc, []⟩, prm.conv == .owned, prm.ty, false⟩ ∧ store[loc]? = some w ∧ ScalarValue prm.ty w
+  apart : env.Pairwise (fun a b => a.2.ref.loc ≠ b.2.ref.loc)
+
+/-- No parameters are bound to no variables. -/
+theorem ParamCells.nil (store : Array Value) : ParamCells [] store [] := ⟨rfl, by simp, .nil⟩
+
+/-- Every function of `prog` is safe to call at each fuel below `fuel`:
+run from variables that bind its parameters to cells of their own, its
+body gives back a value of its result type and changes no cell but
+those of its parameters and the ones it allocates, or runs out of fuel or
 stack. -/
 def SafeCalls (prog : Program) (fuel : Nat) : Prop :=
-  ∀ fd ∈ prog.funs, ∀ n < fuel, ∀ m : Machine,
-    Executes (runBody prog n fd.origin.isSome [] fd.body) m
-      (fun r store => Returns fd.result r ∧ Extends m.store store)
+  ∀ fd ∈ prog.funs, ∀ n < fuel, ∀ (m : Machine) (env : Env), ParamCells fd.params m.store env →
+    Executes (runBody prog n fd.origin.isSome env fd.body) m
+      (fun r store => Returns fd.result r ∧ Confined env env m.store store)
 
 /-- Safety below some fuel gives safety below any smaller fuel. -/
 theorem SafeCalls.mono {prog : Program} {fuel k : Nat} (calls : SafeCalls prog fuel)

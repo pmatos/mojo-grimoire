@@ -19,17 +19,12 @@ def scalarLocal (x : Name) (t : Ty) (hasValue : Bool) : VarState :=
 /-- A complete initializer satisfies the state a declaration records. -/
 theorem ScalarCell.initial {x t w} (value : ScalarValue t w) : ScalarCell (scalarLocal x t true) w := by
   have scalar : t = .int ∨ t = .bool := by cases value <;> simp
-  exact ⟨rfl, scalar, .inr value, fun _ => value, by simp [scalarLocal, initialized]⟩
+  exact ⟨.inl rfl, scalar, .inr value, fun _ => value, by simp [scalarLocal, initialized]⟩
 
 /-- A declaration without an initializer starts blank. -/
 theorem ScalarCell.blank {x t} (scalar : t = .int ∨ t = .bool) :
     ScalarCell (scalarLocal x t false) .uninit :=
-  ⟨rfl, scalar, .inl rfl, by simp [scalarLocal, initialized], fun _ => rfl⟩
-
-/-- The interpreter allocates a new cell exactly after the previous store. -/
-theorem allocRoot (w : Value) (m : Machine) :
-    Executes (alloc w) m (fun r store => r = ⟨m.store.size, []⟩ ∧ store = m.store.push w) :=
-  fun _ => ⟨rfl, rfl, rfl⟩
+  ⟨.inl rfl, scalar, .inl rfl, by simp [scalarLocal, initialized], fun _ => rfl⟩
 
 /-- Uninitialized scalars have a blank representation. -/
 theorem blankScalar {t : Ty} (scalar : t = .int ∨ t = .bool) (prog : Program) (fuel : Nat)
@@ -108,18 +103,13 @@ theorem ScalarCell.nonempty {v w} (cell : ScalarCell v w) (present : w.empty ≠
   · exact (present rfl).elim
   · exact hv
 
-/-- A variable that the environment finds is one of its bindings. -/
-theorem lookup_mem {env : Env} {x : Name} {b : Binding} (found : env.lookup x = some b) :
-    (x, b) ∈ env := by
-  obtain ⟨pre, post, eq, _⟩ := List.lookup_eq_some_iff.mp found
-  simp [eq]
-
 /-- Updating an existing owned scalar keeps the bindings and changes only
 the target's store cell and the corresponding checker variable, after
 the right side, which may extend the store by calling a function. -/
 theorem execScalarAssign {prog : Program} {env vars m e fuel} {old new : VarState}
-    (frame : ScalarFrame m.store vars env) (member : old ∈ vars)
-    (name : new.name = old.name) (type : new.ty = old.ty) (typed : ScalarTyped prog vars e old.ty)
+    (frame : ScalarFrame m.store vars env) (member : old ∈ vars) (owned : old.access = .owned)
+    (name : new.name = old.name) (type : new.ty = old.ty) (access : new.access = old.access)
+    (typed : ScalarTyped prog vars e old.ty)
     (newCell : ∀ w, ScalarValue old.ty w → ScalarCell new w) (refs : Bool)
     (calls : SafeCalls prog fuel) :
     Executes (execStmt prog fuel refs env (.assign (.var old.name) e)) m (fun env' store =>
@@ -128,12 +118,15 @@ theorem execScalarAssign {prog : Program} {env vars m e fuel} {old new : VarStat
   | zero => exact Executes.out m _
   | succ n =>
     obtain ⟨loc, -, binding, -, -⟩ := frame.lookup member
-    have lookup : env.lookup new.name = some (scalarBinding loc new.ty) := by simpa [name, type] using binding
+    rw [varBinding_owned owned] at binding
+    have lookup : env.lookup new.name = some (varBinding loc new) := by
+      rw [varBinding_owned (access.trans owned)]
+      simpa [name, type] using binding
     apply Executes.nested 1
     apply (assignVariable binding n (frame.eval (calls.mono (Nat.le_succ n)) typed).value).bind
     rintro ⟨w, r⟩ s ⟨⟨hw, grown⟩, rfl⟩
     obtain ⟨loc', prior, binding', slot, cell⟩ := (frame.extend grown).lookup member
-    rw [binding] at binding'
+    rw [varBinding_owned owned, binding] at binding'
     cases binding'
     have hw := hw.scalar cell.scalar
     apply (inspectRoot slot).bindExec

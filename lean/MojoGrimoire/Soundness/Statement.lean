@@ -36,23 +36,102 @@ theorem SoundOn.run {fragment : Program → Prop} (h : SoundOn fragment)
   rw [run_of_accepted prog check]
   exact h prog mem check fuel
 
+mutual
 /-- The expressions over integer and Boolean literals, simple variables and
-calls with no arguments in the scalar fragment. The checker determines
-operand types. -/
+calls whose arguments are themselves such expressions, in the scalar
+fragment. A call is not the test of a struct by its `__bool__` that
+inference makes, `S.__bool__(e)`, nor a call named `len` with one
+argument, which may be the standard library's `len`. The checker
+determines operand types. -/
 def scalarExpr : Expr → Bool
-  | .int _ | .bool _ | .place (.var _) | .call _ [] => true
+  | .int _ | .bool _ | .place (.var _) => true
+  | .call f args =>
+    (boolTest (.call f args)).isNone && !(f == "len" && args.length == 1) && scalarArgs args
   | .unary _ a => scalarExpr a
   | .binary _ a b => scalarExpr a && scalarExpr b
   | _ => false
 
+/-- A list of expressions of the scalar fragment: the arguments of a call. -/
+def scalarArgs : List Expr → Bool
+  | [] => true
+  | a :: rest => scalarExpr a && scalarArgs rest
+end
+
+/-- The arguments of a call are in the scalar fragment when each one is. -/
+theorem scalarArgs_eq_all (args : List Expr) : scalarArgs args = args.all scalarExpr := by
+  induction args with
+  | nil => rfl
+  | cons a rest ih => simp [scalarArgs, ih]
+
+/-- Each argument of a scalar call is a scalar expression. -/
+theorem scalarArgs_mem {args : List Expr} (h : scalarArgs args = true) {a : Expr} (mem : a ∈ args) :
+    scalarExpr a = true := by
+  rw [scalarArgs_eq_all, List.all_eq_true] at h
+  exact h a mem
+
+/-- The arguments of a scalar call are scalar expressions. -/
+theorem scalarCall_args {f : Name} {args : List Expr} (h : scalarExpr (.call f args) = true) :
+    scalarArgs args = true := by
+  simp only [scalarExpr, Bool.and_eq_true] at h
+  exact h.2
+
+/-- A scalar call is no call of `len` with one argument. -/
+theorem scalarCall_notLen {f : Name} {args : List Expr} (h : scalarExpr (.call f args) = true) :
+    ¬ (f = "len" ∧ args.length = 1) := by
+  simp only [scalarExpr, Bool.and_eq_true, Bool.not_eq_true', Bool.and_eq_false_iff,
+    beq_eq_false_iff_ne, ne_eq] at h
+  rcases h.1.2 with h | h
+  · exact fun ⟨eq, _⟩ => h eq
+  · exact fun ⟨_, eq⟩ => h (by simp [eq])
+
+/-- A scalar call is no test of a struct by its `__bool__`. -/
+theorem scalarCall_test {f : Name} {args : List Expr} (h : scalarExpr (.call f args) = true) :
+    boolTest (.call f args) = none := by
+  simp only [scalarExpr, Bool.and_eq_true, Option.isNone_iff_eq_none] at h
+  exact h.1.1
+
+/-- Induction over expressions, by the cases of the scalar grammar: the
+literals, variables, calls, whose arguments come first, and operators,
+and every other expression, which is not in the grammar. -/
+theorem scalarExpr_induct (motive : Expr → Prop) (case1 : ∀ n, motive (.int n))
+    (case2 : ∀ b, motive (.bool b)) (case3 : ∀ x, motive (.place (.var x)))
+    (case4 : ∀ f args, (∀ a ∈ args, motive a) → motive (.call f args))
+    (case5 : ∀ op a, motive a → motive (.unary op a))
+    (case6 : ∀ op a b, motive a → motive b → motive (.binary op a b))
+    (case7 : ∀ e, scalarExpr e = false → motive e) : ∀ e, motive e
+  | .int n => case1 n
+  | .bool b => case2 b
+  | .place (.var x) => case3 x
+  | .call f args => case4 f args fun a _ =>
+    scalarExpr_induct motive case1 case2 case3 case4 case5 case6 case7 a
+  | .unary op a => case5 op a (scalarExpr_induct motive case1 case2 case3 case4 case5 case6 case7 a)
+  | .binary op a b => case6 op a b (scalarExpr_induct motive case1 case2 case3 case4 case5 case6 case7 a)
+    (scalarExpr_induct motive case1 case2 case3 case4 case5 case6 case7 b)
+  | .place (.field q f) => case7 (.place (.field q f)) rfl
+  | .place (.index q i) => case7 (.place (.index q i)) rfl
+  | .place (.transferred q) => case7 (.place (.transferred q)) rfl
+  | .str v => case7 (.str v) rfl
+  | .transfer p => case7 (.transfer p) rfl
+  | .copy p => case7 (.copy p) rfl
+  | .method p m args => case7 (.method p m args) rfl
+  | .list t es => case7 (.list t es) rfl
+  | .listInit u es => case7 (.listInit u es) rfl
+  | .withDrops e pre early post => case7 (.withDrops e pre early post) rfl
+  | .temp x e => case7 (.temp x e) rfl
+termination_by e => sizeOf e
+decreasing_by
+  all_goals first
+    | (have := List.sizeOf_lt_of_mem ‹_ ∈ args›; simp_wf; omega)
+    | (simp_wf; omega)
+
 mutual
 /-- The statements in the scalar fragment. Declarations may start empty,
 blocks have lexical scope, and loops can take arbitrarily many steps. A
-statement may call a function with no arguments, recursively too, and may
-return, with or without a value. -/
+statement may call a function, recursively too, with scalar arguments,
+and may return, with or without a value. -/
 def scalarStmt : Stmt → Bool
   | .pass => true
-  | .expr (.call _ []) => true
+  | .expr (.call f args) => scalarExpr (.call f args)
   | .ret none => true
   | .ret (some e) => scalarExpr e
   | .decl _ t init => (t == .int || t == .bool) && init.all scalarExpr
@@ -74,10 +153,15 @@ def ScalarMain (prog : Program) : Prop :=
   prog.structs = [] ∧ ∃ body, prog.funs = [⟨"main", [], .noneType, body, none⟩] ∧
     scalarBlock body = true
 
-/-- A parameterless function returning `None`, an `Int` or a `Bool`, with
-no origin, built only from the scalar grammar. -/
+/-- A parameter of the scalar fragment: an `Int` or a `Bool`, passed
+`read` or `var`. -/
+def scalarParam (prm : Param) : Bool :=
+  (prm.conv == .read || prm.conv == .owned) && (prm.ty == .int || prm.ty == .bool)
+
+/-- A function with scalar parameters, returning `None`, an `Int` or a
+`Bool`, with no origin, built only from the scalar grammar. -/
 def scalarFun (fd : FunDecl) : Bool :=
-  fd.params.isEmpty && (fd.result == .noneType || fd.result == .int || fd.result == .bool) &&
+  fd.params.all scalarParam && (fd.result == .noneType || fd.result == .int || fd.result == .bool) &&
     fd.origin.isNone && scalarBlock fd.body
 
 /-- A program with no structs whose functions are all scalar functions,
@@ -86,11 +170,17 @@ under any names and in any number. Acceptance requires one of them to be
 def ScalarFunctions (prog : Program) : Prop :=
   prog.structs = [] ∧ ∀ fd ∈ prog.funs, scalarFun fd = true
 
-/-- A scalar function takes no parameters, returns no reference and has a
-body in the scalar grammar. -/
+/-- A scalar parameter is passed `read` or `var`, and has the type `Int`
+or `Bool`. -/
+theorem scalarParam_parts {prm : Param} (h : scalarParam prm = true) :
+    (prm.conv = .read ∨ prm.conv = .owned) ∧ (prm.ty = .int ∨ prm.ty = .bool) := by
+  simpa [scalarParam] using h
+
+/-- A scalar function takes scalar parameters, returns no reference and
+has a body in the scalar grammar. -/
 theorem scalarFun_parts {fd : FunDecl} (h : scalarFun fd = true) :
-    fd.params = [] ∧ fd.origin = none ∧ scalarBlock fd.body = true := by
-  simp only [scalarFun, Bool.and_eq_true, List.isEmpty_iff, Option.isNone_iff_eq_none] at h
+    (∀ prm ∈ fd.params, scalarParam prm = true) ∧ fd.origin = none ∧ scalarBlock fd.body = true := by
+  simp only [scalarFun, Bool.and_eq_true, List.all_eq_true, Option.isNone_iff_eq_none] at h
   exact ⟨h.1.1.1, h.1.2, h.2⟩
 
 /-- A single scalar main is one program of scalar functions. -/

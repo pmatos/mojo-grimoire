@@ -22,44 +22,43 @@ theorem setVar_names (new : VarState) (vars : List VarState) :
       simp [eq_of_beq eq]
     · simp [ih]
 
-/-- A write to a root outside this frame leaves the frame intact. -/
-theorem ScalarFrame.writeOther {store vars env} (frame : ScalarFrame store vars env) {loc}
-    (outside : ∀ b ∈ env, b.2.ref.loc ≠ loc) (w : Value) :
-    ScalarFrame (store.set! loc w) vars env := by
-  apply frame.keep
-  intro b mem
-  exact Array.getElem?_setIfInBounds_ne (Ne.symm (outside b mem))
+/-- A variable after a checker update is the new state, or another
+variable, of another name, that was there before. -/
+theorem mem_setVar {new : VarState} {vars : List VarState} (distinct : (vars.map VarState.name).Nodup)
+    {u : VarState} (mem : u ∈ setVar.go new vars) : u = new ∨ (u ∈ vars ∧ u.name ≠ new.name) := by
+  induction vars with
+  | nil => simp [setVar.go] at mem
+  | cons v rest ih =>
+    rw [List.map_cons, List.nodup_cons] at distinct
+    simp only [setVar.go] at mem
+    split at mem
+    · rename_i eq
+      rcases List.mem_cons.mp mem with rfl | mem
+      · exact .inl rfl
+      · refine .inr ⟨.tail _ mem, fun same => distinct.1 ?_⟩
+        rw [eq_of_beq eq, ← same]
+        exact List.mem_map_of_mem mem
+    · rename_i ne
+      rcases List.mem_cons.mp mem with rfl | mem
+      · exact .inr ⟨.head _, fun h => ne (by simp [h])⟩
+      · rcases ih distinct.2 mem with h | ⟨mem, ne⟩
+        · exact .inl h
+        · exact .inr ⟨.tail _ mem, ne⟩
 
-/-- Writing an owned local preserves agreement for the checker's updated binding. -/
+/-- Writing a variable's cell preserves agreement for the checker's
+updated state of the variable. -/
 theorem ScalarFrame.write {store vars env} (frame : ScalarFrame store vars env) {new : VarState}
-    {loc w} (name : env.lookup new.name = some (scalarBinding loc new.ty))
+    {loc w} (name : env.lookup new.name = some (varBinding loc new))
     (fits : ScalarCell new w) : ScalarFrame (store.set! loc w) (setVar.go new vars) env := by
-  induction frame with
-  | nil => simp at name
-  | @cons v vars env here old tail fresh addr slot cell ih =>
-    by_cases hit : v.name = new.name
-    · have eq : scalarBinding here v.ty = scalarBinding loc new.ty := by
-        simpa [List.lookup, hit] using name
-      have locEq : here = loc := congrArg (·.ref.loc) eq
-      have tyEq : v.ty = new.ty := congrArg Binding.ty eq
-      subst here
-      simp only [setVar.go, hit, BEq.rfl, ite_true, tyEq]
-      exact .cons (tail.writeOther addr w) (fun u mem => hit ▸ fresh u mem) addr
-        (Array.getElem?_setIfInBounds_self_of_lt (getElem?_eq_some_iff.mp slot).choose) fits
-    · have lookup : env.lookup new.name = some (scalarBinding loc new.ty) := by
-        simpa [List.lookup, beq_eq_false_iff_ne.mpr (Ne.symm hit)] using name
-      have mem : (new.name, scalarBinding loc new.ty) ∈ env := by
-        obtain ⟨pre, post, eq, _⟩ := List.lookup_eq_some_iff.mp lookup
-        simp [eq]
-      have other : here ≠ loc := Ne.symm (addr _ mem)
-      simp only [setVar.go, beq_eq_false_iff_ne.mpr hit, Bool.false_eq_true, ite_false]
-      apply ScalarFrame.cons (ih lookup) _ addr _ cell
-      · intro u hu eq
-        have hn := List.mem_map_of_mem (f := VarState.name) hu
-        rw [setVar_names] at hn
-        obtain ⟨prior, member, same⟩ := List.mem_map.mp hn
-        exact fresh prior member (same.trans eq)
-      · exact (Array.getElem?_setIfInBounds_ne (Ne.symm other)).trans slot
+  have here := lookup_mem name
+  have valid : loc < store.size := frame.allocated _ here
+  refine ⟨(setVar_names new vars).symm ▸ frame.names, (setVar_names new vars).symm ▸ frame.distinct,
+    fun u mem => ?_, frame.apart, fun b mem => by simpa using frame.allocated b mem⟩
+  rcases mem_setVar frame.distinct mem with rfl | ⟨mem, ne⟩
+  · exact ⟨loc, w, name, Array.getElem?_setIfInBounds_self_of_lt valid, fits⟩
+  · obtain ⟨loc', w', found, slot, cell⟩ := frame.lookup mem
+    have other : loc' ≠ loc := apart_of_mem frame.apart (lookup_mem found) here ne
+    exact ⟨loc', w', found, (Array.getElem?_setIfInBounds_ne (Ne.symm other)).trans slot, cell⟩
 
 /-- Root inspection permits an allocated slot to be blank. -/
 theorem inspectRoot {m : Machine} {loc w} (slot : m.store[loc]? = some w) :

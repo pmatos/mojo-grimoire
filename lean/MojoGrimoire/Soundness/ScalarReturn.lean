@@ -3,8 +3,8 @@ import MojoGrimoire.Soundness.ScalarScope
 
 /-!
 A `return` in a scalar body. It computes its value: an owned variable is
-moved out of its cell, which is left blank, and any other expression is
-evaluated, and may call a function, which extends the store. It then destroys the owned locals and leaves the body with the
+moved out of its cell, which is left blank, a `read` parameter is read,
+and any other expression is evaluated, and may call a function, which extends the store. It then destroys the owned locals and leaves the body with the
 value. Each step changes only the cells of the body's variables.
 -/
 
@@ -52,11 +52,17 @@ theorem evalScalarReturn {prog : Program} {vars env m e t ret fuel}
         obtain ⟨loc, w, lookup, slot, cell⟩ := frame.lookup mem
         rw [name] at lookup
         have named : ∃ b ∈ env, b.2.ref.loc = loc :=
-          ⟨_, lookup_mem lookup, by simp [scalarBinding]⟩
-        simp only [lookup, scalarBinding]
-        apply (takeScalar frame.cleanupBindings named slot (cell.full init)).bind
-        rintro v state ⟨hv, bindings, confined⟩
-        exact Executes.pure ⟨⟨v, rfl, (hv ▸ cell.full init).valueOf⟩, bindings, confined⟩
+          ⟨_, lookup_mem lookup, by simp [varBinding]⟩
+        simp only [lookup]
+        rcases cell.access with owned | borrowed
+        · simp only [varBinding_owned owned, scalarBinding, ite_true]
+          apply (takeScalar frame.cleanupBindings named slot (cell.full init)).bind
+          rintro v state ⟨hv, bindings, confined⟩
+          exact Executes.pure ⟨⟨v, rfl, (hv ▸ cell.full init).valueOf⟩, bindings, confined⟩
+        · simp only [varBinding, borrowed]
+          change Executes (do pure (Result.value (← readRef ⟨loc, []⟩))) m _ ret
+          exact (readRoot slot (cell.full init)).bindExec (Executes.pure
+            ⟨⟨_, rfl, (cell.full init).valueOf⟩, frame.cleanupBindings, Confined.refl env m.store⟩)
     · apply ((frame.eval (calls.mono (Nat.le_succ n)) typed).value.mono (ret' := ret)
         (fun v store h => h) (fun _ _ h => h.elim)).bind
       rintro v s ⟨value, grown⟩

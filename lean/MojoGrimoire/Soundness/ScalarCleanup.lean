@@ -1,39 +1,39 @@
 import MojoGrimoire.Soundness.ScalarLocals
 
 /-!
-Returning from a scalar function destroys its owned locals, including
-conditionally initialized ones, and changes no other cell. Clearing a visited cell preserves the
+Returning from a scalar function destroys its owned locals and `var`
+parameters, including conditionally initialized ones, skips its `read`
+parameters, and changes no other cell. Clearing a visited cell preserves the
 fact that each remaining location contains a blank or a complete scalar.
 -/
 
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
-/-- All bindings considered for cleanup contain a blank or a complete scalar. -/
+/-- All bindings considered for cleanup are at the root of a cell that
+contains a blank or a complete scalar. -/
 def CleanupBindings (store : Array Value) (env : Env) : Prop :=
-  ∀ entry ∈ env, ∃ loc t w, entry.2 = scalarBinding loc t ∧ store[loc]? = some w ∧
+  ∀ entry ∈ env, ∃ loc owned t w, entry.2 = ⟨⟨loc, []⟩, owned, t, false⟩ ∧ store[loc]? = some w ∧
     (w = .uninit ∨ ScalarValue t w)
 
 /-- Every scalar frame supplies the interpreter's cleanup precondition. -/
 theorem ScalarFrame.cleanupBindings {store vars env} (frame : ScalarFrame store vars env) :
     CleanupBindings store env := by
-  induction frame with
-  | nil => intro e mem; simp at mem
-  | cons tail fresh addr slot cell ih =>
-    intro e mem
-    rcases List.mem_cons.mp mem with rfl | mem
-    · exact ⟨_, _, _, rfl, slot, cell.fits⟩
-    · exact ih e mem
+  intro e mem
+  obtain ⟨v, hv, name⟩ := List.mem_map.mp (frame.names.mem_iff.mpr (List.mem_map_of_mem mem))
+  obtain ⟨loc, w, found, slot, cell⟩ := frame.lookup hv
+  rw [name, lookup_of_mem frame.envDistinct mem] at found
+  exact ⟨loc, _, _, w, Option.some.inj found, slot, cell.fits⟩
 
 /-- Clearing any allocated root preserves compatibility of all remaining bindings. -/
 theorem CleanupBindings.clear {store env} (h : CleanupBindings store env) {loc}
     (valid : loc < store.size) : CleanupBindings (store.set! loc .uninit) env := by
   intro b mem
-  obtain ⟨here, t, w, eq, slot, typed⟩ := h b mem
+  obtain ⟨here, owned, t, w, eq, slot, typed⟩ := h b mem
   by_cases same : loc = here
   · subst here
-    exact ⟨_, _, _, eq, Array.getElem?_setIfInBounds_self_of_lt valid, .inl rfl⟩
-  · exact ⟨_, _, _, eq, (Array.getElem?_setIfInBounds_ne same).trans slot, typed⟩
+    exact ⟨_, _, _, _, eq, Array.getElem?_setIfInBounds_self_of_lt valid, .inl rfl⟩
+  · exact ⟨_, _, _, _, eq, (Array.getElem?_setIfInBounds_ne same).trans slot, typed⟩
 
 /-- The blank of either complete scalar is the uninitialized slot. -/
 theorem ScalarValue.blank {t v} (h : ScalarValue t v) : v.blank = .uninit := by cases h <;> rfl
@@ -44,9 +44,14 @@ theorem cleanupRoot {prog : Program} {fuel : Nat} {m : Machine} {env : Env}
     (bindings : CleanupBindings m.store env) {entry : Name × Binding} (mem : entry ∈ env) :
     Executes (do if entry.2.owned then destroyRef entry.2.ref (destroy prog fuel) (ifPresent := true))
       m (fun _ store => CleanupBindings store env ∧ Confined env env m.store store) := by
-  obtain ⟨loc, t, w, binding, slot, typed⟩ := bindings entry mem
-  have named : ∃ b ∈ env, b.2.ref.loc = loc := ⟨entry, mem, by simp [binding, scalarBinding]⟩
-  simp only [binding, scalarBinding, ite_true, destroyRef]
+  obtain ⟨loc, owned, t, w, binding, slot, typed⟩ := bindings entry mem
+  have named : ∃ b ∈ env, b.2.ref.loc = loc := ⟨entry, mem, by simp [binding]⟩
+  cases owned with
+  | false =>
+    simp only [binding, Bool.false_eq_true, ite_false]
+    exact Executes.pure ⟨bindings, Confined.refl env m.store⟩
+  | true =>
+  simp only [binding, ite_true, destroyRef]
   apply (inspectRoot slot).bindExec
   by_cases empty : w.empty = true
   · simp only [empty, Bool.and_self, ite_true]

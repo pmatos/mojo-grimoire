@@ -13,12 +13,6 @@ is read after it with the value the frame gives.
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
-/-- The expression `e` runs at every fuel at which every function is safe
-to call with less fuel, from every store where the frame of `vars` and
-`env` holds, and gives a value, an operand and a result of the type `t`. -/
-def ScalarRuns (prog : Program) (vars : List VarState) (env : Env) (e : Expr) (t : Ty) : Prop :=
-  ∀ fuel m, SafeCalls prog fuel → ScalarFrame m.store vars env → ScalarEvaluation prog fuel env m e t
-
 namespace ScalarEval
 
 /-- An expression that is neither a place nor a call gives its value as
@@ -154,9 +148,11 @@ theorem evalScalarTyped {prog : Program} {vars env e t} (typed : ScalarTyped pro
       | zero => exact Executes.out _ _
       | succ n =>
         exact Gives.exec (((value n).bind fun v h => Gives.pure (post := Returns _) m ⟨v, rfl, h⟩).nested 1)
-  | call callee _ _ =>
-    intro fuel m calls _
-    exact ScalarEvaluation.call callee calls
+  | call callee _ _ _ _ arity typed ih =>
+    intro fuel m calls frame
+    refine ScalarEvaluation.call callee ⟨arity, fun a mem => ?_, ih⟩ calls frame
+    obtain ⟨prm, hp⟩ := exists_zip_of_mem_left arity mem
+    exact (typed a prm hp).scalarExpr
   | @unary op a ta t arg checked ih =>
     have scalar := unaryTy_scalar arg.valueTy checked
     apply ofValue (e := .unary op a) (fun _ => ⟨rfl, rfl⟩)
@@ -176,7 +172,10 @@ theorem evalScalarTyped {prog : Program} {vars env e t} (typed : ScalarTyped pro
       · obtain ⟨hta, htb⟩ := logicTypes logic sa sb checked
         subst ta
         subst tb
-        have noCopy : copiedTest prog a = none := by cases left <;> rfl
+        have noCopy : copiedTest prog a = none := by
+          cases left with
+          | call callee => exact copiedTest_nil callee.noStructs _
+          | _ => rfl
         have run (isOr : Bool) := evalLogicScalar (env := env) isOr sa noCopy n
           (fun k eq => (ihl k m (calls.mono (by omega)) frame).operand)
           (fun k eq state grown => (ihr k state (calls.mono (by omega)) (frame.extend grown)).value)
