@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The origins of references: readable blocks" =>
 
-:::moduleDocs (fingerprint := "18216425568435198778")
+:::moduleDocs (fingerprint := "15281174807576872099")
 :::
 
 The slots that each reference of a function body may point into.
@@ -80,17 +80,17 @@ liveness keeps each slot live after it, or removes it, or adds it, whatever
 else is live, so a second pass adds nothing.
 :::
 
-:::readable MojoGrimoire.Elab.callModes MojoGrimoire.Elab.methodModes (fingerprint := "15740976577910938643")
+:::readable MojoGrimoire.Elab.callModes MojoGrimoire.Elab.methodModes (fingerprint := "7757785484368692554")
 *Definition: operands passed by value.* A place passed to a `var`
-parameter, or an $`\mathsf{Int}` or a $`\mathsf{Bool}` passed to a `read`
-one, is passed by value: the call reads it once its arguments are
+parameter, or a value used by value (`byValueIn`), such as an
+$`\mathsf{Int}`, passed to a `read` one, is passed by value: the call reads it once its arguments are
 evaluated. Any other place is passed by reference, and used until the call
 returns. The signature of what is called gives each parameter's
 convention, so a `@fieldwise_init` struct takes its fields by value,
 `append` its list by reference and its element by value, and `pop` its
 list by reference and its index by value. `len`, which has no signature,
 takes its list by reference, and the standard library's `range` its
-$`\mathsf{Int}`s by value. A method's receiver is passed by value only
-to a `var self`; the receiver's type, from the variables declared so far,
+$`\mathsf{Int}`s by value. A method's receiver is passed by value to a
+`var self`, and to a `read self` when it is used by value; the receiver's type, from the variables declared so far,
 gives the method.
 :::

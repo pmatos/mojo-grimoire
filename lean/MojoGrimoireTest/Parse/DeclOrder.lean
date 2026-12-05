@@ -76,7 +76,7 @@ private def replaced := [
 -- its structs, then its functions.
 private def counter : StructDecl :=
   ⟨"C", [("a", .int), ("b", .int)], .none, false, some ⟨"__init__", [], .noneType, [], none⟩,
-    some [], [⟨"m", [], .noneType, [], none⟩], []⟩
+    some [], [⟨"m", [], .noneType, [], none⟩], [], false⟩
 
 #guard ({ structs := [counter], funs := [⟨"f", [], .noneType, [], none⟩, ⟨"main", [], .noneType, [], none⟩] } :
     Program).declOrder ==
@@ -96,7 +96,7 @@ private def reverseOrder : List Decl :=
   [.func 1, .struct 0 [.method 0, .field 1, .deinit, .init, .field 0], .func 0]
 #guard ({ full with order := reverseOrder }).declOrder == reverseOrder
 
-private def emptyStruct : StructDecl := ⟨"Empty", [], .none, false, none, none, [], []⟩
+private def emptyStruct : StructDecl := ⟨"Empty", [], .none, false, none, none, [], [], false⟩
 private def interleaved : List Decl := [.struct 1 [], .func 1,
   .struct 0 [.method 0, .init, .field 1, .field 0, .deinit], .func 0]
 #guard ({ full with structs := [counter, emptyStruct], order := interleaved }).declOrder == interleaved

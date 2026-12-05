@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Instantiation: readable blocks" =>
 
-:::moduleDocs (fingerprint := "9483500747257553736")
+:::moduleDocs (fingerprint := "14529849985893122559")
 :::
 
 The instantiation phase, and the checking of whole programs in Mojo's three tiers.
@@ -39,7 +39,7 @@ between a
 literal and a constant index into an array in the arguments of `range`,
 where it reports the literal first (`MojoGrimoire.Check.Fit`).
 
-:::readable MojoGrimoire.Check.stmtDrops MojoGrimoire.Check.keptDrops MojoGrimoire.Check.withDropStmt MojoGrimoire.Check.withDropStmts MojoGrimoire.Check.instantiationView MojoGrimoire.Check.dropsProgram MojoGrimoire.Check.synthesizedDestructors (fingerprint := "15188264285271998470")
+:::readable MojoGrimoire.Check.stmtDrops MojoGrimoire.Check.keptDrops MojoGrimoire.Check.withDropStmt MojoGrimoire.Check.withDropStmts MojoGrimoire.Check.instantiationView MojoGrimoire.Check.dropsProgram MojoGrimoire.Check.synthesizedDestructors (fingerprint := "11830334249685301641")
 *Definition: where values are destroyed.* The instantiation phase checks
 each body as written, keeping the strict and conditional drops that
 the destruction of values adds after a last use. It erases the other changes of

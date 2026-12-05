@@ -115,7 +115,7 @@ private def body (b : List Stmt) (params : List Param := []) : List Stmt :=
 /-- `struct Pair: var a: Res; var b: Res; var n: Int` with the destructor
 body `deinit`. -/
 private def pair (deinit : List Stmt) : StructDecl :=
-  ⟨"Pair", [("a", res), ("b", res), ("n", .int)], .none, true, none, some deinit, [], []⟩
+  ⟨"Pair", [("a", res), ("b", res), ("n", .int)], .none, true, none, some deinit, [], [], false⟩
 
 private def deinitOf (sd : StructDecl) : Option (List Stmt) := (elabStruct { structs := [sd], funs := [] } sd).deinit
 
