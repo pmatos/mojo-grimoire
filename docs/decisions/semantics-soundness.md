@@ -75,3 +75,4 @@ here.
 - [Destruction in the type pass](semantics-soundness/type-pass.md)
 - [Expressions under the elaborated program](semantics-soundness/program-swap.md)
 - [Hidden cells and the positions of releases](semantics-soundness/hidden-cells.md)
+- [The second pass on leaves and places](semantics-soundness/second-pass.md)
