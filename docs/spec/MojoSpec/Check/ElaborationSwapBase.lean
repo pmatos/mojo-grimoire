@@ -7,7 +7,11 @@ open MojoSpecSite
 
 #doc (Manual) "Locating operands under the declarations of the explicit form" =>
 
-:::moduleDocs (fingerprint := "10583096904154882004")
+:::moduleDocs (fingerprint := "2415121361539558648")
+:::
+
+:::readable MojoGrimoire.Check.SwapPreservation.byValueIn_eq MojoGrimoire.Check.SwapPreservation.passedByValue_eq (fingerprint := "10297695075379224691")
+Whether a value of a type is used by value, and so whether a parameter takes its argument by value, is the same under the declarations of the explicit form, which keep every struct with whether it is register-passable.
 :::
 
 :::readable MojoGrimoire.Check.SwapPreservation.builtinName_eq MojoGrimoire.Check.SwapPreservation.builtinRange_eq MojoGrimoire.Check.SwapPreservation.intIndexed_eq MojoGrimoire.Check.SwapPreservation.requireImplicitCopy_eq MojoGrimoire.Check.SwapPreservation.usePlace_eq MojoGrimoire.Check.SwapPreservation.requireTransferable_eq (fingerprint := "10590254390129653602")

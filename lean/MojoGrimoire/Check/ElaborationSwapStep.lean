@@ -55,7 +55,7 @@ macro "swap_bound" : tactic => `(tactic| (show _ < _; first
 
 theorem typePlace_step (p : Program) (q : Place) (h : SwapBelow p (5 * sizeOf q)) :
     typePlace (elabProgram p) q = typePlace p q := by
-  cases q <;> simp only [typePlace] <;> simp (disch := swap_bound) only [h.typePlace, h.checkIndex, placeTy_eq]
+  cases q <;> simp only [typePlace] <;> simp (disch := swap_bound) only [h.typePlace, h.checkIndex, placeTy_eq, byValueIn_eq]
 
 theorem requireOwnOrigin_step (p : Program) (q : Place) (h : SwapBelow p (5 * sizeOf q + 1)) :
     requireOwnOrigin (elabProgram p) q = requireOwnOrigin p q := by

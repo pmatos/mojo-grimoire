@@ -27,8 +27,7 @@ an elaborated body can fail with a different error class:
 These pairs occur in 14 corpus files. A site that catches an error, such
 as `typeFirst` or `lateErrors`, needs only the class it catches to agree.
 
-These facts depend on code that open PRs change. #566 changes
-`passedByValue`, which `typePlace`, `locationArgs`, `passLeft`,
-`methodCall` and `passExprArg` read. #552 changes `locOfAs`,
-`locationArgs` and `methodCall`. When either PR lands, the matching swap
-lemmas need its declarations-only facts.
+Whether a value is used by value (`byValueIn`), and so whether a
+parameter takes its argument by value (`passedByValue`), reads only
+whether a struct is register-passable, which elaboration keeps
+(`SwapPreservation.byValueIn_eq`, `passedByValue_eq`).

@@ -14,7 +14,7 @@ open MojoGrimoire.Core MojoGrimoire.Elab DeclPreservation StoragePreservation
 
 theorem operandTy_fun (p : Program) : operandTy (elabProgram p) = operandTy p := funext (operandTy_eq p)
 
-attribute [local simp] operandTy_fun placeTy_eq callSig_eq methodSig_eq copyingOf_eq findStruct_eq lacks_eq
+attribute [local simp] operandTy_fun passedByValue_eq placeTy_eq callSig_eq methodSig_eq copyingOf_eq findStruct_eq lacks_eq
   operandTy_eq hasMethod_eq passPlace_eq locOf_eq recheckPlaces_eq recheckLiterals_eq
 
 theorem passLeft_eq (p : Program) (self : Param) (callee : Name) (a : Expr) (t : Ty) (before after : State) :

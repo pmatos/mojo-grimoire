@@ -3,7 +3,8 @@ import MojoGrimoire.Check.Fit
 
 /-!
 The checker reads a program's declarations, never its bodies, when it
-locates an operand, records what an argument changes, or checks the
+decides whether a value is used by value, locates an operand, records
+what an argument changes, or checks the
 literal and `range` forms of a list. So each of these actions is the same
 action under the elaborated program as under the source program, on every
 state, with the same errors (#38).
@@ -12,6 +13,16 @@ state, with the same errors (#38).
 namespace MojoGrimoire.Check.SwapPreservation
 
 open MojoGrimoire.Core MojoGrimoire.Elab DeclPreservation StoragePreservation
+
+theorem byValueIn_eq (p : Program) (t : Ty) : byValueIn (elabProgram p) t = byValueIn p t := by
+  simp only [byValueIn, findStruct_eq]
+  split
+  · cases findStruct p _ <;> rfl
+  · rfl
+
+theorem passedByValue_eq (p : Program) (prm : Param) :
+    passedByValue (elabProgram p) prm = passedByValue p prm := by
+  simp only [passedByValue, byValueIn_eq]
 
 theorem builtinName_eq (p : Program) (x : Name) : builtinName (elabProgram p) x = builtinName p x := by
   simp only [builtinName, findStruct_eq, findFun_eq, Option.isNone_map]
@@ -88,7 +99,7 @@ end
 theorem locationArgs_eq (p : Program) :
     (ps : List Param) → (es : List Expr) → locationArgs (elabProgram p) ps es = locationArgs p ps es
   | _ :: prms, a :: args => by
-    simp only [locationArgs, locationArgs_eq p prms args, locOf_eq, tempOrigin_eq]
+    simp only [locationArgs, locationArgs_eq p prms args, locOf_eq, tempOrigin_eq, passedByValue_eq]
   | [], _ | _ :: _, [] => by simp only [locationArgs]
 
 theorem changePlace_eq (p : Program) (q : Place) : changePlace (elabProgram p) q = changePlace p q := by

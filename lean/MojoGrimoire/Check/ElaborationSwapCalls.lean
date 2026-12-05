@@ -49,7 +49,7 @@ theorem passExprArg_eq (p : Program) (fit : Fit) (callee : Name) (prm : Param) (
     (check : Bool → CheckM Ty) (mutableTransfer : CheckM Unit) :
     passExprArg (elabProgram p) fit callee prm e check mutableTransfer =
       passExprArg p fit callee prm e check mutableTransfer := by
-  simp only [passExprArg, locOf_eq, notPlaceError_eq, returnsRef_eq, lateLocs_eq]
+  simp only [passExprArg, locOf_eq, notPlaceError_eq, returnsRef_eq, lateLocs_eq, passedByValue_eq]
 
 theorem cleanup_eq (p : Program) :
     (∀ e, getterHasCleanup (elabProgram p) e = getterHasCleanup p e) ∧
@@ -84,7 +84,7 @@ theorem readCaptured_eq (p : Program) (e : Expr) : readCaptured (elabProgram p) 
 
 theorem readBorrowingArgs_eq (p : Program) (params : List Param) (args : List Expr) (replaced : List Place) :
     readBorrowingArgs (elabProgram p) params args replaced = readBorrowingArgs p params args replaced := by
-  simp only [readBorrowingArgs, readCaptured_eq, locsOf_eq]
+  simp only [readBorrowingArgs, readCaptured_eq, locsOf_eq, passedByValue_eq]
 
 theorem checkPreCall_eq (p : Program) (e : Expr) (pre : List Place) (target : Option Place) :
     checkPreCall (elabProgram p) e pre target = checkPreCall p e pre target := by
@@ -199,7 +199,7 @@ theorem methodCall_eq (p : Program) (asRef : Bool) (q : Place) (t : Ty) (m : Nam
   rw [structMisfit_eq, locationArgs_eq]
   simp only [passPlace_eq, recheckLocs_eq, recheckLiterals_eq,
     gettersHaveCleanup_eq, checkGetterLoads_eq, readPlace_eq, transferPlace_eq, changedArgs_eq,
-    changePlace_eq, refResult_eq]
+    changePlace_eq, refResult_eq, passedByValue_eq]
 
 theorem methodUnaryTy_eq (p : Program) (op : UnOp) (a : Expr) (t : Ty) :
     methodUnaryTy (elabProgram p) op a t = methodUnaryTy p op a t := by
