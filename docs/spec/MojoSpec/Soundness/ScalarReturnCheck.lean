@@ -21,7 +21,7 @@ Moving an owned scalar out of its local gives the local's type and changes only 
 :::
 
 :::readable MojoGrimoire.Soundness.ReturnChecked MojoGrimoire.Soundness.checkedReturnValue (fingerprint := "9817434961078090063")
-In a program of scalar functions, the value of `return e`, for a scalar `e`, has the result type: an owned variable is moved out, and any other value, a read-only parameter or a call included, is read. The frame keeps its layout, and the phase and the mode of validation are unchanged.
+In a program of scalar functions, the value of `return e`, for a scalar `e`, has the result type: an owned variable is moved out, and any other value, a `read` or `mut` parameter or a call included, is read. The frame keeps its layout, and the phase and the mode of validation are unchanged.
 :::
 
 :::readable MojoGrimoire.Soundness.checkedRetStmt (fingerprint := "13777209167324712831")

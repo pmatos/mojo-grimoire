@@ -80,14 +80,14 @@ exit cleanup (`destroyOwnedScalar` at the end of the body,
 scalar) therefore change, of the caller's cells, exactly those of the
 variables passed `mut` (`mutBindings`), each from a scalar of the
 parameter's type to another (`Confined.overwrites_bound`,
-`evalCall_returns`). That is the relation `Overwrites env old new`: the
+`callFun_mut`). That is the relation `Overwrites env old new`: the
 store keeps every cell, but a cell of a variable of `env` that holds a
-scalar may come to hold another of the same type. `evalCall_returns`
-states it in two parts: the arguments, which may contain calls of their
-own, overwrite the store for the caller's variables, and then the call
-itself overwrites it for the variables passed `mut` only. An expression
-or a statement, which may contain several calls, states the union,
-`Overwrites env` (`Overwrites.call`). The caller's `ScalarFrame` survives it
+scalar may come to hold another of the same type. `callFun_mut` states it
+for the call itself, from the store its arguments leave, with `env` the
+variables passed `mut` (`mutBindings`): every other cell keeps its
+contents. The arguments may contain calls of their own, so
+`evalCall_returns`, and every expression and statement, state the union,
+`Overwrites env` for the caller's variables. The caller's `ScalarFrame` survives it
 (`ScalarFrame.overwrite`, `RunsStmt.call`), and so does every operand
 located before the call (`OperandAt.overwrite`, `PendingAt.overwrite`).
 

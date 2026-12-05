@@ -31,8 +31,7 @@ theorem execCall {prog : Program} {vars f fd refs env m fuel} {args : List Expr}
       rw [evalResult]
       apply Executes.bind (Executes.nested 1
         (evalCall_returns true callee argsRun (calls.mono (by omega)) frame))
-      rintro _ s0 ⟨none, -, call⟩
-      have e0 := Overwrites.call call
+      rintro _ s0 ⟨none, -, e0⟩
       rw [none rfl]
       apply (Executes.pure (a := Value.none) (m := s0)
         (post := fun v s => v = .none ∧ s = s0.store) ⟨rfl, rfl⟩).bind
