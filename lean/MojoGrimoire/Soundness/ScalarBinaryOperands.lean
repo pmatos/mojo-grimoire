@@ -21,60 +21,66 @@ def scalarPlaces : Expr → List Place
   | .place p => [p]
   | _ => []
 
-theorem scalarLateLocs {e : Expr} (scalar : scalarExpr e = true) (prog : Program) :
-    lateLocs prog e = pure (scalarPlaces e) := by
-  cases e <;> first | rfl | (solve | cases scalar) | (simp only [lateLocs, locsOf, locOf, locOfAs, scalarPlaces]; rfl)
+theorem scalarLateLocs {prog : Program} (fragment : ScalarFunctions prog) {e : Expr}
+    (scalar : scalarExpr e = true) : lateLocs prog e = pure (scalarPlaces e) := by
+  cases e <;> first | rfl | (solve | cases scalar) |
+    (simp only [lateLocs, locsOf, locOf, locOfAs, scalarPlaces]; rfl) | skip
+  rename_i f args
+  cases args with
+  | nil => exact lateLocs_call fragment f
+  | cons => cases scalar
 
 theorem markReads (s : Check.State) : CheckReads mark s (· = s.changes.length) :=
   CheckReads.bind (get s) (fun _ st => st ▸ CheckReads.pure _ rfl)
 
 theorem expectInt {s : Check.State} (fit : Fit) {t : Ty}
-    (scalar : t = .int ∨ t = .bool) : CheckReads (expectArg fit .int t) s (fun _ => t = .int) := by
-  rcases scalar with rfl | rfl
+    (value : ValueTy t) : CheckReads (expectArg fit .int t) s (fun _ => t = .int) := by
+  rcases value with rfl | rfl | rfl
   · exact CheckReads.pure _ rfl
+  · exact fail _
   · exact fail _
 
 theorem resultCopyReads {prog : Program} {s : Check.State} {b : Expr}
-    (scalar : scalarExpr b = true) (fit : Fit)
-    (value : CheckReads (checkExprAs prog false b) s (ScalarTypedAs (Strict s) s.vars b)) :
+    (fragment : ScalarFunctions prog) (scalar : scalarExpr b = true) (fit : Fit)
+    (value : CheckReads (checkExprAs prog false b) s (ScalarTypedAs prog (Strict s) s.vars b)) :
     CheckReads (resultCopyLast b fit .int (checkExprAs prog · b) (returnsRef prog b)) s
-      (fun _ => ScalarTypedAs (Strict s) s.vars b .int) := by
+      (fun _ => ScalarTypedAs prog (Strict s) s.vars b .int) := by
   unfold resultCopyLast
-  apply CheckReads.bind (P := ScalarTypedAs (Strict s) s.vars b)
+  rw [scalarReturnsRef fragment scalar]
+  apply CheckReads.bind (P := ScalarTypedAs prog (Strict s) s.vars b)
   · apply catchAll value
     intro err
-    cases b <;> first | (solve | cases scalar) | (simp only [Bool.and_false, Bool.false_eq_true, ↓reduceIte]; exact fail _)
+    cases b <;> first
+      | (solve | cases scalar)
+      | (simp only [Bool.and_false, Bool.false_eq_true, ↓reduceIte]; exact fail _)
+      | (split <;> (try simp only [pure_bind, Bool.false_eq_true, ↓reduceIte]) <;> exact fail _)
   · intro t typed
-    exact (expectInt fit typed.scalar).weaken (fun _ ht => ht ▸ typed)
-
-theorem locOfValue {e : Expr} (scalar : scalarExpr e = true)
-    (value : (e matches .place _) = false) (prog : Program) : locOf prog e = pure none := by
-  cases e <;> first | rfl | (solve | cases scalar) | (solve | cases value) | (simp only [locOf, locOfAs]; rfl)
+    exact (expectInt fit typed.valueTy).weaken (fun _ ht => ht ▸ typed)
 
 /-- The integer-literal overload receives the right operand as a read
 argument of type Int. This also covers a place, which the checker passes
 directly without calling the ordinary expression checker. -/
 theorem scalarIntArgument {prog : Program} {s : Check.State} {b : Expr}
-    (scalar : scalarExpr b = true) (methodName callee : Name)
-    (value : ∀ ref, CheckReads (checkExprAs prog ref b) s (ScalarTypedAs (Strict s) s.vars b)) :
-    CheckReads (checkArg prog (.overload methodName) callee ⟨.read, "rhs", .int⟩ .operand b) s (fun _ => ScalarTypedAs (Strict s) s.vars b .int) := by
+    (fragment : ScalarFunctions prog) (scalar : scalarExpr b = true) (methodName callee : Name)
+    (value : ∀ ref, CheckReads (checkExprAs prog ref b) s (ScalarTypedAs prog (Strict s) s.vars b)) :
+    CheckReads (checkArg prog (.overload methodName) callee ⟨.read, "rhs", .int⟩ .operand b) s (fun _ => ScalarTypedAs prog (Strict s) s.vars b .int) := by
   have takeValue (arg : checkArg prog (.overload methodName) callee ⟨.read, "rhs", .int⟩ .operand b = do
         resultCopyLast b (.overload methodName) .int (checkExprAs prog · b) (returnsRef prog b)
         let k ← mark
         pure (← lateLocs prog b, k)) :
-      CheckReads (checkArg prog (.overload methodName) callee ⟨.read, "rhs", .int⟩ .operand b) s (fun _ => ScalarTypedAs (Strict s) s.vars b .int) := by
+      CheckReads (checkArg prog (.overload methodName) callee ⟨.read, "rhs", .int⟩ .operand b) s (fun _ => ScalarTypedAs prog (Strict s) s.vars b .int) := by
     rw [arg]
-    apply CheckReads.bind (resultCopyReads scalar (.overload methodName) (value false))
+    apply CheckReads.bind (resultCopyReads fragment scalar (.overload methodName) (value false))
     intro _ typed
     apply CheckReads.bind (markReads s)
     intro k _
-    rw [scalarLateLocs scalar, pure_bind]
+    rw [scalarLateLocs fragment scalar, pure_bind]
     exact CheckReads.pure _ typed
   cases b using scalarExpr.induct with
-  | case1 | case2 | case4 | case5 =>
+  | case1 | case2 | case4 | case5 | case6 =>
     apply takeValue
     rw [checkArg] <;> try (solve | simp)
-    simp only [passExprArg, passedByValue, byValueIn, Ty.byValue, pure_bind, scalarExprModes prog scalar]
+    simp only [passExprArg, passedByValue, byValueIn, Ty.byValue, pure_bind, scalarExprModes fragment.1 scalar]
     rfl
   | case3 x =>
     have read := value true
@@ -86,11 +92,11 @@ theorem scalarIntArgument {prog : Program} {s : Check.State} {b : Expr}
       pure ([Place.var x], ← mark)) s _
     apply CheckReads.bind read
     intro t typed
-    apply CheckReads.bind (expectInt (.overload methodName) typed.scalar)
+    apply CheckReads.bind (expectInt (.overload methodName) typed.valueTy)
     rintro _ rfl
     apply CheckReads.bind (markReads s)
     intro _ _; exact CheckReads.pure _ typed
-  | case6 => rw [scalarExpr] at scalar <;> (first | contradiction | assumption)
+  | case7 => rw [scalarExpr] at scalar <;> (first | contradiction | assumption)
 
 theorem unchangedAtMark (prog : Program) (s : Check.State) (p : Place) :
     CheckReads (requireUnchanged prog p s.changes.length) s (fun _ => True) := by
@@ -102,12 +108,12 @@ theorem unchangedAtMark (prog : Program) (s : Check.State) (p : Place) :
 
 theorem recheckOne {prog : Program} {s : Check.State} {e : Expr}
     (scalar : scalarExpr e = true)
-    (value : CheckReads (checkExprAs prog true e) s (ScalarTypedAs (Strict s) s.vars e)) :
+    (value : CheckReads (checkExprAs prog true e) s (ScalarTypedAs prog (Strict s) s.vars e)) :
     CheckReads ((scalarPlaces e).forM fun p => do
       let _ ← readPlace prog p
       requireUnchanged prog p s.changes.length) s (fun _ => True) := by
   cases e using scalarExpr.induct with
-  | case1 | case2 | case4 | case5 => exact CheckReads.pure _ trivial
+  | case1 | case2 | case4 | case5 | case6 => exact CheckReads.pure _ trivial
   | case3 x =>
     rw [scalarCheckVariableRead] at value
     simp only [scalarPlaces, List.forM_eq_forM, List.forM_cons, List.forM_nil, bind_assoc]
@@ -115,15 +121,15 @@ theorem recheckOne {prog : Program} {s : Check.State} {e : Expr}
     intro _ _
     apply CheckReads.bind (unchangedAtMark prog s _)
     intro _ _; exact CheckReads.pure _ trivial
-  | case6 => rw [scalarExpr] at scalar <;> (first | contradiction | assumption)
+  | case7 => rw [scalarExpr] at scalar <;> (first | contradiction | assumption)
 
 theorem recheckBoth {prog : Program} {s : Check.State} {a b : Expr}
-    (ha : scalarExpr a = true) (hb : scalarExpr b = true)
-    (va : CheckReads (checkExprAs prog true a) s (ScalarTypedAs (Strict s) s.vars a))
-    (vb : CheckReads (checkExprAs prog true b) s (ScalarTypedAs (Strict s) s.vars b)) :
+    (fragment : ScalarFunctions prog) (ha : scalarExpr a = true) (hb : scalarExpr b = true)
+    (va : CheckReads (checkExprAs prog true a) s (ScalarTypedAs prog (Strict s) s.vars a))
+    (vb : CheckReads (checkExprAs prog true b) s (ScalarTypedAs prog (Strict s) s.vars b)) :
     CheckReads (recheckPlaces prog [a,b] [s.changes.length,s.changes.length]) s (fun _ => True) := by
   simp only [recheckPlaces, List.zip_cons_cons, List.zip_nil_left, List.mapM_cons, List.mapM_nil,
-    scalarLateLocs ha, scalarLateLocs hb, pure_bind, recheckLocs, List.forM_eq_forM, List.forM_cons, List.forM_nil]
+    scalarLateLocs fragment ha, scalarLateLocs fragment hb, pure_bind, recheckLocs, List.forM_eq_forM, List.forM_cons, List.forM_nil]
   apply CheckReads.bind (recheckOne ha va)
   intro _ _
   apply CheckReads.bind (recheckOne hb vb)
@@ -139,25 +145,25 @@ theorem recheckNoLiterals {prog : Program} {s : Check.State} {a b : Expr}
   exact CheckReads.pure _ trivial
 
 theorem binaryTyOfMethod {prog : Program} {op : BinOp} {ta tb t : Ty}
-    (scalar : ta = .int ∨ ta = .bool) (ok : methodBinaryTy prog op ta tb = .ok t) :
+    (value : ValueTy ta) (ok : methodBinaryTy prog op ta tb = .ok t) :
     binaryTy op ta tb = .ok t := by
   unfold methodBinaryTy at ok
   split at ok
   · contradiction
-  · rcases scalar with rfl | rfl <;> exact ok
+  · rcases value with rfl | rfl | rfl <;> exact ok
 
 /-- After both scalar operands have been accepted at the same mark, success
 of the final binary check derives the ordinary binary typing rule. -/
 theorem scalarCheckedBinary {prog : Program} {s : Check.State} {op : BinOp} {a b : Expr} {ta tb : Ty}
-    (ha : scalarExpr a = true) (hb : scalarExpr b = true)
-    (va : CheckReads (checkExprAs prog true a) s (ScalarTypedAs (Strict s) s.vars a))
-    (vb : CheckReads (checkExprAs prog true b) s (ScalarTypedAs (Strict s) s.vars b))
-    (da : ScalarTypedAs (Strict s) s.vars a ta) (db : ScalarTypedAs (Strict s) s.vars b tb) :
+    (fragment : ScalarFunctions prog) (ha : scalarExpr a = true) (hb : scalarExpr b = true)
+    (va : CheckReads (checkExprAs prog true a) s (ScalarTypedAs prog (Strict s) s.vars a))
+    (vb : CheckReads (checkExprAs prog true b) s (ScalarTypedAs prog (Strict s) s.vars b))
+    (da : ScalarTypedAs prog (Strict s) s.vars a ta) (db : ScalarTypedAs prog (Strict s) s.vars b tb) :
     CheckReads (checkedBinaryTy prog op a b ta tb s.changes.length s.changes.length) s
-      (ScalarTypedAs (Strict s) s.vars (.binary op a b)) := by
+      (ScalarTypedAs prog (Strict s) s.vars (.binary op a b)) := by
   have result : CheckReads (Check.lift (methodBinaryTy prog op ta tb)) s
-      (ScalarTypedAs (Strict s) s.vars (.binary op a b)) :=
-    (CheckReads.lift s _).weaken fun _ ok => .binary da db (binaryTyOfMethod da.scalar ok)
+      (ScalarTypedAs prog (Strict s) s.vars (.binary op a b)) :=
+    (CheckReads.lift s _).weaken fun _ ok => .binary da db (binaryTyOfMethod da.valueTy ok)
   unfold checkedBinaryTy
   rw [scalarBoolTest hb]
   dsimp only
@@ -166,7 +172,7 @@ theorem scalarCheckedBinary {prog : Program} {s : Check.State} {op : BinOp} {a b
       | exact result
       | exact CheckReads.bind (CheckReads.rejectFolded _) (fun _ _ => result)
       | split
-  · apply CheckReads.bind (recheckBoth ha hb va vb)
+  · apply CheckReads.bind (recheckBoth fragment ha hb va vb)
     intro _ _
     apply CheckReads.bind result
     intro t typed

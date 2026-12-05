@@ -32,7 +32,7 @@ theorem RunsScope.weaken {prog res before after target live body}
 /-- The selected branch ends in the concrete joined frame, given the
 assignment effects of both bodies. -/
 theorem scalarBranchEffects {prog res before left right c yes no f g}
-    (cond : ScalarTyped before c .bool)
+    (cond : ScalarTyped prog before c .bool)
     (yesRuns : RunsScope prog res before left true yes) (noRuns : RunsScope prog res before right true no)
     (yesWrites : ScalarChanges f before left) (noWrites : ScalarChanges g before right) :
     let result := left.zipWith (fun v w => {joinMay v w with uninit := joinUninit v.uninit w.uninit}) right
@@ -44,7 +44,7 @@ theorem scalarBranchEffects {prog res before left right c yes no f g}
 
 /-- When the first loop head equals the incoming variables, the body
 execution and its assignment effects suffice for every iteration. -/
-theorem scalarLoopOnce {prog res before after c body f} (cond : ScalarTyped before c .bool)
+theorem scalarLoopOnce {prog res before after c body f} (cond : ScalarTyped prog before c .bool)
     (run : RunsScope prog res before after true body) (effects : ScalarChanges f before after)
     (same : before.zipWith joinMay after = before) :
     RunsStmt prog res before before true (.whileLoop c body) := by
@@ -56,7 +56,7 @@ theorem scalarLoopOnce {prog res before after c body f} (cond : ScalarTyped befo
 its head. A terminating loop satisfies the checker's final may-join. -/
 theorem scalarLoopTwice {prog res before first second c body f}
     (initial : ScalarChanges f before first)
-    (cond : ScalarTyped (before.zipWith joinMay first) c .bool)
+    (cond : ScalarTyped prog (before.zipWith joinMay first) c .bool)
     (run : RunsScope prog res (before.zipWith joinMay first) second true body)
     (again : ScalarChanges f (before.zipWith joinMay first) second) :
     let result := (before.zipWith joinMay first).zipWith joinMay second
