@@ -23,13 +23,12 @@ namespace ScalarEval
 
 /-- An expression that is neither a place nor a call gives its value as
 its result and as its operand. -/
-theorem ofValue {prog : Program} {vars env e t} (value : ValueTy t)
+theorem ofValue {prog : Program} {vars env e t}
     (direct : ∀ n, evalResult prog (n + 1) env e = nested 1 (do pure (.value (← evalExpr prog n env e))) ∧
       evalOperand prog (n + 1) env e = nested 1 (do pure (Operand.ofResult (← evalResult prog n env e))))
     (run : ∀ fuel (m : Machine), SafeCalls prog fuel → ScalarFrame m.store vars env →
       Executes (evalExpr prog fuel env e) m (fun v store => ValueOf t v ∧ Extends m.store store)) :
     ScalarRuns prog vars env e t := by
-  obtain ⟨w, hw⟩ := valueInhabited value
   have result (fuel : Nat) (m : Machine) (calls : SafeCalls prog fuel)
       (frame : ScalarFrame m.store vars env) :
       Executes (evalResult prog fuel env e) m (fun r store => Returns t r ∧ Extends m.store store) := by
@@ -122,16 +121,15 @@ open ScalarEval
 /-- All the evaluation forms of a well-typed scalar expression preserve
 its type at any fuel and depth, when every function is safe to call with
 less fuel. Successful evaluation keeps every cell of the store, so the
-frame holds after it. All owned scalar slots can be kept live throughout
-this fragment. -/
+frame holds after it. -/
 theorem evalScalarTyped {prog : Program} {vars env e t} (typed : ScalarTyped prog vars e t) :
     ScalarRuns prog vars env e t := by
   induction typed with
   | int n =>
-    exact ofValue (.inl rfl) (fun _ => ⟨rfl, rfl⟩) fun fuel m _ _ =>
+    exact ofValue (fun _ => ⟨rfl, rfl⟩) fun fuel m _ _ =>
       Gives.exec ⟨_, (ScalarValue.int n).valueOf, fun _ => readInt ..⟩
   | bool b =>
-    exact ofValue (.inr (.inl rfl)) (fun _ => ⟨rfl, rfl⟩) fun fuel m _ _ =>
+    exact ofValue (fun _ => ⟨rfl, rfl⟩) fun fuel m _ _ =>
       Gives.exec ⟨_, (ScalarValue.bool b).valueOf, fun _ => readBool ..⟩
   | @var x v found scalar init =>
     intro fuel m calls frame
@@ -161,15 +159,14 @@ theorem evalScalarTyped {prog : Program} {vars env e t} (typed : ScalarTyped pro
     exact ScalarEvaluation.call callee calls
   | @unary op a ta t arg checked ih =>
     have scalar := unaryTy_scalar arg.valueTy checked
-    apply ofValue (e := .unary op a) (ScalarTypedAs.unary arg checked).valueTy (fun _ => ⟨rfl, rfl⟩)
+    apply ofValue (e := .unary op a) (fun _ => ⟨rfl, rfl⟩)
     intro fuel m calls frame
     cases fuel with
     | zero => exact Executes.out _ _
     | succ n => exact unaryStep ih scalar checked n m (calls.mono (Nat.le_succ n)) frame
   | @binary op a b ta tb t left right checked ihl ihr =>
     obtain ⟨sa, sb⟩ := binaryTy_scalar left.valueTy right.valueTy checked
-    apply ofValue (e := .binary op a b) (ScalarTypedAs.binary left right checked).valueTy
-      (fun _ => ⟨rfl, rfl⟩)
+    apply ofValue (e := .binary op a b) (fun _ => ⟨rfl, rfl⟩)
     intro fuel m calls frame
     cases fuel with
     | zero => exact Executes.out _ _

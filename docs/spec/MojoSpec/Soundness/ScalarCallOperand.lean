@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs (fingerprint := "16132774888572570083")
 :::
 
-In a program of scalar functions, a call with no arguments is valid wherever it appears: as a statement, as an operand of an operator, as the value of a declaration, an assignment or a `return`, as a printed value or as a condition. Validating it reads the state and changes nothing, and it is the same however the value is used.
+In a program of scalar functions, a call with no arguments may appear as a statement, as an operand of an operator, as the value of a declaration, an assignment or a `return`, as a printed value or as a condition. Wherever it appears, validating it reads the state and changes nothing, the same however the value is used, and a valid call has its function's result type. The position may still reject that type: a call that gives back `None` cannot be printed, nor initialize an `Int`.
 
 :::readable MojoGrimoire.Soundness.rejectCalledVar_unbound (fingerprint := "10312282231772938363")
 A variable of type `Int` or `Bool` cannot be called. In a frame of such variables, a valid call `f()` therefore names no variable `f`: a local of that name hides the function, and the call is invalid.

@@ -36,15 +36,15 @@ whose right operand might never run.
 :::
 
 :::readable MojoGrimoire.Soundness.printOps_scalar MojoGrimoire.Soundness.split_no_owned MojoGrimoire.Soundness.assign_scalar MojoGrimoire.Soundness.elabReturn_scalar MojoGrimoire.Soundness.elabStmt_scalar MojoGrimoire.Soundness.elabBlock_scalar (fingerprint := "571047400652087711")
-When the context owns no slots, the destruction pass preserves every scalar
-statement. It keeps print arguments in order, has nothing to destroy
+In a program of scalar functions, when the context owns no slots, the
+destruction pass preserves every scalar statement. It keeps print arguments in order, has nothing to destroy
 before an assignment, leaves a call with no arguments as it is, and keeps the value of a `return`: a variable moved out, or an operation that keeps no owned slot alive. The result extends to whole blocks as declarations
 change which variables the remaining statements can see.
 :::
 
 :::readable MojoGrimoire.Soundness.elabFun_scalar MojoGrimoire.Soundness.elabProgram_scalar (fingerprint := "1053095924407281632")
-A parameterless function with a scalar body whose declarations contribute
-no destructor-owned slots makes explicit to exactly itself, whatever its
+In a program of scalar functions, a parameterless function with a scalar
+body whose declarations contribute no destructor-owned slots makes explicit to exactly itself, whatever its
 name and result. A program of such functions makes explicit to exactly its original
 program. This conclusion covers every declaration order. The slot condition matters for hand-built core terms
 because Mojo's reserved temporary names can designate owned slots

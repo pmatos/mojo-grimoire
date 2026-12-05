@@ -208,7 +208,8 @@ theorem elabReturn_scalar (ctx : Ctx) (noStructs : ctx.prog.structs = []) (owned
     contradiction
 
 mutual
-/-- Elaboration preserves a scalar statement in a context with no owned slots. -/
+/-- In a program of scalar functions, elaboration preserves a scalar
+statement in a context with no owned slots. -/
 theorem elabStmt_scalar (ctx : Ctx) (fragment : ScalarFunctions ctx.prog) (owned : ctx.owned = [])
     (s : Stmt) (after : List Place) (h : scalarStmt s = true) : elabStmt ctx s after = [s] := by
   match s with
@@ -238,8 +239,8 @@ theorem elabStmt_scalar (ctx : Ctx) (fragment : ScalarFunctions ctx.prog) (owned
   | .refDecl .. | .discard _ | .drop _ | .dropIfPresent _ => contradiction
 termination_by structural s
 
-/-- Elaboration keeps the syntax of every scalar statement in a block with no
-owned slots, even as the declarations change the environment of the suffix. -/
+/-- In a program of scalar functions, elaboration keeps the syntax of every
+scalar statement in a block with no owned slots, even as the declarations change the environment of the suffix. -/
 theorem elabBlock_scalar (ctx : Ctx) (fragment : ScalarFunctions ctx.prog) (owned : ctx.owned = [])
     (body : List Stmt) (after : List Place) (h : scalarBlock body = true) :
     (elabBlockLive ctx body after).2 = body := by
@@ -253,8 +254,8 @@ theorem elabBlock_scalar (ctx : Ctx) (fragment : ScalarFunctions ctx.prog) (owne
 termination_by structural body
 end
 
-/-- A parameterless function with a scalar body and no destructor-owned slots
-elaborates to itself, whatever its name, result and origin. Scalar locals
+/-- In a program of scalar functions, a parameterless function with a scalar
+body and no destructor-owned slots elaborates to itself, whatever its name, result and origin. Scalar locals
 parsed from source satisfy the slot condition; names beginning with a
 percent sign are reserved for the elaborator's hidden temporaries. -/
 theorem elabFun_scalar (prog : Program) (fragment : ScalarFunctions prog) (fd : FunDecl)

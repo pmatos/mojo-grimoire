@@ -97,17 +97,4 @@ theorem ScalarTypedAs.valueTy {prog strict vars e t} (h : ScalarTypedAs prog str
     obtain ⟨sa, sb⟩ := binaryTy_scalar ha hb checked
     rcases binaryTy_result sa sb checked with h | h <;> simp [ValueTy, h]
 
-/-- A value type has a value. -/
-theorem valueInhabited {t : Ty} (value : ValueTy t) : ∃ w, ValueOf t w := by
-  rcases value with rfl | rfl | rfl
-  · exact ⟨_, .inr (.int 0)⟩
-  · exact ⟨_, .inr (.bool false)⟩
-  · exact ⟨_, .inl ⟨rfl, rfl⟩⟩
-
-/-- A scalar type has a complete value. -/
-theorem scalarInhabited {t : Ty} (scalar : t = .int ∨ t = .bool) : ∃ w, ScalarValue t w := by
-  rcases scalar with rfl | rfl
-  · exact ⟨_, .int 0⟩
-  · exact ⟨_, .bool false⟩
-
 end MojoGrimoire.Soundness

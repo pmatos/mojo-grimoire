@@ -83,20 +83,26 @@ evaluation is an `Executes` fact, not a read-only one
 well-typed expression gives a value of its type and extends the store:
 it keeps every cell it starts from and may only add new ones (`Extends`,
 `evalScalarTyped`). The
-operands of an operator run left to right, each call with its effects,
-before the operator loads them; the left operand, located first, still
-holds its value in the store that the right one leaves
-(`OperandAt.extend`, `ScalarFrame.extend`). A short-circuit operator runs
-its right operand only when the left one does not decide the result.
-`print` evaluates every argument before it writes any. A call's result
+proofs follow the interpreter's order. The operands of an operator run
+left to right, each call with its effects, before the operator loads
+them; the left operand, located first, still holds its value in the
+store that the right one leaves (`OperandAt.extend`,
+`ScalarFrame.extend`). A short-circuit operator runs its right operand
+only when the left one does not decide the result, and `print` evaluates
+every argument before it writes any. The theorems state what each step
+gives, not the order itself; the outputs in
+`MojoGrimoireTest/Soundness/CallOperands.lean` pin the order against the
+compiler. A call's result
 has the callee's declared result type (`evalResult_call`), and the
 frame of the caller survives every call.
 
 The typing gives a call the callee's result type (`ScalarTypedAs.call`),
 which may be `None` (`ValueTy`). Where an `Int` or a `Bool` is required,
 the check rejects `None`: as an operand, an initializer, an assigned
-value, a condition or a printed value (`notPrintable`). Only `return`
-accepts it, in a function returning `None`, as the compiler does.
+value, a condition or a printed value (`notPrintable`,
+`checkedScalarPrintArg`). Of the positions that use a value, only
+`return` accepts it, in a function returning `None`, as the compiler
+does; a call statement discards it.
 
 ## Returns
 

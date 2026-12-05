@@ -21,5 +21,5 @@ The truth value of the left operand determines which operand the operation retur
 :::
 
 :::readable MojoGrimoire.Soundness.evalLogicScalar (fingerprint := "13395247125842277327")
-At any fuel and stack depth, when every function is safe to call with less fuel, successful evaluation of a scalar conjunction or disjunction keeps every cell of the store and returns a scalar of the operand type. Its right operand runs only when the left one does not decide the result.
+At any fuel and stack depth, when every function is safe to call with less fuel, successful evaluation of a scalar conjunction or disjunction keeps every cell of the store and returns a scalar of the operand type.
 :::

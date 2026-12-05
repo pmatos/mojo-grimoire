@@ -75,7 +75,7 @@ theorem checkedPrintStmt {prog sig res s s' args} (mode : ScalarMode s)
   subst s'
   refine .ofScope locals rfl (fun strict => RunsStmt.print fun e mem => ?_)
     (ScalarChanges.unchanged _) rfl rfl rfl
-  obtain ⟨t, h⟩ := typed e mem
+  obtain ⟨t, h, -⟩ := typed e mem
   exact ⟨t, h.strict strict⟩
 
 /-- A pass leaves the checker and interpreter frames unchanged. -/

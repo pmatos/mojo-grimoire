@@ -37,15 +37,18 @@ theorem checkedScalarPrintArg {prog : Program} {s : Check.State} {e : Expr}
     (mode : ScalarMode s) (fragment : ScalarFunctions prog) (noTemps : s.vars.any (isTempName ·.name) = false)
     (locals : ∀ v ∈ s.vars, v.access = .owned ∧ (v.ty = .int ∨ v.ty = .bool))
     (scalar : scalarExpr e = true) :
-    CheckReads (checkPrintArg prog e) s (fun _ => ∃ t, ScalarTypedAs prog (Strict s) s.vars e t) := by
+    CheckReads (checkPrintArg prog e) s
+      (fun _ => ∃ t, ScalarTypedAs prog (Strict s) s.vars e t ∧ (t = .int ∨ t = .bool)) := by
   have check := checkedScalarExpr mode fragment noTemps locals scalar true
   have printResult {act : CheckM Ty} (read : CheckReads act s (ScalarTypedAs prog (Strict s) s.vars e)) :
       CheckReads (do let t ← act; unless printable t do throw (CheckError.notPrintable t)) s
-        (fun _ => ∃ t, ScalarTypedAs prog (Strict s) s.vars e t) := by
+        (fun _ => ∃ t, ScalarTypedAs prog (Strict s) s.vars e t ∧ (t = .int ∨ t = .bool)) := by
     apply CheckReads.bind read
     intro t typed
     split
-    · exact CheckReads.pure _ ⟨_, typed⟩
+    · rename_i shown
+      refine CheckReads.pure _ ⟨_, typed, ?_⟩
+      rcases typed.valueTy with h | h | h <;> subst h <;> simp_all [printable]
     · exact fail _
   cases e using scalarExpr.induct with
   | case1 | case2 | case4 | case5 | case6 =>

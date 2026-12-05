@@ -89,13 +89,14 @@ theorem checkedScalarPrint {prog : Program} {sig : FunDecl} {s : Check.State} {a
     (locals : ∀ v ∈ s.vars, v.access = .owned ∧ (v.ty = .int ∨ v.ty = .bool))
     (scalar : ∀ e ∈ args, scalarExpr e = true) :
     CheckReads (checkSimple prog sig (.print args)) s
-      (fun _ => ∀ e ∈ args, ∃ t, ScalarTypedAs prog (Strict s) s.vars e t) := by
+      (fun _ => ∀ e ∈ args, ∃ t, ScalarTypedAs prog (Strict s) s.vars e t ∧ (t = .int ∨ t = .bool)) := by
   unfold checkSimple
   dsimp only
   apply CheckReads.bind (rejectCalledVar_reads prog s "print" (typeArgs prog args))
   intro _ _
   let action (e : {e // e ∈ args}) : CheckM Nat := do checkPrintArg prog e.val; mark
-  let q := fun e : {e // e ∈ args} => ∃ t, ScalarTypedAs prog (Strict s) s.vars e.val t
+  let q := fun e : {e // e ∈ args} =>
+    ∃ t, ScalarTypedAs prog (Strict s) s.vars e.val t ∧ (t = .int ∨ t = .bool)
   have each (e : {e // e ∈ args}) (_ : e ∈ args.attach) :
       CheckReads (action e) s (fun n => n = s.changes.length ∧ q e) := by
     apply CheckReads.bind (checkedScalarPrintArg mode fragment ordinary locals (scalar e.val e.property))

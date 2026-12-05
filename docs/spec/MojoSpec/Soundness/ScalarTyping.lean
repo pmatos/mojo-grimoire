@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Scalar expression types" =>
 
-:::moduleDocs (fingerprint := "10689320033812419016")
+:::moduleDocs (fingerprint := "8509784525297215869")
 :::
 
 The scalar expression rules assign types to literals, variable references, calls with no arguments and applications of unary or binary operators.
@@ -24,6 +24,6 @@ Integer and Boolean literals have their respective types. A variable has the sca
 An operator applies only to `Int` and `Bool` operands, and gives an `Int` or a `Bool`.
 :::
 
-:::readable MojoGrimoire.Soundness.ScalarTypedAs.valueTy MojoGrimoire.Soundness.valueInhabited MojoGrimoire.Soundness.scalarInhabited (fingerprint := "14086956312945118037")
-Every typed scalar expression has type `Int`, `Bool` or `None`. Each of these types has at least one value, and each scalar type at least one fully initialized value.
+:::readable MojoGrimoire.Soundness.ScalarTypedAs.valueTy (fingerprint := "10387064448238900236")
+Every typed scalar expression has type `Int`, `Bool` or `None`.
 :::

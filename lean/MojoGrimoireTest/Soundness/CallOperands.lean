@@ -64,6 +64,9 @@ private def operands : String :=
   "def a() -> Int:\n    print(1)\n    return 1\n\ndef b() -> Int:\n    print(2)\n    return 2\n\n" ++
   "def main():\n    print(a() - b(), -a())\n"
 
+private def initialized : String :=
+  "def f() -> Int:\n    print(1)\n    return 4\n\ndef main():\n    var x: Int = f()\n    print(x)\n"
+
 private def assigned : String :=
   "def f() -> Int:\n    print(1)\n    return 4\n\ndef main():\n    var x: Int = 0\n    x = f()\n" ++
   "    print(x)\n"
@@ -95,6 +98,7 @@ private def unbounded : String :=
 #guard covered negated
 #guard covered operands
 #guard covered unbounded
+#guard covered initialized
 #guard covered assigned
 #guard covered returnedSum
 #guard covered bareCondition
@@ -109,6 +113,7 @@ private def unbounded : String :=
 #guard outcome returnsNone 1000 == some (.finished ["7"])
 #guard outcome negated 1000 == some (.finished ["True"])
 #guard outcome operands 1000 == some (.finished ["1", "2", "1", "-1 -1"])
+#guard outcome initialized 1000 == some (.finished ["1", "4"])
 #guard outcome assigned 1000 == some (.finished ["1", "4"])
 #guard outcome returnedSum 1000 == some (.finished ["5"])
 #guard outcome bareCondition 1000 == some (.finished ["1", "2"])
