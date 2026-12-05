@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "References: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14895033523190110604")
+:::moduleDocs (fingerprint := "5502508146206498213")
 :::
 
 The checking of references: what a `ref` binding or a returned reference may
@@ -35,7 +35,7 @@ list an origin of their own. A `read` parameter of type `Int` or `Bool` has
 no memory origin, so an origin may not name one, which validation reports
 when no other declaration's resolution may fail first.
 
-:::readable MojoGrimoire.Check.refTarget (pin := MojoGrimoire.Check.structMisfit) (fingerprint := "8682664638302362002")
+:::readable MojoGrimoire.Check.refTarget MojoGrimoire.Check.refCall MojoGrimoire.Check.refLocated (pin := MojoGrimoire.Check.structMisfit) (fingerprint := "2250486886460873952")
 *Rule: what a reference names.* $`\mathsf{ref}~x = e` needs $`e` to be a
 place, which must be initialized, or a call or a method call whose
 signature returns a reference. A place gives a reference to itself, or
@@ -57,6 +57,9 @@ misfit. An `and`, `or` or
 `not` is no call, so a `ref` binding of one whose operand's `__bool__`
 has the wrong number of operands is still `notAReference`, where Mojo
 reports the count first.
+A call with destructions around it, at any depth, names what the call
+names, and its destructions are checked with it; a place with
+destructions around it names nothing.
 Any other expression, a struct's construction included, is rejected.
 A place through the element of an $`\mathsf{Int}` has no memory origin,
 and is $`\mathsf{escapingReference}`, in a binding or a return alike,
@@ -64,7 +67,7 @@ once the place is typed, and in a return once its type is compared with
 the result type, before any later error.
 :::
 
-:::readable MojoGrimoire.Check.refSubscripts (fingerprint := "3776101953588429585")
+:::readable MojoGrimoire.Check.refSubscripts (fingerprint := "12600636633277814195")
 *Rule: references that a subscript changes.* A reference bound with
 `ref` is subscripted as one that may change when it may be changed, as
 the rule above finds, with each `ref` parameter taken as one that may
@@ -84,7 +87,7 @@ one, or anything under one, is $`\mathsf{escapingReference}`; an element
 of an array, at any depth, stays within the array's origin.
 :::
 
-:::readable MojoGrimoire.Check.checkOrigin (fingerprint := "1498165301195464359")
+:::readable MojoGrimoire.Check.checkOrigin (fingerprint := "12797514180031292170")
 *Rule: declared origins.* A function that returns a reference has a result,
 and its origin names only parameters passed as locations: `read`, `mut`
 or `ref`. A `var` parameter dies with the call, so a reference into it
