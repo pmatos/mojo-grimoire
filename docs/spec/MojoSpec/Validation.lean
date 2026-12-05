@@ -71,6 +71,7 @@ import MojoSpec.Check.ElaborationTypeLocs
 import MojoSpec.Check.ElaborationTypePreCall
 import MojoSpec.Check.ElaborationTypeBinary
 import MojoSpec.Check.ElaborationTypeElem
+import MojoSpec.Check.ElaborationTypeRef
 import MojoSpec.Check.ElaborationSwapBase
 import MojoSpec.Check.ElaborationSwapCalls
 import MojoSpec.Check.ElaborationSwapOps
@@ -240,6 +241,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.ElaborationTypeBinary "Destructions around binary operations" MojoSpec.Check.ElaborationTypeBinary (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ElaborationTypeElem "Places through an element of an Int" MojoSpec.Check.ElaborationTypeElem (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationTypeRef "References to calls with destructions" MojoSpec.Check.ElaborationTypeRef (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ElaborationSwapBase "Locating operands under the explicit form" MojoSpec.Check.ElaborationSwapBase (level := 1)}
 
