@@ -254,7 +254,7 @@ def passExprArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (e : 
     throw (fit.misfit (CheckError.typeMismatch prm.ty .str))
   if prm.conv == .out || prm.conv == .deinit then
     throw (CheckError.invalidConvention callee)
-  match ← if passedByValue prm then pure none else locOf prog e with
+  match ← if passedByValue prog prm then pure none else locOf prog e with
   | some (os, mq) =>
     expectArg fit prm.ty (← check true)
     if prm.conv == .mutable && !mq then

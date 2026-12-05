@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Constructs outside the subset: readable blocks" =>
 
-:::moduleDocs (fingerprint := "12763515758661642542")
+:::moduleDocs (fingerprint := "4857274779240278943")
 :::
 
 The constructs outside the subset of Mojo that this specification covers.
@@ -127,7 +127,7 @@ call of it. A $`\mathsf{break}` or $`\mathsf{continue}`
 statement is outside the subset wherever it stands.
 :::
 
-:::readable MojoGrimoire.Parse.overloadKind MojoGrimoire.Parse.Declared.ty MojoGrimoire.Parse.Declared.signature MojoGrimoire.Parse.Declared.sameName MojoGrimoire.Parse.Declared.selfValid MojoGrimoire.Parse.Declared.valid MojoGrimoire.Parse.Declared.fieldwiseOf MojoGrimoire.Parse.Declared.repeatsFieldwise MojoGrimoire.Parse.overloads MojoGrimoire.Parse.overloadOutside (fingerprint := "6291806596492517106")
+:::readable MojoGrimoire.Parse.overloadKind MojoGrimoire.Parse.Declared.ty MojoGrimoire.Parse.Declared.signature MojoGrimoire.Parse.Declared.sameName MojoGrimoire.Parse.Declared.selfValid MojoGrimoire.Parse.Declared.valid MojoGrimoire.Parse.Declared.fieldwiseOf MojoGrimoire.Parse.Declared.repeatsFieldwise MojoGrimoire.Parse.overloads MojoGrimoire.Parse.overloadOutside (fingerprint := "1949046506950214927")
 *Definition: overloads.* Two declarations of one name, two free
 functions or two methods of one struct, match when their parameters but
 the `out` ones match in order, in type, with `Self` as the struct, and in

@@ -13,14 +13,14 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The program's tables: readable blocks" =>
 
-:::moduleDocs (fingerprint := "2748366111034608850")
+:::moduleDocs (fingerprint := "13496502204018459290")
 :::
 
 What validation looks up in a program: its structs and functions, the
 fields and methods of a struct, the signature of each call and method call,
 and how the values of a type are copied and destroyed. Inference, validation and the destruction of values all read the signatures of calls here.
 
-:::readable MojoGrimoire.Check.findStruct MojoGrimoire.Check.findFun MojoGrimoire.Check.fieldTy MojoGrimoire.Check.findMethod MojoGrimoire.Check.declaresDestructor MojoGrimoire.Check.fieldOf MojoGrimoire.Check.fieldNames (fingerprint := "875885721924815740")
+:::readable MojoGrimoire.Check.findStruct MojoGrimoire.Check.findFun MojoGrimoire.Check.fieldTy MojoGrimoire.Check.findMethod MojoGrimoire.Check.declaresDestructor MojoGrimoire.Check.fieldOf MojoGrimoire.Check.fieldNames (fingerprint := "18310290063003475534")
 *Definition: lookups.* Validation finds a struct or a function of the
 program by its name, the first one declared with that name, and a field or
 method of a struct by its name. A struct declares a destructor if it has
@@ -101,7 +101,7 @@ Inference, validation and the destruction of values all read the signatures of c
 here.
 :::
 
-:::readable MojoGrimoire.Check.crashFieldTy MojoGrimoire.Check.repeatsFieldwise MojoGrimoire.Check.repeatedFieldwise (fingerprint := "7544306807885131531")
+:::readable MojoGrimoire.Check.crashFieldTy MojoGrimoire.Check.repeatsFieldwise MojoGrimoire.Check.repeatedFieldwise (fingerprint := "12037886057220686225")
 *Definition: a repeat of the fieldwise initializer.* An initializer of a
 `@fieldwise_init` struct $`S` repeats the one that Mojo
 synthesizes when it takes $`\mathsf{out}~\mathsf{self}` of type $`S`,
@@ -193,7 +193,7 @@ through a list when some list wraps it, under any number of arrays and
 lists.
 :::
 
-:::readable MojoGrimoire.Check.successors MojoGrimoire.Check.reach (fingerprint := "7918048337687715206")
+:::readable MojoGrimoire.Check.successors MojoGrimoire.Check.reach (fingerprint := "16087595881105484799")
 *Definition: reachable structs.* A field leads to the struct of its
 element type. The successors of a struct, through the fields whose type
 satisfies a predicate, are the structs that those fields lead to. The
@@ -204,7 +204,7 @@ that, the search gives nothing, rather than the structs it has reached so
 far.
 :::
 
-:::readable MojoGrimoire.Check.rejectedCycle (pin := MojoGrimoire.Check.elemBase) (pin := MojoGrimoire.Check.throughList) (pin := MojoGrimoire.Check.successors) (pin := MojoGrimoire.Check.reach) (fingerprint := "18012464000051533909")
+:::readable MojoGrimoire.Check.rejectedCycle (pin := MojoGrimoire.Check.elemBase) (pin := MojoGrimoire.Check.throughList) (pin := MojoGrimoire.Check.successors) (pin := MojoGrimoire.Check.reach) (fingerprint := "904218914950695413")
 *Definition: rejected cycles.* A field leads to the struct of its element
 type, through a list when some list wraps it. A cycle of fields none of
 which is through a list is rejected: a struct that holds itself, directly
@@ -220,10 +220,14 @@ structs. A search that runs out of steps rejects the field, so the check
 never accepts a field it has not searched to the end.
 :::
 
-:::readable MojoGrimoire.Check.passedByValue (fingerprint := "8359022073465340314")
-*Definition: places passed by value.* A place passed to a `var`
-parameter, or an $`\mathsf{Int}` or a $`\mathsf{Bool}` passed to a
-`read` one, is passed by value. Any other place is passed by reference.
+:::readable MojoGrimoire.Check.byValueIn MojoGrimoire.Check.passedByValue (fingerprint := "12253138365674073150")
+*Definition: places passed by value.* A value of type $`t` is used by
+value when $`t` is $`\mathsf{Int}`, $`\mathsf{Bool}` or
+$`\mathsf{None}`, or a struct that declares `TrivialRegisterPassable`
+(`byValueIn`): Mojo copies it where it would otherwise use its location,
+and does not move it with $`p\,\hat{}`. A place passed to a `var`
+parameter, or a value used by value passed to a `read` one, is passed by
+value. Any other place is passed by reference.
 :::
 
 :::readable MojoGrimoire.Check.consumedReceiver (fingerprint := "13953732742011056348")

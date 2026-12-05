@@ -48,7 +48,9 @@ body of its optional `__deinit__(deinit self)`, its other methods, and the
 `__init__`s it declares before the last, `replacedInits`. The model calls
 none of those: two initializers are overloads, outside the subset (#417),
 or a pair the compiler rejects (#419). Only the check that an initializer
-repeats the one that `@fieldwise_init` synthesizes reads them (#449). -/
+repeats the one that `@fieldwise_init` synthesizes reads them (#449).
+`registerPassable` holds when it declares `TrivialRegisterPassable`: Mojo
+then uses its values by value, as it does an `Int`'s (#217). -/
 structure StructDecl where
   name : Name
   fields : List (Name × Ty)
@@ -58,6 +60,7 @@ structure StructDecl where
   deinit : Option (List Stmt)
   methods : List FunDecl
   replacedInits : List FunDecl := []
+  registerPassable : Bool := false
   deriving BEq
 
 /-- A member of a struct, where its declaration stands in the source: its

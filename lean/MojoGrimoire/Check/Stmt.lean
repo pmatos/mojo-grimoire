@@ -107,7 +107,7 @@ generic result, such as the element that a list method gives, always is.
 `List[u](e)` builds its result in place too, and passes `e` by `ref`
 (#103). -/
 def checkConstructed (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
-  let builds (sig : Signature) := sig.origin.isNone && (sig.generic || !sig.result.byValue)
+  let builds (sig : Signature) := sig.origin.isNone && (sig.generic || !byValueIn prog sig.result)
   let changed ← match e with
     | .call f args => match callSig prog f with
       | .ok sig => if builds sig then changedArgs prog sig.params args else pure []

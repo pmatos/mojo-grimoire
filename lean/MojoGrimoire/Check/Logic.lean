@@ -45,7 +45,7 @@ def passLeft (prog : Program) (self : Param) (callee : Name) (a : Expr) (t : Ty)
     set before
     if self.conv == .out || self.conv == .deinit then
       throw (CheckError.invalidConvention callee)
-    match ← if passedByValue self then pure none else locOf prog e with
+    match ← if passedByValue prog self then pure none else locOf prog e with
     | some (os, mq) =>
       expectArg .call self.ty t
       if self.conv == .mutable && !mq then
