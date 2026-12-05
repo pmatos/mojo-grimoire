@@ -35,8 +35,8 @@ theorem reserved (q : Place) (owned : List Place) (direct : List (List Place × 
 def places (xs : List Name) : List Expr := xs.map fun x => .place (.var x)
 
 theorem direct_inputs (ctx : Ctx) (ps : List Param) (xs : List Name) (prm : Param) (x : Name)
-    (part : (prm,x) ∈ ps.zip xs) (byRef : passedByValue prm = false) (normal : ctx.sl.of (.var x) = [.var x]) :
-    ([Place.var x],false) ∈ directArgs ctx (places xs) (ps.map passedByValue) := by
+    (part : (prm,x) ∈ ps.zip xs) (byRef : passedByValue ctx.prog prm = false) (normal : ctx.sl.of (.var x) = [.var x]) :
+    ([Place.var x],false) ∈ directArgs ctx (places xs) (ps.map (passedByValue ctx.prog)) := by
   induction ps generalizing xs with
   | nil => simp at part
   | cons h hs ih =>
@@ -134,15 +134,15 @@ theorem selected_root (ctx : Ctx) (xs : List Name) (modes : List Bool) (after : 
 
 theorem retained_arguments (ctx : Ctx) (params : List Param) (args : List Name) (after : List Place) (mid : State)
     (normal : ∀ x ∈ args, ctx.sl.of (.var x) = [.var x])
-    (visibleArg : ∀ prm x, (prm,x) ∈ params.zip args → passedByValue prm = false → prm.conv ≠ .out → wholeBinding x mid) :
-    Borrowed params (places args) (opDrops ctx.owned (directArgs ctx (places args) (params.map passedByValue)) after).1 mid := by
+    (visibleArg : ∀ prm x, (prm,x) ∈ params.zip args → passedByValue ctx.prog prm = false → prm.conv ≠ .out → wholeBinding x mid) :
+    Borrowed ctx.prog params (places args) (opDrops ctx.owned (directArgs ctx (places args) (params.map (passedByValue ctx.prog))) after).1 mid := by
   intro prm arg paired used
   have mapped : params.zip (places args) = (params.zip args).map (fun d => (d.1,Expr.place (.var d.2))) := by
     simp [places,List.zip_map_right,Prod.map]
   rw [mapped] at paired
   obtain ⟨⟨p,x⟩,seen,eq⟩ := List.mem_map.mp paired
   cases eq
-  have holds : passedByValue p = false ∧ p.conv ≠ .out := by simpa [retainedAtEntry] using used
+  have holds : passedByValue ctx.prog p = false ∧ p.conv ≠ .out := by simpa [retainedAtEntry] using used
   have has : x ∈ args := List.of_mem_zip seen |>.2
   have direct := direct_inputs ctx params args p x seen holds.1 (normal x has)
   exact ⟨x,Or.inl rfl,visibleArg p x seen holds.1 holds.2,reserved _ _ _ _ _ direct List.mem_cons_self⟩

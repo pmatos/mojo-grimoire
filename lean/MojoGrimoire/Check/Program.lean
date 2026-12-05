@@ -137,7 +137,7 @@ def checkBody (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage) (
     (folds : Bool := false) (owner : Option (Option Name) := none) :
     Except CheckError BodyResult := do
   checkSignature prog fd
-  checkOrigin fd (Thunk.mk fun _ => owner.any fun s => resolvesBefore prog (s, fd.name))
+  checkOrigin prog fd (Thunk.mk fun _ => owner.any fun s => resolvesBefore prog (s, fd.name))
   let start : State :=
     { vars := fd.params.reverse.map paramState, live := true, stale := [], changes := [], phase,
       stage, strictIndices := strict, folds }

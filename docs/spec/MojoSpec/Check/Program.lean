@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Programs: readable blocks" =>
 
-:::moduleDocs (fingerprint := "9620805079177117047")
+:::moduleDocs (fingerprint := "10613827204669368365")
 :::
 
 The checking of whole programs: their declarations, and the body of every
@@ -46,12 +46,12 @@ repeats. Only the `self` of `__init__` may be `out`, and only the
 `self` of `__deinit__` `deinit`.
 :::
 
-:::readable MojoGrimoire.Check.BodyResult MojoGrimoire.Check.checkSignature MojoGrimoire.Check.checkBody (fingerprint := "4164140981289952487")
+:::readable MojoGrimoire.Check.BodyResult MojoGrimoire.Check.checkSignature MojoGrimoire.Check.checkBody (fingerprint := "10616538179900552133")
 *Rule: function bodies.* The signature: the parameters have distinct names
 and declarable types, and the result type is declarable or $`\mathsf{None}`; a type in
 which a variable hides a name is `valueAsType`, in that order. An origin
 names parameters passed as locations, and needs a result; it names no
-`read` parameter of type $`\mathsf{Int}` or $`\mathsf{Bool}` when no
+`read` parameter of a type used by value (`byValueIn`) when no
 declaration that Mojo resolves first may fail (`resolvesBefore`). The body is
 checked from the parameters' states on entry, with no reference
 invalidated and no change recorded, and with the test of an
@@ -74,7 +74,7 @@ first (`resolvedBefore`) has an error in its parameters, its conventions
 or its result, or an origin that names no parameter or a `mut` or `var`
 $`\mathsf{Int}`, $`\mathsf{Bool}` or $`\mathsf{None}`, and no such struct
 an error in its fields. So an origin
-that names a `read` $`\mathsf{Int}` or $`\mathsf{Bool}`, which Mojo finds as it resolves that function, is
+that names a `read` parameter of a type used by value (`byValueIn`), which Mojo finds as it resolves that function, is
 $`\mathsf{escapingReference}` only then; otherwise the other error is
 reported, as before. Nor is it so when one of those structs
 declares no destructor and has a field of arrays on a rejected cycle,

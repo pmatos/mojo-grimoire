@@ -80,7 +80,7 @@ theorem scalarIntArgument {prog : Program} {s : Check.State} {b : Expr}
   | case1 | case2 | case4 | case5 | case6 =>
     apply takeValue
     rw [checkArg] <;> try (solve | simp)
-    simp only [passExprArg, passedByValue, Ty.byValue, pure_bind, scalarExprModes fragment.1 scalar]
+    simp only [passExprArg, passedByValue, byValueIn, Ty.byValue, pure_bind, scalarExprModes fragment.1 scalar]
     rfl
   | case3 x =>
     have read := value true

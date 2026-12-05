@@ -100,7 +100,7 @@ theorem ok_bind {ε α β : Type} (a : α) (f : α → Except ε β) : (Except.o
 the locations `R` that an in-place release ended. -/
 theorem quiet_borrows (p : Program) (params : List Param) (args : List Expr) (R : List Place) (s : State)
     (quiet : Silent s)
-    (each : ∀ prm arg, (prm,arg) ∈ params.zip args → retainedAtEntry prm arg = true → Borrows p s R arg) :
+    (each : ∀ prm arg, (prm,arg) ∈ params.zip args → retainedAtEntry p prm arg = true → Borrows p s R arg) :
     (readBorrowingArgs p params args R).run s = .ok ((),s) := by
   induction params generalizing args with
   | nil => simp [readBorrowingArgs]; rfl
@@ -113,8 +113,8 @@ theorem quiet_borrows (p : Program) (params : List Param) (args : List Expr) (R 
       conv =>
         lhs
         pattern (ite _ _ _)
-        change (ite (retainedAtEntry prm a = true) _ _)
-      by_cases uses : retainedAtEntry prm a = true
+        change (ite (retainedAtEntry p prm a = true) _ _)
+      by_cases uses : retainedAtEntry p prm a = true
       · have h := each prm a List.mem_cons_self uses
         simp only [ite_eq_left uses,bind_assoc,StateT.run_bind,borrow_read p s R quiet a h]
         cases hR : R.isEmpty
@@ -235,7 +235,7 @@ theorem pre_call (p : Program) (s : State) (f : Name) (args : List Expr) (pre : 
     (quiet : Silent s) (phase : s.phase ≠ .inst) (planned : Schedule p s target pre)
     (aimed : ∀ t, target = some t → ∃ v, visible (splitPlace t).1 s = some v)
     (borrows : ∀ sig, callSig p f = .ok sig → ∀ prm arg, (prm,arg) ∈ sig.params.zip args →
-      retainedAtEntry prm arg = true → Borrows p s (Replaced s target pre) arg) :
+      retainedAtEntry p prm arg = true → Borrows p s (Replaced s target pre) arg) :
     ∃ out, Same s out ∧ (checkPreCall p (.call f args) pre target).run s = .ok ((),out) := by
   cases pre with
   | nil => exact ⟨s,Same.refl s,by simp [checkPreCall]; rfl⟩
@@ -263,7 +263,7 @@ theorem pre_method (p : Program) (s : State) (q : Place) (m : Name) (args : List
     (aimed : ∀ t, target = some t → ∃ v, visible (splitPlace t).1 s = some v)
     (receiver : (placeTy p q).run s = .ok (ty,s))
     (borrows : ∀ sig, methodSig p ty m args.length = .ok sig → ∀ prm arg, (prm,arg) ∈ sig.allParams.zip (.place q :: args) →
-      retainedAtEntry prm arg = true → Borrows p s (Replaced s target pre) arg) :
+      retainedAtEntry p prm arg = true → Borrows p s (Replaced s target pre) arg) :
     ∃ out, Same s out ∧ (checkPreCall p (.method q m args) pre target).run s = .ok ((),out) := by
   cases pre with
   | nil => exact ⟨s,Same.refl s,by simp [checkPreCall]; rfl⟩

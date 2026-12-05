@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "References: readable blocks" =>
 
-:::moduleDocs (fingerprint := "12256677617143959448")
+:::moduleDocs (fingerprint := "6061376999976539634")
 :::
 
 The checking of references: what a `ref` binding or a returned reference may
@@ -84,12 +84,13 @@ one, or anything under one, is $`\mathsf{escapingReference}`; an element
 of an array, at any depth, stays within the array's origin.
 :::
 
-:::readable MojoGrimoire.Check.checkOrigin (fingerprint := "14821878178045850117")
+:::readable MojoGrimoire.Check.checkOrigin (fingerprint := "1498165301195464359")
 *Rule: declared origins.* A function that returns a reference has a result,
 and its origin names only parameters passed as locations: `read`, `mut`
 or `ref`. A `var` parameter dies with the call, so a reference into it
-would outlive its value. A `read` parameter of type $`\mathsf{Int}` or
-$`\mathsf{Bool}` is passed by value and has no memory origin, which is
+would outlive its value. A `read` parameter of a type used by value
+(`byValueIn`), such as $`\mathsf{Int}` or a `TrivialRegisterPassable`
+struct, is passed by value and has no memory origin, which is
 $`\mathsf{escapingReference}`, when what Mojo resolves first
 resolves cleanly (`resolvesBefore`). Only reaching a read-by-value parameter
 in the origin forces that resolution check. Mojo finds it as it resolves the origin's

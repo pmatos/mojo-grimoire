@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The test of a struct operand: readable blocks" =>
 
-:::moduleDocs (fingerprint := "4553325003137333824")
+:::moduleDocs (fingerprint := "511631628676621748")
 :::
 
 The test of a struct operand of `and` and `or`. Mojo tests
@@ -28,7 +28,7 @@ argument (`MojoGrimoire.Check.checkArg`), without being checked again
 (`passLeft`). The left operand's test comes before the right operand is
 checked, as Mojo converts the left operand first (`leftTest`).
 
-:::readable MojoGrimoire.Check.passLeft MojoGrimoire.Check.testOperand (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit) (fingerprint := "17854153678316102254")
+:::readable MojoGrimoire.Check.passLeft MojoGrimoire.Check.testOperand (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit) (fingerprint := "5526590003089420370")
 *Rule: the test of a struct operand.* A struct operand of `and` or `or`
 is tested with its struct's `__bool__`, which takes only `self`, as the
 declaration's check requires. What it returns must be a

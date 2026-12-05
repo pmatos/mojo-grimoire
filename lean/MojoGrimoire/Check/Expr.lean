@@ -321,7 +321,7 @@ def typePlace (prog : Program) : Place → CheckM Unit
     let _ ← placeTy prog (.index p i)
   | .transferred p => do
     typePlace prog p
-    unless (← placeTy prog p).byValue do
+    unless byValueIn prog (← placeTy prog p) do
       if ← noOwnOrigin p then throw (CheckError.transferFromElement p)
       unless (← lookup (splitPlace p).1).access.canChange do
         throw (CheckError.transferFromBorrowed p)
