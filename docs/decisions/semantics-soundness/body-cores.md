@@ -10,8 +10,9 @@ folded-condition pass (`checkFolded`) runs the bare body check with `folds`
 set and no owner. The strict index pass reruns the type and flow passes with
 `strictIndices` set (#38, step 7).
 
-On every lowered body the signature check and the start state are the same
-on the two programs (`signature_lowered`). The origin check is the same given
+On every lowered body the signature check is the same on the two programs
+(`signature_lowered`), and so is the start state, since `initial` reads only
+the parameters, which lowering keeps (`SameSig`). The origin check is the same given
 the same answer about resolution (`origin_lowered`), and it keeps accepting
 when that answer is true less often (`origin_weaker`). So a body check
 carries its acceptance whenever its core does (`CoreKeeps`, `body_keeps`),
@@ -59,5 +60,9 @@ them folding. Generator seeds 5000–6499 and their equivalent variants, 10,558
 programs, give 63,348 programs in the same way. Of these, 54,115 were
 accepted, 49,149 of them folding. No accepted program failed the recheck. No
 body accepted by the source's folded or strict check failed the explicit
-one. The generator writes no call in an index, so the strict tier was
-exercised only by the 84 accepted corpus programs that hold one.
+one. The generator writes no call in an index. So each corpus program was
+also checked with every index rewritten as a call of an appended identity
+function on `Int`, with and without a dead loop first in `main`. Of the
+8,770 programs this gives, 1,122 were accepted. 370 of those call in an
+index, and 188 of the 370 also fold. None failed the recheck, and no body
+accepted by the source's strict or folded check failed the explicit one.
