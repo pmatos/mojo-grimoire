@@ -12,8 +12,8 @@ the variables agree on their names, declared types and access modes,
 position by position, once the hidden cells are left out. Records of
 initialization may differ. The relation gives every source binding its
 declaration in the explicit state, and every visible source name the same
-declaration back. Declaring, filling and destroying a hidden cell keeps
-it.
+declaration back. Declaring and filling a hidden cell keeps it, and a
+cell may be destroyed.
 -/
 
 namespace MojoGrimoire.Check.TypeCleanup
@@ -31,24 +31,9 @@ def Erased (s lowered : State) : Prop :=
   Aligned s.vars (erase lowered.vars) ∧ lowered = {s with vars := lowered.vars}
 
 theorem erase_aligned {a b : List VarState} (h : Aligned a b) : Aligned (erase a) (erase b) := by
-  induction a generalizing b with
-  | nil => cases b with
-    | nil => rfl
-    | cons _ _ => cases h
-  | cons u us ih =>
-    cases b with
-    | nil => cases h
-    | cons w ws =>
-      simp only [Aligned,List.map_cons,List.cons.injEq] at h
-      have name : u.name = w.name := congrArg Prod.fst h.1
-      have tail := ih h.2
-      by_cases hidden : isTempName u.name = true
-      · simp only [erase,List.filter_cons,hidden,← name,Bool.not_true,Bool.false_eq_true,ite_false]
-        exact tail
-      · simp only [Bool.not_eq_true] at hidden
-        simp only [erase,List.filter_cons,hidden,← name,Bool.not_false,ite_true,Aligned,List.map_cons,
-          List.cons.injEq]
-        exact ⟨h.1,tail⟩
+  have keys := congrArg (List.filter (fun k : Name × Ty × Access => !isTempName k.1)) h
+  simp only [List.filter_map] at keys
+  exact keys
 
 theorem erase_names (vs : List VarState) : ∀ v ∈ erase vs, isTempName v.name = false := by
   intro v mem
@@ -72,19 +57,12 @@ theorem Erased.plain {s lowered : State} (r : Erased s lowered) : ∀ v ∈ s.va
 cells. -/
 theorem find_erase (x : Name) (plain : isTempName x = false) (vs : List VarState) :
     vs.find? (·.name == x) = (erase vs).find? (·.name == x) := by
-  induction vs with
-  | nil => rfl
-  | cons v vs ih =>
-    by_cases hidden : isTempName v.name = true
-    · have other : (v.name == x) = false := by
-        simp only [beq_eq_false_iff_ne]
-        intro same; rw [same] at hidden; rw [hidden] at plain; cases plain
-      simp only [erase,List.filter_cons,hidden,Bool.not_true,Bool.false_eq_true,ite_false,List.find?_cons,
-        other] at ih ⊢
-      exact ih
-    · simp only [Bool.not_eq_true] at hidden
-      simp only [erase,List.filter_cons,hidden,Bool.not_false,ite_true,List.find?_cons] at ih ⊢
-      split <;> first | rfl | exact ih
+  rw [erase,List.find?_filter]
+  congr 1
+  funext v
+  by_cases same : v.name = x
+  · simp [same,plain]
+  · simp [same]
 
 /-- The relation survives a step of the source and a step of the explicit
 form that each keep the shape of its state. -/
@@ -116,13 +94,6 @@ theorem Erased.back {s lowered : State} (r : Erased s lowered) (x : Name) (plain
   rw [find_erase x plain] at seen
   exact r.1.symm.find x w seen
 
-theorem Erased.silent {s lowered : State} (r : Erased s lowered) (quiet : Silent s) : Silent lowered := by
-  rw [r.2]; exact quiet
-
-theorem Erased.phase {s lowered : State} (r : Erased s lowered) (phase : s.phase ≠ .inst) :
-    lowered.phase ≠ .inst := by
-  rw [r.2]; exact phase
-
 /-- A place that may be destroyed in the source state may be destroyed in
 the explicit one. -/
 theorem Erased.legal {p : Program} {s lowered : State} {q : Place} (r : Erased s lowered) (legal : Legal p s q) :
@@ -145,13 +116,10 @@ theorem Erased.declare {s lowered : State} (r : Erased s lowered) (cells : List 
     rw [show erase (cells.map (fun (d : Nat × Ty) => vacant (tempName d.1) d.2 []) ++ lowered.vars) =
       erase lowered.vars by simp only [erase,List.filter_append] at cellsErase ⊢; rw [cellsErase]; rfl]
     exact r.1
-  · obtain ⟨_,eq⟩ := r
-    cases s; cases lowered
-    simp only [State.mk.injEq] at eq
-    obtain ⟨_,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩ := eq
-    rfl
+  · exact congrArg (fun st : State =>
+      {st with vars := cells.map (fun (d : Nat × Ty) => vacant (tempName d.1) d.2 []) ++ st.vars, changes := []}) r.2
 
-/-- An owned hidden cell of a declarable type may be destroyed. -/
+/-- A visible owned variable, a hidden cell among them, may be destroyed. -/
 theorem cell_legal (p : Program) (s : State) (x : Name) (v : VarState) (seen : visible x s = some v)
     (owned : v.access = .owned) : Legal p s (.var x) := by
   refine ⟨v,v.ty,seen,?_,rfl,by rw [owned],by rw [owned]; rfl⟩

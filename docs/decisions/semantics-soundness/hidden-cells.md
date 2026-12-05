@@ -15,8 +15,8 @@ same names, declared types and access modes, position by position.
 Records of initialization may differ. The relation composes with
 `TypeCleanup.Same` on both sides (`Erased.step`). It gives every source
 binding its declaration in the explicit state (`Erased.extends`), and a
-source name the same declaration back (`Erased.back`). It keeps a quiet
-state quiet, and a destructible place destructible (`Erased.legal`).
+source name the same declaration back (`Erased.back`). It keeps a destructible
+place destructible (`Erased.legal`).
 Declaring a statement's cells keeps it (`Erased.declare`). In a quiet
 state, filling a visible owned cell with a value of its declared type
 keeps the shape (`fill_cell`), and so does the whole filled-cell arm once
@@ -26,12 +26,14 @@ its value is accepted (`temp_step`). A cell is itself destructible
 The second pass wraps operations in releases (`Expr.withDrops`) and adds
 no binding, so `Same` is enough for it. `TypeCleanup.Wraps e e'` says
 exactly where it may put them: around each call, method call, operator,
-list literal, `List[u](…)` and explicit copy, with any schedule, and in a
+list literal other than one of `Int`s, `List[u](…)` and explicit copy,
+with any schedule, and in a
 second wrapper around an index or the right operand of `and` and `or`.
 Places, transfers, literals and filled cells keep their form.
 `elabExpr_wraps` shows that the actual pass gives such a wrapping of any
-expression free of releases, and `elaborated_wraps` that both passes
-together do so for any source expression. The induction over the second
+expression free of releases. For a source expression, `elaborated_wraps`
+shows that the second pass wraps what the first gives; it is not a
+wrapping of the source itself, since the first pass adds cells. The induction over the second
 pass therefore needs no liveness: its hypotheses are about the places
 that the wrappers release, not about how elaboration chose them.
 

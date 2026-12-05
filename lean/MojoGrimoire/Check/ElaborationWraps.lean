@@ -3,8 +3,8 @@ import MojoGrimoire.Elab.Operations
 /-!
 Where the second pass of elaboration puts its releases. That pass takes an
 expression with no releases and wraps some of its operations in
-`withDrops`: each call, method call, operator, list literal, `List[u](…)`
-and explicit copy, with its own schedule. The right operand of `and` and
+`withDrops`: each call, method call, operator, list literal other than one
+of `Int`s, `List[u](…)` and explicit copy, with its own schedule. The right operand of `and` and
 `or`, and an index, may carry the releases due after them in a second,
 outer wrapper. Nothing else changes: places, transfers, literals and
 hidden cells keep their form, and so do the receiver and the indices of a
@@ -79,8 +79,9 @@ inductive Wraps : Expr → Expr → Prop
   | logic {op : BinOp} {a a' b b' : Expr} {pre post : List Place} :
       (op == .and || op == .or) = true → Wraps a a' → WrapsInner b b' →
       Wraps (.binary op a b) (withDropsOf (.binary op a' b') pre [] post)
-  | list {t : Ty} {es es' : List Expr} {pre early post : List Place} : WrapsList es es' →
-      Wraps (.list t es) (withDropsOf (.list t es') pre early post)
+  | intList {es es' : List Expr} : WrapsList es es' → Wraps (.list .int es) (.list .int es')
+  | list {t : Ty} {es es' : List Expr} {pre early post : List Place} : (t == .int) = false →
+      WrapsList es es' → Wraps (.list t es) (withDropsOf (.list t es') pre early post)
   | listInit {u : Ty} {es es' : List Expr} {pre early post : List Place} : WrapsList es es' →
       Wraps (.listInit u es) (withDropsOf (.listInit u es') pre early post)
   | temp {x : Name} {v v' : Expr} : Wraps v v' → Wraps (.temp x v) (.temp x v')
@@ -90,9 +91,6 @@ inductive WrapsList : List Expr → List Expr → Prop
   | nil : WrapsList [] []
   | cons {e e' : Expr} {es es' : List Expr} : Wraps e e' → WrapsList es es' → WrapsList (e :: es) (e' :: es')
 end
-
-/-- An operation with no releases is not wrapped. -/
-theorem withDropsOf_none (e : Expr) : withDropsOf e [] [] [] = e := rfl
 
 mutual
 /-- An expression with no releases is a wrapping of itself. -/
@@ -104,30 +102,30 @@ theorem wraps_refl (e : Expr) (free : exprDropFree e = true) : Wraps e e := by
   | .place p => exact .place (wrapsPlace_refl p (by simpa [exprDropFree] using free))
   | .transfer p => exact .transfer (wrapsPlace_refl p (by simpa [exprDropFree] using free))
   | .copy p =>
-    rw [← withDropsOf_none (.copy p)]
-    exact .copy (wrapsPlace_refl p (by simpa [exprDropFree] using free))
+    exact Wraps.copy (pre := []) (early := []) (post := [])
+      (wrapsPlace_refl p (by simpa [exprDropFree] using free))
   | .call f args =>
-    rw [← withDropsOf_none (.call f args)]
-    exact .call (wrapsList_refl args (by simpa [exprDropFree] using free))
+    exact Wraps.call (pre := []) (early := []) (post := [])
+      (wrapsList_refl args (by simpa [exprDropFree] using free))
   | .method p m args =>
     simp only [exprDropFree,Bool.and_eq_true] at free
-    rw [← withDropsOf_none (.method p m args)]
-    exact .method (wrapsPlace_refl p free.1) (wrapsList_refl args free.2)
+    exact Wraps.method (pre := []) (early := []) (post := []) (wrapsPlace_refl p free.1) (wrapsList_refl args free.2)
   | .unary op a =>
-    rw [← withDropsOf_none (.unary op a)]
-    exact .unary (wraps_refl a (by simpa [exprDropFree] using free))
+    exact Wraps.unary (pre := []) (early := []) (post := [])
+      (wraps_refl a (by simpa [exprDropFree] using free))
   | .binary op a b =>
     simp only [exprDropFree,Bool.and_eq_true] at free
-    rw [← withDropsOf_none (.binary op a b)]
     cases logic : (op == .and || op == .or)
-    · exact .arith logic (wraps_refl a free.1) (wraps_refl b free.2)
-    · exact .logic logic (wraps_refl a free.1) (.plain (wraps_refl b free.2))
+    · exact Wraps.arith (pre := []) (early := []) (post := []) logic (wraps_refl a free.1) (wraps_refl b free.2)
+    · exact Wraps.logic (pre := []) (post := []) logic (wraps_refl a free.1) (.plain (wraps_refl b free.2))
   | .list t es =>
-    rw [← withDropsOf_none (.list t es)]
-    exact .list (wrapsList_refl es (by simpa [exprDropFree] using free))
+    have inner := wrapsList_refl es (by simpa [exprDropFree] using free)
+    cases int : (t == .int)
+    · exact Wraps.list (pre := []) (early := []) (post := []) int inner
+    · rw [show t = .int by simpa using int]; exact .intList inner
   | .listInit u es =>
-    rw [← withDropsOf_none (.listInit u es)]
-    exact .listInit (wrapsList_refl es (by simpa [exprDropFree] using free))
+    exact Wraps.listInit (pre := []) (early := []) (post := [])
+      (wrapsList_refl es (by simpa [exprDropFree] using free))
   | .temp x v => exact .temp (wraps_refl v (by simpa [exprDropFree] using free))
   | .withDrops .. => simp [exprDropFree] at free
 termination_by structural e
@@ -199,9 +197,11 @@ theorem elabExpr_wraps (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) 
     simp only [exprDropFree] at free
     simp only [elabExpr]
     split
-    · exact Wraps.list (pre := []) (early := []) (post := []) (elabOps_wraps ctx es _ _ free)
-    · simp only [Elaborated.opAt,Elaborated.op]
-      exact .list (elabOps_wraps ctx es _ _ free)
+    · rename_i int
+      rw [show t = .int by simpa using int]; exact .intList (elabOps_wraps ctx es _ _ free)
+    · rename_i int
+      simp only [Elaborated.opAt,Elaborated.op]
+      exact .list (by simpa using int) (elabOps_wraps ctx es _ _ free)
   | .listInit u es =>
     simp only [exprDropFree] at free
     simp only [elabExpr,Elaborated.opAt,Elaborated.op]
