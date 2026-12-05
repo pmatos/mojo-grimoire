@@ -156,8 +156,22 @@ most PRs: the challenge would be re-cut by the PR it judges.
 
 ## Independent kernels
 
-Lean's bundled kernels (`leanchecker-paranoid`, `lean4lean`, `nanoda`,
-`con-leche`, `con-ron`) check `main` nightly, not each PR (#578, in
-progress). They guard against a kernel bug, which no agent can steer, and
-a run took 12 minutes on a warm build with 4 cores, in which `nanoda` ran
-out of 15 GB of memory.
+Every night, `.github/workflows/kernels.yml` runs the manual-stage hook
+`kernels`, `scripts/check-kernels.sh`, on `main`: after
+`scripts/build-lean.sh`, it exports one module that imports every module of
+the library `MojoGrimoire`, where every soundness proof lives, and runs
+`lake check --paranoid --from-export` on it. Lean's kernel and the five
+checkers Lean bundles, `leanchecker-paranoid`, `lean4lean`, `nanoda`,
+`con-leche` and `con-ron`, each replay it in a `bwrap` sandbox, and the run
+fails on any axiom beyond the three. Pull requests never run it: they guard
+against agents, and this guards against a bug in Lean's kernel, which no
+agent can steer. The human ruled it nightly on 2026-12-05 (#578).
+
+Rejected: the export of every library, which `lake check` makes by itself.
+The tests and the generators import Lean's own libraries, and `nanoda` ran
+out of 14 GB of memory on that export even on one thread; on the model's
+export it needs under 1 GB. The other libraries hold no soundness proof,
+and Lean's kernel replays all of them in every build.
+
+Rejected: running it on each PR. A run took 13 minutes on 4 cores,
+including a partial rebuild; all six kernels accepted the model.

@@ -107,6 +107,16 @@ repos:
         stages: [pre-commit]
         pass_filenames: false
         files: ^(lean/|docs/pinned-statements\.json$|scripts/(check-pinned-statements\.sh|check_pinned_statements\.py|pinned_statements\.lean|build-lean\.sh)$)
+      # Checks the model's proofs with every kernel that Lean bundles. Slow,
+      # so only the nightly workflow kernels.yml runs it, on main
+      # (docs/decisions/lean-model-trust.md#independent-kernels).
+      - id: kernels
+        name: Lean's bundled kernels accept the model's proofs
+        entry: scripts/check-kernels.sh
+        language: unsupported_script
+        stages: [manual]
+        pass_filenames: false
+        always_run: true
       - id: pinned-statements-test
         name: The pinned-statement check passes its tests
         entry: python scripts/run_unittests.py pinned-statements-test scripts/test_check_pinned_statements.py
