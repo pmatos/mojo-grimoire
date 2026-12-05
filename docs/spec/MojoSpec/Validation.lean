@@ -76,6 +76,9 @@ import MojoSpec.Check.ElaborationSwapCalls
 import MojoSpec.Check.ElaborationSwapOps
 import MojoSpec.Check.ElaborationSwapStep
 import MojoSpec.Check.ElaborationSwapExpr
+import MojoSpec.Check.ElaborationHidden
+import MojoSpec.Check.ElaborationWraps
+import MojoSpec.Check.ElaborationWrapsSource
 import MojoSpec.Check.ElaborationRootOperand
 import MojoSpec.Check.ElaborationCopyBlock
 import MojoSpec.Check.ElaborationTempEnd
@@ -250,6 +253,12 @@ reports.
 {includeReadable "." MojoGrimoire.Check.ElaborationSwapStep "The induction over the checks of expressions" MojoSpec.Check.ElaborationSwapStep (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ElaborationSwapExpr "Expressions under the explicit form" MojoSpec.Check.ElaborationSwapExpr (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationHidden "Hidden cells in the type pass" MojoSpec.Check.ElaborationHidden (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationWraps "Where releases are placed" MojoSpec.Check.ElaborationWraps (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationWrapsSource "Releases in the explicit form of a source expression" MojoSpec.Check.ElaborationWrapsSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ElaborationRootOperand "Last-use copies and unary operations" MojoSpec.Check.ElaborationRootOperand (level := 1)}
 
