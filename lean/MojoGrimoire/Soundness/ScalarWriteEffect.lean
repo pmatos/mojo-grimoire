@@ -51,6 +51,6 @@ theorem filledScalarCell {v : VarState} {w} (owned : v.access = .owned)
   have scalar : v.ty = .int ∨ v.ty = .bool := by
     generalize h : v.ty = t at typed ⊢
     cases typed <;> simp
-  exact ⟨owned, scalar, .inr typed, fun _ => typed, by simp [held]⟩
+  exact ⟨.inl owned, scalar, .inr typed, fun _ => typed, by simp [held]⟩
 
 end MojoGrimoire.Soundness

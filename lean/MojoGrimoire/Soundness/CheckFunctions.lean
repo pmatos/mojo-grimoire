@@ -31,10 +31,24 @@ def funStart (fd : FunDecl) (phase : Phase) : Check.State :=
   { vars := fd.params.reverse.map paramState, live := true, stale := [], changes := [], phase,
     stage := .ends, strictIndices := false, folds := false }
 
-/-- A parameterless function starts with no locals. -/
-theorem funStart_vars_nil {fd : FunDecl} (params : fd.params = []) (phase : Phase) :
-    (funStart fd phase).vars = [] := by
-  simp [funStart, params]
+/-- A list of names that `checkDistinct` accepts holds each name once. -/
+theorem checkDistinct_nodup : ∀ {xs : List Name}, checkDistinct xs = .ok () → xs.Nodup
+  | [], _ => .nil
+  | x :: xs, h => by
+    unfold checkDistinct at h
+    split at h
+    · cases h
+    · rename_i out
+      exact List.nodup_cons.mpr ⟨by simpa using out, checkDistinct_nodup h⟩
+
+/-- The parameters of every function of an accepted program have distinct
+names. -/
+theorem accepted_params_distinct {prog : Program} (accepted : checkProgram prog = .ok ())
+    {fd : FunDecl} (mem : fd ∈ prog.funs) : (fd.params.map Param.name).Nodup := by
+  have sig := TempPrefixPreservation.accepted_free accepted fd mem
+  cases d : checkDistinct (fd.params.map Param.name) with
+  | error err => simp only [checkSignature, d] at sig; cases sig
+  | ok _ => exact checkDistinct_nodup d
 
 /-- A successful check of a function checked its whole body from the frame
 of its parameters. -/
@@ -126,10 +140,11 @@ theorem located_ok {w : Name} {c : Except CheckError BodyResult} {out : List Rej
     exact List.mem_singleton_self _
 
 /-- The type phase records the missing return of each function among those
-it gives. -/
+it gives, and requires that `main` takes no parameters. -/
 theorem checkTypes_fun {prog : Program} {missing : List Rejection}
     (h : checkTypes prog false = .ok missing) {i : Nat} {fd : FunDecl} (found : prog.funs[i]? = some fd) :
-    ∃ r ev, checkFun prog false .type .ends fd = .ok (r, ev) ∧ ∀ e, r = some e → ⟨fd.name, e⟩ ∈ missing := by
+    ∃ r ev, checkFun prog false .type .ends fd = .ok (r, ev) ∧
+      (∀ e, r = some e → ⟨fd.name, e⟩ ∈ missing) ∧ (fd.name = "main" → fd.params = []) := by
   unfold checkTypes at h
   cases hd : Except.mapError (fun x => (⟨"", x⟩ : Rejection)) (checkDistinct (prog.structs.map (·.name))) with
   | error e => simp [hd, bind, Except.bind] at h
@@ -157,15 +172,16 @@ theorem checkTypes_fun {prog : Program} {missing : List Rejection}
                 exact ⟨_, rfl, List.subset_append_left _ _, trivial⟩) _ _ ok2
           have done := (forIn_yields _ _ (fun a b => a.1 ⊆ b.1)
             (fun d st => ∀ i fd, d = .func i → prog.funs[i]? = some fd →
-              ∃ r ev, checkFun prog false .type .ends fd = .ok (r, ev) ∧
-                ∀ e, r = some e → (⟨fd.name, e⟩ : Rejection) ∈ st.1)
+              (∃ r ev, checkFun prog false .type .ends fd = .ok (r, ev) ∧
+                ∀ e, r = some e → (⟨fd.name, e⟩ : Rejection) ∈ st.1) ∧
+              (fd.name = "main" → fd.params = []))
             (fun _ => List.Subset.refl _) (fun ab bc => List.Subset.trans ab bc)
             (fun d sub i fd eq f => by
-              obtain ⟨r, ev, c, m⟩ := d i fd eq f
-              exact ⟨r, ev, c, fun e h => sub (m e h)⟩)
+              obtain ⟨⟨r, ev, c, m⟩, mainP⟩ := d i fd eq f
+              exact ⟨⟨r, ev, c, fun e h => sub (m e h)⟩, mainP⟩)
             (fun x _ b r hr => ?_) _ _ ok1).2 (.func i) (TempPrefixPreservation.schedule_fun prog i fd found) i fd rfl found
-          · obtain ⟨r, ev, c, m⟩ := done
-            exact ⟨r, ev, c, fun e h => grow (m e h)⟩
+          · obtain ⟨⟨r, ev, c, m⟩, mainP⟩ := done
+            exact ⟨r, ev, c, fun e h => grow (m e h), mainP⟩
           · obtain ⟨mi, se, de, st⟩ := b
             cases x with
             | struct j ms =>
@@ -189,14 +205,15 @@ theorem checkTypes_fun {prog : Program} {missing : List Rejection}
               simp only at hr
               split at hr
               · rename_i g gfound
-                have finish : ∀ (seen : List Name) (r : ForInStep _),
+                have finish : ∀ (seen : List Name) (r : ForInStep _), (g.name = "main" → g.params = []) →
                     (do
                       let out ← located g.name (checkFun prog false .type .ends g)
                       pure (ForInStep.yield (mi ++ out, seen, de, st))) = Except.ok r →
                     ∃ c, r = .yield c ∧ mi ⊆ c.1 ∧ ∀ i fd, Decl.func j = .func i →
-                      prog.funs[i]? = some fd → ∃ r ev, checkFun prog false .type .ends fd = .ok (r, ev) ∧
-                        ∀ e, r = some e → (⟨fd.name, e⟩ : Rejection) ∈ c.1 := by
-                  intro seen r eq
+                      prog.funs[i]? = some fd → (∃ r ev, checkFun prog false .type .ends fd = .ok (r, ev) ∧
+                        ∀ e, r = some e → (⟨fd.name, e⟩ : Rejection) ∈ c.1) ∧
+                      (fd.name = "main" → fd.params = []) := by
+                  intro seen r mainP eq
                   cases hl : located g.name (checkFun prog false .type .ends g) with
                   | error e => simp [hl, bind, Except.bind] at eq
                   | ok out =>
@@ -207,7 +224,7 @@ theorem checkTypes_fun {prog : Program} {missing : List Rejection}
                     rw [gfound] at f
                     cases f
                     obtain ⟨r, ev, c, m⟩ := located_ok hl
-                    exact ⟨r, ev, c, fun e h => List.mem_append_right _ (m e h)⟩
+                    exact ⟨⟨r, ev, c, fun e h => List.mem_append_right _ (m e h)⟩, mainP⟩
                 split at hr
                 · simp [throw, throwThe, MonadExceptOf.throw] at hr
                 · split at hr
@@ -216,9 +233,11 @@ theorem checkTypes_fun {prog : Program} {missing : List Rejection}
                     | ok _ =>
                       simp only [hsig] at hr
                       split at hr
-                      · exact finish _ _ hr
+                      · rename_i shape
+                        exact finish _ _ (fun _ => List.isEmpty_iff.mp (Bool.and_eq_true_iff.mp shape).1) hr
                       · simp [throw, throwThe, MonadExceptOf.throw] at hr
-                  · exact finish _ _ hr
+                  · rename_i notMain
+                    exact finish _ _ (fun h => absurd (by simp [h]) notMain) hr
               · cases hr
                 refine ⟨_, rfl, List.Subset.refl _, fun i fd eq f => ?_⟩
                 cases eq
@@ -234,7 +253,7 @@ theorem accepted_fun_ends {prog : Program} (accepted : checkProgram prog = .ok (
       (st.live = true → fd.result = .noneType) := by
   obtain ⟨missing, typed, flow⟩ := accepted_phases accepted
   obtain ⟨i, found⟩ := List.mem_iff_getElem?.mp mem
-  obtain ⟨r, ev, hc, recorded⟩ := checkTypes_fun typed found
+  obtain ⟨r, ev, hc, recorded, -⟩ := checkTypes_fun typed found
   have notFound := ((ValidationPreservation.flow_iff prog false missing).mp flow).1 _
     (TempPrefixPreservation.free_action prog i fd found)
   have absent : r = none := by
@@ -266,5 +285,14 @@ theorem accepted_fun_ends {prog : Program} (accepted : checkProgram prog = .ok (
         | true => exact eq_of_beq eq
         | false =>
           simp [bne, eq, StateT.pure, pure, Except.pure] at hc
+
+/-- The `main` of an accepted program takes no parameters. -/
+theorem accepted_main_params {prog : Program} (accepted : checkProgram prog = .ok ())
+    {fd : FunDecl} (found : findFun prog "main" = some fd) : fd.params = [] := by
+  obtain ⟨missing, typed, -⟩ := accepted_phases accepted
+  obtain ⟨i, at_⟩ := List.mem_iff_getElem?.mp (List.mem_of_find?_eq_some found)
+  have name : fd.name = "main" := eq_of_beq (List.find?_some (p := fun g : FunDecl => g.name == "main") found)
+  obtain ⟨_, _, _, _, mainP⟩ := checkTypes_fun typed at_
+  exact mainP name
 
 end MojoGrimoire.Soundness

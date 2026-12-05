@@ -103,7 +103,8 @@ theorem ScalarCheck.binaryOperandReads {prog : Program} {s : Check.State} {op : 
       | with_reducible apply CheckReads.bind (requireCopyReads prog s ta); intro _ _
       | with_reducible apply CheckReads.bind leftTest; intro _ _
       | with_reducible apply CheckReads.bind (markReads s); rintro _ rfl
-      | with_reducible apply CheckReads.bind (scalarIntArgument fragment hb (binaryMethod op) (binaryMethod op) vb); intro _ _
+      | with_reducible apply CheckReads.bind (scalarArgument fragment hb (prm := ⟨.read, "rhs", .int⟩) rfl
+          (.overload (binaryMethod op)) (binaryMethod op) .operand vb); rintro _ ⟨_, _⟩
       | with_reducible apply CheckReads.bind (scalarByRef hb ha prog s op true); intro _ _
       | with_reducible apply CheckReads.bind (vb _); intro _ _
 
@@ -136,7 +137,8 @@ theorem scalarBinaryReads {prog : Program} {s : Check.State} {op : BinOp} {a b :
     rw [delayed a ha, delayed b hb]
     apply CheckReads.bind (binaryOperandReads fragment ha hb va vb _ _ id)
     intro t typed
-    have clean : gettersHaveCleanup prog [a,b] = false := scalarGettersCleanup prog (by simp [ha,hb])
+    have clean : gettersHaveCleanup prog [a,b] = false :=
+      scalarGettersCleanup prog (by simp [scalarArgs, ha, hb])
     simp only [finishGetterLoads, clean, Bool.false_eq_true, ↓reduceIte, pure_bind]
     exact CheckReads.pure _ typed
   case x_1 =>
@@ -152,18 +154,20 @@ ownership. This holds in both reference modes, at every stage and
 irrespective of which implicit copies it checks. -/
 theorem checkedScalarExpr {prog : Program} {s : Check.State} {e : Expr}
     (mode : ScalarMode s) (fragment : ScalarFunctions prog) (noTemps : s.vars.any (isTempName ·.name) = false)
-    (locals : ∀ v ∈ s.vars, v.access = .owned ∧ (v.ty = .int ∨ v.ty = .bool))
+    (locals : ∀ v ∈ s.vars, ScalarAccess v.access ∧ (v.ty = .int ∨ v.ty = .bool))
     (scalar : scalarExpr e = true) (asRef : Bool) :
     CheckReads (checkExprAs prog asRef e) s (ScalarTypedAs prog (Strict s) s.vars e) := by
-  induction e using scalarExpr.induct generalizing asRef with
+  induction e using scalarExpr_induct generalizing asRef with
   | case1 n => rw [checkExprAs]; exact CheckReads.pure _ (.int n)
   | case2 b => rw [checkExprAs]; exact CheckReads.pure _ (.bool b)
   | case3 x => exact scalarVariableReads asRef mode locals
-  | case4 f => exact checkedCallOperand mode fragment (fun v mem => (locals v mem).2) asRef false none false
+  | case4 f args ih =>
+    exact checkedCallOperand mode fragment locals scalar
+      (fun a mem => ih a mem (scalarArgs_mem (scalarCall_args scalar) mem)) asRef false none false
   | case5 op a ih => exact scalarUnaryReads asRef scalar (ih scalar _)
   | case6 op a b iha ihb =>
     obtain ⟨ha,hb⟩ := Bool.and_eq_true_iff.mp scalar
     exact scalarBinaryReads asRef fragment noTemps ha hb (iha ha) (ihb hb)
-  | case7 => rw [scalarExpr] at scalar <;> (first | contradiction | assumption)
+  | case7 _ other => simp [other] at scalar
 
 end MojoGrimoire.Soundness

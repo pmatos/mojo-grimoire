@@ -2,7 +2,7 @@ import MojoGrimoire.Soundness.ScalarCallValue
 import MojoGrimoire.Soundness.ScalarScope
 
 /-!
-A statement that calls a function with no arguments and destroys the
+A statement that calls a function with scalar arguments and destroys the
 value it gives back, `None` or a scalar. When every function is safe to
 call with less fuel, the call keeps every cell of the caller, so the
 caller's frame holds after it.
@@ -13,9 +13,10 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
 /-- A call statement keeps the variables and extends the store, when every
 function is safe to call with less fuel than the statement has. -/
-theorem execCall {prog : Program} {f fd refs env m fuel} (callee : ScalarCallee prog f fd)
-    (calls : SafeCalls prog fuel) :
-    Executes (execStmt prog fuel refs env (.expr (.call f []))) m
+theorem execCall {prog : Program} {vars f fd refs env m fuel} {args : List Expr}
+    (callee : ScalarCallee prog f fd) (argsRun : ArgsRun prog vars env fd args)
+    (calls : SafeCalls prog fuel) (frame : ScalarFrame m.store vars env) :
+    Executes (execStmt prog fuel refs env (.expr (.call f args))) m
       (fun env' store => env' = env ∧ Extends m.store store) := by
   cases fuel with
   | zero => exact Executes.out _ _
@@ -27,7 +28,7 @@ theorem execCall {prog : Program} {f fd refs env m fuel} (callee : ScalarCallee 
     | succ k =>
       rw [evalResult]
       apply Executes.bind (Executes.nested 1
-        (evalCall_returns true callee (calls.mono (by omega))))
+        (evalCall_returns true callee argsRun (calls.mono (by omega)) frame))
       rintro _ s0 ⟨none, -, e0⟩
       rw [none rfl]
       apply (Executes.pure (a := Value.none) (m := s0)
@@ -38,16 +39,22 @@ theorem execCall {prog : Program} {f fd refs env m fuel} (callee : ScalarCallee 
       exact Executes.pure ⟨rfl, e2 ▸ e1 ▸ e0⟩
 
 /-- A call statement keeps the caller's variables and their cells. -/
-theorem RunsStmt.call {prog : Program} {res : Ty} {vars : List VarState} {f : Name} {fd : FunDecl}
-    (callee : ScalarCallee prog f fd) :
-    RunsStmt prog res vars vars true (.expr (.call f [])) := by
+theorem RunsStmt.call {prog : Program} {res : Ty} {vars : List VarState} {f : Name} {args : List Expr}
+    {t : Ty} (typed : ScalarTyped prog vars (.call f args) t) :
+    RunsStmt prog res vars vars true (.expr (.call f args)) := by
   apply RunsStmt.ofExec
   intro fuel env m calls frame
-  apply (execCall (refs := false) (env := env) callee calls).weaken
+  cases typed with
+  | call callee _ _ _ _ arity typedArgs =>
+  have argsRun : ArgsRun prog vars env _ args := ⟨arity, fun a mem => by
+      obtain ⟨prm, hp⟩ := exists_zip_of_mem_left arity mem
+      exact (typedArgs a prm hp).scalarExpr,
+    fun a prm hp => evalScalarTyped (typedArgs a prm hp)⟩
+  apply (execCall (refs := false) callee argsRun calls frame).weaken
   rintro _ store ⟨same, grown⟩
   rw [same]
   have same : ∀ b ∈ env, store[b.2.ref.loc]? = m.store[b.2.ref.loc]? :=
-    fun b mem => grown.same _ (frame.allocated mem)
+    fun b mem => grown.same _ (frame.allocated _ mem)
   exact ScopePost.same (frame.keep same) rfl (Confined.ofExtends grown)
 
 end MojoGrimoire.Soundness

@@ -25,12 +25,6 @@ structure CheckedScalarScope (prog : Program) (res : Ty) (body : List Stmt) (bef
   phase : after.phase = before.phase
   quiet : after.allChecks = before.allChecks
 
-/-- The checker state after a body is in the same mode as before it. -/
-theorem CheckedScalarScope.mode' {prog res body before after}
-    (checked : CheckedScalarScope prog res body before after) (mode : ScalarMode before) :
-    ScalarMode after :=
-  ⟨checked.phase ▸ mode.phase, checked.quiet ▸ mode.quiet⟩
-
 /-- A checked body runs, finishing as its exit state's reachability says. -/
 theorem CheckedScalarScope.runs {prog res body before after} {live : Bool}
     (checked : CheckedScalarScope prog res body before after) (strict : Strict before)
@@ -69,7 +63,7 @@ theorem checkedWhileStmt {prog sig res s s' c body} (mode : ScalarMode s)
   have setTo (a b : Check.State) : (set a : CheckM Unit).run b = .ok ((),a) := rfl
   rw [checkStmt, bindOk _ (get s)] at ok
   obtain ⟨⟨⟩,s0,condition,rest⟩ := bind_ok ok
-  obtain ⟨s0Eq, typed⟩ := checkedScalarCond mode fragment locals.noTemps locals.owned scalar () s0 condition
+  obtain ⟨s0Eq, typed⟩ := checkedScalarCond mode fragment locals.noTemps locals.access scalar () s0 condition
   subst s0
   rw [bindOk _ (get s)] at rest
   obtain ⟨⟨⟩,s1,checkBody,rest⟩ := bind_ok rest
@@ -95,7 +89,7 @@ theorem checkedWhileStmt {prog sig res s s' c body} (mode : ScalarMode s)
     · change RunsStmt prog res s.vars s.vars s.live _
       rw [strict.1]
       have bodyRuns := (first.runs strict live1).dead s.vars false
-      exact RunsStmt.loop (.refl _) (typed.strict strict) bodyRuns (.refl _) rfl
+      exact RunsStmt.loop (.refl _) (typed.strict strict) bodyRuns (.refl _)
     · exact ⟨[], _, rfl, (ScalarChanges.unchanged _).congr fun x => by simp [scalarWrites, dead h]⟩
   | true =>
     have liveS : s.live = true := by
@@ -125,7 +119,7 @@ theorem checkedWhileStmt {prog sig res s s' c body} (mode : ScalarMode s)
       have headVars : ScalarVars head.vars := locals.ofLayout (first.writes live1).head.layout
       have headMode : ScalarMode head := ⟨mode.phase, mode.quiet⟩
       obtain ⟨c1Eq, headTyped⟩ :=
-        checkedScalarCond (s := head) headMode fragment headVars.noTemps headVars.owned scalar () c1 secondCond
+        checkedScalarCond (s := head) headMode fragment headVars.noTemps headVars.access scalar () c1 secondCond
       subst c1
       rw [bindOk _ (get head)] at rest
       obtain ⟨⟨⟩,s2,checked,rest⟩ := bind_ok rest

@@ -7,11 +7,16 @@ open MojoSpecSite
 
 #doc (Manual) "Evaluation of scalar literals and variables" =>
 
-:::moduleDocs (fingerprint := "17041487213726078867")
+:::moduleDocs (fingerprint := "17766387786535078647")
 :::
 
-Scalar literals and variable reads in the executable evaluator, including
-exhaustion of either of its finite budgets.
+How a scalar variable is held, and the evaluation of scalar literals and
+reads of scalar slots, including exhaustion of either of the finite budgets
+of a run.
+
+:::readable MojoGrimoire.Soundness.ScalarAccess (fingerprint := "9797420605870272518")
+*Definition: how a scalar variable is held.* A scalar variable is held as an owned local or a `var` parameter, or as a `read` parameter. Neither is a reference bound with `ref`.
+:::
 
 :::readable MojoGrimoire.Soundness.ReadsAs (fingerprint := "12746027245151985575")
 A read-only computation returns the indicated value and preserves the machine, or stops when its fuel or depth budget is exhausted.
@@ -21,6 +26,6 @@ A read-only computation returns the indicated value and preserves the machine, o
 At every budget, evaluating an integer or Boolean literal gives its own scalar value if evaluation completes.
 :::
 
-:::readable MojoGrimoire.Soundness.readScalarSlot MojoGrimoire.Soundness.readVariable (fingerprint := "8668591392596542848")
-The executable strict read of a scalar slot returns the value it contains. In an agreeing frame, evaluating a live scalar variable that validation knows to be initialized returns a scalar of its checked type or exhausts a budget.
+:::readable MojoGrimoire.Soundness.readScalarSlot (fingerprint := "6037086599837403821")
+A scalar slot whose reference resolves to a complete value can be read, and the read gives that value without changing the store.
 :::

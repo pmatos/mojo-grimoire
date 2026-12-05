@@ -29,7 +29,7 @@ theorem RunsBlock.scoped {prog res before after joined live body}
     RunsScope prog res before joined live body := by
   intro fuel env m calls frame
   exact (run fuel env m calls frame).weaken fun _ _ done =>
-    ⟨done.1, done.2.exit.weaken join, done.2.confined.scope⟩
+    ⟨done.1, (done.2.exit frame).weaken join, done.2.confined.scope⟩
 
 /-- A block that never finishes satisfies every description of its exit. -/
 theorem RunsScope.dead {prog res before after body} (run : RunsScope prog res before after false body)
@@ -71,7 +71,7 @@ theorem RunsStmt.branch {prog res before after c yes no liveYes liveNo}
     (condition : ScalarTyped prog before c .bool)
     (thenRuns : RunsScope prog res before after liveYes yes)
     (elseRuns : RunsScope prog res before after liveNo no)
-    (length : (liveYes || liveNo) = true → after.length = before.length) :
+    (names : (liveYes || liveNo) = true → after.map VarState.name = before.map VarState.name) :
     RunsStmt prog res before after (liveYes || liveNo) (.ifElse c yes no) := by
   intro fuel env m calls frame
   cases fuel with
@@ -85,11 +85,11 @@ theorem RunsStmt.branch {prog res before after c yes no liveYes liveNo}
     · apply ((elseRuns.after calls frame grown).nested 1).bind
       intro _ state done
       have live : (liveYes || liveNo) = true := by simp [done.1]
-      exact Executes.pure ⟨live, ScopePost.same done.2.1 (length live) done.2.2⟩
+      exact Executes.pure ⟨live, ScopePost.same done.2.1 (names live) done.2.2⟩
     · apply ((thenRuns.after calls frame grown).nested 1).bind
       intro _ state done
       have live : (liveYes || liveNo) = true := by simp [done.1]
-      exact Executes.pure ⟨live, ScopePost.same done.2.1 (length live) done.2.2⟩
+      exact Executes.pure ⟨live, ScopePost.same done.2.1 (names live) done.2.2⟩
 
 /-- The interpreter's loop worker can run any number of iterations. The
 backedge reestablishes the head frame used for the next condition. -/
@@ -119,8 +119,9 @@ theorem execScalarWhile {prog res head c body live} (condition : ScalarTyped pro
 invariant. Its outer scope after termination satisfies the exit state. -/
 theorem RunsStmt.loop {prog res before head after c body live} (entry : ScalarWeaker before head)
     (condition : ScalarTyped prog head c .bool) (bodyRuns : RunsScope prog res head head live body)
-    (exit : ScalarWeaker head after) (length : after.length = before.length) :
+    (exit : ScalarWeaker head after) :
     RunsStmt prog res before after true (.whileLoop c body) := by
+  have names : after.map VarState.name = before.map VarState.name := exit.names.trans entry.names
   intro fuel env m calls pre
   have frame := pre.weaken entry
   cases fuel with
@@ -132,13 +133,13 @@ theorem RunsStmt.loop {prog res before head after c body live} (entry : ScalarWe
     apply (scalarCondition frame calls condition).bind
     rintro _ s ⟨⟨b, rfl⟩, grown⟩
     cases b <;> simp only [asBool, pure_bind, Bool.false_eq_true, ite_false, ite_true]
-    · exact Executes.pure ⟨by trivial, ScopePost.same ((frame.extend grown).weaken exit) length
+    · exact Executes.pure ⟨by trivial, ScopePost.same ((frame.extend grown).weaken exit) names
         (Confined.ofExtends grown)⟩
     · apply (bodyRuns.after calls frame grown).bind
       intro _ state done
       apply (execScalarWhile condition bodyRuns n env state calls done.2.1).mono
       · rintro _ store ⟨rfl, last, confined⟩
-        exact ⟨by trivial, ScopePost.same (last.weaken exit) length (done.2.2.trans confined)⟩
+        exact ⟨by trivial, ScopePost.same (last.weaken exit) names (done.2.2.trans confined)⟩
       · exact fun _ _ ret => ⟨ret.1, done.2.2.trans ret.2⟩
 
 end MojoGrimoire.Soundness
