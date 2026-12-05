@@ -1,0 +1,194 @@
+{
+  "MojoGrimoire.Check.checkElaborated_of_fixed": [
+    {
+      "fingerprint": "3411141519",
+      "source": "theorem MojoGrimoire.Check.checkElaborated_of_fixed :\n  ∀ (p : MojoGrimoire.Core.SourceProgram),\n  (MojoGrimoire.Elab.elaborateSource p).core = p.core →\n    MojoGrimoire.Check.checkElaborated (MojoGrimoire.Elab.elaborateSource p) = MojoGrimoire.Check.checkProgram p.core"
+    }
+  ],
+  "MojoGrimoire.Core.Expr.sourceSyntax": [
+    {
+      "fingerprint": "8528604654215417912",
+      "source": "/-- Source expressions can use every ordinary operand. They cannot fill a\ntemporary cell or perform the explicit destructions of an elaboration. -/\ndef Expr.sourceSyntax : Expr → Bool\n  | .int _ | .bool _ | .str _ => true\n  | .place p | .transfer p | .copy p => p.sourceSyntax\n  | .call f args => !isTempName f && sourceOperands args\n  | .method p m args => p.sourceSyntax && !isTempName m && sourceOperands args\n  | .unary _ a => a.sourceSyntax\n  | .binary _ a b => a.sourceSyntax && b.sourceSyntax\n  | .list t es | .listInit t es => t.sourceNames && sourceOperands es\n  | .temp .. | .withDrops .. => false"
+    }
+  ],
+  "MojoGrimoire.Core.FunDecl.sourceSyntax": [
+    {
+      "fingerprint": "5660828354061620137",
+      "source": "/-- A source function has ordinary parameter and origin names and a source\nbody. Resolved method names may contain the qualification used by the parser. -/\ndef FunDecl.sourceSyntax (fd : FunDecl) : Bool :=\n  !isTempName fd.name && fd.result.sourceNames &&\n  fd.params.all (fun p => !isTempName p.name && p.ty.sourceNames) &&\n  fd.origin.all (·.all (!isTempName ·)) && sourceBlock fd.body"
+    }
+  ],
+  "MojoGrimoire.Core.Place.sourceSyntax": [
+    {
+      "fingerprint": "13839575635661344853",
+      "source": "/-- Source locations, including computed indices and borrowed transfers. -/\ndef Place.sourceSyntax : Place → Bool\n  | .var x => !isTempName x\n  | .field p f => p.sourceSyntax && !isTempName f\n  | .index p e => p.sourceSyntax && e.sourceSyntax\n  | .transferred p => p.sourceSyntax"
+    }
+  ],
+  "MojoGrimoire.Core.Program.IsSource": [
+    {
+      "fingerprint": "8157038063155142573",
+      "source": "/-- The syntactic domain of inputs to a single elaboration. It includes\nill-typed programs and does not consult the checker or interpreter. -/\nabbrev Program.IsSource (p : Program) : Prop :=\n  p.funs.all FunDecl.sourceSyntax && p.structs.all StructDecl.sourceSyntax"
+    }
+  ],
+  "MojoGrimoire.Core.SourceProgram": [
+    {
+      "fingerprint": "1668372047041341855",
+      "source": "/-- A core program in source form. The evidence is erased at execution. -/\nstructure SourceProgram where\n  core : Program\n  source : core.IsSource"
+    }
+  ],
+  "MojoGrimoire.Core.Stmt.IsSource": [
+    {
+      "fingerprint": "7298805323171079038",
+      "source": "/-- The assertion that a statement belongs to source syntax. -/\nabbrev Stmt.IsSource (s : Stmt) : Prop := s.sourceSyntax = true"
+    }
+  ],
+  "MojoGrimoire.Core.Stmt.sourceSyntax": [
+    {
+      "fingerprint": "2071240644992560629",
+      "source": "/-- A source statement has ordinary local names, source operands and source\nstatements throughout its nested branches and loops. -/\ndef Stmt.sourceSyntax : Stmt → Bool\n  | .pass => true\n  | .decl x t e => !isTempName x && t.sourceNames && e.all Expr.sourceSyntax\n  | .refDecl x e => !isTempName x && e.sourceSyntax\n  | .assign p e => p.sourceSyntax && e.sourceSyntax\n  | .expr e | .discard e => e.sourceSyntax\n  | .print es => sourceOperands es\n  | .ifElse c a b => c.sourceSyntax && sourceBlock a && sourceBlock b\n  | .whileLoop c b => c.sourceSyntax && sourceBlock b\n  | .ret e => e.all Expr.sourceSyntax\n  | .drop _ | .dropIfPresent _ => false"
+    }
+  ],
+  "MojoGrimoire.Core.StructDecl.sourceSyntax": [
+    {
+      "fingerprint": "3532204318798701689",
+      "source": "/-- All the recorded parts of a source struct are source, including\nearlier initializer declarations retained for diagnosis. A struct is bound\nby an identifier token, distinct from internal names for hidden type uses. -/\ndef StructDecl.sourceSyntax (sd : StructDecl) : Bool :=\n  Name.isStructName sd.name && sd.fields.all (fun (n, t) => !isTempName n && t.sourceNames) &&\n  sd.init.all FunDecl.sourceSyntax && sd.deinit.all sourceBlock &&\n  sd.methods.all FunDecl.sourceSyntax && sd.replacedInits.all FunDecl.sourceSyntax"
+    }
+  ],
+  "MojoGrimoire.Core.Ty.sourceNames": [
+    {
+      "fingerprint": "14689268208389510657",
+      "source": "/-- A type in source cannot name an elaboration temporary. Desugared type\nnames, including names marked hidden by the parser, remain available. -/\ndef Ty.sourceNames : Ty → Bool\n  | .struct n => !isTempName n\n  | .list t | .array t _ => t.sourceNames\n  | .int | .bool | .str | .noneType | .unknown => true"
+    }
+  ],
+  "MojoGrimoire.Core.sourceBlock": [
+    {
+      "fingerprint": "182697069494149920",
+      "source": "/-- All statements of a source block belong to source syntax. -/\ndef sourceBlock : List Stmt → Bool\n  | [] => true\n  | s :: b => s.sourceSyntax && sourceBlock b"
+    }
+  ],
+  "MojoGrimoire.Core.sourceOperands": [
+    {
+      "fingerprint": "9476151501101552738",
+      "source": "/-- Every operand in the list belongs to source syntax. -/\ndef sourceOperands : List Expr → Bool\n  | [] => true\n  | e :: es => e.sourceSyntax && sourceOperands es"
+    }
+  ],
+  "MojoGrimoire.Elab.stripProgram_elaborateSource": [
+    {
+      "fingerprint": "3180879914",
+      "source": "theorem MojoGrimoire.Elab.stripProgram_elaborateSource :\n  ∀ (p : MojoGrimoire.Core.SourceProgram),\n  MojoGrimoire.Elab.stripProgram (MojoGrimoire.Elab.elaborateSource p).core = p.core"
+    }
+  ],
+  "MojoGrimoire.Interp.Outcome": [
+    {
+      "fingerprint": "14419200010295488677",
+      "source": "/-- How running a program ends: rejected by the checker, finished with the\nlines it printed, or failed with a run-time error after printing some\nlines. -/\ninductive Outcome where\n  | rejected (r : Rejection)\n  | finished (output : List String)\n  | failed (e : RunError) (output : List String)\n  deriving BEq"
+    }
+  ],
+  "MojoGrimoire.Interp.RunError": [
+    {
+      "fingerprint": "14615602876413755600",
+      "source": "/-- The ways a run stops before `main` returns. `stuck` is a state that a\nprogram the checker accepts never reaches; it names what went wrong. -/\ninductive RunError where\n  | outOfFuel\n  | indexOutOfBounds\n  | stuck (what : String)\n  deriving DecidableEq, Repr"
+    }
+  ],
+  "MojoGrimoire.Interp.maxDepth": [
+    {
+      "fingerprint": "12715267176271024723",
+      "source": "/-- The levels of the depth of calls that a run may take at once, for the\nsteps of evaluation under way, unless the caller gives another bound: a\nrun that would take more stops with `outOfFuel` (`nested`, #246). The measured recursive paths used less than half of\nthe default 1 GiB native stack. See the interpreter decision page for\nmeasurement coverage. A stack made smaller with `LEAN_STACK_SIZE_KB`, or `main` run on the process\nstack with `LEAN_MAIN_USE_THREAD=0`, can overflow first. -/\ndef maxDepth : Nat := 2700000"
+    }
+  ],
+  "MojoGrimoire.Soundness.Allowed": [
+    {
+      "fingerprint": "12609119912739764596",
+      "source": "/-- A permitted outcome of running an accepted program. The program can\nfinish or encounter a resource or bounds error. -/\ndef Allowed : Outcome → Prop\n  | .finished _ | .failed .outOfFuel _ | .failed .indexOutOfBounds _ => True\n  | .rejected _ | .failed (.stuck _) _ => False"
+    }
+  ],
+  "MojoGrimoire.Soundness.ScalarFunctions": [
+    {
+      "fingerprint": "11418687887729962524",
+      "source": "/-- A program with no structs whose functions are all scalar functions,\nunder any names and in any number. Acceptance requires one of them to be\n`main`, and a body may call any of them, itself included. -/\ndef ScalarFunctions (prog : Program) : Prop :=\n  prog.structs = [] ∧ ∀ fd ∈ prog.funs, scalarFun fd = true"
+    }
+  ],
+  "MojoGrimoire.Soundness.ScalarMain": [
+    {
+      "fingerprint": "1801064342488855819",
+      "source": "/-- A single parameterless `main` returning `None`, built only from the\nscalar grammar. The syntax predicate makes no claim about acceptance. -/\ndef ScalarMain (prog : Program) : Prop :=\n  prog.structs = [] ∧ ∃ body, prog.funs = [⟨\"main\", [], .noneType, body, none⟩] ∧\n    scalarBlock body = true"
+    }
+  ],
+  "MojoGrimoire.Soundness.SoundOn": [
+    {
+      "fingerprint": "8848240278789008608",
+      "source": "/-- Soundness on a fragment. Each accepted program in it has a permitted\noutcome for every amount of fuel at the driver's default depth. -/\ndef SoundOn (fragment : Program → Prop) : Prop :=\n  ∀ prog, fragment prog → checkProgram prog = .ok () →\n    ∀ fuel, Allowed (runMain (elabProgram prog) fuel)"
+    }
+  ],
+  "MojoGrimoire.Soundness.SoundOn.run": [
+    {
+      "fingerprint": "2339086498",
+      "source": "theorem MojoGrimoire.Soundness.SoundOn.run :\n  ∀ {fragment : MojoGrimoire.Core.Program → Prop},\n  MojoGrimoire.Soundness.SoundOn fragment →\n    ∀ {prog : MojoGrimoire.Core.Program},\n      fragment prog →\n        MojoGrimoire.Check.checkProgram prog = Except.ok () →\n          ∀ (fuel : Nat), MojoGrimoire.Soundness.Allowed (MojoGrimoire.Interp.run prog fuel)"
+    }
+  ],
+  "MojoGrimoire.Soundness.SoundOnSource": [
+    {
+      "fingerprint": "9657555139895410733",
+      "source": "/-- Every accepted source in the fragment has a permitted outcome when\nits elaboration runs, at every amount of fuel. -/\ndef SoundOnSource (fragment : Program → Prop) : Prop :=\n  ∀ p : SourceProgram, fragment p.core → checkProgram p.core = .ok () →\n    ∀ fuel, Allowed (runMain (elaborateSource p).core fuel)"
+    }
+  ],
+  "MojoGrimoire.Soundness.SourceSoundness": [
+    {
+      "fingerprint": "1148769893035271010",
+      "source": "/-- The soundness obligation of the entire source language. -/\nabbrev SourceSoundness : Prop := SoundOnSource (fun _ => True)"
+    }
+  ],
+  "MojoGrimoire.Soundness.run_of_accepted": [
+    {
+      "fingerprint": "2569073117",
+      "source": "theorem MojoGrimoire.Soundness.run_of_accepted :\n  ∀ (prog : MojoGrimoire.Core.Program),\n  MojoGrimoire.Check.checkProgram prog = Except.ok () →\n    ∀ (fuel depth : Nat),\n      MojoGrimoire.Interp.run prog fuel depth =\n        MojoGrimoire.Interp.runMain (MojoGrimoire.Elab.elabProgram prog) fuel depth"
+    }
+  ],
+  "MojoGrimoire.Soundness.scalarBlock": [
+    {
+      "fingerprint": "444386401671158318",
+      "source": "/-- A block of statements in the scalar fragment. -/\ndef scalarBlock : List Stmt → Bool\n  | [] => true\n  | s :: rest => scalarStmt s && scalarBlock rest"
+    }
+  ],
+  "MojoGrimoire.Soundness.scalarExpr": [
+    {
+      "fingerprint": "3089632910478873339",
+      "source": "/-- The expressions over integer and Boolean literals and simple variables\nin the first soundness fragment. The checker determines operand types. -/\ndef scalarExpr : Expr → Bool\n  | .int _ | .bool _ | .place (.var _) => true\n  | .unary _ a => scalarExpr a\n  | .binary _ a b => scalarExpr a && scalarExpr b\n  | _ => false"
+    }
+  ],
+  "MojoGrimoire.Soundness.scalarFun": [
+    {
+      "fingerprint": "7235673044203578238",
+      "source": "/-- A parameterless function returning `None`, an `Int` or a `Bool`, with\nno origin, built only from the scalar grammar. -/\ndef scalarFun (fd : FunDecl) : Bool :=\n  fd.params.isEmpty && (fd.result == .noneType || fd.result == .int || fd.result == .bool) &&\n    fd.origin.isNone && scalarBlock fd.body"
+    }
+  ],
+  "MojoGrimoire.Soundness.scalarStmt": [
+    {
+      "fingerprint": "6356808022405119813",
+      "source": "/-- The statements in the scalar fragment. Declarations may start empty,\nblocks have lexical scope, and loops can take arbitrarily many steps. A\nstatement may call a function with no arguments, recursively too, and may\nreturn, with or without a value. -/\ndef scalarStmt : Stmt → Bool\n  | .pass => true\n  | .expr (.call _ []) => true\n  | .ret none => true\n  | .ret (some e) => scalarExpr e\n  | .decl _ t init => (t == .int || t == .bool) && init.all scalarExpr\n  | .assign (.var _) e => scalarExpr e\n  | .print args => args.all scalarExpr\n  | .ifElse c yes no => scalarExpr c && scalarBlock yes && scalarBlock no\n  | .whileLoop c body => scalarExpr c && scalarBlock body\n  | _ => false"
+    }
+  ],
+  "MojoGrimoire.Soundness.soundEmptyMain": [
+    {
+      "fingerprint": "2518725132",
+      "source": "theorem MojoGrimoire.Soundness.soundEmptyMain :\n  MojoGrimoire.Soundness.SoundOn fun p =>\n  ∃ order,\n    p =\n      { structs := [], funs := [{ name := \"main\", params := [], result := MojoGrimoire.Core.Ty.noneType, body := [] }],\n        order := order }"
+    }
+  ],
+  "MojoGrimoire.Soundness.soundOnSource_iff": [
+    {
+      "fingerprint": "479526617",
+      "source": "theorem MojoGrimoire.Soundness.soundOnSource_iff :\n  ∀ (fragment : MojoGrimoire.Core.Program → Prop),\n  MojoGrimoire.Soundness.SoundOnSource fragment ↔ MojoGrimoire.Soundness.SoundOn fun p => p.IsSource ∧ fragment p"
+    }
+  ],
+  "MojoGrimoire.Soundness.soundScalarFunctions": [
+    {
+      "fingerprint": "1942981857",
+      "source": "theorem MojoGrimoire.Soundness.soundScalarFunctions :\n  MojoGrimoire.Soundness.SoundOnSource MojoGrimoire.Soundness.ScalarFunctions"
+    }
+  ],
+  "MojoGrimoire.Soundness.soundScalarMain": [
+    {
+      "fingerprint": "4099740644",
+      "source": "theorem MojoGrimoire.Soundness.soundScalarMain :\n  MojoGrimoire.Soundness.SoundOnSource MojoGrimoire.Soundness.ScalarMain"
+    }
+  ]
+}

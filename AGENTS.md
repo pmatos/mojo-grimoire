@@ -168,6 +168,13 @@ commands until it succeeds. Start agents in another worktree with
   `lean/MojoGrimoire/Soundness/Statement.lean`,
   `lean/MojoGrimoire/Soundness/Source.lean` or
   `lean/MojoGrimoire/Core/Source.lean`.
+- Never add a fingerprint to `docs/pinned-statements.json`, or remove a
+  declaration from it, in a PR that changes any other file; the
+  `pinned-statements` hook fails it. To change a pinned statement, open a
+  PR that changes only the manifest (`scripts/check-pinned-statements.sh
+  --add NAME`) and says why, wait for the human to approve and merge it,
+  then change the Lean (ADR-2026-12-05-0915). A new headline result joins
+  the manifest in the PR that proves it.
 - When the build fails on the fingerprint of a declaration under
   `lean/MojoGrimoire/Soundness/` or `lean/MojoGrimoire/Core/Source.lean`,
   say in the PR body which statement changed and why before pinning the

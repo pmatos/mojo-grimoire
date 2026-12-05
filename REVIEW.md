@@ -16,6 +16,8 @@ decide what it means for the model to agree with the compiler.
 - `lean/MojoGrimoire/Elab/` (the elaborator)
 - `lean/MojoGrimoire/Interp/` (the interpreter)
 - `lean/MojoGrimoire/Soundness/Statement.lean` and `lean/MojoGrimoire/Soundness/Source.lean` (the soundness statement and its fragments)
+- `docs/pinned-statements.json` (the statements that change only after the human approves)
+- `scripts/check-pinned-statements.sh`, `scripts/check_pinned_statements.py` and `scripts/pinned_statements.lean` (the pinned-statement check)
 - `lean/MojoGrimoireTest/Gen/` (the generated-program tests that keep the soundness theorems from being vacuous)
 - `lean/MojoGrimoire/Parse/` (the parser; parse-level rejections are pinned only by `#guard` tests, not by the suite)
 - `scripts/conformance.py` (runs the suite and compares results)

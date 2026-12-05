@@ -99,8 +99,49 @@ or fewer constructs.
 ## Pinned statements
 
 The statements of the headline results, and the definitions those
-statements rest on, change only through a PR that the human approves
-before the Lean changes (#578, in progress).
+statements rest on, change only through a PR that changes nothing but
+their manifest, `docs/pinned-statements.json`, and that the human approves
+before the Lean changes (ADR-2026-12-05-0915). It pins:
+
+- the theorems `soundScalarMain`, `soundScalarFunctions`,
+  `soundEmptyMain`, `soundOnSource_iff`, `run_of_accepted`, `SoundOn.run`,
+  `stripProgram_elaborateSource` and `checkElaborated_of_fixed`;
+- the statement: `Allowed`, `SoundOn`, `SoundOnSource`, `SourceSoundness`;
+- the fragments: `ScalarMain`, `ScalarFunctions`, `scalarFun`,
+  `scalarBlock`, `scalarStmt`, `scalarExpr`;
+- the source domain of `Core/Source.lean`: `SourceProgram`,
+  `Program.IsSource`, `Stmt.IsSource` and the `sourceSyntax` functions;
+- `Outcome`, `RunError` and `maxDepth`, the default depth: a depth of zero
+  would make every run end in `outOfFuel`, which `Allowed` permits.
+
+A new headline result joins it in the PR that proves it.
+
+Each entry lists the fingerprints the declaration may have, the hash that
+the spec pins too (a theorem's statement; a definition's type and body;
+an inductive type's constructors), each with its text: a theorem's
+statement as Lean prints it, any other declaration's source. The
+`pinned-statements` hook (`scripts/check-pinned-statements.sh`) builds
+`lean/` and runs the base commit's copies of
+`scripts/check_pinned_statements.py` and `scripts/pinned_statements.lean`,
+so a PR cannot change how it is judged. CI's `lean` job runs it with the
+merge's first parent as the base. It fails when:
+
+- a declaration that the base's manifest pins is gone, or has a
+  fingerprint that the base's manifest does not allow;
+- a declaration that the manifest pins has a fingerprint or text that its
+  entry does not hold (doc comments and layout aside);
+- a change that allows a new fingerprint, or unpins a declaration, changes
+  any other file.
+
+To change a pinned statement: on the branch that changes it, run
+`scripts/check-pinned-statements.sh --add NAME`, which adds the current
+fingerprint and text; move that manifest change alone to a PR whose body
+says why, for the human's approval; land the Lean once it is on `main`,
+then drop the old fingerprint. A Lean bump that changes every hash does the
+same. `--add` with no name refreshes the texts.
+
+Widening a fragment is a statement change too, so each soundness PR that
+widens one takes this path.
 
 Rejected: CODEOWNERS on the statement files. The project has one
 maintainer, agent PRs are opened as `pmatos`, and GitHub refuses a review
