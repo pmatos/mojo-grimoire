@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Statements and declarations: readable blocks" =>
 
-:::moduleDocs (fingerprint := "9966314369977518689")
+:::moduleDocs (fingerprint := "3914991349549237824")
 :::
 
 The syntax of statements, blocks, functions, structs and programs.
@@ -102,7 +102,7 @@ the struct it belongs to and the line of its `def`, for the check of
 overloads.
 :::
 
-:::readable MojoGrimoire.Parse.conformances MojoGrimoire.Parse.PState.deinitScope MojoGrimoire.Parse.members MojoGrimoire.Parse.structDecl (fingerprint := "14980571079226378480")
+:::readable MojoGrimoire.Parse.conformances MojoGrimoire.Parse.PState.deinitScope MojoGrimoire.Parse.members MojoGrimoire.Parse.structDecl (fingerprint := "18295864707366263513")
 *Definition: structs.*
 
 $$`\begin{array}{lcl}
@@ -112,7 +112,8 @@ $$`\begin{array}{lcl}
 
 A struct's conformances say how its values are copied: `ImplicitlyCopyable`
 implicitly, and so `TrivialRegisterPassable`, which implies it;
-`Copyable` explicitly; and otherwise not at all. Other conformances, such
+`Copyable` explicitly; and otherwise not at all. `TrivialRegisterPassable`
+also makes the struct's values used by value. Other conformances, such
 as `Movable`, are read and ignored. Parentheses after
 the name hold at least one conformance. The method `__init__` is the
 initializer, the last one declared, with the ones before it kept apart,

@@ -125,7 +125,7 @@ def elabReturn (ctx : Ctx) (e : Expr) : Expr :=
 its arguments `args`, the receiver of a method first: those of the places
 among them and of the references they return. -/
 def byRefOf (ctx : Ctx) (sig : Signature) (args : List Expr) : List Place :=
-  ((directArgs ctx args (sig.allParams.map passedByValue)).filter (!·.2)).foldl
+  ((directArgs ctx args (sig.allParams.map (passedByValue ctx.prog))).filter (!·.2)).foldl
     (fun acc d => union acc d.1) []
 
 /-- The operation `e`, which destroys the value in the place `p` too once

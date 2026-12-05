@@ -226,9 +226,9 @@ two disagree, the model follows the compiler.
   uninitialized at (the implicit) return from this function" (#52).
 - Argument exclusivity rejects a `mut` argument that overlaps another
   argument passed as a location. The manual exempts `Int` and `Bool`, but
-  the compiler rejects two aliasing `mut` arguments of any type. An `Int`
-  or a `Bool` passed to a `read` parameter is copied, so it is not a
-  location and never clashes.
+  the compiler rejects two aliasing `mut` arguments of any type. An `Int`,
+  a `Bool` or a `TrivialRegisterPassable` struct passed to a `read`
+  parameter is copied, so it is not a location and never clashes (#217).
 - After an `if`, a part counts as initialized only when both branches leave
   it initialized. A loop body must leave initialized every part that was
   initialized before the loop, and before its condition, which runs

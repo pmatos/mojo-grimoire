@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Arguments and operands: readable blocks" =>
 
-:::moduleDocs (fingerprint := "193731448173382096")
+:::moduleDocs (fingerprint := "5251935441735729544")
 :::
 
 The arguments and operands of the evaluator (`MojoGrimoire.Interp.Eval`):
@@ -34,7 +34,8 @@ and evaluates its index in order, but calls the getter only when it
 reads the operand (`MojoGrimoire.Check.lateGetter`), before it reads the
 operation's other operands, but after it copies the arguments of `var`
 parameters (`loadFirst`). The operand of a unary operator, and those of
-`and` and `or`, are read at once. An `Int` or a `Bool` passed to a `read`
+`and` and `or`, are read at once. A value used by value, such as an `Int`,
+a `Bool` or a `TrivialRegisterPassable` struct, passed to a `read`
 parameter is passed by value: Mojo copies it.
 
 :::readable MojoGrimoire.Interp.Arg MojoGrimoire.Interp.bindParams (fingerprint := "2896084198643707456")
@@ -56,9 +57,9 @@ initialize.
 value, or the reference that a call returns, is first only located; it is read once every operand of its
 operation has been evaluated, as Mojo does. A call's arguments wait in
 the same way: those passed by value are read when the call is made, and
-a copy into a `var` parameter is marked as one. An
-$`\mathsf{Int}` or a $`\mathsf{Bool}` passed to a `read` parameter is
-passed by value. A subscript of a struct that declares `__getitem__`
+a copy into a `var` parameter is marked as one. A value used by value,
+such as an $`\mathsf{Int}`, passed to a `read` parameter is passed by
+value. A subscript of a struct that declares `__getitem__`
 and `__setitem__` is an operand of its own: its receiver is located and
 its index evaluated in order, and its getter is called, with the drops
 that the destruction of values gave it, when it is read. A pending argument read
@@ -67,7 +68,7 @@ into a temporary is passed to a borrowing parameter. For a scalar literal
 A named temporary occupies the hidden slot that the destruction of values gave it.
 :::
 
-:::readable MojoGrimoire.Interp.lateCall MojoGrimoire.Interp.prepareArg (fingerprint := "11589999233994739995")
+:::readable MojoGrimoire.Interp.lateCall MojoGrimoire.Interp.prepareArg (fingerprint := "3646200718748393539")
 *Definition: the getter of an operand.* An operand that is a subscript
 read late is a call of its getter, wrapped or not with the drops that
 the destruction of values gave it (`lateGetter`): the getter, its arguments and

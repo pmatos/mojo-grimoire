@@ -41,7 +41,7 @@ private def staleOrder : Program :=
 #guard (SourceProgram.ofCore? staleOrder).isSome
 
 private def earlier : FunDecl := ⟨"__init__", [], .noneType, [.drop (.var "x")], none⟩
-private def retainingEarlier : StructDecl := ⟨"S", [], .none, false, none, none, [], [earlier]⟩
+private def retainingEarlier : StructDecl := ⟨"S", [], .none, false, none, none, [], [earlier], false⟩
 #guard !retainingEarlier.sourceSyntax
 
 -- The typed source entry supplies the single lowering of this ordinary
@@ -89,7 +89,7 @@ private def extraDrop : ElaboratedProgram :=
 -- cannot introduce a struct under that marker, even in hand-built syntax.
 private def structNameCase (n : Name) : Program :=
   let t := Ty.struct n
-  let sd : StructDecl := ⟨n, [("i", .int)], .none, true, none, none, [], []⟩
+  let sd : StructDecl := ⟨n, [("i", .int)], .none, true, none, none, [], [], false⟩
   let same : FunDecl := ⟨"same", [⟨.ref, "x", t⟩], t, [.ret (some (.place (.var "x")))], some ["x"]⟩
   let main : FunDecl := ⟨"main", [], .noneType, [.discard (.call "same" [.call n [.int 7]])], none⟩
   ⟨[sd], [same, main], []⟩

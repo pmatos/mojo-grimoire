@@ -15,6 +15,16 @@ open MojoGrimoire.Core
 def findStruct (prog : Program) (s : Name) : Option StructDecl :=
   prog.structs.find? (·.name == s)
 
+/-- Whether Mojo uses a value of type `t` by value where it would otherwise
+use its location: one of `Ty.byValue`, an `Int`, a `Bool` or `None`, or a
+struct that declares `TrivialRegisterPassable`. Mojo copies such a value
+when it is passed to a `read` parameter, and does not move it with `^`
+(#131, #217). -/
+def byValueIn (prog : Program) (t : Ty) : Bool :=
+  t.byValue || match t with
+    | .struct s => (findStruct prog s).any (·.registerPassable)
+    | _ => false
+
 /-- The function named `f`, if the program declares one. -/
 def findFun (prog : Program) (f : Name) : Option FunDecl :=
   prog.funs.find? (·.name == f)
@@ -345,10 +355,10 @@ def rejectedCycle (prog : Program) (s : Name) (t : Ty) : Bool :=
   | _ => false
 
 /-- Whether a place passed to the parameter `prm` is passed by value: to a
-`var` parameter, or an `Int` or a `Bool` to a `read` one, which Mojo copies.
-Any other place is passed by reference. -/
-def passedByValue (prm : Param) : Bool :=
-  prm.conv == .owned || (prm.conv == .read && prm.ty.byValue)
+`var` parameter, or a value used by value (`byValueIn`) to a `read` one,
+which Mojo copies. Any other place is passed by reference. -/
+def passedByValue (prog : Program) (prm : Param) : Bool :=
+  prm.conv == .owned || (prm.conv == .read && byValueIn prog prm.ty)
 
 /-- The place that a method call consumes when its receiver `p` is `q^`
 and its `self` has the convention `c`: `q`, when `self` is `var`. Any other

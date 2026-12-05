@@ -104,7 +104,7 @@ theorem good_origin (p : Program) (fd : FunDecl) (mode : Bool) (ph : Phase) (sta
   cases sig : checkSignature p fd <;> simp only [checkBody,sig,Bind.bind,Except.bind] at valid
   next err => cases valid
   next _ =>
-    cases origin : checkOrigin fd byValue with
+    cases origin : checkOrigin p fd byValue with
     | error err => simp only [byValue] at origin; rw [origin] at valid; cases valid
     | ok token =>
       have same := origin

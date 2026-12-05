@@ -17,11 +17,11 @@ theorem checked_call (ctx : Ctx) (top : Bool) (f : Name) (sig : Signature) (args
     (normal : ∀ x ∈ args, ctx.sl.of (.var x) = [.var x]) (unique : ctx.owned.Nodup)
     (value : (checkExprAs ctx.prog asRef (.call f (places args))).run s = .ok (t,mid)) (phase : mid.phase ≠ .inst)
     (dying : ∀ x ∈ args, .var x ∈ ctx.owned → .var x ∉ after → Ready (.var x) mid)
-    (borrowed : ∀ prm x, (prm,x) ∈ sig.params.zip args → passedByValue prm = false → prm.conv ≠ .out → wholeBinding x mid) :
+    (borrowed : ∀ prm x, (prm,x) ∈ sig.params.zip args → passedByValue ctx.prog prm = false → prm.conv ≠ .out → wholeBinding x mid) :
     ∃ out, Consumed (elabExpr ctx top (.call f (places args)) after).dropped mid out ∧
       (checkExprAs ctx.prog asRef (elabExpr ctx top (.call f (places args)) after).out).run s = .ok (t,out) := by
   let e := Expr.call f (places args)
-  let modes := sig.params.map passedByValue
+  let modes := sig.params.map (passedByValue ctx.prog)
   let d := opDrops ctx.owned (directArgs ctx (places args) modes) after
   let ops := elabOps ctx (places args) d.2.2 []
   have lookup : callModes ctx.prog f = modes := by simp [callModes,callee,modes]
@@ -49,18 +49,18 @@ theorem checked_method (ctx : Ctx) (top : Bool) (receiver method : Name) (ty : T
     (normal : ∀ x ∈ receiver :: args, ctx.sl.of (.var x) = [.var x]) (unique : ctx.owned.Nodup)
     (value : (checkExprAs ctx.prog asRef (.method (.var receiver) method (places args))).run s = .ok (result,mid)) (phase : mid.phase ≠ .inst)
     (dying : ∀ x ∈ receiver :: args, .var x ∈ ctx.owned → .var x ∉ after → Ready (.var x) mid)
-    (borrowed : ∀ prm x, (prm,x) ∈ sig.allParams.zip (receiver :: args) → passedByValue prm = false → prm.conv ≠ .out → wholeBinding x mid) :
+    (borrowed : ∀ prm x, (prm,x) ∈ sig.allParams.zip (receiver :: args) → passedByValue ctx.prog prm = false → prm.conv ≠ .out → wholeBinding x mid) :
     let actual := elabExpr ctx top (.method (.var receiver) method (places args)) after
     ∃ out, Consumed actual.dropped mid out ∧ (checkExprAs ctx.prog asRef actual.out).run s = .ok (result,out) := by
   let names := receiver :: args
-  let modes := sig.allParams.map passedByValue
+  let modes := sig.allParams.map (passedByValue ctx.prog)
   let d := opDrops ctx.owned (directArgs ctx (places names) modes) after
   let ops := elabOps ctx (places args) d.2.2 []
   have arity : (places args).length = args.length := by simp [places]
   have target : methodSig ctx.prog ty method (places args).length = .ok sig := arity ▸ callee
-  have lookup : methodModes ctx.prog ctx.env (.var receiver) method (places args).length = (passedByValue self,sig.params.map passedByValue) := by
+  have lookup : methodModes ctx.prog ctx.env (.var receiver) method (places args).length = (passedByValue ctx.prog self,sig.params.map (passedByValue ctx.prog)) := by
     simp [methodModes,placeTyOf,receiverTy,target,Except.toOption,selfParam]
-  have inputsEq : directOf ctx (.place (.var receiver)) (passedByValue self) :: directArgs ctx (places args) (sig.params.map passedByValue) =
+  have inputsEq : directOf ctx (.place (.var receiver)) (passedByValue ctx.prog self) :: directArgs ctx (places args) (sig.params.map (passedByValue ctx.prog)) =
       directArgs ctx (places names) modes := by
     simp [names,modes,Signature.allParams,selfParam,places,directArgs,lateValue]
   have gone (part : Bool) : consumedSlot ctx (.var receiver) method (places args).length part = [] := by
