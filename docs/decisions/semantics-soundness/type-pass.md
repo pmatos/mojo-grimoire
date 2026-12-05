@@ -72,6 +72,29 @@ A flow-phase excuse depends on ownership records that elaboration
 changes, so it is a hypothesis tied to the source's flow tier, not a
 type-pass fact.
 
+The induction compares the source check and the elaborated check under
+one program. The checks of expressions read only the program's
+declarations, which elaboration keeps with their names, parameters and
+results, never its bodies. So checking any expression under
+`elabProgram p` is the same action as under `p`, on every state, errors
+included (`SwapPreservation.checkExprAs_eq`, and the other functions of
+its mutual block). Lean cannot derive a functional induction principle
+for that block, so the proof is a strong induction on the measure that
+it recurses on, five times the size plus the level
+(`SwapPreservation.SwapBelow`). What remains is the difference of the
+expressions, source `e` against `elabExpr e`, and of the hidden
+temporary bindings.
+
+The induction that remains, over operand forms, proves acceptance, not
+the same error. On programs that
+the source rejects, the type tier of an elaborated body can fail with
+another error class: `implicitCopy` for `typeMismatch`,
+`noMatchingInit`, `missingMethod` or `notPrintable`, `unknownVariable`
+for `missingMethod`, `invalidType` for `typeMismatch`, and
+`notAReference` for `escapingReference` (14 corpus files).
+A site that catches an error, such as `typeFirst` or `lateErrors`, needs
+only the class it catches to agree.
+
 The induction must follow every place where the checker inspects the
 form of an operand, since elaboration wraps operations in releases
 (`withDrops`) and names temporaries (`temp`). One such place was a
