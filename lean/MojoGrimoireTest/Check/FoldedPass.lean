@@ -1,27 +1,25 @@
-import MojoGrimoire.Check.ElaborationFoldedPass
+import MojoGrimoire.Check.Elaboration
 import MojoGrimoire.Parse.Subset
 
 /-!
 The folded-condition pass on explicit bodies (#38). A program with a
 constant test is checked once more with the test of an `Int` or a list
-rejected. Its explicit bodies pass that check whenever the source does,
-including where a value dies at a condition or at a short-circuit operand.
+rejected. These folding programs pass that check on their explicit bodies
+too, where a value dies at a condition and at a short-circuit operand.
 -/
 
 namespace MojoGrimoireTest.Check.FoldedPass
 
-open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Elab MojoGrimoire.Parse
-open MojoGrimoire.Check.ValidationPreservation
+open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
 private def parsed (src : String) : Option Program := (parseSubset src).toOption
 
-/-- The source passes `checkSource`, folds, and its elaboration passes
-`checkElaborated` and the folded check at every body. -/
+/-- The source passes `checkSource` and folds, and its elaboration passes
+`checkElaborated`, whose folded check covers every body. -/
 private def foldedRecheck (src : String) : Bool :=
   (parsed src).any fun p => (SourceProgram.ofCore? p).any fun s =>
     programFolds p && (checkSource s).toOption.any fun ir =>
-      checkElaborated ir matches .ok () &&
-      (sourceBodies ir.core).all fun (_, fd) => checkBody ir.core false .type .ends fd true matches .ok _
+      checkElaborated ir matches .ok ()
 
 private def dyingCondition := "@fieldwise_init
 struct Box(Copyable):

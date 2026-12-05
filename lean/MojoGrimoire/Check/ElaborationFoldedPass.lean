@@ -5,15 +5,17 @@ import MojoGrimoire.Check.ElaborationFold
 import MojoGrimoire.Check.ElaborationIndex
 
 /-!
-The folded-condition pass and the strict index pass check the same bodies
-as the ordinary type and flow passes. Each body check runs its signature,
-its origin and then one core action (`bodyCore`) from a start state that
-records the phase, the strict-index flag and the folding flag. The
-signature and origin checks are the same on the two programs for every
-lowered body, so the whole recheck reduces to one obligation per body
-core, in each mode the source selects (`checkElaborated_of_cores`): the
-folded pass is the type pass's obligation with the folding flag set, and
-the strict tiers are the type and flow obligations with the strict flag set.
+Every body check is a signature check, an origin check and one core action
+(`bodyCore`) from a start state of its phase and flags. The type and flow
+passes run it, behind the convention and shape checks, with an owner for
+free functions and methods. The folded-condition pass runs the bare body
+check with the folding flag set and no owner, and the strict index pass
+reruns the type and flow passes with the strict flag set. The signature and
+the origin checks agree on every lowered body, the origin check once
+resolution before it is kept (`ResolutionKept`). So the recheck of an
+accepted source reduces to one obligation per body core and mode, and the
+folded and strict tiers are those obligations at other flags
+(`checkElaborated_of_cores`).
 -/
 
 namespace MojoGrimoire.Check.ValidationPreservation
@@ -37,17 +39,41 @@ theorem checkBody_core (p : Program) (strict : Bool) (ph : Phase) (st : Stage) (
       let (m, s) ← (bodyCore p fd).run (initial fd strict ph st folds)
       pure (m, s.events)) := rfl
 
-/-- The body core of the explicit body accepts, with the same missing
-return, whenever the source body core does, from the start state of the
-given phase and flags. This is what the statement-level preservation of
+/-- The second result accepts whenever the first does, with the same missing
+return when `exact` holds. Only the type pass reads the missing return. -/
+def Carried (exact : Bool) (x y : Except CheckError BodyResult) : Prop :=
+  ∀ r ev, x = .ok (r, ev) → ∃ r' ev', y = .ok (r', ev') ∧ (exact = true → r' = r)
+
+theorem Carried.accepts {exact : Bool} {x y : Except CheckError BodyResult} (h : Carried exact x y)
+    (ok : Accepts x) : Accepts y := by
+  obtain ⟨⟨r, ev⟩, hx⟩ := ok
+  obtain ⟨r', ev', hy, _⟩ := h r ev hx
+  exact ⟨_, hy⟩
+
+theorem Carried.checks {x y : Except CheckError BodyResult} (h : Carried true x y) : Checks x y := by
+  intro r ev ok
+  obtain ⟨r', ev', hy, same⟩ := h r ev ok
+  exact ⟨ev', by rw [hy, same rfl]⟩
+
+theorem prefix_carried {exact : Bool} (c : Except CheckError Unit) {x y : Except CheckError BodyResult}
+    (h : Carried exact x y) : Carried exact (c >>= fun _ => x) (c >>= fun _ => y) := by
+  intro r ev ok
+  cases hc : c with
+  | error e => simp [hc, bind, Except.bind] at ok
+  | ok _ => simp only [hc, bind, Except.bind] at ok ⊢; exact h r ev ok
+
+/-- The explicit body core accepts whenever the source body core does, from
+each body's start state of the given phase and flags, with the same missing
+return when `exact` holds. This is what the statement-level preservation of
 #38 (steps 1 to 4) supplies at a body's entry. -/
-def CoreKeeps (p : Program) (strict : Bool) (ph : Phase) (folds : Bool) (a b : FunDecl) : Prop :=
+def CoreKeeps (exact : Bool) (p : Program) (strict : Bool) (ph : Phase) (folds : Bool) (a b : FunDecl) : Prop :=
   ∀ m t, (bodyCore p a).run (initial a strict ph .ends folds) = .ok (m, t) →
-    ∃ u, (bodyCore (elabProgram p) b).run (initial b strict ph .ends folds) = .ok (m, u)
+    ∃ m' u, (bodyCore (elabProgram p) b).run (initial b strict ph .ends folds) = .ok (m', u) ∧
+      (exact = true → m' = m)
 
 /-- `CoreKeeps` at every lowered body of the program. -/
-def Keeps (p : Program) (strict : Bool) (ph : Phase) (folds : Bool) : Prop :=
-  ∀ a b, LoweredBody p a b → CoreKeeps p strict ph folds a b
+def Keeps (exact : Bool) (p : Program) (strict : Bool) (ph : Phase) (folds : Bool) : Prop :=
+  ∀ a b, LoweredBody p a b → CoreKeeps exact p strict ph folds a b
 
 /-- Resolution before an origin accepts on the explicit program only when it
 accepts on the source. -/
@@ -72,8 +98,8 @@ theorem origin_lowered (p : Program) {a b : FunDecl} (h : SameSig a b) (t : Thun
     checkOrigin (elabProgram p) b t = checkOrigin p a t := by
   simp only [checkOrigin, h.origin, h.params, h.name, h.result, byValueIn_eq]
 
-/-- An origin check that accepts keeps accepting when fewer declarations are
-known to resolve before it. -/
+/-- An origin check that accepts keeps accepting when its resolution test
+holds less often. -/
 theorem origin_weaker (prog : Program) (fd : FunDecl) (t u : Thunk Bool) (le : u.get = true → t.get = true)
     (ok : checkOrigin prog fd t = .ok ()) : checkOrigin prog fd u = .ok () := by
   let step (v : Thunk Bool) (o : Name) : Except CheckError Param := do
@@ -132,14 +158,14 @@ theorem thunk_weaker (p : Program) {a b : FunDecl} (h : SameSig a b) (owner : Op
     | none => simp at hb
     | some o => rw [h.name] at hb; simpa using kept _ (by simpa using hb)
 
-/-- A body check carries its acceptance and missing return to the lowered
-body when its core does, and resolution before its origin is kept or not
-asked for. -/
-theorem body_keeps (p : Program) {a b : FunDecl} (pair : LoweredBody p a b) (strict : Bool) (ph : Phase)
-    (folds : Bool) (owner : Option (Option Name)) (resolution : owner = none ∨ ResolutionKept p)
-    (core : CoreKeeps p strict ph folds a b) (r : Option CheckError) (ev : List InstEvent)
-    (ok : checkBody p strict ph .ends a folds owner = .ok (r, ev)) :
-    ∃ ev', checkBody (elabProgram p) strict ph .ends b folds owner = .ok (r, ev') := by
+/-- A body check carries its acceptance, and its missing return when
+`exact` holds, to the lowered body when its core does, and resolution
+before its origin is kept or not asked for. -/
+theorem body_keeps {exact : Bool} (p : Program) {a b : FunDecl} (pair : LoweredBody p a b) (strict : Bool)
+    (ph : Phase) (folds : Bool) (owner : Option (Option Name)) (resolution : owner = none ∨ ResolutionKept p)
+    (core : CoreKeeps exact p strict ph folds a b) :
+    Carried exact (checkBody p strict ph .ends a folds owner) (checkBody (elabProgram p) strict ph .ends b folds owner) := by
+  intro r ev ok
   have h := pair.sig
   rw [checkBody_core] at ok ⊢
   rw [signature_lowered p h, origin_lowered p h]
@@ -156,85 +182,52 @@ theorem body_keeps (p : Program) {a b : FunDecl} (pair : LoweredBody p a b) (str
       | error e => simp [hc] at ok
       | ok mt =>
         obtain ⟨m, t⟩ := mt
-        obtain ⟨u, hu⟩ := core m t hc
+        obtain ⟨m', u, hu, same⟩ := core m t hc
         simp only [hc, pure, Except.pure, Except.ok.injEq, Prod.mk.injEq] at ok
         obtain ⟨rfl, rfl⟩ := ok
-        exact ⟨u.events, by simp [hu, pure, Except.pure]⟩
-
-/-- The folded pass's obligation at each lowered body follows from the type
-pass's core obligation with the folding flag set. -/
-theorem folded_of_cores (p : Program) (keeps : Keeps p false .type true) (a b : FunDecl) (pair : LoweredBody p a b)
-    (ok : Accepts (checkBody p false .type .ends a true)) : Accepts (checkBody (elabProgram p) false .type .ends b true) := by
-  obtain ⟨⟨r, ev⟩, h⟩ := ok
-  obtain ⟨ev', h'⟩ := body_keeps p pair false .type true none (.inl rfl) (keeps a b pair) r ev h
-  exact ⟨_, h'⟩
-
-/-- The verdict of a phase at the end stage carries over, with its missing
-return. -/
-abbrev PhaseResults (ph : Phase) (old new : BodyCheck) := Checks (old ph .ends) (new ph .ends)
-
-theorem prefix_checks (c : Except CheckError Unit) {x y : Except CheckError BodyResult} (h : Checks x y) :
-    Checks (c >>= fun _ => x) (c >>= fun _ => y) := by
-  intro r ev ok
-  cases hc : c with
-  | error e => simp [hc, bind, Except.bind] at ok
-  | ok _ => simp only [hc, bind, Except.bind] at ok ⊢; exact h r ev ok
-
-theorem body_checks (p : Program) {a b : FunDecl} (pair : LoweredBody p a b) (strict : Bool) (ph : Phase)
-    (owner : Option (Option Name)) (resolution : ResolutionKept p) (core : CoreKeeps p strict ph false a b) :
-    Checks (checkBody p strict ph .ends a false owner) (checkBody (elabProgram p) strict ph .ends b false owner) :=
-  fun r ev ok => body_keeps p pair strict ph false owner (.inr resolution) core r ev ok
+        exact ⟨m', u.events, by simp [hu, pure, Except.pure], same⟩
 
 /-- Every selected declaration of the two programs carries the verdict of a
-phase when each body core does. -/
-theorem phase_bodies (p : Program) (strict : Bool) (ph : Phase) (keeps : Keeps p strict ph false)
-    (resolution : ResolutionKept p) : Bodies p strict (PhaseResults ph) where
-  funs i fd has := prefix_checks (checkConventions fd.name fd.params)
-    (body_checks p (.function i fd has) strict ph _ resolution (keeps _ _ (.function i fd has)))
-  inits i sd has fd mem := prefix_checks (checkInitShape sd.name fd)
-    (body_checks p (.init i sd has fd mem) strict ph _ resolution (keeps _ _ (.init i sd has fd mem)))
+phase, in the relation `R` that the phase needs, when each body core does. -/
+theorem phase_bodies {exact : Bool} (p : Program) (strict : Bool) (ph : Phase) (keeps : Keeps exact p strict ph false)
+    (resolution : ResolutionKept p) (R : BodyCheck → BodyCheck → Prop)
+    (carry : ∀ a b : BodyCheck, Carried exact (a ph .ends) (b ph .ends) → R a b) : Bodies p strict R where
+  funs i fd has := carry _ _ (prefix_carried (checkConventions fd.name fd.params)
+    (body_keeps p (.function i fd has) strict ph false _ (.inr resolution) (keeps _ _ (.function i fd has))))
+  inits i sd has fd mem := carry _ _ (prefix_carried (checkInitShape sd.name fd)
+    (body_keeps p (.init i sd has fd mem) strict ph false _ (.inr resolution) (keeps _ _ (.init i sd has fd mem))))
   methods i sd has j fd mem := by
     have pair : LoweredBody p fd (elabFun p fd) := .method i sd has j fd mem
-    have h := body_checks p pair strict ph (some (some sd.name)) resolution (keeps _ _ pair)
-    change Checks (checkMethod p strict ph .ends sd.name fd) (checkMethod (elabProgram p) strict ph .ends sd.name (elabFun p fd))
+    have h := body_keeps p pair strict ph false (some (some sd.name)) (.inr resolution) (keeps _ _ pair)
+    apply carry
+    change Carried exact (checkMethod p strict ph .ends sd.name fd)
+      (checkMethod (elabProgram p) strict ph .ends sd.name (elabFun p fd))
     have op : operatorMisfit (elabFun p fd) = operatorMisfit fd := rfl
     have shape : checkMethodShape sd.name (elabFun p fd) = checkMethodShape sd.name fd := rfl
     simp only [checkMethod, op, shape]
     cases operatorMisfit fd with
     | some err => intro r ev ok; simp [bind, Except.bind] at ok
-    | none => exact prefix_checks _ h
-  deinits i sd has body mem := body_checks p (.deinit i sd has body mem) strict ph none resolution (keeps _ _ (.deinit i sd has body mem))
-
-theorem type_bodies (p : Program) (strict : Bool) (keeps : Keeps p strict .type false)
-    (resolution : ResolutionKept p) : Bodies p strict TypeResults :=
-  phase_bodies p strict .type keeps resolution
-
-theorem flow_bodies (p : Program) (strict : Bool) (keeps : Keeps p strict .flow false)
-    (resolution : ResolutionKept p) : Bodies p strict FlowResults := by
-  have h := phase_bodies p strict .flow keeps resolution
-  have carry (a b : BodyCheck) (c : PhaseResults .flow a b) : FlowResults a b := by
-    rintro ⟨⟨r, ev⟩, ok⟩
-    obtain ⟨ev', h'⟩ := c r ev ok
-    exact ⟨_, h'⟩
-  exact ⟨fun i fd has => carry _ _ (h.funs i fd has), fun i sd has fd mem => carry _ _ (h.inits i sd has fd mem),
-    fun i sd has j fd mem => carry _ _ (h.methods i sd has j fd mem),
-    fun i sd has b mem => carry _ _ (h.deinits i sd has b mem)⟩
+    | none => exact prefix_carried _ h
+  deinits i sd has body mem := carry _ _
+    (body_keeps p (.deinit i sd has body mem) strict ph false none (.inr resolution) (keeps _ _ (.deinit i sd has body mem)))
 
 /-- Direct acceptance of the explicit program from one obligation per body
-core: the type and flow passes in each index mode that the source selects,
-and the type pass with the folding flag set when the source folds. The
-folded pass and the strict tiers need nothing beyond these, and instantiation
-needs nothing at all (`checkInstBodies_elaborateSource`). Each obligation is
-about the one accepted source `s`, so its proof may use `accepted`. -/
+core and mode: the type core with its missing return and the flow core, in
+each index mode that the source selects, and the type core with the folding
+flag set when the source folds, together with `ResolutionKept`. The folded
+pass asks nothing about resolution, and instantiation needs nothing
+(`checkInstBodies_elaborateSource`). Each obligation is about the one
+accepted source `s`, so its proof may use `accepted`. -/
 theorem checkElaborated_of_cores (s : SourceProgram)
-    (types : ∀ strict, (strict = true → indexedCalls s.core = true) → Keeps s.core strict .type false)
-    (flow : ∀ strict, (strict = true → indexedCalls s.core = true) → Keeps s.core strict .flow false)
-    (folded : programFolds s.core = true → Keeps s.core false .type true)
+    (types : ∀ strict, (strict = true → indexedCalls s.core = true) → Keeps true s.core strict .type false)
+    (flow : ∀ strict, (strict = true → indexedCalls s.core = true) → Keeps false s.core strict .flow false)
+    (folded : programFolds s.core = true → Keeps false s.core false .type true)
     (resolution : ResolutionKept s.core) (accepted : checkProgram s.core = .ok ()) :
     checkElaborated (elaborateSource s) = .ok () :=
   checkElaborated_of_bodies s (programFolds_elabProgram _) (indexedCalls_elabProgram _)
-    (fun strict en => type_bodies _ strict (types strict en) resolution)
-    (fun strict en => flow_bodies _ strict (flow strict en) resolution)
-    (fun f a b pair ok => folded_of_cores _ (folded f) a b pair ok) accepted
+    (fun strict en => phase_bodies _ strict .type (types strict en) resolution _ fun _ _ h => h.checks)
+    (fun strict en => phase_bodies _ strict .flow (flow strict en) resolution _ fun _ _ h => h.accepts)
+    (fun f a b pair ok => (body_keeps _ pair false .type true none (.inl rfl) (folded f a b pair)).accepts ok)
+    accepted
 
 end MojoGrimoire.Check.ValidationPreservation
