@@ -35,17 +35,20 @@ private def bindsWrapped : Stmt → Bool
   | .refDecl _ e | .ret (some e) => wrapped e
   | _ => false
 
-/-- The source passes `checkSource`, and its elaboration passes
-`checkElaborated`; when `wraps` holds, the body of `f` in the elaboration
-binds or returns a wrapped call (`wrapped`), and otherwise it does not. -/
-private def rechecks (f : Name) (wraps : Bool) (src : String) : Bool :=
+/-- The source passes `checkSource`, the body of `f` in its elaboration
+satisfies `shape`, and the elaboration passes `checkElaborated`. -/
+private def rechecksWith (f : Name) (shape : List Stmt → Bool) (src : String) : Bool :=
   match parse src with
   | .error _ => false
   | .ok p => match SourceProgram.ofCore? p with
     | none => false
     | some s => (checkSource s).toOption.any fun ir =>
-      (ir.core.funs.find? (·.name == f)).any (fun fd => fd.body.any bindsWrapped == wraps) &&
-      (checkElaborated ir).isOk
+      (ir.core.funs.find? (·.name == f)).any (fun fd => shape fd.body) && (checkElaborated ir).isOk
+
+/-- `rechecksWith`, where the body of `f` binds or returns a wrapped call
+(`wrapped`) when `wraps` holds, and otherwise does not. -/
+private def rechecks (f : Name) (wraps : Bool) : String → Bool :=
+  rechecksWith f fun body => body.any bindsWrapped == wraps
 
 /-- A struct of the trait `trait` and two functions that return a reference
 to their second argument, a free one and a method, whose first argument is
@@ -114,19 +117,12 @@ private def valueReturn (conv : String) : String :=
   header ic conv ++ "def g(var a: Q) -> Q:\n    var b = Q(2)\n    return pick(a, b)\n\n" ++
   "def main():\n    var q = g(Q(1))\n    print(q.x)\n"
 
-/-- The source passes `checkSource`, `g` returns its call of `pick` inside
-three wrappers, the outermost with a release, and the elaboration passes
-`checkElaborated`. -/
-private def valueRechecks (src : String) : Bool :=
-  match parse src with
-  | .error _ => false
-  | .ok p => match SourceProgram.ofCore? p with
-    | none => false
-    | some s => (checkSource s).toOption.any fun ir =>
-      (ir.core.funs.find? (·.name == "g")).any (fun fd => fd.body.any fun
-        | .ret (some (.withDrops (.withDrops (.withDrops (.call "pick" _) ..) [] [] []) (_ :: _) [] [])) => true
-        | _ => false) &&
-      (checkElaborated ir).isOk
+/-- `rechecksWith`, where `g` returns its call of `pick` inside three
+wrappers, the outermost with a release. -/
+private def valueRechecks : String → Bool :=
+  rechecksWith "g" fun body => body.any fun
+    | .ret (some (.withDrops (.withDrops (.withDrops (.call "pick" _) ..) [] [] []) (_ :: _) [] [])) => true
+    | _ => false
 
 #guard valueRechecks (valueReturn "var ")
 #guard valueRechecks (valueReturn "")
@@ -139,18 +135,12 @@ private def summed (trait conv line : String) : String :=
   header trait conv ++ s!"def pk({conv}a: Q, ref n: Int) -> ref[n] Int:\n    return n\n\n" ++
   s!"def main():\n    var a = Q(1)\n    var n = 2\n{line}"
 
-/-- The source passes `checkSource`, `main` holds an operator whose right
-operand is a wrapped call, and the elaboration passes `checkElaborated`. -/
-private def sumRechecks (src : String) : Bool :=
-  match parse src with
-  | .error _ => false
-  | .ok p => match SourceProgram.ofCore? p with
-    | none => false
-    | some s => (checkSource s).toOption.any fun ir =>
-      (ir.core.funs.find? (·.name == "main")).any (fun fd => fd.body.any fun
-        | .print [.binary _ _ b] | .decl _ _ (some (.binary _ _ b)) => wrapped b
-        | _ => false) &&
-      (checkElaborated ir).isOk
+/-- `rechecksWith`, where `main` holds an operator whose right operand is
+a wrapped call. -/
+private def sumRechecks : String → Bool :=
+  rechecksWith "main" fun body => body.any fun
+    | .print [.binary _ _ b] | .decl _ _ (some (.binary _ _ b)) => wrapped b
+    | _ => false
 
 #guard sumRechecks (summed ic "var " "    print(1 + pk(a, n))\n")
 #guard sumRechecks (summed ic "" "    var m = 1 + pk(a, n)\n    print(m)\n")

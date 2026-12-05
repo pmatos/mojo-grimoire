@@ -25,28 +25,29 @@ as the old match arms. A source program has no `withDrops`
 (`Core.SourceProgram`), so no source verdict changes. A wrapped place is
 still `notAReference`.
 
-## Results
+## What step 2 proves
 
-In a quiet state outside instantiation, a wrapped target gives the
-accepted unwrapped target's type, origins and mutability. Its releases
-keep the shape of the state (`TypeCleanup.refTarget_wrapped`, from
-`wrapped_call` and `locOf_agrees`). Two more facts agree in any two
-states of the same shape: whether a target may point into a temporary
-(`TypeCleanup.tempOrigin_agrees`), and whether it is subscripted as one
-that may change (`TypeCleanup.refSubscripts_agrees`). So a `ref` binding
-to the wrapped call keeps the shape of the state that the binding to the
-call leaves (`TypeCleanup.refDecl_wrapped`). The hypotheses are those of
-`wrapped_call`, taken in the state after the target's check. Step 2 of
-#38 discharges them with the other statements.
+Step 2's statement induction must show that a `ref` binding and a
+`return` of a reference to a wrapped call keep the shape of the state
+(`TypeCleanup.Same`) that the unwrapped statement leaves. In a quiet state
+outside instantiation, the target follows from `wrapped_call` and
+`locOf_agrees`, because `refCall` and `locOf` see through the wrapper and
+the releases keep the shape. The other checks of the statement read only
+names, declared types and access modes, so they agree in any two states
+of the same shape. These are `tempOrigin` (by the argument of
+`lateCall_agrees`) and `refSubscripts`. For a `return`, they are
+`locOfAs` and `withinOrigin`'s shapes, and then `checkExit`, which reads
+ownership records. A returned reference's origins are parameters passed
+as locations, so the function owns nothing the call points into, and
+`elabReturn` adds no second wrapper.
 
-The `return` of a reference uses `refTarget_wrapped` for its target, and
-`locOfAs_agrees` and `tempOrigin_agrees` for its other checks. Step 2 of
-#38 still has to cover:
-
-- the origins' shapes (`withinOrigin`);
-- `checkExit`, which reads ownership records;
-- the second, empty wrapper that `elabReturn` adds when the function
-  owns a value the call points into.
+PR #580 proved the binding case on top of `wrapped_call` (commit
+6211ccc6, `Check/ElaborationTypeRef.lean`: `refTarget_wrapped`,
+`tempOrigin_agrees`, `refSubscripts_agrees`, `refDecl_wrapped`). The
+module was removed before merge under the rule that proof code nothing
+uses is deleted. Step 2 writes it again with the statement that consumes
+it. PR #552 rewrites `refSubscripts`, so that lemma should follow #552's
+`locOfAs`.
 
 ## Other call-shape tests
 
@@ -65,11 +66,15 @@ accepted source into a rejected recheck.
   the class of an error. On a wrapped call they throw `implicitCopy`
   wherever the unwrapped call throws `implicitCopy` or a misfit. Both are
   errors of the type phase, so a site that excuses by phase treats them
-  alike. Three sites catch a single class. `Subscript.lean` and
-  `Transfer.lean` tolerate `implicitCopy`, which the wrapped form gives
-  at least as often. `typeFirst` tolerates `noMatchingInit Int`, which
-  no misfit here gives: a fit names a struct, a list or an array, or is
-  `.call` or `.overload`. So the recheck is never stricter.
+  alike. Three sites tolerate a single class:
+  - `typeFirst` (`Pass.lean`) and `lateErrors` (`Pass.lean`) tolerate
+    `noMatchingInit Int`, which no misfit here gives: a fit names a
+    struct, a list or an array, or is `.call` or `.overload`;
+  - `Subscript.lean`'s getter probe tolerates `implicitCopy`, which the
+    wrapped form gives at least as often.
+
+  `copyLast` (`Transfer.lean`) catches `implicitCopy` but always
+  rethrows. So the recheck is never stricter.
 - `checkConstructed` (`Stmt.lean`) skips a wrapped call, which can only
   loosen the recheck.
 - `returnsRef` (`Pass.lean`, used at `Binary.lean:204`) is false on a
