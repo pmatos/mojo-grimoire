@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Validating a return" =>
 
-:::moduleDocs (fingerprint := "17547869116896704936")
+:::moduleDocs (fingerprint := "6933243508714342345")
 :::
 
 A `return` must give a value of the body's result type, and a bare `return` belongs only in a body whose result type is `None`. Returning an owned local moves its value out, which changes only that local's initialization. Nothing after a `return` is reachable.
@@ -21,9 +21,9 @@ Moving an owned scalar out of its local gives the local's type and changes only 
 :::
 
 :::readable MojoGrimoire.Soundness.ReturnChecked MojoGrimoire.Soundness.checkedReturnValue (fingerprint := "9817434961078090063")
-In a program of scalar functions, the value of `return e`, for a scalar `e`, has the result type: an owned local is moved out, and any other value, a call with no arguments included, is read. The frame keeps its layout, and the phase and the mode of validation are unchanged.
+In a program of scalar functions, the value of `return e`, for a scalar `e`, has the result type: an owned variable is moved out, and any other value, a read-only parameter or a call included, is read. The frame keeps its layout, and the phase and the mode of validation are unchanged.
 :::
 
-:::readable MojoGrimoire.Soundness.checkedRetStmt (fingerprint := "2964659594915470222")
-A valid `return` in a body with no parameters and no origin gives back a value of the body's result type, and nothing after it is reachable.
+:::readable MojoGrimoire.Soundness.checkedRetStmt (fingerprint := "13777209167324712831")
+A valid `return` in a body with scalar parameters and no origin gives back a value of the body's result type, and nothing after it is reachable.
 :::

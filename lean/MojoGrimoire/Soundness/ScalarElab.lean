@@ -1,11 +1,12 @@
 import MojoGrimoire.Soundness.ScalarProgram
 
 /-!
-Elaboration preserves a parameterless scalar function, and so a program of
-them, whose locals require no destruction.
-Scalar expressions make no calls with temporary origins: a call with no
-arguments runs a function that returns a value, never a reference, and
-reads no getter late. Arithmetic, comparisons and short-circuiting keep
+Elaboration preserves a scalar function, and so a program of them, whose
+locals require no destruction: its `Int` and `Bool` parameters own no
+slot that a drop destroys. Scalar expressions make no calls with
+temporary origins: a call runs a function that returns a value, never a
+reference, and reads no getter late, and its scalar arguments elaborate to
+themselves. Arithmetic, comparisons and short-circuiting keep
 their operands when the function owns no slots to destroy. A call, as a
 statement or inside an expression, has no operand to destroy, and its
 result, `None`, an integer or a Boolean, needs no destruction either. A `return` keeps its value: it moves a variable out
@@ -18,81 +19,96 @@ namespace MojoGrimoire.Soundness
 
 open MojoGrimoire.Core MojoGrimoire.Elab
 
+mutual
 /-- Naming temporary origins preserves a scalar expression and the set of temporaries. -/
-theorem tempExpr_scalar (prog : Program) (env : TyEnv) (acc : Temps) (e : Expr)
-    (h : scalarExpr e = true) : tempExpr prog env acc e = (e, acc) := by
+theorem tempExpr_scalar (prog : Program) (fragment : ScalarFunctions prog) (env : TyEnv) (acc : Temps)
+    (e : Expr) (h : scalarExpr e = true) : tempExpr prog env acc e = (e, acc) := by
   match e with
   | .int _ | .bool _ | .place (.var _) => rfl
-  | .call _ [] => simp [tempExpr, tempArgs]
+  | .call f args =>
+    have ha := scalarCall_args h
+    have ht := tempArgs_scalar prog fragment env acc args ha
+    cases hc : MojoGrimoire.Check.callSig prog f with
+    | error => simp [tempExpr, refCallee, hc, Except.toOption, ht]
+    | ok sig =>
+      obtain ⟨fd, callee, rfl⟩ := fragment.signature hc
+      simp [tempExpr, refCallee, hc, Except.toOption, MojoGrimoire.Check.funSig, callee.origin, ht]
   | .unary op a =>
-    simp [tempExpr, tempExpr_scalar prog env acc a h]
+    simp [tempExpr, tempExpr_scalar prog fragment env acc a h]
   | .binary op a b =>
     obtain ⟨ha, hb⟩ := Bool.and_eq_true_iff.mp h
-    simp [tempExpr, tempExpr_scalar prog env acc a ha, tempExpr_scalar prog env acc b hb]
+    simp [tempExpr, tempExpr_scalar prog fragment env acc a ha, tempExpr_scalar prog fragment env acc b hb]
   | .place (.field ..) | .place (.index ..) | .place (.transferred _) | .str _ | .transfer _
-  | .copy _ | .call _ (_ :: _) | .method .. | .list .. | .listInit .. | .withDrops .. | .temp .. =>
+  | .copy _ | .method .. | .list .. | .listInit .. | .withDrops .. | .temp .. =>
     contradiction
 termination_by structural e
 
-/-- Naming temporaries in scalar print arguments preserves the arguments in order. -/
-theorem tempArgs_scalar (prog : Program) (env : TyEnv) (acc : Temps) (args : List Expr)
-    (h : args.all scalarExpr = true) : tempArgs prog env [] acc args = (args, acc) := by
-  induction args with
-  | nil => rfl
-  | cons a rest ih =>
+/-- Naming temporaries in scalar arguments, with no temporary origin
+parameter, preserves the arguments in order. -/
+theorem tempArgs_scalar (prog : Program) (fragment : ScalarFunctions prog) (env : TyEnv) (acc : Temps)
+    (args : List Expr) (h : scalarArgs args = true) : tempArgs prog env [] acc args = (args, acc) := by
+  match args with
+  | [] => rfl
+  | a :: rest =>
     obtain ⟨ha, hr⟩ := Bool.and_eq_true_iff.mp h
-    simp [tempArgs, tempExpr_scalar prog env acc a ha, wrapTemp, ih hr]
+    simp [tempArgs, tempExpr_scalar prog fragment env acc a ha, wrapTemp,
+      tempArgs_scalar prog fragment env acc rest hr]
+termination_by structural args
+end
 
 /-- The only expression statement of the scalar grammar calls a function
-with no arguments. -/
-theorem scalarStmt_expr {e : Expr} (h : scalarStmt (.expr e) = true) : ∃ f, e = .call f [] := by
+with scalar arguments. -/
+theorem scalarStmt_expr {e : Expr} (h : scalarStmt (.expr e) = true) :
+    ∃ f args, e = .call f args ∧ scalarExpr (.call f args) = true := by
   cases e with
-  | call f args =>
-    cases args with
-    | nil => exact ⟨f, rfl⟩
-    | cons => simp [scalarStmt] at h
+  | call f args => exact ⟨f, args, rfl, h⟩
   | _ => simp [scalarStmt] at h
 
 mutual
 /-- The temporary pass preserves a scalar statement and introduces no declarations. -/
-theorem tempStmt_scalar (prog : Program) (env : TyEnv) (k : Nat) (s : Stmt)
-    (h : scalarStmt s = true) : tempStmt prog env k s = ([s], k) := by
+theorem tempStmt_scalar (prog : Program) (fragment : ScalarFunctions prog) (env : TyEnv) (k : Nat)
+    (s : Stmt) (h : scalarStmt s = true) : tempStmt prog env k s = ([s], k) := by
   match s with
   | .pass | .decl _ _ none => rfl
   | .decl x t (some e) =>
     have he : scalarExpr e = true := (Bool.and_eq_true_iff.mp h).2
-    simp [tempStmt, tempExpr_scalar prog env (k, []) e he, withTemps, tempDecls]
+    simp [tempStmt, tempExpr_scalar prog fragment env (k, []) e he, withTemps, tempDecls]
   | .assign (.var x) e =>
-    simp [tempStmt, tempPlace, tempExpr_scalar prog env (k, []) e h, withTemps, tempDecls]
+    simp [tempStmt, tempPlace, tempExpr_scalar prog fragment env (k, []) e h, withTemps, tempDecls]
   | .print args =>
-    simp [tempStmt, tempArgs_scalar prog env (k, []) args h, withTemps, tempDecls]
+    simp [tempStmt, tempArgs_scalar prog fragment env (k, []) args ((scalarArgs_eq_all args).trans h),
+      withTemps, tempDecls]
   | .ifElse c yes no =>
     obtain ⟨hcy, hn⟩ := Bool.and_eq_true_iff.mp h
     obtain ⟨hc, hy⟩ := Bool.and_eq_true_iff.mp hcy
-    simp [tempStmt, tempExpr_scalar prog env (k, []) c hc, tempBlock_scalar prog env k yes hy,
-      tempBlock_scalar prog env k no hn, tempDecls]
+    simp [tempStmt, tempExpr_scalar prog fragment env (k, []) c hc,
+      tempBlock_scalar prog fragment env k yes hy,
+      tempBlock_scalar prog fragment env k no hn, tempDecls]
   | .whileLoop c body =>
     obtain ⟨hc, hb⟩ := Bool.and_eq_true_iff.mp h
-    simp [tempStmt, tempExpr_scalar prog env (k, []) c hc, tempBlock_scalar prog env k body hb,
+    simp [tempStmt, tempExpr_scalar prog fragment env (k, []) c hc,
+      tempBlock_scalar prog fragment env k body hb,
       tempDecls]
   | .expr e =>
-    obtain ⟨f, rfl⟩ := scalarStmt_expr h
-    simp [tempStmt, tempExpr, tempArgs, withTemps, tempDecls]
+    obtain ⟨f, args, rfl, ha⟩ := scalarStmt_expr h
+    have ht : tempExpr prog env (k, []) (.call f args) = (.call f args, (k, [])) :=
+      tempExpr_scalar prog fragment env (k, []) (.call f args) ha
+    simp [tempStmt, ht, withTemps, tempDecls]
   | .ret none => rfl
   | .ret (some e) =>
-    simp [tempStmt, tempExpr_scalar prog env (k, []) e h, withTemps, tempDecls]
+    simp [tempStmt, tempExpr_scalar prog fragment env (k, []) e h, withTemps, tempDecls]
   | .assign (.field ..) _ | .assign (.index ..) _ | .assign (.transferred _) _
   | .refDecl .. | .discard _ | .drop _ | .dropIfPresent _ => contradiction
 termination_by structural s
 
 /-- Every block of scalar code passes through temporary naming unchanged. -/
-theorem tempBlock_scalar (prog : Program) (env : TyEnv) (k : Nat) (body : List Stmt)
-    (h : scalarBlock body = true) : tempBlock prog env k body = (body, k) := by
+theorem tempBlock_scalar (prog : Program) (fragment : ScalarFunctions prog) (env : TyEnv) (k : Nat)
+    (body : List Stmt) (h : scalarBlock body = true) : tempBlock prog env k body = (body, k) := by
   match body with
   | [] => rfl
   | s :: rest =>
     obtain ⟨hs, hr⟩ := Bool.and_eq_true_iff.mp h
-    simp [tempBlock, tempStmt_scalar prog env k s hs, tempBlock_scalar prog _ k rest hr]
+    simp [tempBlock, tempStmt_scalar prog fragment env k s hs, tempBlock_scalar prog fragment _ k rest hr]
 termination_by structural body
 end
 
@@ -121,9 +137,9 @@ theorem throughRef_scalar (ctx : Ctx) (fragment : ScalarFunctions ctx.prog) (x :
         | ok sig'' =>
           simp only [hc, Except.toOption, Option.some.injEq] at ok
           subst ok
-          obtain ⟨fd, found, -, -, -, result⟩ := fragment.signature hc
-          rcases fragment.result (MojoGrimoire.Soundness.findCallee_mem fragment.1 found) with
-            v | v | v <;> simp [result, v, needsDrop]
+          obtain ⟨fd, callee, rfl⟩ := fragment.signature hc
+          rcases fragment.result callee.mem with v | v | v <;>
+            simp [MojoGrimoire.Check.funSig, v, needsDrop]
       | _ => first | contradiction | simp [refCallee] at hr
     simp only [throughRef, hr]
     cases ctx.sl.aliases.lookup x <;> simp [drop]
@@ -139,6 +155,7 @@ theorem out_no_drops (ctx : Ctx) (top : Bool) (src e : Expr)
     (Elaborated.opAt ctx top src e u [] [] inner moved).out = e := by
   cases top <;> rfl
 
+mutual
 /-- With no owned slots to destroy, elaborating a scalar expression keeps
 its syntax for every continuation and at any nesting depth. -/
 theorem elabExpr_scalar (ctx : Ctx) (noStructs : ctx.prog.structs = []) (owned : ctx.owned = [])
@@ -146,9 +163,10 @@ theorem elabExpr_scalar (ctx : Ctx) (noStructs : ctx.prog.structs = []) (owned :
     (elabExpr ctx top e after).out = e := by
   match e with
   | .int _ | .bool _ | .place (.var _) => rfl
-  | .call _ [] =>
-    simp only [elabExpr, owned, (opDrops_no_owned ..).1, (opDrops_no_owned ..).2, out_no_drops]
-    simp [elabOps]
+  | .call f args =>
+    have ha := scalarCall_args h
+    simp only [elabExpr, owned, (opDrops_no_owned ..).1, (opDrops_no_owned ..).2, out_no_drops,
+      elabOps_scalar ctx noStructs owned args _ [] ha]
   | .unary op a =>
     simp only [elabExpr, owned, (opDrops_no_owned ..).1, (opDrops_no_owned ..).2,
       out_no_drops, elabExpr_scalar ctx noStructs owned false a _ h]
@@ -160,9 +178,24 @@ theorem elabExpr_scalar (ctx : Ctx) (noStructs : ctx.prog.structs = []) (owned :
     split <;> simp [diff, Elaborated.op, withDropsOf, out_no_drops,
       elabExpr_scalar ctx noStructs owned false a _ ha, elabExpr_scalar ctx noStructs owned false b _ hb]
   | .place (.field ..) | .place (.index ..) | .place (.transferred _) | .str _ | .transfer _
-  | .copy _ | .call _ (_ :: _) | .method .. | .list .. | .listInit .. | .withDrops .. | .temp .. =>
+  | .copy _ | .method .. | .list .. | .listInit .. | .withDrops .. | .temp .. =>
     contradiction
 termination_by structural e
+
+/-- With no owned slots to destroy, elaborating scalar operands keeps
+them in order. -/
+theorem elabOps_scalar (ctx : Ctx) (noStructs : ctx.prog.structs = []) (owned : ctx.owned = [])
+    (es : List Expr) (after held : List Place) (h : scalarArgs es = true) :
+    (elabOps ctx es after held).out = es := by
+  match es with
+  | [] => rfl
+  | e :: rest =>
+    obtain ⟨he, hr⟩ := Bool.and_eq_true_iff.mp h
+    simp only [elabOps, (scalar_not_late noStructs e he).1, (scalar_not_late noStructs e he).2,
+      Bool.false_eq_true, ite_false, elabExpr_scalar ctx noStructs owned false e _ he,
+      elabOps_scalar ctx noStructs owned rest after held hr]
+termination_by structural es
+end
 
 /-- Elaborating scalar print operands keeps their order and syntax when no slots are owned. -/
 theorem printOps_scalar (ctx : Ctx) (noStructs : ctx.prog.structs = []) (owned : ctx.owned = [])
@@ -200,11 +233,11 @@ theorem elabReturn_scalar (ctx : Ctx) (noStructs : ctx.prog.structs = []) (owned
     (e : Expr) (h : scalarExpr e = true) : elabReturn ctx e = e := by
   match e with
   | .place (.var _) => rfl
-  | .int _ | .bool _ | .call _ [] | .unary .. | .binary .. =>
+  | .int _ | .bool _ | .call .. | .unary .. | .binary .. =>
     simp [elabReturn, opKeep, directOf, locOperand, owned, diff, (scalar_not_late noStructs _ h).2,
       (scalar_not_late noStructs _ h).1, elabExpr_scalar ctx noStructs owned false _ _ h]
   | .place (.field ..) | .place (.index ..) | .place (.transferred _) | .str _ | .transfer _
-  | .copy _ | .call _ (_ :: _) | .method .. | .list .. | .listInit .. | .withDrops .. | .temp .. =>
+  | .copy _ | .method .. | .list .. | .listInit .. | .withDrops .. | .temp .. =>
     contradiction
 
 mutual
@@ -230,9 +263,8 @@ theorem elabStmt_scalar (ctx : Ctx) (fragment : ScalarFunctions ctx.prog) (owned
     simp [elabStmt, owned, drops, elabExpr_scalar ctx fragment.1 owned false c _ hc,
       elabBlock_scalar ctx fragment owned body _ hb]
   | .expr e =>
-    obtain ⟨f, rfl⟩ := scalarStmt_expr h
-    simp [elabStmt, elabExpr, owned, (opDrops_no_owned ..).1, (opDrops_no_owned ..).2,
-      out_no_drops, elabOps, drops]
+    obtain ⟨f, args, rfl, ha⟩ := scalarStmt_expr h
+    simp [elabStmt, owned, drops, elabExpr_scalar ctx fragment.1 owned true (.call f args) _ ha]
   | .ret none => simp [elabStmt]
   | .ret (some e) => simp [elabStmt, elabReturn_scalar ctx fragment.1 owned e h]
   | .assign (.field ..) _ | .assign (.index ..) _ | .assign (.transferred _) _
@@ -254,17 +286,26 @@ theorem elabBlock_scalar (ctx : Ctx) (fragment : ScalarFunctions ctx.prog) (owne
 termination_by structural body
 end
 
-/-- In a program of scalar functions, a parameterless function with a scalar
-body and no destructor-owned slots elaborates to itself, whatever its name, result and origin. Scalar locals
-parsed from source satisfy the slot condition; names beginning with a
-percent sign are reserved for the elaborator's hidden temporaries. -/
+/-- Scalar parameters own no slot that a drop destroys. -/
+theorem ownedParams_scalar {params : List Param} (scalar : ∀ prm ∈ params, scalarParam prm = true) :
+    ownedParams params = [] := by
+  simp only [ownedParams, paramSlots, List.map_eq_nil_iff, List.filter_eq_nil_iff]
+  intro prm mem
+  rcases (scalarParam_parts (scalar prm mem)).2 with t | t <;> simp [t, needsDrop]
+
+/-- In a program of scalar functions, a function with scalar parameters and
+a scalar body with no destructor-owned slots elaborates to itself,
+whatever its name, result and origin. Scalar locals parsed from source
+satisfy the slot condition; names beginning with a percent sign are
+reserved for the elaborator's hidden temporaries. -/
 theorem elabFun_scalar (prog : Program) (fragment : ScalarFunctions prog) (fd : FunDecl)
-    (params : fd.params = []) (h : scalarBlock fd.body = true) (slots : declaredBlock fd.body = []) :
+    (params : ∀ prm ∈ fd.params, scalarParam prm = true) (h : scalarBlock fd.body = true)
+    (slots : declaredBlock fd.body = []) :
     elabFun prog fd = fd := by
+  have owned := ownedParams_scalar params
   obtain ⟨name, ps, result, body, origin⟩ := fd
-  simp only at params h slots
-  subst ps
-  simp [elabFun, tempBlock_scalar prog _ 0 body h, elabBody, ownedParams, paramSlots, slots,
+  simp only at params h slots owned
+  simp [elabFun, tempBlock_scalar prog fragment _ 0 body h, elabBody, owned, slots,
     MojoGrimoire.Check.union, drops]
   exact elabBlock_scalar _ fragment rfl body _ h
 

@@ -2,22 +2,22 @@ import MojoGrimoire.Soundness.ScalarDeclCheck
 import MojoGrimoire.Soundness.ScalarWritesJoin
 
 /-!
-Scalar source checking begins with no locals. Fresh declarations add an
-ordinary name of owned scalar type. Scope exit and joins preserve those
-layout facts, which suffice for later expression checks.
+Scalar source checking begins with the parameters of the function, held
+by value, `read` or `var`. Fresh declarations add an ordinary name of
+owned scalar type. Scope exit and joins preserve those layout facts,
+which suffice for later expression checks.
 -/
 
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- Scalar source locals are owned, distinctly named and never use the
-compiler's reserved temporary prefix. -/
+/-- Scalar source variables are owned locals or parameters passed by
+value, distinctly named, and never use the compiler's reserved temporary
+prefix. -/
 structure ScalarVars (vs : List VarState) : Prop where
-  owned : ∀ v ∈ vs, v.access = .owned ∧ (v.ty = .int ∨ v.ty = .bool)
+  access : ∀ v ∈ vs, ScalarAccess v.access ∧ (v.ty = .int ∨ v.ty = .bool)
   ordinary : ∀ v ∈ vs, isTempName v.name = false
   distinct : (vs.map VarState.name).Nodup
-
-theorem ScalarVars.nil : ScalarVars [] := ⟨by simp, by simp, by simp⟩
 
 /-- No temporary-name cell can activate the elaborated-code checker path. -/
 theorem ScalarVars.noTemps {vars} (locals : ScalarVars vars) :
@@ -29,8 +29,8 @@ theorem ScalarVars.declare {vars x t init} (locals : ScalarVars vars)
   constructor
   · intro v mem
     rcases List.mem_cons.mp mem with rfl | mem
-    · exact ⟨rfl, scalar⟩
-    · exact locals.owned _ mem
+    · exact ⟨.inl rfl, scalar⟩
+    · exact locals.access _ mem
   · intro v mem
     rcases List.mem_cons.mp mem with rfl | mem
     · exact ordinary
@@ -51,7 +51,7 @@ theorem ScalarVars.ofLayout {a b} (locals : ScalarVars a) (same : a.map scalarLa
   constructor
   · intro v mem
     obtain ⟨w, hw, shape⟩ := original v mem
-    obtain ⟨owned, type⟩ := locals.owned w hw
+    obtain ⟨owned, type⟩ := locals.access w hw
     have t : w.ty = v.ty := congrArg (fun x => x.2.1) shape
     have access : w.access = v.access := congrArg (fun x => x.2.2) shape
     exact ⟨access ▸ owned, t ▸ type⟩
@@ -65,7 +65,7 @@ theorem ScalarVars.ofLayout {a b} (locals : ScalarVars a) (same : a.map scalarLa
 
 /-- Dropping a prefix of a source frame leaves a source frame. -/
 theorem ScalarVars.drop {a} (locals : ScalarVars a) (k : Nat) : ScalarVars (a.drop k) := by
-  refine ⟨fun v mem => locals.owned v (List.mem_of_mem_drop mem),
+  refine ⟨fun v mem => locals.access v (List.mem_of_mem_drop mem),
     fun v mem => locals.ordinary v (List.mem_of_mem_drop mem), ?_⟩
   rw [List.map_drop]
   exact locals.distinct.sublist (List.drop_sublist ..)

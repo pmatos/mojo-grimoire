@@ -7,13 +7,13 @@ open MojoSpecSite
 
 #doc (Manual) "Function-exit cleanup of scalar locals" =>
 
-:::moduleDocs (fingerprint := "9900824297796316320")
+:::moduleDocs (fingerprint := "4416910630982838972")
 :::
 
-Leaving a scalar function clears the roots of the local variables it owns.
+Leaving a scalar function clears the roots of the variables it owns, its locals and its `var` parameters, and skips its `read` parameters.
 
-:::readable MojoGrimoire.Soundness.CleanupBindings MojoGrimoire.Soundness.ScalarFrame.cleanupBindings MojoGrimoire.Soundness.CleanupBindings.clear (fingerprint := "5569883002541366609")
-At function exit every owned scalar binding designates a blank or a complete scalar. Clearing any allocated root preserves that condition for the other bindings.
+:::readable MojoGrimoire.Soundness.CleanupBindings MojoGrimoire.Soundness.ScalarFrame.cleanupBindings MojoGrimoire.Soundness.CleanupBindings.clear (fingerprint := "7743063299113930413")
+At function exit every binding, owned or not, is at the root of a cell that holds a blank or a complete scalar, as in a scalar frame. Clearing any allocated root preserves that condition for the other bindings.
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarValue.blank MojoGrimoire.Soundness.cleanupRoot (fingerprint := "14031941516031849853")

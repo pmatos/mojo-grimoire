@@ -9,8 +9,9 @@ value, and as an operand of arithmetic, a comparison, a negation or a
 short-circuiting operator. Each program parses into the fragment
 `ScalarFunctions`, is source syntax, is accepted, and elaborates to
 itself, so the soundness theorem covers it. The outcomes pin the order in
-which the calls run, which the reference compiler shares. A call with
-arguments, a call of a variable, and a printed `None` are rejected.
+which the calls run, which the reference compiler shares. A call that passes
+arguments to a function without parameters, a call of a variable, and a
+printed `None` are rejected.
 -/
 
 namespace MojoGrimoireTest.Soundness.CallOperands

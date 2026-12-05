@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Types of scalar expressions" =>
 
-:::moduleDocs (fingerprint := "2426134415538852536")
+:::moduleDocs (fingerprint := "10513393512935465274")
 :::
 
 In a comparison such as `x + 1 < y`, addition must produce an integer before the comparison can produce a Boolean. The same typing rules apply when expressions are nested inside logical operands.
@@ -32,6 +32,6 @@ In an ordinary scalar source scope there are no reserved temporary bindings. A s
 Loading scalar operands after their evaluation requires no further destruction. A valid binary expression has the result type determined by its operation and the types of its two operands. Short-circuiting affects which values are evaluated at run time, while the types of both operands still have to fit.
 :::
 
-:::readable MojoGrimoire.Soundness.checkedScalarExpr (fingerprint := "18178567095746318685")
-In a program of scalar functions and a scope of owned Int and Bool variables with ordinary names, in either phase of validation, whether or not it is reachable, every valid scalar expression has the type derived from its syntax, its variable bindings and the result types of the functions it calls, and where ownership is validated its variables are initialized. Its validation preserves the entire local state in both reference modes and at every stage of flow validation.
+:::readable MojoGrimoire.Soundness.checkedScalarExpr (fingerprint := "13726867797632104951")
+In a program of scalar functions and a scope of Int and Bool variables with ordinary names, each owned or read-only, in either phase of validation, whether or not it is reachable, every valid scalar expression has the type derived from its syntax, its variable bindings and the parameter and result types of the functions it calls, and where ownership is validated its variables are initialized. Its validation preserves the entire local state in both reference modes and at every stage of flow validation.
 :::

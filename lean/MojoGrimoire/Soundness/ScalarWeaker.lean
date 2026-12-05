@@ -27,7 +27,7 @@ inductive ScalarWeaker : List VarState → List VarState → Prop where
 /-- A store cell satisfying stronger information satisfies the weaker facts. -/
 theorem ScalarCell.weaken {s w v} (cell : ScalarCell s v) (weaker : ScalarVarWeaker s w) :
     ScalarCell w v := by
-  refine ⟨weaker.access.trans cell.owned, weaker.type ▸ cell.scalar, ?_, ?_, ?_⟩
+  refine ⟨weaker.access ▸ cell.access, weaker.type ▸ cell.scalar, ?_, ?_, ?_⟩
   · rw [weaker.type]
     exact cell.fits
   · intro full
@@ -42,21 +42,26 @@ theorem ScalarWeaker.names {ss ws} (less : ScalarWeaker ss ws) :
   | nil => rfl
   | cons head tail ih => simp [head.name, ih]
 
+/-- Each weaker description weakens a stronger one of the same list. -/
+theorem ScalarWeaker.mem {ss ws} (less : ScalarWeaker ss ws) {w : VarState} (mem : w ∈ ws) :
+    ∃ s ∈ ss, ScalarVarWeaker s w := by
+  induction less with
+  | nil => simp at mem
+  | cons head tail ih =>
+    rcases List.mem_cons.mp mem with rfl | mem
+    · exact ⟨_, .head _, head⟩
+    · obtain ⟨s, hs, h⟩ := ih mem
+      exact ⟨s, .tail _ hs, h⟩
+
 /-- Every concrete environment consistent with the stronger description
 satisfies the weaker frame on the same store. -/
 theorem ScalarFrame.weaken {store ss ws env} (frame : ScalarFrame store ss env)
     (less : ScalarWeaker ss ws) : ScalarFrame store ws env := by
-  induction frame generalizing ws with
-  | nil => cases less; exact .nil
-  | cons tail fresh addr slot cell ih =>
-    cases less with
-    | cons h ht =>
-      rw [← h.name, ← h.type]
-      refine .cons (ih ht) ?_ addr slot (cell.weaken h)
-      intro u mem eq
-      have names := List.mem_map_of_mem (f := VarState.name) mem
-      rw [ht.names] at names
-      obtain ⟨v, member, same⟩ := List.mem_map.mp names
-      exact fresh v member (same.trans (eq.trans h.name))
+  refine ⟨less.names ▸ frame.names, less.names ▸ frame.distinct, fun w mem => ?_, frame.apart,
+    frame.allocated⟩
+  obtain ⟨s, hs, h⟩ := less.mem mem
+  obtain ⟨loc, v, found, slot, cell⟩ := frame.lookup hs
+  have same : varBinding loc s = varBinding loc w := by simp [varBinding, h.type, h.access]
+  exact ⟨loc, v, h.name ▸ same ▸ found, slot, cell.weaken h⟩
 
 end MojoGrimoire.Soundness
