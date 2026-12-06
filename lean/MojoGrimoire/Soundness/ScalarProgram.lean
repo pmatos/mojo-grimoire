@@ -2,8 +2,9 @@ import MojoGrimoire.Soundness.Statement
 
 /-!
 The functions that a call may run in a program of scalar functions. Such
-a program declares no struct, so a call runs one of its functions, which
-takes `Int` and `Bool` parameters by `read`, `var` or `mut` and returns a value
+a program declares no struct, so a call runs one of its functions, or,
+for a call of `len` when none has that name, the standard library's
+`len`. A function takes `Int` and `Bool` parameters by `read`, `var` or `mut` and returns a value
 of its result type, never a reference.
 -/
 
@@ -53,6 +54,17 @@ theorem callSig_ok {prog : Program} (noStructs : prog.structs = []) {f : Name} {
   | none =>
     simp only [findStruct_nil noStructs, hc] at ok
     split at ok <;> exact nomatch ok
+
+/-- With no structs, a call whose signature is not found runs no
+function of the program. -/
+theorem callSig_error {prog : Program} (noStructs : prog.structs = []) {f : Name} {err : CheckError}
+    (h : callSig prog f = .error err) : findCallee prog f = none := by
+  unfold callSig at h
+  cases hc : findCallee prog f with
+  | none => rfl
+  | some fd =>
+    simp only [findStruct_nil noStructs, hc] at h
+    exact nomatch h
 
 /-- With no structs, no getter of a struct is read late through a call. -/
 theorem lateGetter_nil {prog : Program} (noStructs : prog.structs = []) (f : Name) :

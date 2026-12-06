@@ -7,7 +7,8 @@ cell. Evaluation and subsequent loading may consume different fuel and
 depth. An operand may call a function, which adds cells and keeps every
 cell it had but those of variables it overwrites with scalars of the
 same types, so an operand located before a later one is evaluated
-still holds a value of its type when the operation loads it.
+still holds a value of its type when the operation loads it. Dropping
+nothing, and destroying a complete scalar, change nothing.
 -/
 
 namespace MojoGrimoire.Soundness
@@ -85,5 +86,19 @@ structure ScalarEvaluation (prog : Program) (fuel : Nat) (env : Env) (m : Machin
   operand : Executes (evalOperand prog fuel env e) m
     (fun o store => OperandAt store t o ∧ Overwrites env m.store store)
   result : Executes (evalResult prog fuel env e) m (fun r store => Returns t r ∧ Overwrites env m.store store)
+
+/-- At every budget, dropping the empty schedule is read-only. -/
+theorem dropEmptyRead (prog : Program) (fuel : Nat) (env : Env) (m : Machine) :
+    ReadOnly (dropAll prog fuel env []) m () := by
+  cases fuel with
+  | zero => exact ReadOnly.out _ _
+  | succ n => exact (ReadOnly.pure _ _).nested 1
+
+/-- Destroying a complete scalar changes nothing and can exhaust the budget. -/
+theorem destroyScalar {t v} (h : ScalarValue t v) (prog : Program) (fuel : Nat) (m : Machine) :
+    ReadOnly (destroy prog fuel v) m () := by
+  cases fuel with
+  | zero => exact ReadOnly.out _ _
+  | succ n => cases h <;> exact (ReadOnly.pure _ _).nested 3
 
 end MojoGrimoire.Soundness

@@ -7,10 +7,10 @@ open MojoSpecSite
 
 #doc (Manual) "Scalar expression types" =>
 
-:::moduleDocs (fingerprint := "14909130054497441538")
+:::moduleDocs (fingerprint := "11764842063915577208")
 :::
 
-The scalar expression rules assign types to literals, variable references, calls with scalar arguments and applications of unary or binary operators.
+The scalar expression rules assign types to literals, variable references, calls with scalar arguments, the standard library's `len` of an `Int`, and applications of unary or binary operators.
 
 :::readable MojoGrimoire.Soundness.ValueTy (fingerprint := "10594879266749144482")
 *Definition: the types of values.* A scalar expression has the type `Int`, `Bool` or, for a call of a function that returns nothing, `None`.
@@ -20,8 +20,8 @@ The scalar expression rules assign types to literals, variable references, calls
 When two lists have the same length, each element of either is paired with an element of the other.
 :::
 
-:::readable MojoGrimoire.Soundness.mutNames MojoGrimoire.Soundness.ScalarTypedAs MojoGrimoire.Soundness.ScalarTyped MojoGrimoire.Soundness.ScalarTypedAs.strict (fingerprint := "5436413128543909715")
-Integer and Boolean literals have their respective types. A variable has the scalar type of its innermost binding. Where a condition holds, such as reachability on a path whose ownership is validated, it must also be definitely initialized; the ordinary typing requires this always. A call of `f` that no variable hides has the result type of the function `f` that it runs, which has scalar parameters and no origin; the call is not a call of a struct's `__bool__` on one operand, nor a call of `len` with one argument, and it passes one argument of each parameter's type, a variable for each `mut` parameter, and no variable to two `mut` parameters: the variables it passes to them, in order, are pairwise distinct. For a unary or binary expression, the operator and its operand types determine the result type.
+:::readable MojoGrimoire.Soundness.mutNames MojoGrimoire.Soundness.ScalarTypedAs MojoGrimoire.Soundness.ScalarTyped MojoGrimoire.Soundness.ScalarTypedAs.strict (fingerprint := "8189563415492215617")
+Integer and Boolean literals have their respective types. A variable has the scalar type of its innermost binding. Where a condition holds, such as reachability on a path whose ownership is validated, it must also be definitely initialized; the ordinary typing requires this always. A call of `f` that no variable hides has the result type of the function `f` that it runs, which has scalar parameters and no origin, whatever its name; it passes one argument of each parameter's type, a variable for each `mut` parameter, and no variable to two `mut` parameters: the variables it passes to them, in order, are pairwise distinct. A call of `len` with one argument, in a program with no structs that declares no function of that name and in which no variable of that name is visible, is the standard library's `len` of an `Int`, a SIMD vector of width one, and has the type `Int`. For a unary or binary expression, the operator and its operand types determine the result type.
 :::
 
 :::readable MojoGrimoire.Soundness.unaryTy_scalar MojoGrimoire.Soundness.binaryTy_scalar MojoGrimoire.Soundness.unaryTy_result MojoGrimoire.Soundness.binaryTy_result (fingerprint := "12296107977759738886")

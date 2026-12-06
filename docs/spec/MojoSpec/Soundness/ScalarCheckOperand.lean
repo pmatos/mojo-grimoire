@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Types and uses of scalar operands" =>
 
-:::moduleDocs (fingerprint := "16372928773636126038")
+:::moduleDocs (fingerprint := "17801764740020491041")
 :::
 
 An operator can use the form of an operand to select a typing rule. An integer literal, a variable and a nested expression can supply different information before the whole expression has a type.
@@ -20,8 +20,8 @@ A scalar operand, or a list of them such as the arguments of a call, contains no
 Looking at an operand’s form can establish a candidate type using the variables currently in scope. An undeclared variable can leave that type undetermined. Only successful validation establishes the expression’s type.
 :::
 
-:::readable MojoGrimoire.Soundness.ScalarCheck.scalarEmptyList MojoGrimoire.Soundness.ScalarCheck.scalarBoolTest MojoGrimoire.Soundness.ScalarCheck.scalarOperandFit MojoGrimoire.Soundness.ScalarCheck.scalarHeldCopy MojoGrimoire.Soundness.ScalarCheck.scalarHeldLeft MojoGrimoire.Soundness.ScalarCheck.scalarKeepsBefore (fingerprint := "1750675570074304648")
-Scalar operands contain integer and Boolean literals, variables, calls with scalar arguments and operators. They have no list elements to convert or copy and require no call to a user-defined truth method.
+:::readable MojoGrimoire.Soundness.ScalarCheck.scalarEmptyList MojoGrimoire.Soundness.ScalarCheck.testOperand_nil MojoGrimoire.Soundness.ScalarCheck.scalarOperandFit MojoGrimoire.Soundness.ScalarCheck.scalarHeldCopy MojoGrimoire.Soundness.ScalarCheck.scalarHeldLeft MojoGrimoire.Soundness.ScalarCheck.scalarKeepsBefore (fingerprint := "12306312430464341951")
+Scalar operands contain integer and Boolean literals, variables, calls with scalar arguments and operators. They have no list elements to convert or copy. With no structs, a call named like the test of a struct by its `__bool__`, `S.__bool__(e)`, has no struct test to validate: it is an ordinary call.
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarCheck.scalarBoolRhsMisfit MojoGrimoire.Soundness.ScalarCheck.scalarReturnsRef MojoGrimoire.Soundness.ScalarCheck.scalarCopiedValue (fingerprint := "17160432818317640937")

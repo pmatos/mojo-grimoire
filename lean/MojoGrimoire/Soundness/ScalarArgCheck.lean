@@ -151,7 +151,7 @@ theorem notPlaceMut {prog : Program} {s : Check.State} {b : Expr} {prm : Param}
     CheckReads (checkArg prog fit callee prm load b) s (fun _ => False) := by
   have located : CheckReads (locOf prog b) s (fun r => r = none ∨ r = some ([], false)) := by
     unfold locOf
-    exact CheckReads.bindGet fun _ => ScalarCheck.scalarLocOf fragment scalar notPlace _ _
+    exact ScalarCheck.scalarLocOfGet fragment scalar notPlace _
   have byValue := passedByValue_scalar (prog := prog) param
   rw [isMut] at byValue
   cases b <;> first | exact absurd rfl (notPlace _) | (solve | cases scalar) | skip

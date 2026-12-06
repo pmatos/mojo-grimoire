@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Types of scalar expressions" =>
 
-:::moduleDocs (fingerprint := "2427277216146601525")
+:::moduleDocs (fingerprint := "17006420182577518342")
 :::
 
 In a comparison such as `x + 1 < y`, addition must produce an integer before the comparison can produce a Boolean. The same typing rules apply when expressions are nested inside logical operands.
@@ -16,8 +16,8 @@ In a comparison such as `x + 1 < y`, addition must produce an integer before the
 A non-logical operator overloaded on an integer literal requires an Int right operand. The other scalar operators use the type of the right-hand expression directly. The rule for a logical operation on two values of the same struct type applies only to structs.
 :::
 
-:::readable MojoGrimoire.Soundness.ScalarCheck.leftTestReads MojoGrimoire.Soundness.ScalarCheck.requireCopyReads (fingerprint := "11877729214855114367")
-Testing the left operand and requiring an implicit copy can each make the expression invalid. When both uses are valid, they preserve the state of local variables.
+:::readable MojoGrimoire.Soundness.ScalarCheck.leftTestReads MojoGrimoire.Soundness.ScalarCheck.requireCopyReads (fingerprint := "8376161794616595896")
+Testing the left operand, in a program with no structs, and requiring an implicit copy can each make the expression invalid. When both uses are valid, they preserve the state of local variables.
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarCheck.binaryOperandReads (fingerprint := "4189536373043561516")
