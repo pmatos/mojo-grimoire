@@ -159,10 +159,13 @@ def recheckPlaces (prog : Program) (es : List Expr) (ks : List Nat) : CheckM Uni
 as `recheckLocs` does; `ks` as for `recheckPlaces`. A place that a later
 operand transfers, `q^`, may be uninitialized now: the compiler builds the
 literal before it takes `q`, so `print([b[0]], b^)` runs, but not before a
-call that takes `q^` runs, so `print([b[0]], take(b^))` is rejected. -/
+call that takes `q^` runs, so `print([b[0]], take(b^))` is rejected. A
+transfer that the explicit form moves into a hidden cell, as an origin
+argument of a call that returns a reference, is such an operand too
+(#38). -/
 def recheckLiterals (prog : Program) : List Expr → List Nat → CheckM Unit
   | e :: es, k :: ks => do
-    let later := es.filterMap fun | .transfer q => some q | _ => none
+    let later := es.filterMap fun | .transfer q | .temp _ (.transfer q) => some q | _ => none
     for p in ← literalLocs prog e do
       tryCatch (do let _ ← readPlace prog p) fun err => do
         unless err matches .uninitializedUse _ && later.any (overlaps · p) do throw err
