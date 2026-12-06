@@ -64,6 +64,8 @@ the 230 accepted corpus programs with an explicit receiver and 33,262
 generated variants: field and sub-field moves, refills, moves of `self`
 whole, branches, loops, nested and list fields, `mut` parameters,
 references to fields, method calls on `self`, and indexed calls. Every
-accepted program rechecks except the `notAReference` family of
-`refTarget`. In the flow phase, an accepted initializer's final `self` is
-the same in both programs.
+accepted program rechecks, including the `ref` bindings to a call at which
+a field of `self` or a `mut` parameter dies, which needed the reference
+targets of [References to calls with releases](ref-targets.md). In the
+flow phase, an accepted initializer's final `self` is the same in both
+programs.
