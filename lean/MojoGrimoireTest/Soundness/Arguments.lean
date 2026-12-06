@@ -11,8 +11,8 @@ itself, so the soundness theorem covers it. The outcomes pin that a
 `var` parameter is a copy the caller does not see changed, and the order
 in which arguments run, which the reference compiler shares. An
 assignment to a `read` parameter, an argument of the wrong type, a
-missing argument and a `mut` parameter are outside the fragment's
-accepted programs or outside the fragment.
+missing argument are outside the fragment's accepted programs. `mut`
+parameters are in `MojoGrimoireTest.Soundness.MutArguments`.
 -/
 
 namespace MojoGrimoireTest.Soundness.Arguments
@@ -126,8 +126,5 @@ private def arity : String :=
 #guard !scalarExpr (.call "len" [.place (.var "x")])
 #guard !scalarExpr (.call "S.__bool__" [.int 1])
 #guard scalarExpr (.call "f" [.int 1, .call "g" [.place (.var "x")]])
-
--- A `mut` parameter is outside the fragment.
-#guard grammar "def inc(mut n: Int):\n    n = n + 1\n\ndef main():\n    var x: Int = 1\n    inc(x)\n" == some false
 
 end MojoGrimoireTest.Soundness.Arguments

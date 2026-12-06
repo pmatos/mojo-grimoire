@@ -7,13 +7,13 @@ open MojoSpecSite
 
 #doc (Manual) "Validity of scalar variable reads" =>
 
-:::moduleDocs (fingerprint := "2830228697704842917")
+:::moduleDocs (fingerprint := "15461617100881461567")
 :::
 
-On a reachable path, reading an integer or Boolean variable, owned or read-only, requires its entire value to be definitely initialized. The same initialization requirement applies when the expression yields a copy or a reference.
+On a reachable path, reading an integer or Boolean variable, owned, `read` or `mut`, requires its entire value to be definitely initialized. The same initialization requirement applies when the expression yields a copy or a reference.
 
-:::readable MojoGrimoire.Soundness.Strict MojoGrimoire.Soundness.ScalarMode (fingerprint := "16404135420553853325")
-Ownership is validated at a point that is reachable, in the flow phase. Elsewhere, in unreachable code or in the type phase, validation checks only names and types. The scalar results hold in both phases, as long as validation is not asked to run every check everywhere.
+:::readable MojoGrimoire.Soundness.Strict MojoGrimoire.Soundness.ScalarMode MojoGrimoire.Soundness.ScalarMode.changes (fingerprint := "5022106365715920775")
+Ownership is validated at a point that is reachable, in the flow phase. Elsewhere, in unreachable code or in the type phase, validation checks only names and types. The scalar results hold in both phases, as long as validation is not asked to run every check everywhere. The mode of a state does not depend on the changes it records.
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarCheck.indicesOf_var MojoGrimoire.Soundness.ScalarCheck.lookup_found MojoGrimoire.Soundness.ScalarCheck.typeOf_var (fingerprint := "6134703406487713033")
@@ -25,7 +25,7 @@ For consecutive validation steps, the second step takes the value and state prod
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarCheck.readPlace_access MojoGrimoire.Soundness.ScalarCheck.readPlace_scalar MojoGrimoire.Soundness.ScalarCheck.readPlace_unreadable (fingerprint := "7642989346218831223")
-Reading a variable that is owned or read-only, and so not a reference bound with `ref`, requires its initialization and gives its type. When the whole value is initialized, the read succeeds with the variable's type and keeps the state. On a reachable path in the flow phase, a moved or uninitialized part makes the read invalid.
+Reading a variable that is owned, `read` or `mut`, and so not a reference bound with `ref`, requires its initialization and gives its type. When the whole value is initialized, the read succeeds with the variable's type and keeps the state. On a reachable path in the flow phase, a moved or uninitialized part makes the read invalid.
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarCheck.implicitScalar (fingerprint := "10306887581723046194")
@@ -37,5 +37,5 @@ An unbound name is invalid in both copy and reference contexts.
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarCheck.flowCheckAt_loose MojoGrimoire.Soundness.ScalarCheck.readPlace_loose MojoGrimoire.Soundness.readPlaceAs MojoGrimoire.Soundness.checkedVariableAs (fingerprint := "15176455266484265691")
-Where ownership is not validated, the checks of ownership are skipped, and reading a scalar variable, owned or read-only, succeeds whatever its initialization, changing nothing. Reading such a variable therefore gives its type and keeps the state in either case; where ownership is validated, the variable is initialized. A valid use of such a variable therefore has its declared type and preserves the validation state in either phase of validation, whether or not it is reachable; where ownership is validated, the variable is initialized.
+Where ownership is not validated, the checks of ownership are skipped, and reading a scalar variable, owned, `read` or `mut`, succeeds whatever its initialization, changing nothing. Reading such a variable therefore gives its type and keeps the state in either case; where ownership is validated, the variable is initialized. A valid use of such a variable therefore has its declared type and preserves the validation state in either phase of validation, whether or not it is reachable; where ownership is validated, the variable is initialized.
 :::

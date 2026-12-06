@@ -17,7 +17,7 @@ theorem eqScalarVarOfBeq {v w : VarState} (access : ScalarAccess w.access)
   | mk x t a uninit moved held touched pieces =>
     cases w with
     | mk y u b uninit' moved' held' touched' pieces' =>
-      change b = .owned ∨ b = .readOnly at access
+      change b = .owned ∨ b = .readOnly ∨ b = .mutable at access
       change u = .int ∨ u = .bool at scalar
       change ((x == y) && ((t == u) && ((a == b) &&
         ((uninit == uninit') && ((moved == moved') && ((held == held') && ((touched == touched') && pieces == pieces'))))))) = true at eq
@@ -26,7 +26,7 @@ theorem eqScalarVarOfBeq {v w : VarState} (access : ScalarAccess w.access)
       have sameType : t = u := by
         rcases scalar with rfl | rfl <;> cases t <;> first | rfl | contradiction
       have sameAccess : a = b := by
-        rcases access with rfl | rfl <;> cases a <;> first | rfl | contradiction
+        rcases access with rfl | rfl | rfl <;> cases a <;> first | rfl | contradiction
       cases sameType
       cases sameAccess
       simp_all

@@ -2,8 +2,8 @@ import MojoGrimoire.Soundness.ScalarUnaryCheck
 
 /-! A scalar binary operator may pass its right operand as a read
 argument and may recheck variable locations after both operands have
-been checked. These checks use the frame and mark of the original
-expression. -/
+been checked. These checks use the frame of the original expression,
+whatever changes the operands recorded. -/
 
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check
@@ -11,16 +11,17 @@ open CheckReads
 
 namespace ScalarCheck
 
-theorem recheckBoth {prog : Program} {s : Check.State} {a b : Expr}
+theorem recheckBoth {prog : Program} {s : Check.State} {a b : Expr} (ka kb : Nat)
     (fragment : ScalarFunctions prog) (ha : scalarExpr a = true) (hb : scalarExpr b = true)
+    (locals : ∀ v ∈ s.vars, ScalarAccess v.access)
     (va : CheckReads (checkExprAs prog true a) s (ScalarTypedAs prog (Strict s) s.vars a))
     (vb : CheckReads (checkExprAs prog true b) s (ScalarTypedAs prog (Strict s) s.vars b)) :
-    CheckReads (recheckPlaces prog [a,b] [s.changes.length,s.changes.length]) s (fun _ => True) := by
+    CheckReads (recheckPlaces prog [a,b] [ka,kb]) s (fun _ => True) := by
   simp only [recheckPlaces, List.zip_cons_cons, List.zip_nil_left, List.mapM_cons, List.mapM_nil,
     scalarLateLocs fragment ha, scalarLateLocs fragment hb, pure_bind, recheckLocs, List.forM_eq_forM, List.forM_cons, List.forM_nil]
-  apply CheckReads.bind (recheckOne ha va)
+  apply CheckReads.bind (recheckOne ka ha locals va)
   intro _ _
-  apply CheckReads.bind (recheckOne hb vb)
+  apply CheckReads.bind (recheckOne kb hb locals vb)
   intro _ _; exact CheckReads.pure _ trivial
 
 theorem recheckNoLiterals {prog : Program} {s : Check.State} {a b : Expr}
@@ -37,14 +38,15 @@ theorem binaryTyOfMethod {prog : Program} {op : BinOp} {ta tb t : Ty}
   · contradiction
   · rcases value with rfl | rfl | rfl <;> exact ok
 
-/-- After both scalar operands have been accepted at the same mark, success
+/-- After both scalar operands have been accepted, at any marks, success
 of the final binary check derives the ordinary binary typing rule. -/
 theorem scalarCheckedBinary {prog : Program} {s : Check.State} {op : BinOp} {a b : Expr} {ta tb : Ty}
-    (fragment : ScalarFunctions prog) (ha : scalarExpr a = true) (hb : scalarExpr b = true)
+    (ka kb : Nat) (fragment : ScalarFunctions prog) (ha : scalarExpr a = true) (hb : scalarExpr b = true)
+    (locals : ∀ v ∈ s.vars, ScalarAccess v.access)
     (va : CheckReads (checkExprAs prog true a) s (ScalarTypedAs prog (Strict s) s.vars a))
     (vb : CheckReads (checkExprAs prog true b) s (ScalarTypedAs prog (Strict s) s.vars b))
     (da : ScalarTypedAs prog (Strict s) s.vars a ta) (db : ScalarTypedAs prog (Strict s) s.vars b tb) :
-    CheckReads (checkedBinaryTy prog op a b ta tb s.changes.length s.changes.length) s
+    CheckReads (checkedBinaryTy prog op a b ta tb ka kb) s
       (ScalarTypedAs prog (Strict s) s.vars (.binary op a b)) := by
   have result : CheckReads (Check.lift (methodBinaryTy prog op ta tb)) s
       (ScalarTypedAs prog (Strict s) s.vars (.binary op a b)) :=
@@ -57,7 +59,7 @@ theorem scalarCheckedBinary {prog : Program} {s : Check.State} {op : BinOp} {a b
       | exact result
       | exact CheckReads.bind (CheckReads.rejectFolded _) (fun _ _ => result)
       | split
-  · apply CheckReads.bind (recheckBoth fragment ha hb va vb)
+  · apply CheckReads.bind (recheckBoth ka kb fragment ha hb locals va vb)
     intro _ _
     apply CheckReads.bind result
     intro t typed

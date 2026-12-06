@@ -4,7 +4,7 @@ import MojoGrimoire.Soundness.ScalarOperand
 Short-circuit evaluation on a scalar returns the deciding operand, which
 has the type of either side. An operand located in the store can be read
 again after its truth test. The right operand runs from the store that the
-left one leaves, and either may call a function, which extends it.
+left one leaves, and either may call a function, which overwrites it.
 -/
 
 namespace MojoGrimoire.Soundness
@@ -28,7 +28,7 @@ namespace ScalarLogic
 
 theorem logicValue {prog : Program} {env : Env} {m : Machine} {t v}
     (hv : ScalarValue t v) (fuel : Nat) (isOr : Bool) (rhs : Expr)
-    (right : Executes (evalExpr prog fuel env rhs) m (fun w store => ValueOf t w ∧ Extends m.store store))
+    (right : Executes (evalExpr prog fuel env rhs) m (fun w store => ValueOf t w ∧ Overwrites env m.store store))
     (r : Option Ref) (read : ∀ ref, r = some ref → ReadOnly (readRef ref) m v) :
     Executes (do
       let decides := (← asTruth v) == isOr
@@ -43,7 +43,7 @@ theorem logicValue {prog : Program} {env : Env} {m : Machine} {t v}
         pure w
       else do
         dropAll prog fuel env []
-        evalExpr prog fuel env rhs) m (fun w store => ValueOf t w ∧ Extends m.store store) := by
+        evalExpr prog fuel env rhs) m (fun w store => ValueOf t w ∧ Overwrites env m.store store) := by
   have drop := dropEmptyRead prog fuel env m
   obtain ⟨b, truth⟩ := scalarTruth hv
   rw [truth]
@@ -61,21 +61,21 @@ theorem logicValue {prog : Program} {env : Env} {m : Machine} {t v}
 theorem logicStep {prog : Program} {env : Env} {m : Machine} {a b : Expr} {t : Ty}
     (fuel : Nat) (isOr : Bool) (noCopy : copiedTest prog a = none) (scalar : t = .int ∨ t = .bool)
     (left : Executes (evalOperand prog fuel env a) m
-      (fun o store => OperandAt store t o ∧ Extends m.store store))
-    (right : ∀ state : Machine, Extends m.store state.store →
+      (fun o store => OperandAt store t o ∧ Overwrites env m.store store))
+    (right : ∀ state : Machine, Overwrites env m.store state.store →
       Executes (evalExpr prog fuel env b) state
-        (fun w store => ValueOf t w ∧ Extends state.store store)) :
+        (fun w store => ValueOf t w ∧ Overwrites env state.store store)) :
     Executes (logicWith prog (evalOperand prog fuel env) (loadGetter prog fuel env)
         (callFun prog fuel · ·) (destroy prog fuel) (dropAll prog fuel env)
         (evalExpr prog fuel env) isOr a b [] []) m
-      (fun w store => ValueOf t w ∧ Extends m.store store) := by
+      (fun w store => ValueOf t w ∧ Overwrites env m.store store) := by
   unfold logicWith
   rw [noCopy]
   apply left.bind
   rintro o state ⟨typed, grown⟩
   have later := right state grown
-  have widen : ∀ w store, ValueOf t w ∧ Extends state.store store →
-      ValueOf t w ∧ Extends m.store store := fun _ _ ⟨hw, more⟩ => ⟨hw, grown.trans more⟩
+  have widen : ∀ w store, ValueOf t w ∧ Overwrites env state.store store →
+      ValueOf t w ∧ Overwrites env m.store store := fun _ _ ⟨hw, more⟩ => ⟨hw, grown.trans more⟩
   cases typed with
   | val type =>
     cases type.scalar scalar <;> simp only [pure_bind] <;> first
@@ -95,11 +95,11 @@ the right operand only when the left does not decide the result. -/
 theorem evalLogicScalar {prog : Program} {env : Env} {m : Machine} {a b : Expr} {t : Ty}
     (isOr : Bool) (scalar : t = .int ∨ t = .bool) (noCopy : copiedTest prog a = none) (fuel : Nat)
     (left : ∀ n, fuel = n + 1 → Executes (evalOperand prog n env a) m
-      (fun o store => OperandAt store t o ∧ Extends m.store store))
-    (right : ∀ n, fuel = n + 1 → ∀ state : Machine, Extends m.store state.store →
-      Executes (evalExpr prog n env b) state (fun w store => ValueOf t w ∧ Extends state.store store)) :
+      (fun o store => OperandAt store t o ∧ Overwrites env m.store store))
+    (right : ∀ n, fuel = n + 1 → ∀ state : Machine, Overwrites env m.store state.store →
+      Executes (evalExpr prog n env b) state (fun w store => ValueOf t w ∧ Overwrites env state.store store)) :
     Executes (evalLogic prog fuel env isOr a b [] []) m
-      (fun w store => ValueOf t w ∧ Extends m.store store) := by
+      (fun w store => ValueOf t w ∧ Overwrites env m.store store) := by
   cases fuel with
   | zero => exact Executes.out _ _
   | succ n => exact (logicStep n isOr noCopy scalar (left n rfl) (right n rfl)).nested 2

@@ -10,8 +10,8 @@ open CheckReads
 namespace ScalarCheck
 
 theorem leftTestReads {prog : Program} {s : Check.State} {op : BinOp} {e : Expr} {t : Ty}
-    (syntaxOk : scalarExpr e = true) (value : ValueTy t) (same : Bool) :
-    CheckReads (leftTest prog op e t same s s) s (fun _ => True) := by
+    (syntaxOk : scalarExpr e = true) (value : ValueTy t) (same : Bool) (before after : Check.State) :
+    CheckReads (leftTest prog op e t same before after) s (fun _ => True) := by
   unfold leftTest
   rw [scalarBoolTest syntaxOk]
   rcases value with rfl | rfl | rfl <;>
@@ -32,8 +32,8 @@ theorem sameScalar (prog : Program) (op : BinOp) (a b : Expr) {t : Ty}
 theorem requireCopyReads (prog : Program) (s : Check.State) (t : Ty) :
     CheckReads (requireImplicitCopy prog t) s (fun _ => True) := by
   unfold requireImplicitCopy
-  apply CheckReads.bind (get s)
-  intro _ _
+  apply CheckReads.bindGet
+  intro _
   split
   · exact fail _
   · exact CheckReads.pure _ trivial
@@ -46,6 +46,7 @@ open ScalarCheck
 check does. Both source logical operators and arithmetic use this fact. -/
 theorem ScalarCheck.binaryOperandReads {prog : Program} {s : Check.State} {op : BinOp} {a b : Expr}
     (fragment : ScalarFunctions prog) (ha : scalarExpr a = true) (hb : scalarExpr b = true)
+    (locals : ∀ v ∈ s.vars, ScalarAccess v.access)
     (va : ∀ ref, CheckReads (checkExprAs prog ref a) s (ScalarTypedAs prog (Strict s) s.vars a))
     (vb : ∀ ref, CheckReads (checkExprAs prog ref b) s (ScalarTypedAs prog (Strict s) s.vars b))
     (own : CheckM Unit) (right : CheckM Ty → CheckM Ty)
@@ -54,9 +55,8 @@ theorem ScalarCheck.binaryOperandReads {prog : Program} {s : Check.State} {op : 
       (checkExprAs prog · b) own (fun fit prm => do let _ ← checkArg prog fit (binaryMethod op) prm .operand b)
       right) s (ScalarTypedAs prog (Strict s) s.vars (.binary op a b)) := by
   unfold checkBinary
-  apply CheckReads.bind (get s)
-  intro input hi
-  subst input
+  apply CheckReads.bindGet
+  intro c0
   have notSimd : typedSimdLeft prog op a b = pure false := by
     cases a <;> first | rfl | cases ha
   simp only [notSimd, pure_bind, Bool.false_eq_true, ↓reduceIte, ite_self, scalarHeldLeft ha]
@@ -71,18 +71,16 @@ theorem ScalarCheck.binaryOperandReads {prog : Program} {s : Check.State} {op : 
   apply CheckReads.bind (CheckReads.rejectMisfit _ _ _)
   intro _ _
   simp only [rightParamOf, scalarKeepsBefore ha hb, pure_bind, Bool.false_eq_true, ↓reduceIte]
-  apply CheckReads.bind (get s)
-  rintro before hbfr
-  subst before
+  apply CheckReads.bindGet
+  intro c1
   apply CheckReads.bind (scalarReadsSelf ha prog s op)
   intro self _
   apply CheckReads.bind (scalarByRef ha hb prog s op _)
   intro ref _
   apply CheckReads.bind (va _)
   intro ta typed
-  apply CheckReads.bind (get s)
-  intro after hafter
-  subst after
+  apply CheckReads.bindGet
+  intro c2
   obtain ⟨copy,hcopy⟩ := scalarCopiedValue fragment ha
   -- The checker tests these two constructors before its list-only paths.
   have ordinary : heldLeft.match_1 (fun _ => Bool) b (fun _ _ => true) (fun _ => false) = false := by
@@ -92,17 +90,16 @@ theorem ScalarCheck.binaryOperandReads {prog : Program} {s : Check.State} {op : 
   simp only [ordinary, scalarTy, Bool.and_false, Bool.false_and, Bool.false_eq_true, ↓reduceIte,
     sameScalar prog op a b typed.valueTy, copiedLate, Bool.false_or, pure_bind,
     hcopy, scalarReturnsRef fragment hb, scalarRightParam op a b typed.valueTy, leftConvention]
-  have leftTest := leftTestReads (prog := prog) (s := s) (op := op) ha typed.valueTy false
   cases (intLiteral a && op != .and && op != .or) <;>
     cases (op == .and || op == .or) <;> cases copy <;>
     simp only [Bool.false_eq_true, ↓reduceIte,
       Bool.not_false, Bool.and_true, bind_assoc, pure_bind, bind_pure, Bool.or_false] <;>
     repeat' first
       | with_reducible apply wrap
-      | with_reducible exact scalarCheckedBinary fragment ha hb (va true) (vb true) typed (by assumption)
+      | with_reducible exact scalarCheckedBinary _ _ fragment ha hb locals (va true) (vb true) typed (by assumption)
       | with_reducible apply CheckReads.bind (requireCopyReads prog s ta); intro _ _
-      | with_reducible apply CheckReads.bind leftTest; intro _ _
-      | with_reducible apply CheckReads.bind (markReads s); rintro _ rfl
+      | refine CheckReads.bind (leftTestReads ha typed.valueTy false _ _) fun _ _ => ?_
+      | with_reducible apply CheckReads.bind (markReads s); intro _ _
       | with_reducible apply CheckReads.bind (scalarArgument fragment hb (prm := ⟨.read, "rhs", .int⟩) rfl
           (.overload (binaryMethod op)) (binaryMethod op) .operand vb); rintro _ ⟨_, _⟩
       | with_reducible apply CheckReads.bind (scalarByRef hb ha prog s op true); intro _ _
@@ -114,8 +111,9 @@ theorem ScalarCheck.sourceLogicTemps {prog : Program} {s : Check.State} {op : Bi
     {x : CheckM Ty} {P} (hb : scalarExpr b = true) (noTemps : s.vars.any (isTempName ·.name) = false) (h : CheckReads x s P) :
     CheckReads (checkLogicTemps prog op a b [] [] x) s P := by
   unfold checkLogicTemps
-  apply CheckReads.bind (get s)
-  rintro input rfl
+  apply CheckReads.bindGet
+  intro c
+  dsimp only
   simp only [List.nil_append, scalarExprDrops hb, List.map_nil, List.isEmpty_nil, noTemps, Bool.not_false, Bool.and_self, ↓reduceIte]
   exact h
 
@@ -123,6 +121,7 @@ theorem ScalarCheck.sourceLogicTemps {prog : Program} {s : Check.State} {op : Bi
 operand derivations and the operator's scalar result. -/
 theorem scalarBinaryReads {prog : Program} {s : Check.State} {op : BinOp} {a b : Expr}
     (asRef : Bool) (fragment : ScalarFunctions prog) (noTemps : s.vars.any (isTempName ·.name) = false)
+    (locals : ∀ v ∈ s.vars, ScalarAccess v.access)
     (ha : scalarExpr a = true) (hb : scalarExpr b = true)
     (va : ∀ ref, CheckReads (checkExprAs prog ref a) s (ScalarTypedAs prog (Strict s) s.vars a))
     (vb : ∀ ref, CheckReads (checkExprAs prog ref b) s (ScalarTypedAs prog (Strict s) s.vars b)) :
@@ -130,12 +129,12 @@ theorem scalarBinaryReads {prog : Program} {s : Check.State} {op : BinOp} {a b :
   rw [checkExprAs, checkBinaryTemps]
   dsimp only
   split
-  · exact binaryOperandReads fragment ha hb va vb _ _ (sourceLogicTemps hb noTemps)
+  · exact binaryOperandReads fragment ha hb locals va vb _ _ (sourceLogicTemps hb noTemps)
   · have delayed (e : Expr) (h : scalarExpr e = true) :
         (fun r => checkExprAs prog r e true) = (fun r => checkExprAs prog r e) :=
       funext (fun r => scalarExprModes fragment.1 h r true none false)
     rw [delayed a ha, delayed b hb]
-    apply CheckReads.bind (binaryOperandReads fragment ha hb va vb _ _ id)
+    apply CheckReads.bind (binaryOperandReads fragment ha hb locals va vb _ _ id)
     intro t typed
     have clean : gettersHaveCleanup prog [a,b] = false :=
       scalarGettersCleanup prog (by simp [scalarArgs, ha, hb])
@@ -160,14 +159,14 @@ theorem checkedScalarExpr {prog : Program} {s : Check.State} {e : Expr}
   induction e using scalarExpr_induct generalizing asRef with
   | case1 n => rw [checkExprAs]; exact CheckReads.pure _ (.int n)
   | case2 b => rw [checkExprAs]; exact CheckReads.pure _ (.bool b)
-  | case3 x => exact scalarVariableReads asRef mode locals
+  | case3 x => exact variableUse mode locals asRef
   | case4 f args ih =>
     exact checkedCallOperand mode fragment locals scalar
       (fun a mem => ih a mem (scalarArgs_mem (scalarCall_args scalar) mem)) asRef false none false
   | case5 op a ih => exact scalarUnaryReads asRef scalar (ih scalar _)
   | case6 op a b iha ihb =>
     obtain ⟨ha,hb⟩ := Bool.and_eq_true_iff.mp scalar
-    exact scalarBinaryReads asRef fragment noTemps ha hb (iha ha) (ihb hb)
+    exact scalarBinaryReads asRef fragment noTemps (fun v mem => (locals v mem).1) ha hb (iha ha) (ihb hb)
   | case7 _ other => simp [other] at scalar
 
 end MojoGrimoire.Soundness

@@ -59,10 +59,11 @@ theorem ScopePost.exit {before after env old result store} {start : Array Value}
   exact (eq ▸ done.frame).exit _ done.outer frame.names
 
 /-- What a `return` from code that starts from the variables `env` and the
-store `old` leaves: a value of the body's result type `res`, and no change
-to a cell of `old` that `env` does not name. -/
+store `old` leaves: a value of the body's result type `res`, no change
+to a cell of `old` that `env` does not name, and a scalar of its type in
+the cell of each variable of `env` that the function does not own. -/
 def ReturnPost (res : Ty) (env : Env) (old : Array Value) (r : Result) (store : Array Value) : Prop :=
-  Returns res r ∧ Confined env env old store
+  Returns res r ∧ Confined env env old store ∧ Borrowed env store
 
 /-- All-budget block execution including the shape of the environment at
 exit, when every function is safe to call with less fuel. The block
@@ -88,8 +89,9 @@ def RunsStmt (prog : Program) (res : Ty) (before after : List VarState) (live : 
 a `return` from the start of that code. -/
 theorem ReturnPost.after {before after : List VarState} {res env mid old new r store}
     (done : ScopePost before after env old mid new) (ret : ReturnPost res mid new r store) :
-    ReturnPost res env old r store :=
-  ⟨ret.1, (done.confined.trans ret.2).scope⟩
+    ReturnPost res env old r store := by
+  obtain ⟨new, eq, -⟩ := done.locals
+  exact ⟨ret.1, (done.confined.trans ret.2.1).scope, (eq ▸ ret.2.2).suffix⟩
 
 /-- A statement that finishes in a live state, followed by a block that
 runs from it, executes in order. A statement that never finishes needs no
@@ -142,16 +144,16 @@ theorem RunsStmt.declare {prog res vars x t init} (fresh : ∀ u ∈ vars, u.nam
   rintro _ store ⟨⟨_, rfl⟩, next, confined⟩
   exact ScopePost.decl next confined
 
-/-- Assigning an owned scalar updates its checker binding and its cell,
+/-- Assigning a scalar, owned or a `mut` parameter, updates its checker binding and its cell,
 leaving the names in scope unchanged. -/
 theorem RunsStmt.assign {prog res vars e} {old new : VarState} (member : old ∈ vars)
-    (owned : old.access = .owned) (name : new.name = old.name) (type : new.ty = old.ty)
+    (name : new.name = old.name) (type : new.ty = old.ty)
     (access : new.access = old.access) (typed : ScalarTyped prog vars e old.ty)
     (newCell : ∀ w, ScalarValue old.ty w → ScalarCell new w) :
     RunsStmt prog res vars (setVar.go new vars) true (.assign (.var old.name) e) := by
   apply RunsStmt.ofExec
   intro fuel env m calls frame
-  apply (execScalarAssign frame member owned name type access typed newCell false calls).weaken
+  apply (execScalarAssign frame member name type access typed newCell false calls).weaken
   rintro _ store ⟨rfl, after, confined⟩
   exact ScopePost.same after (setVar_names new vars) confined
 

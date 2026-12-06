@@ -18,6 +18,11 @@ structure ScalarMode (s : Check.State) : Prop where
   phase : s.phase = .flow ∨ s.phase = .type
   quiet : s.allChecks = false
 
+/-- The mode of a state does not depend on the changes it records. -/
+theorem ScalarMode.changes {s : Check.State} (mode : ScalarMode s) (c : List Shape) :
+    ScalarMode {s with changes := c} :=
+  ⟨mode.phase, mode.quiet⟩
+
 namespace ScalarCheck
 
 /-- Where the checker does not validate ownership, a flow check is skipped. -/
@@ -81,7 +86,7 @@ theorem readPlace_access {prog : Program} {s : Check.State} {x : Name} {v : VarS
   rw [bindOk _ (typeOf_var found)]
   simp only [splitPlace]
   rw [bindOk _ (lookup_found found)]
-  rcases access with h | h <;> rw [h] <;> rfl
+  rcases access with h | h | h <;> rw [h] <;> rfl
 
 theorem readPlace_scalar {prog : Program} {s : Check.State} {x : Name} {v : VarState}
     (found : s.vars.find? (·.name == x) = some v) (access : ScalarAccess v.access)

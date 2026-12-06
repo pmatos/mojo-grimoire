@@ -13,7 +13,7 @@ open MojoSpecSite
 A `return` must give a value of the body's result type, and a bare `return` belongs only in a body whose result type is `None`. Returning an owned local moves its value out, which changes only that local's initialization. Nothing after a `return` is reachable.
 
 :::readable MojoGrimoire.Soundness.exitReads (fingerprint := "7768848823737349446")
-Validating what the body leaves at a `return` leaves the state unchanged.
+Validating what the body leaves at a `return` changes nothing but the changes it records.
 :::
 
 :::readable MojoGrimoire.Soundness.transferVar MojoGrimoire.Soundness.setVar_layout (fingerprint := "9087769006381540120")
@@ -21,7 +21,7 @@ Moving an owned scalar out of its local gives the local's type and changes only 
 :::
 
 :::readable MojoGrimoire.Soundness.ReturnChecked MojoGrimoire.Soundness.checkedReturnValue (fingerprint := "9817434961078090063")
-In a program of scalar functions, the value of `return e`, for a scalar `e`, has the result type: an owned variable is moved out, and any other value, a read-only parameter or a call included, is read. The frame keeps its layout, and the phase and the mode of validation are unchanged.
+In a program of scalar functions, the value of `return e`, for a scalar `e`, has the result type: an owned variable is moved out, and any other value, a `read` or `mut` parameter or a call included, is read. The frame keeps its layout, and the phase and the mode of validation are unchanged.
 :::
 
 :::readable MojoGrimoire.Soundness.checkedRetStmt (fingerprint := "13777209167324712831")
