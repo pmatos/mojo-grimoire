@@ -202,10 +202,11 @@ convention (`tracks_passPlace`, `Check/ElaborationDropPass`).
   false for a call wrapper whose `pre` holds the target. Only the
   outermost wrapper sees a target (`checkArg`, `.temp`, the unary and
   binary operands all pass `none`; a directly nested chain of wrappers
-  passes it on), so the call step narrows the field to no target, and
+  passes it on), so the field is narrowed to no target, and
   the statement layer peels the outer wrapper with `wrapped_call`,
   `pre_call`/`pre_method`, `Schedule` and `Borrows`. The field still
-  quantifies over every target until that step restates it.
+  quantifies over every target until the assembly restates it
+  ([call-step.md](call-step.md#the-target)).
 - **`checkArg`'s literal arm against a wrapped literal.** A wrapped list
   literal argument takes the value arm (`passExprArg`). Both arms check
   the literal, with fits that differ only in how a misfit is reported,
@@ -274,12 +275,15 @@ of the argument:
 
 ## Left in the second pass
 
-- The rest of part 2: the `.call` arm (with the `len [e]`
-  branch for part 3), the `.method` arm, and the call cleanup with the
-  outer wrapper peeled; then binary operations, short-circuits, list
-  literals and `listInit` (part 3), with the error-class refinement above
-  for `lateErrors`; then the assembly of `DropBelow` by strong
-  induction.
+- The rest of part 2:
+  - the `.call` arm, whose body is proved and whose open questions are
+    settled in [call-step.md](call-step.md), with the `len [e]` branch
+    for part 3;
+  - the `.method` arm;
+  - the call cleanup with the outer wrapper peeled.
+- Part 3: binary operations, short-circuits, list literals and
+  `listInit`, with the error-class refinement above for `lateErrors`.
+- The assembly of `DropBelow` by strong induction.
 
 The review of this step found sites that dispatch on an operand's
 outermost form without looking through releases. Each makes a field of
