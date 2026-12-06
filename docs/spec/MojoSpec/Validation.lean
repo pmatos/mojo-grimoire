@@ -81,6 +81,13 @@ import MojoSpec.Check.ElaborationRootOperand
 import MojoSpec.Check.ElaborationCopyBlock
 import MojoSpec.Check.ElaborationTempEnd
 import MojoSpec.Check.ElaborationManagedProgram
+import MojoSpec.Check.ElaborationReceiverExit
+import MojoSpec.Check.ElaborationInitReceiver
+import MojoSpec.Check.ElaborationDeinitEntry
+import MojoSpec.Check.ElaborationDeinitBody
+import MojoSpec.Check.ElaborationReceiverAccepted
+import MojoSpec.Check.ElaborationDeinitProgram
+import MojoSpec.Check.ElaborationReceiverBodies
 
 open Verso.Genre Manual
 open MojoSpecSite
@@ -261,3 +268,17 @@ reports.
 {includeReadable "." MojoGrimoire.Check.ElaborationTempEnd "Filling and ending a generated origin cell" MojoSpec.Check.ElaborationTempEnd (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ElaborationManagedProgram "Rechecking programs with managed parameters" MojoSpec.Check.ElaborationManagedProgram (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationReceiverExit "The tests of a return, binding by binding" MojoSpec.Check.ElaborationReceiverExit (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationInitReceiver "The receiver of an initializer is never destroyed" MojoSpec.Check.ElaborationInitReceiver (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationDeinitEntry "Destroying the fields of a destructor's receiver" MojoSpec.Check.ElaborationDeinitEntry (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationDeinitBody "Destructors consisting of pass statements" MojoSpec.Check.ElaborationDeinitBody (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationReceiverAccepted "Structs of an accepted program" MojoSpec.Check.ElaborationReceiverAccepted (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationDeinitProgram "Rechecking programs with pass-only destructors" MojoSpec.Check.ElaborationDeinitProgram (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationReceiverBodies "Initializers and destructors in the explicit program" MojoSpec.Check.ElaborationReceiverBodies (level := 1)}
