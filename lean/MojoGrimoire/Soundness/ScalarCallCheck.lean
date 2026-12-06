@@ -1,101 +1,23 @@
 import MojoGrimoire.Soundness.ScalarCall
 import MojoGrimoire.Soundness.ScalarElab
 import MojoGrimoire.Soundness.ScalarSimple
+import MojoGrimoire.Soundness.ScalarCallOperand
+import MojoGrimoire.Soundness.ScalarCheckExpr
 
 /-!
-Validating a statement that calls a function with no arguments, in a
-program of scalar functions. Every step of the check reads the state and
-changes nothing, and success finds the function that the call runs. The
-call gives no reference, so the statement locates nothing.
+Validating a statement that calls a function with scalar arguments, in a
+program of scalar functions. The statement checks the call as an
+expression, then finds that it points into no temporary. Every step reads
+the state and changes nothing but the changes it records, and success
+types the call.
 -/
 
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- A program with no structs declares no struct of any name. -/
-theorem findStruct_nil {prog : Program} (noStructs : prog.structs = []) (s : Name) :
-    findStruct prog s = .none := by
-  simp [findStruct, noStructs]
-
-/-- With no structs, the callee of a call is one of the program's functions. -/
-theorem findCallee_mem {prog : Program} (noStructs : prog.structs = []) {f : Name} {fd : FunDecl}
-    (found : findCallee prog f = some fd) : fd ∈ prog.funs := by
-  unfold findCallee at found
-  cases hf : findFun prog f with
-  | some g =>
-    rw [hf] at found
-    cases found
-    exact List.mem_of_find?_eq_some hf
-  | none =>
-    rw [hf] at found
-    split at found
-    · simp_all
-    · simp [findStruct_nil noStructs] at found
-    · simp at found
-
-/-- With no structs, a call's signature is that of the function it runs. -/
-theorem callSig_ok {prog : Program} (noStructs : prog.structs = []) {f : Name} {sig : Signature}
-    (ok : callSig prog f = .ok sig) : ∃ fd, findCallee prog f = some fd ∧ sig = funSig fd false := by
-  unfold callSig at ok
-  cases hc : findCallee prog f with
-  | some fd =>
-    simp only [findStruct_nil noStructs, hc] at ok
-    cases ok
-    exact ⟨fd, rfl, rfl⟩
-  | none =>
-    simp only [findStruct_nil noStructs, hc] at ok
-    split at ok <;> exact nomatch ok
-
-/-- Checking a call with no arguments, to a function with no parameters and
-no origin, reads the state, and finds the function. -/
-theorem checkCallExpr {prog : Program} {s : Check.State} {f : Name} (mode : ScalarMode s)
-    (noStructs : prog.structs = [])
-    (callees : ∀ fd, findCallee prog f = some fd → fd.params = [] ∧ fd.origin = none) :
-    CheckReads (checkExprAs prog false (.call f [])) s
-      (fun _ => ∃ fd, findCallee prog f = some fd) := by
-  unfold checkExprAs
-  simp only [requireInPlace]
-  apply CheckReads.bind (P := fun _ => True)
-  · split
-    · rename_i h; simp at h
-    · exact CheckReads.pure _ trivial
-  intro _ _
-  apply CheckReads.bind (ScalarStmtCheck.rejectCalledVar_reads prog s f _)
-  intro _ _
-  split
-  · rename_i sig hsig
-    obtain ⟨fd, found, rfl⟩ := callSig_ok noStructs hsig
-    obtain ⟨params, origin⟩ := callees fd found
-    simp only [funSig, params, Bool.false_eq_true, ite_false, locationArgs, ownArgs, arityMisfit,
-      checkArgs, callOrder, List.length_nil, beq_self_eq_true, ite_true, pure_bind, bind_assoc]
-    have copied : copyLast (pure [] : CheckM (List (List Place × Nat))) = pure [] := rfl
-    rw [copied]
-    apply CheckReads.bind (CheckReads.typedFirst _ (CheckReads.pure (post := (· = [])) s rfl))
-    rintro _ rfl
-    simp only [checkExclusive, checkExclusive.go, pure_bind, finishCall, recheckArgs, recheckLocs,
-      recheckLiterals, finishGetterLoads, gettersHaveCleanup, Bool.false_eq_true, ite_false,
-      changedArgs, bind_assoc, Bool.false_and]
-    have empty : ∀ (g : List Place × Nat → CheckM Unit), ([] : List (List Place × Nat)).forM g = pure () :=
-      fun _ => rfl
-    have loop : ∀ (g : Place → PUnit → CheckM (ForInStep PUnit)),
-        forIn ([] : List Place) PUnit.unit g = pure PUnit.unit := fun _ => rfl
-    simp only [empty, loop, pure_bind, instCall, refResult, origin, Option.isSome_none,
-      Bool.false_and, Bool.false_eq_true, ite_false, bind_assoc]
-    apply CheckReads.bind (CheckReads.get s)
-    intro st same
-    rw [same]
-    rcases mode.phase with phase | phase <;> simp only [phase] <;> exact CheckReads.pure s ⟨fd, found⟩
-  · split
-    · simp only [lenCall]; exact CheckReads.rejectAfter _ _
-    · simp only [lenCall]; exact CheckReads.rejectAfter _ _
-    · exact CheckReads.rejectAfter _ _
-    · exact CheckReads.fail _
-
-/-- A call to a function with no origin points into no temporary. -/
-theorem tempOrigin_call {prog : Program} {s : Check.State} {f : Name}
-    (noStructs : prog.structs = [])
-    (callees : ∀ fd, findCallee prog f = some fd → fd.params = [] ∧ fd.origin = none) :
-    CheckReads (tempOrigin prog false (.call f [])) s (· = false) := by
+/-- A call to a function of a program of scalar functions points into no temporary. -/
+theorem tempOrigin_call {prog : Program} {s : Check.State} {f : Name} {args : List Expr}
+    (fragment : ScalarFunctions prog) : CheckReads (tempOrigin prog false (.call f args)) s (· = false) := by
   rw [tempOrigin]
   simp only [findVar, bind_assoc]
   apply CheckReads.bind (CheckReads.get s)
@@ -103,44 +25,48 @@ theorem tempOrigin_call {prog : Program} {s : Check.State} {f : Name}
   rw [same]
   split
   · rename_i hsig
-    obtain ⟨fd, found, eq⟩ := callSig_ok noStructs hsig
-    have origin := (callees fd found).2
-    simp [funSig, origin] at eq
+    obtain ⟨fd, callee, eq⟩ := fragment.signature hsig
+    simp [funSig, callee.origin] at eq
   · simp only [pure_bind]
     split <;> exact CheckReads.pure s rfl
 
-/-- Checking a call statement reads the state, and finds the function. -/
-theorem checkedScalarCall {prog : Program} {sig : FunDecl} {s : Check.State} {f : Name}
-    (mode : ScalarMode s) (noStructs : prog.structs = [])
-    (callees : ∀ fd, findCallee prog f = some fd → fd.params = [] ∧ fd.origin = none) :
-    CheckReads (checkSimple prog sig (.expr (.call f []))) s
-      (fun _ => ∃ fd, findCallee prog f = some fd) := by
-  unfold checkSimple
-  have setter : checkSetter prog (.call f []) = pure () := rfl
-  simp only [setter, pure_bind, checkExpr]
-  apply CheckReads.bind (checkCallExpr mode noStructs callees)
-  intro _ found
-  apply CheckReads.bind (tempOrigin_call (s := s) noStructs callees)
-  rintro _ rfl
-  exact CheckReads.pure s found
+/-- Checking a call statement as the setter of a subscript, which
+inference makes of an assignment to one, restores the state. -/
+theorem checkSetterReads (prog : Program) (e : Expr) (s : Check.State) :
+    CheckReads (checkSetter prog e) s (fun _ => True) := by
+  unfold checkSetter
+  repeat' first
+    | exact CheckReads.pure _ trivial
+    | (apply CheckReads.bindGet; intro _; exact setBack _ _ _)
+    | split
 
-/-- In a program of scalar functions, the function that a call runs takes
-no parameters and returns no reference. -/
-theorem ScalarFunctions.callees {prog : Program} (fragment : ScalarFunctions prog) {f : Name} :
-    ∀ fd, findCallee prog f = some fd → fd.params = [] ∧ fd.origin = none := by
-  intro fd found
-  obtain ⟨params, origin, _⟩ := scalarFun_parts (fragment.2 fd (findCallee_mem fragment.1 found))
-  exact ⟨params, origin⟩
+/-- Checking a call statement reads the state, and types the call. -/
+theorem checkedScalarCall {prog : Program} {sig : FunDecl} {s : Check.State} {f : Name}
+    {args : List Expr} (mode : ScalarMode s) (fragment : ScalarFunctions prog)
+    (noTemps : s.vars.any (isTempName ·.name) = false)
+    (locals : ∀ v ∈ s.vars, ScalarAccess v.access ∧ (v.ty = .int ∨ v.ty = .bool))
+    (scalar : scalarExpr (.call f args) = true) :
+    CheckReads (checkSimple prog sig (.expr (.call f args))) s
+      (fun _ => ∃ t, ScalarTypedAs prog (Strict s) s.vars (.call f args) t) := by
+  unfold checkSimple
+  apply CheckReads.bind (checkSetterReads prog _ s)
+  intro _ _
+  simp only [checkExpr]
+  apply CheckReads.bind (checkedScalarExpr mode fragment noTemps locals scalar false)
+  intro t typed
+  apply CheckReads.bind (tempOrigin_call (s := s) fragment)
+  rintro _ rfl
+  exact CheckReads.pure s ⟨t, typed⟩
 
 /-- A checked call statement keeps the frame and every variable's state. -/
-theorem checkedCallStmt {prog sig res s s' f} (mode : ScalarMode s) (locals : ScalarVars s.vars)
-    (fragment : ScalarFunctions prog)
-    (check : (checkSimple prog sig (.expr (.call f []))).run s = .ok ((),s')) :
-    CheckedScalarStmt prog res (.expr (.call f [])) s s' := by
-  obtain ⟨same, fd, found⟩ := checkedScalarCall mode fragment.1 fragment.callees () s' check
-  subst s'
-  have mem := findCallee_mem fragment.1 found
-  exact .ofScope locals rfl (fun _ => RunsStmt.call (findStruct_nil fragment.1 f) found
-    (fragment.callees fd found).1 mem) (ScalarChanges.unchanged _) rfl rfl rfl
+theorem checkedCallStmt {prog sig res s s' f args} (mode : ScalarMode s) (locals : ScalarVars s.vars)
+    (fragment : ScalarFunctions prog) (scalar : scalarExpr (.call f args) = true)
+    (check : (checkSimple prog sig (.expr (.call f args))).run s = .ok ((),s')) :
+    CheckedScalarStmt prog res (.expr (.call f args)) s s' := by
+  obtain ⟨same, t, typed⟩ :=
+    checkedScalarCall mode fragment locals.noTemps locals.access scalar s.changes () s' check
+  rw [same]
+  exact .ofScope locals rfl (fun strict => RunsStmt.call (typed.strict strict))
+    (ScalarChanges.unchanged _) rfl rfl rfl
 
 end MojoGrimoire.Soundness

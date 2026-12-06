@@ -68,22 +68,4 @@ structure FrameAgrees (prog : Program) (live : Name → Path → Prop) (s : Chec
       b.ref.path = [] ∧ b.ref.loc < m.store.size
   separate : (env.filter (·.2.owned)).Pairwise (fun a b => a.2.ref.loc ≠ b.2.ref.loc)
 
-/-- An empty checker frame agrees before the first declaration in main. -/
-theorem FrameAgrees.empty (prog : Program) (live : Name → Path → Prop) (s : Check.State)
-    (m : Machine) (empty : s.vars = []) : FrameAgrees prog live s [] m := by
-  constructor
-  · intro v mem; simp [empty] at mem
-  · intro v mem; simp [empty] at mem
-  · exact .nil
-
-/-- The slot of a definitely initialized live part contains a value of
-the checker's type for that part. -/
-theorem FrameAgrees.read {prog live s env m} (h : FrameAgrees prog live s env m)
-    {v p} (mem : v ∈ s.vars) (use : live v.name p)
-    (known : partTy prog v.ty p ≠ .unknown) (init : initialized v.uninit p = true) :
-    ∃ b w, env.lookup v.name = some b ∧ slotAt m b p = some w ∧
-      ValueAt prog (partTy prog v.ty p) w := by
-  obtain ⟨b, w, name, _, slot, part⟩ := h.parts v mem p use known
-  exact ⟨b, w, name, slot, part.initialized init⟩
-
 end MojoGrimoire.Soundness
