@@ -67,9 +67,11 @@ of `Int` and `Bool` functions (`soundScalarFunctions`, #32, #33):
   expressions, recursion, and `return` with and without a value;
 - argument exclusivity: an accepted call passes distinct variables to
   its `mut` parameters;
-- the order of evaluation: operands, a call's arguments and `print`'s
-  arguments are evaluated left to right, and read only once every one is
-  evaluated;
+- the order of evaluation: the operands of an arithmetic operator or a
+  comparison, a call's arguments and `print`'s arguments are evaluated
+  left to right, and read only once every one is evaluated; `and` and
+  `or` read their left operand first, and run the right one only when
+  the left one does not decide;
 - the frame of a call: a call changes, of its caller's state, only the
   variables passed `mut`, each to another value of its type. An `Int` or
   `Bool` passed to a `var` parameter is a copy, so the callee owns no

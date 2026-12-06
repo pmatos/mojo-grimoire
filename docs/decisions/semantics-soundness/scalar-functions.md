@@ -187,7 +187,9 @@ it:
   leaves, and writes its line there, after every line its arguments
   wrote. `execScalarPrint` is derived from them (`partsScalar`).
 
-So copied operands are read only after every operand is evaluated. The
+So, but for the left operand of `and` and `or`, which decides whether
+the right one runs, copied operands are read only after every operand is
+evaluated. The
 reads change nothing (`loadArgs_loads`, `Loads.read`), so the order of
 the reads among themselves does not show in this fragment: the
 interpreter reads the copies into `var` parameters first, and no theorem

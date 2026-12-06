@@ -1,10 +1,10 @@
 # Current decisions: transfers that do not move
 
-This page records how the checker reads a transfer `p^` that does not
-move: `p^` of a value with no ownership to give up, `p^` followed by a
-field or a method, and a bare `p^` on an operand that a comparison
-borrows. It is a companion of [semantics.md](semantics.md#the-static-checker),
-from which it was split to keep that page within the file-size budget.
+This page continues [semantics.md](semantics.md#the-static-checker) with
+how the checker reads a transfer `p^` that does not move: `p^` of a value
+with no ownership to give up, `p^` followed by a field or a method, and a
+bare `p^` on an operand that a comparison borrows. It was split from
+`semantics.md` to keep that page within the file-size budget.
 
 - `p^` of type `Int`, `Bool` or `None` (#131) is the place `p`: the
   compiler warns that the transfer has no effect, and uses `p` as if `^`
