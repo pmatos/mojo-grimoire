@@ -28,7 +28,7 @@ arguments of any length. The pass also returns its original temporary counter.
 :::
 
 :::readable MojoGrimoire.Soundness.scalar_not_late MojoGrimoire.Soundness.throughRef_scalar MojoGrimoire.Soundness.opDrops_no_owned MojoGrimoire.Soundness.out_no_drops MojoGrimoire.Soundness.elabExpr_scalar MojoGrimoire.Soundness.elabOps_scalar (fingerprint := "13899297797685668379")
-A scalar operand none of whose calls runs code of a struct reads no getter late. In a program of scalar functions, a call returns a value that needs no destruction, so assigning it to a variable destroys nothing before the store.
+A scalar operand none of whose calls runs code of a struct reads no getter late. In a program of scalar functions, a call that runs no code of a struct returns a value that needs no destruction, so assigning it to a variable destroys nothing before the store.
 When the context owns no slots, no operand contributes a drop. The explicit
 operation has the original syntax, and the operands of an operation or the
 arguments of a call keep their order. This also covers short-circuiting operations

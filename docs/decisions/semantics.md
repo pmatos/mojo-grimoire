@@ -78,7 +78,8 @@ of `Int` and `Bool` functions (`soundScalarFunctions`, #32, #33):
   cell of the caller.
 
 Since the first step of #34, such a program may also declare structs
-with no destructor, which no call reaches
+with no destructor, which elaboration leaves as they are and which no
+call in a function body reaches
 ([structs.md](semantics-soundness/structs.md)). The rest of structs,
 copies and moves (#34), destruction (#35), lists (#36) and references
 (#37) come next, and with #37 the fragment is the whole language

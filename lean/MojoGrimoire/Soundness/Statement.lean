@@ -156,8 +156,10 @@ def structFree (prog : Program) (f : Name) : Bool :=
   (findStruct prog f).isNone && (calleeMethod f).all fun (s, _, _) => (findStruct prog s).isNone
 
 mutual
-/-- Whether every call in the expression `e` runs no code of a struct of
-the program (`structFree`). -/
+/-- Whether every call that the scalar grammar admits in the expression
+`e`, among its operands and arguments, runs no code of a struct of the
+program (`structFree`). It says nothing of the forms outside that
+grammar, such as a method call or a list, which hold `true`. -/
 def callsFree (prog : Program) : Expr → Bool
   | .call f args => structFree prog f && callsFreeArgs prog args
   | .unary _ a => callsFree prog a
@@ -172,7 +174,8 @@ end
 
 mutual
 /-- Whether every call in the expressions of the statement `s` runs no
-code of a struct of the program. -/
+code of a struct of the program, for the statements of the scalar
+grammar (`callsFree`); the others hold `true`. -/
 def stmtFree (prog : Program) : Stmt → Bool
   | .expr e | .ret (some e) | .assign _ e => callsFree prog e
   | .decl _ _ init => init.all (callsFree prog)
@@ -190,8 +193,8 @@ end
 /-- A program of scalar functions, under any names and in any number,
 beside structs that declare no destructor and that elaboration leaves as
 they are. Acceptance requires one of the functions to be `main`, and a body
-may call any of them, itself included. No call runs code of a struct
-(`blockFree`), so no struct value is ever made. -/
+may call any of them, itself included. No call in a function body runs
+code of a struct (`blockFree`), so no struct value is ever made. -/
 def ScalarFunctions (prog : Program) : Prop :=
   (∀ sd ∈ prog.structs, declaresDestructor sd = false ∧ elabStruct prog sd = sd) ∧
     ∀ fd ∈ prog.funs, scalarFun fd = true ∧ blockFree prog fd.body = true

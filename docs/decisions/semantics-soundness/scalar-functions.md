@@ -11,7 +11,8 @@ interpreter stack depth as well as every amount of fuel, and
 
 `ScalarFunctions` admits a program of any number of functions, under any
 names and in any declaration order (`scalarFun`), beside struct
-declarations that no call reaches ([structs](structs.md)). Each function:
+declarations with no destructor, which elaboration leaves as they are and
+which no call in a function body reaches ([structs](structs.md)). Each function:
 
 - takes parameters of type `Int` or `Bool`, passed `read`, `var` or `mut`
   (`scalarParam`);
@@ -259,8 +260,8 @@ whose end the checker treats as reachable.
 
 - **`len` with one argument.** When the program declares a function named
   `len`, the call is an ordinary call: the signature lookup finds it, and
-  the checker's builtin arm is never reached. When it declares none, the
-  call runs the standard library's `len`. Its argument must be an `Int`,
+  the checker's builtin arm is never reached. When it declares no function
+  and no struct of that name, the call runs the standard library's `len`. Its argument must be an `Int`,
   a SIMD vector of width one, and the call gives `1`. A `Bool` or `None`
   argument is rejected with `noMatchingInit`, as the compiler rejects it
   ("no matching function in call to 'len'"). `ScalarTypedAs.len` types
@@ -288,7 +289,8 @@ frame of its parameters (`funStart`), in the ordinary pass that
 acceptance always runs. Acceptance also gives the parameters distinct
 names (`accepted_params_distinct`).
 
-Elaborating a scalar function with a scalar source body changes nothing
+Elaborating a scalar function with a scalar source body whose calls run
+no code of a struct changes nothing
 (`elabFun_scalar`, `elabProgram_scalar_source`), and inserts no
 temporary and no drop:
 

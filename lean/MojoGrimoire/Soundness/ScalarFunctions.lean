@@ -12,8 +12,8 @@ and `Bool` parameters by `read`, `var` or `mut`, on the actual elaborator and
 interpreter at every fuel and available stack depth. A body may call any
 of the functions, itself included, with scalar arguments, whatever their
 names, and the standard library's `len` of an `Int`. The program may
-declare structs too, but no call runs their code, and elaboration leaves
-them as they are. The body of
+declare structs too, with no destructor, which elaboration leaves as
+they are, but no call in a function body runs their code. The body of
 every function, run from variables that bind its parameters to cells of
 their own, the caller's for a `mut` parameter, is safe at some fuel when every function is safe at less
 fuel, and induction on fuel makes every function safe at every fuel. The

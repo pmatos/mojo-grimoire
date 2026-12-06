@@ -134,9 +134,9 @@ theorem scalar_not_late {prog : Program} (e : Expr) (free : callsFree prog e = t
   cases e <;> first | exact ⟨rfl, rfl⟩ | contradiction | skip
   simp [lateValue, isGetter, lateGetter_free (callsFree_call free).1]
 
-/-- Assigning a scalar expression to a variable, in a program of scalar
-functions, adds no destruction for a call's result: a call returns a
-value that needs none. -/
+/-- Assigning a scalar expression whose calls run no code of a struct to a
+variable, in a program of scalar functions, adds no destruction for a
+call's result: such a call returns a value that needs none. -/
 theorem throughRef_scalar (ctx : Ctx) (fragment : ScalarFunctions ctx.prog) (x : Name) (e : Expr)
     (free : callsFree ctx.prog e = true) (h : scalarExpr e = true) : throughRef ctx (.var x) e e = e := by
   cases hr : refCallee ctx.prog ctx.env e with

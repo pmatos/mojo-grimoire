@@ -2,7 +2,8 @@ import MojoGrimoire.Soundness.Statement
 
 /-!
 The functions that a call may run in a program of scalar functions. No
-call of such a program runs code of a struct (`structFree`), so a call
+call in a function body of such a program runs code of a struct
+(`structFree`), so a call
 runs one of its functions, or, for a call of `len` when none has that
 name, the standard library's `len`. A function takes `Int` and `Bool`
 parameters by `read`, `var` or `mut` and returns a value of its result
@@ -34,13 +35,8 @@ theorem callsFreeArgs_eq_all (prog : Program) (args : List Expr) :
 same property. -/
 theorem callsFreeArgs_mem {prog : Program} {args : List Expr} (h : callsFreeArgs prog args = true)
     {a : Expr} (mem : a ∈ args) : callsFree prog a = true := by
-  induction args with
-  | nil => simp at mem
-  | cons b rest ih =>
-    simp only [callsFreeArgs, Bool.and_eq_true] at h
-    rcases List.mem_cons.mp mem with rfl | mem
-    · exact h.1
-    · exact ih h.2 mem
+  rw [callsFreeArgs_eq_all, List.all_eq_true] at h
+  exact h a mem
 
 /-- A call whose calls run no code of a struct runs none itself, and nor do
 the calls in its arguments. -/

@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs (fingerprint := "5191986378582261276")
 :::
 
-No call of a program of scalar functions runs code of a struct. A call then runs one of its functions, or, for a call of `len` when none has that name, the standard library's `len`. A function takes `Int` and `Bool` parameters, passed `read`, `var` or `mut`, and gives back a value of its result type, `None`, an `Int` or a `Bool`, never a reference.
+No call in a function body of a program of scalar functions runs code of a struct. Such a call then runs one of its functions, or, for a call of `len` when none has that name, the standard library's `len`. A function takes `Int` and `Bool` parameters, passed `read`, `var` or `mut`, and gives back a value of its result type, `None`, an `Int` or a `Bool`, never a reference.
 
 :::readable MojoGrimoire.Soundness.ScalarCallee (fingerprint := "1445465872835885319")
 *Definition: the callee of a call.* The function that a call of `f` runs is one that the program declares under the name `f`, with scalar parameters and no origin. The call runs no code of a struct, so no struct has the name `f`, and the call constructs nothing.

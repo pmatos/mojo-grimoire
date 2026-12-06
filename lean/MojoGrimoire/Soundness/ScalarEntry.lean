@@ -3,8 +3,9 @@ import MojoGrimoire.Soundness.ScalarElab
 
 /-!
 The entry point for the proof about a source program of scalar functions.
-Source names and scalar types suffice to make the executable elaboration
-an identity on this fragment.
+Source names, scalar types and calls that run no code of a struct make
+the executable elaboration an identity on the functions of this
+fragment, which leaves its structs as they are.
 -/
 
 namespace MojoGrimoire.Soundness

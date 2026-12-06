@@ -14,11 +14,13 @@ scalar functions, and `soundScalarFunctions` still proves
 `SoundOnSource ScalarFunctions`. The fragment requires:
 
 - that no struct declares a destructor (`declaresDestructor`), neither
-  `__deinit__` nor `__del__`;
+  `__deinit__` nor `__del__`. No proof needs this, since no destructor
+  runs; it keeps destructors outside #34, as the issue sets;
 - that elaboration leaves each struct as it is
   (`elabStruct prog sd = sd`). Its initializer and methods never run in
   this step, so their bodies need nothing else;
-- that no call of a function body runs code of a struct (`blockFree`).
+- that no call of a function body runs code of a struct (`blockFree`;
+  the predicates speak of the scalar grammar's calls only).
   A call runs code of a struct when it names the struct, which constructs
   it, or names `S.m` for a struct `S` of the program, which inference
   makes for an operator, a `__bool__` test or a subscript

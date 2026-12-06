@@ -36,11 +36,11 @@ A scalar parameter is an `Int` or a `Bool`, passed `read`, `var` or `mut`. A sca
 :::
 
 :::readable MojoGrimoire.Soundness.structFree MojoGrimoire.Soundness.callsFree MojoGrimoire.Soundness.callsFreeArgs MojoGrimoire.Soundness.stmtFree MojoGrimoire.Soundness.blockFree (fingerprint := "12927869162569740263")
-A call of `f` runs no code of a struct when no struct of the program has the name `f`, which would construct it, and, when `f` names the method `m` of a struct `S` as `S.m`, the program declares no struct `S`. An expression, a list of them, a statement or a block runs no code of a struct when none of its calls does.
+A call of `f` runs no code of a struct when no struct of the program has the name `f`, which would construct it, and, when `f` names the method `m` of a struct `S` as `S.m`, the program declares no struct `S`. An expression, a list of them, a statement or a block of the scalar grammar runs no code of a struct when none of its calls does; the predicate says nothing of the forms outside that grammar.
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarFunctions MojoGrimoire.Soundness.scalarParam_parts MojoGrimoire.Soundness.scalarFun_parts (fingerprint := "3467803188702073297")
-The fragment of scalar functions has any number of scalar functions, under any names, whose bodies run no code of a struct, beside structs that declare no destructor and that destruction made explicit leaves as they are. No call constructs a struct, so the program makes no struct value. Validation requires one of them to be `main`. A body may call any of them, itself included, so recursion is part of the fragment.
+The fragment of scalar functions has any number of scalar functions, under any names, whose bodies run no code of a struct, beside structs that declare no destructor and that destruction made explicit leaves as they are. No call in a function body constructs a struct, so the program makes no struct value. Validation requires one of them to be `main`. A body may call any of them, itself included, so recursion is part of the fragment.
 :::
 
 :::readable MojoGrimoire.Soundness.structFree_nil MojoGrimoire.Soundness.callsFree_nil MojoGrimoire.Soundness.callsFreeArgs_nil MojoGrimoire.Soundness.stmtFree_nil MojoGrimoire.Soundness.blockFree_nil MojoGrimoire.Soundness.ScalarMain.functions (fingerprint := "827888416537211460")

@@ -25,7 +25,8 @@ private def fragmentStructs (p : Program) : Bool :=
 its own elaboration. -/
 private def coveredProgram (p : Program) : Bool :=
   fragmentStructs p && p.funs.all scalarFun && p.funs.all (blockFree p ·.body) &&
-    p.funs.all FunDecl.sourceSyntax && (checkProgram p matches .ok ()) && elabProgram p == p
+    p.structs.all StructDecl.sourceSyntax && p.funs.all FunDecl.sourceSyntax &&
+    (checkProgram p matches .ok ()) && elabProgram p == p
 
 /-- Whether the source parses to a covered program. -/
 private def covered (source : String) : Bool :=
