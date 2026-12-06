@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Initialization after scalar control-flow joins" =>
 
-:::moduleDocs (fingerprint := "551187105458983115")
+:::moduleDocs (fingerprint := "1169096794585060076")
 :::
 
 Initialization facts after a conditional must describe either branch. At a loop head the same requirement applies to entry and to the preceding iteration.
@@ -16,8 +16,8 @@ Initialization facts after a conditional must describe either branch. At a loop 
 A scalar root is definitely initialized exactly when its list of uninitialized parts is empty. Joining the lists from two paths gives an initialized root exactly when both paths did. The same calculation applies to a possibly held part.
 :::
 
-:::readable MojoGrimoire.Soundness.scalarLayout MojoGrimoire.Soundness.scalarJoin_pair MojoGrimoire.Soundness.scalarJoin_branches (fingerprint := "1869451758266746477")
-Joining matching branch variables preserves their names, types and access modes. The initialization facts of the joined variables hold whichever path was taken.
+:::readable MojoGrimoire.Soundness.scalarLayout MojoGrimoire.Soundness.layout_names MojoGrimoire.Soundness.scalarJoin_pair MojoGrimoire.Soundness.scalarJoin_branches (fingerprint := "10135565925326550446")
+The layout of a variable is its name, type and access mode; lists of variables of the same layout have the same names. Joining matching branch variables preserves their layout. The initialization facts of the joined variables hold whichever path was taken.
 :::
 
 :::readable MojoGrimoire.Soundness.scalarMay_before MojoGrimoire.Soundness.scalarMay_after (fingerprint := "12024768612150259697")

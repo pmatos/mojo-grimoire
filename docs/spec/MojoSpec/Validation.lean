@@ -44,6 +44,7 @@ import MojoSpec.Check.ElaborationTypes
 import MojoSpec.Check.ElaborationFlow
 import MojoSpec.Check.ElaborationFoldedBodies
 import MojoSpec.Check.ElaborationValidation
+import MojoSpec.Check.ElaborationFoldedPass
 import MojoSpec.Check.ElaborationSignatureValidity
 import MojoSpec.Check.ElaborationOriginTypes
 import MojoSpec.Check.ElaborationTempAllocation
@@ -76,10 +77,33 @@ import MojoSpec.Check.ElaborationSwapCalls
 import MojoSpec.Check.ElaborationSwapOps
 import MojoSpec.Check.ElaborationSwapStep
 import MojoSpec.Check.ElaborationSwapExpr
+import MojoSpec.Check.ElaborationHidden
+import MojoSpec.Check.ElaborationWraps
+import MojoSpec.Check.ElaborationWrapsSource
+import MojoSpec.Check.ElaborationDropFrame
+import MojoSpec.Check.ElaborationDropRead
+import MojoSpec.Check.ElaborationDropIndex
+import MojoSpec.Check.ElaborationDropFails
+import MojoSpec.Check.ElaborationDropBelow
+import MojoSpec.Check.ElaborationDropPlaces
+import MojoSpec.Check.ElaborationDropLeaves
+import MojoSpec.Check.ElaborationDropOperand
+import MojoSpec.Check.ElaborationDropUnary
+import MojoSpec.Check.ElaborationDropCopy
+import MojoSpec.Check.ElaborationDropSubscript
+import MojoSpec.Check.ElaborationDropIndexLists
+import MojoSpec.Check.ElaborationDropIndexStep
 import MojoSpec.Check.ElaborationRootOperand
 import MojoSpec.Check.ElaborationCopyBlock
 import MojoSpec.Check.ElaborationTempEnd
 import MojoSpec.Check.ElaborationManagedProgram
+import MojoSpec.Check.ElaborationReceiverExit
+import MojoSpec.Check.ElaborationInitReceiver
+import MojoSpec.Check.ElaborationDeinitEntry
+import MojoSpec.Check.ElaborationDeinitBody
+import MojoSpec.Check.ElaborationReceiverAccepted
+import MojoSpec.Check.ElaborationDeinitProgram
+import MojoSpec.Check.ElaborationReceiverBodies
 
 open Verso.Genre Manual
 open MojoSpecSite
@@ -187,6 +211,8 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.ElaborationValidation "From valid bodies to a valid explicit program" MojoSpec.Check.ElaborationValidation (level := 1)}
 
+{includeReadable "." MojoGrimoire.Check.ElaborationFoldedPass "Folded conditions and strict indices on explicit bodies" MojoSpec.Check.ElaborationFoldedPass (level := 1)}
+
 {includeReadable "." MojoGrimoire.Check.ElaborationSignatureValidity "Parameter types in accepted programs" MojoSpec.Check.ElaborationSignatureValidity (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ElaborationOriginTypes "Parameter types of reference-returning calls" MojoSpec.Check.ElaborationOriginTypes (level := 1)}
@@ -251,6 +277,38 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.ElaborationSwapExpr "Expressions under the explicit form" MojoSpec.Check.ElaborationSwapExpr (level := 1)}
 
+{includeReadable "." MojoGrimoire.Check.ElaborationHidden "Hidden cells in the type pass" MojoSpec.Check.ElaborationHidden (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationWraps "Where releases are placed" MojoSpec.Check.ElaborationWraps (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationWrapsSource "Releases in the explicit form of a source expression" MojoSpec.Check.ElaborationWrapsSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationDropFrame "The frame of the second-pass induction" MojoSpec.Check.ElaborationDropFrame (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationDropRead "Reading and transferring a wrapped place" MojoSpec.Check.ElaborationDropRead (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationDropIndex "A subscript of a wrapped place" MojoSpec.Check.ElaborationDropIndex (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationDropFails "Failure transfer" MojoSpec.Check.ElaborationDropFails (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationDropBelow "The second-pass induction" MojoSpec.Check.ElaborationDropBelow (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationDropPlaces "The indices of a wrapped place" MojoSpec.Check.ElaborationDropPlaces (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationDropLeaves "Leaves of a wrapped expression" MojoSpec.Check.ElaborationDropLeaves (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationDropOperand "The form type of a wrapped operand" MojoSpec.Check.ElaborationDropOperand (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationDropUnary "Wrapped unary operations" MojoSpec.Check.ElaborationDropUnary (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationDropCopy "A wrapped explicit copy" MojoSpec.Check.ElaborationDropCopy (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationDropSubscript "Checking a wrapped index" MojoSpec.Check.ElaborationDropSubscript (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationDropIndexLists "A list literal as an index" MojoSpec.Check.ElaborationDropIndexLists (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationDropIndexStep "The index step" MojoSpec.Check.ElaborationDropIndexStep (level := 1)}
+
 {includeReadable "." MojoGrimoire.Check.ElaborationRootOperand "Last-use copies and unary operations" MojoSpec.Check.ElaborationRootOperand (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ElaborationCopyBlock "Last use in a sequence of copies" MojoSpec.Check.ElaborationCopyBlock (level := 1)}
@@ -258,3 +316,17 @@ reports.
 {includeReadable "." MojoGrimoire.Check.ElaborationTempEnd "Filling and ending a generated origin cell" MojoSpec.Check.ElaborationTempEnd (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ElaborationManagedProgram "Rechecking programs with managed parameters" MojoSpec.Check.ElaborationManagedProgram (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationReceiverExit "The tests of a return, binding by binding" MojoSpec.Check.ElaborationReceiverExit (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationInitReceiver "The receiver of an initializer is never destroyed" MojoSpec.Check.ElaborationInitReceiver (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationDeinitEntry "Destroying the fields of a destructor's receiver" MojoSpec.Check.ElaborationDeinitEntry (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationDeinitBody "Destructors consisting of pass statements" MojoSpec.Check.ElaborationDeinitBody (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationReceiverAccepted "Structs of an accepted program" MojoSpec.Check.ElaborationReceiverAccepted (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationDeinitProgram "Rechecking programs with pass-only destructors" MojoSpec.Check.ElaborationDeinitProgram (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationReceiverBodies "Initializers and destructors in the explicit program" MojoSpec.Check.ElaborationReceiverBodies (level := 1)}

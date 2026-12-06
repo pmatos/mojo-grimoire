@@ -7,21 +7,21 @@ open MojoSpecSite
 
 #doc (Manual) "Types and uses of scalar operands" =>
 
-:::moduleDocs (fingerprint := "16463886881287007499")
+:::moduleDocs (fingerprint := "17801764740020491041")
 :::
 
 An operator can use the form of an operand to select a typing rule. An integer literal, a variable and a nested expression can supply different information before the whole expression has a type.
 
-:::readable MojoGrimoire.Soundness.ScalarCheck.scalarGetterCleanup MojoGrimoire.Soundness.ScalarCheck.scalarGettersCleanup MojoGrimoire.Soundness.ScalarCheck.scalarExprDrops MojoGrimoire.Soundness.ScalarCheck.scalarExprModes (fingerprint := "10301385848902839555")
-Scalar operands contain no explicit destructions. Evaluating a scalar or a list of scalar operands leaves no getter cleanup to perform. In a program with no structs, delaying the read, retaining an argument, or assigning directly to a destination preserves the outcome for the scalar expression.
+:::readable MojoGrimoire.Soundness.ScalarCheck.scalarGetterCleanup MojoGrimoire.Soundness.ScalarCheck.scalarGettersCleanup MojoGrimoire.Soundness.ScalarCheck.scalarExprDrops MojoGrimoire.Soundness.ScalarCheck.scalarExprsDrops MojoGrimoire.Soundness.ScalarCheck.scalarExprModes (fingerprint := "13675595215729669686")
+A scalar operand, or a list of them such as the arguments of a call, contains no explicit destructions. Evaluating a scalar or a list of scalar operands leaves no getter cleanup to perform. In a program with no structs, delaying the read, retaining an argument, or assigning directly to a destination preserves the outcome for the scalar expression.
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarCheck.formTyReads MojoGrimoire.Soundness.ScalarCheck.operandTyReads (fingerprint := "3894612221001315250")
 Looking at an operand’s form can establish a candidate type using the variables currently in scope. An undeclared variable can leave that type undetermined. Only successful validation establishes the expression’s type.
 :::
 
-:::readable MojoGrimoire.Soundness.ScalarCheck.scalarEmptyList MojoGrimoire.Soundness.ScalarCheck.scalarBoolTest MojoGrimoire.Soundness.ScalarCheck.scalarOperandFit MojoGrimoire.Soundness.ScalarCheck.scalarHeldCopy MojoGrimoire.Soundness.ScalarCheck.scalarHeldLeft MojoGrimoire.Soundness.ScalarCheck.scalarKeepsBefore (fingerprint := "1750675570074304648")
-Scalar operands contain integer and Boolean literals, variables, calls with no arguments and operators. They have no list elements to convert or copy and require no call to a user-defined truth method.
+:::readable MojoGrimoire.Soundness.ScalarCheck.scalarEmptyList MojoGrimoire.Soundness.ScalarCheck.testOperand_nil MojoGrimoire.Soundness.ScalarCheck.scalarOperandFit MojoGrimoire.Soundness.ScalarCheck.scalarHeldCopy MojoGrimoire.Soundness.ScalarCheck.scalarHeldLeft MojoGrimoire.Soundness.ScalarCheck.scalarKeepsBefore (fingerprint := "12306312430464341951")
+Scalar operands contain integer and Boolean literals, variables, calls with scalar arguments and operators. They have no list elements to convert or copy. With no structs, a call named like the test of a struct by its `__bool__`, `S.__bool__(e)`, has no struct test to validate: it is an ordinary call.
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarCheck.scalarBoolRhsMisfit MojoGrimoire.Soundness.ScalarCheck.scalarReturnsRef MojoGrimoire.Soundness.ScalarCheck.scalarCopiedValue (fingerprint := "17160432818317640937")

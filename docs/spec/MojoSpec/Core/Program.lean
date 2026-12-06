@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Functions, structs and programs: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3588832730512195057")
+:::moduleDocs (fingerprint := "11706032461621435849")
 :::
 
 The declarations of the core calculus: functions, structs and programs.
@@ -112,7 +112,7 @@ by calling the function $`\mathsf{main}`. Two programs are equal when
 their structs, functions and order of declarations are.
 :::
 
-:::readable MojoGrimoire.Core.StructDecl.defaultMembers MojoGrimoire.Core.completeIndices MojoGrimoire.Core.completeIndices_perm MojoGrimoire.Core.StructDecl.completeMembers MojoGrimoire.Core.Program.completeOrder MojoGrimoire.Core.Program.declOrder MojoGrimoire.Core.Program.declOrder_singleFun (fingerprint := "5327837932521101146")
+:::readable MojoGrimoire.Core.StructDecl.defaultMembers MojoGrimoire.Core.completeIndices MojoGrimoire.Core.completeIndices_perm MojoGrimoire.Core.StructDecl.completeMembers MojoGrimoire.Core.Program.completeOrder MojoGrimoire.Core.Program.declOrder (fingerprint := "16290021954522984110")
 *Definition: the order of a program.* A complete order lists every
 function, struct, field and method by its index exactly once, with one
 entry for each defined initializer and destructor. Each group's indices
@@ -124,8 +124,7 @@ A missing, repeated or out-of-range entry anywhere selects the full
 default order for all declarations. This order visits the structs
 and then the functions, with each struct's fields, initializer,
 destructor and methods in that order. An empty order uses the same
-default. A program with one function and no structs therefore always
-visits function zero.
+default.
 :::
 
 :::readable MojoGrimoire.Core.deinitDecl (fingerprint := "824444876881085203")

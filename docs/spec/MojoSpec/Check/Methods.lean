@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Methods: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15346784211837294611")
+:::moduleDocs (fingerprint := "13649931417280569629")
 :::
 
 The methods that operators and calls need, and the two errors found from
@@ -134,7 +134,7 @@ read. Any other number of arguments is `noMatchingInit` of $`?`, once
 they are typed.
 :::
 
-:::readable MojoGrimoire.Check.methodCall (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit) (fingerprint := "17178127564775228671")
+:::readable MojoGrimoire.Check.methodCall (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit) (fingerprint := "17426975831477864092")
 *Rule: a method call.* A call $`p.m(e^*)` of a method of signature
 $`\mathit{sig}`, once the indices of $`p` are checked, takes the method's
 receiver by its convention: $`p` is passed as a place, or by value to a
@@ -167,13 +167,13 @@ of operands, `self` among them, than its operator (`operatorMisfit`):
 the error Mojo reports as it resolves the method's signature. A value of any other type has none.
 :::
 
-:::readable MojoGrimoire.Check.methodUnaryTy (fingerprint := "6884001699509052932")
+:::readable MojoGrimoire.Check.boolTestOf MojoGrimoire.Check.methodUnaryTy (fingerprint := "4053111477124837169")
 *Rule: the result of a unary operator, once its operand is checked.* A
 method that the operand's type lacks is `missingMethod`; otherwise the
 result is `unaryTy`'s. $`\mathsf{not}` on a struct's `__bool__` call
-that inference made takes only a $`\mathsf{Bool}`: on any other result
-Mojo applies its `__invert__`, which the model does not give
-yet, so it is `typeMismatch`.
+that inference made, also with releases around it, takes only a
+$`\mathsf{Bool}`: on any other result Mojo applies its `__invert__`,
+which the model does not give yet, so it is `typeMismatch`.
 :::
 
 :::readable MojoGrimoire.Check.rejectAfter MojoGrimoire.Check.rejectMisfit (fingerprint := "15010750981306176417")

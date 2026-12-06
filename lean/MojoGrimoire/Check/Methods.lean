@@ -264,8 +264,8 @@ def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (
   let fit := if overloaded t m then Fit.overload m else .call
   let consumed := consumedReceiver self.conv p
   let recv ← match consumed with
-    | some q => do pure [← passedPlace .mutable q]
-    | none => if passedByValue prog self then pure [] else do pure [← passedPlace self.conv p]
+    | some q => do pure [← passedPlace prog .mutable q]
+    | none => if passedByValue prog self then pure [] else do pure [← passedPlace prog self.conv p]
   let locs := recv ++ (← locationArgs prog sig.params args)
   let (k, ks) ← callOrder typing (arityMisfit fit m sig.params.length args.length) locs do
     if consumed.isNone then passPlace prog fit m self.conv t p
@@ -280,9 +280,15 @@ def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (
   for q in ← changedArgs prog sig.allParams (.place p :: args) do changePlace prog q
   refResult prog asRef sig args
 
+/-- The test of a struct by its `__bool__` that the expression `e` is
+(`boolTest`), also under the releases that elaboration puts around it. -/
+def boolTestOf : Expr → Option (Name × Expr)
+  | .withDrops e _ _ _ => boolTestOf e
+  | e => boolTest e
+
 /-- The type of the result of the operator `op` on the operand `a` of type
 `ta`: a method that the type lacks first, then `unaryTy`. `not` on the
-test of a struct by its `__bool__` that inference made (`boolTest`)
+test of a struct by its `__bool__` that inference made (`boolTestOf`)
 takes only a `Bool`: the compiler inverts any other result with its
 `__invert__`, which the model does not give yet, so `not` of an `Int`
 that `__bool__` gives is `typeMismatch`, as before #187 (#420). -/
@@ -290,7 +296,7 @@ def methodUnaryTy (prog : Program) (op : UnOp) (a : Expr) (ta : Ty) : Except Che
   match unaryMisfit prog op (some ta) with
   | some err => throw err
   | none =>
-    if (boolTest a).isSome && ta != .bool then throw (.typeMismatch .bool ta) else unaryTy op ta
+    if (boolTestOf a).isSome && ta != .bool then throw (.typeMismatch .bool ta) else unaryTy op ta
 
 /-- Rejects with the error `misfit`, when there is one, as `rejectAfter`
 does. -/

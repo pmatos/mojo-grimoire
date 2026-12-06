@@ -34,16 +34,17 @@ end ScalarStmtCheck
 open ScalarStmtCheck
 
 /-- A successful scalar declaration extends exactly the old checker state,
+but for the changes its initializer records,
 and its initializer, if present, has a typing derivation at its declared type. -/
 theorem checkedScalarDecl {prog : Program} {sig : FunDecl} {s s' : Check.State}
     {x : Name} {t : Ty} {init : Option Expr}
     (mode : ScalarMode s) (fragment : ScalarFunctions prog)
     (noTemps : s.vars.any (isTempName ·.name) = false)
-    (locals : ∀ v ∈ s.vars, v.access = .owned ∧ (v.ty = .int ∨ v.ty = .bool))
+    (locals : ∀ v ∈ s.vars, ScalarAccess v.access ∧ (v.ty = .int ∨ v.ty = .bool))
     (scalar : t = .int ∨ t = .bool) (expr : ∀ e, init = some e → scalarExpr e = true)
     (ok : (checkSimple prog sig (.decl x t init)).run s = .ok ((), s')) :
     (∀ v ∈ s.vars, v.name ≠ x) ∧ (∀ e, init = some e → ScalarTypedAs prog (Strict s) s.vars e t) ∧
-    s' = {s with vars := scalarLocal x t init.isSome :: s.vars} := by
+    s' = {s with vars := scalarLocal x t init.isSome :: s.vars, changes := s'.changes} := by
   have get : (MonadState.get : CheckM State).run s = .ok (s, s) := rfl
   unfold checkSimple at ok
   dsimp only at ok
@@ -56,7 +57,8 @@ theorem checkedScalarDecl {prog : Program} {sig : FunDecl} {s s' : Check.State}
   | true =>
     simp only [present, ite_true] at input
     obtain ⟨a, mid', dup, _⟩ := bind_ok input
-    exact False.elim ((CheckReads.typedFirst _ (CheckReads.fail (post := fun _ => False) _)) a mid' dup).2
+    exact False.elim ((CheckReads.typedFirst (s := s) _ (CheckReads.fail (post := fun _ => False) _))
+      s.changes a mid' dup).2
   | false =>
     have fresh : ∀ v ∈ s.vars, v.name ≠ x := fun v mem eq =>
       (List.any_eq_false.mp present v mem) (by simp [eq])
@@ -69,11 +71,13 @@ theorem checkedScalarDecl {prog : Program} {sig : FunDecl} {s s' : Check.State}
       cases rest
       rfl
     | some e =>
-      obtain ⟨rfl, typed⟩ := checkedScalarInitValue t mode fragment noTemps locals (expr e rfl) u mid input
+      obtain ⟨state, typed⟩ := checkedScalarInitValue t mode fragment noTemps locals (expr e rfl)
+        s.changes u mid input
       refine ⟨?_, ?_⟩
       · rintro e' ⟨⟩
         exact typed
       · cases rest
+        rw [state]
         rfl
 
 end MojoGrimoire.Soundness

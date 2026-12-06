@@ -59,12 +59,12 @@ theorem branchOneDead {prog res s c yes no} {left right : Check.State}
     (deadL : left.live = false) :
     CheckedScalarStmt prog res (.ifElse c yes no) s right := by
   have kept := keptBranch one two deadL
-  have length : right.live = true → right.vars.length = s.vars.length := fun h => by
-    simpa using (congrArg List.length (two.writes h).layout).symm
+  have names : right.live = true → right.vars.map VarState.name = s.vars.map VarState.name :=
+    fun h => (layout_names (two.writes h).layout).symm
   refine ⟨fun strict => ?_, fun h => ⟨[], _, rfl, (two.writes h).congr (kept.2 h)⟩, two.vars, kept.1,
     two.phase, two.quiet⟩
   have run := RunsStmt.branch (typed.strict strict) ((one.runs strict deadL).dead right.vars false)
-    (two.run strict) (fun h => length (by simpa using h))
+    (two.run strict) (fun h => names (by simpa using h))
   simpa using run
 
 /-- When the else branch never finishes, the join is the then branch's exit. -/
@@ -74,13 +74,13 @@ theorem branchOtherDead {prog res s c yes no} {left right : Check.State}
     (deadR : right.live = false) :
     CheckedScalarStmt prog res (.ifElse c yes no) s left := by
   have kept := keptBranch two one deadR
-  have length : left.live = true → left.vars.length = s.vars.length := fun h => by
-    simpa using (congrArg List.length (one.writes h).layout).symm
+  have names : left.live = true → left.vars.map VarState.name = s.vars.map VarState.name :=
+    fun h => (layout_names (one.writes h).layout).symm
   refine ⟨fun strict => ?_, fun h => ⟨[], _, rfl, (one.writes h).congr fun x =>
       (kept.2 h x).trans (Bool.or_comm _ _)⟩, one.vars, kept.1.trans (by rw [Bool.or_comm]; rfl),
     one.phase, one.quiet⟩
   have run := RunsStmt.branch (typed.strict strict) (one.run strict)
-    ((two.runs strict deadR).dead left.vars false) (fun h => length (by simpa using h))
+    ((two.runs strict deadR).dead left.vars false) (fun h => names (by simpa using h))
   simpa using run
 
 /-- The checker's record of events takes no part in a statement's certificate. -/
@@ -101,13 +101,17 @@ theorem checkedBranchStmt {prog sig res s s' c yes no} (mode : ScalarMode s)
   have get (t : Check.State) : (MonadState.get : CheckM State).run t = .ok (t,t) := rfl
   rw [checkStmt] at ok
   obtain ⟨⟨⟩,s0,condition,rest⟩ := bind_ok ok
-  obtain ⟨same, typed⟩ := checkedScalarCond mode fragment locals.noTemps locals.owned cond () s0 condition
+  obtain ⟨same, typed⟩ := checkedScalarCond mode fragment locals.noTemps locals.access cond
+    s.changes () s0 condition
+  generalize s0.changes = c0 at same
   subst s0
-  rw [bindOk _ (get s)] at rest
+  rw [bindOk _ (get _)] at rest
   obtain ⟨⟨⟩,left,hy,rest⟩ := bind_ok rest
-  have one := thenStep s left mode locals hy
-  let start := {s with events := left.events}
-  have restore : (restoreKeeping s).run left = .ok ((),start) := rfl
+  have one' := thenStep _ left (mode.changes c0) locals hy
+  have one : CheckedScalarScope prog res yes s left :=
+    ⟨one'.run, one'.writes, one'.vars, one'.live, one'.phase, one'.quiet⟩
+  let start := {s with changes := c0, events := left.events}
+  have restore : (restoreKeeping {s with changes := c0}).run left = .ok ((),start) := rfl
   rw [bindOk _ (get left), bindOk _ restore] at rest
   obtain ⟨⟨⟩,right,hn,rest⟩ := bind_ok rest
   have two' := elseStep start right ⟨mode.phase, mode.quiet⟩ locals hn
@@ -148,12 +152,12 @@ theorem checkedBranchStmt {prog sig res s s' c yes no} (mode : ScalarMode s)
         writes liveS.symm one.phase one.quiet
 
 mutual
-/-- Every checked scalar source statement of a function with no parameters
-and no origin runs in its frame where the checker validates ownership, at
+/-- Every checked scalar source statement of a function with scalar
+parameters and no origin runs in its frame where the checker validates ownership, at
 every budget at which every function is safe to call with less fuel. In
 either phase, reachable or not, the checker's state keeps the frame's shape. -/
 theorem checkedStmtRun (stmt : Stmt) {prog sig s s'} (fragment : ScalarFunctions prog)
-    (origin : sig.origin = none) (params : sig.params = [])
+    (origin : sig.origin = none) (params : ∀ prm ∈ sig.params, scalarParam prm = true)
     (mode : ScalarMode s) (locals : ScalarVars s.vars) (scalar : scalarStmt stmt = true)
     (source : stmt.IsSource) (ok : (checkStmt prog sig stmt).run s = .ok ((),s')) :
     CheckedScalarStmt prog sig.result stmt s s' := by
@@ -186,9 +190,9 @@ theorem checkedStmtRun (stmt : Stmt) {prog sig s s'} (fragment : ScalarFunctions
     exact checkedWhileStmt mode fragment locals hc
       (fun a b md vs => checkedScopeRun body (s := a) (s' := b) fragment origin params md vs hb sb) ok
   | .expr e =>
-    obtain ⟨f, rfl⟩ := scalarStmt_expr scalar
+    obtain ⟨f, args, rfl, call⟩ := scalarStmt_expr scalar
     simp only [checkStmt] at ok
-    exact checkedCallStmt mode locals fragment ok
+    exact checkedCallStmt mode locals fragment call ok
   | .ret value =>
     simp only [checkStmt] at ok
     refine checkedRetStmt mode fragment locals origin params (fun e h => ?_) ok
@@ -201,7 +205,7 @@ termination_by (sizeOf stmt, 0)
 /-- Each checked statement supplies the frame and checker information for
 the tail, which runs only if the statement may finish. -/
 theorem checkedBlockRun (body : List Stmt) {prog sig s s'} (fragment : ScalarFunctions prog)
-    (origin : sig.origin = none) (params : sig.params = [])
+    (origin : sig.origin = none) (params : ∀ prm ∈ sig.params, scalarParam prm = true)
     (mode : ScalarMode s) (locals : ScalarVars s.vars) (scalar : scalarBlock body = true)
     (source : sourceBlock body = true)
     (ok : (checkBlock prog sig body).run s = .ok ((),s')) : CheckedScalarBlock prog sig.result body s s' := by
@@ -238,7 +242,7 @@ termination_by (sizeOf body, 1)
 
 /-- Leaving a nested block restores the enclosing scope while retaining outer assignments. -/
 theorem checkedScopeRun (body : List Stmt) {prog sig s s'} (fragment : ScalarFunctions prog)
-    (origin : sig.origin = none) (params : sig.params = [])
+    (origin : sig.origin = none) (params : ∀ prm ∈ sig.params, scalarParam prm = true)
     (mode : ScalarMode s) (locals : ScalarVars s.vars) (scalar : scalarBlock body = true)
     (source : sourceBlock body = true)
     (ok : (checkScope prog sig body).run s = .ok ((),s')) : CheckedScalarScope prog sig.result body s s' := by

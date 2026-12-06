@@ -12,7 +12,10 @@ that block. So the proof is a strong induction on the measure the block
 recurses on, five times the size plus the level
 (`SwapPreservation.SwapBelow`). What remains is the difference between
 the expressions, source `e` against `elabExpr e`, and the hidden
-temporary bindings.
+temporary bindings. The relation that leaves the hidden bindings out,
+and the exact positions where releases may appear, are in
+[hidden-cells.md](hidden-cells.md). The induction over operand forms
+that uses them remains in #38.
 
 The induction that remains, over operand forms, proves acceptance, not
 the same error. On a program that the source rejects, the type tier of
@@ -21,10 +24,12 @@ an elaborated body can fail with a different error class:
 - `implicitCopy` for `typeMismatch`, `noMatchingInit`, `missingMethod`
   or `notPrintable`;
 - `unknownVariable` for `missingMethod`;
-- `invalidType` for `typeMismatch`;
-- `notAReference` for `escapingReference`.
+- `invalidType` for `typeMismatch`.
 
-These pairs occur in 14 corpus files. A site that catches an error, such
+These pairs occur in 13 corpus files. A fourteenth, `notAReference` for
+`escapingReference` in `tests/conformance/rejected/temporary_origin_returned_call.mojo`,
+came from a returned call with releases around it, and #580 removed it
+([References to calls with releases](ref-targets.md)). A site that catches an error, such
 as `typeFirst` or `lateErrors`, needs only the class it catches to agree.
 
 Whether a value is used by value (`byValueIn`), and so whether a

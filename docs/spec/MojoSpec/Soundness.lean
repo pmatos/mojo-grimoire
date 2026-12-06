@@ -10,10 +10,17 @@ import MojoSpec.Soundness.ScalarCheck
 import MojoSpec.Soundness.ScalarTyping
 import MojoSpec.Soundness.ReadOnly
 import MojoSpec.Soundness.ScalarOperand
-import MojoSpec.Soundness.ScalarLogic
+import MojoSpec.Soundness.LoadFirst
+import MojoSpec.Soundness.ScalarArgs
+import MojoSpec.Soundness.Runs
+import MojoSpec.Soundness.ScalarOrder
+import MojoSpec.Soundness.ScalarBind
 import MojoSpec.Soundness.ScalarCallValue
+import MojoSpec.Soundness.ScalarLen
 import MojoSpec.Soundness.ScalarEval
 import MojoSpec.Soundness.CheckerReads
+import MojoSpec.Soundness.ScalarMutCheck
+import MojoSpec.Soundness.ScalarArgCheck
 import MojoSpec.Soundness.ScalarCallOperand
 import MojoSpec.Soundness.ScalarCheckOperand
 import MojoSpec.Soundness.ScalarUnaryCheck
@@ -74,7 +81,7 @@ fragments below.
 
 {includeReadable "." MojoGrimoire.Soundness.Statement "The statement" MojoSpec.Soundness.Statement (level := 1)}
 
-{includeReadable "." MojoGrimoire.Soundness.Frame "Validation and the store" MojoSpec.Soundness.Frame (level := 1)}
+{includeReadable "." MojoGrimoire.Soundness.Frame "Store slots" MojoSpec.Soundness.Frame (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarOperators "Scalar operators" MojoSpec.Soundness.ScalarOperators (level := 1)}
 
@@ -92,13 +99,27 @@ fragments below.
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarOperand "Scalar operands and delayed reads" MojoSpec.Soundness.ScalarOperand (level := 1)}
 
-{includeReadable "." MojoGrimoire.Soundness.ScalarLogic "Short-circuit evaluation on scalars" MojoSpec.Soundness.ScalarLogic (level := 1)}
+{includeReadable "." MojoGrimoire.Soundness.LoadFirst "Reading the operands of an operation" MojoSpec.Soundness.LoadFirst (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarArgs "Evaluating the arguments of a call" MojoSpec.Soundness.ScalarArgs (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.Runs "Runs and the machine they leave" MojoSpec.Soundness.Runs (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarOrder "The order of evaluation" MojoSpec.Soundness.ScalarOrder (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarBind "Binding the parameters of a call" MojoSpec.Soundness.ScalarBind (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarCallValue "Evaluating a call" MojoSpec.Soundness.ScalarCallValue (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarLen "The standard library's `len`" MojoSpec.Soundness.ScalarLen (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarEval "Preservation of scalar expression types" MojoSpec.Soundness.ScalarEval (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.CheckerReads "Validation that preserves local bindings" MojoSpec.Soundness.CheckerReads (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarMutCheck "Validating the `mut` arguments of a call" MojoSpec.Soundness.ScalarMutCheck (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarArgCheck "Validating the arguments of a call" MojoSpec.Soundness.ScalarArgCheck (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarCallOperand "Validating a call inside an expression" MojoSpec.Soundness.ScalarCallOperand (level := 1)}
 

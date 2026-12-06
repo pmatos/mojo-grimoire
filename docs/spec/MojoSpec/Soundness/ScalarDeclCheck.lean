@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Checking scalar declarations" =>
 
-:::moduleDocs (fingerprint := "11730803157907439449")
+:::moduleDocs (fingerprint := "2859143671016688943")
 :::
 
 A scalar declaration introduces a fresh local name. Any initializer is evaluated in the scope that precedes the declaration.
@@ -16,6 +16,6 @@ A scalar declaration introduces a fresh local name. Any initializer is evaluated
 In sequential validation the state produced by one step is the input to the next. Both Int and Bool are visible types that may appear in a declaration.
 :::
 
-:::readable MojoGrimoire.Soundness.checkedScalarDecl (fingerprint := "14826439087329656628")
-A valid declaration has a fresh name. An initializer has the declared type. The declaration prepends one local to the current scope and marks it initialized exactly when it supplies an initializer.
+:::readable MojoGrimoire.Soundness.checkedScalarDecl (fingerprint := "12539488837919443306")
+In a scope of `Int` and `Bool` variables with ordinary names, each owned, `read` or `mut`, a valid declaration has a fresh name. An initializer has the declared type. The declaration prepends one local to the current scope and marks it initialized exactly when it supplies an initializer; the changes its initializer records are all else it changes.
 :::

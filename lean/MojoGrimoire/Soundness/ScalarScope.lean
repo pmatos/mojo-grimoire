@@ -15,25 +15,28 @@ namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
 /-- After a block the original environment is a suffix. The number of
-extra bindings matches the new variables in the checker. The block changed
-no cell of the starting store `old` outside its own variables. -/
+extra bindings matches the new variables in the checker, which come
+first, and the variables after them name those of `before`. The block
+changed no cell of the starting store `old` outside its own variables. -/
 structure ScopePost (before after : List VarState) (env : Env) (old : Array Value) (result : Env)
     (store : Array Value) : Prop where
   frame : ScalarFrame store after result
   locals : ∃ new : Env, result = new ++ env ∧ after.length = new.length + before.length
+  outer : (after.drop (after.length - before.length)).map VarState.name = before.map VarState.name
   confined : Confined env result old store
 
 /-- No new binding was introduced by this operation. -/
 theorem ScopePost.same {before after : List VarState} {env old store}
-    (frame : ScalarFrame store after env) (length : after.length = before.length)
-    (confined : Confined env env old store) : ScopePost before after env old env store :=
-  ⟨frame, ⟨[], rfl, by simpa using length⟩, confined⟩
+    (frame : ScalarFrame store after env) (names : after.map VarState.name = before.map VarState.name)
+    (confined : Confined env env old store) : ScopePost before after env old env store := by
+  have length : after.length = before.length := by simpa using congrArg List.length names
+  exact ⟨frame, ⟨[], rfl, by simpa using length⟩, by simpa [length] using names, confined⟩
 
 /-- A new declaration pushes precisely one local binding. -/
 theorem ScopePost.decl {vars : List VarState} {v env b old store}
     (frame : ScalarFrame store (v :: vars) (b :: env)) (confined : Confined env (b :: env) old store) :
     ScopePost vars (v :: vars) env old (b :: env) store :=
-  ⟨frame, ⟨[b], rfl, by simp [Nat.add_comm]⟩, confined⟩
+  ⟨frame, ⟨[b], rfl, by simp [Nat.add_comm]⟩, by simp, confined⟩
 
 /-- Two successive parts of a block extend the same environment in order. -/
 theorem ScopePost.then_ {before mid after env middle final s t u}
@@ -41,22 +44,26 @@ theorem ScopePost.then_ {before mid after env middle final s t u}
     ScopePost before after env s final u := by
   obtain ⟨xs, one, lenOne⟩ := left.locals
   obtain ⟨ys, two, lenTwo⟩ := right.locals
-  exact ⟨right.frame, ⟨ys ++ xs, by simp [two, one], by simp [lenTwo, lenOne, Nat.add_assoc]⟩,
-    left.confined.trans right.confined⟩
+  refine ⟨right.frame, ⟨ys ++ xs, by simp [two, one], by simp [lenTwo, lenOne, Nat.add_assoc]⟩,
+    ?_, left.confined.trans right.confined⟩
+  have split : after.length - before.length =
+      (after.length - mid.length) + (mid.length - before.length) := by omega
+  rw [split, ← List.drop_drop, List.map_drop, right.outer, ← List.map_drop, left.outer]
 
-/-- Removing the block's local variables retains the updated cells of the outer variables. -/
-theorem ScopePost.exit {before after env old result store}
-    (done : ScopePost before after env old result store) :
+/-- Removing the block's local variables retains the updated cells of the
+outer variables, given the frame the block started from. -/
+theorem ScopePost.exit {before after env old result store} {start : Array Value}
+    (done : ScopePost before after env old result store) (frame : ScalarFrame start before env) :
     ScalarFrame store (after.drop (after.length - before.length)) env := by
   obtain ⟨new, eq, length⟩ := done.locals
-  have trim := done.frame.drop (after.length - before.length)
-  simpa [eq, length] using trim
+  exact (eq ▸ done.frame).exit _ done.outer frame.names
 
 /-- What a `return` from code that starts from the variables `env` and the
-store `old` leaves: a value of the body's result type `res`, and no change
-to a cell of `old` that `env` does not name. -/
+store `old` leaves: a value of the body's result type `res`, no change
+to a cell of `old` that `env` does not name, and a scalar of its type in
+the cell of each variable of `env` that the function does not own. -/
 def ReturnPost (res : Ty) (env : Env) (old : Array Value) (r : Result) (store : Array Value) : Prop :=
-  Returns res r ∧ Confined env env old store
+  Returns res r ∧ Confined env env old store ∧ Borrowed env store
 
 /-- All-budget block execution including the shape of the environment at
 exit, when every function is safe to call with less fuel. The block
@@ -82,8 +89,9 @@ def RunsStmt (prog : Program) (res : Ty) (before after : List VarState) (live : 
 a `return` from the start of that code. -/
 theorem ReturnPost.after {before after : List VarState} {res env mid old new r store}
     (done : ScopePost before after env old mid new) (ret : ReturnPost res mid new r store) :
-    ReturnPost res env old r store :=
-  ⟨ret.1, (done.confined.trans ret.2).scope⟩
+    ReturnPost res env old r store := by
+  obtain ⟨new, eq, -⟩ := done.locals
+  exact ⟨ret.1, (done.confined.trans ret.2.1).scope, (eq ▸ ret.2.2).suffix⟩
 
 /-- A statement that finishes in a live state, followed by a block that
 runs from it, executes in order. A statement that never finishes needs no
@@ -136,17 +144,18 @@ theorem RunsStmt.declare {prog res vars x t init} (fresh : ∀ u ∈ vars, u.nam
   rintro _ store ⟨⟨_, rfl⟩, next, confined⟩
   exact ScopePost.decl next confined
 
-/-- Assigning an owned scalar updates its checker binding and its cell,
+/-- Assigning a scalar, owned or a `mut` parameter, updates its checker binding and its cell,
 leaving the names in scope unchanged. -/
 theorem RunsStmt.assign {prog res vars e} {old new : VarState} (member : old ∈ vars)
-    (name : new.name = old.name) (type : new.ty = old.ty) (typed : ScalarTyped prog vars e old.ty)
+    (name : new.name = old.name) (type : new.ty = old.ty)
+    (access : new.access = old.access) (typed : ScalarTyped prog vars e old.ty)
     (newCell : ∀ w, ScalarValue old.ty w → ScalarCell new w) :
     RunsStmt prog res vars (setVar.go new vars) true (.assign (.var old.name) e) := by
   apply RunsStmt.ofExec
   intro fuel env m calls frame
-  apply (execScalarAssign frame member name type typed newCell false calls).weaken
+  apply (execScalarAssign frame member name type access typed newCell false calls).weaken
   rintro _ store ⟨rfl, after, confined⟩
-  exact ScopePost.same after (by simpa using congrArg List.length (setVar_names new vars)) confined
+  exact ScopePost.same after (setVar_names new vars) confined
 
 /-- Printing values preserves the entire local scope. -/
 theorem RunsStmt.print {prog res vars args} (typed : ∀ e ∈ args, ∃ t, ScalarTyped prog vars e t) :

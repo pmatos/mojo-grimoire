@@ -7,22 +7,6 @@ namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check
 open CheckReads ScalarCheck
 
-/-- In a frame of owned scalars, every successful check of a variable
-derives its type, and records that its value is initialized where the
-checker validates ownership. -/
-theorem scalarVariableReads {prog : Program} {s : Check.State} {x : Name} (asRef : Bool)
-    (mode : ScalarMode s)
-    (locals : ∀ v ∈ s.vars, v.access = .owned ∧ (v.ty = .int ∨ v.ty = .bool)) :
-    CheckReads (checkExprAs prog asRef (.place (.var x))) s
-      (ScalarTypedAs prog (Strict s) s.vars (.place (.var x))) := by
-  intro t s' check
-  cases found : s.vars.find? (·.name == x) with
-  | none => rw [unknownVariable found] at check; contradiction
-  | some v =>
-    obtain ⟨owned, scalar⟩ := locals v (List.mem_of_find?_eq_some found)
-    obtain ⟨rfl, state, initialized⟩ := checkedVariableAs mode found owned scalar check
-    exact ⟨state, .var found scalar initialized⟩
-
 theorem ScalarCheck.unaryTyOfMethod {prog : Program} {op : UnOp} {a : Expr} {ta t : Ty}
     (ok : methodUnaryTy prog op a ta = .ok t) : unaryTy op ta = .ok t := by
   unfold methodUnaryTy at ok

@@ -6,9 +6,11 @@ import MojoGrimoire.Soundness.ScalarOperators
 The scalar expression typing rules describe the operand and result types
 used in the soundness proof. The variable rule uses the executable
 checker’s lookup and initialization predicate. The operator rules use
-its unary and binary type functions. A call with no arguments has the
-result type of the function it runs, which may be `None`; the operators
-take only scalars. Where the checker validates
+its unary and binary type functions. A call has the result type of the
+function it runs, which may be `None`, and each of its arguments the
+type of its parameter; a call of `len` that runs the standard library's
+`len`, in a program that declares no function of that name, takes an
+`Int` and has the type `Int`; the operators take only scalars. Where the checker validates
 ownership, a variable must be initialized; in unreachable code or in the
 type phase it need not be, and the same rules give only the types.
 -/
@@ -20,22 +22,52 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 `None`, which only a call gives. -/
 def ValueTy (t : Ty) : Prop := t = .int ∨ t = .bool ∨ t = .noneType
 
-/-- A scalar type is a value type. -/
-theorem ValueTy.ofScalar {t : Ty} (h : t = .int ∨ t = .bool) : ValueTy t :=
-  h.elim .inl fun h => .inr (.inl h)
+/-- Each element of the second of two lists of the same length is paired
+with one of the first. -/
+theorem exists_zip_of_mem {α β : Type} {xs : List α} {ys : List β} (len : ys.length = xs.length)
+    {y : β} (mem : y ∈ ys) : ∃ x, (x, y) ∈ xs.zip ys := by
+  obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp mem
+  have lt : i < (xs.zip ys).length := by simp [List.length_zip]; omega
+  exact ⟨xs[i]'(by omega), by simpa using List.getElem_mem (l := xs.zip ys) lt⟩
+
+/-- Each element of the first of two lists of the same length is paired
+with one of the second. -/
+theorem exists_zip_of_mem_left {α β : Type} {xs : List α} {ys : List β} (len : xs.length = ys.length)
+    {x : α} (mem : x ∈ xs) : ∃ y, (x, y) ∈ xs.zip ys := by
+  obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp mem
+  have lt : i < (xs.zip ys).length := by simp [List.length_zip]; omega
+  exact ⟨ys[i]'(by omega), by simpa using List.getElem_mem (l := xs.zip ys) lt⟩
+
+/-- The variables that the arguments `args` pass to the `mut` parameters
+among `params`, in order. -/
+def mutNames : List Expr → List Param → List Name
+  | a :: args, prm :: prms =>
+    (if prm.conv == .mutable then (match a with | .place (.var x) => [x] | _ => []) else []) ++
+      mutNames args prms
+  | _, _ => []
 
 /-- An expression whose operands type-check in the scalar context of the
 program `prog`. Each variable it reads is initialized when `strict` holds.
-A call with no arguments has its function's result type, and no variable
-hides the function. -/
+A call has its function's result type, no variable hides the function,
+and it passes one argument of each parameter's type; the argument of a
+`mut` parameter is a variable, and no variable is passed to two `mut`
+parameters. A call of `len` when the program declares no function of
+that name is the standard library's `len` of an `Int`, a SIMD vector of
+width one: an `Int`. -/
 inductive ScalarTypedAs (prog : Program) (strict : Prop) (vars : List VarState) : Expr → Ty → Prop where
   | int (n : Int) : ScalarTypedAs prog strict vars (.int n) .int
   | bool (b : Bool) : ScalarTypedAs prog strict vars (.bool b) .bool
   | var {x v} (found : vars.find? (·.name == x) = some v)
       (scalar : v.ty = .int ∨ v.ty = .bool) (init : strict → initialized v.uninit [] = true) :
       ScalarTypedAs prog strict vars (.place (.var x)) v.ty
-  | call {f fd} (callee : ScalarCallee prog f fd) (unbound : vars.find? (·.name == f) = none)
-      (result : ValueTy fd.result) : ScalarTypedAs prog strict vars (.call f []) fd.result
+  | call {f fd args} (callee : ScalarCallee prog f fd) (unbound : vars.find? (·.name == f) = none)
+      (result : ValueTy fd.result) (arity : args.length = fd.params.length)
+      (typed : ∀ a prm, (a, prm) ∈ args.zip fd.params → ScalarTypedAs prog strict vars a prm.ty)
+      (places : ∀ a prm, (a, prm) ∈ args.zip fd.params → prm.conv = .mutable → ∃ x, a = .place (.var x))
+      (exclusive : (mutNames args fd.params).Nodup) :
+      ScalarTypedAs prog strict vars (.call f args) fd.result
+  | len {a} (noStructs : prog.structs = []) (builtin : findCallee prog "len" = none) (unbound : vars.find? (·.name == "len") = none)
+      (arg : ScalarTypedAs prog strict vars a .int) : ScalarTypedAs prog strict vars (.call "len" [a]) .int
   | unary {op a ta t} (arg : ScalarTypedAs prog strict vars a ta) (checked : unaryTy op ta = .ok t) :
       ScalarTypedAs prog strict vars (.unary op a) t
   | binary {op a b ta tb t} (left : ScalarTypedAs prog strict vars a ta)
@@ -54,9 +86,25 @@ theorem ScalarTypedAs.strict {P : Prop} {prog vars e t} (h : P) (typed : ScalarT
   | int n => exact .int n
   | bool b => exact .bool b
   | var found scalar init => exact .var found scalar fun _ => init h
-  | call callee unbound result => exact .call callee unbound result
+  | call callee unbound result arity _ places exclusive ih =>
+    exact .call callee unbound result arity ih places exclusive
+  | len noStructs builtin unbound _ ih => exact .len noStructs builtin unbound ih
   | unary _ checked ih => exact .unary ih checked
   | binary _ _ checked ih1 ih2 => exact .binary ih1 ih2 checked
+
+/-- A derivation types only expressions of the scalar grammar. -/
+theorem ScalarTypedAs.scalarExpr {prog strict vars e t} (h : ScalarTypedAs prog strict vars e t) :
+    scalarExpr e = true := by
+  induction h with
+  | int | bool | var => rfl
+  | @call f fd args _ _ _ arity _ _ _ ih =>
+    simp only [Soundness.scalarExpr, scalarArgs_eq_all, List.all_eq_true]
+    intro a mem
+    obtain ⟨prm, hp⟩ := exists_zip_of_mem_left arity mem
+    exact ih a prm hp
+  | len _ _ _ _ ih => simp [Soundness.scalarExpr, scalarArgs, ih]
+  | unary _ _ ih => exact ih
+  | binary _ _ _ ihl ihr => simp [Soundness.scalarExpr, ihl, ihr]
 
 /-- A unary operator takes only a scalar. -/
 theorem unaryTy_scalar {op : UnOp} {ta t : Ty} (value : ValueTy ta) (checked : unaryTy op ta = .ok t) :
@@ -91,6 +139,7 @@ theorem ScalarTypedAs.valueTy {prog strict vars e t} (h : ScalarTypedAs prog str
   | bool => exact .inr (.inl rfl)
   | var _ t _ => rcases t with h | h <;> simp [ValueTy, h]
   | call _ _ result => exact result
+  | len => exact .inl rfl
   | unary arg checked ih =>
     rcases unaryTy_result checked with h | h <;> simp [ValueTy, h]
   | binary left right checked ha hb =>

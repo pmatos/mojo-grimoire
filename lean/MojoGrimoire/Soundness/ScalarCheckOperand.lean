@@ -9,30 +9,49 @@ open CheckReads
 
 namespace ScalarCheck
 
+mutual
 theorem scalarGetterCleanup (prog : Program) {e : Expr} (h : scalarExpr e = true) :
     getterHasCleanup prog e = false := by
-  cases e using scalarExpr.induct with
-  | case1 | case2 | case3 | case5 | case6 => rfl
-  | case4 => simp [getterHasCleanup, gettersHaveCleanup]
-  | case7 => rw [scalarExpr] at h <;> (first | contradiction | assumption)
+  match e with
+  | .int _ | .bool _ | .place (.var _) => rfl
+  | .call f args =>
+    simp [getterHasCleanup, scalarGettersCleanup prog (es := args) (scalarCall_args h)]
+  | .unary _ _ | .binary .. => rfl
+  | .place (.field ..) | .place (.index ..) | .place (.transferred _) | .str _ | .transfer _
+  | .copy _ | .method .. | .list .. | .listInit .. | .withDrops .. | .temp .. => simp [scalarExpr] at h
+termination_by structural e
 
-theorem scalarGettersCleanup (prog : Program) {es : List Expr} (h : es.all scalarExpr = true) :
+theorem scalarGettersCleanup (prog : Program) {es : List Expr} (h : scalarArgs es = true) :
     gettersHaveCleanup prog es = false := by
-  induction es with
-  | nil => rfl
-  | cons e es ih =>
+  match es with
+  | [] => rfl
+  | e :: es =>
     obtain ⟨he, hes⟩ := Bool.and_eq_true_iff.mp h
-    simp [gettersHaveCleanup, scalarGetterCleanup prog he, ih hes]
+    simp [gettersHaveCleanup, scalarGetterCleanup prog he, scalarGettersCleanup prog hes]
+termination_by structural es
+end
 
+mutual
 theorem scalarExprDrops {e : Expr} (h : scalarExpr e = true) : exprDrops e = [] := by
-  induction e using scalarExpr.induct with
-  | case1 | case2 | case3 => rfl
-  | case4 => simp [exprDrops, exprsDrops]
-  | case5 _ _ ih => exact ih h
-  | case6 _ _ _ a b =>
-    obtain ⟨ha,hb⟩ := Bool.and_eq_true_iff.mp h
-    simp [exprDrops,a ha,b hb]
-  | case7 => rw [scalarExpr] at h <;> (first | contradiction | assumption)
+  match e with
+  | .int _ | .bool _ | .place (.var _) => rfl
+  | .call f args => simp [exprDrops, scalarExprsDrops (es := args) (scalarCall_args h)]
+  | .unary _ a => simp [exprDrops, scalarExprDrops (e := a) h]
+  | .binary _ a b =>
+    obtain ⟨ha, hb⟩ := Bool.and_eq_true_iff.mp h
+    simp [exprDrops, scalarExprDrops ha, scalarExprDrops hb]
+  | .place (.field ..) | .place (.index ..) | .place (.transferred _) | .str _ | .transfer _
+  | .copy _ | .method .. | .list .. | .listInit .. | .withDrops .. | .temp .. => simp [scalarExpr] at h
+termination_by structural e
+
+theorem scalarExprsDrops {es : List Expr} (h : scalarArgs es = true) : exprsDrops es = [] := by
+  match es with
+  | [] => rfl
+  | e :: es =>
+    obtain ⟨he, hes⟩ := Bool.and_eq_true_iff.mp h
+    simp [exprsDrops, scalarExprDrops he, scalarExprsDrops hes]
+termination_by structural es
+end
 
 /-- Tracking the use of a getter or its assignment target does not change
 a scalar expression check, in a program with no structs: no call in it
@@ -40,21 +59,21 @@ reads a getter late. -/
 theorem scalarExprModes {prog : Program} (noStructs : prog.structs = []) {e : Expr}
     (h : scalarExpr e = true) (ref late : Bool) (target : Option Place) (arg : Bool) :
     checkExprAs prog ref e late target arg = checkExprAs prog ref e := by
-  cases e using scalarExpr.induct with
+  cases e using scalarExpr_induct with
   | case1 | case2 | case3 | case5 => rw [checkExprAs, checkExprAs]
   | case4 f =>
-    rw [checkExprAs, checkExprAs] <;> try (solve | intro _ _ h; cases h)
+    rw [checkExprAs.eq_def, checkExprAs.eq_def]
     simp only [finishCall, lateGetter_nil noStructs, Bool.and_false]
   | case6 op a b =>
     have ha := (Bool.and_eq_true_iff.mp h).1
     rw [checkExprAs, checkExprAs] <;>
       (intro t es eq; rw [(Expr.binary.inj eq).2.1] at ha; cases ha)
-  | case7 => rw [scalarExpr] at h <;> (first | contradiction | assumption)
+  | case7 _ other => simp [other] at h
 
 theorem formTyReads {prog : Program} {s : Check.State} {e : Expr}
     (scalar : scalarExpr e = true) :
     CheckReads (operandTy.formTy prog e) s (fun _ => True) := by
-  induction e using scalarExpr.induct with
+  induction e using scalarExpr_induct with
   | case1 => rw [operandTy.formTy]; exact CheckReads.pure _ trivial
   | case2 => rw [operandTy.formTy]; exact CheckReads.pure _ trivial
   | case3 x =>
@@ -90,7 +109,7 @@ theorem formTyReads {prog : Program} {s : Check.State} {e : Expr}
         intro _ _
         exact CheckReads.pure _ trivial
     · exact CheckReads.pure _ trivial
-  | case7 => simp_all [scalarExpr]
+  | case7 _ other => simp [other] at scalar
 
 theorem operandTyReads {prog : Program} {s : Check.State} {e : Expr}
     (scalar : scalarExpr e = true) :
@@ -100,10 +119,12 @@ theorem operandTyReads {prog : Program} {s : Check.State} {e : Expr}
 theorem scalarEmptyList {e : Expr} (h : scalarExpr e = true) : emptyList e = false := by
   cases e <;> first | rfl | cases h
 
-theorem scalarBoolTest {e : Expr} (h : scalarExpr e = true) : boolTest e = none := by
-  cases e <;> first | rfl | (solve | cases h) | skip
-  rename_i args
-  cases args <;> first | rfl | cases h
+/-- With no structs, the test of an operand by its struct's `__bool__`
+checks nothing: a call `S.__bool__(e)` is an ordinary call. -/
+theorem testOperand_nil {prog : Program} (noStructs : prog.structs = []) (s : Name) (e : Expr)
+    (isLeft : Bool) (pass : Option (Ty × Check.State × Check.State)) :
+    testOperand prog s e isLeft pass = pure () := by
+  simp [testOperand, findStruct_nil noStructs]
 
 theorem scalarOperandFit {e : Expr} (h : scalarExpr e = true)
     (prog : Program) (op : BinOp) (t : Option Ty) (left : Bool) :
@@ -139,7 +160,7 @@ theorem scalarCopiedValue {prog : Program} (fragment : ScalarFunctions prog) {e 
 theorem candidateReads {e : Expr} (scalar : scalarExpr e = true)
     (prog : Program) (s : Check.State) :
     CheckReads (lackingTy.candidate prog (operandTy prog) e) s (fun _ => True) := by
-  induction e using scalarExpr.induct with
+  induction e using scalarExpr_induct with
   | case1 | case2 | case3 | case4 | case5 =>
     rw [lackingTy.candidate] <;> try (solve | simp)
     exact CheckReads.bind (operandTyReads scalar) (fun _ _ => CheckReads.pure _ trivial)
@@ -157,7 +178,7 @@ theorem candidateReads {e : Expr} (scalar : scalarExpr e = true)
         · exact CheckReads.pure _ trivial
         · exact iha ha
     · exact CheckReads.bind (operandTyReads scalar) (fun _ _ => CheckReads.pure _ trivial)
-  | case7 => simp_all [scalarExpr]
+  | case7 _ other => simp [other] at scalar
 
 theorem scalarLackingReads {e : Expr} (scalar : scalarExpr e = true)
     (prog : Program) (s : Check.State) :

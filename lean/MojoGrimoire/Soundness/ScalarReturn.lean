@@ -3,8 +3,9 @@ import MojoGrimoire.Soundness.ScalarScope
 
 /-!
 A `return` in a scalar body. It computes its value: an owned variable is
-moved out of its cell, which is left blank, and any other expression is
-evaluated, and may call a function, which extends the store. It then destroys the owned locals and leaves the body with the
+moved out of its cell, which is left blank, a `read` or `mut` parameter
+is read, and any other expression is evaluated, and may call a function,
+which overwrites the store. It then destroys the owned locals and leaves the body with the
 value. Each step changes only the cells of the body's variables.
 -/
 
@@ -14,21 +15,25 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 /-- Moving the value out of a complete scalar local gives that value, and
 changes only cells of the body's variables. -/
 theorem takeScalar {m : Machine} {env : Env} {loc : Nat} {t : Ty} {w : Value} {ret}
-    (bindings : CleanupBindings m.store env) (named : ∃ b ∈ env, b.2.ref.loc = loc)
+    (bindings : CleanupBindings m.store env) (owners : Owners env) {entry : Name × Binding}
+    (mem : entry ∈ env) (binding : entry.2 = scalarBinding loc t)
     (slot : m.store[loc]? = some w) (typed : ScalarValue t w) :
     Executes (take (scalarBinding loc t).ref) m (fun v store => v = w ∧
       CleanupBindings store env ∧ Confined env env m.store store) ret := by
+  have named : ∃ b ∈ env, b.2.ref.loc = loc := ⟨entry, mem, by rw [binding]; rfl⟩
   have read : ReadOnly (readRef (scalarBinding loc t).ref) m w := by
     apply readSlot (t := t) _ typed
     simp [slotAt, scalarBinding, slot, Value.get]
+  have cleared := bindings.clear owners mem (by rw [binding]; rfl)
+    (by rw [binding]; exact (getElem?_eq_some_iff.mp slot).choose)
+  rw [binding] at cleared
   unfold take
   apply read.bindExec
   change Executes (writeRef ⟨loc, []⟩ w.blank >>= fun _ => pure w) m _ ret
   apply (writeRoot slot w.blank).noReturn.bind
   intro _ state stored
   rw [typed.blank] at stored
-  exact Executes.pure ⟨rfl, stored ▸ bindings.clear (getElem?_eq_some_iff.mp slot).choose,
-    stored ▸ Confined.set .uninit named⟩
+  exact Executes.pure ⟨rfl, stored ▸ cleared, stored ▸ Confined.set .uninit named⟩
 
 /-- The value of `return e` for a scalar expression `e` of the type `t`. -/
 theorem evalScalarReturn {prog : Program} {vars env m e t ret fuel}
@@ -45,23 +50,32 @@ theorem evalScalarReturn {prog : Program} {vars env m e t ret fuel}
     split
     · rename_i x
       cases typed with
-      | var found scalar init =>
+      | @var _ v found scalar init =>
         have init := init trivial
         have mem := List.mem_of_find?_eq_some found
         have name : _ = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
         obtain ⟨loc, w, lookup, slot, cell⟩ := frame.lookup mem
         rw [name] at lookup
         have named : ∃ b ∈ env, b.2.ref.loc = loc :=
-          ⟨_, lookup_mem lookup, by simp [scalarBinding]⟩
-        simp only [lookup, scalarBinding]
-        apply (takeScalar frame.cleanupBindings named slot (cell.full init)).bind
-        rintro v state ⟨hv, bindings, confined⟩
-        exact Executes.pure ⟨⟨v, rfl, (hv ▸ cell.full init).valueOf⟩, bindings, confined⟩
+          ⟨_, lookup_mem lookup, by simp [varBinding]⟩
+        simp only [lookup]
+        by_cases owned : v.access = .owned
+        · simp only [varBinding_owned owned, scalarBinding, ite_true]
+          rw [varBinding_owned owned] at lookup
+          apply (takeScalar frame.cleanupBindings frame.owners (lookup_mem lookup) rfl slot
+            (cell.full init)).bind
+          rintro v state ⟨hv, bindings, confined⟩
+          exact Executes.pure ⟨⟨v, rfl, (hv ▸ cell.full init).valueOf⟩, bindings, confined⟩
+        · have free : (v.access == .owned) = false := cell.access.free owned
+          simp only [varBinding, free]
+          change Executes (do pure (Result.value (← readRef ⟨loc, []⟩))) m _ ret
+          exact (readRoot slot (cell.full init)).bindExec (Executes.pure
+            ⟨⟨_, rfl, (cell.full init).valueOf⟩, frame.cleanupBindings, Confined.refl env m.store⟩)
     · apply ((frame.eval (calls.mono (Nat.le_succ n)) typed).value.mono (ret' := ret)
         (fun v store h => h) (fun _ _ h => h.elim)).bind
       rintro v s ⟨value, grown⟩
-      exact Executes.pure ⟨⟨v, rfl, value⟩, (frame.extend grown).cleanupBindings,
-        Confined.ofExtends grown⟩
+      exact Executes.pure ⟨⟨v, rfl, value⟩, (frame.overwrite grown).cleanupBindings,
+        Confined.ofOverwrites grown⟩
 
 /-- A `return` gives back a value of the body's result type `res` and
 destroys the locals, changing only their cells. It never finishes, so any
@@ -82,9 +96,9 @@ theorem RunsStmt.ret {prog : Program} {res : Ty} {vars after : List VarState} {v
           (fun result store => false = true ∧ ScopePost vars after env m.store result store)
           (ReturnPost res env m.store) := by
       rintro r state ⟨returns, bindings, confined⟩
-      apply (destroyOwnedBindings bindings prog n).noReturn.bind
-      intro _ final cleaned
-      exact Executes.returned ⟨returns, confined.trans cleaned⟩
+      apply (destroyOwnedBindings bindings frame.owners prog n).noReturn.bind
+      intro _ final ⟨cleanup, cleaned⟩
+      exact Executes.returned ⟨returns, confined.trans cleaned, cleanup.borrowed⟩
     cases value with
     | none =>
       dsimp only

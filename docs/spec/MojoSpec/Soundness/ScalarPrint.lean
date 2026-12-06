@@ -7,15 +7,15 @@ open MojoSpecSite
 
 #doc (Manual) "Printing scalar arguments" =>
 
-:::moduleDocs (fingerprint := "15608034438602756630")
+:::moduleDocs (fingerprint := "3930292441724061648")
 :::
 
-A print of scalar arguments either exhausts its budget or succeeds, keeping every cell of the store; an argument may call a function, which only adds cells.
+A print of scalar arguments either exhausts its budget or succeeds, in the order of `print`: every argument is evaluated, from left to right, before any is read. It overwrites the store for the variables; an argument may call a function, which adds cells and may overwrite the scalars of variables passed `mut`.
 
-:::readable MojoGrimoire.Soundness.Gives.mapList MojoGrimoire.Soundness.Executes.mapList (fingerprint := "18398802943599364934")
-Evaluating a list of independent read-only arguments preserves the machine and supplies a result for each argument in order when evaluation finishes. Evaluating arguments that may extend the store, one after another, supplies a result for each that still holds in the store the last one leaves.
+:::readable MojoGrimoire.Soundness.PartLoads.overwrite MojoGrimoire.Soundness.partsScalar (fingerprint := "11109151408107279603")
+An evaluated argument of `print` that loads still loads once the store is overwritten. Evaluating scalar arguments of `print`, from left to right, gives for each one an operand that loads in the store the last one leaves, and overwrites the store for the variables, since an argument may call a function.
 :::
 
-:::readable MojoGrimoire.Soundness.printScalar MojoGrimoire.Soundness.execScalarPrint (fingerprint := "5273391342589906763")
-Printing first prepares the scalar operands in order, each of which may call a function, then loads each value and obtains its text. Emitting the line preserves the local environment and keeps every cell of the store.
+:::readable MojoGrimoire.Soundness.execScalarPrint (fingerprint := "16120060739550063748")
+A print of scalar arguments, in the order of `print`, keeps the variables in scope and overwrites the store for them.
 :::
