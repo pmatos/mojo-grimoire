@@ -49,7 +49,9 @@ program `prog`. Each variable it reads is initialized when `strict` holds.
 A call has its function's result type, no variable hides the function,
 and it passes one argument of each parameter's type; the argument of a
 `mut` parameter is a variable, and no variable is passed to two `mut`
-parameters. -/
+parameters. A call of `len` when the program declares no function of
+that name is the standard library's `len` of an `Int`, a SIMD vector of
+width one: an `Int`. -/
 inductive ScalarTypedAs (prog : Program) (strict : Prop) (vars : List VarState) : Expr → Ty → Prop where
   | int (n : Int) : ScalarTypedAs prog strict vars (.int n) .int
   | bool (b : Bool) : ScalarTypedAs prog strict vars (.bool b) .bool
@@ -57,13 +59,13 @@ inductive ScalarTypedAs (prog : Program) (strict : Prop) (vars : List VarState) 
       (scalar : v.ty = .int ∨ v.ty = .bool) (init : strict → initialized v.uninit [] = true) :
       ScalarTypedAs prog strict vars (.place (.var x)) v.ty
   | call {f fd args} (callee : ScalarCallee prog f fd) (unbound : vars.find? (·.name == f) = none)
-      (result : ValueTy fd.result) (test : boolTest (.call f args) = none)
-      (notLen : ¬ (f = "len" ∧ args.length = 1))
-      (arity : args.length = fd.params.length)
+      (result : ValueTy fd.result) (arity : args.length = fd.params.length)
       (typed : ∀ a prm, (a, prm) ∈ args.zip fd.params → ScalarTypedAs prog strict vars a prm.ty)
       (places : ∀ a prm, (a, prm) ∈ args.zip fd.params → prm.conv = .mutable → ∃ x, a = .place (.var x))
       (exclusive : (mutNames args fd.params).Nodup) :
       ScalarTypedAs prog strict vars (.call f args) fd.result
+  | len {a} (noStructs : prog.structs = []) (builtin : findCallee prog "len" = none) (unbound : vars.find? (·.name == "len") = none)
+      (arg : ScalarTypedAs prog strict vars a .int) : ScalarTypedAs prog strict vars (.call "len" [a]) .int
   | unary {op a ta t} (arg : ScalarTypedAs prog strict vars a ta) (checked : unaryTy op ta = .ok t) :
       ScalarTypedAs prog strict vars (.unary op a) t
   | binary {op a b ta tb t} (left : ScalarTypedAs prog strict vars a ta)
@@ -82,8 +84,9 @@ theorem ScalarTypedAs.strict {P : Prop} {prog vars e t} (h : P) (typed : ScalarT
   | int n => exact .int n
   | bool b => exact .bool b
   | var found scalar init => exact .var found scalar fun _ => init h
-  | call callee unbound result test notLen arity _ places exclusive ih =>
-    exact .call callee unbound result test notLen arity ih places exclusive
+  | call callee unbound result arity _ places exclusive ih =>
+    exact .call callee unbound result arity ih places exclusive
+  | len noStructs builtin unbound _ ih => exact .len noStructs builtin unbound ih
   | unary _ checked ih => exact .unary ih checked
   | binary _ _ checked ih1 ih2 => exact .binary ih1 ih2 checked
 
@@ -92,17 +95,12 @@ theorem ScalarTypedAs.scalarExpr {prog strict vars e t} (h : ScalarTypedAs prog 
     scalarExpr e = true := by
   induction h with
   | int | bool | var => rfl
-  | @call f fd args _ _ _ test notLen arity _ _ _ ih =>
-    have len : (!(f == "len" && args.length == 1)) = true := by
-      simp only [Bool.not_eq_true', Bool.and_eq_false_iff, beq_eq_false_iff_ne, ne_eq]
-      by_cases h : f = "len"
-      · exact .inr fun eq => notLen ⟨h, by simpa using eq⟩
-      · exact .inl h
-    simp only [Soundness.scalarExpr, scalarArgs_eq_all, List.all_eq_true, test, Option.isNone_none,
-      Bool.true_and, len]
+  | @call f fd args _ _ _ arity _ _ _ ih =>
+    simp only [Soundness.scalarExpr, scalarArgs_eq_all, List.all_eq_true]
     intro a mem
     obtain ⟨prm, hp⟩ := exists_zip_of_mem_left arity mem
     exact ih a prm hp
+  | len _ _ _ _ ih => simp [Soundness.scalarExpr, scalarArgs, ih]
   | unary _ _ ih => exact ih
   | binary _ _ _ ihl ihr => simp [Soundness.scalarExpr, ihl, ihr]
 
@@ -139,6 +137,7 @@ theorem ScalarTypedAs.valueTy {prog strict vars e t} (h : ScalarTypedAs prog str
   | bool => exact .inr (.inl rfl)
   | var _ t _ => rcases t with h | h <;> simp [ValueTy, h]
   | call _ _ result => exact result
+  | len => exact .inl rfl
   | unary arg checked ih =>
     rcases unaryTy_result checked with h | h <;> simp [ValueTy, h]
   | binary left right checked ha hb =>

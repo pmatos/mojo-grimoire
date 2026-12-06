@@ -1,12 +1,12 @@
-import MojoGrimoire.Soundness.ScalarCallValue
+import MojoGrimoire.Soundness.ScalarLen
 import MojoGrimoire.Soundness.ScalarScope
 
 /-!
-A statement that calls a function with scalar arguments and destroys the
-value it gives back, `None` or a scalar. When every function is safe to
-call with less fuel, the call keeps every cell of the caller but those
-of variables passed `mut`, which hold scalars of the same types, so the
-caller's frame holds after it.
+A statement that calls a function with scalar arguments, or the standard
+library's `len` of an `Int`, and destroys the value it gives back, `None`
+or a scalar. When every function is safe to call with less fuel, the call
+keeps every cell of the caller but those of variables passed `mut`, which
+hold scalars of the same types, so the caller's frame holds after it.
 -/
 
 namespace MojoGrimoire.Soundness
@@ -15,9 +15,9 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 /-- A call statement keeps the variables and overwrites only scalars in
 cells of the caller's variables, with scalars of the same types, when
 every function is safe to call with less fuel than the statement has. -/
-theorem execCall {prog : Program} {vars f fd refs env m fuel} {args : List Expr}
-    (callee : ScalarCallee prog f fd) (argsRun : ArgsRun prog vars env fd args)
-    (calls : SafeCalls prog fuel) (frame : ScalarFrame m.store vars env) :
+theorem execCall {prog : Program} {f refs env m fuel} {args : List Expr}
+    (discarded : ∀ k < fuel, Executes (evalCall prog k env (.call f args) [] [] [] true) m
+      (fun r store => r = .value .none ∧ Overwrites env m.store store)) :
     Executes (execStmt prog fuel refs env (.expr (.call f args))) m
       (fun env' store => env' = env ∧ Overwrites env m.store store) := by
   cases fuel with
@@ -29,10 +29,8 @@ theorem execCall {prog : Program} {vars f fd refs env m fuel} {args : List Expr}
     | zero => exact Executes.out _ _
     | succ k =>
       rw [evalResult]
-      apply Executes.bind (Executes.nested 1
-        (evalCall_returns true callee argsRun (calls.mono (by omega)) frame))
-      rintro _ s0 ⟨none, -, e0⟩
-      rw [none rfl]
+      apply Executes.bind (Executes.nested 1 (discarded k (by omega)))
+      rintro _ s0 ⟨rfl, e0⟩
       apply (Executes.pure (a := Value.none) (m := s0)
         (post := fun v s => v = .none ∧ s = s0.store) ⟨rfl, rfl⟩).bind
       rintro _ s1 ⟨rfl, e1⟩
@@ -46,13 +44,21 @@ theorem RunsStmt.call {prog : Program} {res : Ty} {vars : List VarState} {f : Na
     RunsStmt prog res vars vars true (.expr (.call f args)) := by
   apply RunsStmt.ofExec
   intro fuel env m calls frame
-  cases typed with
-  | call callee _ _ _ _ arity typedArgs places exclusive =>
-  have argsRun : ArgsRun prog vars env _ args := ⟨arity, fun a mem => by
-      obtain ⟨prm, hp⟩ := exists_zip_of_mem_left arity mem
-      exact (typedArgs a prm hp).scalarExpr,
-    typedArgs, fun a prm hp => evalScalarTyped (typedArgs a prm hp), places, exclusive⟩
-  apply (execCall (refs := false) callee argsRun calls frame).weaken
+  have discarded : ∀ k < fuel, Executes (evalCall prog k env (.call f args) [] [] [] true) m
+      (fun r store => r = .value .none ∧ Overwrites env m.store store) := by
+    intro k lt
+    cases typed with
+    | call callee _ _ arity typedArgs places exclusive =>
+      have argsRun : ArgsRun prog vars env _ args := ⟨arity, fun a mem => by
+          obtain ⟨prm, hp⟩ := exists_zip_of_mem_left arity mem
+          exact (typedArgs a prm hp).scalarExpr,
+        typedArgs, fun a prm hp => evalScalarTyped (typedArgs a prm hp), places, exclusive⟩
+      exact (evalCall_returns true callee argsRun (calls.mono (Nat.le_of_lt lt)) frame).weaken
+        fun _ _ ⟨discarded, _, grown⟩ => ⟨discarded rfl, grown⟩
+    | len noStructs builtin _ arg =>
+      exact (evalCall_len true k noStructs builtin arg (evalScalarTyped arg)
+        (calls.mono (Nat.le_of_lt lt)) frame).weaken fun _ _ ⟨discarded, _, grown⟩ => ⟨discarded rfl, grown⟩
+  apply (execCall (refs := false) discarded).weaken
   rintro _ store ⟨same, grown⟩
   rw [same]
   exact ScopePost.same (frame.overwrite grown) rfl (Confined.ofOverwrites grown)

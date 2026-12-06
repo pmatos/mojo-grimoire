@@ -1,0 +1,37 @@
+import VersoManual
+import MojoGrimoire.Soundness.ScalarOrder
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "The order of evaluation" =>
+
+:::moduleDocs (fingerprint := "11212587077140786539")
+:::
+
+The order in which operands and arguments are evaluated and read, stated over the machines that the runs of an operation's parts leave: the store and the lines printed. A variable as an operand is located, not read, and any other operand is evaluated at once, the calls in it with their effects. An arithmetic or comparison operator evaluates its left operand, then its right one from the machine the left one leaves, and reads both from the machine the right one leaves, so a write to a variable by a call in the right operand shows in the value of the left one. `and` and `or` read their left operand as soon as it is evaluated, before the right one runs; the right one runs only when the left one does not decide. A call evaluates its arguments left to right, each from the machine the one before it leaves, reads them from the machine the last one leaves, and runs its function from there. Each read changes nothing, so the order of the reads among themselves does not show.
+
+:::readable MojoGrimoire.Soundness.Loads MojoGrimoire.Soundness.Loads.read (fingerprint := "9717811462685046116")
+*Definition: an operand that loads.* It is a scalar value, or the root of a cell that holds a scalar. Reading it gives its value and changes nothing.
+:::
+
+:::readable MojoGrimoire.Soundness.operandNow (fingerprint := "8767427147112286006")
+An operand that is no place, and is not read late, is evaluated at once, the calls in it with their effects, and the operand is what it evaluates to.
+:::
+
+:::readable MojoGrimoire.Soundness.binaryOrder (fingerprint := "10532119316439348008")
+*The order of an arithmetic or comparison operator.* Its left operand is evaluated from the machine the operation starts from; its right operand is evaluated from the machine the left one leaves; both operands are then read from the machine the right one leaves, and the operator applies to the values read, from that machine. Any description of the runs of the two operands, and of the operator on the values read, gives one of the whole operation.
+:::
+
+:::readable MojoGrimoire.Soundness.logicTail MojoGrimoire.Soundness.logicOrder (fingerprint := "4931001797200271210")
+*The order of `and` and `or`.* The left operand is evaluated from the machine the operation starts from, and read, with no change, from the machine it leaves. When its truth decides the operation, `False` for `and` and `True` for `or`, the operation gives it and changes nothing more; otherwise the right operand runs from that machine and gives the result.
+:::
+
+:::readable MojoGrimoire.Soundness.PendingLoads MojoGrimoire.Soundness.PendingAt.loads MojoGrimoire.Soundness.PendingLoads.read MojoGrimoire.Soundness.PendingLoads.rank MojoGrimoire.Soundness.loadArgs_loads MojoGrimoire.Soundness.madeBy_loads (fingerprint := "7672788633343864853")
+*Definition: an evaluated argument that loads.* It is the copy or the load of an operand that loads, a value, or a cell passed by reference; every evaluated argument of a scalar parameter loads. Reading it gives its value and changes nothing, so reading the evaluated arguments of a call gives their values, whatever the order of the reads. A call makes nothing for such arguments that it would destroy once it returns.
+:::
+
+:::readable MojoGrimoire.Soundness.callEnd MojoGrimoire.Soundness.callOrder (fingerprint := "14504140919329886313")
+*The order of a call.* Its arguments are evaluated, left to right, from the machine the call starts from. They are read, with no change, from the machine the last one leaves, and the function runs from that machine on the values read, then destroys its result when the call is a statement. Any description of the runs of the arguments and of the function gives one of the whole call.
+:::

@@ -31,11 +31,6 @@ theorem ValueOf.scalar {t : Ty} {v : Value} (h : ValueOf t v) (scalar : t = .int
   · rcases scalar with h | h <;> cases h
   · exact h
 
-/-- A scalar has a truth value and testing it preserves the machine. -/
-theorem scalarTruth {t : Ty} {v : Value} (hv : ScalarValue t v) :
-    ∃ b, asTruth v = pure b := by
-  cases hv <;> exact ⟨_, rfl⟩
-
 /-- An accepted unary operation on a scalar returns a value of its checked type. -/
 theorem scalarUnary {op : UnOp} {t result : Ty} {v : Value}
     (hv : ScalarValue t v) (checked : unaryTy op t = .ok result) :

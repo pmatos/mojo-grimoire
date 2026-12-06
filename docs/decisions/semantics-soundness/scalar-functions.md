@@ -1,7 +1,7 @@
 # Programs of scalar functions
 
 Theorem `soundScalarFunctions` proves `SoundOnSource ScalarFunctions`,
-the first four steps of #33. The
+the first five steps of #33. The
 fragment has no structs and any number of functions, under any names and
 in any declaration order. Each takes parameters of type `Int` or `Bool`,
 passed `read`, `var` or `mut` (`scalarParam`), returns `None`, `Int` or `Bool`,
@@ -15,12 +15,10 @@ operations and other calls, such as `f(g(x), y + 1)`; the argument of a
 statement that discards the result (`Stmt.expr (.call f args)`) or an
 expression: an operand of an arithmetic, comparison, negation or
 short-circuit operator, an initializer, an assigned value, a condition, a
-printed value, a returned value or an argument. Two calls stay outside
-the grammar: a call named `len` with one argument, which runs the
-standard library's `len` when no function of that name is declared, and
-a call of the form `S.__bool__(e)`, which validation treats as the test
-of a struct that inference makes (`scalarCall_notLen`,
-`scalarCall_test`). A body may `return` with a scalar value
+printed value, a returned value or an argument. A call may name any
+function of the program, whatever its name: `len` called with one
+argument runs a function named `len` when the program declares one, and
+the standard library's `len` otherwise. A body may `return` with a scalar value
 (`.ret (some e)`) or without one (`.ret none`), anywhere, in a branch or
 a loop too. `runScalarFunctions` allows every interpreter stack depth as
 well as every amount of fuel, and `soundScalarMain` follows from it
@@ -51,6 +49,33 @@ programs with branches, loops, early returns, self and mutual recursion,
 calls inside expressions, calls with arguments and `mut` parameters. Their
 outputs match the reference compiler. A `mut` parameter owns no slot, and
 a variable passed to it elaborates to itself.
+
+## Calls named `len` and `S.__bool__`
+
+Step 5 of #33 admitted the two calls that the grammar had left out.
+
+- **`len` with one argument.** When the program declares a function named
+  `len`, the call is an ordinary call: the signature lookup finds it, and
+  the checker's builtin arm is never reached. When it declares none, the
+  call runs the standard library's `len`. Its argument must be an `Int`, a
+  SIMD vector of width one, and the call gives `1`: a `Bool` or `None`
+  argument is rejected with `noMatchingInit`, as the compiler rejects it
+  ("no matching function in call to 'len'"). `ScalarTypedAs.len` types it;
+  `lenCallReads` and the `len` arm of `checkedCallOperand` prove the
+  check; `evalCall_len` and `ScalarEvaluation.len` (module `ScalarLen`)
+  prove the run, as a value, an operand, a result and a statement. A local
+  named `len` hides both, and the call is rejected (`missingMethod`).
+- **`S.__bool__(e)`.** No source text declares a function under that name,
+  but a hand-built program can. With no structs, the checker's struct-test
+  arms around `and`, `or` and `not` check nothing (`testOperand_nil`), and
+  the interpreter copies no operand into a `var self` (`copiedTest_nil`), so
+  the call is an ordinary call. `not` of such a call that gives an `Int` is
+  rejected, a rejection that soundness does not need.
+
+Elaboration inserts nothing for either. The tests are in
+`MojoGrimoireTest/Soundness/CallNames.lean`; the outcomes of the parsed
+programs are the reference compiler's, and the hand-built `S.__bool__`
+program has the model's outcome alone.
 
 ## Calls
 
@@ -145,20 +170,49 @@ expression (`checkedScalarCall`).
 
 The interpreter evaluates every argument of a call before it reads any.
 `evalArgs_scalar` gives each evaluated argument its parameter's type: a
-copy or a load of an operand of that type, or a value of it. `loadArgs_scalar` reads each into a
-value of that type; every read is read-only, so the values read do not
-depend on the order of the reads (`loadFirst_read`). The theorems do not
-state the order itself; the outputs in
-`MojoGrimoireTest/Soundness/Arguments.lean` pin it against the compiler. The general call lemma `callFun_of_body` covers any
+copy or a load of an operand of that type, or a value of it. The call
+reads each, from the store the last argument leaves, into a value of that
+type (`pendingValues_args`, `callOrder`). The general call lemma `callFun_of_body` covers any
 function, arguments, cleanup and start environment. `runMain_of_body` is
 its instance for `main`, and `evalCall_returns` its instance for a call
 of a function with scalar parameters, which keeps or destroys the result.
 
-The order of operands is the fifth step of #33: the theorems state what
-each step gives, and the outputs in
-`MojoGrimoireTest/Soundness/MutArguments.lean` pin, against the
-compiler, that a variable located before a call that changes it is read
-once every operand is evaluated, as in `a + get(a)`.
+## Order of evaluation
+
+Step 5 of #33 states the order in which operands and arguments are
+evaluated and read (module `ScalarOrder`). The statements are over the
+whole machine a run leaves, its store and its printed lines (`RunsAs`,
+module `Runs`), so the order shows in the output of the calls in the
+operands as well as in their writes. Each rule takes any description of
+the runs of the parts and gives one of the whole, so the soundness proofs
+are instances of it:
+
+- `binaryOrder`: an arithmetic operator or a comparison evaluates its left
+  operand, then its right one from the machine the left one leaves, then
+  reads both from the machine the right one leaves. A variable operand is
+  located, not read (`operandVar`); any other operand is evaluated at once
+  (`operandNow`). So in `a + get(a)` the left `a` is read after `get`
+  wrote it. `arithmeticStep` is derived from it.
+- `logicOrder`: `and` and `or` read the left operand as soon as it is
+  evaluated, before the right one runs, which runs only when the left one
+  does not decide. The `and`/`or` case of `evalScalarTyped` is derived
+  from it.
+- `callOrder`: a call evaluates its arguments left to right
+  (`evalArgs`), each from the machine the one before it leaves, reads
+  them from the machine the last one leaves, and runs the function from
+  there. A variable passed by value is located, not read, when it is
+  evaluated (`prepareVar`). `evalCall_returns` is derived from it.
+
+The reads change nothing (`loadArgs_loads`, `Loads.read`), so the order of
+the reads among themselves does not show in this fragment: the
+interpreter reads the copies into `var` parameters first, and no theorem
+states that, because no program of the fragment can tell. The examples in
+`MojoGrimoireTest/Soundness/OperandOrder.lean` derive by proof that `x + e`
+reads `x` from the machine `e` leaves, that `x and e` reads `x` before `e`
+runs, and that a variable passed `read` is located when the arguments are
+evaluated and read afterwards. The outputs in `Arguments.lean`,
+`CallOperands.lean` and `MutArguments.lean` pin the same orders against
+the compiler.
 
 ## Calls inside expressions
 
@@ -175,9 +229,9 @@ them; the left operand, located first, still holds a value of its type in the
 store that the right one leaves (`OperandAt.overwrite`,
 `ScalarFrame.overwrite`). A short-circuit operator runs its right operand
 only when the left one does not decide the result, and `print` evaluates
-every argument before it writes any. The theorems state what each step
-gives, not the order itself; the outputs in
-`MojoGrimoireTest/Soundness/CallOperands.lean` pin the order against the
+every argument before it writes any. `binaryOrder`, `logicOrder` and
+`callOrder` state the order (see above); the outputs in
+`MojoGrimoireTest/Soundness/CallOperands.lean` pin it against the
 compiler. A call's result
 has the callee's declared result type (`evalResult_call`), and the
 frame of the caller survives every call.
@@ -220,4 +274,4 @@ reachable only in a function returning `None`. A function with a result
 whose end is reachable is rejected, even `while True: return 1`, whose
 end the checker treats as reachable.
 
-Operand order and the close-out of the soundness page remain in #33.
+The close-out of the soundness page is the last step of issue 33.

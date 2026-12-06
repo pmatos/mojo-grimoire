@@ -1,11 +1,12 @@
-import MojoGrimoire.Soundness.ScalarCallValue
+import MojoGrimoire.Soundness.ScalarLen
 import MojoGrimoire.Soundness.ScalarFrame
 
 /-!
 Preservation for scalar expression evaluation at every fuel and available
 stack depth, including delayed operand loads, short-circuiting and calls.
 Operands run from left to right, each from the store that the one before
-it leaves. A call overwrites the store: it keeps every cell it had but
+it leaves, in the orders of `MojoGrimoire.Soundness.ScalarOrder`. A call
+overwrites the store: it keeps every cell it had but
 those of variables passed `mut`, which hold scalars of the same types,
 so the frame holds for each later operand, and a variable located before
 a call is read after it with a value of its type.
@@ -70,16 +71,10 @@ theorem unaryStep {prog : Program} {vars env} {op a ta t} (arg : ScalarRuns prog
       ⟨hw, grown.trans more⟩
   cases a <;> cases op <;> first | exact direct.nested 1 | exact tested.nested 1
 
-theorem loadPair {prog : Program} {env : Env} {m : Machine} {ta tb oa ob}
-    (left : OperandAt m.store ta oa) (right : OperandAt m.store tb ob) (fuel : Nat) :
-    Gives (loadFirst Operand.rank (loadOperand prog fuel env) [oa, ob]) m
-      (fun vs => ∃ a b, vs = [a, b] ∧ ValueOf ta a ∧ ValueOf tb b) := by
-  simp only [loadFirst, List.all_cons, left.rank, right.rank, List.all_nil,
-    BEq.rfl, Bool.and_self, ite_true, List.mapM_cons, List.mapM_nil, bind_assoc, pure_bind]
-  obtain ⟨a, ha, readA⟩ := left.load prog fuel env
-  obtain ⟨b, hb, readB⟩ := right.load prog fuel env
-  exact ⟨[a,b], ⟨a, b, rfl, ha, hb⟩, readA.bind (readB.bind (ReadOnly.pure [a,b] m))⟩
-
+/-- An arithmetic or comparison operation on well-typed scalar operands
+gives a value of its type, by the order of `binaryOrder`: each operand,
+located or evaluated, keeps its type in the store that the later one
+leaves. -/
 theorem arithmeticStep {prog : Program} {vars env} {op a b ta tb t}
     (left : ScalarRuns prog vars env a ta) (right : ScalarRuns prog vars env b tb)
     (sa : ta = .int ∨ ta = .bool) (sb : tb = .int ∨ tb = .bool) (arith : op ≠ .and ∧ op ≠ .or)
@@ -87,21 +82,16 @@ theorem arithmeticStep {prog : Program} {vars env} {op a b ta tb t}
     (frame : ScalarFrame m.store vars env) :
     Executes (evalExpr prog (fuel + 1) env (.binary op a b)) m
       (fun v store => ValueOf t v ∧ Overwrites env m.store store) := by
-  have step : Executes (do
-      let os := [← evalOperand prog fuel env a, ← evalOperand prog fuel env b]
-      let [x,y] ← loadFirst Operand.rank (loadOperand prog fuel env) os | stuck "two operands"
-      binary op x y) m (fun v store => ValueOf t v ∧ Overwrites env m.store store) := by
-    apply (left fuel m calls frame).operand.bind
-    rintro oa s1 ⟨ha, e1⟩
-    apply (right fuel s1 calls (frame.overwrite e1)).operand.bind
-    rintro ob s2 ⟨hb, e2⟩
-    apply (loadPair (ha.overwrite e2) hb fuel).exec.bind
-    rintro _ s3 ⟨⟨x, y, rfl, hx, hy⟩, e3⟩
-    obtain ⟨w, hw, run⟩ := scalarBinary (hx.scalar sa) (hy.scalar sb) arith checked
-    change Executes (binary op x y) s3 _
-    rw [run]
-    exact Executes.pure ⟨hw.valueOf, e1.trans (e2.trans e3)⟩
-  cases op <;> first | exact step.nested 1 | exact (arith.1 rfl).elim | exact (arith.2 rfl).elim
+  refine RunsAs.executes (binaryOrder
+    (Pa := fun oa s => OperandAt s.store ta oa ∧ Overwrites env m.store s.store)
+    (Pb := fun oa ob s => OperandAt s.store ta oa ∧ OperandAt s.store tb ob ∧ Overwrites env m.store s.store)
+    arith (left fuel m calls frame).operand.runs
+    (fun oa s ⟨ha, e1⟩ => (right fuel s calls (frame.overwrite e1)).operand.runs.weaken
+      fun _ _ ⟨hb, e2⟩ => ⟨ha.overwrite e2, hb, e1.trans e2⟩)
+    (fun _ _ _ _ _ ⟨ha, hb, _⟩ => ⟨⟨ta, ha, sa⟩, ⟨tb, hb, sb⟩⟩) fun oa _ ob s _ ⟨ha, hb, grown⟩ => ?_)
+  obtain ⟨w, hw, run⟩ := scalarBinary (ha.value sa) (hb.value sb) arith checked
+  rw [run]
+  exact RunsAs.pure ⟨hw.valueOf, grown⟩
 
 theorem logicTypes {op ta tb t} (logic : op = .and ∨ op = .or)
     (a : ta = .int ∨ ta = .bool) (b : tb = .int ∨ tb = .bool)
@@ -137,23 +127,20 @@ theorem evalScalarTyped {prog : Program} {vars env e t} (typed : ScalarTyped pro
       | zero => exact Gives.out m hw.valueOf
       | succ n => exact ⟨w, hw.valueOf, ((readVariableRef lookup prog n m).bind (readRoot slot hw)).nested 1⟩
     refine ⟨(value fuel).exec, ?_, ?_⟩
-    · cases fuel with
-      | zero => exact Executes.out _ _
-      | succ n =>
-        have read : ReadOnly (do pure (Operand.loc (← placeRef prog n env (.var x)))) m
-            (Operand.loc ⟨loc, []⟩) :=
-          (readVariableRef lookup prog n m).bind (ReadOnly.pure (Operand.loc ⟨loc, []⟩) m)
-        exact (Gives.exec (q := OperandAt m.store v.ty) ⟨_, OperandAt.loc slot hw, read.nested 1⟩).weaken
+    · exact (Gives.exec (q := OperandAt m.store v.ty)
+        ⟨_, OperandAt.loc slot hw, operandVar lookup prog fuel m⟩).weaken
           fun _ _ ⟨h, grown⟩ => ⟨h.overwrite grown, grown⟩
     · cases fuel with
       | zero => exact Executes.out _ _
       | succ n =>
         exact Gives.exec (((value n).bind fun v h => Gives.pure (post := Returns _) m ⟨v, rfl, h⟩).nested 1)
-  | call callee _ _ _ _ arity typed places exclusive ih =>
+  | call callee _ _ arity typed places exclusive ih =>
     intro fuel m calls frame
     refine ScalarEvaluation.call callee ⟨arity, fun a mem => ?_, typed, ih, places, exclusive⟩ calls frame
     obtain ⟨prm, hp⟩ := exists_zip_of_mem_left arity mem
     exact (typed a prm hp).scalarExpr
+  | len noStructs builtin _ arg ih =>
+    exact fun fuel m calls frame => ScalarEvaluation.len noStructs builtin arg ih calls frame
   | @unary op a ta t arg checked ih =>
     have scalar := unaryTy_scalar arg.valueTy checked
     apply ofValue (e := .unary op a) (fun _ => ⟨rfl, rfl⟩)
@@ -176,10 +163,21 @@ theorem evalScalarTyped {prog : Program} {vars env e t} (typed : ScalarTyped pro
         have noCopy : copiedTest prog a = none := by
           cases left with
           | call callee => exact copiedTest_nil callee.noStructs _
+          | len noStructs => exact copiedTest_nil noStructs _
           | _ => rfl
-        have run (isOr : Bool) := evalLogicScalar (env := env) isOr sa noCopy n
-          (fun k eq => (ihl k m (calls.mono (by omega)) frame).operand)
-          (fun k eq state grown => (ihr k state (calls.mono (by omega)) (frame.overwrite grown)).value)
+        have run (isOr : Bool) : Executes (evalLogic prog n env isOr a b [] []) m
+            (fun w store => ValueOf t w ∧ Overwrites env m.store store) := by
+          cases n with
+          | zero => exact Executes.out _ _
+          | succ k =>
+            have calls := calls.mono (Nat.le_succ k)
+            refine RunsAs.executes (logicOrder
+              (Pa := fun oa s => OperandAt s.store t oa ∧ Overwrites env m.store s.store) noCopy
+              (ihl k m calls frame).operand.runs (fun _ _ ⟨ha, _⟩ => ⟨t, ha, sa⟩)
+              (fun _ _ ⟨ha, grown⟩ _ => ⟨(ha.value sa).valueOf, grown⟩)
+              fun _ s ⟨_, grown⟩ _ => ?_)
+            exact (ihr k s calls (frame.overwrite grown)).value.runs.weaken
+              fun _ _ ⟨hw, more⟩ => ⟨hw, grown.trans more⟩
         rcases logic with rfl | rfl
         · exact (run false).nested 1
         · exact (run true).nested 1

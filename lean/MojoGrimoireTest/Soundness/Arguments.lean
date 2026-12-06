@@ -36,11 +36,6 @@ private def rejection (source : String) : Option CheckError :=
     | .error r => some r.error
   | .error _ => none
 
-/-- Whether the functions of the program the source parses to are all in
-the fragment's grammar; `none` when it does not parse. -/
-private def grammar (source : String) : Option Bool :=
-  (parse source).toOption.map (·.funs.all scalarFun)
-
 /-- The outcome of checking and running the source with the given fuel. -/
 private def outcome (source : String) (fuel : Nat) : Option Outcome :=
   (parse source).toOption.map (MojoGrimoire.Interp.run · fuel)
@@ -119,12 +114,8 @@ private def arity : String :=
 #guard rejection badType == some (.typeMismatch .int .bool)
 #guard (rejection arity).any (· matches .arityMismatch "add" 2 1)
 
--- A call of `len` with one argument, and the test of a struct by its
--- `__bool__` that inference makes, are outside the grammar; other calls
--- with scalar arguments are in it.
-#guard grammar "def main():\n    var x: Int = 1\n    print(len(x))\n" == some false
-#guard !scalarExpr (.call "len" [.place (.var "x")])
-#guard !scalarExpr (.call "S.__bool__" [.int 1])
+-- Calls with scalar arguments are in the grammar, whatever the callee's
+-- name (`MojoGrimoireTest/Soundness/CallNames.lean`).
 #guard scalarExpr (.call "f" [.int 1, .call "g" [.place (.var "x")]])
 
 end MojoGrimoireTest.Soundness.Arguments
