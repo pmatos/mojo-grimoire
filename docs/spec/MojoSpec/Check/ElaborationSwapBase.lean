@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Locating operands under the declarations of the explicit form" =>
 
-:::moduleDocs (fingerprint := "2415121361539558648")
+:::moduleDocs (fingerprint := "5953241027547046001")
 :::
 
 :::readable MojoGrimoire.Check.SwapPreservation.byValueIn_eq MojoGrimoire.Check.SwapPreservation.passedByValue_eq (fingerprint := "10297695075379224691")
@@ -18,8 +18,8 @@ Whether a value of a type is used by value, and so whether a parameter takes its
 Whether a name is one of the standard library's, and so whether a call is one of `range`, is the same under the declarations of the explicit form, which keep every struct and function name. So are whether a place is an element of an `Int`, the implicit copy of a value of a type, the use of a place as a value or a reference, and the check that a place could be transferred.
 :::
 
-:::readable MojoGrimoire.Check.SwapPreservation.lateCall_eq MojoGrimoire.Check.SwapPreservation.lateArgs_eq MojoGrimoire.Check.SwapPreservation.locOfAs_eq MojoGrimoire.Check.SwapPreservation.originsOf_eq MojoGrimoire.Check.SwapPreservation.locOf_eq MojoGrimoire.Check.SwapPreservation.tempOrigin_eq MojoGrimoire.Check.SwapPreservation.tempArgs_eq (fingerprint := "15938899994431028453")
-Whether an operand is read late, its origins, whether it may be changed through, and whether it holds a temporary origin argument at any depth, are the same under the declarations of the explicit form, for every operand, with releases around it or not, and for every treatment of temporary origin arguments.
+:::readable MojoGrimoire.Check.SwapPreservation.lateCall_eq MojoGrimoire.Check.SwapPreservation.lateArgs_eq MojoGrimoire.Check.SwapPreservation.locOfAs_eq MojoGrimoire.Check.SwapPreservation.originsOf_eq MojoGrimoire.Check.SwapPreservation.locOf_eq MojoGrimoire.Check.SwapPreservation.tempOrigin_eq MojoGrimoire.Check.SwapPreservation.tempArgs_eq MojoGrimoire.Check.SwapPreservation.possibleLocation_eq MojoGrimoire.Check.SwapPreservation.placeShape_eq MojoGrimoire.Check.SwapPreservation.passedPlace_eq (fingerprint := "6416142980744574324")
+Whether an operand is read late, its origins, whether it may be changed through, by any test of mutability, and whether it holds a temporary origin argument at any depth, are the same under the declarations of the explicit form, for every operand, with releases around it or not, and for every treatment of temporary origin arguments. So are the shape of a place, and the location that a place or an operand passes to a call.
 :::
 
 :::readable MojoGrimoire.Check.SwapPreservation.locationArgs_eq MojoGrimoire.Check.SwapPreservation.changePlace_eq MojoGrimoire.Check.SwapPreservation.changedArgs_eq MojoGrimoire.Check.SwapPreservation.locsOf_eq MojoGrimoire.Check.SwapPreservation.recheckLocs_eq MojoGrimoire.Check.SwapPreservation.lateLocs_eq MojoGrimoire.Check.SwapPreservation.lateLocsList_eq MojoGrimoire.Check.SwapPreservation.nestedLocs_eq MojoGrimoire.Check.SwapPreservation.literalLocs_eq MojoGrimoire.Check.SwapPreservation.recheckPlaces_eq MojoGrimoire.Check.SwapPreservation.recheckLiterals_eq MojoGrimoire.Check.SwapPreservation.recheckArgs_eq MojoGrimoire.Check.SwapPreservation.firstElemLocs_eq (fingerprint := "5922021961993722164")

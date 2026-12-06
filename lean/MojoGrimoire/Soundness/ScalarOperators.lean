@@ -17,6 +17,20 @@ inductive ScalarValue : Ty → Value → Prop where
   | int (n : Int) : ScalarValue .int (.int n)
   | bool (b : Bool) : ScalarValue .bool (.bool b)
 
+/-- A value of the type `t`: `None` for the type `None`, or a complete
+scalar. A call gives one back. -/
+def ValueOf (t : Ty) (v : Value) : Prop := v = .none ∧ t = .noneType ∨ ScalarValue t v
+
+/-- A complete scalar is a value of its type. -/
+theorem ScalarValue.valueOf {t : Ty} {v : Value} (h : ScalarValue t v) : ValueOf t v := .inr h
+
+/-- A value of a scalar type is a complete scalar. -/
+theorem ValueOf.scalar {t : Ty} {v : Value} (h : ValueOf t v) (scalar : t = .int ∨ t = .bool) :
+    ScalarValue t v := by
+  rcases h with ⟨-, rfl⟩ | h
+  · rcases scalar with h | h <;> cases h
+  · exact h
+
 /-- A scalar has a truth value and testing it preserves the machine. -/
 theorem scalarTruth {t : Ty} {v : Value} (hv : ScalarValue t v) :
     ∃ b, asTruth v = pure b := by

@@ -21,28 +21,26 @@ compiler. Some wait for a ruling, which the entry says.
 
 # Programs the specification accepts and the compiler rejects
 
-## Two references to one mutable place
+## A list element built through a `ref` parameter
 
 ```
-def pick(ref a: List[Int], ref b: List[Int], first: Bool) -> ref [a, b] List[Int]:
-    if first:
-        return a
+def pick(ref a: List[List[Int]], ref b: List[Int]) -> ref [a, b] List[Int]:
     return b
 
-def n(mut ys: List[Int]) -> Int:
-    return len(ys)
+def f(mut xss: List[List[Int]], ref ys: List[Int]):
+    xss[0] = List[Int](pick(xss, ys))
 
 def main():
-    var xs: List[Int] = [1, 2]
-    print(n(pick(xs, xs, True)))
+    var xss: List[List[Int]] = [[1], [2]]
+    var ys: List[Int] = [5]
+    f(xss, ys)
+    print(xss)
 ```
 
-The compiler counts two `ref` arguments bound to one mutable place as
-aliasing mutable arguments, `argumentExclusivity`. The specification
-counts only a `mut` argument, and prints `2`
-([#86](https://github.com/pmatos/mojo-grimoire/issues/86),
-[#381](https://github.com/pmatos/mojo-grimoire/issues/381)). The same
-holds when a result is built into a list element through such a reference
+The compiler counts a reference with a `ref` parameter among its origins
+as passed mutably, so building a result into an element of `xss` from a
+reference that may point into `xss` is `argumentExclusivity`. The
+specification prints `[[5], [2]]`
 ([#139](https://github.com/pmatos/mojo-grimoire/issues/139)).
 
 ## A `ref` parameter passed on to a `ref` parameter
