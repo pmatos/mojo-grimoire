@@ -7,25 +7,33 @@ open MojoSpecSite
 
 #doc (Manual) "Evaluating the arguments of a call" =>
 
-:::moduleDocs (fingerprint := "4015548493986945543")
+:::moduleDocs (fingerprint := "5700611434624167308")
 :::
 
-A call to a function whose parameters are `Int` or `Bool` values, passed `read`, `var` or `mut`, evaluates its arguments and then reads each of them into a value, or, for a `mut` parameter, locates the variable passed. Every read only reads the store, so the values are the same whatever the order of the reads. A later argument may call a function that overwrites the cell of a variable located before it, with a scalar of the same type.
+A call to a function whose parameters are `Int` or `Bool` values, passed `read`, `var` or `mut`, evaluates its arguments, left to right, and then reads each of them into a value, or, for a `mut` parameter, passes the cell of the variable passed. A variable passed by value is located when it is evaluated and read only once every argument is evaluated. A later argument may call a function that overwrites the cell of a variable located before it, with a scalar of the same type.
 
-:::readable MojoGrimoire.Soundness.ArgAt MojoGrimoire.Soundness.ArgAt.overwrite MojoGrimoire.Soundness.PendingAt MojoGrimoire.Soundness.PendingAt.overwrite MojoGrimoire.Soundness.PendingAt.shape MojoGrimoire.Soundness.PendingAt.rank (fingerprint := "974661482916079042")
-An argument for a scalar parameter as a call receives it is a value of the parameter's type or, for a `mut` parameter, the root of the cell of a variable that holds a scalar of the type. Evaluated but not yet read, it is the copy of an operand of the parameter's type, the load of such an operand, or such an argument. Either keeps its type in every store that overwrites its own, and an evaluated argument's rank is at most 2.
+:::readable MojoGrimoire.Soundness.ArgAt MojoGrimoire.Soundness.ArgAt.overwrite MojoGrimoire.Soundness.PendingAt MojoGrimoire.Soundness.PendingAt.overwrite (fingerprint := "8698946878273782705")
+An argument for a scalar parameter as a call receives it is a value of the parameter's type or, for a `mut` parameter, the root of the cell of a variable that holds a scalar of the type. Evaluated but not yet read, it is the copy of an operand of the parameter's type, the load of such an operand, or such an argument. Either keeps its type in every store that overwrites its own.
 :::
 
-:::readable MojoGrimoire.Soundness.operandValue MojoGrimoire.Soundness.pendingValue MojoGrimoire.Soundness.OperandAt.loadExact MojoGrimoire.Soundness.loadArg_scalar MojoGrimoire.Soundness.loadArgs_scalar (fingerprint := "12397947138813807196")
-An operand reads as the value it is, or as the value in its cell; an evaluated argument reads as the value of its operand, or as the argument it already is. Loading an operand of a scalar type only reads, and gives the value it reads as, which has the type. Reading an evaluated scalar argument only reads, and gives an argument of its parameter. Reading the evaluated arguments of a call to a function with scalar parameters, one for each parameter, keeps the store and gives one argument for each parameter, the one each evaluated argument reads as.
+:::readable MojoGrimoire.Soundness.operandValue MojoGrimoire.Soundness.pendingValue MojoGrimoire.Soundness.OperandAt.loadExact MojoGrimoire.Soundness.OperandAt.value MojoGrimoire.Soundness.pendingValues_args MojoGrimoire.Soundness.operandVar (fingerprint := "6769547961109646907")
+An operand reads as the value it is, or as the value in its cell; an evaluated argument reads as the value of its operand, or as the argument it already is. Loading an operand of a scalar type only reads, and gives the value it reads as, which has the type. Evaluated arguments of scalar parameters, read from a store, give an argument of each parameter in that store. A variable as an operand is located, not read: the operand is its cell, and nothing changes.
 :::
 
 :::readable MojoGrimoire.Soundness.lateCall_nil MojoGrimoire.Soundness.copiedTest_nil (fingerprint := "1757820002650109873")
 In a program with no structs, no argument is a subscript read late, and no expression is a truth test that copies its operand into a `var self`.
 :::
 
+:::readable MojoGrimoire.Soundness.prepareVar (fingerprint := "1398184797492807432")
+A variable passed to a scalar parameter is located, not read: it is passed as a copy of its cell to a `var` parameter, as a load of its cell to a `read` one, and as its cell to a `mut` one, and nothing changes. Its value is read once every argument is evaluated.
+:::
+
 :::readable MojoGrimoire.Soundness.cellOf MojoGrimoire.Soundness.placeLocs MojoGrimoire.Soundness.placeLocs_cons MojoGrimoire.Soundness.prepareArg_scalar (fingerprint := "3068872839848735596")
 The cell of a name is the cell its binding has. The cells that evaluated arguments pass by reference are those of their places, in order. In a program with no structs, when every function is safe to call below the fuel and the store agrees with the frame of the variables, evaluating, without reading it, a scalar expression of the type of a scalar parameter, which runs at that type and is a variable when the parameter is `mut`, gives an argument of the parameter, evaluated but not yet read, overwrites the store for the variables, and passes by reference the cell of the variable passed `mut`, if any.
+:::
+
+:::readable MojoGrimoire.Soundness.argsOrder MojoGrimoire.Soundness.argsDone (fingerprint := "5900628621258997571")
+*The order of a call's arguments.* The first argument is evaluated, without being read, from the machine the evaluation of the arguments starts from, and the others, left to right, from the machine it leaves. Once every argument is evaluated, the evaluated arguments are given in the order of the arguments, and nothing changes.
 :::
 
 :::readable MojoGrimoire.Soundness.ArgsRun MojoGrimoire.Soundness.evalArgs_scalar (fingerprint := "558462428814894652")

@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Checker soundness" =>
 
-:::moduleDocs (fingerprint := "8885016053754917512")
+:::moduleDocs (fingerprint := "15788361933774225095")
 :::
 
 The statement of soundness: a program that validation accepts runs
@@ -23,12 +23,12 @@ For each source program in the fragment that validation accepts, run it, with it
 On an accepted program, running it as a whole and executing it with its destruction made explicit give exactly the same outcome, including printed output. Soundness therefore applies to running a program.
 :::
 
-:::readable MojoGrimoire.Soundness.scalarExpr MojoGrimoire.Soundness.scalarArgs MojoGrimoire.Soundness.scalarStmt MojoGrimoire.Soundness.scalarBlock MojoGrimoire.Soundness.ScalarMain (fingerprint := "12126411763164567803")
-The scalar fragment has a single parameterless `main` returning `None`. Its expressions are integer and Boolean literals, variables, calls of a function whose arguments are themselves expressions of the fragment, and unary and binary operators. A call is not the test of a struct by its `__bool__`, `S.__bool__(e)`, nor a call of `len` with one argument. Its statements are `pass`, scalar declarations (with or without an initializer), assignment to a variable, `print`, `if`, `while`, a call of a function, whose result is discarded, and `return`, with a scalar value or none. The grammar allows arbitrary nesting and places no bound on iteration. Validation supplies the typing and initialization conditions.
+:::readable MojoGrimoire.Soundness.scalarExpr MojoGrimoire.Soundness.scalarArgs MojoGrimoire.Soundness.scalarStmt MojoGrimoire.Soundness.scalarBlock MojoGrimoire.Soundness.ScalarMain (fingerprint := "1202724478339730913")
+The scalar fragment has a single parameterless `main` returning `None`. Its expressions are integer and Boolean literals, variables, calls whose arguments are themselves expressions of the fragment, whatever the name called, and unary and binary operators. A call may run a function of the program or the standard library's `len`. Its statements are `pass`, scalar declarations (with or without an initializer), assignment to a variable, `print`, `if`, `while`, a call of a function, whose result is discarded, and `return`, with a scalar value or none. The grammar allows arbitrary nesting and places no bound on iteration. Validation supplies the typing and initialization conditions.
 :::
 
-:::readable MojoGrimoire.Soundness.scalarArgs_eq_all MojoGrimoire.Soundness.scalarArgs_mem MojoGrimoire.Soundness.scalarCall_args MojoGrimoire.Soundness.scalarCall_notLen MojoGrimoire.Soundness.scalarCall_test MojoGrimoire.Soundness.scalarExpr_induct (fingerprint := "807211182323710543")
-The arguments of a call are in the fragment when each of them is, so each argument of a call of the fragment is an expression of the fragment. Such a call is not a call of `len` with one argument, nor the test of a struct by its `__bool__`. A property holds of every expression when it holds of the literals, of the variables, of each call whose arguments have it, of each operator applied to operands that have it, and of every expression outside the fragment.
+:::readable MojoGrimoire.Soundness.scalarArgs_eq_all MojoGrimoire.Soundness.scalarArgs_mem MojoGrimoire.Soundness.scalarCall_args MojoGrimoire.Soundness.scalarPlace_var MojoGrimoire.Soundness.scalarExpr_induct (fingerprint := "10289249343122608330")
+The arguments of a call are in the fragment when each of them is, so each argument of a call of the fragment is an expression of the fragment. A place of the fragment is a variable. A property holds of every expression when it holds of the literals, of the variables, of each call whose arguments have it, of each operator applied to operands that have it, and of every expression outside the fragment.
 :::
 
 :::readable MojoGrimoire.Soundness.scalarParam MojoGrimoire.Soundness.scalarFun MojoGrimoire.Soundness.ScalarFunctions MojoGrimoire.Soundness.scalarParam_parts MojoGrimoire.Soundness.scalarFun_parts MojoGrimoire.Soundness.ScalarMain.functions (fingerprint := "12406189501399922879")

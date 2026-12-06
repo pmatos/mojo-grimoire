@@ -5,7 +5,8 @@ import MojoGrimoire.Interp.Machine
 Scalar operators preserve the types assigned by the checker. The arithmetic
 and comparison cases use the interpreter's actual operations, including
 wrapping integer arithmetic and the order on booleans. Short-circuiting
-operators enter the evaluator separately and use the scalar truth-value lemma.
+operators test the truth of their left operand themselves
+(`MojoGrimoire.Soundness.ScalarOrder`).
 -/
 
 namespace MojoGrimoire.Soundness
@@ -30,11 +31,6 @@ theorem ValueOf.scalar {t : Ty} {v : Value} (h : ValueOf t v) (scalar : t = .int
   rcases h with ⟨-, rfl⟩ | h
   · rcases scalar with h | h <;> cases h
   · exact h
-
-/-- A scalar has a truth value and testing it preserves the machine. -/
-theorem scalarTruth {t : Ty} {v : Value} (hv : ScalarValue t v) :
-    ∃ b, asTruth v = pure b := by
-  cases hv <;> exact ⟨_, rfl⟩
 
 /-- An accepted unary operation on a scalar returns a value of its checked type. -/
 theorem scalarUnary {op : UnOp} {t result : Ty} {v : Value}
