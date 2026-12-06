@@ -69,14 +69,20 @@ theorem passExprArg_eq (p : Program) (fit : Fit) (callee : Name) (prm : Param) (
 theorem strOverload_wraps {e e' : Expr} (w : Wraps e e') (fit : Fit) : strOverload e' fit = strOverload e fit := by
   cases w <;> first | rfl | (unfold withDropsOf; split <;> rfl)
 
+/-- A wrapping of an argument that is no place is no place. -/
+theorem Wraps.notPlace {a a' : Expr} (w : Wraps a a') (np : ∀ q, a ≠ .place q) : ∀ q, a' ≠ .place q := by
+  intro q eq
+  cases w <;> (try unfold withDropsOf at eq) <;> (try split at eq) <;> (try cases eq)
+  exact np _ rfl
+
 /-- A wrapping of an argument that is neither a place nor a list literal
 is neither. -/
 theorem Wraps.value {e e' : Expr} (w : Wraps e e') (np : ∀ q, e ≠ .place q) (nl : ∀ t es, e ≠ .list t es) :
     (∀ q, e' ≠ .place q) ∧ ∀ t es, e' ≠ .list t es := by
+  refine ⟨w.notPlace np,?_⟩
   cases w <;> first
-    | exact absurd rfl (np _)
     | exact absurd rfl (nl _ _)
-    | (constructor <;> intros <;> intro h <;> first | cases h | (unfold withDropsOf at h; split at h <;> cases h))
+    | (intros; intro h; first | cases h | (unfold withDropsOf at h; split at h <;> cases h))
 
 /-- Passing a value argument and a wrapping of it, given that the
 argument is a string exactly where the wrapping is, that each is located

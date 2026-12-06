@@ -187,9 +187,11 @@ convention (`tracks_passPlace`, `Check/ElaborationDropPass`).
   error comes only from `rejectIntLiteral`'s `instThrow`, which then
   fires only inside `rejectIntElem`'s every-check rerun (`lenMisfit`
   gives none for `Int`, and no fit `.init .int` is built). So the class
-  question for `typeFirst` reduces to the rerun (part 5): the premise
-  that the call step takes for a rerun must also say that the rerun
-  fails with `noMatchingInit .int` in both checks or in neither.
+  question for `typeFirst` reduces to the rerun (part 5). The call step
+  takes it as its own premise, `FirstClass`: the two failures are both
+  `noMatchingInit .int` or neither is. Part 5 discharges it with
+  `IntElemRerun`, which needs more than each rerun's class
+  ([call-step.md](call-step.md)).
 - **`rejectIntElemArg` in `checkArg`'s place arm.** A place through the
   element of an `Int` passed `mut` or `ref` reruns `checkIndices` with
   every check on, outside `Start`. The place arm takes that rerun's
@@ -202,7 +204,7 @@ convention (`tracks_passPlace`, `Check/ElaborationDropPass`).
   false for a call wrapper whose `pre` holds the target. Only the
   outermost wrapper sees a target (`checkArg`, `.temp`, the unary and
   binary operands all pass `none`; a directly nested chain of wrappers
-  passes it on), so the field is narrowed to no target, and
+  passes it on), so the assembly narrows the field to no target, and
   the statement layer peels the outer wrapper with `wrapped_call`,
   `pre_call`/`pre_method`, `Schedule` and `Borrows`. The field still
   quantifies over every target until the assembly restates it

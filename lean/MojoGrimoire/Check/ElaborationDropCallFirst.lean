@@ -17,8 +17,11 @@ arguments in the type phase (`firstLoop`) and tolerates a failure with
 fail together, not with which error, so that tolerance needs a premise:
 the two failures agree on whether they are that error (`FirstClass`). In
 a type-phase state with no every-check setting, that error comes only from
-the rerun of `rejectIntElem` with every check on, so the premise belongs
-with that rerun's (`IntElemRerun`), which must also give this agreement.
+the rerun of `rejectIntElem` with every check on. Agreement of each such
+rerun is not enough on its own: tracking does not say which part of the
+typing fails first, so the premise is left to be discharged with the
+rerun's (`IntElemRerun`) by a typing that keeps the class of its first
+error.
 -/
 
 namespace MojoGrimoire.Check.TypeCleanup
@@ -214,12 +217,13 @@ theorem typeFirst_step (prog : Program) (f : Name) {recv recv' : CheckM Unit} {r
     (hloop : ∀ sig, callSig prog f = .ok sig →
       Tracks Eq (inTypePhase (firstLoop prog (sig.params.drop 1) (typings prog rest)))
         (inTypePhase (firstLoop prog (sig.params.drop 1) (typings prog rest'))) s lowered)
-    (cls : ∀ sig, callSig prog f = .ok sig → FirstClass prog (sig.params.drop 1) rest rest' s lowered) :
+    (cls : ∀ x sig, inPlaceCallee f = false → calleeMethod f = some (x,"__getitem__",false) →
+      callSig prog f = .ok sig → FirstClass prog (sig.params.drop 1) rest rest' s lowered) :
     Tracks Eq (typeFirst prog f recv (typings prog rest)) (typeFirst prog f recv' (typings prog rest')) s lowered := by
   cases ip : inPlaceCallee f
   · by_cases hit : ∃ x sig, calleeMethod f = some (x,"__getitem__",false) ∧ callSig prog f = .ok sig
     · obtain ⟨x,sig,callee,hs⟩ := hit
-      exact tracks_restore same (tracks_tolerate same (hloop sig hs) (cls sig hs))
+      exact tracks_restore same (tracks_tolerate same (hloop sig hs) (cls x sig ip callee hs))
         (typeFirst_getitem prog f recv _ s ip x sig callee hs)
         (typeFirst_getitem prog f recv' _ lowered ip x sig callee hs)
     · have other : ∀ x sig, calleeMethod f = some (x,"__getitem__",false) → callSig prog f ≠ .ok sig :=
@@ -229,13 +233,6 @@ theorem typeFirst_step (prog : Program) (f : Name) {recv recv' : CheckM Unit} {r
         (by rw [typeFirst_other prog f recv' _ lowered ip other]; rfl)
   · exact tracks_restore same (hrecv ip) (typeFirst_inPlace prog f recv _ s ip)
       (typeFirst_inPlace prog f recv' _ lowered ip)
-
-theorem Tracks.ite2 {α β : Type} {R : α → β → Prop} {c c' : Prop} [Decidable c] [Decidable c'] {x y : CheckM α}
-    {x' y' : CheckM β} {s lowered : State} (iff : c' ↔ c) (yes : c → Tracks R x x' s lowered)
-    (no : ¬c → Tracks R y y' s lowered) : Tracks R (if c then x else y) (if c' then x' else y') s lowered := by
-  by_cases h : c
-  · rw [ite_eq_left h,ite_eq_left (iff.mpr h)]; exact yes h
-  · rw [ite_eq_right h,ite_eq_right (fun h' => h (iff.mp h'))]; exact no h
 
 theorem tracks_firstStep (prog : Program) (prm : Param) {a a' : Expr} (w : Wraps a a') {s lowered : State}
     (ty : Tracks Eq (typeArg prog a) (typeArg prog a') s lowered) :
@@ -263,11 +260,6 @@ theorem tracks_firstLoop (prog : Program) {n : Nat} (h : DropBelow prog n) :
       (st.sub fun _ m => by simp [releasesList,m]))).bind fun _ _ mid out _ same frame _ => ?_
     exact tracks_firstLoop prog h ps ws (by drop_bound) (st.next same frame fun _ m => by simp [releasesList,m])
 
-theorem Wraps.notPlace {a a' : Expr} (w : Wraps a a') (np : ∀ q, a ≠ .place q) : ∀ q, a' ≠ .place q := by
-  intro q eq
-  cases w <;> (try unfold withDropsOf at eq) <;> (try split at eq) <;> (try cases eq)
-  exact np _ rfl
-
 theorem requireInPlace_other (f : Name) {a : Expr} (np : ∀ q, a ≠ .place q) (rest : List Expr) :
     requireInPlace f (a :: rest) = pure () := by
   unfold requireInPlace
@@ -293,25 +285,11 @@ theorem tracks_requireInPlace (f : Name) {args args' : List Expr} (ws : WrapsLis
       rw [requireInPlace_other f np,requireInPlace_other f (w.notPlace np)]
       exact Tracks.pure same rfl
 
-theorem findTy_same {s lowered : State} (same : Same s lowered) (x : Name) :
-    (lowered.vars.find? (·.name == x)).map (·.ty) = (s.vars.find? (·.name == x)).map (·.ty) := by
-  cases h : visible x s with
-  | none =>
-    cases g : visible x lowered with
-    | none => unfold visible at h g; rw [h,g]
-    | some w =>
-      obtain ⟨u,found,_,_⟩ := same.bwd _ w g
-      rw [h] at found; cases found
-  | some v =>
-    obtain ⟨w,look,ty,_⟩ := same.fwd _ v h
-    unfold visible at h look
-    rw [h,look]; simp [ty]
-
 theorem tracks_rejectCalledVar (prog : Program) (f : Name) (typing typing' : CheckM Unit) {s lowered : State}
     (same : Same s lowered) :
     Tracks Eq (rejectCalledVar prog f typing) (rejectCalledVar prog f typing') s lowered := by
   have rel : Relates (fun v w => v.map (·.ty) = w.map (·.ty)) (findVar f) (findVar f) s lowered :=
-    ⟨_,_,rfl,rfl,(findTy_same same f).symm⟩
+    ⟨_,_,rfl,rfl,same.ty f⟩
   unfold rejectCalledVar
   refine (rel.tracks same).bind fun v w mid out eq sm _ _ => ?_
   rw [← eq]

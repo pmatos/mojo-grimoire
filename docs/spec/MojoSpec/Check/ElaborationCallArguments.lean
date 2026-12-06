@@ -7,14 +7,14 @@ open MojoSpecSite
 
 #doc (Manual) "Initialization of named arguments" =>
 
-:::moduleDocs (fingerprint := "10630168809473069370")
+:::moduleDocs (fingerprint := "18093618691912993799")
 :::
 
 :::readable MojoGrimoire.Check.CallInput.read_success MojoGrimoire.Check.CallInput.called_named_arg (fingerprint := "11171597217932223276")
 On a reachable flow path, passing a directly named non-alias variable requires its whole value to be readable. This requirement also applies when the parameter makes a copy or asks for mutable access.
 :::
 
-:::readable MojoGrimoire.Check.CallInput.readonly_lookup MojoGrimoire.Check.CallInput.readonly_expect MojoGrimoire.Check.CallInput.readonly_implicit MojoGrimoire.Check.CallInput.readonly_mutable (fingerprint := "9209168278775132787")
+:::readable MojoGrimoire.Check.CallInput.readonly_lookup MojoGrimoire.Check.CallInput.readonly_expect MojoGrimoire.Check.CallInput.readonly_implicit MojoGrimoire.Check.CallInput.readonly_mutable (fingerprint := "9799074750390928570")
 Variable lookup, type matching, implicit-copy permission and the mutability test preserve the state on success.
 :::
 

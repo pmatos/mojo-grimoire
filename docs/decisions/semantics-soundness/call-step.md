@@ -18,7 +18,8 @@ setting on either side, given three things:
 
 - the callee is not `len` with one argument, which has a step of its own
   (part 3);
-- `FirstClass`, the premise of `typeFirst` (below);
+- `FirstClass`, the premise of `typeFirst` for a subscript of a struct
+  (below);
 - the tracking of `finishCall` from the states and places that the
   arguments' check gives. The premise also has the source run of
   `checkArgs` from the call's own start state: every check before it
@@ -50,11 +51,20 @@ other arguments. Tracking says that the two typings fail together, not
 with which error. So the step takes `FirstClass`: when both fail, both
 errors are that one or neither is.
 
+`FirstClass` is asked only where `typeFirst` runs that typing: a callee
+that is a struct's `__getitem__` inferred from a subscript, and not an
+in-place method.
+
 In a type-phase state without every check, that error comes only from the
 rerun of `rejectIntElem` with every check on (recorded in
-[second-pass.md](second-pass.md)). So `FirstClass` belongs with
-`IntElemRerun` in part 5. That premise must be extended to give this
-agreement too.
+[second-pass.md](second-pass.md)). So `FirstClass` is discharged in
+part 5, with `IntElemRerun`. Extending that premise so that each rerun
+agrees on the class is not enough. `Tracks` does not say which part of the
+typing fails first, and at `checkIndex` a list literal's elements are
+checked in different orders at the source and at the wrapping. So one
+side can fail first with the tolerated error while the other fails first
+with another. Part 5 needs a tracking of `typeArg` that keeps the class of
+its first error, or another way to discharge `FirstClass`.
 
 ## Settled: the reads that only the wrapping makes
 
@@ -100,7 +110,10 @@ it survives the frame (`Readable.extends`). The rows:
 `gettersHaveCleanup` at the source implies it at the wrapping, by
 induction on `Wraps`. So the loads have three cases: neither runs them;
 both run them, the wrapping with its releases as an extra; or only the
-wrapping runs them, which is a pure success.
+wrapping runs them. In the last case the loads still release places
+(`checkPreCall` and `endDrops` of the getter's `pre`, `early` and
+`post`), so they must succeed and keep the shape, from `Legal`, as in the
+second case.
 
 **Verdict: by this argument, both close from `Start`.** No fix is needed,
 and no counterexample makes the `expr` field false for calls. The

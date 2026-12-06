@@ -50,7 +50,7 @@ def callRest (prog : Program) (asRef late : Bool) (f : Name) (args : List Expr) 
   rejectCalledVar prog f (typeArgs prog args)
   match callSig prog f with
   | .ok sig =>
-    let fit := if (findStruct prog f).isSome then Fit.init (.struct f) else .call
+    let fit := callFit prog f
     let locs ← locationArgs prog sig.params args
     let ks ← callOrder (ownArgs prog args) (arityMisfit fit f sig.params.length args.length) locs
       (checkArgs prog fit f .call sig.params args sig.params.length args.length)
@@ -85,14 +85,7 @@ theorem callError_fails (prog : Program) (f : Name) {args : List Expr} (notLen :
 theorem requireInPlace_keeps (f : Name) (args : List Expr) : ReadOnly (requireInPlace f args) := by
   unfold requireInPlace
   split
-  · intro s out v run
-    unfold requireMutable at run
-    obtain ⟨w,mid,look,rest⟩ := bind_success run
-    obtain ⟨_,kept⟩ := lookup_source _ s mid w look
-    subst kept
-    split at rest
-    · cases rest; rfl
-    · cases rest
+  · exact readonly_mutable _ _
   · exact Preserves.pure _
 
 theorem WrapsList.notLen {args args' : List Expr} (ws : WrapsList args args') {f : Name}
@@ -102,16 +95,24 @@ theorem WrapsList.notLen {args args' : List Expr} (ws : WrapsList args args') {f
   cases ws with
   | cons w rest => cases rest with | nil => exact notLen _ isLen rfl
 
+/-- The premise of the call step for `finishCall`: from the states and
+places that the check of the arguments gives, `finishCall` at the source
+is tracked by `finishCall` at the wrapping. The check of the source's
+arguments, from the call's start state `s`, is given. -/
+def FinishTracks (p : Program) (asRef late late' : Bool) (f : Name) (args args' : List Expr) (s lowered : State) :
+    Prop :=
+  ∀ sig ks ks' mid out, callSig p f = .ok sig → Located ks ks' → Start p mid out (releasesList args') →
+    Frame lowered out →
+    (checkArgs p (callFit p f) f .call sig.params args sig.params.length args.length).run s = .ok (ks,mid) →
+    Tracks Eq (finishCall p asRef late f sig args ks) (finishCall p asRef late' f sig args' ks') mid out
+
 /-- The check of a call after `typeFirst` tracks its source at a wrapping of
 the arguments, given the tracking of `finishCall`, from the states and
 with the places the arguments' checks give. -/
 theorem tracks_callRest (p : Program) (asRef late late' : Bool) (f : Name) {args args' : List Expr}
     (ws : WrapsList args args') {s lowered : State} (st : Start p s lowered (releasesList args'))
     (h : DropBelow p (5 * sizeOf (Expr.call f args))) (notLen : ∀ e, f = "len" → args ≠ [e])
-    (finish : ∀ sig ks ks' mid out, callSig p f = .ok sig → Located ks ks' → Start p mid out (releasesList args') →
-      Frame lowered out →
-      (checkArgs p (callFit p f) f .call sig.params args sig.params.length args.length).run s = .ok (ks,mid) →
-      Tracks Eq (finishCall p asRef late f sig args ks) (finishCall p asRef late' f sig args' ks') mid out) :
+    (finish : FinishTracks p asRef late late' f args args' s lowered) :
     Tracks Eq (callRest p asRef late f args) (callRest p asRef late' f args') s lowered := by
   unfold callRest
   refine (tracks_requireInPlace f ws st.same).bind fun _ _ m1 o1 _ s1 f1 r1 => ?_
@@ -129,8 +130,7 @@ theorem tracks_callRest (p : Program) (asRef late late' : Bool) (f : Name) {args
   | ok sig =>
     dsimp only
     have rl := locationArgs_wraps s2 p sig.params ws
-    have ⟨a,ra⟩ : ∃ a, (locationArgs p sig.params args).run m2 = .ok (a,m2) := by
-      obtain ⟨a,_,ra,_,_⟩ := locationArgs_wraps s2 p sig.params ws; exact ⟨a,ra⟩
+    obtain ⟨a,_,ra,_,_⟩ := id rl
     refine (Relates.tracks s2 rl).bind fun locs locs' m3 o3 hl s3 f3 r3 => ?_
     rw [ra] at r3
     cases r3
@@ -143,17 +143,15 @@ theorem tracks_callRest (p : Program) (asRef late late' : Bool) (f : Name) {args
 
 /-- The check of a call tracks its source at a wrapping of its arguments,
 unless it is a call of `len` with one argument, given the premise of
-`typeFirst` and the tracking of `finishCall`. -/
+`typeFirst` for a subscript of a struct and the tracking of `finishCall`. -/
 theorem call_body (p : Program) (asRef late late' : Bool) (target target' : Option Place)
     (scalarArg scalarArg' : Bool) (f : Name) {args args' : List Expr} (ws : WrapsList args args')
     {s lowered : State} (st : Start p s lowered (releasesList args')) (h : DropBelow p (5 * sizeOf (Expr.call f args)))
     (notLen : ∀ e, f = "len" → args ≠ [e])
     (first : ∀ q rest q' rest', args = .place q :: rest → args' = .place q' :: rest' →
-      ∀ sig, callSig p f = .ok sig → FirstClass p (sig.params.drop 1) rest rest' s lowered)
-    (finish : ∀ sig ks ks' mid out, callSig p f = .ok sig → Located ks ks' → Start p mid out (releasesList args') →
-      Frame lowered out →
-      (checkArgs p (callFit p f) f .call sig.params args sig.params.length args.length).run s = .ok (ks,mid) →
-      Tracks Eq (finishCall p asRef late f sig args ks) (finishCall p asRef late' f sig args' ks') mid out) :
+      ∀ x sig, inPlaceCallee f = false → calleeMethod f = some (x,"__getitem__",false) →
+      callSig p f = .ok sig → FirstClass p (sig.params.drop 1) rest rest' s lowered)
+    (finish : FinishTracks p asRef late late' f args args' s lowered) :
     Tracks Eq (checkExprAs p asRef (.call f args) late target scalarArg)
       (checkExprAs p asRef (.call f args') late' target' scalarArg') s lowered := by
   by_cases pl : ∃ q rest, args = .place q :: rest

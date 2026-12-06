@@ -7,15 +7,15 @@ open MojoSpecSite
 
 #doc (Manual) "Located operands in states of the same shape" =>
 
-:::moduleDocs (fingerprint := "4264395747925585296")
+:::moduleDocs (fingerprint := "1768510059640896564")
 :::
 
 :::readable MojoGrimoire.Check.TypeCleanup.Agrees MojoGrimoire.Check.TypeCleanup.Agrees.ret MojoGrimoire.Check.TypeCleanup.Agrees.bind (fingerprint := "13630290736029108597")
 An action agrees in two states when it succeeds in both, leaves each unchanged, and gives the same value in both. A value given at once agrees, and so does a sequence of actions that each agree.
 :::
 
-:::readable MojoGrimoire.Check.TypeCleanup.Same.access MojoGrimoire.Check.TypeCleanup.placeMutable_agrees MojoGrimoire.Check.TypeCleanup.passedMutable_agrees MojoGrimoire.Check.TypeCleanup.hidden_agrees (fingerprint := "14940051328472366241")
-In two states of the same shape, the innermost binding of a name has the same access mode in both, or is missing in both. So whether a place may be changed through, and whether it passes on a mutable reference, agree in the two states. A variable that hides a name is found in one exactly when it is found in the other, so a choice made on it agrees when each branch does.
+:::readable MojoGrimoire.Check.TypeCleanup.Same.access MojoGrimoire.Check.TypeCleanup.Same.ty MojoGrimoire.Check.TypeCleanup.Same.anyAccess MojoGrimoire.Check.TypeCleanup.placeMutable_agrees MojoGrimoire.Check.TypeCleanup.passedMutable_agrees MojoGrimoire.Check.TypeCleanup.hidden_agrees (fingerprint := "4322127040598430637")
+In two states of the same shape, the innermost binding of a name has the same access mode and the same declared type in both, or is missing in both, so any test of its access mode agrees. So whether a place may be changed through, and whether it passes on a mutable reference, agree in the two states. A variable that hides a name is found in one exactly when it is found in the other, so a choice made on it agrees when each branch does.
 :::
 
 :::readable MojoGrimoire.Check.TypeCleanup.probe_agrees (fingerprint := "8634273751091784741")

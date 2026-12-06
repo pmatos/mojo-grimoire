@@ -27,10 +27,7 @@ theorem throughTemp_wraps {q q' : Place} (h : stripPlace q = stripPlace q') : th
 theorem throughTemp_agrees {s out : State} (frame : Same s out) (q : Place) : Agrees (throughTemp q) s out := by
   refine ⟨_,rfl,?_⟩
   change Except.ok ((out.vars.find? _).any _,out) = Except.ok ((s.vars.find? _).any _,out)
-  have h := frame.access (splitPlace q).1
-  unfold visible at h
-  cases hs : s.vars.find? (·.name == (splitPlace q).1) <;>
-    cases ho : out.vars.find? (·.name == (splitPlace q).1) <;> simp_all
+  exact congrArg (fun b => Except.ok (b,out)) (frame.anyAccess (splitPlace q).1 (· matches .alias _ _ _ true))
 
 theorem tempOrigin_withDropsOf (p : Program) (direct : Bool) (x : Expr) (pre early post : List Place) :
     tempOrigin p direct (withDropsOf x pre early post) = tempOrigin p direct x := by
@@ -97,12 +94,7 @@ theorem mayChange_wraps {q q' : Place} (h : stripPlace q = stripPlace q') : mayC
   unfold mayChange; rw [passedMutable_wraps h,split_wraps h]
 
 theorem mayChange_agrees {s out : State} (frame : Same s out) (q : Place) : Agrees (mayChange q) s out := by
-  have vars : (out.vars.find? (·.name == (splitPlace q).1)).any (·.access == .refParam) =
-      (s.vars.find? (·.name == (splitPlace q).1)).any (·.access == .refParam) := by
-    have h := frame.access (splitPlace q).1
-    unfold visible at h
-    cases hs : s.vars.find? (·.name == (splitPlace q).1) <;>
-      cases ho : out.vars.find? (·.name == (splitPlace q).1) <;> simp_all
+  have vars := frame.anyAccess (splitPlace q).1 (· == .refParam)
   obtain ⟨b,hs,ho⟩ := passedMutable_agrees frame q
   have getS : (get : CheckM State).run s = .ok (s,s) := rfl
   have getO : (get : CheckM State).run out = .ok (out,out) := rfl
