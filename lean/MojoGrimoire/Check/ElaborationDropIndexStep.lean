@@ -71,7 +71,7 @@ theorem intArg_same (p : Program) (es : List Expr) :
     obtain ⟨r,hr,_⟩ := nestedLocs_agrees p s e
     rw [bind_value (show (mark : CheckM Nat).run s = .ok (s.changes.length,s) from rfl),bind_value hr,hf]
   rw [checkArg.eq_def]
-  simp only [passValue_read,pure_bind,beq_self_eq_true,Bool.true_and,Bool.not_false,Bool.or_false,ite_true,
+  simp only [passValue_good _ _ (c := .read) (.inl rfl),pure_bind,beq_self_eq_true,Bool.true_and,Bool.not_false,Bool.or_false,ite_true,
     show (Ty.int == Ty.unknown) = false from rfl,Bool.false_and,Bool.false_eq_true,ite_false]
   by_cases len : es.length = 1
   · obtain ⟨a,rfl⟩ : ∃ a, es = [a] := by
@@ -82,7 +82,7 @@ theorem intArg_same (p : Program) (es : List Expr) :
   · have ne : (es.length != 1) = true := by simpa using len
     rw [checkExprAs.eq_18 _ _ _ _ _ _ (fun e eq => len (by rw [eq]; rfl))]
     simp only [ne,ite_true,bind_assoc,pure_bind]
-    exact SameSuccess.bind (intElems_fits p _ es _ _) fun _ => same_tail _ _ (tail _ _ fun _ _ _ => rfl)
+    exact SameSuccess.bind (intElems_fits p _ _ es _ _) fun _ => same_tail _ _ (tail _ _ fun _ _ _ => rfl)
 
 /-- An index that the check of a subscript passes as an argument: a place,
 a list literal or a string. -/

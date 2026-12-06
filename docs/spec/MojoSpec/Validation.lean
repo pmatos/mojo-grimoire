@@ -94,6 +94,11 @@ import MojoSpec.Check.ElaborationDropIndexLists
 import MojoSpec.Check.ElaborationDropIndexStep
 import MojoSpec.Check.ElaborationDropArgs
 import MojoSpec.Check.ElaborationDropPass
+import MojoSpec.Check.ElaborationDropLocs
+import MojoSpec.Check.ElaborationDropFits
+import MojoSpec.Check.ElaborationDropValue
+import MojoSpec.Check.ElaborationDropListArg
+import MojoSpec.Check.ElaborationDropArgStep
 import MojoSpec.Check.ElaborationRootOperand
 import MojoSpec.Check.ElaborationCopyBlock
 import MojoSpec.Check.ElaborationTempEnd
@@ -304,6 +309,16 @@ reports.
 {includeReadable "." MojoGrimoire.Check.ElaborationDropArgs "Typing wrapped operands" MojoSpec.Check.ElaborationDropArgs (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ElaborationDropPass "Passing a wrapped place" MojoSpec.Check.ElaborationDropPass (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationDropLocs "Where a wrapped operand points" MojoSpec.Check.ElaborationDropLocs (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationDropFits "How a misfit is reported" MojoSpec.Check.ElaborationDropFits (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationDropValue "Passing a wrapped value" MojoSpec.Check.ElaborationDropValue (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationDropListArg "Passing a wrapped list literal" MojoSpec.Check.ElaborationDropListArg (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationDropArgStep "The argument step" MojoSpec.Check.ElaborationDropArgStep (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ElaborationRootOperand "Last-use copies and unary operations" MojoSpec.Check.ElaborationRootOperand (level := 1)}
 
