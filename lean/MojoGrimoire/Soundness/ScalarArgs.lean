@@ -1,5 +1,6 @@
 import MojoGrimoire.Soundness.ScalarFrame
 import MojoGrimoire.Soundness.LoadFirst
+import MojoGrimoire.Soundness.Runs
 
 /-!
 The arguments of a call to a function with scalar parameters. Each
@@ -62,21 +63,17 @@ def pendingValue (store : Array Value) : Pending → Arg
   | .copy o | .load o => .value (operandValue store o)
   | _ => .value .none
 
-/-- An operand of a scalar type is read, read-only, as the value it holds,
-which has the type. -/
+/-- An operand of a scalar type is read, read-only, as the value it holds. -/
 theorem OperandAt.loadExact {m : Machine} {t o} (h : OperandAt m.store t o)
-    (scalar : t = .int ∨ t = .bool) (prog : Program) (fuel : Nat) (env : Env) :
-    ReadOnly (loadOperand prog fuel env o) m (operandValue m.store o) ∧
-      ScalarValue t (operandValue m.store o) := by
+    (prog : Program) (fuel : Nat) (env : Env) :
+    ReadOnly (loadOperand prog fuel env o) m (operandValue m.store o) := by
   cases h with
   | val typed =>
-    refine ⟨?_, typed.scalar scalar⟩
     cases fuel with
     | zero => exact ReadOnly.out _ _
     | succ n => exact (ReadOnly.pure _ m).nested 1
   | loc slot typed =>
     simp only [operandValue, slot, Option.getD_some]
-    refine ⟨?_, typed⟩
     cases fuel with
     | zero => exact ReadOnly.out _ _
     | succ n => exact (readRoot slot typed).nested 1
@@ -246,6 +243,28 @@ theorem prepareArg_scalar {prog : Program} {vars : List VarState} {env : Env} {p
         Overwrites.refl _ _, ?_⟩
       simp [placeLocs, mutNames, conv, cell']
 
+/-- The order of a call's arguments: the first is evaluated, without
+being read, from the machine `m`, and the others, left to right, from the
+machine it leaves. -/
+theorem argsOrder {prog : Program} {env : Env} {prm : Param} {prms : List Param} {a : Expr}
+    {rest : List Expr} {acc : List Pending} {n : Nat} {m : Machine} {P : Pending → Machine → Prop}
+    {post : List Pending → Machine → Prop}
+    (first : RunsAs (prepareArg prog (placeRef prog n env) (evalOperand prog n env) (evalResult prog n env ·)
+      (fun a => match (generalizing := false) n with
+        | 0 => fail .outOfFuel
+        | k + 1 => evalResult prog k env a) prm a) m P)
+    (later : ∀ p s, P p s → RunsAs (evalArgs prog n env prms rest (p :: acc)) s post) :
+    RunsAs (evalArgs prog (n + 1) env (prm :: prms) (a :: rest) acc) m post := by
+  rw [evalArgs]
+  exact (first.nested 1).bind later
+
+/-- Once every argument is evaluated, the evaluated arguments are given
+in the order of the arguments, and nothing changes. -/
+theorem argsDone {prog : Program} {env : Env} {acc : List Pending} {n : Nat} {m : Machine}
+    {post : List Pending → Machine → Prop} (h : post acc.reverse m) :
+    RunsAs (evalArgs prog (n + 1) env [] [] acc) m post :=
+  (RunsAs.pure h).nested 1
+
 /-- The arguments `args` of a call of `fd`: one for each parameter, each a
 scalar expression of its parameter's type that runs at it; the argument
 of a `mut` parameter is a variable, and no variable is passed to two
@@ -279,23 +298,21 @@ theorem evalArgs_scalar {prog : Program} {vars : List VarState} {env : Env}
         placeLocs new = (mutNames args params).map (cellOf env) ∧ Overwrites env m.store store)
   | _, _, _, 0, _, _, _, _, _, _, _, _, _ => Executes.out _ _
   | [], [], acc, n + 1, m, _, _, _, _, _, _, _, _ =>
-    (Executes.pure ⟨[], by simp, rfl, by simp, rfl, Overwrites.refl _ _⟩).nested 1
+    RunsAs.executes (argsDone ⟨[], by simp, rfl, by simp, rfl, Overwrites.refl _ _⟩)
   | [], _ :: _, _, _ + 1, _, _, length, _, _, _, _, _, _
   | _ :: _, [], _, _ + 1, _, _, length, _, _, _, _, _, _ => by
     simp at length
   | prm :: tail, a :: rest, acc, n + 1, m, scalar, length, scalarArgs, typed, places, runs, calls,
       frame => by
-    rw [evalArgs]
     have here := prepareArg_scalar noStructs (scalar prm (.head _)) (scalarArgs a (.head _))
       (typed a prm (by simp)) (places a prm (by simp)) (runs a prm (by simp)) n m
       (calls.mono (Nat.le_succ n)) frame
-    apply (here.nested 1).bind
-    rintro p s ⟨pending, grown, locs⟩
-    apply (evalArgs_scalar noStructs tail rest (p :: acc) n s (fun q mem => scalar q (.tail _ mem))
+    refine RunsAs.executes (argsOrder here.runs fun p s ⟨pending, grown, locs⟩ => ?_)
+    refine (evalArgs_scalar noStructs tail rest (p :: acc) n s (fun q mem => scalar q (.tail _ mem))
       (by simpa using length) (fun b mem => scalarArgs b (.tail _ mem))
       (fun b q mem => typed b q (by simp [mem])) (fun b q mem => places b q (by simp [mem]))
       (fun b q mem => runs b q (by simp [mem])) (calls.mono (Nat.le_succ n))
-      (frame.overwrite grown)).weaken
+      (frame.overwrite grown)).runs.weaken ?_
     rintro ps store ⟨new, rfl, len, pendingRest, locsRest, later⟩
     refine ⟨p :: new, by simp, by simp [len], fun q b mem => ?_, ?_, grown.trans later⟩
     · simp only [List.zip_cons_cons, List.mem_cons, Prod.mk.injEq] at mem

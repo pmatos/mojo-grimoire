@@ -163,9 +163,11 @@ the operand-order checks find no place in it (`lateLocs_call`). Success
 gives the callee (`ScalarCallee`) and types the call at its result type,
 each argument at its parameter's type (`ScalarTypedAs.call`). A local of
 type `Int` or `Bool` cannot be called, so a local named like the function
-hides it and the call is rejected (`rejectCalledVar_unbound`). An
-undeclared name and `range()` are rejected, so the interpreter's builtin
-arms are never reached. A call statement checks the call as an
+hides it and the call is rejected (`rejectCalledVar_unbound`). Of the
+interpreter's builtin arms, only `len` is reached, by a call of `len`
+with one argument when the program declares no function of that name,
+and it is proved (see above); any other undeclared name, `range()`
+included, is rejected. A call statement checks the call as an
 expression (`checkedScalarCall`).
 
 The interpreter evaluates every argument of a call before it reads any.
@@ -197,10 +199,12 @@ are instances of it:
   evaluated, before the right one runs, which runs only when the left one
   does not decide. The `and`/`or` case of `evalScalarTyped` is derived
   from it.
-- `callOrder`: a call evaluates its arguments left to right
-  (`evalArgs`), each from the machine the one before it leaves, reads
-  them from the machine the last one leaves, and runs the function from
-  there. A variable passed by value is located, not read, when it is
+- `argsOrder`, `argsDone`: a call's arguments are evaluated left to
+  right, each from the machine the one before it leaves. `evalArgs_scalar`
+  is derived from them.
+- `callOrder`: a call evaluates its arguments, reads them from the
+  machine the last one leaves, and runs the function from there. A
+  variable passed by value is located, not read, when it is
   evaluated (`prepareVar`). `evalCall_returns` is derived from it.
 
 The reads change nothing (`loadArgs_loads`, `Loads.read`), so the order of
@@ -209,8 +213,8 @@ interpreter reads the copies into `var` parameters first, and no theorem
 states that, because no program of the fragment can tell. The examples in
 `MojoGrimoireTest/Soundness/OperandOrder.lean` derive by proof that `x + e`
 reads `x` from the machine `e` leaves, that `x and e` reads `x` before `e`
-runs, and that a variable passed `read` is located when the arguments are
-evaluated and read afterwards. The outputs in `Arguments.lean`,
+runs, that `f(x, e)` passes the value `x` holds once `e` has run, and
+that in `a + b` the lines `a` prints come before those `b` prints. The outputs in `Arguments.lean`,
 `CallOperands.lean` and `MutArguments.lean` pin the same orders against
 the compiler.
 

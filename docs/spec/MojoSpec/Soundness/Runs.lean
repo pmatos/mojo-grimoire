@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Runs and the machine they leave" =>
 
-:::moduleDocs (fingerprint := "150496373340303443")
+:::moduleDocs (fingerprint := "11298981103979925748")
 :::
 
 A run can be described by the whole machine it leaves: its store and the lines it has printed. The order of two runs then shows in what they print as well as in what they write. Such a description says what a run that succeeds gives and leaves; a run may also stop for lack of fuel or stack, at any step, but it does not `return` and it is never stuck.
@@ -16,8 +16,8 @@ A run can be described by the whole machine it leaves: its store and the lines i
 *Definition: a run described by its machine.* A computation, run from a machine at any stack depth, gives back every level it took and meets the postcondition on its result and the machine it leaves, or runs out of fuel or stack.
 :::
 
-:::readable MojoGrimoire.Soundness.RunsAs.pure MojoGrimoire.Soundness.RunsAs.out MojoGrimoire.Soundness.RunsAs.bind MojoGrimoire.Soundness.RunsAs.weaken MojoGrimoire.Soundness.RunsAs.nested (fingerprint := "9993419421248289575")
-A value given at once meets a postcondition that holds of it and of the machine. Running out of fuel meets every postcondition. Of two computations in sequence, the second runs from the machine the first leaves. A postcondition can forget details. Taking stack levels for a computation keeps what it meets.
+:::readable MojoGrimoire.Soundness.RunsAs.pure MojoGrimoire.Soundness.RunsAs.bind MojoGrimoire.Soundness.RunsAs.weaken MojoGrimoire.Soundness.RunsAs.nested (fingerprint := "5793638781104074260")
+A value given at once meets a postcondition that holds of it and of the machine. Of two computations in sequence, the second runs from the machine the first leaves. A postcondition can forget details. Taking stack levels for a computation keeps what it meets.
 :::
 
 :::readable MojoGrimoire.Soundness.ReadOnly.runs MojoGrimoire.Soundness.ReadOnly.bindRuns (fingerprint := "10483073341235172098")

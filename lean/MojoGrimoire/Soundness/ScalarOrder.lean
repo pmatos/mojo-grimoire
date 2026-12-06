@@ -27,8 +27,8 @@ def Loads (store : Array Value) (o : Operand) : Prop :=
 /-- Reading an operand that loads gives its value and changes nothing. -/
 theorem Loads.read {m : Machine} {o : Operand} (h : Loads m.store o) (prog : Program) (fuel : Nat)
     (env : Env) : ReadOnly (loadOperand prog fuel env o) m (operandValue m.store o) :=
-  let ⟨_, typed, scalar⟩ := h
-  (typed.loadExact scalar prog fuel env).1
+  let ⟨_, typed, _⟩ := h
+  typed.loadExact prog fuel env
 
 /-- An operand that is no place and reads no getter late is evaluated at
 once, the calls in it with their effects, and gives what it evaluates to. -/

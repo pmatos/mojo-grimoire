@@ -33,5 +33,5 @@ An operand that is no place, and is not read late, is evaluated at once, the cal
 :::
 
 :::readable MojoGrimoire.Soundness.callEnd MojoGrimoire.Soundness.callOrder (fingerprint := "14504140919329886313")
-*The order of a call.* Its arguments are evaluated, left to right, from the machine the call starts from. They are read, with no change, from the machine the last one leaves, and the function runs from that machine on the values read, then destroys its result when the call is a statement. Any description of the runs of the arguments and of the function gives one of the whole call.
+*The order of a call.* Its arguments are evaluated, left to right, from the machine the call starts from, in the order of a call's arguments. They are read, with no change, from the machine the last one leaves, and the function runs from that machine on the values read, then destroys its result when the call is a statement. Any description of the runs of the arguments and of the function gives one of the whole call.
 :::

@@ -4,9 +4,9 @@ import MojoGrimoire.Soundness.ScalarOrder
 Consequences of the order theorems of `MojoGrimoire.Soundness.ScalarOrder`,
 derived by proof. In `x + e`, the variable `x` is read from the machine
 that `e` leaves, so a write to `x` in `e` shows in the sum. In `x and e`,
-`x` is read before `e` runs, and `e` runs only when `x` is true. A
-variable passed by value is located when it is evaluated, and the call
-reads its cell once every argument is evaluated. The outputs that pin the
+`x` is read before `e` runs, and `e` runs only when `x` is true. In
+`f(x, e)`, the call passes the value `x` holds once `e` has run. In
+`a + b`, the lines `a` prints come before those `b` prints. The outputs that pin the
 same orders against the reference compiler are in
 `MojoGrimoireTest.Soundness.Arguments`, `MojoGrimoireTest.Soundness.CallOperands`
 and `MojoGrimoireTest.Soundness.MutArguments`.
@@ -56,19 +56,59 @@ example {prog : Program} {env : Env} {x : Name} {l : Nat} {owned : Bool} {ty : T
     simp only [operandValue, slot, Option.getD_some, truthOf, Option.some.injEq] at truth
     exact right.weaken fun _ _ h => .inr ⟨by simpa using truth, h⟩
 
-/-- A variable passed to a `read` parameter is located, not read, when
-the call's arguments are evaluated. -/
-example {prog : Program} {env : Env} {x : Name} {l : Nat} {owned : Bool} {ty : Ty} {isRef : Bool}
-    {n : Nat} {m : Machine} {copyResult : Expr → EvalM Result}
-    (lookup : env.lookup x = some ⟨⟨l, []⟩, owned, ty, isRef⟩) :
-    ReadOnly (prepareArg prog (placeRef prog n env) (evalOperand prog n env) (evalResult prog n env ·)
-      copyResult ⟨.read, "a", .int⟩ (.place (.var x))) m (.load (.loc ⟨l, []⟩)) :=
-  prepareVar lookup rfl
+/-- In `f(x, e)`, with `x` passed to a `read` parameter, the call passes
+the `Int` that `x` holds once `e` has been evaluated: `x` is located,
+not read, then `e` runs, and the call reads `x` from the machine `e`
+leaves. -/
+example {prog : Program} {env : Env} {f x : Name} {fd : FunDecl} {q : Param} {e : Expr}
+    {l : Nat} {owned : Bool} {ty : Ty} {isRef : Bool} {n : Nat} {m : Machine}
+    {Q : Pending → Machine → Prop} {R : Result → Machine → Prop}
+    (struct : findStruct prog f = none) (found : findCallee prog f = some fd)
+    (params : fd.params = [⟨.read, "a", .int⟩, q])
+    (lookup : env.lookup x = some ⟨⟨l, []⟩, owned, ty, isRef⟩)
+    (second : RunsAs (prepareArg prog (placeRef prog (n + 1) env) (evalOperand prog (n + 1) env)
+      (evalResult prog (n + 1) env ·) (evalResult prog n env ·) q e) m Q)
+    (loads : ∀ p s, Q p s → PendingLoads s.store p ∧ ∃ k, s.store[l]? = some (.int k))
+    (call : ∀ p s k, Q p s → s.store[l]? = some (.int k) →
+      RunsAs (callFun prog (n + 3) fd [.value (.int k), pendingValue s.store p]
+        (callEnd prog (n + 3) env false)) s R) :
+    RunsAs (evalCall prog (n + 4) env (.call f [.place (.var x), e]) [] [] [] false) m R := by
+  have first := prepareVar (prog := prog) (n := n + 2) (m := m)
+    (copyResult := fun a => evalResult prog (n + 1) env a) lookup (prm := ⟨.read, "a", .int⟩) rfl
+  apply callOrder (Pargs := fun ps s => ∃ p, ps = [.load (.loc ⟨l, []⟩), p] ∧ Q p s) struct found
+  · rw [params]
+    refine argsOrder first.runs fun p0 s0 ⟨eq, same⟩ => ?_
+    subst eq same
+    exact argsOrder second fun p s h => argsDone ⟨p, rfl, h⟩
+  · rintro _ s ⟨p, rfl, h⟩ r mem
+    obtain ⟨lp, k, slot⟩ := loads p s h
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
+    rcases mem with rfl | rfl
+    · exact ⟨.int, .loc slot (.int k), .inl rfl⟩
+    · exact lp
+  · rintro _ s ⟨p, rfl, h⟩
+    obtain ⟨_, k, slot⟩ := loads p s h
+    simp only [List.map_cons, List.map_nil, pendingValue, operandValue, slot, Option.getD_some]
+    exact call p s k h slot
+  · intro r s h
+    simpa using h
 
-/-- The call reads such an argument from the machine that the last
-argument leaves: it passes the value its cell holds there. -/
-example {s : Machine} {l : Nat} {w : Value} (slot : s.store[l]? = some w) :
-    pendingValue s.store (.load (.loc ⟨l, []⟩)) = .value w := by
-  simp [pendingValue, operandValue, slot]
+/-- In `a + b`, the lines that `a` prints come before those that `b`
+prints. -/
+example {prog : Program} {env : Env} {a b : Expr} {n : Nat} {m : Machine} {la lb : Array String}
+    (left : RunsAs (evalOperand prog n env a) m fun oa s =>
+      s.output = m.output ++ la ∧ ∃ i, oa = .val (.int i))
+    (right : ∀ s, s.output = m.output ++ la → RunsAs (evalOperand prog n env b) s fun ob s' =>
+      s'.output = s.output ++ lb ∧ ∃ j, ob = .val (.int j)) :
+    RunsAs (evalExpr prog (n + 1) env (.binary .add a b)) m fun _ s =>
+      s.output = m.output ++ la ++ lb := by
+  apply binaryOrder (Pb := fun oa ob s => s.output = m.output ++ la ++ lb ∧
+      (∃ i, oa = .val (.int i)) ∧ ∃ j, ob = .val (.int j)) ⟨by simp, by simp⟩ left
+  · rintro oa s ⟨out, ha⟩
+    exact (right s out).weaken fun _ _ ⟨out', hb⟩ => ⟨by rw [out', out], ha, hb⟩
+  · rintro _ _ _ _ _ ⟨_, ⟨i, rfl⟩, ⟨j, rfl⟩⟩
+    exact ⟨⟨.int, .val (ScalarValue.int i).valueOf, .inl rfl⟩, ⟨.int, .val (ScalarValue.int j).valueOf, .inl rfl⟩⟩
+  · rintro _ _ _ s _ ⟨out, ⟨i, rfl⟩, ⟨j, rfl⟩⟩
+    exact RunsAs.pure out
 
 end MojoGrimoireTest.Soundness.OperandOrder

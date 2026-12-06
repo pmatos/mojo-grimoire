@@ -31,10 +31,6 @@ def RunsAs {α : Type} (act : EvalM α) (m : Machine) (post : α → Machine →
 theorem RunsAs.pure {α : Type} {a : α} {m : Machine} {post : α → Machine → Prop} (h : post a m) :
     RunsAs (pure a) m post := fun _ => ⟨rfl, h⟩
 
-/-- Running out of fuel meets every postcondition. -/
-theorem RunsAs.out {α : Type} (m : Machine) (post : α → Machine → Prop) :
-    RunsAs (fail .outOfFuel) m post := fun _ => True.intro
-
 /-- The second computation runs from the machine the first leaves. -/
 theorem RunsAs.bind {α β : Type} {x : EvalM α} {f : α → EvalM β} {m : Machine}
     {q : α → Machine → Prop} {post : β → Machine → Prop} (first : RunsAs x m q)
