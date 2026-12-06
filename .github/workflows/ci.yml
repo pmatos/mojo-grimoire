@@ -70,6 +70,8 @@ jobs:
       - if: ${{ !cancelled() }}
         run: uvx pre-commit@4.6.2 run conformance-test --all-files --verbose --show-diff-on-failure
       - if: ${{ !cancelled() }}
+        run: uvx pre-commit@4.6.2 run pinned-statements-test --all-files --verbose --show-diff-on-failure
+      - if: ${{ !cancelled() }}
         run: uvx pre-commit@4.6.2 run explorer-test --all-files --verbose --show-diff-on-failure
       - if: ${{ !cancelled() }}
         run: uvx pre-commit@4.6.2 run check-added-large-files --all-files --verbose --show-diff-on-failure
@@ -120,6 +122,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # Two commits deep: HEAD^1 is the base that the pinned-statement
+          # check judges by, the merge's base on a pull request and the
+          # previous commit on main.
+          fetch-depth: 2
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
       # Both elan steps hold its pins: a bump edits both
       # (docs/decisions/process-ci.md#installer-downloads).
@@ -172,6 +178,10 @@ jobs:
         run: uvx pre-commit@4.6.2 run lean-build --all-files --verbose --show-diff-on-failure
       - if: ${{ !cancelled() }}
         run: uvx pre-commit@4.6.2 run conformance --all-files --verbose --show-diff-on-failure
+      - if: ${{ !cancelled() }}
+        env:
+          PINNED_BASE: HEAD^1
+        run: uvx pre-commit@4.6.2 run pinned-statements --all-files --verbose --show-diff-on-failure
       - if: ${{ !cancelled() }}
         run: uvx pre-commit@4.6.2 run spec --all-files --verbose --show-diff-on-failure
       # Saved once per key, by the first run that built Verso, when every
