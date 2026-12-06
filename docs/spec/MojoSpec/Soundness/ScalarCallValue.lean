@@ -25,7 +25,7 @@ When every function is safe to call with less fuel, calling a function with scal
 :::
 
 :::readable MojoGrimoire.Soundness.evalCall_returns (fingerprint := "1757531193453911481")
-When every function is safe to call with less fuel and the store agrees with the frame of the variables, a call to a function with scalar parameters, whose arguments run at their parameters' types, first evaluates its arguments, as the order of a call has it, which overwrite the store for the caller's variables as any expression does; the call itself then changes only the cells of the variables it passes `mut`, as above. Together, the call overwrites the store for the caller's variables. Kept, its result is a value of the function's result type; discarded, it is destroyed, and the call yields `None`.
+When every function is safe to call with less fuel and the store agrees with the frame of the variables, a call to a function with scalar parameters, whose arguments run at their parameters' types, first evaluates its arguments, as the order of a call has it; the arguments overwrite the store for the caller's variables as any expression does; the call itself then changes only the cells of the variables it passes `mut`, as above. Together, the call overwrites the store for the caller's variables. Kept, its result is a value of the function's result type; discarded, it is destroyed, and the call yields `None`.
 :::
 
 :::readable MojoGrimoire.Soundness.evalResult_call MojoGrimoire.Soundness.ScalarEvaluation.ofCall MojoGrimoire.Soundness.ScalarEvaluation.call (fingerprint := "8766457333218298223")

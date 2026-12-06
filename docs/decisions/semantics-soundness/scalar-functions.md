@@ -234,9 +234,10 @@ store that the right one leaves (`OperandAt.overwrite`,
 `ScalarFrame.overwrite`). A short-circuit operator runs its right operand
 only when the left one does not decide the result, and `print` evaluates
 every argument before it writes any. `binaryOrder`, `logicOrder` and
-`callOrder` state the order (see above); the outputs in
-`MojoGrimoireTest/Soundness/CallOperands.lean` pin it against the
-compiler. A call's result
+`callOrder` state the order of operators and calls (see above). The
+order of `print`'s arguments is followed by the proofs but stated by no
+theorem. The outputs in `MojoGrimoireTest/Soundness/CallOperands.lean`
+pin both against the compiler. A call's result
 has the callee's declared result type (`evalResult_call`), and the
 frame of the caller survives every call.
 
