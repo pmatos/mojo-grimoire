@@ -1,0 +1,127 @@
+import MojoGrimoire.Check.ElaborationDeinitEntry
+import MojoGrimoire.Check.ElaborationPassBody
+import MojoGrimoire.Check.ElaborationDecl
+
+/-!
+A destructor whose body is any number of `pass` statements keeps its whole
+verdict after elaboration, in the type and flow phases, folded or not. Its
+elaboration drops every direct field of `self` that needs a drop before
+the body, and `self` may still end by the destructor's fieldwise rule.
+-/
+
+namespace MojoGrimoire.Check.ReceiverPreservation
+
+open MojoGrimoire.Core MojoGrimoire.Elab SlotPreservation ElaborationFrame EntryPreservation
+open FunctionExitPreservation PassBodyPreservation
+
+/-- The exit of a body whose only binding is a `self` destroyed field by
+field succeeds and changes nothing. -/
+theorem fieldwise_exit (p : Program) (s : State) (w : VarState) (ds : List Name) (fw : Fieldwise w ds)
+    (only : s.vars = [w]) : (checkExit p).run s = .ok ((), s) := by
+  have ends := fieldwise_end p w ds fw
+  have isMut : (Access.dying == Access.mutable) = false := rfl
+  have con : (Access.dying == Access.constructing) = false := rfl
+  unfold checkExit flowCheck flowCheckAt
+  simp only [StateT.run_bind, StateT.run_get, pure_bind]
+  split
+  next _ =>
+    simp only [StateT.run_bind, StateT.run_get, pure_bind, only]
+    simp [isMut, con, ends, fw.dying]
+    rfl
+  next _ => rfl
+
+/-- A body whose checked block reaches its end live, records nothing and
+exits cleanly has the verdict of its signature, origin and result alone. -/
+theorem exit_verdict (p : Program) (fd : FunDecl) (mode : Bool) (ph : Phase) (stage : Stage) (folds : Bool)
+    (owner : Option (Option Name))
+    (normal : checkSignature p fd = .ok () → ∃ t, (checkBlock p fd fd.body).run (initial fd mode ph stage folds) = .ok ((), t) ∧
+      t.live = true ∧ t.events = [] ∧ (checkExit p).run t = .ok ((), t)) :
+    checkBody p mode ph stage fd folds owner = (do
+      checkSignature p fd
+      checkOrigin p fd (Thunk.mk fun _ => owner.any (fun o => resolvesBefore p (o, fd.name)))
+      pure (if fd.result == .noneType then none else some (.missingReturn fd.name), [])) := by
+  cases h : checkSignature p fd with
+  | error err => simp only [checkBody, h, Bind.bind, Except.bind]
+  | ok tok =>
+    obtain ⟨after, checked, alive, events, ex⟩ := normal h
+    dsimp only [initial] at checked
+    simp only [checkBody, h, StateT.run_bind, StateT.run_get, pure_bind, checked]
+    have bindOK {α β : Type} (a : α) (next : α → Except CheckError β) : (Except.ok a >>= next) = next a := rfl
+    simp only [bindOK, alive, Bool.not_true, Bool.false_eq_true, ite_false]
+    cases res : fd.result == Ty.noneType <;>
+      simp only [bne, res, Bool.not_true, Bool.not_false, Bool.false_eq_true, ite_true, ite_false, StateT.run_pure,
+        StateT.run_bind, ex, bindOK, pure_bind, events]
+
+/-- The elaboration of a destructor whose body is `n` passes: the preamble
+that drops every field of `self` that needs a drop, then the passes. -/
+theorem elabDeinit_passes (p : Program) (sd : StructDecl) (n : Nat) :
+    elabDeinit p sd (passes n) =
+      drops (union ((droppedFields sd).map selfField) []) (diff ((droppedFields sd).map selfField) []) ++ passes n := by
+  simp only [elabDeinit, temp_passes, elabBody, declared_passes, List.reverse_nil, live_passes, deinit_params]
+  rfl
+
+theorem deinit_start (s : Name) (mode : Bool) (ph : Phase) (stage : Stage) (folds : Bool) (body : List Stmt) :
+    (initial (deinitDecl s body) mode ph stage folds).vars = [dyingSelf (.struct s)] := rfl
+
+theorem source_normal (p : Program) (s : Name) (n : Nat) (mode : Bool) (ph : Phase) (stage : Stage) (folds : Bool) :
+    ∃ t, (checkBlock p (deinitDecl s (passes n)) (deinitDecl s (passes n)).body).run
+        (initial (deinitDecl s (passes n)) mode ph stage folds) = .ok ((), t) ∧
+      t.live = true ∧ t.events = [] ∧ (checkExit p).run t = .ok ((), t) := by
+  let st := initial (deinitDecl s (passes n)) mode ph stage folds
+  refine ⟨if n = 0 then st else {st with changes := []}, run_passes p _ n st, ?_, ?_, ?_⟩
+  all_goals split
+  · rfl
+  · rfl
+  · rfl
+  · rfl
+  · exact fieldwise_exit p _ _ [] (fieldwise_start _) rfl
+  · exact fieldwise_exit p _ _ [] (fieldwise_start _) rfl
+
+theorem lowered_normal (p env : Program) (sd : StructDecl) (found : findStruct env sd.name = some sd)
+    (distinct : (sd.fields.map (·.1)).Nodup) (n : Nat) (mode : Bool) (ph : Phase) (stage : Stage) (folds : Bool)
+    (phase : ph ≠ .inst) :
+    ∃ t, (checkBlock env (deinitDecl sd.name (elabDeinit p sd (passes n)))
+        (deinitDecl sd.name (elabDeinit p sd (passes n))).body).run
+        (initial (deinitDecl sd.name (elabDeinit p sd (passes n))) mode ph stage folds) = .ok ((), t) ∧
+      t.live = true ∧ t.events = [] ∧ (checkExit env).run t = .ok ((), t) := by
+  let fd := deinitDecl sd.name (elabDeinit p sd (passes n))
+  let st := initial fd mode ph stage folds
+  obtain ⟨w, ch, ds, entry, fw⟩ := deinit_entry env fd sd found distinct st phase (deinit_start _ _ _ _ _ _) [] []
+  let mid := {st with vars := [w], changes := ch}
+  refine ⟨if n = 0 then mid else {mid with changes := []}, ?_, ?_, ?_, ?_⟩
+  · change (checkBlock env fd (elabDeinit p sd (passes n))).run st = _
+    rw [elabDeinit_passes, checkBlock_append, StateT.run_bind, entry]
+    exact run_passes env fd n mid
+  all_goals split
+  · rfl
+  · rfl
+  · rfl
+  · rfl
+  · exact fieldwise_exit env _ w ds fw rfl
+  · exact fieldwise_exit env _ w ds fw rfl
+
+/-- A destructor of `n` passes has the same verdict after elaboration, in
+the type and flow phases, folded or not, when its struct is the one its
+name finds and its fields have distinct names. -/
+theorem deinit_pass_eq (p : Program) (sd : StructDecl) (found : findStruct p sd.name = some sd)
+    (distinct : (sd.fields.map (·.1)).Nodup) (n : Nat) (mode : Bool) (ph : Phase) (stage : Stage) (folds : Bool)
+    (owner : Option (Option Name)) (phase : ph ≠ .inst) :
+    checkBody (elabProgram p) mode ph stage (deinitDecl sd.name (elabDeinit p sd (passes n))) folds owner =
+      checkBody p mode ph stage (deinitDecl sd.name (passes n)) folds owner := by
+  have lowered : findStruct (elabProgram p) sd.name = some (elabStruct p sd) := by
+    rw [DeclPreservation.findStruct_eq, found]; rfl
+  have fields : (elabStruct p sd).fields = sd.fields := rfl
+  have named : (elabStruct p sd).name = sd.name := rfl
+  have run := lowered_normal p (elabProgram p) (elabStruct p sd) lowered (by rw [fields]; exact distinct) n mode ph
+    stage folds phase
+  rw [named] at run
+  have same : elabDeinit p (elabStruct p sd) (passes n) = elabDeinit p sd (passes n) := by
+    simp only [elabDeinit_passes, droppedFields, fields]
+  rw [same] at run
+  rw [exit_verdict _ _ _ _ _ _ _ (fun _ => run), exit_verdict _ _ _ _ _ _ _ (fun _ => source_normal p sd.name n mode ph stage folds)]
+  have names : (elabProgram p).structs.map StructDecl.name = p.structs.map StructDecl.name := by
+    simp [elabProgram, elabStruct]
+  simp only [checkSignature, checkOrigin, deinitDecl, validTy_names _ _ names]
+  rfl
+
+end MojoGrimoire.Check.ReceiverPreservation
