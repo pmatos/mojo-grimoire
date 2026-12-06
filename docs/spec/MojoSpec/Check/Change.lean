@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Changes and late re-checks: readable blocks" =>
 
-:::moduleDocs (fingerprint := "17337664846145846742")
+:::moduleDocs (fingerprint := "10865560439016905785")
 :::
 
 The changes that validation records, and the operands it checks again
@@ -69,7 +69,7 @@ change nothing. The references that such a subscript invalidates are kept
 apart from the others, as `State.interior` says.
 :::
 
-:::readable MojoGrimoire.Check.requireUnchanged MojoGrimoire.Check.recheckLocs MojoGrimoire.Check.lateLocs MojoGrimoire.Check.lateLocsList MojoGrimoire.Check.locsOf MojoGrimoire.Check.nestedLocs MojoGrimoire.Check.literalLocs MojoGrimoire.Check.recheckPlaces MojoGrimoire.Check.recheckLiterals MojoGrimoire.Check.recheckArgs MojoGrimoire.Check.firstElemLocs (fingerprint := "4703977534835295008")
+:::readable MojoGrimoire.Check.requireUnchanged MojoGrimoire.Check.recheckLocs MojoGrimoire.Check.lateLocs MojoGrimoire.Check.lateLocsList MojoGrimoire.Check.locsOf MojoGrimoire.Check.nestedLocs MojoGrimoire.Check.literalLocs MojoGrimoire.Check.recheckPlaces MojoGrimoire.Check.recheckLiterals MojoGrimoire.Check.recheckArgs MojoGrimoire.Check.firstElemLocs (fingerprint := "3010087518141001755")
 *Rule: places read late.* Mojo reads a place operand only once every
 operand of its operation is evaluated, and a place passed by reference is
 used during the call. So once the operands are checked, every operand that
@@ -94,7 +94,9 @@ once every operand is evaluated, so what its elements read is read late
 too: `print([xs[0]], xs.pop())` is rejected, and so is a literal
 argument of a call. A place that a later operand transfers, $`q\,\hat{}`,
 is given up only once the literal is built, so `print([b[0]], b^)` runs,
-while a call that takes $`q\,\hat{}` runs first. A literal among the
+while a call that takes $`q\,\hat{}` runs first. So is a place moved into
+a hidden cell as an origin argument of a call that returns a reference:
+`len(pick([b[0]], b^))` runs too. A literal among the
 elements of a literal is built in its turn, before the elements after it
 are evaluated, so it reads late only what a literal $`[e]_{\mathsf{Int}}`,
 the $`\mathsf{Int}` $`e`, reads; that it reads the rest after the

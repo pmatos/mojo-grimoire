@@ -66,7 +66,10 @@ accept and keep the shape, the arguments borrow safely, and the rerun of
 an `Int`-element check is excused in the elaborated state. Discharging
 them by induction over expressions and statements remains in #38, with
 the reachable flow analogue, which needs initialization and lifetime
-facts. The rerun's excuse splits by phase. An instantiation-phase excuse,
+facts. The induction follows the two passes of elaboration: the first
+adds hidden cells, related by `TypeCleanup.Erased`, and the second only
+wraps operations in releases, at the positions that `TypeCleanup.Wraps`
+gives ([hidden-cells.md](hidden-cells.md)). The rerun's excuse splits by phase. An instantiation-phase excuse,
 a constant index out of range, depends on declared types and constants.
 A flow-phase excuse depends on ownership records that elaboration
 changes, so it is a hypothesis tied to the source's flow tier, not a
