@@ -1,5 +1,4 @@
 import MojoGrimoire.Soundness.ScalarFrame
-import MojoGrimoire.Soundness.LoadFirst
 import MojoGrimoire.Soundness.Runs
 
 /-!

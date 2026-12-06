@@ -7,10 +7,10 @@ open MojoSpecSite
 
 #doc (Manual) "The order of evaluation" =>
 
-:::moduleDocs (fingerprint := "11212587077140786539")
+:::moduleDocs (fingerprint := "10703145270562557890")
 :::
 
-The order in which operands and arguments are evaluated and read, stated over the machines that the runs of an operation's parts leave: the store and the lines printed. A variable as an operand is located, not read, and an operand that is no place and is not a subscript read late is evaluated at once, the calls in it with their effects; with no structs, no operand is read late. An arithmetic or comparison operator evaluates its left operand, then its right one from the machine the left one leaves, and reads both from the machine the right one leaves, so a write to a variable by a call in the right operand shows in the value of the left one. `and` and `or` read their left operand as soon as it is evaluated, before the right one runs; the right one runs only when the left one does not decide. A call evaluates its arguments left to right, each from the machine the one before it leaves, reads them from the machine the last one leaves, and runs its function from there. Each read changes nothing, so the order of the reads among themselves does not show.
+The order in which operands and arguments are evaluated and read, stated over the machines that the runs of an operation's parts leave: the store and the lines printed. A variable as an operand is located, not read, and an operand that is no place and is not a subscript read late is evaluated at once, the calls in it with their effects; with no structs, no operand is read late. An arithmetic or comparison operator evaluates its left operand, then its right one from the machine the left one leaves, and reads both from the machine the right one leaves, so a write to a variable by a call in the right operand shows in the value of the left one. `and` and `or` read their left operand as soon as it is evaluated, before the right one runs; the right one runs only when the left one does not decide. A call evaluates its arguments left to right, each from the machine the one before it leaves, reads them from the machine the last one leaves, and runs its function from there. `print` evaluates its arguments in the same way, reads them all from the machine the last one leaves, and writes its line there, after every line its arguments wrote. Each read changes nothing, so the order of the reads among themselves does not show.
 
 :::readable MojoGrimoire.Soundness.Loads MojoGrimoire.Soundness.Loads.read (fingerprint := "9717811462685046116")
 *Definition: an operand that loads.* It is a scalar value, or the root of a cell that holds a scalar. Reading it gives its value and changes nothing.
@@ -34,4 +34,12 @@ An operand that is no place, and is not read late, is evaluated at once, the cal
 
 :::readable MojoGrimoire.Soundness.callEnd MojoGrimoire.Soundness.callOrder (fingerprint := "14504140919329886313")
 *The order of a call.* Its arguments are evaluated, left to right, from the machine the call starts from, in the order of a call's arguments. They are read, with no change, from the machine the last one leaves, and the function runs from that machine on the values read, then destroys its result when the call is a statement. Any description of the runs of the arguments and of the function gives one of the whole call.
+:::
+
+:::readable MojoGrimoire.Soundness.printPart MojoGrimoire.Soundness.printPart_operand MojoGrimoire.Soundness.PartLoads MojoGrimoire.Soundness.partText (fingerprint := "12044639634539319326")
+*Definition: an argument of `print`, evaluated.* A string literal is kept as it is; any other argument is evaluated into an operand, not read. An evaluated argument loads when it is a string literal or an operand of some type, and its text is the literal, or the text of the value the operand reads.
+:::
+
+:::readable MojoGrimoire.Soundness.partsOrder MojoGrimoire.Soundness.partsDone MojoGrimoire.Soundness.printOrder (fingerprint := "17487767323399276423")
+*The order of `print`.* Its first argument is evaluated, without being read, from the machine the statement starts from, and the others, left to right, from the machine the one before leaves. Every evaluated argument is then read, with no change, from the machine the last one leaves, and the line of their texts, separated by spaces, is written there, after every line the arguments wrote. Any description of the runs of the arguments gives one of the whole statement, which keeps the variables in scope.
 :::

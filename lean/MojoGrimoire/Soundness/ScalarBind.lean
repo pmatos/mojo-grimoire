@@ -26,17 +26,9 @@ theorem argLocs_map (store : Array Value) :
     rcases p with (_ | _ | _) | _ | _ | _ | _ <;> simp [argLocs, placeLocs, pendingValue, argLocs_map store ps]
 
 /-- A list without repeats keeps none under a map that is injective on it. -/
-theorem nodup_map_on {α β : Type} {f : α → β} : ∀ {l : List α},
-    (∀ x ∈ l, ∀ y ∈ l, f x = f y → x = y) → l.Nodup → (l.map f).Nodup
-  | [], _, _ => .nil
-  | a :: l, inj, d => by
-    rw [List.map_cons, List.nodup_cons]
-    refine ⟨fun mem => ?_, nodup_map_on (fun x hx y hy => inj x (.tail _ hx) y (.tail _ hy))
-      (List.nodup_cons.mp d).2⟩
-    obtain ⟨b, hb, eq⟩ := List.mem_map.mp mem
-    have same := inj b (.tail _ hb) a (.head _) eq
-    subst same
-    exact (List.nodup_cons.mp d).1 hb
+theorem nodup_map_on {α β : Type} {f : α → β} {l : List α}
+    (inj : ∀ x ∈ l, ∀ y ∈ l, f x = f y → x = y) (d : l.Nodup) : (l.map f).Nodup :=
+  List.pairwise_map.mpr (d.imp_of_mem fun ha hb ne same => ne (inj _ ha _ hb same))
 
 /-- A variable passed to a `mut` parameter is one of the arguments. -/
 theorem mem_mutNames {x : Name} : ∀ {args : List Expr} {params : List Param},
