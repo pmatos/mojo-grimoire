@@ -238,7 +238,7 @@ theorem prepareArg_scalar {prog : Program} {vars : List VarState} {env : Env} {p
       simp only [conv, varBinding] at read
       refine read.executes.weaken fun _ _ ⟨eq, same⟩ => ?_
       subst eq same
-      refine ⟨⟨conv, rfl, ⟨_, lookup_mem lookup, rfl⟩, w, slot, hty ▸ cell.full (init trivial)⟩,
+      refine ⟨⟨conv, rfl, ⟨_, lookup_mem lookup, rfl⟩, w, slot, hty ▸ (cell.full (init trivial)).toScalar scalar⟩,
         Overwrites.refl _ _, ?_⟩
       simp [placeLocs, mutNames, conv, cell']
 

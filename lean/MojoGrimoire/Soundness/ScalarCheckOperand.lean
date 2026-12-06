@@ -145,11 +145,11 @@ theorem scalarBoolRhsMisfit {b : Expr} (hb : scalarExpr b = true) (prog : Progra
     (a : Expr) : boolRhsMisfit prog op a b = pure none := by
   cases b <;> first | rfl | cases hb
 
-theorem scalarReturnsRef {prog : Program} (fragment : ScalarFunctions prog) {e : Expr}
+theorem scalarReturnsRef {prog : Program} (fragment : ListFunctions prog) {e : Expr}
     (h : scalarExpr e = true) : returnsRef prog e = pure false := by
   cases e <;> first | rfl | (solve | cases h) | simp only [returnsRef, fragment.refFree]
 
-theorem scalarCopiedValue {prog : Program} (fragment : ScalarFunctions prog) {e : Expr}
+theorem scalarCopiedValue {prog : Program} (fragment : ListFunctions prog) {e : Expr}
     (h : scalarExpr e = true) : ∃ copy : Bool, copiedValue prog e = pure copy := by
   cases e <;> first | exact ⟨_, rfl⟩ | (solve | cases h) | skip
   rename_i f args

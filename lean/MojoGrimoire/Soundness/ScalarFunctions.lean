@@ -6,12 +6,14 @@ import MojoGrimoire.Soundness.ScalarEntry
 import MojoGrimoire.Soundness.Source
 
 /-!
-Soundness for programs of scalar functions. Each accepted program runs
-its `main`, found among any number of scalar functions, which take `Int`
-and `Bool` parameters by `read`, `var` or `mut`, on the actual elaborator and
-interpreter at every fuel and available stack depth. A body may call any
-of the functions, itself included, with scalar arguments, whatever their
-names, and the standard library's `len` of an `Int`. The body of
+Soundness for programs of functions with list locals, and so for
+programs of scalar functions. Each accepted program runs its `main`,
+found among any number of functions, which take `Int` and `Bool`
+parameters by `read`, `var` or `mut` and may declare `List[Int]` and
+`List[Bool]` locals, on the actual elaborator and interpreter at every
+fuel and available stack depth. A body may call any of the functions,
+itself included, with scalar arguments, whatever their names, and the
+standard library's `len` of an `Int` or of a list local. The body of
 every function, run from variables that bind its parameters to cells of
 their own, the caller's for a `mut` parameter, is safe at some fuel when every function is safe at less
 fuel, and induction on fuel makes every function safe at every fuel. The
@@ -49,17 +51,18 @@ theorem funStart_names (fd : FunDecl) (phase : Phase) :
   intro prm _
   cases h : prm.conv <;> simp [paramState, h]
 
-/-- A function with scalar parameters of distinct ordinary names starts
-with scalar variables. -/
-theorem funStart_scalarVars {fd : FunDecl} (phase : Phase)
+/-- A function with scalar parameters of distinct ordinary names, none
+named like one of its list variables `L`, starts with scalar variables. -/
+theorem funStart_scalarVars {L : List Name} {fd : FunDecl} (phase : Phase)
     (params : ∀ prm ∈ fd.params, scalarParam prm = true)
+    (out : ∀ prm ∈ fd.params, prm.name ∉ L)
     (ordinary : ∀ prm ∈ fd.params, isTempName prm.name = false)
-    (distinct : (fd.params.map Param.name).Nodup) : ScalarVars (funStart fd phase).vars := by
+    (distinct : (fd.params.map Param.name).Nodup) : ScalarVars L (funStart fd phase).vars := by
   refine ⟨fun v mem => ?_, fun v mem => ?_, ?_⟩
   · obtain ⟨prm, hp, rfl⟩ := List.mem_map.mp mem
     have hp := List.mem_reverse.mp hp
-    obtain ⟨-, ty, access, -⟩ := paramState_scalar (params prm hp)
-    exact ⟨access, ty ▸ (scalarParam_parts (params prm hp)).2⟩
+    obtain ⟨name, ty, access, -⟩ := paramState_scalar (params prm hp)
+    exact ⟨access, .inl ⟨name ▸ out prm hp, ty ▸ (scalarParam_parts (params prm hp)).2⟩⟩
   · obtain ⟨prm, hp, rfl⟩ := List.mem_map.mp mem
     have hp := List.mem_reverse.mp hp
     rw [(paramState_scalar (params prm hp)).1]
@@ -99,8 +102,9 @@ theorem ParamCells.frame {fd : FunDecl} {store : Array Value} {env : Env} (phase
     obtain ⟨name, loc, w, binding, slot, typed⟩ := cells.cells prm b hb
     obtain ⟨vname, vty, access, owned, uninit, held⟩ := paramState_scalar (params prm hp)
     have found := lookup_of_mem envDistinct (List.of_mem_zip hb).2
-    refine ⟨loc, w, ?_, slot, ⟨access, vty ▸ (scalarParam_parts (params prm hp)).2, .inr (vty ▸ typed),
-      fun _ => vty ▸ typed, fun h => by simp [held, initialized] at h, fun _ => vty ▸ typed⟩⟩
+    refine ⟨loc, w, ?_, slot, ⟨access, .inl (vty ▸ (scalarParam_parts (params prm hp)).2),
+      .inr (.scalar (vty ▸ typed)), fun _ => .scalar (vty ▸ typed), fun h => by simp [held, initialized] at h,
+      fun _ => vty ▸ typed⟩⟩
     rw [vname, ← name, found, binding]
     simp [varBinding, vty, owned]
   · obtain ⟨q, hq⟩ := exists_zip_of_mem cells.length mem
@@ -108,29 +112,33 @@ theorem ParamCells.frame {fd : FunDecl} {store : Array Value} {env : Env} (phase
     rw [binding]
     exact (getElem?_eq_some_iff.mp slot).choose
 
-/-- The body of every function of an accepted program of scalar functions,
+/-- The body of every function of an accepted program of the fragment,
 run from variables that bind its parameters to cells of their own, is
 safe at a fuel when every function is safe with less fuel. It gives back a
 value of the function's result type and changes no cell but those of its
 parameters and the ones it allocates. A body that reaches its end returns
 nothing, which the missing-return rule allows only in a function
 returning `None`. -/
-theorem scalarBodyRuns (p : SourceProgram) (fragment : ScalarFunctions p.core)
+theorem listBodyRuns (p : SourceProgram) (fragment : ListFunctions p.core)
     (accepted : checkProgram p.core = .ok ()) {fd : FunDecl} (mem : fd ∈ p.core.funs)
     (fuel : Nat) (m : Machine) (env : Env) (cells : ParamCells fd.params m.store env)
     (calls : SafeCalls p.core fuel) :
     Executes (runBody p.core fuel fd.origin.isSome env fd.body) m
       (fun r store => Returns fd.result r ∧ Confined env env m.store store ∧ Borrowed env store) := by
-  obtain ⟨params, origin, body⟩ := scalarFun_parts (fragment.2 fd mem)
+  obtain ⟨params, out, origin, body⟩ := listFun_parts (fragment.2.1 fd mem)
+  have lenFree : listNamesBlock fd.body = [] ∨ findCallee p.core "len" = none := by
+    by_cases none : listNamesBlock fd.body = []
+    · exact .inl none
+    · exact .inr (fragment.2.2 ⟨fd, mem, none⟩)
   have distinct := accepted_params_distinct accepted mem
   have ordinary := sourceParams_of_fun p mem
   obtain ⟨after, flow⟩ := accepted_fun_block accepted mem
   obtain ⟨typeAfter, typeFlow, noMissing⟩ := accepted_fun_ends accepted mem
   have source := sourceBlock_of_fun p mem
-  have checked := checkedBlockRun fd.body fragment origin params (s := funStart fd .flow)
-    ⟨.inl rfl, rfl⟩ (funStart_scalarVars .flow params ordinary distinct) body source flow
-  have typeChecked := checkedBlockRun fd.body fragment origin params (s := funStart fd .type)
-    ⟨.inr rfl, rfl⟩ (funStart_scalarVars .type params ordinary distinct) body source typeFlow
+  have checked := checkedBlockRun fd.body fragment lenFree origin params (s := funStart fd .flow)
+    ⟨.inl rfl, rfl⟩ (funStart_scalarVars .flow params out ordinary distinct) body source flow
+  have typeChecked := checkedBlockRun fd.body fragment lenFree origin params (s := funStart fd .type)
+    ⟨.inr rfl, rfl⟩ (funStart_scalarVars .type params out ordinary distinct) body source typeFlow
   have noneResult : after.live = true → fd.result = .noneType := fun live => by
     rw [checked.live] at live
     exact noMissing (typeChecked.live.trans live)
@@ -151,32 +159,37 @@ theorem scalarBodyRuns (p : SourceProgram) (fragment : ScalarFunctions p.core)
   · exact ⟨⟨.none, rfl, .inl ⟨rfl, none⟩⟩, confined, borrowed⟩
   · exact ⟨returns, confined.scope, borrowed⟩
 
-/-- Every function of an accepted program of scalar functions is safe to
+/-- Every function of an accepted program of the fragment is safe to
 call at every fuel. -/
-theorem scalarSafeCalls (p : SourceProgram) (fragment : ScalarFunctions p.core)
+theorem listSafeCalls (p : SourceProgram) (fragment : ListFunctions p.core)
     (accepted : checkProgram p.core = .ok ()) (fuel : Nat) : SafeCalls p.core fuel := by
   induction fuel with
   | zero => intro _ _ n lt; omega
   | succ k ih =>
     intro fd mem n lt m env cells
-    exact scalarBodyRuns p fragment accepted mem n m env cells (ih.mono (Nat.lt_succ_iff.mp lt))
+    exact listBodyRuns p fragment accepted mem n m env cells (ih.mono (Nat.lt_succ_iff.mp lt))
 
-/-- Every program of scalar functions is sound for every interpreter fuel
-and stack depth. -/
-theorem runScalarFunctions (p : SourceProgram) (fragment : ScalarFunctions p.core)
+/-- Every program of the fragment is sound for every interpreter fuel and
+stack depth. -/
+theorem runListFunctions (p : SourceProgram) (fragment : ListFunctions p.core)
     (accepted : checkProgram p.core = .ok ()) (fuel depth : Nat) :
     Allowed (runMain (elaborateSource p).core fuel depth) := by
   change Allowed (runMain (elabProgram p.core) fuel depth)
-  rw [elabProgram_scalar_source p fragment]
+  rw [elabProgram_list_source p fragment]
   obtain ⟨fd, found, mem⟩ := accepted_main accepted
   exact runMain_of_body found (accepted_main_params accepted found) (returned := fun _ _ => True)
-    (fun n m _ => (scalarBodyRuns p fragment accepted mem n m []
+    (fun n m _ => (listBodyRuns p fragment accepted mem n m []
       (accepted_main_params accepted found ▸ ParamCells.nil _)
-      (scalarSafeCalls p fragment accepted n)).weaken fun _ _ _ => True.intro) fuel depth
+      (listSafeCalls p fragment accepted n)).weaken fun _ _ _ => True.intro) fuel depth
+
+/-- The fragment of functions with list locals is an instance of the
+whole-language source soundness statement. -/
+theorem soundListFunctions : SoundOnSource ListFunctions :=
+  fun p fragment accepted fuel => runListFunctions p fragment accepted fuel _
 
 /-- The fragment of scalar functions is an instance of the whole-language
 source soundness statement. -/
 theorem soundScalarFunctions : SoundOnSource ScalarFunctions :=
-  fun p fragment accepted fuel => runScalarFunctions p fragment accepted fuel _
+  fun p fragment accepted fuel => runListFunctions p fragment.lists accepted fuel _
 
 end MojoGrimoire.Soundness

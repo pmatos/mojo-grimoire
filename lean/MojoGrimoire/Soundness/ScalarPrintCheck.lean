@@ -41,7 +41,7 @@ theorem mapMarks {α : Type} (xs : List α) (f : α → CheckM Nat) (s : Check.S
     exact CheckReads.pure _ fun b mem => (List.mem_cons.mp mem).elim (fun eq => eq ▸ qa) (qs b)
 
 /-- The places remembered by scalar print arguments, with their marks. -/
-theorem printLocs {prog : Program} (fragment : ScalarFunctions prog) (args : List Expr) (ks : List Nat)
+theorem printLocs {prog : Program} (fragment : ListFunctions prog) (args : List Expr) (ks : List Nat)
     (scalar : ∀ e ∈ args, scalarExpr e = true) :
     ((args.zip ks).mapM (fun (e,j) => do pure (← lateLocs prog e, j)) : CheckM _) =
       pure ((args.zip ks).map fun (e, j) => (scalarPlaces e, j)) := by
@@ -55,7 +55,7 @@ theorem printLocs {prog : Program} (fragment : ScalarFunctions prog) (args : Lis
         ih ks (fun b mem => scalar b (.tail _ mem)), pure_bind, List.map_cons]
 
 /-- Rechecking a whole list of scalar places, at any marks, preserves the state. -/
-theorem printRecheck {prog : Program} {s : Check.State} (fragment : ScalarFunctions prog)
+theorem printRecheck {prog : Program} {s : Check.State} (fragment : ListFunctions prog)
     (args : List Expr) (ks : List Nat) (scalar : ∀ e ∈ args, scalarExpr e = true)
     (locals : ∀ v ∈ s.vars, ScalarAccess v.access)
     (value : ∀ e ∈ args, CheckReads (checkExprAs prog true e) s (ScalarTypedAs prog (Strict s) s.vars e)) :
@@ -93,10 +93,10 @@ open ScalarStmtCheck
 /-- Success of the full print checker yields one derivation per argument,
 even in the presence of prechecks and postchecks for diagnostic order. -/
 theorem checkedScalarPrint {prog : Program} {sig : FunDecl} {s : Check.State} {args : List Expr}
-    (mode : ScalarMode s) (fragment : ScalarFunctions prog)
+    {L : List Name} (mode : ScalarMode s) (fragment : ListFunctions prog)
     (ordinary : s.vars.any (isTempName ·.name) = false)
-    (locals : ∀ v ∈ s.vars, ScalarAccess v.access ∧ (v.ty = .int ∨ v.ty = .bool))
-    (scalar : ∀ e ∈ args, scalarExpr e = true) :
+    (locals : LocalVars L s.vars) (lenFree : L = [] ∨ findCallee prog "len" = none)
+    (scalar : ∀ e ∈ args, scalarExpr e = true) (avoid : ∀ e ∈ args, avoids L e = true) :
     CheckReads (checkSimple prog sig (.print args)) s
       (fun _ => ∀ e ∈ args, ∃ t, ScalarTypedAs prog (Strict s) s.vars e t ∧ (t = .int ∨ t = .bool)) := by
   unfold checkSimple
@@ -108,14 +108,15 @@ theorem checkedScalarPrint {prog : Program} {sig : FunDecl} {s : Check.State} {a
     ∃ t, ScalarTypedAs prog (Strict s) s.vars e.val t ∧ (t = .int ∨ t = .bool)
   have each (e : {e // e ∈ args}) (_ : e ∈ args.attach) :
       CheckReads (action e) s (fun _ => q e) := by
-    apply CheckReads.bind (checkedScalarPrintArg mode fragment ordinary locals (scalar e.val e.property))
+    apply CheckReads.bind (checkedScalarPrintArg mode fragment ordinary locals lenFree
+      (scalar e.val e.property) (avoid e.val e.property))
     intro _ typed
     exact (markReads s).weaken (fun _ _ => typed)
   have preparation := mapMarks args.attach action s q each
   apply CheckReads.bind (CheckReads.typedFirst _ preparation)
   intro marks typed
   apply CheckReads.bind (printRecheck fragment args marks scalar (fun v mem => (locals v mem).1)
-    fun e mem => checkedScalarExpr mode fragment ordinary locals (scalar e mem) true)
+    fun e mem => checkedScalarExpr mode fragment ordinary locals lenFree (scalar e mem) (avoid e mem) true)
   intro _ _
   rw [printLiterals prog args _ scalar]
   have noCleanup := ScalarCheck.scalarGettersCleanup prog

@@ -1,8 +1,8 @@
-import MojoGrimoire.Soundness.Statement
+import MojoGrimoire.Soundness.ListFragment
 
 /-!
-The functions that a call may run in a program of scalar functions. Such
-a program declares no struct, so a call runs one of its functions, or,
+The functions that a call may run in a program of the fragment of list
+locals. Such a program declares no struct, so a call runs one of its functions, or,
 for a call of `len` when none has that name, the standard library's
 `len`. A function takes `Int` and `Bool` parameters by `read`, `var` or `mut` and returns a value
 of its result type, never a reference.
@@ -74,24 +74,24 @@ theorem lateGetter_nil {prog : Program} (noStructs : prog.structs = []) (f : Nam
   · simp [findStruct_nil noStructs]
   · rfl
 
-/-- In a program of scalar functions, a call runs one of its functions,
+/-- In a program of the fragment, a call runs one of its functions,
 with scalar parameters and no origin. -/
-theorem ScalarFunctions.callee {prog : Program} (fragment : ScalarFunctions prog) {f : Name}
+theorem ListFunctions.callee {prog : Program} (fragment : ListFunctions prog) {f : Name}
     {fd : FunDecl} (found : findCallee prog f = some fd) : ScalarCallee prog f fd := by
   have mem := findCallee_mem fragment.1 found
-  obtain ⟨params, origin, _⟩ := scalarFun_parts (fragment.2 fd mem)
+  obtain ⟨params, -, origin, _⟩ := listFun_parts (fragment.2.1 fd mem)
   exact ⟨fragment.1, found, mem, params, origin⟩
 
-/-- In a program of scalar functions, a call's signature is that of the
+/-- In a program of the fragment, a call's signature is that of the
 function it runs, which returns no reference. -/
-theorem ScalarFunctions.signature {prog : Program} (fragment : ScalarFunctions prog) {f : Name}
+theorem ListFunctions.signature {prog : Program} (fragment : ListFunctions prog) {f : Name}
     {sig : Signature} (ok : callSig prog f = .ok sig) :
     ∃ fd, ScalarCallee prog f fd ∧ sig = funSig fd false := by
   obtain ⟨fd, found, rfl⟩ := callSig_ok fragment.1 ok
   exact ⟨fd, fragment.callee found, rfl⟩
 
-/-- In a program of scalar functions, a call returns no reference. -/
-theorem ScalarFunctions.refFree {prog : Program} (fragment : ScalarFunctions prog) (f : Name) :
+/-- In a program of the fragment, a call returns no reference. -/
+theorem ListFunctions.refFree {prog : Program} (fragment : ListFunctions prog) (f : Name) :
     (callSig prog f).toOption.any (·.origin.isSome) = false := by
   cases ok : callSig prog f with
   | error => rfl
@@ -99,12 +99,12 @@ theorem ScalarFunctions.refFree {prog : Program} (fragment : ScalarFunctions pro
     obtain ⟨_, callee, rfl⟩ := fragment.signature ok
     simp [Except.toOption, funSig, callee.origin]
 
-/-- In a program of scalar functions, a function's result is `None`, an
+/-- In a program of the fragment, a function's result is `None`, an
 `Int` or a `Bool`. -/
-theorem ScalarFunctions.result {prog : Program} (fragment : ScalarFunctions prog) {fd : FunDecl}
+theorem ListFunctions.result {prog : Program} (fragment : ListFunctions prog) {fd : FunDecl}
     (mem : fd ∈ prog.funs) : fd.result = .noneType ∨ fd.result = .int ∨ fd.result = .bool := by
-  have h := fragment.2 fd mem
-  simp only [scalarFun, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq] at h
+  have h := fragment.2.1 fd mem
+  simp only [listFun, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq] at h
   rcases h.1.1.2 with (h | h) | h <;> simp [h]
 
 /-- A scalar parameter is passed by value unless it is `mut`. -/
