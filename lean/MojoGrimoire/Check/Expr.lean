@@ -156,12 +156,11 @@ that holds a string or a call of the standard library's `range`
 (`holdsStrOrRange`) fits none: it
 is typed only in its other parts, and has no type here, `unknown`. So has a
 literal in it. A place is typed by `typePlace`, in the phase the caller
-types in (`inTypePhase`). A call, also one with releases (`callForm`), is
-typed by reference, which leaves out only the copy of the value it returns
+types in (`inTypePhase`). A call is typed by reference, which leaves out only the copy of the value it returns
 a reference to (`refResult`): the compiler reports that copy after the
 misfit, and the copies inside the call before (#363). The releases that
-elaboration puts around an operand come after it, so it is typed without
-them (#38). -/
+elaboration puts around an operand are no part of its type, so it is
+typed without them (#38). -/
 def typeArg (prog : Program) (e : Expr) : CheckM Ty :=
   match e with
   | .withDrops a .. => typeArg prog a

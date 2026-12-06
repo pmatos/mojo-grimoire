@@ -162,6 +162,17 @@ Peeling in `typeArg` rather than matching one level of wrapper also
 covers the second wrapper around the right operand of `and` and `or`
 (`typeArg_inner`).
 
+Every consumer of these typings is a probe whose state is restored or
+whose failure is already decided, but for two. `typedSimdLeft` (the
+type tier of a binary operation) keeps the state after typing its left
+operand, so the skipped releases of a wrapped left literal's elements
+stay skipped there, which brings the state closer to the source's.
+`checkSetter` leaves a literal with no type expected untyped, and the
+review of this step found that it did not see one under releases: with
+`typeArg` peeling, its typing of such a value would now fail against a
+getter's type. It now looks through the wrapper too, so it skips the
+value exactly where the source does (`#guard`s in the same file).
+
 With that, `typeArg_step`, `typeArgs_step`, `ownArgs_step` and
 `checkArgs_step` are proved (`Check/ElaborationDropArgs`). For
 `checkArg`, the place arm is proved given the rerun premise below
@@ -190,9 +201,11 @@ convention (`tracks_passPlace`, `Check/ElaborationDropPass`).
   That cannot follow from an all-`Legal` start, so the `expr` field is
   false for a call wrapper whose `pre` holds the target. Only the
   outermost wrapper sees a target (`checkArg`, `.temp`, the unary and
-  binary operands all pass `none`), so the call step proves the field
-  for no target, and the statement layer peels the outer wrapper with
-  `wrapped_call`, `pre_call`/`pre_method`, `Schedule` and `Borrows`.
+  binary operands all pass `none`; a directly nested chain of wrappers
+  passes it on), so the call step narrows the field to no target, and
+  the statement layer peels the outer wrapper with `wrapped_call`,
+  `pre_call`/`pre_method`, `Schedule` and `Borrows`. The field still
+  quantifies over every target until that step restates it.
 - **`checkArg`'s literal arm against a wrapped literal.** A wrapped list
   literal argument takes the value arm (`passExprArg`). Both arms check
   the literal, with fits that differ only in how a misfit is reported,

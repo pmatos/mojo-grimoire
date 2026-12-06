@@ -1,4 +1,5 @@
-import MojoGrimoire.Check.Expr
+import MojoGrimoire.Check.Subscript
+import MojoGrimoire.Parse.Subset
 
 /-!
 The typing of an operand that elaboration has wrapped in releases (#38).
@@ -9,12 +10,14 @@ call of `range` (`holdsStrOrRange`) now look through those releases, so
 they give what they give for the source operand. Before, a wrapped literal
 with no type was typed in full, an `Array` instead of no type, a wrapped
 typed literal's elements were checked against its type, and a wrapped
-`range` call was typed as a call of an unknown function.
+`range` call was typed as a call of an unknown function. The check of an
+assignment through a struct's setter leaves untyped a literal with no type
+expected, also under releases (`checkSetter`).
 -/
 
 namespace MojoGrimoireTest.Check.TypeArgDrops
 
-open MojoGrimoire.Core MojoGrimoire.Check
+open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
 private def pDecl : StructDecl := ⟨"P", [("x", .int)], .none, true, none, none, [], [], false⟩
 
@@ -49,5 +52,23 @@ private def rangeCall : Expr := .call "range" [.place (.var "k")]
 #guard same (result (ownArgs prog [typed])) (.ok ())
 #guard holdsStrOrRange prog (drops rangeCall)
 #guard same (result (typeArg prog (drops (.binary .add rangeCall (.int 1))))) (.ok .unknown)
+
+/-- A struct whose getter gives an `Int` and whose setter takes a list. -/
+private def boxProg : Program :=
+  match parseSubset ("struct Box(Copyable):\n    var v: Int\n\n    def __init__(out self):\n" ++
+      "        self.v = 0\n\n    def __getitem__(self, i: Int) -> Int:\n        return self.v\n\n" ++
+      "    def __setitem__(mut self, i: Int, x: List[Int]):\n        self.v = len(x)\n\n" ++
+      "def main():\n    pass\n") with
+  | .ok p => p
+  | .error _ => prog
+
+private def boxStart : State := { start with vars := binding "b" (.struct "Box") :: start.vars }
+
+private def setter (v : Expr) : Expr := .call (methodCallee "Box" "__setitem__") [.place (.var "b"), .int 0, v]
+
+private def setterResult (v : Expr) : Except CheckError Unit := ((checkSetter boxProg (setter v)).run boxStart).map (·.1)
+
+#guard same (setterResult untyped) (.ok ())
+#guard same (setterResult (drops untyped)) (setterResult untyped)
 
 end MojoGrimoireTest.Check.TypeArgDrops
