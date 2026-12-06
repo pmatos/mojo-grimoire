@@ -12,10 +12,10 @@ open CheckReads ScalarCheck
 theorem checkedScalarCond {prog : Program} {s : Check.State} {e : Expr}
     (mode : ScalarMode s) (fragment : ScalarFunctions prog) (noTemps : s.vars.any (isTempName ·.name) = false)
     (locals : ∀ v ∈ s.vars, ScalarAccess v.access ∧ (v.ty = .int ∨ v.ty = .bool))
-    (scalar : scalarExpr e = true) :
+    (free : callsFree prog e = true) (scalar : scalarExpr e = true) :
     CheckReads (checkCond prog e) s (fun _ => ScalarTypedAs prog (Strict s) s.vars e .bool) := by
   unfold checkCond
-  apply CheckReads.bind (checkedScalarExpr mode fragment noTemps locals scalar false)
+  apply CheckReads.bind (checkedScalarExpr mode fragment noTemps locals free scalar false)
   intro t typed
   have required : CheckReads (expect .bool t) s (fun _ => ScalarTypedAs prog (Strict s) s.vars e .bool) :=
     (expectSame .call .bool _).weaken (fun _ same => same ▸ typed)
@@ -28,10 +28,10 @@ theorem checkedScalarCond {prog : Program} {s : Check.State} {e : Expr}
 theorem checkedScalarPrintArg {prog : Program} {s : Check.State} {e : Expr}
     (mode : ScalarMode s) (fragment : ScalarFunctions prog) (noTemps : s.vars.any (isTempName ·.name) = false)
     (locals : ∀ v ∈ s.vars, ScalarAccess v.access ∧ (v.ty = .int ∨ v.ty = .bool))
-    (scalar : scalarExpr e = true) :
+    (free : callsFree prog e = true) (scalar : scalarExpr e = true) :
     CheckReads (checkPrintArg prog e) s
       (fun _ => ∃ t, ScalarTypedAs prog (Strict s) s.vars e t ∧ (t = .int ∨ t = .bool)) := by
-  have check := checkedScalarExpr mode fragment noTemps locals scalar true
+  have check := checkedScalarExpr mode fragment noTemps locals free scalar true
   have printResult {act : CheckM Ty} (read : CheckReads act s (ScalarTypedAs prog (Strict s) s.vars e)) :
       CheckReads (do let t ← act; unless printable t do throw (CheckError.notPrintable t)) s
         (fun _ => ∃ t, ScalarTypedAs prog (Strict s) s.vars e t ∧ (t = .int ∨ t = .bool)) := by
@@ -45,7 +45,7 @@ theorem checkedScalarPrintArg {prog : Program} {s : Check.State} {e : Expr}
   cases e using scalarExpr_induct with
   | case1 | case2 | case4 | case5 | case6 =>
     rw [checkPrintArg] <;> try (solve | simp)
-    rw [scalarExprModes fragment.1 scalar]
+    rw [scalarExprModes free scalar]
     exact printResult check
   | case3 x =>
     rw [checkPrintArg, indicesOf_var, pure_bind] <;> try (solve | simp)
@@ -58,10 +58,10 @@ declared target type. -/
 theorem checkedScalarInitValue {prog : Program} {s : Check.State} {e : Expr} (target : Ty)
     (mode : ScalarMode s) (fragment : ScalarFunctions prog) (noTemps : s.vars.any (isTempName ·.name) = false)
     (locals : ∀ v ∈ s.vars, ScalarAccess v.access ∧ (v.ty = .int ∨ v.ty = .bool))
-    (scalar : scalarExpr e = true) :
+    (free : callsFree prog e = true) (scalar : scalarExpr e = true) :
     CheckReads (checkInitValue prog target e (checkExpr prog e)) s
       (fun _ => ScalarTypedAs prog (Strict s) s.vars e target) := by
-  have check := checkedScalarExpr mode fragment noTemps locals scalar false
+  have check := checkedScalarExpr mode fragment noTemps locals free scalar false
   have ordinary : CheckReads (misfitFirst e .call target fun r =>
       if r then checkExprAs prog true e else checkExpr prog e) s (fun _ => ScalarTypedAs prog (Strict s) s.vars e target) := by
     exact CheckReads.copyLast (resultCopyRetry .call target _ _ check)

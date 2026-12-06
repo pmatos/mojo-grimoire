@@ -149,11 +149,52 @@ def scalarFun (fd : FunDecl) : Bool :=
   fd.params.all scalarParam && (fd.result == .noneType || fd.result == .int || fd.result == .bool) &&
     fd.origin.isNone && scalarBlock fd.body
 
-/-- A program with no structs whose functions are all scalar functions,
-under any names and in any number. Acceptance requires one of them to be
-`main`, and a body may call any of them, itself included. -/
+/-- Whether a call of `f` runs no code of a struct of the program: no
+struct has the name `f`, and no struct has the name `S` when `f` is the
+callee `S.m` of a method (`calleeMethod`). -/
+def structFree (prog : Program) (f : Name) : Bool :=
+  (findStruct prog f).isNone && (calleeMethod f).all fun (s, _, _) => (findStruct prog s).isNone
+
+mutual
+/-- Whether every call in the expression `e` runs no code of a struct of
+the program (`structFree`). -/
+def callsFree (prog : Program) : Expr → Bool
+  | .call f args => structFree prog f && callsFreeArgs prog args
+  | .unary _ a => callsFree prog a
+  | .binary _ a b => callsFree prog a && callsFree prog b
+  | _ => true
+
+/-- Whether every call in the expressions `es` runs no code of a struct. -/
+def callsFreeArgs (prog : Program) : List Expr → Bool
+  | [] => true
+  | a :: rest => callsFree prog a && callsFreeArgs prog rest
+end
+
+mutual
+/-- Whether every call in the expressions of the statement `s` runs no
+code of a struct of the program. -/
+def stmtFree (prog : Program) : Stmt → Bool
+  | .expr e | .ret (some e) | .assign _ e => callsFree prog e
+  | .decl _ _ init => init.all (callsFree prog)
+  | .print args => args.all (callsFree prog)
+  | .ifElse c yes no => callsFree prog c && blockFree prog yes && blockFree prog no
+  | .whileLoop c body => callsFree prog c && blockFree prog body
+  | _ => true
+
+/-- Whether every call in the block `b` runs no code of a struct. -/
+def blockFree (prog : Program) : List Stmt → Bool
+  | [] => true
+  | s :: rest => stmtFree prog s && blockFree prog rest
+end
+
+/-- A program of scalar functions, under any names and in any number,
+beside structs that declare no destructor and that elaboration leaves as
+they are. Acceptance requires one of the functions to be `main`, and a body
+may call any of them, itself included. No call runs code of a struct
+(`blockFree`), so no struct value is ever made. -/
 def ScalarFunctions (prog : Program) : Prop :=
-  prog.structs = [] ∧ ∀ fd ∈ prog.funs, scalarFun fd = true
+  (∀ sd ∈ prog.structs, declaresDestructor sd = false ∧ elabStruct prog sd = sd) ∧
+    ∀ fd ∈ prog.funs, scalarFun fd = true ∧ blockFree prog fd.body = true
 
 /-- A scalar parameter is passed `read`, `var` or `mut`, and has the type
 `Int` or `Bool`. -/
@@ -168,13 +209,54 @@ theorem scalarFun_parts {fd : FunDecl} (h : scalarFun fd = true) :
   simp only [scalarFun, Bool.and_eq_true, List.all_eq_true, Option.isNone_iff_eq_none] at h
   exact ⟨h.1.1.1, h.1.2, h.2⟩
 
+/-- With no structs, every call runs no code of a struct. -/
+theorem structFree_nil {prog : Program} (noStructs : prog.structs = []) (f : Name) :
+    structFree prog f = true := by
+  simp [structFree, findStruct, noStructs]
+
+mutual
+/-- With no structs, every call of an expression runs no code of a struct. -/
+theorem callsFree_nil {prog : Program} (noStructs : prog.structs = []) : (e : Expr) →
+    callsFree prog e = true
+  | .call f args => by simp [callsFree, structFree_nil noStructs, callsFreeArgs_nil noStructs args]
+  | .unary _ a => by simp [callsFree, callsFree_nil noStructs a]
+  | .binary _ a b => by simp [callsFree, callsFree_nil noStructs a, callsFree_nil noStructs b]
+  | .int _ | .bool _ | .str _ | .place _ | .transfer _ | .copy _ | .method .. | .list .. | .listInit ..
+  | .withDrops .. | .temp .. => by simp [callsFree]
+
+/-- With no structs, every call of the expressions `es` runs no code of a struct. -/
+theorem callsFreeArgs_nil {prog : Program} (noStructs : prog.structs = []) : (es : List Expr) →
+    callsFreeArgs prog es = true
+  | [] => rfl
+  | a :: rest => by simp [callsFreeArgs, callsFree_nil noStructs a, callsFreeArgs_nil noStructs rest]
+end
+
+mutual
+/-- With no structs, every call of a statement runs no code of a struct. -/
+theorem stmtFree_nil {prog : Program} (noStructs : prog.structs = []) : (s : Stmt) →
+    stmtFree prog s = true
+  | .expr e | .ret (some e) | .assign _ e => by simp [stmtFree, callsFree_nil noStructs e]
+  | .decl _ _ init => by cases init <;> simp [stmtFree, callsFree_nil noStructs]
+  | .print args => by simp [stmtFree, callsFree_nil noStructs]
+  | .ifElse c yes no => by
+    simp [stmtFree, callsFree_nil noStructs c, blockFree_nil noStructs yes, blockFree_nil noStructs no]
+  | .whileLoop c body => by simp [stmtFree, callsFree_nil noStructs c, blockFree_nil noStructs body]
+  | .pass | .ret none | .refDecl .. | .discard _ | .drop _ | .dropIfPresent _ => by simp [stmtFree]
+
+/-- With no structs, every call of a block runs no code of a struct. -/
+theorem blockFree_nil {prog : Program} (noStructs : prog.structs = []) : (b : List Stmt) →
+    blockFree prog b = true
+  | [] => rfl
+  | s :: rest => by simp [blockFree, stmtFree_nil noStructs s, blockFree_nil noStructs rest]
+end
+
 /-- A single scalar main is one program of scalar functions. -/
 theorem ScalarMain.functions {prog : Program} (h : ScalarMain prog) : ScalarFunctions prog := by
   obtain ⟨structs, body, funs, scalar⟩ := h
-  refine ⟨structs, fun fd mem => ?_⟩
+  refine ⟨fun sd mem => by simp [structs] at mem, fun fd mem => ?_⟩
   rw [funs, List.mem_singleton] at mem
   subst fd
-  simp [scalarFun, scalar]
+  exact ⟨by simp [scalarFun, scalar], blockFree_nil structs _⟩
 
 /-- The empty main satisfies the soundness statement at every fuel.
 This base case runs the actual elaborated function, including cleanup. -/

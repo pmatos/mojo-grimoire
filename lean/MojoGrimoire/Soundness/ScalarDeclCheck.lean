@@ -41,7 +41,8 @@ theorem checkedScalarDecl {prog : Program} {sig : FunDecl} {s s' : Check.State}
     (mode : ScalarMode s) (fragment : ScalarFunctions prog)
     (noTemps : s.vars.any (isTempName ·.name) = false)
     (locals : ∀ v ∈ s.vars, ScalarAccess v.access ∧ (v.ty = .int ∨ v.ty = .bool))
-    (scalar : t = .int ∨ t = .bool) (expr : ∀ e, init = some e → scalarExpr e = true)
+    (scalar : t = .int ∨ t = .bool) (free : ∀ e, init = some e → callsFree prog e = true)
+    (expr : ∀ e, init = some e → scalarExpr e = true)
     (ok : (checkSimple prog sig (.decl x t init)).run s = .ok ((), s')) :
     (∀ v ∈ s.vars, v.name ≠ x) ∧ (∀ e, init = some e → ScalarTypedAs prog (Strict s) s.vars e t) ∧
     s' = {s with vars := scalarLocal x t init.isSome :: s.vars, changes := s'.changes} := by
@@ -71,7 +72,7 @@ theorem checkedScalarDecl {prog : Program} {sig : FunDecl} {s s' : Check.State}
       cases rest
       rfl
     | some e =>
-      obtain ⟨state, typed⟩ := checkedScalarInitValue t mode fragment noTemps locals (expr e rfl)
+      obtain ⟨state, typed⟩ := checkedScalarInitValue t mode fragment noTemps locals (free e rfl) (expr e rfl)
         s.changes u mid input
       refine ⟨?_, ?_⟩
       · rintro e' ⟨⟩

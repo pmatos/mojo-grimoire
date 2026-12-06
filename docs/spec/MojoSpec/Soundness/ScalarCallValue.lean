@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Evaluating a call" =>
 
-:::moduleDocs (fingerprint := "10527278518509969344")
+:::moduleDocs (fingerprint := "10416336441735270827")
 :::
 
 A call of a function with scalar parameters evaluates its arguments, left to right, reads them, from the store the last one leaves, into values or, for `mut` parameters, the cells of the variables passed, binds each parameter to its cell, runs the body of its function from those variables with less fuel, and gives back what the body returns. As a statement it destroys that value; inside an expression it is the value of the call. The cells of `read` and `var` parameters lie past every cell of the caller, and those of `mut` parameters are the cells of distinct variables of the caller, so either way, when every function is safe to call with less fuel, the call, once its arguments are evaluated, changes the caller's cells only in those of the variables passed `mut`, each from a scalar of the parameter's type to another. Its arguments may contain calls of their own, which change the cells of the variables they pass `mut`.
@@ -28,6 +28,6 @@ When every function is safe to call with less fuel, calling a function with scal
 When every function is safe to call with less fuel and the store agrees with the frame of the variables, a call to a function with scalar parameters, whose arguments run at their parameters' types, first evaluates its arguments, as the order of a call has it; the arguments overwrite the store for the caller's variables as any expression does; the call itself then changes only the cells of the variables it passes `mut`, as above. Together, the call overwrites the store for the caller's variables. Kept, its result is a value of the function's result type; discarded, it is destroyed, and the call yields `None`.
 :::
 
-:::readable MojoGrimoire.Soundness.evalResult_call MojoGrimoire.Soundness.ScalarEvaluation.ofCall MojoGrimoire.Soundness.ScalarEvaluation.call (fingerprint := "8766457333218298223")
-Under the same conditions, the result of such a call is a value of the function's result type, and the call overwrites the store for the caller's variables. A call whose result, at every fuel, is a value of a type and overwrites the store for the variables has its value, its operand and its result each of that type; so does a call of a function with scalar parameters, at the function's result type.
+:::readable MojoGrimoire.Soundness.evalResult_call MojoGrimoire.Soundness.ScalarEvaluation.ofCall MojoGrimoire.Soundness.ScalarEvaluation.call (fingerprint := "13771433798399116664")
+Under the same conditions, the result of such a call is a value of the function's result type, and the call overwrites the store for the caller's variables. A call that runs no code of a struct and whose result, at every fuel, is a value of a type and overwrites the store for the variables has its value, its operand and its result each of that type; so does a call of a function with scalar parameters, at the function's result type.
 :::
