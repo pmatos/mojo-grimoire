@@ -108,7 +108,7 @@ before the Lean changes (ADR-2026-12-05-0915). It pins:
   `stripProgram_elaborateSource` and `checkElaborated_of_fixed`;
 - the statement: `Allowed`, `SoundOn`, `SoundOnSource`, `SourceSoundness`;
 - the fragments: `ScalarMain`, `ScalarFunctions`, `scalarFun`,
-  `scalarBlock`, `scalarStmt`, `scalarExpr`;
+  `scalarParam`, `scalarBlock`, `scalarStmt`, `scalarExpr`, `scalarArgs`;
 - the source domain of `Core/Source.lean`: `SourceProgram`,
   `Program.IsSource`, `Stmt.IsSource` and the `sourceSyntax` functions;
 - `Outcome`, `RunError` and `maxDepth`, the default depth: a depth of zero

@@ -143,28 +143,40 @@
       "source": "theorem MojoGrimoire.Soundness.run_of_accepted :\n  ∀ (prog : MojoGrimoire.Core.Program),\n  MojoGrimoire.Check.checkProgram prog = Except.ok () →\n    ∀ (fuel depth : Nat),\n      MojoGrimoire.Interp.run prog fuel depth =\n        MojoGrimoire.Interp.runMain (MojoGrimoire.Elab.elabProgram prog) fuel depth"
     }
   ],
+  "MojoGrimoire.Soundness.scalarArgs": [
+    {
+      "fingerprint": "4677986279310416259",
+      "source": "/-- A list of expressions of the scalar fragment: the arguments of a call. -/\ndef scalarArgs : List Expr → Bool\n  | [] => true\n  | a :: rest => scalarExpr a && scalarArgs rest"
+    }
+  ],
   "MojoGrimoire.Soundness.scalarBlock": [
     {
-      "fingerprint": "13161196636452252148",
+      "fingerprint": "3349521864672292772",
       "source": "/-- A block of statements in the scalar fragment. -/\ndef scalarBlock : List Stmt → Bool\n  | [] => true\n  | s :: rest => scalarStmt s && scalarBlock rest"
     }
   ],
   "MojoGrimoire.Soundness.scalarExpr": [
     {
-      "fingerprint": "10780693023157237386",
-      "source": "/-- The expressions over integer and Boolean literals, simple variables and\ncalls with no arguments in the scalar fragment. The checker determines\noperand types. -/\ndef scalarExpr : Expr → Bool\n  | .int _ | .bool _ | .place (.var _) | .call _ [] => true\n  | .unary _ a => scalarExpr a\n  | .binary _ a b => scalarExpr a && scalarExpr b\n  | _ => false"
+      "fingerprint": "6894805557888094025",
+      "source": "/-- The expressions over integer and Boolean literals, simple variables and\ncalls whose arguments are themselves such expressions, in the scalar\nfragment. A call may run a function of the program, whatever its name,\nor the standard library's `len`. The checker determines operand types. -/\ndef scalarExpr : Expr → Bool\n  | .int _ | .bool _ | .place (.var _) => true\n  | .call _ args => scalarArgs args\n  | .unary _ a => scalarExpr a\n  | .binary _ a b => scalarExpr a && scalarExpr b\n  | _ => false"
     }
   ],
   "MojoGrimoire.Soundness.scalarFun": [
     {
-      "fingerprint": "7235673044203578238",
-      "source": "/-- A parameterless function returning `None`, an `Int` or a `Bool`, with\nno origin, built only from the scalar grammar. -/\ndef scalarFun (fd : FunDecl) : Bool :=\n  fd.params.isEmpty && (fd.result == .noneType || fd.result == .int || fd.result == .bool) &&\n    fd.origin.isNone && scalarBlock fd.body"
+      "fingerprint": "8109178681510314736",
+      "source": "/-- A function with scalar parameters, returning `None`, an `Int` or a\n`Bool`, with no origin, built only from the scalar grammar. -/\ndef scalarFun (fd : FunDecl) : Bool :=\n  fd.params.all scalarParam && (fd.result == .noneType || fd.result == .int || fd.result == .bool) &&\n    fd.origin.isNone && scalarBlock fd.body"
+    }
+  ],
+  "MojoGrimoire.Soundness.scalarParam": [
+    {
+      "fingerprint": "15852975780871387482",
+      "source": "/-- A parameter of the scalar fragment: an `Int` or a `Bool`, passed\n`read`, `var` or `mut`. -/\ndef scalarParam (prm : Param) : Bool :=\n  (prm.conv == .read || prm.conv == .owned || prm.conv == .mutable) && (prm.ty == .int || prm.ty == .bool)"
     }
   ],
   "MojoGrimoire.Soundness.scalarStmt": [
     {
-      "fingerprint": "14686425559582055107",
-      "source": "/-- The statements in the scalar fragment. Declarations may start empty,\nblocks have lexical scope, and loops can take arbitrarily many steps. A\nstatement may call a function with no arguments, recursively too, and may\nreturn, with or without a value. -/\ndef scalarStmt : Stmt → Bool\n  | .pass => true\n  | .expr (.call _ []) => true\n  | .ret none => true\n  | .ret (some e) => scalarExpr e\n  | .decl _ t init => (t == .int || t == .bool) && init.all scalarExpr\n  | .assign (.var _) e => scalarExpr e\n  | .print args => args.all scalarExpr\n  | .ifElse c yes no => scalarExpr c && scalarBlock yes && scalarBlock no\n  | .whileLoop c body => scalarExpr c && scalarBlock body\n  | _ => false"
+      "fingerprint": "952552379011801593",
+      "source": "/-- The statements in the scalar fragment. Declarations may start empty,\nblocks have lexical scope, and loops can take arbitrarily many steps. A\nstatement may call a function, recursively too, with scalar arguments,\nand may return, with or without a value. -/\ndef scalarStmt : Stmt → Bool\n  | .pass => true\n  | .expr (.call f args) => scalarExpr (.call f args)\n  | .ret none => true\n  | .ret (some e) => scalarExpr e\n  | .decl _ t init => (t == .int || t == .bool) && init.all scalarExpr\n  | .assign (.var _) e => scalarExpr e\n  | .print args => args.all scalarExpr\n  | .ifElse c yes no => scalarExpr c && scalarBlock yes && scalarBlock no\n  | .whileLoop c body => scalarExpr c && scalarBlock body\n  | _ => false"
     }
   ],
   "MojoGrimoire.Soundness.soundEmptyMain": [
