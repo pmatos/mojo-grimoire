@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs (fingerprint := "18063666373612974761")
 :::
 
-In a program of scalar functions, validating a statement that calls a function with scalar arguments validates the call as an expression, which reads the state of validation and changes nothing. Success types the call.
+In a program of scalar functions, validating a statement that calls a function with scalar arguments validates the call as an expression, which reads the state of validation and changes nothing but the changes it records. Success types the call.
 
 :::readable MojoGrimoire.Soundness.tempOrigin_call MojoGrimoire.Soundness.checkSetterReads (fingerprint := "10738805891231407552")
 A call to a function of a program of scalar functions, whatever its arguments, points into no temporary value. Validating a call statement as the setter of a subscript, which an assignment to a subscript is made into, puts back the state it started from.

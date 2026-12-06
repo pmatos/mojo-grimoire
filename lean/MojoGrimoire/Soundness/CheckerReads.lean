@@ -137,7 +137,7 @@ theorem copyLast {α : Type} {x : CheckM α} {s} {P} (h : CheckReads x s P) :
     CheckReads (Check.copyLast x) s P :=
   catchAll h fun err => (copyLastRetry x err s).weaken fun _ f => f.elim
 
-/-- A loop whose body only reads leaves the state unchanged. -/
+/-- A loop whose body only reads changes nothing but the changes recorded. -/
 theorem forIn_unit {α : Type} {s : Check.State} (xs : List α)
     (f : α → PUnit → CheckM (ForInStep PUnit))
     (h : ∀ x ∈ xs, CheckReads (f x PUnit.unit) s (fun _ => True)) :

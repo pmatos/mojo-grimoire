@@ -2,8 +2,9 @@ import MojoGrimoire.Soundness.ScalarDeclCheck
 
 /-!
 The checker prepares print arguments, remembers their change marks and
-rechecks their delayed loads. In the scalar fragment all the arguments
-preserve the checker state, so every mark denotes the same position.
+rechecks their delayed loads. In the scalar fragment an argument changes
+the checker state only in the changes it records, which invalidate no
+whole variable, so the recheck succeeds whatever the marks are.
 -/
 
 namespace MojoGrimoire.Soundness
@@ -13,7 +14,7 @@ open ScalarCheck
 namespace ScalarStmtCheck
 
 /-- A check that rejects a local hiding a builtin can fail on its earlier
-diagnostic. Success leaves the original state unchanged. -/
+diagnostic. Success changes nothing but the changes recorded. -/
 theorem rejectCalledVar_reads (prog : Program) (s : Check.State) (f : Name) (typing : CheckM Unit) :
     CheckReads (rejectCalledVar prog f typing) s (fun _ => True) := by
   unfold rejectCalledVar findVar

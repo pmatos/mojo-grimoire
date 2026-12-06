@@ -104,7 +104,7 @@ arguments, when every function is safe to call with less fuel, changes,
 of the cells of the store it starts from, only those it passes by
 reference, which are cells of the variables `passed`: each goes from a
 scalar of its parameter's type to another, and every other cell keeps its
-contents. The call adds new cells and gives back a value of the
+contents. The store only grows, and the call gives back a value of the
 function's result type, provided `fin` keeps the store. -/
 theorem callFun_mut {prog : Program} {fd : FunDecl} {env passed : Env} {as : List Arg}
     {fin : Result → List Arg → EvalM Unit} (s : Machine) (j : Nat) (mem : fd ∈ prog.funs)

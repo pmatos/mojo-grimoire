@@ -77,7 +77,7 @@ caller's variable passed to it (`bindParams_scalar`). The body and its
 exit cleanup (`destroyOwnedScalar` at the end of the body,
 `destroyOwnedBindings` on a `return`; both destroy the owned locals and
 `var` parameters and skip the `read` and `mut` ones, whose cells keep a
-scalar) therefore change, of the caller's cells, exactly those of the
+scalar) therefore change, of the caller's cells, only those of the
 variables passed `mut` (`mutBindings`), each from a scalar of the
 parameter's type to another (`Confined.overwrites_bound`,
 `callFun_mut`). That is the relation `Overwrites env old new`: the
@@ -120,11 +120,11 @@ checker's state but the changes it records, in the flow and type phases,
 wherever it appears and however its value is used (`checkedCallOperand`).
 `CheckReads` states this of every check of an expression: from the frame,
 whatever changes are recorded so far, a successful check changes nothing
-but the list of recorded changes, about which it says nothing. Each argument is checked as an operand
-of its parameter's type (`scalarArgument`, `scalarArguments`); the
+but the list of recorded changes, about which it says nothing. Each
+argument is checked as an operand of its parameter's type (`scalarArgument`, `scalarArguments`); the
 argument of a `mut` parameter must be a variable (`notPlaceMut`), and the
-tests pin that a `read` parameter or a literal passed `mut` is rejected. The locations passed are exactly
-the variables passed `mut` (`scalarLocationArgs`), and the exclusivity
+tests pin that a `read` parameter or a literal passed `mut` is rejected.
+The locations passed are exactly the variables passed `mut` (`scalarLocationArgs`), and the exclusivity
 check succeeds only when they are pairwise distinct (`exclusiveMut`):
 an accepted call passes distinct variables to its `mut` parameters,
 which `ScalarTypedAs.call` records (`exclusive`) and the run uses to give
