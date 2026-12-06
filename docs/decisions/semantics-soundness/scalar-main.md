@@ -15,11 +15,9 @@ main case of the statement. In a frame that agrees with the checker, the
 evaluator reads a live initialized scalar variable at its checked type or
 exhausts its fuel or depth budget. A branch join can mark a variable as
 possibly uninitialized even when the branch actually taken assigned it.
-Such a scalar holds either its typed value or a blank. A field of a
-partly built struct retains storage of its declared type. An alias holds
-no storage of its own, so its empty held-parts list says nothing about
-whether its target is initialized. Each owned local has a separate root
-cell in the store, so a scalar assignment updates its own cell.
+Such a scalar holds either its typed value or a blank. Each owned local
+has a separate root cell in the store, so a scalar assignment updates its
+own cell.
 In a source frame containing only owned scalar locals, a successful flow check
 of a scalar expression gives a typing derivation at its returned type
 and preserves the entire frame. This covers both reference modes and the
