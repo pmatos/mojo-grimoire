@@ -52,12 +52,12 @@ theorem scalarCheckedBinary {prog : Program} {s : Check.State} {op : BinOp} {a b
       (ScalarTypedAs prog (Strict s) s.vars (.binary op a b)) :=
     (CheckReads.lift s _).weaken fun _ ok => .binary da db (binaryTyOfMethod da.valueTy ok)
   unfold checkedBinaryTy
-  rw [scalarBoolTest hb]
-  dsimp only
+  simp only [testOperand_nil fragment.1]
   split
   · repeat' first
       | exact result
       | exact CheckReads.bind (CheckReads.rejectFolded _) (fun _ _ => result)
+      | rw [pure_bind]
       | split
   · apply CheckReads.bind (recheckBoth ka kb fragment ha hb locals va vb)
     intro _ _

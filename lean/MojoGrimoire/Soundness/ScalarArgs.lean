@@ -1,17 +1,18 @@
 import MojoGrimoire.Soundness.ScalarFrame
 import MojoGrimoire.Soundness.LoadFirst
+import MojoGrimoire.Soundness.Runs
 
 /-!
 The arguments of a call to a function with scalar parameters. Each
 argument is evaluated in order: one passed `var` is copied, its place
 located or its value computed, one passed `read` is a place located or a
 value computed, and one passed `mut`, a variable, is located: the callee
-gets the caller's own cell. Once every argument is evaluated, each is read
-into a value, the copies into `var` parameters first; every read is
-read-only, so the values do not depend on that order
-(`MojoGrimoire.Soundness.LoadFirst`). A later argument may call a function
-that overwrites the cell of a variable located before it, with a scalar of
-the same type.
+gets the caller's own cell. A variable passed by value is located, not
+read (`prepareVar`); once every argument is evaluated, each is read into a
+value, from the store the last one leaves
+(`MojoGrimoire.Soundness.ScalarOrder`). A later argument may call a
+function that overwrites the cell of a variable located before it, with a
+scalar of the same type.
 -/
 
 namespace MojoGrimoire.Soundness
@@ -50,23 +51,6 @@ theorem PendingAt.overwrite {env outer store store' prm p} (h : PendingAt env st
   | .copy _, h | .load _, h => exact OperandAt.overwrite h ext
   | .arg _, h => exact ArgAt.overwrite h ext
 
-/-- An evaluated scalar argument is a copy, a load, a value or a place. -/
-theorem PendingAt.shape {env store prm p} (h : PendingAt env store prm p) :
-    (∃ o, p = .copy o) ∨ (∃ o, p = .load o) ∨ (∃ v, p = .arg (.value v)) ∨ ∃ r, p = .arg (.place r) := by
-  match p, h with
-  | .copy o, _ => exact .inl ⟨o, rfl⟩
-  | .load o, _ => exact .inr (.inl ⟨o, rfl⟩)
-  | .arg (.value v), _ => exact .inr (.inr (.inl ⟨v, rfl⟩))
-  | .arg (.place r), _ => exact .inr (.inr (.inr ⟨r, rfl⟩))
-  | .arg (.temp _), h => exact h.elim
-
-/-- An evaluated scalar argument is read in one of the passes. -/
-theorem PendingAt.rank {env store prm p} (h : PendingAt env store prm p) : p.rank ≤ 2 := by
-  match p, h with
-  | .copy _, _ => simp only [Pending.rank]; split <;> omega
-  | .load _, h => have := OperandAt.rank h; simp only [Pending.rank]; omega
-  | .arg _, _ => simp [Pending.rank]
-
 /-- The value that reading the operand `o` gives from `store`. -/
 def operandValue (store : Array Value) : Operand → Value
   | .val v => v
@@ -79,74 +63,51 @@ def pendingValue (store : Array Value) : Pending → Arg
   | .copy o | .load o => .value (operandValue store o)
   | _ => .value .none
 
-/-- An operand of a scalar type is read, read-only, as the value it holds,
-which has the type. -/
+/-- An operand of a scalar type is read, read-only, as the value it holds. -/
 theorem OperandAt.loadExact {m : Machine} {t o} (h : OperandAt m.store t o)
-    (scalar : t = .int ∨ t = .bool) (prog : Program) (fuel : Nat) (env : Env) :
-    ReadOnly (loadOperand prog fuel env o) m (operandValue m.store o) ∧
-      ScalarValue t (operandValue m.store o) := by
+    (prog : Program) (fuel : Nat) (env : Env) :
+    ReadOnly (loadOperand prog fuel env o) m (operandValue m.store o) := by
   cases h with
   | val typed =>
-    refine ⟨?_, typed.scalar scalar⟩
     cases fuel with
     | zero => exact ReadOnly.out _ _
     | succ n => exact (ReadOnly.pure _ m).nested 1
   | loc slot typed =>
     simp only [operandValue, slot, Option.getD_some]
-    refine ⟨?_, typed⟩
     cases fuel with
     | zero => exact ReadOnly.out _ _
     | succ n => exact (readRoot slot typed).nested 1
 
-/-- Reading an evaluated scalar argument is read-only and gives an
-argument of its parameter. -/
-theorem loadArg_scalar {prog : Program} {fuel : Nat} {env : Env} {m : Machine} {prm : Param}
-    {p : Pending} (pending : PendingAt env m.store prm p) (scalar : prm.ty = .int ∨ prm.ty = .bool) :
-    ReadOnly (loadArg prog fuel env p) m (pendingValue m.store p) ∧
-      ArgAt env m.store prm (pendingValue m.store p) := by
-  cases fuel with
-  | zero =>
-    match p, pending with
-    | .arg _, h => exact ⟨ReadOnly.out _ _, h⟩
-    | .copy o, h | .load o, h => exact ⟨ReadOnly.out _ _, (h.loadExact scalar prog 0 env).2⟩
-  | succ n =>
-    match p, pending with
-    | .arg _, h => exact ⟨(ReadOnly.pure _ m).nested 1, h⟩
-    | .copy o, h | .load o, h =>
-      have read := h.loadExact scalar prog n env
-      exact ⟨(read.1.bind (ReadOnly.pure (Arg.value (operandValue m.store o)) m)).nested 1, read.2⟩
+/-- The value of an operand of a scalar type has the type. -/
+theorem OperandAt.value {store : Array Value} {t : Ty} {o : Operand} (h : OperandAt store t o)
+    (scalar : t = .int ∨ t = .bool) : ScalarValue t (operandValue store o) := by
+  cases h with
+  | val typed => exact typed.scalar scalar
+  | loc slot typed => simpa only [operandValue, slot, Option.getD_some] using typed
 
-/-- Reading the evaluated arguments of a call to a function with scalar
-parameters changes nothing, and gives an argument of each parameter. -/
-theorem loadArgs_scalar {prog : Program} {fuel : Nat} {env : Env} {m : Machine} {params : List Param}
-    {ps : List Pending} (scalar : ∀ prm ∈ params, scalarParam prm = true)
-    (length : ps.length = params.length)
-    (pending : ∀ prm p, (prm, p) ∈ params.zip ps → PendingAt env m.store prm p) :
-    Executes (loadArgs prog fuel env ps) m (fun as store => store = m.store ∧
-      as = ps.map (pendingValue m.store) ∧ as.length = params.length ∧
-      ∀ prm a, (prm, a) ∈ params.zip as → ArgAt env m.store prm a) := by
+/-- Evaluated scalar arguments, read from a store, give an argument of
+each parameter, in the store. -/
+theorem pendingValues_args {env : Env} {store : Array Value} {params : List Param} {ps : List Pending}
+    (scalar : ∀ prm ∈ params, scalarParam prm = true)
+    (pending : ∀ prm p, (prm, p) ∈ params.zip ps → PendingAt env store prm p) :
+    ∀ prm a, (prm, a) ∈ params.zip (ps.map (pendingValue store)) → ArgAt env store prm a := by
+  intro prm a mem
+  rw [List.zip_map_right, List.mem_map] at mem
+  obtain ⟨⟨q, p⟩, hp, eq⟩ := mem
+  simp only [Prod.map, id, Prod.mk.injEq] at eq
+  obtain ⟨rfl, rfl⟩ := eq
+  match p, pending q p hp with
+  | .arg _, h => exact h
+  | .copy o, h | .load o, h => exact h.value (scalarParam_parts (scalar q (List.of_mem_zip hp).1)).2
+
+/-- A variable as an operand is located, not read: the operand is its
+cell, and the machine is unchanged. -/
+theorem operandVar {env : Env} {x : Name} {b : Binding} (lookup : env.lookup x = some b)
+    (prog : Program) (fuel : Nat) (m : Machine) :
+    ReadOnly (evalOperand prog fuel env (.place (.var x))) m (.loc b.ref) := by
   cases fuel with
-  | zero => exact Executes.out _ _
-  | succ n =>
-    have typeOf (prm : Param) (mem : prm ∈ params) : prm.ty = .int ∨ prm.ty = .bool :=
-      (scalarParam_parts (scalar prm mem)).2
-    have each (p) (mem : p ∈ ps) : ∃ prm, (prm, p) ∈ params.zip ps := exists_zip_of_mem length mem
-    have read : ReadOnly (loadArgs prog (n + 1) env ps) m (ps.map (pendingValue m.store)) := by
-      refine (loadFirst_read Pending.rank (loadArg prog n env) _ ps m (fun p mem => ?_)
-        (fun p mem => ?_)).nested 1
-      · obtain ⟨prm, hp⟩ := each p mem
-        exact (loadArg_scalar (pending prm p hp) (typeOf prm (List.of_mem_zip hp).1)).1
-      · obtain ⟨prm, hp⟩ := each p mem
-        exact (pending prm p hp).rank
-    refine read.executes.weaken ?_
-    rintro as store ⟨rfl, same⟩
-    refine ⟨same, rfl, by simp [length], fun prm a mem => ?_⟩
-    rw [List.zip_map_right, List.mem_map] at mem
-    obtain ⟨⟨q, p⟩, hp, eq⟩ := mem
-    simp only [Prod.map, id, Prod.mk.injEq] at eq
-    obtain ⟨rfl, rfl⟩ := eq
-    exact (loadArg_scalar (prog := prog) (fuel := n) (pending q p hp)
-      (typeOf q (List.of_mem_zip hp).1)).2
+  | zero => exact ReadOnly.out _ _
+  | succ n => exact ((readVariableRef lookup prog n m).bind (ReadOnly.pure (Operand.loc b.ref) m)).nested 1
 
 /-- With no structs, no operand is a subscript read late. -/
 theorem lateCall_nil {prog : Program} (noStructs : prog.structs = []) (a : Expr) :
@@ -176,6 +137,37 @@ those of its first, then those of the rest. -/
 theorem placeLocs_cons (p : Pending) (ps : List Pending) :
     placeLocs (p :: ps) = placeLocs [p] ++ placeLocs ps := by
   rcases p with (_ | _ | _) | _ | _ | _ | _ <;> rfl
+
+/-- A variable passed to a scalar parameter is located, not read: it is
+passed as a copy of its cell to a `var` parameter, as a load of its cell
+to a `read` one, and as its cell to a `mut` one, and the machine is
+unchanged. Its value is read once every argument is evaluated. -/
+theorem prepareVar {prog : Program} {env : Env} {x : Name} {b : Binding} {prm : Param} {n : Nat}
+    {m : Machine} {copyResult : Expr → EvalM Result} (lookup : env.lookup x = some b)
+    (param : scalarParam prm = true) :
+    ReadOnly (prepareArg prog (placeRef prog n env) (evalOperand prog n env) (evalResult prog n env ·)
+      copyResult prm (.place (.var x))) m
+      (match prm.conv with
+        | .owned => .copy (.loc b.ref)
+        | .mutable => .arg (.place b.ref)
+        | _ => .load (.loc b.ref)) := by
+  have operand := operandVar lookup prog n m
+  rcases (scalarParam_parts param).1 with conv | conv | conv
+  · have byValue := passedByValue_byValue (prog := prog) param (by simp [conv])
+    unfold prepareArg
+    rw [conv]
+    simp only [byValue, ite_true]
+    exact operand.bind (ReadOnly.pure _ m)
+  · unfold prepareArg
+    rw [conv]
+    simp only [ite_true]
+    exact operand.bind (ReadOnly.pure _ m)
+  · have byValue := passedByValue_scalar (prog := prog) param
+    rw [conv] at byValue
+    unfold prepareArg
+    rw [conv]
+    simp only [byValue]
+    exact (readVariableRef lookup prog n m).bind (ReadOnly.pure _ m)
 
 /-- Evaluating a scalar argument for a scalar parameter, without reading
 it, gives an operand or a value of the parameter's type, or the cell of
@@ -240,17 +232,38 @@ theorem prepareArg_scalar {prog : Program} {vars : List VarState} {env : Env} {p
       obtain ⟨loc, w, lookup, slot, cell⟩ := frame.lookup (List.mem_of_find?_eq_some found)
       rw [name] at lookup
       have cell' : cellOf env x = loc := by simp [cellOf, lookup, varBinding]
-      unfold prepareArg
-      rw [conv]
-      simp only [byValue]
-      have read : ReadOnly (do pure (Pending.arg (.place (← placeRef prog n env (.var x))))) m
-          (Pending.arg (.place ⟨loc, []⟩)) :=
-        (readVariableRef lookup prog n m).bind (ReadOnly.pure _ m)
+      have read := prepareVar (prog := prog) (n := n) (m := m) (copyResult := fun a =>
+        match (generalizing := false) n with
+        | 0 => fail .outOfFuel
+        | k + 1 => evalResult prog k env a) lookup param
+      simp only [conv, varBinding] at read
       refine read.executes.weaken fun _ _ ⟨eq, same⟩ => ?_
       subst eq same
       refine ⟨⟨conv, rfl, ⟨_, lookup_mem lookup, rfl⟩, w, slot, hty ▸ cell.full (init trivial)⟩,
         Overwrites.refl _ _, ?_⟩
       simp [placeLocs, mutNames, conv, cell']
+
+/-- The order of a call's arguments: the first is evaluated, without
+being read, from the machine `m`, and the others, left to right, from the
+machine it leaves. -/
+theorem argsOrder {prog : Program} {env : Env} {prm : Param} {prms : List Param} {a : Expr}
+    {rest : List Expr} {acc : List Pending} {n : Nat} {m : Machine} {P : Pending → Machine → Prop}
+    {post : List Pending → Machine → Prop}
+    (first : RunsAs (prepareArg prog (placeRef prog n env) (evalOperand prog n env) (evalResult prog n env ·)
+      (fun a => match (generalizing := false) n with
+        | 0 => fail .outOfFuel
+        | k + 1 => evalResult prog k env a) prm a) m P)
+    (later : ∀ p s, P p s → RunsAs (evalArgs prog n env prms rest (p :: acc)) s post) :
+    RunsAs (evalArgs prog (n + 1) env (prm :: prms) (a :: rest) acc) m post := by
+  rw [evalArgs]
+  exact (first.nested 1).bind later
+
+/-- Once every argument is evaluated, the evaluated arguments are given
+in the order of the arguments, and nothing changes. -/
+theorem argsDone {prog : Program} {env : Env} {acc : List Pending} {n : Nat} {m : Machine}
+    {post : List Pending → Machine → Prop} (h : post acc.reverse m) :
+    RunsAs (evalArgs prog (n + 1) env [] [] acc) m post :=
+  (RunsAs.pure h).nested 1
 
 /-- The arguments `args` of a call of `fd`: one for each parameter, each a
 scalar expression of its parameter's type that runs at it; the argument
@@ -285,23 +298,21 @@ theorem evalArgs_scalar {prog : Program} {vars : List VarState} {env : Env}
         placeLocs new = (mutNames args params).map (cellOf env) ∧ Overwrites env m.store store)
   | _, _, _, 0, _, _, _, _, _, _, _, _, _ => Executes.out _ _
   | [], [], acc, n + 1, m, _, _, _, _, _, _, _, _ =>
-    (Executes.pure ⟨[], by simp, rfl, by simp, rfl, Overwrites.refl _ _⟩).nested 1
+    RunsAs.executes (argsDone ⟨[], by simp, rfl, by simp, rfl, Overwrites.refl _ _⟩)
   | [], _ :: _, _, _ + 1, _, _, length, _, _, _, _, _, _
   | _ :: _, [], _, _ + 1, _, _, length, _, _, _, _, _, _ => by
     simp at length
   | prm :: tail, a :: rest, acc, n + 1, m, scalar, length, scalarArgs, typed, places, runs, calls,
       frame => by
-    rw [evalArgs]
     have here := prepareArg_scalar noStructs (scalar prm (.head _)) (scalarArgs a (.head _))
       (typed a prm (by simp)) (places a prm (by simp)) (runs a prm (by simp)) n m
       (calls.mono (Nat.le_succ n)) frame
-    apply (here.nested 1).bind
-    rintro p s ⟨pending, grown, locs⟩
-    apply (evalArgs_scalar noStructs tail rest (p :: acc) n s (fun q mem => scalar q (.tail _ mem))
+    refine RunsAs.executes (argsOrder here.runs fun p s ⟨pending, grown, locs⟩ => ?_)
+    refine (evalArgs_scalar noStructs tail rest (p :: acc) n s (fun q mem => scalar q (.tail _ mem))
       (by simpa using length) (fun b mem => scalarArgs b (.tail _ mem))
       (fun b q mem => typed b q (by simp [mem])) (fun b q mem => places b q (by simp [mem]))
       (fun b q mem => runs b q (by simp [mem])) (calls.mono (Nat.le_succ n))
-      (frame.overwrite grown)).weaken
+      (frame.overwrite grown)).runs.weaken ?_
     rintro ps store ⟨new, rfl, len, pendingRest, locsRest, later⟩
     refine ⟨p :: new, by simp, by simp [len], fun q b mem => ?_, ?_, grown.trans later⟩
     · simp only [List.zip_cons_cons, List.mem_cons, Prod.mk.injEq] at mem

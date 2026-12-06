@@ -119,8 +119,12 @@ theorem operandTyReads {prog : Program} {s : Check.State} {e : Expr}
 theorem scalarEmptyList {e : Expr} (h : scalarExpr e = true) : emptyList e = false := by
   cases e <;> first | rfl | cases h
 
-theorem scalarBoolTest {e : Expr} (h : scalarExpr e = true) : boolTest e = none := by
-  cases e <;> first | rfl | (solve | cases h) | exact scalarCall_test h
+/-- With no structs, the test of an operand by its struct's `__bool__`
+checks nothing: a call `S.__bool__(e)` is an ordinary call. -/
+theorem testOperand_nil {prog : Program} (noStructs : prog.structs = []) (s : Name) (e : Expr)
+    (isLeft : Bool) (pass : Option (Ty × Check.State × Check.State)) :
+    testOperand prog s e isLeft pass = pure () := by
+  simp [testOperand, findStruct_nil noStructs]
 
 theorem scalarOperandFit {e : Expr} (h : scalarExpr e = true)
     (prog : Program) (op : BinOp) (t : Option Ty) (left : Bool) :

@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Validating the `mut` arguments of a call" =>
 
-:::moduleDocs (fingerprint := "11094861936734288243")
+:::moduleDocs (fingerprint := "4569837148325930723")
 :::
 
 In a program of functions with `Int` and `Bool` parameters, the argument of a `mut` parameter is a variable, and it is the only argument passed as a location: an `Int` or a `Bool` passed `read` or `var` is copied. The exclusivity of the call's arguments compares these variables only, and holds only when they are pairwise distinct. Once its arguments are checked, the call records each of them as changed. No variable is a reference bound with `ref`, so recording a change invalidates nothing, and a whole variable checked before a change is still valid after it.
@@ -24,8 +24,8 @@ Recording a change of a scalar variable appends its shape to the recorded change
 Requiring that a place may change, and asking whether it may be changed through, only read the frame. A variable passed to a `mut` parameter goes through no element of an `Int`.
 :::
 
-:::readable MojoGrimoire.Soundness.ScalarCheck.scalarLocOf (fingerprint := "15539154042545590719")
-In a program of scalar functions, a scalar expression that is no place is located nowhere, or, for a call that a local hides, nowhere that may be changed through.
+:::readable MojoGrimoire.Soundness.ScalarCheck.scalarLocOf MojoGrimoire.Soundness.ScalarCheck.scalarLocOfGet (fingerprint := "10744494326153683871")
+In a program of scalar functions, a scalar expression that is no place is located nowhere, or, for a call that a local hides, nowhere that may be changed through, whatever the state it is located from.
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarCheck.mutLoc MojoGrimoire.Soundness.ScalarCheck.scalarLocationArgs (fingerprint := "8803595090642891543")

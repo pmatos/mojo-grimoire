@@ -10,7 +10,8 @@ Soundness for programs of scalar functions. Each accepted program runs
 its `main`, found among any number of scalar functions, which take `Int`
 and `Bool` parameters by `read`, `var` or `mut`, on the actual elaborator and
 interpreter at every fuel and available stack depth. A body may call any
-of the functions, itself included, with scalar arguments. The body of
+of the functions, itself included, with scalar arguments, whatever their
+names, and the standard library's `len` of an `Int`. The body of
 every function, run from variables that bind its parameters to cells of
 their own, the caller's for a `mut` parameter, is safe at some fuel when every function is safe at less
 fuel, and induction on fuel makes every function safe at every fuel. The
