@@ -82,7 +82,7 @@ theorem intArg_same (p : Program) (es : List Expr) :
   · have ne : (es.length != 1) = true := by simpa using len
     rw [checkExprAs.eq_18 _ _ _ _ _ _ (fun e eq => len (by rw [eq]; rfl))]
     simp only [ne,ite_true,bind_assoc,pure_bind]
-    exact SameSuccess.bind (intElems_fits p _ es _ _) fun _ => same_tail _ _ (tail _ _ fun _ _ _ => rfl)
+    exact SameSuccess.bind (intElems_fits p _ _ es _ _) fun _ => same_tail _ _ (tail _ _ fun _ _ _ => rfl)
 
 /-- An index that the check of a subscript passes as an argument: a place,
 a list literal or a string. -/

@@ -130,16 +130,38 @@ theorem arg_notInt (p : Program) {t : Ty} (es : List Expr) (ht : t ≠ .int) {s 
        rw [finishLoads_ok p _ _ _ fin] at ea
        exact ht (expectArg_ok _ _ _ ea).symm)
 
+/-- Two checks that always fail. -/
+theorem SameSuccess.fails {α : Type} {a b : CheckM α} (ha : ∀ s, ∃ e, a.run s = .error e)
+    (hb : ∀ s, ∃ e, b.run s = .error e) : SameSuccess a b := by
+  intro s
+  obtain ⟨e,h⟩ := ha s
+  obtain ⟨e',h'⟩ := hb s
+  rw [h,h']; rfl
+
+theorem throw_same {α : Type} (e e' : CheckError) : SameSuccess (throw e : CheckM α) (throw e') :=
+  SameSuccess.fails (fun _ => ⟨e,rfl⟩) (fun _ => ⟨e',rfl⟩)
+
+theorem instThrow_same (e e' : CheckError) : SameSuccess (instThrow e) (instThrow e') := by
+  unfold instThrow instCheck
+  apply SameSuccess.bind (SameSuccess.refl _); intro _
+  split
+  · exact throw_same _ _
+  · exact SameSuccess.refl _
+
 /-- How a call reports a misfit of a literal of `Int`s does not change
 whether it is accepted, nor the state it leaves. -/
-theorem intElems_fits (p : Program) (m : Name) (es : List Expr) (tp : Below Place Unit es)
-    (ck : Below Expr Ty es) : SameSuccess (rejectIntElems p (.overload m) es tp ck) (rejectIntElems p .call es tp ck) := by
-  simp only [rejectIntElems,rejectIntLiteral,Fit.misfit,ite_true,Bool.false_eq_true,ite_false]
+theorem intElems_fits (p : Program) (f f' : Fit) (es : List Expr) (tp : Below Place Unit es)
+    (ck : Below Expr Ty es) : SameSuccess (rejectIntElems p f es tp ck) (rejectIntElems p f' es tp ck) := by
+  unfold rejectIntElems rejectIntLiteral
   apply SameSuccess.bind (SameSuccess.refl _); intro st
   apply SameSuccess.bind (SameSuccess.refl _); intro u
   cases u with
-  | some u => intro s; rfl
-  | none => exact SameSuccess.refl _
+  | some u => exact throw_same _ _
+  | none =>
+    apply SameSuccess.bind (SameSuccess.refl _); intro _
+    apply SameSuccess.bind (SameSuccess.refl _); intro _
+    apply SameSuccess.bind (SameSuccess.refl _); intro _
+    exact instThrow_same _ _
 
 mutual
 /-- What an operand reads late changes nothing and never fails. -/

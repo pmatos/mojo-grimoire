@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "A list literal as an index" =>
 
-:::moduleDocs (fingerprint := "8464286780496051600")
+:::moduleDocs (fingerprint := "10528769426922477673")
 :::
 
 A list literal as the index of a list or an array is checked as an argument, and a wrapping of it under its own wrapper or under the index's second wrapper as a value. A literal whose type is not `Int` gives no `Int`, so both fail. A literal of `Int`s is checked the same way in both, up to how a misfit of its elements is reported, and what the argument reads late changes nothing.
@@ -24,8 +24,8 @@ A list literal whose type is not `Int` gives no `Int`, nor does a wrapping of it
 A value passed by `read` is accepted as a value. A list literal whose type is not `Int` does not fit as the index of a list or an array.
 :::
 
-:::readable MojoGrimoire.Check.TypeCleanup.intElems_fits (fingerprint := "10096934622074561745")
-How a call reports a misfit of a literal of `Int`s does not change whether it is accepted, nor the state it leaves.
+:::readable MojoGrimoire.Check.TypeCleanup.SameSuccess.fails MojoGrimoire.Check.TypeCleanup.throw_same MojoGrimoire.Check.TypeCleanup.instThrow_same MojoGrimoire.Check.TypeCleanup.intElems_fits (fingerprint := "489807500139156768")
+Two checks that always fail agree, and so do two rejections, also of the instantiation phase, whatever their errors. So how a call reports a misfit of a literal of `Int`s does not change whether it is accepted, nor the state it leaves.
 :::
 
 :::readable MojoGrimoire.Check.TypeCleanup.lateLocs_agrees MojoGrimoire.Check.TypeCleanup.lateLocsList_agrees MojoGrimoire.Check.TypeCleanup.nestedLocs_agrees (fingerprint := "8663508520586412856")

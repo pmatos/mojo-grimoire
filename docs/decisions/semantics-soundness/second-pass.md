@@ -209,16 +209,58 @@ convention (`tracks_passPlace`, `Check/ElaborationDropPass`).
 - **`checkArg`'s literal arm against a wrapped literal.** A wrapped list
   literal argument takes the value arm (`passExprArg`). Both arms check
   the literal, with fits that differ only in how a misfit is reported,
-  so the step is an agreement proof (fit-independence of `checkArgs`,
-  `Tracks.ofSame`), not a fix. The `holdsEmpty` arm fails in the source,
-  and the wrapped check gives an `Array`, which fits no parameter that
-  is not a list or an array.
+  so the step is an agreement proof, not a fix. It is proved in the
+  argument step (below).
 - `returnsRef`, a misfit's fit and `notPlaceError` only choose the
   error, which the classless clause allows.
 
+## The argument step (part 2, second step)
+
+`checkArg_step` is proved (`Check/ElaborationDropArgStep`), by the form
+of the argument:
+
+- **A place** is passed as a place (`placeArg_tracks`). Its rerun
+  premise stays local: `checkArg_step` takes `IntElemRerun` for the
+  argument itself, at the start it is checked from, when it is a place
+  passed `mut` or `ref`. The assembly of `DropBelow` has to supply it
+  wherever `checkArg` is reached, which is part 5's obligation.
+- **A value** (`valueArg_tracks`, `tracks_passExprArg`). The locations of
+  a wrapping are the source's up to erasure: `locOfAs`, `originsOf`,
+  `lateCall` and `lateLocs` give, in two states of the same shape,
+  results equal once the releases in the places' indices are erased
+  (`Relates`, `locOf_wraps`, `lateCall_wraps`, `lateLocs_wraps`,
+  `Check/ElaborationDropLocs`). Each is read-only and never fails, so
+  one relational lemma per function relates the source in one state to
+  the wrapping in the other.
+- **A literal of `Int`s** is checked by the literal arm on both sides.
+  For any length but 1 the arm gives the parameter's type once
+  `rejectIntElems` runs, which agrees with the literal's check as a
+  value for any fit (`intElems_fits`, now stated for any two fits;
+  `intLit_same`).
+- **Another list literal**, wrapped itself or not (`listArg_tracks`).
+  The literal arm agrees with the value arm at the same literal
+  (`listArg_value`): its type is the literal's type as a value
+  (`litTy_same`), because a call (fit `.call`) and the initialization
+  of a list or an array (fit `.init t`) accept every argument alike
+  (`checkArg_fits`, `checkArgs_fits`, a strong induction on size,
+  `Check/ElaborationDropFits`). The fit matters for more than the
+  error only at a literal of a list or an array, which an
+  initialization checks as a literal of its type and a call converts
+  to its parameter's type; both check its elements alike
+  (`typedArm_same`). So the wrapping is tracked by the value arm, and
+  the literal's elements, their rechecks and getter loads included, are
+  left to the `expr` field at the literal (part 3), not reproved here.
+- **`holdsEmpty` needs no fix.** It does not look through releases, so
+  a literal holding a wrapped empty literal is not an empty misfit at
+  the wrapping. But a wrapping holds an empty literal only where the
+  source does (`empty_wraps`), and where the source is an empty
+  misfit (`EmptyMisfit`) it fails, while the wrapping's check of a
+  literal with no type gives a list or an array (`unknown_listTy`,
+  `wrappedUnknown_listTy`), which no parameter of that case fits.
+
 ## Left in the second pass
 
-- The rest of part 2: `checkArg`, the `.call` arm (with the `len [e]`
+- The rest of part 2: the `.call` arm (with the `len [e]`
   branch for part 3), the `.method` arm, and the call cleanup with the
   outer wrapper peeled; then binary operations, short-circuits, list
   literals and `listInit` (part 3), with the error-class refinement above
