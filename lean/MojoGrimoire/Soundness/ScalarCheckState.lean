@@ -2,8 +2,8 @@ import MojoGrimoire.Soundness.ScalarDeclCheck
 import MojoGrimoire.Soundness.ScalarWritesJoin
 
 /-!
-Scalar source checking begins with the parameters of the function, held
-by value, `read` or `var`. Fresh declarations add an ordinary name of
+Scalar source checking begins with the parameters of the function,
+`read`, `var` or `mut`. Fresh declarations add an ordinary name of
 owned scalar type. Scope exit and joins preserve those layout facts,
 which suffice for later expression checks.
 -/
@@ -11,8 +11,8 @@ which suffice for later expression checks.
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- Scalar source variables are owned locals or parameters passed by
-value, distinctly named, and never use the compiler's reserved temporary
+/-- Scalar source variables are owned locals or `read`, `var` or `mut`
+parameters, distinctly named, and never use the compiler's reserved temporary
 prefix. -/
 structure ScalarVars (vs : List VarState) : Prop where
   access : ∀ v ∈ vs, ScalarAccess v.access ∧ (v.ty = .int ∨ v.ty = .bool)

@@ -13,7 +13,7 @@ open MojoSpecSite
 A scalar scope records the names, types and access of its variables.
 
 :::readable MojoGrimoire.Soundness.ScalarVars MojoGrimoire.Soundness.ScalarVars.noTemps MojoGrimoire.Soundness.ScalarVars.declare (fingerprint := "3085860125488226355")
-In a scalar scope, the variables are distinctly named `Int` and `Bool` variables, each owned or read-only. A scope extended by a fresh source declaration is a scalar scope. Ordinary source names are disjoint from the names reserved for temporary cells.
+In a scalar scope, the variables are distinctly named `Int` and `Bool` variables, each owned, `read` or `mut`. A scope extended by a fresh source declaration is a scalar scope. Ordinary source names are disjoint from the names reserved for temporary cells.
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarVars.ofLayout MojoGrimoire.Soundness.ScalarVars.drop (fingerprint := "10530784913092700473")

@@ -5,9 +5,10 @@ import MojoGrimoire.Soundness.ScalarFrame
 Preservation for scalar expression evaluation at every fuel and available
 stack depth, including delayed operand loads, short-circuiting and calls.
 Operands run from left to right, each from the store that the one before
-it leaves. A call extends the store and keeps every cell it had, so the
-frame holds for each later operand, and a variable located before a call
-is read after it with the value the frame gives.
+it leaves. A call overwrites the store: it keeps every cell it had but
+those of variables passed `mut`, which hold scalars of the same types,
+so the frame holds for each later operand, and a variable located before
+a call is read after it with a value of its type.
 -/
 
 namespace MojoGrimoire.Soundness
@@ -21,11 +22,11 @@ theorem ofValue {prog : Program} {vars env e t}
     (direct : ∀ n, evalResult prog (n + 1) env e = nested 1 (do pure (.value (← evalExpr prog n env e))) ∧
       evalOperand prog (n + 1) env e = nested 1 (do pure (Operand.ofResult (← evalResult prog n env e))))
     (run : ∀ fuel (m : Machine), SafeCalls prog fuel → ScalarFrame m.store vars env →
-      Executes (evalExpr prog fuel env e) m (fun v store => ValueOf t v ∧ Extends m.store store)) :
+      Executes (evalExpr prog fuel env e) m (fun v store => ValueOf t v ∧ Overwrites env m.store store)) :
     ScalarRuns prog vars env e t := by
   have result (fuel : Nat) (m : Machine) (calls : SafeCalls prog fuel)
       (frame : ScalarFrame m.store vars env) :
-      Executes (evalResult prog fuel env e) m (fun r store => Returns t r ∧ Extends m.store store) := by
+      Executes (evalResult prog fuel env e) m (fun r store => Returns t r ∧ Overwrites env m.store store) := by
     cases fuel with
     | zero => exact Executes.out _ _
     | succ n =>
@@ -52,17 +53,17 @@ theorem unaryStep {prog : Program} {vars env} {op a ta t} (arg : ScalarRuns prog
     (scalar : ta = .int ∨ ta = .bool) (checked : unaryTy op ta = .ok t) (fuel : Nat) (m : Machine)
     (calls : SafeCalls prog fuel) (frame : ScalarFrame m.store vars env) :
     Executes (evalExpr prog (fuel + 1) env (.unary op a)) m
-      (fun v store => ValueOf t v ∧ Extends m.store store) := by
+      (fun v store => ValueOf t v ∧ Overwrites env m.store store) := by
   have run := arg fuel m calls frame
   have direct : Executes (do unary op (← evalExpr prog fuel env a)) m
-      (fun v store => ValueOf t v ∧ Extends m.store store) := by
+      (fun v store => ValueOf t v ∧ Overwrites env m.store store) := by
     apply run.value.bind
     rintro v _ ⟨hv, grown⟩
     obtain ⟨w, hw, eval⟩ := scalarUnary (hv.scalar scalar) checked
     rw [eval]
     exact Executes.pure ⟨hw.valueOf, grown⟩
   have tested : Executes (do testedResult op (← evalResult prog fuel env a) (destroy prog fuel))
-      m (fun v store => ValueOf t v ∧ Extends m.store store) := by
+      m (fun v store => ValueOf t v ∧ Overwrites env m.store store) := by
     apply run.result.bind
     rintro _ state ⟨⟨v, rfl, hv⟩, grown⟩
     exact (testedScalar (hv.scalar scalar) checked).exec.weaken fun _ _ ⟨hw, more⟩ =>
@@ -85,16 +86,16 @@ theorem arithmeticStep {prog : Program} {vars env} {op a b ta tb t}
     (checked : binaryTy op ta tb = .ok t) (fuel : Nat) (m : Machine) (calls : SafeCalls prog fuel)
     (frame : ScalarFrame m.store vars env) :
     Executes (evalExpr prog (fuel + 1) env (.binary op a b)) m
-      (fun v store => ValueOf t v ∧ Extends m.store store) := by
+      (fun v store => ValueOf t v ∧ Overwrites env m.store store) := by
   have step : Executes (do
       let os := [← evalOperand prog fuel env a, ← evalOperand prog fuel env b]
       let [x,y] ← loadFirst Operand.rank (loadOperand prog fuel env) os | stuck "two operands"
-      binary op x y) m (fun v store => ValueOf t v ∧ Extends m.store store) := by
+      binary op x y) m (fun v store => ValueOf t v ∧ Overwrites env m.store store) := by
     apply (left fuel m calls frame).operand.bind
     rintro oa s1 ⟨ha, e1⟩
-    apply (right fuel s1 calls (frame.extend e1)).operand.bind
+    apply (right fuel s1 calls (frame.overwrite e1)).operand.bind
     rintro ob s2 ⟨hb, e2⟩
-    apply (loadPair (ha.extend e2) hb fuel).exec.bind
+    apply (loadPair (ha.overwrite e2) hb fuel).exec.bind
     rintro _ s3 ⟨⟨x, y, rfl, hx, hy⟩, e3⟩
     obtain ⟨w, hw, run⟩ := scalarBinary (hx.scalar sa) (hy.scalar sb) arith checked
     change Executes (binary op x y) s3 _
@@ -114,8 +115,8 @@ open ScalarEval
 
 /-- All the evaluation forms of a well-typed scalar expression preserve
 its type at any fuel and depth, when every function is safe to call with
-less fuel. Successful evaluation keeps every cell of the store, so the
-frame holds after it. -/
+less fuel. Successful evaluation overwrites the store for the variables,
+so the frame holds after it. -/
 theorem evalScalarTyped {prog : Program} {vars env e t} (typed : ScalarTyped prog vars e t) :
     ScalarRuns prog vars env e t := by
   induction typed with
@@ -143,14 +144,14 @@ theorem evalScalarTyped {prog : Program} {vars env e t} (typed : ScalarTyped pro
             (Operand.loc ⟨loc, []⟩) :=
           (readVariableRef lookup prog n m).bind (ReadOnly.pure (Operand.loc ⟨loc, []⟩) m)
         exact (Gives.exec (q := OperandAt m.store v.ty) ⟨_, OperandAt.loc slot hw, read.nested 1⟩).weaken
-          fun _ _ ⟨h, grown⟩ => ⟨h.extend grown, grown⟩
+          fun _ _ ⟨h, grown⟩ => ⟨h.overwrite grown, grown⟩
     · cases fuel with
       | zero => exact Executes.out _ _
       | succ n =>
         exact Gives.exec (((value n).bind fun v h => Gives.pure (post := Returns _) m ⟨v, rfl, h⟩).nested 1)
-  | call callee _ _ _ _ arity typed ih =>
+  | call callee _ _ _ _ arity typed places exclusive ih =>
     intro fuel m calls frame
-    refine ScalarEvaluation.call callee ⟨arity, fun a mem => ?_, ih⟩ calls frame
+    refine ScalarEvaluation.call callee ⟨arity, fun a mem => ?_, typed, ih, places, exclusive⟩ calls frame
     obtain ⟨prm, hp⟩ := exists_zip_of_mem_left arity mem
     exact (typed a prm hp).scalarExpr
   | @unary op a ta t arg checked ih =>
@@ -178,7 +179,7 @@ theorem evalScalarTyped {prog : Program} {vars env e t} (typed : ScalarTyped pro
           | _ => rfl
         have run (isOr : Bool) := evalLogicScalar (env := env) isOr sa noCopy n
           (fun k eq => (ihl k m (calls.mono (by omega)) frame).operand)
-          (fun k eq state grown => (ihr k state (calls.mono (by omega)) (frame.extend grown)).value)
+          (fun k eq state grown => (ihr k state (calls.mono (by omega)) (frame.overwrite grown)).value)
         rcases logic with rfl | rfl
         · exact (run false).nested 1
         · exact (run true).nested 1

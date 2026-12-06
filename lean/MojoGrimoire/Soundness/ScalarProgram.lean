@@ -3,7 +3,7 @@ import MojoGrimoire.Soundness.Statement
 /-!
 The functions that a call may run in a program of scalar functions. Such
 a program declares no struct, so a call runs one of its functions, which
-takes `Int` and `Bool` parameters by `read` or `var` and returns a value
+takes `Int` and `Bool` parameters by `read`, `var` or `mut` and returns a value
 of its result type, never a reference.
 -/
 
@@ -95,11 +95,16 @@ theorem ScalarFunctions.result {prog : Program} (fragment : ScalarFunctions prog
   simp only [scalarFun, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq] at h
   rcases h.1.1.2 with (h | h) | h <;> simp [h]
 
-/-- A scalar parameter is passed by value. -/
+/-- A scalar parameter is passed by value unless it is `mut`. -/
 theorem passedByValue_scalar {prog : Program} {prm : Param} (param : scalarParam prm = true) :
-    passedByValue prog prm = true := by
+    passedByValue prog prm = !(prm.conv == .mutable) := by
   obtain ⟨conv, ty⟩ := scalarParam_parts param
-  rcases conv with h | h <;> rcases ty with t | t <;>
+  rcases conv with h | h | h <;> rcases ty with t | t <;>
     simp [passedByValue, byValueIn, Ty.byValue, h, t]
+
+/-- A scalar parameter that is not `mut` is passed by value. -/
+theorem passedByValue_byValue {prog : Program} {prm : Param} (param : scalarParam prm = true)
+    (conv : prm.conv ≠ .mutable) : passedByValue prog prm = true := by
+  simp [passedByValue_scalar param, conv]
 
 end MojoGrimoire.Soundness

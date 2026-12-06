@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Execution of scalar blocks" =>
 
-:::moduleDocs (fingerprint := "5082329223111230405")
+:::moduleDocs (fingerprint := "14180323532036181524")
 :::
 
 A nested block may add local bindings and write to the cells of its enclosing scope.
@@ -20,10 +20,10 @@ The locals introduced by a block form a prefix of its final environment. Their n
 Running two pieces of a block concatenates their new bindings in reverse declaration order. Together they change no cell that the starting variables do not name, since the first adds its locals in new cells. Leaving a nested block that started from a frame of the outer variables discards precisely that prefix, keeping updates to outer cells.
 :::
 
-:::readable MojoGrimoire.Soundness.ReturnPost MojoGrimoire.Soundness.RunsBlock MojoGrimoire.Soundness.RunsStmt MojoGrimoire.Soundness.ReturnPost.after MojoGrimoire.Soundness.RunsBlock.cons MojoGrimoire.Soundness.RunsBlock.nil MojoGrimoire.Soundness.RunsStmt.ofExec MojoGrimoire.Soundness.RunsStmt.pass (fingerprint := "4442256870370141531")
-When every function is safe to call with less fuel, execution of a statement or block preserves the corresponding store agreement and records its new bindings. It finishes normally only where it is marked as able to. A `return` inside it gives back a value of the result type of the body and changes no cell that the starting variables do not name, whatever ran before it. The empty block and pass statement preserve the frame, and sequential execution passes the resulting frame to the suffix, which runs only if the statement before it can finish.
+:::readable MojoGrimoire.Soundness.ReturnPost MojoGrimoire.Soundness.RunsBlock MojoGrimoire.Soundness.RunsStmt MojoGrimoire.Soundness.ReturnPost.after MojoGrimoire.Soundness.RunsBlock.cons MojoGrimoire.Soundness.RunsBlock.nil MojoGrimoire.Soundness.RunsStmt.ofExec MojoGrimoire.Soundness.RunsStmt.pass (fingerprint := "16209263517280843011")
+When every function is safe to call with less fuel, execution of a statement or block preserves the corresponding store agreement and records its new bindings. It finishes normally only where it is marked as able to. A `return` inside it gives back a value of the result type of the body, changes no cell that the starting variables do not name, whatever ran before it, and leaves a scalar of its type in the cell of each starting variable that the function does not own. The empty block and pass statement preserve the frame, and sequential execution passes the resulting frame to the suffix, which runs only if the statement before it can finish.
 :::
 
-:::readable MojoGrimoire.Soundness.RunsStmt.declare MojoGrimoire.Soundness.RunsStmt.assign MojoGrimoire.Soundness.RunsStmt.print (fingerprint := "9464504921562249881")
-A scalar declaration enters one fresh name. Assignment to an owned variable updates its existing cell, and keeps the variable's name, type and access. Printing values leaves all local bindings intact.
+:::readable MojoGrimoire.Soundness.RunsStmt.declare MojoGrimoire.Soundness.RunsStmt.assign MojoGrimoire.Soundness.RunsStmt.print (fingerprint := "8682472544774402260")
+A scalar declaration enters one fresh name. Assignment to a variable, an owned one or a `mut` parameter, updates its existing cell, and keeps the variable's name, type and access. Printing values leaves all local bindings intact.
 :::

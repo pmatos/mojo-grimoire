@@ -8,11 +8,11 @@ import MojoGrimoire.Soundness.Source
 /-!
 Soundness for programs of scalar functions. Each accepted program runs
 its `main`, found among any number of scalar functions, which take `Int`
-and `Bool` parameters by `read` or `var`, on the actual elaborator and
+and `Bool` parameters by `read`, `var` or `mut`, on the actual elaborator and
 interpreter at every fuel and available stack depth. A body may call any
 of the functions, itself included, with scalar arguments. The body of
 every function, run from variables that bind its parameters to cells of
-their own, is safe at some fuel when every function is safe at less
+their own, the caller's for a `mut` parameter, is safe at some fuel when every function is safe at less
 fuel, and induction on fuel makes every function safe at every fuel. The
 flow check of a function, from the frame of its parameters, supplies the
 frame of its body and its final locals to the interpreter's function-exit
@@ -36,7 +36,7 @@ theorem paramState_scalar {prm : Param} (param : scalarParam prm = true) :
       ScalarAccess (paramState prm).access ∧
       ((paramState prm).access == .owned) = (prm.conv == .owned) ∧
       (paramState prm).uninit = [] ∧ (paramState prm).held = [[]] := by
-  rcases (scalarParam_parts param).1 with h | h <;> simp [paramState, h, ScalarAccess] <;> rfl
+  rcases (scalarParam_parts param).1 with h | h | h <;> simp [paramState, h, ScalarAccess] <;> rfl
 
 /-- A function starts with its parameters, listed in the reverse of their
 order. -/
@@ -99,7 +99,7 @@ theorem ParamCells.frame {fd : FunDecl} {store : Array Value} {env : Env} (phase
     obtain ⟨vname, vty, access, owned, uninit, held⟩ := paramState_scalar (params prm hp)
     have found := lookup_of_mem envDistinct (List.of_mem_zip hb).2
     refine ⟨loc, w, ?_, slot, ⟨access, vty ▸ (scalarParam_parts (params prm hp)).2, .inr (vty ▸ typed),
-      fun _ => vty ▸ typed, fun h => by simp [held, initialized] at h⟩⟩
+      fun _ => vty ▸ typed, fun h => by simp [held, initialized] at h, fun _ => vty ▸ typed⟩⟩
     rw [vname, ← name, found, binding]
     simp [varBinding, vty, owned]
   · obtain ⟨q, hq⟩ := exists_zip_of_mem cells.length mem
@@ -119,7 +119,7 @@ theorem scalarBodyRuns (p : SourceProgram) (fragment : ScalarFunctions p.core)
     (fuel : Nat) (m : Machine) (env : Env) (cells : ParamCells fd.params m.store env)
     (calls : SafeCalls p.core fuel) :
     Executes (runBody p.core fuel fd.origin.isSome env fd.body) m
-      (fun r store => Returns fd.result r ∧ Confined env env m.store store) := by
+      (fun r store => Returns fd.result r ∧ Confined env env m.store store ∧ Borrowed env store) := by
   obtain ⟨params, origin, body⟩ := scalarFun_parts (fragment.2 fd mem)
   have distinct := accepted_params_distinct accepted mem
   have ordinary := sourceParams_of_fun p mem
@@ -139,15 +139,16 @@ theorem scalarBodyRuns (p : SourceProgram) (fragment : ScalarFunctions p.core)
       (ReturnPost fd.result env m.store) := fun n eq =>
     checked.run ⟨rfl, rfl⟩ n env m (calls.mono (by omega)) (cells.frame .flow params distinct)
   have runs := runBody_of_block (done := fun store => fd.result = .noneType ∧
-      Confined env env m.store store)
+      Confined env env m.store store ∧ Borrowed env store)
     fuel block fun n env' s _ ⟨live, done⟩ =>
-      (destroyOwnedScalar done.frame p.core n).weaken fun _ store cleaned =>
-        ⟨noneResult live, (done.confined.trans cleaned).scope⟩
+      (destroyOwnedScalar done.frame p.core n).weaken fun _ store ⟨cleanup, cleaned⟩ => by
+        obtain ⟨new, eq, -⟩ := done.locals
+        exact ⟨noneResult live, (done.confined.trans cleaned).scope, (eq ▸ cleanup.borrowed).suffix⟩
   simp only [origin, Option.isSome_none]
   refine runs.weaken fun r store result => ?_
-  rcases result with ⟨rfl, none, confined⟩ | ⟨returns, confined⟩
-  · exact ⟨⟨.none, rfl, .inl ⟨rfl, none⟩⟩, confined⟩
-  · exact ⟨returns, confined.scope⟩
+  rcases result with ⟨rfl, none, confined, borrowed⟩ | ⟨returns, confined, borrowed⟩
+  · exact ⟨⟨.none, rfl, .inl ⟨rfl, none⟩⟩, confined, borrowed⟩
+  · exact ⟨returns, confined.scope, borrowed⟩
 
 /-- Every function of an accepted program of scalar functions is safe to
 call at every fuel. -/

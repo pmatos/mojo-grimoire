@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Checker soundness" =>
 
-:::moduleDocs (fingerprint := "12174666228042110684")
+:::moduleDocs (fingerprint := "8885016053754917512")
 :::
 
 The statement of soundness: a program that validation accepts runs
@@ -31,8 +31,8 @@ The scalar fragment has a single parameterless `main` returning `None`. Its expr
 The arguments of a call are in the fragment when each of them is, so each argument of a call of the fragment is an expression of the fragment. Such a call is not a call of `len` with one argument, nor the test of a struct by its `__bool__`. A property holds of every expression when it holds of the literals, of the variables, of each call whose arguments have it, of each operator applied to operands that have it, and of every expression outside the fragment.
 :::
 
-:::readable MojoGrimoire.Soundness.scalarParam MojoGrimoire.Soundness.scalarFun MojoGrimoire.Soundness.ScalarFunctions MojoGrimoire.Soundness.scalarParam_parts MojoGrimoire.Soundness.scalarFun_parts MojoGrimoire.Soundness.ScalarMain.functions (fingerprint := "11457134326391411059")
-A scalar parameter is an `Int` or a `Bool`, passed `read` or `var`. A scalar function takes scalar parameters, returns `None`, `Int` or `Bool`, has no origin and has a body in the scalar grammar. The fragment of scalar functions has no structs and any number of such functions, under any names. Validation requires one of them to be `main`. A body may call any of them, itself included, so recursion is part of the fragment. The single scalar main is one program of this fragment.
+:::readable MojoGrimoire.Soundness.scalarParam MojoGrimoire.Soundness.scalarFun MojoGrimoire.Soundness.ScalarFunctions MojoGrimoire.Soundness.scalarParam_parts MojoGrimoire.Soundness.scalarFun_parts MojoGrimoire.Soundness.ScalarMain.functions (fingerprint := "12406189501399922879")
+A scalar parameter is an `Int` or a `Bool`, passed `read`, `var` or `mut`. A scalar function takes scalar parameters, returns `None`, `Int` or `Bool`, has no origin and has a body in the scalar grammar. The fragment of scalar functions has no structs and any number of such functions, under any names. Validation requires one of them to be `main`. A body may call any of them, itself included, so recursion is part of the fragment. The single scalar main is one program of this fragment.
 :::
 
 :::readable MojoGrimoire.Soundness.soundEmptyMain (fingerprint := "1440040450761337491")

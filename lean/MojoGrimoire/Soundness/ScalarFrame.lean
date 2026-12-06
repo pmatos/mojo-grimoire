@@ -3,7 +3,8 @@ import MojoGrimoire.Soundness.ScalarOperand
 /-!
 Scalar frames relate the checker's list of variables to the
 interpreter's environment by name. Each variable has its own allocated
-root cell: an owned local, or a parameter passed by value. The checker
+root cell: an owned local, a parameter passed by value, or a `mut`
+parameter, in the caller's cell. The checker
 lists a function's parameters in the reverse of the order in which the
 interpreter binds them, so the relation is by name, not by position.
 Distinct cells keep an update from changing any other variable,
@@ -20,6 +21,14 @@ def scalarBinding (loc : Nat) (t : Ty) : Binding := ⟨⟨loc, []⟩, true, t, f
 owned when the function owns `v`. -/
 def varBinding (loc : Nat) (v : VarState) : Binding := ⟨⟨loc, []⟩, v.access == .owned, v.ty, false⟩
 
+/-- A scalar variable that the function does not own has a binding it
+does not own. -/
+theorem ScalarAccess.free {a : Access} (h : ScalarAccess a) (ne : a ≠ .owned) : (a == .owned) = false := by
+  rcases h with rfl | rfl | rfl
+  · exact absurd rfl ne
+  · rfl
+  · rfl
+
 /-- An owned variable has an owned binding. -/
 theorem varBinding_owned {loc : Nat} {v : VarState} (owned : v.access = .owned) :
     varBinding loc v = scalarBinding loc v.ty := by
@@ -27,13 +36,16 @@ theorem varBinding_owned {loc : Nat} {v : VarState} (owned : v.access = .owned) 
   rfl
 
 /-- A scalar cell is blank or complete. Definite initialization and definite
-emptiness each restrict the choice made by the current path. -/
+emptiness each restrict the choice made by the current path. The cell of a
+parameter that the function does not own, `read` or `mut`, is always
+complete. -/
 structure ScalarCell (v : VarState) (w : Value) : Prop where
   access : ScalarAccess v.access
   scalar : v.ty = .int ∨ v.ty = .bool
   fits : w = .uninit ∨ ScalarValue v.ty w
   full : initialized v.uninit [] = true → ScalarValue v.ty w
   empty : initialized v.held [] = true → w = .uninit
+  borrowed : v.access ≠ .owned → ScalarValue v.ty w
 
 /-- A variable that the environment finds is one of its bindings. -/
 theorem lookup_mem {env : Env} {x : Name} {b : Binding} (found : env.lookup x = some b) :
@@ -97,6 +109,16 @@ theorem envDistinct {store vars env} (frame : ScalarFrame store vars env) :
     (env.map Prod.fst).Nodup :=
   frame.names.nodup_iff.mp frame.distinct
 
+/-- Two variables of a frame in the same cell are the same variable. -/
+theorem same_of_loc {store vars env} (frame : ScalarFrame store vars env) {a b : Name × Binding}
+    (ha : a ∈ env) (hb : b ∈ env) (loc : a.2.ref.loc = b.2.ref.loc) : a = b := by
+  by_cases names : a.1 = b.1
+  · have la := lookup_of_mem frame.envDistinct ha
+    have lb := lookup_of_mem frame.envDistinct hb
+    rw [names, lb] at la
+    exact Prod.ext names (Option.some.inj la).symm
+  · exact absurd loc (apart_of_mem frame.apart ha hb names)
+
 /-- Looking up any checker variable finds its own cell in the store. -/
 theorem lookup {store vars env} (frame : ScalarFrame store vars env)
     {v : VarState} (mem : v ∈ vars) :
@@ -106,26 +128,37 @@ theorem lookup {store vars env} (frame : ScalarFrame store vars env)
 
 end ScalarFrame
 
-/-- Updating the store preserves the frame whenever its own cells are unchanged. -/
-theorem ScalarFrame.keep {store other vars env} (frame : ScalarFrame store vars env)
-    (same : ∀ b ∈ env, other[b.2.ref.loc]? = store[b.2.ref.loc]?) : ScalarFrame other vars env := by
-  refine ⟨frame.names, frame.distinct, fun v mem => ?_, frame.apart, fun b mem => ?_⟩
-  · obtain ⟨loc, w, name, slot, cell⟩ := frame.lookup mem
-    exact ⟨loc, w, name, (same _ (lookup_mem name)).trans slot, cell⟩
-  · have slot := (same b mem).trans (getElem?_pos store _ (frame.allocated b mem))
-    exact (getElem?_eq_some_iff.mp slot).choose
+/-- A cell that holds a scalar fits a variable whose cell it held one of
+the same type. -/
+theorem ScalarCell.overwrite {v : VarState} {t : Ty} {w w' : Value} (cell : ScalarCell v w)
+    (old : ScalarValue t w) (new : ScalarValue t w') : ScalarCell v w' := by
+  have ty : v.ty = t := by
+    rcases cell.fits with rfl | typed
+    · cases old
+    · exact ScalarValue.unique typed old
+  have typed : ScalarValue v.ty w' := by rw [ty]; exact new
+  refine ⟨cell.access, cell.scalar, .inr typed, fun _ => typed, fun held => ?_, fun _ => typed⟩
+  have blank := cell.empty held
+  subst blank
+  cases old
 
-/-- A store that keeps every cell of the frame's store keeps the frame. -/
-theorem ScalarFrame.extend {store other vars env} (frame : ScalarFrame store vars env)
-    (ext : Extends store other) : ScalarFrame other vars env :=
-  frame.keep fun _ mem => ext.same _ (frame.allocated _ mem)
+/-- A store that overwrites the frame's store, with scalars of the same
+types, keeps the frame. -/
+theorem ScalarFrame.overwrite {store other vars env outer} (frame : ScalarFrame store vars env)
+    (ext : Overwrites outer store other) : ScalarFrame other vars env := by
+  refine ⟨frame.names, frame.distinct, fun v mem => ?_, frame.apart, fun b mem =>
+    Nat.lt_of_lt_of_le (frame.allocated b mem) ext.size⟩
+  obtain ⟨loc, w, name, slot, cell⟩ := frame.lookup mem
+  rcases ext.cells loc (getElem?_eq_some_iff.mp slot).choose with same | ⟨-, t, w0, w', old, now, hw, hw'⟩
+  · exact ⟨loc, w, name, same.trans slot, cell⟩
+  · rw [slot] at old
+    cases old
+    exact ⟨loc, w', name, now, cell.overwrite hw hw'⟩
 
 /-- The old addresses remain allocated and unchanged when a new local is allocated. -/
 theorem ScalarFrame.push {store vars env} (frame : ScalarFrame store vars env) (w : Value) :
-    ScalarFrame (store.push w) vars env := by
-  apply frame.keep
-  intro b mem
-  simp [Array.getElem?_push, Nat.ne_of_lt (frame.allocated _ mem)]
+    ScalarFrame (store.push w) vars env :=
+  frame.overwrite (Overwrites.push ([] : Env) store w)
 
 /-- Allocating at the end of the store extends the matching frame. -/
 theorem ScalarFrame.declare {store vars env v w} (frame : ScalarFrame store vars env)
