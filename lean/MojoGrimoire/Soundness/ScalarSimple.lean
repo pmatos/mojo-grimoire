@@ -47,10 +47,11 @@ into the scalar frame used by the rest of the block. -/
 theorem checkedDeclStmt {prog sig res s s' x t init} (mode : ScalarMode s)
     (fragment : ScalarFunctions prog) (locals : ScalarVars s.vars)
     (ordinary : isTempName x = false) (scalar : t = .int ∨ t = .bool)
-    (expr : ∀ e, init = some e → scalarExpr e = true)
+    (free : ∀ e, init = some e → callsFree prog e = true) (expr : ∀ e, init = some e → scalarExpr e = true)
     (check : (checkSimple prog sig (.decl x t init)).run s = .ok ((),s')) :
     CheckedScalarStmt prog res (.decl x t init) s s' := by
-  obtain ⟨fresh, typed, state⟩ := checkedScalarDecl mode fragment locals.noTemps locals.access scalar expr check
+  obtain ⟨fresh, typed, state⟩ :=
+    checkedScalarDecl mode fragment locals.noTemps locals.access scalar free expr check
   rw [state]
   refine ⟨fun strict => ?_, fun _ => BlockChanges.declare _ _,
     locals.declare fresh ordinary scalar, by simp [falls], rfl, rfl⟩
@@ -61,17 +62,20 @@ theorem checkedDeclStmt {prog sig res s s' x t init} (mode : ScalarMode s)
 /-- Checking an assignment gives an update to exactly its scalar target. -/
 theorem checkedAssignStmt {prog sig res s s' x e} (mode : ScalarMode s)
     (fragment : ScalarFunctions prog) (locals : ScalarVars s.vars)
-    (scalar : scalarExpr e = true) (check : (checkSimple prog sig (.assign (.var x) e)).run s = .ok ((),s')) :
+    (free : callsFree prog e = true) (scalar : scalarExpr e = true)
+    (check : (checkSimple prog sig (.assign (.var x) e)).run s = .ok ((),s')) :
     CheckedScalarStmt prog res (.assign (.var x) e) s s' := by
-  obtain ⟨run, writes, live, stay, quiet⟩ := checkedScalarAssign mode fragment locals scalar check
+  obtain ⟨run, writes, live, stay, quiet⟩ := checkedScalarAssign mode fragment locals free scalar check
   exact .ofScope locals rfl run writes live stay quiet
 
 /-- Checking a print supplies all argument types and preserves the input frame. -/
 theorem checkedPrintStmt {prog sig res s s' args} (mode : ScalarMode s)
     (fragment : ScalarFunctions prog) (locals : ScalarVars s.vars)
-    (scalar : ∀ e ∈ args, scalarExpr e = true) (check : (checkSimple prog sig (.print args)).run s = .ok ((),s')) :
+    (free : ∀ e ∈ args, callsFree prog e = true) (scalar : ∀ e ∈ args, scalarExpr e = true)
+    (check : (checkSimple prog sig (.print args)).run s = .ok ((),s')) :
     CheckedScalarStmt prog res (.print args) s s' := by
-  obtain ⟨eq, typed⟩ := checkedScalarPrint mode fragment locals.noTemps locals.access scalar s.changes () s' check
+  obtain ⟨eq, typed⟩ :=
+    checkedScalarPrint mode fragment locals.noTemps locals.access free scalar s.changes () s' check
   rw [eq]
   refine .ofScope locals rfl (fun strict => RunsStmt.print fun e mem => ?_)
     (ScalarChanges.unchanged _) rfl rfl rfl

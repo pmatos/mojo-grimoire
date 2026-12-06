@@ -9,9 +9,9 @@ interpreter stack depth as well as every amount of fuel, and
 
 ## The fragment
 
-`ScalarFunctions` admits a program with no structs and any number of
-functions, under any names and in any declaration order (`scalarFun`).
-Each function:
+`ScalarFunctions` admits a program of any number of functions, under any
+names and in any declaration order (`scalarFun`), beside struct
+declarations that no call reaches ([structs](structs.md)). Each function:
 
 - takes parameters of type `Int` or `Bool`, passed `read`, `var` or `mut`
   (`scalarParam`);
@@ -271,10 +271,11 @@ whose end the checker treats as reachable.
   (`missingMethod`). Any other undeclared name, `range()` included, is
   rejected.
 - **`S.__bool__(e)`.** No source text declares a function under that
-  name, but a hand-built program can. With no structs, the checker's
-  struct-test arms around `and`, `or` and `not` check nothing
-  (`testOperand_nil`), and the interpreter copies no operand into a
-  `var self` (`copiedTest_nil`), so the call is an ordinary call. `not`
+  name, but a hand-built program can. When the program declares no
+  struct `S`, the checker's struct-test arms around `and`, `or` and `not`
+  check nothing (`testOperand_none`, `boolTest_free`), and the
+  interpreter copies no operand into a `var self` (`copiedTest_free`), so
+  the call is an ordinary call. `not`
   of such a call that gives an `Int` is rejected, a rejection that
   soundness does not need.
 
@@ -321,6 +322,7 @@ The rejections they pin are the compiler's too.
 ## Outside the fragment
 
 The fragment is scalar: every parameter, variable and result is an
-`Int`, a `Bool` or `None`. Epic #30 assigns the rest to its later
+`Int`, a `Bool` or `None`, and no call runs code of a struct. Epic #30
+assigns the rest to its later
 issues: structs, copies and moves to #34, destruction to #35, lists to
 #36, and references, with the fragment restriction removed, to #37.
