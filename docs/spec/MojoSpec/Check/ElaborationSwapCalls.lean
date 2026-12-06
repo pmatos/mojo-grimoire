@@ -7,18 +7,18 @@ open MojoSpecSite
 
 #doc (Manual) "Calls under the declarations of the explicit form" =>
 
-:::moduleDocs (fingerprint := "9159186413747926434")
+:::moduleDocs (fingerprint := "2268523547321509837")
 :::
 
 :::readable MojoGrimoire.Check.SwapPreservation.refResult_eq MojoGrimoire.Check.SwapPreservation.returnsRef_eq MojoGrimoire.Check.SwapPreservation.rejectIntElem_eq MojoGrimoire.Check.SwapPreservation.calleeBody_eq MojoGrimoire.Check.SwapPreservation.instCall_eq MojoGrimoire.Check.SwapPreservation.rejectIntElemArg_eq MojoGrimoire.Check.SwapPreservation.passPlace_eq MojoGrimoire.Check.SwapPreservation.typeFirst_eq MojoGrimoire.Check.SwapPreservation.passExprArg_eq (fingerprint := "17380746619951874757")
 The value a call that returns a reference gives, whether an operand returns a reference, the rejection of a place through an element of an `Int`, the name of the body a call instantiates, the record of that instantiation, the passing of a place or of any other operand to a parameter, and the typing of a call's receiver and arguments before its misfit, are the same under the declarations of the explicit form, for every check of the operands themselves. The explicit form keeps every function, struct and method with its name, parameters and result, and whether a struct declares an `__init__`.
 :::
 
-:::readable MojoGrimoire.Check.SwapPreservation.cleanup_eq MojoGrimoire.Check.SwapPreservation.getterHasCleanup_eq MojoGrimoire.Check.SwapPreservation.gettersHaveCleanup_eq MojoGrimoire.Check.SwapPreservation.endDrops_eq MojoGrimoire.Check.SwapPreservation.getterOperand_eq MojoGrimoire.Check.SwapPreservation.readCaptured_eq MojoGrimoire.Check.SwapPreservation.readBorrowingArgs_eq MojoGrimoire.Check.SwapPreservation.checkPreCall_eq MojoGrimoire.Check.SwapPreservation.checkCleanup_eq (fingerprint := "2162882058963826391")
+:::readable MojoGrimoire.Check.SwapPreservation.cleanup_eq MojoGrimoire.Check.SwapPreservation.gettersHaveCleanup_eq MojoGrimoire.Check.SwapPreservation.endDrops_eq MojoGrimoire.Check.SwapPreservation.getterOperand_eq MojoGrimoire.Check.SwapPreservation.readCaptured_eq MojoGrimoire.Check.SwapPreservation.readBorrowingArgs_eq MojoGrimoire.Check.SwapPreservation.checkPreCall_eq MojoGrimoire.Check.SwapPreservation.checkCleanup_eq (fingerprint := "1783584808601141757")
 Whether a call through a getter is followed by destructions, the destruction of the places released after an operation, the operand a getter reads, the reads of the operands a getter captures and of the arguments that borrow from a destroyed place, and the destructions before and after an operation, are the same under the declarations of the explicit form.
 :::
 
-:::readable MojoGrimoire.Check.SwapPreservation.rank_eq MojoGrimoire.Check.SwapPreservation.callLoadOrder_eq MojoGrimoire.Check.SwapPreservation.loads_eq MojoGrimoire.Check.SwapPreservation.checkGetterLoad_eq MojoGrimoire.Check.SwapPreservation.checkGetterLoads_eq MojoGrimoire.Check.SwapPreservation.finishGetterLoads_eq MojoGrimoire.Check.SwapPreservation.finishCall_eq (fingerprint := "7770082770443586402")
+:::readable MojoGrimoire.Check.SwapPreservation.rank_eq MojoGrimoire.Check.SwapPreservation.callLoadOrder_eq MojoGrimoire.Check.SwapPreservation.loads_eq MojoGrimoire.Check.SwapPreservation.checkGetterLoads_eq MojoGrimoire.Check.SwapPreservation.finishGetterLoads_eq MojoGrimoire.Check.SwapPreservation.finishCall_eq (fingerprint := "13706127265993047395")
 The order in which the loads of a call's getter arguments are checked, each load, and the checks that finish a call once its arguments are read, are the same under the declarations of the explicit form.
 :::
 

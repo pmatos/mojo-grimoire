@@ -84,4 +84,7 @@ returning a reference to a value that is not implicitly copyable passed
 `checkSource` and failed `checkElaborated` with `implicitCopy` when a
 value died at that call (`c[pick(k, r)]`). The pinned compiler accepts
 it at every level. `typeArg` now decides by `callForm`, which sees through
-the releases (`MojoGrimoireTest/Check/GetterArgs.lean`).
+the releases (`MojoGrimoireTest/Check/GetterArgs.lean`). `refTarget` was
+another: it rejected a `ref` binding or a returned reference to a wrapped
+call with `notAReference`, and now sees through the releases
+([References to calls with releases](ref-targets.md)).

@@ -36,6 +36,11 @@ theorem initialized_join_root (a b : List Path) :
 /-- The non-flow-sensitive part of the variable needed to align two paths. -/
 def scalarLayout (v : VarState) : Name × Ty × Access := (v.name, v.ty, v.access)
 
+/-- Lists of variables of the same layout have the same names. -/
+theorem layout_names {a b : List VarState} (same : a.map scalarLayout = b.map scalarLayout) :
+    a.map VarState.name = b.map VarState.name := by
+  simpa [List.map_map, Function.comp_def, scalarLayout] using congrArg (List.map Prod.fst) same
+
 /-- A variable entering a branch join satisfies the resulting less precise facts. -/
 theorem scalarJoin_pair (v w : VarState) (layout : scalarLayout v = scalarLayout w) :
     let joined := {joinMay v w with uninit := joinUninit v.uninit w.uninit}

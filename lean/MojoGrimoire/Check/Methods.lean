@@ -264,8 +264,8 @@ def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (
   let fit := if overloaded t m then Fit.overload m else .call
   let consumed := consumedReceiver self.conv p
   let recv ← match consumed with
-    | some q => do pure [← passedPlace .mutable q]
-    | none => if passedByValue prog self then pure [] else do pure [← passedPlace self.conv p]
+    | some q => do pure [← passedPlace prog .mutable q]
+    | none => if passedByValue prog self then pure [] else do pure [← passedPlace prog self.conv p]
   let locs := recv ++ (← locationArgs prog sig.params args)
   let (k, ks) ← callOrder typing (arityMisfit fit m sig.params.length args.length) locs do
     if consumed.isNone then passPlace prog fit m self.conv t p

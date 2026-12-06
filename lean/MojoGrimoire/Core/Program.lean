@@ -138,31 +138,6 @@ def Program.declOrder (prog : Program) : List Decl :=
     ((List.range prog.structs.length).zip prog.structs).map (fun (i, sd) => .struct i sd.defaultMembers) ++
       (List.range prog.funs.length).map .func
 
-/-- A program consisting of one function always checks that function, for
-every value of its recorded declaration order. -/
-theorem Program.declOrder_singleFun (prog : Program) (fd : FunDecl)
-    (hs : prog.structs = []) (hf : prog.funs = [fd]) : prog.declOrder = [.func 0] := by
-  unfold Program.declOrder
-  split
-  · rename_i h
-    obtain ⟨_, h⟩ := Bool.and_eq_true_iff.mp h
-    obtain ⟨h, _⟩ := Bool.and_eq_true_iff.mp h
-    obtain ⟨fs, ss⟩ := Bool.and_eq_true_iff.mp h
-    rw [hf] at fs
-    rw [hs] at ss
-    have funs := List.perm_singleton.mp (completeIndices_perm fs)
-    have structs := List.perm_nil.mp (completeIndices_perm ss)
-    cases ho : prog.order with
-    | nil => simp [ho] at funs
-    | cons d rest =>
-      cases d with
-      | struct i ms => simp [ho] at structs
-      | func i =>
-        cases rest with
-        | nil => simpa [ho] using funs
-        | cons d tail => cases d <;> simp [ho] at funs structs
-  · simp [hs, hf]
-
 /-- The destructor of the struct `s`, whose body is `body`, as a function. -/
 def deinitDecl (s : Name) (body : List Stmt) : FunDecl :=
   ⟨"__deinit__", [⟨.deinit, "self", .struct s⟩], .noneType, body, none⟩
