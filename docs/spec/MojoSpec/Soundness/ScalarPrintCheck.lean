@@ -21,5 +21,5 @@ Only whole-variable operands contribute delayed places to these scalar expressio
 :::
 
 :::readable MojoGrimoire.Soundness.checkedScalarPrint (fingerprint := "1370815103869928308")
-In a scope of `Int` and `Bool` variables with ordinary names, each owned, `read` or `mut`, if a print statement passes validation, in either phase of validation, whether or not it is reachable, each argument has a scalar type and the validation state is preserved but for the changes its arguments record. This holds for every number of arguments, including zero.
+In a scope of `Int` and `Bool` variables with ordinary names, each owned, `read` or `mut`, if a print statement whose arguments run no code of a struct passes validation, in either phase of validation, whether or not it is reachable, each argument has a scalar type and the validation state is preserved but for the changes its arguments record. This holds for every number of arguments, including zero.
 :::

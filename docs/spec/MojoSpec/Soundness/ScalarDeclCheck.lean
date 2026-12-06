@@ -17,5 +17,5 @@ In sequential validation the state produced by one step is the input to the next
 :::
 
 :::readable MojoGrimoire.Soundness.checkedScalarDecl (fingerprint := "7756828676872171641")
-In a scope of `Int` and `Bool` variables with ordinary names, each owned, `read` or `mut`, a valid declaration has a fresh name. An initializer has the declared type. The declaration prepends one local to the current scope and marks it initialized exactly when it supplies an initializer; the changes its initializer records are all else it changes.
+In a scope of `Int` and `Bool` variables with ordinary names, each owned, `read` or `mut`, a valid declaration has a fresh name. An initializer none of whose calls runs code of a struct has the declared type. The declaration prepends one local to the current scope and marks it initialized exactly when it supplies an initializer; the changes its initializer records are all else it changes.
 :::

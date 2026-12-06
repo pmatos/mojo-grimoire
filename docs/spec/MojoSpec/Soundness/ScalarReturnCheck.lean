@@ -25,5 +25,5 @@ In a program of scalar functions, the value of `return e`, for a scalar `e` none
 :::
 
 :::readable MojoGrimoire.Soundness.checkedRetStmt (fingerprint := "3749937204077079166")
-A valid `return` in a body with scalar parameters and no origin gives back a value of the body's result type, and nothing after it is reachable.
+A valid `return`, whose value runs no code of a struct, in a body with scalar parameters and no origin gives back a value of the body's result type, and nothing after it is reachable.
 :::

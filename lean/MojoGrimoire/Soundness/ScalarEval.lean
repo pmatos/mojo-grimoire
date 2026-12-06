@@ -160,11 +160,7 @@ theorem evalScalarTyped {prog : Program} {vars env e t} (typed : ScalarTyped pro
       · obtain ⟨hta, htb⟩ := logicTypes logic sa sb checked
         subst ta
         subst tb
-        have noCopy : copiedTest prog a = none := by
-          cases left with
-          | call callee => exact copiedTest_free callee.free _
-          | len free => exact copiedTest_free free _
-          | _ => rfl
+        have noCopy : copiedTest prog a = none := copiedTest_typed left
         have run (isOr : Bool) : Executes (evalLogic prog n env isOr a b [] []) m
             (fun w store => ValueOf t w ∧ Overwrites env m.store store) := by
           cases n with

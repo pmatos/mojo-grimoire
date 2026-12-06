@@ -29,5 +29,5 @@ When every function is safe to call with less fuel and the store agrees with the
 :::
 
 :::readable MojoGrimoire.Soundness.evalResult_call MojoGrimoire.Soundness.ScalarEvaluation.ofCall MojoGrimoire.Soundness.ScalarEvaluation.call (fingerprint := "13771433798399116664")
-Under the same conditions, the result of such a call is a value of the function's result type, and the call overwrites the store for the caller's variables. A call whose result, at every fuel, is a value of a type and overwrites the store for the variables has its value, its operand and its result each of that type; so does a call of a function with scalar parameters, at the function's result type.
+Under the same conditions, the result of such a call is a value of the function's result type, and the call overwrites the store for the caller's variables. A call that runs no code of a struct and whose result, at every fuel, is a value of a type and overwrites the store for the variables has its value, its operand and its result each of that type; so does a call of a function with scalar parameters, at the function's result type.
 :::

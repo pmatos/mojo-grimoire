@@ -17,5 +17,5 @@ When every function is safe to call below the fuel and the store agrees with the
 :::
 
 :::readable MojoGrimoire.Soundness.evalCall_len MojoGrimoire.Soundness.ScalarEvaluation.len (fingerprint := "267942328376721653")
-Under the same conditions, the standard library's `len` of a well-typed `Int` gives `1`, or nothing when the call is a statement, and overwrites the store for the caller's variables. As a value, an operand and a result, it is an `Int`.
+Under the same conditions, in a program that declares no struct and no function named `len`, the standard library's `len` of a well-typed `Int` gives `1`, or nothing when the call is a statement, and overwrites the store for the caller's variables. As a value, an operand and a result, it is an `Int`.
 :::

@@ -21,5 +21,5 @@ In a scope of `Int` and `Bool` variables with ordinary names, each owned, `read`
 :::
 
 :::readable MojoGrimoire.Soundness.checkedCallStmt (fingerprint := "11696201724959777141")
-A valid call statement, which discards what the call gives back, keeps the frame and the state of every variable, in either phase of validation, whether or not it is reachable.
+A valid call statement that runs no code of a struct, which discards what the call gives back, keeps the frame and the state of every variable, in either phase of validation, whether or not it is reachable.
 :::
