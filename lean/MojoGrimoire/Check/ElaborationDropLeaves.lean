@@ -17,41 +17,41 @@ open MojoGrimoire.Core MojoGrimoire.Elab SlotPreservation ElaborationFrame RootC
 
 theorem int_step (p : Program) (asRef late : Bool) (target : Option Place) (scalarArg : Bool) (k : Int)
     {s lowered : State} (same : Same s lowered) :
-    Follows Eq (checkExprAs p asRef (.int k) late target scalarArg) (checkExprAs p asRef (.int k) late target scalarArg)
+    Tracks Eq (checkExprAs p asRef (.int k) late target scalarArg) (checkExprAs p asRef (.int k) late target scalarArg)
       s lowered := by
-  simp only [checkExprAs]; exact Follows.pure same rfl
+  simp only [checkExprAs]; exact Tracks.pure same rfl
 
 theorem bool_step (p : Program) (asRef late : Bool) (target : Option Place) (scalarArg : Bool) (b : Bool)
     {s lowered : State} (same : Same s lowered) :
-    Follows Eq (checkExprAs p asRef (.bool b) late target scalarArg) (checkExprAs p asRef (.bool b) late target scalarArg)
+    Tracks Eq (checkExprAs p asRef (.bool b) late target scalarArg) (checkExprAs p asRef (.bool b) late target scalarArg)
       s lowered := by
-  simp only [checkExprAs]; exact Follows.pure same rfl
+  simp only [checkExprAs]; exact Tracks.pure same rfl
 
 theorem str_step (p : Program) (asRef late : Bool) (target : Option Place) (scalarArg : Bool) (t : String)
     {s lowered : State} :
-    Follows Eq (checkExprAs p asRef (.str t) late target scalarArg) (checkExprAs p asRef (.str t) late target scalarArg)
+    Tracks Eq (checkExprAs p asRef (.str t) late target scalarArg) (checkExprAs p asRef (.str t) late target scalarArg)
       s lowered := by
-  simp only [checkExprAs]; exact follows_throw _ _
+  simp only [checkExprAs]; exact tracks_throw _ _
 
 theorem place_step (p : Program) (asRef late : Bool) (target : Option Place) (scalarArg : Bool) (q q' : Place)
     (w : WrapsPlace q q') {s lowered : State} (st : Start p s lowered (releasesIn (.place q')))
     (h : DropBelow p (5 * sizeOf (Expr.place q))) :
-    Follows Eq (checkExprAs p asRef (.place q) late target scalarArg)
+    Tracks Eq (checkExprAs p asRef (.place q) late target scalarArg)
       (checkExprAs p asRef (.place q') late target scalarArg) s lowered := by
   simp only [checkExprAs]
   refine (h.checkIndices q q' s lowered (by drop_bound) w st).bind fun _ _ mid out _ same frame _ => ?_
-  exact follows_use p asRef same (frame.silent st.quiet) w.strip
+  exact tracks_use p asRef same (frame.silent st.quiet) w.strip
 
 theorem transfer_step (p : Program) (asRef late : Bool) (target : Option Place) (scalarArg : Bool) (q q' : Place)
     (w : WrapsPlace q q') {s lowered : State} (st : Start p s lowered (releasesIn (.transfer q')))
     (h : DropBelow p (5 * sizeOf (Expr.transfer q))) :
-    Follows Eq (checkExprAs p asRef (.transfer q) late target scalarArg)
+    Tracks Eq (checkExprAs p asRef (.transfer q) late target scalarArg)
       (checkExprAs p asRef (.transfer q') late target scalarArg) s lowered := by
   simp only [checkExprAs]
   refine (h.requireOwnOrigin q q' s lowered (by drop_bound) w st).bind fun _ _ mid out _ same frame _ => ?_
   refine (h.checkIndices q q' mid out (by drop_bound) w (st.next same frame fun r m => m)).bind
     fun _ _ mid1 out1 _ same1 frame1 _ => ?_
-  exact follows_transfer p same1 ((frame.trans frame1).silent st.quiet) w.strip
+  exact tracks_transfer p same1 ((frame.trans frame1).silent st.quiet) w.strip
 
 /-- Filling a hidden cell, in two quiet states of the same shape: the
 source fill finds the cell visible, owned and of the value's type, and so
@@ -88,6 +88,10 @@ theorem follows_checkTemp {s lowered : State} (same : Same s lowered) (quiet : S
     obtain ⟨_,_,thrown,_⟩ := bind_success rest1
     cases thrown
 
+theorem tracks_checkTemp {s lowered : State} (same : Same s lowered) (quiet : Silent lowered) (x : Name) (t : Ty) :
+    Tracks Eq (checkTemp x t) (checkTemp x t) s lowered :=
+  ⟨follows_checkTemp same quiet x t,Fails.back (follows_checkTemp same.symm (same.symm.frame.silent quiet) x t)⟩
+
 /-- Whether an expression is a literal of one `Int`. -/
 def scalarLit : Expr → Bool
   | .list .int [_] => true
@@ -106,20 +110,20 @@ theorem scalar_wraps {v v' : Expr} (w : Wraps v v') : scalarLit v = scalarLit v'
     unfold withDropsOf; split
     · rw [plain,plain]
     · rw [plain]; rfl
-  | copy _ | call _ | method _ _ | unary _ | arith _ _ _ | logic _ _ _ | listInit _ =>
+  | copy _ | call _ | method _ _ | unary _ _ | arith _ _ _ _ | logic _ _ _ | listInit _ =>
     unfold withDropsOf; split <;> rfl
   | int _ | bool _ | str _ | place _ | transfer _ | temp _ => rfl
 
 theorem cell_step (p : Program) (asRef late : Bool) (target : Option Place) (scalarArg : Bool) (x : Name)
     (v v' : Expr) (w : Wraps v v') {s lowered : State} (st : Start p s lowered (releasesIn (.temp x v')))
     (h : DropBelow p (5 * sizeOf (Expr.temp x v))) :
-    Follows Eq (checkExprAs p asRef (.temp x v) late target scalarArg)
+    Tracks Eq (checkExprAs p asRef (.temp x v) late target scalarArg)
       (checkExprAs p asRef (.temp x v') late target scalarArg) s lowered := by
-  have fill : ∀ sa, Follows Eq (do checkTemp x (← checkExprAs p asRef v false none sa))
+  have fill : ∀ sa, Tracks Eq (do checkTemp x (← checkExprAs p asRef v false none sa))
       (do checkTemp x (← checkExprAs p asRef v' false none sa)) s lowered := fun sa =>
     (h.expr asRef v v' false none sa s lowered (by drop_bound) w st).bind fun t t' mid out eqt same frame _ => by
       subst eqt
-      exact follows_checkTemp same (frame.silent st.quiet) x t
+      exact tracks_checkTemp same (frame.silent st.quiet) x t
   by_cases lit : ∃ a, v = .list .int [a]
   · obtain ⟨a,rfl⟩ := lit
     cases w with
@@ -128,7 +132,7 @@ theorem cell_step (p : Program) (asRef late : Bool) (target : Option Place) (sca
       | cons wa rest =>
         cases rest
         rw [checkExprAs.eq_23,checkExprAs.eq_23]
-        apply Follows.ite
+        apply Tracks.ite
         · intro _
           exact h.expr asRef _ _ false none true s lowered (by drop_bound) (.intList (.cons wa .nil)) st
         · intro _; exact fill false

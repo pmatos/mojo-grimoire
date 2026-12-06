@@ -146,11 +146,6 @@ theorem Follows.reads {α : Type} {act act' : CheckM α} {s lowered : State} (sa
     obtain ⟨rfl,ran⟩ := each a mid run
     exact ⟨Same.refl _,lowered,Same.refl _,ran⟩
 
-theorem Follows.discard {α β : Type} {R : α → β → Prop} {act : CheckM α} {act' : CheckM β} {s lowered : State}
-    (h : Follows R act act' s lowered) :
-    Follows Eq (do let _ ← act; Pure.pure ()) (do let _ ← act'; Pure.pure ()) s lowered :=
-  h.bind fun _ _ _ _ _ same _ _ => Follows.pure same rfl
-
 mutual
 /-- A wrapping erases to the expression it wraps. -/
 theorem Wraps.strip {e e' : Expr} : Wraps e e' → stripExpr e = stripExpr e'
@@ -162,9 +157,9 @@ theorem Wraps.strip {e e' : Expr} : Wraps e e' → stripExpr e = stripExpr e'
     unfold withDropsOf; split <;> simp only [stripExpr,w.strip]
   | .method (pre := pre) (early := early) (post := post) w ws => by
     unfold withDropsOf; split <;> simp only [stripExpr,w.strip,ws.strip]
-  | .unary (pre := pre) (early := early) (post := post) w => by
+  | .unary (pre := pre) (early := early) (post := post) w _ => by
     unfold withDropsOf; split <;> simp only [stripExpr,w.strip]
-  | .arith (pre := pre) (early := early) (post := post) _ a b => by
+  | .arith (pre := pre) (early := early) (post := post) _ a b _ => by
     unfold withDropsOf; split <;> simp only [stripExpr,a.strip,b.strip]
   | .logic (pre := pre) (post := post) _ a b => by
     unfold withDropsOf; split <;> simp only [stripExpr,a.strip,b.strip]
@@ -186,7 +181,7 @@ theorem WrapsList.strip {es es' : List Expr} : WrapsList es es' → stripExprs e
 theorem WrapsPlace.strip {p q : Place} : WrapsPlace p q → stripPlace p = stripPlace q
   | .var _ => rfl
   | .field _ w | .transferred w => by simp only [stripPlace,w.strip]
-  | .index w i => by simp only [stripPlace,w.strip,i.strip]
+  | .index w i _ => by simp only [stripPlace,w.strip,i.strip]
 end
 
 end MojoGrimoire.Check.TypeCleanup
