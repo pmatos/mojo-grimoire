@@ -16,12 +16,13 @@ post`, with `WrapsList args args'`. The step has two halves:
 tracked by the check of `f(args')`, for any `late`, target and scalar
 setting on either side, given three things:
 
-- the callee is not `len` with one argument, which has a step of its own
-  (part 3);
+- the call is not one of `len` with one argument and no signature, which
+  has a step of its own (part 3); a program's own `len` has a signature and
+  is covered;
 - `FirstClass`, the premise of `typeFirst` for a subscript of a struct
   (below);
-- the tracking of `finishCall` from the states and places that the
-  arguments' check gives. The premise also has the source run of
+- `FinishTracks`: the tracking of `finishCall` from the states and places
+  that the arguments' check gives. The premise also has the source run of
   `checkArgs` from the call's own start state: every check before it
   leaves the state as it was.
 

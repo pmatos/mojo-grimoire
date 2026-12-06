@@ -59,6 +59,11 @@ of those steps must show that the tolerated class agrees in its own
 probe, or refine the clause for the functions its probe reaches. This is
 recorded on #38.
 
+The call step does not show the class agreement for `typeFirst`. It
+carries it as a premise, `FirstClass`, for part 5
+([call-step.md](call-step.md)), so part 5 may have to give `Fails` a
+class after all.
+
 A check of a place on its own (reading, copying, transferring,
 subscripting, typing it) is the same check at a wrapping of the place, so
 in two states of the same shape it succeeds in one exactly when it

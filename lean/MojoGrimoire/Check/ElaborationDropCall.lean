@@ -111,7 +111,8 @@ the arguments, given the tracking of `finishCall`, from the states and
 with the places the arguments' checks give. -/
 theorem tracks_callRest (p : Program) (asRef late late' : Bool) (f : Name) {args args' : List Expr}
     (ws : WrapsList args args') {s lowered : State} (st : Start p s lowered (releasesList args'))
-    (h : DropBelow p (5 * sizeOf (Expr.call f args))) (notLen : ∀ e, f = "len" → args ≠ [e])
+    (h : DropBelow p (5 * sizeOf (Expr.call f args)))
+    (notLen : ∀ err e, callSig p f = .error err → f = "len" → args ≠ [e])
     (finish : FinishTracks p asRef late late' f args args' s lowered) :
     Tracks Eq (callRest p asRef late f args) (callRest p asRef late' f args') s lowered := by
   unfold callRest
@@ -123,8 +124,9 @@ theorem tracks_callRest (p : Program) (asRef late late' : Bool) (f : Name) {args
   subst k2
   cases hs : callSig p f with
   | error err =>
-    refine ⟨fun a mid run => ?_,fun _ _ => callError_fails p f (ws.notLen notLen) err o2⟩
-    obtain ⟨e,bad⟩ := callError_fails p f notLen err m2
+    have noLen : ∀ e, f = "len" → args ≠ [e] := fun e isLen => notLen err e hs isLen
+    refine ⟨fun a mid run => ?_,fun _ _ => callError_fails p f (ws.notLen noLen) err o2⟩
+    obtain ⟨e,bad⟩ := callError_fails p f noLen err m2
     dsimp only at run
     rw [bad] at run; cases run
   | ok sig =>
@@ -142,12 +144,13 @@ theorem tracks_callRest (p : Program) (asRef late late' : Bool) (f : Name) {args
       (f1.trans (f2.trans (f3.trans f4))) (order_ok _ _ _ _ _ _ _ r4)
 
 /-- The check of a call tracks its source at a wrapping of its arguments,
-unless it is a call of `len` with one argument, given the premise of
-`typeFirst` for a subscript of a struct and the tracking of `finishCall`. -/
+unless it is a call of `len` with one argument and no signature, given the
+premise of `typeFirst` for a subscript of a struct and the tracking of
+`finishCall`. -/
 theorem call_body (p : Program) (asRef late late' : Bool) (target target' : Option Place)
     (scalarArg scalarArg' : Bool) (f : Name) {args args' : List Expr} (ws : WrapsList args args')
     {s lowered : State} (st : Start p s lowered (releasesList args')) (h : DropBelow p (5 * sizeOf (Expr.call f args)))
-    (notLen : ∀ e, f = "len" → args ≠ [e])
+    (notLen : ∀ err e, callSig p f = .error err → f = "len" → args ≠ [e])
     (first : ∀ q rest q' rest', args = .place q :: rest → args' = .place q' :: rest' →
       ∀ x sig, inPlaceCallee f = false → calleeMethod f = some (x,"__getitem__",false) →
       callSig p f = .ok sig → FirstClass p (sig.params.drop 1) rest rest' s lowered)
