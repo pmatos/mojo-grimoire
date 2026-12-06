@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "argumentExclusivity",
+  "diagnostic": "aliasing values passed immutably to 'w' argument and passed mutably to 'xs' argument in 'inspect' call"
+}

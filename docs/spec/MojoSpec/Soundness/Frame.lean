@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Checker frames and store slots" =>
 
-:::moduleDocs (fingerprint := "17208425244013883903")
+:::moduleDocs (fingerprint := "18230723835001985489")
 :::
 
 The relation between one frame of validation, execution's environment and
@@ -29,8 +29,4 @@ Following a binding through its store location, its reference path and the field
 
 :::readable MojoGrimoire.Soundness.PartAgrees MojoGrimoire.Soundness.FrameAgrees (fingerprint := "18259714545096317237")
 For each part still observable by the continuation, a variable has a binding of its declared type. Each owned local has its own allocated root cell. A definitely initialized part holds a complete value of its checked type. An owned part that cannot hold a value on any path is blank. An alias borrows a target and records no owned parts of its own. After a branch, a part may have been initialized on only one path.
-:::
-
-:::readable MojoGrimoire.Soundness.FrameAgrees.empty MojoGrimoire.Soundness.FrameAgrees.read (fingerprint := "15061334480245848337")
-An empty frame satisfies the relation on entry. A read of a definitely initialized live part resolves to a slot holding a value of its type.
 :::
