@@ -111,10 +111,13 @@ theorem lenFirst_step (p : Program) (e : Expr) (h : SwapBelow p (5 * sizeOf e + 
 
 theorem typeArg_step (p : Program) (e : Expr) (h : SwapBelow p (5 * sizeOf e + 1)) :
     typeArg (elabProgram p) e = typeArg p e := by
-  rw [typeArg.eq_def, typeArg.eq_def, holdsStrOrRange_eq]
+  rw [typeArg.eq_def, typeArg.eq_def]
   split
-  · split <;> simp (disch := swap_bound) only [h.typeArgs, h.typeArg]
-  · split <;> simp (disch := swap_bound) only [h.typePlace, h.typeArgs, h.expr, placeTy_eq]
+  · simp (disch := swap_bound) only [h.typeArg]
+  · rw [holdsStrOrRange_eq]
+    split
+    · split <;> simp (disch := swap_bound) only [h.typeArgs, h.typeArg]
+    · split <;> simp (disch := swap_bound) only [h.typePlace, h.typeArgs, h.expr, placeTy_eq]
 
 theorem checkArg_step (p : Program) (fit : Fit) (callee : Name) (prm : Param) (load : ArgLoad) (e : Expr)
     (h : SwapBelow p (5 * sizeOf e + 3)) :
