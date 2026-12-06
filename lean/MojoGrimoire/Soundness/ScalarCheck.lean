@@ -23,6 +23,27 @@ theorem ScalarMode.changes {s : Check.State} (mode : ScalarMode s) (c : List Sha
     ScalarMode {s with changes := c} :=
   ⟨mode.phase, mode.quiet⟩
 
+/-- The variables of a checked function whose list variables are `L`:
+each is held as a scalar variable is, and is an `Int` or a `Bool` unless
+`L` names it, and then a list of either. -/
+def LocalVars (L : List Name) (vars : List VarState) : Prop :=
+  ∀ v ∈ vars, ScalarAccess v.access ∧ (v.name ∉ L ∧ (v.ty = .int ∨ v.ty = .bool) ∨
+    v.name ∈ L ∧ ∃ u, v.ty = .list u ∧ (u = .int ∨ u = .bool))
+
+/-- A variable that the list variables do not name is a scalar. -/
+theorem LocalVars.scalar {L : List Name} {vars : List VarState} (h : LocalVars L vars) {v : VarState}
+    (mem : v ∈ vars) (out : v.name ∉ L) : ScalarAccess v.access ∧ (v.ty = .int ∨ v.ty = .bool) := by
+  rcases h v mem with ⟨access, ⟨-, ty⟩ | ⟨inL, -⟩⟩
+  · exact ⟨access, ty⟩
+  · exact absurd inL out
+
+/-- A variable is a scalar or a list. -/
+theorem LocalVars.ty {L : List Name} {vars : List VarState} (h : LocalVars L vars) {v : VarState}
+    (mem : v ∈ vars) : (v.ty = .int ∨ v.ty = .bool) ∨ ∃ u, v.ty = .list u := by
+  rcases (h v mem).2 with ⟨-, ty⟩ | ⟨-, u, ty, -⟩
+  · exact .inl ty
+  · exact .inr ⟨u, ty⟩
+
 namespace ScalarCheck
 
 /-- Where the checker does not validate ownership, a flow check is skipped. -/

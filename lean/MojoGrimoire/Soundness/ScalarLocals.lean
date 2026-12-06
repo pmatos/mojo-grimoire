@@ -17,14 +17,14 @@ def scalarLocal (x : Name) (t : Ty) (hasValue : Bool) : VarState :=
   ⟨x, t, .owned, if hasValue then [] else [[]], [], if hasValue then [[]] else [], [], []⟩
 
 /-- A complete initializer satisfies the state a declaration records. -/
-theorem ScalarCell.initial {x t w} (value : ScalarValue t w) : ScalarCell (scalarLocal x t true) w := by
-  have scalar : t = .int ∨ t = .bool := by cases value <;> simp
-  exact ⟨.inl rfl, scalar, .inr value, fun _ => value, by simp [scalarLocal, initialized], fun _ => value⟩
+theorem ScalarCell.initial {x t w} (value : LocalValue t w) : ScalarCell (scalarLocal x t true) w :=
+  ⟨.inl rfl, value.ty, .inr value, fun _ => value, by simp [scalarLocal, initialized],
+    fun owned => absurd rfl owned⟩
 
 /-- A declaration without an initializer starts blank. -/
-theorem ScalarCell.blank {x t} (scalar : t = .int ∨ t = .bool) :
+theorem ScalarCell.blank {x t} (ty : LocalTy t) :
     ScalarCell (scalarLocal x t false) .uninit :=
-  ⟨.inl rfl, scalar, .inl rfl, by simp [scalarLocal, initialized], fun _ => rfl,
+  ⟨.inl rfl, ty, .inl rfl, by simp [scalarLocal, initialized], fun _ => rfl,
     fun owned => absurd rfl owned⟩
 
 /-- Uninitialized scalars have a blank representation. -/
@@ -75,12 +75,12 @@ theorem execScalarDecl {prog : Program} {env vars m x t init fuel}
         ⟨⟨_, eq⟩, next, (Confined.ofOverwrites grown).trans confined⟩
     cases init with
     | none => exact ((blankScalar scalar prog n m).bindExec
-        (grow m (Overwrites.refl _ _) _ (ScalarCell.blank scalar))).nested 1
+        (grow m (Overwrites.refl _ _) _ (ScalarCell.blank (.inl scalar)))).nested 1
     | some e =>
       apply Executes.nested 1
       apply ((frame.eval (calls.mono (Nat.le_succ n)) (typed e rfl)).value).bind
       rintro w s ⟨value, grown⟩
-      exact grow s grown w (ScalarCell.initial (value.scalar scalar))
+      exact grow s grown w (ScalarCell.initial (.scalar (value.scalar scalar)))
 
 /-- The target of a scalar variable assignment is located after evaluating
 its right side, which may call a function; locating it changes nothing. -/
@@ -99,7 +99,7 @@ theorem assignVariable {prog : Program} {env m x loc e} {v : VarState} {q : Valu
 /-- A nonempty scalar slot holds a complete value, including after a
 join where it might have been blank on another path. -/
 theorem ScalarCell.nonempty {v w} (cell : ScalarCell v w) (present : w.empty ≠ true) :
-    ScalarValue v.ty w := by
+    LocalValue v.ty w := by
   rcases cell.fits with rfl | hv
   · exact (present rfl).elim
   · exact hv
@@ -127,7 +127,7 @@ theorem execScalarAssign {prog : Program} {env vars m e fuel} {old new : VarStat
     obtain ⟨loc', prior, binding', slot, cell⟩ := (frame.overwrite grown).lookup member
     rw [binding] at binding'
     cases binding'
-    have hw := hw.scalar cell.scalar
+    have hw := hw.scalar (typed.valueTy.local cell.ty)
     apply (inspectRoot slot).bindExec
     apply (writeRoot slot w).bind
     intro _ state stored
@@ -139,6 +139,6 @@ theorem execScalarAssign {prog : Program} {env vars m e fuel} {old new : VarStat
     by_cases empty : prior.empty = true
     · simpa only [empty, ite_true] using ready
     · simp only [empty]
-      exact (destroyScalar (cell.nonempty empty) prog n state).bindExec ready
+      exact (destroyLocal (cell.nonempty empty) prog n state).bindExec ready
 
 end MojoGrimoire.Soundness

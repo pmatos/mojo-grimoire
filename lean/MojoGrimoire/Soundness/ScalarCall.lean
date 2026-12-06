@@ -1,4 +1,4 @@
-import MojoGrimoire.Soundness.ScalarLen
+import MojoGrimoire.Soundness.ListLen
 import MojoGrimoire.Soundness.ScalarScope
 
 /-!
@@ -57,8 +57,11 @@ theorem RunsStmt.call {prog : Program} {res : Ty} {vars : List VarState} {f : Na
       exact (evalCall_returns true callee argsRun (calls.mono (Nat.le_of_lt lt)) frame).weaken
         fun _ _ ⟨discarded, _, grown⟩ => ⟨discarded rfl, grown⟩
     | len noStructs builtin _ arg =>
-      exact (evalCall_len true k noStructs builtin arg (evalScalarTyped arg)
-        (calls.mono (Nat.le_of_lt lt)) frame).weaken fun _ _ ⟨discarded, _, grown⟩ => ⟨discarded rfl, grown⟩
+      exact (evalCall_len true k noStructs builtin (lenArg_int arg (evalScalarTyped arg)
+        (calls.mono (Nat.le_of_lt lt)) frame)).weaken fun _ _ ⟨discarded, _, grown⟩ => ⟨discarded rfl, grown⟩
+    | lenList noStructs builtin _ found list init =>
+      exact (evalCall_len true k noStructs builtin fun j _ => lenArg_list frame found list (init trivial) j).weaken
+        fun _ _ ⟨discarded, _, grown⟩ => ⟨discarded rfl, grown⟩
   apply (execCall (refs := false) discarded).weaken
   rintro _ store ⟨same, grown⟩
   rw [same]

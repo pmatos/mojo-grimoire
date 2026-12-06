@@ -1,4 +1,4 @@
-import MojoGrimoire.Soundness.ScalarLen
+import MojoGrimoire.Soundness.ListLen
 import MojoGrimoire.Soundness.ScalarFrame
 
 /-!
@@ -120,7 +120,7 @@ theorem evalScalarTyped {prog : Program} {vars env e t} (typed : ScalarTyped pro
     intro fuel m calls frame
     have name : v.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
     obtain ⟨loc, w, lookup, slot, cell⟩ := frame.lookup (List.mem_of_find?_eq_some found)
-    have hw := cell.full (init trivial)
+    have hw := (cell.full (init trivial)).toScalar scalar
     rw [name] at lookup
     have value (k : Nat) : Gives (evalExpr prog k env (.place (.var x))) m (ValueOf v.ty) := by
       cases k with
@@ -140,7 +140,11 @@ theorem evalScalarTyped {prog : Program} {vars env e t} (typed : ScalarTyped pro
     obtain ⟨prm, hp⟩ := exists_zip_of_mem_left arity mem
     exact (typed a prm hp).scalarExpr
   | len noStructs builtin _ arg ih =>
-    exact fun fuel m calls frame => ScalarEvaluation.len noStructs builtin arg ih calls frame
+    exact fun fuel m calls frame => ScalarEvaluation.len noStructs builtin fun j lt =>
+      lenArg_int (fuel := j + 1) arg ih (calls.mono lt) frame j rfl
+  | lenList noStructs builtin _ found list init =>
+    exact fun fuel m calls frame => ScalarEvaluation.len noStructs builtin fun j _ =>
+      lenArg_list frame found list (init trivial) j
   | @unary op a ta t arg checked ih =>
     have scalar := unaryTy_scalar arg.valueTy checked
     apply ofValue (e := .unary op a) (fun _ => ⟨rfl, rfl⟩)
@@ -163,7 +167,7 @@ theorem evalScalarTyped {prog : Program} {vars env e t} (typed : ScalarTyped pro
         have noCopy : copiedTest prog a = none := by
           cases left with
           | call callee => exact copiedTest_nil callee.noStructs _
-          | len noStructs => exact copiedTest_nil noStructs _
+          | len noStructs | lenList noStructs => exact copiedTest_nil noStructs _
           | _ => rfl
         have run (isOr : Bool) : Executes (evalLogic prog n env isOr a b [] []) m
             (fun w store => ValueOf t w ∧ Overwrites env m.store store) := by

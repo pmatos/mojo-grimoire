@@ -130,7 +130,7 @@ theorem rejectIntElem_var (prog : Program) (x : Name) :
 /-- In a program of scalar functions, a scalar expression that is no
 place is located nowhere: at most a call that a local hides, which is not
 passed on mutably. -/
-theorem scalarLocOf {prog : Program} {s : Check.State} (fragment : ScalarFunctions prog) {e : Expr}
+theorem scalarLocOf {prog : Program} {s : Check.State} (fragment : ListFunctions prog) {e : Expr}
     (scalar : scalarExpr e = true) (notPlace : ∀ p, e ≠ .place p) (st : Bool)
     (mutableOf : Place → CheckM Bool) :
     CheckReads (locOfAs prog st e mutableOf) s (fun r => r = none ∨ r = some ([], false)) := by
@@ -155,7 +155,7 @@ theorem scalarLocOf {prog : Program} {s : Check.State} (fragment : ScalarFunctio
 
 /-- Locating a scalar expression that is no place, from the state, finds
 at most a call that a local hides, which is not passed on mutably. -/
-theorem scalarLocOfGet {prog : Program} {s : Check.State} (fragment : ScalarFunctions prog) {e : Expr}
+theorem scalarLocOfGet {prog : Program} {s : Check.State} (fragment : ListFunctions prog) {e : Expr}
     (scalar : scalarExpr e = true) (notPlace : ∀ p, e ≠ .place p) (mutableOf : Place → CheckM Bool) :
     CheckReads (do locOfAs prog (← get).strictOrigins e mutableOf) s
       (fun r => r = none ∨ r = some ([], false)) :=
@@ -166,7 +166,7 @@ def mutLoc (x : Name) : PassedLoc :=
 
 /-- The arguments of a call to a function with scalar parameters that are
 passed as locations are the variables passed `mut`. -/
-theorem scalarLocationArgs {prog : Program} {s : Check.State} (fragment : ScalarFunctions prog)
+theorem scalarLocationArgs {prog : Program} {s : Check.State} (fragment : ListFunctions prog)
     (locals : ∀ v ∈ s.vars, ScalarAccess v.access) :
     ∀ (params : List Param) (args : List Expr), (∀ prm ∈ params, scalarParam prm = true) →
       (∀ a ∈ args, scalarExpr a = true) →
@@ -246,7 +246,7 @@ theorem exclusiveMut (s : Check.State) (xs : List Name) :
 
 /-- The places among the arguments of a call to a function with scalar
 parameters that the call changes are the variables passed `mut`. -/
-theorem scalarChangedArgs {prog : Program} {s : Check.State} (fragment : ScalarFunctions prog) :
+theorem scalarChangedArgs {prog : Program} {s : Check.State} (fragment : ListFunctions prog) :
     ∀ (params : List Param) (args : List Expr), (∀ prm ∈ params, scalarParam prm = true) →
       (∀ a ∈ args, scalarExpr a = true) →
       CheckReads (changedArgs prog params args) s (· = (mutNames args params).map Place.var)

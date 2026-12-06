@@ -37,11 +37,12 @@ open ScalarStmtCheck
 but for the changes its initializer records,
 and its initializer, if present, has a typing derivation at its declared type. -/
 theorem checkedScalarDecl {prog : Program} {sig : FunDecl} {s s' : Check.State}
-    {x : Name} {t : Ty} {init : Option Expr}
-    (mode : ScalarMode s) (fragment : ScalarFunctions prog)
+    {x : Name} {t : Ty} {init : Option Expr} {L : List Name}
+    (mode : ScalarMode s) (fragment : ListFunctions prog)
     (noTemps : s.vars.any (isTempName ·.name) = false)
-    (locals : ∀ v ∈ s.vars, ScalarAccess v.access ∧ (v.ty = .int ∨ v.ty = .bool))
+    (locals : LocalVars L s.vars) (lenFree : L = [] ∨ findCallee prog "len" = none)
     (scalar : t = .int ∨ t = .bool) (expr : ∀ e, init = some e → scalarExpr e = true)
+    (avoid : ∀ e, init = some e → avoids L e = true)
     (ok : (checkSimple prog sig (.decl x t init)).run s = .ok ((), s')) :
     (∀ v ∈ s.vars, v.name ≠ x) ∧ (∀ e, init = some e → ScalarTypedAs prog (Strict s) s.vars e t) ∧
     s' = {s with vars := scalarLocal x t init.isSome :: s.vars, changes := s'.changes} := by
@@ -71,7 +72,7 @@ theorem checkedScalarDecl {prog : Program} {sig : FunDecl} {s s' : Check.State}
       cases rest
       rfl
     | some e =>
-      obtain ⟨state, typed⟩ := checkedScalarInitValue t mode fragment noTemps locals (expr e rfl)
+      obtain ⟨state, typed⟩ := checkedScalarInitValue t mode fragment noTemps locals lenFree (expr e rfl) (avoid e rfl)
         s.changes u mid input
       refine ⟨?_, ?_⟩
       · rintro e' ⟨⟩

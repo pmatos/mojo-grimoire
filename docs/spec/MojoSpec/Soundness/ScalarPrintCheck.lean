@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Checking the arguments of print" =>
 
-:::moduleDocs (fingerprint := "3545331069842954237")
+:::moduleDocs (fingerprint := "6635906457982635976")
 :::
 
 Every argument to a valid scalar print statement has an integer or Boolean type.
@@ -16,10 +16,10 @@ Every argument to a valid scalar print statement has an integer or Boolean type.
 A successful check that a builtin name can be called changes nothing but the changes it records. Visiting scalar print arguments records a change mark for each and preserves each typing result.
 :::
 
-:::readable MojoGrimoire.Soundness.ScalarStmtCheck.printLocs MojoGrimoire.Soundness.ScalarStmtCheck.printRecheck MojoGrimoire.Soundness.ScalarStmtCheck.printLiterals (fingerprint := "8988095564205799551")
+:::readable MojoGrimoire.Soundness.ScalarStmtCheck.printLocs MojoGrimoire.Soundness.ScalarStmtCheck.printRecheck MojoGrimoire.Soundness.ScalarStmtCheck.printLiterals (fingerprint := "14332474099598933413")
 Only whole-variable operands contribute delayed places to these scalar expressions. Checking those places, at any marks, preserves the state. Scalar operands carry neither deferred destruction nor literal storage to validate at load.
 :::
 
-:::readable MojoGrimoire.Soundness.checkedScalarPrint (fingerprint := "9167191796099567474")
-In a scope of `Int` and `Bool` variables with ordinary names, each owned, `read` or `mut`, if a print statement passes validation, in either phase of validation, whether or not it is reachable, each argument has a scalar type and the validation state is preserved but for the changes its arguments record. This holds for every number of arguments, including zero.
+:::readable MojoGrimoire.Soundness.checkedScalarPrint (fingerprint := "14476826770420596113")
+In a scope of variables with ordinary names, each owned, `read` or `mut`, each an `Int` or a `Bool`, or a list of either when the function's list variables name it, if a print statement whose arguments avoid the list variables passes validation, in either phase of validation, whether or not it is reachable, each argument has a scalar type and the validation state is preserved but for the changes its arguments record. This holds for every number of arguments, including zero.
 :::

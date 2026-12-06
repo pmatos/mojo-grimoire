@@ -10,7 +10,7 @@ its unary and binary type functions. A call has the result type of the
 function it runs, which may be `None`, and each of its arguments the
 type of its parameter; a call of `len` that runs the standard library's
 `len`, in a program that declares no function of that name, takes an
-`Int` and has the type `Int`; the operators take only scalars. Where the checker validates
+`Int` or a list variable and has the type `Int`; the operators take only scalars. Where the checker validates
 ownership, a variable must be initialized; in unreachable code or in the
 type phase it need not be, and the same rules give only the types.
 -/
@@ -53,7 +53,7 @@ and it passes one argument of each parameter's type; the argument of a
 `mut` parameter is a variable, and no variable is passed to two `mut`
 parameters. A call of `len` when the program declares no function of
 that name is the standard library's `len` of an `Int`, a SIMD vector of
-width one: an `Int`. -/
+width one, or of a list variable: an `Int`. -/
 inductive ScalarTypedAs (prog : Program) (strict : Prop) (vars : List VarState) : Expr → Ty → Prop where
   | int (n : Int) : ScalarTypedAs prog strict vars (.int n) .int
   | bool (b : Bool) : ScalarTypedAs prog strict vars (.bool b) .bool
@@ -68,6 +68,10 @@ inductive ScalarTypedAs (prog : Program) (strict : Prop) (vars : List VarState) 
       ScalarTypedAs prog strict vars (.call f args) fd.result
   | len {a} (noStructs : prog.structs = []) (builtin : findCallee prog "len" = none) (unbound : vars.find? (·.name == "len") = none)
       (arg : ScalarTypedAs prog strict vars a .int) : ScalarTypedAs prog strict vars (.call "len" [a]) .int
+  | lenList {x v u} (noStructs : prog.structs = []) (builtin : findCallee prog "len" = none)
+      (unbound : vars.find? (·.name == "len") = none) (found : vars.find? (·.name == x) = some v)
+      (list : v.ty = .list u) (init : strict → initialized v.uninit [] = true) :
+      ScalarTypedAs prog strict vars (.call "len" [.place (.var x)]) .int
   | unary {op a ta t} (arg : ScalarTypedAs prog strict vars a ta) (checked : unaryTy op ta = .ok t) :
       ScalarTypedAs prog strict vars (.unary op a) t
   | binary {op a b ta tb t} (left : ScalarTypedAs prog strict vars a ta)
@@ -89,6 +93,7 @@ theorem ScalarTypedAs.strict {P : Prop} {prog vars e t} (h : P) (typed : ScalarT
   | call callee unbound result arity _ places exclusive ih =>
     exact .call callee unbound result arity ih places exclusive
   | len noStructs builtin unbound _ ih => exact .len noStructs builtin unbound ih
+  | lenList noStructs builtin unbound found list init => exact .lenList noStructs builtin unbound found list fun _ => init h
   | unary _ checked ih => exact .unary ih checked
   | binary _ _ checked ih1 ih2 => exact .binary ih1 ih2 checked
 
@@ -103,6 +108,7 @@ theorem ScalarTypedAs.scalarExpr {prog strict vars e t} (h : ScalarTypedAs prog 
     obtain ⟨prm, hp⟩ := exists_zip_of_mem_left arity mem
     exact ih a prm hp
   | len _ _ _ _ ih => simp [Soundness.scalarExpr, scalarArgs, ih]
+  | lenList => rfl
   | unary _ _ ih => exact ih
   | binary _ _ _ ihl ihr => simp [Soundness.scalarExpr, ihl, ihr]
 
@@ -139,7 +145,7 @@ theorem ScalarTypedAs.valueTy {prog strict vars e t} (h : ScalarTypedAs prog str
   | bool => exact .inr (.inl rfl)
   | var _ t _ => rcases t with h | h <;> simp [ValueTy, h]
   | call _ _ result => exact result
-  | len => exact .inl rfl
+  | len | lenList => exact .inl rfl
   | unary arg checked ih =>
     rcases unaryTy_result checked with h | h <;> simp [ValueTy, h]
   | binary left right checked ha hb =>

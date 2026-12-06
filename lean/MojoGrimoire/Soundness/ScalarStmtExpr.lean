@@ -9,13 +9,13 @@ open MojoGrimoire.Core MojoGrimoire.Check
 open CheckReads ScalarCheck
 
 /-- A successful condition check derives the condition at Bool. -/
-theorem checkedScalarCond {prog : Program} {s : Check.State} {e : Expr}
-    (mode : ScalarMode s) (fragment : ScalarFunctions prog) (noTemps : s.vars.any (isTempName ·.name) = false)
-    (locals : ∀ v ∈ s.vars, ScalarAccess v.access ∧ (v.ty = .int ∨ v.ty = .bool))
-    (scalar : scalarExpr e = true) :
+theorem checkedScalarCond {prog : Program} {s : Check.State} {e : Expr} {L : List Name}
+    (mode : ScalarMode s) (fragment : ListFunctions prog) (noTemps : s.vars.any (isTempName ·.name) = false)
+    (locals : LocalVars L s.vars) (lenFree : L = [] ∨ findCallee prog "len" = none)
+    (scalar : scalarExpr e = true) (avoid : avoids L e = true) :
     CheckReads (checkCond prog e) s (fun _ => ScalarTypedAs prog (Strict s) s.vars e .bool) := by
   unfold checkCond
-  apply CheckReads.bind (checkedScalarExpr mode fragment noTemps locals scalar false)
+  apply CheckReads.bind (checkedScalarExpr mode fragment noTemps locals lenFree scalar avoid false)
   intro t typed
   have required : CheckReads (expect .bool t) s (fun _ => ScalarTypedAs prog (Strict s) s.vars e .bool) :=
     (expectSame .call .bool _).weaken (fun _ same => same ▸ typed)
@@ -25,13 +25,13 @@ theorem checkedScalarCond {prog : Program} {s : Check.State} {e : Expr}
   · exact required
 
 /-- A successful check of a scalar print argument derives its type. -/
-theorem checkedScalarPrintArg {prog : Program} {s : Check.State} {e : Expr}
-    (mode : ScalarMode s) (fragment : ScalarFunctions prog) (noTemps : s.vars.any (isTempName ·.name) = false)
-    (locals : ∀ v ∈ s.vars, ScalarAccess v.access ∧ (v.ty = .int ∨ v.ty = .bool))
-    (scalar : scalarExpr e = true) :
+theorem checkedScalarPrintArg {prog : Program} {s : Check.State} {e : Expr} {L : List Name}
+    (mode : ScalarMode s) (fragment : ListFunctions prog) (noTemps : s.vars.any (isTempName ·.name) = false)
+    (locals : LocalVars L s.vars) (lenFree : L = [] ∨ findCallee prog "len" = none)
+    (scalar : scalarExpr e = true) (avoid : avoids L e = true) :
     CheckReads (checkPrintArg prog e) s
       (fun _ => ∃ t, ScalarTypedAs prog (Strict s) s.vars e t ∧ (t = .int ∨ t = .bool)) := by
-  have check := checkedScalarExpr mode fragment noTemps locals scalar true
+  have check := checkedScalarExpr mode fragment noTemps locals lenFree scalar avoid true
   have printResult {act : CheckM Ty} (read : CheckReads act s (ScalarTypedAs prog (Strict s) s.vars e)) :
       CheckReads (do let t ← act; unless printable t do throw (CheckError.notPrintable t)) s
         (fun _ => ∃ t, ScalarTypedAs prog (Strict s) s.vars e t ∧ (t = .int ∨ t = .bool)) := by
@@ -55,13 +55,13 @@ theorem checkedScalarPrintArg {prog : Program} {s : Check.State} {e : Expr}
 
 /-- A successful scalar initializer check derives the expression at its
 declared target type. -/
-theorem checkedScalarInitValue {prog : Program} {s : Check.State} {e : Expr} (target : Ty)
-    (mode : ScalarMode s) (fragment : ScalarFunctions prog) (noTemps : s.vars.any (isTempName ·.name) = false)
-    (locals : ∀ v ∈ s.vars, ScalarAccess v.access ∧ (v.ty = .int ∨ v.ty = .bool))
-    (scalar : scalarExpr e = true) :
+theorem checkedScalarInitValue {prog : Program} {s : Check.State} {e : Expr} {L : List Name}
+    (target : Ty) (mode : ScalarMode s) (fragment : ListFunctions prog)
+    (noTemps : s.vars.any (isTempName ·.name) = false) (locals : LocalVars L s.vars) (lenFree : L = [] ∨ findCallee prog "len" = none)
+    (scalar : scalarExpr e = true) (avoid : avoids L e = true) :
     CheckReads (checkInitValue prog target e (checkExpr prog e)) s
       (fun _ => ScalarTypedAs prog (Strict s) s.vars e target) := by
-  have check := checkedScalarExpr mode fragment noTemps locals scalar false
+  have check := checkedScalarExpr mode fragment noTemps locals lenFree scalar avoid false
   have ordinary : CheckReads (misfitFirst e .call target fun r =>
       if r then checkExprAs prog true e else checkExpr prog e) s (fun _ => ScalarTypedAs prog (Strict s) s.vars e target) := by
     exact CheckReads.copyLast (resultCopyRetry .call target _ _ check)

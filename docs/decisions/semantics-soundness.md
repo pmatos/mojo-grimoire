@@ -58,6 +58,7 @@ here.
 
 - [The scalar fragment](semantics-soundness/scalar-main.md)
 - [Programs of scalar functions](semantics-soundness/scalar-functions.md)
+- [List locals](semantics-soundness/list-locals.md)
 - [Declaration and member order](semantics-soundness/declaration-order.md)
 - [Folded conditions and indexed calls](semantics-soundness/folded-conditions.md)
 - [Storage checks](semantics-soundness/storage-checks.md)
