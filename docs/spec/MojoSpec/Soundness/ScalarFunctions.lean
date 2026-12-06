@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs (fingerprint := "10689063651124075005")
 :::
 
-Soundness extends from a single main to programs with any number of functions over Int and Bool, which take `Int` and `Bool` parameters, passed `read`, `var` or `mut`, may call each other with scalar arguments, recursively too, and may return an Int or a Bool. Every function must pass validation.
+Soundness extends from a single main to programs with any number of functions over Int and Bool, which take `Int` and `Bool` parameters, passed `read`, `var` or `mut`, may call each other with scalar arguments, recursively too, and may return an Int or a Bool. Every function must pass validation. A call passes distinct variables to its `mut` parameters, and changes, of its caller's variables, only those, each to another value of its type; an `Int` or a `Bool` passed `read` or `var` is a copy. Operands and arguments are evaluated left to right, and read only once every one is evaluated.
 
 :::readable MojoGrimoire.Soundness.sourceParams_of_fun MojoGrimoire.Soundness.paramState_scalar MojoGrimoire.Soundness.funStart_names MojoGrimoire.Soundness.funStart_scalarVars (fingerprint := "8324562149042409096")
 The parameters of every function of a source program have ordinary names. Validation holds a scalar parameter as a variable of its name and type, owned exactly when the parameter is `var`, read-only when it is `read` and mutable when it is `mut`, and initialized. A function starts with its parameters as its variables, listed in the reverse of their order. A function whose scalar parameters have distinct ordinary names therefore starts from a scalar scope.

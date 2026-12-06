@@ -5,11 +5,10 @@ It applies to every accepted source program consisting only of a parameterless m
 `Int` and `Bool`, including nested declarations, assignments, arithmetic and
 comparisons, short-circuit logic, print, branches and while loops. The
 stronger `runScalarMain` allows every interpreter stack depth as well as
-every amount of fuel. The second step of #33 added call statements with
-no arguments to the scalar grammar, so `ScalarMain` also admits a `main`
-that calls itself, and the third step added `return`, which in a
-`main` has no value, and calls inside expressions; it follows from
-[programs of scalar functions](scalar-functions.md).
+every amount of fuel. Since #33 the scalar grammar also has calls, as
+statements and inside expressions, and `return`, so `ScalarMain` admits a
+`main` that calls itself and returns, with no value. Both results follow
+from [programs of scalar functions](scalar-functions.md).
 
 The first part of #32 defines the scalar grammar and proves the empty
 main case of the statement. In a frame that agrees with the checker, the
