@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "The form type of a wrapped operand" =>
 
-:::moduleDocs (fingerprint := "5536201715902359859")
+:::moduleDocs (fingerprint := "3814290276998785801")
 :::
 
 The type of an operand found from its form, without checking it, looks through releases and reads only the declared types of places and whether a variable hides a function. At an expression and at a wrapping of it, in two states of the same shape, it gives the same result, a failure included, and changes neither state.
@@ -28,6 +28,6 @@ The form type looks through releases, a wrapping of a list of operands has its l
 The form type of a wrapping, of an inner operand, and the check that the forms of a list's elements give one type, mirror those of what they wrap.
 :::
 
-:::readable MojoGrimoire.Check.TypeCleanup.follows_operandTy (fingerprint := "18059814270238961834")
-The type of an operand found from its form follows at a wrapping of it in two states of the same shape.
+:::readable MojoGrimoire.Check.TypeCleanup.follows_operandTy MojoGrimoire.Check.TypeCleanup.operandTy_never MojoGrimoire.Check.TypeCleanup.tracks_operandTy (fingerprint := "14656773070768199688")
+The type of an operand found from its form follows at a wrapping of it in two states of the same shape. It never fails, since a failure is no type, so it tracks too.
 :::

@@ -138,8 +138,8 @@ theorem mirror_form (p : Program) {s lowered : State} (same : Same s lowered) :
   | _, _, .method w ws => by
     rw [form_withDropsOf]; simp only [operandTy.formTy,ws.length]
     exact (mirror_placeTy p same _ _ w.strip).bind fun _ => Mirror.pure _ _ _
-  | _, _, .unary _ => by rw [form_withDropsOf]; simp only [operandTy.formTy]; exact Mirror.pure _ _ _
-  | _, _, .arith (op := op) _ wa wb => by
+  | _, _, .unary _ _ => by rw [form_withDropsOf]; simp only [operandTy.formTy]; exact Mirror.pure _ _ _
+  | _, _, .arith (op := op) _ wa wb _ => by
     rw [form_withDropsOf]; simp only [operandTy.formTy]
     apply Mirror.ite
     · intro _
@@ -210,5 +210,18 @@ theorem follows_operandTy (p : Program) {s lowered : State} (same : Same s lower
     rw [try_fails _ _ _ _ hs] at run
     cases run
     exact ⟨rfl,by rw [try_fails _ _ _ _ low]; rfl⟩
+
+/-- The type of an operand found from its form never fails: a failure is
+no type. -/
+theorem operandTy_never (p : Program) (e : Expr) (s : State) (err : CheckError) :
+    (operandTy p e).run s ≠ .error err := by
+  unfold operandTy
+  cases hs : (operandTy.formTy p e).run s with
+  | ok pair => rw [catch_ok hs]; simp
+  | error e0 => rw [try_fails _ _ _ _ hs]; simp [StateT.run,pure,StateT.pure,Except.pure]
+
+theorem tracks_operandTy (p : Program) {s lowered : State} (same : Same s lowered) {e e' : Expr} (w : Wraps e e') :
+    Tracks Eq (operandTy p e) (operandTy p e') s lowered :=
+  Tracks.never (follows_operandTy p same w) (operandTy_never p e s)
 
 end MojoGrimoire.Check.TypeCleanup
