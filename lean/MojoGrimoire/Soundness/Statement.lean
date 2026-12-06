@@ -39,14 +39,11 @@ theorem SoundOn.run {fragment : Program → Prop} (h : SoundOn fragment)
 mutual
 /-- The expressions over integer and Boolean literals, simple variables and
 calls whose arguments are themselves such expressions, in the scalar
-fragment. A call is not the test of a struct by its `__bool__` that
-inference makes, `S.__bool__(e)`, nor a call named `len` with one
-argument, which may be the standard library's `len`. The checker
-determines operand types. -/
+fragment. A call may run a function of the program, whatever its name,
+or the standard library's `len`. The checker determines operand types. -/
 def scalarExpr : Expr → Bool
   | .int _ | .bool _ | .place (.var _) => true
-  | .call f args =>
-    (boolTest (.call f args)).isNone && !(f == "len" && args.length == 1) && scalarArgs args
+  | .call _ args => scalarArgs args
   | .unary _ a => scalarExpr a
   | .binary _ a b => scalarExpr a && scalarExpr b
   | _ => false
@@ -72,23 +69,11 @@ theorem scalarArgs_mem {args : List Expr} (h : scalarArgs args = true) {a : Expr
 /-- The arguments of a scalar call are scalar expressions. -/
 theorem scalarCall_args {f : Name} {args : List Expr} (h : scalarExpr (.call f args) = true) :
     scalarArgs args = true := by
-  simp only [scalarExpr, Bool.and_eq_true] at h
-  exact h.2
+  simpa only [scalarExpr] using h
 
-/-- A scalar call is no call of `len` with one argument. -/
-theorem scalarCall_notLen {f : Name} {args : List Expr} (h : scalarExpr (.call f args) = true) :
-    ¬ (f = "len" ∧ args.length = 1) := by
-  simp only [scalarExpr, Bool.and_eq_true, Bool.not_eq_true', Bool.and_eq_false_iff,
-    beq_eq_false_iff_ne, ne_eq] at h
-  rcases h.1.2 with h | h
-  · exact fun ⟨eq, _⟩ => h eq
-  · exact fun ⟨_, eq⟩ => h (by simp [eq])
-
-/-- A scalar call is no test of a struct by its `__bool__`. -/
-theorem scalarCall_test {f : Name} {args : List Expr} (h : scalarExpr (.call f args) = true) :
-    boolTest (.call f args) = none := by
-  simp only [scalarExpr, Bool.and_eq_true, Option.isNone_iff_eq_none] at h
-  exact h.1.1
+/-- A place of the scalar grammar is a variable. -/
+theorem scalarPlace_var {p : Place} (h : scalarExpr (.place p) = true) : ∃ x, p = .var x := by
+  cases p <;> first | exact ⟨_, rfl⟩ | simp [scalarExpr] at h
 
 /-- Induction over expressions, by the cases of the scalar grammar: the
 literals, variables, calls, whose arguments come first, and operators,

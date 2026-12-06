@@ -44,6 +44,7 @@ import MojoSpec.Check.ElaborationTypes
 import MojoSpec.Check.ElaborationFlow
 import MojoSpec.Check.ElaborationFoldedBodies
 import MojoSpec.Check.ElaborationValidation
+import MojoSpec.Check.ElaborationFoldedPass
 import MojoSpec.Check.ElaborationSignatureValidity
 import MojoSpec.Check.ElaborationOriginTypes
 import MojoSpec.Check.ElaborationTempAllocation
@@ -189,6 +190,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.ElaborationFoldedBodies "Validation of folded conditions" MojoSpec.Check.ElaborationFoldedBodies (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ElaborationValidation "From valid bodies to a valid explicit program" MojoSpec.Check.ElaborationValidation (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationFoldedPass "Folded conditions and strict indices on explicit bodies" MojoSpec.Check.ElaborationFoldedPass (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ElaborationSignatureValidity "Parameter types in accepted programs" MojoSpec.Check.ElaborationSignatureValidity (level := 1)}
 

@@ -10,10 +10,10 @@ open CheckReads
 namespace ScalarCheck
 
 theorem leftTestReads {prog : Program} {s : Check.State} {op : BinOp} {e : Expr} {t : Ty}
-    (syntaxOk : scalarExpr e = true) (value : ValueTy t) (same : Bool) (before after : Check.State) :
+    (noStructs : prog.structs = []) (value : ValueTy t) (same : Bool) (before after : Check.State) :
     CheckReads (leftTest prog op e t same before after) s (fun _ => True) := by
   unfold leftTest
-  rw [scalarBoolTest syntaxOk]
+  simp only [testOperand_nil noStructs]
   rcases value with rfl | rfl | rfl <;>
     repeat' first | exact CheckReads.pure _ trivial | exact fail _ | split
 
@@ -98,7 +98,7 @@ theorem ScalarCheck.binaryOperandReads {prog : Program} {s : Check.State} {op : 
       | with_reducible apply wrap
       | with_reducible exact scalarCheckedBinary _ _ fragment ha hb locals (va true) (vb true) typed (by assumption)
       | with_reducible apply CheckReads.bind (requireCopyReads prog s ta); intro _ _
-      | refine CheckReads.bind (leftTestReads ha typed.valueTy false _ _) fun _ _ => ?_
+      | refine CheckReads.bind (leftTestReads fragment.1 typed.valueTy false _ _) fun _ _ => ?_
       | with_reducible apply CheckReads.bind (markReads s); intro _ _
       | with_reducible apply CheckReads.bind (scalarArgument fragment hb (prm := ⟨.read, "rhs", .int⟩) rfl
           (.overload (binaryMethod op)) (binaryMethod op) .operand vb); rintro _ ⟨_, _⟩

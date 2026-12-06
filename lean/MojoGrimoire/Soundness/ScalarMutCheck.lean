@@ -152,6 +152,14 @@ theorem scalarLocOf {prog : Program} {s : Check.State} (fragment : ScalarFunctio
           exact CheckReads.pure _ (.inl rfl)
   | case7 _ other => simp [other] at scalar
 
+
+/-- Locating a scalar expression that is no place, from the state, finds
+at most a call that a local hides, which is not passed on mutably. -/
+theorem scalarLocOfGet {prog : Program} {s : Check.State} (fragment : ScalarFunctions prog) {e : Expr}
+    (scalar : scalarExpr e = true) (notPlace : ∀ p, e ≠ .place p) (mutableOf : Place → CheckM Bool) :
+    CheckReads (do locOfAs prog (← get).strictOrigins e mutableOf) s
+      (fun r => r = none ∨ r = some ([], false)) :=
+  CheckReads.bindGet fun _ => scalarLocOf fragment scalar notPlace _ _
 /-- The location a variable passed `mut` is: itself, of its own shape. -/
 def mutLoc (x : Name) : PassedLoc :=
   { conv := .mutable, place := .var x, places := [.var x], shapes := [some (x, [])] }
@@ -176,10 +184,7 @@ theorem scalarLocationArgs {prog : Program} {s : Check.State} (fragment : Scalar
         ite_false, mutNames, ite_true]
       cases a with
       | place p =>
-        have hv : ∃ x, p = .var x := by
-          have h := scalar _ (.head _)
-          cases p <;> first | exact ⟨_, rfl⟩ | simp [scalarExpr] at h
-        obtain ⟨x, rfl⟩ := hv
+        obtain ⟨x, rfl⟩ := scalarPlace_var (scalar _ (.head _))
         dsimp only
         have shapes : ([Place.var x].mapM (placeShape prog) : CheckM _) = pure [some (x, [])] := by
           funext st
@@ -201,7 +206,7 @@ theorem scalarLocationArgs {prog : Program} {s : Check.State} (fragment : Scalar
         first
           | exact CheckReads.bindGet fun _ => CheckReads.pure _ (by simp)
           | exact CheckReads.bind
-              (CheckReads.bindGet fun _ => scalarLocOf fragment (scalar _ (.head _)) (by simp) _ _)
+              (scalarLocOfGet fragment (scalar _ (.head _)) (by simp) _)
               fun _ h => by rcases h with rfl | rfl <;> exact CheckReads.pure _ (by simp)
     · simp only [passedByValue_byValue param isMut, ite_true, mutNames,
         show (prm.conv == .mutable) = false from by simpa using isMut, Bool.false_eq_true, ite_false,
@@ -259,10 +264,7 @@ theorem scalarChangedArgs {prog : Program} {s : Check.State} (fragment : ScalarF
       simp only [mutNames, h, beq_self_eq_true, ite_true, List.map_append]
       cases a with
       | place p =>
-        have hv : ∃ x, p = .var x := by
-          have h := scalar _ (.head _)
-          cases p <;> first | exact ⟨_, rfl⟩ | simp [scalarExpr] at h
-        obtain ⟨x, rfl⟩ := hv
+        obtain ⟨x, rfl⟩ := scalarPlace_var (scalar _ (.head _))
         exact CheckReads.pure _ rfl
       | _ =>
         dsimp only
@@ -270,7 +272,7 @@ theorem scalarChangedArgs {prog : Program} {s : Check.State} (fragment : ScalarF
         first
           | exact CheckReads.pure _ (by simp)
           | exact CheckReads.bind
-              (CheckReads.bindGet fun _ => scalarLocOf fragment (scalar _ (.head _)) (by simp) _ _)
+              (scalarLocOfGet fragment (scalar _ (.head _)) (by simp) _)
               fun _ h => by rcases h with rfl | rfl <;> exact CheckReads.pure _ (by simp)
 
 end ScalarCheck
