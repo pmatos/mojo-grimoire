@@ -6,7 +6,9 @@ derived by proof. In `x + e`, the variable `x` is read from the machine
 that `e` leaves, so a write to `x` in `e` shows in the sum. In `x and e`,
 `x` is read before `e` runs, and `e` runs only when `x` is true. In
 `f(x, e)`, the call passes the value `x` holds once `e` has run. In
-`a + b`, the lines `a` prints come before those `b` prints. The outputs that pin the
+`a + b`, the lines `a` prints come before those `b` prints. `print(x, e)`
+writes the value `x` holds once `e` has run, after the lines `e` prints.
+The outputs that pin the
 same orders against the reference compiler are in
 `MojoGrimoireTest.Soundness.Arguments`, `MojoGrimoireTest.Soundness.CallOperands`
 and `MojoGrimoireTest.Soundness.MutArguments`.
@@ -110,5 +112,35 @@ example {prog : Program} {env : Env} {a b : Expr} {n : Nat} {m : Machine} {la lb
     exact ⟨⟨.int, .val (ScalarValue.int i).valueOf, .inl rfl⟩, ⟨.int, .val (ScalarValue.int j).valueOf, .inl rfl⟩⟩
   · rintro _ _ _ s _ ⟨out, ⟨i, rfl⟩, ⟨j, rfl⟩⟩
     exact RunsAs.pure out
+
+/-- `print(x, e)` writes the `Int` that `x` holds once `e` has run, on a
+line after those that `e` prints. -/
+example {prog : Program} {env : Env} {x : Name} {l : Nat} {owned : Bool} {ty : Ty} {isRef : Bool}
+    {e : Expr} {refs : Bool} {n : Nat} {m : Machine} {lb : Array String}
+    (lookup : env.lookup x = some ⟨⟨l, []⟩, owned, ty, isRef⟩) (notStr : ∀ t, e ≠ .str t)
+    (right : RunsAs (evalOperand prog n env e) m fun ob s =>
+      s.output = m.output ++ lb ∧ (∃ k, s.store[l]? = some (.int k)) ∧ ∃ j, ob = .val (.int j)) :
+    RunsAs (execStmt prog (n + 1) refs env (.print [.place (.var x), e])) m fun env' s =>
+      env' = env ∧ ∃ k j, s.store[l]? = some (.int k) ∧
+        s.output = (m.output ++ lb).push (" ".intercalate [(Value.int k).show, (Value.int j).show]) := by
+  apply printOrder (P := fun os s => s.output = m.output ++ lb ∧
+    ∃ k j, s.store[l]? = some (.int k) ∧ os = [.inr (.loc ⟨l, []⟩), .inr (.val (.int j))])
+  · refine partsOrder (P := fun part s => part = .inr (.loc ⟨l, []⟩) ∧ s = m) ?_ ?_
+    · rw [printPart_operand _ (by simp)]
+      exact ((operandVar lookup prog n m).bind (ReadOnly.pure (Sum.inr (α := String) (Operand.loc ⟨l, []⟩)) m)).runs
+    rintro _ s ⟨rfl, hs⟩
+    rw [hs]
+    refine partsOrder (P := fun part s => s.output = m.output ++ lb ∧ (∃ k, s.store[l]? = some (.int k)) ∧
+      ∃ j, part = .inr (.val (.int j))) ?_ fun _ _ ⟨out, ⟨k, slot⟩, j, eq⟩ => partsDone ⟨out, k, j, slot, eq ▸ rfl⟩
+    rw [printPart_operand _ notStr]
+    exact right.bind fun _ _ ⟨out, slot, j, eq⟩ => RunsAs.pure ⟨out, slot, j, eq ▸ rfl⟩
+  · rintro _ s ⟨_, k, j, slot, rfl⟩ part mem
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
+    rcases mem with rfl | rfl
+    · exact ⟨.int, .loc slot (.int k)⟩
+    · exact ⟨.int, .val (ScalarValue.int j).valueOf⟩
+  · rintro _ s ⟨out, k, j, slot, rfl⟩
+    refine ⟨rfl, k, j, slot, ?_⟩
+    simp [partText, operandValue, slot, out]
 
 end MojoGrimoireTest.Soundness.OperandOrder

@@ -1,4 +1,5 @@
 import MojoGrimoire.Soundness.Runs
+import MojoGrimoire.Soundness.LoadFirst
 import MojoGrimoire.Soundness.ScalarArgs
 
 /-!
@@ -15,8 +16,11 @@ machine the right one leaves. `and` and `or` read their left operand
 once it is evaluated, before the right one runs, which runs only when
 the left one does not decide. A call evaluates its arguments left to
 right, each from the machine the one before it leaves, reads them from
-the machine the last one leaves, and runs the function from there. The
-reads change nothing, so the order among them does not show.
+the machine the last one leaves, and runs the function from there.
+`print` evaluates its arguments left to right, each from the machine the
+one before it leaves, reads them all from the machine the last one
+leaves, and writes its line there, after every line its arguments wrote.
+The reads change nothing, so the order among them does not show.
 -/
 
 namespace MojoGrimoire.Soundness
@@ -140,15 +144,15 @@ theorem logicOrder {prog : Program} {env : Env} {a b : Expr} {n : Nat} {m : Mach
   have later := right oa s ha
   cases typed with
   | val type =>
-    cases type.scalar scalar <;> simp only [pure_bind] <;> first
-      | exact logicTail (.int _) none (by simp) done later
-      | exact logicTail (.bool _) none (by simp) done later
+    cases type.scalar scalar with
+    | int => simp only [pure_bind]; exact logicTail (.int _) none (by simp) done later
+    | bool => simp only [pure_bind]; exact logicTail (.bool _) none (by simp) done later
   | loc slot type =>
     have get := readRoot (m := s) slot type
     simp only [operandValue, slot, Option.getD_some] at done later
-    cases type <;> refine get.bindRuns ?_ <;> first
-      | exact logicTail (.int _) (some _) (by rintro _ ⟨⟩; exact get) done later
-      | exact logicTail (.bool _) (some _) (by rintro _ ⟨⟩; exact get) done later
+    cases type with
+    | int => exact get.bindRuns (logicTail (.int _) (some _) (by rintro _ ⟨⟩; exact get) done later)
+    | bool => exact get.bindRuns (logicTail (.bool _) (some _) (by rintro _ ⟨⟩; exact get) done later)
 
 /-- An evaluated argument that a read gives, with no change, as
 `pendingValue` says: a copy or a load of an operand that loads, a value,
@@ -252,5 +256,74 @@ theorem callOrder {prog : Program} {env : Env} {f : Name} {fd : FunDecl} {args :
   apply (call ps s hps).bind
   intro r s' hq
   exact (dropEmptyRead prog n env s').bindRuns (RunsAs.pure (finish r s' hq))
+
+/-- One argument of `print`, evaluated by `operand`: a string literal is
+kept as it is, and any other expression is evaluated into an operand,
+not read. -/
+def printPart (operand : Expr → EvalM Operand) : Expr → EvalM (Sum String Operand)
+  | .str t => pure (.inl t)
+  | a => do pure (.inr (← operand a))
+
+/-- An argument of `print` that is no string literal is evaluated into an
+operand. -/
+theorem printPart_operand (operand : Expr → EvalM Operand) {a : Expr} (notStr : ∀ t, a ≠ .str t) :
+    printPart operand a = (do pure (.inr (← operand a))) := by
+  cases a <;> first | exact absurd rfl (notStr _) | rfl
+
+/-- An evaluated argument of `print` that a read gives, with no change: a
+string literal, or an operand of some type. -/
+def PartLoads (store : Array Value) : Sum String Operand → Prop
+  | .inl _ => True
+  | .inr o => ∃ t, OperandAt store t o
+
+/-- The text that `print` writes of an evaluated argument, read from
+`store`. -/
+def partText (store : Array Value) : Sum String Operand → String
+  | .inl t => t
+  | .inr o => (operandValue store o).show
+
+/-- The order of `print`'s arguments: the first is evaluated, without
+being read, from the machine `m`, and the others, left to right, from
+the machine it leaves. -/
+theorem partsOrder {operand : Expr → EvalM Operand} {a : Expr} {rest : List Expr} {m : Machine}
+    {P : Sum String Operand → Machine → Prop} {post : List (Sum String Operand) → Machine → Prop}
+    (first : RunsAs (printPart operand a) m P)
+    (later : ∀ x s, P x s → RunsAs (rest.mapM (printPart operand)) s fun xs => post (x :: xs)) :
+    RunsAs ((a :: rest).mapM (printPart operand)) m post := by
+  rw [List.mapM_cons]
+  exact first.bind fun x s h => (later x s h).bind fun _ _ h' => RunsAs.pure h'
+
+/-- Once every argument of `print` is evaluated, the evaluated arguments
+are given in order, and nothing changes. -/
+theorem partsDone {operand : Expr → EvalM Operand} {m : Machine}
+    {post : List (Sum String Operand) → Machine → Prop} (h : post [] m) :
+    RunsAs (([] : List Expr).mapM (printPart operand)) m post :=
+  RunsAs.pure h
+
+/-- The order of `print`: its arguments are evaluated, left to right,
+from the machine `m`, in the order of `print`'s arguments; every one is
+read, with no change, from the machine the last one leaves; and the line
+of the texts read is written there, after every line the arguments
+wrote. -/
+theorem printOrder {prog : Program} {env : Env} {args : List Expr} {refs : Bool} {n : Nat}
+    {m : Machine} {P : List (Sum String Operand) → Machine → Prop} {post : Env → Machine → Prop}
+    (parts : RunsAs (args.mapM (printPart (evalOperand prog n env))) m P)
+    (loads : ∀ os s, P os s → ∀ part ∈ os, PartLoads s.store part)
+    (finish : ∀ os s, P os s →
+      post env {s with output := s.output.push (" ".intercalate (os.map (partText s.store)))}) :
+    RunsAs (execStmt prog (n + 1) refs env (.print args)) m post := by
+  apply RunsAs.nested 1
+  refine RunsAs.bind (q := fun _ s => post env s) ?_ fun _ _ h => RunsAs.pure h
+  unfold printLine
+  refine parts.bind fun os s h => ?_
+  have each := loads os s h
+  refine (loadFirst_read _ _ (partText s.store) os s (fun part mem => ?_) (fun part mem => ?_)).bindRuns
+    fun _ => ⟨rfl, finish os s h⟩
+  · match part, each part mem with
+    | .inl _, _ => exact ReadOnly.pure _ s
+    | .inr _, ⟨_, typed⟩ => exact (typed.loadExact prog n env).bind (ReadOnly.pure _ s)
+  · match part, each part mem with
+    | .inl _, _ => exact Nat.le_refl _
+    | .inr _, ⟨_, typed⟩ => exact Nat.le_of_eq typed.rank
 
 end MojoGrimoire.Soundness

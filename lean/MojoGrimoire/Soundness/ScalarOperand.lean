@@ -46,19 +46,6 @@ theorem readRoot {m : Machine} {loc : Nat} {t w} (slot : m.store[loc]? = some w)
   have at_ : slotAt m b [] = some w := by simp [slotAt, b, slot, Value.get]
   exact readSlot at_ typed elements
 
-/-- Loading a typed operand at any fuel preserves its type and the machine. -/
-theorem OperandAt.load {m : Machine} {t o} (h : OperandAt m.store t o) (prog : Program) (fuel : Nat)
-    (env : Env) : Gives (loadOperand prog fuel env o) m (ValueOf t) := by
-  cases h with
-  | val hv =>
-    cases fuel with
-    | zero => exact Gives.out m hv
-    | succ n => exact (Gives.pure m hv).nested 1
-  | loc slot hv =>
-    cases fuel with
-    | zero => exact Gives.out m hv.valueOf
-    | succ n => exact ⟨_, hv.valueOf, (readRoot slot hv).nested 1⟩
-
 /-- Reference lookup for a known plain variable at every fuel. -/
 theorem readVariableRef {env : Env} {x : Name} {b : Binding} (name : env.lookup x = some b)
     (prog : Program) (fuel : Nat) (m : Machine) :
