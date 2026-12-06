@@ -266,7 +266,7 @@ theorem lateLocs_wraps {s lowered : State} (same : Same s lowered) (p : Program)
   have plain : (∀ q, e ≠ .place q) → (∀ f a, e ≠ .call f a) → (∀ q, e' ≠ .place q) → (∀ f a, e' ≠ .call f a) →
       (∀ f a pre early post, e' ≠ .withDrops (.call f a) pre early post) →
       Relates StripEq (lateLocs p e) (lateLocs p e') s lowered := fun np nc np' nc' noDrops' => by
-    rw [lateLocs_plain p np nc (fun _ _ _ _ _ h => by cases w <;> cases h),lateLocs_plain p np' nc' noDrops']
+    rw [lateLocs_plain p np nc (fun f a => w.notDrops (.call f a)),lateLocs_plain p np' nc' noDrops']
     exact locsOf_wraps same p w
   cases w with
   | place w =>

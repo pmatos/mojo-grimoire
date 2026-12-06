@@ -23,11 +23,7 @@ theorem Tracks.toSame {α β : Type} {R : α → β → Prop} {a : CheckM α} {b
   · obtain ⟨y,out,r,same,frame,low⟩ := h.1 x mid run
     exact ⟨y,out,r,same,frame,SameSuccess.ok hs low⟩
   · obtain ⟨e',low⟩ := h.2 e run
-    have eq := hs lowered
-    rw [low] at eq
-    cases hc : c.run lowered with
-    | error e'' => exact ⟨e'',rfl⟩
-    | ok v => rw [hc] at eq; cases eq
+    exact SameSuccess.err hs low
 
 /-- The induction holds below any smaller measure. -/
 theorem DropBelow.mono {p : Program} {n m : Nat} (h : DropBelow p m) (le : n ≤ m) : DropBelow p n where
@@ -82,11 +78,6 @@ theorem Wraps.value {e e' : Expr} (w : Wraps e e') (np : ∀ q, e ≠ .place q) 
     | exact absurd rfl (nl _ _)
     | (constructor <;> intros <;> intro h <;> first | cases h | (unfold withDropsOf at h; split at h <;> cases h))
 
-theorem tracks_throwBind {α β γ δ : Type} {R : γ → δ → Prop} (err err' : CheckError) (k : α → CheckM γ)
-    (k' : β → CheckM δ) {s lowered : State} :
-    Tracks R ((throw err : CheckM α) >>= k) ((throw err' : CheckM β) >>= k') s lowered :=
-  ⟨fun _ _ run => (by cases run),fun _ _ => ⟨err',rfl⟩⟩
-
 /-- Passing a value argument and a wrapping of it, given that the
 argument is a string exactly where the wrapping is, that each is located
 alike, and that their checks, their checks of a transfer passed `mut` and
@@ -103,10 +94,10 @@ theorem tracks_passExprArg (p : Program) (fit : Fit) (callee : Name) (prm : Para
   rw [passExprArg_eq,passExprArg_eq,str]
   simp only [pure_bind]
   apply Tracks.ite
-  · intro _; exact tracks_throwBind _ _ _ _
+  · intro _; exact tracks_throw _ _
   intro _
   apply Tracks.ite
-  · intro _; exact tracks_throwBind _ _ _ _
+  · intro _; exact tracks_throw _ _
   intro _
   have cont : ∀ r r' mid out, LocRel r r' → Same mid out → Frame lowered out →
       Tracks (fun a b => located a = located b)
@@ -154,7 +145,7 @@ theorem tracks_passExprArg (p : Program) (fit : Fit) (callee : Name) (prm : Para
       subst equ
       refine (tracks_expectArg same2 fit prm.ty u).bind fun _ _ mid3 out3 _ same3 _ _ => ?_
       apply Tracks.ite
-      · intro _; exact tracks_throwBind _ _ _ _
+      · intro _; exact tracks_throw _ _
       · intro _
         exact (tracks_mark same3).bind fun k k' _ _ eqk same4 _ _ => by
           subst eqk; exact Tracks.pure same4 (by simp only [located]; rw [hos])

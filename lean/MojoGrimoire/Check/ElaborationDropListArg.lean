@@ -9,7 +9,7 @@ whatever the fit (`litTy_same`), so the literal arm agrees with the value
 arm at the literal (`listArg_value`), and the two track by the value arm
 (`tracks_passExprArg`). The one exception is a literal with no type that
 holds an empty literal, passed where no list fits (`EmptyMisfit`): the
-source rejects it at once, and the wrapping's check of the literal gives
+source rejects it once its elements are typed, and the wrapping's check of the literal gives
 a list or an array (`unknown_listTy`), which does not fit either.
 -/
 
@@ -74,16 +74,8 @@ def EmptyMisfit (prm : Param) (t : Ty) (es : List Expr) : Prop :=
 theorem unknown_listTy (p : Program) (a : Bool) (es : List Expr) (l : Bool) (tg : Option Place) (sa : Bool)
     {st mid : State} {u : Ty} (run : (checkExprAs p a (.list .unknown es) l tg sa).run st = .ok (u,mid)) :
     listTy u = true := by
-  cases es with
-  | nil => rw [checkExprAs.eq_15] at run; cases run
-  | cons e rest =>
-    rw [checkExprAs.eq_16] at run
-    have lit := copyLast_check _ (typedFirst_ok _ _ run)
-    dsimp only at lit
-    repeat' (first | (obtain ⟨_,_,_,lit⟩ := bind_success lit) | split at lit)
-    all_goals first
-      | (cases lit; done)
-      | (rw [finishLoads_ok p _ _ _ lit]; rfl)
+  obtain ⟨v,n,rfl⟩ := unknown_array p a es l tg sa run
+  rfl
 
 /-- A wrapping of a literal with no type gives a list or an array. -/
 theorem wrappedUnknown_listTy (p : Program) (es : List Expr) (pre early post : List Place) (l sa : Bool)
@@ -128,15 +120,6 @@ theorem passExprArg_none (p : Program) (fit : Fit) (callee : Name) (prm : Param)
     · rfl
     · rw [bind_value (hloc st)]
 
-theorem resultCopyLast_same (e : Expr) (fit : Fit) (t : Ty) (check : Bool → CheckM Ty) (retry : CheckM Bool) :
-    SameSuccess (resultCopyLast e fit t check retry) (do let u ← check false; expectArg fit t u) := by
-  intro s
-  cases hc : (check false).run s with
-  | error e0 =>
-    obtain ⟨_,h⟩ := copyLast_fails e fit t check retry hc
-    rw [h,StateT.run_bind,hc]; rfl
-  | ok pair => rw [copyLast_ok e fit t check retry hc,bind_value hc]
-
 /-- A list literal that is not of `Int`s is given the type of its check
 as a value, but where it holds an empty literal and no list fits. -/
 theorem litTy_same (p : Program) (fit : Fit) (prm : Param) (load : ArgLoad) {t : Ty} (es : List Expr)
@@ -151,15 +134,16 @@ theorem litTy_same (p : Program) (fit : Fit) (prm : Param) (load : ArgLoad) {t :
     cases hu : (t == .unknown) <;> cases he : holdsEmpty (.list t es) <;> cases hl : listTy prm.ty <;> try rfl
     exact absurd ⟨by simpa using hu,he,hl⟩ ne
   simp only [c1,c2,Bool.false_eq_true,ite_false]
-  split
-  · rw [list_args p false es _ none _ ht]; exact SameSuccess.refl _
-  · rename_i h
-    simp only [Bool.or_eq_true,Bool.not_eq_true',not_or,Bool.not_eq_false] at h
-    exact typedArm_same p h.1 es false false none false fun u => checkArgs_fits p t _ _ _ es _ _
-
-theorem passValue_good (fit : Fit) (callee : Name) {c : Conv} (good : c = .read ∨ c = .ref ∨ c = .owned) :
-    passValue fit callee c = pure () := by
-  rcases good with rfl | rfl | rfl <;> simp [passValue]
+  cases tl : listTy t
+  · simp only [Bool.not_false,Bool.true_or,ite_true]
+    rw [list_args p false es _ none _ ht]; exact SameSuccess.refl _
+  · cases fit with
+    | init u =>
+      simp only [Bool.not_true,Bool.false_or,ite_true]
+      rw [list_args p false es _ none _ ht]; exact SameSuccess.refl _
+    | _ =>
+      simp only [Bool.not_true,Bool.false_or,Bool.false_eq_true,ite_false]
+      exact typedArm_same p tl es false false none false fun u => checkArgs_fits p t _ _ _ es _ _
 
 theorem nestedLocs_list (p : Program) {t : Ty} (es : List Expr) (ht : t ≠ .int) : nestedLocs p (.list t es) = pure [] := by
   unfold nestedLocs
@@ -246,11 +230,7 @@ theorem value_listFails (p : Program) (fit : Fit) (callee : Name) (prm : Param) 
             rw [← eq,nl] at lt; cases lt
       obtain ⟨err,hc⟩ := copy
       exact ⟨err,by rw [StateT.run_bind,hc]; rfl⟩
-  have same := passExprArg_none p fit callee prm (check := check) (mt := mt) hstr hloc st
-  rw [hn] at same
-  cases hr : (passExprArg p fit callee prm e check mt).run st with
-  | error err' => exact ⟨err',rfl⟩
-  | ok v => rw [hr] at same; cases same
+  exact SameSuccess.err (SameSuccess.symm (passExprArg_none p fit callee prm (check := check) (mt := mt) hstr hloc)) hn
 
 theorem withDropsOf_list (t : Ty) (es : List Expr) (pre early post : List Place) :
     withDropsOf (.list t es) pre early post = .list t es ∨
@@ -300,11 +280,7 @@ theorem listArg_tracks (p : Program) (fit : Fit) (callee : Name) (prm : Param) (
           (mt := pure ()) rfl hloc (fun st1 u mid run => by
             unfold argCheck at run; rw [(unk em).2] at run; exact unknown_listTy p false es' _ none _ run)
           (unk em).1 st0
-        have same := listArg_value p fit callee prm load es' ht em' st0
-        rw [hv] at same
-        cases hr : (checkArg p fit callee prm load (.list t es')).run st0 with
-        | error err' => exact ⟨err',rfl⟩
-        | ok v => rw [hr] at same; cases same
+        exact SameSuccess.err (SameSuccess.symm (listArg_value p fit callee prm load es' ht em')) hv
   · have value := checkArg_value p fit callee prm load (e := .withDrops (.list t es') pre early post)
       (fun _ h => by cases h) (fun _ _ h => by cases h)
     rw [mutableTransfer_other p (fun _ h => by cases h)] at value

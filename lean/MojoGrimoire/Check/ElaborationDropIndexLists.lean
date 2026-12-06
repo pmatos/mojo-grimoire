@@ -54,22 +54,29 @@ theorem copyLast_check {α : Type} (check : CheckM α) {s : State} {v : α × St
     repeat' (first | (cases run; done) | (obtain ⟨_,_,_,run⟩ := bind_success run) | split at run)
   | ok w => rw [catch_ok hc] at run; exact run
 
+/-- A literal with no type gives an array. -/
+theorem unknown_array (p : Program) (a : Bool) (es : List Expr) (l : Bool) (tg : Option Place) (sa : Bool)
+    {st mid : State} {u : Ty} (run : (checkExprAs p a (.list .unknown es) l tg sa).run st = .ok (u,mid)) :
+    ∃ v n, u = .array v n := by
+  cases es with
+  | nil => rw [checkExprAs.eq_15] at run; cases run
+  | cons e rest =>
+    rw [checkExprAs.eq_16] at run
+    have lit := copyLast_check _ (typedFirst_ok _ _ run)
+    dsimp only at lit
+    repeat' (first | (obtain ⟨_,_,_,lit⟩ := bind_success lit) | split at lit)
+    all_goals first
+      | (cases lit; done)
+      | (rw [finishLoads_ok p _ _ _ lit]; exact ⟨_,_,rfl⟩)
+
 /-- A list literal whose type is not `Int` gives no `Int`. -/
 theorem list_notInt (p : Program) (asRef : Bool) {t : Ty} (es : List Expr) (late : Bool) (target : Option Place)
     (sa : Bool) (ht : t ≠ .int) {s mid : State} {u : Ty}
     (run : (checkExprAs p asRef (.list t es) late target sa).run s = .ok (u,mid)) : u ≠ .int := by
   by_cases unk : t = .unknown
   · subst unk
-    cases es with
-    | nil => rw [checkExprAs.eq_15] at run; cases run
-    | cons e rest =>
-      rw [checkExprAs.eq_16] at run
-      have lit := copyLast_check _ (typedFirst_ok _ _ run)
-      dsimp only at lit
-      repeat' (first | (obtain ⟨_,_,_,lit⟩ := bind_success lit) | split at lit)
-      all_goals first
-        | (cases lit; done)
-        | (rw [finishLoads_ok p _ _ _ lit]; simp)
+    obtain ⟨v,n,rfl⟩ := unknown_array p asRef es late target sa run
+    exact fun h => by cases h
   · rw [checkExprAs.eq_19 _ _ _ _ _ _ _ (fun h _ => unk h) (fun _ _ h _ => unk h) (fun _ h _ => ht h) ht] at run
     have body := typedFirst_ok _ _ run
     repeat' (obtain ⟨_,_,_,body⟩ := bind_success body)
@@ -97,8 +104,10 @@ theorem expectArg_ok (fit : Fit) (a b : Ty) {s mid : State} {u : Unit}
   · rename_i h; simpa using h
   · cases run
 
-theorem passValue_read (fit : Fit) (callee : Name) : passValue fit callee .read = pure () := by
-  simp [passValue]
+/-- A value passed by `read`, `ref` or `var` is accepted as one. -/
+theorem passValue_good (fit : Fit) (callee : Name) {c : Conv} (good : c = .read ∨ c = .ref ∨ c = .owned) :
+    passValue fit callee c = pure () := by
+  rcases good with rfl | rfl | rfl <;> simp [passValue]
 
 /-- A list literal whose type is not `Int`, passed as the index of a list
 or an array, does not fit. -/
@@ -107,7 +116,7 @@ theorem arg_notInt (p : Program) {t : Ty} (es : List Expr) (ht : t ≠ .int) {s 
       .ok (r,mid) := by
   intro run
   rw [checkArg.eq_def] at run
-  simp only [passValue_read] at run
+  simp only [passValue_good _ _ (c := .read) (.inl rfl)] at run
   obtain ⟨_,_,_,run⟩ := bind_success run
   split at run
   · rename_i h; simp [ht] at h

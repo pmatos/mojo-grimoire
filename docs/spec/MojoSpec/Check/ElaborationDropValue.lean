@@ -7,13 +7,13 @@ open MojoSpecSite
 
 #doc (Manual) "Passing a wrapped value" =>
 
-:::moduleDocs (fingerprint := "1583570921544720973")
+:::moduleDocs (fingerprint := "9299548247636486765")
 :::
 
 A value argument and a wrapping of it are strings alike, are located alike, with the same origins once erased, are checked alike, and are read late from the same places, erased. So passing a wrapping tracks passing the argument, with the places each is read from the same once erased, and the same marks.
 
-:::readable MojoGrimoire.Check.TypeCleanup.Tracks.toSame MojoGrimoire.Check.TypeCleanup.DropBelow.mono MojoGrimoire.Check.TypeCleanup.tracks_throwBind (fingerprint := "6563767867843461079")
-A check tracks another when it agrees with a check that tracks it. The induction holds below any smaller measure. Two checks that start by failing track each other.
+:::readable MojoGrimoire.Check.TypeCleanup.Tracks.toSame MojoGrimoire.Check.TypeCleanup.DropBelow.mono (fingerprint := "11589159566763512067")
+A check tracks another when it agrees with a check that tracks it. The induction holds below any smaller measure.
 :::
 
 :::readable MojoGrimoire.Check.TypeCleanup.strOverload MojoGrimoire.Check.TypeCleanup.passExprArg_eq MojoGrimoire.Check.TypeCleanup.strOverload_wraps MojoGrimoire.Check.TypeCleanup.Wraps.value (fingerprint := "9320175013845479483")

@@ -1,18 +1,16 @@
 import MojoGrimoire.Check.ElaborationDropLocs
 
 /-!
-How a call reports a misfit (its `Fit`) does not change whether an
-argument is accepted, nor the state it leaves: a call of fit `.call`
-and the initialization of a list or an array (`.init t`) succeed alike
-on any argument (`checkArg_fits`, `checkArgs_fits`). The fit chooses only
+A call of fit `.call` and the initialization of a list or an array
+(`.init t`) accept every argument alike, and leave the same state (`checkArg_fits`, `checkArgs_fits`). The fit chooses only
 the error of a misfit, but for a literal of a list or an array, which an
 initialization checks as a literal of its type (`checkExprAs`) and a call
 converts to its parameter's type: both check its elements the same way,
 with the fit of their own (`typedArm_same`), so the two agree by a strong
 induction on the size of the argument. So the type a list literal
-argument is given (`litTy`) is the type of the literal as a value, but
-where the literal holds an empty literal and fits no list
-(`litTy_same`).
+argument that is not of `Int`s is given (`litTy`) is the type of the
+literal as a value, but where the literal holds an empty literal and
+fits no list (`litTy_same`).
 -/
 
 namespace MojoGrimoire.Check.TypeCleanup
@@ -23,6 +21,15 @@ open MojoGrimoire.Core MojoGrimoire.Elab SlotPreservation ElaborationFrame RootC
 /-- Two checks that agree agree the other way round. -/
 theorem SameSuccess.symm {α : Type} {a b : CheckM α} (h : SameSuccess a b) : SameSuccess b a :=
   fun s => (h s).symm
+
+/-- A check that agrees with one that fails fails. -/
+theorem SameSuccess.err {α : Type} {a b : CheckM α} (h : SameSuccess a b) {s : State} {e : CheckError}
+    (ran : a.run s = .error e) : ∃ e', b.run s = .error e' := by
+  have eq := h s
+  rw [ran] at eq
+  cases hb : b.run s with
+  | error e' => exact ⟨e',rfl⟩
+  | ok v => rw [hb] at eq; cases eq
 
 theorem SameSuccess.trans {α : Type} {a b c : CheckM α} (h : SameSuccess a b) (more : SameSuccess b c) :
     SameSuccess a c :=
@@ -73,27 +80,33 @@ theorem passPlace_fits (p : Program) (f f' : Fit) (callee : Name) (c : Conv) (t 
   | owned => exact SameSuccess.bind (SameSuccess.refl _) fun u => expectArg_fits f f' t u
   | out | deinit => exact SameSuccess.refl _
 
-theorem resultCopyLast_fits (e : Expr) (f f' : Fit) (t : Ty) (check : Bool → CheckM Ty) (retry : CheckM Bool) :
-    SameSuccess (resultCopyLast e f t check retry) (resultCopyLast e f' t check retry) := by
+/-- Checking a value and then its type agrees with checking the value and
+fitting the type it gives. -/
+theorem resultCopyLast_same (e : Expr) (fit : Fit) (t : Ty) (check : Bool → CheckM Ty) (retry : CheckM Bool) :
+    SameSuccess (resultCopyLast e fit t check retry) (do let u ← check false; expectArg fit t u) := by
   intro s
   cases hc : (check false).run s with
   | error e0 =>
-    obtain ⟨_,h⟩ := copyLast_fails e f t check retry hc
-    obtain ⟨_,h'⟩ := copyLast_fails e f' t check retry hc
-    rw [h,h']; rfl
-  | ok pair =>
-    rw [copyLast_ok e f t check retry hc,copyLast_ok e f' t check retry hc]
-    exact expectArg_fits f f' t pair.1 pair.2
+    obtain ⟨_,h⟩ := copyLast_fails e fit t check retry hc
+    rw [h,StateT.run_bind,hc]; rfl
+  | ok pair => rw [copyLast_ok e fit t check retry hc,bind_value hc]
+
+theorem resultCopyLast_fits (e : Expr) (f f' : Fit) (t : Ty) (check : Bool → CheckM Ty) (retry : CheckM Bool) :
+    SameSuccess (resultCopyLast e f t check retry) (resultCopyLast e f' t check retry) :=
+  SameSuccess.trans (resultCopyLast_same e f t check retry) (SameSuccess.trans
+    (SameSuccess.bind (SameSuccess.refl _) fun u => expectArg_fits f f' t u)
+    (SameSuccess.symm (resultCopyLast_same e f' t check retry)))
 
 /-- Closes a goal `SameSuccess a b` where `a` and `b` differ only in the
 errors they throw and in the fits of the checks they call. -/
 macro "same_fits" : tactic => `(tactic| repeat' (first
-  | exact SameSuccess.refl _
+  | with_reducible exact SameSuccess.refl _
   | exact throw_same _ _
   | exact expectArg_fits _ _ _ _
   | exact resultCopyLast_fits _ _ _ _ _ _
   | (refine SameSuccess.bind ?_ fun _ => ?_)
-  | split))
+  | split
+  | exact SameSuccess.refl _))
 
 theorem passExprArg_fits (p : Program) (t : Ty) (callee : Name) (prm : Param) (e : Expr) (check : Bool → CheckM Ty)
     (mt : CheckM Unit) :
@@ -112,16 +125,6 @@ def listTy : Ty → Bool
   | .list _ | .array .. => true
   | _ => false
 
-/-- Whether a call of fit `f` initializes a list or an array. -/
-def initFit : Fit → Bool
-  | .init _ => true
-  | _ => false
-
-/-- Whether an argument is loaded as an ordinary call loads it. -/
-def callLoad : ArgLoad → Bool
-  | .call => true
-  | _ => false
-
 /-- The type that the literal arm of `checkArg` gives a list literal
 argument `.list t es` before fitting it to the parameter: the
 parameter's type for a literal of `Int`s of any length but 1, once its
@@ -136,8 +139,8 @@ def litTy (p : Program) (fit : Fit) (prm : Param) (load : ArgLoad) (t : Ty) (es 
     pure prm.ty
   else if t == .unknown && holdsEmpty (.list t es) && !listTy prm.ty then
     rejectAfter (typeArgs p es) (fit.misfit (CheckError.typeMismatch prm.ty t))
-  else if !listTy t || initFit fit then
-    checkExprAs p false (.list t es) false none (callLoad load && prm.conv != .owned)
+  else if !listTy t || fit matches .init _ then
+    checkExprAs p false (.list t es) false none ((load matches .call) && prm.conv != .owned)
   else do
     let u ← literalElem p .call t es.length
     recheckLocs p (← checkArgs p .call (typeName t) .operand (es.map fun _ => ⟨.owned, "value", u⟩) es
@@ -234,7 +237,7 @@ theorem litTy_fits (p : Program) (t : Ty) (prm : Param) (load : ArgLoad) (u : Ty
   · exact SameSuccess.bind (intElems_fits p _ _ es _ _) fun _ => SameSuccess.refl _
   split
   · exact SameSuccess.fails (rejectAfter_fails _ _) (rejectAfter_fails _ _)
-  simp only [initFit,Bool.or_true,ite_true,Bool.or_false]
+  simp only [Bool.or_true,ite_true,Bool.or_false]
   by_cases tl : listTy u = true
   · simp only [tl,Bool.not_true,Bool.false_eq_true,ite_false]
     exact SameSuccess.symm (typedArm_same p tl es false false none _ ih)

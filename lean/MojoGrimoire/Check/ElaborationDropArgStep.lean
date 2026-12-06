@@ -6,9 +6,10 @@ The step of `TypeCleanup.DropBelow` for an argument of a call
 literal of `Int`s is checked as the literal of its elements' wrappings
 (`intList_tracks`), another list literal is checked as a value when its
 wrapping is (`listArg_tracks`), and any other argument as a value
-(`valueArg_tracks`). Only the place arm needs a premise: the indices of a
-place through the element of an `Int` passed `mut` or `ref` are checked
-again with every check on, outside a quiet start (`IntElemRerun`).
+(`valueArg_tracks`). Only the place arm needs a premise, for a place passed
+`mut` or `ref`: where it goes through the element of an `Int`, its
+indices are checked again with every check on, outside a quiet start,
+and that check must track (`IntElemRerun`).
 -/
 
 namespace MojoGrimoire.Check.TypeCleanup

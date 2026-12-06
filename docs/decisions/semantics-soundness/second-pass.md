@@ -222,8 +222,17 @@ of the argument:
 - **A place** is passed as a place (`placeArg_tracks`). Its rerun
   premise stays local: `checkArg_step` takes `IntElemRerun` for the
   argument itself, at the start it is checked from, when it is a place
-  passed `mut` or `ref`. The assembly of `DropBelow` has to supply it
-  wherever `checkArg` is reached, which is part 5's obligation.
+  passed `mut` or `ref`. That premise does not follow from `Start`: the
+  rerun runs with every check on, and `Same` ignores the records it then
+  reads. With `q = n[a]`, `n` an `Int`, passed `mut`, and `a` initialized
+  in the source state but not in the explicit one, the source rerun
+  throws `notAList` while the explicit rerun meets `uninitializedUse`, a
+  later-phase error it excuses, and succeeds. So the assembly of
+  `DropBelow` cannot fill its `checkArg` field from `checkArg_step` as
+  the field is stated: the field (and the call, method and binary steps
+  that reach it) must carry the rerun as a hypothesis, or `Start` must
+  relate the records the rerun reads. Part 5 settles which, tied to the
+  source's flow tier as [type-pass.md](type-pass.md) says of `Excused`.
 - **A value** (`valueArg_tracks`, `tracks_passExprArg`). The locations of
   a wrapping are the source's up to erasure: `locOfAs`, `originsOf`,
   `lateCall` and `lateLocs` give, in two states of the same shape,
@@ -250,6 +259,11 @@ of the argument:
   (`typedArm_same`). So the wrapping is tracked by the value arm, and
   the literal's elements, their rechecks and getter loads included, are
   left to the `expr` field at the literal (part 3), not reproved here.
+  That step has the getter-load question of the call step too: a
+  literal's `finishGetterLoads` runs `checkGetterLoads` when
+  `gettersHaveCleanup` holds, which is true at a deferred getter call
+  wrapped with releases and false at the source call, so only the
+  wrapping loads it, with its `checkPreCall` and `endDrops`.
 - **`holdsEmpty` needs no fix.** It does not look through releases, so
   a literal holding a wrapped empty literal is not an empty misfit at
   the wrapping. But a wrapping holds an empty literal only where the
