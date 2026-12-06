@@ -21,7 +21,7 @@ Unary negation and testing a place read their argument directly. A truth test of
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarEval.arithmeticStep (fingerprint := "13094024347305831306")
-An arithmetic operation or comparison on well-typed scalar operands gives a value of its type, by the order of evaluation of such an operation: the right operand may call a function, which overwrites the store, so the left operand still holds a value of its type when both are read from the store the right one leaves.
+An arithmetic operation or comparison on well-typed scalar operands gives a value of its type, and overwrites the store for the variables. The proof follows the order of evaluation of such an operation: the right operand may call a function, which overwrites the store, and the left operand still holds a value of its type there.
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarEval.logicTypes (fingerprint := "14251687675433864193")
@@ -29,5 +29,5 @@ In a valid scalar conjunction or disjunction, both operands have the result type
 :::
 
 :::readable MojoGrimoire.Soundness.evalScalarTyped (fingerprint := "8763444671352168991")
-When every function is safe to call with less fuel, in a scalar frame, where each local has its own cell in the store, successful evaluation of a well-typed scalar expression overwrites the store for the variables of the frame and returns a value of its type; a call gives back a value of its function's result type, and the standard library's `len` of an `Int` gives an `Int`. A conjunction or disjunction runs in the order of `and` and `or`: its left operand is read before its right one runs, which runs only when the left one does not decide. Otherwise the step or stack-depth budget is exhausted. This property holds for values, delayed operands and results.
+When every function is safe to call with less fuel, in a scalar frame, where each local has its own cell in the store, successful evaluation of a well-typed scalar expression overwrites the store for the variables of the frame and returns a value of its type; a call gives back a value of its function's result type, and the standard library's `len` of an `Int` gives an `Int`. The proof of a conjunction or disjunction follows the order of `and` and `or`. Otherwise the step or stack-depth budget is exhausted. This property holds for values, delayed operands and results.
 :::

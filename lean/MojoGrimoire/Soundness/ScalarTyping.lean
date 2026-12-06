@@ -8,7 +8,9 @@ used in the soundness proof. The variable rule uses the executable
 checker’s lookup and initialization predicate. The operator rules use
 its unary and binary type functions. A call has the result type of the
 function it runs, which may be `None`, and each of its arguments the
-type of its parameter; the operators take only scalars. Where the checker validates
+type of its parameter; a call of `len` that runs the standard library's
+`len`, in a program that declares no function of that name, takes an
+`Int` and has the type `Int`; the operators take only scalars. Where the checker validates
 ownership, a variable must be initialized; in unreachable code or in the
 type phase it need not be, and the same rules give only the types.
 -/

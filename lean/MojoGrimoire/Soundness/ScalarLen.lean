@@ -62,7 +62,7 @@ theorem evalCall_len {prog : Program} {vars : List VarState} {env : Env} {m : Ma
     (runs : ScalarRuns prog vars env a .int) (calls : SafeCalls prog fuel)
     (frame : ScalarFrame m.store vars env) :
     Executes (evalCall prog fuel env (.call "len" [a]) [] [] [] discard) m (fun r store =>
-      (discard = true → r = .value .none) ∧ (discard = false → Returns .int r) ∧
+      (discard = true → r = .value .none) ∧ (discard = false → r = .value (.int 1)) ∧
         Overwrites env m.store store) := by
   cases fuel with
   | zero => exact Executes.out _ _
@@ -80,7 +80,7 @@ theorem evalCall_len {prog : Program} {vars : List VarState} {env : Env} {m : Ma
     cases discard
     · simp only [Bool.false_eq_true, ite_false, pure_bind]
       apply (dropEmptyRead prog j env s0).bindExec
-      exact Executes.pure ⟨nofun, fun _ => ⟨_, rfl, (ScalarValue.int 1).valueOf⟩, e0⟩
+      exact Executes.pure ⟨nofun, fun _ => rfl, e0⟩
     · simp only [ite_true, bind_assoc, pure_bind]
       apply (destroy_none prog j s0).bind
       intro _ s1 e1
@@ -88,7 +88,7 @@ theorem evalCall_len {prog : Program} {vars : List VarState} {env : Env} {m : Ma
       exact Executes.pure ⟨fun _ => rfl, nofun, e1 ▸ e0⟩
 
 /-- The standard library's `len` of a well-typed `Int` argument, as a
-value, an operand or a result: `1`, an `Int`. -/
+value, an operand or a result, is an `Int`. -/
 theorem ScalarEvaluation.len {prog : Program} {vars : List VarState} {env : Env} {m : Machine}
     {a : Expr} {fuel : Nat} (noStructs : prog.structs = []) (builtin : findCallee prog "len" = none)
     (typed : ScalarTyped prog vars a .int) (runs : ScalarRuns prog vars env a .int)
@@ -100,6 +100,6 @@ theorem ScalarEvaluation.len {prog : Program} {vars : List VarState} {env : Env}
     | succ n =>
       rw [evalResult]
       exact ((evalCall_len false n noStructs builtin typed runs (calls.mono (by omega)) frame).weaken
-        fun _ _ ⟨_, typed, grown⟩ => ⟨typed rfl, grown⟩).nested 1
+        fun _ _ ⟨_, one, grown⟩ => ⟨⟨_, one rfl, (ScalarValue.int 1).valueOf⟩, grown⟩).nested 1
 
 end MojoGrimoire.Soundness

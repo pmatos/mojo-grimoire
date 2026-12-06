@@ -13,7 +13,7 @@ open MojoSpecSite
 A call of a function with scalar parameters evaluates its arguments, left to right, reads them, from the store the last one leaves, into values or, for `mut` parameters, the cells of the variables passed, binds each parameter to its cell, runs the body of its function from those variables with less fuel, and gives back what the body returns. As a statement it destroys that value; inside an expression it is the value of the call. The cells of `read` and `var` parameters lie past every cell of the caller, and those of `mut` parameters are the cells of distinct variables of the caller, so either way, when every function is safe to call with less fuel, the call, once its arguments are evaluated, changes the caller's cells only in those of the variables passed `mut`, each from a scalar of the parameter's type to another. Its arguments may contain calls of their own, which change the cells of the variables they pass `mut`.
 
 :::readable MojoGrimoire.Soundness.destroy_none MojoGrimoire.Soundness.destroy_returned MojoGrimoire.Soundness.argLocs_nodup (fingerprint := "2476448063201177182")
-Destroying `None`, or any value that a function of the fragment gives back, changes nothing. The cells it passes to `mut` parameters are pairwise distinct: it passes distinct variables, and distinct variables of a frame have distinct cells.
+Destroying `None`, or any value that a function of the fragment gives back, changes nothing. The cells a call passes to `mut` parameters are pairwise distinct: it passes distinct variables, and distinct variables of a frame have distinct cells.
 :::
 
 :::readable MojoGrimoire.Soundness.mutBindings MojoGrimoire.Soundness.mutNames_bound MojoGrimoire.Soundness.mutBindings_sub (fingerprint := "18231057009900051331")
@@ -25,7 +25,7 @@ When every function is safe to call with less fuel, calling a function with scal
 :::
 
 :::readable MojoGrimoire.Soundness.evalCall_returns (fingerprint := "1757531193453911481")
-When every function is safe to call with less fuel and the store agrees with the frame of the variables, a call to a function with scalar parameters, whose arguments run at their parameters' types, runs in the order of the call order theorem: it first evaluates its arguments, which overwrite the store for the caller's variables as any expression does; the call itself then changes only the cells of the variables it passes `mut`, as above. Together, the call overwrites the store for the caller's variables. Kept, its result is a value of the function's result type; discarded, it is destroyed, and the call yields `None`.
+When every function is safe to call with less fuel and the store agrees with the frame of the variables, a call to a function with scalar parameters, whose arguments run at their parameters' types, first evaluates its arguments, as the order of a call has it, which overwrite the store for the caller's variables as any expression does; the call itself then changes only the cells of the variables it passes `mut`, as above. Together, the call overwrites the store for the caller's variables. Kept, its result is a value of the function's result type; discarded, it is destroyed, and the call yields `None`.
 :::
 
 :::readable MojoGrimoire.Soundness.evalResult_call MojoGrimoire.Soundness.ScalarEvaluation.ofCall MojoGrimoire.Soundness.ScalarEvaluation.call (fingerprint := "8766457333218298223")

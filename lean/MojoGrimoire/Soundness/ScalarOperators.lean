@@ -5,7 +5,8 @@ import MojoGrimoire.Interp.Machine
 Scalar operators preserve the types assigned by the checker. The arithmetic
 and comparison cases use the interpreter's actual operations, including
 wrapping integer arithmetic and the order on booleans. Short-circuiting
-operators enter the evaluator separately and use the scalar truth-value lemma.
+operators test the truth of their left operand themselves
+(`MojoGrimoire.Soundness.ScalarOrder`).
 -/
 
 namespace MojoGrimoire.Soundness

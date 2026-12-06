@@ -13,8 +13,9 @@ namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
 /-- A call statement keeps the variables and overwrites only scalars in
-cells of the caller's variables, with scalars of the same types, when
-every function is safe to call with less fuel than the statement has. -/
+cells of the caller's variables, with scalars of the same types, when the
+call, discarded, at every fuel below the statement's, gives nothing and
+does the same. -/
 theorem execCall {prog : Program} {f refs env m fuel} {args : List Expr}
     (discarded : ∀ k < fuel, Executes (evalCall prog k env (.call f args) [] [] [] true) m
       (fun r store => r = .value .none ∧ Overwrites env m.store store)) :

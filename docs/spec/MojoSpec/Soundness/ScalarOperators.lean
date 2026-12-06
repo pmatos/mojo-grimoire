@@ -13,7 +13,7 @@ open MojoSpecSite
 Scalar operators preserve the types assigned by validation. The arithmetic
 and comparison cases use execution's actual operations, including
 wrapping integer arithmetic and the order on booleans. Short-circuiting
-operators enter the evaluator separately and use the scalar truth-value lemma.
+operators test the truth of their left operand themselves.
 
 :::readable MojoGrimoire.Soundness.ScalarValue (fingerprint := "17352902732339008982")
 An integer value inhabits the Mojo type `Int`. A boolean value inhabits

@@ -2,8 +2,9 @@ import MojoGrimoire.Soundness.Statement
 
 /-!
 The functions that a call may run in a program of scalar functions. Such
-a program declares no struct, so a call runs one of its functions, which
-takes `Int` and `Bool` parameters by `read`, `var` or `mut` and returns a value
+a program declares no struct, so a call runs one of its functions, or,
+for a call of `len` when none has that name, the standard library's
+`len`. A function takes `Int` and `Bool` parameters by `read`, `var` or `mut` and returns a value
 of its result type, never a reference.
 -/
 
