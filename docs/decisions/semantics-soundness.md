@@ -75,4 +75,5 @@ here.
 - [Destruction in the type pass](semantics-soundness/type-pass.md)
 - [Expressions under the elaborated program](semantics-soundness/program-swap.md)
 - [References to calls with releases](semantics-soundness/ref-targets.md)
+- [Initializers and destructors](semantics-soundness/receivers.md)
 - [Body cores: folded conditions and strict indices](semantics-soundness/body-cores.md)
