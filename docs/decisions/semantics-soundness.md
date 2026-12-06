@@ -76,3 +76,4 @@ here.
 - [Expressions under the elaborated program](semantics-soundness/program-swap.md)
 - [Hidden cells and the positions of releases](semantics-soundness/hidden-cells.md)
 - [The second pass on leaves and places](semantics-soundness/second-pass.md)
+- [The call step of the second pass](semantics-soundness/call-step.md)

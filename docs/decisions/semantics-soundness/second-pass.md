@@ -59,6 +59,11 @@ of those steps must show that the tolerated class agrees in its own
 probe, or refine the clause for the functions its probe reaches. This is
 recorded on #38.
 
+The call step does not show the class agreement for `typeFirst`. It
+carries it as a premise, `FirstClass`, for part 5
+([call-step.md](call-step.md)), so part 5 may have to give `Fails` a
+class after all.
+
 A check of a place on its own (reading, copying, transferring,
 subscripting, typing it) is the same check at a wrapping of the place, so
 in two states of the same shape it succeeds in one exactly when it
@@ -187,9 +192,11 @@ convention (`tracks_passPlace`, `Check/ElaborationDropPass`).
   error comes only from `rejectIntLiteral`'s `instThrow`, which then
   fires only inside `rejectIntElem`'s every-check rerun (`lenMisfit`
   gives none for `Int`, and no fit `.init .int` is built). So the class
-  question for `typeFirst` reduces to the rerun (part 5): the premise
-  that the call step takes for a rerun must also say that the rerun
-  fails with `noMatchingInit .int` in both checks or in neither.
+  question for `typeFirst` reduces to the rerun (part 5). The call step
+  takes it as its own premise, `FirstClass`: the two failures are both
+  `noMatchingInit .int` or neither is. Part 5 discharges it with
+  `IntElemRerun`, which needs more than each rerun's class
+  ([call-step.md](call-step.md)).
 - **`rejectIntElemArg` in `checkArg`'s place arm.** A place through the
   element of an `Int` passed `mut` or `ref` reruns `checkIndices` with
   every check on, outside `Start`. The place arm takes that rerun's
@@ -202,10 +209,11 @@ convention (`tracks_passPlace`, `Check/ElaborationDropPass`).
   false for a call wrapper whose `pre` holds the target. Only the
   outermost wrapper sees a target (`checkArg`, `.temp`, the unary and
   binary operands all pass `none`; a directly nested chain of wrappers
-  passes it on), so the call step narrows the field to no target, and
+  passes it on), so the assembly narrows the field to no target, and
   the statement layer peels the outer wrapper with `wrapped_call`,
   `pre_call`/`pre_method`, `Schedule` and `Borrows`. The field still
-  quantifies over every target until that step restates it.
+  quantifies over every target until the assembly restates it
+  ([call-step.md](call-step.md#the-target)).
 - **`checkArg`'s literal arm against a wrapped literal.** A wrapped list
   literal argument takes the value arm (`passExprArg`). Both arms check
   the literal, with fits that differ only in how a misfit is reported,
@@ -274,12 +282,15 @@ of the argument:
 
 ## Left in the second pass
 
-- The rest of part 2: the `.call` arm (with the `len [e]`
-  branch for part 3), the `.method` arm, and the call cleanup with the
-  outer wrapper peeled; then binary operations, short-circuits, list
-  literals and `listInit` (part 3), with the error-class refinement above
-  for `lateErrors`; then the assembly of `DropBelow` by strong
-  induction.
+- The rest of part 2:
+  - the `.call` arm, whose body is proved and whose open questions are
+    settled in [call-step.md](call-step.md), with the `len [e]` branch
+    for part 3;
+  - the `.method` arm;
+  - the call cleanup with the outer wrapper peeled.
+- Part 3: binary operations, short-circuits, list literals and
+  `listInit`, with the error-class refinement above for `lateErrors`.
+- The assembly of `DropBelow` by strong induction.
 
 The review of this step found sites that dispatch on an operand's
 outermost form without looking through releases. Each makes a field of

@@ -99,6 +99,9 @@ import MojoSpec.Check.ElaborationDropFits
 import MojoSpec.Check.ElaborationDropValue
 import MojoSpec.Check.ElaborationDropListArg
 import MojoSpec.Check.ElaborationDropArgStep
+import MojoSpec.Check.ElaborationDropCallFirst
+import MojoSpec.Check.ElaborationDropCallOrder
+import MojoSpec.Check.ElaborationDropCall
 import MojoSpec.Check.ElaborationRootOperand
 import MojoSpec.Check.ElaborationCopyBlock
 import MojoSpec.Check.ElaborationTempEnd
@@ -319,6 +322,12 @@ reports.
 {includeReadable "." MojoGrimoire.Check.ElaborationDropListArg "Passing a wrapped list literal" MojoSpec.Check.ElaborationDropListArg (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ElaborationDropArgStep "The argument step" MojoSpec.Check.ElaborationDropArgStep (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationDropCallFirst "The first checks of a wrapped call" MojoSpec.Check.ElaborationDropCallFirst (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationDropCallOrder "The order of a wrapped call" MojoSpec.Check.ElaborationDropCallOrder (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationDropCall "The body of a wrapped call" MojoSpec.Check.ElaborationDropCall (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ElaborationRootOperand "Last-use copies and unary operations" MojoSpec.Check.ElaborationRootOperand (level := 1)}
 

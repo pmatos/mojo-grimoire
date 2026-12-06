@@ -75,6 +75,15 @@ theorem Tracks.ite {α β : Type} {R : α → β → Prop} (c : Prop) [Decidable
   · rw [ite_eq_left h,ite_eq_left h]; exact yes h
   · rw [ite_eq_right h,ite_eq_right h]; exact no h
 
+
+/-- A choice between two checks tracks its source when its condition
+holds exactly where the source's does. -/
+theorem Tracks.ite2 {α β : Type} {R : α → β → Prop} {c c' : Prop} [Decidable c] [Decidable c'] {x y : CheckM α}
+    {x' y' : CheckM β} {s lowered : State} (iff : c' ↔ c) (yes : c → Tracks R x x' s lowered)
+    (no : ¬c → Tracks R y y' s lowered) : Tracks R (if c then x else y) (if c' then x' else y') s lowered := by
+  by_cases h : c
+  · rw [ite_eq_left h,ite_eq_left (iff.mpr h)]; exact yes h
+  · rw [ite_eq_right h,ite_eq_right (fun h' => h (iff.mp h'))]; exact no h
 theorem Tracks.discard {α β : Type} {R : α → β → Prop} {act : CheckM α} {act' : CheckM β} {s lowered : State}
     (h : Tracks R act act' s lowered) :
     Tracks Eq (do let _ ← act; Pure.pure ()) (do let _ ← act'; Pure.pure ()) s lowered :=

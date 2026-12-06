@@ -57,7 +57,7 @@ theorem readonly_implicit (p : Program) (t : Ty) : ReadOnly (requireImplicitCopy
   intro s
   split <;> first | apply Preserves.pure | apply Preserves.throw
 
-theorem readonly_mutable (x : Name) (fit : Fit) : ReadOnly (requireMutable (.var x) fit) := by
+theorem readonly_mutable (q : Place) (fit : Fit) : ReadOnly (requireMutable q fit) := by
   unfold requireMutable
   apply (readonly_lookup _).bind
   intro value
@@ -77,7 +77,7 @@ theorem pass_state (p : Program) (s out : State) (x : Name) (prm : Param) (fit :
     exact readonly_expect fit _ _ s out _ checked
   case mutable =>
     rw [StateT.run_bind,read] at checked
-    exact ((readonly_expect fit _ _).bind (fun _ => readonly_mutable x fit)) s out _ checked
+    exact ((readonly_expect fit _ _).bind (fun _ => readonly_mutable (.var x) fit)) s out _ checked
   case owned =>
     have inner : (copyPlace p (.var x)).run s = (do requireImplicitCopy p t; pure t : CheckM Ty).run s := by
       unfold copyPlace; rw [StateT.run_bind,read]; rfl

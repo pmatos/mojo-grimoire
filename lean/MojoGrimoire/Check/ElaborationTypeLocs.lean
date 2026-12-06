@@ -41,6 +41,30 @@ theorem Same.access {s out : State} (frame : Same s out) (x : Name) :
     obtain ⟨w,look,_,access⟩ := frame.fwd _ v h
     rw [look]; simp [access]
 
+/-- The innermost binding of a name has the same declared type in two
+states of the same shape, or is missing in both. -/
+theorem Same.ty {s out : State} (frame : Same s out) (x : Name) :
+    (visible x s).map (·.ty) = (visible x out).map (·.ty) := by
+  cases h : visible x s with
+  | none =>
+    cases g : visible x out with
+    | none => rfl
+    | some w =>
+      obtain ⟨u,found,_,_⟩ := frame.bwd _ w g
+      rw [h] at found; cases found
+  | some v =>
+    obtain ⟨w,look,ty,_⟩ := frame.fwd _ v h
+    rw [look]; simp [ty]
+
+/-- A test of the access mode of the innermost binding of a name has the
+same result in two states of the same shape. -/
+theorem Same.anyAccess {s out : State} (frame : Same s out) (x : Name) (P : Access → Bool) :
+    (out.vars.find? (·.name == x)).any (fun v => P v.access) =
+      (s.vars.find? (·.name == x)).any (fun v => P v.access) := by
+  have h := frame.access x
+  unfold visible at h
+  cases hs : s.vars.find? (·.name == x) <;> cases ho : out.vars.find? (·.name == x) <;> simp_all
+
 theorem placeMutable_agrees {s out : State} (frame : Same s out) (p : Place) :
     Agrees (placeMutable p) s out := by
   refine ⟨_,rfl,?_⟩

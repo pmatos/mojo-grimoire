@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Passing a wrapped value" =>
 
-:::moduleDocs (fingerprint := "9299548247636486765")
+:::moduleDocs (fingerprint := "970686381800739482")
 :::
 
 A value argument and a wrapping of it are strings alike, are located alike, with the same origins once erased, are checked alike, and are read late from the same places, erased. So passing a wrapping tracks passing the argument, with the places each is read from the same once erased, and the same marks.
@@ -16,8 +16,8 @@ A value argument and a wrapping of it are strings alike, are located alike, with
 A check tracks another when it agrees with a check that tracks it. The induction holds below any smaller measure.
 :::
 
-:::readable MojoGrimoire.Check.TypeCleanup.strOverload MojoGrimoire.Check.TypeCleanup.passExprArg_eq MojoGrimoire.Check.TypeCleanup.strOverload_wraps MojoGrimoire.Check.TypeCleanup.Wraps.value (fingerprint := "9320175013845479483")
-*Definition: a string passed to an overload.* A string passed to an overload fits none. A wrapping is such a string exactly where the argument is, and a wrapping of an argument that is neither a place nor a list literal is neither.
+:::readable MojoGrimoire.Check.TypeCleanup.strOverload MojoGrimoire.Check.TypeCleanup.passExprArg_eq MojoGrimoire.Check.TypeCleanup.strOverload_wraps MojoGrimoire.Check.TypeCleanup.Wraps.notPlace MojoGrimoire.Check.TypeCleanup.Wraps.value (fingerprint := "5289827033660453044")
+*Definition: a string passed to an overload.* A string passed to an overload fits none. A wrapping is such a string exactly where the argument is, a wrapping of an argument that is no place is no place, and a wrapping of one that is neither a place nor a list literal is neither.
 :::
 
 :::readable MojoGrimoire.Check.TypeCleanup.tracks_passExprArg (fingerprint := "12227756136451271527")
