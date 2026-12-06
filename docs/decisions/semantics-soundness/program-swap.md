@@ -21,10 +21,12 @@ an elaborated body can fail with a different error class:
 - `implicitCopy` for `typeMismatch`, `noMatchingInit`, `missingMethod`
   or `notPrintable`;
 - `unknownVariable` for `missingMethod`;
-- `invalidType` for `typeMismatch`;
-- `notAReference` for `escapingReference`.
+- `invalidType` for `typeMismatch`.
 
-These pairs occur in 14 corpus files. A site that catches an error, such
+These pairs occur in 13 corpus files. A fourteenth, `notAReference` for
+`escapingReference` in `tests/conformance/rejected/temporary_origin_returned_call.mojo`,
+came from a returned call with releases around it, and #580 removed it
+([References to calls with releases](ref-targets.md)). A site that catches an error, such
 as `typeFirst` or `lateErrors`, needs only the class it catches to agree.
 
 Whether a value is used by value (`byValueIn`), and so whether a

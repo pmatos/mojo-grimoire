@@ -60,20 +60,21 @@ theorem lateArgs_eq (p : Program) (os : List Name) :
 end
 
 mutual
-theorem locOfAs_eq (p : Program) (strict : Bool) :
-    (e : Expr) → locOfAs (elabProgram p) strict e = locOfAs p strict e
+theorem locOfAs_eq (p : Program) (strict : Bool) (mutableOf : Place → CheckM Bool) :
+    (e : Expr) → locOfAs (elabProgram p) strict e mutableOf = locOfAs p strict e mutableOf
   | .call f args => by simp only [locOfAs, callSig_eq, originsOf_eq p strict]
   | .method q m args => by simp only [locOfAs, placeTy_eq, methodSig_eq, originsOf_eq p strict]
-  | .withDrops e _ _ _ => by simp only [locOfAs, locOfAs_eq p strict e]
+  | .withDrops e _ _ _ => by simp only [locOfAs, locOfAs_eq p strict mutableOf e]
   | .place _ | .int _ | .bool _ | .str _ | .transfer _ | .copy _ | .unary .. | .binary ..
   | .list .. | .listInit .. | .temp .. => by simp only [locOfAs]
 
 theorem originsOf_eq (p : Program) (strict : Bool) (os : List Name) :
-    (ps : List Param) → (es : List Expr) →
-      originsOf (elabProgram p) strict os ps es = originsOf p strict os ps es
-  | _ :: prms, a :: args => by
-    simp only [originsOf, originsOf_eq p strict os prms args, locOfAs_eq p strict a, lateCall_eq]
-  | [], _ | _ :: _, [] => by simp only [originsOf]
+    (ps : List Param) → (es : List Expr) → (mutableOf : Place → CheckM Bool) →
+      originsOf (elabProgram p) strict os ps es mutableOf = originsOf p strict os ps es mutableOf
+  | _ :: prms, a :: args, mutableOf => by
+    simp only [originsOf, originsOf_eq p strict os prms args mutableOf, locOfAs_eq p strict mutableOf a,
+      lateCall_eq]
+  | [], _, _ | _ :: _, [], _ => by simp only [originsOf]
 end
 
 theorem locOf_eq (p : Program) (e : Expr) : locOf (elabProgram p) e = locOf p e := by
@@ -96,10 +97,23 @@ theorem tempArgs_eq (p : Program) (direct : Bool) (os : List Name) :
   | [], _ | _ :: _, [] => by simp only [tempArgs]
 end
 
+theorem possibleLocation_eq (p : Program) (e : Expr) :
+    possibleLocation (elabProgram p) e = possibleLocation p e := by
+  simp only [possibleLocation, locOfAs_eq]
+
+theorem placeShape_eq (p : Program) : placeShape (elabProgram p) = placeShape p := by
+  funext q
+  simp only [placeShape, shapeOf_eq]
+
+theorem passedPlace_eq (p : Program) (c : Conv) (q : Place) :
+    passedPlace (elabProgram p) c q = passedPlace p c q := by
+  simp only [passedPlace, placeShape_eq]
+
 theorem locationArgs_eq (p : Program) :
     (ps : List Param) → (es : List Expr) → locationArgs (elabProgram p) ps es = locationArgs p ps es
   | _ :: prms, a :: args => by
-    simp only [locationArgs, locationArgs_eq p prms args, locOf_eq, tempOrigin_eq, passedByValue_eq]
+    simp only [locationArgs, locationArgs_eq p prms args, possibleLocation_eq, placeShape_eq,
+      passedPlace_eq, passedByValue_eq]
   | [], _ | _ :: _, [] => by simp only [locationArgs]
 
 theorem changePlace_eq (p : Program) (q : Place) : changePlace (elabProgram p) q = changePlace p q := by

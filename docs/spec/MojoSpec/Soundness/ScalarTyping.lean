@@ -7,15 +7,31 @@ open MojoSpecSite
 
 #doc (Manual) "Scalar expression types" =>
 
-:::moduleDocs (fingerprint := "13771345938075530997")
+:::moduleDocs (fingerprint := "14909130054497441538")
 :::
 
-The scalar expression rules assign types to literals, variable references and applications of unary or binary operators.
+The scalar expression rules assign types to literals, variable references, calls with scalar arguments and applications of unary or binary operators.
 
-:::readable MojoGrimoire.Soundness.ScalarTypedAs MojoGrimoire.Soundness.ScalarTyped MojoGrimoire.Soundness.ScalarTypedAs.strict (fingerprint := "15211242414487932539")
-Integer and Boolean literals have their respective types. A variable has the scalar type of its innermost binding. Where a condition holds, such as reachability on a path whose ownership is validated, it must also be definitely initialized; the ordinary typing requires this always. For a unary or binary expression, the operator and its operand types determine the result type.
+:::readable MojoGrimoire.Soundness.ValueTy (fingerprint := "10594879266749144482")
+*Definition: the types of values.* A scalar expression has the type `Int`, `Bool` or, for a call of a function that returns nothing, `None`.
 :::
 
-:::readable MojoGrimoire.Soundness.ScalarTypedAs.scalar MojoGrimoire.Soundness.scalarInhabited (fingerprint := "6444979256902040509")
-Every expression with a scalar typing derivation has type Int or Bool. Each of these types has at least one fully initialized value.
+:::readable MojoGrimoire.Soundness.exists_zip_of_mem MojoGrimoire.Soundness.exists_zip_of_mem_left (fingerprint := "16056513397529631944")
+When two lists have the same length, each element of either is paired with an element of the other.
+:::
+
+:::readable MojoGrimoire.Soundness.mutNames MojoGrimoire.Soundness.ScalarTypedAs MojoGrimoire.Soundness.ScalarTyped MojoGrimoire.Soundness.ScalarTypedAs.strict (fingerprint := "5436413128543909715")
+Integer and Boolean literals have their respective types. A variable has the scalar type of its innermost binding. Where a condition holds, such as reachability on a path whose ownership is validated, it must also be definitely initialized; the ordinary typing requires this always. A call of `f` that no variable hides has the result type of the function `f` that it runs, which has scalar parameters and no origin; the call is not a call of a struct's `__bool__` on one operand, nor a call of `len` with one argument, and it passes one argument of each parameter's type, a variable for each `mut` parameter, and no variable to two `mut` parameters: the variables it passes to them, in order, are pairwise distinct. For a unary or binary expression, the operator and its operand types determine the result type.
+:::
+
+:::readable MojoGrimoire.Soundness.unaryTy_scalar MojoGrimoire.Soundness.binaryTy_scalar MojoGrimoire.Soundness.unaryTy_result MojoGrimoire.Soundness.binaryTy_result (fingerprint := "12296107977759738886")
+An operator applies only to `Int` and `Bool` operands, and gives an `Int` or a `Bool`.
+:::
+
+:::readable MojoGrimoire.Soundness.ScalarTypedAs.valueTy (fingerprint := "10387064448238900236")
+Every typed scalar expression has type `Int`, `Bool` or `None`.
+:::
+
+:::readable MojoGrimoire.Soundness.ScalarTypedAs.scalarExpr (fingerprint := "2094010994252437890")
+The rules type only expressions of the scalar grammar.
 :::

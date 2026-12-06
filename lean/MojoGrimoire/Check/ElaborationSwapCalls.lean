@@ -65,9 +65,6 @@ theorem cleanup_eq (p : Program) :
   · simp only [gettersHaveCleanup]
   · intro e es ih rest; simp only [gettersHaveCleanup, ih, rest]
 
-theorem getterHasCleanup_eq (p : Program) (e : Expr) :
-    getterHasCleanup (elabProgram p) e = getterHasCleanup p e := (cleanup_eq p).1 e
-
 theorem gettersHaveCleanup_eq (p : Program) (es : List Expr) :
     gettersHaveCleanup (elabProgram p) es = gettersHaveCleanup p es := (cleanup_eq p).2 es
 
@@ -126,9 +123,6 @@ theorem loads_eq (p : Program) :
        split <;> first | (exfalso; solve_by_elim) | simp_all [readCaptured_eq, readPlace_eq])
     | (rw [checkGetterLoads.eq_def, checkGetterLoads.eq_def]
        simp (disch := assumption) only [rank_eq, readBorrowingArgs_eq, *])
-
-theorem checkGetterLoad_eq (p : Program) (prm : Option Param) (e : Expr) :
-    checkGetterLoad (elabProgram p) prm e = checkGetterLoad p prm e := (loads_eq p).1 prm e
 
 theorem checkGetterLoads_eq (p : Program) (es : List Expr) (order : LoadOrder) :
     checkGetterLoads (elabProgram p) es order = checkGetterLoads p es order := (loads_eq p).2 es order
@@ -199,7 +193,7 @@ theorem methodCall_eq (p : Program) (asRef : Bool) (q : Place) (t : Ty) (m : Nam
   rw [structMisfit_eq, locationArgs_eq]
   simp only [passPlace_eq, recheckLocs_eq, recheckLiterals_eq,
     gettersHaveCleanup_eq, checkGetterLoads_eq, readPlace_eq, transferPlace_eq, changedArgs_eq,
-    changePlace_eq, refResult_eq, passedByValue_eq]
+    changePlace_eq, refResult_eq, passedByValue_eq, passedPlace_eq]
 
 theorem methodUnaryTy_eq (p : Program) (op : UnOp) (a : Expr) (t : Ty) :
     methodUnaryTy (elabProgram p) op a t = methodUnaryTy p op a t := by
