@@ -181,8 +181,9 @@ theorem holdsStrOrRange_eq (p : Program) : (e : Expr) → holdsStrOrRange (elabP
   | .list _ es => by simp only [holdsStrOrRange, holdsStrOrRangeList_eq p es]
   | .unary _ a => by simp only [holdsStrOrRange, holdsStrOrRange_eq p a]
   | .binary _ a b => by simp only [holdsStrOrRange, holdsStrOrRange_eq p a, holdsStrOrRange_eq p b]
+  | .withDrops e .. => by simp only [holdsStrOrRange, holdsStrOrRange_eq p e]
   | .str _ | .int _ | .bool _ | .place _ | .transfer _ | .copy _ | .method .. | .listInit ..
-  | .withDrops .. | .temp .. => by simp only [holdsStrOrRange]
+  | .temp .. => by simp only [holdsStrOrRange]
 
 theorem holdsStrOrRangeList_eq (p : Program) :
     (es : List Expr) → holdsStrOrRangeList (elabProgram p) es = holdsStrOrRangeList p es

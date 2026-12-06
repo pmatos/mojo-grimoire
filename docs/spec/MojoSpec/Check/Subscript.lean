@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Assigning a subscript of a struct: readable blocks" =>
 
-:::moduleDocs (fingerprint := "1006623601127350597")
+:::moduleDocs (fingerprint := "1744872811991683210")
 :::
 
 The assignment of a subscript of a struct. Inference makes
@@ -61,11 +61,13 @@ $`\mathsf{notAList}`, as for the other subscripts of a struct used as
 places.
 :::
 
-:::readable MojoGrimoire.Check.checkSetter (fingerprint := "14814177904908329130")
+:::readable MojoGrimoire.Check.checkSetter (fingerprint := "16563818396837592453")
 *Definition: checking a setter call.* Before it checks `q[i] = v` as the
 call `S.__setitem__(q, i, v)`, Mojo checks the types of the getter
 call `q[i]`, which is never made, so its implicit copies and the errors of
 a later pass do not count, and then the type of `v` against the getter's
 result. A literal of $`\mathsf{Int}`s of the wrong length is left to the
-setter call, after its receiver. Validation's state is left as it was.
+setter call, after its receiver, and a literal with no type expected,
+also with releases around it, is not checked against the getter's result.
+Validation's state is left as it was.
 :::
