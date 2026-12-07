@@ -219,11 +219,26 @@ choices (#18):
     to a temporary, as `psame(r)` after `ref r = psame(pmk(1))`, is
     `notAPlace` (#379).
 
-  A location passed to a `ref` parameter or a `ref self` receiver that
-  may be changed through it, and aliases another argument, is
-  `argumentExclusivity`, as the compiler reports it, when either may
-  point into a temporary: `vv(pick(r, y, False))` after
-  `ref r = pick(y, T(1), True)`, `m.cmp(mpick(M(1), m, False))`, and
-  `two(y, pick(T(1), y, False))` for a `ref` parameter `y`, whose
-  mutability is a parameter (#139). The compiler rejects the case with no
-  temporary too, which the model still runs (#381).
+  A mutable location passed to a `ref` parameter or a `ref self` receiver
+  must be exclusive (#381). Its other possible origins may be ordinary
+  variables or temporaries. After `ref r = pick(y, z, True)`, passing `r`
+  and `y` by `ref` in the same call reports `argumentExclusivity`. The
+  same rule rejects passing a list by `ref` and a reference to one of its
+  elements by `read`. Two immutable borrows may overlap. Forwarding a
+  `ref` parameter preserves its caller-dependent mutability through a local
+  binding or a call returning that reference (#139). Returning a reference
+  through a `read` parameter makes the result immutable even when the
+  original variable may change.
+
+  Every element of a list or an array counts as one location, so two
+  elements may alias, as `a[0]` and `a[1]`; distinct fields of elements,
+  as `a[0].w` and `a[1].k`, do not. An element of a list passed mutably
+  to `ref` does not clash with the list, or a place holding it, passed
+  immutably, as the compiler accepts `inspect(xs[0], xs)`; the callee may
+  change neither. It still clashes with the list passed mutably and with
+  another element, and an array element has no such exemption. The
+  compiler accepts an element passed `mut` beside its list passed
+  immutably too, but what the callee then reads of the list depends on
+  the optimization level: a compiler bug, D-0017, whose fixed compiler
+  rejects it, and an element passed through a `ref` with a mutable
+  origin too, which the model must reject once it parses one (#557).

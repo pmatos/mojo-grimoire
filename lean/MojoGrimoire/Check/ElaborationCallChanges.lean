@@ -10,20 +10,6 @@ namespace MojoGrimoire.Check.CallInput
 
 open MojoGrimoire.Core MojoGrimoire.Elab SlotPreservation ElaborationFrame RootCleanup CallBorrow CallLive
 
-theorem type_readonly (p : Program) (q : Place) : ReadOnly (placeTy p q) := by
-  match q with
-  | .var x => exact (readonly_lookup _).bind fun _ => Preserves.pure _
-  | .field q _ => exact (type_readonly p q).bind fun _ => Preserves.lift _
-  | .index q _ => exact (type_readonly p q).bind fun _ => Preserves.lift _
-  | .transferred q => exact type_readonly p q
-
-theorem shape_readonly (p : Program) (q : Place) : ReadOnly (shapeOf p q) := by
-  match q with
-  | .var _ => exact Preserves.pure _
-  | .field q _ => exact (shape_readonly p q).bind fun _ => Preserves.pure _
-  | .index q _ => exact (shape_readonly p q).bind fun _ => (type_readonly p q).bind fun _ => Preserves.pure _
-  | .transferred q => exact shape_readonly p q
-
 theorem invalidated_readonly (p : Program) (m : Shape) : ReadOnly (invalidatedBy p m) := by
   unfold invalidatedBy
   apply Preserves.get.bind

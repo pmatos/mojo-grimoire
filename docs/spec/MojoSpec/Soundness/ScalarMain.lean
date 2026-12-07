@@ -16,6 +16,6 @@ Soundness for the first fragment covers programs that consist only of a paramete
 Every valid scalar source main, with its implicit operations made explicit once, finishes or reports an allowed error at every fuel and available stack depth. Execution includes the destruction of all remaining owned locals when main exits. No execution of such a program gets stuck or is rejected.
 :::
 
-:::readable MojoGrimoire.Soundness.soundScalarMain (pin := MojoGrimoire.Soundness.scalarStmt) (fingerprint := "11319550715350029309")
-The guarantee applies in particular at the default stack depth. The fragment permits `pass`, initialized and blank local declarations, assignment, arithmetic, comparison, short-circuit logic, print, if, while, calls with no arguments, so a `main` may call itself, and `return`, which in `main` gives back nothing.
+:::readable MojoGrimoire.Soundness.soundScalarMain (pin := MojoGrimoire.Soundness.scalarStmt) (fingerprint := "7912003174408497166")
+The guarantee applies in particular at the default stack depth. The fragment permits `pass`, initialized and blank local declarations, assignment, arithmetic, comparison, short-circuit logic, print, if, while, calls with scalar arguments, as statements and inside expressions, so a `main` may call itself, and `return`, which in `main` gives back nothing.
 :::

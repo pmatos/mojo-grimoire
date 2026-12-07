@@ -13,8 +13,11 @@ value, destroying it twice, or reading through a reference to a destroyed
 value stops the interpreter with `stuck` (#31).
 
 The human agreed the sequence in epic #30 on November 16, 2026. The first
-fragment (#32) has a single scalar `main`. Later issues widen the syntax
-through calls, structs, destruction, lists and references. The full
+fragment (#32) has a single scalar `main`. The second (#33) has any
+number of scalar functions, with `read`, `var` and `mut` parameters,
+calls, `return`, argument exclusivity, the order of evaluation and the
+frame of a call. Later issues widen the syntax through structs (#34),
+destruction (#35), lists (#36) and references (#37). The full
 soundness theorem and preservation of acceptance by elaboration together
 form gate G2. On December 3 the human chose a single source domain for
 both theorems (#459). Soundness covers every accepted source program
@@ -74,5 +77,8 @@ here.
 - [Code after a return](semantics-soundness/returns.md)
 - [Destruction in the type pass](semantics-soundness/type-pass.md)
 - [Expressions under the elaborated program](semantics-soundness/program-swap.md)
+- [References to calls with releases](semantics-soundness/ref-targets.md)
 - [Hidden cells and the positions of releases](semantics-soundness/hidden-cells.md)
+- [Initializers and destructors](semantics-soundness/receivers.md)
+- [Body cores: folded conditions and strict indices](semantics-soundness/body-cores.md)
 - [The second pass on leaves and places](semantics-soundness/second-pass.md)

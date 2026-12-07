@@ -5,22 +5,19 @@ It applies to every accepted source program consisting only of a parameterless m
 `Int` and `Bool`, including nested declarations, assignments, arithmetic and
 comparisons, short-circuit logic, print, branches and while loops. The
 stronger `runScalarMain` allows every interpreter stack depth as well as
-every amount of fuel. The second step of #33 added call statements with
-no arguments to the scalar grammar, so `ScalarMain` also admits a `main`
-that calls itself, and the `return` half of the third step added `return`, which in a
-`main` has no value; it follows from
-[programs of scalar functions](scalar-functions.md).
+every amount of fuel. Since #33 the scalar grammar also has calls, as
+statements and inside expressions, and `return`, so `ScalarMain` admits a
+`main` that calls itself and returns, with no value. Both results follow
+from [programs of scalar functions](scalar-functions.md).
 
 The first part of #32 defines the scalar grammar and proves the empty
 main case of the statement. In a frame that agrees with the checker, the
 evaluator reads a live initialized scalar variable at its checked type or
 exhausts its fuel or depth budget. A branch join can mark a variable as
 possibly uninitialized even when the branch actually taken assigned it.
-Such a scalar holds either its typed value or a blank. A field of a
-partly built struct retains storage of its declared type. An alias holds
-no storage of its own, so its empty held-parts list says nothing about
-whether its target is initialized. Each owned local has a separate root
-cell in the store, so a scalar assignment updates its own cell.
+Such a scalar holds either its typed value or a blank. Each owned local
+has a separate root cell in the store, so a scalar assignment updates its
+own cell.
 In a source frame containing only owned scalar locals, a successful flow check
 of a scalar expression gives a typing derivation at its returned type
 and preserves the entire frame. This covers both reference modes and the

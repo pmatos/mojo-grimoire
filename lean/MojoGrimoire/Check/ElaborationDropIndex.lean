@@ -47,7 +47,7 @@ theorem follows_mutable {s lowered : State} (same : Same s lowered) {q q' : Plac
   intro b mid run
   have access := same.access (splitPlace q).1
   unfold visible at access
-  unfold subscriptsMutable at run ⊢
+  unfold subscriptsMutable mayChange findVar at run ⊢
   rw [← through_strip q',← h,through_strip,← split_wraps h]
   cases t : throughTransfer q
   · simp only [t,Bool.false_eq_true,ite_false] at run ⊢

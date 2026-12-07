@@ -5,7 +5,8 @@ import MojoGrimoire.Interp.Machine
 Scalar operators preserve the types assigned by the checker. The arithmetic
 and comparison cases use the interpreter's actual operations, including
 wrapping integer arithmetic and the order on booleans. Short-circuiting
-operators enter the evaluator separately and use the scalar truth-value lemma.
+operators test the truth of their left operand themselves
+(`MojoGrimoire.Soundness.ScalarOrder`).
 -/
 
 namespace MojoGrimoire.Soundness
@@ -17,10 +18,19 @@ inductive ScalarValue : Ty → Value → Prop where
   | int (n : Int) : ScalarValue .int (.int n)
   | bool (b : Bool) : ScalarValue .bool (.bool b)
 
-/-- A scalar has a truth value and testing it preserves the machine. -/
-theorem scalarTruth {t : Ty} {v : Value} (hv : ScalarValue t v) :
-    ∃ b, asTruth v = pure b := by
-  cases hv <;> exact ⟨_, rfl⟩
+/-- A value of the type `t`: `None` for the type `None`, or a complete
+scalar. A call gives one back. -/
+def ValueOf (t : Ty) (v : Value) : Prop := v = .none ∧ t = .noneType ∨ ScalarValue t v
+
+/-- A complete scalar is a value of its type. -/
+theorem ScalarValue.valueOf {t : Ty} {v : Value} (h : ScalarValue t v) : ValueOf t v := .inr h
+
+/-- A value of a scalar type is a complete scalar. -/
+theorem ValueOf.scalar {t : Ty} {v : Value} (h : ValueOf t v) (scalar : t = .int ∨ t = .bool) :
+    ScalarValue t v := by
+  rcases h with ⟨-, rfl⟩ | h
+  · rcases scalar with h | h <;> cases h
+  · exact h
 
 /-- An accepted unary operation on a scalar returns a value of its checked type. -/
 theorem scalarUnary {op : UnOp} {t result : Ty} {v : Value}

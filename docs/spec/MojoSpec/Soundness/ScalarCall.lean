@@ -7,19 +7,15 @@ open MojoSpecSite
 
 #doc (Manual) "Executing a call statement" =>
 
-:::moduleDocs (fingerprint := "4909269209374042945")
+:::moduleDocs (fingerprint := "12446434407497404677")
 :::
 
-A statement may call a function with no arguments. The call runs the body of the function with less fuel, and destroys the value it gives back, `None`, an integer or a Boolean.
+A statement may call a function with scalar arguments, or the standard library's `len` of an `Int`. A call of a function evaluates its arguments, runs the body of the function with less fuel from its parameters, and destroys the value it gives back, `None`, an integer or a Boolean; `len` evaluates its argument and gives nothing back as a statement.
 
-:::readable MojoGrimoire.Soundness.evalArgs_nil MojoGrimoire.Soundness.loadArgs_nil MojoGrimoire.Soundness.destroy_none MojoGrimoire.Soundness.destroy_returned (fingerprint := "10078061790722711572")
-A call with no arguments evaluates and reads none. Destroying `None`, or any value that a function of the fragment gives back, changes nothing.
+:::readable MojoGrimoire.Soundness.execCall (fingerprint := "1207191301959852408")
+A call statement whose call, at every smaller fuel, discarded, gives nothing and overwrites the store for the variables, overwrites the store for its variables and keeps them.
 :::
 
-:::readable MojoGrimoire.Soundness.evalCall_discard MojoGrimoire.Soundness.execCall (fingerprint := "7203857213439549878")
-When every function is safe to call with less fuel, calling a function with no parameters and discarding what it gives back yields nothing, and extends the store. The statement keeps its variables.
-:::
-
-:::readable MojoGrimoire.Soundness.RunsStmt.call (fingerprint := "3663006984893525647")
-A call statement therefore keeps the frame of the caller: each local variable still holds its cell, and that cell its contents.
+:::readable MojoGrimoire.Soundness.RunsStmt.call (fingerprint := "4230956771952005606")
+A call statement whose call has a type, a call of a function with scalar parameters or of the standard library's `len`, therefore keeps the frame of the caller: each local variable still holds its cell, and that cell a value its variable allows, a scalar of the same type where a `mut` parameter changed it.
 :::

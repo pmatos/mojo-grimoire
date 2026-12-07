@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Located operands in states of the same shape" =>
 
-:::moduleDocs (fingerprint := "4264395747925585296")
+:::moduleDocs (fingerprint := "17727466212656655519")
 :::
 
 :::readable MojoGrimoire.Check.TypeCleanup.Agrees MojoGrimoire.Check.TypeCleanup.Agrees.ret MojoGrimoire.Check.TypeCleanup.Agrees.bind (fingerprint := "13630290736029108597")
@@ -26,10 +26,10 @@ Typing a place, and making anything of its type or nothing when it has none, agr
 Whether an operand is a subscript read late, or a call that returns a reference with one among its origin arguments at any depth, agrees in two states of the same shape.
 :::
 
-:::readable MojoGrimoire.Check.TypeCleanup.resolve_same MojoGrimoire.Check.TypeCleanup.resolved_agrees (fingerprint := "17422107135559680419")
-The places that a reference may point into are the same in two states of the same shape, and so are the places of a place together with whether it passes on a mutable reference.
+:::readable MojoGrimoire.Check.TypeCleanup.resolve_same MojoGrimoire.Check.TypeCleanup.resolved_agrees (fingerprint := "6141081032760682580")
+The places that a reference may point into are the same in two states of the same shape, and so are the places of a place together with whether it passes on a mutable reference, by any test of mutability that agrees in the two states.
 :::
 
-:::readable MojoGrimoire.Check.TypeCleanup.locOfAs_agrees MojoGrimoire.Check.TypeCleanup.originsOf_agrees MojoGrimoire.Check.TypeCleanup.locOf_agrees MojoGrimoire.Check.TypeCleanup.locsOf_agrees (fingerprint := "7084936705051208243")
-The origins of any operand, and whether it may be changed through, agree in two states of the same shape, with releases around it or not, whatever the treatment of temporary origin arguments. So do the locations that any operand reports.
+:::readable MojoGrimoire.Check.TypeCleanup.locOfAs_agrees MojoGrimoire.Check.TypeCleanup.originsOf_agrees MojoGrimoire.Check.TypeCleanup.locOf_agrees MojoGrimoire.Check.TypeCleanup.locsOf_agrees (fingerprint := "11113394287442243159")
+The origins of any operand, and whether it may be changed through, agree in two states of the same shape, with releases around it or not, whatever the treatment of temporary origin arguments, by any test of mutability that agrees in the two states. So do the locations that any operand reports.
 :::
