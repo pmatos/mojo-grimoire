@@ -1,0 +1,41 @@
+import VersoManual
+import MojoGrimoire.Soundness.ListFragmentV2
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Reading and changing the elements of a list local" =>
+
+:::moduleDocs (fingerprint := "14833473321764932094")
+:::
+
+The second version of the fragment of list locals extends it with the elements of a list local. An element `xs[i]` of a list variable, at any index of the fragment, stands wherever a scalar expression goes. An element may be assigned; `append` adds one and `pop` takes one out, as a statement or as the whole initializer or assigned value of a scalar variable. A whole list may be assigned a literal, and a list variable may be declared without a value. An element is never passed to a `mut` parameter, and `pop` is never an operand of a larger expression.
+
+:::readable MojoGrimoire.Soundness.ListFunctions.v2.noElemMut (fingerprint := "7645624535303970137")
+*Definition: no element passed `mut`.* No argument of a call of a function of the program is an element of a list that the function takes `mut`.
+:::
+
+:::readable MojoGrimoire.Soundness.ListFunctions.v2.expr MojoGrimoire.Soundness.ListFunctions.v2.exprs MojoGrimoire.Soundness.ListFunctions.v2.exprs_eq_all (fingerprint := "1490117294315259585")
+*Definition: the expressions of the fragment.* In a function whose list variables are a given list of names, an expression of the fragment is an integer or Boolean literal; a variable that is no list variable; an element of a list variable at an index of the fragment; a call that runs no code of a struct, either of the standard library's `len` of one variable, in a program that declares no function named `len`, or with arguments of the fragment, none of them an element that the callee takes `mut`; or an operator on expressions of the fragment. A list of expressions is of the fragment when each one is.
+:::
+
+:::readable MojoGrimoire.Soundness.ListFunctions.v2.literal MojoGrimoire.Soundness.ListFunctions.v2.pop MojoGrimoire.Soundness.ListFunctions.v2.change MojoGrimoire.Soundness.ListFunctions.v2.listDecl (fingerprint := "13234747099032301543")
+*Definition: literals, `pop`, changes and list declarations.* A literal of the fragment has the type `List[u]`, with `u` an `Int` or a `Bool`, and elements of the fragment. A `pop` of the fragment is a call of `pop` on a list variable, with no index or an index of the fragment. A change is a call of `append` on a list variable with an element of the fragment, or such a `pop`. A list variable of the type `List[u]`, with `u` an `Int` or a `Bool`, is declared with no value, or with a literal of that same type.
+:::
+
+:::readable MojoGrimoire.Soundness.ListFunctions.v2.stmt MojoGrimoire.Soundness.ListFunctions.v2.block (fingerprint := "762271599928400897")
+*Definition: the statements of the fragment.* A statement of the fragment is `pass`; a call of the fragment, or a change; `return`, with no value or an expression of the fragment; the declaration of a list variable, as above, or of a scalar that is no list variable, with no value, an expression of the fragment or a `pop`; the assignment of a list variable from an expression or a literal of the fragment, or of any other variable from an expression of the fragment or a `pop`; the assignment of an element of a list variable, at an index of the fragment, from an expression of the fragment; `print` of expressions of the fragment; or `if` and `while` on a condition of the fragment, with blocks of the fragment. A block is a sequence of such statements.
+:::
+
+:::readable MojoGrimoire.Soundness.ListFunctions.v2.function MojoGrimoire.Soundness.ListFunctions.v2 (fingerprint := "13738509732481079098")
+*Definition: the second version of the fragment.* A function of the fragment takes scalar parameters, none named like one of its list variables, returns `None`, an `Int` or a `Bool`, returns no reference, and has a body of the fragment's statements over its list variables. A program of the fragment declares structs, if any, that have no destructor and that making destruction explicit leaves as they are, and every one of its functions is of the fragment and runs no code of a struct in its calls.
+:::
+
+:::readable MojoGrimoire.Soundness.ListFunctions.v2.noElemMut_scalar MojoGrimoire.Soundness.ListFunctions.v2.expr_of_avoids MojoGrimoire.Soundness.ListFunctions.v2.exprs_of_avoids (fingerprint := "9308148330013025420")
+No argument of a call of scalar expressions is an element. A scalar expression that avoids the list variables, none of whose calls runs code of a struct, is an expression of the fragment, and so are such arguments.
+:::
+
+:::readable MojoGrimoire.Soundness.ListFunctions.v2.stmt_of_list MojoGrimoire.Soundness.ListFunctions.v2.block_of_list MojoGrimoire.Soundness.ListFunctions.v2.contains (fingerprint := "14668454481573633022")
+A statement or a block of the first version of the fragment, none of whose calls runs code of a struct, is one of the second version. So every program that the first version covers, the second version covers.
+:::

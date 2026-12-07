@@ -74,6 +74,7 @@ here.
 - [Programs of scalar functions](semantics-soundness/scalar-functions.md)
 - [Structs, copies and moves](semantics-soundness/structs.md)
 - [List locals](semantics-soundness/list-locals.md)
+- [Reading and changing list elements](semantics-soundness/list-elements.md)
 - [References](semantics-soundness/references.md)
 - [Declaration and member order](semantics-soundness/declaration-order.md)
 - [Folded conditions and indexed calls](semantics-soundness/folded-conditions.md)
