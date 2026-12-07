@@ -209,9 +209,6 @@ specification ([#158](https://github.com/pmatos/mojo-grimoire/issues/158)).
 # Returns
 
 ```
-def g() -> Int:
-    return
-
 struct S:
     var n: Int
     def __init__(out self, n: Int):
@@ -219,11 +216,10 @@ struct S:
         return n
 ```
 
-The compiler converts what a `return` gives to the result's type, `None`
-for a bare `return`, and to the struct's own type in `__init__`; both are
-`typeMismatch`. The specification reports `invalidReturn`
-([#446](https://github.com/pmatos/mojo-grimoire/issues/446),
-[#437](https://github.com/pmatos/mojo-grimoire/issues/437)). A returned
+The compiler converts what a `return` gives in an initializer to the
+struct's own type, and reports `typeMismatch`. The specification reports
+`invalidReturn`
+([#437](https://github.com/pmatos/mojo-grimoire/issues/437)). A returned
 reference whose origin argument is a temporary, as in `return pick(1)`,
 is `escapingReference` in the compiler and `notAPlace` in the
 specification ([#366](https://github.com/pmatos/mojo-grimoire/issues/366)).
