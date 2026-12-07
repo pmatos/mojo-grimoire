@@ -74,11 +74,11 @@ theorem scalarConstructed {prog : Program} {P : List (Name × Ty)} {p : Place} {
     have byVal : byValueIn prog fd.result = true := Check.byValueIn_scalar prog (by
       rcases fragment.result callee.mem with h | h | h <;> simp [h])
     simp [Check.funSig_origin, Check.funSig_generic, Check.funSig_result, callee.origin, byVal]
-  | method q m args => simp [fieldExpr] at h
-  | listInit u args => simp [fieldExpr] at h
   | _ =>
-    exact Check.checkConstructed_value prog p (fun _ _ e => by cases e) (fun _ _ _ e => by cases e)
-      (fun _ _ e => by cases e)
+    first
+    | (simp [fieldExpr] at h; done)
+    | exact Check.checkConstructed_value prog p (fun _ _ e => by cases e) (fun _ _ _ e => by cases e)
+        (fun _ _ e => by cases e)
 
 theorem partEndReads (prog : Program) (s : Check.State) (v : VarState) :
     CheckReads (checkPartEnd prog v []) s (fun _ => True) := by
