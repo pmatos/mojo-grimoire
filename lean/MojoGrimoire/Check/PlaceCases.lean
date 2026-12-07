@@ -5,8 +5,9 @@ import MojoGrimoire.Check.Methods
 What the checks of a place do, one case at a time (ADR-2026-12-04-1042):
 `typePlace` and `indicesOf`, and the missing getter of a subscript of a
 struct with a setter and no getter with the check that rejects it (#298).
-A proof elsewhere reaches these functions only through these lemmas, never
-by unfolding them.
+The proofs this change adds or rewrites reach these functions only through
+these lemmas, never by unfolding them; under the ADR, an older proof that
+was not touched may still unfold one.
 -/
 
 namespace MojoGrimoire.Check

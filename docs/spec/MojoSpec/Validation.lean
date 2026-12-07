@@ -69,6 +69,7 @@ import MojoSpec.Check.ElaborationTypeRead
 import MojoSpec.Check.ElaborationTypeFields
 import MojoSpec.Check.ElaborationTypeOperations
 import MojoSpec.Check.ElaborationTypeAlias
+import MojoSpec.Check.RefFacts
 import MojoSpec.Check.ElaborationTypeLocs
 import MojoSpec.Check.ElaborationTypePreCall
 import MojoSpec.Check.ElaborationTypeBinary
@@ -262,6 +263,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.ElaborationTypeOperations "Field copies and last-use releases" MojoSpec.Check.ElaborationTypeOperations (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ElaborationTypeAlias "In-place destruction through a reference" MojoSpec.Check.ElaborationTypeAlias (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.RefFacts "Bindings to a place and reads through references" MojoSpec.Check.RefFacts (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ElaborationTypeLocs "Located operands in states of the same shape" MojoSpec.Check.ElaborationTypeLocs (level := 1)}
 
