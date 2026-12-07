@@ -160,9 +160,18 @@ struct's getter, as `'S' has '__setitem__' but no '__getitem__' method`,
 # Methods of lists
 
 ```
+struct Token(Movable):
+    var id: Int
+
+    def __init__(out self, id: Int):
+        self.id = id
+
+
 def main():
-    var ys: List[Int] = [1]
-    var zs = ys.copy(1)
+    var xs = List[Token]()
+    xs.append(Token(1))
+    var ys = xs.copy()
+    print(len(ys))
 ```
 
 The compiler reports `copy()` of a list of elements that cannot be copied as
