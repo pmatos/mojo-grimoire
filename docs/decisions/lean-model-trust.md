@@ -104,14 +104,15 @@ their manifest, the files of `docs/pinned-statements/`, and that the human
 approves and queues before the Lean changes (ADR-2026-12-05-0915). It pins:
 
 - the theorems `soundScalarMain`, `soundScalarFunctions`,
-  `soundListFunctions`, `soundEmptyMain`, `soundOnSource_iff`,
+  `soundListFunctions`, `soundStructFunctions`, `soundEmptyMain`, `soundOnSource_iff`,
   `run_of_accepted`, `SoundOn.run`, `stripProgram_elaborateSource` and
   `checkElaborated_of_fixed`;
 - the statement: `Allowed`, `SoundOn`, `SoundOnSource`, `SourceSoundness`;
 - the fragments: `ScalarMain`, `ScalarFunctions`, `scalarFun`,
   `scalarParam`, `scalarBlock`, `scalarStmt`, `scalarExpr`, `scalarArgs`,
   and `ListFunctions`, `listFun`, `listStmt`, `listBlock`, `listInit`,
-  `listNames`, `listNamesBlock`, `avoids` and `avoidsList`;
+  `listNames`, `listNamesBlock`, `avoids` and `avoidsList`, and
+  `StructFunctions` and the grammar in its namespace;
 - the source domain of `Core/Source.lean`: `SourceProgram`,
   `Program.IsSource`, `Stmt.IsSource` and the `sourceSyntax` functions;
 - `Outcome`, `RunError` and `maxDepth`, the default depth: a depth of zero

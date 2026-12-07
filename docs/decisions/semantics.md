@@ -87,8 +87,10 @@ each from a literal or `List[u]()`, and read them through `len`
 [list-locals.md](semantics-soundness/list-locals.md)), beside such
 structs. The literal's elements are evaluated left to right and read
 once every one is evaluated. Elaboration inserts nothing for these
-lists, which need no destruction. The rest of structs, copies and moves
-(#34), destruction (#35), lists (#36) and references (#37) come next,
+lists, which need no destruction. `soundStructFunctions` also covers
+read-only struct parameters, reads of their scalar fields and fieldwise
+constructions passed as arguments (#34). The rest of structs, copies
+and moves (#34), destruction (#35), lists (#36) and references (#37) come next,
 and with #37 the fragment is the whole language
 ([scalar-functions.md](semantics-soundness/scalar-functions.md)).
 
