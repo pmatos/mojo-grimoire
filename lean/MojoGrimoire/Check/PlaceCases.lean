@@ -37,6 +37,44 @@ theorem rejectMissingGetter_none (prog : Program) {t : Option Ty}
   unfold rejectMissingGetter
   rw [h]
 
+/-- Checking the indices of a place types it when the check fails. -/
+theorem checkIndices_def (prog : Program) (p : Place) :
+    checkIndices prog p =
+      typedFirst (do unless ← throughGetter prog p do typePlace prog p) (indicesOf prog p) := by
+  simp only [checkIndices]
+
+/-- Typing a place that is a variable gives its declared type. -/
+theorem placeTy_var (prog : Program) (x : Name) :
+    placeTy prog (.var x) = (do pure (← lookup x).ty) := by
+  simp only [placeTy]
+
+/-- Typing a place that is a field gives the field's type. -/
+theorem placeTy_field (prog : Program) (p : Place) (f : Name) :
+    placeTy prog (.field p f) = (do placeTy.liftM (fieldOf prog (← placeTy prog p) f)) := by
+  simp only [placeTy]
+
+/-- Typing a place that is a subscript gives the type of the elements of
+the place it indexes. -/
+theorem placeTy_index (prog : Program) (p : Place) (i : Expr) :
+    placeTy prog (.index p i) = (do placeTy.liftM (indexedOf (← placeTy prog p))) := by
+  simp only [placeTy]
+
+/-- A transferred place has the type of the place. -/
+theorem placeTy_transferred (prog : Program) (p : Place) :
+    placeTy prog (.transferred p) = placeTy prog p := by
+  simp only [placeTy]
+
+/-- The subscript `p[i]`, once its index is evaluated, requires that no
+later change invalidates `p`, and records a change of an array that may
+change. -/
+theorem subscript_def (prog : Program) (p : Place) (k : Nat) :
+    subscript prog p k = (do
+      requireUnchanged prog p k
+      unless ← subscriptsMutable p do return
+      if (← placeTy prog p) matches .array .. then recordChange prog p true) := by
+  simp only [subscript]
+  rfl
+
 /-- A list has no setter, so reading a subscript of a list has no missing
 getter. -/
 theorem rejectMissingGetter_list (prog : Program) (u : Ty) :

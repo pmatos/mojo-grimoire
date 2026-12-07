@@ -7,12 +7,12 @@ open MojoSpecSite
 
 #doc (Manual) "Reading an element of a list variable" =>
 
-:::moduleDocs (fingerprint := "10482097280216015038")
+:::moduleDocs (fingerprint := "16584413510355692094")
 :::
 
 An element `xs[i]` of a list variable `xs` has the type of the list's elements. Ownership is followed for the whole list, not for a single element, so reading one element needs the list initialized. In the type and flow phases, with not every check on, validating the element's indices is validating `i` as an index of a list, and nothing more.
 
-:::readable MojoGrimoire.Check.placeTy_found MojoGrimoire.Check.placeTy_index MojoGrimoire.Check.placeTy_elem MojoGrimoire.Check.operandTy_var (fingerprint := "352831427248404115")
+:::readable MojoGrimoire.Check.placeTy_found MojoGrimoire.Check.placeTy_elem_index MojoGrimoire.Check.placeTy_elem MojoGrimoire.Check.operandTy_var (fingerprint := "352831427248404115")
 A variable in scope has its declared type, also as an operand. An element `p[i]` of a place has the type of the elements of the place's type, so an element of a list variable has the type of the list's elements. Finding these changes nothing.
 :::
 

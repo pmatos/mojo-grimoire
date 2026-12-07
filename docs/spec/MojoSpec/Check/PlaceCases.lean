@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Checks of a place, one case at a time" =>
 
-:::moduleDocs (fingerprint := "12503729770450091607")
+:::moduleDocs (fingerprint := "6498847367845379979")
 :::
 
 What a check of a place does, stated one form of the place at a time, so
@@ -21,6 +21,16 @@ that declares a setter and no getter gives `missingMethod` of
 known type, gives none. The check that rejects it throws that error when
 there is one, and otherwise does nothing. A list has no setter, so the
 check does nothing for a subscript of a list.
+:::
+
+:::readable MojoGrimoire.Check.checkIndices_def MojoGrimoire.Check.placeTy_var MojoGrimoire.Check.placeTy_field MojoGrimoire.Check.placeTy_index MojoGrimoire.Check.placeTy_transferred MojoGrimoire.Check.subscript_def (fingerprint := "7341576788365108303")
+*Rule: typing a place and checking its indices, one case at a time.*
+Checking a place's indices types the place when the check fails. Typing a
+place that is a variable gives its declared type, a field the field's
+type, a subscript the type of the elements of the place it indexes, and a
+transferred place the type of the place. Once its index is evaluated, a
+subscript requires that no later change invalidates the place and records
+a change of an array that may change.
 :::
 
 :::readable MojoGrimoire.Check.typePlace_var MojoGrimoire.Check.typePlace_field MojoGrimoire.Check.typePlace_index MojoGrimoire.Check.typePlace_transferred (fingerprint := "5208402040585479206")
