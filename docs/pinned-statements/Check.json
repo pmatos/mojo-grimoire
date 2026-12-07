@@ -1,0 +1,32 @@
+{
+  "pinned": {
+    "MojoGrimoire.Check.checkElaborated_of_fixed": [
+      {
+        "fingerprint": "3411141519",
+        "source": "theorem MojoGrimoire.Check.checkElaborated_of_fixed :\n  ∀ (p : MojoGrimoire.Core.SourceProgram),\n  (MojoGrimoire.Elab.elaborateSource p).core = p.core →\n    MojoGrimoire.Check.checkElaborated (MojoGrimoire.Elab.elaborateSource p) = MojoGrimoire.Check.checkProgram p.core"
+      }
+    ],
+    "MojoGrimoire.Check.declaresDestructor": [
+      {
+        "fingerprint": "949821842889942071",
+        "source": "/-- Whether the struct `sd` declares its own destructor: a `__deinit__`, or\na method `__del__`, the destructor's older name, which the pin takes as one\nwhen it resolves the struct. The\ndestructor that the flow and instantiation phases call, and `__del__`\nitself, are #364's. -/\ndef declaresDestructor (sd : StructDecl) : Bool :=\n  sd.deinit.isSome || (findMethod sd \"__del__\").isSome"
+      }
+    ],
+    "MojoGrimoire.Check.findMethod": [
+      {
+        "fingerprint": "15849060158093310527",
+        "source": "/-- The method named `m` of the struct `sd`, if it has one. -/\ndef findMethod (sd : StructDecl) (m : Name) : Option FunDecl :=\n  sd.methods.find? (·.name == m)"
+      }
+    ],
+    "MojoGrimoire.Check.findStruct": [
+      {
+        "fingerprint": "11736177404316755874",
+        "source": "/-- The struct named `s`, if the program declares one. -/\ndef findStruct (prog : Program) (s : Name) : Option StructDecl :=\n  prog.structs.find? (·.name == s)"
+      }
+    ]
+  },
+  "unpinned": [
+    "MojoGrimoire.Check.checkElaborated",
+    "MojoGrimoire.Check.checkProgram"
+  ]
+}
