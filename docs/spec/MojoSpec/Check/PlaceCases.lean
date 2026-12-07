@@ -7,10 +7,14 @@ open MojoSpecSite
 
 #doc (Manual) "What validation does with a place, case by case" =>
 
-:::moduleDocs (fingerprint := "5027942917504098009")
+:::moduleDocs (fingerprint := "1792306565507985533")
 :::
 
-Validation finds the variable of a place, types and shapes the place by its form, reads or copies it, requires it initialized, unchanged since a point or mutable, and locates it as an argument. Each fact below states one case.
+Validation finds the variable of a place, types and shapes the place by
+its form, reads or copies it, requires it initialized, unchanged since a
+point or mutable, and locates it as an argument. Each fact below states
+one case; the missing getter, the typing and the indices of a place, and
+the subscript of an array, have their cases here too.
 
 :::readable MojoGrimoire.Check.findVar_run MojoGrimoire.Check.lookup_run (fingerprint := "16179009928010745741")
 Finding a variable gives the innermost one of its name and changes nothing; looking one up fails when there is none.
@@ -46,4 +50,40 @@ Requiring a place unchanged looks, if anything changed since, at the shape of ea
 
 :::readable MojoGrimoire.Check.subscriptsMutable_eq MojoGrimoire.Check.mayChange_eq (fingerprint := "14468380941510937082")
 A place reached through a transfer is not passed on mutably; any other is when its variable is found and its access lets a subscript change it.
+:::
+
+:::readable MojoGrimoire.Check.missingGetter_none MojoGrimoire.Check.missingGetter_some MojoGrimoire.Check.rejectMissingGetter_some MojoGrimoire.Check.rejectMissingGetter_none MojoGrimoire.Check.rejectMissingGetter_list (fingerprint := "7846060071681768529")
+*Rule: the missing getter of a read subscript.* A subscript of a struct
+that declares a setter and no getter gives `missingMethod` of
+`__getitem__` when it is read; a subscript of any other type, or of no
+known type, gives none. The check that rejects it throws that error when
+there is one, and otherwise does nothing. A list has no setter, so the
+check does nothing for a subscript of a list.
+:::
+
+:::readable MojoGrimoire.Check.typePlace_var MojoGrimoire.Check.typePlace_field MojoGrimoire.Check.typePlace_index MojoGrimoire.Check.typePlace_transferred (fingerprint := "5208402040585479206")
+*Rule: typing a place, one form at a time.* A place that is a variable is
+looked up. A field types the place it is in, then its own type. A
+subscript types the place it indexes, rejects a receiver whose type has a
+setter and no getter, checks its index, and gives the type of the element
+read. A transferred place types the place, and rejects a transfer of a
+place with no origin of its own, or of one that may not change, unless
+values of its type are used by value.
+:::
+
+:::readable MojoGrimoire.Check.indicesOf_index MojoGrimoire.Check.indicesOf_transferred (fingerprint := "6873459441187276326")
+*Rule: the indices of a place, one form at a time.* A variable and a field
+are covered above. A
+subscript checks the indices of the place it indexes, rejects a receiver
+whose type has a setter and no getter, checks its index as an `Int`,
+records a change of an array that may change, and rejects a constant
+index that is negative or past the last element. A transferred place
+needs an origin of its own, checks its indices, and needs a value that may
+be transferred out.
+:::
+
+:::readable MojoGrimoire.Check.subscript_def (fingerprint := "6139517631381420309")
+*Rule: the subscript of an array.* Once its index is evaluated, a
+subscript requires that no later change invalidates the place, and records
+a change of an array that may change.
 :::

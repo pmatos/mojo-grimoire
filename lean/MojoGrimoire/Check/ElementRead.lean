@@ -107,23 +107,23 @@ theorem checkIndices_elem {prog : Program} {s s' : State} {x : Name} {v : VarSta
       visible x mid = visible x s ∧ mid.phase = s.phase ∧ mid.allChecks = s.allChecks)
     (ok : (checkIndices prog (.index (.var x) i)).run s = .ok ((), s')) :
     (checkIndex prog (some (.list u)) i).run s = .ok ((), s') := by
-  rw [checkIndices] at ok
+  rw [checkIndices_eq] at ok
   have ok := typed_first_ok _ _ _ _ _ ok
-  rw [indicesOf, indicesOf] at ok
-  obtain ⟨_, _, done, ok⟩ := bind_success ok
-  cases done
-  obtain ⟨k, _, marked, ok⟩ := bind_success ok
-  cases marked
+  rw [indicesOf_index, indicesOf_atVar] at ok
+  simp only [pure_bind] at ok
   obtain ⟨b, _, base, ok⟩ := bind_success ok
   rw [operandTy_var found, list] at base
   cases base
+  simp only [rejectMissingGetter_list, pure_bind] at ok
+  obtain ⟨k, _, marked, ok⟩ := bind_success ok
+  cases marked
   obtain ⟨_, mid, index, ok⟩ := bind_success ok
   obtain ⟨vars, phase', quiet'⟩ := keeps mid index
   have found' : visible x mid = some v := vars.trans found
   have typed : (placeTy prog (.var x)).run mid = .ok (.list u, mid) := list ▸ placeTy_found found'
   obtain ⟨_, sub, subscripted, tail⟩ := bind_success ok
   have same : sub = mid := by
-    unfold subscript at subscripted
+    rw [subscript_def] at subscripted
     obtain ⟨_, m1, un, rest⟩ := bind_success subscripted
     obtain rfl : m1 = mid := requireUnchanged_readonly prog _ _ _ _ _ un
     obtain ⟨b, m2, may, rest⟩ := bind_success rest
