@@ -136,12 +136,94 @@ accepted one (the test's type is the same in both). `#guard`s are in
 `MojoGrimoireTest/Check/BoolTestDrops.lean`. `Logic.lean` still calls
 `boolTest` on `and` and `or` operands; see below.
 
+## Typing operands (part 2, first step)
+
+Elaboration wraps a list literal argument, and any call, in the releases
+due after it: `f([p.x, 2])`, where `p` dies, becomes
+`f(withDrops([p.x, 2], [p]))`. Three typing sites dispatched on the
+operand's outer form, so at such a wrapping the field of `DropBelow` was
+false as stated:
+
+- `typeArg` typed a wrapped literal with no type in full (an `Array`)
+  where the source gives no type (`unknown`) once its elements are typed.
+- `ownArgs` typed a wrapped typed literal as a whole, checking its
+  elements against its type, where the source types only the elements.
+- `holdsStrOrRange` did not see a wrapped call of `range`, so its
+  arguments were typed as a call of an unknown function.
+
+The releases around an operand come after it is evaluated, and a typing
+probe does not evaluate it, so the fix types an operand without them:
+`typeArg` and `ownArgs` peel the wrapper (`typeArg_drops`,
+`ownArgs_drops`), and `holdsStrOrRange` looks through it, like
+`callForm` and `boolTestOf`. A source program has no releases, so its
+check is unchanged. `#guard`s are in
+`MojoGrimoireTest/Check/TypeArgDrops.lean`; each failed before the fix.
+Peeling in `typeArg` rather than matching one level of wrapper also
+covers the second wrapper around the right operand of `and` and `or`
+(`typeArg_inner`).
+
+Every consumer of these typings is a probe whose state is restored or
+whose failure is already decided, but for two. `typedSimdLeft` (the
+type tier of a binary operation) keeps the state after typing its left
+operand, so the skipped releases of a wrapped left literal's elements
+stay skipped there, which brings the state closer to the source's.
+`checkSetter` leaves a literal with no type expected untyped, and the
+review of this step found that it did not see one under releases: with
+`typeArg` peeling, its typing of such a value would now fail against a
+getter's type. It now looks through the wrapper too, so it skips the
+value exactly where the source does (`#guard`s in the same file).
+
+With that, `typeArg_step`, `typeArgs_step`, `ownArgs_step` and
+`checkArgs_step` are proved (`Check/ElaborationDropArgs`). For
+`checkArg`, the place arm is proved given the rerun premise below
+(`placeArg_tracks`, `IntElemRerun`), with passing a place by any
+convention (`tracks_passPlace`, `Check/ElaborationDropPass`).
+
+### What the rest of part 2 needs (settled before proving)
+
+- **`typeFirst`'s error class.** `typeFirst` tolerates
+  `noMatchingInit .int` in its typing of the indices of an inferred
+  `S.__getitem__` call. In a type-phase state without every check, that
+  error comes only from `rejectIntLiteral`'s `instThrow`, which then
+  fires only inside `rejectIntElem`'s every-check rerun (`lenMisfit`
+  gives none for `Int`, and no fit `.init .int` is built). So the class
+  question for `typeFirst` reduces to the rerun (part 5): the premise
+  that the call step takes for a rerun must also say that the rerun
+  fails with `noMatchingInit .int` in both checks or in neither.
+- **`rejectIntElemArg` in `checkArg`'s place arm.** A place through the
+  element of an `Int` passed `mut` or `ref` reruns `checkIndices` with
+  every check on, outside `Start`. The place arm takes that rerun's
+  tracking as an explicit premise (`IntElemRerun`), discharged by part
+  5.
+- **The replaceable in-place target: peel, not widen.** `checkPreCall`
+  reads the arguments that a callee borrows after an in-place release of
+  the target and throws `invalidatedReference` when one overlaps it.
+  That cannot follow from an all-`Legal` start, so the `expr` field is
+  false for a call wrapper whose `pre` holds the target. Only the
+  outermost wrapper sees a target (`checkArg`, `.temp`, the unary and
+  binary operands all pass `none`; a directly nested chain of wrappers
+  passes it on), so the call step narrows the field to no target, and
+  the statement layer peels the outer wrapper with `wrapped_call`,
+  `pre_call`/`pre_method`, `Schedule` and `Borrows`. The field still
+  quantifies over every target until that step restates it.
+- **`checkArg`'s literal arm against a wrapped literal.** A wrapped list
+  literal argument takes the value arm (`passExprArg`). Both arms check
+  the literal, with fits that differ only in how a misfit is reported,
+  so the step is an agreement proof (fit-independence of `checkArgs`,
+  `Tracks.ofSame`), not a fix. The `holdsEmpty` arm fails in the source,
+  and the wrapped check gives an `Array`, which fits no parameter that
+  is not a list or an array.
+- `returnsRef`, a misfit's fit and `notPlaceError` only choose the
+  error, which the classless clause allows.
+
 ## Left in the second pass
 
-- Calls and methods (part 2), binary operations, short-circuits, list
+- The rest of part 2: `checkArg`, the `.call` arm (with the `len [e]`
+  branch for part 3), the `.method` arm, and the call cleanup with the
+  outer wrapper peeled; then binary operations, short-circuits, list
   literals and `listInit` (part 3), with the error-class refinement above
-  for `typeFirst` and `lateErrors`; then the assembly of `DropBelow` by
-  strong induction.
+  for `lateErrors`; then the assembly of `DropBelow` by strong
+  induction.
 
 The review of this step found sites that dispatch on an operand's
 outermost form without looking through releases. Each makes a field of
@@ -164,14 +246,15 @@ source program is accepted:
   releases, so `truth(l) and flag`, where `l` dies, skips `rejectFolded`
   in the wrapping, and `Start` does not fix `folds`. These are for the
   `.binary` step of part 3.
-- `typeArg` (`holdsStrOrRange` and its `.list .unknown` arm), `ownArgs`'s
-  literal arm, `lenFirst`, the `len` and `listInit` dispatches, the
-  binary operation's own-left match and `returnsRef` take other branches
-  at a wrapping. Part 2 and part 3 have to show which way each goes.
+- `lenFirst`, the `len` and `listInit` dispatches and the binary
+  operation's own-left match take other branches at a wrapping; part 2
+  and part 3 have to show which way each goes. `typeArg`, `ownArgs` and
+  `holdsStrOrRange` now look through releases (above), and `returnsRef`
+  only chooses the error.
 
 A start requires every released place to be destructible (`Legal`), so
 it excludes the replaceable in-place target that a `Schedule` allows. The
 elaboration of a call adds that target to the call's own before-call
 releases under an assignment through a reference. The statement layer
-therefore peels that outer wrapper and checks it with `wrapped_call`,
-`Schedule` and `Borrows`, or part 2 widens `Start` for it.
+peels that outer wrapper and checks it with `wrapped_call`, `Schedule`
+and `Borrows` (decided above); `Start` is not widened.

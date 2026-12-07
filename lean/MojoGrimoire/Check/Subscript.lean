@@ -80,8 +80,9 @@ setter, when `e` is the call `S.__setitem__(q, i, v)` that inference makes
 of it (#191): the types of the call of the getter `q[i]`, which is not
 made, so neither its implicit copies nor a later pass's errors count, then
 the type of `v` against what the getter gives (`typeArg`). A literal of
-`Int`s of the wrong length fails later, after the setter's receiver. The
-state is left as it was. -/
+`Int`s of the wrong length fails later, after the setter's receiver, and a
+literal with no type expected, also under the releases that elaboration
+puts around it (#38), is not typed here. The state is left as it was. -/
 def checkSetter (prog : Program) (e : Expr) : CheckM Unit := do
   let .call f (.place q :: args) := e | pure ()
   let some (s, "__setitem__", false) := calleeMethod f | pure ()
@@ -92,7 +93,8 @@ def checkSetter (prog : Program) (e : Expr) : CheckM Unit := do
     try let _ ← checkExprAs prog false (.call g (.place q :: args.dropLast))
     catch err => unless err matches .implicitCopy _ do throw err
     if let (.ok sig, false) :=
-        (callSig prog g, v matches .list .unknown _ || (wrongIntLiteral v).isSome) then
+        (callSig prog g, (v matches .list .unknown _ | .withDrops (.list .unknown _) ..) ||
+          (wrongIntLiteral v).isSome) then
       expect sig.result (← typeArg prog v)
   set s0
 
