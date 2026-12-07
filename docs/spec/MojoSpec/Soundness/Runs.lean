@@ -7,13 +7,13 @@ open MojoSpecSite
 
 #doc (Manual) "Runs and the machine they leave" =>
 
-:::moduleDocs (fingerprint := "11298981103979925748")
+:::moduleDocs (fingerprint := "13407126170314758863")
 :::
 
-A run can be described by the whole machine it leaves: its store and the lines it has printed. The order of two runs then shows in what they print as well as in what they write. Such a description says what a run that succeeds gives and leaves; a run may also stop for lack of fuel or stack, at any step, but it does not `return` and it is never stuck.
+A run can be described by the whole machine it leaves: its store and the lines it has printed. The order of two runs then shows in what they print as well as in what they write. Such a description says what a run that succeeds gives and leaves; a run may also stop for lack of fuel or stack, or at an index out of bounds, at any step, but it does not `return` and it is never stuck.
 
-:::readable MojoGrimoire.Soundness.RunEnd MojoGrimoire.Soundness.RunsAs (fingerprint := "16644764217402344143")
-*Definition: a run described by its machine.* A computation, run from a machine at any stack depth, gives back every level it took and meets the postcondition on its result and the machine it leaves, or runs out of fuel or stack.
+:::readable MojoGrimoire.Soundness.RunEnd MojoGrimoire.Soundness.RunsAs (fingerprint := "16287292170236021340")
+*Definition: a run described by its machine.* A computation, run from a machine at any stack depth, gives back every level it took and meets the postcondition on its result and the machine it leaves, or runs out of fuel or stack, or stops at an index out of bounds.
 :::
 
 :::readable MojoGrimoire.Soundness.RunsAs.pure MojoGrimoire.Soundness.RunsAs.bind MojoGrimoire.Soundness.RunsAs.weaken MojoGrimoire.Soundness.RunsAs.nested (fingerprint := "5793638781104074260")

@@ -41,6 +41,12 @@ private def prints (ls out : List String) : Bool :=
 #guard preludeNames.all fun x =>
   rejects [s!"{x} = 5", "print(1)"] (.immutablePlace (.var x)) &&
   rejects [s!"{x} += 5", "print(1)"] (.immutablePlace (.var x))
+-- The newly probed names have their own list, rather than relying only on
+-- `preludeNames`, so removing one from the model cannot weaken this guard.
+#guard ["Dict", "Optional", "Float64", "UInt", "Tuple", "Span", "Error", "Some",
+    "Equatable", "Hashable", "ord", "chr", "hash", "swap", "repr", "reversed",
+    "enumerate", "zip", "input"].all fun x =>
+  rejects [s!"{x} = 5", "print(1)"] (.immutablePlace (.var x))
 #guard rejects ["len -= 1"] (.immutablePlace (.var "len"))
 #guard rejects ["min *= 2"] (.immutablePlace (.var "min"))
 -- Before the value's own errors, after an earlier statement's.

@@ -36,7 +36,7 @@ that uses one is a syntax error here.
   standard library's types, and the methods of `List` other than `append`,
   `pop` and `copy`
   ([#427](https://github.com/pmatos/mojo-grimoire/issues/427),
-  [#436](https://github.com/pmatos/mojo-grimoire/issues/436)).
+  [#445](https://github.com/pmatos/mojo-grimoire/issues/445)).
 - `for` loops, `break` and `continue`
   ([#276](https://github.com/pmatos/mojo-grimoire/issues/276)), and the
   statements `with`, `match`, `del` and `assert`.
