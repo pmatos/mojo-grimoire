@@ -229,3 +229,20 @@ Lean update; and `genCtorIdx false`, which breaks `noConfusion`.
 
 Rejected: `#print axioms` lines per theorem, where a missing line passes in
 silence.
+
+## How proofs use the checker
+
+A proof reaches a function of the checker only through lemmas that state
+what it does, one case at a time, next to the function
+(ADR-2026-12-04-1042). Only those lemmas unfold the function, and no source
+names a matcher that Lean generates, such as `checkSimple.match_5`. The rule
+binds new proofs and proofs that a PR rewrites. A proof through which a PR
+only passes an argument or a premise may wait (the human, 2026-12-07), and
+older proofs move to lemmas over time, starting with `checkSimple`,
+`checkExpr` and `placeTy`.
+The lemmas for `checkSimple` and the hook that rejects generated matcher
+names come in later PRs of #527. The human ruled this on 2026-12-04, after
+#476 broke two proofs without changing what the checker does.
+
+Rejected: a convention without the rule and the hook, which lets new
+proofs unfold the checker again.
