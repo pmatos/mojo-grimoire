@@ -68,11 +68,11 @@ makes too:
   of `Bool`s into an `Int` (`typeMismatch`);
 - a literal of `Bool`s assigned to a list of `Int`s (`noMatchingInit`).
 
-The 24 conformance programs that `ListFunctions.v2` covers were run at
-eleven fuels, from 0 to 100,000, and none of those runs is stuck.
+On the conformance suite at main `43eaa695`, `ListFunctions` covers 20 of
+the 2,573 programs and `ListFunctions.v2` covers 26
+(`scripts/fragment_counts.lean`). Each of the 26 was unchanged by
+elaboration and could run at eleven fuels, from 0 to 100,000, without
+getting stuck.
 
 Three exclusions run, with the compiler's output: an element passed `mut`,
 `pop` inside an operand, and `pop` inside the argument of `append`.
-
-Of the 2,571 conformance programs, `ListFunctions` covers 20 and
-`ListFunctions.v2` covers 24 (`scripts/fragment_counts.lean`).
