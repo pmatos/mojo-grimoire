@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Arguments and operands: readable blocks" =>
 
-:::moduleDocs (fingerprint := "5251935441735729544")
+:::moduleDocs (fingerprint := "187031321404281746")
 :::
 
 The arguments and operands of the evaluator (`MojoGrimoire.Interp.Eval`):
@@ -63,12 +63,19 @@ value. A subscript of a struct that declares `__getitem__`
 and `__setitem__` is an operand of its own: its receiver is located and
 its index evaluated in order, and its getter is called, with the drops
 that the destruction of values gave it, when it is read. A pending argument read
-into a temporary is passed to a borrowing parameter. For a scalar literal
-`[e]`, the caller copies the loaded value of `e` into that temporary.
+into a temporary is passed to a borrowing parameter. A literal `[e]` of type `Int` has the value of `e`. When passed by
+reference, the caller copies the loaded value into that temporary.
 A named temporary occupies the hidden slot that the destruction of values gave it.
 :::
 
-:::readable MojoGrimoire.Interp.lateCall MojoGrimoire.Interp.prepareArg (fingerprint := "3646200718748393539")
+:::readable MojoGrimoire.Interp.explicitBuiltinCopy (fingerprint := "10879202541065907391")
+A built-in `copy` method with no arguments denotes an explicit copy of
+its receiver. The receiver's type resolves the method before the
+receiver is evaluated. A struct's declared `copy` method runs its own
+body.
+:::
+
+:::readable MojoGrimoire.Interp.lateCall MojoGrimoire.Interp.prepareArg (fingerprint := "3865943232206992026")
 *Definition: the getter of an operand.* An operand that is a subscript
 read late is a call of its getter, wrapped or not with the drops that
 the destruction of values gave it (`lateGetter`): the getter, its arguments and
@@ -157,7 +164,7 @@ of its operand when it is the left operand of `and` or `or`, as Mojo does, since
 is destroyed once it is copied, before `__bool__` runs.
 :::
 
-:::readable MojoGrimoire.Interp.listMethodOn (fingerprint := "9529734297738112990")
+:::readable MojoGrimoire.Interp.listMethodOn (fingerprint := "2246012712133874417")
 *Definition: the methods of a list.* `append` adds a value at the end of a
 list. `pop()` removes the last element and gives it back, failing with
 $`\mathsf{indexOutOfBounds}` on an empty list, and `pop(i)` removes the
@@ -166,7 +173,7 @@ $`\mathsf{indexOutOfBounds}` when $`i` is negative or past the last
 element.
 :::
 
-:::readable MojoGrimoire.Interp.rangeOf (fingerprint := "14086828449567313810")
+:::readable MojoGrimoire.Interp.rangeOf (fingerprint := "10106392327484325366")
 *Definition: the list of a range.* The standard library's `range` reads
 its $`\mathsf{Int}`s by value and gives the list `rangeList` builds from
 them, with the call's fuel: the end alone counts from 0, and the step is
