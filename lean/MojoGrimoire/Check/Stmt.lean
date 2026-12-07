@@ -171,10 +171,11 @@ def checkReturnValue (prog : Program) : Expr → CheckM Ty
   | e => checkExpr prog e
 
 /-- Checks a local declaration's name, type and optional initializer before
-introducing its slot. Errors in the initializer take their ordinary place
-among the duplicate-name and invalid-type diagnostics. -/
+introducing its slot. A type that names no type of the program is rejected
+first; then errors in the initializer take their ordinary place among the
+duplicate-name and invalid-type diagnostics. -/
 def checkDeclInput (prog : Program) (x : Name) (t : Ty) (init : Option Expr) : CheckM Unit := do
-  rejectHidden t
+  rejectTypeName prog t
   if (← get).vars.any (·.name == x) then
     let own := match init with
       | some e@(.list ..) => if declarableTy prog t then checkInitValue prog t e (checkExpr prog e)
@@ -184,7 +185,7 @@ def checkDeclInput (prog : Program) (x : Name) (t : Ty) (init : Option Expr) : C
     typedFirst own (throw (CheckError.duplicate x))
   unless declarableTy prog t do
     if let (.unknown, some e) := (t, init) then let _ ← checkExpr prog e
-    throw (CheckError.invalidType t)
+    throw (typeError prog t)
   if let some e := init then checkInitValue prog t e (checkExpr prog e)
 
 /-- Checks the statement `s` of the function `sig`, whose name, result type

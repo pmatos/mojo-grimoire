@@ -7,10 +7,13 @@ open MojoSpecSite
 
 #doc (Manual) "What the tables of a program say, case by case" =>
 
-:::moduleDocs (fingerprint := "10583214654519129837")
+:::moduleDocs (fingerprint := "2661668849648668656")
 :::
 
 Validation reads the tables of a program: the parameters a call passes by value, the signature a call finds, the callees that read a getter late, the structs and fields declared under a name, and the structs with a destructor. Each fact below states one case of those tables.
+A type that a variable may have also names no struct that the program does
+not declare, and two programs that declare the same struct names give a
+type the same unknown names and the same errors of its names.
 
 :::readable MojoGrimoire.Check.passedByValue_owned MojoGrimoire.Check.passedByValue_mutable MojoGrimoire.Check.passedByValue_read MojoGrimoire.Check.byValueIn_scalar MojoGrimoire.Check.byValueIn_struct (fingerprint := "531790217792852972")
 A parameter taken `var` is passed by value, and one taken `mut` by reference; one taken `read` is passed by value when its type is. An `Int`, a `Bool` and `None` are passed by value, and a struct exactly when it is register passable.
@@ -34,4 +37,17 @@ A field that a struct of the program declares has its declared type, and only su
 
 :::readable MojoGrimoire.Check.findStruct_some MojoGrimoire.Check.fieldTy_some (fingerprint := "9959321767768951529")
 A struct that a name finds is one of the program's structs, and has that name. A field has a type exactly when the first declared field of its name has that type.
+:::
+
+:::readable MojoGrimoire.Check.unknownTyName_eq_none_of_declarable (fingerprint := "11935331692123105242")
+*Fact: a declared type names its declarations.* A type that a variable may
+have names no struct that the program does not declare: no name in it is
+left without a declaration.
+:::
+
+:::readable MojoGrimoire.Check.unknownTyName_names MojoGrimoire.Check.typeNameError_names MojoGrimoire.Check.typeError_names (fingerprint := "9503049674606349435")
+*Fact: two programs that declare the same struct names name the same
+declarations.* A type that names no declaration in one names none in the
+other, and the error of a name in a type, and of a type that no value may
+have, is the same in both.
 :::

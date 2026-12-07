@@ -2,6 +2,7 @@ import MojoGrimoire.Check.ElaborationReceiverExit
 import MojoGrimoire.Check.ElaborationInitReceiver
 import MojoGrimoire.Check.ElaborationDeinitBody
 import MojoGrimoire.Check.ElaborationSwapBase
+import MojoGrimoire.Check.EnvCases
 
 /-!
 The checks of an initializer's or a destructor's body after its block: it
@@ -141,7 +142,8 @@ theorem checkSignature_deinit (p : Program) (s : Name) (b b' : List Stmt) :
     checkSignature (elabProgram p) (deinitDecl s b') = checkSignature p (deinitDecl s b) := by
   have names : (elabProgram p).structs.map StructDecl.name = p.structs.map StructDecl.name := by
     simp [elabProgram, elabStruct]
-  simp only [checkSignature, deinitDecl, FunctionExitPreservation.validTy_names _ _ names]
+  simp only [checkSignature, deinitDecl, FunctionExitPreservation.validTy_names _ _ names,
+    typeError_names _ _ names]
   rfl
 
 /-- The receiver-agnostic frame that the statement simulation gives: a

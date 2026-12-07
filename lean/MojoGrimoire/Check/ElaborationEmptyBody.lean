@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.ElaborationFunctionExit
+import MojoGrimoire.Check.EnvCases
 
 /-!
 Changing the declaration environment and making parameter lifetimes explicit
@@ -52,7 +53,7 @@ theorem checkBody_empty_elabProgram (p : Program) (fd : FunDecl) (mode : Bool) (
     empty_verdict (elabProgram p) fd mode ph stage folds owner empty ordinary noOrigin,
     empty_verdict p fd mode ph stage folds owner empty ordinary noOrigin]
   have names : (elabProgram p).structs.map StructDecl.name = p.structs.map StructDecl.name := by simp [elabProgram,elabStruct]
-  simp only [checkSignature, validTy_names _ _ names]
+  simp only [checkSignature, validTy_names _ _ names, typeError_names _ _ names]
 
 /-- The selected free-function and method actions include their convention,
 receiver and operator shape checks. Each action preserves its entire verdict. -/

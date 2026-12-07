@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Bindings to a place and reads through references" =>
 
-:::moduleDocs (fingerprint := "5866850711212123183")
+:::moduleDocs (fingerprint := "1704912302983745720")
 :::
 
 A valid binding `ref x = p` to a place declares a fresh name, whose origins are the places that `p` may be. Here a reference is a variable bound with `ref`: a `ref` or `mut` parameter is not one, and an origin may be such a parameter. An origin always starts from a variable that is no reference, because a reference reached through another one takes over the other's origins. Where ownership is validated, a read through a reference needs the reference still valid and each of its origins initialized.
@@ -30,6 +30,10 @@ An operation that is always rejected stays rejected when its operands are typed 
 
 :::readable MojoGrimoire.Check.RefFacts.refTarget_place (fingerprint := "16794707764552099553")
 A valid reference to a place points into the places that the place may be, as they stand once its indices are validated. The place is read there, which changes nothing.
+:::
+
+:::readable MojoGrimoire.Check.RefFacts.refOfPlace_ok MojoGrimoire.Check.RefFacts.readPlace_refOfPlace (fingerprint := "15434393698347399212")
+Reading a place and taking the reference it gives reads the variables in scope and changes nothing: the place's type and the places it may be are what the place gives, and the state stays where it was. A `ref` binding of a place with no memory origin is rejected on the way.
 :::
 
 :::readable MojoGrimoire.Check.RefFacts.refPlace_ok (fingerprint := "18354074782198495259")
