@@ -12,6 +12,8 @@ import MojoSpec.Soundness.ScalarCheck
 import MojoSpec.Soundness.ScalarTyping
 import MojoSpec.Soundness.ReadOnly
 import MojoSpec.Soundness.ScalarOperand
+import MojoSpec.Soundness.RefPlaces
+import MojoSpec.Soundness.RefOrigins
 import MojoSpec.Soundness.ListValue
 import MojoSpec.Soundness.LoadFirst
 import MojoSpec.Soundness.ScalarArgs
@@ -109,6 +111,10 @@ fragments below.
 {includeReadable "." MojoGrimoire.Soundness.ReadOnly "Read-only evaluation" MojoSpec.Soundness.ReadOnly (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarOperand "Scalar operands and delayed reads" MojoSpec.Soundness.ScalarOperand (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.RefPlaces "The references that places locate" MojoSpec.Soundness.RefPlaces (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.RefOrigins "References point into their origins" MojoSpec.Soundness.RefOrigins (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ListValue "Values of list locals" MojoSpec.Soundness.ListValue (level := 1)}
 

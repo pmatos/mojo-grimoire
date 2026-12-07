@@ -1,0 +1,251 @@
+import MojoGrimoire.Check.ElaborationTypeAlias
+
+/-!
+What the checker does with a `ref` binding to a place, and with a read
+through a reference bound so.
+
+A binding `ref x = p` that the checker accepts declares a fresh name `x`.
+Its origins are the places that `p` may be (`resolvePlace`), which start
+from variables that are no references: a reference through another one
+takes over the other's origins (`Rooted`). Where the checker validates
+ownership, a read through a reference needs it still valid and each of its
+origins initialized.
+-/
+
+namespace MojoGrimoire.Check.RefFacts
+
+open MojoGrimoire.Core TypeCleanup CallInput RootCleanup
+
+/-- A field of a place starts from the same variable as the place. -/
+theorem splitPlace_field (q : Place) (f : Name) : (splitPlace (.field q f)).1 = (splitPlace q).1 := by
+  simp only [splitPlace]
+  split <;> rfl
+
+/-- A place reached through a reference may be the same place in each of
+the reference's origins. -/
+theorem resolvePlace_alias {vars : List VarState} {p : Place} {v : VarState} {os : List Place} {m sub tmp : Bool}
+    (found : vars.find? (·.name == (splitPlace p).1) = some v) (access : v.access = .alias os m sub tmp) :
+    resolvePlace vars p = os.map (rebase · p) := by
+  obtain ⟨name, ty, a, u, mv, h, t, ps⟩ := v
+  simp only at access
+  subst access
+  simp [resolvePlace, found]
+
+/-- A place whose variable is no reference may only be itself. -/
+theorem resolvePlace_plain {vars : List VarState} {p : Place}
+    (plain : ∀ v, vars.find? (·.name == (splitPlace p).1) = some v → ¬ v.access matches .alias ..) :
+    resolvePlace vars p = [p] := by
+  unfold resolvePlace
+  split
+  · rename_i found
+    exact absurd rfl (plain _ found)
+  · rfl
+
+/-- The variables `vars` hold their references by origins that start from
+variables in scope which are no references themselves. -/
+def Rooted (vars : List VarState) : Prop :=
+  ∀ x v os m sub tmp, vars.find? (·.name == x) = some v → v.access = .alias os m sub tmp →
+    ∀ o ∈ os, ∃ w, vars.find? (·.name == (splitPlace o).1) = some w ∧ ¬ w.access matches .alias ..
+
+/-- The places that `p` may be start from variables in scope that are no
+references, when `p` starts from a variable in scope. -/
+theorem Rooted.resolve {vars : List VarState} (rooted : Rooted vars) {p : Place} {v : VarState}
+    (found : vars.find? (·.name == (splitPlace p).1) = some v) {o : Place} (mem : o ∈ resolvePlace vars p) :
+    ∃ w, vars.find? (·.name == (splitPlace o).1) = some w ∧ ¬ w.access matches .alias .. := by
+  cases access : v.access with
+  | alias os m sub tmp =>
+    rw [resolvePlace_alias found access] at mem
+    obtain ⟨q, inOs, rfl⟩ := List.mem_map.mp mem
+    rw [rebase_root]
+    exact rooted _ _ os m sub tmp found access q inOs
+  | _ =>
+    rw [resolvePlace_plain fun w seen => by rw [found] at seen; cases seen; simp [access]] at mem
+    cases List.mem_singleton.mp mem
+    exact ⟨v, found, by simp [access]⟩
+
+/-- Adding a variable of a fresh name keeps the references rooted, when its
+own origins, if it is a reference, start from variables in scope that are
+no references. -/
+theorem Rooted.push {vars : List VarState} (rooted : Rooted vars) {v : VarState}
+    (fresh : vars.find? (·.name == v.name) = none)
+    (origins : ∀ os m sub tmp, v.access = .alias os m sub tmp → ∀ o ∈ os,
+      ∃ w, vars.find? (·.name == (splitPlace o).1) = some w ∧ ¬ w.access matches .alias ..) :
+    Rooted (v :: vars) := by
+  have past {y : Name} {w : VarState} (found : vars.find? (·.name == y) = some w) :
+      (v :: vars).find? (·.name == y) = some w := by
+    have ne : (v.name == y) = false := by
+      rw [beq_eq_false_iff_ne]
+      rintro rfl
+      rw [fresh] at found
+      cases found
+    simp [ne, found]
+  intro x u os m sub tmp found access o mem
+  by_cases here : (v.name == x) = true
+  · simp only [List.find?_cons, here, Option.some.injEq] at found
+    subst found
+    obtain ⟨w, root, plain⟩ := origins os m sub tmp access o mem
+    exact ⟨w, past root, plain⟩
+  · simp only [List.find?_cons, here] at found
+    obtain ⟨w, root, plain⟩ := rooted x u os m sub tmp found access o mem
+    exact ⟨w, past root, plain⟩
+
+/-- Whether the place `p` is a variable or a field reached from one
+through fields alone, so that it holds no index and no `q^`. -/
+def fieldsOnly : Place → Bool
+  | .var _ => true
+  | .field q _ => fieldsOnly q
+  | .index .. | .transferred _ => false
+
+/-- A place of fields alone has no index to check. -/
+theorem checkIndices_fields (prog : Program) {p : Place} (fields : fieldsOnly p = true) :
+    checkIndices prog p = pure () := by
+  have none : ∀ q : Place, fieldsOnly q = true → indicesOf prog q = pure () := by
+    intro q
+    induction q using fieldsOnly.induct with
+    | case1 x => intro _; rw [indicesOf]
+    | case2 q f ih => intro h; rw [indicesOf]; exact ih h
+    | case3 | case4 => intro h; cases h
+  rw [checkIndices, none p fields]
+  rfl
+
+/-- Typing an operand before a check that always fails never succeeds. -/
+theorem typedFirst_throw (typing : CheckM Unit) (err : CheckError) (s out : State) (u : Unit) :
+    (typedFirst typing (throw err)).run s ≠ .ok (u, out) := by
+  intro ok
+  change (if err.phase == .type then rejectAfter typing err else throw err : CheckM Unit).run s = _ at ok
+  split at ok
+  · obtain ⟨_, _, _, never⟩ := bind_success ok
+    cases never
+  · cases ok
+
+/-- A `ref` to a place, accepted by the checker, points into the places
+that the place may be, once its indices are checked; the place is read
+there, which changes nothing. -/
+theorem refTarget_place {prog : Program} {fn : Name} {s out : State} {p : Place} {t : Ty} {os : List Place}
+    {m : Bool} (ok : (refTarget prog fn (.place p)).run s = .ok ((t, os, m), out)) :
+    (checkIndices prog p).run s = .ok ((), out) ∧ (readPlace prog p).run out = .ok (t, out) ∧
+      os = resolvePlace out.vars p := by
+  unfold refTarget at ok
+  obtain ⟨int, st, probe, ok⟩ := bind_success ok
+  obtain rfl : st = s := readonly_try ((shape_readonly prog p).bind fun _ => Preserves.pure _)
+    (fun _ => Preserves.pure _) s st int probe
+  cases int with
+  | true =>
+    simp only [ite_true] at ok
+    obtain ⟨_, _, _, ok⟩ := bind_success ok
+    obtain ⟨_, _, never, _⟩ := bind_success ok
+    cases never
+  | false =>
+    simp only [Bool.false_eq_true, ite_false] at ok
+    obtain ⟨_, mid, indices, ok⟩ := bind_success ok
+    obtain ⟨t', mid', read, last⟩ := bind_success ok
+    obtain rfl : mid' = mid := read_readonly prog p mid mid' t' read
+    cases last
+    exact ⟨indices, read, rfl⟩
+
+/-- A `ref` binding to a place that the checker accepts declares a fresh
+name. From the state that the place's indices leave, it adds one variable,
+wholly initialized, a reference whose origins are the places that the
+place may be, and which may point into a temporary when the place is
+reached through a reference that may. -/
+theorem refPlace_ok {prog : Program} {sig : FunDecl} {s out : State} {x : Name} {p : Place}
+    (ok : (checkSimple prog sig (.refDecl x (.place p))).run s = .ok ((), out)) :
+    ∃ mid t m sub, s.vars.any (·.name == x) = false ∧ (checkIndices prog p).run s = .ok ((), mid) ∧
+      (readPlace prog p).run mid = .ok (t, mid) ∧
+      out = { mid with vars := ⟨x, t, .alias (resolvePlace mid.vars p) m sub
+        (((mid.vars.find? (·.name == (splitPlace p).1)).any (·.access matches .alias _ _ _ true))),
+        [], [], [], [], []⟩ :: mid.vars } := by
+  have get (st : State) : (MonadState.get : CheckM State).run st = .ok (st, st) := rfl
+  unfold checkSimple at ok
+  rw [bind_value (get s)] at ok
+  cases fresh : s.vars.any (·.name == x) with
+  | true =>
+    simp only [fresh, ite_true] at ok
+    obtain ⟨_, _, never, -⟩ := bind_success ok
+    exact absurd never (typedFirst_throw _ _ _ _ _)
+  | false =>
+    simp only [fresh, Bool.false_eq_true, ite_false] at ok
+    obtain ⟨⟨t, os, m⟩, mid, target, ok⟩ := bind_success ok
+    obtain ⟨indices, read, rfl⟩ := refTarget_place target
+    obtain ⟨sub, mid', subs, last⟩ := bind_success ok
+    change Except.ok (ε := CheckError) (_, mid) = _ at subs
+    cases subs
+    cases last
+    exact ⟨mid, t, m, _, rfl, indices, read, rfl⟩
+
+/-- A read that the checker accepts starts from a variable in scope. -/
+theorem readPlace_root {prog : Program} {s out : State} {p : Place} {t : Ty}
+    (ok : (readPlace prog p).run s = .ok (t, out)) :
+    ∃ v, s.vars.find? (·.name == (splitPlace p).1) = some v := by
+  unfold readPlace at ok
+  obtain ⟨t', st, ty, rest⟩ := bind_success ok
+  have same : st = s := type_readonly prog p s st t' ty
+  subst same
+  cases seen : st.vars.find? (·.name == (splitPlace p).1) with
+  | some v => exact ⟨v, rfl⟩
+  | none =>
+    obtain ⟨_, _, look, _⟩ := bind_success rest
+    obtain ⟨_, _, find, look⟩ := bind_success look
+    change Except.ok (ε := CheckError) (st.vars.find? (·.name == (splitPlace p).1), st) = _ at find
+    rw [seen] at find
+    cases find
+    cases look
+
+/-- Where the checker validates ownership, a loop over origins that
+succeeds found each one's variable in scope and the origin initialized. -/
+theorem origins_ready {s out : State} (live : s.live = true) (flow : s.phase = .flow) :
+    ∀ {os : List Place}, (forIn os PUnit.unit originsStep : CheckM PUnit).run s = .ok (.unit, out) →
+      ∀ o ∈ os, ∃ w, s.vars.find? (·.name == (splitPlace o).1) = some w ∧
+        initialized w.uninit (splitPlace o).2 = true
+  | [], _, o, mem => by simp at mem
+  | q :: rest, ok, o, mem => by
+    obtain ⟨w, seen⟩ := origin_presence (q :: rest) s out .unit ok q (.head _)
+    rw [List.forIn_cons] at ok
+    obtain ⟨step, mid, one, tail⟩ := bind_success ok
+    unfold originsStep at one
+    rw [bind_value (lookup_visible _ s w seen)] at one
+    obtain ⟨_, after, checked, done⟩ := bind_success one
+    have whole : initialized w.uninit (splitPlace q).2 = true := by
+      cases ready : initialized w.uninit (splitPlace q).2 with
+      | true => rfl
+      | false =>
+        simp [requireInit, ready, flowThrow, flowThrowAt, flowCheckAt, live, flow] at checked
+        cases checked
+    have same : after = s := init_readonly w q s after _ checked
+    subst same
+    cases done
+    rcases List.mem_cons.mp mem with rfl | mem
+    · exact ⟨w, seen, whole⟩
+    · exact origins_ready live flow tail o mem
+
+/-- Where the checker validates ownership, a read that it accepts through
+the reference `v` finds the reference still valid and each of its origins
+initialized. -/
+theorem readAlias_ok {prog : Program} {s out : State} {p : Place} {t : Ty} {v : VarState} {os : List Place}
+    {m sub tmp : Bool} (ok : (readPlace prog p).run s = .ok (t, out))
+    (found : s.vars.find? (·.name == (splitPlace p).1) = some v) (access : v.access = .alias os m sub tmp)
+    (live : s.live = true) (flow : s.phase = .flow) :
+    s.stale.contains v.name = false ∧ s.interior.contains v.name = false ∧
+      ∀ o ∈ os, ∃ w, s.vars.find? (·.name == (splitPlace o).1) = some w ∧
+        initialized w.uninit (splitPlace o).2 = true := by
+  have get : (MonadState.get : CheckM State).run s = .ok (s, s) := rfl
+  unfold readPlace at ok
+  obtain ⟨t', st, ty, rest⟩ := bind_success ok
+  have same : st = s := type_readonly prog p s st t' ty
+  subst same
+  rw [bind_value (lookup_visible _ st v found)] at rest
+  simp only [access] at rest
+  rw [bind_value get] at rest
+  cases bad : (st.stale.contains v.name || st.interior.contains v.name) with
+  | true =>
+    simp only [bad, ite_true] at rest
+    obtain ⟨_, _, never, _⟩ := bind_success rest
+    simp [flowThrow, flowThrowAt, flowCheckAt, live, flow] at never
+    cases never
+  | false =>
+    simp only [bad, Bool.false_eq_true, ite_false] at rest
+    obtain ⟨_, _, loop, _⟩ := bind_success rest
+    obtain ⟨stale, interior⟩ := Bool.or_eq_false_iff.mp bad
+    exact ⟨stale, interior, origins_ready live flow loop⟩
+
+end MojoGrimoire.Check.RefFacts
