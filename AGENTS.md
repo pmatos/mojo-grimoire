@@ -179,6 +179,21 @@ commands until it succeeds. Start agents in another worktree with
   (ADR-2026-12-05-0915). A new headline result joins the manifest in the
   PR that proves it, and so does each definition of the model it refers
   to.
+- Widen a pinned fragment `F` in three PRs, one widening per feature the
+  human would name, never one per proof step
+  ([widening a fragment](docs/decisions/lean-model-trust.md#widening-a-fragment),
+  ADR-2026-12-07-1250): a Lean PR that adds the wider fragment as `F.vN`,
+  changes no pinned definition, proves
+  `F.vN.contains : ∀ prog, F prog → F.vN prog`, adds `F.vN` to
+  `lean/MojoGrimoireTest/Soundness/Fragments.lean` with tests of the
+  examples, and pins all three; then the draft manifest-only PR that
+  makes `F` the alias `F := F.vN`, whose body follows
+  `.github/PULL_REQUEST_TEMPLATE/pinned-statements.md` (the
+  `pinned-pr-body` check reads it): one plain sentence, two or three
+  newly covered Mojo programs and one still excluded, the theorem, and
+  the counts of `scripts/fragment_counts.lean` before and after; then the
+  Lean PR that makes the switch. A new fragment joins `Fragments.lean`
+  in the PR that defines it.
 - Mergify does not queue by itself a PR that changes the manifest, the
   pinned-statement check or what runs it (the list is in `.mergify.yml`);
   the human queues it. Leave such a PR a draft: never mark it ready, and
