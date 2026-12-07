@@ -7,27 +7,27 @@ open MojoSpecSite
 
 #doc (Manual) "Validating an element of a list" =>
 
-:::moduleDocs (fingerprint := "9083134861030382602")
+:::moduleDocs (fingerprint := "3967860993768336630")
 :::
 
-An element `xs[i]` of a list variable is valid when the index is valid at the type `Int` and the list is initialized where ownership is validated. Nothing is known of the value of the index.
+A valid element `xs[i]` of a list variable of `Int`s or `Bool`s has the type of the list's elements, an index that is a valid `Int`, and, where ownership is validated, an initialized list. These facts follow from validating it in the type and flow phases, with not every check on; nothing is known of the value of the index.
 
-:::readable MojoGrimoire.Soundness.indexState MojoGrimoire.Soundness.inIndexReads (fingerprint := "10072952078473224475")
-An index is validated in the state of the place around it, with the strictness of an index about temporaries. When that changes nothing but the changes recorded, neither does validating the index in the state itself.
+:::readable MojoGrimoire.Soundness.inIndexReads (fingerprint := "2600794352991259828")
+An index is validated in the state of an index. When that changes nothing but the changes recorded, neither does validating the index in the state itself.
 :::
 
-:::readable MojoGrimoire.Soundness.listIndexReads MojoGrimoire.Soundness.elemIndicesReads (fingerprint := "16652708903595231583")
-Validating an index of a list that is no literal of a list and no string changes nothing but the changes recorded, when validating it as an expression does not, and gives what that gives of an `Int`. So does validating the indices of an element of a list variable.
+:::readable MojoGrimoire.Soundness.listIndexReads MojoGrimoire.Soundness.elemIndicesReads (fingerprint := "9130339509340785148")
+Validating an index of a list that is no literal of a list and no string changes nothing but the changes recorded, when validating it as an expression does not, and gives what that gives of an `Int`. So does validating the indices of an element of a list variable, in the type and flow phases with not every check on.
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarAccess.notAlias (fingerprint := "5585989875931758494")
 A local or a parameter of the fragment is no reference bound with `ref`.
 :::
 
-:::readable MojoGrimoire.Soundness.elemPlaceReads MojoGrimoire.Soundness.elemUse (fingerprint := "4604319046575615396")
-Reading an element of a list variable, by reference or by value, changes nothing but the changes recorded. It gives the type of the elements, the initialization of the list where ownership is validated, and what validating the index gives of an `Int`.
+:::readable MojoGrimoire.Soundness.elemPlaceReads MojoGrimoire.Soundness.elemUse (fingerprint := "9545818337990644142")
+Reading an element of a list variable held as a local or a parameter of the fragment changes nothing but the changes recorded, and gives the type of the elements and the initialization of the list where ownership is validated. For a list of `Int`s or `Bool`s, in the type and flow phases with not every check on, so does validating the element, by reference or by value, which also gives what validating the index gives of an `Int`.
 :::
 
-:::readable MojoGrimoire.Soundness.elemUnchanged (fingerprint := "13647531935506380460")
-Requiring that no later change invalidates a place changes nothing.
+:::readable MojoGrimoire.Soundness.CheckReads.ofReadOnly (fingerprint := "6672737485255355118")
+A validation that leaves the state as it was changes nothing but the changes recorded.
 :::

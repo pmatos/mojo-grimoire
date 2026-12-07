@@ -1,42 +1,40 @@
-import MojoGrimoire.Check.ElaborationTypeRead
+import MojoGrimoire.Check.ElaborationDropIndexStep
 
 /-!
 What checking an element `xs[i]` of a list variable `xs` does, one
 function of the checker at a time. The place has the type of the list's
 elements, and reading it needs the whole list initialized: the checker
-follows no single element. In the type and flow phases, checking the
-place's indices is checking `i` as an index of a list, and nothing more. A
+follows no single element. In the type and flow phases, with not every
+check on, checking the place's indices is checking `i` as an index of a
+list, and nothing more. A
 proof elsewhere reaches these functions through the lemmas here
 (ADR-2026-12-04-1042).
 -/
 
 namespace MojoGrimoire.Check
 
-open MojoGrimoire.Core CallInput TypeCleanup
-
-/-- Looking up the variable `x` gives the innermost variable of that name
-and changes nothing. -/
-theorem lookup_run {s : State} {x : Name} {v : VarState} (found : s.vars.find? (·.name == x) = some v) :
-    (lookup x).run s = .ok (v, s) := by
-  have get : (findVar x).run s = .ok (some v, s) := by
-    change Except.ok (ε := CheckError) (s.vars.find? (·.name == x), s) = _
-    rw [found]
-  unfold lookup
-  rw [StateT.run_bind, get]
-  rfl
+open MojoGrimoire.Core CallInput TypeCleanup RootCleanup ElaborationFrame
 
 /-- A variable has its declared type. -/
 theorem placeTy_found {prog : Program} {s : State} {x : Name} {v : VarState}
     (found : s.vars.find? (·.name == x) = some v) : (placeTy prog (.var x)).run s = .ok (v.ty, s) := by
-  rw [placeTy, StateT.run_bind, lookup_run found]
+  rw [placeTy, StateT.run_bind, lookup_visible x s v found]
+  rfl
+
+/-- An index of a place has the type of the elements of the place's type. -/
+theorem placeTy_index {prog : Program} {s : State} {p : Place} {t u : Ty}
+    (base : (placeTy prog p).run s = .ok (t, s)) (elem : indexedOf t = .ok u) (i : Expr) :
+    (placeTy prog (.index p i)).run s = .ok (u, s) := by
+  rw [placeTy, StateT.run_bind, base]
+  change (placeTy.liftM (indexedOf t)).run s = _
+  rw [elem]
   rfl
 
 /-- An element of a list variable has the type of the list's elements. -/
 theorem placeTy_elem {prog : Program} {s : State} {x : Name} {v : VarState} {u : Ty}
     (found : s.vars.find? (·.name == x) = some v) (list : v.ty = .list u) (i : Expr) :
-    (placeTy prog (.index (.var x) i)).run s = .ok (u, s) := by
-  rw [placeTy, StateT.run_bind, placeTy_found found, list]
-  rfl
+    (placeTy prog (.index (.var x) i)).run s = .ok (u, s) :=
+  placeTy_index (list ▸ placeTy_found found) rfl i
 
 /-- The type of a variable found from its form is its declared type. -/
 theorem operandTy_var {prog : Program} {s : State} {x : Name} {v : VarState}
@@ -55,6 +53,14 @@ theorem checkExprAs_place (prog : Program) (asRef : Bool) (p : Place) (late : Bo
     checkExprAs prog asRef (.place p) late target arg = (do checkIndices prog p; usePlace prog asRef p) := by
   rw [checkExprAs]
 
+/-- A place used by reference is read. -/
+theorem usePlace_ref (prog : Program) (p : Place) : usePlace prog true p = readPlace prog p := rfl
+
+/-- A place used by value is read, and then its type must be implicitly
+copyable. -/
+theorem usePlace_value (prog : Program) (p : Place) :
+    usePlace prog false p = (do let t ← readPlace prog p; requireImplicitCopy prog t; pure t) := rfl
+
 /-- Reading an element of a list variable that is no reference bound with
 `ref` gives the type of the list's elements and changes nothing. On a
 reachable path of the flow phase, the list is initialized. -/
@@ -69,7 +75,7 @@ theorem readPlace_elem {prog : Program} {s s' : State} {x : Name} {v : VarState}
   cases typed
   simp only [splitPlace] at ok
   obtain ⟨w, mid, look, ok⟩ := bind_success ok
-  rw [lookup_run found] at look
+  rw [lookup_visible x s v found] at look
   cases look
   split at ok
   · rename_i os m o e h
@@ -100,15 +106,16 @@ theorem requireUnchanged_readonly (prog : Program) (p : Place) (k : Nat) : ReadO
     · exact (throw_readonly _ _).bind fun _ => Preserves.pure _
     · exact Preserves.pure _
 
-/-- In the type and flow phases, checking the indices of an element `x[i]`
-of a list variable is checking `i` as an index of the list: when that
-leaves the variables and the phase as they were, the subscript of the
-list and the test of a constant index change nothing more. -/
+/-- In the type and flow phases, with not every check on, checking the
+indices of an element `x[i]` of a list variable is checking `i` as an index
+of the list: when that leaves the variable `x`, the phase and whether
+every check is on as they were, the subscript of the list and the test of
+a constant index change nothing more. -/
 theorem checkIndices_elem {prog : Program} {s s' : State} {x : Name} {v : VarState} {u : Ty} {i : Expr}
     (found : s.vars.find? (·.name == x) = some v) (list : v.ty = .list u) (phase : s.phase ≠ .inst)
     (quiet : s.allChecks = false)
     (keeps : ∀ mid, (checkIndex prog (some (.list u)) i).run s = .ok ((), mid) →
-      mid.vars = s.vars ∧ mid.phase = s.phase ∧ mid.allChecks = s.allChecks)
+      visible x mid = visible x s ∧ mid.phase = s.phase ∧ mid.allChecks = s.allChecks)
     (ok : (checkIndices prog (.index (.var x) i)).run s = .ok ((), s')) :
     (checkIndex prog (some (.list u)) i).run s = .ok ((), s') := by
   rw [checkIndices] at ok
@@ -123,7 +130,7 @@ theorem checkIndices_elem {prog : Program} {s s' : State} {x : Name} {v : VarSta
   cases base
   obtain ⟨_, mid, index, ok⟩ := bind_success ok
   obtain ⟨vars, phase', quiet'⟩ := keeps mid index
-  have found' : mid.vars.find? (·.name == x) = some v := vars ▸ found
+  have found' : visible x mid = some v := vars.trans found
   have typed : (placeTy prog (.var x)).run mid = .ok (.list u, mid) := list ▸ placeTy_found found'
   obtain ⟨_, sub, subscripted, tail⟩ := bind_success ok
   have same : sub = mid := by
@@ -189,7 +196,7 @@ theorem checkIndex_place (prog : Program) (u : Ty) (p : Place) :
     checkIndex prog (some (.list u)) (.place p) = inIndex (do
       expectArg (.overload "__getitem__") .int (← checkExprAs prog true (.place p))
       let _ ← mark) := by
-  rw [checkIndex.eq_1, checkArg_readPlace]
+  rw [checkIndex_arg prog _ _ (.inl ⟨p, rfl⟩), checkArg_readPlace]
   simp only [bind_assoc, pure_bind]
   rfl
 
@@ -199,23 +206,22 @@ theorem checkIndex_value (prog : Program) (u : Ty) {i : Expr} (place : ∀ p, i 
     (list : ∀ t es, i ≠ .list t es) (str : ∀ t, i ≠ .str t) :
     checkIndex prog (some (.list u)) i = inIndex (resultCopyLast i (.overload "__getitem__") .int
       (checkExprAs prog · i) (returnsRef prog i)) := by
-  rw [checkIndex.eq_4 _ _ _ place list str]
+  rw [checkIndex_val prog _ i fun
+    | .inl ⟨p, eq⟩ => place p eq
+    | .inr (.inl ⟨t, es, eq⟩) => list t es eq
+    | .inr (.inr ⟨t, eq⟩) => str t eq]
   rfl
 
-/-- A successful check of an index runs the check with the strictness of
-indices about temporary origins, and then restores the strictness it found. -/
+/-- A successful check of an index runs the check in the state of an
+index (`indexStateOf`), and then restores the strictness it found. -/
 theorem inIndex_ok {α : Type} {x : CheckM α} {s s' : State} {a : α} (ok : (inIndex x).run s = .ok (a, s')) :
-    ∃ mid, x.run { s with strictOrigins := s.strictIndices } = .ok (a, mid) ∧
-      s' = { mid with strictOrigins := s.strictOrigins } := by
-  unfold inIndex at ok
-  obtain ⟨_, _, got, ok⟩ := bind_success ok
-  cases got
-  obtain ⟨_, _, set, ok⟩ := bind_success ok
-  cases set
-  obtain ⟨r, mid, run, ok⟩ := bind_success ok
-  obtain ⟨_, _, set, ok⟩ := bind_success ok
-  cases set
-  cases ok
-  exact ⟨mid, run, rfl⟩
+    ∃ mid, x.run (indexStateOf s) = .ok (a, mid) ∧ s' = { mid with strictOrigins := s.strictOrigins } := by
+  rw [inIndex_run] at ok
+  cases run : x.run (indexStateOf s) with
+  | error e => rw [run] at ok; cases ok
+  | ok pair =>
+    rw [run] at ok
+    cases ok
+    exact ⟨pair.2, rfl, rfl⟩
 
 end MojoGrimoire.Check

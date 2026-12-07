@@ -162,10 +162,10 @@ proved ahead of the fragment that uses it:
   `Check/ElementRead.lean` (ADR-2026-12-04-1042):
   - an element has the type of the list's elements;
   - reading it needs the whole list initialized;
-  - in the type and flow phases, checking its indices is checking `i`
-    as an `Int` index of a list.
+  - in the type and flow phases, with not every check on, checking its
+    indices is checking `i` as an `Int` index of a list.
 - A negative constant index is rejected only by the instantiation
   phase, so the proof does not rely on that rejection. A run that reaches
   one stops at an index out of bounds.
-- `ListIndexElab`: an element of a variable gets no destruction when its
-  index gets none.
+- `ListIndexElab`: an element of a place gets no destruction when its
+  place and its index get none.
