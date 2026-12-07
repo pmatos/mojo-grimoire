@@ -145,16 +145,6 @@ theorem listFun_parts {prog : Program} {fd : FunDecl} (h : listFun prog fd = tru
   have out := (h.1.1.1 prm mem).2
   simp [inL] at out
 
-/-- An expression statement of the fragment is a call that avoids the
-list variables. -/
-theorem listStmt_expr {prog : Program} {L : List Name} {e : Expr} (h : listStmt prog L (.expr e) = true) :
-    ∃ f args, e = .call f args ∧ scalarExpr (.call f args) = true ∧ avoids prog L (.call f args) = true := by
-  cases e with
-  | call f args =>
-    simp only [listStmt, Bool.and_eq_true] at h
-    exact ⟨f, args, rfl, h.1, h.2⟩
-  | _ => simp [listStmt] at h
-
 /-- The initializer of a list declaration of the fragment is a literal of
 the declared type `List[u]`, with `u` an `Int` or a `Bool`, of scalar
 elements whose calls run no code of a struct. -/
@@ -173,27 +163,6 @@ theorem avoids_list {prog : Program} {L : List Name} {t : Ty} {es : List Expr} (
     ∀ e ∈ es, avoids prog L e = true := by
   rw [avoids, avoidsList_eq_all, List.all_eq_true] at h
   exact h
-
-/-- A declaration of the fragment is a list declaration, of a list
-variable, whose elements' calls run no code of a struct, or a scalar
-declaration whose initializer, if any, is a scalar expression. -/
-theorem listStmt_decl {prog : Program} {L : List Name} {x : Name} {t : Ty} {init : Option Expr}
-    (h : listStmt prog L (.decl x t init) = true) :
-    (x ∈ L ∧ ∃ u es, t = .list u ∧ init = some (.list (.list u) es) ∧ (u = .int ∨ u = .bool) ∧
-      (∀ e ∈ es, scalarExpr e = true) ∧ (∀ e ∈ es, callsFree prog e = true) ∧
-      ∀ e ∈ es, avoids prog L e = true) ∨
-    (x ∉ L ∧ (t = .int ∨ t = .bool) ∧ ∀ e, init = some e → scalarExpr e = true ∧ avoids prog L e = true) := by
-  simp only [listStmt] at h
-  split at h
-  · rename_i named
-    obtain ⟨shape, avoid⟩ := Bool.and_eq_true_iff.mp h
-    obtain ⟨u, es, rfl, rfl, elem, elems, free⟩ := listInit_parts shape
-    exact .inl ⟨by simpa using named, u, es, rfl, rfl, elem, elems, free, avoids_list (by simpa using avoid)⟩
-  · rename_i out
-    obtain ⟨ty, expr⟩ := Bool.and_eq_true_iff.mp h
-    refine .inr ⟨by simpa using out, by simpa only [beq_iff_eq] using Bool.or_eq_true_iff.mp ty, ?_⟩
-    rintro e rfl
-    simpa using expr
 
 mutual
 /-- A statement of the scalar fragment is a statement of this fragment

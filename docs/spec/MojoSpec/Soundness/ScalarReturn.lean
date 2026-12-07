@@ -7,19 +7,19 @@ open MojoSpecSite
 
 #doc (Manual) "Executing a return" =>
 
-:::moduleDocs (fingerprint := "2451617405190207660")
+:::moduleDocs (fingerprint := "17546958404581880620")
 :::
 
-A `return` leaves the body with a value. Returning an owned variable, a local or a `var` parameter, moves its value out and blanks its cell, a `read` or `mut` parameter is read, and any other value is computed. The owned variables are then destroyed, and only the cells of the body's variables change.
+A `return` leaves the body with a value. Returning an owned variable, a local or a `var` parameter, moves its value out and blanks its cell, a `read` or `mut` parameter, or a field of a struct parameter, is read, and any other value is computed. The owned variables are then destroyed, and only the cells of the body's variables change.
 
-:::readable MojoGrimoire.Soundness.takeScalar (fingerprint := "2089061837666542121")
+:::readable MojoGrimoire.Soundness.takeScalar (fingerprint := "10049028657933907823")
 Moving the value out of a complete scalar local, owned and in a cell that no binding the function does not own shares, gives that value, keeps the bindings of the body as cleanup needs them, and changes only cells of the body's variables.
 :::
 
-:::readable MojoGrimoire.Soundness.evalScalarReturn (fingerprint := "9869479323863126241")
-The value of `return e`, for a scalar expression `e` of the type `t`, is a value of `t`. Computing it keeps the bindings of the body, which still name only cells of its own, and changes no other cell.
+:::readable MojoGrimoire.Soundness.evalScalarReturn (fingerprint := "256211750756034412")
+The value of `return e`, for an expression `e` of the type `t`, a value type, is a value of `t`. Computing it keeps the bindings of the body, which still name only cells of its own, and changes no other cell.
 :::
 
-:::readable MojoGrimoire.Soundness.RunsStmt.ret (fingerprint := "1493461370383244532")
+:::readable MojoGrimoire.Soundness.RunsStmt.ret (fingerprint := "11755993313475493823")
 A `return` gives back a value of the body's result type: the value of its expression, which has that type, or `None` for a bare `return`, which only a body whose result type is `None` contains. Control never reaches the end of a `return`.
 :::

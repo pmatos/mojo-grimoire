@@ -23,26 +23,45 @@ theorem ScalarMode.changes {s : Check.State} (mode : ScalarMode s) (c : List Sha
     ScalarMode {s with changes := c} :=
   ⟨mode.phase, mode.quiet⟩
 
-/-- The variables of a checked function whose list variables are `L`:
-each is held as a scalar variable is, and is an `Int` or a `Bool` unless
-`L` names it, and then a list of either. -/
-def LocalVars (L : List Name) (vars : List VarState) : Prop :=
-  ∀ v ∈ vars, ScalarAccess v.access ∧ (v.name ∉ L ∧ (v.ty = .int ∨ v.ty = .bool) ∨
-    v.name ∈ L ∧ ∃ u, v.ty = .list u ∧ (u = .int ∨ u = .bool))
+/-- The variables of a checked function whose list variables are `L` and
+whose struct parameters are `P`: each is held as a scalar variable is.
+One that `P` does not name is an `Int` or a `Bool` unless `L` names it,
+and then a list of either; one that `P` names is a `read` parameter of
+the struct type that `P` gives it. -/
+def LocalVars (L : List Name) (P : List (Name × Ty)) (vars : List VarState) : Prop :=
+  ∀ v ∈ vars, ScalarAccess v.access ∧
+    (P.lookup v.name = none ∧ (v.name ∉ L ∧ (v.ty = .int ∨ v.ty = .bool) ∨
+      v.name ∈ L ∧ ∃ u, v.ty = .list u ∧ (u = .int ∨ u = .bool)) ∨
+    P.lookup v.name = some v.ty ∧ v.access = .readOnly ∧ ∃ S, v.ty = .struct S)
 
-/-- A variable that the list variables do not name is a scalar. -/
-theorem LocalVars.scalar {L : List Name} {vars : List VarState} (h : LocalVars L vars) {v : VarState}
-    (mem : v ∈ vars) (out : v.name ∉ L) : ScalarAccess v.access ∧ (v.ty = .int ∨ v.ty = .bool) := by
-  rcases h v mem with ⟨access, ⟨-, ty⟩ | ⟨inL, -⟩⟩
+/-- A variable that neither the list variables nor the struct parameters
+name is a scalar. -/
+theorem LocalVars.scalar {L : List Name} {P : List (Name × Ty)} {vars : List VarState} (h : LocalVars L P vars)
+    {v : VarState} (mem : v ∈ vars) (out : v.name ∉ L) (notP : P.lookup v.name = none) :
+    ScalarAccess v.access ∧ (v.ty = .int ∨ v.ty = .bool) := by
+  rcases h v mem with ⟨access, ⟨-, ⟨-, ty⟩ | ⟨inL, -⟩⟩ | ⟨inP, -⟩⟩
   · exact ⟨access, ty⟩
   · exact absurd inL out
+  · rw [notP] at inP; cases inP
 
-/-- A variable is a scalar or a list. -/
-theorem LocalVars.ty {L : List Name} {vars : List VarState} (h : LocalVars L vars) {v : VarState}
-    (mem : v ∈ vars) : (v.ty = .int ∨ v.ty = .bool) ∨ ∃ u, v.ty = .list u := by
-  rcases (h v mem).2 with ⟨-, ty⟩ | ⟨-, u, ty, -⟩
+/-- A variable is a scalar, a list or a struct. -/
+theorem LocalVars.ty {L : List Name} {P : List (Name × Ty)} {vars : List VarState} (h : LocalVars L P vars)
+    {v : VarState} (mem : v ∈ vars) :
+    (v.ty = .int ∨ v.ty = .bool) ∨ (∃ u, v.ty = .list u) ∨ ∃ S, v.ty = .struct S := by
+  rcases (h v mem).2 with ⟨-, ⟨-, ty⟩ | ⟨-, u, ty, -⟩⟩ | ⟨-, -, S, ty⟩
   · exact .inl ty
-  · exact .inr ⟨u, ty⟩
+  · exact .inr (.inl ⟨u, ty⟩)
+  · exact .inr (.inr ⟨S, ty⟩)
+
+/-- A variable that the struct parameters name is a `read` parameter of
+the struct type they give it. -/
+theorem LocalVars.struct {L : List Name} {P : List (Name × Ty)} {vars : List VarState} (h : LocalVars L P vars)
+    {v : VarState} (mem : v ∈ vars) {t : Ty} (inP : P.lookup v.name = some t) :
+    v.ty = t ∧ v.access = .readOnly ∧ ∃ S, v.ty = .struct S := by
+  rcases (h v mem).2 with ⟨none, -⟩ | ⟨named, ro, S, ty⟩
+  · rw [none] at inP; cases inP
+  · rw [named] at inP
+    exact ⟨Option.some.inj inP, ro, S, ty⟩
 
 namespace ScalarCheck
 

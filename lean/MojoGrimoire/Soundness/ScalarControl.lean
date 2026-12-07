@@ -11,16 +11,18 @@ Neither changes a cell that the outer variables do not name, and a
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
+variable {prog : Program}
+
 /-- A nested block returns to the incoming environment, with any changes
 it made to the outer cells, when every function is safe to call with less
 fuel. It finishes only if `live` holds, and returns a value of the type
 `res`. -/
 def RunsScope (prog : Program) (res : Ty) (before after : List VarState) (live : Bool)
     (body : List Stmt) : Prop :=
-  ∀ fuel env m, SafeCalls prog fuel → ScalarFrame m.store before env →
+  ∀ fuel env m, SafeCalls prog fuel → ScalarFrame prog m.store before env →
     Executes (execBlock prog fuel false env body) m
-      (fun _ store => live = true ∧ ScalarFrame store after env ∧ Confined env env m.store store)
-      (ReturnPost res env m.store)
+      (fun _ store => live = true ∧ ScalarFrame prog store after env ∧ Confined env env m.store store)
+      (ReturnPost prog res env m.store)
 
 /-- Forget nested locals and any path information lost at the join. -/
 theorem RunsBlock.scoped {prog res before after joined live body}
@@ -46,21 +48,21 @@ theorem ValueOf.bool {v : Value} (typed : ValueOf .bool v) : ∃ b, v = .bool b 
 /-- A scalar condition evaluates to a Boolean and overwrites the store
 for the variables, when every function is safe to call with less fuel. -/
 theorem scalarCondition {prog vars env m c fuel} {ret : Result → Array Value → Prop}
-    (frame : ScalarFrame m.store vars env) (calls : SafeCalls prog fuel)
+    (frame : ScalarFrame prog m.store vars env) (calls : SafeCalls prog fuel)
     (condition : ScalarTyped prog vars c .bool) :
     Executes (evalExpr prog fuel env c) m
       (fun v store => (∃ b, v = .bool b) ∧ Overwrites env m.store store) ret :=
-  (frame.eval calls condition).value.mono (fun _ _ ⟨typed, grown⟩ => ⟨typed.bool, grown⟩)
+  (frame.eval calls condition (.inr (.inl rfl))).value.mono (fun _ _ ⟨typed, grown⟩ => ⟨typed.bool, grown⟩)
     (fun _ _ h => h.elim)
 
 /-- Running a branch's block from the store a condition leaves keeps the
 frame it started with, and the cells it was confined to. -/
 theorem RunsScope.after {prog res before after live body} (run : RunsScope prog res before after live body)
-    {fuel env} {m s : Machine} (calls : SafeCalls prog fuel) (frame : ScalarFrame m.store before env)
+    {fuel env} {m s : Machine} (calls : SafeCalls prog fuel) (frame : ScalarFrame prog m.store before env)
     (grown : Overwrites env m.store s.store) :
     Executes (execBlock prog fuel false env body) s
-      (fun _ store => live = true ∧ ScalarFrame store after env ∧ Confined env env m.store store)
-      (ReturnPost res env m.store) :=
+      (fun _ store => live = true ∧ ScalarFrame prog store after env ∧ Confined env env m.store store)
+      (ReturnPost prog res env m.store) :=
   (run fuel env s calls (frame.overwrite grown)).mono
     (fun _ _ done => ⟨done.1, done.2.1, (Confined.ofOverwrites grown).trans done.2.2⟩)
     (fun _ _ ret => ⟨ret.1, (Confined.ofOverwrites grown).trans ret.2.1, ret.2.2⟩)
@@ -95,10 +97,10 @@ theorem RunsStmt.branch {prog res before after c yes no liveYes liveNo}
 backedge reestablishes the head frame used for the next condition. -/
 theorem execScalarWhile {prog res head c body live} (condition : ScalarTyped prog head c .bool)
     (bodyRuns : RunsScope prog res head head live body) (fuel : Nat) (env : Env)
-    (m : Machine) (calls : SafeCalls prog fuel) (frame : ScalarFrame m.store head env) :
+    (m : Machine) (calls : SafeCalls prog fuel) (frame : ScalarFrame prog m.store head env) :
     Executes (execWhile prog fuel false env c body) m (fun env' store =>
-      env' = env ∧ ScalarFrame store head env' ∧ Confined env env m.store store)
-      (ReturnPost res env m.store) := by
+      env' = env ∧ ScalarFrame prog store head env' ∧ Confined env env m.store store)
+      (ReturnPost prog res env m.store) := by
   induction fuel generalizing m with
   | zero => exact Executes.out m _
   | succ n ih =>

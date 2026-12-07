@@ -1,0 +1,33 @@
+import VersoManual
+import MojoGrimoire.Soundness.StructValue
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Whole values of structs" =>
+
+:::moduleDocs (fingerprint := "4293319721404232387")
+:::
+
+A whole value of a type is an `Int` or a `Bool` of that type, or a struct of the program with each of its declared fields, in the declared order, holding a whole value of the field's type. A whole value holds something and can be read all the way down. A path of fields of a struct type leads from a whole value to a whole value of the type it reaches.
+
+:::readable MojoGrimoire.Soundness.NoDeinit MojoGrimoire.Soundness.noDeinit_of (fingerprint := "15978694941599322279")
+*Definition: a program with no destructor.* No struct of the program has a `__deinit__`. So it is when no struct declares a destructor.
+:::
+
+:::readable MojoGrimoire.Soundness.WholeValue MojoGrimoire.Soundness.WholeFields (fingerprint := "6776245730901879298")
+*Definition: whole values.* A whole value of a type is a scalar of a scalar type, or a struct of the program whose fields have the declared names, in the declared order, each holding a whole value of its declared type.
+:::
+
+:::readable MojoGrimoire.Soundness.WholeValue.notEmpty MojoGrimoire.Soundness.WholeFields.notEmpty MojoGrimoire.Soundness.WholeValue.initialized MojoGrimoire.Soundness.WholeFields.initialized (fingerprint := "17464504624306458184")
+A whole value holds something, so a conditional cleanup does not skip it, and every part of it can be read.
+:::
+
+:::readable MojoGrimoire.Soundness.ScalarValue.isScalar MojoGrimoire.Soundness.WholeValue.toScalar MojoGrimoire.Soundness.findStruct_mem (fingerprint := "15964707541878112598")
+A scalar has the type `Int` or `Bool`, and a whole value of such a type is a scalar. A struct found by name is one of the program's structs and has that name.
+:::
+
+:::readable MojoGrimoire.Soundness.WholeFields.lookup MojoGrimoire.Soundness.FieldPath MojoGrimoire.Soundness.WholeValue.get (fingerprint := "16417965798608870072")
+A declared field of whole fields holds a whole value of its declared type. A path of fields leads from a type to the type of its last field, each field declared by the struct of the type before it. Following such a path from a whole value reaches a whole value of the type it leads to.
+:::

@@ -1,0 +1,272 @@
+import MojoGrimoire.Soundness.ScalarArgCheck
+
+/-!
+Validating one argument of a call to a function with scalar and struct
+parameters, or of a construction, by its form, in a program of the
+fragment. A variable is passed by value to a `read` or `var` scalar
+parameter, and as itself to a `mut` one. A field read of a struct
+parameter is typed by the struct declarations, and rejected when passed
+`mut`: a `read` parameter cannot change. Any other argument, a literal, a
+call, a construction or an operator, is passed by value, or located
+nowhere when its parameter takes it by reference; passed `mut`, it is
+rejected.
+-/
+
+namespace MojoGrimoire.Soundness
+open MojoGrimoire.Core MojoGrimoire.Check
+
+namespace ScalarCheck
+
+/-- An argument of the fragment that is neither a place nor a literal list
+is checked as an operand passed to its parameter, as the check of any
+expression is. -/
+theorem checkArg_expr {prog : Program} {P : List (Name × Ty)} {b : Expr} (h : opArg prog P b = true)
+    (notPlace : ∀ p, b ≠ .place p) (fit : Fit) (callee : Name) (prm : Param) (load : ArgLoad) :
+    ∃ transfer, checkArg prog fit callee prm load b =
+      passExprArg prog fit callee prm b (checkExprAs prog · b) transfer := by
+  have notList : ∀ t es, b ≠ .list t es := fun t es eq => by subst eq; simp [opArg, opExpr] at h
+  have notTransfer : ∀ p, b ≠ .transfer p := fun p eq => by subst eq; simp [opArg, opExpr] at h
+  refine ⟨pure (), ?_⟩
+  rw [Check.checkArg_operand prog fit callee prm load notPlace notList notTransfer]
+  simp only [scalarExprModes h]
+
+/-- An argument of the fragment that is no place cannot be passed to a
+`mut` parameter: the check rejects it. -/
+theorem notPlaceMut {prog : Program} {P : List (Name × Ty)} {s : Check.State} {b : Expr} {prm : Param}
+    (fragment : OpFunctions prog) (h : opArg prog P b = true) (isMut : prm.conv = .mutable) (notPlace : ∀ p, b ≠ .place p) (fit : Fit) (callee : Name)
+    (load : ArgLoad) :
+    CheckReads (checkArg prog fit callee prm load b) s (fun _ => False) := by
+  have byRef : passedByValue prog prm = false := Check.passedByValue_mutable prog isMut
+  have located : CheckReads (locOf prog b) s (fun r => r = none ∨ r = some ([], false)) := by
+    rw [Check.locOf_eq]
+    exact ScalarCheck.scalarLocOfGet fragment h notPlace _
+  obtain ⟨transfer, eq⟩ := checkArg_expr h notPlace fit callee prm load
+  rw [eq]
+  rcases opArg_cases h with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨p, _, _, rfl, _⟩ | ⟨_, _, rfl, _⟩ |
+    ⟨_, _, rfl, _⟩ | ⟨_, _, _, rfl, _⟩
+  case inr.inr.inl => exact absurd rfl (notPlace p)
+  all_goals
+    rw [Check.passExprArg_eq]
+    simp only [isMut, byRef, Bool.false_and, Bool.false_eq_true, ite_false, beq_self_eq_true]
+    apply CheckReads.bind located
+    rintro _ (rfl | rfl)
+    · exact CheckReads.afterAny fun _ _ => CheckReads.fail _
+    · exact CheckReads.afterAny fun _ _ => CheckReads.afterAny fun _ _ => by
+        simp only [Bool.not_false, Bool.and_true, ite_true]
+        exact CheckReads.bind (CheckReads.fail (post := fun _ => False) _) fun _ f => f.elim
+
+/-- An argument of the fragment that is no place, passed to a parameter
+that does not take it `mut`, is typed at the parameter's type and read
+from no place: it is passed by value, or located nowhere. -/
+theorem nonPlaceArgument {prog : Program} {P : List (Name × Ty)} {s : Check.State} {b : Expr} {prm : Param}
+    (fragment : OpFunctions prog) (h : opArg prog P b = true) (notPlace : ∀ p, b ≠ .place p)
+    (conv : prm.conv = .read ∨ prm.conv = .owned) (fit : Fit) (callee : Name) (load : ArgLoad)
+    (value : ∀ ref, CheckReads (checkExprAs prog ref b) s (ScalarTypedAs prog (Strict s) s.vars b)) :
+    CheckReads (checkArg prog fit callee prm load b) s
+      (fun l => ScalarTypedAs prog (Strict s) s.vars b prm.ty ∧ l.1 = scalarPlaces b) := by
+  have noPlaces : scalarPlaces b = [] := by cases b <;> first | rfl | exact absurd rfl (notPlace _)
+  have located : CheckReads (locOf prog b) s (fun r => r = none ∨ r = some ([], false)) := by
+    rw [Check.locOf_eq]
+    exact ScalarCheck.scalarLocOfGet fragment h notPlace _
+  have notMutB : (prm.conv == .mutable) = false := by rcases conv with c | c <;> simp [c]
+  have notOut : (prm.conv == .out || prm.conv == .deinit) = false := by rcases conv with c | c <;> simp [c]
+  have none : CheckReads (do
+      resultCopyLast b fit prm.ty (checkExprAs prog · b) (returnsRef prog b)
+      let k ← mark
+      pure (← lateLocs prog b, k)) s
+      (fun l => ScalarTypedAs prog (Strict s) s.vars b prm.ty ∧ l.1 = scalarPlaces b) := by
+    apply CheckReads.bind (resultCopyRetry fit prm.ty (checkExprAs prog · b) _ (value false))
+    intro _ typed
+    apply CheckReads.bind (markReads s)
+    intro k _
+    rw [scalarLateLocs fragment h, pure_bind]
+    exact CheckReads.pure _ ⟨typed, rfl⟩
+  have some : CheckReads (do
+      let t ← checkExprAs prog true b
+      expectArg fit prm.ty t
+      let k ← mark
+      pure (([] : List Place), k)) s
+      (fun l => ScalarTypedAs prog (Strict s) s.vars b prm.ty ∧ l.1 = scalarPlaces b) := by
+    apply CheckReads.bind (value true)
+    intro t typed
+    apply CheckReads.bind (expectSame fit prm.ty t)
+    rintro _ rfl
+    apply CheckReads.bind (markReads s)
+    intro k _
+    exact CheckReads.pure _ ⟨typed, noPlaces.symm⟩
+  obtain ⟨transfer, eq⟩ := checkArg_expr h notPlace fit callee prm load
+  rw [eq]
+  rcases opArg_cases h with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨p, _, _, rfl, _⟩ | ⟨_, _, rfl, _⟩ |
+    ⟨_, _, rfl, _⟩ | ⟨_, _, _, rfl, _⟩
+  case inr.inr.inl => exact absurd rfl (notPlace p)
+  all_goals
+    rw [Check.passExprArg_eq]
+    by_cases byValue : passedByValue prog prm = true
+    · simp only [notOut, notMutB, byValue, Bool.false_and, Bool.false_eq_true, ite_false, ite_true,
+        pure_bind]
+      exact none
+    · simp only [notOut, notMutB, byValue, Bool.false_and, Bool.false_eq_true, ite_false]
+      apply CheckReads.bind located
+      rintro _ (rfl | rfl)
+      · exact none
+      · simpa only [Bool.false_and, Bool.false_eq_true, ite_false] using some
+
+/-- A field read of a struct parameter passed to a parameter is typed at
+the parameter's type, and read from its place; it cannot be passed to a
+`mut` parameter. -/
+theorem fieldArgument {prog : Program} {L : List Name} {P : List (Name × Ty)} {s : Check.State} {p : Place}
+    {prm : Param} (locals : LocalVars L P s.vars) (h : fieldRead prog P p = true)
+    (conv : prm.conv = .read ∨ prm.conv = .owned ∨ prm.conv = .mutable) (fit : Fit) (callee : Name)
+    (load : ArgLoad) :
+    CheckReads (checkArg prog fit callee prm load (.place p)) s
+      (fun l => ScalarTypedAs prog (Strict s) s.vars (.place p) prm.ty ∧ l.1 = [p] ∧
+        prm.conv ≠ .mutable) := by
+  obtain ⟨x, -, -, steps, -, path, -⟩ := fieldRead_parts h
+  rw [Check.checkArg_place, Check.rejectIntElemArg_eq]
+  simp only [rejectIntElem_fields prog path, ite_self, pure_bind]
+  apply CheckReads.bind (checkIndicesFields prog s path)
+  intro _ _
+  rcases conv with c | c | c
+  · simp only [c, Check.passPlace_read, bind_assoc]
+    apply CheckReads.bind (fieldTyped (Strict s) locals h true)
+    intro t typed
+    apply CheckReads.bind (expectSame fit prm.ty t)
+    rintro _ rfl
+    apply CheckReads.bind (markReads s)
+    intro k _
+    exact CheckReads.pure _ ⟨typed, rfl, fun m => by cases m⟩
+  · simp only [c, Check.passPlace_owned, bind_assoc]
+    apply CheckReads.bind (fieldTyped (Strict s) locals h false)
+    intro t typed
+    apply CheckReads.bind (expectSame fit prm.ty t)
+    rintro _ rfl
+    apply CheckReads.bind (markReads s)
+    intro k _
+    exact CheckReads.pure _ ⟨typed, rfl, fun m => by cases m⟩
+  · simp only [c, Check.passPlace_mutable, bind_assoc]
+    apply CheckReads.bind (fieldTyped (Strict s) locals h true)
+    intro t _
+    apply CheckReads.bind (expectSame fit prm.ty t)
+    intro _ _
+    exact CheckReads.bind (fieldNotMutable locals h fit) fun _ f => f.elim
+
+/-- Checking an argument of the fragment passed to a scalar or a struct
+parameter reads the state, types the argument at the parameter's type,
+and gives the places it is read from once every argument is evaluated.
+The argument of a `mut` parameter is a variable. -/
+theorem scalarArgument {prog : Program} {L : List Name} {P : List (Name × Ty)} {s : Check.State} {b : Expr}
+    {prm : Param} (fragment : OpFunctions prog) (locals : LocalVars L P s.vars) (h : opArg prog P b = true)
+    (param : ArgParam prog prm) (fit : Fit) (callee : Name) (load : ArgLoad)
+    (value : ∀ ref, CheckReads (checkExprAs prog ref b) s (ScalarTypedAs prog (Strict s) s.vars b)) :
+    CheckReads (checkArg prog fit callee prm load b) s
+      (fun l => ScalarTypedAs prog (Strict s) s.vars b prm.ty ∧ l.1 = scalarPlaces b ∧
+        (prm.conv = .mutable → ∃ x, b = .place (.var x))) := by
+  have conv := param.1
+  by_cases isPlace : ∃ p, b = .place p
+  · obtain ⟨p, rfl⟩ := isPlace
+    cases p with
+    | var x =>
+      rw [Check.checkArg_place]
+      simp only [indicesOf_var, pure_bind]
+      rcases conv with c | c | c
+      · simp only [c, Check.passPlace_read]
+        rw [show rejectIntElemArg prog Conv.read (.var x) (pure ()) = pure () by
+          rw [Check.rejectIntElemArg_eq]; rfl, pure_bind,
+          bind_assoc]
+        have read := value true
+        rw [scalarCheckVariableRead] at read
+        apply CheckReads.bind read
+        intro t typed
+        apply CheckReads.bind (expectSame fit prm.ty t)
+        rintro _ rfl
+        apply CheckReads.bind (markReads s)
+        intro k _
+        exact CheckReads.pure _ ⟨typed, rfl, fun h' => nomatch h'⟩
+      · simp only [c, Check.passPlace_owned]
+        rw [show rejectIntElemArg prog Conv.owned (.var x) (pure ()) = pure () by
+          rw [Check.rejectIntElemArg_eq]; rfl, pure_bind,
+          bind_assoc]
+        have read := value false
+        rw [scalarCheckVariableCopy] at read
+        apply CheckReads.bind read
+        intro t typed
+        apply CheckReads.bind (expectSame fit prm.ty t)
+        rintro _ rfl
+        apply CheckReads.bind (markReads s)
+        intro k _
+        exact CheckReads.pure _ ⟨typed, rfl, fun h' => nomatch h'⟩
+      · simp only [c, Check.passPlace_mutable]
+        rw [rejectIntElem_var, pure_bind, bind_assoc]
+        have read := value true
+        rw [scalarCheckVariableRead] at read
+        apply CheckReads.bind read
+        intro t typed
+        rw [bind_assoc]
+        apply CheckReads.bind (expectSame fit prm.ty t)
+        rintro _ rfl
+        apply CheckReads.bind (requireMutableReads _ fit s)
+        intro _ _
+        apply CheckReads.bind (markReads s)
+        intro k _
+        exact CheckReads.pure _ ⟨typed, rfl, fun _ => ⟨x, rfl⟩⟩
+    | field q f =>
+      have field : fieldRead prog P (.field q f) = true := by simpa [opArg, opExpr] using h
+      exact (fieldArgument locals field conv fit callee load).weaken
+        fun _ ⟨typed, hl, notMut⟩ => ⟨typed, hl, fun m => absurd m notMut⟩
+    | index q i => simp [opArg, opExpr, fieldRead] at h
+    | transferred q => simp [opArg, opExpr, fieldRead] at h
+  · have notPlace : ∀ p, b ≠ .place p := fun p e => isPlace ⟨p, e⟩
+    by_cases isMut : prm.conv = .mutable
+    · exact (notPlaceMut fragment h isMut notPlace fit callee load).weaken
+        fun _ f => f.elim
+    · have conv' : prm.conv = .read ∨ prm.conv = .owned := by
+        rcases conv with c | c | c
+        · exact .inl c
+        · exact .inr c
+        · exact absurd c isMut
+      exact (nonPlaceArgument fragment h notPlace conv' fit callee load value).weaken
+        fun _ ⟨typed, hl⟩ => ⟨typed, hl, fun m => absurd m isMut⟩
+
+/-- Checking the arguments of a call against scalar and struct
+parameters, in order, reads the state, finds one argument for each
+parameter, types each at its parameter's type, and gives the places each
+is read from. -/
+theorem scalarArguments {prog : Program} {L : List Name} {P : List (Name × Ty)} {s : Check.State}
+    (fragment : OpFunctions prog) (locals : LocalVars L P s.vars)
+    (fit : Fit) (callee : Name) (load : ArgLoad) (n m : Nat) :
+    ∀ (params : List Param) (args : List Expr),
+      (∀ prm ∈ params, ArgParam prog prm) →
+      (∀ a ∈ args, opArg prog P a = true) →
+      (∀ a ∈ args, ∀ ref, CheckReads (checkExprAs prog ref a) s (ScalarTypedAs prog (Strict s) s.vars a)) →
+      CheckReads (checkArgs prog fit callee load params args n m) s (fun ls =>
+        args.length = params.length ∧
+        (∀ a prm, (a, prm) ∈ args.zip params → ScalarTypedAs prog (Strict s) s.vars a prm.ty) ∧
+        ls.map Prod.fst = args.map scalarPlaces ∧
+        (∀ a prm, (a, prm) ∈ args.zip params → prm.conv = .mutable → ∃ x, a = .place (.var x)))
+  | [], [], _, _, _ => by
+    rw [checkArgs]
+    exact CheckReads.pure _ ⟨rfl, by simp, rfl, by simp⟩
+  | [], _ :: _, _, _, _ | _ :: _, [], _, _, _ => by
+    rw [checkArgs] <;> first | exact CheckReads.fail _ | (intros; simp_all)
+  | prm :: prms, a :: rest, params, fields, value => by
+    rw [checkArgs]
+    apply CheckReads.bind (scalarArgument fragment locals (fields a (.head _)) (params prm (.head _)) fit
+      callee load (value a (.head _)))
+    rintro l ⟨typed, hl, place⟩
+    apply CheckReads.bind (scalarArguments fragment locals fit callee load n m prms rest
+      (fun q mem => params q (.tail _ mem)) (fun b mem => fields b (.tail _ mem))
+      (fun b mem => value b (.tail _ mem)))
+    rintro ls ⟨length, typedRest, hls, placesRest⟩
+    refine CheckReads.pure _ ⟨by simp [length], fun b q mem => ?_, by simp [hl, hls], fun b q mem => ?_⟩
+    · simp only [List.zip_cons_cons, List.mem_cons, Prod.mk.injEq] at mem
+      rcases mem with ⟨rfl, rfl⟩ | mem
+      · exact typed
+      · exact typedRest b q mem
+    · simp only [List.zip_cons_cons, List.mem_cons, Prod.mk.injEq] at mem
+      rcases mem with ⟨rfl, rfl⟩ | mem
+      · exact place
+      · exact placesRest b q mem
+
+end ScalarCheck
+
+end MojoGrimoire.Soundness

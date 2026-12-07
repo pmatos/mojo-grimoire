@@ -12,6 +12,8 @@ hold scalars of the same types, so the caller's frame holds after it.
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
+variable {prog : Program}
+
 /-- A call statement keeps the variables and overwrites only scalars in
 cells of the caller's variables, with scalars of the same types, when the
 call, discarded, at every fuel below the statement's, gives nothing and
@@ -41,7 +43,7 @@ theorem execCall {prog : Program} {f refs env m fuel} {args : List Expr}
 
 /-- A call statement keeps the caller's variables, and the types of their cells. -/
 theorem RunsStmt.call {prog : Program} {res : Ty} {vars : List VarState} {f : Name} {args : List Expr}
-    {t : Ty} (typed : ScalarTyped prog vars (.call f args) t) :
+    {t : Ty} (typed : ScalarTyped prog vars (.call f args) t) (free : structFree prog f = true) :
     RunsStmt prog res vars vars true (.expr (.call f args)) := by
   apply RunsStmt.ofExec
   intro fuel env m calls frame
@@ -52,17 +54,18 @@ theorem RunsStmt.call {prog : Program} {res : Ty} {vars : List VarState} {f : Na
     | call callee _ _ arity typedArgs places exclusive =>
       have argsRun : ArgsRun prog vars env _ args := ⟨arity, fun a mem => by
           obtain ⟨prm, hp⟩ := exists_zip_of_mem_left arity mem
-          exact (typedArgs a prm hp).scalarExpr,
-        typedArgs, fun a prm hp => evalScalarTyped (typedArgs a prm hp), places, exclusive⟩
+          exact (typedArgs a prm hp).shape,
+        typedArgs, fun a prm hp => evalTyped (typedArgs a prm hp), places, exclusive⟩
       exact (evalCall_returns true callee argsRun (calls.mono (Nat.le_of_lt lt)) frame).weaken
         fun _ _ ⟨discarded, _, grown⟩ => ⟨discarded rfl, grown⟩
     | len free builtin _ arg =>
       exact (evalCall_len true k free builtin lenOf_int fun j less => evalListArg_int j arg
-        (evalScalarTyped arg) (calls.mono (by omega)) frame).weaken fun _ _ ⟨discarded, _, grown⟩ => ⟨discarded rfl, grown⟩
+        (evalScalarTyped arg (.inl rfl)) (calls.mono (by omega)) frame).weaken fun _ _ ⟨discarded, _, grown⟩ => ⟨discarded rfl, grown⟩
     | lenList free builtin _ found list init =>
       obtain ⟨_, es, -, -, read⟩ := lenArg_list (prog := prog) frame found list (init trivial)
       exact (evalCall_len (P := (· = .list es)) true k free builtin (lenOf_list es)
         fun j _ => Gives.exec ⟨_, rfl, read j⟩).weaken fun _ _ ⟨discarded, _, grown⟩ => ⟨discarded rfl, grown⟩
+    | construct _ cons => simp [constructs_free free] at cons
   apply (execCall (refs := false) discarded).weaken
   rintro _ store ⟨same, grown⟩
   rw [same]
