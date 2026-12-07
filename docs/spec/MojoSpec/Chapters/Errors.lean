@@ -73,8 +73,7 @@ compared with a `Bool`, as `typeMismatch`, and an empty literal inside a
 literal compared with an array takes its type from the other operand. The
 specification types the empty literal on its own, and reports
 `invalidType` ([#299](https://github.com/pmatos/mojo-grimoire/issues/299),
-[#300](https://github.com/pmatos/mojo-grimoire/issues/300),
-[#285](https://github.com/pmatos/mojo-grimoire/issues/285)). `var u = []`
+[#300](https://github.com/pmatos/mojo-grimoire/issues/300)). `var u = []`
 is "cannot emit an empty list without a contextual type" in the compiler,
 and `invalidType` in the specification
 ([#128](https://github.com/pmatos/mojo-grimoire/issues/128)); `print([1, True])` is "could not infer type of parameter pack", and `typeMismatch`
