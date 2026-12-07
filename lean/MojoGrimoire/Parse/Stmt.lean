@@ -66,16 +66,19 @@ def simpleStmt (fuel : Nat) : P Stmt :=
       expectSym "="
       pure (.refDecl x (← expr n))
     else
-      match ← chain n with
-      | .expr e => do pure (exprStmt (← exprTail n e))
-      | .place lhs => do
-        if ← acceptSym "=" then
-          let e ← expr n
-          pure (if lhs == .var "_" then .discard e else .assign lhs e)
-        else match ← acceptOp augOps with
-          | some op => pure (.expr (.call (augCallee op) [.place lhs, ← expr n]))
-          | none => pure (exprStmt (← exprTail n (.place lhs)))
-
+      match (← peek), (← peek2) with
+      | some (.sym "-"), _ | some (.ident "not"), _ =>
+        pure (exprStmt (← expr n))
+      | _, _ =>
+        match ← chain n with
+        | .expr e => do pure (exprStmt (← exprTail n e))
+        | .place lhs => do
+          if ← acceptSym "=" then
+            let e ← expr n
+            pure (if lhs == .var "_" then .discard e else .assign lhs e)
+          else match ← acceptOp augOps with
+            | some op => pure (.expr (.call (augCallee op) [.place lhs, ← expr n]))
+            | none => pure (exprStmt (← exprTail n (.place lhs)))
 /-- Reads the rest of an expression whose first postfix chain is `e`. -/
 def exprTail (fuel : Nat) (e : Expr) : P Expr :=
   match fuel with

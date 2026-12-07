@@ -30,21 +30,22 @@ reads but the subset excludes end with exit 3 too
   type. As in the compiler, `read` where a parameter starts, `imm` with no
   name after it, and `owned xs: T` are syntax errors, and `imm`, `read` and
   `owned` are names elsewhere (#68).
-- `p += e`, `-=` and `*=` are `p = p op e`, or, when `p` is a struct, a
-  call of its `__iadd__`, `__isub__` or `__imul__`, as inference decides
-  ([semantics-operators.md](semantics-operators.md), #191); `print(...)`
-  on a line of its own is the print statement, or, as inference decides, a
-  call of a variable named `print`, or of a function or a struct of the
-  program of that name when no such variable is in scope (#244); `_ = e`
-  is the discard statement, which the compiler checks by reference
-  (`checkExprAs` with `asRef`), so that a place and a call that returns a
-  reference are neither copied nor moved, and whose `p^` it checks as a
-  transfer but does not move (#250); docstrings are skipped. Inside a
-  struct's methods, `Self` is the struct, also as the constructor
-  `Self(…)`; not yet as a field's type (#203). Before that, each name in
-  a type that a variable or a
-  parameter in scope hides is marked, and the checker rejects it as
-  `valueAsType`
+- An expression on a line of its own is an expression statement; when it
+  starts with unary `-` or `not`, the full expression is read as that
+  statement. `p += e`, `-=` and `*=` are `p = p op e`, or, when `p` is a
+  struct, a call of its `__iadd__`, `__isub__` or `__imul__`, as inference
+  decides ([semantics-operators.md](semantics-operators.md), #191);
+  `print(...)` on a line of its own is the print statement, or, as
+  inference decides, a call of a variable named `print`, or of a function or
+  a struct of the program of that name when no such variable is in scope
+  (#244); `_ = e` is the discard statement, which the compiler checks by
+  reference (`checkExprAs` with `asRef`), so that a place and a call that
+  returns a reference are neither copied nor moved, and whose `p^` it checks
+  as a transfer but does not move (#250); docstrings are skipped. Inside a
+  struct's methods, `Self` is the struct, also as the constructor `Self(…)`;
+  not yet as a field's type (#203). Before that, each name in a type that a
+  variable or a parameter in scope hides is marked, and the checker rejects
+  it as `valueAsType`
   ([conformance-classes.md](conformance-classes.md#types-that-a-variable-hides),
   #193).
 - A function, a method, an initializer or a destructor declared with
