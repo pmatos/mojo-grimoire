@@ -63,9 +63,9 @@ two equations between checks that share their operand check
 
 These results take statement-level facts as hypotheses: the operands
 accept and keep the shape, the arguments borrow safely, and the rerun of
-an `Int`-element check is excused in the elaborated state. Discharging
-them by induction over expressions and statements remains in #38, with
-the reachable flow analogue, which needs initialization and lifetime
+an `Int`-element check is excused in the elaborated state. They are not
+discharged: the human ruled on 2026-12-07 that the general case is tested, not proved (ADR-2026-12-07-0953). The plan was an induction over expressions and
+statements, with the reachable flow analogue, which needs initialization and lifetime
 facts. The induction follows the two passes of elaboration: the first
 adds hidden cells, related by `TypeCleanup.Erased`, and the second only
 wraps operations in releases, at the positions that `TypeCleanup.Wraps`

@@ -9,4 +9,4 @@ blank cells, the remaining counter is still fresh, and checking the full
 sequence reduces to checking the single rewritten statement there. The result
 covers temporary naming for every constructor, including conditionals and
 loops. Acceptance of that rewritten statement and any later last-use drops
-remain part of the general body proof (#38).
+is not proved: the human ruled on 2026-12-07 that the general case is tested, not proved (ADR-2026-12-07-0953).
