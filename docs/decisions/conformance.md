@@ -234,7 +234,7 @@ compiler and compare its first error with this list
 |---|---|---|
 | `def f(read x: Int)` | 'read' was removed; use 'imm' | `Conventions.lean`: `withF "read x: Int"` |
 | `def f(imm: Int)` | expected argument name | `Conventions.lean`: `withF "imm: Int"` |
-| `def f(_: Int)` | expected argument name | `Conventions.lean`: `withF "_: Int"` and each convention |
+| `def f(_: Int)` | expected argument name | `Conventions.lean`: `withF "_: Int"`, `withF "imm _: Int"`, `withF "mut _: Int"`, `withF "var _: Int"`, `withF "ref _: Int"`, `withF "out _: Int"`, `withF "deinit _: Int"` |
 | `def f(owned xs: Int)` | expected ')' in argument list | `Conventions.lean`: `withF "owned xs: Int"` |
 | `var y = x^ * 2` | can't use starred expression here | `XorCaret.lean`: `withX "var y = x^ * 2"` |
 | `var y = x^ == 3` | prefix '==' is only valid in a pattern | `XorCaret.lean`: `withX "var y = x^ == 3"` |
@@ -254,6 +254,7 @@ The four rows for `break` and `continue` were probed against the
 nightly alone, on 2026-11-22 (#268), and the three for `pass` and `True`
 on 2026-11-25 (#278). The four rows for `fn` were probed against the nightly alone on
 2026-12-02 (#434).
+The `_` row was probed against the nightly alone on 2026-12-07 (#406).
 
 `x^ + 1` and `x^ 5`, which #54 also pins as syntax errors, are not on the
 list: the compiler builds them and prints `2` and `6`. They are outside the

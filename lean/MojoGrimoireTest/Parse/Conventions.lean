@@ -2,7 +2,7 @@ import MojoGrimoire.Parse.Infer
 import MojoGrimoire.Interp.Run
 
 /-!
-Tests of the argument conventions as the parser reads them (#68). The
+Tests of the argument conventions as the parser reads them (#68, #406). The
 compiler spells the immutable convention `imm`, rejects `read` with
 "'read' was removed; use 'imm'", and reads `owned` as an ordinary name.
 The suite cannot compare the model's syntax error with the compiler's parse

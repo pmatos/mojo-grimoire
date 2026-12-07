@@ -90,8 +90,9 @@ $$`\begin{array}{lcl}
 `imm` is $`\mathsf{read}`, as is a parameter without a convention, and
 `var` is $`\mathsf{owned}`. `read` where a parameter
 starts is a syntax error, "`read` was removed; use `imm`", `imm` must be
-followed by the parameter's name, and `owned` is a name, not a convention:
-`owned xs: T` lacks a type. A parameter must have a type, except `self` in
+followed by the parameter's name, a parameter's name is not `_`, and
+`owned` is a name, not a convention: `owned xs: T` lacks a type. A parameter
+must have a type, except `self` in
 a method, whose type is its struct. A function without a result returns
 $`\mathsf{None}`. `raises` is read and ignored: the subset raises no
 errors. A result `ref [a, b] T` is a reference with the origins of the
