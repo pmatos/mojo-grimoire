@@ -112,17 +112,17 @@ theorem lateGetter_free {prog : Program} {f : Name} (free : structFree prog f = 
 
 /-- In a program of the fragment, a call that runs no code of a struct
 runs one of its functions, with scalar parameters and no origin. -/
-theorem StructFunctions.callee {prog : Program} (fragment : StructFunctions prog) {f : Name}
+theorem OpFunctions.callee {prog : Program} (fragment : OpFunctions prog) {f : Name}
     (free : structFree prog f = true) {fd : FunDecl} (found : findCallee prog f = some fd) :
     ScalarCallee prog f fd := by
   have mem := findCallee_mem free found
-  obtain ⟨params, -, origin, -⟩ := structFun_parts (fragment.2 fd mem)
+  obtain ⟨params, -, origin, -⟩ := opFun_parts (fragment.2 fd mem)
   exact ⟨free, found, mem, params, origin⟩
 
 /-- In a program of the fragment, the signature of a call that runs no
 code of a struct is that of the function it runs, which returns no
 reference. -/
-theorem StructFunctions.signature {prog : Program} (fragment : StructFunctions prog) {f : Name}
+theorem OpFunctions.signature {prog : Program} (fragment : OpFunctions prog) {f : Name}
     (free : structFree prog f = true) {sig : Signature} (ok : callSig prog f = .ok sig) :
     ∃ fd, ScalarCallee prog f fd ∧ sig = funSig fd false := by
   obtain ⟨fd, found, rfl⟩ := callSig_ok free ok
@@ -130,9 +130,9 @@ theorem StructFunctions.signature {prog : Program} (fragment : StructFunctions p
 
 /-- In a program of the fragment, a function's result is `None`, an
 `Int` or a `Bool`. -/
-theorem StructFunctions.result {prog : Program} (fragment : StructFunctions prog) {fd : FunDecl}
+theorem OpFunctions.result {prog : Program} (fragment : OpFunctions prog) {fd : FunDecl}
     (mem : fd ∈ prog.funs) : fd.result = .noneType ∨ fd.result = .int ∨ fd.result = .bool :=
-  (structFun_parts (fragment.2 fd mem)).2.2.2.1
+  (opFun_parts (fragment.2 fd mem)).2.2.2.1
 
 /-- A scalar parameter is passed by value unless it is `mut`. -/
 theorem passedByValue_scalar {prog : Program} {prm : Param} (param : scalarParam prm = true) :

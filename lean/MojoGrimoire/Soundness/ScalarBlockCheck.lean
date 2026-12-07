@@ -92,7 +92,7 @@ theorem CheckedScalarStmt.events {L : List Name} {P : List (Name × Ty)} {prog r
 /-- Successful checking of both branches joins their scalar effects and
 frames. A branch that never finishes takes no part in the join. -/
 theorem checkedBranchStmt {L : List Name} {P : List (Name × Ty)} {prog sig res s s' c yes no} (mode : ScalarMode s)
-    (fragment : StructFunctions prog) (locals : ScalarVars L P s.vars) (cond : fieldExpr prog P c = true)
+    (fragment : OpFunctions prog) (locals : ScalarVars L P s.vars) (cond : opExpr prog P c = true)
     (avoid : avoids prog L c = true)
     (thenStep : ∀ a b : Check.State, ScalarMode a → ScalarVars L P a.vars →
       (checkScope prog sig yes).run a = .ok ((),b) → CheckedScalarScope prog L P res yes a b)
@@ -159,11 +159,11 @@ scalar parameters, no origin and the list variables `L`, runs in its frame
 where the checker validates ownership, at every budget at which every
 function is safe to call with less fuel. In either phase, reachable or
 not, the checker's state keeps the frame's shape. -/
-theorem checkedStmtRun {L : List Name} {P : List (Name × Ty)} (stmt : Stmt) {prog sig s s'} (fragment : StructFunctions prog)
+theorem checkedStmtRun {L : List Name} {P : List (Name × Ty)} (stmt : Stmt) {prog sig s s'} (fragment : OpFunctions prog)
     (origin : sig.origin = none) (params : ∀ prm ∈ sig.params, ArgParam prog prm)
     (result : ValueTy sig.result)
     (mode : ScalarMode s) (locals : ScalarVars L P s.vars)
-    (scalar : structStmt prog L P stmt = true) (source : stmt.IsSource) (ok : (checkStmt prog sig stmt).run s = .ok ((),s')) :
+    (scalar : opStmt prog L P stmt = true) (source : stmt.IsSource) (ok : (checkStmt prog sig stmt).run s = .ok ((),s')) :
     CheckedScalarStmt prog L P sig.result stmt s s' := by
   match stmt with
   | .pass =>
@@ -171,22 +171,22 @@ theorem checkedStmtRun {L : List Name} {P : List (Name × Ty)} (stmt : Stmt) {pr
     exact checkedPassStmt locals ok
   | .decl x t init =>
     simp only [checkStmt] at ok
-    have notP : P.lookup x = none := by simpa using (structStmt_decl scalar).1
-    rcases (structStmt_decl scalar).2 with ⟨named, u, es, rfl, rfl, elem, -, -, avoid, fields⟩ | ⟨out, ty, expr⟩
+    have notP : P.lookup x = none := by simpa using (opStmt_decl scalar).1
+    rcases (opStmt_decl scalar).2 with ⟨named, u, es, rfl, rfl, elem, -, -, avoid, fields⟩ | ⟨out, ty, expr⟩
     · exact checkedListDeclStmt mode fragment locals source.decl_name notP named elem fields avoid ok
     · exact checkedDeclStmt mode fragment locals source.decl_name notP out ty
         (fun e eq => (expr e eq).1) (fun e eq => (expr e eq).2) ok
   | .assign (.var x) e =>
     simp only [checkStmt] at ok
-    simp only [structStmt, Bool.and_eq_true] at scalar
+    simp only [opStmt, Bool.and_eq_true] at scalar
     exact checkedAssignStmt mode fragment locals scalar.1.2 scalar.2 ok
   | .print args =>
     simp only [checkStmt] at ok
-    simp only [structStmt, List.all_eq_true, Bool.and_eq_true] at scalar
+    simp only [opStmt, List.all_eq_true, Bool.and_eq_true] at scalar
     exact checkedPrintStmt mode fragment locals (fun e mem => (scalar e mem).1)
       (fun e mem => (scalar e mem).2) ok
   | .ifElse c yes no =>
-    simp only [structStmt, Bool.and_eq_true] at scalar
+    simp only [opStmt, Bool.and_eq_true] at scalar
     obtain ⟨⟨⟨hc, ac⟩, hy⟩, hn⟩ := scalar
     obtain ⟨scy, sn⟩ := Bool.and_eq_true_iff.mp source
     obtain ⟨_, sy⟩ := Bool.and_eq_true_iff.mp scy
@@ -194,35 +194,35 @@ theorem checkedStmtRun {L : List Name} {P : List (Name × Ty)} (stmt : Stmt) {pr
       (fun a b md vs => checkedScopeRun yes (s := a) (s' := b) fragment origin params result md vs hy sy)
       (fun a b md vs => checkedScopeRun no (s := a) (s' := b) fragment origin params result md vs hn sn) ok
   | .whileLoop c body =>
-    simp only [structStmt, Bool.and_eq_true] at scalar
+    simp only [opStmt, Bool.and_eq_true] at scalar
     obtain ⟨⟨hc, ac⟩, hb⟩ := scalar
     obtain ⟨_, sb⟩ := Bool.and_eq_true_iff.mp source
     exact checkedWhileStmt mode fragment locals hc ac
       (fun a b md vs => checkedScopeRun body (s := a) (s' := b) fragment origin params result md vs hb sb) ok
   | .expr e =>
-    obtain ⟨f, args, rfl, call, avoid⟩ := structStmt_expr scalar
+    obtain ⟨f, args, rfl, call, avoid⟩ := opStmt_expr scalar
     simp only [checkStmt] at ok
     exact checkedCallStmt mode locals fragment call avoid ok
   | .ret value =>
     simp only [checkStmt] at ok
     refine checkedRetStmt mode fragment locals origin params result (fun e h => ?_) (fun e h => ?_) ok
     · subst h
-      simp only [structStmt, Bool.and_eq_true] at scalar
+      simp only [opStmt, Bool.and_eq_true] at scalar
       exact scalar.1
     · subst h
-      simp only [structStmt, Bool.and_eq_true] at scalar
+      simp only [opStmt, Bool.and_eq_true] at scalar
       exact scalar.2
   | .assign (.field ..) _ | .assign (.index ..) _ | .assign (.transferred _) _
-  | .refDecl .. | .discard _ | .drop _ | .dropIfPresent _ => simp [structStmt] at scalar
+  | .refDecl .. | .discard _ | .drop _ | .dropIfPresent _ => simp [opStmt] at scalar
 termination_by (sizeOf stmt, 0)
 
 /-- Each checked statement supplies the frame and checker information for
 the tail, which runs only if the statement may finish. -/
-theorem checkedBlockRun {L : List Name} {P : List (Name × Ty)} (body : List Stmt) {prog sig s s'} (fragment : StructFunctions prog)
+theorem checkedBlockRun {L : List Name} {P : List (Name × Ty)} (body : List Stmt) {prog sig s s'} (fragment : OpFunctions prog)
     (origin : sig.origin = none) (params : ∀ prm ∈ sig.params, ArgParam prog prm)
     (result : ValueTy sig.result)
     (mode : ScalarMode s) (locals : ScalarVars L P s.vars)
-    (scalar : structBlock prog L P body = true) (source : sourceBlock body = true)
+    (scalar : opBlock prog L P body = true) (source : sourceBlock body = true)
     (ok : (checkBlock prog sig body).run s = .ok ((),s')) : CheckedScalarBlock prog L P sig.result body s s' := by
   match body with
   | [] =>
@@ -256,11 +256,11 @@ theorem checkedBlockRun {L : List Name} {P : List (Name × Ty)} (body : List Stm
 termination_by (sizeOf body, 1)
 
 /-- Leaving a nested block restores the enclosing scope while retaining outer assignments. -/
-theorem checkedScopeRun {L : List Name} {P : List (Name × Ty)} (body : List Stmt) {prog sig s s'} (fragment : StructFunctions prog)
+theorem checkedScopeRun {L : List Name} {P : List (Name × Ty)} (body : List Stmt) {prog sig s s'} (fragment : OpFunctions prog)
     (origin : sig.origin = none) (params : ∀ prm ∈ sig.params, ArgParam prog prm)
     (result : ValueTy sig.result)
     (mode : ScalarMode s) (locals : ScalarVars L P s.vars)
-    (scalar : structBlock prog L P body = true) (source : sourceBlock body = true)
+    (scalar : opBlock prog L P body = true) (source : sourceBlock body = true)
     (ok : (checkScope prog sig body).run s = .ok ((),s')) : CheckedScalarScope prog L P sig.result body s s' := by
   have get : (MonadState.get : CheckM State).run s = .ok (s,s) := rfl
   rw [checkScope, bindOk _ get] at ok

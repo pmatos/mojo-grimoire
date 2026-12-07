@@ -20,12 +20,12 @@ namespace ScalarCheck
 /-- An argument of the fragment that is neither a place nor a literal list
 is checked as an operand passed to its parameter, as the check of any
 expression is. -/
-theorem checkArg_expr {prog : Program} {P : List (Name × Ty)} {b : Expr} (h : fieldArg prog P b = true)
+theorem checkArg_expr {prog : Program} {P : List (Name × Ty)} {b : Expr} (h : opArg prog P b = true)
     (notPlace : ∀ p, b ≠ .place p) (fit : Fit) (callee : Name) (prm : Param) (load : ArgLoad) :
     ∃ transfer, checkArg prog fit callee prm load b =
       passExprArg prog fit callee prm b (checkExprAs prog · b) transfer := by
-  have notList : ∀ t es, b ≠ .list t es := fun t es eq => by subst eq; simp [fieldArg, fieldExpr] at h
-  have notTransfer : ∀ p, b ≠ .transfer p := fun p eq => by subst eq; simp [fieldArg, fieldExpr] at h
+  have notList : ∀ t es, b ≠ .list t es := fun t es eq => by subst eq; simp [opArg, opExpr] at h
+  have notTransfer : ∀ p, b ≠ .transfer p := fun p eq => by subst eq; simp [opArg, opExpr] at h
   refine ⟨pure (), ?_⟩
   rw [Check.checkArg_operand prog fit callee prm load notPlace notList notTransfer]
   simp only [scalarExprModes h]
@@ -33,7 +33,7 @@ theorem checkArg_expr {prog : Program} {P : List (Name × Ty)} {b : Expr} (h : f
 /-- An argument of the fragment that is no place cannot be passed to a
 `mut` parameter: the check rejects it. -/
 theorem notPlaceMut {prog : Program} {P : List (Name × Ty)} {s : Check.State} {b : Expr} {prm : Param}
-    (fragment : StructFunctions prog) (h : fieldArg prog P b = true) (byRef : passedByValue prog prm = false)
+    (fragment : OpFunctions prog) (h : opArg prog P b = true) (byRef : passedByValue prog prm = false)
     (isMut : prm.conv = .mutable) (notPlace : ∀ p, b ≠ .place p) (fit : Fit) (callee : Name)
     (load : ArgLoad) :
     CheckReads (checkArg prog fit callee prm load b) s (fun _ => False) := by
@@ -42,7 +42,7 @@ theorem notPlaceMut {prog : Program} {P : List (Name × Ty)} {s : Check.State} {
     exact ScalarCheck.scalarLocOfGet fragment h notPlace _
   obtain ⟨transfer, eq⟩ := checkArg_expr h notPlace fit callee prm load
   rw [eq]
-  rcases fieldArg_cases h with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨p, _, _, rfl, _⟩ | ⟨_, _, rfl, _⟩ |
+  rcases opArg_cases h with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨p, _, _, rfl, _⟩ | ⟨_, _, rfl, _⟩ |
     ⟨_, _, rfl, _⟩ | ⟨_, _, _, rfl, _⟩
   case inr.inr.inl => exact absurd rfl (notPlace p)
   all_goals
@@ -59,7 +59,7 @@ theorem notPlaceMut {prog : Program} {P : List (Name × Ty)} {s : Check.State} {
 that does not take it `mut`, is typed at the parameter's type and read
 from no place: it is passed by value, or located nowhere. -/
 theorem nonPlaceArgument {prog : Program} {P : List (Name × Ty)} {s : Check.State} {b : Expr} {prm : Param}
-    (fragment : StructFunctions prog) (h : fieldArg prog P b = true) (notPlace : ∀ p, b ≠ .place p)
+    (fragment : OpFunctions prog) (h : opArg prog P b = true) (notPlace : ∀ p, b ≠ .place p)
     (conv : prm.conv = .read ∨ prm.conv = .owned) (fit : Fit) (callee : Name) (load : ArgLoad)
     (value : ∀ ref, CheckReads (checkExprAs prog ref b) s (ScalarTypedAs prog (Strict s) s.vars b)) :
     CheckReads (checkArg prog fit callee prm load b) s
@@ -96,7 +96,7 @@ theorem nonPlaceArgument {prog : Program} {P : List (Name × Ty)} {s : Check.Sta
     exact CheckReads.pure _ ⟨typed, noPlaces.symm⟩
   obtain ⟨transfer, eq⟩ := checkArg_expr h notPlace fit callee prm load
   rw [eq]
-  rcases fieldArg_cases h with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨p, _, _, rfl, _⟩ | ⟨_, _, rfl, _⟩ |
+  rcases opArg_cases h with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨p, _, _, rfl, _⟩ | ⟨_, _, rfl, _⟩ |
     ⟨_, _, rfl, _⟩ | ⟨_, _, _, rfl, _⟩
   case inr.inr.inl => exact absurd rfl (notPlace p)
   all_goals
@@ -155,7 +155,7 @@ parameter reads the state, types the argument at the parameter's type,
 and gives the places it is read from once every argument is evaluated.
 The argument of a `mut` parameter is a variable. -/
 theorem scalarArgument {prog : Program} {L : List Name} {P : List (Name × Ty)} {s : Check.State} {b : Expr}
-    {prm : Param} (fragment : StructFunctions prog) (locals : LocalVars L P s.vars) (h : fieldArg prog P b = true)
+    {prm : Param} (fragment : OpFunctions prog) (locals : LocalVars L P s.vars) (h : opArg prog P b = true)
     (param : ArgParam prog prm) (fit : Fit) (callee : Name) (load : ArgLoad)
     (value : ∀ ref, CheckReads (checkExprAs prog ref b) s (ScalarTypedAs prog (Strict s) s.vars b)) :
     CheckReads (checkArg prog fit callee prm load b) s
@@ -210,11 +210,11 @@ theorem scalarArgument {prog : Program} {L : List Name} {P : List (Name × Ty)} 
         intro k _
         exact CheckReads.pure _ ⟨typed, rfl, fun _ => ⟨x, rfl⟩⟩
     | field q f =>
-      have field : fieldRead prog P (.field q f) = true := by simpa [fieldArg, fieldExpr] using h
+      have field : fieldRead prog P (.field q f) = true := by simpa [opArg, opExpr] using h
       exact (fieldArgument locals field conv fit callee load).weaken
         fun _ ⟨typed, hl, notMut⟩ => ⟨typed, hl, fun m => absurd m notMut⟩
-    | index q i => simp [fieldArg, fieldExpr, fieldRead] at h
-    | transferred q => simp [fieldArg, fieldExpr, fieldRead] at h
+    | index q i => simp [opArg, opExpr, fieldRead] at h
+    | transferred q => simp [opArg, opExpr, fieldRead] at h
   · have notPlace : ∀ p, b ≠ .place p := fun p e => isPlace ⟨p, e⟩
     by_cases isMut : prm.conv = .mutable
     · exact (notPlaceMut fragment h (passedByValue_mut isMut) isMut notPlace fit callee load).weaken
@@ -232,11 +232,11 @@ parameters, in order, reads the state, finds one argument for each
 parameter, types each at its parameter's type, and gives the places each
 is read from. -/
 theorem scalarArguments {prog : Program} {L : List Name} {P : List (Name × Ty)} {s : Check.State}
-    (fragment : StructFunctions prog) (locals : LocalVars L P s.vars)
+    (fragment : OpFunctions prog) (locals : LocalVars L P s.vars)
     (fit : Fit) (callee : Name) (load : ArgLoad) (n m : Nat) :
     ∀ (params : List Param) (args : List Expr),
       (∀ prm ∈ params, ArgParam prog prm) →
-      (∀ a ∈ args, fieldArg prog P a = true) →
+      (∀ a ∈ args, opArg prog P a = true) →
       (∀ a ∈ args, ∀ ref, CheckReads (checkExprAs prog ref a) s (ScalarTypedAs prog (Strict s) s.vars a)) →
       CheckReads (checkArgs prog fit callee load params args n m) s (fun ls =>
         args.length = params.length ∧

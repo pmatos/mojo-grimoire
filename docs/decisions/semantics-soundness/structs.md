@@ -36,7 +36,7 @@ each call gives instead:
 - A call that runs no code of a struct names no struct
   (`findStruct_free`) and no method of one (`methodStruct_free`), so its
   signature is that of a function of the program (`callSig_ok`,
-  `callSig_error`, `StructFunctions.signature`), and it reads no getter
+  `callSig_error`, `OpFunctions.signature`), and it reads no getter
   late (`lateGetter_free`, `lateCall_free`).
 - The struct test around `and`, `or` and `not` tests no operand whose
   calls run no code of a struct (`boolTest_free`, `testOperand_none`), and
@@ -47,10 +47,10 @@ each call gives instead:
   the fact from the derivation (`lateCall_typed`, `copiedTest_typed`).
 - The checker's lemmas for expressions and statements take the fact from
   the grammar of the code they check: every call in it runs no code of a
-  struct, or is a construction (`fieldExpr`, `fieldArg`, `structStmt`).
+  struct, or is a construction (`opExpr`, `opArg`, `opStmt`).
 - Elaboration leaves the functions as they are, and the fragment leaves
   the structs, so the whole program is its own elaboration. This is
-  proved of a wider fragment, `StructFunctions`, which admits the same
+  proved of a wider fragment, `OpFunctions`, which admits the same
   structs (`elabFun_struct`, `elabProgram_struct`).
 
 `MojoGrimoireTest/Soundness/StructDecls.lean` holds programs with
@@ -83,14 +83,17 @@ The proof behind `soundListFunctions`, `soundScalarFunctions` and
 `soundScalarMain` now covers functions that take `read` parameters of a
 struct type, read their `Int` and `Bool` fields, and pass constructions
 of `@fieldwise_init` structs as arguments. Those three theorems keep their
-statements. The theorem for the wider fragment, `StructFunctions`, comes
-in part 2 with the tests of its programs.
+statements. The shared proof ranges over one internal grammar, which is
+not pinned: `opExpr`, `opArg`, `opStmt` and the fragment `OpFunctions`.
+Part 2 adds the theorem for a pinned fragment of struct functions,
+proved included in that grammar, with the tests of its programs. So the
+internal grammar can widen without changing a pinned statement.
 
 - **Values.** A whole value of a type is an `Int`, a `Bool`, or a struct of
   the program with each declared field, in order, whole (`WholeValue`).
   In a program with no destructor, destroying one changes nothing
-  (`destroyWhole`, `destroyTemp`). Only those two proofs use that the
-  program has no destructor.
+  (`destroyWhole`, `destroyTemp`). Only those two proofs rely on the
+  program having no destructor; the others pass that fact on.
 - **Frames.** A struct parameter is a `read` variable whose cell holds a
   whole value of its type (`StructCell`, `ScalarFrame`). Binding gives it
   the cell of a temporary that the call made (`bindParams_scalar`,
@@ -104,9 +107,10 @@ in part 2 with the tests of its programs.
   past every cell of the caller (`prepareArg_struct`, `evalArgs_typed`).
   The call destroys the temporary once the callee returns
   (`callEnd_temps`), so the caller's cells change only where its variables
-  are passed `mut` (`evalCall_returns`).
+  are passed `mut` (`callFun_mut`), each from a scalar to another of its
+  type.
 - **Validation.** The grammar admits field reads and constructions
-  (`fieldExpr`, `fieldArg`, `structStmt`). Validation types a field read by
+  (`opExpr`, `opArg`, `opStmt`). Validation types a field read by
   the struct declarations and rejects it passed `mut` (`fieldUse`,
   `fieldNotMutable`). It checks a construction against the fieldwise
   initializer, which takes each field `var` (`constructSig`,

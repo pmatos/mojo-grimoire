@@ -103,11 +103,11 @@ theorem rejectIntElem_var (prog : Program) (x : Name) :
 /-- In a program of the fragment, an argument that is no place is located
 nowhere: at most a call that a local hides, which is not passed on
 mutably. -/
-theorem scalarLocOf {prog : Program} {P : List (Name × Ty)} {s : Check.State} (fragment : StructFunctions prog)
-    {e : Expr} (h : fieldArg prog P e = true) (notPlace : ∀ p, e ≠ .place p) (st : Bool)
+theorem scalarLocOf {prog : Program} {P : List (Name × Ty)} {s : Check.State} (fragment : OpFunctions prog)
+    {e : Expr} (h : opArg prog P e = true) (notPlace : ∀ p, e ≠ .place p) (st : Bool)
     (mutableOf : Place → CheckM Bool) :
     CheckReads (locOfAs prog st e mutableOf) s (fun r => r = none ∨ r = some ([], false)) := by
-  rcases fieldArg_cases h with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨p, _, _, rfl, _⟩ | ⟨f, args, rfl, callee, -⟩ |
+  rcases opArg_cases h with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨p, _, _, rfl, _⟩ | ⟨f, args, rfl, callee, -⟩ |
     ⟨_, _, rfl, _⟩ | ⟨_, _, _, rfl, _⟩
   · rw [Check.locOfAs_int]; exact CheckReads.pure _ (.inl rfl)
   · rw [Check.locOfAs_bool]; exact CheckReads.pure _ (.inl rfl)
@@ -123,8 +123,8 @@ theorem scalarLocOf {prog : Program} {P : List (Name × Ty)} {s : Check.State} (
 
 /-- Locating an argument that is no place, from the state, finds at most a
 call that a local hides, which is not passed on mutably. -/
-theorem scalarLocOfGet {prog : Program} {P : List (Name × Ty)} {s : Check.State} (fragment : StructFunctions prog)
-    {e : Expr} (h : fieldArg prog P e = true) (notPlace : ∀ p, e ≠ .place p) (mutableOf : Place → CheckM Bool) :
+theorem scalarLocOfGet {prog : Program} {P : List (Name × Ty)} {s : Check.State} (fragment : OpFunctions prog)
+    {e : Expr} (h : opArg prog P e = true) (notPlace : ∀ p, e ≠ .place p) (mutableOf : Place → CheckM Bool) :
     CheckReads (do locOfAs prog (← get).strictOrigins e mutableOf) s
       (fun r => r = none ∨ r = some ([], false)) :=
   CheckReads.bindGet fun _ => scalarLocOf fragment h notPlace _ _
@@ -149,8 +149,8 @@ theorem PassedShapes.head {prog : Program} {a : Expr} {args : List Expr} {prm : 
   h a prm (by simp)
 
 /-- An argument that is no place adds no location of its own. -/
-theorem nonPlaceLoc {prog : Program} {P : List (Name × Ty)} {s : Check.State} (fragment : StructFunctions prog)
-    {a : Expr} (h : fieldArg prog P a = true) (notPlace : ∀ p, a ≠ .place p) (c : Conv)
+theorem nonPlaceLoc {prog : Program} {P : List (Name × Ty)} {s : Check.State} (fragment : OpFunctions prog)
+    {a : Expr} (h : opArg prog P a = true) (notPlace : ∀ p, a ≠ .place p) (c : Conv)
     (rest : List PassedLoc) :
     CheckReads (do
       let some (o :: os, mutable) ← possibleLocation prog a | pure rest
@@ -164,11 +164,11 @@ theorem nonPlaceLoc {prog : Program} {P : List (Name × Ty)} {s : Check.State} (
 /-- The arguments of a call to a function with scalar and struct
 parameters that are passed as locations, where the parameters take the
 arguments, are the variables passed `mut`. -/
-theorem scalarLocationArgs {prog : Program} {P : List (Name × Ty)} {s : Check.State} (fragment : StructFunctions prog)
+theorem scalarLocationArgs {prog : Program} {P : List (Name × Ty)} {s : Check.State} (fragment : OpFunctions prog)
     (locals : ∀ v ∈ s.vars, ScalarAccess v.access) :
     ∀ (params : List Param) (args : List Expr),
       (∀ prm ∈ params, ArgParam prog prm) →
-      (∀ a ∈ args, fieldArg prog P a = true) →
+      (∀ a ∈ args, opArg prog P a = true) →
       CheckReads (locationArgs prog params args) s (fun locs =>
         PassedShapes prog args params → locs = (mutNames args params).map mutLoc)
   | [], _, _, _ => by
@@ -254,10 +254,10 @@ theorem exclusiveMut (s : Check.State) (xs : List Name) :
 and struct parameters that the call changes, where the parameters take
 the arguments, are the variables passed `mut`: a struct parameter is
 `read`. -/
-theorem scalarChangedArgs {prog : Program} {P : List (Name × Ty)} {s : Check.State} (fragment : StructFunctions prog) :
+theorem scalarChangedArgs {prog : Program} {P : List (Name × Ty)} {s : Check.State} (fragment : OpFunctions prog) :
     ∀ (params : List Param) (args : List Expr),
       (∀ prm ∈ params, ArgParam prog prm) →
-      (∀ a ∈ args, fieldArg prog P a = true) →
+      (∀ a ∈ args, opArg prog P a = true) →
       CheckReads (changedArgs prog params args) s (fun ps =>
         PassedShapes prog args params → ps = (mutNames args params).map Place.var)
   | [], _, _, _ => by rw [Check.changedArgs_nil]; exact CheckReads.pure _ (fun _ => by cases ‹List Expr› <;> rfl)

@@ -20,7 +20,7 @@ open MojoGrimoire.Core MojoGrimoire.Elab
 
 mutual
 /-- Naming temporary origins preserves a scalar expression and the set of temporaries. -/
-theorem tempExpr_scalar (prog : Program) (fragment : StructFunctions prog) (env : TyEnv) (acc : Temps)
+theorem tempExpr_scalar (prog : Program) (fragment : OpFunctions prog) (env : TyEnv) (acc : Temps)
     (e : Expr) (free : callsFree prog e = true) (h : scalarExpr e = true) :
     tempExpr prog env acc e = (e, acc) := by
   match e with
@@ -48,7 +48,7 @@ termination_by structural e
 
 /-- Naming temporaries in scalar arguments, with no temporary origin
 parameter, preserves the arguments in order. -/
-theorem tempArgs_scalar (prog : Program) (fragment : StructFunctions prog) (env : TyEnv) (acc : Temps)
+theorem tempArgs_scalar (prog : Program) (fragment : OpFunctions prog) (env : TyEnv) (acc : Temps)
     (args : List Expr) (free : callsFreeArgs prog args = true) (h : scalarArgs args = true) :
     tempArgs prog env [] acc args = (args, acc) := by
   match args with

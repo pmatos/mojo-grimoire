@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Validating the `mut` arguments of a call" =>
 
-:::moduleDocs (fingerprint := "8636994661476810587")
+:::moduleDocs (fingerprint := "5549032105393933624")
 :::
 
 In a program of the fragment of struct parameters, the argument of a `mut` parameter is a variable, and it is the only place passed as a location: an `Int` or a `Bool` passed `read` or `var` is copied, and a struct parameter takes a construction, which is located nowhere. The exclusivity of the call's arguments compares these variables only, and holds only when they are pairwise distinct. Once its arguments are checked, the call records each of them as changed. No variable is a reference bound with `ref`, so recording a change invalidates nothing.
@@ -24,11 +24,11 @@ Recording a change of a scalar variable appends its shape to the recorded change
 Requiring that a place may change only reads the frame. A variable passed to a `mut` parameter goes through no element of an `Int`.
 :::
 
-:::readable MojoGrimoire.Soundness.ScalarCheck.scalarLocOf MojoGrimoire.Soundness.ScalarCheck.scalarLocOfGet (fingerprint := "14580055101788181803")
+:::readable MojoGrimoire.Soundness.ScalarCheck.scalarLocOf MojoGrimoire.Soundness.ScalarCheck.scalarLocOfGet (fingerprint := "5508912020314478138")
 In a program of the fragment of struct parameters, an argument that is no place, a construction included, is located nowhere, or, for a call that a local hides, nowhere that may be changed through, whatever the state it is located from.
 :::
 
-:::readable MojoGrimoire.Soundness.ScalarCheck.mutLoc MojoGrimoire.Soundness.ScalarCheck.PassedShapes MojoGrimoire.Soundness.ScalarCheck.PassedShapes.tail MojoGrimoire.Soundness.ScalarCheck.PassedShapes.head MojoGrimoire.Soundness.ScalarCheck.nonPlaceLoc MojoGrimoire.Soundness.ScalarCheck.scalarLocationArgs (fingerprint := "17344623057729267085")
+:::readable MojoGrimoire.Soundness.ScalarCheck.mutLoc MojoGrimoire.Soundness.ScalarCheck.PassedShapes MojoGrimoire.Soundness.ScalarCheck.PassedShapes.tail MojoGrimoire.Soundness.ScalarCheck.PassedShapes.head MojoGrimoire.Soundness.ScalarCheck.nonPlaceLoc MojoGrimoire.Soundness.ScalarCheck.scalarLocationArgs (fingerprint := "4796943499432713592")
 *Definition: the location of a variable passed `mut`.* It is passed `mut`, as the variable itself, of the variable's own shape. Arguments are where their parameters take them when each `mut` parameter is passed a variable and no struct parameter is passed a place; so are the arguments after the first, and the first itself. An argument that is no place adds no location. When the arguments of a call are where their parameters take them, those passed as locations are exactly the variables passed `mut`, in order.
 :::
 
@@ -36,6 +36,6 @@ In a program of the fragment of struct parameters, an argument that is no place,
 The check of exclusivity, of variables passed `mut` after some already seen, succeeds only when they are pairwise distinct and none of them was seen. So the check of the variables passed `mut` succeeds only when they are pairwise distinct.
 :::
 
-:::readable MojoGrimoire.Soundness.ScalarCheck.scalarChangedArgs (fingerprint := "17422450448887160065")
+:::readable MojoGrimoire.Soundness.ScalarCheck.scalarChangedArgs (fingerprint := "12395465667570812090")
 When the arguments of a call are where their parameters take them, the places that the call changes are the variables passed `mut`, in order.
 :::

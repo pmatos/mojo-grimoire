@@ -48,9 +48,9 @@ theorem CheckedScalarStmt.ofScope {L : List Name} {P : List (Name × Ty)} {prog 
 /-- A source declaration passes its fresh ordinary name and initial value
 into the scalar frame used by the rest of the block. -/
 theorem checkedDeclStmt {L : List Name} {P : List (Name × Ty)} {prog sig res s s' x t init} (mode : ScalarMode s)
-    (fragment : StructFunctions prog) (locals : ScalarVars L P s.vars)
+    (fragment : OpFunctions prog) (locals : ScalarVars L P s.vars)
     (ordinary : isTempName x = false) (notP : P.lookup x = none) (out : x ∉ L) (scalar : t = .int ∨ t = .bool)
-    (expr : ∀ e, init = some e → fieldExpr prog P e = true) (avoid : ∀ e, init = some e → avoids prog L e = true)
+    (expr : ∀ e, init = some e → opExpr prog P e = true) (avoid : ∀ e, init = some e → avoids prog L e = true)
     (check : (checkSimple prog sig (.decl x t init)).run s = .ok ((),s')) :
     CheckedScalarStmt prog L P res (.decl x t init) s s' := by
   obtain ⟨fresh, typed, state⟩ :=
@@ -67,9 +67,9 @@ theorem checkedDeclStmt {L : List Name} {P : List (Name × Ty)} {prog sig res s 
 /-- A source declaration of a list variable passes its fresh ordinary
 name and its list into the frame used by the rest of the block. -/
 theorem checkedListDeclStmt {L : List Name} {P : List (Name × Ty)} {prog sig res s s' x u es} (mode : ScalarMode s)
-    (fragment : StructFunctions prog) (locals : ScalarVars L P s.vars)
+    (fragment : OpFunctions prog) (locals : ScalarVars L P s.vars)
     (ordinary : isTempName x = false) (notP : P.lookup x = none) (named : x ∈ L) (elem : u = .int ∨ u = .bool)
-    (exprs : ∀ e ∈ es, fieldExpr prog P e = true) (avoid : ∀ e ∈ es, avoids prog L e = true)
+    (exprs : ∀ e ∈ es, opExpr prog P e = true) (avoid : ∀ e ∈ es, avoids prog L e = true)
     (check : (checkSimple prog sig (.decl x (.list u) (some (.list (.list u) es)))).run s = .ok ((),s')) :
     CheckedScalarStmt prog L P res (.decl x (.list u) (some (.list (.list u) es))) s s' := by
   obtain ⟨fresh, typed, state⟩ :=
@@ -85,8 +85,8 @@ theorem checkedListDeclStmt {L : List Name} {P : List (Name × Ty)} {prog sig re
 
 /-- Checking an assignment gives an update to exactly its scalar target. -/
 theorem checkedAssignStmt {L : List Name} {P : List (Name × Ty)} {prog sig res s s' x e} (mode : ScalarMode s)
-    (fragment : StructFunctions prog) (locals : ScalarVars L P s.vars)
-    (h : fieldExpr prog P e = true) (avoid : avoids prog L e = true)
+    (fragment : OpFunctions prog) (locals : ScalarVars L P s.vars)
+    (h : opExpr prog P e = true) (avoid : avoids prog L e = true)
     (check : (checkSimple prog sig (.assign (.var x) e)).run s = .ok ((),s')) :
     CheckedScalarStmt prog L P res (.assign (.var x) e) s s' := by
   obtain ⟨run, writes, live, stay, quiet⟩ := checkedScalarAssign mode fragment locals h avoid check
@@ -94,8 +94,8 @@ theorem checkedAssignStmt {L : List Name} {P : List (Name × Ty)} {prog sig res 
 
 /-- Checking a print supplies all argument types and preserves the input frame. -/
 theorem checkedPrintStmt {L : List Name} {P : List (Name × Ty)} {prog sig res s s' args} (mode : ScalarMode s)
-    (fragment : StructFunctions prog) (locals : ScalarVars L P s.vars)
-    (exprs : ∀ e ∈ args, fieldExpr prog P e = true) (avoid : ∀ e ∈ args, avoids prog L e = true)
+    (fragment : OpFunctions prog) (locals : ScalarVars L P s.vars)
+    (exprs : ∀ e ∈ args, opExpr prog P e = true) (avoid : ∀ e ∈ args, avoids prog L e = true)
     (check : (checkSimple prog sig (.print args)).run s = .ok ((),s')) :
     CheckedScalarStmt prog L P res (.print args) s s' := by
   obtain ⟨eq, typed⟩ :=

@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Destruction in scalar expressions" =>
 
-:::moduleDocs (fingerprint := "558384903348749286")
+:::moduleDocs (fingerprint := "7888194653384199259")
 :::
 
 The destruction of values preserves scalar expressions when the function owns no slot to destroy; the statements of such a function are covered in the section on list locals.
@@ -18,7 +18,7 @@ their operands when the function owns no slots to destroy. A call, as a
 statement or inside an expression, has no operand of its own to destroy, and its
 result, `None`, an integer or a Boolean, needs no destruction either.
 
-:::readable MojoGrimoire.Soundness.tempExpr_scalar MojoGrimoire.Soundness.tempArgs_scalar (fingerprint := "17023571644559117754")
+:::readable MojoGrimoire.Soundness.tempExpr_scalar MojoGrimoire.Soundness.tempArgs_scalar (fingerprint := "4135013636058797443")
 In a program of the fragment, the pass that names temporary origins leaves scalar expressions and the arguments of their calls unchanged, when none of their calls runs code of a struct, and returns its original temporary counter.
 :::
 

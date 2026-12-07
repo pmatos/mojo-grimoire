@@ -5,8 +5,8 @@ Theorem `soundScalarFunctions` proves `SoundOnSource ScalarFunctions`
 elaboration, finishes, runs out of fuel or reports an allowed error at
 every fuel: it is never stuck. It follows from a wider fragment, which
 contains the one of [list locals](list-locals.md)
-(`ScalarFunctions.lists`, `ListFunctions.structs`) and whose
-`runStructFunctions` allows every interpreter stack depth as well as
+(`ScalarFunctions.lists`, `ListFunctions.ops`) and whose
+`runOpFunctions` allows every interpreter stack depth as well as
 every amount of fuel. So does `soundScalarMain`
 (`ScalarMain.functions`). The lemmas named here are stated for that
 fragment, whose functions may also take `read` struct parameters
@@ -62,8 +62,8 @@ parameter's type, owned when the parameter is `var`. A safe body:
   each parameter it does not own, `read` or `mut` (`Borrowed`);
 - or runs out of fuel or stack.
 
-`structBodyRuns` proves a body safe at a fuel from `SafeCalls` at that
-fuel, and `structSafeCalls` closes the loop by induction on fuel. A run
+`opBodyRuns` proves a body safe at a fuel from `SafeCalls` at that
+fuel, and `opSafeCalls` closes the loop by induction on fuel. A run
 that never returns ends in `outOfFuel`, which the statement allows. The
 general call lemma `callFun_of_body` covers any function, arguments,
 cleanup and start environment. `runMain_of_body` is its instance for
@@ -73,9 +73,10 @@ fragment.
 ## The frame of a call
 
 A call preserves the caller's state except where its `mut` arguments
-allow. `callFun_mut` states it from the store the arguments leave: the
-store keeps every cell, but the cell of a variable passed `mut` may come
-to hold another scalar of the same type. This is the relation
+allow. `callFun_mut` states it from the store the caller had before its
+arguments: that store keeps every cell, but the cell of a variable passed
+`mut` may come to hold another scalar of the same type. The temporaries
+that the arguments make lie past it, and the call destroys them. This is the relation
 `Overwrites env old new`, with `env` the variables passed `mut`
 (`mutBindings`).
 
@@ -88,7 +89,7 @@ the variables it adds live in new cells. `ScopePost` carries this fact.
   parameter in the cell of the caller's variable passed to it
   (`bindParams_scalar`).
 - Exit cleanup destroys the owned locals and `var` parameters, and skips
-  the `read` and `mut` ones, whose cells keep a scalar
+  the `read` and `mut` ones, whose cells keep a whole value of their type
   (`destroyOwnedScalar` at the end of the body, `destroyOwnedBindings` on
   a `return`).
 - So the body changes, of the caller's cells, only those of the variables
@@ -115,7 +116,8 @@ value of its type as validation's state of it says (`ScalarCell`). The
 variables of an inner scope give way, at its exit, to the outer ones,
 which keep the names they had (`ScopePost.outer`, `ScalarFrame.exit`).
 The cell of a variable the function does not own, a `read` or a `mut`
-parameter, always holds a scalar (`ScalarCell.borrowed`), and a `return`
+parameter, always holds a whole value of its type, a scalar
+(`ScalarCell.borrowed`) or a struct (`StructCell`), and a `return`
 passes that on to its caller (`ReturnPost`).
 
 ## Parameters by convention

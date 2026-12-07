@@ -33,18 +33,18 @@ theorem ScalarTypedAs.valueOrStruct {prog : Program} {strict : Prop} {vars : Lis
   | _ => exact .inl (h.valueTy fun _ _ eq => by cases eq)
 
 /-- An expression of the fragment is no construction. -/
-theorem fieldExpr_notConstruct {prog : Program} {P : List (Name × Ty)} {e : Expr}
-    (h : fieldExpr prog P e = true) : NotConstruct prog e := by
+theorem opExpr_notConstruct {prog : Program} {P : List (Name × Ty)} {e : Expr}
+    (h : opExpr prog P e = true) : NotConstruct prog e := by
   intro S args eq
   subst eq
-  simp only [fieldExpr, Bool.and_eq_true] at h
+  simp only [opExpr, Bool.and_eq_true] at h
   exact constructs_free h.1.2
 
 /-- A call of the fragment's expressions calls a function that runs no
 code of a struct. -/
-theorem fieldExpr_free {prog : Program} {P : List (Name × Ty)} {f : Name} {args : List Expr}
-    (h : fieldExpr prog P (.call f args) = true) : structFree prog f = true := by
-  simp only [fieldExpr, Bool.and_eq_true] at h
+theorem opExpr_free {prog : Program} {P : List (Name × Ty)} {f : Name} {args : List Expr}
+    (h : opExpr prog P (.call f args) = true) : structFree prog f = true := by
+  simp only [opExpr, Bool.and_eq_true] at h
   exact h.1.2
 
 /-- A variable that the struct parameters do not name is a scalar or a
@@ -75,7 +75,7 @@ theorem ScalarCheck.PassedShapes.of_typed {prog : Program} {strict : Prop} {vars
 /-- Checking again the literals among arguments of the fragment reads the
 state: there are none. -/
 theorem scalarRecheckLiterals {P : List (Name × Ty)} (prog : Program) (s : Check.State) :
-    ∀ (args : List Expr) (ks : List Nat), (∀ a ∈ args, fieldArg prog P a = true) →
+    ∀ (args : List Expr) (ks : List Nat), (∀ a ∈ args, opArg prog P a = true) →
       CheckReads (recheckLiterals prog args ks) s (fun _ => True)
   | a :: rest, k :: ks, fields => by
     rw [recheckLiterals]
@@ -111,10 +111,10 @@ found, reads the state. Success finds one argument for each parameter,
 typed at its parameter's type, a distinct variable for each `mut`
 parameter, and gives the signature's result. -/
 theorem sigCallReads {prog : Program} {L : List Name} {P : List (Name × Ty)} {s : Check.State} {f : Name}
-    {args : List Expr} (mode : ScalarMode s) (fragment : StructFunctions prog) (locals : LocalVars L P s.vars)
+    {args : List Expr} (mode : ScalarMode s) (fragment : OpFunctions prog) (locals : LocalVars L P s.vars)
     (callee : structFree prog f = true ∨ constructs prog f = true) (sig : Signature)
     (origin : sig.origin = none) (params : ∀ prm ∈ sig.params, ArgParam prog prm)
-    (fields : fieldArgs prog P args = true) (fit : Fit) (asRef late : Bool)
+    (fields : opArgs prog P args = true) (fit : Fit) (asRef late : Bool)
     (argChecks : ∀ a ∈ args, ∀ ref,
       CheckReads (checkExprAs prog ref a) s (ScalarTypedAs prog (Strict s) s.vars a)) :
     CheckReads (do
@@ -126,8 +126,8 @@ theorem sigCallReads {prog : Program} {L : List Name} {P : List (Name × Ty)} {s
         (∀ a prm, (a, prm) ∈ args.zip sig.params → ScalarTypedAs prog (Strict s) s.vars a prm.ty) ∧
         (∀ a prm, (a, prm) ∈ args.zip sig.params → prm.conv = .mutable → ∃ x, a = .place (.var x)) ∧
         (mutNames args sig.params).Nodup) := by
-  have fieldsAll : ∀ a ∈ args, fieldArg prog P a = true := by
-    rw [fieldArgs_eq_all, List.all_eq_true] at fields
+  have fieldsAll : ∀ a ∈ args, opArg prog P a = true := by
+    rw [opArgs_eq_all, List.all_eq_true] at fields
     exact fields
   have access : ∀ v ∈ s.vars, ScalarAccess v.access := fun v mem => (locals v mem).1
   apply CheckReads.bind (ScalarCheck.scalarLocationArgs fragment access sig.params args params fieldsAll)

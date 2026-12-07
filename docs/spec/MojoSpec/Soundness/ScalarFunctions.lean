@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Soundness for programs of functions with struct parameters" =>
 
-:::moduleDocs (fingerprint := "9104432958558559480")
+:::moduleDocs (fingerprint := "919426266199659788")
 :::
 
 Soundness extends from a single main to programs with any number of functions over `Int` and `Bool`, which take `Int` and `Bool` parameters, passed `read`, `var` or `mut`, and `read` parameters of a struct type, may declare `List[Int]` and `List[Bool]` locals from literals and read them through `len`, may read the `Int` and `Bool` fields of their struct parameters, may call each other, recursively too, with scalar arguments and with constructions of `@fieldwise_init` structs, and may return an `Int` or a `Bool`. The program's structs have no destructor, and making destruction explicit leaves them as they are. Every function and every struct must pass validation. A call passes distinct variables to its `mut` parameters, and changes, of its caller's variables, only those, each to another value of its type; an `Int` or a `Bool` passed `read` or `var` is a copy, and a construction passed to a struct parameter is a temporary, which the call destroys once the function returns. The operands of an arithmetic operator or a comparison, and the arguments of a call, of a construction or of `print`, are evaluated left to right, and read only once every one is evaluated; `and` and `or` read their left operand before the right one runs, and run the right one only when the left one does not decide.
@@ -20,15 +20,15 @@ The parameters of every function of a source program have ordinary names. Valida
 The variables that bind the parameters of a function have the parameters' names. When the parameters are scalar or struct parameters and have distinct names, in a program with no destructor, those variables form a frame with the variables that validation starts the function's body from.
 :::
 
-:::readable MojoGrimoire.Soundness.structBodyRuns (fingerprint := "12962002395703931032")
+:::readable MojoGrimoire.Soundness.opBodyRuns (fingerprint := "13230691836112676095")
 The body of every function of a valid program of the fragment of struct parameters, run from variables that bind its parameters to cells of their own, is safe at some fuel when every function is safe to call with less fuel. It gives back a value of the function's result type, only grows the store, changes no cell of the store it started from but those of its parameters, and leaves a whole value of its type in the cell of each `read` and `mut` parameter: its locals live in new cells, and its final cleanup, or the cleanup of a `return`, destroys only its owned locals and `var` parameters. A body whose end is reachable belongs to a function that returns `None`, since a valid program has no missing return, and reaching the end gives back `None`.
 :::
 
-:::readable MojoGrimoire.Soundness.structSafeCalls (fingerprint := "8283918862209490223")
+:::readable MojoGrimoire.Soundness.opSafeCalls (fingerprint := "11904703179445700343")
 By induction on fuel, every function of such a program is safe to call at every fuel. There is no fuel below zero, and the body of a function run at some fuel calls functions only with less.
 :::
 
-:::readable MojoGrimoire.Soundness.runStructFunctions (fingerprint := "3864142419320644292")
+:::readable MojoGrimoire.Soundness.runOpFunctions (fingerprint := "9066149916552224687")
 Every valid source program of the fragment of struct parameters, with its implicit operations made explicit once, finishes or reports an allowed error at every fuel and available stack depth. The run calls its `main`, which is safe like every other function. A call that never returns, such as a function that calls itself, runs out of fuel or stack. No execution of such a program gets stuck or is rejected.
 :::
 

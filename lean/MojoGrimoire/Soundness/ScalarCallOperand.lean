@@ -94,9 +94,9 @@ is read where it is when it is a place, and otherwise checked once it is
 located.
 Success types the call as `len` of an `Int`. -/
 theorem lenOperand {prog : Program} {P : List (Name × Ty)} {s : Check.State} {e : Expr} {reading : CheckM Ty}
-    (fragment : StructFunctions prog) (lenFree : structFree prog "len" = true)
+    (fragment : OpFunctions prog) (lenFree : structFree prog "len" = true)
     (builtin : findCallee prog "len" = none) (unbound : s.vars.find? (·.name == "len") = none)
-    (h : fieldArg prog P e = true)
+    (h : opArg prog P e = true)
     (check : ∀ ref, CheckReads (checkExprAs prog ref e) s (ScalarTypedAs prog (Strict s) s.vars e))
     (place : ∀ p, e = .place p → reading = checkExprAs prog true e)
     (other : (∀ p, e ≠ .place p) → reading = do checkExprAs prog (← locOf prog e).isSome e) :
@@ -124,9 +124,9 @@ function named `len`, validating the standard library's `len` of a scalar
 argument, or of a list variable, reads the state. Success types the call
 as `len` of an `Int` or of a list variable. -/
 theorem lenAnyOperand {prog : Program} {s : Check.State} {e : Expr} {reading : CheckM Ty}
-    {L : List Name} {P : List (Name × Ty)} (mode : ScalarMode s) (fragment : StructFunctions prog) (locals : LocalVars L P s.vars)
+    {L : List Name} {P : List (Name × Ty)} (mode : ScalarMode s) (fragment : OpFunctions prog) (locals : LocalVars L P s.vars)
     (lenFree : structFree prog "len" = true) (builtin : findCallee prog "len" = none)
-    (unbound : s.vars.find? (·.name == "len") = none) (h : fieldArg prog P e = true)
+    (unbound : s.vars.find? (·.name == "len") = none) (h : opArg prog P e = true)
     (avoid : avoids prog L (.call "len" [e]) = true)
     (check : avoids prog L e = true → ∀ ref,
       CheckReads (checkExprAs prog ref e) s (ScalarTypedAs prog (Strict s) s.vars e))
@@ -156,7 +156,7 @@ theorem lenAnyOperand {prog : Program} {s : Check.State} {e : Expr} {reading : C
       rcases locals v mem with ⟨access, ⟨-, ⟨out, -⟩ | ⟨-, u, list, -⟩⟩ | ⟨named, -⟩⟩
       · exact absurd (name ▸ inL) out
       · exact lenListReads mode lenFree builtin unbound found access list
-      · have notP : P.lookup x = none := by simpa [fieldArg, fieldExpr] using h
+      · have notP : P.lookup x = none := by simpa [opArg, opExpr] using h
         rw [name, notP] at named
         cases named
 
@@ -168,18 +168,18 @@ struct it constructs, which no variable hides, one argument of its
 parameter's or field's type for each, and types the call at the
 function's result type, or at the struct. -/
 theorem checkedCallOperand {prog : Program} {s : Check.State} {f : Name} {args : List Expr}
-    {L : List Name} {P : List (Name × Ty)} (mode : ScalarMode s) (fragment : StructFunctions prog)
-    (locals : LocalVars L P s.vars) (h : fieldArg prog P (.call f args) = true)
+    {L : List Name} {P : List (Name × Ty)} (mode : ScalarMode s) (fragment : OpFunctions prog)
+    (locals : LocalVars L P s.vars) (h : opArg prog P (.call f args) = true)
     (avoid : avoids prog L (.call f args) = true)
     (argChecks : ∀ a ∈ args, avoids prog L a = true → ∀ ref,
       CheckReads (checkExprAs prog ref a) s (ScalarTypedAs prog (Strict s) s.vars a))
     (asRef late : Bool) (target : Option Place) (arg : Bool) :
     CheckReads (checkExprAs prog asRef (.call f args) late target arg) s
       (ScalarTypedAs prog (Strict s) s.vars (.call f args)) := by
-  obtain ⟨callee, fields, unnamed⟩ := fieldArg_call h
+  obtain ⟨callee, fields, unnamed⟩ := opArg_call h
   have notP : P.lookup f = none := by simpa using unnamed
-  have fieldsAll : ∀ a ∈ args, fieldArg prog P a = true := by
-    rw [fieldArgs_eq_all, List.all_eq_true] at fields
+  have fieldsAll : ∀ a ∈ args, opArg prog P a = true := by
+    rw [opArgs_eq_all, List.all_eq_true] at fields
     exact fields
   have argsAvoid : (f = "len" → (findCallee prog "len").isSome) → ∀ a ∈ args, avoids prog L a = true := by
     intro named a mem
@@ -240,7 +240,7 @@ theorem checkedCallOperand {prog : Program} {s : Check.State} {f : Name} {args :
                   | (intro _ h; cases h <;> simp [Check.checkExprAs_place, Check.usePlace_true]; done)
                   | (intro h; exact absurd rfl (h _))
                   | (intros; rfl)
-                  | (have := fieldsAll _ (.head _); simp [fieldArg, fieldExpr] at this))
+                  | (have := fieldsAll _ (.head _); simp [opArg, opExpr] at this))
         · simp only [Check.lenCall_eq]; exact CheckReads.rejectAfter _ _
         · exact CheckReads.rejectAfter _ _
         · exact CheckReads.fail _

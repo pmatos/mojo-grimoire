@@ -7,12 +7,12 @@ open MojoSpecSite
 
 #doc (Manual) "Validating `len` of a list" =>
 
-:::moduleDocs (fingerprint := "13711944588018125614")
+:::moduleDocs (fingerprint := "10246794113762421723")
 :::
 
 Validating the standard library's `len` of a list variable reads the variable by reference, which needs it initialized where ownership is validated, and a list fits `len`: the call is an `Int`, and the validation state is unchanged.
 
-:::readable MojoGrimoire.Soundness.lenCallReads (fingerprint := "10723330432045779018")
+:::readable MojoGrimoire.Soundness.lenCallReads (fingerprint := "1660112870687985583")
 Validating the standard library's `len` of an argument of the fragment, where validating the argument changes nothing but the changes recorded, changes nothing else, gives an `Int`, and succeeds only when the argument's type fits `len`: an `Int` or a list does, and a `Bool`, `None` and a struct do not.
 :::
 

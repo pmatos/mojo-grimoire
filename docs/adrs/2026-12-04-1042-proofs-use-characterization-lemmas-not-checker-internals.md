@@ -9,7 +9,7 @@ Tier: direction; area: lean-model
   `checkExpr` or `placeTy`, only through lemmas that state what the function
   does, one case or one kind of input at a time. These lemmas are stated
   next to the function, in its module or in a sibling module of `Check/`,
-  such as `MojoGrimoire/Check/StmtCases.lean` for `checkSimple`.
+  such as `MojoGrimoire/Check/PlaceCases.lean` for `placeTy`.
 - Only those lemmas unfold the function. A proof elsewhere does not
   `unfold`, `simp`, `rw` or `dsimp` with the function's definition.
 - No Lean source names a matcher that Lean generates, such as
