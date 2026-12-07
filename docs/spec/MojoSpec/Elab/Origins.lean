@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The origins of references: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15281174807576872099")
+:::moduleDocs (fingerprint := "14982684282344680510")
 :::
 
 The slots that each reference of a function body may point into.
@@ -25,7 +25,9 @@ receiver of a method among them; an argument that is such a call points
 into the slots of its own origin arguments. The destruction of values counts
 every use of `r` as a use of those slots, so that the values a reference
 may point into live as long as it is used: Mojo extends their lifetimes to
-the reference's last use.
+the reference's last use. Binding the reference is no use of a bare or
+field place it only locates, though: a binding that nothing uses keeps no
+value alive, while a subscript or `q^` on the way is read.
 
 To find the signature of the method a call names, the destruction of values needs the
 type of the receiver. It follows the types of the variables declared so far, which a
@@ -59,7 +61,7 @@ branches start from the same incoming bindings and can use the same
 name for references into different slots.
 :::
 
-:::readable MojoGrimoire.Elab.liveStmt MojoGrimoire.Elab.liveBlock (fingerprint := "16274103452541779922")
+:::readable MojoGrimoire.Elab.liveStmt MojoGrimoire.Elab.liveBlock (fingerprint := "15946093322046338547")
 *Definition: liveness.* A slot is live at a point when a path from there
 uses it before defining it again. Liveness runs backwards:
 
@@ -67,8 +69,13 @@ uses it before defining it again. Liveness runs backwards:
   whole slot, defines the slot, so it is live before only if the value
   uses it;
 - an assignment to a part of a slot uses the slot;
-- a `ref` binding, an expression, a discard $`\_ = e` or a `print`
-  uses what its expressions use;
+- an expression, a discard $`\_ = e` or a `print` uses what its
+  expressions use;
+- a `ref` binding uses what its expression evaluates, but not a bare or
+  field place it only locates, so a place whose last use came earlier dies
+  there even when an unused reference is bound to it; a place reached
+  through an element of a list or an array is read by the subscript that
+  locates it, and a place reached through `p^.f` reads `p`;
 - before an `if`, the slots its test uses and those live at the start of
   either branch are live;
 - before a `while`, the slots its test uses, those live after it, and those

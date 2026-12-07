@@ -149,6 +149,22 @@ theorem read_readonly (p : Program) (q : Place) : ReadOnly (readPlace p q) := by
       exact (init_readonly w o).bind (fun _ => Preserves.pure _)
   | _ => exact (init_readonly _ _).bind fun _ => Preserves.pure _
 
+/-- Locating a place as a reference target changes nothing: it types the
+place, finds its variable, and rejects an invalidated reference, but reads
+no value and requires nothing initialized. -/
+theorem locate_readonly (p : Program) (q : Place) : ReadOnly (locatePlace p q) := by
+  unfold locatePlace
+  apply (type_readonly p q).bind; intro t
+  apply (readonly_lookup _).bind; intro v
+  cases v.access with
+  | alias os mutable sub tmp =>
+    apply Preserves.get.bind; intro st
+    split
+    · apply (throw_readonly _ _).bind; intro
+      exact Preserves.pure t
+    · exact Preserves.pure t
+  | _ => exact Preserves.pure t
+
 theorem copy_policy (p : Program) (t : Ty) (s lowered mid : State) (policy : lowered.copyChecks = s.copyChecks)
     (ok : (requireImplicitCopy p t).run s = .ok ((),mid)) :
     (requireImplicitCopy p t).run lowered = .ok ((),lowered) := by

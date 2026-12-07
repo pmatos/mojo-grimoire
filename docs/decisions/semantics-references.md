@@ -44,7 +44,14 @@ choices (#18):
   A place through the element of an `Int` has no memory origin either
   (#127).
 - A use of a reference needs every origin initialized, so a value moved
-  away cannot be used through a reference to it. A value cannot be
+  away cannot be used through a reference to it. Binding a reference to a
+  place, or returning one, is no such use: a bare or field place may be
+  moved away or never initialized, and only a later use of the reference
+  is `uninitializedUse`, as the compiler does (#523). The container of a
+  subscript is read while the binding locates its element, so it must be
+  initialized. A place reached through
+  an invalidated reference is still `invalidatedReference` at a binding or
+  a return. A value cannot be
   transferred out through a reference: `t^`, `t.f^`, `t^.f` and
   `t^.m(…)` on a reference `t` are rejected as `transferFromElement`, as
   the compiler does ("expression does not designate a value with an
@@ -192,7 +199,17 @@ choices (#18):
   it is `immutablePlace`. The temporary dies once the call it is passed to
   is done.
 - Elaboration counts each use of a reference as a use of its origins, so
-  their values live until the reference's last use. A call that returns a
+  their values live until the reference's last use. Binding a reference is
+  not a use of the place it binds (#523): a `ref` binding that no later
+  statement uses leaves the place to die at its previous last use, as the
+  compiler does, and a chain of unused bindings, `ref r = v` then `ref s =
+  r`, uses neither. A place reached through an element of a list or an
+  array is read by the subscript that locates it, and a place reached
+  through `p^` reads `p`, so the value the place starts from dies after the
+  binding, and the binding's other expressions use their
+  slots as usual: the arguments of a call that returns a reference, and
+  the indices of a place, keep what they read alive through the binding,
+  and a temporary origin argument dies there. A call that returns a
   reference, passed by reference, keeps its origins alive until the
   operation it is passed to is done: `len(first(xs))` destroys `xs` right
   after `len`, as the compiler does. Read by value, it keeps them alive
