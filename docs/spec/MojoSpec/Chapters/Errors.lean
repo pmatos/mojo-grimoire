@@ -59,24 +59,19 @@ specification reports `unknownVariable`
 # Empty literals and literals of no type
 
 ```
-def f(b: Bool):
-    print(b)
-
 def main():
-    f([])
     var t = True
     print(t == [[]])
 ```
 
-The compiler reports an empty literal passed to a `Bool` parameter, or
-compared with a `Bool`, as `typeMismatch`, while the specification reports
-`invalidType` for those two cases
-([#299](https://github.com/pmatos/mojo-grimoire/issues/299),
-[#300](https://github.com/pmatos/mojo-grimoire/issues/300)). `var u = []`
-is "cannot emit an empty list without a contextual type" in the compiler,
-and `invalidType` in the specification
-([#128](https://github.com/pmatos/mojo-grimoire/issues/128)); `print([1, True])` is "could not infer type of parameter pack", and `typeMismatch`
-in the specification ([#197](https://github.com/pmatos/mojo-grimoire/issues/197)).
+The compiler reports an empty literal compared with a `Bool` as
+`typeMismatch`, while the specification reports `invalidType` for it
+([#300](https://github.com/pmatos/mojo-grimoire/issues/300)). `var u = []` is
+"cannot emit an empty list without a contextual type" in the compiler, and
+`invalidType` in the specification
+([#128](https://github.com/pmatos/mojo-grimoire/issues/128)); `print([1,
+True])` is "could not infer type of parameter pack", and `typeMismatch` in
+the specification ([#197](https://github.com/pmatos/mojo-grimoire/issues/197)).
 
 # Literals that initialize a Bool, or an element of None
 
@@ -158,20 +153,21 @@ struct's getter, as `'S' has '__setitem__' but no '__getitem__' method`,
 # Methods of lists
 
 ```
+struct Token(Movable):
+    var id: Int
+
+    def __init__(out self, id: Int):
+        self.id = id
+
+
 def main():
-    var xs: List[Int]
-    print(xs.pop(True))
-    var ys: List[Int] = [1]
-    var zs = ys.copy(1)
+    var xs = List[Token]()
+    xs.append(Token(1))
+    var ys = xs.copy()
+    print(len(ys))
 ```
 
-The compiler reports a misfit of a list method, `noMatchingMethod` or
-`arityMismatch`, before an uninitialized receiver. The specification
-reports the receiver first, `uninitializedUse`, and `copy(1)` as
-`unknownAttribute`
-([#412](https://github.com/pmatos/mojo-grimoire/issues/412),
-[#197](https://github.com/pmatos/mojo-grimoire/issues/197)). The compiler
-reports `copy()` of a list of elements that cannot be copied as
+The compiler reports `copy()` of a list of elements that cannot be copied as
 `violatedConstraint`, where the specification says `notCopyable`
 ([#428](https://github.com/pmatos/mojo-grimoire/issues/428)), and a field
 named `copy` of a `Copyable` struct as `duplicate`, where the specification
@@ -208,9 +204,6 @@ specification ([#158](https://github.com/pmatos/mojo-grimoire/issues/158)).
 # Returns
 
 ```
-def g() -> Int:
-    return
-
 struct S:
     var n: Int
     def __init__(out self, n: Int):
@@ -218,11 +211,10 @@ struct S:
         return n
 ```
 
-The compiler converts what a `return` gives to the result's type, `None`
-for a bare `return`, and to the struct's own type in `__init__`; both are
-`typeMismatch`. The specification reports `invalidReturn`
-([#446](https://github.com/pmatos/mojo-grimoire/issues/446),
-[#437](https://github.com/pmatos/mojo-grimoire/issues/437)). A returned
+The compiler converts what a `return` gives in an initializer to the
+struct's own type, and reports `typeMismatch`. The specification reports
+`invalidReturn`
+([#437](https://github.com/pmatos/mojo-grimoire/issues/437)). A returned
 reference whose origin argument is a temporary, as in `return pick(1)`,
 is `escapingReference` in the compiler and `notAPlace` in the
 specification ([#366](https://github.com/pmatos/mojo-grimoire/issues/366)).
