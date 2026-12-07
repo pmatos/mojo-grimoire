@@ -97,7 +97,7 @@ when none of those comes first (`checkOrigin`, #225). It is never so when
 one of those structs declares no destructor and has a field of arrays on
 a cycle that the fixed compiler rejects (`rejectedCycle`), which the
 compiler reports as it resolves the struct (`resolveStruct`), nor in a program
-with a struct named as one of the names used while resolving signatures
+that declares a struct named one of the names used while resolving signatures
 (`resolutionPreludeNames`). -/
 def resolvesBefore (prog : Program) (f : Option Name × Name) : Bool :=
   let (funs, structs, methods) := resolvedBefore prog f
