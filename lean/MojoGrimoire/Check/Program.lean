@@ -1,5 +1,4 @@
 import MojoGrimoire.Check.Block
-import MojoGrimoire.Check.Entry
 import MojoGrimoire.Check.Resolve
 
 /-!

@@ -25,7 +25,6 @@ import MojoSpec.Check.Exit
 import MojoSpec.Check.Stmt
 import MojoSpec.Check.Block
 import MojoSpec.Check.Resolve
-import MojoSpec.Check.Entry
 import MojoSpec.Check.Program
 import MojoSpec.Check.Instantiate
 import MojoSpec.Check.Elaboration
@@ -177,8 +176,6 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Block "Blocks" MojoSpec.Check.Block (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Resolve "Resolution before a signature" MojoSpec.Check.Resolve (level := 1)}
-
-{includeReadable "." MojoGrimoire.Check.Entry "Parameters on entry" MojoSpec.Check.Entry (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Program "Programs" MojoSpec.Check.Program (level := 1)}
 

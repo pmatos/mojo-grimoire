@@ -13,11 +13,14 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Blocks: readable blocks" =>
 
-:::moduleDocs (fingerprint := "11320194326347905075")
+:::moduleDocs (fingerprint := "15261633974437721091")
 :::
 
 The checking of blocks: the statements of a block in order, the conditions
-of `if` and loops, and the joins of their branches and iterations.
+of `if` and loops, and the joins of their branches and iterations. A body
+starts from the states its parameters enter in (`paramState`, `bodyStates`),
+including the receiver of a method that declares its `self` `out` outside
+`__init__`, which has type `None`.
 
 :::readable MojoGrimoire.Check.checkCond MojoGrimoire.Check.checkStmt MojoGrimoire.Check.checkScope MojoGrimoire.Check.checkBlock (fingerprint := "8518700597615512863")
 *Rule: blocks.* A statement that holds no block is checked by the rule
@@ -45,4 +48,24 @@ program that holds a constant test that makes code dead
 A block checks its statements in order, and the changes recorded for
 operands start afresh with each statement. What the instantiation phase records in a
 branch or a loop's body is kept after it, in the order of the text.
+:::
+
+:::readable MojoGrimoire.Check.paramState (fingerprint := "17933977108324489146")
+*Definition: parameters on entry.* A `read` parameter is read-only, a
+`ref` parameter held as one, read-only too but subscripted as one that
+may change, a `mut` parameter mutable, a `var` parameter owned, the
+`self` of `__init__` constructing and wholly uninitialized, and the
+`self` of `__deinit__` dying. No parameter starts with a field moved out,
+touched or built from its fields, and each holds its whole value but the
+`self` of `__init__`, which holds nothing.
+:::
+
+:::readable MojoGrimoire.Check.outSelfState MojoGrimoire.Check.bodyStates MojoGrimoire.Check.bodyStates_of_no_out (fingerprint := "1645138064177464002")
+*Definition: an `out` method's receiver.* A method other than
+`__init__` that declares its `self` `out` has, in its body, a `self` of
+type $`\mathsf{None}`: it starts constructing, holds nothing, and is never
+built, since $`\mathsf{None}` has no field and no initializer. A body
+starts from its parameters' states ($`\mathtt{paramState}`), with this
+`self` the exception; where no parameter is `out`, those are the states
+that $`\mathtt{paramState}` gives.
 :::
