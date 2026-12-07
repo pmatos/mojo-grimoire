@@ -17,5 +17,5 @@ A loop whose body only reads, and yields a state fixed by each element and the s
 :::
 
 :::readable MojoGrimoire.Soundness.fillPass MojoGrimoire.Soundness.fillPass_size MojoGrimoire.Soundness.fillPass_get MojoGrimoire.Soundness.loadFirst_read (fingerprint := "17107829607658279213")
-Evaluated operands may be read in passes by rank. The pass of rank `r` writes, at the position of each operand of rank `r`, the value of that operand. A pass keeps the number of positions, and leaves every other position as it was. When reading each operand only reads and gives its value, and every rank is at most 2, reading the operands in passes only reads and gives the value of each operand, at its position.
+Evaluated operands may be read in passes by rank. The pass of rank `r` writes, at the position of each operand of rank `r`, the value of that operand. A pass keeps the number of positions, and leaves every other position as it was. When reading each operand only reads and gives its value, and every rank is at most 3, reading the operands in passes 0 to 3 only reads and gives the value of each operand, at its position.
 :::

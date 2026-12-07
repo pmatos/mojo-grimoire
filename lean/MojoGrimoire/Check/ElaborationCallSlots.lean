@@ -54,7 +54,8 @@ theorem op_args (ctx : Ctx) (xs : List Name) (after held : List Place) :
   induction xs generalizing after held with
   | nil => exact ⟨rfl,rfl⟩
   | cons x xs ih =>
-    simp [places,elabOps,lateValue,isGetter,elabExpr,elabPlace]
+    simp [places,elabOps,lateValue,isGetter,elabExpr,elabPlace,literalReads,
+      MojoGrimoire.Check.union, List.filter_nil, List.nil_append, List.append_nil]
     exact ih after held
 
 theorem distinct_union (a b : List Place) (ha : a.Nodup) (hb : b.Nodup) : (union a b).Nodup := by

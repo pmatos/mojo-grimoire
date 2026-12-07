@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Elaborating operations: readable blocks" =>
 
-:::moduleDocs (fingerprint := "2710839151543503885")
+:::moduleDocs (fingerprint := "3447740122477881011")
 :::
 
 Making destruction explicit in the operations of an expression: the drops that each
@@ -48,7 +48,7 @@ hidden variables of the temporaries made in its operands, which die with
 the temporaries that a call borrows, the last made first.
 :::
 
-:::readable MojoGrimoire.Elab.elabExpr MojoGrimoire.Elab.elabOps MojoGrimoire.Elab.elabLate MojoGrimoire.Elab.elabPlace (fingerprint := "3500787914133319489")
+:::readable MojoGrimoire.Elab.elabExpr MojoGrimoire.Elab.elabOps MojoGrimoire.Elab.elabLate MojoGrimoire.Elab.elabPlace (fingerprint := "2648255243846934131")
 *Definition: elaborating expressions.* Each call, method call, operator,
 list literal, $`\mathsf{List}[u](e)` and `.copy()` is wrapped with what it
 destroys, and its operands are made explicit in turn, each with the slots that the later

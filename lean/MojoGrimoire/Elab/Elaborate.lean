@@ -96,8 +96,13 @@ def elabPrintOps (ctx : Ctx) (args : List Expr) (atLoad : List Place) : List Exp
   | [] => []
   | e :: rest =>
     let late := isGetter ctx.prog e
-    let live := union atLoad (placeUses ctx ((if late then rest else args).filter (isGetter ctx.prog)))
-    let held := placeUses ctx ((args.take (args.length - rest.length - 1)).filter (isGetter ctx.prog))
+    let before := args.take (args.length - rest.length - 1)
+    let earlier := (before.map fun x => literalReads ctx x).flatten
+    let later := (rest.map fun x => literalReads ctx x).flatten
+    let others := union earlier later
+    let live := union (union atLoad (placeUses ctx ((if late then rest else args).filter (isGetter ctx.prog))))
+      others
+    let held := union (union (placeUses ctx (before.filter (isGetter ctx.prog))) earlier) later
     (if late then (elabLate ctx e live (union held (usesList ctx.sl rest))).out
       else (elabExpr ctx false e (union live (usesList ctx.sl rest))).out) ::
       elabPrintOps ctx args atLoad rest

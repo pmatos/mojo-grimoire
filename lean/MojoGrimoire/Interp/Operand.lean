@@ -73,11 +73,20 @@ def Operand.ofResult : Result → Operand
   | .ref r => .loc r
   | .value v => .val v
 
+/-- Whether a literal operand reads a getter among its elements. -/
+def Operand.hasGetter : Operand → Bool
+  | .getter .. => true
+  | .literal os => os.any hasGetter
+  | _ => false
+
 /-- When the operand `o` is read among its operation's: a subscript read
-late, `1`, before any other, `2`, and a place that a transfer moves, `3`,
-after every literal and place is read. -/
+late, and a literal that reads one, `1`, before any other, `2`, and a
+place that a transfer moves, `3`, after every literal and place is read.
+The getters of a literal are called in operand order with the operation's
+own, and its value is built then. -/
 def Operand.rank : Operand → Nat
   | .getter .. => 1
+  | o@(.literal _) => if o.hasGetter then 1 else 2
   | .moved .. => 3
   | _ => 2
 
@@ -138,12 +147,10 @@ built, and a transfer moved, when the arguments are loaded. -/
   | _, .temp x (.list .int [e]) => do pure (.literal (← operand e) (some x))
   | _, a@(.transfer _) => do
     let o ← operand a
-    pure (if prm.conv == .owned then .copy o
-      else if passedByValue prog prm then .load o else .temp o)
+    pure (if passedByValue prog prm then .load o else .temp o)
   | _, a@(.list _ _) => do
     let o ← operand a
-    pure (if prm.conv == .owned then .copy o
-      else if passedByValue prog prm then .load o else .temp o)
+    pure (if passedByValue prog prm then .load o else .temp o)
   | _, a => match lateCall prog a with
     | some _ => do
       let o ← operand a

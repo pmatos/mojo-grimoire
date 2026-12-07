@@ -134,6 +134,12 @@ theorem elabExpr_scalar (ctx : Ctx) (owned : ctx.owned = [])
     contradiction
 termination_by structural e
 
+/-- A scalar expression reads no literal places, since none of its forms
+is a literal. -/
+theorem literalReads_scalar (ctx : Ctx) {e : Expr} (h : scalarExpr e = true) :
+    literalReads ctx e = [] := by
+  cases e <;> first | rfl | contradiction
+
 /-- With no owned slots to destroy, elaborating scalar operands keeps
 them in order. -/
 theorem elabOps_scalar (ctx : Ctx) (owned : ctx.owned = [])
@@ -145,7 +151,8 @@ theorem elabOps_scalar (ctx : Ctx) (owned : ctx.owned = [])
     obtain ⟨he, hr⟩ := Bool.and_eq_true_iff.mp h
     obtain ⟨fe, fr⟩ := Bool.and_eq_true_iff.mp (by simpa only [callsFreeArgs] using free)
     simp only [elabOps, (scalar_not_late e fe he).1, (scalar_not_late e fe he).2,
-      Bool.false_eq_true, ite_false, elabExpr_scalar ctx owned false e _ fe he,
+      Bool.false_eq_true, ite_false, literalReads_scalar ctx he, MojoGrimoire.Check.union, List.filter_nil, List.append_nil,
+      elabExpr_scalar ctx owned false e _ fe he,
       elabOps_scalar ctx owned rest after held fr hr]
 termination_by structural es
 end

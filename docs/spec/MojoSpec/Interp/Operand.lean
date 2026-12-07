@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Operands and arguments: readable blocks" =>
 
-:::moduleDocs (fingerprint := "12294967199701732488")
+:::moduleDocs (fingerprint := "9139193478516879756")
 :::
 
 The arguments and operands of the evaluator: what a call receives, what
@@ -27,7 +27,9 @@ reference, is only located when it is evaluated: as in Mojo, it is read
 once every operand has been evaluated, so a call among the later operands
 may change it first. A literal is located the same way: its elements are
 evaluated in order, but it is built only once every operand of its
-operation is evaluated, so its element places are read then. A transfer
+operation is evaluated, so its element places are read then and stay live
+until then. An element subscript read late is called with the operation's
+getters, in operand order. A transfer
 `p^` is located when it is evaluated and moves the place only when its
 operation reads it, after every literal and place of the operation is
 read. A subscript `p[i]` of a struct that declares `__getitem__` and
@@ -76,7 +78,7 @@ of `e` into that temporary. A named temporary occupies the hidden slot
 that the destruction of values gave it.
 :::
 
-:::readable MojoGrimoire.Interp.lateCall MojoGrimoire.Interp.prepareArg (fingerprint := "7219281235659258940")
+:::readable MojoGrimoire.Interp.lateCall MojoGrimoire.Interp.prepareArg (fingerprint := "2416186579488349419")
 *Definition: the getter of an operand.* An operand that is a subscript
 read late is a call of its getter, wrapped or not with the drops that
 the destruction of values gave it (`lateGetter`): the getter, its arguments and
@@ -93,11 +95,12 @@ temporary slot. A borrowed integer literal receives its copy after the
 remaining arguments have been evaluated.
 :::
 
-:::readable MojoGrimoire.Interp.Operand.rank MojoGrimoire.Interp.Pending.rank MojoGrimoire.Interp.fieldRank MojoGrimoire.Interp.loadFirst (fingerprint := "8803843480564136046")
+:::readable MojoGrimoire.Interp.Operand.hasGetter MojoGrimoire.Interp.Operand.rank MojoGrimoire.Interp.Pending.rank MojoGrimoire.Interp.fieldRank MojoGrimoire.Interp.loadFirst (fingerprint := "7916317008831365549")
 *Definition: reading the operands.* An operation's operands are read in
 four rounds, each in order: the copies into `var` parameters, and into
 struct fields of a `@fieldwise_init` construction, then the subscripts
-read late, whose getters Mojo calls then, then the other operands, whose
-literals are built then, and last the places that transfers move, once
-every other operand is read.
+read late, whose getters Mojo calls then, and the literals that read one,
+which are built then (`hasGetter`), then the other operands, whose literals are built
+then, and last the places that transfers move, once every other operand
+is read.
 :::

@@ -111,8 +111,13 @@ corrected against the compiler's recorded results (#25):
   operand that is a call returning a reference (#76): `print(pick(a, b,
   True), bump(a))` sees what `bump` did to `a`. A literal operand is
   located the same way: its elements are evaluated in order, but it is
-  built only then, so its element places are read then, and
-  `print([x], bump(x))` prints `[2] 2` (#315). A transfer `b^` is
+  built only then, so its element places are read then, and they stay
+  live until it is built, so a call among the later operands does not
+  destroy one first: `print([x], bump(x))` prints `[2] 2` and
+  `print([g.n], bump_g(g))` prints `bump 2` then `[2] 2` (#315). A
+  literal's element subscripts read late are called with the operation's
+  getters, in operand order: `print([g[0]], h[0])` calls `g[0]`'s getter
+  first. A transfer `b^` is
   located when it is evaluated and moves its place only once every other
   operand is read, after the literal is built: `print([b[0]], b^)` runs,
   and `pair([b[0]], b^)` with a `var` parameter prints `[1] [1]`. A

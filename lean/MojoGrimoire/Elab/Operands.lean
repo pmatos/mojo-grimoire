@@ -87,19 +87,49 @@ def locOperand (ctx : Ctx) (e : Expr) (m : Bool) : List Place × Bool :=
   let ls := locSlots ctx.prog ctx.sl ctx.env e
   (if m then ctx.owned.filter (ls.contains ·) else ls, m)
 
+/-- The slots that the element `e` of a literal reads once every operand of
+its operation is evaluated (`literalReads`): a place uses its slots and
+those of its indices, a call that returns a reference those it points
+into, and a subscript read late those of its getter's arguments, which
+the getter reads then. A nested literal's places wait for #308. -/
+def loadPlaces (ctx : Ctx) (e : Expr) : List Place :=
+  match e with
+  | .place p =>
+    let gone := transferredIn ctx (.place p)
+    union (ctx.sl.of p) (diff (indexUses ctx.sl p) gone)
+  | .call f args =>
+    if lateValue ctx.prog (.call f args) then placeSlots ctx.prog ctx.sl args
+    else locSlots ctx.prog ctx.sl ctx.env (.call f args)
+  | .withDrops (.call f args) _ _ _ =>
+    if lateValue ctx.prog (.call f args) then placeSlots ctx.prog ctx.sl args
+    else locSlots ctx.prog ctx.sl ctx.env (.call f args)
+  | _ => []
+
+/-- The slots that the element `e` of a literal reads then: those of `e`
+itself or, for a scalar literal `[e]`, of `e`. -/
+def literalElemPlaces (ctx : Ctx) : Expr → List Place
+  | .list .int [x] => loadPlaces ctx x
+  | .list .. => []
+  | e => loadPlaces ctx e
+
+/-- The slots that the literal operand `e` reads once every operand of its
+operation is evaluated, its elements' places read then. -/
+def literalReads (ctx : Ctx) : Expr → List Place
+  | .list _ es => (es.map (literalElemPlaces ctx)).flatten
+  | _ => []
+
 /-- The slots that the operand `e` uses directly, with whether it is passed
 by value `m`. A literal `[e]` of type `Int` uses those of `e`, read by
 value: a place uses its slots and those of its indices; any other
-operand is an operation of its own, which destroys what it last uses. A
-call that returns a reference also uses the slots it points into: passed
-by reference, they live until the operation is done; passed by value, until
-the operands are read, since Mojo reads the reference then, and those the
-function owns die then in the order of `owned`. A subscript that Mojo
-reads late and whose getter returns a value uses the places among its
-getter's arguments, read by value: the getter is called once the operands
-are read. One whose getter returns a reference uses what the reference
-points into, as a call that returns one does; its getter destroys what
-else it last uses right after it (#191). -/
+operand is an operation of its own, which destroys what it last uses. A call that returns a reference also uses the slots it
+points into: passed by reference, they live until the operation is done;
+passed by value, until the operands are read, since Mojo reads the
+reference then, and those the function owns die then in the order of
+`owned`. A subscript that Mojo reads late and whose getter returns a value
+uses the places among its getter's arguments, read by value: the getter is
+called once the operands are read. One whose getter returns a reference
+uses what the reference points into, as a call that returns one does; its
+getter destroys what else it last uses right after it (#191). -/
 def directOf (ctx : Ctx) (e : Expr) (m : Bool) : List Place × Bool :=
   match e with
   | .place p =>
@@ -114,7 +144,9 @@ def directOf (ctx : Ctx) (e : Expr) (m : Bool) : List Place × Bool :=
 
 /-- What the operand `e`, read once it is done, keeps alive until then: what
 a call's reference points into, and for a subscript read late only that,
-since its getter destroys what else it last uses (#191). -/
+since its getter destroys what else it last uses (#191). A literal gives a
+value, not a reference, so it keeps nothing alive: its element places are
+read once the operands are, not before. -/
 def opKeep (ctx : Ctx) (e : Expr) : List Place :=
   (if isGetter ctx.prog e then locOperand ctx e true else directOf ctx e true).1
 
