@@ -61,6 +61,12 @@ import MojoSpec.Soundness.RunMain
 import MojoSpec.Soundness.ScalarBlockCheck
 import MojoSpec.Soundness.ScalarFunctions
 import MojoSpec.Soundness.ScalarMain
+import MojoSpec.Soundness.StructValue
+import MojoSpec.Soundness.StructConstruct
+import MojoSpec.Soundness.StructRead
+import MojoSpec.Soundness.StructReadCheck
+import MojoSpec.Soundness.StructGrammar
+import MojoSpec.Soundness.StructElab
 
 open Verso.Genre Manual
 open MojoSpecSite
@@ -198,5 +204,17 @@ fragments below.
 {includeReadable "." MojoGrimoire.Soundness.ScalarBlockCheck "Checking scalar blocks and nested scopes" MojoSpec.Soundness.ScalarBlockCheck (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarFunctions "Soundness for programs of scalar functions" MojoSpec.Soundness.ScalarFunctions (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.StructValue "Whole values of structs" MojoSpec.Soundness.StructValue (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.StructConstruct "Building a struct from its fields" MojoSpec.Soundness.StructConstruct (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.StructRead "Reading the fields of a struct" MojoSpec.Soundness.StructRead (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.StructReadCheck "Validating a read of a field" MojoSpec.Soundness.StructReadCheck (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.StructGrammar "Expressions with struct parameters" MojoSpec.Soundness.StructGrammar (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.StructElab "Field reads and constructions keep their form" MojoSpec.Soundness.StructElab (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarMain "Soundness for integer and Boolean programs" MojoSpec.Soundness.ScalarMain (level := 1)}
