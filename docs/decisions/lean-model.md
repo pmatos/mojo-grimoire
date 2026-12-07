@@ -63,7 +63,8 @@ back, to show how the model reads it.
 `MojoGrimoireTest.Gen.Scalar` checks, in every build, 300 programs of the
 scalar fragment generated from the seeds 0 to 299 (#294): each comes back
 from its printed text, is in the fragment after inference, is accepted,
-is still accepted after elaboration (the statement of #38), never gets
+is still accepted after elaboration (`checkElaborated` of what
+`checkSource` returns, the tested property of #38, ADR-2026-12-07-0953), never gets
 stuck and finishes, and prints what a naive reference evaluator
 (`MojoGrimoireTest.Gen.Reference`) prints. The reference evaluator shares
 no code with the model's execution: it wraps through Lean's `Int64` and

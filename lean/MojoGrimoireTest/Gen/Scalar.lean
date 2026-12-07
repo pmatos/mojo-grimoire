@@ -5,6 +5,7 @@ import MojoGrimoire.Parse.Infer
 import MojoGrimoire.Interp.Run
 import MojoGrimoire.Soundness.Statement
 import MojoGrimoireTest.Gen.Reference
+import MojoGrimoireTest.Gen.Recheck
 
 /-!
 The property tests of the model on generated programs of the scalar
@@ -16,7 +17,8 @@ generated program:
 - after inference it is in the scalar fragment, `scalarBlock`;
 - it is accepted, `checkProgram`: a rejection is a bug in the generator or
   in validation;
-- it is still accepted after elaboration, the statement of #38;
+- it is still accepted after elaboration: `checkElaborated` accepts what
+  `checkSource` returns, the tested property of #38 (ADR-2026-12-07-0953);
 - its run never gets stuck, and since its loops are bounded it finishes
   within a fixed fuel;
 - what it prints is what the naive reference evaluator prints.
@@ -52,8 +54,7 @@ def problems (seed : Nat) : List String :=
       (raw.roundTrips, "the printer's round trip fails"),
       (scalarMain prog, "it is not in the scalar fragment"),
       ((checkProgram prog).isOk, "it is rejected"),
-      (!(checkProgram prog).isOk || (checkProgram (elabProgram prog)).isOk,
-        "it is accepted, but rejected after elaboration"),
+      (rechecks prog, "it is accepted, but rejected after elaboration"),
       (match run prog fuel with
         | .failed (.stuck _) _ => false
         | _ => true, "its run gets stuck"),

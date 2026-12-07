@@ -5,6 +5,7 @@ import MojoGrimoire.Print.Source
 import MojoGrimoire.Parse.Infer
 import MojoGrimoire.Interp.Run
 import MojoGrimoire.Elab.Elaborate
+import MojoGrimoireTest.Gen.Recheck
 
 /-!
 The property tests of the model on generated programs of the whole subset
@@ -14,7 +15,8 @@ The property tests of the model on generated programs of the whole subset
 - the parser reads its printed text back as the same program;
 - it is accepted, `checkProgram`: a rejection is a bug in the generator or
   in validation;
-- it is still accepted after elaboration, the statement of #38;
+- it is still accepted after elaboration: `checkElaborated` accepts what
+  `checkSource` returns, the tested property of #38 (ADR-2026-12-07-0953);
 - its run never gets stuck, and it finishes, or fails with an index out
   of bounds, within the generator's fuel: it is `defined`;
 - a run that finishes ends by printing `main`'s checksum (#502).
@@ -41,8 +43,7 @@ def problems (seed : Nat) : List String :=
     let checks : List (Bool × String) := [
       (raw.roundTrips, "the printer's round trip fails"),
       ((checkProgram prog).isOk, "it is rejected"),
-      (!(checkProgram prog).isOk || (checkProgram (elabProgram prog)).isOk,
-        "it is accepted, but rejected after elaboration"),
+      (rechecks prog, "it is accepted, but rejected after elaboration"),
       (match run prog genFuel with
         | .failed (.stuck _) _ => false
         | _ => true, "its run gets stuck"),

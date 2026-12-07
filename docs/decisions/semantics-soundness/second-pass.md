@@ -1,8 +1,8 @@
 # The second pass on leaves and places
 
 The second pass of elaboration wraps operations in releases and adds no
-binding ([hidden-cells.md](hidden-cells.md)). Its induction for #38
-compares the source check of an expression with the check of a wrapping of
+binding ([hidden-cells.md](hidden-cells.md)). Its induction for #38,
+stopped by the ruling of 2026-12-07 (ADR-2026-12-07-0953), compares the source check of an expression with the check of a wrapping of
 it (`TypeCleanup.Wraps`) under one program ([program-swap.md](program-swap.md)).
 
 The statement is `TypeCleanup.DropBelow p n`, the analogue of
@@ -56,8 +56,8 @@ class is left out on purpose, for two reasons found while proving:
 tolerates instantiation-phase errors and `noMatchingInit .int`) do need a
 class. They are in the call arm (part 2) and in `rangeList` (part 3). Each
 of those steps must show that the tolerated class agrees in its own
-probe, or refine the clause for the functions its probe reaches. This is
-recorded on #38.
+probe, or refine the clause for the functions its probe reaches. These
+steps are not planned: the human ruled on 2026-12-07 that the general case is tested, not proved (ADR-2026-12-07-0953).
 
 A check of a place on its own (reading, copying, transferring,
 subscripting, typing it) is the same check at a wrapping of the place, so

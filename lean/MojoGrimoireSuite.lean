@@ -15,7 +15,8 @@ The checks that read the programs of `tests/` from the disk:
   as a source program that `checkSource` accepts must have an elaboration
   that `checkElaborated` accepts too. The human ruled on 2026-12-07 that
   this property is tested, here and on generated programs
-  (`MojoGrimoireTest.Gen.Full`), and not proved (ADR-2026-12-07-0953).
+  (`MojoGrimoireTest.Gen.Full` and `MojoGrimoireTest.Gen.Scalar`), and not
+  proved (ADR-2026-12-07-0953).
 
 It is a library of its own, which needs the input directory
 `suitePrograms`: Lake traces the text of those files, so that adding or
@@ -70,14 +71,16 @@ open Lean Elab Command in
 open MojoGrimoire.Check MojoGrimoire.Elab
 
 /-- How the program of the text `source` relates to the elaboration
-recheck: `none` when its source is not accepted or the text is not a
-source program of the subset, `some true` when it is accepted and its
-elaboration rechecks, and `some false` with the rejection otherwise. -/
+recheck: `none` when the text is not in the subset or its source is not
+accepted, `some true` when it is accepted and its elaboration rechecks,
+and `some false` with the reason otherwise. A program that the subset's
+parser reads is always a source program, so one outside the source grammar
+fails too. -/
 def recheck (source : String) : Option (Bool × String) :=
   match parseSubset source with
   | .error _ => none
   | .ok prog => match SourceProgram.ofCore? prog with
-    | none => none
+    | none => some (false, "parsed as a program outside the source grammar")
     | some src => match checkSource src with
       | .error _ => none
       | .ok ir => match checkElaborated ir with

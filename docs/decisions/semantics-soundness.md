@@ -21,8 +21,9 @@ destruction (#35), lists (#36) and references (#37). The full
 soundness theorem, with a clean axiom audit, is gate G2. On December 3
 the human chose a single source domain for soundness and for
 preservation of acceptance by elaboration (#459). Soundness covers every
-accepted source program after one elaboration. Preservation directly
-rechecks the generated drops in that elaboration. The source domain excludes inserted drops,
+accepted source program after one elaboration. Preservation, a tested
+property, asks that the checker directly accept the generated drops in
+that elaboration. The source domain excludes inserted drops,
 temporary operations and hidden temporary names. A malformed declaration
 or member order uses the complete default order (#458). A theorem about
 a separate evaluator was rejected because it would require a proof
@@ -50,11 +51,13 @@ accepts the elaboration of each source program that `checkSource` accepts:
 every such program under `tests/` (`MojoGrimoireSuite`) and every
 generated program of `MojoGrimoireTest.Gen.Full` and
 `MojoGrimoireTest.Gen.Scalar`. The results proved under #38 and listed
-below stay. Soundness for structs (#34) and destruction (#35) proves what
+below stay. Where one of them names a step that remains, that step is not
+planned. Soundness for structs (#34) and destruction (#35) proves what
 it needs about inserted drops inside its own invariant, not through
-`checkElaborated`. Rejected: finishing the general proof against the
-executable checker. By 2026-12-07 it had grown to about 20,000 lines and
-reached the first of eight planned steps, and no soundness theorem uses it.
+`checkElaborated`. Rejected, by the human's ruling: finishing the general
+proof against the executable checker. No soundness theorem uses it, and it
+is tied to the executable checker's order of errors, so every change to
+that order is proof work.
 
 The Lean proposition `SourceSoundness` states the whole-language
 obligation on this domain. `SoundOnSource` applies the same obligation to

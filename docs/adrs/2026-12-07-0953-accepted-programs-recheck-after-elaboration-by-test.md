@@ -18,19 +18,18 @@ human ruled on 2026-12-07.
 
 ## Why
 
-The theorem is about the executable checker, which copies the compiler's
-verdicts and the order of its errors. Proving it meant replaying that
-checker on the rewritten program: by 2026-12-07 about 13,000 lines on
-`main` and 7,400 more in drafts had reached the first of eight planned
-steps. No soundness theorem uses it: soundness runs the elaboration from
-the source checker's verdict. Every counterexample found so far came from
+No soundness theorem uses it: soundness runs the elaboration from the
+source checker's verdict. The theorem is about the executable checker,
+which copies the compiler's verdicts and the order of its errors, so a
+proof replays that checker on the rewritten program, and every change to
+the checker's order of errors becomes proof work. Every counterexample found so far came from
 searching the corpus and generated programs, which the test keeps doing.
 Soundness for structs and destruction proves what it needs about inserted
 drops as part of its own invariant.
 
 ## Rejected alternatives
 
-Finishing the proof as planned would take many more weeks, and every change
-to the checker would cost proof work. A separate typing relation for
+Finishing the proof as planned was rejected by the human's ruling of
+2026-12-07, for the reasons above. A separate typing relation for
 elaborated programs would give smaller proofs but redesign Phase 2; it is
 reconsidered if the struct soundness proofs grow as #38 did.
