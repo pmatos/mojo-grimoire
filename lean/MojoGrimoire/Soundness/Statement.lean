@@ -60,54 +60,10 @@ theorem scalarArgs_eq_all (args : List Expr) : scalarArgs args = args.all scalar
   | nil => rfl
   | cons a rest ih => simp [scalarArgs, ih]
 
-/-- Each argument of a scalar call is a scalar expression. -/
-theorem scalarArgs_mem {args : List Expr} (h : scalarArgs args = true) {a : Expr} (mem : a ∈ args) :
-    scalarExpr a = true := by
-  rw [scalarArgs_eq_all, List.all_eq_true] at h
-  exact h a mem
-
 /-- The arguments of a scalar call are scalar expressions. -/
 theorem scalarCall_args {f : Name} {args : List Expr} (h : scalarExpr (.call f args) = true) :
     scalarArgs args = true := by
   simpa only [scalarExpr] using h
-
-/-- A place of the scalar grammar is a variable. -/
-theorem scalarPlace_var {p : Place} (h : scalarExpr (.place p) = true) : ∃ x, p = .var x := by
-  cases p <;> first | exact ⟨_, rfl⟩ | simp [scalarExpr] at h
-
-/-- Induction over expressions, by the cases of the scalar grammar: the
-literals, variables, calls, whose arguments come first, and operators,
-and every other expression, which is not in the grammar. -/
-theorem scalarExpr_induct (motive : Expr → Prop) (case1 : ∀ n, motive (.int n))
-    (case2 : ∀ b, motive (.bool b)) (case3 : ∀ x, motive (.place (.var x)))
-    (case4 : ∀ f args, (∀ a ∈ args, motive a) → motive (.call f args))
-    (case5 : ∀ op a, motive a → motive (.unary op a))
-    (case6 : ∀ op a b, motive a → motive b → motive (.binary op a b))
-    (case7 : ∀ e, scalarExpr e = false → motive e) : ∀ e, motive e
-  | .int n => case1 n
-  | .bool b => case2 b
-  | .place (.var x) => case3 x
-  | .call f args => case4 f args fun a _ =>
-    scalarExpr_induct motive case1 case2 case3 case4 case5 case6 case7 a
-  | .unary op a => case5 op a (scalarExpr_induct motive case1 case2 case3 case4 case5 case6 case7 a)
-  | .binary op a b => case6 op a b (scalarExpr_induct motive case1 case2 case3 case4 case5 case6 case7 a)
-    (scalarExpr_induct motive case1 case2 case3 case4 case5 case6 case7 b)
-  | .place (.field q f) => case7 (.place (.field q f)) rfl
-  | .place (.index q i) => case7 (.place (.index q i)) rfl
-  | .place (.transferred q) => case7 (.place (.transferred q)) rfl
-  | .str v => case7 (.str v) rfl
-  | .transfer p => case7 (.transfer p) rfl
-  | .copy p => case7 (.copy p) rfl
-  | .method p m args => case7 (.method p m args) rfl
-  | .list t es => case7 (.list t es) rfl
-  | .listInit u es => case7 (.listInit u es) rfl
-  | .withDrops e pre early post => case7 (.withDrops e pre early post) rfl
-  | .temp x e => case7 (.temp x e) rfl
-termination_by e => sizeOf e
-decreasing_by
-  all_goals first
-    | (have := List.sizeOf_lt_of_mem ‹_ ∈ args›; simp_wf; omega)
-    | (simp_wf; omega)
 
 mutual
 /-- The statements in the scalar fragment. Declarations may start empty,

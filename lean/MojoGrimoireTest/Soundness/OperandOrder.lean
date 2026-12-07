@@ -31,10 +31,10 @@ example {prog : Program} {env : Env} {x : Name} {l : Nat} {owned : Bool} {ty : T
     ⟨by simp, by simp⟩ (operandVar lookup prog n m).runs (fun _ _ ⟨_, same⟩ => same ▸ right)
   · rintro _ _ ob s ⟨rfl, -⟩ hq
     obtain ⟨⟨k, slot⟩, j, rfl⟩ := ints ob s hq
-    exact ⟨⟨.int, .loc slot (.int k), .inl rfl⟩, ⟨.int, .val (ScalarValue.int j).valueOf, .inl rfl⟩⟩
+    exact ⟨⟨.int, .loc slot rfl (.int k), .inl rfl⟩, ⟨.int, .val (ScalarValue.int j).valueOf, .inl rfl⟩⟩
   · rintro _ _ ob s ⟨rfl, -⟩ hq
     obtain ⟨⟨k, slot⟩, j, rfl⟩ := ints ob s hq
-    simp only [operandValue, slot, Option.getD_some]
+    simp only [operandValue, slot, Option.bind_some, Value.get, Option.getD_some]
     exact RunsAs.pure ⟨_, k, j, hq, slot, rfl, rfl⟩
 
 /-- `x and e` reads the `Bool` that `x` holds before `e` runs: when it
@@ -49,13 +49,15 @@ example {prog : Program} {env : Env} {x : Name} {l : Nat} {owned : Bool} {ty : T
   apply logicOrder (Pa := fun oa s => oa = .loc ⟨l, []⟩ ∧ s = m) (by simp [copiedTest, boolTest])
     (operandVar lookup prog n m).runs
   · rintro _ _ ⟨rfl, rfl⟩
-    exact ⟨.bool, .loc slot (.bool c), .inr rfl⟩
+    exact ⟨.bool, .loc slot rfl (.bool c), .inr rfl⟩
   · rintro _ _ ⟨rfl, rfl⟩ truth
-    simp only [operandValue, slot, Option.getD_some, truthOf, Option.some.injEq] at truth
+    simp only [operandValue, slot, Option.bind_some, Value.get, Option.getD_some, truthOf,
+      Option.some.injEq] at truth
     subst truth
-    simp [operandValue, slot]
+    simp [operandValue, slot, Value.get]
   · rintro _ _ ⟨rfl, rfl⟩ truth
-    simp only [operandValue, slot, Option.getD_some, truthOf, Option.some.injEq] at truth
+    simp only [operandValue, slot, Option.bind_some, Value.get, Option.getD_some, truthOf,
+      Option.some.injEq] at truth
     exact right.weaken fun _ _ h => .inr ⟨by simpa using truth, h⟩
 
 /-- In `f(x, e)`, with `x` passed to a `read` parameter, the call passes
@@ -73,7 +75,7 @@ example {prog : Program} {env : Env} {f x : Name} {fd : FunDecl} {q : Param} {e 
     (loads : ∀ p s, Q p s → PendingLoads s.store p ∧ ∃ k, s.store[l]? = some (.int k))
     (call : ∀ p s k, Q p s → s.store[l]? = some (.int k) →
       RunsAs (callFun prog (n + 3) fd [.value (.int k), pendingValue s.store p]
-        (callEnd prog (n + 3) env false)) s R) :
+        (callEnd prog (n + 3) env false [.load (.loc ⟨l, []⟩), p])) s R) :
     RunsAs (evalCall prog (n + 4) env (.call f [.place (.var x), e]) [] [] [] false) m R := by
   have first := prepareVar (prog := prog) (n := n + 2) (m := m)
     (copyResult := fun a => evalResult prog (n + 1) env a) lookup (prm := ⟨.read, "a", .int⟩) rfl
@@ -86,11 +88,12 @@ example {prog : Program} {env : Env} {f x : Name} {fd : FunDecl} {q : Param} {e 
     obtain ⟨lp, k, slot⟩ := loads p s h
     simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
     rcases mem with rfl | rfl
-    · exact ⟨.int, .loc slot (.int k), .inl rfl⟩
+    · exact ⟨.int, .loc slot rfl (.int k), .inl rfl⟩
     · exact lp
   · rintro _ s ⟨p, rfl, h⟩
     obtain ⟨_, k, slot⟩ := loads p s h
-    simp only [List.map_cons, List.map_nil, pendingValue, operandValue, slot, Option.getD_some]
+    simp only [List.map_cons, List.map_nil, pendingValue, operandValue, slot, Option.bind_some,
+      Value.get, Option.getD_some]
     exact call p s k h slot
   · intro r s h
     simpa using h
@@ -137,10 +140,10 @@ example {prog : Program} {env : Env} {x : Name} {l : Nat} {owned : Bool} {ty : T
   · rintro _ s ⟨_, k, j, slot, rfl⟩ part mem
     simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
     rcases mem with rfl | rfl
-    · exact ⟨.int, .loc slot (.int k)⟩
+    · exact ⟨.int, .loc slot rfl (.int k)⟩
     · exact ⟨.int, .val (ScalarValue.int j).valueOf⟩
   · rintro _ s ⟨out, k, j, slot, rfl⟩
     refine ⟨rfl, k, j, slot, ?_⟩
-    simp [partText, operandValue, slot, out]
+    simp [partText, operandValue, slot, out, Value.get]
 
 end MojoGrimoireTest.Soundness.OperandOrder

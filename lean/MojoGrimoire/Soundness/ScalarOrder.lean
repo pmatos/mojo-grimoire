@@ -27,7 +27,8 @@ namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
 /-- An operand that a read gives, with no change, as `operandValue`
-says: a scalar value, or the root of a cell that holds a scalar. -/
+says: a scalar value, or a part of a cell, at a path of fields, that
+holds a scalar. -/
 def Loads (store : Array Value) (o : Operand) : Prop :=
   ∃ t, OperandAt store t o ∧ (t = .int ∨ t = .bool)
 
@@ -147,9 +148,9 @@ theorem logicOrder {prog : Program} {env : Env} {a b : Expr} {n : Nat} {m : Mach
     cases type.scalar scalar with
     | int => simp only [pure_bind]; exact logicTail (.int _) none (by simp) done later
     | bool => simp only [pure_bind]; exact logicTail (.bool _) none (by simp) done later
-  | loc slot type =>
-    have get := readRoot (m := s) slot type
-    simp only [operandValue, slot, Option.getD_some] at done later
+  | loc slot part type =>
+    have get := readPart (m := s) (r := ⟨_, _⟩) slot part type
+    simp only [operandValue, slot, part, Option.bind_some, Option.getD_some] at done later
     cases type with
     | int => exact get.bindRuns (logicTail (.int _) (some _) (by rintro _ ⟨⟩; exact get) done later)
     | bool => exact get.bindRuns (logicTail (.bool _) (some _) (by rintro _ ⟨⟩; exact get) done later)
@@ -159,15 +160,35 @@ theorem logicOrder {prog : Program} {env : Env} {a b : Expr} {n : Nat} {m : Mach
 or a cell passed by reference. -/
 def PendingLoads (store : Array Value) : Pending → Prop
   | .copy o | .load o => Loads store o
-  | .arg (.value _) | .arg (.place _) => True
+  | .arg _ => True
   | _ => False
 
 /-- An evaluated argument of a scalar parameter loads. -/
-theorem PendingAt.loads {env : Env} {store : Array Value} {prm : Param} {p : Pending}
-    (h : PendingAt env store prm p) (scalar : prm.ty = .int ∨ prm.ty = .bool) : PendingLoads store p := by
+theorem PendingAt.loads {prog : Program} {env : Env} {store : Array Value} {prm : Param} {p : Pending}
+    (h : PendingAt prog env store prm p) (scalar : prm.ty = .int ∨ prm.ty = .bool) : PendingLoads store p := by
   match p, h with
   | .copy _, h | .load _, h => exact ⟨_, h, scalar⟩
   | .arg (.value _), _ | .arg (.place _), _ => trivial
+  | .arg (.temp _), ⟨_, _, ⟨S, ty⟩, _⟩ => rw [ty] at scalar; rcases scalar with h | h <;> cases h
+
+/-- An evaluated argument of a scalar or a `read` struct parameter loads:
+that of a struct parameter is its temporary. -/
+theorem PendingAt.loadsTyped {prog : Program} {env : Env} {store : Array Value} {prm : Param} {p : Pending}
+    (h : PendingAt prog env store prm p) (param : scalarParam prm = true ∨ structParam prog prm = true) :
+    PendingLoads store p := by
+  rcases param with param | param
+  · exact h.loads (scalarParam_parts param).2
+  · match p, h with
+    | .arg _, _ => trivial
+    | .copy _, h | .load _, h =>
+      simp only [structParam, Bool.and_eq_true] at param
+      have ty := param.2
+      split at ty
+      · rename_i S hS
+        cases h with
+        | val typed => rw [hS] at typed; rcases typed with ⟨-, h⟩ | h <;> cases h
+        | loc _ _ typed => rw [hS] at typed; cases typed
+      · cases ty
 
 /-- Reading an evaluated argument that loads gives its value and changes
 nothing. -/
@@ -177,7 +198,7 @@ theorem PendingLoads.read {m : Machine} {p : Pending} (h : PendingLoads m.store 
   | zero => exact ReadOnly.out _ _
   | succ n =>
     match p, h with
-    | .arg (.value _), _ | .arg (.place _), _ => exact (ReadOnly.pure _ m).nested 1
+    | .arg _, _ => exact (ReadOnly.pure _ m).nested 1
     | .copy o, h | .load o, h =>
       exact ((Loads.read h prog n env).bind (ReadOnly.pure (Arg.value (operandValue m.store o)) m)).nested 1
 
@@ -185,7 +206,7 @@ theorem PendingLoads.read {m : Machine} {p : Pending} (h : PendingLoads m.store 
 theorem PendingLoads.rank {store : Array Value} {p : Pending} (h : PendingLoads store p) :
     p.rank ≤ 2 := by
   match p, h with
-  | .arg (.value _), _ | .arg (.place _), _ => simp [Pending.rank]
+  | .arg _, _ => simp [Pending.rank]
   | .copy _, _ => simp only [Pending.rank]; split <;> omega
   | .load _, ⟨_, typed, _⟩ => simp [Pending.rank, typed.rank]
 
@@ -200,33 +221,15 @@ theorem loadArgs_loads {m : Machine} {ps : List Pending} (each : ∀ p ∈ ps, P
     exact (loadFirst_read Pending.rank (loadArg prog n env) _ ps m (fun p mem => (each p mem).read prog n env)
       (fun p mem => (each p mem).rank)).nested 1
 
-/-- A call makes nothing for evaluated arguments that load: each is a
-value or a cell of its own. -/
-theorem madeBy_loads {store : Array Value} {ps : List Pending} (each : ∀ p ∈ ps, PendingLoads store p)
-    (k : Nat) : madeBy k [] ps = [] := by
-  have shape (p) (mem : p ∈ ps) : (∃ o, p = .copy o) ∨ (∃ o, p = .load o) ∨
-      (∃ v, p = .arg (.value v)) ∨ ∃ r, p = .arg (.place r) := by
-    match p, each p mem with
-    | .copy o, _ => exact .inl ⟨o, rfl⟩
-    | .load o, _ => exact .inr (.inl ⟨o, rfl⟩)
-    | .arg (.value v), _ => exact .inr (.inr (.inl ⟨v, rfl⟩))
-    | .arg (.place r), _ => exact .inr (.inr (.inr ⟨r, rfl⟩))
-  unfold madeBy
-  simp only [List.getElem?_nil, Option.getD_none, List.map_nil, List.nil_append,
-    List.append_eq_nil_iff, List.flatMap_eq_nil_iff, List.filterMap_eq_nil_iff]
-  refine ⟨fun j _ => ?_, fun ⟨p, i⟩ mem => ?_⟩
-  · cases hj : ps[j]? with
-    | none => rfl
-    | some p =>
-      rcases shape p (List.mem_of_getElem? hj) with ⟨o, rfl⟩ | ⟨o, rfl⟩ | ⟨v, rfl⟩ | ⟨r, rfl⟩ <;> rfl
-  · rcases shape p (List.fst_mem_of_mem_zipIdx mem) with ⟨o, rfl⟩ | ⟨o, rfl⟩ | ⟨v, rfl⟩ | ⟨r, rfl⟩ <;> rfl
-
-/-- What a call does once its function returns, when it makes nothing:
-it destroys its result when it is a statement. -/
-def callEnd (prog : Program) (fuel : Nat) (env : Env) (discard : Bool) : Result → List Arg → EvalM Unit :=
-  fun r _ => do
+/-- What a call does once its function returns: it destroys its result
+when it is a statement, then the temporaries it made for its evaluated
+arguments `ps`, the last made first. -/
+def callEnd (prog : Program) (fuel : Nat) (env : Env) (discard : Bool) (ps : List Pending) :
+    Result → List Arg → EvalM Unit :=
+  fun r as => do
     dropAll prog fuel env []
     if discard then destroy prog fuel r.owned
+    dropMade (destroy prog fuel) (dropAll prog fuel env [·]) as (madeBy 0 [] ps)
 
 /-- The order of a call of the function `fd`: its arguments are
 evaluated, left to right, from the machine `m`; they are read, with no
@@ -240,7 +243,7 @@ theorem callOrder {prog : Program} {env : Env} {f : Name} {fd : FunDecl} {args :
     (argsRun : RunsAs (evalArgs prog n env fd.params args) m Pargs)
     (loads : ∀ ps s, Pargs ps s → ∀ p ∈ ps, PendingLoads s.store p)
     (call : ∀ ps s, Pargs ps s →
-      RunsAs (callFun prog n fd (ps.map (pendingValue s.store)) (callEnd prog n env discard)) s Q)
+      RunsAs (callFun prog n fd (ps.map (pendingValue s.store)) (callEnd prog n env discard ps)) s Q)
     (finish : ∀ r s, Q r s → post (if discard && r matches .value _ then .value .none else r) s) :
     RunsAs (evalCall prog (n + 1) env (.call f args) [] [] [] discard) m post := by
   rw [evalCall]
@@ -249,8 +252,6 @@ theorem callOrder {prog : Program} {env : Env} {f : Name} {fd : FunDecl} {args :
   apply argsRun.bind
   intro ps s hps
   have each := loads ps s hps
-  have none : ∀ g : Made → EvalM Unit, ([] : List Made).forM g = pure () := fun _ => rfl
-  simp only [madeBy_loads each, dropMade, List.reverse_nil, none, bind_pure_unit, pure_bind]
   apply (loadArgs_loads each prog n env).bindRuns
   apply (dropEmptyRead prog n env s).bindRuns
   apply (call ps s hps).bind

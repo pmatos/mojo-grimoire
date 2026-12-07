@@ -7,12 +7,12 @@ open MojoSpecSite
 
 #doc (Manual) "The standard library's `len`" =>
 
-:::moduleDocs (fingerprint := "4226398259904008318")
+:::moduleDocs (fingerprint := "14526553455420118869")
 :::
 
 A call of `len` with one argument, when the program declares no struct and no function of that name, runs the standard library's `len`. Of an `Int`, a SIMD vector of width one, it gives `1`, and of a list the number of its elements. A variable passed to it is read where it is; any other argument is evaluated, the calls in it with their effects, and its value, a scalar, is destroyed, which changes nothing.
 
-:::readable MojoGrimoire.Soundness.evalListArg_int (fingerprint := "4419285299276361882")
+:::readable MojoGrimoire.Soundness.evalListArg_int (fingerprint := "1866578815763209589")
 When every function is safe to call below the fuel and the store agrees with the frame of the variables, the argument of `len`, a well-typed `Int` expression, gives an `Int`, and its evaluation overwrites the store for the variables.
 :::
 

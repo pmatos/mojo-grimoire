@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Checker soundness" =>
 
-:::moduleDocs (fingerprint := "7714283312012382680")
+:::moduleDocs (fingerprint := "17178123904809735104")
 :::
 
 The statement of soundness: a program that validation accepts runs
@@ -27,8 +27,8 @@ On an accepted program, running it as a whole and executing it with its destruct
 The scalar fragment has a single parameterless `main` returning `None`. Its expressions are integer and Boolean literals, variables, calls whose arguments are themselves expressions of the fragment, whatever the name called, and unary and binary operators. A call may run a function of the program or the standard library's `len`. Its statements are `pass`, scalar declarations (with or without an initializer), assignment to a variable, `print`, `if`, `while`, a call of a function, whose result is discarded, and `return`, with a scalar value or none. The grammar allows arbitrary nesting and places no bound on iteration. Validation supplies the typing and initialization conditions.
 :::
 
-:::readable MojoGrimoire.Soundness.scalarArgs_eq_all MojoGrimoire.Soundness.scalarArgs_mem MojoGrimoire.Soundness.scalarCall_args MojoGrimoire.Soundness.scalarPlace_var MojoGrimoire.Soundness.scalarExpr_induct (fingerprint := "10289249343122608330")
-The arguments of a call are in the fragment when each of them is, so each argument of a call of the fragment is an expression of the fragment. A place of the fragment is a variable. A property holds of every expression when it holds of the literals, of the variables, of each call whose arguments have it, of each operator applied to operands that have it, and of every expression outside the fragment.
+:::readable MojoGrimoire.Soundness.scalarArgs_eq_all MojoGrimoire.Soundness.scalarCall_args (fingerprint := "9846366857627756694")
+The arguments of a call are in the fragment when each of them is, and those of a call of the fragment are.
 :::
 
 :::readable MojoGrimoire.Soundness.scalarParam MojoGrimoire.Soundness.scalarFun (fingerprint := "17488279221943889577")
