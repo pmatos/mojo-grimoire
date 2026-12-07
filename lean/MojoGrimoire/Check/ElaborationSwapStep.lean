@@ -55,8 +55,17 @@ macro "swap_bound" : tactic => `(tactic| (show _ < _; first
 
 theorem typePlace_step (p : Program) (q : Place) (h : SwapBelow p (5 * sizeOf q)) :
     typePlace (elabProgram p) q = typePlace p q := by
-  cases q <;> simp only [typePlace] <;> simp (disch := swap_bound) only [h.typePlace, h.checkIndex, placeTy_eq, byValueIn_eq,
-    rejectMissingGetter_eq]
+  cases q with
+  | var x => simp only [typePlace_var]
+  | field q f =>
+    simp only [typePlace_field]
+    simp (disch := swap_bound) only [h.typePlace, placeTy_eq]
+  | index q i =>
+    simp only [typePlace_index]
+    simp (disch := swap_bound) only [h.typePlace, h.checkIndex, placeTy_eq, rejectMissingGetter_eq]
+  | transferred q =>
+    simp only [typePlace_transferred]
+    simp (disch := swap_bound) only [h.typePlace, placeTy_eq, byValueIn_eq]
 
 theorem requireOwnOrigin_step (p : Program) (q : Place) (h : SwapBelow p (5 * sizeOf q + 1)) :
     requireOwnOrigin (elabProgram p) q = requireOwnOrigin p q := by
@@ -64,8 +73,16 @@ theorem requireOwnOrigin_step (p : Program) (q : Place) (h : SwapBelow p (5 * si
 
 theorem indicesOf_step (p : Program) (q : Place) (h : SwapBelow p (5 * sizeOf q + 2)) :
     indicesOf (elabProgram p) q = indicesOf p q := by
-  cases q <;> simp only [indicesOf] <;> simp (disch := swap_bound) only [h.indicesOf, h.checkIndex, h.requireOwnOrigin,
-    operandTy_eq, subscript_eq, placeTy_eq, requireTransferable_eq, rejectMissingGetter_eq]
+  cases q with
+  | var x => simp only [indicesOf_var]
+  | field q f => simp only [indicesOf_field]; simp (disch := swap_bound) only [h.indicesOf]
+  | index q i =>
+    simp only [indicesOf_index]
+    simp (disch := swap_bound) only [h.indicesOf, h.checkIndex, operandTy_eq, subscript_eq, placeTy_eq,
+      rejectMissingGetter_eq]
+  | transferred q =>
+    simp only [indicesOf_transferred]
+    simp (disch := swap_bound) only [h.indicesOf, h.requireOwnOrigin, requireTransferable_eq]
 
 theorem checkIndices_step (p : Program) (q : Place) (h : SwapBelow p (5 * sizeOf q + 3)) :
     checkIndices (elabProgram p) q = checkIndices p q := by

@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.ElaborationSwapBase
 import MojoGrimoire.Check.Methods
+import MojoGrimoire.Check.PlaceCases
 
 /-!
 The checks of a call that do not check its operands read only the
@@ -166,12 +167,21 @@ theorem lacks_eq (p : Program) (m : Name) (t : Option Ty) : lacks (elabProgram p
 
 theorem missingGetter_eq (p : Program) (t : Option Ty) :
     missingGetter (elabProgram p) t = missingGetter p t := by
-  cases t <;> simp only [missingGetter, hasMethod_eq, lacks_eq]
+  cases t with
+  | none => rw [missingGetter_none, missingGetter_none]
+  | some t =>
+    rw [missingGetter_some, missingGetter_some]
+    simp only [hasMethod_eq, lacks_eq]
 
 theorem rejectMissingGetter_eq (p : Program) (t : Option Ty) :
     rejectMissingGetter (elabProgram p) t = rejectMissingGetter p t := by
-  unfold rejectMissingGetter
-  rw [missingGetter_eq]
+  cases h : missingGetter p t with
+  | none =>
+    have h' : missingGetter (elabProgram p) t = none := by rw [missingGetter_eq, h]
+    rw [rejectMissingGetter_none p h, rejectMissingGetter_none (elabProgram p) h']
+  | some err =>
+    have h' : missingGetter (elabProgram p) t = some err := by rw [missingGetter_eq, h]
+    rw [rejectMissingGetter_some p h, rejectMissingGetter_some (elabProgram p) h']
 
 theorem unaryMisfit_eq (p : Program) (op : UnOp) (t : Option Ty) :
     unaryMisfit (elabProgram p) op t = unaryMisfit p op t := by

@@ -18,6 +18,7 @@ import MojoSpec.Check.Binary
 import MojoSpec.Check.Elems
 import MojoSpec.Check.Range
 import MojoSpec.Check.Expr
+import MojoSpec.Check.PlaceCases
 import MojoSpec.Check.Ref
 import MojoSpec.Check.Subscript
 import MojoSpec.Check.Exit
@@ -160,6 +161,7 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Range "The arguments of range" MojoSpec.Check.Range (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Expr "Expressions and arguments" MojoSpec.Check.Expr (level := 1)}
+{includeReadable "." MojoGrimoire.Check.PlaceCases "Checks of a place, one case at a time" MojoSpec.Check.PlaceCases (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Ref "References" MojoSpec.Check.Ref (level := 1)}
 

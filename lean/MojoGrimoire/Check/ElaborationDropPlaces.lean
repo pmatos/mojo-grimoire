@@ -223,14 +223,14 @@ theorem indicesOf_step (p : Program) (q q' : Place) (w : WrapsPlace q q') {s low
     (st : Start p s lowered (releasesPlace q')) (h : DropBelow p (5 * sizeOf q + 2)) :
     Tracks Eq (indicesOf p q) (indicesOf p q') s lowered := by
   cases w with
-  | var x => simp only [indicesOf]; exact Tracks.pure st.same rfl
+  | var x => simp only [indicesOf_var]; exact Tracks.pure st.same rfl
   | field f w =>
     rename_i a b
-    simp only [indicesOf]
+    simp only [indicesOf_field]
     exact h.indicesOf a b s lowered (by drop_bound) w (st.sub fun r m => m)
   | transferred w =>
     rename_i a b
-    simp only [indicesOf]
+    simp only [indicesOf_transferred]
     refine (h.requireOwnOrigin a b s lowered (by drop_bound) w (st.sub fun r m => m)).bind
       fun _ _ mid out _ same frame _ => ?_
     refine (h.indicesOf a b mid out (by drop_bound) w (st.next same frame fun r m => m)).bind
@@ -238,7 +238,7 @@ theorem indicesOf_step (p : Program) (q q' : Place) (w : WrapsPlace q q') {s low
     exact (tracks_transferable p same1 ((frame.trans frame1).silent st.quiet) w.strip).discard
   | index w i held =>
     rename_i a b ia ib
-    simp only [indicesOf]
+    simp only [indicesOf_index]
     refine (h.indicesOf a b s lowered (by drop_bound) w
       (st.sub fun r m => by simp only [releasesPlace]; exact List.mem_append_left _ m)).bind
         fun _ _ mid out _ same frame _ => ?_

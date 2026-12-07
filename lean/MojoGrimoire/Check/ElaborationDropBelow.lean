@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.ElaborationDropFails
+import MojoGrimoire.Check.PlaceCases
 
 /-!
 The statement of the second-pass induction of #38 (`DropBelow`), the
@@ -132,26 +133,29 @@ theorem tracks_operandPlace (p : Program) {s lowered : State} (same : Same s low
 receiver's type, so it is the same check at a wrapping of the place. -/
 theorem tracks_rejectMissingGetter (p : Program) {s lowered : State} (same : Same s lowered)
     (t : Option Ty) : Tracks Eq (rejectMissingGetter p t) (rejectMissingGetter p t) s lowered := by
-  unfold rejectMissingGetter
-  cases missingGetter p t <;> first
-    | exact Tracks.pure same rfl
-    | exact tracks_throw _ _
+  cases h : missingGetter p t with
+  | none =>
+    rw [rejectMissingGetter_none p h]
+    exact Tracks.pure same rfl
+  | some err =>
+    rw [rejectMissingGetter_some p h]
+    exact tracks_throw _ _
 
 theorem typePlace_step (p : Program) (q q' : Place) (w : WrapsPlace q q') {s lowered : State}
     (st : Start p s lowered (releasesPlace q')) (h : DropBelow p (5 * sizeOf q)) :
     Tracks Eq (typePlace p q) (typePlace p q') s lowered := by
   cases w with
   | var x =>
-    simp only [typePlace]
+    simp only [typePlace_var]
     exact (tracks_lookup st.same x).discard
   | field f w =>
     rename_i a b
-    simp only [typePlace]
+    simp only [typePlace_field]
     refine (h.typePlace a b s lowered (by drop_bound) w (st.sub fun r m => m)).bind fun _ _ mid out _ same frame _ => ?_
     exact (tracks_placeTy p same (by simp only [stripPlace,w.strip])).discard
   | index w i held =>
     rename_i a b ia ib
-    simp only [typePlace]
+    simp only [typePlace_index]
     refine (h.typePlace a b s lowered (by drop_bound) w
       (st.sub fun r m => by simp only [releasesPlace]; exact List.mem_append_left _ m)).bind
         fun _ _ mid out _ same frame _ => ?_
@@ -166,7 +170,7 @@ theorem typePlace_step (p : Program) (q q' : Place) (w : WrapsPlace q q') {s low
     exact (tracks_placeTy p same4 (by simp only [stripPlace,w.strip,i.strip])).discard
   | transferred w =>
     rename_i a b
-    simp only [typePlace]
+    simp only [typePlace_transferred]
     refine (h.typePlace a b s lowered (by drop_bound) w (st.sub fun r m => m)).bind
       fun _ _ mid out _ same frame _ => ?_
     refine (tracks_placeTy p same w.strip).bind fun t t' mid1 out1 eqt same1 frame1 _ => ?_
