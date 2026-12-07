@@ -95,7 +95,9 @@ queue (`.mergify.yml`). Mergify queues each PR that is not a draft and that
 the owner, `pmatos`, opened; agents open every PR as `pmatos`. A PR from
 Dependabot, a fork or anyone else is queued by hand after review, so it
 cannot merge unreviewed once its checks pass. The human ruled this on
-2026-12-04 (#526).
+2026-12-04 (#526). Mergify queues no PR, by itself, that changes the pinned
+statements or what checks them; the human queues it
+([lean-model-trust.md](lean-model-trust.md#who-approves)).
 
 Rejected: one ruleset with Mergify as its bypass actor. A bypass skips every
 rule of its ruleset, so Mergify's merges would escape squash-only and linear

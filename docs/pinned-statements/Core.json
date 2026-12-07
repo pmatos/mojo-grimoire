@@ -1,0 +1,119 @@
+{
+  "pinned": {
+    "MojoGrimoire.Core.Expr.sourceSyntax": [
+      {
+        "fingerprint": "8528604654215417912",
+        "source": "/-- Source expressions can use every ordinary operand. They cannot fill a\ntemporary cell or perform the explicit destructions of an elaboration. -/\ndef Expr.sourceSyntax : Expr → Bool\n  | .int _ | .bool _ | .str _ => true\n  | .place p | .transfer p | .copy p => p.sourceSyntax\n  | .call f args => !isTempName f && sourceOperands args\n  | .method p m args => p.sourceSyntax && !isTempName m && sourceOperands args\n  | .unary _ a => a.sourceSyntax\n  | .binary _ a b => a.sourceSyntax && b.sourceSyntax\n  | .list t es | .listInit t es => t.sourceNames && sourceOperands es\n  | .temp .. | .withDrops .. => false"
+      }
+    ],
+    "MojoGrimoire.Core.FunDecl.sourceSyntax": [
+      {
+        "fingerprint": "5660828354061620137",
+        "source": "/-- A source function has ordinary parameter and origin names and a source\nbody. Resolved method names may contain the qualification used by the parser. -/\ndef FunDecl.sourceSyntax (fd : FunDecl) : Bool :=\n  !isTempName fd.name && fd.result.sourceNames &&\n  fd.params.all (fun p => !isTempName p.name && p.ty.sourceNames) &&\n  fd.origin.all (·.all (!isTempName ·)) && sourceBlock fd.body"
+      }
+    ],
+    "MojoGrimoire.Core.Name": [
+      {
+        "fingerprint": "2219303907624632621",
+        "source": "/-- A name: of a variable, a field, a function, a method or a struct. -/\nabbrev Name := String"
+      }
+    ],
+    "MojoGrimoire.Core.Name.isContinue": [
+      {
+        "fingerprint": "11250646893596611831",
+        "source": "/-- The remaining characters of an identifier may also be digits. -/\ndef Name.isContinue (c : Char) : Bool := c.isAlphanum || c == '_'"
+      }
+    ],
+    "MojoGrimoire.Core.Name.isIdentifier": [
+      {
+        "fingerprint": "5561847531939213824",
+        "source": "/-- Whether a name can be written as an ordinary source identifier. -/\ndef Name.isIdentifier (n : Name) : Bool := match n.toList with\n  | [] => false\n  | c :: cs => isStart c && cs.all isContinue"
+      }
+    ],
+    "MojoGrimoire.Core.Name.isStart": [
+      {
+        "fingerprint": "2163140582323494448",
+        "source": "/-- The first character of an ordinary identifier is a letter or underscore. -/\ndef Name.isStart (c : Char) : Bool := c.isAlpha || c == '_'"
+      }
+    ],
+    "MojoGrimoire.Core.Name.isStructName": [
+      {
+        "fingerprint": "11746260724027024795",
+        "source": "/-- The non-keyword identifier token required after `struct`. -/\ndef Name.isStructName (n : Name) : Bool := isIdentifier n && !keywords.contains n"
+      }
+    ],
+    "MojoGrimoire.Core.Name.keywords": [
+      {
+        "fingerprint": "16903415313546772326",
+        "source": "/-- Keywords that the source grammar excludes at an ordinary binding. -/\ndef Name.keywords : List Name :=\n  [\"def\", \"fn\", \"struct\", \"var\", \"ref\", \"if\", \"elif\", \"else\", \"while\", \"return\", \"pass\",\n   \"and\", \"or\", \"not\", \"True\", \"False\", \"out\", \"mut\", \"deinit\", \"raises\"] ++ loopExits"
+      }
+    ],
+    "MojoGrimoire.Core.Name.loopExits": [
+      {
+        "fingerprint": "14524285007759206570",
+        "source": "/-- Loop-exit keywords, reserved even before the subset gives them a control-flow rule. -/\ndef Name.loopExits : List Name := [\"break\", \"continue\"]"
+      }
+    ],
+    "MojoGrimoire.Core.Place.sourceSyntax": [
+      {
+        "fingerprint": "13839575635661344853",
+        "source": "/-- Source locations, including computed indices and borrowed transfers. -/\ndef Place.sourceSyntax : Place → Bool\n  | .var x => !isTempName x\n  | .field p f => p.sourceSyntax && !isTempName f\n  | .index p e => p.sourceSyntax && e.sourceSyntax\n  | .transferred p => p.sourceSyntax"
+      }
+    ],
+    "MojoGrimoire.Core.Program.IsSource": [
+      {
+        "fingerprint": "8157038063155142573",
+        "source": "/-- The syntactic domain of inputs to a single elaboration. It includes\nill-typed programs and does not consult the checker or interpreter. -/\nabbrev Program.IsSource (p : Program) : Prop :=\n  p.funs.all FunDecl.sourceSyntax && p.structs.all StructDecl.sourceSyntax"
+      }
+    ],
+    "MojoGrimoire.Core.SourceProgram": [
+      {
+        "fingerprint": "1668372047041341855",
+        "source": "/-- A core program in source form. The evidence is erased at execution. -/\nstructure SourceProgram where\n  core : Program\n  source : core.IsSource"
+      }
+    ],
+    "MojoGrimoire.Core.Stmt.IsSource": [
+      {
+        "fingerprint": "7298805323171079038",
+        "source": "/-- The assertion that a statement belongs to source syntax. -/\nabbrev Stmt.IsSource (s : Stmt) : Prop := s.sourceSyntax = true"
+      }
+    ],
+    "MojoGrimoire.Core.Stmt.sourceSyntax": [
+      {
+        "fingerprint": "2071240644992560629",
+        "source": "/-- A source statement has ordinary local names, source operands and source\nstatements throughout its nested branches and loops. -/\ndef Stmt.sourceSyntax : Stmt → Bool\n  | .pass => true\n  | .decl x t e => !isTempName x && t.sourceNames && e.all Expr.sourceSyntax\n  | .refDecl x e => !isTempName x && e.sourceSyntax\n  | .assign p e => p.sourceSyntax && e.sourceSyntax\n  | .expr e | .discard e => e.sourceSyntax\n  | .print es => sourceOperands es\n  | .ifElse c a b => c.sourceSyntax && sourceBlock a && sourceBlock b\n  | .whileLoop c b => c.sourceSyntax && sourceBlock b\n  | .ret e => e.all Expr.sourceSyntax\n  | .drop _ | .dropIfPresent _ => false"
+      }
+    ],
+    "MojoGrimoire.Core.StructDecl.sourceSyntax": [
+      {
+        "fingerprint": "3532204318798701689",
+        "source": "/-- All the recorded parts of a source struct are source, including\nearlier initializer declarations retained for diagnosis. A struct is bound\nby an identifier token, distinct from internal names for hidden type uses. -/\ndef StructDecl.sourceSyntax (sd : StructDecl) : Bool :=\n  Name.isStructName sd.name && sd.fields.all (fun (n, t) => !isTempName n && t.sourceNames) &&\n  sd.init.all FunDecl.sourceSyntax && sd.deinit.all sourceBlock &&\n  sd.methods.all FunDecl.sourceSyntax && sd.replacedInits.all FunDecl.sourceSyntax"
+      }
+    ],
+    "MojoGrimoire.Core.Ty.sourceNames": [
+      {
+        "fingerprint": "14689268208389510657",
+        "source": "/-- A type in source cannot name an elaboration temporary. Desugared type\nnames, including names marked hidden by the parser, remain available. -/\ndef Ty.sourceNames : Ty → Bool\n  | .struct n => !isTempName n\n  | .list t | .array t _ => t.sourceNames\n  | .int | .bool | .str | .noneType | .unknown => true"
+      }
+    ],
+    "MojoGrimoire.Core.isTempName": [
+      {
+        "fingerprint": "5988310365126100974",
+        "source": "/-- Whether `x` is the hidden variable of a temporary (`tempName`). -/\ndef isTempName (x : Name) : Bool := x.startsWith \"%\""
+      }
+    ],
+    "MojoGrimoire.Core.sourceBlock": [
+      {
+        "fingerprint": "182697069494149920",
+        "source": "/-- All statements of a source block belong to source syntax. -/\ndef sourceBlock : List Stmt → Bool\n  | [] => true\n  | s :: b => s.sourceSyntax && sourceBlock b"
+      }
+    ],
+    "MojoGrimoire.Core.sourceOperands": [
+      {
+        "fingerprint": "9476151501101552738",
+        "source": "/-- Every operand in the list belongs to source syntax. -/\ndef sourceOperands : List Expr → Bool\n  | [] => true\n  | e :: es => e.sourceSyntax && sourceOperands es"
+      }
+    ]
+  },
+  "unpinned": []
+}

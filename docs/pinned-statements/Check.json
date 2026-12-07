@@ -1,0 +1,14 @@
+{
+  "pinned": {
+    "MojoGrimoire.Check.checkElaborated_of_fixed": [
+      {
+        "fingerprint": "3411141519",
+        "source": "theorem MojoGrimoire.Check.checkElaborated_of_fixed :\n  ∀ (p : MojoGrimoire.Core.SourceProgram),\n  (MojoGrimoire.Elab.elaborateSource p).core = p.core →\n    MojoGrimoire.Check.checkElaborated (MojoGrimoire.Elab.elaborateSource p) = MojoGrimoire.Check.checkProgram p.core"
+      }
+    ]
+  },
+  "unpinned": [
+    "MojoGrimoire.Check.checkElaborated",
+    "MojoGrimoire.Check.checkProgram"
+  ]
+}

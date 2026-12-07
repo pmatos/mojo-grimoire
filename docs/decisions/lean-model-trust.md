@@ -100,8 +100,8 @@ or fewer constructs.
 
 The statements of the headline results, and the definitions those
 statements rest on, change only through a PR that changes nothing but
-their manifest, `docs/pinned-statements.json`, and that the human approves
-before the Lean changes (ADR-2026-12-05-0915). It pins:
+their manifest, the files of `docs/pinned-statements/`, and that the human
+approves and queues before the Lean changes (ADR-2026-12-05-0915). It pins:
 
 - the theorems `soundScalarMain`, `soundScalarFunctions`,
   `soundEmptyMain`, `soundOnSource_iff`, `run_of_accepted`, `SoundOn.run`,
@@ -112,36 +112,93 @@ before the Lean changes (ADR-2026-12-05-0915). It pins:
 - the source domain of `Core/Source.lean`: `SourceProgram`,
   `Program.IsSource`, `Stmt.IsSource` and the `sourceSyntax` functions;
 - `Outcome`, `RunError` and `maxDepth`, the default depth: a depth of zero
-  would make every run end in `outOfFuel`, which `Allowed` permits.
+  would make every run end in `outOfFuel`, which `Allowed` permits;
+- every definition of the model that a pinned declaration refers to,
+  such as `isTempName`, `Name.isStructName` and the `strip*` functions,
+  except those listed as `unpinned`.
 
-A new headline result joins it in the PR that proves it.
+A fingerprint covers a definition that a declaration calls only by name,
+so the check follows the references of each pinned declaration (a
+theorem's statement; any other declaration's type and body), and fails on
+a definition of the model among them that is neither pinned nor listed as
+`unpinned`. Generated declarations, instances and projections are left
+out. The `unpinned` list holds the executable definitions the statements
+quantify over, `checkProgram`, `checkElaborated`, `elaborateSource`,
+`elabProgram`, `runMain` and `run`: the conformance suite judges them,
+and pinning them would need the human's approval for every model fix.
+Adding a name to it is a statement change.
 
-Each entry lists the fingerprints the declaration may have, the hash that
-the spec pins too (a theorem's statement; a definition's type and body;
-an inductive type's constructors), each with its text: a theorem's
-statement as Lean prints it, any other declaration's source. The
-`pinned-statements` hook (`scripts/check-pinned-statements.sh`) builds
-`lean/` and runs the base commit's copies of
-`scripts/check_pinned_statements.py` and `scripts/pinned_statements.lean`,
-so a PR cannot change how it is judged. CI's `lean` job runs it with the
-merge's first parent as the base. It fails when:
+A new headline result joins the manifest in the PR that proves it, with
+its current statement only.
 
-- a declaration that the base's manifest pins is gone, or has a
-  fingerprint that the base's manifest does not allow;
-- a declaration that the manifest pins has a fingerprint or text that its
-  entry does not hold (doc comments and layout aside);
-- a change that allows a new fingerprint, or unpins a declaration, changes
-  any other file.
+A statement is a fingerprint, the hash that the spec pins too (a theorem's
+statement; a definition's type and body; an inductive type's constructors),
+with its text: a theorem's statement as Lean prints it, any other
+declaration's source, compared without comments and layout. Each pinned
+declaration lists the statements it may have. The `pinned-statements` hook
+(`scripts/check-pinned-statements.sh`) builds `lean/` and runs the base
+commit's copies of `scripts/check_pinned_statements.py` and
+`scripts/pinned_statements.lean`, so that a PR that edits them is judged by
+the old ones. CI's `lean` job runs it with the merge's first parent as the
+base; locally, during a merge, the base is taken from the commit being
+merged in. It fails when:
+
+- a declaration that the base's manifest pins is gone, or has a statement,
+  fingerprint and text together, that the base's manifest does not list:
+  the text the human approved is tied to its fingerprint;
+- a declaration that the manifest pins has a statement that its entry does
+  not list;
+- a declaration pinned for the first time lists any statement but its
+  current one;
+- a pinned declaration refers to a definition that is neither pinned nor
+  unpinned;
+- a change that adds a statement, unpins a declaration or adds a name to
+  `unpinned` changes any other file.
 
 To change a pinned statement: on the branch that changes it, run
-`scripts/check-pinned-statements.sh --add NAME`, which adds the current
-fingerprint and text; move that manifest change alone to a PR whose body
-says why, for the human's approval; land the Lean once it is on `main`,
-then drop the old fingerprint. A Lean bump that changes every hash does the
-same. `--add` with no name refreshes the texts.
+`scripts/check-pinned-statements.sh --add NAME`, which adds its current
+statement; move that manifest change alone to a draft PR whose body says
+why; the human approves and queues it; land the Lean once it is on `main`,
+then drop the old statement with `--prune`. A change to the text alone,
+such as a reformatted definition, takes the same path.
 
 Widening a fragment is a statement change too, so each soundness PR that
 widens one takes this path.
+
+### Who approves
+
+Agents work under the human's GitHub account, so neither a review nor
+the PR's author can show that the human approved it. Mergify, which reads
+its rules from `main` (`.mergify.yml`), does not queue by itself a PR that
+changes the manifest or what checks it: the check's scripts,
+`scripts/build-lean.sh`, `scripts/ci-install.sh`, `.pre-commit-config.yaml`,
+`.github/`, `.mergify.yml`, `lean-toolchain`, the lakefile and
+`lake-manifest.json`. The human queues such a PR with `@mergifyio queue`.
+An agent leaves it a draft, never marks it ready and never posts that
+comment. The human ruled this on 2026-12-07.
+
+This stops an agent that follows the rules from landing a weaker statement
+by accident, or from changing how its own PR is judged. It cannot stop
+one that breaks them on purpose: it could post the comment, and Lean code
+that runs while a PR builds (the lakefile, a macro, an `#eval`) can tamper
+with any check on the same machine. The reviewer stops a PR that does
+either.
+
+Rejected: a `pull_request_target` workflow that runs the check from
+`main`. It cannot stop the tampering above either, and it would build PR
+code with access to the cache that `main` uses.
+
+### Lean version bumps
+
+A new Lean may print a theorem's statement differently, and changes every
+hash, so a bump changes every pinned statement. The base's copy of
+`pinned_statements.lean` runs under the PR's toolchain, so a bump that
+breaks an API it uses breaks the check, and `--add` with it. A bump takes
+up to three PRs, each queued by the human: one that makes
+`pinned_statements.lean` compile on both versions, if it does not; one
+that changes only the manifest, adding each statement as the new version
+gives it (made on the bump's branch with `--add`); then the bump, which
+drops the old statements with `--prune`.
 
 Rejected: CODEOWNERS on the statement files. The project has one
 maintainer, agent PRs are opened as `pmatos`, and GitHub refuses a review

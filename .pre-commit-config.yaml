@@ -106,7 +106,7 @@ repos:
         language: unsupported_script
         stages: [pre-commit]
         pass_filenames: false
-        files: ^(lean/|docs/pinned-statements\.json$|scripts/(check-pinned-statements\.sh|check_pinned_statements\.py|pinned_statements\.lean|build-lean\.sh)$)
+        files: ^(lean/|docs/pinned-statements/|scripts/(check-pinned-statements\.sh|check_pinned_statements\.py|pinned_statements\.lean|build-lean\.sh)$)
       # Checks the model's proofs with every kernel that Lean bundles. Slow,
       # so only the nightly workflow kernels.yml runs it, on main
       # (docs/decisions/lean-model-trust.md#independent-kernels).

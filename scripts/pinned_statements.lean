@@ -11,11 +11,13 @@ are either `null`, for a name that is not a declaration, or an object with:
 * `source`: for a theorem, its statement as Lean prints it, since its proof
   may change freely; for any other declaration, its text in its file, doc
   comment included;
-* `file` and `line`: where it is, from the repository's root.
+* `file` and `line`: where it is, from the repository's root;
+* `refs`: the definitions of the package that it refers to (`refs`), each
+  of which must be pinned or listed as deliberately unpinned.
 
-`scripts/check_pinned_statements.sh` runs the copy of this file that the
+`scripts/check-pinned-statements.sh` runs the copy of this file that the
 base commit holds, from `lean/` after `scripts/build-lean.sh`, so that a PR
-cannot change how it is judged.
+that changes this file is judged by the base's copy.
 
 The fingerprint is the one that the spec pins
 (`docs/spec/MojoSpecSite/Fingerprint.lean`), copied here so that the judge
@@ -94,6 +96,39 @@ def slice (lines : Array String) (start stop : Position) : String := Id.run do
     out := out.push ((line.drop fromCol).take (toCol - fromCol)).toString
   return "\n".intercalate out.toList
 
+/-- The definitions of the package that what `n` says refers to, through
+the helpers that Lean generated for it: for a theorem, its statement; for
+any other declaration, its type and its value. Generated declarations
+(recursors, `below`, `brecOn`, `ctorIdx`, `noConfusion`), instances and
+structure projections are left out: a change to an inductive type reaches
+the fingerprint through the pattern matchers that use it. -/
+def refs (env : Environment) (ci : ConstantInfo) : Array Name := Id.run do
+  let mut todo := #[ci.type]
+  unless ci.isTheorem do
+    if let some v := ci.value? then todo := todo.push v
+  let mut seen : NameSet := {}
+  let mut found : Array Name := #[]
+  while !todo.isEmpty do
+    let e := todo.back!
+    todo := todo.pop
+    for c in e.getUsedConstants do
+      if seen.contains c then continue
+      seen := seen.insert c
+      if isHelper env c then
+        if let some (.defnInfo d) := env.find? c then
+          todo := (todo.push d.type).push d.value
+        continue
+      unless c.getRoot == `MojoGrimoire do continue
+      let some (.defnInfo _) := env.find? c | continue
+      let last := match c with
+        | .str _ s => s
+        | _ => ""
+      let generated := isAuxRecursor env c || isNoConfusion env c || last == "ctorIdx" ||
+        last.startsWith "below" || last.startsWith "brecOn"
+      unless generated || Meta.isInstanceCore env c || (env.getProjectionFnInfo? c).isSome do
+        found := found.push c
+  return found.qsort Name.lt
+
 end PinnedStatements
 
 open PinnedStatements Elab Command in
@@ -122,5 +157,6 @@ open PinnedStatements Elab Command in
           pure (slice (← IO.FS.lines ("../" ++ path)) ranges.range.pos ranges.range.endPos)
       entries := entries.push (n.toString, Json.mkObj [
         ("fingerprint", toString h), ("source", source), ("file", path),
-        ("line", ranges.selectionRange.pos.line)])
+        ("line", ranges.selectionRange.pos.line),
+        ("refs", toJson ((refs env ci).map (·.toString)))])
   IO.FS.writeFile outFile ((Json.mkObj entries.toList).pretty ++ "\n")

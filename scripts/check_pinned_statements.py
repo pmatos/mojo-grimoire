@@ -1,32 +1,43 @@
 """Checks the pinned statements against the manifest of the base commit
 (docs/decisions/lean-model-trust.md#pinned-statements).
 
-Usage: check_pinned_statements.py --base REF --lean-script FILE [--add NAME...]
+Usage: check_pinned_statements.py --base REF --lean-script FILE
+           [--add [NAME...] | --prune]
 
 `scripts/check-pinned-statements.sh` runs the copy of this file, and of
 `scripts/pinned_statements.lean`, that the base commit holds, after building
-`lean/`. The manifest, `docs/pinned-statements.json`, maps each pinned
-declaration to the fingerprints it may have, each with the declaration's
-text for that fingerprint:
+`lean/`. The manifest is the JSON files of `docs/pinned-statements/`, one
+per area of the model, such as `Soundness.json`, so that each stays within
+the file-size budget. Each lists under `pinned` the statements that each
+pinned declaration may have, each a fingerprint with the declaration's
+text, and under `unpinned` the definitions that the pinned ones refer to
+and that are left out on purpose:
 
-    {"MojoGrimoire.Soundness.Allowed":
-        [{"fingerprint": "123", "source": "def Allowed ..."}]}
+    {"pinned": {"MojoGrimoire.Soundness.Allowed":
+                   [{"fingerprint": "123", "source": "def Allowed ..."}]},
+     "unpinned": ["MojoGrimoire.Check.checkProgram"]}
 
-The check fails when:
+A statement is a fingerprint together with its text, without comments and
+with each run of white space made one space. The check fails when:
 
-- a declaration that the base's manifest pins is gone, or its fingerprint
-  is not one that the base's manifest allows for it: a pinned statement
-  changes only after a PR that adds its new fingerprint to the manifest;
-- a declaration that the head's manifest pins has a fingerprint or text that
-  its entry there does not hold;
-- the PR adds a fingerprint to a pinned declaration, or unpins one, and
-  changes any file other than the manifest.
+- a declaration that the base's manifest pins is gone, or its statement is
+  not one that the base's manifest lists for it: a pinned statement changes
+  only after a PR that adds the new statement to the manifest;
+- a declaration that the head's manifest pins has a statement that its
+  entry there does not list;
+- the head's manifest pins a declaration that the base's does not, and lists
+  for it any statement other than its current one;
+- a pinned declaration refers to a definition of the model that the head's
+  manifest neither pins nor lists as unpinned;
+- the PR adds a statement to a pinned declaration, unpins one or adds a
+  name to `unpinned`, and changes any file other than the manifest, unless
+  the base has no manifest: the PR that adds it is the human's to queue.
 
-Pinning a new declaration, dropping a fingerprint that no longer holds and
-refreshing the text of a fingerprint are allowed in any PR. `--add NAME`
-writes the current fingerprint and text of each NAME into the manifest and
-does not check; with no NAME, it refreshes the text of every current
-fingerprint.
+`--add NAME...` pins each NAME with its current statement, in the file of
+its area; with no NAME, it adds the current statement of every pinned
+declaration whose statement is not listed. `--prune` drops every statement
+that is not current. Neither checks. A file may be split into others in
+the directory by hand: a name may be in any one of its files.
 """
 
 import argparse
@@ -37,63 +48,90 @@ import subprocess
 import sys
 import tempfile
 
-MANIFEST = "docs/pinned-statements.json"
+MANIFEST = "docs/pinned-statements"
+
+
+def empty():
+    return {"pinned": {}, "unpinned": []}
 
 
 def normalize(source):
-    """The text of a declaration without its doc comment, with each run of
+    """The text of a declaration without its comments, with each run of
     white space made one space."""
-    source = re.sub(r"\A\s*/--.*?-/", "", source, flags=re.DOTALL)
+    source = re.sub(r"/-.*?-/", " ", source, flags=re.DOTALL)
+    source = re.sub(r"--[^\n]*", " ", source)
     return " ".join(source.split())
 
 
-def entry_for(entries, fingerprint):
-    """The entry of `entries` with `fingerprint`, or None."""
-    return next((e for e in entries if e["fingerprint"] == fingerprint), None)
+def statement(entry):
+    """The statement that a manifest entry or a fact holds."""
+    return (entry["fingerprint"], normalize(entry["source"]))
+
+
+def listed(entries):
+    return {statement(e) for e in entries}
+
+
+def loosened(base, head):
+    """The names for which `head` allows more than `base`."""
+    names = {n for n in base["pinned"] if n not in head["pinned"]}
+    for name, entries in head["pinned"].items():
+        if name in base["pinned"] and listed(entries) - listed(base["pinned"][name]):
+            names.add(name)
+    names |= set(head["unpinned"]) - set(base["unpinned"])
+    return sorted(names)
 
 
 def judge(base, head, facts, changed, manifest=MANIFEST):
     """The errors of a change, given the base's and the head's manifests,
-    the facts of the head's Lean and the paths that the change touches."""
+    the facts of the head's Lean and the paths that the change touches. A
+    base without a manifest, from before the check, is the empty one, and
+    the PR that adds the manifest may also change other files."""
     errors = []
-    for name, allowed in sorted(base.items()):
+    first = base is None
+    base = base or empty()
+    for name, entries in sorted(base["pinned"].items()):
         fact = facts.get(name)
         if fact is None:
             errors.append(f"{name} is pinned on the base and no longer exists")
-        elif entry_for(allowed, fact["fingerprint"]) is None:
+        elif statement(fact) not in listed(entries):
             errors.append(
                 f"{name} ({fact['file']}:{fact['line']}) has a statement that "
-                f"the base's manifest does not allow; first land a PR that "
-                f"changes only {manifest} and adds its fingerprint "
-                f"{fact['fingerprint']}. It now reads:\n{fact['source']}"
+                f"the base's manifest does not list; first land a PR that "
+                f"changes only {manifest}/ and adds it (--add {name}). It now "
+                f"reads, with fingerprint {fact['fingerprint']}:\n{fact['source']}"
             )
-    for name, allowed in sorted(head.items()):
+    pinned = head["pinned"]
+    unpinned = set(head["unpinned"])
+    for name, entries in sorted(pinned.items()):
         fact = facts.get(name)
         if fact is None:
-            errors.append(f"{name} is pinned in {manifest} and does not exist")
+            errors.append(f"{name} is pinned in {manifest}/ and does not exist")
             continue
-        entry = entry_for(allowed, fact["fingerprint"])
-        if entry is None:
+        if statement(fact) not in listed(entries):
             errors.append(
-                f"{name} has fingerprint {fact['fingerprint']}, which its "
-                f"entry in {manifest} does not list"
+                f"{name} has a statement that its entry in {manifest}/ does "
+                f"not list (fingerprint {fact['fingerprint']})"
             )
-        elif normalize(entry["source"]) != normalize(fact["source"]):
+        if name not in base["pinned"] and len(entries) != 1:
             errors.append(
-                f"the text of {name} in {manifest} is stale; refresh it with "
-                f"--add and no names"
+                f"{name} is pinned for the first time, so its entry in "
+                f"{manifest}/ lists only its current statement"
             )
-    loosened = sorted(name for name in base if name not in head)
-    for name, allowed in head.items():
-        before = {e["fingerprint"] for e in base.get(name, [])}
-        if name in base and any(e["fingerprint"] not in before for e in allowed):
-            loosened.append(name)
-    others = sorted(path for path in changed if path != manifest)
-    if loosened and others:
+        if name in unpinned:
+            errors.append(f"{name} is both pinned and unpinned in {manifest}/")
+        for ref in fact.get("refs", []):
+            if ref not in pinned and ref not in unpinned:
+                errors.append(
+                    f"{name} refers to {ref}, which {manifest}/ neither pins "
+                    f"nor lists as unpinned; pin it (--add {ref})"
+                )
+    others = sorted(p for p in changed if not p.startswith(manifest + "/"))
+    names = loosened(base, head)
+    if names and others and not first:
         errors.append(
-            f"this change allows a new statement for {', '.join(sorted(loosened))}, "
-            f"so it may change only {manifest}, but it also changes "
-            f"{', '.join(others)}"
+            f"this change allows more for {', '.join(names)}, so it may "
+            f"change only {manifest}/, but it also changes {', '.join(others)}"
         )
     return errors
 
@@ -104,11 +142,33 @@ def git(*args):
     ).stdout
 
 
+def merge(files):
+    """The manifest that the files, by path, make up together, and the path
+    of the file that holds each name."""
+    out, where = empty(), {}
+    for path, data in sorted(files.items()):
+        for name in [*data.get("pinned", {}), *data.get("unpinned", [])]:
+            if name in where:
+                sys.exit(f"{name} is in both {where[name]} and {path}")
+            where[name] = path
+        out["pinned"].update(data.get("pinned", {}))
+        out["unpinned"].extend(data.get("unpinned", []))
+    return out, where
+
+
+def manifest_files(paths, read):
+    return {p: json.loads(read(p)) for p in paths if p.endswith(".json")}
+
+
 def base_manifest(base):
-    try:
-        return json.loads(git("show", f"{base}:{MANIFEST}"))
-    except subprocess.CalledProcessError:
-        return {}
+    paths = git("ls-tree", "--name-only", base, "--", f"{MANIFEST}/").split()
+    files = manifest_files(paths, lambda p: git("show", f"{base}:{p}"))
+    return merge(files)[0] if files else None
+
+
+def head_manifest():
+    paths = [f"{MANIFEST}/{p}" for p in sorted(os.listdir(MANIFEST))]
+    return merge(manifest_files(paths, lambda p: open(p).read()))
 
 
 def lean_facts(root, script, names):
@@ -135,22 +195,40 @@ def lean_facts(root, script, names):
             return json.load(f)
 
 
-def write_manifest(path, head, facts, add):
-    for name in add:
+def current(fact):
+    return {"fingerprint": fact["fingerprint"], "source": fact["source"]}
+
+
+def update_manifest(head, where, facts, add, prune):
+    pinned = head["pinned"]
+    for name in add or []:
+        if facts.get(name) is None:
+            sys.exit(f"{name} is not a declaration")
+        pinned.setdefault(name, [])
+    for name in sorted(pinned):
         fact = facts.get(name)
         if fact is None:
-            sys.exit(f"{name} is not a declaration")
-        entries = head.setdefault(name, [])
-        if entry_for(entries, fact["fingerprint"]) is None:
-            entries.append({"fingerprint": fact["fingerprint"], "source": ""})
-    for name, entries in head.items():
-        fact = facts.get(name)
-        entry = fact and entry_for(entries, fact["fingerprint"])
-        if entry is not None:
-            entry["source"] = fact["source"]
-    with open(path, "w") as f:
-        json.dump(dict(sorted(head.items())), f, indent=2, ensure_ascii=False)
-        f.write("\n")
+            continue
+        if prune:
+            pinned[name] = [e for e in pinned[name] if statement(e) == statement(fact)]
+        elif (add == [] or name in add) and statement(fact) not in listed(pinned[name]):
+            pinned[name].append(current(fact))
+    files = {}
+    for name in [*pinned, *head["unpinned"]]:
+        path = where.get(name, f"{MANIFEST}/{name.split('.')[1]}.json")
+        files.setdefault(path, empty())
+        if name in pinned:
+            files[path]["pinned"][name] = pinned[name]
+        else:
+            files[path]["unpinned"].append(name)
+    for path, data in sorted(files.items()):
+        with open(path, "w") as f:
+            out = {
+                "pinned": dict(sorted(data["pinned"].items())),
+                "unpinned": sorted(data["unpinned"]),
+            }
+            json.dump(out, f, indent=2, ensure_ascii=False)
+            f.write("\n")
 
 
 def main():
@@ -158,16 +236,16 @@ def main():
     parser.add_argument("--base", required=True)
     parser.add_argument("--lean-script", required=True)
     parser.add_argument("--add", nargs="*")
+    parser.add_argument("--prune", action="store_true")
     args = parser.parse_args()
     root = git("rev-parse", "--show-toplevel").strip()
     os.chdir(root)
     base = base_manifest(args.base)
-    with open(MANIFEST) as f:
-        head = json.load(f)
-    names = set(base) | set(head) | set(args.add or [])
+    head, where = head_manifest()
+    names = set((base or empty())["pinned"]) | set(head["pinned"]) | set(args.add or [])
     facts = lean_facts(root, args.lean_script, names)
-    if args.add is not None:
-        write_manifest(MANIFEST, head, facts, args.add)
+    if args.add is not None or args.prune:
+        update_manifest(head, where, facts, args.add, args.prune)
         return
     changed = git("diff", "--name-only", args.base).split()
     errors = judge(base, head, facts, changed)
@@ -175,7 +253,7 @@ def main():
         print(f"error: {error}", file=sys.stderr)
     if errors:
         sys.exit(1)
-    print(f"{len(head)} pinned statements match the manifest of {args.base}")
+    print(f"{len(head['pinned'])} pinned statements match the manifest of {args.base}")
 
 
 if __name__ == "__main__":
