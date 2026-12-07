@@ -5,18 +5,19 @@ Returning from a scalar function destroys its owned locals and `var`
 parameters, including conditionally initialized ones, skips its `read`
 and `mut` parameters, whose cells keep their scalars, and changes no
 other cell. Clearing a visited cell preserves the
-fact that each remaining location contains a blank or a complete scalar.
+fact that each remaining location contains a blank or a complete value
+of a local, a scalar or a list of scalars.
 -/
 
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
 /-- All bindings considered for cleanup are at the root of a cell that
-contains a blank or a complete scalar, and complete when the function
+contains a blank or a complete value of a local, and a scalar when the function
 does not own it. -/
 def CleanupBindings (store : Array Value) (env : Env) : Prop :=
   ∀ entry ∈ env, ∃ loc owned t w, entry.2 = ⟨⟨loc, []⟩, owned, t, false⟩ ∧ store[loc]? = some w ∧
-    (w = .uninit ∨ ScalarValue t w) ∧ (owned = false → ScalarValue t w)
+    (w = .uninit ∨ LocalValue t w) ∧ (owned = false → ScalarValue t w)
 
 /-- Bindings in the same cell agree on whether the function owns it. -/
 def Owners (env : Env) : Prop :=
@@ -84,7 +85,7 @@ theorem cleanupRoot {prog : Program} {fuel : Nat} {m : Machine} {env : Env}
   by_cases empty : w.empty = true
   · simp only [empty, Bool.and_self, ite_true]
     exact Executes.pure ⟨bindings, Confined.refl env m.store⟩
-  · have scalar : ScalarValue t w := typed.resolve_left (by rintro rfl; exact empty rfl)
+  · have scalar : LocalValue t w := typed.resolve_left (by rintro rfl; exact empty rfl)
     simp only [Bool.true_and, empty, scalar.blank]
     apply (writeRoot slot .uninit).bind
     intro _ state stored
@@ -93,7 +94,7 @@ theorem cleanupRoot {prog : Program} {fuel : Nat} {m : Machine} {env : Env}
       exact (getElem?_eq_some_iff.mp slot).choose
     have cleared := bindings.clear owners mem (by rw [binding]) valid
     rw [binding] at cleared
-    exact (destroyScalar scalar prog fuel state).executes.weaken fun _ _ h =>
+    exact (destroyLocal scalar prog fuel state).executes.weaken fun _ _ h =>
       h.2 ▸ stored ▸ ⟨cleared, Confined.set .uninit named⟩
 
 /-- Visiting the chosen scalar locals in order can exhaust the budget

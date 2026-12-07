@@ -7,13 +7,17 @@ open MojoSpecSite
 
 #doc (Manual) "Scalar local frames" =>
 
-:::moduleDocs (fingerprint := "9571639244626716530")
+:::moduleDocs (fingerprint := "4825920683568396908")
 :::
 
 Each scalar variable, an owned local, a parameter passed by value or a `mut` parameter, has its own root in the store. A frame relates those cells to the initialization facts for the variables in scope. It relates the variables to their bindings by name, not by position, since the parameters of a function are bound in the reverse of the order in which they are listed.
 
-:::readable MojoGrimoire.Soundness.scalarBinding MojoGrimoire.Soundness.varBinding MojoGrimoire.Soundness.ScalarAccess.free MojoGrimoire.Soundness.varBinding_owned MojoGrimoire.Soundness.ScalarCell MojoGrimoire.Soundness.ScalarFrame (fingerprint := "13974534750748654879")
-*Definition: a scalar frame.* A variable is bound at the root of its cell, and the binding is owned when the variable is: an owned variable has an owned binding, and a `read` or `mut` parameter one the function does not own. A scalar cell belongs to an `Int` or `Bool` variable, owned, `read` or `mut`, and holds a blank or a complete value of the variable's type; the cell of a variable the function does not own is complete. Definite initialization and definite emptiness each restrict its contents. In a frame, the variables and the bindings name the same variables, in any order, and no name twice; each variable is bound at the root of a cell of its own, allocated in the store, whose contents agree with the variable.
+:::readable MojoGrimoire.Soundness.scalarBinding MojoGrimoire.Soundness.varBinding MojoGrimoire.Soundness.ScalarAccess.free MojoGrimoire.Soundness.varBinding_owned MojoGrimoire.Soundness.ScalarCell MojoGrimoire.Soundness.ScalarFrame (fingerprint := "8781621757935227959")
+*Definition: a scalar frame.* A variable is bound at the root of its cell, and the binding is owned when the variable is: an owned variable has an owned binding, and a `read` or `mut` parameter one the function does not own. A cell belongs to a variable, owned, `read` or `mut`, of an `Int`, a `Bool` or a list of either, and holds a blank or a complete value of the variable's type; the cell of a variable the function does not own holds a scalar. Definite initialization and definite emptiness each restrict its contents. In a frame, the variables and the bindings name the same variables, in any order, and no name twice; each variable is bound at the root of a cell of its own, allocated in the store, whose contents agree with the variable.
+:::
+
+:::readable MojoGrimoire.Soundness.ValueTy.local (fingerprint := "9320968494074189109")
+A value type that is a local's type is `Int` or `Bool`.
 :::
 
 :::readable MojoGrimoire.Soundness.lookup_mem MojoGrimoire.Soundness.lookup_of_mem MojoGrimoire.Soundness.lookup_append_out MojoGrimoire.Soundness.apart_of_mem MojoGrimoire.Soundness.ScalarFrame.envDistinct MojoGrimoire.Soundness.ScalarFrame.same_of_loc MojoGrimoire.Soundness.ScalarFrame.lookup (fingerprint := "16424235998079124361")

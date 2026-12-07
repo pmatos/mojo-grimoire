@@ -1,4 +1,5 @@
 import MojoGrimoire.Soundness.ScalarOperand
+import MojoGrimoire.Soundness.ListValue
 
 /-!
 Scalar frames relate the checker's list of variables to the
@@ -35,17 +36,24 @@ theorem varBinding_owned {loc : Nat} {v : VarState} (owned : v.access = .owned) 
   simp only [varBinding, scalarBinding, owned]
   rfl
 
-/-- A scalar cell is blank or complete. Definite initialization and definite
+/-- The cell of a variable of the fragment, a scalar or a list of
+scalars, is blank or complete. Definite initialization and definite
 emptiness each restrict the choice made by the current path. The cell of a
-parameter that the function does not own, `read` or `mut`, is always
-complete. -/
+parameter that the function does not own, `read` or `mut`, always holds a
+scalar. -/
 structure ScalarCell (v : VarState) (w : Value) : Prop where
   access : ScalarAccess v.access
-  scalar : v.ty = .int ∨ v.ty = .bool
-  fits : w = .uninit ∨ ScalarValue v.ty w
-  full : initialized v.uninit [] = true → ScalarValue v.ty w
+  ty : LocalTy v.ty
+  fits : w = .uninit ∨ LocalValue v.ty w
+  full : initialized v.uninit [] = true → LocalValue v.ty w
   empty : initialized v.held [] = true → w = .uninit
   borrowed : v.access ≠ .owned → ScalarValue v.ty w
+
+/-- A value type of a local is a scalar. -/
+theorem ValueTy.local {t : Ty} (value : ValueTy t) (ty : LocalTy t) : t = .int ∨ t = .bool := by
+  rcases ty with h | ⟨u, rfl, -⟩
+  · exact h
+  · rcases value with h | h | h <;> cases h
 
 /-- A variable that the environment finds is one of its bindings. -/
 theorem lookup_mem {env : Env} {x : Name} {b : Binding} (found : env.lookup x = some b) :
@@ -135,9 +143,9 @@ theorem ScalarCell.overwrite {v : VarState} {t : Ty} {w w' : Value} (cell : Scal
   have ty : v.ty = t := by
     rcases cell.fits with rfl | typed
     · cases old
-    · exact ScalarValue.unique typed old
+    · exact typed.scalarTy old
   have typed : ScalarValue v.ty w' := by rw [ty]; exact new
-  refine ⟨cell.access, cell.scalar, .inr typed, fun _ => typed, fun held => ?_, fun _ => typed⟩
+  refine ⟨cell.access, cell.ty, .inr (.scalar typed), fun _ => .scalar typed, fun held => ?_, fun _ => typed⟩
   have blank := cell.empty held
   subst blank
   cases old

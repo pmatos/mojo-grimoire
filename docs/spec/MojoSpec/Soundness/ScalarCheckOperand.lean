@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Types and uses of scalar operands" =>
 
-:::moduleDocs (fingerprint := "13194234603124387482")
+:::moduleDocs (fingerprint := "7682832496520701823")
 :::
 
 An operator can use the form of an operand to select a typing rule. An integer literal, a variable and a nested expression can supply different information before the whole expression has a type.
@@ -24,8 +24,8 @@ Looking at an operand’s form can establish a candidate type using the variable
 Scalar operands contain integer and Boolean literals, variables, calls with scalar arguments and operators. They have no list elements to convert or copy. A call named like the test of a struct by its `__bool__`, `S.__bool__(e)`, when the program declares no struct `S`, has no struct test to validate: it is an ordinary call. That is so of every such call that runs no code of a struct.
 :::
 
-:::readable MojoGrimoire.Soundness.ScalarCheck.scalarBoolRhsMisfit MojoGrimoire.Soundness.ScalarCheck.scalarReturnsRef MojoGrimoire.Soundness.ScalarCheck.scalarCopiedValue (fingerprint := "8950328240756239674")
-A scalar right operand cannot produce the diagnostic for a Boolean compared with a list literal. In a program of scalar functions, a scalar expression none of whose calls runs code of a struct has no result borrowed from a call. Determining whether a logical operator copies its operand preserves the state of local variables.
+:::readable MojoGrimoire.Soundness.ScalarCheck.scalarBoolRhsMisfit MojoGrimoire.Soundness.ScalarCheck.scalarReturnsRef MojoGrimoire.Soundness.ScalarCheck.scalarCopiedValue (fingerprint := "6343867582276336487")
+A scalar right operand cannot produce the diagnostic for a Boolean compared with a list literal. In a program of the fragment of list locals, a scalar expression none of whose calls runs code of a struct has no result borrowed from a call. Determining whether a logical operator copies its operand preserves the state of local variables.
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarCheck.candidateReads MojoGrimoire.Soundness.ScalarCheck.scalarLackingReads MojoGrimoire.Soundness.ScalarCheck.scalarLeftLacks (fingerprint := "11708281026855826338")
