@@ -35,7 +35,9 @@ returns a location within its own origin, as `withinOrigin` decides.
 A function that returns nothing may return a value of type `None`, such as
 `return f()` of a function `f` that returns nothing: the compiler converts
 the value to `None`, and any other type is `typeMismatch`, after the
-value's own errors (#207). A list literal fits no initializer of `None`,
+value's own errors (#207). A bare `return` gives `None`, which a function
+whose result is not `None` converts to its result type, so that is
+`typeMismatch` too (#446). A list literal fits no initializer of `None`,
 as for a declared variable (`checkInitValue`, #438). Any value returned
 from `__init__` stays `invalidReturn`, once its own expression is typed, as
 for any value (`valueOwn`): the compiler converts it to the struct's type
@@ -265,7 +267,8 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
     let _ ← finishGetterLoads prog args .getters .noneType
   | .ret value => do
     match value, sig.origin with
-    | none, _ => unless sig.result == .noneType do throw (CheckError.invalidReturn sig.name)
+    | none, _ => unless sig.result == .noneType do
+      throw (CheckError.typeMismatch sig.result .noneType)
     | some e, none => do
       if sig.result == .noneType then
         if sig.params.head?.any (·.conv == .out) then
