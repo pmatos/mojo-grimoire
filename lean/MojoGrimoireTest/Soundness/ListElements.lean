@@ -86,6 +86,11 @@ private def callStatement : String :=
   "    var xs: List[Int] = [10, 20]\n    var bs: List[Bool] = [False, True]\n" ++
   "    show(xs[1], bs[1])\n"
 
+private def expressionStatements : String :=
+  "def bump(mut x: Int) -> Int:\n    x = x + 1\n    return x\n\n\ndef main():\n" ++
+  "    var xs: List[Int] = [10, 20]\n    var i: Int = 0\n" ++
+  "    i\n    xs[0]\n    xs[1] + bump(i)\n    print(i)\n"
+
 private def assignElems : String :=
   "def bump(mut x: Int) -> Int:\n    x = x + 1\n    return x\n\n\ndef main():\n" ++
   "    var xs: List[Int] = [10, 20, 30]\n    var i: Int = 0\n    xs[i] = xs[2] + 1\n" ++
@@ -121,6 +126,7 @@ private def assignOrder : String :=
 #guard newlyCovered calledIndex
 #guard newlyCovered shortCircuit
 #guard newlyCovered callStatement
+#guard newlyCovered expressionStatements
 #guard newlyCovered assignElems
 #guard newlyCovered appendPop
 #guard newlyCovered changeBools
@@ -135,6 +141,7 @@ private def assignOrder : String :=
 #guard outcome calledIndex 10000 == some (.finished ["20 30 2", "True"])
 #guard outcome shortCircuit 10000 == some (.finished ["2"])
 #guard outcome callStatement 10000 == some (.finished ["20 True"])
+#guard outcome expressionStatements 10000 == some (.finished ["1"])
 #guard outcome assignElems 10000 == some (.finished ["31 2 30 2"])
 #guard outcome appendPop 10000 == some (.finished ["0 10 1"])
 #guard outcome changeBools 10000 == some (.finished ["False True 1"])

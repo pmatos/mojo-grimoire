@@ -16,33 +16,40 @@ A function of `ListFunctions.v2` may do what one of `ListFunctions` may
 do, and also:
 - read an element `xs[i]` of one of its list variables, with any index of
   the fragment, wherever a scalar expression goes (`ListFunctions.v2.expr`);
-- assign an element, `xs[i] = e`;
-- add an element with `xs.append(e)`, and take one out with `xs.pop()` or
-  `xs.pop(i)`, as a statement, or as the whole initializer or assigned value
-  of a scalar variable (`change`, `pop`);
+- use a scalar expression as a statement, and assign an element, `xs[i] = e`;
+- add an element with an `xs.append(e)` statement (`change`);
+- take one out with `xs.pop()` or `xs.pop(i)`, as a statement or as the
+  whole initializer or assigned value of a scalar variable (`pop`);
 - assign a whole list a literal, and declare a list variable without a
   value (`literal`, `listDecl`).
 
 It keeps out what later steps of the plan prove:
 - an element passed to a `mut` parameter (`noElemMut`), which needs the
   exclusivity rules of list parameters (step 4);
-- `pop` as an operand of a larger expression, such as `t + xs.pop()`, where
-  a list changes between locating an element and reading it (step 5).
+- every other use of `pop`, including as an operand, argument, condition
+  or return value (step 5).
 
 A list variable is otherwise named only as the argument of the standard
 library's `len`, as in `ListFunctions`.
+
+The fragment classifies core programs. An augmented assignment into a
+list element currently has the same core syntax as an assignment with
+that element read again in its right-hand side. With an effectful index,
+the model can evaluate the index twice. The single evaluation of an
+augmented assignment's index is tracked in #198.
 
 The definitions are new, under the name `ListFunctions.v2`, so that no
 pinned definition changes until the human approves the switch.
 
 ## Tests
 
-`MojoGrimoireTest/Soundness/ListElements.lean` checks 26 programs that
+`MojoGrimoireTest/Soundness/ListElements.lean` checks 27 programs that
 `ListFunctions.v2` newly covers. Each is outside `ListFunctions`, source
 syntax, accepted and its own elaboration. Their outputs are the reference
 compiler's (1.3.0.dev2026111905). Among them are a list declared with no
-value and assigned in both branches of an `if`, and an element used as an
-index or a value of the same list. Eight of them stop at an index out of
+value and assigned in both branches of an `if`, an element used as an
+index or a value of the same list, and a scalar expression statement with
+a call that updates a variable. Eight of them stop at an index out of
 bounds, after the same output as the compiler:
 - past the end, computed negative, constant past the end, and on an empty
   list;
@@ -67,5 +74,5 @@ eleven fuels, from 0 to 100,000, and none of those runs is stuck.
 Three exclusions run, with the compiler's output: an element passed `mut`,
 `pop` inside an operand, and `pop` inside the argument of `append`.
 
-Of the 2,562 conformance programs, `ListFunctions` covers 20 and
+Of the 2,571 conformance programs, `ListFunctions` covers 20 and
 `ListFunctions.v2` covers 24 (`scripts/fragment_counts.lean`).

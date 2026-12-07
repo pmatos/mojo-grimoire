@@ -6,16 +6,17 @@ and changing the elements of a list local. A function of the fragment may,
 beside what `ListFunctions` admits:
 - read an element `xs[i]` of one of its list variables, with any index of
   the fragment, wherever a scalar expression goes;
-- assign an element, `xs[i] = e`;
-- add an element with `xs.append(e)`, and take one out with `xs.pop()` or
-  `xs.pop(i)`, as a statement, or as the whole initializer or assigned
-  value of a scalar variable;
+- use a scalar expression as a statement, and assign an element, `xs[i] = e`;
+- add an element with an `xs.append(e)` statement;
+- take one out with `xs.pop()` or `xs.pop(i)`, as a statement or as the
+  whole initializer or assigned value of a scalar variable;
 - assign a whole list a literal, and declare a list variable without a
   value.
 
-An element is never passed to a `mut` parameter, and `pop` is never an
-operand of a larger expression. A list variable is otherwise named only as
-the argument of the standard library's `len`, as in `ListFunctions`.
+An element is never passed to a `mut` parameter. The positions above
+are the only places this fragment admits `pop`. A list variable is
+otherwise named only as the argument of the standard library's `len`,
+as in `ListFunctions`.
 -/
 
 namespace MojoGrimoire.Soundness
@@ -86,8 +87,7 @@ mutual
 whose list variables are `L`. -/
 def stmt (prog : Program) (L : List Name) : Stmt → Bool
   | .pass => true
-  | .expr (.call f args) => expr prog L (.call f args)
-  | .expr e => change prog L e
+  | .expr e => expr prog L e || change prog L e
   | .ret none => true
   | .ret (some e) => expr prog L e
   | .decl x t init =>
@@ -189,7 +189,7 @@ theorem stmt_of_list {prog : Program} {L : List Name} : (s : Stmt) → listStmt 
   | .pass, _, _ | .ret none, _, _ => rfl
   | .expr e, h, fr => by
     obtain ⟨f, args, rfl, s, a⟩ := listStmt_expr h
-    simpa [stmt] using expr_of_avoids _ s fr a
+    simp [stmt, expr_of_avoids _ s fr a]
   | .ret (some e), h, fr => by
     simp only [listStmt, Bool.and_eq_true] at h
     simpa [stmt] using expr_of_avoids e h.1 fr h.2

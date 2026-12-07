@@ -4,7 +4,8 @@ import MojoGrimoire.Soundness.ReadOnly
 Postconditions for statement and block execution. A successful call can
 allocate or update its store and emit output. It returns the stack depth
 it borrowed. Fuel or stack exhaustion may stop it at any intermediate
-step, including a nested operation. A `return` stops it too, with the
+step, including a nested operation, and so may an index out of bounds,
+which soundness permits. A `return` stops it too, with the
 result and the store that a second postcondition describes; it makes no
 claim about the stack depth, which the enclosing call restores. Code with
 no `return` in it uses the postcondition that no run meets.
@@ -15,13 +16,14 @@ open MojoGrimoire.Interp
 
 /-- A successful computation gives a result and store satisfying the
 postcondition, and returns all stack levels. A `return` gives a result and
-store satisfying `ret`. Exhaustion may occur earlier. -/
+store satisfying `ret`. Exhaustion or an index out of bounds may occur
+earlier. -/
 def ExecResult {α : Type} (depth : Nat) (post : α → Array Value → Prop)
     (ret : Result → Array Value → Prop := fun _ _ => False) :
     Except Signal α × Machine → Prop
   | (.ok a, m) => m.depth = depth ∧ post a m.store
   | (.error (.returned r), m) => ret r m.store
-  | (.error (.error .outOfFuel), _) => True
+  | (.error (.error .outOfFuel), _) | (.error (.error .indexOutOfBounds), _) => True
   | (.error _, _) => False
 
 /-- The stateful computation satisfies its postconditions at every depth. -/
@@ -40,6 +42,10 @@ theorem Executes.pure {α : Type} {a : α} {m : Machine} {post ret}
 /-- The resource error meets every postcondition on successful execution. -/
 theorem Executes.out {α : Type} (m : Machine) (post : α → Array Value → Prop)
     {ret : Result → Array Value → Prop} : Executes (fail .outOfFuel) m post ret := fun _ => True.intro
+
+/-- An index out of bounds meets every postcondition on successful execution. -/
+theorem Executes.outOfBounds {α : Type} (m : Machine) (post : α → Array Value → Prop)
+    {ret : Result → Array Value → Prop} : Executes (fail .indexOutOfBounds) m post ret := fun _ => True.intro
 
 /-- Throwing a `return` with a result that meets `ret` meets it. -/
 theorem Executes.returned {α : Type} {r : Result} {m : Machine} {post : α → Array Value → Prop}

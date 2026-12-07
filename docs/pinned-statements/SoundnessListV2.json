@@ -8,7 +8,7 @@
     ],
     "MojoGrimoire.Soundness.ListFunctions.v2.block": [
       {
-        "fingerprint": "7851796960356873827",
+        "fingerprint": "333597743692681112",
         "source": "/-- A block of statements of the fragment. -/\ndef block (prog : Program) (L : List Name) : List Stmt → Bool\n  | [] => true\n  | s :: rest => stmt prog L s && block prog L rest"
       }
     ],
@@ -68,8 +68,8 @@
     ],
     "MojoGrimoire.Soundness.ListFunctions.v2.stmt": [
       {
-        "fingerprint": "8071695695548716061",
-        "source": "/-- The statements of the fragment, in a function of the program `prog`\nwhose list variables are `L`. -/\ndef stmt (prog : Program) (L : List Name) : Stmt → Bool\n  | .pass => true\n  | .expr (.call f args) => expr prog L (.call f args)\n  | .expr e => change prog L e\n  | .ret none => true\n  | .ret (some e) => expr prog L e\n  | .decl x t init =>\n    if L.contains x then listDecl prog L t init\n    else (t == .int || t == .bool) && init.all fun e => expr prog L e || pop prog L e\n  | .assign (.var x) e =>\n    if L.contains x then expr prog L e || literal prog L e else expr prog L e || pop prog L e\n  | .assign (.index (.var x) i) e => L.contains x && expr prog L i && expr prog L e\n  | .print args => exprs prog L args\n  | .ifElse c yes no => expr prog L c && block prog L yes && block prog L no\n  | .whileLoop c body => expr prog L c && block prog L body\n  | _ => false"
+        "fingerprint": "3456261017602426283",
+        "source": "/-- The statements of the fragment, in a function of the program `prog`\nwhose list variables are `L`. -/\ndef stmt (prog : Program) (L : List Name) : Stmt → Bool\n  | .pass => true\n  | .expr e => expr prog L e || change prog L e\n  | .ret none => true\n  | .ret (some e) => expr prog L e\n  | .decl x t init =>\n    if L.contains x then listDecl prog L t init\n    else (t == .int || t == .bool) && init.all fun e => expr prog L e || pop prog L e\n  | .assign (.var x) e =>\n    if L.contains x then expr prog L e || literal prog L e else expr prog L e || pop prog L e\n  | .assign (.index (.var x) i) e => L.contains x && expr prog L i && expr prog L e\n  | .print args => exprs prog L args\n  | .ifElse c yes no => expr prog L c && block prog L yes && block prog L no\n  | .whileLoop c body => expr prog L c && block prog L body\n  | _ => false"
       }
     ]
   },
