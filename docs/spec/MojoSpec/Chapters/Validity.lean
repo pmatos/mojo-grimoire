@@ -330,8 +330,9 @@ def main():
 ```
 
 The compiler reports an error of instantiation only in a function that
-`main` instantiates, and no use of an uninitialized value in code that
-cannot run; it prints `1`. The specification rejects `bad` as
+`main` instantiates, and only in code of it that can run: not after a
+`return`, nor under `if False:`. It reports no use of an uninitialized
+value in code that cannot run either; it prints `1`. The specification rejects `bad` as
 `noMatchingInit`, and the read of `x` as `uninitializedUse`
 ([#264](https://github.com/pmatos/mojo-grimoire/issues/264); the second
 waits for a ruling, [#265](https://github.com/pmatos/mojo-grimoire/issues/265)).

@@ -7,6 +7,7 @@ import MojoSpec.Soundness.ScalarOperators
 import MojoSpec.Soundness.ScalarProgram
 import MojoSpec.Soundness.ScalarElab
 import MojoSpec.Soundness.ListElab
+import MojoSpec.Soundness.ListIndexElab
 import MojoSpec.Soundness.ScalarRead
 import MojoSpec.Soundness.ScalarCheck
 import MojoSpec.Soundness.ScalarTyping
@@ -21,12 +22,14 @@ import MojoSpec.Soundness.ScalarBind
 import MojoSpec.Soundness.ScalarCallValue
 import MojoSpec.Soundness.ScalarLen
 import MojoSpec.Soundness.ListLen
+import MojoSpec.Soundness.ListIndex
 import MojoSpec.Soundness.ScalarEval
 import MojoSpec.Soundness.CheckerReads
 import MojoSpec.Soundness.ScalarMutCheck
 import MojoSpec.Soundness.ScalarArgCheck
 import MojoSpec.Soundness.ScalarCallOperand
 import MojoSpec.Soundness.ListLenCheck
+import MojoSpec.Soundness.ListIndexCheck
 import MojoSpec.Soundness.ScalarCheckOperand
 import MojoSpec.Soundness.ScalarUnaryCheck
 import MojoSpec.Soundness.Source
@@ -100,6 +103,8 @@ fragments below.
 
 {includeReadable "." MojoGrimoire.Soundness.ListElab "Destruction and list locals" MojoSpec.Soundness.ListElab (level := 1)}
 
+{includeReadable "." MojoGrimoire.Soundness.ListIndexElab "Destruction and elements of a list" MojoSpec.Soundness.ListIndexElab (level := 1)}
+
 {includeReadable "." MojoGrimoire.Soundness.ScalarRead "Scalar reads" MojoSpec.Soundness.ScalarRead (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarCheck "Validity of scalar variable reads" MojoSpec.Soundness.ScalarCheck (level := 1)}
@@ -128,6 +133,8 @@ fragments below.
 
 {includeReadable "." MojoGrimoire.Soundness.ListLen "The standard library's `len` of a list" MojoSpec.Soundness.ListLen (level := 1)}
 
+{includeReadable "." MojoGrimoire.Soundness.ListIndex "Locating an element of a list" MojoSpec.Soundness.ListIndex (level := 1)}
+
 {includeReadable "." MojoGrimoire.Soundness.ScalarEval "Preservation of scalar expression types" MojoSpec.Soundness.ScalarEval (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.CheckerReads "Validation that preserves local bindings" MojoSpec.Soundness.CheckerReads (level := 1)}
@@ -139,6 +146,8 @@ fragments below.
 {includeReadable "." MojoGrimoire.Soundness.ScalarCallOperand "Validating a call inside an expression" MojoSpec.Soundness.ScalarCallOperand (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ListLenCheck "Validating `len` of a list" MojoSpec.Soundness.ListLenCheck (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ListIndexCheck "Validating an element of a list" MojoSpec.Soundness.ListIndexCheck (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarCheckOperand "Types and uses of scalar operands" MojoSpec.Soundness.ScalarCheckOperand (level := 1)}
 

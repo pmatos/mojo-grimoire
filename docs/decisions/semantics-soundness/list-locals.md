@@ -145,3 +145,27 @@ The tests pin three rejections, which the compiler makes too:
 
 They also pin two exclusions from the fragment: `print(xs)`, and a list
 variable passed to a declared `len`.
+
+## Toward element reads
+
+The second step of #36 admits element reads `xs[i]`. Its groundwork is
+proved ahead of the fragment that uses it:
+- A run described by `Executes` or `RunsAs` may stop at an index out of
+  bounds, as it may for lack of fuel. `Allowed` already permits that
+  outcome.
+- The run side, `ListIndex`: locating an element (`elemRef`) gives a part
+  of the variable's cell that holds a scalar of the elements' type, or
+  stops at an index out of bounds. Only the index can overwrite a cell,
+  and it overwrites only scalars, so the list is the one the variable
+  held (`Overwrites.list`).
+- The check side, `ListIndexCheck`, through the lemmas of
+  `Check/ElementRead.lean` (ADR-2026-12-04-1042):
+  - an element has the type of the list's elements;
+  - reading it needs the whole list initialized;
+  - in the type and flow phases, checking its indices is checking `i`
+    as an `Int` index of a list.
+- A negative constant index is rejected only by the instantiation
+  phase, so the proof does not rely on that rejection. A run that reaches
+  one stops at an index out of bounds.
+- `ListIndexElab`: an element of a variable gets no destruction when its
+  index gets none.
