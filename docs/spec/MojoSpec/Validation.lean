@@ -2,6 +2,7 @@ import VersoManual
 import MojoSpecSite.ReadableElab
 import MojoSpec.Check.Errors
 import MojoSpec.Check.Env
+import MojoSpec.Check.EnvCases
 import MojoSpec.Check.State
 import MojoSpec.Check.Loc
 import MojoSpec.Check.Fit
@@ -65,7 +66,6 @@ import MojoSpec.Check.ElaborationAcceptedMethod
 import MojoSpec.Check.ElaborationTypeScope
 import MojoSpec.Check.ElaborationTypeDrops
 import MojoSpec.Check.ElaborationTypeRead
-import MojoSpec.Check.ElementRead
 import MojoSpec.Check.ElaborationTypeFields
 import MojoSpec.Check.ElaborationTypeOperations
 import MojoSpec.Check.ElaborationTypeAlias
@@ -130,6 +130,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Errors "Errors" MojoSpec.Check.Errors (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Env "The program's tables" MojoSpec.Check.Env (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.EnvCases "What the tables give" MojoSpec.Check.EnvCases (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.State "The context of validation" MojoSpec.Check.State (level := 1)}
 
@@ -256,8 +258,6 @@ reports.
 {includeReadable "." MojoGrimoire.Check.ElaborationTypeDrops "Destruction of typed storage" MojoSpec.Check.ElaborationTypeDrops (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ElaborationTypeRead "Reference and value reads" MojoSpec.Check.ElaborationTypeRead (level := 1)}
-
-{includeReadable "." MojoGrimoire.Check.ElementRead "Reading an element of a list variable" MojoSpec.Check.ElementRead (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ElaborationTypeFields "Field reads after releases" MojoSpec.Check.ElaborationTypeFields (level := 1)}
 
