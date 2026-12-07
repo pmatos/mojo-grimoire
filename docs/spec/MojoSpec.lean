@@ -4,6 +4,7 @@ import MojoSpec.Reference
 import MojoSpec.Structure
 import MojoSpec.Implicit
 import MojoSpec.Validation
+import MojoSpec.Elaboration
 import MojoSpec.Destruction
 import MojoSpec.Execution
 import MojoSpec.Soundness
@@ -64,6 +65,8 @@ describes.
 {include 1 MojoSpec.Implicit}
 
 {include 1 MojoSpec.Validation}
+
+{include 1 MojoSpec.Elaboration}
 
 {include 1 MojoSpec.Destruction}
 
