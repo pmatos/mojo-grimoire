@@ -59,26 +59,22 @@ specification reports `unknownVariable`
 # Empty literals and literals of no type
 
 ```
-def f(b: Bool):
-    print(b)
-
 def main():
-    f([])
     var t = True
     print(t == [[]])
 ```
 
-The compiler reports an empty literal passed to a `Bool` parameter, or
-compared with a `Bool`, as `typeMismatch`, and an empty literal inside a
-literal compared with an array takes its type from the other operand. The
-specification types the empty literal on its own, and reports
-`invalidType` ([#299](https://github.com/pmatos/mojo-grimoire/issues/299),
-[#300](https://github.com/pmatos/mojo-grimoire/issues/300),
-[#285](https://github.com/pmatos/mojo-grimoire/issues/285)). `var u = []`
-is "cannot emit an empty list without a contextual type" in the compiler,
-and `invalidType` in the specification
-([#128](https://github.com/pmatos/mojo-grimoire/issues/128)); `print([1, True])` is "could not infer type of parameter pack", and `typeMismatch`
-in the specification ([#197](https://github.com/pmatos/mojo-grimoire/issues/197)).
+The compiler reports an empty literal compared with a `Bool` as
+`typeMismatch`, and an empty literal inside a literal compared with an array
+takes its type from the other operand. The specification types the empty
+literal on its own, and reports `invalidType`
+([#300](https://github.com/pmatos/mojo-grimoire/issues/300),
+[#285](https://github.com/pmatos/mojo-grimoire/issues/285)). `var u = []` is
+"cannot emit an empty list without a contextual type" in the compiler, and
+`invalidType` in the specification
+([#128](https://github.com/pmatos/mojo-grimoire/issues/128)); `print([1,
+True])` is "could not infer type of parameter pack", and `typeMismatch` in
+the specification ([#197](https://github.com/pmatos/mojo-grimoire/issues/197)).
 
 # Literals that initialize a Bool, or an element of None
 
