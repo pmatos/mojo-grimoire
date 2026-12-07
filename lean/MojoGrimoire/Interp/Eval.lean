@@ -3,13 +3,12 @@ import MojoGrimoire.Interp.Args
 /-!
 The big-step evaluation of elaborated programs.
 
-Evaluation goes left to right, as in Mojo: operands, arguments, list
-elements and printed values in order; `MojoGrimoire.Interp.Args` says
-when each is read. A literal of type `Int`, `[e]`, is the value of `e`,
-read into a temporary when passed `ref`. A method callee `S.m` runs the
-method `m` of `S` on its receiver, the first argument (#191); `and` and
-`or` give the operand that decides (`evalLogic`), and `not` and `truth`
-destroy a temporary once they test it (`testedResult`, #187). Every
+Operands, arguments, list elements and printed values are evaluated left
+to right. `MojoGrimoire.Interp.Args` describes when they are read.
+Method-shaped built-in copies use the explicit-copy operation. A method
+callee `S.m` takes its receiver first (#191); `and` and `or` give the
+deciding operand, and `not` and `truth` destroy a temporary after testing
+it (`testedResult`, #187). Every
 function takes fuel, which each step spends: a run that spends it all
 stops with `outOfFuel`, so every run ends, as does one whose calls nest
 too deep (`nested`). The standard library's
@@ -95,7 +94,7 @@ the value it points to. -/
 def evalExpr (prog : Program) (fuel : Nat) (env : Env) (e : Expr) : EvalM Value :=
   match fuel with
   | 0 => fail .outOfFuel
-  | n + 1 => nested 1 <| match e with
+  | n + 1 => nested 1 <| match explicitBuiltinCopy prog env e with
     | .int k => pure (.int k)
     | .bool b => pure (.bool b)
     | .str _ => stuck "a string outside print"
@@ -124,10 +123,11 @@ def evalResult (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (discard := 
     EvalM Result :=
   match fuel with
   | 0 => fail .outOfFuel
-  | n + 1 => nested 1 <| match e with
+  | n + 1 => nested 1 <| match explicitBuiltinCopy prog env e with
     | .call .. | .method .. => evalCall prog n env e [] [] [] discard
     | .temp x e => do pure (.ref (← fillTemp env x (← evalExpr prog n env e)))
     | .withDrops e pre early post => do
+      let e := explicitBuiltinCopy prog env e
       if let .binary op a b := e then if op == .and || op == .or then
         return .value (← evalLogic prog n env (op == .or) a b pre (early ++ post))
       match e with
