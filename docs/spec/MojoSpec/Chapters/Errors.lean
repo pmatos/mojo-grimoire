@@ -158,20 +158,21 @@ struct's getter, as `'S' has '__setitem__' but no '__getitem__' method`,
 # Methods of lists
 
 ```
+struct Token(Movable):
+    var id: Int
+
+    def __init__(out self, id: Int):
+        self.id = id
+
+
 def main():
-    var xs: List[Int]
-    print(xs.pop(True))
-    var ys: List[Int] = [1]
-    var zs = ys.copy(1)
+    var xs = List[Token]()
+    xs.append(Token(1))
+    var ys = xs.copy()
+    print(len(ys))
 ```
 
-The compiler reports a misfit of a list method, `noMatchingMethod` or
-`arityMismatch`, before an uninitialized receiver. The specification
-reports the receiver first, `uninitializedUse`, and `copy(1)` as
-`unknownAttribute`
-([#412](https://github.com/pmatos/mojo-grimoire/issues/412),
-[#197](https://github.com/pmatos/mojo-grimoire/issues/197)). The compiler
-reports `copy()` of a list of elements that cannot be copied as
+The compiler reports `copy()` of a list of elements that cannot be copied as
 `violatedConstraint`, where the specification says `notCopyable`
 ([#428](https://github.com/pmatos/mojo-grimoire/issues/428)), and a field
 named `copy` of a `Copyable` struct as `duplicate`, where the specification
