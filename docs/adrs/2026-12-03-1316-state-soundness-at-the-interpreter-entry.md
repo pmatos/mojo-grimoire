@@ -17,9 +17,10 @@ fragment restricts the syntax. `Soundness.SoundOnSource` states it for the
 source programs of a fragment, and `SourceSoundness` is the obligation for
 the whole language. `soundOnSource_iff` proves the source form equivalent
 to `SoundOn` of the source programs in the fragment. Gate G2 requires it for every accepted
-source program after one elaboration. The companion theorem checks the
-resulting elaborated code directly, including its inserted ownership
-operations. Both use the same source domain. Elaboration-only syntax
+source program after one elaboration. The companion property, that the
+checker accepts the resulting elaborated code directly, including its
+inserted ownership operations, is tested rather than proved
+(ADR-2026-12-07-0953). Both use the same source domain. Elaboration-only syntax
 and hidden temporary names belong to the elaborated domain. The human
 agreed the sequence in epic #30 on November 16, 2026 and ruled on the
 source domain on December 3 (#459). Malformed declaration and member

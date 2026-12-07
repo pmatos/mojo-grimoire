@@ -36,7 +36,8 @@ acceptance:
   pass has no owner and needs none of this.
 
 Instantiation needs nothing (`checkInstBodies_elaborateSource`). The
-statement induction of #38 must hold for every value of `folds` and
+statement induction planned for #38, stopped by the ruling of 2026-12-07
+(ADR-2026-12-07-0953), would have had to hold for every value of `folds` and
 `strictIndices`. `folds` is read only by `rejectFolded`, which changes no
 state. Its sites:
 
