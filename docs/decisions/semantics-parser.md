@@ -47,7 +47,7 @@ reads but the subset excludes end with exit 3 too
   not yet as a field's type (#203). Before that, each name in a type that a
   variable or a parameter in scope hides is marked, and the checker rejects
   it as `valueAsType`
-  ([conformance-classes.md](conformance-classes.md#types-that-a-variable-hides),
+  ([conformance-classes.md](conformance-classes-types.md#types-that-a-variable-hides),
   #193).
 - A function, a method, an initializer or a destructor declared with
   `fn`, also after a decorator, and `fn` where a statement or an
