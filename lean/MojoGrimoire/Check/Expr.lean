@@ -156,25 +156,29 @@ that holds a string or a call of the standard library's `range`
 (`holdsStrOrRange`) fits none: it
 is typed only in its other parts, and has no type here, `unknown`. So has a
 literal in it. A place is typed by `typePlace`, in the phase the caller
-types in (`inTypePhase`). A call, also one with releases (`callForm`), is
-typed by reference, which leaves out only the copy of the value it returns
+types in (`inTypePhase`). A call is typed by reference, which leaves out only the copy of the value it returns
 a reference to (`refResult`): the compiler reports that copy after the
-misfit, and the copies inside the call before (#363). -/
+misfit, and the copies inside the call before (#363). The releases that
+elaboration puts around an operand are no part of its type, so it is
+typed without them (#38). -/
 def typeArg (prog : Program) (e : Expr) : CheckM Ty :=
-  if holdsStrOrRange prog e then do
-    match e with
-    | .call _ es | .list _ es => typeArgs prog es
-    | .unary _ a => let _ ← typeArg prog a
-    | .binary _ a b => do let _ ← typeArg prog a; let _ ← typeArg prog b
-    | _ => pure ()
-    pure .unknown
-  else
-    match e with
-    | .place p => do
-      typePlace prog p
-      placeTy prog p
-    | .list .unknown es | .list .int es@([]) | .list .int es@(_ :: _ :: _) => do typeArgs prog es; pure .unknown
-    | e => checkExprAs prog (callForm e) e
+  match e with
+  | .withDrops a .. => typeArg prog a
+  | e =>
+    if holdsStrOrRange prog e then do
+      match e with
+      | .call _ es | .list _ es => typeArgs prog es
+      | .unary _ a => let _ ← typeArg prog a
+      | .binary _ a b => do let _ ← typeArg prog a; let _ ← typeArg prog b
+      | _ => pure ()
+      pure .unknown
+    else
+      match e with
+      | .place p => do
+        typePlace prog p
+        placeTy prog p
+      | .list .unknown es | .list .int es@([]) | .list .int es@(_ :: _ :: _) => do typeArgs prog es; pure .unknown
+      | e => checkExprAs prog (callForm e) e
   termination_by (sizeOf e, 1)
 
 /-- Types each of the expressions `es` (`typeArg`). -/
@@ -186,10 +190,12 @@ def typeArgs (prog : Program) : List Expr → CheckM Unit
 /-- Types the own expressions of the arguments `es` of a call, as the
 compiler does before it matches them with the parameters (#89): a literal
 by its elements, since converting it to its parameter's type is part of
-the match, and any other argument by `typeArg`. -/
+the match, and any other argument by `typeArg`, each without the releases
+around it (#38). -/
 def ownArgs (prog : Program) : List Expr → CheckM Unit
   | [] => pure ()
   | .list _ es :: rest => do ownArgs prog es; ownArgs prog rest
+  | .withDrops e .. :: rest => ownArgs prog (e :: rest)
   | e :: rest => do let _ ← typeArg prog e; ownArgs prog rest
   termination_by es => (sizeOf es, 2)
 
