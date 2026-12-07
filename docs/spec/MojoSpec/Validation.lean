@@ -133,7 +133,6 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.EnvCases "What the tables give" MojoSpec.Check.EnvCases (level := 1)}
 
-
 {includeReadable "." MojoGrimoire.Check.State "The context of validation" MojoSpec.Check.State (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Loc "Located operands" MojoSpec.Check.Loc (level := 1)}
