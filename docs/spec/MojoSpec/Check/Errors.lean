@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Errors: readable blocks" =>
 
-:::moduleDocs (fingerprint := "7978961595469069275")
+:::moduleDocs (fingerprint := "14708866356259397115")
 :::
 
 The ways validation rejects a program. Each rejection names a class
@@ -24,7 +24,9 @@ kind of Mojo's diagnostics; Mojo's wording is not specified.
 *Definition: the classes of error.* Validation rejects a program with one
 of these classes, each with the names or types it concerns:
 
-* names: an unknown variable, function or struct, a field or a method that
+* names: an unknown variable, function or struct, a type that names no
+  struct the program declares (`unknownVariable`, one class for every
+  name that no declaration introduces), a field or a method that
   a type does not have (`unknownAttribute`, one class, since Mojo
   reports both alike), and a name declared twice where it must be unique
   (`duplicate`);
@@ -87,13 +89,6 @@ of these classes, each with the names or types it concerns:
   (`notAReference`), a returned reference that may point outside the
   function's origin (`escapingReference`), and a use of a reference into
   an element of a list after the list changed (`invalidatedReference`).
-:::
-
-:::readable MojoGrimoire.Check.typeError (fingerprint := "5340710968318894415")
-*Definition: the error of a type.* A parameter, a result or a variable
-declared with a type that no value may have is rejected with
-`valueAsType` of the name when a variable hides a name in the type, and
-with `invalidType` otherwise.
 :::
 
 :::readable MojoGrimoire.Check.Rejection (fingerprint := "11806667538347354827")

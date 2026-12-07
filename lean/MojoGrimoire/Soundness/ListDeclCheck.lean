@@ -71,7 +71,7 @@ theorem checkedListDecl {prog : Program} {sig : FunDecl} {s s' : Check.State}
     (ok : (checkSimple prog sig (.decl x (.list u) (some (.list (.list u) es)))).run s = .ok ((), s')) :
     (∀ v ∈ s.vars, v.name ≠ x) ∧ (∀ e ∈ es, ScalarTypedAs prog (Strict s) s.vars e u) ∧
     s' = {s with vars := scalarLocal x (.list u) true :: s.vars, changes := s'.changes} := by
-  have visible : rejectHidden (.list u) = pure () := by rcases elem with rfl | rfl <;> rfl
+  have visible : rejectTypeName prog (.list u) = pure () := by rcases elem with rfl | rfl <;> rfl
   have declarable : declarableTy prog (.list u) = true := by rcases elem with rfl | rfl <;> rfl
   have literal := checkedListLiteral mode fragment noTemps locals elem free scalar avoid
   obtain ⟨fresh, typed, state⟩ := checkedDecl

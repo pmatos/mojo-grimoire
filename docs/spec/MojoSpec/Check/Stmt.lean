@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Statements: readable blocks" =>
 
-:::moduleDocs (fingerprint := "2553268802038692827")
+:::moduleDocs (fingerprint := "8901985800194526951")
 :::
 
 The checking of statements. `MojoGrimoire.Check.Block` checks the blocks
@@ -139,12 +139,13 @@ function owns it, as Mojo does; any other returned expression is checked as
 an expression, so a place is copied implicitly.
 :::
 
-:::readable MojoGrimoire.Check.checkDeclInput MojoGrimoire.Check.checkSimple (fingerprint := "18341329526904301304")
+:::readable MojoGrimoire.Check.checkDeclInput MojoGrimoire.Check.checkSimple (fingerprint := "3000977084080365844")
 *Rule: statements.* A statement that holds no block is checked so; an
 `if` and a loop are checked by the rule of blocks, in the next section.
 
 * $`\mathsf{var}~x : t~(= e)^?` needs a $`t` in which no variable hides
-  a name, before anything else (`rejectHidden`), a $`t` a variable may have
+  a name and that names no struct the program does not declare, before
+  anything else (`rejectTypeName`), a $`t` a variable may have
   (`declarableTy`) and an $`e`
   of type $`t`, by `checkInitValue`, as do an assignment and `return`, and declares $`x`, initialized when $`e` is given; $`x`
   may not be the name of a variable in scope, so no variable hides another.

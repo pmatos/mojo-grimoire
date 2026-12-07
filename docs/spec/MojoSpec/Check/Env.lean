@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The program's tables: readable blocks" =>
 
-:::moduleDocs (fingerprint := "13496502204018459290")
+:::moduleDocs (fingerprint := "17357885490153168054")
 :::
 
 What validation looks up in a program: its structs and functions, the
@@ -180,6 +180,28 @@ parameter may have, $`\mathsf{None}`, the type of a call that returns
 nothing, or a list or an array of values of such a type, as Mojo
 accepts; so may the elements of a literal. $`?`, a type that
 inference could not find, is no such type.
+:::
+
+:::readable MojoGrimoire.Check.unknownTyName (fingerprint := "6327621965806157060")
+*Definition: types that name no declaration.* A type names no declaration
+when a struct name in it names no struct the program declares, itself or
+through its lists and arrays at any depth. A name that a variable hides is
+no such name: the type is then a hidden name, `valueAsType`.
+:::
+
+:::readable MojoGrimoire.Check.typeNameError (fingerprint := "156741063921407353")
+*Definition: the error of a name in a type.* A name in a type that is no
+type of the program is `valueAsType` of the name when a variable hides it
+there, and `unknownVariable` when it names a struct that the program does
+not declare. Any other type has no such error.
+:::
+
+:::readable MojoGrimoire.Check.typeError (fingerprint := "3851967465479419414")
+*Definition: the error of a type.* A parameter, a result or a variable
+declared with a type that no value may have is rejected with
+`valueAsType` of the name when a variable hides a name in the type, with
+`unknownVariable` when it names a struct that the program does not
+declare, and with `invalidType` otherwise.
 :::
 
 :::readable MojoGrimoire.Check.elemBase (fingerprint := "16519205532748788881")

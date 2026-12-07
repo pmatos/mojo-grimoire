@@ -24,15 +24,12 @@ compiler.
 
 ```
 def main():
-    var x: Nope = 1
     var u: Int = nope()
 ```
 
-The compiler reports a type or a function that names no declaration as an
-unknown declaration, `unknownVariable`. The specification reports
-`invalidType` for the type and `unknownFunction` for the call
-([#237](https://github.com/pmatos/mojo-grimoire/issues/237),
-[#126](https://github.com/pmatos/mojo-grimoire/issues/126)). An origin
+The compiler reports a function that names no declaration as an unknown
+declaration, `unknownVariable`. The specification reports `unknownFunction`
+for the call ([#126](https://github.com/pmatos/mojo-grimoire/issues/126)). An origin
 that names no declaration is `unknownVariable` in the compiler too, where
 the specification reports `invalidOrigin`
 ([#440](https://github.com/pmatos/mojo-grimoire/issues/440)).

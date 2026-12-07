@@ -3,6 +3,7 @@ import MojoGrimoire.Check.ElaborationPassBody
 import MojoGrimoire.Check.ElaborationSwapBase
 import MojoGrimoire.Check.ElaborationFold
 import MojoGrimoire.Check.ElaborationIndex
+import MojoGrimoire.Check.TypeNameFacts
 
 /-!
 Every body check is a signature check, an origin check and one core action
@@ -92,7 +93,9 @@ theorem LoweredBody.sig {p : Program} {a b : FunDecl} (pair : LoweredBody p a b)
 
 theorem signature_lowered (p : Program) {a b : FunDecl} (h : SameSig a b) :
     checkSignature (elabProgram p) b = checkSignature p a := by
-  simp only [checkSignature, h.params, h.result, validTy_eq]
+  have names : (elabProgram p).structs.map StructDecl.name = p.structs.map StructDecl.name := by
+    simp [elabProgram, elabStruct]
+  simp only [checkSignature, h.params, h.result, validTy_eq, typeError_names _ _ names]
 
 theorem origin_lowered (p : Program) {a b : FunDecl} (h : SameSig a b) (t : Thunk Bool) :
     checkOrigin (elabProgram p) b t = checkOrigin p a t := by

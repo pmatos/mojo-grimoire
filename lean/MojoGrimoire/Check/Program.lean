@@ -49,8 +49,8 @@ compiler resolves `main`'s signature so before it checks its shape. -/
 def checkSignature (prog : Program) (fd : FunDecl) : Except CheckError Unit := do
   checkDistinct (fd.params.map (·.name))
   for prm in fd.params do
-    unless validTy prog prm.ty do throw (typeError prm.ty)
-  unless fd.result == .noneType || validTy prog fd.result do throw (typeError fd.result)
+    unless validTy prog prm.ty do throw (typeError prog prm.ty)
+  unless fd.result == .noneType || validTy prog fd.result do throw (typeError prog fd.result)
 
 /-- Rejects a parameter list in which a parameter has the convention `out` or
 `deinit`, which only the `self` of `__init__` and `__deinit__` may have. -/
@@ -68,7 +68,7 @@ def checkFieldDecls (prog : Program) (sd : StructDecl) : Except CheckError Unit 
   for fd in sd.methods do
     if (fieldTy sd fd.name).isSome then throw (.duplicate fd.name)
   for (_, t) in sd.fields do
-    unless validTy prog t do throw (.invalidType t)
+    unless validTy prog t do throw (typeError prog t)
 
 /-- Checks the parameters of the method `fd` of the struct `s`: the first is
 `self`, of the struct's type, with the convention `read`, `mut`, `var` or

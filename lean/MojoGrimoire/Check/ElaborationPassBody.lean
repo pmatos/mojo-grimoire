@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.ElaborationEmptyBody
+import MojoGrimoire.Check.TypeNameFacts
 
 /-!
 Any sequence of source `pass` statements has the same lifetime obligations
@@ -122,6 +123,7 @@ theorem pass_body_eq (p : Program) (fd : FunDecl) (mode : Bool) (ph : Phase) (st
   rw [normal_verdict _ _ _ _ _ _ _ (explicit_normal p _ fd mode ph stage folds n body ordinary phase),
     normal_verdict _ _ _ _ _ _ _ (fun _ => pass_normal p fd mode ph stage folds n body ordinary)]
   have names : (elabProgram p).structs.map StructDecl.name = p.structs.map StructDecl.name := by simp [elabProgram,elabStruct]
-  simp only [checkSignature,checkOrigin,elabFun,noOrigin,validTy_names _ _ names]
+  simp only [checkSignature,checkOrigin,elabFun,noOrigin,validTy_names _ _ names,
+    typeError_names _ _ names]
 
 end MojoGrimoire.Check.PassBodyPreservation
