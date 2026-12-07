@@ -19,7 +19,18 @@ queue_rules:
       - check-success = PR title
 
 # Auto-queueing needs Merge Protections, which is on for this repository.
+# Mergify reads this file from main, so a PR cannot change these conditions
+# for itself. It does not queue, by itself, a PR that changes the approved
+# statements or what checks them: the pinned-statement manifest, the
+# check's scripts, the build and install scripts, the hook and CI config,
+# these rules, the Lean version and Lake's config. The human queues those
+# with `@mergifyio queue` (docs/decisions/lean-model-trust.md#who-approves).
 merge_protections_settings:
   auto_merge_conditions:
     - -draft
     - author = pmatos
+    - -files~=^docs/pinned-statements/
+    - -files~=^scripts/(check-pinned-statements\.sh|check_pinned_statements\.py|pinned_statements\.lean|build-lean\.sh|ci-install\.sh)$
+    - -files~=^(\.pre-commit-config\.yaml|\.mergify\.yml)$
+    - -files~=^\.github/
+    - -files~=^lean/(lean-toolchain|lakefile\.(lean|toml)|lake-manifest\.json)$
