@@ -221,9 +221,9 @@ two disagree, the model follows the compiler.
   writes a field of it therefore reports that field, not the
   declaration, and a `__copyinit__` or `__moveinit__` that returns a
   value reports its body first, as the pin does (#447). Such a method
-  returns nothing, otherwise it is `invalidReturn`. A method may take a
-  later `deinit` parameter of the struct's type, and one of another type
-  is `invalidConvention` (`rejected/copyinit_*`,
+  returns nothing, otherwise it is `invalidReturn`. A method other than
+  `__init__` may take a later `deinit` parameter of the struct's type; one
+  of another type is `invalidConvention` (`rejected/copyinit_*`,
   `rejected/moveinit_*`).
 - Argument exclusivity rejects a location passed `mut` or mutably to
   `ref` that overlaps another argument passed as a location (#381). The

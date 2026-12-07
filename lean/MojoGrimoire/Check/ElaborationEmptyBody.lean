@@ -122,7 +122,8 @@ theorem checkFun_accepted_empty (p : Program) (fd : FunDecl) (mode : Bool) (ph :
     exact valid
 
 /-- The same rule holds at a method, including the receiver, convention and
-operator-arity checks. Only the original successful verdict is assumed. -/
+operator-arity checks, for a declaration whose parameters are not `out`. The
+original successful verdict and that convention fact are assumed. -/
 theorem checkMethod_accepted_empty (p : Program) (s : Name) (fd : FunDecl) (mode : Bool) (ph : Phase) (stage : Stage)
     (empty : fd.body = []) (ordinary : ∀ a ∈ fd.params, a.conv ≠ .out)
     (events : List InstEvent) (valid : checkMethod p mode ph stage s fd = .ok (none,events)) (phase : ph ≠ .inst) :
