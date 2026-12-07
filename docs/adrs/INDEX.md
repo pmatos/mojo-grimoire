@@ -28,6 +28,7 @@ The last column is what holds now: the ADR and every ADR that its
 | [ADR-2026-12-03-1316](2026-12-03-1316-state-soundness-at-the-interpreter-entry.md) | [semantics](../decisions/semantics.md) | State soundness at the interpreter entry | this ADR |
 | [ADR-2026-12-04-1122](2026-12-04-1122-a-page-that-grows-by-one-result-per-pr-keeps-one-file-per-result.md) | [process](../decisions/process.md) | A page that grows by one result per PR keeps one file per result | this ADR |
 | [ADR-2026-12-05-0915](2026-12-05-0915-a-pinned-statement-changes-only-after-a-manifest-only-pr.md) | [lean-model](../decisions/lean-model.md) | A pinned statement changes only after a manifest-only PR | this ADR |
+| [ADR-2026-12-07-0953](2026-12-07-0953-accepted-programs-recheck-after-elaboration-by-test.md) | [semantics](../decisions/semantics.md) | Accepted programs recheck after elaboration by test | this ADR |
 
 ## Implementation
 
