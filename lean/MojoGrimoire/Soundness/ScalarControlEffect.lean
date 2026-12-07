@@ -11,6 +11,8 @@ frame at each control-flow join, including the loop backedge.
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check
 
+variable {prog : Program}
+
 /-- Effects described by equal write predicates are the same effects. -/
 theorem ScalarChanges.congr {f g : Name → Bool} {a b} (same : ∀ x, f x = g x)
     (changes : ScalarChanges f a b) : ScalarChanges g a b := funext same ▸ changes
