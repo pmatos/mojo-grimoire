@@ -7,10 +7,10 @@ open MojoSpecSite
 
 #doc (Manual) "References point into their origins" =>
 
-:::moduleDocs (fingerprint := "5750138606456922724")
+:::moduleDocs (fingerprint := "13961719198441038898")
 :::
 
-Validation gives each `ref` binding its origins, the places it may point into. Execution binds it to one reference. The two agree: that reference lies at one of the origins. A reference that may point into a temporary is left out, because its origins leave the temporary out. The agreement says where a reference points and not that a value is there, since a list may shrink under a reference that is no longer used.
+Validation gives each `ref` binding its origins, the places it may point into. Here a reference is a variable bound with `ref`: a `ref` or `mut` parameter is not one, and an origin may be such a parameter. Execution binds it to one reference. The two agree when that reference lies at one of the origins. The agreement holds where a function starts, a `ref` binding keeps it, and under it a located place lies at one of the places that validation says it may be. A reference that may point into a temporary is left out, because its origins leave the temporary out. The agreement says where a reference points and not that a value is there, since a list may shrink under a reference that is no longer used.
 
 :::readable MojoGrimoire.Soundness.RefFrame (fingerprint := "10146020891100416345")
 *Definition: agreement on references.* The variables of validation and of execution agree on their references when each origin starts from a variable in scope that is no reference, and each reference that may not point into a temporary is bound to a reference that lies at one of its origins.
@@ -32,6 +32,6 @@ The agreement depends only on the names, the types and the access of the variabl
 Executing a binding of `ref` to a place adds one variable, which the function does not own, bound to a reference that locating the place gives. When the place is a bound variable, the binding is never stuck. It binds the new name to the variable's own reference and changes nothing else, or runs out of fuel or stack.
 :::
 
-:::readable MojoGrimoire.Soundness.refDecl_frame MojoGrimoire.Soundness.refFields_frame (fingerprint := "4867679238808166470")
+:::readable MojoGrimoire.Soundness.refDecl_frame MojoGrimoire.Soundness.refFields_frame (fingerprint := "3253642165403593904")
 A valid binding of `ref` to a place, once executed, keeps the agreement, provided that validating the indices of the place keeps the names, types and access of the variables. A place of fields alone has no index, so for it this always holds.
 :::

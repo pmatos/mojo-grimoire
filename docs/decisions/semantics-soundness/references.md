@@ -9,25 +9,37 @@ on #37. This page records what each PR proves.
 The checker gives each `ref` binding its origins, the places it may point
 into, and checks initialization, invalidation and exclusivity against them.
 The run binds it to one reference, a location and a path. Every later step
-needs the two to agree, and step 1 proves it, for every place of the
-language, at every fuel and from every machine. It admits no new program:
-the fragments and their theorems are unchanged.
+needs the two to agree. Step 1 states the agreement (`RefFrame`), proves
+that it holds where a function starts, that a `ref` binding to a variable or
+its fields keeps it, and that one to any other place keeps it once checking
+its indices keeps the variables, and proves what it gives: where a located place lies, for every place of the
+language, at every fuel and from every machine. That the other statements
+keep it is left to the steps that admit them: step 2 for assignments,
+calls and the rest of its fragment. Step 1 admits no new program: the
+fragments and their theorems are unchanged.
 
 - **What lies at a place** (`At`, module `RefPlaces`). A reference lies at a
   place when it starts from the binding of the place's variable and takes a
-  step for each field and for each element. The value of an index decides
-  only which element. The one element of an `Int` is the `Int` (#127), so
-  its index takes no step.
+  step for each field, and for each index a step to an element or none.
+  The value of an index decides which element. The one element of an
+  `Int` is the `Int` (#127), so its index takes no step at run time. `At`
+  does not depend on the store, so it does not say which indices take a
+  step.
 - **Every located reference lies at its place** (`placeRef_at`), whatever
   its indices run.
-- **The agreement** (`RefFrame`, module `RefOrigins`) has two parts:
+- **The agreement** (`RefFrame`, module `RefOrigins`) has two parts. In it, a
+  reference is a variable bound with `ref`; a `ref` or `mut` parameter is
+  not one, and an origin may be such a parameter.
   - each origin starts from a variable in scope that is no reference
     (`Rooted`, module `Check/RefFacts`);
-  - each reference is bound, in the run, to a reference that lies at one of
-    its origins.
-- **The main result** (`placeRef_origins`): locating a place gives a
-  reference that lies at one of the places that `resolvePlace` gives for it.
-  The place may be reached through any chain of references.
+  - each reference that may not point into a temporary is bound, in the
+    run, to a reference that lies at one of its origins.
+- **It holds where a function starts** (`RefFrame.start`), where no
+  variable is a reference.
+- **The main result** (`placeRef_origins`): under the agreement, locating a
+  place gives a reference that lies at one of the places that
+  `resolvePlace` gives for it. The place may be reached through any chain
+  of references, unless one may point into a temporary.
 - **A binding keeps the agreement** (`refDecl_frame`), when checking the
   indices of its place keeps the names, types and access of the variables.
   A place of fields alone has no index, so the condition holds
@@ -35,7 +47,8 @@ the fragments and their theorems are unchanged.
 - **What the checker does** is stated beside it, in `Check/RefFacts`
   (#527): what an accepted `ref` binding to a place adds to
   the state (`refPlace_ok`), and that a read through a reference needs it
-  valid and its origins initialized (`readAlias_ok`).
+  valid and its origins initialized, where the checker validates ownership:
+  in reachable code, in the flow phase (`readAlias_ok`).
 
 ### What the agreement does not say
 
@@ -44,12 +57,17 @@ the fragments and their theorems are unchanged.
   again, and the path of `r` then names no element. So no invariant may
   claim that every reference in scope resolves. The claim holds only for a
   reference that the checker has not recorded as invalidated and whose
-  origins are initialized, which is what `readAlias_ok` gives at a read.
+  origins are initialized, which is what `readAlias_ok` gives at a read in
+  reachable code. In code after a `return` the checker checks neither, and
+  the run never gets there.
 - **It leaves out references that may point into a temporary.** Their
   origins leave the temporary out (#80), so where they point needs the
   hidden variables of elaboration. A later step of #37 covers them.
-- **It says nothing of two references being apart.** That needs the types of
-  the values on the way, since the checker compares shapes.
+- **It says nothing of two references being apart, nor that a reference
+  reaches an element rather than its list.** Both need the types of the
+  values on the way, since the checker compares shapes. The checker never
+  binds a reference through the element of an `Int` (`escapingReference`),
+  so step 5 can strengthen `At` for the places it binds.
 
 ### Tests
 

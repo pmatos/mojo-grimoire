@@ -10,10 +10,10 @@ open MojoSpecSite
 :::moduleDocs (fingerprint := "6250876140142044696")
 :::
 
-Locating a place follows the reference of its variable and takes a step for each field and each element. The value of an index decides only which element, so the reference of a place is known up to its indices.
+Locating a place follows the reference of its variable, takes a step for each field, and for each index a step to an element or none, since the one element of an `Int` is the `Int` itself. Which index takes a step depends on the values in the store, so the reference of a place is known up to its indices and to that choice.
 
 :::readable MojoGrimoire.Soundness.At (fingerprint := "1418066704485317726")
-*Definition: a reference at a place.* A reference lies at a place, up to the values of the place's indices, when it starts from the reference that the place's variable is bound to and takes one step to each field and one to an element for each index. An index into an `Int`, which is its own one element, takes no step. `q^` is the place `q`.
+*Definition: a reference at a place.* A reference lies at a place, up to the values of the place's indices, when it starts from the reference that the place's variable is bound to and takes one step to each field. Each index takes one step to an element, or no step, as an index into an `Int`, which is its own one element, does at run time; the definition does not say which. `q^` is the place `q`.
 :::
 
 :::readable MojoGrimoire.Soundness.At.congr (fingerprint := "6407853845253244995")

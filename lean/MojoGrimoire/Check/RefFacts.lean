@@ -6,7 +6,8 @@ through a reference bound so.
 
 A binding `ref x = p` that the checker accepts declares a fresh name `x`.
 Its origins are the places that `p` may be (`resolvePlace`), which start
-from variables that are no references: a reference through another one
+from variables that are no references, that is, no variables bound with
+`ref`; a `ref` or `mut` parameter is not one. A reference through another one
 takes over the other's origins (`Rooted`). Where the checker validates
 ownership, a read through a reference needs it still valid and each of its
 origins initialized.
@@ -20,6 +21,22 @@ open MojoGrimoire.Core TypeCleanup CallInput RootCleanup
 theorem splitPlace_field (q : Place) (f : Name) : (splitPlace (.field q f)).1 = (splitPlace q).1 := by
   simp only [splitPlace]
   split <;> rfl
+
+/-- An element of a place, and a place reached through `q^`, start from the
+same variable as the place. -/
+theorem splitPlace_index (q : Place) (i : Expr) : (splitPlace (.index q i)).1 = (splitPlace q).1 := rfl
+
+theorem splitPlace_transferred (q : Place) : (splitPlace (.transferred q)).1 = (splitPlace q).1 := rfl
+
+/-- Rebasing replaces the variable of a place by the origin, and keeps each
+field, index and `q^` above it. -/
+theorem rebase_var (o : Place) (x : Name) : rebase o (.var x) = o := rfl
+
+theorem rebase_field (o q : Place) (f : Name) : rebase o (.field q f) = .field (rebase o q) f := rfl
+
+theorem rebase_index (o q : Place) (i : Expr) : rebase o (.index q i) = .index (rebase o q) i := rfl
+
+theorem rebase_transferred (o q : Place) : rebase o (.transferred q) = .transferred (rebase o q) := rfl
 
 /-- A place reached through a reference may be the same place in each of
 the reference's origins. -/
@@ -88,25 +105,6 @@ theorem Rooted.push {vars : List VarState} (rooted : Rooted vars) {v : VarState}
   · simp only [List.find?_cons, here] at found
     obtain ⟨w, root, plain⟩ := rooted x u os m sub tmp found access o mem
     exact ⟨w, past root, plain⟩
-
-/-- Whether the place `p` is a variable or a field reached from one
-through fields alone, so that it holds no index and no `q^`. -/
-def fieldsOnly : Place → Bool
-  | .var _ => true
-  | .field q _ => fieldsOnly q
-  | .index .. | .transferred _ => false
-
-/-- A place of fields alone has no index to check. -/
-theorem checkIndices_fields (prog : Program) {p : Place} (fields : fieldsOnly p = true) :
-    checkIndices prog p = pure () := by
-  have none : ∀ q : Place, fieldsOnly q = true → indicesOf prog q = pure () := by
-    intro q
-    induction q using fieldsOnly.induct with
-    | case1 x => intro _; rw [indicesOf]
-    | case2 q f ih => intro h; rw [indicesOf]; exact ih h
-    | case3 | case4 => intro h; cases h
-  rw [checkIndices, none p fields]
-  rfl
 
 /-- Typing an operand before a check that always fails never succeeds. -/
 theorem typedFirst_throw (typing : CheckM Unit) (err : CheckError) (s out : State) (u : Unit) :

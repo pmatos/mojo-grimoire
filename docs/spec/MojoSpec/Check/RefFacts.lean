@@ -7,13 +7,13 @@ open MojoSpecSite
 
 #doc (Manual) "Bindings to a place and reads through references" =>
 
-:::moduleDocs (fingerprint := "8347868146409494970")
+:::moduleDocs (fingerprint := "5866850711212123183")
 :::
 
-A valid binding `ref x = p` to a place declares a fresh name, whose origins are the places that `p` may be. An origin always starts from a variable that is no reference, because a reference reached through another one takes over the other's origins. Where ownership is validated, a read through a reference needs the reference still valid and each of its origins initialized.
+A valid binding `ref x = p` to a place declares a fresh name, whose origins are the places that `p` may be. Here a reference is a variable bound with `ref`: a `ref` or `mut` parameter is not one, and an origin may be such a parameter. An origin always starts from a variable that is no reference, because a reference reached through another one takes over the other's origins. Where ownership is validated, a read through a reference needs the reference still valid and each of its origins initialized.
 
-:::readable MojoGrimoire.Check.RefFacts.splitPlace_field MojoGrimoire.Check.RefFacts.resolvePlace_alias MojoGrimoire.Check.RefFacts.resolvePlace_plain (fingerprint := "17037413331185280142")
-A field of a place starts from the same variable as the place. A place reached through a reference may be the same place in each of the reference's origins, and a place whose variable is no reference may only be itself.
+:::readable MojoGrimoire.Check.RefFacts.splitPlace_field MojoGrimoire.Check.RefFacts.splitPlace_index MojoGrimoire.Check.RefFacts.splitPlace_transferred MojoGrimoire.Check.RefFacts.rebase_var MojoGrimoire.Check.RefFacts.rebase_field MojoGrimoire.Check.RefFacts.rebase_index MojoGrimoire.Check.RefFacts.rebase_transferred MojoGrimoire.Check.RefFacts.resolvePlace_alias MojoGrimoire.Check.RefFacts.resolvePlace_plain (fingerprint := "14846912909730983598")
+A field of a place, an element of it and the place reached through `q^` start from the same variable as the place. Rebasing a place onto an origin replaces its variable by the origin and keeps each field, index and `q^` above it. A place reached through a reference may be the same place in each of the reference's origins, and a place whose variable is no reference may only be itself.
 :::
 
 :::readable MojoGrimoire.Check.RefFacts.Rooted (fingerprint := "3554145576542223703")
@@ -22,10 +22,6 @@ A field of a place starts from the same variable as the place. A place reached t
 
 :::readable MojoGrimoire.Check.RefFacts.Rooted.resolve MojoGrimoire.Check.RefFacts.Rooted.push (fingerprint := "7590983703451107287")
 When the references are rooted, the places that a place may be start from variables in scope that are no references, if the place itself starts from a variable in scope. A new variable of a fresh name keeps the references rooted, provided that its own origins, when it is a reference, start from such variables.
-:::
-
-:::readable MojoGrimoire.Check.RefFacts.fieldsOnly MojoGrimoire.Check.RefFacts.checkIndices_fields (fingerprint := "12337143410548015690")
-A place of fields alone is a variable, or a field reached from one through fields. It holds no index and no `q^`, so it has no index to validate.
 :::
 
 :::readable MojoGrimoire.Check.RefFacts.typedFirst_throw (fingerprint := "10169527132606996072")

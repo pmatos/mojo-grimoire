@@ -6,11 +6,14 @@ import MojoGrimoire.Soundness.ScalarOperand
 The references of a run point into the origins that the checker records.
 The checker gives each `ref` binding its origins, the places it may point
 into, and never looks at the run. The run binds it to one reference. The
-two agree (`RefFrame`): the reference lies at one of the origins, and an
-origin starts from a variable that is no reference. So a place reached
-through any chain of references is located at one of the places that the
-checker says it may be (`placeRef_origins`), and a `ref` binding keeps the
-agreement (`refDecl_frame`).
+two agree (`RefFrame`) when that reference lies at one of the origins and
+each origin starts from a variable not bound with `ref`. The agreement
+holds where a function starts (`RefFrame.start`). Under it, a place
+reached through any chain of references is located at one of the places
+that the checker says it may be (`placeRef_origins`). A `ref` binding keeps
+it: one to a variable or its fields always (`refFields_frame`), one to any
+other place once checking its indices keeps the variables
+(`refDecl_frame`).
 
 A reference that may point into a temporary is left out, since its origins
 leave the temporary out. The agreement says where a reference points, not
@@ -187,12 +190,12 @@ theorem refDecl_frame {prog : Program} {sig : FunDecl} {s out : Check.State} {en
 keeps the agreement of the checker's references with the run's. -/
 theorem refFields_frame {prog : Program} {sig : FunDecl} {s out : Check.State} {env env' : Env} {x : Name}
     {p : Place} {fuel : Nat} {refs : Bool} {m m' : Machine} (frame : RefFrame s.vars env)
-    (fields : fieldsOnly p = true)
+    (fields : Fields p)
     (accepted : (checkSimple prog sig (.refDecl x (.place p))).run s = .ok ((), out))
     (ran : (execStmt prog fuel refs env (.refDecl x (.place p))).run m = (.ok env', m')) :
     RefFrame out.vars env' := by
   refine refDecl_frame frame (fun mid checked => ?_) accepted ran
-  rw [checkIndices_fields prog fields] at checked
+  rw [field_indices prog p fields] at checked
   cases checked
   exact Aligned.refl _
 

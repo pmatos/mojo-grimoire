@@ -4,11 +4,11 @@ import MojoGrimoire.Check.RefFacts
 /-!
 The references that a run makes, seen from the places of the program. A
 place locates the reference of its variable, followed by a step for each
-of its fields and elements. The value of an index decides only which
-element, and the one element of an `Int` is the `Int` itself, so the
-reference of a place is known up to its indices (`At`). This holds of
-every reference that locating a place gives, at any fuel and from any
-machine, whatever its indices run.
+of its fields, and for each index a step to an element or none: the one
+element of an `Int` is the `Int` itself. `At` says this, up to the values
+of the indices and to which indices take a step, which depends on the
+values in the store. It holds of every reference that locating a place
+gives, at any fuel and from any machine, whatever its indices run.
 -/
 
 namespace MojoGrimoire.Soundness
@@ -16,9 +16,10 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp MojoGrimoire.Check
 
 /-- The reference `r` lies at the place `p` of the variables `env`, up to
 the values of the indices of `p`: it starts from the reference that the
-variable of `p` is bound to, and takes a step to each field and to an
-element for each index. An index into an `Int`, its own one element, takes
-none. `q^` is the place `q`. -/
+variable of `p` is bound to, and takes a step to each field. Each index
+takes a step to an element, or none, which an index into an `Int`, its own
+one element, takes at run time. `At` does not say which, since that
+depends on the store. `q^` is the place `q`. -/
 inductive At (env : Env) : Place → Ref → Prop where
   | var {x b} (found : env.lookup x = some b) : At env (.var x) b.ref
   | field {q r} (f : Name) (base : At env q r) : At env (.field q f) {r with path := r.path ++ [.field f]}
@@ -33,20 +34,21 @@ theorem At.congr {env other : Env} {p : Place} {r : Ref} (h : At env p r)
   induction h with
   | var found => exact .var (same.trans found)
   | field f _ ih => rw [splitPlace_field] at same; exact .field f (ih same)
-  | elem i j _ ih => exact .elem i j (ih same)
-  | int i _ ih => exact .int i (ih same)
-  | transferred _ ih => exact .transferred (ih same)
+  | elem i j _ ih => rw [splitPlace_index] at same; exact .elem i j (ih same)
+  | int i _ ih => rw [splitPlace_index] at same; exact .int i (ih same)
+  | transferred _ ih => rw [splitPlace_transferred] at same; exact .transferred (ih same)
 
 /-- When the variable of `p` is bound to a reference at the place `o`, what
 lies at `p` lies at `p` rebased onto `o`. -/
 theorem At.rebase {env : Env} {p o : Place} {r : Ref} {b : Binding} (h : At env p r)
     (found : env.lookup (splitPlace p).1 = some b) (origin : At env o b.ref) : At env (rebase o p) r := by
   induction h with
-  | var here => cases here.symm.trans found; exact origin
-  | field f _ ih => rw [splitPlace_field] at found; exact .field f (ih found)
-  | elem i j _ ih => exact .elem i j (ih found)
-  | int i _ ih => exact .int i (ih found)
-  | transferred _ ih => exact .transferred (ih found)
+  | var here => cases here.symm.trans found; rw [rebase_var]; exact origin
+  | field f _ ih => rw [splitPlace_field] at found; rw [rebase_field]; exact .field f (ih found)
+  | elem i j _ ih => rw [splitPlace_index] at found; rw [rebase_index]; exact .elem i j (ih found)
+  | int i _ ih => rw [splitPlace_index] at found; rw [rebase_index]; exact .int i (ih found)
+  | transferred _ ih =>
+    rw [splitPlace_transferred] at found; rw [rebase_transferred]; exact .transferred (ih found)
 
 /-- A run of two steps that succeeds, succeeds in the first and goes on
 from the machine it leaves. -/

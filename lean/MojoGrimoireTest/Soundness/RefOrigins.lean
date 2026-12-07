@@ -27,7 +27,7 @@ example {prog : Program} {sig : FunDecl} {s s1 s2 : MojoGrimoire.Check.State} {e
     (two : (checkSimple prog sig (.refDecl "q" (.place (.var "r")))).run s1 = .ok ((), s2))
     (runTwo : (execStmt prog k false env1 (.refDecl "q" (.place (.var "r")))).run m1' = (.ok env2, m2)) :
     RefFrame s2.vars env2 :=
-  refFields_frame (refFields_frame (.start plain env) rfl one runOne) rfl two runTwo
+  refFields_frame (refFields_frame (.start plain env) (.root _) one runOne) (.root _) two runTwo
 
 /-- A reference at `r.f`, where `r` is bound to a reference at `x[i]`, lies
 at `x[i].f`. -/
