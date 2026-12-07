@@ -32,6 +32,9 @@ import MojoSpec.Soundness.ScalarUnaryCheck
 import MojoSpec.Soundness.Source
 import MojoSpec.Soundness.Execution
 import MojoSpec.Soundness.CallFrame
+import MojoSpec.Soundness.ValuePart
+import MojoSpec.Soundness.DestroyPart
+import MojoSpec.Soundness.Destructor
 import MojoSpec.Soundness.ScalarFrame
 import MojoSpec.Soundness.ScalarStore
 import MojoSpec.Soundness.ScalarBinaryOperands
@@ -149,6 +152,12 @@ fragments below.
 {includeReadable "." MojoGrimoire.Soundness.Execution "Stateful execution at every budget" MojoSpec.Soundness.Execution (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.CallFrame "Calls and the cells of the caller" MojoSpec.Soundness.CallFrame (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ValuePart "The parts of a value" MojoSpec.Soundness.ValuePart (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.DestroyPart "Destroying places" MojoSpec.Soundness.DestroyPart (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.Destructor "Running destructors" MojoSpec.Soundness.Destructor (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarFrame "Scalar local frames" MojoSpec.Soundness.ScalarFrame (level := 1)}
 
