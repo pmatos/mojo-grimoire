@@ -2,15 +2,16 @@ import MojoGrimoire.Soundness.ScalarCheck
 import MojoGrimoire.Soundness.ScalarCheckOperand
 import MojoGrimoire.Soundness.ScalarTyping
 import MojoGrimoire.Soundness.ScalarMutCheck
+import MojoGrimoire.Soundness.StructArgCheck
 
 /-!
-Validating one argument of a call to a function with scalar parameters,
-in a program of the fragment. A scalar argument of a `read` or `var`
-parameter is passed by value; one of a `mut` parameter must be a
-variable. Checking an argument reads the state, and types it at its
-parameter's type. A variable is read once every argument is checked, and
-so is checked again then; the changes that other arguments record
-invalidate no whole variable.
+Validating one argument of a call to a function with scalar and struct
+parameters, in a program of the fragment. A scalar argument of a `read`
+or `var` parameter is passed by value; one of a `mut` parameter must be a
+variable. A construction passed to a `read` struct parameter is located
+nowhere. Checking an argument reads the state, and types it at its
+parameter's type. A place is read once every argument is checked, and so
+is checked again then, which only reads the state.
 -/
 
 namespace MojoGrimoire.Soundness
@@ -47,69 +48,67 @@ theorem scalarCheckVariableCopy (prog : Program) (x : Name) :
   rw [checkExprAs, indicesOf_var, pure_bind]
   rfl
 
-/-- In a program of the fragment, a call has no location of its own:
-it reads no getter late and returns no reference. -/
-theorem locOfAs_call {prog : Program} (fragment : ListFunctions prog) {f : Name}
-    (free : structFree prog f = true) (args : List Expr) (st : Bool) (mutableOf : Place → CheckM Bool) :
-    (do pure (((← locOfAs prog st (.call f args) mutableOf).map (·.1)).getD []) :
-      CheckM (List Place)) = pure [] := by
-  simp only [locOfAs]
-  cases h : callSig prog f with
-  | error =>
-    funext s
-    simp only [findVar, bind, StateT.bind, get, getThe, MonadStateOf.get, StateT.get, pure,
-      StateT.pure, Except.pure, Except.bind]
-    cases (List.find? (fun x => x.name == f) s.vars).isSome <;> rfl
-  | ok sig =>
-    obtain ⟨fd, callee, rfl⟩ := fragment.signature free h
-    funext s
-    simp only [findVar, bind, StateT.bind, get, getThe, MonadStateOf.get, StateT.get, pure,
-      StateT.pure, Except.pure, Except.bind, funSig, callee.origin]
-    cases (List.find? (fun x => x.name == f) s.vars).isSome <;> rfl
-
 /-- In a program of the fragment, a call has no place for a later
 operand to change before it is read. -/
-theorem lateLocs_call {prog : Program} (fragment : ListFunctions prog) {f : Name}
-    (free : structFree prog f = true) (args : List Expr) : lateLocs prog (.call f args) = pure [] := by
-  simp only [lateLocs, lateGetter_free free, Bool.false_eq_true, ite_false, locsOf, locOf]
+theorem lateLocs_call {prog : Program} (fragment : OpFunctions prog) {f : Name}
+    (callee : structFree prog f = true ∨ constructs prog f = true) (args : List Expr) :
+    lateLocs prog (.call f args) = pure [] := by
+  have key : ∀ st, locOfAs prog st (.call f args) passedMutable =
+      (do pure (if (← findVar f).isSome then some (([] : List Place), false) else none)) :=
+    fun st => Check.locOfAs_call prog st f args passedMutable fun sig ok => fragment.noOrigins f sig callee ok
+  have found : findVar f = (do pure ((← get).vars.find? (·.name == f))) := by
+    funext s
+    exact Check.findVar_run f s
+  have none : ∀ v : Option VarState,
+      ((if v.isSome then some (([] : List Place), false) else none).map (·.1)).getD [] = [] := by
+    intro v; cases v <;> rfl
+  rw [Check.lateLocs_call _ _ (lateGetter_field callee), Check.locsOf_eq, Check.locOf_eq]
+  simp only [key, found, bind_assoc, pure_bind, none]
   funext s
-  simp only [bind, StateT.bind, get, getThe, MonadStateOf.get, StateT.get]
-  exact congrFun (locOfAs_call fragment free args s.strictOrigins passedMutable) s
+  rfl
 
-/-- The only late location of a scalar expression is its top-level variable. -/
+/-- The only late location of an argument is the place it is. -/
 def scalarPlaces : Expr → List Place
   | .place p => [p]
   | _ => []
 
-/-- A scalar expression is read late only from its top-level variable. -/
-theorem scalarLateLocs {prog : Program} (fragment : ListFunctions prog) {e : Expr}
-    (free : callsFree prog e = true) (scalar : scalarExpr e = true) :
-    lateLocs prog e = pure (scalarPlaces e) := by
-  cases e <;> first | rfl | (solve | cases scalar) |
-    (simp only [lateLocs, locsOf, locOf, locOfAs, scalarPlaces]; rfl) | skip
-  exact lateLocs_call fragment (callsFree_call free).1 _
+/-- An argument of the fragment is read late only from the place it is. -/
+theorem scalarLateLocs {prog : Program} {P : List (Name × Ty)} (fragment : OpFunctions prog) {e : Expr}
+    (h : opArg prog P e = true) : lateLocs prog e = pure (scalarPlaces e) := by
+  rcases opArg_cases h with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨p, _, _, rfl, _⟩ | ⟨f, args, rfl, callee, -⟩ |
+    ⟨_, _, rfl, _⟩ | ⟨_, _, _, rfl, _⟩
+  · simp only [Check.lateLocs_int, Check.locsOf_eq, Check.locOf_eq, Check.locOfAs_int, scalarPlaces]; rfl
+  · simp only [Check.lateLocs_bool, Check.locsOf_eq, Check.locOf_eq, Check.locOfAs_bool, scalarPlaces]; rfl
+  · rw [Check.lateLocs_place]; rfl
+  · exact lateLocs_call fragment callee _
+  · simp only [Check.lateLocs_unary, Check.locsOf_eq, Check.locOf_eq, Check.locOfAs_unary, scalarPlaces]; rfl
+  · simp only [Check.lateLocs_binary, Check.locsOf_eq, Check.locOf_eq, Check.locOfAs_binary, scalarPlaces]; rfl
 
-/-- Checking again the place a scalar operand is read from reads the state. -/
-theorem recheckOne {prog : Program} {s : Check.State} {e : Expr} (k : Nat)
-    (scalar : scalarExpr e = true) (locals : ∀ v ∈ s.vars, ScalarAccess v.access)
-    (value : CheckReads (checkExprAs prog true e) s (ScalarTypedAs prog (Strict s) s.vars e)) :
-    CheckReads ((scalarPlaces e).forM fun p => do
+/-- Checking again places read from, once every operand is evaluated,
+only reads the state. -/
+theorem recheckPlacesReads (prog : Program) (s : Check.State) (k : Nat) :
+    ∀ ps : List Place, CheckReads (ps.forM fun p => do
       let _ ← readPlace prog p
-      requireUnchanged prog p k) s (fun _ => True) := by
-  cases e using scalarExpr_induct with
-  | case1 | case2 | case4 | case5 | case6 => exact CheckReads.pure _ trivial
-  | case3 x =>
-    rw [scalarCheckVariableRead] at value
-    simp only [scalarPlaces, List.forM_eq_forM, List.forM_cons, List.forM_nil, bind_assoc]
-    apply CheckReads.bind value
-    intro _ _
-    apply CheckReads.bind (unchangedVar prog s x k locals)
-    intro _ _; exact CheckReads.pure _ trivial
-  | case7 _ other => simp [other] at scalar
+      requireUnchanged prog p k) s (fun _ => True)
+  | [] => CheckReads.pure _ trivial
+  | p :: more => by
+    rw [List.forM]
+    exact CheckReads.bind (CheckReads.bind (readPlaceReads prog p s) fun _ _ =>
+      requireUnchangedReads prog p k s) fun _ _ => recheckPlacesReads prog s k more
 
-/-- A scalar operand is no literal read late. -/
-theorem scalarLiteralLocs {e : Expr} (he : scalarExpr e = true) (prog : Program) :
-    literalLocs prog e = pure [] := by cases e <;> first | rfl | cases he
+/-- Checking again the places that operands are read from, once every
+operand is evaluated, only reads the state. -/
+theorem recheckLocsReads (prog : Program) (s : Check.State) :
+    ∀ ls : List (List Place × Nat), CheckReads (recheckLocs prog ls) s (fun _ => True)
+  | [] => by rw [Check.recheckLocs_nil]; exact CheckReads.pure _ trivial
+  | (ps, k) :: rest => by
+    rw [Check.recheckLocs_cons]
+    exact CheckReads.bind (recheckPlacesReads prog s k ps) fun _ _ => recheckLocsReads prog s rest
+
+/-- An argument of the fragment is no literal read late. -/
+theorem scalarLiteralLocs {prog : Program} {P : List (Name × Ty)} {e : Expr} (he : opArg prog P e = true) :
+    literalLocs prog e = pure [] := by
+  cases e <;> first | rfl | simp [opArg, opExpr] at he
 
 /-- Checking an operand as a value of the type `t`, with the retry after
 an implicit copy, reads the state and gives what its first check gives
@@ -127,11 +126,12 @@ theorem resultCopyRetry {s : Check.State} {e : Expr} {Q : Ty → Prop} (fit : Fi
   · intro u typed
     exact (expectSame fit t u).weaken fun _ ht => ht ▸ typed
 
-/-- Reading a scalar variable, one that is no list variable, by reference
-or by value, reads the state and gives its type, and its initialization
-where the checker validates ownership. -/
-theorem variableUse {prog : Program} {s : Check.State} {x : Name} {L : List Name} (mode : ScalarMode s)
-    (locals : LocalVars L s.vars) (out : x ∉ L) (asRef : Bool) :
+/-- Reading a scalar variable, one that is neither a list variable nor a
+struct parameter, by reference or by value, reads the state and gives its
+type, and its initialization where the checker validates ownership. -/
+theorem variableUse {prog : Program} {s : Check.State} {x : Name} {L : List Name} {P : List (Name × Ty)}
+    (mode : ScalarMode s) (locals : LocalVars L P s.vars) (out : x ∉ L) (notP : P.lookup x = none)
+    (asRef : Bool) :
     CheckReads (checkExprAs prog asRef (.place (.var x))) s
       (ScalarTypedAs prog (Strict s) s.vars (.place (.var x))) := by
   intro c t s' ok
@@ -139,167 +139,10 @@ theorem variableUse {prog : Program} {s : Check.State} {x : Name} {L : List Name
   | none => rw [unknownVariable (s := {s with changes := c}) found] at ok; contradiction
   | some v =>
     have name : v.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
-    obtain ⟨access, scalar⟩ := locals.scalar (List.mem_of_find?_eq_some found) (name ▸ out)
+    obtain ⟨access, scalar⟩ :=
+      locals.scalar (List.mem_of_find?_eq_some found) (name ▸ out) (by rw [name]; exact notP)
     obtain ⟨rfl, rfl, init⟩ := checkedVariableAs (s := {s with changes := c}) (mode.changes c) found access scalar ok
     exact ⟨rfl, .var found scalar init⟩
-
-/-- A scalar argument that is no place cannot be passed to a `mut`
-parameter: the check rejects it. -/
-theorem notPlaceMut {prog : Program} {s : Check.State} {b : Expr} {prm : Param}
-    (fragment : ListFunctions prog) (free : callsFree prog b = true) (scalar : scalarExpr b = true)
-    (param : scalarParam prm = true) (isMut : prm.conv = .mutable) (notPlace : ∀ p, b ≠ .place p) (fit : Fit) (callee : Name)
-    (load : ArgLoad) :
-    CheckReads (checkArg prog fit callee prm load b) s (fun _ => False) := by
-  have located : CheckReads (locOf prog b) s (fun r => r = none ∨ r = some ([], false)) := by
-    unfold locOf
-    exact ScalarCheck.scalarLocOfGet fragment free scalar notPlace _
-  have byValue := passedByValue_scalar (prog := prog) param
-  rw [isMut] at byValue
-  cases b <;> first | exact absurd rfl (notPlace _) | (solve | cases scalar) | skip
-  all_goals
-    rw [checkArg.eq_def]
-    dsimp only
-    unfold passExprArg
-    simp only [isMut, byValue, Bool.false_and, Bool.false_eq_true, ite_false, Bool.not_true,
-      beq_self_eq_true]
-    apply CheckReads.bind located
-    rintro _ (rfl | rfl)
-    · exact CheckReads.afterAny fun _ _ => CheckReads.fail _
-    · exact CheckReads.afterAny fun _ _ => CheckReads.afterAny fun _ _ => by
-        simp only [Bool.not_false, Bool.and_true, ite_true]
-        exact CheckReads.bind (CheckReads.fail (post := fun _ => False) _) fun _ f => f.elim
-
-/-- Checking a scalar argument passed to a scalar parameter reads the
-state, types the argument at the parameter's type, and gives the places
-it is read from once every argument is evaluated. The argument of a `mut`
-parameter is a variable. -/
-theorem scalarArgument {prog : Program} {s : Check.State} {b : Expr} {prm : Param}
-    (fragment : ListFunctions prog) (free : callsFree prog b = true) (scalar : scalarExpr b = true)
-    (param : scalarParam prm = true) (fit : Fit) (callee : Name) (load : ArgLoad)
-    (value : ∀ ref, CheckReads (checkExprAs prog ref b) s (ScalarTypedAs prog (Strict s) s.vars b)) :
-    CheckReads (checkArg prog fit callee prm load b) s
-      (fun l => ScalarTypedAs prog (Strict s) s.vars b prm.ty ∧ l.1 = scalarPlaces b ∧
-        (prm.conv = .mutable → ∃ x, b = .place (.var x))) := by
-  obtain ⟨conv, _⟩ := scalarParam_parts param
-  by_cases isMut : prm.conv = .mutable
-  · cases b using scalarExpr_induct with
-    | case3 x =>
-      rw [checkArg]
-      simp only [indicesOf_var, pure_bind, passPlace, isMut]
-      rw [rejectIntElem_var, pure_bind, bind_assoc]
-      have read := value true
-      rw [scalarCheckVariableRead] at read
-      apply CheckReads.bind read
-      intro t typed
-      rw [bind_assoc]
-      apply CheckReads.bind (expectSame fit prm.ty t)
-      rintro _ rfl
-      apply CheckReads.bind (requireMutableReads _ fit s)
-      intro _ _
-      apply CheckReads.bind (markReads s)
-      intro k _
-      exact CheckReads.pure _ ⟨typed, rfl, fun _ => ⟨x, rfl⟩⟩
-    | case7 _ other => simp [other] at scalar
-    | _ =>
-      have never := notPlaceMut (s := s) fragment free scalar param isMut (by simp) fit callee load
-      exact never.weaken fun _ f => f.elim
-  have byValue : passedByValue prog prm = true := passedByValue_byValue param isMut
-  have conv : prm.conv = .read ∨ prm.conv = .owned := by
-    rcases conv with h | h | h
-    · exact .inl h
-    · exact .inr h
-    · exact absurd h isMut
-  have takeValue (arg : checkArg prog fit callee prm load b = do
-        resultCopyLast b fit prm.ty (checkExprAs prog · b) (returnsRef prog b)
-        let k ← mark
-        pure (← lateLocs prog b, k)) :
-      CheckReads (checkArg prog fit callee prm load b) s
-        (fun l => ScalarTypedAs prog (Strict s) s.vars b prm.ty ∧
-          l.1 = scalarPlaces b ∧ (prm.conv = .mutable → ∃ x, b = .place (.var x))) := by
-    rw [arg]
-    apply CheckReads.bind (resultCopyRetry fit prm.ty (checkExprAs prog · b) _ (value false))
-    intro _ typed
-    apply CheckReads.bind (markReads s)
-    intro k _
-    rw [scalarLateLocs fragment free scalar, pure_bind]
-    exact CheckReads.pure _ ⟨typed, rfl, fun h => absurd h isMut⟩
-  have notOut : (prm.conv == .out || prm.conv == .deinit) = false := by
-    rcases conv with h | h <;> simp [h]
-  have notMut : (prm.conv == .mutable) = false := by
-    rcases conv with h | h <;> simp [h]
-  cases b using scalarExpr_induct with
-  | case1 | case2 | case4 | case5 | case6 =>
-    apply takeValue
-    rw [checkArg.eq_def]
-    simp only [passExprArg, byValue, notOut, notMut, ite_true, ite_false, Bool.false_eq_true,
-      pure_bind, scalarExprModes free scalar]
-    rfl
-  | case3 x =>
-    rw [checkArg]
-    simp only [indicesOf_var, pure_bind, passPlace]
-    rcases conv with h | h
-    · simp only [h]
-      rw [show rejectIntElemArg prog Conv.read (.var x) (pure ()) = pure () from rfl, pure_bind,
-        bind_assoc]
-      have read := value true
-      rw [scalarCheckVariableRead] at read
-      apply CheckReads.bind read
-      intro t typed
-      apply CheckReads.bind (expectSame fit prm.ty t)
-      rintro _ rfl
-      apply CheckReads.bind (markReads s)
-      intro k _
-      exact CheckReads.pure _ ⟨typed, rfl, fun h' => nomatch h'⟩
-    · simp only [h]
-      rw [show rejectIntElemArg prog Conv.owned (.var x) (pure ()) = pure () from rfl, pure_bind,
-        bind_assoc]
-      have read := value false
-      rw [scalarCheckVariableCopy] at read
-      apply CheckReads.bind read
-      intro t typed
-      apply CheckReads.bind (expectSame fit prm.ty t)
-      rintro _ rfl
-      apply CheckReads.bind (markReads s)
-      intro k _
-      exact CheckReads.pure _ ⟨typed, rfl, fun h' => nomatch h'⟩
-  | case7 _ other => simp [other] at scalar
-
-/-- Checking the scalar arguments of a call against scalar parameters, in
-order, reads the state, finds one argument for each parameter, types each
-at its parameter's type, and gives the places each is read from. -/
-theorem scalarArguments {prog : Program} {s : Check.State} (fragment : ListFunctions prog)
-    (fit : Fit) (callee : Name) (load : ArgLoad) (n m : Nat) :
-    ∀ (params : List Param) (args : List Expr), (∀ prm ∈ params, scalarParam prm = true) →
-      (∀ a ∈ args, scalarExpr a = true) → (∀ a ∈ args, callsFree prog a = true) →
-      (∀ a ∈ args, ∀ ref, CheckReads (checkExprAs prog ref a) s (ScalarTypedAs prog (Strict s) s.vars a)) →
-      CheckReads (checkArgs prog fit callee load params args n m) s (fun ls =>
-        args.length = params.length ∧
-        (∀ a prm, (a, prm) ∈ args.zip params → ScalarTypedAs prog (Strict s) s.vars a prm.ty) ∧
-        ls.map Prod.fst = args.map scalarPlaces ∧
-        (∀ a prm, (a, prm) ∈ args.zip params → prm.conv = .mutable → ∃ x, a = .place (.var x)))
-  | [], [], _, _, _, _ => by
-    rw [checkArgs]
-    exact CheckReads.pure _ ⟨rfl, by simp, rfl, by simp⟩
-  | [], _ :: _, _, _, _, _ | _ :: _, [], _, _, _, _ => by
-    rw [checkArgs] <;> first | exact CheckReads.fail _ | (intros; simp_all)
-  | prm :: prms, a :: rest, params, scalar, free, value => by
-    rw [checkArgs]
-    apply CheckReads.bind (scalarArgument fragment (free a (.head _)) (scalar a (.head _)) (params prm (.head _)) fit
-      callee load (value a (.head _)))
-    rintro l ⟨typed, hl, place⟩
-    apply CheckReads.bind (scalarArguments fragment fit callee load n m prms rest
-      (fun q mem => params q (.tail _ mem)) (fun b mem => scalar b (.tail _ mem))
-      (fun b mem => free b (.tail _ mem)) (fun b mem => value b (.tail _ mem)))
-    rintro ls ⟨length, typedRest, hls, placesRest⟩
-    refine CheckReads.pure _ ⟨by simp [length], fun b q mem => ?_, by simp [hl, hls], fun b q mem => ?_⟩
-    · simp only [List.zip_cons_cons, List.mem_cons, Prod.mk.injEq] at mem
-      rcases mem with ⟨rfl, rfl⟩ | mem
-      · exact typed
-      · exact typedRest b q mem
-    · simp only [List.zip_cons_cons, List.mem_cons, Prod.mk.injEq] at mem
-      rcases mem with ⟨rfl, rfl⟩ | mem
-      · exact place
-      · exact placesRest b q mem
 
 end ScalarCheck
 

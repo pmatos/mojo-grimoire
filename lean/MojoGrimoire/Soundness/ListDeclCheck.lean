@@ -17,11 +17,10 @@ open ScalarStmtCheck
 /-- Checking a list literal of scalar elements of the type `List[u]`, as a
 value, reads the state and types each element at `u` and the literal at
 its type. -/
-theorem checkedListLiteral {prog : Program} {s : Check.State} {u : Ty} {es : List Expr} {L : List Name}
-    (mode : ScalarMode s) (fragment : ListFunctions prog) (noTemps : s.vars.any (isTempName ·.name) = false)
-    (locals : LocalVars L s.vars)
-    (elem : u = .int ∨ u = .bool) (free : ∀ e ∈ es, callsFree prog e = true)
-    (scalar : ∀ e ∈ es, scalarExpr e = true)
+theorem checkedListLiteral {prog : Program} {s : Check.State} {u : Ty} {es : List Expr} {L : List Name} {P : List (Name × Ty)}
+    (mode : ScalarMode s) (fragment : OpFunctions prog) (noTemps : s.vars.any (isTempName ·.name) = false)
+    (locals : LocalVars L P s.vars)
+    (elem : u = .int ∨ u = .bool) (exprs : ∀ e ∈ es, opExpr prog P e = true)
     (avoid : ∀ e ∈ es, avoids prog L e = true) :
     CheckReads (checkExprAs prog false (.list (.list u) es)) s
       (fun t => t = .list u ∧ ∀ e ∈ es, ScalarTypedAs prog (Strict s) s.vars e u) := by
@@ -33,19 +32,20 @@ theorem checkedListLiteral {prog : Program} {s : Check.State} {u : Ty} {es : Lis
   apply CheckReads.bind literal
   intro w hw
   subst w
-  have params : ∀ prm ∈ es.map (fun _ => (⟨.owned, "value", u⟩ : Param)), scalarParam prm = true := by
+  have params : ∀ prm ∈ es.map (fun _ => (⟨.owned, "value", u⟩ : Param)), ArgParam prog prm := by
     intro prm mem
     obtain ⟨_, _, rfl⟩ := List.mem_map.mp mem
-    rcases elem with rfl | rfl <;> rfl
-  have args := ScalarCheck.scalarArguments fragment (.init (.list u)) (typeName (.list u)) .operand
-    es.length es.length _ es params scalar free fun a mem ref =>
-      checkedScalarExpr mode fragment noTemps locals (free a mem) (scalar a mem) (avoid a mem) ref
+    exact ArgParam.owned rfl
+  have fields : ∀ e ∈ es, opArg prog P e = true := fun e mem => opArg_of_expr (exprs e mem)
+  have args := ScalarCheck.scalarArguments fragment locals (.init (.list u)) (typeName (.list u)) .operand
+    es.length es.length _ es params fields fun a mem ref =>
+      checkedScalarExpr mode fragment noTemps locals (exprs a mem) (avoid a mem) ref
   apply CheckReads.bind args
-  rintro ls ⟨length, typed, hls, -⟩
-  apply CheckReads.bind (scalarRecheckLocs mode locals es scalar avoid ls hls)
+  rintro ls ⟨length, typed, -, -⟩
+  apply CheckReads.bind (ScalarCheck.recheckLocsReads prog s ls)
   intro _ _
   simp only [finishGetterLoads, ScalarCheck.scalarGettersCleanup prog
-    ((scalarArgs_eq_all es).trans (List.all_eq_true.mpr scalar)), Bool.false_eq_true, ite_false]
+    ((opArgs_eq_all prog P es).trans (List.all_eq_true.mpr fields)), Bool.false_eq_true, ite_false]
   refine CheckReads.pure _ ⟨rfl, fun e mem => ?_⟩
   obtain ⟨prm, hp⟩ := exists_zip_of_mem_left
     (ys := es.map fun _ => (⟨.owned, "value", u⟩ : Param)) (by simp) mem
@@ -61,19 +61,18 @@ theorem checkedListLiteral {prog : Program} {s : Check.State} {u : Ty} {es : Lis
 but for the changes its literal records, and its literal's elements have
 typing derivations at the element type. -/
 theorem checkedListDecl {prog : Program} {sig : FunDecl} {s s' : Check.State}
-    {x : Name} {u : Ty} {es : List Expr} {L : List Name}
-    (mode : ScalarMode s) (fragment : ListFunctions prog)
+    {x : Name} {u : Ty} {es : List Expr} {L : List Name} {P : List (Name × Ty)}
+    (mode : ScalarMode s) (fragment : OpFunctions prog)
     (noTemps : s.vars.any (isTempName ·.name) = false)
-    (locals : LocalVars L s.vars)
-    (elem : u = .int ∨ u = .bool) (free : ∀ e ∈ es, callsFree prog e = true)
-    (scalar : ∀ e ∈ es, scalarExpr e = true)
+    (locals : LocalVars L P s.vars)
+    (elem : u = .int ∨ u = .bool) (exprs : ∀ e ∈ es, opExpr prog P e = true)
     (avoid : ∀ e ∈ es, avoids prog L e = true)
     (ok : (checkSimple prog sig (.decl x (.list u) (some (.list (.list u) es)))).run s = .ok ((), s')) :
     (∀ v ∈ s.vars, v.name ≠ x) ∧ (∀ e ∈ es, ScalarTypedAs prog (Strict s) s.vars e u) ∧
     s' = {s with vars := scalarLocal x (.list u) true :: s.vars, changes := s'.changes} := by
   have visible : rejectHidden (.list u) = pure () := by rcases elem with rfl | rfl <;> rfl
   have declarable : declarableTy prog (.list u) = true := by rcases elem with rfl | rfl <;> rfl
-  have literal := checkedListLiteral mode fragment noTemps locals elem free scalar avoid
+  have literal := checkedListLiteral mode fragment noTemps locals elem exprs avoid
   obtain ⟨fresh, typed, state⟩ := checkedDecl
     (Q := fun _ => ∀ e ∈ es, ScalarTypedAs prog (Strict s) s.vars e u) visible declarable (by
       rintro _ ⟨⟩

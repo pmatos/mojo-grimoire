@@ -63,13 +63,36 @@ def refLocated (prog : Program) (e : Expr) : CheckM (Ty × List Place × Bool) :
   let some (origins, m) ← locOf prog e | throw (CheckError.notAPlace (calleeOf e))
   pure (t, origins, m)
 
+/-- Whether the place `p` has no memory origin, given the variables in
+scope: the variable it starts from is a parameter of a type that Mojo uses
+by value (`byValueIn`), such as an `Int` or a `TrivialRegisterPassable`
+struct, passed `read`, so that the variable is a copy, and a method's
+`read self` of such a type is one too. A field of such a variable, at any
+depth, is no place in memory either (#569). -/
+def noMemoryOrigin (prog : Program) (vars : List VarState) (p : Place) : Bool :=
+  (vars.find? (·.name == (splitPlace p).1)).any fun v =>
+    v.access == .readOnly && byValueIn prog v.ty
+
+/-- The reference that a read place gives, from the variables in scope: its
+type `t`, the places it may be, and whether it may be changed. A `ref`
+binding, whose `expected` is none, of a place with no memory origin is
+`escapingReference` (#569); a `return` of such a place is rejected by its
+function's origin or by `withinOrigin`. -/
+def refOfPlace (prog : Program) (fn : Name) (p : Place) (t : Ty) (expected : Option Ty) :
+    CheckM (Ty × List Place × Bool) := fun s =>
+  if expected.isNone && noMemoryOrigin prog s.vars p then
+    .error (CheckError.escapingReference fn)
+  else .ok ((t, resolvePlace s.vars p, canChangeIn s.vars p), s)
+
 /-- The type, origins and mutability of the reference that `e` names, in
 the function `fn`: a place, or a call that `refCall` checks as a reference,
 whose releases, if any, are checked with it. A place through the element of
 an `Int` has no memory origin (`escapingReference`), which the compiler
 finds once it has typed the place, and, in a `return`, compared its type
-with the result type `expected`, before any later error (#127). A
-temporary origin argument is left out of the origins (#80). -/
+with the result type `expected`, before any later error (#127). A `ref`
+binding of a place with no memory origin (`refOfPlace`) is
+`escapingReference` too, once the place is typed (#569). A temporary origin
+argument is left out of the origins (#80). -/
 def refTarget (prog : Program) (fn : Name) (e : Expr) (expected : Option Ty := none) :
     CheckM (Ty × List Place × Bool) := do
   match e with
@@ -80,7 +103,7 @@ def refTarget (prog : Program) (fn : Name) (e : Expr) (expected : Option Ty := n
       throw (CheckError.escapingReference fn)
     checkIndices prog p
     let t ← readPlace prog p
-    pure (t, resolvePlace (← get).vars p, ← placeMutable p)
+    refOfPlace prog fn p t expected
   | e => do if ← refCall prog e then refLocated prog e else throw CheckError.notAReference
 
 /-- Whether a reference bound to `e` with `ref` is subscripted as one that

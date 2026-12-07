@@ -7,17 +7,17 @@ open MojoSpecSite
 
 #doc (Manual) "Reading an element of a list variable" =>
 
-:::moduleDocs (fingerprint := "10482097280216015038")
+:::moduleDocs (fingerprint := "1496444632999498554")
 :::
 
 An element `xs[i]` of a list variable `xs` has the type of the list's elements. Ownership is followed for the whole list, not for a single element, so reading one element needs the list initialized. In the type and flow phases, with not every check on, validating the element's indices is validating `i` as an index of a list, and nothing more.
 
-:::readable MojoGrimoire.Check.placeTy_found MojoGrimoire.Check.placeTy_index MojoGrimoire.Check.placeTy_elem MojoGrimoire.Check.operandTy_var (fingerprint := "352831427248404115")
+:::readable MojoGrimoire.Check.placeTy_found MojoGrimoire.Check.placeTy_index_of MojoGrimoire.Check.placeTy_elem MojoGrimoire.Check.operandTy_var (fingerprint := "352831427248404115")
 A variable in scope has its declared type, also as an operand. An element `p[i]` of a place has the type of the elements of the place's type, so an element of a list variable has the type of the list's elements. Finding these changes nothing.
 :::
 
-:::readable MojoGrimoire.Check.checkExprAs_place MojoGrimoire.Check.usePlace_ref MojoGrimoire.Check.usePlace_value MojoGrimoire.Check.checkArg_readPlace (fingerprint := "17259429388580820415")
-Validating a place as an expression validates its indices, then its use. Used by reference, the place is read; used by value, it is read and its type must be implicitly copyable. A place passed to a `read` parameter is validated as an expression read by reference, and then its type against the parameter's.
+:::readable MojoGrimoire.Check.checkArg_readPlace (fingerprint := "17799723243234534027")
+For a place passed to a `read` parameter, validation reads the place by reference, checks its type against the parameter's and records where the read occurred among the argument checks.
 :::
 
 :::readable MojoGrimoire.Check.readPlace_elem (fingerprint := "4513611409394167795")
