@@ -191,7 +191,7 @@ run from variables that bind its parameters to cells of their own, its
 body gives back a value of its result type, changes no cell but those of
 its parameters and the ones it allocates, and leaves a scalar of its type
 in the cell of each parameter it does not own, `read` or `mut`, or runs
-out of fuel or stack. -/
+out of fuel or stack, or stops at an index out of bounds. -/
 def SafeCalls (prog : Program) (fuel : Nat) : Prop :=
   ∀ fd ∈ prog.funs, ∀ n < fuel, ∀ (m : Machine) (env : Env), ParamCells fd.params m.store env →
     Executes (runBody prog n fd.origin.isSome env fd.body) m
