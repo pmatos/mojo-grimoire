@@ -98,7 +98,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
     let lit : CheckM Ty := do
       let u ← checkExprAs prog false e true
       let t := Ty.array u (es.length + 1)
-      unless declarableTy prog u do throw (CheckError.invalidType t)
+      unless declarableTy prog u do throw (typeError prog t)
       let k ← mark
       recheckLocs prog ((← firstElemLocs prog e, k) ::
         (← checkArgs prog .call "Array" .operand (es.map fun _ => ⟨.owned, "value", u⟩) es
@@ -115,7 +115,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
       (es.map fun _ => ⟨.owned, "value", u⟩) es es.length es.length)
     finishGetterLoads prog es .source t
   | .listInit u [e] => do
-    rejectHidden u
+    rejectTypeName prog u
     let t ← match e with
       | .place p => do
         checkIndices prog p
@@ -140,7 +140,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
     for q in ← changedArgs prog [⟨.ref, "iterable", t⟩] [e] do changePlace prog q
     pure (.list u)
   | .listInit u args => do
-    rejectHidden u
+    rejectTypeName prog u
     checkOperands prog args
     throw (CheckError.noMatchingInit (.list u))
   | .withDrops e pre early post =>
@@ -220,7 +220,7 @@ def lenLiteral (prog : Program) : List Expr → CheckM Ty
   | e :: es => typedFirst (ownArgs prog (e :: es)) <| copyLast do
     let u ← lenFirst prog e
     let t := Ty.array u (es.length + 1)
-    unless declarableTy prog u do throw (CheckError.invalidType t)
+    unless declarableTy prog u do throw (typeError prog t)
     let k ← mark
     recheckLocs prog ((← firstElemLocs prog e, k) ::
       (← checkArgs prog (.init t) "Array" .operand (es.map fun _ => ⟨.owned, "value", u⟩) es

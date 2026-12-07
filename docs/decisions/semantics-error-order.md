@@ -239,9 +239,10 @@ reference. A literal is built with the declared type before the duplicate:
 `var s: List[Int] = [True]` is `noMatchingInit`, but `var s: Int = [1, 2]`
 is the redefinition, since that literal fails only when it is
 instantiated. A value's other conversion to a declared type comes after
-the duplicate: `var s: Int = True` is the redefinition. A declared type that names no
-type comes before both, which the model classes otherwise (#237,
-`tests/sweep/order11/decl_i10`, `decl_i11`).
+the duplicate: `var s: Int = True` is the redefinition. A declared type
+that names no declaration comes before both, `unknownVariable` (#237,
+`rejected/unknown_type_before_initializer`,
+`rejected/unknown_type_before_duplicate`).
 
 A value's type comes before its implicit copy, as in a call: the value
 of a declaration, an assignment and a `return`, and an element of a

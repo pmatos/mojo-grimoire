@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.ElaborationStorage
 import MojoGrimoire.Check.Fit
+import MojoGrimoire.Check.EnvCases
 
 /-!
 The checker reads a program's declarations, never its bodies, when it
@@ -180,14 +181,18 @@ theorem notPlaceError_eq (p : Program) (fit : Fit) (callee : Name) (e : Expr) :
 
 theorem literalElem_eq (p : Program) (fit : Fit) (t : Ty) (n : Nat) :
     literalElem (elabProgram p) fit t n = literalElem p fit t n := by
-  simp only [literalElem, declarableTy_eq]
+  have names : (elabProgram p).structs.map StructDecl.name = p.structs.map StructDecl.name := by
+    simp [elabProgram, elabStruct]
+  simp only [literalElem, declarableTy_eq, typeError_names _ _ names]
 
 theorem iterableFits_eq (p : Program) (u t : Ty) : iterableFits (elabProgram p) u t = iterableFits p u t := by
   simp only [iterableFits, copyingOf_eq]
 
 theorem iterableLiteralTy_eq (p : Program) (u : Ty) (ts : List (Ty × List Place × Nat)) :
     iterableLiteralTy (elabProgram p) u ts = iterableLiteralTy p u ts := by
-  simp only [iterableLiteralTy, declarableTy_eq, recheckLocs_eq]
+  have names : (elabProgram p).structs.map StructDecl.name = p.structs.map StructDecl.name := by
+    simp [elabProgram, elabStruct]
+  simp only [iterableLiteralTy, declarableTy_eq, typeError_names _ _ names, recheckLocs_eq]
 
 mutual
 theorem holdsStrOrRange_eq (p : Program) : (e : Expr) → holdsStrOrRange (elabProgram p) e = holdsStrOrRange p e

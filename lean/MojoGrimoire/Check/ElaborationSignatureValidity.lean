@@ -121,7 +121,7 @@ theorem accepted_method {p : Program} (ok : checkProgram p = .ok ()) (sd : Struc
       exact ⟨r,by simpa only [checkMethod,op,h,Bind.bind,Except.bind] using rr⟩
 
 def paramStep (p : Program) (a : Param) : Except CheckError (ForInStep PUnit) := do
-  unless validTy p a.ty do throw (typeError a.ty)
+  unless validTy p a.ty do throw (typeError p a.ty)
   return .yield .unit
 
 theorem signature_types (p : Program) (fd : FunDecl) (ok : checkSignature p fd = .ok ()) (a : Param) (mem : a ∈ fd.params) : validTy p a.ty = true := by

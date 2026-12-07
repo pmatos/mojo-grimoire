@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Located operands: readable blocks" =>
 
-:::moduleDocs (fingerprint := "5996673049876620705")
+:::moduleDocs (fingerprint := "12277998570840588028")
 :::
 
 Located operands: the expressions that name a location, which an argument
@@ -42,16 +42,17 @@ A location passed `mut` or passed mutably to `ref` must be disjoint from
 every other location in the call. A method receiver participates in the
 same rule. Passing an `Int` or `Bool` by `read` copies its value.
 
-:::readable MojoGrimoire.Check.Access.canChange MojoGrimoire.Check.Access.asSubscripted MojoGrimoire.Check.placeMutable MojoGrimoire.Check.passedMutable (fingerprint := "15516608118628449199")
+:::readable MojoGrimoire.Check.Access.canChange MojoGrimoire.Check.Access.asSubscripted MojoGrimoire.Check.canChangeIn MojoGrimoire.Check.placeMutable MojoGrimoire.Check.passedMutable (fingerprint := "2021419713073756822")
 *Definition: places that may change.* A function may change a place, by
 assigning to it or passing it `mut`, unless its variable is a `read` or
 `ref` parameter, or a reference that may not be changed; a `ref` binding
-to a place reached through `p^` may change it, as Mojo allows. A
+to a place reached through $`p\,\hat{}` may change it, as Mojo allows. A
 place passed to a `ref` parameter or a `ref self` receiver passes on a
-mutable reference when it may be changed and is not reached through `p^`,
-which Mojo borrows as a value that cannot be changed.
+mutable reference when it may be changed and is not reached through
+$`p\,\hat{}`, which Mojo borrows as a value that cannot be changed.
 A `ref` parameter can forward a mutable borrow. A locally bound reference
-retains that possibility when the conventions of its source allow it.
+retains that possibility when the conventions of its source allow it. The
+rule is a function of the variables in scope (`canChangeIn`).
 :::
 
 :::readable MojoGrimoire.Check.passOn (fingerprint := "2491400132329808649")

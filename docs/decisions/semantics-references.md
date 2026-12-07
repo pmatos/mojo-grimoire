@@ -25,6 +25,24 @@ choices (#18):
   remembers that it may (`MojoGrimoire.Check.tempOrigin`). A `return` of
   the call itself, `return same(T(1))`, is still rejected as
   `notAPlace`, where the compiler reports `escapingReference` (#366).
+- A `ref` binding needs a place with a memory origin. A `read` parameter,
+  or a method's `read self`, of a type that Mojo uses by value
+  (`MojoGrimoire.Check.byValueIn`), such as an `Int` or a
+  `TrivialRegisterPassable` struct, is passed by value, so it is a copy,
+  and so is each of its fields, at any depth: `ref c = a`, `ref c = a.x`
+  and `ref c = self` in a `read` method are `escapingReference`, as the
+  compiler reports it ("value of type 'T' doesn't have a memory origin in
+  'ref' binding", #569). A `mut`, `ref` or `var` parameter, a local
+  variable, and a `read` parameter of a type used by location, such as a
+  `List` or a struct without `TrivialRegisterPassable`, keep their memory
+  origin, and the binding is accepted. The error comes after a duplicated
+  name and after the place is typed, and before any error of a later
+  phase: `ref c = a.nope` is `unknownAttribute`. A returned reference to
+  such a place is rejected by the rules for a returned reference below: an
+  origin that names a `read` parameter of a type used by value is
+  `escapingReference`, and so is a returned place that no origin reaches.
+  A place through the element of an `Int` has no memory origin either
+  (#127).
 - A use of a reference needs every origin initialized, so a value moved
   away cannot be used through a reference to it. A value cannot be
   transferred out through a reference: `t^`, `t.f^`, `t^.f` and
