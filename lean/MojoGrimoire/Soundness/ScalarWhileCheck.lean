@@ -36,8 +36,8 @@ budget at which every function is safe to call with less fuel, given the
 certificate for each successful check of its body. A body that always
 returns leaves the incoming state. -/
 theorem checkedWhileStmt {L : List Name} {prog sig res s s' c body} (mode : ScalarMode s)
-    (fragment : ListFunctions prog) (locals : ScalarVars L s.vars) (lenFree : L = [] ∨ findCallee prog "len" = none)
-    (scalar : scalarExpr c = true) (avoid : avoids L c = true)
+    (fragment : ListFunctions prog) (locals : ScalarVars L s.vars)
+    (scalar : scalarExpr c = true) (avoid : avoids prog L c = true)
     (bodyStep : ∀ before after : Check.State, ScalarMode before → ScalarVars L before.vars →
       (checkScope prog sig body).run before = .ok ((),after) → CheckedScalarScope prog L res body before after)
     (ok : (checkStmt prog sig (.whileLoop c body)).run s = .ok ((),s')) :
@@ -46,7 +46,7 @@ theorem checkedWhileStmt {L : List Name} {prog sig res s s' c body} (mode : Scal
   have setTo (a b : Check.State) : (set a : CheckM Unit).run b = .ok ((),a) := rfl
   rw [checkStmt, bindOk _ (get s)] at ok
   obtain ⟨⟨⟩,s0,condition,rest⟩ := bind_ok ok
-  obtain ⟨s0Eq, typed⟩ := checkedScalarCond mode fragment locals.noTemps locals.access lenFree scalar avoid
+  obtain ⟨s0Eq, typed⟩ := checkedScalarCond mode fragment locals.noTemps locals.access scalar avoid
     s.changes () s0 condition
   generalize s0.changes = c0 at s0Eq
   subst s0
@@ -102,7 +102,7 @@ theorem checkedWhileStmt {L : List Name} {prog sig res s s' c body} (mode : Scal
       have headVars : ScalarVars L head.vars := locals.ofLayout (first.writes live1).head.layout
       have headMode : ScalarMode head := ⟨mode.phase, mode.quiet⟩
       obtain ⟨c1Eq, headTyped⟩ := checkedScalarCond (s := head) headMode fragment headVars.noTemps
-        headVars.access lenFree scalar avoid head.changes () c1 secondCond
+        headVars.access scalar avoid head.changes () c1 secondCond
       generalize c1.changes = k1 at c1Eq
       subst c1
       rw [bindOk _ (get _)] at rest

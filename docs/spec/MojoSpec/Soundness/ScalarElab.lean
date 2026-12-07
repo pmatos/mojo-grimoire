@@ -5,7 +5,7 @@ import MojoSpecSite.ReadableElab
 open Verso.Genre Manual
 open MojoSpecSite
 
-#doc (Manual) "Elaboration of scalar expressions" =>
+#doc (Manual) "Destruction in scalar expressions" =>
 
 :::moduleDocs (fingerprint := "1616218230294156113")
 :::

@@ -92,8 +92,8 @@ theorem CheckedScalarStmt.events {L : List Name} {prog res stmt s t} (checked : 
 /-- Successful checking of both branches joins their scalar effects and
 frames. A branch that never finishes takes no part in the join. -/
 theorem checkedBranchStmt {L : List Name} {prog sig res s s' c yes no} (mode : ScalarMode s)
-    (fragment : ListFunctions prog) (locals : ScalarVars L s.vars) (lenFree : L = [] ∨ findCallee prog "len" = none)
-    (cond : scalarExpr c = true) (avoid : avoids L c = true)
+    (fragment : ListFunctions prog) (locals : ScalarVars L s.vars)
+    (cond : scalarExpr c = true) (avoid : avoids prog L c = true)
     (thenStep : ∀ a b : Check.State, ScalarMode a → ScalarVars L a.vars →
       (checkScope prog sig yes).run a = .ok ((),b) → CheckedScalarScope prog L res yes a b)
     (elseStep : ∀ a b : Check.State, ScalarMode a → ScalarVars L a.vars →
@@ -103,7 +103,7 @@ theorem checkedBranchStmt {L : List Name} {prog sig res s s' c yes no} (mode : S
   have get (t : Check.State) : (MonadState.get : CheckM State).run t = .ok (t,t) := rfl
   rw [checkStmt] at ok
   obtain ⟨⟨⟩,s0,condition,rest⟩ := bind_ok ok
-  obtain ⟨same, typed⟩ := checkedScalarCond mode fragment locals.noTemps locals.access lenFree cond avoid
+  obtain ⟨same, typed⟩ := checkedScalarCond mode fragment locals.noTemps locals.access cond avoid
     s.changes () s0 condition
   generalize s0.changes = c0 at same
   subst s0
@@ -160,9 +160,8 @@ where the checker validates ownership, at every budget at which every
 function is safe to call with less fuel. In either phase, reachable or
 not, the checker's state keeps the frame's shape. -/
 theorem checkedStmtRun {L : List Name} (stmt : Stmt) {prog sig s s'} (fragment : ListFunctions prog)
-    (lenFree : L = [] ∨ findCallee prog "len" = none)
     (origin : sig.origin = none) (params : ∀ prm ∈ sig.params, scalarParam prm = true)
-    (mode : ScalarMode s) (locals : ScalarVars L s.vars) (scalar : listStmt L stmt = true)
+    (mode : ScalarMode s) (locals : ScalarVars L s.vars) (scalar : listStmt prog L stmt = true)
     (source : stmt.IsSource) (ok : (checkStmt prog sig stmt).run s = .ok ((),s')) :
     CheckedScalarStmt prog L sig.result stmt s s' := by
   match stmt with
@@ -171,50 +170,40 @@ theorem checkedStmtRun {L : List Name} (stmt : Stmt) {prog sig s s'} (fragment :
     exact checkedPassStmt locals ok
   | .decl x t init =>
     simp only [checkStmt] at ok
-    simp only [listStmt] at scalar
-    split at scalar
-    · rename_i named
-      obtain ⟨shape, avoid⟩ := Bool.and_eq_true_iff.mp scalar
-      obtain ⟨u, es, rfl, rfl, elem, elems⟩ := listInit_parts shape
-      have avoid : ∀ e ∈ es, avoids L e = true := avoids_list (by simpa using avoid)
-      exact checkedListDeclStmt mode fragment locals lenFree source.decl_name (by simpa using named) elem
-        elems avoid ok
-    · rename_i out
-      obtain ⟨ty, expr⟩ := Bool.and_eq_true_iff.mp scalar
-      have ht : t = .int ∨ t = .bool := by simpa only [beq_iff_eq] using Bool.or_eq_true_iff.mp ty
-      exact checkedDeclStmt mode fragment locals lenFree source.decl_name (by simpa using out) ht
-        (fun e eq => by subst eq; simp only [Option.all_some, Bool.and_eq_true] at expr; exact expr.1)
-        (fun e eq => by subst eq; simp only [Option.all_some, Bool.and_eq_true] at expr; exact expr.2) ok
+    rcases listStmt_decl scalar with ⟨named, u, es, rfl, rfl, elem, elems, avoid⟩ | ⟨out, ty, expr⟩
+    · exact checkedListDeclStmt mode fragment locals source.decl_name named elem elems avoid ok
+    · exact checkedDeclStmt mode fragment locals source.decl_name out ty (fun e eq => (expr e eq).1)
+        (fun e eq => (expr e eq).2) ok
   | .assign (.var x) e =>
     simp only [checkStmt] at ok
     simp only [listStmt, Bool.and_eq_true] at scalar
-    exact checkedAssignStmt mode fragment locals lenFree scalar.1.2 scalar.2 ok
+    exact checkedAssignStmt mode fragment locals scalar.1 scalar.2 ok
   | .print args =>
     simp only [checkStmt] at ok
     simp only [listStmt, List.all_eq_true, Bool.and_eq_true] at scalar
-    exact checkedPrintStmt mode fragment locals lenFree (fun e mem => (scalar e mem).1)
+    exact checkedPrintStmt mode fragment locals (fun e mem => (scalar e mem).1)
       (fun e mem => (scalar e mem).2) ok
   | .ifElse c yes no =>
     simp only [listStmt, Bool.and_eq_true] at scalar
     obtain ⟨⟨⟨hc, ac⟩, hy⟩, hn⟩ := scalar
     obtain ⟨scy, sn⟩ := Bool.and_eq_true_iff.mp source
     obtain ⟨_, sy⟩ := Bool.and_eq_true_iff.mp scy
-    exact checkedBranchStmt mode fragment locals lenFree hc ac
-      (fun a b md vs => checkedScopeRun yes (s := a) (s' := b) fragment lenFree origin params md vs hy sy)
-      (fun a b md vs => checkedScopeRun no (s := a) (s' := b) fragment lenFree origin params md vs hn sn) ok
+    exact checkedBranchStmt mode fragment locals hc ac
+      (fun a b md vs => checkedScopeRun yes (s := a) (s' := b) fragment origin params md vs hy sy)
+      (fun a b md vs => checkedScopeRun no (s := a) (s' := b) fragment origin params md vs hn sn) ok
   | .whileLoop c body =>
     simp only [listStmt, Bool.and_eq_true] at scalar
     obtain ⟨⟨hc, ac⟩, hb⟩ := scalar
     obtain ⟨_, sb⟩ := Bool.and_eq_true_iff.mp source
-    exact checkedWhileStmt mode fragment locals lenFree hc ac
-      (fun a b md vs => checkedScopeRun body (s := a) (s' := b) fragment lenFree origin params md vs hb sb) ok
+    exact checkedWhileStmt mode fragment locals hc ac
+      (fun a b md vs => checkedScopeRun body (s := a) (s' := b) fragment origin params md vs hb sb) ok
   | .expr e =>
     obtain ⟨f, args, rfl, call, avoid⟩ := listStmt_expr scalar
     simp only [checkStmt] at ok
-    exact checkedCallStmt mode locals fragment lenFree call avoid ok
+    exact checkedCallStmt mode locals fragment call avoid ok
   | .ret value =>
     simp only [checkStmt] at ok
-    refine checkedRetStmt mode fragment locals origin params lenFree (fun e h => ?_) (fun e h => ?_) ok
+    refine checkedRetStmt mode fragment locals origin params (fun e h => ?_) (fun e h => ?_) ok
     · subst h
       simp only [listStmt, Bool.and_eq_true] at scalar
       exact scalar.1
@@ -228,9 +217,8 @@ termination_by (sizeOf stmt, 0)
 /-- Each checked statement supplies the frame and checker information for
 the tail, which runs only if the statement may finish. -/
 theorem checkedBlockRun {L : List Name} (body : List Stmt) {prog sig s s'} (fragment : ListFunctions prog)
-    (lenFree : L = [] ∨ findCallee prog "len" = none)
     (origin : sig.origin = none) (params : ∀ prm ∈ sig.params, scalarParam prm = true)
-    (mode : ScalarMode s) (locals : ScalarVars L s.vars) (scalar : listBlock L body = true)
+    (mode : ScalarMode s) (locals : ScalarVars L s.vars) (scalar : listBlock prog L body = true)
     (source : sourceBlock body = true)
     (ok : (checkBlock prog sig body).run s = .ok ((),s')) : CheckedScalarBlock prog L sig.result body s s' := by
   match body with
@@ -249,9 +237,9 @@ theorem checkedBlockRun {L : List Name} (body : List Stmt) {prog sig s s'} (frag
     have clear : (modify (fun st : Check.State => {st with changes := []}) : CheckM Unit).run s = .ok ((),start) := rfl
     rw [checkBlock, bindOk _ clear] at ok
     obtain ⟨⟨⟩,mid,one,tail⟩ := bind_ok ok
-    have first := checkedStmtRun stmt (s := start) fragment lenFree origin params ⟨mode.phase, mode.quiet⟩
+    have first := checkedStmtRun stmt (s := start) fragment origin params ⟨mode.phase, mode.quiet⟩
       locals hs ss one
-    have last := checkedBlockRun rest (s := mid) fragment lenFree origin params
+    have last := checkedBlockRun rest (s := mid) fragment origin params
       (first.mode ⟨mode.phase, mode.quiet⟩) first.vars hr sr tail
     have midLive : s'.live = true → mid.live = true := fun h => by
       rw [last.live] at h; exact (Bool.and_eq_true_iff.mp h).1
@@ -266,15 +254,14 @@ termination_by (sizeOf body, 1)
 
 /-- Leaving a nested block restores the enclosing scope while retaining outer assignments. -/
 theorem checkedScopeRun {L : List Name} (body : List Stmt) {prog sig s s'} (fragment : ListFunctions prog)
-    (lenFree : L = [] ∨ findCallee prog "len" = none)
     (origin : sig.origin = none) (params : ∀ prm ∈ sig.params, scalarParam prm = true)
-    (mode : ScalarMode s) (locals : ScalarVars L s.vars) (scalar : listBlock L body = true)
+    (mode : ScalarMode s) (locals : ScalarVars L s.vars) (scalar : listBlock prog L body = true)
     (source : sourceBlock body = true)
     (ok : (checkScope prog sig body).run s = .ok ((),s')) : CheckedScalarScope prog L sig.result body s s' := by
   have get : (MonadState.get : CheckM State).run s = .ok (s,s) := rfl
   rw [checkScope, bindOk _ get] at ok
   obtain ⟨⟨⟩,mid,inside,exit⟩ := bind_ok ok
-  have block := checkedBlockRun body fragment lenFree origin params mode locals scalar source inside
+  have block := checkedBlockRun body fragment origin params mode locals scalar source inside
   obtain ⟨vars, live', phase', quiet'⟩ := checkedScopeExit s.vars.length exit
   refine ⟨fun strict => ?_, fun h => ?_, ?_, live'.trans block.live, phase'.trans block.phase,
     quiet'.trans block.quiet⟩

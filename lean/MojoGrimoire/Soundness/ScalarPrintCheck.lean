@@ -95,8 +95,8 @@ even in the presence of prechecks and postchecks for diagnostic order. -/
 theorem checkedScalarPrint {prog : Program} {sig : FunDecl} {s : Check.State} {args : List Expr}
     {L : List Name} (mode : ScalarMode s) (fragment : ListFunctions prog)
     (ordinary : s.vars.any (isTempName ·.name) = false)
-    (locals : LocalVars L s.vars) (lenFree : L = [] ∨ findCallee prog "len" = none)
-    (scalar : ∀ e ∈ args, scalarExpr e = true) (avoid : ∀ e ∈ args, avoids L e = true) :
+    (locals : LocalVars L s.vars)
+    (scalar : ∀ e ∈ args, scalarExpr e = true) (avoid : ∀ e ∈ args, avoids prog L e = true) :
     CheckReads (checkSimple prog sig (.print args)) s
       (fun _ => ∀ e ∈ args, ∃ t, ScalarTypedAs prog (Strict s) s.vars e t ∧ (t = .int ∨ t = .bool)) := by
   unfold checkSimple
@@ -108,7 +108,7 @@ theorem checkedScalarPrint {prog : Program} {sig : FunDecl} {s : Check.State} {a
     ∃ t, ScalarTypedAs prog (Strict s) s.vars e.val t ∧ (t = .int ∨ t = .bool)
   have each (e : {e // e ∈ args}) (_ : e ∈ args.attach) :
       CheckReads (action e) s (fun _ => q e) := by
-    apply CheckReads.bind (checkedScalarPrintArg mode fragment ordinary locals lenFree
+    apply CheckReads.bind (checkedScalarPrintArg mode fragment ordinary locals
       (scalar e.val e.property) (avoid e.val e.property))
     intro _ typed
     exact (markReads s).weaken (fun _ _ => typed)
@@ -116,7 +116,7 @@ theorem checkedScalarPrint {prog : Program} {sig : FunDecl} {s : Check.State} {a
   apply CheckReads.bind (CheckReads.typedFirst _ preparation)
   intro marks typed
   apply CheckReads.bind (printRecheck fragment args marks scalar (fun v mem => (locals v mem).1)
-    fun e mem => checkedScalarExpr mode fragment ordinary locals lenFree (scalar e mem) (avoid e mem) true)
+    fun e mem => checkedScalarExpr mode fragment ordinary locals (scalar e mem) (avoid e mem) true)
   intro _ _
   rw [printLiterals prog args _ scalar]
   have noCleanup := ScalarCheck.scalarGettersCleanup prog

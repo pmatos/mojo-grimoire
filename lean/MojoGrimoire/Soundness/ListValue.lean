@@ -1,4 +1,4 @@
-import MojoGrimoire.Soundness.CallFrame
+import MojoGrimoire.Soundness.ScalarOperand
 
 /-!
 The values that the locals of the fragment hold: an `Int`, a `Bool`, or a
@@ -53,20 +53,18 @@ theorem destroyScalars {u : Ty} (prog : Program) (fuel : Nat) (m : Machine) :
   | [], _ => ReadOnly.pure _ _
   | w :: es, typed => by
     rw [List.forM]
-    refine ReadOnly.bind (a := ()) ?_ (destroyScalars prog fuel m es fun x mem => typed x (.tail _ mem))
-    cases fuel with
-    | zero => exact ReadOnly.out _ _
-    | succ n => cases typed w (.head _) <;> exact (ReadOnly.pure _ _).nested 3
+    exact (destroyScalar (typed w (.head _)) prog fuel m).bind
+      (destroyScalars prog fuel m es fun x mem => typed x (.tail _ mem))
 
 /-- Destroying a local's value changes nothing, and may exhaust the fuel
 or the depth. -/
 theorem destroyLocal {t v} (h : LocalValue t v) (prog : Program) (fuel : Nat) (m : Machine) :
     ReadOnly (destroy prog fuel v) m () := by
-  cases fuel with
-  | zero => exact ReadOnly.out _ _
-  | succ n =>
-    cases h with
-    | scalar typed => cases typed <;> exact (ReadOnly.pure _ _).nested 3
-    | list _ typed => exact (destroyScalars prog n m _ typed).nested 3
+  cases h with
+  | scalar typed => exact destroyScalar typed prog fuel m
+  | list _ typed =>
+    cases fuel with
+    | zero => exact ReadOnly.out _ _
+    | succ n => exact (destroyScalars prog n m _ typed).nested 3
 
 end MojoGrimoire.Soundness

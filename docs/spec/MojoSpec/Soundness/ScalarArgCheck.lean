@@ -17,7 +17,7 @@ Comparing the type of an argument with its parameter's reads the state, and succ
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarCheck.scalarCheckVariableRead MojoGrimoire.Soundness.ScalarCheck.scalarCheckVariableCopy MojoGrimoire.Soundness.ScalarCheck.variableUse (fingerprint := "15112449534162567674")
-Using a variable by reference reads its place, and using it by value copies its place. In a frame of `Int` and `Bool` variables, each owned, `read` or `mut`, either use reads the state and has the variable's type; where ownership is validated, the variable is initialized.
+Using a variable by reference reads its place, and using it by value copies its place. In a frame of variables, each owned, `read` or `mut`, each an `Int` or a `Bool`, or a list of either when the function's list variables name it, either use of a variable that is no list variable reads the state and has the variable's type; where ownership is validated, the variable is initialized.
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarCheck.locOfAs_call MojoGrimoire.Soundness.ScalarCheck.lateLocs_call (fingerprint := "12830652822594621336")
@@ -33,7 +33,7 @@ In a frame of variables that are no references bound with `ref`, when validating
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarCheck.resultCopyRetry (fingerprint := "14392104776414683224")
-When an operand of the type `t` is validated as a value, and its first validation reads the state and gives it a type, the whole validation, which may retry after an implicit copy, reads the state and gives the operand the type `t`. The retry never succeeds.
+When an operand is validated as a value of the type `t`, and its first validation reads the state and gives a type with some property, the whole validation, which may retry after an implicit copy, reads the state, and `t` has that property. The retry never succeeds.
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarCheck.notPlaceMut MojoGrimoire.Soundness.ScalarCheck.scalarArgument MojoGrimoire.Soundness.ScalarCheck.scalarArguments (fingerprint := "13390348498119469555")

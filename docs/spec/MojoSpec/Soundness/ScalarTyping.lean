@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs (fingerprint := "336280550995434442")
 :::
 
-The scalar expression rules assign types to literals, variable references, calls with scalar arguments, the standard library's `len` of an `Int`, and applications of unary or binary operators.
+The scalar expression rules assign types to literals, variable references, calls with scalar arguments, the standard library's `len` of an `Int` or of a list variable, and applications of unary or binary operators.
 
 :::readable MojoGrimoire.Soundness.ValueTy (fingerprint := "10594879266749144482")
 *Definition: the types of values.* A scalar expression has the type `Int`, `Bool` or, for a call of a function that returns nothing, `None`.

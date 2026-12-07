@@ -27,12 +27,12 @@ theorem ScalarCell.blank {x t} (ty : LocalTy t) :
   ⟨.inl rfl, ty, .inl rfl, by simp [scalarLocal, initialized], fun _ => rfl,
     fun owned => absurd rfl owned⟩
 
-/-- Uninitialized scalars have a blank representation. -/
-theorem blankScalar {t : Ty} (scalar : t = .int ∨ t = .bool) (prog : Program) (fuel : Nat)
+/-- An uninitialized local has a blank representation. -/
+theorem blankLocal {t : Ty} (ty : LocalTy t) (prog : Program) (fuel : Nat)
     (m : Machine) : ReadOnly (blankOf prog fuel t) m .uninit := by
   cases fuel with
   | zero => exact ReadOnly.out _ _
-  | succ n => rcases scalar with rfl | rfl <;> exact ReadOnly.pure _ _
+  | succ n => rcases ty with (rfl | rfl) | ⟨u, rfl, -⟩ <;> exact ReadOnly.pure _ _
 
 /-- Allocation extends the frame and leaves the prior environment as its tail. -/
 theorem declareSlot {m : Machine} {env vars x t init w} (frame : ScalarFrame m.store vars env)
@@ -51,14 +51,14 @@ theorem ScalarFrame.eval {prog vars env m e t fuel} (frame : ScalarFrame m.store
     ScalarEvaluation prog fuel env m e t :=
   evalScalarTyped typed fuel m calls frame
 
-/-- A scalar declaration may start initialized or blank. An initializer
-runs first, and may overwrite the store by calling a function; the new
-cell follows every cell it leaves. -/
-theorem execScalarDecl {prog : Program} {env vars m x t init fuel}
-    (frame : ScalarFrame m.store vars env) (fresh : ∀ u ∈ vars, u.name ≠ x)
-    (scalar : t = .int ∨ t = .bool)
-    (typed : ∀ e, init = some e → ScalarTyped prog vars e t) (refs : Bool)
-    (calls : SafeCalls prog fuel) :
+/-- A declaration of a local may start initialized or blank. An
+initializer runs first, gives a value of the local's type, and may
+overwrite the store by calling a function; the new cell follows every cell
+it leaves. -/
+theorem execDecl {prog : Program} {env vars m x t init fuel}
+    (frame : ScalarFrame m.store vars env) (fresh : ∀ u ∈ vars, u.name ≠ x) (ty : LocalTy t)
+    (value : ∀ e, init = some e → ∀ n ≤ fuel, Executes (evalExpr prog n env e) m
+      (fun v store => LocalValue t v ∧ Overwrites env m.store store)) (refs : Bool) :
     Executes (execStmt prog fuel refs env (.decl x t init)) m (fun env' store =>
       (∃ loc, env' = (x, scalarBinding loc t) :: env) ∧
       ScalarFrame store (scalarLocal x t init.isSome :: vars) env' ∧
@@ -74,13 +74,13 @@ theorem execScalarDecl {prog : Program} {env vars m x t init fuel}
       (declareSlot (frame.overwrite grown) fresh cell).weaken fun _ _ ⟨eq, next, confined⟩ =>
         ⟨⟨_, eq⟩, next, (Confined.ofOverwrites grown).trans confined⟩
     cases init with
-    | none => exact ((blankScalar scalar prog n m).bindExec
-        (grow m (Overwrites.refl _ _) _ (ScalarCell.blank (.inl scalar)))).nested 1
+    | none => exact ((blankLocal ty prog n m).bindExec
+        (grow m (Overwrites.refl _ _) _ (ScalarCell.blank ty))).nested 1
     | some e =>
       apply Executes.nested 1
-      apply ((frame.eval (calls.mono (Nat.le_succ n)) (typed e rfl)).value).bind
+      apply (value e rfl n (Nat.le_succ n)).bind
       rintro w s ⟨value, grown⟩
-      exact grow s grown w (ScalarCell.initial (.scalar (value.scalar scalar)))
+      exact grow s grown w (ScalarCell.initial value)
 
 /-- The target of a scalar variable assignment is located after evaluating
 its right side, which may call a function; locating it changes nothing. -/

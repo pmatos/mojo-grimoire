@@ -7,10 +7,10 @@ open MojoSpecSite
 
 #doc (Manual) "Validating a call inside an expression" =>
 
-:::moduleDocs (fingerprint := "16238788442418400708")
+:::moduleDocs (fingerprint := "10466796006183612260")
 :::
 
-In a program of the fragment of list locals, a call with scalar arguments, of a function of the program or of the standard library's `len`, may appear as a statement, as an operand of an operator, as an argument of another call, as the value of a declaration, an assignment or a `return`, as a printed value or as a condition. Wherever it appears, validating it reads the state and records only the changes of the variables it passes `mut`, the same however the value is used. Those variables are the only locations it passes, and a valid call passes each of them once. A valid call of a function gives each argument its parameter's type, and has its function's result type; a valid call of the standard library's `len` has an `Int` argument and the type `Int`. The position may still reject that type: a call that gives back `None` cannot be printed, nor initialize an `Int`.
+In a program of the fragment of list locals, a call with scalar arguments, of a function of the program or of the standard library's `len`, may appear as a statement, as an operand of an operator, as an argument of another call, as the value of a declaration, an assignment or a `return`, as a printed value or as a condition. Wherever it appears, validating it reads the state and records only the changes of the variables it passes `mut`, the same however the value is used. Those variables are the only locations it passes, and a valid call passes each of them once. A valid call of a function gives each argument its parameter's type, and has its function's result type; a valid call of the standard library's `len` has an `Int` or a list variable as its argument, and the type `Int`. The position may still reject that type: a call that gives back `None` cannot be printed, nor initialize an `Int`.
 
 :::readable MojoGrimoire.Soundness.rejectCalledVar_unbound (fingerprint := "390417926283219854")
 A variable of type `Int` or `Bool`, or a list, cannot be called. In a frame of such variables, a valid call `f(...)` therefore names no variable `f`: a local of that name hides the function, and the call is invalid.
@@ -20,18 +20,18 @@ A variable of type `Int` or `Bool`, or a list, cannot be called. In a frame of s
 A step that puts back the state it started from reads the state. So does typing the arguments of a call before its first, looking up a variable, and requiring that the receiver of a method that changes it in place may change.
 :::
 
-:::readable MojoGrimoire.Soundness.scalarRecheckLocs MojoGrimoire.Soundness.scalarRecheckLiterals (fingerprint := "15727370203672384925")
+:::readable MojoGrimoire.Soundness.scalarRecheckLocs MojoGrimoire.Soundness.scalarRecheckLiterals (fingerprint := "15078328869691489679")
 In a frame of variables, each owned, `read` or `mut`, each an `Int` or a `Bool`, or a list of either when the function's list variables name it, validating again, once every argument is evaluated, the variables that scalar arguments that avoid the list variables are read from reads the state, since no change recorded after they were validated invalidates a whole variable. Validating again the literals among scalar arguments reads the state, since there are none.
 :::
 
-:::readable MojoGrimoire.Soundness.lenCallReads MojoGrimoire.Soundness.lenOperand (fingerprint := "67016746940992746")
-Validating the standard library's `len` of a scalar argument, whose own validation reads the state, reads the state, and succeeds only when the argument is an `Int`: `len` of a `Bool` or of `None` is invalid. A place argument is read where it is; any other is validated once it is located. In a program of the fragment of list locals that declares no function named `len`, and where no variable of that name is visible, a valid call of `len` is the standard library's `len` of an `Int`.
+:::readable MojoGrimoire.Soundness.lenOperand (fingerprint := "9899314967676436834")
+In a program of the fragment of list locals that declares no function named `len`, and where no variable of that name is visible, validating `len` of a scalar argument, whose own validation reads the state, reads the state, and succeeds only when the argument is an `Int`: `len` of a `Bool` or of `None` is invalid. A place argument is read where it is; any other is validated once it is located.
 :::
 
-:::readable MojoGrimoire.Soundness.lenAnyOperand (fingerprint := "965339044392526978")
+:::readable MojoGrimoire.Soundness.lenAnyOperand (fingerprint := "16614387817863794836")
 In a program of the fragment that declares no function named `len`, and where no variable of that name is visible, a valid call of `len` of one argument, a scalar argument whose own validation reads the state or a list variable, reads the state, and is the standard library's `len` of an `Int` or of a list variable.
 :::
 
-:::readable MojoGrimoire.Soundness.checkedCallOperand (fingerprint := "10116098844023612704")
-In a program of the fragment of list locals and a frame of variables, each owned, `read` or `mut`, each an `Int` or a `Bool`, or a list of either when the function's list variables name it, when validating each argument of a scalar call reads the state, validating the call reads the state, however its value is used. A valid call runs a function of the program that no variable hides, passes one argument of its parameter's type for each parameter, a variable for each `mut` parameter and no variable to two of them, and has the function's result type. A valid call of `len` with one argument, when the program declares no function of that name, is the standard library's `len` of an `Int`, of the type `Int`.
+:::readable MojoGrimoire.Soundness.checkedCallOperand (fingerprint := "5573263854438313508")
+In a program of the fragment of list locals and a frame of variables, each owned, `read` or `mut`, each an `Int` or a `Bool`, or a list of either when the function's list variables name it, when a scalar call avoids the list variables and validating each argument that avoids them reads the state, validating the call reads the state, however its value is used. A valid call runs a function of the program that no variable hides, passes one argument of its parameter's type for each parameter, a variable for each `mut` parameter and no variable to two of them, and has the function's result type. A valid call of `len` with one argument, when the program declares no function of that name, is the standard library's `len` of an `Int` or of a list variable, of the type `Int`.
 :::

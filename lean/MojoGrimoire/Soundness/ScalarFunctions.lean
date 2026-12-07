@@ -125,19 +125,15 @@ theorem listBodyRuns (p : SourceProgram) (fragment : ListFunctions p.core)
     (calls : SafeCalls p.core fuel) :
     Executes (runBody p.core fuel fd.origin.isSome env fd.body) m
       (fun r store => Returns fd.result r ∧ Confined env env m.store store ∧ Borrowed env store) := by
-  obtain ⟨params, out, origin, body⟩ := listFun_parts (fragment.2.1 fd mem)
-  have lenFree : listNamesBlock fd.body = [] ∨ findCallee p.core "len" = none := by
-    by_cases none : listNamesBlock fd.body = []
-    · exact .inl none
-    · exact .inr (fragment.2.2 ⟨fd, mem, none⟩)
+  obtain ⟨params, out, origin, body⟩ := listFun_parts (fragment.2 fd mem)
   have distinct := accepted_params_distinct accepted mem
   have ordinary := sourceParams_of_fun p mem
   obtain ⟨after, flow⟩ := accepted_fun_block accepted mem
   obtain ⟨typeAfter, typeFlow, noMissing⟩ := accepted_fun_ends accepted mem
   have source := sourceBlock_of_fun p mem
-  have checked := checkedBlockRun fd.body fragment lenFree origin params (s := funStart fd .flow)
+  have checked := checkedBlockRun fd.body fragment origin params (s := funStart fd .flow)
     ⟨.inl rfl, rfl⟩ (funStart_scalarVars .flow params out ordinary distinct) body source flow
-  have typeChecked := checkedBlockRun fd.body fragment lenFree origin params (s := funStart fd .type)
+  have typeChecked := checkedBlockRun fd.body fragment origin params (s := funStart fd .type)
     ⟨.inr rfl, rfl⟩ (funStart_scalarVars .type params out ordinary distinct) body source typeFlow
   have noneResult : after.live = true → fd.result = .noneType := fun live => by
     rw [checked.live] at live

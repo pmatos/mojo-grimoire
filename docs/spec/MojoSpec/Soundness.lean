@@ -44,7 +44,6 @@ import MojoSpec.Soundness.ScalarStmtExpr
 import MojoSpec.Soundness.ScalarWeaker
 import MojoSpec.Soundness.ScalarJoin
 import MojoSpec.Soundness.ScalarScope
-import MojoSpec.Soundness.ListDecl
 import MojoSpec.Soundness.ScalarControl
 import MojoSpec.Soundness.ScalarCall
 import MojoSpec.Soundness.ScalarReturn
@@ -97,9 +96,9 @@ fragments below.
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarProgram "Functions of the fragment" MojoSpec.Soundness.ScalarProgram (level := 1)}
 
-{includeReadable "." MojoGrimoire.Soundness.ScalarElab "Elaboration of scalar expressions" MojoSpec.Soundness.ScalarElab (level := 1)}
+{includeReadable "." MojoGrimoire.Soundness.ScalarElab "Destruction in scalar expressions" MojoSpec.Soundness.ScalarElab (level := 1)}
 
-{includeReadable "." MojoGrimoire.Soundness.ListElab "Elaborating list locals" MojoSpec.Soundness.ListElab (level := 1)}
+{includeReadable "." MojoGrimoire.Soundness.ListElab "Destruction and list locals" MojoSpec.Soundness.ListElab (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarRead "Scalar reads" MojoSpec.Soundness.ScalarRead (level := 1)}
 
@@ -174,8 +173,6 @@ fragments below.
 {includeReadable "." MojoGrimoire.Soundness.ScalarJoin "Initialization after scalar control-flow joins" MojoSpec.Soundness.ScalarJoin (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarScope "Execution of scalar blocks" MojoSpec.Soundness.ScalarScope (level := 1)}
-
-{includeReadable "." MojoGrimoire.Soundness.ListDecl "Declaring a list local" MojoSpec.Soundness.ListDecl (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarControl "Execution of scalar branches and loops" MojoSpec.Soundness.ScalarControl (level := 1)}
 

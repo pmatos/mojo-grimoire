@@ -5,7 +5,7 @@ import MojoGrimoire.Soundness.ScalarMutCheck
 
 /-!
 Validating one argument of a call to a function with scalar parameters,
-in a program of scalar functions. A scalar argument of a `read` or `var`
+in a program of the fragment. A scalar argument of a `read` or `var`
 parameter is passed by value; one of a `mut` parameter must be a
 variable. Checking an argument reads the state, and types it at its
 parameter's type. A variable is read once every argument is checked, and
@@ -47,7 +47,7 @@ theorem scalarCheckVariableCopy (prog : Program) (x : Name) :
   rw [checkExprAs, indicesOf_var, pure_bind]
   rfl
 
-/-- In a program of scalar functions, a call has no location of its own:
+/-- In a program of the fragment, a call has no location of its own:
 it reads no getter late and returns no reference. -/
 theorem locOfAs_call {prog : Program} (fragment : ListFunctions prog) (f : Name)
     (args : List Expr) (st : Bool) (mutableOf : Place → CheckM Bool) :
@@ -67,7 +67,7 @@ theorem locOfAs_call {prog : Program} (fragment : ListFunctions prog) (f : Name)
       StateT.pure, Except.pure, Except.bind, funSig, callee.origin]
     cases (List.find? (fun x => x.name == f) s.vars).isSome <;> rfl
 
-/-- In a program of scalar functions, a call has no place for a later
+/-- In a program of the fragment, a call has no place for a later
 operand to change before it is read. -/
 theorem lateLocs_call {prog : Program} (fragment : ListFunctions prog) (f : Name)
     (args : List Expr) : lateLocs prog (.call f args) = pure [] := by

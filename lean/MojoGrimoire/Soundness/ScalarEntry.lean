@@ -15,7 +15,7 @@ open MojoGrimoire.Core MojoGrimoire.Elab MojoGrimoire.Check
 mutual
 /-- A source statement of the fragment declares no destructor-owned slots:
 a list of `Int`s or `Bool`s needs no destruction. -/
-theorem declared_list_source {L : List Name} (s : Stmt) (hs : listStmt L s = true) (src : s.IsSource) :
+theorem declared_list_source {prog : Program} {L : List Name} (s : Stmt) (hs : listStmt prog L s = true) (src : s.IsSource) :
     declared s = [] := by
   match s with
   | .decl x t e =>
@@ -39,7 +39,7 @@ termination_by structural s
 
 /-- Neither the source locals of a block of the fragment nor those of its
 nested blocks need a drop. -/
-theorem declaredBlock_list_source {L : List Name} (b : List Stmt) (hs : listBlock L b = true)
+theorem declaredBlock_list_source {prog : Program} {L : List Name} (b : List Stmt) (hs : listBlock prog L b = true)
     (src : sourceBlock b = true) : declaredBlock b = [] := by
   match b with
   | [] => rfl
@@ -65,6 +65,6 @@ theorem elabProgram_list_source (p : SourceProgram) (h : ListFunctions p.core) :
     elabProgram p.core = p.core := by
   apply elabProgram_list p.core h
   intro fd mem
-  exact declaredBlock_list_source fd.body (listFun_parts (h.2.1 fd mem)).2.2.2 (sourceBlock_of_fun p mem)
+  exact declaredBlock_list_source fd.body (listFun_parts (h.2 fd mem)).2.2.2 (sourceBlock_of_fun p mem)
 
 end MojoGrimoire.Soundness

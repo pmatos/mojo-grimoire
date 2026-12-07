@@ -7,12 +7,12 @@ open MojoSpecSite
 
 #doc (Manual) "Source programs of the fragment" =>
 
-:::moduleDocs (fingerprint := "9773365371267126015")
+:::moduleDocs (fingerprint := "6759129995491800057")
 :::
 
 A source program of the fragment of list locals has no implicit ownership operations to insert into its expressions or blocks.
 
-:::readable MojoGrimoire.Soundness.declared_list_source MojoGrimoire.Soundness.declaredBlock_list_source (fingerprint := "17263229514378472028")
+:::readable MojoGrimoire.Soundness.declared_list_source MojoGrimoire.Soundness.declaredBlock_list_source (fingerprint := "11857550023688828666")
 A declaration of the fragment with a source name, of an integer, a Boolean or a list of either, needs no destructor-owned slot. This holds throughout nested branches and loops.
 :::
 

@@ -29,14 +29,13 @@ The proof does not yet cover a list variable read any other way:
 
 So the fragment keeps a list variable out of every other position. A
 function's list variables are the names its list declarations declare
-(`listNamesBlock`). No parameter, scalar declaration or assignment
-target has such a name, and an expression names one only as the one
-argument of `len` (`avoids`).
+(`listNamesBlock`). No parameter or scalar declaration has such a name,
+and an expression names one only as the one argument of the standard
+library's `len` (`avoids`).
 
-A program whose functions declare list locals declares no function
-named `len`. Its `len(xs)` is then always the standard library's
-(`ListFunctions`). A program of scalar functions may still declare
-`len`, as before.
+A program may declare a function named `len`. Its calls of `len` then run
+that function, so they take no list variable: `avoids` allows one only
+when the program declares no `len`.
 
 The element types are `Int` and `Bool` for this step. A list of lists, an
 array and a list of structs come in later steps of #36.
@@ -92,7 +91,7 @@ read after `bump` wrote it, as the compiler reads them. A call among the
 elements may overwrite only the scalars of variables passed `mut`, never
 a list cell, so every earlier element stays an operand of its type. The
 list is put in a new cell past every cell the elements leave
-(`execListDecl`, `RunsStmt.declareList`).
+(`execDecl`, `RunsStmt.declare`, which scalar declarations share).
 
 ## `len` of a list
 
@@ -104,10 +103,10 @@ call (`ScalarTypedAs.lenList`).
 
 The interpreter locates the variable and reads the list in its cell
 without its elements (`readListRoot`, `lenArg_list`). The call gives the
-list's length and changes nothing. `evalCall_len` and
-`ScalarEvaluation.len` now take any argument whose evaluation reads an
-`Int` or a list (`LenArg`), and the `Int` of the scalar fragment is the
-other instance (`lenArg_int`).
+list's length and changes nothing. `evalCall_len` takes any argument whose
+evaluation reads a value that has a length (`lenOf`), and states that the
+call gives that length: `1` of the scalar fragment's `Int`, and the number
+of elements of a list. `ScalarEvaluation.len` gives the call its type.
 
 ## Elaboration
 
@@ -115,24 +114,25 @@ A list of `Int`s or `Bool`s needs no destruction (`needsDrop`), so a list
 declaration owns no slot that a drop destroys (`declared_list_source`).
 A literal of scalar elements makes no call that returns a reference, so
 it gets no temporary (`tempExpr_listLiteral`), and keeps its elements
-(`elabExpr_listLiteral`). Elaborating a program of the fragment therefore
-changes nothing (`elabFun_list`, `elabProgram_list_source`), and the
+(`elabExpr_listLiteral`). Elaborating a source program of the
+fragment therefore changes nothing (`elabFun_list`, `elabProgram_list_source`), and the
 interpreter's own destruction, at function exit and at `return`, is the
 only destruction of a list.
 
 ## Tests
 
-`MojoGrimoireTest/Soundness/ListLocals.lean` checks eight programs. Each
+`MojoGrimoireTest/Soundness/ListLocals.lean` checks nine programs. Each
 parses into the fragment, is source syntax, is accepted and elaborates to
 itself. Their output matches the reference compiler's:
 - lists of both element types, and empty lists, written `List[u]()` or `[]`;
 - elements that call a function taking an earlier element `mut`;
-- list locals in a branch, a loop and a recursive function.
-
-The tests pin two rejections, which the compiler makes too:
-- an element of another type (`noMatchingInit`);
-- an uninitialized element (`uninitializedUse`).
-
-They also pin the two exclusions from the fragment:
-- `print(xs)`;
+- list locals in a branch, a loop and a recursive function;
 - a declared function named `len` beside a list local.
+
+The tests pin three rejections, which the compiler makes too:
+- an element of another type (`noMatchingInit`);
+- an uninitialized element (`uninitializedUse`);
+- a list variable passed to a declared `len` of an `Int` (`typeMismatch`).
+
+They also pin two exclusions from the fragment: `print(xs)`, and a list
+variable passed to a declared `len`.

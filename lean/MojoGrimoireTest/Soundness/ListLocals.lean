@@ -9,9 +9,9 @@ covered program parses into the fragment `ListFunctions`, is source
 syntax, is accepted, and elaborates to itself, so the soundness theorem
 `soundListFunctions` covers it. The outputs are the reference compiler's
 (1.3.0.dev2026111905). A list variable used anywhere but as the argument
-of `len`, and a program that declares a function named `len` beside list
-locals, are outside the fragment; the rejections pinned are the
-compiler's too.
+of the standard library's `len` is outside the fragment, also when it is
+passed to a function named `len` that the program declares; the rejections
+pinned are the compiler's too.
 -/
 
 namespace MojoGrimoireTest.Soundness.ListLocals
@@ -22,8 +22,7 @@ open MojoGrimoire.Soundness
 /-- Whether the parsed program is in the fragment: `ListFunctions` as a
 Boolean. -/
 private def inFragment (p : Program) : Bool :=
-  p.structs.isEmpty && p.funs.all listFun &&
-    (p.funs.all (fun fd => (listNamesBlock fd.body).isEmpty) || (findCallee p "len").isNone)
+  p.structs.isEmpty && p.funs.all (listFun p)
 
 /-- Whether the source parses to a program of the fragment that is source
 syntax, accepted, and its own elaboration. -/
@@ -95,9 +94,8 @@ private def emptyLiteral : String :=
 #guard covered recursion
 #guard covered lengthsOfLengths
 
--- The elements run left to right, each call with its effects, and the
--- lists live until their function returns, in a branch, a loop or a
--- recursive call.
+-- The elements run left to right, each call with its effects, and a list
+-- may be declared in a branch, a loop or a recursive function.
 #guard outcome lengths 1000 == some (.finished ["3 0"])
 #guard outcome emptyLiteral 1000 == some (.finished ["0 1"])
 #guard outcome elements 1000 == some (.finished ["3 2"])
@@ -122,27 +120,39 @@ private def printed : String :=
   "def main():\n    var xs: List[Int] = [1]\n    print(xs)\n"
 
 private def declaredLen : String :=
+  "def len(a: Int) -> Int:\n    return a * 10\n\n\n" ++
+  "def main():\n    var xs: List[Int] = [1, len(2)]\n    print(len(3))\n"
+
+private def declaredLenOfList : String :=
   "def len(a: Int) -> Int:\n    return a\n\n\n" ++
-  "def main():\n    var xs: List[Int] = [1]\n    print(len(1))\n"
+  "def main():\n    var xs: List[Int] = [1]\n    print(len(xs))\n"
+
+-- A program may declare a function named `len` beside a list local, when
+-- it passes no list variable to it. Passing one is outside the fragment,
+-- and rejected.
+#guard covered declaredLen
+#guard outcome declaredLen 1000 == some (.finished ["30"])
+#guard outside declaredLenOfList
+#guard rejection declaredLenOfList == some (.typeMismatch .int (.list .int))
 
 private def readLate : String :=
   "def bump(mut x: Int) -> Int:\n    x = x + 1\n    return x\n\n\ndef main():\n" ++
   "    var x: Int = 1\n    var xs: List[Int] = [x, bump(x), x]\n    print(xs, x)\n"
 
--- A list variable read anywhere but by `len`, and list locals in a
--- program that declares a function named `len`, are outside the fragment.
+-- A list variable read anywhere but by `len` is outside the fragment.
 #guard outside printed
-#guard outside declaredLen
 #guard outside readLate
 
 -- The elements of `elements`, printed: each is read once every element is
 -- evaluated, so both `x` see what `bump` wrote, as the compiler reads them.
 #guard outcome readLate 1000 == some (.finished ["[2, 2, 2] 2"])
 
+private def noFunctions : Program := { structs := [], funs := [] }
+
 -- A list variable is avoided only as the argument of `len`, and with no
 -- list variables, every expression avoids them.
-#guard avoids [] (.place (.var "xs"))
-#guard !avoids ["xs"] (.place (.var "xs"))
-#guard avoids ["xs"] (.call "len" [.place (.var "xs")])
+#guard avoids noFunctions [] (.place (.var "xs"))
+#guard !avoids noFunctions ["xs"] (.place (.var "xs"))
+#guard avoids noFunctions ["xs"] (.call "len" [.place (.var "xs")])
 
 end MojoGrimoireTest.Soundness.ListLocals

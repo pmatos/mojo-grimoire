@@ -79,7 +79,7 @@ with scalar parameters and no origin. -/
 theorem ListFunctions.callee {prog : Program} (fragment : ListFunctions prog) {f : Name}
     {fd : FunDecl} (found : findCallee prog f = some fd) : ScalarCallee prog f fd := by
   have mem := findCallee_mem fragment.1 found
-  obtain ⟨params, -, origin, _⟩ := listFun_parts (fragment.2.1 fd mem)
+  obtain ⟨params, -, origin, _⟩ := listFun_parts (fragment.2 fd mem)
   exact ⟨fragment.1, found, mem, params, origin⟩
 
 /-- In a program of the fragment, a call's signature is that of the
@@ -103,7 +103,7 @@ theorem ListFunctions.refFree {prog : Program} (fragment : ListFunctions prog) (
 `Int` or a `Bool`. -/
 theorem ListFunctions.result {prog : Program} (fragment : ListFunctions prog) {fd : FunDecl}
     (mem : fd ∈ prog.funs) : fd.result = .noneType ∨ fd.result = .int ∨ fd.result = .bool := by
-  have h := fragment.2.1 fd mem
+  have h := fragment.2 fd mem
   simp only [listFun, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq] at h
   rcases h.1.1.2 with (h | h) | h <;> simp [h]
 

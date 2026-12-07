@@ -1,14 +1,16 @@
 import MojoGrimoire.Soundness.ScalarElab
 
 /-!
-Elaboration preserves every function of the fragment, and so every
-program of them. A list of `Int`s or `Bool`s needs no destruction
+Elaboration preserves every function of the fragment whose locals have
+source names, and so every source program of them. A list of `Int`s or `Bool`s needs no destruction
 (`needsDrop`), so a list declaration, like a scalar one, owns no slot
 that a drop destroys, and its literal of scalar elements, which makes no
 call with a temporary origin and keeps its elements, elaborates to
 itself. The statements of the scalar fragment elaborate to themselves as
 `MojoGrimoire.Soundness.ScalarElab` shows of their expressions, and both
-passes preserve branches and loop bodies.
+passes preserve branches and loop bodies. A hidden temporary, recognizable
+by its reserved name, can own a slot even at scalar type, so the theorems
+about functions and programs state the slot condition explicitly.
 -/
 
 namespace MojoGrimoire.Soundness
@@ -31,31 +33,11 @@ theorem elabExpr_listLiteral (ctx : Ctx) (noStructs : ctx.prog.structs = []) (ow
   simp only [elabExpr, owned, (opDrops_no_owned ..).1, (opDrops_no_owned ..).2, out_no_drops,
     elabOps_scalar ctx noStructs owned es _ [] ha, reduceCtorEq, beq_iff_eq, ite_false]
 
-/-- A declaration of the fragment is a list declaration, of a list
-variable, or a scalar declaration whose initializer, if any, is a scalar
-expression. -/
-theorem listStmt_decl {L : List Name} {x : Name} {t : Ty} {init : Option Expr}
-    (h : listStmt L (.decl x t init) = true) :
-    (x ∈ L ∧ ∃ u es, t = .list u ∧ init = some (.list (.list u) es) ∧ (u = .int ∨ u = .bool) ∧
-      (∀ e ∈ es, scalarExpr e = true) ∧ ∀ e ∈ es, avoids L e = true) ∨
-    (x ∉ L ∧ (t = .int ∨ t = .bool) ∧ ∀ e, init = some e → scalarExpr e = true ∧ avoids L e = true) := by
-  simp only [listStmt] at h
-  split at h
-  · rename_i named
-    obtain ⟨shape, avoid⟩ := Bool.and_eq_true_iff.mp h
-    obtain ⟨u, es, rfl, rfl, elem, elems⟩ := listInit_parts shape
-    exact .inl ⟨by simpa using named, u, es, rfl, rfl, elem, elems, avoids_list (by simpa using avoid)⟩
-  · rename_i out
-    obtain ⟨ty, expr⟩ := Bool.and_eq_true_iff.mp h
-    refine .inr ⟨by simpa using out, by simpa only [beq_iff_eq] using Bool.or_eq_true_iff.mp ty, ?_⟩
-    rintro e rfl
-    simpa using expr
-
 mutual
 /-- The temporary pass preserves a statement of the fragment and
 introduces no declarations. -/
 theorem tempStmt_list {L : List Name} (prog : Program) (fragment : ListFunctions prog) (env : TyEnv)
-    (k : Nat) (s : Stmt) (h : listStmt L s = true) : tempStmt prog env k s = ([s], k) := by
+    (k : Nat) (s : Stmt) (h : listStmt prog L s = true) : tempStmt prog env k s = ([s], k) := by
   match s with
   | .pass | .decl _ _ none => rfl
   | .decl x t (some e) =>
@@ -65,7 +47,7 @@ theorem tempStmt_list {L : List Name} (prog : Program) (fragment : ListFunctions
     · simp [tempStmt, tempExpr_scalar prog fragment env (k, []) e (expr e rfl).1, withTemps, tempDecls]
   | .assign (.var x) e =>
     simp only [listStmt, Bool.and_eq_true] at h
-    simp [tempStmt, tempPlace, tempExpr_scalar prog fragment env (k, []) e h.1.2, withTemps, tempDecls]
+    simp [tempStmt, tempPlace, tempExpr_scalar prog fragment env (k, []) e h.1, withTemps, tempDecls]
   | .print args =>
     simp only [listStmt, List.all_eq_true, Bool.and_eq_true] at h
     have ha : scalarArgs args = true :=
@@ -97,7 +79,7 @@ termination_by structural s
 
 /-- Every block of the fragment passes through temporary naming unchanged. -/
 theorem tempBlock_list {L : List Name} (prog : Program) (fragment : ListFunctions prog) (env : TyEnv)
-    (k : Nat) (body : List Stmt) (h : listBlock L body = true) : tempBlock prog env k body = (body, k) := by
+    (k : Nat) (body : List Stmt) (h : listBlock prog L body = true) : tempBlock prog env k body = (body, k) := by
   match body with
   | [] => rfl
   | s :: rest =>
@@ -110,7 +92,7 @@ mutual
 /-- In a program of the fragment, elaboration preserves a statement of
 the fragment in a context with no owned slots. -/
 theorem elabStmt_list {L : List Name} (ctx : Ctx) (fragment : ListFunctions ctx.prog)
-    (owned : ctx.owned = []) (s : Stmt) (after : List Place) (h : listStmt L s = true) :
+    (owned : ctx.owned = []) (s : Stmt) (after : List Place) (h : listStmt ctx.prog L s = true) :
     elabStmt ctx s after = [s] := by
   match s with
   | .pass | .decl _ _ none => simp [elabStmt, owned, drops]
@@ -121,7 +103,7 @@ theorem elabStmt_list {L : List Name} (ctx : Ctx) (fragment : ListFunctions ctx.
     · simp [elabStmt, elabExpr_scalar ctx fragment.1 owned true e _ (expr e rfl).1, owned, drops]
   | .assign (.var x) e =>
     simp only [listStmt, Bool.and_eq_true] at h
-    exact assign_scalar ctx fragment owned x e after h.1.2
+    exact assign_scalar ctx fragment owned x e after h.1
   | .print args =>
     simp only [listStmt, List.all_eq_true, Bool.and_eq_true] at h
     simp [elabStmt, elabPrintArgs, printOps_scalar ctx fragment.1 owned args _ args
@@ -151,7 +133,7 @@ termination_by structural s
 statement of the fragment in a block with no owned slots, even as the
 declarations change the environment of the suffix. -/
 theorem elabBlock_list {L : List Name} (ctx : Ctx) (fragment : ListFunctions ctx.prog)
-    (owned : ctx.owned = []) (body : List Stmt) (after : List Place) (h : listBlock L body = true) :
+    (owned : ctx.owned = []) (body : List Stmt) (after : List Place) (h : listBlock ctx.prog L body = true) :
     (elabBlockLive ctx body after).2 = body := by
   match body with
   | [] => rfl
@@ -176,7 +158,7 @@ whatever its name, result and origin. Locals parsed from source satisfy
 the slot condition; names beginning with a percent sign are reserved for
 the elaborator's hidden temporaries. -/
 theorem elabFun_list {L : List Name} (prog : Program) (fragment : ListFunctions prog) (fd : FunDecl)
-    (params : ∀ prm ∈ fd.params, scalarParam prm = true) (h : listBlock L fd.body = true)
+    (params : ∀ prm ∈ fd.params, scalarParam prm = true) (h : listBlock prog L fd.body = true)
     (slots : declaredBlock fd.body = []) :
     elabFun prog fd = fd := by
   have owned := ownedParams_scalar params
@@ -191,7 +173,7 @@ the result of elaboration. The program's declaration order is preserved
 for every representation of that order. -/
 theorem elabProgram_list (prog : Program) (h : ListFunctions prog)
     (slots : ∀ fd ∈ prog.funs, declaredBlock fd.body = []) : elabProgram prog = prog := by
-  obtain ⟨hs, funs, -⟩ := id h
+  obtain ⟨hs, funs⟩ := id h
   have same : prog.funs.map (elabFun prog) = prog.funs := by
     conv => rhs; rw [← List.map_id prog.funs]
     apply List.map_congr_left

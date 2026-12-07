@@ -12,6 +12,26 @@ state is unchanged.
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check
 
+/-- Checking the standard library's `len` of a scalar expression, or of a
+variable, that `reading` checks reads the state, and succeeds only when
+the type that `reading` gives fits `len` (`lenMisfit`). -/
+theorem lenCallReads {prog : Program} {s : Check.State} {e : Expr} {Q : Ty → Prop}
+    (scalar : scalarExpr e = true) (typing : CheckM Unit) {reading : CheckM Ty}
+    (read : CheckReads reading s Q) :
+    CheckReads (lenCall prog [e] typing reading) s
+      (fun t => t = .int ∧ ∃ u, Q u ∧ lenMisfit u = none) := by
+  unfold lenCall
+  dsimp only
+  apply CheckReads.bind (ScalarCheck.operandTyReads scalar)
+  intro _ _
+  apply CheckReads.bind (CheckReads.rejectMisfit _ _ _)
+  intro _ _
+  apply CheckReads.bind read
+  intro u given
+  cases misfit : lenMisfit u with
+  | some err => exact CheckReads.fail _
+  | none => exact CheckReads.pure _ ⟨rfl, u, given, misfit⟩
+
 /-- Reading a list variable by reference reads the state, and gives its
 type, and its initialization where the checker validates ownership. -/
 theorem listVarReads {prog : Program} {s : Check.State} {x : Name} {v : VarState} (mode : ScalarMode s)
@@ -33,19 +53,8 @@ theorem lenListReads {prog : Program} {s : Check.State} {x : Name} {v : VarState
     CheckReads (lenCall prog [.place (.var x)] (typeArgs prog [.place (.var x)])
       (checkExprAs prog true (.place (.var x)))) s
       (ScalarTypedAs prog (Strict s) s.vars (.call "len" [.place (.var x)])) := by
-  unfold lenCall
-  dsimp only
-  apply CheckReads.bind (ScalarCheck.operandTyReads (e := .place (.var x)) rfl)
-  intro _ _
-  apply CheckReads.bind (P := fun _ => True)
-  · unfold rejectMisfit
-    split
-    · exact CheckReads.rejectAfter _ _
-    · exact CheckReads.pure _ trivial
-  · intro _ _
-    apply CheckReads.bind (listVarReads mode found access)
-    rintro t ⟨rfl, init⟩
-    rw [list]
-    exact CheckReads.pure _ (.lenList noStructs builtin unbound found list init)
+  refine (lenCallReads rfl _ (listVarReads mode found access)).weaken ?_
+  rintro _ ⟨rfl, _, ⟨-, init⟩, -⟩
+  exact .lenList noStructs builtin unbound found list init
 
 end MojoGrimoire.Soundness

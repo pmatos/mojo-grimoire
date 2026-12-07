@@ -18,13 +18,12 @@ value, reads the state and types each element at `u` and the literal at
 its type. -/
 theorem checkedListLiteral {prog : Program} {s : Check.State} {u : Ty} {es : List Expr} {L : List Name}
     (mode : ScalarMode s) (fragment : ListFunctions prog) (noTemps : s.vars.any (isTempName ·.name) = false)
-    (locals : LocalVars L s.vars) (lenFree : L = [] ∨ findCallee prog "len" = none)
+    (locals : LocalVars L s.vars)
     (elem : u = .int ∨ u = .bool) (scalar : ∀ e ∈ es, scalarExpr e = true)
-    (avoid : ∀ e ∈ es, avoids L e = true) :
+    (avoid : ∀ e ∈ es, avoids prog L e = true) :
     CheckReads (checkExprAs prog false (.list (.list u) es)) s
       (fun t => t = .list u ∧ ∀ e ∈ es, ScalarTypedAs prog (Strict s) s.vars e u) := by
-  rw [checkExprAs]
-  all_goals try (intros; simp_all; done)
+  rw [checkExprAs] <;> try (solve | (intros; contradiction))
   apply CheckReads.typedFirst
   have literal : CheckReads (literalElem prog (.init (.list u)) (.list u) es.length) s (fun w => w = u) := by
     intro c a s' ok
@@ -38,7 +37,7 @@ theorem checkedListLiteral {prog : Program} {s : Check.State} {u : Ty} {es : Lis
     rcases elem with rfl | rfl <;> rfl
   have args := ScalarCheck.scalarArguments fragment (.init (.list u)) (typeName (.list u)) .operand
     es.length es.length _ es params scalar fun a mem ref =>
-      checkedScalarExpr mode fragment noTemps locals lenFree (scalar a mem) (avoid a mem) ref
+      checkedScalarExpr mode fragment noTemps locals (scalar a mem) (avoid a mem) ref
   apply CheckReads.bind args
   rintro ls ⟨length, typed, hls, -⟩
   apply CheckReads.bind (scalarRecheckLocs mode locals es scalar avoid ls hls)
@@ -63,37 +62,18 @@ theorem checkedListDecl {prog : Program} {sig : FunDecl} {s s' : Check.State}
     {x : Name} {u : Ty} {es : List Expr} {L : List Name}
     (mode : ScalarMode s) (fragment : ListFunctions prog)
     (noTemps : s.vars.any (isTempName ·.name) = false)
-    (locals : LocalVars L s.vars) (lenFree : L = [] ∨ findCallee prog "len" = none)
+    (locals : LocalVars L s.vars)
     (elem : u = .int ∨ u = .bool) (scalar : ∀ e ∈ es, scalarExpr e = true)
-    (avoid : ∀ e ∈ es, avoids L e = true)
+    (avoid : ∀ e ∈ es, avoids prog L e = true)
     (ok : (checkSimple prog sig (.decl x (.list u) (some (.list (.list u) es)))).run s = .ok ((), s')) :
     (∀ v ∈ s.vars, v.name ≠ x) ∧ (∀ e ∈ es, ScalarTypedAs prog (Strict s) s.vars e u) ∧
     s' = {s with vars := scalarLocal x (.list u) true :: s.vars, changes := s'.changes} := by
-  have get : (MonadState.get : CheckM State).run s = .ok (s, s) := rfl
   have visible : rejectHidden (.list u) = pure () := by rcases elem with rfl | rfl <;> rfl
   have declarable : declarableTy prog (.list u) = true := by rcases elem with rfl | rfl <;> rfl
-  unfold checkSimple at ok
-  dsimp only at ok
-  obtain ⟨w, mid, input, rest⟩ := bind_ok ok
-  unfold checkDeclInput at input
-  with_reducible rw [visible] at input
-  with_reducible rw [pure_bind] at input
-  rw [ScalarCheck.bindOk _ get] at input
-  cases present : s.vars.any (·.name == x) with
-  | true =>
-    simp only [present, ite_true] at input
-    obtain ⟨a, mid', dup, _⟩ := bind_ok input
-    exact False.elim ((CheckReads.typedFirst (s := s) _ (CheckReads.fail (post := fun _ => False) _))
-      s.changes a mid' dup).2
-  | false =>
-    have fresh : ∀ v ∈ s.vars, v.name ≠ x := fun v mem eq =>
-      (List.any_eq_false.mp present v mem) (by simp [eq])
-    refine ⟨fresh, ?_⟩
-    simp only [present, Bool.false_eq_true, ite_false, declarable, ite_true] at input
-    have literal := checkedListLiteral mode fragment noTemps locals lenFree elem scalar avoid
-    have value : CheckReads (checkInitValue prog (.list u) (.list (.list u) es)
-        (checkExpr prog (.list (.list u) es))) s
-        (fun _ => ∀ e ∈ es, ScalarTypedAs prog (Strict s) s.vars e u) := by
+  have literal := checkedListLiteral mode fragment noTemps locals elem scalar avoid
+  obtain ⟨fresh, typed, state⟩ := checkedDecl
+    (Q := fun _ => ∀ e ∈ es, ScalarTypedAs prog (Strict s) s.vars e u) visible declarable (by
+      rintro _ ⟨⟩
       unfold checkInitValue
       simp only [wrongIntLiteral]
       apply CheckReads.typedFirst
@@ -101,11 +81,7 @@ theorem checkedListDecl {prog : Program} {sig : FunDecl} {s s' : Check.State}
         (Q := fun t => t = .list u ∧ ∀ e ∈ es, ScalarTypedAs prog (Strict s) s.vars e u) .call (.list u)
         (fun r => if r = true then checkExprAs prog true (.list (.list u) es)
           else checkExpr prog (.list (.list u) es)) (pure true) literal
-      exact CheckReads.copyLast (retry.weaken fun _ h => h.2)
-    obtain ⟨state, typed⟩ := value s.changes w mid input
-    refine ⟨typed, ?_⟩
-    cases rest
-    rw [state]
-    rfl
+      exact CheckReads.copyLast (retry.weaken fun _ h => h.2)) ok
+  exact ⟨fresh, typed _ rfl, state⟩
 
 end MojoGrimoire.Soundness

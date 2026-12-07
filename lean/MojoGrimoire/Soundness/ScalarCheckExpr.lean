@@ -153,15 +153,15 @@ ownership. This holds in both reference modes, at every stage and
 irrespective of which implicit copies it checks. -/
 theorem checkedScalarExpr {prog : Program} {s : Check.State} {e : Expr} {L : List Name}
     (mode : ScalarMode s) (fragment : ListFunctions prog) (noTemps : s.vars.any (isTempName ·.name) = false)
-    (locals : LocalVars L s.vars) (lenFree : L = [] ∨ findCallee prog "len" = none)
-    (scalar : scalarExpr e = true) (avoid : avoids L e = true) (asRef : Bool) :
+    (locals : LocalVars L s.vars)
+    (scalar : scalarExpr e = true) (avoid : avoids prog L e = true) (asRef : Bool) :
     CheckReads (checkExprAs prog asRef e) s (ScalarTypedAs prog (Strict s) s.vars e) := by
   induction e using scalarExpr_induct generalizing asRef with
   | case1 n => rw [checkExprAs]; exact CheckReads.pure _ (.int n)
   | case2 b => rw [checkExprAs]; exact CheckReads.pure _ (.bool b)
   | case3 x => exact variableUse mode locals (by simpa [avoids] using avoid) asRef
   | case4 f args ih =>
-    exact checkedCallOperand mode fragment locals lenFree scalar avoid
+    exact checkedCallOperand mode fragment locals scalar avoid
       (fun a mem ha => ih a mem (scalarArgs_mem (scalarCall_args scalar) mem) ha) asRef false none false
   | case5 op a ih => exact scalarUnaryReads asRef scalar (ih scalar (by simpa [avoids] using avoid) _)
   | case6 op a b iha ihb =>

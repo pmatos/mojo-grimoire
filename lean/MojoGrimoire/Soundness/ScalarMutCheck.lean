@@ -3,8 +3,8 @@ import MojoGrimoire.Soundness.ScalarCheck
 import MojoGrimoire.Soundness.ScalarTyping
 
 /-!
-Validating the `mut` arguments of a call in a program of scalar
-functions. A `mut` argument is a variable, the only location a call
+Validating the `mut` arguments of a call in a program of the
+fragment. A `mut` argument is a variable, the only location a call
 passes: an `Int` or a `Bool` passed `read` or `var` is copied. The check
 of the call's exclusivity then compares these variables only, and
 succeeds only when they are pairwise distinct. Once the arguments are
@@ -127,7 +127,7 @@ theorem rejectIntElem_var (prog : Program) (x : Name) :
   funext s
   rfl
 
-/-- In a program of scalar functions, a scalar expression that is no
+/-- In a program of the fragment, a scalar expression that is no
 place is located nowhere: at most a call that a local hides, which is not
 passed on mutably. -/
 theorem scalarLocOf {prog : Program} {s : Check.State} (fragment : ListFunctions prog) {e : Expr}

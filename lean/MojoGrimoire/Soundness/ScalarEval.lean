@@ -140,11 +140,13 @@ theorem evalScalarTyped {prog : Program} {vars env e t} (typed : ScalarTyped pro
     obtain ⟨prm, hp⟩ := exists_zip_of_mem_left arity mem
     exact (typed a prm hp).scalarExpr
   | len noStructs builtin _ arg ih =>
-    exact fun fuel m calls frame => ScalarEvaluation.len noStructs builtin fun j lt =>
-      lenArg_int (fuel := j + 1) arg ih (calls.mono lt) frame j rfl
+    exact fun fuel m calls frame => ScalarEvaluation.len noStructs builtin lenOf_int fun j lt =>
+      evalListArg_int j arg ih (calls.mono (Nat.le_of_lt lt)) frame
   | lenList noStructs builtin _ found list init =>
-    exact fun fuel m calls frame => ScalarEvaluation.len noStructs builtin fun j _ =>
-      lenArg_list frame found list (init trivial) j
+    intro fuel m calls frame
+    obtain ⟨_, es, -, -, read⟩ := lenArg_list (prog := prog) frame found list (init trivial)
+    exact ScalarEvaluation.len (P := (· = .list es)) noStructs builtin (fun _ h => ⟨es.length, by rw [h]; rfl⟩)
+      fun j _ => Gives.exec ⟨_, rfl, read j⟩
   | @unary op a ta t arg checked ih =>
     have scalar := unaryTy_scalar arg.valueTy checked
     apply ofValue (e := .unary op a) (fun _ => ⟨rfl, rfl⟩)

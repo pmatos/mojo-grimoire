@@ -6,7 +6,7 @@ import MojoGrimoire.Soundness.ScalarCheckExpr
 
 /-!
 Validating a statement that calls a function with scalar arguments, in a
-program of scalar functions. The statement checks the call as an
+program of the fragment. The statement checks the call as an
 expression, then finds that it points into no temporary. Every step reads
 the state and changes nothing but the changes it records, and success
 types the call.
@@ -15,7 +15,7 @@ types the call.
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- A call to a function of a program of scalar functions points into no temporary. -/
+/-- A call to a function of a program of the fragment points into no temporary. -/
 theorem tempOrigin_call {prog : Program} {s : Check.State} {f : Name} {args : List Expr}
     (fragment : ListFunctions prog) : CheckReads (tempOrigin prog false (.call f args)) s (· = false) := by
   rw [tempOrigin]
@@ -44,15 +44,15 @@ theorem checkSetterReads (prog : Program) (e : Expr) (s : Check.State) :
 theorem checkedScalarCall {prog : Program} {sig : FunDecl} {s : Check.State} {f : Name}
     {args : List Expr} {L : List Name} (mode : ScalarMode s) (fragment : ListFunctions prog)
     (noTemps : s.vars.any (isTempName ·.name) = false)
-    (locals : LocalVars L s.vars) (lenFree : L = [] ∨ findCallee prog "len" = none)
-    (scalar : scalarExpr (.call f args) = true) (avoid : avoids L (.call f args) = true) :
+    (locals : LocalVars L s.vars)
+    (scalar : scalarExpr (.call f args) = true) (avoid : avoids prog L (.call f args) = true) :
     CheckReads (checkSimple prog sig (.expr (.call f args))) s
       (fun _ => ∃ t, ScalarTypedAs prog (Strict s) s.vars (.call f args) t) := by
   unfold checkSimple
   apply CheckReads.bind (checkSetterReads prog _ s)
   intro _ _
   simp only [checkExpr]
-  apply CheckReads.bind (checkedScalarExpr mode fragment noTemps locals lenFree scalar avoid false)
+  apply CheckReads.bind (checkedScalarExpr mode fragment noTemps locals scalar avoid false)
   intro t typed
   apply CheckReads.bind (tempOrigin_call (s := s) fragment)
   rintro _ rfl
@@ -60,12 +60,12 @@ theorem checkedScalarCall {prog : Program} {sig : FunDecl} {s : Check.State} {f 
 
 /-- A checked call statement keeps the frame and every variable's state. -/
 theorem checkedCallStmt {L : List Name} {prog sig res s s' f args} (mode : ScalarMode s) (locals : ScalarVars L s.vars)
-    (fragment : ListFunctions prog) (lenFree : L = [] ∨ findCallee prog "len" = none) (scalar : scalarExpr (.call f args) = true)
-    (avoid : avoids L (.call f args) = true)
+    (fragment : ListFunctions prog) (scalar : scalarExpr (.call f args) = true)
+    (avoid : avoids prog L (.call f args) = true)
     (check : (checkSimple prog sig (.expr (.call f args))).run s = .ok ((),s')) :
     CheckedScalarStmt prog L res (.expr (.call f args)) s s' := by
   obtain ⟨same, t, typed⟩ :=
-    checkedScalarCall mode fragment locals.noTemps locals.access lenFree scalar avoid s.changes () s' check
+    checkedScalarCall mode fragment locals.noTemps locals.access scalar avoid s.changes () s' check
   rw [same]
   exact .ofScope locals rfl (fun strict => RunsStmt.call (typed.strict strict))
     (ScalarChanges.unchanged _) rfl rfl rfl
