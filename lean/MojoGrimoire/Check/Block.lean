@@ -38,6 +38,20 @@ def bodyStates (fd : FunDecl) : List VarState :=
   fd.params.reverse.map fun prm =>
     if prm.conv == .out && fd.name != "__init__" then outSelfState prm else paramState prm
 
+/-- The state of each parameter has the parameter's name. -/
+theorem bodyStates_names (fd : FunDecl) :
+    (bodyStates fd).map VarState.name = (fd.params.map Param.name).reverse := by
+  simp only [bodyStates, List.map_map, List.map_reverse]
+  congr 1
+  apply List.map_congr_left
+  intro prm _
+  cases c : prm.conv <;> simp [c, paramState, outSelfState] <;> split <;> rfl
+
+/-- `bodyStates` depends only on a declaration's parameters and name. -/
+theorem bodyStates_congr {fd fd' : FunDecl} (params : fd'.params = fd.params) (names : fd'.name = fd.name) :
+    bodyStates fd' = bodyStates fd := by
+  simp only [bodyStates, params, names]
+
 /-- A declaration whose parameters are not `out` starts its body from the
 states that `paramState` gives. -/
 theorem bodyStates_of_no_out (fd : FunDecl) (ordinary : ∀ prm ∈ fd.params, prm.conv ≠ .out) :

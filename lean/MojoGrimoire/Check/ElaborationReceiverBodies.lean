@@ -62,7 +62,7 @@ theorem checkBody_run (p : Program) (mode : Bool) (ph : Phase) (st : Stage) (fd 
 theorem initial_params (fd fd' : FunDecl) (params : fd'.params = fd.params) (names : fd'.name = fd.name)
     (mode : Bool) (ph : Phase) (st : Stage) (folds : Bool) :
     initial fd' mode ph st folds = initial fd mode ph st folds := by
-  simp [initial, bodyStates, params, names]
+  simp only [initial, bodyStates_congr params names]
 
 /-- The block of a receiver's body decides its whole result once the
 signature and origin agree: the body returns nothing, so its missing

@@ -47,11 +47,8 @@ theorem paramState_scalar {prm : Param} (param : scalarParam prm = true) :
 order. -/
 theorem funStart_names (fd : FunDecl) (phase : Phase) :
     (funStart fd phase).vars.map VarState.name = (fd.params.map Param.name).reverse := by
-  simp only [funStart, bodyStates, List.map_map, List.map_reverse]
-  congr 1
-  apply List.map_congr_left
-  intro prm _
-  cases c : prm.conv <;> simp [c, paramState, outSelfState] <;> split <;> rfl
+  simp only [funStart]
+  exact bodyStates_names fd
 
 /-- A function with scalar parameters of distinct ordinary names, none
 named like one of its list variables `L`, starts with scalar variables. -/

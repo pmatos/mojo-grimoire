@@ -48,11 +48,25 @@ private def moveMain : List Stmt := [.decl "t" (.struct "C") (some (.call "C" [.
 /-- `def report(): pass`, which returns nothing. -/
 private def report : FunDecl := ⟨"report", [], .noneType, [], none⟩
 
+/-- `C` with the method `m` of parameters `params` and body `body`. -/
+private def method (params : List Param) (body : List Stmt) : Program :=
+  { structs := [{ copyInitDecl with methods := [⟨"m", params, .noneType, body, none⟩] }],
+    funs := [⟨"main", [], .noneType, [.print [.int 1]], none⟩] }
+
 private def copying (body : List Stmt) : Program :=
   { structs := [copyInit body], funs := [⟨"main", [], .noneType, copyMain, none⟩] }
 
 private def moving (body : List Stmt) : Program :=
   { structs := [moveInit body], funs := [⟨"main", [], .noneType, moveMain, none⟩] }
+
+-- The compiler takes the self argument of an `out` method from the
+-- parameter after it, so a method without one, or with one of another type,
+-- is rejected at the declaration (#447).
+#guard verdict (method [⟨.out, "self", .struct "C"⟩] []) == some (.invalidSelf "m")
+#guard verdict (method [⟨.out, "self", .struct "C"⟩, ⟨.read, "x", .int⟩] []) ==
+  some (.invalidSelf "m")
+#guard verdict (method [⟨.out, "self", .struct "C"⟩, ⟨.read, "x", .struct "C"⟩,
+    ⟨.read, "y", .int⟩] []) == some (.uninitializedUse (.var "self"))
 
 private def selfN : Place := fld "self" "n"
 private def otherN : Place := fld "other" "n"

@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Blocks: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15261633974437721091")
+:::moduleDocs (fingerprint := "15733050868540048467")
 :::
 
 The checking of blocks: the statements of a block in order, the conditions
@@ -60,12 +60,14 @@ touched or built from its fields, and each holds its whole value but the
 `self` of `__init__`, which holds nothing.
 :::
 
-:::readable MojoGrimoire.Check.outSelfState MojoGrimoire.Check.bodyStates MojoGrimoire.Check.bodyStates_of_no_out (fingerprint := "1645138064177464002")
+:::readable MojoGrimoire.Check.outSelfState MojoGrimoire.Check.bodyStates MojoGrimoire.Check.bodyStates_names MojoGrimoire.Check.bodyStates_congr MojoGrimoire.Check.bodyStates_of_no_out (fingerprint := "4391969227159470338")
 *Definition: an `out` method's receiver.* A method other than
 `__init__` that declares its `self` `out` has, in its body, a `self` of
 type $`\mathsf{None}`: it starts constructing, holds nothing, and is never
 built, since $`\mathsf{None}` has no field and no initializer. A body
 starts from its parameters' states ($`\mathtt{paramState}`), with this
 `self` the exception; where no parameter is `out`, those are the states
-that $`\mathtt{paramState}` gives.
+that $`\mathtt{paramState}` gives. Each state carries its parameter's
+name, and the states depend only on the parameters and the declaration's
+name.
 :::

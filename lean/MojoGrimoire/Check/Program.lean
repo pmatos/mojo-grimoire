@@ -61,14 +61,20 @@ def checkFieldDecls (prog : Program) (sd : StructDecl) : Except CheckError Unit 
 /-- Checks the parameters of the method `fd` of the struct `s`: the first is
 `self`, of the struct's type, with the convention `read`, `mut`, `var`,
 `ref` or `out`; no other is `out`, and a `deinit` one is of the struct's
-type. A method that declares `self` `out` returns nothing. The compiler
-gives the `self` of an `out` method the type `None` in its body
-(`outSelfState`). -/
+type. The compiler takes the `self` argument of an `out` method from the
+parameter after it, so that parameter is there and of the struct's type:
+otherwise the declaration is `invalidSelf` ("self argument must be present
+in instance method" and "'self' argument must have type 'Self'"). A method
+that declares `self` `out` returns nothing, and the compiler gives its
+`self` the type `None` in the body (`outSelfState`). -/
 def checkMethodShape (s : Name) (fd : FunDecl) : Except CheckError Unit := do
   let some self := fd.params.head? | throw (.invalidSelf fd.name)
   unless self.name == "self" && self.ty == .struct s do throw (.invalidSelf fd.name)
   if self.conv == .deinit then throw (.invalidSelf fd.name)
-  if self.conv == .out && fd.result != .noneType then throw (.invalidReturn fd.name)
+  if self.conv == .out then
+    if fd.result != .noneType then throw (.invalidReturn fd.name)
+    let some next := fd.params.tail.head? | throw (.invalidSelf fd.name)
+    unless next.ty == .struct s do throw (.invalidSelf fd.name)
   for prm in fd.params.tail do
     if prm.conv == .out then throw (.invalidConvention fd.name)
     if prm.conv == .deinit && prm.ty != .struct s then throw (.invalidConvention fd.name)

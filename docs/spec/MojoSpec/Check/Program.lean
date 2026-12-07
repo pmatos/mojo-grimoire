@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Programs: readable blocks" =>
 
-:::moduleDocs (fingerprint := "8229877553511336741")
+:::moduleDocs (fingerprint := "2634689472019212936")
 :::
 
 The checking of whole programs: their declarations, and the body of every
@@ -56,7 +56,7 @@ return; the flow phase reports it first. The body also gives what the
 instantiation phase records in it (`InstEvent`).
 :::
 
-:::readable MojoGrimoire.Check.checkMethodShape MojoGrimoire.Check.checkInitShape MojoGrimoire.Check.resolvesBefore (pin := MojoGrimoire.Check.resolvedBefore) (fingerprint := "1199561780378577757")
+:::readable MojoGrimoire.Check.checkMethodShape MojoGrimoire.Check.checkInitShape MojoGrimoire.Check.resolvesBefore (pin := MojoGrimoire.Check.resolvedBefore) (fingerprint := "3258675167171906980")
 *Rule: what may resolve before a signature.* The shape of a method's and an
 initializer's parameters is checked on its own. A function resolves
 cleanly before its origin when no declaration that Mojo may resolve
@@ -78,9 +78,11 @@ resolving signatures.
 A method of the struct $`S` has a first parameter `self` of type $`S`,
 `read`, `mut`, `var`, `ref` or `out`; a later `out` parameter is
 `invalidConvention`, and so is a `deinit` one of another type than
-$`S`. A method whose `self` is `out` returns nothing: with a result it
-is `invalidReturn`, and its `self` has the type $`\mathsf{None}`
-($`\mathtt{outSelfState}`). An operator method that inference calls
+$`S`. A method whose `self` is `out` returns nothing (with a result it is
+`invalidReturn`), its self argument is the parameter after `self`, which
+is there and of the type $`S` ($`\mathtt{invalidSelf}` otherwise), and its
+`self` has the type $`\mathsf{None}` ($`\mathtt{outSelfState}`). An
+operator method that inference calls
 takes as many operands, `self` among them, as its operator: two for a
 binary, reflected or in-place operator and one for `__neg__` and
 `__bool__`; otherwise `arityMismatch` (`operatorMisfit`). The
