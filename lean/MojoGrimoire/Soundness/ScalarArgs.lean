@@ -134,7 +134,7 @@ theorem lateCall_typed {prog : Program} {strict : Prop} {vars : List VarState} {
     (typed : ScalarTypedAs prog strict vars a t) : Interp.lateCall prog a = none := by
   cases typed with
   | call callee => exact lateCall_free callee.free _
-  | len free => exact lateCall_free free _
+  | len free | lenList free => exact lateCall_free free _
   | _ => rfl
 
 /-- No typed scalar operand is a test that copies it into a `var self`:
@@ -143,7 +143,7 @@ theorem copiedTest_typed {prog : Program} {strict : Prop} {vars : List VarState}
     (typed : ScalarTypedAs prog strict vars e t) : copiedTest prog e = none := by
   cases typed with
   | call callee => exact copiedTest_free callee.free _
-  | len free => exact copiedTest_free free _
+  | len free | lenList free => exact copiedTest_free free _
   | _ => rfl
 
 /-- The cell that the environment `env` binds to the name `x`. -/
@@ -262,7 +262,7 @@ theorem prepareArg_scalar {prog : Program} {vars : List VarState} {env : Env} {p
       simp only [conv, varBinding] at read
       refine read.executes.weaken fun _ _ ⟨eq, same⟩ => ?_
       subst eq same
-      refine ⟨⟨conv, rfl, ⟨_, lookup_mem lookup, rfl⟩, w, slot, hty ▸ cell.full (init trivial)⟩,
+      refine ⟨⟨conv, rfl, ⟨_, lookup_mem lookup, rfl⟩, w, slot, hty ▸ (cell.full (init trivial)).toScalar scalar⟩,
         Overwrites.refl _ _, ?_⟩
       simp [placeLocs, mutNames, conv, cell']
 

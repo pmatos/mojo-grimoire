@@ -7,13 +7,17 @@ open MojoSpecSite
 
 #doc (Manual) "Validity of scalar variable reads" =>
 
-:::moduleDocs (fingerprint := "15461617100881461567")
+:::moduleDocs (fingerprint := "16582751570769239041")
 :::
 
 On a reachable path, reading an integer or Boolean variable, owned, `read` or `mut`, requires its entire value to be definitely initialized. The same initialization requirement applies when the expression yields a copy or a reference.
 
 :::readable MojoGrimoire.Soundness.Strict MojoGrimoire.Soundness.ScalarMode MojoGrimoire.Soundness.ScalarMode.changes (fingerprint := "5022106365715920775")
 Ownership is validated at a point that is reachable, in the flow phase. Elsewhere, in unreachable code or in the type phase, validation checks only names and types. The scalar results hold in both phases, as long as validation is not asked to run every check everywhere. The mode of a state does not depend on the changes it records.
+:::
+
+:::readable MojoGrimoire.Soundness.LocalVars MojoGrimoire.Soundness.LocalVars.scalar MojoGrimoire.Soundness.LocalVars.ty (fingerprint := "16954503378893575577")
+*Definition: the variables of a function with list variables.* Each variable is held as a scalar variable is, owned, `read` or `mut`, and is an `Int` or a `Bool` unless the function's list variables name it, and then a list of either. A variable that the list variables do not name is therefore a scalar, and every variable is a scalar or a list.
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarCheck.indicesOf_var MojoGrimoire.Soundness.ScalarCheck.lookup_found MojoGrimoire.Soundness.ScalarCheck.typeOf_var (fingerprint := "6134703406487713033")

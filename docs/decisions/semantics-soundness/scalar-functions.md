@@ -3,9 +3,11 @@
 Theorem `soundScalarFunctions` proves `SoundOnSource ScalarFunctions`
 (#33). Every accepted source program of the fragment, after one
 elaboration, finishes, runs out of fuel or reports an allowed error at
-every fuel: it is never stuck. `runScalarFunctions` allows every
-interpreter stack depth as well as every amount of fuel, and
-`soundScalarMain` follows from it (`ScalarMain.functions`).
+every fuel: it is never stuck. Since #36 it follows from the wider
+fragment of [list locals](list-locals.md) (`ScalarFunctions.lists`),
+whose `runListFunctions` allows every interpreter stack depth as well as
+every amount of fuel, and so does `soundScalarMain`
+(`ScalarMain.functions`).
 
 ## The fragment
 
@@ -57,8 +59,8 @@ parameter's type, owned when the parameter is `var`. A safe body:
   own, `read` or `mut` (`Borrowed`);
 - or runs out of fuel or stack.
 
-`scalarBodyRuns` proves a body safe at a fuel from `SafeCalls` at that
-fuel, and `scalarSafeCalls` closes the loop by induction on fuel. A run
+`listBodyRuns` proves a body safe at a fuel from `SafeCalls` at that
+fuel, and `listSafeCalls` closes the loop by induction on fuel. A run
 that never returns ends in `outOfFuel`, which the statement allows. The
 general call lemma `callFun_of_body` covers any function, arguments,
 cleanup and start environment. `runMain_of_body` is its instance for
@@ -291,7 +293,7 @@ names (`accepted_params_distinct`).
 
 Elaborating a scalar function with a scalar source body whose calls run
 no code of a struct changes nothing
-(`elabFun_scalar`, `elabProgram_scalar_source`), and inserts no
+(`elabFun_list`, `elabProgram_list_source`), and inserts no
 temporary and no drop:
 
 - an `Int` or `Bool` parameter owns no slot that a drop destroys
@@ -327,4 +329,5 @@ The fragment is scalar: every parameter, variable and result is an
 `Int`, a `Bool` or `None`, and no call runs code of a struct. Epic #30
 assigns the rest to its later
 issues: structs, copies and moves to #34, destruction to #35, lists to
-#36, and references, with the fragment restriction removed, to #37.
+#36, and references, with the fragment restriction removed, to #37. The
+first step of #36 widens it to [list locals](list-locals.md).

@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Execution of scalar blocks" =>
 
-:::moduleDocs (fingerprint := "14180323532036181524")
+:::moduleDocs (fingerprint := "11206273968992275335")
 :::
 
 A nested block may add local bindings and write to the cells of its enclosing scope.
@@ -24,6 +24,6 @@ Running two pieces of a block concatenates their new bindings in reverse declara
 When every function is safe to call with less fuel, execution of a statement or block preserves the corresponding store agreement and records its new bindings. It finishes normally only where it is marked as able to. A `return` inside it gives back a value of the result type of the body, changes no cell that the starting variables do not name, whatever ran before it, and leaves a scalar of its type in the cell of each starting variable that the function does not own. The empty block and pass statement preserve the frame, and sequential execution passes the resulting frame to the suffix, which runs only if the statement before it can finish.
 :::
 
-:::readable MojoGrimoire.Soundness.RunsStmt.declare MojoGrimoire.Soundness.RunsStmt.assign MojoGrimoire.Soundness.RunsStmt.print (fingerprint := "8682472544774402260")
-A scalar declaration enters one fresh name. Assignment to a variable, an owned one or a `mut` parameter, updates its existing cell, and keeps the variable's name, type and access. Printing values leaves all local bindings intact.
+:::readable MojoGrimoire.Soundness.RunsStmt.declare MojoGrimoire.Soundness.RunsStmt.assign MojoGrimoire.Soundness.RunsStmt.print (fingerprint := "9011079825523613323")
+A declaration of a scalar, or of a list of scalars, enters one fresh name, when its initializer, if any, runs and gives a value of the declared type. Assignment to a variable, an owned one or a `mut` parameter, updates its existing cell, and keeps the variable's name, type and access. Printing values leaves all local bindings intact.
 :::

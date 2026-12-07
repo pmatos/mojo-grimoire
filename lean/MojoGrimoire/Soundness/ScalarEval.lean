@@ -1,4 +1,4 @@
-import MojoGrimoire.Soundness.ScalarLen
+import MojoGrimoire.Soundness.ListLen
 import MojoGrimoire.Soundness.ScalarFrame
 
 /-!
@@ -120,7 +120,7 @@ theorem evalScalarTyped {prog : Program} {vars env e t} (typed : ScalarTyped pro
     intro fuel m calls frame
     have name : v.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
     obtain ⟨loc, w, lookup, slot, cell⟩ := frame.lookup (List.mem_of_find?_eq_some found)
-    have hw := cell.full (init trivial)
+    have hw := (cell.full (init trivial)).toScalar scalar
     rw [name] at lookup
     have value (k : Nat) : Gives (evalExpr prog k env (.place (.var x))) m (ValueOf v.ty) := by
       cases k with
@@ -140,7 +140,13 @@ theorem evalScalarTyped {prog : Program} {vars env e t} (typed : ScalarTyped pro
     obtain ⟨prm, hp⟩ := exists_zip_of_mem_left arity mem
     exact (typed a prm hp).scalarExpr
   | len free builtin _ arg ih =>
-    exact fun fuel m calls frame => ScalarEvaluation.len free builtin arg ih calls frame
+    exact fun fuel m calls frame => ScalarEvaluation.len free builtin lenOf_int fun j lt =>
+      evalListArg_int j arg ih (calls.mono (Nat.le_of_lt lt)) frame
+  | lenList free builtin _ found list init =>
+    intro fuel m calls frame
+    obtain ⟨_, es, -, -, read⟩ := lenArg_list (prog := prog) frame found list (init trivial)
+    exact ScalarEvaluation.len (P := (· = .list es)) free builtin (lenOf_list es)
+      fun j _ => Gives.exec ⟨_, rfl, read j⟩
   | @unary op a ta t arg checked ih =>
     have scalar := unaryTy_scalar arg.valueTy checked
     apply ofValue (e := .unary op a) (fun _ => ⟨rfl, rfl⟩)

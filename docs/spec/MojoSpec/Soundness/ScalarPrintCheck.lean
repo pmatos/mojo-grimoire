@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Checking the arguments of print" =>
 
-:::moduleDocs (fingerprint := "10120661737795075944")
+:::moduleDocs (fingerprint := "14255160318647468310")
 :::
 
 Every argument to a valid scalar print statement has an integer or Boolean type.
@@ -16,10 +16,10 @@ Every argument to a valid scalar print statement has an integer or Boolean type.
 A successful check that a builtin name can be called changes nothing but the changes it records. Visiting scalar print arguments records a change mark for each and preserves each typing result.
 :::
 
-:::readable MojoGrimoire.Soundness.ScalarStmtCheck.printLocs MojoGrimoire.Soundness.ScalarStmtCheck.printRecheck MojoGrimoire.Soundness.ScalarStmtCheck.printLiterals (fingerprint := "2284255729942197940")
+:::readable MojoGrimoire.Soundness.ScalarStmtCheck.printLocs MojoGrimoire.Soundness.ScalarStmtCheck.printRecheck MojoGrimoire.Soundness.ScalarStmtCheck.printLiterals (fingerprint := "18415133030915063773")
 Only whole-variable operands contribute delayed places to these scalar expressions. Checking those places, at any marks, preserves the state. Scalar operands carry neither deferred destruction nor literal storage to validate at load.
 :::
 
-:::readable MojoGrimoire.Soundness.checkedScalarPrint (fingerprint := "1370815103869928308")
-In a scope of `Int` and `Bool` variables with ordinary names, each owned, `read` or `mut`, if a print statement whose arguments run no code of a struct passes validation, in either phase of validation, whether or not it is reachable, each argument has a scalar type and the validation state is preserved but for the changes its arguments record. This holds for every number of arguments, including zero.
+:::readable MojoGrimoire.Soundness.checkedScalarPrint (fingerprint := "10533860439595951359")
+In a scope of variables with ordinary names, each owned, `read` or `mut`, each an `Int` or a `Bool`, or a list of either when the function's list variables name it, if a print statement whose arguments run no code of a struct and avoid the list variables passes validation, in either phase of validation, whether or not it is reachable, each argument has a scalar type and the validation state is preserved but for the changes its arguments record. This holds for every number of arguments, including zero.
 :::
