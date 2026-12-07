@@ -1,5 +1,6 @@
 import MojoGrimoire.Soundness.ListLen
 import MojoGrimoire.Soundness.ScalarFrame
+import MojoGrimoire.Soundness.StructEval
 
 /-!
 Preservation for scalar expression evaluation at every fuel and available
@@ -22,11 +23,11 @@ its result and as its operand. -/
 theorem ofValue {prog : Program} {vars env e t}
     (direct : ∀ n, evalResult prog (n + 1) env e = nested 1 (do pure (.value (← evalExpr prog n env e))) ∧
       evalOperand prog (n + 1) env e = nested 1 (do pure (Operand.ofResult (← evalResult prog n env e))))
-    (run : ∀ fuel (m : Machine), SafeCalls prog fuel → ScalarFrame m.store vars env →
+    (run : ∀ fuel (m : Machine), SafeCalls prog fuel → ScalarFrame prog m.store vars env →
       Executes (evalExpr prog fuel env e) m (fun v store => ValueOf t v ∧ Overwrites env m.store store)) :
     ScalarRuns prog vars env e t := by
   have result (fuel : Nat) (m : Machine) (calls : SafeCalls prog fuel)
-      (frame : ScalarFrame m.store vars env) :
+      (frame : ScalarFrame prog m.store vars env) :
       Executes (evalResult prog fuel env e) m (fun r store => Returns t r ∧ Overwrites env m.store store) := by
     cases fuel with
     | zero => exact Executes.out _ _
@@ -52,7 +53,7 @@ theorem testedScalar {prog : Program} {fuel : Nat} {m : Machine} {op ta t v}
 
 theorem unaryStep {prog : Program} {vars env} {op a ta t} (arg : ScalarRuns prog vars env a ta)
     (scalar : ta = .int ∨ ta = .bool) (checked : unaryTy op ta = .ok t) (fuel : Nat) (m : Machine)
-    (calls : SafeCalls prog fuel) (frame : ScalarFrame m.store vars env) :
+    (calls : SafeCalls prog fuel) (frame : ScalarFrame prog m.store vars env) :
     Executes (evalExpr prog (fuel + 1) env (.unary op a)) m
       (fun v store => ValueOf t v ∧ Overwrites env m.store store) := by
   have run := arg fuel m calls frame
@@ -79,7 +80,7 @@ theorem arithmeticStep {prog : Program} {vars env} {op a b ta tb t}
     (left : ScalarRuns prog vars env a ta) (right : ScalarRuns prog vars env b tb)
     (sa : ta = .int ∨ ta = .bool) (sb : tb = .int ∨ tb = .bool) (arith : op ≠ .and ∧ op ≠ .or)
     (checked : binaryTy op ta tb = .ok t) (fuel : Nat) (m : Machine) (calls : SafeCalls prog fuel)
-    (frame : ScalarFrame m.store vars env) :
+    (frame : ScalarFrame prog m.store vars env) :
     Executes (evalExpr prog (fuel + 1) env (.binary op a b)) m
       (fun v store => ValueOf t v ∧ Overwrites env m.store store) := by
   refine RunsAs.executes (binaryOrder
@@ -103,23 +104,29 @@ end ScalarEval
 
 open ScalarEval
 
-/-- All the evaluation forms of a well-typed scalar expression preserve
-its type at any fuel and depth, when every function is safe to call with
-less fuel. Successful evaluation overwrites the store for the variables,
-so the frame holds after it. -/
-theorem evalScalarTyped {prog : Program} {vars env e t} (typed : ScalarTyped prog vars e t) :
-    ScalarRuns prog vars env e t := by
+/-- All the evaluation forms of a well-typed expression preserve its type
+at any fuel and depth, when every function is safe to call with less
+fuel: a scalar expression gives a value of its type, and a construction a
+whole value of its struct. Successful evaluation overwrites the store for
+the variables, so the frame holds after it. -/
+theorem evalTyped {prog : Program} {vars env e t} (typed : ScalarTyped prog vars e t) :
+    TypedRuns prog vars env e t := by
+  have scalarOnly {e t} (ty : ∀ S, t ≠ .struct S) (h : ScalarRuns prog vars env e t) :
+      TypedRuns prog vars env e t := ⟨fun _ => h, fun S eq => absurd eq (ty S)⟩
+  have valueNot {t} (value : ValueTy t) : ∀ S, t ≠ .struct S := fun S h => by
+    rcases value with v | v | v <;> rw [v] at h <;> cases h
   induction typed with
   | int n =>
-    exact ofValue (fun _ => ⟨rfl, rfl⟩) fun fuel m _ _ =>
+    exact scalarOnly (by simp) <| ofValue (fun _ => ⟨rfl, rfl⟩) fun fuel m _ _ =>
       Gives.exec ⟨_, (ScalarValue.int n).valueOf, fun _ => readInt ..⟩
   | bool b =>
-    exact ofValue (fun _ => ⟨rfl, rfl⟩) fun fuel m _ _ =>
+    exact scalarOnly (by simp) <| ofValue (fun _ => ⟨rfl, rfl⟩) fun fuel m _ _ =>
       Gives.exec ⟨_, (ScalarValue.bool b).valueOf, fun _ => readBool ..⟩
   | @var x v found scalar init =>
+    refine scalarOnly (valueNot (by rcases scalar with h | h <;> simp [ValueTy, h])) ?_
     intro fuel m calls frame
     have name : v.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
-    obtain ⟨loc, w, lookup, slot, cell⟩ := frame.lookup (List.mem_of_find?_eq_some found)
+    obtain ⟨loc, w, lookup, slot, cell⟩ := frame.lookup (List.mem_of_find?_eq_some found) scalar
     have hw := (cell.full (init trivial)).toScalar scalar
     rw [name] at lookup
     have value (k : Nat) : Gives (evalExpr prog k env (.place (.var x))) m (ValueOf v.ty) := by
@@ -128,34 +135,43 @@ theorem evalScalarTyped {prog : Program} {vars env e t} (typed : ScalarTyped pro
       | succ n => exact ⟨w, hw.valueOf, ((readVariableRef lookup prog n m).bind (readRoot slot hw)).nested 1⟩
     refine ⟨(value fuel).exec, ?_, ?_⟩
     · exact (Gives.exec (q := OperandAt m.store v.ty)
-        ⟨_, OperandAt.loc slot hw, operandVar lookup prog fuel m⟩).weaken
+        ⟨_, OperandAt.loc slot rfl hw, operandVar lookup prog fuel m⟩).weaken
           fun _ _ ⟨h, grown⟩ => ⟨h.overwrite grown, grown⟩
     · cases fuel with
       | zero => exact Executes.out _ _
       | succ n =>
         exact Gives.exec (((value n).bind fun v h => Gives.pure (post := Returns _) m ⟨v, rfl, h⟩).nested 1)
-  | call callee _ _ arity typed places exclusive ih =>
-    intro fuel m calls frame
+  | call callee _ result arity typed places exclusive ih =>
+    refine scalarOnly (valueNot result) fun fuel m calls frame => ?_
     refine ScalarEvaluation.call callee ⟨arity, fun a mem => ?_, typed, ih, places, exclusive⟩ calls frame
     obtain ⟨prm, hp⟩ := exists_zip_of_mem_left arity mem
-    exact (typed a prm hp).scalarExpr
+    exact (typed a prm hp).shape
   | len free builtin _ arg ih =>
-    exact fun fuel m calls frame => ScalarEvaluation.len free builtin lenOf_int fun j lt =>
-      evalListArg_int j arg ih (calls.mono (Nat.le_of_lt lt)) frame
+    exact scalarOnly (by simp) fun fuel m calls frame => ScalarEvaluation.len free builtin lenOf_int
+      fun j lt => evalListArg_int j arg (ih.1 (.inl rfl)) (calls.mono (Nat.le_of_lt lt)) frame
   | lenList free builtin _ found list init =>
+    refine scalarOnly (by simp) ?_
     intro fuel m calls frame
     obtain ⟨_, es, -, -, read⟩ := lenArg_list (prog := prog) frame found list (init trivial)
     exact ScalarEvaluation.len (P := (· = .list es)) free builtin (lenOf_list es)
       fun j _ => Gives.exec ⟨_, rfl, read j⟩
-  | @unary op a ta t arg checked ih =>
-    have scalar := unaryTy_scalar arg.valueTy checked
+  | @unary op a ta t arg notCons checked ih =>
+    have value := arg.valueTy notCons
+    have scalar := unaryTy_scalar value checked
+    have ih := ih.1 value
+    refine scalarOnly (valueNot (by rcases unaryTy_result checked with h | h <;> simp [ValueTy, h])) ?_
     apply ofValue (e := .unary op a) (fun _ => ⟨rfl, rfl⟩)
     intro fuel m calls frame
     cases fuel with
     | zero => exact Executes.out _ _
     | succ n => exact unaryStep ih scalar checked n m (calls.mono (Nat.le_succ n)) frame
-  | @binary op a b ta tb t left right checked ihl ihr =>
-    obtain ⟨sa, sb⟩ := binaryTy_scalar left.valueTy right.valueTy checked
+  | @binary op a b ta tb t left right lc rc checked ihl ihr =>
+    have va := left.valueTy lc
+    have vb := right.valueTy rc
+    obtain ⟨sa, sb⟩ := binaryTy_scalar va vb checked
+    have ihl := ihl.1 va
+    have ihr := ihr.1 vb
+    refine scalarOnly (valueNot (by rcases binaryTy_result sa sb checked with h | h <;> simp [ValueTy, h])) ?_
     apply ofValue (e := .binary op a b) (fun _ => ⟨rfl, rfl⟩)
     intro fuel m calls frame
     cases fuel with
@@ -185,5 +201,17 @@ theorem evalScalarTyped {prog : Program} {vars env e t} (typed : ScalarTyped pro
         · exact (run true).nested 1
       · exact arithmeticStep ihl ihr sa sb ⟨fun h => logic (.inl h), fun h => logic (.inr h)⟩
           checked n m calls frame
+  | field found root param _ typed scalar =>
+    exact scalarOnly (valueNot (by rcases scalar with h | h <;> simp [ValueTy, h]))
+      (fieldRuns found root param typed scalar)
+  | construct found cons _ arity _ ih =>
+    exact ⟨fun value => absurd rfl (valueNot value _), fun S eq => by
+      cases eq
+      exact constructRuns found cons arity ih⟩
+
+/-- A well-typed expression of a value type gives a value of its type. -/
+theorem evalScalarTyped {prog : Program} {vars env e t} (typed : ScalarTyped prog vars e t)
+    (value : ValueTy t) : ScalarRuns prog vars env e t :=
+  (evalTyped typed).1 value
 
 end MojoGrimoire.Soundness

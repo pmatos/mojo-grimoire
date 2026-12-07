@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "The fragment of list locals" =>
 
-:::moduleDocs (fingerprint := "3483428916390383665")
+:::moduleDocs (fingerprint := "17800088855377478227")
 :::
 
 The fragment extends the programs of scalar functions with locals of type `List[Int]` and `List[Bool]`, each declared from a literal of scalar elements or `List[u]()`, and read through `len`. A function's list variables are the names that its list declarations declare. No parameter or scalar declaration has such a name, and an expression names one only as the one argument of the standard library's `len`, which a call of `len` runs when the program declares no function of that name. The program may declare structs as a program of scalar functions may, and no call in a function body, nor in an element of a list literal, runs their code.
@@ -32,12 +32,8 @@ The fragment extends the programs of scalar functions with locals of type `List[
 *Definition: the fragment.* A function of the fragment takes scalar parameters, none named like one of its list variables, returns `None`, an `Int` or a `Bool`, returns no reference, and has a body of the fragment's statements over its list variables. A program of the fragment declares structs, if any, that have no destructor and that making destruction explicit leaves as they are, and every one of its functions is of the fragment and runs no code of a struct in its calls.
 :::
 
-:::readable MojoGrimoire.Soundness.listFun_parts MojoGrimoire.Soundness.listStmt_expr MojoGrimoire.Soundness.listInit_parts MojoGrimoire.Soundness.avoids_list (fingerprint := "11456828706232416269")
-A function of the fragment has scalar parameters, none named like a list variable, no origin and a body of the fragment. An expression statement of the fragment is a call that avoids the list variables. A list declaration's initializer is a literal of its type `List[u]`, with `u` an `Int` or a `Bool`, of scalar elements none of whose calls runs code of a struct, and the elements of a literal that avoids the list variables avoid them.
-:::
-
-:::readable MojoGrimoire.Soundness.listStmt_decl (fingerprint := "5993461802823407940")
-A declaration of the fragment declares a list variable from a literal of its type `List[u]`, with `u` an `Int` or a `Bool`, of scalar elements that avoid the list variables and none of whose calls runs code of a struct, or a scalar that is no list variable, whose initializer, if any, is a scalar expression that avoids them.
+:::readable MojoGrimoire.Soundness.listFun_parts MojoGrimoire.Soundness.listInit_parts MojoGrimoire.Soundness.avoids_list (fingerprint := "13616841293485641328")
+A function of the fragment has scalar parameters, none named like a list variable, no origin and a body of the fragment. A list declaration's initializer is a literal of its type `List[u]`, with `u` an `Int` or a `Bool`, of scalar elements none of whose calls runs code of a struct, and the elements of a literal that avoids the list variables avoid them.
 :::
 
 :::readable MojoGrimoire.Soundness.listStmt_of_scalar MojoGrimoire.Soundness.listBlock_of_scalar MojoGrimoire.Soundness.ScalarFunctions.lists (fingerprint := "13670610994738546062")

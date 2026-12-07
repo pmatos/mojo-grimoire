@@ -12,36 +12,46 @@ of a local, a scalar or a list of scalars.
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
+variable {prog : Program}
+
 /-- All bindings considered for cleanup are at the root of a cell that
-contains a blank or a complete value of a local, and a scalar when the function
-does not own it. -/
-def CleanupBindings (store : Array Value) (env : Env) : Prop :=
+contains a blank or a complete value of a local when the function owns
+it, and a whole value of its type, a scalar or a struct of the program
+`prog`, when it does not. -/
+def CleanupBindings (prog : Program) (store : Array Value) (env : Env) : Prop :=
   ∀ entry ∈ env, ∃ loc owned t w, entry.2 = ⟨⟨loc, []⟩, owned, t, false⟩ ∧ store[loc]? = some w ∧
-    (w = .uninit ∨ LocalValue t w) ∧ (owned = false → ScalarValue t w)
+    (owned = true → w = .uninit ∨ LocalValue t w) ∧ (owned = false → WholeValue prog t w)
 
 /-- Bindings in the same cell agree on whether the function owns it. -/
 def Owners (env : Env) : Prop :=
   ∀ a ∈ env, ∀ b ∈ env, a.2.ref.loc = b.2.ref.loc → a.2.owned = b.2.owned
 
 /-- Every scalar frame supplies the interpreter's cleanup precondition. -/
-theorem ScalarFrame.cleanupBindings {store vars env} (frame : ScalarFrame store vars env) :
-    CleanupBindings store env := by
+theorem ScalarFrame.cleanupBindings {prog store vars env} (frame : ScalarFrame prog store vars env) :
+    CleanupBindings prog store env := by
   intro e mem
   obtain ⟨v, hv, name⟩ := List.mem_map.mp (frame.names.mem_iff.mpr (List.mem_map_of_mem mem))
-  obtain ⟨loc, w, found, slot, cell⟩ := frame.lookup hv
+  obtain ⟨loc, w, found, slot, cell⟩ := frame.lookupAny hv
   rw [name, lookup_of_mem frame.envDistinct mem] at found
-  refine ⟨loc, v.access == .owned, v.ty, w, Option.some.inj found, slot, cell.fits,
-    fun free => cell.borrowed fun owned => ?_⟩
-  rw [owned] at free
-  exact absurd free (by decide)
+  have notOwned (free : (v.access == .owned) = false) : v.access ≠ .owned := fun owned => by
+    rw [owned] at free
+    exact absurd free (by decide)
+  rcases cell with cell | cell
+  · exact ⟨loc, v.access == .owned, v.ty, w, Option.some.inj found, slot, fun _ => cell.fits,
+      fun free => .scalar (cell.borrowed (notOwned free))⟩
+  · refine ⟨loc, v.access == .owned, v.ty, w, Option.some.inj found, slot, fun owned => ?_,
+      fun _ => cell.whole⟩
+    rw [cell.access] at owned
+    exact absurd owned (by decide)
 
 /-- In a scalar frame each cell belongs to one variable. -/
-theorem ScalarFrame.owners {store vars env} (frame : ScalarFrame store vars env) : Owners env :=
+theorem ScalarFrame.owners {prog store vars env} (frame : ScalarFrame prog store vars env) : Owners env :=
   fun _ ha _ hb loc => by rw [frame.same_of_loc ha hb loc]
 
 /-- The cleanup precondition gives the cells of the parameters the
 function does not own. -/
-theorem CleanupBindings.borrowed {store env} (h : CleanupBindings store env) : Borrowed env store := by
+theorem CleanupBindings.borrowed {prog store env} (h : CleanupBindings prog store env) :
+    Borrowed prog env store := by
   intro b mem free
   obtain ⟨loc, owned, t, w, eq, slot, -, full⟩ := h b mem
   rw [eq] at free ⊢
@@ -49,17 +59,17 @@ theorem CleanupBindings.borrowed {store env} (h : CleanupBindings store env) : B
 
 /-- Clearing the root of an owned variable preserves compatibility of all
 remaining bindings. -/
-theorem CleanupBindings.clear {store env} (h : CleanupBindings store env) (owners : Owners env)
+theorem CleanupBindings.clear {prog store env} (h : CleanupBindings prog store env) (owners : Owners env)
     {entry : Name × Binding} (mem : entry ∈ env) (owned : entry.2.owned = true)
     (valid : entry.2.ref.loc < store.size) :
-    CleanupBindings (store.set! entry.2.ref.loc .uninit) env := by
+    CleanupBindings prog (store.set! entry.2.ref.loc .uninit) env := by
   intro b hb
   obtain ⟨here, bOwned, t, w, eq, slot, typed, full⟩ := h b hb
   by_cases same : entry.2.ref.loc = here
   · have agree := owners entry mem b hb (by rw [same, eq])
     rw [owned, eq] at agree
     rw [same] at valid ⊢
-    exact ⟨_, _, _, _, eq, Array.getElem?_setIfInBounds_self_of_lt valid, .inl rfl,
+    exact ⟨_, _, _, _, eq, Array.getElem?_setIfInBounds_self_of_lt valid, fun _ => .inl rfl,
       fun free => absurd (agree.trans free) (by decide)⟩
   · exact ⟨_, _, _, _, eq, (Array.getElem?_setIfInBounds_ne same).trans slot, typed, full⟩
 
@@ -69,10 +79,10 @@ theorem ScalarValue.blank {t v} (h : ScalarValue t v) : v.blank = .uninit := by 
 /-- A cleanup step skips a blank or clears the cell before destroying its
 complete value. Both leave the remaining scalar slots compatible. -/
 theorem cleanupRoot {prog : Program} {fuel : Nat} {m : Machine} {env : Env}
-    (bindings : CleanupBindings m.store env) (owners : Owners env) {entry : Name × Binding}
+    (bindings : CleanupBindings prog m.store env) (owners : Owners env) {entry : Name × Binding}
     (mem : entry ∈ env) :
     Executes (do if entry.2.owned then destroyRef entry.2.ref (destroy prog fuel) (ifPresent := true))
-      m (fun _ store => CleanupBindings store env ∧ Confined env env m.store store) := by
+      m (fun _ store => CleanupBindings prog store env ∧ Confined env env m.store store) := by
   obtain ⟨loc, owned, t, w, binding, slot, typed, -⟩ := bindings entry mem
   have named : ∃ b ∈ env, b.2.ref.loc = loc := ⟨entry, mem, by simp [binding]⟩
   cases owned with
@@ -85,7 +95,7 @@ theorem cleanupRoot {prog : Program} {fuel : Nat} {m : Machine} {env : Env}
   by_cases empty : w.empty = true
   · simp only [empty, Bool.and_self, ite_true]
     exact Executes.pure ⟨bindings, Confined.refl env m.store⟩
-  · have scalar : LocalValue t w := typed.resolve_left (by rintro rfl; exact empty rfl)
+  · have scalar : LocalValue t w := (typed rfl).resolve_left (by rintro rfl; exact empty rfl)
     simp only [Bool.true_and, empty, scalar.blank]
     apply (writeRoot slot .uninit).bind
     intro _ state stored
@@ -101,10 +111,10 @@ theorem cleanupRoot {prog : Program} {fuel : Nat} {m : Machine} {env : Env}
 of fuel or stack or at an index out of bounds, or finish cleanup. The input list may be the environment in reverse order. -/
 theorem cleanupEach (prog : Program) (fuel : Nat) (env : Env) (entries : Env)
     (included : ∀ b ∈ entries, b ∈ env) (owners : Owners env) (m : Machine)
-    (bindings : CleanupBindings m.store env) :
+    (bindings : CleanupBindings prog m.store env) :
     Executes (entries.forM fun entry => do
       if entry.2.owned then destroyRef entry.2.ref (destroy prog fuel) (ifPresent := true))
-      m (fun _ store => CleanupBindings store env ∧ Confined env env m.store store) := by
+      m (fun _ store => CleanupBindings prog store env ∧ Confined env env m.store store) := by
   induction entries generalizing m with
   | nil => exact Executes.pure ⟨bindings, Confined.refl env m.store⟩
   | cons e rest ih =>
@@ -118,10 +128,10 @@ theorem cleanupEach (prog : Program) (fuel : Nat) (env : Env) (entries : Env)
 complete scalar is safe at every fuel and stack depth, changes only the
 cells of those locals, and leaves a scalar of its type in the cell of
 each parameter the function does not own. -/
-theorem destroyOwnedBindings {env m} (bindings : CleanupBindings m.store env) (owners : Owners env)
-    (prog : Program) (fuel : Nat) :
+theorem destroyOwnedBindings {prog : Program} {env m} (bindings : CleanupBindings prog m.store env) (owners : Owners env)
+    (fuel : Nat) :
     Executes (destroyOwned prog fuel env) m
-      (fun _ store => CleanupBindings store env ∧ Confined env env m.store store) := by
+      (fun _ store => CleanupBindings prog store env ∧ Confined env env m.store store) := by
   cases fuel with
   | zero => exact Executes.out m _
   | succ n =>
@@ -132,10 +142,10 @@ theorem destroyOwnedBindings {env m} (bindings : CleanupBindings m.store env) (o
 at every fuel and stack depth, changes only the cells of its locals, and
 leaves a scalar of its type in the cell of each parameter the function
 does not own. -/
-theorem destroyOwnedScalar {vars env m} (frame : ScalarFrame m.store vars env)
-    (prog : Program) (fuel : Nat) :
+theorem destroyOwnedScalar {prog vars env m} (frame : ScalarFrame prog m.store vars env)
+    (fuel : Nat) :
     Executes (destroyOwned prog fuel env) m
-      (fun _ store => CleanupBindings store env ∧ Confined env env m.store store) :=
-  destroyOwnedBindings frame.cleanupBindings frame.owners prog fuel
+      (fun _ store => CleanupBindings prog store env ∧ Confined env env m.store store) :=
+  destroyOwnedBindings frame.cleanupBindings frame.owners fuel
 
 end MojoGrimoire.Soundness

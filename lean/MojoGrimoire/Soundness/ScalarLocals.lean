@@ -12,6 +12,8 @@ overwriting a complete scalar destroys its former value.
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
+variable {prog : Program}
+
 /-- The state of a scalar local after its declaration. -/
 def scalarLocal (x : Name) (t : Ty) (hasValue : Bool) : VarState :=
   ⟨x, t, .owned, if hasValue then [] else [[]], [], if hasValue then [[]] else [], [], []⟩
@@ -35,33 +37,33 @@ theorem blankLocal {t : Ty} (ty : LocalTy t) (prog : Program) (fuel : Nat)
   | succ n => rcases ty with (rfl | rfl) | ⟨u, rfl, -⟩ <;> exact ReadOnly.pure _ _
 
 /-- Allocation extends the frame and leaves the prior environment as its tail. -/
-theorem declareSlot {m : Machine} {env vars x t init w} (frame : ScalarFrame m.store vars env)
+theorem declareSlot {prog : Program} {m : Machine} {env vars x t init w} (frame : ScalarFrame prog m.store vars env)
     (fresh : ∀ u ∈ vars, u.name ≠ x) (cell : ScalarCell (scalarLocal x t init) w) :
     Executes (do pure ((x, ⟨← alloc w, true, t, false⟩) :: env)) m (fun env' store =>
       env' = (x, scalarBinding m.store.size t) :: env ∧
-      ScalarFrame store (scalarLocal x t init :: vars) env' ∧ Confined env env' m.store store) := by
+      ScalarFrame prog store (scalarLocal x t init :: vars) env' ∧ Confined env env' m.store store) := by
   apply (allocRoot w m).bind
   rintro _ state ⟨rfl, slot⟩
   exact Executes.pure ⟨rfl, slot ▸ frame.declare fresh cell, slot ▸ Confined.push w rfl⟩
 
 /-- The frame supplies all variable reads required by an expression
 derivation, when every function is safe to call with less fuel. -/
-theorem ScalarFrame.eval {prog vars env m e t fuel} (frame : ScalarFrame m.store vars env)
-    (calls : SafeCalls prog fuel) (typed : ScalarTyped prog vars e t) :
+theorem ScalarFrame.eval {prog vars env m e t fuel} (frame : ScalarFrame prog m.store vars env)
+    (calls : SafeCalls prog fuel) (typed : ScalarTyped prog vars e t) (value : ValueTy t) :
     ScalarEvaluation prog fuel env m e t :=
-  evalScalarTyped typed fuel m calls frame
+  evalScalarTyped typed value fuel m calls frame
 
 /-- A declaration of a local may start initialized or blank. An
 initializer runs first, gives a value of the local's type, and may
 overwrite the store by calling a function; the new cell follows every cell
 it leaves. -/
 theorem execDecl {prog : Program} {env vars m x t init fuel}
-    (frame : ScalarFrame m.store vars env) (fresh : ∀ u ∈ vars, u.name ≠ x) (ty : LocalTy t)
+    (frame : ScalarFrame prog m.store vars env) (fresh : ∀ u ∈ vars, u.name ≠ x) (ty : LocalTy t)
     (value : ∀ e, init = some e → ∀ n ≤ fuel, Executes (evalExpr prog n env e) m
       (fun v store => LocalValue t v ∧ Overwrites env m.store store)) (refs : Bool) :
     Executes (execStmt prog fuel refs env (.decl x t init)) m (fun env' store =>
       (∃ loc, env' = (x, scalarBinding loc t) :: env) ∧
-      ScalarFrame store (scalarLocal x t init.isSome :: vars) env' ∧
+      ScalarFrame prog store (scalarLocal x t init.isSome :: vars) env' ∧
       Confined env env' m.store store) := by
   cases fuel with
   | zero => exact Executes.out m _
@@ -69,7 +71,7 @@ theorem execDecl {prog : Program} {env vars m x t init fuel}
     have grow : ∀ (s : Machine), Overwrites env m.store s.store → ∀ v, ScalarCell (scalarLocal x t init.isSome) v →
         Executes (do pure ((x, ⟨← alloc v, true, t, false⟩) :: env)) s (fun env' store =>
           (∃ loc, env' = (x, scalarBinding loc t) :: env) ∧
-          ScalarFrame store (scalarLocal x t init.isSome :: vars) env' ∧
+          ScalarFrame prog store (scalarLocal x t init.isSome :: vars) env' ∧
           Confined env env' m.store store) := fun s grown v cell =>
       (declareSlot (frame.overwrite grown) fresh cell).weaken fun _ _ ⟨eq, next, confined⟩ =>
         ⟨⟨_, eq⟩, next, (Confined.ofOverwrites grown).trans confined⟩
@@ -108,32 +110,34 @@ theorem ScalarCell.nonempty {v w} (cell : ScalarCell v w) (present : w.empty ≠
 and changes only the target's store cell and the corresponding checker
 variable, after the right side, which may call a function. -/
 theorem execScalarAssign {prog : Program} {env vars m e fuel} {old new : VarState}
-    (frame : ScalarFrame m.store vars env) (member : old ∈ vars)
+    (frame : ScalarFrame prog m.store vars env) (member : old ∈ vars)
     (name : new.name = old.name) (type : new.ty = old.ty) (access : new.access = old.access)
-    (typed : ScalarTyped prog vars e old.ty)
+    (typed : ScalarTyped prog vars e old.ty) (value : ValueTy old.ty)
     (newCell : ∀ w, ScalarValue old.ty w → ScalarCell new w) (refs : Bool)
     (calls : SafeCalls prog fuel) :
     Executes (execStmt prog fuel refs env (.assign (.var old.name) e)) m (fun env' store =>
-      env' = env ∧ ScalarFrame store (setVar.go new vars) env' ∧ Confined env env m.store store) := by
+      env' = env ∧ ScalarFrame prog store (setVar.go new vars) env' ∧ Confined env env m.store store) := by
   cases fuel with
   | zero => exact Executes.out m _
   | succ n =>
-    obtain ⟨loc, -, binding, -, -⟩ := frame.lookup member
+    have notStruct : ∀ S, old.ty ≠ .struct S := fun S h => by
+      rcases value with t | t | t <;> rw [t] at h <;> cases h
+    obtain ⟨loc, -, binding, -, -⟩ := frame.lookupLocal member notStruct
     have lookup : env.lookup new.name = some (varBinding loc new) := by
       simpa [name, varBinding, type, access] using binding
     apply Executes.nested 1
-    apply (assignVariable binding n (frame.eval (calls.mono (Nat.le_succ n)) typed).value).bind
+    apply (assignVariable binding n (frame.eval (calls.mono (Nat.le_succ n)) typed value).value).bind
     rintro ⟨w, r⟩ s ⟨⟨hw, grown⟩, rfl⟩
-    obtain ⟨loc', prior, binding', slot, cell⟩ := (frame.overwrite grown).lookup member
+    obtain ⟨loc', prior, binding', slot, cell⟩ := (frame.overwrite grown).lookupLocal member notStruct
     rw [binding] at binding'
     cases binding'
-    have hw := hw.scalar (typed.valueTy.local cell.ty)
+    have hw := hw.scalar (value.local cell.ty)
     apply (inspectRoot slot).bindExec
     apply (writeRoot slot w).bind
     intro _ state stored
     have named : ∃ b ∈ env, b.2.ref.loc = loc := ⟨_, lookup_mem binding, rfl⟩
     have ready : Executes (pure env) state (fun env' store =>
-        env' = env ∧ ScalarFrame store (setVar.go new vars) env' ∧ Confined env env m.store store) :=
+        env' = env ∧ ScalarFrame prog store (setVar.go new vars) env' ∧ Confined env env m.store store) :=
       Executes.pure ⟨rfl, stored ▸ (frame.overwrite grown).write lookup (newCell w hw),
         (Confined.ofOverwrites grown).trans (stored ▸ Confined.set w named)⟩
     by_cases empty : prior.empty = true

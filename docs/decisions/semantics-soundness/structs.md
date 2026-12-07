@@ -36,7 +36,7 @@ each call gives instead:
 - A call that runs no code of a struct names no struct
   (`findStruct_free`) and no method of one (`methodStruct_free`), so its
   signature is that of a function of the program (`callSig_ok`,
-  `callSig_error`, `ListFunctions.signature`), and it reads no getter
+  `callSig_error`, `StructFunctions.signature`), and it reads no getter
   late (`lateGetter_free`, `lateCall_free`).
 - The struct test around `and`, `or` and `not` tests no operand whose
   calls run no code of a struct (`boolTest_free`, `testOperand_none`), and
@@ -45,14 +45,13 @@ each call gives instead:
 - The typing of a call records that its callee runs no code of a struct
   (`ScalarCallee.free`; `ScalarTypedAs.len` for `len`), so the run reads
   the fact from the derivation (`lateCall_typed`, `copiedTest_typed`).
-- The checker's lemmas for expressions and statements take the fact for
-  the code they check (`callsFree`, `stmtFree`, `blockFree`), from the
-  body of the function.
+- The checker's lemmas for expressions and statements take the fact from
+  the grammar of the code they check: every call in it runs no code of a
+  struct, or is a construction (`fieldExpr`, `fieldArg`, `structStmt`).
 - Elaboration leaves the functions as they are, and the fragment leaves
-  the structs, so the whole program is its own elaboration. Since the
-  first step of #36 this is proved of the wider fragment of
-  [list locals](list-locals.md) (`elabFun_list`, `elabProgram_list`),
-  which admits the same structs.
+  the structs, so the whole program is its own elaboration. This is
+  proved of a wider fragment, `StructFunctions`, which admits the same
+  structs (`elabFun_struct`, `elabProgram_struct`).
 
 `MojoGrimoireTest/Soundness/StructDecls.lean` holds programs with
 initializers, `read` and `mut` methods, `@fieldwise_init` structs, nested

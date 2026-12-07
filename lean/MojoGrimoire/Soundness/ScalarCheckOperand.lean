@@ -1,7 +1,10 @@
 import MojoGrimoire.Soundness.CheckerReads
 import MojoGrimoire.Soundness.ScalarProgram
+import MojoGrimoire.Soundness.StructElab
 
-/-! Reading scalar operand forms in the executable checker. -/
+/-! Reading the operand forms of the fragment in the executable checker:
+literals, variables and reads of fields, calls of functions and
+constructions, and operators. -/
 
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check
@@ -9,115 +12,117 @@ open CheckReads
 
 namespace ScalarCheck
 
-mutual
-theorem scalarGetterCleanup (prog : Program) {e : Expr} (h : scalarExpr e = true) :
+/-- A place of fields has no drops. -/
+theorem placeDrops_fields {x : Name} : ∀ {p : Place} {steps : List Interp.Step},
+    fieldSteps p = some (x, steps) → placeDrops p = []
+  | .var _, _, _ => rfl
+  | .field q f, _, path => by
+    simp only [fieldSteps, Option.map_eq_some_iff] at path
+    obtain ⟨⟨y, inner⟩, hq, eq⟩ := path
+    simp only [Prod.mk.injEq] at eq
+    obtain ⟨rfl, -⟩ := eq
+    simp only [placeDrops]
+    exact placeDrops_fields hq
+  | .index .., _, path | .transferred _, _, path => by simp [fieldSteps] at path
+
+/-- No argument of the fragment reads a getter late, so none has cleanup
+until a getter is called. -/
+theorem scalarGetterCleanup (prog : Program) {P : List (Name × Ty)} {e : Expr} (h : fieldArg prog P e = true) :
     getterHasCleanup prog e = false := by
-  match e with
-  | .int _ | .bool _ | .place (.var _) => rfl
-  | .call f args =>
-    simp [getterHasCleanup, scalarGettersCleanup prog (es := args) (scalarCall_args h)]
-  | .unary _ _ | .binary .. => rfl
-  | .place (.field ..) | .place (.index ..) | .place (.transferred _) | .str _ | .transfer _
-  | .copy _ | .method .. | .list .. | .listInit .. | .withDrops .. | .temp .. => simp [scalarExpr] at h
-termination_by structural e
+  rcases fieldArg_cases h with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, _, _, rfl, _⟩ | ⟨f, args, rfl, callee, -⟩ |
+    ⟨_, _, rfl, _⟩ | ⟨_, _, _, rfl, _⟩ <;> try rfl
+  simp [getterHasCleanup, lateGetter_field callee]
 
-theorem scalarGettersCleanup (prog : Program) {es : List Expr} (h : scalarArgs es = true) :
-    gettersHaveCleanup prog es = false := by
-  match es with
-  | [] => rfl
-  | e :: es =>
-    obtain ⟨he, hes⟩ := Bool.and_eq_true_iff.mp h
+/-- No argument of a list of arguments of the fragment has cleanup until a
+getter is called. -/
+theorem scalarGettersCleanup (prog : Program) {P : List (Name × Ty)} :
+    ∀ {es : List Expr}, fieldArgs prog P es = true → gettersHaveCleanup prog es = false
+  | [], _ => rfl
+  | e :: es, h => by
+    obtain ⟨he, hes⟩ := Bool.and_eq_true_iff.mp (by simpa only [fieldArgs] using h)
     simp [gettersHaveCleanup, scalarGetterCleanup prog he, scalarGettersCleanup prog hes]
-termination_by structural es
-end
 
 mutual
-theorem scalarExprDrops {e : Expr} (h : scalarExpr e = true) : exprDrops e = [] := by
-  match e with
-  | .int _ | .bool _ | .place (.var _) => rfl
-  | .call f args => simp [exprDrops, scalarExprsDrops (es := args) (scalarCall_args h)]
-  | .unary _ a => simp [exprDrops, scalarExprDrops (e := a) h]
-  | .binary _ a b =>
-    obtain ⟨ha, hb⟩ := Bool.and_eq_true_iff.mp h
-    simp [exprDrops, scalarExprDrops ha, scalarExprDrops hb]
-  | .place (.field ..) | .place (.index ..) | .place (.transferred _) | .str _ | .transfer _
-  | .copy _ | .method .. | .list .. | .listInit .. | .withDrops .. | .temp .. => simp [scalarExpr] at h
-termination_by structural e
+/-- An argument of the fragment destroys nothing inside it. -/
+theorem scalarExprDrops {prog : Program} {P : List (Name × Ty)} : ∀ {e : Expr}, fieldArg prog P e = true →
+    exprDrops e = []
+  | .place _, h => by
+    obtain ⟨x, steps, hs⟩ := fieldArg_place h
+    simp [exprDrops, placeDrops_fields hs]
+  | .call f args, h => by simp [exprDrops, scalarExprsDrops (fieldArg_call h).2.1]
+  | .unary _ a, h => by
+    simp [exprDrops, scalarExprDrops (fieldArg_of_expr (by simpa [fieldArg, fieldExpr] using h))]
+  | .binary _ a b, h => by
+    simp only [fieldArg, fieldExpr, Bool.and_eq_true] at h
+    simp [exprDrops, scalarExprDrops (fieldArg_of_expr h.1), scalarExprDrops (fieldArg_of_expr h.2)]
+  | .int _, _ | .bool _, _ => rfl
+  | .str _, h | .transfer _, h | .copy _, h | .method .., h | .list .., h | .listInit .., h
+  | .withDrops .., h | .temp .., h => by simp [fieldArg, fieldExpr] at h
 
-theorem scalarExprsDrops {es : List Expr} (h : scalarArgs es = true) : exprsDrops es = [] := by
-  match es with
-  | [] => rfl
-  | e :: es =>
-    obtain ⟨he, hes⟩ := Bool.and_eq_true_iff.mp h
+/-- The arguments of the fragment destroy nothing inside them. -/
+theorem scalarExprsDrops {prog : Program} {P : List (Name × Ty)} : ∀ {es : List Expr},
+    fieldArgs prog P es = true → exprsDrops es = []
+  | [], _ => rfl
+  | e :: es, h => by
+    obtain ⟨he, hes⟩ := Bool.and_eq_true_iff.mp (by simpa only [fieldArgs] using h)
     simp [exprsDrops, scalarExprDrops he, scalarExprsDrops hes]
-termination_by structural es
 end
 
 /-- Tracking the use of a getter or its assignment target does not change
-a scalar expression check whose calls run no code of a struct: no call in
-it reads a getter late. -/
-theorem scalarExprModes {prog : Program} {e : Expr} (free : callsFree prog e = true)
-    (h : scalarExpr e = true) (ref late : Bool) (target : Option Place) (arg : Bool) :
+the check of an argument of the fragment: no call in it reads a getter
+late. -/
+theorem scalarExprModes {prog : Program} {P : List (Name × Ty)} {e : Expr} (h : fieldArg prog P e = true)
+    (ref late : Bool) (target : Option Place) (arg : Bool) :
     checkExprAs prog ref e late target arg = checkExprAs prog ref e := by
-  cases e using scalarExpr_induct with
-  | case1 | case2 | case3 | case5 => rw [checkExprAs, checkExprAs]
-  | case4 f =>
-    rw [checkExprAs.eq_def, checkExprAs.eq_def]
-    simp only [finishCall, lateGetter_free (callsFree_call free).1, Bool.and_false]
-  | case6 op a b =>
-    have ha := (Bool.and_eq_true_iff.mp h).1
-    rw [checkExprAs, checkExprAs] <;>
-      (intro t es eq; rw [(Expr.binary.inj eq).2.1] at ha; cases ha)
-  | case7 _ other => simp [other] at h
+  rcases fieldArg_cases h with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, _, _, rfl, _⟩ | ⟨f, args, rfl, callee, -⟩ |
+    ⟨_, _, rfl, _⟩ | ⟨op, a, b, rfl, ha, -⟩
+  · rw [checkExprAs, checkExprAs]
+  · rw [checkExprAs, checkExprAs]
+  · rw [checkExprAs, checkExprAs]
+  · rw [checkExprAs.eq_def, checkExprAs.eq_def]
+    simp only [finishCall, lateGetter_field callee, Bool.and_false]
+  · rw [checkExprAs, checkExprAs]
+  · rw [checkExprAs, checkExprAs] <;>
+      (intro t es eq; rw [(Expr.binary.inj eq).2.1] at ha; simp [fieldExpr] at ha)
 
-theorem formTyReads {prog : Program} {s : Check.State} {e : Expr}
-    (scalar : scalarExpr e = true) :
-    CheckReads (operandTy.formTy prog e) s (fun _ => True) := by
-  induction e using scalarExpr_induct with
-  | case1 => rw [operandTy.formTy]; exact CheckReads.pure _ trivial
-  | case2 => rw [operandTy.formTy]; exact CheckReads.pure _ trivial
-  | case3 x =>
-    rw [operandTy.formTy, placeTy]
-    apply CheckReads.bind (P := fun _ => True)
-    · apply CheckReads.bind (P := fun _ => True)
-      · unfold Check.lookup findVar
-        apply CheckReads.bind (P := fun _ => True)
-        · apply CheckReads.bind (get s); intro _ _; exact CheckReads.pure _ trivial
-        · intro found _
-          cases found with
-          | none => exact fail _
-          | some v => exact CheckReads.pure _ trivial
-      · intro _ _; exact CheckReads.pure _ trivial
-    · intro _ _; exact CheckReads.pure _ trivial
-  | case4 f =>
+/-- Typing an argument of the fragment by its form reads the state. -/
+theorem formTyReads {prog : Program} {P : List (Name × Ty)} {s : Check.State} :
+    ∀ {e : Expr}, fieldArg prog P e = true → CheckReads (operandTy.formTy prog e) s (fun _ => True)
+  | .int _, _ | .bool _, _ => by rw [operandTy.formTy]; exact CheckReads.pure _ trivial
+  | .place p, _ => by
+    rw [operandTy.formTy]
+    exact CheckReads.bind (placeTyReads prog s p) fun _ _ => CheckReads.pure _ trivial
+  | .call f _, _ => by
     rw [operandTy.formTy]
     unfold findVar
     apply CheckReads.bind (P := fun _ => True)
     · exact CheckReads.bind (get s) fun _ _ => CheckReads.pure _ trivial
     · intro _ _
       split <;> exact CheckReads.pure _ trivial
-  | case5 => rw [operandTy.formTy]; exact CheckReads.pure _ trivial
-  | case6 op a b iha ihb =>
-    obtain ⟨ha,hb⟩ := Bool.and_eq_true_iff.mp scalar
+  | .unary .., _ => by rw [operandTy.formTy]; exact CheckReads.pure _ trivial
+  | .binary op a b, h => by
+    simp only [fieldArg, fieldExpr, Bool.and_eq_true] at h
     rw [operandTy.formTy]
     split
-    · apply CheckReads.bind (ihb hb)
+    · apply CheckReads.bind (formTyReads (fieldArg_of_expr h.2))
       intro t _
       split
       · exact CheckReads.pure _ trivial
-      · apply CheckReads.bind (iha ha)
+      · apply CheckReads.bind (formTyReads (fieldArg_of_expr h.1))
         intro _ _
         exact CheckReads.pure _ trivial
     · exact CheckReads.pure _ trivial
-  | case7 _ other => simp [other] at scalar
+  | .str _, h | .transfer _, h | .copy _, h | .method .., h | .list .., h | .listInit .., h
+  | .withDrops .., h | .temp .., h => by simp [fieldArg, fieldExpr] at h
 
-theorem operandTyReads {prog : Program} {s : Check.State} {e : Expr}
-    (scalar : scalarExpr e = true) :
+theorem operandTyReads {prog : Program} {P : List (Name × Ty)} {s : Check.State} {e : Expr}
+    (h : fieldArg prog P e = true) :
     CheckReads (operandTy prog e) s (fun _ => True) :=
-  catchAll (formTyReads scalar) (fun _ => CheckReads.pure _ trivial)
+  catchAll (formTyReads h) (fun _ => CheckReads.pure _ trivial)
 
-theorem scalarEmptyList {e : Expr} (h : scalarExpr e = true) : emptyList e = false := by
-  cases e <;> first | rfl | cases h
+theorem scalarEmptyList {prog : Program} {P : List (Name × Ty)} {e : Expr} (h : fieldArg prog P e = true) :
+    emptyList e = false := by
+  cases e <;> first | rfl | simp [fieldArg, fieldExpr] at h
 
 /-- The test of an operand by the `__bool__` of a struct that the program
 does not declare checks nothing: a call `S.__bool__(e)` is an ordinary
@@ -129,102 +134,116 @@ theorem testOperand_none {prog : Program} {s : Name} (none : findStruct prog s =
 
 /-- The struct whose `__bool__` an operand whose calls run no code of a
 struct would test is not one of the program's. -/
-theorem boolTest_free {prog : Program} {e x : Expr} {s : Name} (free : callsFree prog e = true)
-    (h : boolTest e = some (s, x)) : findStruct prog s = .none := by
+theorem boolTest_free {prog : Program} {P : List (Name × Ty)} {e x : Expr} {s : Name}
+    (free : fieldArg prog P e = true) (h : boolTest e = some (s, x)) : findStruct prog s = .none := by
   unfold boolTest at h
   split at h
   · rename_i f y
     split at h
     · rename_i hm
       cases h
-      exact methodStruct_free (callsFree_call free).1 hm
+      rcases (fieldArg_call free).1 with callee | cons
+      · exact methodStruct_free callee hm
+      · simp [calleeMethod_constructs cons] at hm
     · cases h
   · cases h
 
-theorem scalarOperandFit {e : Expr} (h : scalarExpr e = true)
-    (prog : Program) (op : BinOp) (t : Option Ty) (left : Bool) :
-    operandFit prog op e t left = pure none := by cases e <;> first | rfl | cases h
+theorem scalarOperandFit {prog : Program} {P : List (Name × Ty)} {e : Expr} (h : fieldArg prog P e = true)
+    (op : BinOp) (t : Option Ty) (left : Bool) :
+    operandFit prog op e t left = pure none := by cases e <;> first | rfl | simp [fieldArg, fieldExpr] at h
 
-theorem scalarHeldCopy {e : Expr} (h : scalarExpr e = true) (prog : Program) :
-    heldCopy prog e = pure false := by cases e <;> first | rfl | cases h
+theorem scalarHeldCopy {prog : Program} {P : List (Name × Ty)} {e : Expr} (h : fieldArg prog P e = true) :
+    heldCopy prog e = pure false := by cases e <;> first | rfl | simp [fieldArg, fieldExpr] at h
 
-theorem scalarHeldLeft {a : Expr} (ha : scalarExpr a = true) (prog : Program) (op : BinOp)
-    (b : Expr) : heldLeft prog op a b = pure none := by
+theorem scalarHeldLeft {prog : Program} {P : List (Name × Ty)} {a : Expr} (ha : fieldArg prog P a = true)
+    (op : BinOp) (b : Expr) : heldLeft prog op a b = pure none := by
   simp [heldLeft, scalarHeldCopy ha, apply_ite]
 
-theorem scalarKeepsBefore {a b : Expr} (ha : scalarExpr a = true) (hb : scalarExpr b = true)
-    (prog : Program) (op : BinOp) : keepsBefore prog op a b = pure false := by
+theorem scalarKeepsBefore {prog : Program} {P : List (Name × Ty)} {a b : Expr} (ha : fieldArg prog P a = true)
+    (hb : fieldArg prog P b = true) (op : BinOp) : keepsBefore prog op a b = pure false := by
   simp [keepsBefore, scalarHeldCopy ha, scalarHeldCopy hb, scalarEmptyList ha, scalarEmptyList hb]
 
-theorem scalarBoolRhsMisfit {b : Expr} (hb : scalarExpr b = true) (prog : Program) (op : BinOp)
-    (a : Expr) : boolRhsMisfit prog op a b = pure none := by
-  cases b <;> first | rfl | cases hb
+theorem scalarBoolRhsMisfit {prog : Program} {P : List (Name × Ty)} {b : Expr} (hb : fieldArg prog P b = true)
+    (op : BinOp) (a : Expr) : boolRhsMisfit prog op a b = pure none := by
+  cases b <;> first | rfl | simp [fieldArg, fieldExpr] at hb
 
-theorem scalarReturnsRef {prog : Program} (fragment : ListFunctions prog) {e : Expr}
-    (free : callsFree prog e = true) (h : scalarExpr e = true) : returnsRef prog e = pure false := by
-  cases e <;> first | rfl | (solve | cases h) | simp only [returnsRef, fragment.refFree (callsFree_call free).1]
+/-- No argument of the fragment returns a reference. -/
+theorem scalarReturnsRef {prog : Program} {P : List (Name × Ty)} (fragment : StructFunctions prog) {e : Expr}
+    (h : fieldArg prog P e = true) : returnsRef prog e = pure false := by
+  cases e with
+  | call f args =>
+    simp only [returnsRef]
+    cases ok : callSig prog f with
+    | error => rfl
+    | ok sig => simp [Except.toOption, fragment.noOrigins f sig (fieldArg_call h).1 ok]
+  | _ => first | rfl | simp [fieldArg, fieldExpr] at h
 
-theorem scalarCopiedValue {prog : Program} (fragment : ListFunctions prog) {e : Expr}
-    (free : callsFree prog e = true) (h : scalarExpr e = true) : ∃ copy : Bool, copiedValue prog e = pure copy := by
-  cases e <;> first | exact ⟨_, rfl⟩ | (solve | cases h) | skip
-  rename_i f args
-  refine ⟨false, ?_⟩
-  simp only [copiedValue, fragment.refFree (callsFree_call free).1, ite_self]
-  rfl
+theorem scalarCopiedValue {prog : Program} {P : List (Name × Ty)} (fragment : StructFunctions prog) {e : Expr}
+    (h : fieldArg prog P e = true) : ∃ copy : Bool, copiedValue prog e = pure copy := by
+  cases e with
+  | call f args =>
+    refine ⟨false, ?_⟩
+    have none : (callSig prog f).toOption.any (·.origin.isSome) = false := by
+      cases ok : callSig prog f with
+      | error => rfl
+      | ok sig => simp [Except.toOption, fragment.noOrigins f sig (fieldArg_call h).1 ok]
+    simp only [copiedValue, none, ite_self]
+    rfl
+  | _ => first | exact ⟨_, rfl⟩ | simp [fieldArg, fieldExpr] at h
 
-theorem candidateReads {e : Expr} (scalar : scalarExpr e = true)
-    (prog : Program) (s : Check.State) :
-    CheckReads (lackingTy.candidate prog (operandTy prog) e) s (fun _ => True) := by
-  induction e using scalarExpr_induct with
-  | case1 | case2 | case3 | case4 | case5 =>
-    rw [lackingTy.candidate] <;> try (solve | simp)
-    exact CheckReads.bind (operandTyReads scalar) (fun _ _ => CheckReads.pure _ trivial)
-  | case6 op a b iha ihb =>
-    obtain ⟨ha,hb⟩ := Bool.and_eq_true_iff.mp scalar
+theorem candidateReads {prog : Program} {P : List (Name × Ty)} (s : Check.State) : ∀ {e : Expr},
+    fieldArg prog P e = true → CheckReads (lackingTy.candidate prog (operandTy prog) e) s (fun _ => True)
+  | .binary op a b, h => by
+    have h' := h
+    simp only [fieldArg, fieldExpr, Bool.and_eq_true] at h'
     rw [lackingTy.candidate]
     split
     · split
-      · apply CheckReads.bind (iha ha)
+      · apply CheckReads.bind (candidateReads s (fieldArg_of_expr h'.1))
         intro r _; cases r
         · exact CheckReads.pure _ trivial
-        · exact ihb hb
-      · apply CheckReads.bind (ihb hb)
+        · exact candidateReads s (fieldArg_of_expr h'.2)
+      · apply CheckReads.bind (candidateReads s (fieldArg_of_expr h'.2))
         intro r _; cases r
         · exact CheckReads.pure _ trivial
-        · exact iha ha
-    · exact CheckReads.bind (operandTyReads scalar) (fun _ _ => CheckReads.pure _ trivial)
-  | case7 _ other => simp [other] at scalar
+        · exact candidateReads s (fieldArg_of_expr h'.1)
+    · exact CheckReads.bind (operandTyReads h) (fun _ _ => CheckReads.pure _ trivial)
+  | .int _, h | .bool _, h | .place _, h | .call .., h | .unary .., h => by
+    rw [lackingTy.candidate] <;> try (solve | simp)
+    exact CheckReads.bind (operandTyReads h) (fun _ _ => CheckReads.pure _ trivial)
+  | .str _, h | .transfer _, h | .copy _, h | .method .., h | .list .., h | .listInit .., h
+  | .withDrops .., h | .temp .., h => by simp [fieldArg, fieldExpr] at h
 
-theorem scalarLackingReads {e : Expr} (scalar : scalarExpr e = true)
-    (prog : Program) (s : Check.State) :
+theorem scalarLackingReads {prog : Program} {P : List (Name × Ty)} {e : Expr} (scalar : fieldArg prog P e = true)
+    (s : Check.State) :
     CheckReads (lackingTy prog (operandTy prog) e) s (fun _ => True) := by
   unfold lackingTy
-  apply CheckReads.bind (candidateReads scalar prog s)
+  apply CheckReads.bind (candidateReads s scalar)
   intro r _; cases r
   · exact CheckReads.pure _ trivial
   · exact CheckReads.bind (operandTyReads scalar) (fun _ _ => CheckReads.pure _ trivial)
 
-theorem scalarBeforeMisfit {a b : Expr} (ha : scalarExpr a = true) (hb : scalarExpr b = true)
-    (prog : Program) (s : Check.State) (op : BinOp) :
+theorem scalarBeforeMisfit {prog : Program} {P : List (Name × Ty)} {a b : Expr} (ha : fieldArg prog P a = true)
+    (hb : fieldArg prog P b = true) (s : Check.State) (op : BinOp) :
     CheckReads (Before.operandMisfit prog op a b) s (fun _ => True) := by
   by_cases left : intLiteral a = true <;>
     by_cases logic : (op == .and || op == .or) = true <;>
     simp only [Before.operandMisfit, left, logic, ↓reduceIte, pure_bind] <;>
     repeat' first
       | exact CheckReads.pure _ trivial
-      | apply CheckReads.bind (scalarLackingReads ha prog s); intro _ _
-      | apply CheckReads.bind (scalarLackingReads hb prog s); intro _ _
+      | apply CheckReads.bind (scalarLackingReads ha s); intro _ _
+      | apply CheckReads.bind (scalarLackingReads hb s); intro _ _
       | apply CheckReads.bind (operandTyReads (prog := prog) ha); intro _ _
       | apply CheckReads.bind (operandTyReads (prog := prog) hb); intro _ _
       | split
 
-theorem scalarOperandMisfit {a b : Expr} (ha : scalarExpr a = true) (hb : scalarExpr b = true)
-    (prog : Program) (s : Check.State) (op : BinOp) :
+theorem scalarOperandMisfit {prog : Program} {P : List (Name × Ty)} {a b : Expr} (ha : fieldArg prog P a = true)
+    (hb : fieldArg prog P b = true) (s : Check.State) (op : BinOp) :
     CheckReads (operandMisfit prog op a b) s (fun _ => True) := by
   unfold operandMisfit
   simp only [scalarKeepsBefore ha hb, pure_bind]
   split
-  · exact scalarBeforeMisfit ha hb prog s op
+  · exact scalarBeforeMisfit ha hb s op
   · simp only [scalarOperandFit ha, scalarOperandFit hb, pure_bind]
     repeat' first
       | exact CheckReads.pure _ trivial
@@ -232,18 +251,18 @@ theorem scalarOperandMisfit {a b : Expr} (ha : scalarExpr a = true) (hb : scalar
       | apply CheckReads.bind (operandTyReads (prog := prog) hb); intro _ _
       | split
 
-theorem scalarLeftLacks {a : Expr} (ha : scalarExpr a = true)
-    (prog : Program) (s : Check.State) (op : BinOp) :
+theorem scalarLeftLacks {prog : Program} {P : List (Name × Ty)} {a : Expr} (ha : fieldArg prog P a = true)
+    (s : Check.State) (op : BinOp) :
     CheckReads (leftLacks prog op a) s (fun _ => True) := by
   unfold leftLacks
   split
   · split
     · exact CheckReads.pure _ trivial
-    · exact CheckReads.bind (scalarLackingReads ha prog s) (fun _ _ => CheckReads.pure _ trivial)
+    · exact CheckReads.bind (scalarLackingReads ha s) (fun _ _ => CheckReads.pure _ trivial)
   · exact CheckReads.pure _ trivial
 
-theorem scalarByRef {a b : Expr} (ha : scalarExpr a = true) (hb : scalarExpr b = true)
-    (prog : Program) (s : Check.State) (op : BinOp) (left : Bool) :
+theorem scalarByRef {prog : Program} {P : List (Name × Ty)} {a b : Expr} (ha : fieldArg prog P a = true)
+    (hb : fieldArg prog P b = true) (s : Check.State) (op : BinOp) (left : Bool) :
     CheckReads (byRef prog op a b left) s (fun _ => True) := by
   unfold byRef
   simp only [scalarKeepsBefore ha hb, scalarKeepsBefore hb ha, ite_self, pure_bind, Bool.false_eq_true,
@@ -255,8 +274,8 @@ theorem scalarByRef {a b : Expr} (ha : scalarExpr a = true) (hb : scalarExpr b =
     simp only [scalarOperandFit hb, pure_bind]
     split <;> exact CheckReads.pure _ trivial
 
-theorem scalarReadsSelf {a : Expr} (ha : scalarExpr a = true)
-    (prog : Program) (s : Check.State) (op : BinOp) :
+theorem scalarReadsSelf {prog : Program} {P : List (Name × Ty)} {a : Expr} (ha : fieldArg prog P a = true)
+    (s : Check.State) (op : BinOp) :
     CheckReads (readsSelf prog op a) s (fun _ => True) := by
   unfold readsSelf
   split

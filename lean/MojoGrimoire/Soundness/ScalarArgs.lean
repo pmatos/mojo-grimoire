@@ -18,34 +18,52 @@ namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
 /-- An argument for the parameter `prm` as the call receives it: a value
-of the parameter's type, or, for a `mut` parameter, the root of the cell
-of a variable of `env` that holds a scalar of the type. -/
-def ArgAt (env : Env) (store : Array Value) (prm : Param) : Arg → Prop
+of the parameter's type; for a `mut` parameter, the root of the cell of a
+variable of `env` that holds a scalar of the type; or, for a `read`
+parameter of a struct type, the root of a temporary cell that holds a
+whole value of the program `prog` of the type. -/
+def ArgAt (prog : Program) (env : Env) (store : Array Value) (prm : Param) : Arg → Prop
   | .value v => ScalarValue prm.ty v
   | .place r => prm.conv = .mutable ∧ r.path = [] ∧ (∃ b ∈ env, b.2.ref.loc = r.loc) ∧
       ∃ w, store[r.loc]? = some w ∧ ScalarValue prm.ty w
-  | .temp _ => False
+  | .temp r => prm.conv = .read ∧ r.path = [] ∧ (∃ S, prm.ty = .struct S) ∧
+      ∃ w, store[r.loc]? = some w ∧ WholeValue prog prm.ty w
+
+/-- A cell of a store that holds a whole value of a struct type keeps it
+in a store that overwrites the first: only scalars are overwritten. -/
+theorem Overwrites.struct {prog : Program} {env : Env} {old new : Array Value} (h : Overwrites env old new)
+    {i : Nat} {S : Name} {w : Value} (slot : old[i]? = some w) (whole : WholeValue prog (.struct S) w) :
+    new[i]? = some w := by
+  rcases h.cells i (getElem?_eq_some_iff.mp slot).choose with same | ⟨-, t, w0, w', o, -, hw, -⟩
+  · exact same.trans slot
+  · rw [slot] at o
+    cases o
+    cases whole with
+    | scalar typed => cases typed
+    | struct => cases hw
 
 /-- An argument keeps its type in a store that overwrites its own. -/
-theorem ArgAt.overwrite {env outer store store' prm a} (h : ArgAt env store prm a)
-    (ext : Overwrites outer store store') : ArgAt env store' prm a := by
+theorem ArgAt.overwrite {prog env outer store store' prm a} (h : ArgAt prog env store prm a)
+    (ext : Overwrites outer store store') : ArgAt prog env store' prm a := by
   match a, h with
   | .value _, h => exact h
   | .place _, ⟨conv, path, named, w, slot, typed⟩ =>
     obtain ⟨w', slot', typed'⟩ := ext.scalar slot typed
     exact ⟨conv, path, named, w', slot', typed'⟩
+  | .temp _, ⟨conv, path, ⟨S, ty⟩, w, slot, whole⟩ =>
+    exact ⟨conv, path, ⟨S, ty⟩, w, ext.struct slot (ty ▸ whole), whole⟩
 
 /-- An argument for the parameter `prm`, evaluated but not yet read: an
 operand of the parameter's type, copied into a `var` parameter or read for
 a `read` one, or an argument of the parameter as the call receives it. -/
-def PendingAt (env : Env) (store : Array Value) (prm : Param) : Pending → Prop
+def PendingAt (prog : Program) (env : Env) (store : Array Value) (prm : Param) : Pending → Prop
   | .copy o | .load o => OperandAt store prm.ty o
-  | .arg a => ArgAt env store prm a
+  | .arg a => ArgAt prog env store prm a
   | _ => False
 
 /-- An evaluated argument keeps its type in a store that overwrites its own. -/
-theorem PendingAt.overwrite {env outer store store' prm p} (h : PendingAt env store prm p)
-    (ext : Overwrites outer store store') : PendingAt env store' prm p := by
+theorem PendingAt.overwrite {prog env outer store store' prm p} (h : PendingAt prog env store prm p)
+    (ext : Overwrites outer store store') : PendingAt prog env store' prm p := by
   match p, h with
   | .copy _, h | .load _, h => exact OperandAt.overwrite h ext
   | .arg _, h => exact ArgAt.overwrite h ext
@@ -53,7 +71,7 @@ theorem PendingAt.overwrite {env outer store store' prm p} (h : PendingAt env st
 /-- The value that reading the operand `o` gives from `store`. -/
 def operandValue (store : Array Value) : Operand → Value
   | .val v => v
-  | .loc r => (store[r.loc]?).getD .none
+  | .loc r => ((store[r.loc]?).bind (·.get r.path)).getD .none
   | _ => .none
 
 /-- The value that reading the evaluated argument `p` gives from `store`. -/
@@ -71,25 +89,32 @@ theorem OperandAt.loadExact {m : Machine} {t o} (h : OperandAt m.store t o)
     cases fuel with
     | zero => exact ReadOnly.out _ _
     | succ n => exact (ReadOnly.pure _ m).nested 1
-  | loc slot typed =>
-    simp only [operandValue, slot, Option.getD_some]
+  | loc slot part typed =>
+    simp only [operandValue, slot, part, Option.bind_some, Option.getD_some]
     cases fuel with
     | zero => exact ReadOnly.out _ _
-    | succ n => exact (readRoot slot typed).nested 1
+    | succ n => exact (readPart slot part typed).nested 1
 
 /-- The value of an operand of a scalar type has the type. -/
 theorem OperandAt.value {store : Array Value} {t : Ty} {o : Operand} (h : OperandAt store t o)
     (scalar : t = .int ∨ t = .bool) : ScalarValue t (operandValue store o) := by
   cases h with
   | val typed => exact typed.scalar scalar
-  | loc slot typed => simpa only [operandValue, slot, Option.getD_some] using typed
+  | loc slot part typed => simpa only [operandValue, slot, part, Option.bind_some, Option.getD_some] using typed
 
-/-- Evaluated scalar arguments, read from a store, give an argument of
-each parameter, in the store. -/
-theorem pendingValues_args {env : Env} {store : Array Value} {params : List Param} {ps : List Pending}
-    (scalar : ∀ prm ∈ params, scalarParam prm = true)
-    (pending : ∀ prm p, (prm, p) ∈ params.zip ps → PendingAt env store prm p) :
-    ∀ prm a, (prm, a) ∈ params.zip (ps.map (pendingValue store)) → ArgAt env store prm a := by
+/-- No operand has a struct type. -/
+theorem OperandAt.notStruct {store : Array Value} {S : Name} {o : Operand}
+    (h : OperandAt store (.struct S) o) : False := by
+  cases h with
+  | val typed => rcases typed with ⟨-, h⟩ | h <;> cases h
+  | loc _ _ typed => cases typed
+
+/-- Evaluated arguments, read from a store, give an argument of each
+parameter, a scalar or a struct one, in the store. -/
+theorem pendingValues_args {prog : Program} {env : Env} {store : Array Value} {params : List Param} {ps : List Pending}
+    (each : ∀ prm ∈ params, scalarParam prm = true ∨ (∃ S, prm.ty = .struct S))
+    (pending : ∀ prm p, (prm, p) ∈ params.zip ps → PendingAt prog env store prm p) :
+    ∀ prm a, (prm, a) ∈ params.zip (ps.map (pendingValue store)) → ArgAt prog env store prm a := by
   intro prm a mem
   rw [List.zip_map_right, List.mem_map] at mem
   obtain ⟨⟨q, p⟩, hp, eq⟩ := mem
@@ -97,7 +122,11 @@ theorem pendingValues_args {env : Env} {store : Array Value} {params : List Para
   obtain ⟨rfl, rfl⟩ := eq
   match p, pending q p hp with
   | .arg _, h => exact h
-  | .copy o, h | .load o, h => exact h.value (scalarParam_parts (scalar q (List.of_mem_zip hp).1)).2
+  | .copy o, h | .load o, h =>
+    rcases each q (List.of_mem_zip hp).1 with scalar | ⟨S, hS⟩
+    · exact h.value (scalarParam_parts scalar).2
+    · simp only [PendingAt, hS] at h
+      exact h.notStruct.elim
 
 /-- A variable as an operand is located, not read: the operand is its
 cell, and the machine is unchanged. -/
@@ -128,13 +157,14 @@ theorem copiedTest_free {prog : Program} {f : Name} (free : structFree prog f = 
     · rfl
   · rfl
 
-/-- No typed scalar operand is a subscript read late: its calls run no
-code of a struct. -/
+/-- No typed operand is a subscript read late: its calls run no code of a
+struct, or construct one. -/
 theorem lateCall_typed {prog : Program} {strict : Prop} {vars : List VarState} {a : Expr} {t : Ty}
     (typed : ScalarTypedAs prog strict vars a t) : Interp.lateCall prog a = none := by
   cases typed with
   | call callee => exact lateCall_free callee.free _
   | len free | lenList free => exact lateCall_free free _
+  | construct _ cons => simp [Interp.lateCall, lateGetter, calleeMethod_constructs cons]
   | _ => rfl
 
 /-- No typed scalar operand is a test that copies it into a `var self`:
@@ -144,6 +174,15 @@ theorem copiedTest_typed {prog : Program} {strict : Prop} {vars : List VarState}
   cases typed with
   | call callee => exact copiedTest_free callee.free _
   | len free | lenList free => exact copiedTest_free free _
+  | construct _ cons =>
+    have h := calleeMethod_constructs cons
+    unfold copiedTest boolTest
+    split
+    · rename_i g x heq
+      injection heq with hf
+      subst hf
+      simp [h]
+    · rfl
   | _ => rfl
 
 /-- The cell that the environment `env` binds to the name `x`. -/
@@ -197,15 +236,15 @@ it, gives an operand or a value of the parameter's type, or the cell of
 the variable passed `mut`, and overwrites only scalars in cells of the
 variables. -/
 theorem prepareArg_scalar {prog : Program} {vars : List VarState} {env : Env} {prm : Param} {a : Expr}
-    (param : scalarParam prm = true) (scalarA : scalarExpr a = true)
+    (param : scalarParam prm = true) (shape : exprShape a = true)
     (typed : ScalarTyped prog vars a prm.ty) (place : prm.conv = .mutable → ∃ x, a = .place (.var x))
     (runs : ScalarRuns prog vars env a prm.ty) (n : Nat) (m : Machine) (calls : SafeCalls prog n)
-    (frame : ScalarFrame m.store vars env) :
+    (frame : ScalarFrame prog m.store vars env) :
     Executes (prepareArg prog (placeRef prog n env) (evalOperand prog n env) (evalResult prog n env ·)
       (fun a => match (generalizing := false) n with
         | 0 => fail .outOfFuel
         | k + 1 => evalResult prog k env a) prm a) m
-      (fun p store => PendingAt env store prm p ∧ Overwrites env m.store store ∧
+      (fun p store => PendingAt prog env store prm p ∧ Overwrites env m.store store ∧
         placeLocs [p] = (mutNames [a] [prm]).map (cellOf env)) := by
   have run := runs n m calls frame
   have scalarTy := (scalarParam_parts param).2
@@ -222,7 +261,7 @@ theorem prepareArg_scalar {prog : Program} {vars : List VarState} {env : Env} {p
       simp only [byValue, ite_true]
       exact run.operand.bind fun o s ⟨h, grown⟩ => Executes.pure ⟨h, grown, rfl⟩
     all_goals first
-      | (simp [scalarExpr] at scalarA; done)
+      | (simp [exprShape] at shape; done)
       | (simp only [lateCall_typed typed]
          refine viaResult.bind ?_
          rintro r s ⟨⟨v, rfl, hv⟩, grown⟩
@@ -237,7 +276,7 @@ theorem prepareArg_scalar {prog : Program} {vars : List VarState} {env : Env} {p
       simp only [ite_true]
       exact run.operand.bind fun o s ⟨h, grown⟩ => Executes.pure ⟨h, grown, rfl⟩
     all_goals first
-      | (simp [scalarExpr] at scalarA; done)
+      | (simp [exprShape] at shape; done)
       | (simp only [lateCall_typed typed, Option.isSome_none, Bool.false_eq_true, ite_false]
          cases n with
          | zero => exact Executes.bind (Executes.out m (fun _ _ => False)) fun _ _ h => h.elim
@@ -252,7 +291,7 @@ theorem prepareArg_scalar {prog : Program} {vars : List VarState} {env : Env} {p
     cases typed with
     | var found scalar init =>
       have name : _ = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
-      obtain ⟨loc, w, lookup, slot, cell⟩ := frame.lookup (List.mem_of_find?_eq_some found)
+      obtain ⟨loc, w, lookup, slot, cell⟩ := frame.lookup (List.mem_of_find?_eq_some found) scalar
       rw [name] at lookup
       have cell' : cellOf env x = loc := by simp [cellOf, lookup, varBinding]
       have read := prepareVar (prog := prog) (n := n) (m := m) (copyResult := fun a =>
@@ -265,6 +304,7 @@ theorem prepareArg_scalar {prog : Program} {vars : List VarState} {env : Env} {p
       refine ⟨⟨conv, rfl, ⟨_, lookup_mem lookup, rfl⟩, w, slot, hty ▸ (cell.full (init trivial)).toScalar scalar⟩,
         Overwrites.refl _ _, ?_⟩
       simp [placeLocs, mutNames, conv, cell']
+    | field _ _ _ notVar => exact absurd rfl (notVar x)
 
 /-- The order of a call's arguments: the first is evaluated, without
 being read, from the machine `m`, and the others, left to right, from the
@@ -288,62 +328,18 @@ theorem argsDone {prog : Program} {env : Env} {acc : List Pending} {n : Nat} {m 
     RunsAs (evalArgs prog (n + 1) env [] [] acc) m post :=
   (RunsAs.pure h).nested 1
 
-/-- The arguments `args` of a call of `fd`: one for each parameter, each a
-scalar expression of its parameter's type that runs at it; the argument
-of a `mut` parameter is a variable, and no variable is passed to two
-`mut` parameters. -/
+/-- The arguments `args` of a call of `fd`: one for each parameter, each an
+expression of its parameter's type that runs at it, a scalar expression
+or, for a struct parameter, a construction; the argument of a `mut`
+parameter is a variable, and no variable is passed to two `mut`
+parameters. -/
 structure ArgsRun (prog : Program) (vars : List VarState) (env : Env) (fd : FunDecl)
     (args : List Expr) : Prop where
   arity : args.length = fd.params.length
-  scalar : ∀ a ∈ args, scalarExpr a = true
+  shape : ∀ a ∈ args, exprShape a = true
   typed : ∀ a prm, (a, prm) ∈ args.zip fd.params → ScalarTyped prog vars a prm.ty
-  runs : ∀ a prm, (a, prm) ∈ args.zip fd.params → ScalarRuns prog vars env a prm.ty
+  runs : ∀ a prm, (a, prm) ∈ args.zip fd.params → TypedRuns prog vars env a prm.ty
   places : ∀ a prm, (a, prm) ∈ args.zip fd.params → prm.conv = .mutable → ∃ x, a = .place (.var x)
   exclusive : (mutNames args fd.params).Nodup
-
-/-- Evaluating the scalar arguments of a call to a function with scalar
-parameters, without reading them, gives for each parameter an argument
-of it, after the ones evaluated before, passes by reference the cells of
-the variables passed `mut`, in order, and overwrites only scalars in
-cells of the variables. -/
-theorem evalArgs_scalar {prog : Program} {vars : List VarState} {env : Env} :
-    ∀ (params : List Param) (args : List Expr) (acc : List Pending) (fuel : Nat) (m : Machine),
-      (∀ prm ∈ params, scalarParam prm = true) → args.length = params.length →
-      (∀ a ∈ args, scalarExpr a = true) →
-      (∀ a prm, (a, prm) ∈ args.zip params → ScalarTyped prog vars a prm.ty) →
-      (∀ a prm, (a, prm) ∈ args.zip params → prm.conv = .mutable → ∃ x, a = .place (.var x)) →
-      (∀ a prm, (a, prm) ∈ args.zip params → ScalarRuns prog vars env a prm.ty) →
-      SafeCalls prog fuel → ScalarFrame m.store vars env →
-      Executes (evalArgs prog fuel env params args acc) m (fun ps store => ∃ new,
-        ps = acc.reverse ++ new ∧ new.length = params.length ∧
-        (∀ prm p, (prm, p) ∈ params.zip new → PendingAt env store prm p) ∧
-        placeLocs new = (mutNames args params).map (cellOf env) ∧ Overwrites env m.store store)
-  | _, _, _, 0, _, _, _, _, _, _, _, _, _ => Executes.out _ _
-  | [], [], acc, n + 1, m, _, _, _, _, _, _, _, _ =>
-    RunsAs.executes (argsDone ⟨[], by simp, rfl, by simp, rfl, Overwrites.refl _ _⟩)
-  | [], _ :: _, _, _ + 1, _, _, length, _, _, _, _, _, _
-  | _ :: _, [], _, _ + 1, _, _, length, _, _, _, _, _, _ => by
-    simp at length
-  | prm :: tail, a :: rest, acc, n + 1, m, scalar, length, scalarArgs, typed, places, runs, calls,
-      frame => by
-    have here := prepareArg_scalar (scalar prm (.head _)) (scalarArgs a (.head _))
-      (typed a prm (by simp)) (places a prm (by simp)) (runs a prm (by simp)) n m
-      (calls.mono (Nat.le_succ n)) frame
-    refine RunsAs.executes (argsOrder here.runs fun p s ⟨pending, grown, locs⟩ => ?_)
-    refine (evalArgs_scalar tail rest (p :: acc) n s (fun q mem => scalar q (.tail _ mem))
-      (by simpa using length) (fun b mem => scalarArgs b (.tail _ mem))
-      (fun b q mem => typed b q (by simp [mem])) (fun b q mem => places b q (by simp [mem]))
-      (fun b q mem => runs b q (by simp [mem])) (calls.mono (Nat.le_succ n))
-      (frame.overwrite grown)).runs.weaken ?_
-    rintro ps store ⟨new, rfl, len, pendingRest, locsRest, later⟩
-    refine ⟨p :: new, by simp, by simp [len], fun q b mem => ?_, ?_, grown.trans later⟩
-    · simp only [List.zip_cons_cons, List.mem_cons, Prod.mk.injEq] at mem
-      rcases mem with ⟨rfl, rfl⟩ | mem
-      · exact pending.overwrite later
-      · exact pendingRest q b mem
-    · rw [placeLocs_cons, locs, locsRest]
-      have split : mutNames (a :: rest) (prm :: tail) = mutNames [a] [prm] ++ mutNames rest tail := by
-        simp [mutNames]
-      rw [split, List.map_append]
 
 end MojoGrimoire.Soundness

@@ -1,5 +1,4 @@
-import MojoGrimoire.Soundness.Execution
-import MojoGrimoire.Soundness.ScalarOperators
+import MojoGrimoire.Soundness.StructValue
 
 /-!
 What running code does to the cells it does not own. A function body
@@ -142,21 +141,22 @@ def Returns (t : Ty) (r : Result) : Prop :=
   ∃ v, r = .value v ∧ ValueOf t v
 
 /-- Every variable of `env` that the code does not own, a `read` or a
-`mut` parameter, holds a scalar of its type in `store`. -/
-def Borrowed (env : Env) (store : Array Value) : Prop :=
-  ∀ b ∈ env, b.2.owned = false → ∃ w, store[b.2.ref.loc]? = some w ∧ ScalarValue b.2.ty w
+`mut` parameter, holds a whole value of its type in `store`: a scalar, or
+a struct of the program `prog`. -/
+def Borrowed (prog : Program) (env : Env) (store : Array Value) : Prop :=
+  ∀ b ∈ env, b.2.owned = false → ∃ w, store[b.2.ref.loc]? = some w ∧ WholeValue prog b.2.ty w
 
 /-- What holds of an environment holds of each of its later parts. -/
-theorem Borrowed.suffix {new env : Env} {store : Array Value} (h : Borrowed (new ++ env) store) :
-    Borrowed env store :=
+theorem Borrowed.suffix {prog : Program} {new env : Env} {store : Array Value}
+    (h : Borrowed prog (new ++ env) store) : Borrowed prog env store :=
   fun b mem => h b (List.mem_append_right new mem)
 
 /-- Code confined to variables that it does not own only in cells it
 was given scalars in, and past those of `base` otherwise, run from a store
 that overwrites `base`, leaves a store that overwrites `base`: each such
 cell held a scalar of its variable's type and holds another. -/
-theorem Confined.overwrites_bound {env result outer : Env} {old new base : Array Value}
-    (h : Confined env result old new) (borrowed : Borrowed env new) (grown : Overwrites outer base old)
+theorem Confined.overwrites_bound {prog : Program} {env result outer : Env} {old new base : Array Value}
+    (h : Confined env result old new) (borrowed : Borrowed prog env new) (grown : Overwrites outer base old)
     (bound : ∀ b ∈ env, base.size ≤ b.2.ref.loc ∨ (b.2.owned = false ∧
       (∃ c ∈ outer, c.2.ref.loc = b.2.ref.loc) ∧ ∃ w, base[b.2.ref.loc]? = some w ∧ ScalarValue b.2.ty w)) :
     Overwrites outer base new := by
@@ -166,7 +166,7 @@ theorem Confined.overwrites_bound {env result outer : Env} {old new base : Array
     rcases bound b mem with high | ⟨free, outerNamed, w, slot, typed⟩
     · omega
     · obtain ⟨w', now, typed'⟩ := borrowed b mem free
-      exact .inr ⟨outerNamed, b.2.ty, w, w', slot, now, typed, typed'⟩
+      exact .inr ⟨outerNamed, b.2.ty, w, w', slot, now, typed, typed'.toScalar typed.isScalar⟩
   · have keep : new[i]? = old[i]? := h.outside i (Nat.lt_of_lt_of_le lt grown.size)
       fun b mem eq => named ⟨b, mem, eq⟩
     rcases grown.cells i lt with same | ⟨outerNamed, t, w, w', o, n, hw, hw'⟩
@@ -175,27 +175,27 @@ theorem Confined.overwrites_bound {env result outer : Env} {old new base : Array
 
 /-- The variables `env` that a call binds to the parameters `params`, in
 order: each parameter, under its name, at the root of a cell of its own
-that holds a scalar of the parameter's type, owned when the parameter is
-`var`. A `mut` parameter's cell is the caller's. -/
-structure ParamCells (params : List Param) (store : Array Value) (env : Env) : Prop where
+that holds a whole value of the parameter's type, owned when the
+parameter is `var`. A `mut` parameter's cell is the caller's. -/
+structure ParamCells (prog : Program) (params : List Param) (store : Array Value) (env : Env) : Prop where
   length : env.length = params.length
   cells : ∀ prm b, (prm, b) ∈ params.zip env → b.1 = prm.name ∧ ∃ loc w,
-    b.2 = ⟨⟨loc, []⟩, prm.conv == .owned, prm.ty, false⟩ ∧ store[loc]? = some w ∧ ScalarValue prm.ty w
+    b.2 = ⟨⟨loc, []⟩, prm.conv == .owned, prm.ty, false⟩ ∧ store[loc]? = some w ∧ WholeValue prog prm.ty w
   apart : env.Pairwise (fun a b => a.2.ref.loc ≠ b.2.ref.loc)
 
 /-- No parameters are bound to no variables. -/
-theorem ParamCells.nil (store : Array Value) : ParamCells [] store [] := ⟨rfl, by simp, .nil⟩
+theorem ParamCells.nil (prog : Program) (store : Array Value) : ParamCells prog [] store [] := ⟨rfl, by simp, .nil⟩
 
 /-- Every function of `prog` is safe to call at each fuel below `fuel`:
 run from variables that bind its parameters to cells of their own, its
 body gives back a value of its result type, changes no cell but those of
-its parameters and the ones it allocates, and leaves a scalar of its type
+its parameters and the ones it allocates, and leaves a whole value of its type
 in the cell of each parameter it does not own, `read` or `mut`, or runs
 out of fuel or stack, or stops at an index out of bounds. -/
 def SafeCalls (prog : Program) (fuel : Nat) : Prop :=
-  ∀ fd ∈ prog.funs, ∀ n < fuel, ∀ (m : Machine) (env : Env), ParamCells fd.params m.store env →
+  ∀ fd ∈ prog.funs, ∀ n < fuel, ∀ (m : Machine) (env : Env), ParamCells prog fd.params m.store env →
     Executes (runBody prog n fd.origin.isSome env fd.body) m
-      (fun r store => Returns fd.result r ∧ Confined env env m.store store ∧ Borrowed env store)
+      (fun r store => Returns fd.result r ∧ Confined env env m.store store ∧ Borrowed prog env store)
 
 /-- Safety below some fuel gives safety below any smaller fuel. -/
 theorem SafeCalls.mono {prog : Program} {fuel k : Nat} (calls : SafeCalls prog fuel)
