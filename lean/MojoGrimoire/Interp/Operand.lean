@@ -51,7 +51,7 @@ inductive Operand where
   | loc (r : Ref)
   | val (v : Value)
   | getter (fd : FunDecl) (args : List Pending) (pre early post : List Place)
-  | literal (os : List Operand)
+  | literal (os : List Operand) (drops : List Place)
   | moved (r : Ref)
 
 /-- An argument before the operands passed by value are read: `load o` is
@@ -76,7 +76,7 @@ def Operand.ofResult : Result → Operand
 /-- Whether a literal operand reads a getter among its elements. -/
 def Operand.hasGetter : Operand → Bool
   | .getter .. => true
-  | .literal os => os.any hasGetter
+  | .literal os _ => os.any hasGetter
   | _ => false
 
 /-- When the operand `o` is read among its operation's: a subscript read
@@ -86,7 +86,7 @@ The getters of a literal are called in operand order with the operation's
 own, and its value is built then. -/
 def Operand.rank : Operand → Nat
   | .getter .. => 1
-  | o@(.literal _) => if o.hasGetter then 1 else 2
+  | o@(.literal _ _) => if o.hasGetter then 1 else 2
   | .moved .. => 3
   | _ => 2
 

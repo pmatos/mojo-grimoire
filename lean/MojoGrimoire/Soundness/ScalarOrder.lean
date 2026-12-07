@@ -42,12 +42,17 @@ late, is evaluated at once, the calls in it with their effects, and gives
 what it evaluates to. -/
 theorem operandNow {prog : Program} {env : Env} {e : Expr} (n : Nat) (notPlace : ∀ p, e ≠ .place p)
     (notList : ∀ t es, e ≠ .list t es) (notTransfer : ∀ p, e ≠ .transfer p)
+    (notDropsList : ∀ t es pre early post, e ≠ .withDrops (.list t es) pre early post)
     (late : Interp.lateCall prog e = none) :
     evalOperand prog (n + 1) env e = nested 1 (do pure (Operand.ofResult (← evalResult prog n env e))) := by
   cases e
   case place p => exact absurd rfl (notPlace p)
   case list t es => exact absurd rfl (notList t es)
   case transfer p => exact absurd rfl (notTransfer p)
+  case withDrops inner pre early post =>
+    cases inner with
+    | list t es => exact absurd rfl (notDropsList t es pre early post)
+    | _ => simp only [evalOperand, late]
   all_goals simp only [evalOperand, late]
 
 /-- The order of an arithmetic or comparison operator: its left operand

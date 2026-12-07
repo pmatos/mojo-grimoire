@@ -115,10 +115,10 @@ corrected against the compiler's recorded results (#25):
   live until it is built, so a call among the later operands does not
   destroy one first: `print([x], bump(x))` prints `[2] 2` and
   `print([g.n], bump_g(g))` prints `bump 2` then `[2] 2` (#315). The
-  element places die with the statement, not right after the literal is
-  built: with a printing destructor the model prints `bump 2`, `[2] 2`,
-  `del 2` where the compiler prints `bump 2`, `del 2`, `[2] 2`
-  ([#657](https://github.com/pmatos/mojo-grimoire/issues/657)). A
+  element places die once the literal is built, before `print` writes,
+  as the compiler does: with a printing destructor it prints `bump 2`,
+  `del 2`, `[2] 2`. A later read, getter or transfer keeps a place alive
+  instead. A
   literal's element subscripts read late are called with the operation's
   getters, in operand order: `print([g[0]], h[0])` calls `g[0]`'s getter
   first. A transfer `b^` is

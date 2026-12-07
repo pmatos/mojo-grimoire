@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "ASAP elaboration: readable blocks" =>
 
-:::moduleDocs (fingerprint := "7576429540769084921")
+:::moduleDocs (fingerprint := "998357131198016886")
 :::
 
 Destruction as soon as possible: making each destruction explicit.
@@ -93,14 +93,15 @@ operation returns may point into it.
 `MojoGrimoire.Elab.Operations` makes explicit the operations inside
 expressions; this module makes explicit statements, blocks and bodies.
 
-:::readable MojoGrimoire.Elab.elabPrintOps MojoGrimoire.Elab.elabPrintArgs (fingerprint := "9512344177557687591")
+:::readable MojoGrimoire.Elab.elabPrintOps MojoGrimoire.Elab.elabPrintArgs (fingerprint := "9395866316684183240")
 *Definition: the operands of print.* `print` reads its operands once every
 operand is evaluated, and a place operand lives until it is done: each
 operand is made explicit with the slots live after `print`, those of its
 place operands and those that the later operands use live after it. The
 places a literal operand reads are read when `print` reads it, so every
 other operand keeps the places of the literals before and after it alive
-until then. A
+until then, and the places the literal itself reads and no later read
+uses die once it is built, before `print` writes. A
 subscript that Mojo reads late calls its getter when `print` reads it, so
 it is made explicit with only the slots live once `print` has read its
 operands, and those of the subscripts read after it: what its getter last

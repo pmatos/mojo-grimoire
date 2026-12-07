@@ -172,6 +172,43 @@ def placeUses (ctx : Ctx) : List Expr → List Place
       | _ => []
     union (union own (directOf ctx e false).1) (placeUses ctx es)
 
+/-- Whether the literal operand `e` reads a getter among its elements. -/
+def literalGetter (ctx : Ctx) : Expr → Bool
+  | .list _ es => es.any (isGetter ctx.prog)
+  | _ => false
+
+/-- Whether the operand `e` is a literal whose load-time drops are its
+own, a literal `[e]` of one `Int`, which is the value of `e`, excepted. -/
+def wrapLiteral : Expr → Bool
+  | .list .int [_] => false
+  | .list .. => true
+  | _ => false
+
+/-- When the operand `e` is read among its operation's: a subscript read
+late, and a literal that reads one, `1`, before any other, `2`, and a
+place that a transfer moves, `3`, after every literal and place is read. -/
+def loadRank (ctx : Ctx) : Expr → Nat
+  | e@(.list _ _) => if literalGetter ctx e then 1 else 2
+  | e => if isGetter ctx.prog e then 1 else if e matches .transfer _ then 3 else 2
+
+/-- The places the operand `e` reads when its operation reads its operands:
+a place, the elements of a literal, the place that a transfer moves, the
+arguments of a subscript read late, and what a call that returns a
+reference points into. -/
+def loadUses (ctx : Ctx) : Expr → List Place
+  | e@(.list _ _) => literalReads ctx e
+  | .place p => loadPlaces ctx (.place p)
+  | .transfer p => loadPlaces ctx (.place p)
+  | e => if isGetter ctx.prog e then placeUses ctx [e]
+    else locSlots ctx.prog ctx.sl ctx.env e
+
+/-- The places the operands `rest` read at load after `e`: those read in
+the same pass, later in the operand order, and those read in a later pass
+(`loadRank`). -/
+def laterLoadUses (ctx : Ctx) (e : Expr) (rest : List Expr) : List Place :=
+  let r := loadRank ctx e
+  (rest.filter fun x => loadRank ctx x >= r).flatMap fun x => loadUses ctx x
+
 /-- The values that an operation destroys, given the direct uses of its
 operands, `direct`, and the slots live once it is done, `after`: those read
 by value die once the operands are read, in the order they are read, and

@@ -89,6 +89,20 @@ theorem printLiterals (prog : Program) (args : List Expr) (ks : List Nat)
       simp [recheckLiterals, scalarLiteralLocs (scalar a (.head _)),
         ih ks (fun b mem => scalar b (.tail _ mem))]
 
+/-- A scalar print argument has no wrapped literal, so the drops of the
+wrapped literals are absent from the scalar fragment's print. -/
+theorem printDrops (prog : Program) (args : List Expr)
+    (scalar : ∀ e ∈ args, scalarExpr e = true) :
+    args.forM (checkPrintLiteralDrops prog) = pure () := by
+  induction args with
+  | nil => rfl
+  | cons a t ih =>
+    have ha : checkPrintLiteralDrops prog a = pure () := by
+      cases a <;> simp_all [scalarExpr, checkPrintLiteralDrops]
+    change checkPrintLiteralDrops prog a >>= (fun _ => t.forM (checkPrintLiteralDrops prog)) = pure ()
+    rw [ha, pure_bind]
+    exact ih (fun b mem => scalar b (.tail _ mem))
+
 end ScalarStmtCheck
 open ScalarStmtCheck
 
@@ -124,6 +138,7 @@ theorem checkedScalarPrint {prog : Program} {sig : FunDecl} {s : Check.State} {a
   have noCleanup := ScalarCheck.scalarGettersCleanup prog
     ((scalarArgs_eq_all args).trans (List.all_eq_true.mpr scalar))
   simp only [finishGetterLoads, noCleanup, Bool.false_eq_true, ite_false, pure_bind]
+  rw [printDrops prog args scalar]
   exact CheckReads.pure s (fun e mem => typed ⟨e, mem⟩ (List.mem_attach ..))
 
 end MojoGrimoire.Soundness

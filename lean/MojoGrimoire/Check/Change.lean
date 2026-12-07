@@ -147,6 +147,7 @@ what each element reads late (`nestedLocs`) is read then. An operand that
 is no literal reads none so. -/
 def literalLocs (prog : Program) : Expr → CheckM (List Place)
   | .list _ es => do pure (← es.mapM (nestedLocs prog)).flatten
+  | .withDrops (.list _ es) _ _ _ => do pure (← es.mapM (nestedLocs prog)).flatten
   | _ => pure []
 
 /-- Rechecks the operands among `es`, read from their `lateLocs`, with

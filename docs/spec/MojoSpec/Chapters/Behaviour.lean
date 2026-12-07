@@ -173,24 +173,6 @@ an `ImplicitlyCopyable` type as an expression statement is read in place
 by the compiler, and copied and destroyed by the specification, which
 prints one more `del` ([#400](https://github.com/pmatos/mojo-grimoire/issues/400)).
 
-# The element places of a literal operand
-
-```
-def main():
-    var g = G(1)              # G is @fieldwise_init with var n: Int;
-                              # it declares __getitem__, __setitem__ and __deinit__
-    print([g.n], bump_g(g))   # bump_g takes mut G
-    print("after")
-```
-
-The compiler destroys `g` right after the literal is built, before
-`print` writes: `bump 2`, `del 2`, `[2] 2`, `after`. The specification
-reads the same values but destroys `g` after the statement's output:
-`bump 2`, `[2] 2`, `del 2`, `after`
-([#657](https://github.com/pmatos/mojo-grimoire/issues/657)). Before #644
-the specification destroyed `g` while the literal still read it, and
-printed `[1] 2`.
-
 # Arithmetic on literals
 
 ```

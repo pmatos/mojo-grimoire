@@ -103,9 +103,10 @@ def elabPrintOps (ctx : Ctx) (args : List Expr) (atLoad : List Place) : List Exp
     let live := union (union atLoad (placeUses ctx ((if late then rest else args).filter (isGetter ctx.prog))))
       others
     let held := union (union (placeUses ctx (before.filter (isGetter ctx.prog))) earlier) later
-    (if late then (elabLate ctx e live (union held (usesList ctx.sl rest))).out
-      else (elabExpr ctx false e (union live (usesList ctx.sl rest))).out) ::
-      elabPrintOps ctx args atLoad rest
+    let r := if late then (elabLate ctx e live (union held (usesList ctx.sl rest))).out
+      else (elabExpr ctx false e (if wrapLiteral e then
+        union atLoad (laterLoadUses ctx e rest) else union live (usesList ctx.sl rest))).out
+    r :: elabPrintOps ctx args atLoad rest
 
 /-- Elaborates the operands `args` of `print`, given the slots live after
 it (`elabPrintOps`). -/

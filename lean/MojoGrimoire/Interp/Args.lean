@@ -236,7 +236,7 @@ def logicWith (prog : Program) (operand : Expr → EvalM Operand)
         | .getter fd as p e q => do match ← getter fd as p e q with
           | .ref r => readRef r
           | .value v => do destroy v; pure v
-        | .literal _ | .moved _ => do let v ← force o; destroy v; pure v
+        | .literal _ _ | .moved _ => do let v ← force o; destroy v; pure v
       pure (Operand.val (← (← call fd [.value v]).read))
     | none => operand a
   let (v, r, temp) ← match o with
@@ -246,7 +246,7 @@ def logicWith (prog : Program) (operand : Expr → EvalM Operand)
       | .value v@(.struct ..) | .value v@(.list _) => pure (v, some (← alloc v), true)
       | .value v => pure (v, none, false)
     | .loc r => do pure (← readRef r, some r, false)
-    | .literal _ | .moved _ => do
+    | .literal _ _ | .moved _ => do
       let v ← force o
       match v with
       | .struct .. | .list _ => pure (v, some (← alloc v), true)

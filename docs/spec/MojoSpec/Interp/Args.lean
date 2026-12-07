@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Arguments and helpers: readable blocks" =>
 
-:::moduleDocs (fingerprint := "7007707638914843214")
+:::moduleDocs (fingerprint := "646539328600389502")
 :::
 
 The argument and operand helpers of the evaluator that need no
@@ -27,7 +27,7 @@ its value, and `and` and `or`.
 the value its reference points to.
 :::
 
-:::readable MojoGrimoire.Interp.Made MojoGrimoire.Interp.madeBy MojoGrimoire.Interp.dropMade (fingerprint := "7771957367802524635")
+:::readable MojoGrimoire.Interp.Made MojoGrimoire.Interp.madeBy MojoGrimoire.Interp.dropMade (fingerprint := "8896453365246746401")
 *Definition: what a call makes.* Once a call returns, and its caller has
 destroyed the values that die before them, the values it made die
 the last made first, as Mojo does. They are its temporary
@@ -109,7 +109,7 @@ them, with the call's fuel: the end alone counts from 0, and the step is
 1 unless a third argument gives it.
 :::
 
-:::readable MojoGrimoire.Interp.logicWith (fingerprint := "15149448025027219958")
+:::readable MojoGrimoire.Interp.logicWith (fingerprint := "6602329086049443588")
 *Definition: `and` and `or`.* `a and b`, or `a or b`, tests `a` and runs
 `b` only when `a` does not decide; it gives the operand that decides,
 which a struct's `__bool__` tests and `truthOf` tests otherwise,

@@ -142,13 +142,16 @@ def evalOperand (prog : Program) (fuel : Nat) (env : Env) (e : Expr) : EvalM Ope
   | n + 1 => nested 1 <| match e with
     | .place p => do pure (.loc (← placeRef prog n env p))
     | .list .int [e] => evalOperand prog n env e
-    | .list _ es => do pure (.literal (← es.mapM (evalOperand prog n env)))
     | .transfer p => do pure (.moved (← placeRef prog n env p))
     | e => match lateCall prog e with
       | some (f, args, pre, early, post) => do
         let some fd := findCallee prog f | stuck s!"unknown function {f}"
         pure (.getter fd (← evalArgs prog n env fd.params args) pre early post)
-      | none => do pure (.ofResult (← evalResult prog n env e))
+      | none => match e with
+        | .list _ es => do pure (.literal (← es.mapM (evalOperand prog n env)) [])
+        | .withDrops (.list _ es) pre early post => do
+          pure (.literal (← es.mapM (evalOperand prog n env)) (pre ++ early ++ post))
+        | e => do pure (.ofResult (← evalResult prog n env e))
 
 /-- The value of the operand `o`, once the operation's operands are read. -/
 def loadOperand (prog : Program) (fuel : Nat) (env : Env) (o : Operand) : EvalM Value :=
@@ -157,7 +160,10 @@ def loadOperand (prog : Program) (fuel : Nat) (env : Env) (o : Operand) : EvalM 
   | n + 1 => nested 1 <| match o with
     | .loc r => readRef r
     | .val v => pure v
-    | .literal os => do pure (.list (← os.mapM (loadOperand prog n env)))
+    | .literal os drops => do
+      let v := .list (← os.mapM (loadOperand prog n env))
+      dropAll prog n env drops
+      pure v
     | .moved r => take r
     | .getter fd args pre early post => do
       (← loadGetter prog n env fd args pre early post).read
