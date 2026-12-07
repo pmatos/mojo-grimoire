@@ -41,5 +41,5 @@ A run confined to some variables, which leaves a whole value of its type in the 
 :::
 
 :::readable MojoGrimoire.Soundness.SafeCalls MojoGrimoire.Soundness.SafeCalls.mono (fingerprint := "9945443222147979666")
-Every function of a program is safe to call below some fuel when, at each smaller fuel, from any store and any variables that bind its parameters in that store, its body gives back a value of its result type, only grows the store, changes no cell of the store it starts from but those of the variables, and leaves a whole value of its type in the cell of each parameter it does not own, or runs out of fuel or stack. Safety below some fuel gives safety below any smaller fuel.
+Every function of a program is safe to call below some fuel when, at each smaller fuel, from any store and any variables that bind its parameters in that store, its body gives back a value of its result type, only grows the store, changes no cell of the store it starts from but those of the variables, and leaves a whole value of its type in the cell of each parameter it does not own, or runs out of fuel or stack, or stops at an index out of bounds. Safety below some fuel gives safety below any smaller fuel.
 :::

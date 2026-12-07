@@ -107,8 +107,8 @@ theorem cleanupRoot {prog : Program} {fuel : Nat} {m : Machine} {env : Env}
     exact (destroyLocal scalar prog fuel state).executes.weaken fun _ _ h =>
       h.2 ▸ stored ▸ ⟨cleared, Confined.set .uninit named⟩
 
-/-- Visiting the chosen scalar locals in order can exhaust the budget
-or finish cleanup. The input list may be the environment in reverse order. -/
+/-- Visiting the chosen scalar locals in order can stop early, for lack
+of fuel or stack or at an index out of bounds, or finish cleanup. The input list may be the environment in reverse order. -/
 theorem cleanupEach (prog : Program) (fuel : Nat) (env : Env) (entries : Env)
     (included : ∀ b ∈ entries, b ∈ env) (owners : Owners env) (m : Machine)
     (bindings : CleanupBindings prog m.store env) :

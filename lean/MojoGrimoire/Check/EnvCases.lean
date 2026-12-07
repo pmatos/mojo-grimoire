@@ -3,8 +3,8 @@ import MojoGrimoire.Check.Env
 /-!
 What the checker's tables of a program say, one case at a time: whether a
 parameter takes its argument by value, the signature a call finds, which
-callees read a getter late, the type of a field, and which structs have a
-destructor. Proofs reach these functions through the lemmas here, and only
+callees read a getter late, which structs and fields a name finds, and
+which structs have a destructor. Proofs reach these functions through the lemmas here, and only
 these lemmas unfold them (ADR-2026-12-04-1042).
 -/
 
@@ -81,5 +81,18 @@ theorem fieldOf_ok {prog : Program} {t u : Ty} {f : Name} (h : fieldOf prog t f 
         cases h
         exact ⟨s, sd, rfl, found, declared⟩
   | _ => simp [fieldOf] at h
+
+/-- A struct that a name finds is one of the program's structs, and has
+that name. -/
+theorem findStruct_some {prog : Program} {s : Name} {sd : StructDecl} (found : findStruct prog s = some sd) :
+    sd ∈ prog.structs ∧ sd.name = s := by
+  unfold findStruct at found
+  exact ⟨List.mem_of_find?_eq_some found, by simpa using List.find?_some found⟩
+
+/-- The type of a field is the type of the first declared field of its name. -/
+theorem fieldTy_some {sd : StructDecl} {f : Name} {u : Ty} :
+    fieldTy sd f = some u ↔ (sd.fields.find? (·.1 == f)).map (·.2) = some u := by
+  unfold fieldTy
+  exact Iff.rfl
 
 end MojoGrimoire.Check

@@ -21,5 +21,5 @@ Cleanup skips a blank cell. For a complete value of a local it clears the cell b
 :::
 
 :::readable MojoGrimoire.Soundness.cleanupEach MojoGrimoire.Soundness.destroyOwnedBindings MojoGrimoire.Soundness.destroyOwnedScalar (fingerprint := "17937111806251640800")
-Cleanup proceeds through the owned variables in reverse environment order. Starting from bindings that satisfy the conditions above, as a scalar frame's do, destruction either finishes or exhausts a budget at any fuel and stack depth, changes only the cells of the locals, and keeps those bindings so.
+Cleanup visits entries in the order supplied. At scope exit, it visits the owned variables in reverse environment order. At any fuel and stack depth, destruction from bindings satisfying the conditions above either stops early due to fuel exhaustion, stack exhaustion or an out-of-bounds index, or finishes. On success it changes only the cells of the locals and preserves those conditions.
 :::

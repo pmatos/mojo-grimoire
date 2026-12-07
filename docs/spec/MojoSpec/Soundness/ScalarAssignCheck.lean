@@ -25,5 +25,5 @@ A valid assignment of an expression of the fragment that avoids the function's l
 :::
 
 :::readable MojoGrimoire.Soundness.checkedScalarAssign (fingerprint := "15870658388162732159")
-Such a valid assignment, in either phase of validation, whether or not it is reachable, identifies the destination as its effect and preserves the phase, the mode of validation and reachability. Where ownership is validated, in a frame that agrees with the store, it writes a value of the declared type or exhausts a budget.
+Such a valid assignment, in either phase of validation, whether or not it is reachable, identifies the destination as its effect and preserves the phase, the mode of validation and reachability. Where ownership is validated, in a frame that agrees with the store, it writes a value of the declared type, or stops early, for lack of fuel or stack or at an index out of bounds.
 :::

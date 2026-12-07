@@ -60,7 +60,7 @@ parameter's type, owned when the parameter is `var`. A safe body:
   (`Confined`);
 - leaves a whole value of its type, a scalar or a struct, in the cell of
   each parameter it does not own, `read` or `mut` (`Borrowed`);
-- or runs out of fuel or stack.
+- or runs out of fuel or stack, or stops at an index out of bounds.
 
 `opBodyRuns` proves a body safe at a fuel from `SafeCalls` at that
 fuel, and `opSafeCalls` closes the loop by induction on fuel. A run

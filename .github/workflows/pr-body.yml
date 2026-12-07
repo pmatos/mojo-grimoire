@@ -1,0 +1,33 @@
+# A PR that changes what a pinned statement allows shows the human, in its
+# body, what the change covers: the form of
+# .github/PULL_REQUEST_TEMPLATE/pinned-statements.md
+# (docs/decisions/lean-model-trust.md#widening-a-fragment). Runs the manual
+# hook pinned-pr-body, which passes every other PR. A new run follows each
+# edit of the body.
+name: PR body
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  pr-body:
+    name: PR body
+    runs-on: ubuntu-26.04
+    steps:
+      # Two commits deep: HEAD^1 is the base of the merge.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - name: Check the body of a PR that changes a pinned statement
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          printf '%s\n' "$PR_BODY" > "$RUNNER_TEMP/pr-body"
+          PR_BODY_FILE="$RUNNER_TEMP/pr-body" PR_BASE=HEAD^1 \
+            uvx pre-commit@4.6.2 run pinned-pr-body --hook-stage manual --verbose
