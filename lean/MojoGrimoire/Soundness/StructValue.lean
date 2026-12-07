@@ -1,5 +1,6 @@
 import MojoGrimoire.Soundness.Execution
 import MojoGrimoire.Soundness.ScalarOperators
+import MojoGrimoire.Check.EnvCases
 
 /-!
 The whole values of the struct fragment: an `Int`, a `Bool`, or a struct
@@ -19,10 +20,7 @@ def NoDeinit (prog : Program) : Prop := ∀ sd ∈ prog.structs, sd.deinit = non
 theorem noDeinit_of {prog : Program} {P : StructDecl → Prop}
     (h : ∀ sd ∈ prog.structs, declaresDestructor sd = false ∧ P sd) : NoDeinit prog := by
   intro sd mem
-  have := (h sd mem).1
-  simp only [declaresDestructor, Bool.or_eq_false_iff, Option.isSome_eq_false_iff,
-    Option.isNone_iff_eq_none] at this
-  exact this.1
+  exact Check.deinit_of_declaresDestructor (h sd mem).1
 
 mutual
 /-- A whole value of the type `t`: a scalar of a scalar type, or a struct

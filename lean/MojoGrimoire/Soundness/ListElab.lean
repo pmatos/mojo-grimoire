@@ -21,7 +21,7 @@ open MojoGrimoire.Core MojoGrimoire.Elab
 
 /-- Naming temporary origins preserves a literal of scalar elements whose
 calls run no code of a struct. -/
-theorem tempExpr_listLiteral (prog : Program) (fragment : StructFunctions prog) (env : TyEnv) (acc : Temps)
+theorem tempExpr_listLiteral (prog : Program) (fragment : OpFunctions prog) (env : TyEnv) (acc : Temps)
     (t : Ty) (es : List Expr) (free : ∀ e ∈ es, callsFree prog e = true)
     (h : ∀ e ∈ es, scalarExpr e = true) :
     tempExpr prog env acc (.list t es) = (.list t es, acc) := by
@@ -45,54 +45,54 @@ theorem elabExpr_listLiteral (ctx : Ctx) (owned : ctx.owned = [])
 mutual
 /-- The temporary pass preserves a statement of the fragment and
 introduces no declarations. -/
-theorem tempStmt_struct {L : List Name} {P : List (Name × Ty)} (prog : Program) (fragment : StructFunctions prog)
-    (env : TyEnv) (k : Nat) (s : Stmt) (h : structStmt prog L P s = true) :
+theorem tempStmt_struct {L : List Name} {P : List (Name × Ty)} (prog : Program) (fragment : OpFunctions prog)
+    (env : TyEnv) (k : Nat) (s : Stmt) (h : opStmt prog L P s = true) :
     tempStmt prog env k s = ([s], k) := by
   have noOrigins := fragment.noOrigins
   match s with
   | .pass | .decl _ _ none => rfl
   | .decl x t (some e) =>
-    rcases (structStmt_decl h).2 with ⟨-, u, es, -, eq, -, elems, frees, -⟩ | ⟨-, -, expr⟩
+    rcases (opStmt_decl h).2 with ⟨-, u, es, -, eq, -, elems, frees, -⟩ | ⟨-, -, expr⟩
     · cases eq
       simp [tempStmt, tempExpr_listLiteral prog fragment env (k, []) _ es frees elems, withTemps, tempDecls]
-    · simp [tempStmt, tempExpr_field noOrigins env (k, []) e (fieldArg_of_expr (expr e rfl).1),
+    · simp [tempStmt, tempExpr_field noOrigins env (k, []) e (opArg_of_expr (expr e rfl).1),
         withTemps, tempDecls]
   | .assign (.var x) e =>
-    simp only [structStmt, Bool.and_eq_true] at h
-    simp [tempStmt, tempPlace, tempExpr_field noOrigins env (k, []) e (fieldArg_of_expr h.1.2),
+    simp only [opStmt, Bool.and_eq_true] at h
+    simp [tempStmt, tempPlace, tempExpr_field noOrigins env (k, []) e (opArg_of_expr h.1.2),
       withTemps, tempDecls]
   | .print args =>
-    simp only [structStmt, List.all_eq_true, Bool.and_eq_true] at h
-    have ha : fieldArgs prog P args = true := by
-      rw [fieldArgs_eq_all, List.all_eq_true]
-      exact fun e mem => fieldArg_of_expr (h e mem).1
+    simp only [opStmt, List.all_eq_true, Bool.and_eq_true] at h
+    have ha : opArgs prog P args = true := by
+      rw [opArgs_eq_all, List.all_eq_true]
+      exact fun e mem => opArg_of_expr (h e mem).1
     simp [tempStmt, tempArgs_field noOrigins env (k, []) args ha, withTemps, tempDecls]
   | .ifElse c yes no =>
-    simp only [structStmt, Bool.and_eq_true] at h
+    simp only [opStmt, Bool.and_eq_true] at h
     obtain ⟨⟨⟨hc, -⟩, hy⟩, hn⟩ := h
-    simp [tempStmt, tempExpr_field noOrigins env (k, []) c (fieldArg_of_expr hc),
+    simp [tempStmt, tempExpr_field noOrigins env (k, []) c (opArg_of_expr hc),
       tempBlock_struct prog fragment env k yes hy, tempBlock_struct prog fragment env k no hn, tempDecls]
   | .whileLoop c body =>
-    simp only [structStmt, Bool.and_eq_true] at h
+    simp only [opStmt, Bool.and_eq_true] at h
     obtain ⟨⟨hc, -⟩, hb⟩ := h
-    simp [tempStmt, tempExpr_field noOrigins env (k, []) c (fieldArg_of_expr hc),
+    simp [tempStmt, tempExpr_field noOrigins env (k, []) c (opArg_of_expr hc),
       tempBlock_struct prog fragment env k body hb, tempDecls]
   | .expr e =>
-    obtain ⟨f, args, rfl, ha, -⟩ := structStmt_expr h
+    obtain ⟨f, args, rfl, ha, -⟩ := opStmt_expr h
     have ht : tempExpr prog env (k, []) (.call f args) = (.call f args, (k, [])) :=
-      tempExpr_field noOrigins env (k, []) (.call f args) (fieldArg_of_expr ha)
+      tempExpr_field noOrigins env (k, []) (.call f args) (opArg_of_expr ha)
     simp [tempStmt, ht, withTemps, tempDecls]
   | .ret none => rfl
   | .ret (some e) =>
-    simp only [structStmt, Bool.and_eq_true] at h
-    simp [tempStmt, tempExpr_field noOrigins env (k, []) e (fieldArg_of_expr h.1), withTemps, tempDecls]
+    simp only [opStmt, Bool.and_eq_true] at h
+    simp [tempStmt, tempExpr_field noOrigins env (k, []) e (opArg_of_expr h.1), withTemps, tempDecls]
   | .assign (.field ..) _ | .assign (.index ..) _ | .assign (.transferred _) _
-  | .refDecl .. | .discard _ | .drop _ | .dropIfPresent _ => simp [structStmt] at h
+  | .refDecl .. | .discard _ | .drop _ | .dropIfPresent _ => simp [opStmt] at h
 termination_by structural s
 
 /-- Every block of the fragment passes through temporary naming unchanged. -/
-theorem tempBlock_struct {L : List Name} {P : List (Name × Ty)} (prog : Program) (fragment : StructFunctions prog)
-    (env : TyEnv) (k : Nat) (body : List Stmt) (h : structBlock prog L P body = true) :
+theorem tempBlock_struct {L : List Name} {P : List (Name × Ty)} (prog : Program) (fragment : OpFunctions prog)
+    (env : TyEnv) (k : Nat) (body : List Stmt) (h : opBlock prog L P body = true) :
     tempBlock prog env k body = (body, k) := by
   match body with
   | [] => rfl
@@ -105,50 +105,50 @@ end
 mutual
 /-- In a program of the fragment, elaboration preserves a statement of
 the fragment in a context with no owned slots. -/
-theorem elabStmt_struct {L : List Name} {P : List (Name × Ty)} (ctx : Ctx) (fragment : StructFunctions ctx.prog)
+theorem elabStmt_struct {L : List Name} {P : List (Name × Ty)} (ctx : Ctx) (fragment : OpFunctions ctx.prog)
     (owned : ctx.owned = []) (s : Stmt) (after : List Place)
-    (h : structStmt ctx.prog L P s = true) : elabStmt ctx s after = [s] := by
+    (h : opStmt ctx.prog L P s = true) : elabStmt ctx s after = [s] := by
   match s with
   | .pass | .decl _ _ none => simp [elabStmt, owned, drops]
   | .decl x t (some e) =>
-    rcases (structStmt_decl h).2 with ⟨-, u, es, -, eq, -, elems, frees, -⟩ | ⟨-, -, expr⟩
+    rcases (opStmt_decl h).2 with ⟨-, u, es, -, eq, -, elems, frees, -⟩ | ⟨-, -, expr⟩
     · cases eq
       simp [elabStmt, elabExpr_listLiteral ctx owned true u es _ frees elems, owned, drops]
-    · simp [elabStmt, elabExpr_field ctx owned true e _ (fieldArg_of_expr (expr e rfl).1), owned, drops]
+    · simp [elabStmt, elabExpr_field ctx owned true e _ (opArg_of_expr (expr e rfl).1), owned, drops]
   | .assign (.var x) e =>
-    simp only [structStmt, Bool.and_eq_true] at h
+    simp only [opStmt, Bool.and_eq_true] at h
     exact assign_field ctx fragment owned x e after h.1.2
   | .print args =>
-    simp only [structStmt, List.all_eq_true, Bool.and_eq_true] at h
+    simp only [opStmt, List.all_eq_true, Bool.and_eq_true] at h
     simp [elabStmt, elabPrintArgs, printOps_field ctx owned args _ args fun e mem => (h e mem).1,
       owned, drops]
   | .ifElse c yes no =>
-    simp only [structStmt, Bool.and_eq_true] at h
+    simp only [opStmt, Bool.and_eq_true] at h
     obtain ⟨⟨⟨hc, -⟩, hy⟩, hn⟩ := h
-    simp [elabStmt, owned, drops, elabExpr_field ctx owned true c _ (fieldArg_of_expr hc),
+    simp [elabStmt, owned, drops, elabExpr_field ctx owned true c _ (opArg_of_expr hc),
       elabBlock_struct ctx fragment owned yes after hy, elabBlock_struct ctx fragment owned no after hn]
   | .whileLoop c body =>
-    simp only [structStmt, Bool.and_eq_true] at h
+    simp only [opStmt, Bool.and_eq_true] at h
     obtain ⟨⟨hc, -⟩, hb⟩ := h
-    simp [elabStmt, owned, drops, elabExpr_field ctx owned false c _ (fieldArg_of_expr hc),
+    simp [elabStmt, owned, drops, elabExpr_field ctx owned false c _ (opArg_of_expr hc),
       elabBlock_struct ctx fragment owned body _ hb]
   | .expr e =>
-    obtain ⟨f, args, rfl, ha, -⟩ := structStmt_expr h
-    simp [elabStmt, owned, drops, elabExpr_field ctx owned true (.call f args) _ (fieldArg_of_expr ha)]
+    obtain ⟨f, args, rfl, ha, -⟩ := opStmt_expr h
+    simp [elabStmt, owned, drops, elabExpr_field ctx owned true (.call f args) _ (opArg_of_expr ha)]
   | .ret none => simp [elabStmt]
   | .ret (some e) =>
-    simp only [structStmt, Bool.and_eq_true] at h
+    simp only [opStmt, Bool.and_eq_true] at h
     simp [elabStmt, elabReturn_field ctx owned e h.1]
   | .assign (.field ..) _ | .assign (.index ..) _ | .assign (.transferred _) _
-  | .refDecl .. | .discard _ | .drop _ | .dropIfPresent _ => simp [structStmt] at h
+  | .refDecl .. | .discard _ | .drop _ | .dropIfPresent _ => simp [opStmt] at h
 termination_by structural s
 
 /-- In a program of the fragment, elaboration keeps the syntax of every
 statement of a block of the fragment with no owned slots, even as the
 declarations change the environment of the suffix. -/
-theorem elabBlock_struct {L : List Name} {P : List (Name × Ty)} (ctx : Ctx) (fragment : StructFunctions ctx.prog)
+theorem elabBlock_struct {L : List Name} {P : List (Name × Ty)} (ctx : Ctx) (fragment : OpFunctions ctx.prog)
     (owned : ctx.owned = []) (body : List Stmt) (after : List Place)
-    (h : structBlock ctx.prog L P body = true) : (elabBlockLive ctx body after).2 = body := by
+    (h : opBlock ctx.prog L P body = true) : (elabBlockLive ctx body after).2 = body := by
   match body with
   | [] => rfl
   | s :: rest =>
@@ -176,9 +176,9 @@ parameters and a body of the fragment, with no destructor-owned slots,
 elaborates to itself, whatever its name, result and origin. Locals parsed
 from source satisfy the slot condition; names beginning with a percent
 sign are reserved for the elaborator's hidden temporaries. -/
-theorem elabFun_struct {L : List Name} {P : List (Name × Ty)} (prog : Program) (fragment : StructFunctions prog)
+theorem elabFun_struct {L : List Name} {P : List (Name × Ty)} (prog : Program) (fragment : OpFunctions prog)
     (fd : FunDecl) (params : ∀ prm ∈ fd.params, scalarParam prm = true ∨ structParam prog prm = true)
-    (h : structBlock prog L P fd.body = true) (slots : declaredBlock fd.body = []) :
+    (h : opBlock prog L P fd.body = true) (slots : declaredBlock fd.body = []) :
     elabFun prog fd = fd := by
   have owned := ownedParams_struct params
   obtain ⟨name, ps, result, body, origin⟩ := fd
@@ -191,14 +191,14 @@ theorem elabFun_struct {L : List Name} {P : List (Name × Ty)} (prog : Program) 
 the result of elaboration: its functions elaborate to themselves, and the
 fragment leaves its structs as they are. The program's declaration order
 is preserved for every representation of that order. -/
-theorem elabProgram_struct (prog : Program) (h : StructFunctions prog)
+theorem elabProgram_struct (prog : Program) (h : OpFunctions prog)
     (slots : ∀ fd ∈ prog.funs, declaredBlock fd.body = []) : elabProgram prog = prog := by
   obtain ⟨structs, funs⟩ := id h
   have same : prog.funs.map (elabFun prog) = prog.funs := by
     conv => rhs; rw [← List.map_id prog.funs]
     apply List.map_congr_left
     intro fd mem
-    obtain ⟨params, -, -, -, body⟩ := structFun_parts (funs fd mem)
+    obtain ⟨params, -, -, -, body⟩ := opFun_parts (funs fd mem)
     exact elabFun_struct prog h fd params body (slots fd mem)
   have sameStructs : prog.structs.map (elabStruct prog) = prog.structs := by
     conv => rhs; rw [← List.map_id prog.structs]

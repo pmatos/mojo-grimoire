@@ -1,6 +1,7 @@
 import MojoGrimoire.Soundness.StructReadCheck
 import MojoGrimoire.Soundness.StructGrammar
 import MojoGrimoire.Soundness.ScalarTyping
+import MojoGrimoire.Check.CallCases
 
 /-!
 The check of a field read `p.f` of a `read` struct parameter where an
@@ -35,7 +36,7 @@ theorem shapeOf_fields (prog : Program) {x : Name} : ∀ {p : Place} {steps : Li
   | .var _, _, path => by
     simp only [fieldSteps, Option.some.injEq, Prod.mk.injEq] at path
     obtain ⟨rfl, -⟩ := path
-    exact ⟨[], by rw [shapeOf], rfl⟩
+    exact ⟨[], by rw [Check.shapeOf_var], rfl⟩
   | .field q f, _, path => by
     simp only [fieldSteps, Option.map_eq_some_iff] at path
     obtain ⟨⟨y, inner⟩, hq, eq⟩ := path
@@ -43,7 +44,7 @@ theorem shapeOf_fields (prog : Program) {x : Name} : ∀ {p : Place} {steps : Li
     obtain ⟨rfl, -⟩ := eq
     obtain ⟨fs, h, no⟩ := shapeOf_fields prog hq
     refine ⟨fs ++ [.field f], ?_, by rw [List.contains_append, no]; rfl⟩
-    rw [shapeOf, h, pure_bind]
+    rw [Check.shapeOf_field, h, pure_bind]
   | .index .., _, path | .transferred _, _, path => by simp [fieldSteps] at path
 
 /-- A place of fields goes through no element of an `Int`, so passing it
@@ -52,22 +53,18 @@ theorem rejectIntElem_fields (prog : Program) {p : Place} {x : Name} {steps : Li
     (path : fieldSteps p = some (x, steps)) (check : CheckM Unit) :
     rejectIntElem prog p check = pure () := by
   obtain ⟨fs, h, none⟩ := shapeOf_fields prog path
-  unfold rejectIntElem intIndexed
-  rw [h]
-  funext st
-  simp [none]
-  rfl
+  exact Check.rejectIntElem_of_not prog check (Check.intIndexed_of_shape prog h none)
 
 /-- Looking up a variable finds the innermost one of its name. -/
 theorem lookupFound (x : Name) (s : Check.State) :
     CheckReads (Check.lookup x) s (fun v => s.vars.find? (·.name == x) = some v) := by
-  unfold Check.lookup findVar
-  apply CheckReads.bind (P := fun o => o = s.vars.find? (·.name == x))
-  · exact CheckReads.bind (CheckReads.get s) fun r hr => CheckReads.pure _ (by rw [hr])
-  · rintro o rfl
-    cases h : s.vars.find? (·.name == x) with
-    | none => exact CheckReads.fail _
-    | some v => exact CheckReads.pure _ rfl
+  intro c a s' ok
+  rw [Check.lookup_run] at ok
+  split at ok
+  · rename_i v h
+    cases ok
+    exact ⟨rfl, h⟩
+  · cases ok
 
 /-- Typing a place of fields succeeds only when its variable is in the
 frame. -/
@@ -77,14 +74,14 @@ theorem placeTyFound (prog : Program) (s : Check.State) {x : Name} : ∀ {p : Pl
   | .var _, _, path => by
     simp only [fieldSteps, Option.some.injEq, Prod.mk.injEq] at path
     obtain ⟨rfl, -⟩ := path
-    rw [Check.placeTy]
+    rw [Check.placeTy_var]
     exact CheckReads.bind (lookupFound _ s) fun v h => CheckReads.pure _ ⟨v, h⟩
   | .field q _, _, path => by
     simp only [fieldSteps, Option.map_eq_some_iff] at path
     obtain ⟨⟨y, inner⟩, hq, eq⟩ := path
     simp only [Prod.mk.injEq] at eq
     obtain ⟨rfl, -⟩ := eq
-    rw [Check.placeTy]
+    rw [Check.placeTy_field]
     exact CheckReads.bind (placeTyFound prog s hq) fun _ h => (CheckReads.lift s _).weaken fun _ _ => h
   | .index .., _, path | .transferred _, _, path => by simp [fieldSteps] at path
 
@@ -97,12 +94,12 @@ theorem fieldTyped {prog : Program} {L : List Name} {P : List (Name × Ty)} {s :
   cases found : s.vars.find? (·.name == x) with
   | none =>
     have never : CheckReads (readPlace prog p) s (fun _ => False) := by
-      unfold readPlace
+      rw [Check.readPlace_eq]
       exact CheckReads.bind (placeTyFound prog s path) fun _ ⟨v, hv⟩ => by rw [found] at hv; cases hv
     cases asRef with
-    | true => exact never.weaken fun _ f => f.elim
+    | true => rw [Check.usePlace_true]; exact never.weaken fun _ f => f.elim
     | false =>
-      unfold usePlace copyPlace
+      rw [Check.usePlace_false, Check.copyPlace_eq]
       exact CheckReads.bind never fun _ f => f.elim
   | some v =>
     have mem := List.mem_of_find?_eq_some found
@@ -114,8 +111,10 @@ theorem fieldTyped {prog : Program} {L : List Name} {P : List (Name × Ty)} {s :
       .field found (placeRoot_of_fieldSteps path) ⟨ro, S, hS⟩ notVar typed scalar
     cases asRef with
     | true =>
+      rw [Check.usePlace_true]
       exact (readPlaceFields found notAlias path (typeOfPath_of_pathTy typed)).weaken fun _ hu => hu ▸ typedAs
     | false =>
+      rw [Check.usePlace_false]
       exact (copyPlaceFields found notAlias path (typeOfPath_of_pathTy typed) scalar).weaken
         fun _ hu => hu ▸ typedAs
 
@@ -127,7 +126,7 @@ theorem fieldUse {prog : Program} {L : List Name} {P : List (Name × Ty)} {s : C
     CheckReads (checkExprAs prog asRef (.place p) late target arg) s
       (ScalarTypedAs prog strict s.vars (.place p)) := by
   obtain ⟨x, -, -, steps, -, path, -⟩ := fieldRead_parts h
-  simp only [checkExprAs]
+  rw [Check.checkExprAs_place]
   exact CheckReads.bind (checkIndicesFields prog s path) fun _ _ => fieldTyped strict locals h asRef
 
 /-- A field of a `read` struct parameter cannot change: requiring that it
@@ -136,13 +135,12 @@ theorem fieldNotMutable {prog : Program} {L : List Name} {P : List (Name × Ty)}
     (locals : LocalVars L P s.vars) (h : fieldRead prog P p = true) (fit : Fit) :
     CheckReads (requireMutable p fit) s (fun _ => False) := by
   obtain ⟨x, t, -, steps, inP, path, -⟩ := fieldRead_parts h
-  unfold requireMutable
-  rw [(splitPlace_fields path).1]
+  rw [Check.requireMutable_eq, (splitPlace_fields path).1]
   apply CheckReads.bind (lookupFound x s)
   intro v found
   have name : v.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
   obtain ⟨-, ro, -⟩ := locals.struct (List.mem_of_find?_eq_some found) (by rw [name]; exact inP)
-  simp only [ro, Access.canChange, Bool.false_and, Bool.false_eq_true]
+  simp only [ro, Check.canChange_readOnly, Bool.false_and, Bool.false_eq_true]
   exact CheckReads.fail _
 
 end MojoGrimoire.Soundness

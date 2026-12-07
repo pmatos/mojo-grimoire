@@ -101,8 +101,8 @@ def ReturnChecked (prog : Program) (s : Check.State) (e : Expr) (target : Ty) (s
 /-- Checking the value of `return e` for a scalar `e` derives it at the
 result type. An owned variable is moved out, and any other value is read. -/
 theorem checkedReturnValue {L : List Name} {P : List (Name × Ty)} {prog : Program} {s : Check.State} {e : Expr} (target : Ty)
-    (mode : ScalarMode s) (fragment : StructFunctions prog) (locals : ScalarVars L P s.vars)
-    (h : fieldExpr prog P e = true) (avoid : avoids prog L e = true) :
+    (mode : ScalarMode s) (fragment : OpFunctions prog) (locals : ScalarVars L P s.vars)
+    (h : opExpr prog P e = true) (avoid : avoids prog L e = true) :
     CheckDoes (checkInitValue prog target e (checkReturnValue prog e)) s
       (fun _ s' => ReturnChecked prog s e target s') := by
   have plain (eq : checkReturnValue prog e = checkExpr prog e) :
@@ -137,7 +137,7 @@ theorem checkedReturnValue {L : List Name} {P : List (Name × Ty)} {prog : Progr
             have mem := List.mem_of_find?_eq_some found
             have name : v.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
             obtain ⟨access, type⟩ := locals.access.scalar mem (name ▸ by simpa [avoids] using avoid)
-              (name ▸ by simpa [fieldExpr] using h)
+              (name ▸ by simpa [opExpr] using h)
             rw [bindOk _ (lookup_found found)] at ok
             by_cases owned : v.access = .owned
             · simp only [owned] at ok
@@ -156,7 +156,7 @@ theorem checkedReturnValue {L : List Name} {P : List (Name × Ty)} {prog : Progr
       · rintro t mid ⟨v, found, rfl, init, typed, rest⟩
         have name : v.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
         obtain ⟨_, type⟩ := locals.access.scalar (List.mem_of_find?_eq_some found)
-          (name ▸ by simpa [avoids] using avoid) (name ▸ by simpa [fieldExpr] using h)
+          (name ▸ by simpa [avoids] using avoid) (name ▸ by simpa [opExpr] using h)
         exact CheckDoes.ofReads (expectSame .call target _) fun _ s'' eq same => by
           rw [eq]; exact ⟨same ▸ typed, rest⟩
     · intro err
@@ -166,14 +166,14 @@ theorem checkedReturnValue {L : List Name} {P : List (Name × Ty)} {prog : Progr
       · exact CheckReads.fail _
   | .place (.index ..) | .place (.transferred _) | .list ..
   | .method .. | .temp .. | .withDrops .. | .str _ | .transfer _ | .copy _ | .listInit .. =>
-    simp [fieldExpr, fieldRead] at h
+    simp [opExpr, fieldRead] at h
 
 /-- A checked `return` in a body with no origin and scalar parameters gives
 back a value of the body's result type, and nothing after it is reachable. -/
 theorem checkedRetStmt {L : List Name} {P : List (Name × Ty)} {prog : Program} {sig : FunDecl} {s s' : Check.State} {value : Option Expr}
-    (mode : ScalarMode s) (fragment : StructFunctions prog) (locals : ScalarVars L P s.vars)
+    (mode : ScalarMode s) (fragment : OpFunctions prog) (locals : ScalarVars L P s.vars)
     (origin : sig.origin = none) (params : ∀ prm ∈ sig.params, ArgParam prog prm) (result : ValueTy sig.result)
-    (exprs : ∀ e, value = some e → fieldExpr prog P e = true)
+    (exprs : ∀ e, value = some e → opExpr prog P e = true)
     (avoid : ∀ e, value = some e → avoids prog L e = true)
     (check : (checkSimple prog sig (.ret value)).run s = .ok ((), s')) :
     CheckedScalarStmt prog L P sig.result (.ret value) s s' := by

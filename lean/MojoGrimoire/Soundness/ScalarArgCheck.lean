@@ -50,7 +50,7 @@ theorem scalarCheckVariableCopy (prog : Program) (x : Name) :
 
 /-- In a program of the fragment, a call has no location of its own:
 it reads no getter late and returns no reference. -/
-theorem locOfAs_call {prog : Program} (fragment : StructFunctions prog) {f : Name}
+theorem locOfAs_call {prog : Program} (fragment : OpFunctions prog) {f : Name}
     (callee : structFree prog f = true ∨ constructs prog f = true) (args : List Expr) (st : Bool)
     (mutableOf : Place → CheckM Bool) :
     (do pure (((← locOfAs prog st (.call f args) mutableOf).map (·.1)).getD []) :
@@ -74,7 +74,7 @@ theorem locOfAs_call {prog : Program} (fragment : StructFunctions prog) {f : Nam
 
 /-- In a program of the fragment, a call has no place for a later
 operand to change before it is read. -/
-theorem lateLocs_call {prog : Program} (fragment : StructFunctions prog) {f : Name}
+theorem lateLocs_call {prog : Program} (fragment : OpFunctions prog) {f : Name}
     (callee : structFree prog f = true ∨ constructs prog f = true) (args : List Expr) :
     lateLocs prog (.call f args) = pure [] := by
   simp only [lateLocs, lateGetter_field callee, Bool.false_eq_true, ite_false, locsOf, locOf]
@@ -88,16 +88,16 @@ def scalarPlaces : Expr → List Place
   | _ => []
 
 /-- An argument of the fragment is read late only from the place it is. -/
-theorem scalarLateLocs {prog : Program} {P : List (Name × Ty)} (fragment : StructFunctions prog) {e : Expr}
-    (h : fieldArg prog P e = true) : lateLocs prog e = pure (scalarPlaces e) := by
-  rcases fieldArg_cases h with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨p, _, _, rfl, _⟩ | ⟨f, args, rfl, callee, -⟩ |
+theorem scalarLateLocs {prog : Program} {P : List (Name × Ty)} (fragment : OpFunctions prog) {e : Expr}
+    (h : opArg prog P e = true) : lateLocs prog e = pure (scalarPlaces e) := by
+  rcases opArg_cases h with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨p, _, _, rfl, _⟩ | ⟨f, args, rfl, callee, -⟩ |
     ⟨_, _, rfl, _⟩ | ⟨_, _, _, rfl, _⟩
-  · simp only [lateLocs, locsOf, locOf, locOfAs, scalarPlaces]; rfl
-  · simp only [lateLocs, locsOf, locOf, locOfAs, scalarPlaces]; rfl
-  · rfl
+  · simp only [Check.lateLocs_int, Check.locsOf_eq, Check.locOf_eq, Check.locOfAs_int, scalarPlaces]; rfl
+  · simp only [Check.lateLocs_bool, Check.locsOf_eq, Check.locOf_eq, Check.locOfAs_bool, scalarPlaces]; rfl
+  · rw [Check.lateLocs_place]; rfl
   · exact lateLocs_call fragment callee _
-  · simp only [lateLocs, locsOf, locOf, locOfAs, scalarPlaces]; rfl
-  · simp only [lateLocs, locsOf, locOf, locOfAs, scalarPlaces]; rfl
+  · simp only [Check.lateLocs_unary, Check.locsOf_eq, Check.locOf_eq, Check.locOfAs_unary, scalarPlaces]; rfl
+  · simp only [Check.lateLocs_binary, Check.locsOf_eq, Check.locOf_eq, Check.locOfAs_binary, scalarPlaces]; rfl
 
 /-- Checking again places read from, once every operand is evaluated,
 only reads the state. -/
@@ -115,16 +115,15 @@ theorem recheckPlacesReads (prog : Program) (s : Check.State) (k : Nat) :
 operand is evaluated, only reads the state. -/
 theorem recheckLocsReads (prog : Program) (s : Check.State) :
     ∀ ls : List (List Place × Nat), CheckReads (recheckLocs prog ls) s (fun _ => True)
-  | [] => CheckReads.pure _ trivial
+  | [] => by rw [Check.recheckLocs_nil]; exact CheckReads.pure _ trivial
   | (ps, k) :: rest => by
-    unfold recheckLocs
-    rw [List.forM]
+    rw [Check.recheckLocs_cons]
     exact CheckReads.bind (recheckPlacesReads prog s k ps) fun _ _ => recheckLocsReads prog s rest
 
 /-- An argument of the fragment is no literal read late. -/
-theorem scalarLiteralLocs {prog : Program} {P : List (Name × Ty)} {e : Expr} (he : fieldArg prog P e = true) :
+theorem scalarLiteralLocs {prog : Program} {P : List (Name × Ty)} {e : Expr} (he : opArg prog P e = true) :
     literalLocs prog e = pure [] := by
-  cases e <;> first | rfl | simp [fieldArg, fieldExpr] at he
+  cases e <;> first | rfl | simp [opArg, opExpr] at he
 
 /-- Checking an operand as a value of the type `t`, with the retry after
 an implicit copy, reads the state and gives what its first check gives

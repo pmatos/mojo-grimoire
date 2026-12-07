@@ -33,18 +33,18 @@ theorem ScalarTypedAs.valueOrStruct {prog : Program} {strict : Prop} {vars : Lis
   | _ => exact .inl (h.valueTy fun _ _ eq => by cases eq)
 
 /-- An expression of the fragment is no construction. -/
-theorem fieldExpr_notConstruct {prog : Program} {P : List (Name × Ty)} {e : Expr}
-    (h : fieldExpr prog P e = true) : NotConstruct prog e := by
+theorem opExpr_notConstruct {prog : Program} {P : List (Name × Ty)} {e : Expr}
+    (h : opExpr prog P e = true) : NotConstruct prog e := by
   intro S args eq
   subst eq
-  simp only [fieldExpr, Bool.and_eq_true] at h
+  simp only [opExpr, Bool.and_eq_true] at h
   exact constructs_free h.1.2
 
 /-- A call of the fragment's expressions calls a function that runs no
 code of a struct. -/
-theorem fieldExpr_free {prog : Program} {P : List (Name × Ty)} {f : Name} {args : List Expr}
-    (h : fieldExpr prog P (.call f args) = true) : structFree prog f = true := by
-  simp only [fieldExpr, Bool.and_eq_true] at h
+theorem opExpr_free {prog : Program} {P : List (Name × Ty)} {f : Name} {args : List Expr}
+    (h : opExpr prog P (.call f args) = true) : structFree prog f = true := by
+  simp only [opExpr, Bool.and_eq_true] at h
   exact h.1.2
 
 /-- A variable that the struct parameters do not name is a scalar or a
@@ -75,7 +75,7 @@ theorem ScalarCheck.PassedShapes.of_typed {prog : Program} {strict : Prop} {vars
 /-- Checking again the literals among arguments of the fragment reads the
 state: there are none. -/
 theorem scalarRecheckLiterals {P : List (Name × Ty)} (prog : Program) (s : Check.State) :
-    ∀ (args : List Expr) (ks : List Nat), (∀ a ∈ args, fieldArg prog P a = true) →
+    ∀ (args : List Expr) (ks : List Nat), (∀ a ∈ args, opArg prog P a = true) →
       CheckReads (recheckLiterals prog args ks) s (fun _ => True)
   | a :: rest, k :: ks, fields => by
     rw [recheckLiterals]
@@ -91,9 +91,7 @@ theorem constructSig {prog : Program} {f : Name} (cons : constructs prog f = tru
   simp only [constructs, Bool.and_eq_true, Option.any_eq_true] at cons
   obtain ⟨-, sd, found, parts⟩ := cons
   simp only [Option.isNone_iff_eq_none] at parts
-  refine ⟨sd, found, ?_⟩
-  simp only [Check.callSig, found, parts.1.1.2, parts.1.1.1, ite_true]
-  rfl
+  exact ⟨sd, found, Check.callSig_fieldwise found parts.1.1.2 parts.1.1.1⟩
 
 /-- Arguments typed at the fields of a fieldwise initializer are typed at
 the struct's fields. -/
@@ -113,10 +111,10 @@ found, reads the state. Success finds one argument for each parameter,
 typed at its parameter's type, a distinct variable for each `mut`
 parameter, and gives the signature's result. -/
 theorem sigCallReads {prog : Program} {L : List Name} {P : List (Name × Ty)} {s : Check.State} {f : Name}
-    {args : List Expr} (mode : ScalarMode s) (fragment : StructFunctions prog) (locals : LocalVars L P s.vars)
+    {args : List Expr} (mode : ScalarMode s) (fragment : OpFunctions prog) (locals : LocalVars L P s.vars)
     (callee : structFree prog f = true ∨ constructs prog f = true) (sig : Signature)
     (origin : sig.origin = none) (params : ∀ prm ∈ sig.params, ArgParam prog prm)
-    (fields : fieldArgs prog P args = true) (fit : Fit) (asRef late : Bool)
+    (fields : opArgs prog P args = true) (fit : Fit) (asRef late : Bool)
     (argChecks : ∀ a ∈ args, ∀ ref,
       CheckReads (checkExprAs prog ref a) s (ScalarTypedAs prog (Strict s) s.vars a)) :
     CheckReads (do
@@ -128,13 +126,13 @@ theorem sigCallReads {prog : Program} {L : List Name} {P : List (Name × Ty)} {s
         (∀ a prm, (a, prm) ∈ args.zip sig.params → ScalarTypedAs prog (Strict s) s.vars a prm.ty) ∧
         (∀ a prm, (a, prm) ∈ args.zip sig.params → prm.conv = .mutable → ∃ x, a = .place (.var x)) ∧
         (mutNames args sig.params).Nodup) := by
-  have fieldsAll : ∀ a ∈ args, fieldArg prog P a = true := by
-    rw [fieldArgs_eq_all, List.all_eq_true] at fields
+  have fieldsAll : ∀ a ∈ args, opArg prog P a = true := by
+    rw [opArgs_eq_all, List.all_eq_true] at fields
     exact fields
   have access : ∀ v ∈ s.vars, ScalarAccess v.access := fun v mem => (locals v mem).1
   apply CheckReads.bind (ScalarCheck.scalarLocationArgs fragment access sig.params args params fieldsAll)
   intro locs hlocs
-  unfold callOrder
+  rw [Check.callOrder_eq]
   simp only [bind_assoc]
   have inner : CheckReads (do
       if let some err := arityMisfit fit f sig.params.length args.length then throw err
@@ -153,9 +151,9 @@ theorem sigCallReads {prog : Program} {L : List Name} {P : List (Name × Ty)} {s
   rw [hlocs shapes]
   apply CheckReads.bind (ScalarCheck.exclusiveMut s _)
   intro _ exclusive
-  simp only [pure_bind, finishCall, recheckArgs, bind_assoc, lateGetter_field callee,
-    Bool.and_false, finishGetterLoads, ScalarCheck.scalarGettersCleanup prog fields, Bool.false_eq_true,
-    ite_false, pure_bind]
+  simp only [pure_bind, Check.finishCall_eq, Check.recheckArgs_eq, bind_assoc, lateGetter_field callee,
+    Bool.and_false, Check.finishGetterLoads_clean prog _ _ (ScalarCheck.scalarGettersCleanup prog fields),
+    Bool.false_eq_true, ite_false, pure_bind]
   apply CheckReads.bind (ScalarCheck.recheckLocsReads prog s ks)
   intro _ _
   apply CheckReads.bind (scalarRecheckLiterals prog s _ _ fieldsAll)
@@ -168,13 +166,10 @@ theorem sigCallReads {prog : Program} {L : List Name} {P : List (Name × Ty)} {s
   · obtain ⟨x, -, rfl⟩ := List.mem_map.mp mem
     exact CheckReads.bind (ScalarCheck.changePlaceReads prog s x access) fun _ _ => CheckReads.pure _ trivial
   intro _ _
-  simp only [instCall, refResult, origin, Option.isSome_none, Bool.false_and, Bool.false_eq_true, ite_false]
-  apply CheckReads.bind (P := fun _ => True)
-  · apply CheckReads.bindGet
-    intro c
-    dsimp only
-    rcases mode.phase with phase | phase <;> simp only [phase] <;> exact CheckReads.pure _ trivial
-  · intro _ _
-    exact CheckReads.pure _ ⟨rfl, arity, typed, places, exclusive⟩
+  rw [Check.refResult_none prog asRef args origin]
+  have notInst : s.phase ≠ .inst := by rcases mode.phase with h | h <;> rw [h] <;> intro e <;> cases e
+  apply CheckReads.bind (CheckReads.ofRun (post := fun _ => True) (fun c => Check.instCall_run prog f notInst) trivial)
+  intro _ _
+  exact CheckReads.pure _ ⟨rfl, arity, typed, places, exclusive⟩
 
 end MojoGrimoire.Soundness

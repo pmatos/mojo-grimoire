@@ -63,7 +63,9 @@ theorem paramState_struct {prog : Program} {prm : Param} (param : structParam pr
     (paramState prm).name = prm.name ∧ (paramState prm).ty = prm.ty ∧
       (paramState prm).access = .readOnly ∧ ((paramState prm).access == .owned) = (prm.conv == .owned) := by
   have conv := (passedByValue_struct param).2
-  simp [paramState, conv]
+  have ro := Check.paramState_read conv
+  refine ⟨Check.paramState_name prm, Check.paramState_ty prm, ro, ?_⟩
+  rw [ro, conv]
   rfl
 
 /-- A name that no pair of a list starts with is looked up in vain. -/
@@ -131,7 +133,7 @@ theorem funStart_scalarVars {prog : Program} {L : List Name} {fd : FunDecl} (pha
       exact found
   · obtain ⟨prm, hp, rfl⟩ := List.mem_map.mp mem
     have hp := List.mem_reverse.mp hp
-    have name : (paramState prm).name = prm.name := by cases h : prm.conv <;> simp [paramState, h]
+    have name : (paramState prm).name = prm.name := Check.paramState_name prm
     rw [name]
     exact ordinary prm hp
   · rw [funStart_names]
@@ -194,13 +196,13 @@ value of the function's result type and changes no cell but those of its
 parameters and the ones it allocates. A body that reaches its end returns
 nothing, which the missing-return rule allows only in a function
 returning `None`. -/
-theorem structBodyRuns (p : SourceProgram) (fragment : StructFunctions p.core)
+theorem opBodyRuns (p : SourceProgram) (fragment : OpFunctions p.core)
     (accepted : checkProgram p.core = .ok ()) {fd : FunDecl} (mem : fd ∈ p.core.funs)
     (fuel : Nat) (m : Machine) (env : Env) (cells : ParamCells p.core fd.params m.store env)
     (calls : SafeCalls p.core fuel) :
     Executes (runBody p.core fuel fd.origin.isSome env fd.body) m
       (fun r store => Returns fd.result r ∧ Confined env env m.store store ∧ Borrowed p.core env store) := by
-  obtain ⟨params, out, origin, resultTy, body⟩ := structFun_parts (fragment.2 fd mem)
+  obtain ⟨params, out, origin, resultTy, body⟩ := opFun_parts (fragment.2 fd mem)
   have argParams : ∀ prm ∈ fd.params, ArgParam p.core prm := fun prm hp =>
     (params prm hp).elim ArgParam.scalar ArgParam.struct
   have result : ValueTy fd.result := by rcases resultTy with h | h | h <;> simp [ValueTy, h]
@@ -235,35 +237,35 @@ theorem structBodyRuns (p : SourceProgram) (fragment : StructFunctions p.core)
 
 /-- Every function of an accepted program of the fragment is safe to
 call at every fuel. -/
-theorem structSafeCalls (p : SourceProgram) (fragment : StructFunctions p.core)
+theorem opSafeCalls (p : SourceProgram) (fragment : OpFunctions p.core)
     (accepted : checkProgram p.core = .ok ()) (fuel : Nat) : SafeCalls p.core fuel := by
   induction fuel with
   | zero => intro _ _ n lt; omega
   | succ k ih =>
     intro fd mem n lt m env cells
-    exact structBodyRuns p fragment accepted mem n m env cells (ih.mono (Nat.lt_succ_iff.mp lt))
+    exact opBodyRuns p fragment accepted mem n m env cells (ih.mono (Nat.lt_succ_iff.mp lt))
 
 /-- Every program of the fragment is sound for every interpreter fuel and
 stack depth. -/
-theorem runStructFunctions (p : SourceProgram) (fragment : StructFunctions p.core)
+theorem runOpFunctions (p : SourceProgram) (fragment : OpFunctions p.core)
     (accepted : checkProgram p.core = .ok ()) (fuel depth : Nat) :
     Allowed (runMain (elaborateSource p).core fuel depth) := by
   change Allowed (runMain (elabProgram p.core) fuel depth)
   rw [elabProgram_struct_source p fragment]
   obtain ⟨fd, found, mem⟩ := accepted_main accepted
   exact runMain_of_body found (accepted_main_params accepted found) (returned := fun _ _ => True)
-    (fun n m _ => (structBodyRuns p fragment accepted mem n m []
+    (fun n m _ => (opBodyRuns p fragment accepted mem n m []
       (accepted_main_params accepted found ▸ ParamCells.nil _ _)
-      (structSafeCalls p fragment accepted n)).weaken fun _ _ _ => True.intro) fuel depth
+      (opSafeCalls p fragment accepted n)).weaken fun _ _ _ => True.intro) fuel depth
 
 /-- The fragment of functions with list locals is an instance of the
 whole-language source soundness statement. -/
 theorem soundListFunctions : SoundOnSource ListFunctions :=
-  fun p fragment accepted fuel => runStructFunctions p fragment.structs accepted fuel _
+  fun p fragment accepted fuel => runOpFunctions p fragment.ops accepted fuel _
 
 /-- The fragment of scalar functions is an instance of the whole-language
 source soundness statement. -/
 theorem soundScalarFunctions : SoundOnSource ScalarFunctions :=
-  fun p fragment accepted fuel => runStructFunctions p fragment.lists.structs accepted fuel _
+  fun p fragment accepted fuel => runOpFunctions p fragment.lists.ops accepted fuel _
 
 end MojoGrimoire.Soundness

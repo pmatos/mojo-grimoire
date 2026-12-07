@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Functions of the fragment" =>
 
-:::moduleDocs (fingerprint := "12474527093461927358")
+:::moduleDocs (fingerprint := "13956740979546507131")
 :::
 
 A call in a function body of a program of the fragment of struct parameters runs no code of a struct, or constructs one. A call that runs none runs one of the program's functions, or, for a call of `len` when none has that name, the standard library's `len`. A function takes `Int` and `Bool` parameters, passed `read`, `var` or `mut`, and `read` struct parameters, and gives back a value of its result type, `None`, an `Int` or a `Bool`, never a reference.
@@ -24,11 +24,11 @@ The calls of a list of expressions run no code of a struct exactly when those of
 A call that runs no code of a struct names no struct, and, when it names a method `S.m`, the program declares no struct `S`. The function that such a call names is then one of the program's functions, and the call's signature is that function's. Such a call whose signature is not found runs no function of the program.
 :::
 
-:::readable MojoGrimoire.Soundness.lateGetter_free MojoGrimoire.Soundness.StructFunctions.callee (fingerprint := "12974886668000105138")
+:::readable MojoGrimoire.Soundness.lateGetter_free MojoGrimoire.Soundness.OpFunctions.callee (fingerprint := "18397615829119322869")
 No getter of a struct is read late through a call that runs no code of a struct. In a program of the fragment of struct parameters, every function that such a call names is its callee in the sense above.
 :::
 
-:::readable MojoGrimoire.Soundness.StructFunctions.signature MojoGrimoire.Soundness.StructFunctions.result (fingerprint := "4140255890178973805")
+:::readable MojoGrimoire.Soundness.OpFunctions.signature MojoGrimoire.Soundness.OpFunctions.result (fingerprint := "10460810262112506879")
 The signature of such a call is that of its callee, and what a function gives back is `None`, an `Int` or a `Bool`.
 :::
 

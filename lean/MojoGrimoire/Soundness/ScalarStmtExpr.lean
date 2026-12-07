@@ -10,9 +10,9 @@ open CheckReads ScalarCheck
 
 /-- A successful condition check derives the condition at Bool. -/
 theorem checkedScalarCond {prog : Program} {s : Check.State} {e : Expr} {L : List Name} {P : List (Name × Ty)}
-    (mode : ScalarMode s) (fragment : StructFunctions prog) (noTemps : s.vars.any (isTempName ·.name) = false)
+    (mode : ScalarMode s) (fragment : OpFunctions prog) (noTemps : s.vars.any (isTempName ·.name) = false)
     (locals : LocalVars L P s.vars)
-    (h : fieldExpr prog P e = true) (avoid : avoids prog L e = true) :
+    (h : opExpr prog P e = true) (avoid : avoids prog L e = true) :
     CheckReads (checkCond prog e) s (fun _ => ScalarTypedAs prog (Strict s) s.vars e .bool) := by
   unfold checkCond
   apply CheckReads.bind (checkedScalarExpr mode fragment noTemps locals h avoid false)
@@ -26,9 +26,9 @@ theorem checkedScalarCond {prog : Program} {s : Check.State} {e : Expr} {L : Lis
 
 /-- A successful check of a scalar print argument derives its type. -/
 theorem checkedScalarPrintArg {prog : Program} {s : Check.State} {e : Expr} {L : List Name} {P : List (Name × Ty)}
-    (mode : ScalarMode s) (fragment : StructFunctions prog) (noTemps : s.vars.any (isTempName ·.name) = false)
+    (mode : ScalarMode s) (fragment : OpFunctions prog) (noTemps : s.vars.any (isTempName ·.name) = false)
     (locals : LocalVars L P s.vars)
-    (h : fieldExpr prog P e = true) (avoid : avoids prog L e = true) :
+    (h : opExpr prog P e = true) (avoid : avoids prog L e = true) :
     CheckReads (checkPrintArg prog e) s
       (fun _ => ∃ t, ScalarTypedAs prog (Strict s) s.vars e t ∧ (t = .int ∨ t = .bool)) := by
   have check := checkedScalarExpr mode fragment noTemps locals h avoid true
@@ -40,34 +40,31 @@ theorem checkedScalarPrintArg {prog : Program} {s : Check.State} {e : Expr} {L :
     split
     · rename_i shown
       refine CheckReads.pure _ ⟨_, typed, ?_⟩
-      rcases typed.valueTy (fieldExpr_notConstruct h) with ht | ht | ht <;> subst ht <;> simp_all [printable]
+      rcases typed.valueTy (opExpr_notConstruct h) with ht | ht | ht <;> subst ht <;> simp_all [Check.printable_int, Check.printable_bool, Check.printable_none]
     · exact fail _
   cases e
   case place p =>
-    have eq : checkExprAs prog true (.place p) = (do checkIndices prog p; readPlace prog p) := by
-      rw [checkExprAs]
-      rfl
-    rw [checkPrintArg]
-    rw [eq] at check
+    rw [Check.checkExprAs_place, Check.usePlace_true] at check
+    rw [Check.checkPrintArg_place]
     simpa only [bind_assoc] using printResult check
   all_goals first
-    | (simp [fieldExpr] at h; done)
-    | (rw [checkPrintArg] <;> try (solve | simp)
-       rw [scalarExprModes (fieldArg_of_expr h)]
+    | (simp [opExpr] at h; done)
+    | (rw [Check.checkPrintArg_value prog (fun _ e => by cases e) (fun _ e => by cases e),
+         scalarExprModes (opArg_of_expr h)]
        exact printResult check)
 
 /-- A successful scalar initializer check derives the expression at its
 declared target type. -/
 theorem checkedScalarInitValue {prog : Program} {s : Check.State} {e : Expr} {L : List Name} {P : List (Name × Ty)}
-    (target : Ty) (mode : ScalarMode s) (fragment : StructFunctions prog)
+    (target : Ty) (mode : ScalarMode s) (fragment : OpFunctions prog)
     (noTemps : s.vars.any (isTempName ·.name) = false) (locals : LocalVars L P s.vars)
-    (h : fieldExpr prog P e = true) (avoid : avoids prog L e = true) :
+    (h : opExpr prog P e = true) (avoid : avoids prog L e = true) :
     CheckReads (checkInitValue prog target e (checkExpr prog e)) s
       (fun _ => ScalarTypedAs prog (Strict s) s.vars e target) := by
   have check := checkedScalarExpr mode fragment noTemps locals h avoid false
   have ordinary : CheckReads (misfitFirst e .call target fun r =>
       if r then checkExprAs prog true e else checkExpr prog e) s (fun _ => ScalarTypedAs prog (Strict s) s.vars e target) := by
     exact CheckReads.copyLast (resultCopyRetry .call target _ _ check)
-  cases e <;> first | (simp [fieldExpr] at h; done) | exact CheckReads.typedFirst _ ordinary
+  cases e <;> first | (simp [opExpr] at h; done) | exact CheckReads.typedFirst _ ordinary
 
 end MojoGrimoire.Soundness

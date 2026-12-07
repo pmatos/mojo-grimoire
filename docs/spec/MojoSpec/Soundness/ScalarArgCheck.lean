@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Validating the arguments of a call" =>
 
-:::moduleDocs (fingerprint := "3027737074799225856")
+:::moduleDocs (fingerprint := "3170222857179359590")
 :::
 
 In a program of the fragment of struct parameters, the arguments of a call are validated one by one, by their form, against parameters that may take them: an `Int` or `Bool` parameter passed `read` or `var` takes its argument by value, a `mut` one takes a variable by reference, and a struct parameter takes a construction by reference. Validating an argument reads the state, changing nothing but the changes it records, and a valid argument has its parameter's type. A place passed as an argument is read once every argument is evaluated, so it is validated again at that point, which only reads the state.
@@ -20,11 +20,11 @@ Comparing the type of an argument with its parameter's reads the state, and succ
 Using a variable by reference reads its place, and using it by value copies its place. In a frame of the fragment, either use of a variable that is neither a list variable nor a struct parameter reads the state and has the variable's type; where ownership is validated, the variable is initialized.
 :::
 
-:::readable MojoGrimoire.Soundness.ScalarCheck.locOfAs_call MojoGrimoire.Soundness.ScalarCheck.lateLocs_call (fingerprint := "8576664886482362677")
+:::readable MojoGrimoire.Soundness.ScalarCheck.locOfAs_call MojoGrimoire.Soundness.ScalarCheck.lateLocs_call (fingerprint := "17384344846974529008")
 In a program of the fragment, a call of a function that runs no code of a struct, or a construction, whatever its arguments, points into no place. An operand evaluated after it therefore has nothing of it to change before the operation reads it.
 :::
 
-:::readable MojoGrimoire.Soundness.ScalarCheck.scalarPlaces MojoGrimoire.Soundness.ScalarCheck.scalarLateLocs MojoGrimoire.Soundness.ScalarCheck.scalarLiteralLocs (fingerprint := "800953076879187048")
+:::readable MojoGrimoire.Soundness.ScalarCheck.scalarPlaces MojoGrimoire.Soundness.ScalarCheck.scalarLateLocs MojoGrimoire.Soundness.ScalarCheck.scalarLiteralLocs (fingerprint := "9979109530426437783")
 In a program of the fragment, the only place an argument is read from late is the argument itself when it is a place: a variable or a field read. An argument has no list or array literal element to read late.
 :::
 

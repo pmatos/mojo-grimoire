@@ -1,6 +1,7 @@
 import MojoGrimoire.Soundness.StructRead
 import MojoGrimoire.Soundness.CheckerReads
 import MojoGrimoire.Soundness.ScalarCheck
+import MojoGrimoire.Check.PlaceCases
 
 /-!
 The check of a read of a field of a struct variable, `x.f.g`. The checker
@@ -47,19 +48,12 @@ theorem fieldPath_of_typeOf {prog : Program} {t : Ty} {x : Name} :
     simp only [typeOfPath, Option.bind_eq_some_iff] at typed
     obtain ⟨mid, hmid, hf⟩ := typed
     refine (fieldPath_of_typeOf q inner mid hq hmid).snoc ?_
-    cases mid with
-    | struct s =>
-      simp only [fieldOf] at hf
-      cases found : findStruct prog s with
-      | none => simp [found] at hf; cases hf
-      | some sd =>
-        cases declared : fieldTy sd f with
-        | none => simp [found, declared] at hf; cases hf
-        | some ft =>
-          simp [found, declared] at hf
-          cases hf
-          exact .field found declared .nil
-    | _ => simp [fieldOf] at hf; cases hf
+    have ok : fieldOf prog mid f = .ok u := by
+      cases h : fieldOf prog mid f with
+      | error e => simp [h, Except.toOption] at hf
+      | ok w => simp only [h, Except.toOption, Option.some.injEq] at hf; rw [hf]
+    obtain ⟨s, sd, rfl, found, declared⟩ := Check.fieldOf_ok ok
+    exact .field found declared .nil
   | .index .., _, _, path, _ | .transferred _, _, _, path, _ => by simp [fieldSteps] at path
 
 /-- The variable a place of fields starts from is the one the checker
@@ -68,6 +62,7 @@ theorem splitPlace_fields {x : Name} : ∀ {p : Place} {steps : List Step},
     fieldSteps p = some (x, steps) → (splitPlace p).1 = x ∧ splitPlace.indexed p = false
   | .var _, _, path => by
     simp only [fieldSteps, Option.some.injEq, Prod.mk.injEq] at path
+    rw [Check.splitPlace_var, Check.indexed_var]
     exact ⟨path.1, rfl⟩
   | .field q f, _, path => by
     simp only [fieldSteps, Option.map_eq_some_iff] at path
@@ -75,18 +70,18 @@ theorem splitPlace_fields {x : Name} : ∀ {p : Place} {steps : List Step},
     simp only [Prod.mk.injEq] at eq
     obtain ⟨rfl, -⟩ := eq
     obtain ⟨split, flat⟩ := splitPlace_fields hq
-    simp only [splitPlace, splitPlace.indexed, flat, Bool.false_eq_true, ite_false]
-    exact ⟨split, trivial⟩
+    rw [Check.splitPlace_field, Check.indexed_field, flat]
+    exact ⟨split, rfl⟩
   | .index .., _, path | .transferred _, _, path => by simp [fieldSteps] at path
 
 /-- A place of fields has no indices to check. -/
 theorem indicesOf_fields (prog : Program) {x : Name} : ∀ {p : Place} {steps : List Step},
     fieldSteps p = some (x, steps) → indicesOf prog p = pure ()
-  | .var _, _, _ => by rw [indicesOf]
+  | .var _, _, _ => by rw [Check.indicesOf_atVar]
   | .field q f, _, path => by
     simp only [fieldSteps, Option.map_eq_some_iff] at path
     obtain ⟨⟨y, inner⟩, hq, -⟩ := path
-    rw [indicesOf]
+    rw [Check.indicesOf_atField]
     exact indicesOf_fields prog hq
   | .index .., _, path | .transferred _, _, path => by simp [fieldSteps] at path
 
@@ -109,7 +104,7 @@ theorem placeTy_fields {prog : Program} {s : Check.State} {x : Name} {v : VarSta
     obtain ⟨rfl, -⟩ := eq
     simp only [typeOfPath, Option.bind_eq_some_iff] at typed
     obtain ⟨mid, hmid, hf⟩ := typed
-    rw [Check.placeTy, ScalarCheck.bindOk _ (placeTy_fields found q inner mid hq hmid)]
+    rw [Check.placeTy_field, ScalarCheck.bindOk _ (placeTy_fields found q inner mid hq hmid)]
     cases h : fieldOf prog mid f with
     | error e => simp [Except.toOption, h] at hf
     | ok w =>
@@ -118,17 +113,21 @@ theorem placeTy_fields {prog : Program} {s : Check.State} {x : Name} {v : VarSta
       rfl
   | .index .., _, _, path, _ | .transferred _, _, _, path, _ => by simp [fieldSteps] at path
 
-/-- A check that either rejects or changes nothing reads the state. -/
+/-- A check of the flow phase either rejects or changes nothing. -/
+theorem flowThrowReads (err : CheckError) (s : Check.State) :
+    CheckReads (flowThrow err) s (fun _ => True) := by
+  intro c a s' ok
+  rw [Check.flowThrow_run] at ok
+  split at ok <;> cases ok
+  exact ⟨rfl, trivial⟩
+
+/-- Requiring a place initialized either rejects or changes nothing. -/
 theorem requireInitReads (v : VarState) (p : Place) (s : Check.State) :
     CheckReads (requireInit v p) s (fun _ => True) := by
-  unfold requireInit
-  dsimp only
+  rw [Check.requireInit_eq]
   split
   · exact CheckReads.pure _ trivial
-  · unfold flowThrow flowThrowAt flowCheckAt
-    apply CheckReads.bind (CheckReads.get s)
-    intro state _
-    split <;> first | exact CheckReads.fail _ | exact CheckReads.pure _ trivial
+  · exact flowThrowReads _ s
 
 /-- A check that succeeds from every state with the frame of `s` and any
 changes recorded, keeping that state, reads `s`. -/
@@ -150,7 +149,7 @@ theorem readPlaceFields {prog : Program} {s : Check.State} {x : Name} {v : VarSt
     CheckReads (readPlace prog p) s (fun u => u = t) := by
   have found' : ∀ c, ({s with changes := c} : Check.State).vars.find? (·.name == x) = some v :=
     fun _ => found
-  unfold readPlace
+  rw [Check.readPlace_eq]
   apply CheckReads.bind (CheckReads.ofRun (fun c => placeTy_fields (found' c) p steps t path typed) rfl)
   rintro _ rfl
   rw [(splitPlace_fields path).1]
@@ -169,7 +168,7 @@ theorem copyPlaceFields {prog : Program} {s : Check.State} {x : Name} {v : VarSt
     (notAlias : ∀ os m o i, v.access ≠ .alias os m o i) (path : fieldSteps p = some (x, steps))
     (typed : typeOfPath prog v.ty p = some t) (scalar : t = .int ∨ t = .bool) :
     CheckReads (copyPlace prog p) s (fun u => u = t) := by
-  unfold copyPlace
+  rw [Check.copyPlace_eq]
   apply CheckReads.bind (readPlaceFields found notAlias path typed)
   rintro _ rfl
   apply CheckReads.bind (CheckReads.ofRun (post := fun _ => True) (fun c => ScalarCheck.implicitScalar scalar) trivial)
@@ -179,61 +178,57 @@ theorem copyPlaceFields {prog : Program} {s : Check.State} {x : Name} {v : VarSt
 /-- Checking the indices of a place of fields changes nothing. -/
 theorem checkIndicesFields (prog : Program) (s : Check.State) {p : Place} {x : Name} {steps : List Step}
     (path : fieldSteps p = some (x, steps)) : CheckReads (checkIndices prog p) s (fun _ => True) := by
-  simp only [checkIndices, indicesOf_fields prog path]
+  rw [Check.checkIndices_eq, indicesOf_fields prog path]
   exact CheckReads.typedFirst _ (CheckReads.pure s trivial)
 
 /-- Looking up a variable only reads the state. -/
 theorem lookupReads (x : Name) (s : Check.State) : CheckReads (Check.lookup x) s (fun _ => True) := by
-  unfold Check.lookup findVar
-  apply CheckReads.bind (P := fun _ => True)
-  · exact CheckReads.bind (CheckReads.get s) fun _ _ => CheckReads.pure _ trivial
-  · intro found _
-    cases found with
-    | none => exact CheckReads.fail _
-    | some v => exact CheckReads.pure _ trivial
+  intro c a s' ok
+  rw [Check.lookup_run] at ok
+  split at ok <;> cases ok
+  exact ⟨rfl, trivial⟩
+
+/-- Finding a variable only reads the state. -/
+theorem findVarReads (x : Name) (s : Check.State) : CheckReads (findVar x) s (fun _ => True) := by
+  intro c a s' ok
+  rw [Check.findVar_run] at ok
+  cases ok
+  exact ⟨rfl, trivial⟩
 
 /-- Typing any place only reads the state. -/
 theorem placeTyReads (prog : Program) (s : Check.State) :
     ∀ p : Place, CheckReads (Check.placeTy prog p) s (fun _ => True)
   | .var x => by
-    rw [Check.placeTy]
-    unfold Check.lookup findVar
-    apply CheckReads.bind (P := fun _ => True)
-    · apply CheckReads.bind (P := fun _ => True)
-      · exact CheckReads.bind (CheckReads.get s) fun _ _ => CheckReads.pure _ trivial
-      · intro found _
-        cases found with
-        | none => exact CheckReads.fail _
-        | some v => exact CheckReads.pure _ trivial
-    · intro _ _; exact CheckReads.pure _ trivial
+    rw [Check.placeTy_var]
+    exact CheckReads.bind (lookupReads x s) fun _ _ => CheckReads.pure _ trivial
   | .field q f => by
-    rw [Check.placeTy]
+    rw [Check.placeTy_field]
     apply CheckReads.bind (placeTyReads prog s q)
     intro t _
     exact (CheckReads.lift s _).weaken fun _ _ => trivial
   | .index q i => by
-    rw [Check.placeTy]
+    rw [Check.placeTy_index]
     apply CheckReads.bind (placeTyReads prog s q)
     intro t _
     exact (CheckReads.lift s _).weaken fun _ _ => trivial
   | .transferred q => by
-    rw [Check.placeTy]
+    rw [Check.placeTy_transferred]
     exact placeTyReads prog s q
 
 /-- Finding the shape of any place only reads the state. -/
 theorem shapeOfReads (prog : Program) (s : Check.State) :
     ∀ p : Place, CheckReads (Check.shapeOf prog p) s (fun _ => True)
-  | .var x => CheckReads.pure _ trivial
+  | .var x => by rw [Check.shapeOf_var]; exact CheckReads.pure _ trivial
   | .field q f => by
-    rw [Check.shapeOf]
+    rw [Check.shapeOf_field]
     exact CheckReads.bind (shapeOfReads prog s q) fun _ _ => CheckReads.pure _ trivial
   | .index q i => by
-    rw [Check.shapeOf]
+    rw [Check.shapeOf_index]
     apply CheckReads.bind (shapeOfReads prog s q)
     intro _ _
     exact CheckReads.bind (placeTyReads prog s q) fun _ _ => CheckReads.pure _ trivial
   | .transferred q => by
-    rw [Check.shapeOf]
+    rw [Check.shapeOf_transferred]
     exact shapeOfReads prog s q
 
 /-- Each check of a list that only reads the state, run in turn, only
@@ -261,28 +256,21 @@ theorem subscriptsReads (p : Place) (s : Check.State) :
 /-- Finding where a place passed to a call is only reads the state. -/
 theorem passedPlaceReads (prog : Program) (s : Check.State) (c : Conv) (p : Place) :
     CheckReads (passedPlace prog c p) s (fun _ => True) := by
-  unfold passedPlace
+  rw [Check.passedPlace_eq]
   apply CheckReads.bindGet
   intro _
-  apply CheckReads.bind (CheckReads.mapM (placeShape prog) (fun q =>
-    CheckReads.catchAll (CheckReads.bind (shapeOfReads prog s q) fun _ _ => CheckReads.pure _ trivial)
+  apply CheckReads.bind (CheckReads.mapM (placeShape prog) (fun q => by
+    rw [Check.placeShape_eq]
+    exact CheckReads.catchAll (CheckReads.bind (shapeOfReads prog s q) fun _ _ => CheckReads.pure _ trivial)
       fun _ => CheckReads.pure _ trivial) _)
   intro _ _
   exact CheckReads.bind (subscriptsReads p s) fun _ _ => CheckReads.pure _ trivial
-
-/-- A check of the flow phase either rejects or changes nothing. -/
-theorem flowThrowReads (err : CheckError) (s : Check.State) :
-    CheckReads (flowThrow err) s (fun _ => True) := by
-  unfold flowThrow flowThrowAt flowCheckAt
-  apply CheckReads.bind (CheckReads.get s)
-  intro _ _
-  split <;> first | exact CheckReads.fail _ | exact CheckReads.pure _ trivial
 
 /-- Requiring that no change since the `k`th invalidated a place only
 reads the state. -/
 theorem requireUnchangedReads (prog : Program) (p : Place) (k : Nat) (s : Check.State) :
     CheckReads (requireUnchanged prog p k) s (fun _ => True) := by
-  unfold requireUnchanged
+  rw [Check.requireUnchanged_eq]
   apply CheckReads.bindGet
   intro _
   dsimp only
@@ -298,7 +286,7 @@ theorem requireUnchangedReads (prog : Program) (p : Place) (k : Nat) (s : Check.
 /-- Reading any place only reads the state. -/
 theorem readPlaceReads (prog : Program) (p : Place) (s : Check.State) :
     CheckReads (readPlace prog p) s (fun _ => True) := by
-  unfold readPlace
+  rw [Check.readPlace_eq]
   apply CheckReads.bind (placeTyReads prog s p)
   intro _ _
   apply CheckReads.bind (lookupReads _ s)

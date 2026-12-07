@@ -42,8 +42,8 @@ theorem mapMarks {α : Type} (xs : List α) (f : α → CheckM Nat) (s : Check.S
 
 /-- The places remembered by print arguments of the fragment, with their
 marks. -/
-theorem printLocs {prog : Program} {P : List (Name × Ty)} (fragment : StructFunctions prog) (args : List Expr)
-    (ks : List Nat) (fields : ∀ e ∈ args, fieldArg prog P e = true) :
+theorem printLocs {prog : Program} {P : List (Name × Ty)} (fragment : OpFunctions prog) (args : List Expr)
+    (ks : List Nat) (fields : ∀ e ∈ args, opArg prog P e = true) :
     ((args.zip ks).mapM (fun (e,j) => do pure (← lateLocs prog e, j)) : CheckM _) =
       pure ((args.zip ks).map fun (e, j) => (scalarPlaces e, j)) := by
   induction args generalizing ks with
@@ -57,16 +57,16 @@ theorem printLocs {prog : Program} {P : List (Name × Ty)} (fragment : StructFun
 
 /-- Rechecking the places of print arguments of the fragment, at any
 marks, only reads the state. -/
-theorem printRecheck {prog : Program} {P : List (Name × Ty)} {s : Check.State} (fragment : StructFunctions prog)
-    (args : List Expr) (ks : List Nat) (fields : ∀ e ∈ args, fieldArg prog P e = true) :
+theorem printRecheck {prog : Program} {P : List (Name × Ty)} {s : Check.State} (fragment : OpFunctions prog)
+    (args : List Expr) (ks : List Nat) (fields : ∀ e ∈ args, opArg prog P e = true) :
     CheckReads (recheckPlaces prog args ks) s (fun _ => True) := by
-  simp only [recheckPlaces, printLocs fragment args ks fields, pure_bind]
+  simp only [Check.recheckPlaces_eq, printLocs fragment args ks fields, pure_bind]
   exact recheckLocsReads prog s _
 
 /-- A print argument of the fragment contains no literal storage that
 needs a delayed check. -/
 theorem printLiterals {P : List (Name × Ty)} (prog : Program) (args : List Expr) (ks : List Nat)
-    (fields : ∀ e ∈ args, fieldArg prog P e = true) :
+    (fields : ∀ e ∈ args, opArg prog P e = true) :
     recheckLiterals prog args ks = pure () := by
   induction args generalizing ks with
   | nil => rfl
@@ -83,10 +83,10 @@ open ScalarStmtCheck
 /-- Success of the full print checker yields one derivation per argument,
 even in the presence of prechecks and postchecks for diagnostic order. -/
 theorem checkedScalarPrint {prog : Program} {sig : FunDecl} {s : Check.State} {args : List Expr}
-    {L : List Name} {P : List (Name × Ty)} (mode : ScalarMode s) (fragment : StructFunctions prog)
+    {L : List Name} {P : List (Name × Ty)} (mode : ScalarMode s) (fragment : OpFunctions prog)
     (ordinary : s.vars.any (isTempName ·.name) = false)
     (locals : LocalVars L P s.vars)
-    (exprs : ∀ e ∈ args, fieldExpr prog P e = true) (avoid : ∀ e ∈ args, avoids prog L e = true) :
+    (exprs : ∀ e ∈ args, opExpr prog P e = true) (avoid : ∀ e ∈ args, avoids prog L e = true) :
     CheckReads (checkSimple prog sig (.print args)) s
       (fun _ => ∀ e ∈ args, ∃ t, ScalarTypedAs prog (Strict s) s.vars e t ∧ (t = .int ∨ t = .bool)) := by
   unfold checkSimple
@@ -105,12 +105,12 @@ theorem checkedScalarPrint {prog : Program} {sig : FunDecl} {s : Check.State} {a
   have preparation := mapMarks args.attach action s q each
   apply CheckReads.bind (CheckReads.typedFirst _ preparation)
   intro marks typed
-  have fields : ∀ e ∈ args, fieldArg prog P e = true := fun e mem => fieldArg_of_expr (exprs e mem)
+  have fields : ∀ e ∈ args, opArg prog P e = true := fun e mem => opArg_of_expr (exprs e mem)
   apply CheckReads.bind (printRecheck fragment args marks fields)
   intro _ _
   rw [printLiterals prog args _ fields]
   have noCleanup := ScalarCheck.scalarGettersCleanup prog
-    ((fieldArgs_eq_all prog P args).trans (List.all_eq_true.mpr fields))
+    ((opArgs_eq_all prog P args).trans (List.all_eq_true.mpr fields))
   simp only [finishGetterLoads, noCleanup, Bool.false_eq_true, ite_false, pure_bind]
   exact CheckReads.pure s (fun e mem => typed ⟨e, mem⟩ (List.mem_attach ..))
 
