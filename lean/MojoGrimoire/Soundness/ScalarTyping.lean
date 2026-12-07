@@ -66,7 +66,7 @@ inductive ScalarTypedAs (prog : Program) (strict : Prop) (vars : List VarState) 
       (places : ∀ a prm, (a, prm) ∈ args.zip fd.params → prm.conv = .mutable → ∃ x, a = .place (.var x))
       (exclusive : (mutNames args fd.params).Nodup) :
       ScalarTypedAs prog strict vars (.call f args) fd.result
-  | len {a} (noStructs : prog.structs = []) (builtin : findCallee prog "len" = none) (unbound : vars.find? (·.name == "len") = none)
+  | len {a} (free : structFree prog "len" = true) (builtin : findCallee prog "len" = none) (unbound : vars.find? (·.name == "len") = none)
       (arg : ScalarTypedAs prog strict vars a .int) : ScalarTypedAs prog strict vars (.call "len" [a]) .int
   | unary {op a ta t} (arg : ScalarTypedAs prog strict vars a ta) (checked : unaryTy op ta = .ok t) :
       ScalarTypedAs prog strict vars (.unary op a) t
@@ -88,7 +88,7 @@ theorem ScalarTypedAs.strict {P : Prop} {prog vars e t} (h : P) (typed : ScalarT
   | var found scalar init => exact .var found scalar fun _ => init h
   | call callee unbound result arity _ places exclusive ih =>
     exact .call callee unbound result arity ih places exclusive
-  | len noStructs builtin unbound _ ih => exact .len noStructs builtin unbound ih
+  | len free builtin unbound _ ih => exact .len free builtin unbound ih
   | unary _ checked ih => exact .unary ih checked
   | binary _ _ checked ih1 ih2 => exact .binary ih1 ih2 checked
 

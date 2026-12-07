@@ -127,8 +127,8 @@ theorem evalCall_returns {prog : Program} {vars f fd env m fuel} {args : List Ex
     have typeOf (prm : Param) (mem : prm ∈ fd.params) : prm.ty = .int ∨ prm.ty = .bool :=
       (scalarParam_parts (callee.params prm mem)).2
     refine RunsAs.executes (callOrder (Q := fun r s => Returns fd.result r ∧ Overwrites env m.store s.store)
-      (findStruct_nil callee.noStructs _) callee.found
-      (evalArgs_scalar callee.noStructs fd.params args [] j m callee.params argsRun.arity
+      (findStruct_free callee.free) callee.found
+      (evalArgs_scalar fd.params args [] j m callee.params argsRun.arity
         argsRun.scalar argsRun.typed argsRun.places argsRun.runs (calls.mono (Nat.le_succ j)) frame).runs
       ?_ ?_ ?_)
     · rintro qs s ⟨ps, hq, len, pending, -, -⟩ p mem
@@ -182,7 +182,7 @@ theorem evalResult_call {prog : Program} {vars f fd env m fuel} {args : List Exp
 fuel: a value of the type `t`, in a store that overwrites only scalars in
 cells of the caller's variables. -/
 theorem ScalarEvaluation.ofCall {prog : Program} {f env m fuel t} {args : List Expr}
-    (noStructs : prog.structs = [])
+    (free : structFree prog f = true)
     (result : ∀ k ≤ fuel, Executes (evalResult prog k env (.call f args)) m
       (fun r store => Returns t r ∧ Overwrites env m.store store)) :
     ScalarEvaluation prog fuel env m (.call f args) t := by
@@ -198,7 +198,7 @@ theorem ScalarEvaluation.ofCall {prog : Program} {f env m fuel t} {args : List E
   · cases fuel with
     | zero => exact Executes.out _ _
     | succ n =>
-      rw [operandNow n (fun _ h => Expr.noConfusion h) (lateCall_nil noStructs _)]
+      rw [operandNow n (fun _ h => Expr.noConfusion h) (lateCall_free free _)]
       apply Executes.nested 1
       apply (result n (Nat.le_succ n)).bind
       rintro _ s ⟨⟨v, rfl, typed⟩, grown⟩
@@ -211,7 +211,7 @@ theorem ScalarEvaluation.call {prog : Program} {vars f fd env m fuel} {args : Li
     (callee : ScalarCallee prog f fd) (argsRun : ArgsRun prog vars env fd args)
     (calls : SafeCalls prog fuel) (frame : ScalarFrame m.store vars env) :
     ScalarEvaluation prog fuel env m (.call f args) fd.result :=
-  ScalarEvaluation.ofCall callee.noStructs fun _ le =>
+  ScalarEvaluation.ofCall callee.free fun _ le =>
     evalResult_call callee argsRun (calls.mono le) frame
 
 end MojoGrimoire.Soundness

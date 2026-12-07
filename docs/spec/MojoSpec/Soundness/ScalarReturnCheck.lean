@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Validating a return" =>
 
-:::moduleDocs (fingerprint := "6933243508714342345")
+:::moduleDocs (fingerprint := "16344268967985983060")
 :::
 
 A `return` must give a value of the body's result type, and a bare `return` belongs only in a body whose result type is `None`. Returning an owned local moves its value out, which changes only that local's initialization. Nothing after a `return` is reachable.
@@ -20,10 +20,10 @@ Validating what the body leaves at a `return` changes nothing but the changes it
 Moving an owned scalar out of its local gives the local's type and changes only that local, keeping its name, type and ownership, so the frame keeps its layout.
 :::
 
-:::readable MojoGrimoire.Soundness.ReturnChecked MojoGrimoire.Soundness.checkedReturnValue (fingerprint := "9817434961078090063")
-In a program of scalar functions, the value of `return e`, for a scalar `e`, has the result type: an owned variable is moved out, and any other value, a `read` or `mut` parameter or a call included, is read. The frame keeps its layout, and the phase and the mode of validation are unchanged.
+:::readable MojoGrimoire.Soundness.ReturnChecked MojoGrimoire.Soundness.checkedReturnValue (fingerprint := "187157267270361723")
+In a program of scalar functions, the value of `return e`, for a scalar `e` none of whose calls runs code of a struct, has the result type: an owned variable is moved out, and any other value, a `read` or `mut` parameter or a call included, is read. The frame keeps its layout, and the phase and the mode of validation are unchanged.
 :::
 
-:::readable MojoGrimoire.Soundness.checkedRetStmt (fingerprint := "13777209167324712831")
-A valid `return` in a body with scalar parameters and no origin gives back a value of the body's result type, and nothing after it is reachable.
+:::readable MojoGrimoire.Soundness.checkedRetStmt (fingerprint := "3749937204077079166")
+A valid `return`, whose value runs no code of a struct, in a body with scalar parameters and no origin gives back a value of the body's result type, and nothing after it is reachable.
 :::

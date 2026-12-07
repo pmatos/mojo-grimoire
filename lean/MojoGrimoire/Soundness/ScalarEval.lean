@@ -139,8 +139,8 @@ theorem evalScalarTyped {prog : Program} {vars env e t} (typed : ScalarTyped pro
     refine ScalarEvaluation.call callee ⟨arity, fun a mem => ?_, typed, ih, places, exclusive⟩ calls frame
     obtain ⟨prm, hp⟩ := exists_zip_of_mem_left arity mem
     exact (typed a prm hp).scalarExpr
-  | len noStructs builtin _ arg ih =>
-    exact fun fuel m calls frame => ScalarEvaluation.len noStructs builtin arg ih calls frame
+  | len free builtin _ arg ih =>
+    exact fun fuel m calls frame => ScalarEvaluation.len free builtin arg ih calls frame
   | @unary op a ta t arg checked ih =>
     have scalar := unaryTy_scalar arg.valueTy checked
     apply ofValue (e := .unary op a) (fun _ => ⟨rfl, rfl⟩)
@@ -160,11 +160,7 @@ theorem evalScalarTyped {prog : Program} {vars env e t} (typed : ScalarTyped pro
       · obtain ⟨hta, htb⟩ := logicTypes logic sa sb checked
         subst ta
         subst tb
-        have noCopy : copiedTest prog a = none := by
-          cases left with
-          | call callee => exact copiedTest_nil callee.noStructs _
-          | len noStructs => exact copiedTest_nil noStructs _
-          | _ => rfl
+        have noCopy : copiedTest prog a = none := copiedTest_typed left
         have run (isOr : Bool) : Executes (evalLogic prog n env isOr a b [] []) m
             (fun w store => ValueOf t w ∧ Overwrites env m.store store) := by
           cases n with
