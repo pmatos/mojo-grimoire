@@ -12,6 +12,8 @@ passed `mut`.
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
+variable {prog : Program}
+
 /-- An evaluated argument of `print` that loads still loads in a store
 that overwrites its own. -/
 theorem PartLoads.overwrite {env : Env} {store store' : Array Value} {part : Sum String Operand}
@@ -26,14 +28,14 @@ overwrites the store for the variables: an argument may call a function.
 -/
 theorem partsScalar {prog : Program} {vars : List VarState} {env : Env} {fuel : Nat}
     (calls : SafeCalls prog fuel) :
-    ∀ (args : List Expr) (m : Machine), ScalarFrame m.store vars env →
-      (∀ e ∈ args, ∃ t, ScalarTyped prog vars e t) →
+    ∀ (args : List Expr) (m : Machine), ScalarFrame prog m.store vars env →
+      (∀ e ∈ args, ∃ t, ScalarTyped prog vars e t ∧ ValueTy t) →
       RunsAs (args.mapM (printPart (evalOperand prog fuel env))) m
         (fun os s => (∀ part ∈ os, PartLoads s.store part) ∧ Overwrites env m.store s.store)
   | [], _, _, _ => partsDone ⟨by simp, Overwrites.refl _ _⟩
   | e :: rest, m, frame, typed => by
-    obtain ⟨t, deriv⟩ := typed e (.head _)
-    have run := (evalScalarTyped deriv fuel m calls frame).operand.runs
+    obtain ⟨t, deriv, value⟩ := typed e (.head _)
+    have run := (evalScalarTyped deriv value fuel m calls frame).operand.runs
     have first : RunsAs (do pure (Sum.inr (α := String) (← evalOperand prog fuel env e))) m
         (fun part s => PartLoads s.store part ∧ Overwrites env m.store s.store) :=
       run.bind fun _ _ ⟨typed, more⟩ => RunsAs.pure ⟨⟨t, typed⟩, more⟩
@@ -48,11 +50,11 @@ theorem partsScalar {prog : Program} {vars : List VarState} {env : Env} {fuel : 
 
 /-- A scalar print statement keeps the local environment, and overwrites
 the store for its variables by calling functions. -/
-theorem execScalarPrint {prog vars env m fuel} (frame : ScalarFrame m.store vars env)
-    (args : List Expr) (typed : ∀ e ∈ args, ∃ t, ScalarTyped prog vars e t) (refs : Bool)
+theorem execScalarPrint {prog vars env m fuel} (frame : ScalarFrame prog m.store vars env)
+    (args : List Expr) (typed : ∀ e ∈ args, ∃ t, ScalarTyped prog vars e t ∧ ValueTy t) (refs : Bool)
     (calls : SafeCalls prog fuel) :
     Executes (execStmt prog fuel refs env (.print args)) m (fun env' store =>
-      env' = env ∧ ScalarFrame store vars env' ∧ Confined env env m.store store) := by
+      env' = env ∧ ScalarFrame prog store vars env' ∧ Confined env env m.store store) := by
   cases fuel with
   | zero => exact Executes.out m _
   | succ n =>

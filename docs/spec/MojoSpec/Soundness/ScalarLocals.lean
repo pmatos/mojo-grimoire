@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Executing local declarations and assignments" =>
 
-:::moduleDocs (fingerprint := "1296675620118396751")
+:::moduleDocs (fingerprint := "5411882540725536048")
 :::
 
 Each local declaration allocates a fresh root. Assignment reuses an existing root.
@@ -16,10 +16,10 @@ Each local declaration allocates a fresh root. Assignment reuses an existing roo
 A declaration with an initializer of a local's type introduces a definitely full cell. A declaration of a local's type without an initializer creates a blank when evaluation completes.
 :::
 
-:::readable MojoGrimoire.Soundness.declareSlot MojoGrimoire.Soundness.ScalarFrame.eval MojoGrimoire.Soundness.execDecl (fingerprint := "7375653309889109021")
+:::readable MojoGrimoire.Soundness.declareSlot MojoGrimoire.Soundness.ScalarFrame.eval MojoGrimoire.Soundness.execDecl (fingerprint := "8045884023051723952")
 A declaration is of a scalar or of a list of scalars, and its initializer, if any, gives a value of that type. An initializer is evaluated in the previous scope; it may call functions, which add cells and may overwrite the scalars of variables passed `mut`. Successful allocation extends that scope by exactly the declared binding and assigns the new local a fresh root just past the end of the store, so every other cell keeps its contents.
 :::
 
-:::readable MojoGrimoire.Soundness.assignVariable MojoGrimoire.Soundness.ScalarCell.nonempty MojoGrimoire.Soundness.execScalarAssign (fingerprint := "18227930793283990941")
+:::readable MojoGrimoire.Soundness.assignVariable MojoGrimoire.Soundness.ScalarCell.nonempty MojoGrimoire.Soundness.execScalarAssign (fingerprint := "10987039121414031903")
 Assignment to a variable, owned or a `mut` parameter, evaluates the right side, which may call functions, then locates the target by name, stores the new value and destroys the old value if present. A nonempty cell holds a complete value of its variable's type even after conditional initialization. The resulting store agrees with the updated initialization facts. No cell outside those of the variables changes.
 :::

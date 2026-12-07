@@ -6,27 +6,32 @@ import MojoGrimoire.Soundness.ScalarEntry
 import MojoGrimoire.Soundness.Source
 
 /-!
-Soundness for programs of functions with list locals, and so for
-programs of scalar functions. Each accepted program runs its `main`,
-found among any number of functions, which take `Int` and `Bool`
-parameters by `read`, `var` or `mut` and may declare `List[Int]` and
-`List[Bool]` locals, on the actual elaborator and interpreter at every
-fuel and available stack depth. A body may call any of the functions,
-itself included, with scalar arguments, whatever their names, and the
-standard library's `len` of an `Int` or of a list local. The program may
-declare structs too, with no destructor, which elaboration leaves as they
-are, but no call in a function body runs their code. The body of
-every function, run from variables that bind its parameters to cells of
-their own, the caller's for a `mut` parameter, is safe at some fuel when every function is safe at less
-fuel, and induction on fuel makes every function safe at every fuel. The
-flow check of a function, from the frame of its parameters, supplies the
-frame of its body and its final locals to the interpreter's function-exit
-cleanup, and a `return` cleans up the locals itself. The type phase's missing-return rule makes a body
+Soundness for programs of functions with `read` struct parameters and
+list locals, and so for programs of scalar functions. Each accepted
+program runs its `main`, found among any number of functions, on the
+actual elaborator and interpreter at every fuel and available stack
+depth. The functions take `Int` and `Bool` parameters by `read`, `var` or
+`mut`, and structs by `read`, whose `Int` and `Bool` fields they may read,
+and may declare `List[Int]` and `List[Bool]` locals. A body may call any
+of the functions, itself included, whatever their names, with scalar
+arguments and with constructions of `@fieldwise_init` structs, and the
+standard library's `len` of an `Int` or of a list local. The structs
+declare no destructor, and elaboration leaves them as they are.
+
+The body of every function, run from variables that bind its parameters
+to cells of their own, the caller's for a `mut` parameter, is safe at some
+fuel when every function is safe at less fuel, and induction on fuel makes
+every function safe at every fuel. The flow check of a function, from the
+frame of its parameters, supplies the frame of its body and its final
+locals to the interpreter's function-exit cleanup, and a `return` cleans
+up the locals itself. The type phase's missing-return rule makes a body
 that reaches its end belong to a function returning `None`.
 -/
 
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Elab MojoGrimoire.Interp
+
+variable {prog : Program}
 
 /-- The parameters of every function of a source program have ordinary names. -/
 theorem sourceParams_of_fun (p : SourceProgram) {fd : FunDecl} (mem : fd ∈ p.core.funs) :
@@ -53,28 +58,88 @@ theorem funStart_names (fd : FunDecl) (phase : Phase) :
   intro prm _
   cases h : prm.conv <;> simp [paramState, h]
 
-/-- A function with scalar parameters of distinct ordinary names, none
-named like one of its list variables `L`, starts with scalar variables. -/
-theorem funStart_scalarVars {L : List Name} {fd : FunDecl} (phase : Phase)
-    (params : ∀ prm ∈ fd.params, scalarParam prm = true)
+/-- The checker's state of a struct parameter. -/
+theorem paramState_struct {prog : Program} {prm : Param} (param : structParam prog prm = true) :
+    (paramState prm).name = prm.name ∧ (paramState prm).ty = prm.ty ∧
+      (paramState prm).access = .readOnly ∧ ((paramState prm).access == .owned) = (prm.conv == .owned) := by
+  have conv := (passedByValue_struct param).2
+  simp [paramState, conv]
+  rfl
+
+/-- A name that no pair of a list starts with is looked up in vain. -/
+theorem lookup_absent {n : Name} {β : Type} : ∀ {l : List (Name × β)}, n ∉ l.map Prod.fst → l.lookup n = none
+  | [], _ => rfl
+  | (k, v) :: rest, out => by
+    have ne : (n == k) = false := by
+      simp only [beq_eq_false_iff_ne]
+      exact fun eq => out (by simp [eq])
+    simp only [List.lookup, ne]
+    exact lookup_absent fun h => out (List.mem_cons_of_mem _ h)
+
+/-- Among parameters of distinct names, the struct parameters name each
+struct parameter with its type, and no other parameter. -/
+theorem lookup_structParams (prog : Program) : ∀ (ps : List Param), (ps.map Param.name).Nodup →
+    ∀ prm ∈ ps, ((ps.filter (structParam prog)).map fun q => (q.name, q.ty)).lookup prm.name =
+      if structParam prog prm then some prm.ty else none
+  | [], _, _, mem => nomatch mem
+  | q :: rest, distinct, prm, mem => by
+    obtain ⟨fresh, distinct⟩ := List.nodup_cons.mp distinct
+    have absent : ∀ n ∉ rest.map Param.name,
+        ((rest.filter (structParam prog)).map fun q => (q.name, q.ty)).lookup n = none := by
+      intro n out
+      apply lookup_absent
+      simp only [List.map_map, List.mem_map, List.mem_filter, not_exists, not_and]
+      intro r inRest eq
+      exact out (List.mem_map.mpr ⟨r, inRest.1, eq⟩)
+    rcases List.mem_cons.mp mem with rfl | inRest
+    · by_cases st : structParam prog prm = true
+      · simp [st]
+      · simp only [List.filter_cons, st, Bool.false_eq_true, ite_false]
+        exact absent _ fresh
+    · have other : prm.name ≠ q.name := fun eq => fresh (eq ▸ List.mem_map.mpr ⟨prm, inRest, rfl⟩)
+      have skip := lookup_structParams prog rest distinct prm inRest
+      by_cases st : structParam prog q = true
+      · have ne : (prm.name == q.name) = false := by simpa using other
+        simp only [List.filter_cons, st, ite_true, List.map_cons, List.lookup, ne]
+        exact skip
+      · simpa [List.filter_cons, st] using skip
+
+/-- A function with scalar and struct parameters of distinct ordinary
+names, none named like one of its list variables `L`, starts with the
+variables of the fragment, whose struct parameters are its own. -/
+theorem funStart_scalarVars {prog : Program} {L : List Name} {fd : FunDecl} (phase : Phase)
+    (params : ∀ prm ∈ fd.params, scalarParam prm = true ∨ structParam prog prm = true)
     (out : ∀ prm ∈ fd.params, prm.name ∉ L)
     (ordinary : ∀ prm ∈ fd.params, isTempName prm.name = false)
-    (distinct : (fd.params.map Param.name).Nodup) : ScalarVars L (funStart fd phase).vars := by
+    (distinct : (fd.params.map Param.name).Nodup) :
+    ScalarVars L (structParams prog fd) (funStart fd phase).vars := by
   refine ⟨fun v mem => ?_, fun v mem => ?_, ?_⟩
   · obtain ⟨prm, hp, rfl⟩ := List.mem_map.mp mem
     have hp := List.mem_reverse.mp hp
-    obtain ⟨name, ty, access, -⟩ := paramState_scalar (params prm hp)
-    exact ⟨access, .inl ⟨name ▸ out prm hp, ty ▸ (scalarParam_parts (params prm hp)).2⟩⟩
+    have found : (structParams prog fd).lookup prm.name = if structParam prog prm then some prm.ty else none :=
+      lookup_structParams prog fd.params distinct prm hp
+    rcases params prm hp with param | param
+    · obtain ⟨name, ty, access, -⟩ := paramState_scalar param
+      refine ⟨access, .inl ⟨?_, .inl ⟨name ▸ out prm hp, ty ▸ (scalarParam_parts param).2⟩⟩⟩
+      simp only [structParam_scalar param, Bool.false_eq_true, ite_false] at found
+      rw [name]
+      exact found
+    · obtain ⟨name, ty, readOnly, -⟩ := paramState_struct param
+      refine ⟨.inr (.inl readOnly), .inr ⟨?_, readOnly, ty ▸ structParam_ty param⟩⟩
+      simp only [param, ite_true] at found
+      rw [name, ty]
+      exact found
   · obtain ⟨prm, hp, rfl⟩ := List.mem_map.mp mem
     have hp := List.mem_reverse.mp hp
-    rw [(paramState_scalar (params prm hp)).1]
+    have name : (paramState prm).name = prm.name := by cases h : prm.conv <;> simp [paramState, h]
+    rw [name]
     exact ordinary prm hp
   · rw [funStart_names]
     exact (List.reverse_perm _).nodup_iff.mpr distinct
 
 /-- The names of the variables that a call binds are its parameters'. -/
 theorem ParamCells.names {params : List Param} {store : Array Value} {env : Env}
-    (cells : ParamCells params store env) : env.map Prod.fst = params.map Param.name := by
+    (cells : ParamCells prog params store env) : env.map Prod.fst = params.map Param.name := by
   apply List.ext_getElem (by simp [cells.length])
   intro i h1 h2
   have lt : i < (params.zip env).length := by simp [List.length_zip, cells.length] at h1 ⊢; omega
@@ -82,12 +147,13 @@ theorem ParamCells.names {params : List Param} {store : Array Value} {env : Env}
   simp only [List.getElem_zip] at mem
   simpa using (cells.cells _ _ mem).1
 
-/-- The variables that a call binds to scalar parameters of distinct
-names agree with the checker's start of the function. -/
+/-- The variables that a call binds to scalar and struct parameters of
+distinct names agree with the checker's start of the function. -/
 theorem ParamCells.frame {fd : FunDecl} {store : Array Value} {env : Env} (phase : Phase)
-    (cells : ParamCells fd.params store env) (params : ∀ prm ∈ fd.params, scalarParam prm = true)
-    (distinct : (fd.params.map Param.name).Nodup) :
-    ScalarFrame store (funStart fd phase).vars env := by
+    (cells : ParamCells prog fd.params store env)
+    (params : ∀ prm ∈ fd.params, scalarParam prm = true ∨ structParam prog prm = true)
+    (distinct : (fd.params.map Param.name).Nodup) (noDeinit : NoDeinit prog) :
+    ScalarFrame prog store (funStart fd phase).vars env := by
   have names := funStart_names fd phase
   have envNames := cells.names
   have envDistinct : (env.map Prod.fst).Nodup := envNames ▸ distinct
@@ -97,18 +163,25 @@ theorem ParamCells.frame {fd : FunDecl} {store : Array Value} {env : Env} (phase
   have nodup : ((funStart fd phase).vars.map VarState.name).Nodup := by
     rw [names]
     exact (List.reverse_perm _).nodup_iff.mpr distinct
-  refine ⟨perm, nodup, fun v mem => ?_, cells.apart, fun b mem => ?_⟩
+  refine ⟨perm, nodup, fun v mem => ?_, cells.apart, fun b mem => ?_, noDeinit⟩
   · obtain ⟨prm, hp, rfl⟩ := List.mem_map.mp mem
     have hp := List.mem_reverse.mp hp
     obtain ⟨b, hb⟩ := exists_zip_of_mem_left cells.length.symm hp
     obtain ⟨name, loc, w, binding, slot, typed⟩ := cells.cells prm b hb
-    obtain ⟨vname, vty, access, owned, uninit, held⟩ := paramState_scalar (params prm hp)
     have found := lookup_of_mem envDistinct (List.of_mem_zip hb).2
-    refine ⟨loc, w, ?_, slot, ⟨access, .inl (vty ▸ (scalarParam_parts (params prm hp)).2),
-      .inr (.scalar (vty ▸ typed)), fun _ => .scalar (vty ▸ typed), fun h => by simp [held, initialized] at h,
-      fun _ => vty ▸ typed⟩⟩
-    rw [vname, ← name, found, binding]
-    simp [varBinding, vty, owned]
+    rcases params prm hp with param | param
+    · obtain ⟨vname, vty, access, owned, uninit, held⟩ := paramState_scalar param
+      have scalar := (scalarParam_parts param).2
+      have typed := typed.toScalar scalar
+      refine ⟨loc, w, ?_, slot, .inl ⟨access, .inl (vty ▸ scalar),
+        .inr (.scalar (vty ▸ typed)), fun _ => .scalar (vty ▸ typed), fun h => by simp [held, initialized] at h,
+        fun _ => vty ▸ typed⟩⟩
+      rw [vname, ← name, found, binding]
+      simp [varBinding, vty, owned]
+    · obtain ⟨vname, vty, readOnly, owned⟩ := paramState_struct param
+      refine ⟨loc, w, ?_, slot, .inr ⟨readOnly, vty ▸ structParam_ty param, vty ▸ typed⟩⟩
+      rw [vname, ← name, found, binding]
+      simp [varBinding, vty, owned]
   · obtain ⟨q, hq⟩ := exists_zip_of_mem cells.length mem
     obtain ⟨-, loc, w, binding, slot, -⟩ := cells.cells q b hq
     rw [binding]
@@ -121,35 +194,37 @@ value of the function's result type and changes no cell but those of its
 parameters and the ones it allocates. A body that reaches its end returns
 nothing, which the missing-return rule allows only in a function
 returning `None`. -/
-theorem listBodyRuns (p : SourceProgram) (fragment : ListFunctions p.core)
+theorem structBodyRuns (p : SourceProgram) (fragment : StructFunctions p.core)
     (accepted : checkProgram p.core = .ok ()) {fd : FunDecl} (mem : fd ∈ p.core.funs)
-    (fuel : Nat) (m : Machine) (env : Env) (cells : ParamCells fd.params m.store env)
+    (fuel : Nat) (m : Machine) (env : Env) (cells : ParamCells p.core fd.params m.store env)
     (calls : SafeCalls p.core fuel) :
     Executes (runBody p.core fuel fd.origin.isSome env fd.body) m
-      (fun r store => Returns fd.result r ∧ Confined env env m.store store ∧ Borrowed env store) := by
-  obtain ⟨params, out, origin, body⟩ := listFun_parts (fragment.2 fd mem).1
-  have free := (fragment.2 fd mem).2
+      (fun r store => Returns fd.result r ∧ Confined env env m.store store ∧ Borrowed p.core env store) := by
+  obtain ⟨params, out, origin, resultTy, body⟩ := structFun_parts (fragment.2 fd mem)
+  have argParams : ∀ prm ∈ fd.params, ArgParam p.core prm := fun prm hp =>
+    (params prm hp).elim ArgParam.scalar ArgParam.struct
+  have result : ValueTy fd.result := by rcases resultTy with h | h | h <;> simp [ValueTy, h]
   have distinct := accepted_params_distinct accepted mem
   have ordinary := sourceParams_of_fun p mem
   obtain ⟨after, flow⟩ := accepted_fun_block accepted mem
   obtain ⟨typeAfter, typeFlow, noMissing⟩ := accepted_fun_ends accepted mem
   have source := sourceBlock_of_fun p mem
-  have checked := checkedBlockRun fd.body fragment origin params (s := funStart fd .flow)
-    ⟨.inl rfl, rfl⟩ (funStart_scalarVars .flow params out ordinary distinct) free body source flow
-  have typeChecked := checkedBlockRun fd.body fragment origin params (s := funStart fd .type)
-    ⟨.inr rfl, rfl⟩ (funStart_scalarVars .type params out ordinary distinct) free body source typeFlow
+  have checked := checkedBlockRun fd.body fragment origin argParams result (s := funStart fd .flow)
+    ⟨.inl rfl, rfl⟩ (funStart_scalarVars .flow params out ordinary distinct) body source flow
+  have typeChecked := checkedBlockRun fd.body fragment origin argParams result (s := funStart fd .type)
+    ⟨.inr rfl, rfl⟩ (funStart_scalarVars .type params out ordinary distinct) body source typeFlow
   have noneResult : after.live = true → fd.result = .noneType := fun live => by
     rw [checked.live] at live
     exact noMissing (typeChecked.live.trans live)
   have block : ∀ n, fuel = n + 1 → Executes (execBlock p.core n false env fd.body) m
       (fun env' store => after.live = true ∧
-        ScopePost (funStart fd .flow).vars after.vars env m.store env' store)
-      (ReturnPost fd.result env m.store) := fun n eq =>
-    checked.run ⟨rfl, rfl⟩ n env m (calls.mono (by omega)) (cells.frame .flow params distinct)
+        ScopePost p.core (funStart fd .flow).vars after.vars env m.store env' store)
+      (ReturnPost p.core fd.result env m.store) := fun n eq =>
+    checked.run ⟨rfl, rfl⟩ n env m (calls.mono (by omega)) (cells.frame .flow params distinct (noDeinit_of fragment.1))
   have runs := runBody_of_block (done := fun store => fd.result = .noneType ∧
-      Confined env env m.store store ∧ Borrowed env store)
+      Confined env env m.store store ∧ Borrowed p.core env store)
     fuel block fun n env' s _ ⟨live, done⟩ =>
-      (destroyOwnedScalar done.frame p.core n).weaken fun _ store ⟨cleanup, cleaned⟩ => by
+      (destroyOwnedScalar done.frame n).weaken fun _ store ⟨cleanup, cleaned⟩ => by
         obtain ⟨new, eq, -⟩ := done.locals
         exact ⟨noneResult live, (done.confined.trans cleaned).scope, (eq ▸ cleanup.borrowed).suffix⟩
   simp only [origin, Option.isSome_none]
@@ -160,35 +235,35 @@ theorem listBodyRuns (p : SourceProgram) (fragment : ListFunctions p.core)
 
 /-- Every function of an accepted program of the fragment is safe to
 call at every fuel. -/
-theorem listSafeCalls (p : SourceProgram) (fragment : ListFunctions p.core)
+theorem structSafeCalls (p : SourceProgram) (fragment : StructFunctions p.core)
     (accepted : checkProgram p.core = .ok ()) (fuel : Nat) : SafeCalls p.core fuel := by
   induction fuel with
   | zero => intro _ _ n lt; omega
   | succ k ih =>
     intro fd mem n lt m env cells
-    exact listBodyRuns p fragment accepted mem n m env cells (ih.mono (Nat.lt_succ_iff.mp lt))
+    exact structBodyRuns p fragment accepted mem n m env cells (ih.mono (Nat.lt_succ_iff.mp lt))
 
 /-- Every program of the fragment is sound for every interpreter fuel and
 stack depth. -/
-theorem runListFunctions (p : SourceProgram) (fragment : ListFunctions p.core)
+theorem runStructFunctions (p : SourceProgram) (fragment : StructFunctions p.core)
     (accepted : checkProgram p.core = .ok ()) (fuel depth : Nat) :
     Allowed (runMain (elaborateSource p).core fuel depth) := by
   change Allowed (runMain (elabProgram p.core) fuel depth)
-  rw [elabProgram_list_source p fragment]
+  rw [elabProgram_struct_source p fragment]
   obtain ⟨fd, found, mem⟩ := accepted_main accepted
   exact runMain_of_body found (accepted_main_params accepted found) (returned := fun _ _ => True)
-    (fun n m _ => (listBodyRuns p fragment accepted mem n m []
-      (accepted_main_params accepted found ▸ ParamCells.nil _)
-      (listSafeCalls p fragment accepted n)).weaken fun _ _ _ => True.intro) fuel depth
+    (fun n m _ => (structBodyRuns p fragment accepted mem n m []
+      (accepted_main_params accepted found ▸ ParamCells.nil _ _)
+      (structSafeCalls p fragment accepted n)).weaken fun _ _ _ => True.intro) fuel depth
 
 /-- The fragment of functions with list locals is an instance of the
 whole-language source soundness statement. -/
 theorem soundListFunctions : SoundOnSource ListFunctions :=
-  fun p fragment accepted fuel => runListFunctions p fragment accepted fuel _
+  fun p fragment accepted fuel => runStructFunctions p fragment.structs accepted fuel _
 
 /-- The fragment of scalar functions is an instance of the whole-language
 source soundness statement. -/
 theorem soundScalarFunctions : SoundOnSource ScalarFunctions :=
-  fun p fragment accepted fuel => runListFunctions p fragment.lists accepted fuel _
+  fun p fragment accepted fuel => runStructFunctions p fragment.lists.structs accepted fuel _
 
 end MojoGrimoire.Soundness

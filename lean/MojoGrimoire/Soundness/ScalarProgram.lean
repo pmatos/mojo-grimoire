@@ -1,4 +1,4 @@
-import MojoGrimoire.Soundness.ListFragment
+import MojoGrimoire.Soundness.StructFragment
 
 /-!
 The functions that a call may run in a program of the fragment of list
@@ -21,7 +21,7 @@ structure ScalarCallee (prog : Program) (f : Name) (fd : FunDecl) : Prop where
   free : structFree prog f = true
   found : findCallee prog f = some fd
   mem : fd ∈ prog.funs
-  params : ∀ prm ∈ fd.params, scalarParam prm = true
+  params : ∀ prm ∈ fd.params, scalarParam prm = true ∨ structParam prog prm = true
   origin : fd.origin = none
 
 /-- The calls of a list of expressions run no code of a struct when those
@@ -112,40 +112,27 @@ theorem lateGetter_free {prog : Program} {f : Name} (free : structFree prog f = 
 
 /-- In a program of the fragment, a call that runs no code of a struct
 runs one of its functions, with scalar parameters and no origin. -/
-theorem ListFunctions.callee {prog : Program} (fragment : ListFunctions prog) {f : Name}
+theorem StructFunctions.callee {prog : Program} (fragment : StructFunctions prog) {f : Name}
     (free : structFree prog f = true) {fd : FunDecl} (found : findCallee prog f = some fd) :
     ScalarCallee prog f fd := by
   have mem := findCallee_mem free found
-  obtain ⟨params, -, origin, _⟩ := listFun_parts (fragment.2 fd mem).1
+  obtain ⟨params, -, origin, -⟩ := structFun_parts (fragment.2 fd mem)
   exact ⟨free, found, mem, params, origin⟩
 
 /-- In a program of the fragment, the signature of a call that runs no
 code of a struct is that of the function it runs, which returns no
 reference. -/
-theorem ListFunctions.signature {prog : Program} (fragment : ListFunctions prog) {f : Name}
+theorem StructFunctions.signature {prog : Program} (fragment : StructFunctions prog) {f : Name}
     (free : structFree prog f = true) {sig : Signature} (ok : callSig prog f = .ok sig) :
     ∃ fd, ScalarCallee prog f fd ∧ sig = funSig fd false := by
   obtain ⟨fd, found, rfl⟩ := callSig_ok free ok
   exact ⟨fd, fragment.callee free found, rfl⟩
 
-/-- In a program of the fragment, a call that runs no code of a struct
-returns no reference. -/
-theorem ListFunctions.refFree {prog : Program} (fragment : ListFunctions prog) {f : Name}
-    (free : structFree prog f = true) :
-    (callSig prog f).toOption.any (·.origin.isSome) = false := by
-  cases ok : callSig prog f with
-  | error => rfl
-  | ok sig =>
-    obtain ⟨_, callee, rfl⟩ := fragment.signature free ok
-    simp [Except.toOption, funSig, callee.origin]
-
 /-- In a program of the fragment, a function's result is `None`, an
 `Int` or a `Bool`. -/
-theorem ListFunctions.result {prog : Program} (fragment : ListFunctions prog) {fd : FunDecl}
-    (mem : fd ∈ prog.funs) : fd.result = .noneType ∨ fd.result = .int ∨ fd.result = .bool := by
-  have h := (fragment.2 fd mem).1
-  simp only [listFun, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq] at h
-  rcases h.1.1.2 with (h | h) | h <;> simp [h]
+theorem StructFunctions.result {prog : Program} (fragment : StructFunctions prog) {fd : FunDecl}
+    (mem : fd ∈ prog.funs) : fd.result = .noneType ∨ fd.result = .int ∨ fd.result = .bool :=
+  (structFun_parts (fragment.2 fd mem)).2.2.2.1
 
 /-- A scalar parameter is passed by value unless it is `mut`. -/
 theorem passedByValue_scalar {prog : Program} {prm : Param} (param : scalarParam prm = true) :

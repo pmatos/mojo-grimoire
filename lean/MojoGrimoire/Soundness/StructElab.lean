@@ -47,7 +47,7 @@ def NoOrigins (prog : Program) : Prop :=
 theorem lateGetter_constructs {prog : Program} {f : Name} (h : constructs prog f = true) :
     Check.lateGetter prog f = false := by
   simp only [constructs, Bool.and_eq_true, Option.isNone_iff_eq_none] at h
-  simp [Check.lateGetter, h.1]
+  simp [Check.lateGetter, h.1.2]
 
 /-- A call of the fragment is no subscript read late. -/
 theorem lateGetter_field {prog : Program} {f : Name} (h : structFree prog f = true ∨ constructs prog f = true) :
@@ -84,11 +84,35 @@ theorem fieldArg_place {prog : Program} {P : List (Name × Ty)} {p : Place}
   cases p with
   | var x => exact ⟨x, [], rfl⟩
   | field q f =>
-    cases hs : fieldSteps (.field q f) with
-    | none => simp [fieldArg, fieldExpr, fieldRead, hs] at h
-    | some pr => exact ⟨pr.1, pr.2, rfl⟩
+    obtain ⟨x, -, -, steps, -, hs, -⟩ := fieldRead_parts (by simpa [fieldArg, fieldExpr] using h)
+    exact ⟨x, steps, hs⟩
   | index q i => simp [fieldArg, fieldExpr, fieldRead] at h
   | transferred q => simp [fieldArg, fieldExpr, fieldRead] at h
+
+/-- The forms of an argument of the fragment: a literal, a place of
+fields, a call of a function or a construction with arguments of the
+fragment, or an operator on expressions of the fragment. -/
+theorem fieldArg_cases {prog : Program} {P : List (Name × Ty)} {e : Expr} (h : fieldArg prog P e = true) :
+    (∃ n, e = .int n) ∨ (∃ b, e = .bool b) ∨ (∃ p x steps, e = .place p ∧ fieldSteps p = some (x, steps)) ∨
+    (∃ f args, e = .call f args ∧ (structFree prog f = true ∨ constructs prog f = true) ∧
+      fieldArgs prog P args = true) ∨
+    (∃ op a, e = .unary op a ∧ fieldExpr prog P a = true) ∨
+    (∃ op a b, e = .binary op a b ∧ fieldExpr prog P a = true ∧ fieldExpr prog P b = true) := by
+  cases e with
+  | int n => exact .inl ⟨n, rfl⟩
+  | bool b => exact .inr (.inl ⟨b, rfl⟩)
+  | place p =>
+    obtain ⟨x, steps, hs⟩ := fieldArg_place h
+    exact .inr (.inr (.inl ⟨p, x, steps, rfl, hs⟩))
+  | call f args =>
+    obtain ⟨callee, hargs, -⟩ := fieldArg_call h
+    exact .inr (.inr (.inr (.inl ⟨f, args, rfl, callee, hargs⟩)))
+  | unary op a =>
+    exact .inr (.inr (.inr (.inr (.inl ⟨op, a, rfl, by simpa [fieldArg, fieldExpr] using h⟩))))
+  | binary op a b =>
+    simp only [fieldArg, fieldExpr, Bool.and_eq_true] at h
+    exact .inr (.inr (.inr (.inr (.inr ⟨op, a, b, rfl, h.1, h.2⟩))))
+  | _ => simp [fieldArg, fieldExpr] at h
 
 mutual
 /-- Naming temporaries keeps an argument of the fragment. -/
@@ -172,5 +196,85 @@ theorem elabOps_field (ctx : Ctx) {P : List (Name × Ty)} (owned : ctx.owned = [
       Bool.false_eq_true, ite_false, elabExpr_field ctx owned false e _ h.1,
       elabOps_field ctx owned rest after held h.2]
 end
+
+/-- In a program of the fragment, every call it admits returns a value:
+a function of the fragment has no origin, nor has a construction. -/
+theorem StructFunctions.noOrigins {prog : Program} (fragment : StructFunctions prog) : NoOrigins prog := by
+  intro f sig callee ok
+  rcases callee with free | cons
+  · obtain ⟨fd, c, rfl⟩ := fragment.signature free ok
+    simp [Check.funSig, c.origin]
+  · simp only [constructs, Bool.and_eq_true, Option.any_eq_true] at cons
+    obtain ⟨-, sd, found, parts⟩ := cons
+    simp only [Option.isNone_iff_eq_none] at parts
+    simp only [Check.callSig, found, parts.1.1.2, parts.1.1.1, ite_true] at ok
+    cases ok
+    rfl
+
+/-- Assigning an expression of the fragment to a variable adds no
+destruction for a call's result: such a call returns a value that needs
+none. -/
+theorem throughRef_field (ctx : Ctx) (fragment : StructFunctions ctx.prog) {P : List (Name × Ty)}
+    (x : Name) (e : Expr) (h : fieldExpr ctx.prog P e = true) : throughRef ctx (.var x) e e = e := by
+  cases hr : refCallee ctx.prog ctx.env e with
+  | none => simp only [throughRef, hr]; cases ctx.sl.aliases.lookup x <;> rfl
+  | some pr =>
+    obtain ⟨sig, args⟩ := pr
+    have drop : needsDrop sig.result = false := by
+      cases e with
+      | call f as =>
+        simp only [refCallee, Option.map_eq_some_iff, Prod.mk.injEq] at hr
+        obtain ⟨sig', ok, rfl, -⟩ := hr
+        have free : structFree ctx.prog f = true := by
+          simp only [fieldExpr, Bool.and_eq_true] at h; exact h.1.2
+        cases hc : Check.callSig ctx.prog f with
+        | error => simp [hc, Except.toOption] at ok
+        | ok sig'' =>
+          simp only [hc, Except.toOption, Option.some.injEq] at ok
+          subst ok
+          obtain ⟨fd, callee, rfl⟩ := fragment.signature free hc
+          rcases fragment.result callee.mem with v | v | v <;>
+            simp [Check.funSig, v, needsDrop]
+      | method => simp [fieldExpr] at h
+      | _ => simp [refCallee] at hr
+    simp only [throughRef, hr]
+    cases ctx.sl.aliases.lookup x <;> simp [drop]
+
+/-- Elaborating the operands of `print`, expressions of the fragment,
+keeps them when no slots are owned. -/
+theorem printOps_field (ctx : Ctx) {P : List (Name × Ty)} (owned : ctx.owned = [])
+    (args : List Expr) (after : List Place) (es : List Expr)
+    (h : ∀ e ∈ es, fieldExpr ctx.prog P e = true) : elabPrintOps ctx args after es = es := by
+  induction es with
+  | nil => rfl
+  | cons a rest ih =>
+    have ha := fieldArg_of_expr (h a (.head _))
+    simp [elabPrintOps, (fieldArg_not_late ha).2, ih fun e mem => h e (.tail _ mem),
+      elabExpr_field ctx owned false a _ ha]
+
+/-- An assignment of an expression of the fragment to a variable
+elaborates to itself when the context owns no slots. -/
+theorem assign_field (ctx : Ctx) (fragment : StructFunctions ctx.prog) {P : List (Name × Ty)}
+    (owned : ctx.owned = []) (x : Name) (e : Expr) (after : List Place)
+    (he : fieldExpr ctx.prog P e = true) : elabAssign ctx (.var x) e after = [.assign (.var x) e] := by
+  have href := throughRef_field ctx fragment x e he
+  obtain hs | hs := split_no_owned ctx owned (.var x) e e <;>
+    simp [elabAssign, owned, elabPlace, elabExpr_field ctx owned true e _ (fieldArg_of_expr he), href, hs,
+      diff, beforeStore, drops]
+
+/-- The value of a `return`, an expression of the fragment, elaborates to
+itself when no slots are owned. -/
+theorem elabReturn_field (ctx : Ctx) {P : List (Name × Ty)} (owned : ctx.owned = []) (e : Expr)
+    (h : fieldExpr ctx.prog P e = true) : elabReturn ctx e = e := by
+  have ha := fieldArg_of_expr h
+  match e with
+  | .place p =>
+    obtain ⟨x, steps, path⟩ := fieldArg_place ha
+    simp [elabReturn, elabPlace_fields ctx _ false path]
+  | .int _ | .bool _ | .call .. | .unary .. | .binary .. =>
+    simp [elabReturn, opKeep, directOf, locOperand, owned, diff, (fieldArg_not_late ha).2,
+      (fieldArg_not_late ha).1, elabExpr_field ctx owned false _ _ ha]
+  | .str _ | .transfer _ | .copy _ | .method .. | .list .. | .listInit .. | .withDrops .. | .temp .. =>
+    simp [fieldExpr] at h
 
 end MojoGrimoire.Soundness

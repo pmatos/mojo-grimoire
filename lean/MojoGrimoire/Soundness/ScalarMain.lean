@@ -14,7 +14,7 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Elab MojoGrimoire.Interp
 theorem runScalarMain (p : SourceProgram) (fragment : ScalarMain p.core)
     (accepted : checkProgram p.core = .ok ()) (fuel depth : Nat) :
     Allowed (runMain (elaborateSource p).core fuel depth) :=
-  runListFunctions p fragment.functions.lists accepted fuel depth
+  runStructFunctions p fragment.functions.lists.structs accepted fuel depth
 
 /-- The first-fragment instance of the whole-language source soundness statement. -/
 theorem soundScalarMain : SoundOnSource ScalarMain :=

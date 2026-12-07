@@ -7,20 +7,20 @@ open MojoSpecSite
 
 #doc (Manual) "Preservation of scalar expression types" =>
 
-:::moduleDocs (fingerprint := "16117954375864672229")
+:::moduleDocs (fingerprint := "10289329966031700815")
 :::
 
-Evaluation preserves the type of a scalar expression. It may call functions, which add cells to the store and may overwrite the scalars of variables passed `mut` with others of the same types, but it keeps every other cell it starts from.
+Evaluation preserves the type of an expression, and a construction gives a whole value of its struct. It may call functions, which add cells to the store and may overwrite the scalars of variables passed `mut` with others of the same types, but it keeps every other cell it starts from.
 
-:::readable MojoGrimoire.Soundness.ScalarEval.ofValue (fingerprint := "16361095781351094102")
+:::readable MojoGrimoire.Soundness.ScalarEval.ofValue (fingerprint := "15530709639270914055")
 An expression that is neither a place nor a call gives its value as its result and its operand, so its value alone decides it.
 :::
 
-:::readable MojoGrimoire.Soundness.ScalarEval.testedScalar MojoGrimoire.Soundness.ScalarEval.unaryStep (fingerprint := "4456059009978963783")
+:::readable MojoGrimoire.Soundness.ScalarEval.testedScalar MojoGrimoire.Soundness.ScalarEval.unaryStep (fingerprint := "17198004796659232833")
 Unary negation and testing a place read their argument directly. A truth test of a computed scalar evaluates the intermediate value and destroys it after testing. Each path returns a value of the operator’s result type.
 :::
 
-:::readable MojoGrimoire.Soundness.ScalarEval.arithmeticStep (fingerprint := "13094024347305831306")
+:::readable MojoGrimoire.Soundness.ScalarEval.arithmeticStep (fingerprint := "4926292893330019094")
 An arithmetic operation or comparison on well-typed scalar operands gives a value of its type, and overwrites the store for the variables. The proof follows the order of evaluation of such an operation: the right operand may call a function, which overwrites the store, and the left operand still holds a value of its type there.
 :::
 
@@ -28,6 +28,6 @@ An arithmetic operation or comparison on well-typed scalar operands gives a valu
 In a valid scalar conjunction or disjunction, both operands have the result type.
 :::
 
-:::readable MojoGrimoire.Soundness.evalScalarTyped (fingerprint := "8763444671352168991")
-When every function is safe to call with less fuel, in a scalar frame, where each local has its own cell in the store, successful evaluation of a well-typed scalar expression overwrites the store for the variables of the frame and returns a value of its type; a call gives back a value of its function's result type, and the standard library's `len` of an `Int` or of a list variable gives an `Int`. The proof of a conjunction or disjunction follows the order of `and` and `or`. Otherwise the step or stack-depth budget is exhausted. This property holds for values, delayed operands and results.
+:::readable MojoGrimoire.Soundness.evalTyped MojoGrimoire.Soundness.evalScalarTyped (fingerprint := "17811812596706818782")
+When every function is safe to call with less fuel, in a scalar frame, where each local has its own cell in the store, successful evaluation of a well-typed expression overwrites the store for the variables of the frame and returns a value of its type; a field read gives the scalar in the field, a construction gives a whole value of its struct, a call gives back a value of its function's result type, and the standard library's `len` of an `Int` or of a list variable gives an `Int`. The proof of a conjunction or disjunction follows the order of `and` and `or`. Otherwise the step or stack-depth budget is exhausted. This property holds for values, delayed operands and results.
 :::

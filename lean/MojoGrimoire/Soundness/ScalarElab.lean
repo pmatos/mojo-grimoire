@@ -20,7 +20,7 @@ open MojoGrimoire.Core MojoGrimoire.Elab
 
 mutual
 /-- Naming temporary origins preserves a scalar expression and the set of temporaries. -/
-theorem tempExpr_scalar (prog : Program) (fragment : ListFunctions prog) (env : TyEnv) (acc : Temps)
+theorem tempExpr_scalar (prog : Program) (fragment : StructFunctions prog) (env : TyEnv) (acc : Temps)
     (e : Expr) (free : callsFree prog e = true) (h : scalarExpr e = true) :
     tempExpr prog env acc e = (e, acc) := by
   match e with
@@ -48,7 +48,7 @@ termination_by structural e
 
 /-- Naming temporaries in scalar arguments, with no temporary origin
 parameter, preserves the arguments in order. -/
-theorem tempArgs_scalar (prog : Program) (fragment : ListFunctions prog) (env : TyEnv) (acc : Temps)
+theorem tempArgs_scalar (prog : Program) (fragment : StructFunctions prog) (env : TyEnv) (acc : Temps)
     (args : List Expr) (free : callsFreeArgs prog args = true) (h : scalarArgs args = true) :
     tempArgs prog env [] acc args = (args, acc) := by
   match args with
@@ -67,32 +67,6 @@ theorem scalar_not_late {prog : Program} (e : Expr) (free : callsFree prog e = t
     (h : scalarExpr e = true) : lateValue prog e = false ∧ isGetter prog e = false := by
   cases e <;> first | exact ⟨rfl, rfl⟩ | contradiction | skip
   simp [lateValue, isGetter, lateGetter_free (callsFree_call free).1]
-
-/-- Assigning a scalar expression whose calls run no code of a struct to a
-variable, in a program of the fragment, adds no destruction for a
-call's result: such a call returns a value that needs none. -/
-theorem throughRef_scalar (ctx : Ctx) (fragment : ListFunctions ctx.prog) (x : Name) (e : Expr)
-    (free : callsFree ctx.prog e = true) (h : scalarExpr e = true) : throughRef ctx (.var x) e e = e := by
-  cases hr : refCallee ctx.prog ctx.env e with
-  | none => simp only [throughRef, hr]; cases ctx.sl.aliases.lookup x <;> rfl
-  | some pr =>
-    obtain ⟨sig, args⟩ := pr
-    have drop : needsDrop sig.result = false := by
-      cases e with
-      | call f as =>
-        simp only [refCallee, Option.map_eq_some_iff, Prod.mk.injEq] at hr
-        obtain ⟨sig', ok, rfl, -⟩ := hr
-        cases hc : MojoGrimoire.Check.callSig ctx.prog f with
-        | error => simp [hc, Except.toOption] at ok
-        | ok sig'' =>
-          simp only [hc, Except.toOption, Option.some.injEq] at ok
-          subst ok
-          obtain ⟨fd, callee, rfl⟩ := fragment.signature (callsFree_call free).1 hc
-          rcases fragment.result callee.mem with v | v | v <;>
-            simp [MojoGrimoire.Check.funSig, v, needsDrop]
-      | _ => first | contradiction | simp [refCallee] at hr
-    simp only [throughRef, hr]
-    cases ctx.sl.aliases.lookup x <;> simp [drop]
 
 /-- Without owned slots, an operation destroys nothing before or after it runs. -/
 theorem opDrops_no_owned (d : List (List Place × Bool)) (after : List Place) :
@@ -150,19 +124,6 @@ theorem elabOps_scalar (ctx : Ctx) (owned : ctx.owned = [])
 termination_by structural es
 end
 
-/-- Elaborating scalar print operands keeps their order and syntax when no slots are owned. -/
-theorem printOps_scalar (ctx : Ctx) (owned : ctx.owned = [])
-    (args : List Expr) (after : List Place) (es : List Expr)
-    (free : es.all (callsFree ctx.prog) = true) (h : es.all scalarExpr = true) :
-    elabPrintOps ctx args after es = es := by
-  induction es with
-  | nil => rfl
-  | cons a rest ih =>
-    obtain ⟨ha, hr⟩ := Bool.and_eq_true_iff.mp h
-    obtain ⟨fa, fr⟩ := Bool.and_eq_true_iff.mp free
-    simp [elabPrintOps, (scalar_not_late a fa ha).2, ih fr hr,
-      elabExpr_scalar ctx owned false a _ fa ha]
-
 /-- Assignment with no owned slots has no destruction to schedule before the store. -/
 theorem split_no_owned (ctx : Ctx) (owned : ctx.owned = []) (p : Place) (e out : Expr) :
     storeSplit ctx p e out [] = none ∨ storeSplit ctx p e out [] = some [] := by
@@ -172,26 +133,5 @@ theorem split_no_owned (ctx : Ctx) (owned : ctx.owned = []) (p : Place) (e out :
   simp only [owned, List.contains_nil, Bool.false_eq_true, ite_false, List.filter_nil]
   repeat' split
   all_goals rfl
-
-/-- A scalar assignment elaborates to the same store when the context owns no slots. -/
-theorem assign_scalar (ctx : Ctx) (fragment : ListFunctions ctx.prog) (owned : ctx.owned = [])
-    (x : Name) (e : Expr) (after : List Place) (free : callsFree ctx.prog e = true)
-    (he : scalarExpr e = true) : elabAssign ctx (.var x) e after = [.assign (.var x) e] := by
-  have href := throughRef_scalar ctx fragment x e free he
-  obtain hs | hs := split_no_owned ctx owned (.var x) e e <;>
-    simp [elabAssign, owned, elabPlace, elabExpr_scalar ctx owned true e _ free he, href, hs,
-      diff, beforeStore, drops]
-
-/-- The value of a scalar `return` elaborates to itself when no slots are owned. -/
-theorem elabReturn_scalar (ctx : Ctx) (owned : ctx.owned = [])
-    (e : Expr) (free : callsFree ctx.prog e = true) (h : scalarExpr e = true) : elabReturn ctx e = e := by
-  match e with
-  | .place (.var _) => rfl
-  | .int _ | .bool _ | .call .. | .unary .. | .binary .. =>
-    simp [elabReturn, opKeep, directOf, locOperand, owned, diff, (scalar_not_late _ free h).2,
-      (scalar_not_late _ free h).1, elabExpr_scalar ctx owned false _ _ free h]
-  | .place (.field ..) | .place (.index ..) | .place (.transferred _) | .str _ | .transfer _
-  | .copy _ | .method .. | .list .. | .listInit .. | .withDrops .. | .temp .. =>
-    contradiction
 
 end MojoGrimoire.Soundness

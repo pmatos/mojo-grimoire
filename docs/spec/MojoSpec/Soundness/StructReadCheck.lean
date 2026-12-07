@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Validating a read of a field" =>
 
-:::moduleDocs (fingerprint := "10310414078452936114")
+:::moduleDocs (fingerprint := "14702813915086602752")
 :::
 
 A read of a field of a struct variable is typed from its variable outward, each field by its struct's declaration. Where ownership is validated, the part read must be initialized. Validation changes nothing, and the type it gives is the one the path of fields leads to.
@@ -24,6 +24,18 @@ A place of fields starts from its variable, goes through no element, and has no 
 Requiring a part to be initialized either rejects or changes nothing. A step that succeeds with no change from every state with the same variables reads the state.
 :::
 
-:::readable MojoGrimoire.Soundness.fieldReadReads (fingerprint := "2961510400433176724")
-Validating a read of a field of a variable that is no reference bound with `ref`, by value or by reference, changes nothing, and success gives the type the path of fields leads to.
+:::readable MojoGrimoire.Soundness.readPlaceFields MojoGrimoire.Soundness.copyPlaceFields MojoGrimoire.Soundness.checkIndicesFields (fingerprint := "13856183940718149898")
+Reading a place of fields of a variable that is no reference bound with `ref`, copying a scalar from one, and validating the indices of one, which it has none of, change nothing. A successful read or copy gives the type the path of fields leads to.
+:::
+
+:::readable MojoGrimoire.Soundness.lookupReads MojoGrimoire.Soundness.placeTyReads MojoGrimoire.Soundness.shapeOfReads MojoGrimoire.Soundness.CheckReads.mapM (fingerprint := "4308028098328957073")
+Looking up a variable, finding the type of any place and finding its shape change nothing. Neither does a list of such steps, taken in turn.
+:::
+
+:::readable MojoGrimoire.Soundness.subscriptsReads MojoGrimoire.Soundness.passedPlaceReads (fingerprint := "4200265347151021419")
+Asking whether a place may be changed through, and finding where a place passed to a call is, change nothing.
+:::
+
+:::readable MojoGrimoire.Soundness.flowThrowReads MojoGrimoire.Soundness.requireUnchangedReads MojoGrimoire.Soundness.readPlaceReads (fingerprint := "16580866833423340769")
+A requirement of flow validation either rejects or changes nothing. So requiring that no later change invalidated a place, and reading any place, change nothing.
 :::

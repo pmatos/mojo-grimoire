@@ -1,4 +1,5 @@
 import MojoGrimoire.Soundness.ScalarCallValue
+import MojoGrimoire.Soundness.StructEval
 
 /-!
 The standard library's `len`, called when the program declares no
@@ -18,7 +19,7 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 variables. -/
 theorem evalListArg_int {prog : Program} {vars : List VarState} {env : Env} {m : Machine} {a : Expr}
     (fuel : Nat) (typed : ScalarTyped prog vars a .int) (runs : ScalarRuns prog vars env a .int)
-    (calls : SafeCalls prog fuel) (frame : ScalarFrame m.store vars env) :
+    (calls : SafeCalls prog fuel) (frame : ScalarFrame prog m.store vars env) :
     Executes (evalListArg prog fuel env a (elements := false)) m
       (fun v store => (∃ k, v = .int k) ∧ Overwrites env m.store store) := by
   cases fuel with
@@ -26,14 +27,20 @@ theorem evalListArg_int {prog : Program} {vars : List VarState} {env : Env} {m :
   | succ n =>
     cases a
     case place p =>
-      obtain ⟨x, rfl⟩ := scalarPlace_var typed.scalarExpr
       simp only [evalListArg]
       apply Executes.nested 1
       generalize hint : Ty.int = t at typed
       cases typed with
-      | var found scalar init =>
+      | field found root param _ typed scalar =>
+        obtain ⟨w, hw, read⟩ := fieldRead_run frame found root param typed scalar
+        rw [← hint] at hw
+        obtain ⟨k, rfl⟩ : ∃ k, w = .int k := by cases hw; exact ⟨_, rfl⟩
+        refine (read n false).executes.weaken ?_
+        rintro _ _ ⟨rfl, rfl⟩
+        exact ⟨⟨k, rfl⟩, Overwrites.refl _ _⟩
+      | @var x _ found scalar init =>
         have name : _ = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
-        obtain ⟨loc, w, lookup, slot, cell⟩ := frame.lookup (List.mem_of_find?_eq_some found)
+        obtain ⟨loc, w, lookup, slot, cell⟩ := frame.lookup (List.mem_of_find?_eq_some found) scalar
         rw [name] at lookup
         have hw := (cell.full (init trivial)).toScalar scalar
         rw [← hint] at hw

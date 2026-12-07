@@ -68,12 +68,19 @@ import MojoSpec.Soundness.RunMain
 import MojoSpec.Soundness.ScalarBlockCheck
 import MojoSpec.Soundness.ScalarFunctions
 import MojoSpec.Soundness.ScalarMain
+import MojoSpec.Soundness.StructFragment
 import MojoSpec.Soundness.StructValue
 import MojoSpec.Soundness.StructConstruct
 import MojoSpec.Soundness.StructRead
 import MojoSpec.Soundness.StructReadCheck
 import MojoSpec.Soundness.StructGrammar
 import MojoSpec.Soundness.StructElab
+import MojoSpec.Soundness.StructCall
+import MojoSpec.Soundness.StructArgs
+import MojoSpec.Soundness.StructEval
+import MojoSpec.Soundness.StructArgCheck
+import MojoSpec.Soundness.StructArgument
+import MojoSpec.Soundness.StructCallCheck
 
 open Verso.Genre Manual
 open MojoSpecSite
@@ -224,7 +231,9 @@ fragments below.
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarBlockCheck "Checking scalar blocks and nested scopes" MojoSpec.Soundness.ScalarBlockCheck (level := 1)}
 
-{includeReadable "." MojoGrimoire.Soundness.ScalarFunctions "Soundness for programs of functions with list locals" MojoSpec.Soundness.ScalarFunctions (level := 1)}
+{includeReadable "." MojoGrimoire.Soundness.ScalarFunctions "Soundness for programs of functions with struct parameters" MojoSpec.Soundness.ScalarFunctions (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.StructFragment "The fragment of functions with struct parameters" MojoSpec.Soundness.StructFragment (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.StructValue "Whole values of structs" MojoSpec.Soundness.StructValue (level := 1)}
 
@@ -234,8 +243,20 @@ fragments below.
 
 {includeReadable "." MojoGrimoire.Soundness.StructReadCheck "Validating a read of a field" MojoSpec.Soundness.StructReadCheck (level := 1)}
 
-{includeReadable "." MojoGrimoire.Soundness.StructGrammar "Expressions with struct parameters" MojoSpec.Soundness.StructGrammar (level := 1)}
+{includeReadable "." MojoGrimoire.Soundness.StructGrammar "Field reads by their parts" MojoSpec.Soundness.StructGrammar (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.StructElab "Field reads and constructions keep their form" MojoSpec.Soundness.StructElab (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.StructCall "The temporaries of a call" MojoSpec.Soundness.StructCall (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.StructArgs "Passing a construction to a struct parameter" MojoSpec.Soundness.StructArgs (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.StructEval "Running field reads and constructions" MojoSpec.Soundness.StructEval (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.StructArgCheck "Validating a field read" MojoSpec.Soundness.StructArgCheck (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.StructArgument "Validating an argument by its form" MojoSpec.Soundness.StructArgument (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.StructCallCheck "Validating a call once its callee is found" MojoSpec.Soundness.StructCallCheck (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarMain "Soundness for integer and Boolean programs" MojoSpec.Soundness.ScalarMain (level := 1)}

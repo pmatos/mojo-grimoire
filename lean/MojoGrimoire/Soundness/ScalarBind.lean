@@ -18,6 +18,12 @@ def argLocs : List Arg → List Nat
   | _ :: as => argLocs as
   | [] => []
 
+/-- The cells of the temporaries that the arguments `as` pass, in order. -/
+def tempLocs : List Arg → List Nat
+  | .temp r :: as => r.loc :: tempLocs as
+  | _ :: as => tempLocs as
+  | [] => []
+
 /-- Reading evaluated arguments passes by reference the cells they did. -/
 theorem argLocs_map (store : Array Value) :
     ∀ ps : List Pending, argLocs (ps.map (pendingValue store)) = placeLocs ps
@@ -55,26 +61,41 @@ theorem allocRoot (w : Value) (m : Machine) :
 cell of its own: a new one, past every cell of the store it starts from,
 for a value, or the caller's cell of the variable passed `mut`, which
 holds a scalar of the parameter's type. -/
-theorem bindParams_scalar {outer : Env} : ∀ {params : List Param} {as : List Arg} (m : Machine),
-    as.length = params.length → (∀ prm a, (prm, a) ∈ params.zip as → ArgAt outer m.store prm a) →
-    (argLocs as).Nodup →
-    Executes (bindParams params as) m (fun env store => ParamCells params store env ∧
-      Overwrites [] m.store store ∧ ∀ b ∈ env, m.store.size ≤ b.2.ref.loc ∨
+theorem bindParams_scalar {prog : Program} {outer : Env} : ∀ {params : List Param} {as : List Arg} (m : Machine),
+    as.length = params.length → (∀ prm a, (prm, a) ∈ params.zip as → ArgAt prog outer m.store prm a) →
+    (argLocs as).Nodup → (tempLocs as).Nodup → (∀ l ∈ tempLocs as, l ∉ argLocs as) →
+    Executes (bindParams params as) m (fun env store => ParamCells prog params store env ∧
+      Overwrites [] m.store store ∧ (∀ b ∈ env, m.store.size ≤ b.2.ref.loc ∨
         (b.2.ref.loc ∈ argLocs as ∧ b.2.owned = false ∧ (∃ c ∈ outer, c.2.ref.loc = b.2.ref.loc) ∧
-          ∃ w, m.store[b.2.ref.loc]? = some w ∧ ScalarValue b.2.ty w))
-  | [], [], m, _, _, _ => Executes.pure ⟨ParamCells.nil _, Overwrites.refl _ _, by simp⟩
-  | [], _ :: _, _, length, _, _ | _ :: _, [], _, length, _, _ => by simp at length
-  | prm :: prms, a :: as, m, length, typed, distinct => by
+          ∃ w, m.store[b.2.ref.loc]? = some w ∧ ScalarValue b.2.ty w) ∨
+        (b.2.ref.loc ∈ tempLocs as ∧ b.2.owned = false)) ∧
+      ∀ l ∈ tempLocs as, ∃ b ∈ env, b.2.ref.loc = l ∧ b.2.owned = false)
+  | [], [], m, _, _, _, _, _ => Executes.pure ⟨ParamCells.nil _ _, Overwrites.refl _ _, by simp, by simp [tempLocs]⟩
+  | [], _ :: _, _, length, _, _, _, _ | _ :: _, [], _, length, _, _, _, _ => by simp at length
+  | prm :: prms, a :: as, m, length, typed, distinct, tempDistinct, apartTemps => by
     have here := typed prm a (by simp)
     have restDistinct : (argLocs as).Nodup := by
       rcases a with _ | _ | _ <;> simp only [argLocs] at distinct <;>
         first | exact distinct | exact (List.nodup_cons.mp distinct).2
+    have restTemps : (tempLocs as).Nodup := by
+      rcases a with _ | _ | _ <;> simp only [tempLocs] at tempDistinct <;>
+        first | exact tempDistinct | exact (List.nodup_cons.mp tempDistinct).2
+    have restApart : ∀ l ∈ tempLocs as, l ∉ argLocs as := fun l mem inArgs => by
+      rcases a with _ | _ | _ <;>
+        exact apartTemps l (by simp [tempLocs, mem]) (by simp [argLocs, inArgs])
     have later (b : Name × Binding) (mem : b.2.ref.loc ∈ argLocs as) : b.2.ref.loc ∈ argLocs (a :: as) := by
       rcases a with _ | _ | _ <;> simp [argLocs, mem]
+    have laterTemp (b : Name × Binding) (mem : b.2.ref.loc ∈ tempLocs as) :
+        b.2.ref.loc ∈ tempLocs (a :: as) := by
+      rcases a with _ | _ | _ <;> simp [tempLocs, mem]
     rw [bindParams]
     apply (bindParams_scalar m (by simpa using length)
-      (fun q b mem => typed q b (List.mem_cons_of_mem _ mem)) restDistinct).bind
-    rintro rest state ⟨cells, grown, past⟩
+      (fun q b mem => typed q b (List.mem_cons_of_mem _ mem)) restDistinct restTemps restApart).bind
+    rintro rest state ⟨cells, grown, past, bound⟩
+    have boundLater (l) (mem : l ∈ tempLocs as) (b : Name × Binding) :
+        ∃ c ∈ b :: rest, c.2.ref.loc = l ∧ c.2.owned = false := by
+      obtain ⟨c, hc, eq, owned⟩ := bound l mem
+      exact ⟨c, .tail _ hc, eq, owned⟩
     have restLocs (b) (mem : b ∈ rest) : b.2.ref.loc < state.store.size := by
       obtain ⟨q, hq⟩ := exists_zip_of_mem cells.length mem
       obtain ⟨-, loc, w, binding, slot, -⟩ := cells.cells q b hq
@@ -82,18 +103,20 @@ theorem bindParams_scalar {outer : Env} : ∀ {params : List Param} {as : List A
       exact (getElem?_eq_some_iff.mp slot).choose
     have widen (b) (mem : b ∈ rest) : m.store.size ≤ b.2.ref.loc ∨
         (b.2.ref.loc ∈ argLocs (a :: as) ∧ b.2.owned = false ∧ (∃ c ∈ outer, c.2.ref.loc = b.2.ref.loc) ∧
-          ∃ w, m.store[b.2.ref.loc]? = some w ∧ ScalarValue b.2.ty w) := by
-      rcases past b mem with high | ⟨inArgs, rest⟩
+          ∃ w, m.store[b.2.ref.loc]? = some w ∧ ScalarValue b.2.ty w) ∨
+        (b.2.ref.loc ∈ tempLocs (a :: as) ∧ b.2.owned = false) := by
+      rcases past b mem with high | ⟨inArgs, rest⟩ | ⟨inTemps, owned⟩
       · exact .inl high
-      · exact .inr ⟨later b inArgs, rest⟩
+      · exact .inr (.inl ⟨later b inArgs, rest⟩)
+      · exact .inr (.inr ⟨laterTemp b inTemps, owned⟩)
     cases a with
     | value v =>
       apply (allocRoot v state).bind
       rintro _ last ⟨rfl, pushed⟩
-      refine Executes.pure ⟨⟨by simpa using cells.length, fun q b mem => ?_, ?_⟩, ?_, ?_⟩
+      refine Executes.pure ⟨⟨by simpa using cells.length, fun q b mem => ?_, ?_⟩, ?_, ?_, ?_⟩
       · simp only [List.zip_cons_cons, List.mem_cons, Prod.mk.injEq] at mem
         rcases mem with ⟨rfl, rfl⟩ | mem
-        · exact ⟨rfl, _, v, rfl, by simp [pushed], here⟩
+        · exact ⟨rfl, _, v, rfl, by simp [pushed], .scalar here⟩
         · obtain ⟨name, loc, w, binding, slot, typed⟩ := cells.cells q b mem
           refine ⟨name, loc, w, binding, ?_, typed⟩
           have ne := Nat.ne_of_lt (getElem?_eq_some_iff.mp slot).choose
@@ -109,6 +132,7 @@ theorem bindParams_scalar {outer : Env} : ∀ {params : List Param} {as : List A
         rcases List.mem_cons.mp mem with rfl | mem
         · exact .inl grown.size
         · exact widen b mem
+      · exact fun l mem => boundLater l (by simpa [tempLocs] using mem) _
     | place r =>
       obtain ⟨conv, path, named, w, slot, hw⟩ := here
       obtain ⟨w', slot', hw'⟩ := grown.scalar slot hw
@@ -125,20 +149,53 @@ theorem bindParams_scalar {outer : Env} : ∀ {params : List Param} {as : List A
       simp only [pure_bind]
       refine Executes.pure ?_
       rw [same]
-      refine ⟨⟨by simpa using cells.length, fun q b mem => ?_, ?_⟩, grown, ?_⟩
+      refine ⟨⟨by simpa using cells.length, fun q b mem => ?_, ?_⟩, grown, ?_, ?_⟩
       · simp only [List.zip_cons_cons, List.mem_cons, Prod.mk.injEq] at mem
         rcases mem with ⟨rfl, rfl⟩ | mem
-        · exact ⟨rfl, r.loc, w', by simp [notOwned], slot', hw'⟩
+        · exact ⟨rfl, r.loc, w', by simp [notOwned], slot', .scalar hw'⟩
         · exact cells.cells q b mem
       · refine List.pairwise_cons.mpr ⟨fun b mem => ?_, cells.apart⟩
-        rcases past b mem with high | ⟨inArgs, -⟩
+        rcases past b mem with high | ⟨inArgs, -⟩ | ⟨inTemps, -⟩
         · simp only
           omega
         · exact fun eq => fresh (by simpa [← eq] using inArgs)
+        · exact fun eq => apartTemps _ inTemps (by simp [argLocs, ← eq])
       · intro b mem
         rcases List.mem_cons.mp mem with rfl | mem
-        · exact .inr ⟨by simp [argLocs], rfl, named, w, slot, hw⟩
+        · exact .inr (.inl ⟨by simp [argLocs], rfl, named, w, slot, hw⟩)
         · exact widen b mem
-    | temp r => exact here.elim
+      · exact fun l mem => boundLater l (by simpa [tempLocs] using mem) _
+    | temp r =>
+      obtain ⟨conv, path, -, w, slot, whole⟩ := here
+      have notOwned : (prm.conv == .owned) = false := by simp [conv]
+      have root : r = ⟨r.loc, []⟩ := by cases r; simp_all
+      have fresh : r.loc ∉ tempLocs as := (List.nodup_cons.mp tempDistinct).1
+      have notArg : r.loc ∉ argLocs as := fun inArgs => apartTemps r.loc (by simp [tempLocs]) (by simpa [argLocs] using inArgs)
+      have below : r.loc < m.store.size := (getElem?_eq_some_iff.mp slot).choose
+      have slot' : state.store[r.loc]? = some w := by
+        rcases grown.cells r.loc below with same | ⟨⟨c, mem, -⟩, -⟩
+        · exact same.trans slot
+        · simp at mem
+      simp only [pure_bind]
+      refine Executes.pure ⟨⟨by simpa using cells.length, fun q b mem => ?_, ?_⟩, grown, ?_, ?_⟩
+      · simp only [List.zip_cons_cons, List.mem_cons, Prod.mk.injEq] at mem
+        rcases mem with ⟨rfl, rfl⟩ | mem
+        · exact ⟨rfl, r.loc, w, by rw [root]; simp [notOwned], slot', whole⟩
+        · exact cells.cells q b mem
+      · refine List.pairwise_cons.mpr ⟨fun b mem => ?_, cells.apart⟩
+        rcases past b mem with high | ⟨inArgs, -⟩ | ⟨inTemps, -⟩
+        · simp only
+          omega
+        · exact fun eq => notArg (by simpa [← eq] using inArgs)
+        · exact fun eq => fresh (by simpa [← eq] using inTemps)
+      · intro b mem
+        rcases List.mem_cons.mp mem with rfl | mem
+        · exact .inr (.inr ⟨by simp [tempLocs], rfl⟩)
+        · exact widen b mem
+      · intro l mem
+        simp only [tempLocs, List.mem_cons] at mem
+        rcases mem with rfl | mem
+        · exact ⟨_, .head _, rfl, rfl⟩
+        · exact boundLater l mem _
 
 end MojoGrimoire.Soundness

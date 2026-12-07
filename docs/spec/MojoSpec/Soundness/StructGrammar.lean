@@ -5,25 +5,17 @@ import MojoSpecSite.ReadableElab
 open Verso.Genre Manual
 open MojoSpecSite
 
-#doc (Manual) "Expressions with struct parameters" =>
+#doc (Manual) "Field reads by their parts" =>
 
-:::moduleDocs (fingerprint := "4609959404214856528")
+:::moduleDocs (fingerprint := "5770831037806036760")
 :::
 
-The expressions of functions that take `read` struct parameters are the scalar expressions, whose calls run no code of a struct, and two more forms. A read of an `Int` or a `Bool` field of a struct parameter, through any number of fields, goes wherever a scalar operand goes. A construction of a struct that is `@fieldwise_init`, declares no `__init__` and is not used by value is the argument of a call, or of another construction. A struct parameter is named only as the variable of a field read, never as a variable or a callee.
+A field read names the variable it starts from and the fields it goes through. Its place has the steps of its fields, and its type by the struct declarations is the one its path of fields leads to.
 
-:::readable MojoGrimoire.Soundness.constructs MojoGrimoire.Soundness.structParam (fingerprint := "4446857005380314010")
-*Definition: constructions and struct parameters.* A call constructs a struct when it names a struct of the program that is `@fieldwise_init`, declares no `__init__` and is not used by value, and names no method. A struct parameter is a `read` parameter of such a struct type of the program that is not used by value.
+:::readable MojoGrimoire.Soundness.fieldSteps_of_root MojoGrimoire.Soundness.typeOfPath_of_pathTy (fingerprint := "1139380875626127119")
+A place that starts from a variable through fields has the steps of those fields, and the type a place of fields has by its declarations is the type its path leads to.
 :::
 
-:::readable MojoGrimoire.Soundness.fieldRead (fingerprint := "13607380642233546392")
-*Definition: a field read.* A place of fields whose variable is a struct parameter and whose type is `Int` or `Bool`.
-:::
-
-:::readable MojoGrimoire.Soundness.fieldExpr MojoGrimoire.Soundness.fieldArg MojoGrimoire.Soundness.fieldArgs MojoGrimoire.Soundness.fieldArgs_eq_all (fingerprint := "11715391702703693329")
-*Definition: expressions and arguments.* An expression is a literal, a variable other than a struct parameter, a field read, a call of a function whose arguments are arguments, or an operator on expressions. An argument is an expression or a construction whose arguments are arguments. No callee is named like a struct parameter.
-:::
-
-:::readable MojoGrimoire.Soundness.fieldArg_of_expr MojoGrimoire.Soundness.fieldExpr_of_scalar MojoGrimoire.Soundness.fieldArgs_of_scalar (fingerprint := "7963139770123727696")
-Every expression is an argument. In a function with no struct parameter, every scalar expression whose calls run no code of a struct is an expression, and every list of such expressions a list of arguments.
+:::readable MojoGrimoire.Soundness.fieldRead_parts (fingerprint := "2118755020478601808")
+A field read is a place of at least one field, whose variable is a struct parameter, whose type by the struct declarations is `Int` or `Bool`, and that is no variable.
 :::

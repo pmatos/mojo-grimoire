@@ -6,8 +6,9 @@ import MojoGrimoire.Soundness.ReadOnly
 Reading a field of a struct parameter, and destroying the temporary that
 a call made for a construction passed to a `read` parameter. A place
 `x.f.g` of fields of a variable is located by its variable's cell with
-the path of its fields, `[f, g]`, read as the value there. A temporary
-that holds a whole value is cleared and its value destroyed, which leaves
+the path of its fields, `[f, g]`, read as the value there. Destroying a whole value of a program none of whose structs has a
+destructor changes nothing: a struct with no `__deinit__` is destroyed
+by destroying its fields in order. A temporary that holds a whole value is cleared and its value destroyed, which leaves
 its blank in the cell and changes nothing else.
 -/
 
@@ -44,23 +45,6 @@ theorem placeRef_fields {prog : Program} {env : Env} {x : Name} {b : Binding} (l
     exact ReadOnly.pure _ m
   | .index .., _, _ + 1, h | .transferred _, _, _ + 1, h => by simp [fieldSteps] at h
 
-/-- The part of a cell at a path, inspected with no change. -/
-theorem inspectPart {m : Machine} {r : Ref} {c w : Value} (slot : m.store[r.loc]? = some c)
-    (part : c.get r.path = some w) : ReadOnly (inspectRef r) m w := by
-  intro depth
-  left
-  have state : (get : EvalM Machine) {m with depth} = (.ok {m with depth}, {m with depth}) := rfl
-  simp [inspectRef, bind, ExceptT.bind, StateT.bind, state, ExceptT.bindCont, slot, part]
-  rfl
-
-/-- A scalar at a path of a cell is read with no change. -/
-theorem readPart {m : Machine} {r : Ref} {c w : Value} {t : Ty} (slot : m.store[r.loc]? = some c)
-    (part : c.get r.path = some w) (typed : ScalarValue t w) (elements : Bool := true) :
-    ReadOnly (readRef r elements) m w := by
-  unfold readRef readValue
-  refine (inspectPart slot part).bind ?_
-  cases typed <;> cases elements <;> exact ReadOnly.pure _ m
-
 /-- A place of fields of a variable whose cell holds, at the root, a whole
 value, reaches a scalar of the type its path leads to, and is read, as a
 value, with no change. -/
@@ -76,6 +60,33 @@ theorem fieldValue {prog : Program} {env : Env} {x : Name} {b : Binding} {p : Pl
   | succ n =>
     refine ⟨w, sw, ReadOnly.nested 1 ((placeRef_fields lookup m p steps n path).bind ?_)⟩
     exact readPart (r := {b.ref with path := b.ref.path ++ steps}) slot (by simpa [root] using part) sw
+
+mutual
+/-- Destroying a whole value of a program none of whose structs has a
+destructor changes nothing, and may exhaust the fuel or the depth. -/
+theorem destroyWhole {prog : Program} (noDeinit : NoDeinit prog) : {t : Ty} → {v : Value} →
+    WholeValue prog t v → (fuel : Nat) → (m : Machine) → ReadOnly (destroy prog fuel v) m ()
+  | _, _, .scalar typed, fuel, m => destroyScalar typed prog fuel m
+  | _, _, .struct found fields, 0, m => ReadOnly.out _ _
+  | _, _, .struct (fs := fs) found fields, n + 1, m => by
+    have h := WholeValue.struct found fields
+    have empty := h.notEmpty
+    have init := h.initialized
+    have deinit := noDeinit _ (findStruct_mem found).1
+    simp only [destroy, empty, Bool.false_eq_true, ite_false]
+    refine ReadOnly.nested 3 ?_
+    simp only [init, found, deinit, ↓reduceIte]
+    exact destroyFields noDeinit fields n m
+
+/-- Destroying whole fields, one by one, changes nothing. -/
+theorem destroyFields {prog : Program} (noDeinit : NoDeinit prog) : {ds : List (Name × Ty)} →
+    {fs : List (Name × Value)} → WholeFields prog ds fs → (fuel : Nat) → (m : Machine) →
+    ReadOnly (fs.forM fun x => destroy prog fuel x.2) m ()
+  | _, _, .nil, _, m => ReadOnly.pure () m
+  | _, _, .cons head tail, fuel, m => by
+    rw [List.forM]
+    exact (destroyWhole noDeinit head fuel m).bind (destroyFields noDeinit tail fuel m)
+end
 
 /-- Destroying the temporary in the cell `loc`, which holds a whole value
 of a program none of whose structs has a destructor, leaves its blank in

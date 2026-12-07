@@ -3,10 +3,11 @@
 Theorem `soundListFunctions` proves `SoundOnSource ListFunctions`, the
 first step of #36. Every accepted source program of the fragment, after
 one elaboration, finishes, runs out of fuel or reports an allowed error
-at every fuel and stack depth (`runListFunctions`). The fragment
+at every fuel and stack depth (`runStructFunctions`, which proves it of
+a wider fragment that contains this one, `ListFunctions.structs`). The fragment
 contains every program of [scalar functions](scalar-functions.md)
 (`ScalarFunctions.lists`), so `soundScalarFunctions` and
-`soundScalarMain` now follow from it. The plan of #36's later steps is
+`soundScalarMain` follow in the same way. The plan of #36's later steps is
 on the issue.
 
 ## The fragment
@@ -80,7 +81,7 @@ The checker checks the literal as the initializer of `List[u]`
 - each element as an owned argument of the type `u`, which is a scalar
   argument of the scalar fragment (`scalarArguments`);
 - then each place it reads, once again after every element is evaluated
-  (`scalarRecheckLocs`).
+  (`recheckLocsReads`).
 
 Success types every element at `u`, and the state changes only in the
 changes it records. The declaration adds the list, initialized, to the
@@ -119,11 +120,11 @@ of elements of a list. `ScalarEvaluation.len` gives the call its type.
 ## Elaboration
 
 A list of `Int`s or `Bool`s needs no destruction (`needsDrop`), so a list
-declaration owns no slot that a drop destroys (`declared_list_source`).
+declaration owns no slot that a drop destroys (`declared_struct_source`).
 A literal of scalar elements makes no call that returns a reference, so
 it gets no temporary (`tempExpr_listLiteral`), and keeps its elements
 (`elabExpr_listLiteral`). Elaborating a source program of the
-fragment therefore changes nothing (`elabFun_list`, `elabProgram_list_source`), and the
+fragment therefore changes nothing (`elabFun_struct`, `elabProgram_struct_source`), and the
 interpreter's own destruction, at function exit and at `return`, is the
 only destruction of a list.
 
