@@ -247,8 +247,10 @@ method", reported once its receiver is typed, before its index, the
 assigned value and a later pass's errors. `diagnostics.json` maps it,
 matched whole, to `missingMethod`. The human ruled this on 2026-11-25
 (#296); a class of its own and leaving it unclassed were rejected. The
-model reports it for `p[i] = v` and `p[i] op= v`; a read of such a
-subscript is still `notAList` in the model (#298).
+model reports it for `p[i] = v`, `p[i] op= v` and a read of `p[i]`
+(#296, #298). A subscript of a struct that a getter returns, read or
+assigned to through its setter, is still `notAList` in the model
+(#198, #310).
 
 ## Copyable structs whose fields cannot be copied
 

@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.ElaborationSwapBase
 import MojoGrimoire.Check.Methods
+import MojoGrimoire.Check.PlaceCases
 
 /-!
 The checks of a call that do not check its operands read only the
@@ -39,7 +40,7 @@ theorem rejectIntElemArg_eq (p : Program) (c : Conv) (q : Place) (check : CheckM
 
 theorem passPlace_eq (p : Program) (fit : Fit) (callee : Name) (c : Conv) (t : Ty) (q : Place) :
     passPlace (elabProgram p) fit callee c t q = passPlace p fit callee c t q := by
-  simp only [passPlace, readPlace_eq, copyPlace_eq]
+  simp only [passPlace, StoragePreservation.readPlace_eq, StoragePreservation.copyPlace_eq]
 
 theorem typeFirst_eq (p : Program) (f : Name) (recv : CheckM Unit) (rest : List (Expr × CheckM Ty)) :
     typeFirst (elabProgram p) f recv rest = typeFirst p f recv rest := by
@@ -70,14 +71,14 @@ theorem gettersHaveCleanup_eq (p : Program) (es : List Expr) :
 
 theorem endDrops_eq (p : Program) (ps : List Place) (t : Ty) (target : Option Place) :
     endDrops (elabProgram p) ps t target = endDrops p ps t target := by
-  simp only [endDrops, readPlace_eq, checkPartEnd_eq, dropCall, placeTy_eq, destructorOf_elabProgram,
+  simp only [endDrops, StoragePreservation.readPlace_eq, checkPartEnd_eq, dropCall, placeTy_eq, destructorOf_elabProgram,
     checkDrop_eq]
 
 theorem getterOperand_eq (p : Program) (e : Expr) : getterOperand (elabProgram p) e = getterOperand p e := by
   unfold getterOperand; split <;> simp only [lateGetter_eq]
 
 theorem readCaptured_eq (p : Program) (e : Expr) : readCaptured (elabProgram p) e = readCaptured p e := by
-  simp only [readCaptured, locsOf_eq, readPlace_eq]
+  simp only [readCaptured, locsOf_eq, StoragePreservation.readPlace_eq]
 
 theorem readBorrowingArgs_eq (p : Program) (params : List Param) (args : List Expr) (replaced : List Place) :
     readBorrowingArgs (elabProgram p) params args replaced = readBorrowingArgs p params args replaced := by
@@ -120,7 +121,7 @@ theorem loads_eq (p : Program) :
     simp_all [lateGetter_eq, readCaptured_eq]
   all_goals first
     | (rw [checkGetterLoad.eq_def, checkGetterLoad.eq_def]
-       split <;> first | (exfalso; solve_by_elim) | simp_all [readCaptured_eq, readPlace_eq])
+       split <;> first | (exfalso; solve_by_elim) | simp_all [readCaptured_eq, StoragePreservation.readPlace_eq])
     | (rw [checkGetterLoads.eq_def, checkGetterLoads.eq_def]
        simp (disch := assumption) only [rank_eq, readBorrowingArgs_eq, *])
 
@@ -164,6 +165,24 @@ theorem operandTy_eq (p : Program) (e : Expr) : operandTy (elabProgram p) e = op
 theorem lacks_eq (p : Program) (m : Name) (t : Option Ty) : lacks (elabProgram p) m t = lacks p m t := by
   cases t <;> simp only [lacks, hasMethod_eq]
 
+theorem missingGetter_eq (p : Program) (t : Option Ty) :
+    missingGetter (elabProgram p) t = missingGetter p t := by
+  cases t with
+  | none => rw [missingGetter_none, missingGetter_none]
+  | some t =>
+    rw [missingGetter_some, missingGetter_some]
+    simp only [hasMethod_eq, lacks_eq]
+
+theorem rejectMissingGetter_eq (p : Program) (t : Option Ty) :
+    rejectMissingGetter (elabProgram p) t = rejectMissingGetter p t := by
+  cases h : missingGetter p t with
+  | none =>
+    have h' : missingGetter (elabProgram p) t = none := by rw [missingGetter_eq, h]
+    rw [rejectMissingGetter_none p h, rejectMissingGetter_none (elabProgram p) h']
+  | some err =>
+    have h' : missingGetter (elabProgram p) t = some err := by rw [missingGetter_eq, h]
+    rw [rejectMissingGetter_some p h, rejectMissingGetter_some (elabProgram p) h']
+
 theorem unaryMisfit_eq (p : Program) (op : UnOp) (t : Option Ty) :
     unaryMisfit (elabProgram p) op t = unaryMisfit p op t := by
   simp only [unaryMisfit, lacks_eq]
@@ -192,7 +211,7 @@ theorem methodCall_eq (p : Program) (asRef : Bool) (q : Place) (t : Ty) (m : Nam
   unfold methodCall
   rw [structMisfit_eq, locationArgs_eq]
   simp only [passPlace_eq, recheckLocs_eq, recheckLiterals_eq,
-    gettersHaveCleanup_eq, checkGetterLoads_eq, readPlace_eq, transferPlace_eq, changedArgs_eq,
+    gettersHaveCleanup_eq, checkGetterLoads_eq, StoragePreservation.readPlace_eq, transferPlace_eq, changedArgs_eq,
     changePlace_eq, refResult_eq, passedByValue_eq, passedPlace_eq]
 
 theorem methodUnaryTy_eq (p : Program) (op : UnOp) (a : Expr) (t : Ty) :
