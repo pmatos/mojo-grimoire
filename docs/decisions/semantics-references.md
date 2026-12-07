@@ -25,11 +25,31 @@ choices (#18):
   remembers that it may (`MojoGrimoire.Check.tempOrigin`). A `return` of
   the call itself, `return same(T(1))`, is still rejected as
   `notAPlace`, where the compiler reports `escapingReference` (#366).
+- A `ref` binding needs a place with a memory origin. A `read` parameter,
+  or a method's `read self`, of a type that Mojo uses by value
+  (`MojoGrimoire.Check.byValueIn`), such as an `Int` or a
+  `TrivialRegisterPassable` struct, is passed by value, so it is a copy,
+  and so is each of its fields, at any depth: `ref c = a`, `ref c = a.x`
+  and `ref c = self` in a `read` method are `escapingReference`, as the
+  compiler reports it ("value of type 'T' doesn't have a memory origin in
+  'ref' binding", #569). A `mut`, `ref` or `var` parameter, a local
+  variable, and a `read` parameter of a type used by location, such as a
+  `List` or a struct without `TrivialRegisterPassable`, keep their memory
+  origin, and the binding is accepted. The error comes after a duplicated
+  name and after the place is typed, and before any error of a later
+  phase: `ref c = a.nope` is `unknownAttribute`. A returned reference to
+  such a place is rejected by the rules for a returned reference below: an
+  origin that names a `read` parameter of a type used by value is
+  `escapingReference`, and so is a returned place that no origin reaches.
+  A place through the element of an `Int` has no memory origin either
+  (#127).
 - A use of a reference needs every origin initialized, so a value moved
   away cannot be used through a reference to it. Binding a reference to a
-  place, or returning one, is no such use: the place may be moved away or
-  never initialized, and only a later use of the reference is
-  `uninitializedUse`, as the compiler does (#523). A place reached through
+  place, or returning one, is no such use: a bare or field place may be
+  moved away or never initialized, and only a later use of the reference
+  is `uninitializedUse`, as the compiler does (#523). The container of a
+  subscript is read while the binding locates its element, so it must be
+  initialized. A place reached through
   an invalidated reference is still `invalidatedReference` at a binding or
   a return. A value cannot be
   transferred out through a reference: `t^`, `t.f^`, `t^.f` and
@@ -184,8 +204,9 @@ choices (#18):
   statement uses leaves the place to die at its previous last use, as the
   compiler does, and a chain of unused bindings, `ref r = v` then `ref s =
   r`, uses neither. A place reached through an element of a list or an
-  array is read by the subscript that locates it, so the list or array
-  dies after the binding, and the binding's other expressions use their
+  array is read by the subscript that locates it, and a place reached
+  through `p^` reads `p`, so the value the place starts from dies after the
+  binding, and the binding's other expressions use their
   slots as usual: the arguments of a call that returns a reference, and
   the indices of a place, keep what they read alive through the binding,
   and a temporary origin argument dies there. A call that returns a

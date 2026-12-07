@@ -11,8 +11,9 @@ receiver of a method among them; an argument that is such a call points
 into the slots of its own origin arguments. Elaboration counts
 every use of `r` as a use of those slots, so that the values a reference
 may point into live as long as it is used: Mojo extends their lifetimes to
-the reference's last use. Binding the reference is no use of the place,
-though: a binding that nothing uses keeps no value alive.
+the reference's last use. Binding the reference is no use of a bare or
+field place, though: a binding that nothing uses keeps no value alive,
+while a subscript or `q^` on the way is read.
 
 To find the signature of the method a call names, elaboration needs the
 type of the receiver. It follows the types of the variables declared so far, which a
@@ -101,9 +102,9 @@ mutual
 /-- The slots live before the statement `s`, given those live after it. A
 declaration or an assignment to a whole slot defines it, so it is not live
 before unless the value uses it. A `ref` binding uses what its expression
-evaluates but not the place it only locates, so a place whose last use
-came earlier dies there, even when an unused reference is bound to it
-(`bindUses`). A loop's live slots are those of its
+evaluates but not a bare or field place it only locates, so a place whose
+last use came earlier dies there, even when an unused reference is bound to
+it; a subscript or `q^` on the way is read (`bindUses`). A loop's live slots are those of its
 condition, those live after it, and those its body uses before defining
 them; one pass through the body reaches that fixed point, since the body's
 liveness only adds the slots it uses and keeps or removes the others. A

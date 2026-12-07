@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Statements and declarations: readable blocks" =>
 
-:::moduleDocs (fingerprint := "7510084941514828092")
+:::moduleDocs (fingerprint := "7133849410396122271")
 :::
 
 The syntax of statements, blocks, functions, structs and programs.
@@ -25,7 +25,8 @@ the `else` block. `print(…)` is a statement of its own, and `x += e`,
 `x` and `e`, which inference replaces: by `x.__iadd__(e)` when `x` is a
 struct, and otherwise by `x = x + e`, `x = x - e` or `x = x * e`.
 No name of a program is such a callee. `_ = e` is the statement
-`discard e`. `break` and `continue` are calls
+`discard e`. An expression beginning with unary `-` or `not` is also an
+expression statement. `break` and `continue` are calls
 of callees of their names too (`loopExits`). A string literal on a line
 of its own, a docstring, is skipped. The line where each statement
 starts is recorded with its function, and each function with its struct
@@ -51,7 +52,7 @@ function or struct of a program has, since both are keywords. Both are outside t
 subset, which the check of the constructs outside it reports.
 :::
 
-:::readable MojoGrimoire.Parse.simpleStmt MojoGrimoire.Parse.exprTail MojoGrimoire.Parse.stmt MojoGrimoire.Parse.ifRest MojoGrimoire.Parse.block MojoGrimoire.Parse.stmts (fingerprint := "4667180184316085766")
+:::readable MojoGrimoire.Parse.simpleStmt MojoGrimoire.Parse.exprTail MojoGrimoire.Parse.stmt MojoGrimoire.Parse.ifRest MojoGrimoire.Parse.block MojoGrimoire.Parse.stmts (fingerprint := "3996972570600403062")
 *Definition: statements and blocks.*
 
 $$`\begin{array}{lcl}
@@ -66,18 +67,20 @@ s & ::= & \mathsf{pass} \mid \mathsf{break} \mid \mathsf{continue} \mid \mathsf{
 A block follows a `:`: one simple statement on the same line, or an
 indented sequence of statements. `elif` is an `if` alone in the `else`
 block. A string literal alone on a line, a docstring, is skipped. A
-statement that starts with a postfix chain is an assignment when the chain
-is a place followed by `=`, but the discard statement $`\_ = e` when the
-place is the name `_`, an augmented assignment, read as a call of
-its callee (`augCallee`), when it is followed by an augmented operator,
-and otherwise an expression whose first operand is that chain. The line
-where each statement starts is recorded, an `elif`'s and a simple
-statement's on the line of its block's `:` included, each statement
-before the statements it holds. The name of a `var` or `ref` declaration
-is read by `declName`, so `fn` there is the syntax error for `fn`.
+statement that starts with unary `-` or `not` is an expression statement
+read by the full expression grammar. Otherwise, a statement that starts
+with a postfix chain is an assignment when the chain is a place followed
+by `=`, but the discard statement $`\_ = e` when the place is the name
+`_`, an augmented assignment, read as a call of its callee (`augCallee`),
+when it is followed by an augmented operator, and otherwise an expression
+whose first operand is that chain. The line where each statement starts is
+recorded, an `elif`'s and a simple statement's on the line of its block's
+`:` included, each statement before the statements it holds. The name of a
+`var` or `ref` declaration is read by `declName`, so `fn` there is the
+syntax error for `fn`.
 :::
 
-:::readable MojoGrimoire.Parse.conv MojoGrimoire.Parse.params MojoGrimoire.Parse.originNames MojoGrimoire.Parse.funDecl (fingerprint := "2377162942305498850")
+:::readable MojoGrimoire.Parse.conv MojoGrimoire.Parse.params MojoGrimoire.Parse.originNames MojoGrimoire.Parse.funDecl (fingerprint := "10937442080660141245")
 *Definition: functions.*
 
 $$`\begin{array}{lcl}

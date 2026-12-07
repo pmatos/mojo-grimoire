@@ -157,6 +157,15 @@ private def deinitOf (sd : StructDecl) : Option (List Stmt) := (elabStruct { str
 #guard body [newRes "a" 1, say "mid", .refDecl "r" (.place (fld "a" "id")), say "end"] ==
   [newRes "a" 1, .drop (v "a"), say "mid", .refDecl "r" (.place (fld "a" "id")), say "end"]
 
+-- A place reached through `p^.f` is read by the binding, so `p` lives
+-- until the binding even when the reference is unused (#523).
+#guard
+  let p : Stmt := .decl "p" (.struct "Pair")
+    (some (.call "Pair" [.call "Res" [.int 1], .call "Res" [.int 2], .int 7]))
+  body [p, say "mid", .refDecl "r" (.place (.field (.transferred (v "p")) "a")), say "end"] ==
+    [p, say "mid", .refDecl "r" (.place (.field (.transferred (v "p")) "a")), .drop (v "p"),
+      say "end"]
+
 -- The subscript of a list is read while the binding locates its element,
 -- so the list lives until the binding even when the reference is unused.
 #guard

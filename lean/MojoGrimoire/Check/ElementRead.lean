@@ -1,4 +1,6 @@
 import MojoGrimoire.Check.ElaborationDropIndexStep
+import MojoGrimoire.Check.CallCases
+import MojoGrimoire.Check.PlaceCases
 
 /-!
 What checking an element `xs[i]` of a list variable `xs` does, one
@@ -18,15 +20,15 @@ open MojoGrimoire.Core CallInput TypeCleanup RootCleanup ElaborationFrame
 /-- A variable has its declared type. -/
 theorem placeTy_found {prog : Program} {s : State} {x : Name} {v : VarState}
     (found : s.vars.find? (·.name == x) = some v) : (placeTy prog (.var x)).run s = .ok (v.ty, s) := by
-  rw [placeTy, StateT.run_bind, lookup_visible x s v found]
+  rw [placeTy_var, StateT.run_bind, lookup_visible x s v found]
   rfl
 
 /-- An element `p[i]` of a place has the type of the elements of the
 place's type. -/
-theorem placeTy_index {prog : Program} {s : State} {p : Place} {t u : Ty}
+theorem placeTy_index_of {prog : Program} {s : State} {p : Place} {t u : Ty}
     (base : (placeTy prog p).run s = .ok (t, s)) (elem : indexedOf t = .ok u) (i : Expr) :
     (placeTy prog (.index p i)).run s = .ok (u, s) := by
-  rw [placeTy, StateT.run_bind, base]
+  rw [placeTy_index, StateT.run_bind, base]
   change (placeTy.liftM (indexedOf t)).run s = _
   rw [elem]
   rfl
@@ -35,7 +37,7 @@ theorem placeTy_index {prog : Program} {s : State} {p : Place} {t u : Ty}
 theorem placeTy_elem {prog : Program} {s : State} {x : Name} {v : VarState} {u : Ty}
     (found : s.vars.find? (·.name == x) = some v) (list : v.ty = .list u) (i : Expr) :
     (placeTy prog (.index (.var x) i)).run s = .ok (u, s) :=
-  placeTy_index (list ▸ placeTy_found found) rfl i
+  placeTy_index_of (list ▸ placeTy_found found) rfl i
 
 /-- The type of a variable found from its form is its declared type. -/
 theorem operandTy_var {prog : Program} {s : State} {x : Name} {v : VarState}
@@ -47,20 +49,6 @@ theorem operandTy_var {prog : Program} {s : State} {x : Name} {v : VarState}
   change Except.tryCatch ((operandTy.formTy prog (.place (.var x))).run s) _ = _
   rw [form]
   rfl
-
-/-- Checking a place as an expression checks its indices, then uses it. -/
-theorem checkExprAs_place (prog : Program) (asRef : Bool) (p : Place) (late : Bool) (target : Option Place)
-    (arg : Bool) :
-    checkExprAs prog asRef (.place p) late target arg = (do checkIndices prog p; usePlace prog asRef p) := by
-  rw [checkExprAs]
-
-/-- A place used by reference is read. -/
-theorem usePlace_ref (prog : Program) (p : Place) : usePlace prog true p = readPlace prog p := rfl
-
-/-- A place used by value is read, and then its type must be implicitly
-copyable. -/
-theorem usePlace_value (prog : Program) (p : Place) :
-    usePlace prog false p = (do let t ← readPlace prog p; requireImplicitCopy prog t; pure t) := rfl
 
 /-- Reading an element of a list variable that is no reference bound with
 `ref` gives the type of the list's elements and changes nothing. On a

@@ -218,13 +218,20 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
 "expression must be mutable in assignment" (#411): the names the model
 knows, the functions `len`, `print` and `range`, the types `Int`, `Bool`,
 `None`, `NoneType` and `Array`, and the traits that a struct may declare;
-the functions `abs` and `min`, which #243 brings in, `max` and `pow`; and
-`StringLiteral` and `Writable`, each probed on the compiler. Another name
-of the prelude keeps `unknownVariable` until it is probed and added.
-`String` is outside the subset (#243), and so is `List = e`, as the parser
-reads `List` as a type. A name of no declaration is the compiler's
-"implicit declaration", which has no class. -/
+the functions `abs` and `min`, which #243 brings in, `max` and `pow`;
+`StringLiteral` and `Writable`; and the types, traits and functions probed
+for #436. A name of no declaration is the compiler's "implicit declaration",
+which has no class. -/
 def preludeNames : List Name :=
+  ["len", "print", "range", "abs", "min", "max", "pow", "Int", "Bool", "None", "NoneType",
+   "Array", "Copyable", "Movable", "ImplicitlyCopyable", "TrivialRegisterPassable",
+   "StringLiteral", "Writable", "Dict", "Optional", "Float64", "UInt", "Tuple", "Span",
+   "Error", "Some", "Equatable", "Hashable", "ord", "chr", "hash", "swap", "repr",
+   "reversed", "enumerate", "zip", "input"]
+/-- The prelude names that the compiler treats as builtin declarations while
+resolving signatures. This is intentionally separate from `preludeNames`,
+which also includes declarations whose assignment is immutable. -/
+def resolutionPreludeNames : List Name :=
   ["len", "print", "range", "abs", "min", "max", "pow", "Int", "Bool", "None", "NoneType",
    "Array", "Copyable", "Movable", "ImplicitlyCopyable", "TrivialRegisterPassable",
    "StringLiteral", "Writable"]

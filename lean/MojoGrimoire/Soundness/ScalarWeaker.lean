@@ -9,6 +9,8 @@ Weakening transfers a concrete frame to this less precise description.
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
+variable {prog : Program}
+
 /-- Two descriptions of a scalar local, of which the second retains a
 subset of the definite initialization and emptiness information. -/
 structure ScalarVarWeaker (strong weak : VarState) : Prop where
@@ -56,15 +58,20 @@ theorem ScalarWeaker.mem {ss ws} (less : ScalarWeaker ss ws) {w : VarState} (mem
     · obtain ⟨s, hs, h⟩ := ih mem
       exact ⟨s, .tail _ hs, h⟩
 
+/-- A struct parameter's cell fits a weaker description of it. -/
+theorem StructCell.weaken {prog s w v} (cell : StructCell prog s v) (weaker : ScalarVarWeaker s w) :
+    StructCell prog w v :=
+  ⟨weaker.access ▸ cell.access, weaker.type ▸ cell.struct, weaker.type ▸ cell.whole⟩
+
 /-- Every concrete environment consistent with the stronger description
 satisfies the weaker frame on the same store. -/
-theorem ScalarFrame.weaken {store ss ws env} (frame : ScalarFrame store ss env)
-    (less : ScalarWeaker ss ws) : ScalarFrame store ws env := by
+theorem ScalarFrame.weaken {prog store ss ws env} (frame : ScalarFrame prog store ss env)
+    (less : ScalarWeaker ss ws) : ScalarFrame prog store ws env := by
   refine ⟨less.names ▸ frame.names, less.names ▸ frame.distinct, fun w mem => ?_, frame.apart,
-    frame.allocated⟩
+    frame.allocated, frame.noDeinit⟩
   obtain ⟨s, hs, h⟩ := less.mem mem
-  obtain ⟨loc, v, found, slot, cell⟩ := frame.lookup hs
+  obtain ⟨loc, v, found, slot, cell⟩ := frame.lookupAny hs
   have same : varBinding loc s = varBinding loc w := by simp [varBinding, h.type, h.access]
-  exact ⟨loc, v, h.name ▸ same ▸ found, slot, cell.weaken h⟩
+  exact ⟨loc, v, h.name ▸ same ▸ found, slot, cell.imp (·.weaken h) (·.weaken h)⟩
 
 end MojoGrimoire.Soundness

@@ -1,5 +1,6 @@
 import MojoGrimoire.Soundness.ScalarOperand
 import MojoGrimoire.Soundness.ListValue
+import MojoGrimoire.Soundness.StructValue
 
 /-!
 Scalar frames relate the checker's list of variables to the
@@ -99,26 +100,36 @@ theorem apart_of_mem {env : Env} (apart : env.Pairwise (fun a b => a.2.ref.loc �
     · exact Ne.symm (apart.1 a ha)
     · exact ih apart.2 ha hb
 
+/-- The cell of a `read` parameter of a struct type: it holds a whole
+value of the type, which the function never changes. -/
+structure StructCell (prog : Program) (v : VarState) (w : Value) : Prop where
+  access : v.access = .readOnly
+  struct : ∃ S, v.ty = .struct S
+  whole : WholeValue prog v.ty w
+
 /-- The checker's variables `vars` and the environment `env` name the same
 variables, each once, and each variable has a cell of its own, allocated
-in the store and agreeing with the checker's state of the variable. -/
-structure ScalarFrame (store : Array Value) (vars : List VarState) (env : Env) : Prop where
+in the store and agreeing with the checker's state of the variable: a
+local's cell, or a struct parameter's, which holds a whole value of the
+program `prog`. -/
+structure ScalarFrame (prog : Program) (store : Array Value) (vars : List VarState) (env : Env) : Prop where
   names : (vars.map VarState.name).Perm (env.map Prod.fst)
   distinct : (vars.map VarState.name).Nodup
   cells : ∀ v ∈ vars, ∃ loc w, env.lookup v.name = some (varBinding loc v) ∧
-    store[loc]? = some w ∧ ScalarCell v w
+    store[loc]? = some w ∧ (ScalarCell v w ∨ StructCell prog v w)
   apart : env.Pairwise (fun a b => a.2.ref.loc ≠ b.2.ref.loc)
   allocated : ∀ b ∈ env, b.2.ref.loc < store.size
+  noDeinit : NoDeinit prog
 
 namespace ScalarFrame
 
 /-- The environment of a frame binds each name once. -/
-theorem envDistinct {store vars env} (frame : ScalarFrame store vars env) :
+theorem envDistinct {prog store vars env} (frame : ScalarFrame prog store vars env) :
     (env.map Prod.fst).Nodup :=
   frame.names.nodup_iff.mp frame.distinct
 
 /-- Two variables of a frame in the same cell are the same variable. -/
-theorem same_of_loc {store vars env} (frame : ScalarFrame store vars env) {a b : Name × Binding}
+theorem same_of_loc {prog store vars env} (frame : ScalarFrame prog store vars env) {a b : Name × Binding}
     (ha : a ∈ env) (hb : b ∈ env) (loc : a.2.ref.loc = b.2.ref.loc) : a = b := by
   by_cases names : a.1 = b.1
   · have la := lookup_of_mem frame.envDistinct ha
@@ -128,11 +139,30 @@ theorem same_of_loc {store vars env} (frame : ScalarFrame store vars env) {a b :
   · exact absurd loc (apart_of_mem frame.apart ha hb names)
 
 /-- Looking up any checker variable finds its own cell in the store. -/
-theorem lookup {store vars env} (frame : ScalarFrame store vars env)
+theorem lookupAny {prog store vars env} (frame : ScalarFrame prog store vars env)
     {v : VarState} (mem : v ∈ vars) :
     ∃ loc w, env.lookup v.name = some (varBinding loc v) ∧
-      store[loc]? = some w ∧ ScalarCell v w :=
+      store[loc]? = some w ∧ (ScalarCell v w ∨ StructCell prog v w) :=
   frame.cells v mem
+
+/-- Looking up a checker variable of no struct type finds its own cell in
+the store, a local's cell. -/
+theorem lookupLocal {prog store vars env} (frame : ScalarFrame prog store vars env)
+    {v : VarState} (mem : v ∈ vars) (ty : ∀ S, v.ty ≠ .struct S) :
+    ∃ loc w, env.lookup v.name = some (varBinding loc v) ∧
+      store[loc]? = some w ∧ ScalarCell v w := by
+  obtain ⟨loc, w, name, slot, cell | cell⟩ := frame.cells v mem
+  · exact ⟨loc, w, name, slot, cell⟩
+  · obtain ⟨S, hS⟩ := cell.struct
+    exact absurd hS (ty S)
+
+/-- Looking up a checker variable of a scalar type finds its own cell in
+the store, a local's cell. -/
+theorem lookup {prog store vars env} (frame : ScalarFrame prog store vars env)
+    {v : VarState} (mem : v ∈ vars) (ty : v.ty = .int ∨ v.ty = .bool) :
+    ∃ loc w, env.lookup v.name = some (varBinding loc v) ∧
+      store[loc]? = some w ∧ ScalarCell v w :=
+  frame.lookupLocal mem fun S h => by rcases ty with t | t <;> rw [t] at h <;> cases h
 
 end ScalarFrame
 
@@ -152,35 +182,42 @@ theorem ScalarCell.overwrite {v : VarState} {t : Ty} {w w' : Value} (cell : Scal
 
 /-- A store that overwrites the frame's store, with scalars of the same
 types, keeps the frame. -/
-theorem ScalarFrame.overwrite {store other vars env outer} (frame : ScalarFrame store vars env)
-    (ext : Overwrites outer store other) : ScalarFrame other vars env := by
+theorem ScalarFrame.overwrite {prog store other vars env outer} (frame : ScalarFrame prog store vars env)
+    (ext : Overwrites outer store other) : ScalarFrame prog other vars env := by
   refine ⟨frame.names, frame.distinct, fun v mem => ?_, frame.apart, fun b mem =>
-    Nat.lt_of_lt_of_le (frame.allocated b mem) ext.size⟩
-  obtain ⟨loc, w, name, slot, cell⟩ := frame.lookup mem
+    Nat.lt_of_lt_of_le (frame.allocated b mem) ext.size, frame.noDeinit⟩
+  obtain ⟨loc, w, name, slot, cell⟩ := frame.lookupAny mem
   rcases ext.cells loc (getElem?_eq_some_iff.mp slot).choose with same | ⟨-, t, w0, w', old, now, hw, hw'⟩
   · exact ⟨loc, w, name, same.trans slot, cell⟩
   · rw [slot] at old
     cases old
-    exact ⟨loc, w', name, now, cell.overwrite hw hw'⟩
+    rcases cell with cell | cell
+    · exact ⟨loc, w', name, now, .inl (cell.overwrite hw hw')⟩
+    · obtain ⟨S, hS⟩ := cell.struct
+      have whole := cell.whole
+      rw [hS] at whole
+      cases whole with
+      | scalar typed => cases typed
+      | struct => cases hw
 
 /-- The old addresses remain allocated and unchanged when a new local is allocated. -/
-theorem ScalarFrame.push {store vars env} (frame : ScalarFrame store vars env) (w : Value) :
-    ScalarFrame (store.push w) vars env :=
+theorem ScalarFrame.push {prog store vars env} (frame : ScalarFrame prog store vars env) (w : Value) :
+    ScalarFrame prog (store.push w) vars env :=
   frame.overwrite (Overwrites.push ([] : Env) store w)
 
 /-- Allocating at the end of the store extends the matching frame. -/
-theorem ScalarFrame.declare {store vars env v w} (frame : ScalarFrame store vars env)
+theorem ScalarFrame.declare {prog store vars env v w} (frame : ScalarFrame prog store vars env)
     (fresh : ∀ u ∈ vars, u.name ≠ v.name) (cell : ScalarCell v w) :
-    ScalarFrame (store.push w) (v :: vars) ((v.name, varBinding store.size v) :: env) := by
+    ScalarFrame prog (store.push w) (v :: vars) ((v.name, varBinding store.size v) :: env) := by
   have pushed := frame.push w
-  refine ⟨?_, ?_, fun u mem => ?_, ?_, fun b mem => ?_⟩
+  refine ⟨?_, ?_, fun u mem => ?_, ?_, fun b mem => ?_, frame.noDeinit⟩
   · simpa using frame.names.cons v.name
   · refine List.nodup_cons.mpr ⟨fun h => ?_, frame.distinct⟩
     obtain ⟨u, mem, eq⟩ := List.mem_map.mp h
     exact fresh u mem eq
   · rcases List.mem_cons.mp mem with rfl | mem
-    · exact ⟨_, _, by simp [List.lookup], Array.getElem?_push_size, cell⟩
-    · obtain ⟨loc, w', name, slot, old⟩ := pushed.lookup mem
+    · exact ⟨_, _, by simp [List.lookup], Array.getElem?_push_size, .inl cell⟩
+    · obtain ⟨loc, w', name, slot, old⟩ := pushed.lookupAny mem
       refine ⟨loc, w', ?_, slot, old⟩
       simp [List.lookup, beq_eq_false_iff_ne.mpr (fresh u mem), name]
   · refine List.pairwise_cons.mpr ⟨fun b mem => Ne.symm (Nat.ne_of_lt (frame.allocated b mem)), frame.apart⟩
@@ -190,17 +227,17 @@ theorem ScalarFrame.declare {store vars env v w} (frame : ScalarFrame store vars
 
 /-- Leaving a nested scope keeps the outer variables, `vars.drop k`, which
 name the variables of the outer environment `env`, in the cells they had. -/
-theorem ScalarFrame.exit {store vars new env} {outer : List VarState}
-    (frame : ScalarFrame store vars (new ++ env)) (k : Nat)
+theorem ScalarFrame.exit {prog store vars new env} {outer : List VarState}
+    (frame : ScalarFrame prog store vars (new ++ env)) (k : Nat)
     (names : (vars.drop k).map VarState.name = outer.map VarState.name)
     (start : (outer.map VarState.name).Perm (env.map Prod.fst)) :
-    ScalarFrame store (vars.drop k) env := by
+    ScalarFrame prog store (vars.drop k) env := by
   have split := frame.envDistinct
   rw [List.map_append, List.nodup_append] at split
-  refine ⟨names ▸ start, ?_, fun v mem => ?_, ?_, fun b mem => ?_⟩
+  refine ⟨names ▸ start, ?_, fun v mem => ?_, ?_, fun b mem => ?_, frame.noDeinit⟩
   · rw [List.map_drop]
     exact frame.distinct.sublist (List.drop_sublist _ _)
-  · obtain ⟨loc, w, name, slot, cell⟩ := frame.lookup (List.mem_of_mem_drop mem)
+  · obtain ⟨loc, w, name, slot, cell⟩ := frame.lookupAny (List.mem_of_mem_drop mem)
     have inEnv : v.name ∈ env.map Prod.fst :=
       start.mem_iff.mp (names ▸ List.mem_map_of_mem mem)
     have out : v.name ∉ new.map Prod.fst := fun inNew => split.2.2 _ inNew _ inEnv rfl
@@ -212,6 +249,22 @@ theorem ScalarFrame.exit {store vars new env} {outer : List VarState}
 to call with less fuel, from every store where the frame of `vars` and
 `env` holds, and gives a value, an operand and a result of the type `t`. -/
 def ScalarRuns (prog : Program) (vars : List VarState) (env : Env) (e : Expr) (t : Ty) : Prop :=
-  ∀ fuel m, SafeCalls prog fuel → ScalarFrame m.store vars env → ScalarEvaluation prog fuel env m e t
+  ∀ fuel m, SafeCalls prog fuel → ScalarFrame prog m.store vars env → ScalarEvaluation prog fuel env m e t
+
+/-- The expression `e`, of a struct type `t`, runs at every fuel at which
+every function is safe to call with less fuel, from every store where the
+frame of `vars` and `env` holds, to a whole value of `t`, as a result and
+as an operand, and overwrites only scalars in cells of the variables. -/
+def StructRuns (prog : Program) (vars : List VarState) (env : Env) (e : Expr) (t : Ty) : Prop :=
+  ∀ fuel m, SafeCalls prog fuel → ScalarFrame prog m.store vars env →
+    Executes (evalResult prog fuel env e) m
+      (fun r s => (∃ v, r = .value v ∧ WholeValue prog t v) ∧ Overwrites env m.store s) ∧
+    Executes (evalOperand prog fuel env e) m
+      (fun o s => (∃ v, o = .val v ∧ WholeValue prog t v) ∧ Overwrites env m.store s)
+
+/-- The expression `e` of the type `t` runs: as a scalar expression when
+`t` is a value type, and as a construction when it is a struct type. -/
+def TypedRuns (prog : Program) (vars : List VarState) (env : Env) (e : Expr) (t : Ty) : Prop :=
+  (ValueTy t → ScalarRuns prog vars env e t) ∧ (∀ S, t = .struct S → StructRuns prog vars env e t)
 
 end MojoGrimoire.Soundness

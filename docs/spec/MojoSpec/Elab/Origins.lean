@@ -25,8 +25,9 @@ receiver of a method among them; an argument that is such a call points
 into the slots of its own origin arguments. The destruction of values counts
 every use of `r` as a use of those slots, so that the values a reference
 may point into live as long as it is used: Mojo extends their lifetimes to
-the reference's last use. Binding the reference is no use of a place it
-only locates, though: a binding that nothing uses keeps no value alive.
+the reference's last use. Binding the reference is no use of a bare or
+field place it only locates, though: a binding that nothing uses keeps no
+value alive, while a subscript or `q^` on the way is read.
 
 To find the signature of the method a call names, the destruction of values needs the
 type of the receiver. It follows the types of the variables declared so far, which a
@@ -70,11 +71,11 @@ uses it before defining it again. Liveness runs backwards:
 - an assignment to a part of a slot uses the slot;
 - an expression, a discard $`\_ = e` or a `print` uses what its
   expressions use;
-- a `ref` binding uses what its expression evaluates, but not the place it
-  only locates, so a place whose last use came earlier dies there even
-  when an unused reference is bound to it; a place reached through an
-  element of a list or an array is read by the subscript that locates it
-  and is used;
+- a `ref` binding uses what its expression evaluates, but not a bare or
+  field place it only locates, so a place whose last use came earlier dies
+  there even when an unused reference is bound to it; a place reached
+  through an element of a list or an array is read by the subscript that
+  locates it, and a place reached through `p^.f` reads `p`;
 - before an `if`, the slots its test uses and those live at the start of
   either branch are live;
 - before a `while`, the slots its test uses, those live after it, and those

@@ -42,6 +42,14 @@ private def res : List String := [
   "    print(x, x % 3 == 2 and not x < 0, (1 + 2) * 2, False or x >= 5)"] ==
   .ok (.finished ["5 True 6 True"])
 
+-- A unary expression can stand on its own, as can an existing binary one.
+#guard runLines ["def main():", "    var x = 1", "    -x", "    print(x)"] ==
+  .ok (.finished ["1"])
+#guard runLines ["def main():", "    var b = False", "    not b", "    print(not b)"] ==
+  .ok (.finished ["True"])
+#guard runLines ["def main():", "    var x = 1", "    x + 1", "    print(x)"] ==
+  .ok (.finished ["1"])
+
 -- ASAP destruction, moves, and `if`/`elif`/`else` and `while`.
 #guard runLines (res ++ [
   "def consume(var r: Res):",

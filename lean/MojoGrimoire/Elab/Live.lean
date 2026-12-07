@@ -9,8 +9,9 @@ through each block. The unit it tracks is a slot: a variable, except in a
 `__deinit__`, where each field of `self` is a slot of its own, since Mojo
 destroys the fields of a value being destroyed one by one, each after its
 own last use. A reference bound with `ref` is no slot: a use of it is a use
-of every slot it may point into, while binding it is not a use of a place
-it only locates, so an unused binding keeps nothing alive. A `mut`
+of every slot it may point into, while binding it is not a use of a bare or
+field place it only locates, so an unused binding keeps nothing alive. A
+subscript or `q^` on the way is read, as the compiler reads it. A `mut`
 parameter is live at every exit, since the caller reads it (#251).
 
 The checker forbids a declaration that hides a variable in scope, so a name
@@ -90,15 +91,16 @@ def usesList (sl : Slots) : List Expr → List Place
 end
 
 /-- The slots that the binding `ref x = e` uses. Binding a reference to a
-place locates it without reading its value, so an unused binding keeps
-nothing alive: the compiler destroys the place at its previous last use,
-as it does for any value whose last use came earlier. A place reached
-through an element of a list or an array is read by the subscript that
-locates it, so the value the place starts from is used, as are the
-expressions of its indices. Any other expression is evaluated as usual,
-and uses what it reads. -/
+bare or field place only locates it, so an unused binding keeps nothing
+alive: the place dies at its previous last use, as the compiler destroys
+any value whose last use came earlier. A place reached through an element
+of a list or an array is read by the subscript that locates it, and one
+reached through `p^.f` reads `p`, as the compiler borrows it there; both
+use the value the place starts from, as do the expressions of its
+indices. Any other expression is evaluated as usual, and uses what it
+reads. -/
 def bindUses (sl : Slots) : Expr → List Place
-  | .place p => if splitPlace.indexed p then uses sl (.place p) else []
+  | .place p => if splitPlace.indexed p || throughTransfer p then uses sl (.place p) else []
   | e => uses sl e
 
 mutual

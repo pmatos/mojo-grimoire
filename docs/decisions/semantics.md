@@ -149,14 +149,18 @@ two disagree, the model follows the compiler.
   those the model knows (`len`, `print`, `range`, `Int`, `Bool`, `None`,
   `NoneType`, `Array`, `Copyable`, `Movable`, `ImplicitlyCopyable`,
   `TrivialRegisterPassable`), `abs` and `min`, which #243 brings in,
-  `max`, `pow`, `StringLiteral` and `Writable`; the pin says the same of
-  each. Another name of the prelude keeps `unknownVariable` until it is
-  probed and added, and `String` too, as #243 put it outside the subset. `List = e` exits 3,
+  `max`, `pow`, `StringLiteral`, `Writable`, and the types, traits and
+  functions probed for #436 (`Dict`, `Optional`, `Float64`, `UInt`, `Tuple`,
+  `Span`, `Error`, `Some`, `Equatable`, `Hashable`, `ord`, `chr`, `hash`,
+  `swap`, `repr`, `reversed`, `enumerate`, `zip`, `input`). The excluded
+  prelude names `Set`, `Stringable`, `isinstance` and `sum` keep the
+  compiler's implicit-declaration behaviour and `unknownVariable`, while
+  `String` keeps its #243 verdict and is outside the subset. `List = e`
+  exits 3,
   since the parser reads `List` as a type. A name of no declaration keeps
-  `unknownVariable`, as the compiler's "implicit declaration" has no
-  class. So does a struct of the program, whatever its name, and a
-  function of the program exits 3 (#409), where the pin says
-  `immutablePlace` of both.
+  `unknownVariable`, as the compiler's "implicit declaration" has no class.
+  So does a struct of the program, whatever its name, and a function of the
+  program exits 3 (#409), where the pin says `immutablePlace` of both.
 - A struct variable declared without a value may be built field by field
   (#51). Mojo never counts such a struct, or a part built so, as
   initialized whole, even once every field is assigned: using it whole is
@@ -198,9 +202,10 @@ two disagree, the model follows the compiler.
   So must the origins of an operand that is a call returning a reference,
   which the compiler also reads then (#76; see
   [semantics-references.md](semantics-references.md)). A `ref` binding to
-  a place, and a return of a reference, are no such read: the place may be
-  moved away or never initialized, and only a later use of the reference
-  is `uninitializedUse`, as the compiler does (#523).
+  a place, and a return of a reference, are no such read: a bare or field
+  place may be moved away or never initialized, and only a later use of
+  the reference is `uninitializedUse`, as the compiler does (#523). The
+  container of a subscript is read while locating its element.
 - `print` takes string literals and values it can write: `Int`, `Bool`,
   and lists and arrays of them, nested ones included (#41); other
   strings are outside the subset (#180). It reads a place by reference,

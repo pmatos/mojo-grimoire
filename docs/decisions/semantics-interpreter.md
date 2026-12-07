@@ -36,8 +36,9 @@ where its temporaries were never filled.
   binds: a binding that no later statement uses leaves the place to die at
   its previous last use, as the compiler does (#523). A place reached
   through an element of a list or an array is read by the subscript that
-  locates it, so the list or array dies after the binding, and so does a
-  temporary that the binding's expression made. A use of the reference, if
+  locates it, and a place reached through `p^.f` reads `p`, so the value
+  the place starts from dies after the binding, and so does a temporary
+  that the binding's expression made. A use of the reference, if
   there is one, keeps the place alive to that use. A value moved away with
   `^` is not destroyed there, nor one that `p^.m(…)` gives to a method
   that takes `var self`.

@@ -31,7 +31,7 @@ theorem eqScalarVarOfBeq {v w : VarState} (access : ScalarAccess w.access) (eq :
 
 /-- A checker state comparing equal to a scalar state has exactly the
 same local variables. The checker's other metadata need not be inspected. -/
-theorem eqScalarVarsOfBeq {L : List Name} {s r : Check.State} (scalar : ScalarVars L r.vars)
+theorem eqScalarVarsOfBeq {L : List Name} {P : List (Name × Ty)} {s r : Check.State} (scalar : ScalarVars L P r.vars)
     (eq : (s == r) = true) : s.vars = r.vars := by
   have vars : (s.vars == r.vars) = true := by
     cases s; cases r
