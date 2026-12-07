@@ -36,7 +36,8 @@ theorem positionRuns (n : Nat) (k : Int) (m : Machine) :
 /-- Locating an element of a variable that holds a list of scalars, whose
 index evaluates to an `Int`, gives a part that holds a scalar of the
 elements' type: the cell holds a value whose part at the reference's path
-is such a scalar. It may stop at an index out of bounds. Only the index can
+is such a scalar. It may run out of fuel or stack, or stop at an index out of
+bounds. Only the index can
 overwrite a cell. -/
 theorem elemRef {prog : Program} {env : Env} {m : Machine} {x : Name} {b : Binding} {i : Expr} {u : Ty}
     {es : List Value} {loc : Nat} (lookup : env.lookup x = some b) (root : b.ref = ⟨loc, []⟩)

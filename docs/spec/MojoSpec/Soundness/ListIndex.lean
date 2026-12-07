@@ -21,5 +21,5 @@ The position that an index names in a list is below the list's length. Finding i
 :::
 
 :::readable MojoGrimoire.Soundness.elemRef (fingerprint := "17375166760956352821")
-Locating an element of a variable that holds a list of scalars, whose index evaluates to an `Int` at every smaller fuel, gives a reference to a part of a cell that holds a scalar of the elements' type, or stops at an index out of bounds. Only the index can overwrite a cell.
+Locating an element of a variable that holds a list of scalars, whose index evaluates to an `Int` at every smaller fuel, gives a reference to a part of a cell that holds a scalar of the elements' type, or runs out of fuel or stack, or stops at an index out of bounds. Only the index can overwrite a cell.
 :::

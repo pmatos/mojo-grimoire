@@ -21,7 +21,8 @@ theorem placeTy_found {prog : Program} {s : State} {x : Name} {v : VarState}
   rw [placeTy, StateT.run_bind, lookup_visible x s v found]
   rfl
 
-/-- An index of a place has the type of the elements of the place's type. -/
+/-- An element `p[i]` of a place has the type of the elements of the
+place's type. -/
 theorem placeTy_index {prog : Program} {s : State} {p : Place} {t u : Ty}
     (base : (placeTy prog p).run s = .ok (t, s)) (elem : indexedOf t = .ok u) (i : Expr) :
     (placeTy prog (.index p i)).run s = .ok (u, s) := by

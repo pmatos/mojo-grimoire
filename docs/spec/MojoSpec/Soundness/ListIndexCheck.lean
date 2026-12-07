@@ -25,7 +25,7 @@ A local or a parameter of the fragment is no reference bound with `ref`.
 :::
 
 :::readable MojoGrimoire.Soundness.elemPlaceReads MojoGrimoire.Soundness.elemUse (fingerprint := "9545818337990644142")
-Reading an element of a list variable held as a local or a parameter of the fragment changes nothing but the changes recorded, and gives the type of the elements and the initialization of the list where ownership is validated. For a list of `Int`s or `Bool`s, in the type and flow phases with not every check on, so does validating the element, by reference or by value, which also gives what validating the index gives of an `Int`.
+Reading an element of a list variable held as a local or a parameter of the fragment changes nothing but the changes recorded, and gives the type of the elements and the initialization of the list where ownership is validated. For a list of `Int`s or `Bool`s, in the type and flow phases with not every check on, so does validating the element, by reference or by value, when the index is no literal of a list and no string and validating it as an expression changes nothing but the changes recorded; it also gives what validating the index gives of an `Int`.
 :::
 
 :::readable MojoGrimoire.Soundness.CheckReads.ofReadOnly (fingerprint := "6672737485255355118")
