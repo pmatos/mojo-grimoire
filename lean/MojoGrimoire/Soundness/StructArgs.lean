@@ -46,7 +46,7 @@ theorem passedByValue_struct {prog : Program} {prm : Param} (h : structParam pro
   · rename_i s hs
     simp only [Option.any_eq_true] at ty
     obtain ⟨sd, found, reg⟩ := ty
-    simp [passedByValue, conv, byValueIn, hs, Ty.byValue, found]
+    rw [Check.passedByValue_read prog conv, hs, Check.byValueIn_struct, found]
     simpa using reg
   · cases ty
 
@@ -67,12 +67,12 @@ theorem ArgParam.struct {prog : Program} {prm : Param} (h : structParam prog prm
   ⟨.inl (passedByValue_struct h).2, fun _ => .inr h⟩
 
 theorem ArgParam.owned {prog : Program} {prm : Param} (h : prm.conv = .owned) : ArgParam prog prm :=
-  ⟨.inr (.inl h), fun byRef => by simp [passedByValue, h] at byRef⟩
+  ⟨.inr (.inl h), fun byRef => by simp [Check.passedByValue_owned prog h] at byRef⟩
 
 /-- A parameter taken `mut` is passed by reference. -/
 theorem passedByValue_mut {prog : Program} {prm : Param} (h : prm.conv = .mutable) :
-    passedByValue prog prm = false := by
-  simp [passedByValue, h]
+    passedByValue prog prm = false :=
+  Check.passedByValue_mutable prog h
 
 /-- An argument of a struct parameter, a construction of a whole value of
 its type, is evaluated into a temporary at the end of the store it leaves. -/
@@ -103,7 +103,7 @@ theorem prepareArg_struct {prog : Program} {vars : List VarState} {env : Env} {p
   cases typed with
   | @construct S sd args found cons unbound arity _ =>
     have late : Interp.lateCall prog (.call S args) = none := by
-      simp [Interp.lateCall, lateGetter, calleeMethod_constructs cons]
+      simp [Interp.lateCall, Check.lateGetter_of_none prog (calleeMethod_constructs cons)]
     refine (prepareConstruct conv byRef late ((runs n m calls frame).1)).weaken
       fun p store ⟨s0, v, grown, whole, hp, hs⟩ => ?_
     subst hp hs

@@ -63,7 +63,9 @@ theorem paramState_struct {prog : Program} {prm : Param} (param : structParam pr
     (paramState prm).name = prm.name ∧ (paramState prm).ty = prm.ty ∧
       (paramState prm).access = .readOnly ∧ ((paramState prm).access == .owned) = (prm.conv == .owned) := by
   have conv := (passedByValue_struct param).2
-  simp [paramState, conv]
+  have ro := Check.paramState_read conv
+  refine ⟨Check.paramState_name prm, Check.paramState_ty prm, ro, ?_⟩
+  rw [ro, conv]
   rfl
 
 /-- A name that no pair of a list starts with is looked up in vain. -/
@@ -131,7 +133,7 @@ theorem funStart_scalarVars {prog : Program} {L : List Name} {fd : FunDecl} (pha
       exact found
   · obtain ⟨prm, hp, rfl⟩ := List.mem_map.mp mem
     have hp := List.mem_reverse.mp hp
-    have name : (paramState prm).name = prm.name := by cases h : prm.conv <;> simp [paramState, h]
+    have name : (paramState prm).name = prm.name := Check.paramState_name prm
     rw [name]
     exact ordinary prm hp
   · rw [funStart_names]

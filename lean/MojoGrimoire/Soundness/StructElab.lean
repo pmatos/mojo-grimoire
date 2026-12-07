@@ -46,8 +46,7 @@ def NoOrigins (prog : Program) : Prop :=
 /-- A construction of the fragment is no subscript read late. -/
 theorem lateGetter_constructs {prog : Program} {f : Name} (h : constructs prog f = true) :
     Check.lateGetter prog f = false := by
-  simp only [constructs, Bool.and_eq_true, Option.isNone_iff_eq_none] at h
-  simp [Check.lateGetter, h.1.2]
+  exact Check.lateGetter_of_none prog (calleeMethod_constructs h)
 
 /-- A call of the fragment is no subscript read late. -/
 theorem lateGetter_field {prog : Program} {f : Name} (h : structFree prog f = true ∨ constructs prog f = true) :
@@ -203,11 +202,12 @@ theorem StructFunctions.noOrigins {prog : Program} (fragment : StructFunctions p
   intro f sig callee ok
   rcases callee with free | cons
   · obtain ⟨fd, c, rfl⟩ := fragment.signature free ok
-    simp [Check.funSig, c.origin]
+    rw [Check.funSig_origin]
+    exact c.origin
   · simp only [constructs, Bool.and_eq_true, Option.any_eq_true] at cons
     obtain ⟨-, sd, found, parts⟩ := cons
     simp only [Option.isNone_iff_eq_none] at parts
-    simp only [Check.callSig, found, parts.1.1.2, parts.1.1.1, ite_true] at ok
+    rw [Check.callSig_fieldwise found parts.1.1.2 parts.1.1.1] at ok
     cases ok
     rfl
 

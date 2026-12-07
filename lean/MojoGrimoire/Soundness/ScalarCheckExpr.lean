@@ -168,8 +168,8 @@ theorem checkedFieldArg {prog : Program} {s : Check.State} {L : List Name} {P : 
     intro e lt h avoid asRef
     rcases fieldArg_cases h with ⟨n, rfl⟩ | ⟨b, rfl⟩ | ⟨p, x, steps, rfl, path⟩ | ⟨f, args, rfl, -, fields⟩ |
       ⟨op, a, rfl, ha⟩ | ⟨op, a, b, rfl, ha, hb⟩
-    · rw [checkExprAs]; exact CheckReads.pure _ (.int n)
-    · rw [checkExprAs]; exact CheckReads.pure _ (.bool b)
+    · rw [Check.checkExprAs_int]; exact CheckReads.pure _ (.int n)
+    · rw [Check.checkExprAs_bool]; exact CheckReads.pure _ (.bool b)
     · cases p with
       | var y => exact variableUse mode locals (by simpa [avoids] using avoid) (by simpa [fieldArg, fieldExpr] using h) asRef
       | field q g => exact fieldUse (Strict s) locals (by simpa [fieldArg, fieldExpr] using h) asRef false none false

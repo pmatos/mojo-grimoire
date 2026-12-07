@@ -60,7 +60,7 @@ marks, only reads the state. -/
 theorem printRecheck {prog : Program} {P : List (Name × Ty)} {s : Check.State} (fragment : StructFunctions prog)
     (args : List Expr) (ks : List Nat) (fields : ∀ e ∈ args, fieldArg prog P e = true) :
     CheckReads (recheckPlaces prog args ks) s (fun _ => True) := by
-  simp only [recheckPlaces, printLocs fragment args ks fields, pure_bind]
+  simp only [Check.recheckPlaces_eq, printLocs fragment args ks fields, pure_bind]
   exact recheckLocsReads prog s _
 
 /-- A print argument of the fragment contains no literal storage that

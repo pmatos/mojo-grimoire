@@ -38,7 +38,7 @@ theorem typeOfPath_of_pathTy {prog : Program} {t : Ty} : ∀ {p : Place} {u : Ty
       | none => simp [found] at h
       | some sd =>
         simp only [found, Option.bind_some] at h
-        simp [fieldOf, found, h, Except.toOption]
+        rw [Check.fieldOf_found found h]
         rfl
     · cases h
   | .index .., _, h | .transferred _, _, h => by simp [pathTy] at h

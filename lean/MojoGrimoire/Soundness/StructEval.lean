@@ -161,7 +161,7 @@ theorem constructRuns {prog : Program} {vars : List VarState} {env : Env} {S : N
   cases fuel with
   | zero => exact Executes.out _ _
   | succ n =>
-    exact constructOperand (by simp [Interp.lateCall, lateGetter, calleeMethod_constructs cons])
+    exact constructOperand (by simp [Interp.lateCall, Check.lateGetter_of_none prog (calleeMethod_constructs cons)])
       (result n (calls.mono (Nat.le_succ n)) m frame)
 
 end MojoGrimoire.Soundness

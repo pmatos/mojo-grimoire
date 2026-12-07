@@ -91,9 +91,7 @@ theorem constructSig {prog : Program} {f : Name} (cons : constructs prog f = tru
   simp only [constructs, Bool.and_eq_true, Option.any_eq_true] at cons
   obtain ⟨-, sd, found, parts⟩ := cons
   simp only [Option.isNone_iff_eq_none] at parts
-  refine ⟨sd, found, ?_⟩
-  simp only [Check.callSig, found, parts.1.1.2, parts.1.1.1, ite_true]
-  rfl
+  exact ⟨sd, found, Check.callSig_fieldwise found parts.1.1.2 parts.1.1.1⟩
 
 /-- Arguments typed at the fields of a fieldwise initializer are typed at
 the struct's fields. -/
@@ -134,7 +132,7 @@ theorem sigCallReads {prog : Program} {L : List Name} {P : List (Name × Ty)} {s
   have access : ∀ v ∈ s.vars, ScalarAccess v.access := fun v mem => (locals v mem).1
   apply CheckReads.bind (ScalarCheck.scalarLocationArgs fragment access sig.params args params fieldsAll)
   intro locs hlocs
-  unfold callOrder
+  rw [Check.callOrder_eq]
   simp only [bind_assoc]
   have inner : CheckReads (do
       if let some err := arityMisfit fit f sig.params.length args.length then throw err
@@ -153,9 +151,9 @@ theorem sigCallReads {prog : Program} {L : List Name} {P : List (Name × Ty)} {s
   rw [hlocs shapes]
   apply CheckReads.bind (ScalarCheck.exclusiveMut s _)
   intro _ exclusive
-  simp only [pure_bind, finishCall, recheckArgs, bind_assoc, lateGetter_field callee,
-    Bool.and_false, finishGetterLoads, ScalarCheck.scalarGettersCleanup prog fields, Bool.false_eq_true,
-    ite_false, pure_bind]
+  simp only [pure_bind, Check.finishCall_eq, Check.recheckArgs_eq, bind_assoc, lateGetter_field callee,
+    Bool.and_false, Check.finishGetterLoads_clean prog _ _ (ScalarCheck.scalarGettersCleanup prog fields),
+    Bool.false_eq_true, ite_false, pure_bind]
   apply CheckReads.bind (ScalarCheck.recheckLocsReads prog s ks)
   intro _ _
   apply CheckReads.bind (scalarRecheckLiterals prog s _ _ fieldsAll)
@@ -168,13 +166,10 @@ theorem sigCallReads {prog : Program} {L : List Name} {P : List (Name × Ty)} {s
   · obtain ⟨x, -, rfl⟩ := List.mem_map.mp mem
     exact CheckReads.bind (ScalarCheck.changePlaceReads prog s x access) fun _ _ => CheckReads.pure _ trivial
   intro _ _
-  simp only [instCall, refResult, origin, Option.isSome_none, Bool.false_and, Bool.false_eq_true, ite_false]
-  apply CheckReads.bind (P := fun _ => True)
-  · apply CheckReads.bindGet
-    intro c
-    dsimp only
-    rcases mode.phase with phase | phase <;> simp only [phase] <;> exact CheckReads.pure _ trivial
-  · intro _ _
-    exact CheckReads.pure _ ⟨rfl, arity, typed, places, exclusive⟩
+  rw [Check.refResult_none prog asRef args origin]
+  have notInst : s.phase ≠ .inst := by rcases mode.phase with h | h <;> rw [h] <;> intro e <;> cases e
+  apply CheckReads.bind (CheckReads.ofRun (post := fun _ => True) (fun c => Check.instCall_run prog f notInst) trivial)
+  intro _ _
+  exact CheckReads.pure _ ⟨rfl, arity, typed, places, exclusive⟩
 
 end MojoGrimoire.Soundness

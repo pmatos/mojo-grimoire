@@ -4,6 +4,7 @@ import MojoGrimoire.Soundness.StructElab
 import MojoGrimoire.Soundness.StructArgs
 import MojoGrimoire.Soundness.ScalarCheck
 import MojoGrimoire.Soundness.ScalarTyping
+import MojoGrimoire.Check.ArgCases
 
 /-!
 Validating the `mut` arguments of a call in a program of the
@@ -108,25 +109,17 @@ theorem scalarLocOf {prog : Program} {P : List (Name × Ty)} {s : Check.State} (
     CheckReads (locOfAs prog st e mutableOf) s (fun r => r = none ∨ r = some ([], false)) := by
   rcases fieldArg_cases h with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨p, _, _, rfl, _⟩ | ⟨f, args, rfl, callee, -⟩ |
     ⟨_, _, rfl, _⟩ | ⟨_, _, _, rfl, _⟩
-  · exact CheckReads.pure _ (.inl rfl)
-  · exact CheckReads.pure _ (.inl rfl)
+  · rw [Check.locOfAs_int]; exact CheckReads.pure _ (.inl rfl)
+  · rw [Check.locOfAs_bool]; exact CheckReads.pure _ (.inl rfl)
   · exact absurd rfl (notPlace p)
-  · unfold locOfAs findVar
-    apply CheckReads.bind (P := fun _ => True)
-    · exact CheckReads.bind (CheckReads.get s) fun _ _ => CheckReads.pure _ trivial
-    · intro r _
-      split
-      · exact CheckReads.pure _ (.inr rfl)
-      · cases ok : callSig prog f with
-        | error => exact CheckReads.pure _ (.inl rfl)
-        | ok sig =>
-          have none := fragment.noOrigins f sig callee ok
-          cases sig
-          dsimp only at none
-          subst none
-          exact CheckReads.pure _ (.inl rfl)
-  · exact CheckReads.pure _ (.inl rfl)
-  · exact CheckReads.pure _ (.inl rfl)
+  · rw [Check.locOfAs_call prog st f args mutableOf fun sig ok => fragment.noOrigins f sig callee ok]
+    apply CheckReads.bind (findVarReads f s)
+    intro r _
+    split
+    · exact CheckReads.pure _ (.inr rfl)
+    · exact CheckReads.pure _ (.inl rfl)
+  · rw [Check.locOfAs_unary]; exact CheckReads.pure _ (.inl rfl)
+  · rw [Check.locOfAs_binary]; exact CheckReads.pure _ (.inl rfl)
 
 /-- Locating an argument that is no place, from the state, finds at most a
 call that a local hides, which is not passed on mutably. -/
@@ -164,7 +157,7 @@ theorem nonPlaceLoc {prog : Program} {P : List (Name × Ty)} {s : Check.State} (
       let shapes ← (o :: os).mapM (placeShape prog)
       pure ({ conv := c, place := o, places := o :: os, shapes,
               lent := c == .ref && mutable } :: rest)) s (· = rest) := by
-  unfold possibleLocation
+  rw [Check.possibleLocation_eq]
   apply CheckReads.bind (scalarLocOfGet fragment h notPlace _)
   rintro _ (rfl | rfl) <;> exact CheckReads.pure _ rfl
 
@@ -179,10 +172,10 @@ theorem scalarLocationArgs {prog : Program} {P : List (Name × Ty)} {s : Check.S
       CheckReads (locationArgs prog params args) s (fun locs =>
         PassedShapes prog args params → locs = (mutNames args params).map mutLoc)
   | [], _, _, _ => by
-    rw [locationArgs.eq_def]; exact CheckReads.pure _ (fun _ => by cases ‹List Expr› <;> rfl)
-  | _ :: _, [], _, _ => by rw [locationArgs.eq_def]; exact CheckReads.pure _ (fun _ => rfl)
+    rw [Check.locationArgs_nil]; exact CheckReads.pure _ (fun _ => by cases ‹List Expr› <;> rfl)
+  | _ :: _, [], _, _ => by rw [Check.locationArgs_cons_nil]; exact CheckReads.pure _ (fun _ => rfl)
   | prm :: prms, a :: rest, params, fields => by
-    rw [locationArgs]
+    rw [Check.locationArgs_cons]
     apply CheckReads.bind (scalarLocationArgs fragment locals prms rest
       (fun q mem => params q (.tail _ mem)) (fun b mem => fields b (.tail _ mem)))
     intro locs hlocs
@@ -200,10 +193,11 @@ theorem scalarLocationArgs {prog : Program} {P : List (Name × Ty)} {s : Check.S
         · by_cases isVar : ∃ x, p = .var x
           · obtain ⟨x, rfl⟩ := isVar
             have shapes : ([Place.var x].mapM (placeShape prog) : CheckM _) = pure [some (x, [])] := by
+              rw [List.mapM_cons, List.mapM_nil, Check.placeShape_eq, Check.shapeOf_var]
               funext st
               rfl
             apply CheckReads.bind (P := fun l => l = mutLoc x)
-            · unfold passedPlace
+            · rw [Check.passedPlace_eq]
               apply CheckReads.bindGet
               intro c
               dsimp only
@@ -266,10 +260,10 @@ theorem scalarChangedArgs {prog : Program} {P : List (Name × Ty)} {s : Check.St
       (∀ a ∈ args, fieldArg prog P a = true) →
       CheckReads (changedArgs prog params args) s (fun ps =>
         PassedShapes prog args params → ps = (mutNames args params).map Place.var)
-  | [], _, _, _ => by rw [changedArgs.eq_def]; exact CheckReads.pure _ (fun _ => by cases ‹List Expr› <;> rfl)
-  | _ :: _, [], _, _ => by rw [changedArgs.eq_def]; exact CheckReads.pure _ (fun _ => rfl)
+  | [], _, _, _ => by rw [Check.changedArgs_nil]; exact CheckReads.pure _ (fun _ => by cases ‹List Expr› <;> rfl)
+  | _ :: _, [], _, _ => by rw [Check.changedArgs_cons_nil]; exact CheckReads.pure _ (fun _ => rfl)
   | prm :: prms, a :: rest, params, fields => by
-    rw [changedArgs]
+    rw [Check.changedArgs_cons]
     apply CheckReads.bind (scalarChangedArgs fragment prms rest (fun q mem => params q (.tail _ mem))
       (fun b mem => fields b (.tail _ mem)))
     intro ps hps
@@ -285,7 +279,7 @@ theorem scalarChangedArgs {prog : Program} {P : List (Name × Ty)} {s : Check.St
           simp [mutNames, h, hps shapes.tail]
       | _ =>
         dsimp only
-        unfold locOf
+        rw [Check.locOf_eq]
         first
           | exact CheckReads.pure _ fun shapes => absurd ((PassedShapes.head shapes).1 h) (by simp)
           | exact CheckReads.bind (scalarLocOfGet fragment (fields _ (.head _)) (by simp) _)

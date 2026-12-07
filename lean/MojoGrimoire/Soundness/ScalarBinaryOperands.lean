@@ -14,14 +14,15 @@ namespace ScalarCheck
 theorem recheckBoth {prog : Program} {P : List (Name × Ty)} {s : Check.State} {a b : Expr} (ka kb : Nat)
     (fragment : StructFunctions prog) (ha : fieldArg prog P a = true) (hb : fieldArg prog P b = true) :
     CheckReads (recheckPlaces prog [a,b] [ka,kb]) s (fun _ => True) := by
-  simp only [recheckPlaces, List.zip_cons_cons, List.zip_nil_left, List.mapM_cons, List.mapM_nil,
+  simp only [Check.recheckPlaces_eq, List.zip_cons_cons, List.zip_nil_left, List.mapM_cons, List.mapM_nil,
     scalarLateLocs fragment ha, scalarLateLocs fragment hb, pure_bind]
   exact recheckLocsReads prog s _
 
 theorem recheckNoLiterals {prog : Program} {P : List (Name × Ty)} {s : Check.State} {a b : Expr}
     (ha : fieldArg prog P a = true) (hb : fieldArg prog P b = true) (ka kb : Nat) :
     CheckReads (recheckLiterals prog [a,b] [ka,kb]) s (fun _ => True) := by
-  simp only [recheckLiterals, scalarLiteralLocs ha, scalarLiteralLocs hb]
+  rw [Check.recheckLiterals_cons prog a [b] ka [kb] (scalarLiteralLocs ha),
+    Check.recheckLiterals_cons prog b [] kb [] (scalarLiteralLocs hb), Check.recheckLiterals_nil]
   exact CheckReads.pure (post := fun _ => True) _ trivial
 
 theorem binaryTyOfMethod {prog : Program} {op : BinOp} {ta tb t : Ty}

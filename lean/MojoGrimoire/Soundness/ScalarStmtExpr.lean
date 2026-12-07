@@ -40,20 +40,17 @@ theorem checkedScalarPrintArg {prog : Program} {s : Check.State} {e : Expr} {L :
     split
     · rename_i shown
       refine CheckReads.pure _ ⟨_, typed, ?_⟩
-      rcases typed.valueTy (fieldExpr_notConstruct h) with ht | ht | ht <;> subst ht <;> simp_all [printable]
+      rcases typed.valueTy (fieldExpr_notConstruct h) with ht | ht | ht <;> subst ht <;> simp_all [Check.printable_int, Check.printable_bool, Check.printable_none]
     · exact fail _
   cases e
   case place p =>
-    have eq : checkExprAs prog true (.place p) = (do checkIndices prog p; readPlace prog p) := by
-      rw [checkExprAs]
-      rfl
-    rw [checkPrintArg]
-    rw [eq] at check
+    rw [Check.checkExprAs_place, Check.usePlace_true] at check
+    rw [Check.checkPrintArg_place]
     simpa only [bind_assoc] using printResult check
   all_goals first
     | (simp [fieldExpr] at h; done)
-    | (rw [checkPrintArg] <;> try (solve | simp)
-       rw [scalarExprModes (fieldArg_of_expr h)]
+    | (rw [Check.checkPrintArg_value prog (fun _ e => by cases e) (fun _ e => by cases e),
+         scalarExprModes (fieldArg_of_expr h)]
        exact printResult check)
 
 /-- A successful scalar initializer check derives the expression at its

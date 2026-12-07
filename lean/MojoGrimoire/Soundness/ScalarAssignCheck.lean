@@ -66,20 +66,19 @@ theorem scalarConstructed {prog : Program} {P : List (Name × Ty)} {p : Place} {
     (fragment : StructFunctions prog) (h : fieldExpr prog P e = true) : checkConstructed prog p e = pure () := by
   cases e with
   | call f args =>
-    simp only [checkConstructed]
-    cases hc : callSig prog f with
-    | error => funext s; rfl
-    | ok sig =>
-      have free : structFree prog f = true := by
-        simp only [fieldExpr, Bool.and_eq_true] at h
-        exact h.1.2
-      obtain ⟨fd, callee, rfl⟩ := fragment.signature free hc
-      have byVal : byValueIn prog fd.result = true := by
-        rcases fragment.result callee.mem with h | h | h <;> simp [byValueIn, Ty.byValue, h]
-      simp only [funSig, callee.origin, byVal, Option.isNone_none, Bool.false_or, Bool.not_true,
-        Bool.and_false, Bool.false_eq_true, ite_false]
-      funext s; rfl
-  | _ => first | rfl | simp [fieldExpr] at h
+    have free : structFree prog f = true := by
+      simp only [fieldExpr, Bool.and_eq_true] at h
+      exact h.1.2
+    refine Check.checkConstructed_call prog p f args fun sig hc => ?_
+    obtain ⟨fd, callee, rfl⟩ := fragment.signature free hc
+    have byVal : byValueIn prog fd.result = true := Check.byValueIn_scalar prog (by
+      rcases fragment.result callee.mem with h | h | h <;> simp [h])
+    simp [Check.funSig_origin, Check.funSig_generic, Check.funSig_result, callee.origin, byVal]
+  | method q m args => simp [fieldExpr] at h
+  | listInit u args => simp [fieldExpr] at h
+  | _ =>
+    exact Check.checkConstructed_value prog p (fun _ _ e => by cases e) (fun _ _ _ e => by cases e)
+      (fun _ _ e => by cases e)
 
 theorem partEndReads (prog : Program) (s : Check.State) (v : VarState) :
     CheckReads (checkPartEnd prog v []) s (fun _ => True) := by

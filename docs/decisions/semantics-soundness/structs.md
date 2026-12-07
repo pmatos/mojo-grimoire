@@ -76,3 +76,45 @@ value that an owned slot holds at its last use. The probes of step 1 found:
 So the steps that construct values come first on programs that
 elaboration leaves as they are, and inserted drops come in a step of
 their own.
+
+## Step 2a, part 1: the proof takes `read` struct parameters
+
+The proof behind `soundListFunctions`, `soundScalarFunctions` and
+`soundScalarMain` now covers functions that take `read` parameters of a
+struct type, read their `Int` and `Bool` fields, and pass constructions
+of `@fieldwise_init` structs as arguments. Those three theorems keep their
+statements. The theorem for the wider fragment, `StructFunctions`, comes
+in part 2 with the tests of its programs.
+
+- **Values.** A whole value of a type is an `Int`, a `Bool`, or a struct of
+  the program with each declared field, in order, whole (`WholeValue`).
+  In a program with no destructor, destroying one changes nothing
+  (`destroyWhole`, `destroyTemp`). Only those two proofs use that the
+  program has no destructor.
+- **Frames.** A struct parameter is a `read` variable whose cell holds a
+  whole value of its type (`StructCell`, `ScalarFrame`). Binding gives it
+  the cell of a temporary that the call made (`bindParams_scalar`,
+  `ParamCells`).
+- **Field reads.** A scalar operand may be a part of a cell at a path of
+  fields (`OperandAt.loc`). A read `p.f.g` of a struct parameter reads, with
+  no change, the scalar its path leads to (`fieldRead_run`, `fieldRuns`).
+- **Constructions.** A construction evaluates its arguments left to right
+  and gives a whole value of its struct (`evalConstruct`, `constructRuns`).
+  As the argument of a `read` struct parameter, it goes into a temporary
+  past every cell of the caller (`prepareArg_struct`, `evalArgs_typed`).
+  The call destroys the temporary once the callee returns
+  (`callEnd_temps`), so the caller's cells change only where its variables
+  are passed `mut` (`evalCall_returns`).
+- **Validation.** The grammar admits field reads and constructions
+  (`fieldExpr`, `fieldArg`, `structStmt`). Validation types a field read by
+  the struct declarations and rejects it passed `mut` (`fieldUse`,
+  `fieldNotMutable`). It checks a construction against the fieldwise
+  initializer, which takes each field `var` (`constructSig`,
+  `sigCallReads`). A place passed to a call has the type `Int` or `Bool`,
+  so no place goes to a struct parameter (`PassedShapes.of_typed`).
+- **Elaboration.** These programs are their own elaboration
+  (`elabExpr_field`, `elabProgram_struct_source`).
+
+The proofs that this part adds or rewrites reach the checker only through
+the lemmas of `Check/EnvCases.lean`, `Check/PlaceCases.lean`,
+`Check/ArgCases.lean` and `Check/CallCases.lean` (ADR-2026-12-04-1042).

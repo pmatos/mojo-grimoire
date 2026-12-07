@@ -190,8 +190,8 @@ theorem checkedCallOperand {prog : Program} {s : Check.State} {f : Name} {args :
       cases known
     · rw [avoidsList_eq_all, List.all_eq_true] at all
       exact all a mem
-  rw [checkExprAs.eq_def]
-  dsimp only
+  rw [Check.checkExprAs_call]
+  try dsimp only
   split
   all_goals (try (apply CheckReads.bind (typeFirstReads _ _ _ _ s); intro _ _))
   all_goals
@@ -230,18 +230,18 @@ theorem checkedCallOperand {prog : Program} {s : Check.State} {f : Name} {args :
                 subst h1 h2
                 exact lenAnyOperand mode fragment locals hf (callSig_error hf hsig) unbound (fieldsAll _ (.head _))
                   avoid
-                  (argChecks _ (.head _)) (fun _ h => by cases h; simp [checkExprAs, usePlace])
+                  (argChecks _ (.head _)) (fun _ h => by cases h; simp [Check.checkExprAs_place, Check.usePlace_true])
                   fun h => absurd rfl (h _))
             | (next e _ _ =>
                 apply lenAnyOperand mode fragment locals hf (callSig_error hf hsig) unbound (fieldsAll _ (.head _))
                   avoid
                   (argChecks _ (.head _))
                 all_goals cases e <;> first
-                  | (intro _ h; cases h <;> simp [checkExprAs, usePlace]; done)
+                  | (intro _ h; cases h <;> simp [Check.checkExprAs_place, Check.usePlace_true]; done)
                   | (intro h; exact absurd rfl (h _))
                   | (intros; rfl)
                   | (have := fieldsAll _ (.head _); simp [fieldArg, fieldExpr] at this))
-        · simp only [lenCall]; exact CheckReads.rejectAfter _ _
+        · simp only [Check.lenCall_eq]; exact CheckReads.rejectAfter _ _
         · exact CheckReads.rejectAfter _ _
         · exact CheckReads.fail _
       · obtain ⟨sd, -, hs⟩ := constructSig cons
