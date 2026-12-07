@@ -91,7 +91,7 @@ theorem wrappedUnknown_listTy (p : Program) (es : List Expr) (pre early post : L
 
 theorem locOf_list (p : Program) (t : Ty) (es : List Expr) (pre early post : List Place) (st : State) :
     (locOf p (withDropsOf (.list t es) pre early post)).run st = .ok (none,st) := by
-  show (locOfAs p st.strictOrigins (withDropsOf (.list t es) pre early post)).run st = _
+  show (locOfAs p st.strictOrigins (withDropsOf (.list t es) pre early post) passedMutable).run st = _
   rw [locOfAs_withDropsOf,locOfAs.eq_def]; rfl
 
 /-- Passing a value argument that is not located: it is a value checked as

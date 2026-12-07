@@ -1,108 +1,6 @@
 import VersoManual
 import MojoSpecSite.ReadableElab
-import MojoSpec.Check.Errors
-import MojoSpec.Check.Env
-import MojoSpec.Check.State
-import MojoSpec.Check.Loc
-import MojoSpec.Check.Fit
-import MojoSpec.Check.Change
-import MojoSpec.Check.Transfer
-import MojoSpec.Check.Pass
-import MojoSpec.Check.Operators
-import MojoSpec.Check.Methods
-import MojoSpec.Check.Folded
-import MojoSpec.Check.Compare
-import MojoSpec.Check.Logic
-import MojoSpec.Check.Ownership
-import MojoSpec.Check.Binary
-import MojoSpec.Check.Elems
-import MojoSpec.Check.Range
-import MojoSpec.Check.Expr
-import MojoSpec.Check.Ref
-import MojoSpec.Check.Subscript
-import MojoSpec.Check.Exit
-import MojoSpec.Check.Stmt
-import MojoSpec.Check.Block
-import MojoSpec.Check.Resolve
-import MojoSpec.Check.Program
-import MojoSpec.Check.Instantiate
-import MojoSpec.Check.Elaboration
-import MojoSpec.Check.ElaborationDecl
-import MojoSpec.Check.ElaborationFold
-import MojoSpec.Check.ElaborationIndex
-import MojoSpec.Check.ElaborationStorage
-import MojoSpec.Check.ElaborationSlots
-import MojoSpec.Check.ElaborationLivenessInput
-import MojoSpec.Check.ElaborationLiveness
-import MojoSpec.Check.ElaborationFrame
-import MojoSpec.Check.ElaborationEntry
-import MojoSpec.Check.ElaborationFunctionExit
-import MojoSpec.Check.ElaborationEmptyBody
-import MojoSpec.Check.ElaborationPassBody
-import MojoSpec.Check.ElaborationBodies
-import MojoSpec.Check.ElaborationTypes
-import MojoSpec.Check.ElaborationFlow
-import MojoSpec.Check.ElaborationFoldedBodies
-import MojoSpec.Check.ElaborationValidation
-import MojoSpec.Check.ElaborationSignatureValidity
-import MojoSpec.Check.ElaborationOriginTypes
-import MojoSpec.Check.ElaborationTempAllocation
-import MojoSpec.Check.ElaborationTempPrefix
-import MojoSpec.Check.ElaborationReadableRoot
-import MojoSpec.Check.ElaborationRootCleanup
-import MojoSpec.Check.ElaborationOperationCleanup
-import MojoSpec.Check.ElaborationCallBorrow
-import MojoSpec.Check.ElaborationCallSlots
-import MojoSpec.Check.ElaborationNamedCalls
-import MojoSpec.Check.ElaborationCallState
-import MojoSpec.Check.ElaborationCallArguments
-import MojoSpec.Check.ElaborationCallOrder
-import MojoSpec.Check.ElaborationCallChanges
-import MojoSpec.Check.ElaborationCallReads
-import MojoSpec.Check.ElaborationAcceptedCall
-import MojoSpec.Check.ElaborationAcceptedMethod
-import MojoSpec.Check.ElaborationTypeScope
-import MojoSpec.Check.ElaborationTypeDrops
-import MojoSpec.Check.ElaborationTypeRead
-import MojoSpec.Check.ElaborationTypeFields
-import MojoSpec.Check.ElaborationTypeOperations
-import MojoSpec.Check.ElaborationTypeAlias
-import MojoSpec.Check.ElaborationTypeLocs
-import MojoSpec.Check.ElaborationTypePreCall
-import MojoSpec.Check.ElaborationTypeBinary
-import MojoSpec.Check.ElaborationTypeElem
-import MojoSpec.Check.ElaborationSwapBase
-import MojoSpec.Check.ElaborationSwapCalls
-import MojoSpec.Check.ElaborationSwapOps
-import MojoSpec.Check.ElaborationSwapStep
-import MojoSpec.Check.ElaborationSwapExpr
-import MojoSpec.Check.ElaborationHidden
-import MojoSpec.Check.ElaborationWraps
-import MojoSpec.Check.ElaborationWrapsSource
-import MojoSpec.Check.ElaborationDropFrame
-import MojoSpec.Check.ElaborationDropRead
-import MojoSpec.Check.ElaborationDropIndex
-import MojoSpec.Check.ElaborationDropFails
-import MojoSpec.Check.ElaborationDropBelow
-import MojoSpec.Check.ElaborationDropPlaces
-import MojoSpec.Check.ElaborationDropLeaves
-import MojoSpec.Check.ElaborationDropOperand
-import MojoSpec.Check.ElaborationDropUnary
-import MojoSpec.Check.ElaborationDropCopy
-import MojoSpec.Check.ElaborationDropSubscript
-import MojoSpec.Check.ElaborationDropIndexLists
-import MojoSpec.Check.ElaborationDropIndexStep
-import MojoSpec.Check.ElaborationDropArgs
-import MojoSpec.Check.ElaborationDropPass
-import MojoSpec.Check.ElaborationDropLocs
-import MojoSpec.Check.ElaborationDropFits
-import MojoSpec.Check.ElaborationDropValue
-import MojoSpec.Check.ElaborationDropListArg
-import MojoSpec.Check.ElaborationDropArgStep
-import MojoSpec.Check.ElaborationRootOperand
-import MojoSpec.Check.ElaborationCopyBlock
-import MojoSpec.Check.ElaborationTempEnd
-import MojoSpec.Check.ElaborationManagedProgram
+import MojoSpec.ValidationSections
 
 open Verso.Genre Manual
 open MojoSpecSite
@@ -110,9 +8,10 @@ open MojoSpecSite
 set_option pp.rawOnError true
 
 /-!
-The chapter on validation. It imports and includes the section of each
-module of its area, in reading order, so that a new section changes only
-this chapter (#525).
+The chapter on validation. It includes the section of each module of its
+area, in reading order (#525). The documents of those sections are imported
+from `MojoSpec.ValidationSections`, in the same order, which keeps this file
+within the size budget.
 -/
 
 #doc (Manual) "Validation" =>
@@ -209,6 +108,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.ElaborationFoldedBodies "Validation of folded conditions" MojoSpec.Check.ElaborationFoldedBodies (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ElaborationValidation "From valid bodies to a valid explicit program" MojoSpec.Check.ElaborationValidation (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationFoldedPass "Folded conditions and strict indices on explicit bodies" MojoSpec.Check.ElaborationFoldedPass (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ElaborationSignatureValidity "Parameter types in accepted programs" MojoSpec.Check.ElaborationSignatureValidity (level := 1)}
 
@@ -327,3 +228,17 @@ reports.
 {includeReadable "." MojoGrimoire.Check.ElaborationTempEnd "Filling and ending a generated origin cell" MojoSpec.Check.ElaborationTempEnd (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ElaborationManagedProgram "Rechecking programs with managed parameters" MojoSpec.Check.ElaborationManagedProgram (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationReceiverExit "The tests of a return, binding by binding" MojoSpec.Check.ElaborationReceiverExit (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationInitReceiver "The receiver of an initializer is never destroyed" MojoSpec.Check.ElaborationInitReceiver (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationDeinitEntry "Destroying the fields of a destructor's receiver" MojoSpec.Check.ElaborationDeinitEntry (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationDeinitBody "Destructors consisting of pass statements" MojoSpec.Check.ElaborationDeinitBody (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationReceiverAccepted "Structs of an accepted program" MojoSpec.Check.ElaborationReceiverAccepted (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationDeinitProgram "Rechecking programs with pass-only destructors" MojoSpec.Check.ElaborationDeinitProgram (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationReceiverBodies "Initializers and destructors in the explicit program" MojoSpec.Check.ElaborationReceiverBodies (level := 1)}

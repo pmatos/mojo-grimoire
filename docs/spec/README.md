@@ -25,6 +25,10 @@ the Lean under it in a `<details>`. The blocks of the module
 of its area, such as [`MojoSpec/Validation.lean`](MojoSpec/Validation.lean),
 imports it and renders the section with
 `{includeReadable "." MojoGrimoire.X.Y "Title" MojoSpec.X.Y (level := 1)}`.
+The chapter on validation imports its documents from
+[`MojoSpec/ValidationSections.lean`](MojoSpec/ValidationSections.lean),
+which keeps the chapter within the file-size budget, so a section there
+adds an import to that file and its line to the chapter.
 `MojoSpec.lean` includes only the chapters.
 [`MojoSpec/Reference.lean`](MojoSpec/Reference.lean) is the first example.
 

@@ -174,6 +174,13 @@
       "title": "a @fieldwise_init struct whose explicit __init__ takes a mut argument of the field's type crashes the compiler",
       "suite_programs": [],
       "entry": "compiler-bugs/d0016.json"
+    },
+    {
+      "decision_log": "D-0017",
+      "issue": 557,
+      "title": "a List element passed mutably beside the list passed read is not rejected as aliasing, and what the callee reads of the list depends on the optimization level",
+      "suite_programs": [],
+      "entry": "compiler-bugs/d0017.json"
     }
   ]
 }

@@ -24,12 +24,6 @@ private def covered (source : String) : Bool :=
       (checkProgram p matches .ok ()) && elabProgram p == p
   | .error _ => false
 
-/-- Whether the source parses and the checker accepts it. -/
-private def accepted (source : String) : Bool :=
-  match parse source with
-  | .ok p => (checkProgram p matches .ok ())
-  | .error _ => false
-
 /-- The error the checker rejects the source with, if it parses. -/
 private def rejection (source : String) : Option CheckError :=
   match parse source with
@@ -98,10 +92,8 @@ private def deadCode : String :=
 #guard rejection ("def f() -> Bool:\n    var x: Int = 1\n    if x > 0:\n        return True\n\n" ++
   "def main():\n    f()\n") == some (.missingReturn "f")
 -- A value of the wrong type is rejected.
-#guard !accepted "def f() -> Int:\n    return True\n\ndef main():\n    f()\n"
-#guard !accepted "def main():\n    return 1\n"
-
--- A call inside an expression is outside this fragment.
-#guard !covered "def f() -> Int:\n    return 1\n\ndef main():\n    var x: Int = f()\n"
+#guard rejection "def f() -> Int:\n    return True\n\ndef main():\n    f()\n" ==
+  some (.typeMismatch .int .bool)
+#guard rejection "def main():\n    return 1\n" == some (.typeMismatch .noneType .int)
 
 end MojoGrimoireTest.Soundness.Returns

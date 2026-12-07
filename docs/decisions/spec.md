@@ -129,6 +129,10 @@ and the root document stops growing. The human ruled on 2026-12-04 that
 each area has its own chapter with a hand-ordered list (#525). Rejected:
 lists generated from the module names, which would order the reading by
 file name.
+The chapter on validation outgrew the file-size budget, so its imports
+moved to `MojoSpec/ValidationSections.lean`, in the same order; the chapter
+keeps the hand-ordered list of `includeReadable` lines, which the check
+that every module has a section reads.
 A module that declares nothing renders with `{includeLiterate}` and has no
 document.
 

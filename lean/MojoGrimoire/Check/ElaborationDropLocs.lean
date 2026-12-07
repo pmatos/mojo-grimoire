@@ -69,21 +69,34 @@ theorem placeMutable_wraps {q q' : Place} (h : stripPlace q = stripPlace q') :
   unfold placeMutable
   rw [split_wraps h]
 
+/-- A test of whether a place passes on a mutable reference that gives
+the same answer at a place and at a wrapping of it, in two states of the
+same shape. -/
+def MutableWraps (mutableOf : Place → CheckM Bool) (s lowered : State) : Prop :=
+  ∀ q q', stripPlace q = stripPlace q' → Relates Eq (mutableOf q) (mutableOf q') s lowered
+
+theorem passedMutable_mutableWraps {s lowered : State} (same : Same s lowered) :
+    MutableWraps passedMutable s lowered := fun q q' h => by
+  rw [passedMutable_wraps h]; exact (passedMutable_agrees same q).relates
+
 /-- The locations of a place and of a wrapping of it, and whether each
-passes on a mutable reference. -/
-theorem resolved_wraps {s lowered : State} (same : Same s lowered) {q q' : Place} (h : stripPlace q = stripPlace q')
+passes on a mutable reference, as `mutableOf` finds it. -/
+theorem resolved_wraps {s lowered : State} (same : Same s lowered) {mutableOf : Place → CheckM Bool}
+    (mo : MutableWraps mutableOf s lowered) {q q' : Place} (h : stripPlace q = stripPlace q')
     {β β' : Type} (R : β → β' → Prop) (k : List Place → Bool → β) (k' : List Place → Bool → β')
     (hk : ∀ l l' m, StripEq l l' → R (k l m) (k' l' m)) :
-    Relates R (do let st ← get; let m ← passedMutable q; pure (k (resolvePlace st.vars q) m))
-      (do let st ← get; let m ← passedMutable q'; pure (k' (resolvePlace st.vars q') m)) s lowered := by
-  obtain ⟨b,hs,ho⟩ := passedMutable_agrees same q
+    Relates R (do let st ← get; let m ← mutableOf q; pure (k (resolvePlace st.vars q) m))
+      (do let st ← get; let m ← mutableOf q'; pure (k' (resolvePlace st.vars q') m)) s lowered := by
+  obtain ⟨b,b',hs,ho,eq⟩ := mo q q' h
+  subst eq
   have getS : (get : CheckM State).run s = .ok (s,s) := rfl
   have getO : (get : CheckM State).run lowered = .ok (lowered,lowered) := rfl
-  refine ⟨_,_,by rw [bind_value getS,bind_value hs]; rfl,by rw [bind_value getO,passedMutable_wraps h,bind_value ho]; rfl,
+  refine ⟨_,_,by rw [bind_value getS,bind_value hs]; rfl,by rw [bind_value getO,bind_value ho]; rfl,
     hk _ _ b (resolve_wraps same h).symm⟩
 
-theorem locOfAs_withDropsOf (p : Program) (strict : Bool) (x : Expr) (pre early post : List Place) :
-    locOfAs p strict (withDropsOf x pre early post) = locOfAs p strict x := by
+theorem locOfAs_withDropsOf (p : Program) (strict : Bool) (x : Expr) (pre early post : List Place)
+    (mutableOf : Place → CheckM Bool) :
+    locOfAs p strict (withDropsOf x pre early post) mutableOf = locOfAs p strict x mutableOf := by
   unfold withDropsOf; split
   · rfl
   · rw [locOfAs.eq_def]
@@ -160,11 +173,12 @@ theorem strip_append {l l' r r' : List Place} (h : StripEq l l') (hr : StripEq r
 mutual
 /-- A wrapping is a located operand exactly where the operand it wraps is,
 with the same origins once erased. -/
-theorem locOfAs_wraps {s lowered : State} (same : Same s lowered) (p : Program) (strict : Bool) :
-    {e e' : Expr} → Wraps e e' → Relates LocRel (locOfAs p strict e) (locOfAs p strict e') s lowered
+theorem locOfAs_wraps {s lowered : State} (same : Same s lowered) (p : Program) (strict : Bool)
+    {mutableOf : Place → CheckM Bool} (mo : MutableWraps mutableOf s lowered) :
+    {e e' : Expr} → Wraps e e' → Relates LocRel (locOfAs p strict e mutableOf) (locOfAs p strict e' mutableOf) s lowered
   | _, _, .place w => by
     unfold locOfAs
-    exact resolved_wraps same w.strip LocRel (fun l m => some (l,m)) (fun l m => some (l,m))
+    exact resolved_wraps same mo w.strip LocRel (fun l m => some (l,m)) (fun l m => some (l,m))
       fun l l' m h => by simp only [LocRel,locStrip,Option.map_some]; rw [h]
   | _, _, .call (f := f) (args := args) (args' := args') ws => by
     rw [locOfAs_withDropsOf]
@@ -176,7 +190,7 @@ theorem locOfAs_wraps {s lowered : State} (same : Same s lowered) (p : Program) 
     · have sw : ¬w.isSome = true := hv ▸ sv
       simp only [sv,sw,Bool.false_eq_true,ite_false]
       split
-      · exact originsOf_wraps same p strict _ _ ws
+      · exact originsOf_wraps same p strict mo _ _ ws
       · exact Relates.ret s lowered rfl
   | _, _, .method (p := q) (q := q') (m := m) (args := args) (args' := args') w ws => by
     rw [locOfAs_withDropsOf]
@@ -186,14 +200,14 @@ theorem locOfAs_wraps {s lowered : State} (same : Same s lowered) (p : Program) 
     subst eq
     split
     · rename_i self params _ os _
-      refine (originsOf_wraps same p strict os params ws).bind fun r r' rel => ?_
+      refine (originsOf_wraps same p strict mo os params ws).bind fun r r' rel => ?_
       rcases rel.cases with ⟨rfl,rfl⟩ | ⟨rest,rest',mr,rfl,rfl,hr⟩
       · exact Relates.ret s lowered rfl
       · dsimp only
         split
         · rename_i recv
           split
-          · exact resolved_wraps same w.strip LocRel (fun l b => some (l ++ rest,passOn recv.conv b && mr))
+          · exact resolved_wraps same mo w.strip LocRel (fun l b => some (l ++ rest,passOn recv.conv b && mr))
               (fun l b => some (l ++ rest',passOn recv.conv b && mr)) fun l l' b h => by
                 simp only [LocRel,locStrip,Option.map_some]; rw [strip_append h hr]
           · exact Relates.ret s lowered (by simp only [LocRel,locStrip,Option.map_some]; rw [hr])
@@ -204,17 +218,19 @@ theorem locOfAs_wraps {s lowered : State} (same : Same s lowered) (p : Program) 
   | _, _, .copy _ | _, _, .unary _ _ | _, _, .arith _ _ _ _ | _, _, .logic _ _ _ | _, _, .list _ _
   | _, _, .listInit _ => by rw [locOfAs_withDropsOf]; unfold locOfAs; exact Relates.ret s lowered rfl
 
-theorem originsOf_wraps {s lowered : State} (same : Same s lowered) (p : Program) (strict : Bool) (os : List Name) :
+theorem originsOf_wraps {s lowered : State} (same : Same s lowered) (p : Program) (strict : Bool)
+    {mutableOf : Place → CheckM Bool} (mo : MutableWraps mutableOf s lowered) (os : List Name) :
     (params : List Param) → {args args' : List Expr} → WrapsList args args' →
-      Relates LocRel (originsOf p strict os params args) (originsOf p strict os params args') s lowered
+      Relates LocRel (originsOf p strict os params args mutableOf) (originsOf p strict os params args' mutableOf)
+        s lowered
   | prm :: prms, _, _, .cons w ws => by
     unfold originsOf
-    refine (originsOf_wraps same p strict os prms ws).bind fun r r' rel => ?_
+    refine (originsOf_wraps same p strict mo os prms ws).bind fun r r' rel => ?_
     rcases rel.cases with ⟨rfl,rfl⟩ | ⟨rest,rest',m,rfl,rfl,hr⟩
     · exact Relates.ret s lowered rfl
     · dsimp only
       split
-      · refine (locOfAs_wraps same p strict w).bind fun l l' rl => ?_
+      · refine (locOfAs_wraps same p strict mo w).bind fun l l' rl => ?_
         rcases rl.cases with ⟨rfl,rfl⟩ | ⟨qs,qs',mq,rfl,rfl,hq⟩
         · refine (lateCall_wraps same p w).bind fun b b' eq => ?_
           subst eq
@@ -227,7 +243,7 @@ end
 
 theorem locOf_wraps {s lowered : State} (same : Same s lowered) (p : Program) {e e' : Expr} (w : Wraps e e') :
     Relates LocRel (locOf p e) (locOf p e') s lowered := by
-  obtain ⟨a,b,ha,hb,r⟩ := locOfAs_wraps same p s.strictOrigins w
+  obtain ⟨a,b,ha,hb,r⟩ := locOfAs_wraps same p s.strictOrigins (passedMutable_mutableWraps same) w
   have getS : (get : CheckM State).run s = .ok (s,s) := rfl
   have getO : (get : CheckM State).run lowered = .ok (lowered,lowered) := rfl
   have strict : lowered.strictOrigins = s.strictOrigins := by rw [same.2]

@@ -1,0 +1,43 @@
+{
+  "issue": 557,
+  "title": "a List element passed mutably beside the list passed read is not rejected as aliasing, and what the callee reads of the list depends on the optimization level",
+  "ruled": "2026-12-04",
+  "decision_log": "D-0017",
+  "reference": {
+    "release": "1.3.0.dev2026111905",
+    "commit": "a549e6a6"
+  },
+  "reproducer": "@fieldwise_init\nstruct W(ImplicitlyCopyable):\n    var n: Int\n\n\ndef bump(mut w: W, xs: List[W]):\n    w.n += 10\n    print(xs[0].n)\n\n\ndef main():\n    var xs: List[W] = [W(1), W(2)]\n    bump(xs[0], xs)\n    print(xs[0].n)\n",
+  "compiler": "accepts the call, and prints `1`, `11` at the default level and `11`, `11` with -O0: at the default level the callee's read of `xs[0]` misses the write it has just made through `w`; no copy is made. The receiver form `xs[0].bump(xs)`, the list reached through a struct, and a `ref` parameter with a mutable origin (`ref [o] w` with `o: MutOrigin`, `ref [MutAnyOrigin] w`) behave the same",
+  "fixed": "rejects the call as aliasing, \"aliasing values passed mutably to 'w' argument and passed immutably to 'xs' argument\", as the pin does for an array element beside its array; the human ruled it a bug on 2026-12-04, for an element passed `mut` and an element passed through a `ref` with a mutable origin, each beside its list passed `read`",
+  "model": "rejects the `mut` form, and its receiver and struct variants, as `argumentExclusivity`; it cannot parse a `ref` with an origin parameter yet, and must reject that form too once it does (#557). It accepts an element passed to a plain `ref w: W` beside its list passed `read`, as the pin does",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] A `List` element passed mutably next to the list passed immutably is not rejected as aliasing, and its result depends on the optimization level\n\n### Bug description\n\nA call that passes an element of a `List` mutably, to a `mut` parameter or to a `ref` parameter with a mutable origin, and the list itself to a `read` parameter is accepted. The same call with an element of an `Array` is rejected as aliasing. Because the call is accepted, the optimizer appears to treat the two arguments as not aliasing: what the callee reads of the list after writing through the element differs between the default level and `-O0`.\n\n### Steps to reproduce\n\n`repro.mojo`:\n\n```mojo\n@fieldwise_init\nstruct W(ImplicitlyCopyable):\n    var n: Int\n\n\ndef bump(mut w: W, xs: List[W]):\n    w.n += 10\n    print(xs[0].n)\n\n\ndef main():\n    var xs: List[W] = [W(1), W(2)]\n    bump(xs[0], xs)\n    print(xs[0].n)\n```\n\n`mojo run repro.mojo` (default level) prints:\n\n```text\n1\n11\n```\n\n`mojo run -O0 repro.mojo` prints:\n\n```text\n11\n11\n```\n\nInside the call, the default build reads `xs[0].n` as `1` after the write `w.n += 10` through the same element. No copy is made: with a `W` whose copy initializer prints, neither build prints from it.\n\nThe same holds, with the same two outputs, for:\n\n- the receiver form, `def bump(mut self, xs: List[W])` in `W`, called as `xs[0].bump(xs)`;\n- the list reached through a struct, `bump(s.xs[0], s)` with `bump(mut w: W, s: S)` and `S` holding the list in a field `xs`;\n- a `ref` parameter with a mutable origin:\n\n```mojo\n@fieldwise_init\nstruct W(ImplicitlyCopyable):\n    var n: Int\n\n\ndef bump[o: MutOrigin](ref [o] w: W, xs: List[W]):\n    w.n += 10\n    print(xs[0].n)\n\n\ndef main():\n    var xs: List[W] = [W(1), W(2)]\n    bump(xs[0], xs)\n    print(xs[0].n)\n```\n\nand the same with `def bump(ref [MutAnyOrigin] w: W, xs: List[W])`.\n\n### The same call on an array is rejected\n\n```mojo\n@fieldwise_init\nstruct W(ImplicitlyCopyable):\n    var n: Int\n\n\ndef bump(mut w: W, a: Array[W, 2]):\n    w.n += 10\n    print(a[0].n)\n\n\ndef main():\n    var a: Array[W, 2] = [W(1), W(2)]\n    bump(a[0], a)\n    print(a[0].n)\n```\n\nis rejected at every level:\n\n```text\nrepro.mojo:13:9: error: aliasing values passed mutably to 'w' argument and passed immutably to 'a' argument in 'bump' call\n    bump(a[0], a)\n        ^~~~~  ~\nrepro.mojo:13:9: note: 'origin_of(a)' value is passed through aliasing 'imm' argument 'a'\n```\n\nAn element of a list passed mutably next to the list also passed mutably, or next to another element of the same list passed mutably, is rejected as aliasing too.\n\n### Expected behavior\n\nThe call is rejected as aliasing, as it is for an array element: \"aliasing values passed mutably to 'w' argument and passed immutably to 'xs' argument in 'bump' call\".\n\nA `List` element passed to a `ref` parameter that the callee cannot write through, such as `def inspect(ref w: W, xs: List[W])`, next to the list passed `read`, is accepted and prints the same at every level; this report is not about that case.\n\nSystem information: `Mojo 1.3.0.dev2026111905 (a549e6a6)`, Linux x86-64.\n\nAssisted-by: AI\n",
+    "target": "new report",
+    "tracking": 557,
+    "report": null,
+    "related": [
+      "https://github.com/modular/modular/issues/3627",
+      "https://github.com/modular/modular/issues/7781"
+    ],
+    "notes": "2026-12-04: the draft awaits the human, who files it. No upstream issue found reports this shape. modular/modular#3627, closed on 2024-10-12, reported a missed exclusivity check for two `ref [MutableAnyLifetime]` arguments given the same variable; it is about whole variables, not a list element beside its list. modular/modular#7781, open and labelled accepted, reports the opposite error in the same check: two `read` arguments, one a ternary of two places, rejected as aliasing a `mut` argument. Whether to mention either in the report is the human's call. 2026-12-04, states checked read-only: modular/modular#3627 is closed; modular/modular#7781 is open."
+  },
+  "notes": [
+    "2026-12-04: the ruling covers both forms because the -O0/-O3 probe of a `ref` with a mutable origin, which the first ruling, on the `mut` form alone, asked for, showed the same disagreement: `ref [o] w` with `o: MutOrigin` and `ref [MutAnyOrigin] w` both print `1`, `11` at the default level and `11`, `11` with -O0.",
+    "2026-12-04: a plain `ref w: W`, through which the callee may not write (the pin rejects `w.n += 10` there), beside the list passed `read` is accepted, and `inspect(xs[0], xs)` printing `w.n` and `xs[0].n` prints `1 1` at both levels; the ruling keeps it accepted.",
+    "2026-12-04: the `Origin[mut=mut]` spelling, `def bump[mut: Bool, o: Origin[mut=mut]](ref [o] w: W, xs: List[W])`, is rejected by the pin for another reason (\"inferred parameter of type 'LITOrigin[mut]' cannot depend on non-inferred parameter 'mut'\"), so it was not probed.",
+    "2026-12-04: no suite program holds this shape: one would need a known.json entry under D-0017."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "provisional ruling, until the human has discussed it with Modular"
+  },
+  "nightly": {
+    "version": "1.3.0.dev2026111905",
+    "checked": "2026-12-04",
+    "reproduces": true,
+    "result": "checked on the pin only; no newer nightly was run"
+  }
+}

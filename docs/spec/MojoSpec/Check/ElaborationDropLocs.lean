@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Where a wrapped operand points" =>
 
-:::moduleDocs (fingerprint := "6655326593582512099")
+:::moduleDocs (fingerprint := "3999173991814138180")
 :::
 
 Releases do not change where an operand points. A wrapping of a located operand is located exactly where the operand is, with the same origins once the releases in their indices are erased, and may be changed through exactly when the operand may; it is read late exactly when the operand is, and from the same places, erased. Finding these leaves the state as it was and never fails, so in two states of the same shape the two are related directly.
@@ -20,16 +20,16 @@ Releases do not change where an operand points. A wrapping of a located operand 
 *Definition: the same location up to erasure.* Two lists of places are the same once each place's releases are erased. Two answers to where an operand points are the same when both say it points nowhere, or both give origins that are the same once erased, and the same answer to whether it may be changed through. Appending lists that are the same once erased gives such lists.
 :::
 
-:::readable MojoGrimoire.Check.TypeCleanup.findVar_relates MojoGrimoire.Check.TypeCleanup.passedMutable_wraps MojoGrimoire.Check.TypeCleanup.placeMutable_wraps MojoGrimoire.Check.TypeCleanup.resolved_wraps (fingerprint := "18218394676518590023")
-Whether a variable hides a name is the same in two states of the same shape. Whether a place may be changed, or passes on a mutable reference, depends only on its variable and on whether it goes through a transfer, which its releases do not change. So the locations of a place and of a wrapping of it are the same once erased.
+:::readable MojoGrimoire.Check.TypeCleanup.findVar_relates MojoGrimoire.Check.TypeCleanup.passedMutable_wraps MojoGrimoire.Check.TypeCleanup.placeMutable_wraps MojoGrimoire.Check.TypeCleanup.MutableWraps MojoGrimoire.Check.TypeCleanup.passedMutable_mutableWraps MojoGrimoire.Check.TypeCleanup.resolved_wraps (fingerprint := "17053308594267801033")
+*Definition: a test of mutability that ignores releases.* Whether a variable hides a name is the same in two states of the same shape. Whether a place may be changed, or passes on a mutable reference, depends only on its variable and on whether it goes through a transfer, which its releases do not change, so that test gives the same answer at a place and at a wrapping of it. So the locations of a place and of a wrapping of it are the same once erased, with the same answer of any such test.
 :::
 
-:::readable MojoGrimoire.Check.TypeCleanup.locOfAs_withDropsOf MojoGrimoire.Check.TypeCleanup.lateCall_withDropsOf MojoGrimoire.Check.TypeCleanup.methodProbe_wraps MojoGrimoire.Check.TypeCleanup.lateCall_wraps MojoGrimoire.Check.TypeCleanup.lateArgs_wraps (fingerprint := "12910558966492025575")
+:::readable MojoGrimoire.Check.TypeCleanup.locOfAs_withDropsOf MojoGrimoire.Check.TypeCleanup.lateCall_withDropsOf MojoGrimoire.Check.TypeCleanup.methodProbe_wraps MojoGrimoire.Check.TypeCleanup.lateCall_wraps MojoGrimoire.Check.TypeCleanup.lateArgs_wraps (fingerprint := "14112049725039812319")
 An operation under releases points where the operation does, and is read late exactly when it is. The signature of a method called on a place is the one called on a wrapping of the place. So a wrapping is read late exactly where the operand is, and so are the origin arguments of a call.
 :::
 
-:::readable MojoGrimoire.Check.TypeCleanup.locOfAs_wraps MojoGrimoire.Check.TypeCleanup.originsOf_wraps MojoGrimoire.Check.TypeCleanup.locOf_wraps MojoGrimoire.Check.TypeCleanup.locsOf_wraps (fingerprint := "16792625863374701763")
-A wrapping is a located operand exactly where the operand is, with the same origins once erased, also through the origin arguments of a call, a temporary among them left out alike. So the places a wrapping points into are the operand's, erased.
+:::readable MojoGrimoire.Check.TypeCleanup.locOfAs_wraps MojoGrimoire.Check.TypeCleanup.originsOf_wraps MojoGrimoire.Check.TypeCleanup.locOf_wraps MojoGrimoire.Check.TypeCleanup.locsOf_wraps (fingerprint := "18079600323548726790")
+A wrapping is a located operand exactly where the operand is, with the same origins once erased, also through the origin arguments of a call, a temporary among them left out alike, whichever test of mutability that ignores releases decides what it passes on. So the places a wrapping points into are the operand's, erased.
 :::
 
 :::readable MojoGrimoire.Check.TypeCleanup.locsOf_withDropsOf MojoGrimoire.Check.TypeCleanup.lateLocs_callOf MojoGrimoire.Check.TypeCleanup.lateLocs_plain MojoGrimoire.Check.TypeCleanup.lateLocs_wraps MojoGrimoire.Check.TypeCleanup.lateLocsList_wraps (fingerprint := "9989962862575869498")

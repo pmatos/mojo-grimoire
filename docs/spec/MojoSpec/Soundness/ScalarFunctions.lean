@@ -7,13 +7,21 @@ open MojoSpecSite
 
 #doc (Manual) "Soundness for programs of scalar functions" =>
 
-:::moduleDocs (fingerprint := "3797399082965179302")
+:::moduleDocs (fingerprint := "10689063651124075005")
 :::
 
-Soundness extends from a single main to programs with any number of parameterless functions over Int and Bool, which may call each other, recursively too, and may return an Int or a Bool. Every function must pass validation.
+Soundness extends from a single main to programs with any number of functions over Int and Bool, which take `Int` and `Bool` parameters, passed `read`, `var` or `mut`, may call each other with scalar arguments, recursively too, and may return an Int or a Bool. The program may also declare structs that have no destructor and that making destruction explicit leaves as they are, when no call in a function body runs their code. Every function and every struct must pass validation. A call passes distinct variables to its `mut` parameters, and changes, of its caller's variables, only those, each to another value of its type; an `Int` or a `Bool` passed `read` or `var` is a copy. The operands of an arithmetic operator or a comparison, and the arguments of a call or of `print`, are evaluated left to right, and read only once every one is evaluated; `and` and `or` read their left operand before the right one runs, and run the right one only when the left one does not decide.
 
-:::readable MojoGrimoire.Soundness.scalarBodyRuns (fingerprint := "7144646126668630274")
-The body of every function of a valid program of scalar functions, run from no variables, is safe at some fuel when every function is safe to call with less fuel. It gives back a value of the function's result type, and keeps every cell of its caller: its own locals live in new cells, and its final cleanup, or the cleanup of a `return`, destroys only those. A body whose end is reachable belongs to a function that returns `None`, since a valid program has no missing return, and reaching the end gives back `None`.
+:::readable MojoGrimoire.Soundness.sourceParams_of_fun MojoGrimoire.Soundness.paramState_scalar MojoGrimoire.Soundness.funStart_names MojoGrimoire.Soundness.funStart_scalarVars (fingerprint := "8324562149042409096")
+The parameters of every function of a source program have ordinary names. Validation holds a scalar parameter as a variable of its name and type, owned exactly when the parameter is `var`, read-only when it is `read` and mutable when it is `mut`, and initialized. A function starts with its parameters as its variables, listed in the reverse of their order. A function whose scalar parameters have distinct ordinary names therefore starts from a scalar scope.
+:::
+
+:::readable MojoGrimoire.Soundness.ParamCells.names MojoGrimoire.Soundness.ParamCells.frame (fingerprint := "4965977892575505276")
+The variables that bind the parameters of a function have the parameters' names. When the parameters are scalar and have distinct names, those variables form a frame with the variables that validation starts the function's body from.
+:::
+
+:::readable MojoGrimoire.Soundness.scalarBodyRuns (fingerprint := "12908489225262262085")
+The body of every function of a valid program of scalar functions, run from variables that bind its parameters to cells of their own, is safe at some fuel when every function is safe to call with less fuel. It gives back a value of the function's result type, only grows the store, changes no cell of the store it started from but those of its parameters, and leaves a scalar of its type in the cell of each `read` and `mut` parameter: its locals live in new cells, and its final cleanup, or the cleanup of a `return`, destroys only its owned locals and `var` parameters. A body whose end is reachable belongs to a function that returns `None`, since a valid program has no missing return, and reaching the end gives back `None`.
 :::
 
 :::readable MojoGrimoire.Soundness.scalarSafeCalls (fingerprint := "3458836349923332510")
