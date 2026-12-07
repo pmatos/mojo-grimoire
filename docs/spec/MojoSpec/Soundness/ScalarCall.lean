@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs (fingerprint := "12446434407497404677")
 :::
 
-A statement may call a function with scalar arguments, or the standard library's `len` of an `Int`. A call of a function evaluates its arguments, runs the body of the function with less fuel from its parameters, and destroys the value it gives back, `None`, an integer or a Boolean; `len` evaluates its argument and gives nothing back as a statement.
+A statement may call a function with scalar arguments, or the standard library's `len` of an `Int` or of a list variable. A call of a function evaluates its arguments, runs the body of the function with less fuel from its parameters, and destroys the value it gives back, `None`, an integer or a Boolean; `len` evaluates its argument and gives nothing back as a statement.
 
 :::readable MojoGrimoire.Soundness.execCall (fingerprint := "1207191301959852408")
 A call statement whose call, at every smaller fuel, discarded, gives nothing and overwrites the store for the variables, overwrites the store for its variables and keeps them.

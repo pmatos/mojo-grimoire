@@ -95,7 +95,9 @@ queue (`.mergify.yml`). Mergify queues each PR that is not a draft and that
 the owner, `pmatos`, opened; agents open every PR as `pmatos`. A PR from
 Dependabot, a fork or anyone else is queued by hand after review, so it
 cannot merge unreviewed once its checks pass. The human ruled this on
-2026-12-04 (#526).
+2026-12-04 (#526). Mergify queues no PR, by itself, that changes the pinned
+statements or what checks them; the human queues it
+([lean-model-trust.md](lean-model-trust.md#who-approves)).
 
 Rejected: one ruleset with Mergify as its bypass actor. A bypass skips every
 rule of its ruleset, so Mergify's merges would escape squash-only and linear
@@ -231,7 +233,9 @@ review. The human chose the list on 2026-11-18 (#63): the core syntax, the
 checker, the elaborator, the interpreter and the parser, plus the files that
 decide what a pass means: the conformance runner, `known.json`,
 `diagnostics.json`, the trusted-declaration and axiom checks, the lakefile,
-the rulesets and the pre-commit configuration. Before the list existed, every
+the rulesets and the pre-commit configuration. On 2026-12-05 (#578) the
+soundness statement files and the generated-program tests joined it
+([proof trust](lean-model-trust.md)). Before the list existed, every
 PR rated low, and the quick reviews missed soundness regressions that the
 deep reviews later found (#91, #92, #94).
 

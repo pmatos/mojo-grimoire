@@ -12,7 +12,7 @@ open CheckReads
 namespace ScalarCheck
 
 theorem recheckBoth {prog : Program} {s : Check.State} {a b : Expr} (ka kb : Nat)
-    (fragment : ScalarFunctions prog) (fa : callsFree prog a = true) (fb : callsFree prog b = true)
+    (fragment : ListFunctions prog) (fa : callsFree prog a = true) (fb : callsFree prog b = true)
     (ha : scalarExpr a = true) (hb : scalarExpr b = true)
     (locals : ∀ v ∈ s.vars, ScalarAccess v.access)
     (va : CheckReads (checkExprAs prog true a) s (ScalarTypedAs prog (Strict s) s.vars a))
@@ -42,7 +42,7 @@ theorem binaryTyOfMethod {prog : Program} {op : BinOp} {ta tb t : Ty}
 /-- After both scalar operands have been accepted, at any marks, success
 of the final binary check derives the ordinary binary typing rule. -/
 theorem scalarCheckedBinary {prog : Program} {s : Check.State} {op : BinOp} {a b : Expr} {ta tb : Ty}
-    (ka kb : Nat) (fragment : ScalarFunctions prog) (fa : callsFree prog a = true)
+    (ka kb : Nat) (fragment : ListFunctions prog) (fa : callsFree prog a = true)
     (fb : callsFree prog b = true) (ha : scalarExpr a = true) (hb : scalarExpr b = true)
     (locals : ∀ v ∈ s.vars, ScalarAccess v.access)
     (va : CheckReads (checkExprAs prog true a) s (ScalarTypedAs prog (Strict s) s.vars a))

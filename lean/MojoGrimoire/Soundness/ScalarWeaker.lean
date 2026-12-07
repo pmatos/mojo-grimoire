@@ -27,7 +27,7 @@ inductive ScalarWeaker : List VarState → List VarState → Prop where
 /-- A store cell satisfying stronger information satisfies the weaker facts. -/
 theorem ScalarCell.weaken {s w v} (cell : ScalarCell s v) (weaker : ScalarVarWeaker s w) :
     ScalarCell w v := by
-  refine ⟨weaker.access ▸ cell.access, weaker.type ▸ cell.scalar, ?_, ?_, ?_, ?_⟩
+  refine ⟨weaker.access ▸ cell.access, weaker.type ▸ cell.ty, ?_, ?_, ?_, ?_⟩
   · rw [weaker.type]
     exact cell.fits
   · intro full

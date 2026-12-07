@@ -1,0 +1,147 @@
+# List locals
+
+Theorem `soundListFunctions` proves `SoundOnSource ListFunctions`, the
+first step of #36. Every accepted source program of the fragment, after
+one elaboration, finishes, runs out of fuel or reports an allowed error
+at every fuel and stack depth (`runListFunctions`). The fragment
+contains every program of [scalar functions](scalar-functions.md)
+(`ScalarFunctions.lists`), so `soundScalarFunctions` and
+`soundScalarMain` now follow from it. The plan of #36's later steps is
+on the issue.
+
+## The fragment
+
+`ListFunctions` admits the programs of scalar functions, whose
+functions may also declare locals of type `List[Int]` and `List[Bool]`
+(`listFun`, `listStmt`). Such a declaration has a value:
+- a literal of the declared type, of scalar elements, such as
+  `var xs: List[Int] = [x, f(x), 3]`;
+- or the empty list, `List[u]()` or `[]`.
+
+A list local is read only through the standard library's `len`, as
+`len(xs)`, which may stand anywhere a scalar expression goes.
+
+The proof does not yet cover a list variable read any other way:
+- printed, `print(xs)`;
+- compared, `xs == ys`;
+- tested, as in `if xs:`;
+- passed to a function.
+
+So the fragment keeps a list variable out of every other position. A
+function's list variables are the names its list declarations declare
+(`listNamesBlock`). No parameter or scalar declaration has such a name,
+and an expression names one only as the one argument of the standard
+library's `len` (`avoids`).
+
+A program may declare a function named `len`. Its calls of `len` then run
+that function, so they take no list variable: `avoids` allows one only
+when the program declares no `len`.
+
+The program may also declare structs, as a program of scalar functions
+may since the first step of #34 ([structs](structs.md)): none declares a
+destructor, elaboration leaves each as it is, and no call in a function
+body runs code of a struct (`blockFree`). The elements of a list literal
+are held to the same rule (`listInit`, `callsFree`), and the proofs pass
+the fact on as the scalar ones do. So `ListFunctions` admits every
+program that `ScalarFunctions` admits.
+
+The element types are `Int` and `Bool` for this step. A list of lists, an
+array and a list of structs come in later steps of #36.
+
+## Values and cells
+
+A local now holds a scalar or a list of scalars (`LocalValue`), and the
+cell of every variable of the frame holds a blank or such a value
+(`ScalarCell`, whose type is a `LocalTy`). The cell of a parameter the
+function does not own still holds a scalar, and a list local is always
+owned. A list value:
+- is never empty, so a cleanup that skips an empty slot destroys it;
+- leaves `uninit` when it is taken out;
+- is destroyed by destroying its elements, each a scalar, so its
+  destruction changes nothing but may run out of fuel or stack
+  (`destroyLocal`).
+
+So the function-exit cleanup and the cleanup at `return` destroy list
+locals as they destroy scalar ones (`CleanupBindings`, `cleanupRoot`).
+
+The checker's state of a function with list variables `L` gives each
+variable its access and a type (`LocalVars`, `ScalarVars`):
+- a scalar when `L` does not name the variable;
+- a list of scalars when it does.
+
+A variable that an expression reads is therefore a scalar, and the
+expression lemmas of the scalar fragment hold as they were. They take
+the list variables and the fact that the expression avoids them.
+
+## Declaring a list
+
+The checker checks the literal as the initializer of `List[u]`
+(`checkedListLiteral`, `checkedListDecl`):
+- each element as an owned argument of the type `u`, which is a scalar
+  argument of the scalar fragment (`scalarArguments`);
+- then each place it reads, once again after every element is evaluated
+  (`scalarRecheckLocs`).
+
+Success types every element at `u`, and the state changes only in the
+changes it records. The declaration adds the list, initialized, to the
+variables.
+
+The interpreter runs the literal as follows (`operandsScalar`,
+`evalListLiteral`):
+- it evaluates the elements left to right, each from the machine the one
+  before it leaves;
+- an element that is a variable is located, not read;
+- once every element is evaluated, it reads them all, which changes
+  nothing.
+
+So in `[x, bump(x), x]`, with `bump` taking `x` `mut`, both `x` are
+read after `bump` wrote it, as the compiler reads them. A call among the
+elements may overwrite only the scalars of variables passed `mut`, never
+a list cell, so every earlier element stays an operand of its type. The
+list is put in a new cell past every cell the elements leave
+(`execDecl`, `RunsStmt.declare`, which scalar declarations share).
+
+## `len` of a list
+
+The checker reads the variable by reference, which needs it initialized
+where it validates ownership, and a list fits `len`
+(`listVarReads`, `lenListReads`). An argument of `len` that is no list
+variable is checked as before (`lenAnyOperand`). The typing records the
+call (`ScalarTypedAs.lenList`).
+
+The interpreter locates the variable and reads the list in its cell
+without its elements (`readListRoot`, `lenArg_list`). The call gives the
+list's length and changes nothing. `evalCall_len` takes any argument whose
+evaluation reads a value that has a length (`lenOf`), and states that the
+call gives that length: `1` of the scalar fragment's `Int`, and the number
+of elements of a list. `ScalarEvaluation.len` gives the call its type.
+
+## Elaboration
+
+A list of `Int`s or `Bool`s needs no destruction (`needsDrop`), so a list
+declaration owns no slot that a drop destroys (`declared_list_source`).
+A literal of scalar elements makes no call that returns a reference, so
+it gets no temporary (`tempExpr_listLiteral`), and keeps its elements
+(`elabExpr_listLiteral`). Elaborating a source program of the
+fragment therefore changes nothing (`elabFun_list`, `elabProgram_list_source`), and the
+interpreter's own destruction, at function exit and at `return`, is the
+only destruction of a list.
+
+## Tests
+
+`MojoGrimoireTest/Soundness/ListLocals.lean` checks ten programs. Each
+parses into the fragment, is source syntax, is accepted and elaborates to
+itself. Their output matches the reference compiler's:
+- lists of both element types, and empty lists, written `List[u]()` or `[]`;
+- elements that call a function taking an earlier element `mut`;
+- list locals in a branch, a loop and a recursive function;
+- a declared function named `len` beside a list local;
+- a struct declaration beside a list local.
+
+The tests pin three rejections, which the compiler makes too:
+- an element of another type (`noMatchingInit`);
+- an uninitialized element (`uninitializedUse`);
+- a list variable passed to a declared `len` of an `Int` (`typeMismatch`).
+
+They also pin two exclusions from the fragment: `print(xs)`, and a list
+variable passed to a declared `len`.

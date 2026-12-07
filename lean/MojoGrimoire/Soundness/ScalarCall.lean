@@ -1,9 +1,9 @@
-import MojoGrimoire.Soundness.ScalarLen
+import MojoGrimoire.Soundness.ListLen
 import MojoGrimoire.Soundness.ScalarScope
 
 /-!
 A statement that calls a function with scalar arguments, or the standard
-library's `len` of an `Int`, and destroys the value it gives back, `None`
+library's `len` of an `Int` or a list variable, and destroys the value it gives back, `None`
 or a scalar. When every function is safe to call with less fuel, the call
 keeps every cell of the caller but those of variables passed `mut`, which
 hold scalars of the same types, so the caller's frame holds after it.
@@ -57,8 +57,12 @@ theorem RunsStmt.call {prog : Program} {res : Ty} {vars : List VarState} {f : Na
       exact (evalCall_returns true callee argsRun (calls.mono (Nat.le_of_lt lt)) frame).weaken
         fun _ _ ⟨discarded, _, grown⟩ => ⟨discarded rfl, grown⟩
     | len free builtin _ arg =>
-      exact (evalCall_len true k free builtin arg (evalScalarTyped arg)
-        (calls.mono (Nat.le_of_lt lt)) frame).weaken fun _ _ ⟨discarded, _, grown⟩ => ⟨discarded rfl, grown⟩
+      exact (evalCall_len true k free builtin lenOf_int fun j less => evalListArg_int j arg
+        (evalScalarTyped arg) (calls.mono (by omega)) frame).weaken fun _ _ ⟨discarded, _, grown⟩ => ⟨discarded rfl, grown⟩
+    | lenList free builtin _ found list init =>
+      obtain ⟨_, es, -, -, read⟩ := lenArg_list (prog := prog) frame found list (init trivial)
+      exact (evalCall_len (P := (· = .list es)) true k free builtin (lenOf_list es)
+        fun j _ => Gives.exec ⟨_, rfl, read j⟩).weaken fun _ _ ⟨discarded, _, grown⟩ => ⟨discarded rfl, grown⟩
   apply (execCall (refs := false) discarded).weaken
   rintro _ store ⟨same, grown⟩
   rw [same]

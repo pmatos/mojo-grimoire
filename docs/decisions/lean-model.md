@@ -101,6 +101,11 @@ at the same pin with the human's ruling.
 
 ## What the Lean code may not do
 
+What the proofs may rest on, and the rules that the human ruled on
+2026-12-05 against agents that write proofs under pressure, continue in
+[`lean-model-trust.md`](lean-model-trust.md), among them the pinned
+statements (ADR-2026-12-05-0915).
+
 The build fails on any warning, on a declaration that depends on an axiom other
 than Lean's three standard ones, on `unsafe` or `partial` code, and on
 `implemented_by`, `extern` or `init` (ADR-2026-11-15-1906). It also fails

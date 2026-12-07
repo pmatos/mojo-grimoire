@@ -46,7 +46,7 @@ open ScalarCheck
 /-- The selected right-operand path preserves the frame whenever its operand
 check does. Both source logical operators and arithmetic use this fact. -/
 theorem ScalarCheck.binaryOperandReads {prog : Program} {s : Check.State} {op : BinOp} {a b : Expr}
-    (fragment : ScalarFunctions prog) (fa : callsFree prog a = true) (fb : callsFree prog b = true)
+    (fragment : ListFunctions prog) (fa : callsFree prog a = true) (fb : callsFree prog b = true)
     (ha : scalarExpr a = true) (hb : scalarExpr b = true)
     (locals : ∀ v ∈ s.vars, ScalarAccess v.access)
     (va : ∀ ref, CheckReads (checkExprAs prog ref a) s (ScalarTypedAs prog (Strict s) s.vars a))
@@ -122,7 +122,7 @@ theorem ScalarCheck.sourceLogicTemps {prog : Program} {s : Check.State} {op : Bi
 /-- In a scalar source frame, a successful binary check supplies the two
 operand derivations and the operator's scalar result. -/
 theorem scalarBinaryReads {prog : Program} {s : Check.State} {op : BinOp} {a b : Expr}
-    (asRef : Bool) (fragment : ScalarFunctions prog) (noTemps : s.vars.any (isTempName ·.name) = false)
+    (asRef : Bool) (fragment : ListFunctions prog) (noTemps : s.vars.any (isTempName ·.name) = false)
     (locals : ∀ v ∈ s.vars, ScalarAccess v.access) (fa : callsFree prog a = true)
     (fb : callsFree prog b = true) (ha : scalarExpr a = true) (hb : scalarExpr b = true)
     (va : ∀ ref, CheckReads (checkExprAs prog ref a) s (ScalarTypedAs prog (Strict s) s.vars a))
@@ -153,25 +153,28 @@ expression at its returned type and preserves the whole frame. The
 derivation initializes its variables where the checker validates
 ownership. This holds in both reference modes, at every stage and
 irrespective of which implicit copies it checks. -/
-theorem checkedScalarExpr {prog : Program} {s : Check.State} {e : Expr}
-    (mode : ScalarMode s) (fragment : ScalarFunctions prog) (noTemps : s.vars.any (isTempName ·.name) = false)
-    (locals : ∀ v ∈ s.vars, ScalarAccess v.access ∧ (v.ty = .int ∨ v.ty = .bool))
-    (free : callsFree prog e = true) (scalar : scalarExpr e = true) (asRef : Bool) :
+theorem checkedScalarExpr {prog : Program} {s : Check.State} {e : Expr} {L : List Name}
+    (mode : ScalarMode s) (fragment : ListFunctions prog) (noTemps : s.vars.any (isTempName ·.name) = false)
+    (locals : LocalVars L s.vars) (free : callsFree prog e = true) (scalar : scalarExpr e = true)
+    (avoid : avoids prog L e = true) (asRef : Bool) :
     CheckReads (checkExprAs prog asRef e) s (ScalarTypedAs prog (Strict s) s.vars e) := by
   induction e using scalarExpr_induct generalizing asRef with
   | case1 n => rw [checkExprAs]; exact CheckReads.pure _ (.int n)
   | case2 b => rw [checkExprAs]; exact CheckReads.pure _ (.bool b)
-  | case3 x => exact variableUse mode locals asRef
+  | case3 x => exact variableUse mode locals (by simpa [avoids] using avoid) asRef
   | case4 f args ih =>
-    exact checkedCallOperand mode fragment locals free scalar
-      (fun a mem => ih a mem ((callsFree_call free).2 a mem) (scalarArgs_mem (scalarCall_args scalar) mem))
+    exact checkedCallOperand mode fragment locals free scalar avoid
+      (fun a mem ha => ih a mem ((callsFree_call free).2 a mem) (scalarArgs_mem (scalarCall_args scalar) mem) ha)
       asRef false none false
-  | case5 op a ih => exact scalarUnaryReads asRef scalar (ih (by simpa only [callsFree] using free) scalar _)
+  | case5 op a ih =>
+    exact scalarUnaryReads asRef scalar
+      (ih (by simpa only [callsFree] using free) scalar (by simpa [avoids] using avoid) _)
   | case6 op a b iha ihb =>
     obtain ⟨ha,hb⟩ := Bool.and_eq_true_iff.mp scalar
     obtain ⟨fa,fb⟩ := Bool.and_eq_true_iff.mp (by simpa only [callsFree] using free)
+    obtain ⟨va, vb⟩ := Bool.and_eq_true_iff.mp (by simpa [avoids] using avoid)
     exact scalarBinaryReads asRef fragment noTemps (fun v mem => (locals v mem).1) fa fb ha hb
-      (iha fa ha) (ihb fb hb)
+      (iha fa ha va) (ihb fb hb vb)
   | case7 _ other => simp [other] at scalar
 
 end MojoGrimoire.Soundness

@@ -1,0 +1,50 @@
+{
+  "pinned": {
+    "MojoGrimoire.Check.asCallee": [
+      {
+        "fingerprint": "7069429743648561351",
+        "source": "/-- The method `fd` called as a function, its receiver first, or, when\nit is `reflected`, with its first two parameters swapped\n(`MojoGrimoire.Core.methodCallee`). -/\ndef asCallee (fd : FunDecl) (reflected : Bool) : FunDecl :=\n  match reflected, fd.params with\n  | true, a :: b :: ps => { fd with params := b :: a :: ps }\n  | _, _ => fd"
+      }
+    ],
+    "MojoGrimoire.Check.checkElaborated_of_fixed": [
+      {
+        "fingerprint": "3411141519",
+        "source": "theorem MojoGrimoire.Check.checkElaborated_of_fixed :\n  ∀ (p : MojoGrimoire.Core.SourceProgram),\n  (MojoGrimoire.Elab.elaborateSource p).core = p.core →\n    MojoGrimoire.Check.checkElaborated (MojoGrimoire.Elab.elaborateSource p) = MojoGrimoire.Check.checkProgram p.core"
+      }
+    ],
+    "MojoGrimoire.Check.declaresDestructor": [
+      {
+        "fingerprint": "949821842889942071",
+        "source": "/-- Whether the struct `sd` declares its own destructor: a `__deinit__`, or\na method `__del__`, the destructor's older name, which the pin takes as one\nwhen it resolves the struct. The\ndestructor that the flow and instantiation phases call, and `__del__`\nitself, are #364's. -/\ndef declaresDestructor (sd : StructDecl) : Bool :=\n  sd.deinit.isSome || (findMethod sd \"__del__\").isSome"
+      }
+    ],
+    "MojoGrimoire.Check.findCallee": [
+      {
+        "fingerprint": "237309449949077097",
+        "source": "/-- The function that a call of `f` runs: the function `f`, or the\nmethod that the callee `f` names (`MojoGrimoire.Core.methodCallee`). -/\ndef findCallee (prog : Program) (f : Name) : Option FunDecl :=\n  match findFun prog f, calleeMethod f with\n  | some fd, _ => some fd\n  | none, some (s, m, reflected) =>\n    ((findStruct prog s).bind (findMethod · m)).map (asCallee · reflected)\n  | none, none => none"
+      }
+    ],
+    "MojoGrimoire.Check.findFun": [
+      {
+        "fingerprint": "13857639275505431723",
+        "source": "/-- The function named `f`, if the program declares one. -/\ndef findFun (prog : Program) (f : Name) : Option FunDecl :=\n  prog.funs.find? (·.name == f)"
+      }
+    ],
+    "MojoGrimoire.Check.findMethod": [
+      {
+        "fingerprint": "15849060158093310527",
+        "source": "/-- The method named `m` of the struct `sd`, if it has one. -/\ndef findMethod (sd : StructDecl) (m : Name) : Option FunDecl :=\n  sd.methods.find? (·.name == m)"
+      }
+    ],
+    "MojoGrimoire.Check.findStruct": [
+      {
+        "fingerprint": "11736177404316755874",
+        "source": "/-- The struct named `s`, if the program declares one. -/\ndef findStruct (prog : Program) (s : Name) : Option StructDecl :=\n  prog.structs.find? (·.name == s)"
+      }
+    ]
+  },
+  "unpinned": [
+    "MojoGrimoire.Check.checkElaborated",
+    "MojoGrimoire.Check.checkProgram"
+  ]
+}

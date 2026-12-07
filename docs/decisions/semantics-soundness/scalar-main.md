@@ -30,4 +30,4 @@ for every later iteration. Execution starts from the actual successful
 flow check of main and includes destruction of its final owned locals.
 Elaboration preserves the entire scalar source syntax. Every declaration
 uses an ordinary name and scalar type, so it requires no hidden
-ownership slot (`elabProgram_scalar_source`).
+ownership slot (`elabProgram_list_source`).

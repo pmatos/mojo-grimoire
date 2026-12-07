@@ -55,6 +55,7 @@ theorem evalScalarReturn {prog : Program} {vars env m e t ret fuel}
         have mem := List.mem_of_find?_eq_some found
         have name : _ = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
         obtain ⟨loc, w, lookup, slot, cell⟩ := frame.lookup mem
+        have full := (cell.full init).toScalar scalar
         rw [name] at lookup
         have named : ∃ b ∈ env, b.2.ref.loc = loc :=
           ⟨_, lookup_mem lookup, by simp [varBinding]⟩
@@ -63,14 +64,14 @@ theorem evalScalarReturn {prog : Program} {vars env m e t ret fuel}
         · simp only [varBinding_owned owned, scalarBinding, ite_true]
           rw [varBinding_owned owned] at lookup
           apply (takeScalar frame.cleanupBindings frame.owners (lookup_mem lookup) rfl slot
-            (cell.full init)).bind
+            full).bind
           rintro v state ⟨hv, bindings, confined⟩
-          exact Executes.pure ⟨⟨v, rfl, (hv ▸ cell.full init).valueOf⟩, bindings, confined⟩
+          exact Executes.pure ⟨⟨v, rfl, (hv ▸ full).valueOf⟩, bindings, confined⟩
         · have free : (v.access == .owned) = false := cell.access.free owned
           simp only [varBinding, free]
           change Executes (do pure (Result.value (← readRef ⟨loc, []⟩))) m _ ret
-          exact (readRoot slot (cell.full init)).bindExec (Executes.pure
-            ⟨⟨_, rfl, (cell.full init).valueOf⟩, frame.cleanupBindings, Confined.refl env m.store⟩)
+          exact (readRoot slot full).bindExec (Executes.pure
+            ⟨⟨_, rfl, full.valueOf⟩, frame.cleanupBindings, Confined.refl env m.store⟩)
     · apply ((frame.eval (calls.mono (Nat.le_succ n)) typed).value.mono (ret' := ret)
         (fun v store h => h) (fun _ _ h => h.elim)).bind
       rintro v s ⟨value, grown⟩
