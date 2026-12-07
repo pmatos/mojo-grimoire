@@ -116,6 +116,42 @@ theorem typedFirst_throw (typing : CheckM Unit) (err : CheckError) (s out : Stat
     cases never
   · cases ok
 
+/-- The reference that a read place gives reads the variables in scope,
+changes nothing, and gives the place's type, its origins and its
+mutability. -/
+theorem refOfPlace_ok {prog : Program} {fn : Name} {p : Place} {t : Ty} {expected : Option Ty}
+    {s out : State} {ty : Ty} {os : List Place} {m : Bool}
+    (ok : (refOfPlace prog fn p t expected).run s = .ok ((ty, os, m), out)) :
+    ty = t ∧ out = s ∧ os = resolvePlace s.vars p := by
+  unfold refOfPlace at ok
+  simp only [StateT.run] at ok
+  split at ok
+  · cases ok
+  · cases ok
+    exact ⟨rfl, rfl, rfl⟩
+
+/-- A read of a place, and the reference it gives, read the variables in
+scope and change nothing: the place's type and its origins are what the
+place gives, and the state stays where it was. -/
+theorem readPlace_refOfPlace {prog : Program} {fn : Name} {p : Place} {expected : Option Ty}
+    {s out : State} {t : Ty} {os : List Place} {m : Bool}
+    (ok : ((do let ty ← readPlace prog p; refOfPlace prog fn p ty expected)).run s
+      = .ok ((t, os, m), out)) :
+    (readPlace prog p).run s = .ok (t, out) ∧ out = s ∧ os = resolvePlace s.vars p := by
+  have step : ((readPlace prog p >>= fun ty => refOfPlace prog fn p ty expected)).run s
+      = .ok ((t, os, m), out) := ok
+  rw [StateT.run_bind] at step
+  cases read : (readPlace prog p).run s with
+  | error err => rw [read] at step; cases step
+  | ok pair =>
+    obtain ⟨ty, st⟩ := pair
+    simp only [read] at step
+    obtain ⟨same, state, origins⟩ := refOfPlace_ok step
+    have kept : st = s := read_readonly prog p s st ty read
+    cases same
+    subst out
+    exact ⟨rfl, kept, kept ▸ origins⟩
+
 /-- A `ref` to a place, accepted by the checker, points into the places
 that the place may be, once its indices are checked; the place is read
 there, which changes nothing. -/
@@ -136,10 +172,9 @@ theorem refTarget_place {prog : Program} {fn : Name} {s out : State} {p : Place}
   | false =>
     simp only [Bool.false_eq_true, ite_false] at ok
     obtain ⟨_, mid, indices, ok⟩ := bind_success ok
-    obtain ⟨t', mid', read, last⟩ := bind_success ok
-    obtain rfl : mid' = mid := read_readonly prog p mid mid' t' read
-    cases last
-    exact ⟨indices, read, rfl⟩
+    obtain ⟨read, state, origins⟩ := readPlace_refOfPlace ok
+    cases state
+    exact ⟨indices, read, origins⟩
 
 /-- A `ref` binding to a place that the checker accepts declares a fresh
 name. From the state that the place's indices leave, it adds one variable,

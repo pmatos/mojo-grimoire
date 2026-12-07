@@ -112,19 +112,6 @@ origin that a reference may keep: `escapingReference`. The specification
 accepts it, though it rejects such a value passed `read` in an origin
 ([#225](https://github.com/pmatos/mojo-grimoire/issues/225)).
 
-## A `ref` binding to a `read` `Int` parameter
-
-```
-def show(a: Int):
-    ref c = a
-    print(c)
-```
-
-The compiler rejects the binding, since a `read` `Int` has no memory
-origin. So does a `read` `TrivialRegisterPassable` struct. The
-specification accepts it
-([#569](https://github.com/pmatos/mojo-grimoire/issues/569)).
-
 ## Declarations the compiler checks without a use
 
 ```
