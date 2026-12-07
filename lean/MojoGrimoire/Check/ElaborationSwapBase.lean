@@ -39,11 +39,11 @@ theorem requireImplicitCopy_eq (p : Program) (t : Ty) :
 
 theorem usePlace_eq (p : Program) (asRef : Bool) (q : Place) :
     usePlace (elabProgram p) asRef q = usePlace p asRef q := by
-  simp only [usePlace, readPlace_eq, copyPlace_eq]
+  simp only [usePlace, StoragePreservation.readPlace_eq, StoragePreservation.copyPlace_eq]
 
 theorem requireTransferable_eq (p : Program) (q : Place) :
     requireTransferable (elabProgram p) q = requireTransferable p q := by
-  simp only [requireTransferable, placeTy_eq, readPlace_eq]
+  simp only [requireTransferable, placeTy_eq, StoragePreservation.readPlace_eq]
 
 mutual
 theorem lateCall_eq (p : Program) : (e : Expr) → lateCall (elabProgram p) e = lateCall p e
@@ -129,7 +129,7 @@ theorem locsOf_eq (p : Program) (e : Expr) : locsOf (elabProgram p) e = locsOf p
 
 theorem recheckLocs_eq (p : Program) (ls : List (List Place × Nat)) :
     recheckLocs (elabProgram p) ls = recheckLocs p ls := by
-  simp only [recheckLocs, readPlace_eq, requireUnchanged_eq]
+  simp only [recheckLocs, StoragePreservation.readPlace_eq, StoragePreservation.requireUnchanged_eq]
 
 mutual
 theorem lateLocs_eq (p : Program) : (e : Expr) → lateLocs (elabProgram p) e = lateLocs p e
@@ -164,7 +164,7 @@ theorem recheckPlaces_eq (p : Program) (es : List Expr) (ks : List Nat) :
 theorem recheckLiterals_eq (p : Program) :
     (es : List Expr) → (ks : List Nat) → recheckLiterals (elabProgram p) es ks = recheckLiterals p es ks
   | e :: es, k :: ks => by
-    simp only [recheckLiterals, literalLocs_eq, readPlace_eq, requireUnchanged_eq, recheckLiterals_eq p es ks]
+    simp only [recheckLiterals, literalLocs_eq, StoragePreservation.readPlace_eq, StoragePreservation.requireUnchanged_eq, recheckLiterals_eq p es ks]
   | [], _ | _ :: _, [] => by simp only [recheckLiterals]
 
 theorem recheckArgs_eq (p : Program) (args : List Expr) (ls : List (List Place × Nat)) :

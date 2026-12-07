@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Validity of scalar variable reads" =>
 
-:::moduleDocs (fingerprint := "16582751570769239041")
+:::moduleDocs (fingerprint := "12413895621588861773")
 :::
 
 On a reachable path, reading an integer or Boolean variable, owned, `read` or `mut`, requires its entire value to be definitely initialized. The same initialization requirement applies when the expression yields a copy or a reference.
@@ -16,8 +16,8 @@ On a reachable path, reading an integer or Boolean variable, owned, `read` or `m
 Ownership is validated at a point that is reachable, in the flow phase. Elsewhere, in unreachable code or in the type phase, validation checks only names and types. The scalar results hold in both phases, as long as validation is not asked to run every check everywhere. The mode of a state does not depend on the changes it records.
 :::
 
-:::readable MojoGrimoire.Soundness.LocalVars MojoGrimoire.Soundness.LocalVars.scalar MojoGrimoire.Soundness.LocalVars.ty (fingerprint := "16954503378893575577")
-*Definition: the variables of a function with list variables.* Each variable is held as a scalar variable is, owned, `read` or `mut`, and is an `Int` or a `Bool` unless the function's list variables name it, and then a list of either. A variable that the list variables do not name is therefore a scalar, and every variable is a scalar or a list.
+:::readable MojoGrimoire.Soundness.LocalVars MojoGrimoire.Soundness.LocalVars.scalar MojoGrimoire.Soundness.LocalVars.ty MojoGrimoire.Soundness.LocalVars.struct (fingerprint := "15631468464970098433")
+*Definition: the variables of a function with list variables and struct parameters.* Each variable is held as a scalar variable is, owned, `read` or `mut`. One that the function's struct parameters name is `read` and of the struct type they give it. Any other is an `Int` or a `Bool` unless the function's list variables name it, and then a list of either. A variable that neither names is therefore a scalar, every variable is a scalar, a list or a struct, and a variable that the struct parameters name is `read` and of the type they give it.
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarCheck.indicesOf_var MojoGrimoire.Soundness.ScalarCheck.lookup_found MojoGrimoire.Soundness.ScalarCheck.typeOf_var (fingerprint := "6134703406487713033")

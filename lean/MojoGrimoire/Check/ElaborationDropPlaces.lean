@@ -223,10 +223,10 @@ theorem indicesOf_step (p : Program) (q q' : Place) (w : WrapsPlace q q') {s low
     (st : Start p s lowered (releasesPlace q')) (h : DropBelow p (5 * sizeOf q + 2)) :
     Tracks Eq (indicesOf p q) (indicesOf p q') s lowered := by
   cases w with
-  | var x => simp only [indicesOf_var]; exact Tracks.pure st.same rfl
+  | var x => simp only [indicesOf_atVar]; exact Tracks.pure st.same rfl
   | field f w =>
     rename_i a b
-    simp only [indicesOf_field]
+    simp only [indicesOf_atField]
     exact h.indicesOf a b s lowered (by drop_bound) w (st.sub fun r m => m)
   | transferred w =>
     rename_i a b

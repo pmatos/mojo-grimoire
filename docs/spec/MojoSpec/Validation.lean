@@ -2,7 +2,6 @@ import VersoManual
 import MojoSpecSite.ReadableElab
 import MojoSpec.Check.Errors
 import MojoSpec.Check.Env
-import MojoSpec.Check.EnvCases
 import MojoSpec.Check.State
 import MojoSpec.Check.Loc
 import MojoSpec.Check.Fit
@@ -50,8 +49,6 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Errors "Errors" MojoSpec.Check.Errors (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Env "The program's tables" MojoSpec.Check.Env (level := 1)}
-
-{includeReadable "." MojoGrimoire.Check.EnvCases "What the tables give" MojoSpec.Check.EnvCases (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.State "The context of validation" MojoSpec.Check.State (level := 1)}
 

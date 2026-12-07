@@ -3,11 +3,14 @@
 Theorem `soundScalarFunctions` proves `SoundOnSource ScalarFunctions`
 (#33). Every accepted source program of the fragment, after one
 elaboration, finishes, runs out of fuel or reports an allowed error at
-every fuel: it is never stuck. Since #36 it follows from the wider
-fragment of [list locals](list-locals.md) (`ScalarFunctions.lists`),
-whose `runListFunctions` allows every interpreter stack depth as well as
-every amount of fuel, and so does `soundScalarMain`
-(`ScalarMain.functions`).
+every fuel: it is never stuck. It follows from a wider fragment, which
+contains the one of [list locals](list-locals.md)
+(`ScalarFunctions.lists`, `ListFunctions.ops`) and whose
+`runOpFunctions` allows every interpreter stack depth as well as
+every amount of fuel. So does `soundScalarMain`
+(`ScalarMain.functions`). The lemmas named here are stated for that
+fragment, whose functions may also take `read` struct parameters
+([structs.md](structs.md)).
 
 ## The fragment
 
@@ -55,24 +58,25 @@ parameter's type, owned when the parameter is `var`. A safe body:
 - gives back a value of its result type (`Returns`);
 - changes no cell but those of its parameters and the ones it allocates
   (`Confined`);
-- leaves a scalar of its type in the cell of each parameter it does not
-  own, `read` or `mut` (`Borrowed`);
+- leaves a whole value of its type, a scalar or a struct, in the cell of
+  each parameter it does not own, `read` or `mut` (`Borrowed`);
 - or runs out of fuel or stack, or stops at an index out of bounds.
 
-`listBodyRuns` proves a body safe at a fuel from `SafeCalls` at that
-fuel, and `listSafeCalls` closes the loop by induction on fuel. A run
+`opBodyRuns` proves a body safe at a fuel from `SafeCalls` at that
+fuel, and `opSafeCalls` closes the loop by induction on fuel. A run
 that never returns ends in `outOfFuel`, which the statement allows. The
 general call lemma `callFun_of_body` covers any function, arguments,
 cleanup and start environment. `runMain_of_body` is its instance for
-`main`, and `callFun_mut` its instance for a call of a function with
-scalar parameters.
+`main`, and `callFun_mut` its instance for a call of a function of the
+fragment.
 
 ## The frame of a call
 
 A call preserves the caller's state except where its `mut` arguments
-allow. `callFun_mut` states it from the store the arguments leave: the
-store keeps every cell, but the cell of a variable passed `mut` may come
-to hold another scalar of the same type. This is the relation
+allow. `callFun_mut` states it from the store the caller had before its
+arguments: that store keeps every cell, but the cell of a variable passed
+`mut` may come to hold another scalar of the same type. The temporaries
+that the arguments make lie past it, and the call destroys them. This is the relation
 `Overwrites env old new`, with `env` the variables passed `mut`
 (`mutBindings`).
 
@@ -85,7 +89,7 @@ the variables it adds live in new cells. `ScopePost` carries this fact.
   parameter in the cell of the caller's variable passed to it
   (`bindParams_scalar`).
 - Exit cleanup destroys the owned locals and `var` parameters, and skips
-  the `read` and `mut` ones, whose cells keep a scalar
+  the `read` and `mut` ones, whose cells keep a whole value of their type
   (`destroyOwnedScalar` at the end of the body, `destroyOwnedBindings` on
   a `return`).
 - So the body changes, of the caller's cells, only those of the variables
@@ -112,7 +116,8 @@ value of its type as validation's state of it says (`ScalarCell`). The
 variables of an inner scope give way, at its exit, to the outer ones,
 which keep the names they had (`ScopePost.outer`, `ScalarFrame.exit`).
 The cell of a variable the function does not own, a `read` or a `mut`
-parameter, always holds a scalar (`ScalarCell.borrowed`), and a `return`
+parameter, always holds a whole value of its type, a scalar
+(`ScalarCell.borrowed`) or a struct (`StructCell`), and a `return`
 passes that on to its caller (`ReturnPost`).
 
 ## Parameters by convention
@@ -139,9 +144,9 @@ type (`scalarArgument`, `scalarArguments`). The argument of a `mut`
 parameter must be a variable (`notPlaceMut`): a `read` parameter or a
 literal passed `mut` is rejected. The call records a change of each
 variable passed `mut` (`scalarChangedArgs`, `changePlaceReads`). No
-reference is bound with `ref`, so the change invalidates nothing, and a
-variable read late is checked again, whatever changes were recorded
-since (`unchangedVar`, `scalarRecheckLocs`). Success gives the callee
+reference is bound with `ref`, so the change invalidates nothing. A place
+read late is checked again, which only reads the state
+(`recheckLocsReads`). Success gives the callee
 (`ScalarCallee`) and types the call at its result type, each argument at
 its parameter's type (`ScalarTypedAs.call`). A local of type `Int` or
 `Bool` cannot be called, so a local named like the function hides it and
@@ -179,7 +184,7 @@ it:
   from it.
 - `argsOrder`, `argsDone`: a call's arguments are evaluated left to
   right, each from the machine the one before it leaves.
-  `evalArgs_scalar` is derived from them.
+  `evalArgs_typed` is derived from them.
 - `callOrder`: a call evaluates its arguments, reads them from the
   machine the last one leaves, and runs the function from there. A
   variable passed by value is located, not read, when it is evaluated
@@ -293,18 +298,18 @@ names (`accepted_params_distinct`).
 
 Elaborating a scalar function with a scalar source body whose calls run
 no code of a struct changes nothing
-(`elabFun_list`, `elabProgram_list_source`), and inserts no
+(`elabFun_struct`, `elabProgram_struct_source`), and inserts no
 temporary and no drop:
 
 - an `Int` or `Bool` parameter owns no slot that a drop destroys
-  (`ownedParams_scalar`), and its source declarations own none either;
-- a call's scalar arguments elaborate to themselves (`elabOps_scalar`),
+  (`ownedParams_struct`), and its source declarations own none either;
+- a call's scalar arguments elaborate to themselves (`elabOps_field`),
   a variable passed `mut` included;
 - a returned value is a variable moved out or read, or an operation that
-  keeps no owned slot alive (`elabReturn_scalar`);
+  keeps no owned slot alive (`elabReturn_field`);
 - a call gives back `None`, an `Int` or a `Bool`, which needs no
   destruction, and no reference, so it gets no temporary
-  (`throughRef_scalar`, `elabExpr_scalar`).
+  (`throughRef_field`, `elabExpr_field`).
 
 ## Tests
 

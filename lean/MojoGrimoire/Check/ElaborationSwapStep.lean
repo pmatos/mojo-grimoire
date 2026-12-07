@@ -74,8 +74,8 @@ theorem requireOwnOrigin_step (p : Program) (q : Place) (h : SwapBelow p (5 * si
 theorem indicesOf_step (p : Program) (q : Place) (h : SwapBelow p (5 * sizeOf q + 2)) :
     indicesOf (elabProgram p) q = indicesOf p q := by
   cases q with
-  | var x => simp only [indicesOf_var]
-  | field q f => simp only [indicesOf_field]; simp (disch := swap_bound) only [h.indicesOf]
+  | var x => simp only [indicesOf_atVar]
+  | field q f => simp only [indicesOf_atField]; simp (disch := swap_bound) only [h.indicesOf]
   | index q i =>
     simp only [indicesOf_index]
     simp (disch := swap_bound) only [h.indicesOf, h.checkIndex, operandTy_eq, subscript_eq, placeTy_eq,

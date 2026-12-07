@@ -16,18 +16,18 @@ open MojoGrimoire.Core MojoGrimoire.Check
 open ScalarStmtCheck ScalarCheck
 
 /-- The properties of a nested body after it removes its own locals. -/
-structure CheckedScalarScope (prog : Program) (L : List Name) (res : Ty) (body : List Stmt) (before after : Check.State) :
+structure CheckedScalarScope (prog : Program) (L : List Name) (P : List (Name × Ty)) (res : Ty) (body : List Stmt) (before after : Check.State) :
     Prop where
   run : Strict before → RunsScope prog res before.vars after.vars after.live body
   writes : after.live = true → ScalarChanges (fun x => scalarWritesBlock x body) before.vars after.vars
-  vars : ScalarVars L after.vars
+  vars : ScalarVars L P after.vars
   live : after.live = (before.live && fallsBlock body)
   phase : after.phase = before.phase
   quiet : after.allChecks = before.allChecks
 
 /-- A checked body runs, finishing as its exit state's reachability says. -/
-theorem CheckedScalarScope.runs {L : List Name} {prog res body before after} {live : Bool}
-    (checked : CheckedScalarScope prog L res body before after) (strict : Strict before)
+theorem CheckedScalarScope.runs {L : List Name} {P : List (Name × Ty)} {prog res body before after} {live : Bool}
+    (checked : CheckedScalarScope prog L P res body before after) (strict : Strict before)
     (eq : after.live = live) : RunsScope prog res before.vars after.vars live body :=
   eq ▸ checked.run strict
 
@@ -35,18 +35,18 @@ theorem CheckedScalarScope.runs {L : List Name} {prog res body before after} {li
 budget at which every function is safe to call with less fuel, given the
 certificate for each successful check of its body. A body that always
 returns leaves the incoming state. -/
-theorem checkedWhileStmt {L : List Name} {prog sig res s s' c body} (mode : ScalarMode s)
-    (fragment : ListFunctions prog) (locals : ScalarVars L s.vars)
-    (free : callsFree prog c = true) (scalar : scalarExpr c = true) (avoid : avoids prog L c = true)
-    (bodyStep : ∀ before after : Check.State, ScalarMode before → ScalarVars L before.vars →
-      (checkScope prog sig body).run before = .ok ((),after) → CheckedScalarScope prog L res body before after)
+theorem checkedWhileStmt {L : List Name} {P : List (Name × Ty)} {prog sig res s s' c body} (mode : ScalarMode s)
+    (fragment : OpFunctions prog) (locals : ScalarVars L P s.vars)
+    (h : opExpr prog P c = true) (avoid : avoids prog L c = true)
+    (bodyStep : ∀ before after : Check.State, ScalarMode before → ScalarVars L P before.vars →
+      (checkScope prog sig body).run before = .ok ((),after) → CheckedScalarScope prog L P res body before after)
     (ok : (checkStmt prog sig (.whileLoop c body)).run s = .ok ((),s')) :
-    CheckedScalarStmt prog L res (.whileLoop c body) s s' := by
+    CheckedScalarStmt prog L P res (.whileLoop c body) s s' := by
   have get (t : Check.State) : (MonadState.get : CheckM State).run t = .ok (t,t) := rfl
   have setTo (a b : Check.State) : (set a : CheckM Unit).run b = .ok ((),a) := rfl
   rw [checkStmt, bindOk _ (get s)] at ok
   obtain ⟨⟨⟩,s0,condition,rest⟩ := bind_ok ok
-  obtain ⟨s0Eq, typed⟩ := checkedScalarCond mode fragment locals.noTemps locals.access free scalar avoid
+  obtain ⟨s0Eq, typed⟩ := checkedScalarCond mode fragment locals.noTemps locals.access h avoid
     s.changes () s0 condition
   generalize s0.changes = c0 at s0Eq
   subst s0
@@ -99,10 +99,10 @@ theorem checkedWhileStmt {L : List Name} {prog sig res s s' c body} (mode : Scal
       simp only [bne, same, Bool.not_false, ite_true] at rest
       rw [bindOk _ (setTo head afterGuard)] at rest
       obtain ⟨⟨⟩,c1,secondCond,rest⟩ := bind_ok rest
-      have headVars : ScalarVars L head.vars := locals.ofLayout (first.writes live1).head.layout
+      have headVars : ScalarVars L P head.vars := locals.ofLayout (first.writes live1).head.layout
       have headMode : ScalarMode head := ⟨mode.phase, mode.quiet⟩
       obtain ⟨c1Eq, headTyped⟩ := checkedScalarCond (s := head) headMode fragment headVars.noTemps
-        headVars.access free scalar avoid head.changes () c1 secondCond
+        headVars.access h avoid head.changes () c1 secondCond
       generalize c1.changes = k1 at c1Eq
       subst c1
       rw [bindOk _ (get _)] at rest
