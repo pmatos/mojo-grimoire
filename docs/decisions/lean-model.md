@@ -17,7 +17,8 @@ has seven libraries and an executable:
 - `MojoGrimoireCheck`, which runs the axiom check, and
   `MojoGrimoireCheckImports`, the module it imports, which Lake generates;
 - `MojoGrimoireSuite`, the checks that read the programs of `tests/` from
-  the disk: today the printer's round trip (#499). It needs the input
+  the disk: the printer's round trip (#499), and the elaboration recheck
+  of every accepted source program (#38, ADR-2026-12-07-0953). It needs the input
   directory `suitePrograms`, the `.mojo` files under `tests/`, whose text
   Lake traces, so that a new or changed program reruns its one module. The
   `lean-build` hook runs on a change to such a program too.
@@ -62,7 +63,8 @@ back, to show how the model reads it.
 `MojoGrimoireTest.Gen.Scalar` checks, in every build, 300 programs of the
 scalar fragment generated from the seeds 0 to 299 (#294): each comes back
 from its printed text, is in the fragment after inference, is accepted,
-is still accepted after elaboration (the statement of #38), never gets
+is still accepted after elaboration (`checkElaborated` of what
+`checkSource` returns, the tested property of #38, ADR-2026-12-07-0953), never gets
 stuck and finishes, and prints what a naive reference evaluator
 (`MojoGrimoireTest.Gen.Reference`) prints. The reference evaluator shares
 no code with the model's execution: it wraps through Lean's `Int64` and
@@ -227,3 +229,20 @@ Lean update; and `genCtorIdx false`, which breaks `noConfusion`.
 
 Rejected: `#print axioms` lines per theorem, where a missing line passes in
 silence.
+
+## How proofs use the checker
+
+A proof reaches a function of the checker only through lemmas that state
+what it does, one case at a time, next to the function
+(ADR-2026-12-04-1042). Only those lemmas unfold the function, and no source
+names a matcher that Lean generates, such as `checkSimple.match_5`. The rule
+binds new proofs and proofs that a PR rewrites. A proof through which a PR
+only passes an argument or a premise may wait (the human, 2026-12-07), and
+older proofs move to lemmas over time, starting with `checkSimple`,
+`checkExpr` and `placeTy`.
+The lemmas for `checkSimple` and the hook that rejects generated matcher
+names come in later PRs of #527. The human ruled this on 2026-12-04, after
+#476 broke two proofs without changing what the checker does.
+
+Rejected: a convention without the rule and the hook, which lets new
+proofs unfold the checker again.
