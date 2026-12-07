@@ -197,7 +197,10 @@ two disagree, the model follows the compiler.
   compiler reads it then: `f(a.id, g(a^))` uses `a.id` after its move.
   So must the origins of an operand that is a call returning a reference,
   which the compiler also reads then (#76; see
-  [semantics-references.md](semantics-references.md)).
+  [semantics-references.md](semantics-references.md)). A `ref` binding to
+  a place, and a return of a reference, are no such read: the place may be
+  moved away or never initialized, and only a later use of the reference
+  is `uninitializedUse`, as the compiler does (#523).
 - `print` takes string literals and values it can write: `Int`, `Bool`,
   and lists and arrays of them, nested ones included (#41); other
   strings are outside the subset (#180). It reads a place by reference,

@@ -117,11 +117,11 @@ theorem typedFirst_throw (typing : CheckM Unit) (err : CheckError) (s out : Stat
   · cases ok
 
 /-- A `ref` to a place, accepted by the checker, points into the places
-that the place may be, once its indices are checked; the place is read
-there, which changes nothing. -/
+that the place may be, once its indices are checked; the place is located
+there, which changes nothing and reads no value. -/
 theorem refTarget_place {prog : Program} {fn : Name} {s out : State} {p : Place} {t : Ty} {os : List Place}
     {m : Bool} (ok : (refTarget prog fn (.place p)).run s = .ok ((t, os, m), out)) :
-    (checkIndices prog p).run s = .ok ((), out) ∧ (readPlace prog p).run out = .ok (t, out) ∧
+    (checkIndices prog p).run s = .ok ((), out) ∧ (locatePlace prog p).run out = .ok (t, out) ∧
       os = resolvePlace out.vars p := by
   unfold refTarget at ok
   obtain ⟨int, st, probe, ok⟩ := bind_success ok
@@ -137,7 +137,7 @@ theorem refTarget_place {prog : Program} {fn : Name} {s out : State} {p : Place}
     simp only [Bool.false_eq_true, ite_false] at ok
     obtain ⟨_, mid, indices, ok⟩ := bind_success ok
     obtain ⟨t', mid', read, last⟩ := bind_success ok
-    obtain rfl : mid' = mid := read_readonly prog p mid mid' t' read
+    obtain rfl : mid' = mid := locate_readonly prog p mid mid' t' read
     cases last
     exact ⟨indices, read, rfl⟩
 
@@ -149,7 +149,7 @@ reached through a reference that may. -/
 theorem refPlace_ok {prog : Program} {sig : FunDecl} {s out : State} {x : Name} {p : Place}
     (ok : (checkSimple prog sig (.refDecl x (.place p))).run s = .ok ((), out)) :
     ∃ mid t m sub, s.vars.any (·.name == x) = false ∧ (checkIndices prog p).run s = .ok ((), mid) ∧
-      (readPlace prog p).run mid = .ok (t, mid) ∧
+      (locatePlace prog p).run mid = .ok (t, mid) ∧
       out = { mid with vars := ⟨x, t, .alias (resolvePlace mid.vars p) m sub
         (((mid.vars.find? (·.name == (splitPlace p).1)).any (·.access matches .alias _ _ _ true))),
         [], [], [], [], []⟩ :: mid.vars } := by
@@ -176,6 +176,25 @@ theorem readPlace_root {prog : Program} {s out : State} {p : Place} {t : Ty}
     (ok : (readPlace prog p).run s = .ok (t, out)) :
     ∃ v, s.vars.find? (·.name == (splitPlace p).1) = some v := by
   unfold readPlace at ok
+  obtain ⟨t', st, ty, rest⟩ := bind_success ok
+  have same : st = s := type_readonly prog p s st t' ty
+  subst same
+  cases seen : st.vars.find? (·.name == (splitPlace p).1) with
+  | some v => exact ⟨v, rfl⟩
+  | none =>
+    obtain ⟨_, _, look, _⟩ := bind_success rest
+    obtain ⟨_, _, find, look⟩ := bind_success look
+    change Except.ok (ε := CheckError) (st.vars.find? (·.name == (splitPlace p).1), st) = _ at find
+    rw [seen] at find
+    cases find
+    cases look
+
+/-- A place that the checker accepts as a reference target starts from a
+variable in scope. -/
+theorem locatePlace_root {prog : Program} {s out : State} {p : Place} {t : Ty}
+    (ok : (locatePlace prog p).run s = .ok (t, out)) :
+    ∃ v, s.vars.find? (·.name == (splitPlace p).1) = some v := by
+  unfold locatePlace at ok
   obtain ⟨t', st, ty, rest⟩ := bind_success ok
   have same : st = s := type_readonly prog p s st t' ty
   subst same

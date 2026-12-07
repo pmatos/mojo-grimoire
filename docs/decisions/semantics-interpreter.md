@@ -32,9 +32,15 @@ where its temporaries were never filled.
   deeper does (#407), unless a reference that the operation returns may
   point into it: the statement reads that reference first, so the
   parameter dies with the statement's other values. A value never used dies
-  right after its definition. A value moved away with `^` is not
-  destroyed there, nor one that `p^.m(…)` gives to a method that takes
-  `var self`.
+  right after its definition. A `ref` binding is not a use of the place it
+  binds: a binding that no later statement uses leaves the place to die at
+  its previous last use, as the compiler does (#523). A place reached
+  through an element of a list or an array is read by the subscript that
+  locates it, so the list or array dies after the binding, and so does a
+  temporary that the binding's expression made. A use of the reference, if
+  there is one, keeps the place alive to that use. A value moved away with
+  `^` is not destroyed there, nor one that `p^.m(…)` gives to a method
+  that takes `var self`.
 - `_ = e` evaluates `e` and discards its value (#250). The compiler
   destroys that value after what the operation at the top of `e` last
   uses, so that operation destroys those values itself, as a nested one
