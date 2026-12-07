@@ -66,6 +66,7 @@ import MojoSpec.Check.ElaborationAcceptedMethod
 import MojoSpec.Check.ElaborationTypeScope
 import MojoSpec.Check.ElaborationTypeDrops
 import MojoSpec.Check.ElaborationTypeRead
+import MojoSpec.Check.ElementRead
 import MojoSpec.Check.ElaborationTypeFields
 import MojoSpec.Check.ElaborationTypeOperations
 import MojoSpec.Check.ElaborationTypeAlias
@@ -258,6 +259,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.ElaborationTypeDrops "Destruction of typed storage" MojoSpec.Check.ElaborationTypeDrops (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ElaborationTypeRead "Reference and value reads" MojoSpec.Check.ElaborationTypeRead (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElementRead "Reading an element of a list variable" MojoSpec.Check.ElementRead (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ElaborationTypeFields "Field reads after releases" MojoSpec.Check.ElaborationTypeFields (level := 1)}
 

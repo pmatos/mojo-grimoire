@@ -1,8 +1,8 @@
 import MojoGrimoire.Soundness.ScalarLocals
 
 /-!
-A print of checked scalar arguments either exhausts its budget or
-succeeds, in the order `printOrder` states: every argument is evaluated,
+A print of checked scalar arguments either stops early, for lack of
+fuel or stack or at an index out of bounds, or succeeds, in the order `printOrder` states: every argument is evaluated,
 from left to right, before any is read. A successful print keeps the
 local environment and overwrites the store for its variables: a call
 among its arguments may add cells and overwrite the scalars of variables
