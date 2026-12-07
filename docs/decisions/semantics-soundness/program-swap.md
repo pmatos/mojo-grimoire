@@ -1,6 +1,6 @@
 # Expressions under the elaborated program
 
-The induction for #38 compares the source check with the elaborated
+The induction planned for #38 compared the source check with the elaborated
 check under a single program. The expression checks read only the
 program's declarations: each function, struct and method, with its
 name, parameters and result. Elaboration keeps the declarations and
@@ -15,9 +15,9 @@ the expressions, source `e` against `elabExpr e`, and the hidden
 temporary bindings. The relation that leaves the hidden bindings out,
 and the exact positions where releases may appear, are in
 [hidden-cells.md](hidden-cells.md). The induction over operand forms
-that uses them remains in #38.
+that would use them is not proved: the human ruled on 2026-12-07 that the general case is tested, not proved (ADR-2026-12-07-0953).
 
-The induction that remains, over operand forms, proves acceptance, not
+The planned induction over operand forms proves acceptance, not
 the same error. On a program that the source rejects, the type tier of
 an elaborated body can fail with a different error class:
 

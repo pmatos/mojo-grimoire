@@ -13,4 +13,4 @@ lowered call succeeds and consumes its selected roots
 (`CallInput.accepted_call`, `CallInput.accepted_method`, #38).
 These results use the same declaration environment on both sides.
 They leave general subexpressions, operations through local aliases,
-in-place replacement, and bodies with branching and loops to #38.
+in-place replacement, and bodies with branching and loops unproved: the human ruled on 2026-12-07 that the general case is tested, not proved (ADR-2026-12-07-0953).
