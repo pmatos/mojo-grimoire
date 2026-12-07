@@ -124,8 +124,9 @@ a definition of the model among them that is neither pinned nor listed as
 `unpinned`. Generated declarations, instances and projections are left
 out. The `unpinned` list holds the executable definitions the statements
 quantify over, `checkProgram`, `checkElaborated`, `elaborateSource`,
-`elabProgram`, `runMain` and `run`: the conformance suite judges them,
-and pinning them would need the human's approval for every model fix.
+`elabProgram`, `elabStruct`, `runMain` and `run`: the conformance suite
+judges them, and pinning them would need the human's approval for every
+model fix.
 Adding a name to it is a statement change.
 
 A new headline result joins the manifest in the PR that proves it, with

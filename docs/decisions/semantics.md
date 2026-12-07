@@ -77,9 +77,13 @@ of `Int` and `Bool` functions (`soundScalarFunctions`, #32, #33):
   `Bool` passed to a `var` parameter is a copy, so the callee owns no
   cell of the caller.
 
-Structs, copies and moves (#34), destruction (#35), lists (#36) and
-references (#37) come next, and with #37 the fragment is the whole
-language ([scalar-functions.md](semantics-soundness/scalar-functions.md)).
+Since the first step of #34, such a program may also declare structs
+with no destructor, which elaboration leaves as they are and which no
+call in a function body reaches
+([structs.md](semantics-soundness/structs.md)). The rest of structs,
+copies and moves (#34), destruction (#35), lists (#36) and references
+(#37) come next, and with #37 the fragment is the whole language
+([scalar-functions.md](semantics-soundness/scalar-functions.md)).
 
 ## The static checker
 

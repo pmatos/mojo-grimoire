@@ -13,7 +13,8 @@ Tier: direction; area: lean-model
   its text.
 - It lists as `unpinned` the executable definitions that the statements
   quantify over, `checkProgram`, `checkElaborated`, `elaborateSource`,
-  `elabProgram`, `runMain` and `run`: the conformance suite judges them.
+  `elabProgram`, `elabStruct`, `runMain` and `run`: the conformance suite
+  judges them.
 - The `pinned-statements` hook judges a change by the base commit's copies
   of its scripts and manifest, and fails a change that allows more and
   changes any other file.

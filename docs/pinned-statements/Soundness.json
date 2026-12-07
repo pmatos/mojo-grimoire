@@ -8,8 +8,8 @@
     ],
     "MojoGrimoire.Soundness.ScalarFunctions": [
       {
-        "fingerprint": "11418687887729962524",
-        "source": "/-- A program with no structs whose functions are all scalar functions,\nunder any names and in any number. Acceptance requires one of them to be\n`main`, and a body may call any of them, itself included. -/\ndef ScalarFunctions (prog : Program) : Prop :=\n  prog.structs = [] ∧ ∀ fd ∈ prog.funs, scalarFun fd = true"
+        "fingerprint": "8192645818935577935",
+        "source": "/-- A program of scalar functions, under any names and in any number,\nbeside structs that declare no destructor and that elaboration leaves as\nthey are. Acceptance requires one of the functions to be `main`, and a body\nmay call any of them, itself included. No call in a function body runs\ncode of a struct (`blockFree`), so no struct value is ever made. -/\ndef ScalarFunctions (prog : Program) : Prop :=\n  (∀ sd ∈ prog.structs, declaresDestructor sd = false ∧ elabStruct prog sd = sd) ∧\n    ∀ fd ∈ prog.funs, scalarFun fd = true ∧ blockFree prog fd.body = true"
       }
     ],
     "MojoGrimoire.Soundness.ScalarMain": [
@@ -40,6 +40,18 @@
       {
         "fingerprint": "1148769893035271010",
         "source": "/-- The soundness obligation of the entire source language. -/\nabbrev SourceSoundness : Prop := SoundOnSource (fun _ => True)"
+      }
+    ],
+    "MojoGrimoire.Soundness.blockFree": [
+      {
+        "fingerprint": "17014252096218271327",
+        "source": "/-- Whether every call in the block `b` runs no code of a struct. -/\ndef blockFree (prog : Program) : List Stmt → Bool\n  | [] => true\n  | s :: rest => stmtFree prog s && blockFree prog rest"
+      }
+    ],
+    "MojoGrimoire.Soundness.callsFree": [
+      {
+        "fingerprint": "15776000360607052057",
+        "source": "/-- Whether every call that the scalar grammar admits in the expression\n`e`, among its operands and arguments, runs no code of a struct of the\nprogram (`structFree`). It says nothing of the forms outside that\ngrammar, such as a method call or a list, which hold `true`. -/\ndef callsFree (prog : Program) : Expr → Bool\n  | .call f args => structFree prog f && callsFreeArgs prog args\n  | .unary _ a => callsFree prog a\n  | .binary _ a b => callsFree prog a && callsFree prog b\n  | _ => true"
       }
     ],
     "MojoGrimoire.Soundness.run_of_accepted": [
@@ -106,6 +118,12 @@
       {
         "fingerprint": "4099740644",
         "source": "theorem MojoGrimoire.Soundness.soundScalarMain :\n  MojoGrimoire.Soundness.SoundOnSource MojoGrimoire.Soundness.ScalarMain"
+      }
+    ],
+    "MojoGrimoire.Soundness.structFree": [
+      {
+        "fingerprint": "1141698911753671752",
+        "source": "/-- Whether a call of `f` runs no code of a struct of the program: no\nstruct has the name `f`, and no struct has the name `S` when `f` is the\ncallee `S.m` of a method (`calleeMethod`). -/\ndef structFree (prog : Program) (f : Name) : Bool :=\n  (findStruct prog f).isNone && (calleeMethod f).all fun (s, _, _) => (findStruct prog s).isNone"
       }
     ]
   },

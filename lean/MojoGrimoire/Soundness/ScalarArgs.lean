@@ -108,19 +108,43 @@ theorem operandVar {env : Env} {x : Name} {b : Binding} (lookup : env.lookup x =
   | zero => exact ReadOnly.out _ _
   | succ n => exact ((readVariableRef lookup prog n m).bind (ReadOnly.pure (Operand.loc b.ref) m)).nested 1
 
-/-- With no structs, no operand is a subscript read late. -/
-theorem lateCall_nil {prog : Program} (noStructs : prog.structs = []) (a : Expr) :
-    Interp.lateCall prog a = none := by
-  unfold Interp.lateCall
-  split <;> simp [lateGetter_nil noStructs]
+/-- A call that runs no code of a struct is no subscript read late. -/
+theorem lateCall_free {prog : Program} {f : Name} (free : structFree prog f = true) (args : List Expr) :
+    Interp.lateCall prog (.call f args) = none := by
+  simp [Interp.lateCall, lateGetter_free free]
 
-/-- With no structs, no operand is a test that copies it into a `var self`. -/
-theorem copiedTest_nil {prog : Program} (noStructs : prog.structs = []) (e : Expr) :
-    copiedTest prog e = none := by
-  unfold copiedTest
-  cases boolTest e with
-  | none => rfl
-  | some p => simp [findStruct_nil noStructs]
+/-- A call that runs no code of a struct is no test that copies its operand
+into a `var self`. -/
+theorem copiedTest_free {prog : Program} {f : Name} (free : structFree prog f = true) (args : List Expr) :
+    copiedTest prog (.call f args) = none := by
+  unfold copiedTest boolTest
+  split
+  · rename_i g x heq
+    injection heq with hf
+    subst hf
+    split
+    · rename_i s h
+      simp [methodStruct_free free h]
+    · rfl
+  · rfl
+
+/-- No typed scalar operand is a subscript read late: its calls run no
+code of a struct. -/
+theorem lateCall_typed {prog : Program} {strict : Prop} {vars : List VarState} {a : Expr} {t : Ty}
+    (typed : ScalarTypedAs prog strict vars a t) : Interp.lateCall prog a = none := by
+  cases typed with
+  | call callee => exact lateCall_free callee.free _
+  | len free => exact lateCall_free free _
+  | _ => rfl
+
+/-- No typed scalar operand is a test that copies it into a `var self`:
+its calls run no code of a struct. -/
+theorem copiedTest_typed {prog : Program} {strict : Prop} {vars : List VarState} {e : Expr} {t : Ty}
+    (typed : ScalarTypedAs prog strict vars e t) : copiedTest prog e = none := by
+  cases typed with
+  | call callee => exact copiedTest_free callee.free _
+  | len free => exact copiedTest_free free _
+  | _ => rfl
 
 /-- The cell that the environment `env` binds to the name `x`. -/
 def cellOf (env : Env) (x : Name) : Nat := ((env.lookup x).map (·.ref.loc)).getD 0
@@ -173,7 +197,7 @@ it, gives an operand or a value of the parameter's type, or the cell of
 the variable passed `mut`, and overwrites only scalars in cells of the
 variables. -/
 theorem prepareArg_scalar {prog : Program} {vars : List VarState} {env : Env} {prm : Param} {a : Expr}
-    (noStructs : prog.structs = []) (param : scalarParam prm = true) (scalarA : scalarExpr a = true)
+    (param : scalarParam prm = true) (scalarA : scalarExpr a = true)
     (typed : ScalarTyped prog vars a prm.ty) (place : prm.conv = .mutable → ∃ x, a = .place (.var x))
     (runs : ScalarRuns prog vars env a prm.ty) (n : Nat) (m : Machine) (calls : SafeCalls prog n)
     (frame : ScalarFrame m.store vars env) :
@@ -199,7 +223,7 @@ theorem prepareArg_scalar {prog : Program} {vars : List VarState} {env : Env} {p
       exact run.operand.bind fun o s ⟨h, grown⟩ => Executes.pure ⟨h, grown, rfl⟩
     all_goals first
       | (simp [scalarExpr] at scalarA; done)
-      | (simp only [lateCall_nil noStructs]
+      | (simp only [lateCall_typed typed]
          refine viaResult.bind ?_
          rintro r s ⟨⟨v, rfl, hv⟩, grown⟩
          simp only [byValue, ite_true]
@@ -214,7 +238,7 @@ theorem prepareArg_scalar {prog : Program} {vars : List VarState} {env : Env} {p
       exact run.operand.bind fun o s ⟨h, grown⟩ => Executes.pure ⟨h, grown, rfl⟩
     all_goals first
       | (simp [scalarExpr] at scalarA; done)
-      | (simp only [lateCall_nil noStructs, Option.isSome_none, Bool.false_eq_true, ite_false]
+      | (simp only [lateCall_typed typed, Option.isSome_none, Bool.false_eq_true, ite_false]
          cases n with
          | zero => exact Executes.bind (Executes.out m (fun _ _ => False)) fun _ _ h => h.elim
          | succ k =>
@@ -282,8 +306,7 @@ parameters, without reading them, gives for each parameter an argument
 of it, after the ones evaluated before, passes by reference the cells of
 the variables passed `mut`, in order, and overwrites only scalars in
 cells of the variables. -/
-theorem evalArgs_scalar {prog : Program} {vars : List VarState} {env : Env}
-    (noStructs : prog.structs = []) :
+theorem evalArgs_scalar {prog : Program} {vars : List VarState} {env : Env} :
     ∀ (params : List Param) (args : List Expr) (acc : List Pending) (fuel : Nat) (m : Machine),
       (∀ prm ∈ params, scalarParam prm = true) → args.length = params.length →
       (∀ a ∈ args, scalarExpr a = true) →
@@ -303,11 +326,11 @@ theorem evalArgs_scalar {prog : Program} {vars : List VarState} {env : Env}
     simp at length
   | prm :: tail, a :: rest, acc, n + 1, m, scalar, length, scalarArgs, typed, places, runs, calls,
       frame => by
-    have here := prepareArg_scalar noStructs (scalar prm (.head _)) (scalarArgs a (.head _))
+    have here := prepareArg_scalar (scalar prm (.head _)) (scalarArgs a (.head _))
       (typed a prm (by simp)) (places a prm (by simp)) (runs a prm (by simp)) n m
       (calls.mono (Nat.le_succ n)) frame
     refine RunsAs.executes (argsOrder here.runs fun p s ⟨pending, grown, locs⟩ => ?_)
-    refine (evalArgs_scalar noStructs tail rest (p :: acc) n s (fun q mem => scalar q (.tail _ mem))
+    refine (evalArgs_scalar tail rest (p :: acc) n s (fun q mem => scalar q (.tail _ mem))
       (by simpa using length) (fun b mem => scalarArgs b (.tail _ mem))
       (fun b q mem => typed b q (by simp [mem])) (fun b q mem => places b q (by simp [mem]))
       (fun b q mem => runs b q (by simp [mem])) (calls.mono (Nat.le_succ n))

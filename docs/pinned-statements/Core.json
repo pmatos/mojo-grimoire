@@ -96,6 +96,12 @@
         "source": "/-- A type in source cannot name an elaboration temporary. Desugared type\nnames, including names marked hidden by the parser, remain available. -/\ndef Ty.sourceNames : Ty → Bool\n  | .struct n => !isTempName n\n  | .list t | .array t _ => t.sourceNames\n  | .int | .bool | .str | .noneType | .unknown => true"
       }
     ],
+    "MojoGrimoire.Core.calleeMethod": [
+      {
+        "fingerprint": "12987715750848331116",
+        "source": "/-- The struct and the method that the callee `f` names, and whether it is\nreflected, when it is a `methodCallee`. -/\ndef calleeMethod (f : Name) : Option (Name × Name × Bool) :=\n  let (reflected, g) := if f.startsWith \"~\" then (true, (f.drop 1).toString) else (false, f)\n  match g.splitOn \".\" with\n  | [s, m] => some (s, m, reflected)\n  | _ => none"
+      }
+    ],
     "MojoGrimoire.Core.isTempName": [
       {
         "fingerprint": "5988310365126100974",

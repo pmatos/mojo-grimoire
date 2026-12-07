@@ -51,6 +51,7 @@
   },
   "unpinned": [
     "MojoGrimoire.Elab.elabProgram",
+    "MojoGrimoire.Elab.elabStruct",
     "MojoGrimoire.Elab.elaborateSource"
   ]
 }
