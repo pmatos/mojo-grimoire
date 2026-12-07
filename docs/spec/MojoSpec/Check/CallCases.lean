@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "What validation does with a call and an expression, case by case" =>
 
-:::moduleDocs (fingerprint := "10901916574068989170")
+:::moduleDocs (fingerprint := "15347563786454831665")
 :::
 
 Validation checks a call in an order: the types of its arguments, its arity and the exclusivity of the locations it passes, then, once its arguments are checked, what it reads again, the getters it loads, the places it changes, and its result. It checks each form of expression by its own rule. Each fact below states one case.
@@ -42,4 +42,8 @@ A value that no call or method builds in place, and a call whose result is passe
 
 :::readable MojoGrimoire.Check.placeDrops_var MojoGrimoire.Check.placeDrops_field MojoGrimoire.Check.exprDrops_int MojoGrimoire.Check.exprDrops_bool MojoGrimoire.Check.exprDrops_place MojoGrimoire.Check.exprDrops_call MojoGrimoire.Check.exprDrops_unary MojoGrimoire.Check.exprDrops_binary MojoGrimoire.Check.exprsDrops_nil MojoGrimoire.Check.exprsDrops_cons MojoGrimoire.Check.getterHasCleanup_call MojoGrimoire.Check.getterHasCleanup_int MojoGrimoire.Check.getterHasCleanup_bool MojoGrimoire.Check.getterHasCleanup_place MojoGrimoire.Check.getterHasCleanup_unary MojoGrimoire.Check.getterHasCleanup_binary MojoGrimoire.Check.gettersHaveCleanup_nil MojoGrimoire.Check.gettersHaveCleanup_cons (fingerprint := "15726602016506498446")
 A variable, a field of a place, a literal and the forms built from them hold the destructions of their parts. A call has cleanup until its getter is called only when it reads a getter late, and a literal, a place and an operator have none.
+:::
+
+:::readable MojoGrimoire.Check.lackingTy_candidate_binary MojoGrimoire.Check.lackingTy_candidate_other (fingerprint := "3807651659291083864")
+An `and` or an `or` may give a type that lacks `__bool__` only when both of its operands may, the one that is no nested test asked first. Any other binary operation, and any other expression but one with destructions, may when its form gives such a type.
 :::

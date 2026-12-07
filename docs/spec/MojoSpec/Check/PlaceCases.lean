@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "What validation does with a place, case by case" =>
 
-:::moduleDocs (fingerprint := "2608462965344837104")
+:::moduleDocs (fingerprint := "5027942917504098009")
 :::
 
 Validation finds the variable of a place, types and shapes the place by its form, reads or copies it, requires it initialized, unchanged since a point or mutable, and locates it as an argument. Each fact below states one case.
@@ -33,7 +33,7 @@ Reading a place types it, then requires it initialized, or, through a reference,
 :::
 
 :::readable MojoGrimoire.Check.intIndexed_of_shape MojoGrimoire.Check.rejectIntElem_of_not (fingerprint := "13103111101315842644")
-A place whose shape has no element of an `Int` is not read through one, and passing it rejects nothing on that count.
+A place whose shape is the same in every state, as that of a variable and its fields is, and has no element of an `Int`, is not read through one, and passing it rejects nothing on that count.
 :::
 
 :::readable MojoGrimoire.Check.requireMutable_eq MojoGrimoire.Check.canChange_readOnly (fingerprint := "6899573824946526847")
@@ -42,4 +42,8 @@ Requiring a place mutable rejects unless its variable's access may change and th
 
 :::readable MojoGrimoire.Check.requireUnchanged_eq MojoGrimoire.Check.passedPlace_eq MojoGrimoire.Check.placeShape_eq (fingerprint := "16589507193879526829")
 Requiring a place unchanged looks, if anything changed since, at the shape of each place it may be. A place passed to a call is passed as the places it may be, with their shapes, which are those found where a shape is found.
+:::
+
+:::readable MojoGrimoire.Check.subscriptsMutable_eq MojoGrimoire.Check.mayChange_eq (fingerprint := "14468380941510937082")
+A place reached through a transfer is not passed on mutably; any other is when its variable is found and its access lets a subscript change it.
 :::

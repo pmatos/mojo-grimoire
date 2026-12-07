@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Validating an argument by its form" =>
 
-:::moduleDocs (fingerprint := "9419382089405656429")
+:::moduleDocs (fingerprint := "9971921200720157310")
 :::
 
 An argument of the fragment is validated by its form. A variable is passed by value to a `read` or `var` scalar parameter, and as itself to a `mut` one. A field read of a struct parameter is typed by the struct declarations, and rejected when passed `mut`. Any other argument, a literal, a call, a construction or an operator, is passed by value, or located nowhere when its parameter takes it by reference; passed `mut`, it is rejected. Each argument is typed at its parameter's type, and gives the place it is read from, if it is one.
@@ -16,7 +16,7 @@ An argument of the fragment is validated by its form. A variable is passed by va
 An argument that is neither a place nor a literal list is validated as an operand passed to its parameter, as any expression is.
 :::
 
-:::readable MojoGrimoire.Soundness.ScalarCheck.notPlaceMut (fingerprint := "13574943278118267824")
+:::readable MojoGrimoire.Soundness.ScalarCheck.notPlaceMut (fingerprint := "10985874135313110443")
 An argument that is no place cannot be passed to a `mut` parameter: validation rejects it.
 :::
 

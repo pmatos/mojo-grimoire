@@ -212,7 +212,7 @@ theorem candidateReads {prog : Program} {P : List (Name × Ty)} (s : Check.State
   | .binary op a b, h => by
     have h' := h
     simp only [opArg, opExpr, Bool.and_eq_true] at h'
-    rw [lackingTy.candidate]
+    rw [Check.lackingTy_candidate_binary]
     split
     · split
       · apply CheckReads.bind (candidateReads s (opArg_of_expr h'.1))
@@ -225,7 +225,7 @@ theorem candidateReads {prog : Program} {P : List (Name × Ty)} (s : Check.State
         · exact candidateReads s (opArg_of_expr h'.1)
     · exact CheckReads.bind (operandTyReads h) (fun _ _ => CheckReads.pure _ trivial)
   | .int _, h | .bool _, h | .place _, h | .call .., h | .unary .., h => by
-    rw [lackingTy.candidate] <;> try (solve | simp)
+    rw [Check.lackingTy_candidate_other _ _ _ (fun _ _ _ e => by cases e) (fun _ _ _ _ e => by cases e)]
     exact CheckReads.bind (operandTyReads h) (fun _ _ => CheckReads.pure _ trivial)
   | .str _, h | .transfer _, h | .copy _, h | .method .., h | .list .., h | .listInit .., h
   | .withDrops .., h | .temp .., h => by simp [opArg, opExpr] at h

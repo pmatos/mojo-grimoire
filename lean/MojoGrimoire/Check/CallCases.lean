@@ -263,4 +263,28 @@ theorem gettersHaveCleanup_cons (prog : Program) (e : Expr) (es : List Expr) :
     gettersHaveCleanup prog (e :: es) = (getterHasCleanup prog e || gettersHaveCleanup prog es) := by
   first | (rw [gettersHaveCleanup]; done) | (rw [gettersHaveCleanup]; rfl) | (unfold gettersHaveCleanup; rfl) | (rw [gettersHaveCleanup] <;> (intros; contradiction))
 
+/-- Whether an `and` or an `or` may give a type that lacks `__bool__`:
+both operands may, the one that is no nested test asked first. Any other
+binary operation, or any other expression but one with drops, may when
+its form gives such a type. -/
+theorem lackingTy_candidate_binary (prog : Program) (formTy : Expr → CheckM (Option Ty)) (op : BinOp)
+    (a b : Expr) :
+    lackingTy.candidate prog formTy (.binary op a b) = (do
+      unless op == .and || op == .or do
+        return (lackingTy.lacking prog (← formTy (.binary op a b))).isSome
+      if nestedTest b then
+        unless ← lackingTy.candidate prog formTy a do return false
+        lackingTy.candidate prog formTy b
+      else
+        unless ← lackingTy.candidate prog formTy b do return false
+        lackingTy.candidate prog formTy a) := by
+  rw [lackingTy.candidate]
+
+theorem lackingTy_candidate_other (prog : Program) (formTy : Expr → CheckM (Option Ty)) (e : Expr)
+    (notBinary : ∀ op a b, e ≠ .binary op a b) (notDrops : ∀ x pre early post, e ≠ .withDrops x pre early post) :
+    lackingTy.candidate prog formTy e = (do pure (lackingTy.lacking prog (← formTy e)).isSome) := by
+  cases e <;> first
+    | exact absurd rfl (notBinary _ _ _) | exact absurd rfl (notDrops _ _ _ _)
+    | (rw [lackingTy.candidate.eq_def]; done) | (rw [lackingTy.candidate.eq_def]; rfl)
+
 end MojoGrimoire.Check

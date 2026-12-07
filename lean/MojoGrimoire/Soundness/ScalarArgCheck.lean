@@ -48,39 +48,24 @@ theorem scalarCheckVariableCopy (prog : Program) (x : Name) :
   rw [checkExprAs, indicesOf_var, pure_bind]
   rfl
 
-/-- In a program of the fragment, a call has no location of its own:
-it reads no getter late and returns no reference. -/
-theorem locOfAs_call {prog : Program} (fragment : OpFunctions prog) {f : Name}
-    (callee : structFree prog f = true ∨ constructs prog f = true) (args : List Expr) (st : Bool)
-    (mutableOf : Place → CheckM Bool) :
-    (do pure (((← locOfAs prog st (.call f args) mutableOf).map (·.1)).getD []) :
-      CheckM (List Place)) = pure [] := by
-  simp only [locOfAs]
-  cases h : callSig prog f with
-  | error =>
-    funext s
-    simp only [findVar, bind, StateT.bind, get, getThe, MonadStateOf.get, StateT.get, pure,
-      StateT.pure, Except.pure, Except.bind]
-    cases (List.find? (fun x => x.name == f) s.vars).isSome <;> rfl
-  | ok sig =>
-    have none := fragment.noOrigins f sig callee h
-    cases sig
-    dsimp only at none
-    subst none
-    funext s
-    simp only [findVar, bind, StateT.bind, get, getThe, MonadStateOf.get, StateT.get, pure,
-      StateT.pure, Except.pure, Except.bind]
-    cases (List.find? (fun x => x.name == f) s.vars).isSome <;> rfl
-
 /-- In a program of the fragment, a call has no place for a later
 operand to change before it is read. -/
 theorem lateLocs_call {prog : Program} (fragment : OpFunctions prog) {f : Name}
     (callee : structFree prog f = true ∨ constructs prog f = true) (args : List Expr) :
     lateLocs prog (.call f args) = pure [] := by
-  simp only [lateLocs, lateGetter_field callee, Bool.false_eq_true, ite_false, locsOf, locOf]
+  have key : ∀ st, locOfAs prog st (.call f args) passedMutable =
+      (do pure (if (← findVar f).isSome then some (([] : List Place), false) else none)) :=
+    fun st => Check.locOfAs_call prog st f args passedMutable fun sig ok => fragment.noOrigins f sig callee ok
+  have found : findVar f = (do pure ((← get).vars.find? (·.name == f))) := by
+    funext s
+    exact Check.findVar_run f s
+  have none : ∀ v : Option VarState,
+      ((if v.isSome then some (([] : List Place), false) else none).map (·.1)).getD [] = [] := by
+    intro v; cases v <;> rfl
+  rw [Check.lateLocs_call _ _ (lateGetter_field callee), Check.locsOf_eq, Check.locOf_eq]
+  simp only [key, found, bind_assoc, pure_bind, none]
   funext s
-  simp only [bind, StateT.bind, get, getThe, MonadStateOf.get, StateT.get]
-  exact congrFun (locOfAs_call fragment callee args s.strictOrigins passedMutable) s
+  rfl
 
 /-- The only late location of an argument is the place it is. -/
 def scalarPlaces : Expr → List Place

@@ -143,7 +143,8 @@ theorem usePlace_true (prog : Program) (p : Place) : usePlace prog true p = read
 theorem usePlace_false (prog : Program) (p : Place) : usePlace prog false p = copyPlace prog p := by
   rw [usePlace]; rfl
 
-/-- A place whose shape has no element of an `Int` is not read through
+/-- A place whose shape is the same in every state, as that of a variable
+and its fields is, and has no element of an `Int`, is not read through
 one. -/
 theorem intIndexed_of_shape (prog : Program) {p : Place} {x : Name} {fs : List ShapeStep}
     (shape : shapeOf prog p = pure (x, fs)) (none : fs.contains .intElem = false) :
@@ -198,5 +199,17 @@ theorem passedPlace_eq (prog : Program) (c : Conv) (p : Place) :
 theorem placeShape_eq (prog : Program) (p : Place) :
     placeShape prog p = tryCatch (do pure (some (← shapeOf prog p))) fun _ => pure none := by
   first | (rw [placeShape]; done) | (rw [placeShape]; rfl) | (unfold placeShape; rfl) | (rw [placeShape] <;> (intros; contradiction))
+
+/-- A place reached through `q^` is not passed on mutably; any other is
+when its variable may change. -/
+theorem subscriptsMutable_eq (p : Place) :
+    subscriptsMutable p = (if throughTransfer p then pure false else mayChange p) := by
+  unfold subscriptsMutable; split <;> simp [*]
+
+/-- A place may change when its variable is found and its access lets a
+subscript change it. -/
+theorem mayChange_eq (p : Place) :
+    mayChange p = (do pure ((← findVar (splitPlace p).1).any (·.access.subscriptsMutable))) := by
+  rw [mayChange]
 
 end MojoGrimoire.Check

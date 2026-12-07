@@ -27,7 +27,8 @@ namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
 /-- An operand that a read gives, with no change, as `operandValue`
-says: a scalar value, or the root of a cell that holds a scalar. -/
+says: a scalar value, or a part of a cell, at a path of fields, that
+holds a scalar. -/
 def Loads (store : Array Value) (o : Operand) : Prop :=
   ∃ t, OperandAt store t o ∧ (t = .int ∨ t = .bool)
 

@@ -78,10 +78,10 @@ theorem scalarRecheckLiterals {P : List (Name × Ty)} (prog : Program) (s : Chec
     ∀ (args : List Expr) (ks : List Nat), (∀ a ∈ args, opArg prog P a = true) →
       CheckReads (recheckLiterals prog args ks) s (fun _ => True)
   | a :: rest, k :: ks, fields => by
-    rw [recheckLiterals]
-    rw [ScalarCheck.scalarLiteralLocs (fields a (.head _)), pure_bind, List.forIn_nil, pure_bind]
+    rw [Check.recheckLiterals_cons prog a rest k ks (ScalarCheck.scalarLiteralLocs (fields a (.head _)))]
     exact scalarRecheckLiterals prog s rest ks fun b mem => fields b (.tail _ mem)
-  | [], _, _ | _ :: _, [], _ => by rw [recheckLiterals.eq_def]; exact CheckReads.pure _ trivial
+  | [], _, _ => by rw [Check.recheckLiterals_nil]; exact CheckReads.pure _ trivial
+  | _ :: _, [], _ => by rw [Check.recheckLiterals_cons_nil]; exact CheckReads.pure _ trivial
 
 /-- The signature a construction of the fragment calls: the fieldwise
 initializer of its struct, which takes each field `var`. -/

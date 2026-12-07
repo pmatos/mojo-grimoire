@@ -183,7 +183,7 @@ theorem scalarLocationArgs {prog : Program} {P : List (Name × Ty)} {s : Check.S
       simp [mutNames, h]
     by_cases byValue : passedByValue prog prm = true
     · simp only [byValue, ite_true]
-      have conv : prm.conv ≠ .mutable := fun isMut => by simp [passedByValue_mut isMut] at byValue
+      have conv : prm.conv ≠ .mutable := fun isMut => by simp [Check.passedByValue_mutable prog isMut] at byValue
       exact CheckReads.pure _ fun h => by rw [hlocs h.tail, notMut conv]
     · simp only [byValue, Bool.false_eq_true, ite_false]
       cases a with

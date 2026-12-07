@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs (fingerprint := "6661941842475479722")
 :::
 
-A call binds each parameter of a function whose parameters are `Int` or `Bool` values to its argument. A `read` or a `var` parameter gets a new cell of its own that holds the value passed; a `mut` parameter gets the caller's own cell of the variable passed to it. A struct parameter gets the cell of the temporary passed to it. The cells of the parameters are apart when the call passes distinct variables to its `mut` parameters.
+A call binds each parameter of a function whose parameters are `Int` or `Bool` values, or `read` structs, to its argument. A `read` or a `var` parameter gets a new cell of its own that holds the value passed; a `mut` parameter gets the caller's own cell of the variable passed to it. A struct parameter gets the cell of the temporary passed to it. The cells of the parameters are apart when the call passes distinct variables to its `mut` parameters.
 
 :::readable MojoGrimoire.Soundness.argLocs MojoGrimoire.Soundness.argLocs_map (fingerprint := "6043061656921328841")
 The cells that a list of arguments passes by reference are those of its places, in order. Reading evaluated arguments passes by reference the cells that they did.

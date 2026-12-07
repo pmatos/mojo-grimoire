@@ -245,13 +245,11 @@ theorem CheckReads.mapM {α β : Type} {s : Check.State} (f : α → CheckM β)
 /-- Whether a place may be changed through only reads the frame. -/
 theorem subscriptsReads (p : Place) (s : Check.State) :
     CheckReads (subscriptsMutable p) s (fun _ => True) := by
-  unfold subscriptsMutable mayChange findVar
+  rw [Check.subscriptsMutable_eq]
   split
   · exact CheckReads.pure _ trivial
-  · apply CheckReads.bind (P := fun _ => True)
-    · exact CheckReads.bind (CheckReads.get s) fun _ _ => CheckReads.pure _ trivial
-    · intro _ _
-      exact CheckReads.pure _ trivial
+  · rw [Check.mayChange_eq]
+    exact CheckReads.bind (findVarReads _ s) fun _ _ => CheckReads.pure _ trivial
 
 /-- Finding where a place passed to a call is only reads the state. -/
 theorem passedPlaceReads (prog : Program) (s : Check.State) (c : Conv) (p : Place) :

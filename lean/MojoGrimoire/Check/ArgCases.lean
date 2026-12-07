@@ -35,9 +35,11 @@ theorem checkArg_operand (prog : Program) (fit : Fit) (callee : Name) (prm : Par
     | exact absurd rfl (notPlace _) | exact absurd rfl (notList _ _) | exact absurd rfl (notTransfer _)
     | (rw [checkArg.eq_def]; rfl)
 
-/-- An operand passed to a parameter is passed by value, and checked as a
-value, unless its parameter takes it by reference, where it is located:
-passed `mut`, it must be a place that may change. -/
+/-- An operand passed to a parameter is checked as a value, with its late
+places, when its parameter takes it by value or it is located nowhere,
+and passed `mut` it is then rejected. An operand located somewhere and
+passed by reference is checked where it is located, and passed `mut` it
+must be a place that may change. -/
 theorem passExprArg_eq (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (e : Expr)
     (check : Bool → CheckM Ty) (mutableTransfer : CheckM Unit) :
     passExprArg prog fit callee prm e check mutableTransfer = (do
@@ -201,6 +203,10 @@ theorem recheckPlaces_eq (prog : Program) (es : List Expr) (ks : List Nat) :
 theorem recheckLiterals_cons (prog : Program) (e : Expr) (es : List Expr) (k : Nat) (ks : List Nat)
     (none : literalLocs prog e = pure []) : recheckLiterals prog (e :: es) (k :: ks) = recheckLiterals prog es ks := by
   rw [recheckLiterals, none, pure_bind, List.forIn_nil, pure_bind]
+
+theorem recheckLiterals_cons_nil (prog : Program) (e : Expr) (es : List Expr) :
+    recheckLiterals prog (e :: es) [] = pure () := by
+  rw [recheckLiterals.eq_def]
 
 theorem recheckLiterals_nil (prog : Program) (ks : List Nat) : recheckLiterals prog [] ks = pure () := by
   first | (rw [recheckLiterals.eq_def]; done) | (rw [recheckLiterals.eq_def]; rfl) | (unfold recheckLiterals; rfl) | (rw [recheckLiterals.eq_def] <;> (intros; contradiction))

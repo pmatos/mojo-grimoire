@@ -33,10 +33,10 @@ theorem checkArg_expr {prog : Program} {P : List (Name × Ty)} {b : Expr} (h : o
 /-- An argument of the fragment that is no place cannot be passed to a
 `mut` parameter: the check rejects it. -/
 theorem notPlaceMut {prog : Program} {P : List (Name × Ty)} {s : Check.State} {b : Expr} {prm : Param}
-    (fragment : OpFunctions prog) (h : opArg prog P b = true) (byRef : passedByValue prog prm = false)
-    (isMut : prm.conv = .mutable) (notPlace : ∀ p, b ≠ .place p) (fit : Fit) (callee : Name)
+    (fragment : OpFunctions prog) (h : opArg prog P b = true) (isMut : prm.conv = .mutable) (notPlace : ∀ p, b ≠ .place p) (fit : Fit) (callee : Name)
     (load : ArgLoad) :
     CheckReads (checkArg prog fit callee prm load b) s (fun _ => False) := by
+  have byRef : passedByValue prog prm = false := Check.passedByValue_mutable prog isMut
   have located : CheckReads (locOf prog b) s (fun r => r = none ∨ r = some ([], false)) := by
     rw [Check.locOf_eq]
     exact ScalarCheck.scalarLocOfGet fragment h notPlace _
@@ -217,7 +217,7 @@ theorem scalarArgument {prog : Program} {L : List Name} {P : List (Name × Ty)} 
     | transferred q => simp [opArg, opExpr, fieldRead] at h
   · have notPlace : ∀ p, b ≠ .place p := fun p e => isPlace ⟨p, e⟩
     by_cases isMut : prm.conv = .mutable
-    · exact (notPlaceMut fragment h (passedByValue_mut isMut) isMut notPlace fit callee load).weaken
+    · exact (notPlaceMut fragment h isMut notPlace fit callee load).weaken
         fun _ f => f.elim
     · have conv' : prm.conv = .read ∨ prm.conv = .owned := by
         rcases conv with c | c | c

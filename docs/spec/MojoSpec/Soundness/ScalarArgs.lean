@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs (fingerprint := "15861251177395178193")
 :::
 
-A call to a function whose parameters are `Int` or `Bool` values, passed `read`, `var` or `mut`, evaluates its arguments, left to right, and then reads each of them into a value, or, for a `mut` parameter, passes the cell of the variable passed. A variable passed by value is located when it is evaluated and read only once every argument is evaluated. A later argument may call a function that overwrites the cell of a variable located before it, with a scalar of the same type. A construction passed to a `read` struct parameter is passed as a temporary, whose cell no later argument overwrites.
+A call to a function whose parameters are `Int` or `Bool` values, passed `read`, `var` or `mut`, or `read` structs, evaluates its arguments, left to right, and then reads each of them into a value, or, for a `mut` parameter, passes the cell of the variable passed. A variable passed by value is located when it is evaluated and read only once every argument is evaluated. A later argument may call a function that overwrites the cell of a variable located before it, with a scalar of the same type. A construction passed to a `read` struct parameter is passed as a temporary, whose cell no later argument overwrites.
 
 :::readable MojoGrimoire.Soundness.ArgAt MojoGrimoire.Soundness.Overwrites.struct MojoGrimoire.Soundness.ArgAt.overwrite MojoGrimoire.Soundness.PendingAt MojoGrimoire.Soundness.PendingAt.overwrite (fingerprint := "10481511388677350942")
 An argument for a parameter as a call receives it is a value of the parameter's scalar type, or, for a `mut` parameter, the root of the cell of a variable that holds a scalar of the type, or, for a `read` parameter of a struct type, the root of the cell of a temporary that holds a whole value of the type. Evaluated but not yet read, it is the copy of an operand of the parameter's type, the load of such an operand, or such an argument. An overwrite of a store changes only scalars, so a cell that holds a whole struct keeps it, and an argument, evaluated or received, keeps its type in every store that overwrites its own.
@@ -21,7 +21,7 @@ An operand reads as the value it is, or as the part of its cell at its path; an 
 :::
 
 :::readable MojoGrimoire.Soundness.lateCall_free MojoGrimoire.Soundness.copiedTest_free MojoGrimoire.Soundness.lateCall_typed MojoGrimoire.Soundness.copiedTest_typed (fingerprint := "12603371188524800479")
-A call that runs no code of a struct is no subscript read late, and no truth test that copies its operand into a `var self`. The typing of a scalar expression records that each of its calls runs no code of a struct, so no typed scalar operand is either.
+A call that runs no code of a struct is no subscript read late, and no truth test that copies its operand into a `var self`. The typing of a scalar expression records that each of its calls runs no code of a struct or constructs one, so no typed scalar operand is either.
 :::
 
 :::readable MojoGrimoire.Soundness.prepareVar (fingerprint := "1398184797492807432")

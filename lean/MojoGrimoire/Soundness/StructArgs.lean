@@ -69,11 +69,6 @@ theorem ArgParam.struct {prog : Program} {prm : Param} (h : structParam prog prm
 theorem ArgParam.owned {prog : Program} {prm : Param} (h : prm.conv = .owned) : ArgParam prog prm :=
   ⟨.inr (.inl h), fun byRef => by simp [Check.passedByValue_owned prog h] at byRef⟩
 
-/-- A parameter taken `mut` is passed by reference. -/
-theorem passedByValue_mut {prog : Program} {prm : Param} (h : prm.conv = .mutable) :
-    passedByValue prog prm = false :=
-  Check.passedByValue_mutable prog h
-
 /-- An argument of a struct parameter, a construction of a whole value of
 its type, is evaluated into a temporary at the end of the store it leaves. -/
 theorem prepareArg_struct {prog : Program} {vars : List VarState} {env : Env} {prm : Param} {a : Expr}

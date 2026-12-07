@@ -27,7 +27,7 @@ theorem tempExpr_listLiteral (prog : Program) (fragment : OpFunctions prog) (env
     tempExpr prog env acc (.list t es) = (.list t es, acc) := by
   have ha : scalarArgs es = true := (scalarArgs_eq_all es).trans (List.all_eq_true.mpr h)
   have hf : callsFreeArgs prog es = true := (callsFreeArgs_eq_all prog es).trans (List.all_eq_true.mpr free)
-  simp [tempExpr, tempArgs_scalar prog fragment env acc es hf ha]
+  simp [tempExpr, tempArgs_field fragment.noOrigins env acc es (opArgs_of_scalar es ha hf)]
 
 /-- With no owned slots to destroy, elaborating a literal of a list type,
 of scalar elements whose calls run no code of a struct, keeps its
@@ -40,7 +40,7 @@ theorem elabExpr_listLiteral (ctx : Ctx) (owned : ctx.owned = [])
   have hf : callsFreeArgs ctx.prog es = true :=
     (callsFreeArgs_eq_all ctx.prog es).trans (List.all_eq_true.mpr free)
   simp only [elabExpr, owned, (opDrops_no_owned ..).1, (opDrops_no_owned ..).2, out_no_drops,
-    elabOps_scalar ctx owned es _ [] hf ha, reduceCtorEq, beq_iff_eq, ite_false]
+    elabOps_field ctx owned es _ [] (opArgs_of_scalar es ha hf), reduceCtorEq, beq_iff_eq, ite_false]
 
 mutual
 /-- The temporary pass preserves a statement of the fragment and

@@ -3,7 +3,7 @@ import MojoGrimoire.Soundness.ScalarLocals
 /-!
 Returning from a scalar function destroys its owned locals and `var`
 parameters, including conditionally initialized ones, skips its `read`
-and `mut` parameters, whose cells keep their scalars, and changes no
+and `mut` parameters, whose cells keep whole values of their types, and changes no
 other cell. Clearing a visited cell preserves the
 fact that each remaining location contains a blank or a complete value
 of a local, a scalar or a list of scalars.
@@ -126,8 +126,8 @@ theorem cleanupEach (prog : Program) (fuel : Nat) (env : Env) (entries : Env)
 
 /-- The actual function-exit cleanup of locals that each hold a blank or a
 complete scalar is safe at every fuel and stack depth, changes only the
-cells of those locals, and leaves a scalar of its type in the cell of
-each parameter the function does not own. -/
+cells of those locals, and leaves a whole value of its type in the cell
+of each parameter the function does not own. -/
 theorem destroyOwnedBindings {prog : Program} {env m} (bindings : CleanupBindings prog m.store env) (owners : Owners env)
     (fuel : Nat) :
     Executes (destroyOwned prog fuel env) m
@@ -140,8 +140,8 @@ theorem destroyOwnedBindings {prog : Program} {env m} (bindings : CleanupBinding
 
 /-- The actual function-exit cleanup of an arbitrary scalar frame is safe
 at every fuel and stack depth, changes only the cells of its locals, and
-leaves a scalar of its type in the cell of each parameter the function
-does not own. -/
+leaves a whole value of its type in the cell of each parameter the
+function does not own. -/
 theorem destroyOwnedScalar {prog vars env m} (frame : ScalarFrame prog m.store vars env)
     (fuel : Nat) :
     Executes (destroyOwned prog fuel env) m

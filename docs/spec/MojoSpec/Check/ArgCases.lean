@@ -7,13 +7,13 @@ open MojoSpecSite
 
 #doc (Manual) "What validation does with an argument, case by case" =>
 
-:::moduleDocs (fingerprint := "953202986604735879")
+:::moduleDocs (fingerprint := "6154165496291055748")
 :::
 
 Validation checks the arguments of a call against its parameters: by their form, at the parameter's convention, located where they are passed by reference, read again once every argument is evaluated, and recorded as changed when passed `mut`. Each fact below states one case.
 
 :::readable MojoGrimoire.Check.checkArg_place MojoGrimoire.Check.checkArg_operand MojoGrimoire.Check.passExprArg_eq MojoGrimoire.Check.passPlace_read MojoGrimoire.Check.passPlace_owned MojoGrimoire.Check.passPlace_mutable MojoGrimoire.Check.rejectIntElemArg_eq (fingerprint := "8902155623564119402")
-A place passed to a parameter has its indices checked and is passed at the parameter's convention: read for `read`, copied for `var`, read and required mutable for `mut`. Any other operand but a literal list and a transfer is passed by value and checked as a value, or located when its parameter takes it by reference, and passed `mut` it must be a place that may change. Only a place passed `mut` or `ref` is checked for the element of an `Int`.
+A place passed to a parameter has its indices checked and is passed at the parameter's convention: read for `read`, copied for `var`, read and required mutable for `mut`. Any other operand but a literal list and a transfer is checked as a value when its parameter takes it by value or it is located nowhere, as a construction is; passed `mut`, such an operand is rejected. An operand located somewhere and taken by reference is checked where it is located, and passed `mut` it must be a place that may change. Only a place passed `mut` or `ref` is checked for the element of an `Int`.
 :::
 
 :::readable MojoGrimoire.Check.locOf_eq MojoGrimoire.Check.possibleLocation_eq MojoGrimoire.Check.locOfAs_int MojoGrimoire.Check.locOfAs_bool MojoGrimoire.Check.locOfAs_unary MojoGrimoire.Check.locOfAs_binary MojoGrimoire.Check.locOfAs_call (fingerprint := "8142732107191556810")
@@ -28,8 +28,8 @@ The arguments passed as locations are those not passed by value: a place as the 
 A place is read late as itself; a literal, an operator and a call that reads no getter late are read late from where they are located.
 :::
 
-:::readable MojoGrimoire.Check.recheckLocs_nil MojoGrimoire.Check.recheckLocs_cons MojoGrimoire.Check.recheckPlaces_eq MojoGrimoire.Check.recheckLiterals_cons MojoGrimoire.Check.recheckLiterals_nil (fingerprint := "6085035022612160017")
-Reading places again reads each place of each argument and requires it unchanged since that argument was checked. An argument with no literal reads no literal again.
+:::readable MojoGrimoire.Check.recheckLocs_nil MojoGrimoire.Check.recheckLocs_cons MojoGrimoire.Check.recheckPlaces_eq MojoGrimoire.Check.recheckLiterals_cons MojoGrimoire.Check.recheckLiterals_cons_nil MojoGrimoire.Check.recheckLiterals_nil (fingerprint := "18053963956384792338")
+Reading places again reads each place of each argument and requires it unchanged since that argument was checked. An argument with no literal reads no literal again, and arguments with no positions left read none.
 :::
 
 :::readable MojoGrimoire.Check.returnsRef_call MojoGrimoire.Check.returnsRef_int MojoGrimoire.Check.returnsRef_bool MojoGrimoire.Check.returnsRef_place MojoGrimoire.Check.returnsRef_unary MojoGrimoire.Check.returnsRef_binary MojoGrimoire.Check.copiedValue_place MojoGrimoire.Check.copiedValue_call MojoGrimoire.Check.copiedValue_int MojoGrimoire.Check.copiedValue_bool MojoGrimoire.Check.copiedValue_unary MojoGrimoire.Check.copiedValue_binary (fingerprint := "13087376200651257097")

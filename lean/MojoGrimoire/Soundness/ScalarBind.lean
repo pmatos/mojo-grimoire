@@ -4,7 +4,8 @@ import MojoGrimoire.Soundness.ScalarArgs
 Binding the parameters of a function with scalar parameters to the
 arguments of a call. A `read` or a `var` parameter gets a new cell of its
 own, past every cell of the caller, holding the value passed; a `mut`
-parameter gets the caller's own cell, which holds a scalar of its type.
+parameter gets the caller's own cell, which holds a scalar of its type,
+and a `read` struct parameter the cell of the temporary passed to it.
 The cells of distinct parameters are apart when the call passes distinct
 variables to its `mut` parameters.
 -/
@@ -59,8 +60,9 @@ theorem allocRoot (w : Value) (m : Machine) :
 
 /-- Binding scalar parameters to arguments of their types gives each a
 cell of its own: a new one, past every cell of the store it starts from,
-for a value, or the caller's cell of the variable passed `mut`, which
-holds a scalar of the parameter's type. -/
+for a value, the caller's cell of the variable passed `mut`, which
+holds a scalar of the parameter's type, or the cell of the temporary
+passed to a `read` struct parameter. -/
 theorem bindParams_scalar {prog : Program} {outer : Env} : ∀ {params : List Param} {as : List Arg} (m : Machine),
     as.length = params.length → (∀ prm a, (prm, a) ∈ params.zip as → ArgAt prog outer m.store prm a) →
     (argLocs as).Nodup → (tempLocs as).Nodup → (∀ l ∈ tempLocs as, l ∉ argLocs as) →

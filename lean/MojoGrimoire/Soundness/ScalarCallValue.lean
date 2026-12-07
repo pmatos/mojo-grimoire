@@ -150,8 +150,8 @@ theorem Overwrites.past {env : Env} {base old new : Array Value} (h : Overwrites
   rw [kept i out]
   exact h.cells i lt
 
-/-- A call to a function with scalar parameters, of scalar arguments of
-their types, when every function is safe to call with less fuel, first
+/-- A call to a function with scalar parameters, or `read` struct ones,
+of arguments of their types, when every function is safe to call with less fuel, first
 evaluates its arguments, which overwrite the store for the caller's
 variables as any expression does. The call itself then changes only the
 cells of the variables it passes `mut` (`callFun_mut`). It gives back a

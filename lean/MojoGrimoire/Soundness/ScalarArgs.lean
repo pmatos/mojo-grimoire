@@ -168,7 +168,7 @@ theorem lateCall_typed {prog : Program} {strict : Prop} {vars : List VarState} {
   | _ => rfl
 
 /-- No typed scalar operand is a test that copies it into a `var self`:
-its calls run no code of a struct. -/
+its calls run no code of a struct, or construct one. -/
 theorem copiedTest_typed {prog : Program} {strict : Prop} {vars : List VarState} {e : Expr} {t : Ty}
     (typed : ScalarTypedAs prog strict vars e t) : copiedTest prog e = none := by
   cases typed with
