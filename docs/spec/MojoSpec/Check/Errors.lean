@@ -35,7 +35,8 @@ of these classes, each with the names or types it concerns:
   parameter in scope hides, where Mojo finds a value
   (`valueAsType`), a struct on a cycle of fields none of which holds the next
   struct through a list (`recursiveStruct`), a type other than the one expected
-  (`typeMismatch`), an index into a
+  (`typeMismatch`), such as a bare `return` where the result type is not
+  $`\mathsf{None}`, an index into a
   value that is neither a list, an array nor an $`\mathsf{Int}`
   (`notAList`), an index that
   Mojo computes when it compiles the program and that is negative
@@ -62,9 +63,8 @@ of these classes, each with the names or types it concerns:
   (`invalidSelf`), a construction of a struct with no initializer
   (`noInitializer`), a field of a struct that declares `Copyable`, or
   `ImplicitlyCopyable`, whose type cannot be copied, or not implicitly
-  (`uncopyableField`), a bare `return` in a function with a
-  result, a value returned from an `out self` initializer, and an
-  `__init__` that declares a result (`invalidReturn`), a function with a result that can end without
+  (`uncopyableField`), a value returned from an `out self` initializer, and
+  an `__init__` that declares a result (`invalidReturn`), a function with a result that can end without
   returning (`missingReturn`), a program with no `main` (`noMain`), and
   an origin that names something other than a parameter passed as a
   location (`invalidOrigin`);

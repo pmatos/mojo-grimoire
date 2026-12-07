@@ -178,6 +178,18 @@ private def verdict (p : Program) : Option CheckError :=
 -- `def f() -> Int: pass`: a function with a result must return.
 #guard verdict (prog [] [⟨"f", [], .int, [.pass], none⟩]) == some (.missingReturn "f")
 
+-- `def f() -> Int: return`: a bare `return` gives `None`, which does not have
+-- the result type: `typeMismatch` of the result type from `None`, not
+-- `invalidReturn`.
+#guard verdict (prog [] [⟨"f", [], .int, [.ret none], none⟩]) ==
+  some (.typeMismatch .int .noneType)
+
+-- The same for a list result and a struct result.
+#guard verdict (prog [] [⟨"g", [], .list .int, [.ret none], none⟩]) ==
+  some (.typeMismatch (.list .int) .noneType)
+#guard verdict (prog [] [⟨"h", [], res, [.ret none], none⟩]) ==
+  some (.typeMismatch res .noneType)
+
 -- Returning an owned local moves it; returning a `read` parameter copies it.
 #guard verdict (prog [] [⟨"make", [], res, [newRes "r" 1, .ret (some (use "r"))], none⟩]) == none
 #guard verdict (prog [] [⟨"same", [⟨.read, "r", res⟩], res, [.ret (some (use "r"))], none⟩]) ==

@@ -17,13 +17,18 @@ one step of one job:
   which judges the pinned statements by the base's copy of its check
   ([lean-model-trust.md](lean-model-trust.md#pinned-statements)).
 
-One hook runs outside `ci.yml`: the manual-stage `kernels`, which
+Two hooks run outside `ci.yml`: the manual-stage `kernels`, which
 `.github/workflows/kernels.yml` runs nightly on `main`
-([lean-model-trust.md](lean-model-trust.md#independent-kernels)).
+([lean-model-trust.md](lean-model-trust.md#independent-kernels)), and
+`pinned-pr-body`, below.
 
 The gate job `pre-commit` needs both, always runs, and passes only when both
 passed. It is the check that the ruleset requires. `.github/workflows/pr-title.yml`
-runs `conventional-pre-commit` on the PR title as the `PR title` check. The
+runs `conventional-pre-commit` on the PR title as the `PR title` check, and
+`.github/workflows/pr-body.yml` runs the manual-stage `pinned-pr-body` on the
+PR's body as the `PR body` check, which no rule requires: the human reads it
+before queueing a PR that changes a pinned statement
+([lean-model-trust.md](lean-model-trust.md#widening-a-fragment)). The
 `ci-hooks` hook fails when a hook runs in no step or in two, or when the gate
 does not need every job.
 

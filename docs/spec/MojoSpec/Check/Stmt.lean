@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Statements: readable blocks" =>
 
-:::moduleDocs (fingerprint := "8901985800194526951")
+:::moduleDocs (fingerprint := "11235179899936103886")
 :::
 
 The checking of statements. `MojoGrimoire.Check.Block` checks the blocks
@@ -48,7 +48,9 @@ returns a location within its own origin, as `withinOrigin` decides.
 A function that returns nothing may return a value of type `None`, such as
 `return f()` of a function `f` that returns nothing: Mojo converts
 the value to `None`, and any other type is `typeMismatch`, after the
-value's own errors. A list literal fits no initializer of `None`,
+value's own errors. A bare `return` gives `None`, which a function whose
+result is not `None` converts to its result type, so that is
+`typeMismatch` too. A list literal fits no initializer of `None`,
 as for a declared variable (`checkInitValue`). Any value returned
 from `__init__` stays `invalidReturn`, once its own expression is typed, as
 for any value (`valueOwn`): Mojo converts it to the struct's type.
@@ -139,7 +141,7 @@ function owns it, as Mojo does; any other returned expression is checked as
 an expression, so a place is copied implicitly.
 :::
 
-:::readable MojoGrimoire.Check.checkDeclInput MojoGrimoire.Check.checkSimple (fingerprint := "3000977084080365844")
+:::readable MojoGrimoire.Check.checkDeclInput MojoGrimoire.Check.checkSimple (fingerprint := "15173139983663886909")
 *Rule: statements.* A statement that holds no block is checked so; an
 `if` and a loop are checked by the rule of blocks, in the next section.
 
@@ -216,11 +218,13 @@ an expression, so a place is copied implicitly.
   argument that it cannot write is reported (`argOwn`, as a call's
   arguments before its misfit), then that its place arguments, and what its
   literal arguments read late, are still initialized and not invalidated;
-* `return` needs a value of the result type exactly when the result type
-  is not $`\mathsf{None}`, checks the state at a return, and makes what
-  follows unreachable. Where the result type is $`\mathsf{None}`, a value
-  returned must have that type, or it is $`\mathsf{typeMismatch}`.
-  A list literal there fits no initializer of $`\mathsf{None}`, and is
+* `return` gives a value of the result type, and a bare `return` gives
+  $`\mathsf{None}`, which must be the result type too: a bare `return`
+  where the result type is not $`\mathsf{None}`, and a value of another
+  type where it is, are $`\mathsf{typeMismatch}`. It checks the state at a
+  return and makes what follows unreachable.
+  A list literal returned where the result type is $`\mathsf{None}` fits
+  no initializer of it, and is
   $`\mathsf{noMatchingInit}` once its elements are typed, as for a
   declared variable. Any value returned from `__init__` is
   $`\mathsf{invalidReturn}`, once the value's own expression is
