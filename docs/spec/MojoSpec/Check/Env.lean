@@ -140,15 +140,15 @@ model knows, the functions `len`, `print` and `range`, the types `Int`,
 `min`, `max` and `pow`; `StringLiteral` and `Writable`; and the types,
 traits and functions `Dict`, `Optional`, `Float64`, `UInt`, `Tuple`, `Span`,
 `Error`, `Some`, `Equatable`, `Hashable`, `ord`, `chr`, `hash`, `swap`,
-`repr`, `reversed`, `enumerate`, `zip` and `input`. The excluded prelude
-names `Set`, `Stringable`, `isinstance` and `sum` are not declarations here,
-so their assignments keep `unknownVariable`, as does `String`, which is
-outside the subset. A struct or a function of the program of that name hides
+`repr`, `reversed`, `enumerate`, `zip` and `input`. The names `Set`,
+`Stringable`, `isinstance` and `sum` are not prelude declarations, so their
+assignments keep `unknownVariable`, as does `String`, which is outside the
+subset. A struct or a function of the program of that name hides
 it: an assignment to a function of the program is outside the subset, and one
 to a struct of the program is `unknownVariable`. `List` reads as a type, so
 `List = e` is too. Names used while resolving signatures are a smaller list:
 the declarations Mojo treats as builtins, rather than every immutable prelude
-prelude target. A name of no declaration is Mojo's "implicit declaration",
+target. A name of no declaration is Mojo's "implicit declaration",
 which has no class.
 :::
 

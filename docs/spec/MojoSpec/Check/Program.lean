@@ -78,8 +78,8 @@ that names a `read` parameter of a type used by value (`byValueIn`), which Mojo 
 $`\mathsf{escapingReference}` only then; otherwise the other error is
 reported, as before. Nor is it so when one of those structs
 declares no destructor and has a field of arrays on a rejected cycle,
-which Mojo reports as it resolves the struct, nor in a program
-that declares a struct named like a type or a name of the prelude.
+which Mojo reports as it resolves the struct, nor in a program that declares
+one of the names the specification treats as builtin while resolving signatures.
 :::
 
 :::readable MojoGrimoire.Check.checkFun MojoGrimoire.Check.checkMethod MojoGrimoire.Check.checkInit (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit) (fingerprint := "12935058099033858666")

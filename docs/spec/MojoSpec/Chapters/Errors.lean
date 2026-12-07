@@ -53,6 +53,9 @@ program or to a subscript of a library function as `immutablePlace`. The
 specification reports `unknownVariable`
 ([#431](https://github.com/pmatos/mojo-grimoire/issues/431)).
 
+For `String = 5`, the compiler reports `immutablePlace`, while the
+specification reports `unknownVariable` (#445).
+
 # Empty literals and literals of no type
 
 ```
