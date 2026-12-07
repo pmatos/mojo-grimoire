@@ -3,10 +3,11 @@
 Theorem `soundListFunctions` proves `SoundOnSource ListFunctions`, the
 first step of #36. Every accepted source program of the fragment, after
 one elaboration, finishes, runs out of fuel or reports an allowed error
-at every fuel and stack depth (`runListFunctions`). The fragment
+at every fuel and stack depth (`runOpFunctions`, which proves it of
+a wider fragment that contains this one, `ListFunctions.ops`). The fragment
 contains every program of [scalar functions](scalar-functions.md)
 (`ScalarFunctions.lists`), so `soundScalarFunctions` and
-`soundScalarMain` now follow from it. The plan of #36's later steps is
+`soundScalarMain` follow in the same way. The plan of #36's later steps is
 on the issue.
 
 ## The fragment
@@ -53,7 +54,7 @@ array and a list of structs come in later steps of #36.
 A local now holds a scalar or a list of scalars (`LocalValue`), and the
 cell of every variable of the frame holds a blank or such a value
 (`ScalarCell`, whose type is a `LocalTy`). The cell of a parameter the
-function does not own still holds a scalar, and a list local is always
+function does not own still holds a whole value of its type, and a list local is always
 owned. A list value:
 - is never empty, so a cleanup that skips an empty slot destroys it;
 - leaves `uninit` when it is taken out;
@@ -80,7 +81,7 @@ The checker checks the literal as the initializer of `List[u]`
 - each element as an owned argument of the type `u`, which is a scalar
   argument of the scalar fragment (`scalarArguments`);
 - then each place it reads, once again after every element is evaluated
-  (`scalarRecheckLocs`).
+  (`recheckLocsReads`).
 
 Success types every element at `u`, and the state changes only in the
 changes it records. The declaration adds the list, initialized, to the
@@ -119,11 +120,11 @@ of elements of a list. `ScalarEvaluation.len` gives the call its type.
 ## Elaboration
 
 A list of `Int`s or `Bool`s needs no destruction (`needsDrop`), so a list
-declaration owns no slot that a drop destroys (`declared_list_source`).
+declaration owns no slot that a drop destroys (`declared_struct_source`).
 A literal of scalar elements makes no call that returns a reference, so
 it gets no temporary (`tempExpr_listLiteral`), and keeps its elements
 (`elabExpr_listLiteral`). Elaborating a source program of the
-fragment therefore changes nothing (`elabFun_list`, `elabProgram_list_source`), and the
+fragment therefore changes nothing (`elabFun_struct`, `elabProgram_struct_source`), and the
 interpreter's own destruction, at function exit and at `return`, is the
 only destruction of a list.
 

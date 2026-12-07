@@ -1,0 +1,33 @@
+import VersoManual
+import MojoGrimoire.Soundness.StructConstruct
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Building a struct from its fields" =>
+
+:::moduleDocs (fingerprint := "16805899974714595102")
+:::
+
+A construction `S(args)` of a struct that is `@fieldwise_init` and declares no `__init__` evaluates its arguments left to right, each from the store the one before it leaves, then reads each, and builds the struct from the values read, one per field, in the order of the fields. What holds of the caller's store, and of an evaluated argument, is a parameter of these results; each must survive a store that overwrites the scalars of the caller's variables, as a call in a later argument may.
+
+:::readable MojoGrimoire.Soundness.operandsRun (fingerprint := "11460469306482021415")
+Evaluating arguments as operands, left to right, gives one operand per argument, each meeting its property at its type in the store that the last argument leaves.
+:::
+
+:::readable MojoGrimoire.Soundness.zip_map_zip MojoGrimoire.Soundness.wholeFields_zip (fingerprint := "10408821909996033575")
+What holds of each operand at its field's type holds of the value read from it at the field. Values that are whole at their fields' types make whole fields.
+:::
+
+:::readable MojoGrimoire.Soundness.evalConstruct (fingerprint := "1795396295131678444")
+A construction whose arguments each run to an operand that reads as a whole value of its field's type gives a whole value of the struct, and overwrites only what its arguments overwrite.
+:::
+
+:::readable MojoGrimoire.Soundness.constructResult MojoGrimoire.Soundness.constructOperand (fingerprint := "13845412845987531257")
+A construction as a result gives what the construction gives; as an operand, it is evaluated at once into its value.
+:::
+
+:::readable MojoGrimoire.Soundness.prepareConstruct (fingerprint := "1494697963419810995")
+A construction passed to a `read` parameter of a struct type that is not used by value is evaluated into a temporary: a new cell at the end of the store, holding its value, passed to the parameter.
+:::

@@ -15,11 +15,13 @@ namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
 /-- A scalar operand determined by evaluation, before loading: a value of
-the type `t`, or the root of a cell of `store` that holds a scalar of it. -/
+the type `t`, or a part of a cell of `store`, at a path of fields, that
+holds a scalar of it: the root of a variable's cell, or a field of a
+struct parameter. -/
 inductive OperandAt (store : Array Value) (t : Ty) : Operand → Prop where
   | val {v} (typed : ValueOf t v) : OperandAt store t (.val v)
-  | loc {loc w} (slot : store[loc]? = some w) (typed : ScalarValue t w) :
-      OperandAt store t (.loc ⟨loc, []⟩)
+  | loc {loc path c w} (slot : store[loc]? = some c) (part : c.get path = some w)
+      (typed : ScalarValue t w) : OperandAt store t (.loc ⟨loc, path⟩)
 
 /-- All scalar operands load at the ordinary rank. -/
 theorem OperandAt.rank {store t o} (h : OperandAt store t o) : o.rank = 2 := by cases h <;> rfl
@@ -29,9 +31,33 @@ theorem OperandAt.overwrite {env store store' t o} (h : OperandAt store t o)
     (ext : Overwrites env store store') : OperandAt store' t o := by
   cases h with
   | val typed => exact .val typed
-  | loc slot typed =>
-    obtain ⟨w', slot', typed'⟩ := ext.scalar slot typed
-    exact .loc slot' typed'
+  | @loc loc path c w slot part typed =>
+    rcases ext.cells loc (getElem?_eq_some_iff.mp slot).choose with same | ⟨-, u, c0, c', old, now, hc, hc'⟩
+    · exact .loc (same.trans slot) part typed
+    · rw [slot] at old
+      cases old
+      cases path with
+      | nil =>
+        cases part
+        exact .loc now rfl ((ScalarValue.unique typed hc) ▸ hc')
+      | cons step rest => cases hc <;> cases step <;> simp [Value.get] at part
+
+/-- The part of a cell at a path, inspected with no change. -/
+theorem inspectPart {m : Machine} {r : Ref} {c w : Value} (slot : m.store[r.loc]? = some c)
+    (part : c.get r.path = some w) : ReadOnly (inspectRef r) m w := by
+  intro depth
+  left
+  have state : (get : EvalM Machine) {m with depth} = (.ok {m with depth}, {m with depth}) := rfl
+  simp [inspectRef, bind, ExceptT.bind, StateT.bind, state, ExceptT.bindCont, slot, part]
+  rfl
+
+/-- A scalar at a path of a cell is read with no change. -/
+theorem readPart {m : Machine} {r : Ref} {c w : Value} {t : Ty} (slot : m.store[r.loc]? = some c)
+    (part : c.get r.path = some w) (typed : ScalarValue t w) (elements : Bool := true) :
+    ReadOnly (readRef r elements) m w := by
+  unfold readRef readValue
+  refine (inspectPart slot part).bind ?_
+  cases typed <;> cases elements <;> exact ReadOnly.pure _ m
 
 /-- A located scalar can be read at every depth without changing the machine. -/
 theorem readSlot {m : Machine} {b : Binding} {t w} (slot : slotAt m b [] = some w)
