@@ -26,6 +26,7 @@ The last column is what holds now: the ADR and every ADR that its
 | [ADR-2026-11-15-2030](2026-11-15-2030-the-spec-is-lean-rendered-with-verso-as-readable-blocks.md) | [spec](../decisions/spec.md) | The spec is Lean rendered with Verso, shown as readable blocks checked against the Lean, from the first module on | this ADR |
 | [ADR-2026-11-21-1941](2026-11-21-1941-the-checker-reports-errors-in-the-compilers-three-tiers.md) | [semantics](../decisions/semantics.md) | The checker reports errors in the compiler's three tiers | this ADR |
 | [ADR-2026-12-03-1316](2026-12-03-1316-state-soundness-at-the-interpreter-entry.md) | [semantics](../decisions/semantics.md) | State soundness at the interpreter entry | this ADR |
+| [ADR-2026-12-04-1042](2026-12-04-1042-proofs-use-characterization-lemmas-not-checker-internals.md) | [lean-model](../decisions/lean-model.md) | Proofs use characterization lemmas, not the checker's internals | this ADR |
 | [ADR-2026-12-04-1122](2026-12-04-1122-a-page-that-grows-by-one-result-per-pr-keeps-one-file-per-result.md) | [process](../decisions/process.md) | A page that grows by one result per PR keeps one file per result | this ADR |
 | [ADR-2026-12-05-0915](2026-12-05-0915-a-pinned-statement-changes-only-after-a-manifest-only-pr.md) | [lean-model](../decisions/lean-model.md) | A pinned statement changes only after a manifest-only PR | this ADR |
 
