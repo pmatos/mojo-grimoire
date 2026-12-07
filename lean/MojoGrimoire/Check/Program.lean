@@ -88,6 +88,7 @@ def checkInitShape (s : Name) (fd : FunDecl) : Except CheckError Unit := do
   unless fd.result == .noneType do throw (.invalidReturn fd.name)
   checkConventions fd.name fd.params.tail
 
+
 /-- Whether no declaration that the compiler resolves before the origin of
 the function `f` has an error in its resolution (`resolvedBefore`): in a
 function's, a method's or an initializer's parameters, conventions,
@@ -101,7 +102,7 @@ name of the prelude, such as `Int`, which the parser reads as the builtin
 type where the compiler takes the program's struct (#452). -/
 def resolvesBefore (prog : Program) (f : Option Name × Name) : Bool :=
   let (funs, structs, methods) := resolvedBefore prog f
-  !prog.structs.any (fun sd => ("List" :: preludeNames).contains sd.name) &&
+  !prog.structs.any (fun sd => ("List" :: resolutionPreludeNames).contains sd.name) &&
   !structs.any (fun sd => !declaresDestructor sd &&
       sd.fields.any fun (_, t) => t matches .array .. && rejectedCycle prog sd.name t) &&
   funs.all (fun fd => ok do checkConventions fd.name fd.params; checkSignature prog fd; origin fd) &&

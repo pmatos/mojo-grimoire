@@ -228,6 +228,13 @@ def preludeNames : List Name :=
    "StringLiteral", "Writable", "Dict", "Optional", "Float64", "UInt", "Tuple", "Span",
    "Error", "Some", "Equatable", "Hashable", "ord", "chr", "hash", "swap", "repr",
    "reversed", "enumerate", "zip", "input"]
+/-- The prelude names that the compiler treats as builtin declarations while
+resolving signatures. This is intentionally separate from `preludeNames`,
+which also includes declarations whose assignment is immutable. -/
+def resolutionPreludeNames : List Name :=
+  ["len", "print", "range", "abs", "min", "max", "pow", "Int", "Bool", "None", "NoneType",
+   "Array", "Copyable", "Movable", "ImplicitlyCopyable", "TrivialRegisterPassable",
+   "StringLiteral", "Writable"]
 
 /-- Whether the name `x` is one of the standard library's prelude
 (`preludeNames`) that the program does not hide with a struct or a function

@@ -152,8 +152,11 @@ two disagree, the model follows the compiler.
   `max`, `pow`, `StringLiteral`, `Writable`, and the types, traits and
   functions probed for #436 (`Dict`, `Optional`, `Float64`, `UInt`, `Tuple`,
   `Span`, `Error`, `Some`, `Equatable`, `Hashable`, `ord`, `chr`, `hash`,
-  `swap`, `repr`, `reversed`, `enumerate`, `zip`, `input`). `String` keeps
-  `unknownVariable`, as #243 put it outside the subset. `List = e` exits 3,
+  `swap`, `repr`, `reversed`, `enumerate`, `zip`, `input`). The excluded
+  prelude names `Set`, `Stringable`, `isinstance` and `sum` keep the
+  compiler's implicit-declaration behaviour and `unknownVariable`, while
+  `String` keeps its #243 verdict and is outside the subset. `List = e`
+  exits 3,
   since the parser reads `List` as a type. A name of no declaration keeps
   `unknownVariable`, as the compiler's "implicit declaration" has no class.
   So does a struct of the program, whatever its name, and a function of the
