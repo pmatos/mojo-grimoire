@@ -21,5 +21,5 @@ A checked scalar condition produces a Boolean on success and overwrites the stor
 :::
 
 :::readable MojoGrimoire.Soundness.execScalarWhile MojoGrimoire.Soundness.RunsStmt.loop (fingerprint := "11972546267208101739")
-A loop tests its condition with the current fuel, which may call functions. When the result is true, the body runs in a fresh scope and restores the head invariant for the next iteration. This applies to every number of iterations and includes resource exhaustion. Each iteration changes no cell that the outer variables do not name, and a `return` from the body leaves the loop with it.
+A loop tests its condition with the current fuel, which may call functions. When the result is true, the body runs in a fresh scope and restores the head invariant for the next iteration. This applies to every number of iterations and includes resource exhaustion and an index out of bounds. Each iteration changes no cell that the outer variables do not name, and a `return` from the body leaves the loop with it.
 :::

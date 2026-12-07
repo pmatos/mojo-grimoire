@@ -29,7 +29,8 @@ reads but the subset excludes end with exit 3 too
   is a parameter with no convention; `var` is owned; `self` may omit its
   type. As in the compiler, `read` where a parameter starts, `imm` with no
   name after it, and `owned xs: T` are syntax errors, and `imm`, `read` and
-  `owned` are names elsewhere (#68).
+  `owned` are names elsewhere (#68). A parameter named `_` under any
+  convention is also a syntax error (#406).
 - `p += e`, `-=` and `*=` are `p = p op e`, or, when `p` is a struct, a
   call of its `__iadd__`, `__isub__` or `__imul__`, as inference decides
   ([semantics-operators.md](semantics-operators.md), #191); `print(...)`
