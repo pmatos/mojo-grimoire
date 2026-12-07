@@ -114,6 +114,15 @@ the suffix " in return value" to that pattern. What the model accepts
 there is in
 [semantics-parser.md](semantics-parser.md#the-parser-and-the-driver).
 
+A bare `return` in a function whose result is not `None` gives `None`,
+which the compiler converts to the result type: "cannot implicitly convert
+'None' value to 'T'", the same pattern without the suffix, and
+`typeMismatch`. The model reports `typeMismatch` of the result type from
+`None` (#446), at the statement, in the type tier. `invalidReturn` keeps
+the shapes the compiler rejects with a value or at the declaration: a value
+returned from an `out self` initializer, and an `__init__` that declares a
+result (#437).
+
 ## Calls that fit no overload, and methods a type lacks
 
 The compiler gives "no matching method in call to 'NAME'" for a call of
