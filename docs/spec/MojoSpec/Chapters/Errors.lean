@@ -46,15 +46,12 @@ struct P(Movable):
 
 def main():
     P = 5
-    Dict = 5
 ```
 
 The compiler reports an assignment, without `var`, to a struct of the
-program, to a subscript of a library function, or to a name of the
-standard library such as `Dict` or `Optional`, as `immutablePlace`. The
+program or to a subscript of a library function as `immutablePlace`. The
 specification reports `unknownVariable`
-([#431](https://github.com/pmatos/mojo-grimoire/issues/431),
-[#436](https://github.com/pmatos/mojo-grimoire/issues/436)).
+([#431](https://github.com/pmatos/mojo-grimoire/issues/431)).
 
 # Empty literals and literals of no type
 
