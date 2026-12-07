@@ -33,7 +33,7 @@ A valid reference to a place points into the places that the place may be, as th
 :::
 
 :::readable MojoGrimoire.Check.RefFacts.refOfPlace_ok MojoGrimoire.Check.RefFacts.readPlace_refOfPlace (fingerprint := "15434393698347399212")
-Reading a place and taking the reference it gives reads the variables in scope and changes nothing: the place's type, the places it may be and whether it may change are what the place gives, and the state stays where it was. A `ref` binding of a place with no memory origin is rejected on the way.
+Reading a place and taking the reference it gives reads the variables in scope and changes nothing: the place's type and the places it may be are what the place gives, and the state stays where it was. A `ref` binding of a place with no memory origin is rejected on the way.
 :::
 
 :::readable MojoGrimoire.Check.RefFacts.refPlace_ok (fingerprint := "18354074782198495259")
