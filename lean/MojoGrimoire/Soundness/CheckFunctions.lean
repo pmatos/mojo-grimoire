@@ -29,7 +29,7 @@ theorem accepted_phases {prog : Program} (h : checkProgram prog = .ok ()) :
 phase checks the body of `fd` up to its final stage: its parameters, bound
 by their conventions, are its only locals. -/
 def funStart (fd : FunDecl) (phase : Phase) : Check.State :=
-  { vars := fd.params.reverse.map paramState, live := true, stale := [], changes := [], phase,
+  { vars := bodyStates fd, live := true, stale := [], changes := [], phase,
     stage := .ends, strictIndices := false, folds := false }
 
 /-- The parameters of every function of an accepted program have distinct
@@ -58,7 +58,7 @@ theorem checkFun_block {prog : Program} {fd : FunDecl} {phase : Phase} {r : Body
         simp only [h1, h2, bind, Except.bind] at hc
         split at hc
         · cases hc
-        · simp only [List.map_reverse] at hb hc
+        ·
           simp only [StateT.run, StateT.bind, bind, Except.bind] at hc
           rw [hb] at hc
           cases hc
@@ -264,7 +264,6 @@ theorem accepted_fun_ends {prog : Program} (accepted : checkProgram prog = .ok (
       split at hc
       · cases hc
       · simp only [funStart, StateT.run] at hb
-        simp only [List.map_reverse] at hc hb
         simp only [StateT.run, StateT.bind, bind, Except.bind] at hc
         rw [hb] at hc
         simp only [get, getThe, MonadStateOf.get, StateT.get, pure, Except.pure, live,

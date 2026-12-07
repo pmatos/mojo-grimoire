@@ -213,6 +213,18 @@ two disagree, the model follows the compiler.
   of `__init__` must be wholly initialized. Otherwise the program is
   rejected as `uninitializedAtExit`, the class of the compiler's "is
   uninitialized at (the implicit) return from this function" (#52).
+- A method that is not `__init__` and declares its `self` `out` has, in
+  its body, a `self` of type `None`, as the compiler types it: a field or
+  a method of it is `unknownAttribute`, named with the type's name, an
+  assignment to it is `typeMismatch`, and a body that never touches it
+  leaves it uninitialized, which is `uninitializedUse`. A body that
+  writes a field of it therefore reports that field, not the
+  declaration, and a `__copyinit__` or `__moveinit__` that returns a
+  value reports its body first, as the pin does (#447). Such a method
+  returns nothing, otherwise it is `invalidReturn`. A method may take a
+  later `deinit` parameter of the struct's type, and one of another type
+  is `invalidConvention` (`rejected/copyinit_*`,
+  `rejected/moveinit_*`).
 - Argument exclusivity rejects a location passed `mut` or mutably to
   `ref` that overlaps another argument passed as a location (#381). The
   manual exempts `Int` and `Bool`, but the compiler rejects two aliasing

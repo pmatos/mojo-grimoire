@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.Block
+import MojoGrimoire.Check.Entry
 import MojoGrimoire.Check.Resolve
 
 /-!
@@ -20,18 +21,6 @@ order, and a rejection names the first error found, and where.
 namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
-
-/-- How a function holds a parameter of convention `c`, and which of its
-parts are uninitialized on entry: the `self` of `__init__` is wholly
-uninitialized, and every other parameter wholly initialized. -/
-def paramState (prm : Param) : VarState :=
-  match prm.conv with
-  | .read => ⟨prm.name, prm.ty, .readOnly, [], [], [[]], [], []⟩
-  | .ref => ⟨prm.name, prm.ty, .refParam, [], [], [[]], [], []⟩
-  | .mutable => ⟨prm.name, prm.ty, .mutable, [], [], [[]], [], []⟩
-  | .owned => ⟨prm.name, prm.ty, .owned, [], [], [[]], [], []⟩
-  | .out => ⟨prm.name, prm.ty, .constructing, [[]], [], [], [], []⟩
-  | .deinit => ⟨prm.name, prm.ty, .dying, [], [], [[]], [], []⟩
 
 /-- What checking a body gives: its missing return, if it can reach its end
 where it must return a result, and what the instantiation phase records
@@ -71,13 +60,19 @@ def checkFieldDecls (prog : Program) (sd : StructDecl) : Except CheckError Unit 
     unless validTy prog t do throw (.invalidType t)
 
 /-- Checks the parameters of the method `fd` of the struct `s`: the first is
-`self`, of the struct's type, with the convention `read`, `mut`, `var` or
-`ref`, and no other is `out` or `deinit`. -/
+`self`, of the struct's type, with the convention `read`, `mut`, `var`,
+`ref` or `out`; no other is `out`, and a `deinit` one is of the struct's
+type. A method that declares `self` `out` returns nothing. The compiler
+gives the `self` of an `out` method the type `None` in its body
+(`outSelfState`). -/
 def checkMethodShape (s : Name) (fd : FunDecl) : Except CheckError Unit := do
   let some self := fd.params.head? | throw (.invalidSelf fd.name)
   unless self.name == "self" && self.ty == .struct s do throw (.invalidSelf fd.name)
-  if self.conv == .out || self.conv == .deinit then throw (.invalidSelf fd.name)
-  checkConventions fd.name fd.params.tail
+  if self.conv == .deinit then throw (.invalidSelf fd.name)
+  if self.conv == .out && fd.result != .noneType then throw (.invalidReturn fd.name)
+  for prm in fd.params.tail do
+    if prm.conv == .out then throw (.invalidConvention fd.name)
+    if prm.conv == .deinit && prm.ty != .struct s then throw (.invalidConvention fd.name)
 
 /-- Checks the shape of the initializer `fd` of the struct `s`: its first
 parameter is `out self`, no other is `out` or `deinit`, and it returns
@@ -139,7 +134,7 @@ def checkBody (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage) (
   checkSignature prog fd
   checkOrigin prog fd (Thunk.mk fun _ => owner.any fun s => resolvesBefore prog (s, fd.name))
   let start : State :=
-    { vars := fd.params.reverse.map paramState, live := true, stale := [], changes := [], phase,
+    { vars := bodyStates fd, live := true, stale := [], changes := [], phase,
       stage, strictIndices := strict, folds }
   let (missing, s) ← (do
       checkBlock prog fd fd.body

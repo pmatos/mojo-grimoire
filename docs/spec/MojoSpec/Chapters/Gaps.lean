@@ -130,11 +130,13 @@ struct S(Copyable):
 
 The compiler calls the initializer for `s.copy()`, and prints `copying`.
 The specification does not define a keyword-only parameter
-([#184](https://github.com/pmatos/mojo-grimoire/issues/184)).
-`__copyinit__` and `__moveinit__` that return a value are not covered
-either ([#447](https://github.com/pmatos/mojo-grimoire/issues/447)), nor a
-method named `__del__`, the older name of `__deinit__`
-([#364](https://github.com/pmatos/mojo-grimoire/issues/364)).
+([#184](https://github.com/pmatos/mojo-grimoire/issues/184)). A
+`__copyinit__` or `__moveinit__` whose `self` is declared `out self: Self`
+is rejected with `unknownAttribute` where the compiler reports
+`uninitializedUse`, since the specification gives every `out` method's
+`self` the type `None` ([#639](https://github.com/pmatos/mojo-grimoire/issues/639)).
+Nor does it cover a method named `__del__`, the older name of
+`__deinit__` ([#364](https://github.com/pmatos/mojo-grimoire/issues/364)).
 
 ## None as a value
 

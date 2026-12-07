@@ -59,9 +59,10 @@ theorem checkBody_run (p : Program) (mode : Bool) (ph : Phase) (st : Stage) (fd 
       let (missing, s) ← (bodyRun p fd).run (initial fd mode ph st folds)
       pure (missing, s.events)) := rfl
 
-theorem initial_params (fd fd' : FunDecl) (params : fd'.params = fd.params) (mode : Bool) (ph : Phase) (st : Stage)
-    (folds : Bool) : initial fd' mode ph st folds = initial fd mode ph st folds := by
-  simp [initial, params]
+theorem initial_params (fd fd' : FunDecl) (params : fd'.params = fd.params) (names : fd'.name = fd.name)
+    (mode : Bool) (ph : Phase) (st : Stage) (folds : Bool) :
+    initial fd' mode ph st folds = initial fd mode ph st folds := by
+  simp [initial, bodyStates, params, names]
 
 /-- The block of a receiver's body decides its whole result once the
 signature and origin agree: the body returns nothing, so its missing
@@ -78,7 +79,7 @@ theorem receiver_body (src low : Program) (fd fd' : FunDecl) (mode : Bool) (ph :
       ∃ emitted, checkBody low mode ph .ends fd' folds = .ok (r, emitted) := by
   intro r events ok
   rw [checkBody_run] at ok ⊢
-  rw [signature, origin, names, initial_params fd fd' params]
+  rw [signature, origin, names, initial_params fd fd' params names]
   simp only [Option.any_none] at ok ⊢
   obtain ⟨_, sig, ok⟩ := bind_ok _ _ ok
   obtain ⟨_, org, ok⟩ := bind_ok _ _ ok

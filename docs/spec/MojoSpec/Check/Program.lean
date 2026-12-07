@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Programs: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10613827204669368365")
+:::moduleDocs (fingerprint := "2639478162087579663")
 :::
 
 The checking of whole programs: their declarations, and the body of every
@@ -30,23 +30,13 @@ nothing and returns nothing. Validation checks all of it in the type
 phase, then checks every body in the flow phase, in Mojo's
 order, and a rejection names the first error found, and where.
 
-:::readable MojoGrimoire.Check.paramState (fingerprint := "17933977108324489146")
-*Definition: parameters on entry.* A `read` parameter is read-only, a
-`ref` parameter held as one, read-only too but subscripted as one that
-may change, a `mut` parameter mutable, a `var` parameter owned, the
-`self` of `__init__` constructing and wholly uninitialized, and the
-`self` of `__deinit__` dying. No parameter starts with a field moved out,
-touched or built from its fields, and each holds its whole value but the
-`self` of `__init__`, which holds nothing.
-:::
-
 :::readable MojoGrimoire.Check.checkDistinct MojoGrimoire.Check.checkConventions (fingerprint := "3840921892517559410")
 *Rule: declarations.* Names that must be unique are rejected when one
-repeats. Only the `self` of `__init__` may be `out`, and only the
-`self` of `__deinit__` `deinit`.
+repeats. A parameter that is not a method's `self` may not be `out`, and
+only the `self` of `__deinit__` may be `deinit`.
 :::
 
-:::readable MojoGrimoire.Check.BodyResult MojoGrimoire.Check.checkSignature MojoGrimoire.Check.checkBody (fingerprint := "10616538179900552133")
+:::readable MojoGrimoire.Check.BodyResult MojoGrimoire.Check.checkSignature MojoGrimoire.Check.checkBody (fingerprint := "10450003024768074607")
 *Rule: function bodies.* The signature: the parameters have distinct names
 and declarable types, and the result type is declarable or $`\mathsf{None}`; a type in
 which a variable hides a name is `valueAsType`, in that order. An origin
@@ -66,7 +56,7 @@ return; the flow phase reports it first. The body also gives what the
 instantiation phase records in it (`InstEvent`).
 :::
 
-:::readable MojoGrimoire.Check.checkMethodShape MojoGrimoire.Check.checkInitShape MojoGrimoire.Check.resolvesBefore (pin := MojoGrimoire.Check.resolvedBefore) (fingerprint := "13007577677051937906")
+:::readable MojoGrimoire.Check.checkMethodShape MojoGrimoire.Check.checkInitShape MojoGrimoire.Check.resolvesBefore (pin := MojoGrimoire.Check.resolvedBefore) (fingerprint := "1344934555688678063")
 *Rule: what may resolve before a signature.* The shape of a method's and an
 initializer's parameters is checked on its own. A function resolves
 cleanly before its origin when no declaration that Mojo may resolve
@@ -85,7 +75,11 @@ that declares a struct named like a type or a name of the prelude.
 :::readable MojoGrimoire.Check.checkFun MojoGrimoire.Check.checkMethod MojoGrimoire.Check.checkInit (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit) (fingerprint := "12935058099033858666")
 *Rule: functions, methods and initializers.* A function's body is checked.
 A method of the struct $`S` has a first parameter `self` of type $`S`,
-`read`, `mut`, `var` or `ref`. An operator method that inference calls
+`read`, `mut`, `var`, `ref` or `out`; a later `out` parameter is
+`invalidConvention`, and so is a `deinit` one of another type than
+$`S`. A method whose `self` is `out` returns nothing: with a result it
+is `invalidReturn`, and its `self` has the type $`\mathsf{None}`
+($`\mathtt{outSelfState}`). An operator method that inference calls
 takes as many operands, `self` among them, as its operator: two for a
 binary, reflected or in-place operator and one for `__neg__` and
 `__bool__`; otherwise `arityMismatch` (`operatorMisfit`). The

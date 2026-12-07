@@ -173,12 +173,12 @@ theorem checked_empty (p env : Program) (fd : FunDecl) (mode : Bool) (ph : Phase
       obtain ⟨a,ma,rfl⟩ := List.mem_map.mp mem
       exact param_complete a (ordinary _ (List.mem_reverse.mp ma))
     have ex := complete_exit env start ini
-    simp only [checkBody,hs,ho,h]
+    have bs := bodyStates_of_no_out fd ordinary
+    have bs' : bodyStates (elabFun p fd) = fd.params.reverse.map paramState := bs
+    simp only [checkBody,bs,bs',hs,ho,h]
     congr 1
     funext token
     simp only [StateT.run_bind, StateT.run_get, pure_bind]
-    have pars : (elabFun p fd).params = fd.params := rfl
-    simp only [pars]
     change (checkBlock env (elabFun p fd) (elabFun p fd).body).run start = .ok ((),after) at checked
     dsimp only [start] at checked orig
     rw [checked,orig]

@@ -212,7 +212,9 @@ The excluded constructs, each temporary:
   type that is not one of the program, such as `Self` outside a struct,
   `List[None]` or a function; two `out` parameters, or one beside a
   result; a `deinit` parameter outside a method or not of its struct's
-  type; an `out self` outside `__init__`; a method whose first parameter
+  type; an `out self` outside `__init__` that declares a result, has no
+  parameter after it, or has one that is not of the struct's type; a
+  method whose first parameter
   is not its `self`, or an `__init__` without `out self`; an origin that
   names no parameter passed as a location; an operator method of the
   wrong number of operands. The compiler rejects those for other reasons,
