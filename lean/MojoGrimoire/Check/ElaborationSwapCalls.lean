@@ -164,6 +164,15 @@ theorem operandTy_eq (p : Program) (e : Expr) : operandTy (elabProgram p) e = op
 theorem lacks_eq (p : Program) (m : Name) (t : Option Ty) : lacks (elabProgram p) m t = lacks p m t := by
   cases t <;> simp only [lacks, hasMethod_eq]
 
+theorem missingGetter_eq (p : Program) (t : Option Ty) :
+    missingGetter (elabProgram p) t = missingGetter p t := by
+  cases t <;> simp only [missingGetter, hasMethod_eq, lacks_eq]
+
+theorem rejectMissingGetter_eq (p : Program) (t : Option Ty) :
+    rejectMissingGetter (elabProgram p) t = rejectMissingGetter p t := by
+  unfold rejectMissingGetter
+  rw [missingGetter_eq]
+
 theorem unaryMisfit_eq (p : Program) (op : UnOp) (t : Option Ty) :
     unaryMisfit (elabProgram p) op t = unaryMisfit p op t := by
   simp only [unaryMisfit, lacks_eq]

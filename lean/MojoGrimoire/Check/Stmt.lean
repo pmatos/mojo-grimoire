@@ -128,10 +128,15 @@ def checkConstructed (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
 before it checks the call's misfit (#89): a call by reference, as
 `misfitFirst` checks it before the copy of what it returns, and any other
 argument as its own expression (`ownArgs`), but a place through a struct's
-getter, which the model types only as a call (`throughGetter`, #198). -/
+getter, which the model types only as a call (`throughGetter`, #198).
+A place whose subscript has a setter and no getter is `missingMethod` of
+its getter, before its index and the arguments after it (`rejectSetterOnly`,
+#298). -/
 def argOwn (prog : Program) : Expr → CheckM Unit
   | e@(.call ..) | e@(.method ..) => do let _ ← checkExprAs prog true e
-  | .place p => do unless ← throughGetter prog p do ownArgs prog [.place p]
+  | .place p => do
+    rejectSetterOnly prog p
+    unless ← throughGetter prog p do ownArgs prog [.place p]
   | e => ownArgs prog [e]
 
 /-- Types the own expression of the value `e`, which the compiler types

@@ -55,7 +55,8 @@ macro "swap_bound" : tactic => `(tactic| (show _ < _; first
 
 theorem typePlace_step (p : Program) (q : Place) (h : SwapBelow p (5 * sizeOf q)) :
     typePlace (elabProgram p) q = typePlace p q := by
-  cases q <;> simp only [typePlace] <;> simp (disch := swap_bound) only [h.typePlace, h.checkIndex, placeTy_eq, byValueIn_eq]
+  cases q <;> simp only [typePlace] <;> simp (disch := swap_bound) only [h.typePlace, h.checkIndex, placeTy_eq, byValueIn_eq,
+    rejectMissingGetter_eq]
 
 theorem requireOwnOrigin_step (p : Program) (q : Place) (h : SwapBelow p (5 * sizeOf q + 1)) :
     requireOwnOrigin (elabProgram p) q = requireOwnOrigin p q := by
@@ -64,7 +65,7 @@ theorem requireOwnOrigin_step (p : Program) (q : Place) (h : SwapBelow p (5 * si
 theorem indicesOf_step (p : Program) (q : Place) (h : SwapBelow p (5 * sizeOf q + 2)) :
     indicesOf (elabProgram p) q = indicesOf p q := by
   cases q <;> simp only [indicesOf] <;> simp (disch := swap_bound) only [h.indicesOf, h.checkIndex, h.requireOwnOrigin,
-    operandTy_eq, subscript_eq, placeTy_eq, requireTransferable_eq]
+    operandTy_eq, subscript_eq, placeTy_eq, requireTransferable_eq, rejectMissingGetter_eq]
 
 theorem checkIndices_step (p : Program) (q : Place) (h : SwapBelow p (5 * sizeOf q + 3)) :
     checkIndices (elabProgram p) q = checkIndices p q := by
