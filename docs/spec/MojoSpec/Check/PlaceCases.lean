@@ -7,19 +7,20 @@ open MojoSpecSite
 
 #doc (Manual) "Checks of a place, one case at a time" =>
 
-:::moduleDocs (fingerprint := "16444513044036552288")
+:::moduleDocs (fingerprint := "12503729770450091607")
 :::
 
 What a check of a place does, stated one form of the place at a time, so
 that a proof about it depends on these statements rather than on how the
 check is written.
 
-:::readable MojoGrimoire.Check.missingGetter_none MojoGrimoire.Check.missingGetter_some MojoGrimoire.Check.rejectMissingGetter_some MojoGrimoire.Check.rejectMissingGetter_none (fingerprint := "763609066824442426")
+:::readable MojoGrimoire.Check.missingGetter_none MojoGrimoire.Check.missingGetter_some MojoGrimoire.Check.rejectMissingGetter_some MojoGrimoire.Check.rejectMissingGetter_none MojoGrimoire.Check.rejectMissingGetter_list (fingerprint := "7846060071681768529")
 *Rule: the missing getter of a read subscript.* A subscript of a struct
 that declares a setter and no getter gives `missingMethod` of
 `__getitem__` when it is read; a subscript of any other type, or of no
 known type, gives none. The check that rejects it throws that error when
-there is one, and otherwise does nothing.
+there is one, and otherwise does nothing. A list has no setter, so the
+check does nothing for a subscript of a list.
 :::
 
 :::readable MojoGrimoire.Check.typePlace_var MojoGrimoire.Check.typePlace_field MojoGrimoire.Check.typePlace_index MojoGrimoire.Check.typePlace_transferred (fingerprint := "5208402040585479206")

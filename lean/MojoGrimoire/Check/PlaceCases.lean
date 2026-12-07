@@ -37,6 +37,18 @@ theorem rejectMissingGetter_none (prog : Program) {t : Option Ty}
   unfold rejectMissingGetter
   rw [h]
 
+/-- A list has no setter, so reading a subscript of a list has no missing
+getter. -/
+theorem rejectMissingGetter_list (prog : Program) (u : Ty) :
+    rejectMissingGetter prog (some (.list u)) = pure () := by
+  apply rejectMissingGetter_none
+  rw [missingGetter_some]
+  have h : hasMethod prog (.list u) "__setitem__" = false := by
+    simp only [hasMethod]
+    decide
+  rw [h]
+  rfl
+
 /-- Typing a place that is a variable looks the variable up. -/
 theorem typePlace_var (prog : Program) (x : Name) :
     typePlace prog (.var x) = (do let _ ← lookup x) := by

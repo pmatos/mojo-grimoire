@@ -4,6 +4,7 @@ import MojoSpec.Reference
 import MojoSpec.Structure
 import MojoSpec.Implicit
 import MojoSpec.Validation
+import MojoSpec.ValidationCases
 import MojoSpec.Elaboration
 import MojoSpec.Destruction
 import MojoSpec.Execution
@@ -65,6 +66,8 @@ describes.
 {include 1 MojoSpec.Implicit}
 
 {include 1 MojoSpec.Validation}
+
+{include 1 MojoSpec.ValidationCases}
 
 {include 1 MojoSpec.Elaboration}
 

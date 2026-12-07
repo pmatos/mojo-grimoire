@@ -57,7 +57,7 @@ parameter's type, owned when the parameter is `var`. A safe body:
   (`Confined`);
 - leaves a scalar of its type in the cell of each parameter it does not
   own, `read` or `mut` (`Borrowed`);
-- or runs out of fuel or stack.
+- or runs out of fuel or stack, or stops at an index out of bounds.
 
 `listBodyRuns` proves a body safe at a fuel from `SafeCalls` at that
 fuel, and `listSafeCalls` closes the loop by induction on fuel. A run
