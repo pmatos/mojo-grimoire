@@ -37,13 +37,17 @@ theorem Loads.read {m : Machine} {o : Operand} (h : Loads m.store o) (prog : Pro
   let ⟨_, typed, _⟩ := h
   typed.loadExact prog fuel env
 
-/-- An operand that is no place and reads no getter late is evaluated at
-once, the calls in it with their effects, and gives what it evaluates to. -/
+/-- An operand that is no place, literal or transfer, and reads no getter
+late, is evaluated at once, the calls in it with their effects, and gives
+what it evaluates to. -/
 theorem operandNow {prog : Program} {env : Env} {e : Expr} (n : Nat) (notPlace : ∀ p, e ≠ .place p)
+    (notList : ∀ t es, e ≠ .list t es) (notTransfer : ∀ p, e ≠ .transfer p)
     (late : Interp.lateCall prog e = none) :
     evalOperand prog (n + 1) env e = nested 1 (do pure (Operand.ofResult (← evalResult prog n env e))) := by
   cases e
   case place p => exact absurd rfl (notPlace p)
+  case list t es => exact absurd rfl (notList t es)
+  case transfer p => exact absurd rfl (notTransfer p)
   all_goals simp only [evalOperand, late]
 
 /-- The order of an arithmetic or comparison operator: its left operand
@@ -183,10 +187,13 @@ theorem PendingLoads.read {m : Machine} {p : Pending} (h : PendingLoads m.store 
 
 /-- An evaluated argument that loads is read in one of the passes. -/
 theorem PendingLoads.rank {store : Array Value} {p : Pending} (h : PendingLoads store p) :
-    p.rank ≤ 2 := by
+    p.rank ≤ 3 := by
   match p, h with
   | .arg (.value _), _ | .arg (.place _), _ => simp [Pending.rank]
-  | .copy _, _ => simp only [Pending.rank]; split <;> omega
+  | .copy o, h =>
+    obtain ⟨_, typed, _⟩ := h
+    have rank := typed.rank
+    simp [Pending.rank, rank]
   | .load _, ⟨_, typed, _⟩ => simp [Pending.rank, typed.rank]
 
 /-- Reading evaluated arguments that load gives their values, and changes
@@ -323,7 +330,7 @@ theorem printOrder {prog : Program} {env : Env} {args : List Expr} {refs : Bool}
     | .inl _, _ => exact ReadOnly.pure _ s
     | .inr _, ⟨_, typed⟩ => exact (typed.loadExact prog n env).bind (ReadOnly.pure _ s)
   · match part, each part mem with
-    | .inl _, _ => exact Nat.le_refl _
-    | .inr _, ⟨_, typed⟩ => exact Nat.le_of_eq typed.rank
+    | .inl _, _ => simp
+    | .inr _, ⟨_, typed⟩ => simp [typed.rank]
 
 end MojoGrimoire.Soundness

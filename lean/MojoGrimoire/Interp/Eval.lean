@@ -1,24 +1,14 @@
 import MojoGrimoire.Interp.Args
 
 /-!
-The big-step evaluation of elaborated programs.
+The big-step evaluation of programs whose destruction is explicit.
 
-Evaluation goes left to right, as in Mojo: operands, arguments, list
-elements and printed values in order; `MojoGrimoire.Interp.Args` says
-when each is read. A literal of type `Int`, `[e]`, is the value of `e`,
-read into a temporary when passed `ref`. A method callee `S.m` runs the
-method `m` of `S` on its receiver, the first argument (#191); `and` and
-`or` give the operand that decides (`evalLogic`), and `not` and `truth`
-destroy a temporary once they test it (`testedResult`, #187). Every
-function takes fuel, which each step spends: a run that spends it all
-stops with `outOfFuel`, so every run ends, as does one whose calls nest
-too deep (`nested`). The standard library's
-`range`, which only `List[u](…)` takes (#121), gives the list of its
-`Int`s, whose length the fuel left at the call bounds.
-
-A strict read or destruction requires an initialized value. Conditional
-cleanup of an owned slot, by a guarded drop, at return or on assignment,
-skips a completely empty slot. When values are destroyed is in `MojoGrimoire.Interp.Machine`.
+Evaluation goes left to right, and `MojoGrimoire.Interp.Operand` says
+when each operand is read. Every function takes fuel, which each step
+spends: a run that spends it all stops with `outOfFuel`, so every run
+ends, as does one whose calls nest too deep. A strict read or destruction
+requires an initialized value, and conditional cleanup of an owned slot
+skips a completely empty one.
 -/
 
 namespace MojoGrimoire.Interp
@@ -144,28 +134,31 @@ def dropAll (prog : Program) (fuel : Nat) (env : Env) (ps : List Place) : EvalM 
   | 0 => fail .outOfFuel
   | n + 1 => nested 1 <| ps.forM fun p => do destroyRef (← placeRef prog n env p) (destroy prog n)
 
-/-- The operand `e`: a place, or a call that returns a reference, is
-located, a subscript read late has its arguments evaluated, its getter
-called once the operand is read, and any other expression is evaluated. -/
+/-- The operand `e`, located now and read once the operation's operands
+are: a literal is built then, a transfer moves then. -/
 def evalOperand (prog : Program) (fuel : Nat) (env : Env) (e : Expr) : EvalM Operand :=
   match fuel with
   | 0 => fail .outOfFuel
   | n + 1 => nested 1 <| match e with
     | .place p => do pure (.loc (← placeRef prog n env p))
+    | .list .int [e] => evalOperand prog n env e
+    | .list _ es => do pure (.literal (← es.mapM (evalOperand prog n env)))
+    | .transfer p => do pure (.moved (← placeRef prog n env p))
     | e => match lateCall prog e with
       | some (f, args, pre, early, post) => do
         let some fd := findCallee prog f | stuck s!"unknown function {f}"
         pure (.getter fd (← evalArgs prog n env fd.params args) pre early post)
       | none => do pure (.ofResult (← evalResult prog n env e))
 
-/-- The value of the operand `o`, once every operand of its operation has
-been evaluated. -/
+/-- The value of the operand `o`, once the operation's operands are read. -/
 def loadOperand (prog : Program) (fuel : Nat) (env : Env) (o : Operand) : EvalM Value :=
   match fuel with
   | 0 => fail .outOfFuel
   | n + 1 => nested 1 <| match o with
     | .loc r => readRef r
     | .val v => pure v
+    | .literal os => do pure (.list (← os.mapM (loadOperand prog n env)))
+    | .moved r => take r
     | .getter fd args pre early post => do
       (← loadGetter prog n env fd args pre early post).read
 
@@ -214,8 +207,9 @@ def evalLogic (prog : Program) (fuel : Nat) (env : Env) (isOr : Bool) (a b : Exp
   match fuel with
   | 0 => fail .outOfFuel
   | n + 1 => nested 2 <|
-    logicWith prog (evalOperand prog n env) (loadGetter prog n env) (callFun prog n · ·)
-      (destroy prog n) (dropAll prog n env) (evalExpr prog n env) isOr a b pre post
+    logicWith prog (evalOperand prog n env) (loadOperand prog n env) (loadGetter prog n env)
+      (callFun prog n · ·) (destroy prog n) (dropAll prog n env) (evalExpr prog n env) isOr a b
+      pre post
 
 /-- The arguments `args` passed to the parameters `params`, before the
 places and returned references passed by value are read. A place passed

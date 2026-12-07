@@ -1,0 +1,103 @@
+import VersoManual
+import MojoGrimoire.Interp.Operand
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+/-!
+The readable blocks of the section that renders `MojoGrimoire.Interp.Operand`
+(ADR-2026-11-15-2030). Each block explains declarations of that module and
+pins their fingerprint; the build fails when the Lean changes under it.
+-/
+
+#doc (Manual) "Operands and arguments: readable blocks" =>
+
+:::moduleDocs (fingerprint := "12294967199701732488")
+:::
+
+The arguments and operands of the evaluator: what a call receives, what
+evaluation finds of an operand before it reads it once every operand of
+its operation is evaluated, the order in which an operation reads its
+operands and a call reads its arguments, and the binding of a function's
+parameters to its arguments.
+
+An operand that is a place passed by value, or a call that returns a
+reference, is only located when it is evaluated: as in Mojo, it is read
+once every operand has been evaluated, so a call among the later operands
+may change it first. A literal is located the same way: its elements are
+evaluated in order, but it is built only once every operand of its
+operation is evaluated, so its element places are read then. A transfer
+`p^` is located when it is evaluated and moves the place only when its
+operation reads it, after every literal and place of the operation is
+read. A subscript `p[i]` of a struct that declares `__getitem__` and
+`__setitem__`, which inference makes a call of the getter, is an operand
+of its own kind: Mojo locates its receiver and evaluates its index in
+order, but calls the getter only when it reads the operand
+(`MojoGrimoire.Check.lateGetter`), before it reads the operation's other
+operands, but after it copies the arguments of `var` parameters
+(`loadFirst`). The operand of a unary operator, and those of `and` and
+`or`, are read at once. A value used by value, such as an `Int`, a
+`Bool` or a `TrivialRegisterPassable` struct, passed to a `read`
+parameter is passed by value: Mojo copies it.
+
+:::readable MojoGrimoire.Interp.Arg MojoGrimoire.Interp.bindParams (fingerprint := "348638584943550442")
+*Definition: arguments.* A call receives each argument as a place, passed
+by reference to a `read`, `mut`, `ref` or `out` parameter; as a value,
+moved or copied into a `var` parameter, which the callee owns, or copied
+into a `read` parameter of type $`\mathsf{Int}` or $`\mathsf{Bool}`; or
+as a temporary stored in a location that the caller owns. A borrowing
+parameter and the caller's cleanup refer to that same location. Once
+cleanup takes its value, reading through a reference to it is stuck.
+The callee binds each parameter to its argument, using a fresh location
+for each by-value parameter. A borrowed place must hold a value when
+the call binds it. An `out` parameter may receive empty storage to
+initialize.
+:::
+
+:::readable MojoGrimoire.Interp.Operand MojoGrimoire.Interp.Pending MojoGrimoire.Interp.Operand.ofResult (fingerprint := "8063738526609736287")
+*Definition: operands read late.* An operand that is a place passed by
+value, or the reference that a call returns, is first only located; it is read once every operand of its
+operation has been evaluated, as Mojo does. A literal operand is a
+literal whose elements are evaluated but that is built only then, so its
+element places are read then; a transfer is a place that is located but
+moved only then, after every other operand is read. A call's arguments
+wait in the same way: those passed by value are read when the call is
+made, a copy into a `var` parameter is marked as one, and a literal, or
+a place that a transfer moves, waits for the call's arguments to be read.
+A value used by value, such as an $`\mathsf{Int}`, passed to a `read`
+parameter is passed by value. A subscript of a struct that declares
+`__getitem__` and `__setitem__` is an operand of its own: its receiver is
+located and its index evaluated in order, and its getter is called, with
+the drops that the destruction of values gave it, when it is read. A
+pending argument read into a temporary is passed to a borrowing
+parameter. For a scalar literal `[e]`, the caller copies the loaded value
+of `e` into that temporary. A named temporary occupies the hidden slot
+that the destruction of values gave it.
+:::
+
+:::readable MojoGrimoire.Interp.lateCall MojoGrimoire.Interp.prepareArg (fingerprint := "7219281235659258940")
+*Definition: the getter of an operand.* An operand that is a subscript
+read late is a call of its getter, wrapped or not with the drops that
+the destruction of values gave it (`lateGetter`): the getter, its arguments and
+those drops.
+Preparing each argument preserves its evaluation order. For an owned
+argument, a place, a literal and a transfer are located, and a late
+getter stays pending. Any other argument yields its result directly in
+the argument evaluator's frame. A returned reference becomes a located
+operand, and a value becomes an immediate operand. Both stay marked for
+copying at the usual load point. An owned argument is copied when the
+arguments are loaded, and so is a literal, which is built then, and a
+transfer, which moves then. Passing a value by reference gives it a
+temporary slot. A borrowed integer literal receives its copy after the
+remaining arguments have been evaluated.
+:::
+
+:::readable MojoGrimoire.Interp.Operand.rank MojoGrimoire.Interp.Pending.rank MojoGrimoire.Interp.fieldRank MojoGrimoire.Interp.loadFirst (fingerprint := "8803843480564136046")
+*Definition: reading the operands.* An operation's operands are read in
+four rounds, each in order: the copies into `var` parameters, and into
+struct fields of a `@fieldwise_init` construction, then the subscripts
+read late, whose getters Mojo calls then, then the other operands, whose
+literals are built then, and last the places that transfers move, once
+every other operand is read.
+:::
