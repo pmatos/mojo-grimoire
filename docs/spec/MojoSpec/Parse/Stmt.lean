@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Statements and declarations: readable blocks" =>
 
-:::moduleDocs (fingerprint := "737278068597205400")
+:::moduleDocs (fingerprint := "7133849410396122271")
 :::
 
 The syntax of statements, blocks, functions, structs and programs.
@@ -80,7 +80,7 @@ recorded, an `elif`'s and a simple statement's on the line of its block's
 syntax error for `fn`.
 :::
 
-:::readable MojoGrimoire.Parse.conv MojoGrimoire.Parse.params MojoGrimoire.Parse.originNames MojoGrimoire.Parse.funDecl (fingerprint := "5029687483705028630")
+:::readable MojoGrimoire.Parse.conv MojoGrimoire.Parse.params MojoGrimoire.Parse.originNames MojoGrimoire.Parse.funDecl (fingerprint := "10937442080660141245")
 *Definition: functions.*
 
 $$`\begin{array}{lcl}
@@ -93,8 +93,9 @@ $$`\begin{array}{lcl}
 `imm` is $`\mathsf{read}`, as is a parameter without a convention, and
 `var` is $`\mathsf{owned}`. `read` where a parameter
 starts is a syntax error, "`read` was removed; use `imm`", `imm` must be
-followed by the parameter's name, and `owned` is a name, not a convention:
-`owned xs: T` lacks a type. A parameter must have a type, except `self` in
+followed by the parameter's name, a parameter's name is not `_`, and
+`owned` is a name, not a convention: `owned xs: T` lacks a type. A parameter
+must have a type, except `self` in
 a method, whose type is its struct. A function without a result returns
 $`\mathsf{None}`. `raises` is read and ignored: the subset raises no
 errors. A result `ref [a, b] T` is a reference with the origins of the

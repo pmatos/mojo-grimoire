@@ -183,6 +183,7 @@ def params (selfTy : Option Ty) : Nat → P (List Param)
     if ← acceptSym ")" then return []
     let c := (← conv).getD .read
     let x ← name
+    if x == "_" then fail "expected a name" else pure ()
     let t ← if ← acceptSym ":" then ty n else
       match selfTy, x with
       | some t, "self" => pure t
