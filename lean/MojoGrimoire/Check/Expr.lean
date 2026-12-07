@@ -271,8 +271,10 @@ def indicesOf (prog : Program) : Place → CheckM Unit
   | .field p _ => indicesOf prog p
   | .index p i => do
     indicesOf prog p
+    let base ← operandTy prog (.place p)
+    rejectMissingGetter prog base
     let k ← mark
-    checkIndex prog (← operandTy prog (.place p)) i
+    checkIndex prog base i
     subscript prog p k
     if let some k := constInt i then
       let n := fixedLength (← placeTy prog p)
@@ -322,6 +324,7 @@ def typePlace (prog : Program) : Place → CheckM Unit
   | .index p i => do
     typePlace prog p
     let t ← placeTy prog p
+    rejectMissingGetter prog (some t)
     let _ ← lift (indexedOf t)
     checkIndex prog (some t) i
     let _ ← placeTy prog (.index p i)
