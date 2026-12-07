@@ -286,4 +286,22 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
   | .drop p => checkDrop prog p false
   | .ifElse .. | .whileLoop .. => pure ()
 
+/-- Validating an expression statement types its expression and checks
+that a returned reference does not point into a temporary. -/
+theorem checkSimple_expr (prog : Program) (sig : FunDecl) (e : Expr) :
+    checkSimple prog sig (.expr e) = (do
+      checkSetter prog e
+      let _ ← checkExprAs prog false e
+      if !(e matches .place _) && (← tempOrigin prog false e) then
+        throw (CheckError.notAPlace (calleeOf e))) := rfl
+
+/-- An ordinary expression statement has no setter or returned reference
+to check. It validates just the expression. -/
+theorem checkSimple_plainExpr (prog : Program) (sig : FunDecl) (e : Expr)
+    (plain : e matches .int _ | .bool _ | .place _ | .unary .. | .binary ..) :
+    checkSimple prog sig (.expr e) = (do
+      let _ ← checkExprAs prog false e
+      pure ()) := by
+  cases e <;> first | rfl | contradiction
+
 end MojoGrimoire.Check
