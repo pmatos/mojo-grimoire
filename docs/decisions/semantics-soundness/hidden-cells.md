@@ -1,6 +1,7 @@
 # Hidden cells and the positions of releases
 
-The induction for #38 compares the source check of an expression with
+The induction planned for #38, stopped by the ruling of 2026-12-07
+(ADR-2026-12-07-0953), compares the source check of an expression with
 the check of its explicit form, under one program
 ([program-swap.md](program-swap.md)). Elaboration makes the explicit
 form in two passes, and the induction follows them.

@@ -39,8 +39,9 @@ elaborated initializer owns has `self` as its root (`init_unrooted`).
 cover the type and flow passes, not the folded one. Their open premises
 are:
 
-- `ReceiverBlocks`, the block simulation that steps 1 to 5 of #38
-  deliver. It applies to a source block whose return passes where its end
+- `ReceiverBlocks`, the block simulation that steps 1 to 5 of #38 were
+  to deliver; they are not planned since the ruling of 2026-12-07
+  (ADR-2026-12-07-0953). It applies to a source block whose return passes where its end
   is reachable, and relates the receivers only where the tests of a return
   apply.
 - For an initializer, the frame `KeepsUnowned` inside `ReceiverBlocks`: a
