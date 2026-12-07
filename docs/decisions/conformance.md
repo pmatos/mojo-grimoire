@@ -234,6 +234,7 @@ compiler and compare its first error with this list
 |---|---|---|
 | `def f(read x: Int)` | 'read' was removed; use 'imm' | `Conventions.lean`: `withF "read x: Int"` |
 | `def f(imm: Int)` | expected argument name | `Conventions.lean`: `withF "imm: Int"` |
+| `def f(_: Int)` | expected argument name | `Conventions.lean`: `withF "_: Int"` and each convention |
 | `def f(owned xs: Int)` | expected ')' in argument list | `Conventions.lean`: `withF "owned xs: Int"` |
 | `var y = x^ * 2` | can't use starred expression here | `XorCaret.lean`: `withX "var y = x^ * 2"` |
 | `var y = x^ == 3` | prefix '==' is only valid in a pattern | `XorCaret.lean`: `withX "var y = x^ == 3"` |

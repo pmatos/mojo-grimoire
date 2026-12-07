@@ -78,6 +78,15 @@ private def rejected : Ran → Bool
 #guard withF "read" "1" "x" == .error 1 removed
 #guard withF "x: Int, read y: Int" "1" "x, x" == .error 1 removed
 
+-- `_` is not a parameter name, with or without a convention.
+#guard withF "_: Int" "1" "x" == .error 1 "expected a name"
+#guard withF "imm _: Int" "1" "x" == .error 1 "expected a name"
+#guard withF "mut _: Int" "1" "x" == .error 1 "expected a name"
+#guard withF "var _: Int" "1" "x" == .error 1 "expected a name"
+#guard withF "ref _: Int" "1" "x" == .error 1 "expected a name"
+#guard withF "out _: Int" "1" "x" == .error 1 "expected a name"
+#guard withF "deinit _: Int" "1" "x" == .error 1 "expected a name"
+
 -- `imm` with no name after it is rejected, as the compiler's "expected
 -- argument name".
 #guard withF "imm: Int" "1" "x" == .error 1 "expected a name"
