@@ -15,11 +15,13 @@ Tier: direction; area: lean-model
 - No Lean source names a matcher that Lean generates, such as
   `checkSimple.match_5`. Once no source names one, a pre-commit hook rejects
   `.match_` followed by digits in `lean/`.
-- The rule binds every new proof, and every proof that a PR changes anyway.
+- The rule binds every new proof, and every proof that a PR rewrites. A
+  proof through which a PR only passes an argument or a premise may wait.
   Older proofs move to lemmas over time, starting with `checkSimple`,
   `checkExpr` and `placeTy`.
 
-The human ruled this on 2026-12-04 (#527).
+The human ruled this on 2026-12-04, and on 2026-12-07 which changed proofs
+it binds (#527).
 
 ## Why
 
