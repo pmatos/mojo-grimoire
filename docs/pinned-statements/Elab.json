@@ -1,0 +1,57 @@
+{
+  "pinned": {
+    "MojoGrimoire.Elab.stripBlock": [
+      {
+        "fingerprint": "12489318401741110662",
+        "source": "/-- The block `b` with every `drop` in it erased. -/\ndef stripBlock : List Stmt → List Stmt\n  | [] => []\n  | s :: rest => stripStmt s ++ stripBlock rest"
+      }
+    ],
+    "MojoGrimoire.Elab.stripExpr": [
+      {
+        "fingerprint": "8930149151207550635",
+        "source": "/-- The expression `e` with every `withDrops` and `temp` in it erased. -/\ndef stripExpr : Expr → Expr\n  | .int k => .int k\n  | .bool b => .bool b\n  | .str t => .str t\n  | .place p => .place (stripPlace p)\n  | .transfer p => .transfer (stripPlace p)\n  | .copy p => .copy (stripPlace p)\n  | .call f args => .call f (stripExprs args)\n  | .method p m args => .method (stripPlace p) m (stripExprs args)\n  | .unary op a => .unary op (stripExpr a)\n  | .binary op a b => .binary op (stripExpr a) (stripExpr b)\n  | .list t es => .list t (stripExprs es)\n  | .listInit u es => .listInit u (stripExprs es)\n  | .withDrops e _ _ _ | .temp _ e => stripExpr e"
+      }
+    ],
+    "MojoGrimoire.Elab.stripExprs": [
+      {
+        "fingerprint": "317772030291680004",
+        "source": "/-- The expressions `es` with every `withDrops` in them erased. -/\ndef stripExprs : List Expr → List Expr\n  | [] => []\n  | e :: es => stripExpr e :: stripExprs es"
+      }
+    ],
+    "MojoGrimoire.Elab.stripFun": [
+      {
+        "fingerprint": "3885382102635587176",
+        "source": "/-- A function with every `drop` erased from its body. -/\ndef stripFun (fd : FunDecl) : FunDecl := { fd with body := stripBlock fd.body }"
+      }
+    ],
+    "MojoGrimoire.Elab.stripPlace": [
+      {
+        "fingerprint": "11879536176969314968",
+        "source": "/-- The place `p` with every `withDrops` in its indices erased. -/\ndef stripPlace : Place → Place\n  | .var x => .var x\n  | .field p f => .field (stripPlace p) f\n  | .index p i => .index (stripPlace p) (stripExpr i)\n  | .transferred p => .transferred (stripPlace p)"
+      }
+    ],
+    "MojoGrimoire.Elab.stripProgram": [
+      {
+        "fingerprint": "3617210752022425709",
+        "source": "/-- A program with every `drop` erased. -/\ndef stripProgram (prog : Program) : Program :=\n  { prog with structs := prog.structs.map stripStruct, funs := prog.funs.map stripFun }"
+      }
+    ],
+    "MojoGrimoire.Elab.stripProgram_elaborateSource": [
+      {
+        "fingerprint": "3180879914",
+        "source": "theorem MojoGrimoire.Elab.stripProgram_elaborateSource :\n  ∀ (p : MojoGrimoire.Core.SourceProgram),\n  MojoGrimoire.Elab.stripProgram (MojoGrimoire.Elab.elaborateSource p).core = p.core"
+      }
+    ],
+    "MojoGrimoire.Elab.stripStruct": [
+      {
+        "fingerprint": "3643095729477839036",
+        "source": "/-- A struct with every `drop` erased from its methods. -/\ndef stripStruct (sd : StructDecl) : StructDecl :=\n  { sd with\n    init := sd.init.map stripFun\n    deinit := sd.deinit.map stripBlock\n    methods := sd.methods.map stripFun }"
+      }
+    ]
+  },
+  "unpinned": [
+    "MojoGrimoire.Elab.elabProgram",
+    "MojoGrimoire.Elab.elabStruct",
+    "MojoGrimoire.Elab.elaborateSource"
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "pinned": {
+    "MojoGrimoire.Interp.Outcome": [
+      {
+        "fingerprint": "14419200010295488677",
+        "source": "/-- How running a program ends: rejected by the checker, finished with the\nlines it printed, or failed with a run-time error after printing some\nlines. -/\ninductive Outcome where\n  | rejected (r : Rejection)\n  | finished (output : List String)\n  | failed (e : RunError) (output : List String)\n  deriving BEq"
+      }
+    ],
+    "MojoGrimoire.Interp.RunError": [
+      {
+        "fingerprint": "14615602876413755600",
+        "source": "/-- The ways a run stops before `main` returns. `stuck` is a state that a\nprogram the checker accepts never reaches; it names what went wrong. -/\ninductive RunError where\n  | outOfFuel\n  | indexOutOfBounds\n  | stuck (what : String)\n  deriving DecidableEq, Repr"
+      }
+    ],
+    "MojoGrimoire.Interp.maxDepth": [
+      {
+        "fingerprint": "12715267176271024723",
+        "source": "/-- The levels of the depth of calls that a run may take at once, for the\nsteps of evaluation under way, unless the caller gives another bound: a\nrun that would take more stops with `outOfFuel` (`nested`, #246). The measured recursive paths used less than half of\nthe default 1 GiB native stack. See the interpreter decision page for\nmeasurement coverage. A stack made smaller with `LEAN_STACK_SIZE_KB`, or `main` run on the process\nstack with `LEAN_MAIN_USE_THREAD=0`, can overflow first. -/\ndef maxDepth : Nat := 2700000"
+      }
+    ]
+  },
+  "unpinned": [
+    "MojoGrimoire.Interp.run",
+    "MojoGrimoire.Interp.runMain"
+  ]
+}

@@ -12,8 +12,14 @@ one step of one job:
   the linters and formatters (typos, ruff, shellcheck, actionlint, zizmor);
 - `lean`: `lean-build`, which builds `lean/` with `--wfail` and so runs the
   Lean tests and the axiom check (ADR-2026-11-15-1906); `spec`, which renders
-  the spec; and `conformance`, which runs the model on the conformance suite
-  ([conformance.md](conformance.md#the-suite)).
+  the spec; `conformance`, which runs the model on the conformance suite
+  ([conformance.md](conformance.md#the-suite)); and `pinned-statements`,
+  which judges the pinned statements by the base's copy of its check
+  ([lean-model-trust.md](lean-model-trust.md#pinned-statements)).
+
+One hook runs outside `ci.yml`: the manual-stage `kernels`, which
+`.github/workflows/kernels.yml` runs nightly on `main`
+([lean-model-trust.md](lean-model-trust.md#independent-kernels)).
 
 The gate job `pre-commit` needs both, always runs, and passes only when both
 passed. It is the check that the ruleset requires. `.github/workflows/pr-title.yml`
