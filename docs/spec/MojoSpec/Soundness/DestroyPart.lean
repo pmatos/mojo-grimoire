@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Destroying places" =>
 
-:::moduleDocs (fingerprint := "250910612809423874")
+:::moduleDocs (fingerprint := "7595042370494924076")
 :::
 
 A place of the store is a cell or a part of one. Destroying the value in a place takes it out, leaving its blank, and then destroys it. This section follows several places destroyed one after the other, where no two share a part: each destruction leaves the others as they were.
@@ -32,8 +32,8 @@ Inspecting a place gives its part, whether or not it holds a value, and changes 
 *Definition: places that are due.* A value can be destroyed when it holds something and destroying it, from any state, is safe and spares the whole store. A place is due when it holds such a value, or when it holds nothing and its destruction is conditional. A change that spares a place keeps it due.
 :::
 
-:::readable MojoGrimoire.Soundness.Cleared MojoGrimoire.Soundness.Cleared.nil MojoGrimoire.Soundness.Cleared.trans (fingerprint := "9043098042513585033")
-*Definition: cleared places.* Some places are cleared when each of them holds nothing and every part apart from them is spared. No places are cleared by changing nothing. Clearing some places and then others, all apart from the first, clears them all.
+:::readable MojoGrimoire.Soundness.Cleared MojoGrimoire.Soundness.Cleared.nil MojoGrimoire.Soundness.Cleared.trans MojoGrimoire.Soundness.Cleared.cons (fingerprint := "14815977732300322935")
+*Definition: cleared places.* Some places are cleared when each of them holds nothing and every part apart from them is spared. No places are cleared by changing nothing. Clearing some places and then others, all apart from the first, clears them all, and so does clearing one place and then a list of others, all apart from it.
 :::
 
 :::readable MojoGrimoire.Soundness.destroyDue (fingerprint := "11734476785598305595")
@@ -41,7 +41,7 @@ Destroying a place that is due clears it.
 :::
 
 :::readable MojoGrimoire.Soundness.destroyed_once MojoGrimoire.Soundness.read_destroyed (fingerprint := "3117824698785762429")
-An unconditional destruction of a place that holds nothing is stuck, whenever there is a step of fuel to destroy with, and so is a read of it. So a run that never gets stuck destroys no value twice and reads no value after its destruction.
+An unconditional destruction of a place that holds nothing is stuck, whenever there is a step of fuel to destroy with, and so is a read of it. So a run that never gets stuck never destroys an emptied place unconditionally, and never reads one.
 :::
 
 :::readable MojoGrimoire.Soundness.destroyEach MojoGrimoire.Soundness.forM_filter (fingerprint := "4012431980599619796")

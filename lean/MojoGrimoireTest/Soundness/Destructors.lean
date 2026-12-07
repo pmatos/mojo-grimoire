@@ -7,10 +7,11 @@ import MojoGrimoire.Soundness.RunMain
 /-!
 The results about destruction, used together on elaborated destructors.
 Destructors whose bodies are `pass` statements are safe at every fuel:
-their elaboration destroys each field of `self` that needs it, once, and
-each field is a complete value whose own destructor is safe with less
-fuel. One program shows that the relation the results assume exists, and
-another that the fields die in their order, as in the reference compiler.
+the drops that their elaboration puts before the body each find a
+complete field, whose own destructor is safe with less fuel. One program
+shows that a relation of complete values exists for which destroying its
+values is safe, and another that the fields die in their order, as in the
+reference compiler.
 -/
 
 namespace MojoGrimoireTest.Soundness.Destructors
@@ -21,11 +22,12 @@ open ReceiverPreservation PassBodyPreservation
 
 /-- A block of `pass` statements changes nothing. -/
 theorem execPasses {prog : Program} {refs : Bool} {env : Env} : ∀ (k fuel : Nat) (m : Machine),
-    Executes (execBlock prog fuel refs env (passes k)) m (fun env' store => env' = env ∧ store = m.store)
+    Executes (execBlock prog fuel refs env (List.replicate k Stmt.pass)) m
+      (fun env' store => env' = env ∧ store = m.store)
   | _, 0, _ => by rw [execBlock]; exact Executes.out _ _
-  | 0, n + 1, _ => by simp only [passes, List.replicate_zero, execBlock]; exact Executes.pure ⟨rfl, rfl⟩
+  | 0, n + 1, _ => by simp only [List.replicate_zero, execBlock]; exact Executes.pure ⟨rfl, rfl⟩
   | k + 1, n + 1, m => by
-    simp only [passes, List.replicate_succ, execBlock]
+    simp only [List.replicate_succ, execBlock]
     refine Executes.bind (q := fun env' store => env' = env ∧ store = m.store) ?_ ?_
     · cases n with
       | zero => rw [execStmt]; exact Executes.out _ _
@@ -33,8 +35,7 @@ theorem execPasses {prog : Program} {refs : Bool} {env : Env} : ∀ (k fuel : Na
     · rintro _ s ⟨rfl, same⟩
       exact (execPasses k n s).weaken fun _ _ ⟨a, b⟩ => ⟨a, b.trans same⟩
 
-/-- Destructors of `pass` statements destroy their fields, once each, and
-are safe at every fuel. -/
+/-- Destructors of `pass` statements are safe at every fuel. -/
 theorem passDestructors {prog : Program} {W : Ty → Value → Prop} (rel : Wholes (elabProgram prog) W)
     (pass : ∀ sd ∈ prog.structs, ∀ body, sd.deinit = some body → ∃ k, body = passes k)
     (distinct : ∀ sd ∈ prog.structs, (sd.fields.map (·.1)).Nodup) (fuel : Nat) :
@@ -47,14 +48,15 @@ theorem passDestructors {prog : Program} {W : Ty → Value → Prop} (rel : Whol
     rw [DeclPreservation.findStruct_eq] at lowered
     obtain ⟨src, source, rfl⟩ := Option.map_eq_some_iff.mp lowered
     obtain ⟨body, declared, rfl⟩ := Option.map_eq_some_iff.mp deinit
-    have mem := List.mem_of_find?_eq_some source
+    have mem := (findStruct_some source).1
     obtain ⟨k, rfl⟩ := pass src mem body declared
     rw [elabDeinit_passes, EntryPreservation.drops_entry, drops_fields]
     refine (runBody_of_block (done := fun store => Spares [⟨loc, []⟩] m.store store)
       (post := fun env store => env = selfEnv s loc ∧ Spares [⟨loc, []⟩] m.store store)
       (ret := fun _ _ => False) n (fun j eq => ?_) (fun j env t eq ⟨same, spares⟩ => ?_)).weaken
       fun _ _ h => h.elim (·.2) (·.elim)
-    · refine destructorEntry rel j found slot whole ?_ ?_ (ih.mono (by omega)) fun i le t cleared => ?_
+    · refine destructorEntry (guarded := fun _ => false) rel j found slot whole ?_ ?_ (ih.mono (by omega))
+        fun i le t cleared => ?_
       · exact fun f mem => dropped_typed (elabStruct prog src) f (List.mem_filter.mp mem).1
       · exact (dropped_nodup src (distinct src mem)).sublist List.filter_sublist
       · refine (execPasses k i t).weaken fun _ store ⟨env, same⟩ => ?_
@@ -96,8 +98,8 @@ private theorem wholes : Wholes (elabProgram program) Whole where
       · exact .leaf b⟩
   elems h := by cases h
 
-/-- Destroying a `Pair` runs its destructor and those of its fields, safely
-at every fuel. -/
+/-- Destroying a `Pair`, whose destructor and whose fields' destructors
+are `pass` statements, is safe at every fuel and spares the store. -/
 example (fuel : Nat) (a b : Int) : Destroys (destroy (elabProgram program) fuel)
     (.struct "Pair" [("a", leafValue a), ("b", leafValue b)]) :=
   destroyComplete wholes fuel (passDestructors wholes

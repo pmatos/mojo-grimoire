@@ -10,7 +10,7 @@ in it and changes no part of the store apart from it. The same holds of
 each way in which several places are destroyed in order: by an operation
 (`dropAll`), by the drop statements at the start of a block, and by a
 function that returns (`destroyOwned`). Reading a place that holds nothing,
-or destroying it unconditionally, is stuck.
+or destroying it unconditionally once there is fuel to do so, is stuck.
 -/
 
 namespace MojoGrimoire.Soundness
@@ -157,8 +157,8 @@ theorem destroyDue {destroy : Value → EvalM Unit} {m : Machine} {r : Ref} {ifP
   · simp only [empty, Bool.and_self, ite_true]
     exact Executes.pure ⟨by simpa using ⟨w, part, empty⟩, Spares.refl _ _⟩
 
-/-- A strict destruction of a place that holds nothing is stuck, so a run
-that is never stuck destroys no value twice. -/
+/-- A strict destruction of a place that holds nothing is stuck once there
+is fuel for it, so a run that is never stuck makes no such destruction. -/
 theorem destroyed_once {prog : Program} {fuel : Nat} {m : Machine} {r : Ref} {w : Value}
     (part : partAt m.store r = some w) (empty : w.empty = true) :
     ∃ what, ((destroyRef r (destroy prog (fuel + 1))).run m).1 = .error (.error (.stuck what)) := by
@@ -176,7 +176,7 @@ theorem destroyed_once {prog : Program} {fuel : Nat} {m : Machine} {r : Ref} {w 
     rfl
 
 /-- A read of a place that holds nothing is stuck, so a run that is never
-stuck reads no value after its destruction. -/
+stuck reads no place after a destruction has emptied it. -/
 theorem read_destroyed {m : Machine} {r : Ref} {w : Value} (part : partAt m.store r = some w)
     (empty : w.empty = true) (elements : Bool) :
     ((readRef r elements).run m).1 =
@@ -200,6 +200,16 @@ theorem Cleared.trans {rs rs' : List Ref} {a b c : Array Value} (first : Cleared
 /-- Clearing no place. -/
 theorem Cleared.nil (store : Array Value) : Cleared [] store store := ⟨by simp, Spares.refl _ _⟩
 
+/-- Clearing one place and then others, all apart from it, clears them all. -/
+theorem Cleared.cons {α : Type} {ref : α → Ref} {x : α} {xs : List α} {a b c : Array Value}
+    (first : Cleared [ref x] a b) (rest : Cleared (xs.map ref) b c) (apart : ∀ y ∈ xs, RefApart (ref x) (ref y)) :
+    Cleared ((x :: xs).map ref) a c :=
+  first.trans rest fun r mem q mem' => by
+    obtain ⟨b, hb, rfl⟩ := List.mem_map.mp mem'
+    simp only [List.mem_singleton] at mem
+    subst mem
+    exact (apart b hb).symm
+
 /-- Actions that each destroy a place of their own that may be destroyed,
 run in order, leave nothing in those places and change no part apart from
 them. -/
@@ -217,11 +227,7 @@ theorem destroyEach {α : Type} {destroy : Value → EvalM Unit} {act : α → E
     refine (step x (.head _) m (due x (.head _))).bind fun _ s first => ?_
     refine (ih apart.2 (fun a mem => step a (.tail _ mem)) s
       (fun b mem => (due b (.tail _ mem)).spared first.spares (by simpa using apart.1 b mem))).weaken
-      fun _ _ rest => first.trans rest fun r mem q mem' => ?_
-    obtain ⟨b, hb, rfl⟩ := List.mem_map.mp mem'
-    simp only [List.mem_singleton] at mem
-    subst mem
-    exact (apart.1 b hb).symm
+      fun _ _ rest => first.cons rest apart.1
 
 /-- The drops that an operation makes, `dropAll`: the values of places that
 share no part, each due, are destroyed in order. -/
@@ -335,10 +341,6 @@ theorem dropsThen {α : Type} {prog : Program} {refs : Bool} {env : Env} {rest :
       · obtain ⟨q, g, drop, located, ready⟩ := due y (.tail _ mem)
         exact ⟨q, g, drop, located, fun k lt =>
           (ready k (by omega)).spared first.spares (by simpa using apart.1 y mem)⟩
-      · refine first.trans rest fun r mem q mem' => ?_
-        obtain ⟨b, hb, rfl⟩ := List.mem_map.mp mem'
-        simp only [List.mem_singleton] at mem
-        subst mem
-        exact (apart.1 b hb).symm
+      · exact first.cons rest apart.1
 
 end MojoGrimoire.Soundness

@@ -1,14 +1,15 @@
-import MojoGrimoire.Check.ElaborationDeinitEntry
+import MojoGrimoire.Check.EnvCases
 import MojoGrimoire.Soundness.DestroyPart
 import MojoGrimoire.Soundness.ScalarOperand
 
 /-!
 Destroying complete values whose structs may have destructors. A
-destructor runs from a cell of its own, which holds the value, and may
-change nothing else that was there before, so destroying a value changes
-no part of the store, whatever its destructors print and allocate. The
-destructors are assumed safe with less fuel than the destruction has, as
-functions are in the proofs about calls. The results hold for any
+destructor runs from a cell of its own, which holds the value. The results
+assume that every destructor is safe with less fuel than the destruction
+has, as the proofs about calls assume of functions: its body changes
+nothing outside that cell (`SafeDestructors`). Under that assumption,
+destroying a value changes no part of the store, whatever its destructors
+print and allocate. The results hold for any
 relation between types and complete values whose parts are complete too
 (`Wholes`). The drops that start the body of a destructor destroy fields
 of `self`, each complete, and leave the others as they were.
@@ -60,7 +61,7 @@ theorem SafeDestructors.mono {prog : Program} {W : Ty → Value → Prop} {fuel 
 theorem SafeDestructors.none {prog : Program} (no : ∀ sd ∈ prog.structs, sd.deinit = none)
     (W : Ty → Value → Prop) (fuel : Nat) : SafeDestructors prog W fuel := by
   intro s sd body found deinit
-  rw [no sd (List.mem_of_find?_eq_some found)] at deinit
+  rw [no sd (findStruct_some found).1] at deinit
   cases deinit
 
 /-- What changes only a cell that the old store did not have changes no
@@ -84,8 +85,8 @@ theorem destroyValues {α : Type} {act : α → EvalM Unit} : ∀ (xs : List α)
       (destroyValues xs s fun y mem => each y (.tail _ mem)).weaken fun _ _ rest => first.trans rest
 
 /-- Destroying a complete value is safe at a fuel when every destructor is
-safe with less: it runs the destructors of the value and of its parts, and
-changes no part of the store, whatever they print and allocate. -/
+safe with less, and changes no part of the store, whatever the destructors
+it runs print and allocate. -/
 theorem destroyComplete {prog : Program} {W : Ty → Value → Prop} (rel : Wholes prog W) :
     ∀ (fuel : Nat), SafeDestructors prog W fuel → ∀ {t : Ty} {v : Value}, W t v →
       Destroys (destroy prog fuel) v := by
@@ -118,14 +119,13 @@ theorem destroyComplete {prog : Program} {W : Ty → Value → Prop} (rel : Whol
     | _ => exact Executes.pure (Spares.refl _ _)
 
 
-open ReceiverPreservation in
 /-- The place `self.f` in a destructor names the field `f` of `self`'s cell. -/
 theorem selfField_located (prog : Program) (s : Name) (loc : Nat) (f : Name) (fuel : Nat) (m : Machine) :
-    ReadOnly (placeRef prog fuel (selfEnv s loc) (selfField f)) m ⟨loc, [.field f]⟩ := by
+    ReadOnly (placeRef prog fuel (selfEnv s loc) (.field (.var "self") f)) m ⟨loc, [.field f]⟩ := by
   cases fuel with
   | zero => exact ReadOnly.out _ _
   | succ n =>
-    rw [selfField, placeRef]
+    rw [placeRef]
     have self : (selfEnv s loc).lookup "self" = some ⟨⟨loc, []⟩, false, .struct s, false⟩ := rfl
     exact ReadOnly.nested 1 ((readVariableRef self prog n m).bind
       (ReadOnly.pure ({loc, path := [] ++ [.field f]} : Ref) m))
@@ -156,14 +156,13 @@ theorem Wholes.field {prog : Program} {W : Ty → Value → Prop} (rel : Wholes 
   obtain ⟨-, sd', found', names, typed⟩ := rel.fields whole
   rw [found] at found'
   cases found'
-  obtain ⟨w, look, field⟩ := lookup_declared fs sd.fields names typed declared
+  obtain ⟨w, look, field⟩ := lookup_declared fs sd.fields names typed (fieldTy_some.mp declared)
   exact ⟨w, by simp [Value.get, look], field⟩
 
-open ReceiverPreservation in
-/-- The drops that elaboration puts before the body of a destructor destroy
-distinct fields of `self`, each of which holds a complete value, in order.
-The body then runs with nothing in those fields and every other field as
-it was. -/
+/-- Drops of distinct declared fields of `self` at the start of a block,
+each conditional or not, from a cell of `self` that holds a complete value,
+when every destructor is safe with less fuel: they clear those fields, and
+the rest of the block runs with every other part as it was. -/
 theorem destructorEntry {prog : Program} {W : Ty → Value → Prop} (rel : Wholes prog W) {s : Name}
     {sd : StructDecl} {loc : Nat} {v : Value} {m : Machine} {fields : List Name} {guarded : Place → Bool}
     {rest : List Stmt} {post : Env → Array Value → Prop} {ret : Result → Array Value → Prop} (fuel : Nat)
@@ -172,14 +171,15 @@ theorem destructorEntry {prog : Program} {W : Ty → Value → Prop} (rel : Whol
     (next : ∀ n ≤ fuel, ∀ t : Machine, Cleared (fields.map fun f => ⟨loc, [.field f]⟩) m.store t.store →
       Executes (execBlock prog n false (selfEnv s loc) rest) t post ret) :
     Executes (execBlock prog fuel false (selfEnv s loc)
-      (fields.map (fun f => dropStmt guarded (selfField f)) ++ rest)) m post ret := by
+      (fields.map (fun f => if guarded (.field (.var "self") f) then .dropIfPresent (.field (.var "self") f)
+        else .drop (.field (.var "self") f)) ++ rest)) m post ret := by
   refine dropsThen fields fuel m (fun f mem => ?_) ?_ next
   · obtain ⟨u, typed⟩ := declared f mem
     obtain ⟨w, part, field⟩ := rel.field found whole typed
-    refine ⟨selfField f, guarded (selfField f), ?_, fun n s' => selfField_located prog s loc f n s',
+    refine ⟨.field (.var "self") f, guarded (.field (.var "self") f), ?_, fun n s' => selfField_located prog s loc f n s',
       fun n lt => ⟨w, by simp [partAt, slot, part],
         .inl (destroyComplete rel n (safe.mono (Nat.le_of_lt lt)) field)⟩⟩
-    cases h : guarded (selfField f) <;> simp [dropStmt, h, dropOf]
+    cases h : guarded (.field (.var "self") f) <;> simp [dropOf]
   · exact distinct.imp fun ne => .inr (by simp [Diverge, ne, Ne.symm ne])
 
 end MojoGrimoire.Soundness
