@@ -43,9 +43,9 @@ theorem listVarReads {prog : Program} {s : Check.State} {x : Name} {v : VarState
   obtain ⟨rfl, rfl, init⟩ := readPlaceAs (s := {s with changes := c}) (mode.changes c) found access ok
   exact ⟨rfl, rfl, init⟩
 
-/-- In a program with no structs that declares no function named `len`,
-checking the standard library's `len` of an initialized list variable
-reads the state, and types the call `Int`. -/
+/-- In a program that declares neither a struct nor a function named
+`len`, checking the standard library's `len` of a list variable reads the
+state, and types the call `Int`. -/
 theorem lenListReads {prog : Program} {s : Check.State} {x : Name} {v : VarState} {u : Ty}
     (mode : ScalarMode s) (free : structFree prog "len" = true) (builtin : findCallee prog "len" = none)
     (unbound : s.vars.find? (·.name == "len") = none) (found : s.vars.find? (·.name == x) = some v)

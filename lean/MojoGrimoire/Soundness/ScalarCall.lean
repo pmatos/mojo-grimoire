@@ -61,7 +61,7 @@ theorem RunsStmt.call {prog : Program} {res : Ty} {vars : List VarState} {f : Na
         (evalScalarTyped arg) (calls.mono (by omega)) frame).weaken fun _ _ ⟨discarded, _, grown⟩ => ⟨discarded rfl, grown⟩
     | lenList free builtin _ found list init =>
       obtain ⟨_, es, -, -, read⟩ := lenArg_list (prog := prog) frame found list (init trivial)
-      exact (evalCall_len (P := (· = .list es)) true k free builtin (fun _ h => ⟨es.length, by rw [h]; rfl⟩)
+      exact (evalCall_len (P := (· = .list es)) true k free builtin (lenOf_list es)
         fun j _ => Gives.exec ⟨_, rfl, read j⟩).weaken fun _ _ ⟨discarded, _, grown⟩ => ⟨discarded rfl, grown⟩
   apply (execCall (refs := false) discarded).weaken
   rintro _ store ⟨same, grown⟩

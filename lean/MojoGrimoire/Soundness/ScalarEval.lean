@@ -145,7 +145,7 @@ theorem evalScalarTyped {prog : Program} {vars env e t} (typed : ScalarTyped pro
   | lenList free builtin _ found list init =>
     intro fuel m calls frame
     obtain ⟨_, es, -, -, read⟩ := lenArg_list (prog := prog) frame found list (init trivial)
-    exact ScalarEvaluation.len (P := (· = .list es)) free builtin (fun _ h => ⟨es.length, by rw [h]; rfl⟩)
+    exact ScalarEvaluation.len (P := (· = .list es)) free builtin (lenOf_list es)
       fun j _ => Gives.exec ⟨_, rfl, read j⟩
   | @unary op a ta t arg checked ih =>
     have scalar := unaryTy_scalar arg.valueTy checked

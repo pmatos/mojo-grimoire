@@ -36,7 +36,7 @@ each call gives instead:
 - A call that runs no code of a struct names no struct
   (`findStruct_free`) and no method of one (`methodStruct_free`), so its
   signature is that of a function of the program (`callSig_ok`,
-  `callSig_error`, `ScalarFunctions.signature`), and it reads no getter
+  `callSig_error`, `ListFunctions.signature`), and it reads no getter
   late (`lateGetter_free`, `lateCall_free`).
 - The struct test around `and`, `or` and `not` tests no operand whose
   calls run no code of a struct (`boolTest_free`, `testOperand_none`), and

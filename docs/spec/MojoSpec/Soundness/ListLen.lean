@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "The standard library's `len` of a list" =>
 
-:::moduleDocs (fingerprint := "8966611709430505290")
+:::moduleDocs (fingerprint := "15895439675065722782")
 :::
 
 `len` of a list variable locates the variable and reads the list in its cell without its elements, and gives its length. Nothing changes.
@@ -18,4 +18,8 @@ The root of a cell that holds a list can be read without its elements, at every 
 
 :::readable MojoGrimoire.Soundness.lenArg_list (fingerprint := "16891861654539135533")
 When the store agrees with the frame of the variables, an initialized list variable has a cell that holds a list, and as the argument of `len` it reads that list at every fuel, without changing the machine.
+:::
+
+:::readable MojoGrimoire.Soundness.lenOf_list (fingerprint := "4440265148942304411")
+A list has a length.
 :::

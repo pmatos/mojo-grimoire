@@ -13,11 +13,11 @@ open MojoSpecSite
 A list of `Int`s or `Bool`s needs no destruction, so a list declaration, like a scalar one, owns no slot that a drop destroys, and its literal of scalar elements, which makes no call that returns a reference and keeps its elements, is itself once its implicit operations are made explicit. So is every function of the fragment whose locals have source names and whose calls run no code of a struct, and every source program of them, whose structs the fragment leaves as they are. A hidden temporary, recognizable by its reserved name, can own a slot even at scalar type, so the theorems about functions and programs state that their bodies declare no such slot.
 
 :::readable MojoGrimoire.Soundness.tempExpr_listLiteral MojoGrimoire.Soundness.elabExpr_listLiteral (fingerprint := "9866664740449926376")
-Naming temporary origins preserves a literal of scalar elements none of whose calls runs code of a struct, and, with no owned slot to destroy, so does making its implicit operations explicit, for a literal of a list type.
+In a program of the fragment, naming temporary origins preserves a literal of scalar elements none of whose calls runs code of a struct, and, with no owned slot to destroy, so does making its implicit operations explicit, for a literal of a list type.
 :::
 
 :::readable MojoGrimoire.Soundness.tempStmt_list MojoGrimoire.Soundness.tempBlock_list (fingerprint := "17903320392333483863")
-Naming temporary origins preserves every statement and block of the fragment none of whose calls runs code of a struct, and introduces no declaration.
+In a program of the fragment, naming temporary origins preserves every statement and block of the fragment none of whose calls runs code of a struct, and introduces no declaration.
 :::
 
 :::readable MojoGrimoire.Soundness.elabStmt_list MojoGrimoire.Soundness.elabBlock_list (fingerprint := "14347316346291327611")

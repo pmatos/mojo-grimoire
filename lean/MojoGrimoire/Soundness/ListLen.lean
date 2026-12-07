@@ -42,4 +42,9 @@ theorem lenArg_list {prog : Program} {vars : List VarState} {env : Env} {m : Mac
     simp only [evalListArg]
     exact ((readVariableRef lookup prog n m).bind (f := fun r => readRef r false) (readListRoot slot)).nested 1
 
+/-- A list has a length. -/
+theorem lenOf_list (es : List Value) : ∀ v : Value, v = .list es → ∃ k, lenOf v = some k := by
+  rintro _ rfl
+  exact ⟨es.length, rfl⟩
+
 end MojoGrimoire.Soundness

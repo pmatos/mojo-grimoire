@@ -25,11 +25,11 @@ In a frame of variables, each owned, `read` or `mut`, each an `Int` or a `Bool`,
 :::
 
 :::readable MojoGrimoire.Soundness.lenOperand (fingerprint := "16779813327826178493")
-In a program of the fragment of list locals that declares no function named `len`, and where no variable of that name is visible, validating `len` of a scalar argument none of whose calls runs code of a struct, whose own validation reads the state, reads the state, and succeeds only when the argument is an `Int`: `len` of a `Bool` or of `None` is invalid. A place argument is read where it is; any other is validated once it is located.
+In a program of the fragment of list locals that declares neither a struct nor a function named `len`, and where no variable of that name is visible, validating `len` of a scalar argument none of whose calls runs code of a struct, whose own validation reads the state, reads the state, and succeeds only when the argument is an `Int`: `len` of a `Bool` or of `None` is invalid. A place argument is read where it is; any other is validated once it is located.
 :::
 
 :::readable MojoGrimoire.Soundness.lenAnyOperand (fingerprint := "426313670891045462")
-In a program of the fragment that declares no function named `len`, and where no variable of that name is visible, a valid call of `len` of one argument, a scalar argument none of whose calls runs code of a struct and whose own validation reads the state, or a list variable, reads the state, and is the standard library's `len` of an `Int` or of a list variable.
+In a program of the fragment that declares neither a struct nor a function named `len`, and where no variable of that name is visible, a valid call of `len` of one argument, a scalar argument none of whose calls runs code of a struct and whose own validation reads the state, or a list variable, reads the state, and is the standard library's `len` of an `Int` or of a list variable.
 :::
 
 :::readable MojoGrimoire.Soundness.checkedCallOperand (fingerprint := "16217447227636389611")

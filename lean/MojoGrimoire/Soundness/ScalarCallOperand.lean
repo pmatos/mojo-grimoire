@@ -133,10 +133,11 @@ theorem scalarRecheckLiterals (prog : Program) (s : Check.State) :
     exact scalarRecheckLiterals prog s rest ks fun b mem => scalar b (.tail _ mem)
   | [], _, _ | _ :: _, [], _ => by rw [recheckLiterals.eq_def]; exact CheckReads.pure _ trivial
 
-/-- In a program of the fragment that declares no function named
-`len`, validating the standard library's `len` of a scalar argument,
-whose own checks read the state, reads the state. The argument is read
-where it is when it is a place, and otherwise checked once it is located.
+/-- In a program of the fragment that declares neither a struct nor a
+function named `len`, validating the standard library's `len` of a scalar
+argument, whose own checks read the state, reads the state. The argument
+is read where it is when it is a place, and otherwise checked once it is
+located.
 Success types the call as `len` of an `Int`. -/
 theorem lenOperand {prog : Program} {s : Check.State} {e : Expr} {reading : CheckM Ty}
     (fragment : ListFunctions prog) (lenFree : structFree prog "len" = true)
@@ -163,10 +164,10 @@ theorem lenOperand {prog : Program} {s : Check.State} {e : Expr} {reading : Chec
   · cases fits
   · cases fits
 
-/-- In a program of the fragment that declares no function named `len`,
-validating the standard library's `len` of a scalar argument, or of a
-list variable, reads the state. Success types the call as `len` of an
-`Int` or of a list variable. -/
+/-- In a program of the fragment that declares neither a struct nor a
+function named `len`, validating the standard library's `len` of a scalar
+argument, or of a list variable, reads the state. Success types the call
+as `len` of an `Int` or of a list variable. -/
 theorem lenAnyOperand {prog : Program} {s : Check.State} {e : Expr} {reading : CheckM Ty}
     {L : List Name} (mode : ScalarMode s) (fragment : ListFunctions prog) (locals : LocalVars L s.vars)
     (lenFree : structFree prog "len" = true) (builtin : findCallee prog "len" = none)

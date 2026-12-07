@@ -21,5 +21,5 @@ Reading a variable held as a scalar variable is held, by reference, changes noth
 :::
 
 :::readable MojoGrimoire.Soundness.lenListReads (fingerprint := "1594540043952950880")
-In a program that declares no struct and no function named `len`, with no variable named `len` in scope, validating `len` of a list variable changes nothing but the changes recorded, and types the call `Int`.
+In a program that declares neither a struct nor a function named `len`, with no variable named `len` in scope, validating `len` of a list variable changes nothing but the changes recorded, and types the call `Int`.
 :::
