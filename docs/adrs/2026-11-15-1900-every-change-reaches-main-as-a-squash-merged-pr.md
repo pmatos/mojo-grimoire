@@ -21,6 +21,8 @@ Tier: direction; area: process
   every ready PR that the owner, `pmatos`, opened, again after each push; an
   agent queues any other PR, such as Dependabot's or a fork's, by hand after
   review. A conflict resolution that writes new code is reviewed first.
+  Only the human queues a PR that changes the pinned statements or what
+  checks them (ADR-2026-12-05-0915).
 - Commit messages and PR titles are Conventional Commits. One checker,
   `conventional-pre-commit`, runs as the local `commit-msg` hook and, in CI,
   against the PR title, through the same `.pre-commit-config.yaml`.

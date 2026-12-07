@@ -113,7 +113,9 @@ merge, by Mergify's queue, of a PR whose required checks, `pre-commit` and
    PR of several ([process.md](docs/decisions/process.md#one-issue-several-prs)).
 4. Mark it ready (`gh pr ready <N>`) only once its review is done: Mergify
    queues every ready PR opened as `pmatos`, merges `main` into it, waits
-   for its checks and squash-merges it (`.mergify.yml`). Fetch before
+   for its checks and squash-merges it (`.mergify.yml`), except a PR that
+   changes the pinned statements or what checks them, which stays a draft
+   for the human to queue (see "The Lean code"). Fetch before
    pushing to a queued PR: the update is a commit on the branch. A ready PR
    re-enters the queue after every push, so make it a draft again
    (`gh pr ready --undo <N>`) before pushing work that still needs review.
@@ -152,9 +154,41 @@ commands until it succeeds. Start agents in another worktree with
 
 ## The Lean code
 
-- No `sorry`, `admit`, stub definitions or placeholder proofs, including in
-  tests and `example` declarations. Track unfinished proof obligations in
-  the issue until they are proved.
+- No `sorry`, `admit`, stub definitions or placeholder proofs, on any
+  branch, WIP branches included, and in tests and `example` declarations
+  too. If a proof does not close, leave the theorem out and record what is
+  left in its issue.
+- Never declare an `axiom`. A result that rests on something unproved
+  takes it as a hypothesis in its statement.
+- A result is claimed, in a PR, an issue or the docs, only as a `theorem`.
+  A `#guard` is a test.
+- Never make a test under `lean/MojoGrimoireTest/Gen/` check fewer
+  programs or fewer constructs, or a program of `tests/conformance/` stop
+  being accepted, to let a soundness proof through: they keep the soundness
+  theorems from being vacuous.
+- Declare no `notation`, `syntax`, `macro` or `elab` in
+  `lean/MojoGrimoire/Soundness/Statement.lean`,
+  `lean/MojoGrimoire/Soundness/Source.lean` or
+  `lean/MojoGrimoire/Core/Source.lean`.
+- Never add a statement to `docs/pinned-statements/`, remove a
+  declaration from it or add a name to its `unpinned` lists in a PR that
+  changes any other file; the `pinned-statements` hook fails it. To change
+  a pinned statement, open a draft PR that changes only the manifest
+  (`scripts/check-pinned-statements.sh --add NAME`) and says why, wait for
+  the human to approve and queue it, then change the Lean
+  (ADR-2026-12-05-0915). A new headline result joins the manifest in the
+  PR that proves it, and so does each definition of the model it refers
+  to.
+- Mergify does not queue by itself a PR that changes the manifest, the
+  pinned-statement check or what runs it (the list is in `.mergify.yml`);
+  the human queues it. Leave such a PR a draft: never mark it ready, and
+  never post `@mergifyio queue` or any other Mergify command on it
+  ([who approves](docs/decisions/lean-model-trust.md#who-approves)).
+- When the build fails on the fingerprint of a declaration under
+  `lean/MojoGrimoire/Soundness/` or `lean/MojoGrimoire/Core/Source.lean`,
+  say in the PR body which statement changed and why before pinning the
+  new value
+  ([proof trust](docs/decisions/lean-model-trust.md)).
 - Build `lean/` only with `scripts/build-lean.sh` and the spec only with
   `scripts/build-spec.sh`; they apply the guards that keep Lake's git calls
   and CI tokens away from this repository (ADR-2026-11-15-1905).
