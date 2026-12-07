@@ -57,7 +57,7 @@ theorem evalListArg_int {prog : Program} {vars : List VarState} {env : Env} {m :
 the argument and gives `1`, or nothing when the call is a statement, and
 overwrites only scalars in cells of the caller's variables. -/
 theorem evalCall_len {prog : Program} {vars : List VarState} {env : Env} {m : Machine} {a : Expr}
-    (discard : Bool) (fuel : Nat) (noStructs : prog.structs = [])
+    (discard : Bool) (fuel : Nat) (free : structFree prog "len" = true)
     (builtin : findCallee prog "len" = none) (typed : ScalarTyped prog vars a .int)
     (runs : ScalarRuns prog vars env a .int) (calls : SafeCalls prog fuel)
     (frame : ScalarFrame m.store vars env) :
@@ -68,7 +68,7 @@ theorem evalCall_len {prog : Program} {vars : List VarState} {env : Env} {m : Ma
   | zero => exact Executes.out _ _
   | succ j =>
     rw [evalCall]
-    simp only [findStruct_nil noStructs, builtin, List.isEmpty_nil, ite_true, List.filter_nil]
+    simp only [findStruct_free free, builtin, List.isEmpty_nil, ite_true, List.filter_nil]
     apply Executes.nested 1
     apply (evalListArg_int j typed runs (calls.mono (Nat.le_succ j)) frame).bind
     rintro _ s0 ⟨⟨k, rfl⟩, e0⟩
@@ -90,16 +90,16 @@ theorem evalCall_len {prog : Program} {vars : List VarState} {env : Env} {m : Ma
 /-- The standard library's `len` of a well-typed `Int` argument, as a
 value, an operand or a result, is an `Int`. -/
 theorem ScalarEvaluation.len {prog : Program} {vars : List VarState} {env : Env} {m : Machine}
-    {a : Expr} {fuel : Nat} (noStructs : prog.structs = []) (builtin : findCallee prog "len" = none)
+    {a : Expr} {fuel : Nat} (free : structFree prog "len" = true) (builtin : findCallee prog "len" = none)
     (typed : ScalarTyped prog vars a .int) (runs : ScalarRuns prog vars env a .int)
     (calls : SafeCalls prog fuel) (frame : ScalarFrame m.store vars env) :
     ScalarEvaluation prog fuel env m (.call "len" [a]) .int :=
-  ScalarEvaluation.ofCall noStructs fun k le => by
+  ScalarEvaluation.ofCall free fun k le => by
     cases k with
     | zero => exact Executes.out _ _
     | succ n =>
       rw [evalResult]
-      exact ((evalCall_len false n noStructs builtin typed runs (calls.mono (by omega)) frame).weaken
+      exact ((evalCall_len false n free builtin typed runs (calls.mono (by omega)) frame).weaken
         fun _ _ ⟨_, one, grown⟩ => ⟨⟨_, one rfl, (ScalarValue.int 1).valueOf⟩, grown⟩).nested 1
 
 end MojoGrimoire.Soundness
