@@ -1,6 +1,6 @@
 import MojoGrimoire.Check.ElaborationStorage
 import MojoGrimoire.Check.Fit
-import MojoGrimoire.Check.TypeNameFacts
+import MojoGrimoire.Check.EnvCases
 
 /-!
 The checker reads a program's declarations, never its bodies, when it

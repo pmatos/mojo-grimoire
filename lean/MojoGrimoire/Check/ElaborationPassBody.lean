@@ -1,5 +1,5 @@
 import MojoGrimoire.Check.ElaborationEmptyBody
-import MojoGrimoire.Check.TypeNameFacts
+import MojoGrimoire.Check.EnvCases
 
 /-!
 Any sequence of source `pass` statements has the same lifetime obligations

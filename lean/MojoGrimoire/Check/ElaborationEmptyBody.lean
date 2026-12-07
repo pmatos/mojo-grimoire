@@ -1,5 +1,5 @@
 import MojoGrimoire.Check.ElaborationFunctionExit
-import MojoGrimoire.Check.TypeNameFacts
+import MojoGrimoire.Check.EnvCases
 
 /-!
 Changing the declaration environment and making parameter lifetimes explicit

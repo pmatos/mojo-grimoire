@@ -1,15 +1,30 @@
 import MojoGrimoire.Check.Env
 
 /-!
-How the names of a type behave across programs (#237): a type that a
-variable may have names no struct that the program does not declare, and
-two programs that declare the same struct names give a type the same
-unknown names and the same errors of its names.
+What the lookups of a program's tables give, for proofs that use them. A
+struct that a name finds is one of the program's structs, under that name,
+and the type of a field is the type of the first declared field of that
+name. A type that a variable may have names no struct that the program does
+not declare, and two programs that declare the same struct names give a
+type the same unknown names and the same errors of its names (#237).
 -/
 
 namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
+
+/-- A struct that a name finds is one of the program's structs, and has
+that name. -/
+theorem findStruct_some {prog : Program} {s : Name} {sd : StructDecl} (found : findStruct prog s = some sd) :
+    sd ∈ prog.structs ∧ sd.name = s := by
+  unfold findStruct at found
+  exact ⟨List.mem_of_find?_eq_some found, by simpa using List.find?_some found⟩
+
+/-- The type of a field is the type of the first declared field of its name. -/
+theorem fieldTy_some {sd : StructDecl} {f : Name} {u : Ty} :
+    fieldTy sd f = some u ↔ (sd.fields.find? (·.1 == f)).map (·.2) = some u := by
+  unfold fieldTy
+  exact Iff.rfl
 
 /-- A type that a variable may have names no struct that the program does
 not declare: `unknownTyName` finds none in it. -/

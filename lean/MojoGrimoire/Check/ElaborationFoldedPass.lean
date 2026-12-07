@@ -3,7 +3,7 @@ import MojoGrimoire.Check.ElaborationPassBody
 import MojoGrimoire.Check.ElaborationSwapBase
 import MojoGrimoire.Check.ElaborationFold
 import MojoGrimoire.Check.ElaborationIndex
-import MojoGrimoire.Check.TypeNameFacts
+import MojoGrimoire.Check.EnvCases
 
 /-!
 Every body check is a signature check, an origin check and one core action

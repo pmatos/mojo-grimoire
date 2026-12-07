@@ -1,7 +1,7 @@
 import MojoGrimoire.Check.ElaborationDeinitEntry
 import MojoGrimoire.Check.ElaborationPassBody
 import MojoGrimoire.Check.ElaborationDecl
-import MojoGrimoire.Check.TypeNameFacts
+import MojoGrimoire.Check.EnvCases
 
 /-!
 A destructor whose body is any number of `pass` statements keeps its whole

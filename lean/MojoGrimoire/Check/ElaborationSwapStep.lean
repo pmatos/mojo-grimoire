@@ -1,5 +1,5 @@
 import MojoGrimoire.Check.ElaborationSwapOps
-import MojoGrimoire.Check.TypeNameFacts
+import MojoGrimoire.Check.EnvCases
 
 /-!
 The functions of the expression checker's mutual block (`checkExprAs` and

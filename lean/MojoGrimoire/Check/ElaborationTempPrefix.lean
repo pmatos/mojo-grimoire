@@ -2,7 +2,7 @@ import MojoGrimoire.Check.ElaborationEntry
 import MojoGrimoire.Check.ElaborationOriginTypes
 import MojoGrimoire.Check.ElaborationTempAllocation
 import Init.Data.String.Lemmas.Pattern.TakeDrop.String
-import MojoGrimoire.Check.TypeNameFacts
+import MojoGrimoire.Check.EnvCases
 
 /-!
 Every immediate temporary-declaration prefix for an accepted source program passes the real block checker in the explicit program’s declaration environment. The exact store contains fresh blank cells and determines the check that remains for the rewritten statement.

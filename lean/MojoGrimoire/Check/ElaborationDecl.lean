@@ -1,5 +1,5 @@
 import MojoGrimoire.Check.Elaboration
-import MojoGrimoire.Check.TypeNameFacts
+import MojoGrimoire.Check.EnvCases
 
 /-!
 Changing function bodies leaves the checker's declaration tables,

@@ -2,7 +2,7 @@ import MojoGrimoire.Check.ElaborationReceiverExit
 import MojoGrimoire.Check.ElaborationInitReceiver
 import MojoGrimoire.Check.ElaborationDeinitBody
 import MojoGrimoire.Check.ElaborationSwapBase
-import MojoGrimoire.Check.TypeNameFacts
+import MojoGrimoire.Check.EnvCases
 
 /-!
 The checks of an initializer's or a destructor's body after its block: it
