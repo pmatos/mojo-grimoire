@@ -3,8 +3,9 @@ import MojoGrimoire.Soundness.ScalarElab
 
 /-!
 The entry point for the proof about a source program of scalar functions.
-Source names and scalar types suffice to make the executable elaboration
-an identity on this fragment.
+Source names, scalar types and calls that run no code of a struct make
+the executable elaboration an identity on the functions of this
+fragment, which leaves its structs as they are.
 -/
 
 namespace MojoGrimoire.Soundness
@@ -61,6 +62,6 @@ theorem elabProgram_scalar_source (p : SourceProgram) (h : ScalarFunctions p.cor
     elabProgram p.core = p.core := by
   apply elabProgram_scalar p.core h
   intro fd mem
-  exact declaredBlock_scalar_source fd.body (scalarFun_parts (h.2 fd mem)).2.2 (sourceBlock_of_fun p mem)
+  exact declaredBlock_scalar_source fd.body (scalarFun_parts (h.2 fd mem).1).2.2 (sourceBlock_of_fun p mem)
 
 end MojoGrimoire.Soundness

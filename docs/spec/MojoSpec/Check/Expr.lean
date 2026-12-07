@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Expressions and arguments: readable blocks" =>
 
-:::moduleDocs (fingerprint := "16765507808515321313")
+:::moduleDocs (fingerprint := "10584244275479810665")
 :::
 
 The checking of expressions and of the arguments of calls.
@@ -43,7 +43,7 @@ its literals (`MojoGrimoire.Check.Binary`). The temporary expressions
 that the destruction of values adds fill and release their hidden
 variables.
 
-:::readable MojoGrimoire.Check.checkExprAs MojoGrimoire.Check.checkOperands MojoGrimoire.Check.typeArg MojoGrimoire.Check.typeArgs MojoGrimoire.Check.ownArgs MojoGrimoire.Check.literalElems MojoGrimoire.Check.lenLiteral MojoGrimoire.Check.lenFirst MojoGrimoire.Check.checkArgs MojoGrimoire.Check.checkArg MojoGrimoire.Check.checkIndices MojoGrimoire.Check.indicesOf MojoGrimoire.Check.checkIndex MojoGrimoire.Check.requireOwnOrigin MojoGrimoire.Check.typePlace (fingerprint := "2948749336553983961")
+:::readable MojoGrimoire.Check.checkExprAs MojoGrimoire.Check.checkOperands MojoGrimoire.Check.typeArg MojoGrimoire.Check.typeArgs MojoGrimoire.Check.ownArgs MojoGrimoire.Check.literalElems MojoGrimoire.Check.lenLiteral MojoGrimoire.Check.lenFirst MojoGrimoire.Check.checkArgs MojoGrimoire.Check.checkArg MojoGrimoire.Check.checkIndices MojoGrimoire.Check.indicesOf MojoGrimoire.Check.checkIndex MojoGrimoire.Check.requireOwnOrigin MojoGrimoire.Check.typePlace (fingerprint := "4659667001452799201")
 *Rule: expressions.* An expression is checked from left to right, and has a
 type:
 
@@ -77,7 +77,9 @@ type:
   argument's own expression first, typed by `ownArgs`, a literal by its
   elements, then the number of arguments, each argument's type and
   mutability, the implicit copies, and last the exclusivity of the
-  arguments passed by reference.
+  arguments passed by reference. An operand is typed without the
+  releases around it, which come after it is evaluated (`typeArg`,
+  `ownArgs`).
   A call of a method callee $`S.m`, which inference makes of an operator
   or a call on a struct, passes its receiver as its
   first argument; one of an in-place method needs a receiver that may

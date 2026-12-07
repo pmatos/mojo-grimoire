@@ -56,8 +56,8 @@ theorem RunsStmt.call {prog : Program} {res : Ty} {vars : List VarState} {f : Na
         typedArgs, fun a prm hp => evalScalarTyped (typedArgs a prm hp), places, exclusive⟩
       exact (evalCall_returns true callee argsRun (calls.mono (Nat.le_of_lt lt)) frame).weaken
         fun _ _ ⟨discarded, _, grown⟩ => ⟨discarded rfl, grown⟩
-    | len noStructs builtin _ arg =>
-      exact (evalCall_len true k noStructs builtin arg (evalScalarTyped arg)
+    | len free builtin _ arg =>
+      exact (evalCall_len true k free builtin arg (evalScalarTyped arg)
         (calls.mono (Nat.le_of_lt lt)) frame).weaken fun _ _ ⟨discarded, _, grown⟩ => ⟨discarded rfl, grown⟩
   apply (execCall (refs := false) discarded).weaken
   rintro _ store ⟨same, grown⟩

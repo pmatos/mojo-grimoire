@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Arguments that do not fit: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15393557751876093342")
+:::moduleDocs (fingerprint := "15955948403032740203")
 :::
 
 How a call reports an argument that does not fit its parameter.
@@ -140,12 +140,13 @@ $`\mathsf{List}[u]`. The places that the elements are read from
 are checked again once every element is evaluated.
 :::
 
-:::readable MojoGrimoire.Check.holdsStrOrRange MojoGrimoire.Check.holdsStrOrRangeList (fingerprint := "12432617082914872217")
+:::readable MojoGrimoire.Check.holdsStrOrRange MojoGrimoire.Check.holdsStrOrRangeList (fingerprint := "18120680578843051340")
 *Definition: an argument the model cannot type.* An expression holds a
 string or a call of the standard library's `range` when it is one, or a
-literal or an operator holds one at any depth; a function of the program
-named `range` is no such call. Such an argument of the standard library's `range`
-fits none of its forms.
+literal or an operator holds one at any depth, also under the releases
+around an operation; a function of the program named `range` is no such
+call. Such an argument of the standard library's `range` fits none of its
+forms.
 :::
 
 :::readable MojoGrimoire.Check.callForm (fingerprint := "13987500314534745040")

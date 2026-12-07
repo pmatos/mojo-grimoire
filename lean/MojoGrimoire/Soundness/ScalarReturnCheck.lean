@@ -102,14 +102,14 @@ def ReturnChecked (prog : Program) (s : Check.State) (e : Expr) (target : Ty) (s
 result type. An owned variable is moved out, and any other value is read. -/
 theorem checkedReturnValue {prog : Program} {s : Check.State} {e : Expr} (target : Ty)
     (mode : ScalarMode s) (fragment : ScalarFunctions prog) (locals : ScalarVars s.vars)
-    (scalar : scalarExpr e = true) :
+    (free : callsFree prog e = true) (scalar : scalarExpr e = true) :
     CheckDoes (checkInitValue prog target e (checkReturnValue prog e)) s
       (fun _ s' => ReturnChecked prog s e target s') := by
   have plain (h : checkReturnValue prog e = checkExpr prog e) :
       CheckDoes (checkInitValue prog target e (checkReturnValue prog e)) s
         (fun _ s' => ReturnChecked prog s e target s') := by
     rw [h]
-    exact CheckDoes.ofReads (checkedScalarInitValue target mode fragment locals.noTemps locals.access scalar)
+    exact CheckDoes.ofReads (checkedScalarInitValue target mode fragment locals.noTemps locals.access free scalar)
       fun _ s' eq typed => by rw [eq]; exact ⟨typed, rfl, rfl, rfl, rfl⟩
   match e with
   | .int _ | .bool _ | .call .. | .unary .. | .binary .. => exact plain rfl
@@ -169,7 +169,7 @@ back a value of the body's result type, and nothing after it is reachable. -/
 theorem checkedRetStmt {prog : Program} {sig : FunDecl} {s s' : Check.State} {value : Option Expr}
     (mode : ScalarMode s) (fragment : ScalarFunctions prog) (locals : ScalarVars s.vars)
     (origin : sig.origin = none) (params : ∀ prm ∈ sig.params, scalarParam prm = true)
-    (scalar : ∀ e, value = some e → scalarExpr e = true)
+    (free : ∀ e, value = some e → callsFree prog e = true) (scalar : ∀ e, value = some e → scalarExpr e = true)
     (check : (checkSimple prog sig (.ret value)).run s = .ok ((), s')) :
     CheckedScalarStmt prog sig.result (.ret value) s s' := by
   unfold checkSimple at check
@@ -203,7 +203,7 @@ theorem checkedRetStmt {prog : Program} {sig : FunDecl} {s s' : Check.State} {va
     obtain ⟨⟨⟩, mid, first, rest⟩ := bind_ok check
     rw [finish rest]
     obtain ⟨typed, layout, _, phase, quiet⟩ :=
-      checkedReturnValue sig.result mode fragment locals (scalar e rfl) () mid first
+      checkedReturnValue sig.result mode fragment locals (free e rfl) (scalar e rfl) () mid first
     exact ⟨fun strict => RunsStmt.ret (fun e' h => by cases h; exact typed.strict strict)
         (fun h => nomatch h), (fun h => nomatch h), locals.ofLayout layout.symm, by simp [falls],
       phase, quiet⟩

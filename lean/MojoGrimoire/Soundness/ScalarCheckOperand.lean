@@ -54,16 +54,16 @@ termination_by structural es
 end
 
 /-- Tracking the use of a getter or its assignment target does not change
-a scalar expression check, in a program with no structs: no call in it
-reads a getter late. -/
-theorem scalarExprModes {prog : Program} (noStructs : prog.structs = []) {e : Expr}
+a scalar expression check whose calls run no code of a struct: no call in
+it reads a getter late. -/
+theorem scalarExprModes {prog : Program} {e : Expr} (free : callsFree prog e = true)
     (h : scalarExpr e = true) (ref late : Bool) (target : Option Place) (arg : Bool) :
     checkExprAs prog ref e late target arg = checkExprAs prog ref e := by
   cases e using scalarExpr_induct with
   | case1 | case2 | case3 | case5 => rw [checkExprAs, checkExprAs]
   | case4 f =>
     rw [checkExprAs.eq_def, checkExprAs.eq_def]
-    simp only [finishCall, lateGetter_nil noStructs, Bool.and_false]
+    simp only [finishCall, lateGetter_free (callsFree_call free).1, Bool.and_false]
   | case6 op a b =>
     have ha := (Bool.and_eq_true_iff.mp h).1
     rw [checkExprAs, checkExprAs] <;>
@@ -119,12 +119,27 @@ theorem operandTyReads {prog : Program} {s : Check.State} {e : Expr}
 theorem scalarEmptyList {e : Expr} (h : scalarExpr e = true) : emptyList e = false := by
   cases e <;> first | rfl | cases h
 
-/-- With no structs, the test of an operand by its struct's `__bool__`
-checks nothing: a call `S.__bool__(e)` is an ordinary call. -/
-theorem testOperand_nil {prog : Program} (noStructs : prog.structs = []) (s : Name) (e : Expr)
+/-- The test of an operand by the `__bool__` of a struct that the program
+does not declare checks nothing: a call `S.__bool__(e)` is an ordinary
+call. -/
+theorem testOperand_none {prog : Program} {s : Name} (none : findStruct prog s = .none) (e : Expr)
     (isLeft : Bool) (pass : Option (Ty × Check.State × Check.State)) :
     testOperand prog s e isLeft pass = pure () := by
-  simp [testOperand, findStruct_nil noStructs]
+  simp [testOperand, none]
+
+/-- The struct whose `__bool__` an operand whose calls run no code of a
+struct would test is not one of the program's. -/
+theorem boolTest_free {prog : Program} {e x : Expr} {s : Name} (free : callsFree prog e = true)
+    (h : boolTest e = some (s, x)) : findStruct prog s = .none := by
+  unfold boolTest at h
+  split at h
+  · rename_i f y
+    split at h
+    · rename_i hm
+      cases h
+      exact methodStruct_free (callsFree_call free).1 hm
+    · cases h
+  · cases h
 
 theorem scalarOperandFit {e : Expr} (h : scalarExpr e = true)
     (prog : Program) (op : BinOp) (t : Option Ty) (left : Bool) :
@@ -146,15 +161,15 @@ theorem scalarBoolRhsMisfit {b : Expr} (hb : scalarExpr b = true) (prog : Progra
   cases b <;> first | rfl | cases hb
 
 theorem scalarReturnsRef {prog : Program} (fragment : ScalarFunctions prog) {e : Expr}
-    (h : scalarExpr e = true) : returnsRef prog e = pure false := by
-  cases e <;> first | rfl | (solve | cases h) | simp only [returnsRef, fragment.refFree]
+    (free : callsFree prog e = true) (h : scalarExpr e = true) : returnsRef prog e = pure false := by
+  cases e <;> first | rfl | (solve | cases h) | simp only [returnsRef, fragment.refFree (callsFree_call free).1]
 
 theorem scalarCopiedValue {prog : Program} (fragment : ScalarFunctions prog) {e : Expr}
-    (h : scalarExpr e = true) : ∃ copy : Bool, copiedValue prog e = pure copy := by
+    (free : callsFree prog e = true) (h : scalarExpr e = true) : ∃ copy : Bool, copiedValue prog e = pure copy := by
   cases e <;> first | exact ⟨_, rfl⟩ | (solve | cases h) | skip
   rename_i f args
   refine ⟨false, ?_⟩
-  simp only [copiedValue, fragment.refFree, ite_self]
+  simp only [copiedValue, fragment.refFree (callsFree_call free).1, ite_self]
   rfl
 
 theorem candidateReads {e : Expr} (scalar : scalarExpr e = true)

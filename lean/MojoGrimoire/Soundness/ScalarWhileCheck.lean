@@ -36,7 +36,8 @@ budget at which every function is safe to call with less fuel, given the
 certificate for each successful check of its body. A body that always
 returns leaves the incoming state. -/
 theorem checkedWhileStmt {prog sig res s s' c body} (mode : ScalarMode s)
-    (fragment : ScalarFunctions prog) (locals : ScalarVars s.vars) (scalar : scalarExpr c = true)
+    (fragment : ScalarFunctions prog) (locals : ScalarVars s.vars) (free : callsFree prog c = true)
+    (scalar : scalarExpr c = true)
     (bodyStep : ∀ before after : Check.State, ScalarMode before → ScalarVars before.vars →
       (checkScope prog sig body).run before = .ok ((),after) → CheckedScalarScope prog res body before after)
     (ok : (checkStmt prog sig (.whileLoop c body)).run s = .ok ((),s')) :
@@ -45,7 +46,7 @@ theorem checkedWhileStmt {prog sig res s s' c body} (mode : ScalarMode s)
   have setTo (a b : Check.State) : (set a : CheckM Unit).run b = .ok ((),a) := rfl
   rw [checkStmt, bindOk _ (get s)] at ok
   obtain ⟨⟨⟩,s0,condition,rest⟩ := bind_ok ok
-  obtain ⟨s0Eq, typed⟩ := checkedScalarCond mode fragment locals.noTemps locals.access scalar
+  obtain ⟨s0Eq, typed⟩ := checkedScalarCond mode fragment locals.noTemps locals.access free scalar
     s.changes () s0 condition
   generalize s0.changes = c0 at s0Eq
   subst s0
@@ -101,7 +102,7 @@ theorem checkedWhileStmt {prog sig res s s' c body} (mode : ScalarMode s)
       have headVars : ScalarVars head.vars := locals.ofLayout (first.writes live1).head.layout
       have headMode : ScalarMode head := ⟨mode.phase, mode.quiet⟩
       obtain ⟨c1Eq, headTyped⟩ := checkedScalarCond (s := head) headMode fragment headVars.noTemps
-        headVars.access scalar head.changes () c1 secondCond
+        headVars.access free scalar head.changes () c1 secondCond
       generalize c1.changes = k1 at c1Eq
       subst c1
       rw [bindOk _ (get _)] at rest
