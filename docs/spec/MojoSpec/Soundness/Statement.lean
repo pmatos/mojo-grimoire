@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Checker soundness" =>
 
-:::moduleDocs (fingerprint := "15788361933774225095")
+:::moduleDocs (fingerprint := "7714283312012382680")
 :::
 
 The statement of soundness: a program that validation accepts runs
@@ -31,8 +31,20 @@ The scalar fragment has a single parameterless `main` returning `None`. Its expr
 The arguments of a call are in the fragment when each of them is, so each argument of a call of the fragment is an expression of the fragment. A place of the fragment is a variable. A property holds of every expression when it holds of the literals, of the variables, of each call whose arguments have it, of each operator applied to operands that have it, and of every expression outside the fragment.
 :::
 
-:::readable MojoGrimoire.Soundness.scalarParam MojoGrimoire.Soundness.scalarFun MojoGrimoire.Soundness.ScalarFunctions MojoGrimoire.Soundness.scalarParam_parts MojoGrimoire.Soundness.scalarFun_parts MojoGrimoire.Soundness.ScalarMain.functions (fingerprint := "12406189501399922879")
-A scalar parameter is an `Int` or a `Bool`, passed `read`, `var` or `mut`. A scalar function takes scalar parameters, returns `None`, `Int` or `Bool`, has no origin and has a body in the scalar grammar. The fragment of scalar functions has no structs and any number of such functions, under any names. Validation requires one of them to be `main`. A body may call any of them, itself included, so recursion is part of the fragment. The single scalar main is one program of this fragment.
+:::readable MojoGrimoire.Soundness.scalarParam MojoGrimoire.Soundness.scalarFun (fingerprint := "17488279221943889577")
+A scalar parameter is an `Int` or a `Bool`, passed `read`, `var` or `mut`. A scalar function takes scalar parameters, returns `None`, `Int` or `Bool`, has no origin and has a body in the scalar grammar.
+:::
+
+:::readable MojoGrimoire.Soundness.structFree MojoGrimoire.Soundness.callsFree MojoGrimoire.Soundness.callsFreeArgs MojoGrimoire.Soundness.stmtFree MojoGrimoire.Soundness.blockFree (fingerprint := "12927869162569740263")
+A call of `f` runs no code of a struct when no struct of the program has the name `f`, which would construct it, and, when `f` names the method `m` of a struct `S` as `S.m`, the program declares no struct `S`. An expression, a list of them, a statement or a block of the scalar grammar runs no code of a struct when none of its calls does; the predicate says nothing of the forms outside that grammar.
+:::
+
+:::readable MojoGrimoire.Soundness.ScalarFunctions MojoGrimoire.Soundness.scalarParam_parts MojoGrimoire.Soundness.scalarFun_parts (fingerprint := "3467803188702073297")
+The fragment of scalar functions has any number of scalar functions, under any names, whose bodies run no code of a struct, beside structs that declare no destructor and that destruction made explicit leaves as they are. No call in a function body constructs a struct, so the program makes no struct value. Validation requires one of them to be `main`. A body may call any of them, itself included, so recursion is part of the fragment.
+:::
+
+:::readable MojoGrimoire.Soundness.structFree_nil MojoGrimoire.Soundness.callsFree_nil MojoGrimoire.Soundness.callsFreeArgs_nil MojoGrimoire.Soundness.stmtFree_nil MojoGrimoire.Soundness.blockFree_nil MojoGrimoire.Soundness.ScalarMain.functions (fingerprint := "827888416537211460")
+In a program with no structs, no call runs code of a struct, nor does any expression, statement or block. The single scalar main is therefore one program of the fragment of scalar functions.
 :::
 
 :::readable MojoGrimoire.Soundness.soundEmptyMain (fingerprint := "1440040450761337491")

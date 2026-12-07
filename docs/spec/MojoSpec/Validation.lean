@@ -80,6 +80,21 @@ import MojoSpec.Check.ElaborationSwapExpr
 import MojoSpec.Check.ElaborationHidden
 import MojoSpec.Check.ElaborationWraps
 import MojoSpec.Check.ElaborationWrapsSource
+import MojoSpec.Check.ElaborationDropFrame
+import MojoSpec.Check.ElaborationDropRead
+import MojoSpec.Check.ElaborationDropIndex
+import MojoSpec.Check.ElaborationDropFails
+import MojoSpec.Check.ElaborationDropBelow
+import MojoSpec.Check.ElaborationDropPlaces
+import MojoSpec.Check.ElaborationDropLeaves
+import MojoSpec.Check.ElaborationDropOperand
+import MojoSpec.Check.ElaborationDropUnary
+import MojoSpec.Check.ElaborationDropCopy
+import MojoSpec.Check.ElaborationDropSubscript
+import MojoSpec.Check.ElaborationDropIndexLists
+import MojoSpec.Check.ElaborationDropIndexStep
+import MojoSpec.Check.ElaborationDropArgs
+import MojoSpec.Check.ElaborationDropPass
 import MojoSpec.Check.ElaborationRootOperand
 import MojoSpec.Check.ElaborationCopyBlock
 import MojoSpec.Check.ElaborationTempEnd
@@ -269,6 +284,36 @@ reports.
 {includeReadable "." MojoGrimoire.Check.ElaborationWraps "Where releases are placed" MojoSpec.Check.ElaborationWraps (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ElaborationWrapsSource "Releases in the explicit form of a source expression" MojoSpec.Check.ElaborationWrapsSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationDropFrame "The frame of the second-pass induction" MojoSpec.Check.ElaborationDropFrame (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationDropRead "Reading and transferring a wrapped place" MojoSpec.Check.ElaborationDropRead (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationDropIndex "A subscript of a wrapped place" MojoSpec.Check.ElaborationDropIndex (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationDropFails "Failure transfer" MojoSpec.Check.ElaborationDropFails (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationDropBelow "The second-pass induction" MojoSpec.Check.ElaborationDropBelow (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationDropPlaces "The indices of a wrapped place" MojoSpec.Check.ElaborationDropPlaces (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationDropLeaves "Leaves of a wrapped expression" MojoSpec.Check.ElaborationDropLeaves (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationDropOperand "The form type of a wrapped operand" MojoSpec.Check.ElaborationDropOperand (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationDropUnary "Wrapped unary operations" MojoSpec.Check.ElaborationDropUnary (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationDropCopy "A wrapped explicit copy" MojoSpec.Check.ElaborationDropCopy (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationDropSubscript "Checking a wrapped index" MojoSpec.Check.ElaborationDropSubscript (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationDropIndexLists "A list literal as an index" MojoSpec.Check.ElaborationDropIndexLists (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationDropIndexStep "The index step" MojoSpec.Check.ElaborationDropIndexStep (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationDropArgs "Typing wrapped operands" MojoSpec.Check.ElaborationDropArgs (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationDropPass "Passing a wrapped place" MojoSpec.Check.ElaborationDropPass (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ElaborationRootOperand "Last-use copies and unary operations" MojoSpec.Check.ElaborationRootOperand (level := 1)}
 

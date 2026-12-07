@@ -37,6 +37,14 @@ A program may declare a function named `len`. Its calls of `len` then run
 that function, so they take no list variable: `avoids` allows one only
 when the program declares no `len`.
 
+The program may also declare structs, as a program of scalar functions
+may since the first step of #34 ([structs](structs.md)): none declares a
+destructor, elaboration leaves each as it is, and no call in a function
+body runs code of a struct (`blockFree`). The elements of a list literal
+are held to the same rule (`listInit`, `callsFree`), and the proofs pass
+the fact on as the scalar ones do. So `ListFunctions` admits every
+program that `ScalarFunctions` admits.
+
 The element types are `Int` and `Bool` for this step. A list of lists, an
 array and a list of structs come in later steps of #36.
 
@@ -121,13 +129,14 @@ only destruction of a list.
 
 ## Tests
 
-`MojoGrimoireTest/Soundness/ListLocals.lean` checks nine programs. Each
+`MojoGrimoireTest/Soundness/ListLocals.lean` checks ten programs. Each
 parses into the fragment, is source syntax, is accepted and elaborates to
 itself. Their output matches the reference compiler's:
 - lists of both element types, and empty lists, written `List[u]()` or `[]`;
 - elements that call a function taking an earlier element `mut`;
 - list locals in a branch, a loop and a recursive function;
-- a declared function named `len` beside a list local.
+- a declared function named `len` beside a list local;
+- a struct declaration beside a list local.
 
 The tests pin three rejections, which the compiler makes too:
 - an element of another type (`noMatchingInit`);

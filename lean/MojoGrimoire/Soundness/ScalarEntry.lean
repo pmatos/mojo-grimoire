@@ -5,7 +5,8 @@ import MojoGrimoire.Soundness.ListElab
 The entry point for the proof about a source program of functions with
 list locals. Source names, and scalar types and lists of them, which need
 no destruction, suffice to make the executable elaboration an identity on
-this fragment.
+the functions of this fragment, whose calls run no code of a struct, and
+the fragment leaves its structs as they are.
 -/
 
 namespace MojoGrimoire.Soundness
@@ -65,6 +66,6 @@ theorem elabProgram_list_source (p : SourceProgram) (h : ListFunctions p.core) :
     elabProgram p.core = p.core := by
   apply elabProgram_list p.core h
   intro fd mem
-  exact declaredBlock_list_source fd.body (listFun_parts (h.2 fd mem)).2.2.2 (sourceBlock_of_fun p mem)
+  exact declaredBlock_list_source fd.body (listFun_parts (h.2 fd mem).1).2.2.2 (sourceBlock_of_fun p mem)
 
 end MojoGrimoire.Soundness

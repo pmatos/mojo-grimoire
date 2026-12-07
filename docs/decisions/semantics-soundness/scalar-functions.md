@@ -11,9 +11,10 @@ every amount of fuel, and so does `soundScalarMain`
 
 ## The fragment
 
-`ScalarFunctions` admits a program with no structs and any number of
-functions, under any names and in any declaration order (`scalarFun`).
-Each function:
+`ScalarFunctions` admits a program of any number of functions, under any
+names and in any declaration order (`scalarFun`), beside struct
+declarations with no destructor, which elaboration leaves as they are and
+which no call in a function body reaches ([structs](structs.md)). Each function:
 
 - takes parameters of type `Int` or `Bool`, passed `read`, `var` or `mut`
   (`scalarParam`);
@@ -261,8 +262,8 @@ whose end the checker treats as reachable.
 
 - **`len` with one argument.** When the program declares a function named
   `len`, the call is an ordinary call: the signature lookup finds it, and
-  the checker's builtin arm is never reached. When it declares none, the
-  call runs the standard library's `len`. Its argument must be an `Int`,
+  the checker's builtin arm is never reached. When it declares no function
+  and no struct of that name, the call runs the standard library's `len`. Its argument must be an `Int`,
   a SIMD vector of width one, and the call gives `1`. A `Bool` or `None`
   argument is rejected with `noMatchingInit`, as the compiler rejects it
   ("no matching function in call to 'len'"). `ScalarTypedAs.len` types
@@ -273,10 +274,11 @@ whose end the checker treats as reachable.
   (`missingMethod`). Any other undeclared name, `range()` included, is
   rejected.
 - **`S.__bool__(e)`.** No source text declares a function under that
-  name, but a hand-built program can. With no structs, the checker's
-  struct-test arms around `and`, `or` and `not` check nothing
-  (`testOperand_nil`), and the interpreter copies no operand into a
-  `var self` (`copiedTest_nil`), so the call is an ordinary call. `not`
+  name, but a hand-built program can. When the program declares no
+  struct `S`, the checker's struct-test arms around `and`, `or` and `not`
+  check nothing (`testOperand_none`, `boolTest_free`), and the
+  interpreter copies no operand into a `var self` (`copiedTest_free`), so
+  the call is an ordinary call. `not`
   of such a call that gives an `Int` is rejected, a rejection that
   soundness does not need.
 
@@ -289,7 +291,8 @@ frame of its parameters (`funStart`), in the ordinary pass that
 acceptance always runs. Acceptance also gives the parameters distinct
 names (`accepted_params_distinct`).
 
-Elaborating a scalar function with a scalar source body changes nothing
+Elaborating a scalar function with a scalar source body whose calls run
+no code of a struct changes nothing
 (`elabFun_list`, `elabProgram_list_source`), and inserts no
 temporary and no drop:
 
@@ -323,7 +326,8 @@ The rejections they pin are the compiler's too.
 ## Outside the fragment
 
 The fragment is scalar: every parameter, variable and result is an
-`Int`, a `Bool` or `None`. Epic #30 assigns the rest to its later
+`Int`, a `Bool` or `None`, and no call runs code of a struct. Epic #30
+assigns the rest to its later
 issues: structs, copies and moves to #34, destruction to #35, lists to
 #36, and references, with the fragment restriction removed, to #37. The
 first step of #36 widens it to [list locals](list-locals.md).

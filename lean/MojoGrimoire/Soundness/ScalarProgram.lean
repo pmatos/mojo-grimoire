@@ -2,32 +2,65 @@ import MojoGrimoire.Soundness.ListFragment
 
 /-!
 The functions that a call may run in a program of the fragment of list
-locals. Such a program declares no struct, so a call runs one of its functions, or,
-for a call of `len` when none has that name, the standard library's
-`len`. A function takes `Int` and `Bool` parameters by `read`, `var` or `mut` and returns a value
-of its result type, never a reference.
+locals. No
+call in a function body of such a program runs code of a struct
+(`structFree`), so a call
+runs one of its functions, or, for a call of `len` when none has that
+name, the standard library's `len`. A function takes `Int` and `Bool`
+parameters by `read`, `var` or `mut` and returns a value of its result
+type, never a reference.
 -/
 
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- The function that a call of `f` runs in a scalar body: the program
-declares no struct, so none has the name `f`, and `f` is one of the
+/-- The function that a call of `f` runs in a scalar body: the call runs no
+code of a struct, so no struct has the name `f`, and `f` is one of the
 program's functions, with scalar parameters and no origin. -/
 structure ScalarCallee (prog : Program) (f : Name) (fd : FunDecl) : Prop where
-  noStructs : prog.structs = []
+  free : structFree prog f = true
   found : findCallee prog f = some fd
   mem : fd ∈ prog.funs
   params : ∀ prm ∈ fd.params, scalarParam prm = true
   origin : fd.origin = none
 
-/-- A program with no structs declares no struct of any name. -/
-theorem findStruct_nil {prog : Program} (noStructs : prog.structs = []) (s : Name) :
-    findStruct prog s = .none := by
-  simp [findStruct, noStructs]
+/-- The calls of a list of expressions run no code of a struct when those
+of each expression run none. -/
+theorem callsFreeArgs_eq_all (prog : Program) (args : List Expr) :
+    callsFreeArgs prog args = args.all (callsFree prog) := by
+  induction args with
+  | nil => rfl
+  | cons a rest ih => simp [callsFreeArgs, ih]
 
-/-- With no structs, the callee of a call is one of the program's functions. -/
-theorem findCallee_mem {prog : Program} (noStructs : prog.structs = []) {f : Name} {fd : FunDecl}
+/-- Each argument of a list whose calls run no code of a struct has the
+same property. -/
+theorem callsFreeArgs_mem {prog : Program} {args : List Expr} (h : callsFreeArgs prog args = true)
+    {a : Expr} (mem : a ∈ args) : callsFree prog a = true := by
+  rw [callsFreeArgs_eq_all, List.all_eq_true] at h
+  exact h a mem
+
+/-- A call whose calls run no code of a struct runs none itself, and nor do
+the calls in its arguments. -/
+theorem callsFree_call {prog : Program} {f : Name} {args : List Expr}
+    (h : callsFree prog (.call f args) = true) :
+    structFree prog f = true ∧ ∀ a ∈ args, callsFree prog a = true := by
+  simp only [callsFree, Bool.and_eq_true] at h
+  exact ⟨h.1, fun _ mem => callsFreeArgs_mem h.2 mem⟩
+
+/-- A call that runs no code of a struct names no struct. -/
+theorem findStruct_free {prog : Program} {f : Name} (free : structFree prog f = true) :
+    findStruct prog f = .none := by
+  simpa [structFree] using (Bool.and_eq_true_iff.mp free).1
+
+/-- A call that runs no code of a struct names no method of a struct. -/
+theorem methodStruct_free {prog : Program} {f s m : Name} {r : Bool} (free : structFree prog f = true)
+    (h : calleeMethod f = some (s, m, r)) : findStruct prog s = .none := by
+  have := (Bool.and_eq_true_iff.mp free).2
+  simpa [h] using this
+
+/-- The callee of a call that runs no code of a struct is one of the
+program's functions. -/
+theorem findCallee_mem {prog : Program} {f : Name} (free : structFree prog f = true) {fd : FunDecl}
     (found : findCallee prog f = some fd) : fd ∈ prog.funs := by
   unfold findCallee at found
   cases hf : findFun prog f with
@@ -39,71 +72,78 @@ theorem findCallee_mem {prog : Program} (noStructs : prog.structs = []) {f : Nam
     rw [hf] at found
     split at found
     · simp_all
-    · simp [findStruct_nil noStructs] at found
+    · rename_i h
+      simp [methodStruct_free free h] at found
     · simp at found
 
-/-- With no structs, a call's signature is that of the function it runs. -/
-theorem callSig_ok {prog : Program} (noStructs : prog.structs = []) {f : Name} {sig : Signature}
+/-- A call that runs no code of a struct has the signature of the function
+it runs. -/
+theorem callSig_ok {prog : Program} {f : Name} (free : structFree prog f = true) {sig : Signature}
     (ok : callSig prog f = .ok sig) : ∃ fd, findCallee prog f = some fd ∧ sig = funSig fd false := by
   unfold callSig at ok
   cases hc : findCallee prog f with
   | some fd =>
-    simp only [findStruct_nil noStructs, hc] at ok
+    simp only [findStruct_free free, hc] at ok
     cases ok
     exact ⟨fd, rfl, rfl⟩
   | none =>
-    simp only [findStruct_nil noStructs, hc] at ok
+    simp only [findStruct_free free, hc] at ok
     split at ok <;> exact nomatch ok
 
-/-- With no structs, a call whose signature is not found runs no
-function of the program. -/
-theorem callSig_error {prog : Program} (noStructs : prog.structs = []) {f : Name} {err : CheckError}
+/-- A call that runs no code of a struct and whose signature is not found
+runs no function of the program. -/
+theorem callSig_error {prog : Program} {f : Name} (free : structFree prog f = true) {err : CheckError}
     (h : callSig prog f = .error err) : findCallee prog f = none := by
   unfold callSig at h
   cases hc : findCallee prog f with
   | none => rfl
   | some fd =>
-    simp only [findStruct_nil noStructs, hc] at h
+    simp only [findStruct_free free, hc] at h
     exact nomatch h
 
-/-- With no structs, no getter of a struct is read late through a call. -/
-theorem lateGetter_nil {prog : Program} (noStructs : prog.structs = []) (f : Name) :
+/-- A call that runs no code of a struct reads no getter late. -/
+theorem lateGetter_free {prog : Program} {f : Name} (free : structFree prog f = true) :
     lateGetter prog f = false := by
   unfold lateGetter
   split
-  · simp [findStruct_nil noStructs]
+  · rename_i s h
+    simp [methodStruct_free free h]
   · rfl
 
-/-- In a program of the fragment, a call runs one of its functions,
-with scalar parameters and no origin. -/
+/-- In a program of the fragment, a call that runs no code of a struct
+runs one of its functions, with scalar parameters and no origin. -/
 theorem ListFunctions.callee {prog : Program} (fragment : ListFunctions prog) {f : Name}
-    {fd : FunDecl} (found : findCallee prog f = some fd) : ScalarCallee prog f fd := by
-  have mem := findCallee_mem fragment.1 found
-  obtain ⟨params, -, origin, _⟩ := listFun_parts (fragment.2 fd mem)
-  exact ⟨fragment.1, found, mem, params, origin⟩
+    (free : structFree prog f = true) {fd : FunDecl} (found : findCallee prog f = some fd) :
+    ScalarCallee prog f fd := by
+  have mem := findCallee_mem free found
+  obtain ⟨params, -, origin, _⟩ := listFun_parts (fragment.2 fd mem).1
+  exact ⟨free, found, mem, params, origin⟩
 
-/-- In a program of the fragment, a call's signature is that of the
-function it runs, which returns no reference. -/
+/-- In a program of the fragment, the signature of a call that runs no
+code of a struct is that of the function it runs, which returns no
+reference. -/
 theorem ListFunctions.signature {prog : Program} (fragment : ListFunctions prog) {f : Name}
-    {sig : Signature} (ok : callSig prog f = .ok sig) :
+    (free : structFree prog f = true) {sig : Signature} (ok : callSig prog f = .ok sig) :
     ∃ fd, ScalarCallee prog f fd ∧ sig = funSig fd false := by
-  obtain ⟨fd, found, rfl⟩ := callSig_ok fragment.1 ok
-  exact ⟨fd, fragment.callee found, rfl⟩
+  obtain ⟨fd, found, rfl⟩ := callSig_ok free ok
+  exact ⟨fd, fragment.callee free found, rfl⟩
 
-/-- In a program of the fragment, a call returns no reference. -/
-theorem ListFunctions.refFree {prog : Program} (fragment : ListFunctions prog) (f : Name) :
+/-- In a program of the fragment, a call that runs no code of a struct
+returns no reference. -/
+theorem ListFunctions.refFree {prog : Program} (fragment : ListFunctions prog) {f : Name}
+    (free : structFree prog f = true) :
     (callSig prog f).toOption.any (·.origin.isSome) = false := by
   cases ok : callSig prog f with
   | error => rfl
   | ok sig =>
-    obtain ⟨_, callee, rfl⟩ := fragment.signature ok
+    obtain ⟨_, callee, rfl⟩ := fragment.signature free ok
     simp [Except.toOption, funSig, callee.origin]
 
 /-- In a program of the fragment, a function's result is `None`, an
 `Int` or a `Bool`. -/
 theorem ListFunctions.result {prog : Program} (fragment : ListFunctions prog) {fd : FunDecl}
     (mem : fd ∈ prog.funs) : fd.result = .noneType ∨ fd.result = .int ∨ fd.result = .bool := by
-  have h := fragment.2 fd mem
+  have h := (fragment.2 fd mem).1
   simp only [listFun, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq] at h
   rcases h.1.1.2 with (h | h) | h <;> simp [h]
 

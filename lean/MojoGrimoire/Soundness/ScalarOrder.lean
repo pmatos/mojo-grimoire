@@ -8,8 +8,8 @@ over the machines that the runs of an operation's parts leave: the store
 and the lines printed. A variable operand is located, not read
 (`operandVar`); an operand that is no place and is not a subscript read
 late is evaluated at once, the calls in it with their effects
-(`operandNow`), which in a program with no structs is every operand that
-is no place.
+(`operandNow`), which, when no call in it runs code of a struct, is
+every operand that is no place.
 An arithmetic or comparison operator evaluates its left operand, then its
 right one from the machine the left one leaves, and reads both from the
 machine the right one leaves. `and` and `or` read their left operand

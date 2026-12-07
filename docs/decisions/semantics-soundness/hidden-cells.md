@@ -35,7 +35,8 @@ expression free of releases. For a source expression, `elaborated_wraps`
 shows that the second pass wraps what the first gives; it is not a
 wrapping of the source itself, since the first pass adds cells. The induction over the second
 pass therefore needs no liveness: its hypotheses are about the places
-that the wrappers release, not about how elaboration chose them.
+that the wrappers release, not about how elaboration chose them. Its
+statement and its first steps are in [second-pass.md](second-pass.md).
 
 An inventory of every place where the check dispatches on the form of an
 operand found one counterexample in its lane. `recheckLiterals`

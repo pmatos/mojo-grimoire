@@ -13,7 +13,9 @@ parameters by `read`, `var` or `mut` and may declare `List[Int]` and
 `List[Bool]` locals, on the actual elaborator and interpreter at every
 fuel and available stack depth. A body may call any of the functions,
 itself included, with scalar arguments, whatever their names, and the
-standard library's `len` of an `Int` or of a list local. The body of
+standard library's `len` of an `Int` or of a list local. The program may
+declare structs too, with no destructor, which elaboration leaves as they
+are, but no call in a function body runs their code. The body of
 every function, run from variables that bind its parameters to cells of
 their own, the caller's for a `mut` parameter, is safe at some fuel when every function is safe at less
 fuel, and induction on fuel makes every function safe at every fuel. The
@@ -125,16 +127,17 @@ theorem listBodyRuns (p : SourceProgram) (fragment : ListFunctions p.core)
     (calls : SafeCalls p.core fuel) :
     Executes (runBody p.core fuel fd.origin.isSome env fd.body) m
       (fun r store => Returns fd.result r ∧ Confined env env m.store store ∧ Borrowed env store) := by
-  obtain ⟨params, out, origin, body⟩ := listFun_parts (fragment.2 fd mem)
+  obtain ⟨params, out, origin, body⟩ := listFun_parts (fragment.2 fd mem).1
+  have free := (fragment.2 fd mem).2
   have distinct := accepted_params_distinct accepted mem
   have ordinary := sourceParams_of_fun p mem
   obtain ⟨after, flow⟩ := accepted_fun_block accepted mem
   obtain ⟨typeAfter, typeFlow, noMissing⟩ := accepted_fun_ends accepted mem
   have source := sourceBlock_of_fun p mem
   have checked := checkedBlockRun fd.body fragment origin params (s := funStart fd .flow)
-    ⟨.inl rfl, rfl⟩ (funStart_scalarVars .flow params out ordinary distinct) body source flow
+    ⟨.inl rfl, rfl⟩ (funStart_scalarVars .flow params out ordinary distinct) free body source flow
   have typeChecked := checkedBlockRun fd.body fragment origin params (s := funStart fd .type)
-    ⟨.inr rfl, rfl⟩ (funStart_scalarVars .type params out ordinary distinct) body source typeFlow
+    ⟨.inr rfl, rfl⟩ (funStart_scalarVars .type params out ordinary distinct) free body source typeFlow
   have noneResult : after.live = true → fd.result = .noneType := fun live => by
     rw [checked.live] at live
     exact noMissing (typeChecked.live.trans live)

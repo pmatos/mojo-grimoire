@@ -2,7 +2,8 @@ import MojoGrimoire.Soundness.ScalarDeclCheck
 
 /-!
 Checking the declaration of a list local, `var xs: List[u] = [e₁, …, eₙ]`
-or `List[u]()`, with `u` an `Int` or a `Bool` and scalar elements. The
+or `List[u]()`, with `u` an `Int` or a `Bool` and scalar elements, none
+of whose calls runs code of a struct. The
 literal is checked as the initializer of the list: each element as an
 owned argument of the type `u`, then each place it reads again once every
 element is evaluated. Success types every element at `u`, and the
@@ -19,7 +20,8 @@ its type. -/
 theorem checkedListLiteral {prog : Program} {s : Check.State} {u : Ty} {es : List Expr} {L : List Name}
     (mode : ScalarMode s) (fragment : ListFunctions prog) (noTemps : s.vars.any (isTempName ·.name) = false)
     (locals : LocalVars L s.vars)
-    (elem : u = .int ∨ u = .bool) (scalar : ∀ e ∈ es, scalarExpr e = true)
+    (elem : u = .int ∨ u = .bool) (free : ∀ e ∈ es, callsFree prog e = true)
+    (scalar : ∀ e ∈ es, scalarExpr e = true)
     (avoid : ∀ e ∈ es, avoids prog L e = true) :
     CheckReads (checkExprAs prog false (.list (.list u) es)) s
       (fun t => t = .list u ∧ ∀ e ∈ es, ScalarTypedAs prog (Strict s) s.vars e u) := by
@@ -36,8 +38,8 @@ theorem checkedListLiteral {prog : Program} {s : Check.State} {u : Ty} {es : Lis
     obtain ⟨_, _, rfl⟩ := List.mem_map.mp mem
     rcases elem with rfl | rfl <;> rfl
   have args := ScalarCheck.scalarArguments fragment (.init (.list u)) (typeName (.list u)) .operand
-    es.length es.length _ es params scalar fun a mem ref =>
-      checkedScalarExpr mode fragment noTemps locals (scalar a mem) (avoid a mem) ref
+    es.length es.length _ es params scalar free fun a mem ref =>
+      checkedScalarExpr mode fragment noTemps locals (free a mem) (scalar a mem) (avoid a mem) ref
   apply CheckReads.bind args
   rintro ls ⟨length, typed, hls, -⟩
   apply CheckReads.bind (scalarRecheckLocs mode locals es scalar avoid ls hls)
@@ -63,14 +65,15 @@ theorem checkedListDecl {prog : Program} {sig : FunDecl} {s s' : Check.State}
     (mode : ScalarMode s) (fragment : ListFunctions prog)
     (noTemps : s.vars.any (isTempName ·.name) = false)
     (locals : LocalVars L s.vars)
-    (elem : u = .int ∨ u = .bool) (scalar : ∀ e ∈ es, scalarExpr e = true)
+    (elem : u = .int ∨ u = .bool) (free : ∀ e ∈ es, callsFree prog e = true)
+    (scalar : ∀ e ∈ es, scalarExpr e = true)
     (avoid : ∀ e ∈ es, avoids prog L e = true)
     (ok : (checkSimple prog sig (.decl x (.list u) (some (.list (.list u) es)))).run s = .ok ((), s')) :
     (∀ v ∈ s.vars, v.name ≠ x) ∧ (∀ e ∈ es, ScalarTypedAs prog (Strict s) s.vars e u) ∧
     s' = {s with vars := scalarLocal x (.list u) true :: s.vars, changes := s'.changes} := by
   have visible : rejectHidden (.list u) = pure () := by rcases elem with rfl | rfl <;> rfl
   have declarable : declarableTy prog (.list u) = true := by rcases elem with rfl | rfl <;> rfl
-  have literal := checkedListLiteral mode fragment noTemps locals elem scalar avoid
+  have literal := checkedListLiteral mode fragment noTemps locals elem free scalar avoid
   obtain ⟨fresh, typed, state⟩ := checkedDecl
     (Q := fun _ => ∀ e ∈ es, ScalarTypedAs prog (Strict s) s.vars e u) visible declarable (by
       rintro _ ⟨⟩

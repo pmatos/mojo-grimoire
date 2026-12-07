@@ -12,11 +12,15 @@ the program declares no function of that name. The function's list
 variables are the names that its list declarations declare
 (`listNamesBlock`). No parameter or scalar declaration has such a name,
 and no other use of a variable in an expression names one (`avoids`).
+
+The program may declare structs, as one of scalar functions may: none
+declares a destructor, elaboration leaves each as it is, and no call in a
+function body, the elements of a literal included, runs code of a struct.
 -/
 
 namespace MojoGrimoire.Soundness
 
-open MojoGrimoire.Core MojoGrimoire.Check
+open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Elab
 
 mutual
 /-- Whether the expression `e`, a scalar expression or a literal of them,
@@ -66,9 +70,11 @@ theorem avoids_nil (prog : Program) : ∀ e : Expr, avoids prog [] e = true
 
 /-- The initializer of a list declaration of the type `t` in the
 fragment: a literal of the type `List[u]`, with `u` an `Int` or a `Bool`,
-of scalar elements, or none for `List[u]()`. -/
-def listInit : Ty → Option Expr → Bool
-  | .list u, some (.list (.list u') es) => (u == .int || u == .bool) && u' == u && es.all scalarExpr
+of scalar elements whose calls run no code of a struct of the program
+`prog` (`callsFree`), or none for `List[u]()`. -/
+def listInit (prog : Program) : Ty → Option Expr → Bool
+  | .list u, some (.list (.list u') es) =>
+    (u == .int || u == .bool) && u' == u && es.all fun e => scalarExpr e && callsFree prog e
   | _, _ => false
 
 mutual
@@ -81,7 +87,7 @@ def listStmt (prog : Program) (L : List Name) : Stmt → Bool
   | .ret none => true
   | .ret (some e) => scalarExpr e && avoids prog L e
   | .decl x t init =>
-    if L.contains x then listInit t init && init.all (avoids prog L)
+    if L.contains x then listInit prog t init && init.all (avoids prog L)
     else (t == .int || t == .bool) && init.all fun e => scalarExpr e && avoids prog L e
   | .assign (.var _) e => scalarExpr e && avoids prog L e
   | .print args => args.all fun e => scalarExpr e && avoids prog L e
@@ -117,10 +123,14 @@ def listFun (prog : Program) (fd : FunDecl) : Bool :=
     (fd.result == .noneType || fd.result == .int || fd.result == .bool) && fd.origin.isNone &&
     listBlock prog (listNamesBlock fd.body) fd.body
 
-/-- A program with no structs whose functions are all functions of the
-fragment, in any number. -/
+/-- A program whose functions are all functions of the fragment, in any
+number, beside structs that declare no destructor and that elaboration
+leaves as they are, as in a program of scalar functions. No call in a
+function body runs code of a struct (`blockFree`, and `listInit` for the
+elements of a literal). -/
 def ListFunctions (prog : Program) : Prop :=
-  prog.structs = [] ∧ ∀ fd ∈ prog.funs, listFun prog fd = true
+  (∀ sd ∈ prog.structs, declaresDestructor sd = false ∧ elabStruct prog sd = sd) ∧
+    ∀ fd ∈ prog.funs, listFun prog fd = true ∧ blockFree prog fd.body = true
 
 /-- A function of the fragment takes scalar parameters, none named like
 one of its list variables, returns no reference and has a body in the
@@ -147,16 +157,16 @@ theorem listStmt_expr {prog : Program} {L : List Name} {e : Expr} (h : listStmt 
 
 /-- The initializer of a list declaration of the fragment is a literal of
 the declared type `List[u]`, with `u` an `Int` or a `Bool`, of scalar
-elements. -/
-theorem listInit_parts {t : Ty} {init : Option Expr} (h : listInit t init = true) :
+elements whose calls run no code of a struct. -/
+theorem listInit_parts {prog : Program} {t : Ty} {init : Option Expr} (h : listInit prog t init = true) :
     ∃ u es, t = .list u ∧ init = some (.list (.list u) es) ∧ (u = .int ∨ u = .bool) ∧
-      ∀ e ∈ es, scalarExpr e = true := by
+      (∀ e ∈ es, scalarExpr e = true) ∧ ∀ e ∈ es, callsFree prog e = true := by
   match t, init, h with
   | .list u, some (.list (.list u') es), h =>
     simp only [listInit, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq, List.all_eq_true] at h
     obtain ⟨⟨elem, eq⟩, scalar⟩ := h
     subst eq
-    exact ⟨_, es, rfl, rfl, elem, scalar⟩
+    exact ⟨_, es, rfl, rfl, elem, fun e mem => (scalar e mem).1, fun e mem => (scalar e mem).2⟩
 
 /-- The elements of a literal that avoids the list variables avoid them. -/
 theorem avoids_list {prog : Program} {L : List Name} {t : Ty} {es : List Expr} (h : avoids prog L (.list t es) = true) :
@@ -165,19 +175,20 @@ theorem avoids_list {prog : Program} {L : List Name} {t : Ty} {es : List Expr} (
   exact h
 
 /-- A declaration of the fragment is a list declaration, of a list
-variable, or a scalar declaration whose initializer, if any, is a scalar
-expression. -/
+variable, whose elements' calls run no code of a struct, or a scalar
+declaration whose initializer, if any, is a scalar expression. -/
 theorem listStmt_decl {prog : Program} {L : List Name} {x : Name} {t : Ty} {init : Option Expr}
     (h : listStmt prog L (.decl x t init) = true) :
     (x ∈ L ∧ ∃ u es, t = .list u ∧ init = some (.list (.list u) es) ∧ (u = .int ∨ u = .bool) ∧
-      (∀ e ∈ es, scalarExpr e = true) ∧ ∀ e ∈ es, avoids prog L e = true) ∨
+      (∀ e ∈ es, scalarExpr e = true) ∧ (∀ e ∈ es, callsFree prog e = true) ∧
+      ∀ e ∈ es, avoids prog L e = true) ∨
     (x ∉ L ∧ (t = .int ∨ t = .bool) ∧ ∀ e, init = some e → scalarExpr e = true ∧ avoids prog L e = true) := by
   simp only [listStmt] at h
   split at h
   · rename_i named
     obtain ⟨shape, avoid⟩ := Bool.and_eq_true_iff.mp h
-    obtain ⟨u, es, rfl, rfl, elem, elems⟩ := listInit_parts shape
-    exact .inl ⟨by simpa using named, u, es, rfl, rfl, elem, elems, avoids_list (by simpa using avoid)⟩
+    obtain ⟨u, es, rfl, rfl, elem, elems, free⟩ := listInit_parts shape
+    exact .inl ⟨by simpa using named, u, es, rfl, rfl, elem, elems, free, avoids_list (by simpa using avoid)⟩
   · rename_i out
     obtain ⟨ty, expr⟩ := Bool.and_eq_true_iff.mp h
     refine .inr ⟨by simpa using out, by simpa only [beq_iff_eq] using Bool.or_eq_true_iff.mp ty, ?_⟩
@@ -226,9 +237,9 @@ end
 /-- A program of scalar functions is a program of this fragment. -/
 theorem ScalarFunctions.lists {prog : Program} (h : ScalarFunctions prog) : ListFunctions prog := by
   have body : ∀ fd ∈ prog.funs, listBlock prog [] fd.body = true ∧ listNamesBlock fd.body = [] :=
-    fun fd mem => listBlock_of_scalar prog _ (scalarFun_parts (h.2 fd mem)).2.2
-  refine ⟨h.1, fun fd mem => ?_⟩
-  have scalar := h.2 fd mem
+    fun fd mem => listBlock_of_scalar prog _ (scalarFun_parts (h.2 fd mem).1).2.2
+  refine ⟨h.1, fun fd mem => ⟨?_, (h.2 fd mem).2⟩⟩
+  have scalar := (h.2 fd mem).1
   simp only [scalarFun, Bool.and_eq_true, List.all_eq_true] at scalar
   simp only [listFun, (body fd mem).2, (body fd mem).1, Bool.and_eq_true, List.all_eq_true,
     List.contains_nil, Bool.not_false, Bool.and_true]

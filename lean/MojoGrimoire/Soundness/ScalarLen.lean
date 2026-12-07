@@ -67,7 +67,7 @@ value that has a length gives the length, or nothing when the call is a
 statement, and overwrites only scalars in cells of the caller's
 variables. -/
 theorem evalCall_len {prog : Program} {env : Env} {m : Machine} {a : Expr} {P : Value → Prop}
-    (discard : Bool) (fuel : Nat) (noStructs : prog.structs = [])
+    (discard : Bool) (fuel : Nat) (free : structFree prog "len" = true)
     (builtin : findCallee prog "len" = none) (length : ∀ v, P v → ∃ k, lenOf v = some k)
     (arg : ∀ j < fuel, Executes (evalListArg prog j env a (elements := false)) m
       (fun v store => P v ∧ Overwrites env m.store store)) :
@@ -79,7 +79,7 @@ theorem evalCall_len {prog : Program} {env : Env} {m : Machine} {a : Expr} {P : 
   | zero => exact Executes.out _ _
   | succ j =>
     rw [evalCall]
-    simp only [findStruct_nil noStructs, builtin, List.isEmpty_nil, ite_true, List.filter_nil]
+    simp only [findStruct_free free, builtin, List.isEmpty_nil, ite_true, List.filter_nil]
     apply Executes.nested 1
     apply (arg j (Nat.lt_succ_self j)).bind
     rintro v s0 ⟨hv, e0⟩
@@ -110,17 +110,17 @@ theorem lenOf_int : ∀ v : Value, (∃ n, v = .int n) → ∃ k, lenOf v = some
 smaller fuel, reads a value that has a length, as a value, an operand or a
 result, is an `Int`. -/
 theorem ScalarEvaluation.len {prog : Program} {env : Env} {m : Machine} {a : Expr} {fuel : Nat}
-    {P : Value → Prop} (noStructs : prog.structs = []) (builtin : findCallee prog "len" = none)
+    {P : Value → Prop} (free : structFree prog "len" = true) (builtin : findCallee prog "len" = none)
     (length : ∀ v, P v → ∃ k, lenOf v = some k)
     (arg : ∀ j < fuel, Executes (evalListArg prog j env a (elements := false)) m
       (fun v store => P v ∧ Overwrites env m.store store)) :
     ScalarEvaluation prog fuel env m (.call "len" [a]) .int :=
-  ScalarEvaluation.ofCall noStructs fun k le => by
+  ScalarEvaluation.ofCall free fun k le => by
     cases k with
     | zero => exact Executes.out _ _
     | succ n =>
       rw [evalResult]
-      exact ((evalCall_len false n noStructs builtin length fun j lt => arg j (by omega)).weaken
+      exact ((evalCall_len false n free builtin length fun j lt => arg j (by omega)).weaken
         fun _ _ ⟨_, value, grown⟩ => by
           obtain ⟨_, k, -, -, rfl⟩ := value rfl
           exact ⟨⟨_, rfl, (ScalarValue.int k).valueOf⟩, grown⟩).nested 1

@@ -157,13 +157,15 @@ mutual
 library's `range` (`builtinRange`), itself or through a literal or an
 operator: the model cannot type it, and the compiler finds no form of
 `range` that takes it as an argument (#121). A function of the program
-named `range` is typed as any other. -/
+named `range` is typed as any other. It looks through the releases that
+elaboration puts around an operation (#38). -/
 def holdsStrOrRange (prog : Program) : Expr → Bool
   | .str _ => true
   | .call f _ => builtinRange prog f
   | .list _ es => holdsStrOrRangeList prog es
   | .unary _ a => holdsStrOrRange prog a
   | .binary _ a b => holdsStrOrRange prog a || holdsStrOrRange prog b
+  | .withDrops e _ _ _ => holdsStrOrRange prog e
   | _ => false
 
 /-- Whether one of the expressions `es` holds a string or a call of

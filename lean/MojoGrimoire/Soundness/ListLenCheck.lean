@@ -47,7 +47,7 @@ theorem listVarReads {prog : Program} {s : Check.State} {x : Name} {v : VarState
 checking the standard library's `len` of an initialized list variable
 reads the state, and types the call `Int`. -/
 theorem lenListReads {prog : Program} {s : Check.State} {x : Name} {v : VarState} {u : Ty}
-    (mode : ScalarMode s) (noStructs : prog.structs = []) (builtin : findCallee prog "len" = none)
+    (mode : ScalarMode s) (free : structFree prog "len" = true) (builtin : findCallee prog "len" = none)
     (unbound : s.vars.find? (·.name == "len") = none) (found : s.vars.find? (·.name == x) = some v)
     (access : ScalarAccess v.access) (list : v.ty = .list u) :
     CheckReads (lenCall prog [.place (.var x)] (typeArgs prog [.place (.var x)])
@@ -55,6 +55,6 @@ theorem lenListReads {prog : Program} {s : Check.State} {x : Name} {v : VarState
       (ScalarTypedAs prog (Strict s) s.vars (.call "len" [.place (.var x)])) := by
   refine (lenCallReads rfl _ (listVarReads mode found access)).weaken ?_
   rintro _ ⟨rfl, _, ⟨-, init⟩, -⟩
-  exact .lenList noStructs builtin unbound found list init
+  exact .lenList free builtin unbound found list init
 
 end MojoGrimoire.Soundness

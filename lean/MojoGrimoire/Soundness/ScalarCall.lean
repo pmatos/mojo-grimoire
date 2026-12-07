@@ -56,12 +56,12 @@ theorem RunsStmt.call {prog : Program} {res : Ty} {vars : List VarState} {f : Na
         typedArgs, fun a prm hp => evalScalarTyped (typedArgs a prm hp), places, exclusive⟩
       exact (evalCall_returns true callee argsRun (calls.mono (Nat.le_of_lt lt)) frame).weaken
         fun _ _ ⟨discarded, _, grown⟩ => ⟨discarded rfl, grown⟩
-    | len noStructs builtin _ arg =>
-      exact (evalCall_len true k noStructs builtin lenOf_int fun j less => evalListArg_int j arg
+    | len free builtin _ arg =>
+      exact (evalCall_len true k free builtin lenOf_int fun j less => evalListArg_int j arg
         (evalScalarTyped arg) (calls.mono (by omega)) frame).weaken fun _ _ ⟨discarded, _, grown⟩ => ⟨discarded rfl, grown⟩
-    | lenList noStructs builtin _ found list init =>
+    | lenList free builtin _ found list init =>
       obtain ⟨_, es, -, -, read⟩ := lenArg_list (prog := prog) frame found list (init trivial)
-      exact (evalCall_len (P := (· = .list es)) true k noStructs builtin (fun _ h => ⟨es.length, by rw [h]; rfl⟩)
+      exact (evalCall_len (P := (· = .list es)) true k free builtin (fun _ h => ⟨es.length, by rw [h]; rfl⟩)
         fun j _ => Gives.exec ⟨_, rfl, read j⟩).weaken fun _ _ ⟨discarded, _, grown⟩ => ⟨discarded rfl, grown⟩
   apply (execCall (refs := false) discarded).weaken
   rintro _ store ⟨same, grown⟩

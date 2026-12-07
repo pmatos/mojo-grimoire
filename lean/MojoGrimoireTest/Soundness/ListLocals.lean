@@ -22,13 +22,14 @@ open MojoGrimoire.Soundness
 /-- Whether the parsed program is in the fragment: `ListFunctions` as a
 Boolean. -/
 private def inFragment (p : Program) : Bool :=
-  p.structs.isEmpty && p.funs.all (listFun p)
+  p.structs.all (fun sd => !declaresDestructor sd && elabStruct p sd == sd) &&
+    p.funs.all (listFun p) && p.funs.all (blockFree p ·.body)
 
 /-- Whether the source parses to a program of the fragment that is source
 syntax, accepted, and its own elaboration. -/
 private def covered (source : String) : Bool :=
   match parse source with
-  | .ok p => inFragment p && p.funs.all FunDecl.sourceSyntax &&
+  | .ok p => inFragment p && p.structs.all StructDecl.sourceSyntax && p.funs.all FunDecl.sourceSyntax &&
       (checkProgram p matches .ok ()) && elabProgram p == p
   | .error _ => false
 
@@ -85,7 +86,14 @@ private def emptyLiteral : String :=
   "def main():\n    var xs: List[Int] = []\n    var ys: List[Bool] = [True]\n" ++
   "    print(len(xs), len(ys))\n"
 
+private def besideStruct : String :=
+  "struct Point(Movable):\n    var x: Int\n    var y: Int\n\n" ++
+  "    def __init__(out self, x: Int, y: Int):\n        self.x = x\n        self.y = y\n\n" ++
+  "    def sum(self) -> Int:\n        return self.x + self.y\n\n\n" ++
+  "def main():\n    var xs: List[Int] = [1, 2, 3]\n    print(len(xs))\n"
+
 #guard covered lengths
+#guard covered besideStruct
 #guard covered emptyLiteral
 #guard covered elements
 #guard covered scopes
@@ -97,6 +105,7 @@ private def emptyLiteral : String :=
 -- The elements run left to right, each call with its effects, and a list
 -- may be declared in a branch, a loop or a recursive function.
 #guard outcome lengths 1000 == some (.finished ["3 0"])
+#guard outcome besideStruct 1000 == some (.finished ["3"])
 #guard outcome emptyLiteral 1000 == some (.finished ["0 1"])
 #guard outcome elements 1000 == some (.finished ["3 2"])
 #guard outcome scopes 1000 == some (.finished ["1", "2"])

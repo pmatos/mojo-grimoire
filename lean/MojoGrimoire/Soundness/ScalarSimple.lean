@@ -50,11 +50,11 @@ into the scalar frame used by the rest of the block. -/
 theorem checkedDeclStmt {L : List Name} {prog sig res s s' x t init} (mode : ScalarMode s)
     (fragment : ListFunctions prog) (locals : ScalarVars L s.vars)
     (ordinary : isTempName x = false) (out : x ∉ L) (scalar : t = .int ∨ t = .bool)
-    (expr : ∀ e, init = some e → scalarExpr e = true) (avoid : ∀ e, init = some e → avoids prog L e = true)
+    (free : ∀ e, init = some e → callsFree prog e = true) (expr : ∀ e, init = some e → scalarExpr e = true) (avoid : ∀ e, init = some e → avoids prog L e = true)
     (check : (checkSimple prog sig (.decl x t init)).run s = .ok ((),s')) :
     CheckedScalarStmt prog L res (.decl x t init) s s' := by
   obtain ⟨fresh, typed, state⟩ :=
-    checkedScalarDecl mode fragment locals.noTemps locals.access scalar expr avoid check
+    checkedScalarDecl mode fragment locals.noTemps locals.access scalar free expr avoid check
   rw [state]
   refine ⟨fun strict => ?_, fun _ => BlockChanges.declare _ _,
     locals.declare fresh ordinary out scalar, by simp [falls], rfl, rfl⟩
@@ -69,11 +69,12 @@ name and its list into the frame used by the rest of the block. -/
 theorem checkedListDeclStmt {L : List Name} {prog sig res s s' x u es} (mode : ScalarMode s)
     (fragment : ListFunctions prog) (locals : ScalarVars L s.vars)
     (ordinary : isTempName x = false) (named : x ∈ L) (elem : u = .int ∨ u = .bool)
-    (scalar : ∀ e ∈ es, scalarExpr e = true) (avoid : ∀ e ∈ es, avoids prog L e = true)
+    (free : ∀ e ∈ es, callsFree prog e = true) (scalar : ∀ e ∈ es, scalarExpr e = true)
+    (avoid : ∀ e ∈ es, avoids prog L e = true)
     (check : (checkSimple prog sig (.decl x (.list u) (some (.list (.list u) es)))).run s = .ok ((),s')) :
     CheckedScalarStmt prog L res (.decl x (.list u) (some (.list (.list u) es))) s s' := by
   obtain ⟨fresh, typed, state⟩ :=
-    checkedListDecl mode fragment locals.noTemps locals.access elem scalar avoid check
+    checkedListDecl mode fragment locals.noTemps locals.access elem free scalar avoid check
   rw [state]
   refine ⟨fun strict => ?_, fun _ => BlockChanges.declare _ _,
     locals.push fresh ordinary (.inr ⟨named, u, rfl, elem⟩), by simp [falls], rfl, rfl⟩
@@ -86,20 +87,20 @@ theorem checkedListDeclStmt {L : List Name} {prog sig res s s' x u es} (mode : S
 /-- Checking an assignment gives an update to exactly its scalar target. -/
 theorem checkedAssignStmt {L : List Name} {prog sig res s s' x e} (mode : ScalarMode s)
     (fragment : ListFunctions prog) (locals : ScalarVars L s.vars)
-    (scalar : scalarExpr e = true) (avoid : avoids prog L e = true)
+    (free : callsFree prog e = true) (scalar : scalarExpr e = true) (avoid : avoids prog L e = true)
     (check : (checkSimple prog sig (.assign (.var x) e)).run s = .ok ((),s')) :
     CheckedScalarStmt prog L res (.assign (.var x) e) s s' := by
-  obtain ⟨run, writes, live, stay, quiet⟩ := checkedScalarAssign mode fragment locals scalar avoid check
+  obtain ⟨run, writes, live, stay, quiet⟩ := checkedScalarAssign mode fragment locals free scalar avoid check
   exact .ofScope locals rfl run writes live stay quiet
 
 /-- Checking a print supplies all argument types and preserves the input frame. -/
 theorem checkedPrintStmt {L : List Name} {prog sig res s s' args} (mode : ScalarMode s)
     (fragment : ListFunctions prog) (locals : ScalarVars L s.vars)
-    (scalar : ∀ e ∈ args, scalarExpr e = true) (avoid : ∀ e ∈ args, avoids prog L e = true)
+    (free : ∀ e ∈ args, callsFree prog e = true) (scalar : ∀ e ∈ args, scalarExpr e = true) (avoid : ∀ e ∈ args, avoids prog L e = true)
     (check : (checkSimple prog sig (.print args)).run s = .ok ((),s')) :
     CheckedScalarStmt prog L res (.print args) s s' := by
   obtain ⟨eq, typed⟩ :=
-    checkedScalarPrint mode fragment locals.noTemps locals.access scalar avoid s.changes () s' check
+    checkedScalarPrint mode fragment locals.noTemps locals.access free scalar avoid s.changes () s' check
   rw [eq]
   refine .ofScope locals rfl (fun strict => RunsStmt.print fun e mem => ?_)
     (ScalarChanges.unchanged _) rfl rfl rfl

@@ -7,15 +7,15 @@ open MojoSpecSite
 
 #doc (Manual) "The standard library's `len`" =>
 
-:::moduleDocs (fingerprint := "9178114629893496050")
+:::moduleDocs (fingerprint := "4226398259904008318")
 :::
 
-A call of `len` with one argument, when the program declares no function of that name, runs the standard library's `len`. Of an `Int`, a SIMD vector of width one, it gives `1`, and of a list the number of its elements. A variable passed to it is read where it is; any other argument is evaluated, the calls in it with their effects, and its value, a scalar, is destroyed, which changes nothing.
+A call of `len` with one argument, when the program declares no struct and no function of that name, runs the standard library's `len`. Of an `Int`, a SIMD vector of width one, it gives `1`, and of a list the number of its elements. A variable passed to it is read where it is; any other argument is evaluated, the calls in it with their effects, and its value, a scalar, is destroyed, which changes nothing.
 
 :::readable MojoGrimoire.Soundness.evalListArg_int (fingerprint := "4419285299276361882")
 When every function is safe to call below the fuel and the store agrees with the frame of the variables, the argument of `len`, a well-typed `Int` expression, gives an `Int`, and its evaluation overwrites the store for the variables.
 :::
 
-:::readable MojoGrimoire.Soundness.lenOf MojoGrimoire.Soundness.evalCall_len MojoGrimoire.Soundness.lenOf_int MojoGrimoire.Soundness.ScalarEvaluation.len (fingerprint := "7312547383151755423")
-*Definition: the length of a value.* An `Int` has the length `1`, a list the number of its elements, and no other value has a length. The standard library's `len` of an argument whose evaluation, at every smaller fuel, reads a value that has a length and overwrites the store for the variables gives the length of that value, or nothing when the call is a statement, and overwrites the store for the caller's variables. As a value, an operand and a result, it is an `Int`.
+:::readable MojoGrimoire.Soundness.lenOf MojoGrimoire.Soundness.evalCall_len MojoGrimoire.Soundness.lenOf_int MojoGrimoire.Soundness.ScalarEvaluation.len (fingerprint := "4841575767250935467")
+*Definition: the length of a value.* An `Int` has the length `1`, a list the number of its elements, and no other value has a length. In a program that declares no struct and no function named `len`, whatever other structs it declares, the standard library's `len` of an argument whose evaluation, at every smaller fuel, reads a value that has a length and overwrites the store for the variables gives the length of that value, or nothing when the call is a statement, and overwrites the store for the caller's variables. As a value, an operand and a result, it is an `Int`.
 :::

@@ -139,8 +139,9 @@ whose own checks read the state, reads the state. The argument is read
 where it is when it is a place, and otherwise checked once it is located.
 Success types the call as `len` of an `Int`. -/
 theorem lenOperand {prog : Program} {s : Check.State} {e : Expr} {reading : CheckM Ty}
-    (fragment : ListFunctions prog) (builtin : findCallee prog "len" = none)
-    (unbound : s.vars.find? (·.name == "len") = none) (scalar : scalarExpr e = true)
+    (fragment : ListFunctions prog) (lenFree : structFree prog "len" = true)
+    (builtin : findCallee prog "len" = none) (unbound : s.vars.find? (·.name == "len") = none)
+    (free : callsFree prog e = true) (scalar : scalarExpr e = true)
     (check : ∀ ref, CheckReads (checkExprAs prog ref e) s (ScalarTypedAs prog (Strict s) s.vars e))
     (place : ∀ p, e = .place p → reading = checkExprAs prog true e)
     (other : (∀ p, e ≠ .place p) → reading = do checkExprAs prog (← locOf prog e).isSome e) :
@@ -153,12 +154,12 @@ theorem lenOperand {prog : Program} {s : Check.State} {e : Expr} {reading : Chec
       exact check true
     · have notPlace : ∀ p, e ≠ .place p := fun p h => hp ⟨p, h⟩
       rw [other notPlace]
-      exact CheckReads.bind ((ScalarCheck.scalarLocOfGet fragment scalar notPlace _).weaken
+      exact CheckReads.bind ((ScalarCheck.scalarLocOfGet fragment free scalar notPlace _).weaken
         fun _ _ => trivial) fun r _ => check _
   refine (lenCallReads scalar _ read).weaken ?_
   rintro _ ⟨rfl, u, typed, fits⟩
   rcases typed.valueTy with rfl | rfl | rfl
-  · exact .len fragment.1 builtin unbound typed
+  · exact .len lenFree builtin unbound typed
   · cases fits
   · cases fits
 
@@ -168,8 +169,9 @@ list variable, reads the state. Success types the call as `len` of an
 `Int` or of a list variable. -/
 theorem lenAnyOperand {prog : Program} {s : Check.State} {e : Expr} {reading : CheckM Ty}
     {L : List Name} (mode : ScalarMode s) (fragment : ListFunctions prog) (locals : LocalVars L s.vars)
-    (builtin : findCallee prog "len" = none)
-    (unbound : s.vars.find? (·.name == "len") = none) (scalar : scalarExpr e = true)
+    (lenFree : structFree prog "len" = true) (builtin : findCallee prog "len" = none)
+    (unbound : s.vars.find? (·.name == "len") = none) (free : callsFree prog e = true)
+    (scalar : scalarExpr e = true)
     (avoid : avoids prog L (.call "len" [e]) = true)
     (check : avoids prog L e = true → ∀ ref,
       CheckReads (checkExprAs prog ref e) s (ScalarTypedAs prog (Strict s) s.vars e))
@@ -178,7 +180,7 @@ theorem lenAnyOperand {prog : Program} {s : Check.State} {e : Expr} {reading : C
     CheckReads (lenCall prog [e] (typeArgs prog [e]) reading) s
       (ScalarTypedAs prog (Strict s) s.vars (.call "len" [e])) := by
   by_cases ok : avoids prog L e = true
-  · exact lenOperand fragment builtin unbound scalar (check ok) place other
+  · exact lenOperand fragment lenFree builtin unbound free scalar (check ok) place other
   · obtain ⟨x, rfl⟩ : ∃ x, e = .place (.var x) := by
       simp only [avoids, avoidsList, Bool.and_true, Bool.or_eq_true, Bool.and_eq_true] at avoid
       rcases avoid with ⟨-, shape⟩ | own
@@ -198,7 +200,7 @@ theorem lenAnyOperand {prog : Program} {s : Check.State} {e : Expr} {reading : C
       have name : v.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
       rcases locals v mem with ⟨access, ⟨out, -⟩ | ⟨-, u, list, -⟩⟩
       · exact absurd (name ▸ inL) out
-      · exact lenListReads mode fragment.1 builtin unbound found access list
+      · exact lenListReads mode lenFree builtin unbound found access list
 
 /-- Checking a call in a program of the fragment, from a frame of scalar
 and list variables, with scalar arguments whose own checks read the state
@@ -209,7 +211,7 @@ parameter's type for each parameter, and types the call at the
 function's result type. -/
 theorem checkedCallOperand {prog : Program} {s : Check.State} {f : Name} {args : List Expr}
     {L : List Name} (mode : ScalarMode s) (fragment : ListFunctions prog)
-    (locals : LocalVars L s.vars)
+    (locals : LocalVars L s.vars) (free : callsFree prog (.call f args) = true)
     (scalar : scalarExpr (.call f args) = true) (avoid : avoids prog L (.call f args) = true)
     (argChecks : ∀ a ∈ args, avoids prog L a = true → ∀ ref,
       CheckReads (checkExprAs prog ref a) s (ScalarTypedAs prog (Strict s) s.vars a))
@@ -225,6 +227,8 @@ theorem checkedCallOperand {prog : Program} {s : Check.State} {f : Name} {args :
     · simp [found] at builtin
     · rw [avoidsList_eq_all, List.all_eq_true] at all
       exact all a mem
+  have freeArgs : ∀ a ∈ args, callsFree prog a = true := (callsFree_call free).2
+  have hf : structFree prog f = true := (callsFree_call free).1
   have inner : ∀ fd, ScalarCallee prog f fd →
       CheckReads (do
         if let some err := arityMisfit .call f fd.params.length args.length then throw err
@@ -237,7 +241,7 @@ theorem checkedCallOperand {prog : Program} {s : Check.State} {f : Name} {args :
     split
     · exact CheckReads.fail _
     · exact CheckReads.copyLast (ScalarCheck.scalarArguments fragment .call f .call _ _ fd.params
-        args callee.params scalarArgsAll fun a mem => argChecks a mem (argsAvoid fd callee.found a mem))
+        args callee.params scalarArgsAll freeArgs fun a mem => argChecks a mem (argsAvoid fd callee.found a mem))
   rw [checkExprAs.eq_def]
   dsimp only
   split
@@ -249,12 +253,12 @@ theorem checkedCallOperand {prog : Program} {s : Check.State} {f : Name} {args :
     intro _ unbound
     split
     · rename_i sig hsig
-      obtain ⟨fd, callee, rfl⟩ := fragment.signature hsig
+      obtain ⟨fd, callee, rfl⟩ := fragment.signature hf hsig
       have result : ValueTy fd.result := by
         rcases fragment.result callee.mem with h | h | h <;> simp [ValueTy, h]
-      simp only [funSig, findStruct_nil callee.noStructs, Option.isSome_none, Bool.false_eq_true, ite_false]
+      simp only [funSig, findStruct_free callee.free, Option.isSome_none, Bool.false_eq_true, ite_false]
       apply CheckReads.bind (ScalarCheck.scalarLocationArgs fragment (fun v mem => (locals v mem).1)
-        fd.params _ callee.params scalarArgsAll)
+        fd.params _ callee.params scalarArgsAll freeArgs)
       rintro _ rfl
       unfold callOrder
       simp only [bind_assoc]
@@ -262,7 +266,7 @@ theorem checkedCallOperand {prog : Program} {s : Check.State} {f : Name} {args :
       rintro ks ⟨arity, typed, hks, places⟩
       apply CheckReads.bind (ScalarCheck.exclusiveMut s _)
       intro _ exclusive
-      simp only [pure_bind, finishCall, recheckArgs, bind_assoc, lateGetter_nil fragment.1,
+      simp only [pure_bind, finishCall, recheckArgs, bind_assoc, lateGetter_free hf,
         Bool.and_false, finishGetterLoads,
         ScalarCheck.scalarGettersCleanup prog (scalarCall_args scalar), Bool.false_eq_true,
         ite_false, pure_bind]
@@ -271,7 +275,8 @@ theorem checkedCallOperand {prog : Program} {s : Check.State} {f : Name} {args :
       intro _ _
       apply CheckReads.bind (scalarRecheckLiterals prog s _ _ scalarArgsAll)
       intro _ _
-      apply CheckReads.bind (ScalarCheck.scalarChangedArgs fragment fd.params _ callee.params scalarArgsAll)
+      apply CheckReads.bind (ScalarCheck.scalarChangedArgs fragment fd.params _ callee.params scalarArgsAll
+        freeArgs)
       rintro _ rfl
       apply CheckReads.bind (CheckReads.forIn_unit _ _ fun q mem => ?_)
       rotate_left
@@ -294,11 +299,13 @@ theorem checkedCallOperand {prog : Program} {s : Check.State} {f : Name} {args :
           | (next e _ heq =>
               injection heq with h1 h2
               subst h1 h2
-              exact lenAnyOperand mode fragment locals (callSig_error fragment.1 hsig) unbound (scalarArgsAll _ (.head _)) avoid
+              exact lenAnyOperand mode fragment locals hf (callSig_error hf hsig) unbound (freeArgs _ (.head _))
+                (scalarArgsAll _ (.head _)) avoid
                 (argChecks _ (.head _)) (fun _ h => by cases h; simp [checkExprAs, usePlace])
                 fun h => absurd rfl (h _))
           | (next e _ _ =>
-              apply lenAnyOperand mode fragment locals (callSig_error fragment.1 hsig) unbound (scalarArgsAll _ (.head _)) avoid
+              apply lenAnyOperand mode fragment locals hf (callSig_error hf hsig) unbound (freeArgs _ (.head _))
+                (scalarArgsAll _ (.head _)) avoid
                 (argChecks _ (.head _))
               all_goals cases e <;> first
                 | (intro _ h; cases h <;> simp [checkExprAs, usePlace]; done)

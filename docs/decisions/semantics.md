@@ -77,15 +77,19 @@ of `Int` and `Bool` functions (`soundScalarFunctions`, #32, #33):
   `Bool` passed to a `var` parameter is a copy, so the callee owns no
   cell of the caller.
 
-It is proved too for functions that also declare locals of type
-`List[Int]` and `List[Bool]`, each from a literal or `List[u]()`, and
-read them through `len` (`soundListFunctions`, the first step of #36,
-[list-locals.md](semantics-soundness/list-locals.md)). The literal's
-elements are evaluated left to right and read once every one is
-evaluated. Elaboration inserts nothing for these lists, which need no
-destruction. Structs, copies and moves (#34), destruction (#35), the
-rest of lists (#36) and references (#37) come next, and with #37 the
-fragment is the whole language
+Since the first step of #34, such a program may also declare structs
+with no destructor, which elaboration leaves as they are and which no
+call in a function body reaches
+([structs.md](semantics-soundness/structs.md)). It is proved too for
+functions that also declare locals of type `List[Int]` and `List[Bool]`,
+each from a literal or `List[u]()`, and read them through `len`
+(`soundListFunctions`, the first step of #36,
+[list-locals.md](semantics-soundness/list-locals.md)), beside such
+structs. The literal's elements are evaluated left to right and read
+once every one is evaluated. Elaboration inserts nothing for these
+lists, which need no destruction. The rest of structs, copies and moves
+(#34), destruction (#35), lists (#36) and references (#37) come next,
+and with #37 the fragment is the whole language
 ([scalar-functions.md](semantics-soundness/scalar-functions.md)).
 
 ## The static checker

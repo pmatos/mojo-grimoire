@@ -139,13 +139,13 @@ theorem evalScalarTyped {prog : Program} {vars env e t} (typed : ScalarTyped pro
     refine ScalarEvaluation.call callee ⟨arity, fun a mem => ?_, typed, ih, places, exclusive⟩ calls frame
     obtain ⟨prm, hp⟩ := exists_zip_of_mem_left arity mem
     exact (typed a prm hp).scalarExpr
-  | len noStructs builtin _ arg ih =>
-    exact fun fuel m calls frame => ScalarEvaluation.len noStructs builtin lenOf_int fun j lt =>
+  | len free builtin _ arg ih =>
+    exact fun fuel m calls frame => ScalarEvaluation.len free builtin lenOf_int fun j lt =>
       evalListArg_int j arg ih (calls.mono (Nat.le_of_lt lt)) frame
-  | lenList noStructs builtin _ found list init =>
+  | lenList free builtin _ found list init =>
     intro fuel m calls frame
     obtain ⟨_, es, -, -, read⟩ := lenArg_list (prog := prog) frame found list (init trivial)
-    exact ScalarEvaluation.len (P := (· = .list es)) noStructs builtin (fun _ h => ⟨es.length, by rw [h]; rfl⟩)
+    exact ScalarEvaluation.len (P := (· = .list es)) free builtin (fun _ h => ⟨es.length, by rw [h]; rfl⟩)
       fun j _ => Gives.exec ⟨_, rfl, read j⟩
   | @unary op a ta t arg checked ih =>
     have scalar := unaryTy_scalar arg.valueTy checked
@@ -166,11 +166,7 @@ theorem evalScalarTyped {prog : Program} {vars env e t} (typed : ScalarTyped pro
       · obtain ⟨hta, htb⟩ := logicTypes logic sa sb checked
         subst ta
         subst tb
-        have noCopy : copiedTest prog a = none := by
-          cases left with
-          | call callee => exact copiedTest_nil callee.noStructs _
-          | len noStructs | lenList noStructs => exact copiedTest_nil noStructs _
-          | _ => rfl
+        have noCopy : copiedTest prog a = none := copiedTest_typed left
         have run (isOr : Bool) : Executes (evalLogic prog n env isOr a b [] []) m
             (fun w store => ValueOf t w ∧ Overwrites env m.store store) := by
           cases n with
