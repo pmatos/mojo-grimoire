@@ -123,6 +123,24 @@ repos:
         language: python
         pass_filenames: false
         files: ^scripts/((test_)?check_pinned_statements|run_unittests)\.py$
+      # Fails a PR that changes what a pinned statement allows when its body
+      # does not show what changes, in the form of
+      # .github/PULL_REQUEST_TEMPLATE/pinned-statements.md. It needs the PR's
+      # body, so only .github/workflows/pr-body.yml runs it
+      # (docs/decisions/lean-model-trust.md#widening-a-fragment).
+      - id: pinned-pr-body
+        name: A pinned-statement PR's body shows what it covers
+        entry: python scripts/check_pinned_pr_body.py
+        language: python
+        stages: [manual]
+        pass_filenames: false
+        always_run: true
+      - id: pinned-pr-body-test
+        name: The pinned-statement PR body check passes its tests
+        entry: python scripts/run_unittests.py pinned-pr-body-test scripts/test_check_pinned_pr_body.py
+        language: python
+        pass_filenames: false
+        files: ^scripts/((test_)?check_pinned_(pr_body|statements)|run_unittests)\.py$
       - id: conformance-test
         name: The conformance runner passes its tests
         entry: python scripts/run_unittests.py conformance-test scripts/test_conformance.py

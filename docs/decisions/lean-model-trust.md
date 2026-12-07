@@ -166,8 +166,65 @@ why; the human approves and queues it; land the Lean once it is on `main`,
 then drop the old statement with `--prune`. A change to the text alone,
 such as a reformatted definition, takes the same path.
 
-Widening a fragment is a statement change too, so each soundness PR that
-widens one takes this path.
+Widening a fragment is a statement change too, and takes the path of
+[widening a fragment](#widening-a-fragment).
+
+### Widening a fragment
+
+A soundness fragment keeps one name, and so does its theorem; a widening
+changes what the name covers. The human approves each widening without
+reading Lean, from what the PR that changes the manifest shows
+(ADR-2026-12-07-1250). The human ruled this on 2026-12-07 (#612).
+
+A widening of the pinned fragment `F` takes three PRs:
+
+1. A Lean PR defines the wider fragment as `F.vN`, for the `N`th
+   widening of `F`, and puts every definition that it changes under a
+   new name, such as `F.vN.stmt`: a widening never changes another
+   pinned definition. It proves
+   `theorem F.vN.contains : ∀ prog, F prog → F.vN prog`, against `F` as
+   approved; registers `F.vN` in
+   `lean/MojoGrimoireTest/Soundness/Fragments.lean`; and adds the
+   examples of step 2 to the fragment's tests, newly covered by `F.vN`
+   but not by `F`, or covered by neither. It pins `F.vN`, its new
+   definitions and `F.vN.contains` with their current statements, as
+   any new result is pinned. The proof that `F.vN` is sound may land
+   here or in later PRs.
+2. A PR that changes only the manifest adds to `F` the statement of the
+   alias, `def F : Program → Prop := F.vN`. Its body follows
+   `.github/PULL_REQUEST_TEMPLATE/pinned-statements.md`:
+   - one plain sentence on what `F` now covers;
+   - two or three small Mojo programs that `F.vN` newly covers, and one
+     that it still excludes;
+   - the theorem `F.vN.contains`, on `main`, which says that every
+     program `F` covers stays covered;
+   - the number of conformance programs that `F` covers and that `F.vN`
+     covers, from `scripts/fragment_counts.lean`: those that parse, are
+     in the fragment and are accepted.
+   The human approves and queues it.
+3. A Lean PR makes `F` the alias, proves `F`'s theorem from that of
+   `F.vN`, and drops the old statement with `--prune`. `F.vN.contains`
+   stays, now true of the alias by definition. This may be the first PR
+   of the next widening.
+
+A widening covers one feature that the human would name, such as
+"structs with list fields", and not one proof step: the steps of a
+feature prove lemmas about `F.vN` before step 3, and the fragment changes
+once. A fragment's issue plans its widenings by feature.
+
+The `pinned-pr-body` hook, which `.github/workflows/pr-body.yml` runs on
+every PR, fails a PR that adds a statement to the manifest, removes a
+pinned declaration or adds a name to `unpinned`, when its body lacks a
+section of the template. When the new statement of `F` names `F.vN`, it
+also fails unless the base pins `F.vN` and `F.vN.contains`, and the body
+names that theorem, shows at least two Mojo programs newly covered and
+one excluded, and gives both counts. A change that covers the same
+programs, such as a Lean version bump, says "No change in coverage" in
+its first section instead of examples and counts.
+
+Rejected: proving that `F` only grows in the PR after the switch, against
+a copy of the old definitions. Only a check of its own could show that
+the copy is the definition the human approved.
 
 ### Who approves
 
