@@ -17,7 +17,8 @@ has seven libraries and an executable:
 - `MojoGrimoireCheck`, which runs the axiom check, and
   `MojoGrimoireCheckImports`, the module it imports, which Lake generates;
 - `MojoGrimoireSuite`, the checks that read the programs of `tests/` from
-  the disk: today the printer's round trip (#499). It needs the input
+  the disk: the printer's round trip (#499), and the elaboration recheck
+  of every accepted source program (#38, ADR-2026-12-07-0953). It needs the input
   directory `suitePrograms`, the `.mojo` files under `tests/`, whose text
   Lake traces, so that a new or changed program reruns its one module. The
   `lean-build` hook runs on a change to such a program too.

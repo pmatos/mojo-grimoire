@@ -18,11 +18,11 @@ number of scalar functions, with `read`, `var` and `mut` parameters,
 calls, `return`, argument exclusivity, the order of evaluation and the
 frame of a call. Later issues widen the syntax through structs (#34),
 destruction (#35), lists (#36) and references (#37). The full
-soundness theorem and preservation of acceptance by elaboration together
-form gate G2. On December 3 the human chose a single source domain for
-both theorems (#459). Soundness covers every accepted source program
-after one elaboration. Preservation directly rechecks the generated
-drops in that elaboration. The source domain excludes inserted drops,
+soundness theorem, with a clean axiom audit, is gate G2. On December 3
+the human chose a single source domain for soundness and for
+preservation of acceptance by elaboration (#459). Soundness covers every
+accepted source program after one elaboration. Preservation directly
+rechecks the generated drops in that elaboration. The source domain excludes inserted drops,
 temporary operations and hidden temporary names. A malformed declaration
 or member order uses the complete default order (#458). A theorem about
 a separate evaluator was rejected because it would require a proof
@@ -42,8 +42,19 @@ the typed source entry `Check.checkSource` reuse this single elaboration
 for instantiation and execution. `Check.checkElaborated` rechecks its
 actual explicit input with the type, flow and instantiation tiers. Its
 agreement with source checking is proved for any program whose terms
-are identical after elaboration (`checkElaborated_of_fixed`). The
-general induction over inserted ownership operations remains in #38.
+are identical after elaboration (`checkElaborated_of_fixed`).
+
+The human ruled on 2026-12-07 that preservation in general is tested, not
+proved (ADR-2026-12-07-0953). Every build checks that `checkElaborated`
+accepts the elaboration of each source program that `checkSource` accepts:
+every such program under `tests/` (`MojoGrimoireSuite`) and every
+generated program of `MojoGrimoireTest.Gen.Full` and
+`MojoGrimoireTest.Gen.Scalar`. The results proved under #38 and listed
+below stay. Soundness for structs (#34) and destruction (#35) proves what
+it needs about inserted drops inside its own invariant, not through
+`checkElaborated`. Rejected: finishing the general proof against the
+executable checker. By 2026-12-07 it had grown to about 20,000 lines and
+reached the first of eight planned steps, and no soundness theorem uses it.
 
 The Lean proposition `SourceSoundness` states the whole-language
 obligation on this domain. `SoundOnSource` applies the same obligation to
