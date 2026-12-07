@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Uses, moves and liveness: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15203520826846548402")
+:::moduleDocs (fingerprint := "10481549422199571237")
 :::
 
 The uses, moves and liveness that destroying values as soon as possible needs.
@@ -24,8 +24,10 @@ through each block. The unit it tracks is a slot: a variable, except in a
 `__deinit__`, where each field of `self` is a slot of its own, since Mojo
 destroys the fields of a value being destroyed one by one, each after its
 own last use. A reference bound with `ref` is no slot: a use of it is a use
-of every slot it may point into. A `mut` parameter is live at every exit,
-since the caller reads it.
+of every slot it may point into, while binding it is not a use of a bare or
+field place it only locates, so an unused binding keeps nothing alive; a
+subscript or `q^` on the way is read. A `mut`
+parameter is live at every exit, since the caller reads it.
 
 Validation forbids a declaration that hides a variable in scope, so a name
 denotes one variable within its lexical scope. The slots that die after a
@@ -54,13 +56,24 @@ in the order they are found. Their union $`A \cup B` is validation's;
 $`A \setminus B` keeps the slots of $`A` not in $`B`.
 :::
 
-:::readable MojoGrimoire.Elab.indexUses MojoGrimoire.Elab.uses MojoGrimoire.Elab.usesList (fingerprint := "15600367691513956484")
+:::readable MojoGrimoire.Elab.indexUses MojoGrimoire.Elab.uses MojoGrimoire.Elab.usesList MojoGrimoire.Elab.bindUses (fingerprint := "12979145769319912875")
 *Definition: uses.* An expression uses the slots of every place it reads,
 copies, transfers or calls a method on, the slots its index expressions
 use, and those of its arguments. A use of an element of a list or an
 array uses the slot of the list or array. A temporary,
 $`\mathsf{temp}~x := e`, uses the hidden variable $`x` and what $`e`
 uses, and moves what $`e` moves.
+
+A `ref` binding, $`\mathsf{ref}~x := e`, uses only what its expression
+evaluates, as `bindUses` gives it. Binding a reference to a bare or field place
+locates it without reading its value, so an unused binding is no use of
+it: the place dies at its previous last use.
+A place reached through an element of a list or an array is read by the
+subscript that locates it, and a place reached through `p^.f` reads `p`,
+so the value the place starts from, and the expressions of the indices,
+are used. A call that returns a reference reads its
+arguments as any call does, and a temporary origin argument is used as the
+hidden variable that the binding statement fills.
 :::
 
 :::readable MojoGrimoire.Elab.indexMoves MojoGrimoire.Elab.moves MojoGrimoire.Elab.movesList (fingerprint := "18234129964632883384")
@@ -79,9 +92,12 @@ method's signature.
 *Definition: uses of an optional expression.* None when it is absent.
 :::
 
-:::readable MojoGrimoire.Elab.defs MojoGrimoire.Elab.usesStmt MojoGrimoire.Elab.movesStmt MojoGrimoire.Elab.dying (fingerprint := "5962777397871869413")
+:::readable MojoGrimoire.Elab.defs MojoGrimoire.Elab.usesStmt MojoGrimoire.Elab.movesStmt MojoGrimoire.Elab.dying (fingerprint := "2178194385438782837")
 *Definition: what dies at a simple statement.* A declaration, `ref`
-binding, assignment, expression, discard or `print` uses, moves and defines slots as its parts do; an
+binding, assignment, expression, discard or `print` uses, moves and defines slots as its parts do;
+a `ref` binding uses only what its expression evaluates, not the place it
+locates (`bindUses`), so a place whose only later appearance is such a
+binding dies at its previous last use. An
 assignment to a part of a slot, such as an element or a field, uses the
 slot that holds it, and one through a reference the slots it may point
 into. The

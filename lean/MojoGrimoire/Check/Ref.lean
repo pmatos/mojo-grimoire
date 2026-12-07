@@ -63,6 +63,24 @@ def refLocated (prog : Program) (e : Expr) : CheckM (Ty × List Place × Bool) :
   let some (origins, m) ← locOf prog e | throw (CheckError.notAPlace (calleeOf e))
   pure (t, origins, m)
 
+/-- The type of a place that a `ref` binding or a reference returned with
+`ref` locates: it types the place and still rejects one reached through an
+invalidated reference, but reads no value, since a binding or a return is
+no use of the place. An indexed place's container is read by `refTarget`
+first (`readOuterIndexBase`), so only a bare or field target may be moved away
+or never initialized. Only a use of the reference then requires every
+origin initialized. -/
+def locatePlace (prog : Program) (p : Place) : CheckM Ty := do
+  let t ← placeTy prog p
+  let v ← lookup (splitPlace p).1
+  match v.access with
+  | .alias _ _ _ _ =>
+    let s ← get
+    if s.stale.contains v.name || s.interior.contains v.name then
+      flowThrow (CheckError.invalidatedReference p)
+  | _ => pure ()
+  pure t
+
 /-- Whether the place `p` has no memory origin, given the variables in
 scope: the variable it starts from is a parameter of a type that Mojo uses
 by value (`byValueIn`), such as an `Int` or a `TrivialRegisterPassable`
@@ -84,6 +102,18 @@ def refOfPlace (prog : Program) (fn : Name) (p : Place) (t : Ty) (expected : Opt
     .error (CheckError.escapingReference fn)
   else .ok ((t, resolvePlace s.vars p, canChangeIn s.vars p), s)
 
+
+/-- Reads the container that the outermost subscript of `p` indexes, with
+the fields above that subscript stripped. A place that goes through no
+subscript reads nothing here. -/
+def readOuterIndexBase (prog : Program) : Place → CheckM Unit
+  | .var _ => pure ()
+  | .field p _ => readOuterIndexBase prog p
+  | .index p _ => do
+    let _ ← readPlace prog p
+    pure ()
+  | .transferred _ => pure ()
+
 /-- The type, origins and mutability of the reference that `e` names, in
 the function `fn`: a place, or a call that `refCall` checks as a reference,
 whose releases, if any, are checked with it. A place through the element of
@@ -102,7 +132,8 @@ def refTarget (prog : Program) (fn : Name) (e : Expr) (expected : Option Ty := n
       if let some r := expected then expect r (← placeTy prog p)
       throw (CheckError.escapingReference fn)
     checkIndices prog p
-    let t ← readPlace prog p
+    let _ ← readOuterIndexBase prog p
+    let t ← locatePlace prog p
     refOfPlace prog fn p t expected
   | e => do if ← refCall prog e then refLocated prog e else throw CheckError.notAReference
 
