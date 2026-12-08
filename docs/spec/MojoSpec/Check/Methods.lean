@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Methods: readable blocks" =>
 
-:::moduleDocs (fingerprint := "9151069707892724222")
+:::moduleDocs (fingerprint := "17173262101091811438")
 :::
 
 The methods that operators and calls need, and the two errors found from
@@ -112,13 +112,16 @@ that a variable hides, and any other form, gives none, and so does a
 lookup that fails: checking the operand then reports why.
 :::
 
-:::readable MojoGrimoire.Check.lacks MojoGrimoire.Check.unaryMisfit (fingerprint := "8538711511074234144")
-*Rule: a method that an operand's type lacks.* An operand whose type is
-known and lacks the method $`m` is `missingMethod` of that type and
-$`m`. A unary operator's misfit is that its operand's type lacks the
+:::readable MojoGrimoire.Check.lacks MojoGrimoire.Check.missingGetter MojoGrimoire.Check.rejectMissingGetter MojoGrimoire.Check.unaryMisfit (fingerprint := "1806862236648354952")
+*Rule: a method that a type lacks.* A value whose type is known and lacks
+the method $`m` gives `missingMethod` of that type and $`m`. A unary
+operator's misfit is that its operand's type lacks the
 operator's method; a binary operator's is `binaryMisfit`'s, with
 the comparisons of arrays and lists
-(`MojoGrimoire.Check.Compare`).
+(`MojoGrimoire.Check.Compare`). A subscript of a struct that declares
+`__setitem__` but no `__getitem__` gives `missingMethod` of
+`__getitem__` when it is read (`missingGetter`); Mojo reports it once the
+subscript's receiver is typed, before its index (`rejectMissingGetter`).
 :::
 
 :::readable MojoGrimoire.Check.lenMisfit MojoGrimoire.Check.lenCall (fingerprint := "13779590463661668618")

@@ -208,7 +208,7 @@ theorem readRangeArgs_eq (p : Program) {r : List Expr} (checkIndices : Below Pla
     simp only [readRangeArgs, readRangeArgs_eq p checkIndices check as (by below_bound h),
       readRangeArgs_eq p checkIndices check (x :: y :: zs) (by below_bound h)]
   | .place _ :: as, h => by
-    simp only [readRangeArgs, readRangeArgs_eq p checkIndices check as (by below_bound h), readPlace_eq]
+    simp only [readRangeArgs, readRangeArgs_eq p checkIndices check as (by below_bound h), StoragePreservation.readPlace_eq]
   | .list .int [_] :: as, h
   | .int _ :: as, h | .bool _ :: as, h | .str _ :: as, h | .transfer _ :: as, h
   | .copy _ :: as, h | .call .. :: as, h | .method .. :: as, h | .unary .. :: as, h

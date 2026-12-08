@@ -267,8 +267,10 @@ def indicesOf (prog : Program) : Place → CheckM Unit
   | .field p _ => indicesOf prog p
   | .index p i => do
     indicesOf prog p
+    let base ← operandTy prog (.place p)
+    rejectMissingGetter prog base
     let k ← mark
-    checkIndex prog (← operandTy prog (.place p)) i
+    checkIndex prog base i
     subscript prog p k
     if let some k := constInt i then
       let n := fixedLength (← placeTy prog p)
@@ -318,6 +320,7 @@ def typePlace (prog : Program) : Place → CheckM Unit
   | .index p i => do
     typePlace prog p
     let t ← placeTy prog p
+    rejectMissingGetter prog (some t)
     let _ ← lift (indexedOf t)
     checkIndex prog (some t) i
     let _ ← placeTy prog (.index p i)
@@ -392,10 +395,7 @@ def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : 
     expectArg fit prm.ty (← requireTransferable prog p)
     let k ← mark
     pure ([], k)
-  | e => passExprArg prog fit callee prm e (checkExprAs prog · e (!(load matches .value)) none ((load matches .call) && prm.conv != .owned)) do
-    if let .transfer p := e then
-      requireOwnOrigin prog p
-      unless ← placeMutable p do throw (CheckError.transferFromBorrowed p)
+  | e => passExprArg prog fit callee prm e (checkExprAs prog · e (!(load matches .value)) none ((load matches .call) && prm.conv != .owned)) (pure ())
   termination_by e => (sizeOf e, 3)
 
 end
