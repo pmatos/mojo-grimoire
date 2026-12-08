@@ -24,15 +24,12 @@ compiler.
 
 ```
 def main():
-    var x: Nope = 1
     var u: Int = nope()
 ```
 
-The compiler reports a type or a function that names no declaration as an
-unknown declaration, `unknownVariable`. The specification reports
-`invalidType` for the type and `unknownFunction` for the call
-([#237](https://github.com/pmatos/mojo-grimoire/issues/237),
-[#126](https://github.com/pmatos/mojo-grimoire/issues/126)). An origin
+The compiler reports a function that names no declaration as an unknown
+declaration, `unknownVariable`. The specification reports `unknownFunction`
+for the call ([#126](https://github.com/pmatos/mojo-grimoire/issues/126)). An origin
 that names no declaration is `unknownVariable` in the compiler too, where
 the specification reports `invalidOrigin`
 ([#440](https://github.com/pmatos/mojo-grimoire/issues/440)).
@@ -61,13 +58,10 @@ specification reports `unknownVariable`
 
 ```
 def main():
-    var t = True
-    print(t == [[]])
+    var u = []
 ```
 
-The compiler reports an empty literal compared with a `Bool` as
-`typeMismatch`, while the specification reports `invalidType` for it
-([#300](https://github.com/pmatos/mojo-grimoire/issues/300)). `var u = []` is
+`var u = []` is
 "cannot emit an empty list without a contextual type" in the compiler, and
 `invalidType` in the specification
 ([#128](https://github.com/pmatos/mojo-grimoire/issues/128)); `print([1,
@@ -91,7 +85,11 @@ finds no initializer: `noMatchingInit`. It reports an element that is a
 call returning nothing in a literal argument of `List[T](…)` the same way.
 The specification reports `typeMismatch` for the first and `invalidType`
 for the second ([#165](https://github.com/pmatos/mojo-grimoire/issues/165),
-[#141](https://github.com/pmatos/mojo-grimoire/issues/141)).
+[#141](https://github.com/pmatos/mojo-grimoire/issues/141)). A literal on
+the left of a comparison with a `Bool` that starts with an integer
+literal and holds an empty literal, `print([1, []] == b)`, is
+`noMatchingInit` in the compiler and `invalidType` in the specification
+([#165](https://github.com/pmatos/mojo-grimoire/issues/165)).
 
 # Literal operands of comparisons
 
@@ -140,15 +138,22 @@ struct S(Copyable):
     def __setitem__(mut self, i: Int, v: Int):
         self.n = v
 
+@fieldwise_init
+struct W(Copyable):
+    var k: Int
+    var s: S
+    def __getitem__(self, i: Int) -> S:
+        return self.s
+
 def main():
-    var s = S(1)
-    print(s[0])
+    var w = W(1, S(2))
+    w[0][0] = 5
 ```
 
-The compiler reports a read of the subscript, also through another
-struct's getter, as `'S' has '__setitem__' but no '__getitem__' method`,
+The compiler reports a subscript of a struct that a getter returns, read
+or assigned to, as `'S' has '__setitem__' but no '__getitem__' method`,
 `missingMethod`. The specification reports `notAList`
-([#298](https://github.com/pmatos/mojo-grimoire/issues/298),
+([#198](https://github.com/pmatos/mojo-grimoire/issues/198),
 [#310](https://github.com/pmatos/mojo-grimoire/issues/310)).
 
 # Methods of lists
@@ -204,21 +209,10 @@ specification ([#158](https://github.com/pmatos/mojo-grimoire/issues/158)).
 
 # Returns
 
-```
-struct S:
-    var n: Int
-    def __init__(out self, n: Int):
-        self.n = n
-        return n
-```
-
-The compiler converts what a `return` gives in an initializer to the
-struct's own type, and reports `typeMismatch`. The specification reports
-`invalidReturn`
-([#437](https://github.com/pmatos/mojo-grimoire/issues/437)). A returned
-reference whose origin argument is a temporary, as in `return pick(1)`,
-is `escapingReference` in the compiler and `notAPlace` in the
-specification ([#366](https://github.com/pmatos/mojo-grimoire/issues/366)).
+A returned reference whose origin argument is a temporary, as in
+`return pick(1)`, is `escapingReference` in the compiler and `notAPlace`
+in the specification
+([#366](https://github.com/pmatos/mojo-grimoire/issues/366)).
 
 # Types hidden by variables
 

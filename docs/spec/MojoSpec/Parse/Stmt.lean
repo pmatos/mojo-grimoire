@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Statements and declarations: readable blocks" =>
 
-:::moduleDocs (fingerprint := "7133849410396122271")
+:::moduleDocs (fingerprint := "5597987856998318272")
 :::
 
 The syntax of statements, blocks, functions, structs and programs.
@@ -80,7 +80,7 @@ recorded, an `elif`'s and a simple statement's on the line of its block's
 syntax error for `fn`.
 :::
 
-:::readable MojoGrimoire.Parse.conv MojoGrimoire.Parse.params MojoGrimoire.Parse.originNames MojoGrimoire.Parse.funDecl (fingerprint := "10937442080660141245")
+:::readable MojoGrimoire.Parse.conv MojoGrimoire.Parse.params MojoGrimoire.Parse.originNames MojoGrimoire.Parse.funDecl (fingerprint := "5150492073254384094")
 *Definition: functions.*
 
 $$`\begin{array}{lcl}

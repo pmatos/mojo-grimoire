@@ -38,13 +38,22 @@ theorem Loads.read {m : Machine} {o : Operand} (h : Loads m.store o) (prog : Pro
   let ⟨_, typed, _⟩ := h
   typed.loadExact prog fuel env
 
-/-- An operand that is no place and reads no getter late is evaluated at
-once, the calls in it with their effects, and gives what it evaluates to. -/
+/-- An operand that is no place, literal or transfer, and reads no getter
+late, is evaluated at once, the calls in it with their effects, and gives
+what it evaluates to. -/
 theorem operandNow {prog : Program} {env : Env} {e : Expr} (n : Nat) (notPlace : ∀ p, e ≠ .place p)
+    (notList : ∀ t es, e ≠ .list t es) (notTransfer : ∀ p, e ≠ .transfer p)
+    (notDropsList : ∀ t es pre early post, e ≠ .withDrops (.list t es) pre early post)
     (late : Interp.lateCall prog e = none) :
     evalOperand prog (n + 1) env e = nested 1 (do pure (Operand.ofResult (← evalResult prog n env e))) := by
   cases e
   case place p => exact absurd rfl (notPlace p)
+  case list t es => exact absurd rfl (notList t es)
+  case transfer p => exact absurd rfl (notTransfer p)
+  case withDrops inner pre early post =>
+    cases inner with
+    | list t es => exact absurd rfl (notDropsList t es pre early post)
+    | _ => simp only [evalOperand, late]
   all_goals simp only [evalOperand, late]
 
 /-- The order of an arithmetic or comparison operator: its left operand
@@ -147,12 +156,14 @@ theorem logicOrder {prog : Program} {env : Env} {a b : Expr} {n : Nat} {m : Mach
   | val type =>
     cases type.scalar scalar with
     | int => simp only [pure_bind]; exact logicTail (.int _) none (by simp) done later
+    | intLit => simp only [pure_bind]; exact logicTail (.intLit _) none (by simp) done later
     | bool => simp only [pure_bind]; exact logicTail (.bool _) none (by simp) done later
   | loc slot part type =>
     have get := readPart (m := s) (r := ⟨_, _⟩) slot part type
     simp only [operandValue, slot, part, Option.bind_some, Option.getD_some] at done later
     cases type with
     | int => exact get.bindRuns (logicTail (.int _) (some _) (by rintro _ ⟨⟩; exact get) done later)
+    | intLit => exact get.bindRuns (logicTail (.intLit _) (some _) (by rintro _ ⟨⟩; exact get) done later)
     | bool => exact get.bindRuns (logicTail (.bool _) (some _) (by rintro _ ⟨⟩; exact get) done later)
 
 /-- An evaluated argument that a read gives, with no change, as
@@ -204,10 +215,10 @@ theorem PendingLoads.read {m : Machine} {p : Pending} (h : PendingLoads m.store 
 
 /-- An evaluated argument that loads is read in one of the passes. -/
 theorem PendingLoads.rank {store : Array Value} {p : Pending} (h : PendingLoads store p) :
-    p.rank ≤ 2 := by
+    p.rank ≤ 3 := by
   match p, h with
   | .arg _, _ => simp [Pending.rank]
-  | .copy _, _ => simp only [Pending.rank]; split <;> omega
+  | .copy _, _ => simp only [Pending.rank]; split <;> (try split) <;> omega
   | .load _, ⟨_, typed, _⟩ => simp [Pending.rank, typed.rank]
 
 /-- Reading evaluated arguments that load gives their values, and changes
@@ -240,6 +251,7 @@ theorem callOrder {prog : Program} {env : Env} {f : Name} {fd : FunDecl} {args :
     {discard : Bool} {n : Nat} {m : Machine} {Pargs : List Pending → Machine → Prop}
     {Q : Result → Machine → Prop} {post : Result → Machine → Prop}
     (struct : findStruct prog f = none) (found : findCallee prog f = some fd)
+    (noOut : ∀ p ∈ fd.params, p.conv ≠ .out)
     (argsRun : RunsAs (evalArgs prog n env fd.params args) m Pargs)
     (loads : ∀ ps s, Pargs ps s → ∀ p ∈ ps, PendingLoads s.store p)
     (call : ∀ ps s, Pargs ps s →
@@ -247,7 +259,11 @@ theorem callOrder {prog : Program} {env : Env} {f : Name} {fd : FunDecl} {args :
     (finish : ∀ r s, Q r s → post (if discard && r matches .value _ then .value .none else r) s) :
     RunsAs (evalCall prog (n + 1) env (.call f args) [] [] [] discard) m post := by
   rw [evalCall]
-  simp only [struct, found, List.isEmpty_nil, ite_true, List.filter_nil]
+  have same : fd.params.filter (fun p => p.conv != .out) = fd.params := by
+    rw [List.filter_eq_self]
+    intro p mem
+    simp [noOut p mem]
+  simp only [struct, found, List.isEmpty_nil, ite_true, List.filter_nil, same]
   apply RunsAs.nested 1
   apply argsRun.bind
   intro ps s hps
@@ -281,7 +297,7 @@ def PartLoads (store : Array Value) : Sum String Operand → Prop
 `store`. -/
 def partText (store : Array Value) : Sum String Operand → String
   | .inl t => t
-  | .inr o => (operandValue store o).show
+  | .inr o => (operandValue store o).narrow.show
 
 /-- The order of `print`'s arguments: the first is evaluated, without
 being read, from the machine `m`, and the others, left to right, from
@@ -324,7 +340,7 @@ theorem printOrder {prog : Program} {env : Env} {args : List Expr} {refs : Bool}
     | .inl _, _ => exact ReadOnly.pure _ s
     | .inr _, ⟨_, typed⟩ => exact (typed.loadExact prog n env).bind (ReadOnly.pure _ s)
   · match part, each part mem with
-    | .inl _, _ => exact Nat.le_refl _
-    | .inr _, ⟨_, typed⟩ => exact Nat.le_of_eq typed.rank
+    | .inl _, _ => simp
+    | .inr _, ⟨_, typed⟩ => simp [typed.rank]
 
 end MojoGrimoire.Soundness

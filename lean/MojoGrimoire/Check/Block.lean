@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.Params
 import MojoGrimoire.Check.Stmt
 
 /-!
@@ -12,18 +13,6 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
-/-- How a function holds a parameter of convention `c`, and which of its
-parts are uninitialized on entry: the `self` of `__init__` is wholly
-uninitialized, and every other parameter wholly initialized. -/
-def paramState (prm : Param) : VarState :=
-  match prm.conv with
-  | .read => ⟨prm.name, prm.ty, .readOnly, [], [], [[]], [], []⟩
-  | .ref => ⟨prm.name, prm.ty, .refParam, [], [], [[]], [], []⟩
-  | .mutable => ⟨prm.name, prm.ty, .mutable, [], [], [[]], [], []⟩
-  | .owned => ⟨prm.name, prm.ty, .owned, [], [], [[]], [], []⟩
-  | .out => ⟨prm.name, prm.ty, .constructing, [[]], [], [], [], []⟩
-  | .deinit => ⟨prm.name, prm.ty, .dying, [], [], [[]], [], []⟩
-
 /-- How a method that is not `__init__` and declares its `self` `out` holds
 it: the compiler gives that `self` the type `None`, so it has no field, no
 initializer and is never built, and reading it is a use of an uninitialized
@@ -33,10 +22,13 @@ def outSelfState (prm : Param) : VarState :=
 
 /-- The states of the parameters of `fd` on entry to its body: as
 `paramState` gives each, but the `self` of a method that is not `__init__`
-and declares `out self`, which is `outSelfState`. -/
+and declares `out self`, which is `outSelfState`. Another `out` parameter,
+the result of a function or a method, is `paramState`'s: a free function's
+`out` parameter named `self` is outside the subset. -/
 def bodyStates (fd : FunDecl) : List VarState :=
   fd.params.reverse.map fun prm =>
-    if prm.conv == .out && fd.name != "__init__" then outSelfState prm else paramState prm
+    if prm.conv == .out && prm.name == "self" && fd.name != "__init__" then outSelfState prm
+    else paramState prm
 
 /-- The state of each parameter has the parameter's name. -/
 theorem bodyStates_names (fd : FunDecl) :

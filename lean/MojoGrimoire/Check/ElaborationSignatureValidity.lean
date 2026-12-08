@@ -98,11 +98,14 @@ theorem accepted_free {p : Program} (ok : checkProgram p = .ok ()) (fd : FunDecl
   have run := accepted_actions ok _ (free_action p i fd found)
   change ∃ r, checkFun p false .flow .ends fd = .ok r at run
   obtain ⟨r,rr⟩ := run
-  cases h : checkConventions fd.name fd.params with
-  | error err => simp only [checkFun,h] at rr; cases rr
-  | ok uv =>
-    apply body_signature p fd .flow .ends false false (some none)
-    exact ⟨r, by simpa only [checkFun,h,Bind.bind,Except.bind] using rr⟩
+  cases hn : checkFunctionName fd with
+  | error err => simp only [checkFun,hn] at rr; cases rr
+  | ok nameToken =>
+    cases h : checkConventions fd.name fd.params with
+    | error err => simp only [checkFun,hn,h] at rr; cases rr
+    | ok uv =>
+      apply body_signature p fd .flow .ends false false (some none)
+      exact ⟨r, by simpa only [checkFun,hn,h,Bind.bind,Except.bind] using rr⟩
 
 theorem accepted_method {p : Program} (ok : checkProgram p = .ok ()) (sd : StructDecl) (hs : sd ∈ p.structs)
     (fd : FunDecl) (hm : fd ∈ sd.methods) : checkSignature p fd = .ok () := by
@@ -121,7 +124,7 @@ theorem accepted_method {p : Program} (ok : checkProgram p = .ok ()) (sd : Struc
       exact ⟨r,by simpa only [checkMethod,op,h,Bind.bind,Except.bind] using rr⟩
 
 def paramStep (p : Program) (a : Param) : Except CheckError (ForInStep PUnit) := do
-  unless validTy p a.ty do throw (typeError a.ty)
+  unless validTy p a.ty do throw (typeError p a.ty)
   return .yield .unit
 
 theorem signature_types (p : Program) (fd : FunDecl) (ok : checkSignature p fd = .ok ()) (a : Param) (mem : a ∈ fd.params) : validTy p a.ty = true := by

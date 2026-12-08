@@ -144,13 +144,21 @@ theorem empty_body_exit (p env : Program) (fd : FunDecl) (sig : FunDecl) (s : St
     obtain ⟨prm,mem,rfl,own⟩ := selected_owned _ _ selected
     have vis := param_visible fd.params.reverse (by simpa using reverse_distinct distinct) prm (List.mem_reverse.mpr mem)
     exact ⟨prm.name,rfl,prm.ty,by simpa [start, visible, paramState, own, whole] using vis⟩
+  have resNone : fd.resultOut = none := by
+    rw [FunDecl.resultOut, List.find?_eq_none]
+    intro p mem
+    simp [ordinary p mem]
   have initial : EndState start := by
     intro v h
     obtain ⟨a,mem,rfl⟩ := List.mem_map.mp h
     exact param_complete a (ordinary _ (List.mem_reverse.mp mem))
   obtain ⟨t,run,_,live,ev,ending⟩ := consume_drops env sig start params targets (reverse_distinct (owned_distinct _ distinct)) eligible phase initial
   refine ⟨t,?_,live,ev,ending,complete_exit env t ending⟩
-  simpa [elabFun,empty,tempBlock,elabBody,elabBlockLive,declaredBlock,slotsOf,union,targets,params,start] using run
+  cases hres : fd.resultOut with
+  | none =>
+    simpa [elabFun,hres,empty,tempBlock,elabBody,elabBlockLive,declaredBlock,slotsOf,union,targets,params,start,
+      outResult_nil resNone] using run
+  | some pp => simp [hres] at resNone
 
 
 /-- At fixed declarations, complete body validation gives precisely the

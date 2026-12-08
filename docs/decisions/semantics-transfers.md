@@ -24,7 +24,7 @@ bare `p^` on an operand that a comparison borrows. It was split from
   through a reference. The model does the same (#119), in the order of
   [semantics-error-order.md](semantics-error-order.md#transfers-of-an-element). Any
   other place is typed in the same order from its variable outward
-  ([semantics-error-order.md](semantics-error-order.md#the-order-inside-a-place)).
+  ([semantics-error-order-place.md](semantics-error-order-place.md)).
 - `p^` followed by a field or a method, `p^.f` or `p^.m(…)`, is the place
   `transferred p` (#66). The compiler warns that the transfer has no
   effect, and borrows `p`: `p^.f` is the field `p.f`, read, copied or
@@ -53,9 +53,12 @@ bare `p^` on an operand that a comparison borrows. It was split from
   `other`, is `read` or `ref`, in any expression or condition. `p^ == x`
   is XOR followed by a prefix `==`, outside the subset as the compiler
   rejects it, so on the left of `==` the operand is `(p^)`. One passed
-  to a `var` parameter moves the value. A bare `p^` elsewhere, passed to a
-  `read` or `ref` parameter of a call, as a method's `self`, to `print` or
-  `len`, or as a struct's `__bool__` operand of `and`, `or` and `not`,
-  still moves, and one passed `mut` is `immutablePlace`
-  ([semantics.md](semantics.md#the-static-checker)); the rest
-  of #84 covers those. A tested `Int` or list is borrowed (#187).
+  to a `var` parameter moves the value, once the call's arguments have
+  been read: Mojo makes the move after the late getters of the arguments
+  (#572). A bare `p^` passed to a `read` or `ref` parameter of a call, or
+  as the receiver of a `ref self` method, is borrowed, and the compiler
+  warns that the transfer has no effect; one passed `mut` is
+  `immutablePlace` ([semantics.md](semantics.md#the-static-checker)). A
+  bare `p^` passed to `print` or `len`, or as a struct's `__bool__`
+  operand of `and`, `or` and `not`, still moves; the rest of #84 covers
+  those. A tested `Int` or list is borrowed (#187).

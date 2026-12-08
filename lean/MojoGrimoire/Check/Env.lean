@@ -15,6 +15,31 @@ open MojoGrimoire.Core
 def findStruct (prog : Program) (s : Name) : Option StructDecl :=
   prog.structs.find? (·.name == s)
 
+/-- The name of the struct that the type `t` names and the program does not
+declare, itself or through its lists and arrays, if any (#237). A name that
+a variable hides is not one of them: the type is then `valueAsType`
+(`Ty.hidden`). -/
+def unknownTyName (prog : Program) : Ty → Option Name
+  | .struct s => if (findStruct prog s).isSome then none else some s
+  | .list t | .array t _ => unknownTyName prog t
+  | _ => none
+
+/-- The error of a type that no value may have, for a name in it that names
+no type of the program: `valueAsType` when a variable hides the name
+(`Ty.hidden`), and `unknownVariable` when it names a struct that the program
+does not declare (#237). -/
+def typeNameError (prog : Program) (t : Ty) : Option CheckError :=
+  match t.hidden with
+  | some x => some (.valueAsType x)
+  | none => (unknownTyName prog t).map .unknownVariable
+
+/-- The error of a parameter, a result or a variable declared with the
+type `t`, which no value may have: `valueAsType` when a variable hides a
+name in it, `unknownVariable` when it names a struct that the program does
+not declare, and `invalidType` otherwise. -/
+def typeError (prog : Program) (t : Ty) : CheckError :=
+  (typeNameError prog t).getD (.invalidType t)
+
 /-- Whether Mojo uses a value of type `t` by value where it would otherwise
 use its location: one of `Ty.byValue`, an `Int`, a `Bool` or `None`, or a
 struct that declares `TrivialRegisterPassable`. Mojo copies such a value
@@ -91,10 +116,15 @@ def Signature.allParams (sig : Signature) : List Param :=
   sig.self.toList ++ sig.params
 
 /-- The signature of the function `fd`, or of the method `fd` with its
-first parameter as the receiver. -/
+first parameter as the receiver. An `out` parameter that is the result
+(`FunDecl.resultOut`) is not one that a caller passes, and its type is the
+call's result. -/
 def funSig (fd : FunDecl) (method : Bool) : Signature :=
-  if method then ⟨fd.params.head?, fd.params.tail, fd.result, fd.origin, false⟩
-  else ⟨none, fd.params, fd.result, fd.origin, false⟩
+  let ps := if method then fd.params.tail else fd.params
+  let self := if method then fd.params.head? else none
+  match fd.resultOut with
+  | some out => ⟨self, ps.filter (·.conv != .out), out.ty, none, false⟩
+  | none => ⟨self, ps, fd.result, fd.origin, false⟩
 
 /-- The signature of the method `m` of a list of elements of type `t` when
 it is called with `n` arguments. Each method takes its `self` `mut`.

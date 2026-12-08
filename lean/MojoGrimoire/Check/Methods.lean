@@ -276,7 +276,9 @@ def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (
   if (t matches .struct _) && gettersHaveCleanup prog args then
     checkGetterLoads prog args (.arguments sig.params false)
     unless self.conv == .owned do discard (readPlace prog p)
+  args.forM (checkArgLiteralDrops prog)
   if let some q := consumed then let _ ← transferPlace prog q
+  for q in consumedArgs sig.params args do markMoved prog q
   for q in ← changedArgs prog sig.allParams (.place p :: args) do changePlace prog q
   refResult prog asRef sig args
 
@@ -359,5 +361,20 @@ def calledMethodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) (typing : Che
   | .error err => do
     rejectMisfit (lacks prog "__call__" (fieldOf prog t m).toOption) typing
     throw err
+
+/-- The error of a read subscript of a value of type `t` that declares
+`__setitem__` but no `__getitem__`: `missingMethod` of its getter, which
+Mojo reports once it has typed the receiver (#298). -/
+def missingGetter (prog : Program) (t : Option Ty) : Option CheckError :=
+  match t with
+  | some t => if hasMethod prog t "__setitem__" then lacks prog "__getitem__" (some t) else none
+  | none => none
+
+/-- Rejects the error of a read subscript of a value of type `t`
+(`missingGetter`), and nothing when it gives none. -/
+def rejectMissingGetter (prog : Program) (t : Option Ty) : CheckM Unit :=
+  match missingGetter prog t with
+  | some err => throw err
+  | none => pure ()
 
 end MojoGrimoire.Check

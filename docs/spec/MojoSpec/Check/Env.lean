@@ -13,12 +13,14 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The program's tables: readable blocks" =>
 
-:::moduleDocs (fingerprint := "9180449919880418897")
+:::moduleDocs (fingerprint := "12411495219237758648")
 :::
 
 What validation looks up in a program: its structs and functions, the
 fields and methods of a struct, the signature of each call and method call,
-and how the values of a type are copied and destroyed. Inference, validation and the destruction of values all read the signatures of calls here.
+how the values of a type are copied and destroyed, and which of them
+`print` can write. Inference, validation and the destruction of values all
+read the signatures of calls here.
 
 :::readable MojoGrimoire.Check.findStruct MojoGrimoire.Check.findFun MojoGrimoire.Check.fieldTy MojoGrimoire.Check.findMethod MojoGrimoire.Check.declaresDestructor MojoGrimoire.Check.fieldOf MojoGrimoire.Check.fieldNames (fingerprint := "18310290063003475534")
 *Definition: lookups.* Validation finds a struct or a function of the
@@ -32,14 +34,16 @@ rejected as such. `fieldNames` gives the names of the fields of a struct
 type, and none for any other type.
 :::
 
-:::readable MojoGrimoire.Check.Signature MojoGrimoire.Check.Signature.allParams MojoGrimoire.Check.funSig (fingerprint := "16001441666545275462")
+:::readable MojoGrimoire.Check.Signature MojoGrimoire.Check.Signature.allParams MojoGrimoire.Check.funSig (fingerprint := "7392263152742440427")
 *Definition: signatures.* What a call needs to know of what it calls is
 its signature: the parameter that takes a method's receiver, absent for a
 function or a construction; its other parameters; its result; for a result
 that is a reference, the parameters it points into; and whether the result
 has a generic type, which Mojo builds in place whatever type it stands
 for. A function's signature takes its parameters as they are declared; a
-method's takes the first, `self`, as its receiver.
+method's takes the first, `self`, as its receiver. A function's `out`
+parameter other than that `self` is its result, not one of its parameters,
+and that result has no origin.
 :::
 
 :::readable MojoGrimoire.Check.listMethod (fingerprint := "1574394717472103448")
@@ -185,6 +189,28 @@ parameter may have, $`\mathsf{None}`, the type of a call that returns
 nothing, or a list or an array of values of such a type, as Mojo
 accepts; so may the elements of a literal. $`?`, a type that
 inference could not find, is no such type.
+:::
+
+:::readable MojoGrimoire.Check.unknownTyName (fingerprint := "6327621965806157060")
+*Definition: types that name no declaration.* A type names no declaration
+when a struct name in it names no struct the program declares, itself or
+through its lists and arrays at any depth. A name that a variable hides is
+no such name: the type is then a hidden name, `valueAsType`.
+:::
+
+:::readable MojoGrimoire.Check.typeNameError (fingerprint := "156741063921407353")
+*Definition: the error of a name in a type.* A name in a type that is no
+type of the program is `valueAsType` of the name when a variable hides it
+there, and `unknownVariable` when it names a struct that the program does
+not declare. Any other type has no such error.
+:::
+
+:::readable MojoGrimoire.Check.typeError (fingerprint := "3851967465479419414")
+*Definition: the error of a type.* A parameter, a result or a variable
+declared with a type that no value may have is rejected with
+`valueAsType` of the name when a variable hides a name in the type, with
+`unknownVariable` when it names a struct that the program does not
+declare, and with `invalidType` otherwise.
 :::
 
 :::readable MojoGrimoire.Check.elemBase (fingerprint := "16519205532748788881")

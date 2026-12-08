@@ -28,6 +28,7 @@ An operation whose operands use no place directly releases nothing around it. A 
 An expression, a list or a place free of releases wraps itself: each operation sits inside a release with nothing to release, which is no wrapper at all. An operand, followed by a second wrapper only when there is something to release once it is done, is an inner operand.
 :::
 
+
 :::readable MojoGrimoire.Check.TypeCleanup.elabExpr_wraps MojoGrimoire.Check.TypeCleanup.elabOps_wraps MojoGrimoire.Check.TypeCleanup.elabLate_wraps MojoGrimoire.Check.TypeCleanup.elabPlace_wraps (fingerprint := "10783420689525242074")
 The second pass wraps an expression free of releases, whatever it is given as live afterwards and at the top of a statement or not; it wraps each operand of a list, each subscript read late, and each place, whether or not the releases after its last index are deferred. A constant operation gets no releases, and an index gets a second wrapper only for the hidden cells made inside it.
 :::

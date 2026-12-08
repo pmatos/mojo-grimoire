@@ -13,18 +13,20 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Errors: readable blocks" =>
 
-:::moduleDocs (fingerprint := "7978961595469069275")
+:::moduleDocs (fingerprint := "6394650952660215553")
 :::
 
 The ways validation rejects a program. Each rejection names a class
 of error and the declaration it was found in. Each class stands for a
 kind of Mojo's diagnostics; Mojo's wording is not specified.
 
-:::readable MojoGrimoire.Check.CheckError (fingerprint := "6577089619069243287")
+:::readable MojoGrimoire.Check.CheckError (fingerprint := "12547497292031659621")
 *Definition: the classes of error.* Validation rejects a program with one
 of these classes, each with the names or types it concerns:
 
-* names: an unknown variable, function or struct, a field or a method that
+* names: an unknown variable, function or struct, a type that names no
+  struct the program declares (`unknownVariable`, one class for every
+  name that no declaration introduces), a field or a method that
   a type does not have (`unknownAttribute`, one class, since Mojo
   reports both alike), and a name declared twice where it must be unique
   (`duplicate`);
@@ -58,16 +60,19 @@ of these classes, each with the names or types it concerns:
   does not conform to the operator's trait (`violatedConstraint`);
 * declarations: a parameter of a convention its function may not have
   (`invalidConvention`), a method or initializer whose `self` is wrong
-  (`invalidSelf`), a construction of a struct with no initializer
+  (`invalidSelf`), a free function named `__init__` or `__deinit__`, a name
+  that only a method has (`notAMethod`), a construction of
+  a struct with no initializer
   (`noInitializer`), a field of a struct that declares `Copyable`, or
   `ImplicitlyCopyable`, whose type cannot be copied, or not implicitly
-  (`uncopyableField`), a value returned from an `out self` initializer, and
-  an `__init__` that declares a result (`invalidReturn`), a function with a result that can end without
+  (`uncopyableField`), an `__init__` that declares a result
+  (`invalidReturn`), a function with a result that can end without
   returning (`missingReturn`), a program with no `main` (`noMain`), and
   an origin that names something other than a parameter passed as a
   location (`invalidOrigin`);
 * ownership: a use of a part that is not initialized, such as a loop
-  body that moves a value from before the loop (`uninitializedUse`), an implicit copy of a value that is not implicitly
+  body that moves a value from before the loop, or a function's `out`
+  result that the body leaves without a value (`uninitializedUse`), an implicit copy of a value that is not implicitly
   copyable (`implicitCopy`), `.copy()` of a value that is not copyable
   (`notCopyable`), a transfer out of a value the function does not own
   (`transferFromBorrowed`) or out of an element of a list or an array,
@@ -87,13 +92,6 @@ of these classes, each with the names or types it concerns:
   (`notAReference`), a returned reference that may point outside the
   function's origin (`escapingReference`), and a use of a reference into
   an element of a list after the list changed (`invalidatedReference`).
-:::
-
-:::readable MojoGrimoire.Check.typeError (fingerprint := "5340710968318894415")
-*Definition: the error of a type.* A parameter, a result or a variable
-declared with a type that no value may have is rejected with
-`valueAsType` of the name when a variable hides a name in the type, and
-with `invalidType` otherwise.
 :::
 
 :::readable MojoGrimoire.Check.Rejection (fingerprint := "11806667538347354827")

@@ -13,17 +13,22 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Changes and late re-checks: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10865560439016905785")
+:::moduleDocs (fingerprint := "10452310354763105522")
 :::
 
 The changes that validation records, and the operands it checks again
 once every operand of an operation is evaluated.
 
-A call records as changed each place it is passed `mut`, or `ref` when the
-place may be changed and is not reached through `q^`, once its operands are
-checked; a call that returns a reference passed so changes its origins. That invalidates the references
-into the elements of a list that the place holds: the `ref` bindings, and
-the operands of an enclosing operation that were located before the call.
+A call records as changed each place it is passed `mut`, or `ref` when
+validation may take it as passed mutably, once its operands are checked; a
+call that returns a reference passed so changes its origins. A place may be
+taken as passed mutably when it may be changed, is a `ref` parameter, whose
+mutability is not known where it is passed, or a `ref` binding to one, and
+it is not reached through `q^`. A `var` argument that is a transfer
+consumes its place, which the call takes once every argument is read
+(`consumedArgs`). That invalidates the references into the elements of a
+list that the place holds: the `ref` bindings, and the operands of an
+enclosing operation that were located before the call.
 
 A subscript `q[i]` of an array `q` that may change changes `q` too, for
 the references into an element of a list inside it: Mojo
@@ -42,12 +47,15 @@ is checked again then: the places it is read from must still be
 initialized, and not invalidated by a change recorded after it was
 checked.
 
-:::readable MojoGrimoire.Check.mark MojoGrimoire.Check.invalidatedBy MojoGrimoire.Check.recordChange MojoGrimoire.Check.changePlace MojoGrimoire.Check.changedArgs (fingerprint := "5356398666954126487")
-*Rule: changes.* A call changes as a whole each place it is passed `mut`,
-and each place it is passed `ref` that the function may change and that
-is not reached through `p^`; for a
+:::readable MojoGrimoire.Check.mark MojoGrimoire.Check.invalidatedBy MojoGrimoire.Check.recordChange MojoGrimoire.Check.changePlace MojoGrimoire.Check.consumedArgs MojoGrimoire.Check.changedArgs MojoGrimoire.Check.changedArgs_cons_mutable_place MojoGrimoire.Check.changedArgs_cons_ref_place MojoGrimoire.Check.changedArgs_cons_other (fingerprint := "12278669593437612215")
+*Rule: changes.* A call consumes each place a `var` argument transfers,
+and changes as a whole each place it is passed `mut`,
+and each place it is passed `ref` that validation may take as passed
+mutably and that is not reached through `p^`; for a
 call that returns a reference passed so, its origins; `append` and `pop`
-change their list. Validation records the change once the
+change their list. A place passed `mut` is changed; one passed `ref` is
+changed when validation may take it as passed mutably; an argument passed
+by another convention changes no place. Validation records the change once the
 call's operands are checked, and marks as invalidated every reference
 bound with `ref` whose origin the change invalidates. The mark of an
 operand is the number of changes recorded once it is checked.
@@ -69,7 +77,7 @@ change nothing. The references that such a subscript invalidates are kept
 apart from the others, as `State.interior` says.
 :::
 
-:::readable MojoGrimoire.Check.requireUnchanged MojoGrimoire.Check.recheckLocs MojoGrimoire.Check.lateLocs MojoGrimoire.Check.lateLocsList MojoGrimoire.Check.locsOf MojoGrimoire.Check.nestedLocs MojoGrimoire.Check.literalLocs MojoGrimoire.Check.recheckPlaces MojoGrimoire.Check.recheckLiterals MojoGrimoire.Check.recheckArgs MojoGrimoire.Check.firstElemLocs (fingerprint := "3010087518141001755")
+:::readable MojoGrimoire.Check.requireUnchanged MojoGrimoire.Check.recheckLocs MojoGrimoire.Check.lateLocs MojoGrimoire.Check.lateLocsList MojoGrimoire.Check.locsOf MojoGrimoire.Check.nestedLocs MojoGrimoire.Check.literalLocs MojoGrimoire.Check.recheckPlaces MojoGrimoire.Check.recheckLiterals MojoGrimoire.Check.recheckArgs MojoGrimoire.Check.firstElemLocs (fingerprint := "3561894792874804176")
 *Rule: places read late.* Mojo reads a place operand only once every
 operand of its operation is evaluated, and a place passed by reference is
 used during the call. So once the operands are checked, every operand that

@@ -65,6 +65,14 @@ private def rejection (p : Program) : Option CheckError :=
 #guard (prog ["    ref xs = first([1, 2])", "    print(7)"]).map
   (fun p => rejection (elabProgram p)) == some none
 
+-- An unused `ref` binding to a temporary origin does not extend the
+-- temporary's life past the binding statement: it dies there, as the
+-- compiler destroys it (#523).
+#guard elabMain ["    print(\"mid\")", "    ref r = same(mk(1))", "    print(\"end\")"] ==
+  some [.print [.str "mid"], newT0,
+    .refDecl "r" (.call "same" [.temp (tempName 0) (.call "mk" [.int 1])]),
+    .drop t0, .print [.str "end"]]
+
 -- A condition releases its cell before the next iteration fills it again.
 #guard (prog ["    var i = 0", "    while vv(same(mk(i))) < 2:", "        i += 1"]).map
   (fun p => rejection (elabProgram p)) == some none

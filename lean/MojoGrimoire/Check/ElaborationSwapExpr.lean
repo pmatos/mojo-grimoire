@@ -20,16 +20,18 @@ theorem expr_step (p : Program) (asRef : Bool) (e : Expr) (late : Bool) (target 
     | (rw [checkExprAs.eq_def, checkExprAs.eq_def]; done)
     | (rw [checkExprAs.eq_def, checkExprAs.eq_def]; dsimp only
        try simp only [callSig_eq, findStruct_eq, locationArgs_eq, finishCall_eq, rejectCalledVar_eq, typeFirst_eq,
-         lenCall_eq, readPlace_eq, locOf_eq, Option.isSome_map, usePlace_eq, transferPlace_eq, rejectNoneCopy_eq,
+         lenCall_eq, StoragePreservation.readPlace_eq, locOf_eq, Option.isSome_map, usePlace_eq, transferPlace_eq, rejectNoneCopy_eq,
          copyingOf_eq, unaryMisfit_eq, operandTy_eq, methodUnaryTy_eq, placeTy_eq, calledMethodSig_eq,
-         methodCall_eq, instCall_eq, checkBinaryTemps_eq, checkBinary_eq, declarableTy_eq, firstElemLocs_eq,
-         recheckLocs_eq, finishGetterLoads_eq, rejectIntElems_eq, literalElem_eq, iterableFits_eq,
+         methodCall_eq, instCall_eq, checkBinaryTemps_eq, checkBinary_eq, declarableTy_eq, typeError_eq,
+         firstElemLocs_eq,
+         recheckLocs_eq, recheckPlaces_eq, recheckLiterals_eq, checkPrintLiteralDrops_eq, finishGetterLoads_eq, rejectIntElems_eq, literalElem_eq, iterableFits_eq,
          iterableLiteralTy_eq, checkIterableElems_eq, builtinRange_eq, endDrops_eq, rangeList_eq,
          readRangeArgs_eq, changedArgs_eq, changePlace_eq, checkCleanup_eq]
        repeat' split
        all_goals try (injections; done)
-       all_goals simp (disch := swap_bound) only [h.typePlace, h.typeArg, h.typeArgs, h.ownArgs, h.checkArgs,
-         h.checkIndices, h.requireOwnOrigin, h.lenLiteral, h.literalElems, h.checkOperands, h.checkArg, h.expr])
+       all_goals simp (disch := swap_bound) only [h.typePlace, h.typeArg, h.typeArgs, h.ownArgs, h.printArgs, h.checkArgs,
+         h.checkIndices, h.requireOwnOrigin, h.lenLiteral, h.literalElems, h.checkOperands, h.checkArg, h.expr,
+         rejectTypeName_eq])
 
 /-- Every function of the expression checker's mutual block agrees under
 the elaborated program on every argument of measure below `n`, for every
@@ -41,6 +43,8 @@ theorem swapBelow (p : Program) (n : Nat) : SwapBelow p n := by
       typeArg := fun e hb => typeArg_step p e (ih _ hb)
       typeArgs := fun es hb => typeArgs_step p es (ih _ hb)
       ownArgs := fun es hb => ownArgs_step p es (ih _ hb)
+      printArg := fun e hb => printArg_step p e (ih _ hb)
+      printArgs := fun es hb => printArgs_step p es (ih _ hb)
       literalElems := fun es hb => literalElems_step p es (ih _ hb)
       lenLiteral := fun es hb => lenLiteral_step p es (ih _ hb)
       lenFirst := fun e hb => lenFirst_step p e (ih _ hb)

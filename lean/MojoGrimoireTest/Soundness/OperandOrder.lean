@@ -68,7 +68,7 @@ example {prog : Program} {env : Env} {f x : Name} {fd : FunDecl} {q : Param} {e 
     {l : Nat} {owned : Bool} {ty : Ty} {isRef : Bool} {n : Nat} {m : Machine}
     {Q : Pending → Machine → Prop} {R : Result → Machine → Prop}
     (struct : findStruct prog f = none) (found : findCallee prog f = some fd)
-    (params : fd.params = [⟨.read, "a", .int⟩, q])
+    (params : fd.params = [⟨.read, "a", .int⟩, q]) (noOut : q.conv ≠ .out)
     (lookup : env.lookup x = some ⟨⟨l, []⟩, owned, ty, isRef⟩)
     (second : RunsAs (prepareArg prog (placeRef prog (n + 1) env) (evalOperand prog (n + 1) env)
       (evalResult prog (n + 1) env ·) (evalResult prog n env ·) q e) m Q)
@@ -79,7 +79,14 @@ example {prog : Program} {env : Env} {f x : Name} {fd : FunDecl} {q : Param} {e 
     RunsAs (evalCall prog (n + 4) env (.call f [.place (.var x), e]) [] [] [] false) m R := by
   have first := prepareVar (prog := prog) (n := n + 2) (m := m)
     (copyResult := fun a => evalResult prog (n + 1) env a) lookup (prm := ⟨.read, "a", .int⟩) rfl
-  apply callOrder (Pargs := fun ps s => ∃ p, ps = [.load (.loc ⟨l, []⟩), p] ∧ Q p s) struct found
+  have ordinary : ∀ p ∈ fd.params, p.conv ≠ .out := by
+    intro p mem
+    rw [params] at mem
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
+    rcases mem with rfl | rfl
+    · simp
+    · exact noOut
+  apply callOrder (Pargs := fun ps s => ∃ p, ps = [.load (.loc ⟨l, []⟩), p] ∧ Q p s) struct found ordinary
   · rw [params]
     refine argsOrder first.runs fun p0 s0 ⟨eq, same⟩ => ?_
     subst eq same
@@ -144,6 +151,6 @@ example {prog : Program} {env : Env} {x : Name} {l : Nat} {owned : Bool} {ty : T
     · exact ⟨.int, .val (ScalarValue.int j).valueOf⟩
   · rintro _ s ⟨out, k, j, slot, rfl⟩
     refine ⟨rfl, k, j, slot, ?_⟩
-    simp [partText, operandValue, slot, out, Value.get]
+    simp [partText, operandValue, slot, out, Value.get, Value.narrow]
 
 end MojoGrimoireTest.Soundness.OperandOrder

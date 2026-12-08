@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.Elaboration
+import MojoGrimoire.Check.EnvCases
 
 /-!
 Changing function bodies leaves the checker's declaration tables,
@@ -44,21 +45,44 @@ theorem validTy_eq (p : Program) (t : Ty) : validTy (elabProgram p) t = validTy 
 theorem declarableTy_eq (p : Program) (t : Ty) : declarableTy (elabProgram p) t = declarableTy p t := by
   simp [declarableTy, validTy_eq]
 
+/-- A name in a type reports the same error throughout lowering. -/
+theorem typeNameError_eq (p : Program) (t : Ty) :
+    typeNameError (elabProgram p) t = typeNameError p t :=
+  typeNameError_names (elabProgram p) p (by simp [elabProgram, elabStruct]) t
+
+/-- A type that no value may have reports the same error throughout lowering. -/
+theorem typeError_eq (p : Program) (t : Ty) : typeError (elabProgram p) t = typeError p t := by
+  have names : (elabProgram p).structs.map StructDecl.name = p.structs.map StructDecl.name := by
+    simp [elabProgram, elabStruct]
+  simp only [typeError, typeNameError_names p (elabProgram p) names.symm]
+
+/-- Rejecting a declared type whose name is no type gives the same result throughout lowering. -/
+theorem rejectTypeName_eq (p : Program) (t : Ty) :
+    rejectTypeName (elabProgram p) t = rejectTypeName p t := by
+  simp only [rejectTypeName, typeNameError_eq]
+
 theorem copyingOf_eq (p : Program) (t : Ty) : copyingOf (elabProgram p) t = copyingOf p t := by
   induction t with
   | struct s => simp [copyingOf, findStruct_eq]; cases findStruct p s <;> rfl
   | list _ ih | array _ _ ih => simp [copyingOf, ih]
   | int | bool | str | noneType | unknown => rfl
 
-/-- Ordinary and reflected method callees preserve their parameter order
-and result even when a reflected call swaps its first two parameters. -/
+/-- A reflected call of an elaborated function swaps the same parameters as
+one of the declaration: elaboration changes only its body. -/
+theorem elabFun_swap (p : Program) (fd : FunDecl) (reflected : Bool) :
+    asCallee (elabFun p fd) reflected = { asCallee fd reflected with body := (elabFun p fd).body } := by
+  cases reflected with
+  | false => simp [asCallee, elabFun]
+  | true => cases h : fd.params with
+    | nil => simp [asCallee, elabFun, h]
+    | cons a rest => cases rest <;> simp [asCallee, elabFun, h]
+
+/-- A reflected call of an elaborated function has the signature of the
+declaration's. -/
 theorem reflectedSig_eq (p : Program) (fd : FunDecl) (reflected method : Bool) :
     funSig (asCallee (elabFun p fd) reflected) method = funSig (asCallee fd reflected) method := by
-  cases reflected with
-  | false => rfl
-  | true => cases h : fd.params with
-    | nil => simp [asCallee, elabFun, h, funSig]
-    | cons a rest => cases rest <;> simp [asCallee, elabFun, h, funSig]
+  rw [elabFun_swap]
+  exact funSig_body (asCallee fd reflected) (elabFun p fd).body method
 
 /-- Resolving a free function, a fieldwise construction, an explicit
 initializer or a method called as a function has the same typed result. -/
@@ -141,7 +165,11 @@ theorem repeatedFieldwise_eq (p : Program) (s : StructDecl) :
 /-- Source and lowered function declarations produce exactly the same signature verdict. -/
 theorem checkSignature_eq (p : Program) (fd : FunDecl) :
     checkSignature (elabProgram p) (elabFun p fd) = checkSignature p fd := by
-  simp only [checkSignature, elabFun, validTy_eq]
+  simp only [checkSignature, elabFun, validTy_eq, typeError_eq]
+
+/-- Elaboration keeps the name of a function, and so the check of it. -/
+theorem checkFunctionName_eq (p : Program) (fd : FunDecl) :
+    checkFunctionName (elabFun p fd) = checkFunctionName fd := rfl
 
 /-- Complete metadata and its default fallback both retain every declaration
 in the same order, including a hand-built malformed order (#458). -/
@@ -176,7 +204,7 @@ theorem declOrder_eq (p : Program) : (elabProgram p).declOrder = p.declOrder := 
 /-- The type, name and duplication checks on the fields and methods of a struct agree. -/
 theorem checkFieldDecls_eq (p : Program) (sd : StructDecl) :
     checkFieldDecls (elabProgram p) (elabStruct p sd) = checkFieldDecls p sd := by
-  simp [checkFieldDecls, elabStruct, elabFun, fieldTy, validTy_eq, List.forIn_map]
+  simp [checkFieldDecls, elabStruct, elabFun, fieldTy, validTy_eq, typeError_eq, List.forIn_map]
   rfl
 
 /-- Both the ordinary and cycle-checking copy initializers give the same result. -/

@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Constructs outside the subset: readable blocks" =>
 
-:::moduleDocs (fingerprint := "7671437088668340886")
+:::moduleDocs (fingerprint := "2515375221777345123")
 :::
 
 The constructs outside the subset of Mojo that this specification covers.
@@ -23,9 +23,10 @@ neither accepts nor rejects it, since Mojo may accept it. Every exclusion
 is temporary, since the goal is a specification of the whole of Mojo.
 Five constructs are outside the subset today:
 
-- a string literal anywhere but as an argument of the `print` statement,
-  also written `_ = print(…)`: the subset has no string type, and `print`
-  alone takes string literals;
+- a string literal anywhere but as an argument of a call of the standard
+  library's `print`, a statement or a value, also written
+  `_ = print(…)`: the subset has no string type, and `print` alone takes
+  string literals;
 - a call of the standard library's `range` anywhere but as the one
   argument of `List[T](…)`;
 - the statements `break` and `continue`, wherever they stand. Each reads
@@ -64,9 +65,9 @@ of operands.
 
 Telling whether `print` and `range` are the standard library's needs the
 names in scope: a variable, a parameter, a struct or a function named
-`print` makes the `print` statement a call of it, whose string arguments
-are outside the subset, and one named `range` hides the standard
-library's `range`. A destructor's body has `self` alone in scope. Telling
+`print` makes a `print` call a call of it, whose string arguments are
+outside the subset, and one named `range` hides the standard library's
+`range`. A destructor's body has `self` alone in scope. Telling
 needs no types, so it applies to the program as written, before
 inference, which rewrites `p += e` and a `print` statement that is a call
 into other forms. Docstrings are no string literals of the program.
@@ -77,16 +78,17 @@ reported, at the line where the statement that holds it starts, or for an
 overload at the line of the `def` that repeats the name, as
 `outside the subset: line N: MESSAGE`.
 
-:::readable MojoGrimoire.Parse.Outside MojoGrimoire.Parse.ReadError MojoGrimoire.Parse.outsideString MojoGrimoire.Parse.outsideRange MojoGrimoire.Parse.outsideLoopExit MojoGrimoire.Parse.outsideFunValue MojoGrimoire.Parse.outsideOverload MojoGrimoire.Parse.loopExit (pin := MojoGrimoire.Parse.loopExits) (fingerprint := "7258710289451138777")
+:::readable MojoGrimoire.Parse.Outside MojoGrimoire.Parse.ReadError MojoGrimoire.Parse.outsideString MojoGrimoire.Parse.outsideOutSelf MojoGrimoire.Parse.outsideRange MojoGrimoire.Parse.outsideLoopExit MojoGrimoire.Parse.outsideFunValue MojoGrimoire.Parse.outsideOverload MojoGrimoire.Parse.outSelfOutside MojoGrimoire.Parse.loopExit (pin := MojoGrimoire.Parse.loopExits) (fingerprint := "3574219025236324671")
 *Definition: constructs outside the subset.* A construct outside the
 subset is reported with the line where the statement that holds it starts
 and what it is: a string literal outside `print`, a call of `range`
 outside $`\mathsf{List}[T](\ldots)`, a $`\mathsf{break}` or
 $`\mathsf{continue}` statement, which reads as a call with no arguments
 of a callee of that name (`loopExit`), a function of the program used as
-a value, or an overloaded function or method. The text of a
-file is no program of the subset when it has a syntax error or such a
-construct.
+a value, or an overloaded function or method, or a free function with an
+`out` parameter named `self` (`outSelfOutside`), which is the result under
+the name `self`. The text of a file is no program of the subset when it
+has a syntax error or such a construct.
 :::
 
 :::readable MojoGrimoire.Parse.funValue (fingerprint := "8318866092176132597")
@@ -104,26 +106,29 @@ struct or function of the program, is named `range`; the second half
 is validation's own test, `builtinRange`.
 :::
 
-:::readable MojoGrimoire.Parse.Place.outside MojoGrimoire.Parse.Expr.outside MojoGrimoire.Parse.Expr.listOutside (fingerprint := "8847978526604796617")
+:::readable MojoGrimoire.Parse.Place.outside MojoGrimoire.Parse.Expr.outside MojoGrimoire.Parse.Expr.listOutside MojoGrimoire.Parse.Expr.listOutsidePrint (fingerprint := "7209812144799907314")
 *Definition: constructs in an expression.* The first construct outside
 the subset in an expression, in the order of its text, is a string
-literal, a call of the standard library's `range`, or a function of the
-program used as the root of a place, at any depth, also in the index of
-a place. The one argument of
+literal outside a call of the standard library's `print`, a call of the
+standard library's `range`, or a function of the program used as the root
+of a place, at any depth, also in the index of a place. The arguments of a
+call of the standard library's `print` are walked with its string literals
+left out (`listOutsidePrint`). The one argument of
 $`\mathsf{List}[T](\mathsf{range}(\ldots))` is the call of `range` that
 the subset takes, whose own arguments are checked.
 :::
 
-:::readable MojoGrimoire.Parse.foundIn MojoGrimoire.Parse.Stmt.outside MojoGrimoire.Parse.Stmt.blockOutside (fingerprint := "16916885560223471307")
+:::readable MojoGrimoire.Parse.foundIn MojoGrimoire.Parse.Stmt.outside MojoGrimoire.Parse.Stmt.blockOutside (fingerprint := "671965634297132638")
 *Definition: constructs in a block.* The statements are walked in the
 order of the file, each before the statements it holds, and numbered so;
 the walk stops at the first statement that holds a construct. A
 $`\mathsf{var}~x` or $`\mathsf{ref}~x` brings $`x` into scope after its
-initializer, for the rest of its block. The arguments of the `print`
-statement may be string literals, also in $`\_ = \mathsf{print}(\ldots)`,
-which is that statement, unless a variable named `print`, or a
-struct or a function of the program of that name, makes the statement a
-call of it. A $`\mathsf{break}` or $`\mathsf{continue}`
+initializer, for the rest of its block. The arguments of a call of the
+standard library's `print` may be string literals, also in
+$`\_ = \mathsf{print}(\ldots)`, which is that statement, unless a
+variable named `print`, or a struct or a function of the program of that
+name, makes the call a call of it. So may the arguments of a `print` call
+used as a value. A $`\mathsf{break}` or $`\mathsf{continue}`
 statement is outside the subset wherever it stands.
 :::
 
@@ -164,7 +169,7 @@ in one of them, the name keeps validation's error, and is not outside
 the subset.
 :::
 
-:::readable MojoGrimoire.Parse.FunDecl.outside MojoGrimoire.Parse.outsideSubset MojoGrimoire.Parse.Outside.first MojoGrimoire.Parse.parseSubset (fingerprint := "13334743645052566537")
+:::readable MojoGrimoire.Parse.FunDecl.outside MojoGrimoire.Parse.outsideSubset MojoGrimoire.Parse.Outside.first MojoGrimoire.Parse.parseSubset (fingerprint := "13220825171680255260")
 *Definition: constructs in a program.* The functions, methods,
 initializers and destructors are walked in the order of the file, each
 with its parameters in scope, and the first construct is reported at the

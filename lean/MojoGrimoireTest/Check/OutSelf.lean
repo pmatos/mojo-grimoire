@@ -68,6 +68,15 @@ private def moving (body : List Stmt) : Program :=
 #guard verdict (method [⟨.out, "self", .struct "C"⟩, ⟨.read, "x", .struct "C"⟩,
     ⟨.read, "y", .int⟩] []) == some (.uninitializedUse (.var "self"))
 
+-- At most one parameter of a method is `out`: an `out self` method takes
+-- no later `out` parameter, while a method whose `self` is not `out` may
+-- take one, its result, which starts as `paramState` gives it, not as the
+-- `None`-typed receiver.
+#guard verdict (method [⟨.out, "self", .struct "C"⟩, ⟨.read, "x", .struct "C"⟩,
+    ⟨.out, "r", .int⟩] []) == some (.invalidConvention "m")
+#guard verdict (method [⟨.read, "self", .struct "C"⟩, ⟨.out, "r", .int⟩]
+    [.assign (v "r") (.int 5)]) == none
+
 private def selfN : Place := fld "self" "n"
 private def otherN : Place := fld "other" "n"
 

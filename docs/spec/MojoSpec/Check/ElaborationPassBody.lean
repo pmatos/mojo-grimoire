@@ -7,11 +7,15 @@ open MojoSpecSite
 
 #doc (Manual) "Bodies consisting of pass statements" =>
 
-:::moduleDocs (fingerprint := "5630061772260894006")
+:::moduleDocs (fingerprint := "12490314583060490302")
 :::
 
 :::readable MojoGrimoire.Check.PassBodyPreservation.passes MojoGrimoire.Check.PassBodyPreservation.check_pass MojoGrimoire.Check.PassBodyPreservation.run_passes MojoGrimoire.Check.PassBodyPreservation.append_blocks (fingerprint := "3447712898966143475")
 A `pass` leaves control, variables and instantiations alone. A sequence of these statements simply clears temporary information about changes made by the operands of the previous statement. Consecutive blocks have the same effect as their concatenation.
+:::
+
+:::readable MojoGrimoire.Check.PassBodyPreservation.skipEntry_append_passes (fingerprint := "13880284040812985411")
+Skipping the entry drop of an `out` result runs through a block of `pass` statements unchanged.
 :::
 
 :::readable MojoGrimoire.Check.PassBodyPreservation.temp_passes MojoGrimoire.Check.PassBodyPreservation.declared_passes MojoGrimoire.Check.PassBodyPreservation.live_passes MojoGrimoire.Check.PassBodyPreservation.lowered_passes (fingerprint := "12125019572542806434")

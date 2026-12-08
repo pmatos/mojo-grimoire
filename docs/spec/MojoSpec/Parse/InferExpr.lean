@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Type inference in expressions: readable blocks" =>
 
-:::moduleDocs (fingerprint := "13360268947674682921")
+:::moduleDocs (fingerprint := "6889227296356099303")
 :::
 
 Type inference inside expressions, for `MojoGrimoire.Parse.Infer`.
@@ -143,7 +143,7 @@ type, as an empty literal, the literal stays open and nothing is
 expected of the others.
 :::
 
-:::readable MojoGrimoire.Parse.inferPlace MojoGrimoire.Parse.inferExpr MojoGrimoire.Parse.inferArgs MojoGrimoire.Parse.inferArg MojoGrimoire.Parse.inferLenArgs MojoGrimoire.Parse.inferLenLiteral MojoGrimoire.Parse.inferList (fingerprint := "462485263341094752")
+:::readable MojoGrimoire.Parse.inferPlace MojoGrimoire.Parse.inferExpr MojoGrimoire.Parse.inferArgs MojoGrimoire.Parse.inferArg MojoGrimoire.Parse.inferLenArgs MojoGrimoire.Parse.inferLenLiteral MojoGrimoire.Parse.inferList (fingerprint := "14324933214896834443")
 *Definition: the types of places and expressions.* A variable has its
 declared type, a field the type its struct declares, and an element the
 element type of its list or array, or $`\mathsf{Int}` for the element of
@@ -250,12 +250,13 @@ array, or a field of one, and before a field or a method, which then take
 $`p` itself.
 :::
 
-:::readable MojoGrimoire.Parse.unsignedResult (fingerprint := "17872486900115442035")
+:::readable MojoGrimoire.Parse.unsignedResult (fingerprint := "1452866974418532634")
 *Definition: expected types of arguments.* The arguments of a call or a
 method call are expected to have the types of the parameters of its
 signature, for the number of arguments of the call, and those of a call
 with no signature nothing. So `append` takes an element of its list,
 `pop()` nothing and `pop(i)` an $`\mathsf{Int}`, and a struct that cannot
 be built takes nothing. A call with no signature has the type of a
-struct the program declares, `len`'s $`\mathsf{Int}`, or none.
+struct the program declares, `len`'s $`\mathsf{Int}`, `print`'s
+$`\mathsf{None}`, or none.
 :::

@@ -133,12 +133,30 @@ end FoldPreservation
 
 open FoldPreservation
 
+/-- Skipping the entry drop of the out result keeps the dead constant tests. -/
+theorem folds_skipEntry (r : Name) (b : List Stmt) : blockFolds (skipEntry r b) = blockFolds b := by
+  induction b with
+  | nil => rfl
+  | cons s rest ih =>
+    cases s with
+    | drop p =>
+      cases p with
+      | var x =>
+        simp only [skipEntry]
+        split <;> simp [blockFolds, Stmt.folds, ih]
+      | field q f => rfl
+      | index q i => rfl
+      | transferred q => rfl
+    | _ => rfl
+
 /-- Whole-program elaboration preserves the diagnostic for dead constant
 branches and disagreements between full and fixed-width integer folding.
 The equality holds for all programs, before any checker premise. -/
 theorem programFolds_elabProgram (prog : Program) : programFolds (elabProgram prog) = programFolds prog := by
   have hf (fd : FunDecl) : blockFolds (elabFun prog fd).body = blockFolds fd.body := by
-    simp [elabFun, folds_elabBody, folds_tempBlock]
+    cases h : fd.resultOut with
+    | none => simp [elabFun, h, folds_elabBody, folds_tempBlock]
+    | some p => simp [elabFun, h, folds_skipEntry, folds_elabBody, folds_tempBlock]
   simp [programFolds, elabProgram, elabStruct, elabDeinit, Option.any_map, Function.comp_def,
     hf, folds_elabBody, folds_tempBlock]
 

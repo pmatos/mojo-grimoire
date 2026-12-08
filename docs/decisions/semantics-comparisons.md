@@ -113,12 +113,23 @@ array, a struct or `None`, but no literal, `f >= [List[Int](), 0, []]`,
 is that type mismatch too, found before the literal's elements are
 built, so before its empty literal, once their own expressions are
 typed: `f >= [ys + ys, []]`, with `ys: List[Int]`, is `implicitCopy`
-(`boolRhsMisfit`, #338). A literal whose first element is an integer
-literal, a `Bool` or a literal keeps the model's class, `invalidType`
-when it holds an empty literal, and waits for #165 and #300: the
-compiler tries `Bool`'s initializers and gives `noMatchingInit` for
-`f >= [0, []]` and `f >= [f, f]`, and `typeMismatch` for `f >= [f, []]`
-and `f >= [[1], []]`.
+(`boolRhsMisfit`, #338). A literal that holds an empty literal at any
+depth has no type of its own, so a `Bool` compared with one is the same
+type mismatch, as `t == [[]]`,
+`t == [[], []]`, `t == [[], 1]`, `t == [[[]]]`, `t == [True, []]`,
+`t == [f, []]`, `t == [[1], []]` and `t == [[], 1, []]`. One whose first
+element is an integer literal and that holds only integer literals and
+literals is the compiler's attempt at `Bool`'s initializers instead,
+`noMatchingInit`: `t == [1, []]`, `t == [1, 2, []]` and
+`t == [1, [1], []]`, where `t == [1, x, []]` and `t == [1, True, []]`
+are the mismatch (`boolRhsMisfit`, #300). Both are found before
+the literal's elements are built, once their own expressions are typed:
+`t == [[], ys + ys]` with `ys: List[Int]` is `implicitCopy`, and a
+literal on the left, `[1, []] == t`, keeps `invalidType` where the
+compiler gives `noMatchingInit`, waiting for #165. A literal that holds
+no empty literal keeps the model's class and waits for #165: the
+compiler gives `noMatchingInit` for `t == [1]`, `t == [True]` and
+`t == [f, f]`, where the model gives `typeMismatch`.
 
 Part 2 of #166 changed the class of some comparisons that `main`
 rejected otherwise. #260 bridged each statement and condition to
@@ -247,14 +258,15 @@ it is not zero, and a list when it is not empty
   of the type phase), so a program that the compiler rejects for another
   error gets that error. So `1 or f(a)`, `if 0:` and
   `if False: print(not n)` stay rejected, and `1 or 2` runs.
-- The model wraps integer literal arithmetic to 64 bits, while the
-  compiler computes a literal expression at full precision (#433): `not
-  (4611686018427387904 * 4)` is `False` on the compiler. A program that
-  holds an integer literal expression that the two compute differently
-  is rejected in the same last check at its first test of an `Int` or a
-  list, as it was before #187, so that no such test, and no constant test
-  that the model folds otherwise, runs with an output the compiler does
-  not print. Such a program with only `Bool` tests waits for #433.
+- An integer literal expression, one made only of literals and of
+  arithmetic and negation, keeps its exact value. A comparison of two of
+  them is exact, and `not`, `and`, `or` and a condition test the exact
+  value: `not (4611686018427387904 * 4)` is `False`. It wraps to 64 bits
+  only when it becomes an `Int`, at a `var`, an argument, a `return`, a
+  printed value, a list element, a struct field, an index or a range
+  argument, or beside an `Int` operand (#433). A literal expression that
+  makes a constant test also works out code that the compiler makes dead,
+  which the previous bullet covers (#346).
 - An `if` or `while` condition of struct type still gives what it gave
   before (#195), and an empty literal beside a list, `xs and []`, which
   the compiler cannot type ("cannot emit an empty list without a

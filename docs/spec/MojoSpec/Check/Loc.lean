@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Located operands: readable blocks" =>
 
-:::moduleDocs (fingerprint := "5996673049876620705")
+:::moduleDocs (fingerprint := "8917763058533135814")
 :::
 
 Located operands: the expressions that name a location, which an argument
@@ -42,16 +42,19 @@ A location passed `mut` or passed mutably to `ref` must be disjoint from
 every other location in the call. A method receiver participates in the
 same rule. Passing an `Int` or `Bool` by `read` copies its value.
 
-:::readable MojoGrimoire.Check.Access.canChange MojoGrimoire.Check.Access.asSubscripted MojoGrimoire.Check.placeMutable MojoGrimoire.Check.passedMutable (fingerprint := "15516608118628449199")
+:::readable MojoGrimoire.Check.Access.canChange MojoGrimoire.Check.Access.asSubscripted MojoGrimoire.Check.canChangeIn MojoGrimoire.Check.placeMutable MojoGrimoire.Check.passedMutable (fingerprint := "2021419713073756822")
 *Definition: places that may change.* A function may change a place, by
 assigning to it or passing it `mut`, unless its variable is a `read` or
 `ref` parameter, or a reference that may not be changed; a `ref` binding
-to a place reached through `p^` may change it, as Mojo allows. A
-place passed to a `ref` parameter or a `ref self` receiver passes on a
-mutable reference when it may be changed and is not reached through `p^`,
-which Mojo borrows as a value that cannot be changed.
-A `ref` parameter can forward a mutable borrow. A locally bound reference
-retains that possibility when the conventions of its source allow it.
+to a place reached through $`p\,\hat{}` may change it, as Mojo allows. A
+place passes on a reference that may be changed through, as far as Mojo
+knows, when it may be changed and is not reached through $`p\,\hat{}`,
+which Mojo borrows as a value that cannot be changed. A `ref` parameter,
+whose mutability is not known, passes on a reference that Mojo may take as
+mutable though it may not be changed (`subscriptsMutable`). A `ref`
+parameter can forward a mutable borrow. A locally bound reference retains
+that possibility when the conventions of its source allow it. The
+rule is a function of the variables in scope (`canChangeIn`).
 :::
 
 :::readable MojoGrimoire.Check.passOn (fingerprint := "2491400132329808649")
@@ -107,11 +110,12 @@ as far as Mojo can tell, when it may change, or is a `ref` parameter,
 whose mutability is a parameter, or a reference bound from one. A place
 is passed mutably when its variable may be so changed and it is not
 reached through $`p\,\hat{}`: a subscript of it passes it to
-`__getitem__` as a mutable `self`, and a `ref` parameter or a `ref self`
-receiver takes it as passed mutably.
+`__getitem__` as a mutable `self`, a `ref` parameter or a `ref self`
+receiver takes it as passed mutably, and a call changes it so when it is
+passed to a `ref` parameter.
 :::
 
-:::readable MojoGrimoire.Check.overlaps MojoGrimoire.Check.placeShape MojoGrimoire.Check.listOf MojoGrimoire.Check.holds MojoGrimoire.Check.PassedLoc MojoGrimoire.Check.PassedLoc.located MojoGrimoire.Check.PassedLoc.immutable MojoGrimoire.Check.possibleLocation MojoGrimoire.Check.passedPlace MojoGrimoire.Check.locationArgs MojoGrimoire.Check.shapesOverlap MojoGrimoire.Check.clashes MojoGrimoire.Check.checkExclusive MojoGrimoire.Check.checkExclusive.go (fingerprint := "4422692609699424246")
+:::readable MojoGrimoire.Check.overlaps MojoGrimoire.Check.placeShape MojoGrimoire.Check.listOf MojoGrimoire.Check.holds MojoGrimoire.Check.PassedLoc MojoGrimoire.Check.PassedLoc.located MojoGrimoire.Check.PassedLoc.immutable MojoGrimoire.Check.possibleLocation MojoGrimoire.Check.passedPlace MojoGrimoire.Check.locationArgs MojoGrimoire.Check.shapesOverlap MojoGrimoire.Check.clashes MojoGrimoire.Check.checkExclusive MojoGrimoire.Check.checkExclusive.go (fingerprint := "15971612261084233468")
 *Rule: argument exclusivity.* Two places overlap when they have the same
 variable and one path is a prefix of the other, where every element of a
 list or an array is one step: `a[0]` and `a[1]` overlap, `a[0].w` and

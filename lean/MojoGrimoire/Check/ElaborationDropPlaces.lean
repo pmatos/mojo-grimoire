@@ -223,14 +223,14 @@ theorem indicesOf_step (p : Program) (q q' : Place) (w : WrapsPlace q q') {s low
     (st : Start p s lowered (releasesPlace q')) (h : DropBelow p (5 * sizeOf q + 2)) :
     Tracks Eq (indicesOf p q) (indicesOf p q') s lowered := by
   cases w with
-  | var x => simp only [indicesOf]; exact Tracks.pure st.same rfl
+  | var x => simp only [indicesOf_atVar]; exact Tracks.pure st.same rfl
   | field f w =>
     rename_i a b
-    simp only [indicesOf]
+    simp only [indicesOf_atField]
     exact h.indicesOf a b s lowered (by drop_bound) w (st.sub fun r m => m)
   | transferred w =>
     rename_i a b
-    simp only [indicesOf]
+    simp only [indicesOf_transferred]
     refine (h.requireOwnOrigin a b s lowered (by drop_bound) w (st.sub fun r m => m)).bind
       fun _ _ mid out _ same frame _ => ?_
     refine (h.indicesOf a b mid out (by drop_bound) w (st.next same frame fun r m => m)).bind
@@ -238,41 +238,43 @@ theorem indicesOf_step (p : Program) (q q' : Place) (w : WrapsPlace q q') {s low
     exact (tracks_transferable p same1 ((frame.trans frame1).silent st.quiet) w.strip).discard
   | index w i held =>
     rename_i a b ia ib
-    simp only [indicesOf]
+    simp only [indicesOf_index]
     refine (h.indicesOf a b s lowered (by drop_bound) w
       (st.sub fun r m => by simp only [releasesPlace]; exact List.mem_append_left _ m)).bind
         fun _ _ mid out _ same frame _ => ?_
-    refine (tracks_mark same).bind fun k k' mid1 out1 eqk same1 frame1 _ => ?_
-    subst eqk
-    refine (tracks_operandPlace p same1 w.strip).bind fun t t' mid2 out2 eqt same2 frame2 _ => ?_
+    refine (tracks_operandPlace p same w.strip).bind fun t t' mid1 out1 eqt same1 frame1 _ => ?_
     subst eqt
-    refine (h.checkIndex t ia ib mid2 out2 (by drop_bound) i held (st.next same2 (frame.trans (frame1.trans frame2))
-      fun r m => by simp only [releasesPlace]; exact List.mem_append_right _ m)).bind
-        fun _ _ mid3 out3 _ same3 frame3 _ => ?_
-    have quiet := (frame.trans (frame1.trans (frame2.trans frame3))).silent st.quiet
-    have phase := (frame.trans (frame1.trans (frame2.trans frame3))).phase st.phase
-    refine (tracks_subscript p same3 quiet w.strip k).bind fun _ _ mid4 out4 _ same4 frame4 _ => ?_
+    refine (tracks_rejectMissingGetter p same1 t).bind fun _ _ mid2 out2 _ same2 frame2 _ => ?_
+    refine (tracks_mark same2).bind fun k k' mid3 out3 eqk same3 frame3 _ => ?_
+    subst eqk
+    refine (h.checkIndex t ia ib mid3 out3 (by drop_bound) i held
+      (st.next same3 (frame.trans (frame1.trans (frame2.trans frame3)))
+        fun r m => by simp only [releasesPlace]; exact List.mem_append_right _ m)).bind
+        fun _ _ mid4 out4 _ same4 frame4 _ => ?_
+    have quiet := (frame.trans (frame1.trans (frame2.trans (frame3.trans frame4)))).silent st.quiet
+    have phase := (frame.trans (frame1.trans (frame2.trans (frame3.trans frame4)))).phase st.phase
+    refine (tracks_subscript p same4 quiet w.strip k).bind fun _ _ mid5 out5 _ same5 frame5 _ => ?_
     rw [inner_const_iff i held]
     cases hc : constInt ia with
-    | none => exact Tracks.pure same4 rfl
+    | none => exact Tracks.pure same5 rfl
     | some c =>
-      refine (tracks_placeTy p same4 w.strip).bind fun t t' mid5 out5 eqt same5 frame5 _ => ?_
+      refine (tracks_placeTy p same5 w.strip).bind fun t t' mid6 out6 eqt same6 frame6 _ => ?_
       subst eqt
-      have ph5 := (frame4.trans frame5).phase phase
+      have ph5 := (frame5.trans frame6).phase phase
       have bound : ∀ n : Nat, ∀ {m o : State}, Same m o →
-          Tracks Eq (if ↑n ≤ c then instThrow (CheckError.constantIndexOutOfBounds (a.index ia)) else Pure.pure ())
-            (if ↑n ≤ c then instThrow (CheckError.constantIndexOutOfBounds (b.index ib)) else Pure.pure ()) m o :=
+          Tracks Eq (if ↑n ≤ wrap c then instThrow (CheckError.constantIndexOutOfBounds (a.index ia)) else Pure.pure ())
+            (if ↑n ≤ wrap c then instThrow (CheckError.constantIndexOutOfBounds (b.index ib)) else Pure.pure ()) m o :=
         fun n m o sm => Tracks.ite _ (fun _ => tracks_instThrow sm _ _) (fun _ => Tracks.pure sm rfl)
       rcases hn : fixedLength t with _ | n
       all_goals
         simp only [Option.isSome_none,Option.isSome_some,Bool.false_eq_true,ite_false,ite_true]
       · apply Tracks.ite
         · intro _
-          exact (tracks_instFail same5 ph5 _ _).bind fun _ _ _ _ _ sm _ _ => Tracks.pure sm rfl
-        · intro _; exact Tracks.pure same5 rfl
+          exact (tracks_instFail same6 ph5 _ _).bind fun _ _ _ _ _ sm _ _ => Tracks.pure sm rfl
+        · intro _; exact Tracks.pure same6 rfl
       · apply Tracks.ite
         · intro _
-          exact (tracks_instThrow same5 _ _).bind fun _ _ _ _ _ sm _ _ => bound n sm
-        · intro _; exact bound n same5
+          exact (tracks_instThrow same6 _ _).bind fun _ _ _ _ _ sm _ _ => bound n sm
+        · intro _; exact bound n same6
 
 end MojoGrimoire.Check.TypeCleanup

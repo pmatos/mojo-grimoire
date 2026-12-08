@@ -140,6 +140,12 @@ or a scalar of a scalar type. -/
 def Returns (t : Ty) (r : Result) : Prop :=
   ∃ v, r = .value v ∧ ValueOf t v
 
+/-- A returned value stays one of its result type when its integer literals
+narrow. -/
+theorem Returns.narrow {t : Ty} {r : Result} (h : Returns t r) : Returns t r.narrow := by
+  obtain ⟨v, rfl, hv⟩ := h
+  exact ⟨v.narrow, rfl, hv.narrow⟩
+
 /-- Every variable of `env` that the code does not own, a `read` or a
 `mut` parameter, holds a whole value of its type in `store`: a scalar, or
 a struct of the program `prog`. -/

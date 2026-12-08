@@ -1,0 +1,86 @@
+import MojoGrimoire.Elab.Operands
+
+/-!
+Building a value in place through a reference bound with `ref`.
+
+An assignment through a reference of a value that a call, a method call, an
+initializer or a copy builds in place ends the value the reference points to
+once the operation's operands are read, before it runs. That is so unless
+the operation reads by reference a place that overlaps the reference's
+origins, a place that holds one among them; then the old value dies when the
+new one is stored. `MojoGrimoire.Elab.Elaborate` adds the drop to the
+assignment's value.
+-/
+
+namespace MojoGrimoire.Elab
+
+open MojoGrimoire.Core MojoGrimoire.Check
+
+/-- The operation `e`, which destroys the value in the place `p` too once
+its operands are read, the last of what dies then. -/
+def addPre (e : Expr) (p : Place) : Expr :=
+  match e with
+  | .withDrops x pre early post => .withDrops x (pre ++ [p]) early post
+  | e => .withDrops e [p] [] []
+
+/-- The places the operand `e` reads by reference, with whether it is
+passed by value `m`: the place of a place operand, expanded through the
+references it goes through; the places that a call or a method returning a
+reference points into; a nested literal `[x]` of type `Int` like `x`. -/
+def borrowOf (ctx : Ctx) (e : Expr) (m : Bool) : List Place × Bool :=
+  match e with
+  | .place p => (expandPlace ctx.sl p, m)
+  | .list .int [x] => borrowOf ctx x true
+  | .call .. | .method .. | .withDrops .. => (refPlaces ctx.prog ctx.sl ctx.env e, m)
+  | _ => ([], m)
+
+/-- The operands among `es` that are not passed by value, with the places
+they read by reference, as `ms` says. -/
+def borrowArgs (ctx : Ctx) : List Expr → List Bool → List (List Place × Bool)
+  | [], _ => []
+  | e@(.temp _ (.list .int [inner])) :: es, ms =>
+    borrowOf ctx inner true :: borrowOf ctx e (ms.headD false) :: borrowArgs ctx es ms.tail
+  | e :: es, ms => borrowOf ctx e (ms.headD false) :: borrowArgs ctx es ms.tail
+
+/-- The places that a call of the signature `sig` reads by reference, given
+its arguments, the receiver of a method first: those of the places among
+them and of the references they return (`byRefPlaces`). -/
+def byRefPlaces (ctx : Ctx) (sig : Signature) (args : List Expr) : List Place :=
+  ((borrowArgs ctx args (sig.allParams.map (passedByValue ctx.prog))).filter (!·.2)).foldl
+    (fun acc d => union acc d.1) []
+
+/-- The places that the value `e` of an assignment reads while it builds the
+new value in place, `none` when it builds none there: a copy `.copy p`
+reads the place `p`, and a call or a method that returns a dropped value
+that is no reference reads its by-reference arguments (`byRefPlaces`). -/
+def buildPlaces (ctx : Ctx) (e : Expr) : Option (List Place) :=
+  match e with
+  | .copy p =>
+    match placeTyOf ctx.prog ctx.env p with
+    | some t => if needsDrop t then some (expandPlace ctx.sl p) else none
+    | none => none
+  | e =>
+    match refCallee ctx.prog ctx.env e with
+    | some (sig, args) =>
+      if sig.origin.isNone && needsDrop sig.result then some (byRefPlaces ctx sig args) else none
+    | none => none
+
+/-- The elaboration `e'` of the value `e` of an assignment to the place `p`.
+When `p` is a reference bound with `ref`, and `e` builds a dropped value in
+place, as a call, a method, an initializer or a copy does, the compiler
+builds that value in the place that `p` points to: the value there dies
+once the operands that `e` reads are read, before it runs, the last of what
+dies then (#251, #444). That is so unless `e` reads by reference a place
+that the reference may point into, or one that holds such a place: then the
+old value dies when the new value is stored, as it does when `e` builds
+nothing in place (`apartPlaces`). -/
+def throughRef (ctx : Ctx) (p : Place) (e e' : Expr) : Expr :=
+  match p with
+  | .var x =>
+    match ctx.sl.binds.lookup x, buildPlaces ctx e with
+    | some bs, some qs =>
+      if qs.all fun q => bs.all (apartPlaces ctx.prog ctx.env · q) then addPre e' p else e'
+    | _, _ => e'
+  | _ => e'
+
+end MojoGrimoire.Elab

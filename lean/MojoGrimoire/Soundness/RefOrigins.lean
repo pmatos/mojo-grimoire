@@ -171,7 +171,7 @@ theorem refDecl_frame {prog : Program} {sig : FunDecl} {s out : Check.State} {en
   obtain ⟨n, _, _, r, located, rfl⟩ := execRef_ok ran
   have same := indices mid checked
   have now := frame.aligned same
-  obtain ⟨v, seen⟩ := readPlace_root read
+  obtain ⟨v, seen⟩ := locatePlace_root read
   refine now.push (v := ⟨x, t, _, _, _, _, _, _⟩) (b := ⟨r, false, _, true⟩) ?_ ?_ ?_
   · cases found : mid.vars.find? (·.name == x) with
     | none => rfl

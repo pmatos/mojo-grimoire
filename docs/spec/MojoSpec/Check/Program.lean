@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Programs: readable blocks" =>
 
-:::moduleDocs (fingerprint := "2634689472019212936")
+:::moduleDocs (fingerprint := "14357286835784365009")
 :::
 
 The checking of whole programs: their declarations, and the body of every
@@ -30,20 +30,21 @@ nothing and returns nothing. Validation checks all of it in the type
 phase, then checks every body in the flow phase, in Mojo's
 order, and a rejection names the first error found, and where.
 
-:::readable MojoGrimoire.Check.checkDistinct MojoGrimoire.Check.checkConventions (fingerprint := "3840921892517559410")
+:::readable MojoGrimoire.Check.checkDistinct (fingerprint := "11816127125804813338")
 *Rule: declarations.* Names that must be unique are rejected when one
-repeats. A parameter that is not a method's `self` may not be `out`, and
-only the `self` of `__deinit__` may be `deinit`.
+repeats. The conventions of each declaration's parameters are checked on
+the declaration alone (`MojoGrimoire.Check.Shape`).
 :::
 
-:::readable MojoGrimoire.Check.BodyResult MojoGrimoire.Check.checkSignature MojoGrimoire.Check.checkBody (fingerprint := "10450003024768074607")
+:::readable MojoGrimoire.Check.BodyResult MojoGrimoire.Check.checkSignature MojoGrimoire.Check.checkBody (fingerprint := "10297642443463919867")
 *Rule: function bodies.* The signature: the parameters have distinct names
 and declarable types, and the result type is declarable or $`\mathsf{None}`; a type in
-which a variable hides a name is `valueAsType`, in that order. An origin
+which a variable hides a name is `valueAsType`, and a type that names a
+struct the program does not declare is `unknownVariable`. An origin
 names parameters passed as locations, and needs a result; it names no
 `read` parameter of a type used by value (`byValueIn`) when no
 declaration that Mojo resolves first may fail (`resolvesBefore`). The body is
-checked from the parameters' states on entry, with no reference
+checked from the parameters' states on entry (`bodyStates`), with no reference
 invalidated and no change recorded, and with the test of an
 $`\mathsf{Int}` or a list rejected when it is checked for a constant
 test (`checkFolded`). If its end can be reached,
@@ -56,9 +57,8 @@ return; the flow phase reports it first. The body also gives what the
 instantiation phase records in it (`InstEvent`).
 :::
 
-:::readable MojoGrimoire.Check.checkMethodShape MojoGrimoire.Check.checkInitShape MojoGrimoire.Check.resolvesBefore (pin := MojoGrimoire.Check.resolvedBefore) (fingerprint := "3258675167171906980")
-*Rule: what may resolve before a signature.* The shape of a method's and an
-initializer's parameters is checked on its own. A function resolves
+:::readable MojoGrimoire.Check.resolvesBefore (pin := MojoGrimoire.Check.resolvedBefore) (fingerprint := "2485913425329381197")
+*Rule: what may resolve before a signature.* A function resolves
 cleanly before its origin when no declaration that Mojo may resolve
 first (`resolvedBefore`) has an error in its parameters, its conventions
 or its result, or an origin that names no parameter or a `mut` or `var`
@@ -73,12 +73,12 @@ struct named one of the names the specification treats as builtin while
 resolving signatures.
 :::
 
-:::readable MojoGrimoire.Check.checkFun MojoGrimoire.Check.checkMethod MojoGrimoire.Check.checkInit (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit) (fingerprint := "12935058099033858666")
+:::readable MojoGrimoire.Check.checkFun MojoGrimoire.Check.checkMethod MojoGrimoire.Check.checkInit (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit) (fingerprint := "16795017288623758780")
 *Rule: functions, methods and initializers.* A function's body is checked.
 A method of the struct $`S` has a first parameter `self` of type $`S`,
-`read`, `mut`, `var`, `ref` or `out`; a later `out` parameter is
-`invalidConvention`, and so is a `deinit` one of another type than
-$`S`. A method whose `self` is `out` returns nothing (with a result it is
+`read`, `mut`, `var`, `ref` or `out`; a second `out` parameter is
+`invalidConvention`, so a method whose `self` is `out` takes no later
+one, and so is a `deinit` one of another type than $`S`. A method whose `self` is `out` returns nothing (with a result it is
 `invalidReturn`), its self argument is the parameter after `self`, which
 is there and of the type $`S` ($`\mathtt{invalidSelf}` otherwise), and its
 `self` has the type $`\mathsf{None}` ($`\mathtt{outSelfState}`). An
@@ -93,7 +93,7 @@ reported instead. An initializer's first parameter is
 Each is checked in the phase it is given.
 :::
 
-:::readable MojoGrimoire.Check.checkFieldDecls MojoGrimoire.Check.containerStruct MojoGrimoire.Check.nestedContainer MojoGrimoire.Check.resolveStruct (fingerprint := "11397188635827698213")
+:::readable MojoGrimoire.Check.checkFieldDecls MojoGrimoire.Check.containerStruct MojoGrimoire.Check.nestedContainer MojoGrimoire.Check.resolveStruct (fingerprint := "3478019283104130752")
 *Rule: struct declarations.* A struct's declaration is resolved at its
 place in the source, or earlier, when a struct resolved before it reaches
 it. Its fields have distinct names, no method has a field's name,
@@ -112,7 +112,7 @@ goes on only through a field of lists or arrays of lists or
 arrays, and is never rejected so. A field of a struct type leads nowhere.
 :::
 
-:::readable MojoGrimoire.Check.memberCheck MojoGrimoire.Check.checkStruct (fingerprint := "3562017170908064813")
+:::readable MojoGrimoire.Check.memberCheck MojoGrimoire.Check.checkStruct (fingerprint := "4647189626444729331")
 *Rule: structs.* A struct's members are checked once every free function
 and every struct's own declaration is: its initializer, its destructor,
 checked with the single parameter `deinit self`, and its methods, each with
@@ -138,7 +138,7 @@ is the error at its place too. The type phase locates the error of each
 body there, or gives its missing return (`located`).
 :::
 
-:::readable MojoGrimoire.Check.checkTypes MojoGrimoire.Check.declBodies MojoGrimoire.Check.checkFlow (fingerprint := "15289560806803639064")
+:::readable MojoGrimoire.Check.checkTypes MojoGrimoire.Check.declBodies MojoGrimoire.Check.checkFlow (fingerprint := "15956245242033545857")
 *Rule: programs.* A program is checked in three phases, the type phase,
 the flow phase and the instantiation phase
 (`MojoGrimoire.Check.checkProgram`), and is rejected with the first error

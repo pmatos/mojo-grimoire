@@ -1,4 +1,4 @@
-import MojoGrimoire.Check.ElaborationDropIndexStep
+import MojoGrimoire.Check.ElaborationDropArgWraps
 
 /-!
 The steps of `TypeCleanup.DropBelow` for the typing of operands: the
@@ -291,8 +291,12 @@ theorem checkArgs_step (p : Program) (fit : Fit) (callee : Name) (load : ArgLoad
     | nil => simp only [checkArgs]; exact tracks_throw _ _
     | cons prm prms =>
       simp only [checkArgs]
-      refine (h.checkArg fit callee prm load e e' s lowered (by drop_bound) w
-        (st.sub fun _ m => by simp [releasesList,m])).bind fun l l' mid out hl same frame _ => ?_
+      refine (h.checkArg fit callee prm load (argChecked load e) (argChecked load e') s lowered (by
+        have := sizeOf_argChecked_le load e
+        drop_bound) (wraps_argChecked load w)
+        (st.sub fun q m => by
+          simp only [releasesList, List.mem_append]
+          exact Or.inl (mem_releasesIn_argChecked m))).bind fun l l' mid out hl same frame _ => ?_
       refine (h.checkArgs fit callee load prms es es' k m mid out (by drop_bound) rest
         (st.next same frame fun _ m => by simp [releasesList,m])).bind fun r r' mid1 out1 hr same1 _ _ => ?_
       refine Tracks.pure same1 ?_

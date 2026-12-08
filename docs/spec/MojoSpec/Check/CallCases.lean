@@ -7,10 +7,10 @@ open MojoSpecSite
 
 #doc (Manual) "What validation does with a call and an expression, case by case" =>
 
-:::moduleDocs (fingerprint := "15347563786454831665")
+:::moduleDocs (fingerprint := "9994858049439214164")
 :::
 
-Validation checks a call in an order: the types of its arguments, its arity and the exclusivity of the locations it passes, then, once its arguments are checked, what it reads again, the getters it loads, the places it changes, and its result. It checks each form of expression by its own rule. Each fact below states one case.
+Validation checks a call in an order: the types of its arguments, its arity and the exclusivity of the locations it passes, then, once its arguments are checked, what it reads again, the getters it loads, the places its `var` arguments transfer, the places it changes, and its result. It checks each form of expression by its own rule. Each fact below states one case.
 
 :::readable MojoGrimoire.Check.paramState_name MojoGrimoire.Check.paramState_ty MojoGrimoire.Check.paramState_read (fingerprint := "10353888457814310107")
 A parameter becomes a variable of its name and type; a `read` one may not change.
@@ -20,19 +20,19 @@ A parameter becomes a variable of its name and type; a `read` one may not change
 The type of an operand found from its form is a literal's type, a place's type, the result of a call's signature unless a variable hides its callee, or an operator's result.
 :::
 
-:::readable MojoGrimoire.Check.callOrder_eq MojoGrimoire.Check.finishCall_eq MojoGrimoire.Check.recheckArgs_eq MojoGrimoire.Check.finishGetterLoads_clean MojoGrimoire.Check.instCall_run MojoGrimoire.Check.refResult_none (fingerprint := "5329247890495457485")
-A call types its arguments first, then checks them with its arity, copies last, then requires the locations it passes exclusive. Once they are checked it reads them again, loads its getters' arguments, records the places it changes and the body it instantiates, and gives its result: the signature's result when it has no origin. Arguments with no cleanup of a getter load nothing more, and outside instantiation nothing is recorded.
+:::readable MojoGrimoire.Check.callOrder_eq MojoGrimoire.Check.finishCall_eq MojoGrimoire.Check.recheckArgs_eq MojoGrimoire.Check.finishGetterLoads_clean MojoGrimoire.Check.instCall_run MojoGrimoire.Check.refResult_none (fingerprint := "268270042326556514")
+A call types its arguments first, then checks them with its arity, copies last, then requires the locations it passes exclusive. Once they are checked it reads them again, loads its getters' arguments, checks the drops of a literal argument, takes the places its `var` arguments transfer, records the places it changes and the body it instantiates, and gives its result: the signature's result when it has no origin. Arguments with no cleanup of a getter load nothing more, and outside instantiation nothing is recorded.
 :::
 
 :::readable MojoGrimoire.Check.lenCall_eq (fingerprint := "6276077945954353986")
 `len` of one argument types it, then checks and reads it, and gives an `Int` when its type fits; of another number of arguments it rejects.
 :::
 
-:::readable MojoGrimoire.Check.checkExprAs_int MojoGrimoire.Check.checkExprAs_bool MojoGrimoire.Check.checkExprAs_place MojoGrimoire.Check.checkExprAs_unary_modes MojoGrimoire.Check.checkExprAs_binary_modes MojoGrimoire.Check.checkExprAs_call_modes MojoGrimoire.Check.checkExprAs_call (fingerprint := "14182044257965818425")
-A literal has its type; a place is checked by its indices, then read by reference or copied; a call is checked by its signature, or as the standard library's `len`. Whether a getter is used and which place a value is assigned to does not change the check of a literal, a place, an operator, or a call that reads no getter late.
+:::readable MojoGrimoire.Check.checkExprAs_int MojoGrimoire.Check.checkExprAs_bool MojoGrimoire.Check.checkExprAs_place MojoGrimoire.Check.checkExprAs_unary_modes MojoGrimoire.Check.checkExprAs_binary_modes MojoGrimoire.Check.checkExprAs_call_modes MojoGrimoire.Check.checkExprAs_call (fingerprint := "861340052138635850")
+A literal has its type; a place is checked by its indices, then read by reference or copied; a call is checked by its signature, or as the standard library's `len`, or as its `print`, a value of type $`\mathsf{None}`. Whether a getter is used and which place a value is assigned to does not change the check of a literal, a place, an operator, or a call that reads no getter late.
 :::
 
-:::readable MojoGrimoire.Check.checkPrintArg_place MojoGrimoire.Check.checkPrintArg_value MojoGrimoire.Check.printable_int MojoGrimoire.Check.printable_bool MojoGrimoire.Check.printable_none (fingerprint := "3893625419050238257")
+:::readable MojoGrimoire.Check.checkPrintArg_place MojoGrimoire.Check.checkPrintArg_value MojoGrimoire.Check.printable_int MojoGrimoire.Check.printable_bool MojoGrimoire.Check.printable_none (fingerprint := "357530978677268208")
 `print` reads a place by reference, and checks any other value but a string by reference; it writes an `Int` and a `Bool`, and not `None`.
 :::
 

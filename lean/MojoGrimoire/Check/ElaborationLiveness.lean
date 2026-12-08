@@ -62,7 +62,9 @@ theorem elabExpr_protects (ctx : Ctx) (q : Place) (top : Bool) (e : Expr) (after
   | .call f args =>
     obtain ⟨first, last, keep⟩ := opDrops_protects q ctx.owned (directArgs ctx args (callModes ctx.prog f)) after live
     simp only [elabExpr]
-    exact opAt_keeps _ _ _ _ _ _ _ _ _ _ first last (elabOps_protects ctx q args _ [] keep clear)
+    exact opAt_keeps _ _ _ _ _ _ _ _ _ _ (absent_diff_of_absent _ _ _ first)
+      (absent_diff_of_absent _ _ _ last)
+      (elabOps_protects ctx q args _ [] (protected_union_left _ _ _ keep) clear)
   | .method p m args =>
     simp only [inputExprSlots, List.mem_append, not_or] at clear
     obtain ⟨first, last, keep⟩ := opDrops_protects q ctx.owned
@@ -71,21 +73,24 @@ theorem elabExpr_protects (ctx : Ctx) (q : Place) (top : Bool) (e : Expr) (after
     simp only [elabExpr]
     apply opAt_keeps _ _ _ _ _ _ _ _ _ _ (absent_diff_of_absent _ _ _ first) (absent_diff_of_absent _ _ _ last)
     simp only [exprDrops, List.mem_append, not_or]
-    exact ⟨(elabPlace_protects ctx q p _ false (protected_union_left _ _ _ keep) clear.1).1, elabOps_protects ctx q args _ [] keep clear.2⟩
+    exact ⟨(elabPlace_protects ctx q p _ false (protected_union_left _ _ _ keep) clear.1).1,
+      elabOps_protects ctx q args _ [] (protected_union_left _ _ _ keep) clear.2⟩
   | .binary op a b =>
     simp only [inputExprSlots, List.mem_append, not_or] at clear
     simp only [elabExpr]
     split
     · let d := opDrops ctx.owned [(if isGetter ctx.prog a then locOperand ctx a true else directOf ctx a true),
-          ((elabExpr ctx false b (union after (opKeep ctx b))).uses, false)] after
+          ((elabExpr ctx false b (union (union after (opKeep ctx b)) (literalReads ctx a))).uses, false)] after
       obtain ⟨first, last, keep⟩ : q ∉ d.1 ∧ q ∉ d.2.1 ∧ Protected q ctx.owned d.2.2 := opDrops_protects _ _ _ _ live
       have left := elabExpr_protects ctx q false a d.2.2 keep clear.1
-      have right := elabExpr_protects ctx q false b (union after (opKeep ctx b)) (protected_union_left _ _ _ live) clear.2
+      have prot := protected_union_left q after (opKeep ctx b) live
+      have right := elabExpr_protects ctx q false b (union (union after (opKeep ctx b)) (literalReads ctx a))
+        (protected_union_left q (union after (opKeep ctx b)) (literalReads ctx a) prot) clear.2
       apply withDropsOf_keeps _ _ _ _ _ first (by simp) last
       simp only [exprDrops, List.mem_append, not_or]
       constructor
       · exact left
-      · let rb := elabExpr ctx false b (union after (opKeep ctx b))
+      · let rb := elabExpr ctx false b (union (union after (opKeep ctx b)) (literalReads ctx a))
         let rest := diff (diff d.2.1 rb.dropped) rb.transferred
         change q ∉ exprDrops (if rest.isEmpty then rb.out else .withDrops (.withDrops rb.out [] [] []) [] [] rest)
         by_cases noDrop : rest.isEmpty = true
@@ -139,7 +144,9 @@ theorem elabOps_protects (ctx : Ctx) (q : Place) (es : List Expr) (after held : 
     constructor
     · split
       · exact elabLate_protects ctx q e _ _ (protected_union_left _ _ _ live) clear.1
-      · exact elabExpr_protects ctx q false e _ (protected_union_left _ _ _ (protected_union_left _ _ _ live)) clear.1
+      · split
+        · exact elabExpr_protects ctx q false e _ (protected_union_left _ _ _ live) clear.1
+        · exact elabExpr_protects ctx q false e _ (protected_union_left _ _ _ (protected_union_left _ _ _ live)) clear.1
     · exact elabOps_protects ctx q rest after _ live clear.2
 termination_by structural es
 

@@ -7,7 +7,9 @@ arrays](semantics-lists.md), [indexing an `Int`](semantics-int-index.md),
 [comparisons](semantics-comparisons.md), [transfers that do not
 move](semantics-transfers.md), [the parser and
 driver](semantics-parser.md), [error order](semantics-error-order.md),
-[the order of type errors](semantics-error-order-types.md) and
+[the order inside a place](semantics-error-order-place.md),
+[the order of type errors](semantics-error-order-types.md),
+[the depth of calls](semantics-call-depth.md) and
 [soundness](semantics-soundness.md).
 
 ## The reference
@@ -201,7 +203,11 @@ two disagree, the model follows the compiler.
   compiler reads it then: `f(a.id, g(a^))` uses `a.id` after its move.
   So must the origins of an operand that is a call returning a reference,
   which the compiler also reads then (#76; see
-  [semantics-references.md](semantics-references.md)).
+  [semantics-references.md](semantics-references.md)). A `ref` binding to
+  a place, and a return of a reference, are no such read: a bare or field
+  place may be moved away or never initialized, and only a later use of
+  the reference is `uninitializedUse`, as the compiler does (#523). The
+  container of a subscript is read while locating its element.
 - `print` takes string literals and values it can write: `Int`, `Bool`,
   and lists and arrays of them, nested ones included (#41); other
   strings are outside the subset (#180). It reads a place by reference,
@@ -210,25 +216,14 @@ two disagree, the model follows the compiler.
   structs, is rejected as `notPrintable`, as the compiler rejects a value
   that does not conform to `Writable`. A function or a struct of the
   program named `print` hides it, as a variable of that name does, and
-  `print(…)` is then a call of it (#244).
-- `return x` moves a variable the function owns. Any other returned place
-  is copied implicitly, so it must be implicitly copyable.
-- At every return, explicit or implicit, a `mut` parameter and the `self`
-  of `__init__` must be wholly initialized. Otherwise the program is
-  rejected as `uninitializedAtExit`, the class of the compiler's "is
-  uninitialized at (the implicit) return from this function" (#52).
-- A method that is not `__init__` and declares its `self` `out` has, in
-  its body, a `self` of type `None`, as the compiler types it: a field or
-  a method of it is `unknownAttribute`, named with the type's name, an
-  assignment to it is `typeMismatch`, and a body that never touches it
-  leaves it uninitialized, which is `uninitializedUse`. A body that
-  writes a field of it therefore reports that field, not the
-  declaration, and a `__copyinit__` or `__moveinit__` that returns a
-  value reports its body first, as the pin does (#447). Such a method
-  returns nothing, otherwise it is `invalidReturn`. A method other than
-  `__init__` may take a later `deinit` parameter of the struct's type; one
-  of another type is `invalidConvention` (`rejected/copyinit_*`,
-  `rejected/moveinit_*`).
+  `print(…)` is then a call of it (#244). A call of `print` used where a
+  value is expected has the type `None`, as the compiler types it: it may
+  initialize a variable, be assigned, be returned from a `None`-returning
+  function, and in a literal; `None` itself is still no value
+  (#442, #183).
+- Returns, the state at a return, and the receiver of a method that
+  declares its `self` `out` are on
+  [semantics-returns.md](semantics-returns.md).
 - Argument exclusivity rejects a location passed `mut` or mutably to
   `ref` that overlaps another argument passed as a location (#381). The
   manual exempts `Int` and `Bool`, but the compiler rejects two aliasing
