@@ -96,6 +96,12 @@ def checkPrintArg (prog : Program) : Expr → CheckM Unit
       | e => checkExprAs prog true e true
     unless printable t do throw (CheckError.notPrintable t)
 
+/-- The arguments among `args` that the parameters `params` take by
+reference, not by value and not as `out`, the receiver of a method first. -/
+def borrowingArgs (prog : Program) (params : List Param) (args : List Expr) : List Expr :=
+  (params.zip args).filterMap fun (prm, a) =>
+    if passedByValue prog prm || prm.conv == .out then none else some a
+
 /-- Rejects the assignment of the value `e` to the place `p` inside an
 element of a list when `e` is a call that builds its result in `p` and is
 passed `mut` that list, or a place that holds it: Mojo reports the result
@@ -116,12 +122,28 @@ def checkConstructed (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
       | .error _ => pure []
     | .listInit u [a] => changedArgs prog [⟨.ref, "iterable", .list u⟩] [a]
     | _ => pure []
+  let borrowed ← match e with
+    | .call f args => match callSig prog f with
+      | .ok sig => if builds sig then pure (borrowingArgs prog sig.params args) else pure []
+      | .error _ => pure []
+    | .method q m args => match methodSig prog (← placeTy prog q) m args.length with
+      | .ok sig => if builds sig then pure (borrowingArgs prog sig.allParams (.place q :: args)) else pure []
+      | .error _ => pure []
+    | _ => pure []
   let vars := (← get).vars
   for q in changed do
     for m in resolvePlace vars q do
       let ms ← shapeOf prog m
       for t in resolvePlace vars p do
         if invalidates ms (← shapeOf prog t) then throw (CheckError.argumentExclusivity q)
+  for a in borrowed do
+    let places ← match a with
+      | .place q => pure (resolvePlace vars q)
+      | _ => locsOf prog a
+    for m in places do
+      let ms ← shapeOf prog m
+      for t in resolvePlace vars p do
+        if invalidates (← shapeOf prog t) ms then throw (CheckError.argumentExclusivity m)
 
 /-- Types the own expression of the argument `e`, which the compiler types
 before it checks the call's misfit (#89): a call by reference, as

@@ -59,11 +59,11 @@ private def structCopy (methods : List FunDecl) (result : Stmt) : Program :=
     [⟨"copy", [⟨.read, "self", .struct "Record"⟩], .int, [.ret (some (.int 9))], none⟩]
     (.print [.method (.var "item") "copy" []])) == some (.finished ["9"])
 
--- A release surrounding a copy ends the receiver after reading the value.
+-- A release after a copy ends the receiver once the value is read.
 private def wrappedCopy (copy : Expr) : Program :=
   let ty := Ty.list .int
   program [.decl "xs" ty (some (.list ty [.int 1])),
-    .decl "ys" ty (some (.withDrops copy [.var "xs"] [] [])),
+    .decl "ys" ty (some (.withDrops copy [] [.var "xs"] [])),
     .print [.place (.index (.var "ys") (.int 0))]]
 
 #guard runMain (wrappedCopy (.copy (.var "xs"))) 1000 == .finished ["1"]

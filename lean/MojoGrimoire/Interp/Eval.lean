@@ -1,5 +1,6 @@
 import MojoGrimoire.Interp.Builtins
 import MojoGrimoire.Interp.Prepare
+import MojoGrimoire.Interp.Release
 
 /-!
 The big-step evaluation of elaborated programs.
@@ -126,10 +127,7 @@ def evalResult (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (discard := 
         return .value (← evalLogic prog n env (op == .or) a b pre (early ++ post))
       match e with
         | .call .. | .method .. => evalCall prog n env e pre early post discard
-        | e => do
-          let v ← evalExpr prog n env e
-          dropAll prog n env (pre ++ early ++ post)
-          pure (.value v)
+        | e => evalReleased (evalExpr prog n env) (dropAll prog n env) e pre early post
     | e => do pure (.value (← evalExpr prog n env e))
 
 /-- Takes and destroys the values in the places `ps`, in order. -/

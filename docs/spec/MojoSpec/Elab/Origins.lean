@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The origins of references: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14982684282344680510")
+:::moduleDocs (fingerprint := "3415072072385827644")
 :::
 
 The slots that each reference of a function body may point into.
@@ -22,7 +22,9 @@ A reference bound with `ref r = e` points into the slots of the place `e`,
 or, when `e` calls a function or a method that returns a reference, into
 the slots of the arguments passed to the parameters its origin names, the
 receiver of a method among them; an argument that is such a call points
-into the slots of its own origin arguments. The destruction of values counts
+into the slots of its own origin arguments. It also records the places
+themselves, with each reference among them replaced by its own, so that a
+value built in place can be told apart from them. The destruction of values counts
 every use of `r` as a use of those slots, so that the values a reference
 may point into live as long as it is used: Mojo extends their lifetimes to
 the reference's last use. Binding the reference is no use of a bare or
@@ -52,7 +54,30 @@ origin, such as a struct's construction, points into nothing. The
 reference has the type of the place, or the result type of the call.
 :::
 
-:::readable MojoGrimoire.Elab.scopeAfter MojoGrimoire.Elab.slotsOf (fingerprint := "1576897259275865512")
+:::readable MojoGrimoire.Elab.expandPlace MojoGrimoire.Elab.isListPlace MojoGrimoire.Elab.refPlaces MojoGrimoire.Elab.originPlaces (fingerprint := "17264288739966585759")
+*Definition: what a reference points into, as places.* A place that a
+reference is bound to, or one reached through the origin arguments of a
+call or a method that returns a reference, may itself go through a
+reference: each reference in it is replaced by the places that reference
+may point into (`expandPlace`), so that every place names a variable that
+is no reference. The places are then those of the binding's expression, or
+those of the arguments passed to the parameters its origin names, the
+receiver of a method among them (`refPlaces`, `originPlaces`).
+:::
+
+:::readable MojoGrimoire.Elab.rootOf MojoGrimoire.Elab.placeSteps MojoGrimoire.Elab.apartSteps MojoGrimoire.Elab.apartPlaces (fingerprint := "1308634600083589071")
+*Definition: places that are apart.* Two places are apart when they start
+from different variables, or when a field name tells them apart at the same
+depth. The steps from the variable down to a place, each index marked only
+by the kind of container it subscripts, decide (`placeSteps`,
+`MojoGrimoire.Check.apartSteps`). Elements are compared by their place, not
+their index, since two indices may agree at run time, and a place that
+holds another is no place apart from it. So `p.a` and `p.b` are apart,
+while `p.a` and `p.a`, and `p.a` and `p`, are not. A value is built in place
+only from places that are apart.
+:::
+
+:::readable MojoGrimoire.Elab.scopeAfter MojoGrimoire.Elab.slotsOf (fingerprint := "4925609484121653366")
 A function starts with its parameter types and the mutable parameters the
 caller keeps live. Each declaration extends the scope of the statements
 that follow it in the same block. Each reference records the slots that

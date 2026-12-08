@@ -10,7 +10,7 @@ open MojoGrimoire.Core MojoGrimoire.Elab SlotPreservation ElaborationFrame RootC
 
 theorem wrapped_operation (p : Program) (s mid : State) (e : Expr) (asRef : Bool) (replacement : Option Place)
     (pre early post : List Place) (t : Ty) (plain : ∀ op a b, e ≠ .binary op a b)
-    (entry : pre = [] ∨ noCall e = true) (value : (checkExprAs p asRef e false replacement).run s = .ok (t,mid))
+    (entry : prePlain pre e = true) (value : (checkExprAs p asRef e false replacement).run s = .ok (t,mid))
     (silent : Silent mid) (phase : mid.phase ≠ .inst) (eligible : ∀ q ∈ pre ++ (early ++ post), Legal p mid q) :
     ∃ out, Extends mid out ∧ Extends out mid ∧ out = {mid with vars := out.vars} ∧
       (checkExprAs p asRef (withDropsOf e pre early post) false replacement).run s = .ok (t,out) := by
@@ -36,7 +36,7 @@ theorem wrapped_operation (p : Program) (s mid : State) (e : Expr) (asRef : Bool
 
 theorem scheduled (ctx : Ctx) (top : Bool) (src e : Expr) (used pre post inner moved : List Place)
     (s mid : State) (asRef : Bool) (replacement : Option Place) (t : Ty) (plain : ∀ op a b, e ≠ .binary op a b)
-    (entry : pre = [] ∨ noCall e = true) (value : (checkExprAs ctx.prog asRef e false replacement).run s = .ok (t,mid))
+    (entry : prePlain pre e = true) (value : (checkExprAs ctx.prog asRef e false replacement).run s = .ok (t,mid))
     (silent : Silent mid) (phase : mid.phase ≠ .inst) (eligible : ∀ q ∈ pre ++ post, Legal ctx.prog mid q) :
     ∃ out, Extends mid out ∧ Extends out mid ∧ out = {mid with vars := out.vars} ∧
       (checkExprAs ctx.prog asRef (Elaborated.opAt ctx top src e used pre post inner moved).out false replacement).run s = .ok (t,out) := by
@@ -77,7 +77,7 @@ theorem copy_fields (ctx : Ctx) (s lowered mid : State) (q : Place) (field : Fie
     ∃ out, Extends lowered out ∧ Extends out lowered ∧ out = {lowered with vars := out.vars} ∧
       (checkExprAs ctx.prog asRef (elabExpr ctx top (.copy q) after).out false replacement).run lowered = .ok (t,out) := by
   rw [elabExpr,field_elab ctx _ _ false field]
-  exact scheduled _ _ _ _ _ _ _ _ _ _ _ _ _ _ (by intro op a b eq; cases eq) (Or.inr rfl)
+  exact scheduled _ _ _ _ _ _ _ _ _ _ _ _ _ _ (by intro op a b eq; cases eq) rfl
     (copy_read ctx.prog s lowered mid q field t asRef replacement scope silent source) silent phase released
 
 end MojoGrimoire.Check.TypeCleanup

@@ -7,10 +7,10 @@ open MojoSpecSite
 
 #doc (Manual) "Field copies and last-use releases" =>
 
-:::moduleDocs (fingerprint := "1376017617840797579")
+:::moduleDocs (fingerprint := "9407494851649523511")
 :::
 
-:::readable MojoGrimoire.Check.TypeCleanup.wrapped_operation MojoGrimoire.Check.TypeCleanup.scheduled (fingerprint := "5485246429538202262")
+:::readable MojoGrimoire.Check.TypeCleanup.wrapped_operation MojoGrimoire.Check.TypeCleanup.scheduled (fingerprint := "8990765522924154066")
 An operation can end destructible storage before and after it runs. The result below covers non-binary expressions. For free or method calls it covers an empty before-call schedule. In a quiet state outside instantiation, it preserves the operation’s result type and all visible declarations.
 :::
 

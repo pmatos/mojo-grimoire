@@ -1,0 +1,42 @@
+import VersoManual
+import MojoGrimoire.Elab.InPlace
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+/-!
+The readable blocks of the section that renders `MojoGrimoire.Elab.InPlace`
+(ADR-2026-11-15-2030). Each block explains declarations of that module and
+pins their fingerprint; the build fails when the Lean changes under it.
+-/
+
+#doc (Manual) "Values built in place: readable blocks" =>
+
+:::moduleDocs (fingerprint := "18289079746117018108")
+:::
+
+An assignment through a reference builds the new value in the place the
+reference points to unless the operation that reads it also reads a place
+the reference may point into, or one that holds such a place.
+
+:::readable MojoGrimoire.Elab.borrowOf MojoGrimoire.Elab.borrowArgs MojoGrimoire.Elab.byRefPlaces MojoGrimoire.Elab.buildPlaces MojoGrimoire.Elab.addPre MojoGrimoire.Elab.throughRef (fingerprint := "3779268739021758204")
+*Definition: values built in place.* Mojo builds the value of a call or
+of a copy in the place it is assigned to. Through a reference bound with
+`ref`, $`r = e`, when $`e` builds a dropped value in place, as a call, a
+method call, an initializer or a copy does, the old value that $`r` points
+to dies once the operands that $`e` reads are read, before it runs, after
+what else dies then: the operation gets $`r` last among the places it
+destroys once its operands are read. That is so unless $`e` reads by
+reference a place that $`r` may point into, or a place that holds one,
+among the places of its operands and the references they return
+(`byRefPlaces`, `buildPlaces`): then the old value dies when the new value
+is stored, as it does when the operation returns a reference and when
+$`e` builds no dropped value. Two places are read as one when one is the
+other, a part of it, or a place that holds it, unless a field name tells
+them apart at the same depth; elements are compared by their place, not
+their index, since two indices may agree at run time (`apartPlaces`). So
+$`r = p.a` followed by $`f(p.b)` builds in place, while $`f(p.a)`,
+$`f(p)` and $`l[0]` followed by $`f(l[1])` end the old value when the new
+one is stored.
+:::

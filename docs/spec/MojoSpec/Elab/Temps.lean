@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Temporaries of returned references: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14338739837182010881")
+:::moduleDocs (fingerprint := "8503786431210479700")
 :::
 
 The temporaries that a returned reference may point into.
@@ -68,7 +68,7 @@ The temporaries are recorded the last made first, and declared in the order
 they are made.
 :::
 
-:::readable MojoGrimoire.Elab.tempDecls MojoGrimoire.Elab.withTemps MojoGrimoire.Elab.tempStmt MojoGrimoire.Elab.tempBlock (fingerprint := "13741538448862034336")
+:::readable MojoGrimoire.Elab.tempDecls MojoGrimoire.Elab.withTemps MojoGrimoire.Elab.tempStmt MojoGrimoire.Elab.tempBlock (fingerprint := "9564090376840243417")
 *Definition: naming the temporaries of a body.* Each statement is preceded,
 in its own block, by the declarations with no value of the hidden variables
 of the temporaries in its expressions, in the order they are made. That

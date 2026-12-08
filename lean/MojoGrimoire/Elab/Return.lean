@@ -5,9 +5,8 @@ import MojoGrimoire.Elab.Temps
 /-!
 The values that `print` and a `return` evaluate, and the helpers that a
 return and an assignment share: the operands of `print`, the value of a
-`return`, the slots a call takes by reference, the destruction an operation
-adds before it is performed, and the slot a returned reference may point
-into.
+`return`, and the operands that the operation at the top reads by
+reference.
 -/
 
 namespace MojoGrimoire.Elab
@@ -54,38 +53,6 @@ def elabReturn (ctx : Ctx) (e : Expr) : Expr :=
   | e, keep =>
     let e' := (elabExpr ctx false e (union keep ctx.sl.kept)).out
     if keep.isEmpty then e' else .withDrops (.withDrops e' [] [] []) keep [] []
-
-/-- The slots that a call of the signature `sig` takes by reference, given
-its arguments `args`, the receiver of a method first: those of the places
-among them and of the references they return. -/
-def byRefOf (ctx : Ctx) (sig : Signature) (args : List Expr) : List Place :=
-  ((directArgs ctx args (sig.allParams.map (passedByValue ctx.prog))).filter (!·.2)).foldl
-    (fun acc d => union acc d.1) []
-
-/-- The operation `e`, which destroys the value in the place `p` too once
-its operands are read, the last of what dies then. -/
-def addPre (e : Expr) (p : Place) : Expr :=
-  match e with
-  | .withDrops x pre early post => .withDrops x (pre ++ [p]) early post
-  | e => .withDrops e [p] [] []
-
-/-- The elaboration `e'` of the value `e` of an assignment to the place `p`.
-When `p` is a reference bound with `ref`, and `e` calls a function, a
-method or an initializer that returns a value that is dropped, the compiler
-builds that value in place: the value that `p` points to dies once the
-call's operands are read, before it runs, the last of what dies then
-(#251). It dies when the new value is stored when the call takes it by
-reference, returns a reference, or `e` is no call. -/
-def throughRef (ctx : Ctx) (p : Place) (e e' : Expr) : Expr :=
-  match p with
-  | .var x =>
-    match ctx.sl.aliases.lookup x, refCallee ctx.prog ctx.env e with
-    | some os, some (sig, args) =>
-      if sig.origin.isNone && needsDrop sig.result && !(byRefOf ctx sig args).any os.contains then
-        addPre e' p
-      else e'
-    | _, _ => e'
-  | _ => e'
 
 /-- The operands among `es` that are not passed by value, as `ms` says. -/
 def refOperands : List Expr → List Bool → List Expr

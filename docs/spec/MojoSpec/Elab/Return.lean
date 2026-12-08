@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The values of a return: readable blocks" =>
 
-:::moduleDocs (fingerprint := "2932044233165054681")
+:::moduleDocs (fingerprint := "3527899433673222438")
 :::
 
 The values that `print` and a `return` evaluate, and the helpers that a
@@ -35,20 +35,6 @@ uses dies right after the getter, before `print` writes, and every other
 operand keeps the getter's places alive until then, as the places of the
 getters before it, and what the later operands use, live as its arguments
 are evaluated.
-:::
-
-:::readable MojoGrimoire.Elab.byRefOf MojoGrimoire.Elab.addPre MojoGrimoire.Elab.throughRef (fingerprint := "9575221339321751652")
-*Definition: values built in place.* Mojo builds the value of a
-call in the place it is assigned to. Through a reference bound with `ref`,
-$`r = e`, when $`e` calls a function, a method or an initializer that
-returns a value that is dropped, not a reference, the old value that $`r`
-points to dies once the call's operands are read, before it runs, after
-what else dies then: the call's operation gets $`r` last among the places
-it destroys once its operands are read. When the call takes by
-reference a slot that $`r` may point into, among the places of its
-operands and the references they return (`byRefOf`), or returns a
-reference, or $`e` is no call, the old value dies when the new value is
-stored, as in execution's assignment.
 :::
 
 :::readable MojoGrimoire.Elab.refOperands (fingerprint := "155224387874630755")
