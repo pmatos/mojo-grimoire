@@ -150,20 +150,6 @@ parameter or of a field, and a call of `print` used as a value of type
 returns nothing ([#183](https://github.com/pmatos/mojo-grimoire/issues/183),
 [#442](https://github.com/pmatos/mojo-grimoire/issues/442)).
 
-## An out parameter of a free function
-
-```
-def mk(out r: Int):
-    r = 5
-
-def main():
-    print(mk())
-```
-
-The compiler prints `5`; the specification rejects the program with
-`invalidConvention`, since it allows `out` only on the `self` of
-`__init__` ([#448](https://github.com/pmatos/mojo-grimoire/issues/448)).
-
 ## Operators on lists, and methods called by name
 
 ```

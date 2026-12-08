@@ -33,6 +33,13 @@ structure FunDecl where
   origin : Option (List Name) := none
   deriving BEq
 
+/-- The `out` parameter that is the function's result, if it has one: the
+parameter of convention `out` other than the `self` of an initializer. A
+call does not pass it; the function leaves the result in it, and the call
+gives a value of its type. -/
+def FunDecl.resultOut (fd : FunDecl) : Option Param :=
+  fd.params.find? fun p => p.conv == .out && p.name != "self"
+
 /-- How the values of a struct can be copied: not at all, only with an
 explicit `.copy()` (Mojo's `Copyable`), or also implicitly (Mojo's
 `ImplicitlyCopyable`). -/

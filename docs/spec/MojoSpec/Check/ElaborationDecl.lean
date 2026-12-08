@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Declarations after elaboration" =>
 
-:::moduleDocs (fingerprint := "15133984958501598067")
+:::moduleDocs (fingerprint := "8220905212764530901")
 :::
 
 :::readable MojoGrimoire.Check.DeclPreservation.findStruct_eq MojoGrimoire.Check.DeclPreservation.findFun_eq MojoGrimoire.Check.DeclPreservation.findMethod_eq MojoGrimoire.Check.DeclPreservation.fieldTy_eq MojoGrimoire.Check.DeclPreservation.declaresDestructor_eq (fingerprint := "11725465161100178796")
@@ -18,7 +18,7 @@ Name lookup selects the same struct, function, or method in a program and in its
 Validation assigns the same type validity, the same error to a name in a type and to a type that no value may have, rejects a declared type that names no type alike, and gives the same copy policy to all scalar, struct, list and array types, in a program and in its explicit form.
 :::
 
-:::readable MojoGrimoire.Check.DeclPreservation.reflectedSig_eq MojoGrimoire.Check.DeclPreservation.callSig_eq MojoGrimoire.Check.DeclPreservation.methodSig_eq MojoGrimoire.Check.DeclPreservation.lateGetter_eq (fingerprint := "2893126527254244")
+:::readable MojoGrimoire.Check.DeclPreservation.elabFun_swap MojoGrimoire.Check.DeclPreservation.reflectedSig_eq MojoGrimoire.Check.DeclPreservation.callSig_eq MojoGrimoire.Check.DeclPreservation.methodSig_eq MojoGrimoire.Check.DeclPreservation.lateGetter_eq (fingerprint := "12190158268181725734")
 Calls produce the same signature or the same resolution error. This covers explicit and fieldwise initializers, reflected operator arguments, method overloads, and copy methods. Both programs defer the same getters.
 :::
 

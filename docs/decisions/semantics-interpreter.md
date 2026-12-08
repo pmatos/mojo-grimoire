@@ -175,7 +175,15 @@ corrected against the compiler's recorded results (#25):
   (#174). An index's error of a later pass than typing waits for the
   value's errors of earlier passes (#280).
 - `return` evaluates its value, then destroys what the function still
-  owns, in declaration order.
+  owns, in declaration order. In a function or a method whose `out`
+  parameter is the result (#448), the caller gives it no argument: the
+  call binds it to a fresh cell of its type, which the body fills, and
+  the call reads that cell once the body returns, the way a construction
+  reads the `self` of `__init__`. `return e` initializes the cell with
+  `e` as the assignment to the parameter does, destroying the value it
+  replaces first; a bare `return`, or falling off the end, leaves the
+  cell as it is. The function never destroys the out parameter itself:
+  its value is the call's result.
 
 The store never reuses a location (`Interp/Machine.lean`): every by-value parameter,
 declaration and temporary keeps its cell for the rest of the run. This is

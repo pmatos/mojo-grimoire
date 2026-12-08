@@ -199,12 +199,15 @@ theorem checkedRetStmt {L : List Name} {P : List (Name × Ty)} {prog : Program} 
       exact ⟨fun _ => RunsStmt.ret (fun _ h => nomatch h) result (fun _ => eq_of_beq none),
         (fun h => nomatch h), locals, by simp [falls], rfl, rfl⟩
   | some e =>
-    have noOut : sig.params.head?.any (·.conv == .out) = false := by
-      cases hp : sig.params with
-      | nil => rfl
-      | cons prm rest =>
-        rcases (params prm (by simp [hp])).1 with h | h | h <;> simp [h]
-    simp only [origin, noOut, Bool.false_eq_true, ite_false, ite_self] at check
+    have allNoOut : ∀ p ∈ sig.params, p.conv ≠ .out := by
+      intro p mem
+      rcases (params p mem).1 with h | h | h <;> simp [h]
+    have resNone : sig.resultOut = none := Check.resultOut_none allNoOut
+    have anyNone : sig.params.any (fun p => p.conv == .out) = false := by
+      rw [List.any_eq_false]
+      intro p mem
+      simpa using allNoOut p mem
+    simp only [origin, resNone, anyNone, Bool.false_eq_true, ite_false, ite_self] at check
     obtain ⟨⟨⟩, mid, first, rest⟩ := bind_ok check
     rw [finish rest]
     obtain ⟨typed, layout, _, phase, quiet⟩ :=

@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Programs: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3849356517428219365")
+:::moduleDocs (fingerprint := "5995447434481794631")
 :::
 
 The checking of whole programs: their declarations, and the body of every
@@ -40,7 +40,7 @@ touched or built from its fields, and each holds its whole value but the
 `self` of `__init__`, which holds nothing.
 :::
 
-:::readable MojoGrimoire.Check.checkDistinct MojoGrimoire.Check.checkConventions (fingerprint := "3840921892517559410")
+:::readable MojoGrimoire.Check.checkDistinct MojoGrimoire.Check.checkConventions (fingerprint := "11783348354943717520")
 *Rule: declarations.* Names that must be unique are rejected when one
 repeats. Only the `self` of `__init__` may be `out`, and only the
 `self` of `__deinit__` `deinit`.

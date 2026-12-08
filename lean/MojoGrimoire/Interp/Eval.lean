@@ -245,7 +245,8 @@ def callFun (prog : Program) (fuel : Nat) (fd : FunDecl) (args : List Arg)
   match fuel with
   | 0 => fail .outOfFuel
   | n + 1 => nested 1 do
-    let r ← runBody prog n fd.origin.isSome (← bindParams fd.params args) fd.body
+    let bound ← bindParams prog n fd.params args
+    let r ← outResult prog fd bound (← runBody prog n fd.origin.isSome bound fd.body)
     fin r args
     pure r
 
@@ -271,12 +272,10 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
       | some sd, _, _, _ => do
         match sd.init with
         | some fd => do
-          let self ← alloc (← emptyStruct prog n sd)
           let ps ← evalArgs prog n env fd.params.tail args
           let rest ← loadArgs prog n env ps
           dropAll prog n env pre
-          let _ ← callFun prog n fd (.place self :: rest) fun _ as => fin 1 ps (take self) as
-          pure (.value (← if discard then pure .none else readRef self))
+          callFun prog n fd rest fun r as => fin 0 ps (pure r.owned) as
         | none => do
           let os ← args.mapM (evalOperand prog n env)
           let vs ← loadFirst (fun (o, t) => fieldRank o t) (loadOperand prog n env ·.1)
@@ -285,7 +284,7 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
           dropAll prog n env pre; fin 0 [] (pure v) []
           pure (.value v)
       | none, some fd, _, _ => do
-        let ps ← evalArgs prog n env fd.params args
+        let ps ← evalArgs prog n env (fd.params.filter (·.conv != .out)) args
         let as ← loadArgs prog n env ps
         dropAll prog n env pre
         callFun prog n fd as fun r as => fin 0 ps (pure r.owned) as
@@ -313,7 +312,7 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
       | .struct s _ => do
         let some fd := (findStruct prog s).bind (findMethod · m) | stuck s!"unknown method {m}"
         let some self := fd.params.head? | stuck "a method with no self"
-        let rest ← evalArgs prog n env fd.params.tail args
+        let rest ← evalArgs prog n env (fd.params.tail.filter (·.conv != .out)) args
         let recv := if self.conv == .owned then Pending.copy (.loc r)
           else if passedByValue prog self then .load (.loc r) else .arg (.place r)
         let args ← loadArgs prog n env (recv :: rest)

@@ -67,15 +67,22 @@ theorem copyingOf_eq (p : Program) (t : Ty) : copyingOf (elabProgram p) t = copy
   | list _ ih | array _ _ ih => simp [copyingOf, ih]
   | int | bool | str | noneType | unknown => rfl
 
-/-- Ordinary and reflected method callees preserve their parameter order
-and result even when a reflected call swaps its first two parameters. -/
+/-- A reflected call of an elaborated function swaps the same parameters as
+one of the declaration: elaboration changes only its body. -/
+theorem elabFun_swap (p : Program) (fd : FunDecl) (reflected : Bool) :
+    asCallee (elabFun p fd) reflected = { asCallee fd reflected with body := (elabFun p fd).body } := by
+  cases reflected with
+  | false => simp [asCallee, elabFun]
+  | true => cases h : fd.params with
+    | nil => simp [asCallee, elabFun, h]
+    | cons a rest => cases rest <;> simp [asCallee, elabFun, h]
+
+/-- A reflected call of an elaborated function has the signature of the
+declaration's. -/
 theorem reflectedSig_eq (p : Program) (fd : FunDecl) (reflected method : Bool) :
     funSig (asCallee (elabFun p fd) reflected) method = funSig (asCallee fd reflected) method := by
-  cases reflected with
-  | false => rfl
-  | true => cases h : fd.params with
-    | nil => simp [asCallee, elabFun, h, funSig]
-    | cons a rest => cases rest <;> simp [asCallee, elabFun, h, funSig]
+  rw [elabFun_swap]
+  exact funSig_body (asCallee fd reflected) (elabFun p fd).body method
 
 /-- Resolving a free function, a fieldwise construction, an explicit
 initializer or a method called as a function has the same typed result. -/

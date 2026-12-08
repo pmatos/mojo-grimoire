@@ -63,8 +63,21 @@ reads but the subset excludes end with exit 3 too
   [outside the subset](#outside-the-subset): that list holds temporary
   exclusions of what the compiler accepts, while the compiler rejects
   `fn`, as it rejects `read` before a parameter
-  ([conformance.md](conformance.md#rejections-made-while-parsing)). A
+  ([conformance-parse-rejections.md](conformance-parse-rejections.md)). A
   method may still be named `fn`, as any keyword (#278).
+- An `out` parameter of a function or a method is the call's result: the
+  caller does not pass it, and the call gives a value of its type (#448).
+  `return e` initializes it with `e`, replacing the value assigned to it;
+  a bare `return`, or falling off the end, leaves that value. The model
+  reads `return e` as the assignment to the parameter and then a bare
+  `return`. The compiler fails to parse a declaration that declares both
+  an `out` parameter and a result (a `-> T`, `None` included), or two
+  `out` parameters, and fails to parse a `return` of the `out` parameter
+  by name; the model gives a syntax error in the same cases, at the
+  declaration or the `return`. The compiler's error for the by-name
+  `return` comes only after the implicit copy of the value, so a `List` or
+  a struct there is `implicitCopy` first; the model reports the same, and
+  `invalidReturn` when the value copies.
 - `^` after a term is binary XOR, as in the compiler's postfix loop
   (`ParserExprs.cpp`), when the next token can start an expression
   (`isPrimaryExprStart`), is not `.`, and lies in the same statement. XOR is
@@ -133,7 +146,7 @@ reads but the subset excludes end with exit 3 too
   rejections the compiler makes while parsing (#54, #68) are pinned by
   `#guard` tests and have no suite program. Their list, with the
   compiler's first errors, is on
-  [conformance.md](conformance.md#rejections-made-while-parsing).
+  [conformance-parse-rejections.md](conformance-parse-rejections.md).
 
 ## Outside the subset
 
@@ -182,7 +195,7 @@ The excluded constructs, each temporary:
   its name, which no function or struct of a program has. As names, both are keywords: a
   variable, a parameter, a function or a field named `break` or
   `continue` is a syntax error, as the compiler fails to parse it
-  ([conformance.md](conformance.md#rejections-made-while-parsing)). A
+  ([conformance-parse-rejections.md](conformance-parse-rejections.md)). A
   method's name in a struct and the name after `.` may be either word, or
   any other keyword, as in the compiler (#278). Supporting the two
   statements is #276.
@@ -212,13 +225,14 @@ The excluded constructs, each temporary:
   method of a struct declared twice, nor declarations of which one the
   compiler rejects alone: a parameter name repeated; a parameter or result
   type that is not one of the program, such as `Self` outside a struct,
-  `List[None]` or a function; two `out` parameters, or one beside a
-  result; a `deinit` parameter outside a method or not of its struct's
+  `List[None]` or a function; a `deinit` parameter outside a method or not of its struct's
   type; an `out self` outside `__init__`; a method whose first parameter
   is not its `self`, or an `__init__` without `out self`; an origin that
   names no parameter passed as a location; an operator method of the
   wrong number of operands. The compiler rejects those for other reasons,
-  and the checker keeps its class. Where
+  and the checker keeps its class. Two `out` parameters, or one beside a
+  result, are no declarations of this list: the parser rejects them, as
+  the compiler fails to parse them (#448). Where
   the other parameters match, an `out` parameter is compared as a result,
   by rules the probes have not settled: `def f() -> S` and
   `def f(out r: S)` are overloads, `def m(self) -> Int` and

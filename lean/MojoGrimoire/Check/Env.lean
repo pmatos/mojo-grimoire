@@ -116,10 +116,15 @@ def Signature.allParams (sig : Signature) : List Param :=
   sig.self.toList ++ sig.params
 
 /-- The signature of the function `fd`, or of the method `fd` with its
-first parameter as the receiver. -/
+first parameter as the receiver. An `out` parameter that is the result
+(`FunDecl.resultOut`) is not one that a caller passes, and its type is the
+call's result. -/
 def funSig (fd : FunDecl) (method : Bool) : Signature :=
-  if method then ⟨fd.params.head?, fd.params.tail, fd.result, fd.origin, false⟩
-  else ⟨none, fd.params, fd.result, fd.origin, false⟩
+  let ps := if method then fd.params.tail else fd.params
+  let self := if method then fd.params.head? else none
+  match fd.resultOut with
+  | some out => ⟨self, ps.filter (·.conv != .out), out.ty, none, false⟩
+  | none => ⟨self, ps, fd.result, fd.origin, false⟩
 
 /-- The signature of the method `m` of a list of elements of type `t` when
 it is called with `n` arguments. Each method takes its `self` `mut`.

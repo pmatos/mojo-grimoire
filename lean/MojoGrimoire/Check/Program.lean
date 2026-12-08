@@ -52,11 +52,16 @@ def checkSignature (prog : Program) (fd : FunDecl) : Except CheckError Unit := d
     unless validTy prog prm.ty do throw (typeError prog prm.ty)
   unless fd.result == .noneType || validTy prog fd.result do throw (typeError prog fd.result)
 
-/-- Rejects a parameter list in which a parameter has the convention `out` or
-`deinit`, which only the `self` of `__init__` and `__deinit__` may have. -/
-def checkConventions (fn : Name) (params : List Param) : Except CheckError Unit :=
+/-- Rejects a parameter list in which a parameter has the convention
+`deinit`, or more than one has `out`, which only the `self` of `__init__`
+and `__deinit__` and the result of a function or a method may have. The
+result is one `out` parameter, and never one named `self`: an initializer's
+`self` is checked by its own shape. -/
+def checkConventions (fn : Name) (params : List Param) : Except CheckError Unit := do
+  let outs := params.filter (·.conv == .out)
+  if outs.length > 1 || outs.any (·.name == "self") then throw (.invalidConvention fn)
   for prm in params do
-    if prm.conv == .out || prm.conv == .deinit then throw (.invalidConvention fn)
+    if prm.conv == .deinit then throw (.invalidConvention fn)
 
 /-- Checks the fields of the struct `sd`, as the compiler does when it
 resolves the struct's declaration: they have distinct names, no method has

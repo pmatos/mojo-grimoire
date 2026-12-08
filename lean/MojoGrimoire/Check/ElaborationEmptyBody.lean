@@ -72,33 +72,6 @@ theorem checkMethod_empty (p : Program) (s : Name) (fd : FunDecl) (mode : Bool) 
   have shape : checkMethodShape s (elabFun p fd) = checkMethodShape s fd := rfl
   simp only [checkMethod, op, shape, checkBody_empty_elabProgram p fd mode ph stage false (some (some s)) empty ordinary valueResult phase]
 
-theorem conventions_member (n : Name) (ps : List Param) (ok : checkConventions n ps = .ok ()) :
-  ∀ prm ∈ ps, prm.conv ≠ .out := by
-  induction ps with
-  | nil => simp
-  | cons a rest ih =>
-    simp only [checkConventions,List.forIn_cons] at ok
-    by_cases out : a.conv = .out
-    · simp [out,Bind.bind, Except.bind] at ok
-    · have h : ¬(a.conv == .out) = true := by cases e : a.conv <;> first | decide | exact False.elim (out e)
-      cases d : a.conv == .deinit with
-      | true => simp [h,d, Bind.bind,Except.bind] at ok
-      | false =>
-        have succ : checkConventions n rest = .ok () := by simpa [checkConventions,h,d,Bind.bind,Except.bind,Pure.pure,Except.pure] using ok
-        exact fun prm mem => (List.mem_cons.mp mem).elim (fun eq => eq ▸ out) (fun has => ih succ prm has)
-
-theorem method_member (s : Name) (fd : FunDecl) (ok : checkMethodShape s fd = .ok ()) : ∀ a ∈ fd.params, a.conv ≠ .out := by
-  cases h : fd.params with
-  | nil => simp [checkMethodShape,h] at ok
-  | cons a rest =>
-    by_cases allowed : a.name == "self" && a.ty == .struct s
-    · by_cases forbid : a.conv == .out || a.conv == .deinit
-      · simp [checkMethodShape,h,allowed,forbid,Bind.bind,Except.bind] at ok
-      · have ha : a.conv ≠ .out := by intro wrong; simp [wrong] at forbid
-        have tail : checkConventions fd.name rest = .ok () := by simpa [checkMethodShape,h,allowed,forbid] using ok
-        exact fun prm mem => (List.mem_cons.mp mem).elim (fun eq => eq ▸ ha) (fun has => conventions_member _ rest tail prm has)
-    · simp [checkMethodShape,h,allowed,Bind.bind,Except.bind] at ok
-
 theorem good_origin (p : Program) (fd : FunDecl) (mode : Bool) (ph : Phase) (stage : Stage) (folds : Bool) (owner : Option (Option Name))
     (empty : fd.body = []) (events : List InstEvent) (valid : checkBody p mode ph stage fd folds owner = .ok (none,events)) : fd.origin = none := by
   let byValue := Thunk.mk fun _ : Unit => owner.any (fun o => resolvesBefore p (o,fd.name))
@@ -124,19 +97,21 @@ theorem good_origin (p : Program) (fd : FunDecl) (mode : Bool) (ph : Phase) (sta
 /-- An empty free function that succeeds without a missing return carries
 its exact verdict into the lowered program under both type and flow. -/
 theorem checkFun_accepted_empty (p : Program) (fd : FunDecl) (mode : Bool) (ph : Phase) (stage : Stage)
-    (empty : fd.body = []) (events : List InstEvent) (valid : checkFun p mode ph stage fd = .ok (none,events)) (phase : ph ≠ .inst) :
+    (empty : fd.body = []) (ordinary : ∀ a ∈ fd.params, a.conv ≠ .out) (events : List InstEvent)
+    (valid : checkFun p mode ph stage fd = .ok (none,events)) (phase : ph ≠ .inst) :
     checkFun (elabProgram p) mode ph stage (elabFun p fd) = .ok (none,events) := by
   cases h : checkConventions fd.name fd.params with
   | error err => simp only [checkFun,h,Bind.bind,Except.bind] at valid; cases valid
   | ok token =>
     have checked : checkBody p mode ph stage fd false (some none) = .ok (none,events) := by simpa only [checkFun,h,Bind.bind,Except.bind] using valid
-    rw [checkFun_empty p fd mode ph stage empty (conventions_member _ _ h) (good_origin _ _ _ _ _ _ _ empty _ checked) phase]
+    rw [checkFun_empty p fd mode ph stage empty ordinary (good_origin _ _ _ _ _ _ _ empty _ checked) phase]
     exact valid
 
 /-- The same rule holds at a method, including the receiver, convention and
 operator-arity checks. Only the original successful verdict is assumed. -/
 theorem checkMethod_accepted_empty (p : Program) (s : Name) (fd : FunDecl) (mode : Bool) (ph : Phase) (stage : Stage)
-    (empty : fd.body = []) (events : List InstEvent) (valid : checkMethod p mode ph stage s fd = .ok (none,events)) (phase : ph ≠ .inst) :
+    (empty : fd.body = []) (ordinary : ∀ a ∈ fd.params, a.conv ≠ .out) (events : List InstEvent)
+    (valid : checkMethod p mode ph stage s fd = .ok (none,events)) (phase : ph ≠ .inst) :
     checkMethod (elabProgram p) mode ph stage s (elabFun p fd) = .ok (none,events) := by
   cases op : operatorMisfit fd with
   | some err => simp only [checkMethod,op,Bind.bind,Except.bind] at valid; cases valid
@@ -146,7 +121,7 @@ theorem checkMethod_accepted_empty (p : Program) (s : Name) (fd : FunDecl) (mode
     | ok token =>
       have checked : checkBody p mode ph stage fd false (some (some s)) = .ok (none,events) := by
         simpa only [checkMethod,op,h,Bind.bind,Except.bind,Pure.pure,Except.pure] using valid
-      rw [checkMethod_empty p s fd mode ph stage empty (method_member _ _ h) (good_origin _ _ _ _ _ _ _ empty _ checked) phase]
+      rw [checkMethod_empty p s fd mode ph stage empty ordinary (good_origin _ _ _ _ _ _ _ empty _ checked) phase]
       exact valid
 
 end MojoGrimoire.Check.FunctionExitPreservation
