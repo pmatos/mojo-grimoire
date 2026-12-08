@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Evaluation: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14770641847856958345")
+:::moduleDocs (fingerprint := "8025263835342703912")
 :::
 
 The big-step evaluation of programs whose destruction is explicit.
@@ -41,7 +41,7 @@ A strict read or destruction requires an initialized value. Conditional
 cleanup of an owned slot, by a guarded drop, at return or on assignment,
 skips a completely empty slot. When values are destroyed is in `MojoGrimoire.Interp.Machine`.
 
-:::readable MojoGrimoire.Interp.destroy MojoGrimoire.Interp.runBody MojoGrimoire.Interp.destroyOwned MojoGrimoire.Interp.placeRef MojoGrimoire.Interp.evalExpr MojoGrimoire.Interp.evalResult MojoGrimoire.Interp.dropAll MojoGrimoire.Interp.evalOperand MojoGrimoire.Interp.loadOperand MojoGrimoire.Interp.loadGetter MojoGrimoire.Interp.loadArgs MojoGrimoire.Interp.loadArg MojoGrimoire.Interp.evalLogic MojoGrimoire.Interp.evalArgs MojoGrimoire.Interp.callFun MojoGrimoire.Interp.evalCall MojoGrimoire.Interp.evalListArg MojoGrimoire.Interp.evalRef MojoGrimoire.Interp.execStmt MojoGrimoire.Interp.evalReturn MojoGrimoire.Interp.execWhile MojoGrimoire.Interp.execBlock (fingerprint := "3494872339849816317")
+:::readable MojoGrimoire.Interp.destroy MojoGrimoire.Interp.runBody MojoGrimoire.Interp.destroyOwned MojoGrimoire.Interp.placeRef MojoGrimoire.Interp.evalExpr MojoGrimoire.Interp.evalResult MojoGrimoire.Interp.dropAll MojoGrimoire.Interp.evalOperand MojoGrimoire.Interp.loadOperand MojoGrimoire.Interp.loadGetter MojoGrimoire.Interp.loadArgs MojoGrimoire.Interp.loadArg MojoGrimoire.Interp.evalLogic MojoGrimoire.Interp.evalArgs MojoGrimoire.Interp.callFun MojoGrimoire.Interp.evalCall MojoGrimoire.Interp.evalListArg MojoGrimoire.Interp.evalRef MojoGrimoire.Interp.execStmt MojoGrimoire.Interp.evalReturn MojoGrimoire.Interp.execWhile MojoGrimoire.Interp.execBlock (fingerprint := "5418454619303847840")
 *Definition: evaluation.* Every function below takes fuel and spends one
 unit at each step; with none left, the run stops with `outOfFuel`.
 
@@ -180,7 +180,9 @@ uses the same loading order and fills its hidden slot then. A literal
   $`\mathsf{Int}` is decided from the place's static type, never from what
   its lists hold. An expression statement destroys its
   result: the value a call returns dies once the values in $`q^*` die,
-  before the call's temporaries, as the one it made last. $`\_ = e` locates a place, and destroys any other value $`e`
+  before the call's temporaries, as the one it made last. One that is a
+  place, $`p\,\hat{}` included, only locates it: nothing is copied and
+  nothing is moved. $`\_ = e` locates a place, and destroys any other value $`e`
   gives, but a reference that a call returns (`discardWith`).
   `print` writes its arguments separated by spaces (`printLine`). `if` and
   `while` run their blocks in scopes of their own. `return x` of an owned

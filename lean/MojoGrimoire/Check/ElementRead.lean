@@ -239,14 +239,14 @@ theorem checkIndex_none (prog : Program) (i : Expr) :
     checkIndex prog none i = inIndex (do expect .int (← checkExprAs prog false i)) := by
   cases i <;> rw [checkIndex] <;> first | rfl | (intros; contradiction)
 
-/-- A read of a missing variable's element fails if checking its index
-cannot add the variable to the scope. -/
-theorem elemUnknown {prog : Program} {s out : State} {x : Name} {i : Expr} {asRef t}
+/-- Once the indices of a missing variable's element are checked, the
+element has no type, if checking its index cannot add the variable to the
+scope. -/
+theorem checkIndices_missing {prog : Program} {s md : State} {x : Name} {i : Expr}
     (missing : visible x s = none)
     (keeps : ∀ mid, (checkIndex prog none i).run s = .ok ((), mid) → visible x mid = none)
-    (ok : (checkExprAs prog asRef (.place (.index (.var x) i))).run s = .ok (t, out)) : False := by
-  rw [checkExprAs_place] at ok
-  obtain ⟨_, md, indices, rd⟩ := bind_success ok
+    (indices : (checkIndices prog (.index (.var x) i)).run s = .ok ((), md)) :
+    (placeTy prog (.index (.var x) i)).run md = .error (.unknownVariable x) := by
   rw [checkIndices_eq] at indices
   have indices := typed_first_ok _ _ _ _ _ indices
   rw [indicesOf_index, indicesOf_atVar] at indices
@@ -291,11 +291,23 @@ theorem elemUnknown {prog : Program} {s out : State} {x : Name} {i : Expr} {asRe
       rw [noneAtMid] at ty
       contradiction
   subst md
-  have impossible {u t'} : (readPlace prog (.index (.var x) i)).run sub ≠ .ok (u, t') := by
+  rw [placeTy_index, StateT.run_bind, noneAtMid]
+  rfl
+
+/-- A read of a missing variable's element fails if checking its index
+cannot add the variable to the scope. -/
+theorem elemUnknown {prog : Program} {s out : State} {x : Name} {i : Expr} {asRef t}
+    (missing : visible x s = none)
+    (keeps : ∀ mid, (checkIndex prog none i).run s = .ok ((), mid) → visible x mid = none)
+    (ok : (checkExprAs prog asRef (.place (.index (.var x) i))).run s = .ok (t, out)) : False := by
+  rw [checkExprAs_place] at ok
+  obtain ⟨_, md, indices, rd⟩ := bind_success ok
+  have unknown := checkIndices_missing missing keeps indices
+  have impossible {u t'} : (readPlace prog (.index (.var x) i)).run md ≠ .ok (u, t') := by
     intro read
     rw [readPlace_eq] at read
     obtain ⟨_, _, typed, _⟩ := bind_success read
-    rw [placeTy_index, StateT.run_bind, noneAtMid] at typed
+    rw [unknown] at typed
     contradiction
   cases asRef with
   | true => exact impossible rd

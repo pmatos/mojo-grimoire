@@ -45,6 +45,14 @@ private def outOfBounds : String :=
 #guard (parse outOfBounds).toOption.any fun p =>
   covered p && MojoGrimoire.Interp.run p 1000 == .failed .indexOutOfBounds ["3"]
 
+private def elementStatement : String :=
+  "def bump(mut i: Int) -> Int:\n    i = i + 1\n    return i\n\n" ++
+  "def main():\n    var xs: List[Int] = [3, 5]\n    var i: Int = 0\n" ++
+  "    xs[bump(i)]\n    print(i)\n    xs[bump(i)]\n    print(xs[0])\n"
+
+#guard (parse elementStatement).toOption.any fun p =>
+  covered p && MojoGrimoire.Interp.run p 1000 == .failed .indexOutOfBounds ["1"]
+
 private def mutableElement : String :=
   "def bump(mut i: Int):\n    i = i + 1\n\ndef main():\n    var xs: List[Int] = [1]\n    bump(xs[0])\n    print(xs[0])\n"
 
