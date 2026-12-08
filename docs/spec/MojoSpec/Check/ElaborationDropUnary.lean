@@ -7,13 +7,13 @@ open MojoSpecSite
 
 #doc (Manual) "Wrapped unary operations" =>
 
-:::moduleDocs (fingerprint := "17388419077229409351")
+:::moduleDocs (fingerprint := "15366909048628898797")
 :::
 
-Releases around an operation that is neither a call nor a binary operation run after the operation, those before its call included, and in a quiet state outside instantiation they keep the shape when the places are destructible; a failure of the operation is a failure of the wrapped one. Inside, a unary operation's misfit comes from its operand's form, and a wrapped operand is a test by `__bool__` exactly where the operand is one, so the check of the test's result agrees.
+Releases around an operation that is neither a call nor a binary operation run after the operation, those before its call included, and in a quiet state outside instantiation they keep the shape when the places are destructible; a failure of the operation is a failure of the wrapped one. A copy's pre group releases its target in place, so a copy is plain only when that group is empty. Inside, a unary operation's misfit comes from its operand's form, and a wrapped operand is a test by `__bool__` exactly where the operand is one, so the check of the test's result agrees.
 
-:::readable MojoGrimoire.Check.TypeCleanup.cleanup_plain MojoGrimoire.Check.TypeCleanup.follows_wrapped MojoGrimoire.Check.TypeCleanup.tracks_wrapped (fingerprint := "13173858289146489115")
-The releases around an operation that is neither a call nor a method call run once the operation is checked, before-call ones first. Such an operation, when it is not a binary operation either, with releases follows the source when the unwrapped operation does, whatever it is told about loading late, and its releases are destructible, and it tracks the source when the unwrapped operation does.
+:::readable MojoGrimoire.Check.TypeCleanup.cleanup_plain MojoGrimoire.Check.TypeCleanup.follows_wrapped MojoGrimoire.Check.TypeCleanup.tracks_wrapped (fingerprint := "8175718777845767129")
+The releases around an operation that is neither a call nor a method call run once the operation is checked, before-call ones first, and with none before the operation when that group is empty. Such an operation, when it is not a binary operation either and its pre group is destroyed plainly, with releases follows the source when the unwrapped operation does, whatever it is told about loading late, and its releases are destructible, and it tracks the source when the unwrapped operation does.
 :::
 
 :::readable MojoGrimoire.Check.TypeCleanup.rejectAfter_fails MojoGrimoire.Check.TypeCleanup.tracks_rejectMisfit MojoGrimoire.Check.TypeCleanup.follows_folded MojoGrimoire.Check.TypeCleanup.tracks_folded (fingerprint := "4760420490711426754")

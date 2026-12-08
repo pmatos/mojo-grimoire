@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Methods: readable blocks" =>
 
-:::moduleDocs (fingerprint := "13649931417280569629")
+:::moduleDocs (fingerprint := "18167679174875806815")
 :::
 
 The methods that operators and calls need, and the two errors found from
@@ -112,16 +112,52 @@ that a variable hides, and any other form, gives none, and so does a
 lookup that fails: checking the operand then reports why.
 :::
 
-:::readable MojoGrimoire.Check.lacks MojoGrimoire.Check.unaryMisfit (fingerprint := "8538711511074234144")
-*Rule: a method that an operand's type lacks.* An operand whose type is
-known and lacks the method $`m` is `missingMethod` of that type and
-$`m`. A unary operator's misfit is that its operand's type lacks the
+:::readable MojoGrimoire.Check.lacks MojoGrimoire.Check.missingGetter MojoGrimoire.Check.rejectMissingGetter MojoGrimoire.Check.unaryMisfit (fingerprint := "9706502421731721151")
+*Rule: a method that a type lacks.* A value whose type is known and lacks
+the method $`m` gives `missingMethod` of that type and $`m`. A unary
+operator's misfit is that its operand's type lacks the
 operator's method; a binary operator's is `binaryMisfit`'s, with
 the comparisons of arrays and lists
-(`MojoGrimoire.Check.Compare`).
+(`MojoGrimoire.Check.Compare`). A subscript of a struct that declares
+`__setitem__` but no `__getitem__` gives `missingMethod` of
+`__getitem__` when it is read (`missingGetter`); Mojo reports it once the
+subscript's receiver is typed, before its index (`rejectMissingGetter`).
 :::
 
-:::readable MojoGrimoire.Check.lenMisfit MojoGrimoire.Check.lenCall (fingerprint := "13779590463661668618")
+
+:::readable MojoGrimoire.Check.seqCompare MojoGrimoire.Check.seqCompare.modelled MojoGrimoire.Check.seqCompare.conforms (fingerprint := "11022081997966745842")
+*Definition: comparable arrays and lists.* Two arrays compare when their
+element type conforms to `Comparable`, to order them, or to `Equatable`,
+for $`==` and $`!=`; two lists compare with $`==` and $`!=` when their
+element type conforms to `Equatable`. $`\mathsf{Int}`, $`\mathsf{Bool}`
+and arrays of them conform, and lists of them to `Equatable`; `None` does
+not. A list has no order: it lacks the methods, and does not conform to
+`Comparable` as an element. An element type that holds a struct, itself or
+through lists and arrays, is not specified yet, since its conformances are
+not: the comparison is left to the rules of other operators.
+:::
+
+:::readable MojoGrimoire.Check.seqMisfit (fingerprint := "11246379863837844341")
+*Rule: the misfit of a comparison of arrays or lists.* When one operand of
+a comparison is an array or a list that compares, an operand of another
+type is a type mismatch, as it cannot be converted: the right one when the
+left is such a sequence, and the sequence when the left is an
+$`\mathsf{Int}` or a $`\mathsf{Bool}`. Two sequences of the same type
+whose element type does not conform are `violatedConstraint` of their type
+and the operator's method.
+:::
+
+:::readable MojoGrimoire.Check.seqCallMisfit (fingerprint := "10385639073402509694")
+*Rule: the misfit of a comparison method called by name.* A call $`a.m(b)`
+of one of a sequence's comparison methods, whose named operand $`b` has
+another type, is a type mismatch; two sequences of the same type whose
+element type does not conform are `violatedConstraint` of the receiver's
+type and the method. The misfit is found from the types of the receiver and
+of the operand, before either is read. A call with another number of
+operands has no misfit here; its arity is reported instead.
+:::
+
+:::readable MojoGrimoire.Check.lenMisfit MojoGrimoire.Check.lenCall (fingerprint := "3315867388520587377")
 *Rule: a call of `len`.* The built-in `len` takes one list, array or
 $`\mathsf{Int}`, a SIMD vector of width 1, and gives an $`\mathsf{Int}`.
 A string is left to the check of a string outside `print`. Any other type,
@@ -134,13 +170,14 @@ read. Any other number of arguments is `noMatchingInit` of $`?`, once
 they are typed.
 :::
 
-:::readable MojoGrimoire.Check.methodCall (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit) (fingerprint := "17426975831477864092")
+:::readable MojoGrimoire.Check.methodCall (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit) (fingerprint := "8787646258967794582")
 *Rule: a method call.* A call $`p.m(e^*)` of a method of signature
 $`\mathit{sig}`, once the indices of $`p` are checked, takes the method's
 receiver by its convention: $`p` is passed as a place, or by value to a
 `var self`, or to a `read self` when it is used by value (`byValueIn`),
 or, when $`p` is $`q\hat{}` and `self` is `var`, $`q` is consumed once
-the arguments are read. The arguments' own expressions come before any misfit, the
+the arguments are read. A `var` argument that is a transfer is consumed
+the same way. The arguments' own expressions come before any misfit, the
 receiver is passed before the arguments are matched, and the receiver
 and the location arguments must not alias a mutable one, which is
 checked last (`callOrder`). The receiver and the arguments are
@@ -150,7 +187,8 @@ that every misfit, a wrong number of arguments or a receiver that may not
 change included, is `noMatchingMethod`, and as an ordinary
 call otherwise. The
 receiver and the arguments are checked again once all are read, and so
-is what a literal argument reads late (`recheckLiterals`); the
+is what a literal argument reads late (`recheckLiterals`); the drops
+that a literal argument's build makes are checked then, before the
 places the call changes are changed, and the call gives its result.
 A struct method loads its pending arguments in parameter order of priority.
 A borrowed receiver must still be readable after a getter has destroyed its last operands.
@@ -160,23 +198,7 @@ number of operands than its operator is `arityMismatch`
 before it types the arguments.
 :::
 
-:::readable MojoGrimoire.Check.structMisfit (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit) (fingerprint := "4163078531837823400")
-*Definition: an operator method of the wrong count.* The method $`m` of
-a value of a struct type is an operator method that takes another number
-of operands, `self` among them, than its operator (`operatorMisfit`):
-the error Mojo reports as it resolves the method's signature. A value of any other type has none.
-:::
-
-:::readable MojoGrimoire.Check.boolTestOf MojoGrimoire.Check.methodUnaryTy (fingerprint := "4053111477124837169")
-*Rule: the result of a unary operator, once its operand is checked.* A
-method that the operand's type lacks is `missingMethod`; otherwise the
-result is `unaryTy`'s. $`\mathsf{not}` on a struct's `__bool__` call
-that inference made, also with releases around it, takes only a
-$`\mathsf{Bool}`: on any other result Mojo applies its `__invert__`,
-which the model does not give yet, so it is `typeMismatch`.
-:::
-
-:::readable MojoGrimoire.Check.rejectAfter MojoGrimoire.Check.rejectMisfit (fingerprint := "15010750981306176417")
+:::readable MojoGrimoire.Check.rejectAfter MojoGrimoire.Check.rejectMisfit (fingerprint := "11752610426316545346")
 *Rule: an error found from types.* An error found from the types of
 operands, before they are read, is reported once the operands are typed
 in the type phase (`inTypePhase`): an error inside an operand, which Mojo finds as it types it, comes first, and an error of a later
@@ -194,7 +216,7 @@ only through the call that inference makes of it, and is left to
 the checks that report its error (`throughGetter`).
 :::
 
-:::readable MojoGrimoire.Check.callOrder MojoGrimoire.Check.arityMisfit (fingerprint := "3623084511445525448")
+:::readable MojoGrimoire.Check.callOrder MojoGrimoire.Check.arityMisfit (fingerprint := "12698608189931175854")
 *Rule: the order inside a call.* Mojo reports a call's errors in
 this order: each argument's own expression, in full,
 left to right, the errors of a call nested in it included; the number of
@@ -209,6 +231,13 @@ argument is matched (`arityMisfit`). When an argument fails with an
 implicit copy, the arguments are checked again from the same state
 without copies (`copyChecks`), and a misfit that this finds comes
 first.
+:::
+
+:::readable MojoGrimoire.Check.structMisfit (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit) (fingerprint := "14870806946053105765")
+*Definition: an operator method of the wrong count.* The method $`m` of
+a value of a struct type is an operator method that takes another number
+of operands, `self` among them, than its operator (`operatorMisfit`):
+the error Mojo reports as it resolves the method's signature. A value of any other type has none.
 :::
 
 :::readable MojoGrimoire.Check.rejectNoneCopy (fingerprint := "15599202572189854255")
@@ -229,18 +258,6 @@ called: `missingMethod` of its type and `__call__`, once the arguments
 are typed, since Mojo types them first. A variable whose
 struct type declares `__call__` never reaches this rule: inference makes
 the call one of the method.
-:::
-
-:::readable MojoGrimoire.Check.calledMethodSig (fingerprint := "821482626723423555")
-*Rule: a called field.* A method call $`p.m(e^*)` has the signature of
-the method $`m` of its receiver's type (`methodSig`). When the type has
-no such method but a field $`m`, the call is one of the field: when the
-field's type has no `__call__`, it is `missingMethod` of that type and
-`__call__`, once the arguments are typed, since Mojo finds the
-field and types them before it looks up `__call__`. Otherwise the
-error of `methodSig` stands. A field whose struct type declares
-`__call__` never reaches this rule: inference makes the call one of the
-method, on the place $`p.m`.
 :::
 
 :::readable MojoGrimoire.Check.requireInPlace (fingerprint := "1883576444608871049")

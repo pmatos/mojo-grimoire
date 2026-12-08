@@ -4,6 +4,7 @@ import MojoGrimoire.Soundness.ScalarTyping
 import MojoGrimoire.Soundness.ScalarArgCheck
 import MojoGrimoire.Soundness.StructCallCheck
 import MojoGrimoire.Soundness.ListLenCheck
+import MojoGrimoire.Soundness.ScalarPrintOperand
 
 /-!
 Validating a call or a construction, in a program of the fragment,
@@ -16,8 +17,10 @@ variable hides, and types each argument at its parameter's or field's
 type, and the call at the function's result type or the construction at
 its struct; a call of `len` that no function of the program declares is
 the standard library's `len`, of an `Int` or of a list variable, and of
-the type `Int`. The call gives no reference, so the check is the same
-however the call's value is used.
+the type `Int`; a call of `print` that declares no function and no struct
+and that no variable hides is the standard library's `print`, of the type
+`None`. The call gives no reference, so the check is the same however the
+call's value is used.
 -/
 
 namespace MojoGrimoire.Soundness
@@ -206,10 +209,17 @@ theorem checkedCallOperand {prog : Program} {s : Check.State} {f : Name} {args :
         have result : ValueTy fd.result := by
           rcases fragment.result c.mem with h | h | h <;> simp [ValueTy, h]
         have checks := fun a mem => argChecks a mem (argsAvoid (fun e => by subst e; rw [c.found]; rfl) a mem)
-        refine (sigCallReads mode fragment locals (.inl hf) _ c.origin
-          (fun prm mem => (c.params prm mem).elim ArgParam.scalar ArgParam.struct) fields _ asRef late
+        have h : fd.resultOut = none := Check.resultOut_none c.noOut
+        have sameParams : (funSig fd false).params = fd.params := by simp [Check.funSig, h]
+        have sameOrigin : (funSig fd false).origin = none := by
+          rw [Check.funSig_origin, h]; exact c.origin
+        have sameResult : (funSig fd false).result = fd.result := by simp [Check.funSig, h]
+        refine (sigCallReads mode fragment locals (.inl hf) _ sameOrigin
+          (fun prm mem => (c.params prm (by rw [sameParams] at mem; exact mem)).elim ArgParam.scalar ArgParam.struct) fields _ asRef late
           checks).weaken ?_
         rintro _ ⟨rfl, arity, typed, places, exclusive⟩
+        rw [sameParams] at arity typed places exclusive
+        rw [sameResult]
         exact .call c unbound result arity typed places exclusive
       · obtain ⟨sd, found, hs⟩ := constructSig cons
         rw [hs] at hsig
@@ -242,6 +252,7 @@ theorem checkedCallOperand {prog : Program} {s : Check.State} {f : Name} {args :
                   | (intros; rfl)
                   | (have := fieldsAll _ (.head _); simp [opArg, opExpr] at this))
         · simp only [Check.lenCall_eq]; exact CheckReads.rejectAfter _ _
+        · exact printValueReads fragment hf (callSig_error hf hsig) h avoid unbound argChecks
         · exact CheckReads.rejectAfter _ _
         · exact CheckReads.fail _
       · obtain ⟨sd, -, hs⟩ := constructSig cons

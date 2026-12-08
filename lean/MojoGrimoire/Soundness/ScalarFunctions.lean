@@ -52,11 +52,8 @@ theorem paramState_scalar {prm : Param} (param : scalarParam prm = true) :
 order. -/
 theorem funStart_names (fd : FunDecl) (phase : Phase) :
     (funStart fd phase).vars.map VarState.name = (fd.params.map Param.name).reverse := by
-  simp only [funStart, List.map_map, List.map_reverse]
-  congr 1
-  apply List.map_congr_left
-  intro prm _
-  cases h : prm.conv <;> simp [paramState, h]
+  simp only [funStart]
+  exact bodyStates_names fd
 
 /-- The checker's state of a struct parameter. -/
 theorem paramState_struct {prog : Program} {prm : Param} (param : structParam prog prm = true) :
@@ -115,6 +112,19 @@ theorem funStart_scalarVars {prog : Program} {L : List Name} {fd : FunDecl} (pha
     (ordinary : ∀ prm ∈ fd.params, isTempName prm.name = false)
     (distinct : (fd.params.map Param.name).Nodup) :
     ScalarVars L (structParams prog fd) (funStart fd phase).vars := by
+  have notOut : ∀ prm ∈ fd.params, prm.conv ≠ .out := by
+    intro prm mem h
+    rcases params prm mem with param | param
+    · have hc := (Bool.and_eq_true_iff.mp param).1
+      rw [h] at hc
+      simp at hc
+    · have hc := (Bool.and_eq_true_iff.mp param).1
+      rw [h] at hc
+      simp at hc
+  have bs := bodyStates_of_no_out fd notOut
+  have names : ((fd.params.reverse.map paramState).map VarState.name) = (fd.params.map Param.name).reverse := by
+    simpa [funStart, bs] using funStart_names fd phase
+  simp only [funStart, bs]
   refine ⟨fun v mem => ?_, fun v mem => ?_, ?_⟩
   · obtain ⟨prm, hp, rfl⟩ := List.mem_map.mp mem
     have hp := List.mem_reverse.mp hp
@@ -136,7 +146,7 @@ theorem funStart_scalarVars {prog : Program} {L : List Name} {fd : FunDecl} (pha
     have name : (paramState prm).name = prm.name := Check.paramState_name prm
     rw [name]
     exact ordinary prm hp
-  · rw [funStart_names]
+  · rw [names]
     exact (List.reverse_perm _).nodup_iff.mpr distinct
 
 /-- The names of the variables that a call binds are its parameters'. -/
@@ -156,13 +166,25 @@ theorem ParamCells.frame {fd : FunDecl} {store : Array Value} {env : Env} (phase
     (params : ∀ prm ∈ fd.params, scalarParam prm = true ∨ structParam prog prm = true)
     (distinct : (fd.params.map Param.name).Nodup) (noDeinit : NoDeinit prog) :
     ScalarFrame prog store (funStart fd phase).vars env := by
-  have names := funStart_names fd phase
+  have notOut : ∀ prm ∈ fd.params, prm.conv ≠ .out := by
+    intro prm mem h
+    rcases params prm mem with param | param
+    · have hc := (Bool.and_eq_true_iff.mp param).1
+      rw [h] at hc
+      simp at hc
+    · have hc := (Bool.and_eq_true_iff.mp param).1
+      rw [h] at hc
+      simp at hc
+  have bs := bodyStates_of_no_out fd notOut
+  have names : ((fd.params.reverse.map paramState).map VarState.name) = (fd.params.map Param.name).reverse := by
+    simpa [funStart, bs] using funStart_names fd phase
+  simp only [funStart, bs]
   have envNames := cells.names
   have envDistinct : (env.map Prod.fst).Nodup := envNames ▸ distinct
-  have perm : ((funStart fd phase).vars.map VarState.name).Perm (env.map Prod.fst) := by
+  have perm : ((fd.params.reverse.map paramState).map VarState.name).Perm (env.map Prod.fst) := by
     rw [names, envNames]
     exact List.reverse_perm _
-  have nodup : ((funStart fd phase).vars.map VarState.name).Nodup := by
+  have nodup : ((fd.params.reverse.map paramState).map VarState.name).Nodup := by
     rw [names]
     exact (List.reverse_perm _).nodup_iff.mpr distinct
   refine ⟨perm, nodup, fun v mem => ?_, cells.apart, fun b mem => ?_, noDeinit⟩

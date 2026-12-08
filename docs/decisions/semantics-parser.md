@@ -47,7 +47,7 @@ reads but the subset excludes end with exit 3 too
   not yet as a field's type (#203). Before that, each name in a type that a
   variable or a parameter in scope hides is marked, and the checker rejects
   it as `valueAsType`
-  ([conformance-classes.md](conformance-classes.md#types-that-a-variable-hides),
+  ([conformance-classes.md](conformance-classes-types.md#types-that-a-variable-hides),
   #193).
 - A function, a method, an initializer or a destructor declared with
   `fn`, also after a decorator, and `fn` where a statement or an
@@ -63,8 +63,32 @@ reads but the subset excludes end with exit 3 too
   [outside the subset](#outside-the-subset): that list holds temporary
   exclusions of what the compiler accepts, while the compiler rejects
   `fn`, as it rejects `read` before a parameter
-  ([conformance.md](conformance.md#rejections-made-while-parsing)). A
+  ([conformance-parse-rejections.md](conformance-parse-rejections.md)). A
   method may still be named `fn`, as any keyword (#278).
+- An `out` parameter of a function or a method is the call's result: the
+  caller does not pass it, and the call gives a value of its type (#448).
+  `return e` initializes it with `e`, replacing the value assigned to it;
+  a bare `return`, or falling off the end, leaves that value. The model
+  reads `return e` as the assignment to the parameter and then a bare
+  `return`. The compiler fails to parse a declaration that declares both
+  an `out` parameter and a result (a `-> T`, `None` included), or two
+  `out` parameters, and the model gives a syntax error in the same cases,
+  at the declaration. A `return` of the `out` parameter by name parses,
+  and the checker rejects it: the compiler reports `'out' argument cannot
+  be returned by name`, only after the implicit copy of the value, so a
+  `List` or a struct there is `implicitCopy` first, and the model reports
+  `invalidReturn`, after the same copy error, when the value copies. A value the `return` moves out of
+  the parameter, `return r^`, is that transfer, which initializes the
+  parameter with the value it holds. A free function named `__init__` or
+  `__deinit__` is a `notAMethod`, where the compiler reports that it must
+  be a method; a `main` with an `out` parameter, or any shape but no
+  parameters and no result, is `noMain`, whose class the compiler's
+  messages for `main` do not map. A free function's `out` parameter named
+  `self` is outside the subset: the compiler reads it as an out parameter
+  named `self` and accepts it, and the model exits 3 at the declaration. A
+  result the body builds field by field is a use of the result when every
+  field is assigned (`uninitializedUse`), and uninitialized at the return
+  when a field is not (`uninitializedAtExit`).
 - `^` after a term is binary XOR, as in the compiler's postfix loop
   (`ParserExprs.cpp`), when the next token can start an expression
   (`isPrimaryExprStart`), is not `.`, and lies in the same statement. XOR is
@@ -109,8 +133,11 @@ reads but the subset excludes end with exit 3 too
   that returns nothing may return one, `return f()` or `return u` of
   such a variable, as the compiler does; any other value returned there
   is `typeMismatch` (#207). A list literal there is `noMatchingInit`,
-  as where it initializes a `None` variable (#438), and any value
-  returned from `__init__` stays `invalidReturn` (#437). `None` written
+  as where it initializes a `None` variable (#438). A value returned from
+  an `__init__` is converted to the struct's own type, not to `None`
+  (#437): `typeMismatch` when it has another type, `noMatchingInit` for a
+  list literal, and otherwise the value is checked as the one that
+  initializes the `self` of the struct. `None` written
   as an expression, and parameters and fields of type `None`, are not
   modelled yet (#183): the parser reads `None` as an expression as a name,
   as before. `None` as a type argument, `List[None]`, is such a value
@@ -133,7 +160,7 @@ reads but the subset excludes end with exit 3 too
   rejections the compiler makes while parsing (#54, #68) are pinned by
   `#guard` tests and have no suite program. Their list, with the
   compiler's first errors, is on
-  [conformance.md](conformance.md#rejections-made-while-parsing).
+  [conformance-parse-rejections.md](conformance-parse-rejections.md).
 
 ## Outside the subset
 
@@ -157,14 +184,15 @@ names the construct: `` a string literal outside `print` ``,
 
 The excluded constructs, each temporary:
 
-- A string literal anywhere but as an argument of the `print` statement,
-  such as `P("a")` (#175), `len("a")`, `xs["a"]` or
-  `List[Int](range(u + "a"))`. The Phase 1 subset that the human approved
+- A string literal anywhere but as an argument of a call of the standard
+  library's `print`, a statement or a value, such as `P("a")` (#175),
+  `len("a")`, `xs["a"]` or `List[Int](range(u + "a"))`. The Phase 1 subset
+  that the human approved
   ([process.md](process.md#phase-1-the-core-calculus-in-lean)) has no
   string type, and `print` alone takes string literals
   ([semantics.md](semantics.md#the-static-checker)). A variable or a
   parameter named `print`, or a function or a struct of the program of
-  that name, makes the statement a call of it, so its string literals are
+  that name, makes a `print` call a call of it, so its string literals are
   outside the subset too (#244). Covering them is #238.
 - A call of the standard library's `range` anywhere but as the one
   argument of `List[T](…)`, such as `var r = range(3)`, `len(range(3))`
@@ -182,7 +210,7 @@ The excluded constructs, each temporary:
   its name, which no function or struct of a program has. As names, both are keywords: a
   variable, a parameter, a function or a field named `break` or
   `continue` is a syntax error, as the compiler fails to parse it
-  ([conformance.md](conformance.md#rejections-made-while-parsing)). A
+  ([conformance-parse-rejections.md](conformance-parse-rejections.md)). A
   method's name in a struct and the name after `.` may be either word, or
   any other keyword, as in the compiler (#278). Supporting the two
   statements is #276.
@@ -212,13 +240,16 @@ The excluded constructs, each temporary:
   method of a struct declared twice, nor declarations of which one the
   compiler rejects alone: a parameter name repeated; a parameter or result
   type that is not one of the program, such as `Self` outside a struct,
-  `List[None]` or a function; two `out` parameters, or one beside a
-  result; a `deinit` parameter outside a method or not of its struct's
-  type; an `out self` outside `__init__`; a method whose first parameter
+  `List[None]` or a function; a `deinit` parameter outside a method or not
+  of its struct's type; an `out self` outside `__init__` that declares a
+  result, has no parameter after it, or has one that is not of the
+  struct's type; a method whose first parameter
   is not its `self`, or an `__init__` without `out self`; an origin that
   names no parameter passed as a location; an operator method of the
   wrong number of operands. The compiler rejects those for other reasons,
-  and the checker keeps its class. Where
+  and the checker keeps its class. Two `out` parameters, or one beside a
+  result, are no declarations of this list: the parser rejects them, as
+  the compiler fails to parse them (#448). Where
   the other parameters match, an `out` parameter is compared as a result,
   by rules the probes have not settled: `def f() -> S` and
   `def f(out r: S)` are overloads, `def m(self) -> Int` and

@@ -116,14 +116,14 @@ theorem readPlace_tracks (p : Program) {s lowered : State} (same : Same s lowere
 
 /-- An explicit copy, wrapped or not, is tracked by its source check. -/
 theorem copy_step (p : Program) (asRef late : Bool) (target : Option Place) (scalarArg : Bool) (q q' : Place)
-    (pre early post : List Place) (w : WrapsPlace q q') {s lowered : State}
+    (pre early post : List Place) (preEmpty : pre = []) (w : WrapsPlace q q') {s lowered : State}
     (st : Start p s lowered (releasesIn (withDropsOf (.copy q') pre early post)))
     (h : DropBelow p (5 * sizeOf (Expr.copy q))) :
     Tracks Eq (checkExprAs p asRef (.copy q) late target scalarArg)
       (checkExprAs p asRef (withDropsOf (.copy q') pre early post) late target scalarArg) s lowered := by
   rw [releases_withDropsOf] at st
   apply tracks_wrapped p asRef late target scalarArg _ _ pre early post (by intro _ _ _ eq; cases eq) rfl
-    (st.sub fun r m => List.mem_append_left _ m)
+    (by simp [prePlain, preEmpty]) (st.sub fun r m => List.mem_append_left _ m)
   intro l sa
   have st' : Start p s lowered (releasesPlace q') := st.sub fun r m => by
     simp only [releasesIn,List.mem_append]; exact .inr m

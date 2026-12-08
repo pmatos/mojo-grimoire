@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Assigning a subscript of a struct: readable blocks" =>
 
-:::moduleDocs (fingerprint := "1744872811991683210")
+:::moduleDocs (fingerprint := "16982294973398659012")
 :::
 
 The assignment of a subscript of a struct. Inference makes
@@ -23,7 +23,7 @@ first (`checkSetter`). A subscript of a struct that declares
 `__getitem__` but not `__setitem__` is what the getter gives, and is
 assigned only through a reference that may be changed through
 (`valueSubscript`, `assignGetter`). A subscript of a struct that declares
-`__setitem__` but not `__getitem__`, in a place assigned to, is
+`__setitem__` but not `__getitem__`, read or in a place assigned to, is
 `missingMethod` of its getter, which Mojo reports once it has
 typed the subscript's receiver, before its index and the value
 (`rejectSetterOnly`).
@@ -34,8 +34,8 @@ a struct that declares `__getitem__` but not `__setitem__` is what its
 getter gives: the call `S.__getitem__(q, i)`.
 :::
 
-:::readable MojoGrimoire.Check.rejectSetterOnly (fingerprint := "17962708486069950086")
-*Rule: assigning a subscript with no getter.* A place assigned to that
+:::readable MojoGrimoire.Check.rejectSetterOnly (fingerprint := "16064886053948490771")
+*Rule: a subscript with no getter.* A place, read or assigned to, that
 holds a subscript `q[i]` of a struct with a setter and no getter is
 $`\mathsf{missingMethod}` of `__getitem__`. Mojo reports it
 once it has typed `q`, from its variable outward, so the errors of `q`
@@ -61,7 +61,7 @@ $`\mathsf{notAList}`, as for the other subscripts of a struct used as
 places.
 :::
 
-:::readable MojoGrimoire.Check.checkSetter (fingerprint := "16563818396837592453")
+:::readable MojoGrimoire.Check.checkSetter (fingerprint := "10243318871961380090")
 *Definition: checking a setter call.* Before it checks `q[i] = v` as the
 call `S.__setitem__(q, i, v)`, Mojo checks the types of the getter
 call `q[i]`, which is never made, so its implicit copies and the errors of

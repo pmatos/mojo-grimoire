@@ -7,10 +7,10 @@ open MojoSpecSite
 
 #doc (Manual) "Initializers and destructors in the explicit program" =>
 
-:::moduleDocs (fingerprint := "1925977886496153402")
+:::moduleDocs (fingerprint := "5415135640238625856")
 :::
 
-:::readable MojoGrimoire.Check.ReceiverPreservation.ReceiverBlocks MojoGrimoire.Check.ReceiverPreservation.exit_inactive MojoGrimoire.Check.ReceiverPreservation.bodyRun MojoGrimoire.Check.ReceiverPreservation.checkBody_run MojoGrimoire.Check.ReceiverPreservation.initial_params (fingerprint := "12954048093844533946")
+:::readable MojoGrimoire.Check.ReceiverPreservation.ReceiverBlocks MojoGrimoire.Check.ReceiverPreservation.exit_inactive MojoGrimoire.Check.ReceiverPreservation.bodyRun MojoGrimoire.Check.ReceiverPreservation.checkBody_run MojoGrimoire.Check.ReceiverPreservation.initial_params (fingerprint := "3270014839737339592")
 The rest of a receiver's body is its block. A simulation of the block relates an accepted source block, whose return passes where its end is reachable, to an accepted explicit block that reaches its end exactly when the source block does, where the tests of a return apply exactly when they apply in the source, whose bindings other than the receiver pass those tests whenever all of the source's bindings do, and whose receiver, where those tests apply, is related to the source's.
 :::
 

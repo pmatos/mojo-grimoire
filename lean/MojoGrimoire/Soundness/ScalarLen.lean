@@ -21,7 +21,7 @@ theorem evalListArg_int {prog : Program} {vars : List VarState} {env : Env} {m :
     (fuel : Nat) (typed : ScalarTyped prog vars a .int) (runs : ScalarRuns prog vars env a .int)
     (calls : SafeCalls prog fuel) (frame : ScalarFrame prog m.store vars env) :
     Executes (evalListArg prog fuel env a (elements := false)) m
-      (fun v store => (∃ k, v = .int k) ∧ Overwrites env m.store store) := by
+      (fun v store => (∃ k, v = .int k ∨ v = .intLit k) ∧ Overwrites env m.store store) := by
   cases fuel with
   | zero => exact Executes.out _ _
   | succ n =>
@@ -34,40 +34,55 @@ theorem evalListArg_int {prog : Program} {vars : List VarState} {env : Env} {m :
       | field found root param _ typed scalar =>
         obtain ⟨w, hw, read⟩ := fieldRead_run frame found root param typed scalar
         rw [← hint] at hw
-        obtain ⟨k, rfl⟩ : ∃ k, w = .int k := by cases hw; exact ⟨_, rfl⟩
+        obtain ⟨k, hk⟩ := hw.int_cases
         refine (read n false).executes.weaken ?_
         rintro _ _ ⟨rfl, rfl⟩
-        exact ⟨⟨k, rfl⟩, Overwrites.refl _ _⟩
+        exact ⟨⟨k, hk⟩, Overwrites.refl _ _⟩
       | @var x _ found scalar init =>
         have name : _ = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
         obtain ⟨loc, w, lookup, slot, cell⟩ := frame.lookup (List.mem_of_find?_eq_some found) scalar
         rw [name] at lookup
         have hw := (cell.full (init trivial)).toScalar scalar
         rw [← hint] at hw
-        obtain ⟨k, rfl⟩ : ∃ k, w = .int k := by cases hw; exact ⟨_, rfl⟩
-        have read : ReadOnly (do readRef (← placeRef prog n env (.var x)) false) m (.int k) :=
+        obtain ⟨k, hk⟩ := hw.int_cases
+        have read : ReadOnly (do readRef (← placeRef prog n env (.var x)) false) m w :=
           (readVariableRef lookup prog n m).bind (f := fun r => readRef r false) (readRoot slot hw false)
         refine read.executes.weaken ?_
         rintro _ _ ⟨rfl, rfl⟩
-        exact ⟨⟨k, rfl⟩, Overwrites.refl _ _⟩
+        exact ⟨⟨k, hk⟩, Overwrites.refl _ _⟩
     all_goals
       simp only [evalListArg]
       apply Executes.nested 1
       apply ((runs n m (calls.mono (Nat.le_succ n)) frame).result).bind
       rintro _ s ⟨⟨v, rfl, hv⟩, grown⟩
       have scalar := hv.scalar (.inl rfl)
-      obtain ⟨k, rfl⟩ : ∃ k, v = .int k := by cases scalar; exact ⟨_, rfl⟩
-      refine ((destroyScalar scalar prog n s).bind (ReadOnly.pure (Value.int k) s)).executes.weaken ?_
+      obtain ⟨k, hk⟩ := scalar.int_cases
+      refine ((destroyScalar scalar prog n s).bind (ReadOnly.pure v s)).executes.weaken ?_
       rintro _ _ ⟨rfl, rfl⟩
-      exact ⟨⟨k, rfl⟩, grown⟩
+      exact ⟨⟨k, hk⟩, grown⟩
 
 /-- The length that the standard library's `len` gives of a value: `1` of
 an `Int`, a SIMD vector of width one, and the number of its elements of a
 list. -/
 def lenOf : Value → Option Nat
-  | .int _ => some 1
+  | .int _ | .intLit _ => some 1
   | .list es => some es.length
   | _ => none
+
+/-- The standard library's `len` of a value that has a length gives that
+length: the evaluation that gives the value, then `lenOf`, as an `Int`. -/
+theorem lenOf_executes {prog : Program} {env : Env} {m : Machine} {fuel : Nat} {a : Expr}
+    {P : Value → Prop}
+    (length : ∀ v, P v → ∃ k, lenOf v = some k)
+    (arg : Executes (evalListArg prog fuel env a (elements := false)) m
+      (fun v store => P v ∧ Overwrites env m.store store)) :
+    Executes (Interp.lenOf (evalListArg prog fuel env a (elements := false))) m
+      (fun v store => (∃ w k, P w ∧ lenOf w = some k ∧ v = .int k) ∧
+        Overwrites env m.store store) := by
+  apply Executes.bind arg
+  rintro w s0 ⟨hw, e0⟩
+  obtain ⟨k, hk⟩ := length w hw
+  cases w <;> cases hk <;> exact Executes.pure ⟨⟨_, _, hw, rfl, rfl⟩, e0⟩
 
 /-- The standard library's `len` of an argument whose evaluation reads a
 value that has a length gives the length, or nothing when the call is a
@@ -88,30 +103,26 @@ theorem evalCall_len {prog : Program} {env : Env} {m : Machine} {a : Expr} {P : 
     rw [evalCall]
     simp only [findStruct_free free, builtin, List.isEmpty_nil, ite_true, List.filter_nil]
     apply Executes.nested 1
-    apply (arg j (Nat.lt_succ_self j)).bind
-    rintro v s0 ⟨hv, e0⟩
-    obtain ⟨k, hk⟩ := length v hv
+    apply (lenOf_executes length (arg j (Nat.lt_succ_self j))).bind
+    rintro v s0 ⟨⟨w, k, hw, hk, rfl⟩, e0⟩
     have made : madeBy 0 [] [] = [] := rfl
     have none : ∀ g : Made → EvalM Unit, ([] : List Made).forM g = pure () := fun _ => rfl
-    cases v <;> cases hk
-    all_goals
-      simp only [pure_bind, bind_assoc, made, dropMade, List.reverse_nil, none, Bool.and_true]
+    simp only [pure_bind, bind_assoc, made, dropMade, List.reverse_nil, none, Bool.and_true]
+    apply (dropEmptyRead prog j env s0).bindExec
+    apply (dropEmptyRead prog j env s0).bindExec
+    cases discard
+    · simp only [Bool.false_eq_true, ite_false, pure_bind]
       apply (dropEmptyRead prog j env s0).bindExec
-      apply (dropEmptyRead prog j env s0).bindExec
-      cases discard
-      · simp only [Bool.false_eq_true, ite_false, pure_bind]
-        apply (dropEmptyRead prog j env s0).bindExec
-        exact Executes.pure ⟨nofun, fun _ => ⟨_, _, hv, rfl, rfl⟩, e0⟩
-      · simp only [ite_true, bind_assoc, pure_bind]
-        apply (destroy_none prog j s0).bind
-        intro _ s1 e1
-        apply (dropEmptyRead prog j env s1).bindExec
-        exact Executes.pure ⟨fun _ => rfl, nofun, e1 ▸ e0⟩
+      exact Executes.pure ⟨nofun, fun _ => ⟨w, k, hw, hk, rfl⟩, e0⟩
+    · simp only [ite_true, bind_assoc, pure_bind]
+      apply (destroy_none prog j s0).bind
+      intro _ s1 e1
+      apply (dropEmptyRead prog j env s1).bindExec
+      exact Executes.pure ⟨fun _ => rfl, nofun, e1 ▸ e0⟩
 
 /-- An `Int` has the length `1`. -/
-theorem lenOf_int : ∀ v : Value, (∃ n, v = .int n) → ∃ k, lenOf v = some k := by
-  rintro _ ⟨n, rfl⟩
-  exact ⟨1, rfl⟩
+theorem lenOf_int : ∀ v : Value, (∃ n, v = .int n ∨ v = .intLit n) → ∃ k, lenOf v = some k := by
+  rintro _ ⟨n, rfl | rfl⟩ <;> exact ⟨1, rfl⟩
 
 /-- The standard library's `len` of an argument whose evaluation, at any
 smaller fuel, reads a value that has a length, as a value, an operand or a

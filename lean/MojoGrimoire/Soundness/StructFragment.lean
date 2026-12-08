@@ -13,7 +13,8 @@ those of the fragment of list locals, with three more forms:
   `Int`, `Bool` or a struct (`constructs`), may be an argument of a call or
   of another construction.
 
-A struct parameter is named only as the variable of a field read: no
+A scalar expression may be evaluated on a line of its own. A struct
+parameter is named only as the variable of a field read: no
 expression uses it as a variable, no call names it, and no statement
 declares or assigns a variable of its name.
 
@@ -103,6 +104,13 @@ def opArgs (prog : Program) (P : List (Name × Ty)) : List Expr → Bool
   | a :: rest => opArg prog P a && opArgs prog P rest
 end
 
+/-- An argument of the fragment is no transfer `q^`. -/
+theorem opArg_not_transfer {prog : Program} {P : List (Name × Ty)} {a : Expr}
+    (h : opArg prog P a = true) : ∀ p, a ≠ .transfer p := by
+  intro p heq
+  subst heq
+  simp [opArg, opExpr] at h
+
 /-- The elements of a list literal that initializes a variable. -/
 def initElems : Option Expr → List Expr
   | some (.list _ es) => es
@@ -116,7 +124,7 @@ of which names a list variable but as the argument of `len`, and no
 declaration or assignment of a variable named like a struct parameter. -/
 def opStmt (prog : Program) (L : List Name) (P : List (Name × Ty)) : Stmt → Bool
   | .pass => true
-  | .expr (.call f args) => opExpr prog P (.call f args) && avoids prog L (.call f args)
+  | .expr e => opExpr prog P e && avoids prog L e
   | .ret none => true
   | .ret (some e) => opExpr prog P e && avoids prog L e
   | .decl x t init =>
@@ -208,16 +216,12 @@ theorem opArgs_of_scalar {prog : Program} : (args : List Expr) → scalarArgs ar
       opArgs_of_scalar rest scalar.2 free.2]
 end
 
-/-- An expression statement of the fragment is a call of a function that
-avoids the list variables. -/
+/-- A statement may evaluate an expression of the fragment that avoids
+its function's list variables. -/
 theorem opStmt_expr {prog : Program} {L : List Name} {P : List (Name × Ty)} {e : Expr}
     (h : opStmt prog L P (.expr e) = true) :
-    ∃ f args, e = .call f args ∧ opExpr prog P (.call f args) = true ∧ avoids prog L (.call f args) = true := by
-  cases e with
-  | call f args =>
-    simp only [opStmt, Bool.and_eq_true] at h
-    exact ⟨f, args, rfl, h.1, h.2⟩
-  | _ => simp [opStmt] at h
+    opExpr prog P e = true ∧ avoids prog L e = true :=
+  Bool.and_eq_true_iff.mp h
 
 /-- A declaration of the fragment declares no struct parameter's name, and
 is a list declaration, of a list variable, or a scalar declaration whose

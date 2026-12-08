@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Field reads and constructions keep their form" =>
 
-:::moduleDocs (fingerprint := "5254181179946032901")
+:::moduleDocs (fingerprint := "12570228906835080676")
 :::
 
 In a function that owns no slot to destroy, the expressions with struct parameters keep their form. A field read is a place of fields, with no index, so it has no temporary to name and nothing to destroy inside it. A construction, like a call of a function, returns a value, never a reference, and no subscript in it is read late.
@@ -32,6 +32,6 @@ When every call returns a value, naming temporaries keeps every argument, and ev
 With no owned slot to destroy, every argument, and every list of arguments, keeps its form.
 :::
 
-:::readable MojoGrimoire.Soundness.throughRef_field MojoGrimoire.Soundness.printOps_field MojoGrimoire.Soundness.assign_field MojoGrimoire.Soundness.elabReturn_field (fingerprint := "5006174984168371881")
+:::readable MojoGrimoire.Soundness.buildPlaces_field MojoGrimoire.Soundness.buildInPlace_field MojoGrimoire.Soundness.printOps_field MojoGrimoire.Soundness.assign_field MojoGrimoire.Soundness.elabReturn_field (fingerprint := "1604253104740119636")
 With no owned slot to destroy, the arguments of a print, an assignment to a variable and the value of a `return` keep their form. The value of a call needs no destruction, so assigning it to a variable destroys nothing more.
 :::

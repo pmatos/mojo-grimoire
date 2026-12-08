@@ -1,13 +1,59 @@
+import MojoGrimoire.Check.Params
 import MojoGrimoire.Check.Stmt
 
 /-!
 The checking of blocks: the statements of a block in order, the conditions
-of `if` and loops, and the joins of their branches and iterations.
+of `if` and loops, and the joins of their branches and iterations. A body
+starts from the states its parameters enter in (`paramState`,
+`bodyStates`), including the `None`-typed receiver that the compiler gives a
+method that declares its `self` `out` outside `__init__`.
 -/
 
 namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
+
+/-- How a method that is not `__init__` and declares its `self` `out` holds
+it: the compiler gives that `self` the type `None`, so it has no field, no
+initializer and is never built, and reading it is a use of an uninitialized
+value. -/
+def outSelfState (prm : Param) : VarState :=
+  ⟨prm.name, .noneType, .constructing, [], [], [], [], [[]]⟩
+
+/-- The states of the parameters of `fd` on entry to its body: as
+`paramState` gives each, but the `self` of a method that is not `__init__`
+and declares `out self`, which is `outSelfState`. Another `out` parameter,
+the result of a function or a method, is `paramState`'s: a free function's
+`out` parameter named `self` is outside the subset. -/
+def bodyStates (fd : FunDecl) : List VarState :=
+  fd.params.reverse.map fun prm =>
+    if prm.conv == .out && prm.name == "self" && fd.name != "__init__" then outSelfState prm
+    else paramState prm
+
+/-- The state of each parameter has the parameter's name. -/
+theorem bodyStates_names (fd : FunDecl) :
+    (bodyStates fd).map VarState.name = (fd.params.map Param.name).reverse := by
+  simp only [bodyStates, List.map_map, List.map_reverse]
+  congr 1
+  apply List.map_congr_left
+  intro prm _
+  cases c : prm.conv <;> simp [c, paramState, outSelfState] <;> split <;> rfl
+
+/-- `bodyStates` depends only on a declaration's parameters and name. -/
+theorem bodyStates_congr {fd fd' : FunDecl} (params : fd'.params = fd.params) (names : fd'.name = fd.name) :
+    bodyStates fd' = bodyStates fd := by
+  simp only [bodyStates, params, names]
+
+/-- A declaration whose parameters are not `out` starts its body from the
+states that `paramState` gives. -/
+theorem bodyStates_of_no_out (fd : FunDecl) (ordinary : ∀ prm ∈ fd.params, prm.conv ≠ .out) :
+    bodyStates fd = fd.params.reverse.map paramState := by
+  simp only [bodyStates]
+  apply List.map_congr_left
+  intro prm mem
+  have hb : (prm.conv == .out) = false :=
+    beq_eq_false_iff_ne.mpr (ordinary prm (List.mem_reverse.mp mem))
+  simp [hb]
 
 /-- Checks the condition `c` of an `if` or a loop: it must be a `Bool`. The
 test of an `Int` or a list is `typeMismatch` in a program where a
@@ -66,5 +112,10 @@ def checkBlock (prog : Program) (sig : FunDecl) : List Stmt → CheckM Unit
     checkStmt prog sig s
     checkBlock prog sig rest
 end
+
+/-- An expression statement is validated as a simple statement. -/
+theorem checkStmt_expr (prog : Program) (sig : FunDecl) (e : Expr) :
+    checkStmt prog sig (.expr e) = checkSimple prog sig (.expr e) := by
+  simp [checkStmt]
 
 end MojoGrimoire.Check

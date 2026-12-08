@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Destroying the fields of a destructor's receiver" =>
 
-:::moduleDocs (fingerprint := "5628026507325831506")
+:::moduleDocs (fingerprint := "5928437792146412040")
 :::
 
 :::readable MojoGrimoire.Check.ReceiverPreservation.Fieldwise MojoGrimoire.Check.ReceiverPreservation.dyingSelf MojoGrimoire.Check.ReceiverPreservation.fieldwise_start (fingerprint := "8732866860995964145")
@@ -26,7 +26,7 @@ A direct field that is not yet destroyed is initialized, and none of its parts i
 Destroying one more direct field keeps the receiver destroyed field by field. When the whole value was held, it is replaced by its other fields; otherwise the parts under the destroyed field are dropped.
 :::
 
-:::readable MojoGrimoire.Check.ReceiverPreservation.selfField MojoGrimoire.Check.ReceiverPreservation.selfField_type MojoGrimoire.Check.ReceiverPreservation.drop_field (fingerprint := "16668871653965577448")
+:::readable MojoGrimoire.Check.ReceiverPreservation.selfField MojoGrimoire.Check.ReceiverPreservation.selfField_type MojoGrimoire.Check.ReceiverPreservation.drop_field (fingerprint := "9839394012592746730")
 The place of a direct field of the receiver has the field's declared type. A strict or conditional destruction of a field that is not yet destroyed succeeds, and its resulting state is exact: only the receiver's record changes.
 :::
 

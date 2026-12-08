@@ -22,12 +22,13 @@ with `scripts/conformance.py record --mojo WRAPPER` from the nightly
   probes of two errors in one call, of implicit copies, of instantiation
   errors, of missing returns and of declarations.
 - `order6/`: Part 6's probes of the type phase's order whose compiler
-  diagnostic has no class yet (#319), or whose unknown type the model
-  classes `invalidType` (#237), so that the suite cannot hold them.
-  `type_review_p10`, two functions of one signature, has had the class
-  `duplicate` since the ruling of 2026-12-02 on #319, as have the 31
-  `pairs/` and `singles/` programs of that message; all still disagree,
-  since the runner cannot read a rejection with no location (#454).
+  diagnostic has no class yet (#319), so that the suite cannot hold them;
+  those whose unknown type the model classes `invalidType` have agreed
+  since #237. `type_review_p10`, two functions of one signature, has had
+  the class `duplicate` since the ruling of 2026-12-02 on #319, as have
+  the 31 `pairs/` and `singles/` programs of that message; all still
+  disagree, since the runner cannot read a rejection with no location
+  (#454).
 - `order7/`: Part 7's and Part 8's probes of the instantiation phase's order whose
   result differs at `-O0`, an order left undefined (#331), and so are
   unrecorded; or that the model rejects for another reason: a struct's
@@ -39,17 +40,17 @@ with `scripts/conformance.py record --mojo WRAPPER` from the nightly
   declaration. `call_c19`, `call_d05` and `call_d15`, a temporary passed
   `mut`, have agreed since the model reported it as `immutablePlace`, as
   the compiler does (#81).
-- `order11/`: Part 11's probes of the order inside declarations that the
-  model rejects for another reason: an unknown type name (#237).
+- `order11/`: Part 11's probes of the order inside declarations.
   `decl_cmp_c1` and `decl_cmp_c3`, comparisons with a literal operand
   that holds a place that cannot be copied implicitly, have agreed since
   the model ordered such a literal by its conversion (#338). `decl_empty_*` are empty literals that the
-  compiler reports with a message that has no class yet (#128), and
-  `decl_i11` agrees only because the model rejects its unknown type name
-  as another error (#237). `decl_review_*` are the review's probes of
-  #340 that the model gets wrong for another reason: a struct's subscript
-  as a `ref` target (#198) and an empty literal (#128). `decl_review_r33`,
-  a literal passed to `len`, has agreed since #341.
+  compiler reports with a message that has no class yet (#128). The
+  unknown type name agrees since #237: `decl_i10`, which the model
+  reported as the duplicated name, and `decl_i11`. `decl_review_*` are
+  the review's probes of #340 that the model gets wrong for another
+  reason: a struct's subscript as a `ref` target (#198) and an empty
+  literal (#128). `decl_review_r33`, a literal passed to `len`, has
+  agreed since #341.
 - `order12/`: the review's probes of #342 (Part 4c of #96) that only the
   removed bridges gave the compiler's class: a comparison whose literal
   operand holds a place that cannot be copied implicitly, after another

@@ -1,4 +1,5 @@
 import MojoGrimoire.Soundness.ListLen
+import MojoGrimoire.Soundness.ScalarPrintValue
 import MojoGrimoire.Soundness.ScalarFrame
 import MojoGrimoire.Soundness.StructEval
 
@@ -118,7 +119,7 @@ theorem evalTyped {prog : Program} {vars env e t} (typed : ScalarTyped prog vars
   induction typed with
   | int n =>
     exact scalarOnly (by simp) <| ofValue (fun _ => ⟨rfl, rfl⟩) fun fuel m _ _ =>
-      Gives.exec ⟨_, (ScalarValue.int n).valueOf, fun _ => readInt ..⟩
+      Gives.exec ⟨_, (ScalarValue.intLit n).valueOf, fun _ => readInt ..⟩
   | bool b =>
     exact scalarOnly (by simp) <| ofValue (fun _ => ⟨rfl, rfl⟩) fun fuel m _ _ =>
       Gives.exec ⟨_, (ScalarValue.bool b).valueOf, fun _ => readBool ..⟩
@@ -208,6 +209,13 @@ theorem evalTyped {prog : Program} {vars env e t} (typed : ScalarTyped prog vars
     exact ⟨fun value => absurd rfl (valueNot value _), fun S eq => by
       cases eq
       exact constructRuns found cons arity ih⟩
+  | print free builtin _ arity typed scalar ih =>
+    refine scalarOnly (by simp) fun fuel m calls frame => ?_
+    exact ScalarEvaluation.print free builtin arity
+      (fun a t hm => (ih a t hm).1 (by
+        rcases scalar t (List.of_mem_zip hm).2 with h | h
+        · exact Or.inl h
+        · exact Or.inr (Or.inl h))) scalar calls frame
 
 /-- A well-typed expression of a value type gives a value of its type. -/
 theorem evalScalarTyped {prog : Program} {vars env e t} (typed : ScalarTyped prog vars e t)

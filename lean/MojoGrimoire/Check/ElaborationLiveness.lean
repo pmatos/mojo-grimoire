@@ -62,7 +62,9 @@ theorem elabExpr_protects (ctx : Ctx) (q : Place) (top : Bool) (e : Expr) (after
   | .call f args =>
     obtain ⟨first, last, keep⟩ := opDrops_protects q ctx.owned (directArgs ctx args (callModes ctx.prog f)) after live
     simp only [elabExpr]
-    exact opAt_keeps _ _ _ _ _ _ _ _ _ _ first last (elabOps_protects ctx q args _ [] keep clear)
+    exact opAt_keeps _ _ _ _ _ _ _ _ _ _ (absent_diff_of_absent _ _ _ first)
+      (absent_diff_of_absent _ _ _ last)
+      (elabOps_protects ctx q args _ [] (protected_union_left _ _ _ keep) clear)
   | .method p m args =>
     simp only [inputExprSlots, List.mem_append, not_or] at clear
     obtain ⟨first, last, keep⟩ := opDrops_protects q ctx.owned
@@ -71,21 +73,24 @@ theorem elabExpr_protects (ctx : Ctx) (q : Place) (top : Bool) (e : Expr) (after
     simp only [elabExpr]
     apply opAt_keeps _ _ _ _ _ _ _ _ _ _ (absent_diff_of_absent _ _ _ first) (absent_diff_of_absent _ _ _ last)
     simp only [exprDrops, List.mem_append, not_or]
-    exact ⟨(elabPlace_protects ctx q p _ false (protected_union_left _ _ _ keep) clear.1).1, elabOps_protects ctx q args _ [] keep clear.2⟩
+    exact ⟨(elabPlace_protects ctx q p _ false (protected_union_left _ _ _ keep) clear.1).1,
+      elabOps_protects ctx q args _ [] (protected_union_left _ _ _ keep) clear.2⟩
   | .binary op a b =>
     simp only [inputExprSlots, List.mem_append, not_or] at clear
     simp only [elabExpr]
     split
     · let d := opDrops ctx.owned [(if isGetter ctx.prog a then locOperand ctx a true else directOf ctx a true),
-          ((elabExpr ctx false b (union after (opKeep ctx b))).uses, false)] after
+          ((elabExpr ctx false b (union (union after (opKeep ctx b)) (literalReads ctx a))).uses, false)] after
       obtain ⟨first, last, keep⟩ : q ∉ d.1 ∧ q ∉ d.2.1 ∧ Protected q ctx.owned d.2.2 := opDrops_protects _ _ _ _ live
       have left := elabExpr_protects ctx q false a d.2.2 keep clear.1
-      have right := elabExpr_protects ctx q false b (union after (opKeep ctx b)) (protected_union_left _ _ _ live) clear.2
+      have prot := protected_union_left q after (opKeep ctx b) live
+      have right := elabExpr_protects ctx q false b (union (union after (opKeep ctx b)) (literalReads ctx a))
+        (protected_union_left q (union after (opKeep ctx b)) (literalReads ctx a) prot) clear.2
       apply withDropsOf_keeps _ _ _ _ _ first (by simp) last
       simp only [exprDrops, List.mem_append, not_or]
       constructor
       · exact left
-      · let rb := elabExpr ctx false b (union after (opKeep ctx b))
+      · let rb := elabExpr ctx false b (union (union after (opKeep ctx b)) (literalReads ctx a))
         let rest := diff (diff d.2.1 rb.dropped) rb.transferred
         change q ∉ exprDrops (if rest.isEmpty then rb.out else .withDrops (.withDrops rb.out [] [] []) [] [] rest)
         by_cases noDrop : rest.isEmpty = true
@@ -139,7 +144,9 @@ theorem elabOps_protects (ctx : Ctx) (q : Place) (es : List Expr) (after held : 
     constructor
     · split
       · exact elabLate_protects ctx q e _ _ (protected_union_left _ _ _ live) clear.1
-      · exact elabExpr_protects ctx q false e _ (protected_union_left _ _ _ (protected_union_left _ _ _ live)) clear.1
+      · split
+        · exact elabExpr_protects ctx q false e _ (protected_union_left _ _ _ live) clear.1
+        · exact elabExpr_protects ctx q false e _ (protected_union_left _ _ _ (protected_union_left _ _ _ live)) clear.1
     · exact elabOps_protects ctx q rest after _ live clear.2
 termination_by structural es
 
@@ -153,6 +160,59 @@ theorem elabLate_protects (ctx : Ctx) (q : Place) (e : Expr) (after held : List 
   | .method .. | .binary .. | .unary .. | .list .. | .listInit .. | .copy _ | .int _ | .bool _
     | .str _ | .place _ | .transfer _ | .withDrops .. | .temp .. => simpa only [elabLate] using (existingExprEffects _ _ clear).1
 termination_by structural e
+
+/-- The drops a place read's single wrapper adds are the slots whose last
+use it is. -/
+theorem exprDrops_withDropsOf (e : Expr) (pre : List Place) :
+    exprDrops (withDropsOf e pre [] []) = exprDrops e ++ pre := by
+  by_cases h : pre.isEmpty = true
+  · rw [withDropsOf_empty (List.isEmpty_iff.mp h), List.isEmpty_iff.mp h]
+    simp
+  · rw [withDropsOf_nonempty (by rw [List.isEmpty_eq_false_iff]; simpa using h)]
+    simp [exprDrops]
+
+/-- A slot in the wrapped index of a place is one whose last use the read
+is, one of the read's own drops, or one released after the index. -/
+theorem mem_exprDrops_indexExpr {q : Place} (ctx : Ctx) (e : Expr) (keep : List Place) (b : Bool)
+    (i : Expr) (due : List Place) (defer : Bool) :
+    q ∈ exprDrops (indexExpr ctx e keep b i due defer) →
+      q ∈ indexEarly ctx e i keep b ∨ q ∈ exprDrops i ∨ q ∈ due := by
+  cases defer with
+  | true =>
+    simp only [indexExpr, ite_true]
+    rw [exprDrops_withDropsOf]
+    intro h
+    rcases List.mem_append.mp h with h | h
+    · exact .inr (.inl h)
+    · exact .inl h
+  | false =>
+    simp only [indexExpr, Bool.false_eq_true, ite_false]
+    by_cases cond : ((indexEarly ctx e i keep b).isEmpty && !due.isEmpty) = true
+    · rw [ite_eq_left cond]
+      simp only [exprDrops, List.append_nil]
+      intro h
+      rcases List.mem_append.mp h with h | h
+      · rw [exprDrops_withDropsOf] at h
+        rcases List.mem_append.mp h with h | h
+        · exact .inr (.inl h)
+        · exact .inl h
+      · exact .inr (.inr h)
+    · rw [ite_eq_right cond, exprDrops_withDropsOf]
+      intro h
+      rcases List.mem_append.mp h with h | h
+      · exact .inr (.inl h)
+      · exact .inl h
+
+/-- The drops inside the wrapped index of a place are the read's own, the
+slots whose last use it is, and those released after it. -/
+theorem exprDrops_indexExpr (q : Place) (ctx : Ctx) (e : Expr) (keep : List Place) (b : Bool)
+    (i : Expr) (due : List Place) (defer : Bool) (hd : q ∉ exprDrops i) (he : q ∉ indexEarly ctx e i keep b)
+    (hdu : q ∉ due) : q ∉ exprDrops (indexExpr ctx e keep b i due defer) := by
+  intro hm
+  rcases mem_exprDrops_indexExpr ctx e keep b i due defer hm with h | h | h
+  · exact he h
+  · exact hd h
+  · exact hdu h
 
 /-- A live input slot is absent both from a lowered subscript and from the
 cleanup retained for the store when the integer index loads late. -/
@@ -169,20 +229,49 @@ theorem elabPlace_protects (ctx : Ctx) (q : Place) (p : Place) (after : List Pla
     have base := (elabPlace_protects ctx q a (union keep (uses ctx.sl e)) false (protected_union_left _ _ _ liveKeep) clear.1).1
     let owned := union (ctx.owned.filter (transferredIn ctx e).contains) (tempsIn e).reverse
     have temps : q ∉ (tempsIn e).reverse := by simpa using (existingExprEffects _ _ clear.2).2
-    have protectedIndex : Protected q owned keep := by
-      rcases liveKeep with absent | later
-      · have clean : q ∉ tempsIn e := (existingExprEffects _ _ clear.2).2
-        exact .inl (by simp [owned, union, absent, clean])
-      · exact .inr later
-    have index := elabExpr_protects {ctx with owned} q true e keep protectedIndex clear.2
-    have due := absent_diff_of_absent q _ (elabExpr {ctx with owned} true e keep).dropped temps
-    simp only [elabPlace]
-    split
-    · exact ⟨by simpa only [placeDrops, List.mem_append, not_or] using And.intro base index, due⟩
-    · split
-      · exact ⟨by simpa only [placeDrops, List.mem_append, not_or] using And.intro base index, by simp⟩
-      · simpa only [placeDrops, exprDrops, List.append_nil, List.mem_append, List.not_mem_nil, not_false_eq_true, and_true, not_or] using
-          And.intro base (And.intro index due)
+    have finish (owned : List Place) (h : Protected q owned keep)
+        (hown : (if ctx.indexOwned then union ctx.owned (tempsIn e).reverse
+          else union (ctx.owned.filter (transferredIn ctx e).contains) (tempsIn e).reverse) = owned) :
+        q ∉ placeDrops (elabPlace ctx (.index a e) after defer).1 ∧ q ∉ (elabPlace ctx (.index a e) after defer).2 := by
+      have index := elabExpr_protects {ctx with owned} q true e keep h clear.2
+      have due := absent_diff_of_absent q _ (elabExpr {ctx with owned} true e keep).dropped temps
+      have early : q ∉ indexEarly ctx e (elabExpr {ctx with owned} true e keep).out keep ctx.indexOwned := by
+        unfold indexEarly
+        split
+        · rename_i hg
+          intro hm
+          obtain ⟨howned, hpred⟩ := List.mem_filter.mp hm
+          rcases h with absent | present
+          · have own' : ctx.indexOwned = true := ((Bool.and_eq_true _ _).mp hg).1
+            have mem : q ∈ owned := by
+              have := hown
+              rw [own'] at this
+              rw [← this]
+              exact List.mem_append_left _ howned
+            exact absent mem
+          · simp [present] at hpred
+        · simp
+      have inside := exprDrops_indexExpr q ctx e keep ctx.indexOwned _ _ defer index early due
+      simp only [elabPlace]
+      rw [hown]
+      split
+      · exact ⟨by simp only [placeDrops, List.mem_append, not_or]; exact ⟨base, inside⟩, due⟩
+      · exact ⟨by simp only [placeDrops, List.mem_append, not_or]; exact ⟨base, inside⟩, by simp⟩
+    by_cases own : ctx.indexOwned
+    · let all := union ctx.owned (tempsIn e).reverse
+      have h : Protected q all keep := by
+        rcases liveKeep with absent | later
+        · haveI : LawfulBEq Place := {eq_of_beq := (Place.beq_iff _ _).mp, rfl := (Place.beq_iff _ _).mpr rfl}
+          have clean : q ∉ tempsIn e := by simpa using temps
+          exact .inl (by simp [all, union, absent, clean])
+        · exact .inr later
+      exact finish all h (by simp [own, all])
+    · have protectedIndex : Protected q owned keep := by
+        rcases liveKeep with absent | later
+        · have clean : q ∉ tempsIn e := (existingExprEffects _ _ clear.2).2
+          exact .inl (by simp [owned, union, absent, clean])
+        · exact .inr later
+      exact finish owned protectedIndex (by simp [own, owned])
 termination_by structural p
 end
 

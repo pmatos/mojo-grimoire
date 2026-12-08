@@ -68,7 +68,8 @@ def inferPrint (prog : Program) (env : TyEnv) (args : List Expr) : Stmt :=
 mutual
 /-- Infers inside the statement `s` of a function whose result type is
 `result`, and gives the types in scope after it. -/
-def inferStmt (prog : Program) (result : Ty) (env : TyEnv) : Stmt → Stmt × TyEnv
+def inferStmt (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) :
+    Stmt → Stmt × TyEnv
   | .decl x t init =>
     let init' := init.map fun e => inferExpr prog env t e
     let t' := if t == .unknown then ((init'.bind (·.2)).getD .unknown) else t
@@ -116,10 +117,10 @@ def inferStmt (prog : Program) (result : Ty) (env : TyEnv) : Stmt → Stmt × Ty
   | .discard e => (.discard (borrowedTransfer (inferExpr prog env .unknown e).1), env)
   | .print args => (inferPrint prog env args, env)
   | .ifElse c a b =>
-    (.ifElse (inferCond prog env c) (inferBlock prog result env a)
-      (inferBlock prog result env b), env)
+    (.ifElse (inferCond prog env c) (inferBlock prog result out env a)
+      (inferBlock prog result out env b), env)
   | .whileLoop c body =>
-    (.whileLoop (inferCond prog env c) (inferBlock prog result env body), env)
+    (.whileLoop (inferCond prog env c) (inferBlock prog result out env body), env)
   | .ret value =>
     (.ret (value.map fun e => (if result == .unknown then inferTarget prog env result e
       else inferExpr prog env result e).1), env)
@@ -127,28 +128,42 @@ def inferStmt (prog : Program) (result : Ty) (env : TyEnv) : Stmt → Stmt × Ty
   | .drop p => (.drop p, env)
   | .dropIfPresent p => (.dropIfPresent p, env)
 
-/-- Infers inside the statements of a block, in order. -/
-def inferBlock (prog : Program) (result : Ty) (env : TyEnv) : List Stmt → List Stmt
+/-- Infers inside the statements of a block, in order. In a function whose
+`out` parameter `out` is the result, `return e` initializes it with `e`,
+which the model reads as the assignment to it and then a bare `return`; a
+`return` of the parameter itself is left for validation to reject. -/
+def inferBlock (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) :
+    List Stmt → List Stmt
   | [] => []
+  | .ret (some e) :: rest =>
+    match out with
+    | some r =>
+      let e' := (inferExpr prog env result e).1
+      if e == .place (.var r) then .ret (some e') :: inferBlock prog result out env rest
+      else .assign (.var r) e' :: .ret none :: inferBlock prog result out env rest
+    | none => .ret (some (inferExpr prog env result e).1) ::
+        inferBlock prog result out env rest
   | s :: rest =>
-    let (s', env') := inferStmt prog result env s
-    s' :: inferBlock prog result env' rest
+    let (s', env') := inferStmt prog result out env s
+    s' :: inferBlock prog result out env' rest
 end
 
 /-- Infers inside a function, from its parameters. A function that returns
 a reference expects no `Int` of the value it returns, which must be a
 place: a literal there is no place, as Mojo reports. -/
 def inferFun (prog : Program) (fd : FunDecl) : FunDecl :=
-  let result := if fd.origin.isSome then Ty.unknown else fd.result
+  let result := if fd.origin.isSome then Ty.unknown
+    else fd.resultOut.map (·.ty) |>.getD fd.result
+  let out := fd.resultOut.map (·.name)
   let fixed := fd.params.filter fun p => p.conv == .read || p.conv == .ref
   let env : TyEnv := ⟨fd.params.map fun p => (p.name, p.ty), fixed.map (·.name)⟩
-  { fd with body := inferBlock prog result env fd.body }
+  { fd with body := inferBlock prog result out env fd.body }
 
 /-- Infers inside a struct's initializer, destructor and methods. -/
 def inferStruct (prog : Program) (sd : StructDecl) : StructDecl :=
   { sd with
     init := sd.init.map (inferFun prog)
-    deinit := sd.deinit.map (inferBlock prog .noneType ⟨[("self", .struct sd.name)], []⟩)
+    deinit := sd.deinit.map (inferBlock prog .noneType none ⟨[("self", .struct sd.name)], []⟩)
     methods := sd.methods.map (inferFun prog) }
 
 /-- Infers inside every declaration of a program. -/

@@ -13,14 +13,14 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Values: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10147281626438305907")
+:::moduleDocs (fingerprint := "4305733252224644555")
 :::
 
 The values of execution, and how a part of a value is read and
 replaced.
 
-A value is an `Int`, a `Bool`, a struct with its fields, or a list with its
-elements. An array is a list value too: its length is fixed by its type,
+A value is an `Int`, an integer literal expression, a `Bool`, a struct
+with its fields, or a list with its elements. An array is a list value too: its length is fixed by its type,
 `Array[T, N]` holding `N` elements, which validation ensures, so execution needs no value of its own for it. A location, or a part of
 one, that holds no value holds `uninit`, or, when it is of a struct type
 with fields, a blank: the struct with each field blank in turn. A blank
@@ -28,12 +28,13 @@ keeps the shape of the struct, so that its fields can be assigned one by
 one. Cleanup of a slot skips its blank. A part of a value is named by a path
 of steps: a field of a struct, or an element of a list or an array.
 
-:::readable MojoGrimoire.Interp.Value (fingerprint := "6154955959241713508")
+:::readable MojoGrimoire.Interp.Value (fingerprint := "12529127514392099857")
 *Definition: values.* A value $`v` is one of:
 
 ```grammar MojoGrimoire.Interp.Value
 v
 int     n
+intLit  n
 bool    b
 struct  S\{f_1 = v_1, \dots, f_k = v_k\}
 list    [v^*]
@@ -41,14 +42,24 @@ none    \mathsf{None}
 uninit  \bot
 ```
 
-$`\mathsf{None}` is what a call that returns nothing gives, and $`\bot`
+$`\mathsf{intLit}\ n` is the exact value of an expression made only of
+integer literals; it becomes an $`\mathsf{Int}` (`narrow`) when it becomes
+one. $`\mathsf{None}` is what a call that returns nothing gives, and $`\bot`
 marks a location, or a field, that holds no value: before its first
 assignment, or after its value was moved out. A location of a struct type
 with fields that holds no value holds its blank instead, as the next
 blocks say.
 :::
 
-:::readable MojoGrimoire.Interp.Step MojoGrimoire.Interp.Value.get MojoGrimoire.Interp.Value.set (fingerprint := "6172132621013131080")
+:::readable MojoGrimoire.Interp.Value.narrow MojoGrimoire.Interp.Value.narrowList MojoGrimoire.Interp.Value.narrowFields MojoGrimoire.Interp.Value.toInt (fingerprint := "3141018232710285793")
+*Definition: an integer literal becomes an integer.* An integer literal
+becomes an $`\mathsf{Int}` by wrapping its exact value to 64 bits; a list
+or a struct becomes itself with the values inside it narrowed. Any other
+value stays as it is. The integer an integer value is is itself for an
+$`\mathsf{Int}`, and the wrapped value for an integer literal.
+:::
+
+:::readable MojoGrimoire.Interp.Step MojoGrimoire.Interp.Value.get MojoGrimoire.Interp.Value.set (fingerprint := "3177190273217093144")
 *Definition: parts of a value.* A path of steps names a part of a value:
 each step is a field of a struct, or the element at a position of a list
 or an array. An array is a list value whose length is the size $`N` of
@@ -59,7 +70,7 @@ Otherwise a lookup fails when the path names no part. Replacing a part
 requires a path that reaches it.
 :::
 
-:::readable MojoGrimoire.Interp.Value.blank MojoGrimoire.Interp.Value.blankFields MojoGrimoire.Interp.Value.empty MojoGrimoire.Interp.Value.emptyFields (fingerprint := "7131533462023666111")
+:::readable MojoGrimoire.Interp.Value.blank MojoGrimoire.Interp.Value.blankFields MojoGrimoire.Interp.Value.empty MojoGrimoire.Interp.Value.emptyFields (fingerprint := "8228570396091449783")
 *Definition: blanks.* What is left of a value taken out of its location
 is its blank: for a struct with fields, the struct with each field
 replaced by its blank, and $`\bot` for any other value. A blank keeps the
@@ -68,14 +79,14 @@ value holds nothing when it is $`\bot`, or a struct with fields that each
 hold nothing; a struct with no fields holds itself.
 :::
 
-:::readable MojoGrimoire.Interp.Value.initialized MojoGrimoire.Interp.Value.initializedFields MojoGrimoire.Interp.Value.initializedElems (fingerprint := "7990914504691204029")
+:::readable MojoGrimoire.Interp.Value.initialized MojoGrimoire.Interp.Value.initializedFields MojoGrimoire.Interp.Value.initializedElems (fingerprint := "6745406104399022209")
 *Definition: initialization.* A struct is initialized when every field is
 initialized, and a list or array when every element is initialized. This
 includes a struct with no fields and an empty collection. The marker
 $`\bot` has no value to read.
 :::
 
-:::readable MojoGrimoire.Interp.Value.show (fingerprint := "16992733688740114149")
+:::readable MojoGrimoire.Interp.Value.show (fingerprint := "1774423499796692930")
 *Definition: printing.* `print` writes an $`\mathsf{Int}` in decimal, a
 $`\mathsf{Bool}` as `True` or `False`, and a list or an array as its
 elements written so, separated by `, ` between brackets: `[1, 2]`,

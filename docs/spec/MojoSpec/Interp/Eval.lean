@@ -13,15 +13,20 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Evaluation: readable blocks" =>
 
-:::moduleDocs (fingerprint := "6000212986299357510")
+:::moduleDocs (fingerprint := "7386376341447315352")
 :::
 
 The big-step evaluation of programs whose destruction is explicit.
 
 Evaluation goes left to right, as in Mojo: operands, arguments, list
-elements and printed values in order; `MojoGrimoire.Interp.Args` says
+elements and printed values in order; `MojoGrimoire.Interp.Operand` says
 when each is read. A literal of type `Int`, `[e]`, is the value of `e`,
-read into a temporary when passed `ref`. A method callee `S.m` runs the
+read into a temporary when passed `ref`. An integer literal expression
+keeps its exact value (`Value.intLit`) and narrows to an `Int`
+(`Value.narrow`) at a declaration, an argument, a result, a printed value,
+a list element, a struct field, an index or a range argument, and beside an
+`Int` operand of an arithmetic or comparison; a comparison of two literal
+expressions is exact. A method callee `S.m` runs the
 method `m` of `S` on its receiver, the first argument; `and` and
 `or` give the operand that decides (`evalLogic`), and `not` and `truth`
 destroy a temporary once they test it (`testedResult`). Every
@@ -29,13 +34,14 @@ function takes fuel, which each step spends: a run that spends it all
 stops with `outOfFuel`, so every run ends, as does one whose calls nest
 too deep (`nested`). The standard library's
 `range`, which only `List[u](…)` takes, gives the list of its
-`Int`s, whose length the fuel left at the call bounds.
+`Int`s, whose length the fuel left at the call bounds. The standard
+library's `print` writes its arguments and gives `None`.
 
 A strict read or destruction requires an initialized value. Conditional
 cleanup of an owned slot, by a guarded drop, at return or on assignment,
 skips a completely empty slot. When values are destroyed is in `MojoGrimoire.Interp.Machine`.
 
-:::readable MojoGrimoire.Interp.destroy MojoGrimoire.Interp.runBody MojoGrimoire.Interp.destroyOwned MojoGrimoire.Interp.placeRef MojoGrimoire.Interp.evalExpr MojoGrimoire.Interp.evalResult MojoGrimoire.Interp.dropAll MojoGrimoire.Interp.evalOperand MojoGrimoire.Interp.loadOperand MojoGrimoire.Interp.loadGetter MojoGrimoire.Interp.loadArgs MojoGrimoire.Interp.loadArg MojoGrimoire.Interp.evalLogic MojoGrimoire.Interp.evalArgs MojoGrimoire.Interp.callFun MojoGrimoire.Interp.evalCall MojoGrimoire.Interp.evalListArg MojoGrimoire.Interp.evalRef MojoGrimoire.Interp.execStmt MojoGrimoire.Interp.evalReturn MojoGrimoire.Interp.execWhile MojoGrimoire.Interp.execBlock (fingerprint := "14447610018831803426")
+:::readable MojoGrimoire.Interp.destroy MojoGrimoire.Interp.runBody MojoGrimoire.Interp.destroyOwned MojoGrimoire.Interp.placeRef MojoGrimoire.Interp.evalExpr MojoGrimoire.Interp.evalResult MojoGrimoire.Interp.dropAll MojoGrimoire.Interp.evalOperand MojoGrimoire.Interp.loadOperand MojoGrimoire.Interp.loadGetter MojoGrimoire.Interp.loadArgs MojoGrimoire.Interp.loadArg MojoGrimoire.Interp.evalLogic MojoGrimoire.Interp.evalArgs MojoGrimoire.Interp.callFun MojoGrimoire.Interp.evalCall MojoGrimoire.Interp.evalListArg MojoGrimoire.Interp.evalRef MojoGrimoire.Interp.execStmt MojoGrimoire.Interp.evalReturn MojoGrimoire.Interp.execWhile MojoGrimoire.Interp.execBlock (fingerprint := "14186924314501593740")
 *Definition: evaluation.* Every function below takes fuel and spends one
 unit at each step; with none left, the run stops with `outOfFuel`.
 
@@ -61,6 +67,10 @@ unit at each step; with none left, the run stops with `outOfFuel`.
   and restores their call order before loading them. The first test of a
   loop uses the fuel remaining on entry to the statement. Each subsequent
   iteration spends one further unit.
+- *Comparison methods called by name.* The operand of a comparison method
+  is read as a `read` parameter reads it: a transfer $`p\hat{}` borrows
+  $`p`, and any other expression is evaluated to a value. The receiver
+  is read once the operand is.
 - *Places.* A place names a reference: a variable's, then a field or an
   element on the way, whose index is evaluated and checked against the
   list's length; an index into an $`\mathsf{Int}`, its own one element,
@@ -68,7 +78,9 @@ unit at each step; with none left, the run stops with `outOfFuel`.
   $`p\,\hat{}` names the reference of $`p`.
 - *Expressions.* Literals are values, and $`[e]_{\mathsf{Int}}` is the value
   of $`e`; a place is read, a transfer takes its value out, leaving its
-  blank behind, and `.copy()` reads it. `and` and `or`
+  blank behind, and a built-in `.copy()` reads its initialized value
+  including every element. Both forms of a built-in copy run the drops due
+  before it, then read the value, then those due after it. `and` and `or`
   evaluate their right operand only when the left does not decide. On
   structs of the same type they give the operand that decides, which its
   `__bool__` tests as a call would pass it, by reference, or a copy to a
@@ -86,15 +98,19 @@ unit at each step; with none left, the run stops with `outOfFuel`.
   The operands of an operator, the elements of a list literal and the
   values printed are evaluated left to right, and those that are places,
   or calls that return a reference, are read after the last one is
-  evaluated; a subscript of a struct that is read late (`lateGetter`)
+  evaluated; so is a literal operand, whose elements are evaluated but
+  which is built then, so its element places are read then, and so is a
+  transfer, whose place moves then, after every other operand is read. A
+  subscript of a struct that is read late (`lateGetter`)
   has its arguments evaluated then, and calls its getter, with its drops,
   when it is read. An operator, a call, a construction and `print` call
   the getters of the subscripts read late among their operands before
   they read the others, but the copies into `var` parameters and into
   struct fields of a `@fieldwise_init` construction, which come first
-  (`loadFirst`); a list literal reads its
-  elements in order. The operand of a unary operator, `and` or `or` is
-  read at once.
+  (`loadFirst`); a `var` argument and a `var self` receiver that are
+  transfers are moved last of all, after the other operands. The operand of
+  a unary operator, `and` or `or` is read at once, and a list literal reads
+  its elements in order when it is built.
   $`\mathsf{drops}(e; p^*; q^*; r^*)` evaluates $`e`, destroying the
   values in $`p^*` once a call's arguments are read, before it is made,
   those in $`q^*` once the callee returns, before the temporaries among
@@ -115,13 +131,19 @@ unit at each step; with none left, the run stops with `outOfFuel`.
   struct with blank fields, passed as `out self`; a `@fieldwise_init` struct from its
   arguments. A function's arguments are evaluated left to right by their
   parameters' conventions, and those passed by value are read when the
-  call is made; the reference that a call returns is passed by reference
+  call is made; a `var` argument $`x\,\hat{}` is moved after that, once
+  the arguments' late getters and the other operands are read, and a
+  `read` or `ref` one borrows its place; the reference that a call returns is passed by reference
   to a `read`, `mut` or `ref` parameter, except a value used by value,
   such as an $`\mathsf{Int}`, passed `read`, which is read when the call is made, as
   it is for a `var` parameter, and a literal $`[e]_{\mathsf{Int}}` passed
   to any other parameter is $`e` passed by value, read when the call is
   made, into a temporary. A literal that supplies a returned reference
-uses the same loading order and fills its hidden slot then. A subscript read late is read when the
+uses the same loading order and fills its hidden slot then. A literal
+  argument is built when the arguments are read, with the copies into
+  `var` parameters when it is passed to one, and a transfer argument
+  moves its place then, after every other argument is read. A subscript
+  read late is read when the
   call is made, by value or into a temporary; temporaries are
   destroyed after the call, once its caller has destroyed the values in
   $`q^*`, the last made first, with the hidden variables made in
@@ -138,8 +160,9 @@ uses the same loading order and fills its hidden slot then. A subscript read lat
   when that is neither a place nor a reference that a call returns. A
   method gets its receiver by reference, or a copy for a `var self` and,
   when it is used by value, for a `read self`; a
-  `var self` on $`q\,\hat{}` takes the value of $`q`, leaving its blank
-  behind once the arguments are read.
+  `var self` on $`q\,\hat{}` moves the value of $`q`, leaving its blank
+  behind once the arguments' late getters and the other operands are
+  read.
 - *References.* A `ref` binding, and the `return` of a function with an
   origin, give a reference: to a place, or the one a call returns. Used as
   a value, such a call's result is read where a place would be. A call gives what it returns, a
@@ -161,7 +184,9 @@ uses the same loading order and fills its hidden slot then. A subscript read lat
   gives, but a reference that a call returns (`discardWith`).
   `print` writes its arguments separated by spaces (`printLine`). `if` and
   `while` run their blocks in scopes of their own. `return x` of an owned
-  variable takes it out. `drop p` takes the value out of $`p` and destroys
+  variable takes it out. In an initializer, `return e` destroys the value
+  in `self` if it holds one, evaluates `e`, and stores it in `self`
+  (`initReturns`). `drop p` takes the value out of $`p` and destroys
   it. A second such destruction of the empty place is stuck.
   `dropIfPresent p` inspects $`p` first and skips an empty place.
 :::

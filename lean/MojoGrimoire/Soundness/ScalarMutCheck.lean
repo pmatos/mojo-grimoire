@@ -182,9 +182,12 @@ theorem scalarLocationArgs {prog : Program} {P : List (Name × Ty)} {s : Check.S
     have notMut (h : prm.conv ≠ .mutable) : mutNames (a :: rest) (prm :: prms) = mutNames rest prms := by
       simp [mutNames, h]
     by_cases byValue : passedByValue prog prm = true
-    · simp only [byValue, ite_true]
-      have conv : prm.conv ≠ .mutable := fun isMut => by simp [Check.passedByValue_mutable prog isMut] at byValue
-      exact CheckReads.pure _ fun h => by rw [hlocs h.tail, notMut conv]
+    · cases a with
+      | transfer p => exact absurd rfl (opArg_not_transfer (fields _ (.head _)) p)
+      | _ =>
+        simp only [byValue, ite_true]
+        have conv : prm.conv ≠ .mutable := fun isMut => by simp [Check.passedByValue_mutable prog isMut] at byValue
+        exact CheckReads.pure _ fun h => by rw [hlocs h.tail, notMut conv]
     · simp only [byValue, Bool.false_eq_true, ite_false]
       cases a with
       | place p =>
@@ -214,6 +217,7 @@ theorem scalarLocationArgs {prog : Program} {P : List (Name × Ty)} {s : Check.S
             rcases (params prm (.head _)).2 (by simpa using byValue) with m | param
             · exact absurd m isMut
             · exact absurd rfl (h.head.2 param p)
+      | transfer p => exact absurd rfl (opArg_not_transfer (fields _ (.head _)) p)
       | _ =>
         refine (nonPlaceLoc fragment (fields _ (.head _)) (by simp) _ _).weaken fun _ eq h => ?_
         rw [eq, hlocs h.tail]
@@ -279,7 +283,7 @@ theorem scalarChangedArgs {prog : Program} {P : List (Name × Ty)} {s : Check.St
           simp [mutNames, h, hps shapes.tail]
       | _ =>
         dsimp only
-        rw [Check.locOf_eq]
+        rw [Check.possibleLocation_eq]
         first
           | exact CheckReads.pure _ fun shapes => absurd ((PassedShapes.head shapes).1 h) (by simp)
           | exact CheckReads.bind (scalarLocOfGet fragment (fields _ (.head _)) (by simp) _)

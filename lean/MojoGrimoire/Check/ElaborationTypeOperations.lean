@@ -10,7 +10,7 @@ open MojoGrimoire.Core MojoGrimoire.Elab SlotPreservation ElaborationFrame RootC
 
 theorem wrapped_operation (p : Program) (s mid : State) (e : Expr) (asRef : Bool) (replacement : Option Place)
     (pre early post : List Place) (t : Ty) (plain : ∀ op a b, e ≠ .binary op a b)
-    (entry : pre = [] ∨ noCall e = true) (value : (checkExprAs p asRef e false replacement).run s = .ok (t,mid))
+    (entry : prePlain pre e = true) (value : (checkExprAs p asRef e false replacement).run s = .ok (t,mid))
     (silent : Silent mid) (phase : mid.phase ≠ .inst) (eligible : ∀ q ∈ pre ++ (early ++ post), Legal p mid q) :
     ∃ out, Extends mid out ∧ Extends out mid ∧ out = {mid with vars := out.vars} ∧
       (checkExprAs p asRef (withDropsOf e pre early post) false replacement).run s = .ok (t,out) := by
@@ -36,13 +36,14 @@ theorem wrapped_operation (p : Program) (s mid : State) (e : Expr) (asRef : Bool
 
 theorem scheduled (ctx : Ctx) (top : Bool) (src e : Expr) (used pre post inner moved : List Place)
     (s mid : State) (asRef : Bool) (replacement : Option Place) (t : Ty) (plain : ∀ op a b, e ≠ .binary op a b)
-    (entry : pre = [] ∨ noCall e = true) (value : (checkExprAs ctx.prog asRef e false replacement).run s = .ok (t,mid))
+    (entry : prePlain pre e = true) (value : (checkExprAs ctx.prog asRef e false replacement).run s = .ok (t,mid))
     (silent : Silent mid) (phase : mid.phase ≠ .inst) (eligible : ∀ q ∈ pre ++ post, Legal ctx.prog mid q) :
     ∃ out, Extends mid out ∧ Extends out mid ∧ out = {mid with vars := out.vars} ∧
       (checkExprAs ctx.prog asRef (Elaborated.opAt ctx top src e used pre post inner moved).out false replacement).run s = .ok (t,out) := by
   let ds := if top then diff post (locSlots ctx.prog ctx.sl ctx.env src) else post
   let early := (splitPost ctx ds).1
-  let later := if top then (splitPost ctx ds).2.filter (tempsIn e).contains else (splitPost ctx ds).2
+  let pred : Place → Bool := fun q => (tempsIn e).contains q || (ctx.indexOwned && ctx.owned.contains q)
+  let later := if top then (splitPost ctx ds).2.filter pred else (splitPost ctx ds).2
   have sub : ∀ q ∈ ds, q ∈ post := by
     intro q h; cases top <;> first | exact h | exact (List.mem_filter.mp h).1
   have selected : ∀ q ∈ early ++ later, q ∈ post := by
@@ -51,11 +52,17 @@ theorem scheduled (ctx : Ctx) (top : Bool) (src e : Expr) (used pre post inner m
     · unfold early splitPost at left
       rw [List.partition_eq_filter_filter] at left
       exact (List.mem_filter.mp left).1
-    · unfold later splitPost at right
-      rw [List.partition_eq_filter_filter] at right
-      cases top with
-      | false => exact (List.mem_filter.mp right).1
-      | true => exact (List.mem_filter.mp (List.mem_filter.mp right).1).1
+    · cases top with
+      | false =>
+        simp only [later, Bool.false_eq_true, ite_false] at right
+        unfold splitPost at right
+        rw [List.partition_eq_filter_filter] at right
+        exact (List.mem_filter.mp right).1
+      | true =>
+        have h1 := (List.mem_filter.mp right).1
+        unfold splitPost at h1
+        rw [List.partition_eq_filter_filter] at h1
+        exact (List.mem_filter.mp h1).1
   apply wrapped_operation ctx.prog s mid e asRef replacement pre early later t plain entry value silent phase
   intro q h
   rcases List.mem_append.mp h with a | b
@@ -77,7 +84,7 @@ theorem copy_fields (ctx : Ctx) (s lowered mid : State) (q : Place) (field : Fie
     ∃ out, Extends lowered out ∧ Extends out lowered ∧ out = {lowered with vars := out.vars} ∧
       (checkExprAs ctx.prog asRef (elabExpr ctx top (.copy q) after).out false replacement).run lowered = .ok (t,out) := by
   rw [elabExpr,field_elab ctx _ _ false field]
-  exact scheduled _ _ _ _ _ _ _ _ _ _ _ _ _ _ (by intro op a b eq; cases eq) (Or.inr rfl)
+  exact scheduled _ _ _ _ _ _ _ _ _ _ _ _ _ _ (by intro op a b eq; cases eq) rfl
     (copy_read ctx.prog s lowered mid q field t asRef replacement scope silent source) silent phase released
 
 end MojoGrimoire.Check.TypeCleanup

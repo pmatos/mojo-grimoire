@@ -30,7 +30,7 @@ theorem ready_run (p : Program) (s : State) (x : Name) (c : Bool) (stage : s.pha
   have exactDrop := drop_whole p s x ty access pre post (by simpa using skip) own stage c
   have same : {s with vars := pre ++ whole x ty access :: post} = s := by rw [← hv]
   rw [same] at exactDrop
-  exact ⟨t, exactDrop, rfl, fun y h => checkDrop_keeps p y (.var x) c h s () t exactDrop⟩
+  exact ⟨t, exactDrop, rfl, fun y h => checkDrop_keeps p y (.var x) c none h s () t exactDrop⟩
 
 /-- The selected, initialized whole slots may be destroyed in any order. -/
 theorem ready_drops (p : Program) (sig : FunDecl) (s : State) (owned ds : List Place) (c : Place → Bool)
@@ -98,7 +98,7 @@ theorem entry_accepts (p : Program) (sig : FunDecl) (s : State) (stage : s.phase
     (body : List Stmt) (distinct : (sig.params.map Param.name).Nodup) :
     let params := (ownedParams sig.params).reverse
     let owned := union params (declaredBlock body).reverse
-    let entry := (elabBlockLive ⟨p, sl, owned, env, params⟩ body sl.kept).1
+    let entry := (elabBlockLive ⟨p, sl, owned, env, params, false⟩ body sl.kept).1
     let start := {s with vars := sig.params.reverse.map paramState}
     ∃ t, (checkBlock p sig (drops owned (diff params entry))).run start = .ok ((),t) ∧ t.phase = s.phase := by
   intro params owned entry start
@@ -125,10 +125,15 @@ theorem signature_distinct (p : Program) (fd : FunDecl) (ok : checkSignature p f
 /-- `checkBlock` accepts the actual elaborated empty body, including every
 inserted strict destruction of an unused owned argument. -/
 theorem elabFun_empty_accepts (p : Program) (fd : FunDecl) (s : State) (stage : s.phase ≠ .inst)
-    (body : fd.body = []) (signature : checkSignature p fd = .ok ()) :
+    (body : fd.body = []) (signature : checkSignature p fd = .ok ())
+    (resNone : fd.resultOut = none) :
     ∃ t, (checkBlock p fd (elabFun p fd).body).run {s with vars := fd.params.reverse.map paramState} = .ok ((),t) ∧
       t.phase = s.phase := by
   have preamble := entry_accepts p fd s stage (slotsOf none fd.params) (paramEnv fd.params) [] (signature_distinct _ _ signature)
-  simpa only [elabFun, body, tempBlock, elabBody, elabBlockLive, List.append_nil] using preamble
+  cases hres : fd.resultOut with
+  | none =>
+    simpa only [elabFun, hres, outResult_nil resNone, body, tempBlock, elabBody, elabBlockLive,
+      List.append_nil] using preamble
+  | some pp => simp [hres] at resNone
 
 end MojoGrimoire.Check.EntryPreservation

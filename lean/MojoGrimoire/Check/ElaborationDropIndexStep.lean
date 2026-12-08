@@ -1,3 +1,5 @@
+import MojoGrimoire.Check.ArgCases
+import MojoGrimoire.Check.ElaborationDropIndexFit
 import MojoGrimoire.Check.ElaborationDropIndexLists
 
 /-!
@@ -124,6 +126,38 @@ theorem tracks_indexValue (p : Program) {i j : Expr} (wi : WrapsInner i j) {s lo
     rename_i e'
     apply tracks_released p false e' due (st.sub fun q m => by simp [releasesIn,m])
     exact h.expr false i e' false none false s lowered lt w (st.sub fun q m => by simp [releasesIn,m])
+  | placeDrops pre w =>
+    rename_i a b
+    by_cases hp : pre.isEmpty = true
+    · have hp' : pre = [] := List.isEmpty_iff.mp hp
+      subst hp'
+      rw [inner_empty]
+      apply tracks_wrapped p false false none false (.place a) (.place b) [] [] []
+        (by intro op x y eq; cases eq) rfl (prePlain_place _ _)
+      · exact st.sub fun q m => by cases m
+      · intro l sa
+        have e1 : checkExprAs p false (.place a) = checkExprAs p false (.place a) l none sa := by
+          rw [checkExprAs.eq_4, checkExprAs.eq_4]
+        rw [e1]
+        exact h.expr false (.place a) (.place b) l none sa s lowered (by simpa using lt) (.place w)
+          (st.sub fun q m => by simpa [releasesIn] using m)
+    · have hne : pre.isEmpty = false := by rw [List.isEmpty_eq_false_iff]; simpa using hp
+      rw [← withDropsOf_nonempty (e := .place b) hne]
+      apply tracks_wrapped p false false none false (.place a) (.place b) pre [] []
+        (by intro op x y eq; cases eq) rfl (prePlain_place _ _)
+      · exact st.sub fun q m => by
+          have m' : q ∈ pre := by simpa using m
+          simp only [releasesIn, List.append_nil, List.mem_append]
+          exact Or.inl m'
+      · intro l sa
+        have e1 : checkExprAs p false (.place a) = checkExprAs p false (.place a) l none sa := by
+          rw [checkExprAs.eq_4, checkExprAs.eq_4]
+        rw [e1]
+        exact h.expr false (.place a) (.place b) l none sa s lowered (by simpa using lt) (.place w)
+          (st.sub fun q m => by
+            have m' : q ∈ releasesIn (Expr.place b) := by simpa [releasesIn] using m
+            simp only [releasesIn, List.append_nil, List.mem_append]
+            exact Or.inr m')
 
 /-- A list literal whose type is not `Int`, wrapped, fails as the index of
 a list or an array: its check gives no `Int`. -/
@@ -172,6 +206,89 @@ theorem listWraps_notInt (p : Program) {t : Ty} {es : List Expr} {j : Expr} (ht 
     rw [endDrops_ok p _ _ _ ends]
     exact inner w T0 _ s ran
 
+/-- A place read as the index of a list or an array, released with its last
+uses: the argument check tracks the value check and the `Int` fit, since a
+place of `Int` copies implicitly and another type fails both. -/
+theorem tracks_placeArg (p : Program) (n : Nat) (h : DropBelow p n) (a b : Place) (w : WrapsPlace a b)
+    (pre : List Place) {s lowered : State} (st : Start p s lowered (pre ++ releasesPlace b))
+    (lt : 5 * sizeOf a + 8 < n) :
+    Tracks Eq
+      (checkArg p (.overload "__getitem__") "__getitem__" ⟨.read, "idx", .int⟩ .value (.place a) >>=
+        fun _ => Pure.pure ())
+      (resultCopyLast (.withDrops (.place b) pre [] []) (.overload "__getitem__") .int
+        (fun x => checkExprAs p x (.withDrops (.place b) pre [] []))
+        (returnsRef p (.withDrops (.place b) pre [] []))) s lowered := by
+  have sz : sizeOf (Expr.place a) = 1 + sizeOf a := by simp
+  have stq : Start p s lowered (releasesPlace b) := st.sub fun r m => by
+    simp only [List.mem_append] at m ⊢
+    exact .inr m
+  have value : Tracks Eq (checkExprAs p false (.place a))
+      (checkExprAs p false (.withDrops (.place b) pre [] [])) s lowered := by
+    by_cases hp : pre.isEmpty = true
+    · have hp' : pre = [] := List.isEmpty_iff.mp hp
+      subst hp'
+      rw [inner_empty]
+      apply tracks_wrapped p false false none false (.place a) (.place b) [] [] []
+        (by intro op x y eq; cases eq) rfl (prePlain_place _ _)
+      · exact st.sub fun q m => by cases m
+      · intro l sa
+        have e1 : checkExprAs p false (.place a) = checkExprAs p false (.place a) l none sa := by
+          rw [checkExprAs.eq_4, checkExprAs.eq_4]
+        rw [e1]
+        exact h.expr false (.place a) (.place b) l none sa s lowered (by omega) (.place w)
+          (st.sub fun q m => by simpa [releasesIn] using m)
+    · have hne : pre.isEmpty = false := by rw [List.isEmpty_eq_false_iff]; simpa using hp
+      rw [← withDropsOf_nonempty (e := .place b) hne]
+      apply tracks_wrapped p false false none false (.place a) (.place b) pre [] []
+        (by intro op x y eq; cases eq) rfl (prePlain_place _ _)
+      · exact st.sub fun q m => by
+          have m' : q ∈ pre := by simpa using m
+          simp only [List.mem_append]
+          exact Or.inl m'
+      · intro l sa
+        have e1 : checkExprAs p false (.place a) = checkExprAs p false (.place a) l none sa := by
+          rw [checkExprAs.eq_4, checkExprAs.eq_4]
+        rw [e1]
+        exact h.expr false (.place a) (.place b) l none sa s lowered (by omega) (.place w)
+          (st.sub fun q m => by
+            have m' : q ∈ releasesIn (Expr.place b) := by simpa [releasesIn] using m
+            simp only [List.mem_append]
+            exact Or.inr m')
+  have src : (checkArg p (.overload "__getitem__") "__getitem__" ⟨.read, "idx", .int⟩ .value (.place a) >>=
+        fun _ => Pure.pure ()) =
+      (checkIndices p a >>= fun _ => readPlace p a >>= fun t =>
+        expectArg (.overload "__getitem__") .int t) := by
+    rw [MojoGrimoire.Check.checkArg_place]
+    have hc : (Conv.read == Conv.mutable || Conv.read == Conv.ref) = false := by decide
+    rw [MojoGrimoire.Check.rejectIntElemArg_eq, hc]
+    simp only [Bool.false_eq_true, ite_false, pure_bind, MojoGrimoire.Check.passPlace_read, bind_assoc]
+    have hm : (mark >>= fun _ => (Pure.pure () : CheckM Unit)) = pure () := by
+      funext st; rfl
+    rw [hm]
+    simp only [bind_unit_pure]
+  have hsame : SameSuccess
+      (checkIndices p a >>= fun _ => readPlace p a >>= fun t =>
+        expectArg (.overload "__getitem__") .int t)
+      (checkExprAs p false (.place a) >>= fun u => expectArg (.overload "__getitem__") .int u) := by
+    have exp : checkExprAs p false (.place a) = (checkIndices p a >>= fun _ => copyPlace p a) := by
+      rw [checkExprAs.eq_4]; rfl
+    rw [exp]
+    simp only [bind_assoc]
+    refine SameSuccess.bind (SameSuccess.refl _) fun _ => ?_
+    have cp : copyPlace p a = (readPlace p a >>= fun t => requireImplicitCopy p t >>= fun _ => pure t) := rfl
+    rw [cp]
+    simp only [bind_assoc]
+    refine SameSuccess.bind (SameSuccess.refl _) fun t => ?_
+    simp only [pure_bind]
+    exact sameSuccess_copyFit p _ t
+  rw [src]
+  refine Tracks.ofSame hsame ?_
+  refine tracks_toCopyLast (e := .withDrops (.place b) pre [] []) (fit := .overload "__getitem__")
+    (t := .int) (check := fun x => checkExprAs p x (.withDrops (.place b) pre [] []))
+    (retry := returnsRef p (.withDrops (.place b) pre [] [])) ?_
+  exact tracks_indexValue p (.placeDrops pre w)
+    (st.sub fun r m => by simpa [releasesIn] using m) h (by omega)
+
 theorem checkIndex_step (p : Program) (base : Option Ty) (i j : Expr) (wi : WrapsInner i j) (held : IndexHeld i j)
     {s lowered : State} (st : Start p s lowered (releasesIn j)) (h : DropBelow p (5 * sizeOf i + 4)) :
     Tracks Eq (checkIndex p base i) (checkIndex p base j) s lowered := by
@@ -187,27 +304,31 @@ theorem checkIndex_step (p : Program) (base : Option Ty) (i j : Expr) (wi : Wrap
     cases wi with
     | plain w => exact (h.checkArg _ _ _ _ i j _ _ (by omega) w st').discard
     | after due w => rcases aj with ⟨_,eq⟩ | ⟨_,_,eq⟩ | ⟨_,eq⟩ <;> cases eq
+    | placeDrops pre w => rcases aj with ⟨_,eq⟩ | ⟨_,_,eq⟩ | ⟨_,eq⟩ <;> cases eq
   · rw [checkIndex_arg p base i ai,checkIndex_val p base j aj]
     apply tracks_inIndex st.same
     refine Tracks.ite _ (fun _ => ?_) (fun _ => plainValue)
-    have list : ∃ t es, i = .list t es := by
-      rcases ai with ⟨q,rfl⟩ | ⟨t,es,rfl⟩ | ⟨v,rfl⟩
-      · cases wi with
-        | plain w => cases w; exact absurd (.inl ⟨_,rfl⟩) aj
-        | after due w => exact absurd (held _ due rfl) (by simp [tempsIn])
-      · exact ⟨t,es,rfl⟩
-      · cases wi with
-        | plain w => cases w; exact absurd (.inr (.inr ⟨_,rfl⟩)) aj
-        | after due w => exact absurd (held _ due rfl) (by simp [tempsIn])
-    obtain ⟨t,es,rfl⟩ := list
-    by_cases ht : t = .int
-    · subst ht
-      exact Tracks.ofSame (intArg_same p es) (tracks_toCopyLast j _ _ _ value)
-    · exact tracks_listMisfit p es ht (listWraps_notInt p ht wi) _ _
+    rcases ai with ⟨q,hq⟩ | ⟨t,es,rfl⟩ | ⟨v,rfl⟩
+    · subst hq
+      cases wi with
+      | plain w => cases w; exact absurd (.inl ⟨_,rfl⟩) aj
+      | after due w => exact absurd (held _ due rfl) (by simp [tempsIn])
+      | placeDrops pre w =>
+        exact tracks_placeArg p _ h q _ w pre
+          (st'.sub fun r m => by simpa only [releasesIn, List.append_nil] using m)
+          (by rw [Expr.place.sizeOf_spec]; omega)
+    · by_cases ht : t = .int
+      · subst ht
+        exact Tracks.ofSame (intArg_same p es) (tracks_toCopyLast j _ _ _ value)
+      · exact tracks_listMisfit p es ht (listWraps_notInt p ht wi) _ _
+    · cases wi with
+      | plain w => cases w; exact absurd (.inr (.inr ⟨v,rfl⟩)) aj
+      | after due w => exact absurd (held _ due rfl) (by simp [tempsIn])
   · rw [checkIndex_val p base i ai,checkIndex_arg p base j aj]
     cases wi with
     | plain w => exact absurd (argForm_wraps w aj) ai
     | after due w => rcases aj with ⟨_,eq⟩ | ⟨_,_,eq⟩ | ⟨_,eq⟩ <;> cases eq
+    | placeDrops pre w => exact absurd (.inl ⟨_,rfl⟩) ai
   · rw [checkIndex_val p base i ai,checkIndex_val p base j aj]
     apply tracks_inIndex st.same
     exact Tracks.ite _ (fun _ => tracks_resultCopyLast _ _ _ _ value) (fun _ => plainValue)

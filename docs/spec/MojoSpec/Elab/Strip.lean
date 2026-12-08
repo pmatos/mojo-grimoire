@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Elaboration only inserts drops: readable blocks" =>
 
-:::moduleDocs (fingerprint := "18361828034513378298")
+:::moduleDocs (fingerprint := "2875144067616592913")
 :::
 
 The destruction of values only inserts drops and the hidden variables of temporaries.
@@ -45,6 +45,10 @@ its expressions.
 with its drops erased. The initializers a struct declares before its last (`replacedInits`) are left as written: nothing runs them.
 :::
 
+:::readable MojoGrimoire.Elab.stripBlock_skipEntry (fingerprint := "15517074564439788736")
+Skipping the entry drop of an `out` result erases no statement.
+:::
+
 :::readable MojoGrimoire.Elab.stripBlock_append MojoGrimoire.Elab.stripBlock_drops (fingerprint := "18319415859729765720")
 *Lemma.* Erasing drops distributes over concatenation, and erases the drops
 that the destruction of values adds to nothing.
@@ -63,10 +67,11 @@ operands of `print` gives the operands, with their drops erased, by
 induction on the list of operands.
 :::
 
-:::readable MojoGrimoire.Elab.stripExpr_throughRef (fingerprint := "3007530083037032864")
-*Lemma: values built in place.* Destroying the old value of a reference
-in place only adds a drop to the operation that builds the new value, so
-erasing the drops gives the explicit value with its drops erased.
+:::readable MojoGrimoire.Elab.stripExpr_buildInPlace (fingerprint := "16763854816945643075")
+*Lemma: values built in place.* Destroying the old value that an assignment
+replaces in place only adds a drop to the operation that builds the new
+value, so erasing the drops gives the explicit value with its drops
+erased.
 :::
 
 :::readable MojoGrimoire.Elab.stripExpr_beforeStore MojoGrimoire.Elab.stripBlock_elabAssign (fingerprint := "17696069346434783585")
@@ -98,4 +103,8 @@ are the same once their drops, `withDrops`, temporaries and declarations
 of `%`-named variables are erased. That is all it says. A program as written
 holds none of these, since no Mojo name starts with `%`, so for such a
 program making destruction explicit changes only when values are destroyed.
+:::
+
+:::readable MojoGrimoire.Elab.stripExpr_indexExpr (fingerprint := "16754816912487468604")
+*Lemma.* Erasing the drops of an index's early releases, and of the wrapper after it, leaves the erasure of the index itself.
 :::

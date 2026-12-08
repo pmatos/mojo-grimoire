@@ -157,7 +157,7 @@ def tempBlock (prog : Program) (env : TyEnv) (k : Nat) : List Stmt → List Stmt
   | [] => ([], k)
   | s :: rest =>
     let r := tempStmt prog env k s
-    let q := tempBlock prog (scopeAfter prog ⟨none, [], []⟩ env s).2 r.2 rest
+    let q := tempBlock prog (scopeAfter prog ⟨none, [], [], []⟩ env s).2 r.2 rest
     (r.1 ++ q.1, q.2)
 end
 

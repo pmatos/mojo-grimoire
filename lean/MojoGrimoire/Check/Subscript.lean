@@ -8,10 +8,10 @@ first (`checkSetter`). A subscript of a struct that declares
 `__getitem__` but not `__setitem__` is what the getter gives, and is
 assigned only through a reference that may be changed through
 (`valueSubscript`, `assignGetter`). A subscript of a struct that declares
-`__setitem__` but not `__getitem__`, in a place assigned to, is
+`__setitem__` but not `__getitem__`, read or in a place assigned to, is
 `missingMethod` of its getter, which the compiler reports once it has
 typed the subscript's receiver, before its index and the value
-(`rejectSetterOnly`, #296).
+(`rejectSetterOnly`, #296, #298).
 -/
 
 namespace MojoGrimoire.Check
@@ -45,9 +45,8 @@ def rejectSetterOnly (prog : Program) : Place → CheckM Unit
   | .index q _ => do
     rejectSetterOnly prog q
     let t ← tryCatch (placeTy prog q) fun _ => pure .unknown
-    if hasMethod prog t "__setitem__" then
-      rejectMisfit (lacks prog "__getitem__" (some t)) do
-        typePlace prog q
+    rejectMisfit (missingGetter prog (some t)) do
+      typePlace prog q
 
 /-- Checks `q[i] = e`, an assignment of the subscript `p` of a struct that
 declares `__getitem__` but not `__setitem__`, given `g`, the call of its

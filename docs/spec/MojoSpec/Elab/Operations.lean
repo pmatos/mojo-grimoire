@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Elaborating operations: readable blocks" =>
 
-:::moduleDocs (fingerprint := "2710839151543503885")
+:::moduleDocs (fingerprint := "14116399116074172801")
 :::
 
 Making destruction explicit in the operations of an expression: the drops that each
@@ -35,7 +35,7 @@ drops of an explicit expression, or list of operands, name, at every
 depth, also inside the argument of $`\mathsf{List}[u](e)`.
 :::
 
-:::readable MojoGrimoire.Elab.Elaborated MojoGrimoire.Elab.Elaborated.op MojoGrimoire.Elab.Elaborated.opAt (fingerprint := "11583110849403189341")
+:::readable MojoGrimoire.Elab.Elaborated MojoGrimoire.Elab.Elaborated.op MojoGrimoire.Elab.Elaborated.opAt (fingerprint := "7878600699450094740")
 *Definition: the explicit form.* An explicit expression, or list of
 operands, with the slots the input uses, the owners it transfers in whole or
 in part, and the slots the explicit form destroys. An explicit operation is wrapped with what it
@@ -48,12 +48,16 @@ hidden variables of the temporaries made in its operands, which die with
 the temporaries that a call borrows, the last made first.
 :::
 
-:::readable MojoGrimoire.Elab.elabExpr MojoGrimoire.Elab.elabOps MojoGrimoire.Elab.elabLate MojoGrimoire.Elab.elabPlace (fingerprint := "3500787914133319489")
+:::readable MojoGrimoire.Elab.elabExpr MojoGrimoire.Elab.elabOps MojoGrimoire.Elab.elabLate MojoGrimoire.Elab.elabPlace (fingerprint := "4278078085118057160")
 *Definition: elaborating expressions.* Each call, method call, operator,
 list literal, $`\mathsf{List}[u](e)` and `.copy()` is wrapped with what it
 destroys, and its operands are made explicit in turn, each with the slots that the later
 operands use, and the places of the subscripts read late before it, live
-after it. A subscript read late whose getter returns a value is read only
+after it, and a literal operand keeps the places that the later operands
+read at the operation's load live until then (`argLoads`). A `var` argument
+that is a transfer is not destroyed with the operands: the call moves it
+once they are read (`transferredArgs`), and it stays live until then. A
+subscript read late whose getter returns a value is read only
 once every operand is evaluated: it is made explicit with the slots live
 then and those of the subscripts read late after it, so its getter
 destroys what it last uses right after it is called, while the places of
@@ -64,7 +68,10 @@ call of its getter made as it is evaluated, as a subscript of a struct
 with no setter is, so it destroys what its index last uses before its
 getter is called; Mojo reads it again there, which Appendix A lists as a divergence. As the right operand, such a subscript keeps only what its
 reference points into. Each subscript keeps its own temporary origins live until execution
-loads the index. The final index of an assignment to an integer element
+loads the index. In the indices of an assigned place, a slot whose last
+use is an index dies there, once the index is evaluated and before the
+value; an index that is a bare place read releases such a slot once the
+place is read, in a single wrapper around it. The final index of an assignment to an integer element
 is loaded after the right-hand side. On that path the assignment releases
 the remaining origins after the store. When an index short-circuits
 past a transfer, it destroys the surviving value at its last use.
@@ -118,4 +125,8 @@ operands again, and a right-nested chain of operators, such as
 $`a\ \mathsf{and}\ (b\ \mathsf{or}\ \ldots)` or $`k + (k + \ldots)`, is made explicit
 in time linear in its depth. The proofs are by mutual induction on
 expressions and lists of them.
+:::
+
+:::readable MojoGrimoire.Elab.isPlace MojoGrimoire.Elab.isPlace_iff MojoGrimoire.Elab.indexEarly MojoGrimoire.Elab.indexExpr (fingerprint := "16564859356432760903")
+*Definition: the assigned index's own releases.* A place read is the only index that destroys nothing itself, so the slots whose last use it is are released once it is read (`indexEarly`), in a single wrapper before the subscript. When the integer setter loads its index after the value the wrapper carries only the read's own releases, and the outstanding ones travel separately (`indexExpr`).
 :::

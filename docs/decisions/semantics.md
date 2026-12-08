@@ -7,7 +7,9 @@ arrays](semantics-lists.md), [indexing an `Int`](semantics-int-index.md),
 [comparisons](semantics-comparisons.md), [transfers that do not
 move](semantics-transfers.md), [the parser and
 driver](semantics-parser.md), [error order](semantics-error-order.md),
-[the order of type errors](semantics-error-order-types.md) and
+[the order inside a place](semantics-error-order-place.md),
+[the order of type errors](semantics-error-order-types.md),
+[the depth of calls](semantics-call-depth.md) and
 [soundness](semantics-soundness.md).
 
 ## The reference
@@ -203,7 +205,11 @@ two disagree, the model follows the compiler.
   compiler reads it then: `f(a.id, g(a^))` uses `a.id` after its move.
   So must the origins of an operand that is a call returning a reference,
   which the compiler also reads then (#76; see
-  [semantics-references.md](semantics-references.md)).
+  [semantics-references.md](semantics-references.md)). A `ref` binding to
+  a place, and a return of a reference, are no such read: a bare or field
+  place may be moved away or never initialized, and only a later use of
+  the reference is `uninitializedUse`, as the compiler does (#523). The
+  container of a subscript is read while locating its element.
 - `print` takes string literals and values it can write: `Int`, `Bool`,
   and lists and arrays of them, nested ones included (#41); other
   strings are outside the subset (#180). It reads a place by reference,
@@ -212,13 +218,14 @@ two disagree, the model follows the compiler.
   structs, is rejected as `notPrintable`, as the compiler rejects a value
   that does not conform to `Writable`. A function or a struct of the
   program named `print` hides it, as a variable of that name does, and
-  `print(…)` is then a call of it (#244).
-- `return x` moves a variable the function owns. Any other returned place
-  is copied implicitly, so it must be implicitly copyable.
-- At every return, explicit or implicit, a `mut` parameter and the `self`
-  of `__init__` must be wholly initialized. Otherwise the program is
-  rejected as `uninitializedAtExit`, the class of the compiler's "is
-  uninitialized at (the implicit) return from this function" (#52).
+  `print(…)` is then a call of it (#244). A call of `print` used where a
+  value is expected has the type `None`, as the compiler types it: it may
+  initialize a variable, be assigned, be returned from a `None`-returning
+  function, and in a literal; `None` itself is still no value
+  (#442, #183).
+- Returns, the state at a return, and the receiver of a method that
+  declares its `self` `out` are on
+  [semantics-returns.md](semantics-returns.md).
 - Argument exclusivity rejects a location passed `mut` or mutably to
   `ref` that overlaps another argument passed as a location (#381). The
   manual exempts `Int` and `Bool`, but the compiler rejects two aliasing
@@ -234,11 +241,16 @@ two disagree, the model follows the compiler.
   the loop may be assigned and moved out in each iteration. What the body
   moves out still counts in the next iteration, which the checker checks
   again from that state, and after the loop (#51).
-- Only a struct has fields, and only a struct or a list has methods, but
-  `copy`, which a list and an array have whatever their elements, as do an
-  `Int`, a `Bool` and a struct that can be copied; a struct that cannot be
-  copied lacks it as `notCopyable`, and `None` as `unknownAttribute`
-  (#410). Another
+- Only a struct has fields; a struct, a list and an array have methods,
+  but `copy`, which a list and an array have whatever their elements, as
+  do an `Int`, a `Bool` and a struct that can be copied; a struct that
+  cannot be copied lacks it as `notCopyable`, and `None` as
+  `unknownAttribute` (#410). An array and a list also have the comparison
+  methods of their operators, which they may call by name with the same
+  meaning: an array the six `__lt__`, `__le__`, `__gt__`, `__ge__`,
+  `__eq__` and `__ne__`, and a list `__eq__` and `__ne__` (#236,
+  [semantics-comparisons.md](semantics-comparisons.md#the-comparison-methods-by-name)).
+  An `Int`'s and a `Bool`'s methods by name are not modelled yet. Another
   field or method that the type of its receiver lacks, whatever that
   type, is one class, `unknownAttribute`, named with the type's name: the
   compiler reports both as "has no attribute" (#42,
@@ -278,18 +290,6 @@ two disagree, the model follows the compiler.
   operands' types before it reads them, as the compiler does
   ([conformance-classes.md](conformance-classes.md#calls-that-fit-no-overload-and-methods-a-type-lacks),
   [semantics-error-order.md](semantics-error-order.md#calls-and-initializers)).
-- A struct may not lie on a cycle of fields with no field that holds the
-  next struct through a list, such as a struct that holds itself directly
-  or through arrays: the compiler rejects it, and so does the model
-  (`recursiveStruct`). A cycle with a field through a list is accepted,
-  through any number of structs and arrays, whatever its other fields,
-  whether or not its structs have a `__deinit__`, and whether or not
-  `@fieldwise_init` builds the initializers. The compiler rejects some
-  of these cycles, depending on which of their structs have a `__deinit__`
-  (D-0006, #136), and some `@fieldwise_init` forms (D-0004, #47), both
-  compiler bugs ([conformance-classes.md](conformance-classes.md#cycles-of-structs)). The
-  ruling on #136 is provisional until the human has discussed it with
-  Modular.
 - A struct that declares `Copyable`, or `ImplicitlyCopyable`, is
   rejected when a field cannot be copied so, `uncopyableField`. Where it
   comes among the compiler's errors is in

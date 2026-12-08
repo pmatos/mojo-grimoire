@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "A wrapped explicit copy" =>
 
-:::moduleDocs (fingerprint := "8486957608646872434")
+:::moduleDocs (fingerprint := "2811941016804604407")
 :::
 
 Before it reads a place, an explicit copy types the place in the type phase and rejects a copy of `None`, but a failure of that typing is taken for a type that is not `None`. The typing of a wrapping fails where the source typing fails, so the probe finds the same type in both, a failure included.
@@ -24,6 +24,6 @@ Before it reads a place, an explicit copy types the place in the type phase and 
 The check that a copy is not of `None` rejects exactly when the probe gives `None`, and otherwise leaves the state as it was. So it tracks at a wrapping of the place.
 :::
 
-:::readable MojoGrimoire.Check.TypeCleanup.readPlace_tracks MojoGrimoire.Check.TypeCleanup.copy_step (fingerprint := "10463509827814388430")
-Reading a place by reference tracks itself at a wrapping of it. An explicit copy, wrapped or not, tracks its source when the induction holds below its measure and the releases of the wrapping are destructible.
+:::readable MojoGrimoire.Check.TypeCleanup.readPlace_tracks MojoGrimoire.Check.TypeCleanup.copy_step (fingerprint := "49710773714873243")
+Reading a place by reference tracks itself at a wrapping of it. An explicit copy, wrapped or not, tracks its source when the induction holds below its measure, the wrapping's pre group is empty, and the releases are destructible.
 :::

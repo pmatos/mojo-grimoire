@@ -157,26 +157,6 @@ theorem noOwnOrigin_keeps (x : Name) (q : Place) : Keeps x (noOwnOrigin q) := by
   unfold noOwnOrigin
   exact Keeps.bind _ (lookup_keeps _ _) (fun _ => Keeps.pure _ _)
 
-/-- A successful strict or conditional destruction leaves every other root
-unchanged, in every checker phase. -/
-theorem checkDrop_keeps (p : Program) (x : Name) (q : Place) (conditional : Bool) (other : (splitPlace q).1 ≠ x) :
-    Keeps x (checkDrop p q conditional) := by
-  unfold checkDrop
-  apply Keeps.bind _ (dropCall_keeps _ _ _); intro
-  apply Keeps.bind _ (lookup_keeps _ _); intro v
-  apply Keeps.bind _ (Keeps.get _); intro st
-  apply Keeps.ite _ _ _ _ (Keeps.pure _ _)
-  apply Keeps.bind _ (placeTy_keeps _ _ _); intro ty
-  apply Keeps.bind _ (noOwnOrigin_keeps _ _); intro bad
-  apply Keeps.ite _ _ _ _ (Keeps.throwBind _ _ _)
-  have tail : Keeps x (do checkPartEnd p v (splitPlace q).2; markMoved p q) :=
-    Keeps.bind _ (checkPartEnd_keeps _ _ _ _) fun _ => markMoved_keeps _ _ _ other
-  have mutable : Keeps x (if v.access.canChange then (do checkPartEnd p v (splitPlace q).2; markMoved p q)
-      else (do throw (CheckError.transferFromBorrowed q); checkPartEnd p v (splitPlace q).2; markMoved p q)) :=
-    Keeps.ite _ _ _ _ tail (Keeps.throwBind _ _ _)
-  apply Keeps.ite _ _ _ _ mutable
-  exact Keeps.bind _ (flowThrow_keeps _ _ _) fun _ => mutable
-
 theorem keeps_forIn (x : Name) {α β : Type} (ls : List α) (init : β) (f : α → β → CheckM (ForInStep β))
     (step : ∀ a ∈ ls, ∀ b, Keeps x (f a b)) : Keeps x (forIn ls init f) := by
   induction ls generalizing init with
@@ -208,6 +188,44 @@ theorem readPlace_keeps (prog : Program) (x : Name) (p : Place) : Keeps x (readP
       exact Keeps.bind _ (requireInit_keeps _ _ _) fun _ => Keeps.pure _ _
   | _ => exact Keeps.bind _ (requireInit_keeps _ _ _) fun _ => Keeps.pure _ _
 
+theorem checkReplaced_keeps (p : Program) (x : Name) (q : Place) (v : VarState) (path : Path) :
+    Keeps x (checkReplaced p q v path) := by
+  rw [checkReplaced_steps]
+  split
+  · apply Keeps.bind _ (Keeps.bind _ (readPlace_keeps _ _ _) (fun _ => Keeps.pure _ _)); intro
+    exact checkPartEnd_keeps _ _ _ _
+  · exact Keeps.throw x (CheckError.immutablePlace q)
+
+/-- A successful strict or conditional destruction leaves every other root
+unchanged, in every checker phase. -/
+theorem checkDrop_keeps (p : Program) (x : Name) (q : Place) (conditional : Bool) (target : Option Place)
+    (other : (splitPlace q).1 ≠ x) :
+    Keeps x (checkDrop p q conditional target) := by
+  rw [checkDrop_steps]
+  apply Keeps.bind _ (dropCall_keeps _ _ _); intro
+  apply Keeps.bind _ (lookup_keeps _ _); intro v
+  apply Keeps.bind _ (Keeps.get _); intro st
+  apply Keeps.ite _ _ _ _ (Keeps.pure _ _)
+  split
+  · exact Keeps.bind _ (checkReplaced_keeps _ _ _ _ _) fun _ => Keeps.pure _ _
+  apply Keeps.bind _ (placeTy_keeps _ _ _); intro ty
+  apply Keeps.bind _ (noOwnOrigin_keeps _ _); intro bad
+  apply Keeps.ite _ _ _ _ (Keeps.throwBind _ _ _)
+  have tail : Keeps x (do checkPartEnd p v (splitPlace q).2; markMoved p q) :=
+    Keeps.bind _ (checkPartEnd_keeps _ _ _ _) fun _ => markMoved_keeps _ _ _ other
+  have mutable : Keeps x (if v.access.canChange then (do checkPartEnd p v (splitPlace q).2; markMoved p q)
+      else (do throw (CheckError.transferFromBorrowed q); checkPartEnd p v (splitPlace q).2; markMoved p q)) :=
+    Keeps.ite _ _ _ _ tail (Keeps.throwBind _ _ _)
+  apply Keeps.ite _ _ _ _ mutable
+  exact Keeps.bind _ (flowThrow_keeps _ _ _) fun _ => mutable
+
+/-- The target that an assignment names changes no destruction of a place
+that is no element: only an element it replaces ends in place. -/
+theorem checkDrop_target_irrelevant (p : Program) (q : Place) (conditional : Bool)
+    (target : Option Place) (idx : splitPlace.indexed q = false) :
+    checkDrop p q conditional target = checkDrop p q conditional := by
+  simp only [checkDrop_steps, idx, Bool.false_and, Bool.false_eq_true, ite_false]
+
 /-- All the drops at an expression boundary preserve an unrelated root.
 The alias replacement path can check the referents of a mutable reference. -/
 theorem endDrops_keeps (prog : Program) (x : Name) (ps : List Place) (t : Ty) (target : Option Place)
@@ -227,7 +245,7 @@ theorem endDrops_keeps (prog : Program) (x : Name) (ps : List Place) (t : Ty) (t
     | mk y path =>
       apply Keeps.bind _ (lookup_keeps _ _); intro w
       exact Keeps.bind _ (checkPartEnd_keeps _ _ _ _) fun _ => Keeps.pure _ _
-  · exact Keeps.bind _ (checkDrop_keeps _ _ _ _ (other p mem)) fun _ => Keeps.pure _ _
+  · exact Keeps.bind _ (checkDrop_keeps _ _ _ _ _ (other p mem)) fun _ => Keeps.pure _ _
 
 /-- Each slot in the list is a whole variable. -/
 def AllRoots (ps : List Place) : Prop := ∀ q ∈ ps, ∃ y, q = .var y
@@ -320,14 +338,14 @@ theorem drops_keeps (p : Program) (sig : FunDecl) (x : Name) (owned ds : List Pl
     | false => simpa [drops, due] using tail
     | true =>
       simp only [drops, List.filter_cons, due, ite_true, List.map_cons, checkBlock, stmt_drop]
-      apply Keeps.bind _ _ (fun _ => Keeps.bind _ (checkDrop_keeps _ _ _ _ (away q List.mem_cons_self due)) (fun _ => tail))
+      apply Keeps.bind _ _ (fun _ => Keeps.bind _ (checkDrop_keeps _ _ _ _ _ (away q List.mem_cons_self due)) (fun _ => tail))
       intro s a t h; cases h; rfl
 
 /-- The destructive preamble of an ordinary function leaves every root the
 elaborator computes live on entry in its original state on success. -/
 theorem entryDrops_keeps (prog : Program) (sig : FunDecl) (sl : Slots) (env : TyEnv) (ps : List Param) (body : List Stmt)
     (x : Name) : let params := (ownedParams ps).reverse; let owned := union params (declaredBlock body).reverse
-    let entry := (elabBlockLive ⟨prog, sl, owned, env, params⟩ body sl.kept).1
+    let entry := (elabBlockLive ⟨prog, sl, owned, env, params, false⟩ body sl.kept).1
     entry.contains (.var x) = true → Keeps x (checkBlock prog sig (drops owned (diff params entry))) := by
   intro params owned entry live
   apply drops_keeps

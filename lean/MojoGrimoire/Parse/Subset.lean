@@ -13,9 +13,10 @@ human adds a construct to the list on `docs/decisions/semantics-parser.md`.
 Five constructs are on it today, each a ruling or a decision page puts
 outside the subset:
 
-- a string literal anywhere but as an argument of the `print` statement,
-  also written `_ = print(…)` (#250): the Phase 1 subset has no string
-  type, and `print` alone takes string literals;
+- a string literal anywhere but as an argument of a call of the standard
+  library's `print`, a statement or a value, also written `_ = print(…)`
+  (#250): the Phase 1 subset has no string type, and `print` alone takes
+  string literals;
 - a call of the standard library's `range` anywhere but as the one
   argument of `List[T](…)`, by the ruling of 2026-11-19 on #121;
 - the statements `break` and `continue`, wherever they stand, by the
@@ -64,7 +65,9 @@ the program as parsed, before inference, which rewrites `p += e` and a
 `print` statement that is a call into other forms. Docstrings are skipped by
 the parser and are not string literals of the program.
 
-The program is outside the subset wherever the construct stands, whatever
+A free function with an `out` parameter named `self` is outside the
+subset too: the compiler reads it as an out parameter, and the
+specification leaves the form out. The program is outside the subset wherever the construct stands, whatever
 other error it has: the check reports the first construct in the order of
 the file, at the line where the statement that holds it starts, or for an
 overload at the line of the `def` that repeats the name, and the driver
@@ -89,8 +92,11 @@ inductive ReadError where
   | outside (o : Outside)
   deriving DecidableEq, Repr
 
-/-- What a string literal outside the `print` statement is. -/
+/-- What a string literal outside a call of `print` is. -/
 def outsideString : String := "a string literal outside `print`"
+
+/-- What a free function with an `out` parameter named `self` is. -/
+def outsideOutSelf : String := "a free function with an `out` parameter named `self`"
 
 /-- What a call of the standard library's `range` outside `List[T](…)` is. -/
 def outsideRange : String := "a call of `range` outside `List[T](...)`"
@@ -138,13 +144,17 @@ def Place.outside (prog : Program) (vs : List Name) : Place → Option String
 
 /-- The first construct outside the subset in the expression `e`, in the
 order of its text, where the names `vs` are in scope. The one argument of
-`List[T](…)` may be a call of `range`, whose own arguments are checked. -/
+`List[T](…)` may be a call of `range`, whose own arguments are checked,
+and a call of the standard library's `print`, whichever value it is, may
+have string literals as arguments. -/
 def Expr.outside (prog : Program) (vs : List Name) : Expr → Option String
   | .int _ | .bool _ => none
   | .str _ => some outsideString
   | .place p | .transfer p | .copy p => Place.outside prog vs p
   | .call f args =>
     if f == "range" && stdRange prog vs then some outsideRange
+    else if f == "print" && MojoGrimoire.Check.builtinPrint prog && !vs.contains "print" then
+      Expr.listOutsidePrint prog vs args
     else Expr.listOutside prog vs args
   | .method p _ args => Place.outside prog vs p <|> Expr.listOutside prog vs args
   | .unary _ a => Expr.outside prog vs a
@@ -158,6 +168,15 @@ def Expr.outside (prog : Program) (vs : List Name) : Expr → Option String
 def Expr.listOutside (prog : Program) (vs : List Name) : List Expr → Option String
   | [] => none
   | e :: es => Expr.outside prog vs e <|> Expr.listOutside prog vs es
+
+/-- The first construct outside the subset in the arguments `es` of a call
+of the standard library's `print`, a statement or a value: its string
+literals are arguments that `print` writes, and each other argument is
+checked as any expression. -/
+def Expr.listOutsidePrint (prog : Program) (vs : List Name) : List Expr → Option String
+  | [] => none
+  | .str _ :: es => Expr.listOutsidePrint prog vs es
+  | e :: es => Expr.outside prog vs e <|> Expr.listOutsidePrint prog vs es
 end
 
 /-- Fails with the construct `found`, if any, of the statement whose index
@@ -172,10 +191,11 @@ in scope: fails with the index of the statement that holds the first
 construct outside the subset, and the construct, or gives the index of the
 statement after `st` and those it holds, and the names in scope after it.
 A variable declared with `var` or bound with `ref` is in scope after its
-declaration in its block, not in its own initializer. The arguments of the
-`print` statement may be string literals, also in `_ = print(…)`, which is the
-statement (#250), unless a variable in scope, or a struct or a function of
-the program, named `print` makes it a call (#244). -/
+declaration in its block, not in its own initializer. The arguments of a
+call of the standard library's `print`, a statement or a value, may be
+string literals, also in `_ = print(…)`, which is the statement (#250),
+unless a variable in scope, or a struct or a function of the program,
+named `print` makes it a call (#244). -/
 def Stmt.outside (prog : Program) (vs : List Name) (k : Nat) :
     Stmt → Except (Nat × String) (Nat × List Name)
   | .pass | .drop _ | .dropIfPresent _ => pure (k + 1, vs)
@@ -226,6 +246,14 @@ def outsideSubset (prog : Program) : List (FunDecl × List Nat) → Option Outsi
   | [] => none
   | (fd, lines) :: rest => FunDecl.outside prog fd lines <|> outsideSubset prog rest
 
+/-- The first free function with an `out` parameter named `self`: the
+compiler accepts it, and the specification leaves the form out. -/
+def outSelfOutside (ds : List Declared) : Option Outside :=
+  ds.findSome? fun d =>
+    if d.owner.isNone && d.decl.params.any (fun p => p.conv == .out && p.name == "self") then
+      some ⟨d.line, outsideOutSelf⟩
+    else none
+
 /-- The kind of the convention `c` that tells overloads apart: the compiler
 takes `imm` and `mut` as one, and `var` and `deinit` as one. -/
 def overloadKind : Conv → Conv
@@ -250,22 +278,28 @@ def Declared.sameName (a b : Declared) : Bool :=
 
 /-- Whether the first parameter of the declaration `d` is the `self` that
 the compiler requires of a method of its struct: `out self` for
-`__init__`, and a `self` of another convention for any other method. A free
+`__init__`; for any other method a `self` of another convention, or an
+`out self` that returns nothing and is followed by a parameter of the
+struct's type, which the compiler takes for its self argument. A free
 function has none to check. -/
 def Declared.selfValid (d : Declared) : Bool :=
   match d.owner, d.decl.params.head? with
   | none, _ => true
   | some _, none => false
   | some s, some p =>
-    p.name == "self" && d.ty p.ty == .struct s && (d.decl.name == "__init__") == (p.conv == .out)
+    p.name == "self" && d.ty p.ty == .struct s &&
+      (if d.decl.name == "__init__" then p.conv == .out
+       else p.conv != .out ||
+         (d.decl.result == .noneType &&
+           (d.decl.params.tail.head?.any fun q => d.ty q.ty == .struct s) == true))
 
 /-- Whether the compiler takes the declaration `d` of the program `prog`
 alone, before it compares it with another of its name: its parameters have
 distinct names; its parameters and its result have types of the program
 (`MojoGrimoire.Check.validTy`), which `Self` outside a struct, `List[None]`
 and a function are not; it has one `out` parameter at most, and none with
-a result; a `deinit` parameter only as a method, of its struct's type; an
-`out self` only as `__init__`; a method's `self` (`selfValid`); an origin
+a result; a `deinit` parameter only as a method, of its struct's type; a later
+`out self` only in `__init__`; a method's `self` (`selfValid`); an origin
 that names parameters passed as locations (`MojoGrimoire.Check.checkOrigin`);
 and an operator method's number of operands
 (`MojoGrimoire.Check.operatorMisfit`). Where the checker is stricter than
@@ -279,7 +313,7 @@ def Declared.valid (prog : Program) (d : Declared) : Bool :=
     ps.countP (·.conv == .out) ≤ 1 &&
     (r == .noneType || !ps.any (·.conv == .out)) &&
     ps.all (fun p => p.conv != .deinit || d.owner.any (d.ty p.ty == .struct ·)) &&
-    (d.decl.name == "__init__" || !ps.any fun p => p.conv == .out && p.name == "self") &&
+    (d.decl.name == "__init__" || !ps.tail.any fun p => p.conv == .out && p.name == "self") &&
     d.selfValid &&
     (MojoGrimoire.Check.checkOrigin prog d.decl (Thunk.pure false) matches .ok _) &&
     (d.owner.isNone || (MojoGrimoire.Check.operatorMisfit d.decl).isNone)
@@ -340,7 +374,8 @@ def Outside.first : Option Outside → Option Outside → Option Outside
 subset, which is checked before inference. -/
 def parseSubset (source : String) : Except ReadError Program := do
   let (raw, bodies, declared) ← (parseLines source).mapError ReadError.syntax
-  let found := Outside.first (overloadOutside raw declared [] declared) (outsideSubset raw bodies)
+  let found := Outside.first (outSelfOutside declared)
+    (Outside.first (overloadOutside raw declared [] declared) (outsideSubset raw bodies))
   if let some o := found then throw (ReadError.outside o)
   pure (inferRaw raw)
 

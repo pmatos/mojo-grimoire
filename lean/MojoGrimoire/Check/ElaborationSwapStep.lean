@@ -1,4 +1,6 @@
+import MojoGrimoire.Check.PrintCases
 import MojoGrimoire.Check.ElaborationSwapOps
+import MojoGrimoire.Check.EnvCases
 
 /-!
 The functions of the expression checker's mutual block (`checkExprAs` and
@@ -25,6 +27,8 @@ structure SwapBelow (p : Program) (n : Nat) : Prop where
   typeArg : ∀ e : Expr, 5 * sizeOf e + 1 < n → typeArg (elabProgram p) e = typeArg p e
   typeArgs : ∀ es : List Expr, 5 * sizeOf es + 2 < n → typeArgs (elabProgram p) es = typeArgs p es
   ownArgs : ∀ es : List Expr, 5 * sizeOf es + 2 < n → ownArgs (elabProgram p) es = ownArgs p es
+  printArg : ∀ e : Expr, 5 * sizeOf e + 4 < n → printArg (elabProgram p) e = printArg p e
+  printArgs : ∀ es : List Expr, 5 * sizeOf es + 3 < n → printArgs (elabProgram p) es = printArgs p es
   literalElems : ∀ es : List Expr, 5 * sizeOf es + 3 < n →
     literalElems (elabProgram p) es = literalElems p es
   lenLiteral : ∀ es : List Expr, 5 * sizeOf es + 3 < n → lenLiteral (elabProgram p) es = lenLiteral p es
@@ -47,6 +51,7 @@ structure SwapBelow (p : Program) (n : Nat) : Prop where
 measure than the call it is made in, from the sizes of the constructors, a
 bound of a check of `Below`, or the membership of a list. -/
 macro "swap_bound" : tactic => `(tactic| (show _ < _; first
+  | (simp only [sizeOf_argChecked_le]; omega)
   | (simp <;> omega)
   | (have := List.sizeOf_lt_of_mem ‹_ ∈ _›; simp at this ⊢ <;> omega)
   | (have := List.sizeOf_lt_of_mem ‹Subtype _›.property; simp at this ⊢ <;> omega)
@@ -55,7 +60,17 @@ macro "swap_bound" : tactic => `(tactic| (show _ < _; first
 
 theorem typePlace_step (p : Program) (q : Place) (h : SwapBelow p (5 * sizeOf q)) :
     typePlace (elabProgram p) q = typePlace p q := by
-  cases q <;> simp only [typePlace] <;> simp (disch := swap_bound) only [h.typePlace, h.checkIndex, placeTy_eq, byValueIn_eq]
+  cases q with
+  | var x => simp only [typePlace_var]
+  | field q f =>
+    simp only [typePlace_field]
+    simp (disch := swap_bound) only [h.typePlace, placeTy_eq]
+  | index q i =>
+    simp only [typePlace_index]
+    simp (disch := swap_bound) only [h.typePlace, h.checkIndex, placeTy_eq, rejectMissingGetter_eq]
+  | transferred q =>
+    simp only [typePlace_transferred]
+    simp (disch := swap_bound) only [h.typePlace, placeTy_eq, byValueIn_eq]
 
 theorem requireOwnOrigin_step (p : Program) (q : Place) (h : SwapBelow p (5 * sizeOf q + 1)) :
     requireOwnOrigin (elabProgram p) q = requireOwnOrigin p q := by
@@ -63,8 +78,16 @@ theorem requireOwnOrigin_step (p : Program) (q : Place) (h : SwapBelow p (5 * si
 
 theorem indicesOf_step (p : Program) (q : Place) (h : SwapBelow p (5 * sizeOf q + 2)) :
     indicesOf (elabProgram p) q = indicesOf p q := by
-  cases q <;> simp only [indicesOf] <;> simp (disch := swap_bound) only [h.indicesOf, h.checkIndex, h.requireOwnOrigin,
-    operandTy_eq, subscript_eq, placeTy_eq, requireTransferable_eq]
+  cases q with
+  | var x => simp only [indicesOf_atVar]
+  | field q f => simp only [indicesOf_atField]; simp (disch := swap_bound) only [h.indicesOf]
+  | index q i =>
+    simp only [indicesOf_index]
+    simp (disch := swap_bound) only [h.indicesOf, h.checkIndex, operandTy_eq, subscript_eq, placeTy_eq,
+      rejectMissingGetter_eq]
+  | transferred q =>
+    simp only [indicesOf_transferred]
+    simp (disch := swap_bound) only [h.indicesOf, h.requireOwnOrigin, requireTransferable_eq]
 
 theorem checkIndices_step (p : Program) (q : Place) (h : SwapBelow p (5 * sizeOf q + 3)) :
     checkIndices (elabProgram p) q = checkIndices p q := by
@@ -88,6 +111,39 @@ theorem checkOperands_step (p : Program) (es : List Expr) (h : SwapBelow p (5 * 
   rw [checkOperands.eq_def, checkOperands.eq_def]
   split <;> simp (disch := swap_bound) only [h.checkIndices, h.expr, h.checkOperands, placeTy_eq]
 
+theorem printArg_step (p : Program) (e : Expr) (h : SwapBelow p (5 * sizeOf e + 4)) :
+    printArg (elabProgram p) e = printArg p e := by
+  by_cases hstr : ∃ t, e = .str t
+  · obtain ⟨t, rfl⟩ := hstr
+    rw [printArg_str, printArg_str]
+  · by_cases hw : ∃ (t : Ty) (es : List Expr) (pre early post : List Place),
+      e = .withDrops (.list t es) pre early post
+    · obtain ⟨t, es, pre, early, post, rfl⟩ := hw
+      rw [printArg_wrapped, printArg_wrapped]
+      have notStr' : ∀ s : String, (.list t es : Expr) ≠ .str s := fun s he => by cases he
+      have notWrapped' : ∀ (u : Ty) (es' : List Expr) (pre early post : List Place),
+          (.list t es : Expr) ≠ .withDrops (.list u es') pre early post :=
+        fun u es' pre early post he => by cases he
+      rw [printArg_value (elabProgram p) notStr' notWrapped',
+        printArg_value p notStr' notWrapped']
+      simp only [h.expr true (.list t es) true none false (by swap_bound)]
+    · have notStr : ∀ t, e ≠ .str t := fun t he => hstr ⟨t, he⟩
+      have notWrapped : ∀ t es pre early post, e ≠ .withDrops (.list t es) pre early post :=
+        fun t es pre early post he => hw ⟨t, es, pre, early, post, he⟩
+      rw [printArg_value (elabProgram p) notStr notWrapped,
+        printArg_value p notStr notWrapped]
+      rw [h.expr true e true none false (by show 5 * sizeOf e < 5 * sizeOf e + 4; omega)]
+
+theorem printArgs_step (p : Program) (es : List Expr) (h : SwapBelow p (5 * sizeOf es + 3)) :
+    printArgs (elabProgram p) es = printArgs p es := by
+  cases es with
+  | nil => rw [printArgs_nil, printArgs_nil]
+  | cons e rest =>
+    rw [printArgs_cons, printArgs_cons]
+    have hp := h.printArg e (by show 5 * sizeOf e + 4 < 5 * sizeOf (e :: rest) + 3; simp; omega)
+    have hs := h.printArgs rest (by show 5 * sizeOf rest + 3 < 5 * sizeOf (e :: rest) + 3; simp; omega)
+    simp only [hp, hs]
+
 theorem literalElems_step (p : Program) (es : List Expr) (h : SwapBelow p (5 * sizeOf es + 3)) :
     literalElems (elabProgram p) es = literalElems p es := by
   rw [literalElems.eq_def, literalElems.eq_def]
@@ -96,13 +152,31 @@ theorem literalElems_step (p : Program) (es : List Expr) (h : SwapBelow p (5 * s
 theorem checkArgs_step (p : Program) (fit : Fit) (callee : Name) (load : ArgLoad) (prms : List Param)
     (args : List Expr) (k m : Nat) (h : SwapBelow p (5 * sizeOf args + 2)) :
     checkArgs (elabProgram p) fit callee load prms args k m = checkArgs p fit callee load prms args k m := by
-  rw [checkArgs.eq_def, checkArgs.eq_def]
-  split <;> simp (disch := swap_bound) only [h.checkArg, h.checkArgs]
+  cases prms with
+  | nil =>
+    cases args with
+    | nil => simp [checkArgs]
+    | cons e rest => simp [checkArgs]
+  | cons prm prms =>
+    cases args with
+    | nil => simp [checkArgs]
+    | cons e rest =>
+      have bound : 5 * sizeOf (argChecked load e) + 3 < 5 * sizeOf (e :: rest) + 2 := by
+        have := sizeOf_argChecked_le load e
+        simp only [List.cons.sizeOf_spec] at *
+        omega
+      have tail : 5 * sizeOf rest + 2 < 5 * sizeOf (e :: rest) + 2 := by
+        simp only [List.cons.sizeOf_spec]
+        omega
+      simp only [checkArgs, h.checkArg fit callee prm load (argChecked load e) bound,
+        h.checkArgs fit callee load prms rest k m tail]
 
 theorem lenLiteral_step (p : Program) (es : List Expr) (h : SwapBelow p (5 * sizeOf es + 3)) :
     lenLiteral (elabProgram p) es = lenLiteral p es := by
+  have names : (elabProgram p).structs.map StructDecl.name = p.structs.map StructDecl.name := by
+    simp [elabProgram, elabStruct]
   cases es <;> simp only [lenLiteral] <;> simp (disch := swap_bound) only [h.ownArgs, h.lenFirst, h.checkArgs,
-    declarableTy_eq, firstElemLocs_eq, recheckLocs_eq]
+    declarableTy_eq, typeError_names _ _ names, firstElemLocs_eq, recheckLocs_eq]
 
 theorem lenFirst_step (p : Program) (e : Expr) (h : SwapBelow p (5 * sizeOf e + 4)) :
     lenFirst (elabProgram p) e = lenFirst p e := by
@@ -127,7 +201,8 @@ theorem checkArg_step (p : Program) (fit : Fit) (callee : Name) (prm : Param) (l
   · simp (disch := swap_bound) only [rejectIntElemArg_eq, h.checkIndices, passPlace_eq]
   · simp (disch := swap_bound) only [rejectIntElems_eq, h.typePlace, h.expr, h.typeArgs, literalElem_eq,
       h.checkArgs, recheckLocs_eq, finishGetterLoads_eq, nestedLocs_eq]
+  · simp (disch := swap_bound) only [h.checkIndices, h.requireOwnOrigin, requireTransferable_eq]
   · rw [passExprArg_eq]
-    cases e <;> first | (exfalso; solve_by_elim) | simp (disch := swap_bound) only [h.expr, h.requireOwnOrigin]
+    cases e <;> first | (exfalso; solve_by_elim) | simp (disch := swap_bound) only [h.expr]
 
 end MojoGrimoire.Check.SwapPreservation

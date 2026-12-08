@@ -73,11 +73,13 @@ gives back are each safe at the fuel the call gives them. -/
 theorem callFun_of_body {prog : Program} {fd : FunDecl} {args : List Arg}
     {fin : Result → List Arg → EvalM Unit} {m : Machine} {bound : Env → Array Value → Prop}
     {returned : Result → Array Value → Prop} {post : Result → Array Value → Prop} (fuel : Nat)
-    (bind : Executes (bindParams fd.params args) m bound)
+    (noOut : fd.params.find? (·.conv == .out) = none)
+    (bind : Executes (bindParams prog (fuel - 1) fd.params args) m bound)
     (body : ∀ n env (s : Machine), fuel = n + 1 → bound env s.store →
       Executes (runBody prog n fd.origin.isSome env fd.body) s returned)
     (finish : ∀ n r (s : Machine), fuel = n + 1 → returned r s.store →
-      Executes (fin r args) s (fun _ store => post r store)) :
+      Executes (fin r args) s (fun _ store => post r store))
+    (narrow : ∀ (r : Result) (s : Array Value), post r s → post r.narrow s) :
     Executes (callFun prog fuel fd args fin) m post := by
   cases fuel with
   | zero => exact Executes.out _ _
@@ -86,11 +88,12 @@ theorem callFun_of_body {prog : Program} {fd : FunDecl} {args : List Arg}
     apply Executes.nested 1
     apply bind.bind
     intro env s ok
+    simp only [outResult_none noOut, pure_bind]
     apply (body n env s rfl ok).bind
     intro r t done
     apply (finish n r t rfl done).bind
     intro _ u fin
-    exact Executes.pure fin
+    exact Executes.pure (narrow r u.store fin)
 
 /-- A program whose `main` takes no parameters, and whose body is safe from
 no variables and an empty store at every fuel, runs to an allowed outcome
@@ -103,7 +106,9 @@ theorem runMain_of_body {prog : Program} {fd : FunDecl}
       Executes (runBody prog n fd.origin.isSome [] fd.body) m returned)
     (fuel depth : Nat) : Allowed (runMain prog fuel depth) := by
   have calls : Executes (callFun prog fuel fd []) ⟨#[], #[], 0⟩ (fun _ _ => True) := by
-    apply callFun_of_body (bound := fun env store => env = [] ∧ store = #[]) fuel
+    apply callFun_of_body (bound := fun env store => env = [] ∧ store = #[])
+      (narrow := fun _ _ _ => trivial) fuel (by
+      rw [params]; rfl)
     · rw [params]
       exact Executes.pure ⟨rfl, rfl⟩
     · rintro n _ s - ⟨rfl, empty⟩

@@ -130,55 +130,60 @@ struct S(Copyable):
 
 The compiler calls the initializer for `s.copy()`, and prints `copying`.
 The specification does not define a keyword-only parameter
-([#184](https://github.com/pmatos/mojo-grimoire/issues/184)).
-`__copyinit__` and `__moveinit__` that return a value are not covered
-either ([#447](https://github.com/pmatos/mojo-grimoire/issues/447)), nor a
-method named `__del__`, the older name of `__deinit__`
-([#364](https://github.com/pmatos/mojo-grimoire/issues/364)).
+([#184](https://github.com/pmatos/mojo-grimoire/issues/184)). A
+`__copyinit__` or `__moveinit__` whose `self` is declared `out self: Self`
+is rejected with `unknownAttribute` where the compiler reports
+`uninitializedUse`, since the specification gives every `out` method's
+`self` the type `None` ([#639](https://github.com/pmatos/mojo-grimoire/issues/639)).
+Nor does it cover a method named `__del__`, the older name of
+`__deinit__` ([#364](https://github.com/pmatos/mojo-grimoire/issues/364)).
+
+## An `out` parameter outside the subset
+
+An `out` parameter of a free function is the call's result. Two shapes of
+it remain outside the subset, one reports a different class, and a result
+built field by field is checked as the compiler checks it. A generic function with one, such as
+`def pick[T: Copyable](out r: T): pass`, is a parametric function, which
+the subset leaves out above: the compiler reads the declaration and
+reports the unset result, and the specification reports a syntax error at
+the declaration. A `main` that declares one, or any other shape of `main`
+than no parameters and no result, is `noMain` in the specification, where
+the compiler reports that `main()` does not return a value or does not
+accept arguments ([#668](https://github.com/pmatos/mojo-grimoire/issues/668)).
+A free function whose `out` parameter is named `self` is outside the
+subset too: the compiler reads it as an `out` parameter named `self`,
+accepts `def f(out self: Int): self = 1`, and reports `use of
+uninitialized value 'self'` for one left unset, while the specification
+reports `outside the subset` at the declaration. A result the body builds
+field by field is rejected as the compiler rejects it: `'r'` used with all
+fields manually initialized, without calling an `__init__` method, when
+every field is assigned (`uninitializedUse`), and `'r.f'` uninitialized at
+the return when a field is not (`uninitializedAtExit`).
 
 ## None as a value
 
 ```
 def main():
     var u = None
-    var a = print(2)
 ```
 
-The compiler accepts `None` written as an expression, as the type of a
-parameter or of a field, and a call of `print` used as a value of type
-`None`. The specification accepts `None` only as the value of a call that
-returns nothing ([#183](https://github.com/pmatos/mojo-grimoire/issues/183),
-[#442](https://github.com/pmatos/mojo-grimoire/issues/442)).
+The compiler accepts `None` written as an expression, and as the type of a
+parameter or of a field. The specification accepts `None` only as the value
+of a call that returns nothing
+([#183](https://github.com/pmatos/mojo-grimoire/issues/183)).
 
-## An out parameter of a free function
-
-```
-def mk(out r: Int):
-    r = 5
-
-def main():
-    print(mk())
-```
-
-The compiler prints `5`; the specification rejects the program with
-`invalidConvention`, since it allows `out` only on the `self` of
-`__init__` ([#448](https://github.com/pmatos/mojo-grimoire/issues/448)).
-
-## Operators on lists, and methods called by name
+## Operators on lists
 
 ```
 def main():
     var xs: List[Int] = [5, 6]
     xs *= 2
-    var a = [1]
-    var b = [2]
-    print(len(xs), a.__lt__(b))
+    print(len(xs))
 ```
 
-The compiler repeats and concatenates lists with `*` and `+`, and lets a
-program call an array's comparison methods by name; the specification has
-neither ([#188](https://github.com/pmatos/mojo-grimoire/issues/188),
-[#236](https://github.com/pmatos/mojo-grimoire/issues/236)). It does not
+The compiler repeats and concatenates lists with `*` and `+`; the
+specification has neither
+([#188](https://github.com/pmatos/mojo-grimoire/issues/188)). It does not
 call a method through its struct's name, as in `M.same(m)`, either
 ([#387](https://github.com/pmatos/mojo-grimoire/issues/387)).
 

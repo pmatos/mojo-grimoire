@@ -113,12 +113,23 @@ array, a struct or `None`, but no literal, `f >= [List[Int](), 0, []]`,
 is that type mismatch too, found before the literal's elements are
 built, so before its empty literal, once their own expressions are
 typed: `f >= [ys + ys, []]`, with `ys: List[Int]`, is `implicitCopy`
-(`boolRhsMisfit`, #338). A literal whose first element is an integer
-literal, a `Bool` or a literal keeps the model's class, `invalidType`
-when it holds an empty literal, and waits for #165 and #300: the
-compiler tries `Bool`'s initializers and gives `noMatchingInit` for
-`f >= [0, []]` and `f >= [f, f]`, and `typeMismatch` for `f >= [f, []]`
-and `f >= [[1], []]`.
+(`boolRhsMisfit`, #338). A literal that holds an empty literal at any
+depth has no type of its own, so a `Bool` compared with one is the same
+type mismatch, as `t == [[]]`,
+`t == [[], []]`, `t == [[], 1]`, `t == [[[]]]`, `t == [True, []]`,
+`t == [f, []]`, `t == [[1], []]` and `t == [[], 1, []]`. One whose first
+element is an integer literal and that holds only integer literals and
+literals is the compiler's attempt at `Bool`'s initializers instead,
+`noMatchingInit`: `t == [1, []]`, `t == [1, 2, []]` and
+`t == [1, [1], []]`, where `t == [1, x, []]` and `t == [1, True, []]`
+are the mismatch (`boolRhsMisfit`, #300). Both are found before
+the literal's elements are built, once their own expressions are typed:
+`t == [[], ys + ys]` with `ys: List[Int]` is `implicitCopy`, and a
+literal on the left, `[1, []] == t`, keeps `invalidType` where the
+compiler gives `noMatchingInit`, waiting for #165. A literal that holds
+no empty literal keeps the model's class and waits for #165: the
+compiler gives `noMatchingInit` for `t == [1]`, `t == [True]` and
+`t == [f, f]`, where the model gives `typeMismatch`.
 
 Part 2 of #166 changed the class of some comparisons that `main`
 rejected otherwise. #260 bridged each statement and condition to
@@ -202,6 +213,50 @@ the compiler's; where #185 changed the class, the bullet says so:
   `bs[-1] >= [[3]]`, whose negative index the flow phase finds after it
   (#96).
 
+## The comparison methods by name
+
+An array has the six comparison methods `__lt__`, `__le__`, `__gt__`,
+`__ge__`, `__eq__` and `__ne__`, and a list `__eq__` and `__ne__`, which
+they may call by name: `a.__lt__(b)` is `a < b`, with the operator's
+meaning and misfits (#236). The receiver and the operand are passed by
+reference, as these methods take them `read`: a named array, a field, an
+element or a call that returns a reference is read, not copied, and the
+receiver is read once the operand is evaluated, as an operator's operand
+is, so `a.__eq__([bump(a)])` sees what `bump` changed. A bare `p^` operand
+is borrowed (#84), also as the receiver, `p^.__lt__(b)`, which the
+parser reads as the place `p`.
+
+- A literal operand is converted to the receiver's type, element by
+  element, as the operator's right operand is: `a.__eq__([1, 2])` and
+  `a.__lt__([[0], [9]])` run. One that does not fit, another array of
+  another length or element type, and an `Int`, a `Bool` or a list, are
+  `typeMismatch`, found from the types before either is read, as an
+  empty literal beside an array of another size is too.
+- An element type that does not conform, `None` for the six and a list to
+  order them, is `violatedConstraint` of the receiver's type and the
+  method, found before the operand is read: two arrays of `None` compare
+  not at all, so `var a = [f()]` compared with another is that error, and
+  so is an array of lists ordered. A mismatched operand comes first, as it
+  does for the operators.
+- A list has no order: `xs.__lt__(ys)` is `unknownAttribute` of `List`,
+  as the compiler reports that the value has no such attribute.
+- A method call with another number of arguments, `a.__lt__()` or
+  `a.__lt__(a, a)`, is `arityMismatch`, once the arguments' own
+  expressions are typed. A method that the type lacks,
+  `a.__cmp__(b)`, is `unknownAttribute`.
+- A receiver that is no place, such as a literal `[1].__lt__([2])`, a
+  call's result or `List[Int]()` compared by `__eq__`, is outside the
+  subset (#206): the parser rejects the member of a value that is not a
+  place, and the compiler's own report of the temporary's mutability is
+  not modelled.
+
+Not yet modelled. An array or a list whose element type holds a struct has
+no such method yet (#194): the call is `unknownAttribute` where the
+compiler accepts it, as the operators keep their earlier result. An
+`Int`'s or a `Bool`'s comparison methods by name, such as
+`x.__lt__(y)`, are not modelled either; the compiler accepts them, as it
+does the operators. Both wait for a ticket of their own.
+
 ## Tests of `Int` and list operands
 
 `and`, `or`, `not` and the condition of an `if` or a loop test an `Int`
@@ -247,14 +302,15 @@ it is not zero, and a list when it is not empty
   of the type phase), so a program that the compiler rejects for another
   error gets that error. So `1 or f(a)`, `if 0:` and
   `if False: print(not n)` stay rejected, and `1 or 2` runs.
-- The model wraps integer literal arithmetic to 64 bits, while the
-  compiler computes a literal expression at full precision (#433): `not
-  (4611686018427387904 * 4)` is `False` on the compiler. A program that
-  holds an integer literal expression that the two compute differently
-  is rejected in the same last check at its first test of an `Int` or a
-  list, as it was before #187, so that no such test, and no constant test
-  that the model folds otherwise, runs with an output the compiler does
-  not print. Such a program with only `Bool` tests waits for #433.
+- An integer literal expression, one made only of literals and of
+  arithmetic and negation, keeps its exact value. A comparison of two of
+  them is exact, and `not`, `and`, `or` and a condition test the exact
+  value: `not (4611686018427387904 * 4)` is `False`. It wraps to 64 bits
+  only when it becomes an `Int`, at a `var`, an argument, a `return`, a
+  printed value, a list element, a struct field, an index or a range
+  argument, or beside an `Int` operand (#433). A literal expression that
+  makes a constant test also works out code that the compiler makes dead,
+  which the previous bullet covers (#346).
 - An `if` or `while` condition of struct type still gives what it gave
   before (#195), and an empty literal beside a list, `xs and []`, which
   the compiler cannot type ("cannot emit an empty list without a

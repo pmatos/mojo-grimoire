@@ -23,6 +23,23 @@ theorem checkArg_place (prog : Program) (fit : Fit) (callee : Name) (prm : Param
       pure ([p], ← mark)) := by
   first | (rw [checkArg]; done) | (rw [checkArg]; rfl) | (unfold checkArg; rfl) | (rw [checkArg] <;> (intros; contradiction))
 
+/-- A transfer `q^` passed to a call is checked as a transfer of `q`, and
+passed `mut` it is a value that cannot change. -/
+theorem checkArg_transfer (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : ArgLoad)
+    (p : Place) :
+    checkArg prog fit callee prm load (.transfer p) = (do
+      if prm.conv == .out || prm.conv == .deinit then throw (CheckError.invalidConvention callee)
+      if prm.conv == .mutable then do
+        requireOwnOrigin prog p
+        unless ← placeMutable p do throw (CheckError.transferFromBorrowed p)
+        throw (fit.misfit (temporaryPassedMut callee))
+      requireOwnOrigin prog p
+      checkIndices prog p
+      expectArg fit prm.ty (← requireTransferable prog p)
+      let k ← mark
+      pure ([], k)) := by
+  first | (rw [checkArg]; done) | (rw [checkArg]; rfl) | (unfold checkArg; rfl) | (rw [checkArg] <;> (intros; contradiction))
+
 /-- An argument that is no place, no literal list and no transfer is checked
 as an operand passed to its parameter. -/
 theorem checkArg_operand (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : ArgLoad) {e : Expr}
@@ -123,10 +140,14 @@ theorem locationArgs_cons_nil (prog : Program) (prm : Param) (prms : List Param)
   first | (rw [locationArgs.eq_def]; done) | (rw [locationArgs.eq_def]; rfl) | (unfold locationArgs; rfl) | (rw [locationArgs.eq_def] <;> (intros; contradiction))
 
 /-- The arguments passed as locations: each but one passed by value, a place
-as the places it may be, and any other argument where it is located. -/
+as the places it may be, and any other argument where it is located. A
+transfer is the place it transfers, mutably when its parameter is `var`. -/
 theorem locationArgs_cons (prog : Program) (prm : Param) (prms : List Param) (a : Expr) (args : List Expr) :
     locationArgs prog (prm :: prms) (a :: args) = (do
       let rest ← locationArgs prog prms args
+      if let .transfer p := a then
+        let c := if prm.conv == .owned then .mutable else prm.conv
+        return (← passedPlace prog c p) :: rest
       if passedByValue prog prm then return rest
       if let .place p := a then return (← passedPlace prog prm.conv p) :: rest
       let some (o :: os, mutable) ← possibleLocation prog a | return rest
@@ -135,6 +156,32 @@ theorem locationArgs_cons (prog : Program) (prm : Param) (prms : List Param) (a 
               lent := prm.conv == .ref && mutable } :: rest)) := by
   first | (rw [locationArgs]; done) | (rw [locationArgs]; rfl) | (unfold locationArgs; rfl) | (rw [locationArgs] <;> (intros; contradiction))
 
+/-- A call with no parameters takes no argument. -/
+theorem consumedArgs_nil (prms : List Param) : consumedArgs prms [] = [] := by
+  cases prms <;> rfl
+
+/-- The places a call's arguments transfer: the place of a `var` argument
+that is a transfer, then those of the rest. -/
+theorem consumedArgs_cons (prm : Param) (prms : List Param) (a : Expr) (args : List Expr) :
+    consumedArgs (prm :: prms) (a :: args) =
+      (match prm.conv, a with
+        | .owned, .transfer p => [p]
+        | _, _ => []) ++ consumedArgs prms args := by
+  rfl
+
+theorem consumedArgs_of_noTransfer :
+    ∀ (ps : List Param) (args : List Expr), (∀ a ∈ args, ∀ p, a ≠ .transfer p) → consumedArgs ps args = [] := by
+  intro ps
+  induction ps with
+  | nil => intro args _; rfl
+  | cons prm prms ih =>
+    intro args h
+    cases args with
+    | nil => rfl
+    | cons a rest =>
+      have ha : ∀ p, a ≠ .transfer p := fun p => h a (by simp) p
+      cases a <;> simp [consumedArgs, ha, ih rest (fun x hx => h x (by simp [hx]))]
+
 theorem changedArgs_nil (prog : Program) (args : List Expr) : changedArgs prog [] args = pure [] := by
   first | (rw [changedArgs.eq_def]; done) | (rw [changedArgs.eq_def]; rfl) | (unfold changedArgs; rfl) | (rw [changedArgs.eq_def] <;> (intros; contradiction))
 
@@ -142,17 +189,17 @@ theorem changedArgs_cons_nil (prog : Program) (prm : Param) (prms : List Param) 
     changedArgs prog (prm :: prms) [] = pure [] := by
   first | (rw [changedArgs.eq_def]; done) | (rw [changedArgs.eq_def]; rfl) | (unfold changedArgs; rfl) | (rw [changedArgs.eq_def] <;> (intros; contradiction))
 
-/-- A call changes the places passed `mut` and those passed `ref` that pass
-on a mutable reference, and where other arguments of such parameters are
-located. -/
+/-- A call changes the places passed `mut` and those passed `ref` that the
+compiler may take as passed mutably, and where other arguments of such
+parameters are located. -/
 theorem changedArgs_cons (prog : Program) (prm : Param) (prms : List Param) (a : Expr) (args : List Expr) :
     changedArgs prog (prm :: prms) (a :: args) = (do
       let rest ← changedArgs prog prms args
       match prm.conv, a with
       | .mutable, .place q => pure (q :: rest)
-      | .ref, .place q => if ← passedMutable q then pure (q :: rest) else pure rest
+      | .ref, .place q => if ← subscriptsMutable q then pure (q :: rest) else pure rest
       | .mutable, a | .ref, a =>
-        match ← locOf prog a with
+        match ← possibleLocation prog a with
         | some (os, m) => pure (if prm.conv == .mutable || m then os ++ rest else rest)
         | none => pure rest
       | _, _ => pure rest) := by

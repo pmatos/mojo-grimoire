@@ -27,14 +27,14 @@ theorem tempLocs_map (store : Array Value) :
     ∀ ps : List Pending, tempLocs (ps.map (pendingValue store)) = pendingTemps ps
   | [] => rfl
   | p :: ps => by
-    rcases p with (_ | _ | _) | _ | _ | _ | _ <;>
+    rcases p with (_ | _ | _) | _ | _ | _ | _ | _ <;>
       simp [tempLocs, pendingTemps, pendingValue, tempLocs_map store ps]
 
 /-- The temporaries of a list of evaluated arguments are those of its
 first, then those of the rest. -/
 theorem pendingTemps_cons (p : Pending) (ps : List Pending) :
     pendingTemps (p :: ps) = pendingTemps [p] ++ pendingTemps ps := by
-  rcases p with (_ | _ | _) | _ | _ | _ | _ <;> rfl
+  rcases p with (_ | _ | _) | _ | _ | _ | _ | _ <;> rfl
 
 /-- A struct parameter is passed by reference. -/
 theorem passedByValue_struct {prog : Program} {prm : Param} (h : structParam prog prm = true) :
@@ -116,6 +116,10 @@ theorem prepareArg_struct {prog : Program} {vars : List VarState} {env : Env} {p
     refine absurd (fun S as eq => ?_) notCons
     cases eq
     simp [constructs, findStruct_free free]
+  | print =>
+    obtain ⟨S, hS⟩ := isStruct
+    rw [hty] at hS
+    cases hS
   | int | bool | var | unary | binary | field =>
     exact absurd (fun S as eq => by cases eq) notCons
 
@@ -195,7 +199,7 @@ theorem evalArgs_typed {prog : Program} {vars : List VarState} {env : Env} :
       rw [split, List.map_append]
     · rw [pendingTemps_cons]
       refine List.nodup_append.mpr ⟨?_, nodup, fun l hl l' hl' eq => ?_⟩
-      · rcases p with (_ | _ | _) | _ | _ | _ | _ <;> simp [pendingTemps]
+      · rcases p with (_ | _ | _) | _ | _ | _ | _ | _ <;> simp [pendingTemps]
       · have := (temps l hl).2
         have := (high l' hl').1
         omega

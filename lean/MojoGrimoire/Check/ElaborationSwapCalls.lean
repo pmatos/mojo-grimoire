@@ -1,5 +1,7 @@
 import MojoGrimoire.Check.ElaborationSwapBase
 import MojoGrimoire.Check.Methods
+import MojoGrimoire.Check.PlaceCases
+import MojoGrimoire.Check.PrintDrops
 
 /-!
 The checks of a call that do not check its operands read only the
@@ -39,7 +41,7 @@ theorem rejectIntElemArg_eq (p : Program) (c : Conv) (q : Place) (check : CheckM
 
 theorem passPlace_eq (p : Program) (fit : Fit) (callee : Name) (c : Conv) (t : Ty) (q : Place) :
     passPlace (elabProgram p) fit callee c t q = passPlace p fit callee c t q := by
-  simp only [passPlace, readPlace_eq, copyPlace_eq]
+  simp only [passPlace, StoragePreservation.readPlace_eq, StoragePreservation.copyPlace_eq]
 
 theorem typeFirst_eq (p : Program) (f : Name) (recv : CheckM Unit) (rest : List (Expr × CheckM Ty)) :
     typeFirst (elabProgram p) f recv rest = typeFirst p f recv rest := by
@@ -70,14 +72,14 @@ theorem gettersHaveCleanup_eq (p : Program) (es : List Expr) :
 
 theorem endDrops_eq (p : Program) (ps : List Place) (t : Ty) (target : Option Place) :
     endDrops (elabProgram p) ps t target = endDrops p ps t target := by
-  simp only [endDrops, readPlace_eq, checkPartEnd_eq, dropCall, placeTy_eq, destructorOf_elabProgram,
+  simp only [endDrops, StoragePreservation.readPlace_eq, checkPartEnd_eq, dropCall, placeTy_eq, destructorOf_elabProgram,
     checkDrop_eq]
 
 theorem getterOperand_eq (p : Program) (e : Expr) : getterOperand (elabProgram p) e = getterOperand p e := by
   unfold getterOperand; split <;> simp only [lateGetter_eq]
 
 theorem readCaptured_eq (p : Program) (e : Expr) : readCaptured (elabProgram p) e = readCaptured p e := by
-  simp only [readCaptured, locsOf_eq, readPlace_eq]
+  simp only [readCaptured, locsOf_eq, StoragePreservation.readPlace_eq]
 
 theorem readBorrowingArgs_eq (p : Program) (params : List Param) (args : List Expr) (replaced : List Place) :
     readBorrowingArgs (elabProgram p) params args replaced = readBorrowingArgs p params args replaced := by
@@ -86,6 +88,18 @@ theorem readBorrowingArgs_eq (p : Program) (params : List Param) (args : List Ex
 theorem checkPreCall_eq (p : Program) (e : Expr) (pre : List Place) (target : Option Place) :
     checkPreCall (elabProgram p) e pre target = checkPreCall p e pre target := by
   simp only [checkPreCall, endDrops_eq, callSig_eq, readBorrowingArgs_eq, placeTy_eq, methodSig_eq]
+
+theorem checkPrintLiteralDrops_eq (p : Program) :
+    checkPrintLiteralDrops (elabProgram p) = checkPrintLiteralDrops p := by
+  funext e
+  cases e with
+  | withDrops inner pre early post =>
+    cases inner with
+    | list t es => simp only [checkPrintLiteralDrops.eq_def, checkPreCall_eq, endDrops_eq]
+    | _ => simp [checkPrintLiteralDrops.eq_def]
+  | int _ | bool _ | str _ | place _ | transfer _ | copy _ | call _ _ | method _ _ _
+  | unary _ _ | binary _ _ _ | list _ _ | listInit _ _ | temp _ _ =>
+    simp [checkPrintLiteralDrops.eq_def]
 
 theorem checkCleanup_eq (p : Program) (e : Expr) (late : Bool) (target : Option Place) (pre post : List Place)
     (inner : Bool → CheckM Ty) :
@@ -120,7 +134,7 @@ theorem loads_eq (p : Program) :
     simp_all [lateGetter_eq, readCaptured_eq]
   all_goals first
     | (rw [checkGetterLoad.eq_def, checkGetterLoad.eq_def]
-       split <;> first | (exfalso; solve_by_elim) | simp_all [readCaptured_eq, readPlace_eq])
+       split <;> first | (exfalso; solve_by_elim) | simp_all [readCaptured_eq, StoragePreservation.readPlace_eq])
     | (rw [checkGetterLoads.eq_def, checkGetterLoads.eq_def]
        simp (disch := assumption) only [rank_eq, readBorrowingArgs_eq, *])
 
@@ -131,11 +145,25 @@ theorem finishGetterLoads_eq (p : Program) (es : List Expr) (order : LoadOrder) 
     finishGetterLoads (elabProgram p) es order t = finishGetterLoads p es order t := by
   simp only [finishGetterLoads, gettersHaveCleanup_eq, checkGetterLoads_eq]
 
+theorem checkArgLiteralDrops_eq (p : Program) (e : Expr) :
+    checkArgLiteralDrops (elabProgram p) e = checkArgLiteralDrops p e := by
+  cases e with
+  | withDrops inner pre early post =>
+    cases inner <;> simp [checkArgLiteralDrops, checkPreCall_eq, endDrops_eq]
+  | _ => rfl
+
+theorem forM_checkArgLiteralDrops_eq (p : Program) (args : List Expr) :
+    args.forM (checkArgLiteralDrops (elabProgram p)) = args.forM (checkArgLiteralDrops p) := by
+  congr 1
+  funext e
+  exact checkArgLiteralDrops_eq p e
+
 theorem finishCall_eq (p : Program) (asRef late : Bool) (callee : Name) (sig : Signature)
     (args : List Expr) (marks : List (List Place × Nat)) :
     finishCall (elabProgram p) asRef late callee sig args marks = finishCall p asRef late callee sig args marks := by
   simp only [finishCall, recheckArgs_eq, lateGetter_eq, finishGetterLoads_eq, callLoadOrder_eq,
-    changedArgs_eq, changePlace_eq, instCall_eq, refResult_eq]
+    forM_checkArgLiteralDrops_eq, changedArgs_eq, changePlace_eq, markMoved_eq, instCall_eq,
+    refResult_eq]
 
 theorem hasMethod_eq (p : Program) (t : Ty) (m : Name) : hasMethod (elabProgram p) t m = hasMethod p t m := by
   cases t with
@@ -164,6 +192,24 @@ theorem operandTy_eq (p : Program) (e : Expr) : operandTy (elabProgram p) e = op
 theorem lacks_eq (p : Program) (m : Name) (t : Option Ty) : lacks (elabProgram p) m t = lacks p m t := by
   cases t <;> simp only [lacks, hasMethod_eq]
 
+theorem missingGetter_eq (p : Program) (t : Option Ty) :
+    missingGetter (elabProgram p) t = missingGetter p t := by
+  cases t with
+  | none => rw [missingGetter_none, missingGetter_none]
+  | some t =>
+    rw [missingGetter_some, missingGetter_some]
+    simp only [hasMethod_eq, lacks_eq]
+
+theorem rejectMissingGetter_eq (p : Program) (t : Option Ty) :
+    rejectMissingGetter (elabProgram p) t = rejectMissingGetter p t := by
+  cases h : missingGetter p t with
+  | none =>
+    have h' : missingGetter (elabProgram p) t = none := by rw [missingGetter_eq, h]
+    rw [rejectMissingGetter_none p h, rejectMissingGetter_none (elabProgram p) h']
+  | some err =>
+    have h' : missingGetter (elabProgram p) t = some err := by rw [missingGetter_eq, h]
+    rw [rejectMissingGetter_some p h, rejectMissingGetter_some (elabProgram p) h']
+
 theorem unaryMisfit_eq (p : Program) (op : UnOp) (t : Option Ty) :
     unaryMisfit (elabProgram p) op t = unaryMisfit p op t := by
   simp only [unaryMisfit, lacks_eq]
@@ -186,14 +232,22 @@ theorem structMisfit_eq (p : Program) (t : Ty) (m : Name) :
     cases (findStruct p s).bind (findMethod · m) <;> rfl
   | _ => rfl
 
+theorem seqCallMisfit_eq (p : Program) (t : Ty) (m : Name) (args : List Expr) :
+    seqCallMisfit (elabProgram p) t m args = seqCallMisfit p t m args := by
+  unfold seqCallMisfit
+  split
+  · simp only [operandTy_eq]
+  · rfl
+
 theorem methodCall_eq (p : Program) (asRef : Bool) (q : Place) (t : Ty) (m : Name) (args : List Expr)
     (sig : Signature) (typing : CheckM Unit) (check : Fit → CheckM (List (List Place × Nat))) :
     methodCall (elabProgram p) asRef q t m args sig typing check = methodCall p asRef q t m args sig typing check := by
   unfold methodCall
   rw [structMisfit_eq, locationArgs_eq]
-  simp only [passPlace_eq, recheckLocs_eq, recheckLiterals_eq,
-    gettersHaveCleanup_eq, checkGetterLoads_eq, readPlace_eq, transferPlace_eq, changedArgs_eq,
-    changePlace_eq, refResult_eq, passedByValue_eq, passedPlace_eq]
+  simp only [passPlace_eq, recheckLocs_eq, recheckLiterals_eq, forM_checkArgLiteralDrops_eq,
+    gettersHaveCleanup_eq, checkGetterLoads_eq, StoragePreservation.readPlace_eq, transferPlace_eq,
+    markMoved_eq, changedArgs_eq,
+    changePlace_eq, refResult_eq, passedByValue_eq, passedPlace_eq, seqCallMisfit_eq]
 
 theorem methodUnaryTy_eq (p : Program) (op : UnOp) (a : Expr) (t : Ty) :
     methodUnaryTy (elabProgram p) op a t = methodUnaryTy p op a t := by

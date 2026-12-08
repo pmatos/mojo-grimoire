@@ -104,6 +104,17 @@ theorem stripExpr_withDropsOf (e : Expr) (pre early post : List Place) :
   unfold withDropsOf
   split <;> simp [stripExpr]
 
+/-- The index expression of a place only inserts drops. -/
+theorem stripExpr_indexExpr (ctx : Ctx) (e : Expr) (keep : List Place) (b : Bool) (i : Expr) (due : List Place)
+    (defer : Bool) : stripExpr (indexExpr ctx e keep b i due defer) = stripExpr i := by
+  cases defer with
+  | true =>
+    simp only [indexExpr, ite_true, withDropsOf]
+    split <;> simp [stripExpr]
+  | false =>
+    simp only [indexExpr, Bool.false_eq_true, ite_false]
+    repeat' split <;> simp [withDropsOf, stripExpr]
+
 mutual
 /-- Elaborating an expression only inserts drops. -/
 theorem stripExpr_elabExpr (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) :
@@ -136,7 +147,7 @@ theorem stripExprs_elabOps (ctx : Ctx) (es : List Expr) (after held : List Place
     simp only [elabOps]
     split
     · simp [stripExprs, stripExpr_elabLate, stripExprs_elabOps ctx rest after]
-    · simp [stripExprs, stripExpr_elabExpr, stripExprs_elabOps ctx rest after]
+    · split <;> simp [stripExprs, stripExpr_elabExpr, stripExprs_elabOps ctx rest after]
 termination_by structural es
 
 /-- Elaborating a subscript read late only inserts drops. -/
@@ -159,7 +170,8 @@ theorem stripPlace_elabPlace (ctx : Ctx) (p : Place) (after : List Place) (defer
   | .index q e =>
     simp only [elabPlace]
     repeat' split
-    all_goals simp [stripPlace, stripExpr, stripPlace_elabPlace, stripExpr_elabExpr]
+    all_goals simp [stripPlace, stripExpr_indexExpr,
+      stripPlace_elabPlace, stripExpr_elabExpr]
 termination_by structural p
 end
 
@@ -180,10 +192,11 @@ theorem stripExpr_elabReturn (ctx : Ctx) (e : Expr) :
   · simp [stripExpr, stripPlace_elabPlace]
   · split <;> simp [stripExpr, stripExpr_elabExpr]
 
-/-- Destroying the old value of a reference in place only inserts drops. -/
-theorem stripExpr_throughRef (ctx : Ctx) (p : Place) (e e' : Expr) :
-    stripExpr (throughRef ctx p e e') = stripExpr e' := by
-  unfold throughRef addPre
+/-- Destroying the old value an assignment replaces in place only inserts
+drops. -/
+theorem stripExpr_buildInPlace (ctx : Ctx) (p : Place) (e e' : Expr) :
+    stripExpr (buildInPlace ctx p e e') = stripExpr e' := by
+  unfold buildInPlace replacePlaces addPre
   repeat' split
   all_goals simp [stripExpr]
 
@@ -198,7 +211,7 @@ theorem stripBlock_elabAssign (ctx : Ctx) (p : Place) (e : Expr) (after : List P
     stripBlock (elabAssign ctx p e after) = stripStmt (.assign p e) := by
   simp only [elabAssign]
   split <;> simp [stripBlock, stripStmt, stripBlock_append, stripBlock_drops,
-    stripExpr_beforeStore, stripExpr_throughRef, stripExpr_elabExpr, stripPlace_elabPlace]
+    stripExpr_beforeStore, stripExpr_buildInPlace, stripExpr_elabExpr, stripPlace_elabPlace]
 
 mutual
 /-- Elaborating a statement only inserts drops. -/
@@ -328,13 +341,34 @@ theorem stripBlock_tempBlock (prog : Program) (env : TyEnv) (k : Nat) (b : List 
     simp [tempBlock, stripBlock, stripBlock_append, stripBlock_tempStmt, stripBlock_tempBlock]
 end
 
+/-- Skipping the entry drop of the out result erases no statement. -/
+theorem stripBlock_skipEntry (r : Name) (b : List Stmt) : stripBlock (skipEntry r b) = stripBlock b := by
+  induction b with
+  | nil => rfl
+  | cons s rest ih =>
+    cases s with
+    | drop p =>
+      cases p with
+      | var x =>
+        simp only [skipEntry]
+        split
+        · simpa [stripBlock, stripStmt] using ih
+        · simp [stripBlock, stripStmt, ih]
+      | field q f => rfl
+      | index q i => rfl
+      | transferred q => rfl
+    | _ => rfl
+
 /-- A program and its elaboration are the same once their drops,
 `withDrops`, temporaries and `%`-named declarations are erased. -/
 theorem stripProgram_elabProgram (prog : Program) :
     stripProgram (elabProgram prog) = stripProgram prog := by
   have hf : ∀ fd : FunDecl, stripFun (elabFun prog fd) = stripFun fd := by
     intro fd
-    simp [stripFun, elabFun, stripBlock_elabBody, stripBlock_tempBlock]
+    cases h : fd.resultOut with
+    | none => simp [stripFun, elabFun, h, stripBlock_elabBody, stripBlock_tempBlock]
+    | some p =>
+      simp [stripFun, elabFun, h, stripBlock_skipEntry, stripBlock_elabBody, stripBlock_tempBlock]
   have hs : ∀ sd : StructDecl, stripStruct (elabStruct prog sd) = stripStruct sd := by
     intro sd
     cases sd

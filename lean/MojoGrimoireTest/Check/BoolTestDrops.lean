@@ -1,4 +1,4 @@
-import MojoGrimoire.Check.Methods
+import MojoGrimoire.Check.Binary
 
 /-!
 `not` on a struct's `__bool__` test that elaboration has wrapped in

@@ -2,6 +2,7 @@ import MojoGrimoire.Check.ElaborationReceiverExit
 import MojoGrimoire.Check.ElaborationInitReceiver
 import MojoGrimoire.Check.ElaborationDeinitBody
 import MojoGrimoire.Check.ElaborationSwapBase
+import MojoGrimoire.Check.EnvCases
 
 /-!
 The checks of an initializer's or a destructor's body after its block: it
@@ -59,9 +60,10 @@ theorem checkBody_run (p : Program) (mode : Bool) (ph : Phase) (st : Stage) (fd 
       let (missing, s) ← (bodyRun p fd).run (initial fd mode ph st folds)
       pure (missing, s.events)) := rfl
 
-theorem initial_params (fd fd' : FunDecl) (params : fd'.params = fd.params) (mode : Bool) (ph : Phase) (st : Stage)
-    (folds : Bool) : initial fd' mode ph st folds = initial fd mode ph st folds := by
-  simp [initial, params]
+theorem initial_params (fd fd' : FunDecl) (params : fd'.params = fd.params) (names : fd'.name = fd.name)
+    (mode : Bool) (ph : Phase) (st : Stage) (folds : Bool) :
+    initial fd' mode ph st folds = initial fd mode ph st folds := by
+  simp only [initial, bodyStates_congr params names]
 
 /-- The block of a receiver's body decides its whole result once the
 signature and origin agree: the body returns nothing, so its missing
@@ -78,7 +80,7 @@ theorem receiver_body (src low : Program) (fd fd' : FunDecl) (mode : Bool) (ph :
       ∃ emitted, checkBody low mode ph .ends fd' folds = .ok (r, emitted) := by
   intro r events ok
   rw [checkBody_run] at ok ⊢
-  rw [signature, origin, names, initial_params fd fd' params]
+  rw [signature, origin, names, initial_params fd fd' params names]
   simp only [Option.any_none] at ok ⊢
   obtain ⟨_, sig, ok⟩ := bind_ok _ _ ok
   obtain ⟨_, org, ok⟩ := bind_ok _ _ ok
@@ -141,7 +143,8 @@ theorem checkSignature_deinit (p : Program) (s : Name) (b b' : List Stmt) :
     checkSignature (elabProgram p) (deinitDecl s b') = checkSignature p (deinitDecl s b) := by
   have names : (elabProgram p).structs.map StructDecl.name = p.structs.map StructDecl.name := by
     simp [elabProgram, elabStruct]
-  simp only [checkSignature, deinitDecl, FunctionExitPreservation.validTy_names _ _ names]
+  simp only [checkSignature, deinitDecl, FunctionExitPreservation.validTy_names _ _ names,
+    typeError_names _ _ names]
   rfl
 
 /-- The receiver-agnostic frame that the statement simulation gives: a

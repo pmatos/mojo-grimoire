@@ -43,23 +43,6 @@ reference that may point into `xss` is `argumentExclusivity`. The
 specification prints `[[5], [2]]`
 ([#139](https://github.com/pmatos/mojo-grimoire/issues/139)).
 
-## A `ref` parameter passed on to a `ref` parameter
-
-```
-def g(ref x: List[Int]) -> Int:
-    return len(x)
-
-def f(ref w: List[Int]):
-    ref r = w[0]
-    var n = g(w)
-    print(r, n)
-```
-
-The compiler does not know whether a `ref` parameter is mutable, so
-passing it on to another `ref` parameter invalidates the references into
-its elements, and `r` is an `invalidatedReference`. The specification
-prints `1 1` ([#314](https://github.com/pmatos/mojo-grimoire/issues/314)).
-
 ## References invalidated by a later operand or a target
 
 ```
@@ -111,19 +94,6 @@ The compiler rejects the origin, since a value used by value, such as an
 origin that a reference may keep: `escapingReference`. The specification
 accepts it, though it rejects such a value passed `read` in an origin
 ([#225](https://github.com/pmatos/mojo-grimoire/issues/225)).
-
-## A `ref` binding to a `read` `Int` parameter
-
-```
-def show(a: Int):
-    ref c = a
-    print(c)
-```
-
-The compiler rejects the binding, since a `read` `Int` has no memory
-origin. So does a `read` `TrivialRegisterPassable` struct. The
-specification accepts it
-([#569](https://github.com/pmatos/mojo-grimoire/issues/569)).
 
 ## Declarations the compiler checks without a use
 

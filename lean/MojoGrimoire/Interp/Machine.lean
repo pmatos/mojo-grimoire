@@ -10,9 +10,11 @@ with a path to a part of its value, so that a `read`, `mut` or `ref`
 argument and a `ref` binding name the very place they were given, and a
 change through them is a change to that place. Locations are never reused.
 
-`Int` is Mojo's 64-bit signed integer: arithmetic wraps around, `//` rounds
-toward negative infinity and `%` takes the sign of the divisor, as in Mojo.
-Both give 0 for a zero divisor, as Mojo's standard library defines them.
+`Int` is Mojo's 64-bit signed integer: arithmetic on `Int`s wraps around,
+`//` rounds toward negative infinity and `%` takes the sign of the divisor,
+as in Mojo. Both give 0 for a zero divisor, as Mojo's standard library
+defines them. An expression made only of integer literals stays at full
+precision (`Value.intLit`) and narrows to 64 bits when it becomes an `Int`.
 Two `Bool`s compare with `False` first, and two arrays or two lists
 lexicographically, element by element (#166, #185).
 
@@ -84,6 +86,12 @@ inductive Result where
   | value (v : Value)
   | ref (r : Ref)
 
+/-- A call's result with every integer literal in its value narrowed
+(`Value.narrow`), as a value of its type. A reference is unchanged. -/
+def Result.narrow : Result → Result
+  | .value v => .value v.narrow
+  | .ref r => .ref r
+
 /-- Why evaluation stopped going forward: an error, or a `return` with its
 result, which the call catches. -/
 inductive Signal where
@@ -106,6 +114,71 @@ def fail {α : Type} (e : RunError) : EvalM α := throw (.error e)
 
 /-- Stops the run in a state that a checked program never reaches. -/
 def stuck {α : Type} (what : String) : EvalM α := fail (.stuck what)
+
+mutual
+/-- Whether the place `p` reads the variable `x`, along its path or in an
+index. -/
+def placeReads (x : Name) : Place → Bool
+  | .var y => y == x
+  | .field p _ | .transferred p => placeReads x p
+  | .index p i => placeReads x p || exprReads x i
+
+/-- Whether the expression `e` reads the variable `x` anywhere: a place
+of it, a receiver, or an index. -/
+def exprReads (x : Name) : Expr → Bool
+  | .int _ | .bool _ | .str _ => false
+  | .place p | .transfer p | .copy p => placeReads x p
+  | .call _ args | .list _ args | .listInit _ args => args.any (exprReads x)
+  | .method q _ args => placeReads x q || args.any (exprReads x)
+  | .unary _ a | .temp _ a => exprReads x a
+  | .binary _ a b => exprReads x a || exprReads x b
+  | .withDrops a _ _ _ => exprReads x a
+end
+
+/-- Whether the expression `e` reads one of the variables `xs`. -/
+def readsAny (xs : List Name) (e : Expr) : Bool := xs.any fun x => exprReads x e
+
+/-- Whether the expression `e` of a `ref` binding in an initializer may
+read `self`: it reads `self`, or a reference already bound to it. Such a
+binding aliases `self`, so a later use of it reads `self`. -/
+def aliasesSelf (aliases : List Name) (e : Expr) : Bool :=
+  exprReads "self" e || readsAny aliases e
+
+/-- The aliases of `self` after the `ref` binding `x = e`, which adds `x`
+when `e` may read `self`. -/
+def withAlias (aliases : List Name) (x : Name) (e : Expr) : List Name :=
+  if aliasesSelf aliases e then x :: aliases else aliases
+
+/-- The statements that give `self` the value of the returned expression of
+an initializer. When the expression reads `self`, directly or through a
+reference bound to it, it is evaluated first, into a temporary, so that it
+sees the old `self` as the compiler does; then the old `self`, if it holds
+a value, dies, and the value becomes `self`. Otherwise the old `self` dies
+first, as the pin records. -/
+def initStore (reads : Bool) (e : Expr) : List Stmt :=
+  if reads then
+    [.decl "%init" .unknown (some e), .dropIfPresent (.var "self"),
+     .assign (.var "self") (.transfer (.var "%init"))]
+  else
+    [.dropIfPresent (.var "self"), .assign (.var "self") e]
+
+/-- The block `b` with each `return e` made the initialization of `self`
+that it is (#437): `initStore` of whether `e` reads `self`, through the
+`ref` bindings in scope `aliases` that alias it, then a bare `return`. -/
+def initBody (aliases : List Name) : List Stmt → List Stmt
+  | [] => []
+  | .ret (some e) :: rest =>
+    initStore (aliasesSelf aliases e) e ++ .ret none :: initBody aliases rest
+  | .refDecl x e :: rest => .refDecl x e :: initBody (withAlias aliases x e) rest
+  | .ifElse c a b :: rest =>
+    .ifElse c (initBody aliases a) (initBody aliases b) :: initBody aliases rest
+  | .whileLoop c body :: rest => .whileLoop c (initBody aliases body) :: initBody aliases rest
+  | s :: rest => s :: initBody aliases rest
+
+/-- The initializer `fd`, its body run by `initBody`: the checker accepts a
+`return e` there only when it initializes the struct's type, so the
+assignment stores it. -/
+def initReturns (fd : FunDecl) : FunDecl := { fd with body := initBody [] fd.body }
 
 /-- A new location holding `v`. The store is changed in place: no other
 reference to the machine is held while it changes, so the array is not
@@ -131,6 +204,23 @@ def readRef (r : Ref) (elements := true) : EvalM Value := do
   let v ← inspectRef r
   if !elements && v matches .list _ then return v
   readValue v
+
+/-- What a call of the function `fd` gives, from what its body returned and
+the variables it started with: the value left in its `out` parameter, an
+initializer's `self` included, which the body may have returned nothing
+about, or else what it returned. -/
+def outResult (_prog : Program) (fd : FunDecl) (bound : Env) : Result → EvalM Result
+  | r => match fd.params.find? (·.conv == .out) with
+    | some p => match bound.lookup p.name with
+      | some b => do pure (.value (← readRef b.ref))
+      | none => pure r
+    | none => pure r
+
+/-- A call of a function with no `out` parameter gives what its body
+returned. -/
+theorem outResult_none {prog : Program} {fd : FunDecl} {bound : Env} {r : Result}
+    (h : fd.params.find? (·.conv == .out) = none) : outResult prog fd bound r = pure r := by
+  simp [outResult, h]
 
 /-- Replaces the value at the reference `r` by `w`, in place, as `alloc`
 does. -/
@@ -173,9 +263,6 @@ def destroyRef (r : Ref) (destroy : Value → EvalM Unit) (ifPresent := false) :
 def emit (line : String) : EvalM Unit :=
   modify fun m => { m with output := m.output.push line }
 
-/-- An integer wrapped to 64-bit two's complement. -/
-def wrap (n : Int) : Int := (n + 2 ^ 63) % 2 ^ 64 - 2 ^ 63
-
 mutual
 /-- The order of two values that an array or a list may hold and compare:
 `Int`s by value, `Bool`s with `False` first, and arrays and lists
@@ -215,16 +302,20 @@ two arrays or two lists, in their order (`Value.order`). `and` and `or`
 are evaluated elsewhere, since they short-circuit. -/
 def binary (op : BinOp) (a b : Value) : EvalM Value :=
   match op.arith, op, a, b with
-  | some f, _, .int x, .int y => pure (.int (wrap (f x y)))
-  | _, .lt, .int x, .int y => pure (.bool (decide (x < y)))
-  | _, .le, .int x, .int y => pure (.bool (decide (x ≤ y)))
-  | _, .gt, .int x, .int y => pure (.bool (decide (x > y)))
-  | _, .ge, .int x, .int y => pure (.bool (decide (x ≥ y)))
-  | _, .eq, .int x, .int y => pure (.bool (x == y))
-  | _, .ne, .int x, .int y => pure (.bool (x != y))
-  | _, op, a, b => match (Value.order a b).bind (ordered op) with
+  | some f, _, .intLit x, .intLit y => pure (.intLit (f x y))
+  | some f, _, _, _ => match a.toInt, b.toInt with
+    | some x, some y => pure (.int (wrap (f x y)))
+    | _, _ => stuck "operands of the wrong type"
+  | _, op, .intLit x, .intLit y => match ordered op (compare x y) with
     | some r => pure (.bool r)
     | none => stuck "operands of the wrong type"
+  | _, op, _, _ => match a.toInt, b.toInt with
+    | some x, some y => match ordered op (compare x y) with
+      | some r => pure (.bool r)
+      | none => stuck "operands of the wrong type"
+    | _, _ => match (Value.order a b).bind (ordered op) with
+      | some r => pure (.bool r)
+      | none => stuck "operands of the wrong type"
 
 /-- The truth value of `v` that its `__bool__` gives, of the types whose
 `__bool__` the model gives: a `Bool`, an `Int` that is not zero, and a
@@ -232,6 +323,7 @@ list that is not empty (#187). -/
 def truthOf : Value → Option Bool
   | .bool b => some b
   | .int x => some (x != 0)
+  | .intLit x => some (x != 0)
   | .list es => some !es.isEmpty
   | _ => none
 
@@ -245,6 +337,7 @@ def asTruth (v : Value) : EvalM Bool :=
 operand (`truthOf`). -/
 def unary (op : UnOp) (a : Value) : EvalM Value :=
   match op, a with
+  | .neg, .intLit x => pure (.intLit (-x))
   | .neg, .int x => pure (.int (wrap (-x)))
   | .not, a => do pure (.bool !(← asTruth a))
   | .truth, a => do pure (.bool (← asTruth a))

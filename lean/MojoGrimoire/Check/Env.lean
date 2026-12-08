@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.Errors
+import MojoGrimoire.Check.PreludeNames
 
 /-!
 What the checker looks up in a program: its structs and functions, the
@@ -14,6 +15,31 @@ open MojoGrimoire.Core
 /-- The struct named `s`, if the program declares one. -/
 def findStruct (prog : Program) (s : Name) : Option StructDecl :=
   prog.structs.find? (·.name == s)
+
+/-- The name of the struct that the type `t` names and the program does not
+declare, itself or through its lists and arrays, if any (#237). A name that
+a variable hides is not one of them: the type is then `valueAsType`
+(`Ty.hidden`). -/
+def unknownTyName (prog : Program) : Ty → Option Name
+  | .struct s => if (findStruct prog s).isSome then none else some s
+  | .list t | .array t _ => unknownTyName prog t
+  | _ => none
+
+/-- The error of a type that no value may have, for a name in it that names
+no type of the program: `valueAsType` when a variable hides the name
+(`Ty.hidden`), and `unknownVariable` when it names a struct that the program
+does not declare (#237). -/
+def typeNameError (prog : Program) (t : Ty) : Option CheckError :=
+  match t.hidden with
+  | some x => some (.valueAsType x)
+  | none => (unknownTyName prog t).map .unknownVariable
+
+/-- The error of a parameter, a result or a variable declared with the
+type `t`, which no value may have: `valueAsType` when a variable hides a
+name in it, `unknownVariable` when it names a struct that the program does
+not declare, and `invalidType` otherwise. -/
+def typeError (prog : Program) (t : Ty) : CheckError :=
+  (typeNameError prog t).getD (.invalidType t)
 
 /-- Whether Mojo uses a value of type `t` by value where it would otherwise
 use its location: one of `Ty.byValue`, an `Int`, a `Bool` or `None`, or a
@@ -91,10 +117,15 @@ def Signature.allParams (sig : Signature) : List Param :=
   sig.self.toList ++ sig.params
 
 /-- The signature of the function `fd`, or of the method `fd` with its
-first parameter as the receiver. -/
+first parameter as the receiver. An `out` parameter that is the result
+(`FunDecl.resultOut`) is not one that a caller passes, and its type is the
+call's result. -/
 def funSig (fd : FunDecl) (method : Bool) : Signature :=
-  if method then ⟨fd.params.head?, fd.params.tail, fd.result, fd.origin, false⟩
-  else ⟨none, fd.params, fd.result, fd.origin, false⟩
+  let ps := if method then fd.params.tail else fd.params
+  let self := if method then fd.params.head? else none
+  match fd.resultOut with
+  | some out => ⟨self, ps.filter (·.conv != .out), out.ty, none, false⟩
+  | none => ⟨self, ps, fd.result, fd.origin, false⟩
 
 /-- The signature of the method `m` of a list of elements of type `t` when
 it is called with `n` arguments. Each method takes its `self` `mut`.
@@ -189,6 +220,31 @@ many: the compiler reports that once it has typed them (#410). -/
 def copySig (t : Ty) : Signature :=
   ⟨some ⟨.read, "self", t⟩, [], t, none, false⟩
 
+/-- Whether the element type `u` is one that the model's comparison of two
+sequences covers: `Int`, `Bool`, `None`, whose comparison the checker
+rejects as a violated constraint, or an array or a list of such. An
+element type that holds a struct waits for its conformances (#194). -/
+def seqElem : Ty → Bool
+  | .int | .bool | .noneType => true
+  | .list u | .array u _ => seqElem u
+  | _ => false
+
+/-- Whether the type `t` has the method `m` as the method of a comparison
+of two sequences (#236): an array has the six comparison methods, and a
+list `__eq__` and `__ne__`, when its element type is one that the model
+covers (`seqElem`). A list has no order, so it lacks the others. -/
+def seqMethod (t : Ty) (m : Name) : Bool :=
+  match t with
+  | .array u _ => m ∈ ["__lt__", "__le__", "__gt__", "__ge__", "__eq__", "__ne__"] && seqElem u
+  | .list u => (m == "__eq__" || m == "__ne__") && seqElem u
+  | _ => false
+
+/-- The signature of a sequence's comparison method (#236): it takes its
+receiver and its other operand `read`, as the operator of the comparison
+passes both by reference, and gives a `Bool`. -/
+def seqMethodSig (t : Ty) : Signature :=
+  ⟨some ⟨.read, "self", t⟩, [⟨.read, "other", t⟩], .bool, none, false⟩
+
 /-- The signature of the method `m` on a value of type `t`, called with `n`
 arguments: one of a list's methods, or a method of a struct, whose first
 parameter takes the receiver. Every type that can be copied has `copy`
@@ -202,7 +258,10 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
     if m == "copy" && t matches .list _ | .array .. | .int | .bool then pure (copySig t)
     else throw (.unknownAttribute (typeName t) m)
   match t with
-  | .list u => (listMethod u m n).elim noMethod pure
+  | .list u => match listMethod u m n with
+    | some sig => pure sig
+    | none => if seqMethod t m then pure (seqMethodSig t) else noMethod
+  | .array .. => if seqMethod t m then pure (seqMethodSig t) else noMethod
   | .struct s => do
     let some sd := findStruct prog s | throw (.unknownStruct s)
     let some fd := findMethod sd m | do
@@ -212,29 +271,6 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
     if fd.params.isEmpty then throw (.invalidSelf m)
     pure (funSig fd true)
   | _ => noMethod
-
-/-- The names of the standard library's prelude that an assignment without
-`var` may not take as its target, as the pinned compiler says,
-"expression must be mutable in assignment" (#411): the names the model
-knows, the functions `len`, `print` and `range`, the types `Int`, `Bool`,
-`None`, `NoneType` and `Array`, and the traits that a struct may declare;
-the functions `abs` and `min`, which #243 brings in, `max` and `pow`;
-`StringLiteral` and `Writable`; and the types, traits and functions probed
-for #436. A name of no declaration is the compiler's "implicit declaration",
-which has no class. -/
-def preludeNames : List Name :=
-  ["len", "print", "range", "abs", "min", "max", "pow", "Int", "Bool", "None", "NoneType",
-   "Array", "Copyable", "Movable", "ImplicitlyCopyable", "TrivialRegisterPassable",
-   "StringLiteral", "Writable", "Dict", "Optional", "Float64", "UInt", "Tuple", "Span",
-   "Error", "Some", "Equatable", "Hashable", "ord", "chr", "hash", "swap", "repr",
-   "reversed", "enumerate", "zip", "input"]
-/-- The prelude names that the compiler treats as builtin declarations while
-resolving signatures. This is intentionally separate from `preludeNames`,
-which also includes declarations whose assignment is immutable. -/
-def resolutionPreludeNames : List Name :=
-  ["len", "print", "range", "abs", "min", "max", "pow", "Int", "Bool", "None", "NoneType",
-   "Array", "Copyable", "Movable", "ImplicitlyCopyable", "TrivialRegisterPassable",
-   "StringLiteral", "Writable"]
 
 /-- Whether the name `x` is one of the standard library's prelude
 (`preludeNames`) that the program does not hide with a struct or a function

@@ -1,3 +1,4 @@
+import MojoGrimoire.Soundness.ListFragmentV2
 import MojoGrimoire.Soundness.StructFunctions
 import MojoGrimoire.Parse.Infer
 
@@ -71,6 +72,9 @@ instance : DecidablePred ScalarFunctions := fun prog => by
 instance : DecidablePred ListFunctions := fun prog => by
   unfold ListFunctions; infer_instance
 
+instance : DecidablePred ListFunctions.v2 := fun prog => by
+  unfold ListFunctions.v2; infer_instance
+
 instance : DecidablePred StructFunctions := fun prog => by
   unfold StructFunctions; infer_instance
 
@@ -80,6 +84,7 @@ def registry : List (String × (Program → Bool)) :=
   [("ScalarMain", fun p => decide (ScalarMain p)),
    ("ScalarFunctions", fun p => decide (ScalarFunctions p)),
    ("ListFunctions", fun p => decide (ListFunctions p)),
+   ("ListFunctions.v2", fun p => decide (ListFunctions.v2 p)),
    ("StructFunctions", fun p => decide (StructFunctions p))]
 
 /-- Whether the source parses to a program in the fragment of the given
@@ -97,6 +102,8 @@ def inFragment (name source : String) : Bool :=
 #guard !inFragment "ScalarFunctions" "def main():\n    var xs: List[Int] = [1, 2]\n    print(len(xs))\n"
 #guard inFragment "ListFunctions" "def main():\n    var xs: List[Int] = [1, 2]\n    print(len(xs))\n"
 #guard !inFragment "ListFunctions" "def main():\n    var xs: List[Int] = [1, 2]\n    print(xs[0])\n"
+#guard inFragment "ListFunctions.v2" "def main():\n    var xs: List[Int] = [1, 2]\n    print(xs[0])\n"
+#guard !inFragment "ListFunctions.v2" "def main():\n    var xs: List[Int] = [1, 2]\n    print(xs)\n"
 
 private def readField : String :=
   "@fieldwise_init\nstruct Box(Movable):\n    var n: Int\n\n" ++

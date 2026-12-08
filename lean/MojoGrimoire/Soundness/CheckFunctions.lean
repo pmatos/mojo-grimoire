@@ -29,7 +29,7 @@ theorem accepted_phases {prog : Program} (h : checkProgram prog = .ok ()) :
 phase checks the body of `fd` up to its final stage: its parameters, bound
 by their conventions, are its only locals. -/
 def funStart (fd : FunDecl) (phase : Phase) : Check.State :=
-  { vars := fd.params.reverse.map paramState, live := true, stale := [], changes := [], phase,
+  { vars := bodyStates fd, live := true, stale := [], changes := [], phase,
     stage := .ends, strictIndices := false, folds := false }
 
 /-- The parameters of every function of an accepted program have distinct
@@ -49,19 +49,21 @@ theorem checkFun_block {prog : Program} {fd : FunDecl} {phase : Phase} {r : Body
     exfalso
     simp only [funStart, StateT.run] at hb
     unfold checkFun checkBody at hc
-    cases h1 : checkConventions fd.name fd.params with
-    | error e => simp [h1, bind, Except.bind] at hc
-    | ok u =>
-      cases h2 : checkSignature prog fd with
-      | error e => simp [h1, h2, bind, Except.bind] at hc
-      | ok v =>
-        simp only [h1, h2, bind, Except.bind] at hc
-        split at hc
-        · cases hc
-        · simp only [List.map_reverse] at hb hc
-          simp only [StateT.run, StateT.bind, bind, Except.bind] at hc
-          rw [hb] at hc
-          cases hc
+    cases h0 : checkFunctionName fd with
+    | error e => simp [h0, bind, Except.bind] at hc
+    | ok u0 =>
+      cases h1 : checkConventions fd.name fd.params with
+      | error e => simp [h0, h1, bind, Except.bind] at hc
+      | ok u =>
+        cases h2 : checkSignature prog fd with
+        | error e => simp [h0, h1, h2, bind, Except.bind] at hc
+        | ok v =>
+          simp only [h0, h1, h2, bind, Except.bind] at hc
+          split at hc
+          · cases hc
+          · simp only [StateT.run, StateT.bind, bind, Except.bind] at hc
+            rw [hb] at hc
+            cases hc
 
 /-- Each function of an accepted program passes its full flow check. -/
 theorem accepted_fun_flow {prog : Program} (accepted : checkProgram prog = .ok ())
@@ -254,25 +256,27 @@ theorem accepted_fun_ends {prog : Program} (accepted : checkProgram prog = .ok (
   obtain ⟨st, hb⟩ := checkFun_block hc
   refine ⟨st, hb, fun live => ?_⟩
   unfold checkFun checkBody at hc
-  cases h1 : checkConventions fd.name fd.params with
-  | error e => simp [h1, bind, Except.bind] at hc
-  | ok u =>
-    cases h2 : checkSignature prog fd with
-    | error e => simp [h1, h2, bind, Except.bind] at hc
-    | ok v =>
-      simp only [h1, h2, bind, Except.bind] at hc
-      split at hc
-      · cases hc
-      · simp only [funStart, StateT.run] at hb
-        simp only [List.map_reverse] at hc hb
-        simp only [StateT.run, StateT.bind, bind, Except.bind] at hc
-        rw [hb] at hc
-        simp only [get, getThe, MonadStateOf.get, StateT.get, pure, Except.pure, live,
-          Bool.not_true, Bool.false_eq_true, ite_false] at hc
-        cases eq : fd.result == Ty.noneType with
-        | true => exact eq_of_beq eq
-        | false =>
-          simp [bne, eq, StateT.pure, pure, Except.pure] at hc
+  cases h0 : checkFunctionName fd with
+  | error e => simp [h0, bind, Except.bind] at hc
+  | ok u0 =>
+    cases h1 : checkConventions fd.name fd.params with
+    | error e => simp [h0, h1, bind, Except.bind] at hc
+    | ok u =>
+      cases h2 : checkSignature prog fd with
+      | error e => simp [h0, h1, h2, bind, Except.bind] at hc
+      | ok v =>
+        simp only [h0, h1, h2, bind, Except.bind] at hc
+        split at hc
+        · cases hc
+        · simp only [funStart, StateT.run] at hb
+          simp only [StateT.run, StateT.bind, bind, Except.bind] at hc
+          rw [hb] at hc
+          simp only [get, getThe, MonadStateOf.get, StateT.get, pure, Except.pure, live,
+            Bool.not_true, Bool.false_eq_true, ite_false] at hc
+          cases eq : fd.result == Ty.noneType with
+          | true => exact eq_of_beq eq
+          | false =>
+            simp [bne, eq, StateT.pure, pure, Except.pure] at hc
 
 /-- The `main` of an accepted program takes no parameters. -/
 theorem accepted_main_params {prog : Program} (accepted : checkProgram prog = .ok ())

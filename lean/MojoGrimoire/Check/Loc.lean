@@ -52,17 +52,24 @@ def Access.asSubscripted : Access → Access
   | .alias os _ s t => .alias os s s t
   | a => a
 
+/-- Whether the variable of the place `p` may be changed through, given the
+variables in scope; a place whose variable is not in scope may not. -/
+def canChangeIn (vars : List VarState) (p : Place) : Bool :=
+  (vars.find? (·.name == (splitPlace p).1)).any (·.access.canChange)
+
 /-- Whether the variable of the place `p` may be changed through; a place
 whose variable is not in scope may not. It ignores `q^`: a `ref` binding to
 `q^.f` may change `q.f`, as the compiler allows. A place passed on as an
 argument uses `passedMutable`, and a change of the place `requireMutable`. -/
 def placeMutable (p : Place) : CheckM Bool := do
-  pure (((← get).vars.find? (·.name == (splitPlace p).1)).any (·.access.canChange))
+  pure (canChangeIn (← get).vars p)
 
-/-- Whether the place `p`, passed to a `ref` parameter or a `ref self`
-receiver, passes on a mutable reference: it may be changed through, and is
-not reached through `q^`, which the compiler borrows as a value that cannot
-be changed. -/
+/-- Whether a place passes on a reference that may be changed through, as
+far as the compiler knows: it may be changed through, and is not reached
+through `q^`, which the compiler borrows as a value that cannot be changed.
+A `ref` parameter, whose mutability the compiler does not know, does not
+so; it passes on a reference that the compiler may take as mutable
+(`subscriptsMutable`, #314). -/
 def passedMutable (p : Place) : CheckM Bool := do
   pure ((← placeMutable p) && !throughTransfer p)
 
@@ -70,8 +77,9 @@ def passedMutable (p : Place) : CheckM Bool := do
 compiler can tell (`Access.asSubscripted`): a `ref` parameter, whose
 mutability is a parameter, and a reference bound from one, may. The same
 notion decides whether a subscript passes the variable to `__getitem__` as
-a mutable `self` (#282), and whether a `ref` argument is passed mutably
-(#381). -/
+a mutable `self` (#282), whether a `ref` argument is passed mutably (#381),
+and whether a call changes a place that it passes to a `ref` parameter
+(#314). -/
 def Access.subscriptsMutable (a : Access) : Bool := a.asSubscripted.canChange
 
 /-- Whether the variable of the place `p` may be changed through as far as
@@ -82,8 +90,9 @@ def mayChange (p : Place) : CheckM Bool := do
 /-- Whether the place `p` is passed on mutably, as far as the compiler can
 tell: its variable may change (`mayChange`), and `p` is not reached through
 `q^`, which the compiler borrows as a value that cannot be changed. A
-subscript of `p` passes it to `__getitem__` as a mutable `self` so, and a
-`ref` parameter or a `ref self` receiver takes it as passed mutably. -/
+subscript of `p` passes it to `__getitem__` as a mutable `self` so, a
+`ref` parameter or a `ref self` receiver takes it as passed mutably, and a
+call changes it passed to a `ref` parameter so (#314). -/
 def subscriptsMutable (p : Place) : CheckM Bool := do
   if throughTransfer p then return false
   mayChange p
@@ -288,10 +297,15 @@ def passedPlace (prog : Program) (c : Conv) (p : Place) : CheckM PassedLoc := do
 /-- The arguments among `args` that are passed as locations: every located
 operand whose parameter is `read`, `mut` or `ref`, except an `Int` or a
 `Bool` passed `read`, which is copied. A call that returns a reference is
-reported by its first origin. -/
+reported by its first origin. A transfer `q^` is passed as the location
+`q`, mutably when the parameter is `var`, which the compiler takes it from
+(#572). -/
 def locationArgs (prog : Program) : List Param → List Expr → CheckM (List PassedLoc)
   | prm :: prms, a :: args => do
     let rest ← locationArgs prog prms args
+    if let .transfer p := a then
+      let c := if prm.conv == .owned then .mutable else prm.conv
+      return (← passedPlace prog c p) :: rest
     if passedByValue prog prm then return rest
     if let .place p := a then return (← passedPlace prog prm.conv p) :: rest
     let some (o :: os, mutable) ← possibleLocation prog a | return rest

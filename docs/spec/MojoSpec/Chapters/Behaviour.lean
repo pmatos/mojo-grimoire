@@ -53,17 +53,29 @@ def main():
 The compiler destroys a field's old value right after its last use:
 `go True`, `drop 1`, `mid`. The specification destroys it at the
 assignment: `go True`, `mid`, `drop 1`
-([#396](https://github.com/pmatos/mojo-grimoire/issues/396)). When the
-value is built in place, as in `hs[0] = mk(9)` or `x = mk(5)`, the
-compiler destroys the old value before `mk` runs, and the specification
-after ([#309](https://github.com/pmatos/mojo-grimoire/issues/309)); the
-same holds through a `ref` bound to a field, through a sibling `ref` of
-one name, and for `q = d.copy()`
-([#444](https://github.com/pmatos/mojo-grimoire/issues/444)). Other orders
-of an assignment's old value differ too: one read through an alias, as in
-`ref r = a; a = first(r, b)`, one copied into a `var` parameter, and a
-field of `self` in `__init__` beside a temporary
+([#396](https://github.com/pmatos/mojo-grimoire/issues/396)). Other
+orders of an assignment's old value differ too: one read through an alias,
+as in `ref r = a; a = first(r, b)`, one copied into a `var` parameter, and
+a field of `self` in `__init__` beside a temporary
 ([#453](https://github.com/pmatos/mojo-grimoire/issues/453)).
+
+# An element built in place before a call that reads its list
+
+```
+def main():
+    var l: List[T] = [T(10), T(20)]
+    ref r = l[0]
+    r = peek_list(l)    # peek_list prints l[0].n and returns T(900)
+```
+
+The compiler destroys `l[0]` once the call's operands are read and builds
+the result there, so the callee reads the destroyed element:
+`init 10`, `init 20`, `drop 10`, `peek_list 10`, `init 900`, `drop 900`,
+`drop 20`. The specification destroys the old element when the new value is
+stored: `init 10`, `init 20`, `peek_list 10`, `init 900`, `drop 10`,
+`drop 900`, `drop 20`, and never reads a destroyed value. The same holds
+for a field of an element and for a struct that holds the list
+([#685](https://github.com/pmatos/mojo-grimoire/issues/685)).
 
 # The `self` of `__init__` assigned whole
 
@@ -78,6 +90,38 @@ field of `self` in `__init__` beside a temporary
 The compiler destroys the old `self` right after its last use,
 `self.show()`; the specification destroys it at `self = Mk(…)`
 ([#162](https://github.com/pmatos/mojo-grimoire/issues/162)).
+
+# The old `self` of a returned value
+
+```
+def bump(x: Int) -> Int:
+    print("bump", x)
+    return x + 1
+
+def main():
+    var s = S(9)        # __init__ at 9 returns S(bump(self.n))
+    print(s.n)          # __init__ prints "init", __deinit__ "del"
+```
+
+The compiler destroys the old `self` after its last use, the read of
+`self.n` in the argument of `bump`, before `bump` runs: `init 9`,
+`del 9`, `bump 9`, `10`, `del 10`. The specification evaluates the whole
+returned expression first, and destroys the old `self` after it:
+`init 9`, `bump 9`, `del 9`, `10`, `del 10`. The last use may lie outside
+the returned expression too: in
+
+```
+ref r = pick(self, o)   # pick returns a reference into o
+return S(r.n + 1)
+```
+
+the compiler destroys the old `self` at the binding, before the local `o`
+dies: `init 100`, `del 9`, `del 100`, `init 101`, `101`, `del 101`; the
+specification evaluates the returned value first, so `o` dies before the
+old `self`: `init 100`, `del 100`, `init 101`, `del 9`, `101`,
+`del 101`. A returned expression that reads `self` through a `ref` bound
+to it is the same shape. The values agree in every case
+([#673](https://github.com/pmatos/mojo-grimoire/issues/673)).
 
 # Values consumed by a short-circuited operand
 
@@ -108,20 +152,6 @@ The compiler destroys `y`, last used by its copy into `gv`'s `var`
 parameter, right after the copy and before the getter of `x[0]`:
 `del W 7`, `get 1 0`. The specification destroys it after the getter
 ([#258](https://github.com/pmatos/mojo-grimoire/issues/258)).
-
-# Receivers moved beside late getters
-
-```
-def main():
-    var c = C(1)            # C.consume takes var self
-    var v = V(7)            # V.__getitem__ adds 100 to its mut C argument
-    print(c^.consume(v[c]))
-```
-
-The compiler moves `c` into `self` after the getter of `v[c]` has run, and
-prints `cc 101 7`, then `108`. The specification moves it first, and
-prints `cc 1 7`, then `8`
-([#572](https://github.com/pmatos/mojo-grimoire/issues/572)).
 
 # Returned locals and parameters
 
@@ -172,34 +202,6 @@ destroys `a` at the statement, and the temporary twice
 an `ImplicitlyCopyable` type as an expression statement is read in place
 by the compiler, and copied and destroyed by the specification, which
 prints one more `del` ([#400](https://github.com/pmatos/mojo-grimoire/issues/400)).
-
-# Literal operands
-
-```
-def bump(mut x: Int) -> Int:
-    x += 1
-    return x
-
-def main():
-    var x = 1
-    print([x], bump(x))
-```
-
-The compiler builds a literal operand from its elements once every operand
-of its operation is evaluated, and prints `[2] 2`. The specification
-builds it at once, and prints `[1] 2`
-([#315](https://github.com/pmatos/mojo-grimoire/issues/315)).
-
-# Arithmetic on literals
-
-```
-def main():
-    print((4611686018427387904 * 4) == 0)
-```
-
-The compiler evaluates an expression made only of literals at full
-precision, and prints `False`. The specification wraps it to 64 bits, and
-prints `True` ([#433](https://github.com/pmatos/mojo-grimoire/issues/433)).
 
 # The element of an `Int` bound to a reference
 

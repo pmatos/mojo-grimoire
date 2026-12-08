@@ -93,7 +93,7 @@ theorem index_assign (ctx : Ctx) (h : NoIndexCalls ctx.owned) (p : Place) (e : E
     indexCallBlock (elabAssign ctx p e after) = indexCallStmt (.assign p e) := by
   simp only [elabAssign]
   split <;> simp [indexCallBlock, indexCallStmt, index_append, index_drops h,
-    index_eq (stripExpr_beforeStore ..), index_eq (stripExpr_throughRef ..),
+    index_eq (stripExpr_beforeStore ..), index_eq (stripExpr_buildInPlace ..),
     index_eq (stripExpr_elabExpr ..), indexAt_eq (stripPlace_elabPlace ..)]
 
 mutual
@@ -167,6 +167,23 @@ end IndexPreservation
 
 open IndexPreservation
 
+/-- Skipping the entry drop of the out result keeps the index calls. -/
+theorem indexCallBlock_skipEntry (r : Name) (b : List Stmt) :
+    indexCallBlock (skipEntry r b) = indexCallBlock b := by
+  induction b with
+  | nil => rfl
+  | cons s rest ih =>
+    cases s with
+    | drop p =>
+      cases p with
+      | var x =>
+        simp only [skipEntry]
+        split <;> simp [indexCallBlock, indexCallStmt, indexCallAt, ih]
+      | field q f => rfl
+      | index q i => rfl
+      | transferred q => rfl
+    | _ => rfl
+
 /-- The strict pass for calls in an index runs on precisely the same
 programs before and after the elaborator has inserted ownership operations. -/
 theorem indexedCalls_elabProgram (prog : Program) : indexedCalls (elabProgram prog) = indexedCalls prog := by
@@ -175,7 +192,23 @@ theorem indexedCalls_elabProgram (prog : Program) : indexedCalls (elabProgram pr
       intro p h
       obtain ⟨_, _, rfl⟩ := List.mem_map.mp (List.mem_reverse.mp h)
       rfl
-    simp [elabFun, index_elabBody _ _ _ _ hp, index_tempBlock]
+    have ho : NoIndexCalls (outResult fd) := by
+      intro p h
+      unfold outResult at h
+      split at h
+      · simp at h
+      · obtain ⟨x, -, heq⟩ := List.mem_map.mp h
+        rw [← heq]
+        rfl
+    have hp' : NoIndexCalls ((ownedParams fd.params).reverse ++ outResult fd) := by
+      intro p h
+      simp only [List.mem_append] at h
+      rcases h with h | h
+      · exact hp p h
+      · exact ho p h
+    cases h : fd.resultOut with
+    | none => simp [elabFun, h, index_elabBody _ _ _ _ hp', index_tempBlock]
+    | some po => simp [elabFun, h, indexCallBlock_skipEntry, index_elabBody _ _ _ _ hp', index_tempBlock]
   have hd (sd : StructDecl) (b : List Stmt) : indexCallBlock (elabDeinit prog sd b) = indexCallBlock b := by
     have hp : NoIndexCalls ((sd.fields.filter (needsDrop ·.2)).map (.field (.var "self") ·.1)) := by
       intro p h

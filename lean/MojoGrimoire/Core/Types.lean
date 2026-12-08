@@ -129,6 +129,18 @@ inductive BinOp where
   | or
   deriving DecidableEq, Repr
 
+/-- The comparison that a method name calls, for the six methods that a
+sequence compares with: `__lt__`, `__le__`, `__gt__`, `__ge__`, `__eq__`
+and `__ne__` (#236). -/
+def BinOp.ofMethod : Name → Option BinOp
+  | "__lt__" => some .lt
+  | "__le__" => some .le
+  | "__gt__" => some .gt
+  | "__ge__" => some .ge
+  | "__eq__" => some .eq
+  | "__ne__" => some .ne
+  | _ => none
+
 /-- The integer function of an arithmetic operator, before any wrapping to
 a machine width; `none` for the others. `//` and `%` round toward negative
 infinity and give `0` for a zero divisor, as Mojo defines them. The
@@ -141,5 +153,8 @@ def BinOp.arith : BinOp → Option (Int → Int → Int)
   | .floorDiv => some fun x y => if y == 0 then 0 else x.fdiv y
   | .mod => some fun x y => if y == 0 then 0 else x.fmod y
   | _ => none
+
+/-- An integer wrapped to 64-bit two's complement. -/
+def wrap (n : Int) : Int := (n + 2 ^ 63) % 2 ^ 64 - 2 ^ 63
 
 end MojoGrimoire.Core

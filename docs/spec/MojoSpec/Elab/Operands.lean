@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "What an operation destroys: readable blocks" =>
 
-:::moduleDocs (fingerprint := "17689819492523709059")
+:::moduleDocs (fingerprint := "8896620363654021907")
 :::
 
 What an operation of an explicit expression destroys, for
@@ -24,9 +24,10 @@ the places among its getter's arguments until its getter is called
 (`MojoGrimoire.Elab.Late`). Given the slots live once it is done, those it
 uses by value and nowhere later die once its operands are read, and those
 it uses by reference once it is done. A method call that takes `var self`
-on `q^` consumes `q`, so nothing destroys it.
+on `q^` consumes `q`, and so does a call whose `var` argument is `q^`,
+after the arguments' getters, so nothing destroys `q`.
 
-:::readable MojoGrimoire.Elab.Ctx MojoGrimoire.Elab.locOperand MojoGrimoire.Elab.directOf MojoGrimoire.Elab.opKeep MojoGrimoire.Elab.directArgs MojoGrimoire.Elab.placeUses MojoGrimoire.Elab.opDrops MojoGrimoire.Elab.splitPost MojoGrimoire.Elab.withDropsOf (fingerprint := "5325101184204466905")
+:::readable MojoGrimoire.Elab.Ctx MojoGrimoire.Elab.locOperand MojoGrimoire.Elab.loadPlaces MojoGrimoire.Elab.literalElemPlaces MojoGrimoire.Elab.literalReads MojoGrimoire.Elab.literalGetter MojoGrimoire.Elab.wrapLiteral MojoGrimoire.Elab.loadRank MojoGrimoire.Elab.loadUses MojoGrimoire.Elab.laterLoadUses MojoGrimoire.Elab.argLoads MojoGrimoire.Elab.directOf MojoGrimoire.Elab.opKeep MojoGrimoire.Elab.directArgs MojoGrimoire.Elab.placeUses MojoGrimoire.Elab.opDrops MojoGrimoire.Elab.splitPost MojoGrimoire.Elab.withDropsOf (fingerprint := "6666471439337805847")
 *Definition: what an operation destroys.* Inside a function, the destruction of values
 knows the program, the slots, the slots the function owns in the order they
 die, the types of the variables declared so far, and the slots of its
@@ -38,7 +39,20 @@ a reference passed by reference points into, so that they outlive it:
 owned slots that such a call read by value points into, in the order of
 the owned slots, since Mojo reads the reference only once every operand
 is evaluated. A literal $`[e]_{\mathsf{Int}}` uses what $`e` uses, by
-value, since Mojo reads it as it reads $`e`. When the literal
+value, since Mojo reads it as it reads $`e`. A literal that is not of
+that type reads its elements' places once every operand of its operation
+is read (`literalReads`), so they stay live while the operands after it
+are evaluated and until it is built: a place's slots and those of its
+indices, or the slots a call that returns a reference points into; a
+nested literal's places are not modelled yet. A wrapped literal
+(`wrapLiteral`) is a literal other than a scalar one of an $`\mathsf{Int}`;
+its own read places die once it is built, unless the operands read after
+it still use them (`laterLoadUses`), or the call that reads it as an
+argument reads places of theirs at its load (`argLoads`). `loadRank` orders those reads as an
+operation reads its operands, the getters and the literals that read one first, the
+other operands next, and the transfers last, and `loadUses` gives the
+places each operand reads at load; `literalGetter` tells whether a
+literal reads a getter. When the literal
 supplies a returned reference, its source lives until the call copies it,
 and the hidden slot holding that copy lives through the reference's last use.
 A subscript of a
@@ -60,15 +74,20 @@ subscript read late only that. The slots that a list
 of operands read by reference uses directly are the union of theirs.
 :::
 
-:::readable MojoGrimoire.Elab.consumedSlot MojoGrimoire.Elab.consumedIn MojoGrimoire.Elab.consumedList MojoGrimoire.Elab.consumedIndex MojoGrimoire.Elab.transferredIn MojoGrimoire.Elab.partlyMoved (fingerprint := "13337018671913265073")
-*Definition: consumed receivers.* A method call on $`q\,\hat{}`, where
+:::readable MojoGrimoire.Elab.consumedSlot MojoGrimoire.Elab.transferredArgs MojoGrimoire.Elab.consumedIn MojoGrimoire.Elab.consumedList MojoGrimoire.Elab.consumedIndex MojoGrimoire.Elab.transferredIn MojoGrimoire.Elab.partlyMoved (fingerprint := "12548407722369610796")
+*Definition: consumed receivers and arguments.* A method call on $`q\,\hat{}`, where
 $`q` is a whole slot and the method takes `var self`, consumes $`q`: it
-moves the value away, and the method destroys it. An expression consumes
-the slots that the method calls in it consume, at any depth, also inside
+moves the value away, and the method destroys it. A call whose `var`
+argument is $`q\,\hat{}` consumes $`q` once its arguments have been read
+(`transferredArgs`). An expression consumes the slots that the method calls in it consume, at any depth, also inside
 an index expression, the argument of $`\mathsf{List}[u](e)`, or the value
 of a temporary. With `partsOnly` set, the walk collects the owners of
 receivers consumed through a proper part. The transfer set includes
 explicit moves and consuming receivers, including moves of proper parts. A statement that transfers a
 field or passes it to a consuming method uses `partlyMoved` to decide
 which enclosing slots need conditional cleanup.
+:::
+
+:::readable MojoGrimoire.Elab.withDropsOf_empty MojoGrimoire.Elab.withDropsOf_nonempty (fingerprint := "2245783058412764432")
+*Lemma.* A release with nothing to release is the place read itself, and one with at least one place is that release around it.
 :::

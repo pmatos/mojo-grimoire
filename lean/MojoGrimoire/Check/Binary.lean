@@ -51,6 +51,24 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
+/-- The test of a struct by its `__bool__` that the expression `e` is
+(`boolTest`), also under the releases that elaboration puts around it. -/
+def boolTestOf : Expr → Option (Name × Expr)
+  | .withDrops e _ _ _ => boolTestOf e
+  | e => boolTest e
+
+/-- The type of the result of the operator `op` on the operand `a` of type
+`ta`: a method that the type lacks first, then `unaryTy`. `not` on the
+test of a struct by its `__bool__` that inference made (`boolTestOf`)
+takes only a `Bool`: the compiler inverts any other result with its
+`__invert__`, which the model does not give yet, so `not` of an `Int`
+that `__bool__` gives is `typeMismatch`, as before #187 (#420). -/
+def methodUnaryTy (prog : Program) (op : UnOp) (a : Expr) (ta : Ty) : Except CheckError Ty :=
+  match unaryMisfit prog op (some ta) with
+  | some err => throw err
+  | none =>
+    if (boolTestOf a).isSome && ta != .bool then throw (.typeMismatch .bool ta) else unaryTy op ta
+
 /-- Checks both possible lifetimes of the hidden cells of a short-circuit
 operation. The short path skips any cells that its right operand would
 fill. The other path releases the left operand's cells, then checks the
@@ -114,25 +132,39 @@ def readsSelf (prog : Program) (op : BinOp) (a : Expr) : CheckM Bool := do
   unless op == .add || op == .mul do return false
   pure ((← operandTy prog a) matches some (.list _))
 
-/-- The misfit of the comparison `op` of `a`, a `Bool`, with `b`, a literal
-whose first element is an `Int`, a list, an array, a struct or `None`,
-but no literal: none
-of `Bool`'s initializers takes it, so the compiler cannot convert it to
-the method's `rhs`, a type mismatch found before its elements are built,
-once their own expressions are typed. One whose first element is an
-integer literal, a `Bool` or a literal keeps the model's class,
-`invalidType` when it holds an empty literal, and waits for #165 and
-#300: the compiler tries `Bool`'s initializers, and gives
-`noMatchingInit` for `f >= [0, []]` but `typeMismatch` for
-`f >= [f, []]`. -/
+/-- Whether the literal `e` has the shape that `Bool`'s initializers take
+as an argument list: an integer literal, or a literal whose elements do
+(#300). -/
+def initializerLit : Expr → Bool
+  | .list _ es => es.all initializerLit
+  | e => intLiteral e
+
+/-- The misfit of the comparison `op` of `a`, a `Bool`, with `b`, a literal,
+found before its elements are built, once their own expressions are
+typed. A literal whose first element is an `Int`, a list, an array, a
+struct or `None`, but no literal, is the method's argument `rhs`, which
+the compiler cannot convert to a `Bool`, a type mismatch. One that holds
+an empty literal has no type of its own, and is that type mismatch too,
+but for one that starts with an integer literal and holds only integer
+literals and literals, which `Bool`'s initializers take as an argument
+list that none matches, `noMatchingInit` (`initializerLit`, #300). A
+literal that holds no empty literal and starts with an integer literal, a
+`Bool` or another literal keeps the model's class and waits for #165: the
+compiler tries `Bool`'s initializers, and gives `noMatchingInit` for
+`f >= [f, f]`. -/
 def boolRhsMisfit (prog : Program) (op : BinOp) (a b : Expr) : CheckM (Option CheckError) := do
-  let .list .unknown (e :: _) := b | return none
-  unless compares op && !intLiteral e && !(e matches .list .unknown _) do return none
+  let .list .unknown (e :: es) := b | return none
+  unless compares op do return none
   unless (← operandTy prog a) == some .bool do return none
-  pure (match ← operandTy prog e with
-    | some .int | some (.list _) | some (.array ..) | some (.struct _) | some .noneType =>
-      some (.typeMismatch .bool .unknown)
-    | _ => none)
+  if holdsEmpty b then
+    pure (if intLiteral e && es.all initializerLit then some (.noMatchingInit .bool)
+      else some (.typeMismatch .bool .unknown))
+  else do
+    unless !intLiteral e && !(e matches .list .unknown _) do return none
+    pure (match ← operandTy prog e with
+      | some .int | some (.list _) | some (.array ..) | some (.struct _) | some .noneType =>
+        some (.typeMismatch .bool .unknown)
+      | _ => none)
 
 /-- Checks the binary operation `op` of the operands `a` and `b`, given the
 checks that `checkExprAs` makes of them: `typeA` and `typeB` type each

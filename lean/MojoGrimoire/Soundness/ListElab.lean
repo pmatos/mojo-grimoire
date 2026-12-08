@@ -78,9 +78,8 @@ theorem tempStmt_struct {L : List Name} {P : List (Name × Ty)} (prog : Program)
     simp [tempStmt, tempExpr_field noOrigins env (k, []) c (opArg_of_expr hc),
       tempBlock_struct prog fragment env k body hb, tempDecls]
   | .expr e =>
-    obtain ⟨f, args, rfl, ha, -⟩ := opStmt_expr h
-    have ht : tempExpr prog env (k, []) (.call f args) = (.call f args, (k, [])) :=
-      tempExpr_field noOrigins env (k, []) (.call f args) (opArg_of_expr ha)
+    have ht : tempExpr prog env (k, []) e = (e, (k, [])) :=
+      tempExpr_field noOrigins env (k, []) e (opArg_of_expr (opStmt_expr h).1)
     simp [tempStmt, ht, withTemps, tempDecls]
   | .ret none => rfl
   | .ret (some e) =>
@@ -133,8 +132,7 @@ theorem elabStmt_struct {L : List Name} {P : List (Name × Ty)} (ctx : Ctx) (fra
     simp [elabStmt, owned, drops, elabExpr_field ctx owned false c _ (opArg_of_expr hc),
       elabBlock_struct ctx fragment owned body _ hb]
   | .expr e =>
-    obtain ⟨f, args, rfl, ha, -⟩ := opStmt_expr h
-    simp [elabStmt, owned, drops, elabExpr_field ctx owned true (.call f args) _ (opArg_of_expr ha)]
+    simp [elabStmt, owned, drops, elabExpr_field ctx owned true e _ (opArg_of_expr (opStmt_expr h).1)]
   | .ret none => simp [elabStmt]
   | .ret (some e) =>
     simp only [opStmt, Bool.and_eq_true] at h
@@ -182,8 +180,21 @@ theorem elabFun_struct {L : List Name} {P : List (Name × Ty)} (prog : Program) 
     elabFun prog fd = fd := by
   have owned := ownedParams_struct params
   obtain ⟨name, ps, result, body, origin⟩ := fd
+  have noOut : ∀ prm ∈ ps, prm.conv ≠ .out := by
+    intro prm mem
+    rcases params prm mem with h | h
+    · obtain ⟨conv, -⟩ := scalarParam_parts h
+      intro hout; rw [hout] at conv
+      rcases conv with c | c | c <;> cases c
+    · simp only [structParam, Bool.and_eq_true] at h
+      intro hout; rw [hout] at h
+      cases h.1
+  have resNone : (⟨name, ps, result, body, origin⟩ : FunDecl).resultOut = none := by
+    rw [FunDecl.resultOut, List.find?_eq_none]
+    intro p mem
+    simp [noOut p mem]
   simp only at params h slots owned
-  simp [elabFun, tempBlock_struct prog fragment _ 0 body h, elabBody, owned, slots,
+  simp [elabFun, outResult, resNone, tempBlock_struct prog fragment _ 0 body h, elabBody, owned, slots,
     MojoGrimoire.Check.union, drops]
   exact elabBlock_struct _ fragment rfl body _ h
 

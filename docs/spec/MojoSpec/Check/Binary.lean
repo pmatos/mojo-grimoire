@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Binary operations: readable blocks" =>
 
-:::moduleDocs (fingerprint := "9648980484747230689")
+:::moduleDocs (fingerprint := "2757675920816377789")
 :::
 
 The checking of a binary operation, for `MojoGrimoire.Check.checkExprAs`,
@@ -57,8 +57,11 @@ is built once both operands' own expressions are typed, as Mojo
 builds it (`heldLeft`): one that the comparison does not convert, or that
 does not fit, is checked in full before the misfit, so that its own
 errors, its copies among them, come first. A `Bool` compared with a literal
-whose first element is an `Int`, a list, an array, a struct or `None` is a type mismatch,
-before the literal's elements are built (`boolRhsMisfit`).
+whose first element is an `Int`, a list, an array, a struct or `None`, or
+that holds an empty literal, is a type mismatch,
+before the literal's elements are built (`boolRhsMisfit`), but for one
+that starts with an integer literal and holds only integer literals and
+literals, which no initializer of `Bool` matches.
 
 :::readable MojoGrimoire.Check.checkLogicTemps MojoGrimoire.Check.checkBinaryTemps (fingerprint := "13315021262380343976")
 *Rule: lifetimes in logical operands.* The short branch releases
@@ -96,24 +99,29 @@ that does not fit the list's type (`literalFits`) is the misfit first:
 `y + [y]`, with `y: List[Int]`, is `typeMismatch`.
 :::
 
-:::readable MojoGrimoire.Check.boolRhsMisfit (fingerprint := "5619232466574569745")
-*Rule: a literal compared with a `Bool`.* A literal on the right of a
+:::readable MojoGrimoire.Check.initializerLit MojoGrimoire.Check.boolRhsMisfit (fingerprint := "14200470521018202211")
+*Rule: a literal compared with a $`\mathsf{Bool}`.* A literal on the right of a
 comparison whose left operand is a $`\mathsf{Bool}` is the argument
-`rhs` of the $`\mathsf{Bool}`'s method. When its first element is an
+`rhs` of the $`\mathsf{Bool}`'s method. One that holds an empty literal
+at any depth has no type of its own, so the comparison is a
+`typeMismatch`, as in `t == [[]]`, `t == [[], 1]`, `t == [[[]]]` and
+`t == [True, []]`, unless it starts with an integer literal and holds
+only integer literals and literals (`initializerLit`): Mojo
+takes that one as an argument list of the $`\mathsf{Bool}`'s
+initializers, which none matches, `noMatchingInit`, as in
+`t == [1, []]` and `t == [1, [1], []]`, while `t == [1, x, []]` is a
+type mismatch. One whose first element is an
 $`\mathsf{Int}`, a list, an array, a struct or `None`, but no literal and no integer literal
-expression, none of $`\mathsf{Bool}`'s initializers takes it, and Mojo reports that it cannot convert it, `typeMismatch`, before it
-builds the literal's elements: `f >= [List[Int](), 0, []]` is a type
+expression, is that type mismatch too: `f >= [List[Int](), 0, []]` is a type
 mismatch, not the empty literal's `invalidType`. The misfit comes once
 the operands' own expressions are typed, so the copy inside
-`f >= [ys + ys, []]` comes first. A literal whose first element is
-an integer literal, a $`\mathsf{Bool}` or a literal is `invalidType`
-when it holds an empty literal, and is not yet specified otherwise: Mojo
-tries the initializers and gives
-`noMatchingInit` for `f >= [0, []]` and `f >= [f, f]`, and
-`typeMismatch` for `f >= [f, []]`.
+`f >= [ys + ys, []]` or `t == [[], ys + ys]` comes first. A literal that
+holds no empty literal and starts with an integer literal, a
+$`\mathsf{Bool}` or a literal is not yet specified here: Mojo
+tries the initializers and gives `noMatchingInit` for `f >= [f, f]`.
 :::
 
-:::readable MojoGrimoire.Check.checkBinary (pin := MojoGrimoire.Check.structMisfit) (fingerprint := "1505526065341009502")
+:::readable MojoGrimoire.Check.checkBinary (pin := MojoGrimoire.Check.structMisfit) (fingerprint := "13622867390237690147")
 *Rule: binary operations.* `checkExprAs` checks a binary operation by
 `checkBinary`, passing it the checks it makes of the two operands, so
 that this rule lives outside the mutual block of expressions. In the type
@@ -178,4 +186,13 @@ $`\mathsf{Bool}`. Otherwise:
 * once both operands are checked, the operation is typed as
   `checkedBinaryTy` says, which checks the test of a struct operand on
   the right of `and` and `or`.
+:::
+
+:::readable MojoGrimoire.Check.boolTestOf MojoGrimoire.Check.methodUnaryTy (fingerprint := "4053111477124837169")
+*Rule: the result of a unary operator, once its operand is checked.* A
+method that the operand's type lacks is `missingMethod`; otherwise the
+result is `unaryTy`'s. $`\mathsf{not}` on a struct's `__bool__` call
+that inference made, also with releases around it, takes only a
+$`\mathsf{Bool}`: on any other result Mojo applies its `__invert__`,
+which the model does not give yet, so it is `typeMismatch`.
 :::
