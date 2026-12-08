@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Statements: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15141283326001231612")
+:::moduleDocs (fingerprint := "2356798835887173238")
 :::
 
 The checking of statements. `MojoGrimoire.Check.Block` checks the blocks
@@ -150,7 +150,7 @@ function owns it, as Mojo does; any other returned expression is checked as
 an expression, so a place is copied implicitly.
 :::
 
-:::readable MojoGrimoire.Check.checkDeclInput MojoGrimoire.Check.checkAssign MojoGrimoire.Check.listUnknown MojoGrimoire.Check.rejectBinarySelf MojoGrimoire.Check.checkSimple (fingerprint := "11010050815888019217")
+:::readable MojoGrimoire.Check.checkDeclInput MojoGrimoire.Check.checkAssign MojoGrimoire.Check.listUnknown MojoGrimoire.Check.rejectBinarySelf MojoGrimoire.Check.checkSimple (fingerprint := "16338795745327275583")
 *Rule: statements.* A statement that holds no block is checked so; an
 `if` and a loop are checked by the rule of blocks, in the next section.
 
@@ -217,7 +217,12 @@ an expression, so a place is copied implicitly.
   into the element of an $`\mathsf{Int}` is $`\mathsf{notAList}`, unless
   every index of $`p` is plain;
 * an expression statement checks its expression, once `checkSetter` has
-  checked what a setter call needs. One that returns a reference through a
+  checked what a setter call needs. One that is a place, $`p\,\hat{}`
+  included, is only typed and located (`locateReads`): it is neither
+  copied nor moved, a bare variable or a field of one need not be
+  initialized, an element reads the value it indexes and $`q\,\hat{}` the
+  value it borrows, which must be there, and $`p\,\hat{}` also needs a value
+  it could transfer. One that returns a reference through a
   reference bound to a temporary is $`\mathsf{notAPlace}`. Mojo accepts
   it, but its temporary would be destroyed twice, which is not yet
   specified;
@@ -261,6 +266,6 @@ That the old value may not end is a check of the flow phase's last
 stage, `ends`.
 :::
 
-:::readable MojoGrimoire.Check.checkSimple_expr MojoGrimoire.Check.checkSimple_plainExpr (fingerprint := "11837124526542277430")
-*Rule: expression statements.* An expression on a line of its own must have a type. A call also follows the rules for subscript setters and may return a reference only if it does not point into a temporary. An integer or Boolean literal, a place, or an operator expression only needs its expression validated.
+:::readable MojoGrimoire.Check.checkSimple_expr MojoGrimoire.Check.checkSimple_expr_place MojoGrimoire.Check.checkSimple_expr_transfer MojoGrimoire.Check.checkSimple_plainExpr (fingerprint := "16655571436068387098")
+*Rule: expression statements.* An expression on a line of its own must have a type. A call also follows the rules for subscript setters and may return a reference only if it does not point into a temporary. A place on a line of its own is typed and, through the elements and $`q\,\hat{}` it goes through, located; it is neither copied nor moved, so a bare variable or a field of one may be empty, while an element and $`q\,\hat{}` need the value each reads. $`p\,\hat{}` there is checked as a transfer, with the value it would give up, but moves nothing. An integer or Boolean literal, or an operator expression, only needs its expression validated.
 :::

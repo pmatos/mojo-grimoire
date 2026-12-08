@@ -50,4 +50,47 @@ def run (prog : Program) (fuel : Nat) (depth : Nat := maxDepth) : Outcome :=
   | .error r => .rejected r
   | .ok ir => runMain ir fuel depth
 
+/-- The steps of an expression statement. A proof reaches `execStmt` through
+this lemma rather than by unfolding it (ADR-2026-12-04-1042). A place on a
+line of its own is only located, so nothing is copied and nothing is moved;
+any other expression is evaluated and its value destroyed. -/
+theorem execStmt_expr (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (e : Expr) :
+    execStmt prog fuel refs env (.expr e) = (match fuel with
+      | 0 => fail .outOfFuel
+      | n + 1 => nested 1 (match e with
+        | .place p | .transfer p => do let _ ← placeRef prog n env p; pure env
+        | e => do destroy prog n (← (← evalResult prog n env e true).read); pure env)) := by
+  cases fuel <;> simp [execStmt] <;> rfl
+
+/-- An expression statement that is a place only locates it. -/
+theorem execStmt_expr_place (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (p : Place) :
+    execStmt prog fuel refs env (.expr (.place p)) = (match fuel with
+      | 0 => fail .outOfFuel
+      | n + 1 => nested 1 (do let _ ← placeRef prog n env p; pure env)) := by
+  cases fuel <;> simp [execStmt] <;> rfl
+
+/-- The steps of an expression statement that is a place, at a positive
+budget: it only locates the place. -/
+theorem execStmt_expr_place_succ (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (p : Place) :
+    execStmt prog (fuel + 1) refs env (.expr (.place p)) =
+      nested 1 (do let _ ← placeRef prog fuel env p; pure env) := by
+  cases fuel <;> simp [execStmt] <;> rfl
+
+/-- An expression statement that is `p^` only locates `p`, so it moves nothing. -/
+theorem execStmt_expr_transfer (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (p : Place) :
+    execStmt prog fuel refs env (.expr (.transfer p)) = (match fuel with
+      | 0 => fail .outOfFuel
+      | n + 1 => nested 1 (do let _ ← placeRef prog n env p; pure env)) := by
+  cases fuel <;> simp [execStmt] <;> rfl
+
+/-- An expression statement that is neither a place nor `p^` evaluates its
+expression and destroys its value. -/
+theorem execStmt_expr_other (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) {e : Expr}
+    (place : ∀ p, e ≠ .place p) (transfer : ∀ p, e ≠ .transfer p) :
+    execStmt prog fuel refs env (.expr e) = (match fuel with
+      | 0 => fail .outOfFuel
+      | n + 1 => nested 1 (do
+        destroy prog n (← (← evalResult prog n env e true).read); pure env)) := by
+  cases e <;> cases fuel <;> simp_all [execStmt] <;> rfl
+
 end MojoGrimoire.Interp
