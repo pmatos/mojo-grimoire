@@ -28,6 +28,7 @@ theorem exitReads (prog : Program) (s : Check.State) :
       apply CheckReads.bind (CheckReads.forIn_unit _ _ fun v _ => ?_) fun _ _ => CheckReads.pure _ trivial
       repeat' split
       all_goals first
+        | exact CheckReads.fail _
         | exact CheckReads.pure (post := fun _ => True) _ trivial
         | exact CheckReads.bind (endReads prog _ v) fun _ _ => CheckReads.pure (post := fun _ => True) _ trivial
     · dsimp only
@@ -35,7 +36,7 @@ theorem exitReads (prog : Program) (s : Check.State) :
       · exact CheckReads.fail _
       · split
         · exact CheckReads.fail _
-        · exact CheckReads.pure _ trivial
+        · exact CheckReads.pure (post := fun _ => True) _ trivial
   · exact CheckReads.pure _ trivial
 
 /-- Moving an owned scalar out of its variable gives the variable's type
@@ -199,12 +200,16 @@ theorem checkedRetStmt {L : List Name} {P : List (Name × Ty)} {prog : Program} 
       exact ⟨fun _ => RunsStmt.ret (fun _ h => nomatch h) result (fun _ => eq_of_beq none),
         (fun h => nomatch h), locals, by simp [falls], rfl, rfl⟩
   | some e =>
+    have allNoOut : ∀ p ∈ sig.params, p.conv ≠ .out := by
+      intro p mem
+      rcases (params p mem).1 with h | h | h <;> simp [h]
+    have resNone : sig.resultOut = none := Check.resultOut_none allNoOut
     have noOut : sig.params.head?.any (·.conv == .out) = false := by
       cases hp : sig.params with
       | nil => rfl
       | cons prm rest =>
         rcases (params prm (by simp [hp])).1 with h | h | h <;> simp [h]
-    simp only [origin, noOut, Bool.and_false, Bool.false_eq_true, ite_false] at check
+    simp only [origin, resNone, noOut, Bool.and_false, Bool.false_eq_true, ite_false] at check
     obtain ⟨⟨⟩, mid, first, rest⟩ := bind_ok check
     rw [finish rest]
     obtain ⟨typed, layout, _, phase, quiet⟩ :=

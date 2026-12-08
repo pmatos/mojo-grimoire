@@ -195,8 +195,9 @@ phase, in the relation `R` that the phase needs, when each body core does. -/
 theorem phase_bodies {exact : Bool} (p : Program) (strict : Bool) (ph : Phase) (keeps : Keeps exact p strict ph false)
     (resolution : ResolutionKept p) (R : BodyCheck → BodyCheck → Prop)
     (carry : ∀ a b : BodyCheck, Carried exact (a ph .ends) (b ph .ends) → R a b) : Bodies p strict R where
-  funs i fd has := carry _ _ (prefix_carried (checkConventions fd.name fd.params)
-    (body_keeps p (.function i fd has) strict ph false _ (.inr resolution) (keeps _ _ (.function i fd has))))
+  funs i fd has := carry _ _ (prefix_carried (checkFunctionName fd)
+    (prefix_carried (checkConventions fd.name fd.params)
+    (body_keeps p (.function i fd has) strict ph false _ (.inr resolution) (keeps _ _ (.function i fd has)))))
   inits i sd has fd mem := carry _ _ (prefix_carried (checkInitShape sd.name fd)
     (body_keeps p (.init i sd has fd mem) strict ph false _ (.inr resolution) (keeps _ _ (.init i sd has fd mem))))
   methods i sd has j fd mem := by

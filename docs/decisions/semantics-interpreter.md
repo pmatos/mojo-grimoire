@@ -1,113 +1,12 @@
 # Current decisions: semantics, elaboration and the interpreter
 
-This page continues [semantics.md](semantics.md) with the choices for
-elaboration, which makes destruction explicit, and for the interpreter,
-which runs the elaborated program.
+This page continues [semantics.md](semantics.md) with the choices for the
+interpreter, which runs the elaborated program; elaboration is on
+[semantics-elaboration.md](semantics-elaboration.md).
 
 ## ASAP elaboration
 
-Elaboration, `MojoGrimoire.Elab`, makes Mojo's destruction points explicit.
-Erasing the inserted drops and temporary bindings recovers the original
-program up to the same erasure (`stripProgram_elabProgram`). A `drop`
-requires a value. On a branch or loop edge where the slot may be empty,
-`dropIfPresent` first checks whether that path left a value to destroy
-(#31). The interpreter also destroys what a function still owns at return.
-The compiler's recorded results pin the observable order (#25).
-
-Rechecking the elaboration also checks the hidden cells that keep temporary
-reference origins alive (#38). Filling one requires empty owned storage of
-the value's type. A cleanup inside an expression releases it. For `and`
-and `or`, the checker accounts for the path that skips the right operand,
-where its temporaries were never filled.
-
-- A value dies right after its last use, which may be inside a statement:
-  right after a nested operation reads it, when the operation takes it by
-  value (a `var` argument, an `Int` or `Bool` passed `read`, an operator's
-  operand), and right after the operation is done when it takes it by
-  reference. The core calculus marks these points with `withDrops`. A
-  value last used by the statement itself, by `print` or by the operation
-  at the top of the statement, dies right after the statement, since the
-  compiler destroys a discarded result first; a parameter last used by
-  the operation at the top dies once the operation is done, as one nested
-  deeper does (#407), unless a reference that the operation returns may
-  point into it: the statement reads that reference first, so the
-  parameter dies with the statement's other values. A value never used dies
-  right after its definition. A `ref` binding is not a use of the place it
-  binds: a binding that no later statement uses leaves the place to die at
-  its previous last use, as the compiler does (#523). A place reached
-  through an element of a list or an array is read by the subscript that
-  locates it, and a place reached through `p^.f` reads `p`, so the value
-  the place starts from dies after the binding, and so does a temporary
-  that the binding's expression made. A use of the reference, if
-  there is one, keeps the place alive to that use. A value moved away with
-  `^` is not destroyed there, nor one that `p^.m(…)` gives to a method
-  that takes `var self`.
-- `_ = e` evaluates `e` and discards its value (#250). The compiler
-  destroys that value after what the operation at the top of `e` last
-  uses, so that operation destroys those values itself, as a nested one
-  does, and the discarded value dies after them. A place, `p^` included, and a call that returns a reference
-  are only located: nothing is copied, moved or destroyed but what dies
-  there.
-- A branch of an `if` that does not use a value the other branch uses
-  destroys it first. A value a loop uses dies after the loop. A value
-  that a `while` body assigns and only the loop test reads dies once,
-  after the test's last read of it; the pin destroys it twice, a compiler
-  bug (#398, [D-0015](../conformance/decision-log-d0015.md), provisional).
-- A `var` parameter that the body never uses dies before the body runs.
-- A `mut` parameter, `self` in a `mut self` method among them, is the
-  caller's: the function never destroys its value, which lives at every
-  `return` and at the end of the body, unless an assignment replaces the
-  whole of it. Its old value then dies at its last use, as a local
-  variable's does: inside the assigned expression, right after an earlier
-  statement, at the start of a branch or of a loop's body, or before the
-  body runs when the body assigns it before reading it (#251). A
-  `return` of a call whose reference may point into it does not destroy
-  it.
-- Inside `__deinit__`, each field of `self` dies on its own, after its own
-  last use, and a field never used dies before the body runs. The human
-  ruled on 2026-11-15 that the model gets this right from the start.
-- Only values of struct type are dropped. Values destroyed at the same
-  point die as the compiler destroys them: the parameters first, then the
-  values that a call made, then the local variables, each the last
-  declared first; the fields of `self` in `__deinit__` in their order;
-  values read by value in the order they are read. A parameter is a `var`
-  or `mut` parameter, `self` in a `var self` or `mut self` method, the
-  `var` and `mut` parameters dying the last declared first, or a field of
-  `self` in `__deinit__`, wherever its value came from: one assigned again, or
-  moved out and back, is still one, and a local variable that a parameter
-  was moved into is not (#407). So with `p` a `var` parameter,
-  `print(p < S(5))` destroys `p` and then `S(5)`, and with `p` a local
-  variable, `S(5)` and then `p`; `g(p, l, S(5))` with `l` a local destroys
-  `p`, `S(5)`, `l`.
-- The values that a call made die the last made first (#199). They are
-  the temporaries that it borrows, made as its arguments are evaluated,
-  left to right; the hidden variables of the temporary origin arguments
-  (#80) made in its arguments whose last use is the call, each made before
-  its argument's own temporary; the temporaries of the subscripts read late
-  among its arguments (#191), made after all of these, when their getters
-  are called; and, at the top of an expression statement, the value it
-  returns, made last. So `g(S(1), S(2), S(3))` destroys `S(3)`, `S(2)`,
-  `S(1)`; `g(S(1), same(S(2)), S(3))` the same; `g(S(1), b[2], S(3))`,
-  with `b[2]` read late, destroys `b[2]`'s temporary, `S(3)`, `S(1)`; and
-  the statement `join(S(1), S(2))` destroys its result, `S(2)`, `S(1)`.
-  This holds for operators, constructions and method calls, at the top
-  of every statement and inside `print`, list literals, `and` and `or`,
-  at the default level and at `-O0`. A hidden variable made in an
-  earlier statement, for a `ref` binding, is a local variable: it dies
-  after the call's temporaries. `_ = e` keeps its value until the call's
-  temporaries are gone (#250).
-- A `return` gets no drops of its own: its value is elaborated, and the
-  interpreter destroys what remains after evaluating it. In an `__init__`,
-  `return e` initializes `self` (#437): when `e` does not read `self`, the
-  value in `self`, when it holds one, is destroyed first, and `e` is then
-  evaluated and stored in `self`, as the pin records. When `e` reads
-  `self`, `e` is evaluated first, so that it sees the value `self` held,
-  and the old `self` is destroyed after it, before its value is stored.
-  `e` reads `self` through a `ref` binding that aliases it (`ref r =
-  self`, `ref r = self.n`) too, and the model carries those aliases
-  through the body. The compiler places that destruction after the last
-  use of `self` inside `e`; a print from the rest of `e` can therefore
-  come in another order than the model gives it (#673).
+Elaboration is on [semantics-elaboration.md](semantics-elaboration.md).
 
 ## The interpreter
 
@@ -196,7 +95,16 @@ corrected against the compiler's recorded results (#25):
 - `return` evaluates its value, then destroys what the function still
   owns, in declaration order. In an `__init__`, a `return e` destroys the
   value in `self` if it holds one, before it evaluates `e`, and `e` becomes
-  `self`; a bare `return` leaves `self` as it is.
+  `self`; a bare `return` leaves `self` as it is. In a function or a method
+  whose `out` parameter other than `self` is the result (#448), the caller
+  gives it no argument: the call binds it to a fresh cell of its type,
+  which the body fills, and the call reads that cell once the body returns.
+  `return e` initializes the cell with `e` as the assignment to the
+  parameter does, destroying the replaced value first; a bare `return`,
+  or falling off the end, leaves the cell as it is, and one left without a
+  value is a use of an uninitialized value (`uninitializedUse`), not one
+  uninitialized at exit. The function never destroys the result:
+  its value is the call's.
 
 The store never reuses a location (`Interp/Machine.lean`): every by-value parameter,
 declaration and temporary keeps its cell for the rest of the run. This is

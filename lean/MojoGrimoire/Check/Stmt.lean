@@ -308,11 +308,15 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
     match value, sig.origin with
     | none, _ => unless sig.result == .noneType do
       throw (CheckError.typeMismatch sig.result .noneType)
-    | some e, none => do
-      if sig.result == .noneType && sig.params.head?.any (·.conv == .out) then
-        checkAssign prog (.var "self") e
-      else
-        checkInitValue prog sig.result e (checkReturnValue prog e)
+    | some e, none => match sig.resultOut with
+      | some out => do
+        checkInitValue prog out.ty e (checkReturnValue prog e)
+        throw (CheckError.invalidReturn sig.name)
+      | none => do
+        if sig.result == .noneType && sig.params.head?.any (·.conv == .out) then
+          checkAssign prog (.var "self") e
+        else
+          checkInitValue prog sig.result e (checkReturnValue prog e)
     | some e, some os => do
       let (t, origins, _) ← refTarget prog sig.name e sig.result
       if (← locOfAs prog true e passedMutable).isNone then throw (CheckError.notAPlace (calleeOf e))

@@ -56,9 +56,36 @@ theorem live_passes (ctx : Ctx) (n : Nat) (after : List Place) : elabBlockLive c
       [Stmt.pass] ++ (elabBlockLive ctx (passes n) after).2) = _
     rw [ih];rfl
 
+/-- Skipping the entry drop of the out result runs through a block of
+`pass` statements unchanged. -/
+theorem skipEntry_append_passes (r : Name) (d : List Stmt) (n : Nat) :
+    skipEntry r (d ++ passes n) = skipEntry r d ++ passes n := by
+  induction d generalizing n with
+  | nil =>
+    cases n with
+    | zero => rfl
+    | succ n => rfl
+  | cons s rest ih =>
+    cases s with
+    | drop p =>
+      cases p with
+      | var x =>
+        simp only [List.cons_append, skipEntry]
+        split <;> simp [ih]
+      | field q f => rfl
+      | index q i => rfl
+      | transferred q => rfl
+    | _ => rfl
+
 theorem lowered_passes (p : Program) (fd : FunDecl) (n : Nat) (body : fd.body = passes n) :
     (elabFun p fd).body = (elabFun p {fd with body := []}).body ++ passes n := by
-  simp [elabFun,body,elabBody,temp_passes,declared_passes,live_passes,tempBlock,elabBlockLive,declaredBlock]
+  have h' : ({fd with body := []} : FunDecl).resultOut = fd.resultOut := rfl
+  cases h : fd.resultOut with
+  | none =>
+    simp [elabFun,h,h',outResult,body,elabBody,temp_passes,declared_passes,live_passes,tempBlock,elabBlockLive,declaredBlock]
+  | some po =>
+    simp [elabFun,h,h',outResult,body,elabBody,temp_passes,declared_passes,live_passes,tempBlock,elabBlockLive,
+      declaredBlock,skipEntry_append_passes]
 
 
 def initial (fd : FunDecl) (mode : Bool) (ph : Phase) (stage : Stage) (folds : Bool) : State :=
