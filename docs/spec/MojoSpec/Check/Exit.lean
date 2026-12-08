@@ -84,15 +84,20 @@ other flow errors.
 :::
 
 :::readable MojoGrimoire.Check.checkExit (fingerprint := "6489388238245429757")
-*Rule: a return.* When a function returns, each `mut` parameter and the
-`self` of `__init__` must be wholly initialized, since the caller holds
-them, with no piece in $`P`: otherwise the error is
-$`\mathsf{uninitializedAtExit}`, or a use of the variable when it is
-itself the only piece and nothing of it is uninitialized, as Mojo
-reports. The `mut` parameters are checked in their order, then the
-`self` of `__init__`, as Mojo reports them. Every variable must
-then be allowed to end; the parameters are checked first, since Mojo reports a parameter left uninitialized before a variable that may
-not end.
+*Rule: a return.* When a function returns, each `mut` parameter, the
+`self` of `__init__` and the `out` parameter that is a function's result
+must hold a whole value, since the caller holds them. The `out` result
+starts in a fresh cell that holds nothing, and a return that leaves it so
+is a use of the variable, $`\mathsf{uninitializedUse}`, as Mojo reports:
+the rule names it apart from a `self`, whose wholly unset value is
+$`\mathsf{uninitializedAtExit}` naming a field. A value built field by
+field, with a piece in $`P`, is $`\mathsf{uninitializedAtExit}` too, or a
+use of the variable when it is itself the only piece and nothing of it is
+uninitialized. The `mut` parameters are checked in their order, then the
+constructing ones, the `self` of `__init__` and the `out` results, as
+Mojo reports them. Every variable must then be allowed to end; the
+parameters are checked first, since Mojo reports a parameter left
+uninitialized before a variable that may not end.
 The whole check is the flow phase's, a use's stage, but for a variable
 that may not end, which is the last stage's.
 :::

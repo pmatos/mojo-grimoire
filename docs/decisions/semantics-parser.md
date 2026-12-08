@@ -72,12 +72,12 @@ reads but the subset excludes end with exit 3 too
   reads `return e` as the assignment to the parameter and then a bare
   `return`. The compiler fails to parse a declaration that declares both
   an `out` parameter and a result (a `-> T`, `None` included), or two
-  `out` parameters, and fails to parse a `return` of the `out` parameter
-  by name; the model gives a syntax error in the same cases, at the
-  declaration or the `return`. The compiler's error for the by-name
-  `return` comes only after the implicit copy of the value, so a `List` or
-  a struct there is `implicitCopy` first; the model reports the same, and
-  `invalidReturn` when the value copies. A value the `return` moves out of
+  `out` parameters, and the model gives a syntax error in the same cases,
+  at the declaration. A `return` of the `out` parameter by name parses,
+  and the checker rejects it: the compiler reports `'out' argument cannot
+  be returned by name`, only after the implicit copy of the value, so a
+  `List` or a struct there is `implicitCopy` first, and the model reports
+  `invalidReturn`, after the same copy error, when the value copies. A value the `return` moves out of
   the parameter, `return r^`, is that transfer, which initializes the
   parameter with the value it holds. A free function named `__init__` or
   `__deinit__` is a `notAMethod`, where the compiler reports that it must
