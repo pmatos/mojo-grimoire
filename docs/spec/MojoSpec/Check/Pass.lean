@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Checking helpers: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10392724671677829852")
+:::moduleDocs (fingerprint := "11669191666157958252")
 :::
 
 Helpers for the checking of expressions (`MojoGrimoire.Check.Expr`):
@@ -123,7 +123,7 @@ it is an integer constant or a variable, which evaluating twice cannot
 change.
 :::
 
-:::readable MojoGrimoire.Check.passIntElem MojoGrimoire.Check.passPlaceArg MojoGrimoire.Check.recheckIntElemArgs (fingerprint := "12530153821522637614")
+:::readable MojoGrimoire.Check.passIntElem MojoGrimoire.Check.passPlaceArg MojoGrimoire.Check.recheckIntElemArgs MojoGrimoire.Check.recheckIntElemArgs_params_nil MojoGrimoire.Check.recheckIntElemArgs_args_nil MojoGrimoire.Check.recheckIntElemArgs_marks_nil MojoGrimoire.Check.recheckIntElemArgs_place MojoGrimoire.Check.recheckIntElemArgs_other (fingerprint := "11369582789907912966")
 *Rule: the element of an $`\mathsf{Int}` passed `mut` or `ref`.* A place
 passed `mut` or `ref` that is the element of an `Int` is the temporary
 Mojo passes: it must be initialized and of the parameter's type, and a
@@ -131,7 +131,10 @@ Mojo passes: it must be initialized and of the parameter's type, and a
 write-back stores into it; any other place is passed at its parameter's
 convention (`passPlace`). Once the arguments are checked, a `mut`
 temporary whose `Int` a change the call recorded invalidated is rejected
-as $`\mathsf{invalidatedReference}`.
+as $`\mathsf{invalidatedReference}`: the re-check takes an argument and
+its mark at a time, requiring the `Int` unchanged for a place a `mut`
+parameter takes, and beginning the next step for any other argument, and
+ends with no parameter, no argument or no mark left.
 :::
 
 :::readable MojoGrimoire.Check.passPlace (fingerprint := "2500036056060291548")

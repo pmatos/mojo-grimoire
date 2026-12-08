@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Order and retries in argument validation" =>
 
-:::moduleDocs (fingerprint := "8835183502693424775")
+:::moduleDocs (fingerprint := "11879698460800789127")
 :::
 
 :::readable MojoGrimoire.Check.CallInput.no_reject_after MojoGrimoire.Check.CallInput.typed_first_ok MojoGrimoire.Check.CallInput.copy_last_ok MojoGrimoire.Check.CallInput.exclusive_state MojoGrimoire.Check.CallInput.order_ok (fingerprint := "8415300519456243733")

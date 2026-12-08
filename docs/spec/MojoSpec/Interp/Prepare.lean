@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Preparing call arguments: readable blocks" =>
 
-:::moduleDocs (fingerprint := "7274806578007062785")
+:::moduleDocs (fingerprint := "808218385433467280")
 :::
 
 :::readable MojoGrimoire.Interp.prepareArg (fingerprint := "1535332966967351706")

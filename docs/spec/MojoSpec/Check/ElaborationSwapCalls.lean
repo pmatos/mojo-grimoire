@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Calls under the declarations of the explicit form" =>
 
-:::moduleDocs (fingerprint := "16570501966018896815")
+:::moduleDocs (fingerprint := "17786101549361671836")
 :::
 
 :::readable MojoGrimoire.Check.SwapPreservation.refResult_eq MojoGrimoire.Check.SwapPreservation.returnsRef_eq MojoGrimoire.Check.SwapPreservation.rejectIntElem_eq MojoGrimoire.Check.SwapPreservation.calleeBody_eq MojoGrimoire.Check.SwapPreservation.instCall_eq MojoGrimoire.Check.SwapPreservation.passIntElem_eq MojoGrimoire.Check.SwapPreservation.recheckIntElemArgs_eq MojoGrimoire.Check.SwapPreservation.passPlace_eq MojoGrimoire.Check.SwapPreservation.passPlaceArg_eq MojoGrimoire.Check.SwapPreservation.typeFirst_eq MojoGrimoire.Check.SwapPreservation.passExprArg_eq (fingerprint := "15212402465217361638")

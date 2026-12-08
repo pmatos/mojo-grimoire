@@ -215,6 +215,37 @@ def recheckIntElemArgs (prog : Program) (prms : List Param) (args : List Expr)
     recheckIntElemArgs prog prms args marks
   | _, _, _ => pure ()
 
+/-- The re-check has ended: no parameter is left to check a `mut` element
+argument against. -/
+theorem recheckIntElemArgs_params_nil (prog : Program) (args : List Expr)
+    (marks : List (List Place × Nat)) : recheckIntElemArgs prog [] args marks = pure () := rfl
+
+/-- The re-check has ended: no argument is left. -/
+theorem recheckIntElemArgs_args_nil (prog : Program) (prm : Param) (prms : List Param)
+    (marks : List (List Place × Nat)) : recheckIntElemArgs prog (prm :: prms) [] marks = pure () := rfl
+
+/-- The re-check has ended: no mark is left. -/
+theorem recheckIntElemArgs_marks_nil (prog : Program) (prm : Param) (prms : List Param)
+    (a : Expr) (args : List Expr) : recheckIntElemArgs prog (prm :: prms) (a :: args) [] = pure () := rfl
+
+/-- The step of the re-check for a place argument: a `mut` element of an
+`Int` must not have changed since its mark. -/
+theorem recheckIntElemArgs_place (prog : Program) (prm : Param) (prms : List Param) (p : Place)
+    (loc : List Place) (k : Nat) (args : List Expr) (marks : List (List Place × Nat)) :
+    recheckIntElemArgs prog (prm :: prms) (.place p :: args) ((loc, k) :: marks) = (do
+      if prm.conv == .mutable then
+        if ← intElemBool prog p then requireUnchanged prog p k
+      recheckIntElemArgs prog prms args marks) := by
+  simp only [recheckIntElemArgs]
+
+/-- The step of the re-check for an argument that is no place. -/
+theorem recheckIntElemArgs_other (prog : Program) (prm : Param) (prms : List Param) (a : Expr)
+    (loc : List Place) (k : Nat) (args : List Expr) (marks : List (List Place × Nat))
+    (notPlace : ∀ p, a ≠ .place p) :
+    recheckIntElemArgs prog (prm :: prms) (a :: args) ((loc, k) :: marks) =
+      recheckIntElemArgs prog prms args marks := by
+  cases a <;> first | exact absurd rfl (notPlace _) | (simp only [recheckIntElemArgs]; split <;> rfl)
+
 /-- Whether every index in the place `p` is an integer constant or a
 variable, which evaluating twice cannot change. -/
 def plainIndices : Place → Bool
