@@ -40,9 +40,9 @@ the literal is the argument `rhs` of the $`\mathsf{Bool}`'s method,
 which Mojo cannot convert to a $`\mathsf{Bool}`: a type
 mismatch, found from the operands' forms before they are read.
 A literal with typed elements is one too when its first element is an
-$`\mathsf{Int}`, a list, an array, a struct or `None` (`boolRhsMisfit`); the
-others are not yet specified, nor one made only of empty literals, and an
-empty literal on the left has no type at all.
+$`\mathsf{Int}`, a list, an array, a struct or `None`, and so is one that
+holds an empty literal (`boolRhsMisfit`); the others are not yet
+specified, and an empty literal on the left has no type at all.
 :::
 
 :::readable MojoGrimoire.Check.binaryResult (fingerprint := "7037857992261783058")
