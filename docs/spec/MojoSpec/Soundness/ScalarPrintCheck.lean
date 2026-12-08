@@ -7,13 +7,17 @@ open MojoSpecSite
 
 #doc (Manual) "Checking the arguments of print" =>
 
-:::moduleDocs (fingerprint := "77379858603305350")
+:::moduleDocs (fingerprint := "17247217434820567353")
 :::
 
 Every argument to a valid scalar print statement has an integer or Boolean type.
 
 :::readable MojoGrimoire.Soundness.ScalarStmtCheck.rejectCalledVar_reads MojoGrimoire.Soundness.ScalarStmtCheck.mapMarks (fingerprint := "11353701649626456684")
 A successful check that a builtin name can be called changes nothing but the changes it records. Visiting scalar print arguments records a change mark for each and preserves each typing result.
+:::
+
+:::readable MojoGrimoire.Soundness.ScalarStmtCheck.printDrops (fingerprint := "2422201151195048748")
+The arguments of a print carry no wrapped literal whose drops die at load.
 :::
 
 :::readable MojoGrimoire.Soundness.checkedScalarPrint (fingerprint := "17730480626678259977")

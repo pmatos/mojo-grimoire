@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Statements: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14891912426300283751")
+:::moduleDocs (fingerprint := "16059799296893252802")
 :::
 
 The checking of statements. `MojoGrimoire.Check.Block` checks the blocks
@@ -90,15 +90,18 @@ statement.
 checked by `checkExprAs`, not as a reference, and has the type it gives.
 :::
 
-:::readable MojoGrimoire.Check.checkPrintArg (fingerprint := "4303845104956827212")
-*Rule: printing.* `print` takes string literals, and values it can write
-(`MojoGrimoire.Check.printable`): those of type $`\mathsf{Int}` or
-$`\mathsf{Bool}`, and lists and arrays of values it can write, nested ones
-included. It reads a place by reference, after checking its indices, so it
-copies nothing: a list may be printed from a `read` parameter or a
-reference. Any other argument is checked as an expression, and a call that
-returns a reference gives the value it points to, uncopied. Anything else,
-a struct or a list of structs, is $`\mathsf{notPrintable}`.
+:::readable MojoGrimoire.Check.checkPrintArg MojoGrimoire.Check.checkPrintLiteralDrops (fingerprint := "10936111778618430738")
+*Rule: printing.* `print` takes string literals, and values it can write:
+those of type $`\mathsf{Int}` or $`\mathsf{Bool}`, and lists and arrays
+of values it can write, nested ones included. It reads a place by
+reference, after checking its indices, so it copies nothing: a list may be
+printed from a `read` parameter or a reference. Any other argument is
+checked as an expression, and a call that returns a reference gives the
+value it points to, uncopied. Anything else, a struct or a list of
+structs, is $`\mathsf{notPrintable}`. Drops that the destruction of values puts around
+a literal argument are checked once the operation's operands are read,
+when the literal is built and before `print` writes
+(`checkPrintLiteralDrops`).
 :::
 
 :::readable MojoGrimoire.Check.checkConstructed (fingerprint := "1834439970033613447")
@@ -114,7 +117,7 @@ does. $`\mathsf{List}[u](e)` builds its result in place, and passes $`e`
 by `ref`.
 :::
 
-:::readable MojoGrimoire.Check.argOwn MojoGrimoire.Check.valueOwn MojoGrimoire.Check.checkInitValue (fingerprint := "16307058657220802350")
+:::readable MojoGrimoire.Check.argOwn MojoGrimoire.Check.valueOwn MojoGrimoire.Check.checkInitValue (fingerprint := "17581194773785716347")
 *Rule: initializing values.* A value that initializes a declared variable,
 a place assigned to, or a function's result must have its type. A literal
 $`[e^*]_{?}`, which has no list or array expected, where that
@@ -144,7 +147,7 @@ function owns it, as Mojo does; any other returned expression is checked as
 an expression, so a place is copied implicitly.
 :::
 
-:::readable MojoGrimoire.Check.checkDeclInput MojoGrimoire.Check.checkAssign MojoGrimoire.Check.listUnknown MojoGrimoire.Check.rejectBinarySelf MojoGrimoire.Check.checkSimple (fingerprint := "4388984477443870748")
+:::readable MojoGrimoire.Check.checkDeclInput MojoGrimoire.Check.checkAssign MojoGrimoire.Check.listUnknown MojoGrimoire.Check.rejectBinarySelf MojoGrimoire.Check.checkSimple (fingerprint := "8216332807654822978")
 *Rule: statements.* A statement that holds no block is checked so; an
 `if` and a loop are checked by the rule of blocks, in the next section.
 

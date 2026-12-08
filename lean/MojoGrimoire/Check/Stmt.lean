@@ -87,11 +87,21 @@ nothing, and a call that returns a reference gives the value it points
 to, uncopied. -/
 def checkPrintArg (prog : Program) : Expr → CheckM Unit
   | .str _ => pure ()
+  | .withDrops (inner@(.list ..)) _ _ _ => checkPrintArg prog inner
   | e => do
     let t ← match e with
       | .place p => do checkIndices prog p; readPlace prog p
       | e => checkExprAs prog true e true
     unless printable t do throw (CheckError.notPrintable t)
+
+/-- Checks the drops that elaboration puts around the literal argument `e`
+of `print`, once the operation's operands are read: the literal is built
+then, before `print` writes, and its base places die then. -/
+def checkPrintLiteralDrops (prog : Program) : Expr → CheckM Unit
+  | .withDrops (inner@(.list ..)) pre early post => do
+    checkPreCall prog inner pre
+    let _ ← endDrops prog (early ++ post) .noneType
+  | _ => pure ()
 
 /-- Rejects the assignment of the value `e` to the place `p` inside an
 element of a list when `e` is a call that builds its result in `p` and is
@@ -286,6 +296,7 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
     recheckPlaces prog args ks
     recheckLiterals prog args ks
     let _ ← finishGetterLoads prog args .getters .noneType
+    args.forM (checkPrintLiteralDrops prog)
   | .ret value => do
     match value, sig.origin with
     | none, _ => unless sig.result == .noneType do

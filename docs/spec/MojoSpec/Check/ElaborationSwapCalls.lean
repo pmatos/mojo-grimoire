@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Calls under the declarations of the explicit form" =>
 
-:::moduleDocs (fingerprint := "4728896039980959173")
+:::moduleDocs (fingerprint := "12762339704773668102")
 :::
 
 :::readable MojoGrimoire.Check.SwapPreservation.refResult_eq MojoGrimoire.Check.SwapPreservation.returnsRef_eq MojoGrimoire.Check.SwapPreservation.rejectIntElem_eq MojoGrimoire.Check.SwapPreservation.calleeBody_eq MojoGrimoire.Check.SwapPreservation.instCall_eq MojoGrimoire.Check.SwapPreservation.rejectIntElemArg_eq MojoGrimoire.Check.SwapPreservation.passPlace_eq MojoGrimoire.Check.SwapPreservation.typeFirst_eq MojoGrimoire.Check.SwapPreservation.passExprArg_eq (fingerprint := "17380746619951874757")
@@ -18,7 +18,7 @@ The value a call that returns a reference gives, whether an operand returns a re
 Whether a call through a getter is followed by destructions, the destruction of the places released after an operation, the operand a getter reads, the reads of the operands a getter captures and of the arguments that borrow from a destroyed place, and the destructions before and after an operation, are the same under the declarations of the explicit form.
 :::
 
-:::readable MojoGrimoire.Check.SwapPreservation.rank_eq MojoGrimoire.Check.SwapPreservation.callLoadOrder_eq MojoGrimoire.Check.SwapPreservation.loads_eq MojoGrimoire.Check.SwapPreservation.checkGetterLoads_eq MojoGrimoire.Check.SwapPreservation.finishGetterLoads_eq MojoGrimoire.Check.SwapPreservation.finishCall_eq (fingerprint := "13706127265993047395")
+:::readable MojoGrimoire.Check.SwapPreservation.rank_eq MojoGrimoire.Check.SwapPreservation.callLoadOrder_eq MojoGrimoire.Check.SwapPreservation.loads_eq MojoGrimoire.Check.SwapPreservation.checkGetterLoads_eq MojoGrimoire.Check.SwapPreservation.finishGetterLoads_eq MojoGrimoire.Check.SwapPreservation.checkArgLiteralDrops_eq MojoGrimoire.Check.SwapPreservation.forM_checkArgLiteralDrops_eq MojoGrimoire.Check.SwapPreservation.finishCall_eq (fingerprint := "7250012516472420560")
 The order in which the loads of a call's getter arguments are checked, each load, and the checks that finish a call once its arguments are read, are the same under the declarations of the explicit form.
 :::
 

@@ -5,6 +5,7 @@ import MojoGrimoire.Soundness.ScalarArgCheck
 import MojoGrimoire.Soundness.StructCallCheck
 import MojoGrimoire.Soundness.StructElab
 import MojoGrimoire.Check.PrintCases
+import MojoGrimoire.Soundness.ScalarPrintPlaces
 
 /-!
 Validating `print` used as a value, in a program of the fragment: each of
@@ -146,9 +147,9 @@ theorem printValueReads {prog : Program} {P : List (Name × Ty)} {s : Check.Stat
     (fun a mem ref => argChecks a mem (eachAvoid a mem) ref)
   apply CheckReads.bind (CheckReads.typedFirst (typeArgs prog args) prep)
   intro ks typed
-  apply CheckReads.bind (ScalarCheck.printRecheck fragment args ks fieldsAll)
+  apply CheckReads.bind (ScalarStmtCheck.printRecheck fragment args ks fieldsAll)
   intro _ _
-  rw [ScalarCheck.printLiterals prog args ks fieldsAll]
+  rw [ScalarStmtCheck.printLiterals prog args ks fieldsAll]
   have clean := ScalarCheck.scalarGettersCleanup prog
     ((opArgs_eq_all prog P args).trans (List.all_eq_true.mpr fieldsAll))
   simp only [finishGetterLoads, clean, Bool.false_eq_true, ite_false, pure_bind]

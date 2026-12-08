@@ -94,8 +94,8 @@ theorem evalCall_print {prog : Program} {vars : List VarState} {env : Env} {m : 
         | Sum.inr _, ⟨t, oa⟩ => exact (oa.loadExact prog j env).bind (ReadOnly.pure _ s0))
       (fun part mem => by
         match part, loaded part mem with
-        | Sum.inl _, _ => exact Nat.le_refl _
-        | Sum.inr _, ⟨_, oa⟩ => exact Nat.le_of_eq oa.rank)).executes)
+        | Sum.inl _, _ => simp
+        | Sum.inr _, ⟨_, oa⟩ => simp [oa.rank])).executes)
     rintro parts s1 ⟨hp, same⟩
     apply Executes.bind (RunsAs.executes (post := fun _ store => store = s1.store)
       (emitRuns (" ".intercalate parts) s1))

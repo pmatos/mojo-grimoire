@@ -5,16 +5,26 @@ import MojoSpecSite.ReadableElab
 open Verso.Genre Manual
 open MojoSpecSite
 
-#doc (Manual) "The cases of print's arguments" =>
+#doc (Manual) "The cases of print" =>
 
-:::moduleDocs (fingerprint := "9522285352872851565")
+:::moduleDocs (fingerprint := "1499012318717026556")
 :::
 
-What `print` does with an argument, one case at a time: a string literal is
-written as it is, and any other value is checked by reference at a type it
-writes; it checks no arguments when it has none, and otherwise its first,
-marks it, and then the rest.
+The statement prepares and checks its arguments, rechecks their delayed
+loads, and checks the drops that the destruction of values puts around a
+literal argument once the operation's operands are read, when the literal
+is built and before `print` writes; any other argument has none. Used as
+a value, `print` writes a string literal as it is, and checks any other
+value by reference at a type it writes; it checks no arguments when it has
+none, and otherwise its first, marks it, and then the rest. Each fact
+below states one case.
 
-:::readable MojoGrimoire.Check.printArg_str MojoGrimoire.Check.printArg_value MojoGrimoire.Check.printArgs_nil MojoGrimoire.Check.printArgs_cons (fingerprint := "404709201666329285")
-An argument of `print` used as a value is a string literal, which it writes as it is, or any other expression, checked by reference, which must be a type that `print` can write. `print` checks no arguments when it has none, and otherwise its first argument, marks it, and then the rest.
+:::readable MojoGrimoire.Check.checkSimple_print MojoGrimoire.Check.checkPrintLiteralDrops_wrapped MojoGrimoire.Check.checkPrintLiteralDrops_other MojoGrimoire.Check.printArg_str MojoGrimoire.Check.printArg_value MojoGrimoire.Check.printArgs_nil MojoGrimoire.Check.printArgs_cons (fingerprint := "14960241751718149036")
+The statement checks the print arguments' delayed loads and the drops that
+the destruction of values puts around a literal argument once the
+operation's operands are read, when the literal is built and before
+`print` writes. Used as a value, `print` writes a string literal as it is;
+any other expression is checked by reference at a type it can write;
+`print` checks no arguments when it has none, and otherwise its first,
+marks it, and then the rest.
 :::

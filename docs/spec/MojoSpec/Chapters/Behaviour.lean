@@ -191,23 +191,6 @@ an `ImplicitlyCopyable` type as an expression statement is read in place
 by the compiler, and copied and destroyed by the specification, which
 prints one more `del` ([#400](https://github.com/pmatos/mojo-grimoire/issues/400)).
 
-# Literal operands
-
-```
-def bump(mut x: Int) -> Int:
-    x += 1
-    return x
-
-def main():
-    var x = 1
-    print([x], bump(x))
-```
-
-The compiler builds a literal operand from its elements once every operand
-of its operation is evaluated, and prints `[2] 2`. The specification
-builds it at once, and prints `[1] 2`
-([#315](https://github.com/pmatos/mojo-grimoire/issues/315)).
-
 # Arithmetic on literals
 
 ```

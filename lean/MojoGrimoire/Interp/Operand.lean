@@ -1,0 +1,144 @@
+import MojoGrimoire.Interp.Machine
+import MojoGrimoire.Check.State
+
+/-!
+The arguments and operands of the evaluator (`MojoGrimoire.Interp.Eval`):
+what a call receives, what evaluation finds of an operand before it
+reads it once every operand of its operation is evaluated, the order in
+which an operation reads its operands and a call reads its arguments,
+and the binding of a function's parameters to its arguments.
+
+An operand that is a place passed by value, or a call that returns a
+reference, is only located when it is evaluated: as in Mojo, it is read
+once every operand has been evaluated, so a call among the later operands
+may change it first. A literal is built, and a transfer moves, only once
+every operand of its operation is evaluated (#282, #315). A subscript
+`p[i]` of a struct that declares `__getitem__` and `__setitem__`, which
+inference makes a call of the getter (#191), is an operand of its own
+kind: Mojo locates its receiver and evaluates its index in order, but
+calls the getter only when it reads the operand
+(`MojoGrimoire.Check.lateGetter`), before it reads the operation's other
+operands, but after it copies the arguments of `var` parameters
+(`loadFirst`). The operand of a unary operator, and those of `and` and
+`or`, are read at once. A value used by value (`byValueIn`), such as an
+`Int`, a `Bool` or a `TrivialRegisterPassable` struct, passed to a `read`
+parameter is passed by value: Mojo copies it.
+-/
+
+namespace MojoGrimoire.Interp
+
+open MojoGrimoire.Core MojoGrimoire.Check
+
+/-- An argument as a call receives it: a place, passed by reference, or a
+value, passed by moving or copying it. `temp` is a value passed to a
+borrowing parameter in its own slot, which the caller destroys after the call. -/
+inductive Arg where
+  | place (r : Ref)
+  | value (v : Value)
+  | temp (r : Ref)
+
+mutual
+/-- An operand as evaluation first finds it: a place passed by value, or
+the reference that a call returns, located but not yet read; the value of
+any other expression; a subscript of a struct, `getter fd args pre early
+post`, whose getter `fd` is called with the arguments `args` when the
+operand is read, destroying the values in `pre` once they are read, and
+those in `early` then `post` once it is done, before and after the
+temporaries it borrows (`Core.Expr.withDrops`); a literal `literal os`,
+whose elements `os` are evaluated but which is built only when the
+operand is read; or a place that a transfer moves, `moved r`. -/
+inductive Operand where
+  | loc (r : Ref)
+  | val (v : Value)
+  | getter (fd : FunDecl) (args : List Pending) (pre early post : List Place)
+  | literal (os : List Operand) (drops : List Place)
+  | moved (r : Ref)
+
+/-- An argument before the operands passed by value are read: `load o` is
+read into a value when the call is made, `copy o` too, for a `var`
+parameter, and `temp o` into a temporary passed to a borrowing
+parameter. For a borrowed scalar literal, `literal o name` copies the
+loaded operand into its named slot or a call-owned temporary. -/
+inductive Pending where
+  | arg (a : Arg)
+  | load (o : Operand)
+  | copy (o : Operand)
+  | temp (o : Operand)
+  | literal (o : Operand) (name : Option Name)
+  | move (p : Place)
+end
+
+/-- The operand retained from evaluating an expression. A returned
+reference is located now and may be read later. -/
+def Operand.ofResult : Result → Operand
+  | .ref r => .loc r
+  | .value v => .val v
+
+/-- Whether a literal operand reads a getter among its elements. -/
+def Operand.hasGetter : Operand → Bool
+  | .getter .. => true
+  | .literal os _ => os.any hasGetter
+  | _ => false
+
+/-- When the operand `o` is read among its operation's: a subscript read
+late, and a literal that reads one, `1`, before any other, `2`, and a
+place that a transfer moves, `3`, after every literal and place is read.
+The getters of a literal are called in operand order with the operation's
+own, and its value is built then. -/
+def Operand.rank : Operand → Nat
+  | .getter .. => 1
+  | o@(.literal _ _) => if o.hasGetter then 1 else 2
+  | .moved .. => 3
+  | _ => 2
+
+/-- When the pending argument `p` is read among its call's: a copy into a
+`var` parameter first, `0`, then a subscript read late, then any other,
+and last a transfer, which moves once every argument is read. -/
+def Pending.rank : Pending → Nat
+  | .copy o => if o.rank == 1 then 1 else if o.rank == 3 then 3 else 0
+  | .load o | .temp o | .literal o _ => o.rank
+  | .arg _ => 2
+  | .move _ => 3
+
+/-- When the operand `o` of the field of type `t` of a `@fieldwise_init`
+construction is read: like an argument, copied first into a struct field,
+and a transfer last. -/
+def fieldRank (o : Operand) (t : Ty) : Nat :=
+  if o.rank == 3 then 3 else if o.rank == 1 then 1 else if t matches .struct _ then 0 else 2
+
+/-- Reads `xs` with `load`, by `rank`, each rank in order: Mojo copies into
+`var` parameters, calls the getters of the subscripts read late, and reads
+the other operands, in that order (#191), then moves the places that
+transfers take, once every argument is read. -/
+def loadFirst {α β : Type} (rank : α → Nat) (load : α → EvalM β) (xs : List α) :
+    EvalM (List β) := do
+  if xs.all (rank · == 2) then return ← xs.mapM load
+  let mut out : Array (Option β) := xs.toArray.map fun _ => none
+  for r in [0, 1, 2, 3] do
+    for (x, i) in xs.zipIdx do
+      if rank x == r then out := out.set! i (some (← load x))
+  pure (out.toList.filterMap id)
+
+/-- The getter, its arguments and its drops, of the operand `e` when it is
+a subscript read late (`MojoGrimoire.Check.lateGetter`). -/
+def lateCall (prog : Program) :
+    Expr → Option (Name × List Expr × List Place × List Place × List Place)
+  | .call f args => if lateGetter prog f then some (f, args, [], [], []) else none
+  | .withDrops (.call f args) pre early post =>
+    if lateGetter prog f then some (f, args, pre, early, post) else none
+  | _ => none
+
+/-- The variables a function starts with: its parameters bound to the
+arguments, each owned when it is passed `var`. The temporaries are given
+locations of their own. -/
+def bindParams : List Param → List Arg → EvalM Env
+  | prm :: prms, a :: args => do
+    let rest ← bindParams prms args
+    let b ← match a with
+      | .place r => do
+        unless prm.conv == .out do discard (readRef r (elements := false))
+        pure ⟨r, false, prm.ty, false⟩
+      | .value v => do pure ⟨← alloc v, prm.conv == .owned, prm.ty, false⟩
+      | .temp r => pure ⟨r, false, prm.ty, false⟩
+    pure ((prm.name, b) :: rest)
+  | _, _ => pure []

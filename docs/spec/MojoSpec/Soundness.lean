@@ -59,6 +59,7 @@ import MojoSpec.Soundness.ScalarCall
 import MojoSpec.Soundness.ScalarReturn
 import MojoSpec.Soundness.ScalarDeclCheck
 import MojoSpec.Soundness.ListDeclCheck
+import MojoSpec.Soundness.ScalarPrintPlaces
 import MojoSpec.Soundness.ScalarPrintCheck
 import MojoSpec.Soundness.ScalarWrites
 import MojoSpec.Soundness.ScalarWritesJoin
@@ -227,6 +228,7 @@ fragments below.
 
 {includeReadable "." MojoGrimoire.Soundness.ListDeclCheck "Validating a list declaration" MojoSpec.Soundness.ListDeclCheck (level := 1)}
 
+{includeReadable "." MojoGrimoire.Soundness.ScalarPrintPlaces "The places of print's arguments" MojoSpec.Soundness.ScalarPrintPlaces (level := 1)}
 {includeReadable "." MojoGrimoire.Soundness.ScalarPrintCheck "Checking the arguments of print" MojoSpec.Soundness.ScalarPrintCheck (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarWrites "Assignments to outer scalar locals" MojoSpec.Soundness.ScalarWrites (level := 1)}

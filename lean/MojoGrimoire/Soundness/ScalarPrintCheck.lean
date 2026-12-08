@@ -1,4 +1,6 @@
 import MojoGrimoire.Soundness.ScalarDeclCheck
+import MojoGrimoire.Check.PrintCases
+import MojoGrimoire.Soundness.ScalarPrintPlaces
 
 /-!
 The checker prepares print arguments, remembers their change marks and
@@ -40,6 +42,24 @@ theorem mapMarks {α : Type} (xs : List α) (f : α → CheckM Nat) (s : Check.S
     intro _ qs
     exact CheckReads.pure _ fun b mem => (List.mem_cons.mp mem).elim (fun eq => eq ▸ qa) (qs b)
 
+/-- A scalar print argument has no wrapped literal, so the drops of the
+wrapped literals are absent from the scalar fragment's print. -/
+theorem printDrops (prog : Program) (P : List (Name × Ty)) (args : List Expr)
+    (exprs : ∀ e ∈ args, opExpr prog P e = true) :
+    args.forM (checkPrintLiteralDrops prog) = pure () := by
+  induction args with
+  | nil => rfl
+  | cons a t ih =>
+    have ha : checkPrintLiteralDrops prog a = pure () := by
+      apply Check.checkPrintLiteralDrops_other
+      intro t es pre early post heq
+      have := exprs a (.head _)
+      rw [heq] at this
+      simp [opExpr] at this
+    change checkPrintLiteralDrops prog a >>= (fun _ => t.forM (checkPrintLiteralDrops prog)) = pure ()
+    rw [ha, pure_bind]
+    exact ih (fun b mem => exprs b (.tail _ mem))
+
 end ScalarStmtCheck
 open ScalarStmtCheck
 
@@ -52,8 +72,7 @@ theorem checkedScalarPrint {prog : Program} {sig : FunDecl} {s : Check.State} {a
     (exprs : ∀ e ∈ args, opExpr prog P e = true) (avoid : ∀ e ∈ args, avoids prog L e = true) :
     CheckReads (checkSimple prog sig (.print args)) s
       (fun _ => ∀ e ∈ args, ∃ t, ScalarTypedAs prog (Strict s) s.vars e t ∧ (t = .int ∨ t = .bool)) := by
-  unfold checkSimple
-  dsimp only
+  rw [Check.checkSimple_print]
   apply CheckReads.bind (rejectCalledVar_reads prog s "print" (typeArgs prog args))
   intro _ _
   let action (e : {e // e ∈ args}) : CheckM Nat := do checkPrintArg prog e.val; mark
@@ -75,6 +94,7 @@ theorem checkedScalarPrint {prog : Program} {sig : FunDecl} {s : Check.State} {a
   have noCleanup := ScalarCheck.scalarGettersCleanup prog
     ((opArgs_eq_all prog P args).trans (List.all_eq_true.mpr fields))
   simp only [finishGetterLoads, noCleanup, Bool.false_eq_true, ite_false, pure_bind]
+  rw [printDrops prog P args exprs]
   exact CheckReads.pure s (fun e mem => typed ⟨e, mem⟩ (List.mem_attach ..))
 
 end MojoGrimoire.Soundness

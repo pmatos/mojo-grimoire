@@ -19,8 +19,10 @@ pending arguments are loaded. -/
     (prm : Param) (a : Expr) : EvalM Pending :=
   match prm.conv, a with
   | .owned, .transfer p => pure (.move p)
+  | .owned, a@(.withDrops (.list _ _) _ _ _) => do pure (.copy (← operand a))
   | .owned, a => do
     if a matches .place _ then return .copy (← operand a)
+    if a matches .list .. then return .copy (← operand a)
     if (lateCall prog a).isSome then return .copy (← operand a)
     return .copy (.ofResult (← copyResult a))
   | _, .transfer p =>
@@ -33,6 +35,12 @@ pending arguments are loaded. -/
     let o ← operand e
     pure (if passedByValue prog prm then .load o else .literal o none)
   | _, .temp x (.list .int [e]) => do pure (.literal (← operand e) (some x))
+  | _, a@(.list _ _) => do
+    let o ← operand a
+    pure (if passedByValue prog prm then .load o else .temp o)
+  | _, a@(.withDrops (.list _ _) _ _ _) => do
+    let o ← operand a
+    pure (if passedByValue prog prm then .load o else .temp o)
   | _, a => match lateCall prog a with
     | some _ => do
       let o ← operand a

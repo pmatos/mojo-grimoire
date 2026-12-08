@@ -255,7 +255,8 @@ theorem ScalarEvaluation.ofCall {prog : Program} {f env m fuel t} {args : List E
   · cases fuel with
     | zero => exact Executes.out _ _
     | succ n =>
-      rw [operandNow n (fun _ h => Expr.noConfusion h) (lateCall_free free _)]
+      rw [operandNow n (fun _ h => Expr.noConfusion h) (fun _ _ h => Expr.noConfusion h)
+        (fun _ h => Expr.noConfusion h) (fun _ _ _ _ _ h => Expr.noConfusion h) (lateCall_free free _)]
       apply Executes.nested 1
       apply (result n (Nat.le_succ n)).bind
       rintro _ s ⟨⟨v, rfl, typed⟩, grown⟩

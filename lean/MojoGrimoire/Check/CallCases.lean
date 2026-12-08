@@ -74,6 +74,7 @@ theorem finishCall_eq (prog : Program) (asRef late : Bool) (callee : Name) (sig 
       recheckArgs prog args marks
       unless late && lateGetter prog callee do
         let _ ← finishGetterLoads prog args (callLoadOrder prog callee sig.params) .noneType
+      args.forM (checkArgLiteralDrops prog)
       for q in consumedArgs sig.params args do markMoved prog q
       for q in ← changedArgs prog sig.params args do changePlace prog q
       instCall prog callee
@@ -196,14 +197,16 @@ theorem checkPrintArg_place (prog : Program) (p : Place) :
   first | (rw [checkPrintArg]; done) | (rw [checkPrintArg]; rfl) | (unfold checkPrintArg; rfl) | (rw [checkPrintArg] <;> (intros; contradiction))
 
 /-- `print` checks any other value but a string by reference. -/
-theorem checkPrintArg_value (prog : Program) {e : Expr} (notPlace : ∀ p, e ≠ .place p) (notStr : ∀ t, e ≠ .str t) :
+theorem checkPrintArg_value (prog : Program) {e : Expr} (notPlace : ∀ p, e ≠ .place p) (notStr : ∀ t, e ≠ .str t)
+    (notDrops : ∀ inner pre early post, e ≠ .withDrops inner pre early post) :
     checkPrintArg prog e = (do
       let t ← checkExprAs prog true e true
       unless printable t do throw (CheckError.notPrintable t)) := by
   cases e
   case place p => exact absurd rfl (notPlace p)
   case str t => exact absurd rfl (notStr t)
-  all_goals (rw [checkPrintArg] <;> first | rfl | (intro _ h; cases h))
+  case withDrops inner pre early post => exact absurd rfl (notDrops inner pre early post)
+  all_goals (rw [checkPrintArg] <;> first | rfl | (intros; cases ‹_ = _›))
 
 theorem printable_int : printable .int = true := rfl
 theorem printable_bool : printable .bool = true := rfl
