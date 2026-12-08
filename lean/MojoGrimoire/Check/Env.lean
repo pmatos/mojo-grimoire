@@ -3,8 +3,9 @@ import MojoGrimoire.Check.Errors
 /-!
 What the checker looks up in a program: its structs and functions, the
 fields and methods of a struct, the signature of each call and method call,
-and how the values of a type are copied and destroyed. Inference, the
-checker and elaboration all read the signatures of calls here.
+how the values of a type are copied and destroyed, and which of them
+`print` can write. Inference, the checker and elaboration all read the
+signatures of calls here.
 -/
 
 namespace MojoGrimoire.Check
@@ -196,6 +197,13 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
   | none, none => match calleeMethod f with
     | some (s, m, _) => throw (.missingMethod (.struct s) m)
     | none => throw (.unknownFunction f)
+
+/-- Whether `print` can write a value of type `t`: an `Int`, a `Bool`, or a
+list or an array of values it can write. -/
+def printable : Ty → Bool
+  | .int | .bool => true
+  | .list t | .array t _ => printable t
+  | _ => false
 
 /-- How the values of the type `t` can be copied. `Int`, `Bool` and `None`
 are implicitly copyable, as in Mojo; a list or an array only explicitly,

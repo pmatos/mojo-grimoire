@@ -69,6 +69,21 @@ def lenOf : Value → Option Nat
   | .list es => some es.length
   | _ => none
 
+/-- The standard library's `len` of a value that has a length gives that
+length: the evaluation that gives the value, then `lenOf`, as an `Int`. -/
+theorem lenOf_executes {prog : Program} {env : Env} {m : Machine} {fuel : Nat} {a : Expr}
+    {P : Value → Prop}
+    (length : ∀ v, P v → ∃ k, lenOf v = some k)
+    (arg : Executes (evalListArg prog fuel env a (elements := false)) m
+      (fun v store => P v ∧ Overwrites env m.store store)) :
+    Executes (Interp.lenOf (evalListArg prog fuel env a (elements := false))) m
+      (fun v store => (∃ w k, P w ∧ lenOf w = some k ∧ v = .int k) ∧
+        Overwrites env m.store store) := by
+  apply Executes.bind arg
+  rintro w s0 ⟨hw, e0⟩
+  obtain ⟨k, hk⟩ := length w hw
+  cases w <;> cases hk <;> exact Executes.pure ⟨⟨_, _, hw, rfl, rfl⟩, e0⟩
+
 /-- The standard library's `len` of an argument whose evaluation reads a
 value that has a length gives the length, or nothing when the call is a
 statement, and overwrites only scalars in cells of the caller's
@@ -88,25 +103,22 @@ theorem evalCall_len {prog : Program} {env : Env} {m : Machine} {a : Expr} {P : 
     rw [evalCall]
     simp only [findStruct_free free, builtin, List.isEmpty_nil, ite_true, List.filter_nil]
     apply Executes.nested 1
-    apply (arg j (Nat.lt_succ_self j)).bind
-    rintro v s0 ⟨hv, e0⟩
-    obtain ⟨k, hk⟩ := length v hv
+    apply (lenOf_executes length (arg j (Nat.lt_succ_self j))).bind
+    rintro v s0 ⟨⟨w, k, hw, hk, rfl⟩, e0⟩
     have made : madeBy 0 [] [] = [] := rfl
     have none : ∀ g : Made → EvalM Unit, ([] : List Made).forM g = pure () := fun _ => rfl
-    cases v <;> cases hk
-    all_goals
-      simp only [pure_bind, bind_assoc, made, dropMade, List.reverse_nil, none, Bool.and_true]
+    simp only [pure_bind, bind_assoc, made, dropMade, List.reverse_nil, none, Bool.and_true]
+    apply (dropEmptyRead prog j env s0).bindExec
+    apply (dropEmptyRead prog j env s0).bindExec
+    cases discard
+    · simp only [Bool.false_eq_true, ite_false, pure_bind]
       apply (dropEmptyRead prog j env s0).bindExec
-      apply (dropEmptyRead prog j env s0).bindExec
-      cases discard
-      · simp only [Bool.false_eq_true, ite_false, pure_bind]
-        apply (dropEmptyRead prog j env s0).bindExec
-        exact Executes.pure ⟨nofun, fun _ => ⟨_, _, hv, rfl, rfl⟩, e0⟩
-      · simp only [ite_true, bind_assoc, pure_bind]
-        apply (destroy_none prog j s0).bind
-        intro _ s1 e1
-        apply (dropEmptyRead prog j env s1).bindExec
-        exact Executes.pure ⟨fun _ => rfl, nofun, e1 ▸ e0⟩
+      exact Executes.pure ⟨nofun, fun _ => ⟨w, k, hw, hk, rfl⟩, e0⟩
+    · simp only [ite_true, bind_assoc, pure_bind]
+      apply (destroy_none prog j s0).bind
+      intro _ s1 e1
+      apply (dropEmptyRead prog j env s1).bindExec
+      exact Executes.pure ⟨fun _ => rfl, nofun, e1 ▸ e0⟩
 
 /-- An `Int` has the length `1`. -/
 theorem lenOf_int : ∀ v : Value, (∃ n, v = .int n) → ∃ k, lenOf v = some k := by

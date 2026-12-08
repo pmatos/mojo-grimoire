@@ -215,7 +215,11 @@ two disagree, the model follows the compiler.
   structs, is rejected as `notPrintable`, as the compiler rejects a value
   that does not conform to `Writable`. A function or a struct of the
   program named `print` hides it, as a variable of that name does, and
-  `print(…)` is then a call of it (#244).
+  `print(…)` is then a call of it (#244). A call of `print` used where a
+  value is expected has the type `None`, as the compiler types it: it may
+  initialize a variable, be assigned, be returned from a function that
+  returns `None`, and stand in a literal, and `None` itself is still no
+  value (#442, #183).
 - `return x` moves a variable the function owns. Any other returned place
   is copied implicitly, so it must be implicitly copyable. In an `__init__`,
   `return e` initializes `self` with `e` of the struct's own type: the old

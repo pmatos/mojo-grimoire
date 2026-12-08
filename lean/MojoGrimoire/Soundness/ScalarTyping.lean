@@ -77,6 +77,11 @@ inductive ScalarTypedAs (prog : Program) (strict : Prop) (vars : List VarState) 
       (unbound : vars.find? (·.name == "len") = none) (found : vars.find? (·.name == x) = some v)
       (list : v.ty = .list u) (init : strict → initialized v.uninit [] = true) :
       ScalarTypedAs prog strict vars (.call "len" [.place (.var x)]) .int
+  | print {args types} (free : structFree prog "print" = true) (builtin : findCallee prog "print" = none)
+      (unbound : vars.find? (·.name == "print") = none) (arity : types.length = args.length)
+      (typed : ∀ a t, (a, t) ∈ args.zip types → ScalarTypedAs prog strict vars a t)
+      (scalar : ∀ t ∈ types, t = .int ∨ t = .bool) :
+      ScalarTypedAs prog strict vars (.call "print" args) .noneType
   | unary {op a ta t} (arg : ScalarTypedAs prog strict vars a ta) (notCons : NotConstruct prog a)
       (checked : unaryTy op ta = .ok t) : ScalarTypedAs prog strict vars (.unary op a) t
   | binary {op a b ta tb t} (left : ScalarTypedAs prog strict vars a ta)
@@ -108,6 +113,7 @@ theorem ScalarTypedAs.strict {P : Prop} {prog vars e t} (h : P) (typed : ScalarT
     exact .call callee unbound result arity ih places exclusive
   | len free builtin unbound _ ih => exact .len free builtin unbound ih
   | lenList free builtin unbound found list init => exact .lenList free builtin unbound found list fun _ => init h
+  | print free builtin unbound arity _ scalar ih => exact .print free builtin unbound arity ih scalar
   | unary _ notCons checked ih => exact .unary ih notCons checked
   | binary _ _ lc rc checked ih1 ih2 => exact .binary ih1 ih2 lc rc checked
   | field found root param notVar typed scalar => exact .field found root param notVar typed scalar
@@ -159,6 +165,7 @@ theorem ScalarTypedAs.valueTy {prog strict vars e t} (h : ScalarTypedAs prog str
   | var _ t _ => rcases t with h | h <;> simp [ValueTy, h]
   | call _ _ result => exact result
   | len | lenList => exact .inl rfl
+  | print _ _ _ _ => exact .inr (.inr rfl)
   | unary arg _ checked ih =>
     rcases unaryTy_result checked with h | h <;> simp [ValueTy, h]
   | binary left right lc rc checked ha hb =>

@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.PrintCases
 import MojoGrimoire.Check.ElaborationSwapOps
 import MojoGrimoire.Check.EnvCases
 
@@ -26,6 +27,8 @@ structure SwapBelow (p : Program) (n : Nat) : Prop where
   typeArg : ∀ e : Expr, 5 * sizeOf e + 1 < n → typeArg (elabProgram p) e = typeArg p e
   typeArgs : ∀ es : List Expr, 5 * sizeOf es + 2 < n → typeArgs (elabProgram p) es = typeArgs p es
   ownArgs : ∀ es : List Expr, 5 * sizeOf es + 2 < n → ownArgs (elabProgram p) es = ownArgs p es
+  printArg : ∀ e : Expr, 5 * sizeOf e + 4 < n → printArg (elabProgram p) e = printArg p e
+  printArgs : ∀ es : List Expr, 5 * sizeOf es + 3 < n → printArgs (elabProgram p) es = printArgs p es
   literalElems : ∀ es : List Expr, 5 * sizeOf es + 3 < n →
     literalElems (elabProgram p) es = literalElems p es
   lenLiteral : ∀ es : List Expr, 5 * sizeOf es + 3 < n → lenLiteral (elabProgram p) es = lenLiteral p es
@@ -107,6 +110,25 @@ theorem checkOperands_step (p : Program) (es : List Expr) (h : SwapBelow p (5 * 
     checkOperands (elabProgram p) es = checkOperands p es := by
   rw [checkOperands.eq_def, checkOperands.eq_def]
   split <;> simp (disch := swap_bound) only [h.checkIndices, h.expr, h.checkOperands, placeTy_eq]
+
+theorem printArg_step (p : Program) (e : Expr) (h : SwapBelow p (5 * sizeOf e + 4)) :
+    printArg (elabProgram p) e = printArg p e := by
+  by_cases hstr : ∃ t, e = .str t
+  · obtain ⟨t, rfl⟩ := hstr
+    rw [printArg_str, printArg_str]
+  · have notStr : ∀ t, e ≠ .str t := fun t he => hstr ⟨t, he⟩
+    rw [printArg_value (elabProgram p) notStr, printArg_value p notStr]
+    rw [h.expr true e true none false (by show 5 * sizeOf e < 5 * sizeOf e + 4; omega)]
+
+theorem printArgs_step (p : Program) (es : List Expr) (h : SwapBelow p (5 * sizeOf es + 3)) :
+    printArgs (elabProgram p) es = printArgs p es := by
+  cases es with
+  | nil => rw [printArgs_nil, printArgs_nil]
+  | cons e rest =>
+    rw [printArgs_cons, printArgs_cons]
+    have hp := h.printArg e (by show 5 * sizeOf e + 4 < 5 * sizeOf (e :: rest) + 3; simp; omega)
+    have hs := h.printArgs rest (by show 5 * sizeOf rest + 3 < 5 * sizeOf (e :: rest) + 3; simp; omega)
+    simp only [hp, hs]
 
 theorem literalElems_step (p : Program) (es : List Expr) (h : SwapBelow p (5 * sizeOf es + 3)) :
     literalElems (elabProgram p) es = literalElems p es := by

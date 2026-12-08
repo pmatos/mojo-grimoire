@@ -13,12 +13,14 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The program's tables: readable blocks" =>
 
-:::moduleDocs (fingerprint := "13101600155320894313")
+:::moduleDocs (fingerprint := "14291224633140713584")
 :::
 
 What validation looks up in a program: its structs and functions, the
 fields and methods of a struct, the signature of each call and method call,
-and how the values of a type are copied and destroyed. Inference, validation and the destruction of values all read the signatures of calls here.
+how the values of a type are copied and destroyed, and which of them
+`print` can write. Inference, validation and the destruction of values all
+read the signatures of calls here.
 
 :::readable MojoGrimoire.Check.findStruct MojoGrimoire.Check.findFun MojoGrimoire.Check.fieldTy MojoGrimoire.Check.findMethod MojoGrimoire.Check.declaresDestructor MojoGrimoire.Check.fieldOf MojoGrimoire.Check.fieldNames (fingerprint := "18310290063003475534")
 *Definition: lookups.* Validation finds a struct or a function of the
@@ -127,6 +129,13 @@ own is the `print` statement when the program declares no struct and no
 function named `print`, and no variable in scope has that name. A struct
 or a function of that name hides it, as one named `range` hides `range`,
 and inference makes the statement a call of it.
+:::
+
+:::readable MojoGrimoire.Check.printable (fingerprint := "7408151263249838034")
+*Definition: printable types.* A value that `print` can write is an
+$`\mathsf{Int}`, a $`\mathsf{Bool}`, or a list or an array of values that
+`print` can write, nested ones included. A string literal is written as it
+is, and no other type has a text that `print` writes.
 :::
 
 :::readable MojoGrimoire.Check.preludeNames MojoGrimoire.Check.builtinName MojoGrimoire.Check.resolutionPreludeNames (fingerprint := "7028807663104520018")

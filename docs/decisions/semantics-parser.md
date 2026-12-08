@@ -160,14 +160,15 @@ names the construct: `` a string literal outside `print` ``,
 
 The excluded constructs, each temporary:
 
-- A string literal anywhere but as an argument of the `print` statement,
-  such as `P("a")` (#175), `len("a")`, `xs["a"]` or
-  `List[Int](range(u + "a"))`. The Phase 1 subset that the human approved
+- A string literal anywhere but as an argument of a call of the standard
+  library's `print`, a statement or a value, such as `P("a")` (#175),
+  `len("a")`, `xs["a"]` or `List[Int](range(u + "a"))`. The Phase 1 subset
+  that the human approved
   ([process.md](process.md#phase-1-the-core-calculus-in-lean)) has no
   string type, and `print` alone takes string literals
   ([semantics.md](semantics.md#the-static-checker)). A variable or a
   parameter named `print`, or a function or a struct of the program of
-  that name, makes the statement a call of it, so its string literals are
+  that name, makes a `print` call a call of it, so its string literals are
   outside the subset too (#244). Covering them is #238.
 - A call of the standard library's `range` anywhere but as the one
   argument of `List[T](…)`, such as `var r = range(3)`, `len(range(3))`

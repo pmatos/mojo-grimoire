@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Expressions and arguments: readable blocks" =>
 
-:::moduleDocs (fingerprint := "7590678840007823239")
+:::moduleDocs (fingerprint := "1201890408370491454")
 :::
 
 The checking of expressions and of the arguments of calls.
@@ -32,18 +32,14 @@ changes, are checked as `MojoGrimoire.Check.Change` says. An argument that
 does not fit is reported as `MojoGrimoire.Check.Fit` says, which also gives
 the rules of literals, of `List[u](…)` and of its `range` argument; the
 elements of some literals are checked as `MojoGrimoire.Check.Elems` says,
-and the arguments of `range` as `MojoGrimoire.Check.Range` says. The literal accepted
-by `len` and its diagnostic order are described at `lenLiteral`. An
-operator or a call that its operands' types reject, a method that a type
-lacks, no overload that fits or a comparison that does not fit, is
-reported before they are read, as
-`MojoGrimoire.Check.Methods` and `MojoGrimoire.Check.Compare` say. The
-checks of binary operators order a comparison's misfit and the copies of
-its literals (`MojoGrimoire.Check.Binary`). The temporary expressions
-that the destruction of values adds fill and release their hidden
-variables.
+and the arguments of `range` as `MojoGrimoire.Check.Range` says. The literal
+accepted by `len` and its diagnostic order are described at `lenLiteral`.
+`print`, used as a value, checks and marks its arguments as
+`MojoGrimoire.Check.printable` says, and has type `None`. The temporary
+expressions that the destruction of values adds fill and release their
+hidden variables.
 
-:::readable MojoGrimoire.Check.checkExprAs MojoGrimoire.Check.checkOperands MojoGrimoire.Check.typeArg MojoGrimoire.Check.typeArgs MojoGrimoire.Check.ownArgs MojoGrimoire.Check.literalElems MojoGrimoire.Check.lenLiteral MojoGrimoire.Check.lenFirst MojoGrimoire.Check.checkArgs MojoGrimoire.Check.checkArg MojoGrimoire.Check.checkIndices MojoGrimoire.Check.indicesOf MojoGrimoire.Check.checkIndex MojoGrimoire.Check.requireOwnOrigin MojoGrimoire.Check.typePlace (fingerprint := "10337427522121460287")
+:::readable MojoGrimoire.Check.checkExprAs MojoGrimoire.Check.checkOperands MojoGrimoire.Check.typeArg MojoGrimoire.Check.typeArgs MojoGrimoire.Check.ownArgs MojoGrimoire.Check.literalElems MojoGrimoire.Check.lenLiteral MojoGrimoire.Check.lenFirst MojoGrimoire.Check.checkArgs MojoGrimoire.Check.checkArg MojoGrimoire.Check.checkIndices MojoGrimoire.Check.indicesOf MojoGrimoire.Check.checkIndex MojoGrimoire.Check.requireOwnOrigin MojoGrimoire.Check.typePlace (fingerprint := "10401580497844276286")
 *Rule: expressions.* An expression is checked from left to right, and has a
 type:
 
@@ -173,6 +169,10 @@ type:
   argument on its own, locating a place without reading it, and is then
   rejected as `noMatchingInit` $`\mathsf{List}[u]`: no initializer of
   `List` takes its elements;
+* a call of the standard library's `print`, when the program declares no
+  function or struct `print` and no variable of that name hides it, types
+  its arguments, then checks and marks them (`printArgs`), rechecks their
+  places and literals, and has type $`\mathsf{None}`;
 * the methods of a list take it `mut`, so they need a list the function
   may change; `len(e)`, when the program declares no function or struct
   `len` and no variable hides it, takes one list, array or $`\mathsf{Int}`
@@ -278,4 +278,8 @@ type phase, a comparison whose left literal holds an inner literal of
 another length where an $`\mathsf{Int}` is expected, and fits the other
 operand, types the literal and checks the other operand, read by
 reference (`typedSimdLeft`). A source-visible destruction is checked at its annotated use. Getter operands retain their receiver and their cleanup until the consuming operation loads them.
+
+A call of `print` used as a value checks and marks its arguments: a string
+literal is written as it is, and any other value is checked by reference at
+a type `print` writes, and the call has the type $`\mathsf{None}`.
 :::
