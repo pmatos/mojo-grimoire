@@ -63,7 +63,7 @@ theorem folds_assign (ctx : Ctx) (p : Place) (e : Expr) (after : List Place) :
     blockFolds (elabAssign ctx p e after) = Stmt.folds (.assign p e) := by
   simp only [elabAssign]
   split <;> simp [blockFolds, Stmt.folds, folds_append, folds_drops,
-    folding_of_strip_eq (stripExpr_beforeStore ..), folding_of_strip_eq (stripExpr_throughRef ..),
+    folding_of_strip_eq (stripExpr_beforeStore ..), folding_of_strip_eq (stripExpr_buildInPlace ..),
     folding_of_strip_eq (stripExpr_elabExpr ..), placeFolds_of_strip_eq (stripPlace_elabPlace ..)]
 
 mutual

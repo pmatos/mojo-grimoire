@@ -7,22 +7,22 @@ open MojoSpecSite
 
 #doc (Manual) "Checking the lifetime of a whole slot" =>
 
-:::moduleDocs (fingerprint := "17494023451719161361")
+:::moduleDocs (fingerprint := "3425355422349901341")
 :::
 
 :::readable MojoGrimoire.Check.SlotPreservation.whole MojoGrimoire.Check.SlotPreservation.vacant MojoGrimoire.Check.SlotPreservation.replace_visible (fingerprint := "17277922569998784754")
 An initialized whole variable records one held root. A blank or destroyed one records the root as uninitialized and retains its previous move history. Replacing the innermost matching variable leaves every other variable in the same position, including any older names it shadows.
 :::
 
-:::readable MojoGrimoire.Check.SlotPreservation.drop_whole MojoGrimoire.Check.SlotPreservation.dropIfPresent_vacant MojoGrimoire.Check.SlotPreservation.drop_vacant_rejects (fingerprint := "6409081671661254207")
+:::readable MojoGrimoire.Check.SlotPreservation.drop_whole MojoGrimoire.Check.SlotPreservation.dropIfPresent_vacant MojoGrimoire.Check.SlotPreservation.drop_vacant_rejects (fingerprint := "12634424189293201495")
 Type and flow validation accept a strict or conditional destruction of a whole owned local or mutable parameter and record that the whole value moved. A conditional destruction of an empty slot keeps it empty. On a reachable path the flow pass rejects a strict destruction of that same empty slot. The equalities specify the complete validation state, including unchanged neighboring variables.
 :::
 
-:::readable MojoGrimoire.Check.SlotPreservation.fill_vacant MojoGrimoire.Check.SlotPreservation.fill_then_drop (fingerprint := "17996816493395009739")
+:::readable MojoGrimoire.Check.SlotPreservation.fill_vacant MojoGrimoire.Check.SlotPreservation.fill_then_drop (fingerprint := "1437850800492167215")
 Filling a blank hidden slot at its own type clears its move history. Composing that check with a strict destruction succeeds for every generated temporary name and type in the type and flow passes. The surrounding scope and validation state remain available exactly as before.
 :::
 
-:::readable MojoGrimoire.Check.SlotPreservation.pushed_slot MojoGrimoire.Check.SlotPreservation.declared_slot MojoGrimoire.Check.SlotPreservation.check_decl_then_drop MojoGrimoire.Check.SlotPreservation.check_decl_fill_drop (fingerprint := "10753969909159402851")
+:::readable MojoGrimoire.Check.SlotPreservation.pushed_slot MojoGrimoire.Check.SlotPreservation.declared_slot MojoGrimoire.Check.SlotPreservation.check_decl_then_drop MojoGrimoire.Check.SlotPreservation.check_decl_fill_drop (fingerprint := "4799949140051008799")
 After validation accepts an initialized declaration, immediately destroying its root succeeds. This holds for every initializer, including one that changes other variables. After an accepted blank declaration with a generated temporary name, filling it at its declared type and destroying it also succeeds. Each result specifies the validation state after the inserted operations.
 :::
 

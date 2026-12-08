@@ -1,0 +1,30 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "init 7",
+    "init 8",
+    "constructor",
+    "del T 7",
+    "init 5",
+    "method",
+    "del T 8",
+    "make 10 1",
+    "init 11",
+    "temporaries",
+    "init 1",
+    "init 2",
+    "del T 5",
+    "f 1 2",
+    "init 9",
+    "del T 2",
+    "del T 1",
+    "transfer",
+    "init 3",
+    "del T 11",
+    "9 3",
+    "del T 9",
+    "del T 3"
+  ],
+  "class": null,
+  "diagnostic": null
+}
