@@ -51,8 +51,11 @@ theorem evalListLiteral {prog : Program} {vars : List VarState} {env : Env} {m :
       (by rcases elem with h | h <;> simp [ValueTy, h])).bind fun os s ⟨all, grown⟩ => ?_
     have read := ReadOnly.mapM (loadOperand prog n env) (operandValue s.store) s os
       fun o mem => (all o mem).loadExact prog n env
-    refine read.bindRuns (RunsAs.pure ⟨.list elem fun w mem => ?_, grown⟩)
-    obtain ⟨o, ho, rfl⟩ := List.mem_map.mp mem
-    exact (all o ho).value elem
+    refine read.runs.bind ?_
+    rintro a s ⟨rfl, rfl⟩
+    exact RunsAs.pure ⟨.list elem fun w mem => by
+      obtain ⟨w0, hw0, rfl⟩ := List.mem_map.mp mem
+      obtain ⟨o, ho, rfl⟩ := List.mem_map.mp hw0
+      exact ((all o ho).value elem).narrow, grown⟩
 
 end MojoGrimoire.Soundness

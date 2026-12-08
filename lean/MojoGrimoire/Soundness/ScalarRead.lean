@@ -22,7 +22,7 @@ def ReadsAs {α : Type} (act : EvalM α) (m : Machine) (w : α) : Prop :=
 
 /-- An integer literal gives its own value at every fuel and depth budget. -/
 theorem readInt (prog : Program) (fuel : Nat) (env : Env) (n : Int) (m : Machine) :
-    ReadsAs (evalExpr prog fuel env (.int n)) m (.int n) := by
+    ReadsAs (evalExpr prog fuel env (.int n)) m (.intLit n) := by
   obtain ⟨store, output, d⟩ := m
   cases fuel with
   | zero => right; rfl

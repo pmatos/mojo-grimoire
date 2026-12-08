@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Scalar operator soundness" =>
 
-:::moduleDocs (fingerprint := "10456632388429022717")
+:::moduleDocs (fingerprint := "8201597722744239516")
 :::
 
 Scalar operators preserve the types assigned by validation. The arithmetic
@@ -15,9 +15,16 @@ and comparison cases use execution's actual operations, including
 wrapping integer arithmetic and the order on booleans. Short-circuiting
 operators test the truth of their left operand themselves.
 
-:::readable MojoGrimoire.Soundness.ScalarValue (fingerprint := "17352902732339008982")
-An integer value inhabits the Mojo type `Int`. A boolean value inhabits
-`Bool`. An uninitialized slot inhabits neither scalar type.
+:::readable MojoGrimoire.Soundness.ScalarValue (fingerprint := "3768074762401771101")
+An integer value inhabits the Mojo type `Int`, and so does an un-narrowed
+integer literal expression. A boolean value inhabits `Bool`. An
+uninitialized slot inhabits neither scalar type.
+:::
+
+:::readable MojoGrimoire.Soundness.ScalarValue.int_cases MojoGrimoire.Soundness.ScalarValue.narrow MojoGrimoire.Soundness.ValueOf.narrow (fingerprint := "15951630150556933581")
+An integer scalar is either an `Int` or an integer literal expression.
+Narrowing a scalar value keeps its type, and narrowing a value of a
+scalar type keeps it a value of that type.
 :::
 
 :::readable MojoGrimoire.Soundness.ValueOf MojoGrimoire.Soundness.ScalarValue.valueOf MojoGrimoire.Soundness.ValueOf.scalar (fingerprint := "3282610446043723194")
