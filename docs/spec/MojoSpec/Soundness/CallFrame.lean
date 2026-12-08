@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Calls and the cells of the caller" =>
 
-:::moduleDocs (fingerprint := "2753061938901854617")
+:::moduleDocs (fingerprint := "7527011227677227027")
 :::
 
 A function body starts with its parameters as its only variables, each in a cell of its own, so the only cells it may change are those of its parameters and the ones it allocates. A `read` or `var` parameter is in a new cell; a `mut` parameter is in the cell of the caller's variable passed to it, which the body may overwrite with another scalar of the same type. A struct parameter is in the cell of a temporary that the call made, which the body keeps whole. Every other cell of its caller keeps its contents across the call.
@@ -28,8 +28,8 @@ A run that changes nothing is confined, and so is one that only overwrites cells
 Declaring a variable in a cell just past the end of the store is confined, and so is writing the cell of one of the variables.
 :::
 
-:::readable MojoGrimoire.Soundness.Returns MojoGrimoire.Soundness.ParamCells MojoGrimoire.Soundness.ParamCells.nil (fingerprint := "422005145386979599")
-A result is a value of a type when it is `None` for the type `None`, and a complete scalar for a scalar type. Variables bind the parameters of a function when there is one for each parameter, in order, under its name, at the root of a cell of its own that holds a whole value of the parameter's type, a scalar or a struct, owned when the parameter is `var`; no two of them share a cell. No variables bind no parameters.
+:::readable MojoGrimoire.Soundness.Returns MojoGrimoire.Soundness.Returns.narrow MojoGrimoire.Soundness.ParamCells MojoGrimoire.Soundness.ParamCells.nil (fingerprint := "5836468582825235977")
+A result is a value of a type when it is `None` for the type `None`, and a complete scalar for a scalar type; narrowing a result keeps its type. Variables bind the parameters of a function when there is one for each parameter, in order, under its name, at the root of a cell of its own that holds a whole value of the parameter's type, a scalar or a struct, owned when the parameter is `var`; no two of them share a cell. No variables bind no parameters.
 :::
 
 :::readable MojoGrimoire.Soundness.Borrowed MojoGrimoire.Soundness.Borrowed.suffix (fingerprint := "3872712061517935306")

@@ -147,7 +147,7 @@ def bindParams (prog : Program) (fuel : Nat) : List Param → List Arg → EvalM
           | .place r => do
             unless prm.conv == .out do discard (readRef r (elements := false))
             pure ⟨r, false, prm.ty, false⟩
-          | .value v => do pure ⟨← alloc v, prm.conv == .owned, prm.ty, false⟩
+          | .value v => do pure ⟨← alloc v.narrow, prm.conv == .owned, prm.ty, false⟩
           | .temp r => pure ⟨r, false, prm.ty, false⟩
         pure ((prm.name, b) :: bound)
   | [], _ => pure []

@@ -310,7 +310,7 @@ theorem indicesOf_index (prog : Program) (p : Place) (i : Expr) :
       let k ← mark
       checkIndex prog base i
       subscript prog p k
-      if let some k := constInt i then
+      if let some k := (constInt i).map wrap then
         let n := fixedLength (← placeTy prog p)
         if k < 0 then
           let err := CheckError.negativeIndex (.index p i)
