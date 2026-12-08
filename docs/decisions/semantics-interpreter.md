@@ -98,11 +98,14 @@ where its temporaries were never filled.
   temporaries are gone (#250).
 - A `return` gets no drops of its own: its value is elaborated, and the
   interpreter destroys what remains after evaluating it. In an `__init__`,
-  `return e` initializes `self` (#437): the value in `self`, when it holds
-  one, is destroyed first, and `e` is then evaluated and stored in `self`,
-  as the pin's recorded results show. The compiler may destroy that old
-  `self` earlier, where liveness finds its last use; the model destroys it
-  at the `return`.
+  `return e` initializes `self` (#437): when `e` does not read `self`, the
+  value in `self`, when it holds one, is destroyed first, and `e` is then
+  evaluated and stored in `self`, as the pin records. When `e` reads
+  `self`, `e` is evaluated first, so that it sees the value `self` held,
+  and the old `self` is destroyed after it, before its value is stored.
+  The compiler places that destruction after the last use of `self` inside
+  `e`; a print from the rest of `e` can therefore come in another order
+  than the model gives it.
 
 ## The interpreter
 

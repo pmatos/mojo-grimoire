@@ -220,7 +220,9 @@ two disagree, the model follows the compiler.
   is copied implicitly, so it must be implicitly copyable. In an `__init__`,
   `return e` initializes `self` with `e` of the struct's own type: the old
   `self`, when it holds a value, is destroyed first, and a place among `e`
-  is copied (or transferred with `^`), not moved implicitly.
+  is copied (or transferred with `^`), not moved implicitly. When the
+  returned expression reads `self`, it is evaluated before the old `self`
+  is destroyed, so it sees the value `self` held.
 - At every return, explicit or implicit, a `mut` parameter and the `self`
   of `__init__` must be wholly initialized. Otherwise the program is
   rejected as `uninitializedAtExit`, the class of the compiler's "is

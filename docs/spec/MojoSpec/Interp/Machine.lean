@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The machine: readable blocks" =>
 
-:::moduleDocs (fingerprint := "4816322419142255069")
+:::moduleDocs (fingerprint := "13039266653374514157")
 :::
 
 The machine that runs a program: a store of locations, the lines printed so
@@ -108,7 +108,7 @@ levels left, and taking more than are left stops the run with
 defined result. The human ruled on 2026-11-30 to cap the depth of calls so.
 :::
 
-:::readable MojoGrimoire.Interp.alloc MojoGrimoire.Interp.inspectRef MojoGrimoire.Interp.readValue MojoGrimoire.Interp.readRef MojoGrimoire.Interp.writeRef MojoGrimoire.Interp.emit (fingerprint := "13761498290559833720")
+:::readable MojoGrimoire.Interp.alloc MojoGrimoire.Interp.inspectRef MojoGrimoire.Interp.readValue MojoGrimoire.Interp.readRef MojoGrimoire.Interp.writeRef MojoGrimoire.Interp.emit (fingerprint := "13430564305611126855")
 *Definition: the store.* A new location is added at the end of the store
 and never reused. A reference names the part reached by its path. A read
 of the whole value requires every part to be initialized. A list operation
@@ -120,7 +120,7 @@ Adding and writing change the store in place, so a run that adds $`n`
 locations takes time linear in $`n`. `emit` adds a printed line.
 :::
 
-:::readable MojoGrimoire.Interp.Value.order MojoGrimoire.Interp.Value.orderList MojoGrimoire.Interp.ordered (fingerprint := "4344865148258276982")
+:::readable MojoGrimoire.Interp.Value.order MojoGrimoire.Interp.Value.orderList MojoGrimoire.Interp.ordered (fingerprint := "10655875010127645509")
 *Definition: the order of array and list elements.* $`\mathsf{Int}`s
 are ordered by value, $`\mathsf{Bool}`s with $`\mathsf{False}` first,
 and list values, which hold arrays and lists, lexicographically: the first elements that differ
@@ -137,7 +137,7 @@ when it is not zero, and a list when it is not empty. Any other
 value has no truth value here, and testing it is stuck.
 :::
 
-:::readable MojoGrimoire.Interp.wrap MojoGrimoire.Interp.binary MojoGrimoire.Interp.unary (fingerprint := "10106522897821464562")
+:::readable MojoGrimoire.Interp.wrap MojoGrimoire.Interp.binary MojoGrimoire.Interp.unary (fingerprint := "12796328706261417778")
 *Definition: arithmetic.* $`\mathsf{Int}` is 64-bit: an arithmetic operator
 computes its integer function, and the result is wrapped into
 $`[-2^{63}, 2^{63})`.
@@ -156,15 +156,17 @@ So execution tells whether a place is an $`\mathsf{Int}` whatever
 its lists hold.
 :::
 
-:::readable MojoGrimoire.Interp.initBody MojoGrimoire.Interp.initReturns (fingerprint := "0")
+:::readable MojoGrimoire.Interp.exprReads MojoGrimoire.Interp.placeReads MojoGrimoire.Interp.initStore MojoGrimoire.Interp.initBody MojoGrimoire.Interp.initReturns (fingerprint := "2407684197105449217")
 *Rule: an initializer's returns.* In an initializer, `return e` initializes
-`self` with the value of $`e`: when `self` holds a value, it is destroyed
-first, then $`e` is evaluated and becomes the value of `self`. A bare
+`self` with the value of $`e`. When $`e` reads `self`, $`e` is evaluated
+first, so that it sees the value `self` held, and the old value of `self`
+is then destroyed before $`e`'s value becomes `self`; otherwise the old
+value of `self` is destroyed first, and then $`e` is evaluated. A bare
 `return` leaves `self` as it is. Execution runs the initializer's body
 with each such `return` made so.
 :::
 
-:::readable MojoGrimoire.Interp.position MojoGrimoire.Interp.blankOf MojoGrimoire.Interp.emptyStruct (fingerprint := "5963724809430043533")
+:::readable MojoGrimoire.Interp.position MojoGrimoire.Interp.blankOf MojoGrimoire.Interp.emptyStruct (fingerprint := "14835049130174152387")
 *Definition: indices and blanks.* An index into a list of length
 $`l` names position $`i` when $`0 \le i < l`; any other index, a negative
 one included, stops the run, since Mojo's `List` does not count from the

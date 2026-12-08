@@ -107,13 +107,43 @@ def fail {α : Type} (e : RunError) : EvalM α := throw (.error e)
 /-- Stops the run in a state that a checked program never reaches. -/
 def stuck {α : Type} (what : String) : EvalM α := fail (.stuck what)
 
+mutual
+/-- Whether the place `p` reads the variable `x`, along its path or in an
+index. -/
+def placeReads (x : Name) : Place → Bool
+  | .var y => y == x
+  | .field p _ | .transferred p => placeReads x p
+  | .index p i => placeReads x p || exprReads x i
+
+/-- Whether the expression `e` reads the variable `x` anywhere: a place
+of it, a receiver, or an index. -/
+def exprReads (x : Name) : Expr → Bool
+  | .int _ | .bool _ | .str _ => false
+  | .place p | .transfer p | .copy p => placeReads x p
+  | .call _ args | .list _ args | .listInit _ args => args.any (exprReads x)
+  | .method q _ args => placeReads x q || args.any (exprReads x)
+  | .unary _ a | .temp _ a => exprReads x a
+  | .binary _ a b => exprReads x a || exprReads x b
+  | .withDrops a _ _ _ => exprReads x a
+end
+
+/-- The statements that give `self` the value of the returned expression of
+an initializer. When the expression reads `self`, it is evaluated first,
+into a temporary, so that it sees the old `self` as the compiler does; then
+the old `self`, if it holds a value, dies, and the value becomes `self`.
+Otherwise the old `self` dies first, as the pin records. -/
+def initStore (e : Expr) : List Stmt :=
+  if exprReads "self" e then
+    [.decl "%init" .unknown (some e), .dropIfPresent (.var "self"),
+     .assign (.var "self") (.transfer (.var "%init"))]
+  else
+    [.dropIfPresent (.var "self"), .assign (.var "self") e]
+
 /-- The block `b` with each `return e` made the initialization of `self`
-that it is (#437): the old `self`, if it holds a value, dies first, and `e`
-becomes `self`. -/
+that it is (#437): `initStore e`, then a bare `return`. -/
 def initBody : List Stmt → List Stmt
   | [] => []
-  | .ret (some e) :: rest =>
-    .dropIfPresent (.var "self") :: .assign (.var "self") e :: .ret none :: initBody rest
+  | .ret (some e) :: rest => initStore e ++ .ret none :: initBody rest
   | .ifElse c a b :: rest => .ifElse c (initBody a) (initBody b) :: initBody rest
   | .whileLoop c body :: rest => .whileLoop c (initBody body) :: initBody rest
   | s :: rest => s :: initBody rest

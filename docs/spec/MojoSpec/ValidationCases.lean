@@ -3,6 +3,7 @@ import MojoSpecSite.ReadableElab
 import MojoSpec.Check.EnvCases
 import MojoSpec.Check.PlaceCases
 import MojoSpec.Check.ArgCases
+import MojoSpec.Check.StmtCases
 import MojoSpec.Check.CallCases
 import MojoSpec.Check.ElementRead
 
@@ -21,6 +22,7 @@ expressions, including reads of list elements. The soundness of each fragment re
 {includeReadable "." MojoGrimoire.Check.PlaceCases "Places, case by case" MojoSpec.Check.PlaceCases (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ArgCases "Arguments, case by case" MojoSpec.Check.ArgCases (level := 1)}
+{includeReadable "." MojoGrimoire.Check.StmtCases "Statements, case by case" MojoSpec.Check.StmtCases (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.CallCases "Calls and expressions, case by case" MojoSpec.Check.CallCases (level := 1)}
 
