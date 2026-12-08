@@ -26,9 +26,8 @@ with `scripts/conformance.py record --mojo WRAPPER` from the nightly
   those whose unknown type the model classes `invalidType` have agreed
   since #237. `type_review_p10`, two functions of one signature, has had
   the class `duplicate` since the ruling of 2026-12-02 on #319, as have
-  the 31 `pairs/` and `singles/` programs of that message; all still
-  disagree, since the runner cannot read a rejection with no location
-  (#454).
+  the 31 `pairs/` and `singles/` programs of that message; all 32 agree
+  since #454 taught the runner to read a rejection with no location.
 - `order7/`: Part 7's and Part 8's probes of the instantiation phase's order whose
   result differs at `-O0`, an order left undefined (#331), and so are
   unrecorded; or that the model rejects for another reason: a struct's
