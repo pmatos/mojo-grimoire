@@ -228,7 +228,11 @@ alone. The human ruled this on 2026-11-20 (#166, option A). The model reports it
 ordered, from the operands' types before it reads them
 ([semantics-comparisons.md](semantics-comparisons.md#comparisons-of-arrays-and-lists));
 arrays and lists of structs come with part 3 of #166, after #194, and
-lists of `None` with `None` as a type (#183).
+lists of `None` with `None` as a type (#183). The model reports it too for
+`.copy()` of a list or an array whose element type cannot be copied, at
+any depth: the compiler finds `copy` and its constraint on the element type
+fails, "expected 'conforms_to(T, Copyable)'", where a struct that cannot be
+copied has no `copy`, `notCopyable` (#428).
 
 Rejected: one class per trait. The runner keeps a note only for
 "function instantiation failed", so a pattern cannot see which trait is

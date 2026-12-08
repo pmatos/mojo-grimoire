@@ -156,27 +156,6 @@ or assigned to, as `'S' has '__setitem__' but no '__getitem__' method`,
 ([#198](https://github.com/pmatos/mojo-grimoire/issues/198),
 [#310](https://github.com/pmatos/mojo-grimoire/issues/310)).
 
-# Methods of lists
-
-```
-struct Token(Movable):
-    var id: Int
-
-    def __init__(out self, id: Int):
-        self.id = id
-
-
-def main():
-    var xs = List[Token]()
-    xs.append(Token(1))
-    var ys = xs.copy()
-    print(len(ys))
-```
-
-The compiler reports `copy()` of a list of elements that cannot be copied as
-`violatedConstraint`, where the specification says `notCopyable`
-([#428](https://github.com/pmatos/mojo-grimoire/issues/428)).
-
 # A list literal as an index
 
 ```
