@@ -150,22 +150,43 @@ def defs (sl : Slots) : Stmt → List Place
   | .assign p _ => if sl.isSlot p then [p] else []
   | _ => []
 
+/-- Whether locating the place `p` reads a value: through an element, whose
+subscript reads the list, array or `Int` it indexes, or through `q^`, which
+borrows `q`. A bare variable or a field of one is only located. -/
+def locatedReads : Place → Bool
+  | .var _ => false
+  | .field p _ => locatedReads p
+  | .index _ _ => true
+  | .transferred _ => true
+
+/-- The slots that a place on a line of its own uses (`locatedReads`): the
+slots its index expressions use, and the value it reads where locating it
+reads one. -/
+def locatedUses (sl : Slots) (p : Place) : List Place :=
+  union (if locatedReads p then sl.of p else []) (indexUses sl p)
+
 /-- The slots that the simple statement `s` uses. An assignment to a part of
 a slot uses the slot. A `ref` binding uses only what its expression
-evaluates, not the place it binds (`bindUses`). -/
+evaluates, not the place it binds (`bindUses`). A place on a line of its
+own uses only what locating it reads (`locatedUses`). -/
 def usesStmt (sl : Slots) : Stmt → List Place
   | .decl _ _ init => usesOpt sl init
   | .refDecl _ e => bindUses sl e
   | .assign p e =>
     if sl.isSlot p then uses sl e else union (uses sl e) (union (sl.of p) (indexUses sl p))
+  | .expr (.place p) => locatedUses sl p
   | .expr e | .discard e => uses sl e
   | .print args => usesList sl args
   | _ => []
 
-/-- The whole-slot or proper-part transfers in the simple statement `s`. -/
+/-- The whole-slot or proper-part transfers in the simple statement `s`. A
+place on a line of its own, and `p^` there, move nothing: only their index
+expressions transfer. -/
 def movesStmt (sl : Slots) (s : Stmt) (partsOnly := false) : List Place :=
   match s with
-  | .decl _ _ (some e) | .refDecl _ e | .expr e | .discard e => moves sl e partsOnly
+  | .decl _ _ (some e) | .refDecl _ e | .discard e => moves sl e partsOnly
+  | .expr (.place p) | .expr (.transfer p) => indexMoves sl p partsOnly
+  | .expr e => moves sl e partsOnly
   | .assign p e => union (moves sl e partsOnly) (indexMoves sl p partsOnly)
   | .print args => movesList sl args partsOnly
   | _ => []

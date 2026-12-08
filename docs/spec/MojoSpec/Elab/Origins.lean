@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The origins of references: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3415072072385827644")
+:::moduleDocs (fingerprint := "14901999161484793072")
 :::
 
 The slots that each reference of a function body may point into.
@@ -86,7 +86,7 @@ branches start from the same incoming bindings and can use the same
 name for references into different slots.
 :::
 
-:::readable MojoGrimoire.Elab.liveStmt MojoGrimoire.Elab.liveBlock (fingerprint := "15946093322046338547")
+:::readable MojoGrimoire.Elab.liveStmt MojoGrimoire.Elab.liveBlock (fingerprint := "1423755055896004511")
 *Definition: liveness.* A slot is live at a point when a path from there
 uses it before defining it again. Liveness runs backwards:
 
@@ -94,8 +94,9 @@ uses it before defining it again. Liveness runs backwards:
   whole slot, defines the slot, so it is live before only if the value
   uses it;
 - an assignment to a part of a slot uses the slot;
-- an expression, a discard $`\_ = e` or a `print` uses what its
-  expressions use;
+- an expression uses what it uses, but one on a line of its own that is a
+  place uses only what locating it reads (`locatedUses`); a discard
+  $`\_ = e` or a `print` uses what its expressions use;
 - a `ref` binding uses what its expression evaluates, but not a bare or
   field place it only locates, so a place whose last use came earlier dies
   there even when an unused reference is bound to it; a place reached
