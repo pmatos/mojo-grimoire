@@ -200,9 +200,9 @@ theorem checkedStmtRun {L : List Name} {P : List (Name × Ty)} (stmt : Stmt) {pr
     exact checkedWhileStmt mode fragment locals hc ac
       (fun a b md vs => checkedScopeRun body (s := a) (s' := b) fragment origin params result md vs hb sb) ok
   | .expr e =>
-    obtain ⟨f, args, rfl, call, avoid⟩ := opStmt_expr scalar
-    simp only [checkStmt] at ok
-    exact checkedCallStmt mode locals fragment call avoid ok
+    obtain ⟨expr, avoid⟩ := opStmt_expr scalar
+    rw [Check.checkStmt_expr] at ok
+    exact checkedExprStmt mode locals fragment expr avoid ok
   | .ret value =>
     simp only [checkStmt] at ok
     refine checkedRetStmt mode fragment locals origin params result (fun e h => ?_) (fun e h => ?_) ok

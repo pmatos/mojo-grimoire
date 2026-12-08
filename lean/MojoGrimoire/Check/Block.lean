@@ -113,4 +113,9 @@ def checkBlock (prog : Program) (sig : FunDecl) : List Stmt → CheckM Unit
     checkBlock prog sig rest
 end
 
+/-- An expression statement is validated as a simple statement. -/
+theorem checkStmt_expr (prog : Program) (sig : FunDecl) (e : Expr) :
+    checkStmt prog sig (.expr e) = checkSimple prog sig (.expr e) := by
+  simp [checkStmt]
+
 end MojoGrimoire.Check

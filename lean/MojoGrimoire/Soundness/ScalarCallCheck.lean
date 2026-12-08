@@ -5,11 +5,9 @@ import MojoGrimoire.Soundness.ScalarCallOperand
 import MojoGrimoire.Soundness.ScalarCheckExpr
 
 /-!
-Validating a statement that calls a function with scalar arguments, in a
-program of the fragment. The statement checks the call as an
-expression, then finds that it points into no temporary. Every step reads
-the state and changes nothing but the changes it records, and success
-types the call.
+A valid expression statement of the fragment gives its expression a type
+and preserves the checker state except for recorded changes. A call also
+has its setter and temporary-origin cases checked.
 -/
 
 namespace MojoGrimoire.Soundness
@@ -41,34 +39,39 @@ theorem checkSetterReads (prog : Program) (e : Expr) (s : Check.State) :
     | (apply CheckReads.bindGet; intro _; exact setBack _ _ _)
     | split
 
-/-- Checking a call statement reads the state, and types the call. -/
-theorem checkedScalarCall {prog : Program} {sig : FunDecl} {s : Check.State} {f : Name}
-    {args : List Expr} {L : List Name} {P : List (Name × Ty)} (mode : ScalarMode s) (fragment : OpFunctions prog)
-    (noTemps : s.vars.any (isTempName ·.name) = false)
-    (locals : LocalVars L P s.vars)
-    (h : opExpr prog P (.call f args) = true) (avoid : avoids prog L (.call f args) = true) :
-    CheckReads (checkSimple prog sig (.expr (.call f args))) s
-      (fun _ => ∃ t, ScalarTypedAs prog (Strict s) s.vars (.call f args) t) := by
-  unfold checkSimple
-  apply CheckReads.bind (checkSetterReads prog _ s)
-  intro _ _
-  simp only [checkExpr]
-  apply CheckReads.bind (checkedScalarExpr mode fragment noTemps locals h avoid false)
-  intro t typed
-  apply CheckReads.bind (tempOrigin_call (s := s) fragment (opExpr_free h))
-  rintro _ rfl
-  exact CheckReads.pure s ⟨t, typed⟩
+/-- Checking an expression statement reads the state and types the expression. -/
+theorem checkedScalarExprStmt {prog : Program} {sig : FunDecl} {s : Check.State} {e : Expr}
+    {L : List Name} {P : List (Name × Ty)} (mode : ScalarMode s) (fragment : OpFunctions prog)
+    (noTemps : s.vars.any (isTempName ·.name) = false) (locals : LocalVars L P s.vars)
+    (h : opExpr prog P e = true) (avoid : avoids prog L e = true) :
+    CheckReads (checkSimple prog sig (.expr e)) s
+      (fun _ => ∃ t, ScalarTypedAs prog (Strict s) s.vars e t) := by
+  have typed := checkedScalarExpr mode fragment noTemps locals h avoid false
+  by_cases call : ∃ f args, e = .call f args
+  · obtain ⟨f, args, rfl⟩ := call
+    rw [Check.checkSimple_expr]
+    apply CheckReads.bind (checkSetterReads prog _ s)
+    intro _ _
+    apply CheckReads.bind typed
+    intro t hty
+    apply CheckReads.bind (tempOrigin_call (s := s) fragment (opExpr_free h))
+    rintro _ rfl
+    exact CheckReads.pure s ⟨t, hty⟩
+  cases e <;> first
+    | exact (call ⟨_, _, rfl⟩).elim
+    | (rw [Check.checkSimple_plainExpr _ _ _ rfl]
+       exact CheckReads.bind typed fun t hty => CheckReads.pure s ⟨t, hty⟩)
+    | simp [opExpr] at h
 
-/-- A checked call statement keeps the frame and every variable's state. -/
-theorem checkedCallStmt {L : List Name} {P : List (Name × Ty)} {prog sig res s s' f args} (mode : ScalarMode s) (locals : ScalarVars L P s.vars)
-    (fragment : OpFunctions prog) (h : opExpr prog P (.call f args) = true)
-    (avoid : avoids prog L (.call f args) = true)
-    (check : (checkSimple prog sig (.expr (.call f args))).run s = .ok ((),s')) :
-    CheckedScalarStmt prog L P res (.expr (.call f args)) s s' := by
-  obtain ⟨same, t, typed⟩ :=
-    checkedScalarCall mode fragment locals.noTemps locals.access h avoid s.changes () s' check
+/-- A checked expression statement keeps the frame and every variable's state. -/
+theorem checkedExprStmt {L : List Name} {P : List (Name × Ty)} {prog sig res s s' e} (mode : ScalarMode s)
+    (locals : ScalarVars L P s.vars) (fragment : OpFunctions prog) (h : opExpr prog P e = true)
+    (avoid : avoids prog L e = true) (check : (checkSimple prog sig (.expr e)).run s = .ok ((),s')) :
+    CheckedScalarStmt prog L P res (.expr e) s s' := by
+  obtain ⟨same, _, typed⟩ :=
+    checkedScalarExprStmt mode fragment locals.noTemps locals.access h avoid s.changes () s' check
   rw [same]
-  exact .ofScope locals rfl (fun strict => RunsStmt.call (typed.strict strict) (opExpr_free h))
+  exact .ofScope locals rfl (fun strict => RunsStmt.expr (typed.strict strict) h)
     (ScalarChanges.unchanged _) rfl rfl rfl
 
 end MojoGrimoire.Soundness

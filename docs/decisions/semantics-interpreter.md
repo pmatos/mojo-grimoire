@@ -70,10 +70,15 @@ corrected against the compiler's recorded results (#25):
   including when it holds a scalar (#31, #80,
   [semantics-references.md](semantics-references.md#references)).
 - An assignment evaluates the indices of its place first, outermost
-  first, and stops at an index out of bounds, as the compiler does
-  (#205). It then evaluates its value, locates the element in the list as
-  the value left it (D-0002), and destroys the old value after storing the
-  new one, unless elaboration destroyed it first. Through a whole `ref`
+  first, each replaced by its value, and stops at an index out of bounds,
+  as the compiler does (#205). The value's drops of the assigned element
+  name the places those evaluated indices give, not the expressions
+  written for them, so that the index is evaluated once (`locatedDrops`).
+  The assignment then evaluates its value, locates the element in the
+  list as the value left it (D-0002), and destroys the old value after
+  storing the new one, unless elaboration destroyed it first: a value that
+  an operation builds in place destroys its old element before it runs
+  (#309). Through a whole `ref`
   binding, `r = f(…)`, where `f` is a function, a method or an initializer that
   builds a dropped value, and `e` reads by reference no place that `r`
   may point into, nor a place that holds one,

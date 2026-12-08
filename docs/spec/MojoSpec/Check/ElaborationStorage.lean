@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Storage checks under the declarations of the explicit form" =>
 
-:::moduleDocs (fingerprint := "18395873153792666416")
+:::moduleDocs (fingerprint := "5049736015910993026")
 :::
 
 :::readable MojoGrimoire.Check.StoragePreservation.fieldOf_eq MojoGrimoire.Check.StoragePreservation.fieldNames_eq MojoGrimoire.Check.StoragePreservation.partTy_eq MojoGrimoire.Check.StoragePreservation.remainder_eq MojoGrimoire.Check.StoragePreservation.initPart_eq (fingerprint := "7820732013664483938")
@@ -30,7 +30,7 @@ Changing a location under the declarations of the explicit form invalidates exac
 For a fixed place, reading its stored value, checking an implicit copy or transferring it has precisely the original validation result under the declarations of the explicit form. A move records identical uninitialized, held, moved, touched and partially constructed parts.
 :::
 
-:::readable MojoGrimoire.Check.StoragePreservation.checkPartEnd_eq MojoGrimoire.Check.StoragePreservation.checkEnd_eq MojoGrimoire.Check.StoragePreservation.checkExit_eq MojoGrimoire.Check.StoragePreservation.endScope_eq MojoGrimoire.Check.StoragePreservation.checkDrop_eq (fingerprint := "7534229869270481368")
+:::readable MojoGrimoire.Check.StoragePreservation.checkPartEnd_eq MojoGrimoire.Check.StoragePreservation.checkEnd_eq MojoGrimoire.Check.StoragePreservation.checkExit_eq MojoGrimoire.Check.StoragePreservation.endScope_eq MojoGrimoire.Check.StoragePreservation.checkReplaced_eq MojoGrimoire.Check.StoragePreservation.checkDrop_eq (fingerprint := "17951239746174462410")
 Explicit destruction, ending a lexical scope and returning from a function perform the same checks under the declarations of the explicit form. Equality holds for every place, variable, initial state and pass, including failures and instantiation events. A strict or conditional drop is checked directly.
 :::
 

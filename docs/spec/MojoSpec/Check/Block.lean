@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Blocks: readable blocks" =>
 
-:::moduleDocs (fingerprint := "7172461223391399618")
+:::moduleDocs (fingerprint := "5826293363434665796")
 :::
 
 The checking of blocks: the statements of a block in order, the conditions
@@ -22,9 +22,9 @@ starts from the states its parameters enter in (`paramState`, `bodyStates`),
 including the receiver of a method that declares its `self` `out` outside
 `__init__`, which has type `None`.
 
-:::readable MojoGrimoire.Check.checkCond MojoGrimoire.Check.checkStmt MojoGrimoire.Check.checkScope MojoGrimoire.Check.checkBlock (fingerprint := "8518700597615512863")
-*Rule: blocks.* A statement that holds no block is checked by the rule
-of statements, and a condition needs a $`\mathsf{Bool}`: inference
+:::readable MojoGrimoire.Check.checkCond MojoGrimoire.Check.checkStmt MojoGrimoire.Check.checkScope MojoGrimoire.Check.checkBlock MojoGrimoire.Check.checkStmt_expr (fingerprint := "12912420845031534637")
+*Rule: blocks.* A statement that holds no block, including a standalone
+expression, is checked by the rule of statements. A condition needs a $`\mathsf{Bool}`: inference
 makes one of an $`\mathsf{Int}` or a list its test $`\mathsf{truth}\ c`
 (`MojoGrimoire.Parse.inferCond`). That test is `typeMismatch` in a
 program that holds a constant test that makes code dead

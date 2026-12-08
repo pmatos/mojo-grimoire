@@ -146,11 +146,18 @@ theorem checkExit_eq (p : Program) : checkExit (elabProgram p) = checkExit p := 
 theorem endScope_eq (p : Program) (n : Nat) : endScope (elabProgram p) n = endScope p n := by
   simp only [endScope, checkEnd_eq]
 
+/-- The destruction in place of the value an assignment replaces checks the
+same under the elaborated declarations. -/
+theorem checkReplaced_eq (p : Program) (q : Place) (v : VarState) (path : Path) :
+    checkReplaced (elabProgram p) q v path = checkReplaced p q v path := by
+  simp only [checkReplaced_steps, readPlace_eq, checkPartEnd_eq]
+
 /-- Both kinds of explicit drops yield the exact same checker action under
 the elaborated declarations, including their destructor events. -/
-theorem checkDrop_eq (p : Program) (q : Place) (ifPresent : Bool) :
-    checkDrop (elabProgram p) q ifPresent = checkDrop p q ifPresent := by
-  simp only [checkDrop, dropCall, placeTy_eq, destructorOf_elabProgram, checkPartEnd_eq, markMoved_eq]
+theorem checkDrop_eq (p : Program) (q : Place) (ifPresent : Bool) (target : Option Place) :
+    checkDrop (elabProgram p) q ifPresent target = checkDrop p q ifPresent target := by
+  simp only [checkDrop_steps, dropCall, placeTy_eq, destructorOf_elabProgram, checkPartEnd_eq,
+    markMoved_eq, checkReplaced_eq]
 
 /-- Two checker actions have the same successful values and final states
 for every initial state. Rejections may identify different source terms. -/

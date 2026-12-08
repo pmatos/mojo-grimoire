@@ -247,9 +247,9 @@ theorem buildPlaces_field (ctx : Ctx) (fragment : OpFunctions ctx.prog) {P : Lis
 /-- Assigning an expression of the fragment to a variable adds no
 destruction for a call's result: such a call returns a value that needs
 none. -/
-theorem throughRef_field (ctx : Ctx) (fragment : OpFunctions ctx.prog) {P : List (Name × Ty)}
-    (x : Name) (e : Expr) (h : opExpr ctx.prog P e = true) : throughRef ctx (.var x) e e = e := by
-  simp [throughRef, buildPlaces_field ctx fragment e h]
+theorem buildInPlace_field (ctx : Ctx) (fragment : OpFunctions ctx.prog) {P : List (Name × Ty)}
+    (x : Name) (e : Expr) (h : opExpr ctx.prog P e = true) : buildInPlace ctx (.var x) e e = e := by
+  simp [buildInPlace, buildPlaces_field ctx fragment e h]
 
 /-- Elaborating the operands of `print`, expressions of the fragment,
 keeps them when no slots are owned. -/
@@ -268,7 +268,7 @@ elaborates to itself when the context owns no slots. -/
 theorem assign_field (ctx : Ctx) (fragment : OpFunctions ctx.prog) {P : List (Name × Ty)}
     (owned : ctx.owned = []) (x : Name) (e : Expr) (after : List Place)
     (he : opExpr ctx.prog P e = true) : elabAssign ctx (.var x) e after = [.assign (.var x) e] := by
-  have href := throughRef_field ctx fragment x e he
+  have href := buildInPlace_field ctx fragment x e he
   obtain hs | hs := split_no_owned ctx owned (.var x) e e <;>
     simp [elabAssign, owned, elabPlace, elabExpr_field ctx owned true e _ (opArg_of_expr he), href, hs,
       diff, beforeStore, drops]

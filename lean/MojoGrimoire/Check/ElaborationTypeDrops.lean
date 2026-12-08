@@ -71,10 +71,10 @@ theorem silent_drop (p : Program) (s : State) (q : Place) (conditional : Bool) (
 
 theorem head_end (p : Program) (s mid : State) (q : Place) (qs : List Place) (ret : Ty) (target : Option Place)
     (v : VarState) (seen : visible (splitPlace q).1 s = some v) (plain : (v.access matches .alias ..) = false)
-    (ran : (checkDrop p q false).run s = .ok ((),mid)) :
+    (ran : (checkDrop p q false target).run s = .ok ((),mid)) :
     (endDrops p (q::qs) ret target).run s = (endDrops p qs ret target).run mid := by
   have found : (lookup (splitPlace q).1).run s = pure (v,s) := lookup_visible _ s v seen
-  have released : (checkDrop p q false).run s = pure ((),mid) := ran
+  have released : (checkDrop p q false target).run s = pure ((),mid) := ran
   cases h : v.access <;> first | contradiction | skip
   all_goals
     simp [endDrops,List.forIn_cons,StateT.run_bind,found,h,released] at plain ⊢
@@ -85,14 +85,17 @@ theorem end_schedule (p : Program) (s : State) (targets : List Place) (ret : Ty)
   induction targets generalizing s with
   | nil => exact ⟨s,Extends.refl s,Extends.refl s,rfl,rfl⟩
   | cons q qs ih =>
-    have first := eligible q List.mem_cons_self
+    obtain ⟨v,t,seen,typed,direct,plain,write⟩ := eligible q List.mem_cons_self
+    have first : Legal p s q := ⟨v,t,seen,typed,direct,plain,write⟩
     obtain ⟨mid,fwd,bwd,shape,released⟩ := silent_drop p s q false quiet phase first
+    have released' : (checkDrop p q false replacement).run s = .ok ((),mid) := by
+      rw [checkDrop_target_irrelevant p q false replacement direct]; exact released
     obtain ⟨out,restFwd,restBwd,outShape,checked⟩ := ih mid (by rw [shape]; exact quiet)
       (by rw [shape]; exact phase) (fun u h => (eligible u (List.mem_cons_of_mem _ h)).extends fwd)
     refine ⟨out,fwd.trans restFwd,restBwd.trans bwd,?_,?_⟩
     · exact outShape.trans (congrArg (fun st => {st with vars := out.vars}) shape)
     · obtain ⟨v,t,seen,typed,direct,plain,write⟩ := first
-      rw [head_end p s mid q qs ret replacement v seen plain released]
+      rw [head_end p s mid q qs ret replacement v seen plain released']
       exact checked
 
 end MojoGrimoire.Check.TypeCleanup

@@ -74,7 +74,7 @@ theorem consume (p : Program) (s : State) (x : Name) (phase : s.phase ≠ .inst)
   have exactDrop := drop_whole p s x ty .owned pre post (by simpa using skip) (.inl rfl) phase false
   have same : {s with vars := pre ++ whole x ty .owned :: post} = s := by rw [← hv]
   rw [same] at exactDrop
-  refine ⟨t,exactDrop,rfl,rfl,rfl,?_,fun y h => checkDrop_keeps p y (.var x) false h s () t exactDrop⟩
+  refine ⟨t,exactDrop,rfl,rfl,rfl,?_,fun y h => checkDrop_keeps p y (.var x) false none h s () t exactDrop⟩
   intro v mem
   change v ∈ pre ++ vacant x ty [[]] :: post at mem
   rcases List.mem_append.mp mem with left | right
