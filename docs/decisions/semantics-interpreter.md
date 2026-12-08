@@ -17,7 +17,9 @@ corrected against the compiler's recorded results (#25):
 
 - `Int` is 64-bit and wraps around on overflow. `//` rounds toward
   negative infinity and `%` takes the sign of the divisor. Both give 0 for
-  a zero divisor, as Mojo's standard library defines them.
+  a zero divisor, as Mojo's standard library defines them. An integer
+  literal expression keeps its exact value until it becomes an `Int`
+  ([semantics-comparisons.md](semantics-comparisons.md#comparisons-of-arrays-and-lists)).
 - An index out of bounds stops the run with an error. A negative index
   is out of bounds: Mojo's `List` does not count from the end.
 - An operand that is a place passed by value, an argument, an operator's
@@ -121,4 +123,7 @@ more cell each time it is evaluated, besides the cells of the calls that
 build it, so a million such tests keep at least a million more cells. The
 human ruled on 2026-11-30 to keep the rule rather than free the cell.
 
-The depth of calls is in [semantics-depth-of-calls.md](semantics-depth-of-calls.md).
+## The depth of calls
+
+The depth of calls is on its own page:
+[semantics-call-depth.md](semantics-call-depth.md).

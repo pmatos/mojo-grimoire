@@ -21,10 +21,10 @@ private def filled := mainWith [.decl "%0" .int none, condition (.temp "%0" (.in
   | .error r => r.error == .typeMismatch .bool .int
   | .ok () => false
 
--- A computed zero at runtime can still be a nonzero, full-precision literal
--- to the compiler, including inside a cleanup.
+-- A literal that does not fit in 64 bits stays a nonzero, full-precision
+-- constant test to the compiler, including inside a cleanup.
 private def overflow := Expr.binary .mul (.int (2 ^ 32)) (.int (2 ^ 32))
-#guard (Expr.folding (.withDrops overflow [] [] [])).differs
+#guard (Expr.folding (.withDrops overflow [] [] [])).test == some true
 #guard (Expr.folding (.temp "%0" overflow)).int == some (2 ^ 64)
 
 end MojoGrimoireTest.Check.ElaborationFold

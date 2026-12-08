@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Building a struct from its fields" =>
 
-:::moduleDocs (fingerprint := "16805899974714595102")
+:::moduleDocs (fingerprint := "14237064407239748581")
 :::
 
 A construction `S(args)` of a struct that is `@fieldwise_init` and declares no `__init__` evaluates its arguments left to right, each from the store the one before it leaves, then reads each, and builds the struct from the values read, one per field, in the order of the fields. What holds of the caller's store, and of an evaluated argument, is a parameter of these results; each must survive a store that overwrites the scalars of the caller's variables, as a call in a later argument may.
@@ -16,7 +16,7 @@ A construction `S(args)` of a struct that is `@fieldwise_init` and declares no `
 Evaluating arguments as operands, left to right, gives one operand per argument, each meeting its property at its type in the store that the last argument leaves.
 :::
 
-:::readable MojoGrimoire.Soundness.zip_map_zip MojoGrimoire.Soundness.wholeFields_zip (fingerprint := "10408821909996033575")
+:::readable MojoGrimoire.Soundness.zip_map_zip MojoGrimoire.Soundness.wholeFields_zip MojoGrimoire.Soundness.wholeFields_zip_narrow (fingerprint := "13868610442316106392")
 What holds of each operand at its field's type holds of the value read from it at the field. Values that are whole at their fields' types make whole fields.
 :::
 

@@ -82,7 +82,7 @@ theorem execDecl {prog : Program} {env vars m x t init fuel}
       apply Executes.nested 1
       apply (value e rfl n (Nat.le_succ n)).bind
       rintro w s ⟨value, grown⟩
-      exact grow s grown w (ScalarCell.initial value)
+      exact grow s grown w.narrow (ScalarCell.initial value.narrow)
 
 /-- The target of a scalar variable assignment is located after evaluating
 its right side, which may call a function; locating it changes nothing. -/
@@ -133,13 +133,13 @@ theorem execScalarAssign {prog : Program} {env vars m e fuel} {old new : VarStat
     cases binding'
     have hw := hw.scalar (value.local cell.ty)
     apply (inspectRoot slot).bindExec
-    apply (writeRoot slot w).bind
+    apply (writeRoot slot w.narrow).bind
     intro _ state stored
     have named : ∃ b ∈ env, b.2.ref.loc = loc := ⟨_, lookup_mem binding, rfl⟩
     have ready : Executes (pure env) state (fun env' store =>
         env' = env ∧ ScalarFrame prog store (setVar.go new vars) env' ∧ Confined env env m.store store) :=
-      Executes.pure ⟨rfl, stored ▸ (frame.overwrite grown).write lookup (newCell w hw),
-        (Confined.ofOverwrites grown).trans (stored ▸ Confined.set w named)⟩
+      Executes.pure ⟨rfl, stored ▸ (frame.overwrite grown).write lookup (newCell w.narrow hw.narrow),
+        (Confined.ofOverwrites grown).trans (stored ▸ Confined.set w.narrow named)⟩
     by_cases empty : prior.empty = true
     · simpa only [empty, ite_true] using ready
     · simp only [empty]

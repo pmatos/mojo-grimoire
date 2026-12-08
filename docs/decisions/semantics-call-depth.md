@@ -1,4 +1,7 @@
-# Current decisions: the depth of calls
+# Current decisions: semantics, the depth of calls
+
+This page continues [semantics-interpreter.md](semantics-interpreter.md) with
+the depth of calls.
 
 The interpreter runs a Mojo call as nested calls of its own Lean
 functions, on the native stack of its executable. The Lean runtime runs

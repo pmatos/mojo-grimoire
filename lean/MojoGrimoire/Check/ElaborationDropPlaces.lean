@@ -262,8 +262,8 @@ theorem indicesOf_step (p : Program) (q q' : Place) (w : WrapsPlace q q') {s low
       subst eqt
       have ph5 := (frame5.trans frame6).phase phase
       have bound : ∀ n : Nat, ∀ {m o : State}, Same m o →
-          Tracks Eq (if ↑n ≤ c then instThrow (CheckError.constantIndexOutOfBounds (a.index ia)) else Pure.pure ())
-            (if ↑n ≤ c then instThrow (CheckError.constantIndexOutOfBounds (b.index ib)) else Pure.pure ()) m o :=
+          Tracks Eq (if ↑n ≤ wrap c then instThrow (CheckError.constantIndexOutOfBounds (a.index ia)) else Pure.pure ())
+            (if ↑n ≤ wrap c then instThrow (CheckError.constantIndexOutOfBounds (b.index ib)) else Pure.pure ()) m o :=
         fun n m o sm => Tracks.ite _ (fun _ => tracks_instThrow sm _ _) (fun _ => Tracks.pure sm rfl)
       rcases hn : fixedLength t with _ | n
       all_goals

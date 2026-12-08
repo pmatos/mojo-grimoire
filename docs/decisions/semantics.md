@@ -8,7 +8,8 @@ arrays](semantics-lists.md), [indexing an `Int`](semantics-int-index.md),
 move](semantics-transfers.md), [the parser and
 driver](semantics-parser.md), [error order](semantics-error-order.md),
 [the order inside a place](semantics-error-order-place.md),
-[the order of type errors](semantics-error-order-types.md) and
+[the order of type errors](semantics-error-order-types.md),
+[the depth of calls](semantics-call-depth.md) and
 [soundness](semantics-soundness.md).
 
 ## The reference
