@@ -68,7 +68,10 @@ theorem Same.phase {s out : State} (h : Same s out) (phase : s.phase ≠ .inst) 
   rw [h.2]; exact phase
 
 /-- One step of the loop of `endDrops`, from the flag that records whether
-the assigned reference has already released its old target. -/
+the assigned place has already released the old value it replaces. The
+place an assignment replaces may be destroyed in the value of an operation
+that builds the new value in place: the value a reference bound with `ref`
+points to, or an element (#251, #309). -/
 def endStep (prog : Program) (target : Option Place) (p : Place) (replaced : Bool) :
     CheckM (ForInStep Bool) := do
   let v ← lookup (splitPlace p).1
@@ -82,7 +85,7 @@ def endStep (prog : Program) (target : Option Place) (p : Place) (replaced : Boo
     dropCall prog p
     pure (.yield true)
   else
-    checkDrop prog p false
+    checkDrop prog p false target
     pure (.yield replaced)
 
 theorem endDrops_loop (prog : Program) (ps : List Place) (t : Ty) (target : Option Place) :
@@ -110,10 +113,11 @@ theorem legal_step (p : Program) (target : Option Place) (q : Place) (flag : Boo
     (quiet : Silent s) (phase : s.phase ≠ .inst) (legal : Legal p s q) :
     ∃ out, Same s out ∧ (endStep p target q flag).run s = .ok (.yield flag,out) := by
   obtain ⟨out,frame,ran⟩ := same_drop p q false s quiet phase legal
-  obtain ⟨v,_,seen,_,_,plain,_⟩ := legal
+  obtain ⟨v,_,seen,_,direct,plain,_⟩ := legal
   refine ⟨out,frame,?_⟩
   have found : (lookup (splitPlace q).1).run s = pure (v,s) := lookup_visible _ s v seen
-  have released : (checkDrop p q false).run s = pure ((),out) := ran
+  have released : (checkDrop p q false target).run s = pure ((),out) := by
+    rw [checkDrop_target_irrelevant p q false target direct]; exact ran
   cases h : v.access <;> first | (rw [h] at plain; contradiction) | skip
   all_goals simp [endStep,StateT.run_bind,found,h,released]; rfl
 

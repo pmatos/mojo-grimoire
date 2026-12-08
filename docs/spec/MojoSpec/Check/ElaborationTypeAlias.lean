@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "In-place destruction through a reference" =>
 
-:::moduleDocs (fingerprint := "17760292841427302282")
+:::moduleDocs (fingerprint := "6001306518639961940")
 :::
 
 :::readable MojoGrimoire.Check.TypeCleanup.bindingKey MojoGrimoire.Check.TypeCleanup.Aligned MojoGrimoire.Check.TypeCleanup.Aligned.refl MojoGrimoire.Check.TypeCleanup.Aligned.trans MojoGrimoire.Check.TypeCleanup.Aligned.symm MojoGrimoire.Check.TypeCleanup.Aligned.find (fingerprint := "17571119245224465700")
@@ -18,11 +18,11 @@ Two lists of bindings are aligned when they hold the same names, declared types 
 Two states have the same shape when their bindings are aligned and they agree on everything else. Each then keeps every visible declaration of the other. Sameness of shape is reflexive and transitive, and it keeps a quiet state quiet and its phase unchanged.
 :::
 
-:::readable MojoGrimoire.Check.TypeCleanup.endStep MojoGrimoire.Check.TypeCleanup.endDrops_loop (fingerprint := "851056025501672053")
-A sequence of destructions is a loop over its places that records whether the assignment's target has already ended through its reference. A reference place may end only as that target, through a mutable reference, and only once. Any other place ends by a strict destruction.
+:::readable MojoGrimoire.Check.TypeCleanup.endStep MojoGrimoire.Check.TypeCleanup.endDrops_loop (fingerprint := "6129967506412389273")
+A sequence of destructions is a loop over its places that records whether the assignment's target has already ended in place. A reference place may end only as that target, through a mutable reference, and only once. Any other place ends by a strict destruction, which knows the target, so that the element an assignment replaces may end there too.
 :::
 
-:::readable MojoGrimoire.Check.TypeCleanup.same_drop MojoGrimoire.Check.TypeCleanup.legal_step MojoGrimoire.Check.TypeCleanup.legal_loop (fingerprint := "2058839041574825581")
+:::readable MojoGrimoire.Check.TypeCleanup.same_drop MojoGrimoire.Check.TypeCleanup.legal_step MojoGrimoire.Check.TypeCleanup.legal_loop (fingerprint := "17412863137266915383")
 In a quiet state outside instantiation, a strict or conditional destruction of a destructible place keeps the shape of the state. A strict destruction in the loop keeps the record of the target, and so does any sequence of them.
 :::
 
