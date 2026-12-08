@@ -26,7 +26,8 @@ theorem empty_verdict (p : Program) (fd : FunDecl) (mode : Bool) (ph : Phase) (s
     exact param_complete a (ordinary _ (List.mem_reverse.mp ma))
   have ex := complete_exit p start allComplete
   dsimp only [start] at ex
-  simp only [checkBody,checkOrigin,noOrigin,empty,checkBlock,pure_bind,StateT.run_bind,StateT.run_get]
+  have bs := bodyStates_of_no_out fd ordinary
+  simp only [checkBody,bs,checkOrigin,noOrigin,empty,checkBlock,pure_bind,StateT.run_bind,StateT.run_get]
   by_cases h : fd.result == Ty.noneType
   · simp only [List.map_reverse] at ex
     cases checkSignature p fd <;> simp [h,ex,bne] <;> rfl
@@ -113,7 +114,8 @@ theorem checkFun_accepted_empty (p : Program) (fd : FunDecl) (mode : Bool) (ph :
       exact valid
 
 /-- The same rule holds at a method, including the receiver, convention and
-operator-arity checks. Only the original successful verdict is assumed. -/
+operator-arity checks, for a declaration whose parameters are not `out`. The
+original successful verdict and that convention fact are assumed. -/
 theorem checkMethod_accepted_empty (p : Program) (s : Name) (fd : FunDecl) (mode : Bool) (ph : Phase) (stage : Stage)
     (empty : fd.body = []) (ordinary : ∀ a ∈ fd.params, a.conv ≠ .out) (events : List InstEvent)
     (valid : checkMethod p mode ph stage s fd = .ok (none,events)) (phase : ph ≠ .inst) :
