@@ -186,17 +186,6 @@ theorem checkExprAs_call (prog : Program) (asRef : Bool) (f : Name) (args : List
         | _, _, _ => throw err) := by
   rw [checkExprAs.eq_def]; rfl
 
-/-- `print` writes a string literal as it is. -/
-theorem printArg_str (prog : Program) (t : String) : printArg prog (.str t) = pure () := by
-  simp [printArg]
-
-/-- `print` checks any other value but a string by reference. -/
-theorem printArg_value (prog : Program) {e : Expr} (notStr : ∀ t, e ≠ .str t) :
-    printArg prog e = (do
-      let t ← checkExprAs prog true e true
-      unless printable t do throw (CheckError.notPrintable t)) := by
-  cases e <;> first | exact absurd rfl (notStr _) | simp [printArg]
-
 /-- `print` reads a place by reference, as it is. -/
 theorem checkPrintArg_place (prog : Program) (p : Place) :
     checkPrintArg prog (.place p) = (do

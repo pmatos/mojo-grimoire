@@ -4,6 +4,7 @@ import MojoGrimoire.Soundness.ScalarTyping
 import MojoGrimoire.Soundness.ScalarArgCheck
 import MojoGrimoire.Soundness.StructCallCheck
 import MojoGrimoire.Soundness.StructElab
+import MojoGrimoire.Check.PrintCases
 
 /-!
 Validating `print` used as a value, in a program of the fragment: each of

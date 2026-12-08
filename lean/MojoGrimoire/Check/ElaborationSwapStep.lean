@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.PrintCases
 import MojoGrimoire.Check.ElaborationSwapOps
 import MojoGrimoire.Check.EnvCases
 
@@ -111,17 +112,19 @@ theorem checkOperands_step (p : Program) (es : List Expr) (h : SwapBelow p (5 * 
 
 theorem printArg_step (p : Program) (e : Expr) (h : SwapBelow p (5 * sizeOf e + 4)) :
     printArg (elabProgram p) e = printArg p e := by
-  unfold printArg
-  split
-  · rfl
-  · rw [h.expr true e true none false (by show 5 * sizeOf e < 5 * sizeOf e + 4; omega)]
+  by_cases hstr : ∃ t, e = .str t
+  · obtain ⟨t, rfl⟩ := hstr
+    rw [printArg_str, printArg_str]
+  · have notStr : ∀ t, e ≠ .str t := fun t he => hstr ⟨t, he⟩
+    rw [printArg_value (elabProgram p) notStr, printArg_value p notStr]
+    rw [h.expr true e true none false (by show 5 * sizeOf e < 5 * sizeOf e + 4; omega)]
 
 theorem printArgs_step (p : Program) (es : List Expr) (h : SwapBelow p (5 * sizeOf es + 3)) :
     printArgs (elabProgram p) es = printArgs p es := by
   cases es with
-  | nil => rw [printArgs.eq_1, printArgs.eq_1]
+  | nil => rw [printArgs_nil, printArgs_nil]
   | cons e rest =>
-    rw [printArgs.eq_2, printArgs.eq_2]
+    rw [printArgs_cons, printArgs_cons]
     have hp := h.printArg e (by show 5 * sizeOf e + 4 < 5 * sizeOf (e :: rest) + 3; simp; omega)
     have hs := h.printArgs rest (by show 5 * sizeOf rest + 3 < 5 * sizeOf (e :: rest) + 3; simp; omega)
     simp only [hp, hs]
