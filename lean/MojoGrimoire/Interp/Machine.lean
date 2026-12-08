@@ -127,31 +127,50 @@ def exprReads (x : Name) : Expr → Bool
   | .withDrops a _ _ _ => exprReads x a
 end
 
+/-- Whether the expression `e` reads one of the variables `xs`. -/
+def readsAny (xs : List Name) (e : Expr) : Bool := xs.any fun x => exprReads x e
+
+/-- Whether the expression `e` of a `ref` binding in an initializer may
+read `self`: it reads `self`, or a reference already bound to it. Such a
+binding aliases `self`, so a later use of it reads `self`. -/
+def aliasesSelf (aliases : List Name) (e : Expr) : Bool :=
+  exprReads "self" e || readsAny aliases e
+
+/-- The aliases of `self` after the `ref` binding `x = e`, which adds `x`
+when `e` may read `self`. -/
+def withAlias (aliases : List Name) (x : Name) (e : Expr) : List Name :=
+  if aliasesSelf aliases e then x :: aliases else aliases
+
 /-- The statements that give `self` the value of the returned expression of
-an initializer. When the expression reads `self`, it is evaluated first,
-into a temporary, so that it sees the old `self` as the compiler does; then
-the old `self`, if it holds a value, dies, and the value becomes `self`.
-Otherwise the old `self` dies first, as the pin records. -/
-def initStore (e : Expr) : List Stmt :=
-  if exprReads "self" e then
+an initializer. When the expression reads `self`, directly or through a
+reference bound to it, it is evaluated first, into a temporary, so that it
+sees the old `self` as the compiler does; then the old `self`, if it holds
+a value, dies, and the value becomes `self`. Otherwise the old `self` dies
+first, as the pin records. -/
+def initStore (reads : Bool) (e : Expr) : List Stmt :=
+  if reads then
     [.decl "%init" .unknown (some e), .dropIfPresent (.var "self"),
      .assign (.var "self") (.transfer (.var "%init"))]
   else
     [.dropIfPresent (.var "self"), .assign (.var "self") e]
 
 /-- The block `b` with each `return e` made the initialization of `self`
-that it is (#437): `initStore e`, then a bare `return`. -/
-def initBody : List Stmt → List Stmt
+that it is (#437): `initStore` of whether `e` reads `self`, through the
+`ref` bindings in scope `aliases` that alias it, then a bare `return`. -/
+def initBody (aliases : List Name) : List Stmt → List Stmt
   | [] => []
-  | .ret (some e) :: rest => initStore e ++ .ret none :: initBody rest
-  | .ifElse c a b :: rest => .ifElse c (initBody a) (initBody b) :: initBody rest
-  | .whileLoop c body :: rest => .whileLoop c (initBody body) :: initBody rest
-  | s :: rest => s :: initBody rest
+  | .ret (some e) :: rest =>
+    initStore (aliasesSelf aliases e) e ++ .ret none :: initBody aliases rest
+  | .refDecl x e :: rest => .refDecl x e :: initBody (withAlias aliases x e) rest
+  | .ifElse c a b :: rest =>
+    .ifElse c (initBody aliases a) (initBody aliases b) :: initBody aliases rest
+  | .whileLoop c body :: rest => .whileLoop c (initBody aliases body) :: initBody aliases rest
+  | s :: rest => s :: initBody aliases rest
 
 /-- The initializer `fd`, its body run by `initBody`: the checker accepts a
 `return e` there only when it initializes the struct's type, so the
 assignment stores it. -/
-def initReturns (fd : FunDecl) : FunDecl := { fd with body := initBody fd.body }
+def initReturns (fd : FunDecl) : FunDecl := { fd with body := initBody [] fd.body }
 
 /-- A new location holding `v`. The store is changed in place: no other
 reference to the machine is held while it changes, so the array is not

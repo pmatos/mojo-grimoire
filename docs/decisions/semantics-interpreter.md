@@ -103,9 +103,11 @@ where its temporaries were never filled.
   evaluated and stored in `self`, as the pin records. When `e` reads
   `self`, `e` is evaluated first, so that it sees the value `self` held,
   and the old `self` is destroyed after it, before its value is stored.
-  The compiler places that destruction after the last use of `self` inside
-  `e`; a print from the rest of `e` can therefore come in another order
-  than the model gives it.
+  `e` reads `self` through a `ref` binding that aliases it (`ref r =
+  self`, `ref r = self.n`) too, and the model carries those aliases
+  through the body. The compiler places that destruction after the last
+  use of `self` inside `e`; a print from the rest of `e` can therefore
+  come in another order than the model gives it (#673).
 
 ## The interpreter
 

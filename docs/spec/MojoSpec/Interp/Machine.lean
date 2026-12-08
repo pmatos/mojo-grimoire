@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The machine: readable blocks" =>
 
-:::moduleDocs (fingerprint := "13039266653374514157")
+:::moduleDocs (fingerprint := "6141733013815054305")
 :::
 
 The machine that runs a program: a store of locations, the lines printed so
@@ -156,14 +156,15 @@ So execution tells whether a place is an $`\mathsf{Int}` whatever
 its lists hold.
 :::
 
-:::readable MojoGrimoire.Interp.exprReads MojoGrimoire.Interp.placeReads MojoGrimoire.Interp.initStore MojoGrimoire.Interp.initBody MojoGrimoire.Interp.initReturns (fingerprint := "2407684197105449217")
+:::readable MojoGrimoire.Interp.exprReads MojoGrimoire.Interp.placeReads MojoGrimoire.Interp.readsAny MojoGrimoire.Interp.aliasesSelf MojoGrimoire.Interp.withAlias MojoGrimoire.Interp.initStore MojoGrimoire.Interp.initBody MojoGrimoire.Interp.initReturns (fingerprint := "18027015694940001289")
 *Rule: an initializer's returns.* In an initializer, `return e` initializes
-`self` with the value of $`e`. When $`e` reads `self`, $`e` is evaluated
-first, so that it sees the value `self` held, and the old value of `self`
-is then destroyed before $`e`'s value becomes `self`; otherwise the old
-value of `self` is destroyed first, and then $`e` is evaluated. A bare
-`return` leaves `self` as it is. Execution runs the initializer's body
-with each such `return` made so.
+`self` with the value of $`e`. When $`e` reads `self`, directly or through
+a reference that a `ref` binding aliases it with, $`e` is evaluated first,
+so that it sees the value `self` held, and the old value of `self` is then
+destroyed before $`e`'s value becomes `self`; otherwise the old value of
+`self` is destroyed first, and then $`e` is evaluated. A bare `return`
+leaves `self` as it is. Execution runs the initializer's body with each
+such `return` made so.
 :::
 
 :::readable MojoGrimoire.Interp.position MojoGrimoire.Interp.blankOf MojoGrimoire.Interp.emptyStruct (fingerprint := "14835049130174152387")

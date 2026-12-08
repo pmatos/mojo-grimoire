@@ -104,7 +104,9 @@ theorem assignedSource {L : List Name} {P : List (Name × Ty)} {prog : Program} 
       old.name = x ∧ new.name = x ∧ scalarLayout old = scalarLayout new ∧ ScalarTypedAs prog (Strict s) s.vars e old.ty ∧
       initialized new.uninit [] = true ∧ initialized new.held [] = false ∧
       s' = {s with vars := setVar.go new s.vars, changes := s'.changes} := by
-  unfold checkSimple checkAssign at ok
+  unfold checkSimple at ok
+  dsimp only at ok
+  rw [Check.checkAssign_eq] at ok
   simp only [scalarExprModes (opArg_of_expr h) false false (some (.var x)) false,
     rejectSetterOnly, valueSubscript, indicesOf_var, throughGetter, pure_bind,
     Bool.false_eq_true, ↓reduceIte] at ok
@@ -117,7 +119,7 @@ theorem assignedSource {L : List Name} {P : List (Name × Ty)} {prog : Program} 
         expect (← placeTy prog (.var x)) (← tryCatch (checkExprAs prog true e) fun _ => throw err)
       throw err
     expect (← placeTy prog (.var x)) t) = rhs at ok
-  have noList : checkInitValue.match_7 (fun _ => Bool) e (fun _ => true) (fun _ => false) = false := by
+  have noList : listUnknown e = false := by
     cases e <;> first | rfl | simp [opExpr] at h
   have wrong : wrongIntLiteral e = none := by cases e <;> first | rfl | simp [opExpr] at h
   have leftPlace : rejectBinarySelf prog (.var x) e = pure () :=

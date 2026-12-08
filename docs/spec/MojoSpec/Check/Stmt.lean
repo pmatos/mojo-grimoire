@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Statements: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14744247600349108188")
+:::moduleDocs (fingerprint := "14501496905145764266")
 :::
 
 The checking of statements. `MojoGrimoire.Check.Block` checks the blocks
@@ -144,7 +144,7 @@ function owns it, as Mojo does; any other returned expression is checked as
 an expression, so a place is copied implicitly.
 :::
 
-:::readable MojoGrimoire.Check.checkDeclInput MojoGrimoire.Check.checkAssign MojoGrimoire.Check.rejectBinarySelf MojoGrimoire.Check.checkSimple (fingerprint := "17426127796562247714")
+:::readable MojoGrimoire.Check.checkDeclInput MojoGrimoire.Check.checkAssign MojoGrimoire.Check.listUnknown MojoGrimoire.Check.rejectBinarySelf MojoGrimoire.Check.checkSimple (fingerprint := "4388984477443870748")
 *Rule: statements.* A statement that holds no block is checked so; an
 `if` and a loop are checked by the rule of blocks, in the next section.
 
@@ -176,7 +176,10 @@ an expression, so a place is copied implicitly.
   what they move out or change. It then types $`p` in full, its fields
   and its subscripts, before $`e`, as Mojo does, unless $`p` goes through a struct's getter (`throughGetter`). It
   then needs a place the function may change, and checks $`e`.
-  When $`e` is a call or a method call
+  A value that is a literal with no element type or an
+  $`\mathsf{Int}` literal of the wrong length is checked as an initializer
+  of $`p`'s type first (`listUnknown`, `wrongIntLiteral`); any other value is
+  typed first. When $`e` is a call or a method call
   that would be copied implicitly, its type, read by reference, must first
   fit $`p`, or the assignment is a type mismatch, as Mojo reports
   it before the copy. It then needs $`p` of $`e`'s type, and that $`e`

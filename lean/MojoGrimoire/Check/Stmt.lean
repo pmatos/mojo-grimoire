@@ -194,6 +194,12 @@ def checkDeclInput (prog : Program) (x : Name) (t : Ty) (init : Option Expr) : C
     throw (typeError prog t)
   if let some e := init then checkInitValue prog t e (checkExpr prog e)
 
+/-- Whether `e` is a list literal whose element type is not known yet: a
+value that no initializer of a struct takes. -/
+def listUnknown : Expr → Bool
+  | .list .unknown _ => true
+  | _ => false
+
 /-- The check of an assignment to `p` whose value `e` reads `p` itself as
 the left operand of a binary operator: the value is located before the
 place, so the indices of `p` are checked twice and an element of an `Int`
@@ -222,7 +228,7 @@ def checkAssign (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
   checkIndices prog p
   unless ← throughGetter prog p do let _ ← placeTy prog p
   requireMutable p
-  if e matches .list .unknown _ || (wrongIntLiteral e).isSome then
+  if listUnknown e || (wrongIntLiteral e).isSome then
     checkInitValue prog (← placeTy prog p) e value
   else typedFirst (valueOwn prog e) <| copyLast do
     let t ← tryCatch value fun err => do

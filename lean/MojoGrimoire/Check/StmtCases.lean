@@ -25,4 +25,53 @@ theorem rejectBinarySelf_var (prog : Program) (x : Name) (e : Expr) :
   | int _ | bool _ | str _ | place _ | transfer _ | copy _ | call _ _ | method _ _ _
   | unary _ _ | list _ _ | listInit _ _ | withDrops _ _ _ _ | temp _ _ => rfl
 
+/-- The steps of an assignment: a proof of the checker reaches them through
+this lemma rather than by unfolding `checkAssign`
+(ADR-2026-12-04-1042). -/
+theorem checkAssign_eq (prog : Program) (p : Place) (e : Expr) :
+    checkAssign prog p e = (do
+      if let .var x := p then
+        if builtinName prog x then
+          if (← findVar x).isNone then throw (CheckError.immutablePlace p)
+      let value := checkExprAs prog false e false (some p)
+      rejectSetterOnly prog p
+      if let some g ← valueSubscript prog p then
+        return ← assignGetter prog p g fun t => checkInitValue prog t e value
+      let k ← mark
+      let before := (← get).interior
+      rejectBinarySelf prog p e
+      checkIndices prog p
+      unless ← throughGetter prog p do let _ ← placeTy prog p
+      requireMutable p
+      if listUnknown e || (wrongIntLiteral e).isSome then
+        checkInitValue prog (← placeTy prog p) e value
+      else typedFirst (valueOwn prog e) <| copyLast do
+        let t ← tryCatch value fun err => do
+          if err matches .implicitCopy _ && e matches .call .. | .method .. then
+            expect (← placeTy prog p) (← tryCatch (checkExprAs prog true e) fun _ => throw err)
+          throw err
+        expect (← placeTy prog p) t
+      checkConstructed prog p e
+      if let .index q i := p then
+        if (← placeTy prog q) == .int then
+          requireUnchanged prog q k
+          recheckPlaces prog [i] [k]
+      changePlace prog p
+      let (x, path) := splitPlace p
+      let v ← lookup x
+      if splitPlace.indexed p || v.access matches .alias .. then
+        let s ← get
+        set { s with interior := before }
+        let _ ← readPlace prog p
+        set s
+        return
+      checkPartEnd prog v path
+      let uninit := initPart prog v.uninit v.ty path
+      let outside (us : List Path) := us.filter (!path.isPrefixOf ·)
+      let pieces := union (outside v.pieces) ((above path v.uninit).flatMap (piecesTo · path))
+      let whole := v.access == .constructing && !v.moved.contains [] && uninit.isEmpty
+      setVar { v with uninit, moved := outside v.moved, held := uninitialize v.held path,
+                      touched := union (outside v.touched) (above path v.held),
+                      pieces := if whole then pieces.filter (!·.isEmpty) else pieces }) := rfl
+
 end MojoGrimoire.Check
