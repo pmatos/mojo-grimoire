@@ -7,12 +7,12 @@ open MojoSpecSite
 
 #doc (Manual) "Passing a construction to a struct parameter" =>
 
-:::moduleDocs (fingerprint := "3303356312688273050")
+:::moduleDocs (fingerprint := "8045433365522658172")
 :::
 
 A struct parameter is passed by reference. A construction passed to it is evaluated into a temporary, a new cell at the end of the store, which holds a whole value of the parameter's type; an argument passed to a scalar parameter makes no temporary. Evaluating the arguments of a call to a function of the fragment, in order, gives each parameter its argument and makes the temporaries past every cell of the caller.
 
-:::readable MojoGrimoire.Soundness.pendingTemps MojoGrimoire.Soundness.tempLocs_map MojoGrimoire.Soundness.pendingTemps_cons (fingerprint := "236136782648510824")
+:::readable MojoGrimoire.Soundness.pendingTemps MojoGrimoire.Soundness.tempLocs_map MojoGrimoire.Soundness.pendingTemps_cons (fingerprint := "10469709216328837550")
 *Definition: the temporaries of evaluated arguments.* They are the cells of the arguments made as temporaries, in order: those of the first argument, then those of the rest.
 :::
 

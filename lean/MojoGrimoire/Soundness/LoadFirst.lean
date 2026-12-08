@@ -85,7 +85,7 @@ theorem fillPass_get {α β : Type} (rank : α → Nat) (g : α → β) (r : Nat
 
 theorem loadFirst_read {α β : Type} (rank : α → Nat) (load : α → EvalM β) (g : α → β)
     (xs : List α) (m : Machine) (each : ∀ x ∈ xs, ReadOnly (load x) m (g x))
-    (ranks : ∀ x ∈ xs, rank x ≤ 2) :
+    (ranks : ∀ x ∈ xs, rank x ≤ 3) :
     ReadOnly (loadFirst rank load xs) m (xs.map g) := by
   unfold loadFirst
   split

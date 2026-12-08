@@ -80,15 +80,17 @@ theorem elabExpr_protects (ctx : Ctx) (q : Place) (top : Bool) (e : Expr) (after
     simp only [elabExpr]
     split
     · let d := opDrops ctx.owned [(if isGetter ctx.prog a then locOperand ctx a true else directOf ctx a true),
-          ((elabExpr ctx false b (union after (opKeep ctx b))).uses, false)] after
+          ((elabExpr ctx false b (union (union after (opKeep ctx b)) (literalReads ctx a))).uses, false)] after
       obtain ⟨first, last, keep⟩ : q ∉ d.1 ∧ q ∉ d.2.1 ∧ Protected q ctx.owned d.2.2 := opDrops_protects _ _ _ _ live
       have left := elabExpr_protects ctx q false a d.2.2 keep clear.1
-      have right := elabExpr_protects ctx q false b (union after (opKeep ctx b)) (protected_union_left _ _ _ live) clear.2
+      have prot := protected_union_left q after (opKeep ctx b) live
+      have right := elabExpr_protects ctx q false b (union (union after (opKeep ctx b)) (literalReads ctx a))
+        (protected_union_left q (union after (opKeep ctx b)) (literalReads ctx a) prot) clear.2
       apply withDropsOf_keeps _ _ _ _ _ first (by simp) last
       simp only [exprDrops, List.mem_append, not_or]
       constructor
       · exact left
-      · let rb := elabExpr ctx false b (union after (opKeep ctx b))
+      · let rb := elabExpr ctx false b (union (union after (opKeep ctx b)) (literalReads ctx a))
         let rest := diff (diff d.2.1 rb.dropped) rb.transferred
         change q ∉ exprDrops (if rest.isEmpty then rb.out else .withDrops (.withDrops rb.out [] [] []) [] [] rest)
         by_cases noDrop : rest.isEmpty = true
@@ -142,7 +144,9 @@ theorem elabOps_protects (ctx : Ctx) (q : Place) (es : List Expr) (after held : 
     constructor
     · split
       · exact elabLate_protects ctx q e _ _ (protected_union_left _ _ _ live) clear.1
-      · exact elabExpr_protects ctx q false e _ (protected_union_left _ _ _ (protected_union_left _ _ _ live)) clear.1
+      · split
+        · exact elabExpr_protects ctx q false e _ (protected_union_left _ _ _ live) clear.1
+        · exact elabExpr_protects ctx q false e _ (protected_union_left _ _ _ (protected_union_left _ _ _ live)) clear.1
     · exact elabOps_protects ctx q rest after _ live clear.2
 termination_by structural es
 

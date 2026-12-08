@@ -49,7 +49,8 @@ theorem checkedScalarPrintArg {prog : Program} {s : Check.State} {e : Expr} {L :
     simpa only [bind_assoc] using printResult check
   all_goals first
     | (simp [opExpr] at h; done)
-    | (rw [Check.checkPrintArg_value prog (fun _ e => by cases e) (fun _ e => by cases e),
+    | (rw [Check.checkPrintArg_value prog (fun _ e => by cases e) (fun _ e => by cases e)
+           (fun _ _ _ _ e => by cases e),
          scalarExprModes (opArg_of_expr h)]
        exact printResult check)
 

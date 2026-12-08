@@ -103,7 +103,7 @@ def elabExpr (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) : Elaborat
   | .binary op a b =>
     if op == .and || op == .or then
       let a₀ := if isGetter ctx.prog a then locOperand ctx a true else directOf ctx a true
-      let rb := elabExpr ctx false b (union after (opKeep ctx b))
+      let rb := elabExpr ctx false b (union (union after (opKeep ctx b)) (literalReads ctx a))
       let d := opDrops ctx.owned [a₀, (rb.uses, false)] after
       let rest := diff (diff d.2.1 rb.dropped) rb.transferred
       let b' := if rest.isEmpty then rb.out else .withDrops (.withDrops rb.out [] [] []) [] [] rest
@@ -114,7 +114,8 @@ def elabExpr (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) : Elaborat
       let byVal := fun e => ((refSlots ctx.prog ctx.sl ctx.env e).2.bind (seqCompare op)).isNone
       let d := opDrops ctx.owned (directArgs ctx [a, b] [byVal a, byVal b]) after
       let late := lateValue ctx.prog
-      let held := if isGetter ctx.prog a then placeUses ctx [a] else []
+      let held := union (if isGetter ctx.prog a then placeUses ctx [a] else [])
+        (literalReads ctx a)
       let rb := if late b then elabLate ctx b d.2.2 held else elabExpr ctx false b (union d.2.2 held)
       let ra := if late a then
           elabLate ctx a (union d.2.2 (placeUses ctx ([b].filter (isGetter ctx.prog)))) rb.uses
@@ -158,11 +159,14 @@ def elabOps (ctx : Ctx) (es : List Expr) (after held : List Place) : Elaborated 
   match es with
   | [] => ⟨[], [], [], []⟩
   | e :: rest =>
-    let held' := if isGetter ctx.prog e then union held (placeUses ctx [e]) else held
+    let held' := if isGetter ctx.prog e then union held (placeUses ctx [e])
+      else union held (literalReads ctx e)
     let rs := elabOps ctx rest after held'
     let r := if lateValue ctx.prog e then
         elabLate ctx e (union after (placeUses ctx (rest.filter (isGetter ctx.prog))))
           (union held rs.uses)
+      else if wrapLiteral e then
+        elabExpr ctx false e (union after (argLoads ctx rest))
       else elabExpr ctx false e (union (union after held) rs.uses)
     ⟨r.out :: rs.out, union r.uses rs.uses, r.dropped ++ rs.dropped, union r.transferred rs.transferred⟩
 termination_by structural es
@@ -238,7 +242,7 @@ theorem elabOps_uses (ctx : Ctx) (es : List Expr) (after held : List Place) :
   | [] => simp [elabOps, usesList]
   | e :: rest =>
     simp only [elabOps]
-    split <;> simp [usesList, elabExpr_uses, elabLate_uses, elabOps_uses]
+    split <;> (try split) <;> simp [usesList, elabExpr_uses, elabLate_uses, elabOps_uses]
 termination_by structural es
 
 /-- Elaboration finds the slots that a subscript read late uses. -/
@@ -282,7 +286,7 @@ theorem elabOps_dropped (ctx : Ctx) (es : List Expr) (after held : List Place) :
   | [] => simp [elabOps, droppedList]
   | e :: rest =>
     simp only [elabOps]
-    split <;> simp [droppedList, elabExpr_dropped, elabLate_dropped, elabOps_dropped]
+    split <;> (try split) <;> simp [droppedList, elabExpr_dropped, elabLate_dropped, elabOps_dropped]
 termination_by structural es
 
 /-- Elaboration finds the slots that the elaborated subscript read late

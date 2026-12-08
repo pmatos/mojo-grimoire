@@ -13,13 +13,13 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Evaluation: readable blocks" =>
 
-:::moduleDocs (fingerprint := "5758875187772219797")
+:::moduleDocs (fingerprint := "9432338893682031880")
 :::
 
 The big-step evaluation of programs whose destruction is explicit.
 
 Evaluation goes left to right, as in Mojo: operands, arguments, list
-elements and printed values in order; `MojoGrimoire.Interp.Args` says
+elements and printed values in order; `MojoGrimoire.Interp.Operand` says
 when each is read. A literal of type `Int`, `[e]`, is the value of `e`,
 read into a temporary when passed `ref`. A method callee `S.m` runs the
 method `m` of `S` on its receiver, the first argument; `and` and
@@ -35,7 +35,7 @@ A strict read or destruction requires an initialized value. Conditional
 cleanup of an owned slot, by a guarded drop, at return or on assignment,
 skips a completely empty slot. When values are destroyed is in `MojoGrimoire.Interp.Machine`.
 
-:::readable MojoGrimoire.Interp.destroy MojoGrimoire.Interp.runBody MojoGrimoire.Interp.destroyOwned MojoGrimoire.Interp.placeRef MojoGrimoire.Interp.evalExpr MojoGrimoire.Interp.evalResult MojoGrimoire.Interp.dropAll MojoGrimoire.Interp.evalOperand MojoGrimoire.Interp.loadOperand MojoGrimoire.Interp.loadGetter MojoGrimoire.Interp.loadArgs MojoGrimoire.Interp.loadArg MojoGrimoire.Interp.evalLogic MojoGrimoire.Interp.evalArgs MojoGrimoire.Interp.callFun MojoGrimoire.Interp.evalCall MojoGrimoire.Interp.evalListArg MojoGrimoire.Interp.evalRef MojoGrimoire.Interp.execStmt MojoGrimoire.Interp.evalReturn MojoGrimoire.Interp.execWhile MojoGrimoire.Interp.execBlock (fingerprint := "14657958202365955353")
+:::readable MojoGrimoire.Interp.destroy MojoGrimoire.Interp.runBody MojoGrimoire.Interp.destroyOwned MojoGrimoire.Interp.placeRef MojoGrimoire.Interp.evalExpr MojoGrimoire.Interp.evalResult MojoGrimoire.Interp.dropAll MojoGrimoire.Interp.evalOperand MojoGrimoire.Interp.loadOperand MojoGrimoire.Interp.loadGetter MojoGrimoire.Interp.loadArgs MojoGrimoire.Interp.loadArg MojoGrimoire.Interp.evalLogic MojoGrimoire.Interp.evalArgs MojoGrimoire.Interp.callFun MojoGrimoire.Interp.evalCall MojoGrimoire.Interp.evalListArg MojoGrimoire.Interp.evalRef MojoGrimoire.Interp.execStmt MojoGrimoire.Interp.evalReturn MojoGrimoire.Interp.execWhile MojoGrimoire.Interp.execBlock (fingerprint := "9412192468168739104")
 *Definition: evaluation.* Every function below takes fuel and spends one
 unit at each step; with none left, the run stops with `outOfFuel`.
 
@@ -88,16 +88,19 @@ unit at each step; with none left, the run stops with `outOfFuel`.
   The operands of an operator, the elements of a list literal and the
   values printed are evaluated left to right, and those that are places,
   or calls that return a reference, are read after the last one is
-  evaluated; a subscript of a struct that is read late (`lateGetter`)
+  evaluated; so is a literal operand, whose elements are evaluated but
+  which is built then, so its element places are read then, and so is a
+  transfer, whose place moves then, after every other operand is read. A
+  subscript of a struct that is read late (`lateGetter`)
   has its arguments evaluated then, and calls its getter, with its drops,
   when it is read. An operator, a call, a construction and `print` call
   the getters of the subscripts read late among their operands before
   they read the others, but the copies into `var` parameters and into
   struct fields of a `@fieldwise_init` construction, which come first
   (`loadFirst`); a `var` argument and a `var self` receiver that are
-  transfers are moved last of all, after the other operands; a list
-  literal reads its elements in order. The operand of a unary operator,
-  `and` or `or` is read at once.
+  transfers are moved last of all, after the other operands. The operand of
+  a unary operator, `and` or `or` is read at once, and a list literal reads
+  its elements in order when it is built.
   $`\mathsf{drops}(e; p^*; q^*; r^*)` evaluates $`e`, destroying the
   values in $`p^*` once a call's arguments are read, before it is made,
   those in $`q^*` once the callee returns, before the temporaries among
@@ -126,7 +129,11 @@ unit at each step; with none left, the run stops with `outOfFuel`.
   it is for a `var` parameter, and a literal $`[e]_{\mathsf{Int}}` passed
   to any other parameter is $`e` passed by value, read when the call is
   made, into a temporary. A literal that supplies a returned reference
-uses the same loading order and fills its hidden slot then. A subscript read late is read when the
+uses the same loading order and fills its hidden slot then. A literal
+  argument is built when the arguments are read, with the copies into
+  `var` parameters when it is passed to one, and a transfer argument
+  moves its place then, after every other argument is read. A subscript
+  read late is read when the
   call is made, by value or into a temporary; temporaries are
   destroyed after the call, once its caller has destroyed the values in
   $`q^*`, the last made first, with the hidden variables made in

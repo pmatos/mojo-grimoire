@@ -14,10 +14,10 @@ when the Lean changes under it.
 
 #doc (Manual) "Preparing call arguments: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3921579852106511330")
+:::moduleDocs (fingerprint := "1535332966967351706")
 :::
 
-:::readable MojoGrimoire.Interp.prepareArg (fingerprint := "3921579852106511330")
+:::readable MojoGrimoire.Interp.prepareArg (fingerprint := "1535332966967351706")
 *Definition: preparing an argument.* Preparing each argument preserves
 its evaluation order. For an owned argument, a place is located, a late
 getter stays pending, and a transfer `p^` waits as `move p`. Any other
@@ -27,6 +27,9 @@ immediate operand. Both stay marked for copying at the usual load point.
 An owned argument is copied, or its transfer moved, when the arguments
 are loaded. A `read`, `ref` or `mut` argument that is a transfer borrows
 its place, located at once. Passing a value by reference gives it a
-temporary slot. A borrowed integer literal receives its copy after the
-remaining arguments have been evaluated.
+temporary slot. A literal argument that the explicit form wrapped with
+the drops its build makes stays a pending literal: its elements are
+located, and the literal is built, and those places dropped, when the
+arguments are loaded. A borrowed integer literal receives its copy after
+the remaining arguments have been evaluated.
 :::
