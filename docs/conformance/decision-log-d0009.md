@@ -31,6 +31,10 @@ Passing the element to a `mut`, `ref` or operator method is recorded in
 `basics/int_index_mut_inc`, `_one`, `_two`, `_two_elem`, `_setk`,
 `_setk_swap`, `_three`, `_computed`, `_method`, `_transfer` and
 `_invalidate`, `basics/int_index_ref_temp` and `basics/int_index_radd`.
+Assigning through a reference bound to the element is rejected in
+`basics/int_index_ref_assign_local` and `_assign_origin`, both
+`immutablePlace`, as the compiler reports "expression must be mutable in
+assignment" for both.
 
 ## Compiler
 

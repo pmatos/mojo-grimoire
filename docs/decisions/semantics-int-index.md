@@ -49,7 +49,11 @@ and write its one element. The human ruled on 2026-11-20 that indexing an
 - Passed `ref`, `k[0]` is an immutable temporary: `ref r = same(k[0])`
   binds `r` to the copy, so a later `k = 9` does not change `r`, which
   prints `7`. The binding is accepted although it points into a
-  temporary; only returning such a reference is `escapingReference`. A
+  temporary; only returning such a reference is `escapingReference`. The
+  reference may not be changed through, so `ref r = same(k[0]); r = 5` is
+  `immutablePlace`, as is `ref r = pick(k[0], s); r = S(2)` when the
+  temporary is one of several origins; the compiler reports "expression
+  must be mutable in assignment" for both. A
   `ref` binding written directly on the element, `ref r = k[0]`, is still
   `escapingReference`, as the compiler reports it, because the element
   has no memory origin.
