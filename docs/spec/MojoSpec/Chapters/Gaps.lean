@@ -139,8 +139,8 @@ method named `__del__`, the older name of `__deinit__`
 ## An `out` parameter outside the subset
 
 An `out` parameter of a free function is the call's result. Two shapes of
-it remain outside the subset, and a result built field by field is checked
-as the compiler checks it. A generic function with one, such as
+it remain outside the subset, one reports a different class, and a result
+built field by field is checked as the compiler checks it. A generic function with one, such as
 `def pick[T: Copyable](out r: T): pass`, is a parametric function, which
 the subset leaves out above: the compiler reads the declaration and
 reports the unset result, and the specification reports a syntax error at
