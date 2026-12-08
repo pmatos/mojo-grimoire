@@ -25,7 +25,7 @@ theorem checkArg_place (prog : Program) (fit : Fit) (callee : Name) (prm : Param
       else do
         passPlace prog fit callee prm.conv prm.ty p
         pure ([p], ← mark)) := by
-  first | (rw [checkArg]; done) | (rw [checkArg]; rfl) | (unfold checkArg; rfl) | (rw [checkArg] <;> (intros; contradiction))
+  first | (rw [checkArg, passPlaceArg]; done) | (rw [checkArg, passPlaceArg]; rfl) | (unfold checkArg passPlaceArg; rfl) | (rw [checkArg, passPlaceArg] <;> (intros; contradiction))
 
 /-- A transfer `q^` passed to a call is checked as a transfer of `q`, and
 passed `mut` it is a value that cannot change. -/

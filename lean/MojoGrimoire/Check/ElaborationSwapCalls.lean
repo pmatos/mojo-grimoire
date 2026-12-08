@@ -51,6 +51,10 @@ theorem passPlace_eq (p : Program) (fit : Fit) (callee : Name) (c : Conv) (t : T
     passPlace (elabProgram p) fit callee c t q = passPlace p fit callee c t q := by
   simp only [passPlace, StoragePreservation.readPlace_eq, StoragePreservation.copyPlace_eq]
 
+theorem passPlaceArg_eq (p : Program) (fit : Fit) (callee : Name) (prm : Param) (q : Place) :
+    passPlaceArg (elabProgram p) fit callee prm q = passPlaceArg p fit callee prm q := by
+  simp only [passPlaceArg, intElemBool_eq, passIntElem_eq, passPlace_eq]
+
 theorem typeFirst_eq (p : Program) (f : Name) (recv : CheckM Unit) (rest : List (Expr × CheckM Ty)) :
     typeFirst (elabProgram p) f recv rest = typeFirst p f recv rest := by
   simp only [typeFirst, callSig_eq, copyingOf_eq]

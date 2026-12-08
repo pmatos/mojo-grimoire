@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Checking helpers: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3039116450476496208")
+:::moduleDocs (fingerprint := "8393072921337170138")
 :::
 
 Helpers for the checking of expressions (`MojoGrimoire.Check.Expr`):
@@ -123,12 +123,13 @@ it is an integer constant or a variable, which evaluating twice cannot
 change.
 :::
 
-:::readable MojoGrimoire.Check.passIntElem MojoGrimoire.Check.recheckIntElemArgs (fingerprint := "12432623644751018558")
+:::readable MojoGrimoire.Check.passIntElem MojoGrimoire.Check.passPlaceArg MojoGrimoire.Check.recheckIntElemArgs (fingerprint := "14796720403178528864")
 *Rule: the element of an $`\mathsf{Int}` passed `mut` or `ref`.* A place
 passed `mut` or `ref` that is the element of an `Int` is the temporary
 Mojo passes: it must be initialized and of the parameter's type, and a
 `mut` temporary must be a place the function may change, since the
-write-back stores into it. Once the arguments are checked, a `mut`
+write-back stores into it; any other place is passed at its parameter's
+convention (`passPlace`). Once the arguments are checked, a `mut`
 temporary whose `Int` a change the call recorded invalidated is rejected
 as $`\mathsf{invalidatedReference}`.
 :::

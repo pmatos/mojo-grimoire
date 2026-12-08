@@ -6,9 +6,7 @@ import MojoGrimoire.Interp.Release
 The big-step evaluation of elaborated programs.
 
 Operands, arguments, list elements and printed values are evaluated left
-to right. `MojoGrimoire.Interp.Args` describes when they are read, and
-what a call writes back into the `Int` its element argument located before
-it destroys what it made (#222).
+to right. `MojoGrimoire.Interp.Args` describes when they are read.
 Method-shaped built-in copies use the explicit-copy operation. A method
 callee `S.m` takes its receiver first (#191); `and` and `or` give the
 deciding operand, and `not` and `truth` destroy a temporary after testing
@@ -185,8 +183,7 @@ def loadGetter (prog : Program) (fuel : Nat) (env : Env) (fd : FunDecl) (args : 
     dropAll prog n env pre
     let r ← callFun prog n fd as fun _ as => do
       dropAll prog n env early
-      if args.isEmpty then pure () else
-        dropMade (destroy prog n) (fun _ => pure ()) as (madeBy 0 [] args)
+      dropMade (destroy prog n) (fun _ => pure ()) as (madeBy 0 [] args)
     dropAll prog n env post
     pure r
 

@@ -234,6 +234,18 @@ def passPlace (prog : Program) (fit : Fit) (callee : Name) (c : Conv) (t : Ty) (
   | .owned => expectArg fit t (← copyPlace prog p)
   | .out | .deinit => throw (CheckError.invalidConvention callee)
 
+/-- The places a place passed to a parameter passes: through the element
+of an `Int`, `k[i]`, passed `mut` or `ref`, the temporary the compiler
+passes (`passIntElem`, #222), and otherwise at the parameter's convention,
+read from late as itself. -/
+def passPlaceArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (p : Place) :
+    CheckM (List Place × Nat) := do
+  if (prm.conv == .mutable || prm.conv == .ref) && (← intElemBool prog p) then
+    passIntElem prog fit prm p
+  else do
+    passPlace prog fit callee prm.conv prm.ty p
+    pure ([p], ← mark)
+
 /-- What the compiler types of a call of `f` before it reads its first
 argument, a place: `recv` types that place, and `rest` the other
 arguments. The receiver of an in-place method that inference made is
