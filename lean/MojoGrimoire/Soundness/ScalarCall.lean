@@ -35,7 +35,7 @@ theorem execExprStmt {prog : Program} {e refs env m fuel t}
     apply (evaluated n (Nat.lt_succ_self n)).bind
     rintro r s ⟨returned, grown⟩
     obtain ⟨v, rfl, typed⟩ := returned
-    simp only [Result.read, pure_bind]
+    simp only [Result.owned]
     apply (destroy_returned (r := .value v) ⟨v, rfl, typed⟩ prog n s).bind
     intro _ _ same
     exact Executes.pure ⟨rfl, same ▸ grown⟩
