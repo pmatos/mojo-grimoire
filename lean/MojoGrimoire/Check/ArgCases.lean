@@ -189,17 +189,17 @@ theorem changedArgs_cons_nil (prog : Program) (prm : Param) (prms : List Param) 
     changedArgs prog (prm :: prms) [] = pure [] := by
   first | (rw [changedArgs.eq_def]; done) | (rw [changedArgs.eq_def]; rfl) | (unfold changedArgs; rfl) | (rw [changedArgs.eq_def] <;> (intros; contradiction))
 
-/-- A call changes the places passed `mut` and those passed `ref` that pass
-on a mutable reference, and where other arguments of such parameters are
-located. -/
+/-- A call changes the places passed `mut` and those passed `ref` that the
+compiler may take as passed mutably, and where other arguments of such
+parameters are located. -/
 theorem changedArgs_cons (prog : Program) (prm : Param) (prms : List Param) (a : Expr) (args : List Expr) :
     changedArgs prog (prm :: prms) (a :: args) = (do
       let rest ← changedArgs prog prms args
       match prm.conv, a with
       | .mutable, .place q => pure (q :: rest)
-      | .ref, .place q => if ← passedMutable q then pure (q :: rest) else pure rest
+      | .ref, .place q => if ← subscriptsMutable q then pure (q :: rest) else pure rest
       | .mutable, a | .ref, a =>
-        match ← locOf prog a with
+        match ← possibleLocation prog a with
         | some (os, m) => pure (if prm.conv == .mutable || m then os ++ rest else rest)
         | none => pure rest
       | _, _ => pure rest) := by

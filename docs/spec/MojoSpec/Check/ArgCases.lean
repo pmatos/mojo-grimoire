@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "What validation does with an argument, case by case" =>
 
-:::moduleDocs (fingerprint := "6515432959349188871")
+:::moduleDocs (fingerprint := "8509654295583480624")
 :::
 
 Validation checks the arguments of a call against its parameters: by their form, at the parameter's convention, located where they are passed by reference, read again once every argument is evaluated, and recorded as changed when passed `mut`. Each fact below states one case.
@@ -20,8 +20,8 @@ A place passed to a parameter has its indices checked and is passed at the param
 A literal and an operator are located nowhere. A call of a callee that returns no reference is located nowhere, unless a variable hides its callee, and then nowhere that may change.
 :::
 
-:::readable MojoGrimoire.Check.locationArgs_nil MojoGrimoire.Check.locationArgs_cons_nil MojoGrimoire.Check.locationArgs_cons MojoGrimoire.Check.consumedArgs_nil MojoGrimoire.Check.consumedArgs_cons MojoGrimoire.Check.consumedArgs_of_noTransfer MojoGrimoire.Check.changedArgs_nil MojoGrimoire.Check.changedArgs_cons_nil MojoGrimoire.Check.changedArgs_cons (fingerprint := "15291801350630804769")
-The arguments passed as locations are those not passed by value: a place as the places it may be, and any other argument where it is located. A transfer is the place it transfers, mutably when its parameter is `var`. A call consumes the place of each `var` argument that is a transfer, and changes the places passed `mut`, those passed `ref` that pass on a mutable reference, and where other arguments of such parameters are located.
+:::readable MojoGrimoire.Check.locationArgs_nil MojoGrimoire.Check.locationArgs_cons_nil MojoGrimoire.Check.locationArgs_cons MojoGrimoire.Check.consumedArgs_nil MojoGrimoire.Check.consumedArgs_cons MojoGrimoire.Check.consumedArgs_of_noTransfer MojoGrimoire.Check.changedArgs_nil MojoGrimoire.Check.changedArgs_cons_nil MojoGrimoire.Check.changedArgs_cons (fingerprint := "5141750679104215430")
+The arguments passed as locations are those not passed by value: a place as the places it may be, and any other argument where it is located. A transfer is the place it transfers, mutably when its parameter is `var`. A call consumes the place of each `var` argument that is a transfer, and changes the places passed `mut`, those passed `ref` that validation may take as passed mutably, and where other arguments of such parameters are located.
 :::
 
 :::readable MojoGrimoire.Check.lateLocs_place MojoGrimoire.Check.lateLocs_call MojoGrimoire.Check.lateLocs_int MojoGrimoire.Check.lateLocs_bool MojoGrimoire.Check.lateLocs_unary MojoGrimoire.Check.lateLocs_binary MojoGrimoire.Check.locsOf_eq (fingerprint := "12298990619992250687")
