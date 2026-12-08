@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "The cases of print" =>
 
-:::moduleDocs (fingerprint := "1499012318717026556")
+:::moduleDocs (fingerprint := "12715210145383557910")
 :::
 
 The statement prepares and checks its arguments, rechecks their delayed
@@ -19,7 +19,7 @@ value by reference at a type it writes; it checks no arguments when it has
 none, and otherwise its first, marks it, and then the rest. Each fact
 below states one case.
 
-:::readable MojoGrimoire.Check.checkSimple_print MojoGrimoire.Check.checkPrintLiteralDrops_wrapped MojoGrimoire.Check.checkPrintLiteralDrops_other MojoGrimoire.Check.printArg_str MojoGrimoire.Check.printArg_value MojoGrimoire.Check.printArgs_nil MojoGrimoire.Check.printArgs_cons (fingerprint := "14960241751718149036")
+:::readable MojoGrimoire.Check.checkSimple_print MojoGrimoire.Check.checkPrintLiteralDrops_wrapped MojoGrimoire.Check.checkPrintLiteralDrops_other MojoGrimoire.Check.printArg_str MojoGrimoire.Check.printArg_wrapped MojoGrimoire.Check.printArg_value MojoGrimoire.Check.printArgs_nil MojoGrimoire.Check.printArgs_cons (fingerprint := "6801750664172092626")
 The statement checks the print arguments' delayed loads and the drops that
 the destruction of values puts around a literal argument once the
 operation's operands are read, when the literal is built and before

@@ -18,6 +18,7 @@ import MojoSpec.Check.Binary
 import MojoSpec.Check.Elems
 import MojoSpec.Check.Range
 import MojoSpec.Check.Expr
+import MojoSpec.Check.PrintDrops
 import MojoSpec.Check.PrintCases
 import MojoSpec.Check.PlaceCases
 import MojoSpec.Check.Ref
@@ -83,7 +84,8 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.Expr "Expressions and arguments" MojoSpec.Check.Expr (level := 1)}
 
-{includeReadable "." MojoGrimoire.Check.PrintCases "The cases of print's arguments" MojoSpec.Check.PrintCases (level := 1)}
+{includeReadable "." MojoGrimoire.Check.PrintDrops "The drops around a printed literal" MojoSpec.Check.PrintDrops (level := 1)}
+{includeReadable "." MojoGrimoire.Check.PrintCases "The cases of print" MojoSpec.Check.PrintCases (level := 1)}
 {includeReadable "." MojoGrimoire.Check.PlaceCases "Checks of a place, one case at a time" MojoSpec.Check.PlaceCases (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Ref "References" MojoSpec.Check.Ref (level := 1)}

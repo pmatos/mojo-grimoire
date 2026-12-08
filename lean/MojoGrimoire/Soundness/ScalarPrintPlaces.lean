@@ -1,4 +1,7 @@
 import MojoGrimoire.Soundness.ScalarArgCheck
+import MojoGrimoire.Check.PrintCases
+import MojoGrimoire.Check.PrintDrops
+import MojoGrimoire.Soundness.StructFragment
 
 /-!
 The places that the arguments of `print` keep for a delayed check, and the
@@ -49,6 +52,30 @@ theorem printLiterals {P : List (Name × Ty)} (prog : Program) (args : List Expr
     | cons k ks =>
       simp [recheckLiterals, scalarLiteralLocs (fields a (.head _)),
         ih ks (fun b mem => fields b (.tail _ mem))]
+
+/-- An argument of the fragment is no wrapped list literal. -/
+theorem notWrapped_of_opArg {prog : Program} {P : List (Name × Ty)} {a : Expr}
+    (h : opArg prog P a = true) :
+    ∀ t es pre early post, a ≠ .withDrops (.list t es) pre early post := by
+  intro t es pre early post he
+  subst he
+  simp [opArg, opExpr] at h
+
+/-- A scalar print argument has no wrapped literal, so the drops of the
+wrapped literals are absent from the scalar fragment's print. -/
+theorem printDrops (prog : Program) (_P : List (Name × Ty)) (args : List Expr)
+    (notWrapped : ∀ e ∈ args, ∀ t es pre early post,
+      e ≠ .withDrops (.list t es) pre early post) :
+    args.forM (checkPrintLiteralDrops prog) = pure () := by
+  induction args with
+  | nil => rfl
+  | cons a t ih =>
+    have ha : checkPrintLiteralDrops prog a = pure () := by
+      apply Check.checkPrintLiteralDrops_other
+      exact notWrapped a (.head _)
+    change checkPrintLiteralDrops prog a >>= (fun _ => t.forM (checkPrintLiteralDrops prog)) = pure ()
+    rw [ha, pure_bind]
+    exact ih (fun b mem => notWrapped b (.tail _ mem))
 
 end ScalarStmtCheck
 end MojoGrimoire.Soundness

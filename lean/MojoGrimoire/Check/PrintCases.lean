@@ -22,12 +22,27 @@ open MojoGrimoire.Core
 theorem printArg_str (prog : Program) (t : String) : printArg prog (.str t) = pure () := by
   simp [printArg]
 
+/-- `print` checks a literal argument through the drops elaboration puts
+around it, which are checked once the operation's operands are read. -/
+theorem printArg_wrapped (prog : Program) (t : Ty) (es : List Expr)
+    (pre early post : List Place) :
+    printArg prog (.withDrops (.list t es) pre early post) = printArg prog (.list t es) := by
+  simp [printArg]
+
 /-- `print` checks any other value but a string by reference. -/
-theorem printArg_value (prog : Program) {e : Expr} (notStr : ∀ t, e ≠ .str t) :
+theorem printArg_value (prog : Program) {e : Expr} (notStr : ∀ t, e ≠ .str t)
+    (notWrapped : ∀ t es pre early post, e ≠ .withDrops (.list t es) pre early post) :
     printArg prog e = (do
       let t ← checkExprAs prog true e true
       unless printable t do throw (CheckError.notPrintable t)) := by
-  cases e <;> first | exact absurd rfl (notStr _) | simp [printArg]
+  cases e with
+  | str t => exact absurd rfl (notStr t)
+  | withDrops inner pre early post =>
+    cases inner with
+    | list t es => exact absurd rfl (notWrapped t es pre early post)
+    | _ => simp [printArg]
+  | int _ | bool _ | place _ | transfer _ | copy _ | call _ _ | method _ _ _
+  | unary _ _ | binary _ _ _ | list _ _ | listInit _ _ | temp _ _ => simp [printArg]
 
 /-- `print` checks no arguments when it is given none. -/
 theorem printArgs_nil (prog : Program) : printArgs prog [] = pure [] := by

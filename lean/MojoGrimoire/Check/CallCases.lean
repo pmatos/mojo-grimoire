@@ -183,6 +183,7 @@ theorem checkExprAs_call (prog : Program) (asRef : Bool) (f : Name) (args : List
           recheckPlaces prog ps ks
           recheckLiterals prog ps ks
           let _ ← finishGetterLoads prog ps .getters .noneType
+          ps.forM (checkPrintLiteralDrops prog)
           pure .noneType
         | _, _, .missingMethod .. => rejectAfter (typeArgs prog args) err
         | _, _, _ => throw err) := by

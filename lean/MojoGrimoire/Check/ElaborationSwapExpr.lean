@@ -24,7 +24,7 @@ theorem expr_step (p : Program) (asRef : Bool) (e : Expr) (late : Bool) (target 
          copyingOf_eq, unaryMisfit_eq, operandTy_eq, methodUnaryTy_eq, placeTy_eq, calledMethodSig_eq,
          methodCall_eq, instCall_eq, checkBinaryTemps_eq, checkBinary_eq, declarableTy_eq, typeError_eq,
          firstElemLocs_eq,
-         recheckLocs_eq, recheckPlaces_eq, recheckLiterals_eq, finishGetterLoads_eq, rejectIntElems_eq, literalElem_eq, iterableFits_eq,
+         recheckLocs_eq, recheckPlaces_eq, recheckLiterals_eq, checkPrintLiteralDrops_eq, finishGetterLoads_eq, rejectIntElems_eq, literalElem_eq, iterableFits_eq,
          iterableLiteralTy_eq, checkIterableElems_eq, builtinRange_eq, endDrops_eq, rangeList_eq,
          readRangeArgs_eq, changedArgs_eq, changePlace_eq, checkCleanup_eq]
        repeat' split

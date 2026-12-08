@@ -42,24 +42,6 @@ theorem mapMarks {α : Type} (xs : List α) (f : α → CheckM Nat) (s : Check.S
     intro _ qs
     exact CheckReads.pure _ fun b mem => (List.mem_cons.mp mem).elim (fun eq => eq ▸ qa) (qs b)
 
-/-- A scalar print argument has no wrapped literal, so the drops of the
-wrapped literals are absent from the scalar fragment's print. -/
-theorem printDrops (prog : Program) (P : List (Name × Ty)) (args : List Expr)
-    (exprs : ∀ e ∈ args, opExpr prog P e = true) :
-    args.forM (checkPrintLiteralDrops prog) = pure () := by
-  induction args with
-  | nil => rfl
-  | cons a t ih =>
-    have ha : checkPrintLiteralDrops prog a = pure () := by
-      apply Check.checkPrintLiteralDrops_other
-      intro t es pre early post heq
-      have := exprs a (.head _)
-      rw [heq] at this
-      simp [opExpr] at this
-    change checkPrintLiteralDrops prog a >>= (fun _ => t.forM (checkPrintLiteralDrops prog)) = pure ()
-    rw [ha, pure_bind]
-    exact ih (fun b mem => exprs b (.tail _ mem))
-
 end ScalarStmtCheck
 open ScalarStmtCheck
 
@@ -94,7 +76,13 @@ theorem checkedScalarPrint {prog : Program} {sig : FunDecl} {s : Check.State} {a
   have noCleanup := ScalarCheck.scalarGettersCleanup prog
     ((opArgs_eq_all prog P args).trans (List.all_eq_true.mpr fields))
   simp only [finishGetterLoads, noCleanup, Bool.false_eq_true, ite_false, pure_bind]
-  rw [printDrops prog P args exprs]
+  have notWrapped : ∀ e ∈ args, ∀ t es pre early post,
+      e ≠ .withDrops (.list t es) pre early post :=
+    fun e mem t es pre early post heq => by
+      have := exprs e mem
+      rw [heq] at this
+      simp [opExpr] at this
+  rw [printDrops prog P args notWrapped]
   exact CheckReads.pure s (fun e mem => typed ⟨e, mem⟩ (List.mem_attach ..))
 
 end MojoGrimoire.Soundness

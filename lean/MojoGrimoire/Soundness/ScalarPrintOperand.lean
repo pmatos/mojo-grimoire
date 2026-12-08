@@ -84,14 +84,21 @@ theorem printArgReads {prog : Program} {P : List (Name × Ty)} {s : Check.State}
     rw [Check.printArg_str]
     rcases opArg_cases fields with ⟨n, h⟩ | ⟨b, h⟩ | ⟨p, x, st, h, _⟩ | ⟨f, args, h, _⟩ |
       ⟨op, a, h, _⟩ | ⟨op, a, b, h, _⟩ <;> cases h
-  · have notStr : ∀ t, a ≠ .str t := fun t h => hstr ⟨t, h⟩
-    rw [Check.printArg_value prog notStr]
-    rw [ScalarCheck.scalarExprModes fields true true none false]
-    apply CheckReads.bind (check true)
-    intro t ht
-    split
-    · exact CheckReads.pure _ ⟨t, ht, printable_scalar ht ‹_›⟩
-    · exact CheckReads.fail _
+  · by_cases hw : ∃ (t : Ty) (es : List Expr) (pre early post : List Place),
+        a = .withDrops (.list t es) pre early post
+    · obtain ⟨t, es, pre, early, post, rfl⟩ := hw
+      rw [Check.printArg_wrapped]
+      simp [opArg, opExpr] at fields
+    · have notStr : ∀ t, a ≠ .str t := fun t h => hstr ⟨t, h⟩
+      have notWrapped : ∀ t es pre early post, a ≠ .withDrops (.list t es) pre early post :=
+        fun t es pre early post h => hw ⟨t, es, pre, early, post, h⟩
+      rw [Check.printArg_value prog notStr notWrapped]
+      rw [ScalarCheck.scalarExprModes fields true true none false]
+      apply CheckReads.bind (check true)
+      intro t ht
+      split
+      · exact CheckReads.pure _ ⟨t, ht, printable_scalar ht ‹_›⟩
+      · exact CheckReads.fail _
 
 /-- Checking, and marking, the arguments of `print` used as a value reads
 the state, and types each at a printable scalar. -/
@@ -133,6 +140,7 @@ theorem printValueReads {prog : Program} {P : List (Name × Ty)} {s : Check.Stat
       recheckPlaces prog args ks
       recheckLiterals prog args ks
       let _ ← finishGetterLoads prog args .getters .noneType
+      args.forM (checkPrintLiteralDrops prog)
       pure .noneType) s
       (ScalarTypedAs prog (Strict s) s.vars (.call "print" args)) := by
   obtain ⟨-, fields, -⟩ := opArg_call h
@@ -153,6 +161,9 @@ theorem printValueReads {prog : Program} {P : List (Name × Ty)} {s : Check.Stat
   have clean := ScalarCheck.scalarGettersCleanup prog
     ((opArgs_eq_all prog P args).trans (List.all_eq_true.mpr fieldsAll))
   simp only [finishGetterLoads, clean, Bool.false_eq_true, ite_false, pure_bind]
+  have notWrapped : ∀ a ∈ args, ∀ t es pre early post, a ≠ .withDrops (.list t es) pre early post :=
+    fun a mem => ScalarStmtCheck.notWrapped_of_opArg (fieldsAll a mem)
+  rw [ScalarStmtCheck.printDrops prog P args notWrapped]
   exact CheckReads.pure _ (.print free builtin unbound
     (by simpa using printTypes_length args typed) (printTypes_typed args typed)
     (printTypes_scalar args typed))

@@ -116,9 +116,23 @@ theorem printArg_step (p : Program) (e : Expr) (h : SwapBelow p (5 * sizeOf e + 
   by_cases hstr : ∃ t, e = .str t
   · obtain ⟨t, rfl⟩ := hstr
     rw [printArg_str, printArg_str]
-  · have notStr : ∀ t, e ≠ .str t := fun t he => hstr ⟨t, he⟩
-    rw [printArg_value (elabProgram p) notStr, printArg_value p notStr]
-    rw [h.expr true e true none false (by show 5 * sizeOf e < 5 * sizeOf e + 4; omega)]
+  · by_cases hw : ∃ (t : Ty) (es : List Expr) (pre early post : List Place),
+      e = .withDrops (.list t es) pre early post
+    · obtain ⟨t, es, pre, early, post, rfl⟩ := hw
+      rw [printArg_wrapped, printArg_wrapped]
+      have notStr' : ∀ s : String, (.list t es : Expr) ≠ .str s := fun s he => by cases he
+      have notWrapped' : ∀ (u : Ty) (es' : List Expr) (pre early post : List Place),
+          (.list t es : Expr) ≠ .withDrops (.list u es') pre early post :=
+        fun u es' pre early post he => by cases he
+      rw [printArg_value (elabProgram p) notStr' notWrapped',
+        printArg_value p notStr' notWrapped']
+      simp only [h.expr true (.list t es) true none false (by swap_bound)]
+    · have notStr : ∀ t, e ≠ .str t := fun t he => hstr ⟨t, he⟩
+      have notWrapped : ∀ t es pre early post, e ≠ .withDrops (.list t es) pre early post :=
+        fun t es pre early post he => hw ⟨t, es, pre, early, post, he⟩
+      rw [printArg_value (elabProgram p) notStr notWrapped,
+        printArg_value p notStr notWrapped]
+      rw [h.expr true e true none false (by show 5 * sizeOf e < 5 * sizeOf e + 4; omega)]
 
 theorem printArgs_step (p : Program) (es : List Expr) (h : SwapBelow p (5 * sizeOf es + 3)) :
     printArgs (elabProgram p) es = printArgs p es := by

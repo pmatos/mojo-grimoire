@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.Binary
 import MojoGrimoire.Check.Elems
+import MojoGrimoire.Check.PrintDrops
 import MojoGrimoire.Check.Range
 
 /-!
@@ -19,8 +20,8 @@ changes, are checked as `Change` says. An argument that
 does not fit is reported as `Fit` says, which also gives
 the rules of literals, of `List[u](…)` and of its `range` argument; the
 elements of some literals are checked as `MojoGrimoire.Check.Elems` says,
-and the arguments of `range` as `MojoGrimoire.Check.Range` says. The literal accepted by `len` and its diagnostic order are described
-at `lenLiteral` (#341). `print`, used as a value, has type `None` (`printable`). The checks of
+and the arguments of `range` as `MojoGrimoire.Check.Range` says. `print`,
+used as a value, has type `None`. The checks of
 `MojoGrimoire.Check.Methods` and of `MojoGrimoire.Check.Compare` follow.
 The binary checker owns the ordering of a comparison's misfit and the
 copies of its literals (`MojoGrimoire.Check.Binary`, #338).
@@ -76,6 +77,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
         recheckPlaces prog ps ks
         recheckLiterals prog ps ks
         let _ ← finishGetterLoads prog ps .getters .noneType
+        ps.forM (checkPrintLiteralDrops prog)
         pure .noneType
       | _, _, .missingMethod .. => rejectAfter (typeArgs prog args) err
       | _, _, _ => throw err
@@ -157,6 +159,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
 /-- Checks a value that `print` writes in an expression. -/
 def printArg (prog : Program) : Expr → CheckM Unit
   | .str _ => pure ()
+  | .withDrops (inner@(.list ..)) _ _ _ => printArg prog inner
   | e => do
     let t ← checkExprAs prog true e true
     unless printable t do throw (CheckError.notPrintable t)
