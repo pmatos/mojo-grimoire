@@ -2,6 +2,7 @@ import VersoManual
 import MojoSpecSite.ReadableElab
 import MojoSpec.Check.Errors
 import MojoSpec.Check.Env
+import MojoSpec.Check.Printable
 import MojoSpec.Check.State
 import MojoSpec.Check.Loc
 import MojoSpec.Check.Fit
@@ -19,6 +20,8 @@ import MojoSpec.Check.Binary
 import MojoSpec.Check.Elems
 import MojoSpec.Check.Range
 import MojoSpec.Check.Expr
+import MojoSpec.Check.PrintDrops
+import MojoSpec.Check.PrintCases
 import MojoSpec.Check.PlaceCases
 import MojoSpec.Check.Ref
 import MojoSpec.Check.Subscript
@@ -50,6 +53,7 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Errors "Errors" MojoSpec.Check.Errors (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Env "The program's tables" MojoSpec.Check.Env (level := 1)}
+{includeReadable "." MojoGrimoire.Check.Printable "Printable types" MojoSpec.Check.Printable (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.State "The context of validation" MojoSpec.Check.State (level := 1)}
 
@@ -82,6 +86,9 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Range "The arguments of range" MojoSpec.Check.Range (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Expr "Expressions and arguments" MojoSpec.Check.Expr (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.PrintDrops "The drops around a printed literal" MojoSpec.Check.PrintDrops (level := 1)}
+{includeReadable "." MojoGrimoire.Check.PrintCases "The cases of print" MojoSpec.Check.PrintCases (level := 1)}
 {includeReadable "." MojoGrimoire.Check.PlaceCases "Checks of a place, one case at a time" MojoSpec.Check.PlaceCases (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Ref "References" MojoSpec.Check.Ref (level := 1)}

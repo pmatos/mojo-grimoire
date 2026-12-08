@@ -108,11 +108,12 @@ namespace MojoGrimoire.Parse
 open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- The type of a call of `f` with no signature: a struct's, even when it
-cannot be built, so that the checker reports why; `len`'s `Int`; and
-otherwise none. -/
+cannot be built, so that the checker reports why; `len`'s `Int`; the
+standard library's `print`, whose value is `None`; and otherwise none. -/
 def unsignedResult (prog : Program) (f : Name) : Option Ty :=
   if (findStruct prog f).isSome then some (.struct f)
   else if f == "len" then some .int
+  else if f == "print" then some .noneType
   else none
 
 /-- The argument that inference gave a literal passed to the parameter

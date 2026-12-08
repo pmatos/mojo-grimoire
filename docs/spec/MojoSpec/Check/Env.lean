@@ -18,7 +18,9 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 What validation looks up in a program: its structs and functions, the
 fields and methods of a struct, the signature of each call and method call,
-and how the values of a type are copied and destroyed. Inference, validation and the destruction of values all read the signatures of calls here.
+how the values of a type are copied and destroyed, and which of them
+`print` can write. Inference, validation and the destruction of values all
+read the signatures of calls here.
 
 :::readable MojoGrimoire.Check.findStruct MojoGrimoire.Check.findFun MojoGrimoire.Check.fieldTy MojoGrimoire.Check.findMethod MojoGrimoire.Check.declaresDestructor MojoGrimoire.Check.fieldOf MojoGrimoire.Check.fieldNames (fingerprint := "18310290063003475534")
 *Definition: lookups.* Validation finds a struct or a function of the
