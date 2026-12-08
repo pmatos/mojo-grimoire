@@ -198,7 +198,7 @@ def placeLocs : List Pending → List Nat
 those of its first, then those of the rest. -/
 theorem placeLocs_cons (p : Pending) (ps : List Pending) :
     placeLocs (p :: ps) = placeLocs [p] ++ placeLocs ps := by
-  rcases p with (_ | _ | _) | _ | _ | _ | _ <;> rfl
+  rcases p with (_ | _ | _) | _ | _ | _ | _ | _ <;> rfl
 
 /-- A variable passed to a scalar parameter is located, not read: it is
 passed as a copy of its cell to a `var` parameter, as a load of its cell

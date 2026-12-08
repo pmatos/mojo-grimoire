@@ -7,16 +7,16 @@ open MojoSpecSite
 
 #doc (Manual) "Evaluating the arguments of a call" =>
 
-:::moduleDocs (fingerprint := "15861251177395178193")
+:::moduleDocs (fingerprint := "5907614787903409503")
 :::
 
 A call to a function whose parameters are `Int` or `Bool` values, passed `read`, `var` or `mut`, or `read` structs, evaluates its arguments, left to right, and then reads each of them into a value, or, for a `mut` parameter, passes the cell of the variable passed. A variable passed by value is located when it is evaluated and read only once every argument is evaluated. A later argument may call a function that overwrites the cell of a variable located before it, with a scalar of the same type. A construction passed to a `read` struct parameter is passed as a temporary, whose cell no later argument overwrites.
 
-:::readable MojoGrimoire.Soundness.ArgAt MojoGrimoire.Soundness.Overwrites.struct MojoGrimoire.Soundness.ArgAt.overwrite MojoGrimoire.Soundness.PendingAt MojoGrimoire.Soundness.PendingAt.overwrite (fingerprint := "10481511388677350942")
+:::readable MojoGrimoire.Soundness.ArgAt MojoGrimoire.Soundness.Overwrites.struct MojoGrimoire.Soundness.ArgAt.overwrite MojoGrimoire.Soundness.PendingAt MojoGrimoire.Soundness.PendingAt.overwrite (fingerprint := "15862531561108133649")
 An argument for a parameter as a call receives it is a value of the parameter's scalar type, or, for a `mut` parameter, the root of the cell of a variable that holds a scalar of the type, or, for a `read` parameter of a struct type, the root of the cell of a temporary that holds a whole value of the type. Evaluated but not yet read, it is the copy of an operand of the parameter's type, the load of such an operand, or such an argument. An overwrite of a store changes only scalars, so a cell that holds a whole struct keeps it, and an argument, evaluated or received, keeps its type in every store that overwrites its own.
 :::
 
-:::readable MojoGrimoire.Soundness.operandValue MojoGrimoire.Soundness.pendingValue MojoGrimoire.Soundness.OperandAt.loadExact MojoGrimoire.Soundness.OperandAt.notStruct MojoGrimoire.Soundness.OperandAt.value MojoGrimoire.Soundness.pendingValues_args MojoGrimoire.Soundness.operandVar (fingerprint := "8736279661191262995")
+:::readable MojoGrimoire.Soundness.operandValue MojoGrimoire.Soundness.pendingValue MojoGrimoire.Soundness.OperandAt.loadExact MojoGrimoire.Soundness.OperandAt.notStruct MojoGrimoire.Soundness.OperandAt.value MojoGrimoire.Soundness.pendingValues_args MojoGrimoire.Soundness.operandVar (fingerprint := "6835540932124757548")
 An operand reads as the value it is, or as the part of its cell at its path; an evaluated argument reads as the value of its operand, or as the argument it already is. Loading an operand only reads, and gives the value it reads as. An operand of a scalar type reads as a value of the type, and no operand has a struct type. Evaluated arguments of scalar parameters and of parameters of a struct type, read from a store, give an argument of each parameter in that store. A variable as an operand is located, not read: the operand is its cell, and nothing changes.
 :::
 
@@ -28,7 +28,7 @@ A call that runs no code of a struct is no subscript read late, and no truth tes
 A variable passed to a scalar parameter is located, not read: it is passed as a copy of its cell to a `var` parameter, as a load of its cell to a `read` one, and as its cell to a `mut` one, and nothing changes. Its value is read once every argument is evaluated.
 :::
 
-:::readable MojoGrimoire.Soundness.cellOf MojoGrimoire.Soundness.placeLocs MojoGrimoire.Soundness.placeLocs_cons MojoGrimoire.Soundness.prepareArg_scalar (fingerprint := "8302244811884515347")
+:::readable MojoGrimoire.Soundness.cellOf MojoGrimoire.Soundness.placeLocs MojoGrimoire.Soundness.placeLocs_cons MojoGrimoire.Soundness.prepareArg_scalar (fingerprint := "3614542856412031561")
 The cell of a name is the cell its binding has. The cells that evaluated arguments pass by reference are those of their places, in order. When every function is safe to call below the fuel and the store agrees with the frame of the variables, evaluating, without reading it, a typed expression of the type of a scalar parameter, a field read included, which runs at that type and is a variable when the parameter is `mut`, gives an argument of the parameter, evaluated but not yet read, overwrites the store for the variables, and passes by reference the cell of the variable passed `mut`, if any.
 :::
 

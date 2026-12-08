@@ -30,7 +30,7 @@ theorem argLocs_map (store : Array Value) :
     ∀ ps : List Pending, argLocs (ps.map (pendingValue store)) = placeLocs ps
   | [] => rfl
   | p :: ps => by
-    rcases p with (_ | _ | _) | _ | _ | _ | _ <;> simp [argLocs, placeLocs, pendingValue, argLocs_map store ps]
+    rcases p with (_ | _ | _) | _ | _ | _ | _ | _ <;> simp [argLocs, placeLocs, pendingValue, argLocs_map store ps]
 
 /-- A list without repeats keeps none under a map that is injective on it. -/
 theorem nodup_map_on {α β : Type} {f : α → β} {l : List α}

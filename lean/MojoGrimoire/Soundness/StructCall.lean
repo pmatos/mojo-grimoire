@@ -134,6 +134,7 @@ theorem madeBy_temps {ps : List Pending} (each : ∀ p ∈ ps, NoPendingTemp p) 
     | .temp o, h => exact absurd rfl (h o none).1
     | .literal o (some x), _ => rfl
     | .literal o none, h => exact absurd rfl (h o none).2
+    | .move _, _ => rfl
   subst empty
   simp only [List.append_nil, List.length_nil, Nat.zero_max, List.getElem?_nil, Option.getD_none,
     List.map_nil, List.nil_append, Nat.add_zero]

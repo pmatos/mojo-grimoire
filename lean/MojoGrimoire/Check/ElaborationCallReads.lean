@@ -10,6 +10,21 @@ namespace MojoGrimoire.Check.CallInput
 
 open MojoGrimoire.Core MojoGrimoire.Elab SlotPreservation ElaborationFrame RootCleanup CallBorrow CallLive
 
+/-- Named arguments are places, so a call over them transfers none. -/
+theorem consumedArgs_places (ps : List Param) (xs : List Name) :
+    consumedArgs ps (places xs) = [] := by
+  induction xs generalizing ps with
+  | nil => cases ps <;> rfl
+  | cons x xs ih =>
+    cases ps with
+    | nil => rfl
+    | cons prm prms =>
+      have h := ih prms
+      simp only [places, List.map_cons] at h ⊢
+      simp only [consumedArgs]
+      rw [h]
+      cases prm.conv <;> rfl
+
 theorem named_rechecks (p : Program) (xs : List Name) (s : State)
     (ready : ∀ x ∈ xs, wholeBinding x s) : (recheckLocs p (marks xs s.changes.length)).run s = .ok ((),s) := by
   induction xs with
@@ -51,7 +66,8 @@ theorem finish_storage (p : Program) (sig : Signature) (xs : List Name) (f : Nam
     rfl
   have load : finishGetterLoads p (places xs) (callLoadOrder p f sig.params) .noneType = pure .noneType := by
     simp [finishGetterLoads,no_cleanup]
-  simp only [finishCall,Bool.false_and,Bool.false_eq_true,ite_false,load,pure_bind] at ok
+  simp only [finishCall, consumedArgs_places, Bool.false_and, Bool.false_eq_true, ite_false, load,
+    pure_bind] at ok
   rw [StateT.run_bind,operands] at ok
   change (do
     let changed ← changedArgs p sig.params (places xs)

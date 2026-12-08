@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "What an operation destroys: readable blocks" =>
 
-:::moduleDocs (fingerprint := "17689819492523709059")
+:::moduleDocs (fingerprint := "14107763346721784720")
 :::
 
 What an operation of an explicit expression destroys, for
@@ -24,9 +24,10 @@ the places among its getter's arguments until its getter is called
 (`MojoGrimoire.Elab.Late`). Given the slots live once it is done, those it
 uses by value and nowhere later die once its operands are read, and those
 it uses by reference once it is done. A method call that takes `var self`
-on `q^` consumes `q`, so nothing destroys it.
+on `q^` consumes `q`, and so does a call whose `var` argument is `q^`,
+after the arguments' getters, so nothing destroys `q`.
 
-:::readable MojoGrimoire.Elab.Ctx MojoGrimoire.Elab.locOperand MojoGrimoire.Elab.directOf MojoGrimoire.Elab.opKeep MojoGrimoire.Elab.directArgs MojoGrimoire.Elab.placeUses MojoGrimoire.Elab.opDrops MojoGrimoire.Elab.splitPost MojoGrimoire.Elab.withDropsOf (fingerprint := "5325101184204466905")
+:::readable MojoGrimoire.Elab.Ctx MojoGrimoire.Elab.locOperand MojoGrimoire.Elab.directOf MojoGrimoire.Elab.opKeep MojoGrimoire.Elab.directArgs MojoGrimoire.Elab.placeUses MojoGrimoire.Elab.opDrops MojoGrimoire.Elab.splitPost MojoGrimoire.Elab.withDropsOf (fingerprint := "9090959905473230615")
 *Definition: what an operation destroys.* Inside a function, the destruction of values
 knows the program, the slots, the slots the function owns in the order they
 die, the types of the variables declared so far, and the slots of its
@@ -60,11 +61,12 @@ subscript read late only that. The slots that a list
 of operands read by reference uses directly are the union of theirs.
 :::
 
-:::readable MojoGrimoire.Elab.consumedSlot MojoGrimoire.Elab.consumedIn MojoGrimoire.Elab.consumedList MojoGrimoire.Elab.consumedIndex MojoGrimoire.Elab.transferredIn MojoGrimoire.Elab.partlyMoved (fingerprint := "13337018671913265073")
-*Definition: consumed receivers.* A method call on $`q\,\hat{}`, where
+:::readable MojoGrimoire.Elab.consumedSlot MojoGrimoire.Elab.transferredArgs MojoGrimoire.Elab.consumedIn MojoGrimoire.Elab.consumedList MojoGrimoire.Elab.consumedIndex MojoGrimoire.Elab.transferredIn MojoGrimoire.Elab.partlyMoved (fingerprint := "12548407722369610796")
+*Definition: consumed receivers and arguments.* A method call on $`q\,\hat{}`, where
 $`q` is a whole slot and the method takes `var self`, consumes $`q`: it
-moves the value away, and the method destroys it. An expression consumes
-the slots that the method calls in it consume, at any depth, also inside
+moves the value away, and the method destroys it. A call whose `var`
+argument is $`q\,\hat{}` consumes $`q` once its arguments have been read
+(`transferredArgs`). An expression consumes the slots that the method calls in it consume, at any depth, also inside
 an index expression, the argument of $`\mathsf{List}[u](e)`, or the value
 of a temporary. With `partsOnly` set, the walk collects the owners of
 receivers consumed through a proper part. The transfer set includes
