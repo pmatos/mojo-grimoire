@@ -52,7 +52,12 @@ where its temporaries were never filled.
   (`assign_index_drop_fieldread`), and a place reached through a field of
   the index place with it (`assign_index_drop_nested_fieldread`). A `ref` binding is not a use of the place it
   binds: a binding that no later statement uses leaves the place to die at
-  its previous last use, as the compiler does (#523). A place reached
+  its previous last use, as the compiler does (#523). An expression
+  statement that is a place is no use of a bare variable or a field of one,
+  so a value whose only later appearance is such a statement dies at its
+  previous last use; an element, or a place reached through `p^`, is read
+  by the subscript or the transfer that locates it and is a use, and so is
+  a bare `p^`, which moves nothing (#400). A place reached
   through an element of a list or an array is read by the subscript that
   locates it, and a place reached through `p^.f` reads `p`, so the value
   the place starts from dies after the binding, and so does a temporary
