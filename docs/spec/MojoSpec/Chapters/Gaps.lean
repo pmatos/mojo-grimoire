@@ -163,14 +163,12 @@ the return when a field is not (`uninitializedAtExit`).
 ```
 def main():
     var u = None
-    var a = print(2)
 ```
 
-The compiler accepts `None` written as an expression, as the type of a
-parameter or of a field, and a call of `print` used as a value of type
-`None`. The specification accepts `None` only as the value of a call that
-returns nothing ([#183](https://github.com/pmatos/mojo-grimoire/issues/183),
-[#442](https://github.com/pmatos/mojo-grimoire/issues/442)).
+The compiler accepts `None` written as an expression, and as the type of a
+parameter or of a field. The specification accepts `None` only as the value
+of a call that returns nothing
+([#183](https://github.com/pmatos/mojo-grimoire/issues/183)).
 
 ## Operators on lists, and methods called by name
 

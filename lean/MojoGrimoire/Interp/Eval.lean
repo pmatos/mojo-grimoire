@@ -1,4 +1,4 @@
-import MojoGrimoire.Interp.Args
+import MojoGrimoire.Interp.Builtins
 import MojoGrimoire.Interp.Prepare
 import MojoGrimoire.Interp.Release
 
@@ -291,16 +291,15 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
         dropAll prog n env pre
         callFun prog n fd as fun r as => fin 0 ps (pure r.owned) as
       | none, none, "len", [a] => do
-        let k ← match ← evalListArg prog n env a (elements := false) with
-          | .list es => pure es.length
-          | .int _ | .intLit _ => pure 1
-          | _ => stuck "len of a value that is not a list or an Int"
+        let v ← lenOf (evalListArg prog n env a (elements := false))
         dropAll prog n env pre; fin 0 [] (pure .none) []
-        pure (.value (.int k))
+        pure (.value v)
       | none, none, "range", args => do
         let vs ← loadArgs prog n env (← evalArgs prog n env (rangeParams args.length) args)
         dropAll prog n env pre; fin 0 [] (pure .none) []
         pure (.value (← rangeOf n vs))
+      | none, none, "print", args =>
+        printResult (evalOperand prog n env) (loadOperand prog n env) args (dropAll prog n env pre) (fin 0 [] (pure .none) [])
       | _, _, _, _ => stuck s!"unknown function {f}"
     | .method p m args => do
       let r ← placeRef prog n env p
@@ -379,9 +378,7 @@ def execStmt (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (s : Stmt) 
     | .discard e => do
       discardWith (placeRef prog n env) (evalResult prog n env) (destroy prog n) e
       pure env
-    | .print args => do
-      printLine (evalOperand prog n env) (loadOperand prog n env) args
-      pure env
+    | .print args => printStmt (evalOperand prog n env) (loadOperand prog n env) env args
     | .ifElse c a b => do
       let blk := if ← asBool (← evalExpr prog n env c) then a else b
       let _ ← nested 1 (execBlock prog n refs env blk)

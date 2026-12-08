@@ -1,5 +1,6 @@
 import MojoGrimoire.Soundness.ScalarDeclCheck
 import MojoGrimoire.Check.PrintCases
+import MojoGrimoire.Soundness.ScalarPrintPlaces
 
 /-!
 The checker prepares print arguments, remembers their change marks and
@@ -41,61 +42,6 @@ theorem mapMarks {α : Type} (xs : List α) (f : α → CheckM Nat) (s : Check.S
     intro _ qs
     exact CheckReads.pure _ fun b mem => (List.mem_cons.mp mem).elim (fun eq => eq ▸ qa) (qs b)
 
-/-- The places remembered by print arguments of the fragment, with their
-marks. -/
-theorem printLocs {prog : Program} {P : List (Name × Ty)} (fragment : OpFunctions prog) (args : List Expr)
-    (ks : List Nat) (fields : ∀ e ∈ args, opArg prog P e = true) :
-    ((args.zip ks).mapM (fun (e,j) => do pure (← lateLocs prog e, j)) : CheckM _) =
-      pure ((args.zip ks).map fun (e, j) => (scalarPlaces e, j)) := by
-  induction args generalizing ks with
-  | nil => rfl
-  | cons a tail ih =>
-    cases ks with
-    | nil => rfl
-    | cons k ks =>
-      simp only [List.zip_cons_cons, List.mapM_cons, scalarLateLocs fragment (fields a (.head _)),
-        ih ks (fun b mem => fields b (.tail _ mem)), pure_bind, List.map_cons]
-
-/-- Rechecking the places of print arguments of the fragment, at any
-marks, only reads the state. -/
-theorem printRecheck {prog : Program} {P : List (Name × Ty)} {s : Check.State} (fragment : OpFunctions prog)
-    (args : List Expr) (ks : List Nat) (fields : ∀ e ∈ args, opArg prog P e = true) :
-    CheckReads (recheckPlaces prog args ks) s (fun _ => True) := by
-  simp only [Check.recheckPlaces_eq, printLocs fragment args ks fields, pure_bind]
-  exact recheckLocsReads prog s _
-
-/-- A print argument of the fragment contains no literal storage that
-needs a delayed check. -/
-theorem printLiterals {P : List (Name × Ty)} (prog : Program) (args : List Expr) (ks : List Nat)
-    (fields : ∀ e ∈ args, opArg prog P e = true) :
-    recheckLiterals prog args ks = pure () := by
-  induction args generalizing ks with
-  | nil => rfl
-  | cons a tail ih =>
-    cases ks with
-    | nil => rfl
-    | cons k ks =>
-      simp [recheckLiterals, scalarLiteralLocs (fields a (.head _)),
-        ih ks (fun b mem => fields b (.tail _ mem))]
-
-/-- A scalar print argument has no wrapped literal, so the drops of the
-wrapped literals are absent from the scalar fragment's print. -/
-theorem printDrops (prog : Program) (P : List (Name × Ty)) (args : List Expr)
-    (exprs : ∀ e ∈ args, opExpr prog P e = true) :
-    args.forM (checkPrintLiteralDrops prog) = pure () := by
-  induction args with
-  | nil => rfl
-  | cons a t ih =>
-    have ha : checkPrintLiteralDrops prog a = pure () := by
-      apply Check.checkPrintLiteralDrops_other
-      intro t es pre early post heq
-      have := exprs a (.head _)
-      rw [heq] at this
-      simp [opExpr] at this
-    change checkPrintLiteralDrops prog a >>= (fun _ => t.forM (checkPrintLiteralDrops prog)) = pure ()
-    rw [ha, pure_bind]
-    exact ih (fun b mem => exprs b (.tail _ mem))
-
 end ScalarStmtCheck
 open ScalarStmtCheck
 
@@ -130,7 +76,13 @@ theorem checkedScalarPrint {prog : Program} {sig : FunDecl} {s : Check.State} {a
   have noCleanup := ScalarCheck.scalarGettersCleanup prog
     ((opArgs_eq_all prog P args).trans (List.all_eq_true.mpr fields))
   simp only [finishGetterLoads, noCleanup, Bool.false_eq_true, ite_false, pure_bind]
-  rw [printDrops prog P args exprs]
+  have notWrapped : ∀ e ∈ args, ∀ t es pre early post,
+      e ≠ .withDrops (.list t es) pre early post :=
+    fun e mem t es pre early post heq => by
+      have := exprs e mem
+      rw [heq] at this
+      simp [opExpr] at this
+  rw [printDrops prog P args notWrapped]
   exact CheckReads.pure s (fun e mem => typed ⟨e, mem⟩ (List.mem_attach ..))
 
 end MojoGrimoire.Soundness

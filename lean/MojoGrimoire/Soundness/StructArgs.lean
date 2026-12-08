@@ -116,6 +116,10 @@ theorem prepareArg_struct {prog : Program} {vars : List VarState} {env : Env} {p
     refine absurd (fun S as eq => ?_) notCons
     cases eq
     simp [constructs, findStruct_free free]
+  | print =>
+    obtain ⟨S, hS⟩ := isStruct
+    rw [hty] at hS
+    cases hS
   | int | bool | var | unary | binary | field =>
     exact absurd (fun S as eq => by cases eq) notCons
 

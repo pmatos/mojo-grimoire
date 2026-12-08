@@ -1,4 +1,6 @@
 import MojoGrimoire.Check.Subscript
+import MojoGrimoire.Check.PrintDrops
+import MojoGrimoire.Check.Printable
 import MojoGrimoire.Check.Exit
 
 /-!
@@ -81,13 +83,6 @@ open MojoGrimoire.Core
 /-- The type of the expression `e`, used as a value. -/
 def checkExpr (prog : Program) (e : Expr) : CheckM Ty := checkExprAs prog false e
 
-/-- Whether `print` can write a value of type `t`: an `Int`, a `Bool`, or a
-list or an array of values it can write. -/
-def printable : Ty → Bool
-  | .int | .bool => true
-  | .list t | .array t _ => printable t
-  | _ => false
-
 /-- Checks a value printed by `print`: a string literal, or a value that
 `print` can write. `print` reads a place by reference, so it copies
 nothing, and a call that returns a reference gives the value it points
@@ -100,15 +95,6 @@ def checkPrintArg (prog : Program) : Expr → CheckM Unit
       | .place p => do checkIndices prog p; readPlace prog p
       | e => checkExprAs prog true e true
     unless printable t do throw (CheckError.notPrintable t)
-
-/-- Checks the drops that elaboration puts around the literal argument `e`
-of `print`, once the operation's operands are read: the literal is built
-then, before `print` writes, and its base places die then. -/
-def checkPrintLiteralDrops (prog : Program) : Expr → CheckM Unit
-  | .withDrops (inner@(.list ..)) pre early post => do
-    checkPreCall prog inner pre
-    let _ ← endDrops prog (early ++ post) .noneType
-  | _ => pure ()
 
 /-- The arguments among `args` that the parameters `params` take by
 reference, not by value and not as `out`, the receiver of a method first. -/
