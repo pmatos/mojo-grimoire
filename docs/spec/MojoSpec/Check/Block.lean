@@ -13,11 +13,14 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Blocks: readable blocks" =>
 
-:::moduleDocs (fingerprint := "2561576247532628025")
+:::moduleDocs (fingerprint := "5826293363434665796")
 :::
 
 The checking of blocks: the statements of a block in order, the conditions
-of `if` and loops, and the joins of their branches and iterations.
+of `if` and loops, and the joins of their branches and iterations. A body
+starts from the states its parameters enter in (`paramState`, `bodyStates`),
+including the receiver of a method that declares its `self` `out` outside
+`__init__`, which has type `None`.
 
 :::readable MojoGrimoire.Check.checkCond MojoGrimoire.Check.checkStmt MojoGrimoire.Check.checkScope MojoGrimoire.Check.checkBlock MojoGrimoire.Check.checkStmt_expr (fingerprint := "12912420845031534637")
 *Rule: blocks.* A statement that holds no block, including a standalone
@@ -45,4 +48,18 @@ program that holds a constant test that makes code dead
 A block checks its statements in order, and the changes recorded for
 operands start afresh with each statement. What the instantiation phase records in a
 branch or a loop's body is kept after it, in the order of the text.
+:::
+
+:::readable MojoGrimoire.Check.outSelfState MojoGrimoire.Check.bodyStates MojoGrimoire.Check.bodyStates_names MojoGrimoire.Check.bodyStates_congr MojoGrimoire.Check.bodyStates_of_no_out (fingerprint := "18053682403801748882")
+*Definition: an `out` method's receiver.* A method other than
+`__init__` that declares its `self` `out` has, in its body, a `self` of
+type $`\mathsf{None}`: it starts constructing, holds nothing, and is never
+built, since $`\mathsf{None}` has no field and no initializer. A body
+starts from its parameters' states ($`\mathtt{paramState}`), with this
+`self` the exception: another `out` parameter, a function's or a method's
+result, starts as $`\mathtt{paramState}` gives it, constructing and
+holding nothing. Where no parameter is `out`, those are the states
+that $`\mathtt{paramState}` gives. Each state carries its parameter's
+name, and the states depend only on the parameters and the declaration's
+name.
 :::

@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Constructs outside the subset: readable blocks" =>
 
-:::moduleDocs (fingerprint := "8901240802924372310")
+:::moduleDocs (fingerprint := "2515375221777345123")
 :::
 
 The constructs outside the subset of Mojo that this specification covers.
@@ -132,7 +132,7 @@ used as a value. A $`\mathsf{break}` or $`\mathsf{continue}`
 statement is outside the subset wherever it stands.
 :::
 
-:::readable MojoGrimoire.Parse.overloadKind MojoGrimoire.Parse.Declared.ty MojoGrimoire.Parse.Declared.signature MojoGrimoire.Parse.Declared.sameName MojoGrimoire.Parse.Declared.selfValid MojoGrimoire.Parse.Declared.valid MojoGrimoire.Parse.Declared.fieldwiseOf MojoGrimoire.Parse.Declared.repeatsFieldwise MojoGrimoire.Parse.overloads MojoGrimoire.Parse.overloadOutside (fingerprint := "1949046506950214927")
+:::readable MojoGrimoire.Parse.overloadKind MojoGrimoire.Parse.Declared.ty MojoGrimoire.Parse.Declared.signature MojoGrimoire.Parse.Declared.sameName MojoGrimoire.Parse.Declared.selfValid MojoGrimoire.Parse.Declared.valid MojoGrimoire.Parse.Declared.fieldwiseOf MojoGrimoire.Parse.Declared.repeatsFieldwise MojoGrimoire.Parse.overloads MojoGrimoire.Parse.overloadOutside (fingerprint := "10726636221019536890")
 *Definition: overloads.* Two declarations of one name, two free
 functions or two methods of one struct, match when their parameters but
 the `out` ones match in order, in type, with `Self` as the struct, and in
@@ -158,9 +158,11 @@ A declaration is valid alone when its parameters have distinct
 names; its parameters and its result have types of the program, which
 `Self` outside a struct, `List[None]` and a function are not; it has one
 `out` parameter at most, and none beside a result; a `deinit` parameter
-only in a method, of its struct's type; an `out self` only in `__init__`;
-a method's first parameter is its `self`, of its struct's type, `out` in
-`__init__` and of another convention elsewhere (`selfValid`); an origin
+only in a method, of its struct's type; a later `out self` only in
+`__init__`; a method's first parameter is its `self`, of its struct's
+type, `out` in `__init__`, and of another convention elsewhere or `out`
+with no result and a parameter after it of the struct's type, which is its
+self argument (`selfValid`); an origin
 names parameters passed as locations; and an operator method has its
 operator's number of operands. Where validation is stricter than this
 in one of them, the name keeps validation's error, and is not outside

@@ -221,17 +221,9 @@ two disagree, the model follows the compiler.
   initialize a variable, be assigned, be returned from a `None`-returning
   function, and in a literal; `None` itself is still no value
   (#442, #183).
-- `return x` moves a variable the function owns. Any other returned place
-  is copied implicitly, so it must be implicitly copyable. In an `__init__`,
-  `return e` initializes `self` with `e` of the struct's own type: the old
-  `self`, when it holds a value, is destroyed first, and a place among `e`
-  is copied (or transferred with `^`), not moved implicitly. When the
-  returned expression reads `self`, it is evaluated before the old `self`
-  is destroyed, so it sees the value `self` held.
-- At every return, explicit or implicit, a `mut` parameter and the `self`
-  of `__init__` must be wholly initialized. Otherwise the program is
-  rejected as `uninitializedAtExit`, the class of the compiler's "is
-  uninitialized at (the implicit) return from this function" (#52).
+- Returns, the state at a return, and the receiver of a method that
+  declares its `self` `out` are on
+  [semantics-returns.md](semantics-returns.md).
 - Argument exclusivity rejects a location passed `mut` or mutably to
   `ref` that overlaps another argument passed as a location (#381). The
   manual exempts `Int` and `Bool`, but the compiler rejects two aliasing

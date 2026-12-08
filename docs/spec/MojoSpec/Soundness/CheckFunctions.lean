@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Checking every function" =>
 
-:::moduleDocs (fingerprint := "10124722631057869160")
+:::moduleDocs (fingerprint := "4049140465410209440")
 :::
 
 A valid program may declare any number of functions, in any recorded declaration order. Lifetime validation covers the body of each of them, and the program has a `main` to run.
@@ -16,7 +16,7 @@ A valid program may declare any number of functions, in any recorded declaration
 Acceptance of a program supplies the missing-return reports from the type phase and a successful flow check using those reports.
 :::
 
-:::readable MojoGrimoire.Soundness.funStart (fingerprint := "154412856153081277")
+:::readable MojoGrimoire.Soundness.funStart (fingerprint := "17206535008855665877")
 In its ordinary pass, validation starts the body of a function with its parameters as its only locals, each held as its convention says, with reachable control flow and the lifetime obligations that apply at the end of a variable's lifetime.
 :::
 

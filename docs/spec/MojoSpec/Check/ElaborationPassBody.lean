@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Bodies consisting of pass statements" =>
 
-:::moduleDocs (fingerprint := "1641481397531104165")
+:::moduleDocs (fingerprint := "12490314583060490302")
 :::
 
 :::readable MojoGrimoire.Check.PassBodyPreservation.passes MojoGrimoire.Check.PassBodyPreservation.check_pass MojoGrimoire.Check.PassBodyPreservation.run_passes MojoGrimoire.Check.PassBodyPreservation.append_blocks (fingerprint := "3447712898966143475")
@@ -22,7 +22,7 @@ Skipping the entry drop of an `out` result runs through a block of `pass` statem
 A sequence of `pass` statements introduces no declarations, reads no variables and needs no temporary cells. The explicit body therefore consists of its parameter destructions followed by exactly those same statements.
 :::
 
-:::readable MojoGrimoire.Check.PassBodyPreservation.initial MojoGrimoire.Check.PassBodyPreservation.NormalExit MojoGrimoire.Check.PassBodyPreservation.normal_verdict (fingerprint := "11432821855456675739")
+:::readable MojoGrimoire.Check.PassBodyPreservation.initial MojoGrimoire.Check.PassBodyPreservation.NormalExit MojoGrimoire.Check.PassBodyPreservation.normal_verdict (fingerprint := "6381120143453531924")
 An ordinary body starts with its parameters in scope and control at entry. If it reaches the end with all ordinary variables in an admissible final state and no instantiations recorded, its result is determined by its signature, its reference origin and whether its result type requires a return.
 :::
 

@@ -1,6 +1,7 @@
 import MojoGrimoire.Check.Block
 import MojoGrimoire.Check.Params
 import MojoGrimoire.Check.Resolve
+import MojoGrimoire.Check.Shape
 
 /-!
 The checking of whole programs: their declarations, and the body of every
@@ -41,23 +42,6 @@ def checkSignature (prog : Program) (fd : FunDecl) : Except CheckError Unit := d
     unless validTy prog prm.ty do throw (typeError prog prm.ty)
   unless fd.result == .noneType || validTy prog fd.result do throw (typeError prog fd.result)
 
-/-- Rejects a free function named `__init__` or `__deinit__`: the compiler
-requires a method, and reports one named so before it checks the body. -/
-def checkFunctionName (fd : FunDecl) : Except CheckError Unit :=
-  if fd.name == "__init__" || fd.name == "__deinit__" then throw (.notAMethod fd.name) else pure ()
-
-/-- Rejects a parameter list in which a parameter has the convention
-`deinit`, or more than one has `out`, which only the `self` of
-`__init__`/`__deinit__` and the result of a function or a method may have.
-The result is one `out` parameter; a free function's `out` named `self` is
-outside the subset (`MojoGrimoire.Parse.Subset`), and a method's receiver
-is checked by its own shape. -/
-def checkConventions (fn : Name) (params : List Param) : Except CheckError Unit := do
-  let outs := params.filter (·.conv == .out)
-  if outs.length > 1 then throw (.invalidConvention fn)
-  for prm in params do
-    if prm.conv == .deinit then throw (.invalidConvention fn)
-
 /-- Checks the fields of the struct `sd`, as the compiler does when it
 resolves the struct's declaration: they have distinct names, no method has
 the name of a field, and they have declarable types. Two methods of one
@@ -69,24 +53,6 @@ def checkFieldDecls (prog : Program) (sd : StructDecl) : Except CheckError Unit 
     if (fieldTy sd fd.name).isSome then throw (.duplicate fd.name)
   for (_, t) in sd.fields do
     unless validTy prog t do throw (typeError prog t)
-
-/-- Checks the parameters of the method `fd` of the struct `s`: the first is
-`self`, of the struct's type, with the convention `read`, `mut`, `var` or
-`ref`, and no other is `out` or `deinit`. -/
-def checkMethodShape (s : Name) (fd : FunDecl) : Except CheckError Unit := do
-  let some self := fd.params.head? | throw (.invalidSelf fd.name)
-  unless self.name == "self" && self.ty == .struct s do throw (.invalidSelf fd.name)
-  if self.conv == .out || self.conv == .deinit then throw (.invalidSelf fd.name)
-  checkConventions fd.name fd.params.tail
-
-/-- Checks the shape of the initializer `fd` of the struct `s`: its first
-parameter is `out self`, no other is `out` or `deinit`, and it returns
-nothing. -/
-def checkInitShape (s : Name) (fd : FunDecl) : Except CheckError Unit := do
-  let some self := fd.params.head? | throw (.invalidSelf fd.name)
-  unless self == ⟨.out, "self", .struct s⟩ do throw (.invalidSelf fd.name)
-  unless fd.result == .noneType do throw (.invalidReturn fd.name)
-  checkConventions fd.name fd.params.tail
 
 /-- Whether no declaration that the compiler resolves before the origin of
 the function `f` has an error in its resolution (`resolvedBefore`): in a
@@ -139,7 +105,7 @@ def checkBody (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage) (
   checkSignature prog fd
   checkOrigin prog fd (Thunk.mk fun _ => owner.any fun s => resolvesBefore prog (s, fd.name))
   let start : State :=
-    { vars := fd.params.reverse.map paramState, live := true, stale := [], changes := [], phase,
+    { vars := bodyStates fd, live := true, stale := [], changes := [], phase,
       stage, strictIndices := strict, folds }
   let (missing, s) ← (do
       checkBlock prog fd fd.body
