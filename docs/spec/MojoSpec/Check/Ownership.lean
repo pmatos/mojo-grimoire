@@ -7,7 +7,15 @@ open MojoSpecSite
 
 #doc (Manual) "Checking explicit ownership operations" =>
 
-:::moduleDocs (fingerprint := "7397833882801175786")
+:::moduleDocs (fingerprint := "1979664102389283055")
+:::
+
+:::readable MojoGrimoire.Check.literalArg MojoGrimoire.Check.literalArg_other MojoGrimoire.Check.sizeOf_literalArg_le MojoGrimoire.Check.argChecked MojoGrimoire.Check.checkArgLiteralDrops MojoGrimoire.Check.argChecked_place MojoGrimoire.Check.argChecked_other MojoGrimoire.Check.checkArgLiteralDrops_other MojoGrimoire.Check.forM_checkArgLiteralDrops_other MojoGrimoire.Check.sizeOf_argChecked_le (fingerprint := "802178395492429186")
+A call argument that the explicit form wrapped in the drops its literal build makes is checked as the literal itself; those drops are checked once the call's arguments are read and its getters loaded, before it changes any place. An operand of a literal, and a subscript's index, keep their own check with their drops, since no call reads their operation's arguments after them. An argument that is no wrapped literal defers no drops.
+:::
+
+:::readable MojoGrimoire.Check.checkGetterLoad MojoGrimoire.Check.checkGetterLoads MojoGrimoire.Check.finishGetterLoads MojoGrimoire.Check.finishCall (fingerprint := "8516367238467575110")
+At load each getter reads its saved operands and executes its own destruction. The next operand sees the resulting state. Binary operations and printing load getters before other operands. An ordinary call follows its parameter priorities, and a fieldwise construction follows its field priorities. A collection literal loads its elements in their original order. Completing a function call checks the drops of its literal arguments, takes the places its `var` arguments transfer, then records its changes, destructor events and result origins.
 :::
 
 :::readable MojoGrimoire.Check.checkPartEnd MojoGrimoire.Check.checkDrop (fingerprint := "3325791877431130336")
@@ -32,8 +40,4 @@ A call loads its arguments, performs its pre-call destruction, and still needs t
 
 :::readable MojoGrimoire.Check.LoadOrder MojoGrimoire.Check.LoadOrder.param MojoGrimoire.Check.LoadOrder.rank MojoGrimoire.Check.callLoadOrder (fingerprint := "330799743928206180")
 An ordinary call first copies the non-getter values passed to `var` parameters. A fieldwise construction first copies non-getter operands into struct fields. Both then load deferred getters in argument order, followed by the other operands. A one-element literal of `Int` borrowed by a call retains its inner operand and, when the literal has a named temporary cell, fills the hidden cell at that load.
-:::
-
-:::readable MojoGrimoire.Check.checkGetterLoad MojoGrimoire.Check.checkGetterLoads MojoGrimoire.Check.finishGetterLoads MojoGrimoire.Check.finishCall (fingerprint := "12165145199951753602")
-At load each getter reads its saved operands and executes its own destruction. The next operand sees the resulting state. Binary operations and printing load getters before other operands. An ordinary call follows its parameter priorities, and a fieldwise construction follows its field priorities. A collection literal loads its elements in their original order. Completing a function call also takes the places its `var` arguments transfer, records its changes, destructor events and result origins.
 :::

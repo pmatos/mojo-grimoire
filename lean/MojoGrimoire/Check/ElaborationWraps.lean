@@ -295,7 +295,7 @@ theorem elabOps_wraps (ctx : Ctx) (es : List Expr) (after held : List Place) (fr
     apply WrapsList.cons
     · split
       · exact elabLate_wraps ctx e _ _ free.1
-      · exact elabExpr_wraps ctx false e _ free.1
+      · split <;> exact elabExpr_wraps ctx false e _ free.1
     · exact elabOps_wraps ctx rest _ _ free.2
 termination_by structural es
 

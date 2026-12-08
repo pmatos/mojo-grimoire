@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Expressions and arguments: readable blocks" =>
 
-:::moduleDocs (fingerprint := "12004257464994601097")
+:::moduleDocs (fingerprint := "7590678840007823239")
 :::
 
 The checking of expressions and of the arguments of calls.
@@ -43,7 +43,7 @@ its literals (`MojoGrimoire.Check.Binary`). The temporary expressions
 that the destruction of values adds fill and release their hidden
 variables.
 
-:::readable MojoGrimoire.Check.checkExprAs MojoGrimoire.Check.checkOperands MojoGrimoire.Check.typeArg MojoGrimoire.Check.typeArgs MojoGrimoire.Check.ownArgs MojoGrimoire.Check.literalElems MojoGrimoire.Check.lenLiteral MojoGrimoire.Check.lenFirst MojoGrimoire.Check.checkArgs MojoGrimoire.Check.checkArg MojoGrimoire.Check.checkIndices MojoGrimoire.Check.indicesOf MojoGrimoire.Check.checkIndex MojoGrimoire.Check.requireOwnOrigin MojoGrimoire.Check.typePlace (fingerprint := "4449463199336527461")
+:::readable MojoGrimoire.Check.checkExprAs MojoGrimoire.Check.checkOperands MojoGrimoire.Check.typeArg MojoGrimoire.Check.typeArgs MojoGrimoire.Check.ownArgs MojoGrimoire.Check.literalElems MojoGrimoire.Check.lenLiteral MojoGrimoire.Check.lenFirst MojoGrimoire.Check.checkArgs MojoGrimoire.Check.checkArg MojoGrimoire.Check.checkIndices MojoGrimoire.Check.indicesOf MojoGrimoire.Check.checkIndex MojoGrimoire.Check.requireOwnOrigin MojoGrimoire.Check.typePlace (fingerprint := "10337427522121460287")
 *Rule: expressions.* An expression is checked from left to right, and has a
 type:
 
@@ -82,7 +82,9 @@ type:
   mutability, the implicit copies, and last the exclusivity of the
   arguments passed by reference. An operand is typed without the
   releases around it, which come after it is evaluated (`typeArg`,
-  `ownArgs`).
+  `ownArgs`). An argument that the explicit form wrapped in the releases
+  of a literal build is checked as the literal, and its releases once the
+  arguments are read (`argChecked`, `checkArgLiteralDrops`).
   A call of a method callee $`S.m`, which inference makes of an operator
   or a call on a struct, passes its receiver as its
   first argument; one of an in-place method needs a receiver that may

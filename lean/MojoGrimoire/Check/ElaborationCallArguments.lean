@@ -133,7 +133,7 @@ theorem args_state (p : Program) (s out : State) (params : List Param) (xs : Lis
     cases xs with
     | nil => simp only [places,List.map_nil,checkArgs] at checked; contradiction
     | cons x xs =>
-      simp only [places,List.map_cons,checkArgs] at checked
+      simp only [places,List.map_cons,checkArgs,argChecked_place] at checked
       obtain ⟨mark,mid,arg,rest⟩ := bind_success checked
       obtain ⟨v,seen,plain⟩ := scope x List.mem_cons_self
       obtain ⟨stable,available,shape⟩ := arg_state p s mid x prm fit f load v seen plain phase reachable mark arg

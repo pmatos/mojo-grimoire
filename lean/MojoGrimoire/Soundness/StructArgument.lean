@@ -249,7 +249,12 @@ theorem scalarArguments {prog : Program} {L : List Name} {P : List (Name × Ty)}
   | [], _ :: _, _, _, _ | _ :: _, [], _, _, _ => by
     rw [checkArgs] <;> first | exact CheckReads.fail _ | (intros; simp_all)
   | prm :: prms, a :: rest, params, fields, value => by
-    rw [checkArgs]
+    have same : argChecked load a = a := by
+      apply argChecked_other
+      intro inner pre early post h
+      subst h
+      simpa [opArg, opExpr] using fields (.withDrops inner pre early post) (.head rest)
+    rw [checkArgs, same]
     apply CheckReads.bind (scalarArgument fragment locals (fields a (.head _)) (params prm (.head _)) fit
       callee load (value a (.head _)))
     rintro l ⟨typed, hl, place⟩
