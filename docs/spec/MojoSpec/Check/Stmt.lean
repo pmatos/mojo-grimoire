@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Statements: readable blocks" =>
 
-:::moduleDocs (fingerprint := "703046264611624894")
+:::moduleDocs (fingerprint := "14891912426300283751")
 :::
 
 The checking of statements. `MojoGrimoire.Check.Block` checks the blocks
@@ -51,9 +51,10 @@ the value to `None`, and any other type is `typeMismatch`, after the
 value's own errors. A bare `return` gives `None`, which a function whose
 result is not `None` converts to its result type, so that is
 `typeMismatch` too. A list literal fits no initializer of `None`,
-as for a declared variable (`checkInitValue`). Any value returned
-from `__init__` stays `invalidReturn`, once its own expression is typed, as
-for any value (`valueOwn`): Mojo converts it to the struct's type.
+as for a declared variable (`checkInitValue`). A value returned from an
+`__init__` initializes its `self`: Mojo converts it to the struct's own
+type, so another type is `typeMismatch`, a literal that no initializer
+takes is `noMatchingInit`, and the old `self` must be allowed to end.
 
 An assignment to a name of the standard library's prelude (`builtinName`)
 that no variable in scope hides, `len = 5` or `len += 1`, is
@@ -143,7 +144,7 @@ function owns it, as Mojo does; any other returned expression is checked as
 an expression, so a place is copied implicitly.
 :::
 
-:::readable MojoGrimoire.Check.checkDeclInput MojoGrimoire.Check.checkSimple (fingerprint := "15173139983663886909")
+:::readable MojoGrimoire.Check.checkDeclInput MojoGrimoire.Check.checkAssign MojoGrimoire.Check.listUnknown MojoGrimoire.Check.rejectBinarySelf MojoGrimoire.Check.checkSimple (fingerprint := "4388984477443870748")
 *Rule: statements.* A statement that holds no block is checked so; an
 `if` and a loop are checked by the rule of blocks, in the next section.
 
@@ -166,7 +167,7 @@ an expression, so a place is copied implicitly.
   variable in scope has that name, is $`\mathsf{immutablePlace}` before
   anything else, its value included: Mojo finds the library's
   declaration, which may not change;
-* $`p = e` where $`p` holds a subscript of a struct that has a setter
+* $`p = e` (`checkAssign`) where $`p` holds a subscript of a struct that has a setter
   and no getter is $`\mathsf{missingMethod}`, before anything else
   but the errors of the subscript's receiver (`rejectSetterOnly`);
   on a subscript of a struct that has a getter and no setter it
@@ -175,7 +176,10 @@ an expression, so a place is copied implicitly.
   what they move out or change. It then types $`p` in full, its fields
   and its subscripts, before $`e`, as Mojo does, unless $`p` goes through a struct's getter (`throughGetter`). It
   then needs a place the function may change, and checks $`e`.
-  When $`e` is a call or a method call
+  A value that is a literal with no element type or an
+  $`\mathsf{Int}` literal of the wrong length is checked as an initializer
+  of $`p`'s type first (`listUnknown`, `wrongIntLiteral`); any other value is
+  typed first. When $`e` is a call or a method call
   that would be copied implicitly, its type, read by reference, must first
   fit $`p`, or the assignment is a type mismatch, as Mojo reports
   it before the copy. It then needs $`p` of $`e`'s type, and that $`e`
@@ -228,9 +232,13 @@ an expression, so a place is copied implicitly.
   A list literal returned where the result type is $`\mathsf{None}` fits
   no initializer of it, and is
   $`\mathsf{noMatchingInit}` once its elements are typed, as for a
-  declared variable. Any value returned from `__init__` is
-  $`\mathsf{invalidReturn}`, once the value's own expression is
-  typed (`valueOwn`). A function that returns a
+  declared variable. A value returned from an `__init__` initializes its
+  `self`, of the struct's type, as the value of the assignment to `self`
+  does (`checkAssign`): the struct's type takes the place of the result
+  type, so a value of another type is $`\mathsf{typeMismatch}`, a literal
+  that no initializer of the struct takes is $`\mathsf{noMatchingInit}`,
+  and a place that is not implicitly copyable is
+  $`\mathsf{implicitCopy}`. A function that returns a
   reference returns a location whose origins are all within its own
   origin, as the previous section says, and that points into no temporary (`tempOrigin`): it
   is $`\mathsf{escapingReference}` otherwise, and $`\mathsf{notAPlace}`

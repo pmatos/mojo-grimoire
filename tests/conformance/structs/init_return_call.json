@@ -1,0 +1,13 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "init 9",
+    "del 9",
+    "make 2",
+    "init 2",
+    "2",
+    "del 2"
+  ],
+  "class": null,
+  "diagnostic": null
+}
