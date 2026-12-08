@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.EnvCases
 import MojoGrimoire.Soundness.StructGrammar
 import MojoGrimoire.Soundness.ScalarElab
 
@@ -207,7 +208,7 @@ theorem OpFunctions.noOrigins {prog : Program} (fragment : OpFunctions prog) : N
   intro f sig callee ok
   rcases callee with free | cons
   · obtain ⟨fd, c, rfl⟩ := fragment.signature free ok
-    rw [Check.funSig_origin]
+    rw [Check.funSig_origin, Check.resultOut_none c.noOut]
     exact c.origin
   · simp only [constructs, Bool.and_eq_true, Option.any_eq_true] at cons
     obtain ⟨-, sd, found, parts⟩ := cons
@@ -228,7 +229,8 @@ theorem buildPlaces_field (ctx : Ctx) (fragment : OpFunctions ctx.prog) {P : Lis
     have drop : ∀ sig, Check.callSig ctx.prog f = .ok sig → needsDrop sig.result = false := by
       intro sig ok
       obtain ⟨fd, callee, rfl⟩ := fragment.signature free ok
-      rcases fragment.result callee.mem with v | v | v <;> simp [Check.funSig, v, needsDrop]
+      rcases fragment.result callee.mem with v | v | v <;>
+        simp [Check.funSig_result, Check.resultOut_none callee.noOut, v, needsDrop]
     cases hc : Check.callSig ctx.prog f with
     | error => simp [buildPlaces, refCallee, hc, Except.toOption]
     | ok sig => simp [buildPlaces, refCallee, hc, Except.toOption, drop sig hc]

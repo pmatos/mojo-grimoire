@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Statements: readable blocks" =>
 
-:::moduleDocs (fingerprint := "1888003755496634291")
+:::moduleDocs (fingerprint := "6843478081957611720")
 :::
 
 The checking of statements. `MojoGrimoire.Check.Block` checks the blocks
@@ -104,16 +104,19 @@ when the literal is built and before `print` writes
 (`checkPrintLiteralDrops`).
 :::
 
-:::readable MojoGrimoire.Check.checkConstructed (fingerprint := "1834439970033613447")
+:::readable MojoGrimoire.Check.checkConstructed MojoGrimoire.Check.borrowingArgs (fingerprint := "4813201034750362138")
 *Rule: building into an element.* $`p = e` is rejected as
-$`\mathsf{argumentExclusivity}` when $`p` is inside an element of a list,
-and $`e` is a call that builds its result in place and is passed `mut`, or
-`ref` when it may change it, the list or a place that holds it, or a call
-that returns a reference to one: the change would invalidate $`p`. A call of a function or a method builds its result
-in place unless it returns a value used by value (`byValueIn`), such as
-an $`\mathsf{Int}`, or a reference, and so does a struct's `__init__`; a call whose signature has
-a generic result, such as a list method that gives an element, always
-does. $`\mathsf{List}[u](e)` builds its result in place, and passes $`e`
+$`\mathsf{argumentExclusivity}` when $`e` is a call that builds its result
+in place and either is passed `mut`, or `ref` when it may change it, a
+list that $`p` is inside, or a place that holds it, or is passed by
+reference a place inside a list that $`p` holds: rebuilding $`p` as a whole
+invalidates the reference into the element (`invalidates`), and changing
+the list invalidates $`p`. A call that returns a reference to a place in a
+list that $`p` is inside is rejected too by the first rule. A call of a
+function or a method builds its result in place unless it returns a value
+used by value (`byValueIn`), such as an $`\mathsf{Int}`, or a reference,
+and so does a struct's `__init__`; a call whose signature has a generic
+result, such as a list method that gives an element, always does. $`\mathsf{List}[u](e)` builds its result in place, and passes $`e`
 by `ref`.
 :::
 
@@ -147,7 +150,7 @@ function owns it, as Mojo does; any other returned expression is checked as
 an expression, so a place is copied implicitly.
 :::
 
-:::readable MojoGrimoire.Check.checkDeclInput MojoGrimoire.Check.checkAssign MojoGrimoire.Check.listUnknown MojoGrimoire.Check.rejectBinarySelf MojoGrimoire.Check.checkSimple (fingerprint := "8216332807654822978")
+:::readable MojoGrimoire.Check.checkDeclInput MojoGrimoire.Check.checkAssign MojoGrimoire.Check.listUnknown MojoGrimoire.Check.rejectBinarySelf MojoGrimoire.Check.checkSimple (fingerprint := "5658949003387396404")
 *Rule: statements.* A statement that holds no block is checked so; an
 `if` and a loop are checked by the rule of blocks, in the next section.
 

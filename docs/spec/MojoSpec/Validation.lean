@@ -10,6 +10,7 @@ import MojoSpec.Check.Transfer
 import MojoSpec.Check.Pass
 import MojoSpec.Check.Operators
 import MojoSpec.Check.Methods
+import MojoSpec.Check.Params
 import MojoSpec.Check.Folded
 import MojoSpec.Check.Compare
 import MojoSpec.Check.Logic
@@ -95,6 +96,7 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.Resolve "Resolution before a signature" MojoSpec.Check.Resolve (level := 1)}
 
+{includeReadable "." MojoGrimoire.Check.Params "Parameters on entry" MojoSpec.Check.Params (level := 1)}
 {includeReadable "." MojoGrimoire.Check.Program "Programs" MojoSpec.Check.Program (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Instantiate "Instantiation" MojoSpec.Check.Instantiate (level := 1)}

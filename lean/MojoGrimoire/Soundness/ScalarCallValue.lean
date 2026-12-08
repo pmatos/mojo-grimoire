@@ -109,6 +109,7 @@ theorem callFun_mut {prog : Program} {fd : FunDecl} {env passed : Env} {as : Lis
     (named : ∀ loc ∈ argLocs as, ∃ c ∈ passed, c.2.ref.loc = loc)
     (grown : Overwrites passed base s.store) (below : ∀ l ∈ argLocs as, l < base.size)
     (above : ∀ l ∈ tempLocs as, base.size ≤ l)
+    (noOut : ∀ prm ∈ fd.params, prm.conv ≠ .out)
     (finish : ∀ r (t : Machine), Returns fd.result r → Overwrites passed base t.store →
       (∀ l ∈ tempLocs as, ∃ w ty, t.store[l]? = some w ∧ WholeValue prog ty w) →
       Executes (fin r as) t (fun _ store => Overwrites passed base store)) :
@@ -123,8 +124,9 @@ theorem callFun_mut {prog : Program} {fd : FunDecl} {env passed : Env} {as : Lis
         (b.2.ref.loc ∈ tempLocs as ∧ b.2.owned = false)) ∧
       ∀ l ∈ tempLocs as, ∃ b ∈ env', b.2.ref.loc = l ∧ b.2.owned = false)
     (returned := fun r store => Returns fd.result r ∧ Overwrites passed base store ∧
-      ∀ l ∈ tempLocs as, ∃ w ty, store[l]? = some w ∧ WholeValue prog ty w) j
-  · exact bindParams_scalar s lenAs typedAs distinct tempDistinct apartTemps
+      ∀ l ∈ tempLocs as, ∃ w ty, store[l]? = some w ∧ WholeValue prog ty w) j (by
+      rw [List.find?_eq_none]; intro p mem; simp [noOut p mem])
+  · exact bindParams_scalar (j - 1) s noOut lenAs typedAs distinct tempDistinct apartTemps
   · rintro n env' t eq ⟨cells, bound, past, temps⟩
     exact (calls fd mem n (by omega) t env' cells).weaken fun _ _ ⟨r, confined, borrowed⟩ =>
       ⟨r, confined.overwrites_bound borrowed (grown.trans (bound.mono (by simp))) (fun b mem => by
@@ -167,7 +169,7 @@ theorem evalCall_returns {prog : Program} {vars f fd env m fuel} {args : List Ex
   | zero => exact Executes.out _ _
   | succ j =>
     refine RunsAs.executes (callOrder (Q := fun r s => Returns fd.result r ∧ Overwrites env m.store s.store)
-      (findStruct_free callee.free) callee.found
+      (findStruct_free callee.free) callee.found callee.noOut
       (evalArgs_typed fd.params args [] j m callee.params argsRun.arity
         argsRun.shape argsRun.typed argsRun.places argsRun.runs (calls.mono (Nat.le_succ j)) frame).runs
       ?_ ?_ ?_)
@@ -200,6 +202,7 @@ theorem evalCall_returns {prog : Program} {vars f fd env m fuel} {args : List Ex
       refine (callFun_mut m.store s j callee.mem calls lenAs (pendingValues_args (fun prm mem => (callee.params prm mem).imp_right structParam_ty) pending)
         distinct tempNodup (fun l mem => (named l mem).imp fun c h =>
           ⟨mutBindings_sub env args fd.params c h.1, h.2⟩) e0 below (fun l mem => (tempHigh l mem).1)
+        callee.noOut
         fun r t typed e3 temps => ?_).runs.weaken ?_
       · have each : ∀ p ∈ ps, NoPendingTemp p := fun p mem o n => by
           obtain ⟨prm, hp⟩ := exists_zip_of_mem len mem

@@ -197,6 +197,23 @@ def readRef (r : Ref) (elements := true) : EvalM Value := do
   if !elements && v matches .list _ then return v
   readValue v
 
+/-- What a call of the function `fd` gives, from what its body returned and
+the variables it started with: the value left in its `out` parameter, an
+initializer's `self` included, which the body may have returned nothing
+about, or else what it returned. -/
+def outResult (_prog : Program) (fd : FunDecl) (bound : Env) : Result → EvalM Result
+  | r => match fd.params.find? (·.conv == .out) with
+    | some p => match bound.lookup p.name with
+      | some b => do pure (.value (← readRef b.ref))
+      | none => pure r
+    | none => pure r
+
+/-- A call of a function with no `out` parameter gives what its body
+returned. -/
+theorem outResult_none {prog : Program} {fd : FunDecl} {bound : Env} {r : Result}
+    (h : fd.params.find? (·.conv == .out) = none) : outResult prog fd bound r = pure r := by
+  simp [outResult, h]
+
 /-- Replaces the value at the reference `r` by `w`, in place, as `alloc`
 does. -/
 def writeRef (r : Ref) (w : Value) : EvalM Unit := do

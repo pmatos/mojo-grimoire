@@ -1,5 +1,6 @@
 import MojoGrimoire.Elab.InPlace
 import MojoGrimoire.Elab.Operations
+import MojoGrimoire.Elab.Return
 import MojoGrimoire.Elab.Temps
 
 /-!
@@ -88,52 +89,6 @@ expressions; this module elaborates statements, blocks and bodies.
 namespace MojoGrimoire.Elab
 
 open MojoGrimoire.Core MojoGrimoire.Check
-
-/-- Elaborates the operands `es`, the last of the operands `args` of
-`print`, given the slots `atLoad` live once `print` has read them, but
-those of its subscripts. `print` reads its operands once every operand is
-evaluated, and a place operand lives until it is done. A subscript that
-Mojo reads late calls its getter then, so what the getter last uses dies
-right after it, before `print` writes, and lives until then. -/
-def elabPrintOps (ctx : Ctx) (args : List Expr) (atLoad : List Place) : List Expr → List Expr
-  | [] => []
-  | e :: rest =>
-    let late := isGetter ctx.prog e
-    let before := args.take (args.length - rest.length - 1)
-    let earlier := (before.map fun x => literalReads ctx x).flatten
-    let later := (rest.map fun x => literalReads ctx x).flatten
-    let others := union earlier later
-    let live := union (union atLoad (placeUses ctx ((if late then rest else args).filter (isGetter ctx.prog))))
-      others
-    let held := union (union (placeUses ctx (before.filter (isGetter ctx.prog))) earlier) later
-    let r := if late then (elabLate ctx e live (union held (usesList ctx.sl rest))).out
-      else (elabExpr ctx false e (if wrapLiteral e then
-        union atLoad (laterLoadUses ctx e rest) else union live (usesList ctx.sl rest))).out
-    r :: elabPrintOps ctx args atLoad rest
-
-/-- Elaborates the operands `args` of `print`, given the slots live after
-it (`elabPrintOps`). -/
-def elabPrintArgs (ctx : Ctx) (args : List Expr) (after : List Place) : List Expr :=
-  elabPrintOps ctx args (union after (placeUses ctx (args.filter (!isGetter ctx.prog ·)))) args
-
-/-- Elaborates the value `e` of a `return`. A call that returns a reference
-is read once it is done, so the values it points into that the function
-owns live until then, and die then in the order of `owned`. The inner
-`withDrops` makes the call one operand, so that they die after it is read,
-not before it is made. A subscript read late keeps only what its getter's
-reference points into: its getter destroys what else it last uses. The
-`mut` parameters live on, for the caller (`Slots.kept`). -/
-def elabReturn (ctx : Ctx) (e : Expr) : Expr :=
-  match e, diff (opKeep ctx e) ctx.sl.kept with
-  | .place p, _ => .place (elabPlace ctx p ctx.sl.kept false).1
-  | e, keep =>
-    let e' := (elabExpr ctx false e (union keep ctx.sl.kept)).out
-    if keep.isEmpty then e' else .withDrops (.withDrops e' [] [] []) keep [] []
-
-/-- The operands among `es` that are not passed by value, as `ms` says. -/
-def refOperands : List Expr → List Bool → List Expr
-  | [], _ => []
-  | e :: es, ms => (if ms.headD false then [] else [e]) ++ refOperands es ms.tail
 
 /-- The operands that the operation at the top of `e` reads where they are:
 those of a call or a method call that it takes by reference, the receiver
@@ -317,13 +272,38 @@ def ownedParams (params : List Param) : List Place := paramSlots [.owned, .mutab
 /-- The types of the parameters `params`. -/
 def paramEnv (params : List Param) : TyEnv := params.map fun prm => (prm.name, prm.ty)
 
+/-- The slots of an `out` parameter that is the function's result and whose
+value is dropped: an assignment to it, or a `return e`, replaces a value
+that dies there. The `self` of an initializer is no such slot. -/
+def outResult (fd : FunDecl) : List Place :=
+  match fd.resultOut with
+  | none => []
+  | some p => paramSlots [.out] [p]
+
+/-- A function with no `out` result has none of those slots. -/
+theorem outResult_nil {fd : FunDecl} (h : fd.resultOut = none) : outResult fd = [] := by
+  simp [outResult, h]
+
+/-- The body `b` without the entry drop of the `out` result `r`: that slot
+holds an uninitialized blank on entry, which is no value to destroy. -/
+def skipEntry (r : Name) : List Stmt → List Stmt
+  | .drop (.var x) :: rest =>
+    if x == r then skipEntry r rest else .drop (.var x) :: skipEntry r rest
+  | b => b
+
 /-- Elaborates a function, a method or an initializer of the program
-`prog`. -/
+`prog`. An `out` parameter that is the result is the caller's value: the
+function keeps it, and the value an assignment replaces dies as a `mut`
+parameter's does. -/
 def elabFun (prog : Program) (fd : FunDecl) : FunDecl :=
   let body := (tempBlock prog (paramEnv fd.params) 0 fd.body).1
-  { fd with
-    body := elabBody prog (slotsOf none fd.params) (paramEnv fd.params)
-      (ownedParams fd.params).reverse body }
+  let slots := slotsOf none fd.params
+  let out := outResult fd
+  let elaborated := elabBody prog { slots with kept := slots.kept ++ out } (paramEnv fd.params)
+    ((ownedParams fd.params).reverse ++ out) body
+  { fd with body := match fd.resultOut with
+      | some p => skipEntry p.name elaborated
+      | none => elaborated }
 
 /-- Elaborates the body of the `__deinit__` of the struct `sd`: each field
 is a slot of its own, and those whose values are dropped are owned. -/

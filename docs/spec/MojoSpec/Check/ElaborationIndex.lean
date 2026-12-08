@@ -7,11 +7,15 @@ open MojoSpecSite
 
 #doc (Manual) "Calls in indices after elaboration" =>
 
-:::moduleDocs (fingerprint := "11525709997311775890")
+:::moduleDocs (fingerprint := "18425574744998295437")
 :::
 
 :::readable MojoGrimoire.Check.IndexPreservation.index_strip MojoGrimoire.Check.IndexPreservation.indices_strip MojoGrimoire.Check.IndexPreservation.indexAt_strip MojoGrimoire.Check.IndexPreservation.index_eq MojoGrimoire.Check.IndexPreservation.indices_eq MojoGrimoire.Check.IndexPreservation.indexAt_eq (fingerprint := "1383030064799866200")
 Erasing an expression, an operand list or an indexed place preserves its calls in indices. The expression proof covers both a whole expression and an expression that is already inside an index.
+:::
+
+:::readable MojoGrimoire.Check.indexCallBlock_skipEntry (fingerprint := "16882984378286062276")
+Skipping the entry drop of an `out` result keeps the calls in an index.
 :::
 
 :::readable MojoGrimoire.Check.IndexPreservation.NoIndexCalls MojoGrimoire.Check.IndexPreservation.noIndexCalls_union MojoGrimoire.Check.IndexPreservation.noIndexCalls_declared MojoGrimoire.Check.IndexPreservation.noIndexCalls_declaredBlock (fingerprint := "741632986837440966")

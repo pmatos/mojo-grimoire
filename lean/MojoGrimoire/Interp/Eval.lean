@@ -58,17 +58,16 @@ def runBody (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (body : List
       | .returned r => do modify ({ · with depth := d }); pure r
       | e => throw e
 
-/-- Destroys what is left of each owned variable of `env`, in the order of
-their declaration. -/
+/-- Destroys each owned variable's remainder in `env`, in declaration
+order. -/
 def destroyOwned (prog : Program) (fuel : Nat) (env : Env) : EvalM Unit :=
   match fuel with
   | 0 => fail .outOfFuel
   | n + 1 => nested 1 <| env.reverse.forM fun (_, b) => do
     if b.owned then destroyRef b.ref (destroy prog n) (ifPresent := true)
 
-/-- The reference that the place `p` names. An index is checked against
-the list's length, or into an `Int`, its own one element, against 1
-(#127). -/
+/-- The reference that `p` names. An index is checked against a list's
+length, or 1 for an `Int`, its own element (#127). -/
 def placeRef (prog : Program) (fuel : Nat) (env : Env) (p : Place) : EvalM Ref :=
   match fuel with
   | 0 => fail .outOfFuel
@@ -88,8 +87,7 @@ def placeRef (prog : Program) (fuel : Nat) (env : Env) (p : Place) : EvalM Ref :
       | _ => stuck "index into a value that is not a list"
     | .transferred q => placeRef prog n env q
 
-/-- The value of `e`; a call returning a reference gives what it points
-to. -/
+/-- The value of `e`; a call returning a reference gives its target. -/
 def evalExpr (prog : Program) (fuel : Nat) (env : Env) (e : Expr) : EvalM Value :=
   match fuel with
   | 0 => fail .outOfFuel
@@ -133,7 +131,7 @@ def evalResult (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (discard := 
         | e => evalReleased (evalExpr prog n env) (dropAll prog n env) e pre early post
     | e => do pure (.value (← evalExpr prog n env e))
 
-/-- Takes the values out of the places `ps` and destroys them, in order. -/
+/-- Takes and destroys the values in the places `ps`, in order. -/
 def dropAll (prog : Program) (fuel : Nat) (env : Env) (ps : List Place) : EvalM Unit :=
   match fuel with
   | 0 => fail .outOfFuel
@@ -141,7 +139,7 @@ def dropAll (prog : Program) (fuel : Nat) (env : Env) (ps : List Place) : EvalM 
 
 /-- The operand `e`: a place, a call returning a reference or a literal
 is located, a subscript read late has its arguments evaluated and its
-getter called once the operand is read, and anything else is evaluated. -/
+getter called when the operand is read, and the rest is evaluated. -/
 def evalOperand (prog : Program) (fuel : Nat) (env : Env) (e : Expr) : EvalM Operand :=
   match fuel with
   | 0 => fail .outOfFuel
@@ -249,14 +247,15 @@ def callFun (prog : Program) (fuel : Nat) (fd : FunDecl) (args : List Arg)
   match fuel with
   | 0 => fail .outOfFuel
   | n + 1 => nested 1 do
-    let r ← runBody prog n fd.origin.isSome (← bindParams fd.params args) fd.body
+    let bound ← bindParams prog n fd.params args
+    let r ← outResult prog fd bound (← runBody prog n fd.origin.isSome bound fd.body)
     fin r args
     pure r
 
 /-- Evaluates a call, a construction or a method call: it destroys `pre`
-once the arguments are read, `early` once it is done, then its result when
-`discarded`, then what it made, last made first (`madeBy`, #199), the
-hidden variables among `post` included. -/
+once the arguments are read, `early` once it is done, its result when
+`discarded`, then what it made, last made first (`madeBy`, #199), and the
+hidden variables of `post`. -/
 def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early post : List Place)
     (discard : Bool) : EvalM Result :=
   match fuel with
@@ -288,7 +287,7 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
           dropAll prog n env pre; fin 0 [] (pure v) []
           pure (.value v)
       | none, some fd, _, _ => do
-        let ps ← evalArgs prog n env fd.params args
+        let ps ← evalArgs prog n env (fd.params.filter (·.conv != .out)) args
         let as ← loadArgs prog n env ps
         dropAll prog n env pre
         callFun prog n fd as fun r as => fin 0 ps (pure r.owned) as
@@ -316,7 +315,7 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
       | .struct s _ => do
         let some fd := (findStruct prog s).bind (findMethod · m) | stuck s!"unknown method {m}"
         let some self := fd.params.head? | stuck "a method with no self"
-        let rest ← evalArgs prog n env fd.params.tail args
+        let rest ← evalArgs prog n env (fd.params.tail.filter (·.conv != .out)) args
         let recv := match consumedReceiver self.conv p with
           | some q => Pending.move q
           | none => if self.conv == .owned then Pending.copy (.loc r)
@@ -389,7 +388,7 @@ def execStmt (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (s : Stmt) 
       let _ ← nested 1 (execBlock prog n refs env blk)
       pure env
     | .whileLoop c body => nested 1 do
-      -- This statement has spent the first iteration's unit of fuel.
+      -- This statement spent the first iteration's unit of fuel.
       if ← asBool (← evalExpr prog n env c) then
         let _ ← execBlock prog n refs env body
         execWhile prog n refs env c body

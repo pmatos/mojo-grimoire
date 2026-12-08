@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "What the tables of a program say, case by case" =>
 
-:::moduleDocs (fingerprint := "2661668849648668656")
+:::moduleDocs (fingerprint := "5702314606600574592")
 :::
 
 Validation reads the tables of a program: the parameters a call passes by value, the signature a call finds, the callees that read a getter late, the structs and fields declared under a name, and the structs with a destructor. Each fact below states one case of those tables.
@@ -19,8 +19,8 @@ type the same unknown names and the same errors of its names.
 A parameter taken `var` is passed by value, and one taken `mut` by reference; one taken `read` is passed by value when its type is. An `Int`, a `Bool` and `None` are passed by value, and a struct exactly when it is register passable.
 :::
 
-:::readable MojoGrimoire.Check.callSig_fieldwise MojoGrimoire.Check.funSig_origin MojoGrimoire.Check.funSig_generic MojoGrimoire.Check.funSig_result (fingerprint := "10669246975466162346")
-A call of a `@fieldwise_init` struct that declares no `__init__` calls its fieldwise initializer, which takes each field `var` and gives the struct. The signature of a function has its origin and result, and is not generic.
+:::readable MojoGrimoire.Check.callSig_fieldwise MojoGrimoire.Check.funSig_origin MojoGrimoire.Check.funSig_generic MojoGrimoire.Check.funSig_result MojoGrimoire.Check.funSig_body MojoGrimoire.Check.funSig_of_noOut MojoGrimoire.Check.resultOut_none (fingerprint := "9775251967696104238")
+A call of a `@fieldwise_init` struct that declares no `__init__` calls its fieldwise initializer, which takes each field `var` and gives the struct. The signature of a function has its origin and result, and is not generic. A function whose `out` parameter other than `self` is its result has no origin and returns that parameter's type; a function without one has neither fact, and its `out` parameter is absent.
 :::
 
 :::readable MojoGrimoire.Check.lateGetter_of_none (fingerprint := "4041033668826296148")

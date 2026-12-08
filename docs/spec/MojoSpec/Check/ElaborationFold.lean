@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Constant conditions after elaboration" =>
 
-:::moduleDocs (fingerprint := "8752224730927792669")
+:::moduleDocs (fingerprint := "268598798301819649")
 :::
 
 :::readable MojoGrimoire.Check.FoldPreservation.folding_strip MojoGrimoire.Check.FoldPreservation.listFolds_strip MojoGrimoire.Check.FoldPreservation.placeFolds_strip MojoGrimoire.Check.FoldPreservation.folding_of_strip_eq MojoGrimoire.Check.FoldPreservation.listFolds_of_strip_eq MojoGrimoire.Check.FoldPreservation.placeFolds_of_strip_eq (fingerprint := "5101718332830116266")
@@ -16,6 +16,10 @@ Erasing cleanup and temporary fills preserves the integer and truth values of an
 
 :::readable MojoGrimoire.Check.FoldPreservation.folds_append MojoGrimoire.Check.FoldPreservation.folds_drops MojoGrimoire.Check.FoldPreservation.folds_assign MojoGrimoire.Check.FoldPreservation.folds_elabStmt MojoGrimoire.Check.FoldPreservation.folds_elabBlockLive MojoGrimoire.Check.FoldPreservation.folds_elabBody (fingerprint := "13559421483016910657")
 A block holds a folded expression when either half of a concatenation does. Inserted strict and conditional drops contribute none. Liveness can insert them before an assignment, on branch and loop edges, or around a body without changing the observation.
+:::
+
+:::readable MojoGrimoire.Check.folds_skipEntry (fingerprint := "15458633847652231931")
+Skipping the entry drop of an `out` result keeps the dead constant tests.
 :::
 
 :::readable MojoGrimoire.Check.FoldPreservation.folds_tempDecls MojoGrimoire.Check.FoldPreservation.folds_withTemps MojoGrimoire.Check.FoldPreservation.folds_tempStmt MojoGrimoire.Check.FoldPreservation.folds_tempBlock (fingerprint := "309886303279943157")
