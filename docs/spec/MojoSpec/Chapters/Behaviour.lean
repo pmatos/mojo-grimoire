@@ -202,20 +202,3 @@ destroys `a` at the statement, and the temporary twice
 an `ImplicitlyCopyable` type as an expression statement is read in place
 by the compiler, and copied and destroyed by the specification, which
 prints one more `del` ([#400](https://github.com/pmatos/mojo-grimoire/issues/400)).
-
-# The element of an `Int` bound to a reference
-
-```
-def same(ref a: Int) -> ref [a] Int:
-    return a
-
-def main():
-    var k = 7
-    ref r = same(k[0])
-    k = 9
-    print(r)
-```
-
-The compiler binds `r` to a temporary copy of `k[0]`, and prints `7`. The
-specification binds it to `k`, and prints `9`
-([#222](https://github.com/pmatos/mojo-grimoire/issues/222)).

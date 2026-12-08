@@ -377,10 +377,8 @@ but a list or an array, once its elements are typed (#341). -/
 def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : ArgLoad) :
     Expr → CheckM (List Place × Nat)
   | .place p => do
-    rejectIntElemArg prog prm.conv p (checkIndices prog p)
     checkIndices prog p
-    passPlace prog fit callee prm.conv prm.ty p
-    pure ([p], ← mark)
+    passPlaceArg prog fit callee prm p
   | .list t es => do
     passValue fit callee prm.conv
     let t' ← if t == .int && es.length != 1 then do
