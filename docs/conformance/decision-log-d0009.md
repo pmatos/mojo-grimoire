@@ -27,6 +27,10 @@ index and `+=`, `basics/int_index_store_order.mojo`, the index evaluated
 before the value, and three in `rejected/`: `int_index_bool`
 (`typeMismatch`), and `int_index_ref_binding` and `int_index_ref_return`
 (`escapingReference`: "value of type 'Int' doesn't have a memory origin").
+Passing the element to a `mut`, `ref` or operator method is recorded in
+`basics/int_index_mut_inc`, `_one`, `_two`, `_two_elem`, `_setk`,
+`_setk_swap`, `_three`, `_computed`, `_method`, `_transfer` and
+`_invalidate`, `basics/int_index_ref_temp` and `basics/int_index_radd`.
 
 ## Compiler
 
@@ -63,12 +67,22 @@ this late read on 2026-11-21 (#127). The evidence is the pin's own order of
 evaluation for a wider vector: on a `SIMD[DType.int, 4]`, `v[i] = seti(i)`
 writes lane 2, at the default level and at `-O0` alike.
 
-The element has no memory origin of its own: `ref r = k[0]`, and a
-reference returned to `k[0]`, are `escapingReference`, as the compiler
-reports. The compiler passes `k[0]` to a `mut` or `ref` parameter as a
-temporary, which the model does not model yet (#222), so such a call keeps
-the result it had before #127, `notAList` (see
-[the decision page](../decisions/semantics-int-index.md#an-index-of-an-int)).
+The element has no memory origin of its own: `ref r = k[0]` is
+`escapingReference`, as the compiler reports. Passed `mut` or `ref`, the
+model passes `k[0]` as the compiler does (#222). A `mut` parameter
+receives a temporary that the call writes back when it returns, the last
+such argument first, so `two(k[0], k)` and `two(k[0], k[0])` print `8`,
+`setk(k[0], k)` prints `5` and `setk(k, k[0])` prints `100`; a `ref`
+parameter receives an immutable temporary, so `ref r = same(k[0])` prints
+`7` after `k = 9`. The temporary's index is still checked as above:
+`inc(k[1])` is `constantIndexOutOfBounds`, `inc(k[-1])` is
+`negativeIndex`, and `inc(k[three()])` fails at run time with
+`indexOutOfBounds`, where the compiler acts on the element. The temporary
+is the model's `tempBack` cell: the base is located and the index is
+evaluated once when the argument is prepared, so the write-back stores
+into the `Int` that was located whatever the index expression says later,
+and a change of the base as a whole invalidates the temporary
+(`wipe(xs, xs[0][0])` is `invalidatedReference`).
 
 ## Evidence
 

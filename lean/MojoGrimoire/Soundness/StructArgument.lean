@@ -122,8 +122,12 @@ theorem fieldArgument {prog : Program} {L : List Name} {P : List (Name × Ty)} {
       (fun l => ScalarTypedAs prog (Strict s) s.vars (.place p) prm.ty ∧ l.1 = [p] ∧
         prm.conv ≠ .mutable) := by
   obtain ⟨x, -, -, steps, -, path, -⟩ := fieldRead_parts h
-  rw [Check.checkArg_place, Check.rejectIntElemArg_eq]
-  simp only [rejectIntElem_fields prog path, ite_self, pure_bind]
+  have elem : intElemBool prog p = pure false := by
+    cases p with
+    | field q f => rfl
+    | var y | index q i | transferred q => simp [fieldRead] at h
+  rw [Check.checkArg_place]
+  simp only [elem, pure_bind, Bool.and_false, Bool.false_eq_true, ite_false]
   apply CheckReads.bind (checkIndicesFields prog s path)
   intro _ _
   rcases conv with c | c | c
@@ -170,8 +174,7 @@ theorem scalarArgument {prog : Program} {L : List Name} {P : List (Name × Ty)} 
       simp only [indicesOf_var, pure_bind]
       rcases conv with c | c | c
       · simp only [c, Check.passPlace_read]
-        rw [show rejectIntElemArg prog Conv.read (.var x) (pure ()) = pure () by
-          rw [Check.rejectIntElemArg_eq]; rfl, pure_bind,
+        simp only [Check.intElemBool_var, pure_bind, Bool.and_false, Bool.false_eq_true, ite_false,
           bind_assoc]
         have read := value true
         rw [scalarCheckVariableRead] at read
@@ -183,8 +186,7 @@ theorem scalarArgument {prog : Program} {L : List Name} {P : List (Name × Ty)} 
         intro k _
         exact CheckReads.pure _ ⟨typed, rfl, fun h' => nomatch h'⟩
       · simp only [c, Check.passPlace_owned]
-        rw [show rejectIntElemArg prog Conv.owned (.var x) (pure ()) = pure () by
-          rw [Check.rejectIntElemArg_eq]; rfl, pure_bind,
+        simp only [Check.intElemBool_var, pure_bind, Bool.and_false, Bool.false_eq_true, ite_false,
           bind_assoc]
         have read := value false
         rw [scalarCheckVariableCopy] at read
@@ -196,12 +198,12 @@ theorem scalarArgument {prog : Program} {L : List Name} {P : List (Name × Ty)} 
         intro k _
         exact CheckReads.pure _ ⟨typed, rfl, fun h' => nomatch h'⟩
       · simp only [c, Check.passPlace_mutable]
-        rw [rejectIntElem_var, pure_bind, bind_assoc]
+        simp only [Check.intElemBool_var, pure_bind, Bool.and_false, Bool.false_eq_true, ite_false,
+          bind_assoc]
         have read := value true
         rw [scalarCheckVariableRead] at read
         apply CheckReads.bind read
         intro t typed
-        rw [bind_assoc]
         apply CheckReads.bind (expectSame fit prm.ty t)
         rintro _ rfl
         apply CheckReads.bind (requireMutableReads _ fit s)

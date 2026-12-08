@@ -70,25 +70,9 @@ theorem changes_readonly (p : Program) (ps : List Param) (xs : List Name) : Read
 theorem ref_result_readonly (p : Program) (asRef : Bool) (sig : Signature) (xs : List Name) :
     ReadOnly (refResult p asRef sig (places xs)) := by
   unfold refResult
-  cases h : sig.origin with
-  | none => exact Preserves.pure _
-  | some origins =>
-    apply Preserves.bind
-    rotate_left
-    · intro
-      cases asRef with
-      | false => exact (readonly_implicit p sig.result).bind fun _ => Preserves.pure _
-      | true => exact Preserves.pure _
-    apply Preserves.loop
-    intro pair member acc
-    have mapped : sig.params.zip (places xs) = (sig.params.zip xs).map (fun d => (d.1,Expr.place (.var d.2))) := by
-      simp [places,List.zip_map_right,Prod.map]
-    rw [mapped] at member
-    obtain ⟨⟨prm,x⟩,_,rfl⟩ := List.mem_map.mp member
-    intro s out v ok
-    have noIndex : intIndexed p (.var x) = pure false := rfl
-    simp only [noIndex,pure_bind,Bool.and_false,Bool.false_eq_true,ite_false] at ok
-    cases ok; rfl
+  split
+  · exact (readonly_implicit p sig.result).bind fun _ => Preserves.pure _
+  · exact Preserves.pure _
 
 theorem inst_storage (p : Program) (f : Name) : SameStorage (instCall p f) := by
   intro s out v run

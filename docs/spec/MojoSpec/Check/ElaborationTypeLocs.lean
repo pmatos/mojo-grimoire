@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Located operands in states of the same shape" =>
 
-:::moduleDocs (fingerprint := "17727466212656655519")
+:::moduleDocs (fingerprint := "10178751602332285239")
 :::
 
 :::readable MojoGrimoire.Check.TypeCleanup.Agrees MojoGrimoire.Check.TypeCleanup.Agrees.ret MojoGrimoire.Check.TypeCleanup.Agrees.bind (fingerprint := "13630290736029108597")
@@ -32,4 +32,10 @@ The places that a reference may point into are the same in two states of the sam
 
 :::readable MojoGrimoire.Check.TypeCleanup.locOfAs_agrees MojoGrimoire.Check.TypeCleanup.originsOf_agrees MojoGrimoire.Check.TypeCleanup.locOf_agrees MojoGrimoire.Check.TypeCleanup.locsOf_agrees (fingerprint := "11113394287442243159")
 The origins of any operand, and whether it may be changed through, agree in two states of the same shape, with releases around it or not, whatever the treatment of temporary origin arguments, by any test of mutability that agrees in the two states. So do the locations that any operand reports.
+:::
+
+
+:::readable MojoGrimoire.Check.TypeCleanup.intElem_agrees MojoGrimoire.Check.TypeCleanup.intElemBool_agrees (fingerprint := "4337595123300232735")
+Deciding whether a place is the element of an `Int` gives the same answer
+in two states of the same shape, and reads them only.
 :::

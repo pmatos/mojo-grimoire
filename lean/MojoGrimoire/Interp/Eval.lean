@@ -6,7 +6,9 @@ import MojoGrimoire.Interp.Release
 The big-step evaluation of elaborated programs.
 
 Operands, arguments, list elements and printed values are evaluated left
-to right. `MojoGrimoire.Interp.Args` describes when they are read.
+to right. `MojoGrimoire.Interp.Args` describes when they are read, and
+what a call writes back into the `Int` its element argument located before
+it destroys what it made (#222).
 Method-shaped built-in copies use the explicit-copy operation. A method
 callee `S.m` takes its receiver first (#191); `and` and `or` give the
 deciding operand, and `not` and `truth` destroy a temporary after testing
@@ -183,7 +185,8 @@ def loadGetter (prog : Program) (fuel : Nat) (env : Env) (fd : FunDecl) (args : 
     dropAll prog n env pre
     let r ← callFun prog n fd as fun _ as => do
       dropAll prog n env early
-      dropMade (destroy prog n) (fun _ => pure ()) as (madeBy 0 [] args)
+      if args.isEmpty then pure () else
+        dropMade (destroy prog n) (fun _ => pure ()) as (madeBy 0 [] args)
     dropAll prog n env post
     pure r
 
@@ -235,8 +238,10 @@ def evalArgs (prog : Program) (fuel : Nat) (env : Env) (prms : List Param)
       let copyResult a := match n with
         | 0 => fail .outOfFuel
         | k + 1 => evalResult prog k env a
-      let arg ← nested 1 <| prepareArg prog (placeRef prog n env) (evalOperand prog n env)
-        (evalResult prog n env ·) copyResult prm a
+      let arg ← nested 1 <| do
+        let p ← prepareArg prog (placeRef prog n env) (evalOperand prog n env)
+          (evalResult prog n env ·) copyResult prm a
+        intElemArg prog env prm a p
       evalArgs prog n env tail rest (arg :: acc)
     | _, _ => nested 1 (pure acc.reverse)
 

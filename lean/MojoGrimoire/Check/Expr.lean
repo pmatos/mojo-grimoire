@@ -16,7 +16,8 @@ arguments are read. A place passed as an argument is passed by its
 parameter's convention (`passPlace`), and so is a call that returns a
 reference and is a located operand (`locOf`), passed to
 a `read`, `mut` or `ref` parameter or to `len`: it is not copied, and it
-stands for its origins. The operands read late, and the places that a call
+stands for its origins. A place through the element of an `Int` passed
+`mut` or `ref` is the temporary the compiler passes instead (#222). The operands read late, and the places that a call
 changes, are checked as `Change` says. An argument that
 does not fit is reported as `Fit` says, which also gives
 the rules of literals, of `List[u](…)` and of its `range` argument; the
@@ -377,10 +378,12 @@ but a list or an array, once its elements are typed (#341). -/
 def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : ArgLoad) :
     Expr → CheckM (List Place × Nat)
   | .place p => do
-    rejectIntElemArg prog prm.conv p (checkIndices prog p)
     checkIndices prog p
-    passPlace prog fit callee prm.conv prm.ty p
-    pure ([p], ← mark)
+    if (prm.conv == .mutable || prm.conv == .ref) && (← intElemBool prog p) then
+      passIntElem prog fit prm p
+    else do
+      passPlace prog fit callee prm.conv prm.ty p
+      pure ([p], ← mark)
   | .list t es => do
     passValue fit callee prm.conv
     let t' ← if t == .int && es.length != 1 then do

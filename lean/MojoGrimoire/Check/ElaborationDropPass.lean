@@ -5,9 +5,9 @@ Passing a place argument, at a place and a wrapping of it, in two quiet
 states of the same shape: reading it, copying it, and requiring that it
 may change give the same results, a failure included, since each reads
 only the erased place and the bindings (`tracks_passPlace`). A place
-through the element of an `Int` passed `mut` or `ref` is rejected after
-its indices are checked again with every check on (`rejectIntElemArg`),
-outside a quiet start; that rerun is a premise here (`IntElemRerun`).
+through the element of an `Int` passed `mut` or `ref` is passed as the
+temporary the compiler passes (`passIntElem`), which reads the place and
+requires it to be mutable for a `mut` temporary.
 -/
 
 namespace MojoGrimoire.Check.TypeCleanup
@@ -71,34 +71,99 @@ theorem tracks_passPlace (p : Program) {s lowered : State} (same : Same s lowere
     exact copy.bind fun u u' _ _ eq same1 _ _ => by subst eq; exact tracks_expectArg same1 fit t u
   | out | deinit => simp only [passPlace]; exact tracks_throw _ _
 
-/-- The rerun of the indices of a place through the element of an `Int`,
-with every check on, at the place and at a wrapping of it: discharged by
-the part of the induction that covers checks with every check on (#38). -/
-def IntElemRerun (p : Program) (q q' : Place) (s lowered : State) : Prop :=
-  Tracks Eq (rejectIntElem p q (checkIndices p q)) (rejectIntElem p q' (checkIndices p q')) s lowered
+/-- A check that turns its failure into `none` tracks the same check that
+does: on a failure both handlers run from the states the check started in,
+and the check's success transfers with its value. -/
+theorem tracks_tryCatch_none {α : Type} {x x' : CheckM (Option α)} {s lowered : State}
+    (same : Same s lowered) (h : Tracks Eq x x' s lowered) :
+    Tracks Eq (tryCatch x (fun _ => pure none)) (tryCatch x' (fun _ => pure none)) s lowered := by
+  refine ⟨?_,?_⟩
+  · intro a mid run
+    cases hx : x.run s with
+    | error e =>
+      have runS : (tryCatch x (fun _ => pure none)).run s = .ok (none,s) := by
+        rw [try_fails _ _ _ _ hx]; rfl
+      rw [runS] at run; cases run
+      obtain ⟨e', hx'⟩ := h.2 e hx
+      have runL : (tryCatch x' (fun _ => pure none)).run lowered = .ok (none,lowered) := by
+        rw [try_fails _ _ _ _ hx']; rfl
+      exact ⟨none, lowered, rfl, same, Frame.refl _, runL⟩
+    | ok pair =>
+      obtain ⟨v,mid⟩ := pair
+      obtain ⟨v',out,rv,same1,frame,run'⟩ := h.1 v mid hx
+      have runS : (tryCatch x (fun _ => pure none)).run s = .ok (v,mid) := catch_ok hx
+      rw [runS] at run; cases run
+      exact ⟨v', out, rv, same1, frame, catch_ok run'⟩
+  · intro e run
+    cases hx : x.run s with
+    | error _ =>
+      have runS : (tryCatch x (fun _ => pure none)).run s = .ok (none,s) := by
+        rw [try_fails _ _ _ _ hx]; rfl
+      rw [runS] at run; cases run
+    | ok pair =>
+      obtain ⟨v,mid⟩ := pair
+      have runS : (tryCatch x (fun _ => pure none)).run s = .ok (v,mid) := catch_ok hx
+      rw [runS] at run; cases run
 
-theorem tracks_rejectIntElemArg (p : Program) {s lowered : State} (same : Same s lowered) (c : Conv) {q q' : Place}
-    (rerun : (c == .mutable || c == .ref) = true → IntElemRerun p q q' s lowered) :
-    Tracks Eq (rejectIntElemArg p c q (checkIndices p q)) (rejectIntElemArg p c q' (checkIndices p q')) s lowered := by
-  unfold rejectIntElemArg
-  exact Tracks.ite _ (fun on => rerun on) (fun _ => Tracks.pure same rfl)
+/-- Whether a place is the element of an `Int` depends on the declared types
+of its bindings and the erased place only, so it tracks at a wrapping of the
+place. -/
+theorem tracks_intElemBool (p : Program) (q q' : Place) (w : WrapsPlace q q') {s lowered : State}
+    (same : Same s lowered) : Tracks Eq (intElemBool p q) (intElemBool p q') s lowered := by
+  cases w with
+  | var x => exact Tracks.pure same rfl
+  | field f w => exact Tracks.pure same rfl
+  | transferred w => exact Tracks.pure same rfl
+  | index w i held =>
+    rename_i a b ia ib
+    simp only [intElemBool, intElem]
+    refine (tracks_tryCatch_none same ?_).bind fun v v' mid out eq same1 frame _ => ?_
+    · refine (tracks_placeTy p same w.strip).bind fun t t' mid out eq same1 frame _ => ?_
+      subst eq
+      exact Tracks.pure same1 rfl
+    · subst eq
+      exact Tracks.pure same1 rfl
 
-/-- A place argument, passed as a place, tracks a wrapping of it once its
-rerun does. -/
+/-- Passing a place through the element of an `Int` to a `mut` or `ref`
+parameter tracks at a wrapping of it: the value is read, and a `mut`
+temporary must be mutable. -/
+theorem tracks_passIntElem (p : Program) (fit : Fit) (prm : Param) {q q' : Place} (w : WrapsPlace q q')
+    {s lowered : State} (same : Same s lowered) (quiet : Silent lowered) :
+    Tracks (fun a b => located a = located b) (passIntElem p fit prm q) (passIntElem p fit prm q')
+      s lowered := by
+  unfold passIntElem
+  refine (readPlace_tracks p same quiet w.strip).bind fun u u' mid out eq same1 frame _ => ?_
+  subst eq
+  refine (tracks_expectArg same1 fit prm.ty u).bind fun _ _ mid1 out1 _ same2 frame1 _ => ?_
+  apply Tracks.ite
+  · intro _
+    refine (tracks_requireMutable same2 w.strip fit).bind fun _ _ mid2 out2 _ same3 frame2 _ => ?_
+    refine (tracks_mark same3).bind fun k k' _ _ eq same4 _ _ => ?_
+    subst eq
+    exact Tracks.pure same4 (by simp [located,w.strip])
+  · intro _
+    refine (tracks_mark same2).bind fun k k' _ _ eq same3 _ _ => ?_
+    subst eq
+    exact Tracks.pure same3 (by simp [located])
+
+/-- A place argument, passed as a place, tracks a wrapping of it. -/
 theorem placeArg_tracks (p : Program) (fit : Fit) (callee : Name) (prm : Param) (load : ArgLoad) (q q' : Place)
     (w : WrapsPlace q q') {s lowered : State} (st : Start p s lowered (releasesPlace q'))
-    (h : DropBelow p (5 * sizeOf q + 4)) (rerun : (prm.conv == .mutable || prm.conv == .ref) = true →
-      IntElemRerun p q q' s lowered) :
+    (h : DropBelow p (5 * sizeOf q + 4)) :
     Tracks (fun a b => located a = located b) (checkArg p fit callee prm load (.place q))
       (checkArg p fit callee prm load (.place q')) s lowered := by
-  simp only [checkArg]
-  refine (tracks_rejectIntElemArg p st.same prm.conv rerun).bind fun _ _ mid out _ same frame _ => ?_
-  refine (h.checkIndices q q' mid out (by omega) w (st.next same frame fun _ m => m)).bind
-    fun _ _ mid1 out1 _ same1 frame1 _ => ?_
-  refine (tracks_passPlace p same1 ((frame.trans frame1).silent st.quiet) w.strip fit callee prm.conv prm.ty).bind
-    fun _ _ mid2 out2 _ same2 _ _ => ?_
-  refine (tracks_mark same2).bind fun k k' _ _ eq same3 _ _ => ?_
-  subst eq
-  exact Tracks.pure same3 (by simp [located,w.strip])
+  rw [checkArg_place, checkArg_place]
+  refine (h.checkIndices q q' s lowered (by omega) w st).bind fun _ _ mid out _ same frame _ => ?_
+  refine (tracks_intElemBool p q q' w same).bind fun b b' mid1 out1 eqb same1 frame1 _ => ?_
+  subst eqb
+  apply Tracks.ite
+  · intro _
+    exact tracks_passIntElem p fit prm w same1 ((frame.trans frame1).silent st.quiet)
+  · intro _
+    refine (tracks_passPlace p same1 ((frame.trans frame1).silent st.quiet) w.strip fit callee prm.conv prm.ty).bind
+      fun _ _ mid2 out2 _ same2 frame2 _ => ?_
+    refine (tracks_mark same2).bind fun k k' _ _ eq same3 _ _ => ?_
+    subst eq
+    exact Tracks.pure same3 (by simp [located,w.strip])
 
 end MojoGrimoire.Check.TypeCleanup

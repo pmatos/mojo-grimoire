@@ -214,6 +214,10 @@ Each entry follows [the template](decision-log-template.md).
 - Model: index 0 reads and writes the `Int`; any other index is checked
   as an array's of length 1: `constantIndexOutOfBounds` or `negativeIndex`
   for a constant one, `indexOutOfBounds` at run time for a computed one.
+  The same checks apply to `k[i]` passed `mut` or `ref`, which the model
+  passes as a temporary, written back for `mut` and held immutably for
+  `ref`, as the compiler does
+  (#222, [D-0009 in detail](decision-log-d0009.md#model)).
 - Classification: compiler bug, ruled by the human on 2026-11-20 (#127),
   option A. The ruling is provisional, until the human has discussed it
   with Modular.

@@ -13,14 +13,18 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
-/-- A place passed to a parameter is checked by its indices, passed at the
-parameter's convention, and read from late as itself. -/
+/-- A place passed to a parameter is checked by its indices, then, through
+the element of an `Int` passed `mut` or `ref`, as the temporary the
+compiler passes (`passIntElem`), and otherwise passed at the parameter's
+convention and read from late as itself. -/
 theorem checkArg_place (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : ArgLoad) (p : Place) :
     checkArg prog fit callee prm load (.place p) = (do
-      rejectIntElemArg prog prm.conv p (checkIndices prog p)
       checkIndices prog p
-      passPlace prog fit callee prm.conv prm.ty p
-      pure ([p], ← mark)) := by
+      if (prm.conv == .mutable || prm.conv == .ref) && (← intElemBool prog p) then
+        passIntElem prog fit prm p
+      else do
+        passPlace prog fit callee prm.conv prm.ty p
+        pure ([p], ← mark)) := by
   first | (rw [checkArg]; done) | (rw [checkArg]; rfl) | (unfold checkArg; rfl) | (rw [checkArg] <;> (intros; contradiction))
 
 /-- A transfer `q^` passed to a call is checked as a transfer of `q`, and
@@ -93,11 +97,17 @@ theorem passPlace_mutable (prog : Program) (fit : Fit) (callee : Name) (t : Ty) 
       requireMutable p fit) := by
   first | (rw [passPlace]; done) | (rw [passPlace]; rfl) | (unfold passPlace; rfl) | (rw [passPlace] <;> (intros; contradiction))
 
-/-- A place passed `read` or `var` is not checked for the element of an
-`Int`; one passed `mut` or `ref` is. -/
-theorem rejectIntElemArg_eq (prog : Program) (c : Conv) (p : Place) (check : CheckM Unit) :
-    rejectIntElemArg prog c p check = if c == .mutable || c == .ref then rejectIntElem prog p check else pure () := by
-  first | (rw [rejectIntElemArg]; done) | (rw [rejectIntElemArg]; rfl) | (unfold rejectIntElemArg; rfl) | (rw [rejectIntElemArg] <;> (intros; contradiction))
+/-- A place through the element of an `Int` passed `mut` or `ref` is read
+as a temporary: initialized with the parameter's type, and mutable, and
+read again late, only for a `mut` temporary. -/
+theorem passIntElem_eq (prog : Program) (fit : Fit) (prm : Param) (p : Place) :
+    passIntElem prog fit prm p = (do
+      expectArg fit prm.ty (← readPlace prog p)
+      if prm.conv == .mutable then do
+        requireMutable p fit
+        pure ([p], ← mark)
+      else pure ([], ← mark)) := by
+  unfold passIntElem; rfl
 
 theorem locOf_eq (prog : Program) (e : Expr) : locOf prog e = (do locOfAs prog (← get).strictOrigins e passedMutable) := by
   first | (rw [locOf]; done) | (rw [locOf]; rfl) | (unfold locOf; rfl) | (rw [locOf] <;> (intros; contradiction))
@@ -149,12 +159,15 @@ theorem locationArgs_cons (prog : Program) (prm : Param) (prms : List Param) (a 
         let c := if prm.conv == .owned then .mutable else prm.conv
         return (← passedPlace prog c p) :: rest
       if passedByValue prog prm then return rest
-      if let .place p := a then return (← passedPlace prog prm.conv p) :: rest
+      if let .place p := a then
+        if (prm.conv == .mutable || prm.conv == .ref) && (← intElemBool prog p) then return rest
+        else return (← passedPlace prog prm.conv p) :: rest
       let some (o :: os, mutable) ← possibleLocation prog a | return rest
       let shapes ← (o :: os).mapM (placeShape prog)
       pure ({ conv := prm.conv, place := o, places := o :: os, shapes,
               lent := prm.conv == .ref && mutable } :: rest)) := by
-  first | (rw [locationArgs]; done) | (rw [locationArgs]; rfl) | (unfold locationArgs; rfl) | (rw [locationArgs] <;> (intros; contradiction))
+  simp only [locationArgs]
+  rfl
 
 /-- A call with no parameters takes no argument. -/
 theorem consumedArgs_nil (prms : List Param) : consumedArgs prms [] = [] := by

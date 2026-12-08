@@ -179,7 +179,7 @@ theorem evalCall_returns {prog : Program} {vars f fd env m fuel} {args : List Ex
       subst qs
       obtain ⟨prm, hp⟩ := exists_zip_of_mem len mem
       exact (pending prm p hp).loadsTyped (callee.params prm (List.of_mem_zip hp).1)
-    · rintro qs s ⟨ps, hq, len, pending, locs, e0, tempNodup, tempHigh⟩
+    · rintro qs s ⟨ps, hq, len, pending, locs, e0, tempNodup, tempHigh, noBack⟩
       simp only [List.reverse_nil, List.nil_append] at hq
       subst qs
       have lenAs : (ps.map (pendingValue s.store)).length = fd.params.length := by simp [len]
@@ -199,6 +199,12 @@ theorem evalCall_returns {prog : Program} {vars f fd env m fuel} {args : List Ex
         obtain ⟨x, hx, rfl⟩ := List.mem_map.mp inArgs
         obtain ⟨c, lookup⟩ := mutNames_bound argsRun frame hx
         simpa [cellOf, lookup] using frame.allocated _ (lookup_mem lookup)
+      have noBackArgs : ∀ a ∈ ps.map (pendingValue s.store), ∀ b r, a ≠ .tempBack b r := by
+        intro arg ha
+        obtain ⟨q, hq, rfl⟩ := List.mem_map.mp ha
+        match q with
+        | .arg a => exact fun b r h => noBack (.arg a) hq b r (congrArg Pending.arg h)
+        | .load o | .copy o | .temp o | .literal o n | .move p => exact fun b r h => by cases h
       rw [← tempLocs_map s.store] at tempNodup tempHigh
       refine (callFun_mut m.store s j callee.mem calls lenAs (pendingValues_args (fun prm mem => (callee.params prm mem).imp_right structParam_ty) pending)
         distinct tempNodup (fun l mem => (named l mem).imp fun c h =>
@@ -209,7 +215,7 @@ theorem evalCall_returns {prog : Program} {vars f fd env m fuel} {args : List Ex
           obtain ⟨prm, hp⟩ := exists_zip_of_mem len mem
           have := pending prm p hp
           constructor <;> rintro rfl <;> exact this
-        refine (callEnd_temps frame.noDeinit each (fun i q hi => ?_) tempNodup
+        refine (callEnd_temps frame.noDeinit each (fun i q hi => ?_) tempNodup noBackArgs
           fun eq => ?_).weaken fun _ store ⟨size, kept⟩ =>
             e3.past size _ (fun l mem => (tempHigh l mem).1) kept
         · obtain ⟨prm, hp⟩ := exists_zip_of_mem len (List.mem_of_getElem? hi)

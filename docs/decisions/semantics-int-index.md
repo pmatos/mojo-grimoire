@@ -22,28 +22,45 @@ and write its one element. The human ruled on 2026-11-20 that indexing an
   `Int` (#433).
 - An index must be an `Int`: `__getitem__` of an `Int` has one overload,
   so a `Bool` index is `typeMismatch`.
-- The element has no memory origin: `ref r = k[0]` and a returned
-  reference to it are `escapingReference`, as the compiler reports
-  "doesn't have a memory origin". `k[i] = v` is `k.__setitem__(i, v)`: it
+- The element has no memory origin: `ref r = k[0]` and a `return` of it
+  are `escapingReference`, as the compiler reports "doesn't have a memory
+  origin". A temporary a call makes of it, and a reference that call
+  returns into it, are not, as below. `k[i] = v` is `k.__setitem__(i, v)`: it
   locates `k` and evaluates `i` before `v`, where a list's element is
   located after its value (D-0002), and reads a place `i` last, as any
   argument. So `v` may invalidate neither `k` nor a place `i` is read
   from, and `k[i] = zero(i)` stores at the `i` that `zero` leaves.
   The interpreter decides this from the place's static type, never from
   what its lists hold.
-- Not modelled yet (#222): the compiler passes `k[0]` to a `mut`
-  parameter as a temporary that it writes back after the call, which
-  argument exclusivity does not cover, and to a `ref` parameter as a
-  temporary that a later change of `k` does not reach. Until then, a call
-  of a function, a method or an operator method that passes `k[0]`, at any
-  depth, to a `mut` or `ref` parameter keeps the result it had before
-  #127, so that no rejection turns into a wrong run: `notAList`, checked
-  after the indices as before, a constant out of the `Int`'s range
-  included, also when another argument aliases `k`, since exclusivity is
-  checked once the arguments are (#96 part 9), or an earlier error of the
-  call. So is `k[0]` passed to a `read` parameter
-  that the callee's origin names, a signature the compiler rejects. Passed
-  `read` or owned otherwise, `k[0]` is copied, as the ruling allows.
+- Passed `mut`, `k[0]` is a temporary the compiler writes back (#222).
+  The call receives a copy of the element in a cell of its own, so
+  argument exclusivity does not cover it, and once the call returns the
+  cell is stored into the `Int` that the argument located, the last such
+  argument first: `two(k[0], k)` and `two(k[0], k[0])` print `8`.
+  `setk(k[0], k)` prints `5`, and `setk(k, k[0])` prints `100`: the
+  temporary's value is written back over the `5` the call stored in `k`.
+  A computed index is evaluated once, when the argument is prepared, and
+  the write-back stores where the base was located then, whatever the
+  index expression says later (`two(k[pr(0)], k[pr(0)])` prints `eval 0`
+  twice, then `8`). The cell is the call's, as a temporary argument's
+  is. Its indices are checked as any `Int` index: a constant out of range is
+  `constantIndexOutOfBounds`, a negative one `negativeIndex`, and a
+  computed index other than 0 fails at run time (D-0009).
+- Passed `ref`, `k[0]` is an immutable temporary: `ref r = same(k[0])`
+  binds `r` to the copy, so a later `k = 9` does not change `r`, which
+  prints `7`. The binding is accepted although it points into a
+  temporary; only returning such a reference is `escapingReference`. A
+  `ref` binding written directly on the element, `ref r = k[0]`, is still
+  `escapingReference`, as the compiler reports it, because the element
+  has no memory origin.
+- A `mut` temporary holds a reference into its base, so a change of the
+  base as a whole invalidates it: `wipe(xs, xs[0][0])`, where `wipe`
+  assigns `xs`, is `invalidatedReference`, as the compiler reports it. A
+  change of the element through the same call's other arguments does not
+  invalidate it, since the write-back stores where the base was located.
+- `k[0]` passed to a `read` parameter that the callee's origin names is a
+  signature the compiler rejects. Passed `read` or owned otherwise,
+  `k[0]` is copied, as the ruling allows.
 - `p op= e` is read as `p = p op e`, which evaluates the indices of `p`
   twice where the compiler evaluates them once, a gap for list elements
   too (#198). Into the element of an `Int`, such an assignment keeps its

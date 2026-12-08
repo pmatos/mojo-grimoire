@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Preparing call arguments: readable blocks" =>
 
-:::moduleDocs (fingerprint := "1535332966967351706")
+:::moduleDocs (fingerprint := "17465241119093320567")
 :::
 
 :::readable MojoGrimoire.Interp.prepareArg (fingerprint := "1535332966967351706")
@@ -32,4 +32,16 @@ the drops its build makes stays a pending literal: its elements are
 located, and the literal is built, and those places dropped, when the
 arguments are loaded. A borrowed integer literal receives its copy after
 the remaining arguments have been evaluated.
+:::
+
+
+:::readable MojoGrimoire.Interp.intElemAt MojoGrimoire.Interp.intElemArg MojoGrimoire.Interp.intElemArg_eq_pure MojoGrimoire.Interp.intElemArg_var (fingerprint := "2984309785414403546")
+*Definition: the element of an $`\mathsf{Int}` as an argument.* A place
+through the element of an `Int`, `k[i]`, prepared as the location of its
+base, holds no memory location of its own: passed `mut` it is copied into
+a temporary and written back into the base once the call returns, and
+passed `ref` into an immutable temporary. The base is located, and its
+index evaluated, when the argument is prepared, so the write-back stores
+into the same place even if the index changes later. An argument that is
+no such place, and a variable, are left as they are.
 :::

@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.ArgCases
 import MojoGrimoire.Check.ElaborationCallState
 
 /-!
@@ -95,11 +96,9 @@ theorem arg_state (p : Program) (s out : State) (x : Name) (prm : Param) (fit : 
   have indices : checkIndices p (.var x) = pure () := by
     rw [checkIndices,indicesOf]
     rfl
-  have elem : rejectIntElemArg p prm.conv (.var x) (checkIndices p (.var x)) = pure () := by
-    unfold rejectIntElemArg
-    split <;> first | rfl | simp [rejectIntElem,intIndexed,shapeOf]; rfl
-  rw [checkArg,elem,indices] at checked
-  simp only [pure_bind] at checked
+  have elem : intElemBool p (.var x) = pure false := rfl
+  rw [checkArg_place] at checked
+  simp only [indices, elem, pure_bind, reduceCtorEq, Bool.and_false, ite_false] at checked
   obtain ⟨_,mid,passed,marking⟩ := bind_success checked
   obtain ⟨sameMid,ready⟩ := pass_state p s mid x prm fit f v seen plain phase reachable passed
   subst mid

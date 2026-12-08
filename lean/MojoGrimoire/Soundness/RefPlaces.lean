@@ -33,7 +33,7 @@ theorem At.congr {env other : Env} {p : Place} {r : Ref} (h : At env p r)
     (same : other.lookup (splitPlace p).1 = env.lookup (splitPlace p).1) : At other p r := by
   induction h with
   | var found => exact .var (same.trans found)
-  | field f _ ih => rw [splitPlace_field] at same; exact .field f (ih same)
+  | field f _ ih => rw [MojoGrimoire.Check.RefFacts.splitPlace_field] at same; exact .field f (ih same)
   | elem i j _ ih => rw [splitPlace_index] at same; exact .elem i j (ih same)
   | int i _ ih => rw [splitPlace_index] at same; exact .int i (ih same)
   | transferred _ ih => rw [splitPlace_transferred] at same; exact .transferred (ih same)
@@ -44,7 +44,7 @@ theorem At.rebase {env : Env} {p o : Place} {r : Ref} {b : Binding} (h : At env 
     (found : env.lookup (splitPlace p).1 = some b) (origin : At env o b.ref) : At env (rebase o p) r := by
   induction h with
   | var here => cases here.symm.trans found; rw [rebase_var]; exact origin
-  | field f _ ih => rw [splitPlace_field] at found; rw [rebase_field]; exact .field f (ih found)
+  | field f _ ih => rw [MojoGrimoire.Check.RefFacts.splitPlace_field] at found; rw [rebase_field]; exact .field f (ih found)
   | elem i j _ ih => rw [splitPlace_index] at found; rw [rebase_index]; exact .elem i j (ih found)
   | int i _ ih => rw [splitPlace_index] at found; rw [rebase_index]; exact .int i (ih found)
   | transferred _ ih =>
