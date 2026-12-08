@@ -24,15 +24,12 @@ compiler.
 
 ```
 def main():
-    var x: Nope = 1
     var u: Int = nope()
 ```
 
-The compiler reports a type or a function that names no declaration as an
-unknown declaration, `unknownVariable`. The specification reports
-`invalidType` for the type and `unknownFunction` for the call
-([#237](https://github.com/pmatos/mojo-grimoire/issues/237),
-[#126](https://github.com/pmatos/mojo-grimoire/issues/126)). An origin
+The compiler reports a function that names no declaration as an unknown
+declaration, `unknownVariable`. The specification reports `unknownFunction`
+for the call ([#126](https://github.com/pmatos/mojo-grimoire/issues/126)). An origin
 that names no declaration is `unknownVariable` in the compiler too, where
 the specification reports `invalidOrigin`
 ([#440](https://github.com/pmatos/mojo-grimoire/issues/440)).
@@ -46,15 +43,16 @@ struct P(Movable):
 
 def main():
     P = 5
-    Dict = 5
 ```
 
 The compiler reports an assignment, without `var`, to a struct of the
-program, to a subscript of a library function, or to a name of the
-standard library such as `Dict` or `Optional`, as `immutablePlace`. The
+program or to a subscript of a library function as `immutablePlace`. The
 specification reports `unknownVariable`
-([#431](https://github.com/pmatos/mojo-grimoire/issues/431),
-[#436](https://github.com/pmatos/mojo-grimoire/issues/436)).
+([#431](https://github.com/pmatos/mojo-grimoire/issues/431)).
+
+For `String = 5`, the compiler reports `immutablePlace`, while the
+specification reports `unknownVariable`
+([#445](https://github.com/pmatos/mojo-grimoire/issues/445)).
 
 # Empty literals and literals of no type
 

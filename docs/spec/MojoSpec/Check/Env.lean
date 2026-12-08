@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The program's tables: readable blocks" =>
 
-:::moduleDocs (fingerprint := "13496502204018459290")
+:::moduleDocs (fingerprint := "13101600155320894313")
 :::
 
 What validation looks up in a program: its structs and functions, the
@@ -129,21 +129,26 @@ or a function of that name hides it, as one named `range` hides `range`,
 and inference makes the statement a call of it.
 :::
 
-:::readable MojoGrimoire.Check.preludeNames MojoGrimoire.Check.builtinName (fingerprint := "8082726105085120709")
+:::readable MojoGrimoire.Check.preludeNames MojoGrimoire.Check.builtinName MojoGrimoire.Check.resolutionPreludeNames (fingerprint := "7028807663104520018")
 *Definition: names of the prelude.* An assignment without `var` whose
 target is a name of the standard library's prelude, with no variable in
 scope of that name, assigns the library's declaration, which may not
-change: Mojo reports "expression must be mutable". The
-names are those the model knows, the functions `len`, `print` and
-`range`, the types `Int`, `Bool`, `None`, `NoneType` and `Array`, and the
-traits `Copyable`, `Movable`, `ImplicitlyCopyable` and
-`TrivialRegisterPassable`; the functions `abs`, `min`, `max` and `pow`;
-and `StringLiteral` and `Writable`. Another name of the prelude is
-`unknownVariable`, which Appendix A lists as a gap. A struct or a
-function of the program of that name hides it: an assignment to a
-function of the program is outside the subset, and one to a struct of
-the program is `unknownVariable`. `String` is outside the subset, and
-`List` reads as a type, so `List = e` is too. A name of no declaration is Mojo's "implicit declaration",
+change: Mojo reports "expression must be mutable". The names are those the
+model knows, the functions `len`, `print` and `range`, the types `Int`,
+`Bool`, `None`, `NoneType` and `Array`, and the traits `Copyable`, `Movable`,
+`ImplicitlyCopyable` and `TrivialRegisterPassable`; the functions `abs`,
+`min`, `max` and `pow`; `StringLiteral` and `Writable`; and the types,
+traits and functions `Dict`, `Optional`, `Float64`, `UInt`, `Tuple`, `Span`,
+`Error`, `Some`, `Equatable`, `Hashable`, `ord`, `chr`, `hash`, `swap`,
+`repr`, `reversed`, `enumerate`, `zip` and `input`. The names `Set`,
+`Stringable`, `isinstance` and `sum` are not prelude declarations, so their
+assignments keep `unknownVariable`, as does `String`, which is outside the
+subset. A struct or a function of the program of that name hides
+it: an assignment to a function of the program is outside the subset, and one
+to a struct of the program is `unknownVariable`. `List` reads as a type, so
+`List = e` is too. Names used while resolving signatures are a smaller list:
+the declarations Mojo treats as builtins, rather than every immutable prelude
+target. A name of no declaration is Mojo's "implicit declaration",
 which has no class.
 :::
 
@@ -180,6 +185,28 @@ parameter may have, $`\mathsf{None}`, the type of a call that returns
 nothing, or a list or an array of values of such a type, as Mojo
 accepts; so may the elements of a literal. $`?`, a type that
 inference could not find, is no such type.
+:::
+
+:::readable MojoGrimoire.Check.unknownTyName (fingerprint := "6327621965806157060")
+*Definition: types that name no declaration.* A type names no declaration
+when a struct name in it names no struct the program declares, itself or
+through its lists and arrays at any depth. A name that a variable hides is
+no such name: the type is then a hidden name, `valueAsType`.
+:::
+
+:::readable MojoGrimoire.Check.typeNameError (fingerprint := "156741063921407353")
+*Definition: the error of a name in a type.* A name in a type that is no
+type of the program is `valueAsType` of the name when a variable hides it
+there, and `unknownVariable` when it names a struct that the program does
+not declare. Any other type has no such error.
+:::
+
+:::readable MojoGrimoire.Check.typeError (fingerprint := "3851967465479419414")
+*Definition: the error of a type.* A parameter, a result or a variable
+declared with a type that no value may have is rejected with
+`valueAsType` of the name when a variable hides a name in the type, with
+`unknownVariable` when it names a struct that the program does not
+declare, and with `invalidType` otherwise.
 :::
 
 :::readable MojoGrimoire.Check.elemBase (fingerprint := "16519205532748788881")

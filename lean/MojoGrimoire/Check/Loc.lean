@@ -52,12 +52,17 @@ def Access.asSubscripted : Access → Access
   | .alias os _ s t => .alias os s s t
   | a => a
 
+/-- Whether the variable of the place `p` may be changed through, given the
+variables in scope; a place whose variable is not in scope may not. -/
+def canChangeIn (vars : List VarState) (p : Place) : Bool :=
+  (vars.find? (·.name == (splitPlace p).1)).any (·.access.canChange)
+
 /-- Whether the variable of the place `p` may be changed through; a place
 whose variable is not in scope may not. It ignores `q^`: a `ref` binding to
 `q^.f` may change `q.f`, as the compiler allows. A place passed on as an
 argument uses `passedMutable`, and a change of the place `requireMutable`. -/
 def placeMutable (p : Place) : CheckM Bool := do
-  pure (((← get).vars.find? (·.name == (splitPlace p).1)).any (·.access.canChange))
+  pure (canChangeIn (← get).vars p)
 
 /-- Whether the place `p`, passed to a `ref` parameter or a `ref self`
 receiver, passes on a mutable reference: it may be changed through, and is

@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Arguments and helpers: readable blocks" =>
 
-:::moduleDocs (fingerprint := "646539328600389502")
+:::moduleDocs (fingerprint := "17089148131987344457")
 :::
 
 The argument and operand helpers of the evaluator that need no
@@ -26,6 +26,16 @@ its value, and `and` and `or`.
 *Definition: the value of a result.* A call's result gives its value, or
 the value its reference points to.
 :::
+
+
+:::readable MojoGrimoire.Interp.explicitBuiltinCopy (fingerprint := "2955189627542165804")
+A built-in `copy` method with no arguments denotes an explicit copy of
+its receiver. The receiver's type resolves the method before the
+receiver is evaluated. A struct's declared `copy` method runs its own
+body.
+:::
+
+
 
 :::readable MojoGrimoire.Interp.Made MojoGrimoire.Interp.madeBy MojoGrimoire.Interp.dropMade (fingerprint := "8896453365246746401")
 *Definition: what a call makes.* Once a call returns, and its caller has
@@ -93,7 +103,7 @@ of its operand when it is the left operand of `and` or `or`, as Mojo does, since
 is destroyed once it is copied, before `__bool__` runs.
 :::
 
-:::readable MojoGrimoire.Interp.listMethodOn (fingerprint := "9877574277477558495")
+:::readable MojoGrimoire.Interp.listMethodOn (fingerprint := "6041694782439392909")
 *Definition: the methods of a list.* `append` adds a value at the end of a
 list. `pop()` removes the last element and gives it back, failing with
 $`\mathsf{indexOutOfBounds}` on an empty list, and `pop(i)` removes the
@@ -102,7 +112,7 @@ $`\mathsf{indexOutOfBounds}` when $`i` is negative or past the last
 element.
 :::
 
-:::readable MojoGrimoire.Interp.rangeOf (fingerprint := "1483359807053295432")
+:::readable MojoGrimoire.Interp.rangeOf (fingerprint := "12365652645484884482")
 *Definition: the list of a range.* The standard library's `range` reads
 its $`\mathsf{Int}`s by value and gives the list `rangeList` builds from
 them, with the call's fuel: the end alone counts from 0, and the step is

@@ -15,6 +15,31 @@ open MojoGrimoire.Core
 def findStruct (prog : Program) (s : Name) : Option StructDecl :=
   prog.structs.find? (·.name == s)
 
+/-- The name of the struct that the type `t` names and the program does not
+declare, itself or through its lists and arrays, if any (#237). A name that
+a variable hides is not one of them: the type is then `valueAsType`
+(`Ty.hidden`). -/
+def unknownTyName (prog : Program) : Ty → Option Name
+  | .struct s => if (findStruct prog s).isSome then none else some s
+  | .list t | .array t _ => unknownTyName prog t
+  | _ => none
+
+/-- The error of a type that no value may have, for a name in it that names
+no type of the program: `valueAsType` when a variable hides the name
+(`Ty.hidden`), and `unknownVariable` when it names a struct that the program
+does not declare (#237). -/
+def typeNameError (prog : Program) (t : Ty) : Option CheckError :=
+  match t.hidden with
+  | some x => some (.valueAsType x)
+  | none => (unknownTyName prog t).map .unknownVariable
+
+/-- The error of a parameter, a result or a variable declared with the
+type `t`, which no value may have: `valueAsType` when a variable hides a
+name in it, `unknownVariable` when it names a struct that the program does
+not declare, and `invalidType` otherwise. -/
+def typeError (prog : Program) (t : Ty) : CheckError :=
+  (typeNameError prog t).getD (.invalidType t)
+
 /-- Whether Mojo uses a value of type `t` by value where it would otherwise
 use its location: one of `Ty.byValue`, an `Int`, a `Bool` or `None`, or a
 struct that declares `TrivialRegisterPassable`. Mojo copies such a value
@@ -218,13 +243,20 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
 "expression must be mutable in assignment" (#411): the names the model
 knows, the functions `len`, `print` and `range`, the types `Int`, `Bool`,
 `None`, `NoneType` and `Array`, and the traits that a struct may declare;
-the functions `abs` and `min`, which #243 brings in, `max` and `pow`; and
-`StringLiteral` and `Writable`, each probed on the compiler. Another name
-of the prelude keeps `unknownVariable` until it is probed and added.
-`String` is outside the subset (#243), and so is `List = e`, as the parser
-reads `List` as a type. A name of no declaration is the compiler's
-"implicit declaration", which has no class. -/
+the functions `abs` and `min`, which #243 brings in, `max` and `pow`;
+`StringLiteral` and `Writable`; and the types, traits and functions probed
+for #436. A name of no declaration is the compiler's "implicit declaration",
+which has no class. -/
 def preludeNames : List Name :=
+  ["len", "print", "range", "abs", "min", "max", "pow", "Int", "Bool", "None", "NoneType",
+   "Array", "Copyable", "Movable", "ImplicitlyCopyable", "TrivialRegisterPassable",
+   "StringLiteral", "Writable", "Dict", "Optional", "Float64", "UInt", "Tuple", "Span",
+   "Error", "Some", "Equatable", "Hashable", "ord", "chr", "hash", "swap", "repr",
+   "reversed", "enumerate", "zip", "input"]
+/-- The prelude names that the compiler treats as builtin declarations while
+resolving signatures. This is intentionally separate from `preludeNames`,
+which also includes declarations whose assignment is immutable. -/
+def resolutionPreludeNames : List Name :=
   ["len", "print", "range", "abs", "min", "max", "pow", "Int", "Bool", "None", "NoneType",
    "Array", "Copyable", "Movable", "ImplicitlyCopyable", "TrivialRegisterPassable",
    "StringLiteral", "Writable"]

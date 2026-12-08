@@ -131,6 +131,11 @@ corrected against the compiler's recorded results (#25):
   operator, of `and` and of `or` is read at once, as the compiler does. An
   `Int`, a `Bool` or a `TrivialRegisterPassable` struct passed to a `read`
   parameter, or as a `read` receiver, is passed by value (#217).
+- The built-in, no-argument `copy` accepts either spelling in core terms
+  (#630). Evaluation treats the method form as an explicit copy: it
+  reads the initialized receiver once, including its elements, before
+  running surrounding drops. A declared struct method named `copy`
+  keeps its own behavior.
 - `print` writes its values separated by spaces: an `Int` in decimal, a
   `Bool` as `True` or `False`, and a list or an array as `[1, 2]`, its
   elements written so and separated by `, `, `[]` when it is empty (#41).

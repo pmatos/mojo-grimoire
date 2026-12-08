@@ -98,20 +98,23 @@ def notPlaceError (prog : Program) (fit : Fit) (callee : Name) (e : Expr) : Chec
     | _, _ => temporaryPassedMut callee
   | _ => temporaryPassedMut callee
 
-/-- Rejects the type `t` as `valueAsType` when a variable hides a name in
-it (`MojoGrimoire.Core.hiddenTy`): the type of a declared variable, before
-any other error of its declaration, and of `List[u](…)`, before its
-arguments are checked, as the compiler does (#193). -/
-def rejectHidden (t : Ty) : CheckM Unit := do
-  if t.hidden.isSome then throw (typeError t)
+/-- Rejects a declared type that names no type of the program: `valueAsType`
+when a variable hides a name in it (`MojoGrimoire.Core.hiddenTy`), and
+`unknownVariable` when it names a struct that the program does not declare:
+the type of a declared variable, before any other error of its declaration,
+and of `List[u](…)`, before its arguments are checked, as the compiler does
+(#193, #237). -/
+def rejectTypeName (prog : Program) (t : Ty) : CheckM Unit := do
+  if let some e := typeNameError prog t then throw e
 
 /-- The element type of a literal of `n` elements that has the expected type
 `t`, which a call of fit `fit` initializes or converts it to. It rejects a
 `t` that is not a list or an array of a valid type, as `valueAsType` when
-a variable hides a name in it, and an array of another size. -/
+a variable hides a name in it, as `unknownVariable` when it names a struct
+that the program does not declare, and an array of another size. -/
 def literalElem (prog : Program) (fit : Fit) (t : Ty) (n : Nat) : CheckM Ty := do
-  let .ok u := elemOf t | throw (CheckError.invalidType t)
-  unless declarableTy prog u do throw (typeError t)
+  let .ok u := elemOf t | throw (typeError prog t)
+  unless declarableTy prog u do throw (typeError prog t)
   if let .array _ k := t then
     unless k == n do throw (fit.misfit (CheckError.typeMismatch t (.array u n)))
   pure u
@@ -147,7 +150,7 @@ inside a nested literal, fits no initializer of `List[u]` (#103). -/
 def iterableLiteralTy (prog : Program) (u : Ty) (ts : List (Ty × List Place × Nat)) :
     CheckM Ty := do
   let some (t, _) := ts.head? | throw (CheckError.noMatchingInit (.list u))
-  unless declarableTy prog t do throw (CheckError.invalidType (.array t ts.length))
+  unless declarableTy prog t do throw (typeError prog (.array t ts.length))
   unless ts.all (·.1 == t) do throw (CheckError.noMatchingInit (.list u))
   recheckLocs prog (ts.map (·.2))
   pure (.array t ts.length)

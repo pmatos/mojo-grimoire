@@ -49,8 +49,8 @@ compiler resolves `main`'s signature so before it checks its shape. -/
 def checkSignature (prog : Program) (fd : FunDecl) : Except CheckError Unit := do
   checkDistinct (fd.params.map (·.name))
   for prm in fd.params do
-    unless validTy prog prm.ty do throw (typeError prm.ty)
-  unless fd.result == .noneType || validTy prog fd.result do throw (typeError fd.result)
+    unless validTy prog prm.ty do throw (typeError prog prm.ty)
+  unless fd.result == .noneType || validTy prog fd.result do throw (typeError prog fd.result)
 
 /-- Rejects a parameter list in which a parameter has the convention `out` or
 `deinit`, which only the `self` of `__init__` and `__deinit__` may have. -/
@@ -68,7 +68,7 @@ def checkFieldDecls (prog : Program) (sd : StructDecl) : Except CheckError Unit 
   for fd in sd.methods do
     if (fieldTy sd fd.name).isSome then throw (.duplicate fd.name)
   for (_, t) in sd.fields do
-    unless validTy prog t do throw (.invalidType t)
+    unless validTy prog t do throw (typeError prog t)
 
 /-- Checks the parameters of the method `fd` of the struct `s`: the first is
 `self`, of the struct's type, with the convention `read`, `mut`, `var` or
@@ -96,12 +96,12 @@ an origin, which the compiler finds as it resolves `f`, is reported only
 when none of those comes first (`checkOrigin`, #225). It is never so when
 one of those structs declares no destructor and has a field of arrays on
 a cycle that the fixed compiler rejects (`rejectedCycle`), which the
-compiler reports as it resolves the struct (`resolveStruct`), nor in a program with a struct named as a type or a
-name of the prelude, such as `Int`, which the parser reads as the builtin
-type where the compiler takes the program's struct (#452). -/
+compiler reports as it resolves the struct (`resolveStruct`), nor in a program
+that declares a struct named one of the names used while resolving signatures
+(`resolutionPreludeNames`). -/
 def resolvesBefore (prog : Program) (f : Option Name × Name) : Bool :=
   let (funs, structs, methods) := resolvedBefore prog f
-  !prog.structs.any (fun sd => ("List" :: preludeNames).contains sd.name) &&
+  !prog.structs.any (fun sd => ("List" :: resolutionPreludeNames).contains sd.name) &&
   !structs.any (fun sd => !declaresDestructor sd &&
       sd.fields.any fun (_, t) => t matches .array .. && rejectedCycle prog sd.name t) &&
   funs.all (fun fd => ok do checkConventions fd.name fd.params; checkSignature prog fd; origin fd) &&

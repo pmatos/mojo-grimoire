@@ -7,10 +7,10 @@ open MojoSpecSite
 
 #doc (Manual) "Calls and the cells of the caller" =>
 
-:::moduleDocs (fingerprint := "8792652496158185350")
+:::moduleDocs (fingerprint := "2753061938901854617")
 :::
 
-A function body starts with its parameters as its only variables, each in a cell of its own, so the only cells it may change are those of its parameters and the ones it allocates. A `read` or `var` parameter is in a new cell; a `mut` parameter is in the cell of the caller's variable passed to it, which the body may overwrite with another scalar of the same type. Every other cell of its caller keeps its contents across the call.
+A function body starts with its parameters as its only variables, each in a cell of its own, so the only cells it may change are those of its parameters and the ones it allocates. A `read` or `var` parameter is in a new cell; a `mut` parameter is in the cell of the caller's variable passed to it, which the body may overwrite with another scalar of the same type. A struct parameter is in the cell of a temporary that the call made, which the body keeps whole. Every other cell of its caller keeps its contents across the call.
 
 :::readable MojoGrimoire.Soundness.ScalarValue.unique MojoGrimoire.Soundness.Overwrites MojoGrimoire.Soundness.Confined (fingerprint := "17550164946163283120")
 A complete scalar has one type. One store overwrites another, for some variables, when it is at least as large and every cell of the other keeps its contents, except that a cell of one of the variables that holds a scalar may come to hold another scalar of the same type. A run from some variables to others is confined when the store only grows, every cell of the old store that none of the starting variables names keeps its contents, and every variable added along the way lives in a cell that the old store did not have.
@@ -28,18 +28,18 @@ A run that changes nothing is confined, and so is one that only overwrites cells
 Declaring a variable in a cell just past the end of the store is confined, and so is writing the cell of one of the variables.
 :::
 
-:::readable MojoGrimoire.Soundness.Returns MojoGrimoire.Soundness.ParamCells MojoGrimoire.Soundness.ParamCells.nil (fingerprint := "11787691699604404018")
-A result is a value of a type when it is `None` for the type `None`, and a complete scalar for a scalar type. Variables bind the parameters of a function when there is one for each parameter, in order, under its name, at the root of a cell of its own that holds a scalar of the parameter's type, owned when the parameter is `var`; no two of them share a cell. No variables bind no parameters.
+:::readable MojoGrimoire.Soundness.Returns MojoGrimoire.Soundness.ParamCells MojoGrimoire.Soundness.ParamCells.nil (fingerprint := "422005145386979599")
+A result is a value of a type when it is `None` for the type `None`, and a complete scalar for a scalar type. Variables bind the parameters of a function when there is one for each parameter, in order, under its name, at the root of a cell of its own that holds a whole value of the parameter's type, a scalar or a struct, owned when the parameter is `var`; no two of them share a cell. No variables bind no parameters.
 :::
 
-:::readable MojoGrimoire.Soundness.Borrowed MojoGrimoire.Soundness.Borrowed.suffix (fingerprint := "5191217137515066670")
-*Definition: the cells of what the code does not own.* Every variable that the code does not own, a `read` or a `mut` parameter, holds a scalar of its type in the store. What holds of an environment holds of each of its later parts.
+:::readable MojoGrimoire.Soundness.Borrowed MojoGrimoire.Soundness.Borrowed.suffix (fingerprint := "3872712061517935306")
+*Definition: the cells of what the code does not own.* Every variable that the code does not own, a `read` or a `mut` parameter, holds a whole value of its type in the store, a scalar or a struct. What holds of an environment holds of each of its later parts.
 :::
 
-:::readable MojoGrimoire.Soundness.Confined.overwrites_bound (fingerprint := "9767338239661546518")
-A run confined to some variables, which leaves a scalar of its type in the cell of each variable it does not own, overwrites, for some outer variables, every store whose overwrite it started from, when each of its variables lies past the end of that store or is a variable it does not own, in the cell of an outer variable that held a scalar of its type there.
+:::readable MojoGrimoire.Soundness.Confined.overwrites_bound (fingerprint := "5680731425435703956")
+A run confined to some variables, which leaves a whole value of its type in the cell of each variable it does not own, overwrites, for some outer variables, every store whose overwrite it started from, when each of its variables lies past the end of that store or is a variable it does not own, in the cell of an outer variable that held a scalar of its type there.
 :::
 
-:::readable MojoGrimoire.Soundness.SafeCalls MojoGrimoire.Soundness.SafeCalls.mono (fingerprint := "13393568907978492390")
-Every function of a program is safe to call below some fuel when, at each smaller fuel, from any store and any variables that bind its parameters in that store, its body gives back a value of its result type, only grows the store, changes no cell of the store it starts from but those of the variables, and leaves a scalar of its type in the cell of each parameter it does not own, or runs out of fuel or stack, or stops at an index out of bounds. Safety below some fuel gives safety below any smaller fuel.
+:::readable MojoGrimoire.Soundness.SafeCalls MojoGrimoire.Soundness.SafeCalls.mono (fingerprint := "9945443222147979666")
+Every function of a program is safe to call below some fuel when, at each smaller fuel, from any store and any variables that bind its parameters in that store, its body gives back a value of its result type, only grows the store, changes no cell of the store it starts from but those of the variables, and leaves a whole value of its type in the cell of each parameter it does not own, or runs out of fuel or stack, or stops at an index out of bounds. Safety below some fuel gives safety below any smaller fuel.
 :::

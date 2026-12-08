@@ -15,14 +15,14 @@ open MojoGrimoire.Core MojoGrimoire.Check
 /-- Checking the standard library's `len` of a scalar expression, or of a
 variable, that `reading` checks reads the state, and succeeds only when
 the type that `reading` gives fits `len` (`lenMisfit`). -/
-theorem lenCallReads {prog : Program} {s : Check.State} {e : Expr} {Q : Ty → Prop}
-    (scalar : scalarExpr e = true) (typing : CheckM Unit) {reading : CheckM Ty}
+theorem lenCallReads {prog : Program} {P : List (Name × Ty)} {s : Check.State} {e : Expr} {Q : Ty → Prop}
+    (h : opArg prog P e = true) (typing : CheckM Unit) {reading : CheckM Ty}
     (read : CheckReads reading s Q) :
     CheckReads (lenCall prog [e] typing reading) s
       (fun t => t = .int ∧ ∃ u, Q u ∧ lenMisfit u = none) := by
   unfold lenCall
   dsimp only
-  apply CheckReads.bind (ScalarCheck.operandTyReads scalar)
+  apply CheckReads.bind (ScalarCheck.operandTyReads h)
   intro _ _
   apply CheckReads.bind (CheckReads.rejectMisfit _ _ _)
   intro _ _
@@ -53,7 +53,7 @@ theorem lenListReads {prog : Program} {s : Check.State} {x : Name} {v : VarState
     CheckReads (lenCall prog [.place (.var x)] (typeArgs prog [.place (.var x)])
       (checkExprAs prog true (.place (.var x)))) s
       (ScalarTypedAs prog (Strict s) s.vars (.call "len" [.place (.var x)])) := by
-  refine (lenCallReads rfl _ (listVarReads mode found access)).weaken ?_
+  refine (lenCallReads (P := []) (by simp [opArg, opExpr]) _ (listVarReads mode found access)).weaken ?_
   rintro _ ⟨rfl, _, ⟨-, init⟩, -⟩
   exact .lenList free builtin unbound found list init
 

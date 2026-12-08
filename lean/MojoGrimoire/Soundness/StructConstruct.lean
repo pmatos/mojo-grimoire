@@ -1,0 +1,164 @@
+import MojoGrimoire.Soundness.StructValue
+import MojoGrimoire.Soundness.LoadFirst
+import MojoGrimoire.Soundness.ScalarBind
+
+/-!
+A construction `S(args)` of a struct `S` that is `@fieldwise_init` and
+declares no `__init__`. Its arguments are evaluated left to right, each
+from the store the one before it leaves, then each is read, and the struct
+is built from the values read, one for each field, in the order of the
+fields. When each argument runs to an operand that reads as a whole value
+of its field's type, the construction gives a whole value of the struct.
+
+The lemmas take what holds of the caller's store, `F`, and of an
+evaluated argument, `Q`, as parameters: each holds of a store that
+overwrites one where it held, so that a call in a later argument, which
+may overwrite the scalars of the caller's variables, keeps them.
+-/
+
+namespace MojoGrimoire.Soundness
+open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
+
+/-- Evaluating the expressions `args` as operands, left to right, each
+from the store the one before it leaves, gives for each an operand of
+which `Q` holds at its type in `tys`, in the store the last one leaves. -/
+theorem operandsRun {prog : Program} {n : Nat} {env : Env} {F : Array Value → Prop}
+    {Q : Ty → Operand → Array Value → Prop}
+    (keepF : ∀ s s', F s → Overwrites env s s' → F s')
+    (keepQ : ∀ t o s s', Q t o s → Overwrites env s s' → Q t o s') :
+    ∀ (args : List Expr) (tys : List Ty) (m : Machine), args.length = tys.length →
+      (∀ a t, (a, t) ∈ args.zip tys → ∀ m' : Machine, F m'.store →
+        Executes (evalOperand prog n env a) m' (fun o s => Q t o s ∧ Overwrites env m'.store s)) →
+      F m.store →
+      Executes (args.mapM (evalOperand prog n env)) m
+        (fun os s => os.length = tys.length ∧ (∀ p ∈ os.zip tys, Q p.2 p.1 s) ∧ Overwrites env m.store s)
+  | [], [], m, _, _, _ => Executes.pure ⟨rfl, by simp, Overwrites.refl _ _⟩
+  | [], _ :: _, _, len, _, _ | _ :: _, [], _, len, _, _ => by simp at len
+  | a :: rest, t :: tys, m, len, each, frame => by
+    rw [List.mapM_cons]
+    refine (each a t (.head _) m frame).bind fun o s ⟨qo, grown⟩ => ?_
+    refine Executes.bind (operandsRun keepF keepQ rest tys s (by simpa using len)
+      (fun b u mem => each b u (.tail _ mem)) (keepF _ _ frame grown)) fun os s' ⟨l, qs, later⟩ => ?_
+    refine Executes.pure ⟨by simp [l], fun p mem => ?_, grown.trans later⟩
+    simp only [List.zip_cons_cons, List.mem_cons] at mem
+    rcases mem with rfl | mem
+    · exact keepQ _ _ _ _ qo later
+    · exact qs p mem
+
+/-- What holds of each operand paired with the type it is evaluated at
+holds of the value read from it paired with its declared field. -/
+theorem zip_map_zip {α β γ δ : Type} {P : β → γ → Prop} (f : δ → β) (g : α × β → γ) :
+    ∀ (os : List α) (ds : List δ), os.length = ds.length → (∀ p ∈ os.zip (ds.map f), P p.2 (g p)) →
+      ∀ q ∈ ((os.zip (ds.map f)).map g).zip ds, P (f q.2) q.1
+  | [], [], _, _ => by simp
+  | [], _ :: _, len, _ | _ :: _, [], len, _ => by simp at len
+  | o :: os, d :: ds, len, h => by
+    intro q mem
+    simp only [List.map_cons, List.zip_cons_cons, List.mem_cons] at mem
+    rcases mem with rfl | mem
+    · exact h (o, f d) (.head _)
+    · exact zip_map_zip f g os ds (by simpa using len) (fun p hp => h p (.tail _ hp)) q mem
+
+/-- Values read for the declared fields `ds`, each whole at its field's
+type, make whole fields. -/
+theorem wholeFields_zip {prog : Program} :
+    ∀ (ds : List (Name × Ty)) (vs : List Value), vs.length = ds.length →
+      (∀ p ∈ vs.zip ds, WholeValue prog p.2.2 p.1) →
+      WholeFields prog ds ((ds.zip vs).map fun p => (p.1.1, p.2))
+  | [], [], _, _ => .nil
+  | [], _ :: _, len, _ | _ :: _, [], len, _ => by simp at len
+  | (x, t) :: ds, v :: vs, len, each =>
+    .cons (each (v, (x, t)) (.head _)) (wholeFields_zip ds vs (by simpa using len)
+      fun p mem => each p (.tail _ mem))
+
+/-- A construction of the struct `S`, `@fieldwise_init` with no
+`__init__`, whose arguments each run to an operand that reads as a whole
+value of its field's type, gives a whole value of `S`, and overwrites
+only what its arguments overwrite. -/
+theorem evalConstruct {prog : Program} {n : Nat} {env : Env} {S : Name} {sd : StructDecl}
+    {args : List Expr} {m : Machine} {F : Array Value → Prop} {Q : Ty → Operand → Array Value → Prop}
+    (found : findStruct prog S = some sd) (noInit : sd.init = none)
+    (len : args.length = sd.fields.length)
+    (keepF : ∀ s s', F s → Overwrites env s s' → F s')
+    (keepQ : ∀ t o s s', Q t o s → Overwrites env s s' → Q t o s')
+    (each : ∀ a t, (a, t) ∈ args.zip (sd.fields.map (·.2)) → ∀ m' : Machine, F m'.store →
+      Executes (evalOperand prog n env a) m' (fun o s => Q t o s ∧ Overwrites env m'.store s))
+    (load : ∀ t o (m' : Machine), Q t o m'.store →
+      ∃ w, WholeValue prog t w ∧ ReadOnly (loadOperand prog n env o) m' w)
+    (frame : F m.store) :
+    Executes (evalCall prog (n + 1) env (.call S args) [] [] [] false) m
+      (fun r s => (∃ v, r = .value v ∧ WholeValue prog (.struct S) v) ∧ Overwrites env m.store s) := by
+  classical
+  have name := (findStruct_mem found).2
+  simp only [evalCall, found, noInit, List.isEmpty_nil, ite_true, List.filter_nil, Bool.false_and,
+    Bool.false_eq_true, ite_false]
+  refine Executes.nested 1 ?_
+  refine (operandsRun keepF keepQ args (sd.fields.map (·.2)) m (by simpa using len) each frame).bind
+    fun os s ⟨lens, qs, grown⟩ => ?_
+  let g : Operand × Ty → Value := fun p =>
+    if h : ∃ w, WholeValue prog p.2 w ∧ ReadOnly (loadOperand prog n env p.1) s w then h.choose else .none
+  have pairs : ∀ p ∈ os.zip (sd.fields.map (·.2)),
+      WholeValue prog p.2 (g p) ∧ ReadOnly (loadOperand prog n env p.1) s (g p) := by
+    intro p mem
+    have q : Q p.2 p.1 s.store := qs p mem
+    have h := load p.2 p.1 s q
+    simp only [g, h, dite_true]
+    exact h.choose_spec
+  have loads := loadFirst_read (fun x => fieldRank x.fst x.snd) (fun x => loadOperand prog n env x.fst) g
+    (os.zip (sd.fields.map (·.2))) s (fun p mem => (pairs p mem).2) fun p _ => by
+      unfold fieldRank; split <;> (try split) <;> (try split) <;> simp
+  have drop := dropEmptyRead prog n env s
+  have made : ReadOnly (dropMade (destroy prog n) (fun x => dropAll prog n env [x]) [] (madeBy 0 [] [])) s () :=
+    ReadOnly.pure () s
+  have whole : WholeValue prog (.struct S) (Value.struct sd.name ((sd.fields.zip
+      ((os.zip (sd.fields.map (·.2))).map g)).map fun x => (x.1.fst, x.snd))) := by
+    rw [name]
+    refine .struct found (wholeFields_zip _ _ (by simp [lens]) ?_)
+    have lens' : os.length = sd.fields.length := by simpa using lens
+    exact zip_map_zip (P := fun t v => WholeValue prog t v) (·.2) g os sd.fields lens'
+      fun p mem => (pairs p mem).1
+  have result := ReadOnly.pure (Result.value (Value.struct sd.name ((sd.fields.zip
+      ((os.zip (sd.fields.map (·.2))).map g)).map fun x => (x.1.fst, x.snd)))) s
+  exact (loads.bind (drop.bind ((drop.bind made).bind (result.bind
+    (drop.bind result))))).executes.weaken fun r store ⟨eq, same⟩ =>
+      ⟨⟨_, eq, whole⟩, same ▸ grown⟩
+
+/-- A construction, as a result, gives what `evalConstruct` gives. -/
+theorem constructResult {prog : Program} {n : Nat} {env : Env} {S : Name} {args : List Expr}
+    {m : Machine} {post : Result → Array Value → Prop}
+    (run : Executes (evalCall prog n env (.call S args) [] [] [] false) m post) :
+    Executes (evalResult prog (n + 1) env (.call S args)) m post := by
+  simp only [evalResult]
+  exact run.nested 1
+
+/-- A construction, as an operand, is evaluated at once into the value it
+gives. -/
+theorem constructOperand {prog : Program} {n : Nat} {env : Env} {S : Name} {args : List Expr}
+    {m : Machine} {P : Value → Prop} {Q : Array Value → Prop}
+    (late : Interp.lateCall prog (.call S args) = none)
+    (run : Executes (evalResult prog n env (.call S args)) m (fun r s => (∃ v, r = .value v ∧ P v) ∧ Q s)) :
+    Executes (evalOperand prog (n + 1) env (.call S args)) m (fun o s => (∃ v, o = .val v ∧ P v) ∧ Q s) := by
+  simp only [evalOperand, late]
+  refine Executes.nested 1 (run.bind fun r s ⟨⟨v, hv, pv⟩, qs⟩ => ?_)
+  subst hv
+  exact Executes.pure ⟨⟨v, rfl, pv⟩, qs⟩
+
+/-- A construction passed to a `read` parameter of a struct type that is
+not used by value is evaluated into a temporary of its own: a new cell at
+the end of the store that the construction leaves, which holds its value,
+passed to the parameter. -/
+theorem prepareConstruct {prog : Program} {locate : Place → EvalM Ref} {operand : Expr → EvalM Operand}
+    {result copyResult : Expr → EvalM Result} {prm : Param} {f : Name} {args : List Expr} {m : Machine}
+    {P : Value → Prop} {Q : Array Value → Prop} (conv : prm.conv = .read)
+    (byRef : passedByValue prog prm = false) (late : Interp.lateCall prog (.call f args) = none)
+    (run : Executes (result (.call f args)) m (fun r s => (∃ v, r = .value v ∧ P v) ∧ Q s)) :
+    Executes (prepareArg prog locate operand result copyResult prm (.call f args)) m
+      (fun p s => ∃ s0 v, Q s0 ∧ P v ∧ p = .arg (.temp ⟨s0.size, []⟩) ∧ s = s0.push v) := by
+  unfold prepareArg
+  simp only [conv, late]
+  refine run.bind fun r s ⟨⟨v, hv, pv⟩, qs⟩ => ?_
+  subst hv
+  simp only [byRef, Bool.false_eq_true, ite_false]
+  exact (allocRoot v s).bind fun r store ⟨hr, hs⟩ => Executes.pure ⟨s.store, v, qs, pv, by rw [hr], hs⟩
+
+end MojoGrimoire.Soundness

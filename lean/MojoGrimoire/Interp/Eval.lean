@@ -1,14 +1,10 @@
 import MojoGrimoire.Interp.Args
 
 /-!
-The big-step evaluation of programs whose destruction is explicit.
-
-Evaluation goes left to right, and `MojoGrimoire.Interp.Operand` says
-when each operand is read. Every function takes fuel, which each step
-spends: a run that spends it all stops with `outOfFuel`, so every run
-ends, as does one whose calls nest too deep. A strict read or destruction
-requires an initialized value, and conditional cleanup of an owned slot
-skips a completely empty one.
+The big-step evaluation of programs whose destruction is explicit:
+`MojoGrimoire.Interp.Args` says when operands are read, and
+`MojoGrimoire.Interp.Machine` when values are destroyed. A run is bounded
+by fuel and by the depth of its calls (`nested`).
 -/
 
 namespace MojoGrimoire.Interp
@@ -85,7 +81,7 @@ the value it points to. -/
 def evalExpr (prog : Program) (fuel : Nat) (env : Env) (e : Expr) : EvalM Value :=
   match fuel with
   | 0 => fail .outOfFuel
-  | n + 1 => nested 1 <| match e with
+  | n + 1 => nested 1 <| match explicitBuiltinCopy prog env e with
     | .int k => pure (.int k)
     | .bool b => pure (.bool b)
     | .str _ => stuck "a string outside print"
@@ -114,10 +110,11 @@ def evalResult (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (discard := 
     EvalM Result :=
   match fuel with
   | 0 => fail .outOfFuel
-  | n + 1 => nested 1 <| match e with
+  | n + 1 => nested 1 <| match explicitBuiltinCopy prog env e with
     | .call .. | .method .. => evalCall prog n env e [] [] [] discard
     | .temp x e => do pure (.ref (← fillTemp env x (← evalExpr prog n env e)))
     | .withDrops e pre early post => do
+      let e := explicitBuiltinCopy prog env e
       if let .binary op a b := e then if op == .and || op == .or then
         return .value (← evalLogic prog n env (op == .or) a b pre (early ++ post))
       match e with
