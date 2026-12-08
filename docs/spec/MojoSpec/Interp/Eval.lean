@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Evaluation: readable blocks" =>
 
-:::moduleDocs (fingerprint := "852573078733875182")
+:::moduleDocs (fingerprint := "5758875187772219797")
 :::
 
 The big-step evaluation of programs whose destruction is explicit.
@@ -35,7 +35,7 @@ A strict read or destruction requires an initialized value. Conditional
 cleanup of an owned slot, by a guarded drop, at return or on assignment,
 skips a completely empty slot. When values are destroyed is in `MojoGrimoire.Interp.Machine`.
 
-:::readable MojoGrimoire.Interp.destroy MojoGrimoire.Interp.runBody MojoGrimoire.Interp.destroyOwned MojoGrimoire.Interp.placeRef MojoGrimoire.Interp.evalExpr MojoGrimoire.Interp.evalResult MojoGrimoire.Interp.dropAll MojoGrimoire.Interp.evalOperand MojoGrimoire.Interp.loadOperand MojoGrimoire.Interp.loadGetter MojoGrimoire.Interp.loadArgs MojoGrimoire.Interp.loadArg MojoGrimoire.Interp.evalLogic MojoGrimoire.Interp.evalArgs MojoGrimoire.Interp.callFun MojoGrimoire.Interp.evalCall MojoGrimoire.Interp.evalListArg MojoGrimoire.Interp.evalRef MojoGrimoire.Interp.execStmt MojoGrimoire.Interp.evalReturn MojoGrimoire.Interp.execWhile MojoGrimoire.Interp.execBlock (fingerprint := "3394814956417641486")
+:::readable MojoGrimoire.Interp.destroy MojoGrimoire.Interp.runBody MojoGrimoire.Interp.destroyOwned MojoGrimoire.Interp.placeRef MojoGrimoire.Interp.evalExpr MojoGrimoire.Interp.evalResult MojoGrimoire.Interp.dropAll MojoGrimoire.Interp.evalOperand MojoGrimoire.Interp.loadOperand MojoGrimoire.Interp.loadGetter MojoGrimoire.Interp.loadArgs MojoGrimoire.Interp.loadArg MojoGrimoire.Interp.evalLogic MojoGrimoire.Interp.evalArgs MojoGrimoire.Interp.callFun MojoGrimoire.Interp.evalCall MojoGrimoire.Interp.evalListArg MojoGrimoire.Interp.evalRef MojoGrimoire.Interp.execStmt MojoGrimoire.Interp.evalReturn MojoGrimoire.Interp.execWhile MojoGrimoire.Interp.execBlock (fingerprint := "14657958202365955353")
 *Definition: evaluation.* Every function below takes fuel and spends one
 unit at each step; with none left, the run stops with `outOfFuel`.
 
@@ -167,7 +167,9 @@ uses the same loading order and fills its hidden slot then. A subscript read lat
   gives, but a reference that a call returns (`discardWith`).
   `print` writes its arguments separated by spaces (`printLine`). `if` and
   `while` run their blocks in scopes of their own. `return x` of an owned
-  variable takes it out. `drop p` takes the value out of $`p` and destroys
+  variable takes it out. In an initializer, `return e` destroys the value
+  in `self` if it holds one, evaluates `e`, and stores it in `self`
+  (`initReturns`). `drop p` takes the value out of $`p` and destroys
   it. A second such destruction of the empty place is stuck.
   `dropIfPresent p` inspects $`p` first and skips an empty place.
 :::

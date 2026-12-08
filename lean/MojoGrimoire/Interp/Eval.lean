@@ -274,7 +274,7 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
           let ps ← evalArgs prog n env fd.params.tail args
           let rest ← loadArgs prog n env ps
           dropAll prog n env pre
-          let _ ← callFun prog n fd (.place self :: rest) fun _ as => fin 1 ps (take self) as
+          let _ ← callFun prog n (initReturns fd) (.place self :: rest) fun _ as => fin 1 ps (take self) as
           pure (.value (← if discard then pure .none else readRef self))
         | none => do
           let os ← args.mapM (evalOperand prog n env)
