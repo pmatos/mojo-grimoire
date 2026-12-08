@@ -163,7 +163,9 @@ uses the same loading order and fills its hidden slot then. A subscript read lat
   gives, but a reference that a call returns (`discardWith`).
   `print` writes its arguments separated by spaces (`printLine`). `if` and
   `while` run their blocks in scopes of their own. `return x` of an owned
-  variable takes it out. `drop p` takes the value out of $`p` and destroys
+  variable takes it out. In an initializer, `return e` destroys the value
+  in `self` if it holds one, evaluates `e`, and stores it in `self`
+  (`initReturns`). `drop p` takes the value out of $`p` and destroys
   it. A second such destruction of the empty place is stuck.
   `dropIfPresent p` inspects $`p` first and skips an empty place.
 :::

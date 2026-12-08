@@ -97,7 +97,12 @@ where its temporaries were never filled.
   after the call's temporaries. `_ = e` keeps its value until the call's
   temporaries are gone (#250).
 - A `return` gets no drops of its own: its value is elaborated, and the
-  interpreter destroys what remains after evaluating it.
+  interpreter destroys what remains after evaluating it. In an `__init__`,
+  `return e` initializes `self` (#437): the value in `self`, when it holds
+  one, is destroyed first, and `e` is then evaluated and stored in `self`,
+  as the pin's recorded results show. The compiler may destroy that old
+  `self` earlier, where liveness finds its last use; the model destroys it
+  at the `return`.
 
 ## The interpreter
 
@@ -175,7 +180,9 @@ corrected against the compiler's recorded results (#25):
   (#174). An index's error of a later pass than typing waits for the
   value's errors of earlier passes (#280).
 - `return` evaluates its value, then destroys what the function still
-  owns, in declaration order.
+  owns, in declaration order. In an `__init__`, a `return e` destroys the
+  value in `self` if it holds one, before it evaluates `e`, and `e` becomes
+  `self`; a bare `return` leaves `self` as it is.
 
 The store never reuses a location (`Interp/Machine.lean`): every by-value parameter,
 declaration and temporary keeps its cell for the rest of the run. This is

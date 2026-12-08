@@ -1,4 +1,5 @@
 import MojoGrimoire.Soundness.ScalarWriteEffect
+import MojoGrimoire.Check.StmtCases
 
 /-! A successful assignment to a scalar local checks its value, records a
 whole-place change, and replaces the same binding with a filled one. -/
@@ -103,9 +104,10 @@ theorem assignedSource {L : List Name} {P : List (Name × Ty)} {prog : Program} 
       old.name = x ∧ new.name = x ∧ scalarLayout old = scalarLayout new ∧ ScalarTypedAs prog (Strict s) s.vars e old.ty ∧
       initialized new.uninit [] = true ∧ initialized new.held [] = false ∧
       s' = {s with vars := setVar.go new s.vars, changes := s'.changes} := by
-  unfold checkSimple at ok
-  simp only [scalarExprModes (opArg_of_expr h) false false (some (.var x)) false, rejectSetterOnly, valueSubscript, plainIndices, indicesOf_var, throughGetter,
-    pure_bind, Bool.not_true, Bool.and_false, Bool.false_eq_true, ↓reduceIte] at ok
+  unfold checkSimple checkAssign at ok
+  simp only [scalarExprModes (opArg_of_expr h) false false (some (.var x)) false,
+    rejectSetterOnly, valueSubscript, indicesOf_var, throughGetter, pure_bind,
+    Bool.false_eq_true, ↓reduceIte] at ok
   have get : (MonadState.get : CheckM State).run s = .ok (s,s) := rfl
   have marked : mark.run s = .ok (s.changes.length,s) := rfl
   have find : (findVar x).run s = .ok (s.vars.find? (·.name == x), s) := rfl
@@ -118,11 +120,8 @@ theorem assignedSource {L : List Name} {P : List (Name × Ty)} {prog : Program} 
   have noList : checkInitValue.match_7 (fun _ => Bool) e (fun _ => true) (fun _ => false) = false := by
     cases e <;> first | rfl | simp [opExpr] at h
   have wrong : wrongIntLiteral e = none := by cases e <;> first | rfl | simp [opExpr] at h
-  have leftPlace (k : CheckM Unit) : checkSimple.match_5 (fun _ => CheckM Unit) e
-      (fun _ _ _ => k) (fun _ => k) = k := by
-    cases e <;> try rfl
-    rename_i op lhs right
-    cases lhs <;> rfl
+  have leftPlace : rejectBinarySelf prog (.var x) e = pure () :=
+    Check.rejectBinarySelf_var prog x e
   simp only [noList, wrong, Option.isSome_none, Bool.or_false, Bool.false_eq_true, ↓reduceIte,
     scalarConstructed fragment h, pure_bind, leftPlace] at ok
   have run := builtInPrefix x _ (prog := prog) ok

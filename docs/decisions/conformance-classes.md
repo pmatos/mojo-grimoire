@@ -119,9 +119,11 @@ which the compiler converts to the result type: "cannot implicitly convert
 'None' value to 'T'", the same pattern without the suffix, and
 `typeMismatch`. The model reports `typeMismatch` of the result type from
 `None` (#446), at the statement, in the type tier. `invalidReturn` keeps
-the shapes the compiler rejects with a value or at the declaration: a value
-returned from an `out self` initializer, and an `__init__` that declares a
-result (#437).
+the shape the compiler rejects at the declaration: an `__init__` that
+declares a result (#437). A value returned from an `out self` initializer
+is converted to the struct's own type, as from any value whose type
+differs: `typeMismatch`, `noMatchingInit` for a list literal, and the
+copy's own class for a place (#437).
 
 ## Calls that fit no overload, and methods a type lacks
 

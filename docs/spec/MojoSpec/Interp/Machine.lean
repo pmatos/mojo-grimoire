@@ -156,6 +156,14 @@ So execution tells whether a place is an $`\mathsf{Int}` whatever
 its lists hold.
 :::
 
+:::readable MojoGrimoire.Interp.initBody MojoGrimoire.Interp.initReturns (fingerprint := "0")
+*Rule: an initializer's returns.* In an initializer, `return e` initializes
+`self` with the value of $`e`: when `self` holds a value, it is destroyed
+first, then $`e` is evaluated and becomes the value of `self`. A bare
+`return` leaves `self` as it is. Execution runs the initializer's body
+with each such `return` made so.
+:::
+
 :::readable MojoGrimoire.Interp.position MojoGrimoire.Interp.blankOf MojoGrimoire.Interp.emptyStruct (fingerprint := "5963724809430043533")
 *Definition: indices and blanks.* An index into a list of length
 $`l` names position $`i` when $`0 \le i < l`; any other index, a negative

@@ -107,6 +107,22 @@ def fail {α : Type} (e : RunError) : EvalM α := throw (.error e)
 /-- Stops the run in a state that a checked program never reaches. -/
 def stuck {α : Type} (what : String) : EvalM α := fail (.stuck what)
 
+/-- The block `b` with each `return e` made the initialization of `self`
+that it is (#437): the old `self`, if it holds a value, dies first, and `e`
+becomes `self`. -/
+def initBody : List Stmt → List Stmt
+  | [] => []
+  | .ret (some e) :: rest =>
+    .dropIfPresent (.var "self") :: .assign (.var "self") e :: .ret none :: initBody rest
+  | .ifElse c a b :: rest => .ifElse c (initBody a) (initBody b) :: initBody rest
+  | .whileLoop c body :: rest => .whileLoop c (initBody body) :: initBody rest
+  | s :: rest => s :: initBody rest
+
+/-- The initializer `fd`, its body run by `initBody`: the checker accepts a
+`return e` there only when it initializes the struct's type, so the
+assignment stores it. -/
+def initReturns (fd : FunDecl) : FunDecl := { fd with body := initBody fd.body }
+
 /-- A new location holding `v`. The store is changed in place: no other
 reference to the machine is held while it changes, so the array is not
 copied, and a run that allocates `n` locations takes time linear in `n`. -/
