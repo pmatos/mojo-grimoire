@@ -345,7 +345,7 @@ theorem drops_keeps (p : Program) (sig : FunDecl) (x : Name) (owned ds : List Pl
 elaborator computes live on entry in its original state on success. -/
 theorem entryDrops_keeps (prog : Program) (sig : FunDecl) (sl : Slots) (env : TyEnv) (ps : List Param) (body : List Stmt)
     (x : Name) : let params := (ownedParams ps).reverse; let owned := union params (declaredBlock body).reverse
-    let entry := (elabBlockLive ⟨prog, sl, owned, env, params⟩ body sl.kept).1
+    let entry := (elabBlockLive ⟨prog, sl, owned, env, params, false⟩ body sl.kept).1
     entry.contains (.var x) = true → Keeps x (checkBlock prog sig (drops owned (diff params entry))) := by
   intro params owned entry live
   apply drops_keeps

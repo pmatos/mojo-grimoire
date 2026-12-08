@@ -173,6 +173,7 @@ theorem Wraps.strip {e e' : Expr} : Wraps e e' → stripExpr e = stripExpr e'
 theorem WrapsInner.strip {e e' : Expr} : WrapsInner e e' → stripExpr e = stripExpr e'
   | .plain w => w.strip
   | .after _ w => by simp only [stripExpr,w.strip]
+  | .placeDrops _ w => by simp only [stripExpr,w.strip]
 
 theorem WrapsList.strip {es es' : List Expr} : WrapsList es es' → stripExprs es = stripExprs es'
   | .nil => rfl

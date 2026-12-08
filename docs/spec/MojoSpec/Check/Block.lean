@@ -13,15 +13,15 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Blocks: readable blocks" =>
 
-:::moduleDocs (fingerprint := "11320194326347905075")
+:::moduleDocs (fingerprint := "2561576247532628025")
 :::
 
 The checking of blocks: the statements of a block in order, the conditions
 of `if` and loops, and the joins of their branches and iterations.
 
-:::readable MojoGrimoire.Check.checkCond MojoGrimoire.Check.checkStmt MojoGrimoire.Check.checkScope MojoGrimoire.Check.checkBlock (fingerprint := "8518700597615512863")
-*Rule: blocks.* A statement that holds no block is checked by the rule
-of statements, and a condition needs a $`\mathsf{Bool}`: inference
+:::readable MojoGrimoire.Check.checkCond MojoGrimoire.Check.checkStmt MojoGrimoire.Check.checkScope MojoGrimoire.Check.checkBlock MojoGrimoire.Check.checkStmt_expr (fingerprint := "12912420845031534637")
+*Rule: blocks.* A statement that holds no block, including a standalone
+expression, is checked by the rule of statements. A condition needs a $`\mathsf{Bool}`: inference
 makes one of an $`\mathsf{Int}` or a list its test $`\mathsf{truth}\ c`
 (`MojoGrimoire.Parse.inferCond`). That test is `typeMismatch` in a
 program that holds a constant test that makes code dead
