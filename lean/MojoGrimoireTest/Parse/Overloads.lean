@@ -59,6 +59,26 @@ private def dupF : Option Outcome := some (.rejected ⟨"", .duplicate "f"⟩)
 
 private def dupM : Option Outcome := some (.rejected ⟨"S", .duplicate "m"⟩)
 
+private def dupInit : Option Outcome := some (.rejected ⟨"S", .duplicate "__init__"⟩)
+
+private def dupDeinit : Option Outcome := some (.rejected ⟨"S", .duplicate "__deinit__"⟩)
+
+/-- The struct `S`, on lines 1 to 4, with two initializers of the
+parameters `a`, on lines 5 and 6, and `b`, on lines 7 and 8, then `main`.
+-/
+private def twoInits (a b : String) : List String :=
+  ["struct S:", "    var v: Int", s!"    def __init__({a}):", "        pass",
+   s!"    def __init__({b}):", "        pass", "def main():", "    print(1)"]
+
+/-- The struct `S`, on lines 1 to 4, with two destructors of the
+parameters `a`, on lines 5 and 6, and `b`, on lines 7 and 8, then `main`,
+named `n`, `__deinit__` or `__del__`.
+-/
+private def twoDestructors (n : String) (a b : String) : List String :=
+  ["struct S:", "    var v: Int", "    def __init__(out self):", "        self.v = 0",
+   s!"    def {n}({a}):", "        pass", s!"    def {n}({b}):", "        pass",
+   "def main():", "    print(1)"]
+
 -- Overloads that the compiler takes: other types, another number of
 -- parameters, or another kind of convention, `var` or `ref` beside `imm`
 -- or `mut`.
@@ -82,6 +102,23 @@ private def dupM : Option Outcome := some (.rejected ⟨"S", .duplicate "m"⟩)
 #guard outside ["struct S:", "    var v: Int", "    def __init__(out self):",
   "        self.v = 0", "    def __init__(out self, k: Int):", "        self.v = k",
   "def main():", "    var s = S(4)", "    print(s.v)"] 5 (outsideOverload (some "S") "__init__")
+#guard outside (twoInits "out self" "out self, k: Int") 5 (outsideOverload (some "S") "__init__")
+-- A second initializer or destructor of one signature is a redefinition,
+-- which `duplicate` reports at the struct's declaration: whatever the
+-- parameter names, with `imm` and `mut` one kind, and `__del__` the older
+-- name of `__deinit__`.
+#guard runLines (twoInits "out self" "out self") == dupInit
+#guard runLines (twoInits "out self, a: Int" "out self, b: Int") == dupInit
+#guard runLines (twoInits "out self, a: Int" "out self, mut b: Int") == dupInit
+#guard outside (twoInits "out self, a: Int" "out self, b: Bool") 5
+  (outsideOverload (some "S") "__init__")
+#guard runLines (twoDestructors "__deinit__" "deinit self" "deinit self") == dupDeinit
+#guard runLines (twoDestructors "__deinit__" "deinit self" "deinit me: S") == dupDeinit
+#guard runLines (twoDestructors "__del__" "deinit self" "deinit self") == dupDeinit
+#guard runLines ["struct S:", "    var v: Int", "    def __init__(out self):",
+  "        self.v = 0", "    def __deinit__(deinit self):", "        pass",
+  "    def __del__(deinit self):", "        pass", "def main():",
+  "    print(1)"] == dupDeinit
 #guard outside ["struct S:", "    var v: Int", "    def __init__(out self):",
   "        self.v = 0", "    def __getitem__(self, k: Int) -> Int:", "        return k",
   "    def __getitem__(self, k: Bool) -> Int:", "        return 7",

@@ -254,9 +254,15 @@ The excluded constructs, each temporary:
   by rules the probes have not settled: `def f() -> S` and
   `def f(out r: S)` are overloads, `def m(self) -> Int` and
   `def m(self, out r: Int)` are not. Such a name keeps the checker's error
-  until a ruling settles it (#417). A second `__init__` or `__deinit__` of one signature
-  replaces the first in the parser, so the model runs it where the
-  compiler rejects it (#419).
+  until a ruling settles it (#417). A second `__init__` or `__deinit__` of
+  one signature is no overload: the compiler rejects it as a redefinition,
+  and the parser marks the struct with a synthesized `__deinit__` among
+  its replaced initializers (`destructorRepeated`) for the checker's
+  `duplicate` at the struct's declaration, before its fields' types
+  (#419). A destructor's older name,
+  `__del__`, counts as `__deinit__` there. Two declarations of which one
+  the compiler rejects alone keep that declaration's own class, which it
+  reports first.
 - An `__init__` of a `@fieldwise_init` struct is compared with the
   initializer that the compiler synthesizes, by a rule of its own (#449).
   One that takes, after `out self`, one parameter per field, of the

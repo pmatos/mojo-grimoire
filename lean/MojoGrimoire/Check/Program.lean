@@ -8,7 +8,8 @@ The checking of whole programs: their declarations, and the body of every
 function, method, initializer and destructor.
 
 A program is accepted when its names are declared once, no initializer
-of a `@fieldwise_init` struct repeats the one it synthesizes, its types are
+of a `@fieldwise_init` struct repeats the one it synthesizes, no
+initializer or destructor repeats the signature of another, its types are
 those it declares, no struct lies on a cycle of fields that the fixed compiler
 rejects, every function and method has parameters of the conventions its
 kind allows, every operator method that inference calls takes as many
@@ -42,15 +43,42 @@ def checkSignature (prog : Program) (fd : FunDecl) : Except CheckError Unit := d
     unless validTy prog prm.ty do throw (typeError prog prm.ty)
   unless fd.result == .noneType || validTy prog fd.result do throw (typeError prog fd.result)
 
+/-- The kind of the convention `c` that tells two declarations of one name
+apart: the compiler takes `imm` and `mut` as one, and `var` and `deinit` as
+one. -/
+def overloadKind : Conv → Conv
+  | .mutable => .read
+  | .deinit => .owned
+  | c => c
+
+/-- What tells the initializer `fd` from another of its struct: the type
+and the kind of the convention of each of its parameters but the `out`
+ones, which are its result. -/
+def initSignature (fd : FunDecl) : List (Ty × Conv) :=
+  (fd.params.filter (·.conv != .out)).map fun p => (p.ty, overloadKind p.conv)
+
+/-- Whether the struct `sd` declares two initializers of one signature that
+the compiler accepts alone, which it rejects as a redefinition, whatever
+the parameter names and the results (#419). -/
+def repeatedInit (prog : Program) (sd : StructDecl) : Bool :=
+  let inits := (sd.replacedInits ++ sd.init.toList).filter fun fd =>
+    fd.name == "__init__" && (checkInitShape sd.name fd matches .ok _) &&
+      (checkSignature prog fd matches .ok _)
+  !decide ((inits.map initSignature).Nodup)
+
 /-- Checks the fields of the struct `sd`, as the compiler does when it
 resolves the struct's declaration: they have distinct names, no method has
-the name of a field, and they have declarable types. Two methods of one
-name are not checked here: `checkTypes` checks them once the struct is
-resolved. -/
+the name of a field, no initializer or destructor repeats the signature of
+another (a marker among the replaced initializers, or `repeatedInit`,
+#419), and they have declarable types. Two methods of one name are not
+checked here: `checkTypes` checks them once the struct is resolved. -/
 def checkFieldDecls (prog : Program) (sd : StructDecl) : Except CheckError Unit := do
   checkDistinct (sd.fields.map (·.1))
   for fd in sd.methods do
     if (fieldTy sd fd.name).isSome then throw (.duplicate fd.name)
+  if sd.replacedInits.any (fun fd => fd.name == "__deinit__" || fd.name == "__del__") then
+    throw (.duplicate "__deinit__")
+  if repeatedInit prog sd then throw (.duplicate "__init__")
   for (_, t) in sd.fields do
     unless validTy prog t do throw (typeError prog t)
 

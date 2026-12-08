@@ -13,14 +13,15 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Programs: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14357286835784365009")
+:::moduleDocs (fingerprint := "7307083205594935996")
 :::
 
 The checking of whole programs: their declarations, and the body of every
 function, method, initializer and destructor.
 
 A program is accepted when its names are declared once, no initializer
-of a `@fieldwise_init` struct repeats the one it synthesizes, its types are
+of a `@fieldwise_init` struct repeats the one it synthesizes, no
+initializer or destructor repeats the signature of another, its types are
 those it declares, no struct lies on a cycle of fields none of which is
 through a list, every function and method has parameters of the conventions its
 kind allows, every operator method that inference calls takes as many
@@ -93,11 +94,15 @@ reported instead. An initializer's first parameter is
 Each is checked in the phase it is given.
 :::
 
-:::readable MojoGrimoire.Check.checkFieldDecls MojoGrimoire.Check.containerStruct MojoGrimoire.Check.nestedContainer MojoGrimoire.Check.resolveStruct (fingerprint := "3478019283104130752")
+:::readable MojoGrimoire.Check.checkFieldDecls MojoGrimoire.Check.overloadKind MojoGrimoire.Check.initSignature MojoGrimoire.Check.repeatedInit MojoGrimoire.Check.containerStruct MojoGrimoire.Check.nestedContainer MojoGrimoire.Check.resolveStruct (fingerprint := "7077436511052014777")
 *Rule: struct declarations.* A struct's declaration is resolved at its
 place in the source, or earlier, when a struct resolved before it reaches
-it. Its fields have distinct names, no method has a field's name,
-and its fields declarable types. Then no initializer of a
+it. Its fields have distinct names, no method has a field's name, no
+initializer or destructor repeats the signature of another (a marker
+among the replaced initializers for a repeated destructor, and
+`repeatedInit` for a repeated initializer, `duplicate`, as Mojo reports a
+redefinition here), and its fields declarable types. Then no
+initializer of a
 `@fieldwise_init` struct repeats the one it synthesizes
 (`repeatedFieldwise`), `duplicate`, as Mojo reports "'S' has an
 explicitly declared fieldwise initializer" here. Then, field by field, a field that is a

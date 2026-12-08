@@ -24,3 +24,18 @@ as the model reports them (#319, #449); the rejected alternative was a
 new class. Where the pin crashes on such an initializer with `mut`
 parameters, the model rejects it so too, as the fixed compiler would
 (D-0016).
+
+So is a second initializer, or a second destructor, of one signature: two
+`__init__`s whose parameters but the `out` ones match in type and in the
+kind of their convention, or two destructors, where `__del__` is the older
+name of `__deinit__`. The compiler reports the redefinition when it
+resolves the struct's declaration, before its fields' types and before
+any body; a destructor's pair comes before an initializer's. The model
+marks the struct when it reads the program: a synthesized `__deinit__`
+among its replaced initializers (`destructorRepeated`) for a repeated
+destructor, and matching initializer signatures (`repeatedInit`) for a
+repeated initializer. The checker reports `duplicate` at the struct's
+declaration, in that order (#419). This is the class the human ruled for
+the message on 2026-12-02 (#319). Only declarations the compiler accepts
+alone are compared: one it rejects for its shape or its types keeps its
+own class, which it reports first.
