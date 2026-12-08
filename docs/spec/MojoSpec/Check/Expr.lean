@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Expressions and arguments: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10564133994051501092")
+:::moduleDocs (fingerprint := "2948491158009576684")
 :::
 
 The checking of expressions and of the arguments of calls.
@@ -39,7 +39,7 @@ accepted by `len` and its diagnostic order are described at `lenLiteral`.
 expressions that the destruction of values adds fill and release their
 hidden variables.
 
-:::readable MojoGrimoire.Check.checkExprAs MojoGrimoire.Check.checkOperands MojoGrimoire.Check.typeArg MojoGrimoire.Check.typeArgs MojoGrimoire.Check.ownArgs MojoGrimoire.Check.literalElems MojoGrimoire.Check.lenLiteral MojoGrimoire.Check.lenFirst MojoGrimoire.Check.checkArgs MojoGrimoire.Check.checkArg MojoGrimoire.Check.checkIndices MojoGrimoire.Check.indicesOf MojoGrimoire.Check.checkIndex MojoGrimoire.Check.requireOwnOrigin MojoGrimoire.Check.typePlace MojoGrimoire.Check.printArg MojoGrimoire.Check.printArgs (fingerprint := "15323046831934404804")
+:::readable MojoGrimoire.Check.checkExprAs MojoGrimoire.Check.checkOperands MojoGrimoire.Check.typeArg MojoGrimoire.Check.typeArgs MojoGrimoire.Check.ownArgs MojoGrimoire.Check.literalElems MojoGrimoire.Check.lenLiteral MojoGrimoire.Check.lenFirst MojoGrimoire.Check.checkArgs MojoGrimoire.Check.checkArg MojoGrimoire.Check.checkIndices MojoGrimoire.Check.indicesOf MojoGrimoire.Check.checkIndex MojoGrimoire.Check.requireOwnOrigin MojoGrimoire.Check.typePlace MojoGrimoire.Check.printArg MojoGrimoire.Check.printArgs (fingerprint := "13910687622186455328")
 *Rule: expressions.* An expression is checked from left to right, and has a
 type:
 
@@ -252,7 +252,10 @@ is a temporary that cannot change, $`\mathsf{immutablePlace}`, as Mojo reports i
 (`notPlaceError`), with two exceptions: a $`q` with no origin of its own is
 $`\mathsf{transferFromElement}`, as above, and any other $`q`, once it
 has a type, whose variable is a `read` or `ref` parameter is
-$`\mathsf{transferFromBorrowed}`, as Mojo reports them.
+$`\mathsf{transferFromBorrowed}`, as Mojo reports them. A $`q\,\hat{}`
+passed to a `var`, `read` or `ref` parameter is checked as a transfer of
+$`q`, which the call takes once its arguments are read when the parameter
+is `var`, and borrows otherwise.
 The numbers of arguments and parameters must be equal. A literal of an
 expected type passed to a function or a method is converted to the
 parameter's type, and one that does not fit, or holds such a literal, is a

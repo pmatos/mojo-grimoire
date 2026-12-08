@@ -36,6 +36,11 @@ theorem checked_call (ctx : Ctx) (top : Bool) (f : Name) (sig : Signature) (args
   have opsDrops : ops.dropped = [] := unchanged.2
   simp only [List.append_nil] at shape
   rw [elabExpr.eq_1,lookup]
+  have goneEmpty : transferredArgs ctx.sl false sig.params (places args) = [] := transferredArgs_places ctx.sl false sig.params args
+  have noDiff (ls : List Place) : diff ls [] = ls := by apply List.filter_eq_self.mpr; simp
+  have unionNil (ls : List Place) : union ls [] = ls := by simp [union]
+  have emptyUnion (ls : List Place) : union [] ls = ls := by simp [union]
+  simp only [callee,goneEmpty,noDiff,unionNil,emptyUnion]
   change ∃ _, Consumed (Elaborated.opAt ctx top e (.call f ops.out) ops.uses d.1 d.2.1 ops.dropped ops.transferred).dropped mid _ ∧ _
   rw [opsOut,opsDrops]
   exact ⟨out,shape ▸ frame,valid⟩
@@ -80,9 +85,11 @@ theorem checked_method (ctx : Ctx) (top : Bool) (receiver method : Name) (ty : T
   dsimp only
   rw [elabExpr.eq_2]
   have noDiff (ls : List Place) : diff ls [] = ls := by apply List.filter_eq_self.mpr; simp
+  have unionNil (ls : List Place) : union ls [] = ls := by simp [union]
   have emptyUnion (ls : List Place) : union [] ls = ls := by simp [union]
   have noMoves : transferredIn ctx (.place (.var receiver)) = [] := rfl
-  simp only [lookup,inputsEq,gone,emptyUnion,noDiff,noMoves]
+  have margs : transferredArgs ctx.sl false sig.params (places args) = [] := transferredArgs_places ctx.sl false sig.params args
+  simp [lookup,inputsEq,gone,emptyUnion,noDiff,noMoves,unionNil,placeTyOf,receiverTy,target,Except.toOption,margs]
   change ∃ z, Consumed (Elaborated.opAt ctx top e (.method (.var receiver) method ops.out) uses d.1 d.2.1 ops.dropped ops.transferred).dropped mid z ∧ _
   rw [opsOut,opsDrops]
   exact ⟨out,shape ▸ frame,valid⟩

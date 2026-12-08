@@ -170,7 +170,8 @@ theorem checkArg_step (p : Program) (fit : Fit) (callee : Name) (prm : Param) (l
   · simp (disch := swap_bound) only [rejectIntElemArg_eq, h.checkIndices, passPlace_eq]
   · simp (disch := swap_bound) only [rejectIntElems_eq, h.typePlace, h.expr, h.typeArgs, literalElem_eq,
       h.checkArgs, recheckLocs_eq, finishGetterLoads_eq, nestedLocs_eq]
+  · simp (disch := swap_bound) only [h.checkIndices, h.requireOwnOrigin, requireTransferable_eq]
   · rw [passExprArg_eq]
-    cases e <;> first | (exfalso; solve_by_elim) | simp (disch := swap_bound) only [h.expr, h.requireOwnOrigin]
+    cases e <;> first | (exfalso; solve_by_elim) | simp (disch := swap_bound) only [h.expr]
 
 end MojoGrimoire.Check.SwapPreservation

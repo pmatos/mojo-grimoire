@@ -1,4 +1,5 @@
 import MojoGrimoire.Interp.Builtins
+import MojoGrimoire.Interp.Prepare
 
 /-!
 The big-step evaluation of elaborated programs.
@@ -15,9 +16,6 @@ too deep (`nested`). The standard library's
 `range`, which only `List[u](…)` takes (#121), gives the list of its
 `Int`s, whose length the fuel left at the call bounds.
 
-A strict read or destruction requires an initialized value. Conditional
-cleanup of an owned slot, by a guarded drop, at return or on assignment,
-skips a completely empty slot. When values are destroyed is in `MojoGrimoire.Interp.Machine`.
 -/
 
 namespace MojoGrimoire.Interp
@@ -206,6 +204,7 @@ def loadArg (prog : Program) (fuel : Nat) (env : Env) (p : Pending) : EvalM Arg 
       | .value v => do pure (.temp (← alloc v))
     | .temp o | .literal o none => do pure (.temp (← alloc (← loadOperand prog n env o)))
     | .literal o (some x) => do pure (.place (← fillTemp env x (← loadOperand prog n env o)))
+    | .move q => do pure (.value (← take (← placeRef prog n env q)))
 
 /-- `a and b`, or `a or b` when `isOr`, destroying `pre` and `post` as
 `logicWith` says. -/
@@ -314,10 +313,11 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
         let some fd := (findStruct prog s).bind (findMethod · m) | stuck s!"unknown method {m}"
         let some self := fd.params.head? | stuck "a method with no self"
         let rest ← evalArgs prog n env fd.params.tail args
-        let recv := if self.conv == .owned then Pending.copy (.loc r)
-          else if passedByValue prog self then .load (.loc r) else .arg (.place r)
+        let recv := match consumedReceiver self.conv p with
+          | some q => Pending.move q
+          | none => if self.conv == .owned then Pending.copy (.loc r)
+            else if passedByValue prog self then .load (.loc r) else .arg (.place r)
         let args ← loadArgs prog n env (recv :: rest)
-        if (consumedReceiver self.conv p).isSome then let _ ← take r
         dropAll prog n env pre
         callFun prog n fd args fun r as => fin 1 rest (pure r.owned) as
       | _ => stuck "a method call on a value that is not a struct"

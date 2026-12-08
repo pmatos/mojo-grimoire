@@ -155,6 +155,9 @@ theorem sigCallReads {prog : Program} {L : List Name} {P : List (Name × Ty)} {s
   simp only [pure_bind, Check.finishCall_eq, Check.recheckArgs_eq, bind_assoc, lateGetter_field callee,
     Bool.and_false, Check.finishGetterLoads_clean prog _ _ (ScalarCheck.scalarGettersCleanup prog fields),
     Bool.false_eq_true, ite_false, pure_bind]
+  have noTransfer : ∀ a ∈ args, ∀ p, a ≠ .transfer p := fun a mem p => opArg_not_transfer (fieldsAll a mem) p
+  rw [Check.consumedArgs_of_noTransfer sig.params args noTransfer]
+  simp only [List.forIn_nil, pure_bind]
   apply CheckReads.bind (ScalarCheck.recheckLocsReads prog s ks)
   intro _ _
   apply CheckReads.bind (scalarRecheckLiterals prog s _ _ fieldsAll)

@@ -54,13 +54,16 @@ inductive Operand where
 read into a value when the call is made, `copy o` too, for a `var`
 parameter, and `temp o` into a temporary passed to a borrowing
 parameter. For a borrowed scalar literal, `literal o name` copies the
-loaded operand into its named slot or a call-owned temporary. -/
+loaded operand into its named slot or a call-owned temporary. `move q` is
+the place `q` that a `var` argument or a `var self` receiver transfers,
+taken after every other argument has been loaded. -/
 inductive Pending where
   | arg (a : Arg)
   | load (o : Operand)
   | copy (o : Operand)
   | temp (o : Operand)
   | literal (o : Operand) (name : Option Name)
+  | move (p : Place)
 end
 
 /-- The operand retained from evaluating an expression. A returned
@@ -76,11 +79,14 @@ def Operand.rank : Operand → Nat
   | _ => 2
 
 /-- When the pending argument `p` is read among its call's: a copy into a
-`var` parameter first, `0`, then a subscript read late, then any other. -/
+`var` parameter first, `0`, then a subscript read late, then any other,
+and last the transfer of a `var` argument or a `var self` receiver,
+`3`, which Mojo makes after every argument has been read. -/
 def Pending.rank : Pending → Nat
   | .copy o => if o.rank == 1 then 1 else 0
   | .load o | .temp o | .literal o _ => o.rank
   | .arg _ => 2
+  | .move _ => 3
 
 /-- When the operand `o` of the field of type `t` of a `@fieldwise_init`
 construction is read: like an argument, copied first into a struct field. -/
@@ -88,13 +94,14 @@ def fieldRank (o : Operand) (t : Ty) : Nat :=
   if o.rank == 1 then 1 else if t matches .struct _ then 0 else 2
 
 /-- Reads `xs` with `load`, by `rank`, each rank in order: Mojo copies into
-`var` parameters, calls the getters of the subscripts read late, and reads
-the other operands, in that order (#191). -/
+`var` parameters, calls the getters of the subscripts read late, reads the
+other operands, and at last transfers the places that a `var` argument or
+a `var self` receiver takes, in that order (#191, #572). -/
 def loadFirst {α β : Type} (rank : α → Nat) (load : α → EvalM β) (xs : List α) :
     EvalM (List β) := do
   if xs.all (rank · == 2) then return ← xs.mapM load
   let mut out : Array (Option β) := xs.toArray.map fun _ => none
-  for r in [0, 1, 2] do
+  for r in [0, 1, 2, 3] do
     for (x, i) in xs.zipIdx do
       if rank x == r then out := out.set! i (some (← load x))
   pure (out.toList.filterMap id)
@@ -173,33 +180,6 @@ def lateCall (prog : Program) :
   | .withDrops (.call f args) pre early post =>
     if lateGetter prog f then some (f, args, pre, early, post) else none
   | _ => none
-
-/-- Prepare one call argument in evaluation order. A scalar literal borrowed
-by the callee is copied when the pending arguments are loaded. -/
-@[inline] def prepareArg (prog : Program) (locate : Place → EvalM Ref)
-    (operand : Expr → EvalM Operand) (result copyResult : Expr → EvalM Result)
-    (prm : Param) (a : Expr) : EvalM Pending :=
-  match prm.conv, a with
-  | .owned, a => do
-    if a matches .place _ then return .copy (← operand a)
-    if (lateCall prog a).isSome then return .copy (← operand a)
-    return .copy (.ofResult (← copyResult a))
-  | _, .place p =>
-    if passedByValue prog prm then do pure (.load (← operand (.place p)))
-    else do pure (.arg (.place (← locate p)))
-  | _, .list .int [e] => do
-    let o ← operand e
-    pure (if passedByValue prog prm then .load o else .literal o none)
-  | _, .temp x (.list .int [e]) => do pure (.literal (← operand e) (some x))
-  | _, a => match lateCall prog a with
-    | some _ => do
-      let o ← operand a
-      pure (if passedByValue prog prm then .load o else .temp o)
-    | none => do match ← result a with
-      | .ref r => if passedByValue prog prm then pure (.load (.loc r)) else pure (.arg (.place r))
-      | .value v =>
-        if passedByValue prog prm then pure (.arg (.value v))
-        else do pure (.arg (.temp (← alloc v)))
 
 /-- The variables a function starts with: its parameters bound to the
 arguments, each owned when it is passed `var`. The temporaries are given

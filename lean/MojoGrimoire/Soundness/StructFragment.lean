@@ -103,6 +103,13 @@ def opArgs (prog : Program) (P : List (Name × Ty)) : List Expr → Bool
   | a :: rest => opArg prog P a && opArgs prog P rest
 end
 
+/-- An argument of the fragment is no transfer `q^`. -/
+theorem opArg_not_transfer {prog : Program} {P : List (Name × Ty)} {a : Expr}
+    (h : opArg prog P a = true) : ∀ p, a ≠ .transfer p := by
+  intro p heq
+  subst heq
+  simp [opArg, opExpr] at h
+
 /-- The elements of a list literal that initializes a variable. -/
 def initElems : Option Expr → List Expr
   | some (.list _ es) => es

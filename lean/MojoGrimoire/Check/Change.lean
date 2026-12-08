@@ -60,6 +60,16 @@ def recordChange (prog : Program) (p : Place) (apart : Bool) : CheckM Unit := do
 /-- Records that the place `p` is changed as a whole (`recordChange`). -/
 def changePlace (prog : Program) (p : Place) : CheckM Unit := recordChange prog p false
 
+/-- The places among the arguments `args` that a call takes, once every
+argument has been read: each `q^` passed to a `var` parameter, which Mojo
+moves after the late getters of the arguments (#572). -/
+def consumedArgs : List Param → List Expr → List Place
+  | prm :: prms, a :: args =>
+    (match prm.conv, a with
+      | .owned, .transfer p => [p]
+      | _, _ => []) ++ consumedArgs prms args
+  | _, _ => []
+
 /-- The places among the arguments `args` that a call changes: those passed
 `mut`, and those passed `ref` that pass on a mutable reference. A call that
 returns a reference changes its origins. -/

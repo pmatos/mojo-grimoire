@@ -21,8 +21,9 @@ the rules of literals, of `List[u](…)` and of its `range` argument; the
 elements of some literals are checked as `MojoGrimoire.Check.Elems` says,
 and the arguments of `range` as `MojoGrimoire.Check.Range` says. The literal
 accepted by `len` and its diagnostic order are described at `lenLiteral`
-(#341). `print`, used as a value, checks and marks its arguments as
-`MojoGrimoire.Check.printable` says, and has type `None`.
+(#341). `print`, used as a value, has type `None`; it checks its arguments as
+`MojoGrimoire.Check.printable` says. The checks of
+`MojoGrimoire.Check.Methods` and of `MojoGrimoire.Check.Compare` follow.
 -/
 
 namespace MojoGrimoire.Check
@@ -172,15 +173,11 @@ def printArgs (prog : Program) : List Expr → CheckM (List Nat)
   termination_by es => (sizeOf es, 3)
 
 /-- The type of the argument `e` of `range`, or of an element of one, as
-the compiler types it before it finds the form of `range` that fits. One
-that holds a string or a call of the standard library's `range`
-(`holdsStrOrRange`) fits none: it
-is typed only in its other parts, and has no type here, `unknown`. So has a
-literal in it. A place is typed by `typePlace`, in the phase the caller
-types in (`inTypePhase`). A call is typed by reference, which leaves out
-only the copy of the value it returns a reference to (`refResult`): the
-compiler reports that copy after the misfit, and the copies inside the
-call before (#363). The releases around an operand are no part of its
+the compiler types it before it finds the form of `range` that fits: a
+place by `typePlace` in the caller's phase (`inTypePhase`), a call by
+reference, whose returned reference is copied after a misfit (#363), and
+`unknown` for a value that holds a string or a `range`
+(`holdsStrOrRange`). The releases around an operand are no part of its
 type (#38). -/
 def typeArg (prog : Program) (e : Expr) : CheckM Ty :=
   match e with
@@ -355,11 +352,9 @@ def typePlace (prog : Program) : Place → CheckM Unit
 
 /-- Checks the arguments `args` of a call of `callee` against its
 parameters `params`, in order, and gives, for each, the places it is read
-from once every argument is evaluated, with how many changes were recorded
-once it was checked. `n` and `m` are the numbers of parameters and
-arguments, for the error when they differ. The call's fit `fit` says how a
-misfit is reported; a literal passed to a function or a method is
-converted to its parameter's type. -/
+from once every argument is evaluated, with its change count; `n` and `m`
+are the parameter and argument counts. The fit `fit` says how a misfit is
+reported, and a literal is converted to its parameter's type. -/
 def checkArgs (prog : Program) (fit : Fit) (callee : Name) (load : ArgLoad) :
     List Param → List Expr → Nat → Nat → CheckM (List (List Place × Nat))
   | [], [], _, _ => pure []
@@ -400,10 +395,18 @@ def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : 
     expectArg fit prm.ty t'
     let k ← mark
     pure (← nestedLocs prog (.list t es), k)
-  | e => passExprArg prog fit callee prm e (checkExprAs prog · e (!(load matches .value)) none ((load matches .call) && prm.conv != .owned)) do
-    if let .transfer p := e then
+  | .transfer p => do
+    if prm.conv == .out || prm.conv == .deinit then throw (CheckError.invalidConvention callee)
+    if prm.conv == .mutable then do
       requireOwnOrigin prog p
       unless ← placeMutable p do throw (CheckError.transferFromBorrowed p)
+      throw (fit.misfit (temporaryPassedMut callee))
+    requireOwnOrigin prog p
+    checkIndices prog p
+    expectArg fit prm.ty (← requireTransferable prog p)
+    let k ← mark
+    pure ([], k)
+  | e => passExprArg prog fit callee prm e (checkExprAs prog · e (!(load matches .value)) none ((load matches .call) && prm.conv != .owned)) (pure ())
   termination_by e => (sizeOf e, 3)
 
 end

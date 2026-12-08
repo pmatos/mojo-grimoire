@@ -241,13 +241,15 @@ def finishGetterLoads (prog : Program) (es : List Expr) (order : LoadOrder) (t :
   pure t
 
 /-- Rechecks captured arguments, then performs any getter cleanups that
-become due as a call loads them. A deferred getter loads its own arguments
-at the outer operation. -/
+become due as a call loads them, then takes the places that a `var`
+argument transfers (#572), and finally records the places the call
+changes and gives its result. -/
 def finishCall (prog : Program) (asRef late : Bool) (callee : Name) (sig : Signature)
     (args : List Expr) (marks : List (List Place × Nat)) : CheckM Ty := do
   recheckArgs prog args marks
   unless late && lateGetter prog callee do
     let _ ← finishGetterLoads prog args (callLoadOrder prog callee sig.params) .noneType
+  for q in consumedArgs sig.params args do markMoved prog q
   for q in ← changedArgs prog sig.params args do changePlace prog q
   instCall prog callee
   refResult prog asRef sig args

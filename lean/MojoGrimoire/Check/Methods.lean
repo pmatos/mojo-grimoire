@@ -277,6 +277,7 @@ def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (
     checkGetterLoads prog args (.arguments sig.params false)
     unless self.conv == .owned do discard (readPlace prog p)
   if let some q := consumed then let _ ← transferPlace prog q
+  for q in consumedArgs sig.params args do markMoved prog q
   for q in ← changedArgs prog sig.allParams (.place p :: args) do changePlace prog q
   refResult prog asRef sig args
 
