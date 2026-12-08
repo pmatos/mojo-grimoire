@@ -46,7 +46,9 @@ that call's temporaries instead, even at the top of a statement (#199).
 A value moved away with `^` is not destroyed: its new owner destroys it.
 Nor is one that `p^.m(…)` gives to a method that takes `var self`. A
 use of a reference bound with `ref` is a use of every value it may point
-into, so those values live until its last use. A call that returns a
+into, so those values live until its last use. Binding the reference is
+no use: a `ref` binding that nothing uses keeps no value alive, so the
+value it merely locates dies at its previous last use. A call that returns a
 reference, passed by reference to an operation, uses the values it points
 into the same way, so they live until that operation is done; read by
 value, it uses them until the operation's operands are read, since Mojo

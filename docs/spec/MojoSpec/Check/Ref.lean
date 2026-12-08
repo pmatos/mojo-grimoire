@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "References: readable blocks" =>
 
-:::moduleDocs (fingerprint := "13399817235967283279")
+:::moduleDocs (fingerprint := "9200032408474555030")
 :::
 
 The checking of references: what a `ref` binding or a returned reference may
@@ -26,7 +26,9 @@ place itself, or the origins of the arguments, a method's receiver
 included, passed to the parameters that the callee's origin names. A
 reference may be changed only when every origin may be, and a use of it
 needs every origin initialized, so a value cannot be moved away and then
-used through a reference to it.
+used through a reference to it. Binding the reference to a place, or
+returning it, is no use of the place: the place may be uninitialized or
+moved away, and only a later use of the reference is rejected.
 
 A function returns a reference within its own origin: each origin of the
 returned reference is a parameter the origin names, or an element of an
@@ -35,9 +37,10 @@ list an origin of their own. A `read` parameter of type `Int` or `Bool` has
 no memory origin, so an origin may not name one, which validation reports
 when no other declaration's resolution may fail first.
 
-:::readable MojoGrimoire.Check.refOfPlace MojoGrimoire.Check.noMemoryOrigin MojoGrimoire.Check.refTarget MojoGrimoire.Check.refCall MojoGrimoire.Check.refLocated (pin := MojoGrimoire.Check.structMisfit) (fingerprint := "5623808874365051854")
+:::readable MojoGrimoire.Check.locatePlace MojoGrimoire.Check.readOuterIndexBase MojoGrimoire.Check.refOfPlace MojoGrimoire.Check.noMemoryOrigin MojoGrimoire.Check.refTarget MojoGrimoire.Check.refCall MojoGrimoire.Check.refLocated (pin := MojoGrimoire.Check.structMisfit) (fingerprint := "13171693608062044719")
 *Rule: what a reference names.* $`\mathsf{ref}~x = e` needs $`e` to be a
-place, which must be initialized, or a call or a method call whose
+place, which it locates: a bare or field place is not read, while a
+subscript reads the container it indexes; or a call or a method call whose
 signature returns a reference. A place gives a reference to itself, or
 to the origins of the reference it goes through, and may be changed when
 its variable may be: through $`p\,\hat{}` too, as Mojo allows. A

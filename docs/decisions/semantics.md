@@ -7,6 +7,7 @@ arrays](semantics-lists.md), [indexing an `Int`](semantics-int-index.md),
 [comparisons](semantics-comparisons.md), [transfers that do not
 move](semantics-transfers.md), [the parser and
 driver](semantics-parser.md), [error order](semantics-error-order.md),
+[the order inside a place](semantics-error-order-place.md),
 [the order of type errors](semantics-error-order-types.md) and
 [soundness](semantics-soundness.md).
 
@@ -201,7 +202,11 @@ two disagree, the model follows the compiler.
   compiler reads it then: `f(a.id, g(a^))` uses `a.id` after its move.
   So must the origins of an operand that is a call returning a reference,
   which the compiler also reads then (#76; see
-  [semantics-references.md](semantics-references.md)).
+  [semantics-references.md](semantics-references.md)). A `ref` binding to
+  a place, and a return of a reference, are no such read: a bare or field
+  place may be moved away or never initialized, and only a later use of
+  the reference is `uninitializedUse`, as the compiler does (#523). The
+  container of a subscript is read while locating its element.
 - `print` takes string literals and values it can write: `Int`, `Bool`,
   and lists and arrays of them, nested ones included (#41); other
   strings are outside the subset (#180). It reads a place by reference,
