@@ -167,7 +167,7 @@ theorem refDecl_frame {prog : Program} {sig : FunDecl} {s out : Check.State} {en
     (accepted : (checkSimple prog sig (.refDecl x (.place p))).run s = .ok ((), out))
     (ran : (execStmt prog fuel refs env (.refDecl x (.place p))).run m = (.ok env', m')) :
     RefFrame out.vars env' := by
-  obtain ⟨mid, t, may, sub, fresh, checked, read, rfl⟩ := refPlace_ok accepted
+  obtain ⟨mid, t, may, sub, tmp, fresh, checked, read, temp, rfl⟩ := refPlace_ok accepted
   obtain ⟨n, _, _, r, located, rfl⟩ := execRef_ok ran
   have same := indices mid checked
   have now := frame.aligned same
@@ -184,7 +184,14 @@ theorem refDecl_frame {prog : Program} {sig : FunDecl} {s out : Check.State} {en
   · intro os _ _ access
     simp only [Access.alias.injEq] at access
     obtain ⟨rfl, -, -, named⟩ := access
-    exact placeRef_origins now named located
+    obtain ⟨b1, -, hval⟩ := Check.CallInput.tempOrigin_place_ok prog p mid
+    rw [temp] at hval
+    have hpair : (tmp, mid) = (((mid.vars.find? (·.name == (splitPlace p).1)).any
+        (·.access matches .alias _ _ _ true)) || b1, mid) := Except.ok.inj hval
+    have h : tmp = (((mid.vars.find? (·.name == (splitPlace p).1)).any
+        (·.access matches .alias _ _ _ true)) || b1) := congrArg Prod.fst hpair
+    rw [named] at h
+    exact placeRef_origins now (Bool.or_eq_false_iff.mp h.symm).1 located
 
 /-- A `ref` binding to a variable or to fields of one, accepted and run,
 keeps the agreement of the checker's references with the run's. -/

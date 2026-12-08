@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Statements: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15711140469453841742")
+:::moduleDocs (fingerprint := "15141283326001231612")
 :::
 
 The checking of statements. `MojoGrimoire.Check.Block` checks the blocks
@@ -150,7 +150,7 @@ function owns it, as Mojo does; any other returned expression is checked as
 an expression, so a place is copied implicitly.
 :::
 
-:::readable MojoGrimoire.Check.checkDeclInput MojoGrimoire.Check.checkAssign MojoGrimoire.Check.listUnknown MojoGrimoire.Check.rejectBinarySelf MojoGrimoire.Check.checkSimple (fingerprint := "810199274537148985")
+:::readable MojoGrimoire.Check.checkDeclInput MojoGrimoire.Check.checkAssign MojoGrimoire.Check.listUnknown MojoGrimoire.Check.rejectBinarySelf MojoGrimoire.Check.checkSimple (fingerprint := "11010050815888019217")
 *Rule: statements.* A statement that holds no block is checked so; an
 `if` and a loop are checked by the rule of blocks, in the next section.
 
@@ -261,6 +261,6 @@ That the old value may not end is a check of the flow phase's last
 stage, `ends`.
 :::
 
-:::readable MojoGrimoire.Check.checkSimple_expr MojoGrimoire.Check.checkSimple_plainExpr (fingerprint := "11772581613547338388")
+:::readable MojoGrimoire.Check.checkSimple_expr MojoGrimoire.Check.checkSimple_plainExpr (fingerprint := "11837124526542277430")
 *Rule: expression statements.* An expression on a line of its own must have a type. A call also follows the rules for subscript setters and may return a reference only if it does not point into a temporary. An integer or Boolean literal, a place, or an operator expression only needs its expression validated.
 :::

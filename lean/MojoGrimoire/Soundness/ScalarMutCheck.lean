@@ -5,6 +5,8 @@ import MojoGrimoire.Soundness.StructArgs
 import MojoGrimoire.Soundness.ScalarCheck
 import MojoGrimoire.Soundness.ScalarTyping
 import MojoGrimoire.Check.ArgCases
+import MojoGrimoire.Check.ElaborationCallOrder
+import MojoGrimoire.Check.ElementRead
 
 /-!
 Validating the `mut` arguments of a call in a program of the
@@ -93,13 +95,6 @@ theorem requireMutableReads (p : Place) (fit : Fit) (s : Check.State) :
     · exact CheckReads.pure _ trivial
     · exact CheckReads.fail _
 
-/-- A variable passed to a `mut` parameter goes through no element of an
-`Int`. -/
-theorem rejectIntElem_var (prog : Program) (x : Name) :
-    rejectIntElemArg prog .mutable (.var x) (pure ()) = pure () := by
-  funext s
-  rfl
-
 /-- In a program of the fragment, an argument that is no place is located
 nowhere: at most a call that a local hides, which is not passed on
 mutably. -/
@@ -161,6 +156,64 @@ theorem nonPlaceLoc {prog : Program} {P : List (Name × Ty)} {s : Check.State} (
   apply CheckReads.bind (scalarLocOfGet fragment h notPlace _)
   rintro _ (rfl | rfl) <;> exact CheckReads.pure _ rfl
 
+/-- Deciding whether a place is the element of an `Int` reads the state. -/
+theorem intElemBoolReads (prog : Program) (p : Place) (s : Check.State) :
+    CheckReads (intElemBool prog p) s (fun _ => True) := by
+  intro c a s' h
+  obtain ⟨b, hb⟩ := Check.CallInput.intElemBool_readonly prog p {s with changes := c}
+  rw [hb] at h
+  cases h
+  exact ⟨rfl, trivial⟩
+
+/-- A read-only check reads the state. -/
+theorem ofReadOnly {α : Type} {x : CheckM α} {s : Check.State}
+    (ro : ∀ s out v, StateT.run x s = .ok (v, out) → out = s) :
+    CheckReads x s (fun _ => True) := by
+  intro c a s' h
+  have eq : s' = {s with changes := c} := ro {s with changes := c} s' a h
+  exact ⟨by rw [eq], trivial⟩
+
+/-- Rejecting an element of an `Int` that a change invalidated reads the
+state. -/
+theorem recheckIntElemArgsReads (prog : Program) (s : Check.State) :
+    ∀ (params : List Param) (args : List Expr) (marks : List (List Place × Nat)),
+      CheckReads (recheckIntElemArgs prog params args marks) s (fun _ => True) := by
+  intro params
+  induction params with
+  | nil =>
+    intro args marks
+    rw [Check.recheckIntElemArgs_params_nil]
+    exact CheckReads.pure _ trivial
+  | cons prm prms ih =>
+    intro args marks
+    cases args with
+    | nil =>
+      rw [Check.recheckIntElemArgs_args_nil]
+      exact CheckReads.pure _ trivial
+    | cons a args =>
+      cases marks with
+      | nil =>
+        rw [Check.recheckIntElemArgs_marks_nil]
+        exact CheckReads.pure _ trivial
+      | cons mk marks =>
+        obtain ⟨loc, k⟩ := mk
+        cases a with
+        | place p =>
+          rw [Check.recheckIntElemArgs_place]
+          by_cases isMut : prm.conv == .mutable
+          · rw [ite_eq_left isMut]
+            refine CheckReads.bind (intElemBoolReads prog p s) fun b _ => ?_
+            by_cases hb : b = true
+            · rw [ite_eq_left hb]
+              refine CheckReads.bind (ofReadOnly (requireUnchanged_readonly prog p k)) fun _ _ =>
+                ih args marks
+            · rw [ite_eq_right hb]
+              exact ih args marks
+          · rw [ite_eq_right isMut]
+            exact ih args marks
+        | _ =>
+          rw [Check.recheckIntElemArgs_other _ _ _ _ _ _ _ _ (by intro p hp; cases hp)]
+          exact ih args marks
 /-- The arguments of a call to a function with scalar and struct
 parameters that are passed as locations, where the parameters take the
 arguments, are the variables passed `mut`. -/
@@ -199,6 +252,7 @@ theorem scalarLocationArgs {prog : Program} {P : List (Name × Ty)} {s : Check.S
               rw [List.mapM_cons, List.mapM_nil, Check.placeShape_eq, Check.shapeOf_var]
               funext st
               rfl
+            simp only [Check.intElemBool_var, pure_bind, Bool.and_false, Bool.false_eq_true, ite_false]
             apply CheckReads.bind (P := fun l => l = mutLoc x)
             · rw [Check.passedPlace_eq]
               apply CheckReads.bindGet
@@ -210,13 +264,34 @@ theorem scalarLocationArgs {prog : Program} {P : List (Name × Ty)} {s : Check.S
               exact CheckReads.pure _ rfl
             · rintro _ rfl
               exact CheckReads.pure _ fun h => by simp [hlocs h.tail, mutNames, isMut]
-          · exact CheckReads.bind (passedPlaceReads prog s _ p) fun _ _ => CheckReads.pure _ fun h => by
-              obtain ⟨x, hx⟩ := h.head.1 isMut
-              exact absurd ⟨x, by injection hx⟩ isVar
-        · exact CheckReads.bind (passedPlaceReads prog s _ p) fun _ _ => CheckReads.pure _ fun h => by
-            rcases (params prm (.head _)).2 (by simpa using byValue) with m | param
-            · exact absurd m isMut
-            · exact absurd rfl (h.head.2 param p)
+          · refine (intElemBoolReads prog p s).bind fun b _ => ?_
+            cases b with
+            | true =>
+              rw [Bool.and_true, isMut]
+              exact CheckReads.pure _ fun h => by
+                have hn : mutNames (.place p :: rest) (prm :: prms) = mutNames rest prms := by
+                  cases p with
+                  | var y => exact absurd ⟨y, rfl⟩ isVar
+                  | field q f | index q i | transferred q => simp [mutNames, isMut]
+                rw [hn]
+                exact hlocs h.tail
+            | false =>
+              rw [Bool.and_false]
+              exact CheckReads.bind (passedPlaceReads prog s _ p) fun _ _ => CheckReads.pure _ fun h => by
+                obtain ⟨x, hx⟩ := h.head.1 isMut
+                exact absurd ⟨x, by injection hx⟩ isVar
+        · have cond : (prm.conv == .mutable || prm.conv == .ref) = false := by
+            rcases (params prm (.head _)).1 with h | h | h
+            · rw [h]; rfl
+            · rw [h]; rfl
+            · exact absurd h isMut
+          refine (intElemBoolReads prog p s).bind fun b _ => ?_
+          cases b <;> rw [cond, Bool.false_and]
+          all_goals
+            exact CheckReads.bind (passedPlaceReads prog s _ p) fun _ _ => CheckReads.pure _ fun h => by
+              rcases (params prm (.head _)).2 (by simpa using byValue) with m | param
+              · exact absurd m isMut
+              · exact absurd rfl (h.head.2 param p)
       | transfer p => exact absurd rfl (opArg_not_transfer (fields _ (.head _)) p)
       | _ =>
         refine (nonPlaceLoc fragment (fields _ (.head _)) (by simp) _ _).weaken fun _ eq h => ?_

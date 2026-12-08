@@ -168,16 +168,26 @@ theorem checkIndices_elem {prog : Program} {s s' : State} {x : Name} {v : VarSta
     · cases tail
       rfl
 
+/-- A read that succeeds and keeps the state on every state can be dropped
+from a sequence. -/
+theorem bind_const_readonly {α β : Type} {act : CheckM α} {rest : CheckM β}
+    (ro : ∀ s, ∃ a, act.run s = .ok (a, s)) : act >>= (fun _ => rest) = rest := by
+  funext s
+  obtain ⟨a, h⟩ := ro s
+  change (act >>= fun _ => rest).run s = rest.run s
+  rw [StateT.run_bind, h]
+  rfl
+
 /-- An argument that is a place, passed to a `read` parameter, is checked
 by reference as an expression, and then against the parameter's type. -/
 theorem checkArg_readPlace (prog : Program) (fit : Fit) (callee x : Name) (t : Ty) (load : ArgLoad) (p : Place) :
     checkArg prog fit callee ⟨.read, x, t⟩ load (.place p) = (do
       expectArg fit t (← checkExprAs prog true (.place p))
       pure ([p], ← mark)) := by
-  have skip : rejectIntElemArg prog .read p (checkIndices prog p) = pure () := rfl
   have pass : passPlace prog fit callee .read t p = (do expectArg fit t (← usePlace prog true p)) := rfl
-  rw [checkArg, checkExprAs_place]
-  simp only [skip, pass, pure_bind, bind_assoc]
+  rw [checkArg_place, checkExprAs_place, pass]
+  have conv : (Conv.read == .mutable || Conv.read == .ref) = false := rfl
+  simp only [conv, Bool.false_eq_true, ite_false, bind_assoc]
 
 /-- Checking a place as an index of a list checks it as the argument `idx`
 of `__getitem__`, which has several overloads. -/

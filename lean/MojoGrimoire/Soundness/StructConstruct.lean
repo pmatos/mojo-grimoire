@@ -120,7 +120,7 @@ theorem evalConstruct {prog : Program} {n : Nat} {env : Env} {S : Name} {sd : St
     (os.zip (sd.fields.map (·.2))) s (fun p mem => (pairs p mem).2) fun p _ => by
       unfold fieldRank; split <;> (try split) <;> (try split) <;> simp
   have drop := dropEmptyRead prog n env s
-  have made : ReadOnly (dropMade (destroy prog n) (fun x => dropAll prog n env [x]) [] (madeBy 0 [] [])) s () :=
+  have made : ReadOnly (pure ()) s () :=
     ReadOnly.pure () s
   have whole : WholeValue prog (.struct S) (Value.struct sd.name ((sd.fields.zip
       ((os.zip (sd.fields.map (·.2))).map g)).map fun x => (x.1.fst, x.snd.narrow))) := by
@@ -131,6 +131,7 @@ theorem evalConstruct {prog : Program} {n : Nat} {env : Env} {S : Name} {sd : St
       fun p mem => (pairs p mem).1
   have result := ReadOnly.pure (Result.value (Value.struct sd.name ((sd.fields.zip
       ((os.zip (sd.fields.map (·.2))).map g)).map fun x => (x.1.fst, x.snd.narrow)))) s
+  simp only [dropMade, madeBy, writeBacks]
   exact (loads.bind (drop.bind ((drop.bind made).bind (result.bind
     (drop.bind result))))).executes.weaken fun r store ⟨eq, same⟩ =>
       ⟨⟨_, eq, whole⟩, same ▸ grown⟩

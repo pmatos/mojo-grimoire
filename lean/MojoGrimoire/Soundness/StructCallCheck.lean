@@ -178,6 +178,8 @@ theorem sigCallReads {prog : Program} {L : List Name} {P : List (Name × Ty)} {s
   intro _ _
   rw [Check.refResult_none prog asRef args origin]
   have notInst : s.phase ≠ .inst := by rcases mode.phase with h | h <;> rw [h] <;> intro e <;> cases e
+  apply CheckReads.bind (ScalarCheck.recheckIntElemArgsReads prog s sig.params args ks)
+  intro _ _
   apply CheckReads.bind (CheckReads.ofRun (post := fun _ => True) (fun c => Check.instCall_run prog f notInst) trivial)
   intro _ _
   exact CheckReads.pure _ ⟨rfl, arity, typed, places, exclusive⟩

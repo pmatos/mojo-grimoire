@@ -259,8 +259,8 @@ theorem tracks_placeArg (p : Program) (n : Nat) (h : DropBelow p n) (a b : Place
       (checkIndices p a >>= fun _ => readPlace p a >>= fun t =>
         expectArg (.overload "__getitem__") .int t) := by
     rw [MojoGrimoire.Check.checkArg_place]
-    have hc : (Conv.read == Conv.mutable || Conv.read == Conv.ref) = false := by decide
-    rw [MojoGrimoire.Check.rejectIntElemArg_eq, hc]
+    have hc : (Conv.read == Conv.mutable || Conv.read == Conv.ref) = false := rfl
+    rw [hc]
     simp only [Bool.false_eq_true, ite_false, pure_bind, MojoGrimoire.Check.passPlace_read, bind_assoc]
     have hm : (mark >>= fun _ => (Pure.pure () : CheckM Unit)) = pure () := by
       funext st; rfl
