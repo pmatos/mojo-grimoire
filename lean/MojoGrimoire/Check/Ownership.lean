@@ -133,9 +133,9 @@ def readBorrowingArgs (prog : Program) (params : List Param) (args : List Expr)
         if let some origin := origins.find? (fun p => replaced.any (overlaps p)) then
           throw (CheckError.invalidatedReference origin)
 
-/-- Releases the operands due before a call and validates the locations
-that it borrows across that release. A call building its result in place
-may end the old target through the reference being assigned. -/
+/-- Releases the operands due before a call and validates the locations that
+it borrows across that release. A call building its result in place may end
+the old target through the reference being assigned. -/
 def checkPreCall (prog : Program) (e : Expr) (pre : List Place) (target : Option Place := none) :
     CheckM Unit := do
   if pre.isEmpty then return

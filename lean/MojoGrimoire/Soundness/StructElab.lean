@@ -216,34 +216,38 @@ theorem OpFunctions.noOrigins {prog : Program} (fragment : OpFunctions prog) : N
     cases ok
     rfl
 
+/-- An expression of the fragment builds nothing in place: a call it
+admits returns a value that needs no destruction, and its other
+expressions are no copy. -/
+theorem buildPlaces_field (ctx : Ctx) (fragment : OpFunctions ctx.prog) {P : List (Name × Ty)}
+    (e : Expr) (h : opExpr ctx.prog P e = true) : buildPlaces ctx e = none := by
+  cases e with
+  | call f as =>
+    have free : structFree ctx.prog f = true := by
+      simp only [opExpr, Bool.and_eq_true] at h; exact h.1.2
+    have drop : ∀ sig, Check.callSig ctx.prog f = .ok sig → needsDrop sig.result = false := by
+      intro sig ok
+      obtain ⟨fd, callee, rfl⟩ := fragment.signature free ok
+      rcases fragment.result callee.mem with v | v | v <;> simp [Check.funSig, v, needsDrop]
+    cases hc : Check.callSig ctx.prog f with
+    | error => simp [buildPlaces, refCallee, hc, Except.toOption]
+    | ok sig => simp [buildPlaces, refCallee, hc, Except.toOption, drop sig hc]
+  | int _ | bool _ | place _ | unary _ _ | binary _ _ _ => simp [buildPlaces, refCallee]
+  | str s => simp [opExpr] at h
+  | transfer p => simp [opExpr] at h
+  | copy p => simp [opExpr] at h
+  | method p m as => simp [opExpr] at h
+  | list t es => simp [opExpr] at h
+  | listInit t es => simp [opExpr] at h
+  | withDrops x pre early post => simp [opExpr] at h
+  | temp x v => simp [opExpr] at h
+
 /-- Assigning an expression of the fragment to a variable adds no
 destruction for a call's result: such a call returns a value that needs
 none. -/
 theorem throughRef_field (ctx : Ctx) (fragment : OpFunctions ctx.prog) {P : List (Name × Ty)}
     (x : Name) (e : Expr) (h : opExpr ctx.prog P e = true) : throughRef ctx (.var x) e e = e := by
-  cases hr : refCallee ctx.prog ctx.env e with
-  | none => simp only [throughRef, hr]; cases ctx.sl.aliases.lookup x <;> rfl
-  | some pr =>
-    obtain ⟨sig, args⟩ := pr
-    have drop : needsDrop sig.result = false := by
-      cases e with
-      | call f as =>
-        simp only [refCallee, Option.map_eq_some_iff, Prod.mk.injEq] at hr
-        obtain ⟨sig', ok, rfl, -⟩ := hr
-        have free : structFree ctx.prog f = true := by
-          simp only [opExpr, Bool.and_eq_true] at h; exact h.1.2
-        cases hc : Check.callSig ctx.prog f with
-        | error => simp [hc, Except.toOption] at ok
-        | ok sig'' =>
-          simp only [hc, Except.toOption, Option.some.injEq] at ok
-          subst ok
-          obtain ⟨fd, callee, rfl⟩ := fragment.signature free hc
-          rcases fragment.result callee.mem with v | v | v <;>
-            simp [Check.funSig, v, needsDrop]
-      | method => simp [opExpr] at h
-      | _ => simp [refCallee] at hr
-    simp only [throughRef, hr]
-    cases ctx.sl.aliases.lookup x <;> simp [drop]
+  simp [throughRef, buildPlaces_field ctx fragment e h]
 
 /-- Elaborating the operands of `print`, expressions of the fragment,
 keeps them when no slots are owned. -/

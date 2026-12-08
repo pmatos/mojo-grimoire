@@ -173,15 +173,21 @@ corrected against the compiler's recorded results (#25):
   (#205). It then evaluates its value, locates the element in the list as
   the value left it (D-0002), and destroys the old value after storing the
   new one, unless elaboration destroyed it first. Through a whole `ref`
-  binding, `r = f(…)`, where `f` is a function, a method or an
-  initializer that returns a value, not a reference, and takes no value
-  that `r` may point into by reference, the old value dies once `f`'s
-  operands are read, before `f` runs, the last of what dies then: the
-  compiler builds the new value in place (#251). A list literal, `p^`,
-  and a call that returns a reference or takes the old value by
-  reference leave it to the store. When the operation at the top of the
-  value reads the old value where it is, not copied into a `var`
-  parameter, the compiler destroys it with the values
+  binding, `r = f(…)`, where `f` is a function, a method or an initializer that
+  builds a dropped value, and `e` reads by reference no place that `r`
+  may point into, nor a place that holds one,
+  the old value dies once `e`'s operands are read, before it runs, the
+  last of what dies then: the compiler builds the new value in place
+  (#251, #444). A place overlaps another when it is the other, a part of
+  it, or a place that holds it, unless a field name tells them apart at
+  the same depth; elements are compared by their place, not their index,
+  since two indices may agree at run time. So `ref f = p.a` then
+  `f = g(p.b)` builds in place, while `f = g(p.a)`, `f = g(p)` and
+  `ref f = l[0]` then `f = g(l[1])` leave the old value to the store. A
+  list literal, `p^`, a call that returns a reference, a copy `q.copy()`
+  and a value that is no call leave it to the store. When the operation at
+  the top of the value reads the old value where it is, not copied into a
+  `var` parameter, the compiler destroys it with the values
   that the operation last uses (#252): a whole variable's in its place
   among them, as the last use of the variable, and the new value, if
   nothing reads it, after them all; a field's in the place of its

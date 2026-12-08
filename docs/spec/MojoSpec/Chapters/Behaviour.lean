@@ -56,13 +56,10 @@ assignment: `go True`, `mid`, `drop 1`
 ([#396](https://github.com/pmatos/mojo-grimoire/issues/396)). When the
 value is built in place, as in `hs[0] = mk(9)` or `x = mk(5)`, the
 compiler destroys the old value before `mk` runs, and the specification
-after ([#309](https://github.com/pmatos/mojo-grimoire/issues/309)); the
-same holds through a `ref` bound to a field, through a sibling `ref` of
-one name, and for `q = d.copy()`
-([#444](https://github.com/pmatos/mojo-grimoire/issues/444)). Other orders
-of an assignment's old value differ too: one read through an alias, as in
-`ref r = a; a = first(r, b)`, one copied into a `var` parameter, and a
-field of `self` in `__init__` beside a temporary
+after ([#309](https://github.com/pmatos/mojo-grimoire/issues/309)). Other
+orders of an assignment's old value differ too: one read through an alias,
+as in `ref r = a; a = first(r, b)`, one copied into a `var` parameter, and
+a field of `self` in `__init__` beside a temporary
 ([#453](https://github.com/pmatos/mojo-grimoire/issues/453)).
 
 # The `self` of `__init__` assigned whole

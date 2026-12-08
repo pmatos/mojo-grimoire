@@ -28,12 +28,14 @@ open MojoGrimoire.Core MojoGrimoire.Check
 /-- The slots of a function: `fieldwise` is `some fs` in a `__deinit__`,
 where the fields `fs` of `self` are slots of their own, and `none`
 elsewhere. `aliases` maps each reference bound with `ref` to the slots it
-may point into. `kept` holds the `mut` parameters, `self` among them, whose
-values are dropped: the caller reads them once the function returns, so
-they are live at every exit (#251). -/
+may point into, and `binds` to the places themselves, with each reference
+among them replaced by the places it may point into. `kept` holds the `mut`
+parameters, `self` among them, whose values are dropped: the caller reads
+them once the function returns, so they are live at every exit (#251). -/
 structure Slots where
   fieldwise : Option (List Name)
   aliases : List (Name × List Place)
+  binds : List (Name × List Place)
   kept : List Place
 
 /-- The slots that a use of the place `p` touches: the slot of its variable,

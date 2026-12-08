@@ -45,7 +45,10 @@ place is a whole slot when transferring it or assigning to it moves or
 defines the slot: a variable, other than `self` in `__deinit__`, or a
 field of `self` there. A
 reference is no slot: a use of it touches every slot it may point into, so
-that their values live as long as it is used. The `mut` parameters whose
+that their values live as long as it is used. A reference also records the
+places it may point into, with each reference among them replaced by its
+own, so that a value built in place can be told apart from them. The `mut`
+parameters whose
 values are dropped, `self` among them, are kept: the caller reads them once
 the function returns.
 :::
