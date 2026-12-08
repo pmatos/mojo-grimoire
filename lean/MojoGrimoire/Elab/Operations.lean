@@ -81,14 +81,22 @@ def elabExpr (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) : Elaborat
   match e with
   | .call f args =>
     let d := opDrops ctx.owned (directArgs ctx args (callModes ctx.prog f)) after
-    let r := elabOps ctx args d.2.2 []
-    .opAt ctx top e (.call f r.out) r.uses d.1 d.2.1 r.dropped r.transferred
+    let gone := match callSig ctx.prog f with
+      | .ok sig => transferredArgs ctx.sl false sig.params args
+      | .error _ => []
+    let r := elabOps ctx args (union d.2.2 gone) []
+    .opAt ctx top e (.call f r.out) r.uses (diff d.1 gone) (diff d.2.1 gone) r.dropped
+      (union gone r.transferred)
   | .method p m args =>
     let ms := methodModes ctx.prog ctx.env p m args.length
     let d := opDrops ctx.owned (directOf ctx (.place p) ms.1 :: directArgs ctx args ms.2)
       after
-    let gone := union (consumedSlot ctx p m args.length) (consumedSlot ctx p m args.length true)
-    let r := elabOps ctx args d.2.2 []
+    let margs := match (placeTyOf ctx.prog ctx.env p).bind fun t => (methodSig ctx.prog t m args.length).toOption with
+      | some sig => transferredArgs ctx.sl false sig.params args
+      | none => []
+    let gone := union (consumedSlot ctx p m args.length)
+      (union (consumedSlot ctx p m args.length true) margs)
+    let r := elabOps ctx args (union d.2.2 gone) []
     let q := (elabPlace ctx p (union d.2.2 r.uses) false).1
     .opAt ctx top e (.method q m r.out) (union (uses ctx.sl (.place p)) r.uses) (diff d.1 gone)
       (diff d.2.1 gone) r.dropped (union gone (union (transferredIn ctx (.place p)) r.transferred))

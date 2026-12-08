@@ -97,7 +97,17 @@ where its temporaries were never filled.
   after the call's temporaries. `_ = e` keeps its value until the call's
   temporaries are gone (#250).
 - A `return` gets no drops of its own: its value is elaborated, and the
-  interpreter destroys what remains after evaluating it.
+  interpreter destroys what remains after evaluating it. In an `__init__`,
+  `return e` initializes `self` (#437): when `e` does not read `self`, the
+  value in `self`, when it holds one, is destroyed first, and `e` is then
+  evaluated and stored in `self`, as the pin records. When `e` reads
+  `self`, `e` is evaluated first, so that it sees the value `self` held,
+  and the old `self` is destroyed after it, before its value is stored.
+  `e` reads `self` through a `ref` binding that aliases it (`ref r =
+  self`, `ref r = self.n`) too, and the model carries those aliases
+  through the body. The compiler places that destruction after the last
+  use of `self` inside `e`; a print from the rest of `e` can therefore
+  come in another order than the model gives it (#673).
 
 ## The interpreter
 
@@ -116,31 +126,19 @@ corrected against the compiler's recorded results (#25):
   only once every operand of its operation has been evaluated, as the
   compiler does: `f(a.id, g(a))` sees what `g` did to `a`. So is an
   operand that is a call returning a reference (#76): `print(pick(a, b,
-  True), bump(a))` sees what `bump` did to `a`. A literal operand is
-  located the same way: its elements are evaluated in order, but it is
-  built only then, so its element places are read then, and they stay
-  live until it is built, so a call among the later operands does not
-  destroy one first: `print([x], bump(x))` prints `[2] 2` and
-  `print([g.n], bump_g(g))` prints `bump 2` then `[2] 2` (#315). The
-  element places die once the literal is built, before `print` writes,
-  as the compiler does: with a printing destructor it prints `bump 2`,
-  `del 2`, `[2] 2`. A later read, getter or transfer keeps a place alive
-  instead. A
-  literal's element subscripts read late are called with the operation's
-  getters, in operand order: `print([g[0]], h[0])` calls `g[0]`'s getter
-  first. A transfer `b^` is
-  located when it is evaluated and moves its place only once every other
-  operand is read, after the literal is built: `print([b[0]], b^)` runs,
-  and `pair([b[0]], b^)` with a `var` parameter prints `[1] [1]`. A
-  literal argument of a call is built, and a transfer argument moved,
-  when the call reads its arguments, after a call among them runs:
-  `show([x], bump(x))` prints `2 2`. Its element places die once it is
-  built, before the callee runs its body, as the compiler does: with a
-  printing destructor `show([g.n], bump_g(g))` prints `mark 1`, `del 1`,
-  `1 1`, `after` when `bump_g` leaves `g.n`. The operand of a unary
+  True), bump(a))` sees what `bump` did to `a`. A literal operand is located the same way but built only when read,
+  so its element places die then, and a call's literal argument is
+  built when the call reads its arguments (#315):
+  `print([x], bump(x))` prints `[2] 2`. The operand of a unary
   operator, of `and` and of `or` is read at once, as the compiler does. An
   `Int`, a `Bool` or a `TrivialRegisterPassable` struct passed to a `read`
   parameter, or as a `read` receiver, is passed by value (#217).
+- A `var self` receiver `q^` and a `var` argument `x^` are moved after
+  the arguments' late getters have been called, and after the other
+  operands have been read, not with the copies into `var` parameters: the
+  callee sees the getters' changes, and `q` or `x` is left blank only
+  then (#572). A `read`, `ref` or `ref self` position borrows the
+  transfer instead, so the place stays live.
 - The built-in, no-argument `copy` accepts either spelling in core terms
   (#630). Evaluation treats the method form as an explicit copy: it
   reads the initialized receiver once, including its elements, before
@@ -196,7 +194,9 @@ corrected against the compiler's recorded results (#25):
   (#174). An index's error of a later pass than typing waits for the
   value's errors of earlier passes (#280).
 - `return` evaluates its value, then destroys what the function still
-  owns, in declaration order.
+  owns, in declaration order. In an `__init__`, a `return e` destroys the
+  value in `self` if it holds one, before it evaluates `e`, and `e` becomes
+  `self`; a bare `return` leaves `self` as it is.
 
 The store never reuses a location (`Interp/Machine.lean`): every by-value parameter,
 declaration and temporary keeps its cell for the rest of the run. This is

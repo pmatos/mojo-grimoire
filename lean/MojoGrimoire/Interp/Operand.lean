@@ -65,6 +65,7 @@ inductive Pending where
   | copy (o : Operand)
   | temp (o : Operand)
   | literal (o : Operand) (name : Option Name)
+  | move (p : Place)
 end
 
 /-- The operand retained from evaluating an expression. A returned
@@ -97,6 +98,7 @@ def Pending.rank : Pending → Nat
   | .copy o => if o.rank == 1 then 1 else if o.rank == 3 then 3 else 0
   | .load o | .temp o | .literal o _ => o.rank
   | .arg _ => 2
+  | .move _ => 3
 
 /-- When the operand `o` of the field of type `t` of a `@fieldwise_init`
 construction is read: like an argument, copied first into a struct field,
@@ -125,45 +127,6 @@ def lateCall (prog : Program) :
   | .withDrops (.call f args) pre early post =>
     if lateGetter prog f then some (f, args, pre, early, post) else none
   | _ => none
-
-/-- Prepare one call argument in evaluation order; a literal argument is
-built, and a transfer moved, when the arguments are loaded. -/
-@[inline] def prepareArg (prog : Program) (locate : Place → EvalM Ref)
-    (operand : Expr → EvalM Operand) (result copyResult : Expr → EvalM Result)
-    (prm : Param) (a : Expr) : EvalM Pending :=
-  match prm.conv, a with
-  | .owned, a@(.withDrops (.list _ _) _ _ _) => do pure (.copy (← operand a))
-  | .owned, a => do
-    if a matches .place _ then return .copy (← operand a)
-    if a matches .list .. then return .copy (← operand a)
-    if a matches .transfer _ then return .copy (← operand a)
-    if (lateCall prog a).isSome then return .copy (← operand a)
-    return .copy (.ofResult (← copyResult a))
-  | _, .place p =>
-    if passedByValue prog prm then do pure (.load (← operand (.place p)))
-    else do pure (.arg (.place (← locate p)))
-  | _, .list .int [e] => do
-    let o ← operand e
-    pure (if passedByValue prog prm then .load o else .literal o none)
-  | _, .temp x (.list .int [e]) => do pure (.literal (← operand e) (some x))
-  | _, a@(.transfer _) => do
-    let o ← operand a
-    pure (if passedByValue prog prm then .load o else .temp o)
-  | _, a@(.list _ _) => do
-    let o ← operand a
-    pure (if passedByValue prog prm then .load o else .temp o)
-  | _, a@(.withDrops (.list _ _) _ _ _) => do
-    let o ← operand a
-    pure (if passedByValue prog prm then .load o else .temp o)
-  | _, a => match lateCall prog a with
-    | some _ => do
-      let o ← operand a
-      pure (if passedByValue prog prm then .load o else .temp o)
-    | none => do match ← result a with
-      | .ref r => if passedByValue prog prm then pure (.load (.loc r)) else pure (.arg (.place r))
-      | .value v =>
-        if passedByValue prog prm then pure (.arg (.value v))
-        else do pure (.arg (.temp (← alloc v)))
 
 /-- The variables a function starts with: its parameters bound to the
 arguments, each owned when it is passed `var`. The temporaries are given

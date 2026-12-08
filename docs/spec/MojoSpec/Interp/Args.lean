@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Arguments and helpers: readable blocks" =>
 
-:::moduleDocs (fingerprint := "17089148131987344457")
+:::moduleDocs (fingerprint := "3486375197179832780")
 :::
 
 The argument and operand helpers of the evaluator that need no
@@ -37,7 +37,7 @@ body.
 
 
 
-:::readable MojoGrimoire.Interp.Made MojoGrimoire.Interp.madeBy MojoGrimoire.Interp.dropMade (fingerprint := "8896453365246746401")
+:::readable MojoGrimoire.Interp.Made MojoGrimoire.Interp.madeBy MojoGrimoire.Interp.dropMade (fingerprint := "3805267415496769628")
 *Definition: what a call makes.* Once a call returns, and its caller has
 destroyed the values that die before them, the values it made die
 the last made first, as Mojo does. They are its temporary

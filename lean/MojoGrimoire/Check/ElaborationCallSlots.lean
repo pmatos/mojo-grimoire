@@ -34,6 +34,23 @@ theorem reserved (q : Place) (owned : List Place) (direct : List (List Place × 
 
 def places (xs : List Name) : List Expr := xs.map fun x => .place (.var x)
 
+/-- Named arguments are places, so a call over them transfers none. -/
+theorem transferredArgs_places (sl : Slots) (part : Bool) :
+    ∀ (ps : List Param) (xs : List Name), transferredArgs sl part ps (places xs) = [] := by
+  intro ps xs
+  induction xs generalizing ps with
+  | nil => cases ps <;> rfl
+  | cons x xs ih =>
+    cases ps with
+    | nil => rfl
+    | cons prm prms =>
+      have h := ih prms
+      simp only [places, List.map_cons] at h ⊢
+      simp only [transferredArgs]
+      rw [h]
+      cases prm.conv <;> rfl
+
+
 theorem direct_inputs (ctx : Ctx) (ps : List Param) (xs : List Name) (prm : Param) (x : Name)
     (part : (prm,x) ∈ ps.zip xs) (byRef : passedByValue ctx.prog prm = false) (normal : ctx.sl.of (.var x) = [.var x]) :
     ([Place.var x],false) ∈ directArgs ctx (places xs) (ps.map (passedByValue ctx.prog)) := by

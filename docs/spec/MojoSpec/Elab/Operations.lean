@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Elaborating operations: readable blocks" =>
 
-:::moduleDocs (fingerprint := "11008485057312590095")
+:::moduleDocs (fingerprint := "2795781736525942303")
 :::
 
 Making destruction explicit in the operations of an expression: the drops that each
@@ -48,13 +48,16 @@ hidden variables of the temporaries made in its operands, which die with
 the temporaries that a call borrows, the last made first.
 :::
 
-:::readable MojoGrimoire.Elab.elabExpr MojoGrimoire.Elab.elabOps MojoGrimoire.Elab.elabLate MojoGrimoire.Elab.elabPlace (fingerprint := "816801458025405927")
+:::readable MojoGrimoire.Elab.elabExpr MojoGrimoire.Elab.elabOps MojoGrimoire.Elab.elabLate MojoGrimoire.Elab.elabPlace (fingerprint := "17634471052885301575")
 *Definition: elaborating expressions.* Each call, method call, operator,
 list literal, $`\mathsf{List}[u](e)` and `.copy()` is wrapped with what it
 destroys, and its operands are made explicit in turn, each with the slots that the later
 operands use, and the places of the subscripts read late before it, live
 after it, and a literal operand keeps the places that the later operands
-read at the operation's load live until then (`argLoads`). A subscript read late whose getter returns a value is read only
+read at the operation's load live until then (`argLoads`). A `var` argument
+that is a transfer is not destroyed with the operands: the call moves it
+once they are read (`transferredArgs`), and it stays live until then. A
+subscript read late whose getter returns a value is read only
 once every operand is evaluated: it is made explicit with the slots live
 then and those of the subscripts read late after it, so its getter
 destroys what it last uses right after it is called, while the places of

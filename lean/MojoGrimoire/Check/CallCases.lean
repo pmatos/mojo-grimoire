@@ -75,6 +75,7 @@ theorem finishCall_eq (prog : Program) (asRef late : Bool) (callee : Name) (sig 
       unless late && lateGetter prog callee do
         let _ ← finishGetterLoads prog args (callLoadOrder prog callee sig.params) .noneType
       args.forM (checkArgLiteralDrops prog)
+      for q in consumedArgs sig.params args do markMoved prog q
       for q in ← changedArgs prog sig.params args do changePlace prog q
       instCall prog callee
       refResult prog asRef sig args) := by

@@ -62,7 +62,9 @@ theorem elabExpr_protects (ctx : Ctx) (q : Place) (top : Bool) (e : Expr) (after
   | .call f args =>
     obtain ⟨first, last, keep⟩ := opDrops_protects q ctx.owned (directArgs ctx args (callModes ctx.prog f)) after live
     simp only [elabExpr]
-    exact opAt_keeps _ _ _ _ _ _ _ _ _ _ first last (elabOps_protects ctx q args _ [] keep clear)
+    exact opAt_keeps _ _ _ _ _ _ _ _ _ _ (absent_diff_of_absent _ _ _ first)
+      (absent_diff_of_absent _ _ _ last)
+      (elabOps_protects ctx q args _ [] (protected_union_left _ _ _ keep) clear)
   | .method p m args =>
     simp only [inputExprSlots, List.mem_append, not_or] at clear
     obtain ⟨first, last, keep⟩ := opDrops_protects q ctx.owned
@@ -71,7 +73,8 @@ theorem elabExpr_protects (ctx : Ctx) (q : Place) (top : Bool) (e : Expr) (after
     simp only [elabExpr]
     apply opAt_keeps _ _ _ _ _ _ _ _ _ _ (absent_diff_of_absent _ _ _ first) (absent_diff_of_absent _ _ _ last)
     simp only [exprDrops, List.mem_append, not_or]
-    exact ⟨(elabPlace_protects ctx q p _ false (protected_union_left _ _ _ keep) clear.1).1, elabOps_protects ctx q args _ [] keep clear.2⟩
+    exact ⟨(elabPlace_protects ctx q p _ false (protected_union_left _ _ _ keep) clear.1).1,
+      elabOps_protects ctx q args _ [] (protected_union_left _ _ _ keep) clear.2⟩
   | .binary op a b =>
     simp only [inputExprSlots, List.mem_append, not_or] at clear
     simp only [elabExpr]

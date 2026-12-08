@@ -18,14 +18,12 @@ stands for its origins. The operands read late, and the places that a call
 changes, are checked as `Change` says. An argument that
 does not fit is reported as `Fit` says, which also gives
 the rules of literals, of `List[u](…)` and of its `range` argument; the
-elements of some literals are checked as `Elems` says,
-and the arguments of `range` as `Range` says. The literal accepted
-by `len` and its diagnostic order are described at `lenLiteral` (#341). An
-operator or a call that its operands' types reject, a method that a type
-lacks, no overload that fits or a comparison that does not fit, is
-reported before they are read, as
-`Methods` and `Compare` say. The binary checker owns the ordering of a comparison's misfit
-and the copies of its literals (`Binary`, #338).
+elements of some literals are checked as `MojoGrimoire.Check.Elems` says,
+and the arguments of `range` as `MojoGrimoire.Check.Range` says. The
+checks of `lenLiteral`, of `MojoGrimoire.Check.Methods` and of
+`MojoGrimoire.Check.Compare` follow. The binary checker owns the ordering
+of a comparison's misfit and the copies of its literals
+(`MojoGrimoire.Check.Binary`, #338).
 -/
 
 namespace MojoGrimoire.Check
@@ -336,18 +334,15 @@ def typePlace (prog : Program) : Place → CheckM Unit
         throw (CheckError.transferFromBorrowed p)
   termination_by p => (sizeOf p, 0)
 
-/-- Checks the arguments `args` of a call of `callee` against its parameters
-`params`, in order, and gives, for each, the places it is read from once
-every argument is evaluated, with how many changes were recorded once it
-was checked. A call that returns a reference, passed by reference, is
-passed as a location, uncopied, when it is a located operand, and for
-`mut` it must be mutable; the origin it is reported by is its first. One
-with a temporary origin argument is checked as a value. A value passed
-`mut` is a temporary that may not change (`temporaryPassedMut`, #81).
-`n` and `m` are the numbers of parameters and arguments, for the error
-when they differ.
-The call's fit `fit` says how a misfit is reported; a literal passed to a
-function or a method is converted to its parameter's type. -/
+/-- Checks `args` of a call of `callee` against `params`, in order, and
+gives each argument's places, read once every argument is evaluated, with
+the changes recorded when it was checked. A located call that returns a
+reference, passed by reference, is passed uncopied, and must be mutable
+for `mut`; one with a temporary origin is checked as a value. A value
+passed `mut` is a temporary that may not change (`temporaryPassedMut`,
+#81). `n` and `m` are the parameter and argument counts, for the arity
+error. `fit` says how a misfit is reported; a literal passed to a function
+or a method is converted to its parameter's type. -/
 def checkArgs (prog : Program) (fit : Fit) (callee : Name) (load : ArgLoad) :
     List Param → List Expr → Nat → Nat → CheckM (List (List Place × Nat))
   | [], [], _, _ => pure []
@@ -394,10 +389,18 @@ def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : 
     expectArg fit prm.ty t'
     let k ← mark
     pure (← nestedLocs prog (.list t es), k)
-  | e => passExprArg prog fit callee prm e (checkExprAs prog · e (!(load matches .value)) none ((load matches .call) && prm.conv != .owned)) do
-    if let .transfer p := e then
+  | .transfer p => do
+    if prm.conv == .out || prm.conv == .deinit then throw (CheckError.invalidConvention callee)
+    if prm.conv == .mutable then do
       requireOwnOrigin prog p
       unless ← placeMutable p do throw (CheckError.transferFromBorrowed p)
+      throw (fit.misfit (temporaryPassedMut callee))
+    requireOwnOrigin prog p
+    checkIndices prog p
+    expectArg fit prm.ty (← requireTransferable prog p)
+    let k ← mark
+    pure ([], k)
+  | e => passExprArg prog fit callee prm e (checkExprAs prog · e (!(load matches .value)) none ((load matches .call) && prm.conv != .owned)) (pure ())
   termination_by e => (sizeOf e, 3)
 
 end

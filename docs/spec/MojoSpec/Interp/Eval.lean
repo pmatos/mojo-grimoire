@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Evaluation: readable blocks" =>
 
-:::moduleDocs (fingerprint := "4801897986212751747")
+:::moduleDocs (fingerprint := "9432338893682031880")
 :::
 
 The big-step evaluation of programs whose destruction is explicit.
@@ -35,7 +35,7 @@ A strict read or destruction requires an initialized value. Conditional
 cleanup of an owned slot, by a guarded drop, at return or on assignment,
 skips a completely empty slot. When values are destroyed is in `MojoGrimoire.Interp.Machine`.
 
-:::readable MojoGrimoire.Interp.destroy MojoGrimoire.Interp.runBody MojoGrimoire.Interp.destroyOwned MojoGrimoire.Interp.placeRef MojoGrimoire.Interp.evalExpr MojoGrimoire.Interp.evalResult MojoGrimoire.Interp.dropAll MojoGrimoire.Interp.evalOperand MojoGrimoire.Interp.loadOperand MojoGrimoire.Interp.loadGetter MojoGrimoire.Interp.loadArgs MojoGrimoire.Interp.loadArg MojoGrimoire.Interp.evalLogic MojoGrimoire.Interp.evalArgs MojoGrimoire.Interp.callFun MojoGrimoire.Interp.evalCall MojoGrimoire.Interp.evalListArg MojoGrimoire.Interp.evalRef MojoGrimoire.Interp.execStmt MojoGrimoire.Interp.evalReturn MojoGrimoire.Interp.execWhile MojoGrimoire.Interp.execBlock (fingerprint := "11937195490285775923")
+:::readable MojoGrimoire.Interp.destroy MojoGrimoire.Interp.runBody MojoGrimoire.Interp.destroyOwned MojoGrimoire.Interp.placeRef MojoGrimoire.Interp.evalExpr MojoGrimoire.Interp.evalResult MojoGrimoire.Interp.dropAll MojoGrimoire.Interp.evalOperand MojoGrimoire.Interp.loadOperand MojoGrimoire.Interp.loadGetter MojoGrimoire.Interp.loadArgs MojoGrimoire.Interp.loadArg MojoGrimoire.Interp.evalLogic MojoGrimoire.Interp.evalArgs MojoGrimoire.Interp.callFun MojoGrimoire.Interp.evalCall MojoGrimoire.Interp.evalListArg MojoGrimoire.Interp.evalRef MojoGrimoire.Interp.execStmt MojoGrimoire.Interp.evalReturn MojoGrimoire.Interp.execWhile MojoGrimoire.Interp.execBlock (fingerprint := "9412192468168739104")
 *Definition: evaluation.* Every function below takes fuel and spends one
 unit at each step; with none left, the run stops with `outOfFuel`.
 
@@ -97,9 +97,10 @@ unit at each step; with none left, the run stops with `outOfFuel`.
   the getters of the subscripts read late among their operands before
   they read the others, but the copies into `var` parameters and into
   struct fields of a `@fieldwise_init` construction, which come first
-  (`loadFirst`); a list literal reads its elements in order when it is
-  built. The operand of a unary operator, `and` or `or` is
-  read at once.
+  (`loadFirst`); a `var` argument and a `var self` receiver that are
+  transfers are moved last of all, after the other operands. The operand of
+  a unary operator, `and` or `or` is read at once, and a list literal reads
+  its elements in order when it is built.
   $`\mathsf{drops}(e; p^*; q^*; r^*)` evaluates $`e`, destroying the
   values in $`p^*` once a call's arguments are read, before it is made,
   those in $`q^*` once the callee returns, before the temporaries among
@@ -120,7 +121,9 @@ unit at each step; with none left, the run stops with `outOfFuel`.
   struct with blank fields, passed as `out self`; a `@fieldwise_init` struct from its
   arguments. A function's arguments are evaluated left to right by their
   parameters' conventions, and those passed by value are read when the
-  call is made; the reference that a call returns is passed by reference
+  call is made; a `var` argument $`x\,\hat{}` is moved after that, once
+  the arguments' late getters and the other operands are read, and a
+  `read` or `ref` one borrows its place; the reference that a call returns is passed by reference
   to a `read`, `mut` or `ref` parameter, except a value used by value,
   such as an $`\mathsf{Int}`, passed `read`, which is read when the call is made, as
   it is for a `var` parameter, and a literal $`[e]_{\mathsf{Int}}` passed
@@ -147,8 +150,9 @@ uses the same loading order and fills its hidden slot then. A literal
   when that is neither a place nor a reference that a call returns. A
   method gets its receiver by reference, or a copy for a `var self` and,
   when it is used by value, for a `read self`; a
-  `var self` on $`q\,\hat{}` takes the value of $`q`, leaving its blank
-  behind once the arguments are read.
+  `var self` on $`q\,\hat{}` moves the value of $`q`, leaving its blank
+  behind once the arguments' late getters and the other operands are
+  read.
 - *References.* A `ref` binding, and the `return` of a function with an
   origin, give a reference: to a place, or the one a call returns. Used as
   a value, such a call's result is read where a place would be. A call gives what it returns, a
@@ -170,7 +174,9 @@ uses the same loading order and fills its hidden slot then. A literal
   gives, but a reference that a call returns (`discardWith`).
   `print` writes its arguments separated by spaces (`printLine`). `if` and
   `while` run their blocks in scopes of their own. `return x` of an owned
-  variable takes it out. `drop p` takes the value out of $`p` and destroys
+  variable takes it out. In an initializer, `return e` destroys the value
+  in `self` if it holds one, evaluates `e`, and stores it in `self`
+  (`initReturns`). `drop p` takes the value out of $`p` and destroys
   it. A second such destruction of the empty place is stuck.
   `dropIfPresent p` inspects $`p` first and skips an empty place.
 :::
