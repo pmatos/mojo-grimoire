@@ -19,13 +19,10 @@ changes, are checked as `MojoGrimoire.Check.Change` says. An argument that
 does not fit is reported as `MojoGrimoire.Check.Fit` says, which also gives
 the rules of literals, of `List[u](…)` and of its `range` argument; the
 elements of some literals are checked as `MojoGrimoire.Check.Elems` says,
-and the arguments of `range` as `MojoGrimoire.Check.Range` says. The literal accepted
-by `len` and its diagnostic order are described at `lenLiteral` (#341). An
-operator or a call that its operands' types reject, a method that a type
-lacks, no overload that fits or a comparison that does not fit, is
-reported before they are read, as
-`MojoGrimoire.Check.Methods` and `MojoGrimoire.Check.Compare` say. The binary checker owns the ordering of a comparison's misfit
-and the copies of its literals (`MojoGrimoire.Check.Binary`, #338).
+and the arguments of `range` as `MojoGrimoire.Check.Range` says. The literal
+accepted by `len` and its diagnostic order are described at `lenLiteral`
+(#341). `print`, used as a value, checks and marks its arguments as
+`MojoGrimoire.Check.printable` says, and has type `None`.
 -/
 
 namespace MojoGrimoire.Check
@@ -73,6 +70,12 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
           else checkExprAs prog false e
         | e => do checkExprAs prog (← locOf prog e).isSome e)
       | "len", _, .unknownFunction _ => lenCall prog args (typeArgs prog args) (pure .unknown)
+      | "print", ps, .unknownFunction _ => do
+        let ks ← typedFirst (typeArgs prog ps) (printArgs prog ps)
+        recheckPlaces prog ps ks
+        recheckLiterals prog ps ks
+        let _ ← finishGetterLoads prog ps .getters .noneType
+        pure .noneType
       | _, _, .missingMethod .. => rejectAfter (typeArgs prog args) err
       | _, _, _ => throw err
   | .method p m args => do
@@ -150,17 +153,35 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
     else checkTemp x (← checkExprAs prog asRef e)
   termination_by (sizeOf e, 0)
 
+/-- Checks a value that `print` writes in an expression: a string literal
+as it is, and any other value read by reference at a type `print` can
+write (`printable`). -/
+def printArg (prog : Program) : Expr → CheckM Unit
+  | .str _ => pure ()
+  | e => do
+    let t ← checkExprAs prog true e true
+    unless printable t do throw (CheckError.notPrintable t)
+  termination_by e => (sizeOf e, 4)
+
+/-- Checks, and marks, the arguments of `print` used as a value. -/
+def printArgs (prog : Program) : List Expr → CheckM (List Nat)
+  | [] => pure []
+  | e :: es => do
+    printArg prog e
+    pure ((← mark) :: (← printArgs prog es))
+  termination_by es => (sizeOf es, 3)
+
 /-- The type of the argument `e` of `range`, or of an element of one, as
 the compiler types it before it finds the form of `range` that fits. One
 that holds a string or a call of the standard library's `range`
 (`holdsStrOrRange`) fits none: it
 is typed only in its other parts, and has no type here, `unknown`. So has a
 literal in it. A place is typed by `typePlace`, in the phase the caller
-types in (`inTypePhase`). A call is typed by reference, which leaves out only the copy of the value it returns
-a reference to (`refResult`): the compiler reports that copy after the
-misfit, and the copies inside the call before (#363). The releases that
-elaboration puts around an operand are no part of its type, so it is
-typed without them (#38). -/
+types in (`inTypePhase`). A call is typed by reference, which leaves out
+only the copy of the value it returns a reference to (`refResult`): the
+compiler reports that copy after the misfit, and the copies inside the
+call before (#363). The releases around an operand are no part of its
+type (#38). -/
 def typeArg (prog : Program) (e : Expr) : CheckM Ty :=
   match e with
   | .withDrops a .. => typeArg prog a
@@ -199,22 +220,18 @@ def ownArgs (prog : Program) : List Expr → CheckM Unit
   | e :: rest => do let _ ← typeArg prog e; ownArgs prog rest
   termination_by es => (sizeOf es, 2)
 
-/-- Builds, in order, the elements `es` of a literal with no type expected
+/-- Checks, in order, the elements `es` of a literal with no type expected
 that the compiler builds on their own, once every element's own expression
-is typed and before it matches them with the literal's element type (#96
-part 11): an empty literal, which has no type, and a literal with elements,
-in full, its own misfits and copies included. -/
+is typed, before it matches them with the literal's element type (#96). -/
 def literalElems (prog : Program) : List Expr → CheckM Unit
   | [] => pure ()
   | e@(.list .unknown _) :: rest => do let _ ← checkExprAs prog false e; literalElems prog rest
   | _ :: rest => literalElems prog rest
   termination_by es => (sizeOf es, 3)
 
-/-- Checks the elements `es` of a literal passed to `len`, typed by
-inference (#341), as the compiler converts it: the first is built on its
-own, by this rule when it is such a literal (`lenFirst`), and the others
-are converted to its type, a misfit `noMatchingInit`, as a literal with
-no type expected builds them, its copies after its misfits. -/
+/-- Checks the elements `es` of a literal passed to `len`: the first on its
+own (`lenFirst`) and the others converted to its type, as a literal with no
+type expected builds them. -/
 def lenLiteral (prog : Program) : List Expr → CheckM Ty
   | [] => throw (CheckError.noMatchingInit .unknown)
   | e :: es => typedFirst (ownArgs prog (e :: es)) <| copyLast do
@@ -336,18 +353,13 @@ def typePlace (prog : Program) : Place → CheckM Unit
         throw (CheckError.transferFromBorrowed p)
   termination_by p => (sizeOf p, 0)
 
-/-- Checks the arguments `args` of a call of `callee` against its parameters
-`params`, in order, and gives, for each, the places it is read from once
-every argument is evaluated, with how many changes were recorded once it
-was checked. A call that returns a reference, passed by reference, is
-passed as a location, uncopied, when it is a located operand, and for
-`mut` it must be mutable; the origin it is reported by is its first. One
-with a temporary origin argument is checked as a value. A value passed
-`mut` is a temporary that may not change (`temporaryPassedMut`, #81).
-`n` and `m` are the numbers of parameters and arguments, for the error
-when they differ.
-The call's fit `fit` says how a misfit is reported; a literal passed to a
-function or a method is converted to its parameter's type. -/
+/-- Checks the arguments `args` of a call of `callee` against its
+parameters `params`, in order, and gives, for each, the places it is read
+from once every argument is evaluated, with how many changes were recorded
+once it was checked. `n` and `m` are the numbers of parameters and
+arguments, for the error when they differ. The call's fit `fit` says how a
+misfit is reported; a literal passed to a function or a method is
+converted to its parameter's type. -/
 def checkArgs (prog : Program) (fit : Fit) (callee : Name) (load : ArgLoad) :
     List Param → List Expr → Nat → Nat → CheckM (List (List Place × Nat))
   | [], [], _, _ => pure []

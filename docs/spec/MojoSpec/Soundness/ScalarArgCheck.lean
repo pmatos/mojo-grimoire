@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Validating the arguments of a call" =>
 
-:::moduleDocs (fingerprint := "3201072631573002962")
+:::moduleDocs (fingerprint := "9956463511785872205")
 :::
 
 In a program of the fragment of struct parameters, the arguments of a call are validated one by one, by their form, against parameters that may take them: an `Int` or `Bool` parameter passed `read` or `var` takes its argument by value, a `mut` one takes a variable by reference, and a struct parameter takes a construction by reference. Validating an argument reads the state, changing nothing but the changes it records, and a valid argument has its parameter's type. A place passed as an argument is read once every argument is evaluated, so it is validated again at that point, which only reads the state.
@@ -30,6 +30,13 @@ In a program of the fragment, the only place an argument is read from late is th
 
 :::readable MojoGrimoire.Soundness.ScalarCheck.recheckPlacesReads MojoGrimoire.Soundness.ScalarCheck.recheckLocsReads (fingerprint := "14287349092814874060")
 Validating again, at any position in the history of changes, the places that operands are read from late reads the state.
+:::
+
+:::readable MojoGrimoire.Soundness.ScalarCheck.printLocs MojoGrimoire.Soundness.ScalarCheck.printRecheck MojoGrimoire.Soundness.ScalarCheck.printLiterals (fingerprint := "11831094593033950840")
+In a program of the fragment, the only places that the arguments of `print`
+are read from late are their variables and fields, with their marks;
+checking them again, at any marks, reads the state. No argument of `print`
+holds literal storage that a delayed check would visit.
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarCheck.resultCopyRetry (fingerprint := "14392104776414683224")

@@ -30,6 +30,7 @@ theorem ScalarTypedAs.valueOrStruct {prog : Program} {strict : Prop} {vars : Lis
     | call _ _ result => exact .inl result
     | len => exact .inl (.inl rfl)
     | lenList => exact .inl (.inl rfl)
+    | print => exact .inl (.inr (.inr rfl))
   | _ => exact .inl (h.valueTy fun _ _ eq => by cases eq)
 
 /-- An expression of the fragment is no construction. -/

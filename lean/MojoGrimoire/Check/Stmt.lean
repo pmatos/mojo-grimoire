@@ -80,13 +80,6 @@ open MojoGrimoire.Core
 /-- The type of the expression `e`, used as a value. -/
 def checkExpr (prog : Program) (e : Expr) : CheckM Ty := checkExprAs prog false e
 
-/-- Whether `print` can write a value of type `t`: an `Int`, a `Bool`, or a
-list or an array of values it can write. -/
-def printable : Ty → Bool
-  | .int | .bool => true
-  | .list t | .array t _ => printable t
-  | _ => false
-
 /-- Checks a value printed by `print`: a string literal, or a value that
 `print` can write. `print` reads a place by reference, so it copies
 nothing, and a call that returns a reference gives the value it points

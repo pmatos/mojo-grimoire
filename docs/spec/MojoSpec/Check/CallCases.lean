@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "What validation does with a call and an expression, case by case" =>
 
-:::moduleDocs (fingerprint := "15347563786454831665")
+:::moduleDocs (fingerprint := "828496100583542213")
 :::
 
 Validation checks a call in an order: the types of its arguments, its arity and the exclusivity of the locations it passes, then, once its arguments are checked, what it reads again, the getters it loads, the places it changes, and its result. It checks each form of expression by its own rule. Each fact below states one case.
@@ -28,12 +28,16 @@ A call types its arguments first, then checks them with its arity, copies last, 
 `len` of one argument types it, then checks and reads it, and gives an `Int` when its type fits; of another number of arguments it rejects.
 :::
 
-:::readable MojoGrimoire.Check.checkExprAs_int MojoGrimoire.Check.checkExprAs_bool MojoGrimoire.Check.checkExprAs_place MojoGrimoire.Check.checkExprAs_unary_modes MojoGrimoire.Check.checkExprAs_binary_modes MojoGrimoire.Check.checkExprAs_call_modes MojoGrimoire.Check.checkExprAs_call (fingerprint := "14182044257965818425")
-A literal has its type; a place is checked by its indices, then read by reference or copied; a call is checked by its signature, or as the standard library's `len`. Whether a getter is used and which place a value is assigned to does not change the check of a literal, a place, an operator, or a call that reads no getter late.
+:::readable MojoGrimoire.Check.checkExprAs_int MojoGrimoire.Check.checkExprAs_bool MojoGrimoire.Check.checkExprAs_place MojoGrimoire.Check.checkExprAs_unary_modes MojoGrimoire.Check.checkExprAs_binary_modes MojoGrimoire.Check.checkExprAs_call_modes MojoGrimoire.Check.checkExprAs_call (fingerprint := "15001284618927305421")
+A literal has its type; a place is checked by its indices, then read by reference or copied; a call is checked by its signature, or as the standard library's `len`, or as its `print`, a value of type $`\mathsf{None}`. Whether a getter is used and which place a value is assigned to does not change the check of a literal, a place, an operator, or a call that reads no getter late.
 :::
 
 :::readable MojoGrimoire.Check.checkPrintArg_place MojoGrimoire.Check.checkPrintArg_value MojoGrimoire.Check.printable_int MojoGrimoire.Check.printable_bool MojoGrimoire.Check.printable_none (fingerprint := "3893625419050238257")
 `print` reads a place by reference, and checks any other value but a string by reference; it writes an `Int` and a `Bool`, and not `None`.
+:::
+
+:::readable MojoGrimoire.Check.printArg_str MojoGrimoire.Check.printArg_value (fingerprint := "12995666003906097423")
+An argument of `print` used as a value is a string literal, which it writes as it is, or any other expression, checked by reference, which must be a type that `print` can write.
 :::
 
 :::readable MojoGrimoire.Check.checkConstructed_value MojoGrimoire.Check.checkConstructed_call (fingerprint := "6394600306196095881")

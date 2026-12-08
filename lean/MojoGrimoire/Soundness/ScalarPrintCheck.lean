@@ -40,43 +40,6 @@ theorem mapMarks {α : Type} (xs : List α) (f : α → CheckM Nat) (s : Check.S
     intro _ qs
     exact CheckReads.pure _ fun b mem => (List.mem_cons.mp mem).elim (fun eq => eq ▸ qa) (qs b)
 
-/-- The places remembered by print arguments of the fragment, with their
-marks. -/
-theorem printLocs {prog : Program} {P : List (Name × Ty)} (fragment : OpFunctions prog) (args : List Expr)
-    (ks : List Nat) (fields : ∀ e ∈ args, opArg prog P e = true) :
-    ((args.zip ks).mapM (fun (e,j) => do pure (← lateLocs prog e, j)) : CheckM _) =
-      pure ((args.zip ks).map fun (e, j) => (scalarPlaces e, j)) := by
-  induction args generalizing ks with
-  | nil => rfl
-  | cons a tail ih =>
-    cases ks with
-    | nil => rfl
-    | cons k ks =>
-      simp only [List.zip_cons_cons, List.mapM_cons, scalarLateLocs fragment (fields a (.head _)),
-        ih ks (fun b mem => fields b (.tail _ mem)), pure_bind, List.map_cons]
-
-/-- Rechecking the places of print arguments of the fragment, at any
-marks, only reads the state. -/
-theorem printRecheck {prog : Program} {P : List (Name × Ty)} {s : Check.State} (fragment : OpFunctions prog)
-    (args : List Expr) (ks : List Nat) (fields : ∀ e ∈ args, opArg prog P e = true) :
-    CheckReads (recheckPlaces prog args ks) s (fun _ => True) := by
-  simp only [Check.recheckPlaces_eq, printLocs fragment args ks fields, pure_bind]
-  exact recheckLocsReads prog s _
-
-/-- A print argument of the fragment contains no literal storage that
-needs a delayed check. -/
-theorem printLiterals {P : List (Name × Ty)} (prog : Program) (args : List Expr) (ks : List Nat)
-    (fields : ∀ e ∈ args, opArg prog P e = true) :
-    recheckLiterals prog args ks = pure () := by
-  induction args generalizing ks with
-  | nil => rfl
-  | cons a tail ih =>
-    cases ks with
-    | nil => rfl
-    | cons k ks =>
-      simp [recheckLiterals, scalarLiteralLocs (fields a (.head _)),
-        ih ks (fun b mem => fields b (.tail _ mem))]
-
 end ScalarStmtCheck
 open ScalarStmtCheck
 

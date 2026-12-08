@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Statements: readable blocks" =>
 
-:::moduleDocs (fingerprint := "6464795452193658847")
+:::moduleDocs (fingerprint := "703046264611624894")
 :::
 
 The checking of statements. `MojoGrimoire.Check.Block` checks the blocks
@@ -89,15 +89,15 @@ statement.
 checked by `checkExprAs`, not as a reference, and has the type it gives.
 :::
 
-:::readable MojoGrimoire.Check.printable MojoGrimoire.Check.checkPrintArg (fingerprint := "11340012913589552893")
-*Rule: printing.* `print` takes string literals, and values it can write:
-those of type $`\mathsf{Int}` or $`\mathsf{Bool}`, and lists and arrays
-of values it can write, nested ones included. It reads a place by
-reference, after checking its indices, so it copies nothing: a list may be
-printed from a `read` parameter or a reference. Any other argument is
-checked as an expression, and a call that returns a reference gives the
-value it points to, uncopied. Anything else, a struct or a list of
-structs, is $`\mathsf{notPrintable}`.
+:::readable MojoGrimoire.Check.checkPrintArg (fingerprint := "4303845104956827212")
+*Rule: printing.* `print` takes string literals, and values it can write
+(`MojoGrimoire.Check.printable`): those of type $`\mathsf{Int}` or
+$`\mathsf{Bool}`, and lists and arrays of values it can write, nested ones
+included. It reads a place by reference, after checking its indices, so it
+copies nothing: a list may be printed from a `read` parameter or a
+reference. Any other argument is checked as an expression, and a call that
+returns a reference gives the value it points to, uncopied. Anything else,
+a struct or a list of structs, is $`\mathsf{notPrintable}`.
 :::
 
 :::readable MojoGrimoire.Check.checkConstructed (fingerprint := "1834439970033613447")

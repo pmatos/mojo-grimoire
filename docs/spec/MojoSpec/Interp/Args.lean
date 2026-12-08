@@ -111,6 +111,7 @@ made after all of these, when their getters are called. So
 then `S(3)`, then `S(1)`.
 :::
 
+
 :::readable MojoGrimoire.Interp.printLine MojoGrimoire.Interp.discardWith (fingerprint := "13689336554556876588")
 *Definition: two statements.* `print` evaluates its operands in order,
 then reads them in the rounds above, and writes the line of their values,
