@@ -309,7 +309,7 @@ temporary and no drop:
   keeps no owned slot alive (`elabReturn_field`);
 - a call gives back `None`, an `Int` or a `Bool`, which needs no
   destruction, and no reference, so it gets no temporary
-  (`throughRef_field`, `elabExpr_field`).
+  (`buildInPlace_field`, `elabExpr_field`).
 
 ## Tests
 

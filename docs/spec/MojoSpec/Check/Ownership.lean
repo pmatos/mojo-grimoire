@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Checking explicit ownership operations" =>
 
-:::moduleDocs (fingerprint := "5479972734545993510")
+:::moduleDocs (fingerprint := "16778123778146879092")
 :::
 
 :::readable MojoGrimoire.Check.literalArg MojoGrimoire.Check.literalArg_other MojoGrimoire.Check.sizeOf_literalArg_le MojoGrimoire.Check.argChecked MojoGrimoire.Check.checkArgLiteralDrops MojoGrimoire.Check.argChecked_place MojoGrimoire.Check.argChecked_other MojoGrimoire.Check.checkArgLiteralDrops_other MojoGrimoire.Check.forM_checkArgLiteralDrops_other MojoGrimoire.Check.sizeOf_argChecked_le (fingerprint := "802178395492429186")
@@ -18,8 +18,8 @@ A call argument that the explicit form wrapped in the drops its literal build ma
 At load each getter reads its saved operands and executes its own destruction. The next operand sees the resulting state. Binary operations and printing load getters before other operands. An ordinary call follows its parameter priorities, and a fieldwise construction follows its field priorities. A collection literal loads its elements in their original order. Completing a function call checks the drops of its literal arguments, takes the places its `var` arguments transfer, then records its changes, destructor events and result origins.
 :::
 
-:::readable MojoGrimoire.Check.checkPartEnd MojoGrimoire.Check.checkDrop (fingerprint := "3325791877431130336")
-A strict destruction of owned storage requires the addressed value to be initialized. A conditional destruction may skip an empty slot. Every remaining initialized field and live part must permit destruction. The destroyed part then becomes empty. A standalone drop cannot destroy through an alias. Instantiation records a replacement through a bound reference at its normalized destruction statement.
+:::readable MojoGrimoire.Check.checkPartEnd MojoGrimoire.Check.checkReplaced MojoGrimoire.Check.checkDrop (fingerprint := "11750245614726215427")
+A strict destruction of owned storage requires the addressed value to be initialized. A conditional destruction may skip an empty slot. Every remaining initialized field and live part must permit destruction. The destroyed part then becomes empty. A standalone drop cannot destroy through an alias. Instantiation records a replacement through a bound reference at its normalized destruction statement. The old element that an assignment replaces before it builds the new value there may end, when the list may change, and ends nothing else.
 :::
 
 :::readable MojoGrimoire.Check.placeDrops MojoGrimoire.Check.exprDrops MojoGrimoire.Check.exprsDrops (fingerprint := "7227425154042297600")
@@ -30,8 +30,8 @@ The destruction sites inside an expression include the sites in indexed places, 
 A struct subscript that has a getter and a setter is loaded after its operands are evaluated. Its own explicit cleanup and cleanup of getter arguments wait for that load. An ordinary operation needs no additional getter-lifetime check when none of its deferred getters carries cleanup.
 :::
 
-:::readable MojoGrimoire.Check.wrappedDrops MojoGrimoire.Check.endDrops MojoGrimoire.Check.readCaptured (fingerprint := "14457796603390697807")
-Every annotated destruction checks the slot it names. The destructions around an expression are those due once its operands are read, those due once it is done, and those due after the temporaries it borrows end, in that order. A replacement call may destroy its assignment target through a mutable reference exactly once, after checking the value and each possible origin. The reference stays available for the store. A captured place, a filled temporary or the origins of a returned reference must remain available until the pending operand is read.
+:::readable MojoGrimoire.Check.wrappedDrops MojoGrimoire.Check.endDrops MojoGrimoire.Check.readCaptured (fingerprint := "14308070583778777102")
+Every annotated destruction checks the slot it names. The destructions around an expression are those due once its operands are read, those due once it is done, and those due after the temporaries it borrows end, in that order. A replacement call may destroy its assignment target through a mutable reference exactly once, after checking the value and each possible origin, and an element it assigns to exactly once, as a strict destruction of that element. The reference stays available for the store. A captured place, a filled temporary or the origins of a returned reference must remain available until the pending operand is read.
 :::
 
 :::readable MojoGrimoire.Check.readBorrowingArgs MojoGrimoire.Check.checkPreCall MojoGrimoire.Check.checkCleanup (fingerprint := "3308562721754626681")

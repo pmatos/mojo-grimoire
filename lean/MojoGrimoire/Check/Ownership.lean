@@ -19,16 +19,32 @@ def checkPartEnd (prog : Program) (v : VarState) (path : Path) : CheckM Unit := 
       (partsWithin path v.held) ts (atOrBelow path v.pieces) 0 then
     flowThrowAt .ends (CheckError.partiallyDestroyed v.name)
 
+/-- Checks the destruction in place of the old value that an assignment
+replaces, the element `p` or the place a reference bound with `ref` points
+to: it must be live and may change (#251, #309). Nothing is marked moved:
+the store gives the place a new value. -/
+def checkReplaced (prog : Program) (p : Place) (v : VarState) (path : Path) : CheckM Unit := do
+  if v.access.canChange then
+    discard (readPlace prog p)
+    checkPartEnd prog v path
+  else (throw (CheckError.immutablePlace p) : CheckM Unit)
+
 /-- Checks an explicit destruction. A strict drop needs an initialized
 slot, including a struct whose fields were all initialized separately.
 Either drop may only end a part that is legal to destroy. An assignment
 through a bound reference destroys its old target in place and retains
-the reference for the store. -/
-def checkDrop (prog : Program) (p : Place) (ifPresent : Bool) : CheckM Unit := do
+the reference for the store. The old value of an element that an operation
+builds in place replaces, `target`, is destroyed there too (#309): it must
+be live and may change, but it is not tracked as a part of its list. -/
+def checkDrop (prog : Program) (p : Place) (ifPresent : Bool) (target : Option Place := none) :
+    CheckM Unit := do
   dropCall prog p
   let (x, path) := splitPlace p
   let v ← lookup x
   if !ifPresent && (v.access matches .alias ..) && (← get).phase == .inst then return
+  if splitPlace.indexed p && target == some p then
+    checkReplaced prog p v path
+    return
   let _ ← placeTy prog p
   if ← noOwnOrigin p then throw (CheckError.transferFromElement p)
   unless ifPresent || initialized v.uninit path do flowThrow (CheckError.uninitializedUse p)
@@ -102,7 +118,7 @@ def endDrops (prog : Program) (ps : List Place) (t : Ty) (target : Option Place 
         checkPartEnd prog (← lookup x) path
       dropCall prog p
       replaced := true
-    else checkDrop prog p false
+    else checkDrop prog p false target
   pure t
 
 /-- The order used by operations that load getter operands before other values. -/

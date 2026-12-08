@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Instantiation: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14529849985893122559")
+:::moduleDocs (fingerprint := "18247181969838513300")
 :::
 
 The instantiation phase, and the checking of whole programs in Mojo's three tiers.
@@ -39,15 +39,17 @@ between a
 literal and a constant index into an array in the arguments of `range`,
 where it reports the literal first (`MojoGrimoire.Check.Fit`).
 
-:::readable MojoGrimoire.Check.stmtDrops MojoGrimoire.Check.keptDrops MojoGrimoire.Check.withDropStmt MojoGrimoire.Check.withDropStmts MojoGrimoire.Check.instantiationView MojoGrimoire.Check.dropsProgram MojoGrimoire.Check.synthesizedDestructors (fingerprint := "11830334249685301641")
+:::readable MojoGrimoire.Check.stmtDrops MojoGrimoire.Check.keptDrops MojoGrimoire.Check.withDropStmt MojoGrimoire.Check.withDropStmts MojoGrimoire.Check.instantiationView MojoGrimoire.Check.dropsProgram MojoGrimoire.Check.synthesizedDestructors (fingerprint := "2530084299969182122")
 *Definition: where values are destroyed.* The instantiation phase checks
 each body as written, keeping the strict and conditional drops that
 the destruction of values adds after a last use. It erases the other changes of
 the destruction of values. A value that an expression destroys
 is destroyed by a `drop` statement after the statement, or, in a
 condition, at the start of each block it leads to and after a loop. The
-hidden variables of temporaries are erased with their declarations and
-their drops (`keptDrops`), as a temporary is everywhere else in validation. A struct that declares no
+hidden variables of temporaries and the elements that an assigned value
+replaces before it builds the new one there are erased with their
+declarations and their drops (`keptDrops`), as a temporary is everywhere
+else in validation. A struct that declares no
 `__deinit__` has the destructor that Mojo synthesizes, which
 destroys its fields, the last first.
 :::
