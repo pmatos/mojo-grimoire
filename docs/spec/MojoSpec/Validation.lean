@@ -2,6 +2,7 @@ import VersoManual
 import MojoSpecSite.ReadableElab
 import MojoSpec.Check.Errors
 import MojoSpec.Check.Env
+import MojoSpec.Check.PreludeNames
 import MojoSpec.Check.Printable
 import MojoSpec.Check.State
 import MojoSpec.Check.Loc
@@ -53,6 +54,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Errors "Errors" MojoSpec.Check.Errors (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Env "The program's tables" MojoSpec.Check.Env (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.PreludeNames "Names of the prelude" MojoSpec.Check.PreludeNames (level := 1)}
 {includeReadable "." MojoGrimoire.Check.Printable "Printable types" MojoSpec.Check.Printable (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.State "The context of validation" MojoSpec.Check.State (level := 1)}
