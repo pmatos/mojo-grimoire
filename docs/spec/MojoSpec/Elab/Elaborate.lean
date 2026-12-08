@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "ASAP elaboration: readable blocks" =>
 
-:::moduleDocs (fingerprint := "998357131198016886")
+:::moduleDocs (fingerprint := "11508381945734497210")
 :::
 
 Destruction as soon as possible: making each destruction explicit.
@@ -115,7 +115,7 @@ getters before it, and what the later operands use, live as its arguments
 are evaluated.
 :::
 
-:::readable MojoGrimoire.Elab.byRefOf MojoGrimoire.Elab.borrowOf MojoGrimoire.Elab.borrowArgs MojoGrimoire.Elab.byRefPlaces MojoGrimoire.Elab.buildPlaces MojoGrimoire.Elab.addPre MojoGrimoire.Elab.throughRef (fingerprint := "9575221339321751652")
+:::readable MojoGrimoire.Elab.byRefOf MojoGrimoire.Elab.borrowOf MojoGrimoire.Elab.borrowArgs MojoGrimoire.Elab.byRefPlaces MojoGrimoire.Elab.buildPlaces MojoGrimoire.Elab.addPre MojoGrimoire.Elab.throughRef (fingerprint := "9535776135761404402")
 *Definition: values built in place.* Mojo builds the value of a
 call in the place it is assigned to. Through a reference bound with `ref`,
 $`r = e`, when $`e` is a call, a method call or an initializer that builds
@@ -136,7 +136,7 @@ $`f(p)` and $`l[0]` followed by $`f(l[1])` end the old value when the new
 one is stored.
 :::
 
-:::readable MojoGrimoire.Elab.refOperands MojoGrimoire.Elab.topOperands MojoGrimoire.Elab.topDirect MojoGrimoire.Elab.topPlaces MojoGrimoire.Elab.topDrops MojoGrimoire.Elab.storeSplit MojoGrimoire.Elab.beforeStore MojoGrimoire.Elab.elabAssign (fingerprint := "4879985382737946994")
+:::readable MojoGrimoire.Elab.refOperands MojoGrimoire.Elab.topOperands MojoGrimoire.Elab.topDirect MojoGrimoire.Elab.topPlaces MojoGrimoire.Elab.topDrops MojoGrimoire.Elab.storeSplit MojoGrimoire.Elab.beforeStore MojoGrimoire.Elab.elabAssign (fingerprint := "353696765437058488")
 *Definition: assignments.* In $`p = e`, the values that the operation at
 the top of $`e` last uses die with the statement's other values, in the
 order of the owned slots. When that operation reads the old value of
