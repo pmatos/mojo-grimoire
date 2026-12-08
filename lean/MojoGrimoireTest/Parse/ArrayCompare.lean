@@ -122,5 +122,31 @@ private def rejects (body : List String) (e : CheckError) : Bool :=
 #guard rejects ["var x: Bool", "print(x >= [])"] (.typeMismatch .bool .unknown)
 #guard rejects ["var x = True", "var y = x^", "print(x == [])"] (.typeMismatch .bool .unknown)
 #guard rejects ["var x = True", "if x == []:", "    f()"] (.typeMismatch .bool .unknown)
+-- A literal that holds an empty literal has no type of its own, so it is
+-- the argument `rhs` of the `Bool`'s method too (#300).
+#guard rejects ["var x = True", "print(x == [[]])"] (.typeMismatch .bool .unknown)
+#guard rejects ["var x = True", "print(x == [[], []])"] (.typeMismatch .bool .unknown)
+#guard rejects ["var x = True", "print(x == [[], 1])"] (.typeMismatch .bool .unknown)
+#guard rejects ["var x = True", "print(x == [[[]]])"] (.typeMismatch .bool .unknown)
+#guard rejects ["var x = True", "print(x == [True, []])"] (.typeMismatch .bool .unknown)
+#guard rejects ["var x = True", "var f = False", "print(x == [f, []])"]
+  (.typeMismatch .bool .unknown)
+#guard rejects ["var x = True", "print(x < [[]])"] (.typeMismatch .bool .unknown)
+#guard rejects ["var x = True", "print(x != [[], 1])"] (.typeMismatch .bool .unknown)
+#guard rejects ["var x: Bool", "print(x >= [[]])"] (.typeMismatch .bool .unknown)
+#guard rejects ["var x = True", "var ys: List[Int] = []", "print(x == [[], ys])"]
+  (.typeMismatch .bool .unknown)
+-- A literal that starts with an integer literal and holds only integer
+-- literals and literals is what `Bool`'s initializers take as an argument
+-- list, and none matches it.
+#guard rejects ["var x = True", "print(x == [1, []])"] (.noMatchingInit .bool)
+#guard rejects ["var x = True", "print(x == [1, 2, []])"] (.noMatchingInit .bool)
+#guard rejects ["var x = True", "print(x == [1, [1], []])"] (.noMatchingInit .bool)
+#guard rejects ["var x = True", "var i = 1", "print(x == [1, i, []])"]
+  (.typeMismatch .bool .unknown)
+#guard rejects ["var x = True", "print(x == [1, True, []])"] (.typeMismatch .bool .unknown)
+-- The literal's own expressions are typed first: the copy comes first.
+#guard rejects ["var x = True", "var ys: List[Int] = []", "print(x == [[], ys + ys])"]
+  (.implicitCopy (.list .int))
 
 end MojoGrimoireTest.Parse.ArrayCompare
