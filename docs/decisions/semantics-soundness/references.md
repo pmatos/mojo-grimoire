@@ -77,3 +77,12 @@ are the reference compiler's: a chain of references changed through a `mut`
 argument, an index read once, when its reference is bound, a reference left
 unused after `pop`, and the same reference used after `pop`, which is
 rejected.
+
+## Step 2 groundwork
+
+`Check/RefReads` characterizes an accepted read of a variable bound with
+`ref`. Reading the variable by reference or as a copy gives its declared
+type and preserves the validation state. In reachable code during flow
+checking, the reference is valid and each of its origins is initialized.
+The shared frame proof will use these facts for `Int` and `Bool` in the
+variable case of its expression induction.

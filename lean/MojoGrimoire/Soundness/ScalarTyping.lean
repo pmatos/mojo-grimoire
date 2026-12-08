@@ -1,5 +1,6 @@
 import MojoGrimoire.Soundness.Frame
 import MojoGrimoire.Soundness.ScalarProgram
+import MojoGrimoire.Soundness.StructFragment
 import MojoGrimoire.Soundness.ScalarOperators
 
 /-!
@@ -46,6 +47,10 @@ def mutNames : List Expr → List Param → List Name
       mutNames args prms
   | _, _ => []
 
+/-- The expression `e` is no construction of a struct of the fragment. -/
+def NotConstruct (prog : Program) (e : Expr) : Prop :=
+  ∀ S args, e = .call S args → constructs prog S = false
+
 /-- An expression whose operands type-check in the scalar context of the
 program `prog`. Each variable it reads is initialized when `strict` holds.
 A call has its function's result type, no variable hides the function,
@@ -72,11 +77,20 @@ inductive ScalarTypedAs (prog : Program) (strict : Prop) (vars : List VarState) 
       (unbound : vars.find? (·.name == "len") = none) (found : vars.find? (·.name == x) = some v)
       (list : v.ty = .list u) (init : strict → initialized v.uninit [] = true) :
       ScalarTypedAs prog strict vars (.call "len" [.place (.var x)]) .int
-  | unary {op a ta t} (arg : ScalarTypedAs prog strict vars a ta) (checked : unaryTy op ta = .ok t) :
-      ScalarTypedAs prog strict vars (.unary op a) t
+  | unary {op a ta t} (arg : ScalarTypedAs prog strict vars a ta) (notCons : NotConstruct prog a)
+      (checked : unaryTy op ta = .ok t) : ScalarTypedAs prog strict vars (.unary op a) t
   | binary {op a b ta tb t} (left : ScalarTypedAs prog strict vars a ta)
-      (right : ScalarTypedAs prog strict vars b tb)
+      (right : ScalarTypedAs prog strict vars b tb) (leftCons : NotConstruct prog a)
+      (rightCons : NotConstruct prog b)
       (checked : binaryTy op ta tb = .ok t) : ScalarTypedAs prog strict vars (.binary op a b) t
+  | field {p x v u} (found : vars.find? (·.name == x) = some v) (root : placeRoot p = some x)
+      (param : v.access = .readOnly ∧ ∃ S, v.ty = .struct S) (notVar : ∀ y, p ≠ .var y)
+      (typed : pathTy prog v.ty p = some u) (scalar : u = .int ∨ u = .bool) :
+      ScalarTypedAs prog strict vars (.place p) u
+  | construct {S sd args} (found : findStruct prog S = some sd) (cons : constructs prog S = true)
+      (unbound : vars.find? (·.name == S) = none) (arity : args.length = sd.fields.length)
+      (typed : ∀ a d, (a, d) ∈ args.zip sd.fields → ScalarTypedAs prog strict vars a d.2) :
+      ScalarTypedAs prog strict vars (.call S args) (.struct S)
 
 /-- An expression whose operands type-check, and whose variables are
 initialized, in the scalar context. -/
@@ -94,23 +108,21 @@ theorem ScalarTypedAs.strict {P : Prop} {prog vars e t} (h : P) (typed : ScalarT
     exact .call callee unbound result arity ih places exclusive
   | len free builtin unbound _ ih => exact .len free builtin unbound ih
   | lenList free builtin unbound found list init => exact .lenList free builtin unbound found list fun _ => init h
-  | unary _ checked ih => exact .unary ih checked
-  | binary _ _ checked ih1 ih2 => exact .binary ih1 ih2 checked
+  | unary _ notCons checked ih => exact .unary ih notCons checked
+  | binary _ _ lc rc checked ih1 ih2 => exact .binary ih1 ih2 lc rc checked
+  | field found root param notVar typed scalar => exact .field found root param notVar typed scalar
+  | construct found cons unbound arity _ ih => exact .construct found cons unbound arity ih
 
-/-- A derivation types only expressions of the scalar grammar. -/
-theorem ScalarTypedAs.scalarExpr {prog strict vars e t} (h : ScalarTypedAs prog strict vars e t) :
-    scalarExpr e = true := by
-  induction h with
-  | int | bool | var => rfl
-  | @call f fd args _ _ _ arity _ _ _ ih =>
-    simp only [Soundness.scalarExpr, scalarArgs_eq_all, List.all_eq_true]
-    intro a mem
-    obtain ⟨prm, hp⟩ := exists_zip_of_mem_left arity mem
-    exact ih a prm hp
-  | len _ _ _ _ ih => simp [Soundness.scalarExpr, scalarArgs, ih]
-  | lenList => rfl
-  | unary _ _ ih => exact ih
-  | binary _ _ _ ihl ihr => simp [Soundness.scalarExpr, ihl, ihr]
+/-- The forms of expression that a derivation types: literals, places,
+calls and operators. -/
+def exprShape : Expr → Bool
+  | .int _ | .bool _ | .place _ | .call .. | .unary .. | .binary .. => true
+  | _ => false
+
+/-- A derivation types only literals, places, calls and operators. -/
+theorem ScalarTypedAs.shape {prog strict vars e t} (h : ScalarTypedAs prog strict vars e t) :
+    exprShape e = true := by
+  cases h <;> rfl
 
 /-- A unary operator takes only a scalar. -/
 theorem unaryTy_scalar {op : UnOp} {ta t : Ty} (value : ValueTy ta) (checked : unaryTy op ta = .ok t) :
@@ -137,19 +149,22 @@ theorem binaryTy_result {op : BinOp} {ta tb t : Ty} (a : ta = .int ∨ ta = .boo
     (b : tb = .int ∨ tb = .bool) (checked : binaryTy op ta tb = .ok t) : t = .int ∨ t = .bool := by
   rcases a with rfl | rfl <;> rcases b with rfl | rfl <;> cases op <;> cases checked <;> simp
 
-/-- Every derivation in the scalar grammar gives a value type. -/
-theorem ScalarTypedAs.valueTy {prog strict vars e t} (h : ScalarTypedAs prog strict vars e t) :
-    ValueTy t := by
+/-- Every derivation of an expression that is no construction gives a
+value type. -/
+theorem ScalarTypedAs.valueTy {prog strict vars e t} (h : ScalarTypedAs prog strict vars e t)
+    (notCons : NotConstruct prog e) : ValueTy t := by
   induction h with
   | int => exact .inl rfl
   | bool => exact .inr (.inl rfl)
   | var _ t _ => rcases t with h | h <;> simp [ValueTy, h]
   | call _ _ result => exact result
   | len | lenList => exact .inl rfl
-  | unary arg checked ih =>
+  | unary arg _ checked ih =>
     rcases unaryTy_result checked with h | h <;> simp [ValueTy, h]
-  | binary left right checked ha hb =>
-    obtain ⟨sa, sb⟩ := binaryTy_scalar ha hb checked
+  | binary left right lc rc checked ha hb =>
+    obtain ⟨sa, sb⟩ := binaryTy_scalar (ha lc) (hb rc) checked
     rcases binaryTy_result sa sb checked with h | h <;> simp [ValueTy, h]
+  | field _ _ _ _ _ scalar => rcases scalar with h | h <;> simp [ValueTy, h]
+  | construct _ cons => exact absurd (notCons _ _ rfl) (by simp [cons])
 
 end MojoGrimoire.Soundness

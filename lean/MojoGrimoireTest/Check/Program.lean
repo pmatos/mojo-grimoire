@@ -299,9 +299,9 @@ private def q : StructDecl := fw "Q" [("x", .struct "Nope")]
 private def dupB : StructDecl := fw "B" [("x", .int), ("x", .int)]
 #guard cyc [fw "A" [("bs", .array sB 1)], q, dupB] == some (.duplicate "x")
 #guard cyc [fw "A" [("bs", .list sB)], q, dupB] == some (.duplicate "x")
-#guard cyc [fw "A" [("b", sB)], q, dupB] == some (.invalidType (.struct "Nope"))
+#guard cyc [fw "A" [("b", sB)], q, dupB] == some (.unknownVariable "Nope")
 #guard cyc [withDeinit (fw "A" [("bs", .array sB 1)]), q, dupB] ==
-  some (.invalidType (.struct "Nope"))
+  some (.unknownVariable "Nope")
 -- A field on a cycle with no list is rejected though the resolution reached it
 -- through a list. A cycle through a list stays accepted (D-0006), as above.
 #guard cyc [resR, bad, fw "A" [("xs", .list sB), ("bs", .array sB 1)],
@@ -317,11 +317,11 @@ private def chain (n : Nat) (wrap : Ty → Ty) (last : Ty) : List StructDecl :=
 -- The search runs to the end of the longest chain: a ring of plain edges
 -- through eight structs is rejected, a ring of lists accepted, and so is a
 -- chain of plain edges through all of them that ends in an `Int`. A chain
--- that ends in a struct the program lacks is an invalid type.
+-- that ends in a struct the program lacks names no declaration (#237).
 #guard cyc (chain 8 id (.struct "S0")) == some (.recursiveStruct "S0")
 #guard cyc (chain 8 .list (.list (.struct "S0"))) == none
 #guard cyc (chain 8 id .int) == none
-#guard cyc (chain 8 id (.struct "U")) == some (.invalidType (.struct "U"))
+#guard cyc (chain 8 id (.struct "U")) == some (.unknownVariable "U")
 
 -- A search that runs out of fuel before it has reached every struct gives
 -- nothing, which rejects the field, rather than accepting it.

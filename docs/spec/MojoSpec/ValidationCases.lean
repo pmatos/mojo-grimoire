@@ -1,6 +1,11 @@
 import VersoManual
 import MojoSpecSite.ReadableElab
+import MojoSpec.Check.EnvCases
+import MojoSpec.Check.PlaceCases
+import MojoSpec.Check.ArgCases
+import MojoSpec.Check.CallCases
 import MojoSpec.Check.ElementRead
+import MojoSpec.Check.RefReads
 
 open Verso.Genre Manual
 open MojoSpecSite
@@ -8,6 +13,19 @@ open MojoSpecSite
 #doc (Manual) "Validation, case by case" =>
 
 The rules of validation, restated one case or one kind of input at a
-time. The soundness of each fragment rests on these cases.
+time. The cases cover program tables, places, arguments, calls and
+expressions, including reads of list elements and reference variables.
+The soundness of each fragment rests on these cases.
+
+
+{includeReadable "." MojoGrimoire.Check.EnvCases "The tables of a program, case by case" MojoSpec.Check.EnvCases (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.PlaceCases "Places, case by case" MojoSpec.Check.PlaceCases (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ArgCases "Arguments, case by case" MojoSpec.Check.ArgCases (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.CallCases "Calls and expressions, case by case" MojoSpec.Check.CallCases (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ElementRead "Reading an element of a list variable" MojoSpec.Check.ElementRead (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.RefReads "Reads through a reference variable" MojoSpec.Check.RefReads (level := 1)}

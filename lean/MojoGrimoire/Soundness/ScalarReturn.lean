@@ -12,14 +12,16 @@ value. Each step changes only the cells of the body's variables.
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
+variable {prog : Program}
+
 /-- Moving the value out of a complete scalar local gives that value, and
 changes only cells of the body's variables. -/
 theorem takeScalar {m : Machine} {env : Env} {loc : Nat} {t : Ty} {w : Value} {ret}
-    (bindings : CleanupBindings m.store env) (owners : Owners env) {entry : Name × Binding}
+    (bindings : CleanupBindings prog m.store env) (owners : Owners env) {entry : Name × Binding}
     (mem : entry ∈ env) (binding : entry.2 = scalarBinding loc t)
     (slot : m.store[loc]? = some w) (typed : ScalarValue t w) :
     Executes (take (scalarBinding loc t).ref) m (fun v store => v = w ∧
-      CleanupBindings store env ∧ Confined env env m.store store) ret := by
+      CleanupBindings prog store env ∧ Confined env env m.store store) ret := by
   have named : ∃ b ∈ env, b.2.ref.loc = loc := ⟨entry, mem, by rw [binding]; rfl⟩
   have read : ReadOnly (readRef (scalarBinding loc t).ref) m w := by
     apply readSlot (t := t) _ typed
@@ -37,10 +39,10 @@ theorem takeScalar {m : Machine} {env : Env} {loc : Nat} {t : Ty} {w : Value} {r
 
 /-- The value of `return e` for a scalar expression `e` of the type `t`. -/
 theorem evalScalarReturn {prog : Program} {vars env m e t ret fuel}
-    (frame : ScalarFrame m.store vars env) (typed : ScalarTyped prog vars e t)
+    (frame : ScalarFrame prog m.store vars env) (typed : ScalarTyped prog vars e t) (valueTy : ValueTy t)
     (calls : SafeCalls prog fuel) :
     Executes (evalReturn prog fuel env e) m (fun r store => Returns t r ∧
-      CleanupBindings store env ∧ Confined env env m.store store) ret := by
+      CleanupBindings prog store env ∧ Confined env env m.store store) ret := by
   cases fuel with
   | zero => exact Executes.out m _
   | succ n =>
@@ -54,7 +56,7 @@ theorem evalScalarReturn {prog : Program} {vars env m e t ret fuel}
         have init := init trivial
         have mem := List.mem_of_find?_eq_some found
         have name : _ = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
-        obtain ⟨loc, w, lookup, slot, cell⟩ := frame.lookup mem
+        obtain ⟨loc, w, lookup, slot, cell⟩ := frame.lookup mem scalar
         have full := (cell.full init).toScalar scalar
         rw [name] at lookup
         have named : ∃ b ∈ env, b.2.ref.loc = loc :=
@@ -72,7 +74,8 @@ theorem evalScalarReturn {prog : Program} {vars env m e t ret fuel}
           change Executes (do pure (Result.value (← readRef ⟨loc, []⟩))) m _ ret
           exact (readRoot slot full).bindExec (Executes.pure
             ⟨⟨_, rfl, full.valueOf⟩, frame.cleanupBindings, Confined.refl env m.store⟩)
-    · apply ((frame.eval (calls.mono (Nat.le_succ n)) typed).value.mono (ret' := ret)
+      | field _ _ _ notVar => exact absurd rfl (notVar x)
+    · apply ((frame.eval (calls.mono (Nat.le_succ n)) typed valueTy).value.mono (ret' := ret)
         (fun v store h => h) (fun _ _ h => h.elim)).bind
       rintro v s ⟨value, grown⟩
       exact Executes.pure ⟨⟨v, rfl, value⟩, (frame.overwrite grown).cleanupBindings,
@@ -82,7 +85,7 @@ theorem evalScalarReturn {prog : Program} {vars env m e t ret fuel}
 destroys the locals, changing only their cells. It never finishes, so any
 description of the variables after it holds. -/
 theorem RunsStmt.ret {prog : Program} {res : Ty} {vars after : List VarState} {value : Option Expr}
-    (typed : ∀ e, value = some e → ScalarTyped prog vars e res)
+    (typed : ∀ e, value = some e → ScalarTyped prog vars e res) (valueTy : ValueTy res)
     (empty : value = none → res = .noneType) :
     RunsStmt prog res vars after false (.ret value) := by
   intro fuel env m calls frame
@@ -91,24 +94,24 @@ theorem RunsStmt.ret {prog : Program} {res : Ty} {vars after : List VarState} {v
   | succ n =>
     rw [execStmt]
     apply Executes.nested 1
-    have finish : ∀ r (state : Machine), Returns res r ∧ CleanupBindings state.store env ∧
+    have finish : ∀ r (state : Machine), Returns res r ∧ CleanupBindings prog state.store env ∧
         Confined env env m.store state.store →
         Executes (do destroyOwned prog n env; throw (Signal.returned r) : EvalM Env) state
-          (fun result store => false = true ∧ ScopePost vars after env m.store result store)
-          (ReturnPost res env m.store) := by
+          (fun result store => false = true ∧ ScopePost prog vars after env m.store result store)
+          (ReturnPost prog res env m.store) := by
       rintro r state ⟨returns, bindings, confined⟩
-      apply (destroyOwnedBindings bindings frame.owners prog n).noReturn.bind
+      apply (destroyOwnedBindings bindings frame.owners n).noReturn.bind
       intro _ final ⟨cleanup, cleaned⟩
       exact Executes.returned ⟨returns, confined.trans cleaned, cleanup.borrowed⟩
     cases value with
     | none =>
       dsimp only
-      exact (Executes.pure (post := fun r store => Returns res r ∧ CleanupBindings store env ∧
+      exact (Executes.pure (post := fun r store => Returns res r ∧ CleanupBindings prog store env ∧
         Confined env env m.store store) ⟨⟨.none, rfl, Or.inl ⟨rfl, empty rfl⟩⟩, frame.cleanupBindings,
         Confined.refl env m.store⟩).bind finish
     | some e =>
       dsimp only
       rw [ite_eq_right (by decide)]
-      exact (evalScalarReturn frame (typed e rfl) (calls.mono (Nat.le_succ n))).bind finish
+      exact (evalScalarReturn frame (typed e rfl) valueTy (calls.mono (Nat.le_succ n))).bind finish
 
 end MojoGrimoire.Soundness

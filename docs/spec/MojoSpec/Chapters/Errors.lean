@@ -24,15 +24,12 @@ compiler.
 
 ```
 def main():
-    var x: Nope = 1
     var u: Int = nope()
 ```
 
-The compiler reports a type or a function that names no declaration as an
-unknown declaration, `unknownVariable`. The specification reports
-`invalidType` for the type and `unknownFunction` for the call
-([#237](https://github.com/pmatos/mojo-grimoire/issues/237),
-[#126](https://github.com/pmatos/mojo-grimoire/issues/126)). An origin
+The compiler reports a function that names no declaration as an unknown
+declaration, `unknownVariable`. The specification reports `unknownFunction`
+for the call ([#126](https://github.com/pmatos/mojo-grimoire/issues/126)). An origin
 that names no declaration is `unknownVariable` in the compiler too, where
 the specification reports `invalidOrigin`
 ([#440](https://github.com/pmatos/mojo-grimoire/issues/440)).
@@ -140,15 +137,22 @@ struct S(Copyable):
     def __setitem__(mut self, i: Int, v: Int):
         self.n = v
 
+@fieldwise_init
+struct W(Copyable):
+    var k: Int
+    var s: S
+    def __getitem__(self, i: Int) -> S:
+        return self.s
+
 def main():
-    var s = S(1)
-    print(s[0])
+    var w = W(1, S(2))
+    w[0][0] = 5
 ```
 
-The compiler reports a read of the subscript, also through another
-struct's getter, as `'S' has '__setitem__' but no '__getitem__' method`,
+The compiler reports a subscript of a struct that a getter returns, read
+or assigned to, as `'S' has '__setitem__' but no '__getitem__' method`,
 `missingMethod`. The specification reports `notAList`
-([#298](https://github.com/pmatos/mojo-grimoire/issues/298),
+([#198](https://github.com/pmatos/mojo-grimoire/issues/198),
 [#310](https://github.com/pmatos/mojo-grimoire/issues/310)).
 
 # Methods of lists

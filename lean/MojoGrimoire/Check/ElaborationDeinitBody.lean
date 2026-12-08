@@ -1,6 +1,7 @@
 import MojoGrimoire.Check.ElaborationDeinitEntry
 import MojoGrimoire.Check.ElaborationPassBody
 import MojoGrimoire.Check.ElaborationDecl
+import MojoGrimoire.Check.EnvCases
 
 /-!
 A destructor whose body is any number of `pass` statements keeps its whole
@@ -121,7 +122,8 @@ theorem deinit_pass_eq (p : Program) (sd : StructDecl) (found : findStruct p sd.
   rw [exit_verdict _ _ _ _ _ _ _ (fun _ => run), exit_verdict _ _ _ _ _ _ _ (fun _ => source_normal p sd.name n mode ph stage folds)]
   have names : (elabProgram p).structs.map StructDecl.name = p.structs.map StructDecl.name := by
     simp [elabProgram, elabStruct]
-  simp only [checkSignature, checkOrigin, deinitDecl, validTy_names _ _ names]
+  simp only [checkSignature, checkOrigin, deinitDecl, validTy_names _ _ names,
+    typeError_names _ _ names]
   rfl
 
 end MojoGrimoire.Check.ReceiverPreservation

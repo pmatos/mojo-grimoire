@@ -141,7 +141,8 @@ theorem noElemMut_scalar {prog : Program} {f : Name} {args : List Expr} (h : sca
   intro fd _
   rw [List.all_eq_true]
   rintro ⟨prm, a⟩ mem
-  have ha := scalarArgs_mem h (List.of_mem_zip mem).2
+  rw [scalarArgs_eq_all, List.all_eq_true] at h
+  have ha := h a (List.of_mem_zip mem).2
   clear mem
   cases a with
   | place p => cases p <;> first | (simp [scalarExpr] at ha; done) | simp
@@ -188,8 +189,11 @@ theorem stmt_of_list {prog : Program} {L : List Name} : (s : Stmt) → listStmt 
     stmtFree prog s = true → stmt prog L s = true
   | .pass, _, _ | .ret none, _, _ => rfl
   | .expr e, h, fr => by
-    obtain ⟨f, args, rfl, s, a⟩ := listStmt_expr h
-    simp [stmt, expr_of_avoids _ s fr a]
+    cases e with
+    | call f args =>
+      simp only [listStmt, Bool.and_eq_true] at h
+      simp [stmt, expr_of_avoids _ h.1 fr h.2]
+    | _ => simp [listStmt] at h
   | .ret (some e), h, fr => by
     simp only [listStmt, Bool.and_eq_true] at h
     simpa [stmt] using expr_of_avoids e h.1 fr h.2
@@ -198,15 +202,28 @@ theorem stmt_of_list {prog : Program} {L : List Name} : (s : Stmt) → listStmt 
     have he := expr_of_avoids e h.1 fr h.2
     simp only [stmt, he, Bool.true_or, ite_self]
   | .decl x t init, h, fr => by
-    rcases listStmt_decl h with ⟨named, u, es, rfl, rfl, elem, s, f, a⟩ | ⟨out, ty, ex⟩
-    · have all : exprs prog L es = true := by
-        rw [exprs_eq_all, List.all_eq_true]; exact fun e mem => expr_of_avoids e (s e mem) (f e mem) (a e mem)
+    simp only [listStmt] at h
+    split at h
+    · rename_i inNames
+      have named : x ∈ L := by simpa using inNames
+      obtain ⟨shape, avoid⟩ := Bool.and_eq_true_iff.mp h
+      obtain ⟨u, es, rfl, rfl, elem, scalar, free⟩ := listInit_parts shape
+      have avoidsElem := avoids_list (by simpa using avoid : avoids prog L (.list (.list u) es) = true)
+      have all : exprs prog L es = true := by
+        rw [exprs_eq_all, List.all_eq_true]
+        exact fun e mem => expr_of_avoids e (scalar e mem) (free e mem) (avoidsElem e mem)
       rcases elem with rfl | rfl <;> simp [stmt, named, listDecl, all]
-    · cases init with
-      | none => rcases ty with rfl | rfl <;> simp [stmt, out]
+    · rename_i outsideNames
+      have out : x ∉ L := by simpa using outsideNames
+      obtain ⟨ty, expr⟩ := Bool.and_eq_true_iff.mp h
+      have scalarTy : t = .int ∨ t = .bool := by
+        simpa only [beq_iff_eq] using Bool.or_eq_true_iff.mp ty
+      cases init with
+      | none => rcases scalarTy with rfl | rfl <;> simp [stmt, out]
       | some e =>
-        have he := expr_of_avoids e (ex e rfl).1 (by simpa [stmtFree] using fr) (ex e rfl).2
-        rcases ty with rfl | rfl <;> simp [stmt, out, he]
+        have initializer := Bool.and_eq_true_iff.mp (by simpa using expr : (scalarExpr e && avoids prog L e) = true)
+        have he := expr_of_avoids e initializer.1 (by simpa [stmtFree] using fr) initializer.2
+        rcases scalarTy with rfl | rfl <;> simp [stmt, out, he]
   | .print args, h, fr => by
     simp only [listStmt, List.all_eq_true, Bool.and_eq_true] at h
     simp only [stmtFree, List.all_eq_true] at fr

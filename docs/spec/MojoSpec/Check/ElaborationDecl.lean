@@ -7,15 +7,15 @@ open MojoSpecSite
 
 #doc (Manual) "Declarations after elaboration" =>
 
-:::moduleDocs (fingerprint := "11348044555322829073")
+:::moduleDocs (fingerprint := "15133984958501598067")
 :::
 
 :::readable MojoGrimoire.Check.DeclPreservation.findStruct_eq MojoGrimoire.Check.DeclPreservation.findFun_eq MojoGrimoire.Check.DeclPreservation.findMethod_eq MojoGrimoire.Check.DeclPreservation.fieldTy_eq MojoGrimoire.Check.DeclPreservation.declaresDestructor_eq (fingerprint := "11725465161100178796")
 Name lookup selects the same struct, function, or method in a program and in its explicit form, where only the bodies differ. Field types remain identical. Both forms recognize the same destructor spellings in the same declarations.
 :::
 
-:::readable MojoGrimoire.Check.DeclPreservation.validTy_eq MojoGrimoire.Check.DeclPreservation.declarableTy_eq MojoGrimoire.Check.DeclPreservation.copyingOf_eq (fingerprint := "16555489657263283912")
-Validation assigns the same type validity and copy policy to all scalar, struct, list and array types in a program and in its explicit form.
+:::readable MojoGrimoire.Check.DeclPreservation.validTy_eq MojoGrimoire.Check.DeclPreservation.declarableTy_eq MojoGrimoire.Check.DeclPreservation.typeNameError_eq MojoGrimoire.Check.DeclPreservation.typeError_eq MojoGrimoire.Check.DeclPreservation.rejectTypeName_eq MojoGrimoire.Check.DeclPreservation.copyingOf_eq (fingerprint := "9177500653339109578")
+Validation assigns the same type validity, the same error to a name in a type and to a type that no value may have, rejects a declared type that names no type alike, and gives the same copy policy to all scalar, struct, list and array types, in a program and in its explicit form.
 :::
 
 :::readable MojoGrimoire.Check.DeclPreservation.reflectedSig_eq MojoGrimoire.Check.DeclPreservation.callSig_eq MojoGrimoire.Check.DeclPreservation.methodSig_eq MojoGrimoire.Check.DeclPreservation.lateGetter_eq (fingerprint := "2893126527254244")

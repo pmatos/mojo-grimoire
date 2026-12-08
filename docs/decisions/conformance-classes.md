@@ -219,46 +219,11 @@ Rejected: one class per trait. The runner keeps a note only for
 "function instantiation failed", so a pattern cannot see which trait is
 missing, and the human did not approve a runner change.
 
-## Types that a variable hides
+## Types that name no type
 
-Within its scope, a variable or a parameter hides a type of its name in a
-type too, as in a call. The compiler gives "cannot use a dynamic value in
-type specification" for a whole type, and "cannot use a dynamic value in
-a parameter list" for a type inside `List[...]` or `Array[...]`, at any
-depth. The name is `Int`, `Bool`, a struct of the program, or any other
-name used as a type. It is hidden in a variable's annotation, with an
-initializer or not, a parameter's type, a result, `-> ref[a] T` included,
-and `List[T]()` and `List[T](...)` wherever they stand. A parameter hides
-the types of the parameters after it, the result and the body, not an
-earlier parameter's type or its own; a variable, also bound with `ref`,
-uninitialized or moved out, hides from after its declaration to the end
-of its block, not in its own type. A field hides nothing, and a literal's
-type, which the program does not write, is not hidden. `diagnostics.json`
-maps both messages, matched whole, to `valueAsType`, and the model reports
-it: the parser marks each hidden name before `Self` is resolved and
-before inference (`MojoGrimoire.Parse.HiddenTypes`). A call of the
-variable stays `missingMethod`. The human ruled this on 2026-11-20 (#193).
-
-The model reports the error in program order: after an earlier error in
-the body, and before the declaration's initializer, its reuse of a name
-and the arguments of `List[T](...)`, as the compiler does. Among the
-declarations, it takes its place in the type phase's order
-([semantics-error-order-types.md](semantics-error-order-types.md#the-order-of-the-type-phase)).
-The compiler also resolves a function's or a method's
-signature where a body first refers to it, and a struct's `__init__`
-signature with the struct, in declaration order, where the model checks a
-signature with its body (#231). And
-`ref r = List[T]()` stays `notAReference`, and `List[T]()` passed to a
-`mut` parameter `immutablePlace` (#81, #367), since the model rejects
-what is not a location there before it checks the expression.
-
-A variable named `List` or `Array` makes `List[...]` a subscript of the
-variable, which the compiler reports with other errors. The model does
-not mark those names, and keeps its result on `main` until #232 is ruled.
-
-Rejected: `invalidType`, which maps no compiler message, and treating the
-programs as outside the subset, exit 3, which would hide a real
-disagreement, since the compiler rejects them.
+The classes of a type whose name is no type of the program, one that a
+variable hides and one that names no declaration, are recorded in
+[types of names](conformance-classes-types.md).
 
 ## Variables declared again
 
@@ -282,8 +247,10 @@ method", reported once its receiver is typed, before its index, the
 assigned value and a later pass's errors. `diagnostics.json` maps it,
 matched whole, to `missingMethod`. The human ruled this on 2026-11-25
 (#296); a class of its own and leaving it unclassed were rejected. The
-model reports it for `p[i] = v` and `p[i] op= v`; a read of such a
-subscript is still `notAList` in the model (#298).
+model reports it for `p[i] = v`, `p[i] op= v` and a read of `p[i]`
+(#296, #298). A subscript of a struct that a getter returns, read or
+assigned to through its setter, is still `notAList` in the model
+(#198, #310).
 
 ## Copyable structs whose fields cannot be copied
 

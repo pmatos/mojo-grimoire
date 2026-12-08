@@ -116,12 +116,92 @@ theorem typedFirst_throw (typing : CheckM Unit) (err : CheckError) (s out : Stat
     cases never
   · cases ok
 
+/-- The reference that a read place gives reads the variables in scope,
+changes nothing, and gives the place's type, its origins and its
+mutability. -/
+theorem refOfPlace_ok {prog : Program} {fn : Name} {p : Place} {t : Ty} {expected : Option Ty}
+    {s out : State} {ty : Ty} {os : List Place} {m : Bool}
+    (ok : (refOfPlace prog fn p t expected).run s = .ok ((ty, os, m), out)) :
+    ty = t ∧ out = s ∧ os = resolvePlace s.vars p := by
+  unfold refOfPlace at ok
+  simp only [StateT.run] at ok
+  split at ok
+  · cases ok
+  · cases ok
+    exact ⟨rfl, rfl, rfl⟩
+
+/-- A read of a place, and the reference it gives, read the variables in
+scope and change nothing: the place's type and its origins are what the
+place gives, and the state stays where it was. -/
+theorem readPlace_refOfPlace {prog : Program} {fn : Name} {p : Place} {expected : Option Ty}
+    {s out : State} {t : Ty} {os : List Place} {m : Bool}
+    (ok : ((do let ty ← readPlace prog p; refOfPlace prog fn p ty expected)).run s
+      = .ok ((t, os, m), out)) :
+    (readPlace prog p).run s = .ok (t, out) ∧ out = s ∧ os = resolvePlace s.vars p := by
+  have step : ((readPlace prog p >>= fun ty => refOfPlace prog fn p ty expected)).run s
+      = .ok ((t, os, m), out) := ok
+  rw [StateT.run_bind] at step
+  cases read : (readPlace prog p).run s with
+  | error err => rw [read] at step; cases step
+  | ok pair =>
+    obtain ⟨ty, st⟩ := pair
+    simp only [read] at step
+    obtain ⟨same, state, origins⟩ := refOfPlace_ok step
+    have kept : st = s := read_readonly prog p s st ty read
+    cases same
+    subst out
+    exact ⟨rfl, kept, kept ▸ origins⟩
+
+/-- Locating a place and taking the reference it gives reads the variables
+in scope and changes nothing: the place's type and the places it may be
+are what locating the place gives, and the state stays where it was. -/
+theorem locatePlace_refOfPlace {prog : Program} {fn : Name} {p : Place} {expected : Option Ty}
+    {s out : State} {t : Ty} {os : List Place} {m : Bool}
+    (ok : ((do let ty ← locatePlace prog p; refOfPlace prog fn p ty expected)).run s
+      = .ok ((t, os, m), out)) :
+    (locatePlace prog p).run s = .ok (t, out) ∧ out = s ∧ os = resolvePlace s.vars p := by
+  have step : ((locatePlace prog p >>= fun ty => refOfPlace prog fn p ty expected)).run s
+      = .ok ((t, os, m), out) := ok
+  rw [StateT.run_bind] at step
+  cases loc : (locatePlace prog p).run s with
+  | error err => rw [loc] at step; cases step
+  | ok pair =>
+    obtain ⟨ty, st⟩ := pair
+    simp only [loc] at step
+    obtain ⟨same, state, origins⟩ := refOfPlace_ok step
+    have kept : st = s := locate_readonly prog p s st ty loc
+    cases same
+    subst out
+    exact ⟨rfl, kept, kept ▸ origins⟩
+
+/-- Reading the container of a place's outermost subscript changes nothing. -/
+theorem readOuterIndexBase_readonly (prog : Program) (p : Place) :
+    ReadOnly (readOuterIndexBase prog p) := by
+  match p with
+  | .var _ => exact Preserves.pure _
+  | .field q _ => exact readOuterIndexBase_readonly prog q
+  | .index q _ => exact (read_readonly prog q).bind fun _ => Preserves.pure _
+  | .transferred _ => exact Preserves.pure _
+termination_by p
+
+/-- Reading a place's subscript container and locating the place, then
+taking the reference it gives, locates the place and changes nothing. -/
+theorem readBase_locatePlace_refOfPlace {prog : Program} {fn : Name} {p : Place}
+    {expected : Option Ty} {s out : State} {t : Ty} {os : List Place} {m : Bool}
+    (ok : ((do let _u ← readOuterIndexBase prog p; let ty ← locatePlace prog p; refOfPlace prog fn p ty expected)).run s = .ok ((t, os, m), out)) :
+    (locatePlace prog p).run s = .ok (t, out) ∧ out = s ∧ os = resolvePlace s.vars p := by
+  obtain ⟨_, mid, readbase, rest⟩ := bind_success ok
+  have same : mid = s := readOuterIndexBase_readonly prog p s mid () readbase
+  subst same
+  exact locatePlace_refOfPlace rest
+
 /-- A `ref` to a place, accepted by the checker, points into the places
-that the place may be, once its indices are checked; the place is read
-there, which changes nothing. -/
+that the place may be, once its indices are checked; the place is located
+there, which changes nothing; a bare or field place reads no value, while
+the container of a subscript is read first. -/
 theorem refTarget_place {prog : Program} {fn : Name} {s out : State} {p : Place} {t : Ty} {os : List Place}
     {m : Bool} (ok : (refTarget prog fn (.place p)).run s = .ok ((t, os, m), out)) :
-    (checkIndices prog p).run s = .ok ((), out) ∧ (readPlace prog p).run out = .ok (t, out) ∧
+    (checkIndices prog p).run s = .ok ((), out) ∧ (locatePlace prog p).run out = .ok (t, out) ∧
       os = resolvePlace out.vars p := by
   unfold refTarget at ok
   obtain ⟨int, st, probe, ok⟩ := bind_success ok
@@ -136,10 +216,9 @@ theorem refTarget_place {prog : Program} {fn : Name} {s out : State} {p : Place}
   | false =>
     simp only [Bool.false_eq_true, ite_false] at ok
     obtain ⟨_, mid, indices, ok⟩ := bind_success ok
-    obtain ⟨t', mid', read, last⟩ := bind_success ok
-    obtain rfl : mid' = mid := read_readonly prog p mid mid' t' read
-    cases last
-    exact ⟨indices, read, rfl⟩
+    obtain ⟨read, state, origins⟩ := readBase_locatePlace_refOfPlace ok
+    subst out
+    exact ⟨indices, read, origins⟩
 
 /-- A `ref` binding to a place that the checker accepts declares a fresh
 name. From the state that the place's indices leave, it adds one variable,
@@ -149,7 +228,7 @@ reached through a reference that may. -/
 theorem refPlace_ok {prog : Program} {sig : FunDecl} {s out : State} {x : Name} {p : Place}
     (ok : (checkSimple prog sig (.refDecl x (.place p))).run s = .ok ((), out)) :
     ∃ mid t m sub, s.vars.any (·.name == x) = false ∧ (checkIndices prog p).run s = .ok ((), mid) ∧
-      (readPlace prog p).run mid = .ok (t, mid) ∧
+      (locatePlace prog p).run mid = .ok (t, mid) ∧
       out = { mid with vars := ⟨x, t, .alias (resolvePlace mid.vars p) m sub
         (((mid.vars.find? (·.name == (splitPlace p).1)).any (·.access matches .alias _ _ _ true))),
         [], [], [], [], []⟩ :: mid.vars } := by
@@ -176,6 +255,25 @@ theorem readPlace_root {prog : Program} {s out : State} {p : Place} {t : Ty}
     (ok : (readPlace prog p).run s = .ok (t, out)) :
     ∃ v, s.vars.find? (·.name == (splitPlace p).1) = some v := by
   unfold readPlace at ok
+  obtain ⟨t', st, ty, rest⟩ := bind_success ok
+  have same : st = s := type_readonly prog p s st t' ty
+  subst same
+  cases seen : st.vars.find? (·.name == (splitPlace p).1) with
+  | some v => exact ⟨v, rfl⟩
+  | none =>
+    obtain ⟨_, _, look, _⟩ := bind_success rest
+    obtain ⟨_, _, find, look⟩ := bind_success look
+    change Except.ok (ε := CheckError) (st.vars.find? (·.name == (splitPlace p).1), st) = _ at find
+    rw [seen] at find
+    cases find
+    cases look
+
+/-- A place that the checker accepts as a reference target starts from a
+variable in scope. -/
+theorem locatePlace_root {prog : Program} {s out : State} {p : Place} {t : Ty}
+    (ok : (locatePlace prog p).run s = .ok (t, out)) :
+    ∃ v, s.vars.find? (·.name == (splitPlace p).1) = some v := by
+  unfold locatePlace at ok
   obtain ⟨t', st, ty, rest⟩ := bind_success ok
   have same : st = s := type_readonly prog p s st t' ty
   subst same

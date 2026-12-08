@@ -130,10 +130,15 @@ def checkConstructed (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
 before it checks the call's misfit (#89): a call by reference, as
 `misfitFirst` checks it before the copy of what it returns, and any other
 argument as its own expression (`ownArgs`), but a place through a struct's
-getter, which the model types only as a call (`throughGetter`, #198). -/
+getter, which the model types only as a call (`throughGetter`, #198).
+A place whose subscript has a setter and no getter is `missingMethod` of
+its getter, before its index and the arguments after it (`rejectSetterOnly`,
+#298). -/
 def argOwn (prog : Program) : Expr → CheckM Unit
   | e@(.call ..) | e@(.method ..) => do let _ ← checkExprAs prog true e
-  | .place p => do unless ← throughGetter prog p do ownArgs prog [.place p]
+  | .place p => do
+    rejectSetterOnly prog p
+    unless ← throughGetter prog p do ownArgs prog [.place p]
   | e => ownArgs prog [e]
 
 /-- Types the own expression of the value `e`, which the compiler types
@@ -171,10 +176,11 @@ def checkReturnValue (prog : Program) : Expr → CheckM Ty
   | e => checkExpr prog e
 
 /-- Checks a local declaration's name, type and optional initializer before
-introducing its slot. Errors in the initializer take their ordinary place
-among the duplicate-name and invalid-type diagnostics. -/
+introducing its slot. A type that names no type of the program is rejected
+first; then errors in the initializer take their ordinary place among the
+duplicate-name and invalid-type diagnostics. -/
 def checkDeclInput (prog : Program) (x : Name) (t : Ty) (init : Option Expr) : CheckM Unit := do
-  rejectHidden t
+  rejectTypeName prog t
   if (← get).vars.any (·.name == x) then
     let own := match init with
       | some e@(.list ..) => if declarableTy prog t then checkInitValue prog t e (checkExpr prog e)
@@ -184,7 +190,7 @@ def checkDeclInput (prog : Program) (x : Name) (t : Ty) (init : Option Expr) : C
     typedFirst own (throw (CheckError.duplicate x))
   unless declarableTy prog t do
     if let (.unknown, some e) := (t, init) then let _ ← checkExpr prog e
-    throw (CheckError.invalidType t)
+    throw (typeError prog t)
   if let some e := init then checkInitValue prog t e (checkExpr prog e)
 
 /-- Checks the statement `s` of the function `sig`, whose name, result type

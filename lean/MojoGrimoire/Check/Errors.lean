@@ -87,14 +87,6 @@ inductive CheckError where
   | invalidatedReference (p : Place)
   deriving BEq
 
-/-- The error of a parameter, a result or a variable declared with the
-type `t`, which no value may have: `valueAsType` when a variable hides a
-name in it, `invalidType` otherwise. -/
-def typeError (t : Ty) : CheckError :=
-  match t.hidden with
-  | some x => .valueAsType x
-  | none => .invalidType t
-
 /-- A rejection: the error, and the declaration it was found in, a function,
 a method written `S.m`, or `S` for a struct's own declaration; empty for an
 error about the whole program. -/

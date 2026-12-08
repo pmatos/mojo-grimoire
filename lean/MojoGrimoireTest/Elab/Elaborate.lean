@@ -135,6 +135,55 @@ private def deinitOf (sd : StructDecl) : Option (List Stmt) := (elabStruct { str
 #guard deinitOf (pair [.expr (.call "consume" [.transfer (fld "self" "a")])]) ==
   some [.drop (fld "self" "b"), .expr (.call "consume" [.transfer (fld "self" "a")])]
 
+-- `var a = Res(1); print("mid"); ref r = a; print("end")`: an unused
+-- `ref` binding locates `a` without using it, so `a` dies at its previous
+-- last use, its declaration (#523).
+#guard body [newRes "a" 1, say "mid", .refDecl "r" (.place (v "a")), say "end"] ==
+  [newRes "a" 1, .drop (v "a"), say "mid", .refDecl "r" (.place (v "a")), say "end"]
+
+-- A reference used later still keeps its referent alive to that use.
+#guard body [newRes "a" 1, say "mid", .refDecl "r" (.place (v "a")), showS (v "r"), say "end"] ==
+  [newRes "a" 1, say "mid", .refDecl "r" (.place (v "a")), showS (v "r"), .drop (v "a"), say "end"]
+
+-- Binding a reference to another unused reference uses neither, so the
+-- value dies at its previous last use (#523).
+#guard body [newRes "a" 1, say "mid", .refDecl "r" (.place (v "a")),
+    .refDecl "s" (.place (v "r")), say "end"] ==
+  [newRes "a" 1, .drop (v "a"), say "mid", .refDecl "r" (.place (v "a")),
+    .refDecl "s" (.place (v "r")), say "end"]
+
+-- A field of a local struct is a place that the binding only locates, so
+-- the struct dies at its previous last use (#523).
+#guard body [newRes "a" 1, say "mid", .refDecl "r" (.place (fld "a" "id")), say "end"] ==
+  [newRes "a" 1, .drop (v "a"), say "mid", .refDecl "r" (.place (fld "a" "id")), say "end"]
+
+-- A place reached through `p^.f` is read by the binding, so `p` lives
+-- until the binding even when the reference is unused (#523).
+#guard
+  let p : Stmt := .decl "p" (.struct "Pair")
+    (some (.call "Pair" [.call "Res" [.int 1], .call "Res" [.int 2], .int 7]))
+  body [p, say "mid", .refDecl "r" (.place (.field (.transferred (v "p")) "a")), say "end"] ==
+    [p, say "mid", .refDecl "r" (.place (.field (.transferred (v "p")) "a")), .drop (v "p"),
+      say "end"]
+
+-- The subscript of a list is read while the binding locates its element,
+-- so the list lives until the binding even when the reference is unused.
+#guard
+  let xs : Stmt := .decl "xs" (.list res) (some (.list res [.call "Res" [.int 9]]))
+  body [xs, say "mid", .refDecl "r" (.place (.index (v "xs") (.int 0))), say "end"] ==
+    [xs, say "mid", .refDecl "r" (.place (.index (v "xs") (.int 0))), .drop (v "xs"), say "end"]
+
+-- A `var` parameter that only an unused binding names dies before the body
+-- runs, as one the body never uses does (#523).
+#guard body [say "in", .refDecl "r" (.place (v "p")), say "after"] [⟨.owned, "p", res⟩] ==
+  [.drop (v "p"), say "in", .refDecl "r" (.place (v "p")), say "after"]
+
+-- In `__deinit__`, a field that only an unused binding names dies before
+-- the body runs, like every unused field (#523).
+#guard deinitOf (pair [say "in", .refDecl "r" (.place (fld "self" "a")), say "after"]) ==
+  some [.drop (fld "self" "a"), .drop (fld "self" "b"), say "in",
+    .refDecl "r" (.place (fld "self" "a")), say "after"]
+
 -- Erasing the drops of an elaborated body gives the body back.
 #guard
   let b := [newRes "a" 1, .ifElse (.bool true) [consumeS "a"] [say "no"]]

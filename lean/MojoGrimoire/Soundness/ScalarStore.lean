@@ -10,6 +10,8 @@ Inspecting the old value can see a blank before its first initialization.
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
+variable {prog : Program}
+
 /-- Updating the checker's first binding does not change the names in scope. -/
 theorem setVar_names (new : VarState) (vars : List VarState) :
     (setVar.go new vars).map VarState.name = vars.map VarState.name := by
@@ -47,16 +49,16 @@ theorem mem_setVar {new : VarState} {vars : List VarState} (distinct : (vars.map
 
 /-- Writing a variable's cell preserves agreement for the checker's
 updated state of the variable. -/
-theorem ScalarFrame.write {store vars env} (frame : ScalarFrame store vars env) {new : VarState}
+theorem ScalarFrame.write {prog store vars env} (frame : ScalarFrame prog store vars env) {new : VarState}
     {loc w} (name : env.lookup new.name = some (varBinding loc new))
-    (fits : ScalarCell new w) : ScalarFrame (store.set! loc w) (setVar.go new vars) env := by
+    (fits : ScalarCell new w) : ScalarFrame prog (store.set! loc w) (setVar.go new vars) env := by
   have here := lookup_mem name
   have valid : loc < store.size := frame.allocated _ here
   refine ⟨(setVar_names new vars).symm ▸ frame.names, (setVar_names new vars).symm ▸ frame.distinct,
-    fun u mem => ?_, frame.apart, fun b mem => by simpa using frame.allocated b mem⟩
+    fun u mem => ?_, frame.apart, fun b mem => by simpa using frame.allocated b mem, frame.noDeinit⟩
   rcases mem_setVar frame.distinct mem with rfl | ⟨mem, ne⟩
-  · exact ⟨loc, w, name, Array.getElem?_setIfInBounds_self_of_lt valid, fits⟩
-  · obtain ⟨loc', w', found, slot, cell⟩ := frame.lookup mem
+  · exact ⟨loc, w, name, Array.getElem?_setIfInBounds_self_of_lt valid, .inl fits⟩
+  · obtain ⟨loc', w', found, slot, cell⟩ := frame.lookupAny mem
     have other : loc' ≠ loc := apart_of_mem frame.apart (lookup_mem found) here ne
     exact ⟨loc', w', found, (Array.getElem?_setIfInBounds_ne (Ne.symm other)).trans slot, cell⟩
 

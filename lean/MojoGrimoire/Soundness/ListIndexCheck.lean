@@ -91,10 +91,10 @@ theorem elemUse {prog : Program} {s : Check.State} {x : Name} {v : VarState} {u 
   have read := elemPlaceReads (prog := prog) i found access ty
   cases asRef with
   | true =>
-    rw [usePlace_ref]
+    rw [usePlace_true]
     exact read.weaken fun _ ⟨eq, init⟩ => ⟨eq, init, index⟩
   | false =>
-    rw [usePlace_value]
+    rw [usePlace_false, copyPlace_eq]
     apply CheckReads.bind read
     rintro _ ⟨rfl, init⟩
     intro c t s' ok

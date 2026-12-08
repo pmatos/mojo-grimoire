@@ -240,6 +240,10 @@ binds new proofs and proofs that a PR rewrites. A proof through which a PR
 only passes an argument or a premise may wait (the human, 2026-12-07), and
 older proofs move to lemmas over time, starting with `checkSimple`,
 `checkExpr` and `placeTy`.
+The struct-parameter proofs use `Check/EnvCases.lean`, `Check/PlaceCases.lean`,
+`Check/ArgCases.lean` and `Check/CallCases.lean` (#34). The destruction
+proofs use the program-table lookups in `Check/EnvCases.lean` (#35).
+Element-read proofs also use `Check/ElementRead.lean` (#36).
 The lemmas for `checkSimple` and the hook that rejects generated matcher
 names come in later PRs of #527. The human ruled this on 2026-12-04, after
 #476 broke two proofs without changing what the checker does.

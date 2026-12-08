@@ -151,6 +151,20 @@ def discardWith (locate : Place → EvalM Ref) (result : Expr → EvalM Result)
   | .place p => do let _ ← locate p
   | e => do if let .value v ← result e then destroy v
 
+/-- Recognizes a method-shaped built-in copy from the receiver's type,
+without locating or reading it. A struct's declared method keeps its call
+semantics. -/
+def explicitBuiltinCopy (prog : Program) (env : Env) : Expr → Expr
+  | e@(.method p "copy" []) =>
+    match placeTy prog env p with
+    | none => e
+    | some t =>
+      let declared := match t with
+        | .struct s => ((findStruct prog s).bind (findMethod · "copy")).isSome
+        | _ => false
+      if !declared && (methodSig prog t "copy" 0).isOk then .copy p else e
+  | e => e
+
 /-- The getter, its arguments and its drops, of the operand `e` when it is
 a subscript read late (`MojoGrimoire.Check.lateGetter`). -/
 def lateCall (prog : Program) :

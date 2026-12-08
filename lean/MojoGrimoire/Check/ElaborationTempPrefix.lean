@@ -2,6 +2,7 @@ import MojoGrimoire.Check.ElaborationEntry
 import MojoGrimoire.Check.ElaborationOriginTypes
 import MojoGrimoire.Check.ElaborationTempAllocation
 import Init.Data.String.Lemmas.Pattern.TakeDrop.String
+import MojoGrimoire.Check.EnvCases
 
 /-!
 Every immediate temporary-declaration prefix for an accepted source program passes the real block checker in the explicit program’s declaration environment. The exact store contains fresh blank cells and determines the check that remains for the rewritten statement.
@@ -54,7 +55,8 @@ theorem declare_blank (p : Program) (sig : FunDecl) (s : State) (x : Name) (ty :
   rw [SlotPreservation.checkBlock_singleton]
   simp only [checkStmt]
   have input : (checkDeclInput p x ty none).run {s with changes := []} = .ok ((), {s with changes := []}) := by
-    simp [checkDeclInput, rejectHidden, ordinary, valid, StateT.run_bind, absent]
+    simp [checkDeclInput, rejectTypeName, typeNameError, ordinary, valid,
+      unknownTyName_eq_none_of_declarable, StateT.run_bind, absent]
     rfl
   exact push_after _ (SlotPreservation.vacant x ty []) _ _ input
 

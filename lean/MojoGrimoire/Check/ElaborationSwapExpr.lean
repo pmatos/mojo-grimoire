@@ -20,16 +20,18 @@ theorem expr_step (p : Program) (asRef : Bool) (e : Expr) (late : Bool) (target 
     | (rw [checkExprAs.eq_def, checkExprAs.eq_def]; done)
     | (rw [checkExprAs.eq_def, checkExprAs.eq_def]; dsimp only
        try simp only [callSig_eq, findStruct_eq, locationArgs_eq, finishCall_eq, rejectCalledVar_eq, typeFirst_eq,
-         lenCall_eq, readPlace_eq, locOf_eq, Option.isSome_map, usePlace_eq, transferPlace_eq, rejectNoneCopy_eq,
+         lenCall_eq, StoragePreservation.readPlace_eq, locOf_eq, Option.isSome_map, usePlace_eq, transferPlace_eq, rejectNoneCopy_eq,
          copyingOf_eq, unaryMisfit_eq, operandTy_eq, methodUnaryTy_eq, placeTy_eq, calledMethodSig_eq,
-         methodCall_eq, instCall_eq, checkBinaryTemps_eq, checkBinary_eq, declarableTy_eq, firstElemLocs_eq,
+         methodCall_eq, instCall_eq, checkBinaryTemps_eq, checkBinary_eq, declarableTy_eq, typeError_eq,
+         firstElemLocs_eq,
          recheckLocs_eq, finishGetterLoads_eq, rejectIntElems_eq, literalElem_eq, iterableFits_eq,
          iterableLiteralTy_eq, checkIterableElems_eq, builtinRange_eq, endDrops_eq, rangeList_eq,
          readRangeArgs_eq, changedArgs_eq, changePlace_eq, checkCleanup_eq]
        repeat' split
        all_goals try (injections; done)
        all_goals simp (disch := swap_bound) only [h.typePlace, h.typeArg, h.typeArgs, h.ownArgs, h.checkArgs,
-         h.checkIndices, h.requireOwnOrigin, h.lenLiteral, h.literalElems, h.checkOperands, h.checkArg, h.expr])
+         h.checkIndices, h.requireOwnOrigin, h.lenLiteral, h.literalElems, h.checkOperands, h.checkArg, h.expr,
+         rejectTypeName_eq])
 
 /-- Every function of the expression checker's mutual block agrees under
 the elaborated program on every argument of measure below `n`, for every

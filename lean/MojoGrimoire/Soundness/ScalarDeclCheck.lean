@@ -24,7 +24,8 @@ theorem bind_ok {α β : Type} {x : CheckM α} {f : α → CheckM β} {s s' val}
     obtain ⟨a, mid⟩ := pair
     exact ⟨a, mid, h, by simpa [h, Except.bind, StateT.run] using ok⟩
 
-theorem scalar_visible {t : Ty} (scalar : t = .int ∨ t = .bool) : rejectHidden t = pure () := by
+theorem scalar_visible (prog : Program) {t : Ty} (scalar : t = .int ∨ t = .bool) :
+    rejectTypeName prog t = pure () := by
   rcases scalar with rfl | rfl <;> rfl
 
 theorem scalar_declarable {t : Ty} (prog : Program) (scalar : t = .int ∨ t = .bool) :
@@ -38,7 +39,7 @@ initializer's check, if any, reads the state, has a fresh name and extends
 exactly the old checker state, but for the changes its initializer
 records. The initializer satisfies what its check gives. -/
 theorem checkedDecl {prog : Program} {sig : FunDecl} {s s' : Check.State} {x : Name} {t : Ty}
-    {init : Option Expr} {Q : Expr → Prop} (visible : rejectHidden t = pure ())
+    {init : Option Expr} {Q : Expr → Prop} (visible : rejectTypeName prog t = pure ())
     (declarable : declarableTy prog t = true)
     (value : ∀ e, init = some e → CheckReads (checkInitValue prog t e (checkExpr prog e)) s (fun _ => Q e))
     (ok : (checkSimple prog sig (.decl x t init)).run s = .ok ((), s')) :
@@ -82,17 +83,16 @@ theorem checkedDecl {prog : Program} {sig : FunDecl} {s s' : Check.State} {x : N
 but for the changes its initializer records,
 and its initializer, if present, has a typing derivation at its declared type. -/
 theorem checkedScalarDecl {prog : Program} {sig : FunDecl} {s s' : Check.State}
-    {x : Name} {t : Ty} {init : Option Expr} {L : List Name}
-    (mode : ScalarMode s) (fragment : ListFunctions prog)
+    {x : Name} {t : Ty} {init : Option Expr} {L : List Name} {P : List (Name × Ty)}
+    (mode : ScalarMode s) (fragment : OpFunctions prog)
     (noTemps : s.vars.any (isTempName ·.name) = false)
-    (locals : LocalVars L s.vars)
-    (scalar : t = .int ∨ t = .bool) (free : ∀ e, init = some e → callsFree prog e = true)
-    (expr : ∀ e, init = some e → scalarExpr e = true) (avoid : ∀ e, init = some e → avoids prog L e = true)
+    (locals : LocalVars L P s.vars)
+    (scalar : t = .int ∨ t = .bool) (expr : ∀ e, init = some e → opExpr prog P e = true)
+    (avoid : ∀ e, init = some e → avoids prog L e = true)
     (ok : (checkSimple prog sig (.decl x t init)).run s = .ok ((), s')) :
     (∀ v ∈ s.vars, v.name ≠ x) ∧ (∀ e, init = some e → ScalarTypedAs prog (Strict s) s.vars e t) ∧
     s' = {s with vars := scalarLocal x t init.isSome :: s.vars, changes := s'.changes} :=
-  checkedDecl (scalar_visible scalar) (scalar_declarable prog scalar)
-    (fun e eq => checkedScalarInitValue t mode fragment noTemps locals (free e eq) (expr e eq)
-      (avoid e eq)) ok
+  checkedDecl (scalar_visible prog scalar) (scalar_declarable prog scalar)
+    (fun e eq => checkedScalarInitValue t mode fragment noTemps locals (expr e eq) (avoid e eq)) ok
 
 end MojoGrimoire.Soundness

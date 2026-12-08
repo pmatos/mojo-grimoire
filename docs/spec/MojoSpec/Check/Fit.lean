@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Arguments that do not fit: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15955948403032740203")
+:::moduleDocs (fingerprint := "17171498333865821537")
 :::
 
 How a call reports an argument that does not fit its parameter.
@@ -100,19 +100,21 @@ explicitly or implicitly. Any other type fits no initializer, and
 is `noMatchingInit` $`\mathsf{List}[u]`.
 :::
 
-:::readable MojoGrimoire.Check.rejectHidden (fingerprint := "3061063770040030119")
-*Rule: a hidden type.* A type in which a variable hides a name is
-`valueAsType` of the name: the type of a declared variable, before any
-other error of its declaration, and that of $`\mathsf{List}[u](\ldots)`,
-before its arguments are checked, as Mojo does.
+:::readable MojoGrimoire.Check.rejectTypeName (fingerprint := "14807707378899194065")
+*Rule: a type that names no type.* A type in which a variable hides a name
+is `valueAsType` of the name, and a type that names a struct the program
+does not declare is `unknownVariable`: the type of a declared variable,
+before any other error of its declaration, and that of
+$`\mathsf{List}[u](\ldots)`, before its arguments are checked.
 :::
 
-:::readable MojoGrimoire.Check.literalElem (fingerprint := "10361419412845338351")
+:::readable MojoGrimoire.Check.literalElem (fingerprint := "1886213976304649061")
 *Definition: a literal of an expected type.* A literal of $`n` elements
 whose type $`t` is expected where it stands must have a list or an array
 type of an element type $`u` a variable may have (`declarableTy`),
-otherwise `valueAsType` when a variable hides a name in $`t`, and an array type must have the size
-$`n`. A size that differs does not fit: an initialization of $`t` reports
+otherwise `valueAsType` when a variable hides a name in $`t`, or
+`unknownVariable` when it names a struct the program does not declare, and
+an array type must have the size $`n`. A size that differs does not fit: an initialization of $`t` reports
 it as `noMatchingInit` $`t`, and a conversion for a function's parameter
 as a type mismatch.
 :::
@@ -129,7 +131,7 @@ one of its elements is a literal that holds an empty one, at any depth.
 With no type expected, it has no type of its own.
 :::
 
-:::readable MojoGrimoire.Check.iterableLiteralTy (fingerprint := "6744732323666495849")
+:::readable MojoGrimoire.Check.iterableLiteralTy (fingerprint := "12014681529338489187")
 *Definition: the type of a literal argument of $`\mathsf{List}[u](e)`.*
 Given the type of each element of a literal with no type expected, the
 literal is an array of the type of its first element, which must be a
@@ -164,7 +166,7 @@ records the places each argument read without an error reads late, with
 its mark. Two records join, the first's errors first.
 :::
 
-:::readable MojoGrimoire.Check.rangeList (fingerprint := "8488394887846765671")
+:::readable MojoGrimoire.Check.rangeList (fingerprint := "3040314731475504243")
 *Rule: $`\mathsf{List}[u](\mathsf{range}(e^*))`.* The arguments of
 `range` are typed first, and the state that typing leaves is dropped.
 An argument that fits no form of `range`, no argument or more than three,
