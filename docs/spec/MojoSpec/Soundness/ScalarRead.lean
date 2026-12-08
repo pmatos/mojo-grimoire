@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Evaluation of scalar literals and variables" =>
 
-:::moduleDocs (fingerprint := "16785448872759559785")
+:::moduleDocs (fingerprint := "4136729377307027005")
 :::
 
 How a scalar variable is held, and the evaluation of scalar literals and
@@ -22,7 +22,7 @@ of a run.
 A read-only computation returns the indicated value and preserves the machine, or stops when its fuel or depth budget is exhausted.
 :::
 
-:::readable MojoGrimoire.Soundness.readInt MojoGrimoire.Soundness.readBool (fingerprint := "15538748193160144584")
+:::readable MojoGrimoire.Soundness.readInt MojoGrimoire.Soundness.readBool (fingerprint := "17131087508915860260")
 At every budget, evaluating an integer or Boolean literal gives its own scalar value if evaluation completes.
 :::
 

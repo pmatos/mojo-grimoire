@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Evaluation: readable blocks" =>
 
-:::moduleDocs (fingerprint := "17366172765939437606")
+:::moduleDocs (fingerprint := "8410078432011978518")
 :::
 
 The big-step evaluation of programs whose destruction is explicit.
@@ -21,7 +21,12 @@ The big-step evaluation of programs whose destruction is explicit.
 Evaluation goes left to right, as in Mojo: operands, arguments, list
 elements and printed values in order; `MojoGrimoire.Interp.Operand` says
 when each is read. A literal of type `Int`, `[e]`, is the value of `e`,
-read into a temporary when passed `ref`. A method callee `S.m` runs the
+read into a temporary when passed `ref`. An integer literal expression
+keeps its exact value (`Value.intLit`) and narrows to an `Int`
+(`Value.narrow`) at a declaration, an argument, a result, a printed value,
+a list element, a struct field, an index or a range argument, and beside an
+`Int` operand of an arithmetic or comparison; a comparison of two literal
+expressions is exact. A method callee `S.m` runs the
 method `m` of `S` on its receiver, the first argument; `and` and
 `or` give the operand that decides (`evalLogic`), and `not` and `truth`
 destroy a temporary once they test it (`testedResult`). Every
@@ -36,7 +41,7 @@ A strict read or destruction requires an initialized value. Conditional
 cleanup of an owned slot, by a guarded drop, at return or on assignment,
 skips a completely empty slot. When values are destroyed is in `MojoGrimoire.Interp.Machine`.
 
-:::readable MojoGrimoire.Interp.destroy MojoGrimoire.Interp.runBody MojoGrimoire.Interp.destroyOwned MojoGrimoire.Interp.placeRef MojoGrimoire.Interp.evalExpr MojoGrimoire.Interp.evalResult MojoGrimoire.Interp.dropAll MojoGrimoire.Interp.evalOperand MojoGrimoire.Interp.loadOperand MojoGrimoire.Interp.loadGetter MojoGrimoire.Interp.loadArgs MojoGrimoire.Interp.loadArg MojoGrimoire.Interp.evalLogic MojoGrimoire.Interp.evalArgs MojoGrimoire.Interp.callFun MojoGrimoire.Interp.evalCall MojoGrimoire.Interp.evalListArg MojoGrimoire.Interp.evalRef MojoGrimoire.Interp.execStmt MojoGrimoire.Interp.evalReturn MojoGrimoire.Interp.execWhile MojoGrimoire.Interp.execBlock (fingerprint := "17258922853305053238")
+:::readable MojoGrimoire.Interp.destroy MojoGrimoire.Interp.runBody MojoGrimoire.Interp.destroyOwned MojoGrimoire.Interp.placeRef MojoGrimoire.Interp.evalExpr MojoGrimoire.Interp.evalResult MojoGrimoire.Interp.dropAll MojoGrimoire.Interp.evalOperand MojoGrimoire.Interp.loadOperand MojoGrimoire.Interp.loadGetter MojoGrimoire.Interp.loadArgs MojoGrimoire.Interp.loadArg MojoGrimoire.Interp.evalLogic MojoGrimoire.Interp.evalArgs MojoGrimoire.Interp.callFun MojoGrimoire.Interp.evalCall MojoGrimoire.Interp.evalListArg MojoGrimoire.Interp.evalRef MojoGrimoire.Interp.execStmt MojoGrimoire.Interp.evalReturn MojoGrimoire.Interp.execWhile MojoGrimoire.Interp.execBlock (fingerprint := "119675074934076374")
 *Definition: evaluation.* Every function below takes fuel and spends one
 unit at each step; with none left, the run stops with `outOfFuel`.
 

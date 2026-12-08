@@ -15,7 +15,7 @@ open MojoGrimoire.Core
 def lenOf (eval : EvalM Value) : EvalM Value := do
   match ← eval with
   | .list es => pure (.int es.length)
-  | .int _ => pure (.int 1)
+  | .int _ | .intLit _ => pure (.int 1)
   | _ => stuck "len of a value that is not a list or an Int"
 
 /-- The result of a call of the standard library's `print`: it writes its

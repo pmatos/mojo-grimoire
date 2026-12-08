@@ -191,17 +191,6 @@ an `ImplicitlyCopyable` type as an expression statement is read in place
 by the compiler, and copied and destroyed by the specification, which
 prints one more `del` ([#400](https://github.com/pmatos/mojo-grimoire/issues/400)).
 
-# Arithmetic on literals
-
-```
-def main():
-    print((4611686018427387904 * 4) == 0)
-```
-
-The compiler evaluates an expression made only of literals at full
-precision, and prints `False`. The specification wraps it to 64 bits, and
-prints `True` ([#433](https://github.com/pmatos/mojo-grimoire/issues/433)).
-
 # The element of an `Int` bound to a reference
 
 ```

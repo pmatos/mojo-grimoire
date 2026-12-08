@@ -117,7 +117,8 @@ theorem callFun_mut {prog : Program} {fd : FunDecl} {env passed : Env} {as : Lis
       (fun r store => Returns fd.result r ∧ Overwrites passed base store) := by
   have apartTemps : ∀ l ∈ tempLocs as, l ∉ argLocs as := fun l hl ha =>
     absurd (above l hl) (Nat.not_le.mpr (below l ha))
-  apply callFun_of_body (bound := fun env' store => ParamCells prog fd.params store env' ∧
+  apply callFun_of_body (narrow := fun r s post => ⟨post.1.narrow, post.2⟩)
+    (bound := fun env' store => ParamCells prog fd.params store env' ∧
       Overwrites [] s.store store ∧ (∀ b ∈ env', s.store.size ≤ b.2.ref.loc ∨
         (b.2.ref.loc ∈ argLocs as ∧ b.2.owned = false ∧ (∃ c ∈ env, c.2.ref.loc = b.2.ref.loc) ∧
           ∃ w, s.store[b.2.ref.loc]? = some w ∧ ScalarValue b.2.ty w) ∨

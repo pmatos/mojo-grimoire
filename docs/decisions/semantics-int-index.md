@@ -17,7 +17,9 @@ and write its one element. The human ruled on 2026-11-20 that indexing an
   checks it as an array's of length 1. A constant index is rejected when
   it is negative (`negativeIndex`) or at least 1
   (`constantIndexOutOfBounds`), reported late as for an array; a computed
-  one other than 0 fails at run time.
+  one other than 0 fails at run time. A constant index is the literal
+  expression's value wrapped to 64 bits, as it is when it becomes an
+  `Int` (#433).
 - An index must be an `Int`: `__getitem__` of an `Int` has one overload,
   so a `Bool` index is `typeMismatch`.
 - The element has no memory origin: `ref r = k[0]` and a returned

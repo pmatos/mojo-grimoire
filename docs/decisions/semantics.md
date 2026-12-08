@@ -8,7 +8,8 @@ arrays](semantics-lists.md), [indexing an `Int`](semantics-int-index.md),
 move](semantics-transfers.md), [the parser and
 driver](semantics-parser.md), [error order](semantics-error-order.md),
 [the order inside a place](semantics-error-order-place.md),
-[the order of type errors](semantics-error-order-types.md) and
+[the order of type errors](semantics-error-order-types.md),
+[the depth of calls](semantics-call-depth.md) and
 [soundness](semantics-soundness.md).
 
 ## The reference
@@ -217,9 +218,9 @@ two disagree, the model follows the compiler.
   program named `print` hides it, as a variable of that name does, and
   `print(…)` is then a call of it (#244). A call of `print` used where a
   value is expected has the type `None`, as the compiler types it: it may
-  initialize a variable, be assigned, be returned from a function that
-  returns `None`, and stand in a literal, and `None` itself is still no
-  value (#442, #183).
+  initialize a variable, be assigned, be returned from a `None`-returning
+  function, and in a literal; `None` itself is still no value
+  (#442, #183).
 - `return x` moves a variable the function owns. Any other returned place
   is copied implicitly, so it must be implicitly copyable. In an `__init__`,
   `return e` initializes `self` with `e` of the struct's own type: the old

@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "The order of evaluation" =>
 
-:::moduleDocs (fingerprint := "13636794219102395504")
+:::moduleDocs (fingerprint := "8651797173042910547")
 :::
 
 The order in which operands and arguments are evaluated and read, stated over the machines that the runs of an operation's parts leave: the store and the lines printed. A variable as an operand is located, not read, and an operand that is no place, literal or transfer, and is not a subscript read late is evaluated at once, the calls in it with their effects; when no call in an operand runs code of a struct, no operand is read late. An arithmetic or comparison operator evaluates its left operand, then its right one from the machine the left one leaves, and reads both from the machine the right one leaves, so a write to a variable by a call in the right operand shows in the value of the left one. `and` and `or` read their left operand as soon as it is evaluated, before the right one runs; the right one runs only when the left one does not decide. A call evaluates its arguments left to right, each from the machine the one before it leaves, reads them from the machine the last one leaves, and runs its function from there. `print` evaluates its arguments in the same way, reads them all from the machine the last one leaves, and writes its line there, after every line its arguments wrote. Each read changes nothing, so the order of the reads among themselves does not show.
@@ -36,7 +36,7 @@ An operand that is no place, and is not read late, is evaluated at once, the cal
 *The order of a call.* Its arguments are evaluated, left to right, from the machine the call starts from, in the order of a call's arguments. They are read, with no change, from the machine the last one leaves, and the function runs from that machine on the values read, then destroys its result when the call is a statement, and the temporaries it made for its arguments, the last made first. Any description of the runs of the arguments and of the function gives one of the whole call.
 :::
 
-:::readable MojoGrimoire.Soundness.printPart MojoGrimoire.Soundness.printPart_operand MojoGrimoire.Soundness.PartLoads MojoGrimoire.Soundness.partText (fingerprint := "12044639634539319326")
+:::readable MojoGrimoire.Soundness.printPart MojoGrimoire.Soundness.printPart_operand MojoGrimoire.Soundness.PartLoads MojoGrimoire.Soundness.partText (fingerprint := "12187665981708493853")
 *Definition: an argument of `print`, evaluated.* A string literal is kept as it is; any other argument is evaluated into an operand, not read. An evaluated argument loads when it is a string literal or an operand of some type, and its text is the literal, or the text of the value the operand reads.
 :::
 

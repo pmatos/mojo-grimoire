@@ -139,7 +139,7 @@ theorem checkIndices_elem {prog : Program} {s s' : State} {x : Name} {v : VarSta
       rfl
   subst same
   suffices s' = sub by rw [this]; exact index
-  cases const : constInt i with
+  cases const : (constInt i).map wrap with
   | none =>
     simp only [const] at tail
     cases tail

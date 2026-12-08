@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "What validation does with a place, case by case" =>
 
-:::moduleDocs (fingerprint := "1792306565507985533")
+:::moduleDocs (fingerprint := "5748036948743720345")
 :::
 
 Validation finds the variable of a place, types and shapes the place by
@@ -71,7 +71,7 @@ place with no origin of its own, or of one that may not change, unless
 values of its type are used by value.
 :::
 
-:::readable MojoGrimoire.Check.indicesOf_index MojoGrimoire.Check.indicesOf_transferred (fingerprint := "6873459441187276326")
+:::readable MojoGrimoire.Check.indicesOf_index MojoGrimoire.Check.indicesOf_transferred (fingerprint := "6112039604225699434")
 *Rule: the indices of a place, one form at a time.* A variable and a field
 are covered above. A
 subscript checks the indices of the place it indexes, rejects a receiver

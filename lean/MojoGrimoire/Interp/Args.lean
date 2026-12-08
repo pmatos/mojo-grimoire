@@ -54,7 +54,7 @@ def printLine (operand : Expr → EvalM Operand) (load : Operand → EvalM Value
   let late := fun | Sum.inr (o : Operand) => o.rank | .inl _ => 2
   let parts ← loadFirst late (fun
     | .inl t => pure t
-    | .inr o => do pure (← load o).show) os
+    | .inr o => do pure (Value.narrow (← load o)).show) os
   emit (" ".intercalate parts)
 
 /-- Runs `_ = e`, given `locate`, which locates a place, `result`, which
@@ -89,9 +89,11 @@ def Result.owned : Result → Value
   | .value v => v
   | .ref _ => .none
 
-/-- The value of an `Int` or `Bool` written by `print`, or of a literal. -/
+/-- The value of an `Int` or `Bool` written by `print`, or of a literal.
+An integer literal becomes an `Int` here, narrowed to 64 bits. -/
 def asInt : Value → EvalM Int
   | .int n => pure n
+  | .intLit n => pure (wrap n)
   | _ => stuck "expected an Int"
 
 /-- The truth value of a condition. -/
@@ -127,7 +129,7 @@ def listMethodOn (r : Ref) (m : Name) (vs : List Value) : EvalM Result := do
   let .list es ← readRef r (elements := false) | stuck s!"{m} on a value that is not a list"
   match m, vs with
   | "append", [v] => do
-    writeRef r (.list (es ++ [v]))
+    writeRef r (.list (es ++ [v.narrow]))
     pure (.value .none)
   | "pop", [] => do
     let some v := es.getLast? | fail .indexOutOfBounds

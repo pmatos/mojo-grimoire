@@ -119,7 +119,7 @@ theorem evalTyped {prog : Program} {vars env e t} (typed : ScalarTyped prog vars
   induction typed with
   | int n =>
     exact scalarOnly (by simp) <| ofValue (fun _ => ⟨rfl, rfl⟩) fun fuel m _ _ =>
-      Gives.exec ⟨_, (ScalarValue.int n).valueOf, fun _ => readInt ..⟩
+      Gives.exec ⟨_, (ScalarValue.intLit n).valueOf, fun _ => readInt ..⟩
   | bool b =>
     exact scalarOnly (by simp) <| ofValue (fun _ => ⟨rfl, rfl⟩) fun fuel m _ _ =>
       Gives.exec ⟨_, (ScalarValue.bool b).valueOf, fun _ => readBool ..⟩
