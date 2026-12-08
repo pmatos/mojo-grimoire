@@ -68,6 +68,7 @@ import MojoSpec.Check.ElaborationDropCopy
 import MojoSpec.Check.ElaborationDropSubscript
 import MojoSpec.Check.ElaborationDropIndexLists
 import MojoSpec.Check.ElaborationDropIndexStep
+import MojoSpec.Check.ElaborationDropArgWraps
 import MojoSpec.Check.ElaborationDropArgs
 import MojoSpec.Check.ElaborationDropPass
 import MojoSpec.Check.ElaborationRootOperand
@@ -233,6 +234,8 @@ induction, and the sections that state what each check does.
 {includeReadable "." MojoGrimoire.Check.ElaborationDropIndexLists "A list literal as an index" MojoSpec.Check.ElaborationDropIndexLists (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ElaborationDropIndexStep "The index step" MojoSpec.Check.ElaborationDropIndexStep (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationDropArgWraps "Wrapped call arguments" MojoSpec.Check.ElaborationDropArgWraps (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ElaborationDropArgs "Typing wrapped operands" MojoSpec.Check.ElaborationDropArgs (level := 1)}
 

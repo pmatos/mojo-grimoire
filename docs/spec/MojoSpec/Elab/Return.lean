@@ -13,17 +13,21 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The values of a return: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3302012356167254120")
+:::moduleDocs (fingerprint := "2932044233165054681")
 :::
 
 The values that `print` and a `return` evaluate, and the helpers that a
 return and an assignment share.
 
-:::readable MojoGrimoire.Elab.elabPrintOps MojoGrimoire.Elab.elabPrintArgs (fingerprint := "17802690047684658857")
+:::readable MojoGrimoire.Elab.elabPrintOps MojoGrimoire.Elab.elabPrintArgs (fingerprint := "9395866316684183240")
 *Definition: the operands of print.* `print` reads its operands once every
 operand is evaluated, and a place operand lives until it is done: each
 operand is made explicit with the slots live after `print`, those of its
-place operands and those that the later operands use live after it. A
+place operands and those that the later operands use live after it. The
+places a literal operand reads are read when `print` reads it, so every
+other operand keeps the places of the literals before and after it alive
+until then, and the places the literal itself reads and no later read
+uses die once it is built, before `print` writes. A
 subscript that Mojo reads late calls its getter when `print` reads it, so
 it is made explicit with only the slots live once `print` has read its
 operands, and those of the subscripts read after it: what its getter last
