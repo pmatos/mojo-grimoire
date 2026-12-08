@@ -190,7 +190,7 @@ theorem readPlace_keeps (prog : Program) (x : Name) (p : Place) : Keeps x (readP
 
 theorem checkReplaced_keeps (p : Program) (x : Name) (q : Place) (v : VarState) (path : Path) :
     Keeps x (checkReplaced p q v path) := by
-  unfold checkReplaced
+  rw [checkReplaced_steps]
   split
   · apply Keeps.bind _ (Keeps.bind _ (readPlace_keeps _ _ _) (fun _ => Keeps.pure _ _)); intro
     exact checkPartEnd_keeps _ _ _ _
@@ -201,7 +201,7 @@ unchanged, in every checker phase. -/
 theorem checkDrop_keeps (p : Program) (x : Name) (q : Place) (conditional : Bool) (target : Option Place)
     (other : (splitPlace q).1 ≠ x) :
     Keeps x (checkDrop p q conditional target) := by
-  unfold checkDrop
+  rw [checkDrop_steps]
   apply Keeps.bind _ (dropCall_keeps _ _ _); intro
   apply Keeps.bind _ (lookup_keeps _ _); intro v
   apply Keeps.bind _ (Keeps.get _); intro st
@@ -224,7 +224,7 @@ that is no element: only an element it replaces ends in place. -/
 theorem checkDrop_target_irrelevant (p : Program) (q : Place) (conditional : Bool)
     (target : Option Place) (idx : splitPlace.indexed q = false) :
     checkDrop p q conditional target = checkDrop p q conditional := by
-  simp [checkDrop, idx]
+  simp only [checkDrop_steps, idx, Bool.false_and, Bool.false_eq_true, ite_false]
 
 /-- All the drops at an expression boundary preserve an unrelated root.
 The alias replacement path can check the referents of a mutable reference. -/

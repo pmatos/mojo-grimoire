@@ -29,6 +29,17 @@ def checkReplaced (prog : Program) (p : Place) (v : VarState) (path : Path) : Ch
     checkPartEnd prog v path
   else (throw (CheckError.immutablePlace p) : CheckM Unit)
 
+/-- The steps of `checkReplaced`: a proof reaches them through this lemma
+rather than by unfolding it (ADR-2026-12-04-1042). A place that may change
+is read and its end checked, and one that may not is rejected. -/
+theorem checkReplaced_steps (prog : Program) (p : Place) (v : VarState) (path : Path) :
+    checkReplaced prog p v path = (do
+      if v.access.canChange then
+        discard (readPlace prog p)
+        checkPartEnd prog v path
+      else (throw (CheckError.immutablePlace p) : CheckM Unit)) := by
+  dsimp only [checkReplaced]
+
 /-- Checks an explicit destruction. A strict drop needs an initialized
 slot, including a struct whose fields were all initialized separately.
 Either drop may only end a part that is legal to destroy. An assignment
@@ -51,6 +62,28 @@ def checkDrop (prog : Program) (p : Place) (ifPresent : Bool) (target : Option P
   unless v.access.canChange do throw (CheckError.transferFromBorrowed p)
   checkPartEnd prog v path
   markMoved prog p
+
+/-- The steps of `checkDrop`: a proof reaches them through this lemma rather
+than by unfolding it (ADR-2026-12-04-1042). The destructor is recorded and
+the receiver looked up; an alias drop in the instantiation phase and the
+end of the element that an assignment builds its value in are decided
+there, and any other place ends by a strict destruction. -/
+theorem checkDrop_steps (prog : Program) (p : Place) (ifPresent : Bool) (target : Option Place) :
+    checkDrop prog p ifPresent target = (do
+      dropCall prog p
+      let (x, path) := splitPlace p
+      let v ← lookup x
+      if !ifPresent && (v.access matches .alias ..) && (← get).phase == .inst then return
+      if splitPlace.indexed p && target == some p then
+        checkReplaced prog p v path
+        return
+      let _ ← placeTy prog p
+      if ← noOwnOrigin p then throw (CheckError.transferFromElement p)
+      unless ifPresent || initialized v.uninit path do flowThrow (CheckError.uninitializedUse p)
+      unless v.access.canChange do throw (CheckError.transferFromBorrowed p)
+      checkPartEnd prog v path
+      markMoved prog p) := by
+  dsimp only [checkDrop]
 
 mutual
 /-- The places that the `withDrops` in the place `p` destroy, in order. -/
