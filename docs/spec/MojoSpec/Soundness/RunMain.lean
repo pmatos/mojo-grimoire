@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Calling a function and running main" =>
 
-:::moduleDocs (fingerprint := "10750004462498497525")
+:::moduleDocs (fingerprint := "18097550726970670969")
 :::
 
 A call binds the parameters of the function, runs its body, destroys the locals the body leaves, and then destroys what dies once the call returns. A run calls a parameterless `main` with no arguments, starting from empty storage, whether or not the program declares other functions.
@@ -16,7 +16,7 @@ A call binds the parameters of the function, runs its body, destroys the locals 
 After control reaches the end of a body, the function destroys its owned locals and gives back nothing. A `return` gives back its value, and the function satisfies whatever the body promises for a `return`. A resource or bounds error encountered during execution propagates to the caller. Both stages need to be safe only at the fuel the body is given.
 :::
 
-:::readable MojoGrimoire.Soundness.callFun_of_body (fingerprint := "5545390825644898114")
+:::readable MojoGrimoire.Soundness.callFun_of_body (fingerprint := "7623390694939301790")
 A call is safe when binding its arguments, running the body from the variables they give, and destroying what dies once it returns are each safe at the fuel the call gives them.
 :::
 

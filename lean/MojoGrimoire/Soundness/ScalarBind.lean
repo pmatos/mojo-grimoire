@@ -113,12 +113,12 @@ theorem bindParams_scalar {prog : Program} {outer : Env} : ∀ {params : List Pa
       · exact .inr (.inr ⟨laterTemp b inTemps, owned⟩)
     cases a with
     | value v =>
-      apply (allocRoot v state).bind
+      apply (allocRoot v.narrow state).bind
       rintro _ last ⟨rfl, pushed⟩
       refine Executes.pure ⟨⟨by simpa using cells.length, fun q b mem => ?_, ?_⟩, ?_, ?_, ?_⟩
       · simp only [List.zip_cons_cons, List.mem_cons, Prod.mk.injEq] at mem
         rcases mem with ⟨rfl, rfl⟩ | mem
-        · exact ⟨rfl, _, v, rfl, by simp [pushed], .scalar here⟩
+        · exact ⟨rfl, _, v.narrow, rfl, by simp [pushed], .scalar here.narrow⟩
         · obtain ⟨name, loc, w, binding, slot, typed⟩ := cells.cells q b mem
           refine ⟨name, loc, w, binding, ?_, typed⟩
           have ne := Nat.ne_of_lt (getElem?_eq_some_iff.mp slot).choose

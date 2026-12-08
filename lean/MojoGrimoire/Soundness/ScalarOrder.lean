@@ -156,12 +156,14 @@ theorem logicOrder {prog : Program} {env : Env} {a b : Expr} {n : Nat} {m : Mach
   | val type =>
     cases type.scalar scalar with
     | int => simp only [pure_bind]; exact logicTail (.int _) none (by simp) done later
+    | intLit => simp only [pure_bind]; exact logicTail (.intLit _) none (by simp) done later
     | bool => simp only [pure_bind]; exact logicTail (.bool _) none (by simp) done later
   | loc slot part type =>
     have get := readPart (m := s) (r := ⟨_, _⟩) slot part type
     simp only [operandValue, slot, part, Option.bind_some, Option.getD_some] at done later
     cases type with
     | int => exact get.bindRuns (logicTail (.int _) (some _) (by rintro _ ⟨⟩; exact get) done later)
+    | intLit => exact get.bindRuns (logicTail (.intLit _) (some _) (by rintro _ ⟨⟩; exact get) done later)
     | bool => exact get.bindRuns (logicTail (.bool _) (some _) (by rintro _ ⟨⟩; exact get) done later)
 
 /-- An evaluated argument that a read gives, with no change, as
@@ -290,7 +292,7 @@ def PartLoads (store : Array Value) : Sum String Operand → Prop
 `store`. -/
 def partText (store : Array Value) : Sum String Operand → String
   | .inl t => t
-  | .inr o => (operandValue store o).show
+  | .inr o => (operandValue store o).narrow.show
 
 /-- The order of `print`'s arguments: the first is evaluated, without
 being read, from the machine `m`, and the others, left to right, from

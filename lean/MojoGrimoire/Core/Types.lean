@@ -142,4 +142,7 @@ def BinOp.arith : BinOp → Option (Int → Int → Int)
   | .mod => some fun x y => if y == 0 then 0 else x.fmod y
   | _ => none
 
+/-- An integer wrapped to 64-bit two's complement. -/
+def wrap (n : Int) : Int := (n + 2 ^ 63) % 2 ^ 64 - 2 ^ 63
+
 end MojoGrimoire.Core

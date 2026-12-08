@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Arguments and helpers: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3486375197179832780")
+:::moduleDocs (fingerprint := "8750236427366613624")
 :::
 
 The argument and operand helpers of the evaluator that need no
@@ -50,10 +50,11 @@ made after all of these, when their getters are called. So
 then `S(3)`, then `S(1)`.
 :::
 
-:::readable MojoGrimoire.Interp.printLine MojoGrimoire.Interp.discardWith (fingerprint := "13689336554556876588")
+:::readable MojoGrimoire.Interp.printLine MojoGrimoire.Interp.discardWith (fingerprint := "7965635032446833446")
 *Definition: two statements.* `print` evaluates its operands in order,
-then reads them in the rounds above, and writes the line of their values,
-and of its string literals as they are, separated by spaces.
+then reads them in the rounds above, and writes the line of their values
+narrowed to their type, and of its string literals as they are, separated
+by spaces.
 $`\_ = e` only locates $`e` when it is a place; otherwise it evaluates
 $`e`, and destroys the value it gives, but not a reference that a call
 returns, whose value its owner still holds. The evaluator passes
@@ -66,8 +67,9 @@ it to its caller; one that returns a reference gives nothing the caller
 owns.
 :::
 
-:::readable MojoGrimoire.Interp.asInt MojoGrimoire.Interp.asBool MojoGrimoire.Interp.lookupVar MojoGrimoire.Interp.fillTemp (fingerprint := "5815407661366860597")
-*Definition: helpers.* An index is an $`\mathsf{Int}`, a condition a
+:::readable MojoGrimoire.Interp.asInt MojoGrimoire.Interp.asBool MojoGrimoire.Interp.lookupVar MojoGrimoire.Interp.fillTemp (fingerprint := "4302975745722383792")
+*Definition: helpers.* An index is an $`\mathsf{Int}`, and an integer
+literal becomes one here by wrapping to 64 bits; a condition a
 $`\mathsf{Bool}`, and a variable is looked up in scope; anything else is
 stuck. A temporary that the destruction of values names is moved into its hidden
 variable, which must still be blank, and passed as its place (`fillTemp`).
@@ -103,7 +105,7 @@ of its operand when it is the left operand of `and` or `or`, as Mojo does, since
 is destroyed once it is copied, before `__bool__` runs.
 :::
 
-:::readable MojoGrimoire.Interp.listMethodOn (fingerprint := "6041694782439392909")
+:::readable MojoGrimoire.Interp.listMethodOn (fingerprint := "11285651967942247192")
 *Definition: the methods of a list.* `append` adds a value at the end of a
 list. `pop()` removes the last element and gives it back, failing with
 $`\mathsf{indexOutOfBounds}` on an empty list, and `pop(i)` removes the
@@ -119,7 +121,7 @@ them, with the call's fuel: the end alone counts from 0, and the step is
 1 unless a third argument gives it.
 :::
 
-:::readable MojoGrimoire.Interp.logicWith (fingerprint := "6602329086049443588")
+:::readable MojoGrimoire.Interp.logicWith (fingerprint := "4258839986667134890")
 *Definition: `and` and `or`.* `a and b`, or `a or b`, tests `a` and runs
 `b` only when `a` does not decide; it gives the operand that decides,
 which a struct's `__bool__` tests and `truthOf` tests otherwise,

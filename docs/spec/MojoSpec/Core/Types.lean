@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Names, types, conventions and operators: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3508266513556476283")
+:::moduleDocs (fingerprint := "10930619960376832805")
 :::
 
 The names, types, argument conventions and operators of the core calculus,
@@ -145,4 +145,11 @@ function on the integers, before any wrapping to 64 bits: $`/\!/` rounds
 toward negative infinity and $`\%` takes the sign of the divisor, and both
 give $`0` for a zero divisor, as Mojo defines them. Constant indices and
 execution use the same functions.
+:::
+
+:::readable MojoGrimoire.Core.wrap (fingerprint := "5192640480932598721")
+*Definition: wrapping.* An integer wrapped to 64 bits is its residue
+modulo $`2^{64}`, taken in $`[-2^{63}, 2^{63})`: $`n + 2^{63}` modulo
+$`2^{64}`, less $`2^{63}`. An integer literal expression becomes an
+$`\mathsf{Int}` by this wrapping when a value of that type is required.
 :::

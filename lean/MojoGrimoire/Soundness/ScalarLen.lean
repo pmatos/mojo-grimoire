@@ -21,7 +21,7 @@ theorem evalListArg_int {prog : Program} {vars : List VarState} {env : Env} {m :
     (fuel : Nat) (typed : ScalarTyped prog vars a .int) (runs : ScalarRuns prog vars env a .int)
     (calls : SafeCalls prog fuel) (frame : ScalarFrame prog m.store vars env) :
     Executes (evalListArg prog fuel env a (elements := false)) m
-      (fun v store => (∃ k, v = .int k) ∧ Overwrites env m.store store) := by
+      (fun v store => (∃ k, v = .int k ∨ v = .intLit k) ∧ Overwrites env m.store store) := by
   cases fuel with
   | zero => exact Executes.out _ _
   | succ n =>
@@ -34,38 +34,38 @@ theorem evalListArg_int {prog : Program} {vars : List VarState} {env : Env} {m :
       | field found root param _ typed scalar =>
         obtain ⟨w, hw, read⟩ := fieldRead_run frame found root param typed scalar
         rw [← hint] at hw
-        obtain ⟨k, rfl⟩ : ∃ k, w = .int k := by cases hw; exact ⟨_, rfl⟩
+        obtain ⟨k, hk⟩ := hw.int_cases
         refine (read n false).executes.weaken ?_
         rintro _ _ ⟨rfl, rfl⟩
-        exact ⟨⟨k, rfl⟩, Overwrites.refl _ _⟩
+        exact ⟨⟨k, hk⟩, Overwrites.refl _ _⟩
       | @var x _ found scalar init =>
         have name : _ = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
         obtain ⟨loc, w, lookup, slot, cell⟩ := frame.lookup (List.mem_of_find?_eq_some found) scalar
         rw [name] at lookup
         have hw := (cell.full (init trivial)).toScalar scalar
         rw [← hint] at hw
-        obtain ⟨k, rfl⟩ : ∃ k, w = .int k := by cases hw; exact ⟨_, rfl⟩
-        have read : ReadOnly (do readRef (← placeRef prog n env (.var x)) false) m (.int k) :=
+        obtain ⟨k, hk⟩ := hw.int_cases
+        have read : ReadOnly (do readRef (← placeRef prog n env (.var x)) false) m w :=
           (readVariableRef lookup prog n m).bind (f := fun r => readRef r false) (readRoot slot hw false)
         refine read.executes.weaken ?_
         rintro _ _ ⟨rfl, rfl⟩
-        exact ⟨⟨k, rfl⟩, Overwrites.refl _ _⟩
+        exact ⟨⟨k, hk⟩, Overwrites.refl _ _⟩
     all_goals
       simp only [evalListArg]
       apply Executes.nested 1
       apply ((runs n m (calls.mono (Nat.le_succ n)) frame).result).bind
       rintro _ s ⟨⟨v, rfl, hv⟩, grown⟩
       have scalar := hv.scalar (.inl rfl)
-      obtain ⟨k, rfl⟩ : ∃ k, v = .int k := by cases scalar; exact ⟨_, rfl⟩
-      refine ((destroyScalar scalar prog n s).bind (ReadOnly.pure (Value.int k) s)).executes.weaken ?_
+      obtain ⟨k, hk⟩ := scalar.int_cases
+      refine ((destroyScalar scalar prog n s).bind (ReadOnly.pure v s)).executes.weaken ?_
       rintro _ _ ⟨rfl, rfl⟩
-      exact ⟨⟨k, rfl⟩, grown⟩
+      exact ⟨⟨k, hk⟩, grown⟩
 
 /-- The length that the standard library's `len` gives of a value: `1` of
 an `Int`, a SIMD vector of width one, and the number of its elements of a
 list. -/
 def lenOf : Value → Option Nat
-  | .int _ => some 1
+  | .int _ | .intLit _ => some 1
   | .list es => some es.length
   | _ => none
 
@@ -109,9 +109,8 @@ theorem evalCall_len {prog : Program} {env : Env} {m : Machine} {a : Expr} {P : 
         exact Executes.pure ⟨fun _ => rfl, nofun, e1 ▸ e0⟩
 
 /-- An `Int` has the length `1`. -/
-theorem lenOf_int : ∀ v : Value, (∃ n, v = .int n) → ∃ k, lenOf v = some k := by
-  rintro _ ⟨n, rfl⟩
-  exact ⟨1, rfl⟩
+theorem lenOf_int : ∀ v : Value, (∃ n, v = .int n ∨ v = .intLit n) → ∃ k, lenOf v = some k := by
+  rintro _ ⟨n, rfl | rfl⟩ <;> exact ⟨1, rfl⟩
 
 /-- The standard library's `len` of an argument whose evaluation, at any
 smaller fuel, reads a value that has a length, as a value, an operand or a

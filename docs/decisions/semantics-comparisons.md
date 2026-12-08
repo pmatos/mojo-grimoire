@@ -247,14 +247,15 @@ it is not zero, and a list when it is not empty
   of the type phase), so a program that the compiler rejects for another
   error gets that error. So `1 or f(a)`, `if 0:` and
   `if False: print(not n)` stay rejected, and `1 or 2` runs.
-- The model wraps integer literal arithmetic to 64 bits, while the
-  compiler computes a literal expression at full precision (#433): `not
-  (4611686018427387904 * 4)` is `False` on the compiler. A program that
-  holds an integer literal expression that the two compute differently
-  is rejected in the same last check at its first test of an `Int` or a
-  list, as it was before #187, so that no such test, and no constant test
-  that the model folds otherwise, runs with an output the compiler does
-  not print. Such a program with only `Bool` tests waits for #433.
+- An integer literal expression, one made only of literals and of
+  arithmetic and negation, keeps its exact value. A comparison of two of
+  them is exact, and `not`, `and`, `or` and a condition test the exact
+  value: `not (4611686018427387904 * 4)` is `False`. It wraps to 64 bits
+  only when it becomes an `Int`, at a `var`, an argument, a `return`, a
+  printed value, a list element, a struct field, an index or a range
+  argument, or beside an `Int` operand (#433). A literal expression that
+  makes a constant test also works out code that the compiler makes dead,
+  which the previous bullet covers (#346).
 - An `if` or `while` condition of struct type still gives what it gave
   before (#195), and an empty literal beside a list, `xs and []`, which
   the compiler cannot type ("cannot emit an empty list without a

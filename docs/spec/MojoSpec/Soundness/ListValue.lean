@@ -7,12 +7,12 @@ open MojoSpecSite
 
 #doc (Manual) "Values of list locals" =>
 
-:::moduleDocs (fingerprint := "6123297858299432266")
+:::moduleDocs (fingerprint := "519504854306198403")
 :::
 
 A local holds an `Int`, a `Bool`, or a list of either, each of its elements complete. Such a value leaves the blank `uninit` when it is taken out of its cell, and destroying it changes nothing: a list is destroyed by destroying its elements, and a scalar needs nothing.
 
-:::readable MojoGrimoire.Soundness.LocalTy MojoGrimoire.Soundness.LocalValue (fingerprint := "16974355756997794034")
+:::readable MojoGrimoire.Soundness.LocalTy MojoGrimoire.Soundness.LocalValue MojoGrimoire.Soundness.LocalValue.narrow MojoGrimoire.Soundness.ScalarValues.narrowList MojoGrimoire.Soundness.Value.mem_narrowList (fingerprint := "11693234996040237335")
 *Definition: the values of locals.* The type of a local is `Int`, `Bool`, or a list of either. A value of a local's type is a scalar of a scalar type, or a list each of whose elements is a scalar of the list's element type.
 :::
 

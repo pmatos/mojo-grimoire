@@ -14,7 +14,7 @@ open MojoGrimoire.Core MojoGrimoire.Interp
 mutual
 /-- What is left of a value taken out of its place holds nothing. -/
 theorem blank_empty : (v : Value) → v.blank.empty = true
-  | .int _ | .bool _ | .list _ | .none | .uninit => rfl
+  | .int _ | .intLit _ | .bool _ | .list _ | .none | .uninit => rfl
   | .struct s [] => rfl
   | .struct s (x :: fs) => by
     simp [Value.blank, Value.blankFields, Value.empty, Value.emptyFields, blank_empty x.2,
@@ -33,7 +33,7 @@ theorem empty_unreadable : (v : Value) → v.empty = true → v.initialized = fa
     simp only [Value.empty, Value.emptyFields, List.isEmpty_cons, Bool.not_false, Bool.true_and,
       Bool.and_eq_true] at h
     simp [Value.initialized, Value.initializedFields, empty_unreadable x.2 h.1]
-  | .struct s [], h | .int _, h | .bool _, h | .list _, h | .none, h => by
+  | .struct s [], h | .int _, h | .intLit _, h | .bool _, h | .list _, h | .none, h => by
     simp [Value.empty] at h
 
 /-- A value that can be read holds something. -/

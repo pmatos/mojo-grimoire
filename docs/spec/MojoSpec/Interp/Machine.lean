@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The machine: readable blocks" =>
 
-:::moduleDocs (fingerprint := "6141733013815054305")
+:::moduleDocs (fingerprint := "5830530560400450856")
 :::
 
 The machine that runs a program: a store of locations, the lines printed so
@@ -24,9 +24,11 @@ with a path to a part of its value, so that a `read`, `mut` or `ref`
 argument and a `ref` binding name the very place they were given, and a
 change through them is a change to that place. Locations are never reused.
 
-`Int` is Mojo's 64-bit signed integer: arithmetic wraps around, `//` rounds
-toward negative infinity and `%` takes the sign of the divisor, as in Mojo.
-Both give 0 for a zero divisor, as Mojo's standard library defines them.
+`Int` is Mojo's 64-bit signed integer: arithmetic on `Int`s wraps around,
+`//` rounds toward negative infinity and `%` takes the sign of the divisor,
+as in Mojo. Both give 0 for a zero divisor, as Mojo's standard library
+defines them. An expression made only of integer literals keeps its exact
+value and narrows to 64 bits when it becomes an `Int`.
 Two `Bool`s compare with `False` first, and two arrays or two lists
 lexicographically, element by element.
 
@@ -68,13 +70,14 @@ what it names. An explicit `ref` binding records that assignment goes
 through an alias. The variables in scope are listed innermost first.
 :::
 
-:::readable MojoGrimoire.Interp.RunError MojoGrimoire.Interp.Result MojoGrimoire.Interp.Signal (fingerprint := "12799556844993829968")
+:::readable MojoGrimoire.Interp.RunError MojoGrimoire.Interp.Result MojoGrimoire.Interp.Result.narrow MojoGrimoire.Interp.Signal (fingerprint := "4890928190518146314")
 *Definition: how evaluation stops.* A run stops early when it runs out of
 fuel, exceeds its call-depth budget, or indexes a list out of bounds.
 An ownership or type error stops the run with `stuck` and a description.
 Reading a location after its value was moved out is an ownership error.
 A call gives back a value, or a reference when its function has an origin.
-A `return` carries it to the call.
+A `return` carries it to the call, and a returned value narrows its integer
+literals to their type.
 :::
 
 :::readable MojoGrimoire.Interp.Machine MojoGrimoire.Interp.EvalM MojoGrimoire.Interp.fail MojoGrimoire.Interp.stuck (fingerprint := "7665147673623912962")
@@ -108,7 +111,7 @@ levels left, and taking more than are left stops the run with
 defined result. The human ruled on 2026-11-30 to cap the depth of calls so.
 :::
 
-:::readable MojoGrimoire.Interp.alloc MojoGrimoire.Interp.inspectRef MojoGrimoire.Interp.readValue MojoGrimoire.Interp.readRef MojoGrimoire.Interp.writeRef MojoGrimoire.Interp.emit (fingerprint := "13430564305611126855")
+:::readable MojoGrimoire.Interp.alloc MojoGrimoire.Interp.inspectRef MojoGrimoire.Interp.readValue MojoGrimoire.Interp.readRef MojoGrimoire.Interp.writeRef MojoGrimoire.Interp.emit (fingerprint := "17422536673815161879")
 *Definition: the store.* A new location is added at the end of the store
 and never reused. A reference names the part reached by its path. A read
 of the whole value requires every part to be initialized. A list operation
@@ -120,7 +123,7 @@ Adding and writing change the store in place, so a run that adds $`n`
 locations takes time linear in $`n`. `emit` adds a printed line.
 :::
 
-:::readable MojoGrimoire.Interp.Value.order MojoGrimoire.Interp.Value.orderList MojoGrimoire.Interp.ordered (fingerprint := "10655875010127645509")
+:::readable MojoGrimoire.Interp.Value.order MojoGrimoire.Interp.Value.orderList MojoGrimoire.Interp.ordered (fingerprint := "6286633785316582132")
 *Definition: the order of array and list elements.* $`\mathsf{Int}`s
 are ordered by value, $`\mathsf{Bool}`s with $`\mathsf{False}` first,
 and list values, which hold arrays and lists, lexicographically: the first elements that differ
@@ -130,21 +133,28 @@ when the first comes first, $`\le` unless it comes after, and $`==`
 when neither comes first.
 :::
 
-:::readable MojoGrimoire.Interp.truthOf MojoGrimoire.Interp.asTruth (fingerprint := "6908934753229280753")
+:::readable MojoGrimoire.Interp.truthOf MojoGrimoire.Interp.asTruth (fingerprint := "12370604110595773596")
 *Definition: truth values.* The $`\texttt{\_\_bool\_\_}` that the model gives
-a value tests it: a $`\mathsf{Bool}` is itself, an $`\mathsf{Int}` is true
-when it is not zero, and a list when it is not empty. Any other
-value has no truth value here, and testing it is stuck.
+a value tests it: a $`\mathsf{Bool}` is itself, an $`\mathsf{Int}` and an
+integer literal are true when they are not zero, and a list when it is
+not empty. Any other value has no truth value here, and testing it is
+stuck.
 :::
 
-:::readable MojoGrimoire.Interp.wrap MojoGrimoire.Interp.binary MojoGrimoire.Interp.unary (fingerprint := "12796328706261417778")
+:::readable MojoGrimoire.Interp.binary MojoGrimoire.Interp.unary (fingerprint := "17249401979842742957")
 *Definition: arithmetic.* $`\mathsf{Int}` is 64-bit: an arithmetic operator
-computes its integer function, and the result is wrapped into
-$`[-2^{63}, 2^{63})`.
-Comparisons give a $`\mathsf{Bool}`, and also compare two
-$`\mathsf{Bool}`s, $`\mathsf{False}` first, and two arrays or
-two lists, in their order. Negation wraps too; `not` negates the truth
-value of its operand, and $`\mathsf{truth}` gives it (`truthOf`).
+on two $`\mathsf{Int}`s computes its integer function, and the result is
+wrapped into $`[-2^{63}, 2^{63})` (`wrap`). An arithmetic operator on two
+integer literals gives their exact value, as an integer literal; when
+either operand is an $`\mathsf{Int}`, both operands become $`\mathsf{Int}`s
+first, and the result is wrapped.
+A comparison of two integer literals is exact; when either operand is an
+$`\mathsf{Int}`, both become $`\mathsf{Int}`s first. Comparisons give a
+$`\mathsf{Bool}`, and also compare two $`\mathsf{Bool}`s,
+$`\mathsf{False}` first, and two arrays or two lists, in their order.
+Negation of an integer literal is exact, and of an $`\mathsf{Int}` wraps;
+`not` negates the truth value of its operand, and $`\mathsf{truth}` gives
+it (`truthOf`).
 :::
 
 :::readable MojoGrimoire.Interp.placeTy MojoGrimoire.Interp.refTy (fingerprint := "16068041343808317163")

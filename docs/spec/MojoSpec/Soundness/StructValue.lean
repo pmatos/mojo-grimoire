@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Whole values of structs" =>
 
-:::moduleDocs (fingerprint := "4293319721404232387")
+:::moduleDocs (fingerprint := "6182140938152117691")
 :::
 
 A whole value of a type is an `Int` or a `Bool` of that type, or a struct of the program with each of its declared fields, in the declared order, holding a whole value of the field's type. A whole value holds something and can be read all the way down. A path of fields of a struct type leads from a whole value to a whole value of the type it reaches.
@@ -16,7 +16,7 @@ A whole value of a type is an `Int` or a `Bool` of that type, or a struct of the
 *Definition: a program with no destructor.* No struct of the program has a `__deinit__`. So it is when no struct declares a destructor.
 :::
 
-:::readable MojoGrimoire.Soundness.WholeValue MojoGrimoire.Soundness.WholeFields (fingerprint := "6776245730901879298")
+:::readable MojoGrimoire.Soundness.WholeValue MojoGrimoire.Soundness.WholeFields MojoGrimoire.Soundness.WholeValue.narrow MojoGrimoire.Soundness.WholeFields.narrow (fingerprint := "13384831610237717254")
 *Definition: whole values.* A whole value of a type is a scalar of a scalar type, or a struct of the program whose fields have the declared names, in the declared order, each holding a whole value of its declared type.
 :::
 

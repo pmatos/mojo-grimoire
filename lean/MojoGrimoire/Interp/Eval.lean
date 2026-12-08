@@ -12,9 +12,7 @@ deciding operand, and `not` and `truth` destroy a temporary after testing
 it (`testedResult`, #187). Every
 function takes fuel, which each step spends: a run that spends it all
 stops with `outOfFuel`, so every run ends, as does one whose calls nest
-too deep (`nested`). The standard library's
-`range`, which only `List[u](…)` takes (#121), gives the list of its
-`Int`s, whose length the fuel left at the call bounds.
+too deep (`nested`).
 
 -/
 
@@ -93,7 +91,7 @@ def evalExpr (prog : Program) (fuel : Nat) (env : Env) (e : Expr) : EvalM Value 
   match fuel with
   | 0 => fail .outOfFuel
   | n + 1 => nested 1 <| match explicitBuiltinCopy prog env e with
-    | .int k => pure (.int k)
+    | .int k => pure (.intLit k)
     | .bool b => pure (.bool b)
     | .str _ => stuck "a string outside print"
     | .place p | .copy p => do readRef (← placeRef prog n env p)
@@ -110,7 +108,8 @@ def evalExpr (prog : Program) (fuel : Nat) (env : Env) (e : Expr) : EvalM Value 
     | .list .int [e] => evalExpr prog n env e
     | .list _ es => do
       let os ← es.mapM (evalOperand prog n env)
-      pure (.list (← os.mapM (loadOperand prog n env)))
+      let vs ← os.mapM (loadOperand prog n env)
+      pure (.list (vs.map Value.narrow))
     | .listInit _ [a] => evalListArg prog n env a
     | e => do (← evalResult prog n env e).read
 
@@ -170,9 +169,9 @@ def loadOperand (prog : Program) (fuel : Nat) (env : Env) (o : Operand) : EvalM 
     | .loc r => readRef r
     | .val v => pure v
     | .literal os drops => do
-      let v := .list (← os.mapM (loadOperand prog n env))
+      let vs ← os.mapM (loadOperand prog n env)
       dropAll prog n env drops
-      pure v
+      pure (.list (vs.map Value.narrow))
     | .moved r => take r
     | .getter fd args pre early post => do
       (← loadGetter prog n env fd args pre early post).read
@@ -210,9 +209,9 @@ def loadArg (prog : Program) (fuel : Nat) (env : Env) (p : Pending) : EvalM Arg 
     | .temp (.getter fd as pre early post) => do
       match ← loadGetter prog n env fd as pre early post with
       | .ref r => pure (.place r)
-      | .value v => do pure (.temp (← alloc v))
-    | .temp o | .literal o none => do pure (.temp (← alloc (← loadOperand prog n env o)))
-    | .literal o (some x) => do pure (.place (← fillTemp env x (← loadOperand prog n env o)))
+      | .value v => do pure (.temp (← alloc v.narrow))
+    | .temp o | .literal o none => do pure (.temp (← alloc (← loadOperand prog n env o).narrow))
+    | .literal o (some x) => do pure (.place (← fillTemp env x (← loadOperand prog n env o).narrow))
     | .move q => do pure (.value (← take (← placeRef prog n env q)))
 
 /-- `a and b`, or `a or b` when `isOr`, destroying `pre` and `post` as
@@ -253,7 +252,7 @@ def callFun (prog : Program) (fuel : Nat) (fd : FunDecl) (args : List Arg)
   | n + 1 => nested 1 do
     let r ← runBody prog n fd.origin.isSome (← bindParams fd.params args) fd.body
     fin r args
-    pure r
+    pure r.narrow
 
 /-- Evaluates a call, a construction or a method call: it destroys `pre`
 once the arguments are read, `early` once it is done, then its result when
@@ -286,7 +285,7 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
           let os ← args.mapM (evalOperand prog n env)
           let vs ← loadFirst (fun (o, t) => fieldRank o t) (loadOperand prog n env ·.1)
             (os.zip (sd.fields.map (·.2)))
-          let v := Value.struct sd.name (sd.fields.zip vs |>.map fun ((x, _), v) => (x, v))
+          let v := Value.struct sd.name (sd.fields.zip vs |>.map fun ((x, _), v) => (x, v.narrow))
           dropAll prog n env pre; fin 0 [] (pure v) []
           pure (.value v)
       | none, some fd, _, _ => do
@@ -297,7 +296,7 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
       | none, none, "len", [a] => do
         let k ← match ← evalListArg prog n env a (elements := false) with
           | .list es => pure es.length
-          | .int _ => pure 1
+          | .int _ | .intLit _ => pure 1
           | _ => stuck "len of a value that is not a list or an Int"
         dropAll prog n env pre; fin 0 [] (pure .none) []
         pure (.value (.int k))
@@ -368,13 +367,13 @@ def execStmt (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (s : Stmt) 
       let v ← match init with
         | some e => evalExpr prog n env e
         | none => blankOf prog n t
-      pure ((x, ⟨← alloc v, true, t, false⟩) :: env)
+      pure ((x, ⟨← alloc v.narrow, true, t, false⟩) :: env)
     | .refDecl x e => do pure ((x, ⟨← evalRef prog n env e, false, refTy prog env e, true⟩) :: env)
     | .assign p e => do
       let (v, r) ← assignTo prog env (placeRef prog n env) (evalOperand prog n env)
         (loadOperand prog n env) (evalExpr prog n env) p e
       let old ← inspectRef r
-      writeRef r v
+      writeRef r v.narrow
       unless old.empty do destroy prog n old
       pure env
     | .expr e => do

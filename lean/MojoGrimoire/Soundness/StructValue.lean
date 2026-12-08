@@ -39,6 +39,22 @@ inductive WholeFields (prog : Program) : List (Name × Ty) → List (Name × Val
 end
 
 mutual
+/-- A whole value stays one of its type when its integer literals narrow. -/
+theorem WholeValue.narrow {prog : Program} {t : Ty} {v : Value} (h : WholeValue prog t v) :
+    WholeValue prog t v.narrow := by
+  cases h with
+  | scalar typed => exact .scalar typed.narrow
+  | struct found fields => exact .struct found fields.narrow
+
+/-- Whole fields stay whole when their values narrow. -/
+theorem WholeFields.narrow {prog : Program} {ds : List (Name × Ty)} {fs : List (Name × Value)}
+    (h : WholeFields prog ds fs) : WholeFields prog ds (Value.narrowFields fs) := by
+  cases h with
+  | nil => exact .nil
+  | cons head tail => exact .cons head.narrow tail.narrow
+end
+
+mutual
 /-- A whole value holds something. -/
 theorem WholeValue.notEmpty {prog : Program} : {t : Ty} → {v : Value} → WholeValue prog t v →
     v.empty = false

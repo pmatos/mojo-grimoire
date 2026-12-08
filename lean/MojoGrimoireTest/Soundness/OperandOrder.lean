@@ -144,6 +144,6 @@ example {prog : Program} {env : Env} {x : Name} {l : Nat} {owned : Bool} {ty : T
     · exact ⟨.int, .val (ScalarValue.int j).valueOf⟩
   · rintro _ s ⟨out, k, j, slot, rfl⟩
     refine ⟨rfl, k, j, slot, ?_⟩
-    simp [partText, operandValue, slot, out, Value.get]
+    simp [partText, operandValue, slot, out, Value.get, Value.narrow]
 
 end MojoGrimoireTest.Soundness.OperandOrder
