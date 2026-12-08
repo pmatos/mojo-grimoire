@@ -333,11 +333,11 @@ theorem drops_map_keeps (p : Program) (sig : FunDecl) (x : Name) (ds : List Plac
     Keeps x (checkBlock p sig (ps.map fun q =>
       if conditional q then .dropIfPresent q else .drop q)) := by
   induction ps with
-  | nil => simp only [List.map_nil, checkBlock]; exact Keeps.pure _ _
+  | nil => simp only [List.map_nil, checkBlock_nil]; exact Keeps.pure _ _
   | cons q rest ih =>
     have tail := ih (fun a h => due a (List.mem_cons_of_mem _ h))
       (fun a h => away a (List.mem_cons_of_mem _ h))
-    simp only [List.map_cons, checkBlock, stmt_drop]
+    simp only [List.map_cons, checkBlock_cons, stmt_drop]
     apply Keeps.bind _ _ (fun _ => Keeps.bind _ (checkDrop_keeps _ _ _ _ _
       (away q List.mem_cons_self)) (fun _ => tail))
     intro s a t h; cases h; rfl

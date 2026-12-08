@@ -285,7 +285,7 @@ theorem drop_map (p : Program) (sig : FunDecl) (conditional : Place → Bool) (p
     ∃ out, Kept s out ∧
       (checkBlock p sig (ps.map fun q => if conditional q then .dropIfPresent q else .drop q)).run s = .ok ((),out) := by
   induction ps generalizing s with
-  | nil => exact ⟨s,⟨Aligned.refl _,rfl⟩,by simp only [List.map_nil,checkBlock]; rfl⟩
+  | nil => exact ⟨s,⟨Aligned.refl _,rfl⟩,by simp only [List.map_nil,checkBlock_nil]; rfl⟩
   | cons q rest ih =>
     let cleared := {s with changes := []}
     have fresh : Extends s cleared := fun _ v seen => ⟨v,seen,rfl,rfl⟩
@@ -295,7 +295,7 @@ theorem drop_map (p : Program) (sig : FunDecl) (conditional : Place → Bool) (p
       (fun a h => (legal a (List.mem_cons_of_mem _ h)).extends (fresh.trans frame.fwd))
     refine ⟨out,⟨frame.1.trans rest'.1,?_⟩,?_⟩
     · rw [rest'.2,frame.2]
-    · simp only [List.map_cons,checkBlock,stmt_drop]
+    · simp only [List.map_cons,checkBlock_cons,stmt_drop]
       have clear : (modify fun st : State => {st with changes := []} : CheckM PUnit).run s = .ok ((),cleared) := rfl
       rw [bind_value clear,bind_value ran]
       exact tail

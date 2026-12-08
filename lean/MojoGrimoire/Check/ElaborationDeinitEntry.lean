@@ -211,7 +211,7 @@ theorem field_drops (p : Program) (sig : FunDecl) (sd : StructDecl) (found : fin
   induction fs generalizing s v ds with
   | nil =>
     refine ⟨v, s.changes, ?_, by simpa using fw⟩
-    simp only [List.map_nil, checkBlock]
+    simp only [List.map_nil, checkBlock_nil]
     rw [← hv]; rfl
   | cons f rest ih =>
     obtain ⟨fresh, tail⟩ := List.nodup_cons.mp distinct
@@ -231,7 +231,7 @@ theorem field_drops (p : Program) (sig : FunDecl) (sd : StructDecl) (found : fin
         · exact fresh mem
         · exact disjoint g (List.mem_cons_of_mem _ mem) later) rfl
     refine ⟨w, ch, ?_, by simpa using fw'⟩
-    simp only [List.map_cons, checkBlock, StateT.run_bind]
+    simp only [List.map_cons, checkBlock_cons, StateT.run_bind]
     change ((checkStmt p sig (dropStmt c (selfField f))).run reset >>= fun pair =>
       (checkBlock p sig (rest.map fun f => dropStmt c (selfField f))).run pair.2) = _
     rw [show checkStmt p sig (dropStmt c (selfField f)) = checkDrop p (selfField f) (c (selfField f)) from

@@ -78,7 +78,7 @@ theorem checked (ctx : Ctx) (terms : Program) (sig : FunDecl) (names : List Name
     ∃ out, (checkBlock terms sig (elabBlock ctx (copies names) after)).run b = .ok ((),out) ∧ out.phase = b.phase ∧
       out.live = b.live ∧ ∀ x, .var x ∈ after → visible x out = visible x b := by
   induction names generalizing a b result with
-  | nil => exact ⟨b,by simp [copies,elabBlock,elabBlockLive,checkBlock]; rfl,rfl,rfl,fun _ _ => rfl⟩
+  | nil => exact ⟨b,by simp [copies,elabBlock,elabBlockLive,checkBlock_nil]; rfl,rfl,rfl,fun _ _ => rfl⟩
   | cons x xs ih =>
     let tail := elabBlockLive ctx (copies xs) after
     obtain ⟨v,seenA,seenB,owned,direct⟩ := frame x List.mem_cons_self

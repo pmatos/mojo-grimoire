@@ -89,7 +89,7 @@ theorem consume_map (p : Program) (sig : FunDecl) (s : State) (ps : List Place)
     ∃ t, (checkBlock p sig (ps.map .drop)).run s = .ok ((),t) ∧
       t.phase = s.phase ∧ t.live = s.live ∧ t.events = s.events ∧ EndState t := by
   induction ps generalizing s with
-  | nil => exact ⟨s, by simp only [List.map_nil, checkBlock, StateT.run_pure]; rfl,rfl,rfl,rfl,ends⟩
+  | nil => exact ⟨s, by simp only [List.map_nil, checkBlock_nil, StateT.run_pure]; rfl,rfl,rfl,rfl,ends⟩
   | cons q rest ih =>
     obtain ⟨fresh, distinct⟩ := List.nodup_cons.mp unique
     have later (a : Place) (h : a ∈ rest) := ready a (List.mem_cons_of_mem _ h)
@@ -102,7 +102,7 @@ theorem consume_map (p : Program) (sig : FunDecl) (s : State) (ps : List Place)
       exact ⟨y, rfl, ty, (kept y diff).trans vis⟩
     obtain ⟨t, ok, ph',l',e',safe⟩ := ih mid distinct next (ph ▸ phase) wholeState
     refine ⟨t, ?_, ph'.trans ph,l'.trans live,e'.trans ev,safe⟩
-    simp only [List.map_cons, checkBlock, StateT.run_bind, StateT.run_modify,
+    simp only [List.map_cons, checkBlock_cons, StateT.run_bind, StateT.run_modify,
       pure_bind]
     have dropFalse : checkStmt p sig (.drop (.var x)) = checkDrop p (.var x) false := by
       simpa using stmt_drop p sig (.var x) false
@@ -192,7 +192,7 @@ theorem checked_empty (p env : Program) (fd : FunDecl) (mode : Bool) (ph : Phase
   | ok token =>
     have names := signature_distinct _ _ h
     obtain ⟨after,checked,alive,events,_,exit⟩ := empty_body_exit p env fd (elabFun p fd) start empty names ordinary phase
-    have orig : (checkBlock env fd fd.body).run start = .ok ((),start) := by simp only [empty,checkBlock,StateT.run_pure]; rfl
+    have orig : (checkBlock env fd fd.body).run start = .ok ((),start) := by simp only [empty,checkBlock_nil,StateT.run_pure]; rfl
     have ini : EndState start := by
       intro v mem
       obtain ⟨a,ma,rfl⟩ := List.mem_map.mp mem

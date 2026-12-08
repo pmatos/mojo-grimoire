@@ -38,7 +38,7 @@ theorem ready_map (p : Program) (sig : FunDecl) (s : State) (c : Place → Bool)
     ∃ t, (checkBlock p sig (ps.map fun q => if c q then .dropIfPresent q else .drop q)).run s =
       .ok ((),t) ∧ t.phase = s.phase := by
   induction ps generalizing s with
-  | nil => exact ⟨s, by simp only [List.map_nil, checkBlock, StateT.run_pure]; rfl, rfl⟩
+  | nil => exact ⟨s, by simp only [List.map_nil, checkBlock_nil, StateT.run_pure]; rfl, rfl⟩
   | cons q rest ih =>
     obtain ⟨fresh, distinct⟩ := List.nodup_cons.mp unique
     have later (a : Place) (h : a ∈ rest) := ready a (List.mem_cons_of_mem _ h)
@@ -51,7 +51,7 @@ theorem ready_map (p : Program) (sig : FunDecl) (s : State) (c : Place → Bool)
       exact ⟨y, rfl, ty, access, hown, (kept y diff).trans vis⟩
     obtain ⟨t, ok, ph⟩ := ih mid distinct next (phase ▸ stage)
     refine ⟨t, ?_, ph.trans phase⟩
-    simp only [List.map_cons, checkBlock, stmt_drop, StateT.run_bind, StateT.run_modify,
+    simp only [List.map_cons, checkBlock_cons, stmt_drop, StateT.run_bind, StateT.run_modify,
       pure_bind]
     rw [step]; exact ok
 
