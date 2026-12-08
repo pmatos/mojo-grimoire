@@ -1,0 +1,25 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "other list",
+    "del T 7",
+    "take 4",
+    "del T 4",
+    "del T 5",
+    "same list",
+    "take 9",
+    "del T 8",
+    "variable",
+    "del T 9",
+    "take 3",
+    "del T 3",
+    "field",
+    "del T 9",
+    "takeInt 9",
+    "9 9",
+    "del T 9",
+    "del T 9"
+  ],
+  "class": null,
+  "diagnostic": null
+}
