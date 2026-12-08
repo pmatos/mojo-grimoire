@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Statements: readable blocks" =>
 
-:::moduleDocs (fingerprint := "9865038659518886381")
+:::moduleDocs (fingerprint := "1834932690415590708")
 :::
 
 The checking of statements. `MojoGrimoire.Check.Block` checks the blocks
@@ -113,7 +113,7 @@ does. $`\mathsf{List}[u](e)` builds its result in place, and passes $`e`
 by `ref`.
 :::
 
-:::readable MojoGrimoire.Check.argOwn MojoGrimoire.Check.valueOwn MojoGrimoire.Check.checkInitValue (fingerprint := "2198050361619396107")
+:::readable MojoGrimoire.Check.argOwn MojoGrimoire.Check.valueOwn MojoGrimoire.Check.checkInitValue (fingerprint := "16307058657220802350")
 *Rule: initializing values.* A value that initializes a declared variable,
 a place assigned to, or a function's result must have its type. A literal
 $`[e^*]_{?}`, which has no list or array expected, where that
@@ -126,7 +126,9 @@ does not fit before its copy (`misfitFirst`), and so does any other value; when 
 typed first (`valueOwn`), its copies included: a literal with no type
 expected in full, and any other value as an argument's (`argOwn`), a
 call by reference, and any other argument as its own expression, but a
-place through a struct's getter. A literal
+place through a struct's getter. A subscript of
+a struct that has a setter and no getter is `missingMethod` of its
+getter, before its index and the arguments after it. A literal
 $`[e^*]_{\mathsf{Int}}` of any length but 1 initializes an
 $`\mathsf{Int}`, and is rejected by `rejectIntLiteral` as an initializer
 of the type reports it. An assignment of either literal

@@ -83,7 +83,7 @@ theorem fieldRuns {prog : Program} {vars : List VarState} {env : Env} {p : Place
     | succ n =>
       have direct : evalResult prog (n + 1) env (.place p) =
           nested 1 (do pure (.value (← evalExpr prog n env (.place p)))) := by
-        simp only [evalResult]
+        simp only [evalResult, explicitBuiltinCopy]
       rw [direct]
       exact Gives.exec (((value n).bind fun v h => Gives.pure (post := Returns _) m ⟨v, rfl, h⟩).nested 1)
 

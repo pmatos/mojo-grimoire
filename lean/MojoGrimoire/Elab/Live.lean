@@ -9,8 +9,10 @@ through each block. The unit it tracks is a slot: a variable, except in a
 `__deinit__`, where each field of `self` is a slot of its own, since Mojo
 destroys the fields of a value being destroyed one by one, each after its
 own last use. A reference bound with `ref` is no slot: a use of it is a use
-of every slot it may point into. A `mut` parameter is live at every exit,
-since the caller reads it (#251).
+of every slot it may point into, while binding it is not a use of a bare or
+field place it only locates, so an unused binding keeps nothing alive. A
+subscript or `q^` on the way is read, as the compiler reads it. A `mut`
+parameter is live at every exit, since the caller reads it (#251).
 
 The checker forbids a declaration that hides a variable in scope, so a name
 denotes one variable within its lexical scope. The slots that die after a
@@ -88,6 +90,19 @@ def usesList (sl : Slots) : List Expr → List Place
   | e :: es => union (uses sl e) (usesList sl es)
 end
 
+/-- The slots that the binding `ref x = e` uses. Binding a reference to a
+bare or field place only locates it, so an unused binding keeps nothing
+alive: the place dies at its previous last use, as the compiler destroys
+any value whose last use came earlier. A place reached through an element
+of a list or an array is read by the subscript that locates it, and one
+reached through `p^.f` reads `p`, as the compiler borrows it there; both
+use the value the place starts from, as do the expressions of its
+indices. Any other expression is evaluated as usual, and uses what it
+reads. -/
+def bindUses (sl : Slots) : Expr → List Place
+  | .place p => if splitPlace.indexed p || throughTransfer p then uses sl (.place p) else []
+  | e => uses sl e
+
 mutual
 /-- The whole-slot or proper-part transfers in indices of `p` (see `moves`). -/
 def indexMoves (sl : Slots) (p : Place) (partsOnly := false) : List Place :=
@@ -134,10 +149,11 @@ def defs (sl : Slots) : Stmt → List Place
   | _ => []
 
 /-- The slots that the simple statement `s` uses. An assignment to a part of
-a slot uses the slot. -/
+a slot uses the slot. A `ref` binding uses only what its expression
+evaluates, not the place it binds (`bindUses`). -/
 def usesStmt (sl : Slots) : Stmt → List Place
   | .decl _ _ init => usesOpt sl init
-  | .refDecl _ e => uses sl e
+  | .refDecl _ e => bindUses sl e
   | .assign p e =>
     if sl.isSlot p then uses sl e else union (uses sl e) (union (sl.of p) (indexUses sl p))
   | .expr e | .discard e => uses sl e
