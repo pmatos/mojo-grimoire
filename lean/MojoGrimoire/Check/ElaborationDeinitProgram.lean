@@ -29,8 +29,9 @@ theorem deinit_selection (p : Program) (h : DeinitPassProgram p) (accepted : che
   funs i fd mem := carry _ _ (by
     obtain ⟨⟨n,body⟩, origin, ordinary⟩ := h.free fd (List.mem_of_getElem? mem)
     intro ph st phase
+    have fn : checkFunctionName (elabFun p fd) = checkFunctionName fd := rfl
     have conv : checkConventions (elabFun p fd).name (elabFun p fd).params = checkConventions fd.name fd.params := rfl
-    simp only [checkFun,conv,pass_body_eq p fd strict ph st false (some none) n body ordinary origin phase])
+    simp only [checkFun,fn,conv,pass_body_eq p fd strict ph st false (some none) n body ordinary origin phase])
   inits i sd hs fd mem := by rw [h.implicitInit sd (List.mem_of_getElem? hs)] at mem; cases mem
   methods i sd hs j fd mem := carry _ _ (by
     obtain ⟨⟨n,body⟩, origin, ordinary⟩ := h.methods sd (List.mem_of_getElem? hs) fd (List.mem_of_getElem? mem)

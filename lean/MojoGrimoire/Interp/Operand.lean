@@ -130,15 +130,24 @@ def lateCall (prog : Program) :
 
 /-- The variables a function starts with: its parameters bound to the
 arguments, each owned when it is passed `var`. The temporaries are given
-locations of their own. -/
-def bindParams : List Param → List Arg → EvalM Env
-  | prm :: prms, a :: args => do
-    let rest ← bindParams prms args
-    let b ← match a with
-      | .place r => do
-        unless prm.conv == .out do discard (readRef r (elements := false))
-        pure ⟨r, false, prm.ty, false⟩
-      | .value v => do pure ⟨← alloc v.narrow, prm.conv == .owned, prm.ty, false⟩
-      | .temp r => pure ⟨r, false, prm.ty, false⟩
-    pure ((prm.name, b) :: rest)
-  | _, _ => pure []
+locations of their own. The result of an `out` parameter is a value of its
+own type that the function leaves in a fresh cell, which the call reads
+once the body returns. -/
+def bindParams (prog : Program) (fuel : Nat) : List Param → List Arg → EvalM Env
+  | prm :: prms, args => do
+    if prm.conv == .out && prm.name != "self" then
+      let cell ← alloc (← blankOf prog fuel prm.ty)
+      let rest ← bindParams prog fuel prms args
+      pure ((prm.name, ⟨cell, false, prm.ty, false⟩) :: rest)
+    else match args with
+      | [] => pure []
+      | a :: rest => do
+        let bound ← bindParams prog fuel prms rest
+        let b ← match a with
+          | .place r => do
+            unless prm.conv == .out do discard (readRef r (elements := false))
+            pure ⟨r, false, prm.ty, false⟩
+          | .value v => do pure ⟨← alloc v.narrow, prm.conv == .owned, prm.ty, false⟩
+          | .temp r => pure ⟨r, false, prm.ty, false⟩
+        pure ((prm.name, b) :: bound)
+  | [], _ => pure []

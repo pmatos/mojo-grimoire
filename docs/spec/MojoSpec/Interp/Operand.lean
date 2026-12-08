@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Operands and arguments: readable blocks" =>
 
-:::moduleDocs (fingerprint := "8019237602238687191")
+:::moduleDocs (fingerprint := "7288475851385164592")
 :::
 
 The arguments and operands of the evaluator: what a call receives, what
@@ -43,7 +43,7 @@ operands, but after it copies the arguments of `var` parameters
 `Bool` or a `TrivialRegisterPassable` struct, passed to a `read`
 parameter is passed by value: Mojo copies it.
 
-:::readable MojoGrimoire.Interp.Arg MojoGrimoire.Interp.bindParams (fingerprint := "1926473491636879039")
+:::readable MojoGrimoire.Interp.Arg MojoGrimoire.Interp.bindParams (fingerprint := "7934292867524013076")
 *Definition: arguments.* A call receives each argument as a place, passed
 by reference to a `read`, `mut`, `ref` or `out` parameter; as a value,
 moved or copied into a `var` parameter, which the callee owns, or copied

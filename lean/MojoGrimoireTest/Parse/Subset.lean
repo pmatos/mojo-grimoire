@@ -7,7 +7,9 @@ literal outside the `print` statement, a call of the standard library's
 `range` outside `List[T](…)`, and the statements `break` and `continue`
 (#268). The driver reports such a program as
 `outside the subset: line N: MESSAGE` with exit 3, at the line where the
-statement that holds the first construct starts, in the order of the file.
+statement that holds the first construct starts, in the order of the file,
+and a free function with an `out` parameter named `self` at its
+declaration.
 -/
 
 namespace MojoGrimoireTest.Parse.Subset
@@ -62,6 +64,10 @@ private def inMain (body : List String) : List String :=
 -- A call of `range` is in the subset only as the one argument of
 -- `List[T](…)`, where its own arguments are checked too.
 #guard runLines (inMain ["print(List[Int](range(f(1), 3)))"]) == some (.finished ["[1, 2]"])
+-- A free function with an `out` parameter named `self`: the compiler reads
+-- it as an out parameter, so the specification leaves the form out.
+#guard outside ["def f(out self: Int):", "    self = 1", "def main():", "    print(1)"]
+  1 outsideOutSelf
 #guard outside (inMain ["var r = range(3)"]) 7 outsideRange
 #guard outside (inMain ["print(len(range(3)))"]) 7 outsideRange
 #guard outside (inMain ["var xs = List[Int](range(3), 4)"]) 7 outsideRange

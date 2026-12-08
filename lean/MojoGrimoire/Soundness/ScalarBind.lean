@@ -63,18 +63,24 @@ cell of its own: a new one, past every cell of the store it starts from,
 for a value, the caller's cell of the variable passed `mut`, which
 holds a scalar of the parameter's type, or the cell of the temporary
 passed to a `read` struct parameter. -/
-theorem bindParams_scalar {prog : Program} {outer : Env} : ∀ {params : List Param} {as : List Arg} (m : Machine),
+theorem bindParams_scalar {prog : Program} {outer : Env} (fuel : Nat) :
+    ∀ {params : List Param} {as : List Arg} (m : Machine),
+    (∀ prm ∈ params, prm.conv ≠ .out) →
     as.length = params.length → (∀ prm a, (prm, a) ∈ params.zip as → ArgAt prog outer m.store prm a) →
     (argLocs as).Nodup → (tempLocs as).Nodup → (∀ l ∈ tempLocs as, l ∉ argLocs as) →
-    Executes (bindParams params as) m (fun env store => ParamCells prog params store env ∧
+    Executes (bindParams prog fuel params as) m (fun env store => ParamCells prog params store env ∧
       Overwrites [] m.store store ∧ (∀ b ∈ env, m.store.size ≤ b.2.ref.loc ∨
         (b.2.ref.loc ∈ argLocs as ∧ b.2.owned = false ∧ (∃ c ∈ outer, c.2.ref.loc = b.2.ref.loc) ∧
           ∃ w, m.store[b.2.ref.loc]? = some w ∧ ScalarValue b.2.ty w) ∨
         (b.2.ref.loc ∈ tempLocs as ∧ b.2.owned = false)) ∧
       ∀ l ∈ tempLocs as, ∃ b ∈ env, b.2.ref.loc = l ∧ b.2.owned = false)
-  | [], [], m, _, _, _, _, _ => Executes.pure ⟨ParamCells.nil _ _, Overwrites.refl _ _, by simp, by simp [tempLocs]⟩
-  | [], _ :: _, _, length, _, _, _, _ | _ :: _, [], _, length, _, _, _, _ => by simp at length
-  | prm :: prms, a :: as, m, length, typed, distinct, tempDistinct, apartTemps => by
+  | [], [], m, _, _, _, _, _, _ =>
+    Executes.pure ⟨ParamCells.nil _ _, Overwrites.refl _ _, by simp, by simp [tempLocs]⟩
+  | [], _ :: _, _, _, length, _, _, _, _ | _ :: _, [], _, _, length, _, _, _, _ => by simp at length
+  | prm :: prms, a :: as, m, noOut, length, typed, distinct, tempDistinct, apartTemps => by
+    have notOut : (prm.conv == .out) = false := by
+      have absent := noOut prm (by simp)
+      cases hc : prm.conv <;> first | rfl | exact absurd hc absent
     have here := typed prm a (by simp)
     have restDistinct : (argLocs as).Nodup := by
       rcases a with _ | _ | _ <;> simp only [argLocs] at distinct <;>
@@ -91,7 +97,8 @@ theorem bindParams_scalar {prog : Program} {outer : Env} : ∀ {params : List Pa
         b.2.ref.loc ∈ tempLocs (a :: as) := by
       rcases a with _ | _ | _ <;> simp [tempLocs, mem]
     rw [bindParams]
-    apply (bindParams_scalar m (by simpa using length)
+    simp only [notOut, Bool.false_eq_true, ↓reduceIte]
+    apply (bindParams_scalar fuel m (fun q mem => noOut q (by simp [mem])) (by simpa using length)
       (fun q b mem => typed q b (List.mem_cons_of_mem _ mem)) restDistinct restTemps restApart).bind
     rintro rest state ⟨cells, grown, past, bound⟩
     have boundLater (l) (mem : l ∈ tempLocs as) (b : Name × Binding) :
@@ -143,7 +150,6 @@ theorem bindParams_scalar {prog : Program} {outer : Env} : ∀ {params : List Pa
       have root : r = ⟨r.loc, []⟩ := by cases r; simp_all
       have fresh : r.loc ∉ argLocs as := (List.nodup_cons.mp distinct).1
       have below : r.loc < m.store.size := (getElem?_eq_some_iff.mp slot).choose
-      simp only [notOut]
       rw [root]
       apply ((readRoot slot' hw' false).bindExec (Executes.pure (a := ()) (m := state)
         (post := fun _ store => store = state.store) rfl)).bind

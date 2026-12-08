@@ -107,7 +107,8 @@ def checkExit (prog : Program) : CheckM Unit := flowCheck do
   let vars := (← get).vars
   let params := vars.reverse.filter (·.access == .mutable) ++ vars.filter (·.access == .constructing)
   for v in params do
-    if v.uninit.isEmpty && v.pieces == [[]] then
+    if (v.access == .constructing && v.name != "self" && v.uninit == [[]]) ||
+        (v.uninit.isEmpty && v.pieces == [[]]) then
       throw (CheckError.uninitializedUse (.var v.name))
     if !v.uninit.isEmpty || !v.pieces.isEmpty then
       throw (CheckError.uninitializedAtExit v.name)

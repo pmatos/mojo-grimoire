@@ -153,9 +153,9 @@ private def dupM : Option Outcome := some (.rejected ⟨"S", .duplicate "m"⟩)
   "    print(1)"] == some (.rejected ⟨"S", .duplicate "__del__"⟩)
 #guard (readLines ["struct S:", "    var v: Int", "    def __init__(out self, k: Int):",
   "        self.v = k", "    def __init__(out self, out r: Int):", "        self.v = 0",
-  "        r = 1", "def main():", "    print(1)"]) matches .ok _
+  "        r = 1", "def main():", "    print(1)"]) matches .error (.syntax ⟨5, "function may not have multiple 'out' arguments"⟩)
 #guard runLines (twoFuns "x: Int" "deinit x: Int") == some (.rejected ⟨"", .duplicate "f"⟩)
-#guard runLines (twoMethods "self, k: Int" "out self, k: Int") == dupM
+#guard runLines (twoMethods "self, k: Int" "out self, k: Int") == none
 -- Any other declaration that the compiler rejects alone keeps the
 -- checker's error too: a parameter name repeated, a type that is not one
 -- of the program, an `out` parameter with a result, a `deinit` parameter
@@ -169,8 +169,8 @@ private def dupM : Option Outcome := some (.rejected ⟨"S", .duplicate "m"⟩)
 #guard inSubset (twoFuns "a: List[None]" "a: Int")
 #guard inSubset (twoFuns "a: Foo" "a: Bar")
 #guard inSubset (twoFuns "a: main" "a: Int")
-#guard inSubset ["def f(x: Int, out r: Int) -> Int:", "    r = x", "    return x",
-  "def f(x: Bool) -> Int:", "    return 1", "def main():", "    print(1)"]
+#guard (readLines ["def f(x: Int, out r: Int) -> Int:", "    r = x", "    return x",
+  "def f(x: Bool) -> Int:", "    return 1", "def main():", "    print(1)"]) matches .error (.syntax ⟨1, "functions must not declare both an 'out' argument and a return type"⟩)
 #guard inSubset ["def f(ref x: Int) -> ref [y] Int:", "    return x", "def f(x: Bool) -> Int:",
   "    return 1", "def main():", "    print(1)"]
 #guard inSubset (twoMethods "self, deinit k: Int" "self")

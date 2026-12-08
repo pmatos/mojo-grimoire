@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The machine: readable blocks" =>
 
-:::moduleDocs (fingerprint := "5830530560400450856")
+:::moduleDocs (fingerprint := "6054346193729171969")
 :::
 
 The machine that runs a program: a store of locations, the lines printed so
@@ -121,6 +121,14 @@ alias after the value was moved or destroyed is stuck. Initialization and
 scope cleanup may inspect a blank slot. Writing replaces its contents.
 Adding and writing change the store in place, so a run that adds $`n`
 locations takes time linear in $`n`. `emit` adds a printed line.
+:::
+
+:::readable MojoGrimoire.Interp.outResult MojoGrimoire.Interp.outResult_none (fingerprint := "6049955547263100778")
+*Definition: the result of an `out` parameter.* A call of a function or
+of a method with an `out` parameter other than `self` returns the value
+that the binding of that parameter holds once the body is done: the
+location the caller passed. A function without one returns what its body
+returns.
 :::
 
 :::readable MojoGrimoire.Interp.Value.order MojoGrimoire.Interp.Value.orderList MojoGrimoire.Interp.ordered (fingerprint := "6286633785316582132")
