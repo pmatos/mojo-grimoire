@@ -28,6 +28,7 @@ operation: whatever its unwrapped check gives, the wrapped one gives once
 the releases are destructible. -/
 theorem follows_wrapped (p : Program) (asRef late : Bool) (target : Option Place) (scalarArg : Bool) (e e' : Expr)
     (pre early post : List Place) (plain : ∀ op a b, e' ≠ .binary op a b) (nocall : noCall e' = true)
+    (plainPre : prePlain pre e' = true)
     {s lowered : State} (st : Start p s lowered (pre ++ early ++ post))
     (inner : ∀ l sa, Follows Eq (checkExprAs p asRef e late target scalarArg) (checkExprAs p asRef e' l target sa)
       s lowered) :
@@ -50,17 +51,18 @@ theorem follows_wrapped (p : Program) (asRef late : Bool) (target : Option Place
         · exact .inl (.inr m)
         · exact .inr m)).extends (frame.trans same1.frame).extends)
     refine ⟨t,out2,rfl,same.trans (same1.trans same2),frame.trans (same1.trans same2).frame,?_⟩
-    rw [cleanup_plain p e' late target pre (early ++ post) _ nocall,bind_value low,pre_noCall p e' pre target (.inr nocall),bind_value (bind_value ran1)]
+    rw [cleanup_plain p e' late target pre (early ++ post) _ nocall,bind_value low,pre_noCall p e' pre target plainPre,bind_value (bind_value ran1)]
     exact ran2
 
 theorem tracks_wrapped (p : Program) (asRef late : Bool) (target : Option Place) (scalarArg : Bool) (e e' : Expr)
     (pre early post : List Place) (plain : ∀ op a b, e' ≠ .binary op a b) (nocall : noCall e' = true)
+    (plainPre : prePlain pre e' = true)
     {s lowered : State} (st : Start p s lowered (pre ++ early ++ post))
     (inner : ∀ l sa, Tracks Eq (checkExprAs p asRef e late target scalarArg) (checkExprAs p asRef e' l target sa)
       s lowered) :
     Tracks Eq (checkExprAs p asRef e late target scalarArg)
       (checkExprAs p asRef (withDropsOf e' pre early post) late target scalarArg) s lowered := by
-  refine ⟨follows_wrapped p asRef late target scalarArg e e' pre early post plain nocall st fun l sa => (inner l sa).1,
+  refine ⟨follows_wrapped p asRef late target scalarArg e e' pre early post plain nocall plainPre st fun l sa => (inner l sa).1,
     fun err run => ?_⟩
   unfold withDropsOf
   split
@@ -135,7 +137,7 @@ theorem unary_step (p : Program) (asRef late : Bool) (target : Option Place) (sc
     Tracks Eq (checkExprAs p asRef (.unary op a) late target scalarArg)
       (checkExprAs p asRef (withDropsOf (.unary op a') pre early post) late target scalarArg) s lowered := by
   rw [releases_withDropsOf] at st
-  apply tracks_wrapped p asRef late target scalarArg _ _ pre early post (by intro _ _ _ eq; cases eq) rfl
+  apply tracks_wrapped p asRef late target scalarArg _ _ pre early post (by intro _ _ _ eq; cases eq) rfl (by simp [prePlain, noCall])
     (st.sub fun q m => List.mem_append_left _ m)
   intro l sa
   have st' : Start p s lowered (releasesIn a') := st.sub fun q m => by

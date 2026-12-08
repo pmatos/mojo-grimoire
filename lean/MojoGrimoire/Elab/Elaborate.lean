@@ -1,3 +1,4 @@
+import MojoGrimoire.Elab.InPlace
 import MojoGrimoire.Elab.Operations
 import MojoGrimoire.Elab.Temps
 
@@ -128,74 +129,6 @@ def elabReturn (ctx : Ctx) (e : Expr) : Expr :=
   | e, keep =>
     let e' := (elabExpr ctx false e (union keep ctx.sl.kept)).out
     if keep.isEmpty then e' else .withDrops (.withDrops e' [] [] []) keep [] []
-
-/-- The slots that a call of the signature `sig` takes by reference, given
-its arguments `args`, the receiver of a method first: those of the places
-among them and of the references they return. -/
-def byRefOf (ctx : Ctx) (sig : Signature) (args : List Expr) : List Place :=
-  ((directArgs ctx args (sig.allParams.map (passedByValue ctx.prog))).filter (!·.2)).foldl
-    (fun acc d => union acc d.1) []
-
-/-- The operation `e`, which destroys the value in the place `p` too once
-its operands are read, the last of what dies then. -/
-def addPre (e : Expr) (p : Place) : Expr :=
-  match e with
-  | .withDrops x pre early post => .withDrops x (pre ++ [p]) early post
-  | e => .withDrops e [p] [] []
-
-/-- The places the operand `e` reads by reference, with whether it is
-passed by value `m`: the place of a place operand, expanded through the
-references it goes through; the places that a call or a method returning a
-reference points into; a nested literal `[x]` of type `Int` like `x`. -/
-def borrowOf (ctx : Ctx) (e : Expr) (m : Bool) : List Place × Bool :=
-  match e with
-  | .place p => (expandPlace ctx.sl p, m)
-  | .list .int [x] => borrowOf ctx x true
-  | .call .. | .method .. | .withDrops .. => (refPlaces ctx.prog ctx.sl ctx.env e, m)
-  | _ => ([], m)
-
-/-- The operands among `es` that are not passed by value, with the places
-they read by reference, as `ms` says. -/
-def borrowArgs (ctx : Ctx) : List Expr → List Bool → List (List Place × Bool)
-  | [], _ => []
-  | e@(.temp _ (.list .int [inner])) :: es, ms =>
-    borrowOf ctx inner true :: borrowOf ctx e (ms.headD false) :: borrowArgs ctx es ms.tail
-  | e :: es, ms => borrowOf ctx e (ms.headD false) :: borrowArgs ctx es ms.tail
-
-/-- The places that a call of the signature `sig` reads by reference, given
-its arguments, the receiver of a method first: those of the places among
-them and of the references they return (`byRefOf`). -/
-def byRefPlaces (ctx : Ctx) (sig : Signature) (args : List Expr) : List Place :=
-  ((borrowArgs ctx args (sig.allParams.map (passedByValue ctx.prog))).filter (!·.2)).foldl
-    (fun acc d => union acc d.1) []
-
-/-- The places that the value `e` of an assignment reads while it builds the
-new value in place, `none` when it builds none there: a call or a method
-that returns a dropped value that is no reference reads its by-reference
-arguments (`byRefPlaces`). -/
-def buildPlaces (ctx : Ctx) (e : Expr) : Option (List Place) :=
-  match refCallee ctx.prog ctx.env e with
-  | some (sig, args) =>
-    if sig.origin.isNone && needsDrop sig.result then some (byRefPlaces ctx sig args) else none
-  | none => none
-
-/-- The elaboration `e'` of the value `e` of an assignment to the place `p`.
-When `p` is a reference bound with `ref`, and `e` calls a function, a
-method or an initializer that builds a dropped value in place, the compiler
-builds that value in the place that `p` points to: the value there dies
-once the operands that `e` reads are read, before it runs, the last of what
-dies then (#251, #444). That is so unless `e` reads by reference a place
-that the reference may point into, or one that holds such a place: then the
-old value dies when the new value is stored, as it does when `e` is no call
-(`apartPlaces`). A copy builds nothing in place yet. -/
-def throughRef (ctx : Ctx) (p : Place) (e e' : Expr) : Expr :=
-  match p with
-  | .var x =>
-    match ctx.sl.binds.lookup x, buildPlaces ctx e with
-    | some bs, some qs =>
-      if qs.all fun q => bs.all (apartPlaces ctx.prog ctx.env · q) then addPre e' p else e'
-    | _, _ => e'
-  | _ => e'
 
 /-- The operands among `es` that are not passed by value, as `ms` says. -/
 def refOperands : List Expr → List Bool → List Expr

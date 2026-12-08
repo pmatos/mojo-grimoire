@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "ASAP elaboration: readable blocks" =>
 
-:::moduleDocs (fingerprint := "11508381945734497210")
+:::moduleDocs (fingerprint := "9536973847356853354")
 :::
 
 Destruction as soon as possible: making each destruction explicit.
@@ -42,10 +42,10 @@ destroyed:
 
 A `mut` parameter, `self` among them, is the caller's, which reads it once
 the function returns: it is live at every exit, so only the old value that
-an assignment replaces dies, at these points, as a local variable's does. An assignment through a reference bound with `ref` of the value of a call
-that builds in place ends the old value once the call's operands are read
-(`throughRef`), unless the call reads by reference a place that overlaps
-the place the reference points into. When the operation at the top of an
+an assignment replaces dies, at these points, as a local variable's does. An assignment through a reference bound with `ref` of a value that a call,
+a method call, an initializer or a copy builds in place ends the old value
+once the operation's operands are read (`throughRef`), unless it reads by
+reference a place that overlaps the place the reference points into. When the operation at the top of an
 assignment's value reads the old value where it is, not copied into a
 `var` parameter, it dies with the values that the operation last uses,
 before the store or at it (`storeSplit`).
@@ -115,28 +115,7 @@ getters before it, and what the later operands use, live as its arguments
 are evaluated.
 :::
 
-:::readable MojoGrimoire.Elab.byRefOf MojoGrimoire.Elab.borrowOf MojoGrimoire.Elab.borrowArgs MojoGrimoire.Elab.byRefPlaces MojoGrimoire.Elab.buildPlaces MojoGrimoire.Elab.addPre MojoGrimoire.Elab.throughRef (fingerprint := "9535776135761404402")
-*Definition: values built in place.* Mojo builds the value of a
-call in the place it is assigned to. Through a reference bound with `ref`,
-$`r = e`, when $`e` is a call, a method call or an initializer that builds
-a dropped value, the old value that $`r` points to dies once the operands
-that $`e` reads are read, before it runs, after
-what else dies then: the operation gets $`r` last among the places it
-destroys once its operands are read. That is so unless $`e` reads by
-reference a place that $`r` may point into, or a place that holds one,
-among the places of its operands and the references they return
-(`byRefOf`, `byRefPlaces`, `buildPlaces`): then the old value dies when the
-new value is stored, as it does when the operation returns a reference and
-when $`e` builds no dropped value. Two places are read as one when one is
-the other, a part of it, or a place that holds it, unless a field name
-tells them apart at the same depth; elements are compared by their place,
-not their index, since two indices may agree at run time (`apartPlaces`).
-So $`r = p.a` followed by $`f(p.b)` builds in place, while $`f(p.a)`,
-$`f(p)` and $`l[0]` followed by $`f(l[1])` end the old value when the new
-one is stored.
-:::
-
-:::readable MojoGrimoire.Elab.refOperands MojoGrimoire.Elab.topOperands MojoGrimoire.Elab.topDirect MojoGrimoire.Elab.topPlaces MojoGrimoire.Elab.topDrops MojoGrimoire.Elab.storeSplit MojoGrimoire.Elab.beforeStore MojoGrimoire.Elab.elabAssign (fingerprint := "353696765437058488")
+:::readable MojoGrimoire.Elab.refOperands MojoGrimoire.Elab.topOperands MojoGrimoire.Elab.topDirect MojoGrimoire.Elab.topPlaces MojoGrimoire.Elab.topDrops MojoGrimoire.Elab.storeSplit MojoGrimoire.Elab.beforeStore MojoGrimoire.Elab.elabAssign (fingerprint := "15492127006617856981")
 *Definition: assignments.* In $`p = e`, the values that the operation at
 the top of $`e` last uses die with the statement's other values, in the
 order of the owned slots. When that operation reads the old value of
@@ -174,8 +153,8 @@ the statement, as before.
   expressions destroy or consume; the operands of `print` are made explicit
   by `elabPrintArgs`. The value that an assignment to a whole slot
   replaces is not live after its expression, whether or not the new one
-  is. Through a reference bound with `ref`, the value of a call that
-  returns a value is built in place (`throughRef`): the old value dies once the operation's
+  is. Through a reference bound with `ref`, the value of a call, a method
+  call, an initializer or a copy that builds a dropped value is built in place (`throughRef`): the old value dies once the operation's
   operands are read, the last of what dies then. It dies when the new
   value is stored when the operation takes by reference a place that the
   reference may point into, or one that holds it, or returns a reference,

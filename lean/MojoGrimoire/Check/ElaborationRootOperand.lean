@@ -21,7 +21,7 @@ theorem unary_rechecks (ctx : Ctx) (terms : Program) (top : Bool) (op : UnOp) (a
       Consumed due mid out ∧ (checkExprAs terms asRef (elabExpr ctx top (.unary op a) after).out false target).run s = .ok (t,out) := by
   intro d r h ready phase
   rw [elabExpr.eq_4]
-  exact opAt_rechecks ctx terms top _ _ _ _ _ _ _ s mid asRef target t (by intro _ _ _ bad; cases bad) (Or.inr rfl) h ready phase
+  exact opAt_rechecks ctx terms top _ _ _ _ _ _ _ s mid asRef target t (by intro _ _ _ bad; cases bad) (by simp [prePlain, noCall]) h ready phase
 
 theorem copy_root_rechecks (ctx : Ctx) (terms : Program) (top : Bool) (x : Name) (after : List Place)
     (s mid : State) (asRef : Bool) (target : Option Place) (t : Ty)
@@ -45,7 +45,7 @@ theorem copy_root_rechecks (ctx : Ctx) (terms : Program) (top : Bool) (x : Name)
     exact same ▸ wholeRoot
   obtain ⟨due,out,shape,frame,check⟩ := opAt_rechecks ctx terms top (.copy (.var x)) (.copy (.var x))
     (uses ctx.sl (.copy (.var x))) d.1 d.2.1 [] (transferredIn ctx (.copy (.var x))) s mid asRef target t
-    (by intro _ _ _ bad; cases bad) (Or.inr rfl) value ready phase
+    (by intro _ _ _ bad; cases bad) (by simp [prePlain, pre]) value ready phase
   rw [elabExpr.eq_7]
   change ∃ _, Consumed _ mid _ ∧ _
   refine ⟨out,?_,check⟩
