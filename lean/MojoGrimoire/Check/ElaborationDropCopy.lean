@@ -135,7 +135,9 @@ theorem copy_step (p : Program) (asRef late : Bool) (target : Option Place) (sca
     fun t t' mid2 out2 eqt same2 _ _ => ?_
   subst eqt
   apply Tracks.ite
-  · intro _; exact tracks_throw _ _
+  · intro _; apply Tracks.ite
+    · intro _; exact tracks_throw _ _
+    · intro _; exact tracks_throw _ _
   · intro _; exact Tracks.pure same2 rfl
 
 end MojoGrimoire.Check.TypeCleanup
