@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Reading and transferring: readable blocks" =>
 
-:::moduleDocs (fingerprint := "4007280649216815710")
+:::moduleDocs (fingerprint := "13670208915635870194")
 :::
 
 Reading a place as a value, and transferring the value out of it, Mojo's
@@ -23,7 +23,7 @@ A transfer needs a value with an origin of its own, initialized, in a
 variable that the function owns or holds `mut`, and leaves the place
 uninitialized.
 
-:::readable MojoGrimoire.Check.requireImplicitCopy MojoGrimoire.Check.copyLast MojoGrimoire.Check.copyPlace MojoGrimoire.Check.noOwnOrigin MojoGrimoire.Check.requireTransferable MojoGrimoire.Check.markMoved MojoGrimoire.Check.transferPlace (fingerprint := "13827215681145767282")
+:::readable MojoGrimoire.Check.requireImplicitCopy MojoGrimoire.Check.copyLast MojoGrimoire.Check.copyPlace MojoGrimoire.Check.noOwnOrigin MojoGrimoire.Check.requireTransferable MojoGrimoire.Check.markMoved MojoGrimoire.Check.transferPlace (fingerprint := "11376945585717963470")
 *Rule: reading and moving a place.* Using a place $`p` as a value copies it
 implicitly: $`p` must be initialized, and its type implicitly copyable,
 while copies are checked (`copyChecks`). A check that reports an implicit

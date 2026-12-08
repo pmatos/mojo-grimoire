@@ -227,9 +227,10 @@ theorem elabFun_single_call (p : Program) (fd : FunDecl) (x f : Name) (t : Ty) (
     (elabFun p fd).body = [.decl x t (some (.call f [])), .drop (.var x)] := by
   have tmp : (tempBlock p (paramEnv fd.params) 0 fd.body).1 = fd.body := by
     simp [body, tempBlock, tempStmt, tempExpr, MojoGrimoire.Elab.tempArgs, withTemps, tempDecls]
+  have resNone : fd.resultOut = none := by simp [FunDecl.resultOut, pars]
   simp only [elabFun]
-  rw [tmp, body, pars]
-  simp [elabBody, slotsOf, ownedParams, paramSlots, paramEnv, declaredBlock, declared, managed,
+  rw [tmp, body, pars, outResult_nil (by simp [FunDecl.resultOut, pars])]
+  simp [resNone, elabBody, slotsOf, ownedParams, paramSlots, paramEnv, declaredBlock, declared, managed,
     union, drops, diff, elabBlockLive, elab_terminal_call]
 
 /-- In the same declaration environment, the real body checker accepts the

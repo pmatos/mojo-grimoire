@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Declarations after elaboration" =>
 
-:::moduleDocs (fingerprint := "15133984958501598067")
+:::moduleDocs (fingerprint := "10372293612244635725")
 :::
 
 :::readable MojoGrimoire.Check.DeclPreservation.findStruct_eq MojoGrimoire.Check.DeclPreservation.findFun_eq MojoGrimoire.Check.DeclPreservation.findMethod_eq MojoGrimoire.Check.DeclPreservation.fieldTy_eq MojoGrimoire.Check.DeclPreservation.declaresDestructor_eq (fingerprint := "11725465161100178796")
@@ -18,7 +18,7 @@ Name lookup selects the same struct, function, or method in a program and in its
 Validation assigns the same type validity, the same error to a name in a type and to a type that no value may have, rejects a declared type that names no type alike, and gives the same copy policy to all scalar, struct, list and array types, in a program and in its explicit form.
 :::
 
-:::readable MojoGrimoire.Check.DeclPreservation.reflectedSig_eq MojoGrimoire.Check.DeclPreservation.callSig_eq MojoGrimoire.Check.DeclPreservation.methodSig_eq MojoGrimoire.Check.DeclPreservation.lateGetter_eq (fingerprint := "2893126527254244")
+:::readable MojoGrimoire.Check.DeclPreservation.elabFun_swap MojoGrimoire.Check.DeclPreservation.reflectedSig_eq MojoGrimoire.Check.DeclPreservation.callSig_eq MojoGrimoire.Check.DeclPreservation.methodSig_eq MojoGrimoire.Check.DeclPreservation.lateGetter_eq (fingerprint := "12190158268181725734")
 Calls produce the same signature or the same resolution error. This covers explicit and fieldwise initializers, reflected operator arguments, method overloads, and copy methods. Both programs defer the same getters.
 :::
 
@@ -26,7 +26,7 @@ Calls produce the same signature or the same resolution error. This covers expli
 Every field edge in a struct has the same destination. The bounded graph walk gives the same reached names or exhaustion result with any starting frontier and fuel. Recursive layout diagnostics therefore agree.
 :::
 
-:::readable MojoGrimoire.Check.DeclPreservation.repeatedFieldwise_eq MojoGrimoire.Check.DeclPreservation.checkSignature_eq MojoGrimoire.Check.DeclPreservation.checkFieldDecls_eq MojoGrimoire.Check.DeclPreservation.checkCopying_eq (fingerprint := "6941392769876225446")
+:::readable MojoGrimoire.Check.DeclPreservation.repeatedFieldwise_eq MojoGrimoire.Check.DeclPreservation.checkSignature_eq MojoGrimoire.Check.DeclPreservation.checkFunctionName_eq MojoGrimoire.Check.DeclPreservation.checkFieldDecls_eq MojoGrimoire.Check.DeclPreservation.checkCopying_eq (fingerprint := "7771204226176645474")
 Checking parameter and field declarations, active or replaced fieldwise initializers, and synthesized copy initializers produces the same verdict. This includes duplicate field or method names and invalid copy policies.
 :::
 

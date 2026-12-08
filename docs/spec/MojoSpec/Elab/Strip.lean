@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Elaboration only inserts drops: readable blocks" =>
 
-:::moduleDocs (fingerprint := "18361828034513378298")
+:::moduleDocs (fingerprint := "1082061737229973453")
 :::
 
 The destruction of values only inserts drops and the hidden variables of temporaries.
@@ -43,6 +43,10 @@ its expressions.
 :::readable MojoGrimoire.Elab.stripFun MojoGrimoire.Elab.stripStruct MojoGrimoire.Elab.stripProgram (fingerprint := "6694989123643367201")
 *Definition: erasing the drops of a program.* Every body of the program,
 with its drops erased. The initializers a struct declares before its last (`replacedInits`) are left as written: nothing runs them.
+:::
+
+:::readable MojoGrimoire.Elab.stripBlock_skipEntry (fingerprint := "15517074564439788736")
+Skipping the entry drop of an `out` result erases no statement.
 :::
 
 :::readable MojoGrimoire.Elab.stripBlock_append MojoGrimoire.Elab.stripBlock_drops (fingerprint := "18319415859729765720")

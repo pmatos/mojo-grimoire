@@ -74,7 +74,8 @@ theorem scalarConstructed {prog : Program} {P : List (Name × Ty)} {p : Place} {
     obtain ⟨fd, callee, rfl⟩ := fragment.signature free hc
     have byVal : byValueIn prog fd.result = true := Check.byValueIn_scalar prog (by
       rcases fragment.result callee.mem with h | h | h <;> simp [h])
-    simp [Check.funSig_origin, Check.funSig_generic, Check.funSig_result, callee.origin, byVal]
+    have noOut : fd.resultOut = none := Check.resultOut_none callee.noOut
+    simp [Check.funSig_origin, Check.funSig_generic, Check.funSig_result, noOut, callee.origin, byVal]
   | _ =>
     first
     | (simp [opExpr] at h; done)

@@ -170,6 +170,14 @@
       "class": "notPrintable"
     },
     {
+      "pattern": "^'[^']*' must be a method(, not a global function)?$",
+      "class": "notAMethod"
+    },
+    {
+      "pattern": "^'out' argument cannot be returned by name(;.*)?$",
+      "class": "invalidReturn"
+    },
+    {
       "pattern": "cannot be transferred|transfer[^']*(borrow|immutable|read)",
       "class": "transferFromBorrowed"
     },

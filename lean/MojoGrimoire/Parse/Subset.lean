@@ -64,7 +64,9 @@ the program as parsed, before inference, which rewrites `p += e` and a
 `print` statement that is a call into other forms. Docstrings are skipped by
 the parser and are not string literals of the program.
 
-The program is outside the subset wherever the construct stands, whatever
+A free function with an `out` parameter named `self` is outside the
+subset too: the compiler reads it as an out parameter, and the
+specification leaves the form out. The program is outside the subset wherever the construct stands, whatever
 other error it has: the check reports the first construct in the order of
 the file, at the line where the statement that holds it starts, or for an
 overload at the line of the `def` that repeats the name, and the driver
@@ -91,6 +93,9 @@ inductive ReadError where
 
 /-- What a string literal outside the `print` statement is. -/
 def outsideString : String := "a string literal outside `print`"
+
+/-- What a free function with an `out` parameter named `self` is. -/
+def outsideOutSelf : String := "a free function with an `out` parameter named `self`"
 
 /-- What a call of the standard library's `range` outside `List[T](…)` is. -/
 def outsideRange : String := "a call of `range` outside `List[T](...)`"
@@ -226,6 +231,14 @@ def outsideSubset (prog : Program) : List (FunDecl × List Nat) → Option Outsi
   | [] => none
   | (fd, lines) :: rest => FunDecl.outside prog fd lines <|> outsideSubset prog rest
 
+/-- The first free function with an `out` parameter named `self`: the
+compiler accepts it, and the specification leaves the form out. -/
+def outSelfOutside (ds : List Declared) : Option Outside :=
+  ds.findSome? fun d =>
+    if d.owner.isNone && d.decl.params.any (fun p => p.conv == .out && p.name == "self") then
+      some ⟨d.line, outsideOutSelf⟩
+    else none
+
 /-- The kind of the convention `c` that tells overloads apart: the compiler
 takes `imm` and `mut` as one, and `var` and `deinit` as one. -/
 def overloadKind : Conv → Conv
@@ -340,7 +353,8 @@ def Outside.first : Option Outside → Option Outside → Option Outside
 subset, which is checked before inference. -/
 def parseSubset (source : String) : Except ReadError Program := do
   let (raw, bodies, declared) ← (parseLines source).mapError ReadError.syntax
-  let found := Outside.first (overloadOutside raw declared [] declared) (outsideSubset raw bodies)
+  let found := Outside.first (outSelfOutside declared)
+    (Outside.first (overloadOutside raw declared [] declared) (outsideSubset raw bodies))
   if let some o := found then throw (ReadError.outside o)
   pure (inferRaw raw)
 

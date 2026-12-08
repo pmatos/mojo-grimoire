@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Constructs outside the subset: readable blocks" =>
 
-:::moduleDocs (fingerprint := "4857274779240278943")
+:::moduleDocs (fingerprint := "17201168944059038436")
 :::
 
 The constructs outside the subset of Mojo that this specification covers.
@@ -77,16 +77,17 @@ reported, at the line where the statement that holds it starts, or for an
 overload at the line of the `def` that repeats the name, as
 `outside the subset: line N: MESSAGE`.
 
-:::readable MojoGrimoire.Parse.Outside MojoGrimoire.Parse.ReadError MojoGrimoire.Parse.outsideString MojoGrimoire.Parse.outsideRange MojoGrimoire.Parse.outsideLoopExit MojoGrimoire.Parse.outsideFunValue MojoGrimoire.Parse.outsideOverload MojoGrimoire.Parse.loopExit (pin := MojoGrimoire.Parse.loopExits) (fingerprint := "7258710289451138777")
+:::readable MojoGrimoire.Parse.Outside MojoGrimoire.Parse.ReadError MojoGrimoire.Parse.outsideString MojoGrimoire.Parse.outsideOutSelf MojoGrimoire.Parse.outsideRange MojoGrimoire.Parse.outsideLoopExit MojoGrimoire.Parse.outsideFunValue MojoGrimoire.Parse.outsideOverload MojoGrimoire.Parse.outSelfOutside MojoGrimoire.Parse.loopExit (pin := MojoGrimoire.Parse.loopExits) (fingerprint := "3574219025236324671")
 *Definition: constructs outside the subset.* A construct outside the
 subset is reported with the line where the statement that holds it starts
 and what it is: a string literal outside `print`, a call of `range`
 outside $`\mathsf{List}[T](\ldots)`, a $`\mathsf{break}` or
 $`\mathsf{continue}` statement, which reads as a call with no arguments
 of a callee of that name (`loopExit`), a function of the program used as
-a value, or an overloaded function or method. The text of a
-file is no program of the subset when it has a syntax error or such a
-construct.
+a value, or an overloaded function or method, or a free function with an
+`out` parameter named `self` (`outSelfOutside`), which is the result under
+the name `self`. The text of a file is no program of the subset when it
+has a syntax error or such a construct.
 :::
 
 :::readable MojoGrimoire.Parse.funValue (fingerprint := "8318866092176132597")
@@ -162,7 +163,7 @@ in one of them, the name keeps validation's error, and is not outside
 the subset.
 :::
 
-:::readable MojoGrimoire.Parse.FunDecl.outside MojoGrimoire.Parse.outsideSubset MojoGrimoire.Parse.Outside.first MojoGrimoire.Parse.parseSubset (fingerprint := "13334743645052566537")
+:::readable MojoGrimoire.Parse.FunDecl.outside MojoGrimoire.Parse.outsideSubset MojoGrimoire.Parse.Outside.first MojoGrimoire.Parse.parseSubset (fingerprint := "13220825171680255260")
 *Definition: constructs in a program.* The functions, methods,
 initializers and destructors are walked in the order of the file, each
 with its parameters in scope, and the first construct is reported at the
