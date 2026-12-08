@@ -371,13 +371,16 @@ the parameter `prm`, as `checkArgs` says, and gives the places it is read
 from once every argument is evaluated, with how many changes were
 recorded once it was checked. A string literal fits no overload, and a
 literal with no type that is or holds an empty literal fits no parameter
-but a list or an array, once its elements are typed (#341). -/
+but a list or an array, once its elements are typed (#341). A literal's
+written type reports a hidden or undeclared name first, before its
+convention, also `mut` (#367). -/
 def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : ArgLoad) :
     Expr → CheckM (List Place × Nat)
   | .place p => do
     checkIndices prog p
     passPlaceArg prog fit callee prm p
   | .list t es => do
+    rejectTypeName prog t
     passValue fit callee prm.conv
     let t' ← if t == .int && es.length != 1 then do
         rejectIntElems prog fit es (fun p _ => typePlace prog p) (fun a _ => checkExprAs prog false a)

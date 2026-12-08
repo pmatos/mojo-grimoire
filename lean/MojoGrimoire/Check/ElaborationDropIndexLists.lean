@@ -109,6 +109,7 @@ theorem arg_notInt (p : Program) {t : Ty} (es : List Expr) (ht : t ≠ .int) {s 
   rw [checkArg.eq_def] at run
   simp only [passValue_read] at run
   obtain ⟨_,_,_,run⟩ := bind_success run
+  obtain ⟨_,_,_,run⟩ := bind_success run
   split at run
   · rename_i h; simp [ht] at h
   split at run

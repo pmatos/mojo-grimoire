@@ -33,9 +33,10 @@ The compiler also resolves a function's or a method's
 signature where a body first refers to it, and a struct's `__init__`
 signature with the struct, in declaration order, where the model checks a
 signature with its body (#231). And
-`ref r = List[T]()` stays `notAReference`, and `List[T]()` passed to a
-`mut` parameter `immutablePlace` (#81, #367), since the model rejects
-what is not a location there before it checks the expression.
+`ref r = List[T]()` stays `notAReference`, while `List[T]()` passed to a
+`mut` parameter is `valueAsType` of the name it hides, before the
+temporary's mutability, as the compiler reports it (#367); any other
+temporary passed `mut` is `immutablePlace` (#81).
 
 A variable named `List` or `Array` makes `List[...]` a subscript of the
 variable, which the compiler reports with other errors. The model does
@@ -55,8 +56,10 @@ initializer or not, a parameter's type, a result, a struct's field, and
 the element type of `List[…]`, with arguments or not. The model reports
 `unknownVariable` of the name (`unknownTyName`), before the declaration's
 initializer and a name declared twice, as the compiler does, and after the
-`valueAsType` of a name that a variable hides (#237). The suite's
-`rejected/unknown_type_*` programs pin it.
+`valueAsType` of a name that a variable hides (#237). Inside an empty
+literal passed `mut`, `List[Nope]()`, it comes before the temporary's
+mutability too (#367). The suite's `rejected/unknown_type_*` programs pin
+it.
 
 A name of a function of the program stands for a value, not a type: the
 compiler reports "expected a type, not a value", which no pattern classes,
