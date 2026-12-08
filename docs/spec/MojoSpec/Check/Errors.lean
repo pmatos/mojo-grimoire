@@ -63,8 +63,8 @@ of these classes, each with the names or types it concerns:
   (`invalidSelf`), a construction of a struct with no initializer
   (`noInitializer`), a field of a struct that declares `Copyable`, or
   `ImplicitlyCopyable`, whose type cannot be copied, or not implicitly
-  (`uncopyableField`), a value returned from an `out self` initializer, and
-  an `__init__` that declares a result (`invalidReturn`), a function with a result that can end without
+  (`uncopyableField`), an `__init__` that declares a result
+  (`invalidReturn`), a function with a result that can end without
   returning (`missingReturn`), a program with no `main` (`noMain`), and
   an origin that names something other than a parameter passed as a
   location (`invalidOrigin`);
