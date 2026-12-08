@@ -32,7 +32,8 @@ variable that is called (#176), or `__getitem__` on a struct that declares
 `__setitem__`, whose subscript is assigned to (#296). `violatedConstraint` is a call of the
 method `method` of the type `ty` whose constraint on `ty`'s parameters
 fails: two arrays compared whose element type does not conform to the
-trait that the operator needs (#166). `uncopyableField` is the field `field`, of
+trait that the operator needs (#166), and the copy of a list or an array
+whose element type does not conform to `Copyable` (#428). `uncopyableField` is the field `field`, of
 type `ty`, of a struct `struct` that declares `Copyable` but whose `ty`
 cannot be copied, or declares `ImplicitlyCopyable` but whose `ty` cannot
 be copied implicitly: the compiler cannot synthesize the struct's copy

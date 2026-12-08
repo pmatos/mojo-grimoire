@@ -241,9 +241,12 @@ two disagree, the model follows the compiler.
   again from that state, and after the loop (#51).
 - Only a struct has fields; a struct, a list and an array have methods,
   but `copy`, which a list and an array have whatever their elements, as
-  do an `Int`, a `Bool` and a struct that can be copied; a struct that
-  cannot be copied lacks it as `notCopyable`, and `None` as
-  `unknownAttribute` (#410). An array and a list also have the comparison
+  do an `Int`, a `Bool` and a struct that can be copied; a list's or an
+  array's copy of elements that cannot be copied fails the element
+  constraint, `violatedConstraint`, and a struct that cannot be copied
+  lacks it as `notCopyable`, and `None` as `unknownAttribute` (#410,
+  #428, [semantics-lists.md](semantics-lists.md#lists)). An array and a
+  list also have the comparison
   methods of their operators, which they may call by name with the same
   meaning: an array the six `__lt__`, `__le__`, `__gt__`, `__ge__`,
   `__eq__` and `__ne__`, and a list `__eq__` and `__ne__` (#236,
