@@ -7,86 +7,26 @@ import MojoGrimoire.Elab.Temps
 /-!
 ASAP elaboration: making each destruction explicit.
 
-Mojo destroys a value right after its last use. Elaboration makes those
-points explicit. A control-flow edge can reach a slot before it has ever
-held a value, and moving a field can leave a slot wholly empty. Their
-`dropIfPresent` checks the slot before destroying it. Other last uses
-require a live value. The interpreter destroys what a drop or a
-`withDrops` names, and what remains when a function returns. A value is
-destroyed:
+Mojo destroys a value right after its last use, and elaboration makes each
+point explicit. A value dies inside an expression, right after the
+statement that last uses it, at the start of a branch or loop body that
+does not use it, or before a function body runs for a parameter it never
+uses. A `mut` parameter, `self` among them, is the caller's: it is live at
+every exit, and only the value an assignment replaces dies early, as for a
+local variable (#251). A field the body assigns is a value of its own, and
+the value it replaces dies at its last use (#396). A call that builds a
+value in place ends the old value once its operands are read
+(`buildInPlace`, #309); an operation that reads the old value where it is
+destroys it with the values it last uses (`storeSplit`, #252). A temporary
+origin of a returned reference is a hidden local declared where it is made
+(`tempBlock`, #80, #199). A moved value is not destroyed. A reference's
+use is a use of every value it may point into; binding one is no use. The
+destruction order is the compiler's: parameters, then a call's temporaries
+the last made first, then locals the last declared first (#199, #407).
 
-- inside an expression, when an operation nested in it last uses the value:
-  right after the operation reads it, for an operand passed by value, or
-  right after the operation is done, for one passed by reference;
-- right after the statement that last uses it otherwise, or right after the
-  declaration or assignment that gives it when nothing uses it, even when
-  that assignment destroys or consumes the old value, as in
-  `s = s^.consume()`;
-- at the start of a branch of an `if` that does not use it, when the test
-  or the other branch does, and likewise at the start of a loop's body
-  that does not use it, or right after the loop, when its test or the
-  other path does (#272);
-- at the start of a function body, for a `var` parameter the body never
-  uses, or a `mut` parameter it assigns before it reads it.
-
-A `mut` parameter, `self` among them, is the caller's, which reads it once
-the function returns: it is live at every exit, so only the old value that
-an assignment replaces dies, at these points, as a local variable's does
-(#251). An assignment of the value of a call to an element, or through a
-reference bound with `ref`, builds the value in place: the old value dies
-once the call's operands are read (`buildInPlace`, #309). When the
-operation at the top of an assignment's value reads the old value where it
-is, not copied into a `var` parameter, it dies with the values that the
-operation last uses, before the store or at it (`storeSplit`, #252).
-
-A temporary origin argument of a call that returns a reference, whose
-value is dropped, is a local variable of its own, declared where it is made
-(`MojoGrimoire.Elab.tempBlock`), so it dies as one, as the last declared:
-the compiler keeps it alive until the last use of the reference (#80).
-When that last use is the call in whose arguments it is made, it dies with
-that call's temporaries instead, even at the top of a statement (#199).
-
-A value moved away with `^` is not destroyed: its new owner destroys it.
-Nor is one that `p^.m(…)` gives to a method that takes `var self`. A
-use of a reference bound with `ref` is a use of every value it may point
-into, so those values live until its last use. Binding the reference is
-no use: a `ref` binding that nothing uses keeps no value alive, so the
-value it merely locates dies at its previous last use. A call that returns a
-reference, passed by reference to an operation, uses the values it points
-into the same way, so they live until that operation is done; read by
-value, it uses them until the operation's operands are read, since Mojo
-reads the reference only then, and those that die then are destroyed the
-last declared first. An operand of a comparison of two arrays or two
-lists is passed by reference (#166, #185). The value of a `return` uses
-them until it is read.
-A subscript of a struct that Mojo reads late (#191) uses the places among
-its getter's arguments: they live until the operands are read, when the
-getter is called, and the getter destroys what it last uses right after it,
-but what a reference it returns points into (`MojoGrimoire.Elab.Late`),
-also under `print`, before `print` writes. On the left of `and` or `or`, it is read as a
-subscript of a struct with no setter is, once, as it is evaluated: the
-compiler reads it twice there, a bug (D-0011, #211).
-Inside `__deinit__(deinit self)`, each field of `self` is destroyed on its own,
-at the same points, so a field the body never uses is destroyed before the
-body runs.
-
-Only values of struct type, and lists and arrays of them, are dropped:
-values of the other types of the core calculus have no destruction that can
-be observed.
-Several values destroyed at the same point are destroyed as the compiler
-does: the parameters first, then what a call made, its temporaries
-the last made first (#199), then the local variables, each the last
-declared first; the fields of `self` in
-`__deinit__` in their order, and values read by value in the order they
-are read. A parameter whose last use is the operation at the top of a
-statement dies once the operation is done, before its temporaries, not
-with the statement's other values (#407), unless a reference that the
-operation returns may point into it.
-
-`MojoGrimoire.Elab.Operations` elaborates the operations inside
-expressions; this module elaborates statements, blocks and bodies.
+`MojoGrimoire.Elab.Operations` elaborates expressions; this module
+elaborates statements, blocks and bodies.
 -/
-
 namespace MojoGrimoire.Elab
 
 open MojoGrimoire.Core MojoGrimoire.Check
@@ -105,16 +45,14 @@ def topOperands (ctx : Ctx) (e : Expr) : List Expr :=
   | .copy p => [.place p]
   | _ => []
 
-/-- The slots that the operation at the top of `e` reads where they are
-(`topOperands`): those of its places, not of their indices, and those that
-the references its other operands return point into. -/
+/-- The slots the top operation of `e` reads where they are (`topOperands`),
+including what the references its other operands return point into. -/
 def topDirect (ctx : Ctx) (e : Expr) : List Place :=
   (topOperands ctx e).foldl (fun acc o => union acc (match o with
     | .place q => ctx.sl.of q
     | o => locSlots ctx.prog ctx.sl ctx.env o)) []
 
-/-- The places among the operands that the operation at the top of `e`
-reads where they are (`topOperands`). -/
+/-- The places among the top operands of `e`. -/
 def topPlaces (ctx : Ctx) (e : Expr) : List Place :=
   (topOperands ctx e).filterMap fun
     | .place q => some q
@@ -126,16 +64,11 @@ def topDrops : Expr → List Place
   | .withDrops _ _ early post => early ++ post
   | _ => []
 
-/-- The slots among `d`, those that the value `e` of an assignment to `p`
-last uses at the top of the statement, in the order of `owned`, that die
-before the value is stored, when the operation at the top of `e` reads
-the old value that the store replaces where it is (#252); `none` when it
-does not. The old value of a whole slot dies in the place of its slot in
-`owned`, even when that operation destroys it once done, and a field's
-in the place of its variable, first when the function does not own it,
-as `self` in `__init__`; the old value of an element or of what a
-reference bound with `ref` points to dies when the new value is stored,
-after them all. -/
+/-- The slots of `d` that die before the store, in the order of `owned`,
+when the top operation of `e` reads the old value of `p` where it is
+(#252); `none` otherwise. An old whole slot or field dies in its place,
+and an element's or a reference's old value dies at the store, after the
+rest. -/
 def storeSplit (ctx : Ctx) (p : Place) (e e' : Expr) (d : List Place) : Option (List Place) :=
   let before (x : Place) :=
     if ctx.owned.contains x then d.filter (ctx.owned.takeWhile (· != x)).contains else []
@@ -145,58 +78,52 @@ def storeSplit (ctx : Ctx) (p : Place) (e e' : Expr) (d : List Place) : Option (
     else if (topDrops e').contains p then some d
     else none
   else if (ctx.sl.aliases.lookup (splitPlace p).1).isNone && !splitPlace.indexed p then
-    match ctx.sl.of p with
-    | [h] => if (topPlaces ctx e).any (overlaps p) then some (before h) else none
-    | _ => none
+    let h : Place := .var (splitPlace p).1
+    if (topPlaces ctx e).any (overlaps p) then some (before h) else none
   else if (ctx.sl.of p).any (topDirect ctx e).contains then some d
   else none
 
-/-- The value `e` of an assignment, which destroys the places `ds` once it
-is read, before it is stored. -/
+/-- The value of an assignment, which destroys `ds` once it is read. -/
 def beforeStore (e : Expr) : List Place → Expr
   | [] => e
-  | ds => .withDrops (.withDrops e [] [] []) ds [] []
+  | ds => .withDrops (.withDrops e [] [] []) (outerOnly ds) [] []
 
 /-- The elaboration of the assignment `p = e`, given the slots live after
-it, `after`. The value `e` is evaluated after the indices of `p`, and a
-slot whose last use is one of those indices dies there, before the value
-(#306). The values that `e` last uses at the top of the statement die with
-the statement's other values, after it, unless the old value that it
-replaces dies at the top of `e` too (`storeSplit`): those that die before
-it die before the new value is stored, but those that a reference that `e`
-returns may point into, which the store reads, and those after it after
-the store, then the new value of a whole slot that is not live after it
-(#252). -/
+it. The indices of `p` are evaluated first, and a slot whose last use is
+one of them dies there (#306). The old value dies with the values `e` last
+uses, before or at the store, unless it dies at the top of `e` too
+(`storeSplit`); a whole slot's new value that is not live after the
+statement dies last (#252). -/
 def elabAssign (ctx : Ctx) (p : Place) (e : Expr) (after : List Place) : List Stmt :=
   let sl := ctx.sl
-  let target := if sl.isSlot p then [] else sl.of p
-  let live := union (diff after (if sl.isSlot p then [p] else [])) target
+  let target := if sl.isSlot p then sl.above p else sl.of p
+  let live := union (diff after (if sl.isSlot p then sl.defines p else [])) target
   let late := match p with | .index q _ => placeTyOf ctx.prog ctx.env q == some .int | _ => false
   let (q, pending) := elabPlace { ctx with indexOwned := true } p (union after (uses sl e)) late
   let e' := elabExpr ctx true e live
   let gone := e'.dropped ++ consumedIn ctx e ++ consumedIndex ctx p ++ placeDrops q
   let out := buildInPlace ctx p e e'.out
-  let dead := union (dying sl (.assign p e) gone after) pending
+  let dead := union (diff (dying sl (.assign p e) gone after)
+    (retained sl ctx.mustWrite after (.assign p e))) pending
   let d := ctx.owned.filter (diff e'.uses (union (moves sl e) (union gone live))).contains
   let guarded := (union pending (partlyMoved ctx (.assign p e))).contains
   match (storeSplit ctx p e e'.out d).map (diff · (locSlots ctx.prog sl ctx.env e)) with
   | none => .assign q out :: drops ctx.owned dead guarded
   | some pre =>
     .assign q (beforeStore out pre) ::
-      (drops ctx.owned (diff dead (p :: pre)) guarded ++ drops ctx.owned (dead.filter (· == p)))
+      (drops ctx.owned (diff dead (p :: pre)) guarded ++
+        drops ctx.owned (dead.filter fun q => q == p && !(dead.any fun g => g != q && belowPlace g q)))
 
 mutual
-/-- Elaborates the statement `s`, given the slots live after it. What dies at
-it, given what its expressions destroy or consume, dies right after it. The
-value that an assignment to a whole slot replaces is not live after its
-expression, whether or not the new one is (#191). The value that `_ = e`
-discards dies after what its operation last uses, as in the compiler, so
-the operation destroys those itself, as one nested in an expression does
-(#250). -/
+/-- Elaborates the statement `s`, given the slots live after it. What dies
+at it, given what its expressions destroy or consume, dies right after
+it. The value an assignment replaces is not live after its expression; a
+discarded value dies after what its operation last uses (#191, #250). -/
 def elabStmt (ctx : Ctx) (s : Stmt) (after : List Place) : List Stmt :=
   let sl := ctx.sl
   let rest (s' : Stmt) (inner : List Place) : List Stmt :=
-    s' :: drops ctx.owned (dying sl s inner after) (partlyMoved ctx s).contains
+    s' :: drops ctx.owned (diff (dying sl s inner after) (retained sl ctx.mustWrite after s))
+      (partlyMoved ctx s).contains
   match s with
   | .ifElse c a b =>
     let yes := elabBlockLive ctx a after
@@ -238,15 +165,21 @@ def elabStmt (ctx : Ctx) (s : Stmt) (after : List Place) : List Stmt :=
     let args' := elabPrintArgs ctx args after
     rest (.print args') (droppedList args' ++ consumedList ctx args)
 
-/-- The slots live on entry and the elaborated block. Lexical scope flows
-into the suffix; its entry liveness flows back to the current statement. -/
+/-- Whether the statement is a declaration without an initializer, which
+elaborates to itself: its value is filled in later. -/
+def bareDecl : Stmt → Bool
+  | .decl _ _ none => true
+  | _ => false
+
+/-- The slots live on entry and the elaborated block. -/
 def elabBlockLive (ctx : Ctx) (b : List Stmt) (after : List Place) : List Place × List Stmt :=
   match b with
   | [] => (after, [])
   | s :: rest =>
     let (sl, env) := scopeAfter ctx.prog ctx.sl ctx.env s
     let tail := elabBlockLive { ctx with sl, env } rest after
-    let out := if s matches .decl _ _ none then [s] else elabStmt ctx s tail.1
+    let must := mustWriteBlock sl rest ctx.mustWrite
+    let out := if bareDecl s then [s] else elabStmt { ctx with mustWrite := must } s tail.1
     (liveStmt ctx.prog ctx.sl ctx.env s tail.1, out ++ tail.2)
 end
 
@@ -254,15 +187,166 @@ end
 def elabBlock (ctx : Ctx) (b : List Stmt) (after : List Place) : List Stmt :=
   (elabBlockLive ctx b after).2
 
-/-- Elaborates a function body. `params` is the slots the function owns on
-entry, in the order they die when several die at once; those the body never
-uses before it defines them are dropped before it runs. The slots that the
-caller reads (`Slots.kept`) are live once it ends. The local variables die after them, the
-last declared first. -/
+/-- The paths inside the field `f`, without its first step. -/
+def underField (f : Name) (paths : List Path) : List Path :=
+  (paths.filter fun p => p.head? == some f && 1 < p.length).map (·.tail)
+
+/-- The paths of the parts of a `t` in field order: a field before those
+inside it and before the field declared after it. -/
+def orderPaths : Nat → Program → Ty → List Path → List Path
+  | 0, _, _, _ => []
+  | n + 1, prog, .struct s, paths =>
+    match findStruct prog s with
+    | none => []
+    | some sd =>
+      sd.fields.foldr (fun (f, ft) acc =>
+        let here := if paths.contains [f] then [[f]] else []
+        let subs := underField f paths
+        let deeper := match subs with
+          | [] => []
+          | _ => (orderPaths n prog ft subs).map (f :: ·)
+        here ++ deeper ++ acc) []
+  | _ + 1, _, _, _ => []
+
+/-- The proper parts that a block assigns, with the type of their variable,
+and the paths that may hold a value once it is done. Only an assignment to
+a path that may already hold a value makes the part a slot; a part of a
+`ref` binding and an element index are no slots. -/
+structure Scan where
+  parts : List (Name × Ty × Path)
+  /-- The paths that may hold a value. -/
+  held : List (Name × Path)
+  /-- The paths whose value was moved away. -/
+  empty : List (Name × Path)
+
+/-- The paths that may hold a value, with `x` holding `path`. -/
+def markHeld (held : List (Name × Path)) (x : Name) (path : Path) : List (Name × Path) :=
+  if held.any (fun h => h.1 == x && h.2 == path) then held else (x, path) :: held
+
+/-- The paths whose value was moved away, with `x` empty at `path`. -/
+def markEmpty (empty : List (Name × Path)) (x : Name) (path : Path) : List (Name × Path) :=
+  if empty.any (fun h => h.1 == x && h.2 == path) then empty else (x, path) :: empty
+
+/-- The paths that may still hold a value once the value at `path` of `x`
+is assigned: those at or below it that were moved away are filled. -/
+def fillEmpty (empty : List (Name × Path)) (x : Name) (path : Path) : List (Name × Path) :=
+  empty.filter fun h => !(h.1 == x && path.isPrefixOf h.2)
+
+/-- Whether `x` may still hold a value at `path` or above it. -/
+def holdsAbove (held empty : List (Name × Path)) (x : Name) (path : Path) : Bool :=
+  held.any (fun h => h.1 == x && h.2.isPrefixOf path) &&
+    !empty.any (fun h => h.1 == x && h.2.isPrefixOf path)
+
+mutual
+/-- The paths whose value the place `p` moves away: each `q^` in it. -/
+def emptyPlace (empty : List (Name × Path)) : Place → List (Name × Path)
+  | .var _ => empty
+  | .field p _ => emptyPlace empty p
+  | .index p i => emptyExpr (emptyPlace empty p) i
+  | .transferred p => emptyPlace empty p
+
+/-- The paths whose value the expression `e` moves away: each `q^` in it,
+its indices included. -/
+def emptyExpr (empty : List (Name × Path)) : Expr → List (Name × Path)
+  | .int _ | .bool _ | .str _ => empty
+  | .place p | .copy p => emptyPlace empty p
+  | .transfer p =>
+    let (x, path) := splitPlace p
+    if splitPlace.indexed p then emptyPlace empty p else
+      emptyPlace (markEmpty empty x path) p
+  | .call _ es | .list _ es | .listInit _ es => emptyExprs empty es
+  | .method p _ es => emptyExprs (emptyPlace empty p) es
+  | .unary _ a | .withDrops a _ _ _ | .temp _ a => emptyExpr empty a
+  | .binary _ a b => emptyExpr (emptyExpr empty a) b
+
+/-- The paths whose value the expressions `es` move away. -/
+def emptyExprs (empty : List (Name × Path)) : List Expr → List (Name × Path)
+  | [] => empty
+  | e :: es => emptyExprs (emptyExpr empty e) es
+end
+
+mutual
+/-- The parts that the statement `s` assigns, and the paths that may hold a
+value after it. -/
+def scanStmt (prog : Program) (env : TyEnv) (refs : List Name) (held empty : List (Name × Path))
+    (s : Stmt) : Scan :=
+  match s with
+  | .decl x _t init =>
+    ⟨[], if init.isSome then markHeld held x [] else held,
+      match init with | some e => fillEmpty (emptyExpr empty e) x [] | none => empty⟩
+  | .refDecl _ e => ⟨[], held, emptyExpr empty e⟩
+  | .assign p e =>
+    let (x, path) := splitPlace p
+    let empty := emptyExpr empty e
+    let here := if path.isEmpty then [] else
+      match placeTyOf prog env p, placeTyOf prog env (.var x) with
+      | some t, some rt =>
+        if splitPlace.indexed p || throughTransfer p || refs.contains x then []
+        else if holdsAbove held empty x path && needsDrop t then [(x, rt, path)] else []
+      | _, _ => []
+    ⟨here, markHeld held x path, fillEmpty empty x path⟩
+  | .expr e | .discard e => ⟨[], held, emptyExpr empty e⟩
+  | .print es => ⟨[], held, emptyExprs empty es⟩
+  | .ret e => ⟨[], held, match e with | some e => emptyExpr empty e | none => empty⟩
+  | .ifElse c a b =>
+    ⟨(scanBlock prog env refs held (emptyExpr empty c) a).parts ++
+      (scanBlock prog env refs held (emptyExpr empty c) b).parts, held, empty⟩
+  | .whileLoop c body =>
+    let first := scanBlock prog env refs held (emptyExpr empty c) body
+    -- A second iteration replaces what the first one left at the same path.
+    ⟨(scanBlock prog env refs first.held (emptyExpr first.empty c) body).parts, held, empty⟩
+  | _ => ⟨[], held, empty⟩
+
+/-- The parts that the block `b` assigns, and the paths that may hold a
+value after it. -/
+def scanBlock (prog : Program) (env : TyEnv) (refs : List Name) (held empty : List (Name × Path)) :
+    List Stmt → Scan
+  | [] => ⟨[], held, empty⟩
+  | s :: rest =>
+    let here := scanStmt prog env refs held empty s
+    let env := match s with
+      | .decl x t _ => (x, t) :: env
+      | _ => env
+    let refs := match s with
+      | .refDecl x _ => x :: refs
+      | _ => refs
+    let tail := scanBlock prog env refs here.held here.empty rest
+    ⟨here.parts ++ tail.parts, tail.held, tail.empty⟩
+end
+
+/-- A `var` or `mut` parameter starts holding its value whole. -/
+def startHeld (params : List Param) : List (Name × Path) :=
+  (params.filter fun p => p.conv == .owned || p.conv == .mutable).map fun p => (p.name, [])
+
+/-- The assigned parts of a block, in field order and with no duplicates. -/
+def orderedParts (prog : Program) (raw : List (Name × Ty × Path)) : List Place :=
+  (raw.map (·.1)).eraseDups.flatMap fun x =>
+    match raw.find? (fun r => r.1 == x) with
+    | none => []
+    | some (_, t, _) =>
+      let paths := ((raw.filter fun r => r.1 == x).map fun r => r.2.2).eraseDups
+      (orderPaths ((paths.map List.length).sum + 1) prog t paths).map (partPlace x)
+
+/-- The parts of a body whose replaced value it destroys early. -/
+def assignedParts (prog : Program) (env : TyEnv) (params : List Param) (body : List Stmt) :
+    List Place :=
+  orderedParts prog (scanBlock prog env [] (startHeld params) [] body).parts
+
+/-- Elaborates a function body. `params` are the slots the function owns on
+entry, in the order they die; those the body never uses before it defines
+them are dropped before it runs. Each owned slot is followed by its
+assigned parts, and a part of a parameter the function does not own, such
+as `self` in an initializer, is owned for its own destruction alone and
+dies first. The slots the caller reads (`Slots.kept`) are live once it
+ends; the locals die after them, the last declared first. -/
 def elabBody (prog : Program) (sl : Slots) (env : TyEnv) (params : List Place)
     (body : List Stmt) : List Stmt :=
-  let owned := union params (declaredBlock body).reverse
-  let block := elabBlockLive ⟨prog, sl, owned, env, params, false⟩ body sl.kept
+  let declared := union params (declaredBlock body).reverse
+  let owned := declared.flatMap fun p => p :: sl.partsUnder (splitPlace p).1
+  let orphans := sl.parts.filter fun q =>
+    !(declared.any fun p => (splitPlace p).1 == (splitPlace q).1)
+  let owned := orphans ++ owned
+  let block := elabBlockLive ⟨prog, sl, owned, env, params, false, []⟩ body sl.kept
   drops owned (diff params block.1) ++ block.2
 
 /-- The slots of the `var` and `mut` parameters among `params` whose values
@@ -294,15 +378,16 @@ def skipEntry (r : Name) : List Stmt → List Stmt
     if x == r then skipEntry r rest else .drop (.var x) :: skipEntry r rest
   | b => b
 
-/-- Elaborates a function, a method or an initializer of the program
-`prog`. An `out` parameter that is the result is the caller's value: the
-function keeps it, and the value an assignment replaces dies as a `mut`
-parameter's does. -/
+/-- Elaborates a function, method or initializer. An `out` result is the
+caller's, like a `mut` parameter. -/
 def elabFun (prog : Program) (fd : FunDecl) : FunDecl :=
-  let body := (tempBlock prog (paramEnv fd.params) 0 fd.body).1
-  let slots := slotsOf none fd.params
+  let env := paramEnv fd.params
+  let parts := assignedParts prog env fd.params fd.body
+  let body := (tempBlock prog env 0 fd.body).1
+  let slots := slotsOf none parts fd.params
   let out := outResult fd
-  let elaborated := elabBody prog { slots with kept := slots.kept ++ out } (paramEnv fd.params)
+  let kept := slots.kept ++ out ++ paramParts [.out] fd.params parts
+  let elaborated := elabBody prog { slots with kept } env
     ((ownedParams fd.params).reverse ++ out) body
   { fd with body := match fd.resultOut with
       | some p => skipEntry p.name elaborated
@@ -313,7 +398,7 @@ is a slot of its own, and those whose values are dropped are owned. -/
 def elabDeinit (prog : Program) (sd : StructDecl) (body : List Stmt) : List Stmt :=
   let self : Param := ⟨.deinit, "self", .struct sd.name⟩
   let body := (tempBlock prog (paramEnv [self]) 0 body).1
-  elabBody prog (slotsOf (some (sd.fields.map (·.1))) [self]) (paramEnv [self])
+  elabBody prog (slotsOf (some (sd.fields.map (·.1))) [] [self]) (paramEnv [self])
     ((sd.fields.filter (needsDrop ·.2)).map (.field (.var "self") ·.1)) body
 
 /-- Elaborates a struct: its initializer, destructor and methods. -/

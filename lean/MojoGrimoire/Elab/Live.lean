@@ -8,11 +8,17 @@ Elaboration finds those points with a liveness analysis that runs backwards
 through each block. The unit it tracks is a slot: a variable, except in a
 `__deinit__`, where each field of `self` is a slot of its own, since Mojo
 destroys the fields of a value being destroyed one by one, each after its
-own last use. A reference bound with `ref` is no slot: a use of it is a use
+own last use. A field that the body assigns is a slot of its own too
+(`parts`), in any function: an assignment replaces the field's value, so
+the old value dies at its last use, which may lie before the assignment
+(#396). A use of a field is a use of the variable and of each slot it may
+hold; a use of the variable whole is a use of every slot in it. A
+reference bound with `ref` is no slot: a use of it is a use
 of every slot it may point into, while binding it is not a use of a bare or
 field place it only locates, so an unused binding keeps nothing alive. A
 subscript or `q^` on the way is read, as the compiler reads it. A `mut`
-parameter is live at every exit, since the caller reads it (#251).
+parameter is live at every exit, since the caller reads it (#251), and so
+is a field of one that the body assigns.
 
 The checker forbids a declaration that hides a variable in scope, so a name
 denotes one variable within its lexical scope. The slots that die after a
@@ -27,21 +33,50 @@ open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- The slots of a function: `fieldwise` is `some fs` in a `__deinit__`,
 where the fields `fs` of `self` are slots of their own, and `none`
-elsewhere. `aliases` maps each reference bound with `ref` to the slots it
-may point into, and `binds` to the places themselves, with each reference
-among them replaced by the places it may point into. `kept` holds the `mut`
-parameters, `self` among them, whose values are dropped: the caller reads
-them once the function returns, so they are live at every exit (#251). -/
+elsewhere. `parts` are the proper parts of a variable that the body
+assigns, each a slot of its own, in the order of the fields of their
+structs (#396). `aliases` maps each reference bound with `ref` to the slots
+it may point into, and `binds` to the places themselves, with each
+reference among them replaced by the places it may point into. `kept` holds
+the `mut` parameters, `self` among them, whose values are dropped: the
+caller reads them once the function returns, so they are live at every exit
+(#251); so are the assigned parts of a `mut` or `out` parameter. -/
 structure Slots where
   fieldwise : Option (List Name)
+  parts : List Place
   aliases : List (Name × List Place)
   binds : List (Name × List Place)
   kept : List Place
 
+/-- How the place `q` lies relative to the slot `p`: `q` is `p` or a part
+of it, or `p` is a part of `q`. -/
+def placeOverlaps (p q : Place) : Bool :=
+  let (x, a) := splitPlace p
+  let (y, b) := splitPlace q
+  x == y && (a.isPrefixOf b || b.isPrefixOf a)
+
+/-- Whether the slot `q` is strictly below the slot `p`: a part of it, not
+it. -/
+def belowPlace (p q : Place) : Bool :=
+  let (x, a) := splitPlace p
+  let (y, b) := splitPlace q
+  x == y && a != b && a.isPrefixOf b
+
+/-- A place is not below itself. -/
+@[simp] theorem belowPlace_self (p : Place) : belowPlace p p = false := by
+  unfold belowPlace
+  cases splitPlace p with
+  | mk x a => simp
+
+/-- The assigned parts of the variable `x`, in field order. -/
+def Slots.partsUnder (sl : Slots) (x : Name) : List Place :=
+  sl.parts.filter fun q => (splitPlace q).1 == x
+
 /-- The slots that a use of the place `p` touches: the slot of its variable,
 or, for `self` in a `__deinit__`, the slot of the field of `self` it is in,
-or every field's slot for `self` itself. A use through a reference touches
-every slot it may point into, so that they live as long as it is used. -/
+or every field's slot for `self` itself, and then every assigned part that
+holds `p` or lies in it. A use through a reference touches every slot it
+may point into, so that they live as long as it is used. -/
 def Slots.of (sl : Slots) (p : Place) : List Place :=
   match sl.aliases.lookup (splitPlace p).1 with
   | some os => os
@@ -49,18 +84,52 @@ def Slots.of (sl : Slots) (p : Place) : List Place :=
     match sl.fieldwise, splitPlace p with
     | some fs, ("self", []) => fs.map (.field (.var "self") ·)
     | some _, ("self", f :: _) => [.field (.var "self") f]
-    | _, (x, _) => [.var x]
+    | _, (x, _) => .var x :: sl.parts.filter (placeOverlaps p)
 
-/-- Whether the place `p` is a whole slot, so that transferring it or
-assigning to it moves or defines the slot. A reference is not a slot:
-assigning to it writes through it. -/
+/-- Whether `p` is the assigned part `q`, whatever its `p^` or index on the
+way: the place of its variable and path. -/
+def Slots.isPart (sl : Slots) (p : Place) : Bool :=
+  sl.parts.any fun q => splitPlace q == splitPlace p
+
+/-- The place of the slot `p` itself, without a `p^` on the way. -/
+def slotPlace (p : Place) : Place :=
+  partPlace (splitPlace p).1 (splitPlace p).2
+
+/-- Whether the place `p` is a slot, so that transferring it or assigning to
+it moves or defines the slot: a whole variable, a field of `self` in a
+`__deinit__`, or a proper part that the body assigns. A reference is not a
+slot: assigning to it writes through it. -/
 def Slots.isSlot (sl : Slots) (p : Place) : Bool :=
   if (sl.aliases.lookup (splitPlace p).1).isSome then false else
   match sl.fieldwise, p with
   | some _, .var "self" => false
   | some _, .field (.var "self") _ => true
   | _, .var _ => true
-  | _, _ => false
+  | _, _ => !splitPlace.indexed p && sl.isPart p
+
+/-- The slots that an assignment to the slot `p` defines: `p` and the
+assigned parts below it. -/
+def Slots.defines (sl : Slots) (p : Place) : List Place :=
+  p :: sl.parts.filter (belowPlace p ·)
+
+/-- The slots that hold an assignment to the proper part `p` while it
+writes: the variable and the assigned parts above it. -/
+def Slots.above (sl : Slots) (p : Place) : List Place :=
+  if (splitPlace p).2.isEmpty then [] else
+    .var (splitPlace p).1 :: sl.parts.filter fun q => belowPlace q p
+
+/-- The slots that a transfer of `p` moves away: the slot itself and the
+assigned parts below it. -/
+def Slots.movesOf (sl : Slots) (p : Place) : List Place :=
+  sl.defines (slotPlace p)
+
+/-- The slots of a transfer of `p` for liveness: those it moves away whole,
+or, with `partsOnly`, those that may hold no value once it moves a proper
+part, whose drops then check the slot first. -/
+def transferSlots (sl : Slots) (p : Place) (partsOnly := false) : List Place :=
+  if sl.isSlot p then
+    if partsOnly && (splitPlace p).2.isEmpty then [] else sl.movesOf p
+  else if partsOnly then sl.of p else []
 
 /-- The slots of `a` that are not in `b`. -/
 def diff (a b : List Place) : List Place := a.filter (!b.contains ·)
@@ -121,8 +190,7 @@ def moves (sl : Slots) (e : Expr) (partsOnly := false) : List Place :=
   match e with
   | .int _ | .bool _ | .str _ => []
   | .transfer p =>
-    let targets := if sl.isSlot p != partsOnly then sl.of p else []
-    union targets (indexMoves sl p partsOnly)
+    union (transferSlots sl p partsOnly) (indexMoves sl p partsOnly)
   | .place p | .copy p => indexMoves sl p partsOnly
   | .call _ args => movesList sl args partsOnly
   | .method p _ args => union (indexMoves sl p partsOnly) (movesList sl args partsOnly)
@@ -144,10 +212,10 @@ def usesOpt (sl : Slots) : Option Expr → List Place
   | none => []
 
 /-- The slots defined by a declaration with an initial value or an assignment
-to a whole slot. -/
+to a slot: the slot and the assigned parts below it. -/
 def defs (sl : Slots) : Stmt → List Place
-  | .decl x _ (some _) => [.var x]
-  | .assign p _ => if sl.isSlot p then [p] else []
+  | .decl x _ (some _) => .var x :: sl.partsUnder x
+  | .assign p _ => if sl.isSlot p then sl.defines p else []
   | _ => []
 
 /-- The slots that the simple statement `s` uses. An assignment to a part of
@@ -157,7 +225,8 @@ def usesStmt (sl : Slots) : Stmt → List Place
   | .decl _ _ init => usesOpt sl init
   | .refDecl _ e => bindUses sl e
   | .assign p e =>
-    if sl.isSlot p then uses sl e else union (uses sl e) (union (sl.of p) (indexUses sl p))
+    if sl.isSlot p then union (uses sl e) (sl.above p)
+    else union (uses sl e) (union (sl.of p) (indexUses sl p))
   | .expr e | .discard e => uses sl e
   | .print args => usesList sl args
   | _ => []
@@ -170,15 +239,49 @@ def movesStmt (sl : Slots) (s : Stmt) (partsOnly := false) : List Place :=
   | .print args => movesList sl args partsOnly
   | _ => []
 
+/-- The slots that a set of places destroyed together destroys as well:
+those among them and the assigned parts they hold. -/
+def underAny (gone : List Place) (q : Place) : Bool :=
+  gone.any fun g => g == q || belowPlace g q
+
 /-- The slots that die right after the simple statement `s`, given the
 slots `gone` that its expressions destroy or consume, and the slots `after`
 live after it: those it uses but neither moves away nor leaves in `gone`,
 and those it defines, unless they are live. `gone` holds values that die
 before `s` defines anything, so it never holds the value that `s` defines,
 even when an assignment destroys or consumes the old value of the slot it
-assigns. -/
+assigns. A place that a destroyed place holds dies with it. -/
 def dying (sl : Slots) (s : Stmt) (gone after : List Place) : List Place :=
-  diff (union (diff (usesStmt sl s) (union (movesStmt sl s) gone)) (defs sl s)) after
+  let used := (diff (usesStmt sl s) (union (movesStmt sl s) gone)).filter
+    fun q => !underAny gone q
+  diff (union used (defs sl s)) after
+
+mutual
+/-- The slots that the statement `s` assigns on every path through it: the
+slots an assignment defines, and those both branches of an `if` define. A
+loop may run no iteration, so it defines none. -/
+def mustWrite (sl : Slots) : Stmt → List Place
+  | .assign p _ => if sl.isSlot p then sl.defines p else []
+  | .ifElse _ a b => (mustWriteBlock sl a []).filter (mustWriteBlock sl b []).contains
+  | _ => []
+
+/-- The slots that the block `b` assigns on every path to its end, or in
+the slots `after` that every path reaches when it leaves `b`. -/
+def mustWriteBlock (sl : Slots) : List Stmt → List Place → List Place
+  | [], after => after
+  | .ret _ :: _, _ => []
+  | s :: rest, after => union (mustWrite sl s) (mustWriteBlock sl rest after)
+end
+
+/-- The defined proper parts that stay in their variable at the statement
+`s`: those whose value, when nothing uses it, is not replaced on every path
+after the statement, and whose variable is live after it. Destroying such a
+part would leave its variable partly built while it still holds other
+values. -/
+def retained (sl : Slots) (mustWrite after : List Place) : Stmt → List Place
+  | s => (defs sl s).filter fun q =>
+    !(splitPlace q).2.isEmpty && !mustWrite.contains q &&
+      after.any fun a => belowPlace a q
 
 /-- Whether a value of type `t` is dropped: one of struct type, or a list
 or an array of them. -/
@@ -187,17 +290,94 @@ def needsDrop : Ty → Bool
   | .list t | .array t _ => needsDrop t
   | _ => false
 
+/-- The places among `ps` that no other one holds: those left when a set of
+slots die together, since destroying an outer value destroys the parts it
+holds already. -/
+def outerOnly (ps : List Place) : List Place :=
+  ps.filter fun q => !(ps.any fun p => belowPlace p q)
+
+/-- Pruning an empty set of slots changes nothing. -/
+@[simp] theorem outerOnly_nil : outerOnly [] = [] := rfl
+
+/-- A place outside a set of places is outside the places its members hold
+of each other too. -/
+theorem not_mem_outerOnly {q : Place} {ps : List Place} (h : q ∉ ps) : q ∉ outerOnly ps :=
+  fun hm => h (List.mem_filter.mp hm).1
+
+/-- A filtered list whose members are all one variable has no member below
+another, so pruning it changes nothing. -/
+theorem outerOnly_filter_var (x : Name) (l after : List Place) :
+    outerOnly (l.filter fun p => (p == .var x) && !after.contains p) =
+      l.filter fun p => (p == .var x) && !after.contains p := by
+  unfold outerOnly
+  apply List.filter_eq_self.mpr
+  intro q hq
+  rw [Bool.not_eq_true', List.any_eq_false]
+  intro p hp below
+  rw [List.mem_filter] at hq hp
+  have hq' : q = .var x := (Place.beq_iff _ _).mp (Bool.and_eq_true_iff.mp hq.2).1
+  have hp' : p = .var x := (Place.beq_iff _ _).mp (Bool.and_eq_true_iff.mp hp.2).1
+  subst hq' hp'
+  simp [belowPlace] at below
+
+/-- A filtered list whose members are all one variable has no member below
+another, so pruning it changes nothing, with the membership test written as
+a decision. -/
+theorem outerOnly_filter_var_mem (x : Name) (l after : List Place) [LawfulBEq Place] :
+    outerOnly (l.filter fun p => (p == .var x) && !decide (p ∈ after)) =
+      l.filter fun p => (p == .var x) && !decide (p ∈ after) := by
+  unfold outerOnly
+  apply List.filter_eq_self.mpr
+  intro q hq
+  rw [Bool.not_eq_true', List.any_eq_false]
+  intro p hp below
+  rw [List.mem_filter] at hq hp
+  have hq' : q = .var x := (Place.beq_iff _ _).mp (Bool.and_eq_true_iff.mp hq.2).1
+  have hp' : p = .var x := (Place.beq_iff _ _).mp (Bool.and_eq_true_iff.mp hp.2).1
+  subst hq' hp'
+  simp [belowPlace_self] at below
+
+/-- Pruning a list filtered out of a single place changes nothing. -/
+theorem outerOnly_filter_singleton (x : Name) (p : Place → Bool) :
+    outerOnly ([Place.var x].filter p) = [Place.var x].filter p := by
+  by_cases hb : p (.var x) = true
+  · rw [show [Place.var x].filter p = [Place.var x] by simp [hb]]
+    unfold outerOnly
+    rw [List.filter_eq_self]
+    intro a ha
+    rw [List.mem_singleton] at ha
+    subst ha
+    rw [Bool.not_eq_true', List.any_eq_false]
+    intro b hb' below
+    rw [List.mem_singleton] at hb'
+    subst hb'
+    simp [belowPlace_self] at below
+  · rw [show [Place.var x].filter p = [] by simp [hb], outerOnly_nil]
+
+/-- A place among the places no other one holds is among the places. -/
+theorem mem_of_mem_outerOnly {q : Place} {ps : List Place} (h : q ∈ outerOnly ps) : q ∈ ps :=
+  (List.mem_filter.mp h).1
+
 /-- The statements that drop the slots of `d`, in the order of `owned`, the
 slots a function owns, in the order they die when several die at once. A
 slot that the function does not own, such as a borrowed parameter, is never
-dropped. The slots selected by `ifPresent` might be empty on this path. -/
+dropped. A slot below another one that dies at the same point is no slot of
+its own there: destroying the outer value destroys it already. The slots
+selected by `ifPresent` might be empty on this path. -/
 def drops (owned d : List Place) (ifPresent : Place → Bool := fun _ => false) : List Stmt :=
-  (owned.filter (d.contains ·)).map fun p => if ifPresent p then .dropIfPresent p else .drop p
+  (outerOnly (owned.filter (d.contains ·))).map fun p =>
+    if ifPresent p then .dropIfPresent p else .drop p
 
 /-- The slots of the parameters among `params` whose convention is among
 `convs` and whose values are dropped. -/
 def paramSlots (convs : List Conv) (params : List Param) : List Place :=
   (params.filter fun prm => convs.contains prm.conv && needsDrop prm.ty).map (.var ·.name)
+
+/-- The assigned parts among `parts` of the parameters among `params` whose
+convention is among `convs`. -/
+def paramParts (convs : List Conv) (params : List Param) (parts : List Place) : List Place :=
+  parts.filter fun q => params.any fun prm =>
+    convs.contains prm.conv && prm.name == (splitPlace q).1
 
 mutual
 /-- The local variables whose values are dropped that the statement `s`

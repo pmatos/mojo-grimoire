@@ -19,6 +19,51 @@ namespace MojoGrimoire.Soundness
 
 open MojoGrimoire.Core MojoGrimoire.Elab
 
+mutual
+/-- A statement of the fragment assigns no proper part of a variable, so it
+gathers no assigned part. -/
+theorem scanStmt_parts_nil (prog : Program) (L : List Name) (P : List (Name × Ty)) {s : Stmt}
+    (h : opStmt prog L P s = true) :
+    ∀ (env : TyEnv) (refs : List Name) (held empty : List (Name × List Name)),
+      (scanStmt prog env refs held empty s).parts = [] := by
+  intro env refs held empty
+  match s with
+  | .pass | .expr _ | .ret _ | .decl _ _ _ | .print _ => rfl
+  | .assign p value =>
+    cases p with
+    | var name =>
+      show (scanStmt prog env refs held empty (.assign (.var name) value)).parts = []
+      simp [scanStmt, MojoGrimoire.Check.splitPlace]
+    | field q f => simp [opStmt] at h
+    | index q i => simp [opStmt] at h
+    | transferred q => simp [opStmt] at h
+  | .refDecl _ _ | .discard _ | .drop _ | .dropIfPresent _ => simp [opStmt] at h
+  | .ifElse c a b =>
+    have h' : opBlock prog L P a = true ∧ opBlock prog L P b = true := by
+      simp only [opStmt, Bool.and_eq_true] at h
+      exact ⟨h.1.2, h.2⟩
+    simp [scanStmt, scanBlock_parts_nil prog L P h'.1, scanBlock_parts_nil prog L P h'.2]
+  | .whileLoop c body =>
+    have h' : opBlock prog L P body = true := by
+      simp only [opStmt, Bool.and_eq_true] at h
+      exact h.2
+    simp [scanStmt, scanBlock_parts_nil prog L P h']
+
+/-- A block of the fragment assigns no proper part of a variable, so it
+gathers no assigned part. -/
+theorem scanBlock_parts_nil (prog : Program) (L : List Name) (P : List (Name × Ty)) {b : List Stmt}
+    (h : opBlock prog L P b = true) :
+    ∀ (env : TyEnv) (refs : List Name) (held empty : List (Name × List Name)),
+      (scanBlock prog env refs held empty b).parts = [] := by
+  intro env refs held empty
+  match b with
+  | [] => rfl
+  | s :: rest =>
+    obtain ⟨hs, hr⟩ := Bool.and_eq_true_iff.mp (by simpa [opBlock] using h)
+    simp [scanBlock, scanStmt_parts_nil prog L P hs env refs held empty,
+      scanBlock_parts_nil prog L P hr]
+end
+
 /-- Naming temporary origins preserves a literal of scalar elements whose
 calls run no code of a struct. -/
 theorem tempExpr_listLiteral (prog : Program) (fragment : OpFunctions prog) (env : TyEnv) (acc : Temps)
@@ -151,9 +196,21 @@ theorem elabBlock_struct {L : List Name} {P : List (Name × Ty)} (ctx : Ctx) (fr
   | [] => rfl
   | s :: rest =>
     obtain ⟨hs, hr⟩ := Bool.and_eq_true_iff.mp h
-    simp [elabBlockLive, elabStmt_struct ctx fragment owned s _ hs]
-    let (sl, env) := scopeAfter ctx.prog ctx.sl ctx.env s
-    exact elabBlock_struct { ctx with sl, env } fragment owned rest after hr
+    simp only [elabBlockLive]
+    let next : Ctx := { ctx with
+      sl := (scopeAfter ctx.prog ctx.sl ctx.env s).1
+      env := (scopeAfter ctx.prog ctx.sl ctx.env s).2 }
+    cases hb : bareDecl s with
+    | true =>
+      simp only [ite_true, List.singleton_append]
+      rw [elabBlock_struct next fragment owned rest after hr]
+    | false =>
+      simp only [Bool.false_eq_true, ite_false]
+      let must := mustWriteBlock (scopeAfter ctx.prog ctx.sl ctx.env s).1 rest ctx.mustWrite
+      let ctx' : Ctx := { ctx with mustWrite := must }
+      rw [elabStmt_struct ctx' fragment owned s _ hs]
+      simp only [List.singleton_append]
+      rw [elabBlock_struct next fragment owned rest after hr]
 termination_by structural body
 end
 
@@ -193,9 +250,12 @@ theorem elabFun_struct {L : List Name} {P : List (Name × Ty)} (prog : Program) 
     rw [FunDecl.resultOut, List.find?_eq_none]
     intro p mem
     simp [noOut p mem]
-  simp only at params h slots owned
+  have partsNil : assignedParts prog (paramEnv ps) ps body = [] := by
+    simp [assignedParts, orderedParts,
+      scanBlock_parts_nil prog L P h (paramEnv ps) [] (startHeld ps) []]
+  simp only at params h slots owned partsNil
   simp [elabFun, outResult, resNone, tempBlock_struct prog fragment _ 0 body h, elabBody, owned, slots,
-    MojoGrimoire.Check.union, drops]
+    partsNil, paramParts, MojoGrimoire.Check.union, drops, MojoGrimoire.Elab.Slots.partsUnder]
   exact elabBlock_struct _ fragment rfl body _ h
 
 /-- A program of the fragment with no destructor-owned locals is itself

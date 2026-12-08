@@ -124,6 +124,16 @@ two disagree, the model follows the compiler.
   after each of its sub-fields was assigned. The same holds for a loop
   body that leaves such a field moved out, and for overwriting the struct
   through a reference.
+- A field's replaced value dies at its last use, as a whole variable's
+  does (#396): `var h = Holder(Res(1, True), 5); print("go", h.r.go);
+  print("mid"); h.r = Res(10, False)` prints `go True`, `drop 1`, `mid`.
+  So does the value of a field in a branch or a loop body, of a `var`, a
+  `mut` or a `mut self` parameter, and of a field whose old value is moved
+  out before the assignment. A field's first value, assigned where the
+  field held nothing, as in a struct built field by field, dies with its
+  variable instead, unless a later assignment replaces it. A list element
+  is no such field: the element an assignment replaces dies when the new
+  value is stored.
 - A transfer `p^` that does not move, of an `Int`, a `Bool` or `None`,
   followed by a field or a method, or on an operand that a comparison
   borrows, is on [semantics-transfers.md](semantics-transfers.md).

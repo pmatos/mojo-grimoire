@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "ASAP elaboration: readable blocks" =>
 
-:::moduleDocs (fingerprint := "162353199942264860")
+:::moduleDocs (fingerprint := "4146992986887054535")
 :::
 
 Destruction as soon as possible: making each destruction explicit.
@@ -98,7 +98,7 @@ operation returns may point into it.
 `MojoGrimoire.Elab.Operations` makes explicit the operations inside
 expressions; this module makes explicit statements, blocks and bodies.
 
-:::readable MojoGrimoire.Elab.topOperands MojoGrimoire.Elab.topDirect MojoGrimoire.Elab.topPlaces MojoGrimoire.Elab.topDrops MojoGrimoire.Elab.storeSplit MojoGrimoire.Elab.beforeStore MojoGrimoire.Elab.elabAssign (fingerprint := "17040974337887473119")
+:::readable MojoGrimoire.Elab.topOperands MojoGrimoire.Elab.topDirect MojoGrimoire.Elab.topPlaces MojoGrimoire.Elab.topDrops MojoGrimoire.Elab.storeSplit MojoGrimoire.Elab.beforeStore MojoGrimoire.Elab.elabAssign (fingerprint := "17252126777638607648")
 *Definition: assignments.* In $`p = e`, the indices of $`p` are evaluated
 before $`e`, and a value whose last use is one of them dies there, before
 the value. The values that the operation at
@@ -115,8 +115,8 @@ parameter dies once the operands are read, as before:
   the new value, when it is not live after the statement, dies after them
   all;
 - the old value of a field, one of those operands (`topPlaces`), dies in
-  the place of its variable, or first when the function does not own the
-  variable, as `self` in `__init__`;
+  the place of that field's slot, right after its variable, or first when
+  the function does not own the variable, as `self` in `__init__`;
 - the old value of an element of a list, or of what a reference bound with
   `ref` points to, which those operands, not their indices, or the
   references they return use (`topDirect`), dies when the new value is
@@ -127,10 +127,31 @@ is stored (`beforeStore`), but those that a reference the operation
 returns may point into, which the store reads through it; the store destroys the old value, unless the
 operation did; the rest die after the statement. When the operation does
 not read the old value, or only a nested one does, the values die after
-the statement, as before.
+the statement, as before. While the store writes a proper part, the
+variable and the parts above it stay live, so the part's new value dies
+where its variable does.
 :::
 
-:::readable MojoGrimoire.Elab.elabStmt MojoGrimoire.Elab.elabBlockLive MojoGrimoire.Elab.elabBlock (fingerprint := "11225744308670168137")
+:::readable MojoGrimoire.Elab.underField MojoGrimoire.Elab.orderPaths MojoGrimoire.Elab.Scan MojoGrimoire.Elab.markHeld MojoGrimoire.Elab.markEmpty MojoGrimoire.Elab.fillEmpty MojoGrimoire.Elab.holdsAbove MojoGrimoire.Elab.emptyExpr MojoGrimoire.Elab.scanStmt MojoGrimoire.Elab.startHeld MojoGrimoire.Elab.orderedParts MojoGrimoire.Elab.assignedParts (fingerprint := "16621441790017481216")
+*Definition: the assigned parts of a body.* Which proper parts of a
+value can be slots of their own is decided by scanning the body
+(`scanStmt`, `Scan`). The scan carries, for each variable, the paths that
+may already hold a value (`held`) and those that may be empty (`empty`):
+a `var` or `mut` parameter starts held whole (`startHeld`), an `out`
+parameter such as `self` starts empty, and a declaration with a value
+marks its variable held. An assignment to a path that may hold a value at
+that point (`holdsAbove`) is the only one that can replace a value, so
+only that path becomes an assigned part; this keeps the unread fields of
+a struct built field by field from dying at their initialization. The
+assigned paths are put in field order (`orderPaths`), a field's own path
+before those inside it and each field before the one declared after it
+(`orderedParts`), and `assignedParts` gives the parts of a body. The
+functions of the scan are `markHeld`, `markEmpty` and `fillEmpty` for the
+held and empty sets, `emptyExpr` for the paths an expression leaves
+empty, and `underField` for the paths inside a field.
+:::
+
+:::readable MojoGrimoire.Elab.elabStmt MojoGrimoire.Elab.elabBlockLive MojoGrimoire.Elab.elabBlock (fingerprint := "186824631333957847")
 *Definition: the destruction of values.* Given the slots live after a statement:
 
 - a simple statement's expressions are made explicit, and the statement is
@@ -184,10 +205,12 @@ A while test that returns a Boolean reference keeps its origins until execution 
 whose last use was the test.
 :::
 
-:::readable MojoGrimoire.Elab.elabBody MojoGrimoire.Elab.ownedParams MojoGrimoire.Elab.paramEnv MojoGrimoire.Elab.outResult MojoGrimoire.Elab.outResult_nil MojoGrimoire.Elab.skipEntry MojoGrimoire.Elab.elabFun (fingerprint := "8514158299811939739")
+:::readable MojoGrimoire.Elab.elabBody MojoGrimoire.Elab.ownedParams MojoGrimoire.Elab.paramEnv MojoGrimoire.Elab.outResult MojoGrimoire.Elab.outResult_nil MojoGrimoire.Elab.skipEntry MojoGrimoire.Elab.elabFun (fingerprint := "15958399782004929744")
 *Definition: function bodies.* A function owns its `var` and `mut`
 parameters and its local variables whose values are dropped, and the
-`out` parameter that is its result; a `mut`
+`out` parameter that is its result, with the assigned parts of these: a
+field that the body replaces dies at its own last use, before the variable
+it belongs to. A `mut`
 parameter, `self` among them, is kept for the caller, so only the old
 value that an assignment replaces dies, at its last use; when several die at once,
 the parameters die first, then the temporaries that a call borrows, then
@@ -207,7 +230,7 @@ call in whose arguments it is made, with that call's temporaries, the
 last made first (`Elaborated.opAt`).
 :::
 
-:::readable MojoGrimoire.Elab.elabDeinit (fingerprint := "6245528832391791911")
+:::readable MojoGrimoire.Elab.elabDeinit (fingerprint := "1063964418275170989")
 *Definition: destructors.* In `__deinit__(deinit self)` the fields of
 `self` are slots of their own. Those whose values are dropped are owned on
 entry, and die in their order when several die at once. So such a field

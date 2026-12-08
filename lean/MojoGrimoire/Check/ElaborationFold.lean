@@ -52,12 +52,16 @@ theorem folds_append (a b : List Stmt) : blockFolds (a ++ b) = (blockFolds a || 
   | nil => simp [blockFolds]
   | cons s rest ih => simp [blockFolds, ih, Bool.or_assoc]
 
+theorem folds_dropList (l : List Place) (ifPresent : Place → Bool) :
+    blockFolds (l.map fun p => if ifPresent p then .dropIfPresent p else .drop p) = false := by
+  induction l with
+  | nil => rfl
+  | cons p rest ih => cases h : ifPresent p <;> simp [blockFolds, Stmt.folds, h, ih]
+
 theorem folds_drops (owned d : List Place) (ifPresent : Place → Bool) :
     blockFolds (drops owned d ifPresent) = false := by
   unfold drops
-  induction owned.filter (d.contains ·) with
-  | nil => rfl
-  | cons p rest ih => cases h : ifPresent p <;> simp [blockFolds, Stmt.folds, h, ih]
+  exact folds_dropList _ ifPresent
 
 theorem folds_assign (ctx : Ctx) (p : Place) (e : Expr) (after : List Place) :
     blockFolds (elabAssign ctx p e after) = Stmt.folds (.assign p e) := by

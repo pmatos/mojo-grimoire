@@ -58,8 +58,20 @@ that drops every field of `self` that needs a drop, then the passes. -/
 theorem elabDeinit_passes (p : Program) (sd : StructDecl) (n : Nat) :
     elabDeinit p sd (passes n) =
       drops (union ((droppedFields sd).map selfField) []) (diff ((droppedFields sd).map selfField) []) ++ passes n := by
-  simp only [elabDeinit, temp_passes, elabBody, declared_passes, List.reverse_nil, live_passes, deinit_params]
-  rfl
+  have flat_id : ∀ l : List Place, List.flatMap (fun p => [p]) l = l := by
+    intro l
+    induction l with
+    | nil => rfl
+    | cons a t ih => simp [ih]
+  have hps : paramSlots [Conv.mutable]
+      [{ conv := .deinit, name := "self", ty := .struct sd.name }] = [] := by
+    simp [paramSlots, needsDrop]
+  have hpp : paramParts [Conv.mutable]
+      [{ conv := .deinit, name := "self", ty := .struct sd.name }] [] = [] := by
+    simp [paramParts]
+  simp only [elabDeinit, temp_passes, elabBody, declared_passes, List.reverse_nil, live_passes, deinit_params,
+    slotsOf, MojoGrimoire.Elab.Slots.partsUnder, union, List.filter_nil,
+    List.append_nil, List.nil_append, flat_id, hps, hpp]
 
 theorem deinit_start (s : Name) (mode : Bool) (ph : Phase) (stage : Stage) (folds : Bool) (body : List Stmt) :
     (initial (deinitDecl s body) mode ph stage folds).vars = [dyingSelf (.struct s)] := rfl

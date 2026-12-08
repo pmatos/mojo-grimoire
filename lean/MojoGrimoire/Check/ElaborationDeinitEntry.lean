@@ -245,9 +245,25 @@ theorem deinit_params (sd : StructDecl) :
     (sd.fields.filter (needsDrop ·.2)).map (Place.field (.var "self") ·.1) = (droppedFields sd).map selfField := by
   simp [droppedFields, selfField]
 
+theorem outerOnly_selfFields (fs : List Name) (l : List Place) :
+    outerOnly ((fs.filter fun f => l.contains (selfField f)).map selfField) =
+      (fs.filter fun f => l.contains (selfField f)).map selfField := by
+  unfold outerOnly
+  apply List.filter_eq_self.mpr
+  intro q hq
+  rw [Bool.not_eq_true', List.any_eq_false]
+  intro p hp below
+  rw [List.mem_map] at hq hp
+  obtain ⟨f, -, rfl⟩ := hq
+  obtain ⟨g, -, rfl⟩ := hp
+  simp [belowPlace, splitPlace, splitPlace.indexed] at below
+
 theorem drops_fields (fs : List Name) (d : List Place) (c : Place → Bool) :
     drops (fs.map selfField) d c = (fs.filter fun f => d.contains (selfField f)).map fun f => dropStmt c (selfField f) := by
-  simp [drops, List.filter_map]
+  unfold drops
+  rw [List.filter_map]
+  simp only [Function.comp_def]
+  rw [outerOnly_selfFields, List.map_map]
   rfl
 
 theorem dropped_nodup (sd : StructDecl) (distinct : (sd.fields.map (·.1)).Nodup) : (droppedFields sd).Nodup :=

@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The origins of references: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3415072072385827644")
+:::moduleDocs (fingerprint := "4351796677139951425")
 :::
 
 The slots that each reference of a function body may point into.
@@ -77,7 +77,7 @@ while `p.a` and `p.a`, and `p.a` and `p`, are not. A value is built in place
 only from places that are apart.
 :::
 
-:::readable MojoGrimoire.Elab.scopeAfter MojoGrimoire.Elab.slotsOf (fingerprint := "4925609484121653366")
+:::readable MojoGrimoire.Elab.scopeAfter MojoGrimoire.Elab.slotsOf (fingerprint := "18066067791868399634")
 A function starts with its parameter types and the mutable parameters the
 caller keeps live. Each declaration extends the scope of the statements
 that follow it in the same block. Each reference records the slots that
@@ -86,7 +86,7 @@ branches start from the same incoming bindings and can use the same
 name for references into different slots.
 :::
 
-:::readable MojoGrimoire.Elab.liveStmt MojoGrimoire.Elab.liveBlock (fingerprint := "15946093322046338547")
+:::readable MojoGrimoire.Elab.liveStmt MojoGrimoire.Elab.liveBlock (fingerprint := "12455151221390483134")
 *Definition: liveness.* A slot is live at a point when a path from there
 uses it before defining it again. Liveness runs backwards:
 

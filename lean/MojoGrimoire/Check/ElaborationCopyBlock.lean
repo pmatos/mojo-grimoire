@@ -15,6 +15,14 @@ open MojoGrimoire.Core MojoGrimoire.Elab SlotPreservation ElaborationFrame RootC
 def copies (names : List Name) : List Stmt := names.map fun x => .discard (.copy (.var x))
 abbrev copyStmt (x : Name) : Stmt := .discard (.copy (.var x))
 
+/-- A block of copies assigns nothing, so it leaves the must-write set as
+it found it. -/
+theorem mustWrite_copies (sl : Slots) (names : List Name) (after : List Place) :
+    mustWriteBlock sl (names.map fun x => .discard (.copy (.var x))) after = after := by
+  induction names with
+  | nil => rfl
+  | cons x xs ih => simp [mustWriteBlock, mustWrite, union, ih]
+
 theorem lives (ctx : Ctx) (names : List Name) (after : List Place) (q : Place)
     (direct : ∀ x ∈ names, ctx.sl.of (.var x) = [.var x]) :
     q ∈ (elabBlockLive ctx (copies names) after).1 ↔ q ∈ after ∨ ∃ x ∈ names, q = .var x := by
@@ -96,7 +104,8 @@ theorem checked (ctx : Ctx) (terms : Program) (sig : FunDecl) (names : List Name
       obtain ⟨out,restOk,preservePhase,preserveLive,keepAfter⟩ := ih srcMid next result restFrame
         (srcStable ▸ fa) (changed.phase.trans fb) (srcStable ▸ la) ((live_kept changed).trans lb) source
       have compiled : elabBlock ctx (copies (x :: xs)) after = elabStmt ctx (copyStmt x) tail.1 ++ tail.2 := by
-        simp [copies,elabBlock,elabBlockLive,scopeAfter,tail,copyStmt]
+        simp [copies,elabBlock,elabBlockLive,elabStmt,elabExpr,elabPlace,scopeAfter,tail,copyStmt,bareDecl,
+          mustWrite_copies]
       refine ⟨out,?_,preservePhase.trans changed.phase,preserveLive.trans (live_kept (s := {b with changes := []}) changed),?_⟩
       · rw [compiled,checkBlock_append,StateT.run_bind,headValid]
         exact restOk

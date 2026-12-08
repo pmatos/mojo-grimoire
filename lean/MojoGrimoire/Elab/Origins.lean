@@ -186,9 +186,11 @@ def scopeAfter (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) : Slots ×
   | _ => (sl, env)
 
 /-- Slots in scope on entry to a body. The caller keeps its mutable
-parameters alive across a return. -/
-def slotsOf (fieldwise : Option (List Name)) (params : List Param) : Slots :=
-  ⟨fieldwise, [], [], paramSlots [.mutable] params⟩
+parameters alive across a return, and the assigned parts of each one. -/
+def slotsOf (fieldwise : Option (List Name)) (parts : List Place) (params : List Param) :
+    Slots :=
+  { fieldwise := fieldwise, parts := parts, aliases := [], binds := [],
+    kept := paramSlots [.mutable] params ++ paramParts [.mutable] params parts }
 
 mutual
 /-- The slots live before the statement `s`, given those live after it. A
@@ -204,10 +206,11 @@ liveness only adds the slots it uses and keeps or removes the others. A
 def liveStmt (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) (after : List Place) : List Place :=
   match s with
   | .pass | .drop _ | .dropIfPresent _ => after
-  | .decl x _ init => union (usesOpt sl init) (diff after [.var x])
+  | .decl x _ init => union (usesOpt sl init) (diff after (.var x :: sl.partsUnder x))
   | .refDecl _ e => union (bindUses sl e) after
   | .assign p e =>
-    if sl.isSlot p then union (uses sl e) (diff after [p])
+    if sl.isSlot p then
+      union (union (uses sl e) (sl.above p)) (diff after (sl.defines p))
     else union (uses sl e) (union (union (sl.of p) (indexUses sl p)) after)
   | .expr e | .discard e => union (uses sl e) after
   | .print args => union (usesList sl args) after
