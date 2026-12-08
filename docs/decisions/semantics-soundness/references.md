@@ -86,3 +86,23 @@ type and preserves the validation state. In reachable code during flow
 checking, the reference is valid and each of its origins is initialized.
 The shared frame proof will use these facts for `Int` and `Bool` in the
 variable case of its expression induction.
+
+`RefScope` proves that leaving a scope keeps the agreement on references.
+Leaving a scope drops its variables, the newest, on both sides. `Rooted`
+says that the origins of a reference start from variables in scope, and not
+that those variables outlive the reference.
+
+- **The positional condition** (`PositionalRooted`): the origins of each
+  reference start from variables declared before it that are no references.
+  It holds where a function starts (`start`), and its constructor `cons` is
+  the case of a new variable. It does not depend on which parts are
+  initialized (`aligned`), and dropping the newest variables keeps it
+  (`drop`). With distinct names it gives `Rooted` (`rooted`).
+- **Leaving a scope** (`RefFrame.exit_positional`): under the positional
+  condition and with distinct names on both sides, the variables that stay
+  agree on their references, when both sides still name the same variables.
+
+It admits no new program, and no theorem uses it yet. The frame restatement
+of step 2 adds the positional condition to the shared frame and uses
+`RefFrame.exit_positional` in `ScalarFrame.exit`. `RefScope` therefore does
+not import `ScalarFrame`.
