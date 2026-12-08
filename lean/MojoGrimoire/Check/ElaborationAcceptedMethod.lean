@@ -36,16 +36,19 @@ theorem method_inputs (p : Program) (s out : State) (x f : Name) (ty : Ty) (sig 
     | some err => rw [mismatch] at checked; contradiction
     | none =>
       simp only [mismatch,selfParam,consumedReceiver,Option.isNone_none,ite_true,plain_literals,
-        no_cleanup,Bool.and_false,Bool.false_eq_true,ite_false,pure_bind] at checked
+        no_cleanup,Bool.and_false,Bool.false_eq_true,ite_false,pure_bind,
+        forM_checkArgLiteralDrops_places p xs] at checked
       by_cases takes : passedByValue p self = true
       · refine ⟨[],?_⟩
-        simpa only [finish,changes,resultOfArgs,fit,places,List.map_cons,takes,ite_true,List.nil_append,bind_assoc,pure_bind] using checked
+        simpa only [finish,changes,resultOfArgs,fit,places,List.map_cons,takes,ite_true,List.nil_append,bind_assoc,
+          pure_bind,forM_checkArgLiteralDrops_places p xs] using checked
       · simp only [ite_eq_right takes] at checked
         obtain ⟨r,mid,read,valid⟩ := bind_success checked
         have same : mid = s := passed_state p self.conv (.var x) s mid r read
         subst mid
         refine ⟨[r],?_⟩
-        simpa only [finish,changes,resultOfArgs,fit,places,List.map_cons,bind_assoc,pure_bind] using valid
+        simpa only [finish,changes,resultOfArgs,fit,places,List.map_cons,bind_assoc,
+          pure_bind,forM_checkArgLiteralDrops_places p xs] using valid
   obtain ⟨receiver,prepared⟩ := prepared
   obtain ⟨locs,mid,located,post⟩ := bind_success prepared
   have stable : mid = s := location_state p sig.params xs s mid locs located

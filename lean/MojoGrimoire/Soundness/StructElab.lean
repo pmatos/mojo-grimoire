@@ -193,8 +193,10 @@ theorem elabOps_field (ctx : Ctx) {P : List (Name × Ty)} (owned : ctx.owned = [
     simp only [opArgs, Bool.and_eq_true] at h
     have hl : literalReads ctx e = [] := by
       cases e <;> simp_all [opArg, opExpr, literalReads]
+    have hw : wrapLiteral e = false := by
+      cases e <;> simp_all [opArg, opExpr, wrapLiteral]
     simp only [elabOps, (opArg_not_late h.1).1, (opArg_not_late h.1).2,
-      Bool.false_eq_true, ite_false, hl, MojoGrimoire.Check.union, List.filter_nil,
+      Bool.false_eq_true, ite_false, hl, hw, MojoGrimoire.Check.union, List.filter_nil,
       List.append_nil, elabExpr_field ctx owned false e _ h.1,
       elabOps_field ctx owned rest after held h.2]
 end

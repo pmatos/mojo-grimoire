@@ -132,6 +132,7 @@ built, and a transfer moved, when the arguments are loaded. -/
     (operand : Expr → EvalM Operand) (result copyResult : Expr → EvalM Result)
     (prm : Param) (a : Expr) : EvalM Pending :=
   match prm.conv, a with
+  | .owned, a@(.withDrops (.list _ _) _ _ _) => do pure (.copy (← operand a))
   | .owned, a => do
     if a matches .place _ then return .copy (← operand a)
     if a matches .list .. then return .copy (← operand a)
@@ -149,6 +150,9 @@ built, and a transfer moved, when the arguments are loaded. -/
     let o ← operand a
     pure (if passedByValue prog prm then .load o else .temp o)
   | _, a@(.list _ _) => do
+    let o ← operand a
+    pure (if passedByValue prog prm then .load o else .temp o)
+  | _, a@(.withDrops (.list _ _) _ _ _) => do
     let o ← operand a
     pure (if passedByValue prog prm then .load o else .temp o)
   | _, a => match lateCall prog a with

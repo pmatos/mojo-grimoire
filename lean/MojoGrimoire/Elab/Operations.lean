@@ -157,6 +157,8 @@ def elabOps (ctx : Ctx) (es : List Expr) (after held : List Place) : Elaborated 
     let r := if lateValue ctx.prog e then
         elabLate ctx e (union after (placeUses ctx (rest.filter (isGetter ctx.prog))))
           (union held rs.uses)
+      else if wrapLiteral e then
+        elabExpr ctx false e (union after (argLoads ctx rest))
       else elabExpr ctx false e (union (union after held) rs.uses)
     ⟨r.out :: rs.out, union r.uses rs.uses, r.dropped ++ rs.dropped, union r.transferred rs.transferred⟩
 termination_by structural es
@@ -232,7 +234,7 @@ theorem elabOps_uses (ctx : Ctx) (es : List Expr) (after held : List Place) :
   | [] => simp [elabOps, usesList]
   | e :: rest =>
     simp only [elabOps]
-    split <;> simp [usesList, elabExpr_uses, elabLate_uses, elabOps_uses]
+    split <;> (try split) <;> simp [usesList, elabExpr_uses, elabLate_uses, elabOps_uses]
 termination_by structural es
 
 /-- Elaboration finds the slots that a subscript read late uses. -/
@@ -276,7 +278,7 @@ theorem elabOps_dropped (ctx : Ctx) (es : List Expr) (after held : List Place) :
   | [] => simp [elabOps, droppedList]
   | e :: rest =>
     simp only [elabOps]
-    split <;> simp [droppedList, elabExpr_dropped, elabLate_dropped, elabOps_dropped]
+    split <;> (try split) <;> simp [droppedList, elabExpr_dropped, elabLate_dropped, elabOps_dropped]
 termination_by structural es
 
 /-- Elaboration finds the slots that the elaborated subscript read late

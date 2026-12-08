@@ -135,9 +135,9 @@ corrected against the compiler's recorded results (#25):
   literal argument of a call is built, and a transfer argument moved,
   when the call reads its arguments, after a call among them runs:
   `show([x], bump(x))` prints `2 2`. Its element places die once it is
-  built, before the callee runs its body; the model keeps them until the
-  statement's drops, a divergence tracked in
-  [#671](https://github.com/pmatos/mojo-grimoire/issues/671). The operand of a unary
+  built, before the callee runs its body, as the compiler does: with a
+  printing destructor `show([g.n], bump_g(g))` prints `mark 1`, `del 1`,
+  `1 1`, `after` when `bump_g` leaves `g.n`. The operand of a unary
   operator, of `and` and of `or` is read at once, as the compiler does. An
   `Int`, a `Bool` or a `TrivialRegisterPassable` struct passed to a `read`
   parameter, or as a `read` receiver, is passed by value (#217).

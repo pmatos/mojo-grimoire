@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Methods: readable blocks" =>
 
-:::moduleDocs (fingerprint := "12549653581079169405")
+:::moduleDocs (fingerprint := "2610001180938515434")
 :::
 
 The methods that operators and calls need, and the two errors found from
@@ -137,7 +137,7 @@ read. Any other number of arguments is `noMatchingInit` of $`?`, once
 they are typed.
 :::
 
-:::readable MojoGrimoire.Check.methodCall (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit) (fingerprint := "17426975831477864092")
+:::readable MojoGrimoire.Check.methodCall (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit) (fingerprint := "7197715373025093379")
 *Rule: a method call.* A call $`p.m(e^*)` of a method of signature
 $`\mathit{sig}`, once the indices of $`p` are checked, takes the method's
 receiver by its convention: $`p` is passed as a place, or by value to a
@@ -153,7 +153,8 @@ that every misfit, a wrong number of arguments or a receiver that may not
 change included, is `noMatchingMethod`, and as an ordinary
 call otherwise. The
 receiver and the arguments are checked again once all are read, and so
-is what a literal argument reads late (`recheckLiterals`); the
+is what a literal argument reads late (`recheckLiterals`); the drops
+that a literal argument's build makes are checked then, before the
 places the call changes are changed, and the call gives its result.
 A struct method loads its pending arguments in parameter order of priority.
 A borrowed receiver must still be readable after a getter has destroyed its last operands.

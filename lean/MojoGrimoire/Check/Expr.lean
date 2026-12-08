@@ -7,25 +7,25 @@ The checking of expressions and of the arguments of calls.
 
 An expression is checked from left to right, as Mojo evaluates it, and the
 state follows: a transfer `p^` leaves `p` uninitialized for what comes
-after it (`MojoGrimoire.Check.Transfer`). Before a field or a method, `p^`
+after it (`Transfer`). Before a field or a method, `p^`
 borrows `p`, which must be whole and could be transferred, and cannot be
 changed through it; a method whose `self` is `var` takes it, once the
 arguments are read. A place passed as an argument is passed by its
 parameter's convention (`passPlace`), and so is a call that returns a
-reference and is a located operand (`MojoGrimoire.Check.locOf`), passed to
+reference and is a located operand (`locOf`), passed to
 a `read`, `mut` or `ref` parameter or to `len`: it is not copied, and it
 stands for its origins. The operands read late, and the places that a call
-changes, are checked as `MojoGrimoire.Check.Change` says. An argument that
-does not fit is reported as `MojoGrimoire.Check.Fit` says, which also gives
+changes, are checked as `Change` says. An argument that
+does not fit is reported as `Fit` says, which also gives
 the rules of literals, of `List[u](…)` and of its `range` argument; the
-elements of some literals are checked as `MojoGrimoire.Check.Elems` says,
-and the arguments of `range` as `MojoGrimoire.Check.Range` says. The literal accepted
+elements of some literals are checked as `Elems` says,
+and the arguments of `range` as `Range` says. The literal accepted
 by `len` and its diagnostic order are described at `lenLiteral` (#341). An
 operator or a call that its operands' types reject, a method that a type
 lacks, no overload that fits or a comparison that does not fit, is
 reported before they are read, as
-`MojoGrimoire.Check.Methods` and `MojoGrimoire.Check.Compare` say. The binary checker owns the ordering of a comparison's misfit
-and the copies of its literals (`MojoGrimoire.Check.Binary`, #338).
+`Methods` and `Compare` say. The binary checker owns the ordering of a comparison's misfit
+and the copies of its literals (`Binary`, #338).
 -/
 
 namespace MojoGrimoire.Check
@@ -352,10 +352,16 @@ def checkArgs (prog : Program) (fit : Fit) (callee : Name) (load : ArgLoad) :
     List Param → List Expr → Nat → Nat → CheckM (List (List Place × Nat))
   | [], [], _, _ => pure []
   | prm :: prms, e :: args, n, m => do
-    let l ← checkArg prog fit callee prm load e
+    let l ← checkArg prog fit callee prm load (argChecked load e)
     pure (l :: (← checkArgs prog fit callee load prms args n m))
   | _, _, n, m => throw (fit.misfit (CheckError.arityMismatch callee n m))
   termination_by _ args _ _ => (sizeOf args, 2)
+  decreasing_by
+    all_goals
+      have h := sizeOf_argChecked_le load e
+      simp only [List.cons.sizeOf_spec] at *
+      apply Prod.Lex.left
+      omega
 
 /-- Checks the argument `e` of a call of `callee` of fit `fit`, passed to
 the parameter `prm`, as `checkArgs` says, and gives the places it is read

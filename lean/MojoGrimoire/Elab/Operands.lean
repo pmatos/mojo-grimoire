@@ -209,6 +209,11 @@ def laterLoadUses (ctx : Ctx) (e : Expr) (rest : List Expr) : List Place :=
   let r := loadRank ctx e
   (rest.filter fun x => loadRank ctx x >= r).flatMap fun x => loadUses ctx x
 
+/-- The places the arguments `rest` read when the call reads its
+arguments, after a literal argument is built. -/
+def argLoads (ctx : Ctx) (rest : List Expr) : List Place :=
+  (rest.map (loadUses ctx)).flatten
+
 /-- The values that an operation destroys, given the direct uses of its
 operands, `direct`, and the slots live once it is done, `after`: those read
 by value die once the operands are read, in the order they are read, and

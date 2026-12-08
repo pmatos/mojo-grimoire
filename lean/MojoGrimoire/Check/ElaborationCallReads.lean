@@ -41,6 +41,14 @@ theorem no_cleanup (p : Program) (xs : List Name) : gettersHaveCleanup p (places
   | nil => rfl
   | cons x xs ih => simp [places,gettersHaveCleanup,getterHasCleanup] at ih ⊢; exact ih
 
+/-- Arguments that are places defer no drops. -/
+theorem forM_checkArgLiteralDrops_places (p : Program) (xs : List Name) :
+    (places xs).forM (checkArgLiteralDrops p) = pure () := by
+  induction xs with
+  | nil => rfl
+  | cons x xs ih =>
+    simpa [places, List.forM_cons, checkArgLiteralDrops] using ih
+
 theorem finish_storage (p : Program) (sig : Signature) (xs : List Name) (f : Name) (s out : State) (asRef : Bool) (res : Ty)
     (ready : ∀ x ∈ xs, wholeBinding x s)
     (ok : (finishCall p asRef false f sig (places xs) (marks xs s.changes.length)).run s = .ok (res,out)) :
@@ -51,7 +59,8 @@ theorem finish_storage (p : Program) (sig : Signature) (xs : List Name) (f : Nam
     rfl
   have load : finishGetterLoads p (places xs) (callLoadOrder p f sig.params) .noneType = pure .noneType := by
     simp [finishGetterLoads,no_cleanup]
-  simp only [finishCall,Bool.false_and,Bool.false_eq_true,ite_false,load,pure_bind] at ok
+  have drops := forM_checkArgLiteralDrops_places p xs
+  simp only [finishCall,Bool.false_and,Bool.false_eq_true,ite_false,load,drops,pure_bind] at ok
   rw [StateT.run_bind,operands] at ok
   change (do
     let changed ← changedArgs p sig.params (places xs)

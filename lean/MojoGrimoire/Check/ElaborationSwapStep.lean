@@ -48,6 +48,7 @@ structure SwapBelow (p : Program) (n : Nat) : Prop where
 measure than the call it is made in, from the sizes of the constructors, a
 bound of a check of `Below`, or the membership of a list. -/
 macro "swap_bound" : tactic => `(tactic| (show _ < _; first
+  | (simp only [sizeOf_argChecked_le]; omega)
   | (simp <;> omega)
   | (have := List.sizeOf_lt_of_mem ‹_ ∈ _›; simp at this ⊢ <;> omega)
   | (have := List.sizeOf_lt_of_mem ‹Subtype _›.property; simp at this ⊢ <;> omega)
@@ -115,8 +116,24 @@ theorem literalElems_step (p : Program) (es : List Expr) (h : SwapBelow p (5 * s
 theorem checkArgs_step (p : Program) (fit : Fit) (callee : Name) (load : ArgLoad) (prms : List Param)
     (args : List Expr) (k m : Nat) (h : SwapBelow p (5 * sizeOf args + 2)) :
     checkArgs (elabProgram p) fit callee load prms args k m = checkArgs p fit callee load prms args k m := by
-  rw [checkArgs.eq_def, checkArgs.eq_def]
-  split <;> simp (disch := swap_bound) only [h.checkArg, h.checkArgs]
+  cases prms with
+  | nil =>
+    cases args with
+    | nil => simp [checkArgs]
+    | cons e rest => simp [checkArgs]
+  | cons prm prms =>
+    cases args with
+    | nil => simp [checkArgs]
+    | cons e rest =>
+      have bound : 5 * sizeOf (argChecked load e) + 3 < 5 * sizeOf (e :: rest) + 2 := by
+        have := sizeOf_argChecked_le load e
+        simp only [List.cons.sizeOf_spec] at *
+        omega
+      have tail : 5 * sizeOf rest + 2 < 5 * sizeOf (e :: rest) + 2 := by
+        simp only [List.cons.sizeOf_spec]
+        omega
+      simp only [checkArgs, h.checkArg fit callee prm load (argChecked load e) bound,
+        h.checkArgs fit callee load prms rest k m tail]
 
 theorem lenLiteral_step (p : Program) (es : List Expr) (h : SwapBelow p (5 * sizeOf es + 3)) :
     lenLiteral (elabProgram p) es = lenLiteral p es := by

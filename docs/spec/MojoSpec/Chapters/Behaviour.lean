@@ -200,17 +200,3 @@ def main():
 The compiler binds `r` to a temporary copy of `k[0]`, and prints `7`. The
 specification binds it to `k`, and prints `9`
 ([#222](https://github.com/pmatos/mojo-grimoire/issues/222)).
-
-# A literal call argument's element places
-
-```
-def main():
-    var g = G(1)           # G declares __deinit__
-    show([g.n], bump_g(g)) # show prints its arguments; bump_g takes mut G
-    print("after")
-```
-
-The compiler destroys `g` once the literal is built, before `show` runs
-its body: `bump 2`, `del 2`, `2 2`, `after`. The specification keeps `g`
-until the statement's other values die: `bump 2`, `2 2`, `del 2`, `after`
-([#671](https://github.com/pmatos/mojo-grimoire/issues/671)).

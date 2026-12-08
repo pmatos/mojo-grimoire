@@ -240,6 +240,82 @@ def finishGetterLoads (prog : Program) (es : List Expr) (order : LoadOrder) (t :
   if gettersHaveCleanup prog es then checkGetterLoads prog es order
   pure t
 
+/-- The literal that a wrapped literal argument holds; any other
+expression is itself. Elaboration wraps a literal argument with the drops
+its build makes (`wrapLiteral`, `MojoGrimoire.Elab.Operands`), and the
+checker checks the literal itself, the drops once the operation reads its
+arguments (`checkArgLiteralDrops`). -/
+def literalArg : Expr → Expr
+  | .withDrops inner@(.list ..) _ _ _ => inner
+  | e => e
+
+/-- The expression that an argument is checked as: the argument itself
+when it is an operand of a literal, which no call reads its arguments
+after, and its inner literal otherwise. -/
+def argChecked : ArgLoad → Expr → Expr
+  | .operand, e => e
+  | _, e => literalArg e
+
+/-- Checks the drops that elaboration puts around a literal argument of a
+call, once the call's arguments are read and before it runs: the literal
+is built then, and its base places die then. -/
+def checkArgLiteralDrops (prog : Program) : Expr → CheckM Unit
+  | .withDrops (inner@(.list ..)) pre early post => do
+    checkPreCall prog inner pre
+    let _ ← endDrops prog (early ++ post) .noneType
+  | _ => pure ()
+
+/-- An expression that is no wrapped literal is itself. -/
+theorem literalArg_other {e : Expr}
+    (notDrops : ∀ inner pre early post, e ≠ .withDrops inner pre early post) :
+    literalArg e = e := by
+  cases e <;> first | rfl | exact absurd rfl (notDrops _ _ _ _)
+
+/-- A place argument is checked as it is. -/
+theorem argChecked_place (load : ArgLoad) (p : Place) : argChecked load (.place p) = .place p := by
+  cases load <;> rfl
+
+/-- An argument that is no wrapped literal is checked as it is. -/
+theorem argChecked_other {load : ArgLoad} {e : Expr}
+    (notDrops : ∀ inner pre early post, e ≠ .withDrops inner pre early post) :
+    argChecked load e = e := by
+  cases load with
+  | operand => rfl
+  | call => exact literalArg_other notDrops
+  | value => exact literalArg_other notDrops
+
+/-- An argument that is not a wrapped literal has no drops to defer. -/
+theorem checkArgLiteralDrops_other (prog : Program) {e : Expr}
+    (notDrops : ∀ inner pre early post, e ≠ .withDrops inner pre early post) :
+    checkArgLiteralDrops prog e = pure () := by
+  cases e <;> first | rfl | exact absurd rfl (notDrops _ _ _ _)
+
+/-- Arguments that are no wrapped literals defer no drops. -/
+theorem forM_checkArgLiteralDrops_other (prog : Program) (es : List Expr)
+    (h : ∀ e ∈ es, ∀ inner pre early post, e ≠ .withDrops inner pre early post) :
+    es.forM (checkArgLiteralDrops prog) = pure () := by
+  induction es with
+  | nil => rfl
+  | cons a es ih =>
+    have ha := checkArgLiteralDrops_other prog (h a (.head es))
+    simp only [List.forM_eq_forM, List.forM_cons, ha, pure_bind] at ih ⊢
+    exact ih fun e m inner pre early post => h e (List.mem_cons_of_mem a m) inner pre early post
+
+/-- Checking a wrapped argument as its literal makes no expression larger. -/
+theorem sizeOf_literalArg_le (e : Expr) : sizeOf (literalArg e) ≤ sizeOf e := by
+  cases e with
+  | withDrops inner pre early post =>
+    cases inner with
+    | list t es => simp [literalArg]; omega
+    | _ => simp [literalArg]
+  | _ => simp [literalArg]
+
+theorem sizeOf_argChecked_le (load : ArgLoad) (e : Expr) : sizeOf (argChecked load e) ≤ sizeOf e := by
+  cases load with
+  | operand => exact Nat.le_refl _
+  | call => exact sizeOf_literalArg_le e
+  | value => exact sizeOf_literalArg_le e
+
 /-- Rechecks captured arguments, then performs any getter cleanups that
 become due as a call loads them. A deferred getter loads its own arguments
 at the outer operation. -/
@@ -248,6 +324,7 @@ def finishCall (prog : Program) (asRef late : Bool) (callee : Name) (sig : Signa
   recheckArgs prog args marks
   unless late && lateGetter prog callee do
     let _ ← finishGetterLoads prog args (callLoadOrder prog callee sig.params) .noneType
+  args.forM (checkArgLiteralDrops prog)
   for q in ← changedArgs prog sig.params args do changePlace prog q
   instCall prog callee
   refResult prog asRef sig args

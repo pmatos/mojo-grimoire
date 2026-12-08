@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Operands and arguments: readable blocks" =>
 
-:::moduleDocs (fingerprint := "4087218327121454145")
+:::moduleDocs (fingerprint := "14831528619306802722")
 :::
 
 The arguments and operands of the evaluator: what a call receives, what
@@ -43,7 +43,7 @@ operands, but after it copies the arguments of `var` parameters
 `Bool` or a `TrivialRegisterPassable` struct, passed to a `read`
 parameter is passed by value: Mojo copies it.
 
-:::readable MojoGrimoire.Interp.Arg MojoGrimoire.Interp.bindParams (fingerprint := "348638584943550442")
+:::readable MojoGrimoire.Interp.Arg MojoGrimoire.Interp.bindParams (fingerprint := "17160851870024725988")
 *Definition: arguments.* A call receives each argument as a place, passed
 by reference to a `read`, `mut`, `ref` or `out` parameter; as a value,
 moved or copied into a `var` parameter, which the callee owns, or copied
@@ -79,19 +79,20 @@ of `e` into that temporary. A named temporary occupies the hidden slot
 that the destruction of values gave it.
 :::
 
-:::readable MojoGrimoire.Interp.lateCall MojoGrimoire.Interp.prepareArg (fingerprint := "2416186579488349419")
+:::readable MojoGrimoire.Interp.lateCall MojoGrimoire.Interp.prepareArg (fingerprint := "2080686598351823430")
 *Definition: the getter of an operand.* An operand that is a subscript
 read late is a call of its getter, wrapped or not with the drops that
 the destruction of values gave it (`lateGetter`): the getter, its arguments and
 those drops.
 Preparing each argument preserves its evaluation order. For an owned
-argument, a place, a literal and a transfer are located, and a late
-getter stays pending. Any other argument yields its result directly in
+argument, a place, a literal (wrapped with the drops its build makes or
+not) and a transfer are located, and a late getter stays pending. Any other argument yields its result directly in
 the argument evaluator's frame. A returned reference becomes a located
 operand, and a value becomes an immediate operand. Both stay marked for
 copying at the usual load point. An owned argument is copied when the
-arguments are loaded, and so is a literal, which is built then, and a
-transfer, which moves then. Passing a value by reference gives it a
+arguments are loaded, and so is a literal, which is built then, the
+drops around a wrapped one waiting for that build, and a transfer, which
+moves then. Passing a value by reference gives it a
 temporary slot. A borrowed integer literal receives its copy after the
 remaining arguments have been evaluated.
 :::
