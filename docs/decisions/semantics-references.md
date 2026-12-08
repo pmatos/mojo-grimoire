@@ -107,7 +107,15 @@ choices (#18):
 - A reference into an element of a list is invalidated when the list, or a
   place that holds it, changes as a whole. That means it is assigned,
   passed `mut`, which includes `append` and `pop`, or passed `ref` from a
-  place that may be changed and is not reached through `p^`. Using the reference afterwards, on any path
+  place that may be changed and is not reached through `p^`. A `ref`
+  parameter counts as one that may be changed, since the compiler does not
+  know its mutability where it is passed on, and so does a `ref` binding
+  to one or a place reached through them (#314): `var n = g(w)` invalidates
+  a reference into an element of `w` when `f` takes `w` `ref` and `g` takes
+  it `ref`, and also when only a `ref` binding to `w` is passed. A
+  by-value `read` parameter, the whole list's own reference, an array, an
+  `Int` and a place reached through `p^` do not. Using the reference
+  afterwards, on any path
   or on a later iteration of a loop, is rejected (`invalidatedReference`),
   as the compiler does (#55). Changing one element, reading the list,
   or assigning a whole array does not invalidate it, since an array holds
