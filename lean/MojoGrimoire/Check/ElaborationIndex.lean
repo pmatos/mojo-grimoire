@@ -93,7 +93,7 @@ theorem index_assign (ctx : Ctx) (h : NoIndexCalls ctx.owned) (p : Place) (e : E
     indexCallBlock (elabAssign ctx p e after) = indexCallStmt (.assign p e) := by
   simp only [elabAssign]
   split <;> simp [indexCallBlock, indexCallStmt, index_append, index_drops h,
-    index_eq (stripExpr_beforeStore ..), index_eq (stripExpr_throughRef ..),
+    index_eq (stripExpr_beforeStore ..), index_eq (stripExpr_buildInPlace ..),
     index_eq (stripExpr_elabExpr ..), indexAt_eq (stripPlace_elabPlace ..)]
 
 mutual

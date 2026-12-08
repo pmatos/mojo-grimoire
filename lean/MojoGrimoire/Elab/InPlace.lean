@@ -1,15 +1,17 @@
 import MojoGrimoire.Elab.Operands
 
 /-!
-Building a value in place through a reference bound with `ref`.
+Building a value in place in an element or through a reference.
 
-An assignment through a reference of a value that a call, a method call, an
-initializer or a copy builds in place ends the value the reference points to
-once the operation's operands are read, before it runs. That is so unless
-the operation reads by reference a place that overlaps the reference's
-origins, a place that holds one among them; then the old value dies when the
-new one is stored. `MojoGrimoire.Elab.Elaborate` adds the drop to the
-assignment's value.
+An assignment of a value that a call, a method call, an initializer or a
+copy builds in place ends the value it replaces once the operation's
+operands are read, before it runs: the compiler builds the new value
+there. For an element of a list or an array, that is the old element; for
+`r = e` through a reference bound with `ref`, the value `r` points to. That
+is so unless the operation reads by reference a place that overlaps the old
+value, or a place that holds it, which keeps it alive to the store; then
+the old value dies when the new one is stored.
+`MojoGrimoire.Elab.Elaborate` adds the drop to the assignment's value.
 -/
 
 namespace MojoGrimoire.Elab
@@ -65,22 +67,31 @@ def buildPlaces (ctx : Ctx) (e : Expr) : Option (List Place) :=
       if sig.origin.isNone && needsDrop sig.result then some (byRefPlaces ctx sig args) else none
     | none => none
 
-/-- The elaboration `e'` of the value `e` of an assignment to the place `p`.
-When `p` is a reference bound with `ref`, and `e` builds a dropped value in
-place, as a call, a method, an initializer or a copy does, the compiler
-builds that value in the place that `p` points to: the value there dies
-once the operands that `e` reads are read, before it runs, the last of what
-dies then (#251, #444). That is so unless `e` reads by reference a place
-that the reference may point into, or one that holds such a place: then the
-old value dies when the new value is stored, as it does when `e` builds
-nothing in place (`apartPlaces`). -/
-def throughRef (ctx : Ctx) (p : Place) (e e' : Expr) : Expr :=
+/-- The places that an assignment to `p` replaces the value of: those a
+reference bound with `ref` may point into, or the places an element names,
+each reference among them replaced by the places it may point into. Any
+other place is a whole slot, which the assignment defines, or a field,
+whose old value dies where `elabAssign` places it. -/
+def replacePlaces (ctx : Ctx) (p : Place) : Option (List Place) :=
   match p with
-  | .var x =>
-    match ctx.sl.binds.lookup x, buildPlaces ctx e with
-    | some bs, some qs =>
+  | .var x => ctx.sl.binds.lookup x
+  | p => if splitPlace.indexed p then some (expandPlace ctx.sl p) else none
+
+/-- The elaboration `e'` of the value `e` of an assignment to the place `p`.
+When `e` builds a dropped value in place, as a call, a method, an
+initializer or a copy does, the compiler builds that value in the place
+that `p` replaces: the old value there dies once the operands that `e`
+reads are read, before it runs, the last of what dies then (#251, #444,
+#309). That is so unless `e` reads by reference a place that `p` may
+overlap, or one that holds it: then the old value dies when the new value
+is stored, as it does when `e` builds nothing in place (`apartPlaces`). -/
+def buildInPlace (ctx : Ctx) (p : Place) (e e' : Expr) : Expr :=
+  match buildPlaces ctx e with
+  | some qs =>
+    match replacePlaces ctx p with
+    | some bs =>
       if qs.all fun q => bs.all (apartPlaces ctx.prog ctx.env · q) then addPre e' p else e'
-    | _, _ => e'
-  | _ => e'
+    | none => e'
+  | none => e'
 
 end MojoGrimoire.Elab
