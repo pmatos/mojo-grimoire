@@ -106,7 +106,7 @@ theorem evalConstruct {prog : Program} {n : Nat} {env : Env} {S : Name} {sd : St
     exact h.choose_spec
   have loads := loadFirst_read (fun x => fieldRank x.fst x.snd) (fun x => loadOperand prog n env x.fst) g
     (os.zip (sd.fields.map (·.2))) s (fun p mem => (pairs p mem).2) fun p _ => by
-      unfold fieldRank; split <;> (try split) <;> simp
+      unfold fieldRank; split <;> (try split) <;> (try split) <;> simp
   have drop := dropEmptyRead prog n env s
   have made : ReadOnly (dropMade (destroy prog n) (fun x => dropAll prog n env [x]) [] (madeBy 0 [] [])) s () :=
     ReadOnly.pure () s

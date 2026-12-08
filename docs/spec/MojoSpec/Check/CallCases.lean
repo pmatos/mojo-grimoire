@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "What validation does with a call and an expression, case by case" =>
 
-:::moduleDocs (fingerprint := "15347563786454831665")
+:::moduleDocs (fingerprint := "12432464033396846228")
 :::
 
 Validation checks a call in an order: the types of its arguments, its arity and the exclusivity of the locations it passes, then, once its arguments are checked, what it reads again, the getters it loads, the places it changes, and its result. It checks each form of expression by its own rule. Each fact below states one case.
@@ -32,7 +32,7 @@ A call types its arguments first, then checks them with its arity, copies last, 
 A literal has its type; a place is checked by its indices, then read by reference or copied; a call is checked by its signature, or as the standard library's `len`. Whether a getter is used and which place a value is assigned to does not change the check of a literal, a place, an operator, or a call that reads no getter late.
 :::
 
-:::readable MojoGrimoire.Check.checkPrintArg_place MojoGrimoire.Check.checkPrintArg_value MojoGrimoire.Check.printable_int MojoGrimoire.Check.printable_bool MojoGrimoire.Check.printable_none (fingerprint := "3893625419050238257")
+:::readable MojoGrimoire.Check.checkPrintArg_place MojoGrimoire.Check.checkPrintArg_value MojoGrimoire.Check.printable_int MojoGrimoire.Check.printable_bool MojoGrimoire.Check.printable_none (fingerprint := "357530978677268208")
 `print` reads a place by reference, and checks any other value but a string by reference; it writes an `Int` and a `Bool`, and not `None`.
 :::
 

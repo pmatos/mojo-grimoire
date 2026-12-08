@@ -1,103 +1,17 @@
-import MojoGrimoire.Interp.Machine
-import MojoGrimoire.Check.State
+import MojoGrimoire.Interp.Operand
 
 /-!
-The arguments and operands of the evaluator (`MojoGrimoire.Interp.Eval`):
-what a call receives, what evaluation finds of an operand before it
-reads it, once every operand of its operation is evaluated, the
-binding of a function's parameters to its arguments, the indices of
-an assigned place, evaluated before its value, the line that `print`
-writes, what `_ = e` evaluates, the order in which the values that a call
-made die (#199), and `and` and `or`.
-
-An operand that is a place passed by value, or a call that returns a
-reference, is only located when it is evaluated: as in Mojo, it is read
-once every operand has been evaluated, so a call among the later operands
-may change it first. A subscript `p[i]` of a struct that declares
-`__getitem__` and `__setitem__`, which inference makes a call of the
-getter (#191), is an operand of its own kind: Mojo locates its receiver
-and evaluates its index in order, but calls the getter only when it
-reads the operand (`MojoGrimoire.Check.lateGetter`), before it reads the
-operation's other operands, but after it copies the arguments of `var`
-parameters (`loadFirst`). The operand of a unary operator, and those of
-`and` and `or`, are read at once. A value used by value (`byValueIn`), such
-as an `Int`, a `Bool` or a `TrivialRegisterPassable` struct, passed to a
-`read` parameter is passed by value: Mojo copies it.
+The argument and operand helpers of the evaluator
+(`MojoGrimoire.Interp.Eval`) that need no evaluation of their own: the
+order in which the values a call made die (#199), the line that `print`
+writes, what `_ = e` evaluates, the helpers for values and places, the
+indices of an assigned place, evaluated before its value, and `and` and
+`or`.
 -/
 
 namespace MojoGrimoire.Interp
 
 open MojoGrimoire.Core MojoGrimoire.Check
-
-/-- An argument as a call receives it: a place, passed by reference, or a
-value, passed by moving or copying it. `temp` is a value passed to a
-borrowing parameter in its own slot, which the caller destroys after the call. -/
-inductive Arg where
-  | place (r : Ref)
-  | value (v : Value)
-  | temp (r : Ref)
-
-mutual
-/-- An operand as evaluation first finds it: a place passed by value, or
-the reference that a call returns, located but not yet read; the value of
-any other expression; or a subscript of a struct, `getter fd args pre
-early post`, whose getter `fd` is called with the arguments `args` when
-the operand is read, destroying the values in `pre` once they are read,
-and those in `early` then `post` once it is done, before and after the
-temporaries it borrows (`Core.Expr.withDrops`). -/
-inductive Operand where
-  | loc (r : Ref)
-  | val (v : Value)
-  | getter (fd : FunDecl) (args : List Pending) (pre early post : List Place)
-
-/-- An argument before the operands passed by value are read: `load o` is
-read into a value when the call is made, `copy o` too, for a `var`
-parameter, and `temp o` into a temporary passed to a borrowing
-parameter. For a borrowed scalar literal, `literal o name` copies the
-loaded operand into its named slot or a call-owned temporary. -/
-inductive Pending where
-  | arg (a : Arg)
-  | load (o : Operand)
-  | copy (o : Operand)
-  | temp (o : Operand)
-  | literal (o : Operand) (name : Option Name)
-end
-
-/-- The operand retained from evaluating an expression. A returned
-reference is located now and may be read later. -/
-def Operand.ofResult : Result → Operand
-  | .ref r => .loc r
-  | .value v => .val v
-
-/-- When the operand `o` is read among its operation's: a subscript read
-late, `1`, before any other, `2`. -/
-def Operand.rank : Operand → Nat
-  | .getter .. => 1
-  | _ => 2
-
-/-- When the pending argument `p` is read among its call's: a copy into a
-`var` parameter first, `0`, then a subscript read late, then any other. -/
-def Pending.rank : Pending → Nat
-  | .copy o => if o.rank == 1 then 1 else 0
-  | .load o | .temp o | .literal o _ => o.rank
-  | .arg _ => 2
-
-/-- When the operand `o` of the field of type `t` of a `@fieldwise_init`
-construction is read: like an argument, copied first into a struct field. -/
-def fieldRank (o : Operand) (t : Ty) : Nat :=
-  if o.rank == 1 then 1 else if t matches .struct _ then 0 else 2
-
-/-- Reads `xs` with `load`, by `rank`, each rank in order: Mojo copies into
-`var` parameters, calls the getters of the subscripts read late, and reads
-the other operands, in that order (#191). -/
-def loadFirst {α β : Type} (rank : α → Nat) (load : α → EvalM β) (xs : List α) :
-    EvalM (List β) := do
-  if xs.all (rank · == 2) then return ← xs.mapM load
-  let mut out : Array (Option β) := xs.toArray.map fun _ => none
-  for r in [0, 1, 2] do
-    for (x, i) in xs.zipIdx do
-      if rank x == r then out := out.set! i (some (← load x))
-  pure (out.toList.filterMap id)
 
 /-- A value that a call makes and destroys once it returns, after the
 values that its `early` drops destroy: the temporary passed as its `i`th
@@ -150,7 +64,6 @@ def discardWith (locate : Place → EvalM Ref) (result : Expr → EvalM Result)
     (destroy : Value → EvalM Unit) : Expr → EvalM Unit
   | .place p => do let _ ← locate p
   | e => do if let .value v ← result e then destroy v
-
 /-- Recognizes a method-shaped built-in copy from the receiver's type,
 without locating or reading it. A struct's declared method keeps its call
 semantics. -/
@@ -164,57 +77,6 @@ def explicitBuiltinCopy (prog : Program) (env : Env) : Expr → Expr
         | _ => false
       if !declared && (methodSig prog t "copy" 0).isOk then .copy p else e
   | e => e
-
-/-- The getter, its arguments and its drops, of the operand `e` when it is
-a subscript read late (`MojoGrimoire.Check.lateGetter`). -/
-def lateCall (prog : Program) :
-    Expr → Option (Name × List Expr × List Place × List Place × List Place)
-  | .call f args => if lateGetter prog f then some (f, args, [], [], []) else none
-  | .withDrops (.call f args) pre early post =>
-    if lateGetter prog f then some (f, args, pre, early, post) else none
-  | _ => none
-
-/-- Prepare one call argument in evaluation order. A scalar literal borrowed
-by the callee is copied when the pending arguments are loaded. -/
-@[inline] def prepareArg (prog : Program) (locate : Place → EvalM Ref)
-    (operand : Expr → EvalM Operand) (result copyResult : Expr → EvalM Result)
-    (prm : Param) (a : Expr) : EvalM Pending :=
-  match prm.conv, a with
-  | .owned, a => do
-    if a matches .place _ then return .copy (← operand a)
-    if (lateCall prog a).isSome then return .copy (← operand a)
-    return .copy (.ofResult (← copyResult a))
-  | _, .place p =>
-    if passedByValue prog prm then do pure (.load (← operand (.place p)))
-    else do pure (.arg (.place (← locate p)))
-  | _, .list .int [e] => do
-    let o ← operand e
-    pure (if passedByValue prog prm then .load o else .literal o none)
-  | _, .temp x (.list .int [e]) => do pure (.literal (← operand e) (some x))
-  | _, a => match lateCall prog a with
-    | some _ => do
-      let o ← operand a
-      pure (if passedByValue prog prm then .load o else .temp o)
-    | none => do match ← result a with
-      | .ref r => if passedByValue prog prm then pure (.load (.loc r)) else pure (.arg (.place r))
-      | .value v =>
-        if passedByValue prog prm then pure (.arg (.value v))
-        else do pure (.arg (.temp (← alloc v)))
-
-/-- The variables a function starts with: its parameters bound to the
-arguments, each owned when it is passed `var`. The temporaries are given
-locations of their own. -/
-def bindParams : List Param → List Arg → EvalM Env
-  | prm :: prms, a :: args => do
-    let rest ← bindParams prms args
-    let b ← match a with
-      | .place r => do
-        unless prm.conv == .out do discard (readRef r (elements := false))
-        pure ⟨r, false, prm.ty, false⟩
-      | .value v => do pure ⟨← alloc v, prm.conv == .owned, prm.ty, false⟩
-      | .temp r => pure ⟨r, false, prm.ty, false⟩
-    pure ((prm.name, b) :: rest)
-  | _, _ => pure []
 
 /-- The value that a call's result gives: a returned reference is read. -/
 def Result.read : Result → EvalM Value
@@ -368,23 +230,26 @@ which dies when `b` decides. A test of `a` that inference made gives a
 `pre` dies once `a` is tested, after `post` when it decides; `b`
 destroys what it uses. A subscript read late is read at once, its getter
 called once, as one of a struct with no setter is (#211).
-It is given how to evaluate an operand, `operand`, call the getter of a
-subscript read late, `getter`, call a function, `call`, destroy a value,
-`destroy`, destroy the values of places, `drop`, and evaluate an
-expression, `eval`. -/
+It is given how to evaluate an operand, `operand`, read one at once,
+`force`, call the getter of a subscript read late, `getter`, call a
+function, `call`, destroy a value, `destroy`, destroy the values of
+places, `drop`, and evaluate an expression, `eval`. -/
 def logicWith (prog : Program) (operand : Expr → EvalM Operand)
+    (force : Operand → EvalM Value)
     (getter : FunDecl → List Pending → List Place → List Place → List Place → EvalM Result)
     (call : FunDecl → List Arg → EvalM Result) (destroy : Value → EvalM Unit)
     (drop : List Place → EvalM Unit) (eval : Expr → EvalM Value) (isOr : Bool) (a b : Expr)
     (pre post : List Place) : EvalM Value := do
   let o ← match copiedTest prog a with
     | some (fd, e) => do
-      let v ← match ← operand e with
+      let o ← operand e
+      let v ← match o with
         | .loc r => readRef r
         | .val v => do destroy v; pure v
         | .getter fd as p e q => do match ← getter fd as p e q with
           | .ref r => readRef r
           | .value v => do destroy v; pure v
+        | .literal _ _ | .moved _ => do let v ← force o; destroy v; pure v
       pure (Operand.val (← (← call fd [.value v]).read))
     | none => operand a
   let (v, r, temp) ← match o with
@@ -394,6 +259,11 @@ def logicWith (prog : Program) (operand : Expr → EvalM Operand)
       | .value v@(.struct ..) | .value v@(.list _) => pure (v, some (← alloc v), true)
       | .value v => pure (v, none, false)
     | .loc r => do pure (← readRef r, some r, false)
+    | .literal _ _ | .moved _ => do
+      let v ← force o
+      match v with
+      | .struct .. | .list _ => pure (v, some (← alloc v), true)
+      | v => pure (v, none, false)
     | .val v@(.struct ..) | .val v@(.list _) => do pure (v, some (← alloc v), true)
     | .val v => pure (v, none, false)
   let decides ← match v, r with

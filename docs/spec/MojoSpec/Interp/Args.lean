@@ -11,94 +11,33 @@ The readable blocks of the section that renders `MojoGrimoire.Interp.Args`
 pins their fingerprint; the build fails when the Lean changes under it.
 -/
 
-#doc (Manual) "Arguments and operands: readable blocks" =>
+#doc (Manual) "Arguments and helpers: readable blocks" =>
 
-:::moduleDocs (fingerprint := "187031321404281746")
+:::moduleDocs (fingerprint := "17089148131987344457")
 :::
 
-The arguments and operands of the evaluator (`MojoGrimoire.Interp.Eval`):
-what a call receives, what evaluation finds of an operand before it
-reads it, once every operand of its operation is evaluated, the
-binding of a function's parameters to its arguments, the indices of
-an assigned place, evaluated before its value, the line that `print`
-writes, what `_ = e` evaluates, the order in which the values that a call
-made die, and `and` and `or`.
+The argument and operand helpers of the evaluator that need no
+evaluation of their own: the order in which the values that a call made
+die, the line that `print` writes, what `_ = e` evaluates, the helpers
+for values and places, the indices of an assigned place, evaluated before
+its value, and `and` and `or`.
 
-An operand that is a place passed by value, or a call that returns a
-reference, is only located when it is evaluated: as in Mojo, it is read
-once every operand has been evaluated, so a call among the later operands
-may change it first. A subscript `p[i]` of a struct that declares
-`__getitem__` and `__setitem__`, which inference makes a call of the
-getter, is an operand of its own kind: Mojo locates its receiver
-and evaluates its index in order, but calls the getter only when it
-reads the operand (`MojoGrimoire.Check.lateGetter`), before it reads the
-operation's other operands, but after it copies the arguments of `var`
-parameters (`loadFirst`). The operand of a unary operator, and those of
-`and` and `or`, are read at once. A value used by value, such as an `Int`,
-a `Bool` or a `TrivialRegisterPassable` struct, passed to a `read`
-parameter is passed by value: Mojo copies it.
-
-:::readable MojoGrimoire.Interp.Arg MojoGrimoire.Interp.bindParams (fingerprint := "2896084198643707456")
-*Definition: arguments.* A call receives each argument as a place, passed
-by reference to a `read`, `mut`, `ref` or `out` parameter; as a value,
-moved or copied into a `var` parameter, which the callee owns, or copied
-into a `read` parameter of type $`\mathsf{Int}` or $`\mathsf{Bool}`; or
-as a temporary stored in a location that the caller owns. A borrowing
-parameter and the caller's cleanup refer to that same location. Once
-cleanup takes its value, reading through a reference to it is stuck.
-The callee binds each parameter to its argument, using a fresh location
-for each by-value parameter. A borrowed place must hold a value when
-the call binds it. An `out` parameter may receive empty storage to
-initialize.
+:::readable MojoGrimoire.Interp.Result.read (fingerprint := "15772005762341630355")
+*Definition: the value of a result.* A call's result gives its value, or
+the value its reference points to.
 :::
 
-:::readable MojoGrimoire.Interp.Operand MojoGrimoire.Interp.Pending MojoGrimoire.Interp.Operand.ofResult (fingerprint := "7630623805292097744")
-*Definition: operands read late.* An operand that is a place passed by
-value, or the reference that a call returns, is first only located; it is read once every operand of its
-operation has been evaluated, as Mojo does. A call's arguments wait in
-the same way: those passed by value are read when the call is made, and
-a copy into a `var` parameter is marked as one. A value used by value,
-such as an $`\mathsf{Int}`, passed to a `read` parameter is passed by
-value. A subscript of a struct that declares `__getitem__`
-and `__setitem__` is an operand of its own: its receiver is located and
-its index evaluated in order, and its getter is called, with the drops
-that the destruction of values gave it, when it is read. A pending argument read
-into a temporary is passed to a borrowing parameter. A literal `[e]` of type `Int` has the value of `e`. When passed by
-reference, the caller copies the loaded value into that temporary.
-A named temporary occupies the hidden slot that the destruction of values gave it.
-:::
 
-:::readable MojoGrimoire.Interp.explicitBuiltinCopy (fingerprint := "10879202541065907391")
+:::readable MojoGrimoire.Interp.explicitBuiltinCopy (fingerprint := "2955189627542165804")
 A built-in `copy` method with no arguments denotes an explicit copy of
 its receiver. The receiver's type resolves the method before the
 receiver is evaluated. A struct's declared `copy` method runs its own
 body.
 :::
 
-:::readable MojoGrimoire.Interp.lateCall MojoGrimoire.Interp.prepareArg (fingerprint := "3865943232206992026")
-*Definition: the getter of an operand.* An operand that is a subscript
-read late is a call of its getter, wrapped or not with the drops that
-the destruction of values gave it (`lateGetter`): the getter, its arguments and
-those drops.
-Preparing each argument preserves its evaluation order. For an owned
-argument, a place is located and a late getter stays pending. Any other
-argument yields its result directly in the argument evaluator's frame.
-A returned reference becomes a located operand, and a value becomes an
-immediate operand. Both stay marked for copying at the usual load point. An owned argument
-is copied when the arguments are loaded. Passing a value by reference
-gives it a temporary slot. A borrowed integer literal receives its copy
-after the remaining arguments have been evaluated.
-:::
 
-:::readable MojoGrimoire.Interp.Result.read MojoGrimoire.Interp.Operand.rank MojoGrimoire.Interp.Pending.rank MojoGrimoire.Interp.fieldRank MojoGrimoire.Interp.loadFirst (fingerprint := "14132267464486569096")
-*Definition: reading the operands.* A call's result gives its value, or
-the value its reference points to. An operation's operands are read in
-three rounds, each in order: the copies into `var` parameters, and into
-struct fields of a `@fieldwise_init` construction, then the subscripts
-read late, whose getters Mojo calls then, then the other operands.
-:::
 
-:::readable MojoGrimoire.Interp.Made MojoGrimoire.Interp.madeBy MojoGrimoire.Interp.dropMade (fingerprint := "6111682900801821138")
+:::readable MojoGrimoire.Interp.Made MojoGrimoire.Interp.madeBy MojoGrimoire.Interp.dropMade (fingerprint := "8896453365246746401")
 *Definition: what a call makes.* Once a call returns, and its caller has
 destroyed the values that die before them, the values it made die
 the last made first, as Mojo does. They are its temporary
@@ -150,7 +89,7 @@ place, evaluating and reading an operand, and evaluating the value
 (`assignTo`).
 :::
 
-:::readable MojoGrimoire.Interp.testedResult (fingerprint := "5158347424236021499")
+:::readable MojoGrimoire.Interp.testedResult (fingerprint := "5543794586588491712")
 *Definition: a tested operand.* $`\mathsf{not}` and $`\mathsf{truth}`
 test what their operand gives: a reference is read in place, and a
 temporary value is destroyed once it is tested, before the result is
@@ -164,7 +103,7 @@ of its operand when it is the left operand of `and` or `or`, as Mojo does, since
 is destroyed once it is copied, before `__bool__` runs.
 :::
 
-:::readable MojoGrimoire.Interp.listMethodOn (fingerprint := "2246012712133874417")
+:::readable MojoGrimoire.Interp.listMethodOn (fingerprint := "6041694782439392909")
 *Definition: the methods of a list.* `append` adds a value at the end of a
 list. `pop()` removes the last element and gives it back, failing with
 $`\mathsf{indexOutOfBounds}` on an empty list, and `pop(i)` removes the
@@ -173,14 +112,14 @@ $`\mathsf{indexOutOfBounds}` when $`i` is negative or past the last
 element.
 :::
 
-:::readable MojoGrimoire.Interp.rangeOf (fingerprint := "10106392327484325366")
+:::readable MojoGrimoire.Interp.rangeOf (fingerprint := "12365652645484884482")
 *Definition: the list of a range.* The standard library's `range` reads
 its $`\mathsf{Int}`s by value and gives the list `rangeList` builds from
 them, with the call's fuel: the end alone counts from 0, and the step is
 1 unless a third argument gives it.
 :::
 
-:::readable MojoGrimoire.Interp.logicWith (fingerprint := "6032702494695273574")
+:::readable MojoGrimoire.Interp.logicWith (fingerprint := "6602329086049443588")
 *Definition: `and` and `or`.* `a and b`, or `a or b`, tests `a` and runs
 `b` only when `a` does not decide; it gives the operand that decides,
 which a struct's `__bool__` tests and `truthOf` tests otherwise,
@@ -188,6 +127,6 @@ and a temporary struct or list on the left is moved out when it decides
 and destroyed when it does not, as the evaluation section says. If the
 left operand decides, temporary origins that would have been made in
 `b` have no value to destroy. The evaluator passes its own functions for
-evaluating an operand, calling a getter or a function,
-destroying values and evaluating `b`.
+evaluating an operand, reading one at once, calling a getter or a
+function, destroying values and evaluating `b`.
 :::

@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "What an operation destroys: readable blocks" =>
 
-:::moduleDocs (fingerprint := "17689819492523709059")
+:::moduleDocs (fingerprint := "5125255366123077748")
 :::
 
 What an operation of an explicit expression destroys, for
@@ -26,7 +26,7 @@ uses by value and nowhere later die once its operands are read, and those
 it uses by reference once it is done. A method call that takes `var self`
 on `q^` consumes `q`, so nothing destroys it.
 
-:::readable MojoGrimoire.Elab.Ctx MojoGrimoire.Elab.locOperand MojoGrimoire.Elab.directOf MojoGrimoire.Elab.opKeep MojoGrimoire.Elab.directArgs MojoGrimoire.Elab.placeUses MojoGrimoire.Elab.opDrops MojoGrimoire.Elab.splitPost MojoGrimoire.Elab.withDropsOf (fingerprint := "5325101184204466905")
+:::readable MojoGrimoire.Elab.Ctx MojoGrimoire.Elab.locOperand MojoGrimoire.Elab.loadPlaces MojoGrimoire.Elab.literalElemPlaces MojoGrimoire.Elab.literalReads MojoGrimoire.Elab.literalGetter MojoGrimoire.Elab.wrapLiteral MojoGrimoire.Elab.loadRank MojoGrimoire.Elab.loadUses MojoGrimoire.Elab.laterLoadUses MojoGrimoire.Elab.directOf MojoGrimoire.Elab.opKeep MojoGrimoire.Elab.directArgs MojoGrimoire.Elab.placeUses MojoGrimoire.Elab.opDrops MojoGrimoire.Elab.splitPost MojoGrimoire.Elab.withDropsOf (fingerprint := "10681423325301485550")
 *Definition: what an operation destroys.* Inside a function, the destruction of values
 knows the program, the slots, the slots the function owns in the order they
 die, the types of the variables declared so far, and the slots of its
@@ -38,7 +38,19 @@ a reference passed by reference points into, so that they outlive it:
 owned slots that such a call read by value points into, in the order of
 the owned slots, since Mojo reads the reference only once every operand
 is evaluated. A literal $`[e]_{\mathsf{Int}}` uses what $`e` uses, by
-value, since Mojo reads it as it reads $`e`. When the literal
+value, since Mojo reads it as it reads $`e`. A literal that is not of
+that type reads its elements' places once every operand of its operation
+is read (`literalReads`), so they stay live while the operands after it
+are evaluated and until it is built: a place's slots and those of its
+indices, or the slots a call that returns a reference points into; a
+nested literal's places are not modelled yet. A wrapped literal
+(`wrapLiteral`) is a literal other than a scalar one of an $`\mathsf{Int}`;
+its own read places die once it is built, unless the operands read after
+it still use them (`laterLoadUses`). `loadRank` orders those reads as an
+operation reads its operands, the getters and the literals that read one first, the
+other operands next, and the transfers last, and `loadUses` gives the
+places each operand reads at load; `literalGetter` tells whether a
+literal reads a getter. When the literal
 supplies a returned reference, its source lives until the call copies it,
 and the hidden slot holding that copy lives through the reference's last use.
 A subscript of a

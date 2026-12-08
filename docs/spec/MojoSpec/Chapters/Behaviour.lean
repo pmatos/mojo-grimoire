@@ -173,23 +173,6 @@ an `ImplicitlyCopyable` type as an expression statement is read in place
 by the compiler, and copied and destroyed by the specification, which
 prints one more `del` ([#400](https://github.com/pmatos/mojo-grimoire/issues/400)).
 
-# Literal operands
-
-```
-def bump(mut x: Int) -> Int:
-    x += 1
-    return x
-
-def main():
-    var x = 1
-    print([x], bump(x))
-```
-
-The compiler builds a literal operand from its elements once every operand
-of its operation is evaluated, and prints `[2] 2`. The specification
-builds it at once, and prints `[1] 2`
-([#315](https://github.com/pmatos/mojo-grimoire/issues/315)).
-
 # Arithmetic on literals
 
 ```
@@ -217,3 +200,17 @@ def main():
 The compiler binds `r` to a temporary copy of `k[0]`, and prints `7`. The
 specification binds it to `k`, and prints `9`
 ([#222](https://github.com/pmatos/mojo-grimoire/issues/222)).
+
+# A literal call argument's element places
+
+```
+def main():
+    var g = G(1)           # G declares __deinit__
+    show([g.n], bump_g(g)) # show prints its arguments; bump_g takes mut G
+    print("after")
+```
+
+The compiler destroys `g` once the literal is built, before `show` runs
+its body: `bump 2`, `del 2`, `2 2`, `after`. The specification keeps `g`
+until the statement's other values die: `bump 2`, `2 2`, `del 2`, `after`
+([#671](https://github.com/pmatos/mojo-grimoire/issues/671)).
