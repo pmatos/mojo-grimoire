@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Statements: readable blocks" =>
 
-:::moduleDocs (fingerprint := "13111340384330561441")
+:::moduleDocs (fingerprint := "15711140469453841742")
 :::
 
 The checking of statements. `MojoGrimoire.Check.Block` checks the blocks
@@ -259,4 +259,8 @@ an expression, so a place is copied implicitly.
   struct would end partly built (D-0003).
 That the old value may not end is a check of the flow phase's last
 stage, `ends`.
+:::
+
+:::readable MojoGrimoire.Check.checkSimple_expr MojoGrimoire.Check.checkSimple_plainExpr (fingerprint := "11772581613547338388")
+*Rule: expression statements.* An expression on a line of its own must have a type. A call also follows the rules for subscript setters and may return a reference only if it does not point into a temporary. An integer or Boolean literal, a place, or an operator expression only needs its expression validated.
 :::

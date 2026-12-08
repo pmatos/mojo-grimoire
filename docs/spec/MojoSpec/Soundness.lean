@@ -220,7 +220,7 @@ fragments below.
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarControl "Execution of scalar branches and loops" MojoSpec.Soundness.ScalarControl (level := 1)}
 
-{includeReadable "." MojoGrimoire.Soundness.ScalarCall "Executing a call statement" MojoSpec.Soundness.ScalarCall (level := 1)}
+{includeReadable "." MojoGrimoire.Soundness.ScalarCall "Executing an expression statement" MojoSpec.Soundness.ScalarCall (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarReturn "Executing a return" MojoSpec.Soundness.ScalarReturn (level := 1)}
 
@@ -249,7 +249,7 @@ fragments below.
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarSimple "Checking and executing simple scalar statements" MojoSpec.Soundness.ScalarSimple (level := 1)}
 
-{includeReadable "." MojoGrimoire.Soundness.ScalarCallCheck "Validating a call statement" MojoSpec.Soundness.ScalarCallCheck (level := 1)}
+{includeReadable "." MojoGrimoire.Soundness.ScalarCallCheck "Validating an expression statement" MojoSpec.Soundness.ScalarCallCheck (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarReturnCheck "Validating a return" MojoSpec.Soundness.ScalarReturnCheck (level := 1)}
 

@@ -6,12 +6,15 @@ import MojoGrimoire.Soundness.ScalarFunctions
 Programs of scalar functions that call functions inside expressions: as an
 initializer, an assigned value, a condition, a printed value or a returned
 value, and as an operand of arithmetic, a comparison, a negation or a
-short-circuiting operator. Each program parses into the fragment
-`ScalarFunctions`, is source syntax, is accepted, and elaborates to
+short-circuiting operator. Each of those programs parses into the
+fragment `ScalarFunctions`, is source syntax, is accepted, and elaborates to
 itself, so the soundness theorem covers it. The outcomes pin the order in
 which the calls run, which the reference compiler shares. A call that passes
 arguments to a function without parameters, a call of a variable, and a
 printed `None` are rejected.
+
+A program with scalar expressions on lines of their own is admitted by
+the shared grammar. Its nested call still updates its `mut` argument.
 -/
 
 namespace MojoGrimoireTest.Soundness.CallOperands
@@ -132,5 +135,15 @@ private def unbounded : String :=
 #guard (rejection "def add() -> Int:\n    return 1\n\ndef main():\n    var x: Int = add(1)\n").any
   (· matches .arityMismatch "add" 0 1)
 #guard !covered "def add() -> Int:\n    return 1\n\ndef main():\n    var x: Int = add(1)\n"
+
+private def expressionStatements : String :=
+  "def bump(mut x: Int) -> Int:\n    x = x + 1\n    return x\n\n" ++
+  "def main():\n    var i: Int = 0\n    i\n    i + bump(i)\n    -i\n    print(i)\n"
+
+-- Expression statements widen the grammar while retaining the call's effect.
+#guard (parse expressionStatements).toOption.any fun prog =>
+  !prog.funs.all scalarFun && prog.funs.all FunDecl.sourceSyntax &&
+    prog.funs.all (opFun prog) && elabProgram prog == prog
+#guard outcome expressionStatements 1000 == some (.finished ["1"])
 
 end MojoGrimoireTest.Soundness.CallOperands

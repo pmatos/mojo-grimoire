@@ -81,6 +81,7 @@ here.
 - [Storage checks](semantics-soundness/storage-checks.md)
 - [From valid bodies to a valid program](semantics-soundness/body-validation.md)
 - [Cleanups in expressions](semantics-soundness/expression-cleanups.md)
+- [Scalar expression statements](semantics-soundness/expression-statements.md)
 - [Whole slots](semantics-soundness/whole-slots.md)
 - [Cleanups keep live slots](semantics-soundness/live-slots.md)
 - [Destruction at a field path](semantics-soundness/field-destruction.md)
