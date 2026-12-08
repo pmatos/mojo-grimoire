@@ -135,8 +135,6 @@ The specification does not define a keyword-only parameter
 is rejected with `unknownAttribute` where the compiler reports
 `uninitializedUse`, since the specification gives every `out` method's
 `self` the type `None` ([#639](https://github.com/pmatos/mojo-grimoire/issues/639)).
-Nor does it cover a method named `__del__`, the older name of
-`__deinit__` ([#364](https://github.com/pmatos/mojo-grimoire/issues/364)).
 
 ## An `out` parameter outside the subset
 
