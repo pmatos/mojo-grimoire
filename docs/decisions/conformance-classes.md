@@ -9,6 +9,19 @@ A message that no pattern matches records with no class until a PR adds
 an anchored entry for it; 19 loose fallbacks that no recorded rejection
 reached are gone (#274).
 
+## A declaration the compiler refuses before it checks it
+
+The compiler reports "'__init__' must be a method" for a free function
+named `__init__`, and "'__deinit__' must be a method, not a global
+function" for one named `__deinit__`, before it checks any body. One
+pattern anchors both messages to one class, `notAMethod`, which the
+specification reports for either name. The messages that refuse a shape
+of `main` ("'main()' does not accept arguments; remove them", "'main()'
+does not return a value; remove the return type") have no pattern: the
+specification reports one class, `noMain`, for a `main` of any shape but
+no parameters and no result, and a pattern would claim a distinction it
+does not draw.
+
 ## Unknown fields and methods
 
 The compiler gives one error, "'T' value has no attribute 'a'", for a field

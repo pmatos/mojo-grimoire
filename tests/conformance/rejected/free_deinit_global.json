@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "notAMethod",
+  "diagnostic": "'__deinit__' must be a method, not a global function"
+}

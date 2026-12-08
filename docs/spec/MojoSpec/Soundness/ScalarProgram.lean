@@ -7,13 +7,13 @@ open MojoSpecSite
 
 #doc (Manual) "Functions of the fragment" =>
 
-:::moduleDocs (fingerprint := "13956740979546507131")
+:::moduleDocs (fingerprint := "8431374562521899471")
 :::
 
 A call in a function body of a program of the fragment of struct parameters runs no code of a struct, or constructs one. A call that runs none runs one of the program's functions, or, for a call of `len` when none has that name, the standard library's `len`. A function takes `Int` and `Bool` parameters, passed `read`, `var` or `mut`, and `read` struct parameters, and gives back a value of its result type, `None`, an `Int` or a `Bool`, never a reference.
 
-:::readable MojoGrimoire.Soundness.ScalarCallee (fingerprint := "12729160703767727336")
-*Definition: the callee of a call.* The function that a call of `f` runs is one that the program declares under the name `f`, with scalar and struct parameters and no origin. The call runs no code of a struct, so no struct has the name `f`, and the call constructs nothing.
+:::readable MojoGrimoire.Soundness.ScalarCallee MojoGrimoire.Soundness.ScalarCallee.noOut (fingerprint := "2148165107205986368")
+*Definition: the callee of a call.* The function that a call of `f` runs is one that the program declares under the name `f`, with scalar and struct parameters and no origin. The call runs no code of a struct, so no struct has the name `f`, and the call constructs nothing. Its parameters are none of them `out`.
 :::
 
 :::readable MojoGrimoire.Soundness.callsFreeArgs_eq_all MojoGrimoire.Soundness.callsFreeArgs_mem MojoGrimoire.Soundness.callsFree_call (fingerprint := "16485045484803820577")

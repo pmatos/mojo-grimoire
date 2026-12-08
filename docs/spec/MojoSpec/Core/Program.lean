@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Functions, structs and programs: readable blocks" =>
 
-:::moduleDocs (fingerprint := "11706032461621435849")
+:::moduleDocs (fingerprint := "7295214436612674513")
 :::
 
 The declarations of the core calculus: functions, structs and programs.
@@ -41,6 +41,13 @@ whose values the reference may point into.
 A method is a function whose first parameter is $`\mathsf{self}`, and an
 initializer a method whose $`\mathsf{self}` has the convention
 $`\mathsf{out}`.
+:::
+
+:::readable MojoGrimoire.Core.FunDecl.resultOut (fingerprint := "18215110685430982011")
+*Definition: the result of an `out` parameter.* A function's result is
+also its `out` parameter other than the `self` of a method: the location
+the caller passes becomes the value the call returns. `resultOut` is that
+parameter, if there is one.
 :::
 
 :::readable MojoGrimoire.Core.Copying (fingerprint := "6297036913896180406")

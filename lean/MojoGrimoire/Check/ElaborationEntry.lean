@@ -125,10 +125,15 @@ theorem signature_distinct (p : Program) (fd : FunDecl) (ok : checkSignature p f
 /-- `checkBlock` accepts the actual elaborated empty body, including every
 inserted strict destruction of an unused owned argument. -/
 theorem elabFun_empty_accepts (p : Program) (fd : FunDecl) (s : State) (stage : s.phase ≠ .inst)
-    (body : fd.body = []) (signature : checkSignature p fd = .ok ()) :
+    (body : fd.body = []) (signature : checkSignature p fd = .ok ())
+    (resNone : fd.resultOut = none) :
     ∃ t, (checkBlock p fd (elabFun p fd).body).run {s with vars := fd.params.reverse.map paramState} = .ok ((),t) ∧
       t.phase = s.phase := by
   have preamble := entry_accepts p fd s stage (slotsOf none fd.params) (paramEnv fd.params) [] (signature_distinct _ _ signature)
-  simpa only [elabFun, body, tempBlock, elabBody, elabBlockLive, List.append_nil] using preamble
+  cases hres : fd.resultOut with
+  | none =>
+    simpa only [elabFun, hres, outResult_nil resNone, body, tempBlock, elabBody, elabBlockLive,
+      List.append_nil] using preamble
+  | some pp => simp [hres] at resNone
 
 end MojoGrimoire.Check.EntryPreservation

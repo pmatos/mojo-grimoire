@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Binding the parameters of a call" =>
 
-:::moduleDocs (fingerprint := "6661941842475479722")
+:::moduleDocs (fingerprint := "8488457399340386117")
 :::
 
 A call binds each parameter of a function whose parameters are `Int` or `Bool` values, or `read` structs, to its argument. A `read` or a `var` parameter gets a new cell of its own that holds the value passed; a `mut` parameter gets the caller's own cell of the variable passed to it. A struct parameter gets the cell of the temporary passed to it. The cells of the parameters are apart when the call passes distinct variables to its `mut` parameters.
@@ -24,6 +24,6 @@ A list without repeats keeps none under a map that gives distinct values to its 
 Allocating a cell pushes it at the end of the store, and gives the root of that cell.
 :::
 
-:::readable MojoGrimoire.Soundness.tempLocs MojoGrimoire.Soundness.bindParams_scalar (fingerprint := "2423949973685065466")
+:::readable MojoGrimoire.Soundness.tempLocs MojoGrimoire.Soundness.bindParams_scalar (fingerprint := "13788411214037730801")
 The cells of the temporaries that arguments pass are those of the temporaries among them, in order. Binding the parameters to arguments, one for each, where each is an argument of its parameter and no cell, of a variable or of a temporary, is passed twice, gives each parameter a cell of its own, apart from the others, that holds a whole value of its type. A value gets a new cell past the end of the store it starts from; a `mut` parameter gets the cell passed, a cell of the caller's variables that holds a scalar of the parameter's type; and a struct parameter gets the cell of its temporary. The function owns neither of the last two, and each temporary passed is bound so. Binding only allocates: it overwrites no cell.
 :::
