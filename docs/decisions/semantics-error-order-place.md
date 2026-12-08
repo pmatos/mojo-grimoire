@@ -25,7 +25,11 @@ The checker checks a place's indices as before (`indicesOf`). When that
 fails with an error of the type phase, the place is typed in the
 compiler's order first (`typePlace`), and its error comes first
 (`checkIndices`). An assignment types its target, `placeTy`, before it
-checks the value. A read of a subscript of a struct that declares
+checks the value. A subscript of a prelude name, `len[0] = 5`, is
+`immutablePlace` once its index expressions' own errors
+are reported, before the index's misfit and before the value: `len[zz] = 5`
+is `unknownVariable`, and `len[True] = 5` and `len[0] = zz` are
+`immutablePlace` (#431). A read of a subscript of a struct that declares
 `__setitem__` but no `__getitem__` is `missingMethod` of its getter
 (`missingGetter`), reported once the receiver is typed and before the
 index, in `indicesOf` and in `typePlace` alike (#298). A place through

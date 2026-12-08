@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Statements: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15711140469453841742")
+:::moduleDocs (fingerprint := "17706122916139277299")
 :::
 
 The checking of statements. `MojoGrimoire.Check.Block` checks the blocks
@@ -56,10 +56,12 @@ as for a declared variable (`checkInitValue`). A value returned from an
 type, so another type is `typeMismatch`, a literal that no initializer
 takes is `noMatchingInit`, and the old `self` must be allowed to end.
 
-An assignment to a name of the standard library's prelude (`builtinName`)
-that no variable in scope hides, `len = 5` or `len += 1`, is
-`immutablePlace` before anything else of it: Mojo finds the
-library's declaration, which may not change.
+An assignment to a name of a declaration that no variable in scope hides
+is `immutablePlace` before anything else of it: a name of the standard
+library's prelude, `len = 5` or `len += 1`, a struct of the program,
+`P = 5`, or a function of it, `f = 5`. So is an assignment to a subscript
+of a prelude name, `len[0] = 5`, once each index expression's own error is
+reported and before the index's misfit (`rejectSubscriptTarget`).
 
 An assignment changes its place as a whole. Into a subscript of a struct
 that declares `__setitem__` but not `__getitem__`, it is `missingMethod`,
@@ -150,7 +152,7 @@ function owns it, as Mojo does; any other returned expression is checked as
 an expression, so a place is copied implicitly.
 :::
 
-:::readable MojoGrimoire.Check.checkDeclInput MojoGrimoire.Check.checkAssign MojoGrimoire.Check.listUnknown MojoGrimoire.Check.rejectBinarySelf MojoGrimoire.Check.checkSimple (fingerprint := "810199274537148985")
+:::readable MojoGrimoire.Check.checkDeclInput MojoGrimoire.Check.checkAssign MojoGrimoire.Check.listUnknown MojoGrimoire.Check.rejectBinarySelf MojoGrimoire.Check.checkSimple (fingerprint := "5065582774582072672")
 *Rule: statements.* A statement that holds no block is checked so; an
 `if` and a loop are checked by the rule of blocks, in the next section.
 
@@ -169,10 +171,13 @@ an expression, so a place is copied implicitly.
   says; $`x` may not hide a variable in scope either, and the own
   expression of $`e` is typed before that is reported (`valueOwn`);
 * $`x = e`, and $`x \mathrel{op}= e`, which inference reads so, where
-  $`x` is a name of the standard library's prelude (`builtinName`) and no
+  $`x` is a struct or a function of the program, or a name of the
+  standard library's prelude that the program does not hide, and no
   variable in scope has that name, is $`\mathsf{immutablePlace}` before
-  anything else, its value included: Mojo finds the library's
-  declaration, which may not change;
+  anything else, its value included: Mojo finds the declaration, which may
+  not change. A subscript of a prelude name, such as
+  $`\mathsf{len}[0] = e`, is the same once its index expressions' own
+  errors are reported (`rejectSubscriptTarget`);
 * $`p = e` (`checkAssign`) where $`p` holds a subscript of a struct that has a setter
   and no getter is $`\mathsf{missingMethod}`, before anything else
   but the errors of the subscript's receiver (`rejectSetterOnly`);

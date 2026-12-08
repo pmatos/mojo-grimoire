@@ -216,8 +216,12 @@ The excluded constructs, each temporary:
   statements is #276.
 - A function of the program used as a value: any use of its name but a
   call of it, such as `var x = f`, `print(f)`, `[f, f]`, `f == f`,
-  `g(f)`, `return f`, `f.x`, or `f = 5`, which the compiler rejects since
-  the function is no place. A variable or a parameter of its name hides
+  `g(f)`, `return f`, or `f.x`, which the compiler rejects since
+  the function is no place. The target of an assignment, `f = 5` or
+  `f += 1`, is not outside: it is `immutablePlace` (#431). A subscript of
+  the function, `f[0] = 1`, stays outside with the others, where the pin
+  says `immutablePlace`. A
+  variable or a parameter of its name hides
   it for the rest of its block, and a field or a method of its name is no
   use of it. Names of the standard library, of structs and of methods are
   not covered: the compiler rejects them as values. The human ruled on
