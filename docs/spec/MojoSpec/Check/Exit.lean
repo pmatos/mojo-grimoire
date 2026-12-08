@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Ends, exits, joins and loops: readable blocks" =>
 
-:::moduleDocs (fingerprint := "13316392041182664049")
+:::moduleDocs (fingerprint := "10156090559541423032")
 :::
 
 What the checking of statements and blocks needs where variables end,
@@ -83,7 +83,7 @@ which the type phase skips: Mojo reports it after a function's
 other flow errors.
 :::
 
-:::readable MojoGrimoire.Check.checkExit (fingerprint := "5419639758414477040")
+:::readable MojoGrimoire.Check.checkExit (fingerprint := "6489388238245429757")
 *Rule: a return.* When a function returns, each `mut` parameter and the
 `self` of `__init__` must be wholly initialized, since the caller holds
 them, with no piece in $`P`: otherwise the error is

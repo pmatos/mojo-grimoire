@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Checking helpers: readable blocks" =>
 
-:::moduleDocs (fingerprint := "13979175822375477486")
+:::moduleDocs (fingerprint := "16086439668547113388")
 :::
 
 Helpers for the checking of expressions (`MojoGrimoire.Check.Expr`):
@@ -65,7 +65,7 @@ of the instantiation phase, a constant index out of range
 that `rangeList` can report the errors of all the arguments in its order.
 :::
 
-:::readable MojoGrimoire.Check.Phase.rank MojoGrimoire.Check.CheckError.phase (fingerprint := "13428765439684746331")
+:::readable MojoGrimoire.Check.Phase.rank MojoGrimoire.Check.CheckError.phase (fingerprint := "12059062072609589445")
 *Definition: the phase of a later error.* The phases come in the order
 type, flow, instantiation. A constant index's error is the
 instantiation phase's, and a use of an uninitialized or invalidated
@@ -91,7 +91,7 @@ through the element of an $`\mathsf{Int}` passed to a parameter that the
 origin names is $`\mathsf{notAList}`: the element has no memory origin, and the model passes the $`\mathsf{Int}` itself.
 :::
 
-:::readable MojoGrimoire.Check.resultCopyLast MojoGrimoire.Check.returnsRef MojoGrimoire.Check.misfitFirst (fingerprint := "5203097147626761598")
+:::readable MojoGrimoire.Check.resultCopyLast MojoGrimoire.Check.returnsRef MojoGrimoire.Check.misfitFirst (fingerprint := "13599221656015074236")
 *Rule: a misfit before a copy.* Where a value of a type is expected, as
 an argument, an initial value, a returned value or an index, a call that
 returns a reference to a value that is not implicitly copyable reports a
@@ -108,7 +108,7 @@ element, is checked again without the checks of copies (`copyLast`), so that its
 (`misfitFirst`), as an initial value is checked.
 :::
 
-:::readable MojoGrimoire.Check.rejectIntElem MojoGrimoire.Check.rejectIntElemArg MojoGrimoire.Check.plainIndices (fingerprint := "8867156369397688135")
+:::readable MojoGrimoire.Check.rejectIntElem MojoGrimoire.Check.rejectIntElemArg MojoGrimoire.Check.plainIndices (fingerprint := "2229652693187439561")
 *Rule: the element of an $`\mathsf{Int}` where the model cannot follow
 Mojo.* A place through the element of an $`\mathsf{Int}` is
 rejected there as $`\mathsf{notAList}`, once its indices
@@ -130,7 +130,7 @@ implicitly. No argument may be passed `out` or `deinit`. A misfit is
 reported as the call's fit says.
 :::
 
-:::readable MojoGrimoire.Check.typeFirst (fingerprint := "9762441736466243548")
+:::readable MojoGrimoire.Check.typeFirst (fingerprint := "2876202715273152628")
 *Rule: what a call types first.* Before a call reads its first argument,
 a place, the receiver of an in-place method that inference made is typed,
 its indices included. A subscript of a struct, which inference makes a

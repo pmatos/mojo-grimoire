@@ -62,7 +62,8 @@ theorem checkFun_empty (p : Program) (fd : FunDecl) (mode : Bool) (ph : Phase) (
     (valueResult : fd.origin = none) (phase : ph ≠ .inst) :
     checkFun (elabProgram p) mode ph stage (elabFun p fd) = checkFun p mode ph stage fd := by
   have conv : checkConventions (elabFun p fd).name (elabFun p fd).params = checkConventions fd.name fd.params := rfl
-  simp only [checkFun, conv, checkBody_empty_elabProgram p fd mode ph stage false (some none) empty ordinary valueResult phase]
+  have fn : checkFunctionName (elabFun p fd) = checkFunctionName fd := rfl
+  simp only [checkFun, fn, conv, checkBody_empty_elabProgram p fd mode ph stage false (some none) empty ordinary valueResult phase]
 
 theorem checkMethod_empty (p : Program) (s : Name) (fd : FunDecl) (mode : Bool) (ph : Phase) (stage : Stage)
     (empty : fd.body = []) (ordinary : ∀ a ∈ fd.params, a.conv ≠ .out)
@@ -100,12 +101,16 @@ theorem checkFun_accepted_empty (p : Program) (fd : FunDecl) (mode : Bool) (ph :
     (empty : fd.body = []) (ordinary : ∀ a ∈ fd.params, a.conv ≠ .out) (events : List InstEvent)
     (valid : checkFun p mode ph stage fd = .ok (none,events)) (phase : ph ≠ .inst) :
     checkFun (elabProgram p) mode ph stage (elabFun p fd) = .ok (none,events) := by
-  cases h : checkConventions fd.name fd.params with
-  | error err => simp only [checkFun,h,Bind.bind,Except.bind] at valid; cases valid
-  | ok token =>
-    have checked : checkBody p mode ph stage fd false (some none) = .ok (none,events) := by simpa only [checkFun,h,Bind.bind,Except.bind] using valid
-    rw [checkFun_empty p fd mode ph stage empty ordinary (good_origin _ _ _ _ _ _ _ empty _ checked) phase]
-    exact valid
+  cases hn : checkFunctionName fd with
+  | error err => simp only [checkFun,hn,Bind.bind,Except.bind] at valid; cases valid
+  | ok nameToken =>
+    cases h : checkConventions fd.name fd.params with
+    | error err => simp only [checkFun,hn,h,Bind.bind,Except.bind] at valid; cases valid
+    | ok token =>
+      have checked : checkBody p mode ph stage fd false (some none) = .ok (none,events) := by
+        simpa only [checkFun,hn,h,Bind.bind,Except.bind] using valid
+      rw [checkFun_empty p fd mode ph stage empty ordinary (good_origin _ _ _ _ _ _ _ empty _ checked) phase]
+      exact valid
 
 /-- The same rule holds at a method, including the receiver, convention and
 operator-arity checks. Only the original successful verdict is assumed. -/

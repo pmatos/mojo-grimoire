@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Statements: readable blocks" =>
 
-:::moduleDocs (fingerprint := "11254663809907531282")
+:::moduleDocs (fingerprint := "2771647504325070292")
 :::
 
 The checking of statements. `MojoGrimoire.Check.Block` checks the blocks
@@ -113,7 +113,7 @@ does. $`\mathsf{List}[u](e)` builds its result in place, and passes $`e`
 by `ref`.
 :::
 
-:::readable MojoGrimoire.Check.argOwn MojoGrimoire.Check.valueOwn MojoGrimoire.Check.checkInitValue (fingerprint := "2198050361619396107")
+:::readable MojoGrimoire.Check.argOwn MojoGrimoire.Check.valueOwn MojoGrimoire.Check.checkInitValue (fingerprint := "16307058657220802350")
 *Rule: initializing values.* A value that initializes a declared variable,
 a place assigned to, or a function's result must have its type. A literal
 $`[e^*]_{?}`, which has no list or array expected, where that
@@ -126,7 +126,9 @@ does not fit before its copy (`misfitFirst`), and so does any other value; when 
 typed first (`valueOwn`), its copies included: a literal with no type
 expected in full, and any other value as an argument's (`argOwn`), a
 call by reference, and any other argument as its own expression, but a
-place through a struct's getter. A literal
+place through a struct's getter. A subscript of
+a struct that has a setter and no getter is `missingMethod` of its
+getter, before its index and the arguments after it. A literal
 $`[e^*]_{\mathsf{Int}}` of any length but 1 initializes an
 $`\mathsf{Int}`, and is rejected by `rejectIntLiteral` as an initializer
 of the type reports it. An assignment of either literal
@@ -141,7 +143,7 @@ function owns it, as Mojo does; any other returned expression is checked as
 an expression, so a place is copied implicitly.
 :::
 
-:::readable MojoGrimoire.Check.checkDeclInput MojoGrimoire.Check.checkSimple (fingerprint := "15654350933872024081")
+:::readable MojoGrimoire.Check.checkDeclInput MojoGrimoire.Check.checkSimple (fingerprint := "4018710013306647334")
 *Rule: statements.* A statement that holds no block is checked so; an
 `if` and a loop are checked by the rule of blocks, in the next section.
 

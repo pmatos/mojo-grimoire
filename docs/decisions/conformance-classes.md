@@ -9,6 +9,19 @@ A message that no pattern matches records with no class until a PR adds
 an anchored entry for it; 19 loose fallbacks that no recorded rejection
 reached are gone (#274).
 
+## A declaration the compiler refuses before it checks it
+
+The compiler reports "'__init__' must be a method" for a free function
+named `__init__`, and "'__deinit__' must be a method, not a global
+function" for one named `__deinit__`, before it checks any body. One
+pattern anchors both messages to one class, `notAMethod`, which the
+specification reports for either name. The messages that refuse a shape
+of `main` ("'main()' does not accept arguments; remove them", "'main()'
+does not return a value; remove the return type") have no pattern: the
+specification reports one class, `noMain`, for a `main` of any shape but
+no parameters and no result, and a pattern would claim a distinction it
+does not draw.
+
 ## Unknown fields and methods
 
 The compiler gives one error, "'T' value has no attribute 'a'", for a field
@@ -247,8 +260,10 @@ method", reported once its receiver is typed, before its index, the
 assigned value and a later pass's errors. `diagnostics.json` maps it,
 matched whole, to `missingMethod`. The human ruled this on 2026-11-25
 (#296); a class of its own and leaving it unclassed were rejected. The
-model reports it for `p[i] = v` and `p[i] op= v`; a read of such a
-subscript is still `notAList` in the model (#298).
+model reports it for `p[i] = v`, `p[i] op= v` and a read of `p[i]`
+(#296, #298). A subscript of a struct that a getter returns, read or
+assigned to through its setter, is still `notAList` in the model
+(#198, #310).
 
 ## Copyable structs whose fields cannot be copied
 

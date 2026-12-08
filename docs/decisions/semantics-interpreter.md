@@ -182,8 +182,10 @@ corrected against the compiler's recorded results (#25):
   reads the `self` of `__init__`. `return e` initializes the cell with
   `e` as the assignment to the parameter does, destroying the value it
   replaces first; a bare `return`, or falling off the end, leaves the
-  cell as it is. The function never destroys the out parameter itself:
-  its value is the call's result.
+  cell as it is, and one left without a value is a use of an
+  uninitialized value (`uninitializedUse`), not a value uninitialized at
+  the exit. The function never destroys the out parameter itself: its
+  value is the call's result.
 
 The store never reuses a location (`Interp/Machine.lean`): every by-value parameter,
 declaration and temporary keeps its cell for the rest of the run. This is

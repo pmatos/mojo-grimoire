@@ -167,6 +167,10 @@ theorem checkSignature_eq (p : Program) (fd : FunDecl) :
     checkSignature (elabProgram p) (elabFun p fd) = checkSignature p fd := by
   simp only [checkSignature, elabFun, validTy_eq, typeError_eq]
 
+/-- Elaboration keeps the name of a function, and so the check of it. -/
+theorem checkFunctionName_eq (p : Program) (fd : FunDecl) :
+    checkFunctionName (elabFun p fd) = checkFunctionName fd := rfl
+
 /-- Complete metadata and its default fallback both retain every declaration
 in the same order, including a hand-built malformed order (#458). -/
 theorem completeMembers_eq (p : Program) (sd : StructDecl) (ms : List Member) :

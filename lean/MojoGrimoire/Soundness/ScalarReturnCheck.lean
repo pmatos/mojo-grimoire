@@ -28,6 +28,7 @@ theorem exitReads (prog : Program) (s : Check.State) :
       apply CheckReads.bind (CheckReads.forIn_unit _ _ fun v _ => ?_) fun _ _ => CheckReads.pure _ trivial
       repeat' split
       all_goals first
+        | exact CheckReads.fail _
         | exact CheckReads.pure (post := fun _ => True) _ trivial
         | exact CheckReads.bind (endReads prog _ v) fun _ _ => CheckReads.pure (post := fun _ => True) _ trivial
     · dsimp only
@@ -35,7 +36,7 @@ theorem exitReads (prog : Program) (s : Check.State) :
       · exact CheckReads.fail _
       · split
         · exact CheckReads.fail _
-        · exact CheckReads.pure _ trivial
+        · exact CheckReads.pure (post := fun _ => True) _ trivial
   · exact CheckReads.pure _ trivial
 
 /-- Moving an owned scalar out of its variable gives the variable's type

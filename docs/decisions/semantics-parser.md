@@ -77,7 +77,13 @@ reads but the subset excludes end with exit 3 too
   declaration or the `return`. The compiler's error for the by-name
   `return` comes only after the implicit copy of the value, so a `List` or
   a struct there is `implicitCopy` first; the model reports the same, and
-  `invalidReturn` when the value copies.
+  `invalidReturn` when the value copies. A value the `return` moves out of
+  the parameter, `return r^`, is that transfer, which initializes the
+  parameter with the value it holds. A free function named `__init__` or
+  `__deinit__` is a `notAMethod`, where the compiler reports that it must
+  be a method; a `main` with an `out` parameter, or any shape but no
+  parameters and no result, is `noMain`, whose class the compiler's
+  messages for `main` do not map.
 - `^` after a term is binary XOR, as in the compiler's postfix loop
   (`ParserExprs.cpp`), when the next token can start an expression
   (`isPrimaryExprStart`), is not `.`, and lies in the same statement. XOR is

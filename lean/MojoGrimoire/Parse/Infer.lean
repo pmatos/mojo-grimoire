@@ -139,7 +139,7 @@ def inferBlock (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) 
     match out with
     | some r =>
       let e' := (inferExpr prog env result e).1
-      if e' == .place (.var r) then .ret (some e') :: inferBlock prog result out env rest
+      if e == .place (.var r) then .ret (some e') :: inferBlock prog result out env rest
       else .assign (.var r) e' :: .ret none :: inferBlock prog result out env rest
     | none => .ret (some (inferExpr prog env result e).1) ::
         inferBlock prog result out env rest

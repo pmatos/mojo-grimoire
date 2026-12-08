@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.Block
+import MojoGrimoire.Check.Params
 import MojoGrimoire.Check.Resolve
 
 /-!
@@ -21,18 +22,6 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
-/-- How a function holds a parameter of convention `c`, and which of its
-parts are uninitialized on entry: the `self` of `__init__` is wholly
-uninitialized, and every other parameter wholly initialized. -/
-def paramState (prm : Param) : VarState :=
-  match prm.conv with
-  | .read => ⟨prm.name, prm.ty, .readOnly, [], [], [[]], [], []⟩
-  | .ref => ⟨prm.name, prm.ty, .refParam, [], [], [[]], [], []⟩
-  | .mutable => ⟨prm.name, prm.ty, .mutable, [], [], [[]], [], []⟩
-  | .owned => ⟨prm.name, prm.ty, .owned, [], [], [[]], [], []⟩
-  | .out => ⟨prm.name, prm.ty, .constructing, [[]], [], [], [], []⟩
-  | .deinit => ⟨prm.name, prm.ty, .dying, [], [], [[]], [], []⟩
-
 /-- What checking a body gives: its missing return, if it can reach its end
 where it must return a result, and what the instantiation phase records
 in it (`InstEvent`). -/
@@ -51,6 +40,11 @@ def checkSignature (prog : Program) (fd : FunDecl) : Except CheckError Unit := d
   for prm in fd.params do
     unless validTy prog prm.ty do throw (typeError prog prm.ty)
   unless fd.result == .noneType || validTy prog fd.result do throw (typeError prog fd.result)
+
+/-- Rejects a free function named `__init__` or `__deinit__`: the compiler
+requires a method, and reports one named so before it checks the body. -/
+def checkFunctionName (fd : FunDecl) : Except CheckError Unit :=
+  if fd.name == "__init__" || fd.name == "__deinit__" then throw (.notAMethod fd.name) else pure ()
 
 /-- Rejects a parameter list in which a parameter has the convention
 `deinit`, or more than one has `out`, which only the `self` of `__init__`
@@ -109,7 +103,7 @@ def resolvesBefore (prog : Program) (f : Option Name × Name) : Bool :=
   !prog.structs.any (fun sd => ("List" :: resolutionPreludeNames).contains sd.name) &&
   !structs.any (fun sd => !declaresDestructor sd &&
       sd.fields.any fun (_, t) => t matches .array .. && rejectedCycle prog sd.name t) &&
-  funs.all (fun fd => ok do checkConventions fd.name fd.params; checkSignature prog fd; origin fd) &&
+  funs.all (fun fd => ok do checkFunctionName fd; checkConventions fd.name fd.params; checkSignature prog fd; origin fd) &&
     structs.all (fun sd => ok (checkFieldDecls prog sd) &&
       sd.init.all fun fd => ok do checkInitShape sd.name fd; checkSignature prog fd) &&
     methods.all fun (s, fd) => ok do checkMethodShape s fd; checkSignature prog fd; origin fd
@@ -157,6 +151,7 @@ def checkBody (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage) (
 /-- Checks a function. -/
 def checkFun (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage) (fd : FunDecl) :
     Except CheckError BodyResult := do
+  checkFunctionName fd
   checkConventions fd.name fd.params
   checkBody prog strict phase stage fd (owner := some none)
 

@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "invalidReturn",
+  "diagnostic": "'out' argument cannot be returned by name; remove the return statement entirely or change it to just 'return'"
+}
