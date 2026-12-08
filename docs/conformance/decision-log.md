@@ -205,27 +205,22 @@ Each entry follows [the template](decision-log-template.md).
 
 - Date: 2026-11-21
 - Mojo release and commit: nightly 1.3.0.dev2026111905 (D-0007)
-- Programs: five in `tests/conformance/basics/`, `int_index_*`, listed on
+- Programs: `tests/conformance/basics/`, `int_index_*`, listed on
   [the detail page](decision-log-d0009.md#programs).
-- Compiler: `Int` is `SIMD[DType.int, 1]`, whose `__getitem__` and
-  `__setitem__` check no index. `k[1]`, `k[-1]` and `k[three()]` read `k`,
-  and `k[1] = 5` stores into it, with no error, also with `-O0` and
-  `-D ASSERT=all` ([detail](decision-log-d0009.md#compiler)).
-- Model: index 0 reads and writes the `Int`; any other index is checked
-  as an array's of length 1: `constantIndexOutOfBounds` or `negativeIndex`
-  for a constant one, `indexOutOfBounds` at run time for a computed one.
-  The same checks apply to `k[i]` passed `mut` or `ref`, which the model
-  passes as a temporary, written back for `mut` and held immutably for
-  `ref`, as the compiler does
-  (#222, [D-0009 in detail](decision-log-d0009.md#model)).
+- Compiler: `Int`'s `__getitem__` and `__setitem__` check no index:
+  `k[1]`, `k[-1]` and `k[three()]` read `k`, and `k[1] = 5` stores into it,
+  with no error, also with `-O0` and `-D ASSERT=all`
+  ([detail](decision-log-d0009.md#compiler)).
+- Model: index 0 reads and writes the `Int`; another index is checked as
+  an array's of length 1, at compile time or run time. Passed `mut` or
+  `ref`, `k[i]` is a temporary, written back for `mut`
+  (#222, [detail](decision-log-d0009.md#model)).
 - Classification: compiler bug, ruled by the human on 2026-11-20 (#127),
-  option A. The ruling is provisional, until the human has discussed it
-  with Modular.
+  option A, provisional until discussed with Modular.
 - Decision and rationale: the fixed compiler applies its own rule for
   arrays on the pin, by analogy, since neither the docs nor the compiler
   state one for `Int` ([evidence](decision-log-d0009.md#evidence)).
-- Upstream report: not filed; [the draft](compiler-bugs/d0009.json)
-  awaits the human.
+- Upstream report: [drafted](compiler-bugs/d0009.json), not filed.
 
 ### D-0010: one-element arrays compare equal beside a printing destructor (provisional)
 
