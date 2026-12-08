@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "What an operation destroys: readable blocks" =>
 
-:::moduleDocs (fingerprint := "18224973598195854624")
+:::moduleDocs (fingerprint := "8896620363654021907")
 :::
 
 What an operation of an explicit expression destroys, for
@@ -86,4 +86,8 @@ receivers consumed through a proper part. The transfer set includes
 explicit moves and consuming receivers, including moves of proper parts. A statement that transfers a
 field or passes it to a consuming method uses `partlyMoved` to decide
 which enclosing slots need conditional cleanup.
+:::
+
+:::readable MojoGrimoire.Elab.withDropsOf_empty MojoGrimoire.Elab.withDropsOf_nonempty (fingerprint := "2245783058412764432")
+*Lemma.* A release with nothing to release is the place read itself, and one with at least one place is that release around it.
 :::

@@ -161,6 +161,59 @@ theorem elabLate_protects (ctx : Ctx) (q : Place) (e : Expr) (after held : List 
     | .str _ | .place _ | .transfer _ | .withDrops .. | .temp .. => simpa only [elabLate] using (existingExprEffects _ _ clear).1
 termination_by structural e
 
+/-- The drops a place read's single wrapper adds are the slots whose last
+use it is. -/
+theorem exprDrops_withDropsOf (e : Expr) (pre : List Place) :
+    exprDrops (withDropsOf e pre [] []) = exprDrops e ++ pre := by
+  by_cases h : pre.isEmpty = true
+  · rw [withDropsOf_empty (List.isEmpty_iff.mp h), List.isEmpty_iff.mp h]
+    simp
+  · rw [withDropsOf_nonempty (by rw [List.isEmpty_eq_false_iff]; simpa using h)]
+    simp [exprDrops]
+
+/-- A slot in the wrapped index of a place is one whose last use the read
+is, one of the read's own drops, or one released after the index. -/
+theorem mem_exprDrops_indexExpr {q : Place} (ctx : Ctx) (e : Expr) (keep : List Place) (b : Bool)
+    (i : Expr) (due : List Place) (defer : Bool) :
+    q ∈ exprDrops (indexExpr ctx e keep b i due defer) →
+      q ∈ indexEarly ctx e i keep b ∨ q ∈ exprDrops i ∨ q ∈ due := by
+  cases defer with
+  | true =>
+    simp only [indexExpr, ite_true]
+    rw [exprDrops_withDropsOf]
+    intro h
+    rcases List.mem_append.mp h with h | h
+    · exact .inr (.inl h)
+    · exact .inl h
+  | false =>
+    simp only [indexExpr, Bool.false_eq_true, ite_false]
+    by_cases cond : ((indexEarly ctx e i keep b).isEmpty && !due.isEmpty) = true
+    · rw [ite_eq_left cond]
+      simp only [exprDrops, List.append_nil]
+      intro h
+      rcases List.mem_append.mp h with h | h
+      · rw [exprDrops_withDropsOf] at h
+        rcases List.mem_append.mp h with h | h
+        · exact .inr (.inl h)
+        · exact .inl h
+      · exact .inr (.inr h)
+    · rw [ite_eq_right cond, exprDrops_withDropsOf]
+      intro h
+      rcases List.mem_append.mp h with h | h
+      · exact .inr (.inl h)
+      · exact .inl h
+
+/-- The drops inside the wrapped index of a place are the read's own, the
+slots whose last use it is, and those released after it. -/
+theorem exprDrops_indexExpr (q : Place) (ctx : Ctx) (e : Expr) (keep : List Place) (b : Bool)
+    (i : Expr) (due : List Place) (defer : Bool) (hd : q ∉ exprDrops i) (he : q ∉ indexEarly ctx e i keep b)
+    (hdu : q ∉ due) : q ∉ exprDrops (indexExpr ctx e keep b i due defer) := by
+  intro hm
+  rcases mem_exprDrops_indexExpr ctx e keep b i due defer hm with h | h | h
+  · exact he h
+  · exact hd h
+  · exact hdu h
+
 /-- A live input slot is absent both from a lowered subscript and from the
 cleanup retained for the store when the integer index loads late. -/
 theorem elabPlace_protects (ctx : Ctx) (q : Place) (p : Place) (after : List Place) (defer : Bool)
@@ -182,14 +235,28 @@ theorem elabPlace_protects (ctx : Ctx) (q : Place) (p : Place) (after : List Pla
         q ∉ placeDrops (elabPlace ctx (.index a e) after defer).1 ∧ q ∉ (elabPlace ctx (.index a e) after defer).2 := by
       have index := elabExpr_protects {ctx with owned} q true e keep h clear.2
       have due := absent_diff_of_absent q _ (elabExpr {ctx with owned} true e keep).dropped temps
+      have early : q ∉ indexEarly ctx e (elabExpr {ctx with owned} true e keep).out keep ctx.indexOwned := by
+        unfold indexEarly
+        split
+        · rename_i hg
+          intro hm
+          obtain ⟨howned, hpred⟩ := List.mem_filter.mp hm
+          rcases h with absent | present
+          · have own' : ctx.indexOwned = true := ((Bool.and_eq_true _ _).mp hg).1
+            have mem : q ∈ owned := by
+              have := hown
+              rw [own'] at this
+              rw [← this]
+              exact List.mem_append_left _ howned
+            exact absent mem
+          · simp [present] at hpred
+        · simp
+      have inside := exprDrops_indexExpr q ctx e keep ctx.indexOwned _ _ defer index early due
       simp only [elabPlace]
       rw [hown]
       split
-      · exact ⟨by simpa only [placeDrops, List.mem_append, not_or] using And.intro base index, due⟩
-      · split
-        · exact ⟨by simpa only [placeDrops, List.mem_append, not_or] using And.intro base index, by simp⟩
-        · simpa only [placeDrops, exprDrops, List.append_nil, List.mem_append, List.not_mem_nil, not_false_eq_true, and_true, not_or] using
-            And.intro base (And.intro index due)
+      · exact ⟨by simp only [placeDrops, List.mem_append, not_or]; exact ⟨base, inside⟩, due⟩
+      · exact ⟨by simp only [placeDrops, List.mem_append, not_or]; exact ⟨base, inside⟩, by simp⟩
     by_cases own : ctx.indexOwned
     · let all := union ctx.owned (tempsIn e).reverse
       have h : Protected q all keep := by

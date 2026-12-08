@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.Ownership
 import MojoGrimoire.Elab.Operands
 
 /-!
@@ -66,6 +67,39 @@ def Elaborated.opAt (ctx : Ctx) (top : Bool) (src e : Expr) (u pre post inner mo
   let s := splitPost ctx (if top then diff post (locSlots ctx.prog ctx.sl ctx.env src) else post)
   .op e u pre s.1 (if top then s.2.filter fun q =>
     (tempsIn e).contains q || (ctx.indexOwned && ctx.owned.contains q) else s.2) inner moved
+
+/-- Whether the expression is a place read. -/
+def isPlace : Expr → Bool
+  | .place _ => true
+  | _ => false
+
+theorem isPlace_iff {e : Expr} : isPlace e = true ↔ ∃ p, e = .place p := by
+  cases e <;> simp [isPlace]
+
+/-- The slots whose last use is the place read `e`, and that the elaborated
+read `out` neither destroys nor moves away, in the order they die. A place
+read is no operation, so it destroys nothing itself; in the indices of an
+assigned place (`indexOwned`) these slots are released once the index is
+read, before the value (#306). Any other index is an operation, which
+destroys its own last uses. -/
+def indexEarly (ctx : Ctx) (e out : Expr) (keep : List Place) (indexOwned : Bool) : List Place :=
+  if indexOwned && isPlace e then
+    let inside := union (droppedIn out) (match out with | .place q => placeDrops q | _ => [])
+    ctx.owned.filter fun s => (uses ctx.sl e).contains s && !keep.contains s &&
+      !(transferredIn ctx e).contains s && !inside.contains s
+  else []
+
+/-- The index expression of a place, given its elaboration `i`: the slots
+whose last use it is are released once it is read (`indexEarly`). When the
+integer setter loads the index late (`defer`) it releases `due` after the
+store, so the index carries only the read's own releases; otherwise `due`
+wraps the index in a second, outer wrapper. -/
+def indexExpr (ctx : Ctx) (e : Expr) (keep : List Place) (b : Bool) (i : Expr) (due : List Place)
+    (defer : Bool) : Expr :=
+  let early := indexEarly ctx e i keep b
+  let out := withDropsOf i early [] []
+  if defer then out
+  else if early.isEmpty && !due.isEmpty then .withDrops (.withDrops out [] [] []) [] [] due else out
 
 mutual
 /-- Elaborates the expression `e`, given the slots live once it is
@@ -191,8 +225,8 @@ index loads it. A conditional transfer destroys its receiver on the path
 which skips it when it is the receiver's last use. Other ordinary locals
 keep their existing lifetime (#377), except in the indices of an assigned
 place, where a slot whose last use is an index dies there, before the value
-(#306): the context's `indexOwned` says so, and a slot that no operation in
-the index destroys is dropped once the index is evaluated. An integer
+(#306): the context's `indexOwned` says so, and a place read releases the
+slots whose last use it is (`indexEarly`) once it is read. An integer
 setter loads its final index after its RHS (#127), so it receives the
 outstanding origins in the second component and releases them after the
 store. -/
@@ -209,9 +243,9 @@ def elabPlace (ctx : Ctx) (p : Place) (after : List Place) (defer : Bool) : Plac
       else union (ctx.owned.filter (transferredIn ctx e).contains) temps
     let i := elabExpr { ctx with owned } true e keep
     let due := diff temps i.dropped
-    if defer then (.index base i.out, due)
-    else if due.isEmpty then (.index base i.out, [])
-    else (.index base (.withDrops (.withDrops i.out [] [] []) [] [] due), [])
+    let out := indexExpr ctx e keep ctx.indexOwned i.out due defer
+    if defer then (.index base out, due)
+    else (.index base out, [])
 termination_by structural p
 end
 

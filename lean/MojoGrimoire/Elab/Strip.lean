@@ -104,6 +104,17 @@ theorem stripExpr_withDropsOf (e : Expr) (pre early post : List Place) :
   unfold withDropsOf
   split <;> simp [stripExpr]
 
+/-- The index expression of a place only inserts drops. -/
+theorem stripExpr_indexExpr (ctx : Ctx) (e : Expr) (keep : List Place) (b : Bool) (i : Expr) (due : List Place)
+    (defer : Bool) : stripExpr (indexExpr ctx e keep b i due defer) = stripExpr i := by
+  cases defer with
+  | true =>
+    simp only [indexExpr, ite_true, withDropsOf]
+    split <;> simp [stripExpr]
+  | false =>
+    simp only [indexExpr, Bool.false_eq_true, ite_false]
+    repeat' split <;> simp [withDropsOf, stripExpr]
+
 mutual
 /-- Elaborating an expression only inserts drops. -/
 theorem stripExpr_elabExpr (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) :
@@ -159,7 +170,8 @@ theorem stripPlace_elabPlace (ctx : Ctx) (p : Place) (after : List Place) (defer
   | .index q e =>
     simp only [elabPlace]
     repeat' split
-    all_goals simp [stripPlace, stripExpr, stripPlace_elabPlace, stripExpr_elabExpr]
+    all_goals simp [stripPlace, stripExpr_indexExpr,
+      stripPlace_elabPlace, stripExpr_elabExpr]
 termination_by structural p
 end
 

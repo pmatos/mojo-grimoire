@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Elaboration only inserts drops: readable blocks" =>
 
-:::moduleDocs (fingerprint := "1082061737229973453")
+:::moduleDocs (fingerprint := "2753452536474182330")
 :::
 
 The destruction of values only inserts drops and the hidden variables of temporaries.
@@ -102,4 +102,8 @@ are the same once their drops, `withDrops`, temporaries and declarations
 of `%`-named variables are erased. That is all it says. A program as written
 holds none of these, since no Mojo name starts with `%`, so for such a
 program making destruction explicit changes only when values are destroyed.
+:::
+
+:::readable MojoGrimoire.Elab.stripExpr_indexExpr (fingerprint := "16754816912487468604")
+*Lemma.* Erasing the drops of an index's early releases, and of the wrapper after it, leaves the erasure of the index itself.
 :::

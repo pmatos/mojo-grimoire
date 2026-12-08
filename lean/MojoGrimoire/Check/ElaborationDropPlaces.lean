@@ -133,6 +133,7 @@ theorem inner_const_iff {i j : Expr} (w : WrapsInner i j) (held : IndexHeld i j)
       | none => rfl
       | some k => exact absurd (const_temps i (by rw [hi]; simp)) temps
     rw [none]; rfl
+  | placeDrops _ _ => simp [constInt]
 
 theorem follows_instThrow {s lowered : State} (same : Same s lowered) (e e' : CheckError) :
     Follows Eq (instThrow e) (instThrow e') s lowered := by

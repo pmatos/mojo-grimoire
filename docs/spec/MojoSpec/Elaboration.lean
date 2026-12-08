@@ -54,6 +54,7 @@ import MojoSpec.Check.ElaborationSwapStep
 import MojoSpec.Check.ElaborationSwapExpr
 import MojoSpec.Check.ElaborationHidden
 import MojoSpec.Check.ElaborationWraps
+import MojoSpec.Check.ElaborationWrapsElab
 import MojoSpec.Check.ElaborationWrapsSource
 import MojoSpec.Check.ElaborationDropFrame
 import MojoSpec.Check.ElaborationDropRead
@@ -67,6 +68,7 @@ import MojoSpec.Check.ElaborationDropUnary
 import MojoSpec.Check.ElaborationDropCopy
 import MojoSpec.Check.ElaborationDropSubscript
 import MojoSpec.Check.ElaborationDropIndexLists
+import MojoSpec.Check.ElaborationDropIndexFit
 import MojoSpec.Check.ElaborationDropIndexStep
 import MojoSpec.Check.ElaborationDropArgWraps
 import MojoSpec.Check.ElaborationDropArgs
@@ -207,6 +209,8 @@ induction, and the sections that state what each check does.
 
 {includeReadable "." MojoGrimoire.Check.ElaborationWraps "Where releases are placed" MojoSpec.Check.ElaborationWraps (level := 1)}
 
+{includeReadable "." MojoGrimoire.Check.ElaborationWrapsElab "Wrapping lemmas after elaboration" MojoSpec.Check.ElaborationWrapsElab (level := 1)}
+
 {includeReadable "." MojoGrimoire.Check.ElaborationWrapsSource "Releases in the explicit form of a source expression" MojoSpec.Check.ElaborationWrapsSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ElaborationDropFrame "The frame of the second-pass induction" MojoSpec.Check.ElaborationDropFrame (level := 1)}
@@ -232,6 +236,8 @@ induction, and the sections that state what each check does.
 {includeReadable "." MojoGrimoire.Check.ElaborationDropSubscript "Checking a wrapped index" MojoSpec.Check.ElaborationDropSubscript (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ElaborationDropIndexLists "A list literal as an index" MojoSpec.Check.ElaborationDropIndexLists (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationDropIndexFit "The `Int` fit of an assigned index" MojoSpec.Check.ElaborationDropIndexFit (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ElaborationDropIndexStep "The index step" MojoSpec.Check.ElaborationDropIndexStep (level := 1)}
 

@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Elaborating operations: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15563204065723856205")
+:::moduleDocs (fingerprint := "14116399116074172801")
 :::
 
 Making destruction explicit in the operations of an expression: the drops that each
@@ -48,7 +48,7 @@ hidden variables of the temporaries made in its operands, which die with
 the temporaries that a call borrows, the last made first.
 :::
 
-:::readable MojoGrimoire.Elab.elabExpr MojoGrimoire.Elab.elabOps MojoGrimoire.Elab.elabLate MojoGrimoire.Elab.elabPlace (fingerprint := "4210757825808747716")
+:::readable MojoGrimoire.Elab.elabExpr MojoGrimoire.Elab.elabOps MojoGrimoire.Elab.elabLate MojoGrimoire.Elab.elabPlace (fingerprint := "4278078085118057160")
 *Definition: elaborating expressions.* Each call, method call, operator,
 list literal, $`\mathsf{List}[u](e)` and `.copy()` is wrapped with what it
 destroys, and its operands are made explicit in turn, each with the slots that the later
@@ -70,7 +70,8 @@ getter is called; Mojo reads it again there, which Appendix A lists as a diverge
 reference points into. Each subscript keeps its own temporary origins live until execution
 loads the index. In the indices of an assigned place, a slot whose last
 use is an index dies there, once the index is evaluated and before the
-value. The final index of an assignment to an integer element
+value; an index that is a bare place read releases such a slot once the
+place is read, in a single wrapper around it. The final index of an assignment to an integer element
 is loaded after the right-hand side. On that path the assignment releases
 the remaining origins after the store. When an index short-circuits
 past a transfer, it destroys the surviving value at its last use.
@@ -124,4 +125,8 @@ operands again, and a right-nested chain of operators, such as
 $`a\ \mathsf{and}\ (b\ \mathsf{or}\ \ldots)` or $`k + (k + \ldots)`, is made explicit
 in time linear in its depth. The proofs are by mutual induction on
 expressions and lists of them.
+:::
+
+:::readable MojoGrimoire.Elab.isPlace MojoGrimoire.Elab.isPlace_iff MojoGrimoire.Elab.indexEarly MojoGrimoire.Elab.indexExpr (fingerprint := "16564859356432760903")
+*Definition: the assigned index's own releases.* A place read is the only index that destroys nothing itself, so the slots whose last use it is are released once it is read (`indexEarly`), in a single wrapper before the subscript. When the integer setter loads its index after the value the wrapper carries only the read's own releases, and the outstanding ones travel separately (`indexExpr`).
 :::

@@ -297,6 +297,15 @@ private def lateIntSetter (first : Bool) : Outcome :=
 #guard lateIntSetter false == .finished ["17"]
 #guard lateIntSetter true == .finished ["17"]
 
+-- A bare place read as the assigned index is released before the right
+-- side, and the setter still reads the element the index selected.
+private def placeIndexAssign : Outcome :=
+  go [.decl "xs" (.list .int) (some (.list (.list .int) [.int 1, .int 2])),
+    newRes "d" 1, .assign (.index (v "xs") (.place (fld "d" "id"))) (.call "echo" [.int 7]),
+    .print [.place (.index (v "xs") (.int 0))]]
+
+#guard placeIndexAssign == .finished ["drop 1", "7", "1"]
+
 -- When an index skips the consuming method, its receiver still dies
 -- before the next operand is evaluated. On the other path the method
 -- has already destroyed the receiver.

@@ -253,4 +253,16 @@ nothing. -/
 def withDropsOf (e : Expr) (pre early post : List Place) : Expr :=
   if pre.isEmpty && early.isEmpty && post.isEmpty then e else .withDrops e pre early post
 
+/-- A place read's wrapping with no releases is the read itself. -/
+theorem withDropsOf_empty {e : Expr} {pre : List Place} (h : pre = []) :
+    withDropsOf e pre [] [] = e := by
+  subst h; rfl
+
+/-- A place read's wrapping whose releases are not empty is a single
+wrapper. -/
+theorem withDropsOf_nonempty {e : Expr} {pre : List Place} (h : pre.isEmpty = false) :
+    withDropsOf e pre [] [] = .withDrops e pre [] [] := by
+  unfold withDropsOf
+  rw [h]; rfl
+
 end MojoGrimoire.Elab
