@@ -32,12 +32,12 @@ destroyed:
 A `mut` parameter, `self` among them, is the caller's, which reads it once
 the function returns: it is live at every exit, so only the old value that
 an assignment replaces dies, at these points, as a local variable's does
-(#251). An assignment through a reference bound with `ref` of the value of
-a call builds the value in place: the old value dies once the call's
-operands are read (`throughRef`). When the operation at the top of an
-assignment's value reads the old value where it is, not copied into a
-`var` parameter, it dies with the values that the operation last uses,
-before the store or at it (`storeSplit`, #252).
+(#251). An assignment of the value of a call to an element, or through a
+reference bound with `ref`, builds the value in place: the old value dies
+once the call's operands are read (`buildInPlace`, #309). When the
+operation at the top of an assignment's value reads the old value where it
+is, not copied into a `var` parameter, it dies with the values that the
+operation last uses, before the store or at it (`storeSplit`, #252).
 
 A temporary origin argument of a call that returns a reference, whose
 value is dropped, is a local variable of its own, declared where it is made
@@ -175,7 +175,7 @@ def elabAssign (ctx : Ctx) (p : Place) (e : Expr) (after : List Place) : List St
   let (q, pending) := elabPlace { ctx with indexOwned := true } p (union after (uses sl e)) late
   let e' := elabExpr ctx true e live
   let gone := e'.dropped ++ consumedIn ctx e ++ consumedIndex ctx p ++ placeDrops q
-  let out := throughRef ctx p e e'.out
+  let out := buildInPlace ctx p e e'.out
   let dead := union (dying sl (.assign p e) gone after) pending
   let d := ctx.owned.filter (diff e'.uses (union (moves sl e) (union gone live))).contains
   let guarded := (union pending (partlyMoved ctx (.assign p e))).contains

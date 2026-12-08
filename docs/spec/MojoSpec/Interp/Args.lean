@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Arguments and helpers: readable blocks" =>
 
-:::moduleDocs (fingerprint := "8750236427366613624")
+:::moduleDocs (fingerprint := "12972203885105384471")
 :::
 
 The argument and operand helpers of the evaluator that need no
@@ -75,7 +75,16 @@ stuck. A temporary that the destruction of values names is moved into its hidden
 variable, which must still be blank, and passed as its place (`fillTemp`).
 :::
 
-:::readable MojoGrimoire.Interp.intElem MojoGrimoire.Interp.fixIndices MojoGrimoire.Interp.assignTo (fingerprint := "10901096077665675501")
+:::readable MojoGrimoire.Interp.locatedDrops MojoGrimoire.Interp.mapTarget MojoGrimoire.Interp.locatedDrops_self (fingerprint := "15182524496644913065")
+*Definition: the place an assigned value replaces.* The value of an
+assignment may destroy the place it is assigned to before it builds the new
+value there. Its indices were evaluated already, so those drops name the
+places the evaluated indices give, not the expressions written for them
+(`locatedDrops`): the index of `l[i] = f(7)` is evaluated once. Only the
+value's own drops change; those of its operands keep their places.
+:::
+
+:::readable MojoGrimoire.Interp.intElem MojoGrimoire.Interp.fixIndices MojoGrimoire.Interp.assignTo (fingerprint := "12133963495058020360")
 *Definition: the indices of an assigned place.* Assignment through a
 `ref` binding requires a live referent before evaluation of the new
 value begins. An initializer can then replace that value in place.
@@ -86,7 +95,9 @@ it evaluates the value. Once each index is evaluated, the element
 it names is located, so that an index out of bounds stops the run where
 Mojo's does, before any later index is evaluated. The element
 is located again once the value is evaluated, in the list as the value
-left it (Appendix A). The evaluator passes its own functions for locating a
+left it (Appendix A). A value that builds its result there destroys the old
+element between the two, at the place the evaluated indices name
+(`locatedDrops`). The evaluator passes its own functions for locating a
 place, evaluating and reading an operand, and evaluating the value
 (`assignTo`).
 :::

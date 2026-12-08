@@ -20,6 +20,18 @@ the value's type. A cleanup inside an expression releases it. For `and`
 and `or`, the checker accounts for the path that skips the right operand,
 where its temporaries were never filled.
 
+- An assignment to an element of a list or an array of a value that a
+  call, a method call, an initializer or a copy builds in place destroys
+  the old element once the operation's operands are read, before it runs,
+  the last of what dies then: the operation gets the element last among
+  the places it destroys once its operands are read (#309). That is so
+  unless it reads by reference a place that is not apart from the
+  element, such as another element of the same list or the list itself;
+  then the old element dies when the new value is stored, as it does for a
+  transfer, a list literal and a call that returns a reference
+  (`buildInPlace`'s rule, `MojoGrimoire.Elab.InPlace`). A call that reads
+  the list the element is in keeps the element alive, where the compiler
+  ends it and its callee reads a destroyed value (#685).
 - A value dies right after its last use, which may be inside a statement:
   right after a nested operation reads it, when the operation takes it by
   value (a `var` argument, an `Int` or `Bool` passed `read`, an operator's

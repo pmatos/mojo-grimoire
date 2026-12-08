@@ -192,10 +192,11 @@ theorem stripExpr_elabReturn (ctx : Ctx) (e : Expr) :
   · simp [stripExpr, stripPlace_elabPlace]
   · split <;> simp [stripExpr, stripExpr_elabExpr]
 
-/-- Destroying the old value of a reference in place only inserts drops. -/
-theorem stripExpr_throughRef (ctx : Ctx) (p : Place) (e e' : Expr) :
-    stripExpr (throughRef ctx p e e') = stripExpr e' := by
-  unfold throughRef addPre
+/-- Destroying the old value an assignment replaces in place only inserts
+drops. -/
+theorem stripExpr_buildInPlace (ctx : Ctx) (p : Place) (e e' : Expr) :
+    stripExpr (buildInPlace ctx p e e') = stripExpr e' := by
+  unfold buildInPlace replacePlaces addPre
   repeat' split
   all_goals simp [stripExpr]
 
@@ -210,7 +211,7 @@ theorem stripBlock_elabAssign (ctx : Ctx) (p : Place) (e : Expr) (after : List P
     stripBlock (elabAssign ctx p e after) = stripStmt (.assign p e) := by
   simp only [elabAssign]
   split <;> simp [stripBlock, stripStmt, stripBlock_append, stripBlock_drops,
-    stripExpr_beforeStore, stripExpr_throughRef, stripExpr_elabExpr, stripPlace_elabPlace]
+    stripExpr_beforeStore, stripExpr_buildInPlace, stripExpr_elabExpr, stripPlace_elabPlace]
 
 mutual
 /-- Elaborating a statement only inserts drops. -/

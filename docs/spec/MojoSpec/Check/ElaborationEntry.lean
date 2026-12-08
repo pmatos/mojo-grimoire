@@ -7,10 +7,10 @@ open MojoSpecSite
 
 #doc (Manual) "Checking destruction on function entry" =>
 
-:::moduleDocs (fingerprint := "1639499649949180653")
+:::moduleDocs (fingerprint := "2417467955914729353")
 :::
 
-:::readable MojoGrimoire.Check.EntryPreservation.Ready MojoGrimoire.Check.EntryPreservation.ReadyPlace MojoGrimoire.Check.EntryPreservation.ready_run MojoGrimoire.Check.EntryPreservation.ready_drops (fingerprint := "7686058099184140973")
+:::readable MojoGrimoire.Check.EntryPreservation.Ready MojoGrimoire.Check.EntryPreservation.ReadyPlace MojoGrimoire.Check.EntryPreservation.ready_run MojoGrimoire.Check.EntryPreservation.ready_drops (fingerprint := "687384419829485041")
 A ready target is a whole, initialized variable held with owned or mutable access. Given a list of distinct places, block validation accepts the destruction statements that make ownership explicit if every selected target is ready. This holds for strict and conditional destruction, in either type or flow checking. Each checked destruction preserves the readiness of the other selected variables.
 :::
 

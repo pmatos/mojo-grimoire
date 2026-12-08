@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "ASAP elaboration: readable blocks" =>
 
-:::moduleDocs (fingerprint := "1789935998259685264")
+:::moduleDocs (fingerprint := "162353199942264860")
 :::
 
 Destruction as soon as possible: making each destruction explicit.
@@ -42,10 +42,11 @@ destroyed:
 
 A `mut` parameter, `self` among them, is the caller's, which reads it once
 the function returns: it is live at every exit, so only the old value that
-an assignment replaces dies, at these points, as a local variable's does. An assignment through a reference bound with `ref` of a value that a call,
-a method call, an initializer or a copy builds in place ends the old value
-once the operation's operands are read (`throughRef`), unless it reads by
-reference a place that overlaps the place the reference points into. When the operation at the top of an
+an assignment replaces dies, at these points, as a local variable's does. An assignment of a value that a call,
+a method call, an initializer or a copy builds in place, to an element or
+through a reference bound with `ref`, ends the old value once the
+operation's operands are read (`buildInPlace`), unless it reads by
+reference a place that overlaps the old value, or one that holds it. When the operation at the top of an
 assignment's value reads the old value where it is, not copied into a
 `var` parameter, it dies with the values that the operation last uses,
 before the store or at it (`storeSplit`).
@@ -97,7 +98,7 @@ operation returns may point into it.
 `MojoGrimoire.Elab.Operations` makes explicit the operations inside
 expressions; this module makes explicit statements, blocks and bodies.
 
-:::readable MojoGrimoire.Elab.topOperands MojoGrimoire.Elab.topDirect MojoGrimoire.Elab.topPlaces MojoGrimoire.Elab.topDrops MojoGrimoire.Elab.storeSplit MojoGrimoire.Elab.beforeStore MojoGrimoire.Elab.elabAssign (fingerprint := "15388563888161567491")
+:::readable MojoGrimoire.Elab.topOperands MojoGrimoire.Elab.topDirect MojoGrimoire.Elab.topPlaces MojoGrimoire.Elab.topDrops MojoGrimoire.Elab.storeSplit MojoGrimoire.Elab.beforeStore MojoGrimoire.Elab.elabAssign (fingerprint := "17040974337887473119")
 *Definition: assignments.* In $`p = e`, the indices of $`p` are evaluated
 before $`e`, and a value whose last use is one of them dies there, before
 the value. The values that the operation at
@@ -137,12 +138,14 @@ the statement, as before.
   expressions destroy or consume; the operands of `print` are made explicit
   by `elabPrintArgs`. The value that an assignment to a whole slot
   replaces is not live after its expression, whether or not the new one
-  is. Through a reference bound with `ref`, the value of a call, a method
-  call, an initializer or a copy that builds a dropped value is built in place (`throughRef`): the old value dies once the operation's
-  operands are read, the last of what dies then. It dies when the new
-  value is stored when the operation takes by reference a place that the
-  reference may point into, or one that holds it, or returns a reference,
-  and when the value builds nothing in place. Where the old value dies
+  is. For an element, `l[i] = e`, and through a reference bound with
+  `ref`, the value of a call, a method call, an initializer or a copy that
+  builds a dropped value is built in place (`buildInPlace`): the old value
+  dies once the operation's operands are read, the last of what dies then.
+  It dies when the new value is stored when the operation takes by
+  reference a place that the element or reference may overlap, or one that
+  holds it, or returns a reference, and when the value builds nothing in
+  place. Where the old value dies
   among the values
   that the operation at the top of the value last uses is
   `elabAssign`'s. The operation at the top of $`\_ = e` is

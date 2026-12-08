@@ -38,9 +38,11 @@ def stmtDrops : Stmt → List Place
   | _ => []
 
 /-- The `drop` statements of the places `ps` but the hidden variables of
-temporaries. -/
+temporaries and the elements: an element that an operation builds a value
+in place replaces is destroyed as that operation runs, and its place is no
+`drop` a statement may name (#309). -/
 def keptDrops (ps : List Place) : List Stmt :=
-  (ps.filter fun p => !isTempName (splitPlace p).1).map .drop
+  (ps.filter fun p => !isTempName (splitPlace p).1 && !splitPlace.indexed p).map .drop
 
 mutual
 /-- The statement `s` of an elaborated body with its `drop` statements

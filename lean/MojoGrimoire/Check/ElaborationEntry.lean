@@ -30,7 +30,7 @@ theorem ready_run (p : Program) (s : State) (x : Name) (c : Bool) (stage : s.pha
   have exactDrop := drop_whole p s x ty access pre post (by simpa using skip) own stage c
   have same : {s with vars := pre ++ whole x ty access :: post} = s := by rw [← hv]
   rw [same] at exactDrop
-  exact ⟨t, exactDrop, rfl, fun y h => checkDrop_keeps p y (.var x) c h s () t exactDrop⟩
+  exact ⟨t, exactDrop, rfl, fun y h => checkDrop_keeps p y (.var x) c none h s () t exactDrop⟩
 
 /-- The selected, initialized whole slots may be destroyed in any order. -/
 theorem ready_drops (p : Program) (sig : FunDecl) (s : State) (owned ds : List Place) (c : Place → Bool)

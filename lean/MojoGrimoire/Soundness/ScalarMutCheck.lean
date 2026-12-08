@@ -283,7 +283,7 @@ theorem scalarChangedArgs {prog : Program} {P : List (Name × Ty)} {s : Check.St
           simp [mutNames, h, hps shapes.tail]
       | _ =>
         dsimp only
-        rw [Check.locOf_eq]
+        rw [Check.possibleLocation_eq]
         first
           | exact CheckReads.pure _ fun shapes => absurd ((PassedShapes.head shapes).1 h) (by simp)
           | exact CheckReads.bind (scalarLocOfGet fragment (fields _ (.head _)) (by simp) _)

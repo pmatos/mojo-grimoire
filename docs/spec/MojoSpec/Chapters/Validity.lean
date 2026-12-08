@@ -43,23 +43,6 @@ reference that may point into `xss` is `argumentExclusivity`. The
 specification prints `[[5], [2]]`
 ([#139](https://github.com/pmatos/mojo-grimoire/issues/139)).
 
-## A `ref` parameter passed on to a `ref` parameter
-
-```
-def g(ref x: List[Int]) -> Int:
-    return len(x)
-
-def f(ref w: List[Int]):
-    ref r = w[0]
-    var n = g(w)
-    print(r, n)
-```
-
-The compiler does not know whether a `ref` parameter is mutable, so
-passing it on to another `ref` parameter invalidates the references into
-its elements, and `r` is an `invalidatedReference`. The specification
-prints `1 1` ([#314](https://github.com/pmatos/mojo-grimoire/issues/314)).
-
 ## References invalidated by a later operand or a target
 
 ```
