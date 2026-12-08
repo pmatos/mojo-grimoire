@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Methods of operators on structs: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15027571793923272744")
+:::moduleDocs (fingerprint := "11429276541497783246")
 :::
 
 Which method of a struct an operator or a call calls, as
@@ -123,4 +123,29 @@ stays as it is.
 $`\mathsf{and}` or $`\mathsf{or}` whose struct declares `__bool__` is the
 call of it. An $`\mathsf{Int}` or a list is its test
 $`\mathsf{truth}\ e`, which borrows a bare $`p\,\hat{}`.
+:::
+
+:::readable MojoGrimoire.Parse.borrowedOperand (fingerprint := "15592028213812557815")
+*Definition: a borrowed operand.* Given a comparison operator and whether
+the comparison takes an operand by `read` or `ref`, a bare transfer
+$`p\,\hat{}` there becomes the place $`p\,\hat{}` (`borrowedTransfer`),
+which Mojo borrows: it warns that the transfer has no effect, and $`p` stays usable.
+Any other operand, and any operand of another operator, is unchanged, so
+a transfer passed to a `var` parameter still moves the value.
+:::
+
+:::readable MojoGrimoire.Parse.seqTy (fingerprint := "16057632344854378824")
+*Definition: an array or a list type.* A type is one whose comparisons
+take their operands by `read` when it is an array's or a list's.
+:::
+
+:::readable MojoGrimoire.Parse.unsignedResult (fingerprint := "1452866974418532634")
+*Definition: expected types of arguments.* The arguments of a call or a
+method call are expected to have the types of the parameters of its
+signature, for the number of arguments of the call, and those of a call
+with no signature nothing. So `append` takes an element of its list,
+`pop()` nothing and `pop(i)` an $`\mathsf{Int}`, and a struct that cannot
+be built takes nothing. A call with no signature has the type of a
+struct the program declares, `len`'s $`\mathsf{Int}`, `print`'s
+$`\mathsf{None}`, or none.
 :::

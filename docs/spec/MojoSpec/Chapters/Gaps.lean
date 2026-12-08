@@ -183,9 +183,7 @@ def main():
 
 The compiler repeats and concatenates lists with `*` and `+`; the
 specification has neither
-([#188](https://github.com/pmatos/mojo-grimoire/issues/188)). It does not
-call a method through its struct's name, as in `M.same(m)`, either
-([#387](https://github.com/pmatos/mojo-grimoire/issues/387)).
+([#188](https://github.com/pmatos/mojo-grimoire/issues/188)).
 
 ## Fields and methods of values that are not places
 
