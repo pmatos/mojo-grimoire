@@ -1,3 +1,4 @@
+import MojoGrimoire.Elab.InPlace
 import MojoGrimoire.Elab.Operations
 import MojoGrimoire.Elab.Return
 import MojoGrimoire.Elab.Temps

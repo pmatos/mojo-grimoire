@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Checking explicit ownership operations" =>
 
-:::moduleDocs (fingerprint := "1979664102389283055")
+:::moduleDocs (fingerprint := "5479972734545993510")
 :::
 
 :::readable MojoGrimoire.Check.literalArg MojoGrimoire.Check.literalArg_other MojoGrimoire.Check.sizeOf_literalArg_le MojoGrimoire.Check.argChecked MojoGrimoire.Check.checkArgLiteralDrops MojoGrimoire.Check.argChecked_place MojoGrimoire.Check.argChecked_other MojoGrimoire.Check.checkArgLiteralDrops_other MojoGrimoire.Check.forM_checkArgLiteralDrops_other MojoGrimoire.Check.sizeOf_argChecked_le (fingerprint := "802178395492429186")
@@ -34,7 +34,7 @@ A struct subscript that has a getter and a setter is loaded after its operands a
 Every annotated destruction checks the slot it names. The destructions around an expression are those due once its operands are read, those due once it is done, and those due after the temporaries it borrows end, in that order. A replacement call may destroy its assignment target through a mutable reference exactly once, after checking the value and each possible origin. The reference stays available for the store. A captured place, a filled temporary or the origins of a returned reference must remain available until the pending operand is read.
 :::
 
-:::readable MojoGrimoire.Check.readBorrowingArgs MojoGrimoire.Check.checkPreCall MojoGrimoire.Check.checkCleanup (fingerprint := "16596711512556772664")
+:::readable MojoGrimoire.Check.readBorrowingArgs MojoGrimoire.Check.checkPreCall MojoGrimoire.Check.checkCleanup (fingerprint := "3308562721754626681")
 A call loads its arguments, performs its pre-call destruction, and still needs the places it borrows when the callee starts. An ordinary by-value argument was already loaded. A named scalar literal passes its filled cell by place, so the cell must still be readable when the callee binds it, after sibling getters and pre-call destructions. A borrowed argument cannot overlap the old referent destroyed for an in-place result. Later destructions are checked after the call. A deferred getter carries its entire sequence to its load.
 :::
 

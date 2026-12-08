@@ -1,0 +1,11 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "cinit 1",
+    "mid",
+    "cdel 1",
+    "cdel 1"
+  ],
+  "class": null,
+  "diagnostic": null
+}

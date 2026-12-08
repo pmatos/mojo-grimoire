@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "ASAP elaboration: readable blocks" =>
 
-:::moduleDocs (fingerprint := "7944433693021031798")
+:::moduleDocs (fingerprint := "8772693452325879672")
 :::
 
 Destruction as soon as possible: making each destruction explicit.
@@ -42,9 +42,10 @@ destroyed:
 
 A `mut` parameter, `self` among them, is the caller's, which reads it once
 the function returns: it is live at every exit, so only the old value that
-an assignment replaces dies, at these points, as a local variable's does. An assignment through a reference bound with `ref` of the value of
-a call builds the value in place: the old value dies once the call's
-operands are read (`throughRef`). When the operation at the top of an
+an assignment replaces dies, at these points, as a local variable's does. An assignment through a reference bound with `ref` of a value that a call,
+a method call, an initializer or a copy builds in place ends the old value
+once the operation's operands are read (`throughRef`), unless it reads by
+reference a place that overlaps the place the reference points into. When the operation at the top of an
 assignment's value reads the old value where it is, not copied into a
 `var` parameter, it dies with the values that the operation last uses,
 before the store or at it (`storeSplit`).
@@ -134,12 +135,13 @@ the statement, as before.
   expressions destroy or consume; the operands of `print` are made explicit
   by `elabPrintArgs`. The value that an assignment to a whole slot
   replaces is not live after its expression, whether or not the new one
-  is. Through a reference bound with `ref`, the value of a call that
-  returns a value is built in place (`throughRef`): the old value
-  dies once the call's operands are read, the last of what dies then. It
-  dies when the new value is stored when the call takes by reference a
-  value that the reference may point into or returns a reference, and
-  when the value is no call. Where the old value dies among the values
+  is. Through a reference bound with `ref`, the value of a call, a method
+  call, an initializer or a copy that builds a dropped value is built in place (`throughRef`): the old value dies once the operation's
+  operands are read, the last of what dies then. It dies when the new
+  value is stored when the operation takes by reference a place that the
+  reference may point into, or one that holds it, or returns a reference,
+  and when the value builds nothing in place. Where the old value dies
+  among the values
   that the operation at the top of the value last uses is
   `elabAssign`'s. The operation at the top of $`\_ = e` is
   made explicit as a nested one, so it destroys what it last uses, and the discarded value dies
@@ -177,7 +179,7 @@ A while test that returns a Boolean reference keeps its origins until execution 
 whose last use was the test.
 :::
 
-:::readable MojoGrimoire.Elab.elabBody MojoGrimoire.Elab.ownedParams MojoGrimoire.Elab.paramEnv MojoGrimoire.Elab.outResult MojoGrimoire.Elab.outResult_nil MojoGrimoire.Elab.skipEntry MojoGrimoire.Elab.elabFun (fingerprint := "13170302572631175932")
+:::readable MojoGrimoire.Elab.elabBody MojoGrimoire.Elab.ownedParams MojoGrimoire.Elab.paramEnv MojoGrimoire.Elab.outResult MojoGrimoire.Elab.outResult_nil MojoGrimoire.Elab.skipEntry MojoGrimoire.Elab.elabFun (fingerprint := "15823845967665554826")
 *Definition: function bodies.* A function owns its `var` and `mut`
 parameters and its local variables whose values are dropped, and the
 `out` parameter that is its result; a `mut`

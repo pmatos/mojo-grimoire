@@ -1,0 +1,17 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "make 1",
+    "init 1",
+    "make 2",
+    "init 2",
+    "from_read 2",
+    "init 102",
+    "drop 1",
+    "drop 102",
+    "drop 2",
+    "pdrop"
+  ],
+  "class": null,
+  "diagnostic": null
+}

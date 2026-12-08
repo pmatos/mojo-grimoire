@@ -118,8 +118,9 @@ def readCaptured (prog : Program) (e : Expr) : CheckM Unit := do
     | _ => locsOf prog e
   for p in ps do discard (readPlace prog p)
 
-/-- A borrowing argument still needs its referent when the callee starts.
-By-value arguments were loaded before the pre-call destruction. -/
+/-- A borrowing argument, or the place a copy reads, still needs its
+referent when its operation starts. By-value arguments were loaded before
+the pre-call destruction. -/
 def readBorrowingArgs (prog : Program) (params : List Param) (args : List Expr)
     (replaced : List Place) : CheckM Unit := do
   for (param, arg) in params.zip args do
@@ -133,13 +134,13 @@ def readBorrowingArgs (prog : Program) (params : List Param) (args : List Expr)
         if let some origin := origins.find? (fun p => replaced.any (overlaps p)) then
           throw (CheckError.invalidatedReference origin)
 
-/-- Releases the operands due before a call and validates the locations
-that it borrows across that release. A call building its result in place
-may end the old target through the reference being assigned. -/
+/-- Releases the operands due before a call or a copy and validates the
+locations that it borrows across that release. A call or a copy building its
+result in place may end the old target through the reference being assigned. -/
 def checkPreCall (prog : Program) (e : Expr) (pre : List Place) (target : Option Place := none) :
     CheckM Unit := do
   if pre.isEmpty then return
-  let inPlace := if e matches .call .. | .method .. then target else none
+  let inPlace := if e matches .call .. | .method .. | .copy .. then target else none
   let _ ← endDrops prog pre .noneType inPlace
   let mut replaced := []
   if let some p := inPlace then
@@ -151,6 +152,7 @@ def checkPreCall (prog : Program) (e : Expr) (pre : List Place) (target : Option
   | .method p m args =>
     if let .ok sig := methodSig prog (← placeTy prog p) m args.length then
       readBorrowingArgs prog sig.allParams (.place p :: args) replaced
+  | .copy p => readBorrowingArgs prog [⟨.read, "source", (← placeTy prog p)⟩] [.place p] replaced
   | _ => pure ()
 
 /-- Checks the ownership annotations of an expression after its nested

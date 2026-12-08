@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Uses, moves and liveness: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10481549422199571237")
+:::moduleDocs (fingerprint := "4763316581846938174")
 :::
 
 The uses, moves and liveness that destroying values as soon as possible needs.
@@ -35,7 +35,7 @@ simple statement follow from the slots it uses, moves and defines (`dying`).
 The destruction of values drops struct values, lists and arrays of them (`needsDrop`),
 and hidden slots that must live as long as a reference into them.
 
-:::readable MojoGrimoire.Elab.Slots MojoGrimoire.Elab.Slots.of MojoGrimoire.Elab.Slots.isSlot (fingerprint := "11090298367741844362")
+:::readable MojoGrimoire.Elab.Slots MojoGrimoire.Elab.Slots.of MojoGrimoire.Elab.Slots.isSlot (fingerprint := "3730555109751583737")
 *Definition: slots.* A slot is what the destruction of values destroys on its own. It is
 a variable, except in `__deinit__`, where each field $`f` of `self` is
 the slot $`\mathit{self}.f`. A use of a place touches the slot of its
@@ -45,7 +45,10 @@ place is a whole slot when transferring it or assigning to it moves or
 defines the slot: a variable, other than `self` in `__deinit__`, or a
 field of `self` there. A
 reference is no slot: a use of it touches every slot it may point into, so
-that their values live as long as it is used. The `mut` parameters whose
+that their values live as long as it is used. A reference also records the
+places it may point into, with each reference among them replaced by its
+own, so that a value built in place can be told apart from them. The `mut`
+parameters whose
 values are dropped, `self` among them, are kept: the caller reads them once
 the function returns.
 :::
