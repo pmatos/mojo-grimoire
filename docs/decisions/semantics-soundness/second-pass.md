@@ -82,6 +82,12 @@ place and at its wrapping, a failure included (`probe_wraps`).
 
 `checkIndex_step` covers every index:
 
+- An index that is a bare place under the index's own wrapper
+  (`WrapsInner.placeDrops`) is checked by `checkArg` in the source and as
+  the value followed by the `Int` fit of the wrapping. `tracks_placeArg`
+  joins them: the place read is the same check, and the fit copies the
+  place implicitly when its type is `Int` (`requireImplicitCopy`) and
+  fails as the fit does otherwise (`sameSuccess_copyFit`).
 - An index of a place that is not a list or an array is checked as an
   `Int` value, and so is its wrapping. In the index's second wrapper
   (`WrapsInner.after`) an empty inner wrapper checks as the operation it
@@ -101,7 +107,7 @@ place and at its wrapping, a failure included (`probe_wraps`).
     (`intElems_fits`), and what it reads late changes nothing
     (`lateLocs_agrees`).
 
-## Two changes to the wrapping relation
+## Three changes to the wrapping relation
 
 `Wraps` described more than elaboration produces. Two facts that
 elaboration guarantees are now part of it, and `elabExpr_wraps` and
@@ -115,6 +121,14 @@ elaboration guarantees are now part of it, and `elabExpr_wraps` and
   of being excluded. The premise sits on `WrapsPlace.index`, not on
   `WrapsInner.after`, because the right operand of `and` and `or` also
   uses `WrapsInner.after` for releases that are not hidden cells.
+- **An assigned index that is a bare place carries that place's own
+  releases (`WrapsInner.placeDrops`).** The element is read through the
+  place, so the places its place releases run in a single `withDrops`
+  around it, before the value. The wrapper is built from the index's own
+  `WrapsPlace` instead of re-elaborating it, since the mutual block cannot
+  recurse into a place inside an index expression. The hidden-cell second
+  wrapper is left out when the setter reads its index after the value (an
+  `Int` setter, #127), where the releases before the read are still run.
 - **A constant operation has no releases (a premise of `Wraps.unary` and
   `Wraps.arith`).** Its operands use no place (`drops_empty`). With it a
   wrapping is a constant exactly where the source is (`wraps_const`,
