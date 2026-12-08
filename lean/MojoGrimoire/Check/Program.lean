@@ -47,13 +47,14 @@ def checkFunctionName (fd : FunDecl) : Except CheckError Unit :=
   if fd.name == "__init__" || fd.name == "__deinit__" then throw (.notAMethod fd.name) else pure ()
 
 /-- Rejects a parameter list in which a parameter has the convention
-`deinit`, or more than one has `out`, which only the `self` of `__init__`
-and `__deinit__` and the result of a function or a method may have. The
-result is one `out` parameter, and never one named `self`: an initializer's
-`self` is checked by its own shape. -/
+`deinit`, or more than one has `out`, which only the `self` of
+`__init__`/`__deinit__` and the result of a function or a method may have.
+The result is one `out` parameter; a free function's `out` named `self` is
+outside the subset (`MojoGrimoire.Parse.Subset`), and a method's receiver
+is checked by its own shape. -/
 def checkConventions (fn : Name) (params : List Param) : Except CheckError Unit := do
   let outs := params.filter (·.conv == .out)
-  if outs.length > 1 || outs.any (·.name == "self") then throw (.invalidConvention fn)
+  if outs.length > 1 then throw (.invalidConvention fn)
   for prm in params do
     if prm.conv == .deinit then throw (.invalidConvention fn)
 

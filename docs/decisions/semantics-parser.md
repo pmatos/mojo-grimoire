@@ -83,7 +83,12 @@ reads but the subset excludes end with exit 3 too
   `__deinit__` is a `notAMethod`, where the compiler reports that it must
   be a method; a `main` with an `out` parameter, or any shape but no
   parameters and no result, is `noMain`, whose class the compiler's
-  messages for `main` do not map.
+  messages for `main` do not map. A free function's `out` parameter named
+  `self` is outside the subset: the compiler reads it as an out parameter
+  named `self` and accepts it, and the model exits 3 at the declaration. A
+  result the body builds field by field is a use of the result when every
+  field is assigned (`uninitializedUse`), and uninitialized at the return
+  when a field is not (`uninitializedAtExit`).
 - `^` after a term is binary XOR, as in the compiler's postfix loop
   (`ParserExprs.cpp`), when the next token can start an expression
   (`isPrimaryExprStart`), is not `.`, and lies in the same statement. XOR is

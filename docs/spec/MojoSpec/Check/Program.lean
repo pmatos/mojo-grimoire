@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Programs: readable blocks" =>
 
-:::moduleDocs (fingerprint := "17178683941394015038")
+:::moduleDocs (fingerprint := "579648879832762355")
 :::
 
 The checking of whole programs: their declarations, and the body of every
@@ -30,12 +30,15 @@ nothing and returns nothing. Validation checks all of it in the type
 phase, then checks every body in the flow phase, in Mojo's
 order, and a rejection names the first error found, and where.
 
-:::readable MojoGrimoire.Check.checkDistinct MojoGrimoire.Check.checkConventions MojoGrimoire.Check.checkFunctionName (fingerprint := "5614331275911149619")
+:::readable MojoGrimoire.Check.checkDistinct MojoGrimoire.Check.checkConventions MojoGrimoire.Check.checkFunctionName (fingerprint := "16525304450505627466")
 *Rule: declarations.* Names that must be unique are rejected when one
-repeats. Only the `self` of `__init__` may be `out`, and only the
-`self` of `__deinit__` `deinit`. A free function named `__init__` or
-`__deinit__` is rejected before its body, as `notAMethod`: such a name
-belongs to a method (`checkFunctionName`).
+repeats. A function or a method has at most one `out` parameter, its
+result; only the `self` of `__init__` may be an `out` receiver, and only
+the `self` of `__deinit__` `deinit`. A free function's `out` parameter
+named `self` is outside the subset (`MojoGrimoire.Parse.Subset`), so
+validation never sees it. A free function named `__init__` or `__deinit__`
+is rejected before its body, as `notAMethod`: such a name belongs to a
+method (`checkFunctionName`).
 :::
 
 :::readable MojoGrimoire.Check.BodyResult MojoGrimoire.Check.checkSignature MojoGrimoire.Check.checkBody (fingerprint := "6203861588398977617")

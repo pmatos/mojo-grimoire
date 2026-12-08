@@ -264,7 +264,7 @@ def checkAssign (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
   let uninit := initPart prog v.uninit v.ty path
   let outside (us : List Path) := us.filter (!path.isPrefixOf ·)
   let pieces := union (outside v.pieces) ((above path v.uninit).flatMap (piecesTo · path))
-  let whole := v.access == .constructing && !v.moved.contains [] && uninit.isEmpty
+  let whole := v.access == .constructing && v.name == "self" && !v.moved.contains [] && uninit.isEmpty
   setVar { v with uninit, moved := outside v.moved, held := uninitialize v.held path,
                   touched := union (outside v.touched) (above path v.held),
                   pieces := if whole then pieces.filter (!·.isEmpty) else pieces }
