@@ -202,4 +202,3 @@ destroys `a` at the statement, and the temporary twice
 an `ImplicitlyCopyable` type as an expression statement is read in place
 by the compiler, and copied and destroyed by the specification, which
 prints one more `del` ([#400](https://github.com/pmatos/mojo-grimoire/issues/400)).
-
