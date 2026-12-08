@@ -56,38 +56,51 @@ theorem resolve_grows (p : Program) (fuel : Nat) : ∀ stack started s out,
         cases fields : checkFieldDecls p sd with
         | error e => simp [fields, Except.mapError, bind, Except.bind] at run
         | ok u =>
-          cases rep : repeatedFieldwise sd with
-          | true => simp [fields, rep, Except.mapError, bind, Except.bind, throw, throwThe, MonadExceptOf.throw] at run
-          | false =>
-            simp only [fields, rep, Except.mapError, bind, Except.bind, Bool.false_eq_true, ite_false] at run
-            let P : List Name → Prop := fun b => Resolved p b ∧ s :: started ⊆ b
-            have start : P (s :: started) := by
-              refine ⟨?_, List.Subset.refl _⟩
-              intro x mem
-              rcases List.mem_cons.mp mem with rfl | rest
-              · exact ⟨sd, found, by cases u; exact fields⟩
-              · exact inv x rest
-            obtain ⟨final, loop, fin⟩ := bind_ok _ _ run
-            · cases fin
-              have done := forIn_inv sd.fields _ P (by
-                intro x _ b r hb step
-                obtain ⟨name, t⟩ := x
-                simp only at step
-                split at step
-                · split at step
-                  · split at step
-                    · cases inner : resolveStruct p fuel (s :: stack) b _ with
-                      | error e => rw [inner] at step; cases step
-                      | ok b' =>
-                        rw [inner] at step; cases step
-                        obtain ⟨res, sub, _⟩ := ih _ _ _ _ inner hb.1
-                        exact ⟨res, List.Subset.trans hb.2 sub⟩
-                    · split at step
-                      · simp [throw, throwThe, MonadExceptOf.throw] at step
-                      · cases step; exact hb
-                  · cases step; exact hb
-                · cases step; exact hb) _ _ start loop
-              exact ⟨done.1, fun x mem => done.2 (List.mem_cons_of_mem _ mem), fun _ => done.2 List.mem_cons_self⟩
+          cases inits : checkInitDecls p sd with
+          | error e => simp [fields, inits, Except.mapError, bind, Except.bind] at run
+          | ok v =>
+            cases rep : repeatedFieldwise sd with
+            | true => simp [fields, inits, rep, Except.mapError, bind, Except.bind, throw, throwThe, MonadExceptOf.throw] at run
+            | false =>
+              simp only [fields, inits, rep, Except.mapError, bind, Except.bind, Bool.false_eq_true, ite_false] at run
+              cases copy : checkCopyField sd with
+              | error e =>
+                simp only [copy] at run
+                generalize loop : (forIn sd.fields (s :: started) _ : Except Rejection (List Name)) = loop0 at run
+                cases loop0 <;> simp_all
+              | ok w =>
+                simp only [copy] at run
+                generalize loop : (forIn sd.fields (s :: started) _ : Except Rejection (List Name)) = loop0 at run
+                cases loop0 with
+                | error err => simp_all
+                | ok final =>
+                  cases run
+                  let P : List Name → Prop := fun b => Resolved p b ∧ s :: started ⊆ b
+                  have start : P (s :: started) := by
+                    refine ⟨?_, List.Subset.refl _⟩
+                    intro x mem
+                    rcases List.mem_cons.mp mem with rfl | rest
+                    · exact ⟨sd, found, by cases u; exact fields⟩
+                    · exact inv x rest
+                  have done := forIn_inv sd.fields _ P (by
+                      intro x _ b r hb step
+                      obtain ⟨name, t⟩ := x
+                      simp only at step
+                      split at step
+                      · split at step
+                        · split at step
+                          · cases inner : resolveStruct p fuel (s :: stack) b _ with
+                            | error e => rw [inner] at step; cases step
+                            | ok b' =>
+                              rw [inner] at step; cases step
+                              obtain ⟨res, sub, _⟩ := ih _ _ _ _ inner hb.1
+                              exact ⟨res, List.Subset.trans hb.2 sub⟩
+                          · split at step
+                            · simp [throw, throwThe, MonadExceptOf.throw] at step
+                            · cases step; exact hb
+                        · cases step; exact hb
+                      · cases step; exact hb) (s :: started) out start loop
+                  exact ⟨done.1, fun x mem => done.2 (List.mem_cons_of_mem _ mem), fun _ => done.2 List.mem_cons_self⟩
 
 theorem forIn_marks {α σ ε : Type} (xs : List α) (f : α → σ → Except ε (ForInStep σ)) (P : σ → Prop)
     (R : σ → σ → Prop) (D : α → σ → Prop) (refl : ∀ b, R b b) (trans : ∀ {a b c}, R a b → R b c → R a c)

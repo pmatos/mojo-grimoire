@@ -171,6 +171,70 @@ theorem checkSignature_eq (p : Program) (fd : FunDecl) :
 theorem checkFunctionName_eq (p : Program) (fd : FunDecl) :
     checkFunctionName (elabFun p fd) = checkFunctionName fd := rfl
 
+/-- The signature check does not read a body, which is all elaboration
+changes. -/
+theorem checkSignature_prog_eq (p : Program) (fd : FunDecl) :
+    checkSignature (elabProgram p) fd = checkSignature p fd := by
+  simp only [checkSignature, validTy_eq, typeError_eq]
+
+theorem checkInitShape_elabFun (p : Program) (s : Name) (fd : FunDecl) :
+    checkInitShape s (elabFun p fd) = checkInitShape s fd := rfl
+
+/-- Two loops over a list agree when their bodies do, at every state. -/
+theorem forIn_prog_eq (p : Program) (s : Name) (fds : List FunDecl) (init : Unit) :
+    (forIn fds init fun fd __s => do
+        checkInitShape s fd
+        checkSignature (elabProgram p) fd
+        pure (ForInStep.yield PUnit.unit)) =
+    (forIn fds init fun fd __s => do
+        checkInitShape s fd
+        checkSignature p fd
+        pure (ForInStep.yield PUnit.unit)) := by
+  induction fds generalizing init with
+  | nil => rfl
+  | cons fd rest _ => simp only [List.forIn_cons, checkSignature_prog_eq]
+
+/-- The loop over elaborated declarations checks the same, since elaboration
+keeps parameters and results and only changes bodies. -/
+theorem forIn_map_elab (p : Program) (s : Name) (fds : List FunDecl) (init : Unit) :
+    (forIn (fds.map (elabFun p)) init fun fd __s => do
+        checkInitShape s fd
+        checkSignature (elabProgram p) fd
+        pure (ForInStep.yield PUnit.unit)) =
+    (forIn fds init fun fd __s => do
+        checkInitShape s fd
+        checkSignature p fd
+        pure (ForInStep.yield PUnit.unit)) := by
+  induction fds generalizing init with
+  | nil => rfl
+  | cons fd rest ih =>
+    simp only [List.map_cons, List.forIn_cons, checkInitShape_elabFun, checkSignature_eq, ih]
+
+theorem checkInitList_prog_eq (p : Program) (s : Name) (fds : List FunDecl) :
+    checkInitList (elabProgram p) s fds = checkInitList p s fds := by
+  unfold checkInitList
+  rw [forIn_prog_eq p s fds ()]
+
+theorem checkInitList_elabFun (p : Program) (s : Name) (fds : List FunDecl) :
+    checkInitList (elabProgram p) s (fds.map (elabFun p)) = checkInitList p s fds := by
+  unfold checkInitList
+  rw [forIn_map_elab p s fds ()]
+
+/-- The initializers of a struct keep their names, parameters and results
+under elaboration, which changes only their bodies, so their signature and
+shape checks agree. -/
+theorem checkInitDecls_eq (p : Program) (sd : StructDecl) :
+    checkInitDecls (elabProgram p) (elabStruct p sd) = checkInitDecls p sd := by
+  unfold checkInitDecls elabStruct
+  have hlist : (Option.map (elabFun p) sd.init).toList = sd.init.toList.map (elabFun p) := by
+    cases sd.init <;> rfl
+  rw [checkInitList_prog_eq, hlist, checkInitList_elabFun]
+
+/-- A struct keeps its fields and copying under elaboration, so the clash of
+a field named `copy` agrees. -/
+theorem checkCopyField_eq (p : Program) (sd : StructDecl) :
+    checkCopyField (elabStruct p sd) = checkCopyField sd := rfl
+
 /-- Complete metadata and its default fallback both retain every declaration
 in the same order, including a hand-built malformed order (#458). -/
 theorem completeMembers_eq (p : Program) (sd : StructDecl) (ms : List Member) :
@@ -223,8 +287,8 @@ theorem resolveStruct_eq (p : Program) (fuel : Nat) (stack started : List Name) 
     cases findStruct p s with
     | none => rfl
     | some sd =>
-      simp only [Option.map_some, checkFieldDecls_eq, repeatedFieldwise_eq, declaresDestructor_eq,
-        ih, rejectedCycle_eq]
+      simp only [Option.map_some, checkFieldDecls_eq, checkInitDecls_eq, checkCopyField_eq,
+        repeatedFieldwise_eq, declaresDestructor_eq, ih, rejectedCycle_eq]
       rfl
 
 end DeclPreservation

@@ -80,7 +80,14 @@ The compiler resolves a struct's declaration, in step 2, in this order
 (#358, `resolveStruct`), probed on the pin (`order/type_358_*`):
 
 1. Its fields have distinct names, no method has a field's name, and the
-   fields have declarable types. Then no `__init__` of a
+   fields have declarable types. Then the signature and shape of each
+   initializer, the replaced ones and the last, in the order they are
+   declared: `out self` of the struct's type, then parameters of
+   declarable types with distinct names, and no result. Mojo resolves a
+   field's type and an initializer's signature where they stand in the
+   source; the model resolves the fields first, then the initializers,
+   which reports the same class, an unknown type either way (#429).
+   Then no `__init__` of a
    `@fieldwise_init` struct repeats the initializer it synthesizes: "'S'
    has an explicitly declared fieldwise initializer", `duplicate` (#449,
    `order/type_*fieldwise_repeated*`). It comes before every body, a
@@ -107,6 +114,16 @@ The compiler resolves a struct's declaration, in step 2, in this order
    lists or arrays of lists or arrays, such as `Array[Array[B, 1], 1]`,
    and is never rejected so. A struct that it resolves is rejected when
    it leads back to it.
+5. A struct whose values a trait makes copyable, `Copyable`,
+   `ImplicitlyCopyable` or `TrivialRegisterPassable`, has the method
+   `copy`, so a field named `copy` redefines it, "invalid redefinition of
+   'copy'", `duplicate` (#429, `rejected/field_copy_*`). It comes at the
+   end of the declaration, after its fields, its initializers, the
+   repeat, the list resolution and the cycles, and before its other
+   methods and every body; a field named otherwise, and a field `copy`
+   of a struct that only moves, is accepted, and `Movable`'s
+   `p.copy()` calls the field, which has no `__call__`,
+   `missingMethod`.
 
 A cycle that this resolution does not close, such as one with a field
 by value, `var p: Pair`, or `struct Pair` with a `__deinit__` and `var
