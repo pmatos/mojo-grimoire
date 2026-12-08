@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Statements: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15711140469453841742")
+:::moduleDocs (fingerprint := "8730946680405673423")
 :::
 
 The checking of statements. `MojoGrimoire.Check.Block` checks the blocks
@@ -90,7 +90,7 @@ statement.
 checked by `checkExprAs`, not as a reference, and has the type it gives.
 :::
 
-:::readable MojoGrimoire.Check.checkPrintArg (fingerprint := "4134136519735926903")
+:::readable MojoGrimoire.Check.checkPrintArg (fingerprint := "18171331277271487462")
 *Rule: printing.* `print` takes string literals, and values it can write:
 those of type $`\mathsf{Int}` or $`\mathsf{Bool}`, and lists and arrays
 of values it can write, nested ones included. It reads a place by
@@ -120,7 +120,7 @@ result, such as a list method that gives an element, always does. $`\mathsf{List
 by `ref`.
 :::
 
-:::readable MojoGrimoire.Check.argOwn MojoGrimoire.Check.valueOwn MojoGrimoire.Check.checkInitValue (fingerprint := "17581194773785716347")
+:::readable MojoGrimoire.Check.argOwn MojoGrimoire.Check.valueOwn MojoGrimoire.Check.checkInitValue (fingerprint := "16105414144718606063")
 *Rule: initializing values.* A value that initializes a declared variable,
 a place assigned to, or a function's result must have its type. A literal
 $`[e^*]_{?}`, which has no list or array expected, where that

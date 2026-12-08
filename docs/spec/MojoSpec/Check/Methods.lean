@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Methods: readable blocks" =>
 
-:::moduleDocs (fingerprint := "18167679174875806815")
+:::moduleDocs (fingerprint := "102832457044862074")
 :::
 
 The methods that operators and calls need, and the two errors found from
@@ -60,7 +60,7 @@ type is its misfit first, as Mojo reports it.
 The comparisons of arrays and lists, and the operands they read by
 reference, are `MojoGrimoire.Check.Compare`'s.
 
-:::readable MojoGrimoire.Check.binaryMethod MojoGrimoire.Check.reflectedMethod MojoGrimoire.Check.unaryMethod (fingerprint := "7779408371689214238")
+:::readable MojoGrimoire.Check.binaryMethod MojoGrimoire.Check.reflectedMethod MojoGrimoire.Check.unaryMethod (fingerprint := "16014255747730204004")
 *Definition: the method of an operator.* $`a + b` calls `__add__` on
 $`a`, and likewise `__sub__`, `__mul__`, `__floordiv__` and `__mod__`
 for $`-`, $`\times`, `//` and `%`; $`<`, $`\le`, $`>`, $`\ge`, $`==`
@@ -85,7 +85,7 @@ has none, nor has $`?`. A string literal, which is only printed, is
 taken to have them all: the model claims nothing of it.
 :::
 
-:::readable MojoGrimoire.Check.overloaded MojoGrimoire.Check.intLiteral (fingerprint := "18342670123492884638")
+:::readable MojoGrimoire.Check.overloaded MojoGrimoire.Check.intLiteral (fingerprint := "14630355531392101823")
 *Definition: methods with several overloads.* Of the methods the model
 calls, a list's `pop` has several overloads, and so has `__getitem__`
 of a list or an array, which an index calls. Their misfits are
@@ -95,7 +95,7 @@ them, negation and arithmetic, has the type `IntLiteral`, whose operators
 have several overloads too.
 :::
 
-:::readable MojoGrimoire.Check.operandTy MojoGrimoire.Check.operandTy.formTy MojoGrimoire.Check.operandTy.sameTy (fingerprint := "3678113889965180801")
+:::readable MojoGrimoire.Check.operandTy MojoGrimoire.Check.operandTy.formTy MojoGrimoire.Check.operandTy.sameTy (fingerprint := "17023843919162796947")
 *Definition: the type of an operand from its form.* The type of an
 operand is found, without checking or reading it, from its form: a
 literal's, a place's type, the result of the function, struct or method
@@ -124,7 +124,6 @@ the comparisons of arrays and lists
 subscript's receiver is typed, before its index (`rejectMissingGetter`).
 :::
 
-
 :::readable MojoGrimoire.Check.seqCompare MojoGrimoire.Check.seqCompare.modelled MojoGrimoire.Check.seqCompare.conforms (fingerprint := "11022081997966745842")
 *Definition: comparable arrays and lists.* Two arrays compare when their
 element type conforms to `Comparable`, to order them, or to `Equatable`,
@@ -147,7 +146,7 @@ whose element type does not conform are `violatedConstraint` of their type
 and the operator's method.
 :::
 
-:::readable MojoGrimoire.Check.seqCallMisfit (fingerprint := "10385639073402509694")
+:::readable MojoGrimoire.Check.seqCallMisfit (fingerprint := "1091333460525568723")
 *Rule: the misfit of a comparison method called by name.* A call $`a.m(b)`
 of one of a sequence's comparison methods, whose named operand $`b` has
 another type, is a type mismatch; two sequences of the same type whose
@@ -157,7 +156,7 @@ of the operand, before either is read. A call with another number of
 operands has no misfit here; its arity is reported instead.
 :::
 
-:::readable MojoGrimoire.Check.lenMisfit MojoGrimoire.Check.lenCall (fingerprint := "3315867388520587377")
+:::readable MojoGrimoire.Check.lenMisfit MojoGrimoire.Check.lenCall (fingerprint := "1248750844130490347")
 *Rule: a call of `len`.* The built-in `len` takes one list, array or
 $`\mathsf{Int}`, a SIMD vector of width 1, and gives an $`\mathsf{Int}`.
 A string is left to the check of a string outside `print`. Any other type,
@@ -170,7 +169,7 @@ read. Any other number of arguments is `noMatchingInit` of $`?`, once
 they are typed.
 :::
 
-:::readable MojoGrimoire.Check.methodCall (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit) (fingerprint := "8787646258967794582")
+:::readable MojoGrimoire.Check.methodCall (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit) (fingerprint := "4834676920055740299")
 *Rule: a method call.* A call $`p.m(e^*)` of a method of signature
 $`\mathit{sig}`, once the indices of $`p` are checked, takes the method's
 receiver by its convention: $`p` is passed as a place, or by value to a
@@ -233,7 +232,7 @@ without copies (`copyChecks`), and a misfit that this finds comes
 first.
 :::
 
-:::readable MojoGrimoire.Check.structMisfit (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit) (fingerprint := "14870806946053105765")
+:::readable MojoGrimoire.Check.structMisfit (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit) (fingerprint := "6821112044402821352")
 *Definition: an operator method of the wrong count.* The method $`m` of
 a value of a struct type is an operator method that takes another number
 of operands, `self` among them, than its operator (`operatorMisfit`):
@@ -260,7 +259,7 @@ struct type declares `__call__` never reaches this rule: inference makes
 the call one of the method.
 :::
 
-:::readable MojoGrimoire.Check.requireInPlace (fingerprint := "1883576444608871049")
+:::readable MojoGrimoire.Check.requireInPlace (fingerprint := "6373412508632348022")
 *Rule: an in-place operator on a struct.* A call of a struct's
 `__iadd__`, `__isub__` or `__imul__`, which inference makes of
 $`p \mathrel{+}= e`, $`p \mathrel{-}= e` or $`p \mathrel{\times}= e`,

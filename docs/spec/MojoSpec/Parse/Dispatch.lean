@@ -89,7 +89,7 @@ A subscript of a struct with a setter is let through, for validation to
 reject, since its write-back is not yet specified.
 :::
 
-:::readable MojoGrimoire.Parse.chooseBinary (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit) (fingerprint := "12780980431753675402")
+:::readable MojoGrimoire.Parse.chooseBinary (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit) (fingerprint := "6519781647545478919")
 *Rule: the method of a binary operator.* $`a \mathbin{\mathit{op}} b`
 calls the method of $`a`'s struct that $`\mathit{op}` names when $`b`
 fits its parameter, else the reflected method of $`b`'s struct when $`a`

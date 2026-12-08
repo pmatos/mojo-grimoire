@@ -341,7 +341,17 @@ def unary (op : UnOp) (a : Value) : EvalM Value :=
   | .neg, .int x => pure (.int (wrap (-x)))
   | .not, a => do pure (.bool !(← asTruth a))
   | .truth, a => do pure (.bool (← asTruth a))
+  | .invert, .int x => pure (.int (wrap (-(x + 1))))
+  | .invert, .intLit x => pure (.int (wrap (-(x + 1))))
+  | .invert, .bool b => pure (.bool (!b))
   | _, _ => stuck "operand of the wrong type"
+
+/-- What `not` gives of what a struct's `__bool__` returns, whose
+`__invert__` the compiler applies to that result (#420): `~` of an `Int`
+is `-x - 1`, and the negation of a `Bool`. A struct's `__invert__` is a
+call, which evaluation makes; any other result has no `__invert__`, and
+the checker rejects it. -/
+def invertedValue (v : Value) : EvalM Value := unary .invert v
 
 /-- The static type of the place `p` of the variables `env`, from the
 types they are declared with, whatever their values hold: an index of an

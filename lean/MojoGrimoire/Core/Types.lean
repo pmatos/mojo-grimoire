@@ -108,6 +108,10 @@ inductive UnOp where
   | neg
   | not
   | truth
+  /-- The inversion of a struct test's result, which inference makes for
+  `not` on a struct whose `__bool__` gives no `Bool` (#420). The parser
+  never reads it. -/
+  | invert
   deriving DecidableEq, Repr
 
 /-- The binary operators. `floorDiv` is Mojo's `//`. `and` and `or`

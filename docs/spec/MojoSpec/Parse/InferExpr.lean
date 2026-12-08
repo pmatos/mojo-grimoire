@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Type inference in expressions: readable blocks" =>
 
-:::moduleDocs (fingerprint := "6889227296356099303")
+:::moduleDocs (fingerprint := "2693619672363844058")
 :::
 
 Type inference inside expressions, for `MojoGrimoire.Parse.Infer`.
@@ -143,13 +143,15 @@ type, as an empty literal, the literal stays open and nothing is
 expected of the others.
 :::
 
-:::readable MojoGrimoire.Parse.inferPlace MojoGrimoire.Parse.inferExpr MojoGrimoire.Parse.inferArgs MojoGrimoire.Parse.inferArg MojoGrimoire.Parse.inferLenArgs MojoGrimoire.Parse.inferLenLiteral MojoGrimoire.Parse.inferList (fingerprint := "14324933214896834443")
+:::readable MojoGrimoire.Parse.inferPlace MojoGrimoire.Parse.inferExpr MojoGrimoire.Parse.inferArgs MojoGrimoire.Parse.inferArg MojoGrimoire.Parse.inferLenArgs MojoGrimoire.Parse.inferLenLiteral MojoGrimoire.Parse.inferList (fingerprint := "16336756002418753754")
 *Definition: the types of places and expressions.* A variable has its
 declared type, a field the type its struct declares, and an element the
 element type of its list or array, or $`\mathsf{Int}` for the element of
 an $`\mathsf{Int}`, and $`p\,\hat{}` the type of $`p`. A literal has its own type, and
-`p.copy()` the type of $`p`. A negation gives an $`\mathsf{Int}`, `not` a
-$`\mathsf{Bool}`, and a binary operator the type of its result, as above.
+`p.copy()` the type of $`p`. A negation gives an $`\mathsf{Int}`, and a
+binary operator the type of its result, as above; `not` gives an
+$`\mathsf{Int}` when its operand's `__bool__` gives one, since the test's
+result is inverted, and otherwise a $`\mathsf{Bool}`.
 A call or a method call
 has the result of its signature. A call of a struct that cannot be built
 still has the struct's type, so that validation reports why, and `len`
@@ -181,7 +183,8 @@ passed `mut` or `ref` stays a temporary. Such a literal is inferred
 once with the type of the parameter that the choice of method tries, and
 that inference is used again for the argument when the parameter is the
 same, so that nested operators cost no more at each level. `not` on a
-struct negates what its `__bool__` gives, and `and` and `or` convert each
+struct applies the $`\mathtt{\_\_invert\_\_}` of what its `__bool__`
+gives, and `and` and `or` convert each
 struct operand with `__bool__` (`toBool`), unless both have the same
 struct type, which the operator then gives. They convert an
 $`\mathsf{Int}` or a list too, with $`\mathsf{truth}`, unless both

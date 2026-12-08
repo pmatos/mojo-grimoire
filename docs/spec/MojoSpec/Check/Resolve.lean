@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Resolution before a signature: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15916598030272567776")
+:::moduleDocs (fingerprint := "12130249770605697622")
 :::
 
 The declarations that Mojo may resolve before a function's own
@@ -32,7 +32,7 @@ on 2026-12-02 over a precise walk of what Mojo resolves: it may
 take in more than Mojo resolves, which only keeps the error that
 validation reported before, never a wrong one.
 
-:::readable MojoGrimoire.Check.tyStructs MojoGrimoire.Check.exprNames MojoGrimoire.Check.exprsNames MojoGrimoire.Check.placeNames MojoGrimoire.Check.stmtsNames (fingerprint := "5800458892374200598")
+:::readable MojoGrimoire.Check.tyStructs MojoGrimoire.Check.exprNames MojoGrimoire.Check.exprsNames MojoGrimoire.Check.placeNames MojoGrimoire.Check.stmtsNames (fingerprint := "15755572350279741024")
 *Definition: the names a body uses.* A type names its struct, and the
 struct of its elements, at any depth. An expression names the functions
 and structs it calls or constructs, the methods it calls, the structs of

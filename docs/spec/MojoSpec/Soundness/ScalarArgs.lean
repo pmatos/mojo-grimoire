@@ -21,7 +21,7 @@ An operand reads as the value it is, or as the part of its cell at its path; an 
 :::
 
 :::readable MojoGrimoire.Soundness.lateCall_free MojoGrimoire.Soundness.copiedTest_free MojoGrimoire.Soundness.lateCall_typed MojoGrimoire.Soundness.copiedTest_typed (fingerprint := "12603371188524800479")
-A call that runs no code of a struct is no subscript read late, and no truth test that copies its operand into a `var self`. The typing of a scalar expression records that each of its calls runs no code of a struct or constructs one, so no typed scalar operand is either.
+A call that runs no code of a struct is no subscript read late, and no truth test that copies its operand into a `var self`. The typing of a scalar expression records that each of its calls runs no code of a struct or constructs one, so no typed scalar operand is either, and none is a test of a struct by its `__bool__`.
 :::
 
 :::readable MojoGrimoire.Soundness.prepareVar (fingerprint := "1398184797492807432")

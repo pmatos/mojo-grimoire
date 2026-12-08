@@ -118,6 +118,7 @@ def exprText (ctx : Nat) : Expr → String
   | .unary .neg a => parenIf (ctx > 7) ("-" ++ exprText 7 a)
   | .unary .not a => parenIf (ctx > 3) ("not " ++ exprText 3 a)
   | .unary .truth a => exprText ctx a
+  | .unary .invert a => parenIf (ctx > 7) ("~" ++ exprText 7 a)
   | .binary op a b =>
     let (l, r) := operandPrecs op
     parenIf (ctx > binOpPrec op) (exprText l a ++ " " ++ binOpText op ++ " " ++ exprText r b)

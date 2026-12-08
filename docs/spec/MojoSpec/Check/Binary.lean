@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Binary operations: readable blocks" =>
 
-:::moduleDocs (fingerprint := "2757675920816377789")
+:::moduleDocs (fingerprint := "7503694121674056271")
 :::
 
 The checking of a binary operation, for `MojoGrimoire.Check.checkExprAs`,
@@ -99,7 +99,7 @@ that does not fit the list's type (`literalFits`) is the misfit first:
 `y + [y]`, with `y: List[Int]`, is `typeMismatch`.
 :::
 
-:::readable MojoGrimoire.Check.initializerLit MojoGrimoire.Check.boolRhsMisfit (fingerprint := "14200470521018202211")
+:::readable MojoGrimoire.Check.initializerLit MojoGrimoire.Check.boolRhsMisfit (fingerprint := "7658925537278209887")
 *Rule: a literal compared with a $`\mathsf{Bool}`.* A literal on the right of a
 comparison whose left operand is a $`\mathsf{Bool}` is the argument
 `rhs` of the $`\mathsf{Bool}`'s method. One that holds an empty literal
@@ -188,11 +188,17 @@ $`\mathsf{Bool}`. Otherwise:
   the right of `and` and `or`.
 :::
 
-:::readable MojoGrimoire.Check.boolTestOf MojoGrimoire.Check.methodUnaryTy (fingerprint := "4053111477124837169")
+:::readable MojoGrimoire.Check.unaryOperandMisfit MojoGrimoire.Check.methodUnaryTy MojoGrimoire.Check.methodUnaryTy_of_not_invert (fingerprint := "9853409270447456507")
 *Rule: the result of a unary operator, once its operand is checked.* A
 method that the operand's type lacks is `missingMethod`; otherwise the
-result is `unaryTy`'s. $`\mathsf{not}` on a struct's `__bool__` call
-that inference made, also with releases around it, takes only a
-$`\mathsf{Bool}`: on any other result Mojo applies its `__invert__`,
-which the model does not give yet, so it is `typeMismatch`.
+result is `unaryTy`'s. $`\mathsf{not}` on the test of a struct by its
+`__bool__` that inference made (`UnOp.invert`), also with releases
+around it, applies the $`\mathsf{\_\_invert\_\_}` of what the test gives
+(`invertTy`): an $`\mathsf{Int}` gives an $`\mathsf{Int}`, a
+$`\mathsf{Bool}` its negation, and a struct its method's result. A
+result without one is `missingMethod`, a method whose `self` is `mut` is
+`immutablePlace`, and one that takes another number of operands is
+`arityMismatch`. The misfit is found from the operand's type before the
+operand is checked (`unaryOperandMisfit`), and on an operand that is no
+such test the result is `unaryTy`'s (`methodUnaryTy_of_not_invert`).
 :::

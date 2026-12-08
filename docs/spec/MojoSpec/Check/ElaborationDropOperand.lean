@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "The form type of a wrapped operand" =>
 
-:::moduleDocs (fingerprint := "3814290276998785801")
+:::moduleDocs (fingerprint := "14470248924686725837")
 :::
 
 The type of an operand found from its form, without checking it, looks through releases and reads only the declared types of places and whether a variable hides a function. At an expression and at a wrapping of it, in two states of the same shape, it gives the same result, a failure included, and changes neither state.
@@ -24,8 +24,8 @@ Typing places that are equal once erased mirrors in two states of the same shape
 The form type looks through releases, a wrapping of a list of operands has its length, and a branch on whether a variable hides a name mirrors in two states of the same shape.
 :::
 
-:::readable MojoGrimoire.Check.TypeCleanup.mirror_form MojoGrimoire.Check.TypeCleanup.mirror_inner MojoGrimoire.Check.TypeCleanup.mirror_same (fingerprint := "15165849155508945377")
-The form type of a wrapping, of an inner operand, and the check that the forms of a list's elements give one type, mirror those of what they wrap.
+:::readable MojoGrimoire.Check.TypeCleanup.testResultTy_wraps MojoGrimoire.Check.TypeCleanup.mirror_form MojoGrimoire.Check.TypeCleanup.mirror_inner MojoGrimoire.Check.TypeCleanup.mirror_same (fingerprint := "11081173874553253253")
+The form type of a wrapping, of an inner operand, and the check that the forms of a list's elements give one type, mirror those of what they wrap; so does the type of a test's inversion.
 :::
 
 :::readable MojoGrimoire.Check.TypeCleanup.follows_operandTy MojoGrimoire.Check.TypeCleanup.operandTy_never MojoGrimoire.Check.TypeCleanup.tracks_operandTy (fingerprint := "14656773070768199688")

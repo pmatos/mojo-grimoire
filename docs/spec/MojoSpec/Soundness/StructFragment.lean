@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "The fragment of functions with struct parameters" =>
 
-:::moduleDocs (fingerprint := "15246408043902046197")
+:::moduleDocs (fingerprint := "7943293315041685300")
 :::
 
 The fragment extends the fragment of list locals with structs passed by reference. A function may take `read` parameters of a struct type of the program that is not used by value. The fragment admits reads of an `Int` or a `Bool` field of such a parameter, through any number of fields, in scalar initializers, assignments, conditions, returns, expression statements, and call and print arguments. List-literal elements follow the scalar grammar for list locals. A construction of a struct that is `@fieldwise_init`, declares no `__init__`, is not used by value and has fields of type `Int`, `Bool` or a struct, is an argument of a call, or of another construction. A struct parameter is named only as the variable of a field read: never as a variable, a callee or a declared or assigned name. The program's structs declare no destructor, and making destruction explicit leaves them as they are.
@@ -24,7 +24,7 @@ The fragment extends the fragment of list locals with structs passed by referenc
 *Definition: a field read.* A place of fields starts from a variable, and its type, when the variable has a type, is the type of its last field, each field declared by the struct of the type before it. A field read is a place of at least one field whose variable is a struct parameter and whose type is `Int` or `Bool`.
 :::
 
-:::readable MojoGrimoire.Soundness.opExpr MojoGrimoire.Soundness.opArg MojoGrimoire.Soundness.opArgs MojoGrimoire.Soundness.opArgs_eq_all MojoGrimoire.Soundness.opArg_not_transfer (fingerprint := "14204361803788285160")
+:::readable MojoGrimoire.Soundness.opExpr MojoGrimoire.Soundness.opArg MojoGrimoire.Soundness.opArgs MojoGrimoire.Soundness.opArgs_eq_all MojoGrimoire.Soundness.opArg_not_transfer (fingerprint := "16349056653483068661")
 *Definition: expressions and arguments.* An expression is a literal, a variable that is no struct parameter, a field read, a call of a function that runs no code of a struct, or of the standard library's `len`, whose arguments are arguments, or an operator on expressions. An argument is an expression, or a construction whose arguments are arguments. No callee is named like a struct parameter. A list of arguments is one whose every element is an argument, and
 a transfer $`q\,\hat{}` is no argument.
 :::

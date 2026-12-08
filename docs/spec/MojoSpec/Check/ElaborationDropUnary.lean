@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Wrapped unary operations" =>
 
-:::moduleDocs (fingerprint := "15366909048628898797")
+:::moduleDocs (fingerprint := "13925344477888853618")
 :::
 
 Releases around an operation that is neither a call nor a binary operation run after the operation, those before its call included, and in a quiet state outside instantiation they keep the shape when the places are destructible; a failure of the operation is a failure of the wrapped one. A copy's pre group releases its target in place, so a copy is plain only when that group is empty. Inside, a unary operation's misfit comes from its operand's form, and a wrapped operand is a test by `__bool__` exactly where the operand is one, so the check of the test's result agrees.
@@ -20,8 +20,8 @@ The releases around an operation that is neither a call nor a method call run on
 A rejection after typing always fails, so a rejection by a misfit tracks itself whatever typing precedes it, and so does the rejection of a folded test, in two states of the same shape.
 :::
 
-:::readable MojoGrimoire.Check.TypeCleanup.boolTest_wraps MojoGrimoire.Check.TypeCleanup.methodUnary_wraps (fingerprint := "13930006868925343824")
-A wrapping is a test by `__bool__` exactly where the expression it wraps is, so the type of a unary operation on a wrapping is that on the expression, a rejection included.
+:::readable MojoGrimoire.Check.TypeCleanup.methodUnary_wraps (fingerprint := "7853023310920646647")
+The type of a unary operation on a wrapping is that on the expression it wraps, a rejection included.
 :::
 
 :::readable MojoGrimoire.Check.TypeCleanup.unary_step (fingerprint := "5991620944630802597")

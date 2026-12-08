@@ -148,7 +148,11 @@ theorem binaryTy_scalar {op : BinOp} {ta tb t : Ty} (a : ValueTy ta) (b : ValueT
 /-- A unary operator gives a scalar. -/
 theorem unaryTy_result {op : UnOp} {ta t : Ty} (checked : unaryTy op ta = .ok t) :
     t = .int ∨ t = .bool := by
-  cases op <;> simp only [unaryTy] at checked <;> split at checked <;> cases checked <;> simp
+  cases op <;> cases ta <;> simp [unaryTy] at checked
+  all_goals first
+    | (injection checked with h; subst h; exact Or.inl rfl)
+    | (injection checked with h; subst h; exact Or.inr rfl)
+    | cases checked
 
 /-- A binary operator on scalars gives a scalar. -/
 theorem binaryTy_result {op : BinOp} {ta tb t : Ty} (a : ta = .int ∨ ta = .bool)

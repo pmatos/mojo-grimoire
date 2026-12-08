@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Operators: readable blocks" =>
 
-:::moduleDocs (fingerprint := "543319404782829209")
+:::moduleDocs (fingerprint := "7677831859179808385")
 :::
 
 The types and constant values of operators, which validation gives the
@@ -60,7 +60,7 @@ gives the $`\texttt{\_\_bool\_\_}` of an $`\mathsf{Int}` and of a list, which
 $`\mathsf{not}` and $`\mathsf{truth}` take beside a $`\mathsf{Bool}`.
 :::
 
-:::readable MojoGrimoire.Check.binaryTy MojoGrimoire.Check.unaryTy (fingerprint := "13102704010626684889")
+:::readable MojoGrimoire.Check.binaryTy MojoGrimoire.Check.unaryTy (fingerprint := "3030584752426791118")
 *Rule: operators.* Arithmetic takes two $`\mathsf{Int}` and gives an
 $`\mathsf{Int}`; $`<`, $`\le`, $`>`, $`\ge`, $`==` and $`!=`
 take two values of the same type, $`\mathsf{Int}` or $`\mathsf{Bool}`,
@@ -72,20 +72,41 @@ $`\mathsf{Bool}`, an $`\mathsf{Int}` or a list, and give a $`\mathsf{Bool}`
 (`testable`).
 :::
 
-:::readable MojoGrimoire.Check.operatorArity MojoGrimoire.Check.operatorMisfit (fingerprint := "1750165709599360378")
+:::readable MojoGrimoire.Check.operatorArity MojoGrimoire.Check.operatorMisfit (fingerprint := "17043556009558480631")
 *Rule: the operands of an operator method.* An operator method that
 inference calls takes as many operands, `self` among them, as its
 operator: two for a binary, reflected or in-place operator, one for
-`__neg__` and `__bool__`. One that takes another number is
+`__neg__`, `__bool__` and `__invert__`. One that takes another number is
 `arityMismatch`, which Mojo reports as it resolves the
 method's signature: where a body first looks the method up, by an
 operator or by a call of it by name, or else once the bodies are
 checked.
 :::
 
-:::readable MojoGrimoire.Check.constInt (fingerprint := "9756288911309015926")
+:::readable MojoGrimoire.Check.constInt (fingerprint := "16318295471382167729")
 *Definition: constant indices.* An index made only of integer literals,
 negation, $`+`, $`-`, $`\times`, `//` and `%` has a value that Mojo
 computes when it compiles the program, with the same integer arithmetic
 as a run.
+:::
+:::readable MojoGrimoire.Check.testResultTy (fingerprint := "14448834718073559571")
+*Definition: the result of a test's inversion.* An expression is the test
+of a struct by its $`\mathtt{\_\_bool\_\_}` when it is the call that
+inference makes, under the releases that the destruction of values puts
+around it, of a struct of the program that declares the method, and no
+such call is a test. The type of a test that inference inverts is that of
+the $`\mathtt{\_\_invert\_\_}` of the method's result, and none when
+the call is no test or that method is missing.
+:::
+
+:::readable MojoGrimoire.Check.invertible MojoGrimoire.Check.invertTy (fingerprint := "15261083013945325730")
+*Definition: the inversion of a test's result.* An $`\mathsf{Int}` and a
+$`\mathsf{Bool}` have an $`\mathtt{\_\_invert\_\_}`; a struct has one
+when it declares it (`invertible`). $`\mathsf{not}` gives what that
+method gives (`invertTy`): $`\sim v` of an $`\mathsf{Int}` is an
+$`\mathsf{Int}`, the negation of a $`\mathsf{Bool}` a
+$`\mathsf{Bool}`, and a struct's `__invert__` its result. A type without
+one is `missingMethod`, a method that takes another number of operands is
+`arityMismatch`, and one whose `self` is `mut` is `immutablePlace`, since
+the value a test gives is a temporary.
 :::

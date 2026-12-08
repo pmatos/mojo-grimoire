@@ -172,7 +172,35 @@ theorem hasMethod_eq (p : Program) (t : Ty) (m : Name) : hasMethod (elabProgram 
     cases findStruct p s <;> simp [findMethod_eq]
   | _ => rfl
 
-attribute [local simp] placeTy_eq callSig_eq methodSig_eq in
+theorem structMethod_eq (p : Program) (s m : Name) :
+    (findStruct (elabProgram p) s).bind (findMethod · m) =
+      ((findStruct p s).bind (findMethod · m)).map (elabFun p) := by
+  rw [findStruct_eq]; cases findStruct p s <;> simp [findMethod_eq]
+
+theorem invertible_eq (p : Program) (t : Ty) : invertible (elabProgram p) t = invertible p t := by
+  cases t with
+  | struct s =>
+    simp only [invertible, structMethod_eq]
+    cases (findStruct p s).bind (findMethod · "__invert__") <;> rfl
+  | _ => rfl
+
+theorem invertTy_eq (p : Program) (t : Ty) : invertTy (elabProgram p) t = invertTy p t := by
+  cases t with
+  | struct s =>
+    simp only [invertTy]
+    rw [structMethod_eq p s "__invert__"]
+    cases h : (findStruct p s).bind (findMethod · "__invert__") with
+    | none => rfl
+    | some fd => rfl
+  | _ => rfl
+
+theorem testResultTy_eq (p : Program) : (e : Expr) → testResultTy (elabProgram p) e = testResultTy p e
+  | .withDrops e _ _ _ => testResultTy_eq p e
+  | .call f _ => by simp only [testResultTy, callSig_eq, invertTy_eq p]
+  | .int _ | .bool _ | .str _ | .place _ | .transfer _ | .copy _ | .method _ _ _
+  | .unary _ _ | .binary _ _ _ | .list _ _ | .listInit _ _ | .temp _ _ => rfl
+
+attribute [local simp] placeTy_eq callSig_eq methodSig_eq invertTy_eq testResultTy_eq in
 theorem form_eq (p : Program) :
     (∀ e, operandTy.formTy (elabProgram p) e = operandTy.formTy p e) ∧
       ∀ u es, operandTy.sameTy (elabProgram p) u es = operandTy.sameTy p u es := by
@@ -214,15 +242,14 @@ theorem unaryMisfit_eq (p : Program) (op : UnOp) (t : Option Ty) :
     unaryMisfit (elabProgram p) op t = unaryMisfit p op t := by
   simp only [unaryMisfit, lacks_eq]
 
+theorem unaryOperandMisfit_eq (p : Program) (op : UnOp) (a : Expr) (t : Option Ty) :
+    unaryOperandMisfit (elabProgram p) op a t = unaryOperandMisfit p op a t := by
+  cases op <;> simp only [unaryOperandMisfit, unaryMisfit_eq, invertible_eq p]
+
 theorem throughGetter_eq (p : Program) : (q : Place) → throughGetter (elabProgram p) q = throughGetter p q
   | .var _ => rfl
   | .field q _ | .transferred q => by simp only [throughGetter, throughGetter_eq p q]
   | .index q _ => by simp only [throughGetter, placeTy_eq, hasMethod_eq, throughGetter_eq p q]
-
-theorem structMethod_eq (p : Program) (s m : Name) :
-    (findStruct (elabProgram p) s).bind (findMethod · m) =
-      ((findStruct p s).bind (findMethod · m)).map (elabFun p) := by
-  rw [findStruct_eq]; cases findStruct p s <;> simp [findMethod_eq]
 
 theorem structMisfit_eq (p : Program) (t : Ty) (m : Name) :
     structMisfit (elabProgram p) t m = structMisfit p t m := by
@@ -251,7 +278,7 @@ theorem methodCall_eq (p : Program) (asRef : Bool) (q : Place) (t : Ty) (m : Nam
 
 theorem methodUnaryTy_eq (p : Program) (op : UnOp) (a : Expr) (t : Ty) :
     methodUnaryTy (elabProgram p) op a t = methodUnaryTy p op a t := by
-  simp only [methodUnaryTy, unaryMisfit_eq]
+  simp only [methodUnaryTy, invertTy_eq p, unaryMisfit_eq]
 
 theorem lenCall_eq (p : Program) (args : List Expr) (typing : CheckM Unit) (reading : CheckM Ty) :
     lenCall (elabProgram p) args typing reading = lenCall p args typing reading := by

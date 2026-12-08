@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The machine: readable blocks" =>
 
-:::moduleDocs (fingerprint := "6054346193729171969")
+:::moduleDocs (fingerprint := "17760505376080687937")
 :::
 
 The machine that runs a program: a store of locations, the lines printed so
@@ -149,7 +149,7 @@ not empty. Any other value has no truth value here, and testing it is
 stuck.
 :::
 
-:::readable MojoGrimoire.Interp.binary MojoGrimoire.Interp.unary (fingerprint := "17249401979842742957")
+:::readable MojoGrimoire.Interp.binary MojoGrimoire.Interp.unary MojoGrimoire.Interp.invertedValue (fingerprint := "17694695623140247906")
 *Definition: arithmetic.* $`\mathsf{Int}` is 64-bit: an arithmetic operator
 on two $`\mathsf{Int}`s computes its integer function, and the result is
 wrapped into $`[-2^{63}, 2^{63})` (`wrap`). An arithmetic operator on two
@@ -162,7 +162,10 @@ $`\mathsf{Bool}`, and also compare two $`\mathsf{Bool}`s,
 $`\mathsf{False}` first, and two arrays or two lists, in their order.
 Negation of an integer literal is exact, and of an $`\mathsf{Int}` wraps;
 `not` negates the truth value of its operand, and $`\mathsf{truth}` gives
-it (`truthOf`).
+it (`truthOf`). $`\sim v` of an $`\mathsf{Int}` is $`-v - 1`, wrapped,
+and $`\mathsf{not}` of what a struct's test gives is that or the negation
+of its $`\mathsf{Bool}` (`invertedValue`); a struct's `__invert__` is a
+call.
 :::
 
 :::readable MojoGrimoire.Interp.placeTy MojoGrimoire.Interp.refTy (fingerprint := "16068041343808317163")
@@ -174,7 +177,7 @@ So execution tells whether a place is an $`\mathsf{Int}` whatever
 its lists hold.
 :::
 
-:::readable MojoGrimoire.Interp.exprReads MojoGrimoire.Interp.placeReads MojoGrimoire.Interp.readsAny MojoGrimoire.Interp.aliasesSelf MojoGrimoire.Interp.withAlias MojoGrimoire.Interp.initStore MojoGrimoire.Interp.initBody MojoGrimoire.Interp.initReturns (fingerprint := "18027015694940001289")
+:::readable MojoGrimoire.Interp.exprReads MojoGrimoire.Interp.placeReads MojoGrimoire.Interp.readsAny MojoGrimoire.Interp.aliasesSelf MojoGrimoire.Interp.withAlias MojoGrimoire.Interp.initStore MojoGrimoire.Interp.initBody MojoGrimoire.Interp.initReturns (fingerprint := "3825544523572218270")
 *Rule: an initializer's returns.* In an initializer, `return e` initializes
 `self` with the value of $`e`. When $`e` reads `self`, directly or through
 a reference that a `ref` binding aliases it with, $`e` is evaluated first,

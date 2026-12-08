@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Names, types, conventions and operators: readable blocks" =>
 
-:::moduleDocs (fingerprint := "4384435649127580840")
+:::moduleDocs (fingerprint := "13018199180068936379")
 :::
 
 The names, types, argument conventions and operators of the core calculus,
@@ -105,7 +105,7 @@ deinit   \mathsf{deinit}
   of `__deinit__` has it.
 :::
 
-:::readable MojoGrimoire.Core.UnOp (fingerprint := "8648923710348118765")
+:::readable MojoGrimoire.Core.UnOp (fingerprint := "13695061852062855962")
 *Definition: unary operators.*
 
 ```grammar MojoGrimoire.Core.UnOp
@@ -113,10 +113,14 @@ deinit   \mathsf{deinit}
 neg  -
 not  \mathsf{not}
 truth  \mathsf{truth}
+invert  \sim
 ```
 
 $`-` negates an $`\mathsf{Int}`, and $`\mathsf{not}` a $`\mathsf{Bool}`,
-an $`\mathsf{Int}` or a list. $`\mathsf{truth}\ e` is no Mojo syntax: it
+an $`\mathsf{Int}` or a list. $`\sim` is no Mojo syntax either: it is
+the inversion of the test's result, which inference makes for `not` of a
+test whose $`\mathtt{\_\_bool\_\_}` does not give a
+$`\mathsf{Bool}`. $`\mathsf{truth}\ e` is no Mojo syntax: it
 is the test $`e\texttt{.\_\_bool\_\_()}` of an $`\mathsf{Int}` or a list,
 which a program leaves implicit for an operand of $`\mathsf{and}` or
 $`\mathsf{or}` beside one of another type, and for a condition.

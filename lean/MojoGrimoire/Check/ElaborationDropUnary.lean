@@ -8,7 +8,7 @@ in a quiet state outside instantiation they keep the shape when the places
 are destructible (`end_target`), and a failure of the operation is a
 failure of the wrapped one. Inside, the operation's misfit comes from its
 operand's form (`tracks_operandTy`), and a wrapped operand is a `__bool__`
-test exactly where the source operand is one (`boolTestOf`), so the check
+test exactly where the source operand is one, so the check
 of the test's result agrees with the source's, a rejection included.
 -/
 
@@ -105,29 +105,8 @@ theorem follows_folded {s lowered : State} (same : Same s lowered) :
 theorem tracks_folded {s lowered : State} (same : Same s lowered) : Tracks Eq rejectFolded rejectFolded s lowered :=
   ⟨follows_folded same,Fails.back (follows_folded same.symm)⟩
 
-/-- A wrapping is a `__bool__` test exactly where the expression it wraps
-is. -/
-theorem boolTest_wraps {a a' : Expr} (w : Wraps a a') : (boolTestOf a').isSome = (boolTestOf a).isSome := by
-  cases w with
-  | call ws =>
-    rename_i f args args' pre early post
-    have plain : (boolTestOf (.call f args')).isSome = (boolTestOf (.call f args)).isSome := by
-      cases ws with
-      | nil => rfl
-      | cons _ rest =>
-        cases rest with
-        | nil => simp only [boolTestOf,boolTest]; split <;> rfl
-        | cons _ _ => rfl
-    unfold withDropsOf; split
-    · exact plain
-    · exact plain
-  | copy _ | method _ _ | unary _ _ | arith _ _ _ _ | logic _ _ _ | list _ _ | listInit _ =>
-    unfold withDropsOf; split <;> rfl
-  | int _ | bool _ | str _ | place _ | transfer _ | temp _ | intList _ => rfl
-
-theorem methodUnary_wraps (p : Program) (op : UnOp) {a a' : Expr} (w : Wraps a a') (ta : Ty) :
-    methodUnaryTy p op a' ta = methodUnaryTy p op a ta := by
-  unfold methodUnaryTy; rw [boolTest_wraps w]
+theorem methodUnary_wraps (p : Program) (op : UnOp) {a a' : Expr} (_w : Wraps a a') (ta : Ty) :
+    methodUnaryTy p op a' ta = methodUnaryTy p op a ta := rfl
 
 /-- A unary operation, wrapped or not, is tracked by its source check. -/
 theorem unary_step (p : Program) (asRef late : Bool) (target : Option Place) (scalarArg : Bool) (op : UnOp)

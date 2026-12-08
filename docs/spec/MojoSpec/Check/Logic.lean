@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The test of a struct operand: readable blocks" =>
 
-:::moduleDocs (fingerprint := "511631628676621748")
+:::moduleDocs (fingerprint := "14421451343447413377")
 :::
 
 The test of a struct operand of `and` and `or`. Mojo tests
@@ -28,7 +28,7 @@ argument (`MojoGrimoire.Check.checkArg`), without being checked again
 (`passLeft`). The left operand's test comes before the right operand is
 checked, as Mojo converts the left operand first (`leftTest`).
 
-:::readable MojoGrimoire.Check.passLeft MojoGrimoire.Check.testOperand (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit) (fingerprint := "5526590003089420370")
+:::readable MojoGrimoire.Check.passLeft MojoGrimoire.Check.testOperand (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit) (fingerprint := "153555160654361807")
 *Rule: the test of a struct operand.* A struct operand of `and` or `or`
 is tested with its struct's `__bool__`, which takes only `self`, as the
 declaration's check requires. What it returns must be a
@@ -66,7 +66,7 @@ $`p` there, where Mojo, on the left of a mixed `and` or `or`,
 only borrows it and leaves $`p` initialized.
 :::
 
-:::readable MojoGrimoire.Check.sameTest MojoGrimoire.Check.leftLacks MojoGrimoire.Check.leftTest MojoGrimoire.Check.copiedLate MojoGrimoire.Check.copiedValue MojoGrimoire.Check.leftConvention MojoGrimoire.Check.checkedBinaryTy (fingerprint := "182746142602684472")
+:::readable MojoGrimoire.Check.sameTest MojoGrimoire.Check.leftLacks MojoGrimoire.Check.leftTest MojoGrimoire.Check.copiedLate MojoGrimoire.Check.copiedValue MojoGrimoire.Check.leftConvention MojoGrimoire.Check.checkedBinaryTy (fingerprint := "11572997630832083609")
 *Rule: the left operand of `and` and `or` comes first.* Mojo
 converts the left operand of `and` or `or` with `__bool__` before it
 looks at the right one. Once the left operand's own expression is

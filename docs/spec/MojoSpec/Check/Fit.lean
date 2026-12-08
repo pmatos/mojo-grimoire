@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Arguments that do not fit: readable blocks" =>
 
-:::moduleDocs (fingerprint := "17171498333865821537")
+:::moduleDocs (fingerprint := "13008912893990621265")
 :::
 
 How a call reports an argument that does not fit its parameter.
@@ -125,7 +125,7 @@ empty, or its first element is such a literal, at any depth. Passed to
 `len`, it has no type, and fits no overload.
 :::
 
-:::readable MojoGrimoire.Check.holdsEmpty (fingerprint := "4627947249144395118")
+:::readable MojoGrimoire.Check.holdsEmpty (fingerprint := "9905743095560527614")
 *Definition: a literal that holds an empty one.* A literal is empty, or
 one of its elements is a literal that holds an empty one, at any depth.
 With no type expected, it has no type of its own.

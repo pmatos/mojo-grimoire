@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Checking helpers: readable blocks" =>
 
-:::moduleDocs (fingerprint := "16086439668547113388")
+:::moduleDocs (fingerprint := "12025321243048894223")
 :::
 
 Helpers for the checking of expressions (`MojoGrimoire.Check.Expr`):
@@ -30,7 +30,7 @@ errors report in Mojo's order of passes. What a call types before it reads its f
 expressions is given the checks of the expressions inside the ones it
 checks as `Below` says.
 
-:::readable MojoGrimoire.Check.Below (fingerprint := "7155315382040988747")
+:::readable MojoGrimoire.Check.Below (fingerprint := "14344136765144672524")
 *Definition: a check below a bound.* A check of the values of a type no
 larger than a list of expressions $`r`, each given with a proof of that
 bound. The modules outside the mutual block of validation of expressions

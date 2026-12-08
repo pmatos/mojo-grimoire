@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "What validation does with a call and an expression, case by case" =>
 
-:::moduleDocs (fingerprint := "9994858049439214164")
+:::moduleDocs (fingerprint := "6509620595976448721")
 :::
 
 Validation checks a call in an order: the types of its arguments, its arity and the exclusivity of the locations it passes, then, once its arguments are checked, what it reads again, the getters it loads, the places its `var` arguments transfer, the places it changes, and its result. It checks each form of expression by its own rule. Each fact below states one case.
@@ -16,7 +16,7 @@ Validation checks a call in an order: the types of its arguments, its arity and 
 A parameter becomes a variable of its name and type; a `read` one may not change.
 :::
 
-:::readable MojoGrimoire.Check.formTy_int MojoGrimoire.Check.formTy_bool MojoGrimoire.Check.formTy_place MojoGrimoire.Check.formTy_call MojoGrimoire.Check.formTy_unary MojoGrimoire.Check.formTy_binary (fingerprint := "16098937513564447758")
+:::readable MojoGrimoire.Check.formTy_int MojoGrimoire.Check.formTy_bool MojoGrimoire.Check.formTy_place MojoGrimoire.Check.formTy_call MojoGrimoire.Check.formTy_invert MojoGrimoire.Check.formTy_unary MojoGrimoire.Check.formTy_binary (fingerprint := "7950075872411881967")
 The type of an operand found from its form is a literal's type, a place's type, the result of a call's signature unless a variable hides its callee, or an operator's result.
 :::
 
