@@ -45,12 +45,27 @@ theorem changes_readonly (p : Program) (ps : List Param) (xs : List Name) : Read
     cases xs with
     | nil => exact Preserves.pure _
     | cons x xs =>
-      simp only [places,List.map_cons,changedArgs]
-      apply (ih xs).bind; intro tail
-      cases h : prm.conv <;> first | exact Preserves.pure _ | skip
-      intro s out v ok
-      simp [passedMutable,placeMutable,throughTransfer] at ok
-      split at ok <;> cases ok <;> rfl
+      obtain ⟨conv, name, ty⟩ := prm
+      cases conv
+      · show ReadOnly (changedArgs p (⟨.read, name, ty⟩ :: ps) (.place (.var x) :: places xs))
+        rw [changedArgs_cons_other p ⟨.read, name, ty⟩ ps (.place (.var x)) (places xs) (by simp) (by simp)]
+        exact (ih xs).bind fun _ => Preserves.pure _
+      · show ReadOnly (changedArgs p (⟨.mutable, name, ty⟩ :: ps) (.place (.var x) :: places xs))
+        rw [changedArgs_cons_mutable_place p name ty ps (.var x) (places xs)]
+        exact (ih xs).bind fun _ => Preserves.pure _
+      · show ReadOnly (changedArgs p (⟨.owned, name, ty⟩ :: ps) (.place (.var x) :: places xs))
+        rw [changedArgs_cons_other p ⟨.owned, name, ty⟩ ps (.place (.var x)) (places xs) (by simp) (by simp)]
+        exact (ih xs).bind fun _ => Preserves.pure _
+      · show ReadOnly (changedArgs p (⟨.ref, name, ty⟩ :: ps) (.place (.var x) :: places xs))
+        rw [changedArgs_cons_ref_place p name ty ps (.var x) (places xs)]
+        apply (ih xs).bind; intro rest
+        exact (subscripts_readonly (.var x)).bind fun l => by split <;> exact Preserves.pure _
+      · show ReadOnly (changedArgs p (⟨.out, name, ty⟩ :: ps) (.place (.var x) :: places xs))
+        rw [changedArgs_cons_other p ⟨.out, name, ty⟩ ps (.place (.var x)) (places xs) (by simp) (by simp)]
+        exact (ih xs).bind fun _ => Preserves.pure _
+      · show ReadOnly (changedArgs p (⟨.deinit, name, ty⟩ :: ps) (.place (.var x) :: places xs))
+        rw [changedArgs_cons_other p ⟨.deinit, name, ty⟩ ps (.place (.var x)) (places xs) (by simp) (by simp)]
+        exact (ih xs).bind fun _ => Preserves.pure _
 
 theorem ref_result_readonly (p : Program) (asRef : Bool) (sig : Signature) (xs : List Name) :
     ReadOnly (refResult p asRef sig (places xs)) := by

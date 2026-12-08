@@ -122,7 +122,8 @@ theorem changePlace_eq (p : Program) (q : Place) : changePlace (elabProgram p) q
 
 theorem changedArgs_eq (p : Program) :
     (ps : List Param) → (es : List Expr) → changedArgs (elabProgram p) ps es = changedArgs p ps es
-  | _ :: prms, a :: args => by simp only [changedArgs, changedArgs_eq p prms args, locOf_eq]
+  | _ :: prms, a :: args => by
+    simp only [changedArgs, changedArgs_eq p prms args, possibleLocation_eq]
   | [], _ | _ :: _, [] => by simp only [changedArgs]
 
 theorem locsOf_eq (p : Program) (e : Expr) : locsOf (elabProgram p) e = locsOf p e := by

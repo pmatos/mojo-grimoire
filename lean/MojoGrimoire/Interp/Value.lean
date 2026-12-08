@@ -21,14 +21,46 @@ open MojoGrimoire.Core
 
 /-- The values. `none` is the result of a call that returns nothing, Mojo's
 `None`. `uninit` marks a location, or a part of one, with no value: before
-its first assignment, or after its value was moved out. -/
+its first assignment, or after its value was moved out. `intLit` is an
+integer literal expression, which Mojo computes at full precision and
+narrows to an `Int` only when it becomes one (#433). -/
 inductive Value where
   | int (value : Int)
+  | intLit (value : Int)
   | bool (value : Bool)
   | struct (name : Name) (fields : List (Name × Value))
   | list (elems : List Value)
   | none
   | uninit
+
+mutual
+/-- The value an integer literal becomes when it becomes a value of its
+type: its exact value wrapped to 64 bits (`wrap`). A list or a struct holds
+the values inside it narrowed too. Any other value is itself. -/
+def Value.narrow : Value → Value
+  | .intLit n => .int (wrap n)
+  | .list es => .list (Value.narrowList es)
+  | .struct s fs => .struct s (Value.narrowFields fs)
+  | v => v
+
+/-- The values `es`, each narrowed (`Value.narrow`). -/
+def Value.narrowList : List Value → List Value
+  | [] => []
+  | v :: vs => Value.narrow v :: Value.narrowList vs
+
+/-- The fields `fs`, each value narrowed (`Value.narrow`). -/
+def Value.narrowFields : List (Name × Value) → List (Name × Value)
+  | [] => []
+  | (f, v) :: fs => (f, Value.narrow v) :: Value.narrowFields fs
+end
+
+/-- The `Int` that an integer value is: an `Int` itself, or an integer
+literal narrowed to an `Int` (`Value.narrow`).
+-/
+def Value.toInt : Value → Option Int
+  | .int n => some n
+  | .intLit n => some (wrap n)
+  | _ => Option.none
 
 /-- A step from a value to one of its parts: a field of a struct, or the
 element at an index of a list or an array. -/
@@ -121,6 +153,7 @@ end
 separated by `, `. -/
 def Value.show : Value → String
   | .int n => toString n
+  | .intLit n => toString (wrap n)
   | .bool true => "True"
   | .bool false => "False"
   | .list es => "[" ++ ", ".intercalate (es.map Value.show) ++ "]"

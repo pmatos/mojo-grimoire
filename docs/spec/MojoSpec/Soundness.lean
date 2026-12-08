@@ -22,6 +22,7 @@ import MojoSpec.Soundness.Runs
 import MojoSpec.Soundness.ScalarOrder
 import MojoSpec.Soundness.ScalarBind
 import MojoSpec.Soundness.ScalarCallValue
+import MojoSpec.Soundness.ScalarPrintValue
 import MojoSpec.Soundness.ScalarLen
 import MojoSpec.Soundness.ListLen
 import MojoSpec.Soundness.ListIndex
@@ -30,6 +31,7 @@ import MojoSpec.Soundness.CheckerReads
 import MojoSpec.Soundness.ScalarMutCheck
 import MojoSpec.Soundness.ScalarArgCheck
 import MojoSpec.Soundness.ScalarCallOperand
+import MojoSpec.Soundness.ScalarPrintOperand
 import MojoSpec.Soundness.ListLenCheck
 import MojoSpec.Soundness.ListIndexCheck
 import MojoSpec.Soundness.ScalarCheckOperand
@@ -57,6 +59,7 @@ import MojoSpec.Soundness.ScalarCall
 import MojoSpec.Soundness.ScalarReturn
 import MojoSpec.Soundness.ScalarDeclCheck
 import MojoSpec.Soundness.ListDeclCheck
+import MojoSpec.Soundness.ScalarPrintPlaces
 import MojoSpec.Soundness.ScalarPrintCheck
 import MojoSpec.Soundness.ScalarWrites
 import MojoSpec.Soundness.ScalarWritesJoin
@@ -151,6 +154,8 @@ fragments below.
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarCallValue "Evaluating a call" MojoSpec.Soundness.ScalarCallValue (level := 1)}
 
+{includeReadable "." MojoGrimoire.Soundness.ScalarPrintValue "Evaluating print used as a value" MojoSpec.Soundness.ScalarPrintValue (level := 1)}
+
 {includeReadable "." MojoGrimoire.Soundness.ScalarLen "The standard library's `len`" MojoSpec.Soundness.ScalarLen (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ListLen "The standard library's `len` of a list" MojoSpec.Soundness.ListLen (level := 1)}
@@ -166,6 +171,8 @@ fragments below.
 {includeReadable "." MojoGrimoire.Soundness.ScalarArgCheck "Validating the arguments of a call" MojoSpec.Soundness.ScalarArgCheck (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarCallOperand "Validating a call inside an expression" MojoSpec.Soundness.ScalarCallOperand (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarPrintOperand "Validating print used as a value" MojoSpec.Soundness.ScalarPrintOperand (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ListLenCheck "Validating `len` of a list" MojoSpec.Soundness.ListLenCheck (level := 1)}
 
@@ -221,6 +228,7 @@ fragments below.
 
 {includeReadable "." MojoGrimoire.Soundness.ListDeclCheck "Validating a list declaration" MojoSpec.Soundness.ListDeclCheck (level := 1)}
 
+{includeReadable "." MojoGrimoire.Soundness.ScalarPrintPlaces "The places of print's arguments" MojoSpec.Soundness.ScalarPrintPlaces (level := 1)}
 {includeReadable "." MojoGrimoire.Soundness.ScalarPrintCheck "Checking the arguments of print" MojoSpec.Soundness.ScalarPrintCheck (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarWrites "Assignments to outer scalar locals" MojoSpec.Soundness.ScalarWrites (level := 1)}

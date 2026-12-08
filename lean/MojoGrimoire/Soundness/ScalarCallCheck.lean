@@ -25,7 +25,7 @@ theorem tempOrigin_call {prog : Program} {s : Check.State} {f : Name} {args : Li
   split
   · rename_i hsig
     obtain ⟨fd, callee, eq⟩ := fragment.signature free hsig
-    simp [funSig, callee.origin] at eq
+    simp [funSig, callee.origin, Check.resultOut_none callee.noOut] at eq
   · simp only [pure_bind]
     split <;> exact CheckReads.pure s rfl
 

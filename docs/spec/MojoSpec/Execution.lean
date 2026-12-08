@@ -2,7 +2,11 @@ import VersoManual
 import MojoSpecSite.ReadableElab
 import MojoSpec.Interp.Value
 import MojoSpec.Interp.Machine
+import MojoSpec.Interp.Operand
 import MojoSpec.Interp.Args
+import MojoSpec.Interp.Builtins
+import MojoSpec.Interp.Prepare
+import MojoSpec.Interp.Release
 import MojoSpec.Interp.Eval
 import MojoSpec.Interp.Run
 
@@ -26,7 +30,14 @@ explicit, step by step: what it prints, and how the run ends.
 
 {includeReadable "." MojoGrimoire.Interp.Machine "Runtime structure" MojoSpec.Interp.Machine (level := 1)}
 
-{includeReadable "." MojoGrimoire.Interp.Args "Arguments and operands" MojoSpec.Interp.Args (level := 1)}
+{includeReadable "." MojoGrimoire.Interp.Operand "Operands and arguments" MojoSpec.Interp.Operand (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.Args "Arguments and helpers" MojoSpec.Interp.Args (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.Builtins "The standard library's builtins" MojoSpec.Interp.Builtins (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.Prepare "Preparing arguments" MojoSpec.Interp.Prepare (level := 1)}
+{includeReadable "." MojoGrimoire.Interp.Release "Releases around an operation that is no call" MojoSpec.Interp.Release (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.Eval "Evaluation" MojoSpec.Interp.Eval (level := 1)}
 

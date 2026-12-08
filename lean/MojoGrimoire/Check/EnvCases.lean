@@ -44,14 +44,40 @@ theorem callSig_fieldwise {prog : Program} {f : Name} {sd : StructDecl} (found :
   simp only [callSig, found, init, fieldwise, ite_true]
   rfl
 
-theorem funSig_origin (fd : FunDecl) (method : Bool) : (funSig fd method).origin = fd.origin := by
-  cases method <;> rfl
+theorem funSig_origin (fd : FunDecl) (method : Bool) :
+    (funSig fd method).origin = fd.resultOut.elim fd.origin fun _ => none := by
+  unfold funSig
+  cases fd.resultOut <;> cases method <;> rfl
 
 theorem funSig_generic (fd : FunDecl) (method : Bool) : (funSig fd method).generic = false := by
-  cases method <;> rfl
+  unfold funSig
+  cases fd.resultOut <;> cases method <;> rfl
 
-theorem funSig_result (fd : FunDecl) (method : Bool) : (funSig fd method).result = fd.result := by
-  cases method <;> rfl
+/-- The result of a signature is the result type of an `out` parameter that
+is the result, and the declared result otherwise. -/
+theorem funSig_result (fd : FunDecl) (method : Bool) :
+    (funSig fd method).result = fd.resultOut.elim fd.result Param.ty := by
+  unfold funSig
+  cases fd.resultOut <;> cases method <;> rfl
+
+/-- A function's signature says nothing of its body. -/
+theorem funSig_body (fd : FunDecl) (body : List Stmt) (method : Bool) :
+    funSig { fd with body } method = funSig fd method := by
+  cases method <;> simp [funSig, FunDecl.resultOut]
+
+/-- A function with no `out` parameter has none that is its result. -/
+theorem resultOut_none {fd : FunDecl} (h : ∀ p ∈ fd.params, p.conv ≠ .out) :
+    fd.resultOut = none := by
+  unfold FunDecl.resultOut
+  rw [List.find?_eq_none]
+  intro p mem
+  simp [h p mem]
+
+/-- The signature of a function with no `out` parameter is as declared. -/
+theorem funSig_of_noOut {fd : FunDecl} (h : ∀ p ∈ fd.params, p.conv ≠ .out) (method : Bool) :
+    (funSig fd method).result = fd.result ∧ (funSig fd method).origin = fd.origin := by
+  rw [funSig_result, funSig_origin, resultOut_none h]
+  exact ⟨rfl, rfl⟩
 
 /-- A callee that names no method reads no getter late. -/
 theorem lateGetter_of_none (prog : Program) {f : Name} (h : calleeMethod f = none) : lateGetter prog f = false := by

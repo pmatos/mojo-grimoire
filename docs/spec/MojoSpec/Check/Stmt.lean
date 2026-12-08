@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Statements: readable blocks" =>
 
-:::moduleDocs (fingerprint := "1834932690415590708")
+:::moduleDocs (fingerprint := "12583512671837166719")
 :::
 
 The checking of statements. `MojoGrimoire.Check.Block` checks the blocks
@@ -51,9 +51,10 @@ the value to `None`, and any other type is `typeMismatch`, after the
 value's own errors. A bare `return` gives `None`, which a function whose
 result is not `None` converts to its result type, so that is
 `typeMismatch` too. A list literal fits no initializer of `None`,
-as for a declared variable (`checkInitValue`). Any value returned
-from `__init__` stays `invalidReturn`, once its own expression is typed, as
-for any value (`valueOwn`): Mojo converts it to the struct's type.
+as for a declared variable (`checkInitValue`). A value returned from an
+`__init__` initializes its `self`: Mojo converts it to the struct's own
+type, so another type is `typeMismatch`, a literal that no initializer
+takes is `noMatchingInit`, and the old `self` must be allowed to end.
 
 An assignment to a name of the standard library's prelude (`builtinName`)
 that no variable in scope hides, `len = 5` or `len += 1`, is
@@ -89,7 +90,7 @@ statement.
 checked by `checkExprAs`, not as a reference, and has the type it gives.
 :::
 
-:::readable MojoGrimoire.Check.printable MojoGrimoire.Check.checkPrintArg (fingerprint := "11340012913589552893")
+:::readable MojoGrimoire.Check.checkPrintArg (fingerprint := "4134136519735926903")
 *Rule: printing.* `print` takes string literals, and values it can write:
 those of type $`\mathsf{Int}` or $`\mathsf{Bool}`, and lists and arrays
 of values it can write, nested ones included. It reads a place by
@@ -97,23 +98,29 @@ reference, after checking its indices, so it copies nothing: a list may be
 printed from a `read` parameter or a reference. Any other argument is
 checked as an expression, and a call that returns a reference gives the
 value it points to, uncopied. Anything else, a struct or a list of
-structs, is $`\mathsf{notPrintable}`.
+structs, is $`\mathsf{notPrintable}`. Drops that the destruction of values puts around
+a literal argument are checked once the operation's operands are read,
+when the literal is built and before `print` writes
+(`checkPrintLiteralDrops`).
 :::
 
-:::readable MojoGrimoire.Check.checkConstructed (fingerprint := "1834439970033613447")
+:::readable MojoGrimoire.Check.checkConstructed MojoGrimoire.Check.borrowingArgs (fingerprint := "4813201034750362138")
 *Rule: building into an element.* $`p = e` is rejected as
-$`\mathsf{argumentExclusivity}` when $`p` is inside an element of a list,
-and $`e` is a call that builds its result in place and is passed `mut`, or
-`ref` when it may change it, the list or a place that holds it, or a call
-that returns a reference to one: the change would invalidate $`p`. A call of a function or a method builds its result
-in place unless it returns a value used by value (`byValueIn`), such as
-an $`\mathsf{Int}`, or a reference, and so does a struct's `__init__`; a call whose signature has
-a generic result, such as a list method that gives an element, always
-does. $`\mathsf{List}[u](e)` builds its result in place, and passes $`e`
+$`\mathsf{argumentExclusivity}` when $`e` is a call that builds its result
+in place and either is passed `mut`, or `ref` when it may change it, a
+list that $`p` is inside, or a place that holds it, or is passed by
+reference a place inside a list that $`p` holds: rebuilding $`p` as a whole
+invalidates the reference into the element (`invalidates`), and changing
+the list invalidates $`p`. A call that returns a reference to a place in a
+list that $`p` is inside is rejected too by the first rule. A call of a
+function or a method builds its result in place unless it returns a value
+used by value (`byValueIn`), such as an $`\mathsf{Int}`, or a reference,
+and so does a struct's `__init__`; a call whose signature has a generic
+result, such as a list method that gives an element, always does. $`\mathsf{List}[u](e)` builds its result in place, and passes $`e`
 by `ref`.
 :::
 
-:::readable MojoGrimoire.Check.argOwn MojoGrimoire.Check.valueOwn MojoGrimoire.Check.checkInitValue (fingerprint := "16307058657220802350")
+:::readable MojoGrimoire.Check.argOwn MojoGrimoire.Check.valueOwn MojoGrimoire.Check.checkInitValue (fingerprint := "17581194773785716347")
 *Rule: initializing values.* A value that initializes a declared variable,
 a place assigned to, or a function's result must have its type. A literal
 $`[e^*]_{?}`, which has no list or array expected, where that
@@ -143,7 +150,7 @@ function owns it, as Mojo does; any other returned expression is checked as
 an expression, so a place is copied implicitly.
 :::
 
-:::readable MojoGrimoire.Check.checkDeclInput MojoGrimoire.Check.checkSimple (fingerprint := "15173139983663886909")
+:::readable MojoGrimoire.Check.checkDeclInput MojoGrimoire.Check.checkAssign MojoGrimoire.Check.listUnknown MojoGrimoire.Check.rejectBinarySelf MojoGrimoire.Check.checkSimple (fingerprint := "5658949003387396404")
 *Rule: statements.* A statement that holds no block is checked so; an
 `if` and a loop are checked by the rule of blocks, in the next section.
 
@@ -166,7 +173,7 @@ an expression, so a place is copied implicitly.
   variable in scope has that name, is $`\mathsf{immutablePlace}` before
   anything else, its value included: Mojo finds the library's
   declaration, which may not change;
-* $`p = e` where $`p` holds a subscript of a struct that has a setter
+* $`p = e` (`checkAssign`) where $`p` holds a subscript of a struct that has a setter
   and no getter is $`\mathsf{missingMethod}`, before anything else
   but the errors of the subscript's receiver (`rejectSetterOnly`);
   on a subscript of a struct that has a getter and no setter it
@@ -175,7 +182,10 @@ an expression, so a place is copied implicitly.
   what they move out or change. It then types $`p` in full, its fields
   and its subscripts, before $`e`, as Mojo does, unless $`p` goes through a struct's getter (`throughGetter`). It
   then needs a place the function may change, and checks $`e`.
-  When $`e` is a call or a method call
+  A value that is a literal with no element type or an
+  $`\mathsf{Int}` literal of the wrong length is checked as an initializer
+  of $`p`'s type first (`listUnknown`, `wrongIntLiteral`); any other value is
+  typed first. When $`e` is a call or a method call
   that would be copied implicitly, its type, read by reference, must first
   fit $`p`, or the assignment is a type mismatch, as Mojo reports
   it before the copy. It then needs $`p` of $`e`'s type, and that $`e`
@@ -228,9 +238,13 @@ an expression, so a place is copied implicitly.
   A list literal returned where the result type is $`\mathsf{None}` fits
   no initializer of it, and is
   $`\mathsf{noMatchingInit}` once its elements are typed, as for a
-  declared variable. Any value returned from `__init__` is
-  $`\mathsf{invalidReturn}`, once the value's own expression is
-  typed (`valueOwn`). A function that returns a
+  declared variable. A value returned from an `__init__` initializes its
+  `self`, of the struct's type, as the value of the assignment to `self`
+  does (`checkAssign`): the struct's type takes the place of the result
+  type, so a value of another type is $`\mathsf{typeMismatch}`, a literal
+  that no initializer of the struct takes is $`\mathsf{noMatchingInit}`,
+  and a place that is not implicitly copyable is
+  $`\mathsf{implicitCopy}`. A function that returns a
   reference returns a location whose origins are all within its own
   origin, as the previous section says, and that points into no temporary (`tempOrigin`): it
   is $`\mathsf{escapingReference}` otherwise, and $`\mathsf{notAPlace}`

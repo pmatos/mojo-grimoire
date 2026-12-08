@@ -1,0 +1,62 @@
+import MojoGrimoire.Elab.Operands
+import MojoGrimoire.Elab.Operations
+import MojoGrimoire.Elab.Temps
+
+/-!
+The values that `print` and a `return` evaluate, and the helpers that a
+return and an assignment share: the operands of `print`, the value of a
+`return`, and the operands that the operation at the top reads by
+reference.
+-/
+
+namespace MojoGrimoire.Elab
+
+open MojoGrimoire.Core MojoGrimoire.Check
+
+/-- Elaborates the operands `es`, the last of the operands `args` of
+`print`, given the slots `atLoad` live once `print` has read them, but
+those of its subscripts. `print` reads its operands once every operand is
+evaluated, and a place operand lives until it is done. A subscript that
+Mojo reads late calls its getter then, so what the getter last uses dies
+right after it, before `print` writes, and lives until then. -/
+def elabPrintOps (ctx : Ctx) (args : List Expr) (atLoad : List Place) : List Expr → List Expr
+  | [] => []
+  | e :: rest =>
+    let late := isGetter ctx.prog e
+    let before := args.take (args.length - rest.length - 1)
+    let earlier := (before.map fun x => literalReads ctx x).flatten
+    let later := (rest.map fun x => literalReads ctx x).flatten
+    let others := union earlier later
+    let live := union (union atLoad (placeUses ctx ((if late then rest else args).filter (isGetter ctx.prog))))
+      others
+    let held := union (union (placeUses ctx (before.filter (isGetter ctx.prog))) earlier) later
+    let r := if late then (elabLate ctx e live (union held (usesList ctx.sl rest))).out
+      else (elabExpr ctx false e (if wrapLiteral e then
+        union atLoad (laterLoadUses ctx e rest) else union live (usesList ctx.sl rest))).out
+    r :: elabPrintOps ctx args atLoad rest
+
+/-- Elaborates the operands `args` of `print`, given the slots live after
+it (`elabPrintOps`). -/
+def elabPrintArgs (ctx : Ctx) (args : List Expr) (after : List Place) : List Expr :=
+  elabPrintOps ctx args (union after (placeUses ctx (args.filter (!isGetter ctx.prog ·)))) args
+
+/-- Elaborates the value `e` of a `return`. A call that returns a reference
+is read once it is done, so the values it points into that the function
+owns live until then, and die then in the order of `owned`. The inner
+`withDrops` makes the call one operand, so that they die after it is read,
+not before it is made. A subscript read late keeps only what its getter's
+reference points into: its getter destroys what else it last uses. The
+`mut` parameters live on, for the caller (`Slots.kept`). -/
+def elabReturn (ctx : Ctx) (e : Expr) : Expr :=
+  match e, diff (opKeep ctx e) ctx.sl.kept with
+  | .place p, _ => .place (elabPlace ctx p ctx.sl.kept false).1
+  | e, keep =>
+    let e' := (elabExpr ctx false e (union keep ctx.sl.kept)).out
+    if keep.isEmpty then e' else .withDrops (.withDrops e' [] [] []) keep [] []
+
+/-- The operands among `es` that are not passed by value, as `ms` says. -/
+def refOperands : List Expr → List Bool → List Expr
+  | [], _ => []
+  | e :: es, ms => (if ms.headD false then [] else [e]) ++ refOperands es ms.tail
+
+end MojoGrimoire.Elab

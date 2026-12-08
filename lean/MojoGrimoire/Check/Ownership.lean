@@ -118,8 +118,9 @@ def readCaptured (prog : Program) (e : Expr) : CheckM Unit := do
     | _ => locsOf prog e
   for p in ps do discard (readPlace prog p)
 
-/-- A borrowing argument still needs its referent when the callee starts.
-By-value arguments were loaded before the pre-call destruction. -/
+/-- A borrowing argument, or the place a copy reads, still needs its
+referent when its operation starts. By-value arguments were loaded before
+the pre-call destruction. -/
 def readBorrowingArgs (prog : Program) (params : List Param) (args : List Expr)
     (replaced : List Place) : CheckM Unit := do
   for (param, arg) in params.zip args do
@@ -133,13 +134,13 @@ def readBorrowingArgs (prog : Program) (params : List Param) (args : List Expr)
         if let some origin := origins.find? (fun p => replaced.any (overlaps p)) then
           throw (CheckError.invalidatedReference origin)
 
-/-- Releases the operands due before a call and validates the locations
-that it borrows across that release. A call building its result in place
-may end the old target through the reference being assigned. -/
+/-- Releases the operands due before a call or a copy and validates the
+locations that it borrows across that release. A call or a copy building its
+result in place may end the old target through the reference being assigned. -/
 def checkPreCall (prog : Program) (e : Expr) (pre : List Place) (target : Option Place := none) :
     CheckM Unit := do
   if pre.isEmpty then return
-  let inPlace := if e matches .call .. | .method .. then target else none
+  let inPlace := if e matches .call .. | .method .. | .copy .. then target else none
   let _ ← endDrops prog pre .noneType inPlace
   let mut replaced := []
   if let some p := inPlace then
@@ -151,6 +152,7 @@ def checkPreCall (prog : Program) (e : Expr) (pre : List Place) (target : Option
   | .method p m args =>
     if let .ok sig := methodSig prog (← placeTy prog p) m args.length then
       readBorrowingArgs prog sig.allParams (.place p :: args) replaced
+  | .copy p => readBorrowingArgs prog [⟨.read, "source", (← placeTy prog p)⟩] [.place p] replaced
   | _ => pure ()
 
 /-- Checks the ownership annotations of an expression after its nested
@@ -240,14 +242,93 @@ def finishGetterLoads (prog : Program) (es : List Expr) (order : LoadOrder) (t :
   if gettersHaveCleanup prog es then checkGetterLoads prog es order
   pure t
 
+/-- The literal that a wrapped literal argument holds; any other
+expression is itself. Elaboration wraps a literal argument with the drops
+its build makes (`wrapLiteral`, `MojoGrimoire.Elab.Operands`), and the
+checker checks the literal itself, the drops once the operation reads its
+arguments (`checkArgLiteralDrops`). -/
+def literalArg : Expr → Expr
+  | .withDrops inner@(.list ..) _ _ _ => inner
+  | e => e
+
+/-- The expression that an argument is checked as: the argument itself
+when it is an operand of a literal, which no call reads its arguments
+after, and its inner literal otherwise. -/
+def argChecked : ArgLoad → Expr → Expr
+  | .operand, e => e
+  | _, e => literalArg e
+
+/-- Checks the drops that elaboration puts around a literal argument of a
+call, once the call's arguments are read and before it runs: the literal
+is built then, and its base places die then. -/
+def checkArgLiteralDrops (prog : Program) : Expr → CheckM Unit
+  | .withDrops (inner@(.list ..)) pre early post => do
+    checkPreCall prog inner pre
+    let _ ← endDrops prog (early ++ post) .noneType
+  | _ => pure ()
+
+/-- An expression that is no wrapped literal is itself. -/
+theorem literalArg_other {e : Expr}
+    (notDrops : ∀ inner pre early post, e ≠ .withDrops inner pre early post) :
+    literalArg e = e := by
+  cases e <;> first | rfl | exact absurd rfl (notDrops _ _ _ _)
+
+/-- A place argument is checked as it is. -/
+theorem argChecked_place (load : ArgLoad) (p : Place) : argChecked load (.place p) = .place p := by
+  cases load <;> rfl
+
+/-- An argument that is no wrapped literal is checked as it is. -/
+theorem argChecked_other {load : ArgLoad} {e : Expr}
+    (notDrops : ∀ inner pre early post, e ≠ .withDrops inner pre early post) :
+    argChecked load e = e := by
+  cases load with
+  | operand => rfl
+  | call => exact literalArg_other notDrops
+  | value => exact literalArg_other notDrops
+
+/-- An argument that is not a wrapped literal has no drops to defer. -/
+theorem checkArgLiteralDrops_other (prog : Program) {e : Expr}
+    (notDrops : ∀ inner pre early post, e ≠ .withDrops inner pre early post) :
+    checkArgLiteralDrops prog e = pure () := by
+  cases e <;> first | rfl | exact absurd rfl (notDrops _ _ _ _)
+
+/-- Arguments that are no wrapped literals defer no drops. -/
+theorem forM_checkArgLiteralDrops_other (prog : Program) (es : List Expr)
+    (h : ∀ e ∈ es, ∀ inner pre early post, e ≠ .withDrops inner pre early post) :
+    es.forM (checkArgLiteralDrops prog) = pure () := by
+  induction es with
+  | nil => rfl
+  | cons a es ih =>
+    have ha := checkArgLiteralDrops_other prog (h a (.head es))
+    simp only [List.forM_eq_forM, List.forM_cons, ha, pure_bind] at ih ⊢
+    exact ih fun e m inner pre early post => h e (List.mem_cons_of_mem a m) inner pre early post
+
+/-- Checking a wrapped argument as its literal makes no expression larger. -/
+theorem sizeOf_literalArg_le (e : Expr) : sizeOf (literalArg e) ≤ sizeOf e := by
+  cases e with
+  | withDrops inner pre early post =>
+    cases inner with
+    | list t es => simp [literalArg]; omega
+    | _ => simp [literalArg]
+  | _ => simp [literalArg]
+
+theorem sizeOf_argChecked_le (load : ArgLoad) (e : Expr) : sizeOf (argChecked load e) ≤ sizeOf e := by
+  cases load with
+  | operand => exact Nat.le_refl _
+  | call => exact sizeOf_literalArg_le e
+  | value => exact sizeOf_literalArg_le e
+
 /-- Rechecks captured arguments, then performs any getter cleanups that
-become due as a call loads them. A deferred getter loads its own arguments
-at the outer operation. -/
+become due as a call loads them, then takes the places that a `var`
+argument transfers (#572), and finally records the places the call
+changes and gives its result. -/
 def finishCall (prog : Program) (asRef late : Bool) (callee : Name) (sig : Signature)
     (args : List Expr) (marks : List (List Place × Nat)) : CheckM Ty := do
   recheckArgs prog args marks
   unless late && lateGetter prog callee do
     let _ ← finishGetterLoads prog args (callLoadOrder prog callee sig.params) .noneType
+  args.forM (checkArgLiteralDrops prog)
+  for q in consumedArgs sig.params args do markMoved prog q
   for q in ← changedArgs prog sig.params args do changePlace prog q
   instCall prog callee
   refResult prog asRef sig args

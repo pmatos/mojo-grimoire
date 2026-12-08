@@ -9,6 +9,19 @@ A message that no pattern matches records with no class until a PR adds
 an anchored entry for it; 19 loose fallbacks that no recorded rejection
 reached are gone (#274).
 
+## A declaration the compiler refuses before it checks it
+
+The compiler reports "'__init__' must be a method" for a free function
+named `__init__`, and "'__deinit__' must be a method, not a global
+function" for one named `__deinit__`, before it checks any body. One
+pattern anchors both messages to one class, `notAMethod`, which the
+specification reports for either name. The messages that refuse a shape
+of `main` ("'main()' does not accept arguments; remove them", "'main()'
+does not return a value; remove the return type") have no pattern: the
+specification reports one class, `noMain`, for a `main` of any shape but
+no parameters and no result, and a pattern would claim a distinction it
+does not draw.
+
 ## Unknown fields and methods
 
 The compiler gives one error, "'T' value has no attribute 'a'", for a field
@@ -119,9 +132,11 @@ which the compiler converts to the result type: "cannot implicitly convert
 'None' value to 'T'", the same pattern without the suffix, and
 `typeMismatch`. The model reports `typeMismatch` of the result type from
 `None` (#446), at the statement, in the type tier. `invalidReturn` keeps
-the shapes the compiler rejects with a value or at the declaration: a value
-returned from an `out self` initializer, and an `__init__` that declares a
-result (#437).
+the shape the compiler rejects at the declaration: an `__init__` that
+declares a result (#437). A value returned from an `out self` initializer
+is converted to the struct's own type, as from any value whose type
+differs: `typeMismatch`, `noMatchingInit` for a list literal, and the
+copy's own class for a place (#437).
 
 ## Calls that fit no overload, and methods a type lacks
 

@@ -1,4 +1,5 @@
 import MojoGrimoire.Soundness.ScalarWriteEffect
+import MojoGrimoire.Check.StmtCases
 
 /-! A successful assignment to a scalar local checks its value, records a
 whole-place change, and replaces the same binding with a filled one. -/
@@ -73,7 +74,8 @@ theorem scalarConstructed {prog : Program} {P : List (Name × Ty)} {p : Place} {
     obtain ⟨fd, callee, rfl⟩ := fragment.signature free hc
     have byVal : byValueIn prog fd.result = true := Check.byValueIn_scalar prog (by
       rcases fragment.result callee.mem with h | h | h <;> simp [h])
-    simp [Check.funSig_origin, Check.funSig_generic, Check.funSig_result, callee.origin, byVal]
+    have noOut : fd.resultOut = none := Check.resultOut_none callee.noOut
+    simp [Check.funSig_origin, Check.funSig_generic, Check.funSig_result, noOut, callee.origin, byVal]
   | _ =>
     first
     | (simp [opExpr] at h; done)
@@ -104,8 +106,10 @@ theorem assignedSource {L : List Name} {P : List (Name × Ty)} {prog : Program} 
       initialized new.uninit [] = true ∧ initialized new.held [] = false ∧
       s' = {s with vars := setVar.go new s.vars, changes := s'.changes} := by
   unfold checkSimple at ok
-  simp only [scalarExprModes (opArg_of_expr h) false false (some (.var x)) false, rejectSetterOnly, valueSubscript, plainIndices, indicesOf_var, throughGetter,
-    pure_bind, Bool.not_true, Bool.and_false, Bool.false_eq_true, ↓reduceIte] at ok
+  rw [Check.checkAssign_eq] at ok
+  simp only [scalarExprModes (opArg_of_expr h) false false (some (.var x)) false,
+    rejectSetterOnly, valueSubscript, indicesOf_var, throughGetter, pure_bind,
+    Bool.false_eq_true, ↓reduceIte] at ok
   have get : (MonadState.get : CheckM State).run s = .ok (s,s) := rfl
   have marked : mark.run s = .ok (s.changes.length,s) := rfl
   have find : (findVar x).run s = .ok (s.vars.find? (·.name == x), s) := rfl
@@ -115,14 +119,11 @@ theorem assignedSource {L : List Name} {P : List (Name × Ty)} {prog : Program} 
         expect (← placeTy prog (.var x)) (← tryCatch (checkExprAs prog true e) fun _ => throw err)
       throw err
     expect (← placeTy prog (.var x)) t) = rhs at ok
-  have noList : checkInitValue.match_7 (fun _ => Bool) e (fun _ => true) (fun _ => false) = false := by
+  have noList : listUnknown e = false := by
     cases e <;> first | rfl | simp [opExpr] at h
   have wrong : wrongIntLiteral e = none := by cases e <;> first | rfl | simp [opExpr] at h
-  have leftPlace (k : CheckM Unit) : checkSimple.match_5 (fun _ => CheckM Unit) e
-      (fun _ _ _ => k) (fun _ => k) = k := by
-    cases e <;> try rfl
-    rename_i op lhs right
-    cases lhs <;> rfl
+  have leftPlace : rejectBinarySelf prog (.var x) e = pure () :=
+    Check.rejectBinarySelf_var prog x e
   simp only [noList, wrong, Option.isSome_none, Bool.or_false, Bool.false_eq_true, ↓reduceIte,
     scalarConstructed fragment h, pure_bind, leftPlace] at ok
   have run := builtInPrefix x _ (prog := prog) ok

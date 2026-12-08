@@ -58,13 +58,10 @@ specification reports `unknownVariable`
 
 ```
 def main():
-    var t = True
-    print(t == [[]])
+    var u = []
 ```
 
-The compiler reports an empty literal compared with a `Bool` as
-`typeMismatch`, while the specification reports `invalidType` for it
-([#300](https://github.com/pmatos/mojo-grimoire/issues/300)). `var u = []` is
+`var u = []` is
 "cannot emit an empty list without a contextual type" in the compiler, and
 `invalidType` in the specification
 ([#128](https://github.com/pmatos/mojo-grimoire/issues/128)); `print([1,
@@ -88,7 +85,11 @@ finds no initializer: `noMatchingInit`. It reports an element that is a
 call returning nothing in a literal argument of `List[T](…)` the same way.
 The specification reports `typeMismatch` for the first and `invalidType`
 for the second ([#165](https://github.com/pmatos/mojo-grimoire/issues/165),
-[#141](https://github.com/pmatos/mojo-grimoire/issues/141)).
+[#141](https://github.com/pmatos/mojo-grimoire/issues/141)). A literal on
+the left of a comparison with a `Bool` that starts with an integer
+literal and holds an empty literal, `print([1, []] == b)`, is
+`noMatchingInit` in the compiler and `invalidType` in the specification
+([#165](https://github.com/pmatos/mojo-grimoire/issues/165)).
 
 # Literal operands of comparisons
 
@@ -208,21 +209,10 @@ specification ([#158](https://github.com/pmatos/mojo-grimoire/issues/158)).
 
 # Returns
 
-```
-struct S:
-    var n: Int
-    def __init__(out self, n: Int):
-        self.n = n
-        return n
-```
-
-The compiler converts what a `return` gives in an initializer to the
-struct's own type, and reports `typeMismatch`. The specification reports
-`invalidReturn`
-([#437](https://github.com/pmatos/mojo-grimoire/issues/437)). A returned
-reference whose origin argument is a temporary, as in `return pick(1)`,
-is `escapingReference` in the compiler and `notAPlace` in the
-specification ([#366](https://github.com/pmatos/mojo-grimoire/issues/366)).
+A returned reference whose origin argument is a temporary, as in
+`return pick(1)`, is `escapingReference` in the compiler and `notAPlace`
+in the specification
+([#366](https://github.com/pmatos/mojo-grimoire/issues/366)).
 
 # Types hidden by variables
 

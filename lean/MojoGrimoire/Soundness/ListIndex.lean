@@ -54,15 +54,21 @@ theorem elemRef {prog : Program} {env : Env} {m : Machine} {x : Name} {b : Bindi
     refine Executes.nested 1 ((readVariableRef lookup prog n m).bindExec ?_)
     refine (index n (Nat.lt_succ_self n)).bind ?_
     rintro v s ⟨int, grown⟩
-    obtain ⟨k, rfl⟩ : ∃ k, v = .int k := by
-      cases int.scalar (.inl rfl) with
-      | int k => exact ⟨k, rfl⟩
-    have now := grown.list slot
-    simp only [asInt, pure_bind, root]
-    refine (readListRoot now).bindExec ?_
-    refine (positionRuns es.length k s).bind ?_
-    rintro j s' ⟨lt, same⟩
-    rw [← same] at now grown
-    exact Executes.pure ⟨⟨.list es, es[j], now, by simp [Value.get, lt], typed _ (List.getElem_mem lt)⟩, grown⟩
+    obtain ⟨k, hk⟩ := (int.scalar (.inl rfl)).int_cases
+    rcases hk with rfl | rfl
+    · have now := grown.list slot
+      simp only [asInt, pure_bind, root]
+      refine (readListRoot now).bindExec ?_
+      refine (positionRuns es.length k s).bind ?_
+      rintro j s' ⟨lt, same⟩
+      rw [← same] at now grown
+      exact Executes.pure ⟨⟨.list es, es[j], now, by simp [Value.get, lt], typed _ (List.getElem_mem lt)⟩, grown⟩
+    · have now := grown.list slot
+      simp only [asInt, pure_bind, root]
+      refine (readListRoot now).bindExec ?_
+      refine (positionRuns es.length (wrap k) s).bind ?_
+      rintro j s' ⟨lt, same⟩
+      rw [← same] at now grown
+      exact Executes.pure ⟨⟨.list es, es[j], now, by simp [Value.get, lt], typed _ (List.getElem_mem lt)⟩, grown⟩
 
 end MojoGrimoire.Soundness

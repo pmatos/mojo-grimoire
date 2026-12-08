@@ -1,4 +1,6 @@
 import MojoGrimoire.Check.Subscript
+import MojoGrimoire.Check.PrintDrops
+import MojoGrimoire.Check.Printable
 import MojoGrimoire.Check.Exit
 
 /-!
@@ -38,10 +40,11 @@ the value to `None`, and any other type is `typeMismatch`, after the
 value's own errors (#207). A bare `return` gives `None`, which a function
 whose result is not `None` converts to its result type, so that is
 `typeMismatch` too (#446). A list literal fits no initializer of `None`,
-as for a declared variable (`checkInitValue`, #438). Any value returned
-from `__init__` stays `invalidReturn`, once its own expression is typed, as
-for any value (`valueOwn`): the compiler converts it to the struct's type
-(#437).
+as for a declared variable (`checkInitValue`, #438). `return e` in an
+`__init__` initializes its `self` with `e`, as the compiler does: the
+value is checked as the value of an assignment to `self`, of the struct's
+type, so the compiler's conversion and initializer diagnoses are
+`typeMismatch`, `noMatchingInit` and the copy's own (#437).
 
 An assignment to a name of the standard library's prelude (`builtinName`)
 that no variable in scope hides, `len = 5` or `len += 1`, is
@@ -80,24 +83,24 @@ open MojoGrimoire.Core
 /-- The type of the expression `e`, used as a value. -/
 def checkExpr (prog : Program) (e : Expr) : CheckM Ty := checkExprAs prog false e
 
-/-- Whether `print` can write a value of type `t`: an `Int`, a `Bool`, or a
-list or an array of values it can write. -/
-def printable : Ty → Bool
-  | .int | .bool => true
-  | .list t | .array t _ => printable t
-  | _ => false
-
 /-- Checks a value printed by `print`: a string literal, or a value that
 `print` can write. `print` reads a place by reference, so it copies
 nothing, and a call that returns a reference gives the value it points
 to, uncopied. -/
 def checkPrintArg (prog : Program) : Expr → CheckM Unit
   | .str _ => pure ()
+  | .withDrops (inner@(.list ..)) _ _ _ => checkPrintArg prog inner
   | e => do
     let t ← match e with
       | .place p => do checkIndices prog p; readPlace prog p
       | e => checkExprAs prog true e true
     unless printable t do throw (CheckError.notPrintable t)
+
+/-- The arguments among `args` that the parameters `params` take by
+reference, not by value and not as `out`, the receiver of a method first. -/
+def borrowingArgs (prog : Program) (params : List Param) (args : List Expr) : List Expr :=
+  (params.zip args).filterMap fun (prm, a) =>
+    if passedByValue prog prm || prm.conv == .out then none else some a
 
 /-- Rejects the assignment of the value `e` to the place `p` inside an
 element of a list when `e` is a call that builds its result in `p` and is
@@ -119,12 +122,28 @@ def checkConstructed (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
       | .error _ => pure []
     | .listInit u [a] => changedArgs prog [⟨.ref, "iterable", .list u⟩] [a]
     | _ => pure []
+  let borrowed ← match e with
+    | .call f args => match callSig prog f with
+      | .ok sig => if builds sig then pure (borrowingArgs prog sig.params args) else pure []
+      | .error _ => pure []
+    | .method q m args => match methodSig prog (← placeTy prog q) m args.length with
+      | .ok sig => if builds sig then pure (borrowingArgs prog sig.allParams (.place q :: args)) else pure []
+      | .error _ => pure []
+    | _ => pure []
   let vars := (← get).vars
   for q in changed do
     for m in resolvePlace vars q do
       let ms ← shapeOf prog m
       for t in resolvePlace vars p do
         if invalidates ms (← shapeOf prog t) then throw (CheckError.argumentExclusivity q)
+  for a in borrowed do
+    let places ← match a with
+      | .place q => pure (resolvePlace vars q)
+      | _ => locsOf prog a
+    for m in places do
+      let ms ← shapeOf prog m
+      for t in resolvePlace vars p do
+        if invalidates (← shapeOf prog t) ms then throw (CheckError.argumentExclusivity m)
 
 /-- Types the own expression of the argument `e`, which the compiler types
 before it checks the call's misfit (#89): a call by reference, as
@@ -193,6 +212,71 @@ def checkDeclInput (prog : Program) (x : Name) (t : Ty) (init : Option Expr) : C
     throw (typeError prog t)
   if let some e := init then checkInitValue prog t e (checkExpr prog e)
 
+/-- Whether `e` is a list literal whose element type is not known yet: a
+value that no initializer of a struct takes. -/
+def listUnknown : Expr → Bool
+  | .list .unknown _ => true
+  | _ => false
+
+/-- The check of an assignment to `p` whose value `e` reads `p` itself as
+the left operand of a binary operator: the value is located before the
+place, so the indices of `p` are checked twice and an element of an `Int`
+may not be `p` (#198, #127). -/
+def rejectBinarySelf (prog : Program) (p : Place) (e : Expr) : CheckM Unit :=
+  match e with
+  | .binary _ (.place q) _ =>
+    if q == p && !plainIndices p then rejectIntElem prog p (checkIndices prog p) else pure ()
+  | _ => pure ()
+
+/-- Checks the assignment of the value `e` to the place `p`. An
+initializer's `return e` is checked as the assignment of `e` to its
+`self` (#437): the compiler converts the value to the struct's type and
+destroys the old `self`, so the same place and value checks apply. -/
+def checkAssign (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
+  if let .var x := p then
+    if builtinName prog x then
+      if (← findVar x).isNone then throw (CheckError.immutablePlace p)
+  let value := checkExprAs prog false e false (some p)
+  rejectSetterOnly prog p
+  if let some g ← valueSubscript prog p then
+    return ← assignGetter prog p g fun t => checkInitValue prog t e value
+  let k ← mark
+  let before := (← get).interior
+  rejectBinarySelf prog p e
+  checkIndices prog p
+  unless ← throughGetter prog p do let _ ← placeTy prog p
+  requireMutable p
+  if listUnknown e || (wrongIntLiteral e).isSome then
+    checkInitValue prog (← placeTy prog p) e value
+  else typedFirst (valueOwn prog e) <| copyLast do
+    let t ← tryCatch value fun err => do
+      if err matches .implicitCopy _ && e matches .call .. | .method .. then
+        expect (← placeTy prog p) (← tryCatch (checkExprAs prog true e) fun _ => throw err)
+      throw err
+    expect (← placeTy prog p) t
+  checkConstructed prog p e
+  if let .index q i := p then
+    if (← placeTy prog q) == .int then
+      requireUnchanged prog q k
+      recheckPlaces prog [i] [k]
+  changePlace prog p
+  let (x, path) := splitPlace p
+  let v ← lookup x
+  if splitPlace.indexed p || v.access matches .alias .. then
+    let s ← get
+    set { s with interior := before }
+    let _ ← readPlace prog p
+    set s
+    return
+  checkPartEnd prog v path
+  let uninit := initPart prog v.uninit v.ty path
+  let outside (us : List Path) := us.filter (!path.isPrefixOf ·)
+  let pieces := union (outside v.pieces) ((above path v.uninit).flatMap (piecesTo · path))
+  let whole := v.access == .constructing && v.name == "self" && !v.moved.contains [] && uninit.isEmpty
+  setVar { v with uninit, moved := outside v.moved, held := uninitialize v.held path,
+                  touched := union (outside v.touched) (above path v.held),
+                  pieces := if whole then pieces.filter (!·.isEmpty) else pieces }
+
 /-- Checks the statement `s` of the function `sig`, whose name, result type
 and origin a `return` is checked against, when it holds no block: an `if`
 and a loop are checked by `MojoGrimoire.Check.checkStmt`. An expression
@@ -213,51 +297,7 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
     let sub ← refSubscripts prog e
     let tmp ← tempOrigin prog true e
     modify fun s => { s with vars := ⟨x, t, .alias origins m sub tmp, [], [], [], [], []⟩ :: s.vars }
-  | .assign p e => do
-    if let .var x := p then
-      if builtinName prog x then
-        if (← findVar x).isNone then throw (CheckError.immutablePlace p)
-    let value := checkExprAs prog false e false (some p)
-    rejectSetterOnly prog p
-    if let some g ← valueSubscript prog p then
-      return ← assignGetter prog p g fun t => checkInitValue prog t e value
-    let k ← mark
-    let before := (← get).interior
-    if let .binary _ (.place q) _ := e then
-      if q == p && !plainIndices p then rejectIntElem prog p (checkIndices prog p)
-    checkIndices prog p
-    unless ← throughGetter prog p do let _ ← placeTy prog p
-    requireMutable p
-    if e matches .list .unknown _ || (wrongIntLiteral e).isSome then
-      checkInitValue prog (← placeTy prog p) e value
-    else typedFirst (valueOwn prog e) <| copyLast do
-      let t ← tryCatch value fun err => do
-        if err matches .implicitCopy _ && e matches .call .. | .method .. then
-          expect (← placeTy prog p) (← tryCatch (checkExprAs prog true e) fun _ => throw err)
-        throw err
-      expect (← placeTy prog p) t
-    checkConstructed prog p e
-    if let .index q i := p then
-      if (← placeTy prog q) == .int then
-        requireUnchanged prog q k
-        recheckPlaces prog [i] [k]
-    changePlace prog p
-    let (x, path) := splitPlace p
-    let v ← lookup x
-    if splitPlace.indexed p || v.access matches .alias .. then
-      let s ← get
-      set { s with interior := before }
-      let _ ← readPlace prog p
-      set s
-      return
-    checkPartEnd prog v path
-    let uninit := initPart prog v.uninit v.ty path
-    let outside (us : List Path) := us.filter (!path.isPrefixOf ·)
-    let pieces := union (outside v.pieces) ((above path v.uninit).flatMap (piecesTo · path))
-    let whole := v.access == .constructing && !v.moved.contains [] && uninit.isEmpty
-    setVar { v with uninit, moved := outside v.moved, held := uninitialize v.held path,
-                    touched := union (outside v.touched) (above path v.held),
-                    pieces := if whole then pieces.filter (!·.isEmpty) else pieces }
+  | .assign p e => checkAssign prog p e
   | .expr e => do
     checkSetter prog e
     let _ ← checkExpr prog e
@@ -271,15 +311,20 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
     recheckPlaces prog args ks
     recheckLiterals prog args ks
     let _ ← finishGetterLoads prog args .getters .noneType
+    args.forM (checkPrintLiteralDrops prog)
   | .ret value => do
     match value, sig.origin with
     | none, _ => unless sig.result == .noneType do
       throw (CheckError.typeMismatch sig.result .noneType)
-    | some e, none => do
-      if sig.result == .noneType then
-        if sig.params.head?.any (·.conv == .out) then
-          rejectAfter (valueOwn prog e) (CheckError.invalidReturn sig.name)
-      checkInitValue prog sig.result e (checkReturnValue prog e)
+    | some e, none => match sig.resultOut with
+      | some out => do
+        checkInitValue prog out.ty e (checkReturnValue prog e)
+        throw (CheckError.invalidReturn sig.name)
+      | none => do
+        if sig.result == .noneType && sig.params.head?.any (·.conv == .out) then
+          checkAssign prog (.var "self") e
+        else
+          checkInitValue prog sig.result e (checkReturnValue prog e)
     | some e, some os => do
       let (t, origins, _) ← refTarget prog sig.name e sig.result
       if (← locOfAs prog true e passedMutable).isNone then throw (CheckError.notAPlace (calleeOf e))

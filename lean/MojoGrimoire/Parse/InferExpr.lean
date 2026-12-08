@@ -108,11 +108,12 @@ namespace MojoGrimoire.Parse
 open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- The type of a call of `f` with no signature: a struct's, even when it
-cannot be built, so that the checker reports why; `len`'s `Int`; and
-otherwise none. -/
+cannot be built, so that the checker reports why; `len`'s `Int`; the
+standard library's `print`, whose value is `None`; and otherwise none. -/
 def unsignedResult (prog : Program) (f : Name) : Option Ty :=
   if (findStruct prog f).isSome then some (.struct f)
   else if f == "len" then some .int
+  else if f == "print" then some .noneType
   else none
 
 /-- The argument that inference gave a literal passed to the parameter
@@ -188,7 +189,10 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
     | some ft => match declaredMethod prog (some ft) "__call__" with
       | some (s, fd) => callOfCallable s fd (.field p' "copy") []
       | none => (.method p' "copy" [], none)
-    | none => (.copy p', t)
+    | none =>
+      match t.bind fun t => declaredMethod prog (some t) "copy" with
+      | some (_, fd) => (.method p' "copy" [], some fd.result)
+      | none => (.copy p', t)
   | .call f args =>
     match declaredMethod prog (env.lookup f) "__call__" with
     | some (s, fd) => callOfCallable s fd (.var f) (inferArgs prog env fd.params.tail args)

@@ -136,7 +136,7 @@ theorem stripExprs_elabOps (ctx : Ctx) (es : List Expr) (after held : List Place
     simp only [elabOps]
     split
     · simp [stripExprs, stripExpr_elabLate, stripExprs_elabOps ctx rest after]
-    · simp [stripExprs, stripExpr_elabExpr, stripExprs_elabOps ctx rest after]
+    · split <;> simp [stripExprs, stripExpr_elabExpr, stripExprs_elabOps ctx rest after]
 termination_by structural es
 
 /-- Elaborating a subscript read late only inserts drops. -/
@@ -328,13 +328,34 @@ theorem stripBlock_tempBlock (prog : Program) (env : TyEnv) (k : Nat) (b : List 
     simp [tempBlock, stripBlock, stripBlock_append, stripBlock_tempStmt, stripBlock_tempBlock]
 end
 
+/-- Skipping the entry drop of the out result erases no statement. -/
+theorem stripBlock_skipEntry (r : Name) (b : List Stmt) : stripBlock (skipEntry r b) = stripBlock b := by
+  induction b with
+  | nil => rfl
+  | cons s rest ih =>
+    cases s with
+    | drop p =>
+      cases p with
+      | var x =>
+        simp only [skipEntry]
+        split
+        · simpa [stripBlock, stripStmt] using ih
+        · simp [stripBlock, stripStmt, ih]
+      | field q f => rfl
+      | index q i => rfl
+      | transferred q => rfl
+    | _ => rfl
+
 /-- A program and its elaboration are the same once their drops,
 `withDrops`, temporaries and `%`-named declarations are erased. -/
 theorem stripProgram_elabProgram (prog : Program) :
     stripProgram (elabProgram prog) = stripProgram prog := by
   have hf : ∀ fd : FunDecl, stripFun (elabFun prog fd) = stripFun fd := by
     intro fd
-    simp [stripFun, elabFun, stripBlock_elabBody, stripBlock_tempBlock]
+    cases h : fd.resultOut with
+    | none => simp [stripFun, elabFun, h, stripBlock_elabBody, stripBlock_tempBlock]
+    | some p =>
+      simp [stripFun, elabFun, h, stripBlock_skipEntry, stripBlock_elabBody, stripBlock_tempBlock]
   have hs : ∀ sd : StructDecl, stripStruct (elabStruct prog sd) = stripStruct sd := by
     intro sd
     cases sd

@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "ASAP elaboration: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3785722197583633271")
+:::moduleDocs (fingerprint := "8772693452325879672")
 :::
 
 Destruction as soon as possible: making each destruction explicit.
@@ -42,9 +42,10 @@ destroyed:
 
 A `mut` parameter, `self` among them, is the caller's, which reads it once
 the function returns: it is live at every exit, so only the old value that
-an assignment replaces dies, at these points, as a local variable's does. An assignment through a reference bound with `ref` of the value of
-a call builds the value in place: the old value dies once the call's
-operands are read (`throughRef`). When the operation at the top of an
+an assignment replaces dies, at these points, as a local variable's does. An assignment through a reference bound with `ref` of a value that a call,
+a method call, an initializer or a copy builds in place ends the old value
+once the operation's operands are read (`throughRef`), unless it reads by
+reference a place that overlaps the place the reference points into. When the operation at the top of an
 assignment's value reads the old value where it is, not copied into a
 `var` parameter, it dies with the values that the operation last uses,
 before the store or at it (`storeSplit`).
@@ -96,35 +97,7 @@ operation returns may point into it.
 `MojoGrimoire.Elab.Operations` makes explicit the operations inside
 expressions; this module makes explicit statements, blocks and bodies.
 
-:::readable MojoGrimoire.Elab.elabPrintOps MojoGrimoire.Elab.elabPrintArgs (fingerprint := "17802690047684658857")
-*Definition: the operands of print.* `print` reads its operands once every
-operand is evaluated, and a place operand lives until it is done: each
-operand is made explicit with the slots live after `print`, those of its
-place operands and those that the later operands use live after it. A
-subscript that Mojo reads late calls its getter when `print` reads it, so
-it is made explicit with only the slots live once `print` has read its
-operands, and those of the subscripts read after it: what its getter last
-uses dies right after the getter, before `print` writes, and every other
-operand keeps the getter's places alive until then, as the places of the
-getters before it, and what the later operands use, live as its arguments
-are evaluated.
-:::
-
-:::readable MojoGrimoire.Elab.byRefOf MojoGrimoire.Elab.addPre MojoGrimoire.Elab.throughRef (fingerprint := "9575221339321751652")
-*Definition: values built in place.* Mojo builds the value of a
-call in the place it is assigned to. Through a reference bound with `ref`,
-$`r = e`, when $`e` calls a function, a method or an initializer that
-returns a value that is dropped, not a reference, the old value that $`r`
-points to dies once the call's operands are read, before it runs, after
-what else dies then: the call's operation gets $`r` last among the places
-it destroys once its operands are read. When the call takes by
-reference a slot that $`r` may point into, among the places of its
-operands and the references they return (`byRefOf`), or returns a
-reference, or $`e` is no call, the old value dies when the new value is
-stored, as in execution's assignment.
-:::
-
-:::readable MojoGrimoire.Elab.refOperands MojoGrimoire.Elab.topOperands MojoGrimoire.Elab.topDirect MojoGrimoire.Elab.topPlaces MojoGrimoire.Elab.topDrops MojoGrimoire.Elab.storeSplit MojoGrimoire.Elab.beforeStore MojoGrimoire.Elab.elabAssign (fingerprint := "4879985382737946994")
+:::readable MojoGrimoire.Elab.topOperands MojoGrimoire.Elab.topDirect MojoGrimoire.Elab.topPlaces MojoGrimoire.Elab.topDrops MojoGrimoire.Elab.storeSplit MojoGrimoire.Elab.beforeStore MojoGrimoire.Elab.elabAssign (fingerprint := "14154792878560791730")
 *Definition: assignments.* In $`p = e`, the values that the operation at
 the top of $`e` last uses die with the statement's other values, in the
 order of the owned slots. When that operation reads the old value of
@@ -154,7 +127,7 @@ not read the old value, or only a nested one does, the values die after
 the statement, as before.
 :::
 
-:::readable MojoGrimoire.Elab.elabReturn MojoGrimoire.Elab.elabStmt MojoGrimoire.Elab.elabBlockLive MojoGrimoire.Elab.elabBlock (fingerprint := "7928677076703321955")
+:::readable MojoGrimoire.Elab.elabStmt MojoGrimoire.Elab.elabBlockLive MojoGrimoire.Elab.elabBlock (fingerprint := "17233807124244338653")
 *Definition: the destruction of values.* Given the slots live after a statement:
 
 - a simple statement's expressions are made explicit, and the statement is
@@ -162,12 +135,13 @@ the statement, as before.
   expressions destroy or consume; the operands of `print` are made explicit
   by `elabPrintArgs`. The value that an assignment to a whole slot
   replaces is not live after its expression, whether or not the new one
-  is. Through a reference bound with `ref`, the value of a call that
-  returns a value is built in place (`throughRef`): the old value
-  dies once the call's operands are read, the last of what dies then. It
-  dies when the new value is stored when the call takes by reference a
-  value that the reference may point into or returns a reference, and
-  when the value is no call. Where the old value dies among the values
+  is. Through a reference bound with `ref`, the value of a call, a method
+  call, an initializer or a copy that builds a dropped value is built in place (`throughRef`): the old value dies once the operation's
+  operands are read, the last of what dies then. It dies when the new
+  value is stored when the operation takes by reference a place that the
+  reference may point into, or one that holds it, or returns a reference,
+  and when the value builds nothing in place. Where the old value dies
+  among the values
   that the operation at the top of the value last uses is
   `elabAssign`'s. The operation at the top of $`\_ = e` is
   made explicit as a nested one, so it destroys what it last uses, and the discarded value dies
@@ -205,16 +179,21 @@ A while test that returns a Boolean reference keeps its origins until execution 
 whose last use was the test.
 :::
 
-:::readable MojoGrimoire.Elab.elabBody MojoGrimoire.Elab.ownedParams MojoGrimoire.Elab.paramEnv MojoGrimoire.Elab.elabFun (fingerprint := "15238539061601133074")
+:::readable MojoGrimoire.Elab.elabBody MojoGrimoire.Elab.ownedParams MojoGrimoire.Elab.paramEnv MojoGrimoire.Elab.outResult MojoGrimoire.Elab.outResult_nil MojoGrimoire.Elab.skipEntry MojoGrimoire.Elab.elabFun (fingerprint := "15823845967665554826")
 *Definition: function bodies.* A function owns its `var` and `mut`
-parameters and its local variables whose values are dropped; a `mut`
+parameters and its local variables whose values are dropped, and the
+`out` parameter that is its result; a `mut`
 parameter, `self` among them, is kept for the caller, so only the old
 value that an assignment replaces dies, at its last use; when several die at once,
 the parameters die first, then the temporaries that a call borrows, then
 the local variables, each the last declared first: the destruction of values knows which
 owned slots are parameters, so that an operation destroys them before its
 temporaries even at the top of a statement (`splitPost`). An owned parameter that its body does not use before it defines it is
-dropped before the body runs; the rest of the body is made explicit with the
+dropped before the body runs; the `out` result is kept for the caller,
+like a `mut` parameter, so only the value an assignment to it replaces
+dies, at its last use (`outResult`); the entry drop of that slot is
+skipped, since it holds an uninitialized blank on entry, which is no value
+to destroy (`skipEntry`); the rest of the body is made explicit with the
 kept slots live at its end. Each block tracks the references in its own scope. The body's temporaries are named first
 (`tempBlock`): each hidden variable is a local variable declared where
 its temporary is made, so a temporary dies with the values that die

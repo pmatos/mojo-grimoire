@@ -67,6 +67,7 @@ inductive CheckError where
   | violatedConstraint (ty : Ty) (method : Name)
   | invalidConvention (name : Name)
   | invalidSelf (name : Name)
+  | notAMethod (name : Name)
   | noInitializer (struct : Name)
   | uninitializedUse (p : Place)
   | implicitCopy (ty : Ty)

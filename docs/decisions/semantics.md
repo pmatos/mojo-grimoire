@@ -8,7 +8,8 @@ arrays](semantics-lists.md), [indexing an `Int`](semantics-int-index.md),
 move](semantics-transfers.md), [the parser and
 driver](semantics-parser.md), [error order](semantics-error-order.md),
 [the order inside a place](semantics-error-order-place.md),
-[the order of type errors](semantics-error-order-types.md) and
+[the order of type errors](semantics-error-order-types.md),
+[the depth of calls](semantics-call-depth.md) and
 [soundness](semantics-soundness.md).
 
 ## The reference
@@ -215,9 +216,18 @@ two disagree, the model follows the compiler.
   structs, is rejected as `notPrintable`, as the compiler rejects a value
   that does not conform to `Writable`. A function or a struct of the
   program named `print` hides it, as a variable of that name does, and
-  `print(…)` is then a call of it (#244).
+  `print(…)` is then a call of it (#244). A call of `print` used where a
+  value is expected has the type `None`, as the compiler types it: it may
+  initialize a variable, be assigned, be returned from a `None`-returning
+  function, and in a literal; `None` itself is still no value
+  (#442, #183).
 - `return x` moves a variable the function owns. Any other returned place
-  is copied implicitly, so it must be implicitly copyable.
+  is copied implicitly, so it must be implicitly copyable. In an `__init__`,
+  `return e` initializes `self` with `e` of the struct's own type: the old
+  `self`, when it holds a value, is destroyed first, and a place among `e`
+  is copied (or transferred with `^`), not moved implicitly. When the
+  returned expression reads `self`, it is evaluated before the old `self`
+  is destroyed, so it sees the value `self` held.
 - At every return, explicit or implicit, a `mut` parameter and the `self`
   of `__init__` must be wholly initialized. Otherwise the program is
   rejected as `uninitializedAtExit`, the class of the compiler's "is

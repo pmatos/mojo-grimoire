@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Methods: readable blocks" =>
 
-:::moduleDocs (fingerprint := "12549653581079169405")
+:::moduleDocs (fingerprint := "17538295461432660832")
 :::
 
 The methods that operators and calls need, and the two errors found from
@@ -137,13 +137,14 @@ read. Any other number of arguments is `noMatchingInit` of $`?`, once
 they are typed.
 :::
 
-:::readable MojoGrimoire.Check.methodCall (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit) (fingerprint := "17426975831477864092")
+:::readable MojoGrimoire.Check.methodCall (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit) (fingerprint := "4519873864302909737")
 *Rule: a method call.* A call $`p.m(e^*)` of a method of signature
 $`\mathit{sig}`, once the indices of $`p` are checked, takes the method's
 receiver by its convention: $`p` is passed as a place, or by value to a
 `var self`, or to a `read self` when it is used by value (`byValueIn`),
 or, when $`p` is $`q\hat{}` and `self` is `var`, $`q` is consumed once
-the arguments are read. The arguments' own expressions come before any misfit, the
+the arguments are read. A `var` argument that is a transfer is consumed
+the same way. The arguments' own expressions come before any misfit, the
 receiver is passed before the arguments are matched, and the receiver
 and the location arguments must not alias a mutable one, which is
 checked last (`callOrder`). The receiver and the arguments are
@@ -153,7 +154,8 @@ that every misfit, a wrong number of arguments or a receiver that may not
 change included, is `noMatchingMethod`, and as an ordinary
 call otherwise. The
 receiver and the arguments are checked again once all are read, and so
-is what a literal argument reads late (`recheckLiterals`); the
+is what a literal argument reads late (`recheckLiterals`); the drops
+that a literal argument's build makes are checked then, before the
 places the call changes are changed, and the call gives its result.
 A struct method loads its pending arguments in parameter order of priority.
 A borrowed receiver must still be readable after a getter has destroyed its last operands.

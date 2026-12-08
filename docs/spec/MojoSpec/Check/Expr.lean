@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Expressions and arguments: readable blocks" =>
 
-:::moduleDocs (fingerprint := "18392237012943019958")
+:::moduleDocs (fingerprint := "16336441277791172876")
 :::
 
 The checking of expressions and of the arguments of calls.
@@ -32,18 +32,14 @@ changes, are checked as `MojoGrimoire.Check.Change` says. An argument that
 does not fit is reported as `MojoGrimoire.Check.Fit` says, which also gives
 the rules of literals, of `List[u](…)` and of its `range` argument; the
 elements of some literals are checked as `MojoGrimoire.Check.Elems` says,
-and the arguments of `range` as `MojoGrimoire.Check.Range` says. The literal accepted
-by `len` and its diagnostic order are described at `lenLiteral`. An
-operator or a call that its operands' types reject, a method that a type
-lacks, no overload that fits or a comparison that does not fit, is
-reported before they are read, as
-`MojoGrimoire.Check.Methods` and `MojoGrimoire.Check.Compare` say. The
-checks of binary operators order a comparison's misfit and the copies of
-its literals (`MojoGrimoire.Check.Binary`). The temporary expressions
-that the destruction of values adds fill and release their hidden
-variables.
+and the arguments of `range` as `MojoGrimoire.Check.Range` says. The literal
+accepted by `len` and its diagnostic order are described at `lenLiteral`.
+`print`, used as a value, checks and marks its arguments as
+`MojoGrimoire.Check.printable` says, and has type `None`. The temporary
+expressions that the destruction of values adds fill and release their
+hidden variables.
 
-:::readable MojoGrimoire.Check.checkExprAs MojoGrimoire.Check.checkOperands MojoGrimoire.Check.typeArg MojoGrimoire.Check.typeArgs MojoGrimoire.Check.ownArgs MojoGrimoire.Check.literalElems MojoGrimoire.Check.lenLiteral MojoGrimoire.Check.lenFirst MojoGrimoire.Check.checkArgs MojoGrimoire.Check.checkArg MojoGrimoire.Check.checkIndices MojoGrimoire.Check.indicesOf MojoGrimoire.Check.checkIndex MojoGrimoire.Check.requireOwnOrigin MojoGrimoire.Check.typePlace (fingerprint := "456647277615810046")
+:::readable MojoGrimoire.Check.checkExprAs MojoGrimoire.Check.checkOperands MojoGrimoire.Check.typeArg MojoGrimoire.Check.typeArgs MojoGrimoire.Check.ownArgs MojoGrimoire.Check.literalElems MojoGrimoire.Check.lenLiteral MojoGrimoire.Check.lenFirst MojoGrimoire.Check.checkArgs MojoGrimoire.Check.checkArg MojoGrimoire.Check.checkIndices MojoGrimoire.Check.indicesOf MojoGrimoire.Check.checkIndex MojoGrimoire.Check.requireOwnOrigin MojoGrimoire.Check.typePlace (fingerprint := "10968358770164805228")
 *Rule: expressions.* An expression is checked from left to right, and has a
 type:
 
@@ -82,7 +78,9 @@ type:
   mutability, the implicit copies, and last the exclusivity of the
   arguments passed by reference. An operand is typed without the
   releases around it, which come after it is evaluated (`typeArg`,
-  `ownArgs`).
+  `ownArgs`). An argument that the explicit form wrapped in the releases
+  of a literal build is checked as the literal, and its releases once the
+  arguments are read (`argChecked`, `checkArgLiteralDrops`).
   A call of a method callee $`S.m`, which inference makes of an operator
   or a call on a struct, passes its receiver as its
   first argument; one of an in-place method needs a receiver that may
@@ -171,6 +169,10 @@ type:
   argument on its own, locating a place without reading it, and is then
   rejected as `noMatchingInit` $`\mathsf{List}[u]`: no initializer of
   `List` takes its elements;
+* a call of the standard library's `print`, when the program declares no
+  function or struct `print` and no variable of that name hides it, types
+  its arguments, then checks and marks them (`printArgs`), rechecks their
+  places and literals, and has type $`\mathsf{None}`;
 * the methods of a list take it `mut`, so they need a list the function
   may change; `len(e)`, when the program declares no function or struct
   `len` and no variable hides it, takes one list, array or $`\mathsf{Int}`
@@ -252,7 +254,10 @@ is a temporary that cannot change, $`\mathsf{immutablePlace}`, as Mojo reports i
 (`notPlaceError`), with two exceptions: a $`q` with no origin of its own is
 $`\mathsf{transferFromElement}`, as above, and any other $`q`, once it
 has a type, whose variable is a `read` or `ref` parameter is
-$`\mathsf{transferFromBorrowed}`, as Mojo reports them.
+$`\mathsf{transferFromBorrowed}`, as Mojo reports them. A $`q\,\hat{}`
+passed to a `var`, `read` or `ref` parameter is checked as a transfer of
+$`q`, which the call takes once its arguments are read when the parameter
+is `var`, and borrows otherwise.
 The numbers of arguments and parameters must be equal. A literal of an
 expected type passed to a function or a method is converted to the
 parameter's type, and one that does not fit, or holds such a literal, is a
@@ -273,4 +278,8 @@ type phase, a comparison whose left literal holds an inner literal of
 another length where an $`\mathsf{Int}` is expected, and fits the other
 operand, types the literal and checks the other operand, read by
 reference (`typedSimdLeft`). A source-visible destruction is checked at its annotated use. Getter operands retain their receiver and their cleanup until the consuming operation loads them.
+
+A call of `print` used as a value checks and marks its arguments: a string
+literal is written as it is, and any other value is checked by reference at
+a type `print` writes, and the call has the type $`\mathsf{None}`.
 :::

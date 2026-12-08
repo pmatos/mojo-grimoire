@@ -1,0 +1,23 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "-- next element",
+    "init 10",
+    "init 20",
+    "from_read 20",
+    "init 120",
+    "drop 10",
+    "drop 120",
+    "drop 20",
+    "-- same element",
+    "init 30",
+    "init 40",
+    "from_read 30",
+    "init 130",
+    "drop 30",
+    "drop 130",
+    "drop 40"
+  ],
+  "class": null,
+  "diagnostic": null
+}

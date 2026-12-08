@@ -1,14 +1,15 @@
 import MojoGrimoire.Soundness.ListLen
+import MojoGrimoire.Soundness.ScalarPrintValue
 import MojoGrimoire.Soundness.ScalarScope
 import MojoGrimoire.Soundness.StructCallCheck
 
 /-!
 An expression statement evaluates its expression and discards the result.
-Calls still run in the mode that discards their result, and other scalar
-expressions evaluate normally before their value is destroyed. When every
-function is safe to call with less fuel, any writes replace scalars of
-the caller's variables with scalars of the same types. The frame holds
-after the statement.
+Calls, `len` and `print` included, still run in the mode that discards
+their result, and other scalar expressions evaluate normally before their
+value is destroyed. When every function is safe to call with less fuel,
+any writes replace scalars of the caller's variables with scalars of the
+same types. The frame holds after the statement.
 -/
 
 namespace MojoGrimoire.Soundness
@@ -62,6 +63,13 @@ theorem RunsStmt.call {prog : Program} {res : Ty} {vars : List VarState} {f : Na
       exact (evalCall_len (P := (· = .list es)) true k free builtin (lenOf_list es)
         fun j _ => Gives.exec ⟨_, rfl, read j⟩).weaken fun _ _ ⟨discarded, _, grown⟩ => ⟨discarded rfl, grown⟩
     | construct _ cons => simp [constructs_free free] at cons
+    | print printFree builtin _ arity typedArgs scalar =>
+      exact evalCall_print true k printFree builtin arity
+        (fun a t hm => evalScalarTyped (typedArgs a t hm) (by
+          rcases scalar t (List.of_mem_zip hm).2 with h | h
+          · exact Or.inl h
+          · exact Or.inr (Or.inl h)))
+        scalar (calls.mono (Nat.le_of_lt lt)) frame
   have result : ∀ k < fuel, Executes (evalResult prog k env (.call f args) true) m
       (fun r store => Returns .noneType r ∧ Overwrites env m.store store) := by
     intro k lt
