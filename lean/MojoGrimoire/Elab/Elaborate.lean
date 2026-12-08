@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.Ownership
 import MojoGrimoire.Elab.InPlace
 import MojoGrimoire.Elab.Operations
 import MojoGrimoire.Elab.Return
@@ -157,8 +158,10 @@ def beforeStore (e : Expr) : List Place → Expr
   | ds => .withDrops (.withDrops e [] [] []) ds [] []
 
 /-- The elaboration of the assignment `p = e`, given the slots live after
-it, `after`. The values that `e` last uses at the top of the statement die
-with the statement's other values, after it, unless the old value that it
+it, `after`. The value `e` is evaluated after the indices of `p`, and a
+slot whose last use is one of those indices dies there, before the value
+(#306). The values that `e` last uses at the top of the statement die with
+the statement's other values, after it, unless the old value that it
 replaces dies at the top of `e` too (`storeSplit`): those that die before
 it die before the new value is stored, but those that a reference that `e`
 returns may point into, which the store reads, and those after it after
@@ -166,12 +169,12 @@ the store, then the new value of a whole slot that is not live after it
 (#252). -/
 def elabAssign (ctx : Ctx) (p : Place) (e : Expr) (after : List Place) : List Stmt :=
   let sl := ctx.sl
-  let target := if sl.isSlot p then indexUses sl p else union (sl.of p) (indexUses sl p)
+  let target := if sl.isSlot p then [] else sl.of p
   let live := union (diff after (if sl.isSlot p then [p] else [])) target
   let late := match p with | .index q _ => placeTyOf ctx.prog ctx.env q == some .int | _ => false
-  let (q, pending) := elabPlace ctx p (union after (uses sl e)) late
+  let (q, pending) := elabPlace { ctx with indexOwned := true } p (union after (uses sl e)) late
   let e' := elabExpr ctx true e live
-  let gone := e'.dropped ++ consumedIn ctx e ++ consumedIndex ctx p
+  let gone := e'.dropped ++ consumedIn ctx e ++ consumedIndex ctx p ++ placeDrops q
   let out := throughRef ctx p e e'.out
   let dead := union (dying sl (.assign p e) gone after) pending
   let d := ctx.owned.filter (diff e'.uses (union (moves sl e) (union gone live))).contains
@@ -259,7 +262,7 @@ last declared first. -/
 def elabBody (prog : Program) (sl : Slots) (env : TyEnv) (params : List Place)
     (body : List Stmt) : List Stmt :=
   let owned := union params (declaredBlock body).reverse
-  let block := elabBlockLive ⟨prog, sl, owned, env, params⟩ body sl.kept
+  let block := elabBlockLive ⟨prog, sl, owned, env, params, false⟩ body sl.kept
   drops owned (diff params block.1) ++ block.2
 
 /-- The slots of the `var` and `mut` parameters among `params` whose values

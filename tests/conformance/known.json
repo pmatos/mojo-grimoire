@@ -46,6 +46,7 @@
     "structs/operator_method_bool_getter_drop_order": "D-0011",
     "structs/operator_method_bool_getter_index_order": "D-0011",
     "structs/operator_method_bool_getter_temporary": "D-0011",
-    "structs/operator_method_bool_getter_twice": "D-0011"
+    "structs/operator_method_bool_getter_twice": "D-0011",
+    "order/assign_index_drop_mutvalue": "D-0002"
   }
 }

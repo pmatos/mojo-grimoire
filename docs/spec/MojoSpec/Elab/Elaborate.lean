@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "ASAP elaboration: readable blocks" =>
 
-:::moduleDocs (fingerprint := "8772693452325879672")
+:::moduleDocs (fingerprint := "1789935998259685264")
 :::
 
 Destruction as soon as possible: making each destruction explicit.
@@ -97,8 +97,10 @@ operation returns may point into it.
 `MojoGrimoire.Elab.Operations` makes explicit the operations inside
 expressions; this module makes explicit statements, blocks and bodies.
 
-:::readable MojoGrimoire.Elab.topOperands MojoGrimoire.Elab.topDirect MojoGrimoire.Elab.topPlaces MojoGrimoire.Elab.topDrops MojoGrimoire.Elab.storeSplit MojoGrimoire.Elab.beforeStore MojoGrimoire.Elab.elabAssign (fingerprint := "14154792878560791730")
-*Definition: assignments.* In $`p = e`, the values that the operation at
+:::readable MojoGrimoire.Elab.topOperands MojoGrimoire.Elab.topDirect MojoGrimoire.Elab.topPlaces MojoGrimoire.Elab.topDrops MojoGrimoire.Elab.storeSplit MojoGrimoire.Elab.beforeStore MojoGrimoire.Elab.elabAssign (fingerprint := "15388563888161567491")
+*Definition: assignments.* In $`p = e`, the indices of $`p` are evaluated
+before $`e`, and a value whose last use is one of them dies there, before
+the value. The values that the operation at
 the top of $`e` last uses die with the statement's other values, in the
 order of the owned slots. When that operation reads the old value of
 $`p` too, where it is, Mojo destroys it with them, not after them. It reads where they are the operands of an operator but `and` and
@@ -127,7 +129,7 @@ not read the old value, or only a nested one does, the values die after
 the statement, as before.
 :::
 
-:::readable MojoGrimoire.Elab.elabStmt MojoGrimoire.Elab.elabBlockLive MojoGrimoire.Elab.elabBlock (fingerprint := "17233807124244338653")
+:::readable MojoGrimoire.Elab.elabStmt MojoGrimoire.Elab.elabBlockLive MojoGrimoire.Elab.elabBlock (fingerprint := "11225744308670168137")
 *Definition: the destruction of values.* Given the slots live after a statement:
 
 - a simple statement's expressions are made explicit, and the statement is
@@ -179,7 +181,7 @@ A while test that returns a Boolean reference keeps its origins until execution 
 whose last use was the test.
 :::
 
-:::readable MojoGrimoire.Elab.elabBody MojoGrimoire.Elab.ownedParams MojoGrimoire.Elab.paramEnv MojoGrimoire.Elab.outResult MojoGrimoire.Elab.outResult_nil MojoGrimoire.Elab.skipEntry MojoGrimoire.Elab.elabFun (fingerprint := "15823845967665554826")
+:::readable MojoGrimoire.Elab.elabBody MojoGrimoire.Elab.ownedParams MojoGrimoire.Elab.paramEnv MojoGrimoire.Elab.outResult MojoGrimoire.Elab.outResult_nil MojoGrimoire.Elab.skipEntry MojoGrimoire.Elab.elabFun (fingerprint := "8514158299811939739")
 *Definition: function bodies.* A function owns its `var` and `mut`
 parameters and its local variables whose values are dropped, and the
 `out` parameter that is its result; a `mut`

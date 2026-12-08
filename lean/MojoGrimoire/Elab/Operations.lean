@@ -64,7 +64,8 @@ done. -/
 def Elaborated.opAt (ctx : Ctx) (top : Bool) (src e : Expr) (u pre post inner moved : List Place) :
     Elaborated Expr :=
   let s := splitPost ctx (if top then diff post (locSlots ctx.prog ctx.sl ctx.env src) else post)
-  .op e u pre s.1 (if top then s.2.filter (tempsIn e).contains else s.2) inner moved
+  .op e u pre s.1 (if top then s.2.filter fun q =>
+    (tempsIn e).contains q || (ctx.indexOwned && ctx.owned.contains q) else s.2) inner moved
 
 mutual
 /-- Elaborates the expression `e`, given the slots live once it is
@@ -188,9 +189,13 @@ termination_by structural e
 /-- Elaborates the indices of a place. A temporary origin dies after the
 index loads it. A conditional transfer destroys its receiver on the path
 which skips it when it is the receiver's last use. Other ordinary locals
-keep their existing lifetime (#377). An integer setter loads its final
-index after its RHS (#127), so it receives the outstanding origins in the
-second component and releases them after the store. -/
+keep their existing lifetime (#377), except in the indices of an assigned
+place, where a slot whose last use is an index dies there, before the value
+(#306): the context's `indexOwned` says so, and a slot that no operation in
+the index destroys is dropped once the index is evaluated. An integer
+setter loads its final index after its RHS (#127), so it receives the
+outstanding origins in the second component and releases them after the
+store. -/
 def elabPlace (ctx : Ctx) (p : Place) (after : List Place) (defer : Bool) : Place × List Place :=
   match p with
   | .var _ => (p, [])
@@ -200,7 +205,8 @@ def elabPlace (ctx : Ctx) (p : Place) (after : List Place) (defer : Bool) : Plac
     let keep := union after (ctx.sl.of q)
     let base := (elabPlace ctx q (union keep (uses ctx.sl e)) false).1
     let temps := (tempsIn e).reverse
-    let owned := union (ctx.owned.filter (transferredIn ctx e).contains) temps
+    let owned := if ctx.indexOwned then union ctx.owned temps
+      else union (ctx.owned.filter (transferredIn ctx e).contains) temps
     let i := elabExpr { ctx with owned } true e keep
     let due := diff temps i.dropped
     if defer then (.index base i.out, due)

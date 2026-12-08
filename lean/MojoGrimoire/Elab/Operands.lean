@@ -19,13 +19,15 @@ open MojoGrimoire.Core MojoGrimoire.Check
 /-- What elaboration knows inside a function: the program, its slots, the
 slots it owns in the order they die when several die at once, the types
 of the variables declared so far, and the slots of its parameters among
-those it owns. -/
+those it owns. In the indices of an assigned place, `indexOwned` makes the
+slots whose last use is an index die there, before the value (#306). -/
 structure Ctx where
   prog : Program
   sl : Slots
   owned : List Place
   env : TyEnv
   params : List Place
+  indexOwned : Bool := false
 
 /-- The slot moved out by a method on a transferred receiver with `var self`.
 With `partsOnly`, find the enclosing slot when the receiver is a proper part. -/

@@ -98,7 +98,7 @@ theorem entry_accepts (p : Program) (sig : FunDecl) (s : State) (stage : s.phase
     (body : List Stmt) (distinct : (sig.params.map Param.name).Nodup) :
     let params := (ownedParams sig.params).reverse
     let owned := union params (declaredBlock body).reverse
-    let entry := (elabBlockLive ⟨p, sl, owned, env, params⟩ body sl.kept).1
+    let entry := (elabBlockLive ⟨p, sl, owned, env, params, false⟩ body sl.kept).1
     let start := {s with vars := sig.params.reverse.map paramState}
     ∃ t, (checkBlock p sig (drops owned (diff params entry))).run start = .ok ((),t) ∧ t.phase = s.phase := by
   intro params owned entry start

@@ -328,18 +328,19 @@ theorem elabPlace_wraps (ctx : Ctx) (p : Place) (after : List Place) (defer : Bo
     simp only [elabPlace]
     exact .transferred (elabPlace_wraps ctx q _ false free)
   | .index q i =>
-    simp only [placeDropFree,Bool.and_eq_true] at free
+    simp only [placeDropFree, Bool.and_eq_true] at free
     simp only [elabPlace]
-    split
-    · exact .index (elabPlace_wraps ctx q _ false free.1) (.plain (elabExpr_wraps _ true i _ free.2))
-        ((elabExpr_wraps _ true i _ free.2).held i)
-    · split
-      · exact .index (elabPlace_wraps ctx q _ false free.1) (.plain (elabExpr_wraps _ true i _ free.2))
-          ((elabExpr_wraps _ true i _ free.2).held i)
-      · rename_i due
-        refine .index (elabPlace_wraps ctx q _ false free.1) (.after _ (elabExpr_wraps _ true i _ free.2))
-          fun _ _ _ none => due ?_
-        simp [none,diff]
+    repeat' split
+    all_goals
+      first
+      | exact .index (elabPlace_wraps ctx q _ false free.1)
+          (.plain (elabExpr_wraps _ _ i _ free.2))
+          ((elabExpr_wraps _ _ i _ free.2).held i)
+      | (rename_i due
+         refine .index (elabPlace_wraps ctx q _ false free.1)
+           (.after _ (elabExpr_wraps _ _ i _ free.2))
+           fun _ _ _ none => due ?_
+         simp [none, diff])
 termination_by structural p
 end
 

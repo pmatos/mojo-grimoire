@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Checking destruction on function entry" =>
 
-:::moduleDocs (fingerprint := "14117183797150715203")
+:::moduleDocs (fingerprint := "1639499649949180653")
 :::
 
 :::readable MojoGrimoire.Check.EntryPreservation.Ready MojoGrimoire.Check.EntryPreservation.ReadyPlace MojoGrimoire.Check.EntryPreservation.ready_run MojoGrimoire.Check.EntryPreservation.ready_drops (fingerprint := "7686058099184140973")
@@ -18,7 +18,7 @@ A ready target is a whole, initialized variable held with owned or mutable acces
 After a signature checks, parameter names are distinct. All managed parameters eligible for destruction start in ready states, including after the reverse ordering in which validation initializes the function’s scope.
 :::
 
-:::readable MojoGrimoire.Check.EntryPreservation.drops_entry MojoGrimoire.Check.EntryPreservation.entry_accepts (fingerprint := "16757184934110406371")
+:::readable MojoGrimoire.Check.EntryPreservation.drops_entry MojoGrimoire.Check.EntryPreservation.entry_accepts (fingerprint := "6888385239344296245")
 Entry liveness selects which parameters die before the first statement. The local declarations collected from the function cannot add another destruction of a selected parameter. In the actual initial parameter state, checking this entire preamble succeeds for any body with distinct parameter names, independently of whether that body later checks.
 :::
 

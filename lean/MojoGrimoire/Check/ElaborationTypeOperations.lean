@@ -42,7 +42,8 @@ theorem scheduled (ctx : Ctx) (top : Bool) (src e : Expr) (used pre post inner m
       (checkExprAs ctx.prog asRef (Elaborated.opAt ctx top src e used pre post inner moved).out false replacement).run s = .ok (t,out) := by
   let ds := if top then diff post (locSlots ctx.prog ctx.sl ctx.env src) else post
   let early := (splitPost ctx ds).1
-  let later := if top then (splitPost ctx ds).2.filter (tempsIn e).contains else (splitPost ctx ds).2
+  let pred : Place → Bool := fun q => (tempsIn e).contains q || (ctx.indexOwned && ctx.owned.contains q)
+  let later := if top then (splitPost ctx ds).2.filter pred else (splitPost ctx ds).2
   have sub : ∀ q ∈ ds, q ∈ post := by
     intro q h; cases top <;> first | exact h | exact (List.mem_filter.mp h).1
   have selected : ∀ q ∈ early ++ later, q ∈ post := by
@@ -51,11 +52,17 @@ theorem scheduled (ctx : Ctx) (top : Bool) (src e : Expr) (used pre post inner m
     · unfold early splitPost at left
       rw [List.partition_eq_filter_filter] at left
       exact (List.mem_filter.mp left).1
-    · unfold later splitPost at right
-      rw [List.partition_eq_filter_filter] at right
-      cases top with
-      | false => exact (List.mem_filter.mp right).1
-      | true => exact (List.mem_filter.mp (List.mem_filter.mp right).1).1
+    · cases top with
+      | false =>
+        simp only [later, Bool.false_eq_true, ite_false] at right
+        unfold splitPost at right
+        rw [List.partition_eq_filter_filter] at right
+        exact (List.mem_filter.mp right).1
+      | true =>
+        have h1 := (List.mem_filter.mp right).1
+        unfold splitPost at h1
+        rw [List.partition_eq_filter_filter] at h1
+        exact (List.mem_filter.mp h1).1
   apply wrapped_operation ctx.prog s mid e asRef replacement pre early later t plain entry value silent phase
   intro q h
   rcases List.mem_append.mp h with a | b

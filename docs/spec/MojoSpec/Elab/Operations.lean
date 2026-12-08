@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Elaborating operations: readable blocks" =>
 
-:::moduleDocs (fingerprint := "2795781736525942303")
+:::moduleDocs (fingerprint := "15563204065723856205")
 :::
 
 Making destruction explicit in the operations of an expression: the drops that each
@@ -35,7 +35,7 @@ drops of an explicit expression, or list of operands, name, at every
 depth, also inside the argument of $`\mathsf{List}[u](e)`.
 :::
 
-:::readable MojoGrimoire.Elab.Elaborated MojoGrimoire.Elab.Elaborated.op MojoGrimoire.Elab.Elaborated.opAt (fingerprint := "11583110849403189341")
+:::readable MojoGrimoire.Elab.Elaborated MojoGrimoire.Elab.Elaborated.op MojoGrimoire.Elab.Elaborated.opAt (fingerprint := "7878600699450094740")
 *Definition: the explicit form.* An explicit expression, or list of
 operands, with the slots the input uses, the owners it transfers in whole or
 in part, and the slots the explicit form destroys. An explicit operation is wrapped with what it
@@ -48,7 +48,7 @@ hidden variables of the temporaries made in its operands, which die with
 the temporaries that a call borrows, the last made first.
 :::
 
-:::readable MojoGrimoire.Elab.elabExpr MojoGrimoire.Elab.elabOps MojoGrimoire.Elab.elabLate MojoGrimoire.Elab.elabPlace (fingerprint := "17634471052885301575")
+:::readable MojoGrimoire.Elab.elabExpr MojoGrimoire.Elab.elabOps MojoGrimoire.Elab.elabLate MojoGrimoire.Elab.elabPlace (fingerprint := "4210757825808747716")
 *Definition: elaborating expressions.* Each call, method call, operator,
 list literal, $`\mathsf{List}[u](e)` and `.copy()` is wrapped with what it
 destroys, and its operands are made explicit in turn, each with the slots that the later
@@ -68,7 +68,9 @@ call of its getter made as it is evaluated, as a subscript of a struct
 with no setter is, so it destroys what its index last uses before its
 getter is called; Mojo reads it again there, which Appendix A lists as a divergence. As the right operand, such a subscript keeps only what its
 reference points into. Each subscript keeps its own temporary origins live until execution
-loads the index. The final index of an assignment to an integer element
+loads the index. In the indices of an assigned place, a slot whose last
+use is an index dies there, once the index is evaluated and before the
+value. The final index of an assignment to an integer element
 is loaded after the right-hand side. On that path the assignment releases
 the remaining origins after the store. When an index short-circuits
 past a transfer, it destroys the surviving value at its last use.

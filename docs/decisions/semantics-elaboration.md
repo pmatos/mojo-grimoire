@@ -32,7 +32,10 @@ where its temporaries were never filled.
   deeper does (#407), unless a reference that the operation returns may
   point into it: the statement reads that reference first, so the
   parameter dies with the statement's other values. A value never used dies
-  right after its definition. A `ref` binding is not a use of the place it
+  right after its definition. An assignment evaluates the indices of its
+  place before the value, so a value whose last use is one of those indices
+  dies there, before the value, while one whose last use is the value dies
+  with the value (#306). A `ref` binding is not a use of the place it
   binds: a binding that no later statement uses leaves the place to die at
   its previous last use, as the compiler does (#523). A place reached
   through an element of a list or an array is read by the subscript that

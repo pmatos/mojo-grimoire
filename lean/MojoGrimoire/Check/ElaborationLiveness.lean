@@ -176,20 +176,35 @@ theorem elabPlace_protects (ctx : Ctx) (q : Place) (p : Place) (after : List Pla
     have base := (elabPlace_protects ctx q a (union keep (uses ctx.sl e)) false (protected_union_left _ _ _ liveKeep) clear.1).1
     let owned := union (ctx.owned.filter (transferredIn ctx e).contains) (tempsIn e).reverse
     have temps : q ∉ (tempsIn e).reverse := by simpa using (existingExprEffects _ _ clear.2).2
-    have protectedIndex : Protected q owned keep := by
-      rcases liveKeep with absent | later
-      · have clean : q ∉ tempsIn e := (existingExprEffects _ _ clear.2).2
-        exact .inl (by simp [owned, union, absent, clean])
-      · exact .inr later
-    have index := elabExpr_protects {ctx with owned} q true e keep protectedIndex clear.2
-    have due := absent_diff_of_absent q _ (elabExpr {ctx with owned} true e keep).dropped temps
-    simp only [elabPlace]
-    split
-    · exact ⟨by simpa only [placeDrops, List.mem_append, not_or] using And.intro base index, due⟩
-    · split
-      · exact ⟨by simpa only [placeDrops, List.mem_append, not_or] using And.intro base index, by simp⟩
-      · simpa only [placeDrops, exprDrops, List.append_nil, List.mem_append, List.not_mem_nil, not_false_eq_true, and_true, not_or] using
-          And.intro base (And.intro index due)
+    have finish (owned : List Place) (h : Protected q owned keep)
+        (hown : (if ctx.indexOwned then union ctx.owned (tempsIn e).reverse
+          else union (ctx.owned.filter (transferredIn ctx e).contains) (tempsIn e).reverse) = owned) :
+        q ∉ placeDrops (elabPlace ctx (.index a e) after defer).1 ∧ q ∉ (elabPlace ctx (.index a e) after defer).2 := by
+      have index := elabExpr_protects {ctx with owned} q true e keep h clear.2
+      have due := absent_diff_of_absent q _ (elabExpr {ctx with owned} true e keep).dropped temps
+      simp only [elabPlace]
+      rw [hown]
+      split
+      · exact ⟨by simpa only [placeDrops, List.mem_append, not_or] using And.intro base index, due⟩
+      · split
+        · exact ⟨by simpa only [placeDrops, List.mem_append, not_or] using And.intro base index, by simp⟩
+        · simpa only [placeDrops, exprDrops, List.append_nil, List.mem_append, List.not_mem_nil, not_false_eq_true, and_true, not_or] using
+            And.intro base (And.intro index due)
+    by_cases own : ctx.indexOwned
+    · let all := union ctx.owned (tempsIn e).reverse
+      have h : Protected q all keep := by
+        rcases liveKeep with absent | later
+        · haveI : LawfulBEq Place := {eq_of_beq := (Place.beq_iff _ _).mp, rfl := (Place.beq_iff _ _).mpr rfl}
+          have clean : q ∉ tempsIn e := by simpa using temps
+          exact .inl (by simp [all, union, absent, clean])
+        · exact .inr later
+      exact finish all h (by simp [own, all])
+    · have protectedIndex : Protected q owned keep := by
+        rcases liveKeep with absent | later
+        · have clean : q ∉ tempsIn e := (existingExprEffects _ _ clear.2).2
+          exact .inl (by simp [owned, union, absent, clean])
+        · exact .inr later
+      exact finish owned protectedIndex (by simp [own, owned])
 termination_by structural p
 end
 
