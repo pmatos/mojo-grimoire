@@ -5,15 +5,11 @@ import MojoGrimoire.Interp.Release
 /-!
 The big-step evaluation of elaborated programs.
 
-Operands, arguments, list elements and printed values are evaluated left
-to right. `MojoGrimoire.Interp.Args` describes when they are read.
-Method-shaped built-in copies use the explicit-copy operation. A method
-callee `S.m` takes its receiver first (#191); `and` and `or` give the
-deciding operand, and `not` and `truth` destroy a temporary after testing
-it (`testedResult`, #187). Every
-function takes fuel, which each step spends: a run that spends it all
-stops with `outOfFuel`, so every run ends, as does one whose calls nest
-too deep (`nested`).
+A method callee `S.m` takes its receiver first (#191); `and` and `or`
+give the deciding operand, and `not` and `truth` destroy a temporary after
+testing it (`testedResult`, #187). The evaluation order of operands,
+arguments, list elements and printed values, and a run's fuel and call
+depth, are described in `docs/decisions/semantics-interpreter.md`.
 
 -/
 
@@ -305,6 +301,12 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
       | _, _, _, _ => stuck s!"unknown function {f}"
     | .method p m args => do
       let r ← placeRef prog n env p
+      if seqMethodCall prog env p m then do
+        let res ← seqMethodValue r (placeRef prog n env) (evalExpr prog n env) m args
+        dropAll prog n env pre
+        fin 0 [] (pure res.owned) []
+        pure res
+      else
       match ← readRef r (elements := false) with
       | .list _ => do
         let vs ← args.mapM (evalExpr prog n env)

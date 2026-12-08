@@ -278,22 +278,28 @@ def Declared.sameName (a b : Declared) : Bool :=
 
 /-- Whether the first parameter of the declaration `d` is the `self` that
 the compiler requires of a method of its struct: `out self` for
-`__init__`, and a `self` of another convention for any other method. A free
+`__init__`; for any other method a `self` of another convention, or an
+`out self` that returns nothing and is followed by a parameter of the
+struct's type, which the compiler takes for its self argument. A free
 function has none to check. -/
 def Declared.selfValid (d : Declared) : Bool :=
   match d.owner, d.decl.params.head? with
   | none, _ => true
   | some _, none => false
   | some s, some p =>
-    p.name == "self" && d.ty p.ty == .struct s && (d.decl.name == "__init__") == (p.conv == .out)
+    p.name == "self" && d.ty p.ty == .struct s &&
+      (if d.decl.name == "__init__" then p.conv == .out
+       else p.conv != .out ||
+         (d.decl.result == .noneType &&
+           (d.decl.params.tail.head?.any fun q => d.ty q.ty == .struct s) == true))
 
 /-- Whether the compiler takes the declaration `d` of the program `prog`
 alone, before it compares it with another of its name: its parameters have
 distinct names; its parameters and its result have types of the program
 (`MojoGrimoire.Check.validTy`), which `Self` outside a struct, `List[None]`
 and a function are not; it has one `out` parameter at most, and none with
-a result; a `deinit` parameter only as a method, of its struct's type; an
-`out self` only as `__init__`; a method's `self` (`selfValid`); an origin
+a result; a `deinit` parameter only as a method, of its struct's type; a later
+`out self` only in `__init__`; a method's `self` (`selfValid`); an origin
 that names parameters passed as locations (`MojoGrimoire.Check.checkOrigin`);
 and an operator method's number of operands
 (`MojoGrimoire.Check.operatorMisfit`). Where the checker is stricter than
@@ -307,7 +313,7 @@ def Declared.valid (prog : Program) (d : Declared) : Bool :=
     ps.countP (·.conv == .out) ≤ 1 &&
     (r == .noneType || !ps.any (·.conv == .out)) &&
     ps.all (fun p => p.conv != .deinit || d.owner.any (d.ty p.ty == .struct ·)) &&
-    (d.decl.name == "__init__" || !ps.any fun p => p.conv == .out && p.name == "self") &&
+    (d.decl.name == "__init__" || !ps.tail.any fun p => p.conv == .out && p.name == "self") &&
     d.selfValid &&
     (MojoGrimoire.Check.checkOrigin prog d.decl (Thunk.pure false) matches .ok _) &&
     (d.owner.isNone || (MojoGrimoire.Check.operatorMisfit d.decl).isNone)

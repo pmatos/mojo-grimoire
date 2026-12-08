@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "unknownAttribute",
+  "diagnostic": "'Array[Int, Int(1)]' value has no attribute '__cmp__'"
+}

@@ -167,6 +167,57 @@ def lacks (prog : Program) (m : Name) : Option Ty → Option CheckError
   | some t => if hasMethod prog t m then none else some (.missingMethod t m)
   | none => none
 
+/-- Whether the comparison `op` of two arrays, or two lists, of type `t` is
+modelled, and then whether `t`'s element type conforms to the trait that
+`op` needs: `Comparable` to order, `Equatable` for `==` and `!=`. `Int`,
+`Bool` and arrays of them conform, and lists of them for `==` and `!=`;
+`None` does not. A list has no order: it lacks the methods (`hasMethod`),
+and does not conform as an element. An element type that holds a struct
+is not modelled yet (#194). -/
+def seqCompare (op : BinOp) : Ty → Option Bool
+  | t@(.array u _) | t@(.list u) => if modelled u then conforms t else none
+  | _ => none
+where
+  /-- Whether the comparison of a sequence of elements of type `u` is
+  modelled. -/
+  modelled (u : Ty) : Bool := compares op && !(elemBase u matches .struct _)
+  /-- Whether the element type `u` conforms, when that is modelled. -/
+  conforms : Ty → Option Bool
+    | .int | .bool => some true
+    | .array u _ => conforms u
+    | .list u => if op == .eq || op == .ne then conforms u else some false
+    | .noneType => some false
+    | _ => none
+
+/-- The error of the comparison `op` of operands of types `ta` and `tb`,
+when one is an array or a list whose comparison is modelled
+(`seqCompare`): a type mismatch when the other is of another type, as the
+compiler cannot convert it, the left one such a sequence, an `Int` or a
+`Bool`, then `violatedConstraint` when their element type does not
+conform. -/
+def seqMisfit (op : BinOp) : Option Ty → Option Ty → Option CheckError
+  | some ta, some tb =>
+    match seqCompare op ta, seqCompare op tb with
+    | some ok, _ =>
+      if ta != tb then some (.typeMismatch ta tb)
+      else if ok then none else some (.violatedConstraint ta (binaryMethod op))
+    | none, some _ => if ta == .int || ta == .bool then some (.typeMismatch ta tb) else none
+    | none, none => none
+  | _, _ => none
+
+/-- The error of the call of the comparison method `m` of a sequence of
+type `t` with the arguments `args`, from their types and before they are
+read (`seqMisfit`): a type mismatch when the argument has another type, and
+`violatedConstraint` when the element type does not conform. A call with
+another number of arguments has no misfit here; the call's arity check
+reports it, after the arguments' own expressions are typed. -/
+def seqCallMisfit (prog : Program) (t : Ty) (m : Name) (args : List Expr) :
+    CheckM (Option CheckError) := do
+  match BinOp.ofMethod m, args with
+  | some op, [a] => pure (seqMisfit op (some t) (← operandTy prog a))
+  | _, _ => pure none
+
+
 /-- The error of the operator `op` that the type `ta` of its operand
 gives, when it is known: the method that the type lacks. -/
 def unaryMisfit (prog : Program) (op : UnOp) (ta : Option Ty) : Option CheckError :=
@@ -242,6 +293,14 @@ def structMisfit (prog : Program) (t : Ty) (m : Name) : Option CheckError :=
   | .struct s => ((findStruct prog s).bind (findMethod · m)).bind operatorMisfit
   | _ => none
 
+/-- Whatever a misfit of a call whose `typing` types its arguments, once
+they are typed: it runs `typing` in the type phase, so that an error it
+finds comes first, and then throws the misfit; no misfit runs nothing. -/
+def rejectMisfit (misfit : Option CheckError) (typing : CheckM Unit) : CheckM Unit :=
+  match misfit with
+  | some err => rejectAfter typing err
+  | none => pure ()
+
 /-- Checks the call of the method `m`, of signature `sig`, on the place `p`
 of type `t`, whose indices are checked, with the arguments `args`, which
 `check` checks against `sig`'s parameters as a call of the fit it is
@@ -260,6 +319,7 @@ def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (
     (sig : Signature) (typing : CheckM Unit) (check : Fit → CheckM (List (List Place × Nat))) :
     CheckM Ty := do
   if let some err := structMisfit prog t m then throw err
+  rejectMisfit (← seqCallMisfit prog t m args) typing
   let some self := sig.self | throw (CheckError.invalidSelf m)
   let fit := if overloaded t m then Fit.overload m else .call
   let consumed := consumedReceiver self.conv p
@@ -281,31 +341,6 @@ def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (
   for q in consumedArgs sig.params args do markMoved prog q
   for q in ← changedArgs prog sig.allParams (.place p :: args) do changePlace prog q
   refResult prog asRef sig args
-
-/-- The test of a struct by its `__bool__` that the expression `e` is
-(`boolTest`), also under the releases that elaboration puts around it. -/
-def boolTestOf : Expr → Option (Name × Expr)
-  | .withDrops e _ _ _ => boolTestOf e
-  | e => boolTest e
-
-/-- The type of the result of the operator `op` on the operand `a` of type
-`ta`: a method that the type lacks first, then `unaryTy`. `not` on the
-test of a struct by its `__bool__` that inference made (`boolTestOf`)
-takes only a `Bool`: the compiler inverts any other result with its
-`__invert__`, which the model does not give yet, so `not` of an `Int`
-that `__bool__` gives is `typeMismatch`, as before #187 (#420). -/
-def methodUnaryTy (prog : Program) (op : UnOp) (a : Expr) (ta : Ty) : Except CheckError Ty :=
-  match unaryMisfit prog op (some ta) with
-  | some err => throw err
-  | none =>
-    if (boolTestOf a).isSome && ta != .bool then throw (.typeMismatch .bool ta) else unaryTy op ta
-
-/-- Rejects with the error `misfit`, when there is one, as `rejectAfter`
-does. -/
-def rejectMisfit (misfit : Option CheckError) (typing : CheckM Unit) : CheckM Unit :=
-  match misfit with
-  | some err => rejectAfter typing err
-  | none => pure ()
 
 /-- Checks a call of the built-in `len` with the arguments `args`, which
 `typing` types, and gives its `Int`. With one argument, a misfit found from
@@ -346,21 +381,6 @@ types them first (#176). A variable whose struct type declares `__call__`
 never reaches it: inference makes the call one of the method (#191). -/
 def rejectCalledVar (prog : Program) (f : Name) (typing : CheckM Unit) : CheckM Unit := do
   rejectMisfit (lacks prog "__call__" ((← findVar f).map (·.ty))) typing
-
-/-- The signature of the method `m` called with `n` arguments on a value
-of type `t` (`methodSig`). When `t` has no such method but a field `m`,
-the call is one of the field: its type has no `__call__`, which is
-`missingMethod` once `typing` has typed the call's arguments, since the
-compiler finds the field and types them before it looks up `__call__`
-(#196). A field whose struct type declares `__call__` never reaches it:
-inference makes the call one of the method. -/
-def calledMethodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) (typing : CheckM Unit) :
-    CheckM Signature :=
-  match methodSig prog t m n with
-  | .ok sig => pure sig
-  | .error err => do
-    rejectMisfit (lacks prog "__call__" (fieldOf prog t m).toOption) typing
-    throw err
 
 /-- The error of a read subscript of a value of type `t` that declares
 `__setitem__` but no `__getitem__`: `missingMethod` of its getter, which

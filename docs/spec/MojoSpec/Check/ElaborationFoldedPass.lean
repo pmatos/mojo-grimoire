@@ -24,7 +24,7 @@ Every body check validates the signature and the origin, then runs one core from
 *Obligations.* A body core is kept when the explicit core carries the source core from each body's start state of the given phase and flags. The obligation is stated for every corresponding pair of bodies. Resolution is kept when every resolution before an origin that accepts on the explicit program also accepts on the source.
 :::
 
-:::readable MojoGrimoire.Check.ValidationPreservation.SameSig MojoGrimoire.Check.ValidationPreservation.LoweredBody.sig MojoGrimoire.Check.ValidationPreservation.signature_lowered MojoGrimoire.Check.ValidationPreservation.origin_lowered (pin := MojoGrimoire.Check.PassBodyPreservation.initial) (fingerprint := "15557566372117630991")
+:::readable MojoGrimoire.Check.ValidationPreservation.SameSig MojoGrimoire.Check.ValidationPreservation.LoweredBody.sig MojoGrimoire.Check.ValidationPreservation.signature_lowered MojoGrimoire.Check.ValidationPreservation.origin_lowered (pin := MojoGrimoire.Check.PassBodyPreservation.initial) (fingerprint := "535994520267955720")
 A corresponding explicit body keeps the name, parameters, result and origin of its source declaration. Its signature check is the same as the source's. Its origin check is the same, given the same answer about resolution. Its start state reads only the parameters and the flags, so it is the same too.
 :::
 

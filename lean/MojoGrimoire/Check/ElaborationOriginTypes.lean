@@ -99,11 +99,20 @@ theorem method_valid (p : Program) (ok : checkProgram p = .ok ()) (t : Ty) (name
             exact signature_types p fd (accepted_method ok _ (List.mem_of_find?_eq_some st) _ (List.mem_of_find?_eq_some me)) a (List.mem_of_mem_tail mem)
   | list u =>
     cases hit : listMethod u name arity with
-    | some sg => simp only [methodSig,hit,Option.elim] at found; cases found; rw [listMethod_origin _ _ _ _ hit] at ret; cases ret
-    | none => simp only [methodSig,hit,Option.elim] at found; split at found <;> cases found; cases ret
-  | int | bool | str | noneType | array _ _ | unknown =>
+    | some sg => simp only [methodSig,hit] at found; cases found; rw [listMethod_origin _ _ _ _ hit] at ret; cases ret
+    | none =>
+      simp only [methodSig,hit] at found
+      split at found
+      · cases found; simp [seqMethodSig] at ret
+      · split at found <;> cases found <;> cases ret
+  | array u n =>
     simp only [methodSig] at found
-    split at found <;> cases found; cases ret
+    split at found
+    · cases found; simp [seqMethodSig] at ret
+    · split at found <;> cases found <;> cases ret
+  | int | bool | str | noneType | unknown =>
+    simp only [methodSig] at found
+    split at found <;> cases found <;> cases ret
 
 theorem refCallee_valid (p : Program) (accepted : checkProgram p = .ok ()) (env : TyEnv) (e : Expr) (sig : Signature) (args : List Expr)
     (found : refCallee p env e = some (sig,args)) (ret : sig.origin.isSome = true) : ParamsValid p sig.params := by

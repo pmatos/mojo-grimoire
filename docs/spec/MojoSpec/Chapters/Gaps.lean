@@ -130,11 +130,13 @@ struct S(Copyable):
 
 The compiler calls the initializer for `s.copy()`, and prints `copying`.
 The specification does not define a keyword-only parameter
-([#184](https://github.com/pmatos/mojo-grimoire/issues/184)).
-`__copyinit__` and `__moveinit__` that return a value are not covered
-either ([#447](https://github.com/pmatos/mojo-grimoire/issues/447)), nor a
-method named `__del__`, the older name of `__deinit__`
-([#364](https://github.com/pmatos/mojo-grimoire/issues/364)).
+([#184](https://github.com/pmatos/mojo-grimoire/issues/184)). A
+`__copyinit__` or `__moveinit__` whose `self` is declared `out self: Self`
+is rejected with `unknownAttribute` where the compiler reports
+`uninitializedUse`, since the specification gives every `out` method's
+`self` the type `None` ([#639](https://github.com/pmatos/mojo-grimoire/issues/639)).
+Nor does it cover a method named `__del__`, the older name of
+`__deinit__` ([#364](https://github.com/pmatos/mojo-grimoire/issues/364)).
 
 ## An `out` parameter outside the subset
 
@@ -170,21 +172,18 @@ parameter or of a field. The specification accepts `None` only as the value
 of a call that returns nothing
 ([#183](https://github.com/pmatos/mojo-grimoire/issues/183)).
 
-## Operators on lists, and methods called by name
+## Operators on lists
 
 ```
 def main():
     var xs: List[Int] = [5, 6]
     xs *= 2
-    var a = [1]
-    var b = [2]
-    print(len(xs), a.__lt__(b))
+    print(len(xs))
 ```
 
-The compiler repeats and concatenates lists with `*` and `+`, and lets a
-program call an array's comparison methods by name; the specification has
-neither ([#188](https://github.com/pmatos/mojo-grimoire/issues/188),
-[#236](https://github.com/pmatos/mojo-grimoire/issues/236)). It does not
+The compiler repeats and concatenates lists with `*` and `+`; the
+specification has neither
+([#188](https://github.com/pmatos/mojo-grimoire/issues/188)). It does not
 call a method through its struct's name, as in `M.same(m)`, either
 ([#387](https://github.com/pmatos/mojo-grimoire/issues/387)).
 

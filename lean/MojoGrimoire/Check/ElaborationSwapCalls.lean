@@ -244,6 +244,13 @@ theorem structMisfit_eq (p : Program) (t : Ty) (m : Name) :
     cases (findStruct p s).bind (findMethod · m) <;> rfl
   | _ => rfl
 
+theorem seqCallMisfit_eq (p : Program) (t : Ty) (m : Name) (args : List Expr) :
+    seqCallMisfit (elabProgram p) t m args = seqCallMisfit p t m args := by
+  unfold seqCallMisfit
+  split
+  · simp only [operandTy_eq]
+  · rfl
+
 theorem methodCall_eq (p : Program) (asRef : Bool) (q : Place) (t : Ty) (m : Name) (args : List Expr)
     (sig : Signature) (typing : CheckM Unit) (check : Fit → CheckM (List (List Place × Nat))) :
     methodCall (elabProgram p) asRef q t m args sig typing check = methodCall p asRef q t m args sig typing check := by
@@ -252,7 +259,7 @@ theorem methodCall_eq (p : Program) (asRef : Bool) (q : Place) (t : Ty) (m : Nam
   simp only [passPlace_eq, recheckLocs_eq, recheckLiterals_eq, forM_checkArgLiteralDrops_eq,
     gettersHaveCleanup_eq, checkGetterLoads_eq, StoragePreservation.readPlace_eq, transferPlace_eq,
     markMoved_eq, changedArgs_eq,
-    changePlace_eq, refResult_eq, passedByValue_eq, passedPlace_eq]
+    changePlace_eq, refResult_eq, passedByValue_eq, passedPlace_eq, seqCallMisfit_eq]
 
 theorem methodUnaryTy_eq (p : Program) (op : UnOp) (a : Expr) (t : Ty) :
     methodUnaryTy (elabProgram p) op a t = methodUnaryTy p op a t := by

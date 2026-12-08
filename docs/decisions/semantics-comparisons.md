@@ -213,6 +213,50 @@ the compiler's; where #185 changed the class, the bullet says so:
   `bs[-1] >= [[3]]`, whose negative index the flow phase finds after it
   (#96).
 
+## The comparison methods by name
+
+An array has the six comparison methods `__lt__`, `__le__`, `__gt__`,
+`__ge__`, `__eq__` and `__ne__`, and a list `__eq__` and `__ne__`, which
+they may call by name: `a.__lt__(b)` is `a < b`, with the operator's
+meaning and misfits (#236). The receiver and the operand are passed by
+reference, as these methods take them `read`: a named array, a field, an
+element or a call that returns a reference is read, not copied, and the
+receiver is read once the operand is evaluated, as an operator's operand
+is, so `a.__eq__([bump(a)])` sees what `bump` changed. A bare `p^` operand
+is borrowed (#84), also as the receiver, `p^.__lt__(b)`, which the
+parser reads as the place `p`.
+
+- A literal operand is converted to the receiver's type, element by
+  element, as the operator's right operand is: `a.__eq__([1, 2])` and
+  `a.__lt__([[0], [9]])` run. One that does not fit, another array of
+  another length or element type, and an `Int`, a `Bool` or a list, are
+  `typeMismatch`, found from the types before either is read, as an
+  empty literal beside an array of another size is too.
+- An element type that does not conform, `None` for the six and a list to
+  order them, is `violatedConstraint` of the receiver's type and the
+  method, found before the operand is read: two arrays of `None` compare
+  not at all, so `var a = [f()]` compared with another is that error, and
+  so is an array of lists ordered. A mismatched operand comes first, as it
+  does for the operators.
+- A list has no order: `xs.__lt__(ys)` is `unknownAttribute` of `List`,
+  as the compiler reports that the value has no such attribute.
+- A method call with another number of arguments, `a.__lt__()` or
+  `a.__lt__(a, a)`, is `arityMismatch`, once the arguments' own
+  expressions are typed. A method that the type lacks,
+  `a.__cmp__(b)`, is `unknownAttribute`.
+- A receiver that is no place, such as a literal `[1].__lt__([2])`, a
+  call's result or `List[Int]()` compared by `__eq__`, is outside the
+  subset (#206): the parser rejects the member of a value that is not a
+  place, and the compiler's own report of the temporary's mutability is
+  not modelled.
+
+Not yet modelled. An array or a list whose element type holds a struct has
+no such method yet (#194): the call is `unknownAttribute` where the
+compiler accepts it, as the operators keep their earlier result. An
+`Int`'s or a `Bool`'s comparison methods by name, such as
+`x.__lt__(y)`, are not modelled either; the compiler accepts them, as it
+does the operators. Both wait for a ticket of their own.
+
 ## Tests of `Int` and list operands
 
 `and`, `or`, `not` and the condition of an `if` or a loop test an `Int`

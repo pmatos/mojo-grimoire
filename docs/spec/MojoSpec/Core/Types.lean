@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Names, types, conventions and operators: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10930619960376832805")
+:::moduleDocs (fingerprint := "4384435649127580840")
 :::
 
 The names, types, argument conventions and operators of the core calculus,
@@ -139,7 +139,11 @@ short-circuit, as in Mojo: the right operand is evaluated only when the left
 one does not decide the result.
 :::
 
-:::readable MojoGrimoire.Core.BinOp.arith (fingerprint := "5793001935166250634")
+:::readable MojoGrimoire.Core.BinOp.ofMethod MojoGrimoire.Core.BinOp.arith (fingerprint := "10530649214720549027")
+*Definition: a comparison method's operator.* The comparison that a method
+name stands for: `__lt__`, `__le__`, `__gt__`, `__ge__`, `__eq__` and
+`__ne__`.
+
 *Definition: integer arithmetic.* Each operator of the first row is a
 function on the integers, before any wrapping to 64 bits: $`/\!/` rounds
 toward negative infinity and $`\%` takes the sign of the divisor, and both

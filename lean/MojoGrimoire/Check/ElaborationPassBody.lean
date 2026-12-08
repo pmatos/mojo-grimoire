@@ -89,7 +89,7 @@ theorem lowered_passes (p : Program) (fd : FunDecl) (n : Nat) (body : fd.body = 
 
 
 def initial (fd : FunDecl) (mode : Bool) (ph : Phase) (stage : Stage) (folds : Bool) : State :=
-  {vars := fd.params.reverse.map paramState, live := true, stale := [], changes := [], phase := ph, stage := stage, strictIndices := mode, folds := folds}
+  {vars := bodyStates fd, live := true, stale := [], changes := [], phase := ph, stage := stage, strictIndices := mode, folds := folds}
 
 def NormalExit (p : Program) (fd : FunDecl) (s : State) : Prop :=
     ∃ t, (checkBlock p fd fd.body).run s = .ok ((),t) ∧ t.live = true ∧ t.events = [] ∧ EndState t
@@ -113,7 +113,10 @@ theorem normal_verdict (p : Program) (fd : FunDecl) (mode : Bool) (ph : Phase) (
 
 theorem pass_normal (p : Program) (fd : FunDecl) (mode : Bool) (ph : Phase) (stage : Stage) (folds : Bool)
     (n : Nat) (body : fd.body = passes n) (ordinary : ∀ a ∈ fd.params, a.conv ≠ .out) : NormalExit p fd (initial fd mode ph stage folds) := by
-  let s := initial fd mode ph stage folds
+  have bs := bodyStates_of_no_out fd ordinary
+  simp only [initial, bs]
+  let s : State := { vars := fd.params.reverse.map paramState, live := true, stale := [], changes := [], phase := ph, stage := stage, strictIndices := mode, folds := folds }
+  change NormalExit p fd s
   refine ⟨s, ?_,rfl,rfl,?_⟩
   · change (checkBlock p fd fd.body).run s = _
     rw [body,run_passes]
@@ -125,7 +128,11 @@ theorem pass_normal (p : Program) (fd : FunDecl) (mode : Bool) (ph : Phase) (sta
 theorem explicit_normal (p env : Program) (fd : FunDecl) (mode : Bool) (ph : Phase) (stage : Stage) (folds : Bool)
     (n : Nat) (body : fd.body = passes n) (ordinary : ∀ a ∈ fd.params, a.conv ≠ .out) (phase : ph ≠ .inst)
     (signature : checkSignature env (elabFun p fd) = .ok ()) : NormalExit env (elabFun p fd) (initial (elabFun p fd) mode ph stage folds) := by
-  let s := initial fd mode ph stage folds
+  have bs0 := bodyStates_of_no_out fd ordinary
+  have bs : bodyStates (elabFun p fd) = fd.params.reverse.map paramState := bs0
+  simp only [initial, bs]
+  let s : State := { vars := fd.params.reverse.map paramState, live := true, stale := [], changes := [], phase := ph, stage := stage, strictIndices := mode, folds := folds }
+  change NormalExit env (elabFun p fd) s
   let f := {fd with body := []}
   have distinct := signature_distinct _ _ signature
   obtain ⟨t,run,live,events,ends,_⟩ := empty_body_exit p env f (elabFun p fd) s rfl distinct ordinary phase

@@ -189,6 +189,9 @@ def listMethodOn (r : Ref) (m : Name) (vs : List Value) : EvalM Result := do
     let w ← readValue v
     writeRef r (.list (es.eraseIdx j))
     pure (.value w)
+  | m, [v] => match BinOp.ofMethod m with
+    | some op => do pure (.value (← binary op (.list es) v))
+    | none => stuck s!"unknown list method {m}"
   | _, _ => stuck s!"unknown list method {m}"
 
 /-- The list that the standard library's `range`, which only `List[u](…)`
