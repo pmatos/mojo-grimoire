@@ -23,8 +23,10 @@ choices (#18):
   or `return same(r)`, is `escapingReference`, as the compiler reports it
   ("cannot return reference with incompatible origin"): the binding
   remembers that it may (`MojoGrimoire.Check.tempOrigin`). A `return` of
-  the call itself, `return same(T(1))`, is still rejected as
-  `notAPlace`, where the compiler reports `escapingReference` (#366).
+  the call itself, `return same(T(1))`, is `escapingReference` too, as
+  the compiler reports it (#366): the call leaves the temporary out of
+  its origins, and the return compares the result type first
+  (`MojoGrimoire.Check.refReturn`).
 - A `ref` binding needs a place with a memory origin. A `read` parameter,
   or a method's `read self`, of a type that Mojo uses by value
   (`MojoGrimoire.Check.byValueIn`), such as an `Int` or a

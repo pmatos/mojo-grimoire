@@ -60,6 +60,25 @@ private def lib : List FunDecl :=
    ⟨"swapRes", [⟨.mutable, "a", res⟩, ⟨.mutable, "b", res⟩], .noneType, [], none⟩,
    pick, left, look, bigger]
 
+/-- `def pickInt(ref x: Int) -> ref [x] Int: return x` -/
+private def pickInt : FunDecl :=
+  ⟨"pickInt", [⟨.ref, "x", .int⟩], .int, [.ret (some (use "x"))], some ["x"]⟩
+
+/-- `def chooseInt(ref a: Int, ref b: Int) -> ref [a] Int: return a` -/
+private def chooseInt : FunDecl :=
+  ⟨"chooseInt", [⟨.ref, "a", .int⟩, ⟨.ref, "b", .int⟩], .int,
+    [.ret (some (use "a"))], some ["a"]⟩
+
+/-- `def pick2Int(ref a: Int, ref b: Int, first: Bool) -> ref [a, b] Int` -/
+private def pick2Int : FunDecl :=
+  ⟨"pick2Int", [⟨.ref, "a", .int⟩, ⟨.ref, "b", .int⟩, ⟨.read, "first", .bool⟩], .int,
+    [.ifElse (use "first") [.ret (some (use "a"))] [.ret (some (use "b"))]],
+    some ["a", "b"]⟩
+
+/-- `def idInt(v: Int) -> Int: return v` -/
+private def idInt : FunDecl :=
+  ⟨"idInt", [⟨.read, "v", .int⟩], .int, [.ret (some (use "v"))], none⟩
+
 /-- The program with the extra functions `funs` and a `main` whose body is
 `body`. -/
 private def prog (body : List Stmt) (funs : List FunDecl := []) : Program :=
@@ -117,6 +136,37 @@ private def pickAB : Expr := .call "pick" [use "a", use "b", .bool true]
 -- `def wrong(ref a: Res, ref b: Res) -> ref [a] Res: return b`
 #guard verdict (prog [] [⟨"wrong", [⟨.ref, "a", res⟩, ⟨.ref, "b", res⟩], res,
   [.ret (some (use "b"))], some ["a"]⟩]) == some (.escapingReference "wrong")
+
+-- `def twice(ref y: Int) -> ref [y] Int: return pickInt(1)`: a returned
+-- reference to a temporary origin argument is an escaping reference (#366),
+-- and the result type is compared first.
+#guard verdict (prog [] [pickInt, ⟨"twice", [⟨.ref, "y", .int⟩], .int,
+  [.ret (some (.call "pickInt" [.int 1]))], some ["y"]⟩]) ==
+  some (.escapingReference "twice")
+#guard verdict (prog [] [pickInt, ⟨"twice", [⟨.ref, "y", .int⟩], .bool,
+  [.ret (some (.call "pickInt" [.int 1]))], some ["y"]⟩]) ==
+  some (.typeMismatch .bool .int)
+
+-- The same for a construction, a call's result and an operation.
+#guard verdict (prog [] [⟨"twice", [⟨.ref, "y", res⟩], res,
+  [.ret (some (.call "look" [.call "Res" [.int 1]]))], some ["y"]⟩]) ==
+  some (.escapingReference "twice")
+#guard verdict (prog [] [pickInt, idInt, ⟨"twice", [⟨.ref, "y", .int⟩], .int,
+  [.ret (some (.call "pickInt" [.call "idInt" [.int 1]]))], some ["y"]⟩]) ==
+  some (.escapingReference "twice")
+#guard verdict (prog [] [pickInt, ⟨"twice", [⟨.ref, "y", .int⟩], .int,
+  [.ret (some (.call "pickInt" [.binary .add (.int 1) (.int 2)]))], some ["y"]⟩]) ==
+  some (.escapingReference "twice")
+
+-- One temporary origin argument among several: `return pick2Int(1, y, True)`.
+#guard verdict (prog [] [pick2Int, ⟨"twice", [⟨.ref, "y", .int⟩], .int,
+  [.ret (some (.call "pick2Int" [.int 1, use "y", .bool true]))], some ["y"]⟩]) ==
+  some (.escapingReference "twice")
+
+-- A temporary passed to a parameter that the origin does not name is left
+-- out of the return's origins: `return chooseInt(y, 1)` is accepted.
+#guard verdict (prog [] [chooseInt, ⟨"get", [⟨.ref, "y", .int⟩], .int,
+  [.ret (some (.call "chooseInt" [use "y", .int 1]))], some ["y"]⟩]) == none
 
 /-- A function `name(ref b: Box) -> ref [b] Res` whose body is `body`. -/
 private def fromBox (name : Name) (body : List Stmt) : FunDecl :=
