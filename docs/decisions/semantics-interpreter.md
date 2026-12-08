@@ -64,7 +64,9 @@ corrected against the compiler's recorded results (#25):
 - A temporary passed to a borrowing parameter is destroyed right after the
   call, after the parameters and before the local variables whose last use
   the call is (#407); the unused result of an expression statement is
-  destroyed at once, before the call's temporaries (#199).
+  destroyed at once, before the call's temporaries (#199). A parameter, or
+  a local variable, that a reference the operation returns may point into
+  dies after those, once the statement has read that reference (#422).
   A temporary origin argument of a call that returns a reference can
   outlive the call. Its location stays live for the reference's last use,
   including when it holds a scalar (#31, #80,
