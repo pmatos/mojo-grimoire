@@ -36,6 +36,17 @@ def consumedSlot (ctx : Ctx) (p : Place) (m : Name) (n : Nat) (partsOnly := fals
   | some q => if ctx.sl.isSlot q != partsOnly then ctx.sl.of q else []
   | none => []
 
+/-- The slots that a call's `var` arguments transfer, `q^`. Mojo moves
+them once every argument has been read, after the late getters, so they are
+not dropped with the arguments. With `partsOnly`, find the enclosing slot
+when the argument transfers a proper part. -/
+def transferredArgs (sl : Slots) (partsOnly := false) : List Param → List Expr → List Place
+  | prm :: prms, a :: args =>
+    union (match prm.conv, a with
+      | .owned, .transfer p => if sl.isSlot p != partsOnly then sl.of p else []
+      | _, _ => []) (transferredArgs sl partsOnly prms args)
+  | _, _ => []
+
 mutual
 /-- The slots that method calls in `e` consume, or whose proper parts they
 consume when `partsOnly` holds. Calls in index expressions count too. -/

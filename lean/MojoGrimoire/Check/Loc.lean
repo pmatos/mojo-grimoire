@@ -293,10 +293,15 @@ def passedPlace (prog : Program) (c : Conv) (p : Place) : CheckM PassedLoc := do
 /-- The arguments among `args` that are passed as locations: every located
 operand whose parameter is `read`, `mut` or `ref`, except an `Int` or a
 `Bool` passed `read`, which is copied. A call that returns a reference is
-reported by its first origin. -/
+reported by its first origin. A transfer `q^` is passed as the location
+`q`, mutably when the parameter is `var`, which the compiler takes it from
+(#572). -/
 def locationArgs (prog : Program) : List Param → List Expr → CheckM (List PassedLoc)
   | prm :: prms, a :: args => do
     let rest ← locationArgs prog prms args
+    if let .transfer p := a then
+      let c := if prm.conv == .owned then .mutable else prm.conv
+      return (← passedPlace prog c p) :: rest
     if passedByValue prog prm then return rest
     if let .place p := a then return (← passedPlace prog prm.conv p) :: rest
     let some (o :: os, mutable) ← possibleLocation prog a | return rest
