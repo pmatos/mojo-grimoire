@@ -189,7 +189,10 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
     | some ft => match declaredMethod prog (some ft) "__call__" with
       | some (s, fd) => callOfCallable s fd (.field p' "copy") []
       | none => (.method p' "copy" [], none)
-    | none => (.copy p', t)
+    | none =>
+      match t.bind fun t => declaredMethod prog (some t) "copy" with
+      | some (_, fd) => (.method p' "copy" [], some fd.result)
+      | none => (.copy p', t)
   | .call f args =>
     match declaredMethod prog (env.lookup f) "__call__" with
     | some (s, fd) => callOfCallable s fd (.var f) (inferArgs prog env fd.params.tail args)

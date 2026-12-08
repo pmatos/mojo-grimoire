@@ -2,6 +2,7 @@ import VersoManual
 import MojoSpecSite.ReadableElab
 import MojoSpec.Check.Errors
 import MojoSpec.Check.Env
+import MojoSpec.Check.Printable
 import MojoSpec.Check.State
 import MojoSpec.Check.Loc
 import MojoSpec.Check.Fit
@@ -10,6 +11,7 @@ import MojoSpec.Check.Transfer
 import MojoSpec.Check.Pass
 import MojoSpec.Check.Operators
 import MojoSpec.Check.Methods
+import MojoSpec.Check.Params
 import MojoSpec.Check.Folded
 import MojoSpec.Check.Compare
 import MojoSpec.Check.Logic
@@ -51,6 +53,7 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Errors "Errors" MojoSpec.Check.Errors (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Env "The program's tables" MojoSpec.Check.Env (level := 1)}
+{includeReadable "." MojoGrimoire.Check.Printable "Printable types" MojoSpec.Check.Printable (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.State "The context of validation" MojoSpec.Check.State (level := 1)}
 
@@ -100,6 +103,7 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.Resolve "Resolution before a signature" MojoSpec.Check.Resolve (level := 1)}
 
+{includeReadable "." MojoGrimoire.Check.Params "Parameters on entry" MojoSpec.Check.Params (level := 1)}
 {includeReadable "." MojoGrimoire.Check.Program "Programs" MojoSpec.Check.Program (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Instantiate "Instantiation" MojoSpec.Check.Instantiate (level := 1)}

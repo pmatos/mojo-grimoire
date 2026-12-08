@@ -212,13 +212,18 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) : P FunDecl := do
   expectSym "("
   let ps ← params selfTy fuel
   let _ ← acceptKw "raises"
-  let (origin, result) ← if ← acceptSym "->" then
+  let arrow ← acceptSym "->"
+  let (origin, result) ← if arrow then
       if ← acceptKw "ref" then
         expectSym "["
         let os ← originNames fuel
         pure (some os, ← ty fuel)
       else pure (none, ← ty fuel)
     else pure (none, .noneType)
+  if ps.countP (·.conv == .out) > 1 then
+    fail "function may not have multiple 'out' arguments"
+  if arrow && ps.any (·.conv == .out) then
+    fail "functions must not declare both an 'out' argument and a return type"
   let body ← block fuel
   let fd : FunDecl := ⟨f, ps, result, body, origin⟩
   let owner := match selfTy with

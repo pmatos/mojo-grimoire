@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Checking destruction on function entry" =>
 
-:::moduleDocs (fingerprint := "4411017298560815911")
+:::moduleDocs (fingerprint := "14117183797150715203")
 :::
 
 :::readable MojoGrimoire.Check.EntryPreservation.Ready MojoGrimoire.Check.EntryPreservation.ReadyPlace MojoGrimoire.Check.EntryPreservation.ready_run MojoGrimoire.Check.EntryPreservation.ready_drops (fingerprint := "7686058099184140973")
@@ -22,6 +22,6 @@ After a signature checks, parameter names are distinct. All managed parameters e
 Entry liveness selects which parameters die before the first statement. The local declarations collected from the function cannot add another destruction of a selected parameter. In the actual initial parameter state, checking this entire preamble succeeds for any body with distinct parameter names, independently of whether that body later checks.
 :::
 
-:::readable MojoGrimoire.Check.EntryPreservation.elabFun_empty_accepts (fingerprint := "14494821806038219108")
-For an empty ordinary function, making ownership explicit can turn the empty body into a sequence of strict destructions of owned arguments. For every valid signature, block validation accepts the complete explicit block in the type and flow passes, with arbitrary parameter count and types. The enclosing function check still reports a missing return if the signature requires a result.
+:::readable MojoGrimoire.Check.EntryPreservation.elabFun_empty_accepts (fingerprint := "1342443924096752976")
+For an empty ordinary function, making ownership explicit can turn the empty body into a sequence of strict destructions of owned arguments. For every valid signature without an `out` result, block validation accepts the complete explicit block in the type and flow passes, with arbitrary parameter count and types. The enclosing function check still reports a missing return if the signature requires a result.
 :::

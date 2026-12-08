@@ -3,9 +3,8 @@ import MojoGrimoire.Check.Errors
 /-!
 What the checker looks up in a program: its structs and functions, the
 fields and methods of a struct, the signature of each call and method call,
-how the values of a type are copied and destroyed, and which of them
-`print` can write. Inference, the checker and elaboration all read the
-signatures of calls here.
+and how the values of a type are copied and destroyed. Inference, the
+checker and elaboration all read the signatures of calls here.
 -/
 
 namespace MojoGrimoire.Check
@@ -117,10 +116,15 @@ def Signature.allParams (sig : Signature) : List Param :=
   sig.self.toList ++ sig.params
 
 /-- The signature of the function `fd`, or of the method `fd` with its
-first parameter as the receiver. -/
+first parameter as the receiver. An `out` parameter that is the result
+(`FunDecl.resultOut`) is not one that a caller passes, and its type is the
+call's result. -/
 def funSig (fd : FunDecl) (method : Bool) : Signature :=
-  if method then ⟨fd.params.head?, fd.params.tail, fd.result, fd.origin, false⟩
-  else ⟨none, fd.params, fd.result, fd.origin, false⟩
+  let ps := if method then fd.params.tail else fd.params
+  let self := if method then fd.params.head? else none
+  match fd.resultOut with
+  | some out => ⟨self, ps.filter (·.conv != .out), out.ty, none, false⟩
+  | none => ⟨self, ps, fd.result, fd.origin, false⟩
 
 /-- The signature of the method `m` of a list of elements of type `t` when
 it is called with `n` arguments. Each method takes its `self` `mut`.
@@ -197,13 +201,6 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
   | none, none => match calleeMethod f with
     | some (s, m, _) => throw (.missingMethod (.struct s) m)
     | none => throw (.unknownFunction f)
-
-/-- Whether `print` can write a value of type `t`: an `Int`, a `Bool`, or a
-list or an array of values it can write. -/
-def printable : Ty → Bool
-  | .int | .bool => true
-  | .list t | .array t _ => printable t
-  | _ => false
 
 /-- How the values of the type `t` can be copied. `Int`, `Bool` and `None`
 are implicitly copyable, as in Mojo; a list or an array only explicitly,

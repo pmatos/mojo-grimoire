@@ -209,10 +209,17 @@ theorem checkedCallOperand {prog : Program} {s : Check.State} {f : Name} {args :
         have result : ValueTy fd.result := by
           rcases fragment.result c.mem with h | h | h <;> simp [ValueTy, h]
         have checks := fun a mem => argChecks a mem (argsAvoid (fun e => by subst e; rw [c.found]; rfl) a mem)
-        refine (sigCallReads mode fragment locals (.inl hf) _ c.origin
-          (fun prm mem => (c.params prm mem).elim ArgParam.scalar ArgParam.struct) fields _ asRef late
+        have h : fd.resultOut = none := Check.resultOut_none c.noOut
+        have sameParams : (funSig fd false).params = fd.params := by simp [Check.funSig, h]
+        have sameOrigin : (funSig fd false).origin = none := by
+          rw [Check.funSig_origin, h]; exact c.origin
+        have sameResult : (funSig fd false).result = fd.result := by simp [Check.funSig, h]
+        refine (sigCallReads mode fragment locals (.inl hf) _ sameOrigin
+          (fun prm mem => (c.params prm (by rw [sameParams] at mem; exact mem)).elim ArgParam.scalar ArgParam.struct) fields _ asRef late
           checks).weaken ?_
         rintro _ ⟨rfl, arity, typed, places, exclusive⟩
+        rw [sameParams] at arity typed places exclusive
+        rw [sameResult]
         exact .call c unbound result arity typed places exclusive
       · obtain ⟨sd, found, hs⟩ := constructSig cons
         rw [hs] at hsig

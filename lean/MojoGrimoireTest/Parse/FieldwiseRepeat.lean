@@ -133,10 +133,10 @@ private def repeated : Option Outcome := some (.rejected ⟨"S", .duplicate "__i
   "    def __init__(out self, x: Int):", "        self.x = 7",
   "def main():", "    print(1)"] == repeated
 
--- An `__init__` that returns a value is no repeat, and keeps the checker's
--- error.
-#guard runLines ["@fieldwise_init", "struct S:", "    var x: Int",
+-- An `__init__` that returns a value is no repeat: the declaration is a
+-- syntax error, as the compiler fails to parse it.
+#guard (readLines ["@fieldwise_init", "struct S:", "    var x: Int",
   "    def __init__(out self, var x: Int) -> Int:", "        self.x = 7", "        return 1",
-  "def main():", "    print(1)"] == some (.rejected ⟨"S.__init__", .invalidReturn "__init__"⟩)
+  "def main():", "    print(1)"]) matches .error (.syntax ⟨4, "functions must not declare both an 'out' argument and a return type"⟩)
 
 end MojoGrimoireTest.Parse.FieldwiseRepeat

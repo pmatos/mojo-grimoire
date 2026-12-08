@@ -134,6 +134,20 @@ theorem OpFunctions.result {prog : Program} (fragment : OpFunctions prog) {fd : 
     (mem : fd ∈ prog.funs) : fd.result = .noneType ∨ fd.result = .int ∨ fd.result = .bool :=
   (opFun_parts (fragment.2 fd mem)).2.2.2.1
 
+/-- A function of the scalar fragment has no `out` parameter. -/
+theorem ScalarCallee.noOut {prog : Program} {f : Name} {fd : FunDecl} (callee : ScalarCallee prog f fd) :
+    ∀ prm ∈ fd.params, prm.conv ≠ .out := by
+  intro prm mem
+  rcases callee.params prm mem with h | h
+  · obtain ⟨conv, -⟩ := scalarParam_parts h
+    intro hout
+    rw [hout] at conv
+    rcases conv with c | c | c <;> cases c
+  · simp only [structParam, Bool.and_eq_true] at h
+    intro hout
+    rw [hout] at h
+    cases h.1
+
 /-- A scalar parameter is passed by value unless it is `mut`. -/
 theorem passedByValue_scalar {prog : Program} {prm : Param} (param : scalarParam prm = true) :
     passedByValue prog prm = !(prm.conv == .mutable) := by

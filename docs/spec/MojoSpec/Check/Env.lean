@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The program's tables: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14291224633140713584")
+:::moduleDocs (fingerprint := "12411495219237758648")
 :::
 
 What validation looks up in a program: its structs and functions, the
@@ -34,14 +34,16 @@ rejected as such. `fieldNames` gives the names of the fields of a struct
 type, and none for any other type.
 :::
 
-:::readable MojoGrimoire.Check.Signature MojoGrimoire.Check.Signature.allParams MojoGrimoire.Check.funSig (fingerprint := "16001441666545275462")
+:::readable MojoGrimoire.Check.Signature MojoGrimoire.Check.Signature.allParams MojoGrimoire.Check.funSig (fingerprint := "7392263152742440427")
 *Definition: signatures.* What a call needs to know of what it calls is
 its signature: the parameter that takes a method's receiver, absent for a
 function or a construction; its other parameters; its result; for a result
 that is a reference, the parameters it points into; and whether the result
 has a generic type, which Mojo builds in place whatever type it stands
 for. A function's signature takes its parameters as they are declared; a
-method's takes the first, `self`, as its receiver.
+method's takes the first, `self`, as its receiver. A function's `out`
+parameter other than that `self` is its result, not one of its parameters,
+and that result has no origin.
 :::
 
 :::readable MojoGrimoire.Check.listMethod (fingerprint := "1574394717472103448")
@@ -129,13 +131,6 @@ own is the `print` statement when the program declares no struct and no
 function named `print`, and no variable in scope has that name. A struct
 or a function of that name hides it, as one named `range` hides `range`,
 and inference makes the statement a call of it.
-:::
-
-:::readable MojoGrimoire.Check.printable (fingerprint := "7408151263249838034")
-*Definition: printable types.* A value that `print` can write is an
-$`\mathsf{Int}`, a $`\mathsf{Bool}`, or a list or an array of values that
-`print` can write, nested ones included. A string literal is written as it
-is, and no other type has a text that `print` writes.
 :::
 
 :::readable MojoGrimoire.Check.preludeNames MojoGrimoire.Check.builtinName MojoGrimoire.Check.resolutionPreludeNames (fingerprint := "7028807663104520018")
