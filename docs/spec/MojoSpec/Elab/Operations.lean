@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Elaborating operations: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14116399116074172801")
+:::moduleDocs (fingerprint := "10864434241594934273")
 :::
 
 Making destruction explicit in the operations of an expression: the drops that each
@@ -29,7 +29,7 @@ them from its operands instead of walking the operands again, so that a
 right-nested chain of operators, such as `a and (b or (a and …))` or
 `k + (k + …)`, is made explicit in time linear in its depth.
 
-:::readable MojoGrimoire.Elab.droppedIn MojoGrimoire.Elab.droppedList (fingerprint := "18211058490867578282")
+:::readable MojoGrimoire.Elab.droppedIn MojoGrimoire.Elab.droppedList (fingerprint := "6266592378467842906")
 *Definition: what an explicit expression destroys.* The slots that the
 drops of an explicit expression, or list of operands, name, at every
 depth, also inside the argument of $`\mathsf{List}[u](e)`.
@@ -48,7 +48,7 @@ hidden variables of the temporaries made in its operands, which die with
 the temporaries that a call borrows, the last made first.
 :::
 
-:::readable MojoGrimoire.Elab.elabExpr MojoGrimoire.Elab.elabOps MojoGrimoire.Elab.elabLate MojoGrimoire.Elab.elabPlace (fingerprint := "4278078085118057160")
+:::readable MojoGrimoire.Elab.elabExpr MojoGrimoire.Elab.elabOps MojoGrimoire.Elab.elabLate MojoGrimoire.Elab.elabPlace (fingerprint := "11711646677961108864")
 *Definition: elaborating expressions.* Each call, method call, operator,
 list literal, $`\mathsf{List}[u](e)` and `.copy()` is wrapped with what it
 destroys, and its operands are made explicit in turn, each with the slots that the later

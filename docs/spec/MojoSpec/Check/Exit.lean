@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Ends, exits, joins and loops: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10156090559541423032")
+:::moduleDocs (fingerprint := "3324154248590196850")
 :::
 
 What the checking of statements and blocks needs where variables end,
@@ -102,13 +102,13 @@ The whole check is the flow phase's, a use's stage, but for a variable
 that may not end, which is the last stage's.
 :::
 
-:::readable MojoGrimoire.Check.endScope (fingerprint := "10386372723926419481")
+:::readable MojoGrimoire.Check.endScope (fingerprint := "7851114741122059748")
 *Rule: the end of a scope.* The variables a block declared end with it,
 each checked as above if the end of the block is reached, and leave the
 sets of invalidated references.
 :::
 
-:::readable MojoGrimoire.Check.joinUninit MojoGrimoire.Check.joinMay MojoGrimoire.Check.joinStates (fingerprint := "8157629670698940526")
+:::readable MojoGrimoire.Check.joinUninit MojoGrimoire.Check.joinMay MojoGrimoire.Check.joinStates (fingerprint := "17688164608139128029")
 *Rule: joining branches.* After an `if`, a part is uninitialized when
 either branch leaves it so, and may hold a value when either branch may;
 $`M`, $`T` and $`P` are the unions of the branches' sets, and

@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Instantiation: readable blocks" =>
 
-:::moduleDocs (fingerprint := "18247181969838513300")
+:::moduleDocs (fingerprint := "13897759879287400739")
 :::
 
 The instantiation phase, and the checking of whole programs in Mojo's three tiers.
@@ -54,7 +54,7 @@ else in validation. A struct that declares no
 destroys its fields, the last first.
 :::
 
-:::readable MojoGrimoire.Check.instantiate MojoGrimoire.Check.checkInstBodies MojoGrimoire.Check.checkInst MojoGrimoire.Check.checkTiers MojoGrimoire.Check.checkProgramAs MojoGrimoire.Check.checkWithBodies MojoGrimoire.Check.indexCallIn MojoGrimoire.Check.indexCallsIn MojoGrimoire.Check.indexCallAt MojoGrimoire.Check.indexCallStmt MojoGrimoire.Check.indexCallBlock MojoGrimoire.Check.indexedCalls MojoGrimoire.Check.checkProgram (fingerprint := "16061386137950575322")
+:::readable MojoGrimoire.Check.instantiate MojoGrimoire.Check.checkInstBodies MojoGrimoire.Check.checkInst MojoGrimoire.Check.checkTiers MojoGrimoire.Check.checkProgramAs MojoGrimoire.Check.checkWithBodies MojoGrimoire.Check.checkProgram (fingerprint := "11505610913978591449")
 *Rule: instantiation.* A body is instantiated once. Its own errors come
 first, in the order of the body: a literal of $`\mathsf{Int}`s of the
 wrong length, and a constant index out of an array's or an
@@ -65,18 +65,8 @@ The instantiation starts from `main`, and then takes the bodies that
 program is checked in the type phase, then the flow phase, then the
 instantiation phase, and rejected with the first error found.
 
-Both passes use the same input terms and their explicit bodies for instantiation.
-It is checked twice (`checkProgramAs`). The first pass leaves a temporary
-origin argument in a place's index out of the origins, as anywhere else, so that a rejected program gets Mojo's first error. A
-program that the first pass accepts is checked again, in a strict pass that
-rejects every such argument. Index temporaries in accepted programs live
-until the index reads them, which Appendix A lists as a divergence. The
-second pass runs only
-when an index of some body holds a call of a function or a method
-(`indexedCalls`): elsewhere the two passes cannot differ, and a program
-pays for one.
-
-Between the two, a program that the first pass accepts and that holds a
+A temporary origin argument in a place's index is named and dies when
+the index is read. A program that the tiers accept and that holds a
 constant test that makes code dead, or an integer literal expression
 that Mojo and execution compute differently
 (`programFolds`), is rejected at its first test of an

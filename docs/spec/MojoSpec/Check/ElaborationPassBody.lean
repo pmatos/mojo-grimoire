@@ -7,10 +7,10 @@ open MojoSpecSite
 
 #doc (Manual) "Bodies consisting of pass statements" =>
 
-:::moduleDocs (fingerprint := "12490314583060490302")
+:::moduleDocs (fingerprint := "17983494126525523238")
 :::
 
-:::readable MojoGrimoire.Check.PassBodyPreservation.passes MojoGrimoire.Check.PassBodyPreservation.check_pass MojoGrimoire.Check.PassBodyPreservation.run_passes MojoGrimoire.Check.PassBodyPreservation.append_blocks (fingerprint := "3447712898966143475")
+:::readable MojoGrimoire.Check.PassBodyPreservation.passes MojoGrimoire.Check.PassBodyPreservation.check_pass MojoGrimoire.Check.PassBodyPreservation.run_passes MojoGrimoire.Check.PassBodyPreservation.append_blocks (fingerprint := "10092308427284491597")
 A `pass` leaves control, variables and instantiations alone. A sequence of these statements simply clears temporary information about changes made by the operands of the previous statement. Consecutive blocks have the same effect as their concatenation.
 :::
 
@@ -22,7 +22,7 @@ Skipping the entry drop of an `out` result runs through a block of `pass` statem
 A sequence of `pass` statements introduces no declarations, reads no variables and needs no temporary cells. The explicit body therefore consists of its parameter destructions followed by exactly those same statements.
 :::
 
-:::readable MojoGrimoire.Check.PassBodyPreservation.initial MojoGrimoire.Check.PassBodyPreservation.NormalExit MojoGrimoire.Check.PassBodyPreservation.normal_verdict (fingerprint := "6381120143453531924")
+:::readable MojoGrimoire.Check.PassBodyPreservation.initial MojoGrimoire.Check.PassBodyPreservation.NormalExit MojoGrimoire.Check.PassBodyPreservation.normal_verdict (fingerprint := "15198473115332187170")
 An ordinary body starts with its parameters in scope and control at entry. If it reaches the end with all ordinary variables in an admissible final state and no instantiations recorded, its result is determined by its signature, its reference origin and whether its result type requires a return.
 :::
 

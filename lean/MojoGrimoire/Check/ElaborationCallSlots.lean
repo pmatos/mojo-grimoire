@@ -62,7 +62,7 @@ theorem direct_inputs (ctx : Ctx) (ps : List Param) (xs : List Name) (prm : Para
     | cons y ys =>
       rcases List.mem_cons.mp part with same | tail
       · cases same
-        simp [places,directArgs,lateValue,directOf,normal,indexUses,diff,union,byRef]
+        simp [places,directArgs,lateValue,directOf,normal,byRef]
       · simp only [places,List.map_cons,directArgs,lateValue,List.headD_cons,List.tail_cons,List.mem_cons]
         exact .inr (ih ys tail)
 
@@ -71,8 +71,8 @@ theorem op_args (ctx : Ctx) (xs : List Name) (after held : List Place) :
   induction xs generalizing after held with
   | nil => exact ⟨rfl,rfl⟩
   | cons x xs ih =>
-    simp [places,elabOps,lateValue,isGetter,elabExpr,elabPlace,literalReads,
-      MojoGrimoire.Check.union, List.filter_nil, List.nil_append, List.append_nil]
+    simp [places,elabOps,lateValue,isGetter,elabExpr,elabPlace,droppedIn,placeDrops,literalReads,
+      MojoGrimoire.Check.union, List.filter_nil, List.append_nil]
     exact ih after held
 
 theorem distinct_union (a b : List Place) (ha : a.Nodup) (hb : b.Nodup) : (union a b).Nodup := by
@@ -93,7 +93,7 @@ theorem inputs (ctx : Ctx) (xs : List Name) (modes : List Bool) (normal : ∀ x 
     change d ∈ directArgs ctx (.place (.var x) :: places xs) modes at mem
     simp only [directArgs,lateValue,Bool.false_eq_true,ite_false,List.mem_cons] at mem
     rcases mem with rfl | rest
-    · exact ⟨x,List.mem_cons_self,by simp [directOf,root,indexUses,diff,union]⟩
+    · exact ⟨x,List.mem_cons_self,by simp [directOf,root]⟩
     · obtain ⟨y,mem,eq⟩ := ih _ tail _ rest
       exact ⟨y,List.mem_cons_of_mem _ mem,eq⟩
 

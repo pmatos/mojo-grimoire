@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "A subscript of a wrapped place" =>
 
-:::moduleDocs (fingerprint := "12770315713035268205")
+:::moduleDocs (fingerprint := "13048030740892412721")
 :::
 
 Once its index is evaluated, a subscript checks that no change since the place was located invalidates it, and records a change of an array that it may change. The places a reference may be, their shapes and the references a change invalidates read only the declared types, access modes and origins of the bindings and the place with its releases erased, so the subscript of a place and of a wrapping of it record the same change in two quiet states of the same shape.
@@ -36,7 +36,7 @@ The shape of a place and of a wrapping of it, and the references that a change i
 The check that no change since a place was located invalidates it succeeds at a wrapping of the place in a quiet state of the same shape when it succeeds at the place, and changes neither state.
 :::
 
-:::readable MojoGrimoire.Check.TypeCleanup.Same.modify MojoGrimoire.Check.TypeCleanup.record_lowered (fingerprint := "12069418423420421334")
+:::readable MojoGrimoire.Check.TypeCleanup.Same.modify MojoGrimoire.Check.TypeCleanup.record_lowered (fingerprint := "16554212665653859706")
 Changing the same fields other than the bindings keeps two states of the same shape so, and recording a change of a place and of a wrapping of it does.
 :::
 

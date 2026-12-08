@@ -37,10 +37,10 @@ one as a local variable, and a use of a reference into it as a use of it
 (`MojoGrimoire.Elab.locSlots`). An index owns its temporary origins until it reads them.
 An assignment to an integer element reads the final index after its
 right-hand side.
-When an ordinary local in an index is destroyed differs from Mojo, which
-Appendix A lists as a divergence. A subscript
-that Mojo reads late is read only once its call's arguments are
-evaluated.
+A place's indices are evaluated before the place is read, so a value
+whose last use is in one dies there, and a temporary origin argument in
+an index is named and dies when the index is read. A subscript that Mojo
+reads late is read only once its call's arguments are evaluated.
 
 :::readable MojoGrimoire.Elab.isTempArg MojoGrimoire.Elab.tempParams MojoGrimoire.Elab.Temps MojoGrimoire.Elab.wrapTemp (fingerprint := "126847602197278885")
 *Definition: a temporary origin argument.* An argument passed to a

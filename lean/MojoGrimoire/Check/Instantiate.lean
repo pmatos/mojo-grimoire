@@ -133,59 +133,9 @@ def checkTiers (terms : Program) (bodies : Thunk Program) (strict : Bool) :
 /-- Checks a program: it is accepted, or rejected with the first error of
 the type phase, or else of the flow phase, or else of the instantiation
 phase, which the compiler reports in that order of tiers (`Phase`,
-ADR-2026-11-21-1941). When `strict` holds, a temporary origin argument in
-a place's index is rejected (`strictIndices`). -/
+ADR-2026-11-21-1941). -/
 def checkProgramAs (prog : Program) (strict : Bool) : Except Rejection Unit :=
   checkTiers prog (Thunk.mk fun _ => elabProgram prog) strict
-
-mutual
-/-- Whether the expression `e` calls a function or a method in the index of
-a place, or anywhere when `inIndex` holds. -/
-def indexCallIn (inIndex : Bool) : Expr → Bool
-  | .int _ | .bool _ | .str _ => false
-  | .place p | .transfer p | .copy p => indexCallAt p
-  | .call _ args => inIndex || indexCallsIn inIndex args
-  | .method p _ args => inIndex || indexCallAt p || indexCallsIn inIndex args
-  | .unary _ a | .withDrops a _ _ _ | .temp _ a => indexCallIn inIndex a
-  | .binary _ a b => indexCallIn inIndex a || indexCallIn inIndex b
-  | .list _ es | .listInit _ es => indexCallsIn inIndex es
-
-/-- Whether the expressions `es` call one so (`indexCallIn`). -/
-def indexCallsIn (inIndex : Bool) : List Expr → Bool
-  | [] => false
-  | e :: es => indexCallIn inIndex e || indexCallsIn inIndex es
-
-/-- Whether an index of the place `p` calls a function or a method. -/
-def indexCallAt : Place → Bool
-  | .var _ => false
-  | .field p _ | .transferred p => indexCallAt p
-  | .index p i => indexCallAt p || indexCallIn true i
-end
-
-mutual
-/-- Whether the statement `s` calls a function or a method in the index of
-a place (`indexCallIn`). -/
-def indexCallStmt : Stmt → Bool
-  | .pass | .ret none | .decl _ _ none => false
-  | .decl _ _ (some e) | .refDecl _ e | .expr e | .discard e | .ret (some e) => indexCallIn false e
-  | .assign p e => indexCallAt p || indexCallIn false e
-  | .print args => indexCallsIn false args
-  | .ifElse c a b => indexCallIn false c || indexCallBlock a || indexCallBlock b
-  | .whileLoop c body => indexCallIn false c || indexCallBlock body
-  | .drop p | .dropIfPresent p => indexCallAt p
-
-/-- Whether a statement of the block `b` does (`indexCallStmt`). -/
-def indexCallBlock : List Stmt → Bool
-  | [] => false
-  | s :: rest => indexCallStmt s || indexCallBlock rest
-end
-
-/-- Whether a body of the program `prog` calls a function or a method in
-the index of a place: only then can a temporary origin argument be in one. -/
-def indexedCalls (prog : Program) : Bool :=
-  let fn (fd : FunDecl) := indexCallBlock fd.body
-  prog.funs.any fn || prog.structs.any fun sd =>
-    sd.init.any fn || sd.deinit.any indexCallBlock || sd.methods.any fn
 
 /-- The bodies of the program `prog` written in its source, each with where
 it is, in the order in which `checkTypes` checks them: the free functions
@@ -213,23 +163,17 @@ def checkFolded (prog : Program) : Except Rejection Unit :=
   for (w, fd) in sourceBodies prog do
     let _ ← (checkBody prog false .type .ends fd true).mapError (⟨w, ·⟩)
 
-/-- Checks the ordinary and, when needed, strict index passes on the
-given terms. Both passes share the same explicit bodies for instantiation. -/
+/-- Checks the given terms, and rejects a program that holds a constant
+test that makes code dead at its first test of an `Int` or a list
+(`checkFolded`). -/
 def checkWithBodies (terms : Program) (bodies : Thunk Program) : Except Rejection Unit := do
   checkTiers terms bodies false
   if programFolds terms then checkFolded terms
-  if indexedCalls terms then checkTiers terms bodies true
 
-/-- Checks a program as `checkProgramAs` does, twice. The first time, a
-temporary origin argument in a place's index is left out of the origins,
-as anywhere else, so that a rejected program gets the compiler's first
-error. A program that this accepts is checked again with every such
-argument rejected, as before #80, since elaboration does not keep it
-alive until it is read, and the model would read it destroyed (#377). The
-second time is needed only when an index holds a call (`indexedCalls`).
-Between the two, a program that holds a constant test that makes code
-dead is rejected at its first test of an `Int` or a list
-(`checkFolded`). -/
+/-- Checks a program: the type, flow and instantiation tiers, then the
+folding pass of a program whose constant test makes code dead. A temporary
+origin argument in a place's index is named and destroyed where the
+compiler destroys it (#377). -/
 def checkProgram (prog : Program) : Except Rejection Unit :=
   checkWithBodies prog (Thunk.mk fun _ => elabProgram prog)
 

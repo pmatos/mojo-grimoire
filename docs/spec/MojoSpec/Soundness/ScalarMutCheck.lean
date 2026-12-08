@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Validating the `mut` arguments of a call" =>
 
-:::moduleDocs (fingerprint := "17239836325961922424")
+:::moduleDocs (fingerprint := "17616759727226636653")
 :::
 
 In a program of the fragment of struct parameters, the argument of a `mut` parameter is a variable, and it is the only place passed as a location: an `Int` or a `Bool` passed `read` or `var` is copied, and a struct parameter takes a construction, which is located nowhere. The exclusivity of the call's arguments compares these variables only, and holds only when they are pairwise distinct. Once its arguments are checked, the call records each of them as changed. No variable is a reference bound with `ref`, so recording a change invalidates nothing.
@@ -16,7 +16,7 @@ In a program of the fragment of struct parameters, the argument of a `mut` param
 A loop whose every step yields the state it is given gives that state. A variable that is no reference is the one place it may be. With no reference bound with `ref` in the frame, a change of a place as a whole invalidates no reference.
 :::
 
-:::readable MojoGrimoire.Soundness.ScalarCheck.recordScalar MojoGrimoire.Soundness.ScalarCheck.changePlaceReads (fingerprint := "6675711353960530146")
+:::readable MojoGrimoire.Soundness.ScalarCheck.recordScalar MojoGrimoire.Soundness.ScalarCheck.changePlaceReads (fingerprint := "9308100038024907971")
 Recording a change of a scalar variable appends its shape to the recorded changes and changes nothing else, so it only reads the frame.
 :::
 

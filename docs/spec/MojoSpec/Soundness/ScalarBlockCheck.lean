@@ -7,12 +7,12 @@ open MojoSpecSite
 
 #doc (Manual) "Checking scalar blocks and nested scopes" =>
 
-:::moduleDocs (fingerprint := "16303581064712515143")
+:::moduleDocs (fingerprint := "9410580392082870225")
 :::
 
 The guarantees for a scalar statement extend to sequences and nested lexical scopes. Code after a `return` is unreachable, and so is code after a conditional whose arms both return.
 
-:::readable MojoGrimoire.Soundness.CheckedScalarBlock MojoGrimoire.Soundness.keptBranch MojoGrimoire.Soundness.branchOneDead MojoGrimoire.Soundness.branchOtherDead MojoGrimoire.Soundness.CheckedScalarStmt.events MojoGrimoire.Soundness.checkedBranchStmt (fingerprint := "1823382042525341467")
+:::readable MojoGrimoire.Soundness.CheckedScalarBlock MojoGrimoire.Soundness.keptBranch MojoGrimoire.Soundness.branchOneDead MojoGrimoire.Soundness.branchOtherDead MojoGrimoire.Soundness.CheckedScalarStmt.events MojoGrimoire.Soundness.checkedBranchStmt (fingerprint := "2604044246960411445")
 A valid sequence determines its runtime frame and the assignments it may make to existing variables. Both alternatives of a conditional must be valid, and its condition avoids the function's list variables. Their common initialization facts suffice to execute either selected arm. An arm that cannot finish normally takes no part in the join, and the conditional can finish only if one of its arms can.
 :::
 

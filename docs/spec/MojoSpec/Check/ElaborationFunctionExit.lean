@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Parameters at the end of an empty body" =>
 
-:::moduleDocs (fingerprint := "9487304337550668696")
+:::moduleDocs (fingerprint := "12135688624577924586")
 :::
 
 :::readable MojoGrimoire.Check.FunctionExitPreservation.Complete MojoGrimoire.Check.FunctionExitPreservation.complete_end MojoGrimoire.Check.FunctionExitPreservation.complete_param (fingerprint := "9433974717116912543")
@@ -22,7 +22,7 @@ At an ordinary function exit, the mutable parameters must be initialized and eve
 Destroying one initialized owned parameter leaves the other bindings alone and preserves reachability and the recorded instantiations in the type and flow phases. A sequence of distinct eligible owned parameters can end in any order, with the final state still fit to return.
 :::
 
-:::readable MojoGrimoire.Check.FunctionExitPreservation.selected_owned MojoGrimoire.Check.FunctionExitPreservation.param_complete MojoGrimoire.Check.FunctionExitPreservation.empty_body_exit (fingerprint := "596017237096658486")
+:::readable MojoGrimoire.Check.FunctionExitPreservation.selected_owned MojoGrimoire.Check.FunctionExitPreservation.param_complete MojoGrimoire.Check.FunctionExitPreservation.empty_body_exit (fingerprint := "1493487085707596636")
 In an empty ordinary function the caller still needs each mutable argument. Only owned parameters whose type requires destruction are selected to end inside the body. After all of their destructions, reachability and instantiation events agree with entry, and the complete function exit is valid.
 :::
 

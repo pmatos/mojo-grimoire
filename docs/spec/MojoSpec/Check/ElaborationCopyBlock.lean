@@ -7,14 +7,14 @@ open MojoSpecSite
 
 #doc (Manual) "Last use in a sequence of copies" =>
 
-:::moduleDocs (fingerprint := "8274175987990619487")
+:::moduleDocs (fingerprint := "4805832778556208336")
 :::
 
 :::readable MojoGrimoire.Check.CopySequence.copies MojoGrimoire.Check.CopySequence.copyStmt MojoGrimoire.Check.CopySequence.lives (fingerprint := "5361800835572223711")
 A sequence that discards copies may name the same variable many times. Its live roots on entry are precisely the ordinary variables copied in the sequence together with the places still live afterward.
 :::
 
-:::readable MojoGrimoire.Check.CopySequence.single MojoGrimoire.Check.CopySequence.same_copy MojoGrimoire.Check.CopySequence.live_kept (fingerprint := "17061242874928823581")
+:::readable MojoGrimoire.Check.CopySequence.single MojoGrimoire.Check.CopySequence.same_copy MojoGrimoire.Check.CopySequence.live_kept (fingerprint := "4920260573016759066")
 A copy statement starts with a fresh operand-change list. When two reachable states agree on a copied owned binding, an accepted copy in either also succeeds in the other, preserving that binding. Releasing another readable owned root preserves reachability.
 :::
 

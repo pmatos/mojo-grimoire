@@ -65,6 +65,11 @@ where its temporaries were never filled.
   there is one, keeps the place alive to that use. A value moved away with
   `^` is not destroyed there, nor one that `p^.m(…)` gives to a method
   that takes `var self`.
+- The index expressions of a place are evaluated before the place is
+  located, and a value whose last use is in one dies there, before the
+  place is read or assigned: the index is elaborated like the operation at
+  the top of a statement, and a temporary origin argument in it is named
+  and dies when the index is read (#377, #306).
 - `_ = e` evaluates `e` and discards its value (#250). The compiler
   destroys that value after what the operation at the top of `e` last
   uses, so that operation destroys those values itself, as a nested one

@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Validating a return" =>
 
-:::moduleDocs (fingerprint := "8993364171539748475")
+:::moduleDocs (fingerprint := "10853058921888310269")
 :::
 
 A `return` must give a value of the body's result type, and a bare `return` belongs only in a body whose result type is `None`. Returning an owned local moves its value out, which changes only that local's initialization. Nothing after a `return` is reachable.
@@ -16,7 +16,7 @@ A `return` must give a value of the body's result type, and a bare `return` belo
 Validating what the body leaves at a `return` changes nothing but the changes it records.
 :::
 
-:::readable MojoGrimoire.Soundness.transferVar MojoGrimoire.Soundness.setVar_layout (fingerprint := "9087769006381540120")
+:::readable MojoGrimoire.Soundness.transferVar MojoGrimoire.Soundness.setVar_layout (fingerprint := "6395851820888978942")
 Moving an owned scalar out of its local gives the local's type and changes only that local, keeping its name, type and ownership, so the frame keeps its layout.
 :::
 

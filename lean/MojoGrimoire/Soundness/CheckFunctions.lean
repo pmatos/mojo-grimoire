@@ -30,7 +30,7 @@ phase checks the body of `fd` up to its final stage: its parameters, bound
 by their conventions, are its only locals. -/
 def funStart (fd : FunDecl) (phase : Phase) : Check.State :=
   { vars := bodyStates fd, live := true, stale := [], changes := [], phase,
-    stage := .ends, strictIndices := false, folds := false }
+    stage := .ends, folds := false }
 
 /-- The parameters of every function of an accepted program have distinct
 names. -/

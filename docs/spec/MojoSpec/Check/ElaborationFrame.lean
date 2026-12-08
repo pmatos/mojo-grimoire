@@ -7,10 +7,10 @@ open MojoSpecSite
 
 #doc (Manual) "Checker state after a destruction" =>
 
-:::moduleDocs (fingerprint := "7568968890342042739")
+:::moduleDocs (fingerprint := "3241228629588742806")
 :::
 
-:::readable MojoGrimoire.Check.ElaborationFrame.movedPart MojoGrimoire.Check.ElaborationFrame.mayEndPart MojoGrimoire.Check.ElaborationFrame.move_visible MojoGrimoire.Check.ElaborationFrame.drop_visible (fingerprint := "14190421820140692173")
+:::readable MojoGrimoire.Check.ElaborationFrame.movedPart MojoGrimoire.Check.ElaborationFrame.mayEndPart MojoGrimoire.Check.ElaborationFrame.move_visible MojoGrimoire.Check.ElaborationFrame.drop_visible (fingerprint := "12015959167582208572")
 For a destruction at any depth inside an owned or mutable variable, the field path determines which pieces become moved and uninitialized, which remain held, and which containing values become touched. In the type and flow passes a well-typed target whose parts may end can be destroyed when initialized, or conditionally even when absent. The theorem gives the entire resulting state, including all variables above and below the visible binding.
 :::
 

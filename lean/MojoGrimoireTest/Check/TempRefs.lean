@@ -2,10 +2,11 @@ import MojoGrimoire.Parse.Infer
 import MojoGrimoire.Interp.Run
 
 /-!
-Tests of the routes to a temporary origin argument that the checker keeps
-rejected (#80): the compiler accepts each one, but the model would either
-read a temporary after it is destroyed, or destroy it twice. Each test
-names the issue that will make the model accept the program, and gives the
+Tests of the routes to a temporary origin argument (#80): the checker
+accepts the ones that elaboration keeps alive, a place's index among them
+(#377), and rejects the rest, where the model would either read a
+temporary after it is destroyed, or destroy it twice. Each test names the
+issue that will make the model accept a rejected program, and gives the
 compiler's output (nightly 1.3.0.dev2026111905) in its comment. Then come
 the aliases through a temporary, which the compiler rejects too. Each
 program is parsed from text, one line per string, after the shared
@@ -80,6 +81,13 @@ private def rejection (ls : List String) : Option (Name × CheckError) :=
     | _ => none
   | .error _ => none
 
+/-- What running the program whose functions after the declarations are
+the lines `ls` gives. -/
+private def outcome (ls : List String) : Option Outcome :=
+  match parse ("\n".intercalate (decls ++ ls)) with
+  | .ok p => some (run p 100000)
+  | .error _ => none
+
 -- A late subscript as an origin argument of a `ref` binding (#378). The
 -- compiler prints `get 1`, `mid`, `rd 8`, `pdrop 8`, `pdrop 5`, `8`.
 #guard rejection ["def main():", "    var s = S2()", "    ref r = rpick(s[1], P(5), True)",
@@ -108,15 +116,17 @@ private def rejection (ls : List String) : Option (Name × CheckError) :=
     "        ref r = psame(rsame(s[i]))", "        print(rd(r))", "        i += 1"] ==
   some ("main", .notAPlace "psame")
 
--- A temporary origin argument in a read place's index (#377). The compiler
--- prints `mk 1`, `pz 1`, `drop 1`, `20`.
-#guard rejection ["def main():", "    var xs = [10, 20, 30]", "    print(xs[pz(same(mk(1)))])"] ==
-  some ("main", .implicitCopy (.struct "T"))
+-- A temporary origin argument in a read place's index (#377) is named and
+-- dies when the index is read: the compiler prints `mk 1`, `pz 1`,
+-- `drop 1`, `20`.
+#guard outcome ["def main():", "    var xs = [10, 20, 30]", "    print(xs[pz(same(mk(1)))])"] ==
+  some (.finished ["mk 1", "pz 1", "drop 1", "20"])
 
 -- The same in the index of a place bound with `ref`. The compiler prints
 -- `mk 2`, `pz 2`, `drop 2`, `2`, `drop 0`, `drop 1`, `drop 2`.
-#guard rejection ["def main():", "    var ts = [T(0), T(1), T(2)]",
-    "    ref e = ts[pz(same(mk(2)))]", "    print(e.v)"] == some ("main", .implicitCopy (.struct "T"))
+#guard outcome ["def main():", "    var ts = [T(0), T(1), T(2)]",
+    "    ref e = ts[pz(same(mk(2)))]", "    print(e.v)"] ==
+  some (.finished ["mk 2", "pz 2", "drop 2", "2", "drop 0", "drop 1", "drop 2"])
 
 -- An expression statement that returns a reference through one bound to a
 -- temporary (#379). The compiler prints `pmk 1`, `1`, `pdrop 1`.

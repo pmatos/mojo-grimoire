@@ -7,14 +7,14 @@ open MojoSpecSite
 
 #doc (Manual) "In-place destruction through a reference" =>
 
-:::moduleDocs (fingerprint := "6001306518639961940")
+:::moduleDocs (fingerprint := "8435312079119463342")
 :::
 
 :::readable MojoGrimoire.Check.TypeCleanup.bindingKey MojoGrimoire.Check.TypeCleanup.Aligned MojoGrimoire.Check.TypeCleanup.Aligned.refl MojoGrimoire.Check.TypeCleanup.Aligned.trans MojoGrimoire.Check.TypeCleanup.Aligned.symm MojoGrimoire.Check.TypeCleanup.Aligned.find (fingerprint := "17571119245224465700")
 Two lists of bindings are aligned when they hold the same names, declared types and access modes, position by position. Alignment is an equivalence. A name found in one list is found in the other, with the same declared type and access mode.
 :::
 
-:::readable MojoGrimoire.Check.TypeCleanup.Same MojoGrimoire.Check.TypeCleanup.Same.fwd MojoGrimoire.Check.TypeCleanup.Same.bwd MojoGrimoire.Check.TypeCleanup.Same.refl MojoGrimoire.Check.TypeCleanup.Same.trans MojoGrimoire.Check.TypeCleanup.Same.silent MojoGrimoire.Check.TypeCleanup.Same.phase (fingerprint := "8316983520027772097")
+:::readable MojoGrimoire.Check.TypeCleanup.Same MojoGrimoire.Check.TypeCleanup.Same.fwd MojoGrimoire.Check.TypeCleanup.Same.bwd MojoGrimoire.Check.TypeCleanup.Same.refl MojoGrimoire.Check.TypeCleanup.Same.trans MojoGrimoire.Check.TypeCleanup.Same.silent MojoGrimoire.Check.TypeCleanup.Same.phase (fingerprint := "15328192747520791360")
 Two states have the same shape when their bindings are aligned and they agree on everything else. Each then keeps every visible declaration of the other. Sameness of shape is reflexive and transitive, and it keeps a quiet state quiet and its phase unchanged.
 :::
 
@@ -38,6 +38,6 @@ An assignment target is replaceable when its variable is a visible mutable local
 A schedule at an expression boundary is a sequence of destructible places, or such a sequence with the replaceable target at one position. In a quiet state outside instantiation, every such schedule succeeds, gives back the expression's type, and keeps the shape of the state.
 :::
 
-:::readable MojoGrimoire.Check.TypeCleanup.Kept MojoGrimoire.Check.TypeCleanup.drop_block (fingerprint := "8443396530062361545")
+:::readable MojoGrimoire.Check.TypeCleanup.Kept MojoGrimoire.Check.TypeCleanup.drop_block (fingerprint := "14572314742395359390")
 Two states agree up to the current statement when their bindings are aligned and they differ at most in the changes that the current statement records. In a quiet state outside instantiation, a block of strict and conditional destruction statements of destructible places succeeds and keeps the state up to the current statement.
 :::

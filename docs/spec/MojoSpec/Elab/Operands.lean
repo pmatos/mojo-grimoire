@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "What an operation destroys: readable blocks" =>
 
-:::moduleDocs (fingerprint := "8896620363654021907")
+:::moduleDocs (fingerprint := "13143890954366408215")
 :::
 
 What an operation of an explicit expression destroys, for
@@ -27,23 +27,24 @@ it uses by reference once it is done. A method call that takes `var self`
 on `q^` consumes `q`, and so does a call whose `var` argument is `q^`,
 after the arguments' getters, so nothing destroys `q`.
 
-:::readable MojoGrimoire.Elab.Ctx MojoGrimoire.Elab.locOperand MojoGrimoire.Elab.loadPlaces MojoGrimoire.Elab.literalElemPlaces MojoGrimoire.Elab.literalReads MojoGrimoire.Elab.literalGetter MojoGrimoire.Elab.wrapLiteral MojoGrimoire.Elab.loadRank MojoGrimoire.Elab.loadUses MojoGrimoire.Elab.laterLoadUses MojoGrimoire.Elab.argLoads MojoGrimoire.Elab.directOf MojoGrimoire.Elab.opKeep MojoGrimoire.Elab.directArgs MojoGrimoire.Elab.placeUses MojoGrimoire.Elab.opDrops MojoGrimoire.Elab.splitPost MojoGrimoire.Elab.withDropsOf (fingerprint := "6666471439337805847")
+:::readable MojoGrimoire.Elab.Ctx MojoGrimoire.Elab.locOperand MojoGrimoire.Elab.loadPlaces MojoGrimoire.Elab.literalElemPlaces MojoGrimoire.Elab.literalReads MojoGrimoire.Elab.literalGetter MojoGrimoire.Elab.wrapLiteral MojoGrimoire.Elab.loadRank MojoGrimoire.Elab.loadUses MojoGrimoire.Elab.laterLoadUses MojoGrimoire.Elab.argLoads MojoGrimoire.Elab.directOf MojoGrimoire.Elab.opKeep MojoGrimoire.Elab.directArgs MojoGrimoire.Elab.placeUses MojoGrimoire.Elab.opDrops MojoGrimoire.Elab.splitPost MojoGrimoire.Elab.withDropsOf (fingerprint := "5717098407989355867")
 *Definition: what an operation destroys.* Inside a function, the destruction of values
 knows the program, the slots, the slots the function owns in the order they
 die, the types of the variables declared so far, and the slots of its
 parameters. An operation uses
-directly the slots of the places among its operands, and those their
-index expressions use and leave in place, and, by reference, the slots that a call returning
-a reference passed by reference points into, so that they outlive it:
-`len(first(xs))` destroys `xs` once `len` is done. By value, it uses the
-owned slots that such a call read by value points into, in the order of
+directly the slots of the places among its operands, and, by reference,
+the slots that a call returning a reference passed by reference points
+into, so that they outlive it: `len(first(xs))` destroys `xs` once `len`
+is done. The index expressions of a place are evaluated before the place
+is read, so a value whose last use is in one dies there. By value, it uses the owned slots that such a call read
+by value points into, in the order of
 the owned slots, since Mojo reads the reference only once every operand
 is evaluated. A literal $`[e]_{\mathsf{Int}}` uses what $`e` uses, by
 value, since Mojo reads it as it reads $`e`. A literal that is not of
 that type reads its elements' places once every operand of its operation
 is read (`literalReads`), so they stay live while the operands after it
-are evaluated and until it is built: a place's slots and those of its
-indices, or the slots a call that returns a reference points into; a
+are evaluated and until it is built: a place's slot, or the slots a call
+that returns a reference points into; a
 nested literal's places are not modelled yet. A wrapped literal
 (`wrapLiteral`) is a literal other than a scalar one of an $`\mathsf{Int}`;
 its own read places die once it is built, unless the operands read after

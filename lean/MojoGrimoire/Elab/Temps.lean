@@ -23,9 +23,10 @@ one as a local variable, and a use of a reference into it as a use of it
 (`MojoGrimoire.Elab.locSlots`). An index owns its temporary origins until it reads them.
 An assignment to an integer element reads the final index after its
 right-hand side (#127).
-The timing of ordinary locals in an index is tracked by #377. A subscript
-that Mojo reads late (#191) is read only once its call's arguments are
-evaluated (#378).
+The indices of a place are elaborated before the place is read, so an
+ordinary local whose last use is in one dies there, as the compiler
+destroys it (#377). A subscript that Mojo reads late (#191) is read only
+once its call's arguments are evaluated (#378).
 -/
 
 namespace MojoGrimoire.Elab

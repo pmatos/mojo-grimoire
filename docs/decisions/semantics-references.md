@@ -254,20 +254,15 @@ choices (#18):
   declared with no value right before its statement, in the same block
   (`MojoGrimoire.Elab.tempBlock`); in a `while` condition, each run of
   the condition makes and destroys it. This also keeps an `Int` or an
-  array of `Int` alive for a call such as `show(id(5))`. In an index
-  expression the reference must remain valid until the index has read
-  it. The timing of ordinary locals last used in an index is tracked in
-  #377. A subscript that Mojo reads late (#191), as in `same(s[1])`,
-  still has the lifetime described in #378.
-- The checker accepts a temporary origin argument only where elaboration
-  keeps it alive. So it keeps these rejected as before #80, where the
-  compiler accepts them, until the issue named:
-  - a temporary in a place's index, as `print(xs[pz(same(mk(1)))])`, is
-    `implicitCopy` for a `T` that cannot be copied (#377). The checker
-    accepts it at first, so that a program with a later error gets the
-    compiler's class, as #356's programs do. A program that it then
-    accepts is checked again, rejecting it
-    (`MojoGrimoire.Check.checkProgram`);
+  array of `Int` alive for a call such as `show(id(5))`. A value last
+  used in an index dies when the index is read, before the place it
+  indexes is read or assigned, and a temporary origin argument in an
+  index is a hidden variable like any other (#377, #306). A subscript
+  that Mojo reads late (#191), as in `same(s[1])`, still has the
+  lifetime described in #378.
+- The checker accepts a temporary origin argument wherever elaboration
+  keeps it alive, in a place's index too (#377). It keeps these rejected
+  as before #80, where the compiler accepts them, until the issue named:
   - a late subscript as an origin argument of a `ref` binding, as
     `ref r = rpick(s[1], P(5), True)`, or of a call that is one in turn,
     as `ref r = psame(rpick(s[1], P(5), True))`, is `notAPlace` (#378);

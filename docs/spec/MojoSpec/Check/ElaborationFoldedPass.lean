@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Folded conditions and strict indices on explicit bodies" =>
 
-:::moduleDocs (fingerprint := "16066002580674308727")
+:::moduleDocs (fingerprint := "9869758199618986905")
 :::
 
 Every body check validates the signature and the origin, then runs one core from a start state of its phase and flags. Type and ownership validation run it after the convention and shape checks, with an owner for free functions and methods. The rules for folded conditions run the bare body check with the folding flag set and no owner. The rules for strict indices rerun type and ownership validation with the strict flag set. So validity of the whole explicit program reduces to one obligation per body core and mode, together with one fact about resolution.
@@ -24,7 +24,7 @@ Every body check validates the signature and the origin, then runs one core from
 *Obligations.* A body core is kept when the explicit core carries the source core from each body's start state of the given phase and flags. The obligation is stated for every corresponding pair of bodies. Resolution is kept when every resolution before an origin that accepts on the explicit program also accepts on the source.
 :::
 
-:::readable MojoGrimoire.Check.ValidationPreservation.SameSig MojoGrimoire.Check.ValidationPreservation.LoweredBody.sig MojoGrimoire.Check.ValidationPreservation.signature_lowered MojoGrimoire.Check.ValidationPreservation.origin_lowered (pin := MojoGrimoire.Check.PassBodyPreservation.initial) (fingerprint := "535994520267955720")
+:::readable MojoGrimoire.Check.ValidationPreservation.SameSig MojoGrimoire.Check.ValidationPreservation.LoweredBody.sig MojoGrimoire.Check.ValidationPreservation.signature_lowered MojoGrimoire.Check.ValidationPreservation.origin_lowered (pin := MojoGrimoire.Check.PassBodyPreservation.initial) (fingerprint := "14763366342559604398")
 A corresponding explicit body keeps the name, parameters, result and origin of its source declaration. Its signature check is the same as the source's. Its origin check is the same, given the same answer about resolution. Its start state reads only the parameters and the flags, so it is the same too.
 :::
 
@@ -40,6 +40,6 @@ An accepted origin check stays accepted when its resolution test holds less ofte
 Each free function, initializer, method and destructor carries the verdict of a phase when its core is kept in that phase and resolution is kept. The convention, initializer-shape and method-shape checks that come first are the same on both bodies. Any relation that a carried verdict implies then holds at every declaration.
 :::
 
-:::readable MojoGrimoire.Check.ValidationPreservation.checkElaborated_of_cores (fingerprint := "9833493172440215887")
+:::readable MojoGrimoire.Check.ValidationPreservation.checkElaborated_of_cores (fingerprint := "10608101715848775625")
 *Theorem.* An accepted source program has a valid explicit program when four things hold. The type cores are kept with their missing returns, and the ownership cores are kept, in each index mode that the source selects. The type cores are kept with the folding flag set when the source folds. Resolution is kept. The rules for folded conditions ask nothing about resolution, and instantiation needs nothing at all. Each obligation concerns this one accepted source, so its proof may use the acceptance of the whole program.
 :::

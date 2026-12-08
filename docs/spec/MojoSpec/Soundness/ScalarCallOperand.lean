@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Validating a call inside an expression" =>
 
-:::moduleDocs (fingerprint := "1904350530992689837")
+:::moduleDocs (fingerprint := "7286709189891055816")
 :::
 
 In a program of the fragment of struct parameters, a call of a function of the program, of the standard library's `len` or of its `print` may appear as a statement, as an operand of an operator, as an argument of another call, as the value of a declaration, an assignment or a `return`, as a printed value or as a condition, and a construction as an argument of a call or of another construction. Wherever it appears, validating it reads the state and records only the changes of the variables it passes `mut`, the same however the value is used. Those variables are the only locations it passes, and a valid call passes each of them once. A valid call of a function gives each argument its parameter's type, and has its function's result type; a valid construction gives each argument its field's type, and has the type of its struct; a valid call of the standard library's `len` has an `Int` or a list variable as its argument, and the type `Int`; a valid call of `print`, which no function or struct of the program named `print` and no variable of that name hides, has each argument at a printable scalar type, and the type `None`. The position may still reject that type: a call that gives back `None` cannot be printed, nor initialize an `Int`.
@@ -16,7 +16,7 @@ In a program of the fragment of struct parameters, a call of a function of the p
 A variable of type `Int` or `Bool`, or a list, cannot be called. When every variable named `f` is one of these, a valid call `f(...)` therefore names no variable `f`: a local of that name hides the function, and the call is invalid.
 :::
 
-:::readable MojoGrimoire.Soundness.setBack MojoGrimoire.Soundness.typeFirstReads MojoGrimoire.Soundness.requireInPlaceReads (fingerprint := "3397613200475877060")
+:::readable MojoGrimoire.Soundness.setBack MojoGrimoire.Soundness.typeFirstReads MojoGrimoire.Soundness.requireInPlaceReads (fingerprint := "6374400563462418085")
 A step that puts back the state it started from reads the state. So does typing the arguments of a call before its first, and requiring that the receiver of a method that changes it in place may change.
 :::
 

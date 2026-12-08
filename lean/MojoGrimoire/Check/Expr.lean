@@ -299,11 +299,10 @@ def indicesOf (prog : Program) : Place → CheckM Unit
 
 /-- Checks the index `i` of a place of type `base`, an `Int`. An index of a
 list or an array is an argument of `__getitem__`, which has several
-overloads (`overloaded`). A temporary origin argument in it is rejected
-in the strict pass, since elaboration does not name it (`inIndex`, #377). -/
+overloads (`overloaded`). Elaboration names a temporary origin argument in
+an index and destroys it there, as the compiler does (#377). -/
 def checkIndex (prog : Program) (base : Option Ty) (i : Expr) : CheckM Unit :=
   let m := "__getitem__"
-  inIndex do
   if base.any (overloaded · m) then
     if i matches .place _ | .list .. | .str _ then do
       let _ ← checkArg prog (.overload m) m ⟨.read, "idx", .int⟩ .value i

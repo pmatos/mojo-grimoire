@@ -7,14 +7,14 @@ open MojoSpecSite
 
 #doc (Manual) "Field reads after releases" =>
 
-:::moduleDocs (fingerprint := "5631113268579308218")
+:::moduleDocs (fingerprint := "4733334136839749587")
 :::
 
 :::readable MojoGrimoire.Check.TypeCleanup.Fields MojoGrimoire.Check.TypeCleanup.field_path MojoGrimoire.Check.TypeCleanup.field_elab (fingerprint := "1351300552066850615")
 A named variable and each successive named field form a field path. Reading this path preserves its spelling and introduces no subscript computations.
 :::
 
-:::readable MojoGrimoire.Check.TypeCleanup.field_indices MojoGrimoire.Check.TypeCleanup.field_read MojoGrimoire.Check.TypeCleanup.after_releases (fingerprint := "536655206081347970")
+:::readable MojoGrimoire.Check.TypeCleanup.field_indices MojoGrimoire.Check.TypeCleanup.field_read MojoGrimoire.Check.TypeCleanup.after_releases (fingerprint := "9615087377690451227")
 After any sequence of strict destructions of destructible storage in a quiet state outside instantiation, a field path that had an accepted source read still gives its original type. This includes implicit copies and reads through local references. The declared bindings must agree on their types and access, and implicit-copy checking must have the same setting.
 :::
 

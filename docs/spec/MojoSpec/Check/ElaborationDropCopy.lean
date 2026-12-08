@@ -7,12 +7,12 @@ open MojoSpecSite
 
 #doc (Manual) "A wrapped explicit copy" =>
 
-:::moduleDocs (fingerprint := "2811941016804604407")
+:::moduleDocs (fingerprint := "15144709476750100196")
 :::
 
 Before it reads a place, an explicit copy types the place in the type phase and rejects a copy of `None`, but a failure of that typing is taken for a type that is not `None`. The typing of a wrapping fails where the source typing fails, so the probe finds the same type in both, a failure included.
 
-:::readable MojoGrimoire.Check.TypeCleanup.typePhaseOf MojoGrimoire.Check.TypeCleanup.inTypePhase_run MojoGrimoire.Check.TypeCleanup.Start.typePhase (fingerprint := "4722174652034864894")
+:::readable MojoGrimoire.Check.TypeCleanup.typePhaseOf MojoGrimoire.Check.TypeCleanup.inTypePhase_run MojoGrimoire.Check.TypeCleanup.Start.typePhase (fingerprint := "11454158402823756321")
 *Definition: the type-phase state.* A check run in the type phase runs from the state with the type phase and no check of every kind, and returns to the phase it was in. A start in that state is a start for the same releases.
 :::
 

@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Validating a read of a field" =>
 
-:::moduleDocs (fingerprint := "11931916220434711619")
+:::moduleDocs (fingerprint := "3548263536511314563")
 :::
 
 A read of a field of a struct variable is typed from its variable outward, each field by its struct's declaration. Where ownership is validated, the part read must be initialized. Validation changes nothing, and the type it gives is the one the path of fields leads to.
@@ -20,7 +20,7 @@ A read of a field of a struct variable is typed from its variable outward, each 
 A place of fields starts from its variable, goes through no element, and has no index to check; its type is found with no change.
 :::
 
-:::readable MojoGrimoire.Soundness.requireInitReads MojoGrimoire.Soundness.CheckReads.ofRun (fingerprint := "15806212566473292777")
+:::readable MojoGrimoire.Soundness.requireInitReads MojoGrimoire.Soundness.CheckReads.ofRun (fingerprint := "17076837617781107369")
 Requiring a part to be initialized either rejects or changes nothing. A step that succeeds with no change from every state with the same variables reads the state.
 :::
 

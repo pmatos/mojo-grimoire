@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Readable owned variables" =>
 
-:::moduleDocs (fingerprint := "2850900087366438396")
+:::moduleDocs (fingerprint := "11949314865549935036")
 :::
 
 :::readable MojoGrimoire.Check.RootCleanup.read_root_verdict (fingerprint := "6014954231422703253")
@@ -18,7 +18,7 @@ On a reachable flow path, a directly named non-alias variable can be read exactl
 A whole variable has no enclosing part. Marking the whole value as gone clears every held part, including parts recorded individually after field writes.
 :::
 
-:::readable MojoGrimoire.Check.RootCleanup.drop_readable MojoGrimoire.Check.RootCleanup.whole_read_iff (fingerprint := "8951833841647199411")
+:::readable MojoGrimoire.Check.RootCleanup.drop_readable MojoGrimoire.Check.RootCleanup.whole_read_iff (fingerprint := "9969493839002757619")
 A whole owned value is readable exactly when it has no uninitialized, moved-out or separately constructed part. The record of held and touched fields may otherwise vary. Strict destruction of this value leaves the variable empty with a single whole-value move.
 :::
 

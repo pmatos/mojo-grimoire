@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Checking helpers: readable blocks" =>
 
-:::moduleDocs (fingerprint := "11669191666157958252")
+:::moduleDocs (fingerprint := "29634867140756547")
 :::
 
 Helpers for the checking of expressions (`MojoGrimoire.Check.Expr`):
@@ -111,7 +111,7 @@ element, is checked again without the checks of copies (`copyLast`), so that its
 (`misfitFirst`), as an initial value is checked.
 :::
 
-:::readable MojoGrimoire.Check.rejectIntElem MojoGrimoire.Check.plainIndices (fingerprint := "7235434471671774774")
+:::readable MojoGrimoire.Check.rejectIntElem MojoGrimoire.Check.plainIndices (fingerprint := "8318279302253221261")
 *Rule: the element of an $`\mathsf{Int}` where the model cannot follow
 Mojo.* A place through the element of an $`\mathsf{Int}` is
 rejected there as $`\mathsf{notAList}`, once its indices

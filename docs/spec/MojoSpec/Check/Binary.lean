@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Binary operations: readable blocks" =>
 
-:::moduleDocs (fingerprint := "2757675920816377789")
+:::moduleDocs (fingerprint := "13199710691186521680")
 :::
 
 The checking of a binary operation, for `MojoGrimoire.Check.checkExprAs`,
@@ -63,7 +63,7 @@ before the literal's elements are built (`boolRhsMisfit`), but for one
 that starts with an integer literal and holds only integer literals and
 literals, which no initializer of `Bool` matches.
 
-:::readable MojoGrimoire.Check.checkLogicTemps MojoGrimoire.Check.checkBinaryTemps (fingerprint := "13315021262380343976")
+:::readable MojoGrimoire.Check.checkLogicTemps MojoGrimoire.Check.checkBinaryTemps (fingerprint := "3857916769396951841")
 *Rule: lifetimes in logical operands.* The short branch releases
 the cells due there, except any the skipped right operand would fill.
 The branch that evaluates the right operand releases the cells due before

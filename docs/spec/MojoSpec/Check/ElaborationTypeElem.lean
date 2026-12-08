@@ -7,14 +7,14 @@ open MojoSpecSite
 
 #doc (Manual) "Places through an element of an Int" =>
 
-:::moduleDocs (fingerprint := "10506977158026636783")
+:::moduleDocs (fingerprint := "16012509770252377115")
 :::
 
 :::readable MojoGrimoire.Check.TypeCleanup.indexed_reads MojoGrimoire.Check.TypeCleanup.try_fails (fingerprint := "16694487338475439109")
 Whether a place goes through an element of an `Int` is found without changing anything. A failing action under a handler runs the handler from the state before the action.
 :::
 
-:::readable MojoGrimoire.Check.TypeCleanup.Excused MojoGrimoire.Check.TypeCleanup.elem_excused (fingerprint := "7373529783254279248")
+:::readable MojoGrimoire.Check.TypeCleanup.Excused MojoGrimoire.Check.TypeCleanup.elem_excused (fingerprint := "1889892205241571460")
 A place passed to a `mut` or `ref` parameter, or assigned in place, that goes through an element of an `Int` has its indices checked again with every check on. The place is accepted when that check fails in a later phase than the current one, other than by a constant index out of bounds into a place of type `Int`. Without every check on, the place is then accepted and nothing changes.
 :::
 

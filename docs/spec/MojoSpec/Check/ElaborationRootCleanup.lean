@@ -7,10 +7,10 @@ open MojoSpecSite
 
 #doc (Manual) "Ending an ordered list of owned variables" =>
 
-:::moduleDocs (fingerprint := "5721392630719812730")
+:::moduleDocs (fingerprint := "2972710197432764661")
 :::
 
-:::readable MojoGrimoire.Check.RootCleanup.end_cons_owned MojoGrimoire.Check.RootCleanup.Ready MojoGrimoire.Check.RootCleanup.Consumed MojoGrimoire.Check.RootCleanup.visible_other MojoGrimoire.Check.RootCleanup.end_roots (fingerprint := "8726864079115847038")
+:::readable MojoGrimoire.Check.RootCleanup.end_cons_owned MojoGrimoire.Check.RootCleanup.Ready MojoGrimoire.Check.RootCleanup.Consumed MojoGrimoire.Check.RootCleanup.visible_other MojoGrimoire.Check.RootCleanup.end_roots (fingerprint := "13717174641849235053")
 When a list names distinct readable owned variables, ending them in order succeeds during type or flow validation. Each selected variable becomes empty with a single whole-value move. Every other variable keeps its position and contents, including any earlier binding of the same name.
 :::
 

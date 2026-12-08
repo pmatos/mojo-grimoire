@@ -7,13 +7,13 @@ open MojoSpecSite
 
 #doc (Manual) "What validation does with a statement, case by case" =>
 
-:::moduleDocs (fingerprint := "13756015647114534171")
+:::moduleDocs (fingerprint := "2218891990593372868")
 :::
 
 The facts below state what validation does with one statement, one case at
 a time.
 
-:::readable MojoGrimoire.Check.rejectBinarySelf_var MojoGrimoire.Check.checkAssign_eq (fingerprint := "6557094886924018931")
+:::readable MojoGrimoire.Check.rejectBinarySelf_var MojoGrimoire.Check.checkAssign_eq (fingerprint := "8159860848688998056")
 *Fact: a variable on both sides of an operator.* An assignment to a
 variable $`x` whose value reads $`x` as the left operand of a binary
 operator is not rejected for that reason: the place $`x` has plain
