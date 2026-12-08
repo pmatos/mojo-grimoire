@@ -162,8 +162,8 @@ theorem elabExpr_field (ctx : Ctx) {P : List (Name × Ty)} (owned : ctx.owned = 
     (e : Expr) → (after : List Place) → opArg ctx.prog P e = true → (elabExpr ctx top e after).out = e
   | .call f args, after, h => by
     obtain ⟨-, hargs, -⟩ := opArg_call h
-    simp only [elabExpr, owned, (opDrops_no_owned ..).1, (opDrops_no_owned ..).2, out_no_drops,
-      elabOps_field ctx owned args _ [] hargs]
+    simp only [elabExpr, owned, (opDrops_no_owned ..).1, (opDrops_no_owned ..).2, diff,
+      List.filter_nil, out_no_drops, elabOps_field ctx owned args _ [] hargs]
   | .place p, after, h => by
     obtain ⟨x, steps, path⟩ := opArg_place h
     simp [elabExpr, elabPlace_fields ctx after false path]

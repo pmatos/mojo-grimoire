@@ -19,13 +19,9 @@ changes, are checked as `MojoGrimoire.Check.Change` says. An argument that
 does not fit is reported as `MojoGrimoire.Check.Fit` says, which also gives
 the rules of literals, of `List[u](…)` and of its `range` argument; the
 elements of some literals are checked as `MojoGrimoire.Check.Elems` says,
-and the arguments of `range` as `MojoGrimoire.Check.Range` says. The literal accepted
-by `len` and its diagnostic order are described at `lenLiteral` (#341). An
-operator or a call that its operands' types reject, a method that a type
-lacks, no overload that fits or a comparison that does not fit, is
-reported before they are read, as
-`MojoGrimoire.Check.Methods` and `MojoGrimoire.Check.Compare` say. The binary checker owns the ordering of a comparison's misfit
-and the copies of its literals (`MojoGrimoire.Check.Binary`, #338).
+and the arguments of `range` as `MojoGrimoire.Check.Range` says. The
+checks of `lenLiteral`, of `MojoGrimoire.Check.Methods` and of
+`MojoGrimoire.Check.Compare` follow.
 -/
 
 namespace MojoGrimoire.Check
@@ -388,10 +384,18 @@ def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : 
     expectArg fit prm.ty t'
     let k ← mark
     pure (← nestedLocs prog (.list t es), k)
-  | e => passExprArg prog fit callee prm e (checkExprAs prog · e (!(load matches .value)) none ((load matches .call) && prm.conv != .owned)) do
-    if let .transfer p := e then
+  | .transfer p => do
+    if prm.conv == .out || prm.conv == .deinit then throw (CheckError.invalidConvention callee)
+    if prm.conv == .mutable then do
       requireOwnOrigin prog p
       unless ← placeMutable p do throw (CheckError.transferFromBorrowed p)
+      throw (fit.misfit (temporaryPassedMut callee))
+    requireOwnOrigin prog p
+    checkIndices prog p
+    expectArg fit prm.ty (← requireTransferable prog p)
+    let k ← mark
+    pure ([], k)
+  | e => passExprArg prog fit callee prm e (checkExprAs prog · e (!(load matches .value)) none ((load matches .call) && prm.conv != .owned)) (pure ())
   termination_by e => (sizeOf e, 3)
 
 end

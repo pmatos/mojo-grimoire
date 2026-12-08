@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Arguments and operands: readable blocks" =>
 
-:::moduleDocs (fingerprint := "11938655850090678694")
+:::moduleDocs (fingerprint := "4369082338113629825")
 :::
 
 The arguments and operands of the evaluator (`MojoGrimoire.Interp.Eval`):
@@ -33,7 +33,9 @@ getter, is an operand of its own kind: Mojo locates its receiver
 and evaluates its index in order, but calls the getter only when it
 reads the operand (`MojoGrimoire.Check.lateGetter`), before it reads the
 operation's other operands, but after it copies the arguments of `var`
-parameters (`loadFirst`). The operand of a unary operator, and those of
+parameters (`loadFirst`). A `var` argument `p^` and a `var self` receiver
+`p^` are not copied with those: the transfer moves `p` after every
+operand is read. The operand of a unary operator, and those of
 `and` and `or`, are read at once. A value used by value, such as an `Int`,
 a `Bool` or a `TrivialRegisterPassable` struct, passed to a `read`
 parameter is passed by value: Mojo copies it.
@@ -52,12 +54,14 @@ the call binds it. An `out` parameter may receive empty storage to
 initialize.
 :::
 
-:::readable MojoGrimoire.Interp.Operand MojoGrimoire.Interp.Pending MojoGrimoire.Interp.Operand.ofResult (fingerprint := "7630623805292097744")
+:::readable MojoGrimoire.Interp.Operand MojoGrimoire.Interp.Pending MojoGrimoire.Interp.Operand.ofResult (fingerprint := "12171332922661248392")
 *Definition: operands read late.* An operand that is a place passed by
 value, or the reference that a call returns, is first only located; it is read once every operand of its
 operation has been evaluated, as Mojo does. A call's arguments wait in
 the same way: those passed by value are read when the call is made, and
-a copy into a `var` parameter is marked as one. A value used by value,
+a copy into a `var` parameter is marked as one. A `var` argument that is
+a transfer, and the `var self` receiver of a method, wait as `move p`,
+the place `p` taken after every other argument is read. A value used by value,
 such as an $`\mathsf{Int}`, passed to a `read` parameter is passed by
 value. A subscript of a struct that declares `__getitem__`
 and `__setitem__` is an operand of its own: its receiver is located and
@@ -75,30 +79,23 @@ receiver is evaluated. A struct's declared `copy` method runs its own
 body.
 :::
 
-:::readable MojoGrimoire.Interp.lateCall MojoGrimoire.Interp.prepareArg (fingerprint := "3865943232206992026")
+:::readable MojoGrimoire.Interp.lateCall (fingerprint := "4631013085758888223")
 *Definition: the getter of an operand.* An operand that is a subscript
 read late is a call of its getter, wrapped or not with the drops that
 the destruction of values gave it (`lateGetter`): the getter, its arguments and
 those drops.
-Preparing each argument preserves its evaluation order. For an owned
-argument, a place is located and a late getter stays pending. Any other
-argument yields its result directly in the argument evaluator's frame.
-A returned reference becomes a located operand, and a value becomes an
-immediate operand. Both stay marked for copying at the usual load point. An owned argument
-is copied when the arguments are loaded. Passing a value by reference
-gives it a temporary slot. A borrowed integer literal receives its copy
-after the remaining arguments have been evaluated.
 :::
 
-:::readable MojoGrimoire.Interp.Result.read MojoGrimoire.Interp.Operand.rank MojoGrimoire.Interp.Pending.rank MojoGrimoire.Interp.fieldRank MojoGrimoire.Interp.loadFirst (fingerprint := "14132267464486569096")
+:::readable MojoGrimoire.Interp.Result.read MojoGrimoire.Interp.Operand.rank MojoGrimoire.Interp.Pending.rank MojoGrimoire.Interp.fieldRank MojoGrimoire.Interp.loadFirst (fingerprint := "573777985298870066")
 *Definition: reading the operands.* A call's result gives its value, or
 the value its reference points to. An operation's operands are read in
-three rounds, each in order: the copies into `var` parameters, and into
+four rounds, each in order: the copies into `var` parameters, and into
 struct fields of a `@fieldwise_init` construction, then the subscripts
-read late, whose getters Mojo calls then, then the other operands.
+read late, whose getters Mojo calls then, then the other operands, and
+last the transfers that a `var` argument or a `var self` receiver makes.
 :::
 
-:::readable MojoGrimoire.Interp.Made MojoGrimoire.Interp.madeBy MojoGrimoire.Interp.dropMade (fingerprint := "6111682900801821138")
+:::readable MojoGrimoire.Interp.Made MojoGrimoire.Interp.madeBy MojoGrimoire.Interp.dropMade (fingerprint := "10689070173350572017")
 *Definition: what a call makes.* Once a call returns, and its caller has
 destroyed the values that die before them, the values it made die
 the last made first, as Mojo does. They are its temporary
@@ -164,7 +161,7 @@ of its operand when it is the left operand of `and` or `or`, as Mojo does, since
 is destroyed once it is copied, before `__bool__` runs.
 :::
 
-:::readable MojoGrimoire.Interp.listMethodOn (fingerprint := "2246012712133874417")
+:::readable MojoGrimoire.Interp.listMethodOn (fingerprint := "2164930205153518962")
 *Definition: the methods of a list.* `append` adds a value at the end of a
 list. `pop()` removes the last element and gives it back, failing with
 $`\mathsf{indexOutOfBounds}` on an empty list, and `pop(i)` removes the
@@ -173,7 +170,7 @@ $`\mathsf{indexOutOfBounds}` when $`i` is negative or past the last
 element.
 :::
 
-:::readable MojoGrimoire.Interp.rangeOf (fingerprint := "10106392327484325366")
+:::readable MojoGrimoire.Interp.rangeOf (fingerprint := "14563082889036201274")
 *Definition: the list of a range.* The standard library's `range` reads
 its $`\mathsf{Int}`s by value and gives the list `rangeList` builds from
 them, with the call's fuel: the end alone counts from 0, and the step is
