@@ -2,6 +2,7 @@ import VersoManual
 import MojoSpecSite.ReadableElab
 import MojoSpec.Soundness.Statement
 import MojoSpec.Soundness.ListFragment
+import MojoSpec.Soundness.ListFragmentV2
 import MojoSpec.Soundness.Frame
 import MojoSpec.Soundness.ScalarOperators
 import MojoSpec.Soundness.ScalarProgram
@@ -113,6 +114,8 @@ fragments below.
 {includeReadable "." MojoGrimoire.Soundness.Statement "The statement" MojoSpec.Soundness.Statement (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ListFragment "The fragment of list locals" MojoSpec.Soundness.ListFragment (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ListFragmentV2 "Reading and changing the elements of a list local" MojoSpec.Soundness.ListFragmentV2 (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.Frame "Store slots" MojoSpec.Soundness.Frame (level := 1)}
 

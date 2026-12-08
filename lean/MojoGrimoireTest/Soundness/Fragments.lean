@@ -1,4 +1,4 @@
-import MojoGrimoire.Soundness.ListFragment
+import MojoGrimoire.Soundness.ListFragmentV2
 import MojoGrimoire.Parse.Infer
 
 /-!
@@ -71,12 +71,16 @@ instance : DecidablePred ScalarFunctions := fun prog => by
 instance : DecidablePred ListFunctions := fun prog => by
   unfold ListFunctions; infer_instance
 
+instance : DecidablePred ListFunctions.v2 := fun prog => by
+  unfold ListFunctions.v2; infer_instance
+
 /-- Each soundness fragment, by its name, with a test of whether a program
 is in it. -/
 def registry : List (String × (Program → Bool)) :=
   [("ScalarMain", fun p => decide (ScalarMain p)),
    ("ScalarFunctions", fun p => decide (ScalarFunctions p)),
-   ("ListFunctions", fun p => decide (ListFunctions p))]
+   ("ListFunctions", fun p => decide (ListFunctions p)),
+   ("ListFunctions.v2", fun p => decide (ListFunctions.v2 p))]
 
 /-- Whether the source parses to a program in the fragment of the given
 name. -/
@@ -93,5 +97,7 @@ def inFragment (name source : String) : Bool :=
 #guard !inFragment "ScalarFunctions" "def main():\n    var xs: List[Int] = [1, 2]\n    print(len(xs))\n"
 #guard inFragment "ListFunctions" "def main():\n    var xs: List[Int] = [1, 2]\n    print(len(xs))\n"
 #guard !inFragment "ListFunctions" "def main():\n    var xs: List[Int] = [1, 2]\n    print(xs[0])\n"
+#guard inFragment "ListFunctions.v2" "def main():\n    var xs: List[Int] = [1, 2]\n    print(xs[0])\n"
+#guard !inFragment "ListFunctions.v2" "def main():\n    var xs: List[Int] = [1, 2]\n    print(xs)\n"
 
 end MojoGrimoireTest.Soundness.Fragments
