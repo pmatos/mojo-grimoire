@@ -175,9 +175,7 @@ def main():
 
 The compiler reports `copy()` of a list of elements that cannot be copied as
 `violatedConstraint`, where the specification says `notCopyable`
-([#428](https://github.com/pmatos/mojo-grimoire/issues/428)), and a field
-named `copy` of a `Copyable` struct as `duplicate`, where the specification
-says `missingMethod` ([#429](https://github.com/pmatos/mojo-grimoire/issues/429)).
+([#428](https://github.com/pmatos/mojo-grimoire/issues/428)).
 
 # A list literal as an index
 
