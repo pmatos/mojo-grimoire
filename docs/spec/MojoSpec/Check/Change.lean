@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Changes and late re-checks: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10865560439016905785")
+:::moduleDocs (fingerprint := "16522381065051455885")
 :::
 
 The changes that validation records, and the operands it checks again
@@ -21,7 +21,9 @@ once every operand of an operation is evaluated.
 
 A call records as changed each place it is passed `mut`, or `ref` when the
 place may be changed and is not reached through `q^`, once its operands are
-checked; a call that returns a reference passed so changes its origins. That invalidates the references
+checked; a call that returns a reference passed so changes its origins. A
+`var` argument that is a transfer consumes its place, which the call takes
+once every argument is read (`consumedArgs`). That invalidates the references
 into the elements of a list that the place holds: the `ref` bindings, and
 the operands of an enclosing operation that were located before the call.
 
@@ -42,8 +44,9 @@ is checked again then: the places it is read from must still be
 initialized, and not invalidated by a change recorded after it was
 checked.
 
-:::readable MojoGrimoire.Check.mark MojoGrimoire.Check.invalidatedBy MojoGrimoire.Check.recordChange MojoGrimoire.Check.changePlace MojoGrimoire.Check.changedArgs (fingerprint := "5356398666954126487")
-*Rule: changes.* A call changes as a whole each place it is passed `mut`,
+:::readable MojoGrimoire.Check.mark MojoGrimoire.Check.invalidatedBy MojoGrimoire.Check.recordChange MojoGrimoire.Check.changePlace MojoGrimoire.Check.consumedArgs MojoGrimoire.Check.changedArgs (fingerprint := "17432628528270821876")
+*Rule: changes.* A call consumes each place a `var` argument transfers,
+and changes as a whole each place it is passed `mut`,
 and each place it is passed `ref` that the function may change and that
 is not reached through `p^`; for a
 call that returns a reference passed so, its origins; `append` and `pop`
@@ -69,7 +72,7 @@ change nothing. The references that such a subscript invalidates are kept
 apart from the others, as `State.interior` says.
 :::
 
-:::readable MojoGrimoire.Check.requireUnchanged MojoGrimoire.Check.recheckLocs MojoGrimoire.Check.lateLocs MojoGrimoire.Check.lateLocsList MojoGrimoire.Check.locsOf MojoGrimoire.Check.nestedLocs MojoGrimoire.Check.literalLocs MojoGrimoire.Check.recheckPlaces MojoGrimoire.Check.recheckLiterals MojoGrimoire.Check.recheckArgs MojoGrimoire.Check.firstElemLocs (fingerprint := "3010087518141001755")
+:::readable MojoGrimoire.Check.requireUnchanged MojoGrimoire.Check.recheckLocs MojoGrimoire.Check.lateLocs MojoGrimoire.Check.lateLocsList MojoGrimoire.Check.locsOf MojoGrimoire.Check.nestedLocs MojoGrimoire.Check.literalLocs MojoGrimoire.Check.recheckPlaces MojoGrimoire.Check.recheckLiterals MojoGrimoire.Check.recheckArgs MojoGrimoire.Check.firstElemLocs (fingerprint := "15106476792389481660")
 *Rule: places read late.* Mojo reads a place operand only once every
 operand of its operation is evaluated, and a place passed by reference is
 used during the call. So once the operands are checked, every operand that

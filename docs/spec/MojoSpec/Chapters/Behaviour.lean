@@ -109,20 +109,6 @@ parameter, right after the copy and before the getter of `x[0]`:
 `del W 7`, `get 1 0`. The specification destroys it after the getter
 ([#258](https://github.com/pmatos/mojo-grimoire/issues/258)).
 
-# Receivers moved beside late getters
-
-```
-def main():
-    var c = C(1)            # C.consume takes var self
-    var v = V(7)            # V.__getitem__ adds 100 to its mut C argument
-    print(c^.consume(v[c]))
-```
-
-The compiler moves `c` into `self` after the getter of `v[c]` has run, and
-prints `cc 101 7`, then `108`. The specification moves it first, and
-prints `cc 1 7`, then `8`
-([#572](https://github.com/pmatos/mojo-grimoire/issues/572)).
-
 # Returned locals and parameters
 
 ```

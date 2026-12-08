@@ -7,10 +7,10 @@ open MojoSpecSite
 
 #doc (Manual) "Reading call operands at their saved positions" =>
 
-:::moduleDocs (fingerprint := "4566147854951185996")
+:::moduleDocs (fingerprint := "5999480982679829869")
 :::
 
-:::readable MojoGrimoire.Check.CallInput.named_rechecks MojoGrimoire.Check.CallInput.plain_literals MojoGrimoire.Check.CallInput.no_cleanup (fingerprint := "3577420840053154236")
+:::readable MojoGrimoire.Check.CallInput.consumedArgs_places MojoGrimoire.Check.CallInput.named_rechecks MojoGrimoire.Check.CallInput.plain_literals MojoGrimoire.Check.CallInput.no_cleanup (fingerprint := "3949556967987918773")
 Checking the whole named operands again at their original change marks reads the same whole variables. A list of ordinary variable operands carries no deferred literal or getter cleanup.
 :::
 

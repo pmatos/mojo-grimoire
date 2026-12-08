@@ -135,7 +135,7 @@ theorem finishCall_eq (p : Program) (asRef late : Bool) (callee : Name) (sig : S
     (args : List Expr) (marks : List (List Place × Nat)) :
     finishCall (elabProgram p) asRef late callee sig args marks = finishCall p asRef late callee sig args marks := by
   simp only [finishCall, recheckArgs_eq, lateGetter_eq, finishGetterLoads_eq, callLoadOrder_eq,
-    changedArgs_eq, changePlace_eq, instCall_eq, refResult_eq]
+    changedArgs_eq, changePlace_eq, markMoved_eq, instCall_eq, refResult_eq]
 
 theorem hasMethod_eq (p : Program) (t : Ty) (m : Name) : hasMethod (elabProgram p) t m = hasMethod p t m := by
   cases t with
@@ -192,7 +192,7 @@ theorem methodCall_eq (p : Program) (asRef : Bool) (q : Place) (t : Ty) (m : Nam
   unfold methodCall
   rw [structMisfit_eq, locationArgs_eq]
   simp only [passPlace_eq, recheckLocs_eq, recheckLiterals_eq,
-    gettersHaveCleanup_eq, checkGetterLoads_eq, readPlace_eq, transferPlace_eq, changedArgs_eq,
+    gettersHaveCleanup_eq, checkGetterLoads_eq, readPlace_eq, transferPlace_eq, markMoved_eq, changedArgs_eq,
     changePlace_eq, refResult_eq, passedByValue_eq, passedPlace_eq]
 
 theorem methodUnaryTy_eq (p : Program) (op : UnOp) (a : Expr) (t : Ty) :

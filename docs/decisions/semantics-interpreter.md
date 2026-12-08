@@ -120,6 +120,12 @@ corrected against the compiler's recorded results (#25):
   operator, of `and` and of `or` is read at once, as the compiler does. An
   `Int`, a `Bool` or a `TrivialRegisterPassable` struct passed to a `read`
   parameter, or as a `read` receiver, is passed by value (#217).
+- A `var self` receiver `q^` and a `var` argument `x^` are moved after
+  the arguments' late getters have been called, and after the other
+  operands have been read, not with the copies into `var` parameters: the
+  callee sees the getters' changes, and `q` or `x` is left blank only
+  then (#572). A `read`, `ref` or `ref self` position borrows the
+  transfer instead, so the place stays live.
 - The built-in, no-argument `copy` accepts either spelling in core terms
   (#630). Evaluation treats the method form as an explicit copy: it
   reads the initialized receiver once, including its elements, before
