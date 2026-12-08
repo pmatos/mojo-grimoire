@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Arguments and helpers: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10470546976367765187")
+:::moduleDocs (fingerprint := "4692573514448480944")
 :::
 
 The argument and operand helpers of the evaluator that need no
