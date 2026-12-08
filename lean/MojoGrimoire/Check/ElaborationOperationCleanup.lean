@@ -93,28 +93,53 @@ theorem opAt_with_pre (ctx : Ctx) (terms : Program) (top : Bool) (src e : Expr) 
     · exact h
     · exact (List.mem_filter.mp h).1
   let early := (splitPost ctx ds).1
-  let later := if top then (splitPost ctx ds).2.filter (tempsIn e).contains else (splitPost ctx ds).2
+  let pred : Place → Bool := fun q => (tempsIn e).contains q || (ctx.indexOwned && ctx.owned.contains q)
+  let later := if top then (splitPost ctx ds).2.filter pred else (splitPost ctx ds).2
+  have filter_right : ∀ {a b : List Place}, Available (a ++ b) mid → Available (a ++ b.filter pred) mid := by
+    intro a b h
+    obtain ⟨ha, hb, sep⟩ := List.nodup_append.mp h.1
+    refine ⟨List.nodup_append.mpr ⟨ha, hb.sublist List.filter_sublist,
+      fun x hx y hy => sep x hx y (List.mem_filter.mp hy).1⟩, ?_⟩
+    intro q hq
+    rcases List.mem_append.mp hq with m | m
+    · exact h.2 q (List.mem_append_left _ m)
+    · exact h.2 q (List.mem_append_right _ (List.mem_filter.mp m).1)
+  have filter_true : ∀ {l : List Place}, l.filter (fun _ => true) = l := by
+    intro l
+    induction l with
+    | nil => rfl
+    | cons a t ih => simp [ih]
   have selected : Available (early ++ later) mid := by
     unfold early later splitPost
     rw [List.partition_eq_filter_filter]
     cases top with
-    | true => exact allowed.partition _ _
+    | true =>
+      simpa only [Function.comp_def, Prod.fst, Prod.snd, ite_true, filter_true] using
+        filter_right (allowed.partition ctx.params.contains (fun _ => true))
     | false => simpa [Function.comp_def] using allowed.partition ctx.params.contains (fun _ => true)
   have subset : ∀ q ∈ early ++ later, q ∈ post := by
     intro q h
-    apply sub
     rcases List.mem_append.mp h with left | right
-    · unfold early splitPost at left
+    · apply sub
+      unfold early splitPost at left
       rw [List.partition_eq_filter_filter] at left
       exact (List.mem_filter.mp left).1
-    · unfold later splitPost at right
-      rw [List.partition_eq_filter_filter] at right
-      cases top with
-      | false => exact (List.mem_filter.mp right).1
-      | true => exact (List.mem_filter.mp (List.mem_filter.mp right).1).1
+    · cases top with
+      | false =>
+        apply sub
+        simp only [later, Bool.false_eq_true, ite_false] at right
+        unfold splitPost at right
+        rw [List.partition_eq_filter_filter] at right
+        exact (List.mem_filter.mp right).1
+      | true =>
+        apply sub
+        have h1 := (List.mem_filter.mp right).1
+        unfold splitPost at h1
+        rw [List.partition_eq_filter_filter] at h1
+        exact (List.mem_filter.mp h1).1
   obtain ⟨out,frame,checked⟩ := recheck_with_pre terms s mid e asRef target pre early later t plain value stage
     (ready.append_subset selected subset) releases
-  exact ⟨pre ++ (early ++ later),out,by simp [Elaborated.opAt,Elaborated.op,early,later,ds,List.append_assoc],frame,checked⟩
+  exact ⟨pre ++ (early ++ later),out,by simp [Elaborated.opAt,Elaborated.op,early,later,ds,pred,List.append_assoc],frame,checked⟩
 
 /-- Check the exact release order and expression returned by the ownership pass.
 Binary operators have a separate rule. When a free or method call has

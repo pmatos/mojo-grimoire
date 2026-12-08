@@ -40,6 +40,7 @@ theorem holds_wraps (p : Program) : {e e' : Expr} → Wraps e e' → holdsStrOrR
 theorem holds_inner (p : Program) : {e e' : Expr} → WrapsInner e e' → holdsStrOrRange p e' = holdsStrOrRange p e
   | _, _, .plain w => holds_wraps p w
   | _, _, .after _ w => by simp only [holdsStrOrRange,holds_wraps p w]
+  | _, _, .placeDrops _ w => by simp only [holdsStrOrRange]
 
 theorem holdsList_wraps (p : Program) : {es es' : List Expr} → WrapsList es es' →
     holdsStrOrRangeList p es' = holdsStrOrRangeList p es
@@ -91,6 +92,12 @@ theorem typeArg_inner (p : Program) {b b' : Expr} (w : WrapsInner b b') {s lower
   | after due w =>
     rw [typeArg_drops,typeArg_drops]
     exact h.typeArg _ _ s lowered lt w (st.sub fun q m => by simp [releasesIn,m])
+  | placeDrops pre w =>
+    rw [typeArg_drops]
+    simp only [typeArg,holdsStrOrRange,Bool.false_eq_true,ite_false]
+    refine (h.typePlace _ _ s lowered (by drop_bound) w (st.sub fun q m => by
+      simp only [releasesIn,List.mem_append] at m ⊢; exact .inr m)).bind fun _ _ mid out _ same _ _ => ?_
+    exact tracks_placeTy p same w.strip
 
 /-- The typing of an operand is tracked by the typing of its wrapping. -/
 theorem typeArg_step (p : Program) (e e' : Expr) (w : Wraps e e') {s lowered : State}

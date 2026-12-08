@@ -1,4 +1,4 @@
-import MojoGrimoire.Check.ElaborationWraps
+import MojoGrimoire.Check.ElaborationWrapsElab
 import MojoGrimoire.Elab.Source
 
 /-!

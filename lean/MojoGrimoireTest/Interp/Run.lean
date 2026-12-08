@@ -53,7 +53,8 @@ private def lib : List FunDecl :=
       .ret (some (.int 0))], none⟩,
    ⟨"two", [⟨.read, "x", .int⟩, ⟨.read, "y", .int⟩], .noneType,
      [.print [use "x", use "y"]], none⟩,
-   ⟨"echo", [⟨.read, "k", .int⟩], .int, [.print [use "k"], .ret (some (use "k"))], none⟩]
+   ⟨"echo", [⟨.read, "k", .int⟩], .int, [.print [use "k"], .ret (some (use "k"))], none⟩,
+   ⟨"rd", [⟨.read, "r", res⟩], .int, [.ret (some (.int 0))], none⟩]
 
 /-- Runs a program whose `main` has the body `body`, where `Pair` has the
 destructor body `pairDeinit`, if one is given. -/
@@ -71,6 +72,19 @@ private def echoAt (i : Int) : Outcome :=
 
 -- The index of an assigned element is evaluated before the value (#205).
 #guard echoAt 1 == .finished ["1", "7", "1 7"]
+
+-- A value whose last use is the assigned element's index dies there, before
+-- the value is evaluated (#306).
+#guard go [newRes "d" 1,
+    .decl "xs" (.list .int) (some (.list (.list .int) [.int 1, .int 2])),
+    .assign (.index (v "xs") (.call "rd" [use "d"])) (.call "echo" [.int 7]),
+    .print [.place (.index (v "xs") (.int 0))]] == .finished ["drop 1", "7", "7"]
+
+-- A value whose last use is the assigned value still dies with the value.
+#guard go [newRes "d" 1,
+    .decl "xs" (.list .int) (some (.list (.list .int) [.int 1, .int 2])),
+    .assign (.index (v "xs") (.call "echo" [.int 0])) (.call "rd" [use "d"]),
+    .print [.place (.index (v "xs") (.int 0))]] == .finished ["0", "drop 1", "0"]
 
 -- An index out of bounds stops the run before the value is evaluated.
 #guard echoAt 5 == .failed .indexOutOfBounds ["5"]
@@ -282,6 +296,15 @@ private def lateIntSetter (first : Bool) : Outcome :=
 
 #guard lateIntSetter false == .finished ["17"]
 #guard lateIntSetter true == .finished ["17"]
+
+-- A bare place read as the assigned index is released before the right
+-- side, and the setter still reads the element the index selected.
+private def placeIndexAssign : Outcome :=
+  go [.decl "xs" (.list .int) (some (.list (.list .int) [.int 1, .int 2])),
+    newRes "d" 1, .assign (.index (v "xs") (.place (fld "d" "id"))) (.call "echo" [.int 7]),
+    .print [.place (.index (v "xs") (.int 0))]]
+
+#guard placeIndexAssign == .finished ["drop 1", "7", "1"]
 
 -- When an index skips the consuming method, its receiver still dies
 -- before the next operand is evaluated. On the other path the method

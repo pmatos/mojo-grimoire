@@ -179,6 +179,7 @@ theorem mirror_inner (p : Program) {s lowered : State} (same : Same s lowered) :
     {e e' : Expr} → WrapsInner e e' → Mirror (operandTy.formTy p e) (operandTy.formTy p e') s lowered
   | _, _, .plain w => mirror_form p same w
   | _, _, .after _ w => by simp only [operandTy.formTy]; exact mirror_form p same w
+  | _, _, .placeDrops _ w => by simp only [operandTy.formTy]; exact mirror_form p same (.place w)
 
 theorem mirror_same (p : Program) {s lowered : State} (same : Same s lowered) (u : Option Ty) :
     {es es' : List Expr} → WrapsList es es' → Mirror (operandTy.sameTy p u es) (operandTy.sameTy p u es') s lowered

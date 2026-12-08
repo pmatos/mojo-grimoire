@@ -19,13 +19,15 @@ open MojoGrimoire.Core MojoGrimoire.Check
 /-- What elaboration knows inside a function: the program, its slots, the
 slots it owns in the order they die when several die at once, the types
 of the variables declared so far, and the slots of its parameters among
-those it owns. -/
+those it owns. In the indices of an assigned place, `indexOwned` makes the
+slots whose last use is an index die there, before the value (#306). -/
 structure Ctx where
   prog : Program
   sl : Slots
   owned : List Place
   env : TyEnv
   params : List Place
+  indexOwned : Bool := false
 
 /-- The slot moved out by a method on a transferred receiver with `var self`.
 With `partsOnly`, find the enclosing slot when the receiver is a proper part. -/
@@ -250,5 +252,17 @@ def splitPost (ctx : Ctx) (post : List Place) : List Place × List Place :=
 nothing. -/
 def withDropsOf (e : Expr) (pre early post : List Place) : Expr :=
   if pre.isEmpty && early.isEmpty && post.isEmpty then e else .withDrops e pre early post
+
+/-- A place read's wrapping with no releases is the read itself. -/
+theorem withDropsOf_empty {e : Expr} {pre : List Place} (h : pre = []) :
+    withDropsOf e pre [] [] = e := by
+  subst h; rfl
+
+/-- A place read's wrapping whose releases are not empty is a single
+wrapper. -/
+theorem withDropsOf_nonempty {e : Expr} {pre : List Place} (h : pre.isEmpty = false) :
+    withDropsOf e pre [] [] = .withDrops e pre [] [] := by
+  unfold withDropsOf
+  rw [h]; rfl
 
 end MojoGrimoire.Elab

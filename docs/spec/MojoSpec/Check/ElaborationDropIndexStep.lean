@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "The index step" =>
 
-:::moduleDocs (fingerprint := "84990563191035699")
+:::moduleDocs (fingerprint := "2075127224411578442")
 :::
 
 An index of a place that is not a list or an array is checked as an `Int` value, and so is its wrapping, under its own releases or in the index's second wrapper. An index of a list or an array is checked as an argument when it is a place, a list literal or a string, and as a value otherwise. A wrapping takes the same branch, but for a list literal under its own wrapper or under the second wrapper, which is checked as a value: a literal whose type is not `Int` fits neither, and a literal of `Int`s is checked by both as the same value. The second wrapper is never around a place or a string, which make no hidden cell.
@@ -30,4 +30,8 @@ The check of an index as an `Int` value tracks at its wrapping, in the second wr
 
 :::readable MojoGrimoire.Check.TypeCleanup.checkIndex_step (fingerprint := "8346732627971670378")
 The check of a wrapping of an index, under the second wrapper only for hidden cells inside it, tracks the check of the index when the induction holds below its measure and the releases of the wrapping are destructible.
+:::
+
+:::readable MojoGrimoire.Check.TypeCleanup.tracks_placeArg (fingerprint := "6514468909915505422")
+*Lemma: a bare place as an assigned index.* Checking the place as the argument of the subscript tracks checking it as an `Int` value and fitting it, since the place read is the same check and the fit copies an `Int` implicitly and fails the same way otherwise.
 :::
