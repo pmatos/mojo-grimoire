@@ -9,6 +9,28 @@ namespace MojoGrimoire.Interp
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
+/-- Whether the call `p.m(e*)` is a comparison method of a sequence: the
+method is one of the six comparisons, and the receiver's type is an array or
+a list. -/
+def seqMethodCall (prog : Program) (env : Env) (p : Place) (m : Name) : Bool :=
+  (BinOp.ofMethod m).isSome && (placeTy prog env p).any fun t => t matches .list _ | .array ..
+
+/-- Reads the argument `e` of a comparison method called by name as the
+method's `read` parameter reads it: a transfer $`p\hat{}` borrows $`p`,
+and any other expression is evaluated to a value (`prepareArg`, #84). The
+caller supplies where a place is and how an expression evaluates. -/
+def readMethodArg (locate : Place → EvalM Ref) (eval : Expr → EvalM Value) : Expr → EvalM Value
+  | .transfer p => do readRef (← locate p)
+  | e => eval e
+
+/-- The result of a comparison method called by name on a sequence: the
+receiver is read once its operand is evaluated, and the two are compared
+(`MojoGrimoire.Interp.listMethodOn`). -/
+def seqMethodValue (r : Ref) (locateP : Place → EvalM Ref) (eval : Expr → EvalM Value)
+    (m : Name) (args : List Expr) : EvalM Result := do
+  let vs ← args.mapM (readMethodArg locateP eval)
+  listMethodOn r m vs
+
 /-- Prepare one call argument in evaluation order. A `var` argument that is
 a transfer `p^` is moved once every argument has been read, and a `read`,
 `ref` or `mut` one borrows `p`, as Mojo borrows a transfer that it does not

@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Comparisons: readable blocks" =>
 
-:::moduleDocs (fingerprint := "18165779184416040162")
+:::moduleDocs (fingerprint := "16283150183535830791")
 :::
 
 The comparisons of arrays and of lists, and the misfits of a binary
@@ -53,29 +53,6 @@ A list of structs compared with an empty literal, `List[P]() == []`, is
 a type mismatch where Mojo gives `violatedConstraint`.
 So is a `Bool` compared with one, in the type phase (`boolLiteralMisfit`).
 
-:::readable MojoGrimoire.Check.seqCompare MojoGrimoire.Check.seqCompare.modelled MojoGrimoire.Check.seqCompare.conforms (fingerprint := "11022081997966745842")
-*Definition: comparable arrays and lists.* Two arrays compare when their element type
-conforms to `Comparable`, to order them, or to `Equatable`, for $`==`
-and $`!=`; two lists compare with $`==` and $`!=` when their element
-type conforms to `Equatable`. $`\mathsf{Int}`, $`\mathsf{Bool}` and
-arrays of them conform, and lists of them to `Equatable`; `None` does
-not. A list has no order: it lacks the methods, and does not conform to
-`Comparable` as an element. An element type that holds a struct,
-itself or through lists and arrays, is not specified yet, since its
-conformances are not: the comparison is left to the rules of
-other operators, which reject it, with a class that is not yet Mojo's.
-:::
-
-:::readable MojoGrimoire.Check.seqMisfit (fingerprint := "11246379863837844341")
-*Rule: the misfit of a comparison of arrays or lists.* When one operand
-of a comparison is an array or a list that compares, an operand of
-another type is a type mismatch, as Mojo cannot convert it: the
-right one when the left is such a sequence, and the sequence when the
-left is an $`\mathsf{Int}` or a $`\mathsf{Bool}`. Two sequences of the
-same type whose element type does not conform are `violatedConstraint`
-of their type and the operator's method.
-:::
-
 :::readable MojoGrimoire.Check.binaryMisfit (fingerprint := "6923297633895849814")
 *Rule: the misfit of a binary operator from its operands' types.* An
 operator whose left operand's type lacks the operator's method is
@@ -84,7 +61,7 @@ $`\mathsf{or}`, so is a right operand whose type lacks `__bool__`. Otherwise the
 (`seqMisfit`).
 :::
 
-:::readable MojoGrimoire.Check.convertsTo MojoGrimoire.Check.literalFits MojoGrimoire.Check.elemsFit (fingerprint := "7098524355349499935")
+:::readable MojoGrimoire.Check.convertsTo MojoGrimoire.Check.literalFits MojoGrimoire.Check.elemsFit (fingerprint := "11923012888202253896")
 *Rule: a literal that fits the other operand's type.* A comparison
 converts a literal operand to the type $`t` of its other operand when it
 compares $`t` (`seqCompare`) and $`t` is an array, or a list compared by
@@ -119,7 +96,7 @@ when that gives none, the form of the whole nested test is not computed,
 which keeps the check of a chain of tests linear in its length.
 :::
 
-:::readable MojoGrimoire.Check.literalTy MojoGrimoire.Check.holdsLiteral MojoGrimoire.Check.operandFit MojoGrimoire.Check.fitTy MojoGrimoire.Check.operandMisfit MojoGrimoire.Check.byRef (fingerprint := "14476968993448093256")
+:::readable MojoGrimoire.Check.literalTy MojoGrimoire.Check.holdsLiteral MojoGrimoire.Check.operandFit MojoGrimoire.Check.fitTy MojoGrimoire.Check.operandMisfit MojoGrimoire.Check.byRef (fingerprint := "3093703696969172916")
 *Rule: operands of a comparison of arrays or lists.* The misfit of a
 binary operator is found from its operands' forms before they are read
 (`operandTy`).
@@ -147,7 +124,7 @@ unknown and which inference did not give the operand's type, beside a
 list, or an array when that literal holds a literal.
 :::
 
-:::readable MojoGrimoire.Check.literalPlaces MojoGrimoire.Check.placesOf MojoGrimoire.Check.heldCopy MojoGrimoire.Check.emptyList MojoGrimoire.Check.keepsBefore MojoGrimoire.Check.Before.holdsLiteral MojoGrimoire.Check.Before.convertsLiteral MojoGrimoire.Check.Before.operandMisfit MojoGrimoire.Check.Before.byRef MojoGrimoire.Check.Before.rightParam (fingerprint := "9242857286872391607")
+:::readable MojoGrimoire.Check.literalPlaces MojoGrimoire.Check.placesOf MojoGrimoire.Check.heldCopy MojoGrimoire.Check.emptyList MojoGrimoire.Check.keepsBefore MojoGrimoire.Check.Before.holdsLiteral MojoGrimoire.Check.Before.convertsLiteral MojoGrimoire.Check.Before.operandMisfit MojoGrimoire.Check.Before.byRef MojoGrimoire.Check.Before.rightParam (fingerprint := "2609366087799509406")
 *Rule: comparisons that are checked without conversion.* A
 literal holds the places that are its elements, at any depth. A
 comparison of which either operand is an empty list built by
@@ -192,4 +169,16 @@ again from the checked types; otherwise such a comparison gives a
 $`\mathsf{Bool}`, and any other operator's result is `binaryTy`'s, so
 $`\mathsf{and}` and $`\mathsf{or}` on operands of the same struct type, or two $`\mathsf{Int}`s or two lists, give the operand
 that decides, of that type: each place operand was copied, implicitly.
+:::
+
+:::readable MojoGrimoire.Check.calledMethodSig (fingerprint := "11397204562476547955")
+*Rule: a called field.* A method call $`p.m(e^*)` has the signature of
+the method $`m` of its receiver's type (`methodSig`). When the type has
+no such method but a field $`m`, the call is one of the field: when the
+field's type has no `__call__`, it is `missingMethod` of that type and
+`__call__`, once the arguments are typed, since Mojo finds the
+field and types them before it looks up `__call__`. Otherwise the
+error of `methodSig` stands. A field whose struct type declares
+`__call__` never reaches this rule: inference makes the call one of the
+method, on the place $`p.m`.
 :::

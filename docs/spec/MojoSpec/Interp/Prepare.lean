@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Preparing call arguments: readable blocks" =>
 
-:::moduleDocs (fingerprint := "1535332966967351706")
+:::moduleDocs (fingerprint := "7274806578007062785")
 :::
 
 :::readable MojoGrimoire.Interp.prepareArg (fingerprint := "1535332966967351706")
@@ -32,4 +32,14 @@ the drops its build makes stays a pending literal: its elements are
 located, and the literal is built, and those places dropped, when the
 arguments are loaded. A borrowed integer literal receives its copy after
 the remaining arguments have been evaluated.
+:::
+
+:::readable MojoGrimoire.Interp.seqMethodCall MojoGrimoire.Interp.readMethodArg MojoGrimoire.Interp.seqMethodValue (fingerprint := "174922306873480180")
+*Definition: a comparison method called by name.* A call of one of a
+sequence's six comparison methods is recognised from the method's name and
+the receiver's type, an array or a list. Its operand is read as a `read`
+parameter reads it: a transfer $`p\hat{}` borrows $`p`, and any other
+expression is evaluated to a value. The receiver is read once the operand
+is, and the two are compared. The receiver's evaluation and the operand's
+are supplied by the caller.
 :::

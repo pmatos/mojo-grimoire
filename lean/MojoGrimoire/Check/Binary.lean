@@ -51,6 +51,24 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
+/-- The test of a struct by its `__bool__` that the expression `e` is
+(`boolTest`), also under the releases that elaboration puts around it. -/
+def boolTestOf : Expr → Option (Name × Expr)
+  | .withDrops e _ _ _ => boolTestOf e
+  | e => boolTest e
+
+/-- The type of the result of the operator `op` on the operand `a` of type
+`ta`: a method that the type lacks first, then `unaryTy`. `not` on the
+test of a struct by its `__bool__` that inference made (`boolTestOf`)
+takes only a `Bool`: the compiler inverts any other result with its
+`__invert__`, which the model does not give yet, so `not` of an `Int`
+that `__bool__` gives is `typeMismatch`, as before #187 (#420). -/
+def methodUnaryTy (prog : Program) (op : UnOp) (a : Expr) (ta : Ty) : Except CheckError Ty :=
+  match unaryMisfit prog op (some ta) with
+  | some err => throw err
+  | none =>
+    if (boolTestOf a).isSome && ta != .bool then throw (.typeMismatch .bool ta) else unaryTy op ta
+
 /-- Checks both possible lifetimes of the hidden cells of a short-circuit
 operation. The short path skips any cells that its right operand would
 fill. The other path releases the left operand's cells, then checks the

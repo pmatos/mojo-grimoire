@@ -109,6 +109,27 @@ theorem readonly_mapM {α β} (f : α → CheckM β) (each : ∀ a, ReadOnly (f 
     rw [List.mapM_cons]
     exact (each a).bind fun _ => (readonly_mapM f each as).bind fun _ => Preserves.pure _
 
+theorem operandTy_place_readonly (p : Program) (q : Place) :
+    ReadOnly (operandTy p (.place q)) := by
+  unfold operandTy
+  simp only [operandTy.formTy]
+  exact readonly_try ((type_readonly p q).bind fun _ => Preserves.pure _)
+    (fun _ => Preserves.pure _)
+
+theorem seqCallMisfit_places_readonly (p : Program) (t : Ty) (m : Name) (xs : List Name) :
+    ReadOnly (seqCallMisfit p t m (places xs)) := by
+  cases xs with
+  | nil => unfold seqCallMisfit; simp [places]; exact Preserves.pure _
+  | cons x rest =>
+    cases rest with
+    | nil =>
+      unfold seqCallMisfit
+      simp only [places,List.map_cons,List.map_nil]
+      cases BinOp.ofMethod m
+      · exact Preserves.pure _
+      · exact (operandTy_place_readonly p (.var x)).bind fun _ => Preserves.pure _
+    | cons y ys => unfold seqCallMisfit; simp [places]; exact Preserves.pure _
+
 theorem shapes_readonly (p : Program) (qs : List Place) : ReadOnly (qs.mapM (placeShape p)) :=
   readonly_mapM _ (fun q => readonly_try ((shape_readonly p q).bind fun _ => Preserves.pure _)
     (fun _ => Preserves.pure _)) qs

@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The program's tables: readable blocks" =>
 
-:::moduleDocs (fingerprint := "12411495219237758648")
+:::moduleDocs (fingerprint := "14750698008023798911")
 :::
 
 What validation looks up in a program: its structs and functions, the
@@ -22,7 +22,7 @@ how the values of a type are copied and destroyed, and which of them
 `print` can write. Inference, validation and the destruction of values all
 read the signatures of calls here.
 
-:::readable MojoGrimoire.Check.findStruct MojoGrimoire.Check.findFun MojoGrimoire.Check.fieldTy MojoGrimoire.Check.findMethod MojoGrimoire.Check.declaresDestructor MojoGrimoire.Check.fieldOf MojoGrimoire.Check.fieldNames (fingerprint := "18310290063003475534")
+:::readable MojoGrimoire.Check.findStruct MojoGrimoire.Check.findFun MojoGrimoire.Check.fieldTy MojoGrimoire.Check.findMethod MojoGrimoire.Check.declaresDestructor MojoGrimoire.Check.fieldOf MojoGrimoire.Check.fieldNames (fingerprint := "17099986392587511080")
 *Definition: lookups.* Validation finds a struct or a function of the
 program by its name, the first one declared with that name, and a field or
 method of a struct by its name. A struct declares a destructor if it has
@@ -80,7 +80,7 @@ operation is evaluated, when it calls the getter. With no setter the
 subscript is a value, and the getter is called in order.
 :::
 
-:::readable MojoGrimoire.Check.callSig MojoGrimoire.Check.methodSig (fingerprint := "10640895605431309426")
+:::readable MojoGrimoire.Check.callSig MojoGrimoire.Check.methodSig (fingerprint := "7437124964915124739")
 *Definition: the signature of a call.* $`f(e^*)` constructs the struct
 $`f`, when the program declares one, with the parameters of its `__init__`
 after `self`, or with one `var` parameter per field if it is
@@ -103,6 +103,17 @@ type: a method that the type lacks, and `copy` on `None`, is an unknown
 attribute of the type, as a missing field is, named with the type's name.
 Inference, validation and the destruction of values all read the signatures of calls
 here.
+:::
+
+
+:::readable MojoGrimoire.Check.seqElem MojoGrimoire.Check.seqMethod MojoGrimoire.Check.seqMethodSig (fingerprint := "9860753302806493583")
+*Definition: the comparison methods a sequence has.* An array has the six
+comparisons `__lt__`, `__le__`, `__gt__`, `__ge__`, `__eq__` and `__ne__`,
+and a list `__eq__` and `__ne__`, when its element type is one that the
+specification compares: $`\mathsf{Int}`, $`\mathsf{Bool}`, `None`, or
+arrays and lists of them. An element type that holds a struct is not yet
+specified. Each of these methods takes its receiver and its operand by
+reference, and gives a $`\mathsf{Bool}`.
 :::
 
 :::readable MojoGrimoire.Check.crashFieldTy MojoGrimoire.Check.repeatsFieldwise MojoGrimoire.Check.repeatedFieldwise (fingerprint := "12037886057220686225")
@@ -133,27 +144,13 @@ or a function of that name hides it, as one named `range` hides `range`,
 and inference makes the statement a call of it.
 :::
 
-:::readable MojoGrimoire.Check.preludeNames MojoGrimoire.Check.builtinName MojoGrimoire.Check.resolutionPreludeNames (fingerprint := "7028807663104520018")
-*Definition: names of the prelude.* An assignment without `var` whose
-target is a name of the standard library's prelude, with no variable in
-scope of that name, assigns the library's declaration, which may not
-change: Mojo reports "expression must be mutable". The names are those the
-model knows, the functions `len`, `print` and `range`, the types `Int`,
-`Bool`, `None`, `NoneType` and `Array`, and the traits `Copyable`, `Movable`,
-`ImplicitlyCopyable` and `TrivialRegisterPassable`; the functions `abs`,
-`min`, `max` and `pow`; `StringLiteral` and `Writable`; and the types,
-traits and functions `Dict`, `Optional`, `Float64`, `UInt`, `Tuple`, `Span`,
-`Error`, `Some`, `Equatable`, `Hashable`, `ord`, `chr`, `hash`, `swap`,
-`repr`, `reversed`, `enumerate`, `zip` and `input`. The names `Set`,
-`Stringable`, `isinstance` and `sum` are not prelude declarations, so their
-assignments keep `unknownVariable`, as does `String`, which is outside the
-subset. A struct or a function of the program of that name hides
-it: an assignment to a function of the program is outside the subset, and one
-to a struct of the program is `unknownVariable`. `List` reads as a type, so
-`List = e` is too. Names used while resolving signatures are a smaller list:
-the declarations Mojo treats as builtins, rather than every immutable prelude
-target. A name of no declaration is Mojo's "implicit declaration",
-which has no class.
+:::readable MojoGrimoire.Check.builtinName (fingerprint := "1574437146624738062")
+*Rule: a name of the prelude.* An assignment without `var` whose target is
+a name of the standard library's prelude, with no variable in scope of
+that name, assigns the library's declaration, which may not change. A
+struct or a function of the program of that name hides it. Names used
+while resolving signatures are a smaller list: the declarations treated
+as builtins, rather than every immutable prelude target.
 :::
 
 :::readable MojoGrimoire.Check.builtinRange MojoGrimoire.Check.rangeParams (fingerprint := "14051305228411214064")

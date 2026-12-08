@@ -20,7 +20,8 @@ Lists, `List[T]`, follow the rules of
   argument", whatever the elements, and so it is on an array, an `Int`, a
   `Bool` and a struct that can be copied. A struct that cannot be copied
   has no `copy`, `notCopyable` (#410).
-- The only methods modelled are `append`, `pop()`, `pop(i)` and the
+- The methods modelled are `append`, `pop()`, `pop(i)`, `__eq__` and
+  `__ne__` (#236), and the
   built-in `len`, which a function named `len` hides (#40), and a variable
   or a parameter in scope too (#176), which calls its struct's `__call__`
   when it declares one (#191). `pop()` takes
@@ -165,7 +166,11 @@ here (#27).
   an empty literal, passed where no list, array or `Int` is expected,
   does not fit: `typeMismatch` for a parameter, `noMatchingInit` for an
   initializer (#341).
-- An array has no methods but `copy`; two arrays compare
+- An array has no methods but `copy` and the six comparison methods
+  `__lt__`, `__le__`, `__gt__`, `__ge__`, `__eq__` and `__ne__`, which are
+  its operators called by name (#236,
+  [semantics-comparisons.md](semantics-comparisons.md#the-comparison-methods-by-name));
+  two arrays compare
   ([semantics-comparisons.md](semantics-comparisons.md#comparisons-of-arrays-and-lists)).
   `len` and indexing work as on a list. At run time an array is a list
   value whose length is its size `N`.
@@ -265,6 +270,19 @@ here (#27).
   itself, which the compiler rejects in some cases, depending on
   `__deinit__`, a compiler bug (D-0006, #136). The rule for cycles through
   several structs is in [semantics.md](semantics.md#the-static-checker).
+
+- A struct may not lie on a cycle of fields with no field that holds the
+  next struct through a list, such as a struct that holds itself directly
+  or through arrays: the compiler rejects it, and so does the model
+  (`recursiveStruct`). A cycle with a field through a list is accepted,
+  through any number of structs and arrays, whatever its other fields,
+  whether or not its structs have a `__deinit__`, and whether or not
+  `@fieldwise_init` builds the initializers. The compiler rejects some
+  of these cycles, depending on which of their structs have a `__deinit__`
+  (D-0006, #136), and some `@fieldwise_init` forms (D-0004, #47), both
+  compiler bugs ([conformance-classes.md](conformance-classes.md#cycles-of-structs)). The
+  ruling on #136 is provisional until the human has discussed it with
+  Modular.
 
 Rejected: keeping every literal a `List`, which would accept programs that
 the compiler rejects, such as `append` to an unannotated literal.

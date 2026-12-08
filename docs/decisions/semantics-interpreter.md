@@ -128,6 +128,14 @@ more cell each time it is evaluated, besides the cells of the calls that
 build it, so a million such tests keep at least a million more cells. The
 human ruled on 2026-11-30 to keep the rule rather than free the cell.
 
+Operands, arguments, list elements and printed values are evaluated left
+to right, and a method-shaped built-in copy uses the explicit-copy
+operation.
+
+Every step of evaluation spends one unit of fuel: a run that spends it
+all stops with `outOfFuel`, so every run ends, as does one whose calls
+nest too deep (`nested`).
+
 ## The depth of calls
 
 The depth of calls is on its own page:
