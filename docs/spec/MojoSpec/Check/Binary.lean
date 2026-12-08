@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Binary operations: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10932095658049372127")
+:::moduleDocs (fingerprint := "2757675920816377789")
 :::
 
 The checking of a binary operation, for `MojoGrimoire.Check.checkExprAs`,
@@ -121,7 +121,7 @@ $`\mathsf{Bool}` or a literal is not yet specified here: Mojo
 tries the initializers and gives `noMatchingInit` for `f >= [f, f]`.
 :::
 
-:::readable MojoGrimoire.Check.checkBinary (pin := MojoGrimoire.Check.structMisfit) (fingerprint := "1505526065341009502")
+:::readable MojoGrimoire.Check.checkBinary (pin := MojoGrimoire.Check.structMisfit) (fingerprint := "13622867390237690147")
 *Rule: binary operations.* `checkExprAs` checks a binary operation by
 `checkBinary`, passing it the checks it makes of the two operands, so
 that this rule lives outside the mutual block of expressions. In the type
@@ -186,4 +186,13 @@ $`\mathsf{Bool}`. Otherwise:
 * once both operands are checked, the operation is typed as
   `checkedBinaryTy` says, which checks the test of a struct operand on
   the right of `and` and `or`.
+:::
+
+:::readable MojoGrimoire.Check.boolTestOf MojoGrimoire.Check.methodUnaryTy (fingerprint := "4053111477124837169")
+*Rule: the result of a unary operator, once its operand is checked.* A
+method that the operand's type lacks is `missingMethod`; otherwise the
+result is `unaryTy`'s. $`\mathsf{not}` on a struct's `__bool__` call
+that inference made, also with releases around it, takes only a
+$`\mathsf{Bool}`: on any other result Mojo applies its `__invert__`,
+which the model does not give yet, so it is `typeMismatch`.
 :::

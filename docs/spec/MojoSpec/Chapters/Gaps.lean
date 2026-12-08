@@ -170,21 +170,18 @@ parameter or of a field. The specification accepts `None` only as the value
 of a call that returns nothing
 ([#183](https://github.com/pmatos/mojo-grimoire/issues/183)).
 
-## Operators on lists, and methods called by name
+## Operators on lists
 
 ```
 def main():
     var xs: List[Int] = [5, 6]
     xs *= 2
-    var a = [1]
-    var b = [2]
-    print(len(xs), a.__lt__(b))
+    print(len(xs))
 ```
 
-The compiler repeats and concatenates lists with `*` and `+`, and lets a
-program call an array's comparison methods by name; the specification has
-neither ([#188](https://github.com/pmatos/mojo-grimoire/issues/188),
-[#236](https://github.com/pmatos/mojo-grimoire/issues/236)). It does not
+The compiler repeats and concatenates lists with `*` and `+`; the
+specification has neither
+([#188](https://github.com/pmatos/mojo-grimoire/issues/188)). It does not
 call a method through its struct's name, as in `M.same(m)`, either
 ([#387](https://github.com/pmatos/mojo-grimoire/issues/387)).
 

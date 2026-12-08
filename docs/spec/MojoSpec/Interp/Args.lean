@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Arguments and helpers: readable blocks" =>
 
-:::moduleDocs (fingerprint := "8750236427366613624")
+:::moduleDocs (fingerprint := "8546871225291830332")
 :::
 
 The argument and operand helpers of the evaluator that need no
@@ -105,7 +105,7 @@ of its operand when it is the left operand of `and` or `or`, as Mojo does, since
 is destroyed once it is copied, before `__bool__` runs.
 :::
 
-:::readable MojoGrimoire.Interp.listMethodOn (fingerprint := "11285651967942247192")
+:::readable MojoGrimoire.Interp.listMethodOn (fingerprint := "16348395077821745304")
 *Definition: the methods of a list.* `append` adds a value at the end of a
 list. `pop()` removes the last element and gives it back, failing with
 $`\mathsf{indexOutOfBounds}` on an empty list, and `pop(i)` removes the
@@ -114,7 +114,7 @@ $`\mathsf{indexOutOfBounds}` when $`i` is negative or past the last
 element.
 :::
 
-:::readable MojoGrimoire.Interp.rangeOf (fingerprint := "12365652645484884482")
+:::readable MojoGrimoire.Interp.rangeOf (fingerprint := "1533409187629244702")
 *Definition: the list of a range.* The standard library's `range` reads
 its $`\mathsf{Int}`s by value and gives the list `rangeList` builds from
 them, with the call's fuel: the end alone counts from 0, and the step is

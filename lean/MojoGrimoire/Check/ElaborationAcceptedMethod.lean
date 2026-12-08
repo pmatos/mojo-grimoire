@@ -35,22 +35,32 @@ theorem method_inputs (p : Program) (s out : State) (x f : Name) (ty : Ty) (sig 
     cases mismatch : structMisfit p ty f with
     | some err => rw [mismatch] at checked; contradiction
     | none =>
-      simp only [mismatch,selfParam,consumedReceiver,Option.isNone_none,ite_true,plain_literals,
-        no_cleanup,consumedArgs_places,List.forIn_nil,Bool.and_false,Bool.false_eq_true,ite_false,pure_bind,
-        forM_checkArgLiteralDrops_places p xs] at checked
-      by_cases takes : passedByValue p self = true
-      · refine ⟨[],?_⟩
-        simpa only [finish,changes,resultOfArgs,fit,places,List.map_cons,takes,ite_true,List.nil_append,
-          consumedArgs_places,List.forIn_nil,bind_assoc,pure_bind,
-          forM_checkArgLiteralDrops_places p xs] using checked
-      · simp only [ite_eq_right takes] at checked
-        obtain ⟨r,mid,read,valid⟩ := bind_success checked
-        have same : mid = s := passed_state p self.conv (.var x) s mid r read
-        subst mid
-        refine ⟨[r],?_⟩
-        simpa only [finish,changes,resultOfArgs,fit,places,List.map_cons,
-          consumedArgs_places,List.forIn_nil,bind_assoc,pure_bind,
-          forM_checkArgLiteralDrops_places p xs] using valid
+      simp only [mismatch,pure_bind] at checked
+      obtain ⟨misfit,s1,sm,rest⟩ := bind_success checked
+      cases misfit with
+      | some err =>
+        obtain ⟨u,s2,after,_⟩ := bind_success rest
+        simp only [rejectMisfit] at after
+        exact (no_reject_after typing err s1 s2 u after).elim
+      | none =>
+        have same1 : s1 = s := seqCallMisfit_places_readonly p ty f xs s s1 none sm
+        rw [same1] at rest
+        simp only [rejectMisfit,pure_bind,selfParam,consumedReceiver,Option.isNone_none,ite_true,plain_literals,
+          no_cleanup,consumedArgs_places,List.forIn_nil,Bool.and_false,Bool.false_eq_true,ite_false,
+          forM_checkArgLiteralDrops_places p xs] at rest
+        by_cases takes : passedByValue p self = true
+        · refine ⟨[],?_⟩
+          simpa only [finish,changes,resultOfArgs,fit,places,List.map_cons,takes,ite_true,List.nil_append,
+            consumedArgs_places,List.forIn_nil,bind_assoc,pure_bind,
+            forM_checkArgLiteralDrops_places p xs] using rest
+        · simp only [ite_eq_right takes] at rest
+          obtain ⟨r,mid,read,valid⟩ := bind_success rest
+          have same : mid = s := passed_state p self.conv (.var x) s mid r read
+          subst mid
+          refine ⟨[r],?_⟩
+          simpa only [finish,changes,resultOfArgs,fit,places,List.map_cons,
+            consumedArgs_places,List.forIn_nil,bind_assoc,pure_bind,
+            forM_checkArgLiteralDrops_places p xs] using valid
   obtain ⟨receiver,prepared⟩ := prepared
   obtain ⟨locs,mid,located,post⟩ := bind_success prepared
   have stable : mid = s := location_state p sig.params xs s mid locs located

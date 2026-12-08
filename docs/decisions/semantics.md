@@ -247,11 +247,16 @@ two disagree, the model follows the compiler.
   the loop may be assigned and moved out in each iteration. What the body
   moves out still counts in the next iteration, which the checker checks
   again from that state, and after the loop (#51).
-- Only a struct has fields, and only a struct or a list has methods, but
-  `copy`, which a list and an array have whatever their elements, as do an
-  `Int`, a `Bool` and a struct that can be copied; a struct that cannot be
-  copied lacks it as `notCopyable`, and `None` as `unknownAttribute`
-  (#410). Another
+- Only a struct has fields; a struct, a list and an array have methods,
+  but `copy`, which a list and an array have whatever their elements, as
+  do an `Int`, a `Bool` and a struct that can be copied; a struct that
+  cannot be copied lacks it as `notCopyable`, and `None` as
+  `unknownAttribute` (#410). An array and a list also have the comparison
+  methods of their operators, which they may call by name with the same
+  meaning: an array the six `__lt__`, `__le__`, `__gt__`, `__ge__`,
+  `__eq__` and `__ne__`, and a list `__eq__` and `__ne__` (#236,
+  [semantics-comparisons.md](semantics-comparisons.md#the-comparison-methods-by-name)).
+  An `Int`'s and a `Bool`'s methods by name are not modelled yet. Another
   field or method that the type of its receiver lacks, whatever that
   type, is one class, `unknownAttribute`, named with the type's name: the
   compiler reports both as "has no attribute" (#42,
@@ -291,18 +296,6 @@ two disagree, the model follows the compiler.
   operands' types before it reads them, as the compiler does
   ([conformance-classes.md](conformance-classes.md#calls-that-fit-no-overload-and-methods-a-type-lacks),
   [semantics-error-order.md](semantics-error-order.md#calls-and-initializers)).
-- A struct may not lie on a cycle of fields with no field that holds the
-  next struct through a list, such as a struct that holds itself directly
-  or through arrays: the compiler rejects it, and so does the model
-  (`recursiveStruct`). A cycle with a field through a list is accepted,
-  through any number of structs and arrays, whatever its other fields,
-  whether or not its structs have a `__deinit__`, and whether or not
-  `@fieldwise_init` builds the initializers. The compiler rejects some
-  of these cycles, depending on which of their structs have a `__deinit__`
-  (D-0006, #136), and some `@fieldwise_init` forms (D-0004, #47), both
-  compiler bugs ([conformance-classes.md](conformance-classes.md#cycles-of-structs)). The
-  ruling on #136 is provisional until the human has discussed it with
-  Modular.
 - A struct that declares `Copyable`, or `ImplicitlyCopyable`, is
   rejected when a field cannot be copied so, `uncopyableField`. Where it
   comes among the compiler's errors is in
