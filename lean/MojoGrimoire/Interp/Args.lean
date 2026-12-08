@@ -196,14 +196,50 @@ def fixIndices (index : Expr → EvalM Int) (locate : Place → EvalM Ref) : Pla
     pure p
   | .transferred q => do pure (.transferred (← fixIndices index locate q))
 
+/-- The value `e` of an assignment with the drops of its target place `p`
+replaced by drops of the place `q` that the indices name once they are
+evaluated: an assignment evaluates its indices once, so the value it builds
+in place destroys the element they name, not a place evaluated again
+(#309). Only the value's own drops change, not those of its operands. -/
+def locatedDrops (p q : Place) : Expr → Expr
+  | .withDrops e pre early post =>
+    .withDrops (locatedDrops p q e) (pre.map fun r => if r == p then q else r)
+      (early.map fun r => if r == p then q else r) (post.map fun r => if r == p then q else r)
+  | e => e
+
+/-- A list of places keeps its places when each is replaced by `p` if it is
+`p`. -/
+theorem mapTarget (p : Place) (ps : List Place) :
+    (ps.map fun r => if r == p then p else r) = ps := by
+  induction ps with
+  | nil => rfl
+  | cons r rs ih =>
+    simp only [List.map_cons, ih]
+    by_cases hb : (r == p) = true
+    · have hr : r = p := (Place.beq_iff r p).mp hb
+      subst hr
+      simp
+    · simp [hb]
+
+/-- An assignment whose indices name its own place keeps its value's
+drops. -/
+theorem locatedDrops_self (p : Place) (e : Expr) : locatedDrops p p e = e := by
+  match e with
+  | .withDrops e pre early post =>
+    simp only [locatedDrops, locatedDrops_self p e, mapTarget p pre, mapTarget p early,
+      mapTarget p post]
+  | .int _ | .bool _ | .str _ | .place _ | .transfer _ | .copy _ | .call _ _ | .method _ _ _
+  | .unary _ _ | .binary _ _ _ | .list _ _ | .listInit _ _ | .temp _ _ => rfl
+termination_by structural e
+
 /-- The value of the assignment `p = e` of the variables `env`, and the
 reference it is written to: the indices of `p` evaluated first, outermost
-first (`fixIndices`), then the value, then `p` located again, as the
-compiler does (#205, D-0002); into the element of an `Int`, the `Int`
-located and the index evaluated as an operand first, then the value, and
-the index read last and checked against 1 (#127). `locate`, `operand`,
-`load` and `eval` locate a place, evaluate an operand, read it and
-evaluate an expression. -/
+first (`fixIndices`), then the value, whose drop of `p` names the evaluated
+place (`locatedDrops`), then `p` located again, as the compiler does
+(#205, D-0002); into the element of an `Int`, the `Int` located and the
+index evaluated as an operand first, then the value, and the index read
+last and checked against 1 (#127). `locate`, `operand`, `load` and `eval`
+locate a place, evaluate an operand, read it and evaluate an expression. -/
 def assignTo (prog : Program) (env : Env) (locate : Place → EvalM Ref)
     (operand : Expr → EvalM Operand) (load : Operand → EvalM Value) (eval : Expr → EvalM Value)
     (p : Place) (e : Expr) : EvalM (Value × Ref) := do
@@ -220,7 +256,7 @@ def assignTo (prog : Program) (env : Env) (locate : Place → EvalM Ref)
     pure (v, r)
   | none => do
     let q ← fixIndices (fun i => do asInt (← eval i)) locate p
-    let v ← eval e
+    let v ← eval (locatedDrops p q e)
     pure (v, ← locate q)
 
 /-- `a and b`, or `a or b` when `isOr`: `b` runs only when `a` does not

@@ -19,8 +19,10 @@ theorem end_cons_owned (terms : Program) (s : State) (before after : List VarSta
       pure (readable x ty held touched,{s with vars := before ++ readable x ty held touched :: after}) := by
     simp [lookup,findVar,readable,absent]
   have dropped := drop_readable terms s x ty held touched before after skip stage false
+  have irr : checkDrop terms (.var x) false target = checkDrop terms (.var x) false :=
+    checkDrop_target_irrelevant terms (.var x) false target (by simp [splitPlace.indexed])
   have own : (readable x ty held touched).access = .owned := rfl
-  simp [endDrops,splitPlace,List.forIn_cons,StateT.run_bind,read,own,dropped]
+  simp [endDrops,splitPlace,List.forIn_cons,StateT.run_bind,read,own,dropped,irr]
   rfl
 
 /-- A visible owned root whose whole value is available for a read. -/
