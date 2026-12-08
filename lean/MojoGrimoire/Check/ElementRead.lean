@@ -187,9 +187,7 @@ theorem checkArg_readPlace (prog : Program) (fit : Fit) (callee x : Name) (t : T
   have pass : passPlace prog fit callee .read t p = (do expectArg fit t (← usePlace prog true p)) := rfl
   rw [checkArg_place, checkExprAs_place, pass]
   have conv : (Conv.read == .mutable || Conv.read == .ref) = false := rfl
-  simp only [conv, Bool.false_and, Bool.false_eq_true, ite_false]
-  rw [bind_const_readonly (intElemBool_readonly prog p)]
-  simp only [bind_assoc]
+  simp only [conv, Bool.false_eq_true, ite_false, bind_assoc]
 
 /-- Checking a place as an index of a list checks it as the argument `idx`
 of `__getitem__`, which has several overloads. -/

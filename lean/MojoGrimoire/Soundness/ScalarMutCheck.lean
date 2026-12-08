@@ -173,6 +173,24 @@ theorem ofReadOnly {α : Type} {x : CheckM α} {s : Check.State}
   have eq : s' = {s with changes := c} := ro {s with changes := c} s' a h
   exact ⟨by rw [eq], trivial⟩
 
+/-- The step of the re-check of the arguments for a place argument: a
+`mut` element of an `Int` must not have changed since its mark. -/
+theorem recheckIntElemArgs_place (prog : Program) (prm : Param) (prms : List Param) (p : Place)
+    (loc : List Place) (k : Nat) (args : List Expr) (marks : List (List Place × Nat)) :
+    recheckIntElemArgs prog (prm :: prms) (.place p :: args) ((loc, k) :: marks) = (do
+      if prm.conv == .mutable then
+        if ← intElemBool prog p then requireUnchanged prog p k
+      recheckIntElemArgs prog prms args marks) := by
+  simp only [recheckIntElemArgs]
+
+/-- The step of the re-check for an argument that is no place. -/
+theorem recheckIntElemArgs_other (prog : Program) (prm : Param) (prms : List Param) (a : Expr)
+    (loc : List Place) (k : Nat) (args : List Expr) (marks : List (List Place × Nat))
+    (notPlace : ∀ p, a ≠ .place p) :
+    recheckIntElemArgs prog (prm :: prms) (a :: args) ((loc, k) :: marks) =
+      recheckIntElemArgs prog prms args marks := by
+  cases a <;> first | exact absurd rfl (notPlace _) | (simp only [recheckIntElemArgs]; split <;> rfl)
+
 /-- Rejecting an element of an `Int` that a change invalidated reads the
 state. -/
 theorem recheckIntElemArgsReads (prog : Program) (s : Check.State) :
@@ -190,11 +208,11 @@ theorem recheckIntElemArgsReads (prog : Program) (s : Check.State) :
       | nil => simp only [recheckIntElemArgs]; exact CheckReads.pure _ trivial
       | cons mk marks =>
         obtain ⟨loc, k⟩ := mk
-        simp only [recheckIntElemArgs]
-        by_cases isMut : prm.conv == .mutable
-        · rw [ite_eq_left isMut]
-          cases a with
-          | place p =>
+        cases a with
+        | place p =>
+          rw [recheckIntElemArgs_place]
+          by_cases isMut : prm.conv == .mutable
+          · rw [ite_eq_left isMut]
             refine CheckReads.bind (intElemBoolReads prog p s) fun b _ => ?_
             by_cases hb : b = true
             · rw [ite_eq_left hb]
@@ -202,8 +220,10 @@ theorem recheckIntElemArgsReads (prog : Program) (s : Check.State) :
                 ih args marks
             · rw [ite_eq_right hb]
               exact ih args marks
-          | _ => exact ih args marks
-        · rw [ite_eq_right isMut]
+          · rw [ite_eq_right isMut]
+            exact ih args marks
+        | _ =>
+          rw [recheckIntElemArgs_other _ _ _ _ _ _ _ _ (by intro p hp; cases hp)]
           exact ih args marks
 /-- The arguments of a call to a function with scalar and struct
 parameters that are passed as locations, where the parameters take the

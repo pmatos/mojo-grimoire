@@ -189,6 +189,12 @@ private def kAt (i : Int) : Place := .index (.var "k") (.int i)
 #guard runLines (lib ++ ["def f(ref k: Int) -> ref [k] Bool:", "    return k[0]",
     "def main():", "    var k = 7", "    print(f(k))"]) ==
   some (.rejected ⟨"f", .typeMismatch .bool .int⟩)
+-- The temporary is no place that may be changed, so a `ref` bound to it
+-- cannot be assigned, nor one whose other origin is a place.
+#guard rejects ["ref r = same(k[0])", "r = 5"] (.immutablePlace (.var "r"))
+#guard runLines (lib ++ ["def pick(ref a: Int, ref s: S) -> ref [a, s] S:", "    return s",
+    "def main():", "    var k = 7", "    var s = S(1)", "    ref r = pick(k[0], s)", "    r = S(2)"]) ==
+  some (.rejected ⟨"main", .immutablePlace (.var "r")⟩)
 #guard rejects ["ref r = k[-1]"] (.escapingReference "main")
 #guard rejects ["ref r = k[zz]"] (.unknownVariable "zz")
 -- An index out of range is reported late: an unknown function in the

@@ -301,8 +301,10 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
   | .expr e => do
     checkSetter prog e
     let _ ← checkExpr prog e
-    if !(e matches .place _) && (← tempOrigin prog false e) then
-      throw (CheckError.notAPlace (calleeOf e))
+    match e with
+    | .place _ => pure ()
+    | _ =>
+      if ← tempOrigin prog false e then throw (CheckError.notAPlace (calleeOf e))
   | .discard e => do let _ ← checkExprAs prog true e
   | .print args => do
     rejectCalledVar prog "print" (typeArgs prog args)
@@ -343,8 +345,11 @@ theorem checkSimple_expr (prog : Program) (sig : FunDecl) (e : Expr) :
     checkSimple prog sig (.expr e) = (do
       checkSetter prog e
       let _ ← checkExprAs prog false e
-      if !(e matches .place _) && (← tempOrigin prog false e) then
-        throw (CheckError.notAPlace (calleeOf e))) := rfl
+      match e with
+      | .place _ => pure ()
+      | _ =>
+        if (← tempOrigin prog false e) then
+          throw (CheckError.notAPlace (calleeOf e))) := rfl
 
 /-- An ordinary expression statement has no setter or returned reference
 to check. It validates just the expression. -/

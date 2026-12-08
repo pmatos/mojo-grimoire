@@ -239,9 +239,12 @@ of an `Int`, `k[i]`, passed `mut` or `ref`, the temporary the compiler
 passes (`passIntElem`, #222), and otherwise at the parameter's convention,
 read from late as itself. -/
 def passPlaceArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (p : Place) :
-    CheckM (List Place × Nat) := do
-  if (prm.conv == .mutable || prm.conv == .ref) && (← intElemBool prog p) then
-    passIntElem prog fit prm p
+    CheckM (List Place × Nat) :=
+  if prm.conv == .mutable || prm.conv == .ref then do
+    if ← intElemBool prog p then passIntElem prog fit prm p
+    else do
+      passPlace prog fit callee prm.conv prm.ty p
+      pure ([p], ← mark)
   else do
     passPlace prog fit callee prm.conv prm.ty p
     pure ([p], ← mark)

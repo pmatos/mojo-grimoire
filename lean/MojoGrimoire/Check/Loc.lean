@@ -197,7 +197,9 @@ def locOfAs (prog : Program) (strict : Bool) (e : Expr) (mutableOf : Place → C
 
 /-- The place that an expression is, if it is one: a pure view of a place
 argument, for the check that leaves an element of an `Int` out of origins. -/
-opaque placeOf : Expr → Option Place
+def placeOf : Expr → Option Place
+  | .place p => some p
+  | _ => none
 
 /-- The origins of the arguments `args` passed to the parameters among
 `params` that the names `os` of a callee's origin name, and whether the

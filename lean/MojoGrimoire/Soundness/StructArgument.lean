@@ -127,7 +127,7 @@ theorem fieldArgument {prog : Program} {L : List Name} {P : List (Name × Ty)} {
     | field q f => rfl
     | var y | index q i | transferred q => simp [fieldRead] at h
   rw [Check.checkArg_place]
-  simp only [elem, pure_bind, Bool.and_false, Bool.false_eq_true, ite_false]
+  simp only [elem, pure_bind, Bool.false_eq_true, ite_false]
   apply CheckReads.bind (checkIndicesFields prog s path)
   intro _ _
   rcases conv with c | c | c
@@ -174,7 +174,7 @@ theorem scalarArgument {prog : Program} {L : List Name} {P : List (Name × Ty)} 
       simp only [indicesOf_var, pure_bind]
       rcases conv with c | c | c
       · simp only [c, Check.passPlace_read]
-        simp only [Check.intElemBool_var, pure_bind, Bool.and_false, Bool.false_eq_true, ite_false,
+        simp only [Check.intElemBool_var, pure_bind, Bool.false_eq_true, ite_false,
           bind_assoc]
         have read := value true
         rw [scalarCheckVariableRead] at read
@@ -186,7 +186,7 @@ theorem scalarArgument {prog : Program} {L : List Name} {P : List (Name × Ty)} 
         intro k _
         exact CheckReads.pure _ ⟨typed, rfl, fun h' => nomatch h'⟩
       · simp only [c, Check.passPlace_owned]
-        simp only [Check.intElemBool_var, pure_bind, Bool.and_false, Bool.false_eq_true, ite_false,
+        simp only [Check.intElemBool_var, pure_bind, Bool.false_eq_true, ite_false,
           bind_assoc]
         have read := value false
         rw [scalarCheckVariableCopy] at read
@@ -198,7 +198,7 @@ theorem scalarArgument {prog : Program} {L : List Name} {P : List (Name × Ty)} 
         intro k _
         exact CheckReads.pure _ ⟨typed, rfl, fun h' => nomatch h'⟩
       · simp only [c, Check.passPlace_mutable]
-        simp only [Check.intElemBool_var, pure_bind, Bool.and_false, Bool.false_eq_true, ite_false,
+        simp only [Check.intElemBool_var, pure_bind, Bool.false_eq_true, ite_false,
           bind_assoc]
         have read := value true
         rw [scalarCheckVariableRead] at read

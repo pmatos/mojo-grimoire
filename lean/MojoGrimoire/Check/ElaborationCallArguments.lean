@@ -98,13 +98,15 @@ theorem arg_state (p : Program) (s out : State) (x : Name) (prm : Param) (fit : 
     rfl
   have elem : intElemBool p (.var x) = pure false := rfl
   rw [checkArg_place] at checked
-  simp only [indices, elem, pure_bind, reduceCtorEq, Bool.and_false, ite_false] at checked
-  obtain ⟨_,mid,passed,marking⟩ := bind_success checked
-  obtain ⟨sameMid,ready⟩ := pass_state p s mid x prm fit f v seen plain phase reachable passed
-  subst mid
-  change Except.ok (ε := CheckError) (([Place.var x],s.changes.length),s) = .ok (marked,out) at marking
-  injection marking with same
-  exact ⟨(congrArg Prod.snd same).symm,ready,(congrArg Prod.fst same).symm⟩
+  simp only [indices, elem, pure_bind, reduceCtorEq, ite_false] at checked
+  split at checked
+  all_goals
+    obtain ⟨_,mid,passed,marking⟩ := bind_success checked
+    obtain ⟨sameMid,ready⟩ := pass_state p s mid x prm fit f v seen plain phase reachable passed
+    subst mid
+    change Except.ok (ε := CheckError) (([Place.var x],s.changes.length),s) = .ok (marked,out) at marking
+    injection marking with same
+    exact ⟨(congrArg Prod.snd same).symm,ready,(congrArg Prod.fst same).symm⟩
 
 /-- A visible variable with its own storage record or parameter access, without a local alias to follow. -/
 def ordinary (x : Name) (s : State) : Prop :=

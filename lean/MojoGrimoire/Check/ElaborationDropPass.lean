@@ -154,13 +154,19 @@ theorem placeArg_tracks (p : Program) (fit : Fit) (callee : Name) (prm : Param) 
       (checkArg p fit callee prm load (.place q')) s lowered := by
   rw [checkArg_place, checkArg_place]
   refine (h.checkIndices q q' s lowered (by omega) w st).bind fun _ _ mid out _ same frame _ => ?_
-  refine (tracks_intElemBool p q q' w same).bind fun b b' mid1 out1 eqb same1 frame1 _ => ?_
-  subst eqb
-  apply Tracks.ite
-  · intro _
-    exact tracks_passIntElem p fit prm w same1 ((frame.trans frame1).silent st.quiet)
-  · intro _
-    refine (tracks_passPlace p same1 ((frame.trans frame1).silent st.quiet) w.strip fit callee prm.conv prm.ty).bind
+  split
+  · refine (tracks_intElemBool p q q' w same).bind fun b b' mid1 out1 eqb same1 frame1 _ => ?_
+    subst eqb
+    apply Tracks.ite
+    · intro _
+      exact tracks_passIntElem p fit prm w same1 ((frame.trans frame1).silent st.quiet)
+    · intro _
+      refine (tracks_passPlace p same1 ((frame.trans frame1).silent st.quiet) w.strip fit callee prm.conv prm.ty).bind
+        fun _ _ mid2 out2 _ same2 frame2 _ => ?_
+      refine (tracks_mark same2).bind fun k k' _ _ eq same3 _ _ => ?_
+      subst eq
+      exact Tracks.pure same3 (by simp [located,w.strip])
+  · refine (tracks_passPlace p same (frame.silent st.quiet) w.strip fit callee prm.conv prm.ty).bind
       fun _ _ mid2 out2 _ same2 frame2 _ => ?_
     refine (tracks_mark same2).bind fun k k' _ _ eq same3 _ _ => ?_
     subst eq

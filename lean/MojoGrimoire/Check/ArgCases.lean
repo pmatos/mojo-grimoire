@@ -20,8 +20,11 @@ convention and read from late as itself. -/
 theorem checkArg_place (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : ArgLoad) (p : Place) :
     checkArg prog fit callee prm load (.place p) = (do
       checkIndices prog p
-      if (prm.conv == .mutable || prm.conv == .ref) && (← intElemBool prog p) then
-        passIntElem prog fit prm p
+      if prm.conv == .mutable || prm.conv == .ref then do
+        if ← intElemBool prog p then passIntElem prog fit prm p
+        else do
+          passPlace prog fit callee prm.conv prm.ty p
+          pure ([p], ← mark)
       else do
         passPlace prog fit callee prm.conv prm.ty p
         pure ([p], ← mark)) := by
