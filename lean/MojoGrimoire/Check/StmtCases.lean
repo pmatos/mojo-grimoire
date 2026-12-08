@@ -25,6 +25,15 @@ theorem rejectBinarySelf_var (prog : Program) (x : Name) (e : Expr) :
   | int _ | bool _ | str _ | place _ | transfer _ | copy _ | call _ _ | method _ _ _
   | unary _ _ | list _ _ | listInit _ _ | withDrops _ _ _ _ | temp _ _ => rfl
 
+/-- The value of `return e` is checked as any other expression unless `e`
+is a variable. -/
+theorem checkReturnValue_other (prog : Program) {e : Expr} (other : ∀ x, e ≠ .place (.var x)) :
+    checkReturnValue prog e = checkExpr prog e := by
+  unfold checkReturnValue
+  split
+  · exact absurd rfl (other _)
+  · rfl
+
 /-- The steps of an assignment: a proof of the checker reaches them through
 this lemma rather than by unfolding `checkAssign`
 (ADR-2026-12-04-1042). -/

@@ -200,11 +200,8 @@ theorem evalArgs_typed {prog : Program} {vars : List VarState} {env : Env} :
       | index p i =>
         cases typedA with
         | field _ _ _ _ typed _ => simp [pathTy] at typed
-        | @elem x v u _ found list =>
-          have name : v.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
-          obtain ⟨loc, _, lookup, -, -⟩ :=
-            frame.lookupLocal (List.mem_of_find?_eq_some found) (fun S h => by rw [list] at h; cases h)
-          rw [name] at lookup
+        | elem found list _ init _ =>
+          obtain ⟨loc, _, lookup, -, -⟩ := frame.lookupList found list (init trivial)
           simp [intElemAt, Interp.placeTy, lookup, varBinding, list]
     refine RunsAs.executes (argsOrder (P := fun p s =>
         PendingAt prog env s.store prm p ∧ Overwrites env m.store s.store ∧

@@ -1,6 +1,7 @@
 import MojoGrimoire.Parse.Infer
 import MojoGrimoire.Interp.Run
 import MojoGrimoire.Soundness.ScalarFunctions
+import MojoGrimoireTest.Soundness.Fragments
 
 /-! Element reads in scalar operands of the shared grammar. An index may
 call a function that changes a scalar, and an element may be an argument of
@@ -13,14 +14,10 @@ namespace MojoGrimoireTest.Soundness.ListElementRuns
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Elab MojoGrimoire.Interp MojoGrimoire.Parse
 open MojoGrimoire.Soundness
 
-/-- Whether the program is in the shared fragment `OpFunctions`. -/
-private def inShared (p : Program) : Bool :=
-  p.structs.all (fun sd => !declaresDestructor sd && elabStruct p sd == sd) && p.funs.all (opFun p)
-
 /-- Whether `runOpFunctions` covers the program: it is in the shared
 fragment, source syntax, accepted, and its own elaboration. -/
 private def covered (p : Program) : Bool :=
-  inShared p && p.structs.all StructDecl.sourceSyntax && p.funs.all FunDecl.sourceSyntax &&
+  decide (OpFunctions p) && p.structs.all StructDecl.sourceSyntax && p.funs.all FunDecl.sourceSyntax &&
     (checkProgram p matches .ok ()) && elabProgram p == p
 
 private def expressionReads : String :=
@@ -52,12 +49,12 @@ private def mutableElement : String :=
   "def bump(mut i: Int):\n    i = i + 1\n\ndef main():\n    var xs: List[Int] = [1]\n    bump(xs[0])\n    print(xs[0])\n"
 
 #guard (parse mutableElement).toOption.any fun p =>
-  !inShared p && (checkProgram p matches .ok ()) && MojoGrimoire.Interp.run p 1000 == .finished ["2"]
+  !decide (OpFunctions p) && (checkProgram p matches .ok ()) && MojoGrimoire.Interp.run p 1000 == .finished ["2"]
 
 private def scalarIndex : String :=
   "def main():\n    var i: Int = 2\n    print(i[0])\n"
 
 #guard (parse scalarIndex).toOption.any fun p =>
-  !inShared p && (checkProgram p matches .ok ())
+  !decide (OpFunctions p) && (checkProgram p matches .ok ())
 
 end MojoGrimoireTest.Soundness.ListElementRuns

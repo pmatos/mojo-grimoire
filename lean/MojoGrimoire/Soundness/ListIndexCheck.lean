@@ -118,19 +118,16 @@ theorem elemMissingReads {prog : Program} {s : Check.State} {x : Name} {i : Expr
     CheckReads (checkExprAs prog asRef (.place (.index (.var x) i))) s R := by
   have index : CheckReads (checkIndex prog none i) s (fun _ => True) := by
     rw [Check.checkIndex_none]
-    apply inIndexReads
-    apply CheckReads.bind value
-    intro t _ c a mid ok
-    cases a
-    rw [expect_noChange ok]
-    exact ⟨rfl, trivial⟩
+    exact inIndexReads (CheckReads.bind value fun t _ =>
+      (ScalarCheck.expectSame .call .int t).weaken fun _ _ => trivial)
   intro c t s' ok
   exact False.elim (Check.elemUnknown (s := {s with changes := c}) missing (fun mid run => by
     rw [(index c _ mid run).1]
     exact missing) ok)
 
-/-- Reading an element of a named list local gives its scalar type and
-keeps the checker frame, whatever the type of the checked index case. -/
+/-- Reading an element of a named list variable, at an index whose own
+check reads the state, reads the state. Success types the index at `Int`
+and the element at the list's element type. -/
 theorem checkedListElement {prog : Program} {s : Check.State} {L : List Name} {P : List (Name × Ty)}
     {x : Name} {i : Expr} (mode : ScalarMode s) (locals : LocalVars L P s.vars)
     (inL : x ∈ L) (notP : P.lookup x = none) (list : ∀ t es, i ≠ .list t es) (str : ∀ a, i ≠ .str a)

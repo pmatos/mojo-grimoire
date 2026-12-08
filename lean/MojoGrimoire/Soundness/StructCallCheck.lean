@@ -107,10 +107,11 @@ theorem typed_fields {prog : Program} {strict : Prop} {vars : List VarState} {ar
   exact List.mem_map.mpr ⟨(a, d), mem, rfl⟩
 
 /-- Checking a call of the fragment whose signature `sig` has parameters
-that its arguments are passed to and no origin, once the signature is
-found, reads the state. Success finds one argument for each parameter,
-typed at its parameter's type, a distinct variable for each `mut`
-parameter, and gives the signature's result. -/
+that its arguments are passed to and no origin, and that passes no list
+element to a `mut` parameter, once the signature is found, reads the
+state. Success finds one argument for each parameter, typed at its
+parameter's type, a distinct variable for each `mut` parameter, and gives
+the signature's result. -/
 theorem sigCallReads {prog : Program} {L : List Name} {P : List (Name × Ty)} {s : Check.State} {f : Name}
     {args : List Expr} (mode : ScalarMode s) (fragment : OpFunctions prog) (locals : LocalVars L P s.vars)
     (callee : structFree prog f = true ∨ constructs prog f = true) (sig : Signature)

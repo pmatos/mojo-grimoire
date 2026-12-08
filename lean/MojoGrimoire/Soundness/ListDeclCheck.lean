@@ -2,12 +2,12 @@ import MojoGrimoire.Soundness.ScalarDeclCheck
 
 /-!
 Checking the declaration of a list local, `var xs: List[u] = [e₁, …, eₙ]`
-or `List[u]()`, with `u` an `Int` or a `Bool` and scalar elements, none
-of whose calls runs code of a struct. The
-literal is checked as the initializer of the list: each element as an
-owned argument of the type `u`, then each place it reads again once every
-element is evaluated. Success types every element at `u`, and the
-declaration adds the list, initialized, to the variables.
+or `List[u]()`, with `u` an `Int` or a `Bool` and elements that are
+expressions of the fragment. The literal is checked as the initializer of
+the list: each element as an owned argument of the type `u`, then each
+place it reads again once every element is evaluated. Success types every
+element at `u`, and the declaration adds the list, initialized, to the
+variables.
 -/
 
 namespace MojoGrimoire.Soundness

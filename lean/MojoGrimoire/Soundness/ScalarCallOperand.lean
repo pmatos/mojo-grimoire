@@ -156,20 +156,17 @@ theorem lenAnyOperand {prog : Program} {s : Check.State} {e : Expr} {reading : C
     | some v =>
       have mem := List.mem_of_find?_eq_some found
       have name : v.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
-      rcases locals v mem with ⟨access, ⟨-, ⟨out, -⟩ | ⟨-, u, list, -⟩⟩ | ⟨named, -⟩⟩
-      · exact absurd (name ▸ inL) out
-      · exact lenListReads mode lenFree builtin unbound found access list
-      · have notP : P.lookup x = none := by simpa [opArg, opExpr] using h
-        rw [name, notP] at named
-        cases named
+      have notP : P.lookup x = none := by simpa [opArg, opExpr] using h
+      obtain ⟨access, u, list, -⟩ := locals.list mem (name ▸ inL) (by rwa [name])
+      exact lenListReads mode lenFree builtin unbound found access list
 
 /-- Checking a call or a construction in a program of the fragment, from
 a frame of the fragment, with arguments whose own checks read the state
-when they avoid the list variables, reads the state, however the call's
-value is used. Success finds the function that the call runs, or the
-struct it constructs, which no variable hides, one argument of its
-parameter's or field's type for each, and types the call at the
-function's result type, or at the struct. -/
+when they use the list variables only where the grammar allows them,
+reads the state, however the call's value is used. Success finds the
+function that the call runs, or the struct it constructs, which no
+variable hides, one argument of its parameter's or field's type for each,
+and types the call at the function's result type, or at the struct. -/
 theorem checkedCallOperand {prog : Program} {s : Check.State} {f : Name} {args : List Expr}
     {L : List Name} {P : List (Name × Ty)} (mode : ScalarMode s) (fragment : OpFunctions prog)
     (locals : LocalVars L P s.vars) (h : opArg prog P (.call f args) = true)

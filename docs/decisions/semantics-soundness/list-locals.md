@@ -70,9 +70,10 @@ variable its access and a type (`LocalVars`, `ScalarVars`):
 - a scalar when `L` does not name the variable;
 - a list of scalars when it does.
 
-A variable that an expression reads is therefore a scalar, and the
-expression lemmas of the scalar fragment hold as they were. They take
-the list variables and the fact that the expression avoids them.
+A variable that an expression reads as a value is therefore a scalar, and
+a list variable is read only through `len` and an element `xs[i]`. The
+expression lemmas take the list variables and the fact that the expression
+uses them only so (`opListUses`).
 
 ## Declaring a list
 

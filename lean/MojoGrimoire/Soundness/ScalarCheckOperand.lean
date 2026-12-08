@@ -5,8 +5,8 @@ import MojoGrimoire.Soundness.StructReadCheck
 import MojoGrimoire.Check.CallCases
 
 /-! Reading the operand forms of the fragment in the executable checker:
-literals, variables and reads of fields, calls of functions and
-constructions, and operators. -/
+literals, variables, reads of fields and of list elements, calls of
+functions and constructions, and operators. -/
 
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check

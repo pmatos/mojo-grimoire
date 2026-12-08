@@ -304,13 +304,6 @@ theorem elemUnknown {prog : Program} {s out : State} {x : Name} {i : Expr} {asRe
     obtain ⟨_, _, read, _⟩ := bind_success rd
     exact impossible read
 
-/-- Requiring a given type leaves the state as it was on success. -/
-theorem expect_noChange {s out : State} {u t : Ty}
-    (ok : (expect u t).run s = .ok ((), out)) : out = s := by
-  unfold expect at ok
-  split at ok <;> cases ok
-  rfl
-
 /-- A place passed to an owned parameter is checked by value against the
 parameter's type. -/
 theorem checkArg_ownedPlace (prog : Program) (fit : Fit) (callee x : Name) (t : Ty) (load : ArgLoad) (p : Place) :

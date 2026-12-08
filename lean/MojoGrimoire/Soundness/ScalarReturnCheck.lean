@@ -1,6 +1,7 @@
 import MojoGrimoire.Soundness.ScalarSimple
 import MojoGrimoire.Soundness.ScalarScopeCheck
 import MojoGrimoire.Soundness.ScalarReturn
+import MojoGrimoire.Check.StmtCases
 
 /-!
 Checking a `return` in a scalar body. Its value has the body's result
@@ -113,7 +114,8 @@ theorem checkedReturnValue {L : List Name} {P : List (Name × Ty)} {prog : Progr
     exact CheckDoes.ofReads (checkedScalarInitValue target mode fragment locals.noTemps locals.access h avoid)
       fun _ s' eq typed => by rw [eq]; exact ⟨typed, rfl, rfl, rfl, rfl⟩
   match e with
-  | .int _ | .bool _ | .call .. | .unary .. | .binary .. | .place (.field ..) | .place (.index ..) => exact plain rfl
+  | .int _ | .bool _ | .call .. | .unary .. | .binary .. | .place (.field ..) | .place (.index ..) =>
+    exact plain (Check.checkReturnValue_other prog fun _ h => by cases h)
   | .place (.var x) =>
     change CheckDoes (typedFirst (valueOwn prog (.place (.var x))) (copyLast (resultCopyLast
       (.place (.var x)) .call target fun r =>
