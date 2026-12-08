@@ -97,7 +97,17 @@ where its temporaries were never filled.
   after the call's temporaries. `_ = e` keeps its value until the call's
   temporaries are gone (#250).
 - A `return` gets no drops of its own: its value is elaborated, and the
-  interpreter destroys what remains after evaluating it.
+  interpreter destroys what remains after evaluating it. In an `__init__`,
+  `return e` initializes `self` (#437): when `e` does not read `self`, the
+  value in `self`, when it holds one, is destroyed first, and `e` is then
+  evaluated and stored in `self`, as the pin records. When `e` reads
+  `self`, `e` is evaluated first, so that it sees the value `self` held,
+  and the old `self` is destroyed after it, before its value is stored.
+  `e` reads `self` through a `ref` binding that aliases it (`ref r =
+  self`, `ref r = self.n`) too, and the model carries those aliases
+  through the body. The compiler places that destruction after the last
+  use of `self` inside `e`; a print from the rest of `e` can therefore
+  come in another order than the model gives it (#673).
 
 ## The interpreter
 
@@ -175,17 +185,18 @@ corrected against the compiler's recorded results (#25):
   (#174). An index's error of a later pass than typing waits for the
   value's errors of earlier passes (#280).
 - `return` evaluates its value, then destroys what the function still
-  owns, in declaration order. In a function or a method whose `out`
-  parameter is the result (#448), the caller gives it no argument: the
-  call binds it to a fresh cell of its type, which the body fills, and
-  the call reads that cell once the body returns, the way a construction
-  reads the `self` of `__init__`. `return e` initializes the cell with
-  `e` as the assignment to the parameter does, destroying the value it
-  replaces first; a bare `return`, or falling off the end, leaves the
-  cell as it is, and one left without a value is a use of an
-  uninitialized value (`uninitializedUse`), not a value uninitialized at
-  the exit. The function never destroys the out parameter itself: its
-  value is the call's result.
+  owns, in declaration order. In an `__init__`, a `return e` destroys the
+  value in `self` if it holds one, before it evaluates `e`, and `e` becomes
+  `self`; a bare `return` leaves `self` as it is. In a function or a method
+  whose `out` parameter other than `self` is the result (#448), the caller
+  gives it no argument: the call binds it to a fresh cell of its type,
+  which the body fills, and the call reads that cell once the body returns.
+  `return e` initializes the cell with `e` as the assignment to the
+  parameter does, destroying the replaced value first; a bare `return`,
+  or falling off the end, leaves the cell as it is, and one left without a
+  value is a use of an uninitialized value (`uninitializedUse`), not one
+  uninitialized at exit. The function never destroys the result:
+  its value is the call's.
 
 The store never reuses a location (`Interp/Machine.lean`): every by-value parameter,
 declaration and temporary keeps its cell for the rest of the run. This is

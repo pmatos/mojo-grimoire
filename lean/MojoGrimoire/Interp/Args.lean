@@ -208,7 +208,7 @@ own type that the function leaves in a fresh cell, which the call reads
 once the body returns. -/
 def bindParams (prog : Program) (fuel : Nat) : List Param → List Arg → EvalM Env
   | prm :: prms, args => do
-    if prm.conv == .out then
+    if prm.conv == .out && prm.name != "self" then
       let cell ← alloc (← blankOf prog fuel prm.ty)
       let rest ← bindParams prog fuel prms args
       pure ((prm.name, ⟨cell, false, prm.ty, false⟩) :: rest)
@@ -218,7 +218,7 @@ def bindParams (prog : Program) (fuel : Nat) : List Param → List Arg → EvalM
         let bound ← bindParams prog fuel prms rest
         let b ← match a with
           | .place r => do
-            discard (readRef r (elements := false))
+            unless prm.conv == .out do discard (readRef r (elements := false))
             pure ⟨r, false, prm.ty, false⟩
           | .value v => do pure ⟨← alloc v, prm.conv == .owned, prm.ty, false⟩
           | .temp r => pure ⟨r, false, prm.ty, false⟩

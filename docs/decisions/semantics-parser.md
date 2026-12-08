@@ -128,8 +128,11 @@ reads but the subset excludes end with exit 3 too
   that returns nothing may return one, `return f()` or `return u` of
   such a variable, as the compiler does; any other value returned there
   is `typeMismatch` (#207). A list literal there is `noMatchingInit`,
-  as where it initializes a `None` variable (#438), and any value
-  returned from `__init__` stays `invalidReturn` (#437). `None` written
+  as where it initializes a `None` variable (#438). A value returned from
+  an `__init__` is converted to the struct's own type, not to `None`
+  (#437): `typeMismatch` when it has another type, `noMatchingInit` for a
+  list literal, and otherwise the value is checked as the one that
+  initializes the `self` of the struct. `None` written
   as an expression, and parameters and fields of type `None`, are not
   modelled yet (#183): the parser reads `None` as an expression as a name,
   as before. `None` as a type argument, `List[None]`, is such a value

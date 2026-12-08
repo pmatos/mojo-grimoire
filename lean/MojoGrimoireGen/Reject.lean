@@ -20,8 +20,8 @@ fits. Every class of the file is reached:
   passed for its `mut h`, or `h` passed for its `ref` parameter too;
 - `missingReturn`, `escapingReference` and `transferFromBorrowed` by a
   change of the body of a function that returns a value, returns a
-  reference, or takes a `read` struct or list, and `invalidReturn` by a
-  `return` of a value from an `__init__`;
+  reference, or takes a `read` struct or list, and `invalidReturn` by a `return` of the `out` result by
+  name;
 - `uninitializedAtExit` by an `__init__` that leaves a field without a
   value, and `notAMethod` by a free function named `__init__`;
 - `recursiveStruct`, `uncopyableField`, `notCopyable`, `notPrintable`,
@@ -161,14 +161,8 @@ def dropReturn (fd : FunDecl) : FunDecl :=
 class, or functions of its own when it has none that fits. -/
 def bodies : List (String × (Program → Program)) := [
   ("notAMethod", fun p => addFun p ⟨"__init__", [⟨.out, "a", .int⟩], .noneType, [.pass], none⟩),
-  ("invalidReturn", fun p => match p.structs.find? (·.init.isSome) with
-    | some sd => { p with structs := p.structs.map fun s =>
-        if s.name == sd.name then
-          { s with init := s.init.map fun i => { i with body := i.body ++ [.ret (some (.int 1))] } }
-        else s }
-    | none => addStruct p { plainStruct "M1" [("a", .int)] with
-        init := some ⟨"__init__", [⟨.out, "self", .struct "M1"⟩], .noneType,
-          [.ret (some (.int 1))], none⟩ }),
+  ("invalidReturn", fun p => addFun p ⟨"mf", [⟨.out, "r", .int⟩], .noneType,
+    [.ret (some (.place (.var "r")))], none⟩),
   ("missingReturn", fun p => match (funsOf p).find? (·.result != .noneType) with
     | some fd => changeFun p fd.name dropReturn
     | none => addFun p ⟨"mf", [], .int, [.pass], none⟩),

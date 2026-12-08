@@ -59,8 +59,8 @@ def runBody (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (body : List
       | .returned r => do modify ({ · with depth := d }); pure r
       | e => throw e
 
-/-- Destroys what is left of each owned variable of `env`, in the order of
-their declaration. -/
+/-- Destroys each owned variable's remainder in `env`, in declaration
+order. -/
 def destroyOwned (prog : Program) (fuel : Nat) (env : Env) : EvalM Unit :=
   match fuel with
   | 0 => fail .outOfFuel
@@ -68,8 +68,8 @@ def destroyOwned (prog : Program) (fuel : Nat) (env : Env) : EvalM Unit :=
     if b.owned then destroyRef b.ref (destroy prog n) (ifPresent := true)
 
 /-- The reference that the place `p` names. An index is checked against the
-length of the list, or, into an `Int`, which is its own one element, against
-1 (#127). -/
+list's length, or against 1 for an `Int`, which is its own one element
+(#127). -/
 def placeRef (prog : Program) (fuel : Nat) (env : Env) (p : Place) : EvalM Ref :=
   match fuel with
   | 0 => fail .outOfFuel
@@ -138,15 +138,15 @@ def evalResult (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (discard := 
           pure (.value v)
     | e => do pure (.value (← evalExpr prog n env e))
 
-/-- Takes the values out of the places `ps` and destroys them, in order. -/
+/-- Takes and destroys the values in the places `ps`, in order. -/
 def dropAll (prog : Program) (fuel : Nat) (env : Env) (ps : List Place) : EvalM Unit :=
   match fuel with
   | 0 => fail .outOfFuel
   | n + 1 => nested 1 <| ps.forM fun p => do destroyRef (← placeRef prog n env p) (destroy prog n)
 
-/-- The operand `e`: a place, or a call that returns a reference, is
-located, a subscript read late has its arguments evaluated, its getter
-called once the operand is read, and any other expression is evaluated. -/
+/-- The operand `e`: a place or a call that returns a reference is
+located, a subscript read late has its arguments evaluated and its getter
+called when the operand is read, and any other expression is evaluated. -/
 def evalOperand (prog : Program) (fuel : Nat) (env : Env) (e : Expr) : EvalM Operand :=
   match fuel with
   | 0 => fail .outOfFuel
@@ -251,10 +251,9 @@ def callFun (prog : Program) (fuel : Nat) (fd : FunDecl) (args : List Arg)
     pure r
 
 /-- Evaluates a call, a construction or a method call, destroying `pre`
-once the arguments are read, before the call is made, and once it is done
-`early`, then its result when it is `discard`ed, then what it made, the
-last made first (`madeBy`, #199), with the hidden variables among `post`,
-then the rest of `post`. -/
+once the arguments are read, `early` once it is done, then its result when
+`discard`ed, then what it made, last made first (`madeBy`, #199), with the
+hidden variables among `post`, then the rest of `post`. -/
 def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early post : List Place)
     (discard : Bool) : EvalM Result :=
   match fuel with
@@ -272,10 +271,12 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
       | some sd, _, _, _ => do
         match sd.init with
         | some fd => do
+          let self ← alloc (← emptyStruct prog n sd)
           let ps ← evalArgs prog n env fd.params.tail args
           let rest ← loadArgs prog n env ps
           dropAll prog n env pre
-          callFun prog n fd rest fun r as => fin 0 ps (pure r.owned) as
+          let _ ← callFun prog n (initReturns fd) (.place self :: rest) fun _ as => fin 1 ps (take self) as
+          pure (.value (← if discard then pure .none else readRef self))
         | none => do
           let os ← args.mapM (evalOperand prog n env)
           let vs ← loadFirst (fun (o, t) => fieldRank o t) (loadOperand prog n env ·.1)
@@ -340,7 +341,7 @@ def evalListArg (prog : Program) (fuel : Nat) (env : Env) (a : Expr) (elements :
         pure v
 
 /-- The reference that `e` names, for a `ref` binding or the `return` of a
-function with an origin: a place, or a call that returns a reference. -/
+function with an origin: a place or a call that returns one. -/
 def evalRef (prog : Program) (fuel : Nat) (env : Env) (e : Expr) : EvalM Ref :=
   match fuel with
   | 0 => fail .outOfFuel
@@ -351,7 +352,7 @@ def evalRef (prog : Program) (fuel : Nat) (env : Env) (e : Expr) : EvalM Ref :=
       pure r
 
 /-- Runs the statement `s` of a function that returns a reference when
-`refs` holds, and gives the variables in scope after it. -/
+`refs` holds, giving the variables after. -/
 def execStmt (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (s : Stmt) :
     EvalM Env :=
   match fuel with
