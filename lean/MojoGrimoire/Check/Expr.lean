@@ -1,5 +1,7 @@
 import MojoGrimoire.Check.Binary
 import MojoGrimoire.Check.Elems
+import MojoGrimoire.Check.PrintDrops
+import MojoGrimoire.Check.Printable
 import MojoGrimoire.Check.Range
 
 /-!
@@ -19,11 +21,10 @@ changes, are checked as `Change` says. An argument that
 does not fit is reported as `Fit` says, which also gives
 the rules of literals, of `List[u](…)` and of its `range` argument; the
 elements of some literals are checked as `MojoGrimoire.Check.Elems` says,
-and the arguments of `range` as `MojoGrimoire.Check.Range` says. The
-checks of `lenLiteral`, of `MojoGrimoire.Check.Methods` and of
-`MojoGrimoire.Check.Compare` follow. The binary checker owns the ordering
-of a comparison's misfit and the copies of its literals
-(`MojoGrimoire.Check.Binary`, #338).
+and the arguments of `range` as `MojoGrimoire.Check.Range` says. `print`,
+used as a value, has type `None`. The checks of `Methods` and of `Compare` follow.
+The binary checker owns the ordering of a comparison's misfit and the
+copies of its literals (`MojoGrimoire.Check.Binary`, #338).
 -/
 
 namespace MojoGrimoire.Check
@@ -71,6 +72,13 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
           else checkExprAs prog false e
         | e => do checkExprAs prog (← locOf prog e).isSome e)
       | "len", _, .unknownFunction _ => lenCall prog args (typeArgs prog args) (pure .unknown)
+      | "print", ps, .unknownFunction _ => do
+        let ks ← typedFirst (typeArgs prog ps) (printArgs prog ps)
+        recheckPlaces prog ps ks
+        recheckLiterals prog ps ks
+        let _ ← finishGetterLoads prog ps .getters .noneType
+        ps.forM (checkPrintLiteralDrops prog)
+        pure .noneType
       | _, _, .missingMethod .. => rejectAfter (typeArgs prog args) err
       | _, _, _ => throw err
   | .method p m args => do
@@ -148,17 +156,27 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
     else checkTemp x (← checkExprAs prog asRef e)
   termination_by (sizeOf e, 0)
 
+/-- Checks a value that `print` writes in an expression. -/
+def printArg (prog : Program) : Expr → CheckM Unit
+  | .str _ => pure ()
+  | .withDrops (inner@(.list ..)) _ _ _ => printArg prog inner
+  | e => do
+    let t ← checkExprAs prog true e true
+    unless printable t do throw (CheckError.notPrintable t)
+  termination_by e => (sizeOf e, 4)
+
+/-- Checks, and marks, the arguments of `print` used as a value. -/
+def printArgs (prog : Program) : List Expr → CheckM (List Nat)
+  | [] => pure []
+  | e :: es => do
+    printArg prog e
+    pure ((← mark) :: (← printArgs prog es))
+  termination_by es => (sizeOf es, 3)
+
 /-- The type of the argument `e` of `range`, or of an element of one, as
-the compiler types it before it finds the form of `range` that fits. One
-that holds a string or a call of the standard library's `range`
-(`holdsStrOrRange`) fits none: it
-is typed only in its other parts, and has no type here, `unknown`. So has a
-literal in it. A place is typed by `typePlace`, in the phase the caller
-types in (`inTypePhase`). A call is typed by reference, which leaves out only the copy of the value it returns
-a reference to (`refResult`): the compiler reports that copy after the
-misfit, and the copies inside the call before (#363). The releases that
-elaboration puts around an operand are no part of its type, so it is
-typed without them (#38). -/
+the compiler types it before the form of `range` that fits: a place by
+`typePlace`, a call by reference (#363), and `unknown` for a value that
+holds a string or a `range` (`holdsStrOrRange`), without releases (#38). -/
 def typeArg (prog : Program) (e : Expr) : CheckM Ty :=
   match e with
   | .withDrops a .. => typeArg prog a
@@ -187,9 +205,7 @@ def typeArgs (prog : Program) : List Expr → CheckM Unit
 
 /-- Types the own expressions of the arguments `es` of a call, as the
 compiler does before it matches them with the parameters (#89): a literal
-by its elements, since converting it to its parameter's type is part of
-the match, and any other argument by `typeArg`, each without the releases
-around it (#38). -/
+by its elements, any other by `typeArg`, without the releases (#38). -/
 def ownArgs (prog : Program) : List Expr → CheckM Unit
   | [] => pure ()
   | .list _ es :: rest => do ownArgs prog es; ownArgs prog rest
@@ -197,22 +213,16 @@ def ownArgs (prog : Program) : List Expr → CheckM Unit
   | e :: rest => do let _ ← typeArg prog e; ownArgs prog rest
   termination_by es => (sizeOf es, 2)
 
-/-- Builds, in order, the elements `es` of a literal with no type expected
-that the compiler builds on their own, once every element's own expression
-is typed and before it matches them with the literal's element type (#96
-part 11): an empty literal, which has no type, and a literal with elements,
-in full, its own misfits and copies included. -/
+/-- Checks, in order, the elements `es` of a literal with no type expected,
+after their own expressions are typed (#96). -/
 def literalElems (prog : Program) : List Expr → CheckM Unit
   | [] => pure ()
   | e@(.list .unknown _) :: rest => do let _ ← checkExprAs prog false e; literalElems prog rest
   | _ :: rest => literalElems prog rest
   termination_by es => (sizeOf es, 3)
 
-/-- Checks the elements `es` of a literal passed to `len`, typed by
-inference (#341), as the compiler converts it: the first is built on its
-own, by this rule when it is such a literal (`lenFirst`), and the others
-are converted to its type, a misfit `noMatchingInit`, as a literal with
-no type expected builds them, its copies after its misfits. -/
+/-- Checks the elements `es` of a literal passed to `len`, the first by
+`lenFirst`, the rest at its type (#341). -/
 def lenLiteral (prog : Program) : List Expr → CheckM Ty
   | [] => throw (CheckError.noMatchingInit .unknown)
   | e :: es => typedFirst (ownArgs prog (e :: es)) <| copyLast do

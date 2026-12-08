@@ -106,7 +106,6 @@ theorem assignedSource {L : List Name} {P : List (Name × Ty)} {prog : Program} 
       initialized new.uninit [] = true ∧ initialized new.held [] = false ∧
       s' = {s with vars := setVar.go new s.vars, changes := s'.changes} := by
   unfold checkSimple at ok
-  dsimp only at ok
   rw [Check.checkAssign_eq] at ok
   simp only [scalarExprModes (opArg_of_expr h) false false (some (.var x)) false,
     rejectSetterOnly, valueSubscript, indicesOf_var, throughGetter, pure_bind,

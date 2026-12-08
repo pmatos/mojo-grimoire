@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Constructs outside the subset: readable blocks" =>
 
-:::moduleDocs (fingerprint := "17201168944059038436")
+:::moduleDocs (fingerprint := "8901240802924372310")
 :::
 
 The constructs outside the subset of Mojo that this specification covers.
@@ -23,9 +23,10 @@ neither accepts nor rejects it, since Mojo may accept it. Every exclusion
 is temporary, since the goal is a specification of the whole of Mojo.
 Five constructs are outside the subset today:
 
-- a string literal anywhere but as an argument of the `print` statement,
-  also written `_ = print(…)`: the subset has no string type, and `print`
-  alone takes string literals;
+- a string literal anywhere but as an argument of a call of the standard
+  library's `print`, a statement or a value, also written
+  `_ = print(…)`: the subset has no string type, and `print` alone takes
+  string literals;
 - a call of the standard library's `range` anywhere but as the one
   argument of `List[T](…)`;
 - the statements `break` and `continue`, wherever they stand. Each reads
@@ -64,9 +65,9 @@ of operands.
 
 Telling whether `print` and `range` are the standard library's needs the
 names in scope: a variable, a parameter, a struct or a function named
-`print` makes the `print` statement a call of it, whose string arguments
-are outside the subset, and one named `range` hides the standard
-library's `range`. A destructor's body has `self` alone in scope. Telling
+`print` makes a `print` call a call of it, whose string arguments are
+outside the subset, and one named `range` hides the standard library's
+`range`. A destructor's body has `self` alone in scope. Telling
 needs no types, so it applies to the program as written, before
 inference, which rewrites `p += e` and a `print` statement that is a call
 into other forms. Docstrings are no string literals of the program.
@@ -105,26 +106,29 @@ struct or function of the program, is named `range`; the second half
 is validation's own test, `builtinRange`.
 :::
 
-:::readable MojoGrimoire.Parse.Place.outside MojoGrimoire.Parse.Expr.outside MojoGrimoire.Parse.Expr.listOutside (fingerprint := "8847978526604796617")
+:::readable MojoGrimoire.Parse.Place.outside MojoGrimoire.Parse.Expr.outside MojoGrimoire.Parse.Expr.listOutside MojoGrimoire.Parse.Expr.listOutsidePrint (fingerprint := "7209812144799907314")
 *Definition: constructs in an expression.* The first construct outside
 the subset in an expression, in the order of its text, is a string
-literal, a call of the standard library's `range`, or a function of the
-program used as the root of a place, at any depth, also in the index of
-a place. The one argument of
+literal outside a call of the standard library's `print`, a call of the
+standard library's `range`, or a function of the program used as the root
+of a place, at any depth, also in the index of a place. The arguments of a
+call of the standard library's `print` are walked with its string literals
+left out (`listOutsidePrint`). The one argument of
 $`\mathsf{List}[T](\mathsf{range}(\ldots))` is the call of `range` that
 the subset takes, whose own arguments are checked.
 :::
 
-:::readable MojoGrimoire.Parse.foundIn MojoGrimoire.Parse.Stmt.outside MojoGrimoire.Parse.Stmt.blockOutside (fingerprint := "16916885560223471307")
+:::readable MojoGrimoire.Parse.foundIn MojoGrimoire.Parse.Stmt.outside MojoGrimoire.Parse.Stmt.blockOutside (fingerprint := "671965634297132638")
 *Definition: constructs in a block.* The statements are walked in the
 order of the file, each before the statements it holds, and numbered so;
 the walk stops at the first statement that holds a construct. A
 $`\mathsf{var}~x` or $`\mathsf{ref}~x` brings $`x` into scope after its
-initializer, for the rest of its block. The arguments of the `print`
-statement may be string literals, also in $`\_ = \mathsf{print}(\ldots)`,
-which is that statement, unless a variable named `print`, or a
-struct or a function of the program of that name, makes the statement a
-call of it. A $`\mathsf{break}` or $`\mathsf{continue}`
+initializer, for the rest of its block. The arguments of a call of the
+standard library's `print` may be string literals, also in
+$`\_ = \mathsf{print}(\ldots)`, which is that statement, unless a
+variable named `print`, or a struct or a function of the program of that
+name, makes the call a call of it. So may the arguments of a `print` call
+used as a value. A $`\mathsf{break}` or $`\mathsf{continue}`
 statement is outside the subset wherever it stands.
 :::
 

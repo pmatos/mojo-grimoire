@@ -1,6 +1,7 @@
 import MojoGrimoire.Check.ElaborationSwapBase
 import MojoGrimoire.Check.Methods
 import MojoGrimoire.Check.PlaceCases
+import MojoGrimoire.Check.PrintDrops
 
 /-!
 The checks of a call that do not check its operands read only the
@@ -87,6 +88,18 @@ theorem readBorrowingArgs_eq (p : Program) (params : List Param) (args : List Ex
 theorem checkPreCall_eq (p : Program) (e : Expr) (pre : List Place) (target : Option Place) :
     checkPreCall (elabProgram p) e pre target = checkPreCall p e pre target := by
   simp only [checkPreCall, endDrops_eq, callSig_eq, readBorrowingArgs_eq, placeTy_eq, methodSig_eq]
+
+theorem checkPrintLiteralDrops_eq (p : Program) :
+    checkPrintLiteralDrops (elabProgram p) = checkPrintLiteralDrops p := by
+  funext e
+  cases e with
+  | withDrops inner pre early post =>
+    cases inner with
+    | list t es => simp only [checkPrintLiteralDrops.eq_def, checkPreCall_eq, endDrops_eq]
+    | _ => simp [checkPrintLiteralDrops.eq_def]
+  | int _ | bool _ | str _ | place _ | transfer _ | copy _ | call _ _ | method _ _ _
+  | unary _ _ | binary _ _ _ | list _ _ | listInit _ _ | temp _ _ =>
+    simp [checkPrintLiteralDrops.eq_def]
 
 theorem checkCleanup_eq (p : Program) (e : Expr) (late : Bool) (target : Option Place) (pre post : List Place)
     (inner : Bool → CheckM Ty) :
