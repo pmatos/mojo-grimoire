@@ -184,13 +184,6 @@ moved into a place inside itself, `a.bs[0].a = a^`, is
 `argumentExclusivity` in the compiler and `uninitializedUse` in the
 specification ([#158](https://github.com/pmatos/mojo-grimoire/issues/158)).
 
-# Returns
-
-A returned reference whose origin argument is a temporary, as in
-`return pick(1)`, is `escapingReference` in the compiler and `notAPlace`
-in the specification
-([#366](https://github.com/pmatos/mojo-grimoire/issues/366)).
-
 # Types hidden by variables
 
 ```

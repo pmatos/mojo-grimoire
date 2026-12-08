@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Statements: readable blocks" =>
 
-:::moduleDocs (fingerprint := "2356798835887173238")
+:::moduleDocs (fingerprint := "10764856678275842260")
 :::
 
 The checking of statements. `MojoGrimoire.Check.Block` checks the blocks
@@ -150,7 +150,7 @@ function owns it, as Mojo does; any other returned expression is checked as
 an expression, so a place is copied implicitly.
 :::
 
-:::readable MojoGrimoire.Check.checkDeclInput MojoGrimoire.Check.checkAssign MojoGrimoire.Check.listUnknown MojoGrimoire.Check.rejectBinarySelf MojoGrimoire.Check.checkSimple (fingerprint := "16338795745327275583")
+:::readable MojoGrimoire.Check.checkDeclInput MojoGrimoire.Check.checkAssign MojoGrimoire.Check.listUnknown MojoGrimoire.Check.rejectBinarySelf MojoGrimoire.Check.checkSimple (fingerprint := "7005244322337538581")
 *Rule: statements.* A statement that holds no block is checked so; an
 `if` and a loop are checked by the rule of blocks, in the next section.
 
@@ -252,8 +252,10 @@ an expression, so a place is copied implicitly.
   $`\mathsf{implicitCopy}`. A function that returns a
   reference returns a location whose origins are all within its own
   origin, as the previous section says, and that points into no temporary (`tempOrigin`): it
-  is $`\mathsf{escapingReference}` otherwise, and $`\mathsf{notAPlace}`
-  when it is a call whose origin argument is itself a temporary;
+  is $`\mathsf{escapingReference}` otherwise, a call whose origin
+  argument is itself a temporary or is read late included, which locates
+  no reference, once the returned value's type has been compared with the
+  result's (`refReturn`);
 * `drop p` requires all of $`p` to be initialized. A struct built by
   assigning all its fields may be destroyed here. A conditional
   drop also permits an empty slot. Each drop records its destructor call

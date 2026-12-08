@@ -137,6 +137,28 @@ def refTarget (prog : Program) (fn : Name) (e : Expr) (expected : Option Ty := n
     refOfPlace prog fn p t expected
   | e => do if ← refCall prog e then refLocated prog e else throw CheckError.notAReference
 
+/-- The type of the reference that the returned expression `e` gives, in
+the function `fn`, and the location it names once the result type is
+compared; `none` when `e` is a call that returns a reference but locates
+none, since an origin argument is a temporary or read late. Mojo reports
+such a reference as `escapingReference` (#366), so the caller only
+reports it once it has compared the result type. A place is checked as
+`refTarget` checks it, which rejects one through the element of an `Int`
+(#127). -/
+def refReturn (prog : Program) (fn : Name) (e : Expr) (expected : Ty) :
+    CheckM (Ty × Option (List Place × Bool)) := do
+  match e with
+  | .place _ => do
+    let (t, os, m) ← refTarget prog fn e (some expected)
+    pure (t, some (os, m))
+  | e => do
+    if ← refCall prog e then
+      let t ← checkExprAs prog true e
+      pure (t, ← locOf prog e)
+    else do
+      let (t, os, m) ← refTarget prog fn e (some expected)
+      pure (t, some (os, m))
+
 /-- Whether a reference bound to `e` with `ref` is subscripted as one that
 may change: whether the compiler may take `e` as passed mutably
 (`subscriptsMutable`, `possibleLocation`). The compiler does not know the
