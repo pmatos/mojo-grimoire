@@ -1,4 +1,5 @@
 import MojoGrimoire.Soundness.ScalarDeclCheck
+import MojoGrimoire.Check.PrintCases
 
 /-!
 The checker prepares print arguments, remembers their change marks and
@@ -86,7 +87,11 @@ theorem printDrops (prog : Program) (P : List (Name × Ty)) (args : List Expr)
   | nil => rfl
   | cons a t ih =>
     have ha : checkPrintLiteralDrops prog a = pure () := by
-      cases a <;> simp_all [opExpr, checkPrintLiteralDrops]
+      apply Check.checkPrintLiteralDrops_other
+      intro t es pre early post heq
+      have := exprs a (.head _)
+      rw [heq] at this
+      simp [opExpr] at this
     change checkPrintLiteralDrops prog a >>= (fun _ => t.forM (checkPrintLiteralDrops prog)) = pure ()
     rw [ha, pure_bind]
     exact ih (fun b mem => exprs b (.tail _ mem))
@@ -103,8 +108,7 @@ theorem checkedScalarPrint {prog : Program} {sig : FunDecl} {s : Check.State} {a
     (exprs : ∀ e ∈ args, opExpr prog P e = true) (avoid : ∀ e ∈ args, avoids prog L e = true) :
     CheckReads (checkSimple prog sig (.print args)) s
       (fun _ => ∀ e ∈ args, ∃ t, ScalarTypedAs prog (Strict s) s.vars e t ∧ (t = .int ∨ t = .bool)) := by
-  unfold checkSimple
-  dsimp only
+  rw [Check.checkSimple_print]
   apply CheckReads.bind (rejectCalledVar_reads prog s "print" (typeArgs prog args))
   intro _ _
   let action (e : {e // e ∈ args}) : CheckM Nat := do checkPrintArg prog e.val; mark

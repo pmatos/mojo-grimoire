@@ -134,7 +134,10 @@ corrected against the compiler's recorded results (#25):
   and `pair([b[0]], b^)` with a `var` parameter prints `[1] [1]`. A
   literal argument of a call is built, and a transfer argument moved,
   when the call reads its arguments, after a call among them runs:
-  `show([x], bump(x))` prints `2 2`. The operand of a unary
+  `show([x], bump(x))` prints `2 2`. Its element places die once it is
+  built, before the callee runs its body; the model keeps them until the
+  statement's drops, a divergence tracked in
+  [#671](https://github.com/pmatos/mojo-grimoire/issues/671). The operand of a unary
   operator, of `and` and of `or` is read at once, as the compiler does. An
   `Int`, a `Bool` or a `TrivialRegisterPassable` struct passed to a `read`
   parameter, or as a `read` receiver, is passed by value (#217).
