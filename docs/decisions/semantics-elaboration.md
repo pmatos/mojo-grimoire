@@ -109,10 +109,14 @@ where its temporaries were never filled.
   its argument's own temporary; the temporaries of the subscripts read late
   among its arguments (#191), made after all of these, when their getters
   are called; and, at the top of an expression statement, the value it
-  returns, made last. So `g(S(1), S(2), S(3))` destroys `S(3)`, `S(2)`,
+  returns, made last, when it returns a value. A reference that a call
+  returns is no value of its own: the statement destroys nothing for it.
+  So `g(S(1), S(2), S(3))` destroys `S(3)`, `S(2)`,
   `S(1)`; `g(S(1), same(S(2)), S(3))` the same; `g(S(1), b[2], S(3))`,
   with `b[2]` read late, destroys `b[2]`'s temporary, `S(3)`, `S(1)`; and
-  the statement `join(S(1), S(2))` destroys its result, `S(2)`, `S(1)`.
+  the statement `join(S(1), S(2))` destroys its result, `S(2)`, `S(1)`,
+  while `same(S(1))` as a statement destroys only `S(1)`, once, as the
+  temporary its argument made (#379).
   This holds for operators, constructions and method calls, at the top
   of every statement and inside `print`, list literals, `and` and `or`,
   at the default level and at `-O0`. A hidden variable made in an
