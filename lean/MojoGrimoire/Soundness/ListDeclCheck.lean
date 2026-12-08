@@ -21,7 +21,7 @@ theorem checkedListLiteral {prog : Program} {s : Check.State} {u : Ty} {es : Lis
     (mode : ScalarMode s) (fragment : OpFunctions prog) (noTemps : s.vars.any (isTempName ·.name) = false)
     (locals : LocalVars L P s.vars)
     (elem : u = .int ∨ u = .bool) (exprs : ∀ e ∈ es, opExpr prog P e = true)
-    (avoid : ∀ e ∈ es, avoids prog L e = true) :
+    (avoid : ∀ e ∈ es, opListUses prog L e = true) :
     CheckReads (checkExprAs prog false (.list (.list u) es)) s
       (fun t => t = .list u ∧ ∀ e ∈ es, ScalarTypedAs prog (Strict s) s.vars e u) := by
   rw [checkExprAs] <;> try (solve | (intros; contradiction))
@@ -38,7 +38,10 @@ theorem checkedListLiteral {prog : Program} {s : Check.State} {u : Ty} {es : Lis
     exact ArgParam.owned rfl
   have fields : ∀ e ∈ es, opArg prog P e = true := fun e mem => opArg_of_expr (exprs e mem)
   have args := ScalarCheck.scalarArguments fragment locals (.init (.list u)) (typeName (.list u)) .operand
-    es.length es.length _ es params fields fun a mem ref =>
+    es.length es.length _ es params fields (NoMutableElement.owned (by
+      intro prm mem
+      obtain ⟨_, _, rfl⟩ := List.mem_map.mp mem
+      rfl)) fun a mem ref =>
       checkedScalarExpr mode fragment noTemps locals (exprs a mem) (avoid a mem) ref
   apply CheckReads.bind args
   rintro ls ⟨length, typed, -, -⟩
@@ -66,7 +69,7 @@ theorem checkedListDecl {prog : Program} {sig : FunDecl} {s s' : Check.State}
     (noTemps : s.vars.any (isTempName ·.name) = false)
     (locals : LocalVars L P s.vars)
     (elem : u = .int ∨ u = .bool) (exprs : ∀ e ∈ es, opExpr prog P e = true)
-    (avoid : ∀ e ∈ es, avoids prog L e = true)
+    (avoid : ∀ e ∈ es, opListUses prog L e = true)
     (ok : (checkSimple prog sig (.decl x (.list u) (some (.list (.list u) es)))).run s = .ok ((), s')) :
     (∀ v ∈ s.vars, v.name ≠ x) ∧ (∀ e ∈ es, ScalarTypedAs prog (Strict s) s.vars e u) ∧
     s' = {s with vars := scalarLocal x (.list u) true :: s.vars, changes := s'.changes} := by

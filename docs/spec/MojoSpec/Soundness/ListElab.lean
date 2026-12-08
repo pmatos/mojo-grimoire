@@ -7,12 +7,12 @@ open MojoSpecSite
 
 #doc (Manual) "Destruction and list locals" =>
 
-:::moduleDocs (fingerprint := "5664546502268916808")
+:::moduleDocs (fingerprint := "4648670428460558741")
 :::
 
 A list of `Int`s or `Bool`s needs no destruction, so a list declaration, like a scalar one, owns no slot that a drop destroys, and its literal of scalar elements, which makes no call that returns a reference and keeps its elements, is itself once its implicit operations are made explicit. So is every statement of the fragment of struct parameters, whose field reads and constructions keep their form, every function of that fragment whose locals have source names, and every source program of them, whose structs the fragment leaves as they are. A struct parameter is `read`, so it owns no slot either. A hidden temporary, recognizable by its reserved name, can own a slot even at scalar type, so the theorems about functions and programs state that their bodies declare no such slot.
 
-:::readable MojoGrimoire.Soundness.tempExpr_listLiteral MojoGrimoire.Soundness.elabExpr_listLiteral (fingerprint := "4632865457884848485")
+:::readable MojoGrimoire.Soundness.tempExpr_listLiteral MojoGrimoire.Soundness.elabExpr_listLiteral (fingerprint := "8103555120139191972")
 In a program of the fragment of struct parameters, naming temporary origins preserves a literal of scalar elements none of whose calls runs code of a struct, and, with no owned slot to destroy, so does making its implicit operations explicit, for a literal of a list type.
 :::
 

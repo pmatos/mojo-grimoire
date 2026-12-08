@@ -80,6 +80,8 @@ import MojoSpec.Soundness.RunMain
 import MojoSpec.Soundness.ScalarBlockCheck
 import MojoSpec.Soundness.ScalarFunctions
 import MojoSpec.Soundness.ScalarMain
+import MojoSpec.Soundness.ListUseGrammar
+import MojoSpec.Soundness.StructOperands
 import MojoSpec.Soundness.StructFragment
 import MojoSpec.Soundness.StructFunctions
 import MojoSpec.Soundness.StructValue
@@ -268,6 +270,10 @@ fragments below.
 {includeReadable "." MojoGrimoire.Soundness.ScalarBlockCheck "Checking scalar blocks and nested scopes" MojoSpec.Soundness.ScalarBlockCheck (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarFunctions "Soundness for programs of functions with struct parameters" MojoSpec.Soundness.ScalarFunctions (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ListUseGrammar "List names in scalar expressions" MojoSpec.Soundness.ListUseGrammar (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.StructOperands "Scalar operands, fields, and struct constructions" MojoSpec.Soundness.StructOperands (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.StructFragment "The fragment of functions with struct parameters" MojoSpec.Soundness.StructFragment (level := 1)}
 

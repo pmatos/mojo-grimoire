@@ -30,7 +30,7 @@ theorem wholeHeld (us : List Path) : initialized (uninitialize us []) [] = false
 theorem assignmentValue {L : List Name} {P : List (Name × Ty)} {prog : Program} {s : Check.State} {e : Expr} {x : Name} {v : VarState}
     (found : s.vars.find? (·.name == x) = some v) (mode : ScalarMode s)
     (fragment : OpFunctions prog) (locals : ScalarVars L P s.vars)
-    (h : opExpr prog P e = true) (avoid : avoids prog L e = true) :
+    (h : opExpr prog P e = true) (avoid : opListUses prog L e = true) :
     CheckReads (typedFirst (valueOwn prog e) <| copyLast do
       let t ← tryCatch (checkExpr prog e) fun err => do
         if err matches .implicitCopy _ && e matches .call .. | .method .. then
@@ -98,7 +98,7 @@ theorem partEndReads (prog : Program) (s : Check.State) (v : VarState) :
 
 theorem assignedSource {L : List Name} {P : List (Name × Ty)} {prog : Program} {sig : FunDecl} {s s' : Check.State} {x : Name} {e : Expr}
     (mode : ScalarMode s) (fragment : OpFunctions prog) (locals : ScalarVars L P s.vars)
-    (h : opExpr prog P e = true) (avoid : avoids prog L e = true)
+    (h : opExpr prog P e = true) (avoid : opListUses prog L e = true)
     (ok : (checkSimple prog sig (.assign (.var x) e)).run s = .ok ((),s')) :
     ∃ old new : VarState, s.vars.find? (·.name == x) = some old ∧
       (old.access = .owned ∨ old.access = .mutable) ∧
@@ -196,7 +196,7 @@ reachability, the phase and which checks are on. -/
 theorem checkedScalarAssign {L : List Name} {P : List (Name × Ty)} {prog : Program} {sig : FunDecl} {res : Ty} {s s' : Check.State}
     {x : Name} {e : Expr} (mode : ScalarMode s) (fragment : OpFunctions prog)
     (locals : ScalarVars L P s.vars) (h : opExpr prog P e = true)
-    (avoid : avoids prog L e = true) (ok : (checkSimple prog sig (.assign (.var x) e)).run s = .ok ((),s')) :
+    (avoid : opListUses prog L e = true) (ok : (checkSimple prog sig (.assign (.var x) e)).run s = .ok ((),s')) :
     (Strict s → RunsStmt prog res s.vars s'.vars true (.assign (.var x) e)) ∧
       ScalarChanges (· == x) s.vars s'.vars ∧
       s'.live = s.live ∧ s'.phase = s.phase ∧ s'.allChecks = s.allChecks := by

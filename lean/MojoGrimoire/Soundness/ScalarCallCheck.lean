@@ -43,7 +43,7 @@ theorem checkSetterReads (prog : Program) (e : Expr) (s : Check.State) :
 theorem checkedScalarExprStmt {prog : Program} {sig : FunDecl} {s : Check.State} {e : Expr}
     {L : List Name} {P : List (Name × Ty)} (mode : ScalarMode s) (fragment : OpFunctions prog)
     (noTemps : s.vars.any (isTempName ·.name) = false) (locals : LocalVars L P s.vars)
-    (h : opExpr prog P e = true) (avoid : avoids prog L e = true) :
+    (h : opExpr prog P e = true) (avoid : opListUses prog L e = true) :
     CheckReads (checkSimple prog sig (.expr e)) s
       (fun _ => ∃ t, ScalarTypedAs prog (Strict s) s.vars e t) := by
   have typed := checkedScalarExpr mode fragment noTemps locals h avoid false
@@ -66,7 +66,7 @@ theorem checkedScalarExprStmt {prog : Program} {sig : FunDecl} {s : Check.State}
 /-- A checked expression statement keeps the frame and every variable's state. -/
 theorem checkedExprStmt {L : List Name} {P : List (Name × Ty)} {prog sig res s s' e} (mode : ScalarMode s)
     (locals : ScalarVars L P s.vars) (fragment : OpFunctions prog) (h : opExpr prog P e = true)
-    (avoid : avoids prog L e = true) (check : (checkSimple prog sig (.expr e)).run s = .ok ((),s')) :
+    (avoid : opListUses prog L e = true) (check : (checkSimple prog sig (.expr e)).run s = .ok ((),s')) :
     CheckedScalarStmt prog L P res (.expr e) s s' := by
   obtain ⟨same, _, typed⟩ :=
     checkedScalarExprStmt mode fragment locals.noTemps locals.access h avoid s.changes () s' check

@@ -17,7 +17,7 @@ open MojoGrimoire.Core MojoGrimoire.Check
 theorem ScalarTypedAs.place_scalar {prog : Program} {strict : Prop} {vars : List VarState} {p : Place} {t : Ty}
     (h : ScalarTypedAs prog strict vars (.place p) t) : t = .int ∨ t = .bool := by
   cases h with
-  | var _ scalar _ => exact scalar
+  | var _ scalar _ | elem _ _ scalar _ _ => exact scalar
   | field _ _ _ _ _ scalar => exact scalar
 
 /-- A derivation types a value, or a construction of a struct. -/
@@ -116,6 +116,7 @@ theorem sigCallReads {prog : Program} {L : List Name} {P : List (Name × Ty)} {s
     (callee : structFree prog f = true ∨ constructs prog f = true) (sig : Signature)
     (origin : sig.origin = none) (params : ∀ prm ∈ sig.params, ArgParam prog prm)
     (fields : opArgs prog P args = true) (fit : Fit) (asRef late : Bool)
+    (noElemMut : NoMutableElement args sig.params)
     (argChecks : ∀ a ∈ args, ∀ ref,
       CheckReads (checkExprAs prog ref a) s (ScalarTypedAs prog (Strict s) s.vars a)) :
     CheckReads (do
@@ -149,7 +150,7 @@ theorem sigCallReads {prog : Program} {L : List Name} {P : List (Name × Ty)} {s
     split
     · exact CheckReads.fail _
     · exact CheckReads.copyLast (ScalarCheck.scalarArguments fragment locals fit f .call _ _ sig.params
-        args params fieldsAll argChecks)
+        args params fieldsAll noElemMut argChecks)
   apply CheckReads.bind (CheckReads.typedFirst _ inner)
   rintro ks ⟨arity, typed, -, places⟩
   have shapes := ScalarCheck.PassedShapes.of_typed typed places

@@ -1,4 +1,4 @@
-import MojoGrimoire.Soundness.ListLen
+import MojoGrimoire.Soundness.ListIndex
 import MojoGrimoire.Soundness.ScalarPrintValue
 import MojoGrimoire.Soundness.ScalarFrame
 import MojoGrimoire.Soundness.StructEval
@@ -142,14 +142,17 @@ theorem evalTyped {prog : Program} {vars env e t} (typed : ScalarTyped prog vars
       | zero => exact Executes.out _ _
       | succ n =>
         exact Gives.exec (((value n).bind fun v h => Gives.pure (post := Returns _) m ⟨v, rfl, h⟩).nested 1)
+  | elem found list scalar init _ ih =>
+    exact scalarOnly (valueNot (by rcases scalar with h | h <;> simp [ValueTy, h]))
+      (elemRuns found list (init trivial) (ih.1 (.inl rfl)))
   | call callee _ result arity typed places exclusive ih =>
     refine scalarOnly (valueNot result) fun fuel m calls frame => ?_
     refine ScalarEvaluation.call callee ⟨arity, fun a mem => ?_, typed, ih, places, exclusive⟩ calls frame
     obtain ⟨prm, hp⟩ := exists_zip_of_mem_left arity mem
     exact (typed a prm hp).shape
-  | len free builtin _ arg ih =>
+  | len free builtin _ _ ih =>
     exact scalarOnly (by simp) fun fuel m calls frame => ScalarEvaluation.len free builtin lenOf_int
-      fun j lt => evalListArg_int j arg (ih.1 (.inl rfl)) (calls.mono (Nat.le_of_lt lt)) frame
+      fun j lt => evalListArg_int j (ih.1 (.inl rfl)) (calls.mono (Nat.le_of_lt lt)) frame
   | lenList free builtin _ found list init =>
     refine scalarOnly (by simp) ?_
     intro fuel m calls frame

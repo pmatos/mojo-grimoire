@@ -22,7 +22,7 @@ functions may also declare locals of type `List[Int]` and `List[Bool]`
 A list local is read only through the standard library's `len`, as
 `len(xs)`, which may stand anywhere a scalar expression goes.
 
-The proof does not yet cover a list variable read any other way:
+The pinned fragment still restricts uses of a list variable. It excludes a list:
 - printed, `print(xs)`;
 - compared, `xs == ys`;
 - tested, as in `if xs:`;
@@ -147,10 +147,15 @@ The tests pin three rejections, which the compiler makes too:
 They also pin two exclusions from the fragment: `print(xs)`, and a list
 variable passed to a declared `len`.
 
-## Toward element reads
+## Element reads in the shared proof
 
-The second step of #36 admits element reads `xs[i]`. Its groundwork is
-proved ahead of the fragment that uses it:
+The shared internal fragment admits `xs[i]` anywhere a scalar expression
+goes, including in an index of another read and in the elements of a list
+literal. `opListUses` identifies list locals by name and excludes passing
+an element to a `mut` parameter. `runOpFunctions` proves soundness for
+that grammar. The pinned `ListFunctions` predicate keeps its definition.
+
+The proof uses these facts:
 - A run described by `Executes` or `RunsAs` may stop at an index out of
   bounds, as it may for lack of fuel. `Allowed` already permits that
   outcome.
@@ -158,13 +163,19 @@ proved ahead of the fragment that uses it:
   of the variable's cell that holds a scalar of the elements' type, or
   stops at an index out of bounds. Only the index can overwrite a cell,
   and it overwrites only scalars, so the list is the one the variable
-  held (`Overwrites.list`).
+  held (`Overwrites.list`). `elemRuns` covers the value, operand and
+  result forms of evaluation. An operand located at a list element keeps
+  its type while a later scalar operand runs.
 - The check side, `ListIndexCheck`, through the lemmas of
   `Check/ElementRead.lean` (ADR-2026-12-04-1042):
   - an element has the type of the list's elements;
   - reading it needs the whole list initialized;
   - in the type and flow phases, with not every check on, checking its
-    indices is checking `i` as an `Int` index of a list.
+    indices is checking `i` as an `Int` index of a list;
+  - when index checking preserves the frame, a missing list variable
+    cannot become valid by checking the index.
+  `checkedListElement` produces the corresponding `ScalarTypedAs.elem`
+  derivation.
 - A negative constant index is rejected only by the instantiation
   phase, so the proof does not rely on that rejection. A run that reaches
   one stops at an index out of bounds.

@@ -17,6 +17,23 @@ theorem readListRoot {m : Machine} {loc : Nat} {es : List Value} (slot : m.store
   unfold readRef
   exact (inspectRoot slot).bind (ReadOnly.pure _ _)
 
+/-- An initialized list variable holds a list of complete scalars at its root. -/
+theorem ScalarFrame.lookupList {prog : Program} {vars : List VarState} {env : Env} {m : Machine} {x : Name}
+    {v : VarState} {u : Ty} (frame : ScalarFrame prog m.store vars env)
+    (found : vars.find? (·.name == x) = some v) (list : v.ty = .list u)
+    (init : initialized v.uninit [] = true) :
+    ∃ loc es, env.lookup x = some (varBinding loc v) ∧ m.store[loc]? = some (.list es) ∧
+      ∀ w ∈ es, ScalarValue u w := by
+  have name : v.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
+  obtain ⟨loc, w, lookup, slot, cell⟩ :=
+    frame.lookupLocal (List.mem_of_find?_eq_some found) (fun S h => by rw [list] at h; cases h)
+  rw [name] at lookup
+  have full := cell.full init
+  rw [list] at full
+  cases full with
+  | scalar typed => cases typed
+  | list _ typed => exact ⟨loc, _, lookup, slot, typed⟩
+
 /-- The argument of `len` that is an initialized list variable reads, at
 every fuel and without changing the machine, the list in the variable's
 cell. -/
@@ -26,15 +43,7 @@ theorem lenArg_list {prog : Program} {vars : List VarState} {env : Env} {m : Mac
     (init : initialized v.uninit [] = true) :
     ∃ loc es, env.lookup x = some (varBinding loc v) ∧ m.store[loc]? = some (.list es) ∧
       ∀ j, ReadOnly (evalListArg prog j env (.place (.var x)) (elements := false)) m (.list es) := by
-  have name : v.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
-  obtain ⟨loc, w, lookup, slot, cell⟩ := frame.lookupLocal (List.mem_of_find?_eq_some found) (fun S h => by rw [list] at h; cases h)
-  rw [name] at lookup
-  have full := cell.full init
-  rw [list] at full
-  obtain ⟨es, rfl⟩ : ∃ es, w = .list es := by
-    cases full with
-    | scalar typed => cases typed
-    | list => exact ⟨_, rfl⟩
+  obtain ⟨loc, es, lookup, slot, _⟩ := frame.lookupList found list init
   refine ⟨loc, es, lookup, slot, fun j => ?_⟩
   cases j with
   | zero => exact ReadOnly.out _ _
