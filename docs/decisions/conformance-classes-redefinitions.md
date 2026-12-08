@@ -24,3 +24,18 @@ as the model reports them (#319, #449); the rejected alternative was a
 new class. Where the pin crashes on such an initializer with `mut`
 parameters, the model rejects it so too, as the fixed compiler would
 (D-0016).
+
+A struct whose values a trait makes copyable, `Copyable`,
+`ImplicitlyCopyable` or `TrivialRegisterPassable`, gives them the method
+`copy`, so a field named `copy` is "invalid redefinition of 'copy'", which
+`diagnostics.json` maps, matched whole, to `duplicate`, as the model does
+(#429). The compiler reports it when it resolves the struct's declaration,
+even when nothing copies a value, before the struct's other methods and
+every body, and after its fields, its initializers' signatures, the
+fieldwise repeat and the structs its list fields resolve
+([semantics-error-order-types.md](semantics-error-order-types.md#resolving-a-structs-declaration)).
+A struct that only moves has no `copy` method: its field named `copy` is
+accepted, and `p.copy()` calls the field, which has no `__call__`,
+`missingMethod` (#196). A field named `__copyinit__`, `__moveinit__`,
+`__del__` or `__deinit__` is accepted, and a method `copy` the struct
+writes its own is an overload that changes nothing (#164).

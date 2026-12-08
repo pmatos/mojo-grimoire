@@ -251,25 +251,6 @@ The compiler consumes a copy of the operand to test it, and prints `2`.
 The specification rejects the `deinit self` as `invalidConvention`
 ([#361](https://github.com/pmatos/mojo-grimoire/issues/361)).
 
-## The element of an `Int` passed `mut`
-
-```
-def two(mut a: Int, mut b: Int):
-    a += 1
-    b += 10
-
-def main():
-    var k = 7
-    two(k[0], k)
-    print(k)
-```
-
-The compiler passes `k[0]` as a temporary that it writes back once the
-call returns, so the two arguments do not alias, and it prints `8`. The
-specification takes `k[0]` as a place inside `k`, and rejects the call as
-`argumentExclusivity`
-([#222](https://github.com/pmatos/mojo-grimoire/issues/222)).
-
 ## A place as an expression statement
 
 ```

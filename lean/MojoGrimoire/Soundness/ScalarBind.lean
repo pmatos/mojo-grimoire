@@ -22,6 +22,7 @@ def argLocs : List Arg → List Nat
 /-- The cells of the temporaries that the arguments `as` pass, in order. -/
 def tempLocs : List Arg → List Nat
   | .temp r :: as => r.loc :: tempLocs as
+  | .tempBack _ r :: as => r.loc :: tempLocs as
   | _ :: as => tempLocs as
   | [] => []
 
@@ -30,7 +31,7 @@ theorem argLocs_map (store : Array Value) :
     ∀ ps : List Pending, argLocs (ps.map (pendingValue store)) = placeLocs ps
   | [] => rfl
   | p :: ps => by
-    rcases p with (_ | _ | _) | _ | _ | _ | _ | _ <;> simp [argLocs, placeLocs, pendingValue, argLocs_map store ps]
+    rcases p with (_ | _ | _ | _) | _ | _ | _ | _ | _ <;> simp [argLocs, placeLocs, pendingValue, argLocs_map store ps]
 
 /-- A list without repeats keeps none under a map that is injective on it. -/
 theorem nodup_map_on {α β : Type} {f : α → β} {l : List α}
@@ -83,19 +84,19 @@ theorem bindParams_scalar {prog : Program} {outer : Env} (fuel : Nat) :
       cases hc : prm.conv <;> first | rfl | exact absurd hc absent
     have here := typed prm a (by simp)
     have restDistinct : (argLocs as).Nodup := by
-      rcases a with _ | _ | _ <;> simp only [argLocs] at distinct <;>
+      rcases a with _ | _ | _ | _ <;> simp only [argLocs] at distinct <;>
         first | exact distinct | exact (List.nodup_cons.mp distinct).2
     have restTemps : (tempLocs as).Nodup := by
-      rcases a with _ | _ | _ <;> simp only [tempLocs] at tempDistinct <;>
+      rcases a with _ | _ | _ | _ <;> simp only [tempLocs] at tempDistinct <;>
         first | exact tempDistinct | exact (List.nodup_cons.mp tempDistinct).2
     have restApart : ∀ l ∈ tempLocs as, l ∉ argLocs as := fun l mem inArgs => by
-      rcases a with _ | _ | _ <;>
+      rcases a with _ | _ | _ | _ <;>
         exact apartTemps l (by simp [tempLocs, mem]) (by simp [argLocs, inArgs])
     have later (b : Name × Binding) (mem : b.2.ref.loc ∈ argLocs as) : b.2.ref.loc ∈ argLocs (a :: as) := by
-      rcases a with _ | _ | _ <;> simp [argLocs, mem]
+      rcases a with _ | _ | _ | _ <;> simp [argLocs, mem]
     have laterTemp (b : Name × Binding) (mem : b.2.ref.loc ∈ tempLocs as) :
         b.2.ref.loc ∈ tempLocs (a :: as) := by
-      rcases a with _ | _ | _ <;> simp [tempLocs, mem]
+      rcases a with _ | _ | _ | _ <;> simp [tempLocs, mem]
     rw [bindParams]
     simp only [notOut, Bool.false_eq_true, ↓reduceIte]
     apply (bindParams_scalar fuel m (fun q mem => noOut q (by simp [mem])) (by simpa using length)
@@ -173,6 +174,38 @@ theorem bindParams_scalar {prog : Program} {outer : Env} (fuel : Nat) :
         · exact .inr (.inl ⟨by simp [argLocs], rfl, named, w, slot, hw⟩)
         · exact widen b mem
       · exact fun l mem => boundLater l (by simpa [tempLocs] using mem) _
+    | tempBack base r =>
+      obtain ⟨conv, path, w, slot, typed⟩ := here
+      have notOwned : (prm.conv == .owned) = false := by simp [conv]
+      have root : r = ⟨r.loc, []⟩ := by cases r; simp_all
+      have fresh : r.loc ∉ tempLocs as := (List.nodup_cons.mp tempDistinct).1
+      have notArg : r.loc ∉ argLocs as := fun inArgs => apartTemps r.loc (by simp [tempLocs]) (by simpa [argLocs] using inArgs)
+      have below : r.loc < m.store.size := (getElem?_eq_some_iff.mp slot).choose
+      have slot' : state.store[r.loc]? = some w := by
+        rcases grown.cells r.loc below with same | ⟨⟨c, mem, -⟩, -⟩
+        · exact same.trans slot
+        · simp at mem
+      simp only [pure_bind]
+      refine Executes.pure ⟨⟨by simpa using cells.length, fun q b mem => ?_, ?_⟩, grown, ?_, ?_⟩
+      · simp only [List.zip_cons_cons, List.mem_cons, Prod.mk.injEq] at mem
+        rcases mem with ⟨rfl, rfl⟩ | mem
+        · exact ⟨rfl, r.loc, w, by rw [root]; simp [notOwned], slot', .scalar typed⟩
+        · exact cells.cells q b mem
+      · refine List.pairwise_cons.mpr ⟨fun b mem => ?_, cells.apart⟩
+        rcases past b mem with high | ⟨inArgs, -⟩ | ⟨inTemps, -⟩
+        · simp only
+          omega
+        · exact fun eq => notArg (by simpa [← eq] using inArgs)
+        · exact fun eq => fresh (by simpa [← eq] using inTemps)
+      · intro b mem
+        rcases List.mem_cons.mp mem with rfl | mem
+        · exact .inr (.inr ⟨by simp [tempLocs], rfl⟩)
+        · exact widen b mem
+      · intro l mem
+        simp only [tempLocs, List.mem_cons] at mem
+        rcases mem with rfl | mem
+        · exact ⟨_, .head _, rfl, rfl⟩
+        · exact boundLater l mem _
     | temp r =>
       obtain ⟨conv, path, -, w, slot, whole⟩ := here
       have notOwned : (prm.conv == .owned) = false := by simp [conv]

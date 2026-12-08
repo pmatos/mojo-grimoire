@@ -232,7 +232,7 @@ def evalArgs (prog : Program) (fuel : Nat) (env : Env) (prms : List Param)
         | 0 => fail .outOfFuel
         | k + 1 => evalResult prog k env a
       let arg ← nested 1 <| prepareArg prog (placeRef prog n env) (evalOperand prog n env)
-        (evalResult prog n env ·) copyResult prm a
+        (evalResult prog n env ·) copyResult prm a >>= intElemArg prog env prm a
       evalArgs prog n env tail rest (arg :: acc)
     | _, _ => nested 1 (pure acc.reverse)
 

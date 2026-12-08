@@ -42,7 +42,14 @@ choices (#18):
   origin that names a `read` parameter of a type used by value is
   `escapingReference`, and so is a returned place that no origin reaches.
   A place through the element of an `Int` has no memory origin either
-  (#127).
+  (#127). A `ref` binding written on one, `ref r = k[0]`, is
+  `escapingReference`, as the compiler reports it. Passed to a `ref`
+  parameter, though, `k[0]` is an immutable temporary (#222): the call
+  receives a copy in a cell of its own, and the reference it returns
+  points into that copy. `ref r = same(k[0])` is accepted, the binding
+  remembers that it may point into a temporary (`tempOrigin` counts the
+  element of an `Int`), and a later change of `k` does not reach it:
+  `ref r = same(k[0]); k = 9; print(r)` prints `7`.
 - A use of a reference needs every origin initialized, so a value moved
   away cannot be used through a reference to it. Binding a reference to a
   place, or returning one, is no such use: a bare or field place may be
@@ -114,7 +121,13 @@ choices (#18):
   a reference into an element of `w` when `f` takes `w` `ref` and `g` takes
   it `ref`, and also when only a `ref` binding to `w` is passed. A
   by-value `read` parameter, the whole list's own reference, an array, an
-  `Int` and a place reached through `p^` do not. Using the reference
+  `Int` and a place reached through `p^` do not. A `mut` temporary of the
+  element of an `Int`, `k[0]` passed `mut`, holds a reference into its
+  base, so a change of the base as a whole does invalidate it (#222):
+  `wipe(xs, xs[0][0])`, where `wipe` assigns `xs`, is
+  `invalidatedReference`, as the compiler reports it. Passing the element
+  itself `mut` through the same call does not, since the write-back
+  stores where the base was located. Using the reference
   afterwards, on any path
   or on a later iteration of a loop, is rejected (`invalidatedReference`),
   as the compiler does (#55). Changing one element, reading the list,

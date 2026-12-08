@@ -92,7 +92,7 @@ theorem assignVariable {prog : Program} {env m x loc e} {v : VarState} {q : Valu
     Executes (assignTo prog env (placeRef prog fuel env) (evalOperand prog fuel env)
       (loadOperand prog fuel env) (evalExpr prog fuel env) (.var x) e) m
       (fun p store => q p.1 store ∧ p.2 = ⟨loc, []⟩) ret := by
-  simp only [assignTo, splitPlace, name, varBinding, Bool.false_eq_true, ite_false, intElem,
+  simp only [assignTo, splitPlace, name, varBinding, Bool.false_eq_true, ite_false, Interp.intElem,
     fixIndices, locatedDrops_self, pure_bind]
   apply value.bind
   intro w s hw

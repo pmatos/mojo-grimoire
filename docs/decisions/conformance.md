@@ -98,6 +98,12 @@ instantiated, the note naming the constraint that failed is added to it. A
 failed run's assertion, which the runtime writes on standard output with
 the program's absolute path, is how the run ended, not a printed line.
 
+The model prints a rejection that belongs to no declaration, such as two
+free functions of one signature, a struct and a function of one name, or a
+program with no `main`, as `rejected: CLASS in `, with an empty location.
+The runner reads that line as a rejection of the program, not as a run it
+could not read (#454).
+
 The `conformance` hook runs `scripts/conformance.py check` in CI. It
 compares the model's executable with every recorded result: how the run
 ended, the lines printed, and the class of a rejection. A run-time failure's

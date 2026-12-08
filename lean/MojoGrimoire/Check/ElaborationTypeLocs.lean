@@ -85,6 +85,21 @@ theorem probe_agrees {s out : State} (frame : Same s out) (p : Program) (q : Pla
         rw [StateT.run_bind,ho]; rfl
 
 
+/-- Whether a place is the element of an `Int` depends only on the declared
+types of the bindings, so both states agree on it and neither changes. -/
+theorem intElem_agrees {s out : State} (frame : Same s out) (p : Program) (q : Place) :
+    Agrees (intElem p q) s out := by
+  cases q with
+  | index b i => exact probe_agrees frame p b (fun t => some (t == .int))
+  | var x => exact Agrees.ret _ s out
+  | field _ f => exact Agrees.ret _ s out
+  | transferred b => exact Agrees.ret _ s out
+
+/-- Whether a place is the element of an `Int`, as a boolean, agrees. -/
+theorem intElemBool_agrees {s out : State} (frame : Same s out) (p : Program) (q : Place) :
+    Agrees (intElemBool p q) s out :=
+  (intElem_agrees frame p q).bind fun _ => Agrees.ret _ s out
+
 /-- A branch on whether a variable hides the name `x`. -/
 theorem hidden_agrees {s out : State} (frame : Same s out) (x : Name) {β : Type}
     (cont : Option VarState → CheckM β) (k : ∀ v w : Option VarState, v.isSome = w.isSome →
@@ -219,12 +234,23 @@ theorem originsOf_agrees {s out : State} (frame : Same s out) (p : Program) (str
     refine (originsOf_agrees frame p strict mo os prms args).bind fun r => ?_
     split
     · rename_i rest m
-      split
-      · refine (locOfAs_agrees frame p strict mo a).bind fun l => ?_
+      by_cases hc : os.contains prm.name = true
+      · rw [ite_eq_left hc]
         split
-        · exact Agrees.ret _ s out
-        · exact (lateCall_agrees frame p a).bind fun _ => Agrees.ret _ s out
-      · exact Agrees.ret _ s out
+        · refine (intElemBool_agrees frame p ?_).bind fun b => ?_
+          cases b with
+          | false =>
+            refine (locOfAs_agrees frame p strict mo a).bind fun l => ?_
+            split
+            · exact Agrees.ret _ s out
+            · exact (lateCall_agrees frame p a).bind fun _ => Agrees.ret _ s out
+          | true => exact Agrees.ret _ s out
+        · refine (locOfAs_agrees frame p strict mo a).bind fun l => ?_
+          split
+          · exact Agrees.ret _ s out
+          · exact (lateCall_agrees frame p a).bind fun _ => Agrees.ret _ s out
+      · rw [ite_eq_right hc]
+        exact Agrees.ret _ s out
     · exact Agrees.ret _ s out
   | [], _ => by unfold originsOf; exact Agrees.ret _ s out
   | _ :: _, [] => by unfold originsOf; exact Agrees.ret _ s out

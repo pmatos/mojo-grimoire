@@ -379,6 +379,7 @@ def finishCall (prog : Program) (asRef late : Bool) (callee : Name) (sig : Signa
   args.forM (checkArgLiteralDrops prog)
   for q in consumedArgs sig.params args do markMoved prog q
   for q in ← changedArgs prog sig.params args do changePlace prog q
+  recheckIntElemArgs prog sig.params args marks
   instCall prog callee
   refResult prog asRef sig args
 
