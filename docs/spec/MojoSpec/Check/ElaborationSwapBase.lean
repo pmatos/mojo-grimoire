@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Locating operands under the declarations of the explicit form" =>
 
-:::moduleDocs (fingerprint := "13395859330964700437")
+:::moduleDocs (fingerprint := "12218299442807223711")
 :::
 
 :::readable MojoGrimoire.Check.SwapPreservation.byValueIn_eq MojoGrimoire.Check.SwapPreservation.passedByValue_eq (fingerprint := "10297695075379224691")
@@ -22,7 +22,7 @@ Whether a name is one of the standard library's, and so whether a call is one of
 Whether an operand is read late, its origins, whether it may be changed through, by any test of mutability, and whether it holds a temporary origin argument at any depth, are the same under the declarations of the explicit form, for every operand, with releases around it or not, and for every treatment of temporary origin arguments. So are the shape of a place, and the location that a place or an operand passes to a call.
 :::
 
-:::readable MojoGrimoire.Check.SwapPreservation.locationArgs_eq MojoGrimoire.Check.SwapPreservation.changePlace_eq MojoGrimoire.Check.SwapPreservation.changedArgs_eq MojoGrimoire.Check.SwapPreservation.locsOf_eq MojoGrimoire.Check.SwapPreservation.recheckLocs_eq MojoGrimoire.Check.SwapPreservation.lateLocs_eq MojoGrimoire.Check.SwapPreservation.lateLocsList_eq MojoGrimoire.Check.SwapPreservation.nestedLocs_eq MojoGrimoire.Check.SwapPreservation.literalLocs_eq MojoGrimoire.Check.SwapPreservation.recheckPlaces_eq MojoGrimoire.Check.SwapPreservation.recheckLiterals_eq MojoGrimoire.Check.SwapPreservation.recheckArgs_eq MojoGrimoire.Check.SwapPreservation.firstElemLocs_eq (fingerprint := "5922021961993722164")
+:::readable MojoGrimoire.Check.SwapPreservation.locationArgs_eq MojoGrimoire.Check.SwapPreservation.changePlace_eq MojoGrimoire.Check.SwapPreservation.changedArgs_eq MojoGrimoire.Check.SwapPreservation.locsOf_eq MojoGrimoire.Check.SwapPreservation.recheckLocs_eq MojoGrimoire.Check.SwapPreservation.lateLocs_eq MojoGrimoire.Check.SwapPreservation.lateLocsList_eq MojoGrimoire.Check.SwapPreservation.nestedLocs_eq MojoGrimoire.Check.SwapPreservation.elemLocs_eq MojoGrimoire.Check.SwapPreservation.elemLocsList_eq MojoGrimoire.Check.SwapPreservation.literalLocs_eq MojoGrimoire.Check.SwapPreservation.recheckPlaces_eq MojoGrimoire.Check.SwapPreservation.recheckLiterals_eq MojoGrimoire.Check.SwapPreservation.recheckArgs_eq MojoGrimoire.Check.SwapPreservation.firstElemLocs_eq (fingerprint := "13480825353254230")
 The locations of a call's arguments, the places a call changes and the change it records, the places an operand reads late, also inside a literal or its first element, and the check that those places are unchanged once every operand is read, are the same under the declarations of the explicit form.
 :::
 
