@@ -5,7 +5,9 @@ import MojoGrimoire.Soundness.CallFrame
 /-!
 Scalar local declarations allocate a new cell and assignments write the
 existing one; no other cell changes, except that a call on the right side
-may add cells and overwrite the scalars of variables passed `mut`. Initializing a formerly blank slot skips destruction;
+may add cells and overwrite the scalars of variables passed `mut`, and a
+list change there, such as `xs.pop()`, may rewrite the cell of its list
+local. Initializing a formerly blank slot skips destruction;
 overwriting a complete scalar destroys its former value.
 -/
 

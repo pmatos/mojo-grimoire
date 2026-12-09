@@ -18,7 +18,8 @@ open MojoSpecSite
 
 The rules of validation, restated one case or one kind of input at a
 time. The cases cover program tables, places, arguments, calls and
-expressions, including reads of list elements and reference variables.
+expressions, including reads and writes of list elements, list method
+calls and reference variables.
 The soundness of each fragment rests on these cases.
 
 

@@ -1,11 +1,32 @@
 import MojoGrimoire.Soundness.ListMethodCheck
 import MojoGrimoire.Soundness.ScalarSimple
 
-/-! A direct list change preserves the local bindings. A `pop`
+/-! A list change calls its method with the built-in signature, which has
+no reference origin. A direct list change preserves the local bindings. A `pop`
 initializer also introduces a scalar local of the method's element type. -/
 
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
+
+/-- The built-in signature of a list mutation: its receiver is a list
+local, it has no reference origin, and of its arguments it changes and
+borrows only the receiver. -/
+theorem ListMutation.signature {prog : Program} {strict : Prop} {vars : List VarState} {e : Expr} {t : Ty}
+    (typed : ListMutation prog strict vars e t) :
+    ∃ x name args u sig, e = .method (.var x) name args ∧ ListReceiver strict vars x u ∧
+      methodSig prog (.list u) name args.length = .ok sig ∧ sig.origin = none ∧
+      changedArgs prog sig.allParams (.place (.var x) :: args) = pure [.var x] ∧
+      borrowingArgs prog sig.allParams (.place (.var x) :: args) = [.place (.var x)] := by
+  cases typed with
+  | @append x e u receiver _ =>
+    exact ⟨x, "append", [e], u, ⟨some ⟨.mutable, "self", .list u⟩, [⟨.owned, "value", u⟩], .noneType, none, false⟩,
+      rfl, receiver, rfl, rfl, rfl, rfl⟩
+  | @popLast x _ receiver =>
+    exact ⟨x, "pop", [], t, ⟨some ⟨.mutable, "self", .list t⟩, [], t, none, true⟩,
+      rfl, receiver, rfl, rfl, rfl, rfl⟩
+  | @popIndex x i _ receiver _ =>
+    exact ⟨x, "pop", [i], t, ⟨some ⟨.mutable, "self", .list t⟩, [⟨.read, "i", .int⟩], t, none, true⟩,
+      rfl, receiver, rfl, rfl, rfl, rfl⟩
 
 /-- A checked list mutation never returns a reference, because the
 corresponding built-in list method has no origin. -/
@@ -13,25 +34,11 @@ theorem ListMutation.tempOrigin {prog : Program} {s : Check.State} {e : Expr} {t
     (typed : ListMutation prog (Strict s) s.vars e t) :
     CheckReads (tempOrigin prog false e) s (· = false) := by
   intro c flag s' ok
-  have finish {x name : Name} {args : List Expr} {u : Ty} {sig : Signature}
-      (receiver : ListReceiver (Strict s) s.vars x u)
-      (known : methodSig prog (.list u) name args.length = .ok sig) (origin : sig.origin = none)
-      (passes : (Check.tempOrigin prog false (.method (.var x) name args)).run {s with changes := c} = .ok (flag, s')) :
-      s' = {s with changes := s'.changes} ∧ flag = false := by
-    obtain ⟨_, found, list, _, _⟩ := receiver
-    rw [Check.tempOrigin_listMethod (s := {s with changes := c}) found list known origin] at passes
-    cases passes
-    exact ⟨rfl, rfl⟩
-  cases typed with
-  | @append x e u receiver _ =>
-    let sig : Signature := ⟨some ⟨.mutable, "self", .list u⟩, [⟨.owned, "value", u⟩], .noneType, none, false⟩
-    exact finish (sig := sig) receiver rfl rfl ok
-  | @popLast x u receiver =>
-    let sig : Signature := ⟨some ⟨.mutable, "self", .list t⟩, [], t, none, true⟩
-    exact finish (sig := sig) receiver rfl rfl ok
-  | @popIndex x i u receiver _ =>
-    let sig : Signature := ⟨some ⟨.mutable, "self", .list t⟩, [⟨.read, "i", .int⟩], t, none, true⟩
-    exact finish (sig := sig) receiver rfl rfl ok
+  obtain ⟨x, name, args, u, sig, rfl, receiver, known, origin, -, -⟩ := typed.signature
+  obtain ⟨_, found, list, _, _⟩ := receiver
+  rw [Check.tempOrigin_listMethod (s := {s with changes := c}) found list known origin] at ok
+  cases ok
+  exact ⟨rfl, rfl⟩
 
 /-- A list method that is checked for its effect preserves the checker
 frame and supplies the checked mutation. -/

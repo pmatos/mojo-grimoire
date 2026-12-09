@@ -46,30 +46,14 @@ theorem ListMutation.constructedRoot {prog : Program} {s : Check.State} {e : Exp
     (target : s.vars.find? (·.name == x) = some old) (access : ∀ a ∈ s.vars, ScalarAccess a.access) :
     CheckReads (checkConstructed prog (.var x) e) s (fun _ => True) := by
   intro c result next ok
-  have finish {recv name : Name} {args : List Expr} {u : Ty} {sig : Signature}
-      (receiver : ListReceiver (Strict s) s.vars recv u)
-      (known : methodSig prog (.list u) name args.length = .ok sig)
-      (changed : changedArgs prog sig.allParams (.place (.var recv) :: args) = pure [.var recv])
-      (borrowed : borrowingArgs prog sig.allParams (.place (.var recv) :: args) = [.place (.var recv)])
-      (passes : (checkConstructed prog (.var x) (.method (.var recv) name args)).run {s with changes := c} =
-        .ok (result, next)) : next = {s with changes := next.changes} ∧ True := by
-    obtain ⟨_, found, list, _, _⟩ := receiver
-    have oldAccess := (access _ (List.mem_of_find?_eq_some target)).notAlias
-    have recvAccess := (access _ (List.mem_of_find?_eq_some found)).notAlias
-    rw [Check.checkConstructed_listMethodRoot (s := {s with changes := c}) target found list
-      oldAccess recvAccess known changed borrowed] at passes
-    cases passes
-    exact ⟨rfl, trivial⟩
-  cases typed with
-  | @append recv element u receiver _ =>
-    let sig : Signature := ⟨some ⟨.mutable, "self", .list u⟩, [⟨.owned, "value", u⟩], .noneType, none, false⟩
-    exact finish (sig := sig) receiver rfl rfl rfl ok
-  | @popLast recv u receiver =>
-    let sig : Signature := ⟨some ⟨.mutable, "self", .list t⟩, [], t, none, true⟩
-    exact finish (sig := sig) receiver rfl rfl rfl ok
-  | @popIndex recv index u receiver _ =>
-    let sig : Signature := ⟨some ⟨.mutable, "self", .list t⟩, [⟨.read, "i", .int⟩], t, none, true⟩
-    exact finish (sig := sig) receiver rfl rfl rfl ok
+  obtain ⟨recv, name, args, u, sig, rfl, receiver, known, -, changed, borrowed⟩ := typed.signature
+  obtain ⟨_, found, list, _, _⟩ := receiver
+  have oldAccess := (access _ (List.mem_of_find?_eq_some target)).notAlias
+  have recvAccess := (access _ (List.mem_of_find?_eq_some found)).notAlias
+  rw [Check.checkConstructed_listMethodRoot (s := {s with changes := c}) target found list
+    oldAccess recvAccess known changed borrowed] at ok
+  cases ok
+  exact ⟨rfl, trivial⟩
 
 /-- An accepted assignment of a pop result changes the list and the
 destination local, and preserves the frame. -/

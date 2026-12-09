@@ -21,7 +21,7 @@ A call on a named list keeps its receiver and names no temporary. Its result has
 :::
 
 :::readable MojoGrimoire.Soundness.tempExpr_listLiteral MojoGrimoire.Soundness.elabExpr_listLiteral (fingerprint := "8103555120139191972")
-A list literal whose scalar elements are preserved is also preserved. No element supplies a reference that needs a hidden temporary.
+In a program of the fragment of struct parameters, a list literal whose elements are scalar expressions of the fragment names no hidden temporary, since no element supplies a reference that needs one. With no owned slot to destroy, making its implicit operations explicit keeps it.
 :::
 
 :::readable MojoGrimoire.Soundness.elabAssign_noDrops MojoGrimoire.Soundness.tempStmt_listElementAssign MojoGrimoire.Soundness.elabStmt_listElementAssign MojoGrimoire.Soundness.elabStmt_listLiteralAssign MojoGrimoire.Soundness.elabStmt_listMethodAssign (fingerprint := "13397072372040382470")

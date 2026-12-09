@@ -210,8 +210,8 @@ The proof uses these facts:
   `Int` (`Value.narrow`), so every element of the list keeps its type.
 - `append` and `pop` borrow the list local mutably and take scalar
   operands; `pop` of an empty list, or `pop(i)` out of bounds, stops the
-  run as an index out of bounds does (`ListMethodRun`,
-  `ListMethodStmt`).
+  run as an index out of bounds does (`popLastRoot` and `popIndexRoot`
+  in `ListStore`, used by `ListMethodFrame`).
 - The check side reaches the checker through the lemmas of
   `Check/ListElementWrite.lean` and `Check/ListMethods.lean`
   (ADR-2026-12-04-1042). An accepted assignment of a whole local, of a
