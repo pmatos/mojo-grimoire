@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Types and uses of scalar operands" =>
 
-:::moduleDocs (fingerprint := "12809768576670573036")
+:::moduleDocs (fingerprint := "9491580619397338139")
 :::
 
 An operator can use the form of an operand to select a typing rule. An integer literal, a variable and a nested expression can supply different information before the whole expression has a type.
@@ -20,7 +20,7 @@ A place of fields contains no explicit destruction, so neither does an argument 
 Looking at an operand’s form can establish a candidate type using the variables currently in scope. An undeclared variable can leave that type undetermined. Only successful validation establishes the expression’s type.
 :::
 
-:::readable MojoGrimoire.Soundness.ScalarCheck.scalarEmptyList MojoGrimoire.Soundness.ScalarCheck.testOperand_none MojoGrimoire.Soundness.ScalarCheck.boolTest_free MojoGrimoire.Soundness.ScalarCheck.scalarOperandFit MojoGrimoire.Soundness.ScalarCheck.scalarHeldCopy MojoGrimoire.Soundness.ScalarCheck.scalarHeldLeft MojoGrimoire.Soundness.ScalarCheck.scalarKeepsBefore (fingerprint := "4493548551408828496")
+:::readable MojoGrimoire.Soundness.ScalarCheck.scalarEmptyList MojoGrimoire.Soundness.ScalarCheck.testOperand_none MojoGrimoire.Soundness.ScalarCheck.boolTest_free MojoGrimoire.Soundness.ScalarCheck.scalarOperandFit MojoGrimoire.Soundness.ScalarCheck.scalarHeldCopy MojoGrimoire.Soundness.ScalarCheck.scalarHeldLeft MojoGrimoire.Soundness.ScalarCheck.scalarKeepsBefore (fingerprint := "6378448221658394299")
 Arguments of the fragment contain integer and Boolean literals, variables, field reads, reads of list elements, calls, constructions and operators. None is a list literal, so they have no literal elements to convert or copy. A call named like the test of a struct by its `__bool__`, `S.__bool__(e)`, when the program declares no struct `S`, has no struct test to validate: it is an ordinary call. That is so of every argument of the fragment.
 :::
 

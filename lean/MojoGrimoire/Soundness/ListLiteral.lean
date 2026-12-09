@@ -44,13 +44,14 @@ theorem evalListLiteral {prog : Program} {vars : List VarState} {env : Env} {m :
   cases fuel with
   | zero => exact Executes.out _ _
   | succ n =>
-    simp only [evalExpr]
+    simp only [evalExpr, literalValue, literalValues]
     apply RunsAs.executes
     apply RunsAs.nested 1
     refine (operandsScalar (calls.mono (Nat.le_succ n)) es m frame typed
       (by rcases elem with h | h <;> simp [ValueTy, h])).bind fun os s ⟨all, grown⟩ => ?_
-    have read := ReadOnly.mapM (loadOperand prog n env) (operandValue s.store) s os
-      fun o mem => (all o mem).loadExact prog n env
+    have read := loadFirst_read Operand.literalRank (loadOperand prog n env) (operandValue s.store) os
+      s (fun o mem => (all o mem).loadExact prog n env) (fun o _ => by
+        cases o <;> simp [Operand.literalRank])
     refine read.runs.bind ?_
     rintro a s ⟨rfl, rfl⟩
     exact RunsAs.pure ⟨.list elem fun w mem => by
