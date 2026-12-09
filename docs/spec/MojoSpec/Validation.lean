@@ -33,6 +33,7 @@ import MojoSpec.Check.Target
 import MojoSpec.Check.Stmt
 import MojoSpec.Check.Block
 import MojoSpec.Check.Resolve
+import MojoSpec.Check.Declarations
 import MojoSpec.Check.Program
 import MojoSpec.Check.Instantiate
 
@@ -116,6 +117,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Params "Parameters on entry" MojoSpec.Check.Params (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Shape "Declaration shapes" MojoSpec.Check.Shape (level := 1)}
+{includeReadable "." MojoGrimoire.Check.Declarations "Declarations" MojoSpec.Check.Declarations (level := 1)}
+
 {includeReadable "." MojoGrimoire.Check.Program "Programs" MojoSpec.Check.Program (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Instantiate "Instantiation" MojoSpec.Check.Instantiate (level := 1)}

@@ -277,10 +277,42 @@ theorem declOrder_eq (p : Program) : (elabProgram p).declOrder = p.declOrder := 
   · rfl
   · simp [elabProgram, List.zip_map_right, Function.comp_def, defaultMembers_eq]
 
+/-- A predicate on declarations that elaboration leaves alone filters a
+mapped list as it filters the list itself. -/
+theorem map_filter_elabFun (p : Program) (q : FunDecl → Bool)
+    (h : ∀ fd, q (elabFun p fd) = q fd) :
+    ∀ fs : List FunDecl,
+      List.map initSignature (List.filter q (List.map (elabFun p) fs)) =
+        List.map initSignature (List.filter q fs)
+  | [] => rfl
+  | fd :: fs => by
+    simp only [List.map_cons, List.filter_cons]
+    rw [h fd]
+    by_cases hq : q fd = true
+    · simp only [hq, ite_true, List.map_cons]
+      rw [map_filter_elabFun p q h fs]
+      rfl
+    · simp only [hq, Bool.false_eq_true, ite_false]
+      exact map_filter_elabFun p q h fs
+
+/-- Elaborating a struct keeps the verdict on its repeated initializers:
+elaboration changes the body of the active initializer, not its
+parameters, and leaves the replaced ones as they are. -/
+theorem repeatedInit_eq (p : Program) (sd : StructDecl) :
+    repeatedInit (elabProgram p) (elabStruct p sd) = repeatedInit p sd := by
+  simp only [repeatedInit, elabStruct, Option.toList_map, List.filter_append, List.map_append,
+    checkSignature_prog_eq]
+  rw [map_filter_elabFun p]
+  intro fd
+  rfl
+
 /-- The type, name and duplication checks on the fields and methods of a struct agree. -/
 theorem checkFieldDecls_eq (p : Program) (sd : StructDecl) :
     checkFieldDecls (elabProgram p) (elabStruct p sd) = checkFieldDecls p sd := by
-  simp [checkFieldDecls, elabStruct, elabFun, fieldTy, validTy_eq, typeError_eq, List.forIn_map]
+  have h := repeatedInit_eq p sd
+  simp only [checkFieldDecls]
+  rw [h]
+  simp [elabStruct, elabFun, fieldTy, validTy_eq, typeError_eq, List.forIn_map]
   rfl
 
 /-- Both the ordinary and cycle-checking copy initializers give the same result. -/
