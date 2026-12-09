@@ -12,11 +12,12 @@ program runs its `main`, found among any number of functions, on the
 actual elaborator and interpreter at every fuel and available stack
 depth. The functions take `Int` and `Bool` parameters by `read`, `var` or
 `mut`, and structs by `read`, whose `Int` and `Bool` fields they may read,
-and may declare `List[Int]` and `List[Bool]` locals. A body may call any
-of the functions, itself included, whatever their names, with scalar
-arguments and with constructions of `@fieldwise_init` structs, and the
-standard library's `len` of an `Int` or of a list local. The structs
-declare no destructor, and elaboration leaves them as they are.
+and may declare `List[Int]` and `List[Bool]` locals and read their
+elements. A body may call any of the functions, itself included, whatever
+their names, with scalar arguments and with constructions of
+`@fieldwise_init` structs, and the standard library's `len` of an `Int` or
+of a list local. The structs declare no destructor, and elaboration leaves
+them as they are.
 
 The body of every function, run from variables that bind its parameters
 to cells of their own, the caller's for a `mut` parameter, is safe at some

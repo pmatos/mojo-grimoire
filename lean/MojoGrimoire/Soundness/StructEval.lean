@@ -14,33 +14,6 @@ whole value of its struct.
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
-/-- A scalar field of a `read` struct parameter is located and read, with
-no change, as the scalar of the field's type at its path. -/
-theorem fieldRead_run {prog : Program} {vars : List VarState} {env : Env} {p : Place} {x : Name}
-    {v : VarState} {u : Ty} {m : Machine} (frame : ScalarFrame prog m.store vars env)
-    (found : vars.find? (·.name == x) = some v) (root : placeRoot p = some x)
-    (param : v.access = .readOnly ∧ ∃ S, v.ty = .struct S) (typed : pathTy prog v.ty p = some u)
-    (scalar : u = .int ∨ u = .bool) :
-    ∃ w, ScalarValue u w ∧ ∀ n elements, ReadOnly (do readRef (← placeRef prog n env p) elements) m w := by
-  have name : v.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
-  obtain ⟨loc, w, lookup, slot, cell⟩ := frame.lookupAny (List.mem_of_find?_eq_some found)
-  have whole : WholeValue prog v.ty w := by
-    rcases cell with cell | cell
-    · obtain ⟨S, hS⟩ := param.2
-      have ty := cell.ty
-      rw [hS] at ty
-      rcases ty with (h | h) | ⟨_, h, -⟩ <;> cases h
-    · exact cell.whole
-  rw [name] at lookup
-  obtain ⟨steps, path⟩ := fieldSteps_of_root root
-  have fieldPath := fieldPath_of_typeOf p steps u path (typeOfPath_of_pathTy typed)
-  obtain ⟨w', part, hw'⟩ := whole.get fieldPath
-  have sw := hw'.toScalar scalar
-  refine ⟨w', sw, fun n elements => ?_⟩
-  exact (placeRef_fields (prog := prog) lookup m p steps n path).bind
-    (readPart (r := {(varBinding loc v).ref with path := (varBinding loc v).ref.path ++ steps})
-      (by simpa [varBinding] using slot) (by simpa [varBinding] using part) sw elements)
-
 /-- A read of a scalar field of a `read` struct parameter gives a value,
 an operand and a result of the field's type, and changes nothing. -/
 theorem fieldRuns {prog : Program} {vars : List VarState} {env : Env} {p : Place} {x : Name}
