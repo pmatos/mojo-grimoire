@@ -130,6 +130,50 @@ def endScope (prog : Program) (n : Nat) : CheckM Unit := do
 def joinUninit (a b : List Path) : List Path :=
   b.foldl uninitialize a
 
+/-- A new uninitialized part invalidates that part, its ancestors and its descendants. -/
+theorem initialized_uninitialize (parts : List Path) (p q : Path) :
+    initialized (uninitialize parts p) q = (initialized parts q && initialized [p] q) := by
+  have initialized_iff {paths : List Path} :
+      initialized paths q = true ↔ ∀ u ∈ paths, ¬ (u <+: q ∨ q <+: u) := by
+    simp [initialized, List.all_eq_true, Bool.eq_false_iff]
+  have overlap_of_prefix {a b : Path} (subpath : a <+: b)
+      (overlap : b <+: q ∨ q <+: b) : a <+: q ∨ q <+: a := by
+    rcases overlap with below | above
+    · exact Or.inl (subpath.trans below)
+    · exact List.prefix_or_prefix_of_prefix subpath above
+  apply Bool.eq_iff_iff.mpr
+  simp only [Bool.and_eq_true, initialized_iff, List.mem_singleton, forall_eq]
+  unfold uninitialize
+  split
+  · rename_i covered
+    obtain ⟨parent, mem, subpath⟩ := List.any_eq_true.mp covered
+    have lifts := List.isPrefixOf_iff_prefix.mp subpath
+    exact ⟨fun old => ⟨old, fun overlap => old parent mem (overlap_of_prefix lifts overlap)⟩, And.left⟩
+  · constructor
+    · intro after
+      refine ⟨?_, after p (List.mem_cons_self ..)⟩
+      intro u mem overlap
+      by_cases subpath : p <+: u
+      · exact after p (List.mem_cons_self ..) (overlap_of_prefix subpath overlap)
+      · have far : p.isPrefixOf u = false :=
+          Bool.eq_false_iff.mpr (fun related => subpath (List.isPrefixOf_iff_prefix.mp related))
+        exact after u (.tail _ (List.mem_filter.mpr ⟨mem, by simp [far]⟩)) overlap
+    · intro both u member
+      rcases List.mem_cons.mp member with rfl | mem
+      · exact both.2
+      · exact both.1 u (List.mem_filter.mp mem).1
+
+/-- Definite initialization at a branch join requires the queried part to be
+initialized on both paths. This applies at every depth in a struct. -/
+theorem initialized_join (left right : List Path) (q : Path) :
+    initialized (joinUninit left right) q = (initialized left q && initialized right q) := by
+  induction right generalizing left with
+  | nil => simp [joinUninit, initialized]
+  | cons p rest ih =>
+    change initialized (joinUninit (uninitialize left p) rest) q = _
+    rw [ih, initialized_uninitialize, Bool.and_assoc]
+    simp [initialized]
+
 /-- The variable `v` with the parts moved out, the parts that may hold a
 value, the touched parts and the pieces of `w` added: what either of two
 paths may leave. -/

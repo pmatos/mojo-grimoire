@@ -32,7 +32,10 @@ with `scripts/conformance.py record --mojo WRAPPER` from the nightly
   result differs at `-O0`, an order left undefined (#331), and so are
   unrecorded; or that the model rejects for another reason: a struct's
   `__bool__` in a condition (#195) and the destructor of a struct never
-  used (#264).
+  used (#264). `inst_range_*` are #339's probes of the arguments of
+  `range` whose first error differs between the levels: the model follows
+  `-O3`, which puts the array index before the literal and before the
+  list index, whichever of the two is written first.
 - `order9/`: Part 9's probes of the order inside a call that the model
   rejects for another reason: an element of an `Int` passed `mut`
   (#222), and an unknown function, which the compiler calls an unknown
