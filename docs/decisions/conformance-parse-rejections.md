@@ -49,7 +49,11 @@ compiler and compare its first error with this list
 The four rows for `break` and `continue` were probed against the
 nightly alone, on 2026-11-22 (#268), and the three for `pass` and `True`
 on 2026-11-25 (#278). The four rows for `fn` were probed against the nightly alone on
-2026-12-02 (#434).
+2026-12-02 (#434). Where `fn` starts a declaration with a name, or
+stands where an expression is expected, the first error is "'fn' has
+been removed; use 'def' instead"; where a statement starts with `fn` and
+no name follows, as `fn()` or `fn` alone, it is "expected function
+name", at the same line.
 The `_` row was probed against the nightly alone on 2026-12-07 (#406).
 The three `out` rows were probed against the nightly alone on 2026-12-08
 (#448); the model reads `out` in a parameter list but rejects these shapes
