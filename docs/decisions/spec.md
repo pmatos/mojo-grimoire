@@ -106,6 +106,21 @@ divergence removes or narrows its entry; a PR that files a conformance
 gap, or adds a decision-log entry, adds one. An entry may hold several
 issues of one shape; it goes when the last of them closes.
 
+Each entry is a Markdown file of its own, in the directory named as its
+chapter, such as `MojoSpec/Chapters/Errors/`, and the chapter ends in
+`{appendixEntries}`, which renders them (`MojoSpecSite/Appendix.lean`). A
+file has one `# ` heading, the entry's title. An entry that groups others,
+such as the two halves of `Validity.lean`, is a file `X.md` with its
+entries, under one `## ` heading each, in the directory `X/` beside it. A
+file is named by the first issue it links, or by its decision-log entry,
+then by its title, such as `126-names-that-are-not-declared.md` or
+`d-0002-….md`; the chapter shows its entries in that order, a leading
+number by its value. So a PR adds or deletes its own file, and PRs that
+fix different gaps never conflict, as they did while each chapter was one
+list (2026-12-09: the human chose this to cut merge conflicts). Plain
+Markdown is enough: an entry needs headings, paragraphs, lists, code
+blocks, code spans and links.
+
 Rejected: rendering the software's documentation in a second document on
 the same site, or in an appendix of the spec. The human chose on 2026-12-03
 to leave it to the Lean doc comments and `docs/adrs/`.

@@ -241,7 +241,8 @@ commands until it succeeds. Start agents in another worktree with
   "Gaps and divergences"
   ([the rules of its prose](docs/decisions/spec.md#the-spec-documents-the-language)).
 - A PR that fixes or files a conformance gap, or adds a decision-log entry,
-  updates its entry in Appendix A in the same PR
+  updates its entry in Appendix A in the same PR: one Markdown file per
+  entry, under the directory of its chapter
   ([Appendix A](docs/decisions/spec.md#appendix-a)).
 
 ## File-size budget
