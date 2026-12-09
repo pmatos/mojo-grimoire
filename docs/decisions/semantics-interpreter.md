@@ -65,7 +65,9 @@ corrected against the compiler's recorded results (#25):
   call, after the parameters and before the local variables whose last use
   the call is (#407); the unused value result of an expression statement is
   destroyed at once, before the call's temporaries (#199), and a reference
-  result is not a value, so it is left alone (#379).
+  result is not a value, so it is left alone (#379). A parameter, or a
+  local variable, that a reference the operation returns may point into
+  dies after those, once the statement has read that reference (#422).
 - An expression statement that is a place, `p^` included, only locates it:
   it reads the place without copying it, as `_ = p` does (#250), and `p^`
   there moves nothing (#400). Locating reads only what it goes through: the
