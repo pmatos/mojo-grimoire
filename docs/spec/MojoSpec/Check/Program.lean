@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Programs: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14744999135898395414")
+:::moduleDocs (fingerprint := "17700426644840970950")
 :::
 
 The checking of whole programs: their declarations, and the body of every
@@ -26,16 +26,12 @@ those it declares, no struct lies on a cycle of fields none of which is
 through a list, every function and method has parameters of the conventions its
 kind allows, every operator method that inference calls takes as many
 operands as its operator, every body is accepted, every field of a struct that declares `Copyable`
-or `ImplicitlyCopyable` can be copied so, and it has a `main` that takes
+or `ImplicitlyCopyable` can be copied so, every struct that declares
+`TrivialRegisterPassable` has register-passable fields and no destructor,
+and it has a `main` that takes
 nothing and returns nothing. Validation checks all of it in the type
 phase, then checks every body in the flow phase, in Mojo's
 order, and a rejection names the first error found, and where.
-
-:::readable MojoGrimoire.Check.checkDistinct (fingerprint := "11816127125804813338")
-*Rule: declarations.* Names that must be unique are rejected when one
-repeats. The conventions of each declaration's parameters are checked on
-the declaration alone (`MojoGrimoire.Check.Shape`).
-:::
 
 :::readable MojoGrimoire.Check.BodyResult MojoGrimoire.Check.checkSignature MojoGrimoire.Check.checkBody (fingerprint := "10297642443463919867")
 *Rule: function bodies.* The signature: the parameters have distinct names
@@ -94,10 +90,11 @@ reported instead. An initializer's first parameter is
 Each is checked in the phase it is given.
 :::
 
-:::readable MojoGrimoire.Check.checkFieldDecls MojoGrimoire.Check.checkCopyField MojoGrimoire.Check.checkInitList MojoGrimoire.Check.checkInitDecls MojoGrimoire.Check.containerStruct MojoGrimoire.Check.nestedContainer MojoGrimoire.Check.resolveStruct (fingerprint := "2595156157960958259")
+:::readable MojoGrimoire.Check.checkFieldDecls MojoGrimoire.Check.checkInitList MojoGrimoire.Check.checkInitDecls MojoGrimoire.Check.containerStruct MojoGrimoire.Check.nestedContainer MojoGrimoire.Check.resolveStruct (fingerprint := "15790308802118463264")
 *Rule: struct declarations.* A struct's declaration is resolved at its
 place in the source, or earlier, when a struct resolved before it reaches
-it. Its fields have distinct names, no method has a field's name, its
+it. A `TrivialRegisterPassable` struct with a destructor breaks its trait
+first (`checkTrivialDestructor`). Its fields have distinct names, no method has a field's name, its
 destructor has the shape of a destructor (`checkDeinitShape`), and its
 fields declarable types. Then the signature and shape of each of
 its initializers, in the order they are declared: `out self` of the
@@ -107,7 +104,9 @@ initializers, are no initializers: each is checked for its own shape.
 Then no initializer of a
 `@fieldwise_init` struct repeats the one it synthesizes
 (`repeatedFieldwise`), `duplicate`, as Mojo reports "'S' has an
-explicitly declared fieldwise initializer" here. Then, field by field, a field that is a
+explicitly declared fieldwise initializer" here, unless the struct is a
+`TrivialRegisterPassable` one with a field that is not register-passable
+(`trivialMisfit`), for which Mojo synthesizes no initializer. Then, field by field, a field that is a
 list or an array of a struct, at any depth, resolves that struct now if
 it is not resolved yet. A struct that declares no destructor,
 `__deinit__` or its older name `__del__`, gets one synthesized,
@@ -117,7 +116,9 @@ there, `recursiveStruct`, when it lies on a cycle with no field through a
 list; the others are accepted, which Appendix A lists as a divergence. A struct that declares either
 goes on only through a field of lists or arrays of lists or
 arrays, and is never rejected so. A field of a struct type leads nowhere.
-Lastly, a struct whose values a trait makes copyable, explicitly or
+Then a `TrivialRegisterPassable` struct with a field that is not
+register-passable breaks its trait, `traitConformance`, after the structs
+its fields resolve. Lastly, a struct whose values a trait makes copyable, explicitly or
 implicitly, has the method `copy`, so a field named `copy` redefines it,
 `duplicate` (`checkCopyField`); Mojo reports it here too, at the end of
 the declaration, before the struct's other methods and every body.
@@ -136,20 +137,13 @@ last member, and then the copyability of a struct that declares no
 `__init__`.
 :::
 
-:::readable MojoGrimoire.Check.checkCopying MojoGrimoire.Check.located (fingerprint := "11841583936570447118")
-*Rule: copyable structs.* A struct that declares `Copyable` gets a copy
-initializer synthesized from its fields, so each field's type must be
-copyable; one that declares `ImplicitlyCopyable` needs each field's type
-implicitly copyable. Otherwise the struct is rejected with
-`uncopyableField`, naming its first such field, as Mojo does at
-the declaration, even when nothing copies the struct. A field's
-struct is copyable as it declares, whatever its own fields. In the
-implicit copy initializer after `__init__`, a field on a rejected cycle
-is the error at its place too. The type phase locates the error of each
-body there, or gives its missing return (`located`).
+:::readable MojoGrimoire.Check.located (fingerprint := "3041557527262072667")
+*Rule: located errors.* The type phase locates the error of each body
+there, or gives its missing return (`located`); a struct's copyability
+(`checkCopying`) is located at the struct.
 :::
 
-:::readable MojoGrimoire.Check.checkTypes MojoGrimoire.Check.declBodies MojoGrimoire.Check.checkFlow (fingerprint := "15956245242033545857")
+:::readable MojoGrimoire.Check.checkTypes MojoGrimoire.Check.declBodies MojoGrimoire.Check.checkFlow (fingerprint := "4091742140554892906")
 *Rule: programs.* A program is checked in three phases, the type phase,
 the flow phase and the instantiation phase
 (`MojoGrimoire.Check.checkProgram`), and is rejected with the first error

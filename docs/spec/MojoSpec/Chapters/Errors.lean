@@ -219,6 +219,45 @@ where the specification reports `typeMismatch`
 [#359](https://github.com/pmatos/mojo-grimoire/issues/359),
 [#360](https://github.com/pmatos/mojo-grimoire/issues/360)).
 
+# A repeated fieldwise initializer and a cycle
+
+```
+@fieldwise_init
+struct R(Movable):
+    var a: Array[R, 2]
+    def __init__(out self, var a: Array[R, 2]):
+        self.a = a^
+
+def main():
+    pass
+```
+
+The compiler resolves the structs that a declaration's list and array
+fields reach, and rejects a cycle of arrays there, before it reports an
+initializer that repeats the one `@fieldwise_init` synthesizes. Here it
+reports `recursiveStruct`, and the specification `duplicate`
+([#757](https://github.com/pmatos/mojo-grimoire/issues/757)).
+
+# An origin before a later struct's field types
+
+```
+def f(r: R, x: Int) -> ref [x] Int:
+    return x
+
+@fieldwise_init
+struct R(Movable):
+    var y: Nope
+
+def main():
+    pass
+```
+
+The compiler reports the `read` $`\mathsf{Int}` in the origin,
+`escapingReference`, before the unknown type of a field of a struct that
+the signature names and that is declared after it. The specification
+reports `unknownVariable` at the struct
+([#225](https://github.com/pmatos/mojo-grimoire/issues/225)).
+
 # The arguments of range
 
 ```

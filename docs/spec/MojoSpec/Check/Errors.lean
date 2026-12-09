@@ -13,14 +13,14 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Errors: readable blocks" =>
 
-:::moduleDocs (fingerprint := "6394650952660215553")
+:::moduleDocs (fingerprint := "4067646592102000041")
 :::
 
 The ways validation rejects a program. Each rejection names a class
 of error and the declaration it was found in. Each class stands for a
 kind of Mojo's diagnostics; Mojo's wording is not specified.
 
-:::readable MojoGrimoire.Check.CheckError (fingerprint := "12547497292031659621")
+:::readable MojoGrimoire.Check.CheckError (fingerprint := "11515498697780700189")
 *Definition: the classes of error.* Validation rejects a program with one
 of these classes, each with the names or types it concerns:
 
@@ -66,7 +66,10 @@ of these classes, each with the names or types it concerns:
   a struct with no initializer
   (`noInitializer`), a field of a struct that declares `Copyable`, or
   `ImplicitlyCopyable`, whose type cannot be copied, or not implicitly
-  (`uncopyableField`), an `__init__` that declares a result
+  (`uncopyableField`), a struct that breaks a rule of a trait it
+  declares, such as a `TrivialRegisterPassable` one with a field that is
+  not register-passable or with a destructor (`traitConformance`), an
+  `__init__` that declares a result
   (`invalidReturn`), a function with a result that can end without
   returning (`missingReturn`), a program with no `main` (`noMain`), and
   an origin that names something other than a parameter passed as a

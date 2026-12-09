@@ -5,12 +5,18 @@ The shapes of declarations: the conventions the parameters of a free
 function, a method and an initializer may have, checked on each
 declaration alone, before its body. A free function may not be named as a
 method that the compiler requires, a function or a method takes one `out`
-parameter at most, and a method's first parameter is its `self`.
+parameter at most, and a method's first parameter is its `self`. Names that
+must be unique, such as a struct's fields, are declared once.
 -/
 
 namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
+
+/-- Rejects a list of names that holds a name twice. -/
+def checkDistinct : List Name → Except CheckError Unit
+  | [] => pure ()
+  | x :: xs => if xs.contains x then throw (.duplicate x) else checkDistinct xs
 
 /-- Rejects a free function named `__init__`, `__deinit__` or `__del__`: the
 compiler requires a method, and reports one named so before it checks the

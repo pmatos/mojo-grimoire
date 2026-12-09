@@ -246,6 +246,28 @@ a field named `copy` agrees. -/
 theorem checkCopyField_eq (p : Program) (sd : StructDecl) :
     checkCopyField (elabStruct p sd) = checkCopyField sd := rfl
 
+/-- A struct keeps its conformance, its fields and the names of its methods
+and destructor declarations under elaboration, so the rule against a
+destructor on a `TrivialRegisterPassable` struct agrees. -/
+theorem checkTrivialDestructor_eq (p : Program) (sd : StructDecl) :
+    checkTrivialDestructor (elabStruct p sd) = checkTrivialDestructor sd := by
+  have names : (elabStruct p sd).methods.map (·.name) = sd.methods.map (·.name) := by
+    simp [elabStruct, elabFun, List.map_map, Function.comp_def]
+  simp only [checkTrivialDestructor, declaresDestructor_eq, names]
+  rfl
+
+/-- A type is used by value in the elaborated program when it is in the
+source, so a `TrivialRegisterPassable` struct's misfit field agrees. -/
+theorem trivialMisfit_eq (p : Program) (sd : StructDecl) :
+    trivialMisfit (elabProgram p) (elabStruct p sd) = trivialMisfit p sd := by
+  have byValue (t : Ty) : byValueIn (elabProgram p) t = byValueIn p t := by
+    simp only [byValueIn, findStruct_eq]
+    split
+    · cases findStruct p _ <;> rfl
+    · rfl
+  simp only [trivialMisfit, byValue]
+  rfl
+
 /-- Complete metadata and its default fallback both retain every declaration
 in the same order, including a hand-built malformed order (#458). -/
 theorem completeMembers_eq (p : Program) (sd : StructDecl) (ms : List Member) :
@@ -299,7 +321,7 @@ theorem resolveStruct_eq (p : Program) (fuel : Nat) (stack started : List Name) 
     | none => rfl
     | some sd =>
       simp only [Option.map_some, checkFieldDecls_eq, checkInitDecls_eq, checkCopyField_eq,
-        repeatedFieldwise_eq, declaresDestructor_eq, ih, rejectedCycle_eq]
+        checkTrivialDestructor_eq, trivialMisfit_eq, repeatedFieldwise_eq, declaresDestructor_eq, ih, rejectedCycle_eq]
       rfl
 
 end DeclPreservation

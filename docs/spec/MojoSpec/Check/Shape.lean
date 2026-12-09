@@ -13,11 +13,16 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Declaration shapes: readable blocks" =>
 
-:::moduleDocs (fingerprint := "16675689516312561303")
+:::moduleDocs (fingerprint := "17492748169572245786")
 :::
 
 The conventions the parameters of each declaration may have, checked on
 the declaration alone, before its body.
+
+:::readable MojoGrimoire.Check.checkDistinct (fingerprint := "11816127125804813338")
+*Rule: declarations.* Names that must be unique are rejected when one
+repeats, `duplicate`.
+:::
 
 :::readable MojoGrimoire.Check.checkFunctionName MojoGrimoire.Check.checkConventions (fingerprint := "544324572465623958")
 *Rule: free functions and conventions.* A free function named `__init__`,

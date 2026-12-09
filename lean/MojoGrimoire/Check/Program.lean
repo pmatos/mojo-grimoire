@@ -1,7 +1,7 @@
 import MojoGrimoire.Check.Block
 import MojoGrimoire.Check.Params
 import MojoGrimoire.Check.Resolve
-import MojoGrimoire.Check.Shape
+import MojoGrimoire.Check.Traits
 
 /-!
 The checking of whole programs: their declarations, and the body of every
@@ -14,7 +14,9 @@ those it declares, no struct lies on a cycle of fields that the fixed compiler
 rejects, every function and method has parameters of the conventions its
 kind allows, every operator method that inference calls takes as many
 operands as its operator, every body is accepted, every field of a struct that declares `Copyable`
-or `ImplicitlyCopyable` can be copied so, and it has a `main` that takes
+or `ImplicitlyCopyable` can be copied so, every struct that declares
+`TrivialRegisterPassable` has register-passable fields and no destructor,
+and it has a `main` that takes
 nothing and returns nothing. The checker checks all of it in the type
 phase, then checks every body in the flow phase, in the compiler's
 order, and a rejection names the first error found, and where.
@@ -28,11 +30,6 @@ open MojoGrimoire.Core
 where it must return a result, and what the instantiation phase records
 in it (`InstEvent`). -/
 abbrev BodyResult := Option CheckError × List InstEvent
-
-/-- Rejects a list of names that holds a name twice. -/
-def checkDistinct : List Name → Except CheckError Unit
-  | [] => pure ()
-  | x :: xs => if xs.contains x then throw (.duplicate x) else checkDistinct xs
 
 /-- Checks the signature of the function `fd`: its parameters have distinct
 names and declarable types, and its result is declarable or `None`. The
@@ -57,16 +54,6 @@ def checkFieldDecls (prog : Program) (sd : StructDecl) : Except CheckError Unit 
   checkDeinitDecls sd.name sd.deinitDecls
   for (_, t) in sd.fields do
     unless validTy prog t do throw (typeError prog t)
-
-/-- Rejects a struct whose values a trait gives the method `copy` and that
-has a field named `copy`: the compiler reports "invalid redefinition of
-'copy'" where it resolves the struct, whether or not a value copies
-anything. `Copyable`, `ImplicitlyCopyable` and `TrivialRegisterPassable`
-give it, and `Movable` alone does not: a field named `copy` of such a
-struct is the field that `p.copy()` calls, and has no `__call__` (#429). -/
-def checkCopyField (sd : StructDecl) : Except CheckError Unit :=
-  if sd.copying != .none && (fieldTy sd "copy").isSome then throw (.duplicate "copy")
-  else pure ()
 
 /-- Checks the signature and shape of the initializers `fds` of the struct
 `s`, in their order: the compiler resolves them where it resolves the
@@ -193,12 +180,17 @@ before it reaches it (#358). `started` holds the structs resolved or being
 resolved, and `stack` those being resolved, innermost first. It gives
 `started` with the structs resolved.
 
-The struct's fields are checked first (`checkFieldDecls`), then the
+A `TrivialRegisterPassable` struct with a destructor is rejected first
+(`checkTrivialDestructor`, #217). The struct's fields are checked next
+(`checkFieldDecls`), then the
 signature and shape of each of its initializers, in the order they are
 declared (`checkInitShape`, `checkSignature`), which the compiler resolves
 here too, even when another struct resolves this one early. Then that no
 initializer repeats the one that `@fieldwise_init` synthesizes
-(`repeatedFieldwise`, #449), which the compiler reports here too. Then, field by
+(`repeatedFieldwise`, #449), which the compiler reports here too, unless
+the struct is a `TrivialRegisterPassable` one with a field that is not
+register-passable (`trivialMisfit`): the compiler synthesizes no
+initializer for it. Then, field by
 field, a field that is a list or an array of a struct leads to that
 struct, which is resolved now if it is not yet. A struct that declares no
 destructor (`declaresDestructor`) gets one synthesized, which needs each
@@ -209,7 +201,8 @@ compiler rejects (`rejectedCycle`); one whose cycles all have a field
 through a list is accepted (D-0006). A struct that declares a destructor
 goes on only through a field of lists or arrays of lists or
 arrays, and is never rejected so. A field of a struct type leads nowhere
-here. Lastly, a field named `copy` of a struct that a trait gives the
+here. Then such a misfit is `traitConformance`, after the structs its
+fields resolve (#217). Lastly, a field named `copy` of a struct that a trait gives the
 method `copy` clashes with it, `duplicate` (`checkCopyField`), which the
 compiler reports at the end of the declaration, before its other methods'
 signatures and every body. The fuel, one more than the program's structs,
@@ -223,9 +216,11 @@ def resolveStruct (prog : Program) :
     match findStruct prog s with
     | none => pure started
     | some sd => do
+      (checkTrivialDestructor sd).mapError (⟨s, ·⟩)
       (checkFieldDecls prog sd).mapError (⟨s, ·⟩)
       (checkInitDecls prog sd).mapError (⟨s, ·⟩)
-      if repeatedFieldwise sd then throw ⟨s, .duplicate "__init__"⟩
+      let misfit := trivialMisfit prog sd
+      if repeatedFieldwise sd && !misfit then throw ⟨s, .duplicate "__init__"⟩
       let synthesized := !declaresDestructor sd
       let mut started := s :: started
       for (_, t) in sd.fields do
@@ -235,6 +230,7 @@ def resolveStruct (prog : Program) :
           started ← resolveStruct prog fuel (s :: stack) started v
         else if synthesized && (s :: stack).contains v && rejectedCycle prog s t then
           throw ⟨s, .recursiveStruct s⟩
+      if misfit then throw ⟨s, .traitConformance s trivialTrait⟩
       (checkCopyField sd).mapError (⟨s, ·⟩)
       pure started
 
@@ -252,23 +248,6 @@ def memberCheck (prog : Program) (strict : Bool) (sd : StructDecl) :
   | .method j => sd.methods[j]?.map fun fd =>
       (sd.name ++ "." ++ fd.name, fun ph st => checkMethod prog strict ph st sd.name fd)
   | .field _ => none
-
-/-- Checks that every field of the struct `sd` can be copied as `sd`
-declares its values are: at all for `Copyable`, implicitly for
-`ImplicitlyCopyable`. The first field that cannot is the error, since the
-compiler cannot synthesize the copy initializer from it (#164). With
-`cycles`, a field on a cycle of fields that the fixed compiler rejects is
-the error at its place too, as the pin reports it in the implicit copy
-initializer that follows `__init__`. -/
-def checkCopying (prog : Program) (sd : StructDecl) (cycles : Bool := false) :
-    Except CheckError Unit :=
-  for (f, t) in sd.fields do
-    if cycles && rejectedCycle prog sd.name t then throw (.recursiveStruct sd.name)
-    let ok := match sd.copying with
-      | .none => true
-      | .explicit => copyingOf prog t != Copying.none
-      | .implicit => copyingOf prog t == Copying.implicit
-    unless ok do throw (CheckError.uncopyableField sd.name f t)
 
 /-- The result of the type phase's check of the body at `w`: its error,
 located there, or its missing return, if any. -/

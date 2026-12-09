@@ -43,6 +43,7 @@ def CheckError.className : CheckError → String
   | .valueAsType .. => "valueAsType"
   | .recursiveStruct .. => "recursiveStruct"
   | .uncopyableField .. => "uncopyableField"
+  | .traitConformance .. => "traitConformance"
   | .typeMismatch .. => "typeMismatch"
   | .notAList .. => "notAList"
   | .negativeIndex .. => "negativeIndex"
