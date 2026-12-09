@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Type inference in expressions: readable blocks" =>
 
-:::moduleDocs (fingerprint := "4730153668881173689")
+:::moduleDocs (fingerprint := "12879114024312537780")
 :::
 
 Type inference inside expressions, for `MojoGrimoire.Parse.Infer`.
@@ -120,19 +120,7 @@ it stays a temporary. It infers nothing itself, and its callers pass it
 only the form of a literal.
 :::
 
-:::readable MojoGrimoire.Parse.borrowedOperand (fingerprint := "15592028213812557815")
-*Definition: a borrowed operand.* Given a comparison operator and whether
-the comparison takes an operand by `read` or `ref`, a bare transfer
-$`p\,\hat{}` there becomes the place $`p\,\hat{}` (`borrowedTransfer`),
-which Mojo borrows: it warns that the transfer has no effect, and $`p` stays usable.
-Any other operand, and any operand of another operator, is unchanged, so
-a transfer passed to a `var` parameter still moves the value.
-:::
 
-:::readable MojoGrimoire.Parse.seqTy (fingerprint := "16597009420801550771")
-*Definition: an array or a list type.* A type is one whose comparisons
-take their operands by `read` when it is an array's or a list's.
-:::
 
 :::readable MojoGrimoire.Parse.lenConverted (fingerprint := "10627972790977335799")
 *Definition: a literal converted for `len`.* Given the form and the type
@@ -144,7 +132,7 @@ type, as an empty literal, the literal stays open and nothing is
 expected of the others.
 :::
 
-:::readable MojoGrimoire.Parse.inferPlace MojoGrimoire.Parse.inferExpr MojoGrimoire.Parse.inferArgs MojoGrimoire.Parse.inferArg MojoGrimoire.Parse.inferLenArgs MojoGrimoire.Parse.inferLenLiteral MojoGrimoire.Parse.inferList (fingerprint := "361025579783053113")
+:::readable MojoGrimoire.Parse.inferPlace MojoGrimoire.Parse.inferExpr MojoGrimoire.Parse.inferArgs MojoGrimoire.Parse.inferArg MojoGrimoire.Parse.inferLenArgs MojoGrimoire.Parse.inferLenLiteral MojoGrimoire.Parse.inferList (fingerprint := "12924938224659854757")
 *Definition: the types of places and expressions.* A variable has its
 declared type, a field the type its struct declares, and an element the
 element type of its list or array, or $`\mathsf{Int}` for the element of
@@ -170,7 +158,13 @@ whose struct declares `__call__` is a call of that `__call__` on the
 place $`p.m`, its arguments inferred against the method's parameters
 after `self`, and a method call otherwise. So is `p.copy()` when
 $`p`'s struct has a field `copy`. Each call of a `__call__` is built by
-`callOfCallable`. An operator, a
+`callOfCallable`. A method call whose receiver $`x` is no variable in
+scope but names a struct of the program is a call of the method as a
+function, $`x.m` (`methodCallee`), with the method's own parameters and
+its receiver first, which a written $`S.m(r, \ldots)` passes by the
+method's `self` convention; `Self` in a struct's own methods is its name
+(`Expr.withSelf`). A method that the struct does not declare is then an
+unknown attribute of the struct's name, as Mojo reports it. An operator, a
 subscript read as a value and a call whose operand is a struct that
 declares the method are calls of the method that `chooseBinary` and
 `declaredMethod` pick, with the type of its result: a subscript calls
@@ -250,15 +244,4 @@ $`\mathsf{Int}`, a $`\mathsf{Bool}`, a $`\mathsf{None}` or a
 not move such a value, wherever $`p` is: also an element of a list or an
 array, or a field of one, and before a field or a method, which then take
 $`p` itself.
-:::
-
-:::readable MojoGrimoire.Parse.unsignedResult (fingerprint := "1452866974418532634")
-*Definition: expected types of arguments.* The arguments of a call or a
-method call are expected to have the types of the parameters of its
-signature, for the number of arguments of the call, and those of a call
-with no signature nothing. So `append` takes an element of its list,
-`pop()` nothing and `pop(i)` an $`\mathsf{Int}`, and a struct that cannot
-be built takes nothing. A call with no signature has the type of a
-struct the program declares, `len`'s $`\mathsf{Int}`, `print`'s
-$`\mathsf{None}`, or none.
 :::
