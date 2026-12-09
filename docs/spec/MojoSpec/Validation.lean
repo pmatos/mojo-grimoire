@@ -14,7 +14,6 @@ import MojoSpec.Check.Operators
 import MojoSpec.Check.Methods
 import MojoSpec.Check.Params
 import MojoSpec.Check.Shape
-import MojoSpec.Check.Traits
 import MojoSpec.Check.Folded
 import MojoSpec.Check.Compare
 import MojoSpec.Check.Logic
@@ -33,6 +32,8 @@ import MojoSpec.Check.Target
 import MojoSpec.Check.Stmt
 import MojoSpec.Check.Block
 import MojoSpec.Check.Resolve
+import MojoSpec.Check.Declarations
+import MojoSpec.Check.Traits
 import MojoSpec.Check.Program
 import MojoSpec.Check.Instantiate
 
@@ -114,8 +115,10 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Params "Parameters on entry" MojoSpec.Check.Params (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Shape "Declaration shapes" MojoSpec.Check.Shape (level := 1)}
+{includeReadable "." MojoGrimoire.Check.Declarations "Declarations" MojoSpec.Check.Declarations (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Traits "Declared traits" MojoSpec.Check.Traits (level := 1)}
+
 {includeReadable "." MojoGrimoire.Check.Program "Programs" MojoSpec.Check.Program (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Instantiate "Instantiation" MojoSpec.Check.Instantiate (level := 1)}

@@ -94,20 +94,19 @@ literal and holds an empty literal, `print([1, []] == b)`, is
 # Literal operands of comparisons
 
 ```
+def ga() -> Array[Int, 2]:
+    return [1, 2]
+
 def main():
-    var t = True
-    var ys: List[List[Int]] = [[1], [2]]
-    var al: Array[List[Int], 2] = [[1], [2]]
-    print(t or ([[2], ys[0]] == al))
+    var x = 1
+    print([[x, 0, x], [1, 1]] >= ga())
 ```
 
 The compiler converts a literal operand of a comparison to the other
-operand's type, and that conversion decides which error comes first; here
-it is the implicit copy of `ys[0]`. The specification reports
-`typeMismatch` ([#338](https://github.com/pmatos/mojo-grimoire/issues/338)).
-A left literal that holds an inner literal of the wrong length where an
-`Int` is expected is `noMatchingInit` in the compiler, and `typeMismatch`
-or `invalidType` in the specification
+operand's type. A left literal that holds an inner literal of the wrong
+length where an `Int` is expected fails SIMD's constraint there:
+`noMatchingInit`. The specification reports `typeMismatch`, or
+`invalidType` for an inner literal of empty literals
 ([#328](https://github.com/pmatos/mojo-grimoire/issues/328)).
 
 # Operands that fit no operator
@@ -257,3 +256,26 @@ The compiler reports the `read` $`\mathsf{Int}` in the origin,
 the signature names and that is declared after it. The specification
 reports `unknownVariable` at the struct
 ([#225](https://github.com/pmatos/mojo-grimoire/issues/225)).
+
+# A struct that an earlier body constructs
+
+```
+def f():
+    var r = R(1)
+    print(nope)
+
+@fieldwise_init
+struct R(Movable):
+    var x: Int
+    var y: Nope
+
+def main():
+    pass
+```
+
+The compiler resolves the declaration of a struct where a body checked
+before it first refers to it, and reports the unknown type of its field,
+`unknownVariable` at the struct, before the rest of that body. The
+specification resolves it at its place, and reports the construction
+first, `noMatchingInit`
+([#790](https://github.com/pmatos/mojo-grimoire/issues/790)).

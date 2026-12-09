@@ -70,7 +70,7 @@ theorem resolve_grows (p : Program) (fuel : Nat) : ∀ stack started s out,
               | error e =>
                 simp only [copy] at run
                 generalize loop : (forIn sd.fields (s :: started) _ : Except Rejection (List Name)) = loop0 at run
-                cases loop0 <;> (cases misfit : trivialMisfit p sd <;> simp_all [throw, throwThe, MonadExceptOf.throw])
+                cases loop0 <;> (cases misfit : trivialMisfit p sd <;> simp [misfit, throw, throwThe, MonadExceptOf.throw] at run)
               | ok w =>
                 simp only [copy] at run
                 generalize loop : (forIn sd.fields (s :: started) _ : Except Rejection (List Name)) = loop0 at run
@@ -239,7 +239,7 @@ theorem accepted_struct {p : Program} (ok : checkProgram p = .ok ()) (i : Nat) (
   cases found'
   refine ⟨found, ?_⟩
   cases d : checkDistinct (sd.fields.map (·.1)) with
-  | error e => simp [checkFieldDecls, d, bind, Except.bind] at fields
+  | error e => simp [checkFieldDecls, checkFieldNames, d, bind, Except.bind] at fields
   | ok v => exact EntryPreservation.distinct_of_check _ d
 
 end MojoGrimoire.Check.ReceiverPreservation

@@ -89,7 +89,10 @@ The compiler resolves a struct's declaration, in step 2, in this order
    `var`, and no result. The parameter may be named anything, and a
    second declaration, whose own shape holds, is `duplicate`, the
    redefinition the compiler reports at its place (#364,
-   `order/type_364_*`). Then the fields have declarable types. Then the
+   `order/type_364_*`). Then no two initializers have one signature
+   (`repeatedInit`, #419), after a `TrivialRegisterPassable` struct's
+   destructor and before its field that is not register-passable
+   (`order/type_217_*repinit*`). Then the fields have declarable types. Then the
    signature and shape of each
    initializer, the replaced ones and the last, in the order they are
    declared: `out self` of the struct's type, then parameters of

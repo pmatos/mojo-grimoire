@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.Block
+import MojoGrimoire.Check.Declarations
 import MojoGrimoire.Check.Params
 import MojoGrimoire.Check.Resolve
 import MojoGrimoire.Check.Traits
@@ -9,7 +10,8 @@ function, method, initializer and destructor.
 
 A program is accepted when its names are declared once, no initializer
 of a `@fieldwise_init` struct repeats the one it synthesizes, no field named
-`copy` redefines the method a copyable struct gives its values, its types are
+`copy` redefines the method a copyable struct gives its values, no
+initializer repeats the signature of another, its types are
 those it declares, no struct lies on a cycle of fields that the fixed compiler
 rejects, every function and method has parameters of the conventions its
 kind allows, every operator method that inference calls takes as many
@@ -30,46 +32,6 @@ open MojoGrimoire.Core
 where it must return a result, and what the instantiation phase records
 in it (`InstEvent`). -/
 abbrev BodyResult := Option CheckError × List InstEvent
-
-/-- Checks the signature of the function `fd`: its parameters have distinct
-names and declarable types, and its result is declarable or `None`. The
-compiler resolves `main`'s signature so before it checks its shape. -/
-def checkSignature (prog : Program) (fd : FunDecl) : Except CheckError Unit := do
-  checkDistinct (fd.params.map (·.name))
-  for prm in fd.params do
-    unless validTy prog prm.ty do throw (typeError prog prm.ty)
-  unless fd.result == .noneType || validTy prog fd.result do throw (typeError prog fd.result)
-
-/-- Checks the fields of the struct `sd`, as the compiler does when it
-resolves the struct's declaration: they have distinct names, no method has
-the name of a field, its destructor has the shape of a destructor, and it
-has declarable types. The destructor comes before the field types, since
-the compiler reports a destructor's shape when it resolves the struct,
-before it resolves a field's type (#364). Two methods of one name are not
-checked here: `checkTypes` checks them once the struct is resolved. -/
-def checkFieldDecls (prog : Program) (sd : StructDecl) : Except CheckError Unit := do
-  checkDistinct (sd.fields.map (·.1))
-  for fd in sd.methods do
-    if (fieldTy sd fd.name).isSome then throw (.duplicate fd.name)
-  checkDeinitDecls sd.name sd.deinitDecls
-  for (_, t) in sd.fields do
-    unless validTy prog t do throw (typeError prog t)
-
-/-- Checks the signature and shape of the initializers `fds` of the struct
-`s`, in their order: the compiler resolves them where it resolves the
-struct's declaration, before the struct's other methods and every body.
-The destructor declarations, which the parser keeps beside them for their
-shapes, are not initializers and are checked by `checkDeinitDecls`. -/
-def checkInitList (prog : Program) (s : Name) (fds : List FunDecl) : Except CheckError Unit :=
-  for fd in fds.filter fun fd => fd.name != "__deinit__" && fd.name != "__del__" do
-    checkInitShape s fd
-    checkSignature prog fd
-
-/-- Checks the initializers of the struct `sd`, the replaced ones and the
-last, in the order they are declared. -/
-def checkInitDecls (prog : Program) (sd : StructDecl) : Except CheckError Unit := do
-  checkInitList prog sd.name sd.replacedInits
-  checkInitList prog sd.name sd.init.toList
 
 /-- Whether no declaration that the compiler resolves before the origin of
 the function `f` has an error in its resolution (`resolvedBefore`): in a
@@ -180,9 +142,10 @@ before it reaches it (#358). `started` holds the structs resolved or being
 resolved, and `stack` those being resolved, innermost first. It gives
 `started` with the structs resolved.
 
-A `TrivialRegisterPassable` struct with a destructor is rejected first
-(`checkTrivialDestructor`, #217). The struct's fields are checked next
-(`checkFieldDecls`), then the
+Once its fields have distinct names and no method has a field's name
+(`checkFieldNames`), a `TrivialRegisterPassable` struct with a destructor
+is rejected (`checkTrivialDestructor`, #217). The rest of the struct's
+fields are checked next (`checkFieldDecls`), then the
 signature and shape of each of its initializers, in the order they are
 declared (`checkInitShape`, `checkSignature`), which the compiler resolves
 here too, even when another struct resolves this one early. Then that no
@@ -248,6 +211,23 @@ def memberCheck (prog : Program) (strict : Bool) (sd : StructDecl) :
   | .method j => sd.methods[j]?.map fun fd =>
       (sd.name ++ "." ++ fd.name, fun ph st => checkMethod prog strict ph st sd.name fd)
   | .field _ => none
+
+/-- Checks that every field of the struct `sd` can be copied as `sd`
+declares its values are: at all for `Copyable`, implicitly for
+`ImplicitlyCopyable`. The first field that cannot is the error, since the
+compiler cannot synthesize the copy initializer from it (#164). With
+`cycles`, a field on a cycle of fields that the fixed compiler rejects is
+the error at its place too, as the pin reports it in the implicit copy
+initializer that follows `__init__`. -/
+def checkCopying (prog : Program) (sd : StructDecl) (cycles : Bool := false) :
+    Except CheckError Unit :=
+  for (f, t) in sd.fields do
+    if cycles && rejectedCycle prog sd.name t then throw (.recursiveStruct sd.name)
+    let ok := match sd.copying with
+      | .none => true
+      | .explicit => copyingOf prog t != Copying.none
+      | .implicit => copyingOf prog t == Copying.implicit
+    unless ok do throw (CheckError.uncopyableField sd.name f t)
 
 /-- The result of the type phase's check of the body at `w`: its error,
 located there, or its missing return, if any. -/

@@ -246,26 +246,34 @@ a field named `copy` agrees. -/
 theorem checkCopyField_eq (p : Program) (sd : StructDecl) :
     checkCopyField (elabStruct p sd) = checkCopyField sd := rfl
 
+/-- A struct keeps its fields and the names of its methods under
+elaboration, so the checks of their names agree. -/
+theorem checkFieldNames_eq (p : Program) (sd : StructDecl) :
+    checkFieldNames (elabStruct p sd) = checkFieldNames sd := by
+  simp [checkFieldNames, elabStruct, elabFun, fieldTy, List.forIn_map]
+  rfl
+
+/-- A type is used by value in the elaborated program when it is in the
+source. -/
+theorem byValueIn_eq (p : Program) (t : Ty) : byValueIn (elabProgram p) t = byValueIn p t := by
+  simp only [byValueIn, findStruct_eq]
+  split
+  · cases findStruct p _ <;> rfl
+  · rfl
+
 /-- A struct keeps its conformance, its fields and the names of its methods
 and destructor declarations under elaboration, so the rule against a
 destructor on a `TrivialRegisterPassable` struct agrees. -/
 theorem checkTrivialDestructor_eq (p : Program) (sd : StructDecl) :
     checkTrivialDestructor (elabStruct p sd) = checkTrivialDestructor sd := by
-  have names : (elabStruct p sd).methods.map (·.name) = sd.methods.map (·.name) := by
-    simp [elabStruct, elabFun, List.map_map, Function.comp_def]
-  simp only [checkTrivialDestructor, declaresDestructor_eq, names]
+  simp only [checkTrivialDestructor, declaresDestructor_eq, checkFieldNames_eq]
   rfl
 
 /-- A type is used by value in the elaborated program when it is in the
 source, so a `TrivialRegisterPassable` struct's misfit field agrees. -/
 theorem trivialMisfit_eq (p : Program) (sd : StructDecl) :
     trivialMisfit (elabProgram p) (elabStruct p sd) = trivialMisfit p sd := by
-  have byValue (t : Ty) : byValueIn (elabProgram p) t = byValueIn p t := by
-    simp only [byValueIn, findStruct_eq]
-    split
-    · cases findStruct p _ <;> rfl
-    · rfl
-  simp only [trivialMisfit, byValue]
+  simp only [trivialMisfit, byValueIn_eq]
   rfl
 
 /-- Complete metadata and its default fallback both retain every declaration
@@ -298,10 +306,42 @@ theorem declOrder_eq (p : Program) : (elabProgram p).declOrder = p.declOrder := 
   · rfl
   · simp [elabProgram, List.zip_map_right, Function.comp_def, defaultMembers_eq]
 
+/-- A predicate on declarations that elaboration leaves alone filters a
+mapped list as it filters the list itself. -/
+theorem map_filter_elabFun (p : Program) (q : FunDecl → Bool)
+    (h : ∀ fd, q (elabFun p fd) = q fd) :
+    ∀ fs : List FunDecl,
+      List.map initSignature (List.filter q (List.map (elabFun p) fs)) =
+        List.map initSignature (List.filter q fs)
+  | [] => rfl
+  | fd :: fs => by
+    simp only [List.map_cons, List.filter_cons]
+    rw [h fd]
+    by_cases hq : q fd = true
+    · simp only [hq, ite_true, List.map_cons]
+      rw [map_filter_elabFun p q h fs]
+      rfl
+    · simp only [hq, Bool.false_eq_true, ite_false]
+      exact map_filter_elabFun p q h fs
+
+/-- Elaborating a struct keeps the verdict on its repeated initializers:
+elaboration changes the body of the active initializer, not its
+parameters, and leaves the replaced ones as they are. -/
+theorem repeatedInit_eq (p : Program) (sd : StructDecl) :
+    repeatedInit (elabProgram p) (elabStruct p sd) = repeatedInit p sd := by
+  simp only [repeatedInit, elabStruct, Option.toList_map, List.filter_append, List.map_append,
+    checkSignature_prog_eq]
+  rw [map_filter_elabFun p]
+  intro fd
+  rfl
+
 /-- The type, name and duplication checks on the fields and methods of a struct agree. -/
 theorem checkFieldDecls_eq (p : Program) (sd : StructDecl) :
     checkFieldDecls (elabProgram p) (elabStruct p sd) = checkFieldDecls p sd := by
-  simp [checkFieldDecls, elabStruct, elabFun, fieldTy, validTy_eq, typeError_eq, List.forIn_map]
+  have h := repeatedInit_eq p sd
+  simp only [checkFieldDecls, checkFieldNames_eq]
+  rw [h]
+  simp [elabStruct, validTy_eq, typeError_eq]
   rfl
 
 /-- Both the ordinary and cycle-checking copy initializers give the same result. -/
