@@ -25,8 +25,8 @@ read the signatures of calls here.
 :::readable MojoGrimoire.Check.findStruct MojoGrimoire.Check.findFun MojoGrimoire.Check.fieldTy MojoGrimoire.Check.findMethod MojoGrimoire.Check.declaresDestructor MojoGrimoire.Check.fieldOf MojoGrimoire.Check.fieldNames (fingerprint := "17099986392587511080")
 *Definition: lookups.* Validation finds a struct or a function of the
 program by its name, the first one declared with that name, and a field or
-method of a struct by its name. A struct declares a destructor if it has
-a `__deinit__` or a method named `__del__`. `fieldOf` gives the type of the field
+method of a struct by its name. A struct declares a destructor if it
+declares `__deinit__` or its older name `__del__`. `fieldOf` gives the type of the field
 $`f` of a value of type $`t`. Only a struct has fields: when $`t` is
 any other type, or a struct with no field $`f`, $`f` is an unknown
 attribute of the type, named with the type's name; an unknown struct is

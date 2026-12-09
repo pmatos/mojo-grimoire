@@ -179,7 +179,7 @@ theorem PendingAt.loads {prog : Program} {env : Env} {store : Array Value} {prm 
     (h : PendingAt prog env store prm p) (scalar : prm.ty = .int ∨ prm.ty = .bool) : PendingLoads store p := by
   match p, h with
   | .copy _, h | .load _, h => exact ⟨_, h, scalar⟩
-  | .arg (.value _), _ | .arg (.place _), _ => trivial
+  | .arg (.value _), _ | .arg (.place _), _ | .arg (.tempBack _ _), _ => trivial
   | .arg (.temp _), ⟨_, _, ⟨S, ty⟩, _⟩ => rw [ty] at scalar; rcases scalar with h | h <;> cases h
 
 /-- An evaluated argument of a scalar or a `read` struct parameter loads:

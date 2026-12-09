@@ -93,7 +93,7 @@ theorem tempLocs_inj : ∀ {as : List Arg}, (tempLocs as).Nodup → ∀ {i j : N
   | [], _, _, _, _, _, hi, _, _ => by simp at hi
   | a :: as, distinct, i, j, r, r', hi, hj, same => by
     have rest : (tempLocs as).Nodup := by
-      rcases a with _ | _ | _ <;> simp only [tempLocs] at distinct <;>
+      rcases a with _ | _ | _ | _ <;> simp only [tempLocs] at distinct <;>
         first | exact distinct | exact (List.nodup_cons.mp distinct).2
     have mem : ∀ {k : Nat} {q : Ref}, as[k]? = some (.temp q) → q.loc ∈ tempLocs as :=
       fun hk => temp_mem_tempLocs hk
@@ -162,12 +162,13 @@ theorem callEnd_temps {prog : Program} (noDeinit : NoDeinit prog) {n : Nat} {env
     (whole : ∀ (j : Nat) (q : Ref), ps[j]? = some (Pending.arg (Arg.temp q)) → q.path = [] ∧
       ∃ w ty, t.store[q.loc]? = some w ∧ WholeValue prog ty w)
     (distinct : (tempLocs (ps.map (pendingValue store))).Nodup)
+    (noBack : ∀ a ∈ ps.map (pendingValue store), ∀ b r, a ≠ .tempBack b r)
     (result : discard = true → Executes (destroy prog n r.owned) t (fun _ s => s = t.store)) :
     Executes (callEnd prog n env discard ps r (ps.map (pendingValue store))) t
       (fun _ s => s.size = t.store.size ∧
         ∀ i, i ∉ tempLocs (ps.map (pendingValue store)) → s[i]? = t.store[i]?) := by
   obtain ⟨members, nodup⟩ := madeBy_temps each
-  generalize has : ps.map (pendingValue store) = as at distinct ⊢
+  generalize has : ps.map (pendingValue store) = as at distinct noBack ⊢
   have argOf {j : Nat} {q : Ref} (h : ps[j]? = some (Pending.arg (Arg.temp q))) : as[j]? = some (.temp q) := by
     simp [← has, h, pendingValue]
   have tempsWhole : TempsWhole prog as t.store (madeBy 0 [] ps).reverse := by
@@ -196,7 +197,8 @@ theorem callEnd_temps {prog : Program} (noDeinit : NoDeinit prog) {n : Nat} {env
     obtain ⟨x, -, hx⟩ := List.mem_filterMap.mp mem
     obtain ⟨i, q, rfl, hq, rfl⟩ := madeLoc_some hx
     exact temp_mem_tempLocs hq
-  unfold callEnd dropMade
+  unfold callEnd
+  rw [dropMade_eq (destroy prog n) (dropAll prog n env [·]) as (madeBy 0 [] ps) noBack]
   refine (dropEmptyRead prog n env t).bindExec ?_
   have drops (u : Machine) (same : u.store = t.store) :
       Executes ((madeBy 0 [] ps).reverse.forM fun

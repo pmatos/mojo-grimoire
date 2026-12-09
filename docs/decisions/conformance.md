@@ -98,6 +98,12 @@ instantiated, the note naming the constraint that failed is added to it. A
 failed run's assertion, which the runtime writes on standard output with
 the program's absolute path, is how the run ended, not a printed line.
 
+The model prints a rejection that belongs to no declaration, such as two
+free functions of one signature, a struct and a function of one name, or a
+program with no `main`, as `rejected: CLASS in `, with an empty location.
+The runner reads that line as a rejection of the program, not as a run it
+could not read (#454).
+
 The `conformance` hook runs `scripts/conformance.py check` in CI. It
 compares the model's executable with every recorded result: how the run
 ended, the lines printed, and the class of a rejection. A run-time failure's
@@ -120,17 +126,21 @@ A loose pattern is searched for anywhere in the message, so a name of the
 program's that holds its word, such as a `mut` parameter named
 `uninitialized`, would send the message to the wrong class. Every pattern
 for a message that quotes a name is therefore matched whole, with each
-name a quoted `'[^']*'`, and placed above every loose pattern; only
+name a quoted `'.*'`, and placed above every loose pattern; only
 recorded messages that quote no name reach the loose patterns below, and
 where they need a wildcard they use `[^']*`, which cannot span a quoted
-name. A test of the `conformance-test` hook fails when a pattern with a name slot, a
-wildcard that can match a quoted name such as `'[^']*'`, `'.+'` or a bare
-`.*`, is not a single `^...$` with no `|` outside a group, or sits below
-a loose pattern, one that is not such a single `^...$`; and when a recorded message that quotes a name reaches a pattern without a
-name slot first. The suite's `rejected/mut_argument_named_like_other_errors`
-pins it. The dead `expected \d+ positional arguments?` pattern, which no
-message of the pin matches, is gone. The human ruled this on 2026-11-22
-(#271).
+name. A name slot is `'.*'` rather than `[^']*` because a name may itself
+hold a `'`: a backtick identifier, which the program writes as
+`` `it's immutable` ``, or a string parameter such as `Tag["it's immutable"]`
+(#351). A test of the `conformance-test` hook fails when a pattern with a
+name slot, a wildcard that can match a quoted name such as `'.*'`,
+`'.+'` or a bare `.*`, is not a single `^...$` with no `|` outside a
+group, or sits below a loose pattern, one that is not such a single
+`^...$`; and when a recorded message that quotes a name reaches a pattern
+without a name slot first. The suite's
+`rejected/mut_argument_named_like_other_errors` pins it. The dead
+`expected \d+ positional arguments?` pattern, which no message of the pin
+matches, is gone. The human ruled this on 2026-11-22 (#271).
 
 The loose fallbacks that #274 listed and that no recorded rejection
 reached first, 19 of them, are gone too. The loose `recursiveStruct` pattern
@@ -141,21 +151,26 @@ it, and a PR adds an anchored entry for it. The human ruled this on
 2026-11-26 (#274).
 
 That ruling also asked for an anchored entry for "invalid call to
-'immutable': unexpected keyword argument 'uninitialized'". It waits for a
-ruling on #274: no class of the model fits it, since the model does not
-read keyword arguments, so such a program is outside its subset. Until
-then the message is `immutablePlace`, by the loose `immutable` that its
-callee's name holds. The same loose pattern takes a message whose name
-holds both `'` and that word, such as "use of uninitialized value 'it's
-immutable'", and the loose `value passed to mutable argument`, which no
-recorded rejection reaches, stays outside the ruling's list.
+'immutable': unexpected keyword argument 'uninitialized'". No class of
+the model fits it, since the model does not read keyword arguments, so
+such a program is outside its subset, and #352 leaves the message with no
+class until it does. The loose `immutable` that had classed it
+`immutablePlace`, through its callee's name, is gone, so that a name that
+holds the word reaches its own anchored entry, as "use of uninitialized
+value 'it's immutable'" is `uninitializedUse` and the implicit-copy
+message of `Tag["it's immutable"]` is `implicitCopy` (#351). The loose
+`value passed to mutable argument`, which no recorded rejection reaches,
+stays outside the ruling's list.
 
 Rejected: comparing the compiler's diagnostics word for word, since their
 wording changes between releases and says nothing the class does not;
 anchoring and reordering the patterns without a test; keeping the dead
 pattern; keeping every fallback, since a new wording would get a class
 that is wrong when the message quotes a name holding the fallback's word
-(#274); and making `record` fail when a rejection has no class.
+(#274); keeping the loose `immutable`, which a name reaches and no
+wording of the pin's does (#351); keeping `[^']*` name slots, which a name
+holding `'` gets past (#351); and making `record` fail when a rejection
+has no class.
 
 ### Optimization levels
 

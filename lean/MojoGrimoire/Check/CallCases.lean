@@ -77,9 +77,11 @@ theorem finishCall_eq (prog : Program) (asRef late : Bool) (callee : Name) (sig 
       args.forM (checkArgLiteralDrops prog)
       for q in consumedArgs sig.params args do markMoved prog q
       for q in ← changedArgs prog sig.params args do changePlace prog q
+      recheckIntElemArgs prog sig.params args marks
       instCall prog callee
       refResult prog asRef sig args) := by
-  first | (rw [finishCall]; done) | (rw [finishCall]; rfl) | (unfold finishCall; rfl) | (rw [finishCall] <;> (intros; contradiction))
+  unfold finishCall
+  rfl
 
 theorem recheckArgs_eq (prog : Program) (args : List Expr) (ls : List (List Place × Nat)) :
     recheckArgs prog args ls = (do

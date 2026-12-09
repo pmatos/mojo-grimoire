@@ -44,6 +44,11 @@ tiered more finely, which is left to #339. Anywhere
 else `range` is an unknown function, and a string literal outside `print`
 is `stringOutsidePrint`; the driver finds such a program outside the
 subset before the checker runs (`MojoGrimoire.Parse.Subset`, #180).
+
+An argument that does not fit is reported here, with the rules of literals,
+of `List[u](…)` and of its `range` argument; the elements of some literals
+are checked as `MojoGrimoire.Check.Elems` says, and the arguments of `range`
+as `MojoGrimoire.Check.Range` says.
 -/
 
 namespace MojoGrimoire.Check

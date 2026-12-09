@@ -82,6 +82,80 @@ theorem type_readonly (p : Program) (q : Place) : ReadOnly (placeTy p q) := by
   | .index q _ => exact (type_readonly p q).bind fun _ => Preserves.lift _
   | .transferred q => exact type_readonly p q
 
+/-- Deciding whether a place is the element of an `Int` reads the state,
+and gives an answer. -/
+theorem intElem_readonly (p : Program) (q : Place) (s : State) :
+    ∃ b, (intElem p q).run s = .ok (b, s) := by
+  cases q with
+  | index b _ =>
+    unfold intElem
+    cases h : (placeTy p b).run s with
+    | error e =>
+      refine ⟨none, ?_⟩
+      show Except.tryCatch ((placeTy p b >>= fun t => pure (some (t == .int))).run s) _ = _
+      rw [StateT.run_bind, h]
+      rfl
+    | ok pair =>
+      obtain ⟨t, mid⟩ := pair
+      have same : mid = s := type_readonly p b s mid t h
+      refine ⟨some (t == .int), ?_⟩
+      show Except.tryCatch ((placeTy p b >>= fun t => pure (some (t == .int))).run s) _ = _
+      rw [StateT.run_bind, h, same]
+      rfl
+  | var _ | field _ _ | transferred _ => exact ⟨some false, rfl⟩
+
+/-- Deciding whether a place is the element of an `Int`, as a boolean,
+reads the state, and gives an answer. -/
+theorem intElemBool_readonly (p : Program) (q : Place) (s : State) :
+    ∃ b, (intElemBool p q).run s = .ok (b, s) := by
+  obtain ⟨o, h⟩ := intElem_readonly p q s
+  refine ⟨o == some true, ?_⟩
+  unfold intElemBool
+  rw [StateT.run_bind, h]
+  rfl
+
+/-- Whether a place is reached through a reference reads the state. -/
+theorem throughTemp_readonly (q : Place) : ReadOnly (throughTemp q) := by
+  unfold throughTemp
+  exact Preserves.get.bind fun _ => Preserves.pure _
+
+/-- Deciding whether a place is the element of an `Int`, as a boolean,
+reads the state. -/
+theorem intElemBool_preserves (p : Program) (q : Place) : ReadOnly (intElemBool p q) := by
+  intro s out b h
+  obtain ⟨b', h'⟩ := intElemBool_readonly p q s
+  rw [h'] at h
+  cases h
+  rfl
+
+/-- A place that may point into a temporary at its root reads the state. -/
+theorem tempOrigin_place (p : Program) (q : Place) : ReadOnly (tempOrigin p true (.place q)) := by
+  unfold tempOrigin
+  exact (throughTemp_readonly q).bind fun _ => (intElemBool_preserves p q).bind fun _ =>
+    Preserves.pure _
+
+/-- Whether a place is reached through a reference reads the state, and
+gives an answer. -/
+theorem throughTemp_run (q : Place) (s : State) :
+    (throughTemp q).run s = .ok (((s.vars.find? (·.name == (splitPlace q).1)).any
+      (·.access matches .alias _ _ _ true)), s) := rfl
+
+/-- A place that may point into a temporary at its root reads the state,
+and gives the answer `throughTemp` or the element test decide. -/
+theorem tempOrigin_place_ok (p : Program) (q : Place) (s : State) :
+    ∃ b1, (intElemBool p q).run s = .ok (b1, s) ∧
+      (tempOrigin p true (.place q)).run s = .ok
+        (((s.vars.find? (·.name == (splitPlace q).1)).any (·.access matches .alias _ _ _ true)) || b1, s) := by
+  obtain ⟨b1, hb1⟩ := intElemBool_readonly p q s
+  have hb1' : (intElemBool p q) s = .ok (b1, s) := hb1
+  refine ⟨b1, hb1, ?_⟩
+  unfold tempOrigin
+  rw [StateT.run_bind, throughTemp_run]
+  change StateT.run (intElemBool p q >>= fun b => pure
+    (((s.vars.find? (·.name == (splitPlace q).1)).any (·.access matches .alias _ _ _ true)) || b)) s = _
+  rw [StateT.run_bind, hb1]
+  rfl
+
 theorem shape_readonly (p : Program) (q : Place) : ReadOnly (shapeOf p q) := by
   match q with
   | .var _ => exact Preserves.pure _
@@ -157,7 +231,9 @@ theorem location_state (p : Program) (params : List Param) (xs : List Name) :
       apply (ih xs).bind; intro rest
       split
       · exact Preserves.pure _
-      · exact (passed_state p prm.conv (.var x)).bind fun _ => Preserves.pure _
+      · rw [show intElemBool p (.var x) = pure false by rfl]
+        simp only [pure_bind, Bool.and_false]
+        exact (passed_state p prm.conv (.var x)).bind fun _ => Preserves.pure _
 
 theorem inplace_state (f : Name) (xs : List Name) : ReadOnly (requireInPlace f (places xs)) := by
   cases xs with
