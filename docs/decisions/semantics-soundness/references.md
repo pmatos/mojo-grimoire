@@ -118,10 +118,11 @@ reference to an `Int` or a `Bool` variable `y`. The reference is bound to
   then evaluates `e`, then locates `r`. So the referent must be initialized
   on entry, even though `e` gives it a new value. The compiler rejects such
   a write to a variable that has no value yet, with "use of uninitialized
-  value". #662 lets the binding itself form without a value, so the frame
-  records where `r` points, and initialization is recovered at each use:
+  value". #662 lets the binding itself form without a value, so the
+  restated frame (`37-2-frame`) is to record where `r` points, and
+  initialization is to be recovered at each use:
   with `checkedAliasVar` for reads, and for writes with what the
-  checker-side step (`37-2-check`) proves.
+  checker-side step (`37-2-check`) is to prove.
 - **A write overwrites `y`'s cell** (`execRefAssign`): with a scalar of the
   same type, in the store that `e` left. `e` may change the cell first,
   through a call that is passed `y` `mut`: `r = set(x) + r` prints `8 8`

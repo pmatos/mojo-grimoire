@@ -7,7 +7,7 @@ Reads and writes through a reference to an `Int` or a `Bool` variable. A
 variable bound with `ref` to a variable `y` is bound to `y`'s own reference
 (`At`), so it shares `y`'s cell. A read of it loads that cell
 (`readRefVar`). An assignment `r = e` to it first reads the referent, then
-evaluates `e`, then locates `r` again (`assignRef_eq`), and the run
+evaluates `e`, then locates `r` (`assignRef_eq`), and the run
 overwrites `y`'s cell with a scalar of its type (`execRefAssign`). The cell
 must hold a value on entry, even when `e` would give it a new one, and `e`
 may itself change the cell, through a call that is passed `y` `mut`.
