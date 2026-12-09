@@ -298,12 +298,18 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
     let tmp ← tempOrigin prog true e
     modify fun s => { s with vars := ⟨x, t, .alias origins m sub tmp, [], [], [], [], []⟩ :: s.vars }
   | .assign p e => checkAssign prog p e
-  | .expr e => do
-    checkSetter prog e
-    let _ ← checkExpr prog e
-    match e with
-    | .place _ => pure ()
-    | _ =>
+  | .expr e => match e with
+    | .place p => do
+      checkIndices prog p
+      let _ ← placeTy prog p
+      locateReads prog p
+    | .transfer p => do
+      requireOwnOrigin prog p
+      checkIndices prog p
+      discard (requireTransferable prog p)
+    | e => do
+      checkSetter prog e
+      let _ ← checkExpr prog e
       if ← tempOrigin prog false e then throw (CheckError.notAPlace (calleeOf e))
   | .discard e => do let _ ← checkExprAs prog true e
   | .print args => do
@@ -328,9 +334,9 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
         else
           checkInitValue prog sig.result e (checkReturnValue prog e)
     | some e, some os => do
-      let (t, origins, _) ← refTarget prog sig.name e sig.result
-      if (← locOfAs prog true e passedMutable).isNone then throw (CheckError.notAPlace (calleeOf e))
+      let (t, located) ← refReturn prog sig.name e sig.result
       expect sig.result t
+      let some (origins, _) := located | throw (CheckError.escapingReference sig.name)
       unless (← origins.allM (withinOrigin prog os)) && !(← tempOrigin prog true e) do
         throw (CheckError.escapingReference sig.name)
     checkExit prog
@@ -342,19 +348,43 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
 /-- Validating an expression statement types its expression and checks
 that a returned reference does not point into a temporary. -/
 theorem checkSimple_expr (prog : Program) (sig : FunDecl) (e : Expr) :
-    checkSimple prog sig (.expr e) = (do
-      checkSetter prog e
-      let _ ← checkExprAs prog false e
-      match e with
-      | .place _ => pure ()
-      | _ =>
+    checkSimple prog sig (.expr e) = (match e with
+      | .place p => (do
+        checkIndices prog p
+        let _ ← placeTy prog p
+        locateReads prog p)
+      | .transfer p => (do
+        requireOwnOrigin prog p
+        checkIndices prog p
+        discard (requireTransferable prog p))
+      | e => (do
+        checkSetter prog e
+        let _ ← checkExprAs prog false e
         if (← tempOrigin prog false e) then
-          throw (CheckError.notAPlace (calleeOf e))) := rfl
+          throw (CheckError.notAPlace (calleeOf e)))) := by
+  cases e <;> rfl
 
-/-- An ordinary expression statement has no setter or returned reference
-to check. It validates just the expression. -/
+/-- An expression statement that is a place only types and locates it: it
+neither copies nor moves the value, and a bare variable or a field of one
+need not be initialized. -/
+theorem checkSimple_expr_place (prog : Program) (sig : FunDecl) (p : Place) :
+    checkSimple prog sig (.expr (.place p)) = (do
+      checkIndices prog p
+      let _ ← placeTy prog p
+      locateReads prog p) := rfl
+
+/-- An expression statement that is `p^` checks a transfer of `p` but does
+not move the value out. -/
+theorem checkSimple_expr_transfer (prog : Program) (sig : FunDecl) (p : Place) :
+    checkSimple prog sig (.expr (.transfer p)) = (do
+      requireOwnOrigin prog p
+      checkIndices prog p
+      discard (requireTransferable prog p)) := rfl
+
+/-- An expression statement that is neither a place nor `p^` has no setter
+or returned reference to check. It validates just the expression. -/
 theorem checkSimple_plainExpr (prog : Program) (sig : FunDecl) (e : Expr)
-    (plain : e matches .int _ | .bool _ | .place _ | .unary .. | .binary ..) :
+    (plain : e matches .int _ | .bool _ | .unary .. | .binary ..) :
     checkSimple prog sig (.expr e) = (do
       let _ ← checkExprAs prog false e
       pure ()) := by

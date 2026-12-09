@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Type inference in expressions: readable blocks" =>
 
-:::moduleDocs (fingerprint := "6889227296356099303")
+:::moduleDocs (fingerprint := "4730153668881173689")
 :::
 
 Type inference inside expressions, for `MojoGrimoire.Parse.Infer`.
@@ -43,9 +43,10 @@ than `and` and `or` whose other operand is an `Int`, as Mojo reads it. A literal
 that operand's type, as the argument of its comparison method, when it
 fits it (`MojoGrimoire.Check.literalFits`): on the right, of the left
 operand, and on the left, of a right operand that is no literal and
-whose comparison conforms, unless either operand is `List[u]()`,
-or a literal that holds a place whose value is not implicitly copyable
-and that validation does not convert by its fit
+whose comparison conforms, and beside a literal that has a type of its
+own, such as `List[u]()`, of that type. A comparison with a literal that
+holds a place whose value is not implicitly copyable keeps the
+expectations that validation's fit gives it
 (`MojoGrimoire.Check.keepsBefore`): such a literal on the left
 that fits is converted, and one on the right, beside an operand that is
 no literal, that does not fit keeps no type. Beside a literal on the
@@ -143,7 +144,7 @@ type, as an empty literal, the literal stays open and nothing is
 expected of the others.
 :::
 
-:::readable MojoGrimoire.Parse.inferPlace MojoGrimoire.Parse.inferExpr MojoGrimoire.Parse.inferArgs MojoGrimoire.Parse.inferArg MojoGrimoire.Parse.inferLenArgs MojoGrimoire.Parse.inferLenLiteral MojoGrimoire.Parse.inferList (fingerprint := "14324933214896834443")
+:::readable MojoGrimoire.Parse.inferPlace MojoGrimoire.Parse.inferExpr MojoGrimoire.Parse.inferArgs MojoGrimoire.Parse.inferArg MojoGrimoire.Parse.inferLenArgs MojoGrimoire.Parse.inferLenLiteral MojoGrimoire.Parse.inferList (fingerprint := "361025579783053113")
 *Definition: the types of places and expressions.* A variable has its
 declared type, a field the type its struct declares, and an element the
 element type of its list or array, or $`\mathsf{Int}` for the element of
@@ -220,9 +221,10 @@ an $`\mathsf{Int}`, and so is either operand of an operator other than
 `and` and `or` whose other operand is an $`\mathsf{Int}`, as Mojo reads it. A literal compared with an array or a list is expected to have
 that operand's type when it fits it: on the right, of the left operand,
 and on the left, of a right operand that is no literal and whose
-comparison conforms, unless either operand is `List[u]()`, or a
-literal that holds a place whose value is not implicitly copyable and
-that validation does not convert by its fit (`keepsBefore`): such
+comparison conforms, and beside a literal that has a type of its own,
+such as `List[u]()`, of that type. A comparison with a literal that
+holds a place whose value is not implicitly copyable keeps the
+expectations that its fit gives (`keepsBefore`): such
 a literal on the left that fits is converted, and one on the right,
 beside an operand that is no literal, that does not fit keeps no type.
 Beside a literal on the left, an array, the right one is expected to

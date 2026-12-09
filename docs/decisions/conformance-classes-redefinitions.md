@@ -24,3 +24,27 @@ as the model reports them (#319, #449); the rejected alternative was a
 new class. Where the pin crashes on such an initializer with `mut`
 parameters, the model rejects it so too, as the fixed compiler would
 (D-0016).
+
+Two destructor declarations of one struct, `__deinit__` and its older
+name `__del__` alike, are "redefinition of function '__deinit__' with
+identical signature", or "cannot overload on argument conventions", which
+`diagnostics.json` maps to `duplicate` (#364). The compiler reports it at
+the second declaration, after that declaration's own shape holds; the
+model reports the first failure in source order at the struct, where it
+resolves the declaration, which is the same class
+([semantics-error-order-types.md](semantics-error-order-types.md#resolving-a-structs-declaration)).
+
+A struct whose values a trait makes copyable, `Copyable`,
+`ImplicitlyCopyable` or `TrivialRegisterPassable`, gives them the method
+`copy`, so a field named `copy` is "invalid redefinition of 'copy'", which
+`diagnostics.json` maps, matched whole, to `duplicate`, as the model does
+(#429). The compiler reports it when it resolves the struct's declaration,
+even when nothing copies a value, before the struct's other methods and
+every body, and after its fields, its initializers' signatures, the
+fieldwise repeat and the structs its list fields resolve
+([semantics-error-order-types.md](semantics-error-order-types.md#resolving-a-structs-declaration)).
+A struct that only moves has no `copy` method: its field named `copy` is
+accepted, and `p.copy()` calls the field, which has no `__call__`,
+`missingMethod` (#196). A field named `__copyinit__`, `__moveinit__`,
+`__del__` or `__deinit__` is accepted, and a method `copy` the struct
+writes its own is an overload that changes nothing (#164).

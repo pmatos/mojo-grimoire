@@ -13,14 +13,15 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Programs: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14357286835784365009")
+:::moduleDocs (fingerprint := "14744999135898395414")
 :::
 
 The checking of whole programs: their declarations, and the body of every
 function, method, initializer and destructor.
 
 A program is accepted when its names are declared once, no initializer
-of a `@fieldwise_init` struct repeats the one it synthesizes, its types are
+of a `@fieldwise_init` struct repeats the one it synthesizes, no field named
+`copy` redefines the method a copyable struct gives its values, its types are
 those it declares, no struct lies on a cycle of fields none of which is
 through a list, every function and method has parameters of the conventions its
 kind allows, every operator method that inference calls takes as many
@@ -93,23 +94,33 @@ reported instead. An initializer's first parameter is
 Each is checked in the phase it is given.
 :::
 
-:::readable MojoGrimoire.Check.checkFieldDecls MojoGrimoire.Check.containerStruct MojoGrimoire.Check.nestedContainer MojoGrimoire.Check.resolveStruct (fingerprint := "3478019283104130752")
+:::readable MojoGrimoire.Check.checkFieldDecls MojoGrimoire.Check.checkCopyField MojoGrimoire.Check.checkInitList MojoGrimoire.Check.checkInitDecls MojoGrimoire.Check.containerStruct MojoGrimoire.Check.nestedContainer MojoGrimoire.Check.resolveStruct (fingerprint := "2595156157960958259")
 *Rule: struct declarations.* A struct's declaration is resolved at its
 place in the source, or earlier, when a struct resolved before it reaches
-it. Its fields have distinct names, no method has a field's name,
-and its fields declarable types. Then no initializer of a
+it. Its fields have distinct names, no method has a field's name, its
+destructor has the shape of a destructor (`checkDeinitShape`), and its
+fields declarable types. Then the signature and shape of each of
+its initializers, in the order they are declared: `out self` of the
+struct's type, then parameters of declarable types with distinct names,
+and no result. The destructor declarations, kept beside the replaced
+initializers, are no initializers: each is checked for its own shape.
+Then no initializer of a
 `@fieldwise_init` struct repeats the one it synthesizes
 (`repeatedFieldwise`), `duplicate`, as Mojo reports "'S' has an
 explicitly declared fieldwise initializer" here. Then, field by field, a field that is a
 list or an array of a struct, at any depth, resolves that struct now if
-it is not resolved yet. A struct that declares no `__deinit__`, nor a
-method `__del__`, the destructor's older name, gets one synthesized,
+it is not resolved yet. A struct that declares no destructor,
+`__deinit__` or its older name `__del__`, gets one synthesized,
 which needs each such field's type to be `Deinitable`: a
 field whose struct is still being resolved closes a cycle and is rejected
 there, `recursiveStruct`, when it lies on a cycle with no field through a
 list; the others are accepted, which Appendix A lists as a divergence. A struct that declares either
 goes on only through a field of lists or arrays of lists or
 arrays, and is never rejected so. A field of a struct type leads nowhere.
+Lastly, a struct whose values a trait makes copyable, explicitly or
+implicitly, has the method `copy`, so a field named `copy` redefines it,
+`duplicate` (`checkCopyField`); Mojo reports it here too, at the end of
+the declaration, before the struct's other methods and every body.
 :::
 
 :::readable MojoGrimoire.Check.memberCheck MojoGrimoire.Check.checkStruct (fingerprint := "4647189626444729331")

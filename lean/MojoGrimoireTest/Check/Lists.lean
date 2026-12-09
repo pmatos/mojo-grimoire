@@ -77,10 +77,11 @@ private def ress : Stmt := .decl "rs" (.list res) (some (.list (.list res) [newR
 #guard verdict (prog [ints, .decl "ys" (.list .int) (some (use "xs"))]) ==
   some (.implicitCopy (.list .int))
 
--- `var ys = xs.copy()` is accepted, but a list of `Res` cannot be copied.
+-- `var ys = xs.copy()` is accepted, but a list of `Res` cannot be copied:
+-- the compiler finds `copy` and its element constraint fails (#428).
 #guard verdict (prog [ints, .decl "ys" (.list .int) (some (.copy (v "xs")))]) == none
 #guard verdict (prog [ress, .decl "ys" (.list res) (some (.copy (v "rs")))]) ==
-  some (.notCopyable (.list res))
+  some (.violatedConstraint (.list res) "copy")
 
 -- `xs[True]`: an index is an `Int`, and a list's `__getitem__` has
 -- several overloads, none of which fits (#169).

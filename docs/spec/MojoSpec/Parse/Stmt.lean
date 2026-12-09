@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Statements and declarations: readable blocks" =>
 
-:::moduleDocs (fingerprint := "5597987856998318272")
+:::moduleDocs (fingerprint := "12146695842768667176")
 :::
 
 The syntax of statements, blocks, functions, structs and programs.
@@ -106,7 +106,7 @@ the struct it belongs to and the line of its `def`, for the check of
 overloads.
 :::
 
-:::readable MojoGrimoire.Parse.conformances MojoGrimoire.Parse.PState.deinitScope MojoGrimoire.Parse.members MojoGrimoire.Parse.structDecl (fingerprint := "18295864707366263513")
+:::readable MojoGrimoire.Parse.conformances MojoGrimoire.Parse.PState.deinitScope MojoGrimoire.Parse.members MojoGrimoire.Parse.structDecl (fingerprint := "9806721437162989173")
 *Definition: structs.*
 
 $$`\begin{array}{lcl}
@@ -121,16 +121,20 @@ also makes the struct's values used by value. Other conformances, such
 as `Movable`, are read and ignored. Parentheses after
 the name hold at least one conformance. The method `__init__` is the
 initializer, the last one declared, with the ones before it kept apart,
-and the body of `__deinit__` is the destructor; every other
-function is a method. The destructor is recorded with `self` alone as its
-parameter (`deinitScope`), the scope in which validation checks it.
+and the bodies of `__deinit__` and of `__del__`, the destructor's older
+name, are the destructor's; every other function is a method. The
+destructor's declarations are recorded in source order, and the last
+one's body is the destructor's. The destructor is recorded with `self`
+alone as its parameter (`deinitScope`), the scope in which validation
+checks it.
 The syntax also gives the order of the members in the source: each field
-and each method where it stands, and a second `__init__` or `__deinit__`,
-which replaces the first, where it stands. A member declared with `fn`
+and each method where it stands, and a second `__init__`, or the last of
+a struct's destructors, where it stands; a second destructor is a
+redefinition. A member declared with `fn`
 is a syntax error (`fnRemoved`).
 :::
 
-:::readable MojoGrimoire.Parse.addStruct MojoGrimoire.Parse.addFun MojoGrimoire.Parse.decls MojoGrimoire.Parse.parseLines MojoGrimoire.Parse.parseRaw (fingerprint := "15838344383999612698")
+:::readable MojoGrimoire.Parse.addStruct MojoGrimoire.Parse.addFun MojoGrimoire.Parse.decls MojoGrimoire.Parse.parseLines MojoGrimoire.Parse.parseRaw (fingerprint := "7751261347396255502")
 *Definition: programs.* A program is a sequence of structs and functions,
 in any order, which the program's order of declarations records, each
 struct with the order of its members. The only decorator is
