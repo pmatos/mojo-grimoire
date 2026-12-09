@@ -39,10 +39,13 @@ reads but the subset excludes end with exit 3 too
   `print(...)` on a line of its own is the print statement, or, as
   inference decides, a call of a variable named `print`, or of a function or
   a struct of the program of that name when no such variable is in scope
-  (#244); `_ = e` is the discard statement, which the compiler checks by
-  reference (`checkExprAs` with `asRef`), so that a place and a call that
-  returns a reference are neither copied nor moved, and whose `p^` it checks
-  as a transfer but does not move (#250); docstrings are skipped. Inside a
+  (#244); `_ = e` and `var _ = e` are the discard statement, which the
+  compiler checks by reference (`checkExprAs` with `asRef`), so that a
+  place and a call that returns a reference are neither copied nor moved,
+  and whose `p^` it checks as a transfer but does not move (#250, #399).
+  It declares nothing, so a read of `_` after it is
+  [`unknownVariable`](conformance-classes.md#reads-of-the-discard-pattern);
+  docstrings are skipped. Inside a
   struct's methods, `Self` is the struct, also as the constructor `Self(…)`;
   not yet as a field's type (#203). Before that, each name in a type that a
   variable or a parameter in scope hides is marked, and the checker rejects
@@ -54,16 +57,12 @@ reads but the subset excludes end with exit 3 too
   expression starts or as the name of a `var` or `ref` declaration, is a
   syntax error, "`fn` has been removed; use `def` instead", at its line,
   with exit 3: the compiler removed `fn` and fails to parse it (#434).
-  Where `fn` starts a declaration with a name, or stands where an
-  expression is expected, its first error is "'fn' has been removed; use
-  'def' instead"; where a statement starts with `fn` and no name follows,
-  as `fn()` or `fn` alone, it is "expected function name", at the same
-  line. The human ruled on 2026-12-02 that such a program exits
-  3. It is a syntax error, not a construct
-  [outside the subset](#outside-the-subset): that list holds temporary
-  exclusions of what the compiler accepts, while the compiler rejects
-  `fn`, as it rejects `read` before a parameter
-  ([conformance-parse-rejections.md](conformance-parse-rejections.md)). A
+  The human ruled so on 2026-12-02. It is a syntax error, not a
+  construct [outside the subset](#outside-the-subset):
+  that list holds temporary exclusions of what the compiler accepts, while
+  the compiler rejects `fn`, as it rejects `read` before a parameter, with
+  the first errors listed in
+  [conformance-parse-rejections.md](conformance-parse-rejections.md). A
   method may still be named `fn`, as any keyword (#278).
 - An `out` parameter of a function or a method is the call's result: the
   caller does not pass it, and the call gives a value of its type (#448).
@@ -269,8 +268,10 @@ The excluded constructs, each temporary:
   not excluded yet, and the parser keeps the explicit `__init__` alone, so
   the model calls it where the compiler may pick the synthesized one, or
   rejects a call that only the synthesized one fits (#417). A second
-  `__init__` of one signature replaces the first in the parser, so the
-  model runs it where the compiler rejects it (#419). A second destructor, under either name, is
+  `__init__` of one signature is no overload: the compiler rejects it as a
+  redefinition, and the checker compares the initializers it accepts alone
+  (`repeatedInit`) for the `duplicate` it reports at the struct's
+  declaration, before its fields' types (#419). A second destructor, under either name, is
   `duplicate`: the parser keeps every declaration in source order, and the
   checker reports the redefinition where the compiler resolves the
   struct (#364). A destructor's parameter may have any name in the

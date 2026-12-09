@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Overloads the subset keeps: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14176245923908454831")
+:::moduleDocs (fingerprint := "3776650214234712128")
 :::
 
 Two free functions, or two methods of one struct, may share a name: Mojo
@@ -24,11 +24,10 @@ its name; each declaration then stands under a name of its own (`f`,
 `f$1`, …), and each call of the name names the declaration it runs, as
 the section "Overload resolution" picks it.
 
-:::readable MojoGrimoire.Parse.Declared.ty MojoGrimoire.Parse.Declared.signature MojoGrimoire.Parse.Declared.memResult MojoGrimoire.Parse.Declared.distinct MojoGrimoire.Parse.pairwiseDistinct MojoGrimoire.Parse.Declared.sameName (fingerprint := "16237771849813239675")
-*Definition: redefinitions.* The signature of a declaration is the type,
-with `Self` as its struct, and the kind of convention of each of its
-parameters but the `out` ones: `imm` and `mut` are one kind, `var` and
-`deinit` another, and `ref` a third. Its result is the type of its `out`
+:::readable MojoGrimoire.Parse.Declared.memResult MojoGrimoire.Parse.Declared.distinct MojoGrimoire.Parse.pairwiseDistinct (fingerprint := "11867078113299819314")
+*Definition: redefinitions.* Two declarations whose signatures match
+(`Declared.signature`, the section on the declarations of one name) may
+still differ in their results. The result of a declaration is the type of its `out`
 parameter, but an `out self`, named with that parameter's name, or else
 the type of its `-> T`, with no name; a result of `None`, or of a type
 used by value, such as $`\mathsf{Int}`, compares by its type alone, and
@@ -42,22 +41,6 @@ redefinition, such as `def f(x: Int)` and `def f(mut y: Int)`, or
 `def f(out r: S)`: Mojo reports "redefinition of function 'f' with
 identical signature", or that it "cannot overload on return type" or on
 argument conventions.
-:::
-
-:::readable MojoGrimoire.Parse.Declared.selfValid MojoGrimoire.Parse.Declared.valid (fingerprint := "5740270873522200749")
-*Definition: a declaration valid alone.* Before Mojo compares a
-declaration with another of its name, it requires that its parameters
-have distinct names; that its parameters and its result have types of the
-program, which `Self` outside a struct, `List[None]` and a function are
-not; that it has one `out` parameter at most, and none beside a result; a
-`deinit` parameter only in a method, of its struct's type; a later `out
-self` only in `__init__`; a method's first parameter its `self`, of its
-struct's type, `out` in `__init__`, and of another convention elsewhere,
-or `out` with no result and a parameter after it of the struct's type,
-which is its self argument (`selfValid`); an origin that names
-parameters passed as locations; and an operator method of its operator's
-number of operands. Where validation is stricter than this in one of
-them, the name keeps validation's error.
 :::
 
 :::readable MojoGrimoire.Parse.Declared.fieldwiseOf MojoGrimoire.Parse.Declared.repeatsFieldwise MojoGrimoire.Parse.overloads (fingerprint := "2472684021556734606")

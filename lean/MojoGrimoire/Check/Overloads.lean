@@ -146,13 +146,6 @@ def pickOverload (prog : Program) (args : List ResArg) (cands : List Candidate) 
     let best := rest.foldl (fun (bc, bs) (c, s) => if s.better bs then (c, s) else (bc, bs)) first
     if scored.countP (fun (_, s) => s == best.2) == 1 then .one best.1 else .ambiguous
 
-/-- The kind of the convention `c` that tells overloads apart: the compiler
-takes `imm` and `mut` as one, and `var` and `deinit` as one. -/
-def overloadKind : Conv → Conv
-  | .mutable => .read
-  | .deinit => .owned
-  | c => c
-
 /-- The declarations among `ds` of the name `base`, each with its internal
 name, when they are an overload set the model renamed: one of them is
 `base$1`, and no two have one name. -/

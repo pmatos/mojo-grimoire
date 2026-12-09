@@ -252,9 +252,25 @@ variable hides and one that names no declaration, are recorded in
 
 ## Variables declared again
 
-The `duplicate` class covers local names, repeated signatures and
-fieldwise initializers. The messages and their priority are recorded in
+The `duplicate` class covers local names, repeated signatures of
+functions, methods, initializers and destructors, and fieldwise
+initializers. The messages and their priority are recorded in
 [redeclaration diagnostics](conformance-classes-redefinitions.md).
+
+## Reads of the discard pattern
+
+`_` names no variable: `_ = e` and `var _ = e` discard `e`'s value
+(#250, #399). A read of `_`, by an expression, `_ += e` or `_.f = e`,
+is "cannot read from discard pattern '_'". The human ruled on
+2026-12-01 (#399) that `diagnostics.json` maps it to `unknownVariable`,
+the class the model reports for a name that nothing declares, matched
+whole with `_` a name slot like any quoted name; the rejected
+alternatives were a new class, and no class with a `#guard` test. The
+compiler reports it where it resolves names, before any ownership error,
+as the model does for an unknown name. After `var _: T = e`, `var _: T`
+or `ref _ = e`, or with a function, a struct or a field named `_`, the
+model still declares `_` and reads it, and it rejects `var _` alone as
+`invalidType` (#401, #756, #770).
 
 ## Subscripts of types that cannot be indexed
 

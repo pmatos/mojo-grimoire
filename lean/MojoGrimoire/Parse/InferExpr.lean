@@ -30,22 +30,12 @@ its elements, as SIMD's initializer takes them; the checker rejects it
 (#153, #154). An `Int`
 is also expected by an index, and by either operand of an operator other
 than `and` and `or` whose other operand is an `Int`, as Mojo reads it
-(#160). A literal compared with an array or a list is expected to have
-that operand's type, as the argument of its comparison method, when it
-fits it (`MojoGrimoire.Check.literalFits`): on the right, of the left
-operand, and on the left, of a right operand that is no literal and
-whose comparison conforms (#166), and beside a literal that has a type
-of its own, such as `List[u]()`, of that type. A comparison with a
-literal that holds a place whose value is not implicitly copyable keeps
-the expectations that the checker's fit gives it
-(`MojoGrimoire.Check.keepsBefore`, #338): such a literal on the left
-that fits is converted, and one on the right, beside an operand that is
-no literal, that does not fit keeps no type. Beside a literal on the
-left, whose type is an array, the right one is expected to have none
-either way.
-The right operand of `==` or `!=` whose left operand is a list is
-expected to have the list's type unless it does not fit it, also when its
-fit is not known (#185). Where none is expected, it is an `Array[t, n]` of its `n` elements, with
+(#160), but for a literal on the left of a comparison that holds a place
+whose value is not implicitly copyable and an element that does not fit
+`Int`: it keeps its own type, so its copies come first (#338). A
+literal compared with an array or a list is expected to have that
+operand's type when it fits it, as `MojoGrimoire.Parse.Compared` says.
+Where none is expected, it is an `Array[t, n]` of its `n` elements, with
 the type `t` of the first, as in Mojo: inference gives that type to what
 holds the literal, and leaves the literal's own type `unknown`, so that the
 checker tells a literal that initializes an expected type from one that
@@ -253,7 +243,9 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
       env.heldCopy prog b && !(converts op ta₀ &&
         ta₀.any (env.literalFit prog false · (inferExpr prog env .unknown b).1 == some false)))
     let (a', ta) := if a matches .list .. then
-        if tb₀ == some .int then inferExpr prog env .int a
+        if tb₀ == some .int && !(compares op && env.heldCopy prog a &&
+            env.literalFit prog false .int (inferExpr prog env .unknown a).1 == some false) then
+          inferExpr prog env .int a
         else if before then inferExpr prog env .unknown a
         else env.compared prog op tb₀ true (inferExpr prog env .unknown a)
       else (a₀, ta₀)

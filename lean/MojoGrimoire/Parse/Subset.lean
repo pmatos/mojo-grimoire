@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.Declaration
 import MojoGrimoire.Parse.Infer
 import MojoGrimoire.Parse.Overloads
 import MojoGrimoire.Check.Operators

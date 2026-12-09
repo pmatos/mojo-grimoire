@@ -20,6 +20,23 @@ implicitly copyable keeps the expectations it had before #166
 decides its order (#338). A literal passed to a `mut` or `ref` parameter
 that became an `Int` is put back in a literal, so that it stays a
 temporary (`literalArg`).
+
+A literal compared with an array or a list is expected to have
+that operand's type, as the argument of its comparison method, when it
+fits it (`MojoGrimoire.Check.literalFits`): on the right, of the left
+operand, and on the left, of a right operand that is no literal and
+whose comparison conforms (#166), and beside a literal that has a type
+of its own, such as `List[u]()`, of that type. A comparison with a
+literal that holds a place whose value is not implicitly copyable keeps
+the expectations that the checker's fit gives it
+(`MojoGrimoire.Check.keepsBefore`, #338): such a literal on the left
+that fits is converted, also beside `List[u]()`, and one on the right,
+beside an operand that is no literal, that does not fit keeps no type.
+Beside a literal on the left, whose type is an array, the right one is
+expected to have none either way.
+The right operand of `==` or `!=` whose left operand is a list is
+expected to have the list's type unless it does not fit it, also when its
+fit is not known (#185).
 -/
 
 namespace MojoGrimoire.Parse

@@ -14,13 +14,13 @@ when the Lean changes under it.
 
 #doc (Manual) "Overload resolution: readable blocks" =>
 
-:::moduleDocs (fingerprint := "2656307052959566027")
+:::moduleDocs (fingerprint := "3725082012716238580")
 :::
 
 Which declaration of an overloaded name a call runs: the one that fits
 its arguments best, as Mojo picks it.
 
-:::readable MojoGrimoire.Check.ArgForm MojoGrimoire.Check.ResArg MojoGrimoire.Check.Candidate MojoGrimoire.Check.Score MojoGrimoire.Check.Pick MojoGrimoire.Check.argConversions MojoGrimoire.Check.ResArg.untypedLiteral MojoGrimoire.Check.argMismatches MojoGrimoire.Check.boundCount MojoGrimoire.Check.scoreArgs MojoGrimoire.Check.candidateScore MojoGrimoire.Check.Score.better MojoGrimoire.Check.pickOverload MojoGrimoire.Check.overloadKind MojoGrimoire.Check.candidatesIn MojoGrimoire.Check.funCandidates MojoGrimoire.Check.methodCandidates (fingerprint := "17748557275796873979")
+:::readable MojoGrimoire.Check.ArgForm MojoGrimoire.Check.ResArg MojoGrimoire.Check.Candidate MojoGrimoire.Check.Score MojoGrimoire.Check.Pick MojoGrimoire.Check.argConversions MojoGrimoire.Check.ResArg.untypedLiteral MojoGrimoire.Check.argMismatches MojoGrimoire.Check.boundCount MojoGrimoire.Check.scoreArgs MojoGrimoire.Check.candidateScore MojoGrimoire.Check.Score.better MojoGrimoire.Check.pickOverload MojoGrimoire.Check.candidatesIn MojoGrimoire.Check.funCandidates MojoGrimoire.Check.methodCandidates (fingerprint := "8888815494864911892")
 
 ```grammar MojoGrimoire.Check.ArgForm
 a
@@ -91,6 +91,4 @@ its first argument. The candidates of a call of a free function are its
 declarations (`funCandidates`), and those of a method its struct's
 methods of that name (`methodCandidates`), when the program declares
 more than one, each under a name of its own (`candidatesIn`).
-`overloadKind` is the kind of a convention that tells two declarations
-apart.
 :::

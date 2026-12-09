@@ -41,6 +41,14 @@ def gate(*needs: str) -> dict:
     return {"name": "pre-commit", "needs": list(needs), "if": "${{ always() }}"}
 
 
+def queue_gate(*needs: str) -> dict:
+    return {
+        "name": "Full suite",
+        "needs": list(needs),
+        "if": "${{ always() && startsWith(github.head_ref, 'mergify/merge-queue/') }}",
+    }
+
+
 def ci(**jobs) -> dict:
     return {"name": "CI", "jobs": jobs}
 
@@ -209,6 +217,49 @@ class CheckCiHooks(unittest.TestCase):
             ci(a=job("lint"), b=job("tests"), **{"pre-commit": gate("a")})
         )
         self.assertEqual(found, ["ci.yml's job pre-commit does not need b"])
+
+    def test_the_queue_gate_is_not_a_need_of_the_gate(self):
+        good = ci(
+            a=job("lint", "tests"),
+            **{"pre-commit": gate("a"), "full-suite": queue_gate("a")},
+        )
+        self.assertEqual(self.found(good), [])
+
+    def test_the_queue_gate_needs_every_suite(self):
+        found = self.found(
+            ci(
+                a=job("lint"),
+                b=job("tests"),
+                **{"pre-commit": gate("a", "b"), "full-suite": queue_gate("a")},
+            )
+        )
+        self.assertEqual(found, ["ci.yml's job full-suite does not need b"])
+
+    def test_the_queue_gate_runs_in_the_queue_alone(self):
+        for lax in ("${{ always() }}", "${{ startsWith(github.head_ref, 'x') }}"):
+            with self.subTest(lax=lax):
+                loose = {**queue_gate("a"), "if": lax}
+                found = self.found(
+                    ci(
+                        a=job("lint", "tests"),
+                        **{"pre-commit": gate("a"), "full-suite": loose},
+                    )
+                )
+                self.assertEqual(len(found), 1)
+                self.assertIn("full-suite does not run as", found[0])
+
+    def test_the_queue_gate_keeps_its_name(self):
+        renamed = {**queue_gate("a"), "name": "pre-commit"}
+        found = self.found(
+            ci(
+                a=job("lint", "tests"),
+                **{"pre-commit": gate("a"), "full-suite": renamed},
+            )
+        )
+        self.assertEqual(
+            found,
+            ["ci.yml's job full-suite is named 'pre-commit', not 'Full suite'"],
+        )
 
     def test_the_gate_runs_always(self):
         lax = {"name": "pre-commit", "needs": "a"}

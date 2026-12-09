@@ -122,12 +122,15 @@ merge, by Mergify's queue, of a PR whose required checks, `pre-commit` and
    Queue a PR from Dependabot, a fork or anyone else by hand after review,
    with `mergify queue add <N>`, only while its head is the reviewed commit;
    after a push, review and queue it again.
-5. If Mergify reports a conflict, merge `main` into the PR. Never resolve a
-   conflict in `docs/adrs/INDEX.md` by hand: resolve the rest, then run
-   `python3 scripts/adr_index.py --write`. Push a resolution that writes no
-   new code as it is. A resolution that writes new code is new work: make
-   the PR a draft before you push it, review it, say in a PR comment what it
-   changed, then mark it ready again. Never merge red, and never merge outside the queue.
+5. Mergify does not queue a PR that conflicts with `main`, and says nothing;
+   the `Conflicts` workflow labels such a ready PR `conflicts-with-main` and
+   comments on it. Then merge `main` into the PR. Never resolve a conflict
+   in `docs/adrs/INDEX.md` by hand: resolve the rest, then run `python3
+   scripts/adr_index.py --write`. Push a resolution that writes no new code
+   as it is. A resolution that writes new code is new work: make the PR a
+   draft before you push it, review it, say in a PR comment what it changed,
+   then mark it ready again. Never merge red, and never merge outside the
+   queue.
 
 Format: `type(scope)!: summary`. Types: `feat`, `fix`, `perf`, `refactor`,
 `docs`, `test`, `build`, `ci`, `chore`, `style`, `revert`. Write the summary
@@ -241,7 +244,8 @@ commands until it succeeds. Start agents in another worktree with
   "Gaps and divergences"
   ([the rules of its prose](docs/decisions/spec.md#the-spec-documents-the-language)).
 - A PR that fixes or files a conformance gap, or adds a decision-log entry,
-  updates its entry in Appendix A in the same PR
+  updates its entry in Appendix A in the same PR: one Markdown file per
+  entry, under the directory of its chapter
   ([Appendix A](docs/decisions/spec.md#appendix-a)).
 
 ## File-size budget

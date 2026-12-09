@@ -4,8 +4,9 @@ import MojoGrimoire.Interp.Run
 /-!
 Tests of the order in which the errors among the arguments of
 `List[T](range(…))` are reported (#121): the compiler's order of passes,
-each case checked on the nightly 1.3.0.dev2026111905, and the limits of the
-model, which the compiler's tiered order leaves to #339. The forms and the
+each case checked on the nightly 1.3.0.dev2026111905, and the model
+follows it, also where the compiler's levels disagree, an order left
+undefined (#331, #339). The forms and the
 values of the range are tested in `MojoGrimoireTest.Parse.ListRange`.
 -/
 
@@ -189,11 +190,32 @@ private def rangeOf (args : String) : String := s!"print(List[Int](range({args})
 #guard rejectsWith (rangeOf "1, [h(p) + 0, 1], u") (.implicitCopy (.struct "P"))
 
 -- The order of a literal and a constant index into an array, which the
--- compiler's levels disagree on and #331 rules undefined: the model reports
--- the literal first, `-O0`'s order, and this pins it. At `-O3` the index
--- comes first. An array index beside an index into a list is left to #339.
+-- compiler's levels disagree on and #331 rules undefined: the model follows
+-- `-O3`'s, which reports the index first whichever of the two is written
+-- first (#339).
 #guard rejectsWith "var a: Array[Int, 2] = [1, 2]\n    print(List[Int](range([1, 2], a[2])))"
-  (.noMatchingInit (.list .int))
+  (.constantIndexOutOfBounds (.index (.var "a") (.int 2)))
+#guard rejectsWith "var a: Array[Int, 2] = [1, 2]\n    print(List[Int](range(a[2], [1, 2])))"
+  (.constantIndexOutOfBounds (.index (.var "a") (.int 2)))
+-- A constant index into an array comes before an index into a list, and
+-- both after the flow errors, at either order of the arguments. A negative
+-- constant index of a list fails as a call does.
+#guard rejectsWith "var a: Array[Int, 2] = [1, 2]\n    print(List[Int](range(xs[-1], a[2])))"
+  (.constantIndexOutOfBounds (.index (.var "a") (.int 2)))
+#guard rejectsWith "var a: Array[Int, 2] = [1, 2]\n    print(List[Int](range(a[2], xs[-1])))"
+  (.constantIndexOutOfBounds (.index (.var "a") (.int 2)))
+#guard rejectsWith (rangeOf "xs[-1], [1, 2]") (.noMatchingInit (.list .int))
+#guard rejectsWith (rangeOf "[1, 2], xs[-1]") (.noMatchingInit (.list .int))
+-- A negative constant index of a list fails as a call does, the last one
+-- first.
+#guard rejectsWith "var ys: List[Int] = [1]\n    print(List[Int](range(xs[-1], ys[-1])))"
+  (.negativeIndex (.index (.var "ys") (.int (-1))))
+-- An index inside a call argument is a body error too: the index comes
+-- first, whichever of the two is written first.
+#guard rejectsWith "var a: Array[Int, 2] = [1, 2]\n    print(List[Int](range(f(a[2]), [1, 2])))"
+  (.constantIndexOutOfBounds (.index (.var "a") (.int 2)))
+#guard rejectsWith "var a: Array[Int, 2] = [1, 2]\n    print(List[Int](range([1, 2], f(a[2]))))"
+  (.constantIndexOutOfBounds (.index (.var "a") (.int 2)))
 -- A nested `List[Int](range(…))` of a literal of `Int`s fails only when
 -- the call is instantiated, after the use of `u` (#96 part 7).
 #guard rejectsWith (rangeOf "len(List[Int](range([1, 2]))), u") (.uninitializedUse (.var "u"))
