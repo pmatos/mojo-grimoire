@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Constructs outside the subset: readable blocks" =>
 
-:::moduleDocs (fingerprint := "1439684911635854794")
+:::moduleDocs (fingerprint := "11054822607422971650")
 :::
 
 The constructs outside the subset of Mojo that this specification covers.
@@ -33,7 +33,7 @@ Six constructs are outside the subset today:
   as a call of a callee of its name (`loopExits`), which no function or
   struct of a program has, since both are keywords;
 - a function of the program used as a value, any use of its name but a
-  call of it;
+  call of it or the target of an assignment, which is an immutable place;
 - two functions, or two methods of one struct, of one name that Mojo
   takes as overloads;
 - a `List[…]` or an `Array[…]` whose name a struct of the program takes,
@@ -92,9 +92,10 @@ result under the name `self`.
 :::readable MojoGrimoire.Parse.funValue (fingerprint := "8318866092176132597")
 *Definition: a function as a value.* A name that no variable or
 parameter in scope hides, and that a function of the program has, is that
-function used as a value wherever it is the root of a place, also as the
-target of an assignment, which is invalid since a function is no
-place. A call of the function is no such use.
+function used as a value wherever it is the root of a place. A call of the
+function is no such use, nor is the target of an assignment, where the
+name denotes a declaration that may not change: validation rejects it as
+an immutable place.
 :::
 
 :::readable MojoGrimoire.Parse.stdRange (fingerprint := "12363406301872528563")
@@ -104,19 +105,22 @@ struct or function of the program, is named `range`; the second half
 is validation's own test, `builtinRange`.
 :::
 
-:::readable MojoGrimoire.Parse.Place.outside MojoGrimoire.Parse.Expr.outside MojoGrimoire.Parse.Expr.listOutside MojoGrimoire.Parse.Expr.listOutsidePrint (fingerprint := "7209812144799907314")
+:::readable MojoGrimoire.Parse.Place.outside MojoGrimoire.Parse.Place.outsideTarget MojoGrimoire.Parse.Expr.outside MojoGrimoire.Parse.Expr.listOutside MojoGrimoire.Parse.Expr.listOutsidePrint (fingerprint := "13048298521980362884")
 *Definition: constructs in an expression.* The first construct outside
 the subset in an expression, in the order of its text, is a string
 literal outside a call of the standard library's `print`, a call of the
 standard library's `range`, or a function of the program used as the root
-of a place, at any depth, also in the index of a place. The arguments of a
+of a place, at any depth, also in the index of a place. The target of an
+assignment is no such construct, since a name may be a function there and
+the assignment is rejected as an immutable place; a field, a subscript or a
+transfer of one is still walked. The arguments of a
 call of the standard library's `print` are walked with its string literals
 left out (`listOutsidePrint`). The one argument of
 $`\mathsf{List}[T](\mathsf{range}(\ldots))` is the call of `range` that
 the subset takes, whose own arguments are checked.
 :::
 
-:::readable MojoGrimoire.Parse.foundIn MojoGrimoire.Parse.Stmt.outside MojoGrimoire.Parse.Stmt.blockOutside (fingerprint := "671965634297132638")
+:::readable MojoGrimoire.Parse.foundIn MojoGrimoire.Parse.Stmt.outside MojoGrimoire.Parse.Stmt.blockOutside (fingerprint := "18061198523197436160")
 *Definition: constructs in a block.* The statements are walked in the
 order of the file, each before the statements it holds, and numbered so;
 the walk stops at the first statement that holds a construct. A
@@ -126,7 +130,8 @@ standard library's `print` may be string literals, also in
 $`\_ = \mathsf{print}(\ldots)`, which is that statement, unless a
 variable named `print`, or a struct or a function of the program of that
 name, makes the call a call of it. So may the arguments of a `print` call
-used as a value. A $`\mathsf{break}` or $`\mathsf{continue}`
+used as a value. The target of an augmented assignment is walked as the
+target of an assignment. A $`\mathsf{break}` or $`\mathsf{continue}`
 statement is outside the subset wherever it stands.
 :::
 

@@ -184,4 +184,26 @@ def toBool (prog : Program) (e : Expr) (t : Option Ty) : Expr :=
   | some (s, _) => .call (methodCallee s "__bool__") [e]
   | none => if t.any builtinTested then .unary .truth (borrowedTransfer e) else e
 
+/-- The type of a call of `f` with no signature: a struct's, even when it
+cannot be built, so that the checker reports why; `len`'s `Int`; the
+standard library's `print`, whose value is `None`; and otherwise none. -/
+def unsignedResult (prog : Program) (f : Name) : Option Ty :=
+  if (findStruct prog f).isSome then some (.struct f)
+  else if f == "len" then some .int
+  else if f == "print" then some .noneType
+  else none
+
+/-- The operand `e` of the comparison `op`, which borrows it when `reads`
+holds: a transfer `p^` there is the place `transferred p`, since Mojo
+borrows it and warns that the transfer has no effect (#84). An array's or
+a list's comparison takes its operands by `read`, and a struct's method
+borrows an operand whose parameter is `read` or `ref`, but takes one
+passed `var`. Any other operand is unchanged. -/
+def borrowedOperand (op : BinOp) (reads : Bool) (e : Expr) : Expr :=
+  if compares op && reads then borrowedTransfer e else e
+
+/-- Whether the type `t` is an array's or a list's, whose comparisons take
+their operands by `read`. -/
+def seqTy (t : Option Ty) : Bool := t matches some (.array ..) | some (.list _)
+
 end MojoGrimoire.Parse
