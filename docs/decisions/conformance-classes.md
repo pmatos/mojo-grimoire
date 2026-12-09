@@ -246,8 +246,9 @@ variable hides and one that names no declaration, are recorded in
 
 ## Variables declared again
 
-The `duplicate` class covers local names, repeated signatures and
-fieldwise initializers. The messages and their priority are recorded in
+The `duplicate` class covers local names, repeated signatures of
+functions, methods, initializers and destructors, and fieldwise
+initializers. The messages and their priority are recorded in
 [redeclaration diagnostics](conformance-classes-redefinitions.md).
 
 ## Reads of the discard pattern
