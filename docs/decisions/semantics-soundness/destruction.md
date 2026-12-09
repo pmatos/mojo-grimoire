@@ -79,7 +79,45 @@ it initialized (`Check.initialized_join`). The scalar result
 
 A later step of #35, the joined end check, is to use it: that step is to
 prove that if the joined record of a variable may end, so may the record
-of each path (risk 1 of the plan on #35). Nothing proves this yet, and
-it does not follow from the two records alone. A record that no run
+of each path (risk 1 of the plan on #35). It does not follow from the
+two records alone. A record that no run
 reaches can fail the end check on one path and pass it after the join,
-so the step needs an invariant of the records that a run can reach.
+so the step needs an invariant of the records that a run can reach; the
+next section proves it under one.
+
+## The joined end check under an invariant of reachable records
+
+This step admits no new program and changes no pinned statement. It
+proves the joined end check of the previous section under an invariant of
+the records a run can reach, `Check.PartsLinked`, in new modules under
+`lean/MojoGrimoire/Check/`:
+
+- The invariant links the marks of a variable's record. Its uninitialized
+  parts are apart, as are its parts that may hold a value, and together
+  they cover the variable; each part that may hold a value is a path along
+  fields. A part strictly above an uninitialized part is a piece or has a
+  moved part between them. A part strictly above a part that may hold a
+  value is a piece, has a moved part below it, or is held whole again.
+  Parts shallower than `start` do not count, as in `cannotEnd`.
+- Declarations and parameters start with it (`PartsLinked.whole`,
+  `PartsLinked.blank`, `paramState_linked`). The joins of an `if` and of a
+  loop keep it (`PartsLinked.join`, `PartsLinked.joinMay`), and so do a
+  transfer out of a part (`PartsLinked.moved`, on `movedPart`) and an
+  assignment (`PartsLinked.assigned`, on the record `checkAssign` sets).
+  The last two take as hypotheses that the part is a path along fields
+  (`ValidPath`) and that each struct names a field once.
+- A record with the invariant that may not end makes every record that
+  widens it fail too (`cannotEnd_widens`). Hence, if the record after the
+  join of an `if` may end, so may each branch's record that has the
+  invariant (`mayEnd_join_left`, `mayEnd_join_right`). A loop's join keeps
+  the left record's uninitialized parts, so for the body's record
+  (`mayEnd_loop_right`, unlike `mayEnd_loop_left`) the result takes as a
+  hypothesis that those parts cover the body's. `checkLoop` rejects the
+  first pass when they do not; that the second pass meets it too is left
+  to the induction below.
+
+The records of a `ref` binding and of the `out self` of a method that is
+not `__init__` do not have the invariant, and no rule changes them. These
+are facts about each step; the induction over the statements of a body,
+which shows that every record a run reaches has the invariant, belongs to
+the drops proof of #34 step 5 and to #35 step 3, which use them.

@@ -28,6 +28,14 @@ import MojoSpec.Check.PlaceCases
 import MojoSpec.Check.Ref
 import MojoSpec.Check.Subscript
 import MojoSpec.Check.Exit
+import MojoSpec.Check.HoldsAll
+import MojoSpec.Check.PartLists
+import MojoSpec.Check.PartSplit
+import MojoSpec.Check.PartsLinked
+import MojoSpec.Check.PartsLinkedMove
+import MojoSpec.Check.PartsLinkedAssign
+import MojoSpec.Check.EndJoin
+import MojoSpec.Check.EndBranches
 import MojoSpec.Check.Target
 import MojoSpec.Check.Stmt
 import MojoSpec.Check.Block
@@ -102,6 +110,22 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Subscript "Assigning a subscript of a struct" MojoSpec.Check.Subscript (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Exit "Ends, exits, joins and loops" MojoSpec.Check.Exit (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.HoldsAll "Holding all of a part" MojoSpec.Check.HoldsAll (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.PartLists "Lists of parts" MojoSpec.Check.PartLists (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.PartSplit "Splitting a part" MojoSpec.Check.PartSplit (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.PartsLinked "Linked marks of a record" MojoSpec.Check.PartsLinked (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.PartsLinkedMove "Moving out keeps the marks linked" MojoSpec.Check.PartsLinkedMove (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.PartsLinkedAssign "Assigning keeps the marks linked" MojoSpec.Check.PartsLinkedAssign (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.EndJoin "Ending after a join" MojoSpec.Check.EndJoin (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.EndBranches "Ending after a conditional or a loop" MojoSpec.Check.EndBranches (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Target "Assignment targets" MojoSpec.Check.Target (level := 1)}
 
