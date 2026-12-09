@@ -7,7 +7,8 @@ import MojoGrimoire.Soundness.ScalarOperators
 The scalar expression typing rules describe the operand and result types
 used in the soundness proof. The variable rule uses the executable
 checker’s lookup and initialization predicate. The operator rules use
-its unary and binary type functions. A call has the result type of the
+its unary and binary type functions. An element `xs[i]` of a list variable
+has the type of the list's elements, and its index the type `Int`. A call has the result type of the
 function it runs, which may be `None`, and each of its arguments the
 type of its parameter; a call of `len` that runs the standard library's
 `len`, in a program that declares no function of that name, takes an
@@ -65,6 +66,10 @@ inductive ScalarTypedAs (prog : Program) (strict : Prop) (vars : List VarState) 
   | var {x v} (found : vars.find? (·.name == x) = some v)
       (scalar : v.ty = .int ∨ v.ty = .bool) (init : strict → initialized v.uninit [] = true) :
       ScalarTypedAs prog strict vars (.place (.var x)) v.ty
+  | elem {x v u i} (found : vars.find? (·.name == x) = some v) (list : v.ty = .list u)
+      (scalar : u = .int ∨ u = .bool) (init : strict → initialized v.uninit [] = true)
+      (index : ScalarTypedAs prog strict vars i .int) :
+      ScalarTypedAs prog strict vars (.place (.index (.var x) i)) u
   | call {f fd args} (callee : ScalarCallee prog f fd) (unbound : vars.find? (·.name == f) = none)
       (result : ValueTy fd.result) (arity : args.length = fd.params.length)
       (typed : ∀ a prm, (a, prm) ∈ args.zip fd.params → ScalarTypedAs prog strict vars a prm.ty)
@@ -109,6 +114,7 @@ theorem ScalarTypedAs.strict {P : Prop} {prog vars e t} (h : P) (typed : ScalarT
   | int n => exact .int n
   | bool b => exact .bool b
   | var found scalar init => exact .var found scalar fun _ => init h
+  | elem found list scalar init _ ih => exact .elem found list scalar (fun _ => init h) ih
   | call callee unbound result arity _ places exclusive ih =>
     exact .call callee unbound result arity ih places exclusive
   | len free builtin unbound _ ih => exact .len free builtin unbound ih
@@ -162,7 +168,7 @@ theorem ScalarTypedAs.valueTy {prog strict vars e t} (h : ScalarTypedAs prog str
   induction h with
   | int => exact .inl rfl
   | bool => exact .inr (.inl rfl)
-  | var _ t _ => rcases t with h | h <;> simp [ValueTy, h]
+  | var _ t _ | elem _ _ t _ _ => rcases t with h | h <;> simp [ValueTy, h]
   | call _ _ result => exact result
   | len | lenList => exact .inl rfl
   | print _ _ _ _ => exact .inr (.inr rfl)
