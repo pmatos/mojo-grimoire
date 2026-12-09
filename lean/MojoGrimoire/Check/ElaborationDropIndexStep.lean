@@ -92,7 +92,7 @@ def ArgForm (e : Expr) : Prop := (∃ q, e = .place q) ∨ (∃ t es, e = .list 
 
 theorem checkIndex_arg (p : Program) (base : Option Ty) (i : Expr) (a : ArgForm i) :
     checkIndex p base i = (if base.any (overloaded · "__getitem__") then
-        (do let _ ← checkArg p (.overload "__getitem__") "__getitem__" ⟨.read,"idx",.int⟩ .value i; Pure.pure ())
+        copyLastIfList base (do let _ ← checkArg p (.overload "__getitem__") "__getitem__" ⟨.read,"idx",.int⟩ .value i)
       else (do let t ← checkExprAs p false i; expect .int t)) := by
   rcases a with ⟨q,rfl⟩ | ⟨t,es,rfl⟩ | ⟨v,rfl⟩
   · rw [checkIndex.eq_1]; simp only [ite_true]
@@ -299,10 +299,16 @@ theorem checkIndex_step (p : Program) (base : Option Ty) (i j : Expr) (wi : Wrap
   by_cases ai : ArgForm i <;> by_cases aj : ArgForm j
   · rw [checkIndex_arg p base i ai,checkIndex_arg p base j aj]
     refine Tracks.ite _ (fun _ => ?_) (fun _ => plainValue)
-    cases wi with
-    | plain w => exact (h.checkArg _ _ _ _ i j _ _ (by omega) w st).discard
-    | after due w => rcases aj with ⟨_,eq⟩ | ⟨_,_,eq⟩ | ⟨_,eq⟩ <;> cases eq
-    | placeDrops pre w => rcases aj with ⟨_,eq⟩ | ⟨_,_,eq⟩ | ⟨_,eq⟩ <;> cases eq
+    have harg : Tracks Eq
+        (do let _ ← checkArg p (.overload "__getitem__") "__getitem__" ⟨.read,"idx",.int⟩ .value i
+            Pure.pure ())
+        (do let _ ← checkArg p (.overload "__getitem__") "__getitem__" ⟨.read,"idx",.int⟩ .value j
+            Pure.pure ()) s lowered := by
+      cases wi with
+      | plain w => exact (h.checkArg _ _ _ _ i j _ _ (by omega) w st).discard
+      | after due w => rcases aj with ⟨_,eq⟩ | ⟨_,_,eq⟩ | ⟨_,eq⟩ <;> cases eq
+      | placeDrops pre w => rcases aj with ⟨_,eq⟩ | ⟨_,_,eq⟩ | ⟨_,eq⟩ <;> cases eq
+    exact harg.copyLastIfListBoth
   · rw [checkIndex_arg p base i ai,checkIndex_val p base j aj]
     refine Tracks.ite _ (fun _ => ?_) (fun _ => plainValue)
     rcases ai with ⟨q,hq⟩ | ⟨t,es,rfl⟩ | ⟨v,rfl⟩
@@ -311,13 +317,15 @@ theorem checkIndex_step (p : Program) (base : Option Ty) (i j : Expr) (wi : Wrap
       | plain w => cases w; exact absurd (.inl ⟨_,rfl⟩) aj
       | after due w => exact absurd (held _ due rfl) (by simp [tempsIn])
       | placeDrops pre w =>
-        exact tracks_placeArg p _ h q _ w pre
+        exact Tracks.copyLastIfListLeft (base := base) (tracks_placeArg p _ h q _ w pre
           (st.sub fun r m => by simpa only [releasesIn, List.append_nil] using m)
-          (by rw [Expr.place.sizeOf_spec]; omega)
+          (by rw [Expr.place.sizeOf_spec]; omega))
     · by_cases ht : t = .int
       · subst ht
-        exact Tracks.ofSame (intArg_same p es) (tracks_toCopyLast j _ _ _ value)
-      · exact tracks_listMisfit p es ht (listWraps_notInt p ht wi) _ _
+        exact Tracks.copyLastIfListLeft (base := base) (Tracks.ofSame (intArg_same p es)
+          (tracks_toCopyLast j (.overload "__getitem__") .int (returnsRef p j) value))
+      · exact Tracks.copyLastIfListLeft (base := base)
+          (tracks_listMisfit p es ht (listWraps_notInt p ht wi) _ _)
     · cases wi with
       | plain w => cases w; exact absurd (.inr (.inr ⟨v,rfl⟩)) aj
       | after due w => exact absurd (held _ due rfl) (by simp [tempsIn])

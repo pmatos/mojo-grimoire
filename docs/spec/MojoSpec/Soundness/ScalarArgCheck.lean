@@ -25,7 +25,7 @@ In a program of the fragment, a call of a function that runs no code of a struct
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarCheck.scalarPlaces MojoGrimoire.Soundness.ScalarCheck.scalarLateLocs MojoGrimoire.Soundness.ScalarCheck.scalarLiteralLocs (fingerprint := "9979109530426437783")
-In a program of the fragment, the only place an argument is read from late is the argument itself when it is a place: a variable or a field read. An argument has no list or array literal element to read late.
+In a program of the fragment, the only place an argument is read from late is the argument itself when it is a place: a variable, a field read or a list element. An argument has no list or array literal element to read late.
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarCheck.recheckPlacesReads MojoGrimoire.Soundness.ScalarCheck.recheckLocsReads (fingerprint := "14287349092814874060")

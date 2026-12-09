@@ -80,8 +80,10 @@ declared first; the fields of `self` in
 `__deinit__` in their order, and values read by value in the order they
 are read. A parameter whose last use is the operation at the top of a
 statement dies once the operation is done, before its temporaries, not
-with the statement's other values (#407), unless a reference that the
-operation returns may point into it.
+with the statement's other values (#407). When a reference that the
+operation returns may point into it, the statement reads that reference,
+so it dies after the statement's other values, and so does a local
+variable the reference may point into (#422).
 
 `MojoGrimoire.Elab.Operations` elaborates the operations inside
 expressions; this module elaborates statements, blocks and bodies.
@@ -157,6 +159,28 @@ def beforeStore (e : Expr) : List Place → Expr
   | [] => e
   | ds => .withDrops (.withDrops e [] [] []) ds [] []
 
+/-- The owned slots that a reference that the operation at the top of `e`,
+a call or a method call, returns may point into (`locSlots`), in the order
+of `owned`. A `var` declaration that copies the reference's value, and an
+assignment that stores it, read the reference at the statement, so these
+slots die after the statement's other values (#422). A `ref` binding and
+an expression statement only locate a returned reference, and `_ = e`
+discards it, so they keep no slot (#523, #250). -/
+def keptSlots (ctx : Ctx) : Expr → List Place
+  | e@(.call ..) | e@(.method ..) =>
+    ctx.owned.filter (locSlots ctx.prog ctx.sl ctx.env e).contains
+  | _ => []
+
+/-- The statements that drop the slots `d` that die at a statement, given
+the slots `kept` that a reference its operation returns keeps until the
+statement reads it: the others die first, then those, both in the order of
+`owned` (#407, #422). -/
+def dropsAfter (ctx : Ctx) (kept d : List Place) (ifPresent : Place → Bool := fun _ => false) :
+    List Stmt :=
+  if kept.isEmpty then drops ctx.owned d ifPresent
+  else drops ctx.owned (d.filter fun q => !kept.contains q) ifPresent ++
+    drops ctx.owned (d.filter fun q => kept.contains q) ifPresent
+
 /-- The elaboration of the assignment `p = e`, given the slots live after
 it, `after`. The value `e` is evaluated after the indices of `p`, and a
 slot whose last use is one of those indices dies there, before the value
@@ -180,10 +204,11 @@ def elabAssign (ctx : Ctx) (p : Place) (e : Expr) (after : List Place) : List St
   let d := ctx.owned.filter (diff e'.uses (union (moves sl e) (union gone live))).contains
   let guarded := (union pending (partlyMoved ctx (.assign p e))).contains
   match (storeSplit ctx p e e'.out d).map (diff · (locSlots ctx.prog sl ctx.env e)) with
-  | none => .assign q out :: drops ctx.owned dead guarded
+  | none => .assign q out :: dropsAfter ctx (keptSlots ctx e) dead guarded
   | some pre =>
     .assign q (beforeStore out pre) ::
-      (drops ctx.owned (diff dead (p :: pre)) guarded ++ drops ctx.owned (dead.filter (· == p)))
+      (dropsAfter ctx (keptSlots ctx e) (diff dead (p :: pre)) guarded ++
+        drops ctx.owned (dead.filter (· == p)))
 
 mutual
 /-- Elaborates the statement `s`, given the slots live after it. What dies at
@@ -195,8 +220,8 @@ the operation destroys those itself, as one nested in an expression does
 (#250). -/
 def elabStmt (ctx : Ctx) (s : Stmt) (after : List Place) : List Stmt :=
   let sl := ctx.sl
-  let rest (s' : Stmt) (inner : List Place) : List Stmt :=
-    s' :: drops ctx.owned (dying sl s inner after) (partlyMoved ctx s).contains
+  let rest (s' : Stmt) (inner : List Place) (kept : List Place := []) : List Stmt :=
+    s' :: dropsAfter ctx kept (dying sl s inner after) (partlyMoved ctx s).contains
   match s with
   | .ifElse c a b =>
     let yes := elabBlockLive ctx a after
@@ -224,6 +249,7 @@ def elabStmt (ctx : Ctx) (s : Stmt) (after : List Place) : List Stmt :=
     let init' := init.map (elabExpr ctx true · after)
     rest (.decl x t (init'.map (·.out)))
       ((init'.map (·.dropped)).getD [] ++ (init.map (consumedIn ctx)).getD [])
+      ((init.map (keptSlots ctx)).getD [])
   | .refDecl x e =>
     let e' := elabExpr ctx true e after
     rest (.refDecl x e'.out) (e'.dropped ++ consumedIn ctx e)

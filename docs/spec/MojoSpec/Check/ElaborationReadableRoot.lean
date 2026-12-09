@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Readable owned variables" =>
 
-:::moduleDocs (fingerprint := "11949314865549935036")
+:::moduleDocs (fingerprint := "5444862516617438504")
 :::
 
 :::readable MojoGrimoire.Check.RootCleanup.read_root_verdict (fingerprint := "6014954231422703253")
@@ -22,7 +22,7 @@ A whole variable has no enclosing part. Marking the whole value as gone clears e
 A whole owned value is readable exactly when it has no uninitialized, moved-out or separately constructed part. The record of held and touched fields may otherwise vary. Strict destruction of this value leaves the variable empty with a single whole-value move.
 :::
 
-:::readable MojoGrimoire.Check.RootCleanup.lookup_visible MojoGrimoire.Check.RootCleanup.probe_variable MojoGrimoire.Check.RootCleanup.copy_verdict (fingerprint := "5460160813154266776")
+:::readable MojoGrimoire.Check.RootCleanup.lookup_visible MojoGrimoire.Check.RootCleanup.probe_variable MojoGrimoire.Check.RootCleanup.copy_verdict (fingerprint := "10445156201355868540")
 An explicit copy of an owned variable resolves its visible declaration. A variable of type None has no copy operation. A reachable flow path must supply a readable whole value of a copyable type. The successful result has that variable’s declared type and preserves all bindings.
 :::
 

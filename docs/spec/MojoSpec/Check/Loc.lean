@@ -33,8 +33,9 @@ place reached through `q^` passes on an immutable one: Mojo borrows
 it as a value that cannot be changed.
 An origin argument may be a temporary, which Mojo keeps alive as
 long as the reference: it is left out of the origins, and the
-reference may not be changed through it. A `return` rejects it; a place's
-index names it, and a subscript read late is never left out.
+reference may not be changed through it. A `return` rejects it as
+$`\mathsf{escapingReference}` (`MojoGrimoire.Check.refReturn`);
+a place's index names it, and a subscript read late is never left out.
 
 A location passed `mut` or passed mutably to `ref` must be disjoint from
 every other location in the call. A method receiver participates in the
@@ -101,9 +102,11 @@ reference bound with `ref` remembers it, so that a `return` of one that
 may is $`\mathsf{escapingReference}`, as Mojo reports it. The
 check comes after the type comparison, with the origins that do not stay
 within the function's own. A `return` of a call whose origin argument is
-itself a temporary is $`\mathsf{notAPlace}`, where Mojo reports an
-escaping reference. The name of the callee is what that error
-reports (`calleeOf`).
+itself a temporary locates no operand, and is
+$`\mathsf{escapingReference}`, once the result type is compared, as Mojo
+reports it. The name of the callee is what `notAPlace` reports where a
+`ref` binding or an expression statement needs a location
+(`calleeOf`).
 :::
 
 :::readable MojoGrimoire.Check.Access.subscriptsMutable MojoGrimoire.Check.mayChange MojoGrimoire.Check.subscriptsMutable (fingerprint := "16280129850210274450")

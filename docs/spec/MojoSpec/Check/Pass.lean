@@ -75,9 +75,9 @@ value the flow phase's.
 :::readable MojoGrimoire.Check.calleeBody MojoGrimoire.Check.instCall MojoGrimoire.Check.destructorOf MojoGrimoire.Check.dropCall (fingerprint := "7973543060047431402")
 *Definition: calls that instantiate.* A call of $`f` instantiates the
 function $`f`, the `__init__` that the struct $`f` declares, or the method
-that $`f` names. Destroying a value of a struct calls the `__deinit__`
-that it declares, or else the destructor that Mojo synthesizes,
-`__del__`; destroying a list or an array calls its elements'. The instantiation phase records each call
+that $`f` names. Destroying a value of a struct calls the destructor it
+declares, `__deinit__` or its older name `__del__`, or else the destructor
+that Mojo synthesizes, `__del__`; destroying a list or an array calls its elements'. The instantiation phase records each call
 (`InstEvent`), and the order of the bodies follows them
 (`MojoGrimoire.Check.checkInst`).
 :::

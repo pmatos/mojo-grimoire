@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Validity of scalar variable reads" =>
 
-:::moduleDocs (fingerprint := "11319583539593136660")
+:::moduleDocs (fingerprint := "17741774648409599812")
 :::
 
 On a reachable path, reading an integer or Boolean variable, owned, `read` or `mut`, requires its entire value to be definitely initialized. The same initialization requirement applies when the expression yields a copy or a reference.
@@ -16,7 +16,7 @@ On a reachable path, reading an integer or Boolean variable, owned, `read` or `m
 Ownership is validated at a point that is reachable, in the flow phase. Elsewhere, in unreachable code or in the type phase, validation checks only names and types. The scalar results hold in both phases, as long as validation is not asked to run every check everywhere. The mode of a state does not depend on the changes it records.
 :::
 
-:::readable MojoGrimoire.Soundness.LocalVars MojoGrimoire.Soundness.LocalVars.scalar MojoGrimoire.Soundness.LocalVars.ty MojoGrimoire.Soundness.LocalVars.struct (fingerprint := "15631468464970098433")
+:::readable MojoGrimoire.Soundness.LocalVars MojoGrimoire.Soundness.LocalVars.scalar MojoGrimoire.Soundness.LocalVars.list MojoGrimoire.Soundness.LocalVars.ty MojoGrimoire.Soundness.LocalVars.struct (fingerprint := "4298272128814115981")
 *Definition: the variables of a function with list variables and struct parameters.* Each variable is held as a scalar variable is, owned, `read` or `mut`. One that the function's struct parameters name is `read` and of the struct type they give it. Any other is an `Int` or a `Bool` unless the function's list variables name it, and then a list of either. A variable that neither names is therefore a scalar, every variable is a scalar, a list or a struct, and a variable that the struct parameters name is `read` and of the type they give it.
 :::
 

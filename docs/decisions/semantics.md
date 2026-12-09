@@ -1,7 +1,9 @@
 # Current decisions: semantics
 
 This page records the reference and the rules of the model. Companion
-pages cover [references](semantics-references.md), [lists and
+pages cover [references](semantics-references.md),
+[references invalidated by a change](semantics-references-invalidation.md),
+[lists and
 arrays](semantics-lists.md), [indexing an `Int`](semantics-int-index.md),
 [operators and calls on structs](semantics-operators.md),
 [comparisons](semantics-comparisons.md), [transfers that do not
@@ -141,8 +143,10 @@ two disagree, the model follows the compiler.
   copy of either operand into the result (#357, #362), but for an `if`
   or `while` condition, which the model rejects as `typeMismatch` (#195,
   [semantics-operators.md](semantics-operators.md#what-is-not-yet-modelled)).
-  `notAPlace` is left for a temporary origin argument of a returned
-  reference, which the compiler reports as `escapingReference` (#366). A method
+  `notAPlace` is left for an expression that the checker cannot locate
+  where a `ref` binding or an expression statement needs a location
+  (#378, #379); a return of a temporary origin argument is
+  `escapingReference`, as the compiler reports it (#366). A method
   call, a subscript or a field of a temporary, such as `A(1).bump()` or
   `bump(In(3).n)`, is outside the subset (#206), and the pin reports it
   `immutablePlace` too.
@@ -163,8 +167,15 @@ two disagree, the model follows the compiler.
   exits 3,
   since the parser reads `List` as a type. A name of no declaration keeps
   `unknownVariable`, as the compiler's "implicit declaration" has no class.
-  So does a struct of the program, whatever its name, and a function of the
-  program exits 3 (#409), where the pin says `immutablePlace` of both.
+  A struct or a function of the program, whatever its name, is
+  `immutablePlace` when it is the target of an assignment (#431), as is a
+  subscript of a prelude name, `len[0] = 5`: an index
+  expression's own error comes first, then `immutablePlace` before the
+  index's misfit and before the value. A field of such a declaration,
+  `len.x = 5` or `P.x = 5`, keeps `unknownVariable`, where the pin's
+  messages have no class. Any other use of a function's name as a value
+  exits 3 (#409), as does a subscript of one, `f[0] = 1`, where the pin
+  says `immutablePlace`.
 - A struct variable declared without a value may be built field by field
   (#51). Mojo never counts such a struct, or a part built so, as
   initialized whole, even once every field is assigned: using it whole is
@@ -243,9 +254,12 @@ two disagree, the model follows the compiler.
   again from that state, and after the loop (#51).
 - Only a struct has fields; a struct, a list and an array have methods,
   but `copy`, which a list and an array have whatever their elements, as
-  do an `Int`, a `Bool` and a struct that can be copied; a struct that
-  cannot be copied lacks it as `notCopyable`, and `None` as
-  `unknownAttribute` (#410). An array and a list also have the comparison
+  do an `Int`, a `Bool` and a struct that can be copied; a list's or an
+  array's copy of elements that cannot be copied fails the element
+  constraint, `violatedConstraint`, and a struct that cannot be copied
+  lacks it as `notCopyable`, and `None` as `unknownAttribute` (#410,
+  #428, [semantics-lists.md](semantics-lists.md#lists)). An array and a
+  list also have the comparison
   methods of their operators, which they may call by name with the same
   meaning: an array the six `__lt__`, `__le__`, `__gt__`, `__ge__`,
   `__eq__` and `__ne__`, and a list `__eq__` and `__ne__` (#236,

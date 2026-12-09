@@ -12,7 +12,7 @@ open CheckReads ScalarCheck
 theorem checkedScalarCond {prog : Program} {s : Check.State} {e : Expr} {L : List Name} {P : List (Name × Ty)}
     (mode : ScalarMode s) (fragment : OpFunctions prog) (noTemps : s.vars.any (isTempName ·.name) = false)
     (locals : LocalVars L P s.vars)
-    (h : opExpr prog P e = true) (avoid : avoids prog L e = true) :
+    (h : opExpr prog P e = true) (avoid : opListUses prog L e = true) :
     CheckReads (checkCond prog e) s (fun _ => ScalarTypedAs prog (Strict s) s.vars e .bool) := by
   unfold checkCond
   apply CheckReads.bind (checkedScalarExpr mode fragment noTemps locals h avoid false)
@@ -28,7 +28,7 @@ theorem checkedScalarCond {prog : Program} {s : Check.State} {e : Expr} {L : Lis
 theorem checkedScalarPrintArg {prog : Program} {s : Check.State} {e : Expr} {L : List Name} {P : List (Name × Ty)}
     (mode : ScalarMode s) (fragment : OpFunctions prog) (noTemps : s.vars.any (isTempName ·.name) = false)
     (locals : LocalVars L P s.vars)
-    (h : opExpr prog P e = true) (avoid : avoids prog L e = true) :
+    (h : opExpr prog P e = true) (avoid : opListUses prog L e = true) :
     CheckReads (checkPrintArg prog e) s
       (fun _ => ∃ t, ScalarTypedAs prog (Strict s) s.vars e t ∧ (t = .int ∨ t = .bool)) := by
   have check := checkedScalarExpr mode fragment noTemps locals h avoid true
@@ -59,7 +59,7 @@ declared target type. -/
 theorem checkedScalarInitValue {prog : Program} {s : Check.State} {e : Expr} {L : List Name} {P : List (Name × Ty)}
     (target : Ty) (mode : ScalarMode s) (fragment : OpFunctions prog)
     (noTemps : s.vars.any (isTempName ·.name) = false) (locals : LocalVars L P s.vars)
-    (h : opExpr prog P e = true) (avoid : avoids prog L e = true) :
+    (h : opExpr prog P e = true) (avoid : opListUses prog L e = true) :
     CheckReads (checkInitValue prog target e (checkExpr prog e)) s
       (fun _ => ScalarTypedAs prog (Strict s) s.vars e target) := by
   have check := checkedScalarExpr mode fragment noTemps locals h avoid false

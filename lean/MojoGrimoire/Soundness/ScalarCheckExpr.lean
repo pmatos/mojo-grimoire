@@ -1,4 +1,5 @@
 import MojoGrimoire.Soundness.ScalarBinaryOperands
+import MojoGrimoire.Soundness.ListIndexCheck
 
 /-! Extracting the scalar operand types and initialized reads of a
 successful flow check, including the compiler's order of binary checks. -/
@@ -105,7 +106,8 @@ theorem ScalarCheck.binaryOperandReads {prog : Program} {L : List Name} {P : Lis
       | refine CheckReads.bind (leftTestReads fa (typed.valueTy nca) false _ _) fun _ _ => ?_
       | with_reducible apply CheckReads.bind (markReads s); intro _ _
       | with_reducible apply CheckReads.bind (scalarArgument fragment locals fb (prm := ⟨.read, "rhs", .int⟩)
-          (ArgParam.scalar rfl) (.overload (binaryMethod op)) (binaryMethod op) .operand vb); rintro _ ⟨_, _⟩
+          (ArgParam.scalar rfl) (.overload (binaryMethod op)) (binaryMethod op) .operand
+          (fun m => nomatch m) vb); rintro _ ⟨_, _⟩
       | with_reducible apply CheckReads.bind (scalarByRef fb fa s op true); intro _ _
       | with_reducible apply CheckReads.bind (vb _); intro _ _
 
@@ -156,45 +158,59 @@ ownership. This holds in both reference modes, at every stage and
 irrespective of which implicit copies it checks. -/
 theorem checkedFieldArg {prog : Program} {s : Check.State} {L : List Name} {P : List (Name × Ty)}
     (mode : ScalarMode s) (fragment : OpFunctions prog) (noTemps : s.vars.any (isTempName ·.name) = false)
-    (locals : LocalVars L P s.vars) : ∀ (e : Expr), opArg prog P e = true → avoids prog L e = true →
+    (locals : LocalVars L P s.vars) : ∀ (e : Expr), opArg prog P e = true → opListUses prog L e = true →
       ∀ asRef, CheckReads (checkExprAs prog asRef e) s (ScalarTypedAs prog (Strict s) s.vars e) := by
-  suffices bounded : ∀ n (e : Expr), sizeOf e < n → opArg prog P e = true → avoids prog L e = true →
+  suffices bounded : ∀ n (s : Check.State), ScalarMode s → s.vars.any (isTempName ·.name) = false →
+      LocalVars L P s.vars → ∀ (e : Expr), sizeOf e < n → opArg prog P e = true → opListUses prog L e = true →
       ∀ asRef, CheckReads (checkExprAs prog asRef e) s (ScalarTypedAs prog (Strict s) s.vars e) from
-    fun e => bounded _ e (Nat.lt_succ_self _)
+    fun e => bounded _ s mode noTemps locals e (Nat.lt_succ_self _)
   intro n
   induction n with
-  | zero => intro e lt; omega
+  | zero => intro _ _ _ _ e lt; omega
   | succ n ih =>
-    intro e lt h avoid asRef
-    rcases opArg_cases h with ⟨n, rfl⟩ | ⟨b, rfl⟩ | ⟨p, x, steps, rfl, path⟩ | ⟨f, args, rfl, -, fields⟩ |
+    intro s mode noTemps locals e lt h avoid asRef
+    rcases opArg_cases h with ⟨n, rfl⟩ | ⟨b, rfl⟩ | ⟨p, rfl⟩ | ⟨f, args, rfl, -, fields⟩ |
       ⟨op, a, rfl, ha⟩ | ⟨op, a, b, rfl, ha, hb⟩
     · rw [Check.checkExprAs_int]; exact CheckReads.pure _ (.int n)
     · rw [Check.checkExprAs_bool]; exact CheckReads.pure _ (.bool b)
     · cases p with
-      | var y => exact variableUse mode locals (by simpa [avoids] using avoid) (by simpa [opArg, opExpr] using h) asRef
+      | var y => exact variableUse mode locals (by simpa [opListUses] using avoid) (by simpa [opArg, opExpr] using h) asRef
       | field q g => exact fieldUse (Strict s) locals (by simpa [opArg, opExpr] using h) asRef false none false
-      | index q i => simp [fieldSteps] at path
-      | transferred q => simp [fieldSteps] at path
+      | index q i =>
+        cases q with
+        | var x =>
+          simp only [opArg, opExpr, Bool.and_eq_true, Option.isNone_iff_eq_none] at h
+          simp only [opListUses, Bool.and_eq_true, List.contains_iff_mem] at avoid
+          simp only [Expr.place.sizeOf_spec, Place.index.sizeOf_spec] at lt
+          apply checkedListElement mode locals avoid.1 h.1
+          · intro t es eq; subst i; simp [opExpr] at h
+          · intro str eq; subst i; simp [opExpr] at h
+          · exact ih s ⟨mode.phase, mode.quiet⟩ noTemps locals i (by omega)
+              (opArg_of_expr h.2) avoid.2
+        | _ => simp [opArg, opExpr, fieldRead] at h
+      | transferred q => simp [opArg, opExpr, fieldRead] at h
     · have fieldsAll : ∀ a ∈ args, opArg prog P a = true := by
         rw [opArgs_eq_all, List.all_eq_true] at fields
         exact fields
       simp only [Expr.call.sizeOf_spec] at lt
       exact checkedCallOperand mode fragment locals h avoid
-        (fun a mem ha => ih a (by have := List.sizeOf_lt_of_mem mem; omega) (fieldsAll a mem) ha) asRef false none
-        false
+        (fun a mem ha => ih s mode noTemps locals a (by have := List.sizeOf_lt_of_mem mem; omega) (fieldsAll a mem) ha)
+        asRef false none false
     · simp only [Expr.unary.sizeOf_spec] at lt
-      exact scalarUnaryReads asRef ha (ih a (by omega) (opArg_of_expr ha) (by simpa [avoids] using avoid) _)
+      exact scalarUnaryReads asRef ha (ih s mode noTemps locals a (by omega) (opArg_of_expr ha)
+        (by simpa [opListUses] using avoid) _)
     · simp only [Expr.binary.sizeOf_spec] at lt
-      obtain ⟨va, vb⟩ := Bool.and_eq_true_iff.mp (by simpa [avoids] using avoid)
+      obtain ⟨va, vb⟩ := Bool.and_eq_true_iff.mp (by simpa [opListUses] using avoid)
       exact scalarBinaryReads asRef fragment noTemps locals ha hb
-        (ih a (by omega) (opArg_of_expr ha) va) (ih b (by omega) (opArg_of_expr hb) vb)
+        (ih s mode noTemps locals a (by omega) (opArg_of_expr ha) va)
+        (ih s mode noTemps locals b (by omega) (opArg_of_expr hb) vb)
 
 /-- In either phase, reachable or not, the checker derives an expression
 of the fragment at its returned type and preserves the whole frame. -/
 theorem checkedScalarExpr {prog : Program} {s : Check.State} {e : Expr} {L : List Name} {P : List (Name × Ty)}
     (mode : ScalarMode s) (fragment : OpFunctions prog) (noTemps : s.vars.any (isTempName ·.name) = false)
     (locals : LocalVars L P s.vars) (h : opExpr prog P e = true)
-    (avoid : avoids prog L e = true) (asRef : Bool) :
+    (avoid : opListUses prog L e = true) (asRef : Bool) :
     CheckReads (checkExprAs prog asRef e) s (ScalarTypedAs prog (Strict s) s.vars e) :=
   checkedFieldArg mode fragment noTemps locals e (opArg_of_expr h) avoid asRef
 

@@ -25,6 +25,15 @@ new class. Where the pin crashes on such an initializer with `mut`
 parameters, the model rejects it so too, as the fixed compiler would
 (D-0016).
 
+Two destructor declarations of one struct, `__deinit__` and its older
+name `__del__` alike, are "redefinition of function '__deinit__' with
+identical signature", or "cannot overload on argument conventions", which
+`diagnostics.json` maps to `duplicate` (#364). The compiler reports it at
+the second declaration, after that declaration's own shape holds; the
+model reports the first failure in source order at the struct, where it
+resolves the declaration, which is the same class
+([semantics-error-order-types.md](semantics-error-order-types.md#resolving-a-structs-declaration)).
+
 A struct whose values a trait makes copyable, `Copyable`,
 `ImplicitlyCopyable` or `TrivialRegisterPassable`, gives them the method
 `copy`, so a field named `copy` is "invalid redefinition of 'copy'", which

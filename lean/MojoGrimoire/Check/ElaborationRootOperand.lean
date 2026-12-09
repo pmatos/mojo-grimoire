@@ -111,7 +111,8 @@ theorem discard_copy (ctx : Ctx) (x : Name) (after : List Place)
     elabStmt ctx (.discard (.copy (.var x))) after = [.discard (elabExpr ctx false (.copy (.var x)) after).out] := by
   haveI : LawfulBEq Place := {eq_of_beq := (Place.beq_iff _ _).mp, rfl := (Place.beq_iff _ _).mpr rfl}
   rw [elabStmt]
-  simp only [List.cons.injEq,true_and,drops,List.map_eq_nil_iff,List.filter_eq_nil_iff]
+  simp only [List.cons.injEq,true_and,drops,dropsAfter,List.isEmpty_nil,ite_true,
+    List.map_eq_nil_iff,List.filter_eq_nil_iff]
   intro q owned
   have exactDrops := mem_copy_drops ctx x after q normal
   simp [dying,usesStmt,uses,normal,indexUses,movesStmt,moves,indexMoves,defs,diff,union,consumedIn,consumedIndex,

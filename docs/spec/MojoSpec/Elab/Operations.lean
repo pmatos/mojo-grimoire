@@ -43,9 +43,10 @@ destroys once its operands are read and once it is done, the parameters
 before the temporaries that a call borrows and the local variables after
 them, and destroys those slots before the ones its operands destroy. At
 the top of a statement, the local variables, and the parameters that a
-reference it returns may point into, are left to the statement, but the
-hidden variables of the temporaries made in its operands, which die with
-the temporaries that a call borrows, the last made first.
+reference it returns may point into, are left to the statement; those
+parameters die after the statement's other values, once it has read the
+reference. The hidden variables of the temporaries made in its operands
+die with the temporaries that a call borrows, the last made first.
 :::
 
 :::readable MojoGrimoire.Elab.elabExpr MojoGrimoire.Elab.elabOps MojoGrimoire.Elab.elabLate MojoGrimoire.Elab.elabPlace (fingerprint := "11711646677961108864")
