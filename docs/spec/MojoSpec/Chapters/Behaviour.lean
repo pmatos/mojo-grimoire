@@ -19,7 +19,7 @@ program, and its run differs: mostly in when a value is destroyed, which a
 destructor that prints makes visible. In every example, a struct's
 `__deinit__` prints `drop`, `del` or `cdel` and the value's number. The
 issue that each entry links will bring the specification in line with the
-compiler.
+compiler, or, where it awaits a ruling, record that the compiler is wrong.
 
 # Values last used in an index
 
@@ -45,6 +45,44 @@ Other orders of an assignment's old value differ too: one read through an
 alias, as in `ref r = a; a = first(r, b)`, one copied into a `var`
 parameter, and a field of `self` in `__init__` beside a temporary
 ([#453](https://github.com/pmatos/mojo-grimoire/issues/453)).
+
+# A field given a value on one branch only
+
+```
+    def __init__(out self, k: Int):    # V has fields a and b of type C
+        if k > 0:
+            self.a = C(1)
+            print("a", self.a.id)
+        self.b = C(3)
+        print("mid")
+        self.a = C(4)
+```
+
+For `V(1)` the compiler destroys the first value of `self.a` right after
+its last use: `a 1`, `drop 1`, `mid`. The specification destroys it when
+the new value is stored: `a 1`, `mid`, `drop 1`. A field of a local
+variable that one branch fills is the same shape
+([#775](https://github.com/pmatos/mojo-grimoire/issues/775)).
+
+# A loop that replaces a field
+
+```
+def f(var w: W):    # W has fields a and b of type C
+    var i = 0
+    while i < 2:
+        w.a = C(10 + i)
+        print("it", w.a.id)
+        i += 1
+    print("end")
+```
+
+For `f(W(C(1), C(2)))` the compiler destroys `w.b` three times and each
+new `w.a` twice: `drop 1`,
+`it 10`, `drop 10`, `drop 2`, `drop 10`, `it 11`, `drop 11`, `drop 2`,
+`drop 11`, `drop 2`, `end`. The specification destroys each value once:
+`drop 1`, `it 10`, `drop 10`, `it 11`, `drop 11`, `drop 2`, `end`. Whether
+the compiler is wrong here, as in the loop of D-0015, awaits a ruling
+([#776](https://github.com/pmatos/mojo-grimoire/issues/776)).
 
 # An element built in place before a call that reads its list
 
