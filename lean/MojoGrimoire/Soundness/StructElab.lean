@@ -294,7 +294,9 @@ theorem printOps_field (ctx : Ctx) {P : List (Name × Ty)} (owned : ctx.owned = 
   | nil => rfl
   | cons a rest ih =>
     have ha := opArg_of_expr (h a (.head _))
-    simp [elabPrintOps, (opArg_not_late ha).2, ih fun e mem => h e (.tail _ mem),
+    have hw : wrapLiteral a = false := by
+      cases a <;> simp_all [opArg, opExpr, wrapLiteral]
+    simp [elabPrintOps, (opArg_not_late ha).2, hw, ih fun e mem => h e (.tail _ mem),
       elabExpr_field ctx owned false a _ ha]
 
 /-- An assignment of an expression of the fragment to a variable
