@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Checking helpers: readable blocks" =>
 
-:::moduleDocs (fingerprint := "11669191666157958252")
+:::moduleDocs (fingerprint := "8471163473596503478")
 :::
 
 Helpers for the checking of expressions (`MojoGrimoire.Check.Expr`):
@@ -137,11 +137,11 @@ parameter takes, and beginning the next step for any other argument, and
 ends with no parameter, no argument or no mark left.
 :::
 
-:::readable MojoGrimoire.Check.passPlace (fingerprint := "2500036056060291548")
+:::readable MojoGrimoire.Check.passPlace (fingerprint := "13810852093986350365")
 *Rule: passing a place.* A place passed to a `read` or `ref` parameter
 must be initialized and of the parameter's type; one passed `mut` must
-also be a place the function may change; one passed `var` is copied
-implicitly. No argument may be passed `out` or `deinit`. A misfit is
+also be a place the function may change; one passed `var` or `deinit`
+is copied implicitly. No argument may be passed `out`. A misfit is
 reported as the call's fit says.
 :::
 
@@ -159,6 +159,6 @@ points to is not copied. Errors of a later pass do not count there, nor an index
 $`\mathsf{Int}`s of the wrong length, which the call reports later; validation's state is left as it was.
 :::
 
-:::readable MojoGrimoire.Check.ArgLoad MojoGrimoire.Check.passExprArg (fingerprint := "17489743090685686930")
+:::readable MojoGrimoire.Check.ArgLoad MojoGrimoire.Check.passExprArg (fingerprint := "11357804438866346745")
 A call borrows or copies a value argument according to the parameter convention. An implicit copy of a returned reference and an invalid transfer retain their ordinary places in the order of diagnostics. The caller specifies whether ordinary operands, borrowed integer literals or neither remain pending for later loading.
 :::

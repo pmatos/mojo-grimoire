@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Type inference: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14873693448924969143")
+:::moduleDocs (fingerprint := "14358777591955015424")
 :::
 
 Type inference for what a program leaves open: the type of a variable
@@ -55,11 +55,13 @@ named `print`, which hides the standard library's (`builtinPrint`); and otherwis
 to have no type.
 :::
 
-:::readable MojoGrimoire.Parse.inferCond (fingerprint := "2481168706452734523")
+:::readable MojoGrimoire.Parse.inferCond (fingerprint := "11844788269487853868")
 *Definition: a condition.* The condition of an `if` or a loop that is an
 $`\mathsf{Int}` or a list is its test $`\mathsf{truth}\ c`, which borrows
-a bare $`p\,\hat{}` (`toBool`). Any other condition stays as
-inference gives it: one of struct type is not yet specified.
+a bare $`p\,\hat{}`; a struct condition is the call of its `__bool__`,
+which a bare $`p\,\hat{}` moves as a call does (`toBool`). Any other
+condition stays as inference gives it, so a struct that declares no
+`__bool__` is not specified.
 :::
 
 :::readable MojoGrimoire.Parse.inferTarget MojoGrimoire.Parse.inferStmt MojoGrimoire.Parse.inferBlock (fingerprint := "11076254233425013174")

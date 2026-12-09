@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Declaration shapes: readable blocks" =>
 
-:::moduleDocs (fingerprint := "2373760850893535916")
+:::moduleDocs (fingerprint := "1177061743672577131")
 :::
 
 The conventions the parameters of each declaration may have, checked on
@@ -30,10 +30,10 @@ parameter of its struct's type (`checkMethodShape`). A free function's
 (`MojoGrimoire.Parse.Subset`), so validation never sees it.
 :::
 
-:::readable MojoGrimoire.Check.checkMethodShape MojoGrimoire.Check.checkInitShape (fingerprint := "4959099799283618304")
+:::readable MojoGrimoire.Check.checkMethodShape MojoGrimoire.Check.checkInitShape (fingerprint := "4958328684646418459")
 *Rule: methods and initializers.* A method of the struct $`S` has a first
-parameter `self` of type $`S`, `read`, `mut`, `var`, `ref` or `out`, never
-`deinit` ($`\mathtt{invalidSelf}`). A method whose `self` is `out`
+parameter `self` of type $`S`, `read`, `mut`, `var`, `deinit` or `out`
+($`\mathtt{invalidSelf}` otherwise). A method whose `self` is `out`
 returns nothing ($`\mathtt{invalidReturn}` otherwise), and its self
 argument is the parameter after `self`, which is there and of the type
 $`S` ($`\mathtt{invalidSelf}` otherwise). A second `out` parameter is

@@ -137,8 +137,8 @@ probed on the pin at the default level, `-O3` (`order/inst_*`,
    declarations. The compiler never instantiates them and accepts them,
    which #264 tracks.
 
-The model does not follow a struct's `__bool__` that a condition calls
-(#195).
+The model does not follow an `if` or `while` condition of a struct type
+that declares no `__bool__` (#195).
 
 ### When the optimization level changes the order
 

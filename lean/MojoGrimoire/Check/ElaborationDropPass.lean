@@ -61,7 +61,7 @@ theorem tracks_passPlace (p : Program) {s lowered : State} (same : Same s lowere
     refine read.bind fun u u' _ _ eq same1 _ _ => ?_
     subst eq
     exact (tracks_expectArg same1 fit t u).bind fun _ _ _ _ _ same2 _ _ => tracks_requireMutable same2 h fit
-  | owned =>
+  | owned | deinit =>
     simp only [passPlace,copyPlace]
     have copy : Tracks (Eq : Ty → Ty → Prop) (do let u ← readPlace p q; requireImplicitCopy p u; Pure.pure u)
         (do let u ← readPlace p q'; requireImplicitCopy p u; Pure.pure u) s lowered :=
@@ -69,7 +69,7 @@ theorem tracks_passPlace (p : Program) {s lowered : State} (same : Same s lowere
         subst eq
         exact (tracks_implicitCopy p same1 u).bind fun _ _ _ _ _ same2 _ _ => Tracks.pure same2 rfl
     exact copy.bind fun u u' _ _ eq same1 _ _ => by subst eq; exact tracks_expectArg same1 fit t u
-  | out | deinit => simp only [passPlace]; exact tracks_throw _ _
+  | out => simp only [passPlace]; exact tracks_throw _ _
 
 /-- A check that turns its failure into `none` tracks the same check that
 does: on a failure both handlers run from the states the check started in,

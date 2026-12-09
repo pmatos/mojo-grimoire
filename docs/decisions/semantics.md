@@ -138,9 +138,9 @@ two disagree, the model follows the compiler.
   method on rvalue"; `rejected/mut_temporary_*`). So is the operand of
   a `__bool__` that takes it `mut` in `and`, `or` and `not`, whose left
   operand's test comes before the right operand's errors and before the
-  copy of either operand into the result (#357, #362), but for an `if`
-  or `while` condition, which the model rejects as `typeMismatch` (#195,
-  [semantics-operators.md](semantics-operators.md#what-is-not-yet-modelled)).
+  copy of either operand into the result (#357, #362), and in an `if` or
+  `while` condition, which tests a struct that declares `__bool__` with
+  it (#361, #195).
   `notAPlace` is left for a temporary origin argument of a returned
   reference, which the compiler reports as `escapingReference` (#366). A method
   call, a subscript or a field of a temporary, such as `A(1).bump()` or

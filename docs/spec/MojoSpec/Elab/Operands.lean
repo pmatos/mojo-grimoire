@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "What an operation destroys: readable blocks" =>
 
-:::moduleDocs (fingerprint := "8896620363654021907")
+:::moduleDocs (fingerprint := "3156514167900570341")
 :::
 
 What an operation of an explicit expression destroys, for
@@ -74,7 +74,7 @@ subscript read late only that. The slots that a list
 of operands read by reference uses directly are the union of theirs.
 :::
 
-:::readable MojoGrimoire.Elab.consumedSlot MojoGrimoire.Elab.transferredArgs MojoGrimoire.Elab.consumedIn MojoGrimoire.Elab.consumedList MojoGrimoire.Elab.consumedIndex MojoGrimoire.Elab.transferredIn MojoGrimoire.Elab.partlyMoved (fingerprint := "12548407722369610796")
+:::readable MojoGrimoire.Elab.consumedSlot MojoGrimoire.Elab.transferredArgs MojoGrimoire.Elab.consumedIn MojoGrimoire.Elab.consumedList MojoGrimoire.Elab.consumedIndex MojoGrimoire.Elab.transferredIn MojoGrimoire.Elab.partlyMoved (fingerprint := "10543315609910964346")
 *Definition: consumed receivers and arguments.* A method call on $`q\,\hat{}`, where
 $`q` is a whole slot and the method takes `var self`, consumes $`q`: it
 moves the value away, and the method destroys it. A call whose `var`

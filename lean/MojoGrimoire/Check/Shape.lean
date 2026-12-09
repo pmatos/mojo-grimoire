@@ -33,7 +33,8 @@ def checkConventions (fn : Name) (params : List Param) : Except CheckError Unit 
 `self`, of the struct's type, with the convention `read`, `mut`, `var`,
 `ref` or `out`; at most one parameter is `out`, so a method whose `self`
 is not `out` may take one later `out` parameter, its result, and one whose
-`self` is `out` none; and a `deinit` one is of the struct's type. The
+`self` is `out` none; a `deinit self` is accepted as a `var self`
+(#361); and a later `deinit` parameter is of the struct's type. The
 compiler takes the `self` argument of an `out` method from the parameter
 after it, so that parameter is there and of the struct's type: otherwise
 the declaration is `invalidSelf` ("self argument must be present in
@@ -43,7 +44,6 @@ that declares `self` `out` returns nothing, and the compiler gives its
 def checkMethodShape (s : Name) (fd : FunDecl) : Except CheckError Unit := do
   let some self := fd.params.head? | throw (.invalidSelf fd.name)
   unless self.name == "self" && self.ty == .struct s do throw (.invalidSelf fd.name)
-  if self.conv == .deinit then throw (.invalidSelf fd.name)
   if self.conv == .out then
     if fd.result != .noneType then throw (.invalidReturn fd.name)
     let some next := fd.params.tail.head? | throw (.invalidSelf fd.name)

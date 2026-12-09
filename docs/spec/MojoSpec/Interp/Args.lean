@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Arguments and helpers: readable blocks" =>
 
-:::moduleDocs (fingerprint := "11139012256896809783")
+:::moduleDocs (fingerprint := "4925560306326519858")
 :::
 
 The argument and operand helpers of the evaluator that need no
@@ -124,7 +124,7 @@ temporary value is destroyed once it is tested, before the result is
 used.
 :::
 
-:::readable MojoGrimoire.Interp.copiedTest (fingerprint := "18126999313800057970")
+:::readable MojoGrimoire.Interp.copiedTest (fingerprint := "11492609385923160208")
 *Definition: a copied test.* A test of a struct operand that inference
 made, a call of a `__bool__` whose `self` is `var`, gives `self` a copy
 of its operand when it is the left operand of `and` or `or`, as Mojo does, since that operand may be the result; a temporary operand
@@ -147,7 +147,7 @@ them, with the call's fuel: the end alone counts from 0, and the step is
 1 unless a third argument gives it.
 :::
 
-:::readable MojoGrimoire.Interp.logicWith (fingerprint := "4258839986667134890")
+:::readable MojoGrimoire.Interp.logicWith (fingerprint := "14879128646946797157")
 *Definition: `and` and `or`.* `a and b`, or `a or b`, tests `a` and runs
 `b` only when `a` does not decide; it gives the operand that decides,
 which a struct's `__bool__` tests and `truthOf` tests otherwise,

@@ -45,7 +45,8 @@ when the argument transfers a proper part. -/
 def transferredArgs (sl : Slots) (partsOnly := false) : List Param → List Expr → List Place
   | prm :: prms, a :: args =>
     union (match prm.conv, a with
-      | .owned, .transfer p => if sl.isSlot p != partsOnly then sl.of p else []
+      | .owned, .transfer p | .deinit, .transfer p =>
+        if sl.isSlot p != partsOnly then sl.of p else []
       | _, _ => []) (transferredArgs sl partsOnly prms args)
   | _, _ => []
 

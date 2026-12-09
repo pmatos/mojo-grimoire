@@ -167,7 +167,7 @@ and destroys a temporary operand once it is copied (#191). -/
 def copiedTest (prog : Program) (e : Expr) : Option (FunDecl × Expr) :=
   (boolTest e).bind fun (s, x) =>
     ((findStruct prog s).bind (findMethod · "__bool__")).bind fun fd =>
-      if fd.params.head?.any (·.conv == .owned) then some (fd, x) else none
+      if fd.params.head?.any (fun p => p.conv == .owned || p.conv == .deinit) then some (fd, x) else none
 
 /-- Calls the method `m` of the list at `r` with the values `vs` of its
 arguments: `append` adds its element at the end, and `pop` takes out the
@@ -359,7 +359,7 @@ def logicWith (prog : Program) (operand : Expr → EvalM Operand)
     | .struct s _, some r => do
       let some fd := (findStruct prog s).bind (findMethod · "__bool__")
         | stuck s!"a {s} with no __bool__"
-      let arg := if fd.params.head?.any (·.conv == .owned) then Arg.value v else .place r
+      let arg := if fd.params.head?.any (fun p => p.conv == .owned || p.conv == .deinit) then Arg.value v else .place r
       pure ((← asBool (← (← call fd [arg]).read)) == isOr)
     | v, _ => do pure ((← asTruth v) == isOr)
   if decides then

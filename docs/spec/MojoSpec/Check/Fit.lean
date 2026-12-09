@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Arguments that do not fit: readable blocks" =>
 
-:::moduleDocs (fingerprint := "17171498333865821537")
+:::moduleDocs (fingerprint := "17150035633081207445")
 :::
 
 How a call reports an argument that does not fit its parameter.
@@ -76,7 +76,7 @@ $`\mathsf{immutablePlace}`, a value that may not change, as Mojo
 reports it. It has no place, so the error names the callee.
 :::
 
-:::readable MojoGrimoire.Check.passValue (fingerprint := "7274601489511794137")
+:::readable MojoGrimoire.Check.passValue (fingerprint := "8752791695123048309")
 *Rule: passing a value.* A value that is not a place may not be passed
 `out` or `deinit`, nor `mut`, which is a temporary passed `mut` and a
 misfit of the call.

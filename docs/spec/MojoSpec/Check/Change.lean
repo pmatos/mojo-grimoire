@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Changes and late re-checks: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10452310354763105522")
+:::moduleDocs (fingerprint := "3033019838155673043")
 :::
 
 The changes that validation records, and the operands it checks again
@@ -47,8 +47,9 @@ is checked again then: the places it is read from must still be
 initialized, and not invalidated by a change recorded after it was
 checked.
 
-:::readable MojoGrimoire.Check.mark MojoGrimoire.Check.invalidatedBy MojoGrimoire.Check.recordChange MojoGrimoire.Check.changePlace MojoGrimoire.Check.consumedArgs MojoGrimoire.Check.changedArgs MojoGrimoire.Check.changedArgs_cons_mutable_place MojoGrimoire.Check.changedArgs_cons_ref_place MojoGrimoire.Check.changedArgs_cons_other (fingerprint := "12278669593437612215")
-*Rule: changes.* A call consumes each place a `var` argument transfers,
+:::readable MojoGrimoire.Check.mark MojoGrimoire.Check.invalidatedBy MojoGrimoire.Check.recordChange MojoGrimoire.Check.changePlace MojoGrimoire.Check.consumedArgs MojoGrimoire.Check.changedArgs MojoGrimoire.Check.changedArgs_cons_mutable_place MojoGrimoire.Check.changedArgs_cons_ref_place MojoGrimoire.Check.changedArgs_cons_other (fingerprint := "15299540370186019290")
+*Rule: changes.* A call consumes each place a `var` or `deinit`
+argument transfers,
 and changes as a whole each place it is passed `mut`,
 and each place it is passed `ref` that validation may take as passed
 mutably and that is not reached through `p^`; for a

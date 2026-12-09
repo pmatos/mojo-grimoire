@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The program's tables: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14750698008023798911")
+:::moduleDocs (fingerprint := "8132060625447168033")
 :::
 
 What validation looks up in a program: its structs and functions, the
@@ -248,18 +248,19 @@ structs. A search that runs out of steps rejects the field, so the check
 never accepts a field it has not searched to the end.
 :::
 
-:::readable MojoGrimoire.Check.byValueIn MojoGrimoire.Check.passedByValue (fingerprint := "12253138365674073150")
+:::readable MojoGrimoire.Check.byValueIn MojoGrimoire.Check.passedByValue (fingerprint := "17568705859649832578")
 *Definition: places passed by value.* A value of type $`t` is used by
 value when $`t` is $`\mathsf{Int}`, $`\mathsf{Bool}` or
 $`\mathsf{None}`, or a struct that declares `TrivialRegisterPassable`
 (`byValueIn`): Mojo copies it where it would otherwise use its location,
-and does not move it with $`p\,\hat{}`. A place passed to a `var`
-parameter, or a value used by value passed to a `read` one, is passed by
-value. Any other place is passed by reference.
+and does not move it with $`p\,\hat{}`. A place passed to a `var` or
+`deinit` parameter, or a value used by value passed to a `read` one, is
+passed by value. Any other place is passed by reference.
 :::
 
-:::readable MojoGrimoire.Check.consumedReceiver (fingerprint := "13953732742011056348")
+:::readable MojoGrimoire.Check.consumedReceiver (fingerprint := "3853077175101157854")
 *Definition: consumed receivers.* A method call whose receiver is
-$`q\,\hat{}` consumes $`q` when the method's `self` is `var`: Mojo
-transfers $`q` into it. Any other receiver is passed by its convention.
+$`q\,\hat{}` consumes $`q` when the method's `self` is `var` or
+`deinit`: Mojo transfers $`q` into it. Any other receiver is passed by
+its convention.
 :::

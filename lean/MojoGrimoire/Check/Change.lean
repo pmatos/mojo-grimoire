@@ -71,7 +71,7 @@ moves after the late getters of the arguments (#572). -/
 def consumedArgs : List Param → List Expr → List Place
   | prm :: prms, a :: args =>
     (match prm.conv, a with
-      | .owned, .transfer p => [p]
+      | .owned, .transfer p | .deinit, .transfer p => [p]
       | _, _ => []) ++ consumedArgs prms args
   | _, _ => []
 

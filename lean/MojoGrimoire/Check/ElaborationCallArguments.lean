@@ -32,7 +32,7 @@ theorem called_named_arg (p : Program) (s out : State) (x : Name) (prm : Param) 
   case read | ref | mutable =>
     obtain ⟨t,mid,read,_⟩ := bind_success checked
     exact (read_success p s mid x v t seen plain phase reachable read).2
-  case owned =>
+  case owned | deinit =>
     obtain ⟨t,mid,copy,_⟩ := bind_success checked
     unfold copyPlace at copy
     obtain ⟨u,inner,read,_⟩ := bind_success copy
@@ -79,7 +79,7 @@ theorem pass_state (p : Program) (s out : State) (x : Name) (prm : Param) (fit :
   case mutable =>
     rw [StateT.run_bind,read] at checked
     exact ((readonly_expect fit _ _).bind (fun _ => readonly_mutable x fit)) s out _ checked
-  case owned =>
+  case owned | deinit =>
     have inner : (copyPlace p (.var x)).run s = (do requireImplicitCopy p t; pure t : CheckM Ty).run s := by
       unfold copyPlace; rw [StateT.run_bind,read]; rfl
     obtain ⟨u,mid,copy,expect⟩ := bind_success checked
