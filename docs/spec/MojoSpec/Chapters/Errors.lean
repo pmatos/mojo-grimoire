@@ -94,20 +94,19 @@ literal and holds an empty literal, `print([1, []] == b)`, is
 # Literal operands of comparisons
 
 ```
+def ga() -> Array[Int, 2]:
+    return [1, 2]
+
 def main():
-    var t = True
-    var ys: List[List[Int]] = [[1], [2]]
-    var al: Array[List[Int], 2] = [[1], [2]]
-    print(t or ([[2], ys[0]] == al))
+    var x = 1
+    print([[x, 0, x], [1, 1]] >= ga())
 ```
 
 The compiler converts a literal operand of a comparison to the other
-operand's type, and that conversion decides which error comes first; here
-it is the implicit copy of `ys[0]`. The specification reports
-`typeMismatch` ([#338](https://github.com/pmatos/mojo-grimoire/issues/338)).
-A left literal that holds an inner literal of the wrong length where an
-`Int` is expected is `noMatchingInit` in the compiler, and `typeMismatch`
-or `invalidType` in the specification
+operand's type. A left literal that holds an inner literal of the wrong
+length where an `Int` is expected fails SIMD's constraint there:
+`noMatchingInit`. The specification reports `typeMismatch`, or
+`invalidType` for an inner literal of empty literals
 ([#328](https://github.com/pmatos/mojo-grimoire/issues/328)).
 
 # Operands that fit no operator
@@ -218,15 +217,3 @@ where the specification reports `typeMismatch`
 ([#231](https://github.com/pmatos/mojo-grimoire/issues/231),
 [#359](https://github.com/pmatos/mojo-grimoire/issues/359),
 [#360](https://github.com/pmatos/mojo-grimoire/issues/360)).
-
-# The arguments of range
-
-```
-def main():
-    var a: Array[Int, 2] = [1, 2]
-    var l = List[Int](range(a[5], [1, 2]))
-```
-
-The compiler reports the constant index out of range first; the
-specification reports the literal of the wrong length first,
-`noMatchingInit` ([#339](https://github.com/pmatos/mojo-grimoire/issues/339)).
