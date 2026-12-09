@@ -43,15 +43,20 @@ it to lists. Part 1 of #166 and #185 model the element types `Int`,
   that each fit its element type, a list any number, and an `Int`, a
   literal of `Int`s, as `var x: Int = [1]` does. An element that is an
   operator or a call fits by the result of the method it calls, also a
-  struct's `__add__`, `__lt__` or `__call__`, and `List[u]()` fits only
-  its own type. A literal on the right
+  struct's `__add__`, `__lt__` or `__call__`. `List[u]()` has the type
+  `List[u]`, so a literal beside it is converted to that type. A literal on the right
   takes the left operand's type. One on the left takes the right
   operand's, unless that is a literal too, or a comparison that does not
   conform, such as an array of lists ordered: then it keeps its own type,
   an array of its first element's type. With `a = [1, 2]` and `xs` a list
   of `Int`s, `a == [[1], [2]]`, `a == [[1], 2]`, `[[1], [2]] == a`,
   `[1, 2] == a`, `[1, 2] == [[1], [2]]`, `[[1]] == [[[1]]]`, `[1] == xs`,
-  `[] == xs`, `xs == [1, 2]` and `xs == [[1]]` run. A list has no `<`, so
+  `[] == xs`, `xs == [1, 2]` and `xs == [[1]]` run, and so do
+  `[a[0], a[1]] == List[Int]()`, `List[Int]() == [a[0]]`, `[] ==
+  List[Int]()` and `[[1]] == List[List[Int]]()`; `[1] == List[Bool]()`
+  and `List[Int]() == [1]` are type mismatches. A held-copy literal
+  beside one is checked by its fit: `[y] == List[Int]()` is
+  `implicitCopy`, `List[List[Int]]() == [y, [t]]` `typeMismatch`. A list has no `<`, so
   a literal compared with it by `<` keeps its own type. The literal on
   the right is checked as the method's argument (`rightParam`), and the
   copies inside its elements' own expressions come before its misfit,
@@ -172,13 +177,7 @@ the compiler's; where #185 changed the class, the bullet says so:
   fits an array whose comparison does not conform, `al < [y, [x]]`,
   is `implicitCopy` where the compiler reports `violatedConstraint`
   first, and one on the left compared with an `Int`, `[y, y] == x`,
-  whose conversion waits for #165 and #170, keeps its class too. So
-  does a comparison with `List[u]()`, which is no literal
-  the compiler converts: `List[Int]() < a` is `missingMethod`, as it
-  says, but beside such a literal the compiler converts the literal to
-  its type, so `[y, [x]] == List[List[Int]]()` is `typeMismatch` where it
-  reports `implicitCopy`, and `List[List[Int]]() == [y, [t]]` is
-  `implicitCopy` where it reports `typeMismatch`.
+  whose conversion waits for #165 and #170, keeps its class too.
 - A literal on the left with no type of its own that does not fit the
   right operand, or that the comparison does not convert, `[[]] == a`,
   `[[]] < v` or `[] == []`, which the compiler cannot type ("cannot emit an empty list without a contextual type", a message

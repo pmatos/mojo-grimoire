@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Comparisons: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3651819763845728268")
+:::moduleDocs (fingerprint := "848120471083543558")
 :::
 
 The comparisons of arrays and of lists, and the misfits of a binary
@@ -40,10 +40,13 @@ comparison does not conform (`convertsTo`, `literalFits`, `operandFit`).
 Inference gives a literal that fits that type, and validation checks
 one on the right against the parameter of the method (`rightParam`). One
 that does not fit is a type mismatch, found before the operands are
-read. A comparison with `List[u]()` is checked without conversion
-(`keepsBefore`), and so does one with a literal that holds a place whose
-value is not implicitly copyable, unless its fit decides its order: one on the left that fits a right operand that is no literal is
-converted, and one on the right that does not fit is a type mismatch. A
+read. A comparison with a literal that holds a place whose
+value is not implicitly copyable is checked without conversion, unless
+its fit decides its order (`keepsBefore`): one on the left that fits a
+right operand that is no literal is converted, and one on the right
+that does not fit is a type mismatch. An empty list built by
+`List[u]()` is an operand of type `List[u]`, so a literal beside it is
+converted to that type like one beside a named list. A
 literal on the left that holds an inner literal of another length than
 one where an `Int` is expected is converted too, and its constraint fails
 when the call is instantiated. Neither an element type that holds a
@@ -94,7 +97,7 @@ when that gives none, the form of the whole nested test is not computed,
 which keeps the check of a chain of tests linear in its length.
 :::
 
-:::readable MojoGrimoire.Check.literalTy MojoGrimoire.Check.holdsLiteral MojoGrimoire.Check.operandFit MojoGrimoire.Check.fitTy MojoGrimoire.Check.operandMisfit MojoGrimoire.Check.byRef (fingerprint := "15278230705254719878")
+:::readable MojoGrimoire.Check.literalTy MojoGrimoire.Check.holdsLiteral MojoGrimoire.Check.operandFit MojoGrimoire.Check.fitTy MojoGrimoire.Check.operandMisfit MojoGrimoire.Check.byRef (fingerprint := "6317649892127559851")
 *Rule: operands of a comparison of arrays or lists.* The misfit of a
 binary operator is found from its operands' forms before they are read
 (`operandTy`).
@@ -103,11 +106,15 @@ $`\mathsf{and}` and $`\mathsf{or}` ask of their operands only what
 `lackingTy` gives. A literal on the right of a comparison is converted to
 the type of the left operand, and one on the left to the type of the
 right operand unless that is a literal too; a literal that fits takes
-that type (`operandFit`, `fitTy`). A literal on the right that does not
-fit, or one on the left that does not fit and has a type of its own, is
-a type mismatch, before the operands are read. A literal on the left
+that type (`operandFit`, `fitTy`). A literal
+that already has a type of its own, such as $`\mathsf{List}[u]()`, is not
+converted: it is an operand of that type. A literal on the right that
+does not fit is a type mismatch, before the operands are read; so is one
+on the left that has no type of its own, whose elements give it one,
+that does not fit. A literal on the left
 that does not fit keeps its own type, and the right operand is then
-converted to it. A comparison that is checked without conversion
+converted to it; one with no type at all is left to the checks that
+follow. A comparison that is checked without conversion
 (`keepsBefore`) takes them, also when it is asked whether its right
 operand is passed by reference. A literal whose fit is unknown gives no type, and is
 left to the checks that follow, as without conversion. A $`\mathsf{Bool}` on
@@ -122,14 +129,15 @@ unknown and which inference did not give the operand's type, beside a
 list, or an array when that literal holds a literal.
 :::
 
-:::readable MojoGrimoire.Check.literalPlaces MojoGrimoire.Check.placesOf MojoGrimoire.Check.heldCopy MojoGrimoire.Check.emptyList MojoGrimoire.Check.keepsBefore MojoGrimoire.Check.Before.holdsLiteral MojoGrimoire.Check.Before.convertsLiteral MojoGrimoire.Check.Before.operandMisfit MojoGrimoire.Check.Before.byRef MojoGrimoire.Check.Before.rightParam (fingerprint := "2609366087799509406")
+:::readable MojoGrimoire.Check.literalPlaces MojoGrimoire.Check.placesOf MojoGrimoire.Check.heldCopy MojoGrimoire.Check.emptyList MojoGrimoire.Check.keepsBefore MojoGrimoire.Check.Before.holdsLiteral MojoGrimoire.Check.Before.convertsLiteral MojoGrimoire.Check.Before.operandMisfit MojoGrimoire.Check.Before.byRef MojoGrimoire.Check.Before.rightParam (fingerprint := "6179924427253794241")
 *Rule: comparisons that are checked without conversion.* A
-literal holds the places that are its elements, at any depth. A
-comparison of which either operand is an empty list built by
-`List[u]()`, which is no literal Mojo converts, is checked
-without conversion, and so does one of which either operand is a
-literal that holds a place whose value is not implicitly copyable, but
-where its fit to the other operand's type decides its order.
+literal holds the places that are its elements, at any depth. An empty
+literal built by `List[u]()` has the type `List[u]`, and a comparison
+asks whether the other operand is one only when it builds a literal
+that holds a place whose value is not implicitly copyable (`emptyList`).
+A comparison of which either operand is such a literal is checked
+without conversion, but where its fit to the other operand's type
+decides its order.
 Such a literal on the left that fits the type of a right operand that is
 no literal is converted, and the place is copied as its elements are
 built. One on the right that does not fit the type of a left operand
