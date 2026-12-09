@@ -1,6 +1,11 @@
 # Mergify lands PRs on main one at a time (ADR-2026-11-15-1900). It queues
-# every ready PR that the owner, pmatos, opened, merges main into it,
-# waits for the required checks on that head, and squash-merges it.
+# every ready PR that the owner, pmatos, opened once the PR's own checks
+# passed, checks it in a draft PR of main with the PR merged into it, on a
+# branch mergify/merge-queue/*, and squash-merges it when that draft PR's
+# checks passed. CI renders the spec only there, and only there runs the job
+# Full suite (docs/decisions/process-ci.md#pull-requests-and-the-queue).
+# Keep the draft PRs and their branch prefix: the check that Mergify waits
+# for exists nowhere else, so a change to either stops every merge.
 
 merge_queue:
   mode: serial
@@ -14,7 +19,10 @@ queue_rules:
     queue_conditions:
       - base = main
       - -draft
+      - check-success = pre-commit
+      - check-success = PR title
     merge_conditions:
+      - check-success = Full suite
       - check-success = pre-commit
       - check-success = PR title
 

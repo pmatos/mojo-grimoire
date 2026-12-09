@@ -136,6 +136,14 @@ probed on the pin at the default level, `-O3` (`order/inst_*`,
    declarations. The compiler never instantiates them and accepts them,
    which #264 tracks.
 
+The arguments of `range` in `List[u](range(…))` follow the same order
+(#339): among a body's own errors, a constant index out of an array's or
+an `Int`'s range comes in the order of the arguments, before a literal of
+`Int`s of the wrong length, and both come before the calls, so before a
+negative constant index of a `List`, which fails as a call, the last one
+first. The flow errors of every argument come before them, as in any
+expression.
+
 The model does not follow a struct's `__bool__` that a condition calls
 (#195).
 
@@ -162,11 +170,14 @@ The two levels order them so, as probed on the pin:
 - At both levels, a negative constant index of a `List` is ordered as a
   call.
 
-The model follows `-O3` in a body, and `-O0`'s order between a literal and
-a constant index into an array in the arguments of `range`, where it
-reports the literal first. No suite program pins such an order: `record` refuses a program whose first error differs
-at `-O0` ([conformance.md](conformance.md#optimization-levels)), and the
-six programs of #324 stay unrecorded in `tests/sweep/order7/`.
+The model follows `-O3` in a body and in the arguments of `range`, where
+it reports a constant index into an array before a literal of `Int`s of
+the wrong length whichever of the two is written first (#339). No suite
+program pins an order that differs at `-O0`: `record` refuses a program
+whose first error differs
+at `-O0` ([conformance.md](conformance.md#optimization-levels)), so the
+six programs of #324 and the `range` probes of #339 whose order differs
+between the levels stay unrecorded in `tests/sweep/order7/`.
 
 Rejected: a compiler bug whose fix reports `-O0`'s order at every level,
 since its last call first is hard to defend as the fixed compiler's
@@ -286,8 +297,10 @@ Inside a comparison, the compiler converts a literal operand to the type
 of the other operand, and that conversion decides the order of its copies
 and misfits. The model follows it for a literal that holds a place that
 cannot be copied implicitly
-([semantics-comparisons.md](semantics-comparisons.md)); the shapes it
-leaves are #338's (`tests/sweep/cmp338/`).
+([semantics-comparisons.md](semantics-comparisons.md), #338), also beside
+`List[u]()`, whose type converts the literal: a conversion that fails as
+a whole, or the method's constraint, comes before the literal's elements
+are built, and its copies come as they are (`tests/sweep/cmp338/`).
 
 ## The order inside an operator
 
@@ -315,20 +328,7 @@ is `implicitCopy` (#356, `order/logic_own_*_self_copy_index`).
 
 The checker's phases follow the compiler's tiers, and each phase its
 order across the declarations, statements and expressions. The model
-still differs from the compiler in these cases.
-
-### The arguments of `range`
-
-The compiler's order is tiered more finely than the passes that
-[semantics-lists.md](semantics-lists.md#lists) gives for the arguments of
-`range` in `List[u](range(…))`, and the rest is left to #339. Its flow
-errors come before its instantiation errors, as in any expression:
-`range(xs[-1] + u)`, with `u` uninitialized, is `uninitializedUse`, and
-so is `range(g(p^, xs[-1]), p.x)`. Among the instantiation errors, at the
-default level, a constant index into an array comes before an index into
-a list. Its order beside a literal of `Int`s of the wrong length is no
-longer a difference
-([above](#when-the-optimization-level-changes-the-order)).
+still differs from the compiler in the comparisons of the next section.
 
 ## Comparisons not yet ordered
 

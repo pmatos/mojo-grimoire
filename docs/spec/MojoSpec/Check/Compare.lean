@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Comparisons: readable blocks" =>
 
-:::moduleDocs (fingerprint := "848120471083543558")
+:::moduleDocs (fingerprint := "1409344240687847852")
 :::
 
 The comparisons of arrays and of lists, and the misfits of a binary
@@ -39,14 +39,17 @@ type of the right operand, unless that is a literal too or its
 comparison does not conform (`convertsTo`, `literalFits`, `operandFit`).
 Inference gives a literal that fits that type, and validation checks
 one on the right against the parameter of the method (`rightParam`). One
-that does not fit is a type mismatch, found before the operands are
-read. A comparison with a literal that holds a place whose
-value is not implicitly copyable is checked without conversion, unless
-its fit decides its order (`keepsBefore`): one on the left that fits a
-right operand that is no literal is converted, and one on the right
-that does not fit is a type mismatch. An empty list built by
-`List[u]()` is an operand of type `List[u]`, so a literal beside it is
-converted to that type like one beside a named list. A
+that does not fit is a type mismatch, found before the elements are
+built. An empty list built by `List[u]()` is an operand of type
+`List[u]`, so a literal beside it is converted to that type like one
+beside a named list. A comparison with a literal that holds a place
+whose value is not implicitly copyable is checked without conversion,
+unless that conversion decides its order (`keepsBefore`): one on the
+left that fits a right operand that is no literal, or is `List[u]()`, is
+converted, and its copy comes as its elements are built; one on the
+right that does not fit is a type mismatch, and one that fits an array
+whose comparison does not conform is the method's `violatedConstraint`,
+both found before its elements are built. A
 literal on the left that holds an inner literal of another length than
 one where an `Int` is expected is converted too, and its constraint fails
 when the call is instantiated. Neither an element type that holds a
@@ -129,7 +132,7 @@ unknown and which inference did not give the operand's type, beside a
 list, or an array when that literal holds a literal.
 :::
 
-:::readable MojoGrimoire.Check.literalPlaces MojoGrimoire.Check.placesOf MojoGrimoire.Check.heldCopy MojoGrimoire.Check.emptyList MojoGrimoire.Check.keepsBefore MojoGrimoire.Check.Before.holdsLiteral MojoGrimoire.Check.Before.convertsLiteral MojoGrimoire.Check.Before.operandMisfit MojoGrimoire.Check.Before.byRef MojoGrimoire.Check.Before.rightParam (fingerprint := "6179924427253794241")
+:::readable MojoGrimoire.Check.literalPlaces MojoGrimoire.Check.placesOf MojoGrimoire.Check.heldCopy MojoGrimoire.Check.emptyList MojoGrimoire.Check.keepsBefore MojoGrimoire.Check.Before.holdsLiteral MojoGrimoire.Check.Before.convertsLiteral MojoGrimoire.Check.Before.operandMisfit MojoGrimoire.Check.Before.byRef MojoGrimoire.Check.Before.rightParam (fingerprint := "4328980718242911347")
 *Rule: comparisons that are checked without conversion.* A
 literal holds the places that are its elements, at any depth. An empty
 literal built by `List[u]()` has the type `List[u]`, and a comparison
@@ -139,10 +142,10 @@ A comparison of which either operand is such a literal is checked
 without conversion, but where its fit to the other operand's type
 decides its order.
 Such a literal on the left that fits the type of a right operand that is
-no literal is converted, and the place is copied as its elements are
-built. One on the right that does not fit the type of a left operand
-that holds no such place is a type mismatch, found before its elements
-are built. Without conversion, a comparison with a literal that Mojo
+no literal, or is `List[u]()`, is converted, and the place is copied as
+its elements are built. One on the right that does not fit the type of
+a left operand that holds no such place is a type mismatch, found before
+its elements are built. Without conversion, a comparison with a literal that Mojo
 converts, one that holds a literal with types not known to be the same,
 or one with no type of its own beside a list, found no misfit from the
 forms of its operands, passed neither by reference, and checked only a

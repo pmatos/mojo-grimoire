@@ -24,20 +24,23 @@ type of the right operand, unless that is a literal too or its
 comparison does not conform (`convertsTo`, `literalFits`, `operandFit`).
 Inference gives a literal that fits that type, and the checker checks
 one on the right against the parameter of the method (`rightParam`). One
-that does not fit is a type mismatch, found before the operands are
-read. `List[u]()` has the type `List[u]`, so a literal beside it is
+that does not fit is a type mismatch, found before the elements are
+built. `List[u]()` has the type `List[u]`, so a literal beside it is
 converted to that type too, and the parser also gives that form to an
 empty list that inference types, which the compiler treats alike. A
 comparison keeps the checks it had before #166 (`keepsBefore`) only when
 an operand is a literal that holds a place whose value is not implicitly
-copyable, unless its fit decides its order
-(#338): one on the left that fits a right operand that is no literal is
-converted, and one on the right that does not fit is a type mismatch. A
-literal on the left that holds an inner literal of another length than
-one where an `Int` is expected is converted too, and its constraint fails
-when the call is instantiated. An element type that holds a struct
-waits for its conformances (#194), and a literal that would initialize a
-`Bool` for #165: those comparisons keep the checks they had before #166.
+copyable, unless that conversion decides its order (#338): one on the
+left that fits a right operand that is no literal, or is `List[u]()`, is
+converted, and its copy comes as its elements are built; one on the
+right that does not fit is a type mismatch, and one that fits an array
+whose comparison does not conform is the method's `violatedConstraint`,
+both found before its elements are built. A literal on the left that
+holds an inner literal of another length than one where an `Int` is
+expected is converted too, and its constraint fails when the call is
+instantiated. An element type that holds a struct waits for its
+conformances (#194), and a literal that would initialize a `Bool` for
+#165: those comparisons keep the checks they had before #166.
 A list of structs compared with an empty literal, `List[P]() == []`, is
 a type mismatch where the compiler gives `violatedConstraint` (#194).
 So is a `Bool` compared with one, in the type phase (`boolLiteralMisfit`).
@@ -172,9 +175,10 @@ def emptyList : Expr → Bool
 
 /-- Whether the comparison `op` of `a` and `b` keeps the checks it had
 before #166 (`Before`): a literal operand that holds a place whose value
-is not implicitly copyable keeps them (`heldCopy`), but for two (#338).
-Such a literal on the left that fits the type of a right operand that is
-no literal (`operandFit`) is converted, and the place is copied as its
+is not implicitly copyable keeps them (`heldCopy`), but for the
+conversions that decide the order of its errors (#338). Such a literal
+on the left that fits the type of the right operand (`operandFit`) is
+converted, also beside `List[u]()`, and the place is copied as its
 elements are built. One on the right that does not fit the type of a
 left operand that holds no such place is a type mismatch, before its
 elements are built. `List[u]()` and an empty list that inference types
@@ -183,7 +187,7 @@ is converted to it as any literal is. -/
 def keepsBefore (prog : Program) (op : BinOp) (a b : Expr) : CheckM Bool := do
   if !compares op then return false
   if ← heldCopy prog a then
-    if b matches .list .. then return true
+    if b matches .list .. && !emptyList b then return true
     return (← operandFit prog op a (← operandTy prog b) true) != some (some true)
   unless ← heldCopy prog b do return false
   return (← operandFit prog op b (← operandTy prog a)) != some (some false)

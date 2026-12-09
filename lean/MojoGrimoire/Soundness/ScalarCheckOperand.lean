@@ -162,9 +162,11 @@ theorem scalarOperandFit {prog : Program} {P : List (Name × Ty)} {e : Expr} (h 
 theorem scalarHeldCopy {prog : Program} {P : List (Name × Ty)} {e : Expr} (h : opArg prog P e = true) :
     heldCopy prog e = pure false := by cases e <;> first | rfl | simp [opArg, opExpr] at h
 
-theorem scalarHeldLeft {prog : Program} {P : List (Name × Ty)} {a : Expr} (ha : opArg prog P a = true)
-    (op : BinOp) (b : Expr) : heldLeft prog op a b = pure none := by
-  simp [heldLeft, scalarHeldCopy ha, apply_ite]
+theorem scalarHeldLeft {prog : Program} {P : List (Name × Ty)} {a b : Expr} (ha : opArg prog P a = true)
+    (hb : opArg prog P b = true) (op : BinOp) (typeA typeB : CheckM Ty) :
+    heldLeft prog op a b typeA typeB = pure none := by
+  simp [heldLeft, conversionConstraint, convertedConstraint, Check.rejectMisfit, scalarHeldCopy ha,
+    scalarHeldCopy hb]
 
 theorem scalarKeepsBefore {prog : Program} {P : List (Name × Ty)} {a b : Expr} (ha : opArg prog P a = true)
     (hb : opArg prog P b = true) (op : BinOp) : keepsBefore prog op a b = pure false := by

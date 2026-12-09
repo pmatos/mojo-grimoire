@@ -125,7 +125,12 @@ a ready PR from a fork would merge unreviewed once its checks pass.
    (`gh pr view <N> --json headRefOid`) is the one reviewed, run
    `mergify queue add <N>`, then check the head again. A push takes such a
    PR out of the queue for good; review the new commits and queue it again.
-5. If Mergify reports a conflict, merge `main` into the PR by hand.
+5. Mergify does not queue a PR that conflicts with `main`, and says
+   nothing. So each time `main` moves or a PR is marked ready, the
+   `Conflicts` workflow (`.github/workflows/conflicts.yml`) labels every
+   ready PR that conflicts with `main` `conflicts-with-main`, comments on
+   it once, and takes the label off once it merges cleanly again. On that
+   label or a conflict that Mergify reports, merge `main` into the PR by hand.
    `docs/adrs/INDEX.md` is generated: resolve every other conflict first,
    then run `python3 scripts/adr_index.py --write`. A resolution that only
    keeps one side, the other or both, and writes no new code, is pushed as it

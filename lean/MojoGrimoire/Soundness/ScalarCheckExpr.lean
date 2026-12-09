@@ -60,7 +60,7 @@ theorem ScalarCheck.binaryOperandReads {prog : Program} {L : List Name} {P : Lis
   have fa := opArg_of_expr ha
   have fb := opArg_of_expr hb
   unfold checkBinary
-  rw [scalarHeldLeft fa op b]
+  rw [scalarHeldLeft fa fb]
   simp only [Bool.false_eq_true, ↓reduceIte]
   apply CheckReads.typedFirst
   apply CheckReads.bind (scalarLeftLacks fa s op)

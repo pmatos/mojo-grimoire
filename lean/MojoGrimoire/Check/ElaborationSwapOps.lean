@@ -118,8 +118,18 @@ theorem checkBinaryTemps_eq (p : Program) (original : Expr) (check : Bool → (C
     funext op lhs rhs pre post right; exact checkLogicTemps_eq p op lhs rhs pre post right
   simp only [checkBinaryTemps, logic, endDrops_eq, finishGetterLoads_eq]
 
-theorem heldLeft_eq (p : Program) (op : BinOp) (a b : Expr) : heldLeft (elabProgram p) op a b = heldLeft p op a b := by
-  simp [heldLeft, heldCopy_eq, operandFit_eq]
+theorem convertedConstraint_eq (p : Program) (op : BinOp) (a b : Expr) :
+    convertedConstraint (elabProgram p) op a b = convertedConstraint p op a b := by
+  simp [convertedConstraint, heldCopy_eq, operandFit_eq]
+
+theorem conversionConstraint_eq (p : Program) (op : BinOp) (a b : Expr) (typeA typeB : CheckM Ty) :
+    conversionConstraint (elabProgram p) op a b typeA typeB =
+      conversionConstraint p op a b typeA typeB := by
+  simp only [conversionConstraint, convertedConstraint_eq]
+
+theorem heldLeft_eq (p : Program) (op : BinOp) (a b : Expr) (typeA typeB : CheckM Ty) :
+    heldLeft (elabProgram p) op a b typeA typeB = heldLeft p op a b typeA typeB := by
+  simp [heldLeft, heldCopy_eq, operandFit_eq, conversionConstraint_eq]
 
 theorem readsSelf_eq (p : Program) (op : BinOp) (a : Expr) : readsSelf (elabProgram p) op a = readsSelf p op a := by
   simp [readsSelf]

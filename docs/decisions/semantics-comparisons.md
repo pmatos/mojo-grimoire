@@ -54,9 +54,7 @@ it to lists. Part 1 of #166 and #185 model the element types `Int`,
   `[] == xs`, `xs == [1, 2]` and `xs == [[1]]` run, and so do
   `[a[0], a[1]] == List[Int]()`, `List[Int]() == [a[0]]`, `[] ==
   List[Int]()` and `[[1]] == List[List[Int]]()`; `[1] == List[Bool]()`
-  and `List[Int]() == [1]` are type mismatches. A held-copy literal
-  beside one is checked by its fit: `[y] == List[Int]()` is
-  `implicitCopy`, `List[List[Int]]() == [y, [t]]` `typeMismatch`. A list has no `<`, so
+  and `List[Int]() == [1]` are type mismatches. A list has no `<`, so
   a literal compared with it by `<` keeps its own type. The literal on
   the right is checked as the method's argument (`rightParam`), and the
   copies inside its elements' own expressions come before its misfit,
@@ -153,31 +151,33 @@ compiler says.
 
 A literal that holds a place whose value is not implicitly copyable is
 ordered by its conversion to the other operand's type (#338). On the
-left, beside a right operand that is no literal, one that fits is
-converted, and its copy comes as its elements are built:
-`[y, [x]] != rl`, with `y: List[Int]` and `rl: List[List[Int]]`, is
-`implicitCopy`, as the compiler says. One that is not converted, or does
-not fit, or that is compared with another literal, is built on its own
-first, so that `[y] > al` and `[y] == t` are `implicitCopy` before the
-misfit (`heldLeft`). Either way the operands' own expressions are typed
-first, so that `[y] == -t` is `missingMethod`. On the right, beside a left operand that holds no
-such place, one that does not fit is a type mismatch before its
-elements are built: `rl == [y, [t]]` and `[[1]] >= [y]` are
-`typeMismatch`. So is a literal on the right that does not fit a left
+left, beside a right operand that is no open literal, one that fits is
+converted, and its copy comes as its elements are built: with
+`y: List[Int]` and `rl: List[List[Int]]`, `[y, [x]] != rl`,
+`[y, [x]] == List[List[Int]]()` and `[y] == List[Int]()` are
+`implicitCopy`, as the compiler says. Any other is built on its own
+first, so `[y] > al`, `[y] < [y]` and `[y] == t` are `implicitCopy`
+before the misfit
+(`heldLeft`), once the operands' own expressions are typed:
+`[y] == -t` is `missingMethod`. So is one of another length than one
+beside an `Int`, whose fit waits for SIMD's constraint, when an element
+does not fit `Int`: `[y, y] == x` and `[y, y, y] < 1` are
+`implicitCopy`, and `[y, x] == x` and `[y, 2] == x`, whose elements
+differ, are type mismatches. On the right, beside a left operand that
+holds no such place, one that does not fit is a type mismatch before its
+elements are built: `rl == [y, [t]]`, `List[List[Int]]() == [y, [t]]`
+and `[[1]] >= [y]`. One that fits an array whose comparison does not
+conform is that method's `violatedConstraint`, before its copies:
+`al < [y, [x]]`. One that fits a comparison that conforms is converted,
+and its copy comes as its elements are built: `rl == [y, [x]]` is
+`implicitCopy`. So is a literal on the right that does not fit a left
 operand of a scalar type: its places are copied after the misfit
 (#363), so `x == [[y]]` and `t == [[y]]` are `typeMismatch`, as the
-compiler says.
+compiler says. `List[Int]() < a` keeps its own misfit, `missingMethod`.
 
 Not yet modelled. Each stays rejected, with a class that is still not
 the compiler's; where #185 changed the class, the bullet says so:
 
-- The rest of the comparisons with a literal that holds a place whose
-  value is not implicitly copyable keep every check they had before
-  #166 (`keepsBefore`), and wait for #338: a literal on the right that
-  fits an array whose comparison does not conform, `al < [y, [x]]`,
-  is `implicitCopy` where the compiler reports `violatedConstraint`
-  first, and one on the left compared with an `Int`, `[y, y] == x`,
-  whose conversion waits for #165 and #170, keeps its class too.
 - A literal on the left with no type of its own that does not fit the
   right operand, or that the comparison does not convert, `[[]] == a`,
   `[[]] < v` or `[] == []`, which the compiler cannot type ("cannot emit an empty list without a contextual type", a message
