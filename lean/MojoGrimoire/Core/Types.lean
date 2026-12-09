@@ -53,10 +53,6 @@ def baseName (n : Name) : Name :=
   | '$' :: rest => if rest.isEmpty then n else String.ofList rest.reverse
   | _ => n
 
-/-- Whether the internal name `n` names a declaration after the first of
-its name, which is `baseName n`. -/
-def isOverloadName (n : Name) : Bool := baseName n != n
-
 /-- The name of a call of the name `base` that fits no overload. -/
 def noMatchName (base : Name) : Name := base ++ "$?"
 

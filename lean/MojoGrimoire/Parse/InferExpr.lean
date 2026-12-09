@@ -116,14 +116,6 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- The argument that inference gave a literal passed to the parameter
-`prm`, given the literal's inferred form `a'`: an `Int` that the literal
-became is put back in a literal when `prm` is `mut` or `ref`, so that it
-stays a temporary. Callers pass only the form of a literal. -/
-def literalArg (prm : Param) (a' : Expr) : Expr :=
-  if (prm.conv == .mutable || prm.conv == .ref) && !(a' matches .list ..) then .list .int [a']
-  else a'
-
 mutual
 /-- Infers inside the place `p`, and gives its type, if it has one. -/
 def inferPlace (prog : Program) (env : TyEnv) : Place → Place × Option Ty
@@ -172,8 +164,9 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
     | some (s, fd) => callOfCallable s fd (.var f) (inferArgs prog env fd.params.tail args)
     | none =>
       let hidden := (env.lookup f).isSome
-      match env.overloadCall prog (if hidden then [] else funCandidates prog f) f
-          (Thunk.mk fun _ => inferList prog env [] args) false (inferArgs prog env · args) .call with
+      let typed := Thunk.mk fun _ => inferList prog env [] args
+      match env.overloadCall prog (if hidden then [] else funCandidates prog f) f typed false
+          (inferArgsWith prog env · args (reusedArgs args typed.get)) .call with
       | some r => r
       | none =>
       let sig := if hidden then none else (callSig prog f).toOption
@@ -190,8 +183,9 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
     | .var x, none =>
       match findStruct prog x with
       | some sd =>
-        match env.overloadCall prog (methodCandidates prog (.struct x) m) m
-            (Thunk.mk fun _ => inferList prog env [] args) false (inferArgs prog env · args)
+        let typed := Thunk.mk fun _ => inferList prog env [] args
+        match env.overloadCall prog (methodCandidates prog (.struct x) m) m typed false
+            (inferArgsWith prog env · args (reusedArgs args typed.get))
             (.call <| methodCallee x ·) with
         | some r => r
         | none =>
@@ -202,9 +196,10 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
         | none => (.call (methodCallee x m) (inferArgs prog env [] args), none)
       | none => (.method p' m (inferArgs prog env [] args), none)
     | _, _ =>
+      let typed := Thunk.mk fun _ => inferList prog env [] args
       match env.overloadCall prog (pt.elim [] (methodCandidates prog · m)) m
-          (Thunk.mk fun _ => (.place p, pt) :: inferList prog env [] args) true
-          (inferArgs prog env · args) (.method p' ·) with
+          (Thunk.mk fun _ => (.place p, pt) :: typed.get) true
+          (inferArgsWith prog env · args (reusedArgs args typed.get)) (.method p' ·) with
       | some r => r
       | none =>
       match sig, declaredMethod prog (pt.bind fun t => (fieldOf prog t m).toOption) "__call__" with
@@ -309,6 +304,16 @@ def inferArgs (prog : Program) (env : TyEnv) : List Param → List Expr → List
   | [], args => (inferList prog env [] args).map (·.1)
   | _ :: _, [] => []
   termination_by _ args => (sizeOf args, 3)
+
+/-- `inferArgs`, but each argument that `done` already holds inferred
+(`reusedArgs`) is taken as it is, not inferred again. -/
+def inferArgsWith (prog : Program) (env : TyEnv) :
+    List Param → List Expr → List (Option Expr) → List Expr
+  | prm :: prms, a :: args, d :: ds =>
+    (match d with | some e => e | none => inferArg prog env prm a) ::
+      inferArgsWith prog env prms args ds
+  | prms, args, _ => inferArgs prog env prms args
+  termination_by _ args _ => (sizeOf args, 5)
 
 /-- Infers inside the argument `a` passed to the parameter `prm`
 (`inferArgs`). -/

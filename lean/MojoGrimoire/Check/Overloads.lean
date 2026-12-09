@@ -9,9 +9,10 @@ and then the one with the fewest bound parameters; a tie is an ambiguous
 call (#417). Each declaration of the overloaded name is a candidate.
 
 What a call knows of an argument is its type, whether it is a place that
-may change, and, when it is a list literal, its length and element type:
-a list literal with no type of its own converts to any list or array
-type it fits, or to an `Int`, which costs one implicit conversion, and it
+may change, and, when it is a list literal with no type of its own, the
+types it fits, as the forms of its elements give them: it converts to
+any list or array type it fits, or to an `Int`, at one implicit
+conversion, and it
 passes to an owned parameter without a convention mismatch and to a
 borrowed one with one. Any other argument fits its own type alone.
 
@@ -36,22 +37,13 @@ inductive ArgForm where
   | transfer
   deriving DecidableEq, Repr
 
-/-- What a call knows of a list literal argument: the type of its
-elements, if they have one, its length, and whether it is a literal with
-no type of its own, which converts to any type it fits. -/
-structure LitInfo where
-  elem : Option Ty
-  len : Nat
-  untyped : Bool
-  deriving DecidableEq, Repr
-
 /-- What a call knows of an argument before it checks it: its type, how it
-is passed, and, when it is a list literal, what the literal holds. -/
+is passed, and, when it is a list literal with no type of its own, which
+types it fits, as the forms of its elements give them. -/
 structure ResArg where
   ty : Option Ty
   form : ArgForm
-  lit : Option LitInfo := none
-  deriving DecidableEq, Repr
+  litFit : Option (Ty → Bool) := none
 
 /-- A declaration a call may run, and the name the call names it by, which
 is the internal name of an overloaded declaration (`overloadName`). -/
@@ -75,33 +67,19 @@ inductive Pick where
   | noneFit
   | ambiguous
 
-/-- Whether the list literal with no type of its own that `li` describes
-fits the type `t`: with one implicit conversion, to a list of its
-elements' type or an array of its length. An `Int`, a vector of one
-element, takes a literal of `Int`s of any length here, whose length its
-initializer checks once it runs. -/
-def litConversions (li : LitInfo) (t : Ty) : Option Nat :=
-  match li.elem, t with
-  | none, .array _ n => if n == li.len then some 1 else none
-  | none, .list _ => some 1
-  | none, .int => some 1
-  | some e, .array u n => if n == li.len && e == u then some 1 else none
-  | some e, .list u => if e == u then some 1 else none
-  | some e, .int => if e == .int then some 1 else none
-  | _, _ => none
-
 /-- Whether the argument `a` fits the parameter `p` by type, and with how
 many implicit conversions; none when it does not fit. A list literal with
-no type of its own converts (`litConversions`); any other argument fits
-its own type, and one whose type the caller could not find fits any. -/
+no type of its own converts to a type it fits, with one; any other
+argument fits its own type, and one whose type the caller could not find
+fits any. -/
 def argConversions (a : ResArg) (p : Param) : Option Nat :=
-  match a.lit.filter (·.untyped), a.ty with
-  | some li, _ => litConversions li p.ty
+  match a.litFit, a.ty with
+  | some fits, _ => if fits p.ty then some 1 else none
   | none, some t => if t == p.ty then some 0 else none
   | none, none => if p.ty == .unknown then none else some 0
 
 /-- Whether the argument `a` is a list literal with no type of its own. -/
-def ResArg.untypedLiteral (a : ResArg) : Bool := a.lit.map (·.untyped) |>.getD false
+def ResArg.untypedLiteral (a : ResArg) : Bool := a.litFit.isSome
 
 /-- The convention mismatches of the argument `a` passed to the parameter
 `p`, and none when it cannot be passed to it: a `mut` parameter takes only
@@ -122,16 +100,11 @@ def argMismatches (prog : Program) (a : ResArg) (p : Param) : Option Nat :=
     | _ => none
   | .out => none
 
-/-- The parameters that a caller passes to the declaration `fd`: those of
-its signature (`funSig`), its receiver's first for a method. -/
-def passedParams (fd : FunDecl) (method : Bool) : List Param :=
-  (funSig fd method).params
-
 /-- The number of bound parameters of the declaration `fd`: those a caller
 passes, and an origin for each `ref` parameter, which the compiler binds
 too. -/
-def boundCount (fd : FunDecl) (method : Bool) : Nat :=
-  let ps := passedParams fd method
+def boundCount (fd : FunDecl) : Nat :=
+  let ps := (funSig fd false).params
   ps.length + ps.countP (·.conv == .ref)
 
 /-- The implicit conversions and the convention mismatches of the
@@ -147,12 +120,11 @@ def scoreArgs (prog : Program) : List Param → List ResArg → Option (Nat × N
 
 /-- How well the candidate `c` fits the arguments `args`, or none when one
 does not fit: the sums of each argument's implicit conversions and
-convention mismatches, and the candidate's bound parameters. -/
-def candidateScore (prog : Program) (method : Bool) (args : List ResArg)
-    (c : Candidate) : Option Score :=
-  let ps := passedParams c.fd method
-  (scoreArgs prog ps args).map fun (conv, mism) =>
-    ⟨conv, mism, boundCount c.fd method⟩
+convention mismatches, and the candidate's bound parameters. A method's
+receiver is its first argument. -/
+def candidateScore (prog : Program) (args : List ResArg) (c : Candidate) : Option Score :=
+  (scoreArgs prog (funSig c.fd false).params args).map fun (conv, mism) =>
+    ⟨conv, mism, boundCount c.fd⟩
 
 /-- Whether the score `s` is strictly better than `t`: fewer implicit
 conversions, then fewer convention mismatches, then fewer bound
@@ -163,13 +135,11 @@ def Score.better (s t : Score) : Bool :=
       (s.mismatches < t.mismatches ||
         (s.mismatches == t.mismatches && s.bindings < t.bindings)))
 
-/-- The candidate a call of the arguments `args` runs among `cands`, whose
-declarations are called as methods when `method` holds: the one that fits
-best (`Score.better`), none when none fits, and none of them when the best
-fit is a tie. -/
-def pickOverload (prog : Program) (method : Bool) (args : List ResArg)
-    (cands : List Candidate) : Pick :=
-  let scored := cands.filterMap fun c => (candidateScore prog method args c).map (c, ·)
+/-- The candidate a call of the arguments `args` runs among `cands`: the
+one that fits best (`Score.better`), none when none fits, and none of them
+when the best fit is a tie. -/
+def pickOverload (prog : Program) (args : List ResArg) (cands : List Candidate) : Pick :=
+  let scored := cands.filterMap fun c => (candidateScore prog args c).map (c, ·)
   match scored with
   | [] => .noneFit
   | first :: rest =>
@@ -183,24 +153,24 @@ def overloadKind : Conv → Conv
   | .deinit => .owned
   | c => c
 
-/-- The declarations of the free function `base`, each with its internal
-name, when they are an overload set the model renamed: more than one, and
-no two of one name. -/
-def funCandidates (prog : Program) (base : Name) : List Candidate :=
-  let ds := prog.funs.filter fun fd => baseName fd.name == base
-  if ds.length > 1 && decide (ds.map (·.name)).Nodup then
-    ds.map fun fd => ⟨fd.name, fd⟩
-  else []
+/-- The declarations among `ds` of the name `base`, each with its internal
+name, when they are an overload set the model renamed: one of them is
+`base$1`, and no two have one name. -/
+def candidatesIn (ds : List FunDecl) (base : Name) : List Candidate :=
+  if !ds.any (·.name == overloadName base 1) then [] else
+    let ds := ds.filter fun fd => baseName fd.name == base
+    if decide (ds.map (·.name)).Nodup then ds.map fun fd => ⟨fd.name, fd⟩ else []
 
-/-- The declarations of the method `base` of the type `t`, each with its
-internal name, when they are an overload set the model renamed. -/
+/-- The declarations of the free function `base` that a call chooses
+among (`candidatesIn`). -/
+def funCandidates (prog : Program) (base : Name) : List Candidate :=
+  candidatesIn prog.funs base
+
+/-- The declarations of the method `base` of the type `t` that a call
+chooses among (`candidatesIn`). -/
 def methodCandidates (prog : Program) (t : Ty) (base : Name) : List Candidate :=
   match t with
-  | .struct s => (findStruct prog s).elim [] fun sd =>
-    let ds := sd.methods.filter fun fd => baseName fd.name == base
-    if ds.length > 1 && decide (ds.map (·.name)).Nodup then
-      ds.map fun fd => ⟨fd.name, fd⟩
-    else []
+  | .struct s => (findStruct prog s).elim [] (candidatesIn ·.methods base)
   | _ => []
 
 end MojoGrimoire.Check

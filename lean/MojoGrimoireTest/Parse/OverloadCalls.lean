@@ -68,6 +68,14 @@ private def prints (ls : List String) (out : String) : Bool :=
 -- resolved, so a literal fits a list and an `Int` equally well.
 #guard (pair "k: List[Int]" "k: Int" ["print(f([1, 2, 3]))"] |> runLines).isNone
 #guard prints (pair "k: List[Int]" "k: Bool" ["print(f([1, 2]))"]) "1"
+-- An empty literal fits any list, and a literal of literals a list of
+-- lists, as the forms of their elements give them.
+#guard prints (pair "k: Bool" "k: List[Int]" ["print(f([]))"]) "2"
+#guard prints (pair "k: Bool" "k: List[List[Int]]" ["print(f([[1], [2]]), f([[1], []]))"]) "2 2"
+-- A call that returns a reference into what may change is a place that
+-- may, which a `mut` parameter takes.
+#guard prints (["def g(mut x: List[Int]) -> ref[x] List[Int]:", "    return x"] ++
+  pair "mut k: List[Int]" "k: Bool" ["var a: List[Int] = [1]", "print(f(g(a)))"]) "1"
 -- A list that has its type fits that type alone.
 #guard prints (pair "k: List[Int]" "k: Int" ["print(f(List[Int]()))"]) "1"
 -- A method: `p.m(…)` that none fits is no matching method.

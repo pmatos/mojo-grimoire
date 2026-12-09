@@ -1,4 +1,4 @@
-import MojoGrimoire.Parse.Dispatch
+import MojoGrimoire.Parse.Compared
 import MojoGrimoire.Check.Ref
 import MojoGrimoire.Check.Resolve
 import MojoGrimoire.Check.Operators
@@ -178,22 +178,17 @@ def supportedOverloads (prog : Program) (owner : Option Name) (ds : List FunDecl
     resolvedName owner d.name &&
       overloads prog ⟨owner, 0, d⟩ (ds.map fun fd => ⟨owner, 0, fd⟩)
 
-/-- A supported overload set: its scope, the name the program wrote, and
-its declarations with the internal names they stand under
-(`overloadName`), in the order the program declares them. -/
+/-- A supported overload set: its scope and the name the program wrote,
+under which its declarations stand as `overloadName` names them. -/
 structure OverloadGroup where
   owner : Option Name
   base : Name
-  decls : List MojoGrimoire.Check.Candidate
 
-/-- The declarations `ds` of one scope and name, in the order the program
-declares them, each with its internal name, when they are a supported
-overload set with more than one declaration. -/
+/-- The set of the declarations `ds` of one scope and name, when they are
+a supported overload set with more than one declaration. -/
 def groupOf (prog : Program) (owner : Option Name) (base : Name) (ds : List FunDecl) :
     Option OverloadGroup :=
-  if ds.length < 2 || !supportedOverloads prog owner ds then none else
-    some ⟨owner, base, (List.range ds.length).zip ds |>.map fun (i, fd) =>
-      ⟨overloadName base i, fd⟩⟩
+  if ds.length < 2 || !supportedOverloads prog owner ds then none else some ⟨owner, base⟩
 
 /-- The supported overload sets of the program `prog`: each name of a free
 function, and each name of a method of each struct, that the program
@@ -232,21 +227,42 @@ def renameOverloads (prog : Program) : Program :=
     structs := prog.structs.map fun sd =>
       { sd with methods := renameDecls groups (some sd.name) sd.methods } }
 
+mutual
+/-- Whether the expression `e` is a list literal with no type of its own
+whose elements are such literals too, all empty at the bottom, as `[]`
+and `[[], []]` are: a literal that has no type and no error. -/
+def emptyLiteral : Expr → Bool
+  | .list .unknown es => emptyLiterals es
+  | _ => false
+
+/-- Whether each of the expressions `es` is an `emptyLiteral`. -/
+def emptyLiterals : List Expr → Bool
+  | [] => true
+  | e :: es => emptyLiteral e && emptyLiterals es
+end
+
 /-- What a call knows of the argument `e`, of the type `t`: its type, the
-form it is passed with, and, when it is a list literal, its length and
-element type (`MojoGrimoire.Check.ResArg`). -/
+form it is passed with, a call that returns a reference into what may
+change being a place that may, and, when it is a list literal with no type
+of its own, the types it fits (`TyEnv.literalFit`; one it is not known to
+fit, it does not). -/
 def TyEnv.resArg (prog : Program) (env : TyEnv) (e : Expr) (t : Option Ty) : ResArg :=
   let form : ArgForm := match e with
     | .place p => .place (env.mutableAt prog (.place p))
     | .transfer _ => .transfer
-    | _ => .value
-  let elem := match t with
-    | some (.array u _) | some (.list u) => some u
+    | e => if env.mutableAt prog e then .place true else .value
+  let litFit := match e with
+    | .list .unknown es | .withDrops (.list .unknown es) _ _ _ =>
+      some fun u => env.literalFit prog false u (.list .unknown es) == some true
     | _ => none
-  let lit : Option LitInfo := match e with
-    | .list ty es | .withDrops (.list ty es) _ _ _ => some ⟨elem, es.length, ty == .unknown⟩
-    | _ => none
-  ⟨t, form, lit⟩
+  ⟨t, form, litFit⟩
+
+/-- Of the arguments `args` of a call, with `typed` what inference gave
+each with no type expected, the ones that need no inferring again for a
+parameter: a call or a method call, whose inference expects nothing, so
+that a call nested in the arguments of overloaded calls is inferred once. -/
+def reusedArgs (args : List Expr) (typed : List (Expr × Option Ty)) : List (Option Expr) :=
+  List.zipWith (fun a (e, _) => if a matches .call .. | .method .. then some e else none) args typed
 
 /-- The call of the overloaded name `f` among the declarations `cands`,
 with the typed arguments `args`, a method's receiver first: the call of
@@ -255,14 +271,15 @@ with the arguments that `argsFor` infers for its parameters, and the
 call's result; or the call of `noMatchName f` or `ambiguousName f` when
 none fits or two fit equally well. `build` makes the call of a name.
 None when `f` is not overloaded, or when an argument has no type, as an
-argument with an error has, which the call then reports first. -/
+argument with an error has, which the call then reports first; a list
+literal that has no type and no error (`emptyLiteral`) is chosen for. -/
 def TyEnv.overloadCall (prog : Program) (env : TyEnv) (cands : List Candidate) (f : Name)
     (args : Thunk (List (Expr × Option Ty))) (method : Bool)
     (argsFor : List Param → List Expr) (build : Name → List Expr → Expr) :
     Option (Expr × Option Ty) :=
-  if cands.length < 2 || args.get.any (·.2.isNone) then none else
+  if cands.length < 2 || args.get.any (fun (e, t) => t.isNone && !emptyLiteral e) then none else
     let rest := if method then args.get.tail else args.get
-    match pickOverload prog false (args.get.map fun (e, t) => env.resArg prog e t) cands with
+    match pickOverload prog (args.get.map fun (e, t) => env.resArg prog e t) cands with
     | .one c =>
       let sig := funSig c.fd method
       some (build c.name (argsFor sig.params), some sig.result)

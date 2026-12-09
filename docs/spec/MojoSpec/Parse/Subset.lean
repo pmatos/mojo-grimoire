@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Constructs outside the subset: readable blocks" =>
 
-:::moduleDocs (fingerprint := "18167459082775972214")
+:::moduleDocs (fingerprint := "8927303217811200303")
 :::
 
 The constructs outside the subset of Mojo that this specification covers.
@@ -118,17 +118,17 @@ target of an assignment. A $`\mathsf{break}` or $`\mathsf{continue}`
 statement is outside the subset wherever it stands.
 :::
 
-:::readable MojoGrimoire.Parse.overloadOutside (fingerprint := "16227937747518925387")
+:::readable MojoGrimoire.Parse.overloadOutside (fingerprint := "6462986082105496250")
 *Definition: overloads outside the subset.* The declarations of a name
 that are overloads (`overloads`) are outside the subset when the subset
-does not keep them (`supportedOverloads`), or when a call of the program,
+does not resolve their calls (`resolvedName`), or when a call of the program,
 once inferred, names them ambiguously (`ambiguousOverloads`). The first
 such overload is the declaration, in the order of the file, that repeats
 the name, reported at the line of its `def`; each name is decided once, at
 its first repeat.
 :::
 
-:::readable MojoGrimoire.Parse.FunDecl.outside MojoGrimoire.Parse.outsideSubset MojoGrimoire.Parse.Outside.first MojoGrimoire.Parse.parseSubset (fingerprint := "18157096482996163888")
+:::readable MojoGrimoire.Parse.FunDecl.outside MojoGrimoire.Parse.outsideSubset MojoGrimoire.Parse.Outside.first MojoGrimoire.Parse.parseSubset (fingerprint := "3068830451351287532")
 *Definition: constructs in a program.* The functions, methods,
 initializers and destructors are walked in the order of the file, each
 with its parameters in scope, and the first construct is reported at the

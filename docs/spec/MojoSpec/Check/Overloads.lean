@@ -14,13 +14,13 @@ when the Lean changes under it.
 
 #doc (Manual) "Overload resolution: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10717062667724884000")
+:::moduleDocs (fingerprint := "2656307052959566027")
 :::
 
 Which declaration of an overloaded name a call runs: the one that fits
 its arguments best, as Mojo picks it.
 
-:::readable MojoGrimoire.Check.ArgForm MojoGrimoire.Check.LitInfo MojoGrimoire.Check.ResArg MojoGrimoire.Check.Candidate MojoGrimoire.Check.Score MojoGrimoire.Check.Pick MojoGrimoire.Check.litConversions MojoGrimoire.Check.argConversions MojoGrimoire.Check.ResArg.untypedLiteral MojoGrimoire.Check.argMismatches MojoGrimoire.Check.passedParams MojoGrimoire.Check.boundCount MojoGrimoire.Check.scoreArgs MojoGrimoire.Check.candidateScore MojoGrimoire.Check.Score.better MojoGrimoire.Check.pickOverload MojoGrimoire.Check.overloadKind MojoGrimoire.Check.funCandidates MojoGrimoire.Check.methodCandidates (fingerprint := "7213109374247594336")
+:::readable MojoGrimoire.Check.ArgForm MojoGrimoire.Check.ResArg MojoGrimoire.Check.Candidate MojoGrimoire.Check.Score MojoGrimoire.Check.Pick MojoGrimoire.Check.argConversions MojoGrimoire.Check.ResArg.untypedLiteral MojoGrimoire.Check.argMismatches MojoGrimoire.Check.boundCount MojoGrimoire.Check.scoreArgs MojoGrimoire.Check.candidateScore MojoGrimoire.Check.Score.better MojoGrimoire.Check.pickOverload MojoGrimoire.Check.overloadKind MojoGrimoire.Check.candidatesIn MojoGrimoire.Check.funCandidates MojoGrimoire.Check.methodCandidates (fingerprint := "17748557275796873979")
 
 ```grammar MojoGrimoire.Check.ArgForm
 a
@@ -30,19 +30,11 @@ transfer \mathsf{transfer}
 ```
 
 
-```grammar MojoGrimoire.Check.LitInfo
-l
-elem     \mathsf{elem}
-len      \mathsf{len}
-untyped  \mathsf{untyped}
-```
-
-
 ```grammar MojoGrimoire.Check.ResArg
 a
 ty       \mathsf{ty}
 form     \mathsf{form}
-lit      \mathsf{lit}
+litFit   \mathsf{litFit}
 ```
 
 
@@ -71,13 +63,15 @@ ambiguous  \mathsf{ambiguous}
 
 *Definition: how a call fits a candidate.* An argument is a place that
 may or may not change, a value, or a transfer, which passes as a value;
-a list literal also knows its element type, its length, and whether it
-has no type of its own. A candidate is a declaration and the name the
-call names it by. An argument fits a parameter of its type; a list
-literal with no type of its own fits a list of its elements' type, an
-array of its length, or an $`\mathsf{Int}` when its elements are `Int`s, with
-one implicit conversion; an $`\mathsf{Int}` checks the literal's length
-only once it is picked, so `[1, 2]` fits both `List[Int]` and `Int`. An argument
+a call that returns a reference into what may change is a place that
+may. A candidate is a declaration and the name the call names it by. An
+argument fits a parameter of its type. A list literal with no type of its
+own fits, with one implicit conversion, the types that the forms of its
+elements fit, as a literal compared with a list does: a list of a type
+each element fits, an array of its length too, or an $`\mathsf{Int}`
+when its elements are `Int`s, whose initializer checks the literal's
+length only once it is picked, so `[1, 2]` fits both `List[Int]` and
+`Int`, and `[]` any list. An argument
 mismatches its parameter's convention by one when it is a value used by
 value, such as an $`\mathsf{Int}`, passed to a `mut`, `var` or `ref`
 parameter, which takes it in memory; by one more when it is a temporary
@@ -92,10 +86,11 @@ parameters, each `ref` one twice, since it binds an origin of its own:
 so `mut` fits a place better than `ref`, and `read` better than both.
 The candidate with the fewest conversions, then the fewest mismatches,
 then the fewest bound parameters runs; none that fits is no matching
-call, and a tie on the best score is ambiguous. The candidates of a call
-of a free function are its declarations (`funCandidates`), and those of a
-method its struct's methods of that name (`methodCandidates`), when the
-program declares more than one, each under a name of its own.
+call, and a tie on the best score is ambiguous. A method's receiver is
+its first argument. The candidates of a call of a free function are its
+declarations (`funCandidates`), and those of a method its struct's
+methods of that name (`methodCandidates`), when the program declares
+more than one, each under a name of its own (`candidatesIn`).
 `overloadKind` is the kind of a convention that tells two declarations
 apart.
 :::

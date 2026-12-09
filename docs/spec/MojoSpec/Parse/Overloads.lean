@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Overloads the subset keeps: readable blocks" =>
 
-:::moduleDocs (fingerprint := "16614714540491609866")
+:::moduleDocs (fingerprint := "14176245923908454831")
 :::
 
 Two free functions, or two methods of one struct, may share a name: Mojo
@@ -79,13 +79,12 @@ construction or a copy: a special name `__m__`, initializers included,
 or `copy`.
 :::
 
-:::readable MojoGrimoire.Parse.OverloadGroup MojoGrimoire.Parse.groupOf MojoGrimoire.Parse.overloadGroups MojoGrimoire.Parse.renameDecls MojoGrimoire.Parse.renameOverloads (fingerprint := "1384139400465405863")
+:::readable MojoGrimoire.Parse.OverloadGroup MojoGrimoire.Parse.groupOf MojoGrimoire.Parse.overloadGroups MojoGrimoire.Parse.renameDecls MojoGrimoire.Parse.renameOverloads (fingerprint := "2486686093403273382")
 
 ```grammar MojoGrimoire.Parse.OverloadGroup
 g
 owner  \mathsf{owner}
 base   \mathsf{base}
-decls  \mathsf{decls}
 ```
 
 *Definition: the names of overloads.* An overload set of the program is
@@ -98,18 +97,23 @@ program under those names has each declaration of a set renamed, in
 place, so that the order of its declarations is the same.
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.resArg MojoGrimoire.Parse.TyEnv.overloadCall MojoGrimoire.Parse.ambiguousOverloads (fingerprint := "11073615056602733314")
+:::readable MojoGrimoire.Parse.emptyLiteral MojoGrimoire.Parse.emptyLiterals MojoGrimoire.Parse.TyEnv.resArg MojoGrimoire.Parse.reusedArgs MojoGrimoire.Parse.TyEnv.overloadCall MojoGrimoire.Parse.ambiguousOverloads (fingerprint := "13342027439702134654")
 *Rule: a call of overloads.* A call of an overloaded name, `f(…)` of a
 free function, `p.m(…)` of a method, its receiver first, or `S.m(…)` of
 a method of the struct `S`, gives of each argument its type, whether it
-is a place that may change, a value or a transfer, and, for a list
-literal, its element type, its length and whether it has a type of its
-own. When each argument has a type, the call names the declaration that
+is a place that may change, a value or a transfer, a call that returns a
+reference into what may change being a place that may, and, for a list
+literal with no type of its own, the types it fits. When each argument
+has a type, the call names the declaration that
 fits best, with its arguments inferred for that declaration's parameters,
 and has its result; when none fits, the call is no matching function, or
 no matching method for `p.m(…)`; and when two fit equally well, the call
-is ambiguous. When an argument has no type, as one with an error has, the
-call names the first declaration, and the argument's error comes first.
+is ambiguous. A list literal with no type and no error, such as `[]`
+(`emptyLiteral`), fits any list. When another argument has no type, as
+one with an error has, the call names the first declaration, and the
+argument's error comes first. An
+argument that is a call, or a method call, is the same for each
+declaration, and is not inferred again for the one chosen.
 The overloaded names that a call names ambiguously are outside the
 subset.
 :::

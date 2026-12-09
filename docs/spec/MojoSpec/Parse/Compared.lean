@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Expected types of literals: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10347538451186881350")
+:::moduleDocs (fingerprint := "17664953615200843983")
 :::
 
 The types that inference expects of literals, and of a literal compared
@@ -87,4 +87,13 @@ $`\mathsf{Array}[t, n]` of the first element's type $`t`, with $`t`
 expected of each other element. When the first element has no
 type, as an empty literal, the literal stays open and nothing is
 expected of the others.
+:::
+
+:::readable MojoGrimoire.Parse.literalArg (fingerprint := "2476466170180608378")
+*Definition: a literal argument.* Given the form that inference gave a
+literal passed to a parameter, with the parameter's type expected, the
+argument is that form; when the parameter is `mut` or `ref` and the
+literal became an $`\mathsf{Int}`, it is put back in a literal, so that
+it stays a temporary. It infers nothing itself, and its callers pass it
+only the form of a literal.
 :::

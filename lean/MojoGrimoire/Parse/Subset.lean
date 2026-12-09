@@ -271,18 +271,17 @@ def outSelfOutside (ds : List Declared) : Option Outside :=
 
 /-- The first overload of the program `prog` outside the subset, in the
 order of its file: the declaration, after those `seen`, that repeats a
-name of the declarations `all` that are overloads (`overloads`) the model
-does not support (`supportedOverloads`), or whose calls name one
-ambiguously (`ambiguous`), reported at the line of its `def`. Each name is
-decided once, at its first repeat. -/
-def overloadOutside (prog : Program) (ambiguous : List Name) (all : List Declared) :
+name of the declarations `all` that are overloads (`overloads`) whose
+calls the model does not resolve (`resolvedName`), or whose calls name one
+ambiguously (`ambiguous`, found only when a name repeats), reported at
+the line of its `def`. Each name is decided once, at its first repeat. -/
+def overloadOutside (prog : Program) (ambiguous : Thunk (List Name)) (all : List Declared) :
     List Declared → List Declared → Option Outside
   | _, [] => none
   | seen, d :: rest =>
     let ds := all.filter d.sameName
     if seen.countP d.sameName == 1 && overloads prog d ds &&
-        (!supportedOverloads prog d.owner (ds.map (·.decl)) ||
-          ambiguous.contains d.decl.name) then
+        (!resolvedName d.owner d.decl.name || ambiguous.get.contains d.decl.name) then
       some ⟨d.line, outsideOverload d.owner d.decl.name⟩
     else overloadOutside prog ambiguous all (d :: seen) rest
 
@@ -299,9 +298,9 @@ that a call names ambiguously, which inference finds. -/
 def parseSubset (source : String) : Except ReadError Program := do
   let (raw, bodies, declared) ← (parseLines source).mapError ReadError.syntax
   let prog := inferRaw raw
+  let ambiguous := Thunk.mk fun _ => ambiguousOverloads prog
   let found := Outside.first (outSelfOutside declared)
-    (Outside.first (overloadOutside raw (ambiguousOverloads prog) declared [] declared)
-      (outsideSubset raw bodies))
+    (Outside.first (overloadOutside raw ambiguous declared [] declared) (outsideSubset raw bodies))
   if let some o := found then throw (ReadError.outside o)
   pure prog
 

@@ -84,7 +84,10 @@ def main():
   rejects as "ambiguous call to 'f'"
   ([#417](https://github.com/pmatos/mojo-grimoire/issues/417)). Overloads
   of a free function, and of a method called by its name, are not
-  outside the subset.
+  outside the subset. Nor is one `__init__` of a `@fieldwise_init` struct
+  beside the initializer it synthesizes: the `__init__` the program
+  declares stands alone, so a construction that only the synthesized
+  one fits is rejected, where the compiler runs it.
 
 # Constructs the specification rejects
 

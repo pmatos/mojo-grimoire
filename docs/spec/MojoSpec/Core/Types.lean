@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Names, types, conventions and operators: readable blocks" =>
 
-:::moduleDocs (fingerprint := "7844453242366143326")
+:::moduleDocs (fingerprint := "11711714282291317294")
 :::
 
 The names, types, argument conventions and operators of the core calculus,
@@ -151,7 +151,7 @@ give $`0` for a zero divisor, as Mojo defines them. Constant indices and
 execution use the same functions.
 :::
 
-:::readable MojoGrimoire.Core.overloadName MojoGrimoire.Core.baseName MojoGrimoire.Core.isOverloadName MojoGrimoire.Core.noMatchName MojoGrimoire.Core.ambiguousName MojoGrimoire.Core.isNoMatchName MojoGrimoire.Core.isAmbiguousName MojoGrimoire.Core.markedBaseName (fingerprint := "16251432561801179073")
+:::readable MojoGrimoire.Core.overloadName MojoGrimoire.Core.baseName MojoGrimoire.Core.noMatchName MojoGrimoire.Core.ambiguousName MojoGrimoire.Core.isNoMatchName MojoGrimoire.Core.isAmbiguousName MojoGrimoire.Core.markedBaseName (fingerprint := "8298110398132535285")
 *Definition: the names of overloads.* The declarations of an overloaded
 name `f` stand under names of their own, in the order of the file: the
 first under `f`, and the $`i`-th after it under `f$i`. The name a

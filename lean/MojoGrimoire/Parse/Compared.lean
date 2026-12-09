@@ -17,7 +17,9 @@ that type from the start, without inferring the rest of it again.
 A comparison with a literal that holds a place whose value is not
 implicitly copyable keeps the expectations it had before #166
 (`TyEnv.heldCopy`), as the checker keeps its checks, unless its fit
-decides its order (#338).
+decides its order (#338). A literal passed to a `mut` or `ref` parameter
+that became an `Int` is put back in a literal, so that it stays a
+temporary (`literalArg`).
 -/
 
 namespace MojoGrimoire.Parse
@@ -158,5 +160,13 @@ def lenConverted (first : Expr × Option Ty) (n : Nat)
     let u := Ty.array t (n + 1)
     (.list u (e :: (rest (List.replicate n t)).map (·.1)), some u)
   | (e, none) => (.list .unknown (e :: (rest []).map (·.1)), none)
+
+/-- The argument that inference gave a literal passed to the parameter
+`prm`, given the literal's inferred form `a'`: an `Int` that the literal
+became is put back in a literal when `prm` is `mut` or `ref`, so that it
+stays a temporary. Callers pass only the form of a literal. -/
+def literalArg (prm : Param) (a' : Expr) : Expr :=
+  if (prm.conv == .mutable || prm.conv == .ref) && !(a' matches .list ..) then .list .int [a']
+  else a'
 
 end MojoGrimoire.Parse
