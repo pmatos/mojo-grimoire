@@ -267,7 +267,8 @@ theorem stripBlock_elabBlock (ctx : Ctx) (b : List Stmt) (after : List Place) :
 
 /-- Elaborating a function body only inserts drops. -/
 theorem stripBlock_elabBody (prog : Program) (sl : Slots) (env : TyEnv) (params : List Place)
-    (body : List Stmt) : stripBlock (elabBody prog sl env params body) = stripBlock body := by
+    (body : List Stmt) (entry : List Place) :
+    stripBlock (elabBody prog sl env params body entry) = stripBlock body := by
   simp [elabBody, stripBlock_append, stripBlock_drops, stripBlock_elabBlockLive]
 
 /-- The hidden variable of a temporary is one (`isTempName`). -/

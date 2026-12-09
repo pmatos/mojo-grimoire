@@ -123,7 +123,7 @@ it. The indices of `p` are evaluated first, and a slot whose last use is
 one of them dies there (#306). The old value dies with the values `e` last
 uses, before or at the store, unless it dies at the top of `e` too
 (`storeSplit`); a whole slot's new value that is not live after the
-statement dies last (#252). -/
+statement dies last, with the assigned parts it holds (#252). -/
 def elabAssign (ctx : Ctx) (p : Place) (e : Expr) (after : List Place) : List Stmt :=
   let sl := ctx.sl
   let target := if sl.isSlot p then sl.above p else sl.of p
@@ -141,8 +141,8 @@ def elabAssign (ctx : Ctx) (p : Place) (e : Expr) (after : List Place) : List St
   | none => .assign q out :: dropsAfter ctx (keptSlots ctx e) dead guarded
   | some pre =>
     .assign q (beforeStore out pre) ::
-      (dropsAfter ctx (keptSlots ctx e) (diff dead (p :: pre)) guarded ++
-        drops ctx.owned (dead.filter fun q => q == p && !(dead.any fun g => g != q && belowPlace g q)))
+      (dropsAfter ctx (keptSlots ctx e) (dead.filter (!underAny (p :: pre) ·)) guarded ++
+        drops ctx.owned ((outerOnly dead).filter (· == p)))
 
 mutual
 /-- Elaborates the statement `s`, given the slots live after it. What dies
@@ -160,7 +160,9 @@ def elabStmt (ctx : Ctx) (s : Stmt) (after : List Place) : List Stmt :=
     let no := elabBlockLive ctx b after
     let branches := union yes.1 no.1
     let c' := elabExpr ctx true c branches
-    let avail := diff (diff (union c'.uses branches) (moves sl c)) (c'.dropped ++ consumedIn ctx c)
+    let held := heldBy sl (union (diff branches yes.1) (diff branches no.1)) []
+    let avail := diff (diff (union c'.uses (union branches held)) (moves sl c))
+      (c'.dropped ++ consumedIn ctx c)
     [.ifElse c'.out
       (drops ctx.owned (diff avail yes.1) (fun _ => true) ++ yes.2)
       (drops ctx.owned (diff avail no.1) (fun _ => true) ++ no.2)]
@@ -170,7 +172,8 @@ def elabStmt (ctx : Ctx) (s : Stmt) (after : List Place) : List Stmt :=
     -- Read a returned Boolean reference before either loop edge releases its origins.
     let origins := locSlots ctx.prog sl ctx.env c
     let c' := elabExpr ctx false c (union origins (union loop.1 after))
-    let avail := diff (diff (union head origins) (moves sl c)) (c'.dropped ++ consumedIn ctx c)
+    let gone := c'.dropped ++ consumedIn ctx c
+    let avail := (diff (diff (union head origins) (moves sl c)) gone).filter (!underAny gone ·)
     .whileLoop c'.out (drops ctx.owned (diff avail loop.1) (fun _ => true) ++ loop.2) ::
       drops ctx.owned (diff avail after) (fun _ => true)
   | .ret value => [.ret (value.map (elabReturn ctx))]
@@ -224,16 +227,18 @@ them are dropped before it runs. Each owned slot is followed by its
 assigned parts, and a part of a parameter the function does not own, such
 as `self` in an initializer, is owned for its own destruction alone and
 dies first. The slots the caller reads (`Slots.kept`) are live once it
-ends; the locals die after them, the last declared first. -/
+ends; the locals die after them, the last declared first. The assigned
+parts `entry` of the parameters that hold a value on entry die before the
+body runs when it replaces them before any use (#396). -/
 def elabBody (prog : Program) (sl : Slots) (env : TyEnv) (params : List Place)
-    (body : List Stmt) : List Stmt :=
+    (body : List Stmt) (entry : List Place := []) : List Stmt :=
   let declared := union params (declaredBlock body).reverse
   let owned := declared.flatMap fun p => p :: sl.partsUnder (splitPlace p).1
   let orphans := sl.parts.filter fun q =>
     !(declared.any fun p => (splitPlace p).1 == (splitPlace q).1)
   let owned := orphans ++ owned
   let block := elabBlockLive ⟨prog, sl, owned, env, params, false, []⟩ body sl.kept
-  drops owned (diff params block.1) ++ block.2
+  drops owned (diff (params ++ entry) block.1) ++ block.2
 
 /-- The slots of the `var` and `mut` parameters among `params` whose values
 are dropped. A `mut` parameter is the caller's, which it reads once the
@@ -274,7 +279,7 @@ def elabFun (prog : Program) (fd : FunDecl) : FunDecl :=
   let out := outResult fd
   let kept := slots.kept ++ out ++ paramParts [.out] fd.params parts
   let elaborated := elabBody prog { slots with kept } env
-    ((ownedParams fd.params).reverse ++ out) body
+    ((ownedParams fd.params).reverse ++ out) body (paramParts [.owned, .mutable] fd.params parts)
   { fd with body := match fd.resultOut with
       | some p => skipEntry p.name elaborated
       | none => elaborated }

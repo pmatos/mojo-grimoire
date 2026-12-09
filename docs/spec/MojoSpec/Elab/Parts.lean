@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The assigned parts of a body: readable blocks" =>
 
-:::moduleDocs (fingerprint := "5677516864048999620")
+:::moduleDocs (fingerprint := "15065534926952833661")
 :::
 
 The assigned parts of a function body.
@@ -28,14 +28,15 @@ fields hold nothing before their first assignment, keeps them until the
 variable dies. A place on a line of its own, and $`p\,\hat{}` there, move
 nothing but what their index expressions transfer.
 
-:::readable MojoGrimoire.Elab.underField MojoGrimoire.Elab.orderPaths MojoGrimoire.Elab.Scan MojoGrimoire.Elab.markHeld MojoGrimoire.Elab.markEmpty MojoGrimoire.Elab.fillEmpty MojoGrimoire.Elab.holdsAbove MojoGrimoire.Elab.emptyExpr MojoGrimoire.Elab.scanStmt MojoGrimoire.Elab.startHeld MojoGrimoire.Elab.orderedParts MojoGrimoire.Elab.assignedParts (fingerprint := "10413459788696951756")
+:::readable MojoGrimoire.Elab.underField MojoGrimoire.Elab.orderPaths MojoGrimoire.Elab.Scan MojoGrimoire.Elab.markHeld MojoGrimoire.Elab.markEmpty MojoGrimoire.Elab.fillEmpty MojoGrimoire.Elab.holdsAbove MojoGrimoire.Elab.emptyExpr MojoGrimoire.Elab.scanStmt MojoGrimoire.Elab.startHeld MojoGrimoire.Elab.orderedParts MojoGrimoire.Elab.assignedParts (fingerprint := "13479406718096519161")
 *Definition: the assigned parts of a body.* Which proper parts of a
 value can be slots of their own is decided by scanning the body
 (`scanStmt`, `Scan`). The scan carries, for each variable, the paths that
 may already hold a value (`held`) and those that may be empty (`empty`):
 a `var` or `mut` parameter starts held whole (`startHeld`), an `out`
 parameter such as `self` starts empty, and a declaration with a value
-marks its variable held. An assignment to a path that may hold a value at
+marks its variable held. After an `if`, a path holds a value when both
+branches leave it held, and may be empty when either branch empties it. An assignment to a path that may hold a value at
 that point (`holdsAbove`) is the only one that can replace a value, so
 only that path becomes an assigned part; this keeps the unread fields of
 a struct built field by field from dying at their initialization. The

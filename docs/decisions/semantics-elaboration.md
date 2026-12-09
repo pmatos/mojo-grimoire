@@ -92,7 +92,12 @@ where its temporaries were never filled.
   print("mid"); h.r = Res(10, False)` prints `go True`, `drop 1`, `mid`.
   So does the value of a field in a branch or a loop body, of a `var`, a
   `mut` or a `mut self` parameter, and of a field whose old value is moved
-  out before the assignment. A field's first value, assigned where the
+  out before the assignment. On a path that does not replace the field
+  before its variable dies, the old value stays in the variable and dies
+  with it: after `if go: w.a = C(10)`, the else path destroys `w.a` with
+  `w`, and the `if` path at the start of its branch. A replaced field of
+  a parameter that the body replaces before any use dies before the body
+  runs. A field's first value, assigned where the
   field held nothing, as in a struct built field by field, dies with its
   variable instead, unless a later assignment replaces it. A list element
   is no such field: the element an assignment replaces dies when the new

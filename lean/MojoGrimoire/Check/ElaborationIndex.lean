@@ -183,8 +183,9 @@ theorem noIndexCalls_assignedParts (prog : Program) (env : TyEnv) (params : List
   noIndexCalls_orderedParts prog _
 
 theorem index_elabBody (prog : Program) (sl : Slots) (env : TyEnv) (params : List Place)
-    (hp : NoIndexCalls params) (hparts : NoIndexCalls sl.parts) (body : List Stmt) :
-    indexCallBlock (elabBody prog sl env params body) = indexCallBlock body := by
+    (hp : NoIndexCalls params) (hparts : NoIndexCalls sl.parts) (body : List Stmt)
+    (entry : List Place) :
+    indexCallBlock (elabBody prog sl env params body entry) = indexCallBlock body := by
   have hd : NoIndexCalls (declaredBlock body).reverse := fun p h => noIndexCalls_declaredBlock body p (List.mem_reverse.mp h)
   have hdecl : NoIndexCalls (union params (declaredBlock body).reverse) := noIndexCalls_union hp hd
   have howned : NoIndexCalls
@@ -296,22 +297,24 @@ theorem indexedCalls_elabProgram (prog : Program) : indexedCalls (elabProgram pr
     let keptExpr := slots.kept ++ outResult fd ++ paramParts [.out] fd.params parts
     have hcanon : indexCallBlock (elabBody prog ({ slots with kept := keptExpr } : Slots)
         (paramEnv fd.params) ((ownedParams fd.params).reverse ++ outResult fd)
-        ((tempBlock prog (paramEnv fd.params) 0 fd.body).1)) =
+        ((tempBlock prog (paramEnv fd.params) 0 fd.body).1)
+        (paramParts [.owned, .mutable] fd.params parts)) =
         indexCallBlock ((tempBlock prog (paramEnv fd.params) 0 fd.body).1) :=
-      index_elabBody prog _ _ _ hp' hparts _
+      index_elabBody prog _ _ _ hp' hparts _ _
     cases h : fd.resultOut with
     | none =>
       simp only [elabFun, h]
       change indexCallBlock (elabBody prog ({ slots with kept := keptExpr } : Slots) (paramEnv fd.params)
-        ((ownedParams fd.params).reverse ++ outResult fd) ((tempBlock prog (paramEnv fd.params) 0 fd.body).1))
-        = indexCallBlock fd.body
+        ((ownedParams fd.params).reverse ++ outResult fd) ((tempBlock prog (paramEnv fd.params) 0 fd.body).1)
+        (paramParts [.owned, .mutable] fd.params parts)) = indexCallBlock fd.body
       rw [hcanon, index_tempBlock]
     | some po =>
       simp only [elabFun, h]
       change indexCallBlock (skipEntry po.name (elabBody prog
         ({ slots with kept := keptExpr } : Slots) (paramEnv fd.params)
         ((ownedParams fd.params).reverse ++ outResult fd)
-        ((tempBlock prog (paramEnv fd.params) 0 fd.body).1))) = indexCallBlock fd.body
+        ((tempBlock prog (paramEnv fd.params) 0 fd.body).1)
+        (paramParts [.owned, .mutable] fd.params parts))) = indexCallBlock fd.body
       rw [indexCallBlock_skipEntry, hcanon, index_tempBlock]
   have hd (sd : StructDecl) (b : List Stmt) : indexCallBlock (elabDeinit prog sd b) = indexCallBlock b := by
     have hp : NoIndexCalls ((sd.fields.filter (needsDrop ·.2)).map (.field (.var "self") ·.1)) := by
@@ -323,7 +326,7 @@ theorem indexedCalls_elabProgram (prog : Program) : indexedCalls (elabProgram pr
     have hcanon : indexCallBlock (elabBody prog (slotsOf (some (sd.fields.map (·.1))) [] [self])
         (paramEnv [self]) ((sd.fields.filter (needsDrop ·.2)).map (.field (.var "self") ·.1))
         ((tempBlock prog (paramEnv [self]) 0 b).1)) = indexCallBlock ((tempBlock prog (paramEnv [self]) 0 b).1) :=
-      index_elabBody prog _ _ _ hp hparts _
+      index_elabBody prog _ _ _ hp hparts _ _
     change indexCallBlock (elabBody prog (slotsOf (some (sd.fields.map (·.1))) [] [self])
         (paramEnv [self]) ((sd.fields.filter (needsDrop ·.2)).map (.field (.var "self") ·.1))
         ((tempBlock prog (paramEnv [self]) 0 b).1)) = indexCallBlock b

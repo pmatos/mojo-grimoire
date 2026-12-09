@@ -121,8 +121,10 @@ def scanStmt (prog : Program) (env : TyEnv) (refs : List Name) (held empty : Lis
   | .print es => ⟨[], held, emptyExprs empty es⟩
   | .ret e => ⟨[], held, match e with | some e => emptyExpr empty e | none => empty⟩
   | .ifElse c a b =>
-    ⟨(scanBlock prog env refs held (emptyExpr empty c) a).parts ++
-      (scanBlock prog env refs held (emptyExpr empty c) b).parts, held, empty⟩
+    let yes := scanBlock prog env refs held (emptyExpr empty c) a
+    let no := scanBlock prog env refs held (emptyExpr empty c) b
+    -- A path holds a value after the `if` when both branches leave it held.
+    ⟨yes.parts ++ no.parts, yes.held.filter no.held.contains, union yes.empty no.empty⟩
   | .whileLoop c body =>
     let first := scanBlock prog env refs held (emptyExpr empty c) body
     -- A second iteration replaces what the first one left at the same path.

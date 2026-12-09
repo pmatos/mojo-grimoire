@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "ASAP elaboration: readable blocks" =>
 
-:::moduleDocs (fingerprint := "18394458930752302475")
+:::moduleDocs (fingerprint := "11433628882153004184")
 :::
 
 Destruction as soon as possible: making each destruction explicit.
@@ -100,7 +100,7 @@ reference may point into.
 `MojoGrimoire.Elab.Operations` makes explicit the operations inside
 expressions; this module makes explicit statements, blocks and bodies.
 
-:::readable MojoGrimoire.Elab.topOperands MojoGrimoire.Elab.topDirect MojoGrimoire.Elab.topPlaces MojoGrimoire.Elab.topDrops MojoGrimoire.Elab.storeSplit MojoGrimoire.Elab.beforeStore MojoGrimoire.Elab.keptSlots MojoGrimoire.Elab.dropsAfter MojoGrimoire.Elab.elabAssign (fingerprint := "3242087364832992119")
+:::readable MojoGrimoire.Elab.topOperands MojoGrimoire.Elab.topDirect MojoGrimoire.Elab.topPlaces MojoGrimoire.Elab.topDrops MojoGrimoire.Elab.storeSplit MojoGrimoire.Elab.beforeStore MojoGrimoire.Elab.keptSlots MojoGrimoire.Elab.dropsAfter MojoGrimoire.Elab.elabAssign (fingerprint := "2084843852587361719")
 *Definition: assignments.* In $`p = e`, the indices of $`p` are evaluated
 before $`e`, and a value whose last use is one of them dies there, before
 the value. The values that the operation at
@@ -137,7 +137,7 @@ variable and the parts above it stay live, so the part's new value dies
 where its variable does.
 :::
 
-:::readable MojoGrimoire.Elab.elabStmt MojoGrimoire.Elab.elabBlockLive MojoGrimoire.Elab.elabBlock (fingerprint := "16123030581445794867")
+:::readable MojoGrimoire.Elab.elabStmt MojoGrimoire.Elab.elabBlockLive MojoGrimoire.Elab.elabBlock (fingerprint := "273766563614015196")
 *Definition: the destruction of values.* Given the slots live after a statement:
 
 - a simple statement's expressions are made explicit, and the statement is
@@ -164,14 +164,18 @@ where its variable does.
 - the test of an `if` is made explicit with the slots live at the start of
   either branch live after it, and each branch starts with the drops of
   the slots live before the `if` that the test neither moves, destroys nor
-  consumes and that are not live at the start of the branch. These drops
-  inspect the slot because it can already be empty on this path;
+  consumes and that are not live at the start of the branch, among them
+  the assigned parts that a slot dying at the start of either branch
+  holds (`heldBy`): on the path where it dies, it destroys them, and on
+  the other one they die at the start of the branch unless it uses them.
+  These drops inspect the slot because it can already be empty on this path;
 - the test of a `while` loop is made explicit with the slots live at the
   start of its body or after the loop live after it, as an `if` test is,
   so an operation in the test destroys a value whose last use it is, also
   when `and` or `or` skips the operand that uses it. As for an
   `if`, the body starts with the drops of the slots live at the loop's
-  head that the test neither moves, destroys nor consumes and that are not
+  head that the test neither moves, destroys nor consumes, nor holds in a
+  slot it destroys or consumes, and that are not
   live at the start of the body, such as one that a test `b.go`, a place,
   only reads and that the body assigns again before any use; the loop is
   followed by the drops of those that are dead after it. Both sets of
@@ -194,7 +198,7 @@ A while test that returns a Boolean reference keeps its origins until execution 
 whose last use was the test.
 :::
 
-:::readable MojoGrimoire.Elab.elabBody MojoGrimoire.Elab.ownedParams MojoGrimoire.Elab.paramEnv MojoGrimoire.Elab.outResult MojoGrimoire.Elab.outResult_nil MojoGrimoire.Elab.skipEntry MojoGrimoire.Elab.elabFun (fingerprint := "15958399782004929744")
+:::readable MojoGrimoire.Elab.elabBody MojoGrimoire.Elab.ownedParams MojoGrimoire.Elab.paramEnv MojoGrimoire.Elab.outResult MojoGrimoire.Elab.outResult_nil MojoGrimoire.Elab.skipEntry MojoGrimoire.Elab.elabFun (fingerprint := "13926026614776910359")
 *Definition: function bodies.* A function owns its `var` and `mut`
 parameters and its local variables whose values are dropped, and the
 `out` parameter that is its result, with the assigned parts of these: a
@@ -206,7 +210,8 @@ the parameters die first, then the temporaries that a call borrows, then
 the local variables, each the last declared first: the destruction of values knows which
 owned slots are parameters, so that an operation destroys them before its
 temporaries even at the top of a statement (`splitPost`). An owned parameter that its body does not use before it defines it is
-dropped before the body runs; the `out` result is kept for the caller,
+dropped before the body runs, and so is an assigned part of a `var` or
+`mut` parameter that the body replaces before any use; the `out` result is kept for the caller,
 like a `mut` parameter, so only the value an assignment to it replaces
 dies, at its last use (`outResult`); the entry drop of that slot is
 skipped, since it holds an uninitialized blank on entry, which is no value
@@ -219,7 +224,7 @@ call in whose arguments it is made, with that call's temporaries, the
 last made first (`Elaborated.opAt`).
 :::
 
-:::readable MojoGrimoire.Elab.elabDeinit (fingerprint := "1063964418275170989")
+:::readable MojoGrimoire.Elab.elabDeinit (fingerprint := "4201230633365754194")
 *Definition: destructors.* In `__deinit__(deinit self)` the fields of
 `self` are slots of their own. Those whose values are dropped are owned on
 entry, and die in their order when several die at once. So such a field

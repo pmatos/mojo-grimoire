@@ -23,19 +23,34 @@ theorem mustWrite_copies (sl : Slots) (names : List Name) (after : List Place) :
   | nil => rfl
   | cons x xs ih => simp [mustWriteBlock, mustWrite, union, ih]
 
+theorem mem_union_of_left {a b : List Place} {q : Place} (h : q ∈ a) : q ∈ union a b := by
+  unfold union
+  exact List.mem_append_left _ h
+
+/-- A slot live after a block of copies, or one that the block copies, is
+live before it. -/
 theorem lives (ctx : Ctx) (names : List Name) (after : List Place) (q : Place)
     (direct : ∀ x ∈ names, ctx.sl.of (.var x) = [.var x]) :
-    q ∈ (elabBlockLive ctx (copies names) after).1 ↔ q ∈ after ∨ ∃ x ∈ names, q = .var x := by
+    q ∈ after ∨ (∃ x ∈ names, q = .var x) → q ∈ (elabBlockLive ctx (copies names) after).1 := by
   haveI : LawfulBEq Place := {eq_of_beq := (Place.beq_iff _ _).mp, rfl := (Place.beq_iff _ _).mpr rfl}
   induction names with
-  | nil => simp [copies,elabBlockLive]
+  | nil => intro h; simpa [copies,elabBlockLive] using h
   | cons x xs ih =>
+    intro h
     have root := direct x List.mem_cons_self
     have tail := ih (fun y hy => direct y (List.mem_cons_of_mem _ hy))
-    change q ∈ liveStmt ctx.prog ctx.sl ctx.env (copyStmt x) (elabBlockLive ctx (copies xs) after).1 ↔ _
+    change q ∈ liveStmt ctx.prog ctx.sl ctx.env (copyStmt x) (elabBlockLive ctx (copies xs) after).1
+    simp only [liveStmt, withHeld]
+    apply mem_union_of_left
     by_cases isFirst : q = .var x
-    · simp [liveStmt,uses,root,indexUses,union,isFirst]
-    · simp [liveStmt,uses,root,indexUses,union,isFirst,tail]
+    · simp [uses,root,indexUses,union,isFirst]
+    · have later : q ∈ (elabBlockLive ctx (copies xs) after).1 := tail (by
+        rcases h with h | ⟨y, hy, rfl⟩
+        · exact .inl h
+        · rcases List.mem_cons.mp hy with rfl | hy
+          · exact absurd rfl isFirst
+          · exact .inr ⟨y, hy, rfl⟩)
+      simp [uses,root,indexUses,union,isFirst,later]
 
 theorem single (prog : Program) (sig : FunDecl) (s : State) (x : Name) :
     (checkBlock prog sig [copyStmt x]).run s =
@@ -99,7 +114,7 @@ theorem checked (ctx : Ctx) (terms : Program) (sig : FunDecl) (names : List Name
         exact (mem_copy_drops ctx x tail.1 _ direct).mp killed |>.2.2 needed
       have restFrame (y) (mem : y ∈ xs) : ∃ w, visible y srcMid = some w ∧ visible y next = some w ∧ w.access = .owned ∧ ctx.sl.of (.var y) = [.var y] := by
         obtain ⟨w,orig,low,own,norm⟩ := frame y (List.mem_cons_of_mem _ mem)
-        have needed := (lives ctx xs after (.var y) normally).mpr (.inr ⟨y,mem,rfl⟩)
+        have needed := lives ctx xs after (.var y) normally (.inr ⟨y,mem,rfl⟩)
         exact ⟨w,srcStable ▸ orig,(survives y needed).trans low,own,norm⟩
       obtain ⟨out,restOk,preservePhase,preserveLive,keepAfter⟩ := ih srcMid next result restFrame
         (srcStable ▸ fa) (changed.phase.trans fb) (srcStable ▸ la) ((live_kept changed).trans lb) source
@@ -110,5 +125,5 @@ theorem checked (ctx : Ctx) (terms : Program) (sig : FunDecl) (names : List Name
       · rw [compiled,checkBlock_append,StateT.run_bind,headValid]
         exact restOk
       · intro y hy
-        exact (keepAfter y hy).trans (survives y ((lives ctx xs after (.var y) normally).mpr (.inl hy)))
+        exact (keepAfter y hy).trans (survives y (lives ctx xs after (.var y) normally (.inl hy)))
 end MojoGrimoire.Check.CopySequence

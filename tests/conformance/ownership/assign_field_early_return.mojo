@@ -1,0 +1,60 @@
+struct C(ImplicitlyCopyable):
+    var id: Int
+
+    def __init__(out self, id: Int):
+        self.id = id
+
+    def __deinit__(deinit self):
+        print("drop", self.id)
+
+
+struct W(Copyable):
+    var a: C
+    var b: C
+
+    def __init__(out self, var a: C, var b: C):
+        self.a = a^
+        self.b = b^
+
+    def reset(mut self, k: Int):
+        print("in", self.a.id)
+        print("mid")
+        self.a = C(k)
+        print("set", self.a.id)
+
+
+struct N(Movable):
+    var w: W
+    var k: Int
+
+    def __init__(out self, var w: W, k: Int):
+        self.w = w^
+        self.k = k
+
+
+def pick(ref x: C, ref y: C) -> ref [x] C:
+    return x
+
+
+def bump(c: C) -> C:
+    return C(c.id + 100)
+
+
+def take(var c: C) -> C:
+    print("took", c.id)
+    return C(c.id + 1)
+
+
+def f(var w: W, stop: Bool) -> Int:
+    print("go", w.a.id)
+    if stop:
+        return 0
+    w.a = C(10)
+    print("after", w.a.id)
+    return 1
+
+
+def main():
+    _ = f(W(C(1), C(2)), True)
+    print("--")
+    _ = f(W(C(3), C(4)), False)

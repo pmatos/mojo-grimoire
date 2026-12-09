@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Elaboration only inserts drops: readable blocks" =>
 
-:::moduleDocs (fingerprint := "1240585394136854503")
+:::moduleDocs (fingerprint := "13148165386042379739")
 :::
 
 The destruction of values only inserts drops and the hidden variables of temporaries.
@@ -82,7 +82,7 @@ value only wraps the value in drops, so erasing the drops of an explicit assignm
 assignment, with its drops erased.
 :::
 
-:::readable MojoGrimoire.Elab.stripExpr_elabReturn MojoGrimoire.Elab.stripBlock_elabStmt MojoGrimoire.Elab.stripBlock_elabBlockLive MojoGrimoire.Elab.stripBlock_elabBlock MojoGrimoire.Elab.stripBlock_elabBody (fingerprint := "8552418987395670685")
+:::readable MojoGrimoire.Elab.stripExpr_elabReturn MojoGrimoire.Elab.stripBlock_elabStmt MojoGrimoire.Elab.stripBlock_elabBlockLive MojoGrimoire.Elab.stripBlock_elabBlock MojoGrimoire.Elab.stripBlock_elabBody (fingerprint := "10266570189885390465")
 *Lemma: statements, blocks and bodies.* Erasing the drops of the
 explicit value of a `return` gives the value, and erasing the drops of
 an explicit statement, block or body gives what was made explicit, with its

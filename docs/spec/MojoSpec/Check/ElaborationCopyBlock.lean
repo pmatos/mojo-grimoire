@@ -7,11 +7,11 @@ open MojoSpecSite
 
 #doc (Manual) "Last use in a sequence of copies" =>
 
-:::moduleDocs (fingerprint := "13165059627911451203")
+:::moduleDocs (fingerprint := "12107875109080159620")
 :::
 
-:::readable MojoGrimoire.Check.CopySequence.copies MojoGrimoire.Check.CopySequence.copyStmt MojoGrimoire.Check.CopySequence.mustWrite_copies MojoGrimoire.Check.CopySequence.lives (fingerprint := "11386575690965139295")
-A sequence that discards copies may name the same variable many times. Its live roots on entry are precisely the ordinary variables copied in the sequence together with the places still live afterward.
+:::readable MojoGrimoire.Check.CopySequence.copies MojoGrimoire.Check.CopySequence.copyStmt MojoGrimoire.Check.CopySequence.mustWrite_copies MojoGrimoire.Check.CopySequence.mem_union_of_left MojoGrimoire.Check.CopySequence.lives (fingerprint := "9642888940213544828")
+A sequence that discards copies may name the same variable many times. Its live roots on entry include the ordinary variables copied in the sequence and the places still live afterward, since a slot in the first set of a union is in the union.
 :::
 
 :::readable MojoGrimoire.Check.CopySequence.single MojoGrimoire.Check.CopySequence.same_copy MojoGrimoire.Check.CopySequence.live_kept (fingerprint := "17061242874928823581")
