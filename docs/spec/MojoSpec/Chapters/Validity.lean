@@ -204,20 +204,6 @@ The compiler accepts it. The specification rejects it as
 `uninitializedAtExit`, since nothing initializes `self`
 ([#161](https://github.com/pmatos/mojo-grimoire/issues/161)).
 
-## Comparisons of literals
-
-```
-def main():
-    var a = [1, 2]
-    print([2] < [3], [a[0], a[1]] == List[Int]())
-```
-
-The compiler compares two one-element literals as arrays, and a literal
-with an empty list built by `List[u]()`, and prints `True False`. The
-specification rejects both as `typeMismatch`
-([#166](https://github.com/pmatos/mojo-grimoire/issues/166),
-[#321](https://github.com/pmatos/mojo-grimoire/issues/321)).
-
 ## `not` of an `Int`, and of a struct whose `__bool__` gives no `Bool`
 
 ```
