@@ -134,9 +134,10 @@ def passOn (c : Conv) (m : Bool) : Bool :=
   | _ => false
 
 mutual
-/-- Whether `e` is a subscript that Mojo reads late (`lateGetter`), which
-elaboration does not name as a temporary (#378), or a call that returns a
-reference with one among its origin arguments, at any depth. -/
+/-- Whether `e` is a subscript that Mojo reads late (`lateGetter`), or a
+call that returns a reference with one among its origin arguments, at any
+depth. Elaboration now names such a subscript as a temporary too (#378);
+this predicate remains for the characterization lemmas of the checker. -/
 def lateCall (prog : Program) : Expr → CheckM Bool
   | .call f args => do
     if lateGetter prog f then return true
@@ -215,11 +216,11 @@ def originsOf (prog : Program) (strict : Bool) (os : List Name) (params : List P
           pure (some (rest, false))
         else
           let some (qs, mq) ← locOfAs prog strict a mutableOf
-            | do pure (if strict || (← lateCall prog a) then none else some (rest, false))
+            | do pure (if strict then none else some (rest, false))
           pure (some (qs ++ rest, m && passOn prm.conv mq))
       else
         let some (qs, mq) ← locOfAs prog strict a mutableOf
-          | do pure (if strict || (← lateCall prog a) then none else some (rest, false))
+          | do pure (if strict then none else some (rest, false))
         pure (some (qs ++ rest, m && passOn prm.conv mq))
     else pure (some (rest, m))
   | _, _ => pure (some ([], true))

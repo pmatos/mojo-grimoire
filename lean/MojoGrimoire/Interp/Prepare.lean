@@ -64,15 +64,19 @@ pending arguments are loaded. -/
   | _, a@(.withDrops (.list _ _) _ _ _) => do
     let o ← operand a
     pure (if passedByValue prog prm then .load o else .temp o)
-  | _, a => match lateCall prog a with
-    | some _ => do
+  | _, a => match lateTemp prog a with
+    | some (x, _) => do
       let o ← operand a
-      pure (if passedByValue prog prm then .load o else .temp o)
-    | none => do match ← result a with
-      | .ref r => if passedByValue prog prm then pure (.load (.loc r)) else pure (.arg (.place r))
-      | .value v =>
-        if passedByValue prog prm then pure (.arg (.value v))
-        else do pure (.arg (.temp (← alloc v)))
+      if passedByValue prog prm then pure (.load o) else pure (.literal o (some x))
+    | none => match lateCall prog a with
+      | some _ => do
+        let o ← operand a
+        pure (if passedByValue prog prm then .load o else .temp o)
+      | none => do match ← result a with
+        | .ref r => if passedByValue prog prm then pure (.load (.loc r)) else pure (.arg (.place r))
+        | .value v =>
+          if passedByValue prog prm then pure (.arg (.value v))
+          else do pure (.arg (.temp (← alloc v)))
 
 /-- Whether the place is the element of an `Int`, `k[i]`, from the types of
 the variables `env`: its base is an `Int`. -/

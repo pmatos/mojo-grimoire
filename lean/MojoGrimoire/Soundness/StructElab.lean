@@ -122,13 +122,13 @@ theorem tempExpr_field {prog : Program} {P : List (Name × Ty)} (noOrigins : NoO
     obtain ⟨callee, hargs, -⟩ := opArg_call h
     have ht := tempArgs_field noOrigins env acc args hargs
     cases hc : Check.callSig prog f with
-    | error => simp [tempExpr, refCallee, hc, Except.toOption, ht]
+    | error => simp [tempExpr, refCallee, hc, Except.toOption, ht, wrapLateGetters_nil]
     | ok sig =>
       have o := noOrigins f sig callee hc
       obtain ⟨self, params, result, origin, generic⟩ := sig
       simp only at o
       subst o
-      simp [tempExpr, refCallee, hc, Except.toOption, ht]
+      simp [tempExpr, refCallee, hc, Except.toOption, ht, wrapLateGetters_nil]
   | .place p, h => by
     obtain ⟨x, steps, path⟩ := opArg_place h
     simp [tempExpr, tempPlace_fields prog env acc path]

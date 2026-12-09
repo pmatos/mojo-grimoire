@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "The order of evaluation" =>
 
-:::moduleDocs (fingerprint := "8651797173042910547")
+:::moduleDocs (fingerprint := "3710608715096856347")
 :::
 
 The order in which operands and arguments are evaluated and read, stated over the machines that the runs of an operation's parts leave: the store and the lines printed. A variable as an operand is located, not read, and an operand that is no place, literal or transfer, and is not a subscript read late is evaluated at once, the calls in it with their effects; when no call in an operand runs code of a struct, no operand is read late. An arithmetic or comparison operator evaluates its left operand, then its right one from the machine the left one leaves, and reads both from the machine the right one leaves, so a write to a variable by a call in the right operand shows in the value of the left one. `and` and `or` read their left operand as soon as it is evaluated, before the right one runs; the right one runs only when the left one does not decide. A call evaluates its arguments left to right, each from the machine the one before it leaves, reads them from the machine the last one leaves, and runs its function from there. `print` evaluates its arguments in the same way, reads them all from the machine the last one leaves, and writes its line there, after every line its arguments wrote. Each read changes nothing, so the order of the reads among themselves does not show.
@@ -16,7 +16,7 @@ The order in which operands and arguments are evaluated and read, stated over th
 *Definition: an operand that loads.* It is a scalar value, or a part of a cell, at a path of fields, that holds a scalar. Reading it gives its value and changes nothing.
 :::
 
-:::readable MojoGrimoire.Soundness.operandNow (fingerprint := "5342698254588446836")
+:::readable MojoGrimoire.Soundness.operandNow (fingerprint := "8671258812526375564")
 An operand that is no place, and is not read late, is evaluated at once, the calls in it with their effects, and the operand is what it evaluates to.
 :::
 

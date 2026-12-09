@@ -178,11 +178,7 @@ def f(var p: C):
 
 The compiler destroys the local `l` first and the kept parameter `p`
 second: `cdel 7`, `cdel 1`. The specification destroys `p` first
-([#422](https://github.com/pmatos/mojo-grimoire/issues/422)). A subscript
-read late through a getter and passed as the origin argument of a call
-that returns a reference lives, in the compiler, until the reference's
-last use; the specification destroys it when the call returns
-([#378](https://github.com/pmatos/mojo-grimoire/issues/378)).
+([#422](https://github.com/pmatos/mojo-grimoire/issues/422)).
 
 # Expression statements
 

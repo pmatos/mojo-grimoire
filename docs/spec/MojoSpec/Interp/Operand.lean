@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Operands and arguments: readable blocks" =>
 
-:::moduleDocs (fingerprint := "13937118681867464595")
+:::moduleDocs (fingerprint := "10172313926641070013")
 :::
 
 The arguments and operands of the evaluator: what a call receives, what
@@ -82,11 +82,14 @@ of `e` into that temporary. A named temporary occupies the hidden slot
 that the destruction of values gave it.
 :::
 
-:::readable MojoGrimoire.Interp.lateCall (fingerprint := "4631013085758888223")
+:::readable MojoGrimoire.Interp.lateCall MojoGrimoire.Interp.lateTemp (fingerprint := "11019930798790012005")
 *Definition: the getter of an operand.* An operand that is a subscript
 read late is a call of its getter, wrapped or not with the drops that
-the destruction of values gave it (`lateGetter`): the getter, its arguments and
-those drops.
+the destruction of values gave it, and, when it is a temporary origin
+argument, with the hidden variable that its getter fills (`lateTemp`):
+the getter, its arguments and those drops. The hidden variable of a
+temporary is peeled off, so that the getter is read, and fills it, when
+the operand is read.
 Preparing each argument preserves its evaluation order. For an owned
 argument, a place, a literal (wrapped with the drops its build makes or
 not) and a transfer are located, and a late getter stays pending. Any other argument yields its result directly in

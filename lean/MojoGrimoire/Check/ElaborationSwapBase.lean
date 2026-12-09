@@ -80,7 +80,7 @@ theorem originsOf_eq (p : Program) (strict : Bool) (os : List Name) :
       originsOf (elabProgram p) strict os ps es mutableOf = originsOf p strict os ps es mutableOf
   | _ :: prms, a :: args, mutableOf => by
     simp only [originsOf, originsOf_eq p strict os prms args mutableOf, locOfAs_eq p strict mutableOf a,
-      lateCall_eq, intElemBool_eq]
+      intElemBool_eq]
   | [], _, _ | _ :: _, [], _ => by simp only [originsOf]
 end
 

@@ -257,8 +257,11 @@ choices (#18):
   array of `Int` alive for a call such as `show(id(5))`. In an index
   expression the reference must remain valid until the index has read
   it. The timing of ordinary locals last used in an index is tracked in
-  #377. A subscript that Mojo reads late (#191), as in `same(s[1])`,
-  still has the lifetime described in #378.
+  #377. A subscript that Mojo reads late (#191), as in `same(s[1])`, is
+  one of these temporaries too: elaboration gives it a hidden variable,
+  filled when its getter is read, once the arguments after it are
+  evaluated, so it is declared after theirs and dies before them, at the
+  last use of the reference (#378).
 - The checker accepts a temporary origin argument only where elaboration
   keeps it alive. So it keeps these rejected as before #80, where the
   compiler accepts them, until the issue named:
@@ -268,9 +271,6 @@ choices (#18):
     compiler's class, as #356's programs do. A program that it then
     accepts is checked again, rejecting it
     (`MojoGrimoire.Check.checkProgram`);
-  - a late subscript as an origin argument of a `ref` binding, as
-    `ref r = rpick(s[1], P(5), True)`, or of a call that is one in turn,
-    as `ref r = psame(rpick(s[1], P(5), True))`, is `notAPlace` (#378);
   - an expression statement that returns a reference through one bound
     to a temporary, as `psame(r)` after `ref r = psame(pmk(1))`, is
     `notAPlace` (#379).

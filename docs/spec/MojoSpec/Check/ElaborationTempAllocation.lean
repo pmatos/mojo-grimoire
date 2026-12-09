@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Numbering temporary reference origins" =>
 
-:::moduleDocs (fingerprint := "8965837370132879149")
+:::moduleDocs (fingerprint := "13962993109729447483")
 :::
 
 :::readable MojoGrimoire.Check.TempPrefixPreservation.OriginType MojoGrimoire.Check.TempPrefixPreservation.paramTypes MojoGrimoire.Check.TempPrefixPreservation.paramTypes_permitted (fingerprint := "6588047995247386279")
@@ -18,7 +18,7 @@ A hidden cell takes its type from a resolved parameter whose name occurs in the 
 Within one statement, each new cell receives the current number before the counter advances. Allocations in successive operands compose in their evaluation order.
 :::
 
-:::readable MojoGrimoire.Check.TempPrefixPreservation.expr_allocates MojoGrimoire.Check.TempPrefixPreservation.place_allocates MojoGrimoire.Check.TempPrefixPreservation.args_allocates (fingerprint := "4231712345534969254")
+:::readable MojoGrimoire.Check.TempPrefixPreservation.expr_allocates MojoGrimoire.Check.TempPrefixPreservation.place_allocates MojoGrimoire.Check.TempPrefixPreservation.args_allocates MojoGrimoire.Check.TempPrefixPreservation.wrapLateGetters_allocates (fingerprint := "12580776065313409156")
 The same numbering applies to each nested expression, argument and index. In particular, cells created within an argument precede the cell holding that argument itself.
 :::
 

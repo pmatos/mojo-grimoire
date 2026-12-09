@@ -126,12 +126,22 @@ def loadFirst {α β : Type} (rank : α → Nat) (load : α → EvalM β) (xs : 
   pure (out.toList.filterMap id)
 
 /-- The getter, its arguments and its drops, of the operand `e` when it is
-a subscript read late (`MojoGrimoire.Check.lateGetter`). -/
+a subscript read late (`MojoGrimoire.Check.lateGetter`), wrapped or not
+with the hidden variable that its getter fills. -/
 def lateCall (prog : Program) :
     Expr → Option (Name × List Expr × List Place × List Place × List Place)
   | .call f args => if lateGetter prog f then some (f, args, [], [], []) else none
   | .withDrops (.call f args) pre early post =>
     if lateGetter prog f then some (f, args, pre, early, post) else none
+  | .temp _ e => lateCall prog e
+  | _ => none
+
+/-- The hidden variable that elaboration gives a subscript read late as a
+temporary origin argument (`MojoGrimoire.Elab.isTempArg`), and the call
+whose getter fills it: `Expr.temp x e` where `e` is such a subscript
+(#378). -/
+def lateTemp (prog : Program) : Expr → Option (Name × Expr)
+  | .temp x e => if (lateCall prog e).isSome then some (x, e) else none
   | _ => none
 
 /-- The variables a function starts with: its parameters bound to the
