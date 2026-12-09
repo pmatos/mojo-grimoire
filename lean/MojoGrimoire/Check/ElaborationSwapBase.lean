@@ -162,8 +162,11 @@ end
 theorem nestedLocs_eq (p : Program) (e : Expr) : nestedLocs (elabProgram p) e = nestedLocs p e := by
   unfold nestedLocs; split <;> simp only [lateLocs_eq]
 
+theorem elemLocs_eq (p : Program) (e : Expr) : elemLocs (elabProgram p) e = elemLocs p e := by
+  unfold elemLocs; split <;> simp only [lateLocsList_eq, nestedLocs_eq]
+
 theorem literalLocs_eq (p : Program) (e : Expr) : literalLocs (elabProgram p) e = literalLocs p e := by
-  have same : nestedLocs (elabProgram p) = nestedLocs p := funext (nestedLocs_eq p)
+  have same : elemLocs (elabProgram p) = elemLocs p := funext (elemLocs_eq p)
   unfold literalLocs; split <;> simp only [same]
 
 theorem recheckPlaces_eq (p : Program) (es : List Expr) (ks : List Nat) :

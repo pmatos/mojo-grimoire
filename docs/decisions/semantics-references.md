@@ -127,12 +127,13 @@ choices (#18):
   (#282). A literal passed to `len` is built, and read, at once. A later
   operand that transfers a place gives it up only once the literal is
   built: `print([b[0]], b^)` runs, but `print([b[0]], take(b^))` is a use
-  of `b` after its move, as the call takes `b` before. A literal
-  nested in a literal operand is built in its turn, before its later
-  siblings: `print(r > [[b[0]], b^])` runs. That it reads its places after
-  the operation's later operands, as in `print([[v[0][0]]], v[0])`, which
-  the compiler rejects, is not modelled yet (#308): the model runs it, as
-  `main` did.
+  of `b` after its move, as the call takes `b` before. A literal nested in
+  a literal operand is built in turn: its places are read after the
+  operation's later operands, so `print([[v[0][0]]], v[0])` is rejected,
+  but not after the literal's own later elements, so
+  `print(r > [[b[0]], b^])` runs. A later sibling call runs first and
+  invalidates them; a call taking a sibling's transfer runs first and
+  leaves them uninitialized (#308).
 - An assignment through a reference into a list element is rejected
   (`invalidatedReference`) when its own value invalidates the reference:
   `ref e = xs[0]; e = grow(xs)`. The compiler accepts that and stores into

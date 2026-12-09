@@ -28,8 +28,9 @@ corrected against the compiler's recorded results (#25):
   compiler does: `f(a.id, g(a))` sees what `g` did to `a`. So is an
   operand that is a call returning a reference (#76): `print(pick(a, b,
   True), bump(a))` sees what `bump` did to `a`. A literal operand is located the same way but built only when read,
-  so its element places die then, and a call's literal argument is
-  built when the call reads its arguments (#315):
+  so its element places die then, its elements are read in source order
+  but the transfers among them last, and a call's literal
+  argument is built when the call reads its arguments (#315):
   `print([x], bump(x))` prints `[2] 2`. The operand of a unary
   operator, of `and` and of `or` is read at once, as the compiler does. An
   `Int`, a `Bool` or a `TrivialRegisterPassable` struct passed to a `read`

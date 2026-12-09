@@ -14,6 +14,31 @@ namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check
 open ScalarStmtCheck
 
+/-- An expression of the scalar fragment is no literal. -/
+theorem literalPlaceLocs_of_opExpr {prog : Program} {P : List (Name × Ty)} {e : Expr}
+    (h : opExpr prog P e = true) : literalPlaceLocs e = [] := by
+  cases e <;> simp [opExpr, literalPlaceLocs] at h ⊢
+
+/-- A literal of scalar elements has no literal among them, so appending
+the places its elements read once they are built changes nothing. -/
+theorem literalElemLocs_scalar {prog : Program} {P : List (Name × Ty)} {es : List Expr}
+    (exprs : ∀ e ∈ es, opExpr prog P e = true) :
+    ∀ ls : List (List Place × Nat), literalElemLocs es ls = ls
+  | [] => by cases es <;> rfl
+  | (ps, k) :: ls => by
+    cases es with
+    | nil => rfl
+    | cons e es =>
+      have tail := literalElemLocs_scalar (es := es)
+        (fun x mem => exprs x (List.mem_cons_of_mem _ mem)) ls
+      have head := exprs e List.mem_cons_self
+      cases e with
+      | list _ xs => simp [opExpr] at head
+      | int _ | bool _ | place _ | call _ _ | method _ _ _ | unary _ _ | binary _ _ _ =>
+        simp [literalElemLocs, tail]
+      | str _ | transfer _ | copy _ | listInit _ _ | withDrops _ _ _ _ | temp _ _ =>
+        simp [opExpr] at head
+
 /-- Checking a list literal of scalar elements of the type `List[u]`, as a
 value, reads the state and types each element at `u` and the literal at
 its type. -/
@@ -42,6 +67,7 @@ theorem checkedListLiteral {prog : Program} {s : Check.State} {u : Ty} {es : Lis
       checkedScalarExpr mode fragment noTemps locals (exprs a mem) (avoid a mem) ref
   apply CheckReads.bind args
   rintro ls ⟨length, typed, -, -⟩
+  rw [literalElemLocs_scalar (P := P) exprs ls]
   apply CheckReads.bind (ScalarCheck.recheckLocsReads prog s ls)
   intro _ _
   simp only [finishGetterLoads, ScalarCheck.scalarGettersCleanup prog

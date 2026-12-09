@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Changes and late re-checks: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10452310354763105522")
+:::moduleDocs (fingerprint := "1678835869741793696")
 :::
 
 The changes that validation records, and the operands it checks again
@@ -38,7 +38,9 @@ a `ref` parameter passes one that may be mutable. Such a reference bound
 with `ref` is invalidated apart (`State.interior`): a store through it is
 rejected only when it was invalidated before the store's value. A literal
 operand is built only once every operand of its operation is evaluated,
-so what its elements read is read late too (`literalLocs`).
+so what its elements read is read late too (`literalLocs`), and a literal
+nested in one with them, before its own later elements move a place
+(`elemLocs`).
 
 Mojo reads a place operand only once every operand of its operation is
 evaluated, and so it reads a call that returns a reference, used as a
@@ -77,7 +79,7 @@ change nothing. The references that such a subscript invalidates are kept
 apart from the others, as `State.interior` says.
 :::
 
-:::readable MojoGrimoire.Check.requireUnchanged MojoGrimoire.Check.recheckLocs MojoGrimoire.Check.lateLocs MojoGrimoire.Check.lateLocsList MojoGrimoire.Check.locsOf MojoGrimoire.Check.nestedLocs MojoGrimoire.Check.literalLocs MojoGrimoire.Check.recheckPlaces MojoGrimoire.Check.recheckLiterals MojoGrimoire.Check.recheckArgs MojoGrimoire.Check.firstElemLocs (fingerprint := "3561894792874804176")
+:::readable MojoGrimoire.Check.requireUnchanged MojoGrimoire.Check.recheckLocs MojoGrimoire.Check.lateLocs MojoGrimoire.Check.lateLocsList MojoGrimoire.Check.locsOf MojoGrimoire.Check.nestedLocs MojoGrimoire.Check.elemLocs MojoGrimoire.Check.literalLocs MojoGrimoire.Check.literalElemLocs MojoGrimoire.Check.literalPlaceLocs MojoGrimoire.Check.literalTransfers MojoGrimoire.Check.operandTransfers MojoGrimoire.Check.recheckPlaces MojoGrimoire.Check.recheckLiterals MojoGrimoire.Check.recheckArgs MojoGrimoire.Check.firstElemLocs (fingerprint := "6175008589738961526")
 *Rule: places read late.* Mojo reads a place operand only once every
 operand of its operation is evaluated, and a place passed by reference is
 used during the call. So once the operands are checked, every operand that
@@ -106,8 +108,13 @@ while a call that takes $`q\,\hat{}` runs first. So is a place moved into
 a hidden cell as an origin argument of a call that returns a reference:
 `len(pick([b[0]], b^))` runs too. A literal among the
 elements of a literal is built in its turn, before the elements after it
-are evaluated, so it reads late only what a literal $`[e]_{\mathsf{Int}}`,
-the $`\mathsf{Int}` $`e`, reads; that it reads the rest after the
-operation's later operands is not yet specified.
+are evaluated, so it reads its places after the operation's later
+operands, which may invalidate them, but not after the literal's own
+later elements move a place: `print([[v[0][0]]], v[0])` is rejected, and
+so is `[[v[0][0]], bump(v)]`, while `print(r > [[b[0]], b^])` runs. A
+transfer among the literal's own elements, $`q\,\hat{}`, moves $`q` only
+once the literal is built, so it does not invalidate the nested literal's
+place either (`literalTransfers`); a call that takes the transfer runs
+first.
 Both rejections are checks of the flow phase. A getter with explicit cleanup retains its receiver until the load.
 :::

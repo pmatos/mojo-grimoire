@@ -181,22 +181,73 @@ end
 
 /-- The places that `e`, an element of a literal or an argument, reads late
 of its own (`lateLocs`). A literal reads only what a literal `[e]` of an
-`Int`, the `Int` `e`, reads (#103): one that is an operand is read as
-`literalLocs` says, and one inside a literal is built in its turn, before
-the elements after it are evaluated; what else it reads waits for #308. -/
+`Int`, the `Int` `e`, reads (#103); one that is an operand is read as
+`literalLocs` says (#282) and one inside a literal as `elemLocs` says
+(#308). -/
 def nestedLocs (prog : Program) : Expr → CheckM (List Place)
   | .list .int [x] => lateLocs prog x
   | .list .. => pure []
   | e => lateLocs prog e
 
+/-- The places that `e`, an element of a literal, reads once the literal
+is built: a literal inside a literal is built in its turn, so it reads
+what its own elements read late (`lateLocsList`), before the enclosing
+literal's later elements move a place; any other element reads what it
+reads late of its own (`nestedLocs`, #308). -/
+def elemLocs (prog : Program) : Expr → CheckM (List Place)
+  | .list _ es => lateLocsList prog es
+  | e => nestedLocs prog e
+
+/-- The places that the direct transfers among `es`, the elements of a
+literal, move. The compiler moves them once the literal is built, after
+its elements are read, so a nested literal's places are not read in the
+state they leave (#308). -/
+def literalTransfers : List Expr → List Place
+  | [] => []
+  | .transfer q :: es | .temp _ (.transfer q) :: es => q :: literalTransfers es
+  | _ :: es => literalTransfers es
+
+/-- The places that the literal `e` transfers when it is built: those
+among its elements (`literalTransfers`), or none for another operand. -/
+def operandTransfers : Expr → List Place
+  | .list _ es | .withDrops (.list _ es) _ _ _ => literalTransfers es
+  | _ => []
+
 /-- The places that the literal operand `e` reads once every operand of its
 operation is evaluated: Mojo builds a literal operand only then (#282), so
-what each element reads late (`nestedLocs`) is read then. An operand that
-is no literal reads none so. -/
+what each element reads once it is built (`elemLocs`) is read then, a
+literal nested in an element with them and not after its own later
+siblings (#308). An operand that is no literal reads none so. -/
 def literalLocs (prog : Program) : Expr → CheckM (List Place)
-  | .list _ es => do pure (← es.mapM (nestedLocs prog)).flatten
-  | .withDrops (.list _ es) _ _ _ => do pure (← es.mapM (nestedLocs prog)).flatten
+  | .list _ es => do pure (← es.mapM (elemLocs prog)).flatten
+  | .withDrops (.list _ es) _ _ _ => do pure (← es.mapM (elemLocs prog)).flatten
   | _ => pure []
+
+mutual
+/-- The places that a literal inside `e` reads once it is built: the
+places among its elements, and those of a literal inside one of them, in
+turn; an element that is no literal reads no place here (#308). -/
+def literalPlaceLocs : Expr → List Place
+  | .list _ es | .withDrops (.list _ es) _ _ _ => literalPlaceLocsList es
+  | _ => []
+
+/-- The places that the literals among the elements `es` read once they
+are built, in order (`literalPlaceLocs`). -/
+def literalPlaceLocsList : List Expr → List Place
+  | [] => []
+  | .place p :: es => p :: literalPlaceLocsList es
+  | e :: es => literalPlaceLocs e ++ literalPlaceLocsList es
+end
+
+/-- `ls`, the places of the elements `es` of a literal as checked, with
+those each literal among them reads once it is built (`literalPlaceLocs`)
+appended at that element's mark: the compiler builds a nested literal in
+its turn, before the enclosing literal's later elements are read (#308). -/
+def literalElemLocs :
+    List Expr → List (List Place × Nat) → List (List Place × Nat)
+  | e :: es, (ps, k) :: ls =>
+    (ps ++ (match e with | .list .. => literalPlaceLocs e | _ => []), k) :: literalElemLocs es ls
+  | _, ls => ls
 
 /-- Rechecks the operands among `es`, read from their `lateLocs`, with
 `recheckLocs`. `ks` holds, for each operand, how many changes were recorded
@@ -211,13 +262,16 @@ literal before it takes `q`, so `print([b[0]], b^)` runs, but not before a
 call that takes `q^` runs, so `print([b[0]], take(b^))` is rejected. A
 transfer that the explicit form moves into a hidden cell, as an origin
 argument of a call that returns a reference, is such an operand too
-(#38). -/
+(#38). So is a transfer among the literal operand's own elements, which
+the compiler moves once it is built, so `print(r > [[b[0]], b^])` runs
+(#308). -/
 def recheckLiterals (prog : Program) : List Expr → List Nat → CheckM Unit
   | e :: es, k :: ks => do
-    let later := es.filterMap fun | .transfer q | .temp _ (.transfer q) => some q | _ => none
+    let moved := (es.filterMap fun | .transfer q | .temp _ (.transfer q) => some q | _ => none)
+      ++ operandTransfers e
     for p in ← literalLocs prog e do
       tryCatch (do let _ ← readPlace prog p) fun err => do
-        unless err matches .uninitializedUse _ && later.any (overlaps · p) do throw err
+        unless err matches .uninitializedUse _ && moved.any (overlaps · p) do throw err
       requireUnchanged prog p k
     recheckLiterals prog es ks
   | _, _ => pure ()

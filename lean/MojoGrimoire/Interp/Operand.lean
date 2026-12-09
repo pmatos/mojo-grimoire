@@ -86,6 +86,14 @@ def Operand.hasGetter : Operand → Bool
   | .literal os _ => os.any hasGetter
   | _ => false
 
+/-- When the element `o` of a literal is read once the literal is built:
+the elements in source order, and a place that a transfer moves last, `1`,
+so that a nested literal is built before its later sibling moves a place
+(#308). -/
+def Operand.literalRank : Operand → Nat
+  | .moved _ => 1
+  | _ => 0
+
 /-- When the operand `o` is read among its operation's: a subscript read
 late, and a literal that reads one, `1`, before any other, `2`, and a
 place that a transfer moves, `3`, after every literal and place is read.
@@ -124,6 +132,16 @@ def loadFirst {α β : Type} (rank : α → Nat) (load : α → EvalM β) (xs : 
     for (x, i) in xs.zipIdx do
       if rank x == r then out := out.set! i (some (← load x))
   pure (out.toList.filterMap id)
+
+/-- The values of the elements `os` of a literal once it is built, each
+read by `load`, in source order but for a transfer (`literalRank`). -/
+def literalValues (load : Operand → EvalM Value) (os : List Operand) : EvalM (List Value) :=
+  loadFirst Operand.literalRank load os
+
+/-- The value of a literal once it is built: its elements' values
+(`literalValues`), copied into the list. -/
+def literalValue (load : Operand → EvalM Value) (os : List Operand) : EvalM Value := do
+  pure (.list ((← literalValues load os).map Value.narrow))
 
 /-- The getter, its arguments and its drops, of the operand `e` when it is
 a subscript read late (`MojoGrimoire.Check.lateGetter`). -/
