@@ -233,9 +233,14 @@ The compiler reads `mut`, `out`, `deinit` and `raises` as names outside a
 convention, and accepts an annotated discard `_: T = e`; the specification
 reserves the four words and has no annotated discard
 ([#78](https://github.com/pmatos/mojo-grimoire/issues/78),
-[#401](https://github.com/pmatos/mojo-grimoire/issues/401)). It reads `_`
-as a variable, where the compiler reads it as a discard pattern
-([#399](https://github.com/pmatos/mojo-grimoire/issues/399)), and it
+[#401](https://github.com/pmatos/mojo-grimoire/issues/401)). As in the
+compiler, `var _ = e` is the discard statement and a read of `_` is
+`unknownVariable`, the class of the compiler's
+`cannot read from discard pattern '_'` ([#399](https://github.com/pmatos/mojo-grimoire/issues/399)),
+but `var _: T = e`, `var _: T` and `ref _ = e` still declare a variable
+`_`, which a later statement may read, and `var _` alone is
+`invalidType`, where the compiler reads each as a discard pattern
+([#756](https://github.com/pmatos/mojo-grimoire/issues/756)). It
 always reads `Int`, `Bool`, `None`, `List` and `Array` as the builtin
 types, even when the program declares a struct of that name
 ([#452](https://github.com/pmatos/mojo-grimoire/issues/452)).
