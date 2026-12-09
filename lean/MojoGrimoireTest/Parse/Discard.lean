@@ -2,7 +2,9 @@ import MojoGrimoire.Parse.Infer
 import MojoGrimoire.Interp.Run
 
 /-!
-Tests of `_ = e`, which evaluates `e` and discards its value (#250). Each
+Tests of `_ = e`, which evaluates `e` and discards its value (#250), and
+of `var _ = e`, which is the same statement, and of reads of `_`, which
+name no variable (#399). Each
 expected result was recorded from the pinned compiler. A place, `p^`
 included, and a call that returns a reference are only located: the
 compiler neither copies nor moves them, though it checks `p^` as a
@@ -167,5 +169,44 @@ where
 -- An index out of bounds stops the run.
 #guard go ["def main():", "    var xs: List[Int] = [1, 2]", "    _ = xs[5]", "    print(\"end\")"] ==
   some (.failed .indexOutOfBounds [])
+
+-- `var _ = e` is `_ = e`: nothing is declared, so a read of `_` after it,
+-- an augmented assignment and a field assignment included, names no
+-- variable (#399).
+#guard go ["def main():", "    var _ = 5", "    print(_)"] ==
+  some (.rejected ⟨"main", .unknownVariable "_"⟩)
+
+#guard go ["def main():", "    _ = 1", "    print(_)"] ==
+  some (.rejected ⟨"main", .unknownVariable "_"⟩)
+
+#guard go ["def main():", "    _ += 1"] == some (.rejected ⟨"main", .unknownVariable "_"⟩)
+
+#guard go ["def main():", "    var _ = 5", "    _ += 1"] ==
+  some (.rejected ⟨"main", .unknownVariable "_"⟩)
+
+#guard go ["def main():", "    _.n = 1"] == some (.rejected ⟨"main", .unknownVariable "_"⟩)
+
+#guard go ["def main():", "    var _ = M(1)", "    _.n = 1"] ==
+  some (.rejected ⟨"main", .unknownVariable "_"⟩)
+
+#guard go ["def main():", "    var _ = M(1)", "    print(_.n)"] ==
+  some (.rejected ⟨"main", .unknownVariable "_"⟩)
+
+#guard go ["def main():", "    var _ = M(1)", "    var c = _^", "    print(\"end\")"] ==
+  some (.rejected ⟨"main", .unknownVariable "_"⟩)
+
+-- The value of `var _ = e` dies where that of `_ = e` does.
+#guard go ["def main():", "    var b = T(1)", "    var _ = make(b)", "    print(\"end\")"] ==
+  some (.finished ["del T 1", "del T 11", "end"])
+
+#guard go ["def main():", "    var _ = mkm(1)", "    var _ = mkm(2)", "    print(\"end\")"] ==
+  some (.finished ["mkm 1", "del M 1", "mkm 2", "del M 2", "end"])
+
+-- A place is not copied, as with `_ = a`.
+#guard go ["def main():", "    var a = M(1)", "    var _ = a", "    print(\"end\")"] ==
+  some (.finished ["del M 1", "end"])
+
+#guard go ["def main():", "    var _ = 5", "    _ = 6", "    print(\"end\")"] ==
+  some (.finished ["end"])
 
 end MojoGrimoireTest.Parse.Discard

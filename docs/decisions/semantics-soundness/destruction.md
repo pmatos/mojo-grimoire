@@ -67,6 +67,23 @@ more cells (`WholeValue.destroyTemporary`).
 The next steps of #35 use these results: the cleanup of struct temporaries
 at calls, then the bodies of destructors.
 
+## Branch joins keep initialization exact at every part
+
+This step admits no new program and changes no pinned statement. Where
+two paths join, the checker records as uninitialized each part that
+either path left uninitialized (`Check.joinUninit`). For any part `q` of
+a variable, a field or a nested field as well as the whole variable, `q`
+is definitely initialized after the join exactly when both paths left
+it initialized (`Check.initialized_join`). The scalar result
+`Soundness.initialized_join_root` is now the case of the root.
+
+A later step of #35, the joined end check, is to use it: that step is to
+prove that if the joined record of a variable may end, so may the record
+of each path (risk 1 of the plan on #35). Nothing proves this yet, and
+it does not follow from the two records alone. A record that no run
+reaches can fail the end check on one path and pass it after the join,
+so the step needs an invariant of the records that a run can reach.
+
 ## Step 8a: the order of destruction
 
 The human ruled on 2026-12-09 (#654) that step 8 proves the order of
