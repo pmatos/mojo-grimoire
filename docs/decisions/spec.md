@@ -40,7 +40,9 @@ WebAssembly specification:
    reports.
 4. Destruction of values: where a valid program destroys each value.
 5. Execution: what a valid program does when it runs.
-6. Soundness: what validation guarantees about execution.
+6. Soundness: what validation guarantees about execution, in a chapter
+   for the statement, the fragments and their theorems, then one for
+   each area of the proofs.
 7. Appendix A, "Gaps and divergences": each known gap, a part
    of Mojo that the model does not cover yet, and each known divergence, a
    part that it covers but where it differs from the compiler today, with
@@ -135,6 +137,19 @@ document.
 Rejected: writing the document once the model exists, which would leave a
 backlog documented in a hurry.
 
+Soundness is split by area into sibling chapters, so that no chapter
+outgrows the file-size budget and the sections of one area go to one file.
+`MojoSpec/Soundness.lean` holds the statement, the fragments and the
+soundness theorem of each. `SoundnessScalar.lean`, `SoundnessLists.lean`,
+`SoundnessStructs.lean`, `SoundnessDestruction.lean` and
+`SoundnessReferences.lean` hold the rest: the `*Elab` modules and those
+that destroy values go to destruction; the `List*`, `Struct*` and `Ref*`
+modules to their area; and the `Scalar*` modules, with those on execution,
+the store and validation in general, to scalar code and calls.
+`MojoSpec.lean` includes each with `{include 1 …}`, as it includes
+`ValidationCases.lean`, because the check that every module has a section
+reads only the chapters that `MojoSpec.lean` includes.
+
 ## Checks that keep the prose true to the Lean
 
 Drift between a readable block and its Lean is a build error
@@ -200,9 +215,11 @@ code in `lean/` still fails on any warning through `lean-build`.
 
 The `spec` pre-commit hook runs the script when a file under `lean/` or
 `docs/spec/` changes, and CI runs it in the `lean` job after
-`lean-build`. CI caches `docs/spec/.lake/packages` with the toolchain, keyed
-by `lean/lean-toolchain` and `docs/spec/lake-manifest.json`; Verso's build
-lives there.
+`lean-build`, in the merge queue only
+([process-ci.md](process-ci.md#pull-requests-and-the-queue)). CI caches
+`docs/spec/.lake/packages` with the toolchain, keyed by
+`lean/lean-toolchain` and `docs/spec/lake-manifest.json`; Verso's build
+lives there, and `pages.yml` saves it for `main`.
 
 ## Publishing the site
 
