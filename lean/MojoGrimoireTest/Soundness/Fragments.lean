@@ -78,6 +78,11 @@ instance : DecidablePred ListFunctions.v2 := fun prog => by
 instance : DecidablePred StructFunctions := fun prog => by
   unfold StructFunctions; infer_instance
 
+/-- The internal fragment of the shared proofs is no entry of `registry`,
+since no pinned theorem is about it. -/
+instance : DecidablePred OpFunctions := fun prog => by
+  unfold OpFunctions; infer_instance
+
 /-- Each soundness fragment, by its name, with a test of whether a program
 is in it. -/
 def registry : List (String × (Program → Bool)) :=
