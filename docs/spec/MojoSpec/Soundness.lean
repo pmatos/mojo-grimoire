@@ -44,6 +44,7 @@ import MojoSpec.Soundness.CallFrame
 import MojoSpec.Soundness.ValuePart
 import MojoSpec.Soundness.DestroyPart
 import MojoSpec.Soundness.Destructor
+import MojoSpec.Soundness.DestroyOrder
 import MojoSpec.Soundness.ScalarFrame
 import MojoSpec.Soundness.ScalarStore
 import MojoSpec.Soundness.ScalarBinaryOperands
@@ -200,6 +201,8 @@ fragments below.
 {includeReadable "." MojoGrimoire.Soundness.DestroyPart "Destroying places" MojoSpec.Soundness.DestroyPart (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.Destructor "Running destructors" MojoSpec.Soundness.Destructor (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.DestroyOrder "The order of destruction" MojoSpec.Soundness.DestroyOrder (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarFrame "Scalar local frames" MojoSpec.Soundness.ScalarFrame (level := 1)}
 
