@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Stateful execution at every budget" =>
 
-:::moduleDocs (fingerprint := "6224290682079619165")
+:::moduleDocs (fingerprint := "4319244136056631506")
 :::
 
 Execution may change the store and consume fuel. A successful nested operation returns the stack levels reserved for it.
@@ -26,4 +26,8 @@ Sequencing passes the changed store to the next computation. A read-only prefix 
 
 :::readable MojoGrimoire.Soundness.Executes.returned MojoGrimoire.Soundness.Executes.mono MojoGrimoire.Soundness.Executes.noReturn (fingerprint := "17605883564956982633")
 Leaving with a `return` satisfies the postcondition for a `return`. Consequences of both postconditions follow from them, and a computation that never returns satisfies every postcondition for a `return`.
+:::
+
+:::readable MojoGrimoire.Soundness.Executes.unnested MojoGrimoire.Soundness.Executes.unmap (fingerprint := "6406540251873631576")
+A postcondition for charging a fixed stack depth also holds for the body at the depth left available. A postcondition after transforming a result by a pure function holds on the original result with that transformation included in the postcondition.
 :::

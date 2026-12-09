@@ -21,7 +21,7 @@ Looking at an operand’s form can establish a candidate type using the variable
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarCheck.scalarEmptyList MojoGrimoire.Soundness.ScalarCheck.testOperand_none MojoGrimoire.Soundness.ScalarCheck.boolTest_free MojoGrimoire.Soundness.ScalarCheck.scalarOperandFit MojoGrimoire.Soundness.ScalarCheck.scalarHeldCopy MojoGrimoire.Soundness.ScalarCheck.scalarHeldLeft MojoGrimoire.Soundness.ScalarCheck.scalarKeepsBefore (fingerprint := "4493548551408828496")
-Arguments of the fragment contain integer and Boolean literals, variables, field reads, calls, constructions and operators. They have no list elements to convert or copy. A call named like the test of a struct by its `__bool__`, `S.__bool__(e)`, when the program declares no struct `S`, has no struct test to validate: it is an ordinary call. That is so of every argument of the fragment.
+Arguments of the fragment contain integer and Boolean literals, variables, field reads, reads of list elements, calls, constructions and operators. None is a list literal, so they have no literal elements to convert or copy. A call named like the test of a struct by its `__bool__`, `S.__bool__(e)`, when the program declares no struct `S`, has no struct test to validate: it is an ordinary call. That is so of every argument of the fragment.
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarCheck.scalarBoolRhsMisfit MojoGrimoire.Soundness.ScalarCheck.scalarReturnsRef MojoGrimoire.Soundness.ScalarCheck.scalarCopiedValue (fingerprint := "10936558272942713812")
