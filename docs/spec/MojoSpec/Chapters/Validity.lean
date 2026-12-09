@@ -43,20 +43,9 @@ reference that may point into `xss` is `argumentExclusivity`. The
 specification prints `[[5], [2]]`
 ([#139](https://github.com/pmatos/mojo-grimoire/issues/139)).
 
-## References invalidated by a later operand or a target
+## References invalidated by a later operand
 
-```
-def main():
-    var v: Array[List[Int], 1] = [[1]]
-    ref r = v[0][0]
-    v[0][0] = r
-    print(v[0])
-```
-
-The compiler locates an assignment's target before it evaluates the value,
-so the subscript of the target invalidates `r`. The specification prints
-`[1]` ([#316](https://github.com/pmatos/mojo-grimoire/issues/316)).
-Likewise, the compiler reads the first element of a bare literal, and the
+The compiler reads the first element of a bare literal, and the
 places of a literal nested in a literal operand, only once the later
 operands are evaluated, and rejects `[sel(xs[0], y), grow(xs)]` where
 `grow` appends to `xs`, and `print([[v[0][0]]], v[0])`; the specification
