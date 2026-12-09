@@ -15,7 +15,8 @@ one step of one job:
   the spec; `conformance`, which runs the model on the conformance suite
   ([conformance.md](conformance.md#the-suite)); and `pinned-statements`,
   which judges the pinned statements by the base's copy of its check
-  ([lean-model-trust.md](lean-model-trust.md#pinned-statements)).
+  ([lean-model-trust.md](lean-model-trust.md#pinned-statements)). `spec`
+  runs only in the merge queue, below.
 
 Two hooks run outside `ci.yml`: the manual-stage `kernels`, which
 `.github/workflows/kernels.yml` runs nightly on `main`
@@ -34,6 +35,41 @@ does not need every job.
 
 Rejected: requiring each job's check in the ruleset, so that every new job
 would need a ruleset change.
+
+## Pull requests and the queue
+
+CI runs in two steps, as Mergify's two-step CI does
+(ADR-2026-11-15-1903). On a pull request, `ci.yml` runs every hook but
+`spec`, about six minutes, so that the PR's author learns soon whether the
+model builds, its kernels replay, the conformance suite agrees and the pinned
+statements hold. Mergify queues a ready PR only once its `pre-commit` and
+`PR title` checks passed.
+
+Mergify then checks it in a draft PR of `main` with the PR merged into it, on
+a branch `mergify/merge-queue/*`. There `ci.yml` runs every hook, `spec`
+included, which takes about ten minutes more, and the job `Full suite`, which
+passes only when every suite passed and `spec` ran. Mergify merges only when
+`Full suite` passed on the draft PR. Anywhere else that job is skipped, which
+no rule counts as a pass, so if Mergify ever checked a PR in place, or its
+queue branches changed their prefix, nothing would merge rather than merge
+unrendered. The `ci-hooks` hook checks that `Full suite` needs every suite
+job and runs on queue branches alone. The ruleset still requires `pre-commit`,
+which on the PR's own head is the first step.
+
+A push to `main` runs `ci.yml` without `spec` too: it rebuilds `lean/` from
+scratch and saves the build for pull requests, and re-runs the cheap checks.
+`.github/workflows/pages.yml` renders the spec from every push to `main`.
+
+Measured on 2026-12-09 over 300 runs: the `static` job took a minute,
+`lean-build` five, `spec` ten, and every PR ran the full suite about four
+times, on its pushes, in the queue and on `main`. The human chose this split
+on 2026-12-09.
+
+Rejected: only the `static` checks on a pull request, which would leave a
+broken proof to be found in the queue, where it holds the queue for a full
+run. Rejected too: skipping in the queue the checks that passed on the PR,
+since the queue's merge of the PR with `main` is the code that lands, and
+only it shows two PRs that break each other.
 
 ## Hooks locally
 
@@ -57,8 +93,10 @@ through `scripts/suite_summary.py`.
 
 ## Caches
 
-The `static` job caches `~/.cache/pre-commit`. The `lean` job caches the Lean
-toolchain, keyed by `lean/lean-toolchain`. On a pull request it restores
+The `static` job caches `~/.cache/pre-commit`. The Lean toolchain and
+Verso's build are cached together, keyed by `lean/lean-toolchain` and
+`docs/spec/lake-manifest.json`; only a run that rendered the spec saves them,
+so `pages.yml` saves them for `main`, whose caches every branch reads. On a pull request it restores
 `lean/.lake/build` as `main` last built it, and Lake rebuilds what changed. A
 push to `main` builds from scratch and saves the build, keyed by its commit. A
 hit trusts Lake's traces, so code that adds a read at elaboration declares it
