@@ -30,7 +30,10 @@ corrected against the compiler's recorded results (#25):
   True), bump(a))` sees what `bump` did to `a`. A literal operand is located the same way but built only when read,
   so its element places die then, and a call's literal argument is
   built when the call reads its arguments (#315):
-  `print([x], bump(x))` prints `[2] 2`. The operand of a unary
+  `print([x], bump(x))` prints `[2] 2`. Its other elements are evaluated
+  in turn, and what the later operands use lives through them (#671):
+  `show([g.n + 1], bump(g))` adds before `bump` runs, and `g` dies once
+  the literal is built. The operand of a unary
   operator, of `and` and of `or` is read at once, as the compiler does. An
   `Int`, a `Bool` or a `TrivialRegisterPassable` struct passed to a `read`
   parameter, or as a `read` receiver, is passed by value (#217).
