@@ -213,12 +213,23 @@ theorem forIn_map_elab (p : Program) (s : Name) (fds : List FunDecl) (init : Uni
 theorem checkInitList_prog_eq (p : Program) (s : Name) (fds : List FunDecl) :
     checkInitList (elabProgram p) s fds = checkInitList p s fds := by
   unfold checkInitList
-  rw [forIn_prog_eq p s fds ()]
+  rw [forIn_prog_eq p s (fds.filter fun fd => fd.name != "__deinit__" && fd.name != "__del__") ()]
 
 theorem checkInitList_elabFun (p : Program) (s : Name) (fds : List FunDecl) :
     checkInitList (elabProgram p) s (fds.map (elabFun p)) = checkInitList p s fds := by
   unfold checkInitList
-  rw [forIn_map_elab p s fds ()]
+  -- Elaborating a declaration keeps its name, so the loop drops the same
+  -- destructor declarations on both sides.
+  have hfilter : ((fds.map (elabFun p)).filter fun fd =>
+      fd.name != "__deinit__" && fd.name != "__del__") =
+      (fds.filter fun fd => fd.name != "__deinit__" && fd.name != "__del__").map (elabFun p) := by
+    induction fds with
+    | nil => rfl
+    | cons fd rest ih =>
+      simp only [List.map_cons, List.filter_cons]
+      cases h : fd.name != "__deinit__" && fd.name != "__del__" <;>
+        simp [elabFun, h, ih]
+  rw [hfilter, forIn_map_elab p s (fds.filter fun fd => fd.name != "__deinit__" && fd.name != "__del__") ()]
 
 /-- The initializers of a struct keep their names, parameters and results
 under elaboration, which changes only their bodies, so their signature and
