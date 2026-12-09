@@ -102,8 +102,7 @@ def evalExpr (prog : Program) (fuel : Nat) (env : Env) (e : Expr) : EvalM Value 
     | .list .int [e] => evalExpr prog n env e
     | .list _ es => do
       let os ← es.mapM (evalOperand prog n env)
-      let vs ← os.mapM (loadOperand prog n env)
-      pure (.list (vs.map Value.narrow))
+      literalValue (loadOperand prog n env) os
     | .listInit _ [a] => evalListArg prog n env a
     | e => do (← evalResult prog n env e).read
 
@@ -160,9 +159,9 @@ def loadOperand (prog : Program) (fuel : Nat) (env : Env) (o : Operand) : EvalM 
     | .loc r => readRef r
     | .val v => pure v
     | .literal os drops => do
-      let vs ← os.mapM (loadOperand prog n env)
+      let v ← literalValue (loadOperand prog n env) os
       dropAll prog n env drops
-      pure (.list (vs.map Value.narrow))
+      pure v
     | .moved r => take r
     | .getter fd args pre early post => do
       (← loadGetter prog n env fd args pre early post).read

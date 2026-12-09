@@ -14,9 +14,12 @@ Every check is a hook of .pre-commit-config.yaml, and the workflows of
   of other stages runs without `--hook-stage` and one of them;
 - a workflow, job or step sets SKIP, or a step's command does;
 - ci.yml's job `pre-commit`, the required status check, is missing, is
-  named otherwise, does not need every other job of ci.yml, or does not
-  run always, so that it fails when one of them failed, was cancelled or
-  was skipped.
+  named otherwise, does not need every other job of ci.yml but
+  `full-suite`, or does not run always, so that it fails when one of them
+  failed, was cancelled or was skipped;
+- ci.yml's job `full-suite`, the check that Mergify requires in its merge
+  queue, is named otherwise than `Full suite`, does not need every suite
+  job, or does not run always on a branch of the merge queue alone.
 
 Usage: python scripts/check_ci_hooks.py [REPO]
 
@@ -33,6 +36,8 @@ from pathlib import Path
 import yaml
 
 GATE = "pre-commit"
+QUEUE_GATE, QUEUE_GATE_NAME = "full-suite", "Full suite"
+QUEUE_IF = "always() && startsWith(github.head_ref, 'mergify/merge-queue/')"
 WORKFLOWS = Path(".github/workflows")
 CI = WORKFLOWS / "ci.yml"
 
@@ -107,6 +112,11 @@ def workflow_problems(name: str, workflow: dict, stages: dict, runs: dict) -> li
     return found
 
 
+def job_needs(job: dict) -> list[str]:
+    needs = job.get("needs") or []
+    return [needs] if isinstance(needs, str) else needs
+
+
 def gate_problems(ci: dict) -> list[str]:
     jobs = ci.get("jobs") or {}
     gate = jobs.get(GATE)
@@ -115,15 +125,30 @@ def gate_problems(ci: dict) -> list[str]:
     found = []
     if gate.get("name", GATE) != GATE:
         found.append(f"ci.yml's job {GATE} is named {gate['name']!r}, not {GATE!r}")
-    needs = gate.get("needs") or []
-    needs = [needs] if isinstance(needs, str) else needs
-    missing = sorted(set(jobs) - {GATE} - set(needs))
+    suites = set(jobs) - {GATE, QUEUE_GATE}
+    missing = sorted(suites - set(job_needs(gate)))
     if missing:
         found.append(f"ci.yml's job {GATE} does not need {', '.join(missing)}")
     if "always()" not in str(gate.get("if", "")):
         found.append(
             f"ci.yml's job {GATE} does not run always: if: ${{{{ always() }}}}"
         )
+    queue = jobs.get(QUEUE_GATE)
+    if queue is not None:
+        if queue.get("name") != QUEUE_GATE_NAME:
+            found.append(
+                f"ci.yml's job {QUEUE_GATE} is named {queue.get('name')!r},"
+                f" not {QUEUE_GATE_NAME!r}"
+            )
+        missing = sorted(suites - set(job_needs(queue)))
+        if missing:
+            found.append(
+                f"ci.yml's job {QUEUE_GATE} does not need {', '.join(missing)}"
+            )
+        if str(queue.get("if", "")) != f"${{{{ {QUEUE_IF} }}}}":
+            found.append(
+                f"ci.yml's job {QUEUE_GATE} does not run as if: ${{{{ {QUEUE_IF} }}}}"
+            )
     return found
 
 

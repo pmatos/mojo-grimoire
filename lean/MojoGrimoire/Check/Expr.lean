@@ -104,9 +104,10 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
       let t := Ty.array u (es.length + 1)
       unless declarableTy prog u do throw (typeError prog t)
       let k ← mark
-      recheckLocs prog ((← firstElemLocs prog e, k) ::
-        (← checkArgs prog .call "Array" .operand (es.map fun _ => ⟨.owned, "value", u⟩) es
-          es.length es.length))
+      recheckLocs prog (literalElemLocs (e :: es)
+        ((← firstElemLocs prog e, k) ::
+          (← checkArgs prog .call "Array" .operand (es.map fun _ => ⟨.owned, "value", u⟩) es
+            es.length es.length)))
       finishGetterLoads prog (e :: es) .source t
     typedFirst (do ownArgs prog (e :: es); literalElems prog (e :: es)) (copyLast lit)
   | .list .int [e] => do expect .int (← checkExprAs prog false e scalarArg); pure .int
@@ -115,8 +116,9 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
     pure .int
   | .list t es => typedFirst (ownArgs prog es) do
     let u ← literalElem prog (.init t) t es.length
-    recheckLocs prog (← checkArgs prog (.init t) (typeName t) .operand
-      (es.map fun _ => ⟨.owned, "value", u⟩) es es.length es.length)
+    recheckLocs prog (literalElemLocs es
+      (← checkArgs prog (.init t) (typeName t) .operand
+        (es.map fun _ => ⟨.owned, "value", u⟩) es es.length es.length))
     finishGetterLoads prog es .source t
   | .listInit u [e] => do
     rejectTypeName prog u
@@ -228,9 +230,10 @@ def lenLiteral (prog : Program) : List Expr → CheckM Ty
     let t := Ty.array u (es.length + 1)
     unless declarableTy prog u do throw (typeError prog t)
     let k ← mark
-    recheckLocs prog ((← firstElemLocs prog e, k) ::
-      (← checkArgs prog (.init t) "Array" .operand (es.map fun _ => ⟨.owned, "value", u⟩) es
-        es.length es.length))
+    recheckLocs prog (literalElemLocs (e :: es)
+      ((← firstElemLocs prog e, k) ::
+        (← checkArgs prog (.init t) "Array" .operand (es.map fun _ => ⟨.owned, "value", u⟩) es
+          es.length es.length)))
     pure t
   termination_by es => (sizeOf es, 3)
 
@@ -392,8 +395,9 @@ def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : 
           ((load matches .call) && prm.conv != .owned && prm.conv != .deinit)
       else do
         let u ← literalElem prog .call t es.length
-        recheckLocs prog (← checkArgs prog .call (typeName t) .operand
-          (es.map fun _ => ⟨.owned, "value", u⟩) es es.length es.length)
+        recheckLocs prog (literalElemLocs es
+          (← checkArgs prog .call (typeName t) .operand
+            (es.map fun _ => ⟨.owned, "value", u⟩) es es.length es.length))
         finishGetterLoads prog es .source t
     expectArg fit prm.ty t'
     let k ← mark

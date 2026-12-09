@@ -19,28 +19,24 @@ namespace MojoGrimoire.Soundness
 
 open MojoGrimoire.Core MojoGrimoire.Elab
 
-/-- Naming temporary origins preserves a literal of scalar elements whose
-calls run no code of a struct. -/
-theorem tempExpr_listLiteral (prog : Program) (fragment : OpFunctions prog) (env : TyEnv) (acc : Temps)
-    (t : Ty) (es : List Expr) (free : ∀ e ∈ es, callsFree prog e = true)
-    (h : ∀ e ∈ es, scalarExpr e = true) :
+/-- Naming temporary origins preserves a literal whose elements are
+expressions of the fragment. -/
+theorem tempExpr_listLiteral {P : List (Name × Ty)} (prog : Program) (fragment : OpFunctions prog)
+    (env : TyEnv) (acc : Temps) (t : Ty) (es : List Expr) (h : ∀ e ∈ es, opExpr prog P e = true) :
     tempExpr prog env acc (.list t es) = (.list t es, acc) := by
-  have ha : scalarArgs es = true := (scalarArgs_eq_all es).trans (List.all_eq_true.mpr h)
-  have hf : callsFreeArgs prog es = true := (callsFreeArgs_eq_all prog es).trans (List.all_eq_true.mpr free)
-  simp [tempExpr, tempArgs_field fragment.noOrigins env acc es (opArgs_of_scalar es ha hf)]
+  have args : opArgs prog P es = true := (opArgs_eq_all prog P es).trans
+    (List.all_eq_true.mpr fun e mem => opArg_of_expr (h e mem))
+  simp [tempExpr, tempArgs_field fragment.noOrigins env acc es args]
 
-/-- With no owned slots to destroy, elaborating a literal of a list type,
-of scalar elements whose calls run no code of a struct, keeps its
-syntax. -/
-theorem elabExpr_listLiteral (ctx : Ctx) (owned : ctx.owned = [])
-    (top : Bool) (u : Ty) (es : List Expr) (after : List Place)
-    (free : ∀ e ∈ es, callsFree ctx.prog e = true) (h : ∀ e ∈ es, scalarExpr e = true) :
+/-- With no owned slots to destroy, elaborating a literal of a list type
+whose elements are expressions of the fragment keeps its syntax. -/
+theorem elabExpr_listLiteral {P : List (Name × Ty)} (ctx : Ctx) (owned : ctx.owned = [])
+    (top : Bool) (u : Ty) (es : List Expr) (after : List Place) (h : ∀ e ∈ es, opExpr ctx.prog P e = true) :
     (elabExpr ctx top (.list (.list u) es) after).out = .list (.list u) es := by
-  have ha : scalarArgs es = true := (scalarArgs_eq_all es).trans (List.all_eq_true.mpr h)
-  have hf : callsFreeArgs ctx.prog es = true :=
-    (callsFreeArgs_eq_all ctx.prog es).trans (List.all_eq_true.mpr free)
+  have args : opArgs ctx.prog P es = true := (opArgs_eq_all ctx.prog P es).trans
+    (List.all_eq_true.mpr fun e mem => opArg_of_expr (h e mem))
   simp only [elabExpr, owned, (opDrops_no_owned ..).1, (opDrops_no_owned ..).2, out_no_drops,
-    elabOps_field ctx owned es _ [] (opArgs_of_scalar es ha hf), reduceCtorEq, beq_iff_eq, ite_false]
+    elabOps_field ctx owned es _ [] args, reduceCtorEq, beq_iff_eq, ite_false]
 
 mutual
 /-- The temporary pass preserves a statement of the fragment and
@@ -52,9 +48,9 @@ theorem tempStmt_struct {L : List Name} {P : List (Name × Ty)} (prog : Program)
   match s with
   | .pass | .decl _ _ none => rfl
   | .decl x t (some e) =>
-    rcases (opStmt_decl h).2 with ⟨-, u, es, -, eq, -, elems, frees, -⟩ | ⟨-, -, expr⟩
+    rcases (opStmt_decl h).2 with ⟨-, u, es, -, eq, -, -, elems⟩ | ⟨-, -, expr⟩
     · cases eq
-      simp [tempStmt, tempExpr_listLiteral prog fragment env (k, []) _ es frees elems, withTemps, tempDecls]
+      simp [tempStmt, tempExpr_listLiteral prog fragment env (k, []) _ es elems, withTemps, tempDecls]
     · simp [tempStmt, tempExpr_field noOrigins env (k, []) e (opArg_of_expr (expr e rfl).1),
         withTemps, tempDecls]
   | .assign (.var x) e =>
@@ -110,9 +106,9 @@ theorem elabStmt_struct {L : List Name} {P : List (Name × Ty)} (ctx : Ctx) (fra
   match s with
   | .pass | .decl _ _ none => simp [elabStmt, owned, drops, dropsAfter]
   | .decl x t (some e) =>
-    rcases (opStmt_decl h).2 with ⟨-, u, es, -, eq, -, elems, frees, -⟩ | ⟨-, -, expr⟩
+    rcases (opStmt_decl h).2 with ⟨-, u, es, -, eq, -, -, elems⟩ | ⟨-, -, expr⟩
     · cases eq
-      simp [elabStmt, elabExpr_listLiteral ctx owned true u es _ frees elems, owned, drops, dropsAfter,
+      simp [elabStmt, elabExpr_listLiteral ctx owned true u es _ elems, owned, drops, dropsAfter,
         keptSlots]
     · simp [elabStmt, elabExpr_field ctx owned true e _ (opArg_of_expr (expr e rfl).1), owned, drops,
       dropsAfter, keptSlots]

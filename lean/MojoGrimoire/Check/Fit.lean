@@ -35,12 +35,14 @@ when neither the program nor a variable in scope is named `range`, takes
 one to three `Int`s, read as `read` arguments, and needs `u` to be `Int`;
 any misfit is `noMatchingInit` (#121). Its errors come in the compiler's
 order of passes: typing errors in any argument first, then the misfits of
-`range`, then uses of uninitialized or invalidated values, then a literal
-of `Int`s of the wrong length, then a constant index out of range. Between
-a literal and a constant index into an array the compiler's order depends
-on the optimization level and is left undefined, and the model reports the
-literal first, `-O0`'s order (#331); otherwise the compiler's order is
-tiered more finely, which is left to #339. Anywhere
+`range`, then uses of uninitialized or invalidated values, then the
+instantiation errors: a constant index out of an array's or an `Int`'s
+range, in the order of the arguments, then a literal of `Int`s of the
+wrong length, then a negative constant index of a `List`, which fails as a
+call does. Between a literal and a constant index into an array the
+compiler's order depends on the optimization level and is left undefined
+(#331); the model follows `-O3`'s, which reports the index first whichever
+of the two is written first (#339). Anywhere
 else `range` is an unknown function, and a string literal outside `print`
 is `stringOutsidePrint`; the driver finds such a program outside the
 subset before the checker runs (`MojoGrimoire.Parse.Subset`, #180).
@@ -193,11 +195,11 @@ def callForm : Expr → Bool
 
 /-- What reading the arguments of the standard library's `range` finds of
 the instantiation phase's errors, which the model reports in this order
-(#121, #331):
+(#121, #331, #339):
+`index`, the first constant index out of an array's or an `Int`'s range;
 `literal`, a nested literal of `Int`s of the wrong length, which fails when
-the call is instantiated; `index`, the first constant index out of range.
-`locs` holds the places that the arguments read late, each with its mark,
-of those read without an error. -/
+the call is instantiated. `locs` holds the places that the arguments read
+late, each with its mark, of those read without an error. -/
 structure RangeArgs where
   literal : Bool := false
   index : Option CheckError := none
@@ -211,7 +213,9 @@ def RangeArgs.append (r s : RangeArgs) : RangeArgs :=
 giving whether one fits no form of `range` and whether one is a literal
 of `Int`s, and which `reading` then reads (`RangeArgs`). Every misfit of
 `range` comes first, then the errors of reading in the compiler's order
-of passes (#121). The state that typing leaves is dropped. -/
+of passes: a use of an uninitialized or invalidated value, then the
+instantiation errors, the constant index out of range before the literal
+(#121, #339). The state that typing leaves is dropped. -/
 def rangeList (prog : Program) (u : Ty) (n : Nat) (typing : CheckM (Bool × Bool))
     (reading : CheckM RangeArgs) : CheckM Ty := do
   let s ← get
@@ -221,8 +225,8 @@ def rangeList (prog : Program) (u : Ty) (n : Nat) (typing : CheckM (Bool × Bool
   let r ← reading
   recheckLocs prog r.locs
   instCheck do
-    if literal || r.literal then throw (CheckError.noMatchingInit (.list u))
     if let some err := r.index then throw err
+    if literal || r.literal then throw (CheckError.noMatchingInit (.list u))
   pure (.list .int)
 
 /-- The elements of a literal `[e₁, …, eₙ]`, `n ≠ 1`, typed `Int`, as
