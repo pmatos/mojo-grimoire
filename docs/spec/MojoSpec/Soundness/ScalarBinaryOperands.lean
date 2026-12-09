@@ -13,7 +13,7 @@ open MojoSpecSite
 A binary operator may read a variable’s value after its other operand has been evaluated. The variable must still be readable at that point. So must a field of a struct parameter read so.
 
 :::readable MojoGrimoire.Soundness.ScalarCheck.recheckBoth MojoGrimoire.Soundness.ScalarCheck.recheckNoLiterals (fingerprint := "11699746882638371662")
-Validating again the variables and fields that the operands of the fragment are read from, at whatever positions the operands were validated, changes nothing. The operands contain no list or array literal elements to read again.
+Validating again the variables, fields and list elements that the operands of the fragment are read from, at whatever positions the operands were validated, changes nothing. The operands contain no list or array literal elements to read again.
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarCheck.binaryTyOfMethod MojoGrimoire.Soundness.ScalarCheck.scalarCheckedBinary (fingerprint := "14895408060175796639")

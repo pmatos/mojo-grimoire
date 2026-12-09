@@ -2,9 +2,9 @@ import MojoGrimoire.Soundness.CallFrame
 import MojoGrimoire.Soundness.ScalarTyping
 
 /-!
-Scalar operands retain either a value or the root of a complete scalar
-cell. Evaluation and subsequent loading may consume different fuel and
-depth. An operand may call a function, which adds cells and keeps every
+Scalar operands retain either a value or a reference to a complete
+scalar in a cell, including a field or a list element. Evaluation and
+subsequent loading may consume different fuel and depth. An operand may call a function, which adds cells and keeps every
 cell it had but those of variables it overwrites with scalars of the
 same types, so an operand located before a later one is evaluated
 still holds a value of its type when the operation loads it. Dropping
@@ -15,9 +15,9 @@ namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
 /-- A scalar operand determined by evaluation, before loading: a value of
-the type `t`, or a part of a cell of `store`, at a path of fields, that
-holds a scalar of it: the root of a variable's cell, or a field of a
-struct parameter. -/
+the type `t`, or a reference to a part of a cell of `store` that holds a
+scalar of it: a scalar variable, a field of a struct parameter, or an
+element of a list variable. -/
 inductive OperandAt (store : Array Value) (t : Ty) : Operand → Prop where
   | val {v} (typed : ValueOf t v) : OperandAt store t (.val v)
   | loc {loc path c w} (slot : store[loc]? = some c) (part : c.get path = some w)

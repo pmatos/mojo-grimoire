@@ -28,6 +28,7 @@ import MojoSpec.Check.PlaceCases
 import MojoSpec.Check.Ref
 import MojoSpec.Check.Subscript
 import MojoSpec.Check.Exit
+import MojoSpec.Check.Target
 import MojoSpec.Check.Stmt
 import MojoSpec.Check.Block
 import MojoSpec.Check.Resolve
@@ -101,6 +102,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Subscript "Assigning a subscript of a struct" MojoSpec.Check.Subscript (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Exit "Ends, exits, joins and loops" MojoSpec.Check.Exit (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.Target "Assignment targets" MojoSpec.Check.Target (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Stmt "Statements" MojoSpec.Check.Stmt (level := 1)}
 

@@ -39,10 +39,13 @@ reads but the subset excludes end with exit 3 too
   `print(...)` on a line of its own is the print statement, or, as
   inference decides, a call of a variable named `print`, or of a function or
   a struct of the program of that name when no such variable is in scope
-  (#244); `_ = e` is the discard statement, which the compiler checks by
-  reference (`checkExprAs` with `asRef`), so that a place and a call that
-  returns a reference are neither copied nor moved, and whose `p^` it checks
-  as a transfer but does not move (#250); docstrings are skipped. Inside a
+  (#244); `_ = e` and `var _ = e` are the discard statement, which the
+  compiler checks by reference (`checkExprAs` with `asRef`), so that a
+  place and a call that returns a reference are neither copied nor moved,
+  and whose `p^` it checks as a transfer but does not move (#250, #399).
+  It declares nothing, so a read of `_` after it is
+  [`unknownVariable`](conformance-classes.md#reads-of-the-discard-pattern);
+  docstrings are skipped. Inside a
   struct's methods, `Self` is the struct, also as the constructor `Self(…)`;
   not yet as a field's type (#203). Before that, each name in a type that a
   variable or a parameter in scope hides is marked, and the checker rejects
@@ -54,16 +57,12 @@ reads but the subset excludes end with exit 3 too
   expression starts or as the name of a `var` or `ref` declaration, is a
   syntax error, "`fn` has been removed; use `def` instead", at its line,
   with exit 3: the compiler removed `fn` and fails to parse it (#434).
-  Where `fn` starts a declaration with a name, or stands where an
-  expression is expected, its first error is "'fn' has been removed; use
-  'def' instead"; where a statement starts with `fn` and no name follows,
-  as `fn()` or `fn` alone, it is "expected function name", at the same
-  line. The human ruled on 2026-12-02 that such a program exits
-  3. It is a syntax error, not a construct
-  [outside the subset](#outside-the-subset): that list holds temporary
-  exclusions of what the compiler accepts, while the compiler rejects
-  `fn`, as it rejects `read` before a parameter
-  ([conformance-parse-rejections.md](conformance-parse-rejections.md)). A
+  The human ruled so on 2026-12-02. It is a syntax error, not a
+  construct [outside the subset](#outside-the-subset):
+  that list holds temporary exclusions of what the compiler accepts, while
+  the compiler rejects `fn`, as it rejects `read` before a parameter, with
+  the first errors listed in
+  [conformance-parse-rejections.md](conformance-parse-rejections.md). A
   method may still be named `fn`, as any keyword (#278).
 - An `out` parameter of a function or a method is the call's result: the
   caller does not pass it, and the call gives a value of its type (#448).
@@ -215,15 +214,15 @@ The excluded constructs, each temporary:
   method's name in a struct and the name after `.` may be either word, or
   any other keyword, as in the compiler (#278). Supporting the two
   statements is #276.
-- A function of the program used as a value: any use of its name but a
-  call of it, such as `var x = f`, `print(f)`, `[f, f]`, `f == f`,
-  `g(f)`, `return f`, `f.x`, or `f = 5`, which the compiler rejects since
-  the function is no place. A variable or a parameter of its name hides
-  it for the rest of its block, and a field or a method of its name is no
-  use of it. Names of the standard library, of structs and of methods are
-  not covered: the compiler rejects them as values. The human ruled on
-  2026-11-30 (#197) that functions as values exit 3 for now (#409);
-  supporting them is #418.
+- A function of the program used as a value: any use but a call of it, such as `var x = f`, `print(f)`, `[f, f]`, `f == f`,
+  `g(f)`, `return f`, or `f.x`, since the function is no place. An assignment target, `f = 5` or `f += 1`, is
+  `immutablePlace` (#431); a subscript of it, `f[0] = 1`, stays outside,
+  where the pin says `immutablePlace`. A variable or parameter of its
+  name hides it for the rest of its block, and a field or method of its
+  name is no use of it. Names of the standard library, structs and methods
+  are not covered. The human
+  ruled 2026-11-30 (#197) that functions as values exit 3 for now
+  (#409), pending #418.
 - Two functions, or two methods of one struct, initializers included, of
   one name that the compiler takes as overloads, by the same ruling
   (#408); supporting them is #417. The compiler takes two declarations of one

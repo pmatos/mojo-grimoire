@@ -26,7 +26,8 @@ outside the subset:
   (`loopExits`), which no function or struct of a program has, since both
   are keywords;
 - a function of the program used as a value, any use of its name but a
-  call of it, by the ruling of 2026-11-30 on #197 (#409);
+  call of it, by the ruling of 2026-11-30 on #197 (#409), but an
+  assignment's target is `immutablePlace` (#431);
 - two functions, or two methods of one struct, of one name that the
   compiler takes as overloads, by the same ruling (#408).
 
@@ -56,15 +57,14 @@ result, a `deinit` one but on a method's parameter of its struct's type, an
 parameter passed as a location, or an operator method of the wrong number
 of operands.
 
-Telling whether `print` and `range` are the standard library's needs the
-names in scope: a variable, a parameter, a struct or a function named
-`print` makes the `print` statement a call of it, whose string arguments
-are outside the subset (#176, #244), and one named `range` hides the
-standard library's `range` (#176). A destructor's body has `self` alone in
-scope, as in the checker. It needs no types, so this check runs on
-the program as parsed, before inference, which rewrites `p += e` and a
-`print` statement that is a call into other forms. Docstrings are skipped by
-the parser and are not string literals of the program.
+Whether `print` and `range` are the standard library's needs the names in
+scope: a variable, parameter, struct or function named `print` makes the
+statement a call of it, whose string arguments are outside the subset
+(#176, #244), and one named `range` hides `range` (#176). A destructor's
+body has `self` alone in scope. This needs no types, so it runs on the
+program as parsed, before inference, which rewrites `p += e` and a `print`
+statement that is a call. Docstrings are skipped and are no string
+literals.
 
 A free function with an `out` parameter named `self` is outside the
 subset too: the compiler reads it as an out parameter, and the
@@ -143,6 +143,12 @@ def Place.outside (prog : Program) (vs : List Name) : Place → Option String
   | .index p i => Place.outside prog vs p <|> Expr.outside prog vs i
   | .transferred p => Place.outside prog vs p
 
+/-- The target `p` of an assignment: a name is none, since the checker
+rejects a declaration there (#431); another place as usual. -/
+def Place.outsideTarget (prog : Program) (vs : List Name) : Place → Option String
+  | .var _ => none
+  | p => Place.outside prog vs p
+
 /-- The first construct outside the subset in the expression `e`, in the
 order of its text, where the names `vs` are in scope. The one argument of
 `List[T](…)` may be a call of `range`, whose own arguments are checked,
@@ -203,9 +209,17 @@ def Stmt.outside (prog : Program) (vs : List Name) (k : Nat) :
   | .decl x _ init => do foundIn k (init.bind (Expr.outside prog vs)); pure (k + 1, x :: vs)
   | .refDecl x e => do foundIn k (Expr.outside prog vs e); pure (k + 1, x :: vs)
   | .assign p e => do
-    foundIn k (Place.outside prog vs p <|> Expr.outside prog vs e)
+    foundIn k (Place.outsideTarget prog vs p <|> Expr.outside prog vs e)
     pure (k + 1, vs)
-  | .expr e => do foundIn k (loopExit e <|> Expr.outside prog vs e); pure (k + 1, vs)
+  | .expr e => do
+    let aug := match e with
+      | .call f [.place p, rhs] => if augOps.any (·.1 == f) then some (p, rhs) else none
+      | _ => none
+    match aug with
+    | some (p, rhs) => do
+      foundIn k (Place.outsideTarget prog vs p <|> Expr.outside prog vs rhs)
+    | none => do foundIn k (loopExit e <|> Expr.outside prog vs e)
+    pure (k + 1, vs)
   | .discard (.call "print" args) | .print args => do
     foundIn k (Expr.listOutside prog vs
       (if vs.contains "print" || !MojoGrimoire.Check.builtinPrint prog then args

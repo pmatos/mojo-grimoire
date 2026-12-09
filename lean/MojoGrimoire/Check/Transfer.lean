@@ -30,6 +30,37 @@ def copyLast {α : Type} (check : CheckM α) : CheckM α :=
     discard check
     throw err
 
+/-- Runs `check` under `copyLast` when `base` is a list: a list literal
+index of a `List` fits no overload of `__getitem__`, and the compiler
+reports that misfit before the literal's elements' copies. An index of an
+array, or of another type, keeps its elements' copies first, since the
+compiler converts the literal to the element type there (#386). -/
+def copyLastIfList {α : Type} (base : Option Ty) (check : CheckM α) : CheckM α :=
+  match base with
+  | some (.list _) => copyLast check
+  | _ => check
+
+/-- The check of an index of a list puts its misfit before its elements'
+implicit copies. -/
+theorem copyLastIfList_list {α : Type} (u : Ty) (check : CheckM α) :
+    copyLastIfList (some (.list u)) check = copyLast check := rfl
+
+/-- The check of an index that is no list keeps its elements' implicit
+copies first. -/
+theorem copyLastIfList_other {α : Type} {base : Option Ty}
+    (h : ∀ u, base ≠ some (.list u)) (check : CheckM α) :
+    copyLastIfList base check = check := by
+  match base with
+  | none => rfl
+  | some (.list u) => exact absurd rfl (h u)
+  | some .int => rfl
+  | some .bool => rfl
+  | some .str => rfl
+  | some .noneType => rfl
+  | some (.struct _) => rfl
+  | some (.array _ _) => rfl
+  | some .unknown => rfl
+
 /-- Reads the place `p` as a value, which copies it implicitly
 (`requireImplicitCopy`). -/
 def copyPlace (prog : Program) (p : Place) : CheckM Ty := do

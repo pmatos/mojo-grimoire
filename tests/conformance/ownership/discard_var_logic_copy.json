@@ -1,0 +1,13 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "bool 1",
+    "del T 2",
+    "mid",
+    "1 2",
+    "del T 2",
+    "del T 1"
+  ],
+  "class": null,
+  "diagnostic": null
+}

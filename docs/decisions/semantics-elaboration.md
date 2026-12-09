@@ -42,8 +42,9 @@ where its temporaries were never filled.
   compiler destroys a discarded result first; a parameter last used by
   the operation at the top dies once the operation is done, as one nested
   deeper does (#407), unless a reference that the operation returns may
-  point into it: the statement reads that reference first, so the
-  parameter dies with the statement's other values. A value never used dies
+  point into it. Then the statement reads that reference, and the
+  parameter dies after the statement's other values, and so does a local
+  variable the reference may point into (#422). A value never used dies
   right after its definition. An assignment evaluates the indices of its
   place before the value, so a value whose last use is one of those indices
   dies there, before the value, while one whose last use is the value dies
@@ -65,12 +66,12 @@ where its temporaries were never filled.
   there is one, keeps the place alive to that use. A value moved away with
   `^` is not destroyed there, nor one that `p^.m(…)` gives to a method
   that takes `var self`.
-- `_ = e` evaluates `e` and discards its value (#250). The compiler
-  destroys that value after what the operation at the top of `e` last
-  uses, so that operation destroys those values itself, as a nested one
-  does, and the discarded value dies after them. A place, `p^` included, and a call that returns a reference
-  are only located: nothing is copied, moved or destroyed but what dies
-  there.
+- `_ = e`, also written `var _ = e`, evaluates `e` and discards its value
+  (#250, #399). The compiler destroys that value after what the operation
+  at the top of `e` last uses, so that operation destroys those values
+  itself, as a nested one does, and the discarded value dies after them. A
+  place, `p^` included, and a call that returns a reference are only
+  located: nothing is copied, moved or destroyed but what dies there.
 - A branch of an `if` that does not use a value the other branch uses
   destroys it first. A value a loop uses dies after the loop. A value
   that a `while` body assigns and only the loop test reads dies once,

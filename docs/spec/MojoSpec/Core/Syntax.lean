@@ -141,9 +141,10 @@ An $`\mathsf{if}` with no $`\mathsf{else}` has an empty else block. The Lean
 calls the declaration `decl`, the loop `whileLoop` and the return `ret`.
 $`\mathsf{ref}~x = e` binds $`x` to the location that $`e` names, a place
 or a call that returns a reference, so that $`x` is another name for it.
-$`\_ = e` evaluates $`e` and discards it: a place, or a call that
-returns a reference, is only located, neither copied nor moved, and any
-other value is destroyed after the values that its operation last uses.
+$`\_ = e`, also written $`\mathsf{var}~\_ = e`, evaluates $`e` and
+discards it, and declares nothing: a place, or a call that returns a
+reference, is only located, neither copied nor moved, and any other value
+is destroyed after the values that its operation last uses.
 
 Only the destruction of values adds the two drop statements. $`\mathsf{drop}~p`
 takes the value out of $`p` and destroys it. An empty place makes this
@@ -174,7 +175,8 @@ die at the call die with its temporaries, the last made first.
 struct $`S` as a function, $`S.m`, which takes the receiver as its first
 argument, as Mojo's $`S.m(r, \ldots)` does: inference makes such a call of
 an operator or a call whose operand is a struct that declares the
-method. A reflected callee $`{\sim}S.m` swaps the
+method, and of a method call written through the struct's name,
+$`S.m(r, \ldots)`. A reflected callee $`{\sim}S.m` swaps the
 method's first two parameters: a reflected operator, such as $`a + b`
 that calls $`b.\mathtt{\_\_radd\_\_}(a)`, evaluates its operands left to
 right and passes the right one as the receiver. No name of a program

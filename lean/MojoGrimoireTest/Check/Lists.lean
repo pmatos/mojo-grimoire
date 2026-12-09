@@ -88,6 +88,28 @@ private def ress : Stmt := .decl "rs" (.list res) (some (.list (.list res) [newR
 #guard verdict (prog [ints, .print [.place (.index (v "xs") (.bool true))]]) ==
   some (.noMatchingMethod "__getitem__")
 
+-- `xs[[r]]`: a list literal index fits no `__getitem__` overload, so its
+-- misfit comes before the element's copy (#386).
+#guard verdict (prog [.decl "r" res (some (newRes 1)), ints,
+  .print [.place (.index (v "xs") (.list .unknown [use "r"]))]]) ==
+  some (.noMatchingMethod "__getitem__")
+
+-- `xs[[rs[0]]]` and `xs[[[r]]]`: an element's copy, nested too, still comes
+-- after the literal's misfit (#386).
+#guard verdict (prog [ress, ints,
+  .print [.place (.index (v "xs") (.list .unknown [.place (at_ "rs" 0)]))]]) ==
+  some (.noMatchingMethod "__getitem__")
+#guard verdict (prog [.decl "r" res (some (newRes 1)), ints,
+  .print [.place (.index (v "xs") (.list .unknown [.list .unknown [use "r"]]))]]) ==
+  some (.noMatchingMethod "__getitem__")
+
+-- `a[[r]]`: an index of an array converts the literal to its element type,
+-- so the copy of `r` comes first (#386).
+#guard verdict (prog [.decl "r" res (some (newRes 1)),
+  .decl "a" (.array .int 2) (some (.list (.array .int 2) [.int 1, .int 2])),
+  .print [.place (.index (v "a") (.list .unknown [use "r"]))]]) ==
+  some (.implicitCopy res)
+
 -- `swapRes(rs[0], rs[1])`: two `mut` elements of one list overlap.
 #guard verdict (prog [ress, .expr (.call "swapRes" [.place (at_ "rs" 0), .place (at_ "rs" 1)])]) ==
   some (.argumentExclusivity (at_ "rs" 0))
