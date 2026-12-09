@@ -9,9 +9,7 @@ struct T(Copyable):
 ```
 
 The compiler rejects an in-place operator method whose result is not
-`None`, the operator methods of the wrong number of operands beyond those
-the specification checks, and a second `__init__` or `__deinit__` of one
-signature. The specification accepts each
+`None`, and the operator methods of the wrong number of operands beyond
+those the specification checks. The specification accepts each
 ([#200](https://github.com/pmatos/mojo-grimoire/issues/200),
-[#215](https://github.com/pmatos/mojo-grimoire/issues/215),
-[#419](https://github.com/pmatos/mojo-grimoire/issues/419)).
+[#215](https://github.com/pmatos/mojo-grimoire/issues/215)).

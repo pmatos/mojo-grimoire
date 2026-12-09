@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Declarations after elaboration" =>
 
-:::moduleDocs (fingerprint := "9552612972392234882")
+:::moduleDocs (fingerprint := "13352663772379707619")
 :::
 
 :::readable MojoGrimoire.Check.DeclPreservation.findStruct_eq MojoGrimoire.Check.DeclPreservation.findFun_eq MojoGrimoire.Check.DeclPreservation.findMethod_eq MojoGrimoire.Check.DeclPreservation.fieldTy_eq MojoGrimoire.Check.DeclPreservation.declaresDestructor_eq (fingerprint := "11725465161100178796")
@@ -26,8 +26,8 @@ Calls produce the same signature or the same resolution error. This covers expli
 Every field edge in a struct has the same destination. The bounded graph walk gives the same reached names or exhaustion result with any starting frontier and fuel. Recursive layout diagnostics therefore agree.
 :::
 
-:::readable MojoGrimoire.Check.DeclPreservation.repeatedFieldwise_eq MojoGrimoire.Check.DeclPreservation.checkSignature_eq MojoGrimoire.Check.DeclPreservation.checkSignature_prog_eq MojoGrimoire.Check.DeclPreservation.checkFunctionName_eq MojoGrimoire.Check.DeclPreservation.checkFieldDecls_eq MojoGrimoire.Check.DeclPreservation.checkCopying_eq MojoGrimoire.Check.DeclPreservation.checkCopyField_eq MojoGrimoire.Check.DeclPreservation.checkInitShape_elabFun MojoGrimoire.Check.DeclPreservation.forIn_prog_eq MojoGrimoire.Check.DeclPreservation.forIn_map_elab MojoGrimoire.Check.DeclPreservation.checkInitList_prog_eq MojoGrimoire.Check.DeclPreservation.checkInitList_elabFun MojoGrimoire.Check.DeclPreservation.checkInitDecls_eq (fingerprint := "1453463531699604101")
-Checking parameter and field declarations, active or replaced fieldwise initializers, and synthesized copy initializers produces the same verdict. This includes duplicate field or method names and invalid copy policies. So does the check of every initializer's signature and shape, before the fieldwise repeat, and the clash of a field named copy with the method a copyable struct has: making ownership explicit changes only bodies, not names, parameters or results, and a loop over a list agrees when its bodies do at every state.
+:::readable MojoGrimoire.Check.DeclPreservation.repeatedFieldwise_eq MojoGrimoire.Check.DeclPreservation.checkSignature_eq MojoGrimoire.Check.DeclPreservation.checkSignature_prog_eq MojoGrimoire.Check.DeclPreservation.map_filter_elabFun MojoGrimoire.Check.DeclPreservation.repeatedInit_eq MojoGrimoire.Check.DeclPreservation.checkFunctionName_eq MojoGrimoire.Check.DeclPreservation.checkFieldDecls_eq MojoGrimoire.Check.DeclPreservation.checkCopying_eq MojoGrimoire.Check.DeclPreservation.checkCopyField_eq MojoGrimoire.Check.DeclPreservation.checkInitShape_elabFun MojoGrimoire.Check.DeclPreservation.forIn_prog_eq MojoGrimoire.Check.DeclPreservation.forIn_map_elab MojoGrimoire.Check.DeclPreservation.checkInitList_prog_eq MojoGrimoire.Check.DeclPreservation.checkInitList_elabFun MojoGrimoire.Check.DeclPreservation.checkInitDecls_eq (fingerprint := "4724914999028608924")
+Checking parameter and field declarations, active or replaced fieldwise initializers, and synthesized copy initializers produces the same verdict. This includes duplicate field or method names, repeated initializer signatures, and invalid copy policies. So does the check of every initializer's signature and shape, before the fieldwise repeat, and the clash of a field named copy with the method a copyable struct has: making ownership explicit changes only bodies, not names, parameters or results, and a loop over a list agrees when its bodies do at every state.
 :::
 
 :::readable MojoGrimoire.Check.DeclPreservation.completeMembers_eq MojoGrimoire.Check.DeclPreservation.defaultMembers_eq MojoGrimoire.Check.DeclPreservation.completeOrder_eq MojoGrimoire.Check.DeclPreservation.declOrder_eq (fingerprint := "17593765596732934102")
