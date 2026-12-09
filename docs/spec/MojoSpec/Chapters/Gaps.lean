@@ -135,8 +135,6 @@ The specification does not define a keyword-only parameter
 is rejected with `unknownAttribute` where the compiler reports
 `uninitializedUse`, since the specification gives every `out` method's
 `self` the type `None` ([#639](https://github.com/pmatos/mojo-grimoire/issues/639)).
-Nor does it cover a method named `__del__`, the older name of
-`__deinit__` ([#364](https://github.com/pmatos/mojo-grimoire/issues/364)).
 
 ## An `out` parameter outside the subset
 
@@ -183,9 +181,7 @@ def main():
 
 The compiler repeats and concatenates lists with `*` and `+`; the
 specification has neither
-([#188](https://github.com/pmatos/mojo-grimoire/issues/188)). It does not
-call a method through its struct's name, as in `M.same(m)`, either
-([#387](https://github.com/pmatos/mojo-grimoire/issues/387)).
+([#188](https://github.com/pmatos/mojo-grimoire/issues/188)).
 
 ## Fields and methods of values that are not places
 

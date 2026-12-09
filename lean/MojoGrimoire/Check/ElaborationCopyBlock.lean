@@ -57,7 +57,7 @@ theorem same_copy (terms : Program) (sig : FunDecl) (a b out : State) (x : Name)
     · contradiction
     · rw [ite_eq_right h₂]
       split at accepted <;> rename_i h₃
-      · contradiction
+      · split at accepted <;> contradiction
       · rw [ite_eq_right h₃]
         change Except.ok (ε := CheckError) ((),{a with changes := []}) = .ok ((),out) at accepted
         injection accepted with pair

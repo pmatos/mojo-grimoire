@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Temporaries of returned references: readable blocks" =>
 
-:::moduleDocs (fingerprint := "7376609454662540492")
+:::moduleDocs (fingerprint := "11959110479058652528")
 :::
 
 The temporaries that a returned reference may point into.
@@ -42,7 +42,7 @@ Appendix A lists as a divergence. A subscript
 that Mojo reads late is read only once its call's arguments are
 evaluated.
 
-:::readable MojoGrimoire.Elab.isTempArg MojoGrimoire.Elab.tempParams MojoGrimoire.Elab.Temps MojoGrimoire.Elab.wrapTemp (fingerprint := "17248000658068794701")
+:::readable MojoGrimoire.Elab.isTempArg MojoGrimoire.Elab.tempParams MojoGrimoire.Elab.Temps MojoGrimoire.Elab.wrapTemp (fingerprint := "126847602197278885")
 *Definition: a temporary origin argument.* An argument passed to a
 parameter that the callee's origin names is a temporary when it is neither
 a place nor a call of a function or a method that returns a reference. A
@@ -54,6 +54,14 @@ The `k`th temporary of a body is the place `tempName k`,
 and `wrapTemp` replaces the argument with `temp (tempName k) a'`. Here `a'`
 is the argument with its own temporaries named, and it records `k` and the
 parameter's type.
+:::
+
+:::readable MojoGrimoire.Elab.intElemPlace (fingerprint := "6234503553492633299")
+*Definition: the element of an $`\mathsf{Int}` in an origin.* Whether a
+place is the element of an `Int`, from the types in scope: its outermost
+index is into a place of type `Int`. Such an argument is a temporary, one
+Mojo keeps alive until the last use of the reference into it, so it is
+wrapped as an argument that is no place is.
 :::
 
 :::readable MojoGrimoire.Elab.tempPlace MojoGrimoire.Elab.tempExpr MojoGrimoire.Elab.tempArgs (fingerprint := "10738791567673225004")

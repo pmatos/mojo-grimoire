@@ -103,6 +103,13 @@ theorem stripBlock_drops (owned d : List Place) (ifPresent : Place → Bool) :
   unfold drops
   exact stripBlock_dropList _ ifPresent
 
+/-- The drops of a statement's values, the kept ones last, erase to
+nothing. -/
+theorem stripBlock_dropsAfter (ctx : Ctx) (kept d : List Place) (ifPresent : Place → Bool) :
+    stripBlock (dropsAfter ctx kept d ifPresent) = [] := by
+  unfold dropsAfter
+  split <;> simp [stripBlock_drops, stripBlock_append]
+
 /-- Erasing the drops of an operation leaves the operation. -/
 theorem stripExpr_withDropsOf (e : Expr) (pre early post : List Place) :
     stripExpr (withDropsOf e pre early post) = stripExpr e := by
@@ -216,7 +223,8 @@ theorem stripBlock_elabAssign (ctx : Ctx) (p : Place) (e : Expr) (after : List P
     stripBlock (elabAssign ctx p e after) = stripStmt (.assign p e) := by
   simp only [elabAssign]
   split <;> simp [stripBlock, stripStmt, stripBlock_append, stripBlock_drops,
-    stripExpr_beforeStore, stripExpr_buildInPlace, stripExpr_elabExpr, stripPlace_elabPlace]
+    stripBlock_dropsAfter, stripExpr_beforeStore, stripExpr_buildInPlace,
+    stripExpr_elabExpr, stripPlace_elabPlace]
 
 mutual
 /-- Elaborating a statement only inserts drops. -/
@@ -233,12 +241,13 @@ theorem stripBlock_elabStmt (ctx : Ctx) (s : Stmt) (after : List Place) :
     cases value <;> simp [elabStmt, stripBlock, stripStmt, stripExpr_elabReturn]
   | .pass | .drop _ | .dropIfPresent _ => simp [elabStmt, stripBlock, stripStmt]
   | .decl x t init =>
-    cases init <;> simp [elabStmt, stripBlock, stripStmt, stripBlock_drops, stripExpr_elabExpr]
+    cases init <;> simp [elabStmt, stripBlock, stripStmt, stripBlock_dropsAfter,
+      stripExpr_elabExpr]
   | .assign p e => simp [elabStmt, stripBlock_elabAssign]
   | .refDecl .. | .expr _ | .discard _ =>
-    simp [elabStmt, stripBlock, stripStmt, stripBlock_drops, stripExpr_elabExpr]
+    simp [elabStmt, stripBlock, stripStmt, stripBlock_dropsAfter, stripExpr_elabExpr]
   | .print _ =>
-    simp [elabStmt, elabPrintArgs, stripBlock, stripStmt, stripBlock_drops,
+    simp [elabStmt, elabPrintArgs, stripBlock, stripStmt, stripBlock_dropsAfter,
       stripExprs_elabPrintOps]
 
 /-- Computing entry liveness alongside an elaborated block only inserts drops. -/

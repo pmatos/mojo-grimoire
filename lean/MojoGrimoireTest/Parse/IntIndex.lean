@@ -7,9 +7,9 @@ whose `__getitem__` and `__setitem__` read and write its one element, at
 index 0, which is the `Int` itself. The pinned nightly ignores any other
 index, a compiler bug (D-0009): the model checks an `Int`'s index as an
 array's of length 1. The element has no memory origin, so no reference may
-point into it. The compiler passes it to a `mut` or `ref` parameter as a
-temporary, which the model does not model yet (#222): such a call keeps
-the result it had before #127, `notAList` in every shape that had it.
+point into it. The compiler passes it to a `mut` parameter as a temporary that it
+writes back after the call, last argument first, and to a `ref` parameter
+as an immutable temporary (#222).
 -/
 
 namespace MojoGrimoireTest.Parse.IntIndex
@@ -34,6 +34,7 @@ private def lib : List String := [
   "def same(ref a: Int) -> ref [a] Int:", "    return a",
   "def one(mut a: Int, b: Int):", "    a += 1", "    print(b)",
   "def two(mut a: Int, mut b: Int):", "    a += 1", "    b += 10",
+  "def bump3(mut a: Int, mut b: Int, mut c: Int):", "    a += 1", "    b += 10", "    c += 100",
   "def mf(mut a: Int, ref b: Int):", "    a += 10", "    print(b)",
   "def pr(n: Int) -> Int:", "    print(\"eval\", n)", "    return n",
   "def seti(mut i: Int) -> Int:", "    i = 2", "    return 6",
@@ -107,34 +108,42 @@ private def kAt (i : Int) : Place := .index (.var "k") (.int i)
 #guard prints ["var s = S(2)", "var xs: List[Int] = [1]", "xs.append(k[0])",
     "print(rd(k[0]), s - k[0], xs)"] ["7 -5 [1, 7]"]
 
--- Passed `mut` or `ref`, the compiler passes a temporary, written back
--- after a `mut` call, which the model does not model yet (#222). Each
--- shape is `notAList`, as before #127, also when another argument
--- aliases `k`: exclusivity is checked once the arguments are (#96 part 9).
-#guard rejects ["inc(k[0])"] (.notAList .int)
-#guard rejects ["one(k[0], k)"] (.notAList .int)
-#guard rejects ["two(k[0], k)"] (.notAList .int)
-#guard rejects ["mf(k, k[0])"] (.notAList .int)
-#guard rejects ["print(same(k[0]))"] (.notAList .int)
-#guard rejects ["ref r = same(k[0])", "k = 9", "print(r)"] (.notAList .int)
-#guard rejects ["var s = S(2)", "s.put(k[0])"] (.notAList .int)
-#guard rejects ["var s = S(2)", "print(s.peek(k[0]))"] (.notAList .int)
-#guard rejects ["var s = S(2)", "print(s + k[0])"] (.notAList .int)
-#guard rejects ["var s = S(2)", "print(k[0] + s)"] (.notAList .int)
-#guard rejects ["var s = S(2)", "s += k[0]"] (.notAList .int)
-#guard rejects ["inc(k[0]^)"] (.notAList .int)
-#guard rejects ["var s = S(7)", "inc(s.k[0])"] (.notAList .int)
-#guard rejects ["var xs: List[Int] = [1]", "inc(xs[0][0])"] (.notAList .int)
+-- Passed `mut`, the compiler passes `k[i]` as a temporary that it writes
+-- back after the call, the last argument first, and argument exclusivity
+-- does not cover it; passed `ref`, as an immutable temporary.
+#guard prints ["inc(k[0])", "print(k)"] ["8"]
+#guard prints ["one(k[0], k)", "print(k)"] ["7", "8"]
+#guard prints ["two(k[0], k)", "print(k)"] ["8"]
+#guard prints ["mf(k, k[0])", "print(k)"] ["7", "17"]
+#guard prints ["print(same(k[0]))"] ["7"]
+#guard prints ["ref r = same(k[0])", "k = 9", "print(r)"] ["7"]
+#guard prints ["var s = S(2)", "s.put(k[0])", "print(k)"] ["9"]
+#guard prints ["var s = S(2)", "print(s.peek(k[0]), s + k[0], k[0] + s)"] ["9 9 9"]
+#guard prints ["var s = S(2)", "s += k[0]", "print(s.k, k)"] ["9 7"]
+#guard prints ["inc(k[0]^)", "print(k)"] ["8"]
+#guard prints ["var s = S(7)", "inc(s.k[0])", "print(s.k)"] ["8"]
+#guard prints ["var xs: List[Int] = [1]", "inc(xs[0][0])", "print(xs)"] ["[2]"]
+-- The write-backs happen the last argument first.
+#guard prints ["bump3(k[0], k[0], k[0])", "print(k)"] ["8"]
+-- A computed index is evaluated once, and the write-back stores where the
+-- base was located then.
+#guard prints ["two(k[pr(0)], k[pr(0)])", "print(k)"] ["eval 0", "eval 0", "8"]
+-- A `mut` temporary holds a reference into its base, so a change of the
+-- base as a whole invalidates it.
+#guard runLines (lib ++ ["def wipe(mut ys: List[Int], mut a: Int):",
+    "    ys = [9, 9]", "def main():", "    var xs: List[Int] = [7, 8]",
+    "    wipe(xs, xs[0][0])"]) ==
+  some (.rejected ⟨"main",
+    .invalidatedReference (.index (.index (.var "xs") (.int 0)) (.int 0))⟩)
 -- A callee whose origin names a `read` `Int` parameter is rejected in its
 -- signature, declared before `main` passes it `k[0]` (#225). Declared after
 -- `main`, the compiler still reports it first, the model does not (#231).
 #guard runLines (["def sr(a: Int) -> ref [a] Int:", "    return a"] ++ inMain ["print(sr(k[0]))"]) ==
   some (.rejected ⟨"sr", .escapingReference "sr"⟩)
--- Its index is checked first, as before, but for a constant out of the
--- `Int`'s range. An index's error of a later pass is left to the flow
--- phase, as the compiler reports it after the types (#96).
-#guard rejects ["inc(k[1])"] (.notAList .int)
-#guard rejects ["inc(k[0][1])"] (.notAList .int)
+-- Its index is checked as an `Int`'s element, so a constant out of its
+-- range or negative is rejected, a computed one fails at run time.
+#guard rejects ["inc(k[1])"] (.constantIndexOutOfBounds (kAt 1))
+#guard rejects ["inc(k[0][1])"] (.constantIndexOutOfBounds (.index (kAt 0) (.int 1)))
 #guard rejects ["inc(k[-1])"] (.negativeIndex (kAt (-1)))
 #guard rejects ["var a = [1, 2]", "inc(a[5][0])"] (.constantIndexOutOfBounds (.index (.var "a") (.int 5)))
 #guard rejects ["var a = [1, 2]", "inc(a[5][0])", "var b: Bool = 1"] (.typeMismatch .bool .int)
@@ -173,27 +182,35 @@ private def kAt (i : Int) : Place := .index (.var "k") (.int i)
 -- passing `k[0]` `ref`, as above.
 #guard runLines (lib ++ ["def f(ref k: Int) -> ref [k] Int:", "    return same(k[0])",
     "def main():", "    var k = 7", "    print(f(k))"]) ==
-  some (.rejected ⟨"f", .notAList .int⟩)
+  some (.rejected ⟨"f", .escapingReference "f"⟩)
 -- The compiler finds that once it has typed the place, and, in a return,
 -- compared its type with the result's, before a later error, but after an
 -- unknown name in its index.
 #guard runLines (lib ++ ["def f(ref k: Int) -> ref [k] Bool:", "    return k[0]",
     "def main():", "    var k = 7", "    print(f(k))"]) ==
   some (.rejected ⟨"f", .typeMismatch .bool .int⟩)
+-- The temporary is no place that may be changed, so a `ref` bound to it
+-- cannot be assigned, nor one whose other origin is a place.
+#guard rejects ["ref r = same(k[0])", "r = 5"] (.immutablePlace (.var "r"))
+#guard runLines (lib ++ ["def pick(ref a: Int, ref s: S) -> ref [a, s] S:", "    return s",
+    "def main():", "    var k = 7", "    var s = S(1)", "    ref r = pick(k[0], s)", "    r = S(2)"]) ==
+  some (.rejected ⟨"main", .immutablePlace (.var "r")⟩)
 #guard rejects ["ref r = k[-1]"] (.escapingReference "main")
 #guard rejects ["ref r = k[zz]"] (.unknownVariable "zz")
 -- An index out of range is reported late: an unknown function in the
 -- value assigned comes first.
 #guard rejects ["k[0][1] = zz()"] (.unknownFunction "zz")
 
--- An operator whose operand passes `k[0]` `ref` is such a call too.
+-- An operator whose operand passes `k[0]` `ref` is such a call too: the
+-- temporary makes the left reference immutable, so the compiler calls the
+-- reflected operator of the right operand.
 #guard runLines (["@fieldwise_init", "struct S(Copyable, Movable):", "    var v: Int",
     "    def __add__(mut self, o: T) -> Int:", "        return self.v + o.w",
     "@fieldwise_init", "struct T(Copyable, Movable):", "    var w: Int",
     "    def __radd__(self, o: S) -> Int:", "        return o.v * 100 + self.w",
     "def pick(ref a: Int, ref s: S) -> ref [a, s] S:", "    return s",
     "def main():", "    var k = 7", "    var s = S(1)", "    print(pick(k[0], s) + T(2))"]) ==
-  some (.rejected ⟨"main", .notAList .int⟩)
+  some (.finished ["102"])
 
 -- An index must be an `Int`; `__getitem__` of an `Int` has one overload.
 #guard rejects ["print(k[True])"] (.typeMismatch .int .bool)

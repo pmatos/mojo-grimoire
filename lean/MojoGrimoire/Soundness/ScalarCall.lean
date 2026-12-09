@@ -1,3 +1,4 @@
+import MojoGrimoire.Interp.Run
 import MojoGrimoire.Soundness.ListLen
 import MojoGrimoire.Soundness.ScalarPrintValue
 import MojoGrimoire.Soundness.ScalarScope
@@ -17,10 +18,11 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
 variable {prog : Program}
 
-/-- An expression statement keeps the scope and the expression's scalar
-writes, when evaluating and discarding the expression returns a value of
-its type and only makes those writes. -/
+/-- An expression statement that is neither a place nor `p^` keeps the
+scope and the expression's scalar writes, when evaluating and discarding
+the expression returns a value of its type and only makes those writes. -/
 theorem execExprStmt {prog : Program} {e refs env m fuel t}
+    (place : ∀ p, e ≠ .place p) (transfer : ∀ p, e ≠ .transfer p)
     (evaluated : ∀ k < fuel, Executes (evalResult prog k env e true) m
       (fun r store => Returns t r ∧ Overwrites env m.store store)) :
     Executes (execStmt prog fuel refs env (.expr e)) m
@@ -28,15 +30,60 @@ theorem execExprStmt {prog : Program} {e refs env m fuel t}
   cases fuel with
   | zero => exact Executes.out _ _
   | succ n =>
-    rw [execStmt]
+    rw [execStmt_expr_other prog (n + 1) refs env place transfer]
     apply Executes.nested 1
     apply (evaluated n (Nat.lt_succ_self n)).bind
     rintro r s ⟨returned, grown⟩
     obtain ⟨v, rfl, typed⟩ := returned
-    simp only [Result.read, pure_bind]
+    simp only [Result.owned]
     apply (destroy_returned (r := .value v) ⟨v, rfl, typed⟩ prog n s).bind
     intro _ _ same
     exact Executes.pure ⟨rfl, same ▸ grown⟩
+
+/-- Locating a place that starts from a variable reads nothing and writes
+nothing, whatever fields follow it. -/
+theorem placeRefRootRead (prog : Program) (fuel : Nat) (p : Place) (x : Name) (env : Env)
+    (m : Machine) (b : Binding) (root : placeRoot p = some x) (name : env.lookup x = some b) :
+    ∃ r, ReadOnly (placeRef prog fuel env p) m r := by
+  match p, root with
+  | .var y, root =>
+    have same : y = x := by simpa [placeRoot] using root
+    cases same
+    exact ⟨b.ref, readVariableRef name prog fuel m⟩
+  | .field q f, root =>
+    cases fuel with
+    | zero => exact ⟨b.ref, ReadOnly.out b.ref m⟩
+    | succ n =>
+      obtain ⟨r, read⟩ := placeRefRootRead prog n q x env m b root name
+      refine ⟨{ r with path := r.path ++ [Step.field f] }, ?_⟩
+      rw [placeRef]
+      exact ReadOnly.nested 1 (read.bind
+        (ReadOnly.pure ({ r with path := r.path ++ [Step.field f] } : Ref) m))
+  | .index q i, root => simp [placeRoot] at root
+  | .transferred q, root => simp [placeRoot] at root
+termination_by structural p
+
+/-- Locating a place of the fragment reads nothing: a variable, or a field
+of a `read` struct parameter, is only located in its cell. -/
+theorem placeRef_read {prog : Program} {vars : List VarState} {env : Env} {m : Machine}
+    {p : Place} {t : Ty} (fuel : Nat) (typed : ScalarTypedAs prog False vars (.place p) t)
+    (frame : ScalarFrame prog m.store vars env) :
+    ∃ r, ReadOnly (placeRef prog fuel env p) m r := by
+  cases typed with
+  | @var x v found scalar init =>
+    have mem := List.mem_of_find?_eq_some found
+    obtain ⟨loc, w, lookup, slot, cell⟩ := frame.cells v mem
+    have name : v.name = x :=
+      eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
+    rw [name] at lookup
+    exact ⟨_, readVariableRef lookup prog fuel m⟩
+  | @field p x v u found root param notVar typed scalar =>
+    have mem := List.mem_of_find?_eq_some found
+    obtain ⟨loc, w, lookup, slot, cell⟩ := frame.cells v mem
+    have name : v.name = x :=
+      eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
+    rw [name] at lookup
+    exact placeRefRootRead prog fuel p x env m _ root lookup
 
 /-- A call statement keeps the caller's variables, and the types of their cells. -/
 theorem RunsStmt.call {prog : Program} {res : Ty} {vars : List VarState} {f : Name} {args : List Expr}
@@ -79,16 +126,39 @@ theorem RunsStmt.call {prog : Program} {res : Ty} {vars : List VarState} {f : Na
       rw [evalResult]
       exact ((discarded k (by omega)).weaken fun r _ ⟨hNone, grown⟩ =>
         ⟨show Returns .noneType r from ⟨.none, hNone, .inl ⟨rfl, rfl⟩⟩, grown⟩).nested 1
-  apply (execExprStmt (refs := false) result).weaken
+  apply (execExprStmt (refs := false) (place := fun p h => by cases h)
+    (transfer := fun p h => by cases h) result).weaken
   rintro _ store ⟨same, grown⟩
   rw [same]
   exact ScopePost.same (frame.overwrite grown) rfl (Confined.ofOverwrites grown)
 
+/-- A place on a line of its own keeps the scope and the values of its
+variables: it is only located. -/
+theorem RunsStmt.exprPlace {prog : Program} {res : Ty} {vars : List VarState} {p : Place} {t : Ty}
+    (typed : ScalarTypedAs prog False vars (.place p) t) :
+    RunsStmt prog res vars vars true (.expr (.place p)) := by
+  apply RunsStmt.ofExec
+  intro fuel env m calls frame
+  cases fuel with
+  | zero => exact Executes.out m _
+  | succ n =>
+    rw [execStmt_expr_place_succ prog n false env p]
+    obtain ⟨r, read⟩ := placeRef_read n typed frame
+    refine Executes.nested 1 ?_
+    refine read.executes.bind ?_
+    rintro a ⟨store, output, depth⟩ ⟨-, hs⟩
+    cases hs
+    exact Executes.pure (ScopePost.same frame rfl (Confined.refl env m.store))
+
 /-- A statement evaluating an expression of the fragment keeps its scope
 and the types of the values of its variables. -/
 theorem RunsStmt.expr {prog : Program} {res : Ty} {vars : List VarState} {P : List (Name × Ty)} {e : Expr} {t : Ty}
-    (typed : ScalarTyped prog vars e t) (expr : opExpr prog P e = true) :
+    (typed : ScalarTyped prog vars e t) (expr : opExpr prog P e = true)
+    (place : ∀ q, e ≠ .place q) :
     RunsStmt prog res vars vars true (.expr e) := by
+  by_cases transfer : ∃ q, e = .transfer q
+  · obtain ⟨q, rfl⟩ := transfer
+    simp [opExpr] at expr
   by_cases call : ∃ f args, e = .call f args
   · obtain ⟨f, args, rfl⟩ := call
     exact .call typed (opExpr_free expr)
@@ -106,7 +176,8 @@ theorem RunsStmt.expr {prog : Program} {res : Ty} {vars : List VarState} {P : Li
     intro k lt
     rw [evalEq k]
     exact (frame.eval (calls.mono (Nat.le_of_lt lt)) typed (typed.valueTy (opExpr_notConstruct expr))).result
-  apply (execExprStmt (refs := false) result).weaken
+  apply (execExprStmt (refs := false) place
+    (transfer := fun p h => transfer ⟨p, h⟩) result).weaken
   rintro _ _ ⟨rfl, grown⟩
   exact ScopePost.same (frame.overwrite grown) rfl (Confined.ofOverwrites grown)
 

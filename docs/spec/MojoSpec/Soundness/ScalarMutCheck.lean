@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Validating the `mut` arguments of a call" =>
 
-:::moduleDocs (fingerprint := "5549032105393933624")
+:::moduleDocs (fingerprint := "17239836325961922424")
 :::
 
 In a program of the fragment of struct parameters, the argument of a `mut` parameter is a variable, and it is the only place passed as a location: an `Int` or a `Bool` passed `read` or `var` is copied, and a struct parameter takes a construction, which is located nowhere. The exclusivity of the call's arguments compares these variables only, and holds only when they are pairwise distinct. Once its arguments are checked, the call records each of them as changed. No variable is a reference bound with `ref`, so recording a change invalidates nothing.
@@ -20,8 +20,17 @@ A loop whose every step yields the state it is given gives that state. A variabl
 Recording a change of a scalar variable appends its shape to the recorded changes and changes nothing else, so it only reads the frame.
 :::
 
-:::readable MojoGrimoire.Soundness.ScalarCheck.requireMutableReads MojoGrimoire.Soundness.ScalarCheck.rejectIntElem_var (fingerprint := "17337885880515406301")
-Requiring that a place may change only reads the frame. A variable passed to a `mut` parameter goes through no element of an `Int`.
+:::readable MojoGrimoire.Soundness.ScalarCheck.requireMutableReads (fingerprint := "14299282281667129884")
+Requiring that a place may change only reads the frame.
+:::
+
+:::readable MojoGrimoire.Soundness.ScalarCheck.intElemBoolReads MojoGrimoire.Soundness.ScalarCheck.ofReadOnly MojoGrimoire.Soundness.ScalarCheck.recheckIntElemArgsReads (fingerprint := "3909116919432333422")
+A read-only check reads the frame. So does deciding whether a place is the
+element of an `Int`, and rejecting an element whose `Int` a change of the
+call's arguments invalidated: the rejection runs over the arguments by
+its steps (`Check.recheckIntElemArgs`), each reading the element test of a
+place argument and requiring its `Int` unchanged, and the empty cases read
+nothing.
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarCheck.scalarLocOf MojoGrimoire.Soundness.ScalarCheck.scalarLocOfGet (fingerprint := "5508912020314478138")

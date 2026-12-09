@@ -136,11 +136,14 @@ theorem copy_read (p : Program) (s lowered mid : State) (q : Place) (fields : Fi
   have probe : (rejectNoneCopy p q (typePlace p q)).run lowered = .ok ((),lowered) := by
     rw [probe_fields p _ fields lowered ty lowTy,notNone]; rfl
   rw [bind_value probe,bind_value (choose_read p s3 lowered s3 _ u scope silent read)]
-  split at rest
-  · obtain ⟨_,_,bad,_⟩ := bind_success rest; contradiction
-  · rename_i h
+  by_cases hC : (copyingOf p u == Copying.none) = true
+  · rw [ite_eq_left hC] at rest
+    cases u <;>
+      (simp only [Bool.false_eq_true,ite_true,ite_false] at rest;
+       cases rest)
+  · rw [ite_eq_right hC] at rest
     obtain ⟨rfl,-⟩ := Prod.mk.inj (Except.ok.inj rest)
-    rw [ite_eq_right h]; rfl
+    rw [ite_eq_right hC]; rfl
 
 /-- After any sequence of strict legal field or root releases in a quiet state
 outside instantiation, all accepted source reads of field paths still give the

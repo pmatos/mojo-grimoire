@@ -17,11 +17,7 @@ parameter's convention (`passPlace`), and so is a call that returns a
 reference and is a located operand (`locOf`), passed to
 a `read`, `mut` or `ref` parameter or to `len`: it is not copied, and it
 stands for its origins. The operands read late, and the places that a call
-changes, are checked as `Change` says. An argument that
-does not fit is reported as `Fit` says, which also gives
-the rules of literals, of `List[u](…)` and of its `range` argument; the
-elements of some literals are checked as `MojoGrimoire.Check.Elems` says,
-and the arguments of `range` as `MojoGrimoire.Check.Range` says. `print`,
+changes, are checked as `Change` says. `print`,
 used as a value, has type `None`. The checks of `Methods` and of `Compare` follow.
 The binary checker owns the ordering of a comparison's misfit and the
 copies of its literals (`MojoGrimoire.Check.Binary`, #338).
@@ -48,8 +44,10 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
     rejectNoneCopy prog p (typePlace prog p)
     checkIndices prog p
     let t ← readPlace prog p
-    if copyingOf prog t == .none then throw (CheckError.notCopyable t)
-    pure t
+    if copyingOf prog t == .none then
+      (if t matches .list _ | .array .. then throw (CheckError.violatedConstraint t "copy")
+       else throw (CheckError.notCopyable t))
+    else pure t
   | .call f args => do
     if let .place p :: rest := args then
       typeFirst prog f (typePlace prog p) (rest.attach.map fun ⟨a, _⟩ => (a, typeArg prog a))
@@ -300,13 +298,15 @@ def indicesOf (prog : Program) : Place → CheckM Unit
 /-- Checks the index `i` of a place of type `base`, an `Int`. An index of a
 list or an array is an argument of `__getitem__`, which has several
 overloads (`overloaded`). A temporary origin argument in it is rejected
-in the strict pass, since elaboration does not name it (`inIndex`, #377). -/
+in the strict pass, since elaboration does not name it (`inIndex`, #377).
+A list index's misfit comes first (`copyLastIfList`). -/
 def checkIndex (prog : Program) (base : Option Ty) (i : Expr) : CheckM Unit :=
   let m := "__getitem__"
   inIndex do
   if base.any (overloaded · m) then
-    if i matches .place _ | .list .. | .str _ then do
-      let _ ← checkArg prog (.overload m) m ⟨.read, "idx", .int⟩ .value i
+    if i matches .place _ | .list .. | .str _ then
+      copyLastIfList base do
+        let _ ← checkArg prog (.overload m) m ⟨.read, "idx", .int⟩ .value i
     else resultCopyLast i (.overload m) .int (checkExprAs prog · i) (returnsRef prog i)
   else do expect .int (← checkExprAs prog false i)
   termination_by (sizeOf i, 4)
@@ -377,10 +377,8 @@ but a list or an array, once its elements are typed (#341). -/
 def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : ArgLoad) :
     Expr → CheckM (List Place × Nat)
   | .place p => do
-    rejectIntElemArg prog prm.conv p (checkIndices prog p)
     checkIndices prog p
-    passPlace prog fit callee prm.conv prm.ty p
-    pure ([p], ← mark)
+    passPlaceArg prog fit callee prm p
   | .list t es => do
     passValue fit callee prm.conv
     let t' ← if t == .int && es.length != 1 then do

@@ -143,14 +143,14 @@ private def dupM : Option Outcome := some (.rejected ⟨"S", .duplicate "m"⟩)
   "        return 1", "struct S:", "    var v: Int", "    def m(self, a: Bool) -> Int:",
   "        return 2", "def main():", "    print(1)"] ==
   some (.rejected ⟨"", .duplicate "S"⟩)
-#guard (readLines ["struct S:", "    var v: Int", "    def __init__(out self):",
+#guard runLines ["struct S:", "    var v: Int", "    def __init__(out self):",
   "        self.v = 0", "    def __deinit__(deinit self):", "        print(1)",
-  "    def __deinit__(deinit self, y: Int):", "        print(2)", "def main():",
-  "    print(1)"]) matches .ok _
+  "    def __deinit__(var self):", "        print(2)", "def main():",
+  "    print(1)"] == some (.rejected ⟨"S", .duplicate "__deinit__"⟩)
 #guard runLines ["struct S:", "    var v: Int", "    def __init__(out self):",
   "        self.v = 0", "    def __del__(deinit self):", "        print(1)",
-  "    def __del__(deinit self, y: Int):", "        print(2)", "def main():",
-  "    print(1)"] == some (.rejected ⟨"S", .duplicate "__del__"⟩)
+  "    def __del__(var self):", "        print(2)", "def main():",
+  "    print(1)"] == some (.rejected ⟨"S", .duplicate "__deinit__"⟩)
 #guard (readLines ["struct S:", "    var v: Int", "    def __init__(out self, k: Int):",
   "        self.v = k", "    def __init__(out self, out r: Int):", "        self.v = 0",
   "        r = 1", "def main():", "    print(1)"]) matches .error (.syntax ⟨5, "function may not have multiple 'out' arguments"⟩)

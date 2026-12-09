@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Bindings to a place and reads through references" =>
 
-:::moduleDocs (fingerprint := "16934485541732661319")
+:::moduleDocs (fingerprint := "14261389679725531221")
 :::
 
 A valid binding `ref x = p` to a place declares a fresh name, whose origins are the places that `p` may be. Here a reference is a variable bound with `ref`: a `ref` or `mut` parameter is not one, and an origin may be such a parameter. An origin always starts from a variable that is no reference, because a reference reached through another one takes over the other's origins. Where ownership is validated, a read through a reference needs the reference still valid and each of its origins initialized. A binding or a return locates the place without reading its value, so a bare or field place needs only a reference on the way to be valid, not to be initialized. The rule for a reference target also reads the container of a subscript (`readOuterIndexBase`), so that container must be initialized.
@@ -36,7 +36,7 @@ A valid reference to a place points into the places that the place may be, as th
 Reading or locating a place and taking the reference it gives reads the variables in scope and changes nothing: the place's type and the places it may be are what the place gives, and the state stays where it was. A `ref` binding of a place with no memory origin is rejected on the way.
 :::
 
-:::readable MojoGrimoire.Check.RefFacts.refPlace_ok (fingerprint := "15938036235388958805")
+:::readable MojoGrimoire.Check.RefFacts.refPlace_ok (fingerprint := "5631181651238136783")
 A valid binding of `ref` to a place declares a name that no variable in scope has. It validates the indices of the place and locates it, and the rule reads the container of a subscript first. It adds one variable, wholly initialized. That variable is a reference whose origins are the places that the place may be. It may point into a temporary exactly when the place is reached through a reference that may. A bare or field place itself need not be initialized: a binding is no use of it.
 :::
 

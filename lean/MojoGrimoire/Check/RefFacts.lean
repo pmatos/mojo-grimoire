@@ -224,13 +224,14 @@ theorem refTarget_place {prog : Program} {fn : Name} {s out : State} {p : Place}
 name. From the state that the place's indices leave, it adds one variable,
 wholly initialized, a reference whose origins are the places that the
 place may be, and which may point into a temporary when the place is
-reached through a reference that may. -/
+reached through a reference that may or is an element of an `Int`. -/
 theorem refPlace_ok {prog : Program} {sig : FunDecl} {s out : State} {x : Name} {p : Place}
     (ok : (checkSimple prog sig (.refDecl x (.place p))).run s = .ok ((), out)) :
-    ∃ mid t m sub, s.vars.any (·.name == x) = false ∧ (checkIndices prog p).run s = .ok ((), mid) ∧
+    ∃ mid t m sub tmp, s.vars.any (·.name == x) = false ∧
+      (checkIndices prog p).run s = .ok ((), mid) ∧
       (locatePlace prog p).run mid = .ok (t, mid) ∧
-      out = { mid with vars := ⟨x, t, .alias (resolvePlace mid.vars p) m sub
-        (((mid.vars.find? (·.name == (splitPlace p).1)).any (·.access matches .alias _ _ _ true))),
+      (tempOrigin prog true (.place p)).run mid = .ok (tmp, mid) ∧
+      out = { mid with vars := ⟨x, t, .alias (resolvePlace mid.vars p) m sub tmp,
         [], [], [], [], []⟩ :: mid.vars } := by
   have get (st : State) : (MonadState.get : CheckM State).run st = .ok (st, st) := rfl
   unfold checkSimple at ok
@@ -244,11 +245,14 @@ theorem refPlace_ok {prog : Program} {sig : FunDecl} {s out : State} {x : Name} 
     simp only [fresh, Bool.false_eq_true, ite_false] at ok
     obtain ⟨⟨t, os, m⟩, mid, target, ok⟩ := bind_success ok
     obtain ⟨indices, read, rfl⟩ := refTarget_place target
-    obtain ⟨sub, mid', subs, last⟩ := bind_success ok
+    obtain ⟨sub, mid', subs, rest⟩ := bind_success ok
     change Except.ok (ε := CheckError) (_, mid) = _ at subs
     cases subs
+    obtain ⟨tmp, mid2, temp, last⟩ := bind_success rest
+    have same : mid2 = mid := tempOrigin_place prog p mid mid2 tmp temp
+    rw [same] at temp last
     cases last
-    exact ⟨mid, t, m, _, rfl, indices, read, rfl⟩
+    exact ⟨mid, t, m, _, tmp, rfl, indices, read, temp, rfl⟩
 
 /-- A read that the checker accepts starts from a variable in scope. -/
 theorem readPlace_root {prog : Program} {s out : State} {p : Place} {t : Ty}

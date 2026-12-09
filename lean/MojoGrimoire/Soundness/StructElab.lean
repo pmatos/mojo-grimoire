@@ -271,7 +271,7 @@ theorem assign_field (ctx : Ctx) (fragment : OpFunctions ctx.prog) {P : List (Na
   have href := buildInPlace_field ctx fragment x e he
   obtain hs | hs := split_no_owned ctx owned (.var x) e e <;>
     simp [elabAssign, owned, elabPlace, elabExpr_field ctx owned true e _ (opArg_of_expr he), href, hs,
-      diff, beforeStore, drops, outerOnly]
+      diff, beforeStore, drops, dropsAfter, keptSlots, outerOnly]
 
 /-- The value of a `return`, an expression of the fragment, elaborates to
 itself when no slots are owned. -/

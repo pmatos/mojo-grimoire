@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Checking the lifetime of a whole slot" =>
 
-:::moduleDocs (fingerprint := "16633852752012677660")
+:::moduleDocs (fingerprint := "4862251294543211935")
 :::
 
 :::readable MojoGrimoire.Check.SlotPreservation.whole MojoGrimoire.Check.SlotPreservation.vacant MojoGrimoire.Check.SlotPreservation.replace_visible (fingerprint := "17277922569998784754")
@@ -30,6 +30,6 @@ After validation accepts an initialized declaration, immediately destroying its 
 A one-statement block clears its operand change history. Checking a block followed by more statements continues from its resulting state. Consequently block validation accepts an additional strict destruction after any accepted initialized declaration and records the move of exactly that local.
 :::
 
-:::readable MojoGrimoire.Check.SlotPreservation.elab_terminal_call MojoGrimoire.Check.SlotPreservation.elabFun_single_call MojoGrimoire.Check.SlotPreservation.checkBlock_elabFun_single_call (fingerprint := "11898641831728352315")
+:::readable MojoGrimoire.Check.SlotPreservation.locSlots_nullary MojoGrimoire.Check.SlotPreservation.keptSlots_nullary MojoGrimoire.Check.SlotPreservation.elab_terminal_call MojoGrimoire.Check.SlotPreservation.elabFun_single_call MojoGrimoire.Check.SlotPreservation.checkBlock_elabFun_single_call (fingerprint := "12651534857948246832")
 Consider a function with no parameters whose only statement declares a managed local initialized by a call with no arguments. Its new local is unused. Making ownership explicit produces the declaration and a strict destruction of that local. If the original body is valid, the explicit body is valid in the same declaration environment in the type and flow passes. Its final state records the move. This applies to every such function and callee in that environment.
 :::

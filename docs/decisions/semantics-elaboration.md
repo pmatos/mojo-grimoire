@@ -42,8 +42,9 @@ where its temporaries were never filled.
   compiler destroys a discarded result first; a parameter last used by
   the operation at the top dies once the operation is done, as one nested
   deeper does (#407), unless a reference that the operation returns may
-  point into it: the statement reads that reference first, so the
-  parameter dies with the statement's other values. A value never used dies
+  point into it. Then the statement reads that reference, and the
+  parameter dies after the statement's other values, and so does a local
+  variable the reference may point into (#422). A value never used dies
   right after its definition. An assignment evaluates the indices of its
   place before the value, so a value whose last use is one of those indices
   dies there, before the value, while one whose last use is the value dies
@@ -52,7 +53,12 @@ where its temporaries were never filled.
   (`assign_index_drop_fieldread`), and a place reached through a field of
   the index place with it (`assign_index_drop_nested_fieldread`). A `ref` binding is not a use of the place it
   binds: a binding that no later statement uses leaves the place to die at
-  its previous last use, as the compiler does (#523). A place reached
+  its previous last use, as the compiler does (#523). An expression
+  statement that is a place is no use of a bare variable or a field of one,
+  so a value whose only later appearance is such a statement dies at its
+  previous last use; an element, or a place reached through `p^`, is read
+  by the subscript or the transfer that locates it and is a use, and so is
+  a bare `p^`, which moves nothing (#400). A place reached
   through an element of a list or an array is read by the subscript that
   locates it, and a place reached through `p^.f` reads `p`, so the value
   the place starts from dies after the binding, and so does a temporary
@@ -81,6 +87,21 @@ where its temporaries were never filled.
   body runs when the body assigns it before reading it (#251). A
   `return` of a call whose reference may point into it does not destroy
   it.
+- A field's replaced value dies at its last use, as a whole variable's
+  does (#396): `var h = Holder(Res(1, True), 5); print("go", h.r.go);
+  print("mid"); h.r = Res(10, False)` prints `go True`, `drop 1`, `mid`.
+  So does the value of a field in a branch or a loop body, of a `var`, a
+  `mut` or a `mut self` parameter, and of a field whose old value is moved
+  out before the assignment. A field's first value, assigned where the
+  field held nothing, as in a struct built field by field, dies with its
+  variable instead, unless a later assignment replaces it. A list element
+  is no such field: the element an assignment replaces dies when the new
+  value is stored.
+  A place on a line of its own, `w.a` or `w.a^`, uses and moves nothing,
+  so it leaves the field's value where it is (#719). When a reference
+  that a statement's call returns keeps the variable alive past the
+  statement's other values (#422), a field of it that dies there dies
+  with the variable, not before it.
 - Inside `__deinit__`, each field of `self` dies on its own, after its own
   last use, and a field never used dies before the body runs. The human
   ruled on 2026-11-15 that the model gets this right from the start.
@@ -104,10 +125,14 @@ where its temporaries were never filled.
   its argument's own temporary; the temporaries of the subscripts read late
   among its arguments (#191), made after all of these, when their getters
   are called; and, at the top of an expression statement, the value it
-  returns, made last. So `g(S(1), S(2), S(3))` destroys `S(3)`, `S(2)`,
+  returns, made last, when it returns a value. A reference that a call
+  returns is no value of its own: the statement destroys nothing for it.
+  So `g(S(1), S(2), S(3))` destroys `S(3)`, `S(2)`,
   `S(1)`; `g(S(1), same(S(2)), S(3))` the same; `g(S(1), b[2], S(3))`,
   with `b[2]` read late, destroys `b[2]`'s temporary, `S(3)`, `S(1)`; and
-  the statement `join(S(1), S(2))` destroys its result, `S(2)`, `S(1)`.
+  the statement `join(S(1), S(2))` destroys its result, `S(2)`, `S(1)`,
+  while `same(S(1))` as a statement destroys only `S(1)`, once, as the
+  temporary its argument made (#379).
   This holds for operators, constructions and method calls, at the top
   of every statement and inside `print`, list literals, `and` and `or`,
   at the default level and at `-O0`. A hidden variable made in an

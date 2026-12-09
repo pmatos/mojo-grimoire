@@ -71,6 +71,7 @@ itself, are #364's. -/
 def declaresDestructor (sd : StructDecl) : Bool :=
   sd.deinit.isSome || (findMethod sd "__del__").isSome
 
+
 /-- Whether the field type `t` is one of those whose `@fieldwise_init`
 initializer the pin crashes on when an explicit `__init__` repeats it
 with `mut` (D-0016): `Int`, `Bool` or `None`, a field type that the
@@ -98,7 +99,6 @@ def repeatsFieldwise (sd : StructDecl) (fd : FunDecl) : Bool :=
 initializers repeats the synthesized one (`repeatsFieldwise`). -/
 def repeatedFieldwise (sd : StructDecl) : Bool :=
   sd.fieldwiseInit && (sd.replacedInits ++ sd.init.toList).any (repeatsFieldwise sd)
-
 /-- What a call needs to know of what it calls, Mojo's signature: the
 parameter that takes the receiver of a method, `none` for a function or a
 construction; the other parameters; the result; and, for a result that is a
@@ -187,9 +187,8 @@ which takes the parameters of its `__init__` after `self`, or each field
 method that the callee `f` names, which takes its receiver as its first
 argument. A struct wins over a function of the same name. `len` has none,
 since it takes a list or an array of any type, or an `Int`. A method that the callee
-names and its struct lacks is `missingMethod`: inference makes such a
-call only of an in-place operator, `p += e`, whose struct lacks its
-method (#191). -/
+names and its struct lacks is `missingMethod` for `p += e`'s in-place
+method (#191), and otherwise `unknownAttribute` (#387). -/
 def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
   match findStruct prog f, findCallee prog f with
   | some sd, _ => match sd.init with
@@ -200,7 +199,9 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
       else throw (.noInitializer f)
   | none, some fd => pure (funSig fd false)
   | none, none => match calleeMethod f with
-    | some (s, m, _) => throw (.missingMethod (.struct s) m)
+    | some (s, m, _) =>
+      throw (if inPlaceCallee f then .missingMethod (.struct s) m
+        else .unknownAttribute s m)
     | none => throw (.unknownFunction f)
 
 /-- How the values of the type `t` can be copied. `Int`, `Bool` and `None`

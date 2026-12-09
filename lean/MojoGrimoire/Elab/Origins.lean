@@ -212,6 +212,7 @@ def liveStmt (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) (after : Lis
     if sl.isSlot p then
       union (union (uses sl e) (sl.above p)) (diff after (sl.defines p))
     else union (uses sl e) (union (union (sl.of p) (indexUses sl p)) after)
+  | .expr (.place p) => union (locatedUses sl p) after
   | .expr e | .discard e => union (uses sl e) after
   | .print args => union (usesList sl args) after
   | .ifElse c a b =>

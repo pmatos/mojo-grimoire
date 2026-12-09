@@ -115,7 +115,8 @@ theorem discard_copy (ctx : Ctx) (x : Name) (after : List Place)
     elabStmt ctx (.discard (.copy (.var x))) after = [.discard (elabExpr ctx false (.copy (.var x)) after).out] := by
   haveI : LawfulBEq Place := {eq_of_beq := (Place.beq_iff _ _).mp, rfl := (Place.beq_iff _ _).mpr rfl}
   rw [elabStmt]
-  simp only [List.cons.injEq,true_and,drops,List.map_eq_nil_iff]
+  simp only [List.cons.injEq,true_and,dropsAfter,List.isEmpty_nil,ite_true,drops,
+    List.map_eq_nil_iff]
   have hnil : List.filter (fun q => (diff
         (dying ctx.sl (.discard (.copy (.var x)))
           ((elabExpr ctx false (.copy (.var x)) after).dropped ++ consumedIn ctx (.copy (.var x)))

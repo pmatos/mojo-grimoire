@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.Subscript
+import MojoGrimoire.Check.Target
 import MojoGrimoire.Check.PrintDrops
 import MojoGrimoire.Check.Printable
 import MojoGrimoire.Check.Exit
@@ -46,10 +47,13 @@ value is checked as the value of an assignment to `self`, of the struct's
 type, so the compiler's conversion and initializer diagnoses are
 `typeMismatch`, `noMatchingInit` and the copy's own (#437).
 
-An assignment to a name of the standard library's prelude (`builtinName`)
-that no variable in scope hides, `len = 5` or `len += 1`, is
-`immutablePlace` before anything else of it: the compiler finds the
-library's declaration, which may not change (#411).
+An assignment to a name of a declaration that no variable in scope hides is
+`immutablePlace` before the value, as for a name of the standard library's
+prelude, `len = 5` or `len += 1`, and for one of the program's own structs
+or functions, `P = 5` and `f = 5` (#411, #431). So is an assignment to a
+subscript of a prelude name, such as `len[0] = 5`, once each index
+expression's own error is reported and before the index's misfit
+(`rejectSubscriptTarget`).
 
 An assignment changes its place as a whole. Into a subscript of a struct
 that declares `__setitem__` but not `__getitem__`, it is `missingMethod`,
@@ -234,8 +238,9 @@ initializer's `return e` is checked as the assignment of `e` to its
 destroys the old `self`, so the same place and value checks apply. -/
 def checkAssign (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
   if let .var x := p then
-    if builtinName prog x then
+    if declarationTarget prog x then
       if (← findVar x).isNone then throw (CheckError.immutablePlace p)
+  rejectSubscriptTarget prog p
   let value := checkExprAs prog false e false (some p)
   rejectSetterOnly prog p
   if let some g ← valueSubscript prog p then
@@ -298,11 +303,19 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
     let tmp ← tempOrigin prog true e
     modify fun s => { s with vars := ⟨x, t, .alias origins m sub tmp, [], [], [], [], []⟩ :: s.vars }
   | .assign p e => checkAssign prog p e
-  | .expr e => do
-    checkSetter prog e
-    let _ ← checkExpr prog e
-    if !(e matches .place _) && (← tempOrigin prog false e) then
-      throw (CheckError.notAPlace (calleeOf e))
+  | .expr e => match e with
+    | .place p => do
+      checkIndices prog p
+      let _ ← placeTy prog p
+      locateReads prog p
+    | .transfer p => do
+      requireOwnOrigin prog p
+      checkIndices prog p
+      discard (requireTransferable prog p)
+    | e => do
+      checkSetter prog e
+      let _ ← checkExpr prog e
+      if ← tempOrigin prog false e then throw (CheckError.notAPlace (calleeOf e))
   | .discard e => do let _ ← checkExprAs prog true e
   | .print args => do
     rejectCalledVar prog "print" (typeArgs prog args)
@@ -326,9 +339,9 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
         else
           checkInitValue prog sig.result e (checkReturnValue prog e)
     | some e, some os => do
-      let (t, origins, _) ← refTarget prog sig.name e sig.result
-      if (← locOfAs prog true e passedMutable).isNone then throw (CheckError.notAPlace (calleeOf e))
+      let (t, located) ← refReturn prog sig.name e sig.result
       expect sig.result t
+      let some (origins, _) := located | throw (CheckError.escapingReference sig.name)
       unless (← origins.allM (withinOrigin prog os)) && !(← tempOrigin prog true e) do
         throw (CheckError.escapingReference sig.name)
     checkExit prog
@@ -340,16 +353,43 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
 /-- Validating an expression statement types its expression and checks
 that a returned reference does not point into a temporary. -/
 theorem checkSimple_expr (prog : Program) (sig : FunDecl) (e : Expr) :
-    checkSimple prog sig (.expr e) = (do
-      checkSetter prog e
-      let _ ← checkExprAs prog false e
-      if !(e matches .place _) && (← tempOrigin prog false e) then
-        throw (CheckError.notAPlace (calleeOf e))) := rfl
+    checkSimple prog sig (.expr e) = (match e with
+      | .place p => (do
+        checkIndices prog p
+        let _ ← placeTy prog p
+        locateReads prog p)
+      | .transfer p => (do
+        requireOwnOrigin prog p
+        checkIndices prog p
+        discard (requireTransferable prog p))
+      | e => (do
+        checkSetter prog e
+        let _ ← checkExprAs prog false e
+        if (← tempOrigin prog false e) then
+          throw (CheckError.notAPlace (calleeOf e)))) := by
+  cases e <;> rfl
 
-/-- An ordinary expression statement has no setter or returned reference
-to check. It validates just the expression. -/
+/-- An expression statement that is a place only types and locates it: it
+neither copies nor moves the value, and a bare variable or a field of one
+need not be initialized. -/
+theorem checkSimple_expr_place (prog : Program) (sig : FunDecl) (p : Place) :
+    checkSimple prog sig (.expr (.place p)) = (do
+      checkIndices prog p
+      let _ ← placeTy prog p
+      locateReads prog p) := rfl
+
+/-- An expression statement that is `p^` checks a transfer of `p` but does
+not move the value out. -/
+theorem checkSimple_expr_transfer (prog : Program) (sig : FunDecl) (p : Place) :
+    checkSimple prog sig (.expr (.transfer p)) = (do
+      requireOwnOrigin prog p
+      checkIndices prog p
+      discard (requireTransferable prog p)) := rfl
+
+/-- An expression statement that is neither a place nor `p^` has no setter
+or returned reference to check. It validates just the expression. -/
 theorem checkSimple_plainExpr (prog : Program) (sig : FunDecl) (e : Expr)
-    (plain : e matches .int _ | .bool _ | .place _ | .unary .. | .binary ..) :
+    (plain : e matches .int _ | .bool _ | .unary .. | .binary ..) :
     checkSimple prog sig (.expr e) = (do
       let _ ← checkExprAs prog false e
       pure ()) := by

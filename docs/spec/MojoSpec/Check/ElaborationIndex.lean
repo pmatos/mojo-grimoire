@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Calls in indices after elaboration" =>
 
-:::moduleDocs (fingerprint := "5239100858885771948")
+:::moduleDocs (fingerprint := "17716141280860376836")
 :::
 
 :::readable MojoGrimoire.Check.IndexPreservation.index_strip MojoGrimoire.Check.IndexPreservation.indices_strip MojoGrimoire.Check.IndexPreservation.indexAt_strip MojoGrimoire.Check.IndexPreservation.index_eq MojoGrimoire.Check.IndexPreservation.indices_eq MojoGrimoire.Check.IndexPreservation.indexAt_eq (fingerprint := "1383030064799866200")
@@ -22,7 +22,7 @@ Skipping the entry drop of an `out` result keeps the calls in an index.
 A list of owned slots contains no indexed calls if each place has that property. Combining two such lists preserves it. Locals declared in a statement or block contribute only variable places.
 :::
 
-:::readable MojoGrimoire.Check.IndexPreservation.index_append MojoGrimoire.Check.IndexPreservation.index_drops MojoGrimoire.Check.IndexPreservation.index_dropList MojoGrimoire.Check.IndexPreservation.index_assign MojoGrimoire.Check.IndexPreservation.index_elabStmt MojoGrimoire.Check.IndexPreservation.index_elabBlockLive MojoGrimoire.Check.IndexPreservation.index_elabBody (fingerprint := "4061135668298707622")
+:::readable MojoGrimoire.Check.IndexPreservation.index_append MojoGrimoire.Check.IndexPreservation.index_drops MojoGrimoire.Check.IndexPreservation.index_dropList MojoGrimoire.Check.IndexPreservation.index_dropsAfter MojoGrimoire.Check.IndexPreservation.index_assign MojoGrimoire.Check.IndexPreservation.index_elabStmt MojoGrimoire.Check.IndexPreservation.index_elabBlockLive MojoGrimoire.Check.IndexPreservation.index_elabBody (fingerprint := "598166282020949506")
 Making ownership explicit can insert destructions to the left or right of a statement or on a control-flow edge. Every inserted target comes from the owned slots. These places add no calls in indices, and the original statement and its indices remain visible.
 :::
 

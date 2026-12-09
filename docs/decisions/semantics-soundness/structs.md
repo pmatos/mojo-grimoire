@@ -85,9 +85,8 @@ struct type, read their `Int` and `Bool` fields, and pass constructions
 of `@fieldwise_init` structs as arguments. Those three theorems keep their
 statements. The shared proof ranges over one internal grammar, which is
 not pinned: `opExpr`, `opArg`, `opStmt` and the fragment `OpFunctions`.
-Part 2 adds the theorem for a pinned fragment of struct functions,
-proved included in that grammar, with the tests of its programs. So the
-internal grammar can widen without changing a pinned statement.
+The public fragment uses its own grammar and a proved inclusion into
+the internal grammar, which can gain new forms independently.
 
 - **Values.** A whole value of a type is an `Int`, a `Bool`, or a struct of
   the program with each declared field, in order, whole (`WholeValue`).
@@ -122,3 +121,28 @@ internal grammar can widen without changing a pinned statement.
 The proofs that this part adds or rewrites reach the checker only through
 the lemmas of `Check/EnvCases.lean`, `Check/PlaceCases.lean`,
 `Check/ArgCases.lean` and `Check/CallCases.lean` (ADR-2026-12-04-1042).
+
+## Step 2a, part 2: the public fragment
+
+`soundStructFunctions` proves `SoundOnSource StructFunctions`. An accepted
+source program in the fragment has an allowed outcome at every fuel when
+its single elaboration runs. The proof uses `StructFunctions.ops` to apply
+`runOpFunctions` from the first part.
+
+The fragment admits fieldwise constructions as call arguments, including
+a construction inside another construction. A function can take a
+non-register-passable struct as a `read` parameter and read its `Int` or
+`Bool` fields, including nested fields. Every use of the parameter names a
+scalar field. Passing an existing struct parameter on belongs to step 2c,
+and construction through an explicit initializer belongs to step 2b.
+List declarations retain the list-local grammar. A field can supply a
+scalar local used in a list literal. A field read directly in the literal,
+as in `[p.count]`, requires the later integration of lists and structs.
+
+`MojoGrimoireTest/Soundness/StructParams.lean` checks the pinned compiler's
+results for field reads, nested constructions, left-to-right argument
+evaluation and the two invalid arguments. It also checks accepted programs
+outside the fragment that forward an existing borrow, use an explicit
+initializer, pass a struct by value or read a field directly in a list
+literal. The fragment registry makes
+`StructFunctions` available to the conformance coverage count.

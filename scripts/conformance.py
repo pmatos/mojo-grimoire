@@ -93,7 +93,7 @@ def name_of(program: Path, root: Path = SUITE) -> str:
 
 # --- the model ------------------------------------------------------------
 
-MODEL_REJECTED = re.compile(r"^rejected: (\w+) in (\S+)$", re.MULTILINE)
+MODEL_REJECTED = re.compile(r"^rejected: (\w+) in (\S*)$", re.MULTILINE)
 MODEL_FAILED = re.compile(r"^run-time error: (.+)$", re.MULTILINE)
 
 
@@ -103,7 +103,8 @@ def model_result(code: int, stdout: str, stderr: str) -> Result:
     if code == 0:
         return Result("finished", lines(stdout))
     if code == 1 and (m := MODEL_REJECTED.search(stderr)):
-        return Result("rejected", (), m.group(1), f"in {m.group(2)}")
+        where = f"in {m.group(2)}" if m.group(2) else None
+        return Result("rejected", (), m.group(1), where)
     if code == 2 and (m := MODEL_FAILED.search(stderr)):
         return Result("failed", lines(stdout), None, m.group(1))
     return Result("error", lines(stdout), None, stderr.strip() or f"exit {code}")

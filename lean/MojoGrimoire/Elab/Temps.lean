@@ -5,7 +5,8 @@ The temporaries that a returned reference may point into (#80).
 
 A call that returns a reference may take a temporary as an origin
 argument: an argument that is neither a place nor a call that returns a
-reference, such as `T(1)` in `same(T(1))`. Mojo keeps such a temporary
+reference, such as `T(1)` in `same(T(1))`, or a place through the element
+of an `Int`, which the compiler passes as a temporary (#222). Mojo keeps such a temporary
 alive as it would an unnamed local variable declared where the argument is
 evaluated: until the last use of the reference that points into it. It
 then destroys it with the other values that die there, as the one declared
@@ -31,12 +32,20 @@ namespace MojoGrimoire.Elab
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
+/-- Whether the place is the element of an `Int`, `k[i]`: its base is an
+`Int`, so it has no memory origin and its value is a temporary (#127,
+#222). -/
+def intElemPlace (prog : Program) (env : TyEnv) : Place → Bool
+  | .index q _ => placeTyOf prog env q == some .int
+  | _ => false
+
 /-- Whether the origin argument `e` is a temporary that gets a hidden
-variable: neither a place, a call of a function or a method that returns a
-reference, nor a subscript read late. -/
+variable: a place through the element of an `Int`, neither a place nor a
+call of a function or a method that returns a reference, nor a subscript
+read late. -/
 def isTempArg (prog : Program) (env : TyEnv) (e : Expr) : Bool :=
   match e with
-  | .place _ => false
+  | .place p => intElemPlace prog env p
   | .call f _ => !lateGetter prog f && !(refCallee prog env e).any (·.1.origin.isSome)
   | e => !(refCallee prog env e).any (·.1.origin.isSome)
 

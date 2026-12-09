@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "ASAP elaboration: readable blocks" =>
 
-:::moduleDocs (fingerprint := "4146992986887054535")
+:::moduleDocs (fingerprint := "18394458930752302475")
 :::
 
 Destruction as soon as possible: making each destruction explicit.
@@ -92,18 +92,23 @@ declared first; the fields of `self` in
 `__deinit__` in their order, and values read by value in the order they
 are read. A parameter whose last use is the operation at the top of a
 statement dies once the operation is done, before its temporaries, not
-with the statement's other values, unless a reference that the
-operation returns may point into it.
+with the statement's other values. When a reference that the operation
+returns may point into it, the statement reads that reference, so it dies
+after the statement's other values, and so does a local variable the
+reference may point into.
 
 `MojoGrimoire.Elab.Operations` makes explicit the operations inside
 expressions; this module makes explicit statements, blocks and bodies.
 
-:::readable MojoGrimoire.Elab.topOperands MojoGrimoire.Elab.topDirect MojoGrimoire.Elab.topPlaces MojoGrimoire.Elab.topDrops MojoGrimoire.Elab.storeSplit MojoGrimoire.Elab.beforeStore MojoGrimoire.Elab.elabAssign (fingerprint := "17252126777638607648")
+:::readable MojoGrimoire.Elab.topOperands MojoGrimoire.Elab.topDirect MojoGrimoire.Elab.topPlaces MojoGrimoire.Elab.topDrops MojoGrimoire.Elab.storeSplit MojoGrimoire.Elab.beforeStore MojoGrimoire.Elab.keptSlots MojoGrimoire.Elab.dropsAfter MojoGrimoire.Elab.elabAssign (fingerprint := "3242087364832992119")
 *Definition: assignments.* In $`p = e`, the indices of $`p` are evaluated
 before $`e`, and a value whose last use is one of them dies there, before
 the value. The values that the operation at
 the top of $`e` last uses die with the statement's other values, in the
-order of the owned slots. When that operation reads the old value of
+order of the owned slots, but the ones a reference it returns may point
+into, which the store reads: they die after the others, with the slots
+that hold them (`keptSlots`, `dropsAfter`). A part that a dying slot
+holds dies with it, whichever group it is in. When that operation reads the old value of
 $`p` too, where it is, Mojo destroys it with them, not after them. It reads where they are the operands of an operator but `and` and
 `or`, and those that a call or a method call takes by reference, the
 receiver among them (`topOperands`); one it copies into a `var`
@@ -132,32 +137,16 @@ variable and the parts above it stay live, so the part's new value dies
 where its variable does.
 :::
 
-:::readable MojoGrimoire.Elab.underField MojoGrimoire.Elab.orderPaths MojoGrimoire.Elab.Scan MojoGrimoire.Elab.markHeld MojoGrimoire.Elab.markEmpty MojoGrimoire.Elab.fillEmpty MojoGrimoire.Elab.holdsAbove MojoGrimoire.Elab.emptyExpr MojoGrimoire.Elab.scanStmt MojoGrimoire.Elab.startHeld MojoGrimoire.Elab.orderedParts MojoGrimoire.Elab.assignedParts (fingerprint := "16621441790017481216")
-*Definition: the assigned parts of a body.* Which proper parts of a
-value can be slots of their own is decided by scanning the body
-(`scanStmt`, `Scan`). The scan carries, for each variable, the paths that
-may already hold a value (`held`) and those that may be empty (`empty`):
-a `var` or `mut` parameter starts held whole (`startHeld`), an `out`
-parameter such as `self` starts empty, and a declaration with a value
-marks its variable held. An assignment to a path that may hold a value at
-that point (`holdsAbove`) is the only one that can replace a value, so
-only that path becomes an assigned part; this keeps the unread fields of
-a struct built field by field from dying at their initialization. The
-assigned paths are put in field order (`orderPaths`), a field's own path
-before those inside it and each field before the one declared after it
-(`orderedParts`), and `assignedParts` gives the parts of a body. The
-functions of the scan are `markHeld`, `markEmpty` and `fillEmpty` for the
-held and empty sets, `emptyExpr` for the paths an expression leaves
-empty, and `underField` for the paths inside a field.
-:::
-
-:::readable MojoGrimoire.Elab.elabStmt MojoGrimoire.Elab.elabBlockLive MojoGrimoire.Elab.elabBlock (fingerprint := "186824631333957847")
+:::readable MojoGrimoire.Elab.elabStmt MojoGrimoire.Elab.elabBlockLive MojoGrimoire.Elab.elabBlock (fingerprint := "16123030581445794867")
 *Definition: the destruction of values.* Given the slots live after a statement:
 
 - a simple statement's expressions are made explicit, and the statement is
   followed by the drops of the slots that die at it, given what its
   expressions destroy or consume; the operands of `print` are made explicit
-  by `elabPrintArgs`. The value that an assignment to a whole slot
+  by `elabPrintArgs`. A `var` declaration that copies a value from a call
+  that returns a reference keeps the slots the reference may point into
+  until the copy, so they die after the statement's other values
+  (`keptSlots`, `dropsAfter`). The value that an assignment to a whole slot
   replaces is not live after its expression, whether or not the new one
   is. For an element, `l[i] = e`, and through a reference bound with
   `ref`, the value of a call, a method call, an initializer or a copy that

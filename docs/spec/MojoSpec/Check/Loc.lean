@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Located operands: readable blocks" =>
 
-:::moduleDocs (fingerprint := "8917763058533135814")
+:::moduleDocs (fingerprint := "16180964532794850654")
 :::
 
 Located operands: the expressions that name a location, which an argument
@@ -33,7 +33,8 @@ place reached through `q^` passes on an immutable one: Mojo borrows
 it as a value that cannot be changed.
 An origin argument may be a temporary, which Mojo keeps alive as
 long as the reference: it is left out of the origins, and the
-reference may not be changed through it. A `return` rejects it,
+reference may not be changed through it. A `return` rejects it as
+$`\mathsf{escapingReference}` (`MojoGrimoire.Check.refReturn`),
 and so does a place's index in validation's strict pass
 (`MojoGrimoire.Check.checkProgram`); a subscript read late is never
 left out.
@@ -63,7 +64,7 @@ returns through a `mut` parameter may be changed; through a `ref`
 parameter, when its argument may be; through a `read` parameter, never.
 :::
 
-:::readable MojoGrimoire.Check.lateCall MojoGrimoire.Check.lateArgs MojoGrimoire.Check.locOfAs MojoGrimoire.Check.originsOf MojoGrimoire.Check.locOf (fingerprint := "7415374245596833187")
+:::readable MojoGrimoire.Check.lateCall MojoGrimoire.Check.lateArgs MojoGrimoire.Check.locOfAs MojoGrimoire.Check.placeOf MojoGrimoire.Check.originsOf MojoGrimoire.Check.locOf (fingerprint := "12809375235154735284")
 *Rule: located operands.* A located operand names a location. A place is
 one: its origins are the place, or the same place in each origin of the
 reference it goes through, and it passes on a mutable reference when its
@@ -74,6 +75,9 @@ included, is a located operand in turn: its origins are those arguments'
 origins, and it may be changed when each of them passes on a mutable
 reference. A call of a name that a variable in scope hides is one, with
 no origins and immutable, so that checking it as a call rejects it. Nothing else is one.
+An origin argument through the element of an $`\mathsf{Int}` is left out
+as a temporary is; the place an expression is, `placeOf`, tells that
+without locating it.
 
 An origin argument that is not a located operand, a temporary, is left
 out instead: the call's origins are those of its other origin
@@ -89,19 +93,23 @@ exclusivity reads a located operand with places passed mutably in place
 of those that pass on a mutable reference (`possibleLocation`).
 :::
 
-:::readable MojoGrimoire.Check.calleeOf MojoGrimoire.Check.throughTemp MojoGrimoire.Check.tempOrigin MojoGrimoire.Check.tempArgs (fingerprint := "6164257051502369459")
+:::readable MojoGrimoire.Check.calleeOf MojoGrimoire.Check.throughTemp MojoGrimoire.Check.tempOrigin MojoGrimoire.Check.tempArgs (fingerprint := "4783880920888329310")
 *Rule: references into temporaries.* A located operand may point into a
 temporary, which its origins leave out. That is the case for a place
-reached through a reference bound to one, and for a call with an origin
+reached through a reference bound to one, for a place through the element
+of an $`\mathsf{Int}`, which Mojo passes as a temporary, and for a call
+with an origin
 argument that is a temporary, or that may point into one in turn: only
 the latter when `direct` does not hold. A
 reference bound with `ref` remembers it, so that a `return` of one that
 may is $`\mathsf{escapingReference}`, as Mojo reports it. The
 check comes after the type comparison, with the origins that do not stay
 within the function's own. A `return` of a call whose origin argument is
-itself a temporary is $`\mathsf{notAPlace}`, where Mojo reports an
-escaping reference. The name of the callee is what that error
-reports (`calleeOf`).
+itself a temporary locates no operand, and is
+$`\mathsf{escapingReference}`, once the result type is compared, as Mojo
+reports it. The name of the callee is what `notAPlace` reports where a
+`ref` binding or an expression statement needs a location
+(`calleeOf`).
 :::
 
 :::readable MojoGrimoire.Check.Access.subscriptsMutable MojoGrimoire.Check.mayChange MojoGrimoire.Check.subscriptsMutable (fingerprint := "16280129850210274450")
@@ -115,7 +123,16 @@ receiver takes it as passed mutably, and a call changes it so when it is
 passed to a `ref` parameter.
 :::
 
-:::readable MojoGrimoire.Check.overlaps MojoGrimoire.Check.placeShape MojoGrimoire.Check.listOf MojoGrimoire.Check.holds MojoGrimoire.Check.PassedLoc MojoGrimoire.Check.PassedLoc.located MojoGrimoire.Check.PassedLoc.immutable MojoGrimoire.Check.possibleLocation MojoGrimoire.Check.passedPlace MojoGrimoire.Check.locationArgs MojoGrimoire.Check.shapesOverlap MojoGrimoire.Check.clashes MojoGrimoire.Check.checkExclusive MojoGrimoire.Check.checkExclusive.go (fingerprint := "15971612261084233468")
+:::readable MojoGrimoire.Check.intElem MojoGrimoire.Check.intElemBool MojoGrimoire.Check.intElemBool_var MojoGrimoire.Check.intElemBool_field (fingerprint := "7475319963702853749")
+*Definition: the element of an $`\mathsf{Int}`.* A place is the element
+of an `Int` when its outermost index is into a place of type `Int`: that
+is the only shape such a place passed as an argument has, since an element
+of an `Int` is an `Int`, which has no fields. A place whose base cannot be
+typed is not one, and the checks that need the type report its error. A
+variable and a field are not one.
+:::
+
+:::readable MojoGrimoire.Check.overlaps MojoGrimoire.Check.placeShape MojoGrimoire.Check.listOf MojoGrimoire.Check.holds MojoGrimoire.Check.PassedLoc MojoGrimoire.Check.PassedLoc.located MojoGrimoire.Check.PassedLoc.immutable MojoGrimoire.Check.possibleLocation MojoGrimoire.Check.passedPlace MojoGrimoire.Check.locationArgs MojoGrimoire.Check.shapesOverlap MojoGrimoire.Check.clashes MojoGrimoire.Check.checkExclusive MojoGrimoire.Check.checkExclusive.go (fingerprint := "1434439264015984632")
 *Rule: argument exclusivity.* Two places overlap when they have the same
 variable and one path is a prefix of the other, where every element of a
 list or an array is one step: `a[0]` and `a[1]` overlap, `a[0].w` and

@@ -32,7 +32,8 @@ variable that is called (#176), or `__getitem__` on a struct that declares
 `__setitem__`, whose subscript is assigned to (#296). `violatedConstraint` is a call of the
 method `method` of the type `ty` whose constraint on `ty`'s parameters
 fails: two arrays compared whose element type does not conform to the
-trait that the operator needs (#166). `uncopyableField` is the field `field`, of
+trait that the operator needs (#166), and the copy of a list or an array
+whose element type does not conform to `Copyable` (#428). `uncopyableField` is the field `field`, of
 type `ty`, of a struct `struct` that declares `Copyable` but whose `ty`
 cannot be copied, or declares `ImplicitlyCopyable` but whose `ty` cannot
 be copied implicitly: the compiler cannot synthesize the struct's copy
@@ -41,9 +42,11 @@ the name `name` that a variable or a parameter in scope hides
 (`MojoGrimoire.Core.hiddenTy`): the compiler reports the variable's value
 where it expects a type (#193). `immutablePlace` is a place `p` that may
 not change where a change needs it, or a temporary passed `mut` to the
-callee `p`: the compiler reports both alike (#81). `notAPlace` is a
-temporary origin argument of a returned call, which the compiler reports
-as `escapingReference` (#366). -/
+callee `p`: the compiler reports both alike (#81). `notAPlace` is an
+expression that the checker cannot locate where a `ref` binding or an
+expression statement needs a location: a subscript read late as an origin
+argument (#378), or a reference returned through one bound to a temporary
+(#379). -/
 inductive CheckError where
   | unknownVariable (name : Name)
   | unknownFunction (name : Name)

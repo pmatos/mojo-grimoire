@@ -72,12 +72,19 @@ def TyEnv.placeTy (prog : Program) (env : TyEnv) : Place → Option Ty
   | .index p _ => (env.placeTy prog p).bind fun t => (indexedOf t).toOption
   | .transferred p => env.placeTy prog p
 
+/-- Whether the place is the element of an `Int`, `k[i]`: its base is an
+`Int`, so it is a temporary the compiler passes, not a location (#222). -/
+def TyEnv.intElemPlace (prog : Program) (env : TyEnv) : Place → Bool
+  | .index q _ => env.placeTy prog q == some .int
+  | _ => false
+
 mutual
-/-- Whether the operand `e` may change: a place into a variable that may, or
-a call that returns a reference whose origins are all parameters it may
-change, `mut` ones, or `ref` ones passed what may change. -/
+/-- Whether the operand `e` may change: a place into a variable that may,
+which is no element of an `Int`, or a call that returns a reference whose
+origins are all parameters it may change, `mut` ones, or `ref` ones passed
+what may change. -/
 def TyEnv.mutableAt (prog : Program) (env : TyEnv) : Expr → Bool
-  | .place p => env.freePlace p
+  | .place p => env.freePlace p && !env.intElemPlace prog p
   | .call f args => match callSig prog f with
     | .ok ⟨_, prms, _, some os@(_ :: _), _⟩ => env.mutableArgs prog os prms args
     | _ => false
@@ -105,6 +112,7 @@ a struct with a setter is let through, for the checker to reject: its
 write-back is not yet modelled (#198). -/
 def TyEnv.canPass (prog : Program) (env : TyEnv) (e : Expr) (prm : Param) : Bool :=
   prm.conv != .mutable || env.mutableAt prog e || match e with
+    | .place p => env.intElemPlace prog p
     | .call g _ => lateGetter prog g
     | _ => false
 
@@ -175,5 +183,27 @@ def toBool (prog : Program) (e : Expr) (t : Option Ty) : Expr :=
   match declaredMethod prog t "__bool__" with
   | some (s, _) => .call (methodCallee s "__bool__") [e]
   | none => if t.any builtinTested then .unary .truth (borrowedTransfer e) else e
+
+/-- The type of a call of `f` with no signature: a struct's, even when it
+cannot be built, so that the checker reports why; `len`'s `Int`; the
+standard library's `print`, whose value is `None`; and otherwise none. -/
+def unsignedResult (prog : Program) (f : Name) : Option Ty :=
+  if (findStruct prog f).isSome then some (.struct f)
+  else if f == "len" then some .int
+  else if f == "print" then some .noneType
+  else none
+
+/-- The operand `e` of the comparison `op`, which borrows it when `reads`
+holds: a transfer `p^` there is the place `transferred p`, since Mojo
+borrows it and warns that the transfer has no effect (#84). An array's or
+a list's comparison takes its operands by `read`, and a struct's method
+borrows an operand whose parameter is `read` or `ref`, but takes one
+passed `var`. Any other operand is unchanged. -/
+def borrowedOperand (op : BinOp) (reads : Bool) (e : Expr) : Expr :=
+  if compares op && reads then borrowedTransfer e else e
+
+/-- Whether the type `t` is an array's or a list's, whose comparisons take
+their operands by `read`. -/
+def seqTy (t : Option Ty) : Bool := t matches some (.array ..) | some (.list _)
 
 end MojoGrimoire.Parse

@@ -57,7 +57,8 @@ of these classes, each with the names or types it concerns:
   called, or `__getitem__` on a struct with a setter whose subscript is
   assigned to (`missingMethod`), and a call of a method whose constraint
   on its type's parameters fails, two arrays compared whose element type
-  does not conform to the operator's trait (`violatedConstraint`);
+  does not conform to the operator's trait, and `.copy()` of a list or an
+  array whose element type cannot be copied (`violatedConstraint`);
 * declarations: a parameter of a convention its function may not have
   (`invalidConvention`), a method or initializer whose `self` is wrong
   (`invalidSelf`), a free function named `__init__` or `__deinit__`, a name
@@ -73,7 +74,7 @@ of these classes, each with the names or types it concerns:
 * ownership: a use of a part that is not initialized, such as a loop
   body that moves a value from before the loop, or a function's `out`
   result that the body leaves without a value (`uninitializedUse`), an implicit copy of a value that is not implicitly
-  copyable (`implicitCopy`), `.copy()` of a value that is not copyable
+  copyable (`implicitCopy`), `.copy()` of a struct that is not copyable
   (`notCopyable`), a transfer out of a value the function does not own
   (`transferFromBorrowed`) or out of an element of a list or an array,
   or through a reference bound with `ref` (`transferFromElement`), a

@@ -3,7 +3,9 @@ import MojoGrimoire.Check.State
 
 /-!
 The arguments and operands of the evaluator (`MojoGrimoire.Interp.Eval`):
-what a call receives, what evaluation finds of an operand before it
+what a call receives, an element of an `Int` passed `mut` receiving a
+temporary together with the `Int` it is written back into (#222); what
+evaluation finds of an operand before it
 reads it once every operand of its operation is evaluated, the order in
 which an operation reads its operands and a call reads its arguments,
 and the binding of a function's parameters to its arguments.
@@ -31,11 +33,15 @@ open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- An argument as a call receives it: a place, passed by reference, or a
 value, passed by moving or copying it. `temp` is a value passed to a
-borrowing parameter in its own slot, which the caller destroys after the call. -/
+borrowing parameter in its own slot, which the caller destroys after the call.
+`tempBack base r` is the temporary that the element of an `Int` passed `mut`
+is (#222): its value is copied from the base location `base` into the slot
+`r`, and the caller writes it back into `base` once the call returns. -/
 inductive Arg where
   | place (r : Ref)
   | value (v : Value)
   | temp (r : Ref)
+  | tempBack (base : Ref) (r : Ref)
 
 mutual
 /-- An operand as evaluation first finds it: a place passed by value, or
@@ -148,6 +154,6 @@ def bindParams (prog : Program) (fuel : Nat) : List Param → List Arg → EvalM
             unless prm.conv == .out do discard (readRef r (elements := false))
             pure ⟨r, false, prm.ty, false⟩
           | .value v => do pure ⟨← alloc v.narrow, prm.conv == .owned, prm.ty, false⟩
-          | .temp r => pure ⟨r, false, prm.ty, false⟩
+          | .temp r | .tempBack _ r => pure ⟨r, false, prm.ty, false⟩
         pure ((prm.name, b) :: bound)
   | [], _ => pure []
