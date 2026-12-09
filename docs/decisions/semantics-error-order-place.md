@@ -20,12 +20,23 @@ expression is (#356, `rejected/index_own_*`): `xs[idM(m)]`, with `idM(var x: M)`
 `M` not implicitly copyable, is `implicitCopy`, and `xs[idM(M(True))]`
 `noMatchingMethod`. Only the copy of the value that a call returns a
 reference to comes after the misfit: `xs[same(m)]` is `noMatchingMethod`.
+An index that is a list literal is the exception: a list literal fits no
+overload of a `List`'s `__getitem__`, so its misfit comes before its
+elements' copies (`rejected/index_literal_*`): `xs[[m]]`,
+`xs[[ms[0]]]`, `xs[[1, same(m)]]` and `xs[[m, m2]]` are all
+`noMatchingMethod`, and so is a nested literal index. An index of an
+array converts the literal to the element type, so its elements' copies
+come first: `a[[m]]` is `implicitCopy` (#386).
 
 The checker checks a place's indices as before (`indicesOf`). When that
 fails with an error of the type phase, the place is typed in the
 compiler's order first (`typePlace`), and its error comes first
 (`checkIndices`). An assignment types its target, `placeTy`, before it
-checks the value. A read of a subscript of a struct that declares
+checks the value. A subscript of a prelude name, `len[0] = 5`, is
+`immutablePlace` once its index expressions' own errors
+are reported, before the index's misfit and before the value: `len[zz] = 5`
+is `unknownVariable`, and `len[True] = 5` and `len[0] = zz` are
+`immutablePlace` (#431). A read of a subscript of a struct that declares
 `__setitem__` but no `__getitem__` is `missingMethod` of its getter
 (`missingGetter`), reported once the receiver is typed and before the
 index, in `indicesOf` and in `typePlace` alike (#298). A place through
