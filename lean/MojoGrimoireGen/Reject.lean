@@ -161,6 +161,9 @@ def dropReturn (fd : FunDecl) : FunDecl :=
 class, or functions of its own when it has none that fits. -/
 def bodies : List (String × (Program → Program)) := [
   ("notAMethod", fun p => addFun p ⟨"__init__", [⟨.out, "a", .int⟩], .noneType, [.pass], none⟩),
+  ("invalidSelf", fun p =>
+    addStruct p { plainStruct "M1" [("a", .int)] with
+      methods := [⟨"mm", [⟨.read, "a", .int⟩], .noneType, [.pass], none⟩] }),
   ("invalidReturn", fun p => addFun p ⟨"mf", [⟨.out, "r", .int⟩], .noneType,
     [.ret (some (.place (.var "r")))], none⟩),
   ("missingReturn", fun p => match (funsOf p).find? (·.result != .noneType) with

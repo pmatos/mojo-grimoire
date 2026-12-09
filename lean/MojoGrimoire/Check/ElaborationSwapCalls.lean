@@ -17,7 +17,7 @@ open MojoGrimoire.Core MojoGrimoire.Elab DeclPreservation StoragePreservation
 
 theorem refResult_eq (p : Program) (asRef : Bool) (sig : Signature) (args : List Expr) :
     refResult (elabProgram p) asRef sig args = refResult p asRef sig args := by
-  simp only [refResult, intIndexed_eq, requireImplicitCopy_eq]
+  simp only [refResult, requireImplicitCopy_eq]
 
 theorem returnsRef_eq (p : Program) (e : Expr) : returnsRef (elabProgram p) e = returnsRef p e := by
   unfold returnsRef; split <;> simp only [callSig_eq, placeTy_eq, methodSig_eq]
@@ -35,13 +35,25 @@ theorem calleeBody_eq (p : Program) (f : Name) : calleeBody (elabProgram p) f = 
 theorem instCall_eq (p : Program) (f : Name) : instCall (elabProgram p) f = instCall p f := by
   simp only [instCall, calleeBody_eq]
 
-theorem rejectIntElemArg_eq (p : Program) (c : Conv) (q : Place) (check : CheckM Unit) :
-    rejectIntElemArg (elabProgram p) c q check = rejectIntElemArg p c q check := by
-  simp only [rejectIntElemArg, rejectIntElem_eq]
+theorem passIntElem_eq (p : Program) (fit : Fit) (prm : Param) (q : Place) :
+    passIntElem (elabProgram p) fit prm q = passIntElem p fit prm q := by
+  simp only [passIntElem, StoragePreservation.readPlace_eq]
+
+theorem recheckIntElemArgs_eq (p : Program) :
+    (prms : List Param) → (args : List Expr) → (marks : List (List Place × Nat)) →
+      recheckIntElemArgs (elabProgram p) prms args marks = recheckIntElemArgs p prms args marks
+  | prm :: prms, a :: args, (_, k) :: marks => by
+    simp only [recheckIntElemArgs, recheckIntElemArgs_eq p prms args marks, intElemBool_eq,
+      StoragePreservation.requireUnchanged_eq]
+  | [], _, _ | _ :: _, [], _ | _ :: _, _ :: _, [] => by simp only [recheckIntElemArgs]
 
 theorem passPlace_eq (p : Program) (fit : Fit) (callee : Name) (c : Conv) (t : Ty) (q : Place) :
     passPlace (elabProgram p) fit callee c t q = passPlace p fit callee c t q := by
   simp only [passPlace, StoragePreservation.readPlace_eq, StoragePreservation.copyPlace_eq]
+
+theorem passPlaceArg_eq (p : Program) (fit : Fit) (callee : Name) (prm : Param) (q : Place) :
+    passPlaceArg (elabProgram p) fit callee prm q = passPlaceArg p fit callee prm q := by
+  simp only [passPlaceArg, intElemBool_eq, passIntElem_eq, passPlace_eq]
 
 theorem typeFirst_eq (p : Program) (f : Name) (recv : CheckM Unit) (rest : List (Expr × CheckM Ty)) :
     typeFirst (elabProgram p) f recv rest = typeFirst p f recv rest := by
@@ -163,7 +175,7 @@ theorem finishCall_eq (p : Program) (asRef late : Bool) (callee : Name) (sig : S
     finishCall (elabProgram p) asRef late callee sig args marks = finishCall p asRef late callee sig args marks := by
   simp only [finishCall, recheckArgs_eq, lateGetter_eq, finishGetterLoads_eq, callLoadOrder_eq,
     forM_checkArgLiteralDrops_eq, changedArgs_eq, changePlace_eq, markMoved_eq, instCall_eq,
-    refResult_eq]
+    recheckIntElemArgs_eq, refResult_eq]
 
 theorem hasMethod_eq (p : Program) (t : Ty) (m : Name) : hasMethod (elabProgram p) t m = hasMethod p t m := by
   cases t with

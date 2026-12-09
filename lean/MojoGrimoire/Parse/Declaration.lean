@@ -9,9 +9,8 @@ The declarations of one name: what tells them apart, when the compiler
 accepts one alone, and when it rejects two as a redefinition.
 
 The subset compares the declarations of a program before inference, on
-`MojoGrimoire.Parse.Declared`: a second destructor of one signature is
-found by `destructorRepeated`, and the parser marks it for the checker to
-report at the struct's declaration (#419).
+`MojoGrimoire.Parse.Declared`, to tell the overloads the compiler takes
+from a redefinition it rejects.
 -/
 
 namespace MojoGrimoire.Parse
@@ -81,21 +80,5 @@ def Declared.valid (prog : Program) (d : Declared) : Bool :=
     d.selfValid &&
     (MojoGrimoire.Check.checkOrigin prog d.decl (Thunk.pure false) matches .ok _) &&
     (d.owner.isNone || (MojoGrimoire.Check.operatorMisfit d.decl).isNone)
-
-/-- Whether the destructor `d` has the shape the compiler accepts alone:
-one `deinit` parameter of its struct, with `Self` replaced by it, and no
-result. The parameter's name does not matter. -/
-def Declared.deinitShape (d : Declared) : Bool :=
-  match d.owner, d.decl.params with
-  | some s, [p] => p.conv == .deinit && d.ty p.ty == .struct s && d.decl.result == .noneType
-  | _, _ => false
-
-/-- Whether the declarations `declared` hold two destructors of the struct
-`s` that the compiler accepts alone, which it rejects as a redefinition,
-whatever the parameter names. `__del__` is the older name of `__deinit__`. -/
-def destructorRepeated (declared : List Declared) (s : Name) : Bool :=
-  let ds := declared.filter fun d =>
-    d.owner == some s && (d.decl.name == "__deinit__" || d.decl.name == "__del__")
-  (ds.filter (·.deinitShape)).length > 1
 
 end MojoGrimoire.Parse

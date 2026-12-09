@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Arguments and helpers: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14354024644501676115")
+:::moduleDocs (fingerprint := "11139012256896809783")
 :::
 
 The argument and operand helpers of the evaluator that need no
@@ -28,7 +28,7 @@ the value its reference points to.
 :::
 
 
-:::readable MojoGrimoire.Interp.explicitBuiltinCopy (fingerprint := "2955189627542165804")
+:::readable MojoGrimoire.Interp.explicitBuiltinCopy (fingerprint := "3930467683234402085")
 A built-in `copy` method with no arguments denotes an explicit copy of
 its receiver. The receiver's type resolves the method before the
 receiver is evaluated. A struct's declared `copy` method runs its own
@@ -37,10 +37,12 @@ body.
 
 
 
-:::readable MojoGrimoire.Interp.Made MojoGrimoire.Interp.madeBy MojoGrimoire.Interp.dropMade (fingerprint := "3805267415496769628")
+:::readable MojoGrimoire.Interp.Made MojoGrimoire.Interp.madeBy MojoGrimoire.Interp.dropMade (fingerprint := "8914863723507645672")
 *Definition: what a call makes.* Once a call returns, and its caller has
-destroyed the values that die before them, the values it made die
-the last made first, as Mojo does. They are its temporary
+destroyed the values that die before them, the call first writes back the
+temporaries that the elements of an $`\mathsf{Int}` passed `mut` were
+copied into, the last argument first, and the values it made die the last
+made first, as Mojo does. They are its temporary
 arguments, made as its arguments are evaluated, in order; the hidden
 variables of the temporary origin arguments made in its arguments that die
 there, each filled as its argument is evaluated, before the
@@ -48,6 +50,19 @@ argument's own temporary; and the temporaries of its subscripts read late,
 made after all of these, when their getters are called. So
 `g(S(1), b[2], S(3))` with `b[2]` read late destroys `b[2]`'s temporary,
 then `S(3)`, then `S(1)`.
+:::
+
+:::readable MojoGrimoire.Interp.writeBacks MojoGrimoire.Interp.dropMade_eq (fingerprint := "11992627211348534087")
+*Definition: writing a temporary back.* Once a call returns, the temporary
+that an element of an $`\mathsf{Int}` passed `mut` was copied into is
+stored into the $`\mathsf{Int}` its argument located, the last such
+argument first, as Mojo does. So dropping what a call made, when no
+argument is such a temporary, is destroying it with nothing written back.
+:::
+
+:::readable MojoGrimoire.Interp.writeBacks_eq_pure (fingerprint := "97137220968781352")
+A list of arguments none of which is the temporary of an element of an
+$`\mathsf{Int}` writes nothing back.
 :::
 
 :::readable MojoGrimoire.Interp.printLine MojoGrimoire.Interp.discardWith (fingerprint := "7965635032446833446")
@@ -116,7 +131,7 @@ of its operand when it is the left operand of `and` or `or`, as Mojo does, since
 is destroyed once it is copied, before `__bool__` runs.
 :::
 
-:::readable MojoGrimoire.Interp.listMethodOn (fingerprint := "16348395077821745304")
+:::readable MojoGrimoire.Interp.listMethodOn (fingerprint := "6151848916672087940")
 *Definition: the methods of a list.* `append` adds a value at the end of a
 list. `pop()` removes the last element and gives it back, failing with
 $`\mathsf{indexOutOfBounds}` on an empty list, and `pop(i)` removes the
@@ -125,7 +140,7 @@ $`\mathsf{indexOutOfBounds}` when $`i` is negative or past the last
 element.
 :::
 
-:::readable MojoGrimoire.Interp.rangeOf (fingerprint := "1533409187629244702")
+:::readable MojoGrimoire.Interp.rangeOf (fingerprint := "13008472266773568732")
 *Definition: the list of a range.* The standard library's `range` reads
 its $`\mathsf{Int}`s by value and gives the list `rangeList` builds from
 them, with the call's fuel: the end alone counts from 0, and the step is

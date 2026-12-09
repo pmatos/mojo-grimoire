@@ -107,7 +107,7 @@ theorem evalCall_len {prog : Program} {env : Env} {m : Machine} {a : Expr} {P : 
     rintro v s0 ⟨⟨w, k, hw, hk, rfl⟩, e0⟩
     have made : madeBy 0 [] [] = [] := rfl
     have none : ∀ g : Made → EvalM Unit, ([] : List Made).forM g = pure () := fun _ => rfl
-    simp only [pure_bind, bind_assoc, made, dropMade, List.reverse_nil, none, Bool.and_true]
+    simp only [pure_bind, bind_assoc, made, dropMade, Bool.and_true]
     apply (dropEmptyRead prog j env s0).bindExec
     apply (dropEmptyRead prog j env s0).bindExec
     cases discard

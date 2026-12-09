@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Reading an element of a list variable" =>
 
-:::moduleDocs (fingerprint := "1496444632999498554")
+:::moduleDocs (fingerprint := "3525505969912382388")
 :::
 
 An element `xs[i]` of a list variable `xs` has the type of the list's elements. Ownership is followed for the whole list, not for a single element, so reading one element needs the list initialized. In the type and flow phases, with not every check on, validating the element's indices is validating `i` as an index of a list, and nothing more.
@@ -24,8 +24,10 @@ For a place passed to a `read` parameter, validation reads the place by referenc
 Reading an element of a list variable that is no reference bound with `ref` gives the type of the list's elements and changes nothing. Where ownership is validated, on a path that can be reached, the list is initialized.
 :::
 
-:::readable MojoGrimoire.Check.requireUnchanged_readonly (fingerprint := "16459771454433972786")
-Requiring that no later change invalidates a place changes nothing.
+:::readable MojoGrimoire.Check.requireUnchanged_readonly MojoGrimoire.Check.bind_const_readonly (fingerprint := "16974213813805384440")
+Requiring that no later change invalidates a place changes nothing. A read
+that succeeds and keeps the state on every state can be dropped from a
+sequence.
 :::
 
 :::readable MojoGrimoire.Check.checkIndices_elem (fingerprint := "13466623681595275593")

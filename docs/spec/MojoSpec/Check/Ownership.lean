@@ -7,14 +7,14 @@ open MojoSpecSite
 
 #doc (Manual) "Checking explicit ownership operations" =>
 
-:::moduleDocs (fingerprint := "8916210548906748084")
+:::moduleDocs (fingerprint := "14109130435568840378")
 :::
 
 :::readable MojoGrimoire.Check.literalArg MojoGrimoire.Check.literalArg_other MojoGrimoire.Check.sizeOf_literalArg_le MojoGrimoire.Check.argChecked MojoGrimoire.Check.checkArgLiteralDrops MojoGrimoire.Check.argChecked_place MojoGrimoire.Check.argChecked_other MojoGrimoire.Check.checkArgLiteralDrops_other MojoGrimoire.Check.forM_checkArgLiteralDrops_other MojoGrimoire.Check.sizeOf_argChecked_le (fingerprint := "802178395492429186")
 A call argument that the explicit form wrapped in the drops its literal build makes is checked as the literal itself; those drops are checked once the call's arguments are read and its getters loaded, before it changes any place. An operand of a literal, and a subscript's index, keep their own check with their drops, since no call reads their operation's arguments after them. An argument that is no wrapped literal defers no drops.
 :::
 
-:::readable MojoGrimoire.Check.checkGetterLoad MojoGrimoire.Check.checkGetterLoads MojoGrimoire.Check.finishGetterLoads MojoGrimoire.Check.finishCall (fingerprint := "8516367238467575110")
+:::readable MojoGrimoire.Check.checkGetterLoad MojoGrimoire.Check.checkGetterLoads MojoGrimoire.Check.finishGetterLoads MojoGrimoire.Check.finishCall (fingerprint := "8826863877112730922")
 At load each getter reads its saved operands and executes its own destruction. The next operand sees the resulting state. Binary operations and printing load getters before other operands. An ordinary call follows its parameter priorities, and a fieldwise construction follows its field priorities. A collection literal loads its elements in their original order. Completing a function call checks the drops of its literal arguments, takes the places its `var` arguments transfer, then records its changes, destructor events and result origins.
 :::
 
@@ -22,7 +22,17 @@ At load each getter reads its saved operands and executes its own destruction. T
 A strict destruction of owned storage requires the addressed value to be initialized. A conditional destruction may skip an empty slot. Every remaining initialized field and live part must permit destruction. The destroyed part then becomes empty. A standalone drop cannot destroy through an alias. Instantiation records a replacement through a bound reference at its normalized destruction statement. The old element that an assignment replaces before it builds the new value there may end, when the list may change, and ends nothing else. The steps that end a replaced value there read it and check its end, or reject a place that may not change, and the steps of a destruction record the destructor, look its receiver up, and then decide between the alias drop of the instantiation phase, the element it replaces and a strict destruction.
 :::
 
-:::readable MojoGrimoire.Check.placeDrops MojoGrimoire.Check.exprDrops MojoGrimoire.Check.exprsDrops (fingerprint := "7227425154042297600")
+:::readable MojoGrimoire.Check.locateReads MojoGrimoire.Check.locateReads_var MojoGrimoire.Check.locateReads_field MojoGrimoire.Check.locateReads_index MojoGrimoire.Check.locateReads_transferred (fingerprint := "7419259264923236569")
+*Definition: what locating a place reads.* A place on a line of its own
+is only located. A bare variable, or a field of one, is located without
+reading a value: a value moved away may still be there. The subscript of
+an element reads the list, the array or the $`\mathsf{Int}` it indexes,
+and $`q\,\hat{}` borrows $`q`; each of those must be initialized. The
+locating then goes on inside, so that an element of an element, or a field
+after $`q\,\hat{}`, reads what it goes through.
+:::
+
+:::readable MojoGrimoire.Check.placeDrops MojoGrimoire.Check.exprDrops MojoGrimoire.Check.exprsDrops (fingerprint := "4346580705776169500")
 The destruction sites inside an expression include the sites in indexed places, nested operators and operands. They identify the ordinary variables that can end on just one path of a logical expression.
 :::
 

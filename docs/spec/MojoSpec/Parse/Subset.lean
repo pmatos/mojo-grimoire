@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Constructs outside the subset: readable blocks" =>
 
-:::moduleDocs (fingerprint := "6532893295987898514")
+:::moduleDocs (fingerprint := "18416029323028785879")
 :::
 
 The constructs outside the subset of Mojo that this specification covers.
@@ -146,7 +146,7 @@ a name, reported at the line of its `def`; each name is decided once, at
 its first repeat.
 :::
 
-:::readable MojoGrimoire.Parse.FunDecl.outside MojoGrimoire.Parse.outsideSubset MojoGrimoire.Parse.Outside.first MojoGrimoire.Parse.parseSubset (fingerprint := "2023989398613439869")
+:::readable MojoGrimoire.Parse.FunDecl.outside MojoGrimoire.Parse.outsideSubset MojoGrimoire.Parse.Outside.first MojoGrimoire.Parse.parseSubset (fingerprint := "13220825171680255260")
 *Definition: constructs in a program.* The functions, methods,
 initializers and destructors are walked in the order of the file, each
 with its parameters in scope, and the first construct is reported at the
@@ -154,9 +154,6 @@ line recorded for its statement. `parseSubset` reads a
 file, fails with its syntax error or the first construct outside the
 subset, an overload or one in a body, whichever comes first in the file,
 the overload on a tie, and otherwise gives the program that `parse`
-gives, with a synthesized `__deinit__` among the replaced initializers
-of each struct that declares two destructors of one signature
-(`destructorRepeated`). The
-construct is reported as
+gives. The construct is reported as
 `outside the subset: line N: MESSAGE`.
 :::

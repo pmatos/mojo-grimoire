@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Uses, moves and liveness: readable blocks" =>
 
-:::moduleDocs (fingerprint := "4763316581846938174")
+:::moduleDocs (fingerprint := "1624551016113372043")
 :::
 
 The uses, moves and liveness that destroying values as soon as possible needs.
@@ -95,12 +95,16 @@ method's signature.
 *Definition: uses of an optional expression.* None when it is absent.
 :::
 
-:::readable MojoGrimoire.Elab.defs MojoGrimoire.Elab.usesStmt MojoGrimoire.Elab.movesStmt MojoGrimoire.Elab.dying (fingerprint := "2178194385438782837")
+:::readable MojoGrimoire.Elab.locatedReads MojoGrimoire.Elab.locatedUses MojoGrimoire.Elab.defs MojoGrimoire.Elab.usesStmt MojoGrimoire.Elab.movesStmt MojoGrimoire.Elab.dying (fingerprint := "9654516480567098576")
 *Definition: what dies at a simple statement.* A declaration, `ref`
 binding, assignment, expression, discard or `print` uses, moves and defines slots as its parts do;
 a `ref` binding uses only what its expression evaluates, not the place it
 locates (`bindUses`), so a place whose only later appearance is such a
-binding dies at its previous last use. An
+binding dies at its previous last use. A place on a line of its own uses
+only what locating it reads (`locatedUses`): an element reads the value it
+indexes and $`q\,\hat{}` borrows $`q`, but a bare variable or a field of one
+is only located and keeps nothing alive. Such a statement, and $`p\,\hat{}` in
+it, move nothing but what their index expressions transfer. An
 assignment to a part of a slot, such as an element or a field, uses the
 slot that holds it, and one through a reference the slots it may point
 into. The

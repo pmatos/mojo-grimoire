@@ -79,11 +79,12 @@ reads but the subset excludes end with exit 3 too
   `List` or a struct there is `implicitCopy` first, and the model reports
   `invalidReturn`, after the same copy error, when the value copies. A value the `return` moves out of
   the parameter, `return r^`, is that transfer, which initializes the
-  parameter with the value it holds. A free function named `__init__` or
-  `__deinit__` is a `notAMethod`, where the compiler reports that it must
-  be a method; a `main` with an `out` parameter, or any shape but no
-  parameters and no result, is `noMain`, whose class the compiler's
-  messages for `main` do not map. A free function's `out` parameter named
+  parameter with the value it holds. A free function named `__init__`,
+  `__deinit__` or `__del__` is a `notAMethod`, where the compiler reports
+  that it must be a method. A `main` with an `out` parameter, or any
+  shape but no parameters and no result, is `noMain`, whose class the
+  compiler's messages for `main` do not map. A free function's `out`
+  parameter named
   `self` is outside the subset: the compiler reads it as an out parameter
   named `self` and accepts it, and the model exits 3 at the declaration. A
   result the body builds field by field is a use of the result when every
@@ -235,7 +236,8 @@ The excluded constructs, each temporary:
   signature", "cannot overload on return type", "cannot overload on
   argument conventions"), and the name keeps the checker's `duplicate`,
   the class the human ruled for those messages on 2026-12-02 (#319). A free `main` takes no overloads, nor a
-  destructor (`__deinit__` or `__del__`, which takes `deinit self` alone),
+  destructor (`__deinit__` or `__del__`, which takes `deinit self` or
+  `var self` alone),
   a name that is also a struct's, a field's of the method's struct, or a
   method of a struct declared twice, nor declarations of which one the
   compiler rejects alone: a parameter name repeated; a parameter or result
@@ -254,15 +256,19 @@ The excluded constructs, each temporary:
   by rules the probes have not settled: `def f() -> S` and
   `def f(out r: S)` are overloads, `def m(self) -> Int` and
   `def m(self, out r: Int)` are not. Such a name keeps the checker's error
-  until a ruling settles it (#417). A second `__init__` or `__deinit__` of
-  one signature is no overload: the compiler rejects it as a redefinition,
-  and the parser marks the struct with a synthesized `__deinit__` among
-  its replaced initializers (`destructorRepeated`) for the checker's
-  `duplicate` at the struct's declaration, before its fields' types
-  (#419). A destructor's older name,
-  `__del__`, counts as `__deinit__` there. Two declarations of which one
-  the compiler rejects alone keep that declaration's own class, which it
-  reports first.
+  until a ruling settles it (#417). A second `__init__` of one signature
+  is no overload: the compiler rejects it as a redefinition, and the
+  checker compares the initializers it accepts alone (`repeatedInit`) for
+  the `duplicate` it reports at the struct's declaration, before its
+  fields' types (#419). A second destructor, under either name, is
+  `duplicate`: the parser keeps every declaration in source order, and the
+  checker reports the redefinition where the compiler resolves the
+  struct (#364). A destructor's parameter may have any name in the
+  compiler; the model records it as `self`, as it does a method's
+  receiver, so a body that names it otherwise is rejected, a limitation
+  the method's receiver has too (#364). A destructor is declared `deinit
+  self` or `var self`; the compiler accepts either, warns that `__del__`
+  is deprecated, which the model does not record, and crashes when a
 - An `__init__` of a `@fieldwise_init` struct is compared with the
   initializer that the compiler synthesizes, by a rule of its own (#449).
   One that takes, after `out self`, one parameter per field, of the

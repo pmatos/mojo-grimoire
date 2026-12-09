@@ -308,19 +308,12 @@ def Outside.first : Option Outside → Option Outside → Option Outside
 
 /-- Parses the text of a `.mojo` file into a program of the subset, as
 `parse` does, unless it has a syntax error or a construct outside the
-subset, which is checked before inference. A struct that declares a second
-destructor of one signature keeps a synthesized `__deinit__` among its
-replaced initializers, for the checker to reject at the struct's
-declaration (#419). -/
+subset, which is checked before inference. -/
 def parseSubset (source : String) : Except ReadError Program := do
   let (raw, bodies, declared) ← (parseLines source).mapError ReadError.syntax
   let found := Outside.first (outSelfOutside declared)
     (Outside.first (overloadOutside raw declared [] declared) (outsideSubset raw bodies))
   if let some o := found then throw (ReadError.outside o)
-  let marked := { raw with structs := raw.structs.map (fun sd =>
-    if destructorRepeated declared sd.name then
-      { sd with replacedInits := sd.replacedInits ++ [deinitDecl sd.name []] }
-    else sd) }
-  pure (inferRaw marked)
+  pure (inferRaw raw)
 
 end MojoGrimoire.Parse
