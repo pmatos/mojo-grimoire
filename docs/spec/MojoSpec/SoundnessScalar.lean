@@ -65,8 +65,9 @@ open MojoSpecSite
 
 /-!
 The sections of soundness on scalar code and calls: the `Scalar*` modules
-under `MojoGrimoire.Soundness`, and those on execution, the store and
-validation in general, such as `Runs`, `CallFrame` and `CheckFunctions`.
+under `MojoGrimoire.Soundness`, but the soundness theorems and the `*Elab`
+modules, and those on execution, the store and validation in general, such
+as `Runs`, `CallFrame` and `CheckFunctions`.
 A new section goes in reading order (`docs/decisions/spec.md#every-module-from-the-first`).
 -/
 
