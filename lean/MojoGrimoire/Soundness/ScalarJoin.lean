@@ -14,24 +14,11 @@ open MojoGrimoire.Core MojoGrimoire.Check
 theorem initialized_root (parts : List Path) : initialized parts [] = parts.isEmpty := by
   cases parts <;> simp [initialized]
 
-/-- Recording a missing part always gives a nonempty list of missing parts. -/
-theorem uninitialize_has_part (parts : List Path) (p : Path) : (uninitialize parts p).isEmpty = false := by
-  cases parts with
-  | nil => simp [uninitialize]
-  | cons a rest =>
-    unfold uninitialize
-    split <;> rfl
-
 /-- A root is definitely initialized after joining paths exactly when
 it was definitely initialized down both paths. -/
 theorem initialized_join_root (a b : List Path) :
-    initialized (joinUninit a b) [] = (initialized a [] && initialized b []) := by
-  simp only [initialized_root]
-  induction b generalizing a with
-  | nil => simp [joinUninit]
-  | cons p rest ih =>
-    change (joinUninit (uninitialize a p) rest).isEmpty = _
-    simp [ih, uninitialize_has_part]
+    initialized (joinUninit a b) [] = (initialized a [] && initialized b []) :=
+  Check.initialized_join a b []
 
 /-- The non-flow-sensitive part of the variable needed to align two paths. -/
 def scalarLayout (v : VarState) : Name × Ty × Access := (v.name, v.ty, v.access)

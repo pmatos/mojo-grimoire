@@ -53,3 +53,20 @@ destructors of their own is safe and spares the store.
 The results serve #34 step 5, which proves for structs with no destructor
 that every inserted drop finds a due place, and #35 steps 2 to 8. The plan
 on #35 says which step uses which.
+
+## Branch joins keep initialization exact at every part
+
+It admits no new program and changes no pinned statement. Where two
+paths join, the checker records as uninitialized each part that either
+path left uninitialized (`Check.joinUninit`). For any part `q` of a
+variable, a field or a nested field as well as the whole variable, `q`
+is definitely initialized after the join exactly when it is on both
+paths (`Check.initialized_join`). The scalar result
+`Soundness.initialized_join_root` is now the case of the root.
+
+The joined end check uses it: if the joined record of a variable may
+end, so may the record of each path (risk 1 of the plan on #35). That
+later step does not follow from the two records alone. A record that no
+run reaches can fail the end check on one path and pass it after the
+join, so the step needs an invariant of the records that a run can
+reach.
