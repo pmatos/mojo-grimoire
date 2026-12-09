@@ -61,7 +61,7 @@ at its top (`splitPost`, #407), but the hidden variables of the
 temporaries made in its operands, which die with the temporaries that a
 call borrows (#199). So do, at the top, the parameters that a reference it
 returns may point into, which the statement reads once the operation is
-done. -/
+done: the statement destroys them after its other values (#422). -/
 def Elaborated.opAt (ctx : Ctx) (top : Bool) (src e : Expr) (u pre post inner moved : List Place) :
     Elaborated Expr :=
   let s := splitPost ctx (if top then diff post (locSlots ctx.prog ctx.sl ctx.env src) else post)

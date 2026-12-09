@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "duplicate",
+  "diagnostic": "redefinition of function '__deinit__' with identical signature"
+}

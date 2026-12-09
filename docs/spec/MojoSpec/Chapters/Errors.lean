@@ -156,19 +156,6 @@ or assigned to, as `'S' has '__setitem__' but no '__getitem__' method`,
 ([#198](https://github.com/pmatos/mojo-grimoire/issues/198),
 [#310](https://github.com/pmatos/mojo-grimoire/issues/310)).
 
-# A list literal as an index
-
-```
-def main():
-    var m = M(True)     # M is Movable
-    var xs: List[Int] = [1, 2, 3]
-    print(xs[[m]])
-```
-
-The compiler reports the misfit of the index first, `noMatchingMethod`;
-the specification reports the copy of `m` first, `implicitCopy`
-([#386](https://github.com/pmatos/mojo-grimoire/issues/386)).
-
 # Transfers of an Int, and moves into a part of itself
 
 ```
@@ -183,13 +170,6 @@ reports `transferFromBorrowed`
 moved into a place inside itself, `a.bs[0].a = a^`, is
 `argumentExclusivity` in the compiler and `uninitializedUse` in the
 specification ([#158](https://github.com/pmatos/mojo-grimoire/issues/158)).
-
-# Returns
-
-A returned reference whose origin argument is a temporary, as in
-`return pick(1)`, is `escapingReference` in the compiler and `notAPlace`
-in the specification
-([#366](https://github.com/pmatos/mojo-grimoire/issues/366)).
 
 # Self outside a method
 
