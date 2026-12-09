@@ -154,15 +154,19 @@ theorem stripExprs_elabOps (ctx : Ctx) (es : List Expr) (after held : List Place
     simp only [elabOps]
     split
     · simp [stripExprs, stripExpr_elabLate, stripExprs_elabOps ctx rest after]
-    · split <;> simp [stripExprs, stripExpr_elabExpr, stripExprs_elabOps ctx rest after]
+    · split <;> simp [stripExprs, stripExpr_elabExpr, stripExpr_elabLate, stripExprs_elabOps ctx rest after]
 termination_by structural es
 
-/-- Elaborating a subscript read late only inserts drops. -/
+/-- Elaborating an operand read late, a subscript or a literal, only
+inserts drops. -/
 theorem stripExpr_elabLate (ctx : Ctx) (e : Expr) (after held : List Place) :
     stripExpr (elabLate ctx e after held).out = stripExpr e := by
   match e with
   | .call f args => simp [elabLate, Elaborated.op, Elaborated.opAt, stripExpr_withDropsOf, stripExpr, stripExprs_elabOps]
-  | .method .. | .binary .. | .unary .. | .list .. | .listInit .. | .copy _ | .int _ | .bool _
+  | .list t es =>
+    simp only [elabLate]
+    split <;> simp [Elaborated.op, Elaborated.opAt, stripExpr_withDropsOf, stripExpr, stripExprs_elabOps]
+  | .method .. | .binary .. | .unary .. | .listInit .. | .copy _ | .int _ | .bool _
     | .str _ | .place _ | .transfer _ | .withDrops .. | .temp .. =>
     simp [elabLate]
 termination_by structural e
@@ -189,7 +193,7 @@ theorem stripExprs_elabPrintOps (ctx : Ctx) (args : List Expr) (atLoad : List Pl
   | nil => simp [elabPrintOps, stripExprs]
   | cons e rest ih =>
     simp only [elabPrintOps, stripExprs]
-    split <;> simp [stripExpr_elabExpr, stripExpr_elabLate, ih]
+    split <;> (try split) <;> simp [stripExpr_elabExpr, stripExpr_elabLate, ih]
 
 /-- Elaborating the value of a `return` only inserts drops. -/
 theorem stripExpr_elabReturn (ctx : Ctx) (e : Expr) :
