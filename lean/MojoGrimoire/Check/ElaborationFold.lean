@@ -59,10 +59,15 @@ theorem folds_drops (owned d : List Place) (ifPresent : Place → Bool) :
   | nil => rfl
   | cons p rest ih => cases h : ifPresent p <;> simp [blockFolds, Stmt.folds, h, ih]
 
+theorem folds_dropsAfter (ctx : Ctx) (kept d : List Place) (ifPresent : Place → Bool) :
+    blockFolds (dropsAfter ctx kept d ifPresent) = false := by
+  unfold dropsAfter
+  split <;> simp [folds_drops, folds_append]
+
 theorem folds_assign (ctx : Ctx) (p : Place) (e : Expr) (after : List Place) :
     blockFolds (elabAssign ctx p e after) = Stmt.folds (.assign p e) := by
   simp only [elabAssign]
-  split <;> simp [blockFolds, Stmt.folds, folds_append, folds_drops,
+  split <;> simp [blockFolds, Stmt.folds, folds_append, folds_drops, folds_dropsAfter,
     folding_of_strip_eq (stripExpr_beforeStore ..), folding_of_strip_eq (stripExpr_buildInPlace ..),
     folding_of_strip_eq (stripExpr_elabExpr ..), placeFolds_of_strip_eq (stripPlace_elabPlace ..)]
 
@@ -77,12 +82,14 @@ theorem folds_elabStmt (ctx : Ctx) (s : Stmt) (after : List Place) :
     cases value <;> simp [elabStmt, blockFolds, Stmt.folds, folding_of_strip_eq (stripExpr_elabReturn ..)]
   | .pass | .drop _ | .dropIfPresent _ => simp [elabStmt, blockFolds, Stmt.folds]
   | .decl x t init =>
-    cases init <;> simp [elabStmt, blockFolds, Stmt.folds, folds_drops, folding_of_strip_eq (stripExpr_elabExpr ..)]
+    cases init <;> simp [elabStmt, blockFolds, Stmt.folds, folds_dropsAfter,
+      folding_of_strip_eq (stripExpr_elabExpr ..)]
   | .assign p e => simp [elabStmt, folds_assign]
   | .refDecl .. | .expr _ | .discard _ =>
-    simp [elabStmt, blockFolds, Stmt.folds, folds_drops, folding_of_strip_eq (stripExpr_elabExpr ..)]
+    simp [elabStmt, blockFolds, Stmt.folds, folds_dropsAfter,
+      folding_of_strip_eq (stripExpr_elabExpr ..)]
   | .print _ =>
-    simp [elabStmt, elabPrintArgs, blockFolds, Stmt.folds, folds_drops,
+    simp [elabStmt, elabPrintArgs, blockFolds, Stmt.folds, folds_dropsAfter,
       listFolds_of_strip_eq (stripExprs_elabPrintOps ..)]
 
 theorem folds_elabBlockLive (ctx : Ctx) (b : List Stmt) (after : List Place) :
