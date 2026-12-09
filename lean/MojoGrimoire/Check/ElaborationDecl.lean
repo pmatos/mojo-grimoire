@@ -303,30 +303,29 @@ theorem resolveStruct_eq (p : Program) (fuel : Nat) (stack started : List Name) 
         repeatedFieldwise_eq, declaresDestructor_eq, ih, rejectedCycle_eq]
       rfl
 
-/-- Resolving the structs that a list of types reaches gives the same
+/-- Resolving the struct that a signature reaches gives the same verdict
+and the same resolved structs under elaboration. -/
+theorem resolveReached_eq (p : Program) (started : List Name) (o : Option Name) :
+    resolveReached (elabProgram p) started o = resolveReached p started o := by
+  cases o with
+  | none => rfl
+  | some v =>
+    simp only [resolveReached, resolveStruct_eq]
+    simp only [elabProgram, List.length_map]
+
+/-- Resolving the structs that a list of parameters reaches gives the same
 verdict and the same resolved structs under elaboration. -/
-theorem resolveTypes_eq (p : Program) (who : Name) (started : List Name) (ts : List Ty) :
-    resolveTypes (elabProgram p) who started ts = resolveTypes p who started ts := by
-  induction ts generalizing started with
+theorem resolveParams_eq (p : Program) (who : Name) (seen started : List Name) (qs : List Param) :
+    resolveParams (elabProgram p) who seen started qs = resolveParams p who seen started qs := by
+  induction qs generalizing seen started with
   | nil => rfl
-  | cons t ts ih =>
-    simp only [resolveTypes, validTy_eq, typeError_eq]
-    cases h : containerStruct t with
-    | none => simp only [ih]
-    | some v =>
-      simp only [resolveStruct_eq]
-      simp only [ih]
-      simp only [elabProgram, List.length_map]
+  | cons q qs ih => simp only [resolveParams, validTy_eq, typeError_eq, resolveReached_eq, ih]
 
 /-- A free function's signature resolves the same structs under elaboration. -/
 theorem resolveSignature_eq (p : Program) (started : List Name) (fd : FunDecl) :
     resolveSignature (elabProgram p) started (elabFun p fd) = resolveSignature p started fd := by
-  simp only [resolveSignature, elabFun, resolveTypes_eq, validTy_eq, typeError_eq]
-  match h : containerStruct (elabFun p fd).result with
-  | none => simp
-  | some v =>
-    simp only [resolveStruct_eq]
-    simp only [elabProgram, List.length_map]
+  simp only [resolveSignature, elabFun, resolveParams_eq, validTy_eq, typeError_eq,
+    resolveReached_eq]
 
 end DeclPreservation
 

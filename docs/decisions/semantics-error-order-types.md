@@ -163,12 +163,23 @@ A free function's signature resolves a struct the same way, at the
 function's place (#359, `order/type_359_*`): a list or an array of the
 struct in a parameter, under any number of lists and arrays, or in the
 result, after the parameters, resolves that struct's declaration now. A
+`mut`, `var` or `ref` parameter resolves it only through a list or an
+array of lists or arrays: on the pin `mut x: List[Pair]` and `var x:
+Array[Pair, 1]` leave the cyclic `Pair` to its own place, after `g`'s
+body, while `mut x: List[List[Pair]]` resolves it at `g`; an `imm` or an
+`out` parameter resolves it through one list. A
 parameter of the struct's own type resolves nothing, nor does a type in
 the body. The parameters are resolved in their order, then the result, so
 of two bad structs the first parameter's comes first, and a parameter's
-bad struct comes before the result's. The function's conventions come
-before the resolution, so a `deinit` parameter comes first, and a type
-that no declaration names is the error at the function, before a later
-parameter's struct. The resolution comes before the function's body, so
+bad struct comes before the result's. Two `out` parameters are
+rejected first; then each parameter is checked whole before the next: its
+type, a type that no declaration names being the error at the function,
+then a `deinit` convention, then its struct, then a name repeated from an
+earlier parameter, `duplicate`. So `def g(deinit x: Nope)` is the unknown
+type, `def g(x: List[Pair], deinit y: Int)` and `def g(x: Int, x:
+List[Pair])` are `Pair`'s cycle, and `def g(x: Int, x: Int, y: Nope)` is
+the duplicate (`order/type_359_*`, and `#guard`s for the messages of
+`deinit` and two `out` parameters, which have no class yet). The
+resolution comes before the function's body, so
 the error of a struct that the signature reaches comes before an error in
 the body (`type_359_*`).

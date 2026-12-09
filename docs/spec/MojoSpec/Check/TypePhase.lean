@@ -13,31 +13,37 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The type phase: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3306385740444248013")
+:::moduleDocs (fingerprint := "3100860352439074847")
 :::
 
 The type phase resolves each free function's signature and each struct's
 own declaration in the order of the source, and then checks each struct's
 members.
 
-:::readable MojoGrimoire.Check.resolveTypes MojoGrimoire.Check.resolveSignature (fingerprint := "5142720192675961536")
-*Rule: a signature resolves the structs it names.* The types of the
-parameters resolve in their order, and then the result. A list or an array of a struct, under any number of lists and
-arrays, resolves that struct's declaration at the function's place, as a
-field does (`resolveStruct`). A parameter of the struct's own type
-resolves nothing, and so does a type in the body. A type that no
-declaration names is the error at the function, before a later
-parameter's struct.
+:::readable MojoGrimoire.Check.paramStruct MojoGrimoire.Check.resolveReached MojoGrimoire.Check.resolveParams MojoGrimoire.Check.resolveSignature (fingerprint := "14213144481244995706")
+*Rule: a signature resolves the structs it names.* The parameters resolve
+in their order, and then the result. A list or an array of a struct, under
+any number of lists and arrays, resolves that struct's declaration at the
+function's place, as a field does (`resolveStruct`). A `mut`, `var` or
+`ref` parameter resolves it only through a list or an array of lists or
+arrays: `mut x: List[Pair]` resolves nothing, and `mut x:
+List[List[Pair]]` resolves `Pair`. A parameter of the struct's own type
+resolves nothing, and so does a type in the body. Each parameter is
+checked whole before the next: its type, a type that no declaration names
+being the error at the function, then a `deinit` convention, which only a
+method's `self` may have, then its struct, then a name repeated from an
+earlier parameter, `duplicate`. So `def g(deinit x: Nope)` is the unknown
+type, and `def g(x: Int, x: List[Pair])` is `Pair`'s cycle.
 :::
 
-:::readable MojoGrimoire.Check.checkTypes (fingerprint := "4298335022619903398")
+:::readable MojoGrimoire.Check.checkTypes (fingerprint := "12673929791581579622")
 *Rule: the type phase.* The type phase follows Mojo's first pass. First, no
 struct has the name of another struct or of a function. Then, in the
-order of the declarations in the source, each free function, its name and
-conventions checked and then its signature resolved, so that a struct that
-a list or an array parameter or result reaches is resolved at the
-function's place, with `main`'s parameters and result resolved before it
-must take nothing and return nothing, before its body, and
+order of the declarations in the source, each free function, its name
+checked, then that it has at most one `out` parameter, and then its
+signature resolved at the function's place, with `main`'s parameters and
+result resolved before it must take nothing and return nothing, before its
+body, and
 a function of the name of an earlier one at its place; and each struct's
 own declaration, resolved unless a struct before it resolved it
 (`resolveStruct`), and then no two of its methods have one name. Last,

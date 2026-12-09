@@ -102,34 +102,48 @@ theorem resolve_grows (p : Program) (fuel : Nat) : ∀ stack started s out,
                       · cases step; exact hb) (s :: started) out start loop
                   exact ⟨done.1, fun x mem => done.2 (List.mem_cons_of_mem _ mem), fun _ => done.2 List.mem_cons_self⟩
 
-/-- Resolving the structs that a list of types reaches keeps every struct
+/-- Resolving the struct that a signature reaches keeps every struct
 resolved, and resolves only more. -/
-theorem resolveTypes_grows (p : Program) (who : Name) :
-    ∀ (ts : List Ty) (started out : List Name),
-      resolveTypes p who started ts = .ok out → Resolved p started →
-      Resolved p out ∧ started ⊆ out := by
-  intro ts
-  induction ts with
-  | nil =>
-    intro started out run inv
+theorem resolveReached_grows (p : Program) (started out : List Name) (o : Option Name)
+    (run : resolveReached p started o = .ok out) (inv : Resolved p started) :
+    Resolved p out ∧ started ⊆ out := by
+  cases o with
+  | none =>
     cases run
     exact ⟨inv, List.Subset.refl _⟩
-  | cons t ts ih =>
-    intro started out run inv
-    unfold resolveTypes at run
-    cases hv : validTy p t with
+  | some v =>
+    obtain ⟨res, sub, _⟩ := resolve_grows p (p.structs.length + 1) [] started v out run inv
+    exact ⟨res, sub⟩
+
+/-- Resolving the structs that a list of parameters reaches keeps every
+struct resolved, and resolves only more. -/
+theorem resolveParams_grows (p : Program) (who : Name) :
+    ∀ (qs : List Param) (seen started out : List Name),
+      resolveParams p who seen started qs = .ok out → Resolved p started →
+      Resolved p out ∧ started ⊆ out := by
+  intro qs
+  induction qs with
+  | nil =>
+    intro seen started out run inv
+    cases run
+    exact ⟨inv, List.Subset.refl _⟩
+  | cons q qs ih =>
+    intro seen started out run inv
+    unfold resolveParams at run
+    cases hv : validTy p q.ty with
     | false => simp [hv, throw, throwThe, MonadExceptOf.throw, bind, Except.bind] at run
     | true =>
-      cases hc : containerStruct t with
-      | none =>
-        simp [hv, hc, pure, Except.pure] at run
-        exact ih started out run inv
-      | some v =>
-        simp [hv, hc] at run
+      cases hd : (q.conv == .deinit) with
+      | true => simp [hv, hd, throw, throwThe, MonadExceptOf.throw, bind, Except.bind] at run
+      | false =>
+        simp [hv, hd] at run
         obtain ⟨st, rs, rest⟩ := bind_ok _ _ run
-        obtain ⟨res, sub, _⟩ := resolve_grows p (p.structs.length + 1) [] started v st rs inv
-        obtain ⟨res2, sub2⟩ := ih st out rest res
-        exact ⟨res2, List.Subset.trans sub sub2⟩
+        obtain ⟨res, sub⟩ := resolveReached_grows p started st _ rs inv
+        by_cases hs : q.name ∈ seen
+        · simp [hs, throw, throwThe, MonadExceptOf.throw, bind, Except.bind] at rest
+        · simp [hs] at rest
+          obtain ⟨res2, sub2⟩ := ih (q.name :: seen) st out rest res
+          exact ⟨res2, List.Subset.trans sub sub2⟩
 
 /-- A free function's signature keeps every struct resolved, and resolves
 only more. -/
@@ -138,19 +152,13 @@ theorem resolveSignature_grows (p : Program) (started : List Name) (fd : FunDecl
     Resolved p out ∧ started ⊆ out := by
   unfold resolveSignature at run
   obtain ⟨st, rts, rest⟩ := bind_ok _ _ run
-  obtain ⟨res, sub⟩ := resolveTypes_grows p fd.name (fd.params.map (·.ty)) started st rts inv
+  obtain ⟨res, sub⟩ := resolveParams_grows p fd.name fd.params [] started st rts inv
   cases hv : (fd.result == .noneType || validTy p fd.result) with
   | false => simp [hv, throw, throwThe, MonadExceptOf.throw, bind, Except.bind] at rest
   | true =>
-    cases hc : containerStruct fd.result with
-    | none =>
-      simp [hv, hc, pure, Except.pure] at rest
-      cases rest
-      exact ⟨res, sub⟩
-    | some v =>
-      simp [hv, hc] at rest
-      obtain ⟨res2, sub2, _⟩ := resolve_grows p (p.structs.length + 1) [] st v out rest res
-      exact ⟨res2, List.Subset.trans sub sub2⟩
+    simp [hv] at rest
+    obtain ⟨res2, sub2⟩ := resolveReached_grows p st out _ rest res
+    exact ⟨res2, List.Subset.trans sub sub2⟩
 
 theorem forIn_marks {α σ ε : Type} (xs : List α) (f : α → σ → Except ε (ForInStep σ)) (P : σ → Prop)
     (R : σ → σ → Prop) (D : α → σ → Prop) (refl : ∀ b, R b b) (trans : ∀ {a b c}, R a b → R b c → R a c)

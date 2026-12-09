@@ -6,52 +6,75 @@ order (#96 part 6). It checks the declarations in the order of the source,
 resolves each free function's signature, the structs that a list or an
 array of it in that signature reaches included, and checks each struct's
 own declaration, and then each struct's members. A free function's
-signature resolves nothing of the struct's own type.
+signature resolves nothing of the struct's own type, and a `mut`, `var` or
+`ref` parameter resolves a struct only through a list or an array of lists
+or arrays.
 -/
 
 namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
-/-- Resolves the structs whose declarations the types `ts` reach, in their
-order: each type must be declarable, and when it is a list or an array of
-a struct, under any number of lists and arrays, that struct's declaration
-is resolved now (`resolveStruct`). The error of a type that no declaration
-names is at `who`, the function whose signature holds it, before a later
-type's struct. -/
-def resolveTypes (prog : Program) (who : Name) (started : List Name) :
-    List Ty → Except Rejection (List Name)
-  | [] => pure started
-  | t :: ts => do
-    unless validTy prog t do throw ⟨who, typeError prog t⟩
-    let started ← match containerStruct t with
-      | some v => resolveStruct prog (prog.structs.length + 1) [] started v
-      | none => pure started
-    resolveTypes prog who started ts
+/-- The struct whose declaration the parameter `q` resolves at its
+function's place: a list or an array of a struct, under any number of lists
+and arrays, resolves that struct (`containerStruct`). A `mut`, `var` or
+`ref` parameter resolves it only through a list or an array of lists or
+arrays (`nestedContainer`): `mut x: List[Pair]` resolves nothing, and
+`mut x: List[List[Pair]]` resolves `Pair`, as Mojo does (#359). -/
+def paramStruct (q : Param) : Option Name :=
+  match q.conv with
+  | .mutable | .owned | .ref => if nestedContainer q.ty then containerStruct q.ty else none
+  | _ => containerStruct q.ty
 
-/-- Resolves the structs whose declarations a free function's signature
-reaches, at the function's place among the declarations: the type of each
-parameter in order, then the result (`resolveTypes`). A parameter of the
-struct's own type resolves nothing, nor does a type in the body (#359). -/
-def resolveSignature (prog : Program) (started : List Name) (fd : FunDecl) :
-    Except Rejection (List Name) := do
-  let started ← resolveTypes prog fd.name started (fd.params.map (·.ty))
-  unless fd.result == .noneType || validTy prog fd.result do
-    throw ⟨fd.name, typeError prog fd.result⟩
-  match containerStruct fd.result with
+/-- Resolves the declaration of the struct that a signature reaches, if
+any, now (`resolveStruct`), as a struct that starts its own resolution. -/
+def resolveReached (prog : Program) (started : List Name) :
+    Option Name → Except Rejection (List Name)
   | some v => resolveStruct prog (prog.structs.length + 1) [] started v
   | none => pure started
+
+/-- Resolves the structs whose declarations the parameters `qs` reach, one
+parameter after the other, as Mojo does: each parameter's type must be
+declarable, then its convention is not `deinit`, which only a method's
+`self` may have, then the struct that it reaches (`paramStruct`) is
+resolved now (`resolveReached`), and then its name is not one of the names
+`seen` before it. So `def g(deinit x: Nope)` is an unknown type,
+`def g(x: Int, x: Int, y: Nope)` a duplicate, and both
+`def g(x: List[Pair], deinit y: Int)` and `def g(x: Int, x: List[Pair])`
+are `Pair`'s error. The errors of the signature itself are at `who`. -/
+def resolveParams (prog : Program) (who : Name) (seen started : List Name) :
+    List Param → Except Rejection (List Name)
+  | [] => pure started
+  | q :: qs => do
+    unless validTy prog q.ty do throw ⟨who, typeError prog q.ty⟩
+    if q.conv == .deinit then throw ⟨who, .invalidConvention who⟩
+    let started ← resolveReached prog started (paramStruct q)
+    if seen.contains q.name then throw ⟨who, .duplicate q.name⟩
+    resolveParams prog who (q.name :: seen) started qs
+
+/-- Resolves the structs whose declarations a free function's signature
+reaches, at the function's place among the declarations: each parameter in
+order (`resolveParams`), then the result, which resolves the struct that
+a list or an array of it reaches at any depth (`containerStruct`). A
+parameter or a result of the struct's own type resolves nothing, nor does a
+type in the body (#359). -/
+def resolveSignature (prog : Program) (started : List Name) (fd : FunDecl) :
+    Except Rejection (List Name) := do
+  let started ← resolveParams prog fd.name [] started fd.params
+  unless fd.result == .noneType || validTy prog fd.result do
+    throw ⟨fd.name, typeError prog fd.result⟩
+  resolveReached prog started (containerStruct fd.result)
 
 /-- Checks a program in the type phase, in the compiler's order (#96 part
 6): it is accepted, with the missing returns of its bodies, which the flow
 phase reports, or rejected with the first error found and where it was
 found. First, no struct has the name of another struct or of a function.
-Then, in the order of the declarations, each free function, its name and
-then its conventions, and then its signature resolved, so that a struct
-that a list or an array parameter or result reaches is resolved at the
-function's place (`resolveSignature`), with `main`'s signature resolved and
-then of the shape that takes nothing and returns nothing, before its body,
-and a function of the name of an earlier one, and each struct's
+Then, in the order of the declarations, each free function, its name, then
+at most one `out` parameter, and then its signature resolved at the
+function's place, each parameter's convention with its type
+(`resolveSignature`), with `main`'s signature resolved and then of
+the shape that takes nothing and returns nothing, before its body, and a
+function of the name of an earlier one, and each struct's
 own declaration: resolved, unless a struct before it resolved it already
 (`resolveStruct`), and then no two of its methods have one name. Last,
 each struct in the order of the declarations (`checkStruct`). -/
@@ -71,7 +94,7 @@ def checkTypes (prog : Program) (strict : Bool) : Except Rejection (List Rejecti
       if seen.contains fd.name then throw ⟨"", .duplicate fd.name⟩
       seen := fd.name :: seen
       (checkFunctionName fd).mapError (⟨fd.name, ·⟩)
-      (checkConventions fd.name fd.params).mapError (⟨fd.name, ·⟩)
+      (checkOuts fd.name fd.params).mapError (⟨fd.name, ·⟩)
       started ← resolveSignature prog started fd
       if fd.name == "main" then
         (checkSignature prog fd).mapError (⟨"main", ·⟩)

@@ -68,7 +68,7 @@ private def gParams (ps : List Param) (result : Ty := .noneType) : FunDecl :=
 -- `def g(x: Array[A, 1])`, `A`'s field reaching `B` early.
 #guard verdict (program [gParams [param "x" (.array (.struct "A") 1)]] [a, b]) ==
   some ⟨"B", .unknownVariable "Nope"⟩
--- `def g(y: Array[B, 1], x: Array[A, 1])`: the first parameter's struct.
+-- `def g(y: Array[B, 1], x: Array[Pair, 1])`: the first parameter's struct.
 #guard verdict (program [gParams [param "y" (.array (.struct "B") 1),
   param "x" (.array (.struct "Pair") 1)]] [b, pair]) ==
   some ⟨"B", .unknownVariable "Nope"⟩
@@ -96,6 +96,72 @@ private def gParams (ps : List Param) (result : Ty := .noneType) : FunDecl :=
 -- `def g(deinit x: Array[Pair, 1])`: the convention comes first.
 #guard verdict (program [⟨"g", [⟨.deinit, "x", .array (.struct "Pair") 1⟩], .noneType,
   body, none⟩] [pair]) ==
+  some ⟨"g", .invalidConvention "g"⟩
+
+-- `def g(mut x: List[Pair])`: a `mut` parameter resolves nothing through
+-- one list.
+#guard verdict (program [gParams [⟨.mutable, "x", .list (.struct "Pair")⟩]] [pair]) ==
+  some ⟨"g", .typeMismatch .bool .int⟩
+-- `def g(var x: Array[Pair, 1])`: nor a `var` one.
+#guard verdict (program [gParams [⟨.owned, "x", .array (.struct "Pair") 1⟩]] [pair]) ==
+  some ⟨"g", .typeMismatch .bool .int⟩
+-- `def g(ref x: List[Pair])`: nor a `ref` one.
+#guard verdict (program [gParams [⟨.ref, "x", .list (.struct "Pair")⟩]] [pair]) ==
+  some ⟨"g", .typeMismatch .bool .int⟩
+-- `def g(var x: List[B])`: `B`'s unknown field is not reached either.
+#guard verdict (program [gParams [⟨.owned, "x", .list (.struct "B")⟩]] [b]) ==
+  some ⟨"g", .typeMismatch .bool .int⟩
+-- `def g(mut x: List[List[Pair]])`: through a list of lists it resolves.
+#guard verdict (program [gParams [⟨.mutable, "x", .list (.list (.struct "Pair"))⟩]] [pair]) ==
+  some ⟨"Pair", .recursiveStruct "Pair"⟩
+-- `def g(var x: Array[Array[Pair, 1], 1])`, the same.
+#guard verdict (program [gParams [⟨.owned, "x", .array (.array (.struct "Pair") 1) 1⟩]] [pair]) ==
+  some ⟨"Pair", .recursiveStruct "Pair"⟩
+-- `def g(ref x: List[Array[Pair, 1]])`, the same.
+#guard verdict (program [gParams [⟨.ref, "x", .list (.array (.struct "Pair") 1)⟩]] [pair]) ==
+  some ⟨"Pair", .recursiveStruct "Pair"⟩
+-- `def g(mut x: List[Nope])`: the unknown type is the error at `g` still.
+#guard verdict (program [gParams [⟨.mutable, "x", .list (.struct "Nope")⟩]] []) ==
+  some ⟨"g", .unknownVariable "Nope"⟩
+-- `def g(mut y: List[Pair], x: Array[Pair, 1])`: the second resolves it.
+#guard verdict (program [gParams [⟨.mutable, "y", .list (.struct "Pair")⟩,
+  param "x" (.array (.struct "Pair") 1)]] [pair]) ==
+  some ⟨"Pair", .recursiveStruct "Pair"⟩
+-- `def g(mut y: List[Pair]) -> Array[Pair, 1]`: the result resolves it.
+#guard verdict (program [gParams [⟨.mutable, "y", .list (.struct "Pair")⟩]
+  (.array (.struct "Pair") 1)] [pair]) ==
+  some ⟨"Pair", .recursiveStruct "Pair"⟩
+-- `def g(out x: List[Pair])`: an `out` parameter resolves it.
+#guard verdict (program [gParams [⟨.out, "x", .list (.struct "Pair")⟩]] [pair]) ==
+  some ⟨"Pair", .recursiveStruct "Pair"⟩
+
+-- `def g(deinit x: Nope)`: a parameter's type comes before its convention.
+#guard verdict (program [gParams [⟨.deinit, "x", .struct "Nope"⟩]] []) ==
+  some ⟨"g", .unknownVariable "Nope"⟩
+-- `def main(deinit x: Nope)`: and so for `main`.
+#guard verdict (program [⟨"main", [⟨.deinit, "x", .struct "Nope"⟩], .noneType, [], none⟩] []) ==
+  some ⟨"main", .unknownVariable "Nope"⟩
+-- `def g(x: List[Pair], deinit y: Int)`: a parameter's struct comes before
+-- a later parameter's convention.
+#guard verdict (program [gParams [param "x" (.list (.struct "Pair")),
+  ⟨.deinit, "y", .int⟩]] [pair]) ==
+  some ⟨"Pair", .recursiveStruct "Pair"⟩
+-- `def g(x: Int, deinit x: Int)`: a convention comes before the repeated name.
+#guard verdict (program [gParams [param "x" .int, ⟨.deinit, "x", .int⟩]] []) ==
+  some ⟨"g", .invalidConvention "g"⟩
+-- `def g(x: Int, x: List[Pair])`: a parameter's struct comes before its
+-- repeated name.
+#guard verdict (program [gParams [param "x" .int, param "x" (.list (.struct "Pair"))]] [pair]) ==
+  some ⟨"Pair", .recursiveStruct "Pair"⟩
+-- `def g(x: Int, x: Int, y: Nope)`: a repeated name comes before a later
+-- parameter's type.
+#guard verdict (program [gParams [param "x" .int, param "x" .int, param "y" (.struct "Nope")]] []) ==
+  some ⟨"g", .duplicate "x"⟩
+-- `def g(x: Int, x: Int) -> List[Pair]`: and before the result's struct.
+#guard verdict (program [gParams [param "x" .int, param "x" .int] (.list (.struct "Pair"))] [pair]) ==
+  some ⟨"g", .duplicate "x"⟩
+-- `def g(out a: Int, out b: Nope)`: two `out` parameters come first.
+#guard verdict (program [gParams [⟨.out, "a", .int⟩, ⟨.out, "b", .struct "Nope"⟩]] []) ==
   some ⟨"g", .invalidConvention "g"⟩
 
 end MojoGrimoireTest.Check

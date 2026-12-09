@@ -189,7 +189,8 @@ def nestedContainer : Ty → Bool
 
 /-- Resolves the declaration of the struct `s`, as the compiler's first
 pass does at its place in the source, or earlier, when a struct resolved
-before it reaches it (#358). `started` holds the structs resolved or being
+before it (#358), or a free function's signature before it (#359), reaches
+it. `started` holds the structs resolved or being
 resolved, and `stack` those being resolved, innermost first. It gives
 `started` with the structs resolved.
 

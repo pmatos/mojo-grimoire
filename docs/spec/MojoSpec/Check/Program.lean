@@ -96,8 +96,8 @@ Each is checked in the phase it is given.
 
 :::readable MojoGrimoire.Check.checkFieldDecls MojoGrimoire.Check.checkCopyField MojoGrimoire.Check.checkInitList MojoGrimoire.Check.checkInitDecls MojoGrimoire.Check.containerStruct MojoGrimoire.Check.nestedContainer MojoGrimoire.Check.resolveStruct (fingerprint := "2595156157960958259")
 *Rule: struct declarations.* A struct's declaration is resolved at its
-place in the source, or earlier, when a struct resolved before it reaches
-it. Its fields have distinct names, no method has a field's name, its
+place in the source, or earlier, when a struct resolved before it, or a
+free function's signature before it, reaches it. Its fields have distinct names, no method has a field's name, its
 destructor has the shape of a destructor (`checkDeinitShape`), and its
 fields declarable types. Then the signature and shape of each of
 its initializers, in the order they are declared: `out self` of the
@@ -154,8 +154,7 @@ body there, or gives its missing return (`located`).
 phase, the flow phase and the instantiation phase
 (`MojoGrimoire.Check.checkProgram`), and is rejected with the first error
 of the first phase that finds one: Mojo reports its errors in
-tiers. The type phase is
-[the type phase](MojoSpec.Check.TypePhase).
+tiers. The type phase has its own section, "The type phase".
 
 The flow phase follows Mojo's pass manager. First,
 the first missing return in the order of the declarations is rejected.
