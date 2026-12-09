@@ -21,7 +21,8 @@ function, method, initializer and destructor.
 
 A program is accepted when its names are declared once, no initializer
 of a `@fieldwise_init` struct repeats the one it synthesizes, no field named
-`copy` redefines the method a copyable struct gives its values, its types are
+`copy` redefines the method a copyable struct gives its values, no
+initializer repeats the signature of another, its types are
 those it declares, no struct lies on a cycle of fields none of which is
 through a list, every function and method has parameters of the conventions its
 kind allows, every operator method that inference calls takes as many
@@ -31,17 +32,9 @@ nothing and returns nothing. Validation checks all of it in the type
 phase, then checks every body in the flow phase, in Mojo's
 order, and a rejection names the first error found, and where.
 
-:::readable MojoGrimoire.Check.checkDistinct
-*Rule: declarations.* Names that must be unique are rejected when one
-repeats. The conventions of each declaration's parameters are checked on
-the declaration alone (`MojoGrimoire.Check.Shape`).
-:::
-
-:::readable MojoGrimoire.Check.BodyResult MojoGrimoire.Check.checkSignature MojoGrimoire.Check.checkBody
-*Rule: function bodies.* The signature: the parameters have distinct names
-and declarable types, and the result type is declarable or $`\mathsf{None}`; a type in
-which a variable hides a name is `valueAsType`, and a type that names a
-struct the program does not declare is `unknownVariable`. An origin
+:::readable MojoGrimoire.Check.BodyResult MojoGrimoire.Check.checkBody
+*Rule: function bodies.* The signature is checked first
+(`checkSignature`). An origin
 names parameters passed as locations, and needs a result; it names no
 `read` parameter of a type used by value (`byValueIn`) when no
 declaration that Mojo resolves first may fail (`resolvesBefore`). The body is
@@ -94,16 +87,12 @@ reported instead. An initializer's first parameter is
 Each is checked in the phase it is given.
 :::
 
-:::readable MojoGrimoire.Check.checkFieldDecls MojoGrimoire.Check.checkCopyField MojoGrimoire.Check.checkInitList MojoGrimoire.Check.checkInitDecls MojoGrimoire.Check.containerStruct MojoGrimoire.Check.nestedContainer MojoGrimoire.Check.resolveStruct
+:::readable MojoGrimoire.Check.containerStruct MojoGrimoire.Check.nestedContainer MojoGrimoire.Check.resolveStruct
 *Rule: struct declarations.* A struct's declaration is resolved at its
 place in the source, or earlier, when a struct resolved before it reaches
-it. Its fields have distinct names, no method has a field's name, its
-destructor has the shape of a destructor (`checkDeinitShape`), and its
-fields declarable types. Then the signature and shape of each of
-its initializers, in the order they are declared: `out self` of the
-struct's type, then parameters of declarable types with distinct names,
-and no result. The destructor declarations, kept beside the replaced
-initializers, are no initializers: each is checked for its own shape.
+it. Its fields, its destructor's shape and its repeated initializers are
+checked first (`checkFieldDecls`), then the signature and shape of each
+of its initializers, in the order they are declared (`checkInitDecls`).
 Then no initializer of a
 `@fieldwise_init` struct repeats the one it synthesizes
 (`repeatedFieldwise`), `duplicate`, as Mojo reports "'S' has an
@@ -179,15 +168,11 @@ Last, `main` must be declared.
 :::
 
 ```pins
-MojoGrimoire.Check.checkDistinct 11816127125804813338
-
 MojoGrimoire.Check.BodyResult 17882839694158875064
-
-MojoGrimoire.Check.checkSignature 9849106702708647902
 
 MojoGrimoire.Check.checkBody 7389041654626522985
 
-MojoGrimoire.Check.resolvesBefore 17440066570594816534
+MojoGrimoire.Check.resolvesBefore 16308935594648004274
 
 MojoGrimoire.Check.resolvedBefore 5316218493113587304
 
@@ -201,25 +186,17 @@ MojoGrimoire.Check.operatorArity 178871593714400395
 
 MojoGrimoire.Check.operatorMisfit 9215680027990845174
 
-MojoGrimoire.Check.checkFieldDecls 838745614000418311
-
-MojoGrimoire.Check.checkCopyField 3576141401962622404
-
-MojoGrimoire.Check.checkInitList 8296459294733519562
-
-MojoGrimoire.Check.checkInitDecls 1559979498572528658
-
 MojoGrimoire.Check.containerStruct 13179957797239373147
 
 MojoGrimoire.Check.nestedContainer 8189343124578578157
 
-MojoGrimoire.Check.resolveStruct 16463340926446113534
+MojoGrimoire.Check.resolveStruct 1559105161289976727
 
 MojoGrimoire.Check.memberCheck 5169084219601024924
 
-MojoGrimoire.Check.checkStruct 3588672030692880556
+MojoGrimoire.Check.checkStruct 15509524943172153042
 
-MojoGrimoire.Check.checkCopying 7994451114447769726
+MojoGrimoire.Check.checkCopying 10290883560234934305
 
 MojoGrimoire.Check.located 3041557527262072667
 

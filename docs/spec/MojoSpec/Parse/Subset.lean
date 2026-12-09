@@ -137,41 +137,18 @@ target of an assignment. A $`\mathsf{break}` or $`\mathsf{continue}`
 statement is outside the subset wherever it stands.
 :::
 
-:::readable MojoGrimoire.Parse.overloadKind MojoGrimoire.Parse.Declared.ty MojoGrimoire.Parse.Declared.signature MojoGrimoire.Parse.Declared.sameName MojoGrimoire.Parse.Declared.selfValid MojoGrimoire.Parse.Declared.valid MojoGrimoire.Parse.Declared.fieldwiseOf MojoGrimoire.Parse.Declared.repeatsFieldwise MojoGrimoire.Parse.overloads MojoGrimoire.Parse.overloadOutside
-*Definition: overloads.* Two declarations of one name, two free
-functions or two methods of one struct, match when their parameters but
-the `out` ones match in order, in type, with `Self` as the struct, and in
-the kind of their convention: `imm` and `mut` are one kind, `var` and
-`deinit` another, and `ref` a third. A match is an invalid
-redefinition, whatever the names and the results, which validation
-reports; where an `out` parameter is involved Mojo accepts some matches,
-by rules not yet settled, which validation reports too. An
-`__init__` of a `@fieldwise_init` struct that repeats the synthesized
-initializer (`fieldwiseOf`, `Declared.repeatsFieldwise`, with `Self` as
-the struct) is invalid too, validation's `duplicate`; an overload of
-the synthesized one is not excluded yet. The
-declarations of a name are overloads when no two match, none repeats the
-synthesized initializer, each is valid
-alone, and the name is no free `main`, no destructor's
+:::readable MojoGrimoire.Parse.Declared.fieldwiseOf MojoGrimoire.Parse.Declared.repeatsFieldwise MojoGrimoire.Parse.overloads MojoGrimoire.Parse.overloadOutside
+*Definition: overloads.* The declarations of a name are overloads when no
+two match in signature (`Declared.signature`, the previous section), none
+repeats the initializer that a `@fieldwise_init` struct synthesizes
+(`fieldwiseOf`, `Declared.repeatsFieldwise`, with `Self` as the struct, a
+redefinition that validation reports as `duplicate`), each is valid
+alone (`Declared.valid`), and the name is no free `main`, no destructor's
 (`__deinit__` or `__del__`), no struct's, no field's of the method's
 struct, and not that of a method of a struct declared twice. The first
 overload is the declaration, in the order of the file, that repeats such
 a name, reported at the line of its `def`; each name is decided once, at
 its first repeat.
-
-A declaration is valid alone when its parameters have distinct
-names; its parameters and its result have types of the program, which
-`Self` outside a struct, `List[None]` and a function are not; it has one
-`out` parameter at most, and none beside a result; a `deinit` parameter
-only in a method, of its struct's type; a later `out self` only in
-`__init__`; a method's first parameter is its `self`, of its struct's
-type, `out` in `__init__`, and of another convention elsewhere or `out`
-with no result and a parameter after it of the struct's type, which is its
-self argument (`selfValid`); an origin
-names parameters passed as locations; and an operator method has its
-operator's number of operands. Where validation is stricter than this
-in one of them, the name keeps validation's error, and is not outside
-the subset.
 :::
 
 :::readable MojoGrimoire.Parse.FunDecl.outside MojoGrimoire.Parse.outsideSubset MojoGrimoire.Parse.Outside.first MojoGrimoire.Parse.parseSubset
@@ -228,18 +205,6 @@ MojoGrimoire.Parse.foundIn 5896131624561175104
 MojoGrimoire.Parse.Stmt.outside 3033043642082181719
 
 MojoGrimoire.Parse.Stmt.blockOutside 4361355925463642631
-
-MojoGrimoire.Parse.overloadKind 3701804115558699920
-
-MojoGrimoire.Parse.Declared.ty 12533863938375618372
-
-MojoGrimoire.Parse.Declared.signature 3845114809804733302
-
-MojoGrimoire.Parse.Declared.sameName 12349707371772828412
-
-MojoGrimoire.Parse.Declared.selfValid 12075929569616339864
-
-MojoGrimoire.Parse.Declared.valid 13932652708312653598
 
 MojoGrimoire.Parse.Declared.fieldwiseOf 8984692800729364840
 
