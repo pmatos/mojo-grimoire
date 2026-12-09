@@ -15,11 +15,17 @@ Lists, `List[T]`, follow the rules of
 - Two places that go through elements of the same list overlap for
   argument exclusivity, whatever their indices.
 - A list is copied only explicitly, with `.copy()`, and only when its
-  elements can be copied. `copy` takes no argument: `xs.copy(e)` is
+  elements can be copied. A list or an array whose element type cannot be
+  copied reports `violatedConstraint`: the compiler finds `copy`, whose
+  constraint on the element type fails, as the note says, "expected
+  'conforms_to(T, Copyable)'", whatever the elements and at any depth of
+  lists and arrays (#428). The check comes where the compiler resolves
+  `copy`, after the place is typed and before the receiver or an index is
+  read. A struct that cannot be copied has no `copy`, `notCopyable`
+  (#410). `copy` takes no argument: `xs.copy(e)` is
   `arityMismatch` once `e` is typed, as the compiler reports "unexpected
   argument", whatever the elements, and so it is on an array, an `Int`, a
-  `Bool` and a struct that can be copied. A struct that cannot be copied
-  has no `copy`, `notCopyable` (#410).
+  `Bool` and a struct that can be copied.
 - The methods modelled are `append`, `pop()`, `pop(i)`, `__eq__` and
   `__ne__` (#236), and the
   built-in `len`, which a function named `len` hides (#40), and a variable
@@ -36,7 +42,8 @@ Lists, `List[T]`, follow the rules of
   `noMatchingMethod`, as the compiler reports "no matching method" (#88,
   #169). An index must be an `Int`: an index of a list or an array calls
   `__getitem__`, which has several overloads too, so one that is no `Int`
-  is `noMatchingMethod`. A literal of `Int`s of the wrong length, as an
+  is `noMatchingMethod`. A list literal index reports that misfit before
+  its elements' implicit copies (#386). A literal of `Int`s of the wrong length, as an
   index or the argument of `pop`, still fails SIMD's constraint
   (`noMatchingInit`, see below). An index `xs[i]` made only of integer literals, negation,
   `+`, `-`, `*`, `//` and `%` is computed when the program is compiled,

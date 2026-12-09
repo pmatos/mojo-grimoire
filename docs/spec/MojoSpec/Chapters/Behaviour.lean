@@ -179,22 +179,3 @@ def f(var p: C):
 The compiler destroys the local `l` first and the kept parameter `p`
 second: `cdel 7`, `cdel 1`. The specification destroys `p` first
 ([#422](https://github.com/pmatos/mojo-grimoire/issues/422)).
-
-# Expression statements
-
-```
-def main():
-    var a = mk(1)
-    same(a)             # same returns a reference to its argument
-    print("x")
-    same(mk(2))
-    print("y")
-```
-
-The compiler destroys nothing for an expression statement that returns a
-reference: `mk 1`, `x`, `mk 2`, `drop 2`, `y`, `drop 1`. The specification
-destroys `a` at the statement, and the temporary twice
-([#379](https://github.com/pmatos/mojo-grimoire/issues/379)). A place of
-an `ImplicitlyCopyable` type as an expression statement is read in place
-by the compiler, and copied and destroyed by the specification, which
-prints one more `del` ([#400](https://github.com/pmatos/mojo-grimoire/issues/400)).

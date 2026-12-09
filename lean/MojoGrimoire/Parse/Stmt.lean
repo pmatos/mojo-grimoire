@@ -283,9 +283,11 @@ def members (s : Name) : Nat → StructDecl → List Member → P (StructDecl ×
       | "__init__" =>
         members s n { sd with init := some fd, replacedInits := sd.replacedInits ++ sd.init.toList }
           (ms.filter (· != .init) ++ [.init])
-      | "__deinit__" => do
+      | "__deinit__" | "__del__" => do
+        let decl := if fd.name == "__del__" then { fd with name := "__deinit__" } else fd
         modify (PState.deinitScope s)
-        members s n { sd with deinit := some fd.body } (ms.filter (· != .deinit) ++ [.deinit])
+        members s n { sd with deinit := some decl.body, replacedInits := sd.replacedInits ++ [decl] }
+          (ms.filter (· != .deinit) ++ [.deinit])
       | _ => members s n { sd with methods := sd.methods ++ [fd] } (ms ++ [.method sd.methods.length])
     | _ => fail "expected a field or a method"
 
@@ -299,7 +301,13 @@ def structDecl (fieldwise : Bool) (fuel : Nat) : P (StructDecl × List Member) :
   expectNewline
   unless (← peek) == some .indent do fail "expected an indented struct body"
   let _ ← next
-  members s fuel ⟨s, [], copying, fieldwise, none, none, [], [], registerPassable⟩ []
+  let (sd, ms) ← members s fuel ⟨s, [], copying, fieldwise, none, none, [], [], registerPassable⟩ []
+  -- The destructor declarations follow the initializers, in source order,
+  -- so that the printer, which writes the one group at `__init__` and the
+  -- other at the destructor, reads back the same list.
+  pure ({ sd with replacedInits :=
+      (sd.replacedInits.filter fun fd => fd.name != "__deinit__" && fd.name != "__del__") ++
+      sd.deinitDecls }, ms)
 
 /-- The program `prog` with the struct `sd`, whose members stand in the
 order `ms`, declared after its other declarations. -/

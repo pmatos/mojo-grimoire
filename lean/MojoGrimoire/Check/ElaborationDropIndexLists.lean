@@ -54,6 +54,86 @@ theorem copyLast_check {α : Type} (check : CheckM α) {s : State} {v : α × St
     repeat' (first | (cases run; done) | (obtain ⟨_,_,_,run⟩ := bind_success run) | split at run)
   | ok w => rw [catch_ok hc] at run; exact run
 
+/-- `copyLast` succeeds as the check it wraps does, and keeps its result
+and state. -/
+theorem copyLast_act_ok {α : Type} (check : CheckM α) {s : State} {v : α × State}
+    (h : check.run s = .ok v) : (copyLast check).run s = .ok v := by
+  unfold copyLast
+  change Except.tryCatch (check.run s) _ = .ok v
+  rw [h]; rfl
+
+/-- A failure of `copyLast` is a failure of the check it wraps. -/
+theorem copyLast_fails_check {α : Type} (check : CheckM α) {s : State} {e : CheckError}
+    (h : (copyLast check).run s = .error e) : ∃ e0, check.run s = .error e0 := by
+  cases hc : check.run s with
+  | error e0 => exact ⟨e0, rfl⟩
+  | ok v => rw [copyLast_act_ok check hc] at h; cases h
+
+/-- `copyLast` fails whenever the check it wraps does. -/
+theorem copyLast_act_fails {α : Type} (check : CheckM α) {s : State} {e : CheckError}
+    (h : check.run s = .error e) : ∃ e', (copyLast check).run s = .error e' := by
+  cases hr : (copyLast check).run s with
+  | error e' => exact ⟨e', rfl⟩
+  | ok v => rw [copyLast_check check hr] at h; cases h
+
+/-- A tracked check keeps tracking when both sides put their copies after
+their misfit (`copyLast`): it succeeds and fails as the check does. -/
+theorem Tracks.copyLastBoth {α β : Type} {R : α → β → Prop} {act : CheckM α} {act' : CheckM β}
+    {s lowered : State} (h : Tracks R act act' s lowered) :
+    Tracks R (copyLast act) (copyLast act') s lowered := by
+  refine ⟨fun a mid run => ?_, fun e run => ?_⟩
+  · obtain ⟨b, out, r, same, frame, low⟩ := h.1 a mid (copyLast_check act run)
+    exact ⟨b, out, r, same, frame, copyLast_act_ok act' low⟩
+  · obtain ⟨e0, he0⟩ := copyLast_fails_check act run
+    obtain ⟨e', low⟩ := h.2 e0 he0
+    exact copyLast_act_fails act' low
+
+/-- A tracked check keeps tracking when the source puts its copies after
+its misfit (`copyLast`). -/
+theorem Tracks.copyLastLeft {α β : Type} {R : α → β → Prop} {act : CheckM α} {act' : CheckM β}
+    {s lowered : State} (h : Tracks R act act' s lowered) :
+    Tracks R (copyLast act) act' s lowered := by
+  refine ⟨fun a mid run => ?_, fun e run => ?_⟩
+  · exact h.1 a mid (copyLast_check act run)
+  · obtain ⟨e0, he0⟩ := copyLast_fails_check act run
+    exact h.2 e0 he0
+
+/-- Both sides of a tracked check that `copyLastIfList` wraps keep
+tracking each other. -/
+theorem Tracks.copyLastIfListBoth {α β : Type} {R : α → β → Prop} {base : Option Ty}
+    {act : CheckM α} {act' : CheckM β} {s lowered : State} (h : Tracks R act act' s lowered) :
+    Tracks R (copyLastIfList base act) (copyLastIfList base act') s lowered := by
+  cases base with
+  | none => exact h
+  | some t =>
+    cases t with
+    | list u => simpa only [copyLastIfList] using h.copyLastBoth
+    | int => exact h
+    | bool => exact h
+    | str => exact h
+    | noneType => exact h
+    | struct _ => exact h
+    | array _ _ => exact h
+    | unknown => exact h
+
+/-- A tracked check whose source `copyLastIfList` wraps keeps tracking
+the other. -/
+theorem Tracks.copyLastIfListLeft {α β : Type} {R : α → β → Prop} {base : Option Ty}
+    {act : CheckM α} {act' : CheckM β} {s lowered : State} (h : Tracks R act act' s lowered) :
+    Tracks R (copyLastIfList base act) act' s lowered := by
+  cases base with
+  | none => exact h
+  | some t =>
+    cases t with
+    | list u => simpa only [copyLastIfList] using h.copyLastLeft
+    | int => exact h
+    | bool => exact h
+    | str => exact h
+    | noneType => exact h
+    | struct _ => exact h
+    | array _ _ => exact h
+    | unknown => exact h
+
 /-- A list literal whose type is not `Int` gives no `Int`. -/
 theorem list_notInt (p : Program) (asRef : Bool) {t : Ty} (es : List Expr) (late : Bool) (target : Option Place)
     (sa : Bool) (ht : t ≠ .int) {s mid : State} {u : Ty}

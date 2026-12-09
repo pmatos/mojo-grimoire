@@ -65,7 +65,8 @@ private def progWith (extra body : List String) : List String :=
     "var aa: Array[Array[Int, 1], 1] = [[1]]",
     "var w: List[Int] = [1, 2]",
     "var t = T([[1]])",
-    "var x = 1"] ++ body).map ("    " ++ ·)
+    "var x = 1",
+    "var v2: Array[List[Int], 2] = [[1], [2]]"] ++ body).map ("    " ++ ·)
 
 /-- Parses and runs the program of `extra` and `body`; a syntax error gives
 `none`. -/
@@ -120,6 +121,28 @@ private def prints (body : List String) (out : List String) : Bool :=
 #guard stale ["ref r = v[0][0]", "if True:", "    print(v[0])", "print(r)"]
 -- A store through a reference invalidated by an earlier statement.
 #guard stale ["ref r = v[0][0]", "print(v[0])", "r = 5", "print(v[0])"]
+-- An assignment locates its target before it checks the value, so a
+-- subscript of an array in the target invalidates the reference that the
+-- value reads. The value's own place is located after the target.
+#guard stale ["ref r = v[0][0]", "v[0][0] = r"]
+#guard stale ["ref r = v[0][0]", "v[0][0] = r + 1"]
+#guard stale ["ref r = v2[0][0]", "v2[1][0] = r"]
+#guard stale ["ref r = v[0][0]", "v[0] = [r]"]
+#guard stale ["ref r = u[0][0][0]", "u[0][0][0] = r"]
+#guard stale ["ref r = t.a[0][0]", "t.a[0][0] = r"]
+#guard prints ["v2[1][0] = v2[0][0]", "print(v2[1])"] ["[1]"]
+#guard prints ["ref r = w[0]", "w[0] = r", "print(w)"] ["[1, 2]"]
+#guard prints ["ref r = aa[0][0]", "aa[0][0] = r", "print(aa[0])"] ["[1]"]
+-- An error of the target's index comes first, since Mojo types the place
+-- before the value.
+#guard match runBody ["ref r = v[0][0]", "v[nope][0] = r"] with
+  | some (.rejected ⟨"main", .unknownVariable _⟩) => true
+  | _ => false
+-- A value's own type error comes before the invalidation that the target
+-- makes.
+#guard match runBody ["ref r = v[0][0]", "v[0][0] = r and True"] with
+  | some (.rejected ⟨"main", .typeMismatch _ _⟩) => true
+  | _ => false
 -- The elements of a literal are read once its operation's operands are.
 #guard stale ["print([v[0][0]], v[0])"]
 #guard stale ["pair([v[0][0]], v[0])"]

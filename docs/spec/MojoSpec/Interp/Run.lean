@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Running a program: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10513538806171360019")
+:::moduleDocs (fingerprint := "1385421715316656210")
 :::
 
 Running a program as Mojo would: validate it, make its destruction
@@ -28,12 +28,13 @@ the lines it printed; or it fails with a run-time error, after printing
 some lines.
 :::
 
-:::readable MojoGrimoire.Interp.execStmt_expr MojoGrimoire.Interp.execStmt_expr_place MojoGrimoire.Interp.execStmt_expr_place_succ MojoGrimoire.Interp.execStmt_expr_transfer MojoGrimoire.Interp.execStmt_expr_other (fingerprint := "1546510389362684437")
+:::readable MojoGrimoire.Interp.execStmt_expr MojoGrimoire.Interp.execStmt_expr_place MojoGrimoire.Interp.execStmt_expr_place_succ MojoGrimoire.Interp.execStmt_expr_transfer MojoGrimoire.Interp.execStmt_expr_other (fingerprint := "17841864816665879148")
 *Definition: expression statements.* An expression on a line of its own is
 either a place, $`p\,\hat{}` included, which is only located so that nothing
 is copied and nothing is moved, or any other expression, which is evaluated
-and whose value is destroyed. These restatements of the statement's steps
-exist for proofs of the model.
+and whose value is destroyed, while a reference that a call returns is left
+alone since it belongs to the values it points into. These restatements of
+the statement's steps exist for proofs of the model.
 :::
 
 :::readable MojoGrimoire.Interp.maxDepth MojoGrimoire.Interp.runMain MojoGrimoire.Interp.run (fingerprint := "6540420690607011823")
