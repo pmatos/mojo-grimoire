@@ -77,9 +77,9 @@ is definitely initialized after the join exactly when both paths left
 it initialized (`Check.initialized_join`). The scalar result
 `Soundness.initialized_join_root` is now the case of the root.
 
-The joined end check uses it: if the joined record of a variable may
-end, so may the record of each path (risk 1 of the plan on #35). That
-later step does not follow from the two records alone. A record that no
-run reaches can fail the end check on one path and pass it after the
-join, so the step needs an invariant of the records that a run can
-reach.
+A later step of #35, the joined end check, is to use it: that step is to
+prove that if the joined record of a variable may end, so may the record
+of each path (risk 1 of the plan on #35). Nothing proves this yet, and
+it does not follow from the two records alone. A record that no run
+reaches can fail the end check on one path and pass it after the join,
+so the step needs an invariant of the records that a run can reach.

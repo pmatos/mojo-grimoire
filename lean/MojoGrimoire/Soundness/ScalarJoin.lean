@@ -10,10 +10,6 @@ keeps the incoming initialization requirement.
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- At the root, any listed part prevents definite initialization. -/
-theorem initialized_root (parts : List Path) : initialized parts [] = parts.isEmpty := by
-  cases parts <;> simp [initialized]
-
 /-- A root is definitely initialized after joining paths exactly when
 it was definitely initialized down both paths. -/
 theorem initialized_join_root (a b : List Path) :
