@@ -22,17 +22,7 @@ theorem isPrefixOf_eq_false_iff {a b : Path} : a.isPrefixOf b = false ↔ ¬ a <
 
 /-- A part is in the union of two lists exactly when it is in one of them. -/
 theorem mem_union {a b : List Path} {x : Path} : x ∈ union a b ↔ x ∈ a ∨ x ∈ b := by
-  simp only [union, List.mem_append, List.mem_filter, Bool.not_eq_true', List.contains_eq_mem,
-    decide_eq_false_iff_not]
-  constructor
-  · rintro (mem | ⟨mem, _⟩)
-    · exact Or.inl mem
-    · exact Or.inr mem
-  · rintro (mem | mem)
-    · exact Or.inl mem
-    · by_cases already : x ∈ a
-      · exact Or.inl already
-      · exact Or.inr ⟨mem, already⟩
+  by_cases found : x ∈ a <;> simp [union, found]
 
 /-- A part is not initialized exactly when a part of the list is at, above
 or below it. -/

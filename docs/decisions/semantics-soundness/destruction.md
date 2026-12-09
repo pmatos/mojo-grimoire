@@ -77,13 +77,12 @@ is definitely initialized after the join exactly when both paths left
 it initialized (`Check.initialized_join`). The scalar result
 `Soundness.initialized_join_root` is now the case of the root.
 
-A later step of #35, the joined end check, is to use it: that step is to
-prove that if the joined record of a variable may end, so may the record
-of each path (risk 1 of the plan on #35). It does not follow from the
-two records alone. A record that no run
-reaches can fail the end check on one path and pass it after the join,
-so the step needs an invariant of the records that a run can reach; the
-next section proves it under one.
+The joined end check, risk 1 of the plan on #35, asks the same of the
+end of a variable: if the joined record of a variable may end, so may the
+record of each path. It does not follow from the two records alone. A
+record that no run reaches can fail the end check on one path and pass it
+after the join, so it needs an invariant of the records that a run can
+reach; the next section proves it under one.
 
 ## The joined end check under an invariant of reachable records
 
@@ -100,13 +99,14 @@ the records a run can reach, `Check.PartsLinked`, in new modules under
   value is a piece, has a moved part below it, or is held whole again.
   Parts shallower than `start` do not count, as in `cannotEnd`.
 - Declarations, parameters and hidden temporaries start with it
-  (`PartsLinked.declared`, `paramState_linked`, `PartsLinked.refilled`). The joins of an `if` and of a
-  loop keep it (`PartsLinked.join`, `PartsLinked.joinMay`), and so do a
+  (`PartsLinked.declared`, `paramState_linked`, `PartsLinked.refilled`).
+  The joins of an `if` and of a loop keep it (`PartsLinked.join`, `PartsLinked.joinMay`), and so do a
   transfer out of a part (`PartsLinked.moved`, on `movedPart`) and an
   assignment (`PartsLinked.assignedRecord`, on the record `checkAssign`
-  sets). The last two take as hypotheses that the part is a path along
-  fields (`ValidPath`) and that each struct names a field once, which an
-  accepted program does (`accepted_fields_distinct`).
+  sets). The last two take two hypotheses: that each struct names a field
+  once, which an accepted program does (`accepted_fields_distinct`), and
+  that the part is a path along fields (`ValidPath`), which nothing proves
+  yet for the paths the checker moves and assigns.
 - A record with the invariant that may not end makes every record that
   widens it fail too (`cannotEnd_widens`). Hence, if the record after the
   join of an `if` may end, so may each branch's record that has the
@@ -118,10 +118,13 @@ the records a run can reach, `Check.PartsLinked`, in new modules under
   to the induction below.
 
 The records of a `ref` binding and of the `out self` of a method that is
-not `__init__` do not have the invariant, and no rule changes them. These
-are facts about each step; the induction over the statements of a body,
-which shows that every record a run reaches has the invariant, belongs to
-the drops proof of #34 step 5 and to #35 step 3, which use them.
+not `__init__` do not have the invariant. Assigning the second whole gives
+it the invariant (`PartsLinked.outSelfAssigned`); the induction below sets
+the first aside. These are facts about each step; the induction over the
+statements of a body, which shows that every record a run reaches has the
+invariant, belongs to the drops proof of #34 step 5 and to #35 step 3,
+which use them. It must also prove `ValidPath` for each moved or assigned
+path, and the loop's cover for its second pass.
 
 ## Step 8a: the order of destruction
 

@@ -144,7 +144,7 @@ theorem mem_initPart_of_split {prog : Program} {L : List Path} {t : Ty} {q a : P
     c ++ [g] ∈ initPart prog L t q := by
   have kept : a ∈ L.filter (!q.isPrefixOf ·) := by
     simp only [List.mem_filter, ma, Bool.not_eq_true', isPrefixOf_eq_false_iff, true_and]
-    exact fun down => ne (up.eq_of_length (Nat.le_antisymm up.length_le down.length_le))
+    exact fun down => ne (up.eq_of_length_le down.length_le)
   unfold initPart
   simp only
   split
@@ -263,8 +263,7 @@ theorem uninitialize_below {us : List Path} (apart : us.Pairwise Apart) {q x : P
     obtain ⟨u, mu, up⟩ := List.any_eq_true.mp covered
     have := apart_eq apart mu mem ((List.isPrefixOf_iff_prefix.mp up).trans down)
     subst this
-    exact (List.isPrefixOf_iff_prefix.mp up).eq_of_length (Nat.le_antisymm
-      (List.isPrefixOf_iff_prefix.mp up).length_le down.length_le)
+    exact (List.isPrefixOf_iff_prefix.mp up).eq_of_length_le down.length_le
   · rcases List.mem_cons.mp mem with rfl | mem
     · rfl
     · have := (List.mem_filter.mp mem).2

@@ -73,7 +73,7 @@ theorem PartsLinked.moved {prog : Program} {start : Nat} {v : VarState} {q : Pat
         intro qc
         have := uninitialize_below linked.apart mem (qc.trans pre)
         subst this
-        exact ne (qc.eq_of_length (Nat.le_antisymm qc.length_le pre.length_le)).symm
+        exact ne (qc.eq_of_length_le pre.length_le).symm
       · exact Or.inr ⟨m, List.mem_cons_of_mem _ mm, cm, mu', long⟩
   heldSplit h mem c pre ne deep := by
     simp only [movedPart]
@@ -90,7 +90,7 @@ theorem PartsLinked.moved {prog : Program} {start : Nat} {v : VarState} {q : Pat
           rcases related with xc | cx
           · have := apart_eq linked.heldApart mx mh (xc.trans pre)
             subst this
-            exact absurd (xc.eq_of_length (Nat.le_antisymm xc.length_le pre.length_le)).symm ne
+            exact absurd (xc.eq_of_length_le pre.length_le).symm ne
           · exact ⟨x, mem_initPart_of_apart mx (Apart.below ⟨cq, above⟩ cx |> fun h => ⟨h.2, h.1⟩),
               List.prefix_refl _⟩
     · have cc0 : c <+: c0 := by

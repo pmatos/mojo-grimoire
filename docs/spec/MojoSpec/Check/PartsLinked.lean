@@ -17,7 +17,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::
 
 :::readable MojoGrimoire.Check.PartsLinked (fingerprint := "15094246831044771977")
-The marks of the record of a variable are linked. Its uninitialized parts are apart, and so are its parts that may hold a value; together they cover the whole variable, and each part that may hold a value is a valid path. A part strictly above an uninitialized part was split: it is a piece, built from its fields, or a part between them was moved out. A part strictly above a part that may hold a value was split the same way, or the parts that may hold a value hold all of it. Only parts from a given depth down count: the first level for the receiver of a destructor, the whole variable otherwise.
+The marks of the record of a variable are linked. Its uninitialized parts are apart, and so are its parts that may hold a value; together they cover the whole variable, and each part that may hold a value is a valid path. A part strictly above an uninitialized part was split: it is a piece, built from its fields, or a part between them was moved out. A part strictly above a part that may hold a value is a piece, has a moved part below it, or the parts that may hold a value hold all of it. Only parts from a given depth down count: the first level for the receiver of a destructor, the whole variable otherwise.
 :::
 
 :::readable MojoGrimoire.Check.PartsLinked.whole MojoGrimoire.Check.PartsLinked.blank MojoGrimoire.Check.PartsLinked.declared MojoGrimoire.Check.PartsLinked.refilled MojoGrimoire.Check.paramState_linked (fingerprint := "8893492067163196963")

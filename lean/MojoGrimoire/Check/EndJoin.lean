@@ -211,9 +211,9 @@ theorem cannotEnd_widens_pair {prog : Program} {start : Nat} {v w : VarState}
   · have ne' : u ≠ h := fun eq => ne (eq ▸ rfl)
     rcases linked.heldSplit h mh u uh ne' len with piece | ⟨m, mm, _, deep⟩ | all
     · exact cannotEnd_widens_at widens mu mh order len (Or.inl piece) (List.prefix_refl _)
-        (Or.inl uh) fun x ux une xu => absurd (ux.eq_of_length (Nat.le_antisymm ux.length_le xu.length_le)) une
+        (Or.inl uh) fun x ux une xu => absurd (ux.eq_of_length_le xu.length_le) une
     · exact cannotEnd_widens_at widens mu mh order len (Or.inr ⟨m, mm, deep⟩) (List.prefix_refl _)
-        (Or.inl uh) fun x ux une xu => absurd (ux.eq_of_length (Nat.le_antisymm ux.length_le xu.length_le)) une
+        (Or.inl uh) fun x ux une xu => absurd (ux.eq_of_length_le xu.length_le) une
     · rcases notWhole with notPre | none
       · exact absurd (drop_prefix_drop start uh) notPre
       · rw [all] at none; cases none

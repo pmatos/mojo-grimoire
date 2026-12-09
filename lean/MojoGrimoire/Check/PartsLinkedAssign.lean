@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.PartsLinked
 import MojoGrimoire.Check.PartSplit
+import MojoGrimoire.Check.Block
 
 /-!
 An assignment to a part keeps the invariant `PartsLinked` of the record
@@ -37,7 +38,7 @@ theorem mem_assignedPieces_of_uninit {v : VarState} {q c u : Path} (mu : u ∈ v
   refine mem_assignedPieces.mpr (Or.inr (List.mem_flatMap.mpr ⟨u, mem_above mu (uc.trans cq) ?_, mem_piecesTo uc cq ne⟩))
   intro eq
   subst eq
-  exact ne (cq.eq_of_length (Nat.le_antisymm cq.length_le uc.length_le))
+  exact ne (cq.eq_of_length_le uc.length_le)
 
 /-- The uninitialized parts and those that may hold a value after an
 assignment to a valid part cover the variable. -/
@@ -217,5 +218,25 @@ theorem PartsLinked.assignedRecord {prog : Program} {start : Nat} {v : VarState}
   PartsLinked.assigned distinct linked valid _ _ fun whole => by
     simp only [Bool.and_eq_true] at whole
     exact List.isEmpty_iff.mp whole.2
+
+/-- The `out self` of a method that is not `__init__` starts with a record
+that does not have the invariant; assigning it whole sets a record that
+does. -/
+theorem PartsLinked.outSelfAssigned (prog : Program) (start : Nat) (prm : Param) :
+    PartsLinked prog start
+      (let v := outSelfState prm
+       let path : Path := []
+       let uninit := initPart prog v.uninit v.ty path
+       let outside (us : List Path) := us.filter (!path.isPrefixOf ·)
+       let pieces := union (outside v.pieces) ((above path v.uninit).flatMap (piecesTo · path))
+       let whole := v.access == .constructing && v.name == "self" && !v.moved.contains [] && uninit.isEmpty
+       { v with uninit, moved := outside v.moved, held := uninitialize v.held path,
+                touched := union (outside v.touched) (above path v.held),
+                pieces := if whole then pieces.filter (!·.isEmpty) else pieces }) := by
+  have empty : initPart prog [] Ty.noneType [] = [] := rfl
+  simp only [outSelfState, empty]
+  cases whole : (Access.constructing == Access.constructing && prm.name == "self" &&
+      !([] : List Path).contains [] && ([] : List Path).isEmpty) <;>
+    simp [uninitialize, union, above, piecesTo] <;> exact PartsLinked.whole ..
 
 end MojoGrimoire.Check

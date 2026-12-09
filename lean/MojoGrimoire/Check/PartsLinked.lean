@@ -10,8 +10,8 @@ from their fields.
 A part `c` strictly above an uninitialized part `u` is not uninitialized
 itself, so something split it: `c` was built from its fields, and is a
 piece, or a part between `c` and `u` was moved out. A part strictly above
-a part that may hold a value was split the same way, or the parts that may
-hold a value hold all of it again. Only the parts from depth `start` down
+a part that may hold a value is a piece, or has a moved part below it, or
+the parts that may hold a value hold all of it again. Only the parts from depth `start` down
 count, as in `cannotEnd`: 1 for the `self` of `__deinit__`, 0 otherwise.
 The record also keeps apart its uninitialized parts, and its parts that may
 hold a value, covers the whole
@@ -35,9 +35,10 @@ keep it, those of an `if` and those of a loop (`PartsLinked.join`,
 (`PartsLinked.moved` and `PartsLinked.assigned`, in
 `MojoGrimoire.Check.PartsLinkedMove` and `MojoGrimoire.Check.PartsLinkedAssign`).
 A reference bound with `ref` has an empty record and no parts of its own,
-and the `out self` of a method that is not `__init__` is never built
-(`outSelfState`): neither has the invariant, and no rule changes their
-records. These are facts about each step of the checking of a body; the
+and the `out self` of a method that is not `__init__` starts unbuilt
+(`outSelfState`): neither has the invariant. Assigning the `out self`
+whole gives it the invariant (`PartsLinked.outSelfAssigned`); the
+induction over a body sets the records of `ref` bindings aside. These are facts about each step of the checking of a body; the
 statement induction over whole bodies belongs to the drops proof of #34
 step 5 and to #35 step 3, which use them.
 -/
@@ -118,46 +119,6 @@ theorem paramState_linked (prog : Program) (start : Nat) (prm : Param) :
   cases c : prm.conv <;> simp only [paramState, c] <;>
     first | exact PartsLinked.whole .. | exact PartsLinked.blank ..
 
-/-- The join of two records of a variable, as after an `if`, has the
-invariant when both have it. -/
-theorem PartsLinked.join {prog : Program} {start : Nat} {v w : VarState}
-    (left : PartsLinked prog start v) (right : PartsLinked prog start w) (ty : w.ty = v.ty) :
-    PartsLinked prog start { joinMay v w with uninit := joinUninit v.uninit w.uninit } where
-  apart := joinUninit_apart left.apart _
-  heldApart := joinUninit_apart left.heldApart _
-  covered := by
-    refine holdsAll_mono left.covered fun x mem _ => ?_
-    rcases List.mem_append.mp mem with mem | mem
-    · obtain ⟨y, my, up⟩ := joinUninit_covers_left (right := w.uninit) mem
-      exact ⟨y, List.mem_append_left _ my, up⟩
-    · obtain ⟨y, my, up⟩ := joinUninit_covers_left (right := w.held) mem
-      exact ⟨y, List.mem_append_right _ my, up⟩
-  valid h mem := by
-    rcases mem_joinUninit mem with mem | mem
-    · exact left.valid h mem
-    · exact ty ▸ right.valid h mem
-  uninitSplit u mem c pre ne deep := by
-    simp only [joinMay]
-    rcases mem_joinUninit mem with mem | mem
-    · rcases left.uninitSplit u mem c pre ne deep with piece | ⟨m, mm, rest⟩
-      · exact Or.inl (mem_union.mpr (Or.inl piece))
-      · exact Or.inr ⟨m, mem_union.mpr (Or.inl mm), rest⟩
-    · rcases right.uninitSplit u mem c pre ne deep with piece | ⟨m, mm, rest⟩
-      · exact Or.inl (mem_union.mpr (Or.inr piece))
-      · exact Or.inr ⟨m, mem_union.mpr (Or.inr mm), rest⟩
-  heldSplit h mem c pre ne deep := by
-    simp only [joinMay]
-    rcases mem_joinUninit mem with mem | mem
-    · rcases left.heldSplit h mem c pre ne deep with piece | ⟨m, mm, rest⟩ | all
-      · exact Or.inl (mem_union.mpr (Or.inl piece))
-      · exact Or.inr (Or.inl ⟨m, mem_union.mpr (Or.inl mm), rest⟩)
-      · exact Or.inr (Or.inr (holdsAll_mono all fun x mx _ => joinUninit_covers_left mx))
-    · rcases right.heldSplit h mem c pre ne deep with piece | ⟨m, mm, rest⟩ | all
-      · exact Or.inl (mem_union.mpr (Or.inr piece))
-      · exact Or.inr (Or.inl ⟨m, mem_union.mpr (Or.inr mm), rest⟩)
-      · rw [ty] at all
-        exact Or.inr (Or.inr (holdsAll_mono all fun x mx _ => joinUninit_covers_right mx))
-
 /-- The record that a loop joins, keeping the uninitialized parts of the
 left one, has the invariant when both records have it. -/
 theorem PartsLinked.joinMay {prog : Program} {start : Nat} {v w : VarState}
@@ -190,5 +151,30 @@ theorem PartsLinked.joinMay {prog : Program} {start : Nat} {v w : VarState}
       · exact Or.inr (Or.inl ⟨m, mem_union.mpr (Or.inr mm), rest⟩)
       · rw [ty] at all
         exact Or.inr (Or.inr (holdsAll_mono all fun x mx _ => joinUninit_covers_right mx))
+
+/-- The join of two records of a variable, as after an `if`, has the
+invariant when both have it. It holds and splits the parts that the join
+of a loop does, so only its uninitialized parts need their own proof. -/
+theorem PartsLinked.join {prog : Program} {start : Nat} {v w : VarState}
+    (left : PartsLinked prog start v) (right : PartsLinked prog start w) (ty : w.ty = v.ty) :
+    PartsLinked prog start { Check.joinMay v w with uninit := joinUninit v.uninit w.uninit } where
+  apart := joinUninit_apart left.apart _
+  heldApart := (left.joinMay right ty).heldApart
+  covered := by
+    refine holdsAll_mono left.covered fun x mem _ => ?_
+    rcases List.mem_append.mp mem with mem | mem
+    · obtain ⟨y, my, up⟩ := joinUninit_covers_left (right := w.uninit) mem
+      exact ⟨y, List.mem_append_left _ my, up⟩
+    · obtain ⟨y, my, up⟩ := joinUninit_covers_left (right := w.held) mem
+      exact ⟨y, List.mem_append_right _ my, up⟩
+  valid := (left.joinMay right ty).valid
+  uninitSplit u mem c pre ne deep := by
+    rcases mem_joinUninit mem with mem | mem
+    · exact (left.joinMay right ty).uninitSplit u mem c pre ne deep
+    · simp only [Check.joinMay]
+      rcases right.uninitSplit u mem c pre ne deep with piece | ⟨m, mm, rest⟩
+      · exact Or.inl (mem_union.mpr (Or.inr piece))
+      · exact Or.inr ⟨m, mem_union.mpr (Or.inr mm), rest⟩
+  heldSplit := (left.joinMay right ty).heldSplit
 
 end MojoGrimoire.Check

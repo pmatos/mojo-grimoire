@@ -17,11 +17,11 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::
 
 :::readable MojoGrimoire.Check.Widens (fingerprint := "4004554348888184628")
-One record widens another when each of its uninitialized parts and parts that may hold a value is at or above one of the other’s, and its moved, touched and built parts include the other’s.
+One record widens another when each uninitialized part, and each part that may hold a value, of the other has one of its own at or above it, and its moved, touched and built parts include the other’s.
 :::
 
 :::readable MojoGrimoire.Check.partsWithin_eq_nil_iff MojoGrimoire.Check.partlyBuilt_eq_true_iff MojoGrimoire.Check.cannotEnd_eq_true_iff (fingerprint := "7410627024092639745")
-The tests that keep a variable from ending, each spelled out as a condition on parts: a field rebuilt below the depth that counts, a field moved out while something is held, a part touched above a moved part, and a variable partly built, either a part uninitialized while a different part may hold a value and does not hold it all, or a piece with a part that may hold a value and no uninitialized part at or above it.
+The tests that keep a variable from ending, each spelled out as a condition on parts: a part at the depth that counts moved out, then rebuilt from its fields while something within it is held, a field moved out while something is held, a part touched above a moved part, and a variable partly built: either a part uninitialized while a different part may hold a value and the parts that may hold a value do not hold it all, or a piece with an uninitialized part at or above it while a part related to it may hold a value.
 :::
 
 :::readable MojoGrimoire.Check.initialized_widens MojoGrimoire.Check.take_of_prefix MojoGrimoire.Check.take_prefix_take MojoGrimoire.Check.drop_prefix_drop (fingerprint := "9024234358926229508")
