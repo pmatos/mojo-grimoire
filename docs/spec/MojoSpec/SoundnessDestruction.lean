@@ -7,6 +7,7 @@ import MojoSpec.Soundness.ListValueElab
 import MojoSpec.Soundness.ValuePart
 import MojoSpec.Soundness.DestroyPart
 import MojoSpec.Soundness.Destructor
+import MojoSpec.Soundness.DestroyOrder
 import MojoSpec.Soundness.StructElab
 
 open Verso.Genre Manual
@@ -34,5 +35,7 @@ A new section goes in reading order (`docs/decisions/spec.md#every-module-from-t
 {includeReadable "." MojoGrimoire.Soundness.DestroyPart "Destroying places" MojoSpec.Soundness.DestroyPart (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.Destructor "Running destructors" MojoSpec.Soundness.Destructor (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.DestroyOrder "The order of destruction" MojoSpec.Soundness.DestroyOrder (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.StructElab "Field reads and constructions keep their form" MojoSpec.Soundness.StructElab (level := 1)}
