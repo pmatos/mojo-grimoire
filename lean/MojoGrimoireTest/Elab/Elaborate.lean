@@ -184,6 +184,64 @@ private def deinitOf (sd : StructDecl) : Option (List Stmt) := (elabStruct { str
   some [.drop (fld "self" "a"), .drop (fld "self" "b"), say "in",
     .refDecl "r" (.place (fld "self" "a")), say "after"]
 
+/-- `cfirst`, `cthree` and the readers the guards below call: a function
+that returns a reference into the first of two `var` parameters, one into
+the first two of three, and two that read a `Res`. -/
+private def cfirst : FunDecl :=
+  ⟨"cfirst", [⟨.ref, "a", res⟩, ⟨.ref, "b", res⟩], res, [], some ["a"]⟩
+private def cthree : FunDecl :=
+  ⟨"cthree", [⟨.ref, "a", res⟩, ⟨.ref, "b", res⟩, ⟨.ref, "c", res⟩], res, [],
+    some ["a", "b"]⟩
+private def see : FunDecl := ⟨"see", [⟨.read, "a", res⟩], .int, [], none⟩
+private def see2 : FunDecl := ⟨"see2", [⟨.read, "a", res⟩, ⟨.read, "b", res⟩], .int, [], none⟩
+
+/-- A function body, elaborated with the `var` parameters `params` beside
+`cfirst`, `cthree`, `see` and `see2`. -/
+private def firstBody (b : List Stmt) (params : List Param) : List Stmt :=
+  (elabFun { structs := [], funs := [cfirst, cthree, see, see2] }
+    ⟨"f", params, .noneType, b, none⟩).body
+
+-- A `var` that copies a value from a reference a call returns keeps the
+-- parameter it points into until the copy: `p` dies after `l`, the local
+-- variable the call last uses (#422).
+#guard firstBody
+    [newRes "l" 7, .decl "y" res (some (.call "cfirst" [.place (v "p"), .place (v "l")])),
+      .expr (.call "see" [.place (v "y")])]
+    [⟨.owned, "p", res⟩] ==
+  [newRes "l" 7, .decl "y" res (some (.call "cfirst" [.place (v "p"), .place (v "l")])),
+    .drop (v "l"), .drop (v "p"), .expr (.call "see" [.place (v "y")]), .drop (v "y")]
+
+-- The assignment form behaves the same, and the value it replaces dies
+-- right after its declaration (#191, #422).
+#guard firstBody
+    [newRes "l" 7, newRes "y" 3,
+      .assign (v "y") (.call "cfirst" [.place (v "p"), .place (v "l")]),
+      .expr (.call "see" [.place (v "y")])]
+    [⟨.owned, "p", res⟩] ==
+  [newRes "l" 7, newRes "y" 3, .drop (v "y"),
+    .assign (v "y") (.call "cfirst" [.place (v "p"), .place (v "l")]),
+    .drop (v "l"), .drop (v "p"), .expr (.call "see" [.place (v "y")]), .drop (v "y")]
+
+-- A `ref` binding only locates the reference, so the slots die in the
+-- order of the owned slots, the parameter first (#523).
+#guard firstBody
+    [newRes "l" 7, .refDecl "r" (.call "cfirst" [.place (v "p"), .place (v "l")]), .pass]
+    [⟨.owned, "p", res⟩] ==
+  [newRes "l" 7, .refDecl "r" (.call "cfirst" [.place (v "p"), .place (v "l")]),
+    .drop (v "p"), .drop (v "l"), .pass]
+
+-- A local variable a returned reference may point into dies after the
+-- statement's other values too, and after the parameter (#422).
+#guard firstBody
+    [newRes "l" 7, newRes "x" 8,
+      .decl "y" res (some (.call "cthree" [.place (v "p"), .place (v "x"), .place (v "l")])),
+      .expr (.call "see" [.place (v "y")])]
+    [⟨.owned, "p", res⟩] ==
+  [newRes "l" 7, newRes "x" 8,
+    .decl "y" res (some (.call "cthree" [.place (v "p"), .place (v "x"), .place (v "l")])),
+    .drop (v "l"), .drop (v "p"), .drop (v "x"), .expr (.call "see" [.place (v "y")]),
+    .drop (v "y")]
+
 -- Erasing the drops of an elaborated body gives the body back.
 #guard
   let b := [newRes "a" 1, .ifElse (.bool true) [consumeS "a"] [say "no"]]

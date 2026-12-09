@@ -215,15 +215,15 @@ The excluded constructs, each temporary:
   method's name in a struct and the name after `.` may be either word, or
   any other keyword, as in the compiler (#278). Supporting the two
   statements is #276.
-- A function of the program used as a value: any use of its name but a
-  call of it, such as `var x = f`, `print(f)`, `[f, f]`, `f == f`,
-  `g(f)`, `return f`, `f.x`, or `f = 5`, which the compiler rejects since
-  the function is no place. A variable or a parameter of its name hides
-  it for the rest of its block, and a field or a method of its name is no
-  use of it. Names of the standard library, of structs and of methods are
-  not covered: the compiler rejects them as values. The human ruled on
-  2026-11-30 (#197) that functions as values exit 3 for now (#409);
-  supporting them is #418.
+- A function of the program used as a value: any use but a call of it, such as `var x = f`, `print(f)`, `[f, f]`, `f == f`,
+  `g(f)`, `return f`, or `f.x`, since the function is no place. An assignment target, `f = 5` or `f += 1`, is
+  `immutablePlace` (#431); a subscript of it, `f[0] = 1`, stays outside,
+  where the pin says `immutablePlace`. A variable or parameter of its
+  name hides it for the rest of its block, and a field or method of its
+  name is no use of it. Names of the standard library, structs and methods
+  are not covered. The human
+  ruled 2026-11-30 (#197) that functions as values exit 3 for now
+  (#409), pending #418.
 - Two functions, or two methods of one struct, initializers included, of
   one name that the compiler takes as overloads, by the same ruling
   (#408); supporting them is #417. The compiler takes two declarations of one

@@ -330,12 +330,6 @@ a list. Its order beside a literal of `Int`s of the wrong length is no
 longer a difference
 ([above](#when-the-optimization-level-changes-the-order)).
 
-### A list literal as an index
-
-The copy of an element of a list literal used as an index comes before
-the index's misfit in the model: `xs[[m]]`, with `M` not implicitly
-copyable, is `noMatchingMethod` on the pin and `implicitCopy` (#386).
-
 ## Comparisons not yet ordered
 
 The comparisons whose literal operand holds a place that cannot be

@@ -6,8 +6,10 @@ Tests of a function of the program used as a value, outside the subset
 (#409): any use of its name but a call of it ends with exit 3, at the line
 where its statement starts, by the ruling of 2026-11-30 on #197. A
 variable or a parameter of its name hides it, for the rest of its block,
-and a call, a field or a method of its name are unaffected. Each verdict
-is the pinned compiler's, probed on the nightly 1.3.0.dev2026111905.
+and a call, a field or a method of its name are unaffected. The target of
+an assignment, `f = 5` or `f += 1`, is `immutablePlace` instead (#431).
+Each verdict is the pinned compiler's, probed on the nightly
+1.3.0.dev2026111905.
 -/
 
 namespace MojoGrimoireTest.Parse.FunctionValues
@@ -63,8 +65,8 @@ private def fValue : String := outsideFunValue "f"
 #guard outside (inMain ["var x = f^"]) 8 fValue
 #guard outside (inMain ["ref r = f"]) 8 fValue
 #guard outside (inMain ["var y = 1", "y = f"]) 9 fValue
-#guard outside (inMain ["f = 5"]) 8 fValue
-#guard outside (inMain ["f += 1"]) 8 fValue
+#guard outside (inMain ["f[0] = 1"]) 8 fValue
+#guard outside (inMain ["f[0][1] = 1"]) 8 fValue
 #guard outside (inMain ["print(f.x)"]) 8 fValue
 #guard outside (inMain ["f.x = 1"]) 8 fValue
 #guard outside (inMain ["print(f.copy())"]) 8 fValue
