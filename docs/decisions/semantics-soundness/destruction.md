@@ -83,3 +83,27 @@ of each path (risk 1 of the plan on #35). Nothing proves this yet, and
 it does not follow from the two records alone. A record that no run
 reaches can fail the end check on one path and pass it after the join,
 so the step needs an invariant of the records that a run can reach.
+
+## Checking code that does not write a variable keeps its record
+
+This step admits no new program and changes no pinned statement. A
+statement whose operands are *plain* (`Check.Untouched.plainStmt`:
+integer and boolean literals, variables and their fields and elements at
+plain indices, calls, unary and binary operators of them, and list
+literals of them that initialize a declaration) is checked
+without changing the record of any variable that it does not write
+(`stmtWrites`): the record of `x` is the same after the check, and the
+check only adds variables before the others, none named `x`
+(`checkStmt_settles`, `checkBlock_settles`). A scope of such statements
+keeps the record of `x` and the names of all the variables
+(`checkScope_plain`), and so do a conditional and a loop whose blocks
+keep it (`checkIf_keeps_visible`, `checkWhile_keeps_visible`, which
+rest on `joinStates_keeps_visible`). The statements of the scalar
+fragment, of list locals and of both struct-parameter fragments are plain
+(`scalarBlock_plain`, `listBlock_plain`, `opBlock_plain`,
+`structBlock_plain`). An assignment to an element or a field, and the
+element changes of `ListFunctions.v2`, are not plain yet.
+
+#34 step 5 (`34-5d-drops`) and #35 step 3 use these results: the record
+of a variable that a block does not mention is the record from before
+the block.
