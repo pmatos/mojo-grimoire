@@ -63,8 +63,9 @@ and no later load uses die once it is built. Its elements are evaluated
 in turn, though, as any operand is, so they are made explicit as the
 arguments of a subscript read late are (`elabLate`), with what the later
 operands use and the places of the operands read late before it live:
-in `show([g.n + 1], bump(g))`, `g` outlives `g.n + 1`, which `bump`
-changes after it, and dies once the literal is built. A `var` argument
+in `show([g.n + 1], bump(g))`, `g` outlives `g.n + 1`, since `bump`
+changes it later, and in `show([g.n, g.n + 1], bump(g), k())`, where the
+literal reads `g.n` once it is built, `g` dies then, after `k()`. A `var` argument
 that is a transfer is not destroyed with the operands: the call moves it
 once they are read (`transferredArgs`), and it stays live until then. A
 subscript read late whose getter returns a value is read only
