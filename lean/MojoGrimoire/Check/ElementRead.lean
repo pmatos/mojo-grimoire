@@ -224,4 +224,108 @@ theorem inIndex_ok {α : Type} {x : CheckM α} {s s' : State} {a : α} (ok : (in
     cases ok
     exact ⟨pair.2, rfl, rfl⟩
 
+/-- An unknown variable supplies no operand type. -/
+theorem operandTy_var_missing {prog : Program} {s : State} {x : Name}
+    (missing : s.vars.find? (·.name == x) = none) :
+    (operandTy prog (.place (.var x))).run s = .ok (none, s) := by
+  have form : (operandTy.formTy prog (.place (.var x))).run s = .error (.unknownVariable x) := by
+    rw [formTy_place, StateT.run_bind, placeTy_var, StateT.run_bind, lookup_run, missing]
+    rfl
+  change Except.tryCatch ((operandTy.formTy prog (.place (.var x))).run s) _ = _
+  rw [form]
+  rfl
+
+/-- If the indexed type is unknown, the index is checked as an integer value. -/
+theorem checkIndex_none (prog : Program) (i : Expr) :
+    checkIndex prog none i = inIndex (do expect .int (← checkExprAs prog false i)) := by
+  cases i <;> rw [checkIndex] <;> first | rfl | (intros; contradiction)
+
+/-- Once the indices of a missing variable's element are checked, the
+element has no type, if checking its index cannot add the variable to the
+scope. -/
+theorem checkIndices_missing {prog : Program} {s md : State} {x : Name} {i : Expr}
+    (missing : visible x s = none)
+    (keeps : ∀ mid, (checkIndex prog none i).run s = .ok ((), mid) → visible x mid = none)
+    (indices : (checkIndices prog (.index (.var x) i)).run s = .ok ((), md)) :
+    (placeTy prog (.index (.var x) i)).run md = .error (.unknownVariable x) := by
+  rw [checkIndices_eq] at indices
+  have indices := typed_first_ok _ _ _ _ _ indices
+  rw [indicesOf_index, indicesOf_atVar] at indices
+  simp only [pure_bind] at indices
+  obtain ⟨_, _, base, indices⟩ := bind_success indices
+  rw [operandTy_var_missing missing] at base
+  cases base
+  have noGetter : rejectMissingGetter prog none = pure () := rejectMissingGetter_none prog rfl
+  simp only [noGetter, pure_bind] at indices
+  obtain ⟨_, _, marked, indices⟩ := bind_success indices
+  cases marked
+  obtain ⟨_, mid, idx, indices⟩ := bind_success indices
+  have absent := keeps mid idx
+  have noneAtMid : (placeTy prog (.var x)).run mid = .error (.unknownVariable x) := by
+    change mid.vars.find? (·.name == x) = none at absent
+    rw [placeTy_var, StateT.run_bind, lookup_run, absent]
+    rfl
+  obtain ⟨_, sub, subscripted, tail⟩ := bind_success indices
+  have same : sub = mid := by
+    rw [subscript_def] at subscripted
+    obtain ⟨_, m1, un, rest⟩ := bind_success subscripted
+    obtain rfl : m1 = mid := requireUnchanged_readonly prog _ _ _ _ _ un
+    obtain ⟨b, m2, may, rest⟩ := bind_success rest
+    obtain rfl : m2 = m1 := subscripts_readonly _ _ _ _ may
+    cases b with
+    | false => cases rest; rfl
+    | true =>
+      simp only [ite_true] at rest
+      obtain ⟨_, _, ty, _⟩ := bind_success rest
+      rw [noneAtMid] at ty
+      contradiction
+  subst same
+  have same : md = sub := by
+    cases const : constInt i with
+    | none =>
+      simp only [const] at tail
+      cases tail
+      rfl
+    | some k =>
+      simp only [const] at tail
+      obtain ⟨_, _, ty, _⟩ := bind_success tail
+      rw [noneAtMid] at ty
+      contradiction
+  subst md
+  rw [placeTy_index, StateT.run_bind, noneAtMid]
+  rfl
+
+/-- A read of a missing variable's element fails if checking its index
+cannot add the variable to the scope. -/
+theorem elemUnknown {prog : Program} {s out : State} {x : Name} {i : Expr} {asRef t}
+    (missing : visible x s = none)
+    (keeps : ∀ mid, (checkIndex prog none i).run s = .ok ((), mid) → visible x mid = none)
+    (ok : (checkExprAs prog asRef (.place (.index (.var x) i))).run s = .ok (t, out)) : False := by
+  rw [checkExprAs_place] at ok
+  obtain ⟨_, md, indices, rd⟩ := bind_success ok
+  have unknown := checkIndices_missing missing keeps indices
+  have impossible {u t'} : (readPlace prog (.index (.var x) i)).run md ≠ .ok (u, t') := by
+    intro read
+    rw [readPlace_eq] at read
+    obtain ⟨_, _, typed, _⟩ := bind_success read
+    rw [unknown] at typed
+    contradiction
+  cases asRef with
+  | true => exact impossible rd
+  | false =>
+    rw [usePlace_false, copyPlace_eq] at rd
+    obtain ⟨_, _, read, _⟩ := bind_success rd
+    exact impossible read
+
+/-- A place passed to an owned parameter is checked by value against the
+parameter's type. -/
+theorem checkArg_ownedPlace (prog : Program) (fit : Fit) (callee x : Name) (t : Ty) (load : ArgLoad) (p : Place) :
+    checkArg prog fit callee ⟨.owned, x, t⟩ load (.place p) = (do
+      expectArg fit t (← checkExprAs prog false (.place p))
+      pure ([p], ← mark)) := by
+  have pass : passPlace prog fit callee .owned t p = (do expectArg fit t (← usePlace prog false p)) := rfl
+  rw [checkArg_place, checkExprAs_place, pass]
+  have conv : (Conv.owned == .mutable || Conv.owned == .ref) = false := rfl
+  simp only [conv, Bool.false_eq_true, ite_false, bind_assoc]
+
 end MojoGrimoire.Check

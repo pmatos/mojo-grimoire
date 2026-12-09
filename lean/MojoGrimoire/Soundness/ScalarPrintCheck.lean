@@ -51,7 +51,7 @@ theorem checkedScalarPrint {prog : Program} {sig : FunDecl} {s : Check.State} {a
     {L : List Name} {P : List (Name × Ty)} (mode : ScalarMode s) (fragment : OpFunctions prog)
     (ordinary : s.vars.any (isTempName ·.name) = false)
     (locals : LocalVars L P s.vars)
-    (exprs : ∀ e ∈ args, opExpr prog P e = true) (avoid : ∀ e ∈ args, avoids prog L e = true) :
+    (exprs : ∀ e ∈ args, opExpr prog P e = true) (avoid : ∀ e ∈ args, opListUses prog L e = true) :
     CheckReads (checkSimple prog sig (.print args)) s
       (fun _ => ∀ e ∈ args, ∃ t, ScalarTypedAs prog (Strict s) s.vars e t ∧ (t = .int ∨ t = .bool)) := by
   rw [Check.checkSimple_print]

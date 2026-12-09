@@ -6,7 +6,8 @@ variable, evaluates the index, and only then reads the list in the
 variable's cell and compares the index with its length. An index out of
 bounds ends the run with an error that soundness permits. The index may
 call functions, which overwrite only scalars, so the list is still the one
-that the variable held before.
+that the variable held before. So the element is a scalar operand, which a
+later operand leaves at its type (`elemRuns`).
 -/
 
 namespace MojoGrimoire.Soundness
@@ -70,5 +71,40 @@ theorem elemRef {prog : Program} {env : Env} {m : Machine} {x : Name} {b : Bindi
       rintro j s' ⟨lt, same⟩
       rw [← same] at now grown
       exact Executes.pure ⟨⟨.list es, es[j], now, by simp [Value.get, lt], typed _ (List.getElem_mem lt)⟩, grown⟩
+
+/-- An element yields the scalar in its list cell. An operand locates
+that element before later reads, and an index may call scalar functions. -/
+theorem elemRuns {prog : Program} {env : Env} {vars : List VarState} {x : Name} {v : VarState} {u : Ty} {i : Expr}
+    (found : vars.find? (·.name == x) = some v) (list : v.ty = .list u)
+    (init : initialized v.uninit [] = true) (index : ScalarRuns prog vars env i .int) :
+    ScalarRuns prog vars env (.place (.index (.var x) i)) u := by
+  intro fuel m calls frame
+  obtain ⟨loc, es, lookup, slot, typed⟩ := frame.lookupList found list init
+  have ref (k) (le : k ≤ fuel) := elemRef lookup (show (varBinding loc v).ref = ⟨loc, []⟩ from rfl) slot typed k
+    (fun n lt => (index n m (calls.mono (by omega)) frame).value)
+  have eval (k) (le : k ≤ fuel) : Executes (evalExpr prog k env (.place (.index (.var x) i))) m
+      (fun w store => ValueOf u w ∧ Overwrites env m.store store) := by
+    cases k with
+    | zero => exact Executes.out _ _
+    | succ k =>
+      simp only [evalExpr]
+      apply Executes.nested 1
+      refine (ref k (by omega)).bind fun r state ⟨⟨c, w, slot, part, typed⟩, grown⟩ => ?_
+      exact (readPart slot part typed).executes.weaken fun _ _ ⟨eq, same⟩ => ⟨eq ▸ typed.valueOf, same ▸ grown⟩
+  refine ⟨eval fuel (Nat.le_refl _), ?_, ?_⟩
+  · cases fuel with
+    | zero => exact Executes.out _ _
+    | succ k =>
+      simp only [evalOperand]
+      apply Executes.nested 1
+      refine (ref k (Nat.le_succ _)).bind fun r _ ⟨⟨c, w, slot, part, typed⟩, grown⟩ => ?_
+      cases r
+      exact Executes.pure ⟨.loc slot part typed, grown⟩
+  · cases fuel with
+    | zero => exact Executes.out _ _
+    | succ k =>
+      simp only [evalResult]
+      apply Executes.nested 1
+      exact (eval k (Nat.le_succ _)).bind fun w _ ⟨typed, grown⟩ => Executes.pure ⟨⟨w, rfl, typed⟩, grown⟩
 
 end MojoGrimoire.Soundness

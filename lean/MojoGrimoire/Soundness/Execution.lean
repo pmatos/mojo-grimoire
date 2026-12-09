@@ -147,4 +147,40 @@ theorem Executes.nested {α : Type} {x : EvalM α} {m post ret} (levels : Nat)
       | returned v => exact prior
       | error err => cases err <;> first | trivial | exact prior.elim
 
+/-- A computation valid with a fixed charge of stack levels is valid at
+the depth left available to its body. -/
+theorem Executes.unnested {α : Type} {x : EvalM α} {m post ret} (levels : Nat)
+    (exec : Executes (Interp.nested levels x) m post ret) : Executes x m post ret := by
+  intro depth
+  have run := exec (depth + levels)
+  rw [runReadNested] at run
+  simp only [show ¬ depth + levels < levels by omega, ite_false, Nat.add_sub_cancel, runReadBind] at run
+  generalize result : x.run {m with depth} = res at run ⊢
+  obtain ⟨signal, state⟩ := res
+  cases signal with
+  | ok a =>
+    change state.depth + levels = depth + levels ∧ post a state.store at run
+    exact ⟨by omega, run.2⟩
+  | error sig =>
+    cases sig with
+    | returned v => exact run
+    | error err => cases err <;> exact run
+
+/-- If applying a pure function gives a result meeting the postcondition,
+its input meets the pulled-back postcondition. -/
+theorem Executes.unmap {α β : Type} {x : EvalM α} {m post ret} (f : α → β)
+    (exec : Executes (x >>= fun a => Pure.pure (f a)) m post ret) :
+    Executes x m (fun a store => post (f a) store) ret := by
+  intro depth
+  have run := exec depth
+  rw [runReadBind] at run
+  generalize result : x.run {m with depth} = res at run ⊢
+  obtain ⟨signal, state⟩ := res
+  cases signal with
+  | ok a => exact run
+  | error sig =>
+    cases sig with
+    | returned v => exact run
+    | error err => cases err <;> exact run
+
 end MojoGrimoire.Soundness
