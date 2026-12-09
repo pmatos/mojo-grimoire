@@ -179,7 +179,10 @@ an expression, so a place is copied implicitly.
   on a subscript of a struct that has a getter and no setter it
   is checked through the getter (`assignGetter`); else it checks
   the indices of $`p` first, as Mojo does, so that $`e` sees
-  what they move out or change. It then types $`p` in full, its fields
+  what they move out or change: a subscript of an array in $`p` thus
+  invalidates a reference into an element of a list that the array holds,
+  which $`e` reads, and the assignment is
+  $`\mathsf{invalidatedReference}`. It then types $`p` in full, its fields
   and its subscripts, before $`e`, as Mojo does, unless $`p` goes through a struct's getter (`throughGetter`). It
   then needs a place the function may change, and checks $`e`.
   A value that is a literal with no element type or an
