@@ -1,0 +1,9 @@
+def g(x: Array[B, 1]):
+    var b: Bool = 5
+    print(b)
+
+struct B(Movable):
+    var x: Nope
+
+def main():
+    print(1)

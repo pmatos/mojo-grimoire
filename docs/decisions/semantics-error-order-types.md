@@ -22,9 +22,12 @@ The type phase follows the order of the compiler's first pass (#96 part
 
 1. A struct of the name of another struct or of a function comes first.
 2. Then the declarations in the order of the source. A free function's
-   signature and body: `main`'s parameters and result are resolved, and
-   then it must take nothing and return nothing, before its conventions
-   and its body; a function of the name of an earlier one fails at its
+   name and conventions are checked, and then its signature is resolved,
+   so that a struct that a list or an array parameter or result reaches is
+   resolved at the function's place
+   ([below](#resolving-a-structs-declaration)); `main`'s parameters and
+   result are resolved, and then it must take nothing and return nothing,
+   before its body; a function of the name of an earlier one fails at its
    place. A struct's own declaration, resolved unless a struct before it
    resolved it already ([below](#resolving-a-structs-declaration)), and
    then no two of its methods may have one name.
@@ -149,5 +152,16 @@ step 3; and resolving a struct's whole declaration from
 another's field, which would also report its two methods of one name
 there, where the pin does not.
 
-The model does not yet resolve a struct from a list or array type in a
-function's signature, where the pin does (#359).
+A free function's signature resolves a struct the same way, at the
+function's place (#359, `order/type_359_*`): a list or an array of the
+struct in a parameter, under any number of lists and arrays, or in the
+result, after the parameters, resolves that struct's declaration now. A
+parameter of the struct's own type resolves nothing, nor does a type in
+the body. The parameters are resolved in their order, then the result, so
+of two bad structs the first parameter's comes first, and a parameter's
+bad struct comes before the result's. The function's conventions come
+before the resolution, so a `deinit` parameter comes first, and a type
+that no declaration names is the error at the function, before a later
+parameter's struct. The resolution comes before the function's body, so
+the error of a struct that the signature reaches comes before an error in
+the body (`type_359_*`).
