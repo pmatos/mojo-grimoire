@@ -34,14 +34,20 @@ theorem checkReturnValue_other (prog : Program) {e : Expr} (other : ∀ x, e ≠
   · exact absurd rfl (other _)
   · rfl
 
-/-- The steps of an assignment: a proof of the checker reaches them through
-this lemma rather than by unfolding `checkAssign`
-(ADR-2026-12-04-1042). -/
+/-- A variable target is no subscript of a prelude name, so rejecting one
+passes it. -/
+theorem rejectSubscriptTarget_var (prog : Program) (x : Name) :
+    rejectSubscriptTarget prog (.var x) = pure () := rfl
+
+/-- Rejecting the assignment target `p` is the first step of the checking
+of an assignment: a proof reaches it through this lemma rather than by
+unfolding `checkAssign` (ADR-2026-12-04-1042). -/
 theorem checkAssign_eq (prog : Program) (p : Place) (e : Expr) :
     checkAssign prog p e = (do
       if let .var x := p then
-        if builtinName prog x then
+        if declarationTarget prog x then
           if (← findVar x).isNone then throw (CheckError.immutablePlace p)
+      rejectSubscriptTarget prog p
       let value := checkExprAs prog false e false (some p)
       rejectSetterOnly prog p
       if let some g ← valueSubscript prog p then

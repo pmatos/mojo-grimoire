@@ -50,8 +50,10 @@ theorem assignmentValue {L : List Name} {P : List (Name × Ty)} {prog : Program}
     rw [bindOk _ (typeOf_var (s := {s with changes := c}) found)] at ok
     exact (expectSame .call v.ty _).weaken (fun _ same => same ▸ typed) c val last ok
 
-theorem builtInPrefix {prog : Program} {s s' : Check.State} (x : Name) (body : CheckM Unit)
-    (ok : (if builtinName prog x then do
+/-- An assignment whose target is a variable in scope runs its remaining
+steps: a variable passes the declaration target and is no subscript. -/
+theorem declarationPrefix {prog : Program} {s s' : Check.State} (x : Name) (body : CheckM Unit)
+    (ok : (if declarationTarget prog x then do
       if (← findVar x).isNone then throw (CheckError.immutablePlace (.var x))
       body
     else body).run s = .ok ((),s')) : body.run s = .ok ((),s') := by
@@ -108,8 +110,8 @@ theorem assignedSource {L : List Name} {P : List (Name × Ty)} {prog : Program} 
   unfold checkSimple at ok
   rw [Check.checkAssign_eq] at ok
   simp only [scalarExprModes (opArg_of_expr h) false false (some (.var x)) false,
-    rejectSetterOnly, valueSubscript, indicesOf_var, throughGetter, pure_bind,
-    Bool.false_eq_true, ↓reduceIte] at ok
+    Check.rejectSubscriptTarget_var prog x, rejectSetterOnly, valueSubscript,
+    indicesOf_var, throughGetter, pure_bind, Bool.false_eq_true, ↓reduceIte] at ok
   have get : (MonadState.get : CheckM State).run s = .ok (s,s) := rfl
   have marked : mark.run s = .ok (s.changes.length,s) := rfl
   have find : (findVar x).run s = .ok (s.vars.find? (·.name == x), s) := rfl
@@ -126,7 +128,7 @@ theorem assignedSource {L : List Name} {P : List (Name × Ty)} {prog : Program} 
     Check.rejectBinarySelf_var prog x e
   simp only [noList, wrong, Option.isSome_none, Bool.or_false, Bool.false_eq_true, ↓reduceIte,
     scalarConstructed fragment h, pure_bind, leftPlace] at ok
-  have run := builtInPrefix x _ (prog := prog) ok
+  have run := declarationPrefix x _ ok
   rw [bindOk _ marked, bindOk _ get] at run
   clear ok
   cases found : s.vars.find? (·.name == x) with

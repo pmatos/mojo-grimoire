@@ -14,7 +14,9 @@ stay rejected, with a class that is not yet the compiler's (#194, #165,
 #96). Each verdict is the pinned compiler's for the
 program, probed on the nightly 1.3.0.dev2026111905, but for those last
 ones. A literal on the left of a list is tested in
-`MojoGrimoireTest.Parse.LiteralCompare` (part 2 of #166).
+`MojoGrimoireTest.Parse.LiteralCompare` (part 2 of #166). An empty list
+built by `List[u]()` is an operand of type `List[u]`, so a literal beside
+it is converted to that type on either side too (#321).
 -/
 
 namespace MojoGrimoireTest.Parse.ListCompare
@@ -116,6 +118,37 @@ private def rejects (body : List String) (e : CheckError) : Bool :=
 #guard rejects ["var xs: List[Int] = [1]", "print(xs == [[1, 2]])"] (.noMatchingInit .int)
 -- A list has no order.
 #guard rejects ["var xs: List[Int] = [1]", "print(xs <= xs)"] (.missingMethod (.list .int) "__le__")
+
+-- An empty list built by `List[u]()` is an operand of type `List[u]`, so a
+-- literal beside it is converted to that type, on either side.
+#guard prints ["var a = [1, 2]", "print([a[0], a[1]] == List[Int](), List[Int]() == [a[0]])"]
+  ["False False"]
+#guard prints ["var a = [1, 2]", "print([a[0], a[1]] != List[Int](), List[Int]() != [a[0]])"]
+  ["True True"]
+#guard prints ["print([1, 2] == List[Int](), List[Int]() == [1], [] == List[Int](), List[Int]() == [])"]
+  ["False False True True"]
+#guard prints ["print([True] == List[Bool](), List[Bool]() == [False])"] ["False False"]
+#guard prints ["print([[1]] == List[List[Int]](), List[List[Int]]() == [[1]])"] ["False False"]
+#guard prints ["var xs: List[Int] = [1]", "print(xs == List[Int](), List[Int]() == xs)"]
+  ["False False"]
+-- Another type beside one is a type mismatch, before the operands are read.
+#guard rejects ["print([1] == List[Bool]())"]
+  (.typeMismatch (.array .int 1) (.list .bool))
+#guard rejects ["print(List[Int]() == [True])"]
+  (.typeMismatch (.list .int) (.array .bool 1))
+#guard rejects ["var a = [1, 2]", "print(a == List[Int]())"]
+  (.typeMismatch (.array .int 2) (.list .int))
+#guard rejects ["var b: Bool", "print(List[Int]() == [b])"]
+  (.typeMismatch (.list .int) (.array .bool 1))
+#guard rejects ["var x: Int", "print(List[Int]() == [x])"] (.uninitializedUse (.var "x"))
+-- A place that the conversion copies is copied, and a literal that does not
+-- fit it beside a held place is still the misfit first (#338).
+#guard runMain ["var y: List[Int] = [1]", "print([y, [1]] == List[List[Int]]())"] matches
+  some (.rejected ⟨"main", .implicitCopy ..⟩)
+#guard runMain ["var y: List[Int] = [1]", "var t = True",
+  "print(List[List[Int]]() == [y, [t]])"] matches some (.rejected ⟨"main", .typeMismatch ..⟩)
+#guard rejects ["var y: List[Int] = [1]", "print([y] == List[Int]())"]
+  (.implicitCopy (.list .int))
 
 -- Not yet: a list of structs (#194), which keeps its result.
 #guard rejects ["var xs: List[P] = [P(1)]", "print(xs == xs)"] (.implicitCopy (.list (.struct "P")))

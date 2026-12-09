@@ -36,6 +36,7 @@ theorem listIndexReads {prog : Program} {s : Check.State} {i : Expr} {Q : Ty →
   · obtain ⟨p, rfl⟩ := place
     rw [checkIndex_place]
     apply inIndexReads
+    apply CheckReads.copyLast
     apply CheckReads.bind (value true)
     intro t typed
     apply CheckReads.bind (ScalarCheck.expectSame _ .int t)

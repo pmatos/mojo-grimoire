@@ -1,7 +1,8 @@
 """Tests of the patterns of tests/conformance/diagnostics.json, which map
 the compiler's first error to a class of the model's: how the first error
 is read, that every recorded rejection classifies as recorded, how the
-patterns are anchored, and that every class names one of the model and
+patterns are anchored, that a name holding a `'` still reaches its
+anchored entry (#351), and that every class names one of the model and
 has a mutation of a generated program that reaches it (#503). Run under
 scripts/test_conformance.py, whose hook runs them."""
 
@@ -69,6 +70,35 @@ class Diagnostics(unittest.TestCase):
         ).read_text()
         for _, cls in load_patterns():
             self.assertIn(f'("{cls}", fun p', lean)
+
+
+class NamesHoldingAQuote(unittest.TestCase):
+    """A name may itself hold a `'`, as a backtick identifier or a string
+    parameter such as Tag["it's immutable"] does, and its anchored entry
+    still takes it (#351)."""
+
+    def test_uninitialized_use(self):
+        message = "use of uninitialized value 'it's immutable'"
+        self.assertEqual(classify(message, load_patterns()), "uninitializedUse")
+
+    def test_implicit_copy(self):
+        message = (
+            "value of type 'Tag[\"it's immutable\"]' cannot be implicitly "
+            "copied, it does not conform to 'ImplicitlyCopyable'"
+        )
+        self.assertEqual(classify(message, load_patterns()), "implicitCopy")
+
+    def test_unknown_declaration(self):
+        message = "use of unknown declaration 'it's immutable'"
+        self.assertEqual(classify(message, load_patterns()), "unknownVariable")
+
+    def test_the_loose_pattern_does_not_take_a_bare_immutable(self):
+        # The keyword-argument message keeps no class until the model reads
+        # keyword arguments (#352), rather than the callee's name's class.
+        message = (
+            "invalid call to 'immutable': unexpected keyword argument 'uninitialized'"
+        )
+        self.assertIsNone(classify(message, load_patterns()))
 
 
 class Suite(unittest.TestCase):

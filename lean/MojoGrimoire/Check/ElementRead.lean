@@ -190,13 +190,14 @@ theorem checkArg_readPlace (prog : Program) (fit : Fit) (callee x : Name) (t : T
   simp only [conv, Bool.false_eq_true, ite_false, bind_assoc]
 
 /-- Checking a place as an index of a list checks it as the argument `idx`
-of `__getitem__`, which has several overloads. -/
+of `__getitem__`, which has several overloads, and puts its misfit before
+its copies. -/
 theorem checkIndex_place (prog : Program) (u : Ty) (p : Place) :
-    checkIndex prog (some (.list u)) (.place p) = inIndex (do
+    checkIndex prog (some (.list u)) (.place p) = inIndex (copyLast (do
       expectArg (.overload "__getitem__") .int (← checkExprAs prog true (.place p))
-      let _ ← mark) := by
-  rw [checkIndex_arg prog _ _ (.inl ⟨p, rfl⟩), checkArg_readPlace]
-  simp only [bind_assoc, pure_bind]
+      let _ ← mark)) := by
+  rw [checkIndex_arg prog _ _ (.inl ⟨p, rfl⟩), copyLastIfList_list, checkArg_readPlace]
+  simp only [bind_assoc]
   rfl
 
 /-- Checking an index of a list that is no place, literal or string checks
