@@ -256,8 +256,10 @@ The excluded constructs, each temporary:
   `def f(out r: S)` are overloads, `def m(self) -> Int` and
   `def m(self, out r: Int)` are not. Such a name keeps the checker's error
   until a ruling settles it (#417). A second `__init__` of one signature
-  replaces the first in the parser, so the model runs it where the
-  compiler rejects it (#419). A second destructor, under either name, is
+  is no overload: the compiler rejects it as a redefinition, and the
+  checker compares the initializers it accepts alone (`repeatedInit`) for
+  the `duplicate` it reports at the struct's declaration, before its
+  fields' types (#419). A second destructor, under either name, is
   `duplicate`: the parser keeps every declaration in source order, and the
   checker reports the redefinition where the compiler resolves the
   struct (#364). A destructor's parameter may have any name in the
@@ -266,9 +268,6 @@ The excluded constructs, each temporary:
   the method's receiver has too (#364). A destructor is declared `deinit
   self` or `var self`; the compiler accepts either, warns that `__del__`
   is deprecated, which the model does not record, and crashes when a
-  value of a struct whose destructor takes `var self` is destroyed, so
-  the model runs it as the fixed compiler would and no suite program
-  instantiates such a struct (#364).
 - An `__init__` of a `@fieldwise_init` struct is compared with the
   initializer that the compiler synthesizes, by a rule of its own (#449).
   One that takes, after `out self`, one parameter per field, of the
