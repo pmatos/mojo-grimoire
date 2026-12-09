@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Type inference in expressions: readable blocks" =>
 
-:::moduleDocs (fingerprint := "12981996588427976575")
+:::moduleDocs
 :::
 
 Type inference inside expressions, for `MojoGrimoire.Parse.Infer`.
@@ -115,7 +115,7 @@ and uses the place `p`, which is what inference puts in its stead. That
 holds wherever `p` is, also an element of a list or an array, or a field of
 one, which keeps its value.
 
-:::readable MojoGrimoire.Parse.literalArg (fingerprint := "2281211208117759758")
+:::readable MojoGrimoire.Parse.literalArg
 *Definition: a literal argument.* Given the form that inference gave a
 literal passed to a parameter, with the parameter's type expected, the
 argument is that form; when the parameter is `mut` or `ref` and the
@@ -126,7 +126,7 @@ only the form of a literal.
 
 
 
-:::readable MojoGrimoire.Parse.lenConverted (fingerprint := "10627972790977335799")
+:::readable MojoGrimoire.Parse.lenConverted
 *Definition: a literal converted for `len`.* Given the form and the type
 of the first element of a literal passed to `len`, and a way to infer
 its other elements given the types expected of them, the literal is
@@ -136,7 +136,7 @@ type, as an empty literal, the literal stays open and nothing is
 expected of the others.
 :::
 
-:::readable MojoGrimoire.Parse.inferPlace MojoGrimoire.Parse.inferExpr MojoGrimoire.Parse.inferArgs MojoGrimoire.Parse.inferArg MojoGrimoire.Parse.inferLenArgs MojoGrimoire.Parse.inferLenLiteral MojoGrimoire.Parse.inferList (fingerprint := "2396812976933472022")
+:::readable MojoGrimoire.Parse.inferPlace MojoGrimoire.Parse.inferExpr MojoGrimoire.Parse.inferArgs MojoGrimoire.Parse.inferArg MojoGrimoire.Parse.inferLenArgs MojoGrimoire.Parse.inferLenLiteral MojoGrimoire.Parse.inferList
 *Definition: the types of places and expressions.* A variable has its
 declared type, a field the type its struct declares, and an element the
 element type of its list or array, or $`\mathsf{Int}` for the element of
@@ -249,3 +249,23 @@ not move such a value, wherever $`p` is: also an element of a list or an
 array, or a field of one, and before a field or a method, which then take
 $`p` itself.
 :::
+
+```pins
+MojoGrimoire.Parse.literalArg 2281211208117759758
+
+MojoGrimoire.Parse.lenConverted 10627972790977335799
+
+MojoGrimoire.Parse.inferPlace 13453472044196676494
+
+MojoGrimoire.Parse.inferExpr 1094062907108845447
+
+MojoGrimoire.Parse.inferArgs 2903232116428649722
+
+MojoGrimoire.Parse.inferArg 15500216005287988588
+
+MojoGrimoire.Parse.inferLenArgs 5784919966097743386
+
+MojoGrimoire.Parse.inferLenLiteral 15628470244391889433
+
+MojoGrimoire.Parse.inferList 11948682490625333670
+```

@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The origins of references: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14901999161484793072")
+:::moduleDocs
 :::
 
 The slots that each reference of a function body may point into.
@@ -35,7 +35,7 @@ To find the signature of the method a call names, the destruction of values need
 type of the receiver. It follows the types of the variables declared so far, which a
 body that validation accepts gives.
 
-:::readable MojoGrimoire.Elab.TyEnv MojoGrimoire.Elab.placeTyOf MojoGrimoire.Elab.refCallee (fingerprint := "3525748478440810171")
+:::readable MojoGrimoire.Elab.TyEnv MojoGrimoire.Elab.placeTyOf MojoGrimoire.Elab.refCallee
 *Definition: callees.* The destruction of values follows the types of the variables
 declared so far, to find the type of a place, $`p\,\hat{}` having the
 type of $`p`, and so the signature of the method a call names. A call's signature, that of a function, of a
@@ -43,7 +43,7 @@ struct's construction or of a method, comes with its arguments, the
 receiver of a method first.
 :::
 
-:::readable MojoGrimoire.Elab.locSlots MojoGrimoire.Elab.originArgs MojoGrimoire.Elab.refSlots (fingerprint := "7196272153823330492")
+:::readable MojoGrimoire.Elab.locSlots MojoGrimoire.Elab.originArgs MojoGrimoire.Elab.refSlots
 *Definition: what a reference points into.* A reference to a place points
 into the slots that the place touches; one returned by a call, into the
 slots that the arguments passed to the parameters its origin names point
@@ -54,7 +54,7 @@ origin, such as a struct's construction, points into nothing. The
 reference has the type of the place, or the result type of the call.
 :::
 
-:::readable MojoGrimoire.Elab.expandPlace MojoGrimoire.Elab.isListPlace MojoGrimoire.Elab.refPlaces MojoGrimoire.Elab.originPlaces (fingerprint := "17264288739966585759")
+:::readable MojoGrimoire.Elab.expandPlace MojoGrimoire.Elab.isListPlace MojoGrimoire.Elab.refPlaces MojoGrimoire.Elab.originPlaces
 *Definition: what a reference points into, as places.* A place that a
 reference is bound to, or one reached through the origin arguments of a
 call or a method that returns a reference, may itself go through a
@@ -65,7 +65,7 @@ those of the arguments passed to the parameters its origin names, the
 receiver of a method among them (`refPlaces`, `originPlaces`).
 :::
 
-:::readable MojoGrimoire.Elab.rootOf MojoGrimoire.Elab.placeSteps MojoGrimoire.Elab.apartSteps MojoGrimoire.Elab.apartPlaces (fingerprint := "1308634600083589071")
+:::readable MojoGrimoire.Elab.rootOf MojoGrimoire.Elab.placeSteps MojoGrimoire.Elab.apartSteps MojoGrimoire.Elab.apartPlaces
 *Definition: places that are apart.* Two places are apart when they start
 from different variables, or when a field name tells them apart at the same
 depth. The steps from the variable down to a place, each index marked only
@@ -77,7 +77,7 @@ while `p.a` and `p.a`, and `p.a` and `p`, are not. A value is built in place
 only from places that are apart.
 :::
 
-:::readable MojoGrimoire.Elab.scopeAfter MojoGrimoire.Elab.slotsOf (fingerprint := "4925609484121653366")
+:::readable MojoGrimoire.Elab.scopeAfter MojoGrimoire.Elab.slotsOf
 A function starts with its parameter types and the mutable parameters the
 caller keeps live. Each declaration extends the scope of the statements
 that follow it in the same block. Each reference records the slots that
@@ -86,7 +86,7 @@ branches start from the same incoming bindings and can use the same
 name for references into different slots.
 :::
 
-:::readable MojoGrimoire.Elab.liveStmt MojoGrimoire.Elab.liveBlock (fingerprint := "1423755055896004511")
+:::readable MojoGrimoire.Elab.liveStmt MojoGrimoire.Elab.liveBlock
 *Definition: liveness.* A slot is live at a point when a path from there
 uses it before defining it again. Liveness runs backwards:
 
@@ -113,7 +113,7 @@ liveness keeps each slot live after it, or removes it, or adds it, whatever
 else is live, so a second pass adds nothing.
 :::
 
-:::readable MojoGrimoire.Elab.callModes MojoGrimoire.Elab.methodModes (fingerprint := "7757785484368692554")
+:::readable MojoGrimoire.Elab.callModes MojoGrimoire.Elab.methodModes
 *Definition: operands passed by value.* A place passed to a `var`
 parameter, or a value used by value (`byValueIn`), such as an
 $`\mathsf{Int}`, passed to a `read` one, is passed by value: the call reads it once its arguments are
@@ -127,3 +127,45 @@ $`\mathsf{Int}`s by value. A method's receiver is passed by value to a
 `var self`, and to a `read self` when it is used by value; the receiver's type, from the variables declared so far,
 gives the method.
 :::
+
+```pins
+MojoGrimoire.Elab.TyEnv 8803222123172763763
+
+MojoGrimoire.Elab.placeTyOf 13706882786187453474
+
+MojoGrimoire.Elab.refCallee 11192303926424115238
+
+MojoGrimoire.Elab.locSlots 10211125992757559272
+
+MojoGrimoire.Elab.originArgs 16146614162282741018
+
+MojoGrimoire.Elab.refSlots 15396747361714199474
+
+MojoGrimoire.Elab.expandPlace 4700778078916111924
+
+MojoGrimoire.Elab.isListPlace 249836142265058398
+
+MojoGrimoire.Elab.refPlaces 3845531503787234240
+
+MojoGrimoire.Elab.originPlaces 11465724951641324250
+
+MojoGrimoire.Elab.rootOf 9906035467577162884
+
+MojoGrimoire.Elab.placeSteps 6192213952043692177
+
+MojoGrimoire.Elab.apartSteps 5249469370858648056
+
+MojoGrimoire.Elab.apartPlaces 4544523301247015277
+
+MojoGrimoire.Elab.scopeAfter 6906857449566222288
+
+MojoGrimoire.Elab.slotsOf 15101381698957465597
+
+MojoGrimoire.Elab.liveStmt 3529473705623160168
+
+MojoGrimoire.Elab.liveBlock 7589720748733938940
+
+MojoGrimoire.Elab.callModes 9474243788066388190
+
+MojoGrimoire.Elab.methodModes 1365216495592753047
+```

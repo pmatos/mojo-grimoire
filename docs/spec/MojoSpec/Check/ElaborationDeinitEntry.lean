@@ -7,33 +7,79 @@ open MojoSpecSite
 
 #doc (Manual) "Destroying the fields of a destructor's receiver" =>
 
-:::moduleDocs (fingerprint := "5928437792146412040")
+:::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.ReceiverPreservation.Fieldwise MojoGrimoire.Check.ReceiverPreservation.dyingSelf MojoGrimoire.Check.ReceiverPreservation.fieldwise_start (fingerprint := "8732866860995964145")
+:::readable MojoGrimoire.Check.ReceiverPreservation.Fieldwise MojoGrimoire.Check.ReceiverPreservation.dyingSelf MojoGrimoire.Check.ReceiverPreservation.fieldwise_start
 The receiver of a destructor is destroyed field by field. Once some of its direct fields are destroyed whole, only those fields are uninitialized or moved out, no part that may still hold a value lies under one of them, the whole value may hold a value only before any field is destroyed, and no part was built from its fields. On entry no field is destroyed yet.
 :::
 
-:::readable MojoGrimoire.Check.ReceiverPreservation.not_prefix_single MojoGrimoire.Check.ReceiverPreservation.fieldwise_end (fingerprint := "8399845819775761181")
+:::readable MojoGrimoire.Check.ReceiverPreservation.not_prefix_single MojoGrimoire.Check.ReceiverPreservation.fieldwise_end
 Such a receiver may end under the destructor's rule, which treats each direct field as a value of its own: a moved direct field never makes it partly destroyed.
 :::
 
-:::readable MojoGrimoire.Check.ReceiverPreservation.fresh_single MojoGrimoire.Check.ReceiverPreservation.fieldwise_initialized MojoGrimoire.Check.ReceiverPreservation.fieldwise_mayEnd (fingerprint := "529824393917578090")
+:::readable MojoGrimoire.Check.ReceiverPreservation.fresh_single MojoGrimoire.Check.ReceiverPreservation.fieldwise_initialized MojoGrimoire.Check.ReceiverPreservation.fieldwise_mayEnd
 A direct field that is not yet destroyed is initialized, and none of its parts is uninitialized, moved out or built, so it may be destroyed.
 :::
 
-:::readable MojoGrimoire.Check.ReceiverPreservation.initPart_whole MojoGrimoire.Check.ReceiverPreservation.initPart_parts MojoGrimoire.Check.ReceiverPreservation.fieldwise_moved (fingerprint := "15239576241333092369")
+:::readable MojoGrimoire.Check.ReceiverPreservation.initPart_whole MojoGrimoire.Check.ReceiverPreservation.initPart_parts MojoGrimoire.Check.ReceiverPreservation.fieldwise_moved
 Destroying one more direct field keeps the receiver destroyed field by field. When the whole value was held, it is replaced by its other fields; otherwise the parts under the destroyed field are dropped.
 :::
 
-:::readable MojoGrimoire.Check.ReceiverPreservation.selfField MojoGrimoire.Check.ReceiverPreservation.selfField_type MojoGrimoire.Check.ReceiverPreservation.drop_field (fingerprint := "9839394012592746730")
+:::readable MojoGrimoire.Check.ReceiverPreservation.selfField MojoGrimoire.Check.ReceiverPreservation.selfField_type MojoGrimoire.Check.ReceiverPreservation.drop_field
 The place of a direct field of the receiver has the field's declared type. A strict or conditional destruction of a field that is not yet destroyed succeeds, and its resulting state is exact: only the receiver's record changes.
 :::
 
-:::readable MojoGrimoire.Check.ReceiverPreservation.dropStmt MojoGrimoire.Check.ReceiverPreservation.field_drops (fingerprint := "11307971457892423907")
+:::readable MojoGrimoire.Check.ReceiverPreservation.dropStmt MojoGrimoire.Check.ReceiverPreservation.field_drops
 Any sequence of distinct direct fields, none destroyed yet, may be destroyed in order, strictly or conditionally. The receiver stays destroyed field by field, with exactly those fields added.
 :::
 
-:::readable MojoGrimoire.Check.ReceiverPreservation.droppedFields MojoGrimoire.Check.ReceiverPreservation.deinit_params MojoGrimoire.Check.ReceiverPreservation.drops_fields MojoGrimoire.Check.ReceiverPreservation.dropped_nodup MojoGrimoire.Check.ReceiverPreservation.dropped_typed MojoGrimoire.Check.ReceiverPreservation.deinit_entry (fingerprint := "11489692672399678898")
+:::readable MojoGrimoire.Check.ReceiverPreservation.droppedFields MojoGrimoire.Check.ReceiverPreservation.deinit_params MojoGrimoire.Check.ReceiverPreservation.drops_fields MojoGrimoire.Check.ReceiverPreservation.dropped_nodup MojoGrimoire.Check.ReceiverPreservation.dropped_typed MojoGrimoire.Check.ReceiverPreservation.deinit_entry
 A destructor's explicit form first destroys the direct fields that need destruction and that are not live on entry to its body. These are distinct fields of the struct when its fields have distinct names. From the real entry state of a destructor this preamble succeeds, whatever its body keeps alive, and leaves the receiver destroyed field by field.
 :::
+
+```pins
+MojoGrimoire.Check.ReceiverPreservation.Fieldwise 12848965145909254050
+
+MojoGrimoire.Check.ReceiverPreservation.dyingSelf 16454382390763193228
+
+MojoGrimoire.Check.ReceiverPreservation.fieldwise_start 10076728969926940435
+
+MojoGrimoire.Check.ReceiverPreservation.not_prefix_single 14820782890829457179
+
+MojoGrimoire.Check.ReceiverPreservation.fieldwise_end 10158937784760235801
+
+MojoGrimoire.Check.ReceiverPreservation.fresh_single 13127987568953480472
+
+MojoGrimoire.Check.ReceiverPreservation.fieldwise_initialized 16362649447651031968
+
+MojoGrimoire.Check.ReceiverPreservation.fieldwise_mayEnd 14345187203011015814
+
+MojoGrimoire.Check.ReceiverPreservation.initPart_whole 17250031463018782659
+
+MojoGrimoire.Check.ReceiverPreservation.initPart_parts 14405632247740112802
+
+MojoGrimoire.Check.ReceiverPreservation.fieldwise_moved 5659759641286540524
+
+MojoGrimoire.Check.ReceiverPreservation.selfField 11677647077446731505
+
+MojoGrimoire.Check.ReceiverPreservation.selfField_type 6172172648152522929
+
+MojoGrimoire.Check.ReceiverPreservation.drop_field 10374156963446572314
+
+MojoGrimoire.Check.ReceiverPreservation.dropStmt 7673811436610949561
+
+MojoGrimoire.Check.ReceiverPreservation.field_drops 10773802736627163101
+
+MojoGrimoire.Check.ReceiverPreservation.droppedFields 816076978985273569
+
+MojoGrimoire.Check.ReceiverPreservation.deinit_params 9737214170636491527
+
+MojoGrimoire.Check.ReceiverPreservation.drops_fields 17846340319474260576
+
+MojoGrimoire.Check.ReceiverPreservation.dropped_nodup 7009542142101821522
+
+MojoGrimoire.Check.ReceiverPreservation.dropped_typed 5304473587592238273
+
+MojoGrimoire.Check.ReceiverPreservation.deinit_entry 2201159129285011444
+```

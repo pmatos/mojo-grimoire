@@ -31,6 +31,7 @@ The last column is what holds now: the ADR and every ADR that its
 | [ADR-2026-12-05-0915](2026-12-05-0915-a-pinned-statement-changes-only-after-a-manifest-only-pr.md) | [lean-model](../decisions/lean-model.md) | A pinned statement changes only after a manifest-only PR | this ADR |
 | [ADR-2026-12-07-0953](2026-12-07-0953-accepted-programs-recheck-after-elaboration-by-test.md) | [semantics](../decisions/semantics.md) | Accepted programs recheck after elaboration by test | this ADR |
 | [ADR-2026-12-07-1250](2026-12-07-1250-a-fragment-widens-through-a-pinned-version-that-contains-it.md) | [lean-model](../decisions/lean-model.md) | A fragment widens through a pinned version that contains it | this ADR |
+| [ADR-2026-12-09-1922](2026-12-09-1922-spec-pins-are-one-line-per-declaration.md) | [spec](../decisions/spec.md) | Spec pins are one line per declaration, in a pins block that ends each document | this ADR |
 
 ## Implementation
 

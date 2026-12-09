@@ -14,10 +14,10 @@ when the Lean changes under it.
 
 #doc (Manual) "Preparing call arguments: readable blocks" =>
 
-:::moduleDocs (fingerprint := "808218385433467280")
+:::moduleDocs
 :::
 
-:::readable MojoGrimoire.Interp.prepareArg (fingerprint := "1535332966967351706")
+:::readable MojoGrimoire.Interp.prepareArg
 *Definition: preparing an argument.* Preparing each argument preserves
 its evaluation order. For an owned argument, a place is located, a late
 getter stays pending, and a transfer `p^` waits as `move p`. Any other
@@ -34,7 +34,7 @@ arguments are loaded. A borrowed integer literal receives its copy after
 the remaining arguments have been evaluated.
 :::
 
-:::readable MojoGrimoire.Interp.intElemAt MojoGrimoire.Interp.intElemArg MojoGrimoire.Interp.intElemArg_eq_pure MojoGrimoire.Interp.intElemArg_var (fingerprint := "2984309785414403546")
+:::readable MojoGrimoire.Interp.intElemAt MojoGrimoire.Interp.intElemArg MojoGrimoire.Interp.intElemArg_eq_pure MojoGrimoire.Interp.intElemArg_var
 *Definition: the element of an $`\mathsf{Int}` as an argument.* A place
 through the element of an `Int`, `k[i]`, prepared as the location of its
 base, holds no memory location of its own: passed `mut` it is copied into
@@ -45,7 +45,7 @@ into the same place even if the index changes later. An argument that is
 no such place, and a variable, are left as they are.
 :::
 
-:::readable MojoGrimoire.Interp.seqMethodCall MojoGrimoire.Interp.readMethodArg MojoGrimoire.Interp.seqMethodValue (fingerprint := "174922306873480180")
+:::readable MojoGrimoire.Interp.seqMethodCall MojoGrimoire.Interp.readMethodArg MojoGrimoire.Interp.seqMethodValue
 *Definition: a comparison method called by name.* A call of one of a
 sequence's six comparison methods is recognised from the method's name and
 the receiver's type, an array or a list. Its operand is read as a `read`
@@ -54,3 +54,21 @@ expression is evaluated to a value. The receiver is read once the operand
 is, and the two are compared. The receiver's evaluation and the operand's
 are supplied by the caller.
 :::
+
+```pins
+MojoGrimoire.Interp.prepareArg 1535332966967351706
+
+MojoGrimoire.Interp.intElemAt 7404746469781995687
+
+MojoGrimoire.Interp.intElemArg 5442300188436448444
+
+MojoGrimoire.Interp.intElemArg_eq_pure 88143194971746327
+
+MojoGrimoire.Interp.intElemArg_var 13850770513778929785
+
+MojoGrimoire.Interp.seqMethodCall 11148826890323675306
+
+MojoGrimoire.Interp.readMethodArg 18231917289450084833
+
+MojoGrimoire.Interp.seqMethodValue 7152402995218984015
+```

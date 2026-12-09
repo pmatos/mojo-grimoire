@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Programs: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14744999135898395414")
+:::moduleDocs
 :::
 
 The checking of whole programs: their declarations, and the body of every
@@ -31,13 +31,13 @@ nothing and returns nothing. Validation checks all of it in the type
 phase, then checks every body in the flow phase, in Mojo's
 order, and a rejection names the first error found, and where.
 
-:::readable MojoGrimoire.Check.checkDistinct (fingerprint := "11816127125804813338")
+:::readable MojoGrimoire.Check.checkDistinct
 *Rule: declarations.* Names that must be unique are rejected when one
 repeats. The conventions of each declaration's parameters are checked on
 the declaration alone (`MojoGrimoire.Check.Shape`).
 :::
 
-:::readable MojoGrimoire.Check.BodyResult MojoGrimoire.Check.checkSignature MojoGrimoire.Check.checkBody (fingerprint := "10297642443463919867")
+:::readable MojoGrimoire.Check.BodyResult MojoGrimoire.Check.checkSignature MojoGrimoire.Check.checkBody
 *Rule: function bodies.* The signature: the parameters have distinct names
 and declarable types, and the result type is declarable or $`\mathsf{None}`; a type in
 which a variable hides a name is `valueAsType`, and a type that names a
@@ -58,7 +58,7 @@ return; the flow phase reports it first. The body also gives what the
 instantiation phase records in it (`InstEvent`).
 :::
 
-:::readable MojoGrimoire.Check.resolvesBefore (pin := MojoGrimoire.Check.resolvedBefore) (fingerprint := "2485913425329381197")
+:::readable MojoGrimoire.Check.resolvesBefore (pin := MojoGrimoire.Check.resolvedBefore)
 *Rule: what may resolve before a signature.* A function resolves
 cleanly before its origin when no declaration that Mojo may resolve
 first (`resolvedBefore`) has an error in its parameters, its conventions
@@ -74,7 +74,7 @@ struct named one of the names the specification treats as builtin while
 resolving signatures.
 :::
 
-:::readable MojoGrimoire.Check.checkFun MojoGrimoire.Check.checkMethod MojoGrimoire.Check.checkInit (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit) (fingerprint := "16795017288623758780")
+:::readable MojoGrimoire.Check.checkFun MojoGrimoire.Check.checkMethod MojoGrimoire.Check.checkInit (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit)
 *Rule: functions, methods and initializers.* A function's body is checked.
 A method of the struct $`S` has a first parameter `self` of type $`S`,
 `read`, `mut`, `var`, `ref` or `out`; a second `out` parameter is
@@ -94,7 +94,7 @@ reported instead. An initializer's first parameter is
 Each is checked in the phase it is given.
 :::
 
-:::readable MojoGrimoire.Check.checkFieldDecls MojoGrimoire.Check.checkCopyField MojoGrimoire.Check.checkInitList MojoGrimoire.Check.checkInitDecls MojoGrimoire.Check.containerStruct MojoGrimoire.Check.nestedContainer MojoGrimoire.Check.resolveStruct (fingerprint := "2595156157960958259")
+:::readable MojoGrimoire.Check.checkFieldDecls MojoGrimoire.Check.checkCopyField MojoGrimoire.Check.checkInitList MojoGrimoire.Check.checkInitDecls MojoGrimoire.Check.containerStruct MojoGrimoire.Check.nestedContainer MojoGrimoire.Check.resolveStruct
 *Rule: struct declarations.* A struct's declaration is resolved at its
 place in the source, or earlier, when a struct resolved before it reaches
 it. Its fields have distinct names, no method has a field's name, its
@@ -123,7 +123,7 @@ implicitly, has the method `copy`, so a field named `copy` redefines it,
 the declaration, before the struct's other methods and every body.
 :::
 
-:::readable MojoGrimoire.Check.memberCheck MojoGrimoire.Check.checkStruct (fingerprint := "4647189626444729331")
+:::readable MojoGrimoire.Check.memberCheck MojoGrimoire.Check.checkStruct
 *Rule: structs.* A struct's members are checked once every free function
 and every struct's own declaration is: its initializer, its destructor,
 checked with the single parameter `deinit self`, and its methods, each with
@@ -136,7 +136,7 @@ last member, and then the copyability of a struct that declares no
 `__init__`.
 :::
 
-:::readable MojoGrimoire.Check.checkCopying MojoGrimoire.Check.located (fingerprint := "11841583936570447118")
+:::readable MojoGrimoire.Check.checkCopying MojoGrimoire.Check.located
 *Rule: copyable structs.* A struct that declares `Copyable` gets a copy
 initializer synthesized from its fields, so each field's type must be
 copyable; one that declares `ImplicitlyCopyable` needs each field's type
@@ -149,7 +149,7 @@ is the error at its place too. The type phase locates the error of each
 body there, or gives its missing return (`located`).
 :::
 
-:::readable MojoGrimoire.Check.checkTypes MojoGrimoire.Check.declBodies MojoGrimoire.Check.checkFlow (fingerprint := "15956245242033545857")
+:::readable MojoGrimoire.Check.checkTypes MojoGrimoire.Check.declBodies MojoGrimoire.Check.checkFlow
 *Rule: programs.* A program is checked in three phases, the type phase,
 the flow phase and the instantiation phase
 (`MojoGrimoire.Check.checkProgram`), and is rejected with the first error
@@ -177,3 +177,55 @@ up to the stage of uses, whose error comes first: so a value that may not
 end comes after the body's uses and what it leaves at a return.
 Last, `main` must be declared.
 :::
+
+```pins
+MojoGrimoire.Check.checkDistinct 11816127125804813338
+
+MojoGrimoire.Check.BodyResult 17882839694158875064
+
+MojoGrimoire.Check.checkSignature 9849106702708647902
+
+MojoGrimoire.Check.checkBody 7389041654626522985
+
+MojoGrimoire.Check.resolvesBefore 17440066570594816534
+
+MojoGrimoire.Check.resolvedBefore 5316218493113587304
+
+MojoGrimoire.Check.checkFun 1573936738376676730
+
+MojoGrimoire.Check.checkMethod 12805413075603566687
+
+MojoGrimoire.Check.checkInit 12515310871840989268
+
+MojoGrimoire.Check.operatorArity 178871593714400395
+
+MojoGrimoire.Check.operatorMisfit 9215680027990845174
+
+MojoGrimoire.Check.checkFieldDecls 838745614000418311
+
+MojoGrimoire.Check.checkCopyField 3576141401962622404
+
+MojoGrimoire.Check.checkInitList 8296459294733519562
+
+MojoGrimoire.Check.checkInitDecls 1559979498572528658
+
+MojoGrimoire.Check.containerStruct 13179957797239373147
+
+MojoGrimoire.Check.nestedContainer 8189343124578578157
+
+MojoGrimoire.Check.resolveStruct 16463340926446113534
+
+MojoGrimoire.Check.memberCheck 5169084219601024924
+
+MojoGrimoire.Check.checkStruct 3588672030692880556
+
+MojoGrimoire.Check.checkCopying 7994451114447769726
+
+MojoGrimoire.Check.located 3041557527262072667
+
+MojoGrimoire.Check.checkTypes 14746846609288866325
+
+MojoGrimoire.Check.declBodies 15604714350986024746
+
+MojoGrimoire.Check.checkFlow 3758392472820111538
+```

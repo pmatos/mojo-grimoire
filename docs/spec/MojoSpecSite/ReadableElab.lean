@@ -1,6 +1,7 @@
 import VersoManual
 import MojoSpecSite.Readable
 import MojoSpecSite.Fingerprint
+import MojoSpecSite.Pins
 import MojoSpecSite.Grammar
 
 /-!
@@ -8,15 +9,18 @@ What keeps the readable layer from drifting from the Lean
 (ADR-2026-11-15-2030). Each check fails the elaboration of the document,
 and so the spec build, naming the place and what to do:
 
-* `:::readable N₁ … Nₖ (pin := P₁) … (fingerprint := "…")` explains the
-  declarations `N₁ … Nₖ` of one module of `lean/`. Each must exist, and the
-  fingerprint of what they say must be the one the block pins: a change to
-  a statement, a definition or a constructor fails the build until the
-  block is read again and its pin updated. The fingerprint covers each
-  declaration's own terms and the helpers that Lean generates for its body,
-  such as a recursive definition's `f._f` and its matchers. A block whose
-  prose restates a definition that they merely refer to, from any module,
-  adds it with `(pin := P)`; its body then counts too.
+* `:::readable N₁ … Nₖ (pin := P₁) …` explains the declarations
+  `N₁ … Nₖ` of one module of `lean/`. Each must exist, and the fingerprint
+  of what each says must be the one that its own line of the pins block
+  at the end of the document holds (`MojoSpecSite.Pins`): a change to a statement, a
+  definition or a constructor fails the build until the block is read
+  again and that line updated. The fingerprint covers the declaration's
+  own terms and the helpers that Lean generates for its body, such as a
+  recursive definition's `f._f` and its matchers. A block whose prose
+  restates a definition that they merely refer to, from any module, pins
+  it with `(pin := P)`; its body then counts too. One line per declaration
+  means that PRs that change different declarations of one document merge
+  without a conflict (ADR-2026-12-09-1922).
 * A ```` ```grammar T ```` box inside a readable block shows the
   constructors of the inductive type `T`, or the fields of the structure
   `T`, which the block must explain. The boxes of a block together show
@@ -24,12 +28,14 @@ and so the spec build, naming the place and what to do:
 * `{includeReadable "." M "Title" D (level := n)}` renders the module `M`
   as a section, with the readable blocks of the document module `D`. Every
   declaration of `M` must be explained by exactly one of them.
-* `:::moduleDocs (fingerprint := "…")` in the document module `D` pins the
-  fingerprint of all the declarations of `M`, for the `/-! -/` docs of `M`,
-  which render on the same page
-  (`docs/decisions/spec.md#module-docs-and-every-module`). A change to
-  what the module says fails the build until they are read again and the pin
-  updated.
+* `:::moduleDocs` in the document module `D` says that the `/-! -/` docs
+  of `M`, which render on the same page, were read against its Lean
+  (`docs/decisions/spec.md#module-docs-and-every-module`). It is there
+  exactly when `M` has such docs. The pins of `M`'s declarations keep them
+  read: a change to any declaration fails the build until its block, and
+  these docs where they speak of it, are read again.
+* The pins block that ends `D` pins only declarations that its blocks
+  name or pin.
 -/
 
 open Lean Elab Term
@@ -52,15 +58,34 @@ initialize readableExt :
   }
 
 /--
+The readable blocks of the document being elaborated that its pins block,
+at its end, has yet to check: each block's directive and the declarations
+it names or pins.
+-/
+initialize pendingExt : EnvExtension (Array (Syntax × Array Name)) ←
+  registerEnvExtension (pure #[])
+
+/-- Whether the document being elaborated has had its pins block. -/
+initialize pinsSeenExt : EnvExtension Bool ←
+  registerEnvExtension (pure false)
+
+/-- The document modules that end in a pins block. -/
+initialize pinsBlockExt : SimplePersistentEnvExtension Name (Array Name) ←
+  registerSimplePersistentEnvExtension {
+    addEntryFn := Array.push
+    addImportedFn := fun as => as.foldl (· ++ ·) #[]
+  }
+
+/--
 The constructors that the grammar boxes of the readable block being
 elaborated show, by type. None outside a readable block.
 -/
 initialize grammarExt : EnvExtension (Option (Array (Name × Array String))) ←
   registerEnvExtension (pure none)
 
-/-- The pins of module docs, by document module. -/
+/-- The document modules that say the module docs of their Lean module were read. -/
 initialize moduleDocsExt :
-    SimplePersistentEnvExtension (Name × String) (Array (Name × String)) ←
+    SimplePersistentEnvExtension Name (Array Name) ←
   registerSimplePersistentEnvExtension {
     addEntryFn := Array.push
     addImportedFn := fun as => as.foldl (· ++ ·) #[]
@@ -82,7 +107,6 @@ def alternatives (env : Environment) (t : Name) : Option (Array String) :=
 structure ReadableConfig where
   names : List (ArgParse.WithSyntax Name)
   pins : List (ArgParse.WithSyntax Name)
-  fingerprint : ArgParse.WithSyntax String
 
 section
 variable [Monad m] [MonadInfoTree m] [MonadLiftT CoreM m] [MonadEnv m] [MonadError m]
@@ -90,13 +114,6 @@ variable [Monad m] [MonadInfoTree m] [MonadLiftT CoreM m] [MonadEnv m] [MonadErr
 instance : FromArgs ReadableConfig m where
   fromArgs := ReadableConfig.mk <$> .many (.positional `name (ValDesc.name.withSyntax))
     <*> .many (.named `pin (ValDesc.name.withSyntax) false)
-    <*> .named `fingerprint (ValDesc.string.withSyntax) false
-
-structure ModuleDocsConfig where
-  fingerprint : String
-
-instance : FromArgs ModuleDocsConfig m where
-  fromArgs := ModuleDocsConfig.mk <$> .named `fingerprint ValDesc.string false
 
 structure GrammarConfig where
   type : ArgParse.WithSyntax Name
@@ -170,12 +187,9 @@ def readable : DirectiveExpanderOf ReadableConfig
         throwErrorAt p.syntax "{p.val} is not a Lean declaration: it may have been renamed or removed in lean/. Read the block again against the Lean and pin each definition in full, such as MojoGrimoire.HasPath"
       if names.contains p.val || (pins.filter (· == p.val)).size > 1 then
         throwErrorAt p.syntax "{p.val} is already covered by this block; name or pin each declaration once"
-    let now := match fingerprint env (names ++ pins) with
-      | .ok f => f
-      | .error _ => ""
-    -- Logged, not thrown, so that a grammar box that misses a new constructor is reported in the same build.
-    unless config.fingerprint.val == now do
-      logErrorAt config.fingerprint.syntax m!"the Lean that this readable block explains has changed: its fingerprint is now \"{now}\", and the block was checked against \"{config.fingerprint.val}\". Read the block again against the Lean, correct it, then set (fingerprint := \"{now}\").{← signatures (names ++ pins)}"
+    if pinsSeenExt.getState (← getEnv) then
+      throwError "a readable block comes before the document's pins block, which ends the document"
+    modifyEnv (pendingExt.modifyState · (·.push (← getRef, names ++ pins)))
     modifyEnv (grammarExt.setState · (some #[]))
     let (blocks, boxes) ← try
         let blocks ← contents.mapM elabBlock
@@ -187,15 +201,19 @@ def readable : DirectiveExpanderOf ReadableConfig
     ``(Verso.Doc.Block.other (MojoSpecSite.Block.readable $(quote names)) #[$blocks,*])
 
 /--
-The pin of the module docs of the Lean module that this document explains.
-It shows nothing, and the check is made when the section is included.
+`:::moduleDocs`: the module docs of the Lean module that this document
+explains were read against its Lean. It shows nothing. The pins of the
+declarations (`pins`) keep them read: a change to a declaration fails
+the build until its block, and these docs, are read again. The check that
+the directive is there exactly when the module has docs is made when the
+section is included.
 -/
 @[directive]
-def moduleDocs : DirectiveExpanderOf ModuleDocsConfig
-  | config, contents => do
+def moduleDocs : DirectiveExpanderOf Unit
+  | (), contents => do
     unless contents.isEmpty do
-      throwError "a moduleDocs pin holds no text; the module docs are in the Lean module"
-    modifyEnv (moduleDocsExt.addEntry · (← getMainModule, config.fingerprint))
+      throwError "a moduleDocs directive holds no text; the module docs are in the Lean module"
+    modifyEnv (moduleDocsExt.addEntry · (← getMainModule))
     ``(Verso.Doc.Block.concat #[])
 
 /-- A grammar box, in the notation of `MojoSpecSite.Grammar`, inside a readable block. -/
@@ -210,6 +228,40 @@ def grammar : CodeBlockExpanderOf GrammarConfig
     modifyEnv (grammarExt.setState · (some (boxes.push (config.type.val, g.lines.flatMap (·.tags)))))
     ``(Verso.Doc.Block.other MojoSpecSite.Block.grammar
         #[Verso.Doc.Block.para #[Verso.Doc.Inline.math Lean.Doc.MathMode.display $(quote g.toLatex)]])
+
+/--
+The pins block that ends a readable document (`MojoSpecSite.Pins`): checks
+each declaration that its readable blocks name or pin against its line, and
+that no line pins a declaration that none of them does. Logged, not thrown,
+so that one build reports every stale pin. It shows nothing.
+-/
+@[code_block]
+def pins : CodeBlockExpanderOf Unit
+  | (), str => do
+    if pinsSeenExt.getState (← getEnv) then
+      throwError "a readable document has one pins block, at its end"
+    let pinned ← match parsePins str.getVersoCodeBlock with
+      | .ok p => pure p
+      | .error e => throwErrorAt str "the pins block: {e}"
+    let env ← getEnv
+    let pending := pendingExt.getState env
+    for (ref, names) in pending do
+      let mut lines := #[]
+      for n in names do
+        let now := (fingerprint env #[n]).toOption.getD ""
+        unless pinned.any (· == (n, now)) do
+          lines := lines.push (pinLine n now)
+      unless lines.isEmpty do
+        let set := "\n".intercalate (lines.map ("  " ++ ·)).toList
+        logErrorAt ref m!"the Lean that this readable block explains has changed, or is not pinned yet. Read the block again against the Lean, and the /-! -/ docs of its module if they speak of it, correct them, then set these lines of the pins block at the end of the document, each with a blank line around it:\n{set}{← signatures names}"
+    let named := pending.flatMap (·.2)
+    let extra := pinned.filter (!named.contains ·.1) |>.map (·.1)
+    unless extra.isEmpty do
+      logErrorAt str m!"the pins block pins {extra.toList}, which no readable block of this document names or pins; remove their lines"
+    modifyEnv (pendingExt.setState · #[])
+    modifyEnv (pinsSeenExt.setState · true)
+    modifyEnv (pinsBlockExt.addEntry · (← getMainModule))
+    ``(Verso.Doc.Block.concat #[])
 
 /--
 Checks that the readable blocks of the document module `doc` explain every
@@ -245,30 +297,23 @@ def hasModuleDocs (lit : VersoLiterate.LitMod) : Bool :=
     | _ => false
 
 /--
-Checks the pin in the document module `doc` of the module docs of `lit`
-against all the declarations that the readable blocks of `doc` explain.
-Logged, not thrown, so that one build reports every stale pin.
+Checks that the document module `doc` says that the module docs of `lit`
+were read exactly when `lit` has module docs, and that it ends in a pins
+block. Logged, not thrown, so that one
+build reports every problem.
 -/
 def checkModuleDocs (lit : VersoLiterate.LitMod) (doc : Name) : TermElabM Unit := do
   let env ← getEnv
-  let pins := (moduleDocsExt.getState env).filter (·.1 == doc) |>.map (·.2)
-  if pins.size > 1 then
-    logError m!"{doc} pins the module docs of {lit.name} more than once"
-    return
-  unless hasModuleDocs lit do
-    unless pins.isEmpty do
-      logError m!"{doc} pins the module docs of {lit.name}, which has none; remove its moduleDocs directive"
-    return
-  let names := (readableExt.getState env).filter (·.1 == doc) |>.flatMap (·.2.2)
-  let now ← match moduleFingerprint env names with
-    | .ok f => pure f
-    | .error n => throwError "{n} is not a Lean declaration"
-  match pins[0]? with
-  | none =>
-    logError m!"{lit.name}: {doc} does not pin its module docs. Read the /-! -/ docs of the module against the Lean, correct them, then add to {doc} the directive :::moduleDocs (fingerprint := \"{now}\")"
-  | some pin =>
-    unless pin == now do
-      logError m!"{lit.name}: the Lean under its module docs has changed: {doc} pins \"{pin}\", and the fingerprint is now \"{now}\". Read the /-! -/ docs of the module again against the Lean, correct them, then set (fingerprint := \"{now}\") in the moduleDocs directive of {doc}."
+  let marks := (moduleDocsExt.getState env).filter (· == doc)
+  if marks.size > 1 then
+    logError m!"{doc} says more than once that the module docs of {lit.name} were read; keep one moduleDocs directive"
+  if hasModuleDocs lit then
+    if marks.isEmpty then
+      logError m!"{lit.name}: {doc} does not say that its module docs were read. Read the /-! -/ docs of the module against the Lean, correct them, then add to {doc} the directive :::moduleDocs, closed by :::"
+  else unless marks.isEmpty do
+    logError m!"{doc} says the module docs of {lit.name} were read, but it has none; remove its moduleDocs directive"
+  unless (pinsBlockExt.getState env).contains doc do
+    logError m!"{doc} does not end in a pins block. Add one, a code block ```pins … ```, build, and set the lines that the build prints after reading each block against the Lean"
 
 /-- The `VersoDoc` of the Lean module `mod` as a readable section, with the blocks of `doc`. -/
 def readableModule (path : StrLit) (mod : Ident) (title : StrLit) (doc : Ident) : TermElabM Name := do

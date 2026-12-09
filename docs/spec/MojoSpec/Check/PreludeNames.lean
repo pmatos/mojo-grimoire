@@ -14,10 +14,10 @@ when the Lean changes under it.
 
 #doc (Manual) "Names of the prelude: readable blocks" =>
 
-:::moduleDocs (fingerprint := "16946120406632754043")
+:::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.preludeNames MojoGrimoire.Check.resolutionPreludeNames (fingerprint := "16946120406632754043")
+:::readable MojoGrimoire.Check.preludeNames MojoGrimoire.Check.resolutionPreludeNames
 *Definition: names of the prelude.* An assignment without `var` whose
 target is a name of the standard library's prelude, with no variable in
 scope of that name, assigns the library's declaration, which may not
@@ -39,3 +39,9 @@ the declarations Mojo treats as builtins, rather than every immutable prelude
 target. A name of no declaration is Mojo's "implicit declaration",
 which has no class.
 :::
+
+```pins
+MojoGrimoire.Check.preludeNames 3668964981225351272
+
+MojoGrimoire.Check.resolutionPreludeNames 3963137824578617632
+```

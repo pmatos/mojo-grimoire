@@ -13,13 +13,13 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Declaration shapes: readable blocks" =>
 
-:::moduleDocs (fingerprint := "16675689516312561303")
+:::moduleDocs
 :::
 
 The conventions the parameters of each declaration may have, checked on
 the declaration alone, before its body.
 
-:::readable MojoGrimoire.Check.checkFunctionName MojoGrimoire.Check.checkConventions (fingerprint := "544324572465623958")
+:::readable MojoGrimoire.Check.checkFunctionName MojoGrimoire.Check.checkConventions
 *Rule: free functions and conventions.* A free function named `__init__`,
 `__deinit__` or `__del__` is rejected before its body, as `notAMethod`:
 such a name belongs to a method. A function or a method has at most one
@@ -30,7 +30,7 @@ parameter of its struct's type (`checkMethodShape`). A free function's
 (`MojoGrimoire.Parse.Subset`), so validation never sees it.
 :::
 
-:::readable MojoGrimoire.Check.checkMethodShape MojoGrimoire.Check.checkInitShape (fingerprint := "4959099799283618304")
+:::readable MojoGrimoire.Check.checkMethodShape MojoGrimoire.Check.checkInitShape
 *Rule: methods and initializers.* A method of the struct $`S` has a first
 parameter `self` of type $`S`, `read`, `mut`, `var`, `ref` or `out`, never
 `deinit` ($`\mathtt{invalidSelf}`). A method whose `self` is `out`
@@ -44,7 +44,7 @@ nothing, and its other parameters have the conventions of a free
 function's.
 :::
 
-:::readable MojoGrimoire.Check.checkDeinitShape MojoGrimoire.Check.checkDeinitDecls (fingerprint := "5813357589811528169")
+:::readable MojoGrimoire.Check.checkDeinitShape MojoGrimoire.Check.checkDeinitDecls
 *Rule: destructors.* A destructor, `__deinit__` or its older name
 `__del__`, has one parameter, of the struct's type, passed `deinit` or
 `var`, and no result. Its parameter may be named anything. A missing
@@ -53,3 +53,17 @@ a second parameter is `arityMismatch` ($`\mathtt{invalidReturn}` a
 result). A struct declares one destructor: a second declaration is
 `duplicate`.
 :::
+
+```pins
+MojoGrimoire.Check.checkFunctionName 7616571064208950693
+
+MojoGrimoire.Check.checkConventions 5029643632510362188
+
+MojoGrimoire.Check.checkMethodShape 12919906798226154301
+
+MojoGrimoire.Check.checkInitShape 10009827657242986690
+
+MojoGrimoire.Check.checkDeinitShape 9781113621620135900
+
+MojoGrimoire.Check.checkDeinitDecls 8117805939116707894
+```

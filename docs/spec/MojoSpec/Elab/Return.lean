@@ -13,13 +13,13 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The values of a return: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3527899433673222438")
+:::moduleDocs
 :::
 
 The values that `print` and a `return` evaluate, and the helpers that a
 return and an assignment share.
 
-:::readable MojoGrimoire.Elab.elabPrintOps MojoGrimoire.Elab.elabPrintArgs (fingerprint := "9395866316684183240")
+:::readable MojoGrimoire.Elab.elabPrintOps MojoGrimoire.Elab.elabPrintArgs
 *Definition: the operands of print.* `print` reads its operands once every
 operand is evaluated, and a place operand lives until it is done: each
 operand is made explicit with the slots live after `print`, those of its
@@ -37,13 +37,13 @@ getters before it, and what the later operands use, live as its arguments
 are evaluated.
 :::
 
-:::readable MojoGrimoire.Elab.refOperands (fingerprint := "155224387874630755")
+:::readable MojoGrimoire.Elab.refOperands
 *Definition: the operands that a call reads by reference.* A call's
 operands are its arguments, and a method call's include its receiver; those
 that its parameters do not take by value are read where they are, in order.
 :::
 
-:::readable MojoGrimoire.Elab.elabReturn (fingerprint := "16486337114125425465")
+:::readable MojoGrimoire.Elab.elabReturn
 *Definition: the value of a return.* A call that returns a reference is
 read once it is done, so the values it points into that the function owns
 live until then, and die then, in the order of the owned slots. The call is
@@ -51,3 +51,13 @@ made one operand, so that they die after it is read, not before it is
 made. A `return` of a place transfers the place through the kept slots; a
 subscript read late keeps only what its getter's reference points into.
 :::
+
+```pins
+MojoGrimoire.Elab.elabPrintOps 4224255682568110039
+
+MojoGrimoire.Elab.elabPrintArgs 17824418493245402072
+
+MojoGrimoire.Elab.refOperands 155224387874630755
+
+MojoGrimoire.Elab.elabReturn 16486337114125425465
+```

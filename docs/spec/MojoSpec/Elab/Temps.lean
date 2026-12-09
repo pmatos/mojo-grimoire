@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Temporaries of returned references: readable blocks" =>
 
-:::moduleDocs (fingerprint := "5065445867739834304")
+:::moduleDocs
 :::
 
 The temporaries that a returned reference may point into.
@@ -42,7 +42,7 @@ Appendix A lists as a divergence. A subscript
 that Mojo reads late is read only once its call's arguments are
 evaluated.
 
-:::readable MojoGrimoire.Elab.isTempArg MojoGrimoire.Elab.tempParams MojoGrimoire.Elab.Temps MojoGrimoire.Elab.wrapTemp (fingerprint := "126847602197278885")
+:::readable MojoGrimoire.Elab.isTempArg MojoGrimoire.Elab.tempParams MojoGrimoire.Elab.Temps MojoGrimoire.Elab.wrapTemp
 *Definition: a temporary origin argument.* An argument passed to a
 parameter that the callee's origin names is a temporary when it is neither
 a place nor a call of a function or a method that returns a reference. A
@@ -56,7 +56,7 @@ is the argument with its own temporaries named, and it records `k` and the
 parameter's type.
 :::
 
-:::readable MojoGrimoire.Elab.intElemPlace (fingerprint := "6234503553492633299")
+:::readable MojoGrimoire.Elab.intElemPlace
 *Definition: the element of an $`\mathsf{Int}` in an origin.* Whether a
 place is the element of an `Int`, from the types in scope: its outermost
 index is into a place of type `Int`. Such an argument is a temporary, one
@@ -64,7 +64,7 @@ Mojo keeps alive until the last use of the reference into it, so it is
 wrapped as an argument that is no place is.
 :::
 
-:::readable MojoGrimoire.Elab.tempPlace MojoGrimoire.Elab.tempExpr MojoGrimoire.Elab.tempArgs (fingerprint := "10738791567673225004")
+:::readable MojoGrimoire.Elab.tempPlace MojoGrimoire.Elab.tempExpr MojoGrimoire.Elab.tempArgs
 *Definition: naming the temporaries of an expression.* The walk follows the
 order of evaluation: the operands and arguments in order, and inside each
 argument before the argument itself. A call or a method call that returns
@@ -76,7 +76,7 @@ The temporaries are recorded the last made first, and declared in the order
 they are made.
 :::
 
-:::readable MojoGrimoire.Elab.tempDecls MojoGrimoire.Elab.withTemps MojoGrimoire.Elab.tempStmt MojoGrimoire.Elab.tempBlock (fingerprint := "9564090376840243417")
+:::readable MojoGrimoire.Elab.tempDecls MojoGrimoire.Elab.withTemps MojoGrimoire.Elab.tempStmt MojoGrimoire.Elab.tempBlock
 *Definition: naming the temporaries of a body.* Each statement is preceded,
 in its own block, by the declarations with no value of the hidden variables
 of the temporaries in its expressions, in the order they are made. That
@@ -86,3 +86,29 @@ hidden variable is declared once. Each declaration kills its slot for
 liveness. On each iteration of a loop the body declares its temporaries
 again, so that none of them lives across the back edge.
 :::
+
+```pins
+MojoGrimoire.Elab.isTempArg 3969218627876525431
+
+MojoGrimoire.Elab.tempParams 6344738354353904945
+
+MojoGrimoire.Elab.Temps 17848351856455529349
+
+MojoGrimoire.Elab.wrapTemp 4745317682101242969
+
+MojoGrimoire.Elab.intElemPlace 6234503553492633299
+
+MojoGrimoire.Elab.tempPlace 15500643383297234398
+
+MojoGrimoire.Elab.tempExpr 16987526253520852812
+
+MojoGrimoire.Elab.tempArgs 16243684964241818170
+
+MojoGrimoire.Elab.tempDecls 8041399497542698968
+
+MojoGrimoire.Elab.withTemps 11318944045606890213
+
+MojoGrimoire.Elab.tempStmt 2899010577783385091
+
+MojoGrimoire.Elab.tempBlock 18125109300623046508
+```

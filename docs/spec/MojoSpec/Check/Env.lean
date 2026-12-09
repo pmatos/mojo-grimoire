@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The program's tables: readable blocks" =>
 
-:::moduleDocs (fingerprint := "6544693236374848942")
+:::moduleDocs
 :::
 
 What validation looks up in a program: its structs and functions, the
@@ -22,7 +22,7 @@ how the values of a type are copied and destroyed, and which of them
 `print` can write. Inference, validation and the destruction of values all
 read the signatures of calls here.
 
-:::readable MojoGrimoire.Check.findStruct MojoGrimoire.Check.findFun MojoGrimoire.Check.fieldTy MojoGrimoire.Check.findMethod MojoGrimoire.Check.declaresDestructor MojoGrimoire.Check.fieldOf MojoGrimoire.Check.fieldNames (fingerprint := "17099986392587511080")
+:::readable MojoGrimoire.Check.findStruct MojoGrimoire.Check.findFun MojoGrimoire.Check.fieldTy MojoGrimoire.Check.findMethod MojoGrimoire.Check.declaresDestructor MojoGrimoire.Check.fieldOf MojoGrimoire.Check.fieldNames
 *Definition: lookups.* Validation finds a struct or a function of the
 program by its name, the first one declared with that name, and a field or
 method of a struct by its name. A struct declares a destructor if it
@@ -34,7 +34,7 @@ rejected as such. `fieldNames` gives the names of the fields of a struct
 type, and none for any other type.
 :::
 
-:::readable MojoGrimoire.Check.Signature MojoGrimoire.Check.Signature.allParams MojoGrimoire.Check.funSig (fingerprint := "7392263152742440427")
+:::readable MojoGrimoire.Check.Signature MojoGrimoire.Check.Signature.allParams MojoGrimoire.Check.funSig
 *Definition: signatures.* What a call needs to know of what it calls is
 its signature: the parameter that takes a method's receiver, absent for a
 function or a construction; its other parameters; its result; for a result
@@ -46,7 +46,7 @@ parameter other than that `self` is its result, not one of its parameters,
 and that result has no origin.
 :::
 
-:::readable MojoGrimoire.Check.listMethod (fingerprint := "1574394717472103448")
+:::readable MojoGrimoire.Check.listMethod
 *Definition: the methods of a list.* A list of $`t` has two methods, which
 take their list `mut` and depend on the number $`n` of arguments of the
 call: `append` takes one `var` argument of type $`t` and gives
@@ -56,13 +56,13 @@ $`n = 0`, `pop` takes no argument; with any other $`n`, it takes one
 arguments is an arity mismatch.
 :::
 
-:::readable MojoGrimoire.Check.typeName (fingerprint := "2691527890258549914")
+:::readable MojoGrimoire.Check.typeName
 *Definition: type names.* The name of a type, as Mojo writes it without
 its parameters, names the type in an error about its methods or about
 the elements of a list literal of that type.
 :::
 
-:::readable MojoGrimoire.Check.asCallee MojoGrimoire.Check.findCallee (fingerprint := "14517043357936422800")
+:::readable MojoGrimoire.Check.asCallee MojoGrimoire.Check.findCallee
 *Definition: the function a call runs.* A call of $`f` runs the function
 $`f`, or, when $`f` is a method callee $`S.m`, the method $`m` of the
 struct $`S` as a function, its receiver its first argument; a reflected
@@ -71,7 +71,7 @@ reflected operator's operands, evaluated left to right, bind the right
 one to `self`.
 :::
 
-:::readable MojoGrimoire.Check.lateGetter (fingerprint := "42637902341149441")
+:::readable MojoGrimoire.Check.lateGetter
 *Definition: subscripts read late.* A call of $`S.\mathtt{\_\_getitem\_\_}`
 that inference makes of a subscript $`p[i]` is read late when $`S` also
 declares `__setitem__`: the subscript is then a place of its own, which
@@ -80,7 +80,7 @@ operation is evaluated, when it calls the getter. With no setter the
 subscript is a value, and the getter is called in order.
 :::
 
-:::readable MojoGrimoire.Check.crashFieldTy MojoGrimoire.Check.repeatsFieldwise MojoGrimoire.Check.repeatedFieldwise (fingerprint := "12037886057220686225")
+:::readable MojoGrimoire.Check.crashFieldTy MojoGrimoire.Check.repeatsFieldwise MojoGrimoire.Check.repeatedFieldwise
 *Definition: a repeat of the fieldwise initializer.* An initializer of a
 `@fieldwise_init` struct $`S` repeats the one that Mojo
 synthesizes when it takes $`\mathsf{out}~\mathsf{self}` of type $`S`,
@@ -95,7 +95,7 @@ repeats it when it is `@fieldwise_init` and one of its initializers,
 in declaration order, equals it.
 :::
 
-:::readable MojoGrimoire.Check.callSig MojoGrimoire.Check.methodSig (fingerprint := "13754148756326517826")
+:::readable MojoGrimoire.Check.callSig MojoGrimoire.Check.methodSig
 *Definition: the signature of a call.* $`f(e^*)` constructs the struct
 $`f`, when the program declares one, with the parameters of its `__init__`
 after `self`, or with one `var` parameter per field if it is
@@ -123,7 +123,7 @@ here.
 :::
 
 
-:::readable MojoGrimoire.Check.seqElem MojoGrimoire.Check.seqMethod MojoGrimoire.Check.seqMethodSig (fingerprint := "9860753302806493583")
+:::readable MojoGrimoire.Check.seqElem MojoGrimoire.Check.seqMethod MojoGrimoire.Check.seqMethodSig
 *Definition: the comparison methods a sequence has.* An array has the six
 comparisons `__lt__`, `__le__`, `__gt__`, `__ge__`, `__eq__` and `__ne__`,
 and a list `__eq__` and `__ne__`, when its element type is one that the
@@ -134,12 +134,12 @@ reference, and gives a $`\mathsf{Bool}`.
 :::
 
 
-:::readable MojoGrimoire.Check.copySig (fingerprint := "2490878541917124696")
+:::readable MojoGrimoire.Check.copySig
 *Definition: the signature of copy.* The method `copy` of a value of type
 $`t` takes its receiver `read` and gives a $`t`; it takes nothing else.
 :::
 
-:::readable MojoGrimoire.Check.builtinPrint (fingerprint := "4224650480880936574")
+:::readable MojoGrimoire.Check.builtinPrint
 *Definition: the standard library's print.* `print(…)` on a line of its
 own is the `print` statement when the program declares no struct and no
 function named `print`, and no variable in scope has that name. A struct
@@ -147,7 +147,7 @@ or a function of that name hides it, as one named `range` hides `range`,
 and inference makes the statement a call of it.
 :::
 
-:::readable MojoGrimoire.Check.builtinName (fingerprint := "1574437146624738062")
+:::readable MojoGrimoire.Check.builtinName
 *Rule: a name of the prelude.* An assignment without `var` whose target is
 a name of the standard library's prelude, with no variable in scope of
 that name, assigns the library's declaration, which may not change. A
@@ -156,7 +156,7 @@ while resolving signatures are a smaller list: the declarations treated
 as builtins, rather than every immutable prelude target.
 :::
 
-:::readable MojoGrimoire.Check.builtinRange MojoGrimoire.Check.rangeParams (fingerprint := "14051305228411214064")
+:::readable MojoGrimoire.Check.builtinRange MojoGrimoire.Check.rangeParams
 *Definition: the standard library's range.* A call of $`f` is the
 standard library's `range` when $`f` is `range` and the program declares
 no struct and no function of that name; validation also needs
@@ -167,7 +167,7 @@ parameter, and with more than three, three; validation rejects a wrong
 number of arguments itself.
 :::
 
-:::readable MojoGrimoire.Check.copyingOf (fingerprint := "4929797041010489604")
+:::readable MojoGrimoire.Check.copyingOf
 *Definition: how a type is copied.* $`\mathsf{Int}`,
 $`\mathsf{Bool}` and $`\mathsf{None}` are implicitly copyable, as in
 Mojo; a struct is copied as it declares; a list or an array is copied only
@@ -175,7 +175,7 @@ explicitly, with `.copy()`, and only when its elements can be copied;
 string literals, and $`?`, are never copied.
 :::
 
-:::readable MojoGrimoire.Check.validTy (fingerprint := "8576897572564801312")
+:::readable MojoGrimoire.Check.validTy
 *Definition: declarable types.* A parameter or a field may have the
 type $`\mathsf{Int}`, $`\mathsf{Bool}`, a struct of the program, or a
 list or an array of values of such a type, and no other. So may a
@@ -183,7 +183,7 @@ function's result, unless it is `None`, and the elements of a list or an
 array type that a program writes.
 :::
 
-:::readable MojoGrimoire.Check.declarableTy (fingerprint := "9281051138973713621")
+:::readable MojoGrimoire.Check.declarableTy
 *Definition: the types of variables.* A variable may have a type that a
 parameter may have, $`\mathsf{None}`, the type of a call that returns
 nothing, or a list or an array of values of such a type, as Mojo
@@ -191,21 +191,21 @@ accepts; so may the elements of a literal. $`?`, a type that
 inference could not find, is no such type.
 :::
 
-:::readable MojoGrimoire.Check.unknownTyName (fingerprint := "6327621965806157060")
+:::readable MojoGrimoire.Check.unknownTyName
 *Definition: types that name no declaration.* A type names no declaration
 when a struct name in it names no struct the program declares, itself or
 through its lists and arrays at any depth. A name that a variable hides is
 no such name: the type is then a hidden name, `valueAsType`.
 :::
 
-:::readable MojoGrimoire.Check.typeNameError (fingerprint := "156741063921407353")
+:::readable MojoGrimoire.Check.typeNameError
 *Definition: the error of a name in a type.* A name in a type that is no
 type of the program is `valueAsType` of the name when a variable hides it
 there, and `unknownVariable` when it names a struct that the program does
 not declare. Any other type has no such error.
 :::
 
-:::readable MojoGrimoire.Check.typeError (fingerprint := "3851967465479419414")
+:::readable MojoGrimoire.Check.typeError
 *Definition: the error of a type.* A parameter, a result or a variable
 declared with a type that no value may have is rejected with
 `valueAsType` of the name when a variable hides a name in the type, with
@@ -213,18 +213,18 @@ declared with a type that no value may have is rejected with
 declare, and with `invalidType` otherwise.
 :::
 
-:::readable MojoGrimoire.Check.elemBase (fingerprint := "16519205532748788881")
+:::readable MojoGrimoire.Check.elemBase
 *Definition: element types.* The element type of a type $`t` is that of
 its elements through any number of lists and arrays, or $`t` itself.
 :::
 
-:::readable MojoGrimoire.Check.throughList (fingerprint := "10906708178436627416")
+:::readable MojoGrimoire.Check.throughList
 *Definition: list edges.* A field of type $`t` holds the struct it reaches
 through a list when some list wraps it, under any number of arrays and
 lists.
 :::
 
-:::readable MojoGrimoire.Check.successors MojoGrimoire.Check.reach (fingerprint := "16087595881105484799")
+:::readable MojoGrimoire.Check.successors MojoGrimoire.Check.reach
 *Definition: reachable structs.* A field leads to the struct of its
 element type. The successors of a struct, through the fields whose type
 satisfies a predicate, are the structs that those fields lead to. The
@@ -235,7 +235,7 @@ that, the search gives nothing, rather than the structs it has reached so
 far.
 :::
 
-:::readable MojoGrimoire.Check.rejectedCycle (pin := MojoGrimoire.Check.elemBase) (pin := MojoGrimoire.Check.throughList) (pin := MojoGrimoire.Check.successors) (pin := MojoGrimoire.Check.reach) (fingerprint := "904218914950695413")
+:::readable MojoGrimoire.Check.rejectedCycle (pin := MojoGrimoire.Check.elemBase) (pin := MojoGrimoire.Check.throughList) (pin := MojoGrimoire.Check.successors) (pin := MojoGrimoire.Check.reach)
 *Definition: rejected cycles.* A field leads to the struct of its element
 type, through a list when some list wraps it. A cycle of fields none of
 which is through a list is rejected: a struct that holds itself, directly
@@ -251,7 +251,7 @@ structs. A search that runs out of steps rejects the field, so the check
 never accepts a field it has not searched to the end.
 :::
 
-:::readable MojoGrimoire.Check.byValueIn MojoGrimoire.Check.passedByValue (fingerprint := "12253138365674073150")
+:::readable MojoGrimoire.Check.byValueIn MojoGrimoire.Check.passedByValue
 *Definition: places passed by value.* A value of type $`t` is used by
 value when $`t` is $`\mathsf{Int}`, $`\mathsf{Bool}` or
 $`\mathsf{None}`, or a struct that declares `TrivialRegisterPassable`
@@ -261,8 +261,94 @@ parameter, or a value used by value passed to a `read` one, is passed by
 value. Any other place is passed by reference.
 :::
 
-:::readable MojoGrimoire.Check.consumedReceiver (fingerprint := "13953732742011056348")
+:::readable MojoGrimoire.Check.consumedReceiver
 *Definition: consumed receivers.* A method call whose receiver is
 $`q\,\hat{}` consumes $`q` when the method's `self` is `var`: Mojo
 transfers $`q` into it. Any other receiver is passed by its convention.
 :::
+
+```pins
+MojoGrimoire.Check.findStruct 869460393663890139
+
+MojoGrimoire.Check.findFun 16270698893180978876
+
+MojoGrimoire.Check.fieldTy 7427886314054582242
+
+MojoGrimoire.Check.findMethod 3480572130732337297
+
+MojoGrimoire.Check.declaresDestructor 17886954654791450062
+
+MojoGrimoire.Check.fieldOf 15484684401420855043
+
+MojoGrimoire.Check.fieldNames 2855259848421635837
+
+MojoGrimoire.Check.Signature 2300470404853162033
+
+MojoGrimoire.Check.Signature.allParams 4206249027805521377
+
+MojoGrimoire.Check.funSig 13400757527487105515
+
+MojoGrimoire.Check.listMethod 1574394717472103448
+
+MojoGrimoire.Check.typeName 2691527890258549914
+
+MojoGrimoire.Check.asCallee 1101732593297696181
+
+MojoGrimoire.Check.findCallee 3746906990843329930
+
+MojoGrimoire.Check.lateGetter 42637902341149441
+
+MojoGrimoire.Check.crashFieldTy 11681332380103729411
+
+MojoGrimoire.Check.repeatsFieldwise 4530826872049176279
+
+MojoGrimoire.Check.repeatedFieldwise 2389014794252075317
+
+MojoGrimoire.Check.callSig 16345580563377610981
+
+MojoGrimoire.Check.methodSig 18018076810225533240
+
+MojoGrimoire.Check.seqElem 18068182914413927999
+
+MojoGrimoire.Check.seqMethod 2765478685179083359
+
+MojoGrimoire.Check.seqMethodSig 13330448709104539999
+
+MojoGrimoire.Check.copySig 2490878541917124696
+
+MojoGrimoire.Check.builtinPrint 4224650480880936574
+
+MojoGrimoire.Check.builtinName 1574437146624738062
+
+MojoGrimoire.Check.builtinRange 3852222911445177486
+
+MojoGrimoire.Check.rangeParams 13639151940936900013
+
+MojoGrimoire.Check.copyingOf 4929797041010489604
+
+MojoGrimoire.Check.validTy 8576897572564801312
+
+MojoGrimoire.Check.declarableTy 9281051138973713621
+
+MojoGrimoire.Check.unknownTyName 6327621965806157060
+
+MojoGrimoire.Check.typeNameError 156741063921407353
+
+MojoGrimoire.Check.typeError 3851967465479419414
+
+MojoGrimoire.Check.elemBase 16519205532748788881
+
+MojoGrimoire.Check.throughList 10906708178436627416
+
+MojoGrimoire.Check.successors 6512508527907147945
+
+MojoGrimoire.Check.reach 7734072837559769329
+
+MojoGrimoire.Check.rejectedCycle 9120252780590850420
+
+MojoGrimoire.Check.byValueIn 1915493493123431187
+
+MojoGrimoire.Check.passedByValue 12675326339458734138
+
+MojoGrimoire.Check.consumedReceiver 13953732742011056348
+```

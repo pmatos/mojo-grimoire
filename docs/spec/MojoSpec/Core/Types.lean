@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Names, types, conventions and operators: readable blocks" =>
 
-:::moduleDocs (fingerprint := "4384435649127580840")
+:::moduleDocs
 :::
 
 The names, types, argument conventions and operators of the core calculus,
@@ -25,20 +25,20 @@ abstract syntax, which the next sections build from them.
 The core calculus has its own names for its constructs; Mojo's own
 spelling of each construct is given beside it.
 
-:::readable MojoGrimoire.Core.Name (fingerprint := "17987575212195285839")
+:::readable MojoGrimoire.Core.Name
 *Definition: names.* A name $`x` is a string. Variables, fields, functions,
 methods and structs are all named by names, and the context says which.
 :::
 
-:::readable MojoGrimoire.Core.Name.isStart MojoGrimoire.Core.Name.isContinue MojoGrimoire.Core.Name.isIdentifier MojoGrimoire.Core.Name.scanned_isIdentifier (fingerprint := "14051367514778625077")
+:::readable MojoGrimoire.Core.Name.isStart MojoGrimoire.Core.Name.isContinue MojoGrimoire.Core.Name.isIdentifier MojoGrimoire.Core.Name.scanned_isIdentifier
 An identifier token begins with a letter or underscore and continues with letters, digits or underscores. The maximal run of these characters from a valid first character always has this spelling.
 :::
 
-:::readable MojoGrimoire.Core.Name.loopExits MojoGrimoire.Core.Name.keywords MojoGrimoire.Core.Name.isStructName (fingerprint := "3577947882826270591")
+:::readable MojoGrimoire.Core.Name.loopExits MojoGrimoire.Core.Name.keywords MojoGrimoire.Core.Name.isStructName
 A struct declaration requires a non-keyword identifier after `struct`. Reserved words include `break` and `continue` even where the subset gives those statements no control-flow rule.
 :::
 
-:::readable MojoGrimoire.Core.Ty (fingerprint := "197235755055621481")
+:::readable MojoGrimoire.Core.Ty
 *Definition: types.* A type $`t` is one of:
 
 ```grammar MojoGrimoire.Core.Ty
@@ -63,7 +63,7 @@ finds none, so that a failed inference and a real $`\mathsf{None}`
 differ.
 :::
 
-:::readable MojoGrimoire.Core.hiddenTy MojoGrimoire.Core.Ty.hidden (fingerprint := "11496827655101955311")
+:::readable MojoGrimoire.Core.hiddenTy MojoGrimoire.Core.Ty.hidden
 *Definition: a hidden type.* A type written as the name $`x` where a
 variable of that name is in scope, which hides the type there, is marked
 as a struct whose name, $`\$x`, no program can declare, since no name of a
@@ -72,14 +72,14 @@ The hidden name of a type is that of such a mark in it, itself or inside its
 lists and arrays.
 :::
 
-:::readable MojoGrimoire.Core.Ty.byValue (fingerprint := "15121805117193340047")
+:::readable MojoGrimoire.Core.Ty.byValue
 *Definition: values used by value.* Mojo copies an $`\mathsf{Int}`, a
 $`\mathsf{Bool}` or a $`\mathsf{None}` where it would otherwise use its location: when it is
 passed to a `read` parameter, and when it is transferred with `^`, which
 does not move it.
 :::
 
-:::readable MojoGrimoire.Core.Conv (fingerprint := "11609666784133341925")
+:::readable MojoGrimoire.Core.Conv
 *Definition: argument conventions.* A convention $`c` says how a parameter
 receives its argument:
 
@@ -105,7 +105,7 @@ deinit   \mathsf{deinit}
   of `__deinit__` has it.
 :::
 
-:::readable MojoGrimoire.Core.UnOp (fingerprint := "8648923710348118765")
+:::readable MojoGrimoire.Core.UnOp
 *Definition: unary operators.*
 
 ```grammar MojoGrimoire.Core.UnOp
@@ -122,7 +122,7 @@ which a program leaves implicit for an operand of $`\mathsf{and}` or
 $`\mathsf{or}` beside one of another type, and for a condition.
 :::
 
-:::readable MojoGrimoire.Core.BinOp (fingerprint := "3044402931478875106")
+:::readable MojoGrimoire.Core.BinOp
 *Definition: binary operators.*
 
 ```grammar MojoGrimoire.Core.BinOp
@@ -139,7 +139,7 @@ short-circuit, as in Mojo: the right operand is evaluated only when the left
 one does not decide the result.
 :::
 
-:::readable MojoGrimoire.Core.BinOp.ofMethod MojoGrimoire.Core.BinOp.arith (fingerprint := "10530649214720549027")
+:::readable MojoGrimoire.Core.BinOp.ofMethod MojoGrimoire.Core.BinOp.arith
 *Definition: a comparison method's operator.* The comparison that a method
 name stands for: `__lt__`, `__le__`, `__gt__`, `__ge__`, `__eq__` and
 `__ne__`.
@@ -151,9 +151,47 @@ give $`0` for a zero divisor, as Mojo defines them. Constant indices and
 execution use the same functions.
 :::
 
-:::readable MojoGrimoire.Core.wrap (fingerprint := "5192640480932598721")
+:::readable MojoGrimoire.Core.wrap
 *Definition: wrapping.* An integer wrapped to 64 bits is its residue
 modulo $`2^{64}`, taken in $`[-2^{63}, 2^{63})`: $`n + 2^{63}` modulo
 $`2^{64}`, less $`2^{63}`. An integer literal expression becomes an
 $`\mathsf{Int}` by this wrapping when a value of that type is required.
 :::
+
+```pins
+MojoGrimoire.Core.Name 17987575212195285839
+
+MojoGrimoire.Core.Name.isStart 17150730633060332776
+
+MojoGrimoire.Core.Name.isContinue 5883268028429619146
+
+MojoGrimoire.Core.Name.isIdentifier 1039805752089290962
+
+MojoGrimoire.Core.Name.scanned_isIdentifier 14910468100224229618
+
+MojoGrimoire.Core.Name.loopExits 7095734698029028789
+
+MojoGrimoire.Core.Name.keywords 2317486554797947063
+
+MojoGrimoire.Core.Name.isStructName 13535782712176349965
+
+MojoGrimoire.Core.Ty 197235755055621481
+
+MojoGrimoire.Core.hiddenTy 9601357363893196970
+
+MojoGrimoire.Core.Ty.hidden 13330677853316380214
+
+MojoGrimoire.Core.Ty.byValue 15121805117193340047
+
+MojoGrimoire.Core.Conv 11609666784133341925
+
+MojoGrimoire.Core.UnOp 8648923710348118765
+
+MojoGrimoire.Core.BinOp 3044402931478875106
+
+MojoGrimoire.Core.BinOp.ofMethod 6994519366655477426
+
+MojoGrimoire.Core.BinOp.arith 5793001935166250634
+
+MojoGrimoire.Core.wrap 5192640480932598721
+```
