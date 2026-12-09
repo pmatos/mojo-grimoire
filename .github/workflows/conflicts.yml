@@ -1,0 +1,68 @@
+# Mergify queues no PR that conflicts with main, and says nothing about it,
+# so a ready PR that main has moved past waits unseen
+# (docs/decisions/process.md#how-a-change-reaches-main). Each time main
+# moves, and each time a PR is marked ready, this labels every ready PR
+# against main that conflicts with it `conflicts-with-main` and comments
+# once, so that whoever follows the PR merges main into it. It takes the
+# label off once the PR merges cleanly again. It reads no code of any PR.
+name: Conflicts
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [ready_for_review]
+  workflow_dispatch:
+
+concurrency:
+  group: conflicts
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  flag:
+    name: Flag PRs that conflict with main
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    permissions:
+      pull-requests: write
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      LABEL: conflicts-with-main
+    steps:
+      - name: Label and comment on ready PRs that conflict with main
+        run: |
+          # GitHub works out whether a PR merges cleanly in the background
+          # after main moves: `mergeable` is null until it has.
+          state() {
+            local n=$1 tries=0 out
+            while :; do
+              out=$(gh api "repos/$REPO/pulls/$n" --jq '"\(.mergeable) \(.mergeable_state)"')
+              if [[ $out != null* ]] || (( ++tries >= 12 )); then
+                printf '%s\n' "${out#* }"
+                return
+              fi
+              sleep 10
+            done
+          }
+          body="This PR conflicts with \`main\`, so Mergify will not queue it. Merge \`main\` into it and resolve the conflicts, as step 5 of \"How a change reaches main\" in [process.md](../blob/main/docs/decisions/process.md#how-a-change-reaches-main) says. This label comes off by itself once the PR merges cleanly."
+          page=1
+          while :; do
+            prs=$(gh api "repos/$REPO/pulls?state=open&base=main&per_page=100&page=$page" \
+              --jq ".[] | select(.draft | not) | \"\(.number) \([.labels[].name] | index(\"$LABEL\") != null)\"")
+            [[ -z $prs ]] && break
+            while read -r n labelled; do
+              s=$(state "$n")
+              echo "#$n: $s (labelled: $labelled)"
+              if [[ $s == dirty && $labelled == false ]]; then
+                gh api -X POST "repos/$REPO/issues/$n/labels" -f "labels[]=$LABEL" > /dev/null
+                gh api -X POST "repos/$REPO/issues/$n/comments" -f body="$body" > /dev/null
+              elif [[ $s != dirty && $s != unknown && $labelled == true ]]; then
+                gh api -X DELETE "repos/$REPO/issues/$n/labels/$LABEL" > /dev/null
+              fi
+            done <<< "$prs"
+            page=$((page + 1))
+          done
