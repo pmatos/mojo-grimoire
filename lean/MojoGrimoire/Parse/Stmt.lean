@@ -10,9 +10,13 @@ the `else` block. `print(…)` is a statement of its own, and `x += e`,
 `x` and `e`, which inference replaces: by `x.__iadd__(e)` when `x` is a
 struct, and otherwise by `x = x + e`, `x = x - e` or `x = x * e` (#191).
 No name of a program is such a callee. `_ = e` is the statement
-`discard e` (#250). `break` and `continue` are calls
-of callees of their names too (`loopExits`). A string literal on a line
-of its own, a docstring, is skipped. The line where each statement
+`discard e` (#250), and so is `var _ = e`, which declares nothing, so
+that a read of `_` after either is `unknownVariable` (#399). `var _: T = e`,
+`var _: T`, `var _` and `ref _ = e` still declare `_` (#401, #756), and a
+function, a struct or a field may still be named `_` (#770). `break` and
+`continue` are calls of callees
+of their names too (`loopExits`). A string literal on a line of its own,
+a docstring, is skipped. The line where each statement
 starts is recorded with its function, and each function with its struct
 and the line of its `def`, for the check of the constructs outside the
 subset (`MojoGrimoire.Parse.Subset`). A function or a method declared
@@ -58,9 +62,11 @@ def simpleStmt (fuel : Nat) : P Stmt :=
       if (← peek) == some .newline then pure (.ret none) else pure (.ret (some (← expr n)))
     else if ← acceptKw "var" then
       let x ← declName
-      let t ← if ← acceptSym ":" then ty n else pure .unknown
+      let t ← if ← acceptSym ":" then pure (some (← ty n)) else pure none
       let init ← if ← acceptSym "=" then pure (some (← expr n)) else pure none
-      pure (.decl x t init)
+      match x, t, init with
+      | "_", none, some e => pure (.discard e)
+      | _, t, init => pure (.decl x (t.getD .unknown) init)
     else if ← acceptKw "ref" then
       let x ← declName
       expectSym "="

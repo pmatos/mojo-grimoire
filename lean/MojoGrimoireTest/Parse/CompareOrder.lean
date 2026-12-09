@@ -39,11 +39,29 @@ private def rejects (body : List String) (cls : CheckError → Bool) : Bool :=
 -- and the place is copied as its elements are built (#338).
 #guard rejects ["print([y^] != rl, [y, [x]] != rl)"] (· matches .implicitCopy ..)
 #guard rejects ["print([y, [x]] != rl)"] (· matches .implicitCopy ..)
+-- So is one beside `List[u]()`, a value of its type, and one on the
+-- right that does not fit it is a type mismatch before its copies.
+#guard rejects ["print([y, [x]] == List[List[Int]]())"] (· matches .implicitCopy ..)
+#guard rejects ["print(List[List[Int]]() == [y, [x]])"] (· matches .implicitCopy ..)
+#guard rejects ["print(List[Int]() == [y])"] (· matches .typeMismatch ..)
+-- One on the right that fits an array whose comparison does not conform
+-- is the method's `violatedConstraint`, before its copies (#338).
+#guard rejects ["print(al < [y])"] (· matches .violatedConstraint ..)
+#guard rejects ["print(al >= [y])"] (· matches .violatedConstraint ..)
 -- One that is not converted, or does not fit, is built on its own first,
 -- and its copy comes before the comparison's misfit (#338).
 #guard rejects ["print([x] != [[1]], [[1], y] >= rl)"] (· matches .typeMismatch ..)
 #guard rejects ["print([y^] == rl, [h.y] <= al)"] (· matches .implicitCopy ..)
 #guard rejects ["print(al == [[x]], [y] > al)"] (· matches .implicitCopy ..)
+-- So is one of another length than one beside an `Int`, when an element
+-- does not fit `Int`; one whose elements differ is a type mismatch.
+#guard rejects ["print([y, y] == x)"] (· matches .implicitCopy ..)
+#guard rejects ["print([y, y, y] < 1)"] (· matches .implicitCopy ..)
+#guard rejects ["print([y, x] == x)"] (· matches .typeMismatch ..)
+-- Beside another held-copy literal, the left one is built on its own
+-- first; a literal operand of arithmetic keeps its checks.
+#guard rejects ["print([y] < [y])"] (· matches .implicitCopy ..)
+#guard rejects ["print([[y], [y]] + x)"] (· matches .implicitCopy ..)
 #guard rejects ["print(a == [[1], [2]], [a] == n)"] (· matches .implicitCopy ..)
 #guard rejects ["print((a == [[1], [2]]) != ([a] == n))"] (· matches .implicitCopy ..)
 #guard rejects ["print([1, [2]] == xs, False == [])"] (· matches .typeMismatch ..)
