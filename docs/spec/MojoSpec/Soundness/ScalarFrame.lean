@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Scalar local frames" =>
 
-:::moduleDocs (fingerprint := "11470038001706299485")
+:::moduleDocs (fingerprint := "575917554967821082")
 :::
 
 Each scalar variable, an owned local, a parameter passed by value or a `mut` parameter, has its own root in the store. So does a struct parameter, whose cell is a temporary of the call. A frame relates those cells to the initialization facts for the variables in scope. It relates the variables to their bindings by name, not by position, since the parameters of a function are bound in the reverse of the order in which they are listed.
@@ -20,8 +20,8 @@ Each scalar variable, an owned local, a parameter passed by value or a `mut` par
 A value type that is a local's type is `Int` or `Bool`.
 :::
 
-:::readable MojoGrimoire.Soundness.lookup_mem MojoGrimoire.Soundness.lookup_of_mem MojoGrimoire.Soundness.lookup_append_out MojoGrimoire.Soundness.apart_of_mem MojoGrimoire.Soundness.ScalarFrame.envDistinct MojoGrimoire.Soundness.ScalarFrame.same_of_loc MojoGrimoire.Soundness.ScalarFrame.lookupAny MojoGrimoire.Soundness.ScalarFrame.lookupLocal MojoGrimoire.Soundness.ScalarFrame.lookup (fingerprint := "14354387865437065950")
-A name finds one of the bindings. When no two bindings share a name, each binding is the one its name finds, and a name that none of some new bindings has is found past them. Two bindings of different names, among bindings whose cells are pairwise apart, are in different cells. No two bindings of a frame share a name, two bindings of a frame in the same cell are the same, and each variable of a frame finds its own cell, whose contents agree with it: a local's cell when the variable has no struct type, so when it is a scalar.
+:::readable MojoGrimoire.Soundness.lookup_mem MojoGrimoire.Soundness.lookup_of_mem MojoGrimoire.Soundness.lookup_append_out MojoGrimoire.Soundness.apart_of_mem MojoGrimoire.Soundness.ScalarFrame.envDistinct MojoGrimoire.Soundness.ScalarFrame.same_of_loc MojoGrimoire.Soundness.ScalarFrame.lookupAny MojoGrimoire.Soundness.ScalarFrame.lookupLocal MojoGrimoire.Soundness.ScalarFrame.lookup MojoGrimoire.Soundness.ScalarFrame.lookupList (fingerprint := "7385611196121714125")
+A name finds one of the bindings. When no two bindings share a name, each binding is the one its name finds, and a name that none of some new bindings has is found past them. Two bindings of different names, among bindings whose cells are pairwise apart, are in different cells. No two bindings of a frame share a name, two bindings of a frame in the same cell are the same, and each variable of a frame finds its own cell, whose contents agree with it: a local's cell when the variable has no struct type, so when it is a scalar. The cell of an initialized list variable holds a list of complete scalars at its root.
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarCell.overwrite MojoGrimoire.Soundness.ScalarFrame.overwrite MojoGrimoire.Soundness.ScalarFrame.push MojoGrimoire.Soundness.ScalarFrame.declare (fingerprint := "2570531878544663886")

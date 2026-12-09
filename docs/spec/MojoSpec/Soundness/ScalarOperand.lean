@@ -13,7 +13,7 @@ open MojoSpecSite
 A scalar operand may retain a reference to a cell until its value is needed. An operand may call a function, which adds cells to the store and may overwrite the scalar of a variable passed `mut` with another of the same type, so an operand located before a later one is evaluated still holds a value of its type when the operation loads it. Dropping nothing, and destroying a complete scalar, change nothing.
 
 :::readable MojoGrimoire.Soundness.OperandAt MojoGrimoire.Soundness.OperandAt.rank MojoGrimoire.Soundness.OperandAt.overwrite (fingerprint := "15172929016503072756")
-A scalar operand is either a value of its type or a reference to a part of a cell, at a path of fields, that holds a complete scalar of its type: the root of a variable's cell, or a field of a struct parameter. Both kinds load at the usual operand rank, and both keep their type in every store that overwrites their own.
+A scalar operand is either a value of its type or a reference to a complete scalar of its type in a cell. It can name a scalar variable, a field of a struct parameter, or an element of a list variable. Both kinds load at the usual operand rank, and both keep their type in every store that overwrites their own.
 :::
 
 :::readable MojoGrimoire.Soundness.inspectPart MojoGrimoire.Soundness.readPart (fingerprint := "7642592404369096782")

@@ -5,8 +5,8 @@ import MojoGrimoire.Soundness.StructFragment
 
 /-!
 The places that the arguments of `print` keep for a delayed check, and the
-marks of those places: only variables and field reads contribute them, and
-checking them again at any marks reads the state alone. No argument of
+marks of those places: only variables, field reads and element reads
+contribute them, and checking them again at any marks reads the state alone. No argument of
 `print` carries literal storage for a delayed check.
 -/
 

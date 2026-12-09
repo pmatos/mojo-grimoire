@@ -102,8 +102,8 @@ theorem scalarLocOf {prog : Program} {P : List (Name × Ty)} {s : Check.State} (
     {e : Expr} (h : opArg prog P e = true) (notPlace : ∀ p, e ≠ .place p) (st : Bool)
     (mutableOf : Place → CheckM Bool) :
     CheckReads (locOfAs prog st e mutableOf) s (fun r => r = none ∨ r = some ([], false)) := by
-  rcases opArg_cases h with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨p, _, _, rfl, _⟩ | ⟨f, args, rfl, callee, -⟩ |
-    ⟨_, _, rfl, _⟩ | ⟨_, _, _, rfl, _⟩
+  rcases opArg_cases h with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨p, rfl⟩ | ⟨f, args, rfl, callee, -⟩ |
+    ⟨_, _, rfl, _⟩ | ⟨_, _, _, rfl, _, _⟩
   · rw [Check.locOfAs_int]; exact CheckReads.pure _ (.inl rfl)
   · rw [Check.locOfAs_bool]; exact CheckReads.pure _ (.inl rfl)
   · exact absurd rfl (notPlace p)

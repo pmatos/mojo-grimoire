@@ -141,9 +141,10 @@ An $`\mathsf{if}` with no $`\mathsf{else}` has an empty else block. The Lean
 calls the declaration `decl`, the loop `whileLoop` and the return `ret`.
 $`\mathsf{ref}~x = e` binds $`x` to the location that $`e` names, a place
 or a call that returns a reference, so that $`x` is another name for it.
-$`\_ = e` evaluates $`e` and discards it: a place, or a call that
-returns a reference, is only located, neither copied nor moved, and any
-other value is destroyed after the values that its operation last uses.
+$`\_ = e`, also written $`\mathsf{var}~\_ = e`, evaluates $`e` and
+discards it, and declares nothing: a place, or a call that returns a
+reference, is only located, neither copied nor moved, and any other value
+is destroyed after the values that its operation last uses.
 
 Only the destruction of values adds the two drop statements. $`\mathsf{drop}~p`
 takes the value out of $`p` and destroys it. An empty place makes this
