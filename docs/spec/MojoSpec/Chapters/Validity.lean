@@ -45,12 +45,32 @@ specification prints `[[5], [2]]`
 
 ## References invalidated by a later operand
 
-The compiler reads the first element of a bare literal, and the
-places of a literal nested in a literal operand, only once the later
-operands are evaluated, and rejects `[sel(xs[0], y), grow(xs)]` where
-`grow` appends to `xs`, and `print([[v[0][0]]], v[0])`; the specification
-accepts both ([#140](https://github.com/pmatos/mojo-grimoire/issues/140),
-[#308](https://github.com/pmatos/mojo-grimoire/issues/308)).
+The compiler reads the first element of a bare literal only once the
+later operands are evaluated, and rejects `[sel(xs[0], y), grow(xs)]`
+where `grow` appends to `xs`; the specification accepts it
+([#140](https://github.com/pmatos/mojo-grimoire/issues/140)). It reads
+a call that returns a reference inside a nested literal late too, and
+rejects `var q: List[List[Int]] = [[same(v[0])], grow(v)]`, where `same`
+returns a reference to its argument; the specification accepts it
+([#308](https://github.com/pmatos/mojo-grimoire/issues/308)). So it
+does for the nested literal of `List[u]([...])`, and rejects
+`List[Array[Int, 1]]([[w[0]], bump(w)])` where `bump` changes `w`; the
+specification accepts it
+([#759](https://github.com/pmatos/mojo-grimoire/issues/759)).
+
+## A place used after a typed literal transfers it
+
+```
+def main():
+    var b: List[Int] = [1]
+    var q: List[List[Int]] = [b^]
+    print(b)
+```
+
+The compiler rejects the use of `b` after the literal moves it, and a
+second `b^` beside `[[b[0]], b^]` as an argument; the specification
+accepts both, and their runs get stuck
+([#758](https://github.com/pmatos/mojo-grimoire/issues/758)).
 
 ## A field of `self` in `__deinit__` moved out and refilled
 
@@ -130,6 +150,31 @@ specification reads the type, and prints `1 5`. A ruling is pending
 ([#232](https://github.com/pmatos/mojo-grimoire/issues/232)).
 
 # Programs the specification rejects and the compiler accepts
+
+## A nested literal beside a later literal that transfers its place
+
+```
+@fieldwise_init
+struct T(ImplicitlyCopyable, Movable):
+    var n: Int
+
+def main():
+    var t = T(1)
+    var q = [[t], [t^]]
+    print(q[0][0].n, q[1][0].n)
+```
+
+The compiler builds `[t]` before `[t^]` moves `t`, and prints `1 1`.
+The specification rejects it as $`\mathsf{uninitializedUse}`, and the
+same literal with the type `List[List[T]]` gets stuck
+([#308](https://github.com/pmatos/mojo-grimoire/issues/308)).
+
+## An untyped literal of a list transfer and a list literal
+
+The compiler infers `List[List[Int]]` for `[b^, [b[0]]]`, with `b` a
+`List[Int]`, and `print([b^, [b[0]]])` prints `[[1], [1]]`; the
+specification rejects it as $`\mathsf{typeMismatch}`
+([#760](https://github.com/pmatos/mojo-grimoire/issues/760)).
 
 ## `p^` passed to a `read` parameter
 

@@ -169,6 +169,9 @@ private def prints (body : List String) (out : List String) : Bool :=
 #guard stale ["print([[v[0][0]]], v[0][0])"]
 #guard stale ["print([[v[0][0]]], len(v[0]))"]
 #guard stale ["print([[w[0]]], w.pop())"]
+-- ... at any depth.
+#guard stale ["print([[[v[0][0]]]], v[0])"]
+#guard stale ["print([[[w[0]]]], w.pop())"]
 -- ... but not after a sibling place.
 #guard prints ["var q: List[List[Int]] = [v[0].copy(), [v[0][0]]]", "print(q)"] ["[[1], [1]]"]
 -- A transfer among a literal's own elements moves once the literal is
@@ -181,6 +184,11 @@ private def prints (body : List String) (out : List String) : Bool :=
 -- literal's place uninitialized.
 #guard match runWith ["def takeCopy(var b: List[Int]) -> List[Int]:", "    return b.copy()", ""]
     ["var b: List[Int] = [1]", "var q: List[List[Int]] = [[b[0]], takeCopy(b^)]", "print(q)"] with
+  | some (.rejected ⟨"main", .uninitializedUse _⟩) => true
+  | _ => false
+-- So does a later operand's call that takes the literal's own transfer.
+#guard match runWith ["def show(q: List[List[Int]], n: Int):", "    print(q, n)", ""]
+    ["var b: List[Int] = [1]", "show([[b[0]], b^], takeList(b^))"] with
   | some (.rejected ⟨"main", .uninitializedUse _⟩) => true
   | _ => false
 /-- A function `f` that takes such an array by the convention `conv`, and

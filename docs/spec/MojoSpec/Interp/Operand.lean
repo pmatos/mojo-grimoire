@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Operands and arguments: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15728214239495122299")
+:::moduleDocs (fingerprint := "5627880016724980906")
 :::
 
 The arguments and operands of the evaluator: what a call receives, what
@@ -100,7 +100,7 @@ temporary slot. A borrowed integer literal receives its copy after the
 remaining arguments have been evaluated.
 :::
 
-:::readable MojoGrimoire.Interp.Operand.hasGetter MojoGrimoire.Interp.Operand.literalRank MojoGrimoire.Interp.Operand.rank MojoGrimoire.Interp.literalValues MojoGrimoire.Interp.literalValue MojoGrimoire.Interp.Pending.rank MojoGrimoire.Interp.fieldRank MojoGrimoire.Interp.loadFirst (fingerprint := "15744511169228721320")
+:::readable MojoGrimoire.Interp.Operand.hasGetter MojoGrimoire.Interp.Operand.literalRank MojoGrimoire.Interp.Operand.rank MojoGrimoire.Interp.literalValues MojoGrimoire.Interp.literalValue MojoGrimoire.Interp.Pending.rank MojoGrimoire.Interp.fieldRank MojoGrimoire.Interp.loadFirst (fingerprint := "15505063824008357685")
 *Definition: reading the operands.* An operation's operands are read in
 four rounds, each in order: the copies into `var` parameters, and into
 struct fields of a `@fieldwise_init` construction, then the subscripts

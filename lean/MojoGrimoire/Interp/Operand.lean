@@ -87,12 +87,12 @@ def Operand.hasGetter : Operand → Bool
   | _ => false
 
 /-- When the element `o` of a literal is read once the literal is built:
-the elements in source order, and a place that a transfer moves last, `1`,
-so that a nested literal is built before its later sibling moves a place
-(#308). -/
+the elements in source order, `2`, as `Operand.rank` ranks a plain
+operand, and a place that a transfer moves last, `3`, so that a nested
+literal is built before its later sibling moves a place (#308). -/
 def Operand.literalRank : Operand → Nat
-  | .moved _ => 1
-  | _ => 0
+  | .moved _ => 3
+  | _ => 2
 
 /-- When the operand `o` is read among its operation's: a subscript read
 late, and a literal that reads one, `1`, before any other, `2`, and a

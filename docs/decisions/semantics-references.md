@@ -128,11 +128,12 @@ choices (#18):
   operand that transfers a place gives it up only once the literal is
   built: `print([b[0]], b^)` runs, but `print([b[0]], take(b^))` is a use
   of `b` after its move, as the call takes `b` before. A literal nested in
-  a literal operand is built in turn: its places are read after the
-  operation's later operands, so `print([[v[0][0]]], v[0])` is rejected,
-  but not after the literal's own later elements, so
-  `print(r > [[b[0]], b^])` runs. A later sibling call runs first and
-  invalidates them; a call taking a sibling's transfer runs first and
+  a literal operand, at any depth, is built in turn: its places are read
+  after the operation's later operands, so `print([[v[0][0]]], v[0])` and
+  `print([[[v[0][0]]]], v[0])` are rejected, but before the literal's own
+  transfers move, so `print(r > [[b[0]], b^])` runs. A later sibling call
+  runs first and invalidates them; a call taking a sibling's transfer, or
+  a later operand's call taking the literal's own transfer, runs first and
   leaves them uninitialized (#308).
 - An assignment through a reference into a list element is rejected
   (`invalidatedReference`) when its own value invalidates the reference:

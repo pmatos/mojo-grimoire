@@ -189,19 +189,28 @@ def nestedLocs (prog : Program) : Expr → CheckM (List Place)
   | .list .. => pure []
   | e => lateLocs prog e
 
+mutual
 /-- The places that `e`, an element of a literal, reads once the literal
-is built: a literal inside a literal is built in its turn, so it reads
-what its own elements read late (`lateLocsList`), before the enclosing
-literal's later elements move a place; any other element reads what it
-reads late of its own (`nestedLocs`, #308). -/
+is built: a literal inside a literal, at any depth, is built in its turn,
+so it reads what its own elements read so (`elemLocsList`), before the
+enclosing literal's later elements move a place; any other element reads
+what it reads late of its own (`nestedLocs`, #308). -/
 def elemLocs (prog : Program) : Expr → CheckM (List Place)
-  | .list _ es => lateLocsList prog es
+  | .list _ es => elemLocsList prog es
   | e => nestedLocs prog e
 
-/-- The places that the direct transfers among `es`, the elements of a
-literal, move. The compiler moves them once the literal is built, after
-its elements are read, so a nested literal's places are not read in the
-state they leave (#308). -/
+/-- The places that the elements `es` of a literal read once it is built,
+in order (`elemLocs`). -/
+def elemLocsList (prog : Program) : List Expr → CheckM (List Place)
+  | [] => pure []
+  | e :: es => do pure ((← elemLocs prog e) ++ (← elemLocsList prog es))
+end
+
+/-- The places that the direct transfers among `es`, the operands of an
+operation or the elements of a literal, move. The compiler moves them once
+every operand is read, or once the literal is built, after its elements
+are read, so a nested literal's places are not read in the state they
+leave (#308). -/
 def literalTransfers : List Expr → List Place
   | [] => []
   | .transfer q :: es | .temp _ (.transfer q) :: es => q :: literalTransfers es
@@ -212,6 +221,32 @@ among its elements (`literalTransfers`), or none for another operand. -/
 def operandTransfers : Expr → List Place
   | .list _ es | .withDrops (.list _ es) _ _ _ => literalTransfers es
   | _ => []
+
+mutual
+/-- The places that the transfers in `e` move, at any depth, those in the
+indices of its places included. -/
+def transfersIn : Expr → List Place
+  | .transfer q => q :: placeTransfers q
+  | .place q | .copy q => placeTransfers q
+  | .method q _ args => placeTransfers q ++ transfersInList args
+  | .call _ args | .list _ args | .listInit _ args => transfersInList args
+  | .binary _ a b => transfersIn a ++ transfersIn b
+  | .unary _ a | .withDrops a _ _ _ | .temp _ a => transfersIn a
+  | .int _ | .bool _ | .str _ => []
+
+/-- The places that the transfers in `es` move (`transfersIn`). -/
+def transfersInList : List Expr → List Place
+  | [] => []
+  | e :: es => transfersIn e ++ transfersInList es
+
+/-- The places that the transfers in the place `p` move: `q` of a `q^`
+it goes through, and those in its indices. -/
+def placeTransfers : Place → List Place
+  | .var _ => []
+  | .field q _ => placeTransfers q
+  | .transferred q => q :: placeTransfers q
+  | .index q i => placeTransfers q ++ transfersIn i
+end
 
 /-- The places that the literal operand `e` reads once every operand of its
 operation is evaluated: Mojo builds a literal operand only then (#282), so
@@ -264,11 +299,13 @@ transfer that the explicit form moves into a hidden cell, as an origin
 argument of a call that returns a reference, is such an operand too
 (#38). So is a transfer among the literal operand's own elements, which
 the compiler moves once it is built, so `print(r > [[b[0]], b^])` runs
-(#308). -/
+(#308), unless a later operand transfers that place too: a call that
+takes it runs first, so `f([[b[0]], b^], take(b^))` is rejected. -/
 def recheckLiterals (prog : Program) : List Expr → List Nat → CheckM Unit
   | e :: es, k :: ks => do
-    let moved := (es.filterMap fun | .transfer q | .temp _ (.transfer q) => some q | _ => none)
-      ++ operandTransfers e
+    let taken := transfersInList es
+    let moved := literalTransfers es
+      ++ (operandTransfers e).filter fun q => !taken.any (overlaps · q)
     for p in ← literalLocs prog e do
       tryCatch (do let _ ← readPlace prog p) fun err => do
         unless err matches .uninitializedUse _ && moved.any (overlaps · p) do throw err

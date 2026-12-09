@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Changes and late re-checks: readable blocks" =>
 
-:::moduleDocs (fingerprint := "1678835869741793696")
+:::moduleDocs (fingerprint := "13274314558991138200")
 :::
 
 The changes that validation records, and the operands it checks again
@@ -39,8 +39,8 @@ with `ref` is invalidated apart (`State.interior`): a store through it is
 rejected only when it was invalidated before the store's value. A literal
 operand is built only once every operand of its operation is evaluated,
 so what its elements read is read late too (`literalLocs`), and a literal
-nested in one with them, before its own later elements move a place
-(`elemLocs`).
+nested in one, at any depth, with them, before the transfers among its
+elements move a place (`elemLocs`).
 
 Mojo reads a place operand only once every operand of its operation is
 evaluated, and so it reads a call that returns a reference, used as a
@@ -79,7 +79,7 @@ change nothing. The references that such a subscript invalidates are kept
 apart from the others, as `State.interior` says.
 :::
 
-:::readable MojoGrimoire.Check.requireUnchanged MojoGrimoire.Check.recheckLocs MojoGrimoire.Check.lateLocs MojoGrimoire.Check.lateLocsList MojoGrimoire.Check.locsOf MojoGrimoire.Check.nestedLocs MojoGrimoire.Check.elemLocs MojoGrimoire.Check.literalLocs MojoGrimoire.Check.literalElemLocs MojoGrimoire.Check.literalPlaceLocs MojoGrimoire.Check.literalTransfers MojoGrimoire.Check.operandTransfers MojoGrimoire.Check.recheckPlaces MojoGrimoire.Check.recheckLiterals MojoGrimoire.Check.recheckArgs MojoGrimoire.Check.firstElemLocs (fingerprint := "6175008589738961526")
+:::readable MojoGrimoire.Check.requireUnchanged MojoGrimoire.Check.recheckLocs MojoGrimoire.Check.lateLocs MojoGrimoire.Check.lateLocsList MojoGrimoire.Check.locsOf MojoGrimoire.Check.nestedLocs MojoGrimoire.Check.elemLocs MojoGrimoire.Check.elemLocsList MojoGrimoire.Check.literalLocs MojoGrimoire.Check.literalElemLocs MojoGrimoire.Check.literalPlaceLocs MojoGrimoire.Check.literalTransfers MojoGrimoire.Check.operandTransfers MojoGrimoire.Check.transfersIn MojoGrimoire.Check.transfersInList MojoGrimoire.Check.placeTransfers MojoGrimoire.Check.recheckPlaces MojoGrimoire.Check.recheckLiterals MojoGrimoire.Check.recheckArgs MojoGrimoire.Check.firstElemLocs (fingerprint := "7381253120880517970")
 *Rule: places read late.* Mojo reads a place operand only once every
 operand of its operation is evaluated, and a place passed by reference is
 used during the call. So once the operands are checked, every operand that
@@ -107,14 +107,16 @@ is given up only once the literal is built, so `print([b[0]], b^)` runs,
 while a call that takes $`q\,\hat{}` runs first. So is a place moved into
 a hidden cell as an origin argument of a call that returns a reference:
 `len(pick([b[0]], b^))` runs too. A literal among the
-elements of a literal is built in its turn, before the elements after it
-are evaluated, so it reads its places after the operation's later
-operands, which may invalidate them, but not after the literal's own
-later elements move a place: `print([[v[0][0]]], v[0])` is rejected, and
-so is `[[v[0][0]], bump(v)]`, while `print(r > [[b[0]], b^])` runs. A
+elements of a literal, at any depth, is built in its turn as the
+enclosing literal is built: it reads its places after the operation's
+later operands and the enclosing literal's later elements are evaluated,
+which may invalidate them, so `print([[v[0][0]]], v[0])`,
+`print([[[v[0][0]]]], v[0])` and `[[v[0][0]], bump(v)]` are rejected. A
 transfer among the literal's own elements, $`q\,\hat{}`, moves $`q` only
-once the literal is built, so it does not invalidate the nested literal's
-place either (`literalTransfers`); a call that takes the transfer runs
-first.
+once the literal is built, so it does not leave the nested literal's
+place uninitialized (`literalTransfers`): `print(r > [[b[0]], b^])` runs.
+A call that takes $`q\,\hat{}`, among the literal's elements or among
+the operation's later operands, runs first (`transfersIn`), so
+`[[b[0]], take(b^)]` and `f([[b[0]], b^], take(b^))` are rejected.
 Both rejections are checks of the flow phase. A getter with explicit cleanup retains its receiver until the load.
 :::
