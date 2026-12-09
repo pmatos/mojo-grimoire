@@ -99,13 +99,14 @@ the records a run can reach, `Check.PartsLinked`, in new modules under
   moved part between them. A part strictly above a part that may hold a
   value is a piece, has a moved part below it, or is held whole again.
   Parts shallower than `start` do not count, as in `cannotEnd`.
-- Declarations and parameters start with it (`PartsLinked.whole`,
-  `PartsLinked.blank`, `paramState_linked`). The joins of an `if` and of a
+- Declarations, parameters and hidden temporaries start with it
+  (`PartsLinked.declared`, `paramState_linked`, `PartsLinked.refilled`). The joins of an `if` and of a
   loop keep it (`PartsLinked.join`, `PartsLinked.joinMay`), and so do a
   transfer out of a part (`PartsLinked.moved`, on `movedPart`) and an
-  assignment (`PartsLinked.assigned`, on the record `checkAssign` sets).
-  The last two take as hypotheses that the part is a path along fields
-  (`ValidPath`) and that each struct names a field once.
+  assignment (`PartsLinked.assignedRecord`, on the record `checkAssign`
+  sets). The last two take as hypotheses that the part is a path along
+  fields (`ValidPath`) and that each struct names a field once, which an
+  accepted program does (`accepted_fields_distinct`).
 - A record with the invariant that may not end makes every record that
   widens it fail too (`cannotEnd_widens`). Hence, if the record after the
   join of an `if` may end, so may each branch's record that has the
@@ -121,3 +122,35 @@ not `__init__` do not have the invariant, and no rule changes them. These
 are facts about each step; the induction over the statements of a body,
 which shows that every record a run reaches has the invariant, belongs to
 the drops proof of #34 step 5 and to #35 step 3, which use them.
+
+## Step 8a: the order of destruction
+
+The human ruled on 2026-12-09 (#654) that step 8 proves the order of
+destruction, in two PRs. 8a admits no new program and changes no pinned
+statement. `Soundness/DestroyOrder.lean` states, over the whole machine
+(`RunsAs`), so that the order shows in the lines that destructors print:
+
+- Each way of destroying several values runs its destructions one at a
+  time, in the order of its list, each from the machine that the one before
+  it leaves (`InOrder`): an operation's drops (`dropAllOrder`); what a call
+  made, the last made first, after the write-backs of the elements of
+  `Int`s passed `mut` (`dropMadeOrder`, `dropMadeOrder_noBack`); a drop
+  statement and the rest of its block (`dropStmtOrder`); and what a
+  function owns when it returns, in the reverse of its scope's list
+  (`destroyOwnedOrder`). That list holds the locals, the last declared
+  first, then the parameters in order, so the parameters go first, the
+  last first, then the locals, the first declared first. In the programs
+  probed, elaboration's drops before each `return` leave nothing for it.
+- One destruction takes the value out first, so a destructor runs from a
+  machine in which its place holds nothing (`destroyRefOrder`).
+- A struct with no destructor destroys its fields in the order the value
+  holds them (`fieldsOrder`), which is their declared order for a complete
+  value (`declaredFieldsOrder`).
+
+`RunsAs` describes no run that returns, so a block is described from a
+drop statement to a rest that is itself described by `RunsAs`.
+`MojoGrimoireTest/Soundness/DestroyOrder.lean` derives the printed order
+from these theorems and pins the outputs of two programs, checked against
+the reference compiler. Which places each list holds, and so the
+compiler's order of parameters, made values and locals, is 8b, about
+elaboration, after step 3.

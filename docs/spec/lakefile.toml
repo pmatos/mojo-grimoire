@@ -17,9 +17,17 @@ name = "modelSources"
 path = "../../lean/MojoGrimoire"
 text = true
 
+# The chapters of Appendix A render the Markdown entry files of the
+# directories beside them (MojoSpecSite/Appendix.lean), so they are rebuilt
+# whenever one of those files changes.
+[[input_dir]]
+name = "appendixEntries"
+path = "MojoSpec/Chapters"
+text = true
+
 [[lean_lib]]
 name = "MojoSpec"
-needs = ["modelSources"]
+needs = ["modelSources", "appendixEntries"]
 
 [[lean_lib]]
 name = "MojoSpecSite"
