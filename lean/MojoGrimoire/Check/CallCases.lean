@@ -241,6 +241,9 @@ theorem checkConstructed_call (prog : Program) (p : Place) (f : Name) (args : Li
 theorem placeDrops_var (x : Name) : placeDrops (.var x) = [] := by first | (rw [placeDrops]; done) | (rw [placeDrops]; rfl) | (unfold placeDrops; rfl) | (rw [placeDrops] <;> (intros; contradiction))
 theorem placeDrops_field (q : Place) (f : Name) : placeDrops (.field q f) = placeDrops q := by first | (rw [placeDrops]; done) | (rw [placeDrops]; rfl) | (unfold placeDrops; rfl) | (rw [placeDrops] <;> (intros; contradiction))
 
+theorem placeDrops_index (q : Place) (i : Expr) : placeDrops (.index q i) = placeDrops q ++ exprDrops i := by
+  rw [placeDrops]
+
 theorem exprDrops_int (n : Int) : exprDrops (.int n) = [] := by first | (rw [exprDrops]; done) | (rw [exprDrops]; rfl) | (unfold exprDrops; rfl) | (rw [exprDrops] <;> (intros; contradiction))
 theorem exprDrops_bool (b : Bool) : exprDrops (.bool b) = [] := by first | (rw [exprDrops]; done) | (rw [exprDrops]; rfl) | (unfold exprDrops; rfl) | (rw [exprDrops] <;> (intros; contradiction))
 theorem exprDrops_place (p : Place) : exprDrops (.place p) = placeDrops p := by first | (rw [exprDrops]; done) | (rw [exprDrops]; rfl) | (unfold exprDrops; rfl) | (rw [exprDrops] <;> (intros; contradiction))

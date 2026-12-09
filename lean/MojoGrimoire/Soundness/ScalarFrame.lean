@@ -164,6 +164,23 @@ theorem lookup {prog store vars env} (frame : ScalarFrame prog store vars env)
       store[loc]? = some w ∧ ScalarCell v w :=
   frame.lookupLocal mem fun S h => by rcases ty with t | t <;> rw [t] at h <;> cases h
 
+/-- An initialized list variable holds a list of complete scalars at its root. -/
+theorem lookupList {prog : Program} {vars : List VarState} {env : Env} {store : Array Value} {x : Name}
+    {v : VarState} {u : Ty} (frame : ScalarFrame prog store vars env)
+    (found : vars.find? (·.name == x) = some v) (list : v.ty = .list u)
+    (init : initialized v.uninit [] = true) :
+    ∃ loc es, env.lookup x = some (varBinding loc v) ∧ store[loc]? = some (.list es) ∧
+      ∀ w ∈ es, ScalarValue u w := by
+  have name : v.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
+  obtain ⟨loc, w, lookup, slot, cell⟩ :=
+    frame.lookupLocal (List.mem_of_find?_eq_some found) (fun S h => by rw [list] at h; cases h)
+  rw [name] at lookup
+  have full := cell.full init
+  rw [list] at full
+  cases full with
+  | scalar typed => cases typed
+  | list _ typed => exact ⟨loc, _, lookup, slot, typed⟩
+
 end ScalarFrame
 
 /-- A cell that holds a scalar fits a variable whose cell it held one of

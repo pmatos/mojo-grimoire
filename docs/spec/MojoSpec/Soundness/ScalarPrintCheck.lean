@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Checking the arguments of print" =>
 
-:::moduleDocs (fingerprint := "77379858603305350")
+:::moduleDocs (fingerprint := "3099604004693323747")
 :::
 
 Every argument to a valid scalar print statement has an integer or Boolean type.
@@ -16,6 +16,6 @@ Every argument to a valid scalar print statement has an integer or Boolean type.
 A successful check that a builtin name can be called changes nothing but the changes it records. Visiting scalar print arguments records a change mark for each and preserves each typing result.
 :::
 
-:::readable MojoGrimoire.Soundness.checkedScalarPrint (fingerprint := "17730480626678259977")
-In a scope of variables with ordinary names, each owned, `read` or `mut`, each an `Int` or a `Bool`, a list of either when the function's list variables name it, or a struct when it is one of the function's struct parameters, which are `read`, if a print statement whose arguments are expressions of the fragment that avoid the list variables passes validation, in either phase of validation, whether or not it is reachable, each argument has a scalar type and the validation state is preserved but for the changes its arguments record. This holds for every number of arguments, including zero.
+:::readable MojoGrimoire.Soundness.checkedScalarPrint (fingerprint := "10086414493736404028")
+In a scope of variables with ordinary names, each owned, `read` or `mut`, each an `Int` or a `Bool`, a list of either when the function's list variables name it, or a struct when it is one of the function's struct parameters, which are `read`, if a print statement whose arguments are expressions of the fragment that use list variables only where the fragment allows passes validation, in either phase of validation, whether or not it is reachable, each argument has a scalar type and the validation state is preserved but for the changes its arguments record. This holds for every number of arguments, including zero.
 :::
