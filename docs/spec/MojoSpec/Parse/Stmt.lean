@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Statements and declarations: readable blocks" =>
 
-:::moduleDocs (fingerprint := "12146695842768667176")
+:::moduleDocs (fingerprint := "8519968761893628504")
 :::
 
 The syntax of statements, blocks, functions, structs and programs.
@@ -25,7 +25,10 @@ the `else` block. `print(…)` is a statement of its own, and `x += e`,
 `x` and `e`, which inference replaces: by `x.__iadd__(e)` when `x` is a
 struct, and otherwise by `x = x + e`, `x = x - e` or `x = x * e`.
 No name of a program is such a callee. `_ = e` is the statement
-`discard e`. An expression beginning with unary `-` or `not` is also an
+`discard e`, and so is `var _ = e`, which declares nothing, so that a
+read of `_` after either is `unknownVariable`. `var _: T = e`, `var _: T`,
+`var _` and `ref _ = e` still declare `_`, and a function, a struct or a
+field may still be named `_`. An expression beginning with unary `-` or `not` is also an
 expression statement. `break` and `continue` are calls
 of callees of their names too (`loopExits`). A string literal on a line
 of its own, a docstring, is skipped. The line where each statement
@@ -52,7 +55,7 @@ function or struct of a program has, since both are keywords. Both are outside t
 subset, which the check of the constructs outside it reports.
 :::
 
-:::readable MojoGrimoire.Parse.simpleStmt MojoGrimoire.Parse.exprTail MojoGrimoire.Parse.stmt MojoGrimoire.Parse.ifRest MojoGrimoire.Parse.block MojoGrimoire.Parse.stmts (fingerprint := "3996972570600403062")
+:::readable MojoGrimoire.Parse.simpleStmt MojoGrimoire.Parse.exprTail MojoGrimoire.Parse.stmt MojoGrimoire.Parse.ifRest MojoGrimoire.Parse.block MojoGrimoire.Parse.stmts (fingerprint := "3755918170590069806")
 *Definition: statements and blocks.*
 
 $$`\begin{array}{lcl}
@@ -77,10 +80,11 @@ whose first operand is that chain. The line where each statement starts is
 recorded, an `elif`'s and a simple statement's on the line of its block's
 `:` included, each statement before the statements it holds. The name of a
 `var` or `ref` declaration is read by `declName`, so `fn` there is the
-syntax error for `fn`.
+syntax error for `fn`. A declaration $`\mathsf{var}~\_ = e`, with no type,
+declares nothing: it is the discard statement $`\_ = e`.
 :::
 
-:::readable MojoGrimoire.Parse.conv MojoGrimoire.Parse.params MojoGrimoire.Parse.originNames MojoGrimoire.Parse.funDecl (fingerprint := "5150492073254384094")
+:::readable MojoGrimoire.Parse.conv MojoGrimoire.Parse.params MojoGrimoire.Parse.originNames MojoGrimoire.Parse.funDecl (fingerprint := "14507599834471778006")
 *Definition: functions.*
 
 $$`\begin{array}{lcl}
@@ -106,7 +110,7 @@ the struct it belongs to and the line of its `def`, for the check of
 overloads.
 :::
 
-:::readable MojoGrimoire.Parse.conformances MojoGrimoire.Parse.PState.deinitScope MojoGrimoire.Parse.members MojoGrimoire.Parse.structDecl (fingerprint := "9806721437162989173")
+:::readable MojoGrimoire.Parse.conformances MojoGrimoire.Parse.PState.deinitScope MojoGrimoire.Parse.members MojoGrimoire.Parse.structDecl (fingerprint := "14021417666683842069")
 *Definition: structs.*
 
 $$`\begin{array}{lcl}

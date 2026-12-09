@@ -1,0 +1,14 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "mkm 1",
+    "del M 1",
+    "mkm 2",
+    "del M 2",
+    "mkm 3",
+    "del M 3",
+    "end"
+  ],
+  "class": null,
+  "diagnostic": null
+}
