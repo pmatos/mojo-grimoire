@@ -1,7 +1,9 @@
 # Current decisions: semantics
 
 This page records the reference and the rules of the model. Companion
-pages cover [references](semantics-references.md), [lists and
+pages cover [references](semantics-references.md),
+[references invalidated by a change](semantics-references-invalidation.md),
+[lists and
 arrays](semantics-lists.md), [indexing an `Int`](semantics-int-index.md),
 [operators and calls on structs](semantics-operators.md),
 [comparisons](semantics-comparisons.md), [transfers that do not
@@ -89,8 +91,10 @@ each from a literal or `List[u]()`, and read them through `len`
 [list-locals.md](semantics-soundness/list-locals.md)), beside such
 structs. The literal's elements are evaluated left to right and read
 once every one is evaluated. Elaboration inserts nothing for these
-lists, which need no destruction. The rest of structs, copies and moves
-(#34), destruction (#35), lists (#36) and references (#37) come next,
+lists, which need no destruction. `soundStructFunctions` also covers
+read-only struct parameters, reads of their scalar fields and fieldwise
+constructions passed as arguments (#34). The rest of structs, copies
+and moves (#34), destruction (#35), lists (#36) and references (#37) come next,
 and with #37 the fragment is the whole language
 ([scalar-functions.md](semantics-soundness/scalar-functions.md)).
 
@@ -139,8 +143,10 @@ two disagree, the model follows the compiler.
   copy of either operand into the result (#357, #362), but for an `if`
   or `while` condition, which the model rejects as `typeMismatch` (#195,
   [semantics-operators.md](semantics-operators.md#what-is-not-yet-modelled)).
-  `notAPlace` is left for a temporary origin argument of a returned
-  reference, which the compiler reports as `escapingReference` (#366). A method
+  `notAPlace` is left for an expression that the checker cannot locate
+  where a `ref` binding or an expression statement needs a location
+  (#378, #379); a return of a temporary origin argument is
+  `escapingReference`, as the compiler reports it (#366). A method
   call, a subscript or a field of a temporary, such as `A(1).bump()` or
   `bump(In(3).n)`, is outside the subset (#206), and the pin reports it
   `immutablePlace` too.
@@ -241,9 +247,12 @@ two disagree, the model follows the compiler.
   again from that state, and after the loop (#51).
 - Only a struct has fields; a struct, a list and an array have methods,
   but `copy`, which a list and an array have whatever their elements, as
-  do an `Int`, a `Bool` and a struct that can be copied; a struct that
-  cannot be copied lacks it as `notCopyable`, and `None` as
-  `unknownAttribute` (#410). An array and a list also have the comparison
+  do an `Int`, a `Bool` and a struct that can be copied; a list's or an
+  array's copy of elements that cannot be copied fails the element
+  constraint, `violatedConstraint`, and a struct that cannot be copied
+  lacks it as `notCopyable`, and `None` as `unknownAttribute` (#410,
+  #428, [semantics-lists.md](semantics-lists.md#lists)). An array and a
+  list also have the comparison
   methods of their operators, which they may call by name with the same
   meaning: an array the six `__lt__`, `__le__`, `__gt__`, `__ge__`,
   `__eq__` and `__ne__`, and a list `__eq__` and `__ne__` (#236,

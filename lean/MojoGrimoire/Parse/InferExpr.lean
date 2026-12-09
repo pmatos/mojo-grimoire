@@ -31,9 +31,10 @@ than `and` and `or` whose other operand is an `Int`, as Mojo reads it
 that operand's type, as the argument of its comparison method, when it
 fits it (`MojoGrimoire.Check.literalFits`): on the right, of the left
 operand, and on the left, of a right operand that is no literal and
-whose comparison conforms (#166), unless either operand is `List[u]()`,
-or a literal that holds a place whose value is not implicitly copyable
-and that the checker does not convert by its fit
+whose comparison conforms (#166), and beside a literal that has a type
+of its own, such as `List[u]()`, of that type. A comparison with a
+literal that holds a place whose value is not implicitly copyable keeps
+the expectations that the checker's fit gives it
 (`MojoGrimoire.Check.keepsBefore`, #338): such a literal on the left
 that fits is converted, and one on the right, beside an operand that is
 no literal, that does not fit keeps no type. Beside a literal on the
@@ -213,8 +214,12 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
     | _, .not => (.unary .not (if ta.any builtinTested then borrowedTransfer a' else a'), some .bool)
     | _, _ => (.unary op a', some (if op == .neg then .int else .bool))
   | .binary op a b =>
-    let (a₀, ta₀) := if a matches .list .. then (a, none) else inferExpr prog env .unknown a
-    let (b₀, tb₀) := if b matches .list .. then (b, none) else inferExpr prog env .unknown b
+    let (a₀, ta₀) := if a matches .list .. then
+        (a, match a with | .list t _ => if t == .unknown then none else some t | _ => none)
+      else inferExpr prog env .unknown a
+    let (b₀, tb₀) := if b matches .list .. then
+        (b, match b with | .list t _ => if t == .unknown then none else some t | _ => none)
+      else inferExpr prog env .unknown b
     if op == .and || op == .or then
       let (a', ta) := if a matches .list .. then inferExpr prog env .unknown a else (a₀, ta₀)
       let (b', tb) := if b matches .list .. then inferExpr prog env .unknown b else (b₀, tb₀)
@@ -243,8 +248,8 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
       (.call (methodCallee s m reflected) [borrowedOperand op ra a', borrowedOperand op rb b'],
         some fd.result)
     | none =>
-    let before := compares op && (emptyList a || emptyList b ||
-      env.heldCopy prog a && !(converts op tb₀ true &&
+    let before := compares op &&
+      (env.heldCopy prog a && !(converts op tb₀ true &&
         tb₀.any (env.literalFit prog true · (inferExpr prog env .unknown a).1 == some true)) ||
       env.heldCopy prog b && !(converts op ta₀ &&
         ta₀.any (env.literalFit prog false · (inferExpr prog env .unknown b).1 == some false)))

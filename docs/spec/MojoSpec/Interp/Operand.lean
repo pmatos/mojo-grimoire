@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Operands and arguments: readable blocks" =>
 
-:::moduleDocs (fingerprint := "7288475851385164592")
+:::moduleDocs (fingerprint := "13937118681867464595")
 :::
 
 The arguments and operands of the evaluator: what a call receives, what
@@ -43,14 +43,17 @@ operands, but after it copies the arguments of `var` parameters
 `Bool` or a `TrivialRegisterPassable` struct, passed to a `read`
 parameter is passed by value: Mojo copies it.
 
-:::readable MojoGrimoire.Interp.Arg MojoGrimoire.Interp.bindParams (fingerprint := "7934292867524013076")
+:::readable MojoGrimoire.Interp.Arg MojoGrimoire.Interp.bindParams (fingerprint := "9537028227582858869")
 *Definition: arguments.* A call receives each argument as a place, passed
 by reference to a `read`, `mut`, `ref` or `out` parameter; as a value,
 moved or copied into a `var` parameter, which the callee owns, or copied
 into a `read` parameter of type $`\mathsf{Int}` or $`\mathsf{Bool}`; or
-as a temporary stored in a location that the caller owns. A borrowing
-parameter and the caller's cleanup refer to that same location. Once
-cleanup takes its value, reading through a reference to it is stuck.
+as a temporary stored in a location that the caller owns, or, for an
+element of an $`\mathsf{Int}` passed `mut`, as such a temporary together
+with the $`\mathsf{Int}` its argument located, which the call writes it
+back into. A borrowing parameter and the caller's cleanup refer to that
+same location. Once cleanup takes its value, reading through a reference
+to it is stuck.
 The callee binds each parameter to its argument, using a fresh location
 for each by-value parameter. A borrowed place must hold a value when
 the call binds it. An `out` parameter may receive empty storage to
@@ -97,7 +100,7 @@ temporary slot. A borrowed integer literal receives its copy after the
 remaining arguments have been evaluated.
 :::
 
-:::readable MojoGrimoire.Interp.Operand.hasGetter MojoGrimoire.Interp.Operand.rank MojoGrimoire.Interp.Pending.rank MojoGrimoire.Interp.fieldRank MojoGrimoire.Interp.loadFirst (fingerprint := "776408606631486910")
+:::readable MojoGrimoire.Interp.Operand.hasGetter MojoGrimoire.Interp.Operand.rank MojoGrimoire.Interp.Pending.rank MojoGrimoire.Interp.fieldRank MojoGrimoire.Interp.loadFirst (fingerprint := "6048696881000702120")
 *Definition: reading the operands.* An operation's operands are read in
 four rounds, each in order: the copies into `var` parameters, and into
 struct fields of a `@fieldwise_init` construction, then the subscripts

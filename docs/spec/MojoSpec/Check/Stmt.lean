@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Statements: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15711140469453841742")
+:::moduleDocs (fingerprint := "10764856678275842260")
 :::
 
 The checking of statements. `MojoGrimoire.Check.Block` checks the blocks
@@ -150,7 +150,7 @@ function owns it, as Mojo does; any other returned expression is checked as
 an expression, so a place is copied implicitly.
 :::
 
-:::readable MojoGrimoire.Check.checkDeclInput MojoGrimoire.Check.checkAssign MojoGrimoire.Check.listUnknown MojoGrimoire.Check.rejectBinarySelf MojoGrimoire.Check.checkSimple (fingerprint := "810199274537148985")
+:::readable MojoGrimoire.Check.checkDeclInput MojoGrimoire.Check.checkAssign MojoGrimoire.Check.listUnknown MojoGrimoire.Check.rejectBinarySelf MojoGrimoire.Check.checkSimple (fingerprint := "7005244322337538581")
 *Rule: statements.* A statement that holds no block is checked so; an
 `if` and a loop are checked by the rule of blocks, in the next section.
 
@@ -179,7 +179,10 @@ an expression, so a place is copied implicitly.
   on a subscript of a struct that has a getter and no setter it
   is checked through the getter (`assignGetter`); else it checks
   the indices of $`p` first, as Mojo does, so that $`e` sees
-  what they move out or change. It then types $`p` in full, its fields
+  what they move out or change: a subscript of an array in $`p` thus
+  invalidates a reference into an element of a list that the array holds,
+  which $`e` reads, and the assignment is
+  $`\mathsf{invalidatedReference}`. It then types $`p` in full, its fields
   and its subscripts, before $`e`, as Mojo does, unless $`p` goes through a struct's getter (`throughGetter`). It
   then needs a place the function may change, and checks $`e`.
   A value that is a literal with no element type or an
@@ -217,7 +220,12 @@ an expression, so a place is copied implicitly.
   into the element of an $`\mathsf{Int}` is $`\mathsf{notAList}`, unless
   every index of $`p` is plain;
 * an expression statement checks its expression, once `checkSetter` has
-  checked what a setter call needs. One that returns a reference through a
+  checked what a setter call needs. One that is a place, $`p\,\hat{}`
+  included, is only typed and located (`locateReads`): it is neither
+  copied nor moved, a bare variable or a field of one need not be
+  initialized, an element reads the value it indexes and $`q\,\hat{}` the
+  value it borrows, which must be there, and $`p\,\hat{}` also needs a value
+  it could transfer. One that returns a reference through a
   reference bound to a temporary is $`\mathsf{notAPlace}`. Mojo accepts
   it, but its temporary would be destroyed twice, which is not yet
   specified;
@@ -247,8 +255,10 @@ an expression, so a place is copied implicitly.
   $`\mathsf{implicitCopy}`. A function that returns a
   reference returns a location whose origins are all within its own
   origin, as the previous section says, and that points into no temporary (`tempOrigin`): it
-  is $`\mathsf{escapingReference}` otherwise, and $`\mathsf{notAPlace}`
-  when it is a call whose origin argument is itself a temporary;
+  is $`\mathsf{escapingReference}` otherwise, a call whose origin
+  argument is itself a temporary or is read late included, which locates
+  no reference, once the returned value's type has been compared with the
+  result's (`refReturn`);
 * `drop p` requires all of $`p` to be initialized. A struct built by
   assigning all its fields may be destroyed here. A conditional
   drop also permits an empty slot. Each drop records its destructor call
@@ -261,6 +271,6 @@ That the old value may not end is a check of the flow phase's last
 stage, `ends`.
 :::
 
-:::readable MojoGrimoire.Check.checkSimple_expr MojoGrimoire.Check.checkSimple_plainExpr (fingerprint := "11772581613547338388")
-*Rule: expression statements.* An expression on a line of its own must have a type. A call also follows the rules for subscript setters and may return a reference only if it does not point into a temporary. An integer or Boolean literal, a place, or an operator expression only needs its expression validated.
+:::readable MojoGrimoire.Check.checkSimple_expr MojoGrimoire.Check.checkSimple_expr_place MojoGrimoire.Check.checkSimple_expr_transfer MojoGrimoire.Check.checkSimple_plainExpr (fingerprint := "16655571436068387098")
+*Rule: expression statements.* An expression on a line of its own must have a type. A call also follows the rules for subscript setters and may return a reference only if it does not point into a temporary. A place on a line of its own is typed and, through the elements and $`q\,\hat{}` it goes through, located; it is neither copied nor moved, so a bare variable or a field of one may be empty, while an element and $`q\,\hat{}` need the value each reads. $`p\,\hat{}` there is checked as a transfer, with the value it would give up, but moves nothing. An integer or Boolean literal, or an operator expression, only needs its expression validated.
 :::

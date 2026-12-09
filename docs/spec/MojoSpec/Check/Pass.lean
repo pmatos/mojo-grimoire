@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Checking helpers: readable blocks" =>
 
-:::moduleDocs (fingerprint := "16086439668547113388")
+:::moduleDocs (fingerprint := "11669191666157958252")
 :::
 
 Helpers for the checking of expressions (`MojoGrimoire.Check.Expr`):
@@ -72,23 +72,26 @@ instantiation phase's, and a use of an uninitialized or invalidated
 value the flow phase's.
 :::
 
-:::readable MojoGrimoire.Check.calleeBody MojoGrimoire.Check.instCall MojoGrimoire.Check.destructorOf MojoGrimoire.Check.dropCall (fingerprint := "16717970515991501688")
+:::readable MojoGrimoire.Check.calleeBody MojoGrimoire.Check.instCall MojoGrimoire.Check.destructorOf MojoGrimoire.Check.dropCall (fingerprint := "7973543060047431402")
 *Definition: calls that instantiate.* A call of $`f` instantiates the
 function $`f`, the `__init__` that the struct $`f` declares, or the method
-that $`f` names. Destroying a value of a struct calls the `__deinit__`
-that it declares, or else the destructor that Mojo synthesizes,
-`__del__`; destroying a list or an array calls its elements'. The instantiation phase records each call
+that $`f` names. Destroying a value of a struct calls the destructor it
+declares, `__deinit__` or its older name `__del__`, or else the destructor
+that Mojo synthesizes, `__del__`; destroying a list or an array calls its elements'. The instantiation phase records each call
 (`InstEvent`), and the order of the bodies follows them
 (`MojoGrimoire.Check.checkInst`).
 :::
 
-:::readable MojoGrimoire.Check.refResult (fingerprint := "2653573127044514576")
+:::readable MojoGrimoire.Check.refResult (fingerprint := "9395422792950066593")
 *Definition: the result of a call.* A call or a method call that returns a
 reference, used as a value, gives the value it points to, which must be
 implicitly copyable, unless it is used as a reference, while copies are
 checked (`copyChecks`). An argument
 through the element of an $`\mathsf{Int}` passed to a parameter that the
-origin names is $`\mathsf{notAList}`: the element has no memory origin, and the model passes the $`\mathsf{Int}` itself.
+origin names has no memory origin. Passed to a `mut` or `ref`
+parameter, the element is the temporary Mojo passes, so the reference a
+call returns points into the temporary, and that parameter's origin is
+left out.
 :::
 
 :::readable MojoGrimoire.Check.resultCopyLast MojoGrimoire.Check.returnsRef MojoGrimoire.Check.misfitFirst (fingerprint := "13599221656015074236")
@@ -108,18 +111,30 @@ element, is checked again without the checks of copies (`copyLast`), so that its
 (`misfitFirst`), as an initial value is checked.
 :::
 
-:::readable MojoGrimoire.Check.rejectIntElem MojoGrimoire.Check.rejectIntElemArg MojoGrimoire.Check.plainIndices (fingerprint := "2229652693187439561")
+:::readable MojoGrimoire.Check.rejectIntElem MojoGrimoire.Check.plainIndices (fingerprint := "7235434471671774774")
 *Rule: the element of an $`\mathsf{Int}` where the model cannot follow
 Mojo.* A place through the element of an $`\mathsf{Int}` is
 rejected there as $`\mathsf{notAList}`, once its indices
 are checked, a constant index out of the $`\mathsf{Int}`'s range being
-$`\mathsf{notAList}` too. So it is when passed to a `mut` or `ref`
-parameter: Mojo passes a temporary, written back after a `mut`
-call, which the model does not model yet. Its indices are checked
+$`\mathsf{notAList}` too. Its indices are checked
 with every check on; an index's error of a later pass is left to the
 phase that reports it, unless an outer check has every check on. An index is plain when
 it is an integer constant or a variable, which evaluating twice cannot
 change.
+:::
+
+:::readable MojoGrimoire.Check.passIntElem MojoGrimoire.Check.passPlaceArg MojoGrimoire.Check.recheckIntElemArgs MojoGrimoire.Check.recheckIntElemArgs_params_nil MojoGrimoire.Check.recheckIntElemArgs_args_nil MojoGrimoire.Check.recheckIntElemArgs_marks_nil MojoGrimoire.Check.recheckIntElemArgs_place MojoGrimoire.Check.recheckIntElemArgs_other (fingerprint := "11369582789907912966")
+*Rule: the element of an $`\mathsf{Int}` passed `mut` or `ref`.* A place
+passed `mut` or `ref` that is the element of an `Int` is the temporary
+Mojo passes: it must be initialized and of the parameter's type, and a
+`mut` temporary must be a place the function may change, since the
+write-back stores into it; any other place is passed at its parameter's
+convention (`passPlace`). Once the arguments are checked, a `mut`
+temporary whose `Int` a change the call recorded invalidated is rejected
+as $`\mathsf{invalidatedReference}`: the re-check takes an argument and
+its mark at a time, requiring the `Int` unchanged for a place a `mut`
+parameter takes, and beginning the next step for any other argument, and
+ends with no parameter, no argument or no mark left.
 :::
 
 :::readable MojoGrimoire.Check.passPlace (fingerprint := "2500036056060291548")
@@ -130,7 +145,7 @@ implicitly. No argument may be passed `out` or `deinit`. A misfit is
 reported as the call's fit says.
 :::
 
-:::readable MojoGrimoire.Check.typeFirst (fingerprint := "2876202715273152628")
+:::readable MojoGrimoire.Check.typeFirst (fingerprint := "5922300860922857585")
 *Rule: what a call types first.* Before a call reads its first argument,
 a place, the receiver of an in-place method that inference made is typed,
 its indices included. A subscript of a struct, which inference makes a

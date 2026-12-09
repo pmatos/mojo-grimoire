@@ -166,7 +166,7 @@ theorem scalarHeldLeft {prog : Program} {P : List (Name × Ty)} {a : Expr} (ha :
 
 theorem scalarKeepsBefore {prog : Program} {P : List (Name × Ty)} {a b : Expr} (ha : opArg prog P a = true)
     (hb : opArg prog P b = true) (op : BinOp) : keepsBefore prog op a b = pure false := by
-  simp [keepsBefore, scalarHeldCopy ha, scalarHeldCopy hb, scalarEmptyList ha, scalarEmptyList hb]
+  simp [keepsBefore, scalarHeldCopy ha, scalarHeldCopy hb]
 
 theorem scalarBoolRhsMisfit {prog : Program} {P : List (Name × Ty)} {b : Expr} (hb : opArg prog P b = true)
     (op : BinOp) (a : Expr) : boolRhsMisfit prog op a b = pure none := by

@@ -81,6 +81,7 @@ import MojoSpec.Soundness.ScalarBlockCheck
 import MojoSpec.Soundness.ScalarFunctions
 import MojoSpec.Soundness.ScalarMain
 import MojoSpec.Soundness.StructFragment
+import MojoSpec.Soundness.StructFunctions
 import MojoSpec.Soundness.StructValue
 import MojoSpec.Soundness.StructConstruct
 import MojoSpec.Soundness.StructRead
@@ -269,6 +270,8 @@ fragments below.
 {includeReadable "." MojoGrimoire.Soundness.ScalarFunctions "Soundness for programs of functions with struct parameters" MojoSpec.Soundness.ScalarFunctions (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.StructFragment "The fragment of functions with struct parameters" MojoSpec.Soundness.StructFragment (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.StructFunctions "Soundness of read-only struct parameters" MojoSpec.Soundness.StructFunctions (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.StructValue "Whole values of structs" MojoSpec.Soundness.StructValue (level := 1)}
 

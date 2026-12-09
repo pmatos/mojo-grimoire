@@ -40,8 +40,9 @@ it, $`\mathtt{Self}.m(\ldots)`, which calls the method of the struct.
 :::
 
 :::readable MojoGrimoire.Parse.FunDecl.withSelf MojoGrimoire.Parse.resolveSelf (fingerprint := "13629624024399227820")
-*Definition: Self in a program.* In each struct's methods, initializers and
-destructor, `Self` is the struct: in the types of their parameters and
-results, and inside their bodies. The fields of a struct, and the
-functions of the program, keep `Self` as written.
+*Definition: Self in a program.* In each struct's methods, initializers,
+destructor and destructor declarations, `Self` is the struct: in the
+types of their parameters and results, and inside their bodies. The
+fields of a struct, and the functions of the program, keep `Self` as
+written.
 :::

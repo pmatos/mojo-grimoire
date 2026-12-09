@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Functions, structs and programs: readable blocks" =>
 
-:::moduleDocs (fingerprint := "7295214436612674513")
+:::moduleDocs (fingerprint := "12193558539276172587")
 :::
 
 The declarations of the core calculus: functions, structs and programs.
@@ -75,16 +75,24 @@ a move initializer for a struct that declares no conformance.
   fields from its arguments, in order;
 * an optional initializer $`\mathsf{\_\_init\_\_}(\mathsf{out}~\mathsf{self}, \dots)`;
 * the body of an optional destructor
-  $`\mathsf{\_\_deinit\_\_}(\mathsf{deinit}~\mathsf{self})`;
+  $`\mathsf{\_\_deinit\_\_}(\mathsf{deinit}~\mathsf{self})`, also written
+  $`\mathsf{\_\_del\_\_}`, its older name;
 * its other methods;
 * the initializers it declares before the last, which nothing calls: two
   initializers are overloads, outside the subset, or an invalid pair;
   only the check for a repeat of the synthesized initializer reads
-  them;
+  them. The destructor declarations follow them, in source order, and
+  `deinitDecls` gives them; a struct that makes two is invalid;
 * whether it declares `TrivialRegisterPassable`, in which case its values
   are used by value, as an $`\mathsf{Int}`'s are.
 
 Copy and move initializers are always the ones Mojo synthesizes.
+:::
+
+:::readable MojoGrimoire.Core.StructDecl.deinitDecls (fingerprint := "16812478990924822045")
+*Definition: destructor declarations.* The destructor declarations of a
+struct, `__deinit__` and its older name `__del__`, in source order. A
+struct makes at most one: a second declaration is invalid.
 :::
 
 :::readable MojoGrimoire.Core.Member MojoGrimoire.Core.Decl (fingerprint := "16020552063474706497")

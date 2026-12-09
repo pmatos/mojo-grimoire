@@ -37,6 +37,11 @@ class ModelOutput(unittest.TestCase):
         r = model_result(1, "", "rejected: implicitCopy in main\n")
         self.assertEqual((r.outcome, r.error_class), ("rejected", "implicitCopy"))
 
+    def test_rejected_without_location(self):
+        r = model_result(1, "", "rejected: duplicate in \n")
+        self.assertEqual((r.outcome, r.error_class), ("rejected", "duplicate"))
+        self.assertIsNone(r.detail)
+
     def test_failed_keeps_output(self):
         r = model_result(2, "before\n", "run-time error: divisionByZero\n")
         self.assertEqual(r.outcome, "failed")
