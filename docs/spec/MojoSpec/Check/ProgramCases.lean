@@ -1,0 +1,32 @@
+import VersoManual
+import MojoGrimoire.Check.ProgramCases
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+/-!
+The readable blocks of the section that renders
+`MojoGrimoire.Check.ProgramCases`
+(ADR-2026-11-15-2030). Each block explains a case of the type phase and
+pins its fingerprint.
+-/
+
+#doc (Manual) "What validation does with a program, case by case" =>
+
+:::moduleDocs (fingerprint := "9758638903163085314")
+:::
+
+The type phase checks a struct's members, and a program's declarations,
+in the order Mojo reports their errors. Each fact below restates one of
+those checks one case at a time.
+
+:::readable MojoGrimoire.Check.checkStruct_eq MojoGrimoire.Check.checkTypes_eq MojoGrimoire.Check.memberName_eq MojoGrimoire.Check.addGroup_eq MojoGrimoire.Check.orderedMembers_eq MojoGrimoire.Check.repeatedBefore_eq (fingerprint := "14691215602989978162")
+A struct's check visits its members by name, each name's declarations in
+their order and the names in the order they first appear, so a method
+that redefines an earlier one of its name is rejected there; it then
+meets the cycle of its fields that no initializer meets, and its copy
+initializer when it declares none. A program's check begins with the
+names of its structs, then visits its declarations in their order, and
+last each struct's members.
+:::

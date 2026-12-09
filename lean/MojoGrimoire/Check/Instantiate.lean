@@ -1,4 +1,4 @@
-import MojoGrimoire.Check.Program
+import MojoGrimoire.Check.Types
 import MojoGrimoire.Elab.Strip
 
 /-!

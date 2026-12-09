@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Programs: readable blocks" =>
 
-:::moduleDocs (fingerprint := "17436087317779587758")
+:::moduleDocs (fingerprint := "16558905103462048786")
 :::
 
 The checking of whole programs: their declarations, and the body of every
@@ -94,7 +94,7 @@ reported instead. An initializer's first parameter is
 Each is checked in the phase it is given.
 :::
 
-:::readable MojoGrimoire.Check.checkFieldDecls MojoGrimoire.Check.checkCopyField MojoGrimoire.Check.checkInitList MojoGrimoire.Check.checkInitDecls MojoGrimoire.Check.containerStruct MojoGrimoire.Check.nestedContainer MojoGrimoire.Check.resolveStruct (fingerprint := "11028592651757098947")
+:::readable MojoGrimoire.Check.checkFieldDecls MojoGrimoire.Check.checkCopyField MojoGrimoire.Check.checkInitList MojoGrimoire.Check.checkInitDecls MojoGrimoire.Check.containerStruct MojoGrimoire.Check.nestedContainer MojoGrimoire.Check.resolveStruct (fingerprint := "10766913530674462875")
 *Rule: struct declarations.* A struct's declaration is resolved at its
 place in the source, or earlier, when a struct resolved before it reaches
 it. Its fields have distinct names, no method has a field's name,
@@ -120,11 +120,16 @@ implicitly, has the method `copy`, so a field named `copy` redefines it,
 the declaration, before the struct's other methods and every body.
 :::
 
-:::readable MojoGrimoire.Check.memberCheck MojoGrimoire.Check.checkStruct (fingerprint := "4647189626444729331")
-*Rule: structs.* A struct's members are checked once every free function
-and every struct's own declaration is: its initializer, its destructor,
-checked with the single parameter `deinit self`, and its methods, each with
-its signature and its body, in their order (`memberCheck`, which the flow
+:::readable MojoGrimoire.Check.memberCheck MojoGrimoire.Check.checkStruct MojoGrimoire.Check.memberName MojoGrimoire.Check.addGroup MojoGrimoire.Check.orderedMembers MojoGrimoire.Check.repeatedBefore (fingerprint := "9582978780520672869")
+*Rule: structs.* A struct's methods have distinct names: Mojo checks a
+name's declarations together, in their order, and the names in the order
+they first appear, so a method that redefines an earlier one of its name
+is rejected there, after that earlier declaration's body and before the
+names that follow. Its members are checked once every
+free function and every struct's own declaration is: its initializer, its
+destructor, checked with the single parameter `deinit self`, and its
+methods, each with
+its signature and its body, in that order (`memberCheck`, which the flow
 phase uses too). The copy initializer that Mojo synthesizes is
 checked right after `__init__`: the struct's copyability holds, and for
 an implicit one no field, taken in order, leads to a rejected cycle back to
@@ -144,33 +149,4 @@ struct is copyable as it declares, whatever its own fields. In the
 implicit copy initializer after `__init__`, a field on a rejected cycle
 is the error at its place too. The type phase locates the error of each
 body there, or gives its missing return (`located`).
-:::
-
-:::readable MojoGrimoire.Check.checkTypes MojoGrimoire.Check.declBodies MojoGrimoire.Check.checkFlow (fingerprint := "15956245242033545857")
-*Rule: programs.* A program is checked in three phases, the type phase,
-the flow phase and the instantiation phase
-(`MojoGrimoire.Check.checkProgram`), and is rejected with the first error
-of the first phase that finds one: Mojo reports its errors in
-tiers.
-
-The type phase follows Mojo's first pass. First, no
-struct has the name of another struct or of a function. Then, in the
-order of the declarations in the source, each free function, `main`'s
-parameters and result resolved before it must take nothing and return
-nothing, before its conventions and body, and
-a function of the name of an earlier one at its place; and each struct's
-own declaration, resolved unless a struct before it resolved it
-(`resolveStruct`), and then no two of its methods have one name. Last,
-each struct's members, in the order of the declarations. A body that can reach its end without returning the result
-it declares is not rejected there: the type phase gives it to the flow
-phase.
-
-The flow phase follows Mojo's pass manager. First,
-the first missing return in the order of the declarations is rejected.
-Then each body is checked in the order of the declarations, the members
-of the structs interleaved with the free functions (`declBodies`), up to
-every stage. When that finds a value that may not end, it is checked again
-up to the stage of uses, whose error comes first: so a value that may not
-end comes after the body's uses and what it leaves at a return.
-Last, `main` must be declared.
 :::

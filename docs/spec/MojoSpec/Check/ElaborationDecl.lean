@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Declarations after elaboration" =>
 
-:::moduleDocs (fingerprint := "9552612972392234882")
+:::moduleDocs (fingerprint := "7217957248556844203")
 :::
 
 :::readable MojoGrimoire.Check.DeclPreservation.findStruct_eq MojoGrimoire.Check.DeclPreservation.findFun_eq MojoGrimoire.Check.DeclPreservation.findMethod_eq MojoGrimoire.Check.DeclPreservation.fieldTy_eq MojoGrimoire.Check.DeclPreservation.declaresDestructor_eq (fingerprint := "11725465161100178796")
@@ -34,6 +34,6 @@ Checking parameter and field declarations, active or replaced fieldwise initiali
 Making ownership explicit preserves the validity of recorded declaration and member ordering. A complete order is reused. For empty or malformed metadata, both programs choose the same fallback with every struct and function.
 :::
 
-:::readable MojoGrimoire.Check.DeclPreservation.resolveStruct_eq (fingerprint := "12545772462347829840")
-Recursive struct resolution gives the exact same located rejection or the same ordered list of started declarations. The theorem covers every fuel, starting stack and set of already started structs.
+:::readable MojoGrimoire.Check.DeclPreservation.delCount_eq MojoGrimoire.Check.DeclPreservation.resolveStruct_eq (fingerprint := "11596019625901104433")
+Doubling a program keeps a struct's destructors, and recursive struct resolution gives the exact same located rejection or the same ordered list of started declarations. The theorem covers every fuel, starting stack and set of already started structs.
 :::

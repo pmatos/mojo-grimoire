@@ -276,6 +276,18 @@ theorem checkCopying_eq (p : Program) (sd : StructDecl) (cycles : Bool) :
     checkCopying (elabProgram p) (elabStruct p sd) cycles = checkCopying p sd cycles := by
   simp only [checkCopying, elabStruct, copyingOf_eq, rejectedCycle_eq]
 
+/-- A struct declares as many `__del__` methods under elaboration. -/
+theorem delCount_eq (p : Program) (sd : StructDecl) :
+    ((elabStruct p sd).methods.filter (·.name == "__del__")).length =
+      (sd.methods.filter (·.name == "__del__")).length := by
+  simp only [elabStruct]
+  induction sd.methods with
+  | nil => rfl
+  | cons fd rest ih =>
+    have name : (elabFun p fd).name = fd.name := rfl
+    simp only [List.map_cons, name, List.filter_cons]
+    split <;> simp [ih]
+
 /-- Recursive struct resolution preserves the full verdict, including its
 located error or its ordered list of started declarations, at every fuel. -/
 theorem resolveStruct_eq (p : Program) (fuel : Nat) (stack started : List Name) (s : Name) :
@@ -287,7 +299,7 @@ theorem resolveStruct_eq (p : Program) (fuel : Nat) (stack started : List Name) 
     cases findStruct p s with
     | none => rfl
     | some sd =>
-      simp only [Option.map_some, checkFieldDecls_eq, checkInitDecls_eq, checkCopyField_eq,
+      simp only [Option.map_some, checkFieldDecls_eq, delCount_eq, checkInitDecls_eq, checkCopyField_eq,
         repeatedFieldwise_eq, declaresDestructor_eq, ih, rejectedCycle_eq]
       rfl
 
