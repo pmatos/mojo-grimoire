@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Binary operations: readable blocks" =>
 
-:::moduleDocs (fingerprint := "2757675920816377789")
+:::moduleDocs (fingerprint := "2216262653133283613")
 :::
 
 The checking of a binary operation, for `MojoGrimoire.Check.checkExprAs`,
@@ -49,9 +49,7 @@ comes first. `+` and `*` read a list on their left by reference
 its copy comes first, before a misfit, and so do the places that a
 literal on its right copies, unless the literal does not fit the list's
 type, which `+` converts it to (`literalFits`): then the misfit comes
-first. In the type
-phase, a comparison that only that phase converts types its operands
-alone (`typedSimdLeft`). A literal on the left
+first. A literal on the left
 of a comparison that holds a place whose value is not implicitly copyable
 is built once both operands' own expressions are typed, as Mojo
 builds it (`heldLeft`): one that the comparison does not convert, or that
@@ -121,13 +119,11 @@ $`\mathsf{Bool}` or a literal is not yet specified here: Mojo
 tries the initializers and gives `noMatchingInit` for `f >= [f, f]`.
 :::
 
-:::readable MojoGrimoire.Check.checkBinary (pin := MojoGrimoire.Check.structMisfit) (fingerprint := "13622867390237690147")
+:::readable MojoGrimoire.Check.checkBinary (pin := MojoGrimoire.Check.structMisfit) (fingerprint := "13011122938706698947")
 *Rule: binary operations.* `checkExprAs` checks a binary operation by
 `checkBinary`, passing it the checks it makes of the two operands, so
-that this rule lives outside the mutual block of expressions. In the type
-phase, a comparison that only that phase converts (`typedSimdLeft`) types
-its left operand and checks its right one, read by reference, and gives a
-$`\mathsf{Bool}`. Otherwise:
+that this rule lives outside the mutual block of expressions. Its checks
+are:
 
 * a misfit found from the operands' forms (`operandMisfit`), or a
   literal that a $`\mathsf{Bool}` cannot take (`boolRhsMisfit`), is reported

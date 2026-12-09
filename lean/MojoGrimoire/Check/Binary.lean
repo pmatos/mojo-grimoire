@@ -35,9 +35,7 @@ comes first. `+` and `*` read a list on their left by reference
 its copy comes first, before a misfit, and so do the places that a
 literal on its right copies, unless the literal does not fit the list's
 type, which `+` converts it to (`literalFits`): then the misfit comes
-first (#391). In the type
-phase, a comparison that only that phase converts types its operands
-alone (`typedSimdLeft`). A literal on the left
+first (#391). A literal on the left
 of a comparison that holds a place whose value is not implicitly copyable
 is built once both operands' own expressions are typed, as the compiler
 builds it (`heldLeft`): one that the comparison does not convert, or that
@@ -178,11 +176,6 @@ def checkBinary (prog : Program) (op : BinOp) (a b : Expr) (typeA typeB : CheckM
     (checkA checkB : Bool → CheckM Ty) (ownA : CheckM Unit) (argB : Fit → Param → CheckM Unit)
     (rightTemps : CheckM Ty → CheckM Ty := id) :
     CheckM Ty := do
-  if (← get).phase == .type then
-    if ← typedSimdLeft prog op a b then
-      let _ ← typeA
-      let _ ← checkB true
-      return .bool
   let held ← heldLeft prog op a b
   let typing : CheckM Unit := if held.isSome then do ownA; let _ ← typeB else pure ()
   let logic := op == .and || op == .or
@@ -205,7 +198,7 @@ def checkBinary (prog : Program) (op : BinOp) (a b : Expr) (typeA typeB : CheckM
     let ta ← checkA (logic || refA || litB)
     let sa ← get
     let defer ← if litB && (right ta).isNone then
-        if ownedB then pure ((← literalFits (operandTy prog) false ta b) == some false)
+        if ownedB then pure ((← literalFits (operandTy prog) ta b) == some false)
         else pure ((← operandFit prog op b (some ta)) != some (some true))
       else pure false
     let copyA ← if litB && !refA then copiedValue prog a else pure false

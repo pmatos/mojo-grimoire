@@ -90,10 +90,6 @@ theorem keepsBefore_eq (p : Program) (op : BinOp) (a b : Expr) :
     keepsBefore (elabProgram p) op a b = keepsBefore p op a b := by
   simp [keepsBefore, heldCopy_eq, operandFit_eq]
 
-theorem typedSimdLeft_eq (p : Program) (op : BinOp) (a b : Expr) :
-    typedSimdLeft (elabProgram p) op a b = typedSimdLeft p op a b := by
-  simp [typedSimdLeft, keepsBefore_eq, operandFit_eq]
-
 theorem before_operandMisfit_eq (p : Program) (op : BinOp) (a b : Expr) :
     Before.operandMisfit (elabProgram p) op a b = Before.operandMisfit p op a b := by
   have lacking : lackingTy (elabProgram p) (operandTy p) = lackingTy p (operandTy p) :=
@@ -138,7 +134,7 @@ theorem checkBinary_eq (p : Program) (op : BinOp) (a b : Expr) (typeA typeB : Ch
     checkBinary (elabProgram p) op a b typeA typeB checkA checkB ownA argB rightTemps =
       checkBinary p op a b typeA typeB checkA checkB ownA argB rightTemps := by
   unfold checkBinary
-  simp only [typedSimdLeft_eq, heldLeft_eq, leftLacks_eq, operandMisfit_eq, boolRhsMisfit_eq, leftTest_eq,
+  simp only [heldLeft_eq, leftLacks_eq, operandMisfit_eq, boolRhsMisfit_eq, leftTest_eq,
     rightParamOf_eq, readsSelf_eq, byRef_eq, operandTy_fun, operandFit_eq, copiedValue_eq, requireImplicitCopy_eq,
     sameTest_eq, copiedLate_eq, structMisfit_eq, leftConvention_eq, checkedBinaryTy_eq, returnsRef_eq]
 

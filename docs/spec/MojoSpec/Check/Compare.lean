@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Comparisons: readable blocks" =>
 
-:::moduleDocs (fingerprint := "16283150183535830791")
+:::moduleDocs (fingerprint := "3651819763845728268")
 :::
 
 The comparisons of arrays and of lists, and the misfits of a binary
@@ -45,10 +45,10 @@ read. A comparison with `List[u]()` is checked without conversion
 value is not implicitly copyable, unless its fit decides its order: one on the left that fits a right operand that is no literal is
 converted, and one on the right that does not fit is a type mismatch. A
 literal on the left that holds an inner literal of another length than
-one where an `Int` is expected is not converted: the order of SIMD's
-failure and the reads is not yet specified. Neither is an element type
-that holds a struct, nor a literal that would initialize a `Bool`: those
-comparisons are checked without conversion.
+one where an `Int` is expected is converted too, and its constraint fails
+when the call is instantiated. Neither an element type that holds a
+struct, nor a literal that would initialize a `Bool` is converted yet:
+those comparisons are checked without conversion.
 A list of structs compared with an empty literal, `List[P]() == []`, is
 a type mismatch where Mojo gives `violatedConstraint`.
 So is a `Bool` compared with one, in the type phase (`boolLiteralMisfit`).
@@ -61,7 +61,7 @@ $`\mathsf{or}`, so is a right operand whose type lacks `__bool__`. Otherwise the
 (`seqMisfit`).
 :::
 
-:::readable MojoGrimoire.Check.convertsTo MojoGrimoire.Check.literalFits MojoGrimoire.Check.elemsFit (fingerprint := "11923012888202253896")
+:::readable MojoGrimoire.Check.convertsTo MojoGrimoire.Check.literalFits MojoGrimoire.Check.elemsFit (fingerprint := "4511084117447824605")
 *Rule: a literal that fits the other operand's type.* A comparison
 converts a literal operand to the type $`t` of its other operand when it
 compares $`t` (`seqCompare`) and $`t` is an array, or a list compared by
@@ -78,12 +78,10 @@ that has a type, such as `List[u]()` or one that inference typed. A literal fits
 other type, except that whether one fits $`\mathsf{Bool}` is not yet
 specified: that fit, and the fit of an element whose type the form does not
 give, is unknown, and so is the fit of a literal with an unknown element
-and no element that does not fit. On the left, so is the fit of an
-inner literal of another length than one where an $`\mathsf{Int}` is
-expected: the order of SIMD's failure and the reads is not yet
-specified, and such a literal is checked without conversion.
-Off the left, such an inner literal fits as Mojo types it, which
-the type phase uses (`typedSimdLeft`).
+and no element that does not fit. An inner literal of another length
+than one where an $`\mathsf{Int}` is expected fits as Mojo types it: the
+comparison converts it, and its constraint fails when the call is
+instantiated.
 :::
 
 :::readable MojoGrimoire.Check.nestedTest MojoGrimoire.Check.lackingTy (fingerprint := "2639297017258400715")
@@ -96,7 +94,7 @@ when that gives none, the form of the whole nested test is not computed,
 which keeps the check of a chain of tests linear in its length.
 :::
 
-:::readable MojoGrimoire.Check.literalTy MojoGrimoire.Check.holdsLiteral MojoGrimoire.Check.operandFit MojoGrimoire.Check.fitTy MojoGrimoire.Check.operandMisfit MojoGrimoire.Check.byRef (fingerprint := "3093703696969172916")
+:::readable MojoGrimoire.Check.literalTy MojoGrimoire.Check.holdsLiteral MojoGrimoire.Check.operandFit MojoGrimoire.Check.fitTy MojoGrimoire.Check.operandMisfit MojoGrimoire.Check.byRef (fingerprint := "15278230705254719878")
 *Rule: operands of a comparison of arrays or lists.* The misfit of a
 binary operator is found from its operands' forms before they are read
 (`operandTy`).
