@@ -42,9 +42,8 @@ are about the interpreter, for any program:
   (`elabDeinit_passes`, for bodies of `pass` statements).
 
 `W` is any relation of complete values whose fields have their declared
-types (`Wholes`). No such relation with struct values is on `main` yet; the
-one that #34 step 2 introduces was checked against `Wholes` before it
-merged.
+types (`Wholes`).
+
 `MojoGrimoireTest/Soundness/Destructors.lean` puts the results together:
 destructors whose bodies are `pass` statements are safe at every fuel, so
 destroying a struct with such a destructor and struct fields with
@@ -53,3 +52,17 @@ destructors of their own is safe and spares the store.
 The results serve #34 step 5, which proves for structs with no destructor
 that every inserted drop finds a due place, and #35 steps 2 to 8. The plan
 on #35 says which step uses which.
+
+## Whole struct values and call temporaries
+
+This step admits no new program and changes no pinned statement. The whole
+values of #34 (`WholeValue`) satisfy `Wholes` (`WholeValue.wholes`), so
+`destroyComplete` applies to them: under `SafeDestructors`, dropping a whole
+value clears its place and spares every part of the store apart from it
+(`WholeValue.destroyRef`). When a temporary was allocated after the caller's
+original store and that store survived the call, dropping the temporary
+spares the original store too, even if the call or the destructor allocates
+more cells (`WholeValue.destroyTemporary`).
+
+The next steps of #35 use these results: the cleanup of struct temporaries
+at calls, then the bodies of destructors.
