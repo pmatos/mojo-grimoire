@@ -6,7 +6,9 @@ import MojoGrimoire.Parse.Stmt
 Inside a struct's methods, its initializers and its destructor, the type
 `Self` is the struct itself: in the types of parameters and results, of
 the variables declared and of the literals `List[Self]()` and
-`List[Self](…)`, and `Self(…)` constructs the struct. The parser reads
+`List[Self](…)`, and `Self(…)` constructs the struct. So does a call of a
+method through the struct's name: `Self.m(…)` names the receiver `Self`
+and calls the method `m` of the struct (#387). The parser reads
 `Self` as the name of a struct, and this pass replaces it, before
 inference. The ruling on #191 brings `Self` as a parameter type into the
 model, which every operator method that takes another value of its struct
@@ -39,6 +41,7 @@ def Expr.withSelf (s : Name) : Expr → Expr
   | .transfer p => .transfer (Place.withSelf s p)
   | .copy p => .copy (Place.withSelf s p)
   | .call f args => .call (if f == "Self" then s else f) (Expr.listWithSelf s args)
+  | .method (.var "Self") m args => .method (.var s) m (Expr.listWithSelf s args)
   | .method p m args => .method (Place.withSelf s p) m (Expr.listWithSelf s args)
   | .unary op a => .unary op (Expr.withSelf s a)
   | .binary op a b => .binary op (Expr.withSelf s a) (Expr.withSelf s b)
