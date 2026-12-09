@@ -182,3 +182,42 @@ The proof uses these facts:
   one stops at an index out of bounds.
 - `ListIndexElab`: an element of a place gets no destruction when its
   place and its index get none.
+
+## Changes to list locals in the shared proof
+
+The shared internal fragment also changes its list locals. `opStmt`
+admits a list declared without a value (`opBlankListDecl`), the
+assignment of a list literal of scalar elements to a whole list local
+(`opListLiteralValue`), `xs[i] = e`, an `xs.append(e)` statement, and
+`xs.pop()` or `xs.pop(i)` as a statement or as the whole initializer or
+assigned value of a scalar variable (`opListPop`, `opListMutation`).
+`runOpFunctions` proves soundness for that grammar. The pinned
+`ListFunctions` predicate keeps its definition, and `ListFunctions.v2`
+is proved sound in the next step of #36 (`36-v2-sound`).
+
+The proof uses these facts:
+- `Overwrites`, which says what evaluating an operand may change, stays
+  about scalars only. A list change is described instead by `Confined`:
+  it writes the cell of its own list local, and its operands write only
+  the scalars they already could (`ListStore`, `ListMethodFrame`).
+- `xs[i] = e` evaluates and bounds-checks the index before the value,
+  and then replaces the element at that fixed index, even when the value
+  changes a scalar the index read (`RunsStmt.assignElem`,
+  `ListElementWrite`). The compiler does the same: the test
+  `MojoGrimoireTest/Soundness/ListMutationRuns.lean` prints `101 2 44 20`
+  on the model and on the reference compiler.
+- An `Int` literal that `append` or `xs[i] = e` stores is stored as an
+  `Int` (`Value.narrow`), so every element of the list keeps its type.
+- `append` and `pop` borrow the list local mutably and take scalar
+  operands; `pop` of an empty list, or `pop(i)` out of bounds, stops the
+  run as an index out of bounds does (`ListMethodRun`,
+  `ListMethodStmt`).
+- The check side reaches the checker through the lemmas of
+  `Check/ListElementWrite.lean` and `Check/ListMethods.lean`
+  (ADR-2026-12-04-1042). An accepted assignment of a whole local, of a
+  scalar or of a list, shares one argument (`assignedRootSource`).
+- Elaboration keeps every new statement as it is: `ListLocalTypes`
+  carries the fact that each list local's type is a list of scalars
+  through every statement, branch and loop body, so a list method's
+  signature has no origin and its result needs no destruction
+  (`ListValueElab`).

@@ -8,6 +8,8 @@ import MojoSpec.Check.CallCases
 import MojoSpec.Check.PrintCases
 import MojoSpec.Check.ElementRead
 import MojoSpec.Check.RefReads
+import MojoSpec.Check.ListElementWrite
+import MojoSpec.Check.ListMethods
 
 open Verso.Genre Manual
 open MojoSpecSite
@@ -34,3 +36,7 @@ The soundness of each fragment rests on these cases.
 {includeReadable "." MojoGrimoire.Check.ElementRead "Reading an element of a list variable" MojoSpec.Check.ElementRead (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.RefReads "Reads through a reference variable" MojoSpec.Check.RefReads (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ListElementWrite "Writing an element of a list variable" MojoSpec.Check.ListElementWrite (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ListMethods "The validity of list method calls" MojoSpec.Check.ListMethods (level := 1)}

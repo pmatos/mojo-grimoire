@@ -7,11 +7,12 @@ covers steps 2 and 3 of #36's plan as one feature: reading and changing
 the elements of a list local. `ListFunctions.v2.contains` proves that it
 covers every program that `ListFunctions` covers. Its soundness is not
 proved yet. The internal grammar of the shared proofs has the reads
-([element reads in the shared proof](list-locals.md#element-reads-in-the-shared-proof)).
-It still lacks the assignment of an element, `append`, `pop`, the
-assignment of a whole list and a list declared without a value. Once
-those are proved, `ListFunctions` becomes the alias of
-`ListFunctions.v2`.
+([element reads in the shared proof](list-locals.md#element-reads-in-the-shared-proof))
+and the changes
+([changes to list locals in the shared proof](list-locals.md#changes-to-list-locals-in-the-shared-proof)):
+the assignment of an element, `append`, `pop`, the assignment of a whole
+list and a list declared without a value. Once `ListFunctions.v2` is
+proved sound, `ListFunctions` becomes its alias.
 
 ## The fragment
 
