@@ -45,7 +45,9 @@ of a comparison that holds a place whose value is not implicitly copyable
 is built once both operands' own expressions are typed, as the compiler
 builds it (`heldLeft`): one that the comparison does not convert, or that
 does not fit, is checked in full before the misfit, so that its own
-errors, its copies among them, come first. One that fits a `List[u]()`
+errors, its copies among them, come first, and so is one of another
+length than one beside an `Int` whose element does not fit `Int`
+(#338). One that fits a `List[u]()`
 on the right is converted, as it is beside any other operand that is no
 open literal. A `Bool` compared with a literal
 whose first element is an `Int`, a list, an array, a struct or `None` is a type mismatch,
@@ -141,8 +143,11 @@ holds a place whose value is not implicitly copyable (`heldCopy`):
 (`operandFit`), and `false` when it is built on its own, beside an open
 literal `b` or a known type of `b` that it is not converted to or does
 not fit. `List[u]()` is a value of its type, so `a` is converted to it
-too. The compiler types the operands' own expressions first, then builds
-the literal, and reports its copies before the comparison's misfit. -/
+too. A literal of another length than one beside an `Int`, whose fit
+waits for SIMD's constraint (`literalFits`), is built on its own when an
+element does not fit `Int`: `[y, y] == x` copies `y` first. The compiler
+types the operands' own expressions first, then builds the literal, and
+reports its copies before the comparison's misfit. -/
 def heldLeft (prog : Program) (op : BinOp) (a b : Expr) (typeA typeB : CheckM Ty) :
     CheckM (Option Bool) := do
   unless compares op do return none
@@ -150,10 +155,14 @@ def heldLeft (prog : Program) (op : BinOp) (a b : Expr) (typeA typeB : CheckM Ty
   unless ← heldCopy prog a do return none
   if b matches .list .. && !emptyList b then return some false
   let some t ← operandTy prog b | return none
-  pure (match ← operandFit prog op a (some t) true with
-    | some (some true) => some true
-    | some none => none
-    | _ => some false)
+  match ← operandFit prog op a (some t) true, a with
+  | some (some true), _ => pure (some true)
+  | some none, .list _ es =>
+    if t == .int && (← elemsFit (operandTy prog) false .int es) == some false then
+      pure (some false)
+    else pure none
+  | some none, _ => pure none
+  | _, _ => pure (some false)
 
 /-- Whether the arithmetic operator `op` reads its left operand `a` by
 reference, uncopied: `+` and `*` of a list, whose `__add__` and `__mul__`

@@ -20,26 +20,27 @@ found the same way. A list has no order: it lacks the methods
 A literal operand is converted to the type of the other operand, element
 by element, as a call converts its argument (#166, #185): a literal on
 the right to the type of the left operand, and one on the left to the
-type of the right operand, unless that is an open literal too or its
+type of the right operand, unless that is a literal too or its
 comparison does not conform (`convertsTo`, `literalFits`, `operandFit`).
 Inference gives a literal that fits that type, and the checker checks
 one on the right against the parameter of the method (`rightParam`). One
 that does not fit is a type mismatch, found before the elements are
-built. `List[u]()` is a value of its type, so a literal beside it is
-converted to that type: a left one that fits is built with its copies,
-and a right one that does not fit is a type mismatch before its elements
-are built. A comparison with a literal that holds a place whose value is
-not implicitly copyable is ordered by that conversion (#338): one on the
-left that fits a right operand that is no open literal is converted, and
-its copy comes as its elements are built; one on the right that does not
-fit is a type mismatch, and one that fits an array whose comparison does
-not conform is the method's `violatedConstraint`, both found before its
-elements are built. A literal on the left that holds an inner literal of
-another length than one where an `Int` is expected is not converted: the
-order of SIMD's failure and the reads waits for #170. An element type
-that holds a struct waits for its conformances (#194), and a literal
-that would initialize a `Bool` for #165: those comparisons keep the
-checks they had before #166.
+built. `List[u]()` has the type `List[u]`, so a literal beside it is
+converted to that type too, and the parser also gives that form to an
+empty list that inference types, which the compiler treats alike. A
+comparison keeps the checks it had before #166 (`keepsBefore`) only when
+an operand is a literal that holds a place whose value is not implicitly
+copyable, unless that conversion decides its order (#338): one on the
+left that fits a right operand that is no literal, or is `List[u]()`, is
+converted, and its copy comes as its elements are built; one on the
+right that does not fit is a type mismatch, and one that fits an array
+whose comparison does not conform is the method's `violatedConstraint`,
+both found before its elements are built. A literal on the left that
+holds an inner literal of another length than one where an `Int` is
+expected is not converted: the order of SIMD's failure and the reads
+waits for #170. An element type that holds a struct waits for its
+conformances (#194), and a literal that would initialize a `Bool` for
+#165: those comparisons keep the checks they had before #166.
 A list of structs compared with an empty literal, `List[P]() == []`, is
 a type mismatch where the compiler gives `violatedConstraint` (#194).
 So is a `Bool` compared with one, in the type phase (`boolLiteralMisfit`).
@@ -174,27 +175,19 @@ def emptyList : Expr → Bool
   | .list (.list _) [] => true
   | _ => false
 
-/-- Whether the expression `e` is a list literal that inference has not
-typed yet, which the compiler converts to the type of the other operand
-of a comparison: `[e₁, …, eₙ]` with an unknown element type. `List[u]()`
-is a value of its type, not such a literal (`emptyList`). -/
-def openLiteral : Expr → Bool
-  | .list .unknown _ => true
-  | _ => false
-
 /-- Whether the comparison `op` of `a` and `b` keeps the checks it had
-before #166 (`Before`): when either operand is an empty list built by
-`List[u]()`, beside an operand that is no open literal (`emptyList`,
-`openLiteral`), or a literal that holds a place whose value is not
-implicitly copyable (`heldCopy`), but for the conversions that decide
-the order of its errors (#338). A held-copy literal on the left that
-fits the type of the right operand is converted, including a right
-operand of `List[u]()`, and the place is copied as its elements are
-built. One on the right that does not fit a left operand that holds no
-such place is a type mismatch, before its elements are built. -/
+before #166 (`Before`): a literal operand that holds a place whose value
+is not implicitly copyable keeps them (`heldCopy`), but for the
+conversions that decide the order of its errors (#338). Such a literal
+on the left that fits the type of the right operand (`operandFit`) is
+converted, also beside `List[u]()`, and the place is copied as its
+elements are built. One on the right that does not fit the type of a
+left operand that holds no such place is a type mismatch, before its
+elements are built. `List[u]()` and an empty list that inference types
+as one are ordinary operands of type `List[u]`: a literal beside them
+is converted to it as any literal is. -/
 def keepsBefore (prog : Program) (op : BinOp) (a b : Expr) : CheckM Bool := do
   if !compares op then return false
-  if (emptyList a && !openLiteral b) || (emptyList b && !openLiteral a) then return true
   if ← heldCopy prog a then
     if b matches .list .. && !emptyList b then return true
     return (← operandFit prog op a (← operandTy prog b) true) != some (some true)
@@ -288,12 +281,14 @@ end Before
 
 /-- The error of the operator `op` that the forms of its operands `a` and
 `b` give (`operandTy`), before they are read (`binaryMisfit`). A literal
-on the left of a comparison is converted to the type of the right
-operand, unless that is a literal too, and a literal on the right to the
-type of the left one (`operandFit`), as the compiler converts the
-argument of the method: one that does not fit is a type mismatch, but a
-literal on the left with no type of its own, which the compiler reports
-as a list it cannot type, keeps the checks it had before. A comparison
+on the right of a comparison is converted to the type of the left
+operand, and one on the left to the type of the right one, unless that
+is a literal too (`operandFit`), as the compiler converts the argument
+of the method: one that does not fit is a type mismatch, but a literal
+on the left with no type of its own, which the compiler reports as a
+list it cannot type, keeps the checks it had before. A literal that
+already has a type of its own, such as `List[u]()`, is not converted:
+it is an operand of that type, and the operands' types decide. A comparison
 with a literal that holds a place whose value is not implicitly copyable
 keeps them all (`keepsBefore`), and so does any other operator, which
 #166 does not change (`Before.operandMisfit`). An integer literal's
@@ -303,7 +298,8 @@ def operandMisfit (prog : Program) (op : BinOp) (a b : Expr) : CheckM (Option Ch
     return ← Before.operandMisfit prog op a b
   let ta ← if intLiteral a then pure none else operandTy prog a
   let tb ← operandTy prog b
-  let fa ← if b matches .list .. then pure none else operandFit prog op a tb true
+  let fa ← if b matches .list .. || !(a matches .list .unknown _) then pure none
+    else operandFit prog op a tb true
   let ta' := fitTy fa tb ta
   let fb ← operandFit prog op b ta'
   if fa == some (some false) && ta.isSome || fb == some (some false) then

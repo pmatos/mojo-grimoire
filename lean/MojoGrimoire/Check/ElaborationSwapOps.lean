@@ -133,7 +133,7 @@ theorem conversionConstraint_eq (p : Program) (op : BinOp) (a b : Expr) (typeA t
 
 theorem heldLeft_eq (p : Program) (op : BinOp) (a b : Expr) (typeA typeB : CheckM Ty) :
     heldLeft (elabProgram p) op a b typeA typeB = heldLeft p op a b typeA typeB := by
-  simp [heldLeft, heldCopy_eq, operandFit_eq, conversionConstraint_eq]
+  simp [heldLeft, heldCopy_eq, operandFit_eq, conversionConstraint_eq, operandTy_fun]
 
 theorem readsSelf_eq (p : Program) (op : BinOp) (a : Expr) : readsSelf (elabProgram p) op a = readsSelf p op a := by
   simp [readsSelf]

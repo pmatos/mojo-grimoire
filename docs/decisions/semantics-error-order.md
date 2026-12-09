@@ -290,9 +290,7 @@ cannot be copied implicitly
 ([semantics-comparisons.md](semantics-comparisons.md), #338), also beside
 `List[u]()`, whose type converts the literal: a conversion that fails as
 a whole, or the method's constraint, comes before the literal's elements
-are built, and its copies come as they are. The shapes that wait for
-another issue, such as a literal converted to an `Int` or a `Bool`, are
-listed there (`tests/sweep/cmp338/`).
+are built, and its copies come as they are (`tests/sweep/cmp338/`).
 
 ## The order inside an operator
 
@@ -334,12 +332,6 @@ default level, a constant index into an array comes before an index into
 a list. Its order beside a literal of `Int`s of the wrong length is no
 longer a difference
 ([above](#when-the-optimization-level-changes-the-order)).
-
-### A list literal as an index
-
-The copy of an element of a list literal used as an index comes before
-the index's misfit in the model: `xs[[m]]`, with `M` not implicitly
-copyable, is `noMatchingMethod` on the pin and `implicitCopy` (#386).
 
 ## Comparisons not yet ordered
 

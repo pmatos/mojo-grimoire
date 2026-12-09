@@ -75,12 +75,10 @@ private def prints (ls out : List String) : Bool :=
 #guard rejects ["y = 5"] (.unknownVariable "y")
 #guard rejects ["String = 5"] (.unknownVariable "String")
 #guard rejects ["InlineArray = 5"] (.unknownVariable "InlineArray")
--- A function of the program's own of that name, assigned to, is a function
--- used as a value, outside the subset by the ruling of 2026-12-02 on #409;
--- the compiler says `immutablePlace` (#431).
-#guard (match parseSubset ("\n".intercalate (["def len() -> Int:", "    return 3"] ++
-    mainOf ["len = 5"])) with
-  | .error e => e == .outside ⟨4, outsideFunValue "len"⟩
-  | .ok _ => false)
+-- A function of the program of that name, assigned to, is `immutablePlace`
+-- too (#431), where #409 ruled it outside while functions as values were
+-- excluded.
+#guard rejectsIn (["def len() -> Int:", "    return 3"] ++ mainOf ["len = 5"])
+  (.immutablePlace (.var "len"))
 
 end MojoGrimoireTest.Parse.PreludeTargets

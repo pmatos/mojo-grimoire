@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Binary operations: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15258534637736397841")
+:::moduleDocs (fingerprint := "5730251723520296686")
 :::
 
 The checking of a binary operation, for `MojoGrimoire.Check.checkExprAs`,
@@ -59,7 +59,8 @@ of a comparison that holds a place whose value is not implicitly copyable
 is built once both operands' own expressions are typed, as Mojo
 builds it (`heldLeft`): one that the comparison does not convert, or that
 does not fit, is checked in full before the misfit, so that its own
-errors, its copies among them, come first. One that fits a `List[u]()`
+errors, its copies among them, come first, and so is one of another
+length than one beside an `Int` whose element does not fit `Int`. One that fits a `List[u]()`
 on the right is converted, as it is beside any other operand that is no
 open literal. A `Bool` compared with a literal
 whose first element is an `Int`, a list, an array, a struct or `None`, or
@@ -78,14 +79,16 @@ logical operator has no cleanup of its own. For an
 ordinary binary operation the cleanups follow its operands.
 :::
 
-:::readable MojoGrimoire.Check.heldLeft (fingerprint := "4267705005494167558")
+:::readable MojoGrimoire.Check.heldLeft (fingerprint := "6707786869051294861")
 *Rule: how a literal on the left is built.* A literal on the left of a
 comparison that holds a place whose value is not implicitly copyable
 (`heldCopy`) is converted to the type of a right operand that is no
 open literal when it fits it (`operandFit`), and is built on its own,
 and checked in full before the comparison's misfit, when the right
 operand is an open literal too, or has a known type that the literal
-is not converted to or does not fit. Either way Mojo first
+is not converted to or does not fit, or when that type is `Int` and
+the literal has another length than one and an element that does not
+fit `Int`, as in `[y, y] == x`. Either way Mojo first
 types both operands' own expressions, then builds the literal, so its
 copies come after an error in the right operand and before the
 comparison's misfit. A fit that is not known, and a right

@@ -89,10 +89,17 @@ theorem index_drops {owned : List Place} (h : NoIndexCalls owned) (d : List Plac
     have hr : NoIndexCalls rest := fun q hq => allClear q (List.mem_cons_of_mem p hq)
     cases hv : ifPresent p <;> simp [indexCallBlock, indexCallStmt, hv, hp, ih hr]
 
+theorem index_dropsAfter (ctx : Ctx) (h : NoIndexCalls ctx.owned) (kept d : List Place)
+    (ifPresent : Place → Bool) :
+    indexCallBlock (dropsAfter ctx kept d ifPresent) = false := by
+  unfold dropsAfter
+  split <;> simp [index_drops h, index_append]
+
 theorem index_assign (ctx : Ctx) (h : NoIndexCalls ctx.owned) (p : Place) (e : Expr) (after : List Place) :
     indexCallBlock (elabAssign ctx p e after) = indexCallStmt (.assign p e) := by
   simp only [elabAssign]
   split <;> simp [indexCallBlock, indexCallStmt, index_append, index_drops h,
+    index_dropsAfter ctx h,
     index_eq (stripExpr_beforeStore ..), index_eq (stripExpr_buildInPlace ..),
     index_eq (stripExpr_elabExpr ..), indexAt_eq (stripPlace_elabPlace ..)]
 
@@ -107,12 +114,14 @@ theorem index_elabStmt (ctx : Ctx) (h : NoIndexCalls ctx.owned) (s : Stmt) (afte
     cases value <;> simp [elabStmt, indexCallBlock, indexCallStmt, index_eq (stripExpr_elabReturn ..)]
   | .pass | .drop _ | .dropIfPresent _ => simp [elabStmt, indexCallBlock, indexCallStmt]
   | .decl x t init =>
-    cases init <;> simp [elabStmt, indexCallBlock, indexCallStmt, index_drops h, index_eq (stripExpr_elabExpr ..)]
+    cases init <;> simp [elabStmt, indexCallBlock, indexCallStmt, index_dropsAfter ctx h,
+      index_eq (stripExpr_elabExpr ..)]
   | .assign p e => simp [elabStmt, index_assign ctx h]
   | .refDecl .. | .expr _ | .discard _ =>
-    simp [elabStmt, indexCallBlock, indexCallStmt, index_drops h, index_eq (stripExpr_elabExpr ..)]
+    simp [elabStmt, indexCallBlock, indexCallStmt, index_dropsAfter ctx h,
+      index_eq (stripExpr_elabExpr ..)]
   | .print _ =>
-    simp [elabStmt, elabPrintArgs, indexCallBlock, indexCallStmt, index_drops h,
+    simp [elabStmt, elabPrintArgs, indexCallBlock, indexCallStmt, index_dropsAfter ctx h,
       indices_eq (stripExprs_elabPrintOps ..)]
 
 theorem index_elabBlockLive (ctx : Ctx) (h : NoIndexCalls ctx.owned) (b : List Stmt) (after : List Place) :

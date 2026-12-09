@@ -20,6 +20,14 @@ receiver, such as `T(5) + 1` or `-(-t)`, is destroyed right after the
 call. The operator's result has the method's declared type, whatever it
 is: `t < u` may give an `Int`.
 
+- A call written through the struct's name, `S.m(r, e…)`, where no
+  variable in scope is named `S`, is that same call of the method as a
+  function: `r` is the first argument, passed by `self`'s convention, so
+  `T.same(t)` borrows `t` for a `read` or `ref self`, `T.bump(t)` needs a
+  place that may change for a `mut self`, `T.take(t^)` moves a `var self`
+  receiver, and a temporary receiver, such as `T.same(T(5))`, dies after
+  the call. Inside a struct's own methods, initializers and destructor,
+  `Self.m(…)` is the same call through the struct's name.
 - A binary operator `a op b` calls the method of `a`'s struct that `op`
   names (`__add__`, `__sub__`, `__mul__`, `__floordiv__`, `__mod__`,
   `__lt__`, `__le__`, `__gt__`, `__ge__`, `__eq__`, `__ne__`) when `b`

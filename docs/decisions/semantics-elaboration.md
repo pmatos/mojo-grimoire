@@ -42,8 +42,9 @@ where its temporaries were never filled.
   compiler destroys a discarded result first; a parameter last used by
   the operation at the top dies once the operation is done, as one nested
   deeper does (#407), unless a reference that the operation returns may
-  point into it: the statement reads that reference first, so the
-  parameter dies with the statement's other values. A value never used dies
+  point into it. Then the statement reads that reference, and the
+  parameter dies after the statement's other values, and so does a local
+  variable the reference may point into (#422). A value never used dies
   right after its definition. An assignment evaluates the indices of its
   place before the value, so a value whose last use is one of those indices
   dies there, before the value, while one whose last use is the value dies
