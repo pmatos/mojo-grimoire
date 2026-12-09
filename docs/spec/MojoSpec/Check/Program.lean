@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Programs: readable blocks" =>
 
-:::moduleDocs (fingerprint := "12326430275269262942")
+:::moduleDocs (fingerprint := "3225616804669462525")
 :::
 
 The checking of whole programs: their declarations, and the body of every
@@ -21,7 +21,8 @@ function, method, initializer and destructor.
 
 A program is accepted when its names are declared once, no initializer
 of a `@fieldwise_init` struct repeats the one it synthesizes, no field named
-`copy` redefines the method a copyable struct gives its values, its types are
+`copy` redefines the method a copyable struct gives its values, no
+initializer repeats the signature of another, its types are
 those it declares, no struct lies on a cycle of fields none of which is
 through a list, every function and method has parameters of the conventions its
 kind allows, every operator method that inference calls takes as many
@@ -31,17 +32,9 @@ nothing and returns nothing. Validation checks all of it in the type
 phase, then checks every body in the flow phase, in Mojo's
 order, and a rejection names the first error found, and where.
 
-:::readable MojoGrimoire.Check.checkDistinct (fingerprint := "11816127125804813338")
-*Rule: declarations.* Names that must be unique are rejected when one
-repeats. The conventions of each declaration's parameters are checked on
-the declaration alone (`MojoGrimoire.Check.Shape`).
-:::
-
-:::readable MojoGrimoire.Check.BodyResult MojoGrimoire.Check.checkSignature MojoGrimoire.Check.checkBody (fingerprint := "10297642443463919867")
-*Rule: function bodies.* The signature: the parameters have distinct names
-and declarable types, and the result type is declarable or $`\mathsf{None}`; a type in
-which a variable hides a name is `valueAsType`, and a type that names a
-struct the program does not declare is `unknownVariable`. An origin
+:::readable MojoGrimoire.Check.BodyResult MojoGrimoire.Check.checkBody (fingerprint := "5132986175608040386")
+*Rule: function bodies.* The signature is checked first
+(`checkSignature`). An origin
 names parameters passed as locations, and needs a result; it names no
 `read` parameter of a type used by value (`byValueIn`) when no
 declaration that Mojo resolves first may fail (`resolvesBefore`). The body is
@@ -58,7 +51,7 @@ return; the flow phase reports it first. The body also gives what the
 instantiation phase records in it (`InstEvent`).
 :::
 
-:::readable MojoGrimoire.Check.resolvesBefore (pin := MojoGrimoire.Check.resolvedBefore) (fingerprint := "2485913425329381197")
+:::readable MojoGrimoire.Check.resolvesBefore (pin := MojoGrimoire.Check.resolvedBefore) (fingerprint := "7647251360935129537")
 *Rule: what may resolve before a signature.* A function resolves
 cleanly before its origin when no declaration that Mojo may resolve
 first (`resolvedBefore`) has an error in its parameters, its conventions
@@ -94,16 +87,13 @@ reported instead. An initializer's first parameter is
 Each is checked in the phase it is given.
 :::
 
-:::readable MojoGrimoire.Check.checkFieldDecls MojoGrimoire.Check.checkCopyField MojoGrimoire.Check.checkInitList MojoGrimoire.Check.checkInitDecls MojoGrimoire.Check.containerStruct MojoGrimoire.Check.nestedContainer MojoGrimoire.Check.resolveStruct (fingerprint := "2595156157960958259")
+:::readable MojoGrimoire.Check.containerStruct MojoGrimoire.Check.nestedContainer MojoGrimoire.Check.resolveStruct (fingerprint := "2820221563292224793")
 *Rule: struct declarations.* A struct's declaration is resolved at its
 place in the source, or earlier, when a struct resolved before it, or a
-free function's signature before it, reaches it. Its fields have distinct names, no method has a field's name, its
-destructor has the shape of a destructor (`checkDeinitShape`), and its
-fields declarable types. Then the signature and shape of each of
-its initializers, in the order they are declared: `out self` of the
-struct's type, then parameters of declarable types with distinct names,
-and no result. The destructor declarations, kept beside the replaced
-initializers, are no initializers: each is checked for its own shape.
+free function's signature before it, reaches it. Its fields, its
+destructor's shape and its repeated initializers are checked first
+(`checkFieldDecls`), then the signature and shape of each of its
+initializers, in the order they are declared (`checkInitDecls`).
 Then no initializer of a
 `@fieldwise_init` struct repeats the one it synthesizes
 (`repeatedFieldwise`), `duplicate`, as Mojo reports "'S' has an
@@ -123,7 +113,7 @@ implicitly, has the method `copy`, so a field named `copy` redefines it,
 the declaration, before the struct's other methods and every body.
 :::
 
-:::readable MojoGrimoire.Check.memberCheck MojoGrimoire.Check.checkStruct (fingerprint := "4647189626444729331")
+:::readable MojoGrimoire.Check.memberCheck MojoGrimoire.Check.checkStruct (fingerprint := "1014004944317940069")
 *Rule: structs.* A struct's members are checked once every free function
 and every struct's own declaration is: its initializer, its destructor,
 checked with the single parameter `deinit self`, and its methods, each with
@@ -136,7 +126,7 @@ last member, and then the copyability of a struct that declares no
 `__init__`.
 :::
 
-:::readable MojoGrimoire.Check.checkCopying MojoGrimoire.Check.located (fingerprint := "11841583936570447118")
+:::readable MojoGrimoire.Check.checkCopying MojoGrimoire.Check.located (fingerprint := "17750207861779759933")
 *Rule: copyable structs.* A struct that declares `Copyable` gets a copy
 initializer synthesized from its fields, so each field's type must be
 copyable; one that declares `ImplicitlyCopyable` needs each field's type
