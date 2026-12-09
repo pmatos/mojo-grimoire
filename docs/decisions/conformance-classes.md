@@ -186,8 +186,8 @@ compiler's "missing required argument", matched whole, to it. The human
 ruled this on 2026-11-20 (#209). A call with more positional arguments
 than its callee takes is `arityMismatch` too: the compiler's "invalid call
 to 'F': unexpected argument" is matched whole and placed with it, above
-the loose patterns, since a callee's name such as `immutable` would match
-one of them. The suite's `rejected/unexpected_argument_named_like_other_errors`
+the loose patterns, since a callee's name such as `` `cannot mutate` ``
+would match one of them. The suite's `rejected/unexpected_argument_named_like_other_errors`
 pins it. The human ruled this on 2026-11-22 (#219). An operator method
 declared with the wrong number of operands, `self` among them, such as
 `__add__(self)` or `__bool__(self, k: Int)`, is `arityMismatch` too:
@@ -228,7 +228,11 @@ alone. The human ruled this on 2026-11-20 (#166, option A). The model reports it
 ordered, from the operands' types before it reads them
 ([semantics-comparisons.md](semantics-comparisons.md#comparisons-of-arrays-and-lists));
 arrays and lists of structs come with part 3 of #166, after #194, and
-lists of `None` with `None` as a type (#183).
+lists of `None` with `None` as a type (#183). The model reports it too for
+`.copy()` of a list or an array whose element type cannot be copied, at
+any depth: the compiler finds `copy` and its constraint on the element type
+fails, "expected 'conforms_to(T, Copyable)'", where a struct that cannot be
+copied has no `copy`, `notCopyable` (#428).
 
 Rejected: one class per trait. The runner keeps a note only for
 "function instantiation failed", so a pattern cannot see which trait is
