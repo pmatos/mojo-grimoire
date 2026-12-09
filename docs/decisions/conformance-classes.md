@@ -261,8 +261,9 @@ whole with `_` a name slot like any quoted name; the rejected
 alternatives were a new class, and no class with a `#guard` test. The
 compiler reports it where it resolves names, before any ownership error,
 as the model does for an unknown name. After `var _: T = e`, `var _: T`
-or `ref _ = e`, the model still declares `_` and reads it, and it
-rejects `var _` alone as `invalidType` (#401, #756).
+or `ref _ = e`, or with a function, a struct or a field named `_`, the
+model still declares `_` and reads it, and it rejects `var _` alone as
+`invalidType` (#401, #756, #770).
 
 ## Subscripts of types that cannot be indexed
 

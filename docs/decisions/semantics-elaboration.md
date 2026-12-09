@@ -66,15 +66,12 @@ where its temporaries were never filled.
   there is one, keeps the place alive to that use. A value moved away with
   `^` is not destroyed there, nor one that `p^.m(…)` gives to a method
   that takes `var self`.
-- `_ = e` evaluates `e` and discards its value (#250), and so does
-  `var _ = e`, the same statement, whose value dies where that of `_ = e` does:
-  `var b = M(1)`, `var _ = make(b)` destroys `b` before the value `make`
-  returns, and `var _ = a` neither copies nor moves `a` (#399). The
-  compiler destroys that value after what the operation at the top of `e`
-  last uses, so that operation destroys those values itself, as a nested
-  one does, and the discarded value dies after them. A place, `p^`
-  included, and a call that returns a reference are only located: nothing
-  is copied, moved or destroyed but what dies there.
+- `_ = e`, also written `var _ = e`, evaluates `e` and discards its value
+  (#250, #399). The compiler destroys that value after what the operation
+  at the top of `e` last uses, so that operation destroys those values
+  itself, as a nested one does, and the discarded value dies after them. A
+  place, `p^` included, and a call that returns a reference are only
+  located: nothing is copied, moved or destroyed but what dies there.
 - A branch of an `if` that does not use a value the other branch uses
   destroys it first. A value a loop uses dies after the loop. A value
   that a `while` body assigns and only the loop test reads dies once,

@@ -43,10 +43,8 @@ reads but the subset excludes end with exit 3 too
   compiler checks by reference (`checkExprAs` with `asRef`), so that a
   place and a call that returns a reference are neither copied nor moved,
   and whose `p^` it checks as a transfer but does not move (#250, #399).
-  It declares nothing: only `var _: T = e`, `var _: T`, `var _` and
-  `ref _ = e` declare `_` (#401, #756), and without them a read of `_` is
-  `unknownVariable`
-  ([conformance-classes.md](conformance-classes.md#reads-of-the-discard-pattern));
+  It declares nothing, so a read of `_` after it is
+  [`unknownVariable`](conformance-classes.md#reads-of-the-discard-pattern);
   docstrings are skipped. Inside a
   struct's methods, `Self` is the struct, also as the constructor `Self(…)`;
   not yet as a field's type (#203). Before that, each name in a type that a

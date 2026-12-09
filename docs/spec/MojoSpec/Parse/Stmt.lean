@@ -25,10 +25,10 @@ the `else` block. `print(…)` is a statement of its own, and `x += e`,
 `x` and `e`, which inference replaces: by `x.__iadd__(e)` when `x` is a
 struct, and otherwise by `x = x + e`, `x = x - e` or `x = x * e`.
 No name of a program is such a callee. `_ = e` is the statement
-`discard e`, and so is `var _ = e`, which declares nothing. As no
-parameter may be named `_`, only `var _: T = e`, `var _: T`, `var _` and
-`ref _ = e` declare `_`; without them, a read of `_` is
-`unknownVariable`. An expression beginning with unary `-` or `not` is also an
+`discard e`, and so is `var _ = e`, which declares nothing, so that a
+read of `_` after either is `unknownVariable`. `var _: T = e`, `var _: T`,
+`var _` and `ref _ = e` still declare `_`, and a function, a struct or a
+field may still be named `_`. An expression beginning with unary `-` or `not` is also an
 expression statement. `break` and `continue` are calls
 of callees of their names too (`loopExits`). A string literal on a line
 of its own, a docstring, is skipped. The line where each statement

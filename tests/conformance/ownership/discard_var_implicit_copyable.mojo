@@ -12,40 +12,6 @@ struct T(ImplicitlyCopyable):
         return self.n > 0
 
 
-struct M(Movable):
-    var n: Int
-    def __init__(out self, n: Int):
-        self.n = n
-    def __deinit__(deinit self):
-        print("del M", self.n)
-    def __bool__(self) -> Bool:
-        return self.n > 0
-
-
-struct S(Movable):
-    var f: M
-    def __init__(out self, n: Int):
-        self.f = M(n)
-
-
-def mk(n: Int) -> T:
-    print("mk", n)
-    return T(n)
-
-
-def make(r: T) -> T:
-    return T(r.n + 10)
-
-
-def mkm(n: Int) -> M:
-    print("mkm", n)
-    return M(n)
-
-
-def pick(ref a: M) -> ref [a] M:
-    return a
-
-
 def main():
     var a = T(1)
     var _ = a
