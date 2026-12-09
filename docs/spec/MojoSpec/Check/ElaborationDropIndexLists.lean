@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "A list literal as an index" =>
 
-:::moduleDocs (fingerprint := "8464286780496051600")
+:::moduleDocs (fingerprint := "11239974297782406056")
 :::
 
 A list literal as the index of a list or an array is checked as an argument, and a wrapping of it under its own wrapper or under the index's second wrapper as a value. A literal whose type is not `Int` gives no `Int`, so both fail. A literal of `Int`s is checked the same way in both, up to how a misfit of its elements is reported, and what the argument reads late changes nothing.
@@ -30,4 +30,8 @@ How a call reports a misfit of a literal of `Int`s does not change whether it is
 
 :::readable MojoGrimoire.Check.TypeCleanup.lateLocs_agrees MojoGrimoire.Check.TypeCleanup.lateLocsList_agrees MojoGrimoire.Check.TypeCleanup.nestedLocs_agrees (fingerprint := "8663508520586412856")
 What an operand, a list of operands and an element of a literal read late is the same in a state, which it leaves as it was, and finding it never fails.
+:::
+
+:::readable MojoGrimoire.Check.TypeCleanup.copyLast_act_ok MojoGrimoire.Check.TypeCleanup.copyLast_fails_check MojoGrimoire.Check.TypeCleanup.copyLast_act_fails MojoGrimoire.Check.TypeCleanup.Tracks.copyLastBoth MojoGrimoire.Check.TypeCleanup.Tracks.copyLastLeft MojoGrimoire.Check.TypeCleanup.Tracks.copyLastIfListBoth MojoGrimoire.Check.TypeCleanup.Tracks.copyLastIfListLeft (fingerprint := "18369758178510570587")
+Putting a check's implicit copies after its misfit leaves whether it succeeds as the check does, and a check that tracks another keeps tracking when either side defers its copies this way.
 :::

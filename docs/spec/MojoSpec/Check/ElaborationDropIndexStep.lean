@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "The index step" =>
 
-:::moduleDocs (fingerprint := "2075127224411578442")
+:::moduleDocs (fingerprint := "1902771538532363150")
 :::
 
 An index of a place that is not a list or an array is checked as an `Int` value, and so is its wrapping, under its own releases or in the index's second wrapper. An index of a list or an array is checked as an argument when it is a place, a list literal or a string, and as a value otherwise. A wrapping takes the same branch, but for a list literal under its own wrapper or under the second wrapper, which is checked as a value: a literal whose type is not `Int` fits neither, and a literal of `Int`s is checked by both as the same value. The second wrapper is never around a place or a string, which make no hidden cell.
@@ -20,7 +20,7 @@ A check that succeeds exactly as another does, with the same value and state, is
 A literal of `Int`s as the index of a list or an array is checked as an argument exactly as it is checked as an `Int` value followed by the misfit of its type.
 :::
 
-:::readable MojoGrimoire.Check.TypeCleanup.ArgForm MojoGrimoire.Check.TypeCleanup.checkIndex_arg MojoGrimoire.Check.TypeCleanup.checkIndex_val MojoGrimoire.Check.TypeCleanup.argForm_wraps (fingerprint := "10093964488940325658")
+:::readable MojoGrimoire.Check.TypeCleanup.ArgForm MojoGrimoire.Check.TypeCleanup.checkIndex_arg MojoGrimoire.Check.TypeCleanup.checkIndex_val MojoGrimoire.Check.TypeCleanup.argForm_wraps (fingerprint := "16965529077321687398")
 *Definition: an argument form.* An index is in an argument form when it is a place, a list literal or a string; the check of an index of a list or an array passes it as an argument then, and as a value otherwise. A wrapping is in an argument form only where the expression it wraps is.
 :::
 
