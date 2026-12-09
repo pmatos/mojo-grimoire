@@ -31,9 +31,10 @@ The type phase follows the order of the compiler's first pass (#96 part
    name: a name's declarations are checked together, in their order, and
    the names in the order they first appear, so a method that redefines
    an earlier one of its name is rejected there, before the names that
-   follow, and an earlier body of its name comes first (#360). Then the
-   struct's initializer, destructor and methods' bodies in that order,
-   with the copy initializer the compiler synthesizes checked right after
+   follow, and an earlier body of its name comes first (#360). Its
+   initializer and methods are checked there, signature and body, and its
+   destructor's body; a destructor's signature is checked in step 2. The
+   copy initializer the compiler synthesizes is checked right after
    `__init__`, where an implicit one also meets a field on a cycle that
    the fixed compiler rejects, field by field. Otherwise such a cycle
    comes after the last member, and then the copy initializer of a struct
@@ -82,8 +83,14 @@ an error in any free function.
 The compiler resolves a struct's declaration, in step 2, in this order
 (#358, `resolveStruct`), probed on the pin (`order/type_358_*`):
 
-1. Its fields have distinct names, no method has a field's name, and the
-   fields have declarable types. Then the signature and shape of each
+1. Its fields have distinct names, and no method has a field's name. Then
+   each destructor declaration, in source order, has the shape of a
+   destructor: one parameter of the struct's type, passed `deinit` or
+   `var`, and no result. The parameter may be named anything, and a
+   second declaration, whose own shape holds, is `duplicate`, the
+   redefinition the compiler reports at its place (#364,
+   `order/type_364_*`). Then the fields have declarable types. Then the
+   signature and shape of each
    initializer, the replaced ones and the last, in the order they are
    declared: `out self` of the struct's type, then parameters of
    declarable types with distinct names, and no result. Mojo resolves a
@@ -93,10 +100,7 @@ The compiler resolves a struct's declaration, in step 2, in this order
    Then no `__init__` of a
    `@fieldwise_init` struct repeats the initializer it synthesizes: "'S'
    has an explicitly declared fieldwise initializer", `duplicate` (#449,
-   `order/type_*fieldwise_repeated*`). A struct that declares `__del__`
-   twice, which the compiler rejects as a destructor's redefinition, is
-   reported here too, `duplicate`. The fieldwise error comes before every
-   body, a missing `main`, a cycle, two methods of one name and the copy
+   `order/type_*fieldwise_repeated*`). It comes before every body, a missing `main`, a cycle, two methods of one name and the copy
    initializer, and with the resolution in step 2 when an earlier struct
    reaches it through a list.
 2. Then, field by field, a field that is a list or an array of a struct,
@@ -105,8 +109,8 @@ The compiler resolves a struct's declaration, in step 2, in this order
    declarations between the two. So `struct A: var bs: Array[B, 1]`
    reports `B`'s duplicate field before a function declared between
    them. A field of a struct type resolves nothing.
-3. A struct that declares no `__deinit__`, nor a method `__del__`, the
-   destructor's older name, which the pin takes as one (#364), gets one
+3. A struct that declares no destructor, `__deinit__` or its older name
+   `__del__` (#364), gets one
    synthesized, which needs the type of each such field to be
    `Deinitable`. When the
    field's struct is still being resolved, the field closes a cycle and

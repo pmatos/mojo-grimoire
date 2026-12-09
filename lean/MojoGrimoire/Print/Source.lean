@@ -7,9 +7,12 @@ back to the text of a `.mojo` file (#499). Generated programs are values of
 
 Its domain is the programs that `MojoGrimoire.Parse.parseRaw` gives, before
 inference and elaboration. On every program of that domain the round trip
-holds: `parseRaw (Program.print p) = .ok p`. The build checks it on every
-program of `tests/` that the parser reads (`MojoGrimoireSuite`) and on every
-generated program. Outside the domain lie:
+holds: `parseRaw (Program.print p)` reads `p` back, up to the destructor
+declarations that a program built by hand leaves implicit, which the
+printed text fills in with the canonical ones (`roundTrips`). The build
+checks it on every program of `tests/` that the parser reads
+(`MojoGrimoireSuite`) and on every generated program. Outside the domain
+lie:
 
 - the constructs that only elaboration inserts, `withDrops`, `temp`, `drop`
   and `dropIfPresent` (`Program.printable` says a program has none), and
@@ -242,15 +245,19 @@ def conformanceText (sd : StructDecl) : String :=
   if sd.registerPassable then "(TrivialRegisterPassable)" else copyingText sd.copying
 
 /-- The lines of a member of the struct `sd`. Its `__init__` comes after
-the ones it replaces, so that the parser keeps it, and its `__deinit__`
-takes `deinit self`. -/
+the ones it replaces, so that the parser keeps it, and its destructor
+prints each declaration it makes, `__deinit__` or `__del__`, or else
+`__deinit__(deinit self)` with the body it records. -/
 def memberLines (sd : StructDecl) : Member → List String
   | .field i => match sd.fields[i]? with
     | some (f, t) => line 1 ("var " ++ f ++ ": " ++ tyText t)
     | none => []
-  | .init => (sd.replacedInits ++ sd.init.toList).flatMap (funLines 1)
+  | .init => (sd.replacedInits.filter (fun fd => fd.name == "__init__") ++
+      sd.init.toList).flatMap (funLines 1)
   | .deinit => match sd.deinit with
-    | some body => funLines 1 ⟨"__deinit__", [⟨.deinit, "self", .struct sd.name⟩], .noneType, body, none⟩
+    | some body =>
+      let decls := if sd.deinitDecls.isEmpty then [deinitDecl sd.name body] else sd.deinitDecls
+      decls.flatMap (funLines 1)
     | none => []
   | .method i => (sd.methods[i]?.map (funLines 1)).getD []
 
@@ -326,11 +333,28 @@ def _root_.MojoGrimoire.Core.Program.printable (prog : Program) : Bool :=
     (sd.init.toList ++ sd.replacedInits ++ sd.methods).all FunDecl.printable &&
     sd.deinit.all blockPrintable
 
+/-- A struct with a destructor body and no recorded declaration gets the
+canonical one, `__deinit__(deinit self)`, which is the text its printer
+writes and its parser reads back. A parsed struct records every
+declaration; a program built by hand leaves them empty. -/
+def _root_.MojoGrimoire.Core.StructDecl.canonicalDeinitDecls (sd : StructDecl) : StructDecl :=
+  match sd.deinit with
+  | some body => if sd.deinitDecls.isEmpty then
+      { sd with replacedInits := sd.replacedInits ++ [deinitDecl sd.name body] } else sd
+  | none => sd
+
+/-- The program with each struct's destructor declarations filled in
+(`StructDecl.canonicalDeinitDecls`), which tells two programs apart up to
+those they leave implicit. -/
+def _root_.MojoGrimoire.Core.Program.canonicalDeinitDecls (prog : Program) : Program :=
+  { prog with structs := prog.structs.map StructDecl.canonicalDeinitDecls }
+
 /-- Whether the program `prog` comes back from its text: the parser reads
-`prog.print` as `prog` itself. -/
+`prog.print` as `prog` itself, up to the destructor declarations a program
+it is built by hand leaves implicit. -/
 def _root_.MojoGrimoire.Core.Program.roundTrips (prog : Program) : Bool :=
   match parseRaw prog.print with
-  | .ok prog' => prog' == prog
+  | .ok prog' => prog'.canonicalDeinitDecls == prog.canonicalDeinitDecls
   | .error _ => false
 
 end MojoGrimoire.Print

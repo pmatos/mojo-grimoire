@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "ASAP elaboration: readable blocks" =>
 
-:::moduleDocs (fingerprint := "162353199942264860")
+:::moduleDocs (fingerprint := "2802909811179313625")
 :::
 
 Destruction as soon as possible: making each destruction explicit.
@@ -92,18 +92,22 @@ declared first; the fields of `self` in
 `__deinit__` in their order, and values read by value in the order they
 are read. A parameter whose last use is the operation at the top of a
 statement dies once the operation is done, before its temporaries, not
-with the statement's other values, unless a reference that the
-operation returns may point into it.
+with the statement's other values. When a reference that the operation
+returns may point into it, the statement reads that reference, so it dies
+after the statement's other values, and so does a local variable the
+reference may point into.
 
 `MojoGrimoire.Elab.Operations` makes explicit the operations inside
 expressions; this module makes explicit statements, blocks and bodies.
 
-:::readable MojoGrimoire.Elab.topOperands MojoGrimoire.Elab.topDirect MojoGrimoire.Elab.topPlaces MojoGrimoire.Elab.topDrops MojoGrimoire.Elab.storeSplit MojoGrimoire.Elab.beforeStore MojoGrimoire.Elab.elabAssign (fingerprint := "17040974337887473119")
+:::readable MojoGrimoire.Elab.topOperands MojoGrimoire.Elab.topDirect MojoGrimoire.Elab.topPlaces MojoGrimoire.Elab.topDrops MojoGrimoire.Elab.storeSplit MojoGrimoire.Elab.beforeStore MojoGrimoire.Elab.keptSlots MojoGrimoire.Elab.dropsAfter MojoGrimoire.Elab.elabAssign (fingerprint := "7759931788512662418")
 *Definition: assignments.* In $`p = e`, the indices of $`p` are evaluated
 before $`e`, and a value whose last use is one of them dies there, before
 the value. The values that the operation at
 the top of $`e` last uses die with the statement's other values, in the
-order of the owned slots. When that operation reads the old value of
+order of the owned slots, but the ones a reference it returns may point
+into, which the store reads: they die after the others (`keptSlots`,
+`dropsAfter`). When that operation reads the old value of
 $`p` too, where it is, Mojo destroys it with them, not after them. It reads where they are the operands of an operator but `and` and
 `or`, and those that a call or a method call takes by reference, the
 receiver among them (`topOperands`); one it copies into a `var`
@@ -130,13 +134,16 @@ not read the old value, or only a nested one does, the values die after
 the statement, as before.
 :::
 
-:::readable MojoGrimoire.Elab.elabStmt MojoGrimoire.Elab.elabBlockLive MojoGrimoire.Elab.elabBlock (fingerprint := "11225744308670168137")
+:::readable MojoGrimoire.Elab.elabStmt MojoGrimoire.Elab.elabBlockLive MojoGrimoire.Elab.elabBlock (fingerprint := "14199824619049726985")
 *Definition: the destruction of values.* Given the slots live after a statement:
 
 - a simple statement's expressions are made explicit, and the statement is
   followed by the drops of the slots that die at it, given what its
   expressions destroy or consume; the operands of `print` are made explicit
-  by `elabPrintArgs`. The value that an assignment to a whole slot
+  by `elabPrintArgs`. A `var` declaration that copies a value from a call
+  that returns a reference keeps the slots the reference may point into
+  until the copy, so they die after the statement's other values
+  (`keptSlots`, `dropsAfter`). The value that an assignment to a whole slot
   replaces is not live after its expression, whether or not the new one
   is. For an element, `l[i] = e`, and through a reference bound with
   `ref`, the value of a call, a method call, an initializer or a copy that

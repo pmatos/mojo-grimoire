@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "invalidSelf",
+  "diagnostic": "'self' argument must be passed as 'deinit'"
+}

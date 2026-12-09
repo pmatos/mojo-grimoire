@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Programs: readable blocks" =>
 
-:::moduleDocs (fingerprint := "16558905103462048786")
+:::moduleDocs (fingerprint := "1589499230745226826")
 :::
 
 The checking of whole programs: their declarations, and the body of every
@@ -94,20 +94,23 @@ reported instead. An initializer's first parameter is
 Each is checked in the phase it is given.
 :::
 
-:::readable MojoGrimoire.Check.checkFieldDecls MojoGrimoire.Check.checkCopyField MojoGrimoire.Check.checkInitList MojoGrimoire.Check.checkInitDecls MojoGrimoire.Check.containerStruct MojoGrimoire.Check.nestedContainer MojoGrimoire.Check.resolveStruct (fingerprint := "10766913530674462875")
+:::readable MojoGrimoire.Check.checkFieldDecls MojoGrimoire.Check.checkCopyField MojoGrimoire.Check.checkInitList MojoGrimoire.Check.checkInitDecls MojoGrimoire.Check.containerStruct MojoGrimoire.Check.nestedContainer MojoGrimoire.Check.resolveStruct (fingerprint := "13830350103143877803")
 *Rule: struct declarations.* A struct's declaration is resolved at its
 place in the source, or earlier, when a struct resolved before it reaches
-it. Its fields have distinct names, no method has a field's name,
-and its fields declarable types. Then the signature and shape of each of
+it. Its fields have distinct names, no method has a field's name, its
+destructor has the shape of a destructor (`checkDeinitShape`), and its
+fields declarable types. Then the signature and shape of each of
 its initializers, in the order they are declared: `out self` of the
 struct's type, then parameters of declarable types with distinct names,
-and no result. Then no initializer of a
+and no result. The destructor declarations, kept beside the replaced
+initializers, are no initializers: each is checked for its own shape.
+Then no initializer of a
 `@fieldwise_init` struct repeats the one it synthesizes
 (`repeatedFieldwise`), `duplicate`, as Mojo reports "'S' has an
 explicitly declared fieldwise initializer" here. Then, field by field, a field that is a
 list or an array of a struct, at any depth, resolves that struct now if
-it is not resolved yet. A struct that declares no `__deinit__`, nor a
-method `__del__`, the destructor's older name, gets one synthesized,
+it is not resolved yet. A struct that declares no destructor,
+`__deinit__` or its older name `__del__`, gets one synthesized,
 which needs each such field's type to be `Deinitable`: a
 field whose struct is still being resolved closes a cycle and is rejected
 there, `recursiveStruct`, when it lies on a cycle with no field through a
