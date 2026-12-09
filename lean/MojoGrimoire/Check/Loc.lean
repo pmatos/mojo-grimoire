@@ -169,7 +169,7 @@ that is not one. A call of a name that a variable in scope hides is one,
 with no origins, so that checking it as a call rejects it (#176). Unless
 `strict` holds, such an argument, a temporary, is skipped instead: the
 call then gives the origins of its other origin arguments, and may not be
-changed through. A subscript read late is not skipped (#378). Whether a
+changed through. A subscript read late is such a temporary too (#378). Whether a
 place passes on a mutable reference is `mutableOf`: `passedMutable` for
 what the reference may be changed through, `subscriptsMutable` for what
 the compiler may take as passed mutably (`possibleLocation`). -/
