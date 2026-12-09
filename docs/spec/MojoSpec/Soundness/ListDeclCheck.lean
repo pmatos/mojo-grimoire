@@ -7,12 +7,12 @@ open MojoSpecSite
 
 #doc (Manual) "Validating a list declaration" =>
 
-:::moduleDocs (fingerprint := "9090435711869368696")
+:::moduleDocs (fingerprint := "17133867402394663460")
 :::
 
 The literal of a list declaration is validated as the initializer of `List[u]`: each element as an owned argument of the type `u`, then each place it reads, again, once every element is evaluated. A valid declaration types every element at `u`, and adds the list, initialized, to the variables.
 
-:::readable MojoGrimoire.Soundness.checkedListLiteral (fingerprint := "4684855558564806594")
+:::readable MojoGrimoire.Soundness.literalPlaceLocs_of_opExpr MojoGrimoire.Soundness.literalElemLocs_scalar MojoGrimoire.Soundness.checkedListLiteral (fingerprint := "6464954316732607702")
 In a program of the fragment of struct parameters and a scope of its variables with ordinary names, a valid list literal of the type `List[u]`, with `u` an `Int` or a `Bool`, whose elements are expressions of the fragment that use list variables only where the fragment allows, changes nothing but the changes recorded, has its type, and types each element at `u`.
 :::
 

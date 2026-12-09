@@ -1,6 +1,7 @@
 # Publishes the rendered Mojo spec to GitHub Pages from every push to main
 # (docs/decisions/spec.md#publishing-the-site). Pull requests never
-# deploy; CI builds the document through the spec pre-commit hook instead.
+# deploy; CI builds the document through the spec pre-commit hook in the
+# merge queue instead (docs/decisions/process-ci.md#pull-requests-and-the-queue).
 name: Pages
 
 on:
@@ -28,9 +29,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # Copied from the lean job of ci.yml, all but its save steps: that job
-      # saves the caches restored here. Change both together.
-      # docs/spec/.lake/build is never cached.
+      # Copied from the lean job of ci.yml, all but its save steps. ci.yml
+      # saves the elan installer; this job saves the Lean toolchain and
+      # Verso's build for main, since CI on main does not render the spec.
+      # Change both together. docs/spec/.lake/build is never cached.
       - name: Restore the elan installer
         id: elan-installer
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -46,6 +48,7 @@ jobs:
           ELAN_SHA256: 42b94d4244e8353142c456ec0e4ca6528fd898a6c604d4059f494e706e431f63
         run: scripts/ci-install.sh elan
       - name: Restore the Lean toolchain and Verso build
+        id: lean-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -56,6 +59,15 @@ jobs:
         run: elan toolchain install "$(cat lean/lean-toolchain)"
       - name: Build and render the spec
         run: scripts/build-spec.sh "$RUNNER_TEMP/spec"
+      # Saved once per key, by the first build on main after the key changed.
+      - name: Save the Lean toolchain and Verso build
+        if: success() && steps.lean-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.elan/toolchains
+            docs/spec/.lake/packages
+          key: ${{ steps.lean-cache.outputs.cache-primary-key }}
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: ${{ runner.temp }}/spec/html-multi

@@ -71,12 +71,12 @@ where its temporaries were never filled.
   place is read or assigned: the index is elaborated like the operation at
   the top of a statement, and a temporary origin argument in it is named
   and dies when the index is read (#377, #306).
-- `_ = e` evaluates `e` and discards its value (#250). The compiler
-  destroys that value after what the operation at the top of `e` last
-  uses, so that operation destroys those values itself, as a nested one
-  does, and the discarded value dies after them. A place, `p^` included, and a call that returns a reference
-  are only located: nothing is copied, moved or destroyed but what dies
-  there.
+- `_ = e`, also written `var _ = e`, evaluates `e` and discards its value
+  (#250, #399). The compiler destroys that value after what the operation
+  at the top of `e` last uses, so that operation destroys those values
+  itself, as a nested one does, and the discarded value dies after them. A
+  place, `p^` included, and a call that returns a reference are only
+  located: nothing is copied, moved or destroyed but what dies there.
 - A branch of an `if` that does not use a value the other branch uses
   destroys it first. A value a loop uses dies after the loop. A value
   that a `while` body assigns and only the loop test reads dies once,

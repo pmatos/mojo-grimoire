@@ -34,10 +34,10 @@ expression destroys destroyed after its statement (`withDropStmts`). A body is i
 bodies that `main` does not reach are then checked in the order of the
 declarations, which Appendix A lists as a divergence. The order from
 `main` is Mojo's at `-O3`, the default. Where its order at `-O0` differs,
-the order is left undefined: `-O3`'s is kept in a body, and `-O0`'s
-between a
-literal and a constant index into an array in the arguments of `range`,
-where it reports the literal first (`MojoGrimoire.Check.Fit`).
+the order is left undefined: `-O3`'s is kept in a body and in the
+arguments of `range`, where a constant index into an array is reported
+before a literal of `Int`s of the wrong length whichever of the two is
+written first (`MojoGrimoire.Check.Fit`).
 
 :::readable MojoGrimoire.Check.stmtDrops MojoGrimoire.Check.keptDrops MojoGrimoire.Check.withDropStmt MojoGrimoire.Check.withDropStmts MojoGrimoire.Check.instantiationView MojoGrimoire.Check.dropsProgram MojoGrimoire.Check.synthesizedDestructors (fingerprint := "2530084299969182122")
 *Definition: where values are destroyed.* The instantiation phase checks
