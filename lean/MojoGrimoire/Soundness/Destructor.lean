@@ -1,6 +1,7 @@
 import MojoGrimoire.Check.EnvCases
 import MojoGrimoire.Soundness.DestroyPart
 import MojoGrimoire.Soundness.ScalarOperand
+import MojoGrimoire.Soundness.StructValue
 
 /-!
 Destroying complete values whose structs may have destructors. A
@@ -11,7 +12,8 @@ nothing outside that cell (`SafeDestructors`). Under that assumption,
 destroying a value changes no part of the store, whatever its destructors
 print and allocate. The results hold for any
 relation between types and complete values whose parts are complete too
-(`Wholes`). The drops that start the body of a destructor destroy fields
+(`Wholes`), and the whole values of the struct fragment are such a relation
+(`WholeValue.wholes`). The drops that start the body of a destructor destroy fields
 of `self`, each complete, and leave the others as they were.
 -/
 
@@ -64,15 +66,22 @@ theorem SafeDestructors.none {prog : Program} (no : ∀ sd ∈ prog.structs, sd.
   rw [no sd (findStruct_some found).1] at deinit
   cases deinit
 
-/-- What changes only a cell that the old store did not have changes no
-part of the old store. -/
+/-- If the intermediate store spares the original and the next step
+changes only newly allocated places, the final store spares the original. -/
+theorem Spares.afterFresh {old middle new : Array Value} {rs : List Ref}
+    (first : Spares [] old middle) (second : Spares rs middle new)
+    (fresh : ∀ r ∈ rs, old.size ≤ r.loc) : Spares [] old new := by
+  refine ⟨Nat.le_trans first.size second.size, fun q w part _ =>
+    second.parts q w (first.parts q w part (by simp)) ?_⟩
+  intro r mem
+  obtain ⟨v, slot, _⟩ := Option.bind_eq_some_iff.mp part
+  have inside := (getElem?_eq_some_iff.mp slot).choose
+  exact .inl (Nat.ne_of_gt (Nat.lt_of_lt_of_le inside (fresh r mem)))
+
+/-- A change to a cell just allocated preserves the store from before the allocation. -/
 theorem Spares.fresh {store new : Array Value} {w : Value}
-    (h : Spares [⟨store.size, []⟩] (store.push w) new) : Spares [] store new := by
-  refine ⟨Nat.le_trans (by simp) h.size, fun q u part _ =>
-    h.parts q u ((Spares.push store w).parts q u part (by simp)) ?_⟩
-  simp only [List.mem_singleton, forall_eq]
-  obtain ⟨v, slot, -⟩ := Option.bind_eq_some_iff.mp part
-  exact .inl (Nat.ne_of_gt (getElem?_eq_some_iff.mp slot).choose)
+    (h : Spares [⟨store.size, []⟩] (store.push w) new) : Spares [] store new :=
+  (Spares.push store w).afterFresh h (by simp)
 
 /-- Destroying values in order is safe when destroying each is. -/
 theorem destroyValues {α : Type} {act : α → EvalM Unit} : ∀ (xs : List α) (m : Machine),
@@ -118,6 +127,67 @@ theorem destroyComplete {prog : Program} {W : Ty → Value → Prop} (rel : Whol
     | list es => exact destroyValues es m fun e mem => let ⟨_, h⟩ := rel.elems whole e mem; (inner h).2
     | _ => exact Executes.pure (Spares.refl _ _)
 
+/-- Whole fields carry the declared names in order and pair each value
+with its declared type. -/
+theorem WholeFields.layout {prog : Program} : {ds : List (Name × Ty)} → {fs : List (Name × Value)} →
+    WholeFields prog ds fs → fs.map Prod.fst = ds.map Prod.fst ∧
+      ∀ x d, (x, d) ∈ fs.zip ds → WholeValue prog d.2 x.2
+  | _, _, .nil => by simp
+  | _, _, .cons head tail => by
+    have ih := WholeFields.layout tail
+    refine ⟨by simp [ih.1], fun x d mem => ?_⟩
+    rcases List.mem_cons.mp mem with entry | rest
+    · obtain ⟨rfl, rfl⟩ := Prod.mk.inj entry
+      exact head
+    · exact ih.2 x d rest
+
+/-- The struct fragment's whole values satisfy the value interface used by
+destructor safety. Their declared fields are kept in order and each field
+is whole. -/
+theorem WholeValue.wholes (prog : Program) : Wholes prog (WholeValue prog) where
+  initialized := WholeValue.initialized
+  struct := by
+    intro s v whole
+    cases whole with
+    | scalar typed => cases typed
+    | struct => exact ⟨_, rfl⟩
+  fields := by
+    intro t s fs whole
+    cases whole with
+    | scalar typed => cases typed
+    | struct found fields => exact ⟨rfl, _, found, fields.layout⟩
+  elems := by
+    intro t es whole
+    cases whole with
+    | scalar typed => cases typed
+
+/-- Destroying a whole value preserves the existing store when destructors
+are safe at smaller fuel. The destructor can allocate private temporary cells. -/
+theorem WholeValue.destroys {prog : Program} {t : Ty} {v : Value}
+    (whole : WholeValue prog t v) (fuel : Nat) (destructors : SafeDestructors prog (WholeValue prog) fuel) :
+    Destroys (destroy prog fuel) v :=
+  destroyComplete (WholeValue.wholes prog) fuel destructors whole
+
+/-- Dropping a whole value clears its place and spares every part of the
+store apart from that place. -/
+theorem WholeValue.destroyRef {prog : Program} {t : Ty} {v : Value} {m : Machine} {r : Ref}
+    (whole : WholeValue prog t v) (part : partAt m.store r = some v) (fuel : Nat)
+    (destructors : SafeDestructors prog (WholeValue prog) fuel) (ifPresent : Bool) :
+    Executes (Interp.destroyRef r (destroy prog fuel) ifPresent) m
+      (fun _ store => Cleared [r] m.store store) :=
+  destroyDue ⟨v, part, .inl (whole.destroys fuel destructors)⟩
+
+/-- Destroying a temporary preserves the original caller store, even when
+the call or destructor allocates more cells. -/
+theorem WholeValue.destroyTemporary {prog : Program} {t : Ty} {v : Value}
+    {original : Array Value} {m : Machine} {r : Ref} (whole : WholeValue prog t v)
+    (part : partAt m.store r = some v) (caller : Spares [] original m.store)
+    (temporary : original.size ≤ r.loc) (fuel : Nat)
+    (destructors : SafeDestructors prog (WholeValue prog) fuel) :
+    Executes (Interp.destroyRef r (destroy prog fuel) false) m
+      (fun _ store => Cleared [r] m.store store ∧ Spares [] original store) := by
+  refine (whole.destroyRef part fuel destructors false).weaken fun _ _ cleared => ⟨cleared, ?_⟩
+  exact caller.afterFresh cleared.spares (by simpa using temporary)
 
 /-- The place `self.f` in a destructor names the field `f` of `self`'s cell. -/
 theorem selfField_located (prog : Program) (s : Name) (loc : Nat) (f : Name) (fuel : Nat) (m : Machine) :
