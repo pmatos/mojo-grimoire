@@ -13,19 +13,19 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Declaration shapes: readable blocks" =>
 
-:::moduleDocs (fingerprint := "1177061743672577131")
+:::moduleDocs (fingerprint := "4177691806921252568")
 :::
 
 The conventions the parameters of each declaration may have, checked on
 the declaration alone, before its body.
 
-:::readable MojoGrimoire.Check.checkFunctionName MojoGrimoire.Check.checkConventions (fingerprint := "4770265215656434887")
-*Rule: free functions and conventions.* A free function named `__init__`
-or `__deinit__` is rejected before its body, as `notAMethod`: such a name
-belongs to a method. A function or a method has at most one `out`
-parameter, its result or its receiver, and only the `self` of
-`__deinit__` may be `deinit`; a method may take a later `deinit`
-parameter of its struct's type (`checkMethodShape`). A free function's
+:::readable MojoGrimoire.Check.checkFunctionName MojoGrimoire.Check.checkConventions (fingerprint := "544324572465623958")
+*Rule: free functions and conventions.* A free function named `__init__`,
+`__deinit__` or `__del__` is rejected before its body, as `notAMethod`:
+such a name belongs to a method. A function or a method has at most one
+`out` parameter, its result or its receiver, and a free function has no
+`deinit` parameter: only a method's `self`, and a later parameter of its
+struct's type, may be `deinit` (`checkMethodShape`). A free function's
 `out` parameter named `self` is outside the subset
 (`MojoGrimoire.Parse.Subset`), so validation never sees it.
 :::
@@ -42,4 +42,14 @@ one, and so is a later `deinit` one of another type than $`S`. An
 initializer's first parameter is `out self` of type $`S`, it returns
 nothing, and its other parameters have the conventions of a free
 function's.
+:::
+
+:::readable MojoGrimoire.Check.checkDeinitShape MojoGrimoire.Check.checkDeinitDecls (fingerprint := "5813357589811528169")
+*Rule: destructors.* A destructor, `__deinit__` or its older name
+`__del__`, has one parameter, of the struct's type, passed `deinit` or
+`var`, and no result. Its parameter may be named anything. A missing
+`self` is `invalidSelf`, as is one of another type or another convention;
+a second parameter is `arityMismatch` ($`\mathtt{invalidReturn}` a
+result). A struct declares one destructor: a second declaration is
+`duplicate`.
 :::

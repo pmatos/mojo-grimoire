@@ -42,7 +42,9 @@ def roundTripProblem (source : String) : Option String :=
     if !prog.printable then some "holds a construct that only elaboration inserts"
     else match parseRaw prog.print with
       | .error e => some s!"its printed text has a syntax error at line {e.line}: {e.message}"
-      | .ok prog' => if prog' == prog then none else some "its printed text reads as another program"
+      | .ok prog' =>
+        if prog'.canonicalDeinitDecls == prog.canonicalDeinitDecls then none
+        else some "its printed text reads as another program"
 
 /-- The fewest files that the check must find, so that a wrong path cannot
 pass it by finding none. -/

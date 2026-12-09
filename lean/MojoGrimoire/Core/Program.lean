@@ -51,11 +51,14 @@ inductive Copying where
 
 /-- A struct: its name and fields, how its values can be copied, whether it is
 `@fieldwise_init`, its optional `__init__`, the last one it declares, the
-body of its optional `__deinit__(deinit self)`, its other methods, and the
-`__init__`s it declares before the last, `replacedInits`. The model calls
-none of those: two initializers are overloads, outside the subset (#417),
-or a pair the compiler rejects (#419). Only the check that an initializer
-repeats the one that `@fieldwise_init` synthesizes reads them (#449).
+body of its optional destructor, `__deinit__(deinit self)` or its older
+name `__del__(deinit self)`, its other methods, the `__init__`s it
+declares before the last, `replacedInits`, and the destructor
+declarations, which `replacedInits` holds too, after the initializers.
+The model calls none of those initializers: two are overloads, outside the
+subset (#417), or a pair the compiler rejects (#419). Only the check that
+an initializer repeats the one that `@fieldwise_init` synthesizes reads
+them (#449).
 `registerPassable` holds when it declares `TrivialRegisterPassable`: Mojo
 then uses its values by value, as it does an `Int`'s (#217). -/
 structure StructDecl where
@@ -69,6 +72,12 @@ structure StructDecl where
   replacedInits : List FunDecl := []
   registerPassable : Bool := false
   deriving BEq
+
+/-- The destructor declarations of the struct, `__deinit__` and its older
+name `__del__`, in source order; the parser keeps them in `replacedInits`,
+after the initializers declared before the last. -/
+def StructDecl.deinitDecls (sd : StructDecl) : List FunDecl :=
+  sd.replacedInits.filter fun fd => fd.name == "__deinit__" || fd.name == "__del__"
 
 /-- A member of a struct, where its declaration stands in the source: its
 `i`-th field, its `__init__`, its `__deinit__`, or its `i`-th other

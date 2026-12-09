@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "References: readable blocks" =>
 
-:::moduleDocs (fingerprint := "9200032408474555030")
+:::moduleDocs (fingerprint := "12933290915385433403")
 :::
 
 The checking of references: what a `ref` binding or a returned reference may
@@ -37,7 +37,7 @@ list an origin of their own. A `read` parameter of type `Int` or `Bool` has
 no memory origin, so an origin may not name one, which validation reports
 when no other declaration's resolution may fail first.
 
-:::readable MojoGrimoire.Check.locatePlace MojoGrimoire.Check.readOuterIndexBase MojoGrimoire.Check.refOfPlace MojoGrimoire.Check.noMemoryOrigin MojoGrimoire.Check.refTarget MojoGrimoire.Check.refCall MojoGrimoire.Check.refLocated (pin := MojoGrimoire.Check.structMisfit) (fingerprint := "18346693855207778858")
+:::readable MojoGrimoire.Check.locatePlace MojoGrimoire.Check.readOuterIndexBase MojoGrimoire.Check.refOfPlace MojoGrimoire.Check.noMemoryOrigin MojoGrimoire.Check.refTarget MojoGrimoire.Check.refCall MojoGrimoire.Check.refLocated MojoGrimoire.Check.refReturn (pin := MojoGrimoire.Check.structMisfit) (fingerprint := "5384849096104786651")
 *Rule: what a reference names.* $`\mathsf{ref}~x = e` needs $`e` to be a
 place, which it locates: a bare or field place is not read, while a
 subscript reads the container it indexes; or a call or a method call whose
@@ -45,7 +45,11 @@ signature returns a reference. A place gives a reference to itself, or
 to the origins of the reference it goes through, and may be changed when
 its variable may be: through $`p\,\hat{}` too, as Mojo allows. A
 call gives its origins as a located operand, a temporary origin argument
-left out. A call of a name that a variable in scope hides
+left out. A `return` names its reference through the same located
+operand, but a call that locates none, since an origin argument is a
+temporary or is read late, is $`\mathsf{escapingReference}` there
+(`refReturn`), once the returned value's type has been compared with the
+result's. A call of a name that a variable in scope hides
 is checked as a call, which rejects it when the variable's type has no
 `__call__`. So is a call of an operator method of a struct of
 the wrong number of operands (`structMisfit`), by name or made by

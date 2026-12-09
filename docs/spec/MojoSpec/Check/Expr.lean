@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Expressions and arguments: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10630396052152004235")
+:::moduleDocs (fingerprint := "8712518762942539525")
 :::
 
 The checking of expressions and of the arguments of calls.
@@ -22,8 +22,8 @@ An expression is checked from left to right, as Mojo evaluates it, and the
 state follows: a transfer `p^` leaves `p` uninitialized for what comes
 after it (`MojoGrimoire.Check.Transfer`). Before a field or a method, `p^`
 borrows `p`, which must be whole and could be transferred, and cannot be
-changed through it; a method whose `self` is `var` takes it, once the
-arguments are read. A place passed as an argument is passed by its
+changed through it; a method whose `self` is `var` or `deinit` takes it,
+once the arguments are read. A place passed as an argument is passed by its
 parameter's convention (`passPlace`), and so is a call that returns a
 reference and is a located operand (`MojoGrimoire.Check.locOf`), passed to
 a `read`, `mut` or `ref` parameter or to `len`: it is not copied, and it
@@ -39,7 +39,7 @@ accepted by `len` and its diagnostic order are described at `lenLiteral`.
 expressions that the destruction of values adds fill and release their
 hidden variables.
 
-:::readable MojoGrimoire.Check.checkExprAs MojoGrimoire.Check.checkOperands MojoGrimoire.Check.typeArg MojoGrimoire.Check.typeArgs MojoGrimoire.Check.ownArgs MojoGrimoire.Check.literalElems MojoGrimoire.Check.lenLiteral MojoGrimoire.Check.lenFirst MojoGrimoire.Check.checkArgs MojoGrimoire.Check.checkArg MojoGrimoire.Check.checkIndices MojoGrimoire.Check.indicesOf MojoGrimoire.Check.checkIndex MojoGrimoire.Check.requireOwnOrigin MojoGrimoire.Check.typePlace (fingerprint := "16695168529652041491")
+:::readable MojoGrimoire.Check.checkExprAs MojoGrimoire.Check.checkOperands MojoGrimoire.Check.typeArg MojoGrimoire.Check.typeArgs MojoGrimoire.Check.ownArgs MojoGrimoire.Check.literalElems MojoGrimoire.Check.lenLiteral MojoGrimoire.Check.lenFirst MojoGrimoire.Check.checkArgs MojoGrimoire.Check.checkArg MojoGrimoire.Check.checkIndices MojoGrimoire.Check.indicesOf MojoGrimoire.Check.checkIndex MojoGrimoire.Check.requireOwnOrigin MojoGrimoire.Check.typePlace (fingerprint := "7848576424313566429")
 *Rule: expressions.* An expression is checked from left to right, and has a
 type:
 
@@ -68,8 +68,8 @@ type:
   initializer, whose misfits are `noMatchingInit`; a method call is
   checked by `methodCall`, and the misfits of `pop`, which has several
   overloads, are `noMatchingMethod`; a receiver $`q\,\hat{}` of a method
-  whose `self` is `var` is not copied: once the arguments are checked and
-  read again, $`q` is transferred. When a variable in scope has the name
+  whose `self` is `var` or `deinit` is not copied: once the arguments are
+  checked and read again, $`q` is transferred. When a variable in scope has the name
   $`f` and its type has no `__call__`, the call is rejected by
   `rejectCalledVar`, once its arguments are typed by `typeArgs`.
   A method call $`p.m(e^*)` takes its signature from `calledMethodSig`:
@@ -214,7 +214,9 @@ an index of a list or an array is an argument of `__getitem__`, which has
 several overloads, so that a misfit is
 `noMatchingMethod` (`checkIndex`), and one of an $`\mathsf{Int}` a
 type mismatch. An index that is a place, a list literal or a string
-literal is checked by `checkArg`; any other is checked in full, its implicit copies included,
+literal is checked by `checkArg`, a list literal index of a list with its
+misfit before its elements' copies (`copyLastIfList`); any other is
+checked in full, its implicit copies included,
 before its misfit, and only the copy of the value that a call returns a
 reference to comes after it (`resultCopyLast`);
 a constant index may not be negative, nor, into an array of $`n`
@@ -258,9 +260,9 @@ is a temporary that cannot change, $`\mathsf{immutablePlace}`, as Mojo reports i
 $`\mathsf{transferFromElement}`, as above, and any other $`q`, once it
 has a type, whose variable is a `read` or `ref` parameter is
 $`\mathsf{transferFromBorrowed}`, as Mojo reports them. A $`q\,\hat{}`
-passed to a `var`, `read` or `ref` parameter is checked as a transfer of
-$`q`, which the call takes once its arguments are read when the parameter
-is `var`, and borrows otherwise.
+passed to a `var`, `deinit`, `read` or `ref` parameter is checked as a
+transfer of $`q`, which the call takes once its arguments are read when
+the parameter is `var` or `deinit`, and borrows otherwise.
 The numbers of arguments and parameters must be equal. A literal of an
 expected type passed to a function or a method is converted to the
 parameter's type, and one that does not fit, or holds such a literal, is a

@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Evaluation: readable blocks" =>
 
-:::moduleDocs (fingerprint := "5237451616679893883")
+:::moduleDocs (fingerprint := "12201484849811067632")
 :::
 
 The big-step evaluation of programs whose destruction is explicit.
@@ -41,7 +41,7 @@ A strict read or destruction requires an initialized value. Conditional
 cleanup of an owned slot, by a guarded drop, at return or on assignment,
 skips a completely empty slot. When values are destroyed is in `MojoGrimoire.Interp.Machine`.
 
-:::readable MojoGrimoire.Interp.destroy MojoGrimoire.Interp.runBody MojoGrimoire.Interp.destroyOwned MojoGrimoire.Interp.placeRef MojoGrimoire.Interp.evalExpr MojoGrimoire.Interp.evalResult MojoGrimoire.Interp.dropAll MojoGrimoire.Interp.evalOperand MojoGrimoire.Interp.loadOperand MojoGrimoire.Interp.loadGetter MojoGrimoire.Interp.loadArgs MojoGrimoire.Interp.loadArg MojoGrimoire.Interp.evalLogic MojoGrimoire.Interp.evalArgs MojoGrimoire.Interp.callFun MojoGrimoire.Interp.evalCall MojoGrimoire.Interp.evalListArg MojoGrimoire.Interp.evalRef MojoGrimoire.Interp.execStmt MojoGrimoire.Interp.evalReturn MojoGrimoire.Interp.execWhile MojoGrimoire.Interp.execBlock (fingerprint := "10885781545917457075")
+:::readable MojoGrimoire.Interp.destroy MojoGrimoire.Interp.runBody MojoGrimoire.Interp.destroyOwned MojoGrimoire.Interp.placeRef MojoGrimoire.Interp.evalExpr MojoGrimoire.Interp.evalResult MojoGrimoire.Interp.dropAll MojoGrimoire.Interp.evalOperand MojoGrimoire.Interp.loadOperand MojoGrimoire.Interp.loadGetter MojoGrimoire.Interp.loadArgs MojoGrimoire.Interp.loadArg MojoGrimoire.Interp.evalLogic MojoGrimoire.Interp.evalArgs MojoGrimoire.Interp.callFun MojoGrimoire.Interp.evalCall MojoGrimoire.Interp.evalListArg MojoGrimoire.Interp.evalRef MojoGrimoire.Interp.execStmt MojoGrimoire.Interp.evalReturn MojoGrimoire.Interp.execWhile MojoGrimoire.Interp.execBlock (fingerprint := "8026824351509946028")
 *Definition: evaluation.* Every function below takes fuel and spends one
 unit at each step; with none left, the run stops with `outOfFuel`.
 
@@ -107,7 +107,7 @@ unit at each step; with none left, the run stops with `outOfFuel`.
   the getters of the subscripts read late among their operands before
   they read the others, but the copies into `var` parameters and into
   struct fields of a `@fieldwise_init` construction, which come first
-  (`loadFirst`); a `var` argument and a `var self` receiver that are
+  (`loadFirst`); a `var` or `deinit` argument and receiver that are
   transfers are moved last of all, after the other operands. The operand of
   a unary operator, `and` or `or` is read at once, and a list literal reads
   its elements in order when it is built.
@@ -178,9 +178,11 @@ uses the same loading order and fills its hidden slot then. A literal
   first, then the value, and reads the index last and checks it against 1,
   as the arguments of `__setitem__` are. Whether the base is an
   $`\mathsf{Int}` is decided from the place's static type, never from what
-  its lists hold. An expression statement destroys its
+  its lists hold. An expression statement destroys a value
   result: the value a call returns dies once the values in $`q^*` die,
-  before the call's temporaries, as the one it made last. One that is a
+  before the call's temporaries, as the one it made last. A reference that
+  a call returns is not destroyed: it belongs to the values it points
+  into. One that is a
   place, $`p\,\hat{}` included, only locates it: nothing is copied and
   nothing is moved. $`\_ = e` locates a place, and destroys any other value $`e`
   gives, but a reference that a call returns (`discardWith`).

@@ -31,9 +31,10 @@ than `and` and `or` whose other operand is an `Int`, as Mojo reads it
 that operand's type, as the argument of its comparison method, when it
 fits it (`MojoGrimoire.Check.literalFits`): on the right, of the left
 operand, and on the left, of a right operand that is no literal and
-whose comparison conforms (#166), unless either operand is `List[u]()`,
-or a literal that holds a place whose value is not implicitly copyable
-and that the checker does not convert by its fit
+whose comparison conforms (#166), and beside a literal that has a type
+of its own, such as `List[u]()`, of that type. A comparison with a
+literal that holds a place whose value is not implicitly copyable keeps
+the expectations that the checker's fit gives it
 (`MojoGrimoire.Check.keepsBefore`, #338): such a literal on the left
 that fits is converted, and one on the right, beside an operand that is
 no literal, that does not fit keeps no type. Beside a literal on the
@@ -64,7 +65,12 @@ checker rejects it, once it has typed the arguments (#176), unless the
 variable's struct declares `__call__`. So does a method call `p.m(…)` of
 a field `m`, when the receiver's struct has no method `m`: a field whose
 struct declares `__call__` calls it, on the place `p.m` (#196). `p.copy()`
-is such a call when `p`'s struct has a field `copy`.
+is such a call when `p`'s struct has a field `copy`. A method call whose
+receiver is no variable in scope but names a struct of the program is the
+call of the method as a function, `S.m`, with the method's parameters and
+the receiver first, which `S.m(r, …)` then passes by the method's `self`
+convention (#387); `Self` in a struct's own methods is its name
+(`MojoGrimoire.Parse.resolveSelf`).
 
 An operator, a subscript read or assigned, an in-place operator and a
 call whose operand is a struct that declares the method become calls of
@@ -107,15 +113,6 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- The type of a call of `f` with no signature: a struct's, even when it
-cannot be built, so that the checker reports why; `len`'s `Int`; the
-standard library's `print`, whose value is `None`; and otherwise none. -/
-def unsignedResult (prog : Program) (f : Name) : Option Ty :=
-  if (findStruct prog f).isSome then some (.struct f)
-  else if f == "len" then some .int
-  else if f == "print" then some .noneType
-  else none
-
 /-- The argument that inference gave a literal passed to the parameter
 `prm`, given the literal's inferred form `a'`: an `Int` that the literal
 became is put back in a literal when `prm` is `mut` or `ref`, so that it
@@ -123,19 +120,6 @@ stays a temporary. Callers pass only the form of a literal. -/
 def literalArg (prm : Param) (a' : Expr) : Expr :=
   if (prm.conv == .mutable || prm.conv == .ref) && !(a' matches .list ..) then .list .int [a']
   else a'
-
-/-- The operand `e` of the comparison `op`, which borrows it when `reads`
-holds: a transfer `p^` there is the place `transferred p`, since Mojo
-borrows it and warns that the transfer has no effect (#84). An array's or
-a list's comparison takes its operands by `read`, and a struct's method
-borrows an operand whose parameter is `read` or `ref`, but takes one
-passed `var`. Any other operand is unchanged. -/
-def borrowedOperand (op : BinOp) (reads : Bool) (e : Expr) : Expr :=
-  if compares op && reads then borrowedTransfer e else e
-
-/-- Whether the type `t` is an array's or a list's, whose comparisons take
-their operands by `read`. -/
-def seqTy (t : Option Ty) : Bool := t matches some (.array ..) | some (.list _)
 
 /-- The literal passed to `len` whose first element inference gave the form
 and the type `first`, and whose `n` other elements `rest` infers, given
@@ -208,9 +192,20 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
   | .method p m args =>
     let (p', pt) := inferPlace prog env p
     let sig := pt.bind fun t => (methodSig prog t m args.length).toOption
-    match sig, declaredMethod prog (pt.bind fun t => (fieldOf prog t m).toOption) "__call__" with
-    | none, some (s, fd) => callOfCallable s fd (.field p' m) (inferArgs prog env fd.params.tail args)
-    | _, _ => (.method p' m (inferArgs prog env (sig.elim [] (·.params)) args), sig.map (·.result))
+    match p, pt with
+    | .var x, none =>
+      match findStruct prog x with
+      | some sd =>
+        match findMethod sd m with
+        | some fd =>
+          let sig := funSig fd false
+          (.call (methodCallee x m) (inferArgs prog env sig.params args), some sig.result)
+        | none => (.call (methodCallee x m) (inferArgs prog env [] args), none)
+      | none => (.method p' m (inferArgs prog env [] args), none)
+    | _, _ =>
+      match sig, declaredMethod prog (pt.bind fun t => (fieldOf prog t m).toOption) "__call__" with
+      | none, some (s, fd) => callOfCallable s fd (.field p' m) (inferArgs prog env fd.params.tail args)
+      | _, _ => (.method p' m (inferArgs prog env (sig.elim [] (·.params)) args), sig.map (·.result))
   | .unary op a =>
     let (a', ta) := inferExpr prog env .unknown a
     match declaredMethod prog ta (unaryMethod op), op with
@@ -219,8 +214,12 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
     | _, .not => (.unary .not (if ta.any builtinTested then borrowedTransfer a' else a'), some .bool)
     | _, _ => (.unary op a', some (if op == .neg then .int else .bool))
   | .binary op a b =>
-    let (a₀, ta₀) := if a matches .list .. then (a, none) else inferExpr prog env .unknown a
-    let (b₀, tb₀) := if b matches .list .. then (b, none) else inferExpr prog env .unknown b
+    let (a₀, ta₀) := if a matches .list .. then
+        (a, match a with | .list t _ => if t == .unknown then none else some t | _ => none)
+      else inferExpr prog env .unknown a
+    let (b₀, tb₀) := if b matches .list .. then
+        (b, match b with | .list t _ => if t == .unknown then none else some t | _ => none)
+      else inferExpr prog env .unknown b
     if op == .and || op == .or then
       let (a', ta) := if a matches .list .. then inferExpr prog env .unknown a else (a₀, ta₀)
       let (b', tb) := if b matches .list .. then inferExpr prog env .unknown b else (b₀, tb₀)
@@ -249,8 +248,8 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
       (.call (methodCallee s m reflected) [borrowedOperand op ra a', borrowedOperand op rb b'],
         some fd.result)
     | none =>
-    let before := compares op && (emptyList a || emptyList b ||
-      env.heldCopy prog a && !(converts op tb₀ true &&
+    let before := compares op &&
+      (env.heldCopy prog a && !(converts op tb₀ true &&
         tb₀.any (env.literalFit prog true · (inferExpr prog env .unknown a).1 == some true)) ||
       env.heldCopy prog b && !(converts op ta₀ &&
         ta₀.any (env.literalFit prog false · (inferExpr prog env .unknown b).1 == some false)))

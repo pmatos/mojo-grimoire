@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Checking a whole scalar assignment" =>
 
-:::moduleDocs (fingerprint := "11937085713142303211")
+:::moduleDocs (fingerprint := "12736816919571465910")
 :::
 
 At an assignment, writing a scalar variable replaces its whole value and makes the destination definitely initialized. The assignment is valid in either phase of validation, whether or not it is reachable.
@@ -16,8 +16,8 @@ At an assignment, writing a scalar variable replaces its whole value and makes t
 A root write covers every path of the old variable. The new value is definitely initialized and the cell is no longer known to be empty.
 :::
 
-:::readable MojoGrimoire.Soundness.ScalarAssign.assignmentValue MojoGrimoire.Soundness.ScalarAssign.builtInPrefix MojoGrimoire.Soundness.ScalarAssign.scalarConstructed MojoGrimoire.Soundness.ScalarAssign.partEndReads (fingerprint := "3640636502084610946")
-In an assignment, in either phase of validation and whether or not it is reachable, the right operand must have the existing variable’s type. The check for a built-in name can reject an unbound destination. In a program of the fragment of struct parameters, a right operand that is an expression of the fragment introduces no in-place construction, and a successful check for ending the old value preserves the frame. The right operand avoids the function's list variables.
+:::readable MojoGrimoire.Soundness.ScalarAssign.assignmentValue MojoGrimoire.Soundness.ScalarAssign.declarationPrefix MojoGrimoire.Soundness.ScalarAssign.scalarConstructed MojoGrimoire.Soundness.ScalarAssign.partEndReads (fingerprint := "9496310726743304451")
+In an assignment, in either phase of validation and whether or not it is reachable, the right operand must have the existing variable’s type. The check for a declaration target can reject an unbound destination. In a program of the fragment of struct parameters, a right operand that is an expression of the fragment introduces no in-place construction, and a successful check for ending the old value preserves the frame. The right operand avoids the function's list variables.
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarAssign.assignedSource (fingerprint := "13417479918829284032")

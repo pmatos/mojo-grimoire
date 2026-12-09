@@ -375,7 +375,7 @@ def execStmt (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (s : Stmt) 
       pure env
     | .expr e => match e with
       | .place p | .transfer p => do let _ ← placeRef prog n env p; pure env
-      | e => do destroy prog n (← (← evalResult prog n env e true).read); pure env
+      | e => do destroy prog n (← evalResult prog n env e true).owned; pure env
     | .discard e => do
       discardWith (placeRef prog n env) (evalResult prog n env) (destroy prog n) e
       pure env

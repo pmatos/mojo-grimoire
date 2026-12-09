@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The program's tables: readable blocks" =>
 
-:::moduleDocs (fingerprint := "8132060625447168033")
+:::moduleDocs (fingerprint := "13596049260593770104")
 :::
 
 What validation looks up in a program: its structs and functions, the
@@ -25,8 +25,8 @@ read the signatures of calls here.
 :::readable MojoGrimoire.Check.findStruct MojoGrimoire.Check.findFun MojoGrimoire.Check.fieldTy MojoGrimoire.Check.findMethod MojoGrimoire.Check.declaresDestructor MojoGrimoire.Check.fieldOf MojoGrimoire.Check.fieldNames (fingerprint := "17099986392587511080")
 *Definition: lookups.* Validation finds a struct or a function of the
 program by its name, the first one declared with that name, and a field or
-method of a struct by its name. A struct declares a destructor if it has
-a `__deinit__` or a method named `__del__`. `fieldOf` gives the type of the field
+method of a struct by its name. A struct declares a destructor if it
+declares `__deinit__` or its older name `__del__`. `fieldOf` gives the type of the field
 $`f` of a value of type $`t`. Only a struct has fields: when $`t` is
 any other type, or a struct with no field $`f`, $`f` is an unknown
 attribute of the type, named with the type's name; an unknown struct is
@@ -80,15 +80,32 @@ operation is evaluated, when it calls the getter. With no setter the
 subscript is a value, and the getter is called in order.
 :::
 
-:::readable MojoGrimoire.Check.callSig MojoGrimoire.Check.methodSig (fingerprint := "7437124964915124739")
+:::readable MojoGrimoire.Check.crashFieldTy MojoGrimoire.Check.repeatsFieldwise MojoGrimoire.Check.repeatedFieldwise (fingerprint := "12037886057220686225")
+*Definition: a repeat of the fieldwise initializer.* An initializer of a
+`@fieldwise_init` struct $`S` repeats the one that Mojo
+synthesizes when it takes $`\mathsf{out}~\mathsf{self}` of type $`S`,
+then one parameter per field, of the field's type, in the order of the
+fields, whatever their names, and returns nothing; and either each of
+those parameters is `imm` or `var`, in any mix, or each is `imm` or `mut`
+and every field is an $`\mathsf{Int}`, a $`\mathsf{Bool}` or `None`
+(`crashFieldTy`). The second shape with a `mut` parameter is rejected
+as the first is, which Appendix A lists as a divergence. Mojo takes any other initializer as an overload of
+the synthesized one, `var` beside `mut` and any `ref` included. A struct
+repeats it when it is `@fieldwise_init` and one of its initializers,
+in declaration order, equals it.
+:::
+
+:::readable MojoGrimoire.Check.callSig MojoGrimoire.Check.methodSig (fingerprint := "13754148756326517826")
 *Definition: the signature of a call.* $`f(e^*)` constructs the struct
 $`f`, when the program declares one, with the parameters of its `__init__`
 after `self`, or with one `var` parameter per field if it is
 `@fieldwise_init`, and is rejected if it has neither; otherwise it calls
 the function $`f`, or the method that the callee $`f` names, with its
 receiver as its first argument. A method callee whose struct lacks the
-method is `missingMethod`: inference makes one only of $`p \mathrel{+}= e`
-on a struct that lacks `__iadd__`. `len` has no signature, since it takes a list or an
+method is `missingMethod` for the in-place method of $`p \mathrel{+}= e`
+on a struct that lacks `__iadd__`, and otherwise an unknown attribute of
+the struct's name, as a call written through the struct's name,
+$`S.m(r, \ldots)`, names a method that the struct does not declare. `len` has no signature, since it takes a list or an
 array of any type, or an $`\mathsf{Int}`. $`p.m(e^*)` calls a method of the type of $`p`: one of
 a list's methods, or a method of a struct, whose `self` takes $`p`; a
 method of a struct with no parameter at all is rejected. Every type that
@@ -116,20 +133,6 @@ specified. Each of these methods takes its receiver and its operand by
 reference, and gives a $`\mathsf{Bool}`.
 :::
 
-:::readable MojoGrimoire.Check.crashFieldTy MojoGrimoire.Check.repeatsFieldwise MojoGrimoire.Check.repeatedFieldwise (fingerprint := "12037886057220686225")
-*Definition: a repeat of the fieldwise initializer.* An initializer of a
-`@fieldwise_init` struct $`S` repeats the one that Mojo
-synthesizes when it takes $`\mathsf{out}~\mathsf{self}` of type $`S`,
-then one parameter per field, of the field's type, in the order of the
-fields, whatever their names, and returns nothing; and either each of
-those parameters is `imm` or `var`, in any mix, or each is `imm` or `mut`
-and every field is an $`\mathsf{Int}`, a $`\mathsf{Bool}` or `None`
-(`crashFieldTy`). The second shape with a `mut` parameter is rejected
-as the first is, which Appendix A lists as a divergence. Mojo takes any other initializer as an overload of
-the synthesized one, `var` beside `mut` and any `ref` included. A struct
-repeats it when it is `@fieldwise_init` and one of its initializers,
-the last or one before it, does.
-:::
 
 :::readable MojoGrimoire.Check.copySig (fingerprint := "2490878541917124696")
 *Definition: the signature of copy.* The method `copy` of a value of type
@@ -213,39 +216,6 @@ declare, and with `invalidType` otherwise.
 :::readable MojoGrimoire.Check.elemBase (fingerprint := "16519205532748788881")
 *Definition: element types.* The element type of a type $`t` is that of
 its elements through any number of lists and arrays, or $`t` itself.
-:::
-
-:::readable MojoGrimoire.Check.throughList (fingerprint := "10906708178436627416")
-*Definition: list edges.* A field of type $`t` holds the struct it reaches
-through a list when some list wraps it, under any number of arrays and
-lists.
-:::
-
-:::readable MojoGrimoire.Check.successors MojoGrimoire.Check.reach (fingerprint := "16087595881105484799")
-*Definition: reachable structs.* A field leads to the struct of its
-element type. The successors of a struct, through the fields whose type
-satisfies a predicate, are the structs that those fields lead to. The
-structs reached from a set within $`n` steps are the set and, step by
-step, the successors of the structs added by the last step that were not
-reached yet, until a step adds none. When the $`n` steps run out before
-that, the search gives nothing, rather than the structs it has reached so
-far.
-:::
-
-:::readable MojoGrimoire.Check.rejectedCycle (pin := MojoGrimoire.Check.elemBase) (pin := MojoGrimoire.Check.throughList) (pin := MojoGrimoire.Check.successors) (pin := MojoGrimoire.Check.reach) (fingerprint := "904218914950695413")
-*Definition: rejected cycles.* A field leads to the struct of its element
-type, through a list when some list wraps it. A cycle of fields none of
-which is through a list is rejected: a struct that holds itself, directly
-or through arrays, has no finite layout. A cycle with a field through a
-list is accepted, whatever its other fields, since the list keeps it
-finite, which Appendix A lists as a divergence. A
-field of the struct $`S` that is not through a list is rejected when it
-leads back to $`S` along fields none of which is through a list. Each
-step of the search adds a struct of the program not reached yet, except
-perhaps the last, which adds only names that the program does not
-declare, so the search ends within one step more than the program has
-structs. A search that runs out of steps rejects the field, so the check
-never accepts a field it has not searched to the end.
 :::
 
 :::readable MojoGrimoire.Check.byValueIn MojoGrimoire.Check.passedByValue (fingerprint := "17568705859649832578")

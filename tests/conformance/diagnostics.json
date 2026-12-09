@@ -174,6 +174,26 @@
       "class": "notAMethod"
     },
     {
+      "pattern": "^'.*' argument must be passed as 'deinit'$",
+      "class": "invalidSelf"
+    },
+    {
+      "pattern": "^'.*' argument must have type 'Self'(;.*)?$",
+      "class": "invalidSelf"
+    },
+    {
+      "pattern": "^'.*' must only be applied to arguments of Self type$",
+      "class": "invalidSelf"
+    },
+    {
+      "pattern": "^self argument must be present in instance method$",
+      "class": "invalidSelf"
+    },
+    {
+      "pattern": "^'.*' result type must be elided \\(or None\\)$",
+      "class": "invalidReturn"
+    },
+    {
       "pattern": "^'out' argument cannot be returned by name(;.*)?$",
       "class": "invalidReturn"
     },
