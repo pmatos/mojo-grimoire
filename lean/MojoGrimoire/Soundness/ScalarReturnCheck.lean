@@ -1,6 +1,7 @@
 import MojoGrimoire.Soundness.ScalarSimple
 import MojoGrimoire.Soundness.ScalarScopeCheck
 import MojoGrimoire.Soundness.ScalarReturn
+import MojoGrimoire.Check.StmtCases
 
 /-!
 Checking a `return` in a scalar body. Its value has the body's result
@@ -103,7 +104,7 @@ def ReturnChecked (prog : Program) (s : Check.State) (e : Expr) (target : Ty) (s
 result type. An owned variable is moved out, and any other value is read. -/
 theorem checkedReturnValue {L : List Name} {P : List (Name × Ty)} {prog : Program} {s : Check.State} {e : Expr} (target : Ty)
     (mode : ScalarMode s) (fragment : OpFunctions prog) (locals : ScalarVars L P s.vars)
-    (h : opExpr prog P e = true) (avoid : avoids prog L e = true) :
+    (h : opExpr prog P e = true) (avoid : opListUses prog L e = true) :
     CheckDoes (checkInitValue prog target e (checkReturnValue prog e)) s
       (fun _ s' => ReturnChecked prog s e target s') := by
   have plain (eq : checkReturnValue prog e = checkExpr prog e) :
@@ -113,7 +114,8 @@ theorem checkedReturnValue {L : List Name} {P : List (Name × Ty)} {prog : Progr
     exact CheckDoes.ofReads (checkedScalarInitValue target mode fragment locals.noTemps locals.access h avoid)
       fun _ s' eq typed => by rw [eq]; exact ⟨typed, rfl, rfl, rfl, rfl⟩
   match e with
-  | .int _ | .bool _ | .call .. | .unary .. | .binary .. | .place (.field ..) => exact plain rfl
+  | .int _ | .bool _ | .call .. | .unary .. | .binary .. | .place (.field ..) | .place (.index ..) =>
+    exact plain (Check.checkReturnValue_other prog fun _ h => by cases h)
   | .place (.var x) =>
     change CheckDoes (typedFirst (valueOwn prog (.place (.var x))) (copyLast (resultCopyLast
       (.place (.var x)) .call target fun r =>
@@ -137,7 +139,7 @@ theorem checkedReturnValue {L : List Name} {P : List (Name × Ty)} {prog : Progr
           | some v =>
             have mem := List.mem_of_find?_eq_some found
             have name : v.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
-            obtain ⟨access, type⟩ := locals.access.scalar mem (name ▸ by simpa [avoids] using avoid)
+            obtain ⟨access, type⟩ := locals.access.scalar mem (name ▸ by simpa [opListUses] using avoid)
               (name ▸ by simpa [opExpr] using h)
             rw [bindOk _ (lookup_found found)] at ok
             by_cases owned : v.access = .owned
@@ -157,7 +159,7 @@ theorem checkedReturnValue {L : List Name} {P : List (Name × Ty)} {prog : Progr
       · rintro t mid ⟨v, found, rfl, init, typed, rest⟩
         have name : v.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
         obtain ⟨_, type⟩ := locals.access.scalar (List.mem_of_find?_eq_some found)
-          (name ▸ by simpa [avoids] using avoid) (name ▸ by simpa [opExpr] using h)
+          (name ▸ by simpa [opListUses] using avoid) (name ▸ by simpa [opExpr] using h)
         exact CheckDoes.ofReads (expectSame .call target _) fun _ s'' eq same => by
           rw [eq]; exact ⟨same ▸ typed, rest⟩
     · intro err
@@ -165,7 +167,7 @@ theorem checkedReturnValue {L : List Name} {P : List (Name × Ty)} {prog : Progr
       split
       · exact CheckReads.rejectAfter _ _
       · exact CheckReads.fail _
-  | .place (.index ..) | .place (.transferred _) | .list ..
+  | .place (.transferred _) | .list ..
   | .method .. | .temp .. | .withDrops .. | .str _ | .transfer _ | .copy _ | .listInit .. =>
     simp [opExpr, fieldRead] at h
 
@@ -175,7 +177,7 @@ theorem checkedRetStmt {L : List Name} {P : List (Name × Ty)} {prog : Program} 
     (mode : ScalarMode s) (fragment : OpFunctions prog) (locals : ScalarVars L P s.vars)
     (origin : sig.origin = none) (params : ∀ prm ∈ sig.params, ArgParam prog prm) (result : ValueTy sig.result)
     (exprs : ∀ e, value = some e → opExpr prog P e = true)
-    (avoid : ∀ e, value = some e → avoids prog L e = true)
+    (avoid : ∀ e, value = some e → opListUses prog L e = true)
     (check : (checkSimple prog sig (.ret value)).run s = .ok ((), s')) :
     CheckedScalarStmt prog L P sig.result (.ret value) s s' := by
   unfold checkSimple at check

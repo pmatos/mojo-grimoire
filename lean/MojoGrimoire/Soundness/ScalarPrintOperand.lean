@@ -82,7 +82,7 @@ theorem printArgReads {prog : Program} {P : List (Name × Ty)} {s : Check.State}
   by_cases hstr : ∃ t, a = .str t
   · obtain ⟨t, rfl⟩ := hstr
     rw [Check.printArg_str]
-    rcases opArg_cases fields with ⟨n, h⟩ | ⟨b, h⟩ | ⟨p, x, st, h, _⟩ | ⟨f, args, h, _⟩ |
+    rcases opArg_cases fields with ⟨n, h⟩ | ⟨b, h⟩ | ⟨p, h⟩ | ⟨f, args, h, _⟩ |
       ⟨op, a, h, _⟩ | ⟨op, a, b, h, _⟩ <;> cases h
   · by_cases hw : ∃ (t : Ty) (es : List Expr) (pre early post : List Place),
         a = .withDrops (.list t es) pre early post
@@ -131,9 +131,9 @@ argument at a printable scalar. -/
 theorem printValueReads {prog : Program} {P : List (Name × Ty)} {s : Check.State} {args : List Expr}
     {L : List Name} (fragment : OpFunctions prog)
     (free : structFree prog "print" = true) (builtin : findCallee prog "print" = none)
-    (h : opArg prog P (.call "print" args) = true) (avoid : avoids prog L (.call "print" args) = true)
+    (h : opArg prog P (.call "print" args) = true) (avoid : opListUses prog L (.call "print" args) = true)
     (unbound : s.vars.find? (·.name == "print") = none)
-    (argChecks : ∀ a ∈ args, avoids prog L a = true → ∀ ref,
+    (argChecks : ∀ a ∈ args, opListUses prog L a = true → ∀ ref,
       CheckReads (checkExprAs prog ref a) s (ScalarTypedAs prog (Strict s) s.vars a)) :
     CheckReads (do
       let ks ← typedFirst (typeArgs prog args) (printArgs prog args)
@@ -147,10 +147,10 @@ theorem printValueReads {prog : Program} {P : List (Name × Ty)} {s : Check.Stat
   have fieldsAll : ∀ a ∈ args, opArg prog P a = true := by
     rw [opArgs_eq_all, List.all_eq_true] at fields
     exact fields
-  have hs : avoidsList prog L args = true := by simpa [avoids] using avoid
-  have eachAvoid : ∀ a ∈ args, avoids prog L a = true := by
-    rw [avoidsList_eq_all, List.all_eq_true] at hs
-    exact hs
+  have eachAvoid : ∀ a ∈ args, opListUses prog L a = true := by
+    have uses : opNoElemMut prog "print" args = true ∧ opListUsesArgs prog L args = true := by
+      simpa [opListUses, opBuiltinLen] using avoid
+    exact List.all_eq_true.mp ((opListUsesArgs_eq_all prog L args).symm.trans uses.2)
   have prep := printArgsReads (P := P) args fieldsAll
     (fun a mem ref => argChecks a mem (eachAvoid a mem) ref)
   apply CheckReads.bind (CheckReads.typedFirst (typeArgs prog args) prep)

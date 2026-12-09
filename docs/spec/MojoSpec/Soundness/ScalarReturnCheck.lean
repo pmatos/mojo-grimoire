@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Validating a return" =>
 
-:::moduleDocs (fingerprint := "8993364171539748475")
+:::moduleDocs (fingerprint := "18183186165385531722")
 :::
 
 A `return` must give a value of the body's result type, and a bare `return` belongs only in a body whose result type is `None`. Returning an owned local moves its value out, which changes only that local's initialization. Nothing after a `return` is reachable.
@@ -20,10 +20,10 @@ Validating what the body leaves at a `return` changes nothing but the changes it
 Moving an owned scalar out of its local gives the local's type and changes only that local, keeping its name, type and ownership, so the frame keeps its layout.
 :::
 
-:::readable MojoGrimoire.Soundness.ReturnChecked MojoGrimoire.Soundness.checkedReturnValue (fingerprint := "16996853028538450786")
-In a program of the fragment of struct parameters, the value of `return e`, for an expression `e` of the fragment that avoids the function's list variables, has the result type: an owned variable is moved out, and any other value, a `read` or `mut` parameter, a field read or a call included, is read. The frame keeps its layout, and the phase and the mode of validation are unchanged.
+:::readable MojoGrimoire.Soundness.ReturnChecked MojoGrimoire.Soundness.checkedReturnValue (fingerprint := "13576028638960746374")
+In a program of the fragment of struct parameters, the value of `return e`, for an expression `e` of the fragment that uses list variables only where the fragment allows, has the result type: an owned variable is moved out, and any other value, a `read` or `mut` parameter, a field read or a call included, is read. The frame keeps its layout, and the phase and the mode of validation are unchanged.
 :::
 
-:::readable MojoGrimoire.Soundness.checkedRetStmt (fingerprint := "3631402879874842852")
-In a program of the fragment of struct parameters, a valid `return`, whose value is an expression of the fragment that avoids the function's list variables, in a body with no origin, a result `None`, `Int` or `Bool`, and parameters its arguments may be passed to, gives back a value of the body's result type, and nothing after it is reachable.
+:::readable MojoGrimoire.Soundness.checkedRetStmt (fingerprint := "8854022326701367961")
+In a program of the fragment of struct parameters, a valid `return`, whose value is an expression of the fragment that uses list variables only where the fragment allows, in a body with no origin, a result `None`, `Int` or `Bool`, and parameters its arguments may be passed to, gives back a value of the body's result type, and nothing after it is reachable.
 :::
