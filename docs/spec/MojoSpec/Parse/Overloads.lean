@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Overloads the subset keeps: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3776650214234712128")
+:::moduleDocs (fingerprint := "18404524520713206980")
 :::
 
 Two free functions, or two methods of one struct, may share a name: Mojo
@@ -80,21 +80,23 @@ program under those names has each declaration of a set renamed, in
 place, so that the order of its declarations is the same.
 :::
 
-:::readable MojoGrimoire.Parse.emptyLiteral MojoGrimoire.Parse.emptyLiterals MojoGrimoire.Parse.TyEnv.resArg MojoGrimoire.Parse.reusedArgs MojoGrimoire.Parse.TyEnv.overloadCall MojoGrimoire.Parse.ambiguousOverloads (fingerprint := "13342027439702134654")
+:::readable MojoGrimoire.Parse.untypedList MojoGrimoire.Parse.TyEnv.knownLeaves MojoGrimoire.Parse.TyEnv.knownLeavesAll MojoGrimoire.Parse.TyEnv.refResult MojoGrimoire.Parse.TyEnv.resArg MojoGrimoire.Parse.reusedArgs MojoGrimoire.Parse.TyEnv.overloadCall MojoGrimoire.Parse.ambiguousOverloads (fingerprint := "5789922366005378502")
 *Rule: a call of overloads.* A call of an overloaded name, `f(…)` of a
 free function, `p.m(…)` of a method, its receiver first, or `S.m(…)` of
 a method of the struct `S`, gives of each argument its type, whether it
 is a place that may change, a value or a transfer, a call that returns a
-reference into what may change being a place that may, and, for a list
-literal with no type of its own, the types it fits. When each argument
+reference being a place, which may change when what it points into may,
+and, for a list literal with no type of its own, the types it fits. When each argument
 has a type, the call names the declaration that
 fits best, with its arguments inferred for that declaration's parameters,
 and has its result; when none fits, the call is no matching function, or
 no matching method for `p.m(…)`; and when two fit equally well, the call
-is ambiguous. A list literal with no type and no error, such as `[]`
-(`emptyLiteral`), fits any list. When another argument has no type, as
-one with an error has, the call names the first declaration, and the
-argument's error comes first. An
+is ambiguous. A list literal with no type of its own has one when each of its
+elements, at any depth, but such a literal, has a type
+(`TyEnv.knownLeaves`), so that `[]` and `[[], [1]]` take part, and
+`[1, nope]` does not. When an argument has no type, as one with an
+error has, the call names the first declaration, and the argument's
+error comes first. An
 argument that is a call, or a method call, is the same for each
 declaration, and is not inferred again for the one chosen.
 The overloaded names that a call names ambiguously are outside the

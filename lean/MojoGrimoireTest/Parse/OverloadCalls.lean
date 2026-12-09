@@ -60,6 +60,8 @@ private def prints (ls : List String) (out : String) : Bool :=
 -- An argument with an error reports it first.
 #guard runLines (pair "x: Int" "x: Bool" ["print(f(nope))"]) ==
   some (.rejected ⟨"main", .unknownVariable "nope"⟩)
+#guard runLines (pair "k: Bool" "k: List[Int]" ["print(f([1, nope]))"]) ==
+  some (.rejected ⟨"main", .unknownVariable "nope"⟩)
 -- A literal that fits a list and an array equally well is ambiguous, and
 -- keeps the name outside the subset, until the class of the message is
 -- ruled (#761).
@@ -72,10 +74,15 @@ private def prints (ls : List String) (out : String) : Bool :=
 -- lists, as the forms of their elements give them.
 #guard prints (pair "k: Bool" "k: List[Int]" ["print(f([]))"]) "2"
 #guard prints (pair "k: Bool" "k: List[List[Int]]" ["print(f([[1], [2]]), f([[1], []]))"]) "2 2"
+#guard prints (pair "k: Bool" "k: List[List[Int]]" ["print(f([[], [1]]), f([[], []]))"]) "2 2"
 -- A call that returns a reference into what may change is a place that
 -- may, which a `mut` parameter takes.
 #guard prints (["def g(mut x: List[Int]) -> ref[x] List[Int]:", "    return x"] ++
   pair "mut k: List[Int]" "k: Bool" ["var a: List[Int] = [1]", "print(f(g(a)))"]) "1"
+-- One that returns a reference into what may not change is a place too,
+-- which a `ref` parameter takes before a `var` one copies it.
+#guard prints (["def g(x: List[Int]) -> ref[x] List[Int]:", "    return x"] ++
+  pair "ref k: List[Int]" "var k: List[Int]" ["var a: List[Int] = [1]", "print(f(g(a)))"]) "1"
 -- A list that has its type fits that type alone.
 #guard prints (pair "k: List[Int]" "k: Int" ["print(f(List[Int]()))"]) "1"
 -- A method: `p.m(…)` that none fits is no matching method.

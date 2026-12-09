@@ -171,34 +171,47 @@ def renameOverloads (prog : Program) : Program :=
     structs := prog.structs.map fun sd =>
       { sd with methods := renameDecls groups (some sd.name) sd.methods } }
 
-mutual
-/-- Whether the expression `e` is a list literal with no type of its own
-whose elements are such literals too, all empty at the bottom, as `[]`
-and `[[], []]` are: a literal that has no type and no error. -/
-def emptyLiteral : Expr → Bool
-  | .list .unknown es => emptyLiterals es
-  | _ => false
+/-- The elements of the argument `e` when it is a list literal with no type
+of its own. -/
+def untypedList : Expr → Option (List Expr)
+  | .list .unknown es | .withDrops (.list .unknown es) _ _ _ => some es
+  | _ => none
 
-/-- Whether each of the expressions `es` is an `emptyLiteral`. -/
-def emptyLiterals : List Expr → Bool
+mutual
+/-- Whether the type of each element of the literal `e`, at any depth, but
+of a literal with no type of its own, is known (`TyEnv.leafTy`): an
+element that has none, as one with an error has, is reported first. -/
+def TyEnv.knownLeaves (prog : Program) (env : TyEnv) : Expr → Bool
+  | .list .unknown es => env.knownLeavesAll prog es
+  | .list _ _ => true
+  | e => (env.leafTy prog e).isSome
+
+/-- Whether each of the expressions `es` has `TyEnv.knownLeaves`. -/
+def TyEnv.knownLeavesAll (prog : Program) (env : TyEnv) : List Expr → Bool
   | [] => true
-  | e :: es => emptyLiteral e && emptyLiterals es
+  | e :: es => env.knownLeaves prog e && env.knownLeavesAll prog es
 end
 
+/-- Whether the expression `e` is a call that returns a reference. -/
+def TyEnv.refResult (prog : Program) (env : TyEnv) : Expr → Bool
+  | .call f _ => (callSig prog f).toOption.any (·.origin.isSome)
+  | .method p m args =>
+    ((env.placeTy prog p).bind fun t => (methodSig prog t m args.length).toOption).any
+      (·.origin.isSome)
+  | _ => false
+
 /-- What a call knows of the argument `e`, of the type `t`: its type, the
-form it is passed with, a call that returns a reference into what may
-change being a place that may, and, when it is a list literal with no type
-of its own, the types it fits (`TyEnv.literalFit`; one it is not known to
-fit, it does not). -/
+form it is passed with, a call that returns a reference being a place,
+which may change when what it points into may (`TyEnv.mutableAt`), and,
+when it is a list literal with no type of its own, the types it fits
+(`TyEnv.literalFit`; one it is not known to fit, it does not). -/
 def TyEnv.resArg (prog : Program) (env : TyEnv) (e : Expr) (t : Option Ty) : ResArg :=
   let form : ArgForm := match e with
     | .place p => .place (env.mutableAt prog (.place p))
     | .transfer _ => .transfer
-    | e => if env.mutableAt prog e then .place true else .value
-  let litFit := match e with
-    | .list .unknown es | .withDrops (.list .unknown es) _ _ _ =>
-      some fun u => env.literalFit prog false u (.list .unknown es) == some true
-    | _ => none
+    | e => if env.refResult prog e then .place (env.mutableAt prog e) else .value
+  let litFit := (untypedList e).map fun es u =>
+    env.literalFit prog false u (.list .unknown es) == some true
   ⟨t, form, litFit⟩
 
 /-- Of the arguments `args` of a call, with `typed` what inference gave
@@ -215,13 +228,17 @@ with the arguments that `argsFor` infers for its parameters, and the
 call's result; or the call of `noMatchName f` or `ambiguousName f` when
 none fits or two fit equally well. `build` makes the call of a name.
 None when `f` is not overloaded, or when an argument has no type, as an
-argument with an error has, which the call then reports first; a list
-literal that has no type and no error (`emptyLiteral`) is chosen for. -/
+argument with an error has, which the call then reports first: a list
+literal with no type of its own counts by its elements
+(`TyEnv.knownLeaves`), so that `[]` and `[[], [1]]` are chosen for. -/
 def TyEnv.overloadCall (prog : Program) (env : TyEnv) (cands : List Candidate) (f : Name)
     (args : Thunk (List (Expr × Option Ty))) (method : Bool)
     (argsFor : List Param → List Expr) (build : Name → List Expr → Expr) :
     Option (Expr × Option Ty) :=
-  if cands.length < 2 || args.get.any (fun (e, t) => t.isNone && !emptyLiteral e) then none else
+  if cands.length < 2 || args.get.any (fun (e, t) =>
+      match untypedList e with
+      | some es => !env.knownLeavesAll prog es
+      | none => t.isNone) then none else
     let rest := if method then args.get.tail else args.get
     match pickOverload prog (args.get.map fun (e, t) => env.resArg prog e t) cands with
     | .one c =>

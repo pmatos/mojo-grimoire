@@ -63,8 +63,8 @@ ambiguous  \mathsf{ambiguous}
 
 *Definition: how a call fits a candidate.* An argument is a place that
 may or may not change, a value, or a transfer, which passes as a value;
-a call that returns a reference into what may change is a place that
-may. A candidate is a declaration and the name the call names it by. An
+a call that returns a reference is a place, which may change when what
+it points into may. A candidate is a declaration and the name the call names it by. An
 argument fits a parameter of its type. A list literal with no type of its
 own fits, with one implicit conversion, the types that the forms of its
 elements fit, as a literal compared with a list does: a list of a type
