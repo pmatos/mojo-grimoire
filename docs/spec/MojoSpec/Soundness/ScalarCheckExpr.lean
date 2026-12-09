@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Types of scalar expressions" =>
 
-:::moduleDocs (fingerprint := "7566272304708137282")
+:::moduleDocs (fingerprint := "3566455811308915233")
 :::
 
 In a comparison such as `x + 1 < y`, addition must produce an integer before the comparison can produce a Boolean. The same typing rules apply when expressions are nested inside logical operands.
@@ -32,6 +32,6 @@ In an ordinary scalar source scope there are no reserved temporary bindings. A s
 Loading scalar operands after their evaluation requires no further destruction. A valid binary expression has the result type determined by its operation and the types of its two operands. Short-circuiting affects which values are evaluated at run time, while the types of both operands still have to fit.
 :::
 
-:::readable MojoGrimoire.Soundness.checkedFieldArg MojoGrimoire.Soundness.checkedScalarExpr (fingerprint := "1740760496293951331")
-In a program of the fragment of struct parameters and a scope of variables with ordinary names, each owned, `read` or `mut`, each an `Int` or a `Bool`, a list of either when the function's list variables name it, or a struct when it is one of the function's struct parameters, which are `read`, for an expression or an argument that avoids the list variables, in either phase of validation, whether or not it is reachable, every valid expression or argument of the fragment has the type derived from its syntax, its variable bindings, the struct declarations, and the parameter and result types of the functions it calls, and where ownership is validated its variables are initialized. Its validation preserves the entire local state but the changes it records, in both reference modes and at every stage of flow validation.
+:::readable MojoGrimoire.Soundness.checkedFieldArg MojoGrimoire.Soundness.checkedScalarExpr (fingerprint := "7858016598069026316")
+In a program of the fragment of struct parameters and a scope of variables with ordinary names, each owned, `read` or `mut`, each an `Int` or a `Bool`, a list of either when the function's list variables name it, or a struct when it is one of the function's struct parameters, which are `read`, for an expression or an argument that uses list variables only where the fragment allows, in either phase of validation, whether or not it is reachable, every valid expression or argument of the fragment has the type derived from its syntax, its variable bindings, the struct declarations, and the parameter and result types of the functions it calls, and where ownership is validated its variables are initialized. Its validation preserves the entire local state but the changes it records, in both reference modes and at every stage of flow validation.
 :::

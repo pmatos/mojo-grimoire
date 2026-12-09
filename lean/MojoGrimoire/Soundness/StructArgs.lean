@@ -122,7 +122,7 @@ theorem prepareArg_struct {prog : Program} {vars : List VarState} {env : Env} {p
     obtain ⟨S, hS⟩ := isStruct
     rw [hty] at hS
     cases hS
-  | int | bool | var | unary | binary | field =>
+  | int | bool | var | elem | unary | binary | field =>
     exact absurd (fun S as eq => by cases eq) notCons
 
 /-- An evaluated argument of a scalar parameter is no temporary, unless it
@@ -200,6 +200,9 @@ theorem evalArgs_typed {prog : Program} {vars : List VarState} {env : Env} :
       | index p i =>
         cases typedA with
         | field _ _ _ _ typed _ => simp [pathTy] at typed
+        | elem found list _ init _ =>
+          obtain ⟨loc, _, lookup, -, -⟩ := frame.lookupList found list (init trivial)
+          simp [intElemAt, Interp.placeTy, lookup, varBinding, list]
     refine RunsAs.executes (argsOrder (P := fun p s =>
         PendingAt prog env s.store prm p ∧ Overwrites env m.store s.store ∧
         placeLocs [p] = (mutNames [a] [prm]).map (cellOf env) ∧

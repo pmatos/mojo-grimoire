@@ -16,6 +16,7 @@ import MojoSpec.Soundness.ReadOnly
 import MojoSpec.Soundness.ScalarOperand
 import MojoSpec.Soundness.RefPlaces
 import MojoSpec.Soundness.RefOrigins
+import MojoSpec.Soundness.RefScope
 import MojoSpec.Soundness.ListValue
 import MojoSpec.Soundness.LoadFirst
 import MojoSpec.Soundness.ScalarArgs
@@ -80,6 +81,8 @@ import MojoSpec.Soundness.RunMain
 import MojoSpec.Soundness.ScalarBlockCheck
 import MojoSpec.Soundness.ScalarFunctions
 import MojoSpec.Soundness.ScalarMain
+import MojoSpec.Soundness.ListUseGrammar
+import MojoSpec.Soundness.StructOperands
 import MojoSpec.Soundness.StructFragment
 import MojoSpec.Soundness.StructFunctions
 import MojoSpec.Soundness.StructValue
@@ -143,6 +146,8 @@ fragments below.
 {includeReadable "." MojoGrimoire.Soundness.RefPlaces "The references that places locate" MojoSpec.Soundness.RefPlaces (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.RefOrigins "References point into their origins" MojoSpec.Soundness.RefOrigins (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.RefScope "References when a scope ends" MojoSpec.Soundness.RefScope (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ListValue "Values of list locals" MojoSpec.Soundness.ListValue (level := 1)}
 
@@ -268,6 +273,10 @@ fragments below.
 {includeReadable "." MojoGrimoire.Soundness.ScalarBlockCheck "Checking scalar blocks and nested scopes" MojoSpec.Soundness.ScalarBlockCheck (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarFunctions "Soundness for programs of functions with struct parameters" MojoSpec.Soundness.ScalarFunctions (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ListUseGrammar "List names in scalar expressions" MojoSpec.Soundness.ListUseGrammar (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.StructOperands "Scalar operands, fields, and struct constructions" MojoSpec.Soundness.StructOperands (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.StructFragment "The fragment of functions with struct parameters" MojoSpec.Soundness.StructFragment (level := 1)}
 
