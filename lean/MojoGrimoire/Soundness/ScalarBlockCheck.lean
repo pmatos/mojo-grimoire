@@ -93,7 +93,7 @@ theorem CheckedScalarStmt.events {L : List Name} {P : List (Name × Ty)} {prog r
 frames. A branch that never finishes takes no part in the join. -/
 theorem checkedBranchStmt {L : List Name} {P : List (Name × Ty)} {prog sig res s s' c yes no} (mode : ScalarMode s)
     (fragment : OpFunctions prog) (locals : ScalarVars L P s.vars) (cond : opExpr prog P c = true)
-    (avoid : avoids prog L c = true)
+    (avoid : opListUses prog L c = true)
     (thenStep : ∀ a b : Check.State, ScalarMode a → ScalarVars L P a.vars →
       (checkScope prog sig yes).run a = .ok ((),b) → CheckedScalarScope prog L P res yes a b)
     (elseStep : ∀ a b : Check.State, ScalarMode a → ScalarVars L P a.vars →
@@ -172,7 +172,7 @@ theorem checkedStmtRun {L : List Name} {P : List (Name × Ty)} (stmt : Stmt) {pr
   | .decl x t init =>
     simp only [checkStmt] at ok
     have notP : P.lookup x = none := by simpa using (opStmt_decl scalar).1
-    rcases (opStmt_decl scalar).2 with ⟨named, u, es, rfl, rfl, elem, -, -, avoid, fields⟩ | ⟨out, ty, expr⟩
+    rcases (opStmt_decl scalar).2 with ⟨named, u, es, rfl, rfl, elem, avoid, fields⟩ | ⟨out, ty, expr⟩
     · exact checkedListDeclStmt mode fragment locals source.decl_name notP named elem fields avoid ok
     · exact checkedDeclStmt mode fragment locals source.decl_name notP out ty
         (fun e eq => (expr e eq).1) (fun e eq => (expr e eq).2) ok

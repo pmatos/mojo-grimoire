@@ -26,15 +26,7 @@ theorem lenArg_list {prog : Program} {vars : List VarState} {env : Env} {m : Mac
     (init : initialized v.uninit [] = true) :
     ∃ loc es, env.lookup x = some (varBinding loc v) ∧ m.store[loc]? = some (.list es) ∧
       ∀ j, ReadOnly (evalListArg prog j env (.place (.var x)) (elements := false)) m (.list es) := by
-  have name : v.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
-  obtain ⟨loc, w, lookup, slot, cell⟩ := frame.lookupLocal (List.mem_of_find?_eq_some found) (fun S h => by rw [list] at h; cases h)
-  rw [name] at lookup
-  have full := cell.full init
-  rw [list] at full
-  obtain ⟨es, rfl⟩ : ∃ es, w = .list es := by
-    cases full with
-    | scalar typed => cases typed
-    | list => exact ⟨_, rfl⟩
+  obtain ⟨loc, es, lookup, slot, _⟩ := frame.lookupList found list init
   refine ⟨loc, es, lookup, slot, fun j => ?_⟩
   cases j with
   | zero => exact ReadOnly.out _ _

@@ -4,6 +4,14 @@
 # log shows what it ran, and its counts go to the job summary. The ci-hooks
 # hook checks that each hook runs in exactly one job. The job pre-commit is
 # the required status check: it passes only when every suite passed.
+#
+# The spec hook runs only in Mergify's merge queue, whose draft PRs have
+# branches named mergify/merge-queue/*: there CI runs every hook on main with
+# the PR merged into it, and the job Full suite, which Mergify requires before
+# it merges, passes only when every suite passed and the spec hook ran
+# (docs/decisions/process-ci.md#pull-requests-and-the-queue). A pull request
+# gets every other hook; a push to main skips the spec too, which pages.yml
+# renders.
 name: CI
 
 on:
@@ -20,6 +28,8 @@ permissions:
 
 env:
   PRE_COMMIT_COLOR: always
+  # "true" only on the head of a draft PR of Mergify's merge queue.
+  FULL_SUITE: ${{ startsWith(github.head_ref, 'mergify/merge-queue/') }}
 
 # In each job, every hook's step runs even when one before it failed.
 jobs:
@@ -120,6 +130,9 @@ jobs:
   lean:
     name: Lean suite
     runs-on: ubuntu-26.04
+    outputs:
+      # Full suite reads it: success only when the spec hook ran and passed.
+      spec: ${{ steps.spec.outcome }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -184,12 +197,16 @@ jobs:
         env:
           PINNED_BASE: HEAD^1
         run: uvx pre-commit@4.6.2 run pinned-statements --all-files --verbose --show-diff-on-failure
-      - if: ${{ !cancelled() }}
+      # Only in the merge queue: it takes about ten minutes.
+      - id: spec
+        if: ${{ !cancelled() && env.FULL_SUITE == 'true' }}
         run: uvx pre-commit@4.6.2 run spec --all-files --verbose --show-diff-on-failure
       # Saved once per key, by the first run that built Verso, when every
-      # hook passed.
+      # hook passed. Only a run that rendered the spec has Verso's build. A
+      # queue run saves for its own branch alone; pages.yml saves for main,
+      # whose caches every branch reads.
       - name: Save the Lean toolchain and Verso build
-        if: success() && steps.lean-cache.outputs.cache-hit != 'true'
+        if: success() && steps.spec.outcome == 'success' && steps.lean-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -220,3 +237,23 @@ jobs:
         run: |
           jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<<"$NEEDS"
           jq -e 'length > 0 and all(.[]; .result == "success")' <<<"$NEEDS" >/dev/null
+
+  # The check that Mergify requires before it merges (.mergify.yml). It runs
+  # only in the merge queue, and passes only when every suite passed and the
+  # spec hook ran; anywhere else it is skipped, which no rule counts as a
+  # pass. So a queue that ran the PR's own reduced checks could never merge
+  # it. The ci-hooks hook checks that it needs every suite job.
+  full-suite:
+    name: Full suite
+    needs: [static, lean]
+    if: ${{ always() && startsWith(github.head_ref, 'mergify/merge-queue/') }}
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Check that every suite passed and the spec hook ran
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<<"$NEEDS"
+          jq -r '"spec: \(.lean.outputs.spec // "missing")"' <<<"$NEEDS"
+          jq -e 'length > 0 and all(.[]; .result == "success")
+            and .lean.outputs.spec == "success"' <<<"$NEEDS" >/dev/null
