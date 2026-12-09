@@ -144,42 +144,43 @@ compiler says.
 
 A literal that holds a place whose value is not implicitly copyable is
 ordered by its conversion to the other operand's type (#338). On the
-left, beside a right operand that is no literal, one that fits is
+left, beside a right operand that is no open literal, one that fits is
 converted, and its copy comes as its elements are built:
 `[y, [x]] != rl`, with `y: List[Int]` and `rl: List[List[Int]]`, is
-`implicitCopy`, as the compiler says. One that is not converted, or does
-not fit, or that is compared with another literal, is built on its own
-first, so that `[y] > al` and `[y] == t` are `implicitCopy` before the
-misfit (`heldLeft`). Either way the operands' own expressions are typed
-first, so that `[y] == -t` is `missingMethod`. On the right, beside a left operand that holds no
-such place, one that does not fit is a type mismatch before its
-elements are built: `rl == [y, [t]]` and `[[1]] >= [y]` are
-`typeMismatch`. So is a literal on the right that does not fit a left
+`implicitCopy`, as the compiler says, and so is `[y, [x]] ==
+List[List[Int]]()`. One that is not converted, or does not fit, or that
+is compared with another open literal, is built on its own first, so
+that `[y] > al` and `[y] == t` are `implicitCopy` before the misfit
+(`heldLeft`). The operands' own expressions are typed first, so that
+`[y] == -t` is
+`missingMethod`. On the right, beside a left operand that holds no such
+place, one that does not fit is a type mismatch before its elements are
+built: `rl == [y, [t]]`, `List[List[Int]]() == [y, [t]]` and
+`[[1]] >= [y]` are `typeMismatch`. One that fits an array whose
+comparison does not conform is that method's `violatedConstraint`, found
+before its copies: `al < [y, [x]]`. One that fits a comparison that conforms is converted, and its
+copy comes as its elements are built: `rl == [y, [x]]` is
+`implicitCopy`. So is a literal on the right that does not fit a left
 operand of a scalar type: its places are copied after the misfit
 (#363), so `x == [[y]]` and `t == [[y]]` are `typeMismatch`, as the
-compiler says.
+compiler says. A comparison with `List[u]()` keeps its own misfit:
+`List[Int]() < a` is `missingMethod`.
 
 Not yet modelled. Each stays rejected, with a class that is still not
 the compiler's; where #185 changed the class, the bullet says so:
 
-- The rest of the comparisons with a literal that holds a place whose
-  value is not implicitly copyable keep every check they had before
-  #166 (`keepsBefore`), and wait for #338: a literal on the right that
-  fits an array whose comparison does not conform, `al < [y, [x]]`,
-  is `implicitCopy` where the compiler reports `violatedConstraint`
-  first, and one on the left compared with an `Int`, `[y, y] == x`,
-  whose conversion waits for #165 and #170, keeps its class too. So
-  does a comparison with `List[u]()`, which is no literal
-  the compiler converts: `List[Int]() < a` is `missingMethod`, as it
-  says, but beside such a literal the compiler converts the literal to
-  its type, so `[y, [x]] == List[List[Int]]()` is `typeMismatch` where it
-  reports `implicitCopy`, and `List[List[Int]]() == [y, [t]]` is
-  `implicitCopy` where it reports `typeMismatch`.
+- A literal on the left that the compiler converts to an `Int` or a
+  `Bool`, `[y, y] == x` and `[y] == t`, whose elements it reads before
+  SIMD's constraint: `[y, y] == x` is `typeMismatch` in the model where
+  the compiler reports the copy of `y`, an order that waits for #165 and
+  #170, and `[y] == t` is `implicitCopy` in both. A literal whose
+  element type the conversion cannot take, `[y, 2] == x`, is that type
+  mismatch in both.
 - A literal on the left that holds an inner literal of another length
   where an `Int` is expected, `[[1, 2], 3] == a`. The compiler converts
   it, fails SIMD's constraint (`noMatchingInit`) in a later pass than its
   reads, and reports an uninitialized read in either operand first. That
-  order is #338's; until then the literal is not converted and keeps the
+  order is #170's; until then the literal is not converted and keeps the
   checks it had before #166: the right operand is copied, so a named one
   is `implicitCopy`, and an uninitialized read is `uninitializedUse`, as
   the compiler says.

@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Type inference in expressions: readable blocks" =>
 
-:::moduleDocs (fingerprint := "6889227296356099303")
+:::moduleDocs (fingerprint := "15696577122450369652")
 :::
 
 Type inference inside expressions, for `MojoGrimoire.Parse.Infer`.
@@ -42,13 +42,14 @@ is also expected by an index, and by either operand of an operator other
 than `and` and `or` whose other operand is an `Int`, as Mojo reads it. A literal compared with an array or a list is expected to have
 that operand's type, as the argument of its comparison method, when it
 fits it (`MojoGrimoire.Check.literalFits`): on the right, of the left
-operand, and on the left, of a right operand that is no literal and
-whose comparison conforms, unless either operand is `List[u]()`,
-or a literal that holds a place whose value is not implicitly copyable
-and that validation does not convert by its fit
-(`MojoGrimoire.Check.keepsBefore`): such a literal on the left
-that fits is converted, and one on the right, beside an operand that is
-no literal, that does not fit keeps no type. Beside a literal on the
+operand, and on the left, of a right operand that is no open literal and
+whose comparison conforms. A `List[u]()` is a value of its type, so a
+literal beside it is converted to that type. A literal that holds a
+place whose value is not implicitly copyable is left with the checks it
+had before part 2 unless validation converts it by its fit
+(`MojoGrimoire.Check.keepsBefore`): such a literal on the left that fits
+is converted, and one on the right, beside an operand that is no open
+literal, that does not fit keeps no type. Beside a literal on the
 left, whose type is an array, the right one is expected to have none
 either way.
 The right operand of `==` or `!=` whose left operand is a list is
@@ -143,7 +144,7 @@ type, as an empty literal, the literal stays open and nothing is
 expected of the others.
 :::
 
-:::readable MojoGrimoire.Parse.inferPlace MojoGrimoire.Parse.inferExpr MojoGrimoire.Parse.inferArgs MojoGrimoire.Parse.inferArg MojoGrimoire.Parse.inferLenArgs MojoGrimoire.Parse.inferLenLiteral MojoGrimoire.Parse.inferList (fingerprint := "14324933214896834443")
+:::readable MojoGrimoire.Parse.inferPlace MojoGrimoire.Parse.inferExpr MojoGrimoire.Parse.inferArgs MojoGrimoire.Parse.inferArg MojoGrimoire.Parse.inferLenArgs MojoGrimoire.Parse.inferLenLiteral MojoGrimoire.Parse.inferList (fingerprint := "774464919888855804")
 *Definition: the types of places and expressions.* A variable has its
 declared type, a field the type its struct declares, and an element the
 element type of its list or array, or $`\mathsf{Int}` for the element of

@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Comparisons: readable blocks" =>
 
-:::moduleDocs (fingerprint := "16283150183535830791")
+:::moduleDocs (fingerprint := "15980284098204151020")
 :::
 
 The comparisons of arrays and of lists, and the misfits of a binary
@@ -35,15 +35,21 @@ found the same way. A list has no order: it lacks the methods
 A literal operand is converted to the type of the other operand, element
 by element, as a call converts its argument: a literal on
 the right to the type of the left operand, and one on the left to the
-type of the right operand, unless that is a literal too or its
+type of the right operand, unless that is an open literal too or its
 comparison does not conform (`convertsTo`, `literalFits`, `operandFit`).
 Inference gives a literal that fits that type, and validation checks
 one on the right against the parameter of the method (`rightParam`). One
-that does not fit is a type mismatch, found before the operands are
-read. A comparison with `List[u]()` is checked without conversion
-(`keepsBefore`), and so does one with a literal that holds a place whose
-value is not implicitly copyable, unless its fit decides its order: one on the left that fits a right operand that is no literal is
-converted, and one on the right that does not fit is a type mismatch. A
+that does not fit is a type mismatch, found before the elements are
+built. `List[u]()` is a value of its type, so a literal beside it is
+converted to that type: a left one that fits is built with its copies,
+and a right one that does not fit is a type mismatch before its elements
+are built. A comparison with a literal that holds a place whose value is
+not implicitly copyable is ordered by that conversion: one on the left
+that fits a right operand that is no open literal is converted, and its
+copy comes as its elements are built; one on the right that does not fit
+is a type mismatch, and one that fits an array whose comparison does not
+conform is the method's `violatedConstraint`, both found before its
+elements are built. A
 literal on the left that holds an inner literal of another length than
 one where an `Int` is expected is not converted: the order of SIMD's
 failure and the reads is not yet specified. Neither is an element type
@@ -104,7 +110,7 @@ Any operator but a comparison is checked without conversion, and
 $`\mathsf{and}` and $`\mathsf{or}` ask of their operands only what
 `lackingTy` gives. A literal on the right of a comparison is converted to
 the type of the left operand, and one on the left to the type of the
-right operand unless that is a literal too; a literal that fits takes
+right operand unless that is an open literal too; a literal that fits takes
 that type (`operandFit`, `fitTy`). A literal on the right that does not
 fit, or one on the left that does not fit and has a type of its own, is
 a type mismatch, before the operands are read. A literal on the left
@@ -124,19 +130,20 @@ unknown and which inference did not give the operand's type, beside a
 list, or an array when that literal holds a literal.
 :::
 
-:::readable MojoGrimoire.Check.literalPlaces MojoGrimoire.Check.placesOf MojoGrimoire.Check.heldCopy MojoGrimoire.Check.emptyList MojoGrimoire.Check.keepsBefore MojoGrimoire.Check.Before.holdsLiteral MojoGrimoire.Check.Before.convertsLiteral MojoGrimoire.Check.Before.operandMisfit MojoGrimoire.Check.Before.byRef MojoGrimoire.Check.Before.rightParam (fingerprint := "2609366087799509406")
+:::readable MojoGrimoire.Check.literalPlaces MojoGrimoire.Check.placesOf MojoGrimoire.Check.heldCopy MojoGrimoire.Check.emptyList MojoGrimoire.Check.openLiteral MojoGrimoire.Check.keepsBefore MojoGrimoire.Check.Before.holdsLiteral MojoGrimoire.Check.Before.convertsLiteral MojoGrimoire.Check.Before.operandMisfit MojoGrimoire.Check.Before.byRef MojoGrimoire.Check.Before.rightParam (fingerprint := "13039774005460186989")
 *Rule: comparisons that are checked without conversion.* A
 literal holds the places that are its elements, at any depth. A
-comparison of which either operand is an empty list built by
-`List[u]()`, which is no literal Mojo converts, is checked
-without conversion, and so does one of which either operand is a
-literal that holds a place whose value is not implicitly copyable, but
-where its fit to the other operand's type decides its order.
-Such a literal on the left that fits the type of a right operand that is
-no literal is converted, and the place is copied as its elements are
-built. One on the right that does not fit the type of a left operand
-that holds no such place is a type mismatch, found before its elements
-are built. Without conversion, a comparison with a literal that Mojo
+comparison is checked without conversion when either operand is an
+empty list built by `List[u]()` beside an operand that is no open
+literal, or when it holds a literal that holds a place whose value is
+not implicitly copyable and its fit to the other operand's type does
+not decide its order. `List[u]()` is a value of its type, so a literal
+beside it is converted to that type, and the comparison is not checked
+without conversion. Such a held-copy literal on the left that fits the
+type of a right operand that is no open literal is converted, and the
+place is copied as its elements are built. One on the right that does
+not fit the type of a left operand that holds no such place is a type
+mismatch, found before its elements are built. Without conversion, a comparison with a literal that Mojo
 converts, one that holds a literal with types not known to be the same,
 or one with no type of its own beside a list, found no misfit from the
 forms of its operands, passed neither by reference, and checked only a

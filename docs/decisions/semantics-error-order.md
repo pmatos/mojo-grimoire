@@ -287,8 +287,12 @@ Inside a comparison, the compiler converts a literal operand to the type
 of the other operand, and that conversion decides the order of its copies
 and misfits. The model follows it for a literal that holds a place that
 cannot be copied implicitly
-([semantics-comparisons.md](semantics-comparisons.md)); the shapes it
-leaves are #338's (`tests/sweep/cmp338/`).
+([semantics-comparisons.md](semantics-comparisons.md), #338), also beside
+`List[u]()`, whose type converts the literal: a conversion that fails as
+a whole, or the method's constraint, comes before the literal's elements
+are built, and its copies come as they are. The shapes that wait for
+another issue, such as a literal converted to an `Int` or a `Bool`, are
+listed there (`tests/sweep/cmp338/`).
 
 ## The order inside an operator
 
