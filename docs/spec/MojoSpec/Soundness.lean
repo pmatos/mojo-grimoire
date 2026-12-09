@@ -95,6 +95,8 @@ import MojoSpec.Soundness.StructEval
 import MojoSpec.Soundness.StructArgCheck
 import MojoSpec.Soundness.StructArgument
 import MojoSpec.Soundness.StructCallCheck
+import MojoSpec.Soundness.InitializerValue
+import MojoSpec.Soundness.ReceiverPath
 
 open Verso.Genre Manual
 open MojoSpecSite
@@ -299,5 +301,9 @@ fragments below.
 {includeReadable "." MojoGrimoire.Soundness.StructArgument "Validating an argument by its form" MojoSpec.Soundness.StructArgument (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.StructCallCheck "Validating a call once its callee is found" MojoSpec.Soundness.StructCallCheck (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.InitializerValue "The receiver of an initializer" MojoSpec.Soundness.InitializerValue (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ReceiverPath "The receiver of an initializer and its uninitialized parts" MojoSpec.Soundness.ReceiverPath (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarMain "Soundness for integer and Boolean programs" MojoSpec.Soundness.ScalarMain (level := 1)}
