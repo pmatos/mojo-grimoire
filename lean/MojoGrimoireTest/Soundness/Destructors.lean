@@ -78,35 +78,22 @@ private def program : Program := {structs := [leaf, pair], funs := []}
 
 private def leafValue (n : Int) : Value := .struct "D" [("id", .int n)]
 
-/-- The complete values of the program. -/
-private inductive Whole : Ty → Value → Prop where
-  | int (n : Int) : Whole .int (.int n)
-  | leaf (n : Int) : Whole (.struct "D") (leafValue n)
-  | pair (a b : Int) : Whole (.struct "Pair") (.struct "Pair" [("a", leafValue a), ("b", leafValue b)])
+private theorem leafWhole (n : Int) : WholeValue (elabProgram program) (.struct "D") (leafValue n) :=
+  .struct (sd := elabStruct program leaf) rfl (.cons (.scalar (.int n)) .nil)
 
-private theorem wholes : Wholes (elabProgram program) Whole where
-  initialized h := by cases h <;> rfl
-  struct h := by cases h <;> exact ⟨_, rfl⟩
-  fields h := by
-    cases h with
-    | leaf n => exact ⟨rfl, elabStruct program leaf, rfl, rfl, by simpa [elabStruct, leaf] using .int n⟩
-    | pair a b => exact ⟨rfl, elabStruct program pair, rfl, rfl, by
-      simp only [elabStruct, pair, List.zip_cons_cons, List.zip_nil_left, List.mem_cons, Prod.mk.injEq,
-        List.not_mem_nil, or_false]
-      rintro _ _ (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩)
-      · exact .leaf a
-      · exact .leaf b⟩
-  elems h := by cases h
+private theorem pairWhole (a b : Int) : WholeValue (elabProgram program) (.struct "Pair")
+    (.struct "Pair" [("a", leafValue a), ("b", leafValue b)]) :=
+  .struct (sd := elabStruct program pair) rfl (.cons (leafWhole a) (.cons (leafWhole b) .nil))
 
 /-- Destroying a `Pair`, whose destructor and whose fields' destructors
 are `pass` statements, is safe at every fuel and spares the store. -/
 example (fuel : Nat) (a b : Int) : Destroys (destroy (elabProgram program) fuel)
     (.struct "Pair" [("a", leafValue a), ("b", leafValue b)]) :=
-  destroyComplete wholes fuel (passDestructors wholes
+  (pairWhole a b).destroys fuel (passDestructors (WholeValue.wholes _)
     (by simp only [program, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, leaf, pair,
           Option.some.injEq]
         exact ⟨fun _ h => ⟨1, h ▸ rfl⟩, fun _ h => ⟨2, h ▸ rfl⟩⟩)
-    (by simp [program, leaf, pair]) fuel) (.pair a b)
+    (by simp [program, leaf, pair]) fuel)
 
 private def printing : String :=
   "@fieldwise_init\nstruct D:\n    var id: Int\n\n    def __deinit__(deinit self):\n" ++

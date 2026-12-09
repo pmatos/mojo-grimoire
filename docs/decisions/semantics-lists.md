@@ -42,7 +42,8 @@ Lists, `List[T]`, follow the rules of
   `noMatchingMethod`, as the compiler reports "no matching method" (#88,
   #169). An index must be an `Int`: an index of a list or an array calls
   `__getitem__`, which has several overloads too, so one that is no `Int`
-  is `noMatchingMethod`. A literal of `Int`s of the wrong length, as an
+  is `noMatchingMethod`. A list literal index reports that misfit before
+  its elements' implicit copies (#386). A literal of `Int`s of the wrong length, as an
   index or the argument of `pop`, still fails SIMD's constraint
   (`noMatchingInit`, see below). An index `xs[i]` made only of integer literals, negation,
   `+`, `-`, `*`, `//` and `%` is computed when the program is compiled,

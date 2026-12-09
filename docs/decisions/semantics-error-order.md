@@ -327,13 +327,7 @@ is `implicitCopy` (#356, `order/logic_own_*_self_copy_index`).
 
 The checker's phases follow the compiler's tiers, and each phase its
 order across the declarations, statements and expressions. The model
-still differs from the compiler in these cases.
-
-### A list literal as an index
-
-The copy of an element of a list literal used as an index comes before
-the index's misfit in the model: `xs[[m]]`, with `M` not implicitly
-copyable, is `noMatchingMethod` on the pin and `implicitCopy` (#386).
+still differs from the compiler in the comparisons of the next section.
 
 ## Comparisons not yet ordered
 

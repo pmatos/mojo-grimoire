@@ -156,19 +156,6 @@ or assigned to, as `'S' has '__setitem__' but no '__getitem__' method`,
 ([#198](https://github.com/pmatos/mojo-grimoire/issues/198),
 [#310](https://github.com/pmatos/mojo-grimoire/issues/310)).
 
-# A list literal as an index
-
-```
-def main():
-    var m = M(True)     # M is Movable
-    var xs: List[Int] = [1, 2, 3]
-    print(xs[[m]])
-```
-
-The compiler reports the misfit of the index first, `noMatchingMethod`;
-the specification reports the copy of `m` first, `implicitCopy`
-([#386](https://github.com/pmatos/mojo-grimoire/issues/386)).
-
 # Transfers of an Int, and moves into a part of itself
 
 ```
