@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.InferExpr
+import MojoGrimoire.Parse.Overloads
 
 /-!
 Type inference for what the parser leaves open: the type of a variable
@@ -23,7 +24,9 @@ checks as a transfer but does not move, and `_ = print(…)` is read as
 `print(…)` on a line of its own: the `print` statement, whose value is
 `None`, or a call, whose value is discarded (#250). The condition of an
 `if` or a loop that is an `Int` or a list is tested by its `__bool__`
-(`inferCond`, #187).
+(`inferCond`, #187). Each declaration of a set of overloads that the
+model supports stands under a name of its own before inference starts
+(`renameOverloads`, #417).
 -/
 
 namespace MojoGrimoire.Parse
@@ -166,9 +169,15 @@ def inferStruct (prog : Program) (sd : StructDecl) : StructDecl :=
     deinit := sd.deinit.map (inferBlock prog .noneType none ⟨[("self", .struct sd.name)], []⟩)
     methods := sd.methods.map (inferFun prog) }
 
-/-- Infers inside every declaration of a program. -/
+/-- Infers inside every declaration of a program, whose supported overload
+sets it first puts under their internal names (`renameOverloads`), so that
+each declaration of one name stands alone and each call of an overloaded
+name names the declaration it runs. -/
 def inferProgram (prog : Program) : Program :=
-  { prog with structs := prog.structs.map (inferStruct prog), funs := prog.funs.map (inferFun prog) }
+  let renamed := renameOverloads prog
+  { renamed with
+    structs := renamed.structs.map (inferStruct renamed),
+    funs := renamed.funs.map (inferFun renamed) }
 
 /-- The program of the core calculus that the program `raw`, as parsed,
 stands for: the types that a variable hides are marked (`markHidden`), then

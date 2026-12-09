@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.Infer
+import MojoGrimoire.Parse.Overloads
 import MojoGrimoire.Check.Operators
 import MojoGrimoire.Check.Ref
 
@@ -268,114 +269,22 @@ def outSelfOutside (ds : List Declared) : Option Outside :=
       some ⟨d.line, outsideOutSelf⟩
     else none
 
-/-- The kind of the convention `c` that tells overloads apart: the compiler
-takes `imm` and `mut` as one, and `var` and `deinit` as one. -/
-def overloadKind : Conv → Conv
-  | .mutable => .read
-  | .deinit => .owned
-  | c => c
-
-/-- The type `t` in the declaration `d`, with `Self` replaced by its struct
-for a method. -/
-def Declared.ty (d : Declared) (t : Ty) : Ty :=
-  (d.owner.map (Ty.withSelf · t)).getD t
-
-/-- What tells the declaration `d` from another of its name: the type, with
-`Self` replaced by its struct, and the kind of convention of each of its
-parameters but the `out` ones. -/
-def Declared.signature (d : Declared) : List (Ty × Conv) :=
-  (d.decl.params.filter (·.conv != .out)).map fun p => (d.ty p.ty, overloadKind p.conv)
-
-/-- Whether the declarations `a` and `b` are of one name in one scope. -/
-def Declared.sameName (a b : Declared) : Bool :=
-  a.owner == b.owner && a.decl.name == b.decl.name
-
-/-- Whether the first parameter of the declaration `d` is the `self` that
-the compiler requires of a method of its struct: `out self` for
-`__init__`; for any other method a `self` of another convention, or an
-`out self` that returns nothing and is followed by a parameter of the
-struct's type, which the compiler takes for its self argument. A free
-function has none to check. -/
-def Declared.selfValid (d : Declared) : Bool :=
-  match d.owner, d.decl.params.head? with
-  | none, _ => true
-  | some _, none => false
-  | some s, some p =>
-    p.name == "self" && d.ty p.ty == .struct s &&
-      (if d.decl.name == "__init__" then p.conv == .out
-       else p.conv != .out ||
-         (d.decl.result == .noneType &&
-           (d.decl.params.tail.head?.any fun q => d.ty q.ty == .struct s) == true))
-
-/-- Whether the compiler takes the declaration `d` of the program `prog`
-alone, before it compares it with another of its name: its parameters have
-distinct names; its parameters and its result have types of the program
-(`MojoGrimoire.Check.validTy`), which `Self` outside a struct, `List[None]`
-and a function are not; it has one `out` parameter at most, and none with
-a result; a `deinit` parameter only as a method, of its struct's type; a later
-`out self` only in `__init__`; a method's `self` (`selfValid`); an origin
-that names parameters passed as locations (`MojoGrimoire.Check.checkOrigin`);
-and an operator method's number of operands
-(`MojoGrimoire.Check.operatorMisfit`). Where the checker is stricter than
-the compiler here, the name keeps the checker's error, never exit 3. -/
-def Declared.valid (prog : Program) (d : Declared) : Bool :=
-  let ps := d.decl.params
-  let r := d.decl.result
-  decide (ps.map (·.name)).Nodup &&
-    ps.all (MojoGrimoire.Check.validTy prog <| d.ty ·.ty) &&
-    (r == .noneType || MojoGrimoire.Check.validTy prog (d.ty r)) &&
-    ps.countP (·.conv == .out) ≤ 1 &&
-    (r == .noneType || !ps.any (·.conv == .out)) &&
-    ps.all (fun p => p.conv != .deinit || d.owner.any (d.ty p.ty == .struct ·)) &&
-    (d.decl.name == "__init__" || !ps.tail.any fun p => p.conv == .out && p.name == "self") &&
-    d.selfValid &&
-    (MojoGrimoire.Check.checkOrigin prog d.decl (Thunk.pure false) matches .ok _) &&
-    (d.owner.isNone || (MojoGrimoire.Check.operatorMisfit d.decl).isNone)
-
-/-- The struct of the program `prog` whose `__init__` the declaration `d`
-is, when that struct is `@fieldwise_init` (#449). -/
-def Declared.fieldwiseOf (prog : Program) (d : Declared) : Option StructDecl :=
-  match d.owner with
-  | some s =>
-    if d.decl.name == "__init__" then
-      (MojoGrimoire.Check.findStruct prog s).filter (·.fieldwiseInit)
-    else none
-  | none => none
-
-/-- Whether the declaration `d`, an initializer of the `@fieldwise_init`
-struct `sd`, repeats the synthesized one, with `Self` replaced by its
-struct (`MojoGrimoire.Check.repeatsFieldwise`). -/
-def Declared.repeatsFieldwise (sd : StructDecl) (d : Declared) : Bool :=
-  MojoGrimoire.Check.repeatsFieldwise sd
-    { d.decl with params := d.decl.params.map fun p => { p with ty := d.ty p.ty } }
-
-/-- Whether the declarations `ds` of the name of `d`, in its scope, are
-overloads that the compiler takes, in the program `prog`: each is valid
-(`Declared.valid`), no two have one signature, none repeats the
-initializer that `@fieldwise_init` synthesizes, and the name is no free
-`main`, no struct's, no destructor's and no field's of the method's struct,
-which no struct of the program declares twice. -/
-def overloads (prog : Program) (d : Declared) (ds : List Declared) : Bool :=
-  let f := d.decl.name
-  let clash := match d.owner with
-    | none => f == "main" || (MojoGrimoire.Check.findStruct prog f).isSome
-    | some s => f == "__deinit__" || f == "__del__" ||
-      (prog.structs.filter (·.name == s)).length > 1 ||
-      ((MojoGrimoire.Check.findStruct prog s).bind (MojoGrimoire.Check.fieldTy · f)).isSome
-  let repeated := (d.fieldwiseOf prog).any fun sd => ds.any (·.repeatsFieldwise sd)
-  !clash && !repeated && ds.all (·.valid prog) && decide (ds.map (·.signature)).Nodup
-
-/-- The first overload of the program `prog`, in the order of its file:
-the declaration, after those `seen`, that repeats a name of the
-declarations `all` that are overloads, reported at the line of its `def`.
-Each name is decided once, at its first repeat. -/
-def overloadOutside (prog : Program) (all : List Declared) :
+/-- The first overload of the program `prog` outside the subset, in the
+order of its file: the declaration, after those `seen`, that repeats a
+name of the declarations `all` that are overloads (`overloads`) the model
+does not support (`supportedOverloads`), or whose calls name one
+ambiguously (`ambiguous`), reported at the line of its `def`. Each name is
+decided once, at its first repeat. -/
+def overloadOutside (prog : Program) (ambiguous : List Name) (all : List Declared) :
     List Declared → List Declared → Option Outside
   | _, [] => none
   | seen, d :: rest =>
-    if seen.countP d.sameName == 1 && overloads prog d (all.filter d.sameName) then
+    let ds := all.filter d.sameName
+    if seen.countP d.sameName == 1 && overloads prog d ds &&
+        (!supportedOverloads prog d.owner (ds.map (·.decl)) ||
+          ambiguous.contains d.decl.name) then
       some ⟨d.line, outsideOverload d.owner d.decl.name⟩
-    else overloadOutside prog all (d :: seen) rest
+    else overloadOutside prog ambiguous all (d :: seen) rest
 
 /-- The construct of `a` and `b` that comes first in the file, `a` on the
 same line. -/
@@ -385,12 +294,15 @@ def Outside.first : Option Outside → Option Outside → Option Outside
 
 /-- Parses the text of a `.mojo` file into a program of the subset, as
 `parse` does, unless it has a syntax error or a construct outside the
-subset, which is checked before inference. -/
+subset, which is checked on the program as parsed, but for an overload
+that a call names ambiguously, which inference finds. -/
 def parseSubset (source : String) : Except ReadError Program := do
   let (raw, bodies, declared) ← (parseLines source).mapError ReadError.syntax
+  let prog := inferRaw raw
   let found := Outside.first (outSelfOutside declared)
-    (Outside.first (overloadOutside raw declared [] declared) (outsideSubset raw bodies))
+    (Outside.first (overloadOutside raw (ambiguousOverloads prog) declared [] declared)
+      (outsideSubset raw bodies))
   if let some o := found then throw (ReadError.outside o)
-  pure (inferRaw raw)
+  pure prog
 
 end MojoGrimoire.Parse

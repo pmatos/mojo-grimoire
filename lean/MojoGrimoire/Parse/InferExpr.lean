@@ -1,12 +1,15 @@
 import MojoGrimoire.Parse.Compared
 import MojoGrimoire.Parse.HiddenTypes
+import MojoGrimoire.Parse.Overloads
 
 /-!
 Type inference inside expressions, for `MojoGrimoire.Parse.Infer`.
 
 Inference follows the program's declarations: the types of the
 parameters, of the variables declared so far, of the fields of each
-struct, and the signature of each call and method call. A variable takes the
+struct, and the signature of each call and method call; a call of an
+overloaded name names the declaration that fits its arguments best
+(`TyEnv.overloadCall`, #417). A variable takes the
 type of its initial value, `None` for a call that returns nothing (#131),
 unless it declares one. A literal takes the type expected where it
 stands: the declared type of its variable, the type of the place it is
@@ -121,19 +124,6 @@ def literalArg (prm : Param) (a' : Expr) : Expr :=
   if (prm.conv == .mutable || prm.conv == .ref) && !(a' matches .list ..) then .list .int [a']
   else a'
 
-/-- The literal passed to `len` whose first element inference gave the form
-and the type `first`, and whose `n` other elements `rest` infers, given
-the types expected of them: an `Array[t, n + 1]` of the first's type `t`,
-each other element expected to have `t`; with no such type, as of an
-empty literal, it stays open, and nothing is expected of them (#341). -/
-def lenConverted (first : Expr × Option Ty) (n : Nat)
-    (rest : List Ty → List (Expr × Option Ty)) : Expr × Option Ty :=
-  match first with
-  | (e, some t) =>
-    let u := Ty.array t (n + 1)
-    (.list u (e :: (rest (List.replicate n t)).map (·.1)), some u)
-  | (e, none) => (.list .unknown (e :: (rest []).map (·.1)), none)
-
 mutual
 /-- Infers inside the place `p`, and gives its type, if it has one. -/
 def inferPlace (prog : Program) (env : TyEnv) : Place → Place × Option Ty
@@ -182,6 +172,10 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
     | some (s, fd) => callOfCallable s fd (.var f) (inferArgs prog env fd.params.tail args)
     | none =>
       let hidden := (env.lookup f).isSome
+      match env.overloadCall prog (if hidden then [] else funCandidates prog f) f
+          (Thunk.mk fun _ => inferList prog env [] args) false (inferArgs prog env · args) .call with
+      | some r => r
+      | none =>
       let sig := if hidden then none else (callSig prog f).toOption
       let params := sig.elim
         (if builtinRange prog f && !hidden then rangeParams args.length else []) (·.params)
@@ -196,6 +190,11 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
     | .var x, none =>
       match findStruct prog x with
       | some sd =>
+        match env.overloadCall prog (methodCandidates prog (.struct x) m) m
+            (Thunk.mk fun _ => inferList prog env [] args) false (inferArgs prog env · args)
+            (.call <| methodCallee x ·) with
+        | some r => r
+        | none =>
         match findMethod sd m with
         | some fd =>
           let sig := funSig fd false
@@ -203,6 +202,11 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
         | none => (.call (methodCallee x m) (inferArgs prog env [] args), none)
       | none => (.method p' m (inferArgs prog env [] args), none)
     | _, _ =>
+      match env.overloadCall prog (pt.elim [] (methodCandidates prog · m)) m
+          (Thunk.mk fun _ => (.place p, pt) :: inferList prog env [] args) true
+          (inferArgs prog env · args) (.method p' ·) with
+      | some r => r
+      | none =>
       match sig, declaredMethod prog (pt.bind fun t => (fieldOf prog t m).toOption) "__call__" with
       | none, some (s, fd) => callOfCallable s fd (.field p' m) (inferArgs prog env fd.params.tail args)
       | _, _ => (.method p' m (inferArgs prog env (sig.elim [] (·.params)) args), sig.map (·.result))

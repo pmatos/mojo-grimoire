@@ -146,4 +146,17 @@ def TyEnv.compared (prog : Program) (env : TyEnv) (op : BinOp) (t : Option Ty) (
     else lit
   | none => lit
 
+/-- The literal passed to `len` whose first element inference gave the form
+and the type `first`, and whose `n` other elements `rest` infers, given
+the types expected of them: an `Array[t, n + 1]` of the first's type `t`,
+each other element expected to have `t`; with no such type, as of an
+empty literal, it stays open, and nothing is expected of them (#341). -/
+def lenConverted (first : Expr × Option Ty) (n : Nat)
+    (rest : List Ty → List (Expr × Option Ty)) : Expr × Option Ty :=
+  match first with
+  | (e, some t) =>
+    let u := Ty.array t (n + 1)
+    (.list u (e :: (rest (List.replicate n t)).map (·.1)), some u)
+  | (e, none) => (.list .unknown (e :: (rest []).map (·.1)), none)
+
 end MojoGrimoire.Parse

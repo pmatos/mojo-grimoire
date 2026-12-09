@@ -1,4 +1,4 @@
-import MojoGrimoire.Check.Env
+import MojoGrimoire.Check.Cycles
 
 /-!
 What the checker's tables of a program say, one case at a time: whether a

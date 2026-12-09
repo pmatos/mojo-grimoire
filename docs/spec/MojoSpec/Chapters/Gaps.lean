@@ -46,7 +46,8 @@ that uses one is a syntax error here.
   conformances are read only for its copying mode.
 - Functions as values, closures and nested functions
   ([#418](https://github.com/pmatos/mojo-grimoire/issues/418)), and
-  overloaded functions and methods
+  overloaded initializers, operators and the other methods that the
+  language calls by a construct of its own
   ([#417](https://github.com/pmatos/mojo-grimoire/issues/417)).
 - Keyword arguments and default values of parameters
   ([#352](https://github.com/pmatos/mojo-grimoire/issues/352)), and
@@ -77,8 +78,13 @@ def main():
   ([#276](https://github.com/pmatos/mojo-grimoire/issues/276)).
 - A function used as a value
   ([#418](https://github.com/pmatos/mojo-grimoire/issues/418)).
-- Two functions, or two methods of one struct, that Mojo takes as overloads
-  ([#417](https://github.com/pmatos/mojo-grimoire/issues/417)).
+- Overloads of `print`, `len` or `range`, of an initializer, or of a
+  method that an operator, a subscript, a test, a call of a value or a
+  copy calls, and overloads that a call names ambiguously, which Mojo
+  rejects as "ambiguous call to 'f'"
+  ([#417](https://github.com/pmatos/mojo-grimoire/issues/417)). Overloads
+  of a free function, and of a method called by its name, are not
+  outside the subset.
 
 # Constructs the specification rejects
 

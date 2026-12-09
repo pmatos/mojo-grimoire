@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Expected types of literals: readable blocks" =>
 
-:::moduleDocs (fingerprint := "4970093873927159190")
+:::moduleDocs (fingerprint := "10347538451186881350")
 :::
 
 The types that inference expects of literals, and of a literal compared
@@ -77,4 +77,14 @@ not infer it again: it gives each literal in it the type expected of it,
 as the rules of literals say, and the elements that are no literals stay
 as inferred, since no type is expected of them. Otherwise the literal
 keeps what inference gave it with no type expected.
+:::
+
+:::readable MojoGrimoire.Parse.lenConverted (fingerprint := "10627972790977335799")
+*Definition: a literal converted for `len`.* Given the form and the type
+of the first element of a literal passed to `len`, and a way to infer
+its other elements given the types expected of them, the literal is
+$`\mathsf{Array}[t, n]` of the first element's type $`t`, with $`t`
+expected of each other element. When the first element has no
+type, as an empty literal, the literal stays open and nothing is
+expected of the others.
 :::

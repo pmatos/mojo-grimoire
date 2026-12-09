@@ -183,6 +183,22 @@ names the construct: `` a string literal outside `print` ``,
 `` a `continue` statement ``, `` the function `f` used as a value ``,
 `` an overloaded function `f` `` or `` an overloaded method `S.m` ``.
 
+Overloads of a free function, and of a method that a program calls by
+its name, `p.m(…)` or `S.m(…)`, are not excluded (#417): inference keeps
+each declaration of the set under a name of its own (`f`, `f$1`, …) and
+makes each call name the declaration that fits its arguments best, by the
+fewest implicit conversions, then the fewest convention mismatches, then
+the fewest bound parameters, as the pin picks them. A call that none
+fits is "no matching function in call to 'f'", `noMatchingInit`, or "no
+matching method in call to 'm'" for `p.m(…)`, `noMatchingMethod`. Two
+declarations of one name whose parameters, but `out` ones, match are a
+redefinition unless their results tell them apart: a result of a type not
+used by value, from an `out` parameter, differs from one of that type from
+`-> T` or from an `out` parameter of another name, so `def f() -> S` and
+`def f(out r: S)` are overloads, and `def f(out r: Int)` and
+`def f(out q: Int)`, `def f() -> Int` and `def f(out r: Int)`, or
+`def f()` and `def f(out r: S)` are not.
+
 The excluded constructs, each temporary:
 
 - A string literal anywhere but as an argument of a call of the standard
@@ -226,39 +242,35 @@ The excluded constructs, each temporary:
   (#409), pending #418.
 - Two functions, or two methods of one struct, initializers included, of
   one name that the compiler takes as overloads, by the same ruling
-  (#408); supporting them is #417. The compiler takes two declarations of one
-  name as overloads unless their parameters, but `out` ones, match in
-  order, in type, with `Self` as its struct, and in the kind of their
-  convention: `imm` and `mut` are one kind, `var` and `deinit` another,
-  and `ref` a third. The names of the parameters and the results are not
-  compared, so `def f(a: Int) -> Int` and `def f(b: Int) -> Bool` match.
-  A match is a redefinition ("redefinition of function 'f' with identical
-  signature", "cannot overload on return type", "cannot overload on
-  argument conventions"), and the name keeps the checker's `duplicate`,
-  the class the human ruled for those messages on 2026-12-02 (#319). A free `main` takes no overloads, nor a
+  (#408), where the model does not resolve their calls yet: overloads of
+  `print`, `len` or `range`, whose names are the standard library's too;
+  of a method that the language calls by a construct of its own, an
+  operator, a subscript, a test, a call of a value, a construction or a
+  copy, whose name is a special name `__m__`, initializers included, or
+  `copy`; and of a name that a call names ambiguously, "ambiguous call to
+  'f'", whose class waits for a ruling (#761). The compiler takes
+  declarations of one name as overloads when each is valid alone, no two
+  are a redefinition, as above, and the name is no free `main`, no
   destructor (`__deinit__` or `__del__`, which takes `deinit self` or
-  `var self` alone),
-  a name that is also a struct's, a field's of the method's struct, or a
-  method of a struct declared twice, nor declarations of which one the
-  compiler rejects alone: a parameter name repeated; a parameter or result
-  type that is not one of the program, such as `Self` outside a struct,
-  `List[None]` or a function; a `deinit` parameter outside a method or not
-  of its struct's type; an `out self` outside `__init__` that declares a
-  result, has no parameter after it, or has one that is not of the
-  struct's type; a method whose first parameter
-  is not its `self`, or an `__init__` without `out self`; an origin that
-  names no parameter passed as a location; an operator method of the
-  wrong number of operands. The compiler rejects those for other reasons,
-  and the checker keeps its class. Two `out` parameters, or one beside a
-  result, are no declarations of this list: the parser rejects them, as
-  the compiler fails to parse them (#448). Where
-  the other parameters match, an `out` parameter is compared as a result,
-  by rules the probes have not settled: `def f() -> S` and
-  `def f(out r: S)` are overloads, `def m(self) -> Int` and
-  `def m(self, out r: Int)` are not. Such a name keeps the checker's error
-  until a ruling settles it (#417). A second `__init__` of one signature
-  replaces the first in the parser, so the model runs it where the
-  compiler rejects it (#419). A second destructor, under either name, is
+  `var self` alone), no struct's, no field's of the method's struct, nor
+  a method of a struct declared twice; a declaration is valid alone
+  unless it repeats a parameter name, has a parameter or result type that
+  is not one of the program, such as `Self` outside a struct, `List[None]`
+  or a function, a `deinit` parameter outside a method or not of its
+  struct's type, an `out self` outside `__init__` that declares a result,
+  has no parameter after it, or has one that is not of the struct's type,
+  a first parameter that is not a method's `self`, an `__init__` without
+  `out self`, an origin that names no parameter passed as a location, or
+  an operator method of the wrong number of operands. Otherwise the
+  checker reports `duplicate` for a redefinition, as ruled on 2026-12-02
+  (#319); "cannot overload on return type" awaits a mapping (#761). An `__init__` of a
+  `@fieldwise_init` struct that repeats the synthesized initializer is
+  `duplicate` (`repeatsFieldwise`, #449); one that is an overload of it is
+  not excluded yet, and the parser keeps the explicit `__init__` alone, so
+  the model calls it where the compiler may pick the synthesized one, or
+  rejects a call that only the synthesized one fits (#417). A second
+  `__init__` of one signature replaces the first in the parser, so the
+  model runs it where the compiler rejects it (#419). A second destructor, under either name, is
   `duplicate`: the parser keeps every declaration in source order, and the
   checker reports the redefinition where the compiler resolves the
   struct (#364). A destructor's parameter may have any name in the
@@ -270,19 +282,6 @@ The excluded constructs, each temporary:
   value of a struct whose destructor takes `var self` is destroyed, so
   the model runs it as the fixed compiler would and no suite program
   instantiates such a struct (#364).
-- An `__init__` of a `@fieldwise_init` struct is compared with the
-  initializer that the compiler synthesizes, by a rule of its own (#449).
-  One that takes, after `out self`, one parameter per field, of the
-  field's type in order, each `imm` or `var`, is "'S' has an explicitly
-  declared fieldwise initializer", and the checker rejects it as
-  `duplicate` when it resolves the struct (`repeatsFieldwise`); so is one
-  whose parameters are each `imm` or `mut` with every field an `Int`, a
-  `Bool` or `None`, on which the pin crashes (D-0016). Any other is an
-  overload of the synthesized one, which the compiler accepts, such as
-  `x: Bool`, `ref x: Int`, or `var x: Int, mut y: Bool`. It is not
-  excluded yet: the parser keeps the explicit `__init__` alone, so the
-  model calls it where the compiler may pick the synthesized one, or
-  rejects a call that only the synthesized one fits (#417).
 
 Constructs that the checker still rejects with a class where the compiler
 accepts them, and that no ruling puts outside the subset, are not

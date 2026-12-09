@@ -1,0 +1,80 @@
+import MojoGrimoire.Parse.Subset
+import MojoGrimoire.Interp.Run
+
+/-!
+Tests of the calls of overloaded functions and methods (#417): each call
+runs the declaration that fits its arguments best, by the fewest implicit
+conversions, then the fewest convention mismatches, then the fewest bound
+parameters. Each result is the pinned compiler's, probed on the nightly
+1.3.0.dev2026111905.
+-/
+
+namespace MojoGrimoireTest.Parse.OverloadCalls
+
+open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse MojoGrimoire.Interp
+
+/-- The outcome of a run of the program whose lines are `ls`, once read as
+the driver reads it; `none` when it is not read. -/
+private def runLines (ls : List String) : Option Outcome :=
+  match parseSubset ("\n".intercalate ls) with
+  | .ok prog => some (run prog 100000)
+  | .error _ => none
+
+/-- The functions `f` with the parameters `a`, returning 1, and `b`,
+returning 2, then `main`, whose body is `body`. -/
+private def pair (a b : String) (body : List String) : List String :=
+  [s!"def f({a}) -> Int:", "    return 1", s!"def f({b}) -> Int:", "    return 2",
+   "def main():"] ++ body.map ("    " ++ ·)
+
+/-- The struct `S`, not used by value, with an initializer of no
+parameters, then `pair a b body`. -/
+private def withS (a b : String) (body : List String) : List String :=
+  ["struct S(Copyable):", "    var v: Int", "    def __init__(out self):",
+   "        self.v = 0"] ++ pair a b body
+
+private def prints (ls : List String) (out : String) : Bool :=
+  runLines ls == some (.finished [out])
+
+-- By type and by number of arguments.
+#guard prints (pair "k: Int" "k: Bool" ["print(f(3), f(True))"]) "1 2"
+#guard prints (pair "k: Int" "k: Int, j: Int" ["print(f(3), f(3, 4))"]) "1 2"
+-- An `Int` place fits `read` better than `ref`; a literal fits `var`
+-- better than `ref`, and a place `ref` better than `var`, which copies it.
+#guard prints (pair "x: Int" "ref x: Int" ["var a = 5", "print(f(3), f(a))"]) "1 1"
+#guard prints (pair "var x: Int" "ref x: Int" ["var a = 5", "print(f(3), f(a))"]) "1 2"
+-- `mut` takes only a place that may change, and fits it better than `ref`.
+#guard prints (pair "mut x: Int" "ref x: Int" ["var a = 5", "print(f(a), f(3))"]) "1 2"
+-- A struct not used by value: a temporary fits `var` better than `read`,
+-- and a place `read` better than `var`, and `read` better than `ref`.
+#guard prints (withS "s: S" "var s: S" ["var a = S()", "print(f(S()), f(a))"]) "2 1"
+#guard prints (withS "s: S" "ref s: S" ["var a = S()", "print(f(S()), f(a))"]) "1 1"
+#guard prints (withS "var s: S" "ref s: S" ["var a = S()", "print(f(S()), f(a))"]) "1 2"
+-- A transfer passes as a temporary.
+#guard prints (pair "var x: List[Int]" "x: List[Int]"
+  ["var l = List[Int]()", "print(f(l), f(l^))"]) "2 1"
+-- None fits: no matching function.
+#guard runLines (pair "x: Int, y: Bool" "x: Bool, y: Int" ["print(f(True, True))"]) ==
+  some (.rejected ⟨"main", .noMatchingInit .unknown⟩)
+#guard runLines (pair "mut x: Int" "mut x: Bool" ["print(f(3))"]) ==
+  some (.rejected ⟨"main", .noMatchingInit .unknown⟩)
+-- An argument with an error reports it first.
+#guard runLines (pair "x: Int" "x: Bool" ["print(f(nope))"]) ==
+  some (.rejected ⟨"main", .unknownVariable "nope"⟩)
+-- A literal that fits a list and an array equally well is ambiguous, and
+-- keeps the name outside the subset, until the class of the message is
+-- ruled (#761).
+#guard (pair "k: List[Int]" "k: Array[Int, 2]" ["print(f([1, 2]))"] |> runLines).isNone
+-- An `Int` takes a literal of `Int`s of any length while a call is
+-- resolved, so a literal fits a list and an `Int` equally well.
+#guard (pair "k: List[Int]" "k: Int" ["print(f([1, 2, 3]))"] |> runLines).isNone
+#guard prints (pair "k: List[Int]" "k: Bool" ["print(f([1, 2]))"]) "1"
+-- A list that has its type fits that type alone.
+#guard prints (pair "k: List[Int]" "k: Int" ["print(f(List[Int]()))"]) "1"
+-- A method: `p.m(…)` that none fits is no matching method.
+#guard runLines ["struct S:", "    var v: Int", "    def __init__(out self):",
+  "        self.v = 0", "    def m(mut self) -> Int:", "        return 1",
+  "    def m(mut self, k: Int) -> Int:", "        return 2", "def g(s: S) -> Int:",
+  "    return s.m()", "def main():", "    var s = S()", "    print(g(s))"] ==
+  some (.rejected ⟨"g", .noMatchingMethod "m"⟩)
+
+end MojoGrimoireTest.Parse.OverloadCalls

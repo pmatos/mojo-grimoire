@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Type inference in expressions: readable blocks" =>
 
-:::moduleDocs (fingerprint := "12879114024312537780")
+:::moduleDocs (fingerprint := "7891973010990588508")
 :::
 
 Type inference inside expressions, for `MojoGrimoire.Parse.Infer`.
@@ -122,17 +122,7 @@ only the form of a literal.
 
 
 
-:::readable MojoGrimoire.Parse.lenConverted (fingerprint := "10627972790977335799")
-*Definition: a literal converted for `len`.* Given the form and the type
-of the first element of a literal passed to `len`, and a way to infer
-its other elements given the types expected of them, the literal is
-$`\mathsf{Array}[t, n]` of the first element's type $`t`, with $`t`
-expected of each other element. When the first element has no
-type, as an empty literal, the literal stays open and nothing is
-expected of the others.
-:::
-
-:::readable MojoGrimoire.Parse.inferPlace MojoGrimoire.Parse.inferExpr MojoGrimoire.Parse.inferArgs MojoGrimoire.Parse.inferArg MojoGrimoire.Parse.inferLenArgs MojoGrimoire.Parse.inferLenLiteral MojoGrimoire.Parse.inferList (fingerprint := "12924938224659854757")
+:::readable MojoGrimoire.Parse.inferPlace MojoGrimoire.Parse.inferExpr MojoGrimoire.Parse.inferArgs MojoGrimoire.Parse.inferArg MojoGrimoire.Parse.inferLenArgs MojoGrimoire.Parse.inferLenLiteral MojoGrimoire.Parse.inferList (fingerprint := "8275490323539493001")
 *Definition: the types of places and expressions.* A variable has its
 declared type, a field the type its struct declares, and an element the
 element type of its list or array, or $`\mathsf{Int}` for the element of
@@ -140,7 +130,10 @@ an $`\mathsf{Int}`, and $`p\,\hat{}` the type of $`p`. A literal has its own typ
 `p.copy()` the type of $`p`. A negation gives an $`\mathsf{Int}`, `not` a
 $`\mathsf{Bool}`, and a binary operator the type of its result, as above.
 A call or a method call
-has the result of its signature. A call of a struct that cannot be built
+has the result of its signature; a call of an overloaded function or
+method, `f(…)`, `p.m(…)` or $`S.m(…)`, names the declaration that fits
+its arguments best and has its result, as the section "Overloads the
+subset keeps" sets out (`TyEnv.overloadCall`). A call of a struct that cannot be built
 still has the struct's type, so that validation reports why, and `len`
 gives an $`\mathsf{Int}`. Its one argument, when the program declares no
 function or struct `len` and no variable hides it, is inferred by `inferLenArgs`: a

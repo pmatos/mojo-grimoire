@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Type inference: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14873693448924969143")
+:::moduleDocs (fingerprint := "12064163019181739958")
 :::
 
 Type inference for what a program leaves open: the type of a variable
@@ -95,14 +95,16 @@ A block is inferred in order, each statement seeing the variables declared befor
 the variables of an inner block do not leave it.
 :::
 
-:::readable MojoGrimoire.Parse.inferFun MojoGrimoire.Parse.inferStruct MojoGrimoire.Parse.inferProgram MojoGrimoire.Parse.inferRaw MojoGrimoire.Parse.parse (fingerprint := "14910910273043587878")
+:::readable MojoGrimoire.Parse.inferFun MojoGrimoire.Parse.inferStruct MojoGrimoire.Parse.inferProgram MojoGrimoire.Parse.inferRaw MojoGrimoire.Parse.parse (fingerprint := "8503054535647384787")
 *Definition: parsing a program.* Inference starts each function from its
 parameters, and each destructor from `self`. The values a function returns
 are expected to have its result type, unless it returns a reference: then
 none is expected, since a literal is no place. Reading a program splits
 its text into tokens and reads its syntax, marks the types whose name a
 variable hides (`markHidden`), replaces `Self` in each struct's methods
-(`resolveSelf`), and then infers inside every declaration (`inferRaw`).
+(`resolveSelf`), gives each declaration of a set of overloads a name of
+its own (`renameOverloads`), and then infers inside every declaration
+(`inferRaw`).
 The initializers a struct declares before its last (`replacedInits`) are
 left as written: nothing runs them. The constructs outside the subset
 are found apart, by `parseSubset`.

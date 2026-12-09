@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Constructs outside the subset: readable blocks" =>
 
-:::moduleDocs (fingerprint := "7154023904467324871")
+:::moduleDocs (fingerprint := "18167459082775972214")
 :::
 
 The constructs outside the subset of Mojo that this specification covers.
@@ -34,42 +34,23 @@ Five constructs are outside the subset today:
   struct of a program has, since both are keywords;
 - a function of the program used as a value, any use of its name but a
   call of it or the target of an assignment, which is an immutable place;
-- two functions, or two methods of one struct, of one name that Mojo
-  takes as overloads.
+- the overloads of a name that the subset does not resolve: of `print`,
+  `len` or `range`, of a method that the language calls by an operator, a
+  subscript, a test, a call of a value, a construction or a copy, and of a
+  name that a call names ambiguously.
 
-Mojo takes two declarations of one name as overloads unless their
-parameters, but `out` ones, match in order, in type and in the kind of
-their convention: `imm` and `mut` are one kind, `var` and `deinit` one
-other, and `ref` a third. Names and results are not compared: a match is
-"redefinition of function … with identical signature", or "cannot
-overload on return type" or "on argument conventions", an error of the
-program that validation reports. An `__init__` that repeats the
-synthesized initializer of a `@fieldwise_init` struct is invalid too,
-"'S' has an explicitly declared fieldwise initializer", which validation
-reports as `duplicate` by a rule of its own
-(`MojoGrimoire.Check.repeatsFieldwise`). An `__init__` that is an overload
-of the synthesized one is not excluded yet: the last `__init__` stands
-alone, in place of the synthesized one. Where an `out` parameter is
-involved, Mojo accepts some matches, by rules not yet settled, and
-validation reports them too. A free `main` takes no overloads, nor a
-destructor, a name that is also a struct's, a field's of the method's
-struct, or a method of a struct declared twice, which are invalid; nor do
-declarations of which one is invalid alone: a parameter name repeated, a
-type that is not one of the program, such as `Self` outside a struct,
-`List[None]` or a function, two `out` parameters or one with a result, a
-`deinit` one but on a method's parameter of its struct's type, an `out
-self` but on `__init__`, a method whose first parameter is not its
-`self`, an `__init__` without `out self`, an origin that names no
-parameter passed as a location, or an operator method of the wrong number
-of operands.
+Which repeated declarations Mojo takes as overloads, and which of them the
+subset keeps, is the section "Overloads the subset keeps". A repeated
+name that Mojo rejects as a redefinition is an error of the program that
+validation reports, as `duplicate`.
 
 Telling whether `print` and `range` are the standard library's needs the
 names in scope: a variable, a parameter, a struct or a function named
 `print` makes a `print` call a call of it, whose string arguments are
 outside the subset, and one named `range` hides the standard library's
 `range`. A destructor's body has `self` alone in scope. Telling
-needs no types, so it applies to the program as written, before
-inference, which rewrites `p += e` and a `print` statement that is a call
+needs no types, but for an overload that a call names ambiguously, so it
+applies to the program as written, before inference, which rewrites `p += e` and a `print` statement that is a call
 into other forms. Docstrings are no string literals of the program.
 
 The program is outside the subset wherever the construct stands, whatever
@@ -137,44 +118,17 @@ target of an assignment. A $`\mathsf{break}` or $`\mathsf{continue}`
 statement is outside the subset wherever it stands.
 :::
 
-:::readable MojoGrimoire.Parse.overloadKind MojoGrimoire.Parse.Declared.ty MojoGrimoire.Parse.Declared.signature MojoGrimoire.Parse.Declared.sameName MojoGrimoire.Parse.Declared.selfValid MojoGrimoire.Parse.Declared.valid MojoGrimoire.Parse.Declared.fieldwiseOf MojoGrimoire.Parse.Declared.repeatsFieldwise MojoGrimoire.Parse.overloads MojoGrimoire.Parse.overloadOutside (fingerprint := "10726636221019536890")
-*Definition: overloads.* Two declarations of one name, two free
-functions or two methods of one struct, match when their parameters but
-the `out` ones match in order, in type, with `Self` as the struct, and in
-the kind of their convention: `imm` and `mut` are one kind, `var` and
-`deinit` another, and `ref` a third. A match is an invalid
-redefinition, whatever the names and the results, which validation
-reports; where an `out` parameter is involved Mojo accepts some matches,
-by rules not yet settled, which validation reports too. An
-`__init__` of a `@fieldwise_init` struct that repeats the synthesized
-initializer (`fieldwiseOf`, `Declared.repeatsFieldwise`, with `Self` as
-the struct) is invalid too, validation's `duplicate`; an overload of
-the synthesized one is not excluded yet. The
-declarations of a name are overloads when no two match, none repeats the
-synthesized initializer, each is valid
-alone, and the name is no free `main`, no destructor's
-(`__deinit__` or `__del__`), no struct's, no field's of the method's
-struct, and not that of a method of a struct declared twice. The first
-overload is the declaration, in the order of the file, that repeats such
-a name, reported at the line of its `def`; each name is decided once, at
+:::readable MojoGrimoire.Parse.overloadOutside (fingerprint := "16227937747518925387")
+*Definition: overloads outside the subset.* The declarations of a name
+that are overloads (`overloads`) are outside the subset when the subset
+does not keep them (`supportedOverloads`), or when a call of the program,
+once inferred, names them ambiguously (`ambiguousOverloads`). The first
+such overload is the declaration, in the order of the file, that repeats
+the name, reported at the line of its `def`; each name is decided once, at
 its first repeat.
-
-A declaration is valid alone when its parameters have distinct
-names; its parameters and its result have types of the program, which
-`Self` outside a struct, `List[None]` and a function are not; it has one
-`out` parameter at most, and none beside a result; a `deinit` parameter
-only in a method, of its struct's type; a later `out self` only in
-`__init__`; a method's first parameter is its `self`, of its struct's
-type, `out` in `__init__`, and of another convention elsewhere or `out`
-with no result and a parameter after it of the struct's type, which is its
-self argument (`selfValid`); an origin
-names parameters passed as locations; and an operator method has its
-operator's number of operands. Where validation is stricter than this
-in one of them, the name keeps validation's error, and is not outside
-the subset.
 :::
 
-:::readable MojoGrimoire.Parse.FunDecl.outside MojoGrimoire.Parse.outsideSubset MojoGrimoire.Parse.Outside.first MojoGrimoire.Parse.parseSubset (fingerprint := "13220825171680255260")
+:::readable MojoGrimoire.Parse.FunDecl.outside MojoGrimoire.Parse.outsideSubset MojoGrimoire.Parse.Outside.first MojoGrimoire.Parse.parseSubset (fingerprint := "18157096482996163888")
 *Definition: constructs in a program.* The functions, methods,
 initializers and destructors are walked in the order of the file, each
 with its parameters in scope, and the first construct is reported at the
