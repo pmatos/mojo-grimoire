@@ -7,6 +7,7 @@ import MojoSpec.Soundness.ListLenCheck
 import MojoSpec.Soundness.ListIndexCheck
 import MojoSpec.Soundness.ListLiteral
 import MojoSpec.Soundness.ListDeclCheck
+import MojoSpec.Soundness.ListUseGrammar
 
 open Verso.Genre Manual
 open MojoSpecSite
@@ -32,3 +33,5 @@ A new section goes in reading order (`docs/decisions/spec.md#every-module-from-t
 {includeReadable "." MojoGrimoire.Soundness.ListLiteral "List literals" MojoSpec.Soundness.ListLiteral (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ListDeclCheck "Validating a list declaration" MojoSpec.Soundness.ListDeclCheck (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ListUseGrammar "List names in scalar expressions" MojoSpec.Soundness.ListUseGrammar (level := 1)}

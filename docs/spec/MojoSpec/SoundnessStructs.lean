@@ -1,5 +1,6 @@
 import VersoManual
 import MojoSpecSite.ReadableElab
+import MojoSpec.Soundness.StructOperands
 import MojoSpec.Soundness.StructValue
 import MojoSpec.Soundness.StructConstruct
 import MojoSpec.Soundness.StructRead
@@ -23,6 +24,8 @@ A new section goes in reading order (`docs/decisions/spec.md#every-module-from-t
 -/
 
 #doc (Manual) "Soundness of structs" =>
+
+{includeReadable "." MojoGrimoire.Soundness.StructOperands "Scalar operands, fields, and struct constructions" MojoSpec.Soundness.StructOperands (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.StructValue "Whole values of structs" MojoSpec.Soundness.StructValue (level := 1)}
 

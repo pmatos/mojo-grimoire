@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Soundness of read-only struct parameters" =>
 
-:::moduleDocs (fingerprint := "5253874280004251692")
+:::moduleDocs (fingerprint := "13024288863971445462")
 :::
 
 A program in this fragment can pass a struct made with a fieldwise initializer to a read-only parameter and read scalar fields through that parameter. It may read through nested fields and compose fieldwise constructions. The fragment also includes scalar functions with list locals initialized from literals and read through `len`.
@@ -36,8 +36,12 @@ Each function takes scalar or read-only struct parameters, with names distinct f
 The public and shared grammars agree on the root of a place, the type along its field path and the recognition of scalar field reads.
 :::
 
-:::readable MojoGrimoire.Soundness.StructFunctions.fieldExpr_ops MojoGrimoire.Soundness.StructFunctions.fieldArg_ops MojoGrimoire.Soundness.StructFunctions.fieldArgs_ops MojoGrimoire.Soundness.StructFunctions.fieldExpr_all_ops (fingerprint := "14518970202010259769")
-Expressions and arguments in the public grammar also belong to the shared grammar. These inclusions hold for each argument in a list and for each expression of a list literal.
+:::readable MojoGrimoire.Soundness.StructFunctions.fieldExpr_ops MojoGrimoire.Soundness.StructFunctions.fieldArg_ops MojoGrimoire.Soundness.StructFunctions.fieldArgs_ops MojoGrimoire.Soundness.StructFunctions.fieldArg_of_expr (fingerprint := "85032248857966746")
+Every expression in the public grammar is an argument of it. Expressions and arguments in the public grammar also belong to the shared grammar. These inclusions hold for each argument in a list.
+:::
+
+:::readable MojoGrimoire.Soundness.StructFunctions.fieldArgs_noElemMut MojoGrimoire.Soundness.StructFunctions.fieldArg_uses MojoGrimoire.Soundness.StructFunctions.fieldArgs_uses MojoGrimoire.Soundness.StructFunctions.fieldExpr_operand (fingerprint := "13768959189569653210")
+The public grammar contains no read of a list element, so no call in it passes an element to a `mut` parameter. An expression or an argument that names a list local only in `len` therefore uses list names as the shared grammar allows, and such an expression is an operand of the shared grammar.
 :::
 
 :::readable MojoGrimoire.Soundness.StructFunctions.structStmt_ops MojoGrimoire.Soundness.StructFunctions.structBlock_ops (fingerprint := "3516081598099228424")

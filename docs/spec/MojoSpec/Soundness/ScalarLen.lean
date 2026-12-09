@@ -7,13 +7,13 @@ open MojoSpecSite
 
 #doc (Manual) "The standard library's `len`" =>
 
-:::moduleDocs (fingerprint := "14371893156335579355")
+:::moduleDocs (fingerprint := "9305949970768463645")
 :::
 
-A call of `len` with one argument, when the program declares no struct and no function of that name, runs the standard library's `len`. Of an `Int`, a SIMD vector of width one, it gives `1`, and of a list the number of its elements. A variable passed to it is read where it is; any other argument is evaluated, the calls in it with their effects, and its value, a scalar, is destroyed, which changes nothing.
+A call of `len` with one argument, when the program declares no struct and no function of that name, runs the standard library's `len`. Of an `Int`, a SIMD vector of width one, it gives `1`, and of a list the number of its elements. A place is located as an operand and read from its cell; any other argument is evaluated, the calls in it with their effects, and its value, a scalar, is destroyed, which changes nothing.
 
-:::readable MojoGrimoire.Soundness.evalListArg_int (fingerprint := "5499210325505970349")
-When every function is safe to call below the fuel and the store agrees with the frame of the variables, the argument of `len`, a well-typed `Int` expression, gives an `Int`, and its evaluation overwrites the store for the variables.
+:::readable MojoGrimoire.Soundness.evalListArg_int (fingerprint := "8914353446872234867")
+When every function is safe to call below the fuel and the store agrees with the frame of the variables, an argument of `len` that evaluates to an `Int` in each way an operand is evaluated gives an `Int`, and its evaluation overwrites the store for the variables.
 :::
 
 :::readable MojoGrimoire.Soundness.lenOf MojoGrimoire.Soundness.lenOf_executes MojoGrimoire.Soundness.evalCall_len MojoGrimoire.Soundness.lenOf_int MojoGrimoire.Soundness.ScalarEvaluation.len (fingerprint := "974453620284675253")
