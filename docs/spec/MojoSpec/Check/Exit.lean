@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Ends, exits, joins and loops: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10156090559541423032")
+:::moduleDocs (fingerprint := "3010726805804357261")
 :::
 
 What the checking of statements and blocks needs where variables end,
@@ -115,6 +115,12 @@ $`M`, $`T` and $`P` are the unions of the branches' sets, and
 a reference is invalidated when either branch invalidates it. A branch
 that cannot reach its end, because it returned, does not count. A loop
 joins $`M`, $`H`, $`T` and $`P` the same way, as described below.
+:::
+
+:::readable MojoGrimoire.Check.initialized_uninitialize MojoGrimoire.Check.initialized_join (fingerprint := "9964225336962555622")
+Marking a part uninitialized also removes definite initialization from
+its ancestors and descendants. After two paths join, a field or nested
+part is definitely initialized exactly when both paths left it initialized.
 :::
 
 :::readable MojoGrimoire.Check.checkLoop (fingerprint := "18358043729125519016")
