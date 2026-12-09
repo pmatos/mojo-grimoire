@@ -14,8 +14,7 @@ The blank `out self` that a construction allocates has this shape
 (`allocateInitializer_of_check`), binding it to `self` changes nothing in
 the store (`bindOutReceiver`), and writing a whole value at a declared
 field path keeps the shape and spares every other part
-(`InitializerValue.writeField_of_check`). A receiver of this shape whose
-every slot holds a value is whole (`InitializerValue.whole`).
+(`InitializerValue.writeField_of_check`).
 
 These lemmas are groundwork: the body of an initializer, step 2b of #34
 (`34-2b-body`), uses them in the shared proof, and `ReceiverPath.lean`
@@ -57,25 +56,6 @@ theorem WholeFields.initializerFields {prog : Program} : {ds : List (Name × Ty)
     {fs : List (Name × Value)} → WholeFields prog ds fs → InitializerFields prog ds fs
   | _, _, .nil => .nil
   | _, _, .cons head tail => .cons (WholeValue.initializerValue head) (WholeFields.initializerFields tail)
-end
-
-mutual
-/-- A value under construction whose slots are all initialized is whole. -/
-theorem InitializerValue.whole {prog : Program} : {t : Ty} → {v : Value} →
-    InitializerValue prog t v → v.initialized = true → WholeValue prog t v
-  | _, _, .uninit _, h | _, _, .emptyStruct _ _, h => by cases h
-  | _, _, .scalar typed, _ => .scalar typed
-  | _, _, .struct found fields, h =>
-    .struct found (InitializerFields.whole fields (by simpa only [Value.initialized] using h))
-
-/-- If all fields under construction are initialized, they are whole. -/
-theorem InitializerFields.whole {prog : Program} : {ds : List (Name × Ty)} →
-    {fs : List (Name × Value)} → InitializerFields prog ds fs → Value.initializedFields fs = true →
-    WholeFields prog ds fs
-  | _, _, .nil, _ => .nil
-  | _, _, .cons head tail, h => by
-    simp only [Value.initializedFields, Bool.and_eq_true] at h
-    exact .cons (InitializerValue.whole head h.1) (InitializerFields.whole tail h.2)
 end
 
 /-- The declared names of the fields under construction, in order. -/
@@ -154,7 +134,6 @@ theorem InitializerValue.setField {prog : Program} {t u : Ty} {path : List Step}
       rw [updatedField]
       rfl
 
-
 /-- Filling a declared slot of an initializer takes a safe interpreter
 step, preserves the type of the cell under construction, and spares all
 parts outside the reference being written. -/
@@ -179,7 +158,6 @@ theorem InitializerValue.writeField {prog : Program} {m : Machine} {r : Ref} {t 
       cases cell
       simp [partAt, ← same, lt, get_set_apart w r.path q.path paths set, inner]
     · simp [partAt, Array.getElem?_setIfInBounds_ne same, cell, inner]
-
 
 /-- Making the blank of the type `t` leaves the store as it is and gives
 a blank value of the receiver's shape. -/
@@ -256,20 +234,21 @@ theorem emptyStructInitializer {prog : Program} {sd : StructDecl} {fuel : Nat} {
   exact Executes.pure ⟨.struct found result.1, by simp [Value.empty, result.1.sameEmpty, result.2.1], result.2.2⟩
 
 /-- Allocating the blank `out self` cell gives a fresh root reference and
-leaves every preexisting cell and field unchanged. -/
+leaves every preexisting cell and field unchanged. The receiver holds
+nothing unless its struct has no fields. -/
 theorem allocateInitializer {prog : Program} {sd : StructDecl} {fuel : Nat} {m : Machine}
     (found : findStruct prog sd.name = some sd)
     (known : ∀ d ∈ prog.structs, ∀ f s, (f, .struct s) ∈ d.fields → ∃ d', findStruct prog s = some d') :
     Executes (do alloc (← emptyStruct prog fuel sd)) m (fun r store =>
       r = ⟨m.store.size, []⟩ ∧ Spares [] m.store store ∧
-        ∃ v, store[r.loc]? = some v ∧ InitializerValue prog (.struct sd.name) v) := by
+        ∃ v, store[r.loc]? = some v ∧ InitializerValue prog (.struct sd.name) v ∧
+          v.empty = !sd.fields.isEmpty) := by
   apply Executes.bind (emptyStructInitializer found known)
-  intro v next ⟨typed, _, state⟩
+  intro v next ⟨typed, empty, state⟩
   apply (allocRoot v next).weaken
   rintro r _ ⟨rfl, rfl⟩
   rw [state]
-  exact ⟨rfl, Spares.push m.store v, v, by simp, typed⟩
-
+  exact ⟨rfl, Spares.push m.store v, v, by simp, typed, empty⟩
 
 /-- The allocated blank receiver of any accepted program has the declared
 field layout and its own fresh cell. -/
@@ -277,7 +256,8 @@ theorem allocateInitializer_of_check {prog : Program} {sd : StructDecl} {fuel : 
     (ok : checkProgram prog = .ok ()) (found : findStruct prog sd.name = some sd) :
     Executes (do alloc (← emptyStruct prog fuel sd)) m (fun r store =>
       r = ⟨m.store.size, []⟩ ∧ Spares [] m.store store ∧
-        ∃ v, store[r.loc]? = some v ∧ InitializerValue prog (.struct sd.name) v) :=
+        ∃ v, store[r.loc]? = some v ∧ InitializerValue prog (.struct sd.name) v ∧
+          v.empty = !sd.fields.isEmpty) :=
   allocateInitializer found fun _ member _ _ field => declaredFieldStruct_of_check ok member field
 
 /-- Filling a declared receiver field in an accepted program writes exactly

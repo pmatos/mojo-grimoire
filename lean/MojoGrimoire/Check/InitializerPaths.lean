@@ -61,11 +61,6 @@ theorem DeclaredPath.drop {prog : Program} : ∀ (pre tail : Path) {t : Ty},
     rw [partTy_step]
     exact DeclaredPath.drop pre tail h.2
 
-/-- Putting the same path in front of both sides keeps a prefix. -/
-theorem prefix_prepend (pre : Path) {q p : Path} (h : q <+: p) : pre ++ q <+: pre ++ p := by
-  obtain ⟨tail, rfl⟩ := h
-  simpa only [List.append_assoc] using List.prefix_append (pre ++ q) tail
-
 /-- When the part `write` of a part of type `t` is initialized, a
 declared part `blank` apart from it is covered by one of the remaining
 uninitialized parts. -/
@@ -115,9 +110,9 @@ theorem initPart_preserves_cover {prog : Program} {t : Ty} {us : List Path} {wri
       obtain ⟨wTail, rfl⟩ := writeAbove
       obtain ⟨bTail, rfl⟩ := prior
       obtain ⟨remaining, mem, covers⟩ := remainder_covers wTail bTail (DeclaredPath.drop pre bTail declared)
-        (fun h => firstApart (prefix_prepend pre h)) (fun h => secondApart (prefix_prepend pre h))
+        (fun h => firstApart ((List.prefix_append_right_inj pre).mpr h)) (fun h => secondApart ((List.prefix_append_right_inj pre).mpr h))
       exact ⟨pre ++ remaining, List.mem_append_right _ (List.mem_map.mpr
-        ⟨remaining, by simpa only [List.drop_left] using mem, rfl⟩), prefix_prepend pre covers⟩
+        ⟨remaining, by simpa only [List.drop_left] using mem, rfl⟩), (List.prefix_append_right_inj pre).mpr covers⟩
     · exact ⟨pre, List.mem_append_left _ ((List.mem_erase_of_ne same).mpr survives), prior⟩
 
 /-- A definitely initialized path has no pending marker covering a

@@ -8,8 +8,9 @@ receiver can be laid out field by field. The fields of each struct have
 distinct names.
 
 The initializer proofs of `Soundness/InitializerValue.lean` and
-`Soundness/ReceiverPath.lean` reach the checker through these lemmas
-(ADR-2026-12-04-1042). The body of an initializer, step 2b of #34
+`Soundness/ReceiverPath.lean` reach the checker through these lemmas,
+those of `Check/InitializerPaths.lean`, and the exit tests of
+`Check/ElaborationReceiverExit.lean` (ADR-2026-12-04-1042). The body of an initializer, step 2b of #34
 (`34-2b-body`), uses them in the shared proof.
 -/
 

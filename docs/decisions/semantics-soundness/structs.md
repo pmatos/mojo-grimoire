@@ -159,13 +159,13 @@ construction through `__init__` reads a whole receiver.
   `InitializerFields` describe a receiver that is partly built. It keeps
   its struct's layout: each struct with fields inside it has a slot for
   each declared field, in order, even while the field is blank. A whole
-  value is one (`WholeValue.initializerValue`), and one that holds a
-  value all the way down is whole (`InitializerValue.whole`).
+  value is one (`WholeValue.initializerValue`).
 - **Allocation and binding.** The blank receiver that a construction
   allocates is a value under construction in a new cell, and the old
-  cells are spared (`allocateInitializer_of_check`). Binding it to
-  `out self` reads nothing and changes no cell (`bindOutReceiver`, for
-  the `bindParams` of #674).
+  cells are spared (`allocateInitializer_of_check`); it holds nothing
+  unless its struct has no fields. Binding it to `out self` reads
+  nothing and changes no cell (`bindOutReceiver`, for the `bindParams`
+  of #674).
 - **Writes.** Writing a whole value at a declared field path, at any
   depth, keeps the receiver under construction and spares every part
   apart from the write (`InitializerValue.writeField_of_check`).
@@ -183,18 +183,19 @@ construction through `__init__` reads a whole receiver.
 
 The facts are about values and paths, not statements, so they do not
 assume a body without `return`. The human assigned `return e` in an
-`__init__` to step 2b (ruling on #709); `initReturns` turns it into an
-assignment of the whole receiver, a write at the empty path, which
-`34-2b-body` proves.
+`__init__` to step 2b (ruling on #709). They cover only writes of whole
+values. `34-2b-body` still needs a lemma for a statement that leaves a
+blank in the receiver: the drop of the old `self` that `initReturns`
+runs before it assigns `e` (`initStore`), and a move out of `self` or of
+a field of it, which the checker records with `uninitialize`.
 
-The checker facts live in `Check/InitializerCases.lean` (field types and
-distinct field names) and `Check/InitializerPaths.lean` (declared paths
-and `initPart`), and the soundness proofs reach the checker only through
-them (ADR-2026-12-04-1042). The runtime facts are in
-`Soundness/InitializerValue.lean` and `Soundness/ReceiverPath.lean`.
+The new checker facts live in `Check/InitializerCases.lean` (field types
+and distinct field names) and `Check/InitializerPaths.lean` (declared
+paths and `initPart`). The soundness proofs reach the checker through
+them and through `bindings_of_exit` of
+`Check/ElaborationReceiverExit.lean` (ADR-2026-12-04-1042). The runtime
+facts are in `Soundness/InitializerValue.lean` and
+`Soundness/ReceiverPath.lean`.
 `MojoGrimoireTest/Soundness/ReceiverPath.lean` writes `self.inner.first`
 into a blank `Outer` and shows that `self.inner.second` stays blank and
 exactly `inner.second` stays uninitialized.
-
-A first prototype tracked only direct fields of `self`; the nested-path
-relation replaces it and is the only one kept.

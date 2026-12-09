@@ -7,13 +7,13 @@ open MojoSpecSite
 
 #doc (Manual) "The receiver of an initializer and its uninitialized parts" =>
 
-:::moduleDocs (fingerprint := "7417028063116640575")
+:::moduleDocs (fingerprint := "298894272641267415")
 :::
 
-While an initializer builds its receiver, the parts it has not assigned yet are listed as uninitialized. Every blank slot of the receiver lies at or below one of them. An assignment at any path of fields keeps this, an assigned field holds a whole value, and once no part is uninitialized the receiver is whole. A `return` of a value assigns the whole receiver, the empty path, so it is one such assignment.
+While an initializer builds its receiver, the parts it has not assigned yet are listed as uninitialized. Every blank slot of the receiver lies at or below one of them. An assignment at any path of fields keeps this, an assigned field holds a whole value, and once no part is uninitialized the receiver is whole. These facts hold of writes of whole values; a statement that leaves a blank in the receiver, such as moving a field out, is not one of them.
 
-:::readable MojoGrimoire.Soundness.FieldPath.declaredNames MojoGrimoire.Soundness.get_field_append MojoGrimoire.Soundness.field_steps_prefix MojoGrimoire.Soundness.FieldPath.append (fingerprint := "18394982740471176446")
-A path of fields of a type is declared at it. Reading at a path of fields reads at its first part, then at the rest, and one path of fields after another is a path of fields. A prefix of the steps of two paths of fields is a prefix of their names.
+:::readable MojoGrimoire.Soundness.FieldPath.declaredNames MojoGrimoire.Soundness.get_field_append MojoGrimoire.Soundness.FieldPath.append (fingerprint := "1375995399005962778")
+A path of fields of a type is declared at it. Reading at a path of fields reads at its first part, then at the rest, and one path of fields after another is a path of fields.
 :::
 
 :::readable MojoGrimoire.Soundness.initializedField_of_lookup MojoGrimoire.Soundness.initializedPath_not_blank MojoGrimoire.Soundness.blank_after_set_apart (fingerprint := "17880486964239310472")
@@ -29,7 +29,7 @@ Writing a whole value at a declared path keeps the receiver ready for the uninit
 :::
 
 :::readable MojoGrimoire.Soundness.ReceiverPathReady.noBlank MojoGrimoire.Soundness.NoBlankBelow MojoGrimoire.Soundness.InitializerValue.whole_of_noBlank MojoGrimoire.Soundness.InitializerFields.whole_of_noBlank MojoGrimoire.Soundness.ReceiverPathReady.whole MojoGrimoire.Soundness.ReceiverPathReady.whole_of_exit (fingerprint := "8686719399661346338")
-A receiver ready for no uninitialized part has no blank slot at any path of fields, and a value under construction with no such blank is whole. So the receiver is whole where the body returns: a return passes only when the receiver has no uninitialized part.
+A receiver ready for no uninitialized part has no blank slot at any path of fields. When the fields of each struct have distinct names, as in an accepted program, a value under construction with no such blank is whole. So the receiver is whole where the body returns: a return that passes its tests at the last stage of ownership, where they apply, leaves the receiver no uninitialized part.
 :::
 
 :::readable MojoGrimoire.Soundness.InitializerFields.lookupTyped MojoGrimoire.Soundness.InitializerValue.getField MojoGrimoire.Soundness.ReceiverPathReady.read (fingerprint := "209869218716587716")

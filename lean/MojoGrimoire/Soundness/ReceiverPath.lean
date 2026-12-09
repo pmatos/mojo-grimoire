@@ -15,10 +15,13 @@ end of the body, the receiver is whole (`ReceiverPathReady.whole`,
 `ReceiverPathReady.whole_of_exit`).
 
 The facts are about the receiver's value and parts, not about the
-statements that change them, so a body that ends in `return e`, which
-assigns the whole receiver, is covered as an assignment at the empty
-path. The body of an initializer, step 2b of #34 (`34-2b-body`), carries
-`ReceiverPathReady` through each statement in the shared proof.
+statements that change them; they do not assume a body without
+`return e`. They cover only writes of whole values. A statement that
+leaves a blank in the receiver is not covered yet: the drop of the old
+`self` that `initReturns` runs before it assigns `e`, and a move out of
+`self` or of one of its fields. The body of an initializer, step 2b of
+#34 (`34-2b-body`), carries `ReceiverPathReady` through each statement in
+the shared proof and needs a lemma for those blanks.
 -/
 
 namespace MojoGrimoire.Soundness
@@ -102,12 +105,6 @@ theorem blank_after_set_apart {v next w : Value} {write blank : Path}
     rw [← eq] at whole
     cases whole
 
-/-- A prefix of field steps is a prefix of the field names. -/
-theorem field_steps_prefix {p q : Path} (h : p.map Step.field <+: q.map Step.field) : p <+: q := by
-  obtain ⟨path, below, same⟩ := List.prefix_map_iff.mp h
-  have eq := (List.map_inj_right (fun _ _ => Step.field.inj)).mp same
-  exact eq ▸ below
-
 /-- Every blank slot at a declared field path is covered by one of the
 checker's uninitialized markers, which can name the slot or an ancestor.
 The runtime value under construction retains its typed field layout. -/
@@ -130,8 +127,10 @@ theorem ReceiverPathReady.set {prog : Program} {t u : Ty} {pending : List Path} 
   refine ⟨typed, ?_⟩
   intro q qType declared missing
   obtain ⟨writtenApart, blankApart⟩ := blank_after_set_apart set whole.initialized missing
+  have fieldSteps {a b : Path} : a.map Step.field <+: b.map Step.field ↔ a <+: b :=
+    List.prefix_map_iff_of_injective fun _ _ => Step.field.inj
   have away : Diverge (path.map Step.field) (q.map Step.field) :=
-    ⟨fun h => writtenApart (field_steps_prefix h), fun h => blankApart (field_steps_prefix h)⟩
+    ⟨fun h => writtenApart (fieldSteps.mp h), fun h => blankApart (fieldSteps.mp h)⟩
   have unchanged := get_set_apart w (path.map Step.field) (q.map Step.field) away set
   exact initPart_preserves_cover declared.declaredNames writtenApart blankApart
     (prior.covered declared (unchanged.symm.trans missing))
