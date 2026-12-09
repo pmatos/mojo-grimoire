@@ -99,7 +99,7 @@ the internal grammar, which can gain new forms independently.
   `ParamCells`).
 - **Field reads.** A scalar operand may be a part of a cell at a path of
   fields (`OperandAt.loc`). A read `p.f.g` of a struct parameter reads, with
-  no change, the scalar its path leads to (`fieldRead_run`, `fieldRuns`).
+  no change, the scalar its path leads to (`fieldRuns`).
 - **Constructions.** A construction evaluates its arguments left to right
   and gives a whole value of its struct (`evalConstruct`, `constructRuns`).
   As the argument of a `read` struct parameter, it goes into a temporary
