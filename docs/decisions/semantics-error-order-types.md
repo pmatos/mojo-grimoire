@@ -22,8 +22,9 @@ The type phase follows the order of the compiler's first pass (#96 part
 
 1. A struct of the name of another struct or of a function comes first.
 2. Then the declarations in the order of the source. A free function's
-   name and conventions are checked, and then its signature is resolved,
-   so that a struct that a list or an array parameter or result reaches is
+   name is checked, then that it has at most one `out` parameter, and
+   then its signature is resolved parameter by parameter, so that a
+   struct that a list or an array parameter or result reaches is
    resolved at the function's place
    ([below](#resolving-a-structs-declaration)); `main`'s parameters and
    result are resolved, and then it must take nothing and return nothing,
