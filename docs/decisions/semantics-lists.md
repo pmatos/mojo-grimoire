@@ -96,7 +96,7 @@ Lists, `List[T]`, follow the rules of
   as the argument of `List[T](…)` (#121). A range is not a value of its
   own: `range` anywhere else, as in `var r = range(3)`,
   `len(range(3))` or `range(range(3))`, is outside the subset, exit 3
-  ([semantics-parser.md](semantics-parser.md#outside-the-subset), #180),
+  ([semantics-subset.md](semantics-subset.md#outside-the-subset), #180),
   though the compiler accepts the first two. A function or a struct of the program, or a variable in scope,
   named `range` is used instead; called, a variable is rejected as
   `missingMethod`, as the compiler reports that its type has no
