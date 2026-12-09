@@ -163,7 +163,8 @@ theorem scalarHeldCopy {prog : Program} {P : List (Name × Ty)} {e : Expr} (h : 
 theorem scalarHeldLeft {prog : Program} {P : List (Name × Ty)} {a b : Expr} (ha : opArg prog P a = true)
     (hb : opArg prog P b = true) (op : BinOp) (typeA typeB : CheckM Ty) :
     heldLeft prog op a b typeA typeB = pure none := by
-  simp [heldLeft, conversionConstraint, convertedConstraint, scalarHeldCopy ha, scalarHeldCopy hb]
+  simp [heldLeft, conversionConstraint, convertedConstraint, Check.rejectMisfit, scalarHeldCopy ha,
+    scalarHeldCopy hb]
 
 theorem scalarKeepsBefore {prog : Program} {P : List (Name × Ty)} {a b : Expr} (ha : opArg prog P a = true)
     (hb : opArg prog P b = true) (op : BinOp) : keepsBefore prog op a b = pure false := by

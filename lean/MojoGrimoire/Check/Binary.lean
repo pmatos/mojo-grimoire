@@ -24,7 +24,7 @@ once the right one is checked, after the right one's own errors
 list, which inference leaves untested (#187); a `__bool__` of the wrong
 number of operands comes before that copy (#231). A right literal that
 holds a place whose value is not implicitly copyable and that fits the
-left operand's type is converted, and the method's `violatedConstraint`
+type of a left operand that holds no such place is converted, and the method's `violatedConstraint`
 comes before its elements are built (`convertedConstraint`). A right operand of another operator that is a call that
 returns a reference, and that the operator does not take by reference,
 is copied once the operation is typed, as an argument's result is: its
@@ -45,9 +45,7 @@ of a comparison that holds a place whose value is not implicitly copyable
 is built once both operands' own expressions are typed, as the compiler
 builds it (`heldLeft`): one that the comparison does not convert, or that
 does not fit, is checked in full before the misfit, so that its own
-errors, its copies among them, come first, and so is one of another
-length than one beside an `Int` whose element does not fit `Int`
-(#338). One that fits a `List[u]()`
+errors, its copies among them, come first. One that fits a `List[u]()`
 on the right is converted, as it is beside any other operand that is no
 open literal. A `Bool` compared with a literal
 whose first element is an `Int`, a list, an array, a struct or `None` is a type mismatch,
@@ -116,14 +114,15 @@ def checkBinaryTemps (prog : Program) (original : Expr)
 
 /-- The error that the comparison `op` of `a` and `b` finds from the type
 of `a` when `b`, a literal that holds a place whose value is not
-implicitly copyable (`heldCopy`), fits that type (`operandFit`) and the
-comparison does not conform: the compiler converts the literal before it
+implicitly copyable (`heldCopy`), fits that type (`operandFit`), `a`
+holds no such place, and the comparison does not conform: the compiler converts the literal before it
 builds its elements, and the method's `violatedConstraint` comes first,
 so the error comes before the copies inside the literal (#338). -/
 def convertedConstraint (prog : Program) (op : BinOp) (a b : Expr) :
     CheckM (Option CheckError) := do
   unless compares op do return none
   unless ← heldCopy prog b do return none
+  if ← heldCopy prog a then return none
   let some t ← operandTy prog a | return none
   unless (← operandFit prog op b (some t)) == some (some true) do return none
   pure (seqMisfit op (some t) (some t))
@@ -134,8 +133,7 @@ are built: the compiler builds neither, and the method's constraint comes
 first (#338). -/
 def conversionConstraint (prog : Program) (op : BinOp) (a b : Expr)
     (typeA typeB : CheckM Ty) : CheckM Unit := do
-  let some err ← convertedConstraint prog op a b | return
-  typedFirst (do let _ ← typeA; let _ ← typeB) (throw err)
+  rejectMisfit (← convertedConstraint prog op a b) (do discard typeA; discard typeB)
 
 /-- How the comparison `op` builds its left operand `a`, a literal that
 holds a place whose value is not implicitly copyable (`heldCopy`):
@@ -143,11 +141,8 @@ holds a place whose value is not implicitly copyable (`heldCopy`):
 (`operandFit`), and `false` when it is built on its own, beside an open
 literal `b` or a known type of `b` that it is not converted to or does
 not fit. `List[u]()` is a value of its type, so `a` is converted to it
-too. A literal of another length than one beside an `Int`, whose fit
-waits for SIMD's constraint (`literalFits`), is built on its own when an
-element does not fit `Int`: `[y, y] == x` copies `y` first. The compiler
-types the operands' own expressions first, then builds the literal, and
-reports its copies before the comparison's misfit. -/
+too. The compiler types the operands' own expressions first, then builds
+the literal, and reports its copies before the comparison's misfit. -/
 def heldLeft (prog : Program) (op : BinOp) (a b : Expr) (typeA typeB : CheckM Ty) :
     CheckM (Option Bool) := do
   unless compares op do return none
@@ -155,14 +150,10 @@ def heldLeft (prog : Program) (op : BinOp) (a b : Expr) (typeA typeB : CheckM Ty
   unless ← heldCopy prog a do return none
   if b matches .list .. && !emptyList b then return some false
   let some t ← operandTy prog b | return none
-  match ← operandFit prog op a (some t) true, a with
-  | some (some true), _ => pure (some true)
-  | some none, .list _ es =>
-    if t == .int && (← elemsFit (operandTy prog) false .int es) == some false then
-      pure (some false)
-    else pure none
-  | some none, _ => pure none
-  | _, _ => pure (some false)
+  pure (match ← operandFit prog op a (some t) true with
+    | some (some true) => some true
+    | some none => none
+    | _ => some false)
 
 /-- Whether the arithmetic operator `op` reads its left operand `a` by
 reference, uncopied: `+` and `*` of a list, whose `__add__` and `__mul__`

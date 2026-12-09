@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Binary operations: readable blocks" =>
 
-:::moduleDocs (fingerprint := "5730251723520296686")
+:::moduleDocs (fingerprint := "1562712250948838458")
 :::
 
 The checking of a binary operation, for `MojoGrimoire.Check.checkExprAs`,
@@ -38,7 +38,7 @@ once the right one is checked, after the right one's own errors
 list, which inference leaves untested; a `__bool__` of the wrong
 number of operands comes before that copy. A right literal that
 holds a place whose value is not implicitly copyable and that fits the
-left operand's type is converted, and the method's `violatedConstraint`
+type of a left operand that holds no such place is converted, and the method's `violatedConstraint`
 comes before its elements are built (`convertedConstraint`). A right operand of another operator that is a call that
 returns a reference, and that the operator does not take by reference,
 is copied once the operation is typed, as an argument's result is: its
@@ -59,8 +59,7 @@ of a comparison that holds a place whose value is not implicitly copyable
 is built once both operands' own expressions are typed, as Mojo
 builds it (`heldLeft`): one that the comparison does not convert, or that
 does not fit, is checked in full before the misfit, so that its own
-errors, its copies among them, come first, and so is one of another
-length than one beside an `Int` whose element does not fit `Int`. One that fits a `List[u]()`
+errors, its copies among them, come first. One that fits a `List[u]()`
 on the right is converted, as it is beside any other operand that is no
 open literal. A `Bool` compared with a literal
 whose first element is an `Int`, a list, an array, a struct or `None`, or
@@ -79,16 +78,14 @@ logical operator has no cleanup of its own. For an
 ordinary binary operation the cleanups follow its operands.
 :::
 
-:::readable MojoGrimoire.Check.heldLeft (fingerprint := "6707786869051294861")
+:::readable MojoGrimoire.Check.heldLeft (fingerprint := "4267705005494167558")
 *Rule: how a literal on the left is built.* A literal on the left of a
 comparison that holds a place whose value is not implicitly copyable
 (`heldCopy`) is converted to the type of a right operand that is no
 open literal when it fits it (`operandFit`), and is built on its own,
 and checked in full before the comparison's misfit, when the right
 operand is an open literal too, or has a known type that the literal
-is not converted to or does not fit, or when that type is `Int` and
-the literal has another length than one and an element that does not
-fit `Int`, as in `[y, y] == x`. Either way Mojo first
+is not converted to or does not fit. Either way Mojo first
 types both operands' own expressions, then builds the literal, so its
 copies come after an error in the right operand and before the
 comparison's misfit. A fit that is not known, and a right
@@ -96,10 +93,10 @@ operand whose type is not known, leave the comparison to the checks
 without conversion.
 :::
 
-:::readable MojoGrimoire.Check.convertedConstraint MojoGrimoire.Check.conversionConstraint (fingerprint := "13961527631826636517")
+:::readable MojoGrimoire.Check.convertedConstraint MojoGrimoire.Check.conversionConstraint (fingerprint := "7907159766221451581")
 *Rule: a converted literal's constraint.* A literal on the right that
 holds a place whose value is not implicitly copyable and that fits the
-left operand's type is converted, and when the comparison of that type
+type of a left operand that holds no such place is converted, and when the comparison of that type
 does not conform, the method's `violatedConstraint` is reported after
 both operands' own expressions are typed and before the literal's
 elements are built, so before the copies inside them.
@@ -138,7 +135,7 @@ $`\mathsf{Bool}` or a literal is not yet specified here: Mojo
 tries the initializers and gives `noMatchingInit` for `f >= [f, f]`.
 :::
 
-:::readable MojoGrimoire.Check.checkBinary (pin := MojoGrimoire.Check.structMisfit) (fingerprint := "15954389211035930297")
+:::readable MojoGrimoire.Check.checkBinary (pin := MojoGrimoire.Check.structMisfit) (fingerprint := "5304133692738243142")
 *Rule: binary operations.* `checkExprAs` checks a binary operation by
 `checkBinary`, passing it the checks it makes of the two operands, so
 that this rule lives outside the mutual block of expressions. In the type
@@ -146,8 +143,9 @@ phase, a comparison that only that phase converts (`typedSimdLeft`) types
 its left operand and checks its right one, read by reference, and gives a
 $`\mathsf{Bool}`. Otherwise:
 
-* a constraint that a right held-copy literal that fits the left
-  operand's type violates (`convertedConstraint`) is reported after both
+* a constraint that a right held-copy literal that fits the type of a
+  left operand that holds no such place violates (`convertedConstraint`)
+  is reported after both
   operands' own expressions are typed and before its elements are built,
   so before their copies;
 * a misfit found from the operands' forms (`operandMisfit`), or a

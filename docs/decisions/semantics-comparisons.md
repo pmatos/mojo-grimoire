@@ -152,7 +152,8 @@ converted, and its copy comes as its elements are built: with
 `y: List[Int]` and `rl: List[List[Int]]`, `[y, [x]] != rl`,
 `[y, [x]] == List[List[Int]]()` and `[y] == List[Int]()` are
 `implicitCopy`, as the compiler says. Any other is built on its own
-first, so `[y] > al` and `[y] == t` are `implicitCopy` before the misfit
+first, so `[y] > al`, `[y] < [y]` and `[y] == t` are `implicitCopy`
+before the misfit
 (`heldLeft`), once the operands' own expressions are typed:
 `[y] == -t` is `missingMethod`. So is one of another length than one
 beside an `Int`, whose fit waits for SIMD's constraint, when an element

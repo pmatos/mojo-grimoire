@@ -58,6 +58,10 @@ private def rejects (body : List String) (cls : CheckError → Bool) : Bool :=
 #guard rejects ["print([y, y] == x)"] (· matches .implicitCopy ..)
 #guard rejects ["print([y, y, y] < 1)"] (· matches .implicitCopy ..)
 #guard rejects ["print([y, x] == x)"] (· matches .typeMismatch ..)
+-- Beside another held-copy literal, the left one is built on its own
+-- first; a literal operand of arithmetic keeps its checks.
+#guard rejects ["print([y] < [y])"] (· matches .implicitCopy ..)
+#guard rejects ["print([[y], [y]] + x)"] (· matches .implicitCopy ..)
 #guard rejects ["print(a == [[1], [2]], [a] == n)"] (· matches .implicitCopy ..)
 #guard rejects ["print((a == [[1], [2]]) != ([a] == n))"] (· matches .implicitCopy ..)
 #guard rejects ["print([1, [2]] == xs, False == [])"] (· matches .typeMismatch ..)
