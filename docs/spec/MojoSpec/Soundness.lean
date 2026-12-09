@@ -17,6 +17,7 @@ import MojoSpec.Soundness.ScalarOperand
 import MojoSpec.Soundness.RefPlaces
 import MojoSpec.Soundness.RefOrigins
 import MojoSpec.Soundness.RefScope
+import MojoSpec.Soundness.RefScalars
 import MojoSpec.Soundness.ListValue
 import MojoSpec.Soundness.LoadFirst
 import MojoSpec.Soundness.ScalarArgs
@@ -148,6 +149,8 @@ fragments below.
 {includeReadable "." MojoGrimoire.Soundness.RefOrigins "References point into their origins" MojoSpec.Soundness.RefOrigins (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.RefScope "References when a scope ends" MojoSpec.Soundness.RefScope (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.RefScalars "Reads and writes through references to scalars" MojoSpec.Soundness.RefScalars (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ListValue "Values of list locals" MojoSpec.Soundness.ListValue (level := 1)}
 
