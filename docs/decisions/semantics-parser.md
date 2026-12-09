@@ -79,11 +79,12 @@ reads but the subset excludes end with exit 3 too
   `List` or a struct there is `implicitCopy` first, and the model reports
   `invalidReturn`, after the same copy error, when the value copies. A value the `return` moves out of
   the parameter, `return r^`, is that transfer, which initializes the
-  parameter with the value it holds. A free function named `__init__` or
-  `__deinit__` is a `notAMethod`, where the compiler reports that it must
-  be a method; a `main` with an `out` parameter, or any shape but no
-  parameters and no result, is `noMain`, whose class the compiler's
-  messages for `main` do not map. A free function's `out` parameter named
+  parameter with the value it holds. A free function named `__init__`,
+  `__deinit__` or `__del__` is a `notAMethod`, where the compiler reports
+  that it must be a method. A `main` with an `out` parameter, or any
+  shape but no parameters and no result, is `noMain`, whose class the
+  compiler's messages for `main` do not map. A free function's `out`
+  parameter named
   `self` is outside the subset: the compiler reads it as an out parameter
   named `self` and accepts it, and the model exits 3 at the declaration. A
   result the body builds field by field is a use of the result when every
@@ -214,15 +215,15 @@ The excluded constructs, each temporary:
   method's name in a struct and the name after `.` may be either word, or
   any other keyword, as in the compiler (#278). Supporting the two
   statements is #276.
-- A function of the program used as a value: any use of its name but a
-  call of it, such as `var x = f`, `print(f)`, `[f, f]`, `f == f`,
-  `g(f)`, `return f`, `f.x`, or `f = 5`, which the compiler rejects since
-  the function is no place. A variable or a parameter of its name hides
-  it for the rest of its block, and a field or a method of its name is no
-  use of it. Names of the standard library, of structs and of methods are
-  not covered: the compiler rejects them as values. The human ruled on
-  2026-11-30 (#197) that functions as values exit 3 for now (#409);
-  supporting them is #418.
+- A function of the program used as a value: any use but a call of it, such as `var x = f`, `print(f)`, `[f, f]`, `f == f`,
+  `g(f)`, `return f`, or `f.x`, since the function is no place. An assignment target, `f = 5` or `f += 1`, is
+  `immutablePlace` (#431); a subscript of it, `f[0] = 1`, stays outside,
+  where the pin says `immutablePlace`. A variable or parameter of its
+  name hides it for the rest of its block, and a field or method of its
+  name is no use of it. Names of the standard library, structs and methods
+  are not covered. The human
+  ruled 2026-11-30 (#197) that functions as values exit 3 for now
+  (#409), pending #418.
 - Two functions, or two methods of one struct, initializers included, of
   one name that the compiler takes as overloads, by the same ruling
   (#408); supporting them is #417. The compiler takes two declarations of one
@@ -235,7 +236,8 @@ The excluded constructs, each temporary:
   signature", "cannot overload on return type", "cannot overload on
   argument conventions"), and the name keeps the checker's `duplicate`,
   the class the human ruled for those messages on 2026-12-02 (#319). A free `main` takes no overloads, nor a
-  destructor (`__deinit__` or `__del__`, which takes `deinit self` alone),
+  destructor (`__deinit__` or `__del__`, which takes `deinit self` or
+  `var self` alone),
   a name that is also a struct's, a field's of the method's struct, or a
   method of a struct declared twice, nor declarations of which one the
   compiler rejects alone: a parameter name repeated; a parameter or result
@@ -254,9 +256,20 @@ The excluded constructs, each temporary:
   by rules the probes have not settled: `def f() -> S` and
   `def f(out r: S)` are overloads, `def m(self) -> Int` and
   `def m(self, out r: Int)` are not. Such a name keeps the checker's error
-  until a ruling settles it (#417). A second `__init__` or `__deinit__` of one signature
+  until a ruling settles it (#417). A second `__init__` of one signature
   replaces the first in the parser, so the model runs it where the
-  compiler rejects it (#419).
+  compiler rejects it (#419). A second destructor, under either name, is
+  `duplicate`: the parser keeps every declaration in source order, and the
+  checker reports the redefinition where the compiler resolves the
+  struct (#364). A destructor's parameter may have any name in the
+  compiler; the model records it as `self`, as it does a method's
+  receiver, so a body that names it otherwise is rejected, a limitation
+  the method's receiver has too (#364). A destructor is declared `deinit
+  self` or `var self`; the compiler accepts either, warns that `__del__`
+  is deprecated, which the model does not record, and crashes when a
+  value of a struct whose destructor takes `var self` is destroyed, so
+  the model runs it as the fixed compiler would and no suite program
+  instantiates such a struct (#364).
 - An `__init__` of a `@fieldwise_init` struct is compared with the
   initializer that the compiler synthesizes, by a rule of its own (#449).
   One that takes, after `out self`, one parameter per field, of the

@@ -53,13 +53,14 @@ def run (prog : Program) (fuel : Nat) (depth : Nat := maxDepth) : Outcome :=
 /-- The steps of an expression statement. A proof reaches `execStmt` through
 this lemma rather than by unfolding it (ADR-2026-12-04-1042). A place on a
 line of its own is only located, so nothing is copied and nothing is moved;
-any other expression is evaluated and its value destroyed. -/
+any other expression is evaluated and what its caller owns is destroyed: a
+value, but not a reference, which belongs to what it points into. -/
 theorem execStmt_expr (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (e : Expr) :
     execStmt prog fuel refs env (.expr e) = (match fuel with
       | 0 => fail .outOfFuel
       | n + 1 => nested 1 (match e with
         | .place p | .transfer p => do let _ ← placeRef prog n env p; pure env
-        | e => do destroy prog n (← (← evalResult prog n env e true).read); pure env)) := by
+        | e => do destroy prog n (← evalResult prog n env e true).owned; pure env)) := by
   cases fuel <;> simp [execStmt] <;> rfl
 
 /-- An expression statement that is a place only locates it. -/
@@ -84,13 +85,14 @@ theorem execStmt_expr_transfer (prog : Program) (fuel : Nat) (refs : Bool) (env 
   cases fuel <;> simp [execStmt] <;> rfl
 
 /-- An expression statement that is neither a place nor `p^` evaluates its
-expression and destroys its value. -/
+expression, and destroys what its caller owns: a value, but not a reference,
+which belongs to what it points into. -/
 theorem execStmt_expr_other (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) {e : Expr}
     (place : ∀ p, e ≠ .place p) (transfer : ∀ p, e ≠ .transfer p) :
     execStmt prog fuel refs env (.expr e) = (match fuel with
       | 0 => fail .outOfFuel
       | n + 1 => nested 1 (do
-        destroy prog n (← (← evalResult prog n env e true).read); pure env)) := by
+        destroy prog n (← evalResult prog n env e true).owned; pure env)) := by
   cases e <;> cases fuel <;> simp_all [execStmt] <;> rfl
 
 end MojoGrimoire.Interp
