@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "unknownVariable",
+  "diagnostic": "cannot read from discard pattern '_'"
+}
