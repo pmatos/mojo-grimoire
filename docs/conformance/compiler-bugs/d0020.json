@@ -1,0 +1,40 @@
+{
+  "issue": 793,
+  "title": "a struct local declared without a value inside a loop or if body and filled field by field crashes the compiler",
+  "ruled": "2026-12-10",
+  "decision_log": "D-0020",
+  "reference": {
+    "release": "1.3.0.dev2026111905",
+    "commit": "a549e6a6"
+  },
+  "reproducer": "@fieldwise_init\nstruct Pair(Movable):\n    var x: Int\n    var y: Int\n\ndef main():\n    var i = 0\n    while i < 2:\n        i += 1\n        var p: Pair\n        p.x = 1\n        p.y = 2\n        print(p.x, p.y)\n    print(i)\n",
+  "compiler": "crashes with a segmentation fault and no diagnostic at the default level and with -O0, in `mlir::detail::OperandStorage::OperandStorage` under `mlir::Operation::create`; the same in a `for` loop, with `String` fields and with an `if` between the two field assignments (#793's program). Complete in an `if` body that ends in `return`, it crashes in `mlir::Operation::fold` at the default level, and -O0 reports \"operand #0 does not dominate this use\"; complete in an `if` body with no `return`, the default level prints `1 2`, `0` and -O0 reports the same dominance error",
+  "fixed": "builds it and prints `1 2`, `1 2`, `2`, as the pin does when the loop body assigns `p` whole (`p = Pair(1, 2)`), and as it runs `p` filled field by field at the top of `main` with no loop; a local left partly built at the end of its block is rejected, as D-0003 rules; the human ruled it a bug on 2026-12-10",
+  "model": "prints `1 2`, `1 2`, `2` (checked on 2026-12-10 at 8ea5b450), as for `p` assigned whole in the loop; it prints `1` for the `if` body that ends in `return` and `1 2`, `0` for the one with no `return`, and rejects #793's first program, which leaves `p` partly built, as `partiallyDestroyed` (D-0003); the `#guard` tests of lean/MojoGrimoireTest/Parse/FieldByFieldNested.lean pin these",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] Compiler crash on a struct local declared without a value inside a loop or `if` body and filled field by field\n\n### Bug description\n\nThe compiler crashes, with no diagnostic, on a struct local that is declared without a value inside a loop body or an `if` body and then given its fields one by one. The struct ends complete, and the fields can be `Int`s. Declared at the top of the function, or assigned whole, the same struct builds and runs.\n\n### Steps to reproduce\n\n`repro.mojo`:\n\n```mojo\n@fieldwise_init\nstruct Pair(Movable):\n    var x: Int\n    var y: Int\n\ndef main():\n    var i = 0\n    while i < 2:\n        i += 1\n        var p: Pair\n        p.x = 1\n        p.y = 2\n        print(p.x, p.y)\n    print(i)\n```\n\n`mojo build repro.mojo` crashes with a segmentation fault, at the default level and with `-O0`:\n\n```text\nPlease submit a bug report to https://github.com/modular/modular/issues and include the crash backtrace along with all the relevant source codes.\n #4 mlir::detail::OperandStorage::OperandStorage(mlir::Operation*, mlir::OpOperand*, mlir::ValueRange) (libMLIR.so)\n #5 mlir::Operation::create(...) (libMLIR.so)\n```\n\nThe same happens in a `for` loop, with `String` fields, and with an `if` between the two field assignments.\n\n### Close variants\n\n- In an `if` body with no `return`, the default level builds it and prints `1 2` and `0`, but `-O0` reports an error instead:\n\n  ```mojo\n  def main():\n      var i = 0\n      if i == 0:\n          var p: Pair\n          p.x = 1\n          p.y = 2\n          print(p.x, p.y)\n      print(i)\n  ```\n\n  ```text\n  error: operand #0 does not dominate this use\n      if i == 0:\n      ^\n  ```\n\n- In an `if` body that ends in `return` after the fields are set, the default level crashes in `mlir::Operation::fold`, and `-O0` reports the same dominance error.\n- These build and run correctly at both levels: `var p: Pair` at the top of `main`, filled field by field, and `p = Pair(1, 2)` in the loop body in place of the two field assignments.\n\n### Expected behavior\n\nThe program builds, as the variants that declare `p` at the top of `main` or assign it whole do, and prints:\n\n```text\n1 2\n1 2\n2\n```\n\nSystem information: `Mojo 1.3.0.dev2026111905 (a549e6a6)`, Linux x86-64.\n\nAssisted-by: AI\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [
+      "https://github.com/modular/modular/issues/7785"
+    ],
+    "notes": "2026-12-10: the draft awaits the human, who files it. No upstream issue found reports this crash (searched read-only on modular/modular on 2026-12-10 for the crash frames, \"does not dominate this use\" and field-by-field initialization). modular/modular#7785, open and labelled accepted, reports that a struct variable given only some of its fields is accepted and its unset fields destroyed (D-0003); in its thread, on 2026-12-02 and 2026-12-03, a Modular engineer chose to reject any store to a field of a value never initialized, outside `self` in `__init__`, and a contributor took that fix. For the human: once that fix lands, the fixed compiler would reject these programs at the first field store, and the programs that D-0003 and this entry accept, a struct filled field by field at the top of a function included, would change; this entry does not re-rule them."
+  },
+  "notes": [
+    "2026-12-10: the probes of #793's triage, re-run on the pin at both levels: a, #793's first program (`p` declared in an `if` body, given only `p.x`, then `return`), crashes at the default level and gets the dominance error at -O0; b, #793's second program (an `if` between the two field stores in a `while` body), d3 (the reproducer), d6 (`String` fields) and e3 (a `for` loop) crash at both levels; d4 (complete in an `if` body that ends in `return`) crashes at the default level and gets the dominance error at -O0; e2 and d7 (complete in an `if` body with no `return`) print `1 2`, `0` at the default level and get the dominance error at -O0; c and f2 (partly built at a `break`) crash at both levels. Controls that build and run at both levels: d1 and d2 (declared and filled at the top of `main`, no loop), e1 (assigned whole in the loop), f1 (declared before the loop, filled in it, which the model rejects under D-0003), g1 (declared before an `if`, filled in it, rejected the same way), f3 (both fields set before the loop, `p.x` stored again in it) and d5 (partly built at a function-level `return`, which prints `0`).",
+    "2026-12-10: no suite program holds these shapes, since the pin crashes on most of them and -O0 rejects the rest, as for D-0016."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "provisional ruling, until the human has discussed it with Modular"
+  },
+  "nightly": {
+    "version": "1.3.0.dev2026111905",
+    "checked": "2026-12-10",
+    "reproduces": true,
+    "result": "checked on the pin only; no newer nightly was run"
+  }
+}
