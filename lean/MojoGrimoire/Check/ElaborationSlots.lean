@@ -124,12 +124,20 @@ theorem pushed_slot (m : CheckM Unit) (v : VarState) (s after : State)
     cases ok
     exact ⟨mid.vars, rfl⟩
 
+/-- A generated temporary is never the discard pattern `_`. -/
+theorem tempName_ne_discard (k : Nat) : tempName k ≠ "_" := by
+  intro h
+  have temp := MojoGrimoire.Elab.isTempName_tempName k
+  rw [h] at temp
+  simp [isTempName] at temp
+
 /-- A successful declaration introduces the corresponding whole or blank
 owned slot at the head of the variables. Other effects of checking the
 initializer belong to the remaining state. -/
 theorem declared_slot (p : Program) (sig : FunDecl) (s after : State) (x : Name) (t : Ty) (init : Option Expr)
-    (ok : (checkSimple p sig (.decl x t init)).run s = .ok ((), after)) :
+    (named : x ≠ "_") (ok : (checkSimple p sig (.decl x t init)).run s = .ok ((), after)) :
     ∃ rest, after.vars = (if init.isSome then whole x t else vacant x t []) :: rest := by
+  rw [checkSimple_decl p sig x t init named] at ok
   cases init with
   | none => exact pushed_slot (checkDeclInput p x t none) (vacant x t []) s after ok
   | some e => exact pushed_slot (checkDeclInput p x t (some e)) (whole x t) s after ok
@@ -137,11 +145,11 @@ theorem declared_slot (p : Program) (sig : FunDecl) (s after : State) (x : Name)
 /-- Appending a strict or conditional destruction after any accepted initialized
 declaration succeeds in both body-checking phases and moves exactly that slot. -/
 theorem check_decl_then_drop (p : Program) (sig : FunDecl) (s after : State) (x : Name) (t : Ty) (e : Expr)
-    (ok : (checkSimple p sig (.decl x t (some e))).run s = .ok ((), after)) (stage : after.phase ≠ .inst)
+    (named : x ≠ "_") (ok : (checkSimple p sig (.decl x t (some e))).run s = .ok ((), after)) (stage : after.phase ≠ .inst)
     (conditional : Bool) :
     (do checkSimple p sig (.decl x t (some e)); checkDrop p (.var x) conditional).run s =
       .ok ((), {after with vars := vacant x t [[]] :: after.vars.tail}) := by
-  obtain ⟨rest, shape⟩ := declared_slot p sig s after x t (some e) ok
+  obtain ⟨rest, shape⟩ := declared_slot p sig s after x t (some e) named ok
   change after.vars = whole x t :: rest at shape
   rw [StateT.run_bind, ok]
   change (checkDrop p (.var x) conditional).run after = _
@@ -157,7 +165,7 @@ theorem check_decl_fill_drop (p : Program) (sig : FunDecl) (s after : State) (k 
     (do checkSimple p sig (.decl (tempName k) t none); let _ ← checkTemp (tempName k) t
         checkDrop p (.var (tempName k)) false).run s =
       .ok ((), {after with vars := vacant (tempName k) t [[]] :: after.vars.tail}) := by
-  obtain ⟨rest, shape⟩ := declared_slot p sig s after (tempName k) t none ok
+  obtain ⟨rest, shape⟩ := declared_slot p sig s after (tempName k) t none (tempName_ne_discard k) ok
   change after.vars = vacant (tempName k) t [] :: rest at shape
   rw [StateT.run_bind, ok]
   change (do let _ ← checkTemp (tempName k) t; checkDrop p (.var (tempName k)) false).run after = _
@@ -185,13 +193,13 @@ theorem checkBlock_append (p : Program) (sig : FunDecl) (a b : List Stmt) :
 /-- A real block that accepts an initialized declaration still checks after a
 strict destruction of the new slot is appended. Each statement resets its operands. -/
 theorem checkBlock_decl_drop (p : Program) (sig : FunDecl) (s after : State) (x : Name) (t : Ty) (e : Expr)
-    (ok : (checkBlock p sig [.decl x t (some e)]).run s = .ok ((), after)) (stage : after.phase ≠ .inst) :
+    (named : x ≠ "_") (ok : (checkBlock p sig [.decl x t (some e)]).run s = .ok ((), after)) (stage : after.phase ≠ .inst) :
     (checkBlock p sig [.decl x t (some e), .drop (.var x)]).run s =
       .ok ((), {after with changes := [], vars := vacant x t [[]] :: after.vars.tail}) := by
   have src := ok
   rw [checkBlock_singleton] at src
   simp only [checkStmt] at src
-  obtain ⟨rest, hv⟩ := declared_slot p sig _ after x t (some e) src
+  obtain ⟨rest, hv⟩ := declared_slot p sig _ after x t (some e) named src
   change after.vars = whole x t :: rest at hv
   change (checkBlock p sig ([.decl x t (some e)] ++ [.drop (.var x)])).run s = _
   rw [checkBlock_append, StateT.run_bind, ok]
@@ -223,20 +231,21 @@ theorem keptSlots_nullary (ctx : Ctx) (f : Name) : keptSlots ctx (.call f []) = 
 
 /-- A terminal declaration from a zero-argument call inserts a strict destruction
 when its result is the only owned slot. -/
-theorem elab_terminal_call (ctx : Ctx) (x f : Name) (t : Ty) (onlyOwned : ctx.owned = [.var x])
-    (hparts : ctx.sl.parts = []) :
+theorem elab_terminal_call (ctx : Ctx) (x f : Name) (t : Ty) (named : x ≠ "_")
+    (onlyOwned : ctx.owned = [.var x]) (hparts : ctx.sl.parts = []) :
   elabStmt ctx (.decl x t (some (.call f []))) [] = [.decl x t (some (.call f [])), .drop (.var x)] := by
   simp [elabStmt, elabStmtLive, elabExpr, elabOps, Elaborated.opAt, Elaborated.op, withDropsOf, splitPost,
     opDrops, directArgs, dying, usesStmt, usesOpt, uses, usesList, movesStmt, moves, movesList,
     defs, consumedIn, consumedList, partlyMoved, union, diff, drops, dropsAfter,
-    keptSlots_nullary, onlyOwned, hparts, MojoGrimoire.Elab.Slots.partsUnder]
+    keptSlots_nullary, onlyOwned, hparts, MojoGrimoire.Elab.Slots.partsUnder, named]
   simp [MojoGrimoire.Elab.belowPlace, retained, splitPlace, outerOnly]
   show Place.beq (Place.var x) (Place.var x) = true
   rw [Place.beq_iff]
 
 /-- Elaboration of a parameterless function whose sole statement creates an
 unused managed local from a nullary call adds exactly one strict destruction. -/
-theorem elabFun_single_call (p : Program) (fd : FunDecl) (x f : Name) (t : Ty) (pars : fd.params = [])
+theorem elabFun_single_call (p : Program) (fd : FunDecl) (x f : Name) (t : Ty) (named : x ≠ "_")
+    (pars : fd.params = [])
     (body : fd.body = [.decl x t (some (.call f []))]) (managed : needsDrop t = true) :
     (elabFun p fd).body = [.decl x t (some (.call f [])), .drop (.var x)] := by
   have tmp : (tempBlock p (paramEnv fd.params) 0 fd.body).1 = fd.body := by
@@ -251,19 +260,20 @@ theorem elabFun_single_call (p : Program) (fd : FunDecl) (x f : Name) (t : Ty) (
   simp only [elabFun]
   rw [tmp, body, pars, outResult_nil (by simp [FunDecl.resultOut, pars])]
   simp [resNone, elabBody, slotsOf, ownedParams, paramSlots, paramParts, paramEnv, declaredBlock, declared,
-    managed, union, drops, diff, elabBlockLive, elabStmtLive_snd, elab_terminal_call, partsNil,
+    managed, union, drops, diff, elabBlockLive, elabStmtLive_snd, elab_terminal_call _ _ _ _ named, partsNil, named,
     MojoGrimoire.Elab.Slots.partsUnder, outerOnly, bareDecl]
 
 /-- In the same declaration environment, the real body checker accepts the
 output of the real function elaborator for any unused managed local initialized
 from a nullary call. Only the original block is assumed to check. -/
 theorem checkBlock_elabFun_single_call (p : Program) (fd : FunDecl) (s after : State) (x f : Name) (t : Ty)
+    (named : x ≠ "_")
     (pars : fd.params = []) (body : fd.body = [.decl x t (some (.call f []))]) (managed : needsDrop t = true)
     (ok : (checkBlock p fd fd.body).run s = .ok ((), after)) (stage : after.phase ≠ .inst) :
     (checkBlock p fd (elabFun p fd).body).run s =
       .ok ((), {after with changes := [], vars := vacant x t [[]] :: after.vars.tail}) := by
-  rw [elabFun_single_call p fd x f t pars body managed]
+  rw [elabFun_single_call p fd x f t named pars body managed]
   rw [body] at ok
-  exact checkBlock_decl_drop p fd s after x t (.call f []) ok stage
+  exact checkBlock_decl_drop p fd s after x t (.call f []) named ok stage
 
 end MojoGrimoire.Check.SlotPreservation
