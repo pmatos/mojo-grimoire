@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Programs: readable blocks" =>
 
-:::moduleDocs (fingerprint := "18334319102573379847")
+:::moduleDocs (fingerprint := "1114864402750739593")
 :::
 
 The checking of whole programs: their declarations, and the body of every
@@ -85,13 +85,14 @@ reported instead. An initializer's first parameter is
 Each is checked in the phase it is given.
 :::
 
-:::readable MojoGrimoire.Check.containerStruct MojoGrimoire.Check.nestedContainer MojoGrimoire.Check.resolveStruct (fingerprint := "2820221563292224793")
+:::readable MojoGrimoire.Check.containerStruct MojoGrimoire.Check.nestedContainer MojoGrimoire.Check.resolveStruct (fingerprint := "5863203531231666844")
 *Rule: struct declarations.* A struct's declaration is resolved at its
 place in the source, or earlier, when a struct resolved before it, or a
 free function's signature before it, reaches it. Its fields, its
 destructor's shape and its repeated initializers are checked first
-(`checkFieldDecls`), then the signature and shape of each of its
-initializers, in the order they are declared (`checkInitDecls`).
+(`checkFieldDecls`), then that it declares no destructor `__del__` twice,
+`duplicate`, then the signature and shape of each of its initializers, in
+the order they are declared (`checkInitDecls`).
 Then no initializer of a
 `@fieldwise_init` struct repeats the one it synthesizes
 (`repeatedFieldwise`), `duplicate`, as Mojo reports "'S' has an
@@ -111,11 +112,16 @@ implicitly, has the method `copy`, so a field named `copy` redefines it,
 the declaration, before the struct's other methods and every body.
 :::
 
-:::readable MojoGrimoire.Check.memberCheck MojoGrimoire.Check.checkStruct (fingerprint := "1014004944317940069")
-*Rule: structs.* A struct's members are checked once every free function
-and every struct's own declaration is: its initializer, its destructor,
-checked with the single parameter `deinit self`, and its methods, each with
-its signature and its body, in their order (`memberCheck`, which the flow
+:::readable MojoGrimoire.Check.memberCheck MojoGrimoire.Check.checkStruct MojoGrimoire.Check.memberName MojoGrimoire.Check.addGroup MojoGrimoire.Check.orderedMembers MojoGrimoire.Check.repeatedBefore (fingerprint := "10695685033640088874")
+*Rule: structs.* A struct's methods have distinct names: Mojo checks a
+name's declarations together, in their order, and the names in the order
+they first appear, so a method that redefines an earlier one of its name
+is rejected there, after that earlier declaration's body and before the
+names that follow. Its members are checked once every
+free function and every struct's own declaration is: its initializer, its
+destructor, checked with the single parameter `deinit self`, and its
+methods, each with
+its signature and its body, in that order (`memberCheck`, which the flow
 phase uses too). The copy initializer that Mojo synthesizes is
 checked right after `__init__`: the struct's copyability holds, and for
 an implicit one no field, taken in order, leads to a rejected cycle back to

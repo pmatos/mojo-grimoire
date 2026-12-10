@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.ElaborationSignatureValidity
 import MojoGrimoire.Check.ElaborationEntry
+import MojoGrimoire.Check.ProgramCases
 
 /-!
 An accepted program has structs of distinct names, so a struct's name finds
@@ -56,51 +57,56 @@ theorem resolve_grows (p : Program) (fuel : Nat) : ∀ stack started s out,
         cases fields : checkFieldDecls p sd with
         | error e => simp [fields, Except.mapError, bind, Except.bind] at run
         | ok u =>
-          cases inits : checkInitDecls p sd with
-          | error e => simp [fields, inits, Except.mapError, bind, Except.bind] at run
-          | ok v =>
-            cases rep : repeatedFieldwise sd with
-            | true => simp [fields, inits, rep, Except.mapError, bind, Except.bind, throw, throwThe, MonadExceptOf.throw] at run
-            | false =>
-              simp only [fields, inits, rep, Except.mapError, bind, Except.bind, Bool.false_eq_true, ite_false] at run
-              cases copy : checkCopyField sd with
-              | error e =>
-                simp only [copy] at run
-                generalize loop : (forIn sd.fields (s :: started) _ : Except Rejection (List Name)) = loop0 at run
-                cases loop0 <;> simp_all
-              | ok w =>
-                simp only [copy] at run
-                generalize loop : (forIn sd.fields (s :: started) _ : Except Rejection (List Name)) = loop0 at run
-                cases loop0 with
-                | error err => simp_all
-                | ok final =>
-                  cases run
-                  let P : List Name → Prop := fun b => Resolved p b ∧ s :: started ⊆ b
-                  have start : P (s :: started) := by
-                    refine ⟨?_, List.Subset.refl _⟩
-                    intro x mem
-                    rcases List.mem_cons.mp mem with rfl | rest
-                    · exact ⟨sd, found, by cases u; exact fields⟩
-                    · exact inv x rest
-                  have done := forIn_inv sd.fields _ P (by
-                      intro x _ b r hb step
-                      obtain ⟨name, t⟩ := x
-                      simp only at step
-                      split at step
-                      · split at step
+          by_cases del : (sd.methods.filter (·.name == "__del__")).length > 1
+          · simp only [fields, ite_eq_left del] at run
+            simp [throw, throwThe, MonadExceptOf.throw, Except.bind, bind] at run
+            cases run
+          · simp only [fields, ite_eq_right del] at run
+            cases inits : checkInitDecls p sd with
+            | error e => simp [inits, Except.mapError, bind, Except.bind] at run
+            | ok v =>
+              cases rep : repeatedFieldwise sd with
+              | true => simp [inits, rep, Except.mapError, bind, Except.bind, throw, throwThe, MonadExceptOf.throw] at run
+              | false =>
+                simp only [inits, rep, Except.mapError, bind, Except.bind, Bool.false_eq_true, ite_false] at run
+                cases copy : checkCopyField sd with
+                | error e =>
+                  simp only [copy] at run
+                  generalize loop : (forIn sd.fields (s :: started) _ : Except Rejection (List Name)) = loop0 at run
+                  cases loop0 <;> simp_all
+                | ok w =>
+                  simp only [copy] at run
+                  generalize loop : (forIn sd.fields (s :: started) _ : Except Rejection (List Name)) = loop0 at run
+                  cases loop0 with
+                  | error err => simp_all
+                  | ok final =>
+                    cases run
+                    let P : List Name → Prop := fun b => Resolved p b ∧ s :: started ⊆ b
+                    have start : P (s :: started) := by
+                      refine ⟨?_, List.Subset.refl _⟩
+                      intro x mem
+                      rcases List.mem_cons.mp mem with rfl | rest
+                      · exact ⟨sd, found, by cases u; exact fields⟩
+                      · exact inv x rest
+                    have done := forIn_inv sd.fields _ P (by
+                        intro x _ b r hb step
+                        obtain ⟨name, t⟩ := x
+                        simp only at step
+                        split at step
                         · split at step
-                          · cases inner : resolveStruct p fuel (s :: stack) b _ with
-                            | error e => rw [inner] at step; cases step
-                            | ok b' =>
-                              rw [inner] at step; cases step
-                              obtain ⟨res, sub, _⟩ := ih _ _ _ _ inner hb.1
-                              exact ⟨res, List.Subset.trans hb.2 sub⟩
                           · split at step
-                            · simp [throw, throwThe, MonadExceptOf.throw] at step
-                            · cases step; exact hb
-                        · cases step; exact hb
-                      · cases step; exact hb) (s :: started) out start loop
-                  exact ⟨done.1, fun x mem => done.2 (List.mem_cons_of_mem _ mem), fun _ => done.2 List.mem_cons_self⟩
+                            · cases inner : resolveStruct p fuel (s :: stack) b _ with
+                              | error e => rw [inner] at step; cases step
+                              | ok b' =>
+                                rw [inner] at step; cases step
+                                obtain ⟨res, sub, _⟩ := ih _ _ _ _ inner hb.1
+                                exact ⟨res, List.Subset.trans hb.2 sub⟩
+                            · split at step
+                              · simp [throw, throwThe, MonadExceptOf.throw] at step
+                              · cases step; exact hb
+                          · cases step; exact hb
+                        · cases step; exact hb) (s :: started) out start loop
+                    exact ⟨done.1, fun x mem => done.2 (List.mem_cons_of_mem _ mem), fun _ => done.2 List.mem_cons_self⟩
 
 /-- Resolving the struct that a signature reaches keeps every struct
 resolved, and resolves only more. -/
@@ -183,7 +189,7 @@ abbrev TypesAcc := List Rejection × List Name × List (StructDecl × List Membe
 theorem types_fields (p : Program) (strict : Bool) (missing : List Rejection) (ok : checkTypes p strict = .ok missing)
     (i : Nat) (sd : StructDecl) (hs : p.structs[i]? = some sd) (ms : List Member) (sched : Decl.struct i ms ∈ p.declOrder) :
     ∃ sd', findStruct p sd.name = some sd' ∧ checkFieldDecls p sd' = .ok () := by
-  unfold checkTypes at ok
+  rw [checkTypes_eq] at ok
   dsimp only at ok
   obtain ⟨u, distinct, rest⟩ := bind_ok _ _ ok
   split at rest
@@ -229,7 +235,6 @@ theorem types_fields (p : Program) (strict : Bool) (missing : List Rejection) (o
           split at step
           · rename_i sd' found'
             obtain ⟨st', res, step⟩ := bind_ok _ _ step
-            obtain ⟨_, _, step⟩ := bind_ok _ _ step
             cases step
             obtain ⟨r1, sub, has⟩ := resolve_grows p _ _ _ _ _ res hb
             refine ⟨_, rfl, r1, sub, ?_⟩
@@ -290,7 +295,7 @@ theorem accepted_struct {p : Program} (ok : checkProgram p = .ok ()) (i : Nat) (
   obtain ⟨missing, typed⟩ := accepted_types ok
   have names : (p.structs.map (·.name)).Nodup := by
     have t := typed
-    unfold checkTypes at t
+    rw [checkTypes_eq] at t
     dsimp only at t
     obtain ⟨u, distinct, _⟩ := bind_ok _ _ t
     cases d : checkDistinct (p.structs.map (·.name)) with
