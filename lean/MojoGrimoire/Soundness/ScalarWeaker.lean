@@ -2,12 +2,12 @@ import MojoGrimoire.Soundness.ScalarFrame
 
 /-!
 When a checker joins two paths, every scalar still refers to the same
-owned cell, but fewer cells may be definitely full or definitely empty.
+owned cell and every reference to the same origins, but fewer cells may be definitely full or definitely empty.
 Weakening transfers a concrete frame to this less precise description.
 -/
 
 namespace MojoGrimoire.Soundness
-open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
+open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp MojoGrimoire.Check.TypeCleanup
 
 variable {prog : Program}
 
@@ -58,6 +58,14 @@ theorem ScalarWeaker.mem {ss ws} (less : ScalarWeaker ss ws) {w : VarState} (mem
     · obtain ⟨s, hs, h⟩ := ih mem
       exact ⟨s, .tail _ hs, h⟩
 
+/-- A weaker description has the names, types and access of the stronger one. -/
+theorem ScalarWeaker.aligned {ss ws} (less : ScalarWeaker ss ws) : Aligned ss ws := by
+  induction less with
+  | nil => rfl
+  | cons head tail ih =>
+    simp only [Aligned, List.map_cons, List.cons.injEq, bindingKey, head.name, head.type, head.access]
+    exact ⟨trivial, ih⟩
+
 /-- A struct parameter's cell fits a weaker description of it. -/
 theorem StructCell.weaken {prog s w v} (cell : StructCell prog s v) (weaker : ScalarVarWeaker s w) :
     StructCell prog w v :=
@@ -67,11 +75,16 @@ theorem StructCell.weaken {prog s w v} (cell : StructCell prog s v) (weaker : Sc
 satisfies the weaker frame on the same store. -/
 theorem ScalarFrame.weaken {prog store ss ws env} (frame : ScalarFrame prog store ss env)
     (less : ScalarWeaker ss ws) : ScalarFrame prog store ws env := by
-  refine ⟨less.names ▸ frame.names, less.names ▸ frame.distinct, fun w mem => ?_, frame.apart,
-    frame.allocated, frame.noDeinit⟩
-  obtain ⟨s, hs, h⟩ := less.mem mem
-  obtain ⟨loc, v, found, slot, cell⟩ := frame.lookupAny hs
-  have same : varBinding loc s = varBinding loc w := by simp [varBinding, h.type, h.access]
-  exact ⟨loc, v, h.name ▸ same ▸ found, slot, cell.imp (·.weaken h) (·.weaken h)⟩
+  have aligned := less.aligned
+  refine ⟨less.names ▸ frame.names, less.names ▸ frame.distinct, fun w mem access => ?_,
+    fun w mem access => ?_, frame.apart.aligned aligned, frame.refs.aligned aligned,
+    frame.positional.aligned aligned, frame.allocated, frame.noDeinit⟩
+  · obtain ⟨s, hs, h⟩ := less.mem mem
+    obtain ⟨loc, v, found, slot, cell⟩ := frame.lookupAny hs (h.access ▸ access)
+    have same : varBinding loc s = varBinding loc w := by simp [varBinding, h.type, h.access]
+    exact ⟨loc, v, h.name ▸ same ▸ found, slot, cell.imp (·.weaken h) (·.weaken h)⟩
+  · obtain ⟨s, hs, h⟩ := less.mem mem
+    obtain ⟨b, found, ⟨alias, owned, ref⟩⟩ := frame.refBindings s hs (h.access ▸ access)
+    exact ⟨b, h.name ▸ found, ⟨h.access ▸ alias, owned, ref⟩⟩
 
 end MojoGrimoire.Soundness

@@ -2,11 +2,14 @@ import MojoGrimoire.Soundness.StructValue
 
 /-!
 What running code does to the cells it does not own. A function body
-starts with its parameters, each bound to a cell of its own, so it may
-change only those cells and the ones it allocates: its caller's cells
-keep their contents across the call, but those of the variables passed
-to its `mut` parameters, which hold scalars of the same types. A statement changes only the cells
-of its own variables and the ones it allocates. Proofs about a body that
+starts with its parameters, each bound to a cell, so it may change only
+those cells and the ones it allocates: its caller's cells keep their
+contents across the call, but those of the variables passed to its `mut`
+parameters, which hold scalars of the same types. The frame of a body
+lets two parameters overlap only when both are `read` parameters, which
+the body never changes; the calls proved so far give each a cell apart
+from the others. A statement changes only the cells of
+its own variables and the ones it allocates. Proofs about a body that
 calls functions assume that every function is safe to call with less
 fuel than the body has.
 -/
@@ -18,6 +21,17 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 theorem ScalarValue.unique {t u : Ty} {w : Value} (ht : ScalarValue t w) (hu : ScalarValue u w) :
     t = u := by
   cases ht <;> cases hu <;> rfl
+
+/-- Two references overlap when they are in the same cell and the path of
+one is a prefix of the other's, so that a change through one may change
+what the other reaches. -/
+def Overlaps (a b : Ref) : Prop :=
+  a.loc = b.loc ∧ (a.path <+: b.path ∨ b.path <+: a.path)
+
+/-- Two references at the roots of cells overlap when the cells are the same. -/
+theorem Overlaps.root {a b : Ref} (ra : a.path = []) (rb : b.path = []) (same : a.loc = b.loc) :
+    Overlaps a b :=
+  ⟨same, .inl (by rw [ra, rb]; exact List.prefix_refl _)⟩
 
 /-- The store `new` keeps every cell of `old`, and may have more, except
 that a cell of one of the variables `env` that holds a scalar may come to
@@ -148,9 +162,11 @@ theorem Returns.narrow {t : Ty} {r : Result} (h : Returns t r) : Returns t r.nar
 
 /-- Every variable of `env` that the code does not own, a `read` or a
 `mut` parameter, holds a whole value of its type in `store`: a scalar, or
-a struct of the program `prog`. -/
+a struct of the program `prog`. A reference bound with `ref` is left out:
+its referent may hold no value yet. -/
 def Borrowed (prog : Program) (env : Env) (store : Array Value) : Prop :=
-  ∀ b ∈ env, b.2.owned = false → ∃ w, store[b.2.ref.loc]? = some w ∧ WholeValue prog b.2.ty w
+  ∀ b ∈ env, b.2.alias = false → b.2.owned = false →
+    ∃ w, store[b.2.ref.loc]? = some w ∧ WholeValue prog b.2.ty w
 
 /-- What holds of an environment holds of each of its later parts. -/
 theorem Borrowed.suffix {prog : Program} {new env : Env} {store : Array Value}
@@ -164,14 +180,15 @@ cell held a scalar of its variable's type and holds another. -/
 theorem Confined.overwrites_bound {prog : Program} {env result outer : Env} {old new base : Array Value}
     (h : Confined env result old new) (borrowed : Borrowed prog env new) (grown : Overwrites outer base old)
     (bound : ∀ b ∈ env, base.size ≤ b.2.ref.loc ∨ (b.2.owned = false ∧
-      (∃ c ∈ outer, c.2.ref.loc = b.2.ref.loc) ∧ ∃ w, base[b.2.ref.loc]? = some w ∧ ScalarValue b.2.ty w)) :
+      (∃ c ∈ outer, c.2.ref.loc = b.2.ref.loc) ∧ ∃ w, base[b.2.ref.loc]? = some w ∧ ScalarValue b.2.ty w))
+    (plain : ∀ b ∈ env, b.2.alias = false) :
     Overwrites outer base new := by
   refine ⟨Nat.le_trans grown.size h.size, fun i lt => ?_⟩
   by_cases named : ∃ b ∈ env, b.2.ref.loc = i
   · obtain ⟨b, mem, rfl⟩ := named
     rcases bound b mem with high | ⟨free, outerNamed, w, slot, typed⟩
     · omega
-    · obtain ⟨w', now, typed'⟩ := borrowed b mem free
+    · obtain ⟨w', now, typed'⟩ := borrowed b mem (plain b mem) free
       exact .inr ⟨outerNamed, b.2.ty, w, w', slot, now, typed, typed'.toScalar typed.isScalar⟩
   · have keep : new[i]? = old[i]? := h.outside i (Nat.lt_of_lt_of_le lt grown.size)
       fun b mem eq => named ⟨b, mem, eq⟩
@@ -179,22 +196,55 @@ theorem Confined.overwrites_bound {prog : Program} {env result outer : Env} {old
     · exact .inl (keep.trans same)
     · exact .inr ⟨outerNamed, t, w, w', o, keep.trans n, hw, hw'⟩
 
+/-- The cells of two of the variables `env` that bind the parameters
+`params`, of different names, overlap only when both parameters are `read`
+parameters. -/
+def ParamsApart (params : List Param) (env : Env) : Prop :=
+  ∀ prm b, (prm, b) ∈ params.zip env → ∀ prm' b', (prm', b') ∈ params.zip env → b.1 ≠ b'.1 →
+    Overlaps b.2.ref b'.2.ref → prm.conv = .read ∧ prm'.conv = .read
+
+/-- A new parameter bound in a cell apart from those of the others keeps
+the parameters apart. -/
+theorem ParamsApart.cons {params : List Param} {env : Env} (apart : ParamsApart params env) (prm : Param)
+    {b : Name × Binding} (away : ∀ c ∈ env, b.2.ref.loc ≠ c.2.ref.loc) :
+    ParamsApart (prm :: params) (b :: env) := by
+  intro q c hc q' c' hc' ne over
+  simp only [List.zip_cons_cons, List.mem_cons, Prod.mk.injEq] at hc hc'
+  rcases hc with ⟨-, rfl⟩ | hc <;> rcases hc' with ⟨-, rfl⟩ | hc'
+  · exact absurd rfl ne
+  · exact absurd over.1 (away c' (List.of_mem_zip hc').2)
+  · exact absurd over.1.symm (away c (List.of_mem_zip hc).2)
+  · exact apart q c hc q' c' hc' ne over
+
 /-- The variables `env` that a call binds to the parameters `params`, in
-order: each parameter, under its name, at the root of a cell of its own
-that holds a whole value of the parameter's type, owned when the
-parameter is `var`. A `mut` parameter's cell is the caller's. -/
+order: each parameter, under its name, at the root of a cell that holds a
+whole value of the parameter's type, owned when the parameter is `var`. A
+`mut` parameter's cell is the caller's. The cells of two parameters of
+different names overlap only when both are `read` parameters. -/
 structure ParamCells (prog : Program) (params : List Param) (store : Array Value) (env : Env) : Prop where
   length : env.length = params.length
   cells : ∀ prm b, (prm, b) ∈ params.zip env → b.1 = prm.name ∧ ∃ loc w,
     b.2 = ⟨⟨loc, []⟩, prm.conv == .owned, prm.ty, false⟩ ∧ store[loc]? = some w ∧ WholeValue prog prm.ty w
-  apart : env.Pairwise (fun a b => a.2.ref.loc ≠ b.2.ref.loc)
+  apart : ParamsApart params env
 
 /-- No parameters are bound to no variables. -/
-theorem ParamCells.nil (prog : Program) (store : Array Value) : ParamCells prog [] store [] := ⟨rfl, by simp, .nil⟩
+theorem ParamCells.nil (prog : Program) (store : Array Value) : ParamCells prog [] store [] :=
+  ⟨rfl, by simp, by simp [ParamsApart]⟩
+
+/-- No variable that a call binds to a parameter is a reference bound with `ref`. -/
+theorem ParamCells.plain {prog : Program} {params : List Param} {store : Array Value} {env : Env}
+    (cells : ParamCells prog params store env) : ∀ b ∈ env, b.2.alias = false := by
+  intro b mem
+  obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp mem
+  have lt : i < (params.zip env).length := by simp [List.length_zip, cells.length] at hi ⊢; omega
+  have pair := List.getElem_mem (l := params.zip env) lt
+  simp only [List.getElem_zip] at pair
+  obtain ⟨-, loc, w, binding, -⟩ := cells.cells _ _ pair
+  rw [binding]
 
 /-- Every function of `prog` is safe to call at each fuel below `fuel`:
-run from variables that bind its parameters to cells of their own, its
-body gives back a value of its result type, changes no cell but those of
+run from variables that bind its parameters to cells, which two parameters
+share only when both are `read`, its body gives back a value of its result type, changes no cell but those of
 its parameters and the ones it allocates, and leaves a whole value of its type
 in the cell of each parameter it does not own, `read` or `mut`, or runs
 out of fuel or stack, or stops at an index out of bounds. -/

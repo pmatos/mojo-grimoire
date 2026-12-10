@@ -181,12 +181,12 @@ theorem checkedListElementAssign {prog : Program} {fd : FunDecl} {s s' : Check.S
     cases ok
   | some v =>
     have name : v.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
-    obtain ⟨_, u, list, scalar⟩ :=
+    obtain ⟨access, u, list, scalar⟩ :=
       locals.access.list (List.mem_of_find?_eq_some found) (name ▸ inL) (by rwa [name])
     obtain ⟨state, typedIndex, typedValue, init⟩ :=
       checkedListElementAssignPresent mode fragment locals found list index indexUses rhs rhsUses ok
     rw [state]
-    exact .ofScope locals rfl (fun live => RunsStmt.assignElem found list scalar (init live)
+    exact .ofScope locals rfl (fun live => RunsStmt.assignElem found access list scalar (init live)
       (typedIndex.strict live) (typedValue.strict live)) (ScalarChanges.unchanged _) rfl rfl rfl
 
 end MojoGrimoire.Soundness

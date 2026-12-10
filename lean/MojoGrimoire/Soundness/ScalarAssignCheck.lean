@@ -244,7 +244,7 @@ theorem checkedScalarAssign {L : List Name} {P : List (Name × Ty)} {prog : Prog
       · exact .inl h
       · exact .inr (.inr h)
     exact RunsStmt.assign member (newName.trans oldName.symm) type.symm
-      access.symm (typed.strict strict) (typed.valueTy (opExpr_notConstruct h))
+      access.symm writable (typed.strict strict) (typed.valueTy (opExpr_notConstruct h))
       (fun _ hw => filledScalarCell scalarAccess (type ▸ hw) held)
   · rw [← newName]
     exact ScalarChanges.assign locals.distinct (newName ▸ found) layout full held

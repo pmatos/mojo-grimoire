@@ -111,8 +111,11 @@ located before the call (`OperandAt.overwrite`, `PendingAt.overwrite`).
 The frame relates validation's variables to the run's environment by
 name, not by position (`ScalarFrame`). Validation lists a function's
 parameters in the reverse of the order in which the run binds them. Each
-variable has a cell of its own, found by its name, holding a blank or a
-value of its type as validation's state of it says (`ScalarCell`). The
+variable that is no reference has a cell, found by its name, holding a
+blank or a value of its type as validation's state of it says
+(`ScalarCell`); two of them share a cell only when both are `read`, and a
+reference bound with `ref` has no cell of its own
+([references](references.md#step-2-the-shared-frame-restated)). The
 variables of an inner scope give way, at its exit, to the outer ones,
 which keep the names they had (`ScopePost.outer`, `ScalarFrame.exit`).
 The cell of a variable the function does not own, a `read` or a `mut`

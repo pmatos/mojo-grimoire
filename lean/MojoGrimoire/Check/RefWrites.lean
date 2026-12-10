@@ -15,12 +15,11 @@ variable does, the change invalidates no reference.
 `y` is found initialized in the state that checking `e` leaves. The run
 reads `y` before it evaluates `e` (`MojoGrimoire.Soundness.assignRef_eq`),
 so `y` holds a value on entry wherever checking `e` leaves the variables as
-they were. That is not proved here: the restated frame (`37-2-frame`) is
-to prove it for the expressions of its fragment.
+they were. `MojoGrimoire.Soundness.refAssign_entry` proves it under its
+premises.
 
-The restated frame of step 2 of #37 (`37-2-frame`), and then the proof of
-references to `Int` and `Bool` (`RefFunctions`, the feature PR of that
-step), use these facts. They admit no new program.
+The proof of references to `Int` and `Bool` (`RefFunctions`, the feature
+PR of step 2 of #37) is to use these facts. They admit no new program.
 -/
 
 namespace MojoGrimoire.Check.RefFacts
