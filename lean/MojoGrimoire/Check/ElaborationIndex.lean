@@ -108,20 +108,20 @@ theorem index_elabStmt (ctx : Ctx) (h : NoIndexCalls ctx.owned) (s : Stmt) (afte
     indexCallBlock (elabStmt ctx s after) = indexCallStmt s := by
   match s with
   | .ifElse _ _ _ | .whileLoop _ _ =>
-    simp [elabStmt, indexCallBlock, indexCallStmt, index_append, index_drops h,
+    simp [elabStmt, elabStmtLive, indexCallBlock, indexCallStmt, index_append, index_drops h,
       index_elabBlockLive _ h, index_eq (stripExpr_elabExpr ..)]
   | .ret value =>
-    cases value <;> simp [elabStmt, indexCallBlock, indexCallStmt, index_eq (stripExpr_elabReturn ..)]
-  | .pass | .drop _ | .dropIfPresent _ => simp [elabStmt, indexCallBlock, indexCallStmt]
+    cases value <;> simp [elabStmt, elabStmtLive, indexCallBlock, indexCallStmt, index_eq (stripExpr_elabReturn ..)]
+  | .pass | .drop _ | .dropIfPresent _ => simp [elabStmt, elabStmtLive, indexCallBlock, indexCallStmt]
   | .decl x t init =>
-    cases init <;> simp [elabStmt, indexCallBlock, indexCallStmt, index_dropsAfter ctx h,
+    cases init <;> simp [elabStmt, elabStmtLive, indexCallBlock, indexCallStmt, index_dropsAfter ctx h,
       index_eq (stripExpr_elabExpr ..)]
-  | .assign p e => simp [elabStmt, index_assign ctx h]
+  | .assign p e => simp [elabStmt, elabStmtLive, index_assign ctx h]
   | .refDecl .. | .expr _ | .discard _ =>
-    simp [elabStmt, indexCallBlock, indexCallStmt, index_dropsAfter ctx h,
+    simp [elabStmt, elabStmtLive, indexCallBlock, indexCallStmt, index_dropsAfter ctx h,
       index_eq (stripExpr_elabExpr ..)]
   | .print _ =>
-    simp [elabStmt, elabPrintArgs, indexCallBlock, indexCallStmt, index_dropsAfter ctx h,
+    simp [elabStmt, elabStmtLive, elabPrintArgs, indexCallBlock, indexCallStmt, index_dropsAfter ctx h,
       indices_eq (stripExprs_elabPrintOps ..)]
 
 theorem index_elabBlockLive (ctx : Ctx) (h : NoIndexCalls ctx.owned) (b : List Stmt) (after : List Place) :
@@ -131,7 +131,7 @@ theorem index_elabBlockLive (ctx : Ctx) (h : NoIndexCalls ctx.owned) (b : List S
   | s :: rest =>
     simp only [elabBlockLive, indexCallBlock, index_append]
     rw [index_elabBlockLive {ctx with sl := (scopeAfter ctx.prog ctx.sl ctx.env s).1, env := (scopeAfter ctx.prog ctx.sl ctx.env s).2} h rest after]
-    split <;> simp [indexCallBlock, index_elabStmt _ h]
+    split <;> simp [indexCallBlock, elabStmtLive_snd, index_elabStmt _ h]
 end
 
 theorem index_elabBody (prog : Program) (sl : Slots) (env : TyEnv) (params : List Place)

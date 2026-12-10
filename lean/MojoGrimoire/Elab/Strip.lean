@@ -231,22 +231,22 @@ theorem stripBlock_elabStmt (ctx : Ctx) (s : Stmt) (after : List Place) :
     stripBlock (elabStmt ctx s after) = stripStmt s := by
   match s with
   | .ifElse c a b =>
-    simp [elabStmt, stripBlock, stripStmt, stripBlock_append, stripBlock_drops,
+    simp [elabStmt, elabStmtLive, stripBlock, stripStmt, stripBlock_append, stripBlock_drops,
       stripBlock_elabBlockLive, stripExpr_elabExpr]
   | .whileLoop c body =>
-    simp [elabStmt, stripBlock, stripStmt, stripBlock_append, stripBlock_drops,
+    simp [elabStmt, elabStmtLive, stripBlock, stripStmt, stripBlock_append, stripBlock_drops,
       stripBlock_elabBlockLive, stripExpr_elabExpr]
   | .ret value =>
-    cases value <;> simp [elabStmt, stripBlock, stripStmt, stripExpr_elabReturn]
-  | .pass | .drop _ | .dropIfPresent _ => simp [elabStmt, stripBlock, stripStmt]
+    cases value <;> simp [elabStmt, elabStmtLive, stripBlock, stripStmt, stripExpr_elabReturn]
+  | .pass | .drop _ | .dropIfPresent _ => simp [elabStmt, elabStmtLive, stripBlock, stripStmt]
   | .decl x t init =>
-    cases init <;> simp [elabStmt, stripBlock, stripStmt, stripBlock_dropsAfter,
+    cases init <;> simp [elabStmt, elabStmtLive, stripBlock, stripStmt, stripBlock_dropsAfter,
       stripExpr_elabExpr]
-  | .assign p e => simp [elabStmt, stripBlock_elabAssign]
+  | .assign p e => simp [elabStmt, elabStmtLive, stripBlock_elabAssign]
   | .refDecl .. | .expr _ | .discard _ =>
-    simp [elabStmt, stripBlock, stripStmt, stripBlock_dropsAfter, stripExpr_elabExpr]
+    simp [elabStmt, elabStmtLive, stripBlock, stripStmt, stripBlock_dropsAfter, stripExpr_elabExpr]
   | .print _ =>
-    simp [elabStmt, elabPrintArgs, stripBlock, stripStmt, stripBlock_dropsAfter,
+    simp [elabStmt, elabStmtLive, elabPrintArgs, stripBlock, stripStmt, stripBlock_dropsAfter,
       stripExprs_elabPrintOps]
 
 /-- Computing entry liveness alongside an elaborated block only inserts drops. -/
@@ -256,7 +256,7 @@ theorem stripBlock_elabBlockLive (ctx : Ctx) (b : List Stmt) (after : List Place
   | [] => simp [elabBlockLive, stripBlock]
   | s :: rest =>
     simp only [elabBlockLive, stripBlock, stripBlock_append, stripBlock_elabBlockLive _ rest after]
-    split <;> simp [stripBlock, stripBlock_elabStmt]
+    split <;> simp [stripBlock, elabStmtLive_snd, stripBlock_elabStmt]
 end
 
 /-- Elaborating a block only inserts drops. -/

@@ -104,38 +104,38 @@ theorem elabStmt_struct {L : List Name} {P : List (Name × Ty)} (ctx : Ctx) (fra
     (owned : ctx.owned = []) (s : Stmt) (after : List Place)
     (h : opStmt ctx.prog L P s = true) : elabStmt ctx s after = [s] := by
   match s with
-  | .pass | .decl _ _ none => simp [elabStmt, owned, drops, dropsAfter]
+  | .pass | .decl _ _ none => simp [elabStmt, elabStmtLive, owned, drops, dropsAfter]
   | .decl x t (some e) =>
     rcases (opStmt_decl h).2 with ⟨-, u, es, -, eq, -, -, elems⟩ | ⟨-, -, expr⟩
     · cases eq
-      simp [elabStmt, elabExpr_listLiteral ctx owned true u es _ elems, owned, drops, dropsAfter,
+      simp [elabStmt, elabStmtLive, elabExpr_listLiteral ctx owned true u es _ elems, owned, drops, dropsAfter,
         keptSlots]
-    · simp [elabStmt, elabExpr_field ctx owned true e _ (opArg_of_expr (expr e rfl).1), owned, drops,
+    · simp [elabStmt, elabStmtLive, elabExpr_field ctx owned true e _ (opArg_of_expr (expr e rfl).1), owned, drops,
       dropsAfter, keptSlots]
   | .assign (.var x) e =>
     simp only [opStmt, Bool.and_eq_true] at h
     exact assign_field ctx fragment owned x e after h.1.2
   | .print args =>
     simp only [opStmt, List.all_eq_true, Bool.and_eq_true] at h
-    simp [elabStmt, elabPrintArgs, printOps_field ctx owned args _ args fun e mem => (h e mem).1,
+    simp [elabStmt, elabStmtLive, elabPrintArgs, printOps_field ctx owned args _ args fun e mem => (h e mem).1,
       owned, drops, dropsAfter]
   | .ifElse c yes no =>
     simp only [opStmt, Bool.and_eq_true] at h
     obtain ⟨⟨⟨hc, -⟩, hy⟩, hn⟩ := h
-    simp [elabStmt, owned, drops, elabExpr_field ctx owned true c _ (opArg_of_expr hc),
+    simp [elabStmt, elabStmtLive, owned, drops, elabExpr_field ctx owned true c _ (opArg_of_expr hc),
       elabBlock_struct ctx fragment owned yes after hy, elabBlock_struct ctx fragment owned no after hn]
   | .whileLoop c body =>
     simp only [opStmt, Bool.and_eq_true] at h
     obtain ⟨⟨hc, -⟩, hb⟩ := h
-    simp [elabStmt, owned, drops, elabExpr_field ctx owned false c _ (opArg_of_expr hc),
+    simp [elabStmt, elabStmtLive, owned, drops, elabExpr_field ctx owned false c _ (opArg_of_expr hc),
       elabBlock_struct ctx fragment owned body _ hb]
   | .expr e =>
-    simp [elabStmt, owned, drops, dropsAfter,
+    simp [elabStmt, elabStmtLive, owned, drops, dropsAfter,
       elabExpr_field ctx owned true e _ (opArg_of_expr (opStmt_expr h).1)]
-  | .ret none => simp [elabStmt]
+  | .ret none => simp [elabStmt, elabStmtLive]
   | .ret (some e) =>
     simp only [opStmt, Bool.and_eq_true] at h
-    simp [elabStmt, elabReturn_field ctx owned e h.1]
+    simp [elabStmt, elabStmtLive, elabReturn_field ctx owned e h.1]
   | .assign (.field ..) _ | .assign (.index ..) _ | .assign (.transferred _) _
   | .refDecl .. | .discard _ | .drop _ | .dropIfPresent _ => simp [opStmt] at h
 termination_by structural s
@@ -150,7 +150,7 @@ theorem elabBlock_struct {L : List Name} {P : List (Name × Ty)} (ctx : Ctx) (fr
   | [] => rfl
   | s :: rest =>
     obtain ⟨hs, hr⟩ := Bool.and_eq_true_iff.mp h
-    simp [elabBlockLive, elabStmt_struct ctx fragment owned s _ hs]
+    simp [elabBlockLive, elabStmtLive_snd, elabStmt_struct ctx fragment owned s _ hs]
     let (sl, env) := scopeAfter ctx.prog ctx.sl ctx.env s
     exact elabBlock_struct { ctx with sl, env } fragment owned rest after hr
 termination_by structural body
