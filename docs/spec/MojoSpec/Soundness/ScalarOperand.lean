@@ -7,31 +7,57 @@ open MojoSpecSite
 
 #doc (Manual) "Scalar operands and delayed reads" =>
 
-:::moduleDocs (fingerprint := "13440989786702667947")
+:::moduleDocs
 :::
 
 A scalar operand may retain a reference to a cell until its value is needed. An operand may call a function, which adds cells to the store and may overwrite the scalar of a variable passed `mut` with another of the same type, so an operand located before a later one is evaluated still holds a value of its type when the operation loads it. Dropping nothing, and destroying a complete scalar, change nothing.
 
-:::readable MojoGrimoire.Soundness.OperandAt MojoGrimoire.Soundness.OperandAt.rank MojoGrimoire.Soundness.OperandAt.overwrite (fingerprint := "15172929016503072756")
+:::readable MojoGrimoire.Soundness.OperandAt MojoGrimoire.Soundness.OperandAt.rank MojoGrimoire.Soundness.OperandAt.overwrite
 A scalar operand is either a value of its type or a reference to a complete scalar of its type in a cell. It can name a scalar variable, a field of a struct parameter, or an element of a list variable. Both kinds load at the usual operand rank, and both keep their type in every store that overwrites their own.
 :::
 
-:::readable MojoGrimoire.Soundness.inspectPart MojoGrimoire.Soundness.readPart (fingerprint := "7642592404369096782")
+:::readable MojoGrimoire.Soundness.inspectPart MojoGrimoire.Soundness.readPart
 The part of a cell at a path is inspected with no change, and a complete scalar there is read with no change.
 :::
 
-:::readable MojoGrimoire.Soundness.readSlot MojoGrimoire.Soundness.readRoot (fingerprint := "13618919544525300048")
+:::readable MojoGrimoire.Soundness.readSlot MojoGrimoire.Soundness.readRoot
 A reference to a complete scalar can be read at every depth, with or without the elements of a list, and the read changes nothing.
 :::
 
-:::readable MojoGrimoire.Soundness.readVariableRef MojoGrimoire.Soundness.Gives.exec (fingerprint := "17218820319930804288")
+:::readable MojoGrimoire.Soundness.readVariableRef MojoGrimoire.Soundness.Gives.exec
 A variable denotes its innermost matching binding. A step that only reads keeps every cell of the store, so it overwrites it for any variables.
 :::
 
-:::readable MojoGrimoire.Soundness.ScalarEvaluation (fingerprint := "10475685987706600654")
+:::readable MojoGrimoire.Soundness.ScalarEvaluation
 *Definition: the evaluations of an expression.* The same scalar expression can supply a value, an operand or a result. Each is of the expression's type and overwrites the store it starts from for the variables; an operand that refers to a cell finds a scalar of its type there in the store it leaves.
 :::
 
-:::readable MojoGrimoire.Soundness.dropEmptyRead MojoGrimoire.Soundness.destroyScalar (fingerprint := "7311136348853413004")
+:::readable MojoGrimoire.Soundness.dropEmptyRead MojoGrimoire.Soundness.destroyScalar
 An empty cleanup schedule and destruction of a complete scalar preserve the execution state. Each operation still charges its fuel and stack depth.
 :::
+
+```pins
+MojoGrimoire.Soundness.OperandAt 2188324193946420059
+
+MojoGrimoire.Soundness.OperandAt.rank 1294329931811274032
+
+MojoGrimoire.Soundness.OperandAt.overwrite 5057596139885106475
+
+MojoGrimoire.Soundness.inspectPart 15926394439439403976
+
+MojoGrimoire.Soundness.readPart 13569568894983127245
+
+MojoGrimoire.Soundness.readSlot 5753083347791772467
+
+MojoGrimoire.Soundness.readRoot 4319328057632319476
+
+MojoGrimoire.Soundness.readVariableRef 1434967738086416231
+
+MojoGrimoire.Soundness.Gives.exec 2414849999503112864
+
+MojoGrimoire.Soundness.ScalarEvaluation 10475685987706600654
+
+MojoGrimoire.Soundness.dropEmptyRead 13208801126784753094
+
+MojoGrimoire.Soundness.destroyScalar 1217742531426828897
+```

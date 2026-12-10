@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Assigning a subscript of a struct: readable blocks" =>
 
-:::moduleDocs (fingerprint := "6721598130687837642")
+:::moduleDocs
 :::
 
 The assignment of a subscript of a struct. Inference makes
@@ -28,13 +28,13 @@ assigned only through a reference that may be changed through
 typed the subscript's receiver, before its index and the value
 (`rejectSetterOnly`).
 
-:::readable MojoGrimoire.Check.valueSubscript (fingerprint := "12469105936927497755")
+:::readable MojoGrimoire.Check.valueSubscript
 *Definition: a subscript read through its getter.* A subscript `q[i]` of
 a struct that declares `__getitem__` but not `__setitem__` is what its
 getter gives: the call `S.__getitem__(q, i)`.
 :::
 
-:::readable MojoGrimoire.Check.rejectSetterOnly (fingerprint := "16064886053948490771")
+:::readable MojoGrimoire.Check.rejectSetterOnly
 *Rule: a subscript with no getter.* A place, read or assigned to, that
 holds a subscript `q[i]` of a struct with a setter and no getter is
 $`\mathsf{missingMethod}` of `__getitem__`. Mojo reports it
@@ -47,7 +47,7 @@ cannot be typed, such as one read through a getter, is left to the
 checking that reports its error.
 :::
 
-:::readable MojoGrimoire.Check.assignGetter (fingerprint := "13529389863745157033")
+:::readable MojoGrimoire.Check.assignGetter
 *Rule: assigning a subscript with no setter.* Mojo first types
 the getter call `q[i]`, by reference: its type errors and its implicit
 copies come first, but not the errors of a later pass, such as a read of
@@ -61,7 +61,7 @@ $`\mathsf{notAList}`, as for the other subscripts of a struct used as
 places.
 :::
 
-:::readable MojoGrimoire.Check.checkSetter (fingerprint := "17117543831646741188")
+:::readable MojoGrimoire.Check.checkSetter
 *Definition: checking a setter call.* Before it checks `q[i] = v` as the
 call `S.__setitem__(q, i, v)`, Mojo checks the types of the getter
 call `q[i]`, which is never made, so its implicit copies and the errors of
@@ -71,3 +71,13 @@ setter call, after its receiver, and a literal with no type expected,
 also with releases around it, is not checked against the getter's result.
 Validation's state is left as it was.
 :::
+
+```pins
+MojoGrimoire.Check.valueSubscript 12469105936927497755
+
+MojoGrimoire.Check.rejectSetterOnly 16064886053948490771
+
+MojoGrimoire.Check.assignGetter 13529389863745157033
+
+MojoGrimoire.Check.checkSetter 17117543831646741188
+```

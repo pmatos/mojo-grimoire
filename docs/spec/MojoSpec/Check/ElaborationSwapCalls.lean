@@ -7,25 +7,119 @@ open MojoSpecSite
 
 #doc (Manual) "Calls under the declarations of the explicit form" =>
 
-:::moduleDocs (fingerprint := "17786101549361671836")
+:::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.SwapPreservation.refResult_eq MojoGrimoire.Check.SwapPreservation.returnsRef_eq MojoGrimoire.Check.SwapPreservation.rejectIntElem_eq MojoGrimoire.Check.SwapPreservation.calleeBody_eq MojoGrimoire.Check.SwapPreservation.instCall_eq MojoGrimoire.Check.SwapPreservation.passIntElem_eq MojoGrimoire.Check.SwapPreservation.recheckIntElemArgs_eq MojoGrimoire.Check.SwapPreservation.passPlace_eq MojoGrimoire.Check.SwapPreservation.passPlaceArg_eq MojoGrimoire.Check.SwapPreservation.typeFirst_eq MojoGrimoire.Check.SwapPreservation.passExprArg_eq (fingerprint := "15212402465217361638")
+:::readable MojoGrimoire.Check.SwapPreservation.refResult_eq MojoGrimoire.Check.SwapPreservation.returnsRef_eq MojoGrimoire.Check.SwapPreservation.rejectIntElem_eq MojoGrimoire.Check.SwapPreservation.calleeBody_eq MojoGrimoire.Check.SwapPreservation.instCall_eq MojoGrimoire.Check.SwapPreservation.passIntElem_eq MojoGrimoire.Check.SwapPreservation.recheckIntElemArgs_eq MojoGrimoire.Check.SwapPreservation.passPlace_eq MojoGrimoire.Check.SwapPreservation.passPlaceArg_eq MojoGrimoire.Check.SwapPreservation.typeFirst_eq MojoGrimoire.Check.SwapPreservation.passExprArg_eq
 The value a call that returns a reference gives, whether an operand returns a reference, the temporary a place through an element of an `Int` is passed as and the rejection of one that a change invalidated, the name of the body a call instantiates, the record of that instantiation, the passing of a place, through the element of an `Int` included, or of any other operand to a parameter, and the typing of a call's receiver and arguments before its misfit, are the same under the declarations of the explicit form, for every check of the operands themselves. The explicit form keeps every function, struct and method with its name, parameters and result, and whether a struct declares an `__init__`.
 :::
 
-:::readable MojoGrimoire.Check.SwapPreservation.cleanup_eq MojoGrimoire.Check.SwapPreservation.gettersHaveCleanup_eq MojoGrimoire.Check.SwapPreservation.endDrops_eq MojoGrimoire.Check.SwapPreservation.getterOperand_eq MojoGrimoire.Check.SwapPreservation.readCaptured_eq MojoGrimoire.Check.SwapPreservation.readBorrowingArgs_eq MojoGrimoire.Check.SwapPreservation.checkPreCall_eq MojoGrimoire.Check.SwapPreservation.checkPrintLiteralDrops_eq MojoGrimoire.Check.SwapPreservation.checkCleanup_eq (fingerprint := "13228372803451460495")
+:::readable MojoGrimoire.Check.SwapPreservation.cleanup_eq MojoGrimoire.Check.SwapPreservation.gettersHaveCleanup_eq MojoGrimoire.Check.SwapPreservation.endDrops_eq MojoGrimoire.Check.SwapPreservation.getterOperand_eq MojoGrimoire.Check.SwapPreservation.readCaptured_eq MojoGrimoire.Check.SwapPreservation.readBorrowingArgs_eq MojoGrimoire.Check.SwapPreservation.checkPreCall_eq MojoGrimoire.Check.SwapPreservation.checkPrintLiteralDrops_eq MojoGrimoire.Check.SwapPreservation.checkCleanup_eq
 Whether a call through a getter is followed by destructions, the destruction of the places released after an operation, the operand a getter reads, the reads of the operands a getter captures and of the arguments that borrow from a destroyed place, and the destructions before and after an operation, are the same under the declarations of the explicit form.
 :::
 
-:::readable MojoGrimoire.Check.SwapPreservation.rank_eq MojoGrimoire.Check.SwapPreservation.callLoadOrder_eq MojoGrimoire.Check.SwapPreservation.loads_eq MojoGrimoire.Check.SwapPreservation.checkGetterLoads_eq MojoGrimoire.Check.SwapPreservation.finishGetterLoads_eq MojoGrimoire.Check.SwapPreservation.checkArgLiteralDrops_eq MojoGrimoire.Check.SwapPreservation.forM_checkArgLiteralDrops_eq MojoGrimoire.Check.SwapPreservation.finishCall_eq (fingerprint := "7250012516472420560")
+:::readable MojoGrimoire.Check.SwapPreservation.rank_eq MojoGrimoire.Check.SwapPreservation.callLoadOrder_eq MojoGrimoire.Check.SwapPreservation.loads_eq MojoGrimoire.Check.SwapPreservation.checkGetterLoads_eq MojoGrimoire.Check.SwapPreservation.finishGetterLoads_eq MojoGrimoire.Check.SwapPreservation.checkArgLiteralDrops_eq MojoGrimoire.Check.SwapPreservation.forM_checkArgLiteralDrops_eq MojoGrimoire.Check.SwapPreservation.finishCall_eq
 The order in which the loads of a call's getter arguments are checked, each load, and the checks that finish a call once its arguments are read, are the same under the declarations of the explicit form.
 :::
 
-:::readable MojoGrimoire.Check.SwapPreservation.hasMethod_eq MojoGrimoire.Check.SwapPreservation.form_eq MojoGrimoire.Check.SwapPreservation.formTy_eq MojoGrimoire.Check.SwapPreservation.operandTy_eq MojoGrimoire.Check.SwapPreservation.lacks_eq MojoGrimoire.Check.SwapPreservation.missingGetter_eq MojoGrimoire.Check.SwapPreservation.rejectMissingGetter_eq MojoGrimoire.Check.SwapPreservation.unaryMisfit_eq MojoGrimoire.Check.SwapPreservation.throughGetter_eq MojoGrimoire.Check.SwapPreservation.structMethod_eq MojoGrimoire.Check.SwapPreservation.structMisfit_eq (fingerprint := "3839595623394486023")
+:::readable MojoGrimoire.Check.SwapPreservation.hasMethod_eq MojoGrimoire.Check.SwapPreservation.form_eq MojoGrimoire.Check.SwapPreservation.formTy_eq MojoGrimoire.Check.SwapPreservation.operandTy_eq MojoGrimoire.Check.SwapPreservation.lacks_eq MojoGrimoire.Check.SwapPreservation.missingGetter_eq MojoGrimoire.Check.SwapPreservation.rejectMissingGetter_eq MojoGrimoire.Check.SwapPreservation.unaryMisfit_eq MojoGrimoire.Check.SwapPreservation.throughGetter_eq MojoGrimoire.Check.SwapPreservation.structMethod_eq MojoGrimoire.Check.SwapPreservation.structMisfit_eq
 Whether a type has a method, the type an operand's form gives, the method a type lacks, the missing getter of a subscript of a struct with a setter and no getter and the check that rejects it, the misfit of a unary operator, whether a place goes through a struct's getter, and the misfit of a struct's method, are the same, and a struct's method of a given name is the method of the source with its body made explicit, so it has the same parameters and result under the declarations of the explicit form.
 :::
 
-:::readable MojoGrimoire.Check.SwapPreservation.methodCall_eq MojoGrimoire.Check.SwapPreservation.methodUnaryTy_eq MojoGrimoire.Check.SwapPreservation.lenCall_eq MojoGrimoire.Check.SwapPreservation.rejectNoneCopy_eq MojoGrimoire.Check.SwapPreservation.rejectCalledVar_eq MojoGrimoire.Check.SwapPreservation.calledMethodSig_eq MojoGrimoire.Check.SwapPreservation.seqCallMisfit_eq (fingerprint := "14000620805852304886")
+:::readable MojoGrimoire.Check.SwapPreservation.methodCall_eq MojoGrimoire.Check.SwapPreservation.methodUnaryTy_eq MojoGrimoire.Check.SwapPreservation.lenCall_eq MojoGrimoire.Check.SwapPreservation.rejectNoneCopy_eq MojoGrimoire.Check.SwapPreservation.rejectCalledVar_eq MojoGrimoire.Check.SwapPreservation.calledMethodSig_eq MojoGrimoire.Check.SwapPreservation.seqCallMisfit_eq
 A method call, the type of a unary operator, a call of `len`, the rejection of a copy of a value that cannot be copied, of a call of a variable, the signature of a called method, and the misfit of a call of a comparison method from the types of its receiver and its named operand, are the same under the declarations of the explicit form, for every check of the arguments.
 :::
+
+```pins
+MojoGrimoire.Check.SwapPreservation.refResult_eq 1707132700543141316
+
+MojoGrimoire.Check.SwapPreservation.returnsRef_eq 13105335876592664571
+
+MojoGrimoire.Check.SwapPreservation.rejectIntElem_eq 12927665477167742303
+
+MojoGrimoire.Check.SwapPreservation.calleeBody_eq 1219662623454974288
+
+MojoGrimoire.Check.SwapPreservation.instCall_eq 2937662531548432995
+
+MojoGrimoire.Check.SwapPreservation.passIntElem_eq 11879924166250652843
+
+MojoGrimoire.Check.SwapPreservation.recheckIntElemArgs_eq 8452714580750575402
+
+MojoGrimoire.Check.SwapPreservation.passPlace_eq 5051260638787794214
+
+MojoGrimoire.Check.SwapPreservation.passPlaceArg_eq 14022552234781025801
+
+MojoGrimoire.Check.SwapPreservation.typeFirst_eq 13526784504460420131
+
+MojoGrimoire.Check.SwapPreservation.passExprArg_eq 11414598395108962152
+
+MojoGrimoire.Check.SwapPreservation.cleanup_eq 3447624984048506113
+
+MojoGrimoire.Check.SwapPreservation.gettersHaveCleanup_eq 18104158486733489519
+
+MojoGrimoire.Check.SwapPreservation.endDrops_eq 18226190702254402397
+
+MojoGrimoire.Check.SwapPreservation.getterOperand_eq 1946282281001313577
+
+MojoGrimoire.Check.SwapPreservation.readCaptured_eq 2301167732561188819
+
+MojoGrimoire.Check.SwapPreservation.readBorrowingArgs_eq 143831588983453993
+
+MojoGrimoire.Check.SwapPreservation.checkPreCall_eq 5934628029338913365
+
+MojoGrimoire.Check.SwapPreservation.checkPrintLiteralDrops_eq 2954851718572691189
+
+MojoGrimoire.Check.SwapPreservation.checkCleanup_eq 17533793654960185543
+
+MojoGrimoire.Check.SwapPreservation.rank_eq 13131017942056636284
+
+MojoGrimoire.Check.SwapPreservation.callLoadOrder_eq 2272150354367393174
+
+MojoGrimoire.Check.SwapPreservation.loads_eq 10549049148550872819
+
+MojoGrimoire.Check.SwapPreservation.checkGetterLoads_eq 6424598482950865887
+
+MojoGrimoire.Check.SwapPreservation.finishGetterLoads_eq 558049036692366875
+
+MojoGrimoire.Check.SwapPreservation.checkArgLiteralDrops_eq 10938017166801189084
+
+MojoGrimoire.Check.SwapPreservation.forM_checkArgLiteralDrops_eq 1883806554077248887
+
+MojoGrimoire.Check.SwapPreservation.finishCall_eq 15628381323973163277
+
+MojoGrimoire.Check.SwapPreservation.hasMethod_eq 9501915213200964350
+
+MojoGrimoire.Check.SwapPreservation.form_eq 4210749382275456593
+
+MojoGrimoire.Check.SwapPreservation.formTy_eq 14462826904143552172
+
+MojoGrimoire.Check.SwapPreservation.operandTy_eq 15058068959102752943
+
+MojoGrimoire.Check.SwapPreservation.lacks_eq 11691075176134120861
+
+MojoGrimoire.Check.SwapPreservation.missingGetter_eq 15221219194959936198
+
+MojoGrimoire.Check.SwapPreservation.rejectMissingGetter_eq 9404874598920168410
+
+MojoGrimoire.Check.SwapPreservation.unaryMisfit_eq 15580021005572063569
+
+MojoGrimoire.Check.SwapPreservation.throughGetter_eq 10296116476122641950
+
+MojoGrimoire.Check.SwapPreservation.structMethod_eq 17910283647322698733
+
+MojoGrimoire.Check.SwapPreservation.structMisfit_eq 5817877490424404708
+
+MojoGrimoire.Check.SwapPreservation.methodCall_eq 1976174840319506219
+
+MojoGrimoire.Check.SwapPreservation.methodUnaryTy_eq 13550931352037710935
+
+MojoGrimoire.Check.SwapPreservation.lenCall_eq 113887012436126096
+
+MojoGrimoire.Check.SwapPreservation.rejectNoneCopy_eq 2384508368775698260
+
+MojoGrimoire.Check.SwapPreservation.rejectCalledVar_eq 6619233768291619973
+
+MojoGrimoire.Check.SwapPreservation.calledMethodSig_eq 4809985985949048791
+
+MojoGrimoire.Check.SwapPreservation.seqCallMisfit_eq 13580185493883406720
+```

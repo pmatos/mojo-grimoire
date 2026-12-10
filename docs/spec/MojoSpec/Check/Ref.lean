@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "References: readable blocks" =>
 
-:::moduleDocs (fingerprint := "12933290915385433403")
+:::moduleDocs
 :::
 
 The checking of references: what a `ref` binding or a returned reference may
@@ -37,7 +37,7 @@ list an origin of their own. A `read` parameter of type `Int` or `Bool` has
 no memory origin, so an origin may not name one, which validation reports
 when no other declaration's resolution may fail first.
 
-:::readable MojoGrimoire.Check.locatePlace MojoGrimoire.Check.readOuterIndexBase MojoGrimoire.Check.refOfPlace MojoGrimoire.Check.noMemoryOrigin MojoGrimoire.Check.refTarget MojoGrimoire.Check.refCall MojoGrimoire.Check.refLocated MojoGrimoire.Check.refReturn (pin := MojoGrimoire.Check.structMisfit) (fingerprint := "5384849096104786651")
+:::readable MojoGrimoire.Check.locatePlace MojoGrimoire.Check.readOuterIndexBase MojoGrimoire.Check.refOfPlace MojoGrimoire.Check.noMemoryOrigin MojoGrimoire.Check.refTarget MojoGrimoire.Check.refCall MojoGrimoire.Check.refLocated MojoGrimoire.Check.refReturn (pin := MojoGrimoire.Check.structMisfit)
 *Rule: what a reference names.* $`\mathsf{ref}~x = e` needs $`e` to be a
 place, which it locates: a bare or field place is not read, while a
 subscript reads the container it indexes; or a call or a method call whose
@@ -83,7 +83,7 @@ returned reference to such a place is $`\mathsf{escapingReference}` by
 the rule of a returned reference, or of a declared origin.
 :::
 
-:::readable MojoGrimoire.Check.refSubscripts (fingerprint := "12600636633277814195")
+:::readable MojoGrimoire.Check.refSubscripts
 *Rule: references that a subscript changes.* A reference bound with
 `ref` is subscripted as one that may change when it may be changed, as
 the rule above finds, with each `ref` parameter taken as one that may
@@ -94,7 +94,7 @@ call returns through a `read` parameter is subscripted as one that may
 not.
 :::
 
-:::readable MojoGrimoire.Check.withinOrigin (fingerprint := "16684585582372494429")
+:::readable MojoGrimoire.Check.withinOrigin
 *Rule: a returned reference.* A function that returns a reference returns
 one within its origin: each origin of the returned location, with its
 indices into arrays left out, is a parameter the origin names. Mojo
@@ -103,7 +103,7 @@ one, or anything under one, is $`\mathsf{escapingReference}`; an element
 of an array, at any depth, stays within the array's origin.
 :::
 
-:::readable MojoGrimoire.Check.checkOrigin (fingerprint := "12797514180031292170")
+:::readable MojoGrimoire.Check.checkOrigin
 *Rule: declared origins.* A function that returns a reference has a result,
 and its origin names only parameters passed as locations: `read`, `mut`
 or `ref`. A `var` parameter dies with the call, so a reference into it
@@ -117,3 +117,29 @@ names in order, until a name it does not know, once it has resolved the
 types of the parameters and the result, and before a $`\mathsf{None}`
 result and the other parameters' conventions.
 :::
+
+```pins
+MojoGrimoire.Check.locatePlace 8185432249138086994
+
+MojoGrimoire.Check.readOuterIndexBase 1421313206474741548
+
+MojoGrimoire.Check.refOfPlace 230962414609795833
+
+MojoGrimoire.Check.noMemoryOrigin 14965463027077775464
+
+MojoGrimoire.Check.refTarget 3619579956020525997
+
+MojoGrimoire.Check.refCall 10627813839007322898
+
+MojoGrimoire.Check.refLocated 3230477231793381985
+
+MojoGrimoire.Check.refReturn 11325505356999429074
+
+MojoGrimoire.Check.structMisfit 185020710447029872
+
+MojoGrimoire.Check.refSubscripts 12600636633277814195
+
+MojoGrimoire.Check.withinOrigin 16684585582372494429
+
+MojoGrimoire.Check.checkOrigin 12797514180031292170
+```

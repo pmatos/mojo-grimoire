@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Statements: readable blocks" =>
 
-:::moduleDocs (fingerprint := "8988138814797052681")
+:::moduleDocs
 :::
 
 The checking of statements. `MojoGrimoire.Check.Block` checks the blocks
@@ -87,12 +87,12 @@ added, since the next iteration starts so; the state after the loop has
 them too. The changes recorded for operands start afresh with each
 statement.
 
-:::readable MojoGrimoire.Check.checkExpr (fingerprint := "3223054206876701945")
+:::readable MojoGrimoire.Check.checkExpr
 *Definition: an expression's type.* An expression used as a value is
 checked by `checkExprAs`, not as a reference, and has the type it gives.
 :::
 
-:::readable MojoGrimoire.Check.checkPrintArg (fingerprint := "4134136519735926903")
+:::readable MojoGrimoire.Check.checkPrintArg
 *Rule: printing.* `print` takes string literals, and values it can write:
 those of type $`\mathsf{Int}` or $`\mathsf{Bool}`, and lists and arrays
 of values it can write, nested ones included. It reads a place by
@@ -106,7 +106,7 @@ when the literal is built and before `print` writes
 (`checkPrintLiteralDrops`).
 :::
 
-:::readable MojoGrimoire.Check.checkConstructed MojoGrimoire.Check.borrowingArgs (fingerprint := "4813201034750362138")
+:::readable MojoGrimoire.Check.checkConstructed MojoGrimoire.Check.borrowingArgs
 *Rule: building into an element.* $`p = e` is rejected as
 $`\mathsf{argumentExclusivity}` when $`e` is a call that builds its result
 in place and either is passed `mut`, or `ref` when it may change it, a
@@ -122,7 +122,7 @@ result, such as a list method that gives an element, always does. $`\mathsf{List
 by `ref`.
 :::
 
-:::readable MojoGrimoire.Check.argOwn MojoGrimoire.Check.valueOwn MojoGrimoire.Check.checkInitValue (fingerprint := "17581194773785716347")
+:::readable MojoGrimoire.Check.argOwn MojoGrimoire.Check.valueOwn MojoGrimoire.Check.checkInitValue
 *Rule: initializing values.* A value that initializes a declared variable,
 a place assigned to, or a function's result must have its type. A literal
 $`[e^*]_{?}`, which has no list or array expected, where that
@@ -146,13 +146,13 @@ In the type phase, which skips that literal's failure, it initializes the
 value with no other check.
 :::
 
-:::readable MojoGrimoire.Check.checkReturnValue (fingerprint := "4341647539563404720")
+:::readable MojoGrimoire.Check.checkReturnValue
 *Rule: returned values.* `return x` moves the variable $`x` out when the
 function owns it, as Mojo does; any other returned expression is checked as
 an expression, so a place is copied implicitly.
 :::
 
-:::readable MojoGrimoire.Check.checkDeclInput MojoGrimoire.Check.checkAssign MojoGrimoire.Check.listUnknown MojoGrimoire.Check.rejectBinarySelf MojoGrimoire.Check.checkSimple (fingerprint := "13027280759869435828")
+:::readable MojoGrimoire.Check.checkDeclInput MojoGrimoire.Check.checkAssign MojoGrimoire.Check.listUnknown MojoGrimoire.Check.rejectBinarySelf MojoGrimoire.Check.checkSimple
 *Rule: statements.* A statement that holds no block is checked so; an
 `if` and a loop are checked by the rule of blocks, in the next section.
 
@@ -276,6 +276,42 @@ That the old value may not end is a check of the flow phase's last
 stage, `ends`.
 :::
 
-:::readable MojoGrimoire.Check.checkSimple_expr MojoGrimoire.Check.checkSimple_expr_place MojoGrimoire.Check.checkSimple_expr_transfer MojoGrimoire.Check.checkSimple_plainExpr (fingerprint := "16655571436068387098")
+:::readable MojoGrimoire.Check.checkSimple_expr MojoGrimoire.Check.checkSimple_expr_place MojoGrimoire.Check.checkSimple_expr_transfer MojoGrimoire.Check.checkSimple_plainExpr
 *Rule: expression statements.* An expression on a line of its own must have a type. A call also follows the rules for subscript setters and may return a reference only if it does not point into a temporary. A place on a line of its own is typed and, through the elements and $`q\,\hat{}` it goes through, located; it is neither copied nor moved, so a bare variable or a field of one may be empty, while an element and $`q\,\hat{}` need the value each reads. $`p\,\hat{}` there is checked as a transfer, with the value it would give up, but moves nothing. An integer or Boolean literal, or an operator expression, only needs its expression validated.
 :::
+
+```pins
+MojoGrimoire.Check.checkExpr 3223054206876701945
+
+MojoGrimoire.Check.checkPrintArg 4134136519735926903
+
+MojoGrimoire.Check.checkConstructed 15505361702813980463
+
+MojoGrimoire.Check.borrowingArgs 16802487091755579682
+
+MojoGrimoire.Check.argOwn 16552237331216839305
+
+MojoGrimoire.Check.valueOwn 9917130075395448022
+
+MojoGrimoire.Check.checkInitValue 7978921325269939544
+
+MojoGrimoire.Check.checkReturnValue 4341647539563404720
+
+MojoGrimoire.Check.checkDeclInput 15880327665142357538
+
+MojoGrimoire.Check.checkAssign 8604325236614533082
+
+MojoGrimoire.Check.listUnknown 9214298956045258247
+
+MojoGrimoire.Check.rejectBinarySelf 6238620135737697616
+
+MojoGrimoire.Check.checkSimple 17919387124438026859
+
+MojoGrimoire.Check.checkSimple_expr 13138460822930233764
+
+MojoGrimoire.Check.checkSimple_expr_place 16217199582616372225
+
+MojoGrimoire.Check.checkSimple_expr_transfer 1357806951873319328
+
+MojoGrimoire.Check.checkSimple_plainExpr 3241196224494836560
+```

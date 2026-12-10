@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Self in methods: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3860746205794121184")
+:::moduleDocs
 :::
 
 `Self` in the methods of a struct.
@@ -30,7 +30,7 @@ Every operator method that takes another value of its struct needs
 struct, is left as it is: validation rejects the struct that no program
 declares.
 
-:::readable MojoGrimoire.Parse.Ty.withSelf MojoGrimoire.Parse.Place.withSelf MojoGrimoire.Parse.Expr.withSelf MojoGrimoire.Parse.Expr.listWithSelf MojoGrimoire.Parse.Stmt.withSelf MojoGrimoire.Parse.Stmt.blockWithSelf (fingerprint := "12302949798851947923")
+:::readable MojoGrimoire.Parse.Ty.withSelf MojoGrimoire.Parse.Place.withSelf MojoGrimoire.Parse.Expr.withSelf MojoGrimoire.Parse.Expr.listWithSelf MojoGrimoire.Parse.Stmt.withSelf MojoGrimoire.Parse.Stmt.blockWithSelf
 *Definition: replacing Self.* `Self` is replaced by the struct $`S` in a
 type, also inside a list or an array type, and in every type that a
 place, an expression or a statement holds: the type of a declared
@@ -39,10 +39,28 @@ also the struct's name as the receiver of a method call written through
 it, $`\mathtt{Self}.m(\ldots)`, which calls the method of the struct.
 :::
 
-:::readable MojoGrimoire.Parse.FunDecl.withSelf MojoGrimoire.Parse.resolveSelf (fingerprint := "13629624024399227820")
+:::readable MojoGrimoire.Parse.FunDecl.withSelf MojoGrimoire.Parse.resolveSelf
 *Definition: Self in a program.* In each struct's methods, initializers,
 destructor and destructor declarations, `Self` is the struct: in the
 types of their parameters and results, and inside their bodies. The
 fields of a struct, and the functions of the program, keep `Self` as
 written.
 :::
+
+```pins
+MojoGrimoire.Parse.Ty.withSelf 17103339131054620999
+
+MojoGrimoire.Parse.Place.withSelf 17938409079018026660
+
+MojoGrimoire.Parse.Expr.withSelf 7928607763771136788
+
+MojoGrimoire.Parse.Expr.listWithSelf 5355814469579581688
+
+MojoGrimoire.Parse.Stmt.withSelf 7588802165756710484
+
+MojoGrimoire.Parse.Stmt.blockWithSelf 17776440309945498599
+
+MojoGrimoire.Parse.FunDecl.withSelf 12131828267159145869
+
+MojoGrimoire.Parse.resolveSelf 18347358164469890734
+```

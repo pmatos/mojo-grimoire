@@ -13,14 +13,14 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Errors: readable blocks" =>
 
-:::moduleDocs (fingerprint := "4067646592102000041")
+:::moduleDocs
 :::
 
 The ways validation rejects a program. Each rejection names a class
 of error and the declaration it was found in. Each class stands for a
 kind of Mojo's diagnostics; Mojo's wording is not specified.
 
-:::readable MojoGrimoire.Check.CheckError (fingerprint := "11515498697780700189")
+:::readable MojoGrimoire.Check.CheckError
 *Definition: the classes of error.* Validation rejects a program with one
 of these classes, each with the names or types it concerns:
 
@@ -98,9 +98,15 @@ of these classes, each with the names or types it concerns:
   an element of a list after the list changed (`invalidatedReference`).
 :::
 
-:::readable MojoGrimoire.Check.Rejection (fingerprint := "11806667538347354827")
+:::readable MojoGrimoire.Check.Rejection
 *Definition: a rejection.* A rejection is a class of error and the
 declaration it was found in: a function `f`, a method `S.m`, an
 initializer `S.__init__`, a destructor `S.__deinit__`, a struct `S` for
 its fields, or nothing for an error about the whole program.
 :::
+
+```pins
+MojoGrimoire.Check.CheckError 11515498697780700189
+
+MojoGrimoire.Check.Rejection 11806667538347354827
+```

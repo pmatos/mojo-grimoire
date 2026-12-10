@@ -7,17 +7,29 @@ open MojoSpecSite
 
 #doc (Manual) "From valid bodies to a valid explicit program" =>
 
-:::moduleDocs (fingerprint := "18321889671310761380")
+:::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.ValidationPreservation.BodyPasses MojoGrimoire.Check.ValidationPreservation.tiers_iff MojoGrimoire.Check.ValidationPreservation.checks_iff (fingerprint := "18219710047658954815")
+:::readable MojoGrimoire.Check.ValidationPreservation.BodyPasses MojoGrimoire.Check.ValidationPreservation.tiers_iff MojoGrimoire.Check.ValidationPreservation.checks_iff
 Each selected index policy requires type and ownership validation to succeed along with destructor instantiation. The ordinary policy always applies. Indexed calls select the strict policy, and certain conditions also require the rules for folded values.
 :::
 
-:::readable MojoGrimoire.Check.ValidationPreservation.recheck_iff (fingerprint := "16550385379586280259")
+:::readable MojoGrimoire.Check.ValidationPreservation.recheck_iff
 Consider an accepted source program whose two forms select the same index and folding policies. Its destructor instantiations already succeed on its explicit bodies. Validity of the explicit program is then equivalent to successful type and ownership validation under the selected policies, with the extra folded-condition rules when required.
 :::
 
-:::readable MojoGrimoire.Check.ValidationPreservation.checkElaborated_of_bodies (fingerprint := "17474152312192128508")
+:::readable MojoGrimoire.Check.ValidationPreservation.checkElaborated_of_bodies
 Suppose each relevant valid function, initializer, method and destructor remains valid with ownership made explicit. Its type result must also retain the same missing return, when present. Given agreement of the folding and index policies, these body facts suffice for every accepted source program to pass validation directly on the form containing the inserted destructions.
 :::
+
+```pins
+MojoGrimoire.Check.ValidationPreservation.BodyPasses 18149486088755862248
+
+MojoGrimoire.Check.ValidationPreservation.tiers_iff 3681037101680728111
+
+MojoGrimoire.Check.ValidationPreservation.checks_iff 558467760896945576
+
+MojoGrimoire.Check.ValidationPreservation.recheck_iff 16550385379586280259
+
+MojoGrimoire.Check.ValidationPreservation.checkElaborated_of_bodies 17474152312192128508
+```

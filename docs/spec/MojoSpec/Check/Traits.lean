@@ -13,13 +13,13 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Declared traits: readable blocks" =>
 
-:::moduleDocs (fingerprint := "4451732494662556129")
+:::moduleDocs
 :::
 
 The rules that the traits a struct declares set on its declaration, past
 those of copying.
 
-:::readable MojoGrimoire.Check.trivialTrait MojoGrimoire.Check.checkTrivialDestructor MojoGrimoire.Check.trivialMisfit (fingerprint := "13776722637566549845")
+:::readable MojoGrimoire.Check.trivialTrait MojoGrimoire.Check.checkTrivialDestructor MojoGrimoire.Check.trivialMisfit
 *Rule: register-passable structs.* A struct that declares
 `TrivialRegisterPassable` is destroyed trivially, so it declares no
 destructor, `__deinit__` or its older name `__del__`; and every field's
@@ -34,3 +34,11 @@ types of the fields and the initializers; a field that is not
 register-passable (`trivialMisfit`) is reported later in the
 declaration's resolution (`resolveStruct`).
 :::
+
+```pins
+MojoGrimoire.Check.trivialTrait 1174533198639013700
+
+MojoGrimoire.Check.checkTrivialDestructor 3518386227136889094
+
+MojoGrimoire.Check.trivialMisfit 4863030385582861251
+```
