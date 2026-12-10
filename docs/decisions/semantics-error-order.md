@@ -144,8 +144,8 @@ negative constant index of a `List`, which fails as a call, the last one
 first. The flow errors of every argument come before them, as in any
 expression.
 
-The model does not follow a struct's `__bool__` that a condition calls
-(#195).
+The model does not follow an `if` or `while` condition of a struct type
+that declares no `__bool__` (#195).
 
 ### When the optimization level changes the order
 

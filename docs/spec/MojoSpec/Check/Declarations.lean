@@ -20,9 +20,10 @@ The checks of declarations made as they are resolved, before any body:
 names that must be distinct, a function's signature, and a struct's
 conformances, fields and initializers.
 
-:::readable MojoGrimoire.Check.checkDistinct
+:::readable MojoGrimoire.Check.checkDistinct MojoGrimoire.Check.checkFieldNames
 *Rule: declarations.* Names that must be unique are rejected when one
-repeats. The conventions of each declaration's parameters are checked on
+repeats: a struct's fields have distinct names, and no method of a struct
+has the name of one of its fields (`checkFieldNames`). The conventions of each declaration's parameters are checked on
 the declaration alone (`MojoGrimoire.Check.Shape`).
 :::
 
@@ -67,11 +68,13 @@ named `copy` redefines it, `duplicate` (`checkCopyField`).
 ```pins
 MojoGrimoire.Check.checkDistinct 11816127125804813338
 
+MojoGrimoire.Check.checkFieldNames 9882130368146305851
+
 MojoGrimoire.Check.checkSignature 9849106702708647902
 
 MojoGrimoire.Check.checkConformances 2984589584430121933
 
-MojoGrimoire.Check.checkFieldDecls 7356690539404634447
+MojoGrimoire.Check.checkFieldDecls 9084139823320354301
 
 MojoGrimoire.Check.overloadKind 7576087872825368724
 

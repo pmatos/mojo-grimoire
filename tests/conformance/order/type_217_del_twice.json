@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "traitConformance",
+  "diagnostic": "trivial types must not declare '__del__' methods; they are trivially destroyable"
+}

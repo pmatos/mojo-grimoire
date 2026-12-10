@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "duplicate",
+  "diagnostic": "'R' has an explicitly declared fieldwise initializer"
+}

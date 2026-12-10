@@ -58,8 +58,10 @@ to have no type.
 :::readable MojoGrimoire.Parse.inferCond
 *Definition: a condition.* The condition of an `if` or a loop that is an
 $`\mathsf{Int}` or a list is its test $`\mathsf{truth}\ c`, which borrows
-a bare $`p\,\hat{}` (`toBool`). Any other condition stays as
-inference gives it: one of struct type is not yet specified.
+a bare $`p\,\hat{}`; a struct condition is the call of its `__bool__`,
+which a bare $`p\,\hat{}` moves as a call does (`toBool`). Any other
+condition stays as inference gives it, so a struct that declares no
+`__bool__` is not specified.
 :::
 
 :::readable MojoGrimoire.Parse.inferTarget MojoGrimoire.Parse.inferStmt MojoGrimoire.Parse.inferBlock
@@ -117,7 +119,7 @@ MojoGrimoire.Parse.eagerValue 1235852850142766857
 
 MojoGrimoire.Parse.inferPrint 16206445585531846833
 
-MojoGrimoire.Parse.inferCond 2481168706452734523
+MojoGrimoire.Parse.inferCond 11844788269487853868
 
 MojoGrimoire.Parse.inferTarget 611163056951022123
 

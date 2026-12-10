@@ -37,7 +37,10 @@ whose element type does not conform to `Copyable` (#428). `uncopyableField` is t
 type `ty`, of a struct `struct` that declares `Copyable` but whose `ty`
 cannot be copied, or declares `ImplicitlyCopyable` but whose `ty` cannot
 be copied implicitly: the compiler cannot synthesize the struct's copy
-initializer from its fields (#164). `valueAsType` is a type written as
+initializer from its fields (#164). `traitConformance` is a struct
+`struct` that breaks a rule of the trait `trait` that it declares, such as
+a `TrivialRegisterPassable` struct with a field that is not
+register-passable or with a destructor (#217). `valueAsType` is a type written as
 the name `name` that a variable or a parameter in scope hides
 (`MojoGrimoire.Core.hiddenTy`): the compiler reports the variable's value
 where it expects a type (#193). `immutablePlace` is a place `p` that may
@@ -57,6 +60,7 @@ inductive CheckError where
   | valueAsType (name : Name)
   | recursiveStruct (name : Name)
   | uncopyableField (struct field : Name) (ty : Ty)
+  | traitConformance (struct trait : Name)
   | typeMismatch (expected actual : Ty)
   | notAList (ty : Ty)
   | negativeIndex (p : Place)

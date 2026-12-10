@@ -67,6 +67,10 @@ private def structOf (cs : List Name) : String :=
   some ("S", .unknownVariable "Nope")
 #guard rejection ("struct S(Nope):\n    var x: Int\n\n    def __del__(self, y: Int):\n        pass\n\n\n" ++
   "def main():\n    print(1)\n") == some ("S", .unknownVariable "Nope")
+-- Before a `TrivialRegisterPassable` struct's destructor (#217).
+#guard rejection ("struct S(TrivialRegisterPassable, Nope):\n    var x: Int\n\n" ++
+  "    def __del__(deinit self):\n        pass\n\n\ndef main():\n    print(1)\n") ==
+  some ("S", .unknownVariable "Nope")
 -- Before the body of a function declared after the struct.
 #guard rejection "struct S(Nope):\n    var x: Int\n\n\ndef main():\n    print(nope)\n" ==
   some ("S", .unknownVariable "Nope")
