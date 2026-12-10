@@ -1,4 +1,4 @@
-import MojoGrimoire.Interp.Args
+import MojoGrimoire.Interp.Prepare
 
 /-!
 The methods of a list that change its elements in place or read them,
@@ -11,12 +11,19 @@ namespace MojoGrimoire.Interp
 open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- Whether two elements of a list are equal, as the `__eq__` of their type
-says: `Int`s and `Bool`s by value, and lists element by element
-(`binary`). -/
+says: `Int`s and `Bool`s by value, and arrays and lists element by
+element (`binary`). -/
 def elementsEqual (a b : Value) : EvalM Bool := do
-  match ← binary .eq a b with
-  | .bool r => pure r
-  | _ => stuck "elements that do not compare"
+  asBool (← binary .eq a b)
+
+/-- The values of the arguments `args` of the list method `m`. The element
+that `count` and `__contains__` take `read` is read as a comparison method
+reads its argument, so a transfer $`p\hat{}` borrows $`p`
+(`readMethodArg`); the other arguments are evaluated. -/
+def listArgs (locate : Place → EvalM Ref) (eval : Expr → EvalM Value) (m : Name)
+    (args : List Expr) : EvalM (List Value) :=
+  if m == "count" || m == "__contains__" then args.mapM (readMethodArg locate eval)
+  else args.mapM eval
 
 /-- Calls the method `m` of the list at `r` with the values `vs` of its
 arguments, and destroys with `drop` the elements that it takes out of the
@@ -35,9 +42,8 @@ def listMethodRun (drop : Value → EvalM Unit) (r : Ref) (m : Name) (vs : List 
   match m, vs with
   | "insert", [k, v] => do
     let es ← elements
-    let i ← asInt k
-    unless 0 ≤ i && i ≤ es.length do fail .indexOutOfBounds
-    writeRef r (.list (es.insertIdx i.toNat v.narrow))
+    let i ← position (es.length + 1) (← asInt k)
+    writeRef r (.list (es.insertIdx i v.narrow))
     pure (.value .none)
   | "clear", [] => do
     let es ← elements
@@ -50,14 +56,12 @@ def listMethodRun (drop : Value → EvalM Unit) (r : Ref) (m : Name) (vs : List 
   | "__len__", [] => do pure (.value (.int (← elements).length))
   | "__bool__", [] => do pure (.value (.bool !(← elements).isEmpty))
   | "count", [v] => do
-    let mut n : Nat := 0
-    for e in ← elements do
-      if ← elementsEqual (← readValue e) v.narrow then n := n + 1
-    pure (.value (.int n))
+    let w := v.narrow
+    let same ← (← elements).filterM fun e => do elementsEqual (← readValue e) w
+    pure (.value (.int same.length))
   | "__contains__", [v] => do
-    for e in ← elements do
-      if ← elementsEqual (← readValue e) v.narrow then return .value (.bool true)
-    pure (.value (.bool false))
+    let w := v.narrow
+    pure (.value (.bool (← (← elements).anyM fun e => do elementsEqual (← readValue e) w)))
   | m, vs => listMethodOn r m vs
 
 end MojoGrimoire.Interp

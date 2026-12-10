@@ -51,10 +51,11 @@ and that result has no origin.
 on the number $`n` of arguments of the call. `append` takes one `var`
 argument of type $`t` and gives $`\mathsf{None}`, and `pop` gives a $`t`,
 a generic result: with $`n = 0`, `pop` takes no argument; with any other
-$`n`, it takes one `read` argument `i` of type $`\mathsf{Int}`, so that a
-call with two arguments is an arity mismatch. `insert` takes a `read`
-$`\mathsf{Int}` and a `var` $`t`, and `clear` and `reverse` take nothing;
-each gives $`\mathsf{None}`. These change the list, and take it `mut`.
+$`n`, it takes one `read` argument `i` of type $`\mathsf{Int}`. `pop` has
+several overloads, so a call with two arguments fits none of them.
+`insert` takes a `read` $`\mathsf{Int}` and a `var` $`t`, and `clear` and
+`reverse` take nothing; each gives $`\mathsf{None}`. These five change
+the list, and take it `mut`.
 `__len__` gives an $`\mathsf{Int}` and `__bool__` a $`\mathsf{Bool}`,
 `count` and `__contains__` take one `read` $`t` and give an
 $`\mathsf{Int}` and a $`\mathsf{Bool}`, and `__getitem__` takes a `read`

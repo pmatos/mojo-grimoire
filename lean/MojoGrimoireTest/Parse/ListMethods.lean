@@ -99,4 +99,11 @@ private def s : List String := ["@fieldwise_init", "struct S(Movable):", "    va
 #guard runLines (s ++ inMain ["var xs: List[S] = [S(1), S(2)]", "var s = S(3)", "xs.insert(0, s^)",
   "print(\"after\", len(xs))"]) == some (.finished ["del 3", "del 1", "del 2", "after 3"])
 
+-- The element that `count` and `__contains__` take `read` borrows a
+-- transfer, which leaves its variable usable; `insert` moves one.
+#guard prints ["var ls: List[List[Int]] = [[1], [2]]", "var ys: List[Int] = [2]",
+  "print(ls.count(ys^), ls.__contains__(ys^))", "print(len(ys))"] ["1 True", "1"]
+#guard prints ["var ls: List[List[Int]] = [[1], [2]]", "var ys: List[Int] = [3]", "ls.insert(0, ys^)",
+  "print(len(ls), ls[0][0])"] ["3 3"]
+
 end MojoGrimoireTest.Parse.ListMethods

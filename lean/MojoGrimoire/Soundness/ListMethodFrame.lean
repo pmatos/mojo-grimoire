@@ -15,6 +15,14 @@ theorem listMethodRun_plain (drop : Value → EvalM Unit) (r : Ref) {name : Name
   unfold listMethodRun
   rcases plain with rfl | rfl <;> split <;> simp_all
 
+/-- `append` and `pop` evaluate their arguments: only the elements that
+`count` and `__contains__` take `read` are read another way. -/
+theorem listArgs_plain (locate : Place → EvalM Ref) (eval : Expr → EvalM Value) {name : Name}
+    (args : List Expr) (plain : name = "append" ∨ name = "pop") :
+    listArgs locate eval name args = args.mapM eval := by
+  unfold listArgs
+  rcases plain with rfl | rfl <;> rfl
+
 /-- A list method of a variable first locates its list and evaluates its
 arguments. Those arguments may overwrite scalars, and the method's own
 update determines its final store. Discarding the scalar or `None`
@@ -40,6 +48,7 @@ theorem evalListMethod {prog : Program} {env : Env} {m : Machine} {x name : Name
     apply (readVariableRef lookup prog n m).bindExec
     rw [root]
     apply (readListRoot slot).bindExec
+    rw [listArgs_plain _ _ _ plain]
     apply (arg n (Nat.lt_succ_self n)).bind
     rintro vs s0 ⟨hv, grown⟩
     apply (dropEmptyRead prog n env s0).bindExec

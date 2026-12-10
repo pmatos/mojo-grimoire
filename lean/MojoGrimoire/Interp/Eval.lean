@@ -314,7 +314,7 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
       else
       match ← readRef r (elements := false) with
       | .list _ => do
-        let vs ← args.mapM (evalExpr prog n env)
+        let vs ← listArgs (placeRef prog n env) (evalExpr prog n env) m args
         dropAll prog n env pre
         let res ← listMethodRun (destroy prog n) r m vs
         fin 0 [] (pure res.owned) []

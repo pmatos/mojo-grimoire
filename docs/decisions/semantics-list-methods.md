@@ -4,6 +4,9 @@ This page continues [semantics-lists.md](semantics-lists.md) with the
 methods of `List[T]`. The human ruled on 2026-12-10 that the model follows
 the compiler on every method that it accepts on a list, running it where
 the compiler runs it and giving its error where it rejects it (#427).
+Rejected: marking the methods beyond `append`, `pop` and `copy` as
+outside the subset (exit 3) until they are modelled, which the agents had
+recommended; the human chose to model them now.
 
 ## The methods modelled
 
@@ -42,9 +45,10 @@ the compiler runs it and giving its error where it rejects it (#427).
 - `__len__()` gives an `Int` and `__bool__()` a `Bool`, and take their
   list `read`, so a `read` parameter may call them.
 - `count(v)` and `__contains__(v)` take their list and `v`, an element,
-  `read`, and give an `Int` and a `Bool`. They need elements that the
-  model compares as a list's `__eq__` does: `Int`, `Bool` and lists of
-  those. The compiler requires the element type's conformance to
+  `read`, and give an `Int` and a `Bool`. A transfer `p^` passed as `v`
+  borrows `p`, as for any `read` parameter (#84). They need elements that the
+  model compares as a list's `__eq__` does: `Int`, `Bool`, and arrays and
+  lists of those. The compiler requires the element type's conformance to
   `Equatable` and calls each element's `__eq__`; for a struct element
   they stay `unknownAttribute`, as `__eq__` does, until conformances come
   with #194.
@@ -56,7 +60,9 @@ the compiler runs it and giving its error where it rejects it (#427).
   `Int`, it is `noMatchingMethod`, since the getter has several
   overloads. A member, a subscript or a transfer of its result, and its
   use as the target of an assignment, are not read yet: the parser
-  takes it as a value that is no place (#206).
+  takes it as a value that is no place (#206). A `ref` bound to it on a
+  transferred receiver, `xs^.__getitem__(i)`, may still be changed through,
+  where the compiler gives `immutablePlace` (#931).
 - A method with one signature reports a wrong number of arguments as
   `arityMismatch` ("invalid call to 'clear': unexpected argument") and an
   argument of the wrong type as `typeMismatch`; a method that takes its

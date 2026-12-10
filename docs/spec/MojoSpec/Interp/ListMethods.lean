@@ -24,8 +24,15 @@ list its receiver locates.
 :::readable MojoGrimoire.Interp.elementsEqual
 *Definition: equal elements.* Two elements of a list are equal as their
 `__eq__` says: two $`\mathsf{Int}`s or two $`\mathsf{Bool}`s when they
-hold the same value, and two lists when they have the same length and
-equal elements in order.
+hold the same value, and two arrays or two lists when they have the
+same length and equal elements in order.
+:::
+
+:::readable MojoGrimoire.Interp.listArgs
+*Definition: the arguments of a list method.* The element that `count`
+and `__contains__` take `read` is read as the argument of a comparison
+method called by name: $`p\hat{}` borrows $`p`, which keeps its value.
+The arguments of the other methods are evaluated in order.
 :::
 
 :::readable MojoGrimoire.Interp.listMethodRun
@@ -42,7 +49,9 @@ and stopping at the first that is equal. Any other method runs as for
 :::
 
 ```pins
-MojoGrimoire.Interp.elementsEqual 15923288125784344698
+MojoGrimoire.Interp.elementsEqual 17314699365805996460
 
-MojoGrimoire.Interp.listMethodRun 16325376459704739236
+MojoGrimoire.Interp.listMethodRun 5495896368455644169
+
+MojoGrimoire.Interp.listArgs 10364222848750620296
 ```
