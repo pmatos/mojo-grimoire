@@ -56,16 +56,20 @@ theorem assignmentValueReads {prog : Program} {s : Check.State} {p : Place} {e :
 
 /-- An assignment whose target is a variable in scope runs its remaining
 steps: a variable passes the declaration target and is no subscript. -/
-theorem declarationPrefix {prog : Program} {s s' : Check.State} (x : Name) (body : CheckM Unit)
+theorem declarationPrefix {prog : Program} {s s' : Check.State} (x : Name) (e : Expr)
+    (body : CheckM Unit)
     (ok : (if declarationTarget prog x then do
-      if (← findVar x).isNone then throw (CheckError.immutablePlace (.var x))
+      if (← findVar x).isNone then rejectDeclaration prog x e
       body
     else body).run s = .ok ((),s')) : body.run s = .ok ((),s') := by
   split at ok
   · have find : (findVar x).run s = .ok (s.vars.find? (·.name == x), s) := rfl
     rw [bindOk _ find] at ok
     split at ok
-    · contradiction
+    · rw [StateT.run_bind] at ok
+      cases h : (rejectDeclaration prog x e).run s with
+      | error err => rw [h] at ok; contradiction
+      | ok r => exact absurd h (rejectDeclaration_fails prog x e s r)
     · exact ok
   · exact ok
 
@@ -129,7 +133,7 @@ theorem assignedRootSource {L R : List Name} {P : List (Name × Ty)}
     Check.rejectBinarySelf_var prog x e
   simp only [noList, wrong, Option.isSome_none, Bool.or_false, Bool.false_eq_true, ↓reduceIte,
     pure_bind, leftPlace] at ok
-  have run := declarationPrefix x _ ok
+  have run := declarationPrefix x e _ ok
   rw [bindOk _ marked, bindOk _ get] at run
   clear ok
   cases found : s.vars.find? (·.name == x) with

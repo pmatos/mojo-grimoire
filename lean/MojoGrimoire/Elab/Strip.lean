@@ -4,8 +4,9 @@ import MojoGrimoire.Elab.ElaborateTree
 Elaboration only inserts drops and the hidden variables of temporaries.
 `stripProgram` erases every `drop` statement, every `withDrops`, every
 `temp`, and every declaration of a variable whose name starts with `%`
-(`isTempName`). `stripProgram_elabProgram` says exactly that a program and
-its elaboration erase to the same program. It says nothing about where the
+(`isTempName`). `stripProgram_elabProgram`
+(`MojoGrimoire.Elab.StripRead`) says exactly that a program and its
+elaboration erase to the same program. It says nothing about where the
 inserted parts are, nor about a program that already holds some of them,
 which loses them on both sides. A parsed program holds none: the parser
 makes no `drop`, `withDrops` or `temp`, and no name starts with `%`, an
@@ -205,7 +206,8 @@ theorem stripExpr_elabReturn (ctx : Ctx) (e : Expr) :
     stripExpr (elabReturn ctx e) = stripExpr e := by
   unfold elabReturn
   split
-  · simp [stripExpr, stripPlace_elabPlace]
+  · simp only
+    split <;> (try split) <;> simp [stripExpr, stripPlace_elabPlace]
   · split <;> simp [stripExpr, stripExpr_elabExpr]
 
 /-- Destroying the old value an assignment replaces in place only inserts
@@ -408,22 +410,5 @@ theorem stripBlock_skipEntry (r : Name) (b : List Stmt) : stripBlock (skipEntry 
       | index q i => rfl
       | transferred q => rfl
     | _ => rfl
-
-/-- A program and its elaboration are the same once their drops,
-`withDrops`, temporaries and `%`-named declarations are erased. -/
-theorem stripProgram_elabProgram (prog : Program) :
-    stripProgram (elabProgram prog) = stripProgram prog := by
-  have hf : ∀ fd : FunDecl, stripFun (elabFun prog fd) = stripFun fd := by
-    intro fd
-    cases h : fd.resultOut with
-    | none => simp [stripFun, elabFun, h, stripBlock_elabBody, stripBlock_tempBlock]
-    | some p =>
-      simp [stripFun, elabFun, h, stripBlock_skipEntry, stripBlock_elabBody, stripBlock_tempBlock]
-  have hs : ∀ sd : StructDecl, stripStruct (elabStruct prog sd) = stripStruct sd := by
-    intro sd
-    cases sd
-    simp [stripStruct, elabStruct, elabDeinit, stripBlock_elabBody, stripBlock_tempBlock,
-      Option.map_map, Function.comp_def, hf]
-  simp [stripProgram, elabProgram, Function.comp_def, hf, hs]
 
 end MojoGrimoire.Elab

@@ -5,8 +5,9 @@ The destruction statements inserted at entry to an ordinary function check
 successfully in the real initial parameter state. In each type or flow pass,
 every parameter starts with the ownership appropriate to its convention. The
 body’s entry liveness chooses a subset of the managed parameters to destroy.
-The block checker accepts the complete elaborated empty body at any accepted
-signature, including functions with arbitrarily many owned arguments.
+The block checker accepts the drops of any such subset, for any body. A
+function with a `deinit` parameter also drops its fields at entry; its
+empty body is `FunctionExitPreservation.elabFun_empty_accepts` (#919).
 -/
 
 namespace MojoGrimoire.Check.EntryPreservation
@@ -144,22 +145,5 @@ theorem signature_distinct (p : Program) (fd : FunDecl) (ok : checkSignature p f
   cases h : checkDistinct (fd.params.map Param.name) with
   | error err => simp only [checkSignature, h] at ok; cases ok
   | ok pair => exact distinct_of_check _ h
-
-/-- `checkBlock` accepts the actual elaborated empty body, including every
-inserted strict destruction of an unused owned argument. -/
-theorem elabFun_empty_accepts (p : Program) (fd : FunDecl) (s : State) (stage : s.phase ≠ .inst)
-    (body : fd.body = []) (signature : checkSignature p fd = .ok ())
-    (resNone : fd.resultOut = none) :
-    ∃ t, (checkBlock p fd (elabFun p fd).body).run {s with vars := fd.params.reverse.map paramState} = .ok ((),t) ∧
-      t.phase = s.phase := by
-  have partsNil : assignedParts p (paramEnv fd.params) fd.params [] = [] := by
-    simp [assignedParts, orderedParts, scanBlock]
-  have preamble := entry_accepts p fd s stage (slotsOf none [] fd.params) (paramEnv fd.params) [] (signature_distinct _ _ signature)
-  cases hres : fd.resultOut with
-  | none =>
-    simpa [elabFun, hres, outResult_nil resNone, body, tempBlock, elabBody_live, elabBlockLive,
-      List.append_nil, partsNil, assignedParts, orderedParts, scanBlock, scanStmt, declaredBlock, paramEnv,
-      paramParts, slotsOf, paramSlots, MojoGrimoire.Elab.Slots.partsUnder] using preamble
-  | some pp => simp [hres] at resNone
 
 end MojoGrimoire.Check.EntryPreservation

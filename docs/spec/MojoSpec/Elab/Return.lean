@@ -52,7 +52,10 @@ read once it is done, so the values it points into that the function owns
 live until then, and die then, in the order of the owned slots. The call is
 made one operand, so that they die after it is read, not before it is
 made. A `return` of a place transfers the place through the kept slots; a
-subscript read late keeps only what its getter's reference points into.
+subscript read late keeps only what its getter's reference points into. A
+`return` of a field of a parameter that dies field by field, named
+directly or through a reference, copies it, and the field dies once it is
+read.
 :::
 
 ```pins
@@ -62,5 +65,5 @@ MojoGrimoire.Elab.elabPrintArgs 17824418493245402072
 
 MojoGrimoire.Elab.refOperands 155224387874630755
 
-MojoGrimoire.Elab.elabReturn 16486337114125425465
+MojoGrimoire.Elab.elabReturn 11257373811420403653
 ```

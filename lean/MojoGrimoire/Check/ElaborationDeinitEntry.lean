@@ -1,7 +1,8 @@
 import MojoGrimoire.Check.ElaborationEntry
 
 /-!
-The `self` of a destructor is destroyed field by field. Elaboration drops
+The `self` of a destructor is destroyed field by field, and so is a
+`deinit` parameter of a method (#842). Elaboration drops
 each direct field that needs a drop as a slot of its own, before the body
 when it is not live on entry to the body. After any set of distinct direct fields is
 destroyed whole, `self` keeps a record that allows a further direct field to
@@ -29,13 +30,16 @@ structure Fieldwise (v : VarState) (ds : List Name) : Prop where
 /-- The `self` of `deinit self` on entry. -/
 def dyingSelf (t : Ty) : VarState := paramState ⟨.deinit, "self", t⟩
 
-theorem fieldwise_start (t : Ty) : Fieldwise (dyingSelf t) [] where
-  dying := rfl
-  uninit u h := by cases h
-  moved m h := by cases h
-  whole _ := ⟨rfl, rfl⟩
+/-- A `deinit` parameter on entry holds every field. -/
+theorem fieldwise_param (prm : Param) (dies : prm.conv = .deinit) : Fieldwise (paramState prm) [] where
+  dying := by simp [paramState, dies]
+  uninit u h := by simp [paramState, dies] at h
+  moved m h := by simp [paramState, dies] at h
+  whole _ := by simp [paramState, dies]
   held _ _ d h := by cases h
-  pieces := rfl
+  pieces := by simp [paramState, dies]
+
+theorem fieldwise_start (t : Ty) : Fieldwise (dyingSelf t) [] := fieldwise_param _ rfl
 
 theorem not_prefix_single (d f : Name) (ne : d ≠ f) : [d].isPrefixOf [f] = false := by
   simp [List.isPrefixOf, ne]
@@ -166,30 +170,32 @@ theorem fieldwise_moved (p : Program) (v : VarState) (ds : List Name) (fw : Fiel
   · intro mem; exact absurd mem heldParts.1
   · change v.pieces.filter _ = []; rw [fw.pieces]; rfl
 
-/-- The place of the direct field `f` of `self`. -/
-abbrev selfField (f : Name) : Place := .field (.var "self") f
+/-- The place of the direct field `f` of the variable `x`. -/
+abbrev paramField (x f : Name) : Place := .field (.var x) f
 
-theorem selfField_type (p : Program) (s : State) (sd : StructDecl) (found : findStruct p sd.name = some sd)
-    (v : VarState) (named : v.name = "self") (typed : v.ty = .struct sd.name) (before after : List VarState)
+/-- The place of the direct field `f` of `self`. -/
+abbrev selfField (f : Name) : Place := paramField "self" f
+
+theorem paramField_type (p : Program) (s : State) (sd : StructDecl) (found : findStruct p sd.name = some sd)
+    (v : VarState) (x : Name) (named : v.name = x) (typed : v.ty = .struct sd.name) (before after : List VarState)
     (skip : ∀ a ∈ before, a.name ≠ v.name) (f : Name) (t : Ty) (field : fieldTy sd f = some t) :
-    (placeTy p (selfField f)).run {s with vars := before ++ v :: after} =
+    (placeTy p (paramField x f)).run {s with vars := before ++ v :: after} =
       .ok (t, {s with vars := before ++ v :: after}) := by
   have empty : before.find? (·.name == v.name) = none := by simpa using skip
-  simp only [selfField]
-  rw [← named]
+  subst named
   simp [placeTy, placeTy.liftM, lookup, findVar, empty, typed, fieldOf, found, field]
   rfl
 
-/-- A further direct field of a `self` destroyed field by field is destroyed
-by a strict or conditional drop, with an exact resulting state. -/
+/-- A further direct field of a variable destroyed field by field is
+destroyed by a strict or conditional drop, with an exact resulting state. -/
 theorem drop_field (p : Program) (s : State) (sd : StructDecl) (found : findStruct p sd.name = some sd)
-    (v : VarState) (ds : List Name) (fw : Fieldwise v ds) (named : v.name = "self") (typed : v.ty = .struct sd.name)
+    (v : VarState) (ds : List Name) (fw : Fieldwise v ds) (x : Name) (named : v.name = x) (typed : v.ty = .struct sd.name)
     (before after : List VarState) (skip : ∀ a ∈ before, a.name ≠ v.name) (stage : s.phase ≠ .inst)
     (f : Name) (t : Ty) (field : fieldTy sd f = some t) (fresh : f ∉ ds) (conditional : Bool) :
-    (checkDrop p (selfField f) conditional).run {s with vars := before ++ v :: after} =
+    (checkDrop p (paramField x f) conditional).run {s with vars := before ++ v :: after} =
       .ok ((), {s with vars := before ++ movedPart p v [f] :: after}) := by
-  apply drop_visible p s v (selfField f) [f] before after (by simp [splitPlace, splitPlace.indexed, named])
-    skip stage t (selfField_type p s sd found v named typed before after skip f t field) rfl
+  apply drop_visible p s v (paramField x f) [f] before after (by simp [splitPlace, splitPlace.indexed, named])
+    skip stage t (paramField_type p s sd found v x named typed before after skip f t field) rfl
   · rw [fw.dying]
   · rw [fw.dying]; rfl
   · simp [fieldwise_initialized v ds fw f fresh]
@@ -198,15 +204,15 @@ theorem drop_field (p : Program) (s : State) (sd : StructDecl) (found : findStru
 /-- The statement that destroys the place `q`, conditionally when `c q`. -/
 abbrev dropStmt (c : Place → Bool) (q : Place) : Stmt := if c q then .dropIfPresent q else .drop q
 
-/-- Distinct direct fields of `self`, none destroyed yet, are destroyed in
-order, strictly or conditionally. The resulting `self` is still destroyed
-field by field, with exactly those fields added. -/
+/-- Distinct direct fields of a variable, none destroyed yet, are destroyed
+in order, strictly or conditionally. The resulting variable is still
+destroyed field by field, with exactly those fields added. -/
 theorem field_drops (p : Program) (sig : FunDecl) (sd : StructDecl) (found : findStruct p sd.name = some sd)
     (c : Place → Bool) (fs : List Name) (distinct : fs.Nodup) (typedFields : ∀ f ∈ fs, ∃ t, fieldTy sd f = some t)
-    (s : State) (v : VarState) (ds : List Name) (fw : Fieldwise v ds) (named : v.name = "self")
-    (typed : v.ty = .struct sd.name) (before after : List VarState) (skip : ∀ a ∈ before, a.name ≠ "self")
+    (s : State) (v : VarState) (ds : List Name) (fw : Fieldwise v ds) (x : Name) (named : v.name = x)
+    (typed : v.ty = .struct sd.name) (before after : List VarState) (skip : ∀ a ∈ before, a.name ≠ x)
     (stage : s.phase ≠ .inst) (disjoint : ∀ f ∈ fs, f ∉ ds) (hv : s.vars = before ++ v :: after) :
-    ∃ w ch, (checkBlock p sig (fs.map fun f => dropStmt c (selfField f))).run s =
+    ∃ w ch, (checkBlock p sig (fs.map fun f => dropStmt c (paramField x f))).run s =
         .ok ((), {s with vars := before ++ w :: after, changes := ch}) ∧ Fieldwise w (fs.reverse ++ ds) := by
   induction fs generalizing s v ds with
   | nil =>
@@ -220,8 +226,8 @@ theorem field_drops (p : Program) (sig : FunDecl) (sd : StructDecl) (found : fin
     let reset := {s with changes := []}
     have same : {reset with vars := before ++ v :: after} = reset := by
       simp only [reset]; rw [← hv]
-    have step := drop_field p reset sd found v ds fw named typed before after (by rw [named]; exact skip)
-      stage f t field notDropped (c (selfField f))
+    have step := drop_field p reset sd found v ds fw x named typed before after (by rw [named]; exact skip)
+      stage f t field notDropped (c (paramField x f))
     rw [same] at step
     let mid := {reset with vars := before ++ movedPart p v [f] :: after}
     obtain ⟨w, ch, run, fw'⟩ := ih tail (fun g mem => typedFields g (List.mem_cons_of_mem _ mem)) mid
@@ -232,9 +238,9 @@ theorem field_drops (p : Program) (sig : FunDecl) (sd : StructDecl) (found : fin
         · exact disjoint g (List.mem_cons_of_mem _ mem) later) rfl
     refine ⟨w, ch, ?_, by simpa using fw'⟩
     simp only [List.map_cons, checkBlock_cons, StateT.run_bind]
-    change ((checkStmt p sig (dropStmt c (selfField f))).run reset >>= fun pair =>
-      (checkBlock p sig (rest.map fun f => dropStmt c (selfField f))).run pair.2) = _
-    rw [show checkStmt p sig (dropStmt c (selfField f)) = checkDrop p (selfField f) (c (selfField f)) from
+    change ((checkStmt p sig (dropStmt c (paramField x f))).run reset >>= fun pair =>
+      (checkBlock p sig (rest.map fun f => dropStmt c (paramField x f))).run pair.2) = _
+    rw [show checkStmt p sig (dropStmt c (paramField x f)) = checkDrop p (paramField x f) (c (paramField x f)) from
       stmt_drop p sig _ _, step]
     exact run
 
@@ -291,7 +297,7 @@ theorem deinit_entry (p : Program) (sig : FunDecl) (sd : StructDecl) (found : fi
   have sub : ((droppedFields sd).filter fun f => (diff ((droppedFields sd).map selfField) entry).contains (selfField f)).Sublist
       (droppedFields sd) := List.filter_sublist
   obtain ⟨w, ch, run, fw⟩ := field_drops p sig sd found _ _ ((dropped_nodup sd distinct).sublist sub)
-    (fun f mem => dropped_typed sd f (sub.subset mem)) s _ [] (fieldwise_start _) rfl rfl [] []
+    (fun f mem => dropped_typed sd f (sub.subset mem)) s _ [] (fieldwise_start _) "self" rfl rfl [] []
     (fun _ h => by cases h) stage (fun _ _ h => by cases h) hv
   exact ⟨w, ch, _, by simpa using run, fw⟩
 

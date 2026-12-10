@@ -1,0 +1,16 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "merge 5 1 4 2 6 3",
+    "drop 5",
+    "drop 4",
+    "drop 6",
+    "drop 1",
+    "drop 2",
+    "drop 3",
+    "tail",
+    "end"
+  ],
+  "class": null,
+  "diagnostic": null
+}

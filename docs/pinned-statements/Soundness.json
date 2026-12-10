@@ -10,6 +10,10 @@
       {
         "fingerprint": "517568516121492691",
         "source": "/-- A program whose functions are all functions of the fragment, in any\nnumber, beside structs that declare no destructor and that elaboration\nleaves as they are, as in a program of scalar functions. No call in a\nfunction body runs code of a struct (`blockFree`, and `listInit` for the\nelements of a literal). -/\ndef ListFunctions (prog : Program) : Prop :=\n  (∀ sd ∈ prog.structs, declaresDestructor sd = false ∧ elabStruct prog sd = sd) ∧\n    ∀ fd ∈ prog.funs, listFun prog fd = true ∧ blockFree prog fd.body = true"
+      },
+      {
+        "fingerprint": "15428103186106736724",
+        "source": "/-- The fragment of functions with list locals, which reads and changes\ntheir elements: the second version, `ListFunctions.v2`. -/\ndef ListFunctions : Program → Prop := ListFunctions.v2"
       }
     ],
     "MojoGrimoire.Soundness.ScalarFunctions": [

@@ -1,4 +1,5 @@
 import MojoGrimoire.Elab.Assign
+import MojoGrimoire.Elab.Dying
 import MojoGrimoire.Elab.LiveTree
 
 /-!
@@ -232,26 +233,32 @@ def skipEntry (r : Name) : List Stmt → List Stmt
   | b => b
 
 /-- Elaborates a function, method or initializer. An `out` result is the
-caller's, like a `mut` parameter. -/
+caller's, like a `mut` parameter. A `deinit` parameter of a method dies
+field by field, each field a slot of its own, and the fields of one such
+parameter that die at one operation die in the order it reads them (#842). -/
 def elabFun (prog : Program) (fd : FunDecl) : FunDecl :=
   let env := paramEnv fd.params
-  let parts := assignedParts prog env fd.params fd.body
+  let dying := dyingParams prog fd.params
+  let parts := keptParts dying (assignedParts prog env fd.params fd.body)
   let body := (tempBlock prog env 0 fd.body).1
-  let slots := slotsOf none parts fd.params
+  let slots := slotsOf dying parts fd.params
   let out := outResult fd
   let kept := slots.kept ++ out ++ paramParts [.out] fd.params parts
   let elaborated := elabBody prog { slots with kept } env
-    ((ownedParams fd.params).reverse ++ out) body (paramParts [.owned, .mutable] fd.params parts)
+    (ownedSlots prog fd.params ++ out) body (paramParts [.owned, .mutable] fd.params parts)
+  let ordered := if dying.isEmpty then elaborated else
+    let refFns := prog.funs.filterMap fun g => g.origin.map fun _ => g.name
+    readBlock ⟨dying.map (·.1), refFns, refsBlock refFns [] elaborated⟩ [] elaborated
   { fd with body := match fd.resultOut with
-      | some p => skipEntry p.name elaborated
-      | none => elaborated }
+      | some p => skipEntry p.name ordered
+      | none => ordered }
 
 /-- Elaborates the body of the `__deinit__` of the struct `sd`: each field
 is a slot of its own, and those whose values are dropped are owned. -/
 def elabDeinit (prog : Program) (sd : StructDecl) (body : List Stmt) : List Stmt :=
   let self : Param := ⟨.deinit, "self", .struct sd.name⟩
   let body := (tempBlock prog (paramEnv [self]) 0 body).1
-  elabBody prog (slotsOf (some (sd.fields.map (·.1))) [] [self]) (paramEnv [self])
+  elabBody prog (slotsOf [("self", sd.fields.map (·.1))] [] [self]) (paramEnv [self])
     ((sd.fields.filter (needsDrop ·.2)).map (.field (.var "self") ·.1)) body
 
 /-- Elaborates a struct: its initializer, destructor and methods. -/

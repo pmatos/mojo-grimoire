@@ -296,10 +296,10 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
 
 /-- Whether the name `x` is one of the standard library's prelude
 (`preludeNames`) that the program does not hide with a struct or a function
-of its own: an assignment to a function of the program is #409's, and one
-to a struct of the program, whatever its name, keeps `unknownVariable`,
-where the compiler says `immutablePlace`. The checker also needs that no
-variable in scope has that name. -/
+of its own. Such a struct or function is the declaration that the name
+finds instead, and `declarationTarget` (`MojoGrimoire.Check.Target`)
+reports an assignment to it as `immutablePlace` too (#431). The checker
+also needs that no variable in scope has that name. -/
 def builtinName (prog : Program) (x : Name) : Bool :=
   preludeNames.contains x && (findStruct prog x).isNone && (findFun prog x).isNone
 
