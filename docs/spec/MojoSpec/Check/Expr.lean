@@ -279,11 +279,10 @@ Checking the arguments gives the mark of each.
 A constant index that is negative or past the last element is a check
 of the instantiation phase, which the other phases skip: into an array
 or an `Int`, an error of the body, and into a list, an error that fails
-as a call does (`InstEvent`). In the
-type phase, a comparison whose left literal holds an inner literal of
-another length where an $`\mathsf{Int}` is expected, and fits the other
-operand, types the literal and checks the other operand, read by
-reference (`typedSimdLeft`). A source-visible destruction is checked at its annotated use. Getter operands retain their receiver and their cleanup until the consuming operation loads them.
+as a call does (`InstEvent`). A comparison whose left literal holds an
+inner literal of another length where an $`\mathsf{Int}` is expected
+converts that literal, and its constraint fails when the call is
+instantiated. A source-visible destruction is checked at its annotated use. Getter operands retain their receiver and their cleanup until the consuming operation loads them.
 
 A call of `print` used as a value checks and marks its arguments: a string
 literal is written as it is, and any other value is checked by reference at

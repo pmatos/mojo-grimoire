@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "notAMethod",
+  "diagnostic": "'__init__' must be a method"
+}
