@@ -120,9 +120,9 @@ reference to an `Int` or a `Bool` variable `y`. The reference is bound to
   a write to a variable that has no value yet, with "use of uninitialized
   value". #662 lets the binding itself form without a value, so the
   restated frame (`37-2-frame`) is to record where `r` points, and
-  initialization is to be recovered at each use:
-  with `checkedAliasVar` for reads, and for writes with what the
-  checker-side step (`37-2-check`) is to prove.
+  initialization is recovered at each use: with `checkedAliasVar` for
+  reads, and with `checkAssign_refVar` and `checkArg_refMut` for writes
+  (`Check/RefWrites` and `Check/RefPassing`, below).
 - **A write overwrites `y`'s cell** (`execRefAssign`): with a scalar of the
   same type, in the store that `e` left. `e` may change the cell first,
   through a call that is passed `y` `mut`: `r = set(x) + r` prints `8 8`
@@ -137,3 +137,37 @@ change them. It and then the feature PR (`RefFunctions`) use them. They
 admit no new program. `MojoGrimoireTest/Soundness/RefScalars.lean` feeds
 them the binding that running `ref r = x` gives (`execRef_var`), and pins
 three programs with the reference compiler's outcomes.
+
+`Check/RefWrites` and `Check/RefPassing` prove what the checker requires
+and records when `r`, bound with `ref` to an `Int` or a `Bool` variable
+`y`, is changed: by `r = e`, or passed `mut` to a call.
+
+- **`r` may be `y` only** (`resolvePlace_refVar`).
+- **The reference may be changed through.** An accepted `r = e` and an
+  accepted `mut` argument `r` both require it (`requireMutable_alias`). A
+  reference to a `ref` parameter may not be: both forms are rejected.
+- **The change is recorded on `y`, as a whole** (`changePlace_refVar`).
+  When every reference in scope points into whole variables
+  (`VarOrigins`), as in step 2's fragment, the change invalidates no
+  reference: a second reference `q` to `y` stays valid.
+- **`y` is initialized where ownership is validated.** A `mut` argument
+  `r` reads `r` before the call (`checkArg_refMut`). `r = e` reads `r`
+  after it records the change (`checkAssign_refVar`), so `y` is found
+  initialized in the state that checking `e` leaves. The run reads `y`
+  before it evaluates `e` (`assignRef_eq`). The two meet wherever checking
+  `e` leaves the variables as they were, as it does for the expressions of
+  step 2's fragment, which the restated frame states. An expression cannot
+  give `y` its first value either: `r = set(x)`, where `set` takes `x`
+  `mut`, is rejected on both sides when `x` has no value.
+- **Locations passed `mut` are apart.** `r` is passed as the location `y`
+  (`passedPlace_refVar`). A location passed `mut` that the exclusivity
+  check accepts clashes with no other location of the call
+  (`checkExclusive_apart`), so `two(x, r)` with `r` bound to `x`
+  (`checkExclusive_refVar_origin`), and `two(r, q)` with both bound to
+  `x` (`checkExclusive_same`), are rejected.
+
+They admit no new program. The frame restatement (`37-2-frame`) and the
+feature PR (`RefFunctions`) use them.
+`MojoGrimoireTest/Check/RefWrites.lean` feeds them the state that `var x:
+Int = 1` and `ref r = x` leave, and pins fourteen programs with the
+reference compiler's outcomes.
