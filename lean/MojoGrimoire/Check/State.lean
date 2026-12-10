@@ -1,4 +1,4 @@
-import MojoGrimoire.Check.Env
+import MojoGrimoire.Check.Cycles
 
 /-!
 What the checker knows at each point of a function body: the variables in
