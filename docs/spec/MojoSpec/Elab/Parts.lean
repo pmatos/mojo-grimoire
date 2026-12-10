@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The assigned parts of a body: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15065534926952833661")
+:::moduleDocs (fingerprint := "3580270309955172516")
 :::
 
 The assigned parts of a function body.
@@ -25,27 +25,41 @@ use may lie before the assignment. A scan of the body finds those parts.
 It follows, for each variable, the paths that may hold a value and those
 whose value was moved away, so that a struct built field by field, whose
 fields hold nothing before their first assignment, keeps them until the
-variable dies. A place on a line of its own, and $`p\,\hat{}` there, move
-nothing but what their index expressions transfer.
+variable dies. The parts of a loop are those that its second iteration
+assigns, from the paths that the first one leaves. A place on a line of
+its own, and $`p\,\hat{}` there, move nothing but what their index
+expressions transfer.
 
-:::readable MojoGrimoire.Elab.underField MojoGrimoire.Elab.orderPaths MojoGrimoire.Elab.Scan MojoGrimoire.Elab.markHeld MojoGrimoire.Elab.markEmpty MojoGrimoire.Elab.fillEmpty MojoGrimoire.Elab.holdsAbove MojoGrimoire.Elab.emptyExpr MojoGrimoire.Elab.scanStmt MojoGrimoire.Elab.startHeld MojoGrimoire.Elab.orderedParts MojoGrimoire.Elab.assignedParts (fingerprint := "13479406718096519161")
-*Definition: the assigned parts of a body.* Which proper parts of a
-value can be slots of their own is decided by scanning the body
-(`scanStmt`, `Scan`). The scan carries, for each variable, the paths that
-may already hold a value (`held`) and those that may be empty (`empty`):
-a `var` or `mut` parameter starts held whole (`startHeld`), an `out`
-parameter such as `self` starts empty, and a declaration with a value
-marks its variable held. After an `if`, a path holds a value when both
-branches leave it held, and may be empty when either branch empties it. An assignment to a path that may hold a value at
-that point (`holdsAbove`) is the only one that can replace a value, so
-only that path becomes an assigned part; this keeps the unread fields of
-a struct built field by field from dying at their initialization. The
-assigned paths are put in field order (`orderPaths`), a field's own path
-before those inside it and each field before the one declared after it
-(`orderedParts`), and `assignedParts` gives the parts of a body. The
-functions of the scan are `markHeld`, `markEmpty` and `fillEmpty` for the
-held and empty sets, `emptyExpr` for the paths an expression leaves
-empty, and `underField` for the paths inside a field. A place on a line of
-its own, and $`p\,\hat{}` there, leave empty only what their index
-expressions move away, since they move nothing else.
+:::readable MojoGrimoire.Elab.underField MojoGrimoire.Elab.orderPaths MojoGrimoire.Elab.Scan MojoGrimoire.Elab.markHeld MojoGrimoire.Elab.markEmpty MojoGrimoire.Elab.fillEmpty MojoGrimoire.Elab.holdsAbove MojoGrimoire.Elab.emptyExpr MojoGrimoire.Elab.stateStmt MojoGrimoire.Elab.scanStmt MojoGrimoire.Elab.startHeld MojoGrimoire.Elab.orderedParts MojoGrimoire.Elab.assignedParts (fingerprint := "12380372775658237580")
+*Definition: the assigned parts of a body.* Which proper parts of a value
+can be slots of their own is decided by scanning the body (`scanStmt`,
+`Scan`). The scan carries, for each variable, the paths that may already
+hold a value (`held`) and those that may be empty (`empty`): a `var` or
+`mut` parameter starts held whole (`startHeld`), an `out` parameter such
+as `self` starts empty, and a declaration with a value marks its variable
+held. After an `if`, a path holds a value when both branches leave it
+held, and may be empty when either branch empties it. A loop may not run,
+so after it the paths are as they were before it. The parts that a loop
+assigns are those that its second iteration assigns: the second iteration
+starts from the paths that the first one leaves (`stateStmt`), and
+replaces what the first one stored. An assignment to a path that may hold
+a value at that point (`holdsAbove`) is the only one that can replace a
+value, so only that path becomes an assigned part; this keeps the unread
+fields of a struct built field by field from dying at their
+initialization. The assigned paths are put in field order (`orderPaths`),
+a field's own path before those inside it and each field before the one
+declared after it (`orderedParts`), and `assignedParts` gives the parts of
+a body. The functions of the scan are `markHeld`, `markEmpty` and
+`fillEmpty` for the held and empty sets, `emptyExpr` for the paths an
+expression leaves empty, and `underField` for the paths inside a field. A
+place on a line of its own, and $`p\,\hat{}` there, leave empty only what
+their index expressions move away, since they move nothing else.
+:::
+
+:::readable MojoGrimoire.Elab.scanStmt_state MojoGrimoire.Elab.scanStmt_whileLoop (fingerprint := "14793649196014881023")
+*Theorem: the loop's second iteration.* The paths that the scan leaves
+after a statement or a block are those that `stateStmt` and `stateBlock`
+find, which follow only the paths. So the parts that a loop assigns are
+those that a second scan of its body assigns, starting from the paths
+that a first scan of its body leaves.
 :::
