@@ -16,6 +16,7 @@ import unittest
 
 from conformance import ROOT, SUITE, load_patterns, name_of, programs
 from conformance_compiler import classify, failed_output, first_error
+from sweep import SWEEP
 
 
 class Diagnostics(unittest.TestCase):
@@ -59,9 +60,7 @@ class Diagnostics(unittest.TestCase):
         self.assertIsNone(classify("something else", patterns))
 
     def test_the_suite_patterns_load_and_name_known_classes(self):
-        lean = (
-            SUITE.parent.parent / "lean" / "MojoGrimoire" / "Driver" / "Main.lean"
-        ).read_text()
+        lean = (ROOT / "lean" / "MojoGrimoire" / "Driver" / "Main.lean").read_text()
         for _, cls in load_patterns():
             self.assertIn(f'=> "{cls}"', lean)
 
@@ -70,18 +69,16 @@ class Diagnostics(unittest.TestCase):
         # class; this checks that the classes of the mutations are those of
         # the patterns, each once.
         lean = (ROOT / "lean" / "MojoGrimoireGen" / "Reject.lean").read_text()
-        mutations = MUTATION.findall(lean)
-        self.assertEqual(sorted(mutations), sorted(set(mutations)))
-        self.assertEqual(set(mutations), {cls for _, cls in load_patterns()})
+        self.assertCountEqual(MUTATION.findall(lean), pattern_classes())
 
     def test_the_lean_test_counts_every_class(self):
         # The Lean test's count of the mutations is a literal, which a merge
         # of two PRs that each add a class can leave one short (#868).
         lean = (ROOT / "lean" / "MojoGrimoireTest" / "Gen" / "Reject.lean").read_text()
-        counts = dict(MUTATION_COUNT.findall(lean))
-        self.assertIn("Reject.mutations.length", counts)
-        classes = str(len({cls for _, cls in load_patterns()}))
-        self.assertEqual(counts, dict.fromkeys(counts, classes))
+        counts = MUTATION_COUNT.findall(lean)
+        self.assertIn("Reject.mutations.length", [guard for guard, _ in counts])
+        for guard, count in counts:
+            self.assertEqual(int(count), len(pattern_classes()), guard)
 
 
 class NamesHoldingAQuote(unittest.TestCase):
@@ -160,6 +157,7 @@ class Suite(unittest.TestCase):
             self.assertTrue(holds_a_name(f"^value {slot} used$"), slot)
         self.assertFalse(holds_a_name("^expected \\d+ elements, found \\.$"))
         self.assertTrue(whole("^a (b|c) [|]\\|$"))
+        self.assertTrue(whole("^a []|] [^]|]$"))
         for loose in ["^zzz|immutable$", "a$", "^a", "^a\\$"]:
             self.assertFalse(whole(loose), loose)
 
@@ -204,6 +202,13 @@ class QuotesSpelledOut(unittest.TestCase):
     def test_a_quote_inside_a_class_is_not_a_bound(self):
         pattern = "^value [']main[']$"
         self.assertFalse(quotes_spelled_out(pattern, "value 'main'"))
+        for pattern in ["^[]'a''b']$", "^[^]'a''b']$"]:
+            self.assertFalse(quotes_spelled_out(pattern, "'"), pattern)
+
+    def test_a_pattern_whose_groups_are_referred_to(self):
+        for pattern in ["^'main' (\\w+) \\1$", "^(?P<q0>a) 'main'$"]:
+            message = "'main' ab ab" if "1" in pattern else "a 'main'"
+            self.assertFalse(quotes_spelled_out(pattern, message), pattern)
 
 
 def recorded_rejections(root=SUITE):
@@ -217,7 +222,10 @@ def recorded_rejections(root=SUITE):
                 yield name_of(program, root), recorded
 
 
-SWEEP = ROOT / "tests" / "sweep"
+def pattern_classes() -> set[str]:
+    """The classes that the patterns of diagnostics.json name."""
+    return {cls for _, cls in load_patterns()}
+
 
 MUTATION = re.compile(r'\("(\w+)",\s*fun p\b')
 
@@ -239,7 +247,7 @@ def quotes_spelled_out(pattern: str | None, message: str) -> bool:
     matches: each `'` of the message bounds a part matched by a quote, a
     word or a group of `|`-separated words, and a quote of the pattern, such
     as `'main'` or `'(break|continue)'`, which no name can fill (#844)."""
-    if pattern is None or not whole(pattern):
+    if pattern is None or not whole(pattern) or REFERENCE.search(pattern):
         return False
     quotes = quotes_of(pattern)
     if len(quotes) % 2:
@@ -263,40 +271,46 @@ def quotes_spelled_out(pattern: str | None, message: str) -> bool:
 
 SPELLED_OUT = re.compile(r"\w+|\(\w+(\|\w+)+\)")
 
+# A backreference, a named group or a conditional, whose numbers or names the
+# groups that quotes_spelled_out adds would change.
+REFERENCE = re.compile(r"\\\d|\(\?P|\(\?\(")
 
-def quotes_of(pattern: str) -> list[int]:
-    """Where a pattern has a `'` that is neither escaped nor in a class."""
-    found, escaped, in_class = [], False, False
+
+def bare(pattern: str):
+    """Each character of a pattern, with its index, that is neither escaped,
+    nor an escape, nor in a class or its brackets."""
+    escaped, in_class, opened = False, False, 0
     for i, c in enumerate(pattern):
         if escaped:
             escaped = False
         elif c == "\\":
             escaped = True
         elif in_class:
-            in_class = c != "]"
+            # A `]` first in a class, after any `^`, is one of its members.
+            in_class = c != "]" or i == opened
         elif c == "[":
-            in_class = True
-        elif c == "'":
-            found.append(i)
-    return found
+            in_class, opened = True, i + 1 + (pattern[i + 1 : i + 2] == "^")
+        else:
+            yield i, c
+
+
+def quotes_of(pattern: str) -> list[int]:
+    """Where a pattern has a `'` that is neither escaped nor in a class."""
+    return [i for i, c in bare(pattern) if c == "'"]
 
 
 def whole(pattern: str) -> bool:
     """Whether a pattern is one ^...$, with no | outside a group or a class."""
-    depth, escaped, literal, in_class = 0, False, False, False
-    for c in pattern:
-        literal, escaped = escaped, c == "\\" and not escaped
-        if literal or escaped:
-            continue
-        if in_class:
-            in_class = c != "]"
-        elif c == "[":
-            in_class = True
-        elif c in "()":
+    depth, last = 0, None
+    for i, c in bare(pattern):
+        last = i
+        if c in "()":
             depth += 1 if c == "(" else -1
         elif c == "|" and depth == 0:
             return False
-    return pattern.startswith("^") and pattern.endswith("$") and not literal
+    return (
+        pattern.startswith("^") and last == len(pattern) - 1 and pattern.endswith("$")
+    )
 
 
 if __name__ == "__main__":
