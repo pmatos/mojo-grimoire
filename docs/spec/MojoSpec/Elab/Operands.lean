@@ -32,7 +32,7 @@ destroys `q`.
 *Definition: what an operation destroys.* Inside a function, the destruction of values
 knows the program, the slots, the slots the function owns in the order they
 die, the types of the variables declared so far, and the slots of its
-parameters. An operation uses
+parameters, with their assigned parts. An operation uses
 directly the slots of the places among its operands, and, by reference,
 the slots that a call returning a reference passed by reference points
 into, so that they outlive it: `len(first(xs))` destroys `xs` once `len`
@@ -67,8 +67,8 @@ are operations of their own. Given the slots live once it is done, the
 slots it uses by value and nowhere later die once its operands are read,
 in the order they are read; those it uses by reference and nowhere later
 die once it is done, in the order of the owned slots: the parameters
-among them before the temporaries that a call borrows, and the local
-variables after them (`splitPost`). Its operands are
+among them, with their assigned parts, before the temporaries that a call
+borrows, and the local variables after them (`splitPost`). Its operands are
 evaluated with those slots, and the ones it reads, live after them. An
 operation that destroys nothing is left unwrapped. An operand read once
 it is done keeps alive what a call's reference points into, and for a

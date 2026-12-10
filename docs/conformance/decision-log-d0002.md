@@ -6,6 +6,30 @@ whose summary stays in the decision log, so that the log stays within the
 file-size budget (ADR-2026-11-15-1901). It was moved out of the log on
 2026-11-21, with each field of the entry as a section.
 
+## Summary
+
+The decision log held this summary of the entry until 2026-12-10,
+when it came to keep one line for each entry and the fields moved here
+(#853).
+
+- Date: 2026-11-16
+- Mojo release and commit: 1.2.0 (527d069ee11a41ac5320af1f9402db0a66b2b868);
+  reproduces unchanged on the nightly pinned by D-0007
+- Program: `tests/conformance/lists/store_after_grow.mojo`
+- Compiler: `xs[0] = bump(xs)`, where `bump` appends to `xs`, locates the
+  element before the call and stores into a stale buffer, printing `1 3`
+  ([detail](#compiler)).
+- Model: evaluates the index and checks it against the list before the
+  call, as the compiler does, then locates the element again once the
+  value is evaluated, so it prints `5 3`; the shrinking and `ref` forms
+  are [below](#model).
+- Classification: compiler bug, ruled by the human on 2026-11-16 (#57).
+- Decision and rationale: the model keeps its behaviour, since the
+  compiler's store writes to memory the list no longer owns
+  ([detail](#decision-and-rationale)).
+- Upstream report: not filed; [the draft](compiler-bugs/d0002.json)
+  awaits the human.
+
 ## Date
 
 2026-11-16

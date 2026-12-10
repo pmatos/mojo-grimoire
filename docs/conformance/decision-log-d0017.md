@@ -5,6 +5,28 @@ This page holds the programs and the evidence for
 The decision log keeps only the summary, so that it stays within the
 file-size budget.
 
+## Summary
+
+The decision log held this summary of the entry until 2026-12-10,
+when it came to keep one line for each entry and the fields moved here
+(#853).
+
+- Date: 2026-12-04
+- Mojo release and commit: nightly 1.3.0.dev2026111905 (D-0007)
+- Program: none in the suite ([reproducers](#programs)).
+- Compiler: accepts `bump(xs[0], xs)`, the element `mut` or through a
+  mutable-origin `ref`, the list `read`; the callee's read of the list
+  misses its write at -O3, not at -O0 ([detail](#compiler)).
+- Model: rejects the `mut` form; it cannot parse origin parameters yet.
+- Classification: compiler bug, ruled by the human on 2026-12-04 (#557),
+  provisional.
+- Decision and rationale: the fixed compiler rejects both, as it does an
+  array element beside its array
+  ([evidence](#evidence)). The model must reject the
+  `ref` form once it parses it (#557).
+- Upstream report: not filed; [the draft](compiler-bugs/d0017.json)
+  awaits the human.
+
 ## Programs
 
 No suite program holds this shape: the pin accepts it, and the model
@@ -20,11 +42,9 @@ The reproducer, with `W` a struct of one field `n: Int`:
 struct W(ImplicitlyCopyable):
     var n: Int
 
-
 def bump(mut w: W, xs: List[W]):
     w.n += 10
     print(xs[0].n)
-
 
 def main():
     var xs: List[W] = [W(1), W(2)]
