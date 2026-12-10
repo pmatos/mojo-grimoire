@@ -24,7 +24,8 @@ that uses one is a syntax error here.
   conformances are read only for its copying mode.
 - Functions as values, closures and nested functions
   ([#418](https://github.com/pmatos/mojo-grimoire/issues/418)), and
-  overloaded functions and methods
+  overloaded initializers, operators and the other methods that the
+  language calls by a construct of its own
   ([#417](https://github.com/pmatos/mojo-grimoire/issues/417)).
 - Keyword arguments and default values of parameters
   ([#352](https://github.com/pmatos/mojo-grimoire/issues/352)), and
