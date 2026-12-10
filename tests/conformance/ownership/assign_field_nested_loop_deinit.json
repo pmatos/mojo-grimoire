@@ -1,0 +1,15 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "deinit D 1",
+    "deinit D 10",
+    "deinit D 11",
+    "deinit D 12",
+    "end 13",
+    "deinit H 13 2",
+    "deinit D 13",
+    "deinit D 2"
+  ],
+  "class": null,
+  "diagnostic": null
+}
