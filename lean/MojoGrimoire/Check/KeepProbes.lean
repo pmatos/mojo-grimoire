@@ -5,9 +5,10 @@ The probes that decide how an operand is checked read the state and leave
 it whole, for every expression: its type from its form, its locations,
 whether a reference it gives may point into a temporary, whether a call
 reads it late, and the fits and conversions of a comparison.
-The drops proof of #34 step 5 (`34-5d-drops`) and #35 step 3 use
-this module through the statement induction of
-`MojoGrimoire.Check.KeepBlock`.
+The drops proof of #34 step 5 (`34-5d-drops`) and #35 step 3 are to
+build on this module once they extend the statement induction of
+`MojoGrimoire.Check.KeepBlock` to the statements they admit that are not
+plain yet, such as moves, method calls and field writes.
 -/
 
 namespace MojoGrimoire.Check.Untouched
@@ -25,7 +26,6 @@ theorem formTy_readonly (prog : Program) : (e : Expr) → ReadOnly (operandTy.fo
     have hb := formTy_readonly prog b
     simp only [operandTy.formTy]
     keep_steps
-    all_goals assumption
   | .list .unknown (e :: es) => by
     have he := formTy_readonly prog e
     have hs := fun u => sameTy_readonly prog u es
@@ -49,7 +49,6 @@ theorem sameTy_readonly (prog : Program) (u : Option Ty) : (es : List Expr) →
     have hs := sameTy_readonly prog u es
     simp only [operandTy.sameTy]
     keep_steps
-    all_goals assumption
 end
 
 /-- The type of an operand from its form reads the state. -/
@@ -62,9 +61,6 @@ theorem placeMutable_readonly (p : Place) : ReadOnly (placeMutable p) :=
 
 theorem passedMutable_readonly (p : Place) : ReadOnly (passedMutable p) :=
   (placeMutable_readonly p).bind fun _ => Preserves.pure _
-
-theorem intElemBool_readonly' (prog : Program) (p : Place) : ReadOnly (intElemBool prog p) :=
-  intElemBool_preserves prog p
 
 mutual
 theorem lateCall_readonly (prog : Program) : (e : Expr) → ReadOnly (lateCall prog e)
@@ -89,7 +85,6 @@ theorem lateArgs_readonly (prog : Program) (os : List Name) : (ps : List Param) 
     have hs := lateArgs_readonly prog os prms args
     simp only [lateArgs]
     keep_steps
-    all_goals assumption
   | [], _ => by simp only [lateArgs]; exact Preserves.pure _
   | _ :: _, [] => by simp only [lateArgs]; exact Preserves.pure _
 end
@@ -122,7 +117,7 @@ theorem originsOf_readonly (prog : Program) (strict : Bool) (os : List Name) : (
     have hs := originsOf_readonly prog strict os prms args mutableOf probe
     have ha := locOfAs_readonly prog strict mutableOf probe a
     have hl := lateCall_readonly prog a
-    have hi := intElemBool_readonly' prog
+    have hi := intElemBool_preserves prog
     simp only [originsOf]
     keep_steps
     all_goals first | exact hs | exact ha | exact hl | exact hi _
@@ -139,51 +134,28 @@ theorem possibleLocation_readonly (prog : Program) (e : Expr) : ReadOnly (possib
 theorem locsOf_readonly (prog : Program) (e : Expr) : ReadOnly (locsOf prog e) :=
   (locOf_readonly prog e).bind fun _ => Preserves.pure _
 
-macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact readonly_lookup _)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (readonly_lookup _).observed)
-macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact findVar_readonly _)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (findVar_readonly _).observed)
-macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact type_readonly _ _)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (type_readonly _ _).observed)
-macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact intElemBool_preserves _ _)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (intElemBool_preserves _ _).observed)
-macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact throughTemp_readonly _)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (throughTemp_readonly _).observed)
-macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact read_readonly _ _)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (read_readonly _ _).observed)
-macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact requireUnchanged_readonly _ _ _)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (requireUnchanged_readonly _ _ _).observed)
-macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact readonly_expect _ _ _)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (readonly_expect _ _ _).observed)
-macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact readonly_implicit _ _)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (readonly_implicit _ _).observed)
-macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact passed_state _ _ _)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (passed_state _ _ _).observed)
-macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact shapes_readonly _ _)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (shapes_readonly _ _).observed)
-macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact shape_readonly _ _)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (shape_readonly _ _).observed)
-macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact subscripts_readonly _)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (subscripts_readonly _).observed)
-macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact possibleLocation_readonly _ _)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (possibleLocation_readonly _ _).observed)
-macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact locsOf_readonly _ _)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (locsOf_readonly _ _).observed)
-macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact locOf_readonly _ _)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (locOf_readonly _ _).observed)
-macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact lateCall_readonly _ _)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (lateCall_readonly _ _).observed)
-macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact operandTy_readonly _ _)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (operandTy_readonly _ _).observed)
-macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact invalidated_readonly _ _)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (invalidated_readonly _ _).observed)
-macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact placeMutable_readonly _)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (placeMutable_readonly _).observed)
-macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact passedMutable_readonly _)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (passedMutable_readonly _).observed)
-macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact use_readonly _ _ _)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (use_readonly _ _ _).observed)
-macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact noOwn_readonly _)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (noOwn_readonly _).observed)
 
 end MojoGrimoire.Check.Untouched

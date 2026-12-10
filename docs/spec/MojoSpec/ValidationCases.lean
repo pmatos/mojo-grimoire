@@ -8,6 +8,8 @@ import MojoSpec.Check.CallCases
 import MojoSpec.Check.PrintCases
 import MojoSpec.Check.ElementRead
 import MojoSpec.Check.RefReads
+import MojoSpec.Check.InitializerCases
+import MojoSpec.Check.InitializerPaths
 import MojoSpec.Check.KeepVars
 import MojoSpec.Check.KeepProbes
 import MojoSpec.Check.KeepPlain
@@ -32,7 +34,8 @@ open MojoSpecSite
 The rules of validation, restated one case or one kind of input at a
 time. The cases cover program tables, places, arguments, calls and
 expressions, including reads of list elements and reference variables,
-and then what validating a statement keeps of a variable it does not
+and the fields and uninitialized parts of a struct being built, and
+then what validating a statement keeps of a variable it does not
 write. The soundness of each fragment rests on these cases.
 
 
@@ -50,6 +53,10 @@ write. The soundness of each fragment rests on these cases.
 {includeReadable "." MojoGrimoire.Check.ElementRead "Reading an element of a list variable" MojoSpec.Check.ElementRead (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.RefReads "Reads through a reference variable" MojoSpec.Check.RefReads (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.InitializerCases "The fields of an accepted struct" MojoSpec.Check.InitializerCases (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.InitializerPaths "Uninitialized parts and assignments to parts" MojoSpec.Check.InitializerPaths (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.KeepVars "Steps that keep the variables" MojoSpec.Check.KeepVars (level := 1)}
 

@@ -4,9 +4,11 @@ import MojoGrimoire.Check.KeepSteps
 Checking a plain expression keeps every variable record, whatever the
 state and the program: as a value or by reference, as an argument, as an
 index and as the operand whose type a comparison reads. So does checking
-the indices of a plain place, and plain arguments. The drops proof of
-`34-5d-drops` and #35 step 3 use these through
-`MojoGrimoire.Check.KeepBlock`.
+the indices of a plain place, and plain arguments.
+The drops proof of #34 step 5 (`34-5d-drops`) and #35 step 3 are to
+build on these facts once they extend the statement induction of
+`MojoGrimoire.Check.KeepBlock` to the statements they admit that are not
+plain yet, such as moves, method calls and field writes.
 -/
 
 namespace MojoGrimoire.Check.Untouched

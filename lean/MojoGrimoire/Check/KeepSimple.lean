@@ -3,12 +3,13 @@ import MojoGrimoire.Check.KeepStmt
 /-!
 The simple statements of plain operands keep what `Steady` observes, but
 for the variable they write: an expression statement, a `print`, an
-assignment of a variable, and a `return`. A declaration with a plain
+assignment of a variable, and, in a function with no origin, a `return`. A declaration with a plain
 initializer, or a literal of plain elements, keeps every record before it
 adds its own.
-The drops proof of #34 step 5 (`34-5d-drops`) and #35 step 3 use
-this module through the statement induction of
-`MojoGrimoire.Check.KeepBlock`.
+The drops proof of #34 step 5 (`34-5d-drops`) and #35 step 3 are to
+build on this module once they extend the statement induction of
+`MojoGrimoire.Check.KeepBlock` to the statements they admit that are not
+plain yet, such as moves, method calls and field writes.
 -/
 
 namespace MojoGrimoire.Check.Untouched
@@ -44,7 +45,7 @@ theorem Preserves.setAround {α β view : Type} {observe : State → view} (f : 
   cases set
   exact tail _ _ _ _ last
 
-macro_rules | `(tactic| keep_leaf) => `(tactic| ((with_reducible apply Preserves.setAround) <;> intros))
+macro_rules | `(tactic| keep_bind_leaf) => `(tactic| ((with_reducible apply Preserves.setAround) <;> intros))
 
 theorem Preserves.discard {α view : Type} {observe : State → view} {act : CheckM α}
     (kept : Preserves observe act) : Preserves observe (discard act) := by
@@ -97,7 +98,6 @@ theorem checkDeclInput_vars (prog : Program) (y : Name) (t : Ty) {init : Option 
     keep_steps
     all_goals (cases ‹(t, some e) = (_, some _)›; exact value)
 
-set_option maxHeartbeats 1000000 in
 theorem checkAssign_steady (prog : Program) {x y : Name} {e : Expr} (plain : plainExpr e = true)
     (other : y ≠ x) : Steady x (checkAssign prog (.var y) e) := by
   obtain ⟨ec, _, _, _, _⟩ := exprKept prog e plain

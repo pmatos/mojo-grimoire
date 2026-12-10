@@ -2,13 +2,13 @@ import MojoGrimoire.Check.KeepExpr
 import MojoGrimoire.Check.StmtCases
 
 /-!
-The simple statements of plain operands keep the record of every
-variable they do not write, and the names of all the variables: an
-expression statement, a `print`, and a `return` that moves no variable
-keep every record; an assignment keeps all but its variable's, and a
-return that moves a variable all but that one's. A declaration keeps the
-records and adds one before them. The statement induction of
-`MojoGrimoire.Check.KeepBlock` is built from these.
+A step keeps a variable steady when it keeps the variable's record and
+the names of all the variables. A step that keeps every record keeps each
+variable steady. Setting a record, marking a move and transferring a
+place keep steady every variable but the one they change, and the checks
+of what may end, of a constructed value and of the elements of a literal
+read the state. The simple statements of
+`MojoGrimoire.Check.KeepSimple` are built from these.
 The drops proof of #34 step 5 (`34-5d-drops`) and #35 step 3 use
 this module through the statement induction of
 `MojoGrimoire.Check.KeepBlock`.
@@ -54,8 +54,8 @@ theorem Preserves.lookupBind {β view : Type} {observe : State → view} {x : Na
   exact tail v (lookup_name got) _ _ _ rest
 
 macro_rules | `(tactic| keep_leaf) => `(tactic| (apply SameVars.steady; keep_leaf))
-macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact Preserves.bindThrow _ _)
-macro_rules | `(tactic| keep_leaf) => `(tactic| ((with_reducible apply Preserves.lookupBind) <;> intros))
+macro_rules | `(tactic| keep_bind_leaf) => `(tactic| with_reducible exact Preserves.bindThrow _ _)
+macro_rules | `(tactic| keep_bind_leaf) => `(tactic| ((with_reducible apply Preserves.lookupBind) <;> intros))
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (throw_readonly _ _).observed)
 
 theorem setVar_names (v : VarState) : (vs : List VarState) →

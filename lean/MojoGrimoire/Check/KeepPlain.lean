@@ -6,9 +6,10 @@ calls, and unary and binary operations of them. They hold no transfer, no
 string, no temporary and no destruction that elaboration adds, so a call
 of them consumes nothing and loads no getter's cleanup. Every scalar
 operand of the soundness fragments is plain.
-The drops proof of #34 step 5 (`34-5d-drops`) and #35 step 3 use
-this module through the statement induction of
-`MojoGrimoire.Check.KeepBlock`.
+The drops proof of #34 step 5 (`34-5d-drops`) and #35 step 3 are to
+build on this module once they extend the statement induction of
+`MojoGrimoire.Check.KeepBlock` to the statements they admit that are not
+plain yet, such as moves, method calls and field writes.
 -/
 
 namespace MojoGrimoire.Check.Untouched

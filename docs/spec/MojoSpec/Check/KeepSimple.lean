@@ -12,7 +12,7 @@ open MojoSpecSite
 
 The simple statements of plain operands keep steady every variable they do
 not write: an expression statement, a `print`, an assignment of a
-variable, and a `return`. A declaration with a plain initializer, or a
+variable, and, in a function with no origin, a `return`. A declaration with a plain initializer, or a
 literal of plain elements, keeps every record before it adds its own.
 
 :::readable MojoGrimoire.Check.Untouched.plainLiteral MojoGrimoire.Check.Untouched.plainInit MojoGrimoire.Check.Untouched.plainExpr_wrongIntLiteral MojoGrimoire.Check.Untouched.plainExpr_listUnknown (fingerprint := "11549529517850519737")

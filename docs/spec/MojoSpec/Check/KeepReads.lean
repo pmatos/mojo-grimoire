@@ -7,19 +7,17 @@ open MojoSpecSite
 
 #doc (Manual) "Checks that read the state" =>
 
-:::moduleDocs (fingerprint := "16600284782071161633")
+:::moduleDocs (fingerprint := "3082575462186035264")
 :::
 
-The checks that a place is mutable or in place, that a call is no
-variable, the rechecks of delayed loads, and the probes of the places a
-value refers to read the state. Recording a change, an instantiation of a
+The checks that a place is mutable or in place, the rechecks of delayed
+loads, and the probes of the places a value refers to read the state. Recording a change, an instantiation of a
 destructor or a call changes no variable record.
 
-:::readable MojoGrimoire.Check.Untouched.requireMutable_readonly MojoGrimoire.Check.Untouched.requireInPlace_readonly MojoGrimoire.Check.Untouched.rejectCalledVar_readonly MojoGrimoire.Check.Untouched.rejectFolded_readonly MojoGrimoire.Check.Untouched.refResult_readonly MojoGrimoire.Check.Untouched.passIntElem_readonly MojoGrimoire.Check.Untouched.typeFirst_readonly MojoGrimoire.Check.Untouched.returnsRef_readonly (fingerprint := "9265623439057794981")
-Requiring a mutable place or a place in place, rejecting a call of a
-variable or a constant test, finding the reference a result returns,
-passing an element of an `Int`, typing a step first, and deciding whether
-an expression returns a reference, read the state.
+:::readable MojoGrimoire.Check.Untouched.requireMutable_readonly MojoGrimoire.Check.Untouched.requireInPlace_readonly MojoGrimoire.Check.Untouched.rejectFolded_readonly MojoGrimoire.Check.Untouched.refResult_readonly MojoGrimoire.Check.Untouched.passIntElem_readonly MojoGrimoire.Check.Untouched.returnsRef_readonly (fingerprint := "5113484914719640104")
+Requiring a mutable place or a place in place, rejecting a constant test,
+finding the reference a result returns, passing an element of an `Int`,
+and deciding whether an expression returns a reference, read the state.
 :::
 
 :::readable MojoGrimoire.Check.Untouched.tempOrigin_readonly MojoGrimoire.Check.Untouched.tempArgs_readonly MojoGrimoire.Check.Untouched.lateLocs_readonly MojoGrimoire.Check.Untouched.lateLocsList_readonly MojoGrimoire.Check.Untouched.nestedLocs_readonly MojoGrimoire.Check.Untouched.elemLocs_readonly MojoGrimoire.Check.Untouched.elemLocsList_readonly MojoGrimoire.Check.Untouched.literalLocs_readonly (fingerprint := "7333305032439533173")

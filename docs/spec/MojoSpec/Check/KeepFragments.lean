@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "The operands of the fragments are plain" =>
 
-:::moduleDocs (fingerprint := "15837251550818161061")
+:::moduleDocs (fingerprint := "18281890084765095546")
 :::
 
 The operands of the soundness fragments are plain: those of the scalar
@@ -16,13 +16,12 @@ the fragments of struct parameters, and of the fragment of read-only
 struct parameters. So are the initializers of their declarations, a list
 literal included.
 
-:::readable MojoGrimoire.Check.Untouched.scalarExpr_plain MojoGrimoire.Check.Untouched.scalarArgs_plain MojoGrimoire.Check.Untouched.placeRoot_plain MojoGrimoire.Check.Untouched.fieldRead_plain MojoGrimoire.Check.Untouched.readsField_plain (fingerprint := "3063900790583225197")
-A scalar expression and scalar arguments are plain. A place of fields that
-starts from a variable is plain, and so is a field read of a struct
-parameter.
+:::readable MojoGrimoire.Check.Untouched.scalarExpr_plain MojoGrimoire.Check.Untouched.scalarArgs_plain MojoGrimoire.Check.Untouched.placeRoot_plain MojoGrimoire.Check.Untouched.fieldRead_plain (fingerprint := "1439813387334930147")
+A scalar expression and scalar arguments are plain, and so is a place of
+fields that starts from a variable.
 :::
 
-:::readable MojoGrimoire.Check.Untouched.opExpr_plain MojoGrimoire.Check.Untouched.opArgs_plain MojoGrimoire.Check.Untouched.fieldExpr_plain MojoGrimoire.Check.Untouched.fieldArgs_plain (fingerprint := "522507169724602363")
+:::readable MojoGrimoire.Check.Untouched.opExpr_plain MojoGrimoire.Check.Untouched.opArgs_plain (fingerprint := "5701050072701171782")
 The operands and arguments of the fragments of struct parameters are plain.
 :::
 

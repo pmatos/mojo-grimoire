@@ -5,9 +5,10 @@ The probes of an operator read the state and leave it whole: the fits and
 conversions of a comparison's literals, the misfit and the parameter of
 its right operand found from the operands' forms, whether an operand is
 read by reference, and what the test of a left operand lacks.
-The drops proof of #34 step 5 (`34-5d-drops`) and #35 step 3 use
-this module through the statement induction of
-`MojoGrimoire.Check.KeepBlock`.
+The drops proof of #34 step 5 (`34-5d-drops`) and #35 step 3 are to
+build on this module once they extend the statement induction of
+`MojoGrimoire.Check.KeepBlock` to the statements they admit that are not
+plain yet, such as moves, method calls and field writes.
 -/
 
 namespace MojoGrimoire.Check.Untouched
@@ -50,18 +51,17 @@ theorem operandFit_readonly (prog : Program) (op : BinOp) (e : Expr) (t : Option
     ReadOnly (operandFit prog op e t left) := by
   unfold operandFit
   keep_steps
-  all_goals first | exact operandTy_readonly prog _| exact literalFits_readonly _ (operandTy_readonly prog) _ _ _| exact keepsBefore_readonly prog _ _ _| exact beforeMisfit_readonly prog _ _ _
+  all_goals exact literalFits_readonly _ (operandTy_readonly prog) _ _ _
 
 theorem heldCopy_readonly (prog : Program) (e : Expr) : ReadOnly (heldCopy prog e) := by
   unfold heldCopy
   keep_steps
-  all_goals first | exact operandTy_readonly prog _ | exact operandFit_readonly prog _ _ _ _ | exact literalFits_readonly _ (operandTy_readonly prog) _ _ _| exact keepsBefore_readonly prog _ _ _| exact beforeMisfit_readonly prog _ _ _
 
 theorem keepsBefore_readonly (prog : Program) (op : BinOp) (a b : Expr) :
     ReadOnly (keepsBefore prog op a b) := by
   unfold keepsBefore
   keep_steps
-  all_goals first | exact operandTy_readonly prog _ | exact operandFit_readonly prog _ _ _ _ | exact literalFits_readonly _ (operandTy_readonly prog) _ _ _ | exact heldCopy_readonly prog _| exact lackingTy_readonly prog _ (operandTy_readonly prog) _| exact beforeByRef_readonly prog _ _ _
+  all_goals first | exact heldCopy_readonly prog _ | exact operandFit_readonly prog _ _ _ _
 
 theorem lackingTy_candidate_readonly (prog : Program) (formTy : Expr → CheckM (Option Ty))
     (probe : ∀ e, ReadOnly (formTy e)) : (e : Expr) → ReadOnly (lackingTy.candidate prog formTy e)
@@ -89,7 +89,7 @@ theorem beforeMisfit_readonly (prog : Program) (op : BinOp) (a b : Expr) :
     ReadOnly (Before.operandMisfit prog op a b) := by
   unfold Before.operandMisfit
   keep_steps
-  all_goals first | exact operandTy_readonly prog _ | exact operandFit_readonly prog _ _ _ _ | exact literalFits_readonly _ (operandTy_readonly prog) _ _ _ | exact heldCopy_readonly prog _ | exact keepsBefore_readonly prog _ _ _ | exact lackingTy_readonly prog _ (operandTy_readonly prog) _| exact beforeByRef_readonly prog _ _ _
+  all_goals exact lackingTy_readonly prog _ (operandTy_readonly prog) _
 
 theorem operandMisfit_readonly (prog : Program) (op : BinOp) (a b : Expr) :
     ReadOnly (operandMisfit prog op a b) := by

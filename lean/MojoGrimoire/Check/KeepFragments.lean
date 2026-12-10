@@ -8,9 +8,10 @@ fragment, of the fragment of list locals, of the operand grammar shared by
 the fragments of struct parameters, and of the fragment of read-only struct
 parameters. So are the initializers of their declarations, a list literal
 included.
-The drops proof of #34 step 5 (`34-5d-drops`) and #35 step 3 apply
-the statement induction of `MojoGrimoire.Check.KeepBlock` to these
-bodies through this module.
+The drops proof of #34 step 5 (`34-5d-drops`) and #35 step 3 are to
+build on this module once they extend the statement induction of
+`MojoGrimoire.Check.KeepBlock` to the statements they admit that are not
+plain yet, such as moves, method calls and field writes.
 -/
 
 namespace MojoGrimoire.Check.Untouched
@@ -59,15 +60,6 @@ theorem fieldRead_plain {prog : Program} {P : List (Name × Ty)} :
     | some x => exact placeRoot_plain (.field q f) x root
   | .var _, _ => rfl
   | .index .., h | .transferred _, h => by simp [fieldRead] at h
-
-theorem readsField_plain {prog : Program} {P : List (Name × Ty)} :
-    (p : Place) → readsField prog P p = true → plainPlace p = true
-  | .field q f, h => by
-    cases root : fieldRoot q with
-    | none => simp [readsField, fieldRoot, root] at h
-    | some x => exact placeRoot_plain (.field q f) x (by rw [← fieldRoot_eq]; exact root)
-  | .var _, _ => rfl
-  | .index .., h | .transferred _, h => by simp [readsField] at h
 
 mutual
 theorem opExpr_plain (prog : Program) (P : List (Name × Ty)) :
@@ -118,50 +110,6 @@ theorem opArgs_plain (prog : Program) (P : List (Name × Ty)) :
         simp only [plainExpr]
         exact opArgs_plain prog P args first.2
     | _ => simp only [opArg] at first; exact opExpr_plain prog P _ first
-end
-
-mutual
-theorem fieldExpr_plain (prog : Program) (P : List (Name × Ty)) :
-    (e : Expr) → fieldExpr prog P e = true → plainExpr e = true
-  | .int _, _ | .bool _, _ | .place (.var _), _ => rfl
-  | .place (.field q f), h => by
-    simp only [fieldExpr] at h
-    exact readsField_plain _ h
-  | .place (.index ..), h | .place (.transferred _), h => by simp [fieldExpr, readsField] at h
-  | .call _ args, h => by
-    simp only [fieldExpr, Bool.and_eq_true] at h
-    simp only [plainExpr]
-    exact fieldArgs_plain prog P args h.2
-  | .unary _ a, h => by
-    simp only [fieldExpr] at h
-    simp only [plainExpr]
-    exact fieldExpr_plain prog P a h
-  | .binary _ a b, h => by
-    simp only [fieldExpr, Bool.and_eq_true] at h
-    simp only [plainExpr, Bool.and_eq_true]
-    exact ⟨fieldExpr_plain prog P a h.1, fieldExpr_plain prog P b h.2⟩
-  | .str _, h | .transfer _, h | .copy _, h | .method .., h | .list .., h | .listInit .., h
-  | .withDrops .., h | .temp .., h => by simp [fieldExpr] at h
-
-theorem fieldArgs_plain (prog : Program) (P : List (Name × Ty)) :
-    (es : List Expr) → fieldArgs prog P es = true → plainArgs es = true
-  | [], _ => rfl
-  | e :: es, h => by
-    simp only [fieldArgs, Bool.and_eq_true] at h
-    simp only [plainArgs, Bool.and_eq_true]
-    refine ⟨?_, fieldArgs_plain prog P es h.2⟩
-    have first := h.1
-    cases e with
-    | call f args =>
-      simp only [fieldArg] at first
-      split at first
-      · simp only [Bool.and_eq_true] at first
-        simp only [plainExpr]
-        exact fieldArgs_plain prog P args first.2
-      · simp only [fieldExpr, Bool.and_eq_true] at first
-        simp only [plainExpr]
-        exact fieldArgs_plain prog P args first.2
-    | _ => simp only [fieldArg] at first; exact fieldExpr_plain prog P _ first
 end
 
 /-- An initializer each of whose values is plain. -/

@@ -84,26 +84,66 @@ it does not follow from the two records alone. A record that no run
 reaches can fail the end check on one path and pass it after the join,
 so the step needs an invariant of the records that a run can reach.
 
+## Step 8a: the order of destruction
+
+The human ruled on 2026-12-09 (#654) that step 8 proves the order of
+destruction, in two PRs. 8a admits no new program and changes no pinned
+statement. `Soundness/DestroyOrder.lean` states, over the whole machine
+(`RunsAs`), so that the order shows in the lines that destructors print:
+
+- Each way of destroying several values runs its destructions one at a
+  time, in the order of its list, each from the machine that the one before
+  it leaves (`InOrder`): an operation's drops (`dropAllOrder`); what a call
+  made, the last made first, after the write-backs of the elements of
+  `Int`s passed `mut` (`dropMadeOrder`, `dropMadeOrder_noBack`); a drop
+  statement and the rest of its block (`dropStmtOrder`); and what a
+  function owns when it returns, in the reverse of its scope's list
+  (`destroyOwnedOrder`). That list holds the locals, the last declared
+  first, then the parameters in order, so the parameters go first, the
+  last first, then the locals, the first declared first. In the programs
+  probed, elaboration's drops before each `return` leave nothing for it.
+- One destruction takes the value out first, so a destructor runs from a
+  machine in which its place holds nothing (`destroyRefOrder`).
+- A struct with no destructor destroys its fields in the order the value
+  holds them (`fieldsOrder`), which is their declared order for a complete
+  value (`declaredFieldsOrder`).
+
+`RunsAs` describes no run that returns, so a block is described from a
+drop statement to a rest that is itself described by `RunsAs`.
+`MojoGrimoireTest/Soundness/DestroyOrder.lean` derives the printed order
+from these theorems and pins the outputs of two programs, checked against
+the reference compiler. Which places each list holds, and so the
+compiler's order of parameters, made values and locals, is 8b, about
+elaboration, after step 3.
+
 ## Checking code that does not write a variable keeps its record
 
-This step admits no new program and changes no pinned statement. A
-statement whose operands are *plain* (`Check.Untouched.plainStmt`:
-integer and boolean literals, variables and their fields and elements at
-plain indices, calls, unary and binary operators of them, and list
-literals of them that initialize a declaration) is checked
-without changing the record of any variable that it does not write
-(`stmtWrites`): the record of `x` is the same after the check, and the
-check only adds variables before the others, none named `x`
+This step admits no new program and changes no pinned statement. In a
+function with no origin (`sig.origin = none`), a statement whose operands
+are *plain* (`Check.Untouched.plainStmt`: integer and boolean literals,
+variables and their fields and elements at plain indices, calls, unary
+and binary operators of them, and list literals of them that initialize
+a declaration) is checked without changing the record of any variable
+outside `stmtWrites`: the record of `x` is the same after the check, and
+the check only adds variables before the others, none named `x`
 (`checkStmt_settles`, `checkBlock_settles`). A scope of such statements
 keeps the record of `x` and the names of all the variables
-(`checkScope_plain`), and so do a conditional and a loop whose blocks
-keep it (`checkIf_keeps_visible`, `checkWhile_keeps_visible`, which
-rest on `joinStates_keeps_visible`). The statements of the scalar
-fragment, of list locals and of both struct-parameter fragments are plain
-(`scalarBlock_plain`, `listBlock_plain`, `opBlock_plain`,
-`structBlock_plain`). An assignment to an element or a field, and the
-element changes of `ListFunctions.v2`, are not plain yet.
+(`checkScope_plain`). A conditional and a loop with a plain test whose
+scopes keep them settle `x` (`checkIf_settles`, `checkWhile_settles`).
+These build on `checkIf_keeps_visible` and `checkWhile_keeps_visible`,
+which keep the record alone and rest on `joinStates_keeps_visible` and
+`visible_joinMay`. The statements of the scalar fragment, of list locals
+and of both struct-parameter fragments are plain (`scalarBlock_plain`,
+`listBlock_plain`, `opBlock_plain`, `structBlock_plain`).
 
-#34 step 5 (`34-5d-drops`) and #35 step 3 use these results: the record
-of a variable that a block does not mention is the record from before
-the block.
+Not plain yet: an assignment to an element or a field, `ref`
+declarations and `_ = e` whatever their operands, operands with `^`
+transfers, `.copy()`, method calls or strings, and the element changes
+of `ListFunctions.v2`.
+
+#34 step 5 (`34-5d-drops`) and #35 step 3 are to build on these results.
+The conditional and loop theorems, `checkScope_keeps`, `settles_cons` and
+the facts about each step, such as `transferPlace_steady`, apply as they
+are. `checkStmt_settles` and `checkBlock_settles` do not apply to those
+steps yet: they admit moves, method calls and field writes, which are not
+plain, so they are to extend `plainStmt` and the induction to them first.

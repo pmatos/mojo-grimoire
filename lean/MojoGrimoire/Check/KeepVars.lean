@@ -11,9 +11,10 @@ reports after typing its operands, leaves them too. Probes that read the
 state to decide a type, a location or an order leave the whole state.
 The expression and statement facts of `MojoGrimoire.Check.KeepExpr` and
 `MojoGrimoire.Check.KeepStmt` are built from these.
-The drops proof of #34 step 5 (`34-5d-drops`) and #35 step 3 use
-this module through the statement induction of
-`MojoGrimoire.Check.KeepBlock`.
+The drops proof of #34 step 5 (`34-5d-drops`) and #35 step 3 are to
+build on this module once they extend the statement induction of
+`MojoGrimoire.Check.KeepBlock` to the statements they admit that are not
+plain yet, such as moves, method calls and field writes.
 -/
 
 namespace MojoGrimoire.Check.Untouched
@@ -137,6 +138,20 @@ macro_rules | `(tactic| keep_leaf) => `(tactic| assumption)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible apply_assumption -symm -exfalso)
 macro_rules | `(tactic| keep_leaf) => `(tactic| (with_reducible apply Preserves.modify; intro; rfl))
 
+/-- Closes a step of a check that is itself a bind; tried before the bind
+is split. -/
+syntax "keep_bind_leaf" : tactic
+
+macro_rules | `(tactic| keep_bind_leaf) => `(tactic| with_reducible exact Preserves.restored _)
+macro_rules | `(tactic| keep_bind_leaf) => `(tactic| ((with_reducible apply Preserves.restoring) <;> intros))
+
+/-- Walks a check named by a `let` or `have` once, where it is defined. -/
+macro "keep_share" : tactic => `(tactic| (with_reducible intro jp; first
+  | (refine SameVars.share2 jp ?_ fun _ => ?_; with_reducible intros; simp -zeta only [jp]; all_goals try clear_value jp)
+  | (refine SameVars.share1 jp ?_ fun _ => ?_; with_reducible intros; simp -zeta only [jp]; all_goals try clear_value jp)
+  | (refine SameVars.share0 jp ?_ fun _ => ?_; simp -zeta only [jp]; all_goals try clear_value jp)
+  | try clear_value jp))
+
 /-- Walks the steps of a check that keep an observation: its binds,
 branches and loops, its recoveries, the combinators that order its
 errors, and its steps that `keep_leaf` closes. A check named by a `let`
@@ -149,20 +164,11 @@ macro "keep_steps" : tactic => `(tactic| repeat' first
   | with_reducible exact Preserves.throw _
   | with_reducible exact Preserves.rejectAfter _ _
   | with_reducible exact Preserves.rejectMisfit _ _
-  | (with_reducible intro jp; first
-    | (refine SameVars.share2 jp ?_ fun _ => ?_; with_reducible intros; simp -zeta only [jp]; all_goals try clear_value jp)
-    | (refine SameVars.share1 jp ?_ fun _ => ?_; with_reducible intros; simp -zeta only [jp]; all_goals try clear_value jp)
-    | (refine SameVars.share0 jp ?_ fun _ => ?_; simp -zeta only [jp]; all_goals try clear_value jp)
-    | try clear_value jp)
-  | (show SameVars _; lift_lets; with_reducible intro jp; first
-    | (refine SameVars.share2 jp ?_ fun _ => ?_; with_reducible intros; simp -zeta only [jp]; all_goals try clear_value jp)
-    | (refine SameVars.share1 jp ?_ fun _ => ?_; with_reducible intros; simp -zeta only [jp]; all_goals try clear_value jp)
-    | (refine SameVars.share0 jp ?_ fun _ => ?_; simp -zeta only [jp]; all_goals try clear_value jp)
-    | try clear_value jp)
-  | keep_leaf
-  | ((with_reducible apply Preserves.restoring) <;> intros)
-  | with_reducible exact Preserves.restored _
+  | keep_share
+  | (show SameVars _; lift_lets; keep_share)
+  | keep_bind_leaf
   | ((with_reducible apply Preserves.bind) <;> intros)
+  | keep_leaf
   | ((with_reducible apply Preserves.loop) <;> intros)
   | ((with_reducible apply Preserves.forM) <;> intros)
   | ((with_reducible apply Preserves.mapM) <;> intros)
@@ -192,9 +198,7 @@ theorem mark_readonly : ReadOnly mark := by
   unfold mark
   keep_steps
 
-macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact mark_readonly)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact mark_readonly.observed)
-macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact lift_readonly _)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (lift_readonly _).observed)
 
 end MojoGrimoire.Check.Untouched

@@ -5,8 +5,7 @@ import MojoGrimoire.Check.ElaborationTypeRead
 A conditional and a loop keep the record of a variable that their test and
 blocks keep. Joining two states that agree on a variable keeps it, since
 joining a record with itself changes nothing. The drops proof of #34 step 5
-(`34-5d-drops`) and #35 step 3 use these facts through the statement
-induction of `MojoGrimoire.Check.KeepBlock`.
+(`34-5d-drops`) and #35 step 3 use these facts as they are.
 -/
 
 namespace MojoGrimoire.Check.Untouched

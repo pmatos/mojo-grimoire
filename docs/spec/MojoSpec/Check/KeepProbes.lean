@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Probes that read the state" =>
 
-:::moduleDocs (fingerprint := "15131981758333108910")
+:::moduleDocs (fingerprint := "12007531504577610423")
 :::
 
 The probes that find a variable, type an operand, or find the places a
@@ -20,9 +20,9 @@ Finding a variable, typing the form of an expression, deciding whether two
 operands have the same type, and typing an operand read the state.
 :::
 
-:::readable MojoGrimoire.Check.Untouched.placeMutable_readonly MojoGrimoire.Check.Untouched.passedMutable_readonly MojoGrimoire.Check.Untouched.intElemBool_readonly' (fingerprint := "12607473346084076199")
-Deciding whether a place is mutable, whether a passed value is mutable,
-and whether an element of an `Int` is read as a `Bool`, read the state.
+:::readable MojoGrimoire.Check.Untouched.placeMutable_readonly MojoGrimoire.Check.Untouched.passedMutable_readonly (fingerprint := "15213401661538918994")
+Deciding whether a place is mutable, and whether a passed value is
+mutable, reads the state.
 :::
 
 :::readable MojoGrimoire.Check.Untouched.lateCall_readonly MojoGrimoire.Check.Untouched.lateArgs_readonly MojoGrimoire.Check.Untouched.locOfAs_readonly MojoGrimoire.Check.Untouched.originsOf_readonly MojoGrimoire.Check.Untouched.locOf_readonly MojoGrimoire.Check.Untouched.possibleLocation_readonly MojoGrimoire.Check.Untouched.locsOf_readonly (fingerprint := "3841631650889950863")

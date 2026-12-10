@@ -7,9 +7,10 @@ every operand is evaluated, the changes a call records, the locations it
 passes and the events it records. Most of them read the state; the
 others record changes, invalidate references or record instantiation
 events.
-The drops proof of #34 step 5 (`34-5d-drops`) and #35 step 3 use
-this module through the statement induction of
-`MojoGrimoire.Check.KeepBlock`.
+The drops proof of #34 step 5 (`34-5d-drops`) and #35 step 3 are to
+build on this module once they extend the statement induction of
+`MojoGrimoire.Check.KeepBlock` to the statements they admit that are not
+plain yet, such as moves, method calls and field writes.
 -/
 
 namespace MojoGrimoire.Check.Untouched
@@ -20,15 +21,9 @@ theorem requireMutable_readonly (p : Place) (fit : Fit) : ReadOnly (requireMutab
   unfold requireMutable
   keep_steps
 
-macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact requireMutable_readonly _ _)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (requireMutable_readonly _ _).observed)
 theorem requireInPlace_readonly (f : Name) (args : List Expr) : ReadOnly (requireInPlace f args) := by
   unfold requireInPlace
-  keep_steps
-
-theorem rejectCalledVar_readonly (prog : Program) (f : Name) (typing : CheckM Unit) :
-    ReadOnly (rejectCalledVar prog f typing) := by
-  unfold rejectCalledVar
   keep_steps
 
 theorem rejectFolded_readonly : ReadOnly rejectFolded := by
@@ -45,35 +40,11 @@ theorem passIntElem_readonly (prog : Program) (fit : Fit) (prm : Param) (p : Pla
   unfold passIntElem
   keep_steps
 
-macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact requireInPlace_readonly _ _)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (requireInPlace_readonly _ _).observed)
-macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact rejectCalledVar_readonly _ _ _)
-macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (rejectCalledVar_readonly _ _ _).observed)
-macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact rejectFolded_readonly)
+macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (reject_called_state _ _ _).observed)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (rejectFolded_readonly).observed)
-macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact refResult_readonly _ _ _ _)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (refResult_readonly _ _ _ _).observed)
-macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact passIntElem_readonly _ _ _ _)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (passIntElem_readonly _ _ _ _).observed)
-/-- Typing the arguments of a call ahead sets back the state it started from. -/
-theorem typeFirst_readonly (prog : Program) (f : Name) (recv : CheckM Unit) (rest : List (Expr × CheckM Ty)) :
-    ReadOnly (typeFirst prog f recv rest) := by
-  intro s out a run
-  unfold typeFirst at run
-  obtain ⟨s0, mid, got, tail⟩ := bind_success run
-  cases got
-  dsimp only at tail
-  split at tail
-  · obtain ⟨_, _, _, last⟩ := bind_success tail
-    cases last
-    rfl
-  · split at tail
-    · obtain ⟨_, _, _, last⟩ := bind_success tail
-      cases last
-      rfl
-    · cases tail
-      rfl
-
 /-- A probe that may type a method's receiver sets back the state it started from. -/
 theorem returnsRef_readonly (prog : Program) (e : Expr) : ReadOnly (returnsRef prog e) := by
   unfold returnsRef
@@ -89,9 +60,7 @@ theorem returnsRef_readonly (prog : Program) (e : Expr) : ReadOnly (returnsRef p
     rfl
   · keep_steps
 
-macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact typeFirst_readonly _ _ _ _)
-macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (typeFirst_readonly _ _ _ _).observed)
-macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact returnsRef_readonly _ _)
+macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (type_first_state _ _ _ _).observed)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (returnsRef_readonly _ _).observed)
 mutual
 theorem tempOrigin_readonly (prog : Program) (direct : Bool) : (e : Expr) → ReadOnly (tempOrigin prog direct e)
@@ -146,15 +115,12 @@ theorem lateLocsList_readonly (prog : Program) : (es : List Expr) → ReadOnly (
     keep_steps
 end
 
-macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact tempOrigin_readonly _ _ _)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (tempOrigin_readonly _ _ _).observed)
-macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact lateLocs_readonly _ _)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (lateLocs_readonly _ _).observed)
 theorem nestedLocs_readonly (prog : Program) (e : Expr) : ReadOnly (nestedLocs prog e) := by
   unfold nestedLocs
   keep_steps
 
-macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact nestedLocs_readonly _ _)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (nestedLocs_readonly _ _).observed)
 mutual
 theorem elemLocs_readonly (prog : Program) : (e : Expr) → ReadOnly (elemLocs prog e)
@@ -184,9 +150,7 @@ theorem recheckLocs_readonly (prog : Program) (ls : List (List Place × Nat)) :
   unfold recheckLocs
   keep_steps
 
-macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact literalLocs_readonly _ _)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (literalLocs_readonly _ _).observed)
-macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact recheckLocs_readonly _ _)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (recheckLocs_readonly _ _).observed)
 theorem recheckPlaces_readonly (prog : Program) (es : List Expr) (ks : List Nat) :
     ReadOnly (recheckPlaces prog es ks) := by
@@ -202,9 +166,7 @@ theorem recheckLiterals_readonly (prog : Program) : (es : List Expr) → (ks : L
   | [], _ => by simp only [recheckLiterals]; exact Preserves.pure _
   | _ :: _, [] => by simp only [recheckLiterals]; exact Preserves.pure _
 
-macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact recheckPlaces_readonly _ _ _)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (recheckPlaces_readonly _ _ _).observed)
-macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact recheckLiterals_readonly _ _ _)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (recheckLiterals_readonly _ _ _).observed)
 theorem recheckArgs_readonly (prog : Program) (args : List Expr) (ls : List (List Place × Nat)) :
     ReadOnly (recheckArgs prog args ls) := by
@@ -253,17 +215,11 @@ theorem copiedValue_readonly (prog : Program) : (e : Expr) → ReadOnly (copiedV
   | .place _ | .call .. | .method .. | .int _ | .bool _ | .str _ | .transfer _ | .copy _ | .unary ..
   | .binary .. | .list .. | .listInit .. | .temp .. => by simp only [copiedValue]; keep_steps
 
-macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact recheckArgs_readonly _ _ _)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (recheckArgs_readonly _ _ _).observed)
-macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact recheckIntElemArgs_readonly _ _ _ _)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (recheckIntElemArgs_readonly _ _ _ _).observed)
-macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact locationArgs_readonly _ _ _)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (locationArgs_readonly _ _ _).observed)
-macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact changedArgs_readonly _ _ _)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (changedArgs_readonly _ _ _).observed)
-macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact throughGetter_readonly _ _)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (throughGetter_readonly _ _).observed)
-macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact copiedValue_readonly _ _)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (copiedValue_readonly _ _).observed)
 theorem copyPlace_readonly (prog : Program) (p : Place) : ReadOnly (copyPlace prog p) := by
   unfold copyPlace
@@ -276,7 +232,6 @@ theorem passPlace_readonly (prog : Program) (fit : Fit) (callee : Name) (c : Con
   unfold passPlace
   keep_steps
 
-macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact passPlace_readonly _ _ _ _ _ _)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (passPlace_readonly _ _ _ _ _ _).observed)
 theorem recordChange_vars (prog : Program) (p : Place) (apart : Bool) : SameVars (recordChange prog p apart) := by
   unfold recordChange
