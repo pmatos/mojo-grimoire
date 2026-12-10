@@ -175,6 +175,12 @@ operand of a scalar type: its places are copied after the misfit
 (#363), so `x == [[y]]` and `t == [[y]]` are `typeMismatch`, as the
 compiler says. `List[Int]() < a` keeps its own misfit, `missingMethod`.
 
+A literal that initializes a `Bool` and is the argument of a method
+that takes one is `noMatchingInit`, as in a call (#883): an inner literal
+beside a list of `Bool`s on the left, `bs == [[True]]` and
+`bs != [[1]]`, and a literal passed to the `__eq__` of a struct `p`
+that takes a `Bool`, `p == [1]`.
+
 Not yet modelled. Each stays rejected, with a class that is still not
 the compiler's; where #185 changed the class, the bullet says so:
 
@@ -198,18 +204,14 @@ the compiler's; where #185 changed the class, the bullet says so:
   gives `typeMismatch`.
 - An inner literal that initializes a `Bool`, `a == [[True]]` or
   `[[True]] == a`, with `a` an array of `Bool`s, or `[[True]] == bs`,
-  where the compiler finds no initializer (`noMatchingInit`, #165). With
-  a list of `Bool`s on the left, `bs == [[True]]` and `bs != [[1]]`, the
-  literal is an argument of the list's method and is `noMatchingInit`,
-  as in a call (#883). `literalFits` leaves its fit
-  unknown, so the comparison keeps the checks it had before part 2: a
-  type mismatch beside a list on the left, and `implicitCopy` of a named
-  array, or of a list on the right. A `Bool` operand compared with a
-  literal, `t == [1]` or `bs[-1] >= [[3]]`, and a literal passed to a
-  struct's `__eq__` that takes a `Bool`, are `noMatchingInit` for the
-  compiler too, and `typeMismatch` in the model (#165), also
-  `bs[-1] >= [[3]]`, whose negative index the flow phase finds after it
-  (#96).
+  where the compiler finds no initializer (`noMatchingInit`, #165).
+  `literalFits` leaves its fit unknown, so the comparison keeps the
+  checks it had before part 2: a type mismatch beside an array on the
+  left, and `implicitCopy` of a named array, or of a list on the right.
+  A `Bool` operand compared with a literal, `t == [1]` or
+  `bs[-1] >= [[3]]`, is `noMatchingInit` for the compiler too, and
+  `typeMismatch` in the model (#165), also `bs[-1] >= [[3]]`, whose
+  negative index the flow phase finds after it (#96).
 
 ## The comparison methods by name
 

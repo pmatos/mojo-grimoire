@@ -227,10 +227,10 @@ part 9, #89), probed on the pin (`order/call_*`):
    returns a reference to. A literal passed to a `Bool` whose elements
    initialize a `Bool`, `f([1, 2])` or `f([[True]])` for a `List[Bool]`
    parameter, finds no initializer, `noMatchingInit`, in this tier too:
-   after a later argument's misfit, before a later copy, and after an
-   earlier one (#883). A literal with an element of another type, as
-   `f([x])` with `x: Int`, or with elements that differ, is the type's
-   misfit.
+   after a later argument's or element's misfit, before a later copy,
+   and after an earlier one (#883). A literal with an element of another
+   type, as `f([x])` with `x: Int`, or with elements that differ, is the
+   type's misfit.
 6. The exclusivity of the arguments passed by reference.
 
 The checker checks a call's arguments in one pass, and puts its errors in

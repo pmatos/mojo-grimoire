@@ -35,22 +35,30 @@ def copyTier : CheckError → Bool
   | .implicitCopy _ | .noMatchingInit .bool => true
   | _ => false
 
+/-- The error that `x`, a match that failed with `err`, reports once its
+errors of the tier of copies (`copyTier`) step aside: while copies are
+checked, `x` is run again without them, and the first error it then finds
+comes in the stead of `err`. With copies already off, as inside such a
+run, `err` stands, so a nesting of failed matches runs each once more. -/
+def retryCopies {α : Type} (x : CheckM α) (err : CheckError) : CheckM CheckError := do
+  unless (← get).copyChecks && copyTier err do return err
+  let err ← tryCatch (do modify ({ · with copyChecks := false }); discard x; pure err) pure
+  modify ({ · with copyChecks := true })
+  pure err
+
 /-- The error that `x`, the match of an argument with its parameter, reports
 once it failed with `err`. An error of a later phase than the type phase
 comes at once, as the arguments are checked in order then. In the type
-phase, the error waits: an implicit copy, or an error of its tier
-(`copyTier`), is first matched again without copies, and a misfit found so
-comes in its stead; then `rest` checks what
-comes after the argument (`misfitRest`), and an error that it finds comes
-first. -/
-def deferredError {α : Type} (rest : CheckError → CheckM Unit) (x : CheckM α) (err : CheckError) :
-    CheckM CheckError := do
+phase, the error waits: `first` runs, and an error that it finds comes
+first; then an implicit copy, or an error of its tier, is matched again
+without copies (`retryCopies`), and a misfit found so comes in its stead;
+then `rest` checks what comes after the argument (`misfitRest`), and an
+error that it finds comes first. -/
+def deferredError {α : Type} (rest : CheckError → CheckM Unit) (x : CheckM α) (err : CheckError)
+    (first : CheckM Unit := pure ()) : CheckM CheckError := do
   unless err.phase == .type do return err
-  let copies := (← get).copyChecks
-  let err ← if copyTier err then
-      tryCatch (do modify ({ · with copyChecks := false }); discard x; pure err) pure
-    else pure err
-  modify ({ · with copyChecks := copies })
+  first
+  let err ← retryCopies x err
   rest err
   pure err
 
@@ -63,10 +71,24 @@ def deferMatch {α : Type} (rest : CheckError → CheckM Unit) (x : CheckM α) :
 /-- Runs `x`, the match of an argument, deferred as `deferMatch` says when
 `rest` checks what comes after the argument, after `typing` types the
 argument's own expression if it was not yet checked; and as it is when
-there is nothing after it. -/
+there is nothing after it. An error that `typing` finds comes before the
+match is tried again without copies, which it would make vain: a call's
+literal that initializes a `Bool`, `h(f([1]), s)`, is reported where the
+call is typed. -/
 def deferMatch? {α : Type} : Option (CheckError → CheckM Unit) → CheckM Unit → CheckM α → CheckM α
   | none, _, x => x
-  | some rest, typing, x => deferMatch (fun err => do inTypePhase typing; rest err) x
+  | some rest, typing, x => tryCatch x fun err => do
+    throw (← deferredError rest x err (inTypePhase typing))
+
+/-- Runs `x`, the match of a literal argument, deferred as `deferMatch?`
+says. With nothing after it, as an operand or an element of a literal, a
+literal that initializes a `Bool` that no initializer of it takes
+(`expectLiteralArg`) still lets its later elements' misfits come first
+(`retryCopies`): `bs == [[1], [x]]` is a type mismatch. -/
+def deferList? {α : Type} : Option (CheckError → CheckM Unit) → CheckM Unit → CheckM α → CheckM α
+  | none, _, x => tryCatch x fun err =>
+    (if err matches .noMatchingInit .bool then retryCopies x err else pure err) >>= throw
+  | some rest, typing, x => deferMatch? (some rest) typing x
 
 /-- What comes after an argument whose match failed with `err`: the own
 expressions of the arguments after it, which `typing` types in the type

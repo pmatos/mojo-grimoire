@@ -133,24 +133,42 @@ $`\mathsf{Bool}` or a literal is not yet specified here: Mojo
 tries the initializers and gives `noMatchingInit` for `f >= [f, f]`.
 :::
 
-:::readable MojoGrimoire.Check.literalLeafTy MojoGrimoire.Check.initializesBool MojoGrimoire.Check.expectLiteralArg MojoGrimoire.Check.expectLiteralArg_notBool
+:::readable MojoGrimoire.Check.initializesBool MojoGrimoire.Check.literalInit MojoGrimoire.Check.expectLiteralArg MojoGrimoire.Check.expectLiteralArg_notBool
 *Rule: a literal passed to a $`\mathsf{Bool}`.* A list literal passed
-to a parameter of type $`\mathsf{Bool}`, of a function, a method or an
-initializer and in any convention, is taken as the argument list of the
-$`\mathsf{Bool}`'s initializers when its elements could initialize one:
-every element at its deepest level a $`\mathsf{Bool}`, as in `f([True])`,
-`f([b])` and `f([x == 1])`, or every one an integer literal, as in
-`f([1, 2])`, `f([-1])` and `f([[1], [2]])`. None matches, so the call is
+to a parameter of type $`\mathsf{Bool}`, of a function, of a method with
+one overload or of an initializer, and in any convention, is taken as the
+argument list of the $`\mathsf{Bool}`'s initializers when its elements
+could initialize one: each element a $`\mathsf{Bool}`, as in `f([True])`,
+`f([b])`, `f([x == 1])` and `f([a[0]])`, an integer literal, as in
+`f([1, 2])` and `f([-1])`, or a literal whose own elements could, as in
+`f([[1], [2]])` and `f([[True]])`. None matches, so the call is
 `noMatchingInit`. The same holds for an inner literal passed to a list of
 $`\mathsf{Bool}`s, `g([[1]])` with `g(a: List[Bool])`, and for
-`bs == [[True]]`, an argument of the list's method. A literal whose
-elements have no type, `f([])`, differ, `f([1, x])` and
-`f([[1, 2], [3]])`, or are of another type, `f([x])` with `x: Int`, is a
-`typeMismatch`. This misfit comes as an implicit copy does: after the
-misfit of a later argument, `f([1], 3 == 3)` with an $`\mathsf{Int}`
-second parameter a `typeMismatch`, before a later copy and after an
-earlier one. A literal passed to a parameter of another type fits it as
-any argument does.
+`bs == [[True]]` and `t == [1]`, an argument of a method. A literal whose
+elements have no type, `f([])`, differ, `f([1, x])`, or are of another
+type, `f([x])` with `x: Int` and `f([a])` with `a` an array of
+$`\mathsf{Bool}`s, is a `typeMismatch`; so is an element of a literal
+that no type is expected for, `var y = [True, [1]]`. This misfit comes as
+an implicit copy does: after the misfit of a later argument,
+`f([1], 3 == 3)` with an $`\mathsf{Int}` second parameter, or of a later
+element of the same literal, `bs == [[1], [x]]`, both a `typeMismatch`;
+before a later copy and after an earlier one. One inside a call that is
+an argument comes where that call is typed: `h(f([1]), s)` is
+`noMatchingInit`. A literal passed to a parameter of another type fits
+it as any argument does.
+:::
+
+:::readable MojoGrimoire.Check.emptyMisfit MojoGrimoire.Check.rejectEmpty
+*Rule: a literal holding an empty literal, as an argument.* A literal
+with no written type that holds an empty literal, passed to a parameter
+that is neither a list nor an array, fits no initializer of the
+parameter's type. Passed to a $`\mathsf{Bool}`, other than to an
+overloaded method, it is `noMatchingInit` when it starts with an integer
+literal and every element is a literal, as in `f([1, []])`,
+`f([1, [1], []])` and `g([[1, []]])`, and this misfit comes as the one
+above does: `g([[1, []], [x]])` is a `typeMismatch`. Any other is a
+`typeMismatch`: `f([[], 1])`, `f([1, x, []])` and `f([True, []])`. The
+misfit comes once the literal's elements are typed.
 :::
 
 :::readable MojoGrimoire.Check.checkBinary (pin := MojoGrimoire.Check.structMisfit)
@@ -252,13 +270,17 @@ MojoGrimoire.Check.initializerLit 16838533993984921838
 
 MojoGrimoire.Check.boolRhsMisfit 8541837579043754099
 
-MojoGrimoire.Check.literalLeafTy 18090475852549714044
+MojoGrimoire.Check.literalInit 15760663110926461178
 
-MojoGrimoire.Check.initializesBool 3898670416945386366
+MojoGrimoire.Check.emptyMisfit 5654203794661600621
 
-MojoGrimoire.Check.expectLiteralArg 14831353825517581863
+MojoGrimoire.Check.rejectEmpty 6688871182520544008
 
-MojoGrimoire.Check.expectLiteralArg_notBool 16754744524273344941
+MojoGrimoire.Check.initializesBool 539188952883306916
+
+MojoGrimoire.Check.expectLiteralArg 11647629737229008436
+
+MojoGrimoire.Check.expectLiteralArg_notBool 5972446331926751375
 
 MojoGrimoire.Check.checkBinary 12205807172554318837
 

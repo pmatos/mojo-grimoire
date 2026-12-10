@@ -32,10 +32,10 @@ observation that their steps keep. So does a step for each element of a
 list, and a step run from a saved state that is then restored.
 :::
 
-:::readable MojoGrimoire.Check.Untouched.Preserves.agrees MojoGrimoire.Check.Untouched.Preserves.deferMatch MojoGrimoire.Check.Untouched.Preserves.deferMatch?
+:::readable MojoGrimoire.Check.Untouched.Preserves.agrees MojoGrimoire.Check.Untouched.Preserves.deferMatch MojoGrimoire.Check.Untouched.Preserves.deferMatch? MojoGrimoire.Check.Untouched.Preserves.deferList?
 A step that succeeds exactly where one that keeps an observation does
 keeps it too, and so does a match whose failure waits for what comes
-after its argument.
+after its argument, a literal argument's included.
 :::
 
 :::readable MojoGrimoire.Check.Untouched.lift_readonly MojoGrimoire.Check.Untouched.mark_readonly
@@ -86,4 +86,7 @@ MojoGrimoire.Check.Untouched.Preserves.agrees 2995437317185848380
 MojoGrimoire.Check.Untouched.Preserves.deferMatch 12050755756353014239
 
 MojoGrimoire.Check.Untouched.Preserves.deferMatch? 376495418455102478
+
+MojoGrimoire.Check.Untouched.Preserves.deferList? 278285878761566500
+
 ```

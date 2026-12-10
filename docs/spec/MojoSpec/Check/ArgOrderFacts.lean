@@ -27,9 +27,10 @@ does a check followed by one that never succeeds. A check whose failure is
 handled by a step that never succeeds agrees with the check itself.
 :::
 
-:::readable MojoGrimoire.Check.deferMatch_agrees MojoGrimoire.Check.deferMatch?_agrees MojoGrimoire.Check.resultCopyLast_handler_fails MojoGrimoire.Check.resultArg_agrees MojoGrimoire.Check.valueArg_agrees
+:::readable MojoGrimoire.Check.deferMatch_agrees MojoGrimoire.Check.deferMatch?_agrees MojoGrimoire.Check.deferList?_agrees MojoGrimoire.Check.resultCopyLast_handler_fails MojoGrimoire.Check.resultArg_agrees MojoGrimoire.Check.valueArg_agrees
 *Fact: a match that waits succeeds as the match does.* A match whose
-failure waits for what comes after its argument agrees with the match. A
+failure waits for what comes after its argument agrees with the match, and
+so does a literal argument's. A
 value argument whose returned reference is copied as part of its match
 agrees with the same argument checked with nothing after it, when checking
 a call that returns a reference as a value is checking it by reference and
@@ -80,6 +81,8 @@ MojoGrimoire.Check.tryCatch_agrees 1877805487293540461
 MojoGrimoire.Check.deferMatch_agrees 13144087842081167064
 
 MojoGrimoire.Check.deferMatch?_agrees 11330337943239777351
+
+MojoGrimoire.Check.deferList?_agrees 3288291001464194374
 
 MojoGrimoire.Check.resultCopyLast_handler_fails 7054452733322805768
 

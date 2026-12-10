@@ -22,15 +22,19 @@ once at each level of a nesting of calls, except the elements of a literal
 argument, and a call of a method on a place that holds an index, which may
 be checked again by reference at each level.
 
-:::readable MojoGrimoire.Check.deferredError MojoGrimoire.Check.deferMatch MojoGrimoire.Check.deferMatch?
+:::readable MojoGrimoire.Check.deferredError MojoGrimoire.Check.deferMatch MojoGrimoire.Check.deferMatch? MojoGrimoire.Check.retryCopies MojoGrimoire.Check.deferList?
 *Rule: a failed match waits.* When the match of an argument fails with an
 error of a later pass, that error is reported. When it fails in the type
-pass, an implicit copy, or an error of its tier, is first matched again
-with the checks of copies off, and a misfit found so takes its place; then the argument's own
-expression is typed, if it was not yet, and the arguments after it are
-checked, and an error that either finds is reported first. An argument
-with nothing after it, such as an index, an operand or an element of a
-literal, reports its match's error at once.
+pass, the argument's own expression is first typed, if it was not yet,
+and an error found so is reported first; then an implicit copy, or an
+error of its tier, is matched again with the checks of copies off, and a
+misfit found so takes its place; then the arguments after it are
+checked, and an error found so is reported first. A match tried again
+so does not try its own inner matches again. An argument with nothing
+after it, such as an index, an operand or an element of a literal,
+reports its match's error at once, except a literal that initializes a
+$`\mathsf{Bool}` that no initializer of it takes, which is matched again
+with copies off as above, so that `bs == [[1], [x]]` is a `typeMismatch`.
 :::
 
 :::readable MojoGrimoire.Check.copyTier MojoGrimoire.Check.misfitRest MojoGrimoire.Check.argRest
@@ -69,11 +73,15 @@ waits as a failed match does.
 :::
 
 ```pins
-MojoGrimoire.Check.deferredError 13916609300705262042
+MojoGrimoire.Check.deferredError 12287066927825972660
 
-MojoGrimoire.Check.deferMatch 13493218393803205061
+MojoGrimoire.Check.deferMatch 11634706592522149978
 
-MojoGrimoire.Check.deferMatch? 3931005893164989127
+MojoGrimoire.Check.deferMatch? 131829072707928064
+
+MojoGrimoire.Check.retryCopies 3813281282680267434
+
+MojoGrimoire.Check.deferList? 13569507893809003581
 
 MojoGrimoire.Check.copyTier 3569362622909460928
 

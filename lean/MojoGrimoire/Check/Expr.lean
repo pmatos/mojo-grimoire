@@ -386,7 +386,7 @@ def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : 
   | .place p, rest => do
     checkIndices prog p
     deferMatch? rest (discard (typeArg prog (.place p))) (passPlaceArg prog fit callee prm p)
-  | .list t es, rest => deferMatch? rest (ownArgs prog es) do
+  | .list t es, rest => deferList? rest (ownArgs prog es) do
     rejectTypeName prog t
     passValue fit callee prm.conv
     let t' ← if t == .int && es.length != 1 then do
@@ -394,7 +394,7 @@ def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : 
         pure prm.ty
       else if t == .unknown && holdsEmpty (.list t es)
           && !(prm.ty matches .list _ | .array ..) then
-        rejectAfter (typeArgs prog es) (fit.misfit (CheckError.typeMismatch prm.ty t))
+        rejectEmpty fit callee prm.ty es (typeArgs prog es)
       else if !(t matches .list _ | .array ..) || fit matches .init _ then
         checkExprAs prog false (.list t es) false none (load.borrowedBy prm)
       else do
@@ -403,7 +403,7 @@ def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : 
           (← checkArgs prog .call (typeName t) .operand
             (es.map fun _ => ⟨.owned, "value", u⟩) es es.length es.length))
         finishGetterLoads prog es .source t
-    expectLiteralArg fit prm.ty (.list t es) t'
+    expectLiteralArg fit callee prm.ty es t'
     let k ← mark
     pure (← nestedLocs prog (.list t es), k)
   | .transfer p, rest =>
