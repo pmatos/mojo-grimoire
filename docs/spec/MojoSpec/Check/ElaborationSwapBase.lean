@@ -10,8 +10,8 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.SwapPreservation.byValueIn_eq MojoGrimoire.Check.SwapPreservation.passedByValue_eq
-Whether a value of a type is used by value, and so whether a parameter takes its argument by value, is the same under the declarations of the explicit form, which keep every struct with whether it is register-passable.
+:::readable MojoGrimoire.Check.SwapPreservation.passedByValue_eq
+Whether a parameter takes its argument by value is the same under the declarations of the explicit form, since a type is used by value there when it is in the source.
 :::
 
 :::readable MojoGrimoire.Check.SwapPreservation.builtinName_eq MojoGrimoire.Check.SwapPreservation.builtinRange_eq MojoGrimoire.Check.SwapPreservation.intIndexed_eq MojoGrimoire.Check.SwapPreservation.intElem_eq MojoGrimoire.Check.SwapPreservation.intElemBool_eq MojoGrimoire.Check.SwapPreservation.requireImplicitCopy_eq MojoGrimoire.Check.SwapPreservation.requireCopyable_eq MojoGrimoire.Check.SwapPreservation.usePlace_eq MojoGrimoire.Check.SwapPreservation.requireTransferable_eq
@@ -31,8 +31,6 @@ The error for an operand that is no place, the element type of a literal, whethe
 :::
 
 ```pins
-MojoGrimoire.Check.SwapPreservation.byValueIn_eq 9545396950126930872
-
 MojoGrimoire.Check.SwapPreservation.passedByValue_eq 16776198286265130808
 
 MojoGrimoire.Check.SwapPreservation.builtinName_eq 11162873137636038352
