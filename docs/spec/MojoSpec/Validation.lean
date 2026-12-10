@@ -42,6 +42,7 @@ import MojoSpec.Check.Block
 import MojoSpec.Check.Resolve
 import MojoSpec.Check.Declarations
 import MojoSpec.Check.Program
+import MojoSpec.Check.TypePhase
 import MojoSpec.Check.Instantiate
 
 open Verso.Genre Manual
@@ -141,5 +142,7 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Declarations "Declarations" MojoSpec.Check.Declarations (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Program "Programs" MojoSpec.Check.Program (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.TypePhase "The type phase" MojoSpec.Check.TypePhase (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Instantiate "Instantiation" MojoSpec.Check.Instantiate (level := 1)}
