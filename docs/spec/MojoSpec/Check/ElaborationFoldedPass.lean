@@ -71,7 +71,7 @@ MojoGrimoire.Check.ValidationPreservation.signature_lowered 11655747183293494293
 
 MojoGrimoire.Check.ValidationPreservation.origin_lowered 1459764545644202688
 
-MojoGrimoire.Check.PassBodyPreservation.initial 11324676500665912057
+MojoGrimoire.Check.PassBodyPreservation.initial 11913696388693929895
 
 MojoGrimoire.Check.ValidationPreservation.origin_weaker 17599726549265588727
 
@@ -81,5 +81,5 @@ MojoGrimoire.Check.ValidationPreservation.body_keeps 14647684196634783120
 
 MojoGrimoire.Check.ValidationPreservation.phase_bodies 4121429534110704973
 
-MojoGrimoire.Check.ValidationPreservation.checkElaborated_of_cores 9833493172440215887
+MojoGrimoire.Check.ValidationPreservation.checkElaborated_of_cores 10608101715848775625
 ```

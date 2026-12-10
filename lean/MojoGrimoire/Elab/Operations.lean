@@ -26,9 +26,11 @@ mutual
 /-- The slots that the elaborated expression `e` destroys. -/
 def droppedIn : Expr → List Place
   | .withDrops e pre early post => pre ++ early ++ post ++ droppedIn e
-  | .call _ args | .method _ _ args | .list _ args | .listInit _ args => droppedList args
+  | .call _ args | .list _ args | .listInit _ args => droppedList args
+  | .method p _ args => placeDrops p ++ droppedList args
   | .binary _ a b => droppedIn a ++ droppedIn b
   | .unary _ a | .temp _ a => droppedIn a
+  | .place p | .transfer p | .copy p => placeDrops p
   | _ => []
 
 /-- The slots that the elaborated expressions `es` destroy. -/
@@ -63,7 +65,9 @@ at its top (`splitPost`, #407), but the hidden variables of the
 temporaries made in its operands, which die with the temporaries that a
 call borrows (#199). So do, at the top, the parameters that a reference it
 returns may point into, which the statement reads once the operation is
-done: the statement destroys them after its other values (#422). -/
+done: the statement destroys them after its other values (#422). In a
+place's index (`indexOwned`) the local variables die once the index is read
+instead, before the place. -/
 def Elaborated.opAt (ctx : Ctx) (top : Bool) (src e : Expr) (u pre post inner moved : List Place) :
     Elaborated Expr :=
   let s := splitPost ctx (if top then diff post (locSlots ctx.prog ctx.sl ctx.env src) else post)
@@ -80,10 +84,9 @@ theorem isPlace_iff {e : Expr} : isPlace e = true ↔ ∃ p, e = .place p := by
 
 /-- The slots whose last use is the place read `e`, and that the elaborated
 read `out` neither destroys nor moves away, in the order they die. A place
-read is no operation, so it destroys nothing itself; in the indices of an
-assigned place (`indexOwned`) these slots are released once the index is
-read, before the value (#306). Any other index is an operation, which
-destroys its own last uses. -/
+read is no operation, so it destroys nothing itself; in the index of a
+place (`indexOwned`) these slots are released once the index is read,
+before the place is read or assigned (#306, #377). -/
 def indexEarly (ctx : Ctx) (e out : Expr) (keep : List Place) (indexOwned : Bool) : List Place :=
   if indexOwned && isPlace e then
     let inside := union (droppedIn out) (match out with | .place q => placeDrops q | _ => [])
@@ -136,7 +139,8 @@ def elabExpr (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) : Elaborat
     let r := elabOps ctx args (union d.2.2 gone) []
     let q := (elabPlace ctx p (union d.2.2 r.uses) false).1
     .opAt ctx top e (.method q m r.out) (union (uses ctx.sl (.place p)) r.uses) (diff d.1 gone)
-      (diff d.2.1 gone) r.dropped (union gone (union (transferredIn ctx (.place p)) r.transferred))
+      (diff d.2.1 gone) (placeDrops q ++ r.dropped)
+      (union gone (union (transferredIn ctx (.place p)) r.transferred))
   | .binary op a b =>
     if op == .and || op == .or then
       let a₀ := if isGetter ctx.prog a then locOperand ctx a true else directOf ctx a true
@@ -178,12 +182,17 @@ def elabExpr (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) : Elaborat
   | .copy p =>
     let d := opDrops ctx.owned [directOf ctx (.place p) false] after
     let q := (elabPlace ctx p d.2.2 false).1
-    .opAt ctx top e (.copy q) (uses ctx.sl (.copy p)) d.1 d.2.1 [] (transferredIn ctx (.copy p))
+    .opAt ctx top e (.copy q) (uses ctx.sl (.copy p)) d.1 d.2.1 (placeDrops q)
+      (transferredIn ctx (.copy p))
   | .temp x v =>
     let r := elabExpr ctx false v after
     ⟨.temp x r.out, union (ctx.sl.of (.var x)) r.uses, r.dropped, r.transferred⟩
-  | .place p => ⟨.place (elabPlace ctx p after false).1, uses ctx.sl e, [], transferredIn ctx e⟩
-  | .transfer p => ⟨.transfer (elabPlace ctx p after false).1, uses ctx.sl e, [], transferredIn ctx e⟩
+  | .place p =>
+    let q := (elabPlace ctx p after false).1
+    ⟨.place q, uses ctx.sl e, droppedIn (.place q), transferredIn ctx e⟩
+  | .transfer p =>
+    let q := (elabPlace ctx p after false).1
+    ⟨.transfer q, uses ctx.sl e, droppedIn (.transfer q), transferredIn ctx e⟩
   | e => ⟨e, uses ctx.sl e, droppedIn e, transferredIn ctx e⟩
 termination_by structural e
 
@@ -233,16 +242,14 @@ def elabLate (ctx : Ctx) (e : Expr) (after held : List Place) : Elaborated Expr 
   | e => ⟨e, uses ctx.sl e, droppedIn e, transferredIn ctx e⟩
 termination_by structural e
 
-/-- Elaborates the indices of a place. A temporary origin dies after the
-index loads it. A conditional transfer destroys its receiver on the path
-which skips it when it is the receiver's last use. Other ordinary locals
-keep their existing lifetime (#377), except in the indices of an assigned
-place, where a slot whose last use is an index dies there, before the value
-(#306): the context's `indexOwned` says so, and a place read releases the
-slots whose last use it is (`indexEarly`) once it is read. An integer
-setter loads its final index after its RHS (#127), so it receives the
-outstanding origins in the second component and releases them after the
-store. -/
+/-- Elaborates the indices of a place. A value whose last use is an index
+dies there, before the index is read: a temporary origin dies after the
+index loads it, and a slot whose last use the read of a bare place index
+is dies once it is read (`indexEarly`). The context's `indexOwned` holds
+so that the operation at the top of the index keeps those releases; a
+place read releases them itself. An integer setter loads its final index
+after its RHS (#127), so it receives the outstanding origins in the second
+component and releases them after the store. -/
 def elabPlace (ctx : Ctx) (p : Place) (after : List Place) (defer : Bool) : Place × List Place :=
   match p with
   | .var _ => (p, [])
@@ -252,11 +259,10 @@ def elabPlace (ctx : Ctx) (p : Place) (after : List Place) (defer : Bool) : Plac
     let keep := union after (ctx.sl.of q)
     let base := (elabPlace ctx q (union keep (uses ctx.sl e)) false).1
     let temps := (tempsIn e).reverse
-    let owned := if ctx.indexOwned then union ctx.owned temps
-      else union (ctx.owned.filter (transferredIn ctx e).contains) temps
-    let i := elabExpr { ctx with owned } true e keep
+    let owned := union ctx.owned temps
+    let i := elabExpr { ctx with owned, indexOwned := true } true e keep
     let due := diff temps i.dropped
-    let out := indexExpr ctx e keep ctx.indexOwned i.out due defer
+    let out := indexExpr ctx e keep true i.out due defer
     if defer then (.index base out, due)
     else (.index base out, [])
 termination_by structural p

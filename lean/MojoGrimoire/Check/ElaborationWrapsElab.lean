@@ -344,15 +344,14 @@ theorem elabPlace_wraps (ctx : Ctx) (p : Place) (after : List Place) (defer : Bo
     simp only [elabPlace]
     let keep := union after (ctx.sl.of q)
     let temps := (tempsIn e).reverse
-    let owned := if ctx.indexOwned then union ctx.owned temps
-      else union (ctx.owned.filter (transferredIn ctx e).contains) temps
-    let i := elabExpr { ctx with owned } true e keep
+    let owned := union ctx.owned temps
+    let i := elabExpr { ctx with owned, indexOwned := true } true e keep
     let due := diff temps i.dropped
     have w : Wraps e i.out := elabExpr_wraps _ _ e _ free.2
-    have inner : WrapsInner e (indexExpr ctx e keep ctx.indexOwned i.out due defer) :=
-      indexExpr_wraps ctx e keep ctx.indexOwned i.out due defer w
-    have held : IndexHeld e (indexExpr ctx e keep ctx.indexOwned i.out due defer) :=
-      indexExpr_held ctx e keep ctx.indexOwned i.out due defer w (by
+    have inner : WrapsInner e (indexExpr ctx e keep true i.out due defer) :=
+      indexExpr_wraps ctx e keep true i.out due defer w
+    have held : IndexHeld e (indexExpr ctx e keep true i.out due defer) :=
+      indexExpr_held ctx e keep true i.out due defer w (by
         intro s hs
         simp only [due, diff, temps, List.mem_filter, List.mem_reverse] at hs
         exact hs.1)

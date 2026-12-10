@@ -15,27 +15,15 @@ what checking the index gives, whatever the expressions of the fragment.
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- Checking an index reads the state when its check reads the state in
-which indices are checked. -/
-theorem inIndexReads {α : Type} {x : CheckM α} {s : Check.State} {P : α → Prop}
-    (h : CheckReads x (TypeCleanup.indexStateOf s) P) : CheckReads (inIndex x) s P := by
-  intro c a s' ok
-  obtain ⟨mid, run, rfl⟩ := inIndex_ok ok
-  obtain ⟨eq, post⟩ := h c a mid run
-  refine ⟨?_, post⟩
-  rw [eq]
-  rfl
-
 /-- Checking an index of a list that is no literal or string reads the
 state, and gives what its check gives of an `Int`. -/
 theorem listIndexReads {prog : Program} {s : Check.State} {i : Expr} {Q : Ty → Prop} (u : Ty)
     (list : ∀ t es, i ≠ .list t es) (str : ∀ t, i ≠ .str t)
-    (value : ∀ ref, CheckReads (checkExprAs prog ref i) (TypeCleanup.indexStateOf s) Q) :
+    (value : ∀ ref, CheckReads (checkExprAs prog ref i) s Q) :
     CheckReads (checkIndex prog (some (.list u)) i) s (fun _ => Q .int) := by
   by_cases place : ∃ p, i = .place p
   · obtain ⟨p, rfl⟩ := place
     rw [checkIndex_place]
-    apply inIndexReads
     apply CheckReads.copyLast
     apply CheckReads.bind (value true)
     intro t typed
@@ -43,14 +31,14 @@ theorem listIndexReads {prog : Program} {s : Check.State} {i : Expr} {Q : Ty →
     rintro _ rfl
     exact CheckReads.bind (ScalarCheck.markReads _) fun _ _ => CheckReads.pure _ typed
   · rw [checkIndex_value prog u (fun p eq => place ⟨p, eq⟩) list str]
-    exact inIndexReads (ScalarCheck.resultCopyRetry _ .int (checkExprAs prog · i) _ (value false))
+    exact ScalarCheck.resultCopyRetry _ .int (checkExprAs prog · i) _ (value false)
 
 /-- Checking the indices of an element of a list variable reads the state,
 and gives what checking the index gives of an `Int`. -/
 theorem elemIndicesReads {prog : Program} {s : Check.State} {x : Name} {v : VarState} {u : Ty} {i : Expr}
     {Q : Ty → Prop} (mode : ScalarMode s) (found : s.vars.find? (·.name == x) = some v) (ty : v.ty = .list u)
     (list : ∀ t es, i ≠ .list t es) (str : ∀ t, i ≠ .str t)
-    (value : ∀ ref, CheckReads (checkExprAs prog ref i) (TypeCleanup.indexStateOf s) Q) :
+    (value : ∀ ref, CheckReads (checkExprAs prog ref i) s Q) :
     CheckReads (checkIndices prog (.index (.var x) i)) s (fun _ => Q .int) := by
   have index := listIndexReads u list str value
   intro c a s' ok
@@ -78,7 +66,7 @@ theorem elemUse {prog : Program} {s : Check.State} {x : Name} {v : VarState} {u 
     {Q : Ty → Prop} (mode : ScalarMode s) (found : s.vars.find? (·.name == x) = some v)
     (access : ScalarAccess v.access) (ty : v.ty = .list u) (scalar : u = .int ∨ u = .bool)
     (list : ∀ t es, i ≠ .list t es) (str : ∀ t, i ≠ .str t)
-    (value : ∀ ref, CheckReads (checkExprAs prog ref i) (TypeCleanup.indexStateOf s) Q) (asRef : Bool) :
+    (value : ∀ ref, CheckReads (checkExprAs prog ref i) s Q) (asRef : Bool) :
     CheckReads (checkExprAs prog asRef (.place (.index (.var x) i))) s
       (fun t => t = u ∧ (Strict s → initialized v.uninit [] = true) ∧ Q .int) := by
   rw [checkExprAs_place]
@@ -120,7 +108,7 @@ and the element at the list's element type. -/
 theorem checkedListElement {prog : Program} {s : Check.State} {L R : List Name} {P : List (Name × Ty)}
     {x : Name} {i : Expr} (mode : ScalarMode s) (locals : LocalVars L R P s.vars)
     (inL : x ∈ L) (notP : P.lookup x = none) (list : ∀ t es, i ≠ .list t es) (str : ∀ a, i ≠ .str a)
-    (index : ∀ ref, CheckReads (checkExprAs prog ref i) (TypeCleanup.indexStateOf s)
+    (index : ∀ ref, CheckReads (checkExprAs prog ref i) s
       (ScalarTypedAs prog (Strict s) s.vars i)) (ref : Bool) :
     CheckReads (checkExprAs prog ref (.place (.index (.var x) i))) s
       (ScalarTypedAs prog (Strict s) s.vars (.place (.index (.var x) i))) := by

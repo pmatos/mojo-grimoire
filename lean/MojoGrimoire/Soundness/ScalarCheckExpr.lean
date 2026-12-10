@@ -183,7 +183,7 @@ theorem checkedFieldArg {prog : Program} {s : Check.State} {L R : List Name} {P 
           apply checkedListElement mode locals avoid.1 h.1
           · intro t es eq; subst i; simp [opExpr] at h
           · intro str eq; subst i; simp [opExpr] at h
-          · exact ih (TypeCleanup.indexStateOf s) ⟨mode.phase, mode.quiet⟩ noTemps locals i (by omega)
+          · exact ih s ⟨mode.phase, mode.quiet⟩ noTemps locals i (by omega)
               (opArg_of_expr h.2) avoid.2
         | _ => simp [opArg, opExpr, fieldRead] at h
       | transferred q => simp [opArg, opExpr, fieldRead] at h

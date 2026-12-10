@@ -29,7 +29,7 @@ MojoGrimoire.Soundness.LocalVars.shape 2535653716096290235
 
 MojoGrimoire.Soundness.LocalVars.scalarTy 12949161398020232287
 
-MojoGrimoire.Soundness.refVar_check 3611279624998592714
+MojoGrimoire.Soundness.refVar_check 14330957162823202590
 
 MojoGrimoire.Soundness.checkedRefDeclStmt 12411044083198298732
 ```

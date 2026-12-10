@@ -145,9 +145,9 @@ theorem checkedElemExprStmt {prog : Program} {sig : FunDecl} {s : Check.State} {
       (fun _ => ∃ t, ScalarTypedAs prog (Strict s) s.vars (.place (.index (.var x) i)) t) := by
   simp only [opExpr, Bool.and_eq_true, Option.isNone_iff_eq_none] at h
   simp only [opListUses, Bool.and_eq_true, List.contains_iff_mem] at avoid
-  have index (ref : Bool) : CheckReads (checkExprAs prog ref i) (TypeCleanup.indexStateOf s)
+  have index (ref : Bool) : CheckReads (checkExprAs prog ref i) s
       (ScalarTypedAs prog (Strict s) s.vars i) :=
-    checkedScalarExpr (s := TypeCleanup.indexStateOf s) ⟨mode.phase, mode.quiet⟩ fragment noTemps locals h.2 avoid.2 ref
+    checkedScalarExpr (s := s) ⟨mode.phase, mode.quiet⟩ fragment noTemps locals h.2 avoid.2 ref
   rw [Check.checkSimple_expr_place]
   cases found : s.vars.find? (·.name == x) with
   | none =>
