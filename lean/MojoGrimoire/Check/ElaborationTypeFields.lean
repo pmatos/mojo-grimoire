@@ -142,6 +142,7 @@ theorem copy_read (p : Program) (s lowered mid : State) (q : Place) (fields : Fi
   have probe : (rejectNoneCopy p q (typePlace p q)).run lowered = .ok ((),lowered) := by
     rw [probe_fields p _ fields lowered ty lowTy,notNone]; rfl
   rw [bind_value probe,bind_value (choose_read p s3 lowered s3 _ u scope silent read)]
+  unfold requireCopyable at rest ⊢
   by_cases hC : (copyingOf p u == Copying.none) = true
   · rw [ite_eq_left hC] at rest
     cases u <;>

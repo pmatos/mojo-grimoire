@@ -58,6 +58,13 @@ private def rejects (body : List String) (p : CheckError → Bool) : Bool :=
 #guard rejects ["print(f(1))"] (· matches .arityMismatch ..)
 #guard rejects ["print(s.mm(1, 2))"] (· matches .arityMismatch ..)
 #guard rejects ["xs.append(1, 2)"] (· matches .arityMismatch ..)
+-- A literal's written type comes before its convention, also `mut`, which
+-- would reject it as a temporary.
+#guard rejects ["var Bool = 1", "print(g(List[Bool](), xs))"] (· matches .valueAsType _)
+#guard rejects ["var Bool = 1", "print(g(List[Bool](xs), xs))"] (· matches .valueAsType _)
+#guard rejects ["var Bool = 1", "print(g(List[List[Bool]](), xs))"] (· matches .valueAsType _)
+#guard rejects ["var Bool = 1", "print(g(len(List[Bool]()), xs))"] (· matches .valueAsType _)
+#guard rejects ["print(g(List[Nope](), xs))"] (· matches .unknownVariable _)
 -- Types and mutability, left to right, the receiver first.
 #guard rejects ["print(gm(s, True))"] (· matches .immutablePlace _)
 #guard rejects ["print(s.mm(True))"] (· matches .immutablePlace _)
