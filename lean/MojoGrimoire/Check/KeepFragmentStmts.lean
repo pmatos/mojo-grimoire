@@ -6,7 +6,8 @@ scalar fragment, of the fragment of list locals, and of the fragment of
 read-only struct parameters. So `checkStmt_settles` and
 `checkScope_plain` apply to each of their bodies. The statements that
 the shared operand grammar of struct parameters adds to change a list,
-an element assignment, `append` and `pop`, are not plain yet.
+an element assignment, `append`, `pop` and the assignment of a whole
+list, are not plain yet.
 The drops proof of #34 step 5 (`34-5d-drops`) and #35 step 3 are to
 build on this module once they extend the statement induction of
 `MojoGrimoire.Check.KeepBlock` to the statements they admit that are not

@@ -184,7 +184,8 @@ Not plain yet: an assignment to an element or a field, `ref`
 declarations and `_ = e` whatever their operands, operands with `^`
 transfers, `.copy()`, method calls or strings. So the element changes of
 `ListFunctions.v2`, and the list changes that the shared operand grammar
-`opStmt` admits (element assignment, `append`, `pop`), are not covered.
+`opStmt` admits (element assignment, `append`, `pop`, the assignment of
+a whole list), are not covered.
 
 #34 step 5 (`34-5d-drops`) and #35 step 3 are to build on these results.
 The conditional and loop theorems, `checkScope_keeps`, `settles_cons` and
