@@ -149,21 +149,21 @@ MojoGrimoire.Parse.funValue 8318866092176132597
 
 MojoGrimoire.Parse.stdRange 12363406301872528563
 
-MojoGrimoire.Parse.Place.outside 4495519075832003328
+MojoGrimoire.Parse.Place.outside 7600444949696569867
 
 MojoGrimoire.Parse.Place.outsideTarget 2352350681029708533
 
-MojoGrimoire.Parse.Expr.outside 6590119276786475740
+MojoGrimoire.Parse.Expr.outside 2434771343058353357
 
-MojoGrimoire.Parse.Expr.listOutside 11394459118711181127
+MojoGrimoire.Parse.Expr.listOutside 13422048884796963603
 
-MojoGrimoire.Parse.Expr.listOutsidePrint 13352508049179557874
+MojoGrimoire.Parse.Expr.listOutsidePrint 132457679067947506
 
 MojoGrimoire.Parse.foundIn 5896131624561175104
 
-MojoGrimoire.Parse.Stmt.outside 3033043642082181719
+MojoGrimoire.Parse.Stmt.outside 13001054997274933793
 
-MojoGrimoire.Parse.Stmt.blockOutside 4361355925463642631
+MojoGrimoire.Parse.Stmt.blockOutside 6612200030747391726
 
 MojoGrimoire.Parse.overloadOutside 6462986082105496250
 

@@ -176,15 +176,15 @@ MojoGrimoire.Check.passedMutable 12971611278006034397
 
 MojoGrimoire.Check.passOn 2491400132329808649
 
-MojoGrimoire.Check.lateCall 15260884347478406855
+MojoGrimoire.Check.lateCall 14809925829444760523
 
-MojoGrimoire.Check.lateArgs 4666821377822146840
+MojoGrimoire.Check.lateArgs 8131562331719067501
 
-MojoGrimoire.Check.locOfAs 468318735012015902
+MojoGrimoire.Check.locOfAs 3162020810094759452
 
 MojoGrimoire.Check.placeOf 9449606092232237243
 
-MojoGrimoire.Check.originsOf 12912923062039556465
+MojoGrimoire.Check.originsOf 8774982490282243851
 
 MojoGrimoire.Check.locOf 4749290519612735949
 
@@ -192,9 +192,9 @@ MojoGrimoire.Check.calleeOf 8446535566712083350
 
 MojoGrimoire.Check.throughTemp 2434101086855850691
 
-MojoGrimoire.Check.tempOrigin 8694100073123106287
+MojoGrimoire.Check.tempOrigin 17186607842387163086
 
-MojoGrimoire.Check.tempArgs 6393366537352418063
+MojoGrimoire.Check.tempArgs 235077279994884754
 
 MojoGrimoire.Check.Access.subscriptsMutable 8292349612939885681
 

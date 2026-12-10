@@ -297,33 +297,33 @@ a type `print` writes, and the call has the type $`\mathsf{None}`.
 :::
 
 ```pins
-MojoGrimoire.Check.checkExprAs 12878734851781056492
+MojoGrimoire.Check.checkExprAs 12194672004967889665
 
-MojoGrimoire.Check.checkOperands 4546261322977084253
+MojoGrimoire.Check.checkOperands 1473491280403230888
 
-MojoGrimoire.Check.typeArg 13387568893207368728
+MojoGrimoire.Check.typeArg 10101783326696795933
 
-MojoGrimoire.Check.typeArgs 2110647465743467143
+MojoGrimoire.Check.typeArgs 15795244502492213005
 
-MojoGrimoire.Check.ownArgs 8650086308586130176
+MojoGrimoire.Check.ownArgs 4552322792875558073
 
-MojoGrimoire.Check.literalElems 505622533112387428
+MojoGrimoire.Check.literalElems 5549857628415585004
 
-MojoGrimoire.Check.lenLiteral 4238227105883657821
+MojoGrimoire.Check.lenLiteral 6167676979632814730
 
-MojoGrimoire.Check.lenFirst 6430236006119346781
+MojoGrimoire.Check.lenFirst 411422023074761510
 
-MojoGrimoire.Check.checkArgs 8954281796202286788
+MojoGrimoire.Check.checkArgs 2860304374412060715
 
-MojoGrimoire.Check.checkArg 14536190929178756581
+MojoGrimoire.Check.checkArg 15944292121541669757
 
-MojoGrimoire.Check.checkIndices 5229157864144962174
+MojoGrimoire.Check.checkIndices 16093215046157547062
 
-MojoGrimoire.Check.indicesOf 14515841883021481573
+MojoGrimoire.Check.indicesOf 16058994146487492807
 
-MojoGrimoire.Check.checkIndex 13093734398281584103
+MojoGrimoire.Check.checkIndex 14412572971362611996
 
-MojoGrimoire.Check.requireOwnOrigin 6940456216165302336
+MojoGrimoire.Check.requireOwnOrigin 10637229569018778476
 
-MojoGrimoire.Check.typePlace 15961385205517349281
+MojoGrimoire.Check.typePlace 13251234755756810381
 ```

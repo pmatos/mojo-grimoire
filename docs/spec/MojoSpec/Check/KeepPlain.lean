@@ -36,11 +36,11 @@ plain argument is checked as its expression is.
 :::
 
 ```pins
-MojoGrimoire.Check.Untouched.plainPlace 1261162349814789179
+MojoGrimoire.Check.Untouched.plainPlace 10132129051932209137
 
-MojoGrimoire.Check.Untouched.plainExpr 3238747384482358618
+MojoGrimoire.Check.Untouched.plainExpr 11347343459034378533
 
-MojoGrimoire.Check.Untouched.plainArgs 17041979337883093903
+MojoGrimoire.Check.Untouched.plainArgs 17338330309737240575
 
 MojoGrimoire.Check.Untouched.plainArgs_iff 263723211789892105
 

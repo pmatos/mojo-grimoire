@@ -25,11 +25,11 @@ An operation whose operands use no place directly releases nothing around it. A 
 :::
 
 ```pins
-MojoGrimoire.Check.TypeCleanup.placeDropFree 16336731298597581393
+MojoGrimoire.Check.TypeCleanup.placeDropFree 9523736475195173115
 
-MojoGrimoire.Check.TypeCleanup.exprDropFree 3272067175834709861
+MojoGrimoire.Check.TypeCleanup.exprDropFree 15234530331877972927
 
-MojoGrimoire.Check.TypeCleanup.listDropFree 71663862928768451
+MojoGrimoire.Check.TypeCleanup.listDropFree 525142284429726196
 
 MojoGrimoire.Check.TypeCleanup.IndexHeld 4659479301068048973
 
