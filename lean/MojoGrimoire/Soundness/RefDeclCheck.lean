@@ -106,7 +106,7 @@ theorem checkedRefDeclStmt {L R : List Name} {P : List (Name × Ty)} {prog : Pro
     by simp [falls], rfl, rfl⟩
   · change RunsStmt prog res s.vars _ s.live _
     rw [strict.1]
-    exact RunsStmt.refVar rfl (List.find?_eq_none.mpr fun u hu eq => freshAll u hu (eq_of_beq eq)) found
+    exact RunsStmt.refVar (w := w) rfl rfl (List.find?_eq_none.mpr fun u hu eq => freshAll u hu (eq_of_beq eq)) found
       shape rfl
   · intro v hv
     rcases List.mem_singleton.mp hv with rfl

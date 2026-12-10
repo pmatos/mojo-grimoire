@@ -28,8 +28,10 @@ expression uses it as a variable, no call names it, and no statement
 declares or assigns a variable of its name.
 
 A function may bind a reference, `ref r = y`, to a variable `y` that is
-neither a list variable nor a struct parameter. No operand names a
-reference, and no pinned fragment has the form yet.
+neither a list variable nor a struct parameter, and read through it in
+an operand other than the argument of `len`. A reference is neither
+passed `mut`, assigned nor declared otherwise, and no pinned fragment has
+the form yet.
 
 This grammar, `opExpr`, `opArg`, `opStmt` and the fragment
 `OpFunctions`, is the one the soundness lemmas share, and it is not
@@ -93,7 +95,8 @@ mutual
 except that pop may be the whole value of a scalar declaration or
 assignment. The scalar operands never change a list local. A reference
 `ref r = y` binds a name of `R` to a variable `y` that is neither a list
-nor a struct parameter; no other statement names a reference. -/
+nor a struct parameter; operands may read it (`opListUses`), and no other
+statement declares or assigns it. -/
 def opStmt (prog : Program) (L R : List Name) (P : List (Name × Ty)) : Stmt → Bool
   | .pass => true
   | .expr e => (opExpr prog P e && opListUses prog L R e) || opListMutation prog L R P e

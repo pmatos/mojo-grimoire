@@ -305,7 +305,8 @@ theorem ScalarFrame.declare {prog store vars env v w} (frame : ScalarFrame prog 
       exact frame.apart u old u' old' ne a b seenA seenB pa pb over
   · refine frame.refs.push (List.find?_eq_none.mpr fun u mem eq => fresh u mem (eq_of_beq eq))
       (fun _ _ _ _ alias => absurd (by rw [alias]) notRef) (fun _ _ _ alias => absurd (by rw [alias]) notRef)
-  · exact .cons (fun _ _ _ _ alias => absurd (by rw [alias]) notRef) frame.positional
+  · exact .cons (fun _ _ _ _ alias => absurd (by rw [alias]) notRef)
+      (fun _ _ _ alias => absurd (by rw [alias]) notRef) frame.positional
   · rcases List.mem_cons.mp mem with rfl | mem
     · simp [varBinding]
     · exact Nat.lt_of_lt_of_le (frame.allocated b mem) (by simp)

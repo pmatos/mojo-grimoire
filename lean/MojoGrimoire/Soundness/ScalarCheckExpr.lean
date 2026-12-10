@@ -172,9 +172,7 @@ theorem checkedFieldArg {prog : Program} {s : Check.State} {L R : List Name} {P 
     · rw [Check.checkExprAs_bool]; exact CheckReads.pure _ (.bool b)
     · cases p with
       | var y =>
-        simp only [opListUses, Bool.and_eq_true] at avoid
-        exact variableUse mode locals (by simpa using avoid.1) (by simpa using avoid.2)
-          (by simpa [opArg, opExpr] using h) asRef
+        exact variableUse mode locals (opListUses_var avoid) (by simpa [opArg, opExpr] using h) asRef
       | field q g => exact fieldUse (Strict s) locals (by simpa [opArg, opExpr] using h) asRef false none false
       | index q i =>
         cases q with

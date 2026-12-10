@@ -77,6 +77,7 @@ here.
 - [Reading and changing list elements](semantics-soundness/list-elements.md)
 - [Destruction](semantics-soundness/destruction.md)
 - [References](semantics-soundness/references.md)
+- [References in the shared grammar](semantics-soundness/reference-grammar.md)
 - [Declaration and member order](semantics-soundness/declaration-order.md)
 - [Folded conditions and indexed calls](semantics-soundness/folded-conditions.md)
 - [Storage checks](semantics-soundness/storage-checks.md)

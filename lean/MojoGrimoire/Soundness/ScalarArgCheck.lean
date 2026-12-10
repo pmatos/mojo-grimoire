@@ -8,7 +8,7 @@ import MojoGrimoire.Soundness.StructArgCheck
 Validating one argument of a call to a function with scalar and struct
 parameters, in a program of the fragment. A scalar argument of a `read`
 or `var` parameter is passed by value; one of a `mut` parameter must be a
-variable. A construction passed to a `read` struct parameter is located
+variable, and no reference. A construction passed to a `read` struct parameter is located
 nowhere. Checking an argument reads the state, and types it at its
 parameter's type. A place is read once every argument is checked, and so
 is checked again then, which only reads the state.
@@ -126,11 +126,12 @@ theorem resultCopyRetry {s : Check.State} {e : Expr} {Q : Ty → Prop} (fit : Fi
   · intro u typed
     exact (expectSame fit t u).weaken fun _ ht => ht ▸ typed
 
-/-- Reading a scalar variable, one that is neither a list variable, a
-reference nor a struct parameter, by reference or by value, reads the state and gives its
-type, and its initialization where the checker validates ownership. -/
+/-- Reading a scalar variable, one that is neither a list variable nor a
+struct parameter, by reference or by value, reads the state and gives its
+type. Where the checker validates ownership, the variable is initialized,
+or, when it is a reference, the variable it points into is. -/
 theorem variableUse {prog : Program} {s : Check.State} {x : Name} {L R : List Name} {P : List (Name × Ty)}
-    (mode : ScalarMode s) (locals : LocalVars L R P s.vars) (out : x ∉ L) (notR : x ∉ R)
+    (mode : ScalarMode s) (locals : LocalVars L R P s.vars) (out : x ∉ L)
     (notP : P.lookup x = none) (asRef : Bool) :
     CheckReads (checkExprAs prog asRef (.place (.var x))) s
       (ScalarTypedAs prog (Strict s) s.vars (.place (.var x))) := by
@@ -138,11 +139,21 @@ theorem variableUse {prog : Program} {s : Check.State} {x : Name} {L R : List Na
   cases found : s.vars.find? (·.name == x) with
   | none => rw [unknownVariable (s := {s with changes := c}) found] at ok; contradiction
   | some v =>
+    have mem := List.mem_of_find?_eq_some found
     have name : v.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
-    obtain ⟨access, scalar⟩ :=
-      locals.scalar (List.mem_of_find?_eq_some found) (name ▸ out) (name ▸ notR) (by rw [name]; exact notP)
-    obtain ⟨rfl, rfl, init⟩ := checkedVariableAs (s := {s with changes := c}) (mode.changes c) found access scalar ok
-    exact ⟨rfl, .var found access scalar init⟩
+    rcases locals v mem with ⟨-, notR, -⟩ | ⟨-, -, -, scalar, y, m, sub, alias⟩
+    · obtain ⟨access, scalar⟩ := locals.scalar mem (name ▸ out) notR (by rw [name]; exact notP)
+      obtain ⟨rfl, rfl, init⟩ :=
+        checkedVariableAs (s := {s with changes := c}) (mode.changes c) found access scalar ok
+      exact ⟨rfl, .var found access scalar init⟩
+    · obtain ⟨rfl, same, init⟩ := Check.RefFacts.checkedAliasVar (s := {s with changes := c}) found alias ok
+      subst same
+      refine ⟨rfl, .refVar found alias scalar fun strict w root => ?_⟩
+      obtain ⟨w', root', ready⟩ := (init strict.1 strict.2).2.2 (.var y) (List.mem_singleton_self _)
+      simp only [splitPlace] at root' ready
+      rw [root] at root'
+      cases root'
+      exact ready
 
 end ScalarCheck
 

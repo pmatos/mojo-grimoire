@@ -67,11 +67,17 @@ theorem shared {prog : Program} (noDeinit : NoDeinit prog) :
     have name : y = "r" := (beq_iff_eq.mp (List.find?_some (p := fun v : VarState => v.name == y) found)).symm
     subst name
     exact ⟨_, rfl, .var "x", List.mem_singleton_self _, At.var (b := varBinding 0 x) rfl⟩
-  · refine .cons (fun os m sub tmp alias o mem => ?_) (PositionalRooted.start fun v mem => ?_)
+  · refine .cons (fun os m sub tmp alias o mem => ?_) (fun y m sub alias w found => ?_)
+      (PositionalRooted.start fun v mem => ?_)
     · simp only [r, Access.alias.injEq] at alias
       rw [← alias.1, List.mem_singleton] at mem
       subst mem
       exact ⟨x, by simp [x, a, b, splitPlace], by simp [x]⟩
+    · simp only [r, Access.alias.injEq, List.cons.injEq, Place.var.injEq] at alias
+      rw [← alias.1.1] at found
+      simp only [x, List.find?_cons_of_pos, beq_self_eq_true, Option.some.injEq] at found
+      subst found
+      rfl
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
       rcases mem with rfl | rfl | rfl <;> simp [x, a, b]
   · simp only [env, List.mem_cons, List.not_mem_nil, or_false] at mem

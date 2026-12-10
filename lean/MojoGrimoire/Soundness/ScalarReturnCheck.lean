@@ -7,7 +7,8 @@ import MojoGrimoire.Check.StmtCases
 Checking a `return` in a scalar body. Its value has the body's result
 type, and a bare `return` is allowed only in a body whose result type is
 `None`. Returning an owned variable moves its value out, which changes
-only that variable's initialization. Nothing after the `return` is
+only that variable's initialization; returning a reference reads the
+value it points at and moves nothing. Nothing after the `return` is
 reachable.
 -/
 
@@ -124,7 +125,7 @@ theorem checkedReturnValue {L R : List Name} {P : List (Name × Ty)} {prog : Pro
     · refine CheckDoes.copyLast ?_
       unfold resultCopyLast
       refine CheckDoes.bind (Q := fun t s' => ∃ v, s.vars.find? (·.name == x) = some v ∧ t = v.ty ∧
-        (Strict s → initialized v.uninit [] = true) ∧ ReturnChecked prog s (.place (.var x)) v.ty s') ?_ ?_
+        ReturnChecked prog s (.place (.var x)) v.ty s') ?_ ?_
       · refine CheckDoes.catchAll ?_ ?_
         · change CheckDoes (checkReturnValue prog (.place (.var x))) s _
           intro t s' ok
@@ -139,27 +140,31 @@ theorem checkedReturnValue {L R : List Name} {P : List (Name × Ty)} {prog : Pro
           | some v =>
             have mem := List.mem_of_find?_eq_some found
             have name : v.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
-            obtain ⟨access, type⟩ := locals.access.scalar mem (name ▸ (opListUses_var avoid).1)
-              (name ▸ (opListUses_var avoid).2) (name ▸ by simpa [opExpr] using h)
             rw [bindOk _ (lookup_found found)] at ok
-            by_cases owned : v.access = .owned
-            · simp only [owned] at ok
-              obtain ⟨rfl, init, w, layout, rfl⟩ := transferVar mode found owned t s' ok
-              exact ⟨v, rfl, rfl, init, .var found access type init, setVar_layout found layout, rfl, rfl, rfl⟩
-            · have copied : (copyPlace prog (.var x)).run s = .ok (t, s') := by
-                simpa only [access.free owned, Bool.false_eq_true, ite_false] using ok
-              have check : (checkExprAs prog false (.place (.var x))).run s = .ok (t, s') := by
-                simpa only [checkExprAs, indicesOf_var, pure_bind, usePlace, Bool.false_eq_true,
-                  ite_false] using copied
-              obtain ⟨rfl, rfl, init⟩ := checkedVariableAs mode found access type check
-              exact ⟨v, rfl, rfl, init, .var found access type init, rfl, rfl, rfl, rfl⟩
+            have copied (free : (v.access == .owned) = false) :
+                (checkExprAs prog false (.place (.var x))).run s = .ok (t, s') := by
+              simpa only [free, Bool.false_eq_true, ite_false, checkExprAs, indicesOf_var, pure_bind, usePlace,
+                Bool.false_eq_true, ite_false] using ok
+            rcases locals.access v mem with ⟨-, notR, -⟩ | ⟨-, -, -, type, y, m, sub, alias⟩
+            · obtain ⟨access, type⟩ := locals.access.scalar mem (name ▸ opListUses_var avoid) notR
+                (name ▸ by simpa [opExpr] using h)
+              by_cases owned : v.access = .owned
+              · simp only [owned] at ok
+                obtain ⟨rfl, init, w, layout, rfl⟩ := transferVar mode found owned t s' ok
+                exact ⟨v, rfl, rfl, .var found access type init, setVar_layout found layout, rfl, rfl, rfl⟩
+              · obtain ⟨rfl, rfl, init⟩ := checkedVariableAs mode found access type (copied (access.free owned))
+                exact ⟨v, rfl, rfl, .var found access type init, rfl, rfl, rfl, rfl⟩
+            · obtain ⟨rfl, rfl, init⟩ := Check.RefFacts.checkedAliasVar found alias (copied (by rw [alias]; rfl))
+              refine ⟨v, rfl, rfl, .refVar found alias type fun strict w root => ?_, rfl, rfl, rfl, rfl⟩
+              obtain ⟨w', root', ready⟩ := (init strict.1 strict.2).2.2 (.var y) (List.mem_singleton_self _)
+              simp only [splitPlace] at root' ready
+              rw [root] at root'
+              cases root'
+              exact ready
         · intro err
           refine CheckDoes.never ?_
           cases err <;> exact CheckReads.fail _
-      · rintro t mid ⟨v, found, rfl, init, typed, rest⟩
-        have name : v.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
-        obtain ⟨_, type⟩ := locals.access.scalar (List.mem_of_find?_eq_some found)
-          (name ▸ (opListUses_var avoid).1) (name ▸ (opListUses_var avoid).2) (name ▸ by simpa [opExpr] using h)
+      · rintro t mid ⟨v, found, rfl, typed, rest⟩
         exact CheckDoes.ofReads (expectSame .call target _) fun _ s'' eq same => by
           rw [eq]; exact ⟨same ▸ typed, rest⟩
     · intro err

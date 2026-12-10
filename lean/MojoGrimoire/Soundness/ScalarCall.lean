@@ -78,6 +78,9 @@ theorem placeRef_read {prog : Program} {vars : List VarState} {env : Env} {m : M
       eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
     rw [name] at lookup
     exact ⟨_, readVariableRef lookup prog fuel m⟩
+  | refVar found access =>
+    obtain ⟨b, -, bound, -⟩ := frame.refRoot found access
+    exact ⟨_, readVariableRef bound prog fuel m⟩
   | @field p x v u found root param notVar typed scalar =>
     have mem := List.mem_of_find?_eq_some found
     obtain ⟨loc, w, lookup, slot, cell⟩ := frame.cells v mem (.inr (.inl param.1))
@@ -97,11 +100,11 @@ theorem RunsStmt.call {prog : Program} {res : Ty} {vars : List VarState} {f : Na
       (fun r store => r = .value .none ∧ Overwrites env m.store store) := by
     intro k lt
     cases typed with
-    | call callee _ _ arity typedArgs places exclusive changeable =>
+    | call callee _ _ arity typedArgs places exclusive changeable plainMut =>
       have argsRun : ArgsRun prog vars env _ args := ⟨arity, fun a mem => by
           obtain ⟨prm, hp⟩ := exists_zip_of_mem_left arity mem
           exact (typedArgs a prm hp).shape,
-        typedArgs, fun a prm hp => evalTyped (typedArgs a prm hp), places, exclusive, changeable⟩
+        typedArgs, fun a prm hp => evalTyped (typedArgs a prm hp), places, exclusive, changeable, plainMut⟩
       exact (evalCall_returns true callee argsRun (calls.mono (Nat.le_of_lt lt)) frame).weaken
         fun _ _ ⟨discarded, _, grown⟩ => ⟨discarded rfl, grown⟩
     | len free builtin _ arg =>

@@ -4,8 +4,10 @@ import MojoGrimoire.Soundness.ListFragment
 The list names of a function determine where its shared operand grammar
 can use list locals. A list name can be the base of an element read or
 an argument of the standard library's `len`. An element can be read by
-an argument of a call but cannot be passed to a `mut` parameter. The
-names of a function's references, bound with `ref`, appear in no operand.
+an argument of a call but cannot be passed to a `mut` parameter. A
+reference of the function, bound with `ref`, may be read as an operand,
+but is neither passed to a `mut` parameter nor the argument of the
+standard library's `len`.
 -/
 
 namespace MojoGrimoire.Soundness
@@ -54,16 +56,48 @@ theorem namesRef_nil : ∀ e : Expr, namesRef [] e = false
   | .int _ | .bool _ | .str _ | .transfer _ | .copy _ | .method .. | .listInit .. | .withDrops ..
   | .temp .. | .call .. | .unary .. | .binary .. | .list .. => rfl
 
+/-- No reference among `R` is the actual argument of a `mut` parameter. -/
+def opNoRefMut (prog : Program) (R : List Name) (f : Name) (args : List Expr) : Bool :=
+  (findCallee prog f).all fun fd => (args.zip fd.params).all fun (a, prm) =>
+    prm.conv != .mutable || !namesRef R a
+
+/-- No mutable actual argument is a reference among `R`. -/
+def NoMutableRef (R : List Name) (args : List Expr) (params : List Param) : Prop :=
+  ∀ a prm, (a, prm) ∈ args.zip params → prm.conv = .mutable → namesRef R a = false
+
+/-- The check excludes a mutable reference for the found callee. -/
+theorem opNoRefMut_for {prog : Program} {R : List Name} {f : Name} {args : List Expr} {fd : FunDecl}
+    (checked : opNoRefMut prog R f args = true) (found : findCallee prog f = some fd) :
+    NoMutableRef R args fd.params := by
+  intro a prm mem conv
+  rw [opNoRefMut, Option.all_eq_true] at checked
+  have arg := List.all_eq_true.mp (checked fd found) (a, prm) mem
+  simpa [conv] using arg
+
+/-- When every parameter is owned, no mutable argument is a reference. -/
+theorem NoMutableRef.owned {R : List Name} {args : List Expr} {params : List Param}
+    (owned : ∀ prm ∈ params, prm.conv = .owned) : NoMutableRef R args params := by
+  intro a prm mem conv
+  rw [owned prm (List.of_mem_zip mem).2] at conv
+  cases conv
+
+/-- No argument names a reference among none. -/
+theorem opNoRefMut_nil (prog : Program) (f : Name) (args : List Expr) : opNoRefMut prog [] f args = true := by
+  unfold opNoRefMut
+  cases findCallee prog f <;> simp [namesRef_nil]
+
 mutual
 /-- Where an expression of the shared operand grammar can name a list:
 only as the base of an element or as the argument of the standard
-library's `len`. Elements are not passed `mut`. It names none of the
-references `R`. -/
+library's `len`. Elements are not passed `mut`. A reference among `R`
+is read, and neither passed `mut` nor the argument of the standard
+library's `len`. -/
 def opListUses (prog : Program) (L R : List Name) : Expr → Bool
-  | .place (.var x) => !L.contains x && !R.contains x
+  | .place (.var x) => !L.contains x
   | .place (.index (.var x) i) => L.contains x && opListUses prog L R i
-  | .call f args => opBuiltinLen prog f args && !args.any (namesRef R) ||
-      opNoElemMut prog f args && opListUsesArgs prog L R args
+  | .call f args => !(opBuiltinLen prog f args && args.any (namesRef R)) &&
+      (opBuiltinLen prog f args ||
+        opNoElemMut prog f args && opNoRefMut prog R f args && opListUsesArgs prog L R args)
   | .unary _ a => opListUses prog L R a
   | .binary _ a b => opListUses prog L R a && opListUses prog L R b
   | _ => true
@@ -75,12 +109,10 @@ def opListUsesArgs (prog : Program) (L R : List Name) : List Expr → Bool
   | e :: es => opListUses prog L R e && opListUsesArgs prog L R es
 end
 
-/-- A variable read as an operand is neither a list variable nor a
-reference. -/
+/-- A variable read as an operand is no list variable. -/
 theorem opListUses_var {prog : Program} {L R : List Name} {x : Name}
-    (h : opListUses prog L R (.place (.var x)) = true) : x ∉ L ∧ x ∉ R := by
-  simp only [opListUses, Bool.and_eq_true, Bool.not_eq_true'] at h
-  exact ⟨by simpa using h.1, by simpa using h.2⟩
+    (h : opListUses prog L R (.place (.var x)) = true) : x ∉ L := by
+  simpa [opListUses] using h
 
 /-- Each argument has the right list uses when all arguments do. -/
 theorem opListUsesArgs_eq_all (prog : Program) (L R : List Name) (es : List Expr) :
@@ -88,6 +120,31 @@ theorem opListUsesArgs_eq_all (prog : Program) (L R : List Name) (es : List Expr
   induction es with
   | nil => rfl
   | cons e rest ih => simp [opListUsesArgs, ih]
+
+/-- A call of the shared operand grammar is the standard library's `len`
+of a variable that is no reference, or passes no element and no
+reference to a `mut` parameter and has arguments of the grammar. -/
+theorem opListUses_call {prog : Program} {L R : List Name} {f : Name} {args : List Expr}
+    (h : opListUses prog L R (.call f args) = true) :
+    (opBuiltinLen prog f args = true ∧ ∀ a ∈ args, namesRef R a = false) ∨
+      (opNoElemMut prog f args = true ∧ opNoRefMut prog R f args = true ∧
+        ∀ a ∈ args, opListUses prog L R a = true) := by
+  rw [opListUses] at h
+  cases len : opBuiltinLen prog f args
+  · rw [len] at h
+    simp only [Bool.false_and, Bool.not_false, Bool.true_and, Bool.false_or, Bool.and_eq_true] at h
+    exact .inr ⟨h.1.1, h.1.2, List.all_eq_true.mp ((opListUsesArgs_eq_all prog L R args).symm.trans h.2)⟩
+  · rw [len] at h
+    simp only [Bool.true_and, Bool.true_or, Bool.and_true, Bool.not_eq_true', List.any_eq_false] at h
+    exact .inl ⟨rfl, fun a mem => by simpa using h a mem⟩
+
+/-- With no references, a call is the standard library's `len` of a
+variable, or passes no element to a `mut` parameter and has arguments of
+the grammar. -/
+theorem opListUses_call_nil (prog : Program) (L : List Name) (f : Name) (args : List Expr) :
+    opListUses prog L [] (.call f args) =
+      (opBuiltinLen prog f args || opNoElemMut prog f args && opListUsesArgs prog L [] args) := by
+  simp [opListUses, namesRef_nil, opNoRefMut_nil]
 
 /-- Arguments of which none is an element pass no element to a `mut`
 parameter. -/
@@ -120,12 +177,10 @@ theorem opListUses_of_scalar {prog : Program} {L : List Name} : ∀ (e : Expr),
   | .place (.var _), _, avoid => by simpa [opListUses, avoids] using avoid
   | .call f args, scalar, avoid => by
     simp only [avoids, Bool.or_eq_true] at avoid
+    rw [opListUses_call_nil, Bool.or_eq_true]
     rcases avoid with len | elems
-    · rw [opListUses, Bool.or_eq_true]
-      refine .inl (Bool.and_eq_true_iff.mpr ⟨len, ?_⟩)
-      simp [namesRef_nil]
-    · simp [opListUses, opNoElemMut_scalar (scalarCall_args scalar),
-        opListUsesArgs_of_scalar args (scalarCall_args scalar) elems]
+    · exact .inl len
+    · simp [opNoElemMut_scalar (scalarCall_args scalar), opListUsesArgs_of_scalar args (scalarCall_args scalar) elems]
   | .unary op a, scalar, avoid =>
     opListUses_of_scalar a (by simpa [scalarExpr] using scalar) (by simpa [avoids] using avoid)
   | .binary op a b, scalar, avoid => by

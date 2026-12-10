@@ -21,7 +21,7 @@ In a scope of variables with ordinary names and the types and conventions of the
 :::
 
 :::readable MojoGrimoire.Soundness.locateReadsFields MojoGrimoire.Soundness.checkedPlaceExprStmt MojoGrimoire.Soundness.checkedElemExprStmt MojoGrimoire.Soundness.checkedExprStmt
-A place of fields on a line of its own reaches no element, so locating it needs no initialized value and changes nothing. Validating such a place, or a bare variable, types it and locates it, and the variable or the field of a `read` parameter need not be initialized. Validating an element of a list variable on a line of its own validates its index and types the element, and where ownership is validated the list must be initialized. A valid expression statement of the fragment keeps its frame and the state of every variable in either phase of validation, whether or not its path can be reached.
+A place of fields on a line of its own reaches no element, so locating it needs no initialized value and changes nothing. Validating such a place, or a bare variable or reference, types it and locates it, and the variable, the variable a reference points into, or the field of a `read` parameter need not be initialized. Validating an element of a list variable on a line of its own validates its index and types the element, and where ownership is validated the list must be initialized. A valid expression statement of the fragment keeps its frame and the state of every variable in either phase of validation, whether or not its path can be reached.
 :::
 
 ```pins

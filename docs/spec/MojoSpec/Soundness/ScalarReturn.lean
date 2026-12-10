@@ -17,7 +17,7 @@ Moving the value out of a complete scalar local, owned and in a cell that no bin
 :::
 
 :::readable MojoGrimoire.Soundness.evalScalarReturn
-The value of `return e`, for an expression `e` of the type `t`, a value type, is a value of `t`. Computing it keeps the bindings of the body, whose variables other than references still name only cells of their own, and changes no other cell.
+The value of `return e`, for an expression `e` of the type `t`, a value type, a read through a reference included, is a value of `t`. Computing it keeps the bindings of the body, whose variables other than references still name only cells of their own, and changes no other cell.
 :::
 
 :::readable MojoGrimoire.Soundness.RunsStmt.ret

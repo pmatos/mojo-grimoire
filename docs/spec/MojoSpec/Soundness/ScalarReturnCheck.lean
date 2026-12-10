@@ -21,7 +21,7 @@ Moving an owned scalar out of its local gives the local's type and changes only 
 :::
 
 :::readable MojoGrimoire.Soundness.ReturnChecked MojoGrimoire.Soundness.checkedReturnValue
-In a program of the fragment of struct parameters, the value of `return e`, for an expression `e` of the fragment that uses list variables and references only where the fragment allows, has the result type: an owned variable is moved out, and any other value, a `read` or `mut` parameter, a field read or a call included, is read. The frame keeps its layout, and the phase and the mode of validation are unchanged.
+In a program of the fragment of struct parameters, the value of `return e`, for an expression `e` of the fragment that uses list variables and references only where the fragment allows, has the result type: an owned variable is moved out, and any other value, a `read` or `mut` parameter, a reference, a field read or a call included, is read. The frame keeps its layout, and the phase and the mode of validation are unchanged.
 :::
 
 :::readable MojoGrimoire.Soundness.checkedRetStmt
