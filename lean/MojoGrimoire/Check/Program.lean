@@ -2,7 +2,7 @@ import MojoGrimoire.Check.Block
 import MojoGrimoire.Check.Declarations
 import MojoGrimoire.Check.Params
 import MojoGrimoire.Check.Resolve
-import MojoGrimoire.Check.Shape
+import MojoGrimoire.Check.Traits
 
 /-!
 The checking of whole programs: their declarations, and the body of every
@@ -16,7 +16,9 @@ those it declares, no struct lies on a cycle of fields that the fixed compiler
 rejects, every function and method has parameters of the conventions its
 kind allows, every operator method that inference calls takes as many
 operands as its operator, every body is accepted, every field of a struct that declares `Copyable`
-or `ImplicitlyCopyable` can be copied so, and it has a `main` that takes
+or `ImplicitlyCopyable` can be copied so, every struct that declares
+`TrivialRegisterPassable` has register-passable fields and no destructor,
+and it has a `main` that takes
 nothing and returns nothing. The checker checks all of it in the type
 phase, then checks every body in the flow phase, in the compiler's
 order, and a rejection names the first error found, and where.
@@ -137,13 +139,19 @@ it. `started` holds the structs resolved or being
 resolved, and `stack` those being resolved, innermost first. It gives
 `started` with the structs resolved.
 
-The struct's fields are checked first (`checkFieldDecls`), then that it
-declares no destructor `__del__` twice, and then the
+Once its fields have distinct names and no method has a field's name
+(`checkFieldNames`), a `TrivialRegisterPassable` struct with a destructor
+is rejected (`checkTrivialDestructor`, #217). The rest of the struct's
+fields are checked next (`checkFieldDecls`), then that it declares no
+destructor `__del__` twice, and then the
 signature and shape of each of its initializers, in the order they are
 declared (`checkInitShape`, `checkSignature`), which the compiler resolves
 here too, even when another struct resolves this one early. Then that no
 initializer repeats the one that `@fieldwise_init` synthesizes
-(`repeatedFieldwise`, #449), which the compiler reports here too. Then, field by
+(`repeatedFieldwise`, #449), which the compiler reports here too, unless
+the struct is a `TrivialRegisterPassable` one with a field that is not
+register-passable (`trivialMisfit`): the compiler synthesizes no
+initializer for it. Then, field by
 field, a field that is a list or an array of a struct leads to that
 struct, which is resolved now if it is not yet. A struct that declares no
 destructor (`declaresDestructor`) gets one synthesized, which needs each
@@ -154,7 +162,8 @@ compiler rejects (`rejectedCycle`); one whose cycles all have a field
 through a list is accepted (D-0006). A struct that declares a destructor
 goes on only through a field of lists or arrays of lists or
 arrays, and is never rejected so. A field of a struct type leads nowhere
-here. Lastly, a field named `copy` of a struct that a trait gives the
+here. Then such a misfit is `traitConformance`, after the structs its
+fields resolve (#217). Lastly, a field named `copy` of a struct that a trait gives the
 method `copy` clashes with it, `duplicate` (`checkCopyField`), which the
 compiler reports at the end of the declaration, before its other methods'
 signatures and every body. The fuel, one more than the program's structs,
@@ -168,11 +177,13 @@ def resolveStruct (prog : Program) :
     match findStruct prog s with
     | none => pure started
     | some sd => do
+      (checkTrivialDestructor sd).mapError (⟨s, ·⟩)
       (checkFieldDecls prog sd).mapError (⟨s, ·⟩)
       if (sd.methods.filter (·.name == "__del__")).length > 1 then
         throw ⟨s, .duplicate "__del__"⟩
       (checkInitDecls prog sd).mapError (⟨s, ·⟩)
-      if repeatedFieldwise sd then throw ⟨s, .duplicate "__init__"⟩
+      let misfit := trivialMisfit prog sd
+      if repeatedFieldwise sd && !misfit then throw ⟨s, .duplicate "__init__"⟩
       let synthesized := !declaresDestructor sd
       let mut started := s :: started
       for (_, t) in sd.fields do
@@ -182,6 +193,7 @@ def resolveStruct (prog : Program) :
           started ← resolveStruct prog fuel (s :: stack) started v
         else if synthesized && (s :: stack).contains v && rejectedCycle prog s t then
           throw ⟨s, .recursiveStruct s⟩
+      if misfit then throw ⟨s, .traitConformance s trivialTrait⟩
       (checkCopyField sd).mapError (⟨s, ·⟩)
       pure started
 

@@ -15,12 +15,6 @@ namespace MojoGrimoire.Check.SwapPreservation
 
 open MojoGrimoire.Core MojoGrimoire.Elab DeclPreservation StoragePreservation
 
-theorem byValueIn_eq (p : Program) (t : Ty) : byValueIn (elabProgram p) t = byValueIn p t := by
-  simp only [byValueIn, findStruct_eq]
-  split
-  · cases findStruct p _ <;> rfl
-  · rfl
-
 theorem passedByValue_eq (p : Program) (prm : Param) :
     passedByValue (elabProgram p) prm = passedByValue p prm := by
   simp only [passedByValue, byValueIn_eq]

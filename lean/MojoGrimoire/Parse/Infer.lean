@@ -41,12 +41,17 @@ def inferTarget (prog : Program) (env : TyEnv) (exp : Ty) (e : Expr) : Expr × O
   | .place p => let (p', t) := inferPlace prog env p; (.place p', t)
   | e => inferExpr prog env exp e
 
-/-- Infers inside the condition `c` of an `if` or a loop, which tests an
-`Int` or a list by its `__bool__`, and borrows a transfer (`toBool`,
-#187). -/
+/-- Infers inside the condition `c` of an `if` or a loop, which tests a
+struct that declares `__bool__` with it, or an `Int` or a list, and
+borrows a transfer of an `Int` or a list (`toBool`, #187, #361). A struct
+condition is the call that the compiler makes, so a `deinit self` takes
+a copy or a transfer as any call does; a type that declares no `__bool__`
+stays as it is (`typeMismatch`, #195). -/
 def inferCond (prog : Program) (env : TyEnv) (c : Expr) : Expr :=
   let (c', t) := inferExpr prog env .unknown c
-  if t.any builtinTested then toBool prog c' t else c'
+  if t.any builtinTested || (declaredMethod prog t "__bool__").isSome then
+    toBool prog c' t
+  else c'
 
 /-- The value `e` of `q[i] = e`, which the compiler reads before it calls
 the getters of the subscripts read late in `i` (#191): such a subscript is

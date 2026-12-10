@@ -299,7 +299,7 @@ MojoGrimoire.Check.checkReturnValue 4341647539563404720
 
 MojoGrimoire.Check.checkDeclInput 15880327665142357538
 
-MojoGrimoire.Check.checkAssign 6763932981084461104
+MojoGrimoire.Check.checkAssign 6719838465648860734
 
 MojoGrimoire.Check.listUnknown 9214298956045258247
 
