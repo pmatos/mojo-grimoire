@@ -11,10 +11,10 @@ that uses one is a syntax error here.
   ([#238](https://github.com/pmatos/mojo-grimoire/issues/238),
   [#243](https://github.com/pmatos/mojo-grimoire/issues/243)).
 - Tuples, `Optional`, `Dict`, `Set`, `Span`, pointers and the rest of the
-  standard library's types, and the methods of `List` other than `append`,
-  `pop` and `copy`
-  ([#427](https://github.com/pmatos/mojo-grimoire/issues/427),
-  [#445](https://github.com/pmatos/mojo-grimoire/issues/445)).
+  standard library's types
+  ([#445](https://github.com/pmatos/mojo-grimoire/issues/445)); the
+  methods of `List` the specification lacks are listed under the
+  constructs it rejects.
 - `for` loops, `break` and `continue`
   ([#276](https://github.com/pmatos/mojo-grimoire/issues/276)), and the
   statements `with`, `match`, `del` and `assert`.
