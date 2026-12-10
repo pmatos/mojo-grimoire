@@ -285,9 +285,9 @@ MojoGrimoire.Check.intLiteral 327852047769240109
 
 MojoGrimoire.Check.operandTy 3134232721851992910
 
-MojoGrimoire.Check.operandTy.formTy 15565239595377262368
+MojoGrimoire.Check.operandTy.formTy 17043026782618482556
 
-MojoGrimoire.Check.operandTy.sameTy 11804614641215829555
+MojoGrimoire.Check.operandTy.sameTy 6380017588068979780
 
 MojoGrimoire.Check.lacks 14648264172538743248
 

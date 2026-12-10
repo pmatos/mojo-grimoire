@@ -25,5 +25,5 @@ MojoGrimoire.Soundness.runScalarMain 15399298442250195796
 
 MojoGrimoire.Soundness.soundScalarMain 14632876175780509641
 
-MojoGrimoire.Soundness.scalarStmt 12091663686957384568
+MojoGrimoire.Soundness.scalarStmt 10100704707966129226
 ```

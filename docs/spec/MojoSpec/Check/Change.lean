@@ -147,9 +147,9 @@ MojoGrimoire.Check.requireUnchanged 12028737197485188174
 
 MojoGrimoire.Check.recheckLocs 7340662547552434269
 
-MojoGrimoire.Check.lateLocs 870680702637629575
+MojoGrimoire.Check.lateLocs 1261091666323237588
 
-MojoGrimoire.Check.lateLocsList 4656112662060736931
+MojoGrimoire.Check.lateLocsList 11594815996987112189
 
 MojoGrimoire.Check.locsOf 15225345381068153908
 
@@ -165,21 +165,21 @@ MojoGrimoire.Check.recheckArgs 13528778529606489231
 
 MojoGrimoire.Check.firstElemLocs 8342332393111714248
 
-MojoGrimoire.Check.elemLocs 6020144030736570652
+MojoGrimoire.Check.elemLocs 12423772339938503887
 
-MojoGrimoire.Check.elemLocsList 18126112045524391941
+MojoGrimoire.Check.elemLocsList 4878353539500206686
 
 MojoGrimoire.Check.literalElemLocs 4293338667529439572
 
-MojoGrimoire.Check.literalPlaceLocs 13088937896766991178
+MojoGrimoire.Check.literalPlaceLocs 3805900455815661038
 
 MojoGrimoire.Check.literalTransfers 17266458680267057876
 
 MojoGrimoire.Check.operandTransfers 395888100459899631
 
-MojoGrimoire.Check.transfersIn 17974496761356083002
+MojoGrimoire.Check.transfersIn 6790981086449501535
 
-MojoGrimoire.Check.transfersInList 329491464435964238
+MojoGrimoire.Check.transfersInList 17459148743682329730
 
-MojoGrimoire.Check.placeTransfers 1677650840389537258
+MojoGrimoire.Check.placeTransfers 9477078458092092113
 ```

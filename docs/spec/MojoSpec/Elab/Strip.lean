@@ -113,15 +113,15 @@ program making destruction explicit changes only when values are destroyed.
 :::
 
 ```pins
-MojoGrimoire.Elab.stripPlace 12214243802450911897
+MojoGrimoire.Elab.stripPlace 13126059197380780170
 
-MojoGrimoire.Elab.stripExpr 1187058368857024089
+MojoGrimoire.Elab.stripExpr 13793943935072921338
 
-MojoGrimoire.Elab.stripExprs 4760237715809353447
+MojoGrimoire.Elab.stripExprs 2697620207272560440
 
-MojoGrimoire.Elab.stripStmt 4418927697281086062
+MojoGrimoire.Elab.stripStmt 7725819214509944207
 
-MojoGrimoire.Elab.stripBlock 760070865142086332
+MojoGrimoire.Elab.stripBlock 4552548916396914129
 
 MojoGrimoire.Elab.stripFun 1402633755800676764
 

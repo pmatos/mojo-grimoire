@@ -70,15 +70,15 @@ variable is in scope there. The initializers a struct declares before its last (
 ```pins
 MojoGrimoire.Parse.Ty.markHidden 2266457470116632289
 
-MojoGrimoire.Parse.Place.markHidden 17800080460309620492
+MojoGrimoire.Parse.Place.markHidden 16393413311421378017
 
-MojoGrimoire.Parse.Expr.markHidden 1812293993683259605
+MojoGrimoire.Parse.Expr.markHidden 10642032329392609772
 
-MojoGrimoire.Parse.Expr.listMarkHidden 6989873153882053522
+MojoGrimoire.Parse.Expr.listMarkHidden 3216379545105854990
 
-MojoGrimoire.Parse.Stmt.markHidden 15202291432872929534
+MojoGrimoire.Parse.Stmt.markHidden 689047669772824049
 
-MojoGrimoire.Parse.Stmt.blockMarkHidden 10024599941973221413
+MojoGrimoire.Parse.Stmt.blockMarkHidden 14777377635649095953
 
 MojoGrimoire.Parse.Param.listMarkHidden 10092005406178970791
 

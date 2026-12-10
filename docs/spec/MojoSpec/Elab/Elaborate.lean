@@ -263,7 +263,7 @@ MojoGrimoire.Elab.elabAssign 7698259612608170357
 
 MojoGrimoire.Elab.elabStmt 16170278818032574263
 
-MojoGrimoire.Elab.elabBlockLive 15495116820744116242
+MojoGrimoire.Elab.elabBlockLive 10959688126310680809
 
 MojoGrimoire.Elab.elabBlock 17302016011124808687
 
@@ -287,7 +287,7 @@ MojoGrimoire.Elab.elabStruct 5815290456384666371
 
 MojoGrimoire.Elab.elabProgram 551583899916934462
 
-MojoGrimoire.Elab.elabStmtLive 15153946784116398435
+MojoGrimoire.Elab.elabStmtLive 2841404061963092119
 
 MojoGrimoire.Elab.elabStmtLive_snd 4941703082564434782
 ```

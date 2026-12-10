@@ -235,9 +235,9 @@ MojoGrimoire.Check.holdsEmpty 4627947249144395118
 
 MojoGrimoire.Check.iterableLiteralTy 12014681529338489187
 
-MojoGrimoire.Check.holdsStrOrRange 17163002439841676282
+MojoGrimoire.Check.holdsStrOrRange 15480918052886269190
 
-MojoGrimoire.Check.holdsStrOrRangeList 15697346818316636661
+MojoGrimoire.Check.holdsStrOrRangeList 6254222172945958798
 
 MojoGrimoire.Check.callForm 13987500314534745040
 

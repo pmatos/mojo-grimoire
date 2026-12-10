@@ -199,47 +199,47 @@ uses the same loading order and fills its hidden slot then. A literal
 :::
 
 ```pins
-MojoGrimoire.Interp.destroy 5234137631568783591
+MojoGrimoire.Interp.destroy 5803670798812544535
 
-MojoGrimoire.Interp.runBody 14472767790845572322
+MojoGrimoire.Interp.runBody 7897460570388880212
 
-MojoGrimoire.Interp.destroyOwned 14861506889344270237
+MojoGrimoire.Interp.destroyOwned 1721220060323317868
 
-MojoGrimoire.Interp.placeRef 8480010163238260798
+MojoGrimoire.Interp.placeRef 18314297139061939336
 
-MojoGrimoire.Interp.evalExpr 5142327349671950492
+MojoGrimoire.Interp.evalExpr 7443650559537098435
 
-MojoGrimoire.Interp.evalResult 7496865861894338786
+MojoGrimoire.Interp.evalResult 13705053303003861382
 
-MojoGrimoire.Interp.dropAll 6609476125980643023
+MojoGrimoire.Interp.dropAll 9043577239811554050
 
-MojoGrimoire.Interp.evalOperand 15669667816347823318
+MojoGrimoire.Interp.evalOperand 11627326510967389687
 
-MojoGrimoire.Interp.loadOperand 496206621243991240
+MojoGrimoire.Interp.loadOperand 1141080687314807978
 
-MojoGrimoire.Interp.loadGetter 2041024897751426226
+MojoGrimoire.Interp.loadGetter 16410254005165831616
 
-MojoGrimoire.Interp.loadArgs 4219506435359002857
+MojoGrimoire.Interp.loadArgs 17931424345602329905
 
-MojoGrimoire.Interp.loadArg 10037313325926331696
+MojoGrimoire.Interp.loadArg 18238446453365895077
 
-MojoGrimoire.Interp.evalLogic 17720713139894689347
+MojoGrimoire.Interp.evalLogic 14969021657141232798
 
-MojoGrimoire.Interp.evalArgs 7482568501476530577
+MojoGrimoire.Interp.evalArgs 10438229567742509683
 
-MojoGrimoire.Interp.callFun 7884051215862826528
+MojoGrimoire.Interp.callFun 12665040619795759761
 
-MojoGrimoire.Interp.evalCall 1767432903717995125
+MojoGrimoire.Interp.evalCall 11044463189727006032
 
-MojoGrimoire.Interp.evalListArg 7472140793665114163
+MojoGrimoire.Interp.evalListArg 10279252942049798918
 
-MojoGrimoire.Interp.evalRef 15000252290642150862
+MojoGrimoire.Interp.evalRef 8401369797313757793
 
-MojoGrimoire.Interp.execStmt 5532301153579645744
+MojoGrimoire.Interp.execStmt 14165401444200291079
 
-MojoGrimoire.Interp.evalReturn 16005173847930921399
+MojoGrimoire.Interp.evalReturn 11313486712974690198
 
-MojoGrimoire.Interp.execWhile 5758065954715327936
+MojoGrimoire.Interp.execWhile 15056074693378482612
 
-MojoGrimoire.Interp.execBlock 216282037198698277
+MojoGrimoire.Interp.execBlock 10485332126775171105
 ```
