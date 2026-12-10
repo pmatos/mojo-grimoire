@@ -130,11 +130,18 @@ one of them dies there (#306). The old value dies with the values `e` last
 uses, before or at the store, unless it dies at the top of `e` too
 (`storeSplit`); a whole slot's new value that is not live after the
 statement dies last, with the assigned parts it holds (#252), and so does
-a variable that holds an assigned part and is not live after it (#453). -/
+a variable that holds an assigned part and is not live after it, with its
+parts, unless it dies before the store or holds a slot that a reference
+`e` returns keeps, which `dropsAfter` orders (#453). The other parts of
+such a variable stay live while `e` is evaluated, so that it dies whole,
+even when they are a parameter's (#453). -/
 def elabAssign (ctx : Ctx) (p : Place) (e : Expr) (after : List Place) : List Stmt :=
   let sl := ctx.sl
   let target := if sl.isSlot p then sl.above p else sl.of p
-  let live := union (diff after (if sl.isSlot p then sl.defines p else [])) target
+  let x := (splitPlace p).1
+  let held := if target.isEmpty || after.any (fun r => (splitPlace r).1 == x) then [] else
+    (sl.partsUnder x).filter fun r => r != p && !belowPlace p r
+  let live := union (union (diff after (if sl.isSlot p then sl.defines p else [])) target) held
   let late := match p with | .index q _ => placeTyOf ctx.prog ctx.env q == some .int | _ => false
   let (q, pending) := elabPlace ctx p (union after (uses sl e)) late
   let e' := elabExpr ctx true e live
@@ -147,11 +154,13 @@ def elabAssign (ctx : Ctx) (p : Place) (e : Expr) (after : List Place) : List St
   match (storeSplit ctx p e e'.out d).map (diff · (locSlots ctx.prog sl ctx.env e)) with
   | none => .assign q out :: dropsAfter ctx (keptSlots ctx e) dead guarded
   | some pre =>
-    let holds (r : Place) := r == p || belowPlace r p
+    let kept := keptSlots ctx e
+    let holders := (outerOnly dead).filter fun r =>
+      r != p && underAny [r] p && !underAny pre r && !kept.any fun k => k == r || belowPlace r k
     .assign q (beforeStore out pre) ::
-      (dropsAfter ctx (keptSlots ctx e) (dead.filter fun r => !underAny (p :: pre) r && !holds r)
-          guarded ++
-        drops ctx.owned ((outerOnly dead).filter holds) fun r => r != p && guarded r)
+      (dropsAfter ctx kept (dead.filter fun r => !underAny (p :: pre ++ holders) r) guarded ++
+        drops ctx.owned ((outerOnly dead).filter fun r => r == p || holders.contains r)
+          fun r => r != p && guarded r)
 
 mutual
 /-- Elaborates the statement `s`, given the slots live after it, and gives

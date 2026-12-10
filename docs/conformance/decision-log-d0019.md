@@ -61,8 +61,11 @@ Each program then prints the element and `end`.
 
 So the pin builds the call's result in the element's place: it destroys
 the old element once the call's operands are read, before the call runs,
-and the call then reads the element it has destroyed. `lfirst` prints the
-old `n`, 1, because the storage still holds it.
+while the call still borrows the list that holds it. Where the destroyed
+element is `l[0]`, the call then reads it, and `lfirst` prints the old
+`n`, 1, because the storage still holds it. In `_rev`, which assigns
+`l[1]`, the call reads only the live `l[0]`, but the pin still destroys
+`l[1]` before the call.
 
 The same happens, at both levels, in these shapes outside the suite,
 each with `var b = T(5)` declared first:

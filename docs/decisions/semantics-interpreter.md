@@ -124,7 +124,11 @@ corrected against the compiler's recorded results (#25):
   same order (#453). A variable that holds the assigned field, and that
   nothing reads after the statement, dies after them all, as a whole
   variable's unread new value does: `h.u = first(h.u, b)` with `b`
-  declared before `h` destroys the old `h.u`, then `b`, then `h` (#453). An
+  declared before `h` destroys the old `h.u`, then `b`, then `h` (#453).
+  It dies whole, so the operation destroys none of its other assigned
+  parts, a `var` parameter's included, but when a reference that the
+  operation returns may point into it, it dies in that reference's group
+  (#422). An
   assignment into an `Int`'s element
   locates the `Int` and evaluates the index first, and reads the index after the value (#127). The
   checker checks the indices before the value too, so the value sees what
