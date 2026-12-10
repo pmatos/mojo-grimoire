@@ -35,7 +35,7 @@ passed `mut` it is a value that cannot change. -/
 theorem checkArg_transfer (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : ArgLoad)
     (p : Place) :
     checkArg prog fit callee prm load (.transfer p) = (do
-      if prm.conv == .out || prm.conv == .deinit then throw (CheckError.invalidConvention callee)
+      if prm.conv == .out then throw (CheckError.invalidConvention callee)
       if prm.conv == .mutable then do
         requireOwnOrigin prog p
         unless ← placeMutable p do throw (CheckError.transferFromBorrowed p)
@@ -53,7 +53,8 @@ theorem checkArg_operand (prog : Program) (fit : Fit) (callee : Name) (prm : Par
     (notPlace : ∀ p, e ≠ .place p) (notList : ∀ t es, e ≠ .list t es) (notTransfer : ∀ p, e ≠ .transfer p) :
     checkArg prog fit callee prm load e =
       passExprArg prog fit callee prm e
-        (checkExprAs prog · e (!(load matches .value)) none ((load matches .call) && prm.conv != .owned))
+        (checkExprAs prog · e (!(load matches .value)) none
+          (load.borrowedBy prm))
         (pure ()) := by
   cases e <;> first
     | exact absurd rfl (notPlace _) | exact absurd rfl (notList _ _) | exact absurd rfl (notTransfer _)
@@ -69,7 +70,7 @@ theorem passExprArg_eq (prog : Program) (fit : Fit) (callee : Name) (prm : Param
     passExprArg prog fit callee prm e check mutableTransfer = (do
       if e matches .str _ && fit matches .overload _ then
         throw (fit.misfit (CheckError.typeMismatch prm.ty .str))
-      if prm.conv == .out || prm.conv == .deinit then
+      if prm.conv == .out then
         throw (CheckError.invalidConvention callee)
       match ← if passedByValue prog prm then pure none else locOf prog e with
       | some (os, mq) =>
@@ -93,6 +94,7 @@ theorem passPlace_read (prog : Program) (fit : Fit) (callee : Name) (t : Ty) (p 
 theorem passPlace_owned (prog : Program) (fit : Fit) (callee : Name) (t : Ty) (p : Place) :
     passPlace prog fit callee .owned t p = (do expectArg fit t (← copyPlace prog p)) := by
   first | (rw [passPlace]; done) | (rw [passPlace]; rfl) | (unfold passPlace; rfl) | (rw [passPlace] <;> (intros; contradiction))
+
 
 theorem passPlace_mutable (prog : Program) (fit : Fit) (callee : Name) (t : Ty) (p : Place) :
     passPlace prog fit callee .mutable t p = (do
@@ -181,7 +183,7 @@ that is a transfer, then those of the rest. -/
 theorem consumedArgs_cons (prm : Param) (prms : List Param) (a : Expr) (args : List Expr) :
     consumedArgs (prm :: prms) (a :: args) =
       (match prm.conv, a with
-        | .owned, .transfer p => [p]
+        | .owned, .transfer p | .deinit, .transfer p => [p]
         | _, _ => []) ++ consumedArgs prms args := by
   rfl
 

@@ -15,12 +15,6 @@ namespace MojoGrimoire.Check.SwapPreservation
 
 open MojoGrimoire.Core MojoGrimoire.Elab DeclPreservation StoragePreservation
 
-theorem byValueIn_eq (p : Program) (t : Ty) : byValueIn (elabProgram p) t = byValueIn p t := by
-  simp only [byValueIn, findStruct_eq]
-  split
-  · cases findStruct p _ <;> rfl
-  · rfl
-
 theorem passedByValue_eq (p : Program) (prm : Param) :
     passedByValue (elabProgram p) prm = passedByValue p prm := by
   simp only [passedByValue, byValueIn_eq]
@@ -291,11 +285,7 @@ theorem resolvedInOrder_eq (p : Program) : resolvedInOrder (elabProgram p) = res
 theorem methodResolution_eq (p : Program) (s : Name) (fd : FunDecl) :
     methodResolution (elabProgram p) s (elabFun p fd) = methodResolution p s fd := by
   have len : (elabProgram p).structs.length = p.structs.length := by simp [elabProgram]
-  have shape : checkMethodShape s (deinitAsVar (elabFun p fd)) = checkMethodShape s (deinitAsVar fd) := rfl
-  have op : operatorMisfit (elabFun p fd) = operatorMisfit fd := rfl
-  have os : (elabFun p fd).origin = fd.origin := rfl
-  simp only [methodResolution, resolveStruct_eq, len, resolvedInOrder_eq, checkSignature_eq,
-    originNames_eq, os, shape, op]
+  simp only [methodResolution, resolveStruct_eq, len, resolvedInOrder_eq, methodSignature_eq]
 
 theorem funResolution_eq (p : Program) (fd : FunDecl) :
     funResolution (elabProgram p) (elabFun p fd) = funResolution p fd := by

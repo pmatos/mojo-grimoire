@@ -254,7 +254,9 @@ def plainIndices : Place → Bool
   | .index p i => plainIndices p && ((constInt i).isSome || i matches .place (.var _))
 
 /-- Passes the place `p` to a parameter of convention `c` and type `t`, of
-a call of fit `fit`. -/
+a call of fit `fit`. A `var` or `deinit` parameter takes a copy, a `mut`
+one borrows the place as a value that may change, a `read` or `ref` one
+reads it, and an `out` one takes no place. -/
 def passPlace (prog : Program) (fit : Fit) (callee : Name) (c : Conv) (t : Ty) (p : Place) :
     CheckM Unit := do
   match c with
@@ -262,8 +264,8 @@ def passPlace (prog : Program) (fit : Fit) (callee : Name) (c : Conv) (t : Ty) (
   | .mutable => do
     expectArg fit t (← readPlace prog p)
     requireMutable p fit
-  | .owned => expectArg fit t (← copyPlace prog p)
-  | .out | .deinit => throw (CheckError.invalidConvention callee)
+  | .owned | .deinit => expectArg fit t (← copyPlace prog p)
+  | .out => throw (CheckError.invalidConvention callee)
 
 /-- The places a place passed to a parameter passes: through the element
 of an `Int`, `k[i]`, passed `mut` or `ref`, the temporary the compiler
@@ -314,13 +316,19 @@ plain operands. Built-in list methods evaluate each argument immediately. -/
 inductive ArgLoad where
   | call | operand | value
 
+/-- Whether a call borrows the argument it obtains as `load` for `prm`: an
+ordinary call's argument passed to a parameter that does not own it, so
+that a one-element literal of `Int`s in it is a borrowed integer literal. -/
+def ArgLoad.borrowedBy (load : ArgLoad) (prm : Param) : Bool :=
+  (load matches .call) && prm.conv != .owned && prm.conv != .deinit
+
 /-- Checks a value argument at its parameter convention, including the implicit
 copy of a returned reference and the mutability of a transferred place. -/
 def passExprArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (e : Expr)
     (check : Bool → CheckM Ty) (mutableTransfer : CheckM Unit) : CheckM (List Place × Nat) := do
   if e matches .str _ && fit matches .overload _ then
     throw (fit.misfit (CheckError.typeMismatch prm.ty .str))
-  if prm.conv == .out || prm.conv == .deinit then
+  if prm.conv == .out then
     throw (CheckError.invalidConvention callee)
   match ← if passedByValue prog prm then pure none else locOf prog e with
   | some (os, mq) =>

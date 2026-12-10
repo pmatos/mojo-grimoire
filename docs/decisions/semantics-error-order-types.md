@@ -109,10 +109,9 @@ number of operands of an operator method (`operatorMisfit`). So `def
 other(a: Nope)` with no `self` is `unknownVariable`, an origin on a
 `read` `Int` comes before a missing `self` and before a wrong number of
 operands, and `def __radd__() -> Int` used as `1 + u` is `invalidSelf`.
-A use does not reject a `deinit` `self` (`deinitAsVar`): the compiler
-reports it with the struct's members, after the free functions' bodies,
-so `a or T(zz)` with `def __bool__(deinit self)` is `zz`'s error
-(`order/logic_left_deinit_*`).
+A `deinit` `self` is accepted as a `var` one, at a use as at the
+declaration (#361), so `a or T(zz)` with `def __bool__(deinit self)` is
+`zz`'s error (`order/logic_left_deinit_*`).
 The rest of the origin, a `None` result or a `var` parameter, is checked
 with the body, after the `self`: `def other(a: List[Int]) -> ref [a]
 None` with no `self` is `invalidSelf`. The compiler accepts a `None`
@@ -144,13 +143,19 @@ from the operator (#859).
 The compiler resolves a struct's declaration, in step 2, in this order
 (#358, `resolveStruct`), probed on the pin (`order/type_358_*`):
 
-1. Its fields have distinct names, and no method has a field's name. Then
+1. Its fields have distinct names, and no method has a field's name.
+   Then a `TrivialRegisterPassable` struct with a destructor breaks its
+   trait, `traitConformance`, before the destructor's shape, the fields'
+   types and the initializers (#217, `order/type_217_*deinit*`). Then
    each destructor declaration, in source order, has the shape of a
    destructor: one parameter of the struct's type, passed `deinit` or
    `var`, and no result. The parameter may be named anything, and a
    second declaration, whose own shape holds, is `duplicate`, the
    redefinition the compiler reports at its place (#364,
-   `order/type_364_*`). Then the fields have declarable types. Then the
+   `order/type_364_*`). Then no two initializers have one signature
+   (`repeatedInit`, #419), after a `TrivialRegisterPassable` struct's
+   destructor and before its field that is not register-passable
+   (`order/type_217_*repinit*`). Then the fields have declarable types. Then the
    signature and shape of each
    initializer, the replaced ones and the last, in the order they are
    declared: `out self` of the struct's type, then parameters of
@@ -163,7 +168,9 @@ The compiler resolves a struct's declaration, in step 2, in this order
    has an explicitly declared fieldwise initializer", `duplicate` (#449,
    `order/type_*fieldwise_repeated*`). It comes before every body, a missing `main`, a cycle, two methods of one name and the copy
    initializer, and with the resolution in step 2 when an earlier struct
-   reaches it through a list.
+   reaches it through a list. A `TrivialRegisterPassable` struct with a
+   field that is not register-passable gets no initializer synthesized,
+   so it reports no repeat (`order/type_217_repeated_fw*`).
 2. Then, field by field, a field that is a list or an array of a struct,
    under any number of lists and arrays, resolves that struct's
    declaration at once, if it is not resolved yet, ahead of the
@@ -184,7 +191,14 @@ The compiler resolves a struct's declaration, in step 2, in this order
    lists or arrays of lists or arrays, such as `Array[Array[B, 1], 1]`,
    and is never rejected so. A struct that it resolves is rejected when
    it leads back to it.
-5. A struct whose values a trait makes copyable, `Copyable`,
+5. A `TrivialRegisterPassable` struct with a field that is not
+   register-passable breaks its trait, `traitConformance`: after the
+   structs that its fields resolve in step 2 and the cycles of step 3,
+   and before the field named `copy` (#217, `order/type_217_*`). The
+   field's struct is register-passable as it declares, without being
+   resolved. Neither rule of the trait is part of what resolves before a
+   function's origin (#225, `order/type_217_origin_*`).
+6. A struct whose values a trait makes copyable, `Copyable`,
    `ImplicitlyCopyable` or `TrivialRegisterPassable`, has the method
    `copy`, so a field named `copy` redefines it, "invalid redefinition of
    'copy'", `duplicate` (#429, `rejected/field_copy_*`). It comes at the

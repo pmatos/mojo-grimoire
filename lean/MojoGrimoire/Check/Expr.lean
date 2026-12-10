@@ -393,7 +393,7 @@ def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : 
           && !(prm.ty matches .list _ | .array ..) then
         rejectAfter (typeArgs prog es) (fit.misfit (CheckError.typeMismatch prm.ty t))
       else if !(t matches .list _ | .array ..) || fit matches .init _ then
-        checkExprAs prog false (.list t es) false none ((load matches .call) && prm.conv != .owned)
+        checkExprAs prog false (.list t es) false none (load.borrowedBy prm)
       else do
         let u ← literalElem prog .call t es.length
         recheckLocs prog (literalElemLocs es
@@ -404,7 +404,7 @@ def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : 
     let k ← mark
     pure (← nestedLocs prog (.list t es), k)
   | .transfer p => do
-    if prm.conv == .out || prm.conv == .deinit then throw (CheckError.invalidConvention callee)
+    if prm.conv == .out then throw (CheckError.invalidConvention callee)
     if prm.conv == .mutable then do
       requireOwnOrigin prog p
       unless ← placeMutable p do throw (CheckError.transferFromBorrowed p)
@@ -414,7 +414,7 @@ def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : 
     expectArg fit prm.ty (← requireTransferable prog p)
     let k ← mark
     pure ([], k)
-  | e => passExprArg prog fit callee prm e (checkExprAs prog · e (!(load matches .value)) none ((load matches .call) && prm.conv != .owned)) (pure ())
+  | e => passExprArg prog fit callee prm e (checkExprAs prog · e (!(load matches .value)) none (load.borrowedBy prm)) (pure ())
   termination_by e => (sizeOf e, 3)
 
 end

@@ -2,7 +2,7 @@ import MojoGrimoire.Check.Block
 import MojoGrimoire.Check.Declarations
 import MojoGrimoire.Check.Params
 import MojoGrimoire.Check.Resolve
-import MojoGrimoire.Check.Shape
+import MojoGrimoire.Check.Traits
 
 /-!
 The checking of whole programs: their declarations, and the body of every
@@ -16,7 +16,9 @@ those it declares, no struct lies on a cycle of fields that the fixed compiler
 rejects, every function and method has parameters of the conventions its
 kind allows, every operator method that inference calls takes as many
 operands as its operator, every body is accepted, every field of a struct that declares `Copyable`
-or `ImplicitlyCopyable` can be copied so, and it has a `main` that takes
+or `ImplicitlyCopyable` can be copied so, every struct that declares
+`TrivialRegisterPassable` has register-passable fields and no destructor,
+and it has a `main` that takes
 nothing and returns nothing. The checker checks all of it in the type
 phase, then checks every body in the flow phase, in the compiler's
 order, and a rejection names the first error found, and where.

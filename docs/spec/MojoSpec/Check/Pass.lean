@@ -140,8 +140,8 @@ ends with no parameter, no argument or no mark left.
 :::readable MojoGrimoire.Check.passPlace
 *Rule: passing a place.* A place passed to a `read` or `ref` parameter
 must be initialized and of the parameter's type; one passed `mut` must
-also be a place the function may change; one passed `var` is copied
-implicitly. No argument may be passed `out` or `deinit`. A misfit is
+also be a place the function may change; one passed `var` or `deinit`
+is copied implicitly. No argument may be passed `out`. A misfit is
 reported as the call's fit says.
 :::
 
@@ -159,8 +159,9 @@ points to is not copied. Errors of a later pass do not count there, nor an index
 $`\mathsf{Int}`s of the wrong length, which the call reports later; validation's state is left as it was.
 :::
 
-:::readable MojoGrimoire.Check.ArgLoad MojoGrimoire.Check.passExprArg
+:::readable MojoGrimoire.Check.ArgLoad MojoGrimoire.Check.ArgLoad.borrowedBy MojoGrimoire.Check.passExprArg
 A call borrows or copies a value argument according to the parameter convention. An implicit copy of a returned reference and an invalid transfer retain their ordinary places in the order of diagnostics. The caller specifies whether ordinary operands, borrowed integer literals or neither remain pending for later loading.
+An ordinary call borrows an argument passed to a parameter that is neither `var` nor `deinit`, and a one-element literal of $`\mathsf{Int}`s in it is then a borrowed integer literal.
 :::
 
 ```pins
@@ -178,7 +179,7 @@ MojoGrimoire.Check.lateErrors 6813149190120378136
 
 MojoGrimoire.Check.Phase.rank 9661724467150907106
 
-MojoGrimoire.Check.CheckError.phase 17211903995740019236
+MojoGrimoire.Check.CheckError.phase 3549001796145308416
 
 MojoGrimoire.Check.calleeBody 2328447951143615790
 
@@ -190,13 +191,13 @@ MojoGrimoire.Check.dropCall 3952888851104780886
 
 MojoGrimoire.Check.refResult 9395422792950066593
 
-MojoGrimoire.Check.resultCopyLast 16774493981537634517
+MojoGrimoire.Check.resultCopyLast 15753674392588835706
 
 MojoGrimoire.Check.returnsRef 16930303979602163549
 
 MojoGrimoire.Check.misfitFirst 4964450364329851020
 
-MojoGrimoire.Check.rejectIntElem 1572801566747634647
+MojoGrimoire.Check.rejectIntElem 10760314807383757552
 
 MojoGrimoire.Check.plainIndices 3405918254792621606
 
@@ -216,11 +217,13 @@ MojoGrimoire.Check.recheckIntElemArgs_place 18217619883267225992
 
 MojoGrimoire.Check.recheckIntElemArgs_other 4193861416772239125
 
-MojoGrimoire.Check.passPlace 2500036056060291548
+MojoGrimoire.Check.passPlace 13810852093986350365
 
-MojoGrimoire.Check.typeFirst 5922300860922857585
+MojoGrimoire.Check.typeFirst 6471295970818155303
 
 MojoGrimoire.Check.ArgLoad 5893403720911883365
 
-MojoGrimoire.Check.passExprArg 15734292587368852168
+MojoGrimoire.Check.ArgLoad.borrowedBy 14158073789765569335
+
+MojoGrimoire.Check.passExprArg 13344014743058014083
 ```

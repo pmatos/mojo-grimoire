@@ -1,4 +1,4 @@
-import MojoGrimoire.Check.Declarations
+import MojoGrimoire.Check.Traits
 import MojoGrimoire.Check.Operators
 
 /-!
@@ -40,13 +40,19 @@ it. `started` holds the structs resolved or being
 resolved, and `stack` those being resolved, innermost first. It gives
 `started` with the structs resolved.
 
-The struct's fields are checked first (`checkFieldDecls`), then that it
-declares no destructor `__del__` twice, and then the
+Once its fields have distinct names and no method has a field's name
+(`checkFieldNames`), a `TrivialRegisterPassable` struct with a destructor
+is rejected (`checkTrivialDestructor`, #217). The rest of the struct's
+fields are checked next (`checkFieldDecls`), then that it declares no
+destructor `__del__` twice, and then the
 signature and shape of each of its initializers, in the order they are
 declared (`checkInitShape`, `checkSignature`), which the compiler resolves
 here too, even when another struct resolves this one early. Then that no
 initializer repeats the one that `@fieldwise_init` synthesizes
-(`repeatedFieldwise`, #449), which the compiler reports here too. Then, field by
+(`repeatedFieldwise`, #449), which the compiler reports here too, unless
+the struct is a `TrivialRegisterPassable` one with a field that is not
+register-passable (`trivialMisfit`): the compiler synthesizes no
+initializer for it. Then, field by
 field, a field that is a list or an array of a struct leads to that
 struct, which is resolved now if it is not yet. A struct that declares no
 destructor (`declaresDestructor`) gets one synthesized, which needs each
@@ -57,7 +63,8 @@ compiler rejects (`rejectedCycle`); one whose cycles all have a field
 through a list is accepted (D-0006). A struct that declares a destructor
 goes on only through a field of lists or arrays of lists or
 arrays, and is never rejected so. A field of a struct type leads nowhere
-here. Lastly, a field named `copy` of a struct that a trait gives the
+here. Then such a misfit is `traitConformance`, after the structs its
+fields resolve (#217). Lastly, a field named `copy` of a struct that a trait gives the
 method `copy` clashes with it, `duplicate` (`checkCopyField`), which the
 compiler reports at the end of the declaration, before its other methods'
 signatures and every body. The fuel, one more than the program's structs,
@@ -71,11 +78,13 @@ def resolveStruct (prog : Program) :
     match findStruct prog s with
     | none => pure started
     | some sd => do
+      (checkTrivialDestructor sd).mapError (⟨s, ·⟩)
       (checkFieldDecls prog sd).mapError (⟨s, ·⟩)
       if (sd.methods.filter (·.name == "__del__")).length > 1 then
         throw ⟨s, .duplicate "__del__"⟩
       (checkInitDecls prog sd).mapError (⟨s, ·⟩)
-      if repeatedFieldwise sd then throw ⟨s, .duplicate "__init__"⟩
+      let misfit := trivialMisfit prog sd
+      if repeatedFieldwise sd && !misfit then throw ⟨s, .duplicate "__init__"⟩
       let synthesized := !declaresDestructor sd
       let mut started := s :: started
       for (_, t) in sd.fields do
@@ -85,6 +94,7 @@ def resolveStruct (prog : Program) :
           started ← resolveStruct prog fuel (s :: stack) started v
         else if synthesized && (s :: stack).contains v && rejectedCycle prog s t then
           throw ⟨s, .recursiveStruct s⟩
+      if misfit then throw ⟨s, .traitConformance s trivialTrait⟩
       (checkCopyField sd).mapError (⟨s, ·⟩)
       pure started
 
@@ -184,14 +194,6 @@ def methodSignature (prog : Program) (s : Name) (fd : FunDecl) (byValue : Thunk 
   checkMethodShape s fd
   if let some err := operatorMisfit fd then throw err
 
-/-- The method `fd` with a `deinit` `self` taken as a `var` one: a lookup
-of the method does not reject a `deinit` `self`, which Mojo reports with
-the struct's members, after every free function's body. -/
-def deinitAsVar (fd : FunDecl) : FunDecl :=
-  { fd with params := match fd.params with
-    | self :: rest => (if self.conv == .deinit then { self with conv := .owned } else self) :: rest
-    | [] => [] }
-
 /-- The structs whose declarations the declarations resolve in their order
 (`resolveSignature`, `resolveStruct`), from `started`, up to the first
 declaration whose resolution fails: what Mojo has resolved, as far as the
@@ -222,16 +224,12 @@ def resolvedInOrder (prog : Program) : List Name :=
 /-- What Mojo reports where a body first looks up the method `fd` of the
 struct `s`: it resolves the struct's declaration (`resolveStruct`), unless
 the declarations resolved it already (`resolvedInOrder`), and then the
-method's signature in the order of `methodSignature`, with a `read` `Int`
-or `Bool` in its origin rejected and a `deinit` `self` accepted
-(`deinitAsVar`). Looking one method up resolves no other method of the
-struct (#231). -/
+method's signature as at its declaration (`methodSignature`), with a
+`read` `Int` or `Bool` in its origin rejected. Looking one method up
+resolves no other method of the struct (#231). -/
 def methodResolution (prog : Program) (s : Name) (fd : FunDecl) : Except CheckError Unit := do
   let _ ← (resolveStruct prog (prog.structs.length + 1) [] (resolvedInOrder prog) s).mapError (·.error)
-  checkSignature prog fd
-  originNames prog fd (Thunk.pure true) (fd.origin.getD [])
-  checkMethodShape s (deinitAsVar fd)
-  if let some err := operatorMisfit fd then throw err
+  methodSignature prog s fd (Thunk.pure true)
 
 /-- What Mojo reports where a body first calls the free function `fd`: what
 it reports at the function's own place before its body, its name, its

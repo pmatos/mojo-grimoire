@@ -24,7 +24,8 @@ open MojoGrimoire.Core
 parameter `self` of `callee`, without checking it again. It mirrors
 `checkArg` (`MojoGrimoire.Check.checkArg`) once that has checked its
 argument: a change to how `checkArg` passes an argument must be made here
-too. The check that `checkArg` would make again repeats the first one: it
+too, and a `deinit` receiver is passed as a `var` one, a copy of the
+operand. The check that `checkArg` would make again repeats the first one: it
 starts from the same state, `before`, and checks `a` by reference, as
 `checkBinary` checks the left operand of a same-type test, which only
 leaves out the copy of the value (`refResult`, `copiedValue`) and fits
@@ -43,7 +44,7 @@ def passLeft (prog : Program) (self : Param) (callee : Name) (a : Expr) (t : Ty)
     passPlace prog .call callee self.conv self.ty p
   | e =>
     set before
-    if self.conv == .out || self.conv == .deinit then
+    if self.conv == .out then
       throw (CheckError.invalidConvention callee)
     match ← if passedByValue prog self then pure none else locOf prog e with
     | some (os, mq) =>
@@ -70,11 +71,8 @@ the result: a struct that is not `ImplicitlyCopyable` is then
 `implicitCopy`. The model still moves `p^` out of `p` there, where the
 compiler, on the left of a mixed `and` or `or`, only borrows it and leaves
 `p` initialized (#84). On a same-type test a `deinit self` takes that
-copy too, which the pin reports before anything else of the test, and
-the model rejects the convention once the right operand is checked
-(`leftConvention`); on a mixed one it rejects the convention first
-(#361). The receiver's misfit comes before the
-result's, as the pin reports them. Before all of it, a `__bool__` that
+copy too, before the right operand is checked (#361). The receiver's
+misfit comes before the result's, as the pin reports them. Before all of it, a `__bool__`
 with an error in its signature, such as another number of operands than
 one, is the error, as the compiler resolves it (`structMisfit`, #231). -/
 def testOperand (prog : Program) (s : Name) (e : Expr) (isLeft : Bool)
@@ -86,7 +84,7 @@ def testOperand (prog : Program) (s : Name) (e : Expr) (isLeft : Bool)
         copyingOf prog (.struct s) != .implicit then
       throw (CheckError.implicitCopy (.struct s))
     if let some (t, before, afterLeft) := pass then
-      if self.conv == .out || self.conv == .deinit then return ← resultIsBool fd
+      if self.conv == .out then return ← resultIsBool fd
       let after ← get
       passLeft prog self (methodCallee s "__bool__") e t before afterLeft
       set after
@@ -96,14 +94,14 @@ where
   resultIsBool (fd : FunDecl) : CheckM Unit := do
     unless fd.result == .bool do throw (CheckError.missingMethod fd.result "__mlir_bool__")
 
-/-- Rejects the `out` or `deinit` `self` of the `__bool__` of a same-type
-test (`same`) of type `ta` (`invalidConvention`), once the right operand
-is checked: the pin takes a `deinit self` as a `var self` (#361), so the
-right operand's errors come first, and `testOperand` leaves it out. -/
+/-- Rejects the `out` `self` of the `__bool__` of a same-type test
+(`same`) of type `ta` (`invalidConvention`) once the right operand is
+checked, as the pin rejects that convention at the declaration: a
+`deinit self` is accepted as a `var self` (#361). -/
 def leftConvention (prog : Program) (same : Bool) (ta : Ty) : CheckM Unit := do
   let (true, .struct s) := (same, ta) | return
   let some fd := (findStruct prog s).bind (findMethod · "__bool__") | return
-  if fd.params.head?.any fun p => p.conv == .out || p.conv == .deinit then
+  if fd.params.head?.any fun p => p.conv == .out then
     throw (CheckError.invalidConvention (methodCallee s "__bool__"))
 
 /-- Whether the operator `op` is `and` or `or` on operands `a` and `b` of the

@@ -24,15 +24,20 @@ makes Mojo resolve its signature at that use.
 :::readable MojoGrimoire.Check.containerStruct MojoGrimoire.Check.nestedContainer MojoGrimoire.Check.resolveStruct
 *Rule: struct declarations.* A struct's declaration is resolved at its
 place in the source, or earlier, when a struct resolved before it, or a
-free function's signature before it, reaches it. Its fields, its
-destructor's shape and its repeated initializers are checked first
+free function's signature before it, reaches it. Once its fields have
+distinct names and no method has a field's name (`checkFieldNames`), a
+`TrivialRegisterPassable` struct with a destructor breaks its trait,
+`traitConformance` (`checkTrivialDestructor`). Then its fields, its
+destructor's shape and its repeated initializers are checked
 (`checkFieldDecls`), then that it declares no destructor `__del__` twice,
 `duplicate`, then the signature and shape of each of its initializers, in
 the order they are declared (`checkInitDecls`).
 Then no initializer of a
 `@fieldwise_init` struct repeats the one it synthesizes
 (`repeatedFieldwise`), `duplicate`, as Mojo reports "'S' has an
-explicitly declared fieldwise initializer" here. Then, field by field, a field that is a
+explicitly declared fieldwise initializer" here, unless the struct is a
+`TrivialRegisterPassable` one with a field that is not register-passable
+(`trivialMisfit`), for which Mojo synthesizes no initializer. Then, field by field, a field that is a
 list or an array of a struct, at any depth, resolves that struct now if
 it is not resolved yet. A struct that declares no destructor,
 `__deinit__` or its older name `__del__`, gets one synthesized,
@@ -42,7 +47,9 @@ there, `recursiveStruct`, when it lies on a cycle with no field through a
 list; the others are accepted, which Appendix A lists as a divergence. A struct that declares either
 goes on only through a field of lists or arrays of lists or
 arrays, and is never rejected so. A field of a struct type leads nowhere.
-Lastly, a struct whose values a trait makes copyable, explicitly or
+Then a `TrivialRegisterPassable` struct with a field that is not
+register-passable breaks its trait, `traitConformance`, after the structs
+its fields resolve. Lastly, a struct whose values a trait makes copyable, explicitly or
 implicitly, has the method `copy`, so a field named `copy` redefines it,
 `duplicate` (`checkCopyField`); Mojo reports it here too, at the end of
 the declaration, before the struct's other methods and every body.
@@ -103,7 +110,7 @@ declares a destructor and goes on only through `Array[Array[B, 1], 1]`,
 `B` resolves `A` and no cycle is rejected.
 :::
 
-:::readable MojoGrimoire.Check.deinitAsVar MojoGrimoire.Check.methodResolution MojoGrimoire.Check.funResolution MojoGrimoire.Check.calleeResolution MojoGrimoire.Check.subscriptCallee MojoGrimoire.Check.resolvedEarly MojoGrimoire.Check.resolveCallee MojoGrimoire.Check.lateResolution
+:::readable MojoGrimoire.Check.methodResolution MojoGrimoire.Check.funResolution MojoGrimoire.Check.calleeResolution MojoGrimoire.Check.subscriptCallee MojoGrimoire.Check.resolvedEarly MojoGrimoire.Check.resolveCallee MojoGrimoire.Check.lateResolution
 *Rule: a signature resolved where a body first uses it.* A body that
 calls a free function, or looks a method up, by name, by an operator or
 by a subscript, resolves the callee's signature there: its error is the
@@ -117,9 +124,8 @@ structs that a list or an array in it reaches, and its conventions, and
 then the names of its origin, where a `read` $`\mathsf{Int}` or
 $`\mathsf{Bool}` is rejected; a `None` result and the other conventions
 are left to its body. A method's lookup resolves its struct's
-declaration first, and then the method's signature alone, in the order
-of a method's signature, but for a `deinit` `self`, which is rejected
-only with the struct's members: no other method of the struct. A
+declaration first, and then the method's signature alone, as at its
+declaration: no other method of the struct. A
 struct that the declarations resolved in their order is not resolved
 again. A struct's initializer is resolved with its struct, and a
 variable that hides the callee's name resolves nothing.
@@ -138,7 +144,7 @@ MojoGrimoire.Check.containerStruct 13179957797239373147
 
 MojoGrimoire.Check.nestedContainer 8189343124578578157
 
-MojoGrimoire.Check.resolveStruct 5509053065052764310
+MojoGrimoire.Check.resolveStruct 10944792719437860924
 
 MojoGrimoire.Check.paramStruct 5360124173207051785
 
@@ -158,9 +164,8 @@ MojoGrimoire.Check.operatorArity 178871593714400395
 
 MojoGrimoire.Check.operatorMisfit 9215680027990845174
 
-MojoGrimoire.Check.deinitAsVar 610827589915293143
 
-MojoGrimoire.Check.methodResolution 12393486149130557797
+MojoGrimoire.Check.methodResolution 17818722098527814976
 
 MojoGrimoire.Check.funResolution 9148730221786804047
 

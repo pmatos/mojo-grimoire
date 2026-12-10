@@ -22,8 +22,8 @@ An expression is checked from left to right, as Mojo evaluates it, and the
 state follows: a transfer `p^` leaves `p` uninitialized for what comes
 after it (`MojoGrimoire.Check.Transfer`). Before a field or a method, `p^`
 borrows `p`, which must be whole and could be transferred, and cannot be
-changed through it; a method whose `self` is `var` takes it, once the
-arguments are read. A place passed as an argument is passed by its
+changed through it; a method whose `self` is `var` or `deinit` takes it,
+once the arguments are read. A place passed as an argument is passed by its
 parameter's convention (`passPlace`), and so is a call that returns a
 reference and is a located operand (`MojoGrimoire.Check.locOf`), passed to
 a `read`, `mut` or `ref` parameter or to `len`: it is not copied, and it
@@ -69,8 +69,8 @@ type:
   initializer, whose misfits are `noMatchingInit`; a method call is
   checked by `methodCall`, and the misfits of `pop`, which has several
   overloads, are `noMatchingMethod`; a receiver $`q\,\hat{}` of a method
-  whose `self` is `var` is not copied: once the arguments are checked and
-  read again, $`q` is transferred. When a variable in scope has the name
+  whose `self` is `var` or `deinit` is not copied: once the arguments are
+  checked and read again, $`q` is transferred. When a variable in scope has the name
   $`f` and its type has no `__call__`, the call is rejected by
   `rejectCalledVar`, once its arguments are typed by `typeArgs`.
   A method call $`p.m(e^*)` takes its signature from `calledMethodSig`:
@@ -79,9 +79,8 @@ type:
   A call of an overloaded name that no declaration fits is
   `noMatchingInit`, or `noMatchingMethod` for $`p.m(e^*)`, once its
   arguments are typed, so that an argument's own error comes first.
-  A call resolves its callee's signature before it types its arguments
-  (`resolveCallee`), or, made by an operator, as its misfit
-  (`lateResolution`).
+  A call resolves its callee's signature first, or, made by an operator,
+  as its misfit (`resolveCallee`, `lateResolution`).
   The errors of a call come in Mojo's order (`callOrder`): each
   argument's own expression first, typed by `ownArgs`, a literal by its
   elements, then the number of arguments, each argument's type and
@@ -271,9 +270,9 @@ is a temporary that cannot change, $`\mathsf{immutablePlace}`, as Mojo reports i
 $`\mathsf{transferFromElement}`, as above, and any other $`q`, once it
 has a type, whose variable is a `read` or `ref` parameter is
 $`\mathsf{transferFromBorrowed}`, as Mojo reports them. A $`q\,\hat{}`
-passed to a `var`, `read` or `ref` parameter is checked as a transfer of
-$`q`, which the call takes once its arguments are read when the parameter
-is `var`, and borrows otherwise.
+passed to a `var`, `deinit`, `read` or `ref` parameter is checked as a
+transfer of $`q`, which the call takes once its arguments are read when
+the parameter is `var` or `deinit`, and borrows otherwise.
 The numbers of arguments and parameters must be equal. A literal of an
 expected type passed to a function or a method is converted to the
 parameter's type, and one that does not fit, or holds such a literal, is a
@@ -300,7 +299,7 @@ a type `print` writes, and the call has the type $`\mathsf{None}`.
 :::
 
 ```pins
-MojoGrimoire.Check.checkExprAs 2191841784389879434
+MojoGrimoire.Check.checkExprAs 4383007653833555922
 
 MojoGrimoire.Check.checkOperands 1473491280403230888
 
@@ -318,7 +317,7 @@ MojoGrimoire.Check.lenFirst 411422023074761510
 
 MojoGrimoire.Check.checkArgs 2860304374412060715
 
-MojoGrimoire.Check.checkArg 15944292121541669757
+MojoGrimoire.Check.checkArg 13684318663159961768
 
 MojoGrimoire.Check.checkIndices 16093215046157547062
 
