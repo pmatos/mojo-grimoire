@@ -91,7 +91,7 @@ a list literal or a string. -/
 def ArgForm (e : Expr) : Prop := (∃ q, e = .place q) ∨ (∃ t es, e = .list t es) ∨ (∃ v, e = .str v)
 
 theorem checkIndex_arg (p : Program) (base : Option Ty) (i : Expr) (a : ArgForm i) :
-    checkIndex p base i = inIndex (if base.any (overloaded · "__getitem__") then
+    checkIndex p base i = (if base.any (overloaded · "__getitem__") then
         copyLastIfList base (do let _ ← checkArg p (.overload "__getitem__") "__getitem__" ⟨.read,"idx",.int⟩ .value i)
       else (do let t ← checkExprAs p false i; expect .int t)) := by
   rcases a with ⟨q,rfl⟩ | ⟨t,es,rfl⟩ | ⟨v,rfl⟩
@@ -100,7 +100,7 @@ theorem checkIndex_arg (p : Program) (base : Option Ty) (i : Expr) (a : ArgForm 
   · rw [checkIndex.eq_3]; simp only [ite_true]
 
 theorem checkIndex_val (p : Program) (base : Option Ty) (i : Expr) (a : ¬ArgForm i) :
-    checkIndex p base i = inIndex (if base.any (overloaded · "__getitem__") then
+    checkIndex p base i = (if base.any (overloaded · "__getitem__") then
         resultCopyLast i (.overload "__getitem__") .int (fun x => checkExprAs p x i) (returnsRef p i)
       else (do let t ← checkExprAs p false i; expect .int t)) := by
   rw [checkIndex.eq_4 _ _ _ (fun q eq => a (.inl ⟨q,eq⟩)) (fun t es eq => a (.inr (.inl ⟨t,es,eq⟩)))
@@ -292,27 +292,24 @@ theorem tracks_placeArg (p : Program) (n : Nat) (h : DropBelow p n) (a b : Place
 theorem checkIndex_step (p : Program) (base : Option Ty) (i j : Expr) (wi : WrapsInner i j) (held : IndexHeld i j)
     {s lowered : State} (st : Start p s lowered (releasesIn j)) (h : DropBelow p (5 * sizeOf i + 4)) :
     Tracks Eq (checkIndex p base i) (checkIndex p base j) s lowered := by
-  have st' := st.index
-  have value := tracks_indexValue p wi st' h (by omega)
+  have value := tracks_indexValue p wi st h (by omega)
   have plainValue : Tracks Eq (do let t ← checkExprAs p false i; expect .int t)
-      (do let t ← checkExprAs p false j; expect .int t) (indexStateOf s) (indexStateOf lowered) :=
+      (do let t ← checkExprAs p false j; expect .int t) s lowered :=
     value.bind fun t t' _ _ eq same _ _ => by subst eq; exact tracks_expect same _ _
   by_cases ai : ArgForm i <;> by_cases aj : ArgForm j
   · rw [checkIndex_arg p base i ai,checkIndex_arg p base j aj]
-    apply tracks_inIndex st.same
     refine Tracks.ite _ (fun _ => ?_) (fun _ => plainValue)
     have harg : Tracks Eq
         (do let _ ← checkArg p (.overload "__getitem__") "__getitem__" ⟨.read,"idx",.int⟩ .value i
             Pure.pure ())
         (do let _ ← checkArg p (.overload "__getitem__") "__getitem__" ⟨.read,"idx",.int⟩ .value j
-            Pure.pure ()) (indexStateOf s) (indexStateOf lowered) := by
+            Pure.pure ()) s lowered := by
       cases wi with
-      | plain w => exact (h.checkArg _ _ _ _ i j _ _ (by omega) w st').discard
+      | plain w => exact (h.checkArg _ _ _ _ i j _ _ (by omega) w st).discard
       | after due w => rcases aj with ⟨_,eq⟩ | ⟨_,_,eq⟩ | ⟨_,eq⟩ <;> cases eq
       | placeDrops pre w => rcases aj with ⟨_,eq⟩ | ⟨_,_,eq⟩ | ⟨_,eq⟩ <;> cases eq
     exact harg.copyLastIfListBoth
   · rw [checkIndex_arg p base i ai,checkIndex_val p base j aj]
-    apply tracks_inIndex st.same
     refine Tracks.ite _ (fun _ => ?_) (fun _ => plainValue)
     rcases ai with ⟨q,hq⟩ | ⟨t,es,rfl⟩ | ⟨v,rfl⟩
     · subst hq
@@ -321,7 +318,7 @@ theorem checkIndex_step (p : Program) (base : Option Ty) (i j : Expr) (wi : Wrap
       | after due w => exact absurd (held _ due rfl) (by simp [tempsIn])
       | placeDrops pre w =>
         exact Tracks.copyLastIfListLeft (base := base) (tracks_placeArg p _ h q _ w pre
-          (st'.sub fun r m => by simpa only [releasesIn, List.append_nil] using m)
+          (st.sub fun r m => by simpa only [releasesIn, List.append_nil] using m)
           (by rw [Expr.place.sizeOf_spec]; omega))
     · by_cases ht : t = .int
       · subst ht
@@ -338,7 +335,6 @@ theorem checkIndex_step (p : Program) (base : Option Ty) (i j : Expr) (wi : Wrap
     | after due w => rcases aj with ⟨_,eq⟩ | ⟨_,_,eq⟩ | ⟨_,eq⟩ <;> cases eq
     | placeDrops pre w => exact absurd (.inl ⟨_,rfl⟩) ai
   · rw [checkIndex_val p base i ai,checkIndex_val p base j aj]
-    apply tracks_inIndex st.same
     exact Tracks.ite _ (fun _ => tracks_resultCopyLast _ _ _ _ value) (fun _ => plainValue)
 
 end MojoGrimoire.Check.TypeCleanup

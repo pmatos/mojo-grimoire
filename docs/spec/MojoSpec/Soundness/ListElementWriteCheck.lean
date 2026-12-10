@@ -29,9 +29,9 @@ MojoGrimoire.Soundness.listElementTypeCheckReads 17647800650969531522
 
 MojoGrimoire.Soundness.skipListIndexRecheck 11532246661914895076
 
-MojoGrimoire.Soundness.finishListElementReads 14572158750631326531
+MojoGrimoire.Soundness.finishListElementReads 16339539346380102386
 
-MojoGrimoire.Soundness.checkedListElementAssignPresent 3253650010388872120
+MojoGrimoire.Soundness.checkedListElementAssignPresent 17363488163181687636
 
 MojoGrimoire.Soundness.checkedListElementAssign 5239504082993061723
 ```

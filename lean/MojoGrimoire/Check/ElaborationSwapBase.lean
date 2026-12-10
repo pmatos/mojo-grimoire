@@ -259,7 +259,6 @@ declarations of the explicit form, which keep every signature and every
 struct's fields. -/
 theorem resolvedFrom_eq (p : Program) (ds : List Decl) (started : List Name) :
     resolvedFrom (elabProgram p) ds started = resolvedFrom p ds started := by
-  have len : (elabProgram p).structs.length = p.structs.length := by simp [elabProgram]
   induction ds generalizing started with
   | nil => rfl
   | cons d ds ih =>
@@ -277,7 +276,7 @@ theorem resolvedFrom_eq (p : Program) (ds : List Decl) (started : List Name) :
       | none => simp only [Option.map_none, ih]
       | some sd =>
         have name : (elabStruct p sd).name = sd.name := rfl
-        simp only [Option.map_some, name, len, resolveStruct_eq, ih]
+        simp only [Option.map_some, name, resolveReached_eq, ih]
 
 theorem resolvedInOrder_eq (p : Program) : resolvedInOrder (elabProgram p) = resolvedInOrder p := by
   simp only [resolvedInOrder, declOrder_eq, resolvedFrom_eq]

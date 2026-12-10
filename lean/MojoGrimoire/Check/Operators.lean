@@ -1,4 +1,4 @@
-import MojoGrimoire.Check.Errors
+import MojoGrimoire.Check.Env
 
 /-!
 The types and constant values of operators, which the checker gives the
@@ -84,6 +84,10 @@ def unaryTy (op : UnOp) (a : Ty) : Except CheckError Ty :=
   match op with
   | .neg => if a == .int then pure .int else throw (.typeMismatch .int a)
   | .not | .truth => if testable a then pure .bool else throw (.typeMismatch .bool a)
+  | .invert =>
+    if a == .int then pure .int
+    else if a == .bool then pure .bool
+    else throw (.typeMismatch .int a)
 
 /-- The value of an index made only of integer literals, negation, `+`, `-`,
 `*`, `//` and `%`: Mojo computes it when it compiles the program, with
@@ -98,10 +102,10 @@ def constInt : Expr → Option Int
 
 /-- The number of operands, `self` among them, that the operator method
 `m` takes, for the operator methods that inference calls (#191): two for
-a binary, reflected or in-place operator, one for `__neg__` and
-`__bool__`. -/
+a binary, reflected or in-place operator, one for `__neg__`, `__bool__`
+and `__invert__`. -/
 def operatorArity (m : Name) : Option Nat :=
-  if m == "__neg__" || m == "__bool__" then some 1
+  if m == "__neg__" || m == "__bool__" || m == "__invert__" then some 1
   else if ["__add__", "__sub__", "__mul__", "__floordiv__", "__mod__", "__lt__", "__le__",
       "__gt__", "__ge__", "__eq__", "__ne__", "__radd__", "__rsub__", "__rmul__",
       "__rfloordiv__", "__rmod__", "__iadd__", "__isub__", "__imul__"].contains m then some 2
@@ -116,5 +120,48 @@ def operatorMisfit (fd : FunDecl) : Option CheckError :=
   match operatorArity fd.name with
   | some n => if fd.params.length == n then none else some (.arityMismatch fd.name n fd.params.length)
   | none => none
+
+/-- Whether a value of the type `t` has an `__invert__`, which `not` on a
+struct's `__bool__` test applies to what the test gives (#420): an `Int`
+and a `Bool` do, and a struct when it declares it. -/
+def invertible (prog : Program) (t : Ty) : Bool :=
+  match t with
+  | .int | .bool => true
+  | .struct s => ((findStruct prog s).bind (findMethod · "__invert__")).isSome
+  | _ => false
+
+/-- The type of the `__invert__` of a value of the type `t`, which `not` on
+a struct's `__bool__` test applies to what the test gives (#420): `~` of
+an `Int` gives an `Int`, the negation of a `Bool` a `Bool`, and a
+struct's `__invert__` its result. A type without one is `missingMethod`,
+and so is a method that takes another number of operands; a method whose
+`self` is `mut` needs a place that may change, and what a `__bool__`
+gives is a temporary (`immutablePlace`), as the compiler reports it. -/
+def invertTy (prog : Program) (t : Ty) : Except CheckError Ty :=
+  match t with
+  | .bool => pure .bool
+  | .int => pure .int
+  | .struct s =>
+    match (findStruct prog s).bind (findMethod · "__invert__") with
+    | none => throw (.missingMethod t "__invert__")
+    | some fd => do
+      if let some err := operatorMisfit fd then throw err
+      if fd.params.head?.any (·.conv == .mutable) then
+        throw (.immutablePlace (.var (methodCallee s "__invert__")))
+      pure fd.result
+  | _ => throw (.missingMethod t "__invert__")
+
+/-- The type of the `__invert__` of the test that `e` is, when `e` is the
+call of a declared struct's `__bool__` that inference makes, under the
+releases that the destruction of values puts around it, and no type when
+it is no such call (#420). -/
+def testResultTy (prog : Program) (e : Expr) : Option Ty :=
+  match e with
+  | .withDrops e _ _ _ => testResultTy prog e
+  | .call f _ =>
+    match callSig prog f with
+    | .ok sig => (invertTy prog sig.result).toOption
+    | .error _ => none
+  | _ => none
 
 end MojoGrimoire.Check

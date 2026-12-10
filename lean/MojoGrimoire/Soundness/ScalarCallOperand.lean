@@ -76,16 +76,6 @@ theorem typeFirstReads (prog : Program) (f : Name) (recv : CheckM Unit)
     · exact setBack _ _ _
     · exact restore
 
-/-- A check that fails after any first step reads the state, since it
-never succeeds. -/
-theorem thenFailReads {α β : Type} (x : CheckM α) (err : CheckError) (s : Check.State)
-    (post : β → Prop) : CheckReads (x >>= fun _ => throw err) s post := by
-  intro c b s' ok
-  change (x {s with changes := c}).bind _ = _ at ok
-  cases hx : x {s with changes := c} with
-  | error e => simp [hx, Except.bind] at ok
-  | ok pair => rw [hx] at ok; cases ok
-
 /-- Resolving the callee of a call reads the state. -/
 theorem resolveCalleeReads (prog : Program) (f : Name) (recv : CheckM Unit) (s : Check.State) :
     CheckReads (resolveCallee prog f recv) s (fun _ => True) := by
@@ -94,7 +84,7 @@ theorem resolveCalleeReads (prog : Program) (f : Name) (recv : CheckM Unit) (s :
   intro _ _
   split
   · split
-    · exact thenFailReads _ _ s _
+    · exact CheckReads.afterAny fun _ _ => CheckReads.fail _
     · exact CheckReads.pure _ trivial
   · exact CheckReads.pure _ trivial
 

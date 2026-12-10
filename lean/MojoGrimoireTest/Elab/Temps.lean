@@ -73,6 +73,11 @@ private def rejection (p : Program) : Option CheckError :=
     .refDecl "r" (.call "same" [.temp (tempName 0) (.call "mk" [.int 1])]),
     .drop t0, .print [.str "end"]]
 
+-- A temporary origin argument in a read place's index is named and dies
+-- when the index is read (#377): the compiler prints `mk 1`, `drop 1`, `20`.
+#guard inMain ["    var xs: List[Int] = [10, 20, 30]", "    print(xs[vv(same(mk(1)))])"] ==
+  some (.finished ["mk 1", "drop 1", "20"])
+
 -- A condition releases its cell before the next iteration fills it again.
 #guard (prog ["    var i = 0", "    while vv(same(mk(i))) < 2:", "        i += 1"]).map
   (fun p => rejection (elabProgram p)) == some none

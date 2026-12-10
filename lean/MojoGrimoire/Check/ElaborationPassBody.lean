@@ -102,8 +102,8 @@ theorem lowered_passes (p : Program) (fd : FunDecl) (n : Nat) (body : fd.body = 
       MojoGrimoire.Elab.Slots.partsUnder]
 
 
-def initial (fd : FunDecl) (mode : Bool) (ph : Phase) (stage : Stage) (folds : Bool) : State :=
-  {vars := bodyStates fd, live := true, stale := [], changes := [], phase := ph, stage := stage, strictIndices := mode, folds := folds}
+def initial (fd : FunDecl) (_mode : Bool) (ph : Phase) (stage : Stage) (folds : Bool) : State :=
+  {vars := bodyStates fd, live := true, stale := [], changes := [], phase := ph, stage := stage, folds := folds}
 
 def NormalExit (p : Program) (fd : FunDecl) (s : State) : Prop :=
     ∃ t, (checkBlock p fd fd.body).run s = .ok ((),t) ∧ t.live = true ∧ t.events = [] ∧ EndState t
@@ -129,7 +129,7 @@ theorem pass_normal (p : Program) (fd : FunDecl) (mode : Bool) (ph : Phase) (sta
     (n : Nat) (body : fd.body = passes n) (ordinary : ∀ a ∈ fd.params, a.conv ≠ .out) : NormalExit p fd (initial fd mode ph stage folds) := by
   have bs := bodyStates_of_no_out fd ordinary
   simp only [initial, bs]
-  let s : State := { vars := fd.params.reverse.map paramState, live := true, stale := [], changes := [], phase := ph, stage := stage, strictIndices := mode, folds := folds }
+  let s : State := { vars := fd.params.reverse.map paramState, live := true, stale := [], changes := [], phase := ph, stage := stage, folds := folds }
   change NormalExit p fd s
   refine ⟨s, ?_,rfl,rfl,?_⟩
   · change (checkBlock p fd fd.body).run s = _
@@ -145,7 +145,7 @@ theorem explicit_normal (p env : Program) (fd : FunDecl) (mode : Bool) (ph : Pha
   have bs0 := bodyStates_of_no_out fd ordinary
   have bs : bodyStates (elabFun p fd) = fd.params.reverse.map paramState := bs0
   simp only [initial, bs]
-  let s : State := { vars := fd.params.reverse.map paramState, live := true, stale := [], changes := [], phase := ph, stage := stage, strictIndices := mode, folds := folds }
+  let s : State := { vars := fd.params.reverse.map paramState, live := true, stale := [], changes := [], phase := ph, stage := stage, folds := folds }
   change NormalExit env (elabFun p fd) s
   let f := {fd with body := []}
   have distinct := signature_distinct _ _ signature

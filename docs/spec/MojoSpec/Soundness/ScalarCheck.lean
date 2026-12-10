@@ -53,7 +53,7 @@ MojoGrimoire.Soundness.Strict 6545945447193186614
 
 MojoGrimoire.Soundness.ScalarMode 18356191956735266376
 
-MojoGrimoire.Soundness.ScalarMode.changes 13651042948340645941
+MojoGrimoire.Soundness.ScalarMode.changes 3776651998037332716
 
 MojoGrimoire.Soundness.RefLocal 4945551610964591402
 

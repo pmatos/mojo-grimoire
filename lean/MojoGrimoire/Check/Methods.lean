@@ -3,10 +3,10 @@ import MojoGrimoire.Check.Operators
 import MojoGrimoire.Check.Signature
 
 /-!
-The methods that operators and calls need, and the two errors found from
-the types of their operands alone (#88, #176).
+The methods that operators and calls need, and errors found from the types
+of their operands alone.
 
-Mojo's operators are methods of their operand's type: `a + b` calls
+Mojo's operators are methods of their type: `a + b` calls
 `a.__add__(b)`, `-a` calls `a.__neg__()`, and `not a`, `a and b` and
 `a or b` call `__bool__` on each operand. A type that lacks the method
 is the compiler's error "'T' does not implement the '__X__' method",
@@ -89,6 +89,7 @@ def reflectedMethod : BinOp → Name
 def unaryMethod : UnOp → Name
   | .neg => "__neg__"
   | .not | .truth => "__bool__"
+  | .invert => "__invert__"
 
 /-- Whether a value of type `t` has the method `m`, of those that the
 model's operators and calls need. A struct has those it declares; the
@@ -142,6 +143,7 @@ where
         | .error _ => if f == "len" then some .int else none)
     | .method p m args => do
       pure ((methodSig prog (← placeTy prog p) m args.length).toOption.map (·.result))
+    | .unary .invert a => pure (testResultTy prog a)
     | .unary op _ => pure (some (if op == .neg then .int else .bool))
     | .binary op a b => do
       if op == .and || op == .or then
@@ -167,6 +169,7 @@ and lacks `m`. -/
 def lacks (prog : Program) (m : Name) : Option Ty → Option CheckError
   | some t => if hasMethod prog t m then none else some (.missingMethod t m)
   | none => none
+
 
 /-- Whether the comparison `op` of two arrays, or two lists, of type `t` is
 modelled, and then whether `t`'s element type conforms to the trait that

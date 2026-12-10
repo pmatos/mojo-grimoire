@@ -162,7 +162,7 @@ MojoGrimoire.Check.originNames 15101188877482803522
 
 MojoGrimoire.Check.methodSignature 5642326402040909503
 
-MojoGrimoire.Check.operatorArity 178871593714400395
+MojoGrimoire.Check.operatorArity 5601710039923366594
 
 MojoGrimoire.Check.operatorMisfit 9215680027990845174
 
@@ -180,7 +180,7 @@ MojoGrimoire.Check.lateResolution 2654179484224999607
 
 MojoGrimoire.Check.structMisfit 8576716890096011633
 
-MojoGrimoire.Check.resolvedFrom 16623478957309180029
+MojoGrimoire.Check.resolvedFrom 711748836283772664
 
 MojoGrimoire.Check.resolvedInOrder 8074244562689089237
 

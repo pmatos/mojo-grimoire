@@ -31,7 +31,7 @@ MojoGrimoire.Soundness.ScalarStmtCheck.scalar_visible 804228870310479718
 
 MojoGrimoire.Soundness.ScalarStmtCheck.scalar_declarable 48682754282795390
 
-MojoGrimoire.Soundness.checkedDecl 4860031776937943623
+MojoGrimoire.Soundness.checkedDecl 17712293499570735021
 
-MojoGrimoire.Soundness.checkedScalarDecl 8277063477321227314
+MojoGrimoire.Soundness.checkedScalarDecl 6258130131879396022
 ```

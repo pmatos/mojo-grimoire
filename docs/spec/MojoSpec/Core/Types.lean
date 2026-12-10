@@ -113,10 +113,14 @@ deinit   \mathsf{deinit}
 neg  -
 not  \mathsf{not}
 truth  \mathsf{truth}
+invert  \sim
 ```
 
 $`-` negates an $`\mathsf{Int}`, and $`\mathsf{not}` a $`\mathsf{Bool}`,
-an $`\mathsf{Int}` or a list. $`\mathsf{truth}\ e` is no Mojo syntax: it
+an $`\mathsf{Int}` or a list. $`\sim` is no Mojo syntax either: it is
+the inversion of the test's result, which inference makes for `not` of a
+test whose $`\mathtt{\_\_bool\_\_}` does not give a
+$`\mathsf{Bool}`. $`\mathsf{truth}\ e` is no Mojo syntax: it
 is the test $`e\texttt{.\_\_bool\_\_()}` of an $`\mathsf{Int}` or a list,
 which a program leaves implicit for an operand of $`\mathsf{and}` or
 $`\mathsf{or}` beside one of another type, and for a condition.
@@ -195,7 +199,7 @@ MojoGrimoire.Core.Ty.byValue 15121805117193340047
 
 MojoGrimoire.Core.Conv 11609666784133341925
 
-MojoGrimoire.Core.UnOp 8648923710348118765
+MojoGrimoire.Core.UnOp 13695061852062855962
 
 MojoGrimoire.Core.BinOp 3044402931478875106
 

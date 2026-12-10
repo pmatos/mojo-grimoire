@@ -16,7 +16,7 @@ Validation checks a call in an order: the types of its arguments, its arity and 
 A parameter becomes a variable of its name and type; a `read` one may not change.
 :::
 
-:::readable MojoGrimoire.Check.formTy_int MojoGrimoire.Check.formTy_bool MojoGrimoire.Check.formTy_place MojoGrimoire.Check.formTy_call MojoGrimoire.Check.formTy_unary MojoGrimoire.Check.formTy_binary
+:::readable MojoGrimoire.Check.formTy_int MojoGrimoire.Check.formTy_bool MojoGrimoire.Check.formTy_place MojoGrimoire.Check.formTy_call MojoGrimoire.Check.formTy_invert MojoGrimoire.Check.formTy_unary MojoGrimoire.Check.formTy_binary
 The type of an operand found from its form is a literal's type, a place's type, the result of a call's signature unless a variable hides its callee, or an operator's result.
 :::
 
@@ -63,7 +63,7 @@ MojoGrimoire.Check.formTy_place 17302436547365552810
 
 MojoGrimoire.Check.formTy_call 3799084662987673903
 
-MojoGrimoire.Check.formTy_unary 18424511807081292807
+MojoGrimoire.Check.formTy_unary 16805100613146263988
 
 MojoGrimoire.Check.formTy_binary 3593058225758164664
 
@@ -150,4 +150,6 @@ MojoGrimoire.Check.gettersHaveCleanup_cons 10181874745792994473
 MojoGrimoire.Check.lackingTy_candidate_binary 2986618110057196449
 
 MojoGrimoire.Check.lackingTy_candidate_other 8261313015140054966
+
+MojoGrimoire.Check.formTy_invert 10600010270167847665
 ```

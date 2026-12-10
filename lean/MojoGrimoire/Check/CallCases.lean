@@ -41,9 +41,12 @@ theorem formTy_call (prog : Program) (f : Name) (args : List Expr) :
         | .ok sig => some sig.result
         | .error _ => if f == "len" then some .int else none)) := by
   first | (rw [operandTy.formTy]; done) | (rw [operandTy.formTy]; rfl) | (unfold operandTy.formTy; rfl)
-theorem formTy_unary (prog : Program) (op : UnOp) (a : Expr) :
-    operandTy.formTy prog (.unary op a) = pure (some (if op == .neg then .int else .bool)) := by
+theorem formTy_invert (prog : Program) (a : Expr) :
+    operandTy.formTy prog (.unary .invert a) = pure (testResultTy prog a) := by
   first | (rw [operandTy.formTy]; done) | (rw [operandTy.formTy]; rfl) | (unfold operandTy.formTy; rfl)
+theorem formTy_unary (prog : Program) (op : UnOp) (a : Expr) (h : op ≠ .invert) :
+    operandTy.formTy prog (.unary op a) = pure (some (if op == .neg then .int else .bool)) := by
+  cases op <;> first | contradiction | (first | (rw [operandTy.formTy]; rfl) | (unfold operandTy.formTy; rfl))
 theorem formTy_binary (prog : Program) (op : BinOp) (a b : Expr) :
     operandTy.formTy prog (.binary op a b) = (do
       if op == .and || op == .or then

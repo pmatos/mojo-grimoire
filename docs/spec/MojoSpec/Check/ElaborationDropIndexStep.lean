@@ -47,9 +47,9 @@ MojoGrimoire.Check.TypeCleanup.intArg_same 17572716618505945022
 
 MojoGrimoire.Check.TypeCleanup.ArgForm 876212167741596129
 
-MojoGrimoire.Check.TypeCleanup.checkIndex_arg 13331792041009068832
+MojoGrimoire.Check.TypeCleanup.checkIndex_arg 4317089070480698914
 
-MojoGrimoire.Check.TypeCleanup.checkIndex_val 16014869903328541436
+MojoGrimoire.Check.TypeCleanup.checkIndex_val 9040412464754185379
 
 MojoGrimoire.Check.TypeCleanup.argForm_wraps 16209632370884045392
 

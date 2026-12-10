@@ -2,7 +2,6 @@ import MojoGrimoire.Check.ElaborationValidation
 import MojoGrimoire.Check.ElaborationPassBody
 import MojoGrimoire.Check.ElaborationSwapBase
 import MojoGrimoire.Check.ElaborationFold
-import MojoGrimoire.Check.ElaborationIndex
 import MojoGrimoire.Check.EnvCases
 
 /-!
@@ -265,14 +264,14 @@ pass asks nothing about resolution, and instantiation needs nothing
 (`checkInstBodies_elaborateSource`). Each obligation is about the one
 accepted source `s`, so its proof may use `accepted`. -/
 theorem checkElaborated_of_cores (s : SourceProgram)
-    (types : ∀ strict, (strict = true → indexedCalls s.core = true) → Keeps true s.core strict .type false)
-    (flow : ∀ strict, (strict = true → indexedCalls s.core = true) → Keeps false s.core strict .flow false)
+    (types : ∀ strict, Keeps true s.core strict .type false)
+    (flow : ∀ strict, Keeps false s.core strict .flow false)
     (folded : programFolds s.core = true → Keeps false s.core false .type true)
     (resolution : ResolutionKept s.core) (accepted : checkProgram s.core = .ok ()) :
     checkElaborated (elaborateSource s) = .ok () :=
-  checkElaborated_of_bodies s (programFolds_elabProgram _) (indexedCalls_elabProgram _)
-    (fun strict en => phase_bodies _ strict .type (types strict en) resolution _ fun _ _ h => h.checks)
-    (fun strict en => phase_bodies _ strict .flow (flow strict en) resolution _ fun _ _ h => h.accepts)
+  checkElaborated_of_bodies s (programFolds_elabProgram _)
+    (fun strict => phase_bodies _ strict .type (types strict) resolution _ fun _ _ h => h.checks)
+    (fun strict => phase_bodies _ strict .flow (flow strict) resolution _ fun _ _ h => h.accepts)
     (fun f a b pair ok => (body_keeps _ pair false .type true none (.inl rfl) (folded f a b pair)).accepts ok)
     accepted
 

@@ -207,7 +207,7 @@ def resolvedFrom (prog : Program) : List Decl → List Name → List Name
     | some (.error _) => started
     | none => resolvedFrom prog ds started
   | .struct i _ :: ds, started =>
-    match prog.structs[i]?.map fun sd => resolveStruct prog (prog.structs.length + 1) [] started sd.name with
+    match prog.structs[i]?.map fun sd => resolveReached prog started (some sd.name) with
     | some (.ok next) => resolvedFrom prog ds next
     | some (.error _) => started
     | none => resolvedFrom prog ds started
