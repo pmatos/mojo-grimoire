@@ -26,6 +26,22 @@ names the construct: `` a string literal outside `print` ``,
 `` an overloaded function `f` ``, `` an overloaded method `S.m` `` or
 `` a type argument applied to the struct `List` ``.
 
+Overloads of a free function, and of a method that a program calls by
+its name, `p.m(…)` or `S.m(…)`, are not excluded (#417): inference keeps
+each declaration of the set under a name of its own (`f`, `f$1`, …) and
+makes each call name the declaration that fits its arguments best, by the
+fewest implicit conversions, then the fewest convention mismatches, then
+the fewest bound parameters, as the pin picks them. A call that none
+fits is "no matching function in call to 'f'", `noMatchingInit`, or "no
+matching method in call to 'm'" for `p.m(…)`, `noMatchingMethod`. Two
+declarations of one name whose parameters, but `out` ones, match are a
+redefinition unless their results tell them apart: a result of a type not
+used by value, from an `out` parameter, differs from one of such a type
+from `-> T` or from an `out` parameter of another name, so `def f() -> T`
+and `def f(out r: S)` are overloads, and `def f(out r: Int)` and
+`def f(out q: Int)`, `def f(out r: S)` and `def f(out r: T)`, or
+`def f()` and `def f(out r: S)` are not.
+
 The excluded constructs, each temporary:
 
 - A string literal anywhere but as an argument of a call of the standard
@@ -69,13 +85,20 @@ The excluded constructs, each temporary:
   (#409), pending #418.
 - Two functions, or two methods of one struct, initializers included, of
   one name that the compiler takes as overloads, by the same ruling
-  (#408); supporting them is #417. The compiler takes two declarations of one
-  name as overloads unless their parameters, but `out` ones, match in
+  (#408), where the model does not resolve their calls yet: overloads of
+  `print`, `len` or `range`, whose names are the standard library's too;
+  of a method that the language calls by a construct of its own, an
+  operator, a subscript, a test, a call of a value, a construction or a
+  copy, whose name is a special name `__m__`, initializers included, or
+  `copy`; and of a name that a call names ambiguously, "ambiguous call to
+  'f'", whose class waits for a ruling (#761). The compiler takes two
+  declarations of one name as overloads unless their parameters, but `out` ones, match in
   order, in type, with `Self` as its struct, and in the kind of their
   convention: `imm` and `mut` are one kind, `var` and `deinit` another,
   and `ref` a third. The names of the parameters and the results are not
   compared, so `def f(a: Int) -> Int` and `def f(b: Int) -> Bool` match.
-  A match is a redefinition ("redefinition of function 'f' with identical
+  A match whose results do not tell the two apart, as above, is a
+  redefinition ("redefinition of function 'f' with identical
   signature", "cannot overload on return type", "cannot overload on
   argument conventions"), and the name keeps the checker's `duplicate`,
   the class the human ruled for those messages on 2026-12-02 (#319). A free `main` takes no overloads, nor a
@@ -95,11 +118,8 @@ The excluded constructs, each temporary:
   and the checker keeps its class. Two `out` parameters, or one beside a
   result, are no declarations of this list: the parser rejects them, as
   the compiler fails to parse them (#448). Where
-  the other parameters match, an `out` parameter is compared as a result,
-  by rules the probes have not settled: `def f() -> S` and
-  `def f(out r: S)` are overloads, `def m(self) -> Int` and
-  `def m(self, out r: Int)` are not. Such a name keeps the checker's error
-  until a ruling settles it (#417). A second `__init__` of one signature
+  the other parameters match, an `out` parameter is compared as a result
+  (`Declared.distinct`), as above. A second `__init__` of one signature
   is no overload: the compiler rejects it as a redefinition, and the
   checker compares the initializers it accepts alone (`repeatedInit`) for
   the `duplicate` it reports at the struct's declaration, before its

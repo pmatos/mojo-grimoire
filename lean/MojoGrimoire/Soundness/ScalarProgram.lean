@@ -88,7 +88,9 @@ theorem callSig_ok {prog : Program} {f : Name} (free : structFree prog f = true)
     exact ⟨fd, rfl, rfl⟩
   | none =>
     simp only [findStruct_free free, hc] at ok
-    split at ok <;> exact nomatch ok
+    split at ok
+    · exact nomatch ok
+    · split at ok <;> exact nomatch ok
 
 /-- A call that runs no code of a struct and whose signature is not found
 runs no function of the program. -/
