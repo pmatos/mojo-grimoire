@@ -47,6 +47,35 @@ private def prints (ls out : List String) : Bool :=
     "Equatable", "Hashable", "ord", "chr", "hash", "swap", "repr", "reversed",
     "enumerate", "zip", "input"].all fun x =>
   rejects [s!"{x} = 5", "print(1)"] (.immutablePlace (.var x))
+-- The traits of the prelude that #875 adds, by their own list too, for
+-- `=` and `+=`; and every trait of the prelude is a prelude name.
+#guard ["Absable", "AnyType", "Boolable", "Comparable", "Defaultable", "Deinitable",
+    "EnumLike", "Floatable", "FloatableRaising", "Identifiable", "Indexer", "Intable",
+    "IntableRaising", "Iterable", "IterableOwned", "Iterator", "KeyElement",
+    "RegisterPassable", "ReversibleRange", "Roundable", "Sized", "SizedRaising",
+    "Writer"].all fun x =>
+  rejects [s!"{x} = 1", "print(1)"] (.immutablePlace (.var x)) &&
+  rejects [s!"{x} += 1", "print(1)"] (.immutablePlace (.var x))
+#guard preludeTraits.all preludeNames.contains
+#guard preludeTraits.length == 30
+-- A variable, a parameter or a field named after a trait is assigned as
+-- any other; a function of that name hides the trait.
+#guard prints (mainOf ["var Sized = 1", "Sized = 2", "print(Sized)"]) ["2"]
+#guard prints (mainOf ["if True:", "    var Iterator = 1", "    Iterator = 2",
+    "    print(Iterator)"]) ["2"]
+#guard prints (["def f(var Sized: Int) -> Int:", "    Sized = 4", "    return Sized"] ++
+  mainOf ["print(f(3))"]) ["4"]
+#guard prints (["def Sized() -> Int:", "    return 3"] ++ mainOf ["print(Sized())"]) ["3"]
+#guard prints (["@fieldwise_init", "struct S(Movable):", "    var Sized: Int"] ++
+  mainOf ["var s = S(1)", "s.Sized = 2", "print(s.Sized)"]) ["2"]
+#guard rejects ["if True:", "    var Sized = 1", "    print(Sized)", "Sized = 2"]
+  (.immutablePlace (.var "Sized"))
+#guard rejects ["Sized = zz"] (.immutablePlace (.var "Sized"))
+#guard rejects ["print(zz)", "Sized = 5"] (.unknownVariable "zz")
+-- A subscript of a trait is a subscript of a prelude name, as for
+-- `Copyable[0] = 1`; the compiler's "types are not subscriptable" has no
+-- class.
+#guard rejects ["Sized[0] = 1"] (.immutablePlace (.index (.var "Sized") (.int 0)))
 #guard rejects ["len -= 1"] (.immutablePlace (.var "len"))
 #guard rejects ["min *= 2"] (.immutablePlace (.var "min"))
 -- Before the value's own errors, after an earlier statement's.

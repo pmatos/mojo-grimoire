@@ -156,12 +156,12 @@ two disagree, the model follows the compiler.
   is `immutablePlace`, before its value is typed, as the compiler reports
   "expression must be mutable" (#411). The names, `preludeNames`, are
   those the model knows (`len`, `print`, `range`, `Int`, `Bool`, `None`,
-  `NoneType`, `Array`, `Copyable`, `Movable`, `ImplicitlyCopyable`,
-  `TrivialRegisterPassable`), `abs` and `min`, which #243 brings in,
-  `max`, `pow`, `StringLiteral`, `Writable`, and the types, traits and
-  functions probed for #436 (`Dict`, `Optional`, `Float64`, `UInt`, `Tuple`,
-  `Span`, `Error`, `Some`, `Equatable`, `Hashable`, `ord`, `chr`, `hash`,
-  `swap`, `repr`, `reversed`, `enumerate`, `zip`, `input`). The excluded
+  `NoneType`, `Array`), `abs` and `min`, which #243 brings in, `max`,
+  `pow`, `StringLiteral`, the types and functions probed for #436
+  (`Dict`, `Optional`, `Float64`, `UInt`, `Tuple`, `Span`, `Error`, `Some`,
+  `ord`, `chr`, `hash`, `swap`, `repr`, `reversed`, `enumerate`, `zip`,
+  `input`), and all 30 traits of the prelude, `preludeTraits`, each one
+  that the pin accepts in a constraint `T: NAME & AnyType` (#875). The excluded
   prelude names `Set`, `Stringable`, `isinstance` and `sum` keep the
   compiler's implicit-declaration behaviour and `unknownVariable`, while
   `String` keeps its #243 verdict and is outside the subset. `List = e`
