@@ -31,7 +31,7 @@ theorem copy_root_rechecks (ctx : Ctx) (terms : Program) (top : Bool) (x : Name)
     ∃ (out : State), Consumed (elabExpr ctx top (.copy (.var x)) after).dropped mid out ∧
       (checkExprAs terms asRef (elabExpr ctx top (.copy (.var x)) after).out false target).run s = .ok (t,out) := by
   let d := opDrops ctx.owned [directOf ctx (.place (.var x)) false] after
-  have direct : directOf ctx (.place (.var x)) false = ([.var x],false) := by simp [directOf,normal,indexUses,diff,union]
+  have direct : directOf ctx (.place (.var x)) false = ([.var x],false) := by simp [directOf,normal]
   have pre : d.1 = [] := by simp [d,opDrops,direct]
   have post : d.2.1 = ctx.owned.filter (fun p => [Place.var x].contains p && !after.contains p) := by
     simp [d,opDrops,direct,union,outerOnly_filter_var]
@@ -64,7 +64,7 @@ theorem unary_root_rechecks (ctx : Ctx) (terms : Program) (top : Bool) (op : UnO
       (checkExprAs terms asRef (elabExpr ctx top (.unary op (.place (.var x))) after).out false target).run s = .ok (t,out) := by
   let d := opDrops ctx.owned (directArgs ctx [.place (.var x)] [true]) after
   have direct : directArgs ctx [.place (.var x)] [true] = [([.var x],true)] := by
-    simp [directArgs,lateValue,directOf,normal,indexUses,diff,union]
+    simp [directArgs,lateValue,directOf,normal]
   have pre : d.1 = [Place.var x].filter (fun p => ctx.owned.contains p && !after.contains p) := by
     simp [d,opDrops,direct,union,outerOnly_filter_singleton]
   have post : d.2.1 = [] := by
@@ -104,11 +104,11 @@ theorem mem_copy_drops (ctx : Ctx) (x : Name) (after : List Place) (q : Place)
     q ∈ (elabExpr ctx false (.copy (.var x)) after).dropped ↔ q = .var x ∧ q ∈ ctx.owned ∧ q ∉ after := by
   haveI : LawfulBEq Place := {eq_of_beq := (Place.beq_iff _ _).mp, rfl := (Place.beq_iff _ _).mpr rfl}
   have direct : directOf ctx (.place (.var x)) false = ([.var x],false) := by
-    simp [directOf,normal,indexUses,diff,union]
+    simp [directOf,normal]
   rw [elabExpr.eq_7]
   by_cases param : q ∈ ctx.params <;>
     simp [Elaborated.opAt,Elaborated.op,opDrops,direct,splitPost,List.partition_eq_filter_filter,union,param,
-      and_comm,and_left_comm,and_assoc,outerOnly_filter_var_mem]
+      and_comm,and_left_comm,and_assoc,elabPlace,placeDrops,outerOnly_filter_var_mem]
 
 theorem discard_copy (ctx : Ctx) (x : Name) (after : List Place)
     (normal : ctx.sl.of (.var x) = [.var x]) :

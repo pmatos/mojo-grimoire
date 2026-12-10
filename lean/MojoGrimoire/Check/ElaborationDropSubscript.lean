@@ -18,41 +18,6 @@ namespace MojoGrimoire.Check.TypeCleanup
 open MojoGrimoire.Core MojoGrimoire.Elab SlotPreservation ElaborationFrame RootCleanup CallInput
   StoragePreservation
 
-/-- The state in which `inIndex` runs its check. -/
-def indexStateOf (s : State) : State := {s with strictOrigins := s.strictIndices}
-
-theorem inIndex_run {α : Type} (x : CheckM α) (s : State) :
-    (inIndex x).run s = (x.run (indexStateOf s)).bind
-      (fun pair => .ok (pair.1,{pair.2 with strictOrigins := s.strictOrigins})) := by
-  change (x.run (indexStateOf s)).bind _ = _
-  cases x.run (indexStateOf s) <;> rfl
-
-theorem Start.index {p : Program} {s lowered : State} {rs : List Place} (st : Start p s lowered rs) :
-    Start p (indexStateOf s) (indexStateOf lowered) rs := by
-  refine ⟨⟨st.same.1,?_⟩,st.quiet,st.phase,fun q m => (st.legal q m).extends fun _ v seen => ⟨v,seen,rfl,rfl⟩⟩
-  simp only [indexStateOf]; rw [st.same.2]
-
-theorem tracks_inIndex {α β : Type} {R : α → β → Prop} {x : CheckM α} {x' : CheckM β} {s lowered : State}
-    (same : Same s lowered) (h : Tracks R x x' (indexStateOf s) (indexStateOf lowered)) :
-    Tracks R (inIndex x) (inIndex x') s lowered := by
-  have so : lowered.strictOrigins = s.strictOrigins := by rw [same.2]
-  refine ⟨fun a mid run => ?_,fun e run => ?_⟩
-  · rw [inIndex_run] at run
-    cases hx : x.run (indexStateOf s) with
-    | error e => rw [hx] at run; cases run
-    | ok pair =>
-      rw [hx] at run; cases run
-      obtain ⟨b,out,r,sm,fr,low⟩ := h.1 pair.1 pair.2 hx
-      refine ⟨b,{out with strictOrigins := lowered.strictOrigins},r,⟨sm.1,?_⟩,fr,?_⟩
-      · rw [sm.2,so]
-      · rw [inIndex_run,low]; rfl
-  · rw [inIndex_run] at run
-    cases hx : x.run (indexStateOf s) with
-    | error e0 =>
-      obtain ⟨e',low⟩ := h.2 e0 hx
-      exact ⟨e',by rw [inIndex_run,low]; rfl⟩
-    | ok pair => rw [hx] at run; cases run
-
 theorem tracks_expect {s lowered : State} (same : Same s lowered) (a b : Ty) :
     Tracks Eq (expect a b) (expect a b) s lowered := by
   unfold expect

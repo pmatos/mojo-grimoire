@@ -19,8 +19,9 @@ open MojoGrimoire.Core MojoGrimoire.Check
 /-- What elaboration knows inside a function: the program, its slots, the
 slots it owns in the order they die when several die at once, the types
 of the variables declared so far, and the slots of its parameters among
-those it owns. In the indices of an assigned place, `indexOwned` makes the
-slots whose last use is an index die there, before the value (#306). -/
+those it owns. In the index of a place, `indexOwned` makes the slots whose
+last use is the index die there, before the place is read or assigned
+(#306, #377). -/
 structure Ctx where
   prog : Program
   sl : Slots
@@ -103,15 +104,14 @@ def locOperand (ctx : Ctx) (e : Expr) (m : Bool) : List Place × Bool :=
   (if m then ctx.owned.filter (ls.contains ·) else ls, m)
 
 /-- The slots that the element `e` of a literal reads once every operand of
-its operation is evaluated (`literalReads`): a place uses its slots and
-those of its indices, a call that returns a reference those it points
-into, and a subscript read late those of its getter's arguments, which
-the getter reads then. A nested literal's places wait for #308. -/
+its operation is evaluated (`literalReads`): a place uses its slot, whose
+indices were read when it was evaluated, a call that returns a reference
+those it points into, and a subscript read late those of its getter's
+arguments, which the getter reads then. A nested literal's places wait for
+#308. -/
 def loadPlaces (ctx : Ctx) (e : Expr) : List Place :=
   match e with
-  | .place p =>
-    let gone := transferredIn ctx (.place p)
-    union (ctx.sl.of p) (diff (indexUses ctx.sl p) gone)
+  | .place p => ctx.sl.of p
   | .call f args =>
     if lateValue ctx.prog (.call f args) then placeSlots ctx.prog ctx.sl args
     else locSlots ctx.prog ctx.sl ctx.env (.call f args)
@@ -135,8 +135,9 @@ def literalReads (ctx : Ctx) : Expr → List Place
 
 /-- The slots that the operand `e` uses directly, with whether it is passed
 by value `m`. A literal `[e]` of type `Int` uses those of `e`, read by
-value: a place uses its slots and those of its indices; any other
-operand is an operation of its own, which destroys what it last uses. A call that returns a reference also uses the slots it
+value: a place uses its slot, and its indices were read when it was
+evaluated; any other operand is an operation of its own, which destroys
+what it last uses. A call that returns a reference also uses the slots it
 points into: passed by reference, they live until the operation is done;
 passed by value, until the operands are read, since Mojo reads the
 reference then, and those the function owns die then in the order of
@@ -147,9 +148,7 @@ uses what the reference points into, as a call that returns one does; its
 getter destroys what else it last uses right after it (#191). -/
 def directOf (ctx : Ctx) (e : Expr) (m : Bool) : List Place × Bool :=
   match e with
-  | .place p =>
-    let gone := transferredIn ctx (.place p)
-    (union (ctx.sl.of p) (diff (indexUses ctx.sl p) gone), m)
+  | .place p => (ctx.sl.of p, m)
   | .list .int [x] => directOf ctx x true
   | e =>
     match e with

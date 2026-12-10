@@ -43,7 +43,7 @@ The type phase checks the body of every declared function and reports its missin
 ```pins
 MojoGrimoire.Soundness.accepted_phases 12705420851103616722
 
-MojoGrimoire.Soundness.funStart 17206535008855665877
+MojoGrimoire.Soundness.funStart 11314654662710148530
 
 MojoGrimoire.Soundness.accepted_params_distinct 6961534818665768598
 
