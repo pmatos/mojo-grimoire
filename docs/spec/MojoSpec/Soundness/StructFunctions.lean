@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Soundness of read-only struct parameters" =>
 
-:::moduleDocs (fingerprint := "13024288863971445462")
+:::moduleDocs (fingerprint := "275392036762942888")
 :::
 
 A program in this fragment can pass a struct made with a fieldwise initializer to a read-only parameter and read scalar fields through that parameter. It may read through nested fields and compose fieldwise constructions. The fragment also includes scalar functions with list locals initialized from literals and read through `len`.
@@ -40,12 +40,12 @@ The public and shared grammars agree on the root of a place, the type along its 
 Every expression in the public grammar is an argument of it. Expressions and arguments in the public grammar also belong to the shared grammar. These inclusions hold for each argument in a list.
 :::
 
-:::readable MojoGrimoire.Soundness.StructFunctions.fieldArgs_noElemMut MojoGrimoire.Soundness.StructFunctions.fieldArg_uses MojoGrimoire.Soundness.StructFunctions.fieldArgs_uses MojoGrimoire.Soundness.StructFunctions.fieldExpr_operand (fingerprint := "13768959189569653210")
-The public grammar contains no read of a list element, so no call in it passes an element to a `mut` parameter. An expression or an argument that names a list local only in `len` therefore uses list names as the shared grammar allows, and such an expression is an operand of the shared grammar.
+:::readable MojoGrimoire.Soundness.StructFunctions.fieldArgs_noElemMut MojoGrimoire.Soundness.StructFunctions.fieldArg_uses MojoGrimoire.Soundness.StructFunctions.fieldArgs_uses MojoGrimoire.Soundness.StructFunctions.fieldExpr_operand (fingerprint := "5461025271131935347")
+The public grammar contains no read of a list element, so no call in it passes an element to a `mut` parameter. An expression or an argument that names a list local only in `len` therefore uses list names as the shared grammar allows with no reference names, and such an expression is an operand of the shared grammar.
 :::
 
-:::readable MojoGrimoire.Soundness.StructFunctions.structStmt_ops MojoGrimoire.Soundness.StructFunctions.structBlock_ops (fingerprint := "3516081598099228424")
-Each statement in the public grammar is also in the shared grammar, and so is any block made from those statements.
+:::readable MojoGrimoire.Soundness.StructFunctions.structStmt_ops MojoGrimoire.Soundness.StructFunctions.structBlock_ops (fingerprint := "8648765452527577563")
+Each statement in the public grammar is also in the shared grammar with no reference names, and so is any block made from those statements.
 :::
 
 :::readable MojoGrimoire.Soundness.soundStructFunctions (fingerprint := "14227970972729617217")

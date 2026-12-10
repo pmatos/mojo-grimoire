@@ -16,18 +16,18 @@ open MojoGrimoire.Core MojoGrimoire.Check
 open ScalarStmtCheck ScalarCheck
 
 /-- The properties of a nested body after it removes its own locals. -/
-structure CheckedScalarScope (prog : Program) (L : List Name) (P : List (Name × Ty)) (res : Ty) (body : List Stmt) (before after : Check.State) :
+structure CheckedScalarScope (prog : Program) (L R : List Name) (P : List (Name × Ty)) (res : Ty) (body : List Stmt) (before after : Check.State) :
     Prop where
   run : Strict before → RunsScope prog res before.vars after.vars after.live body
   writes : after.live = true → ScalarChanges (fun x => scalarWritesBlock x body) before.vars after.vars
-  vars : ScalarVars L P after.vars
+  vars : ScalarVars L R P after.vars
   live : after.live = (before.live && fallsBlock body)
   phase : after.phase = before.phase
   quiet : after.allChecks = before.allChecks
 
 /-- A checked body runs, finishing as its exit state's reachability says. -/
-theorem CheckedScalarScope.runs {L : List Name} {P : List (Name × Ty)} {prog res body before after} {live : Bool}
-    (checked : CheckedScalarScope prog L P res body before after) (strict : Strict before)
+theorem CheckedScalarScope.runs {L R : List Name} {P : List (Name × Ty)} {prog res body before after} {live : Bool}
+    (checked : CheckedScalarScope prog L R P res body before after) (strict : Strict before)
     (eq : after.live = live) : RunsScope prog res before.vars after.vars live body :=
   eq ▸ checked.run strict
 
@@ -35,13 +35,13 @@ theorem CheckedScalarScope.runs {L : List Name} {P : List (Name × Ty)} {prog re
 budget at which every function is safe to call with less fuel, given the
 certificate for each successful check of its body. A body that always
 returns leaves the incoming state. -/
-theorem checkedWhileStmt {L : List Name} {P : List (Name × Ty)} {prog sig res s s' c body} (mode : ScalarMode s)
-    (fragment : OpFunctions prog) (locals : ScalarVars L P s.vars)
-    (h : opExpr prog P c = true) (avoid : opListUses prog L c = true)
-    (bodyStep : ∀ before after : Check.State, ScalarMode before → ScalarVars L P before.vars →
-      (checkScope prog sig body).run before = .ok ((),after) → CheckedScalarScope prog L P res body before after)
+theorem checkedWhileStmt {L R : List Name} {P : List (Name × Ty)} {prog sig res s s' c body} (mode : ScalarMode s)
+    (fragment : OpFunctions prog) (locals : ScalarVars L R P s.vars)
+    (h : opExpr prog P c = true) (avoid : opListUses prog L R c = true)
+    (bodyStep : ∀ before after : Check.State, ScalarMode before → ScalarVars L R P before.vars →
+      (checkScope prog sig body).run before = .ok ((),after) → CheckedScalarScope prog L R P res body before after)
     (ok : (checkStmt prog sig (.whileLoop c body)).run s = .ok ((),s')) :
-    CheckedScalarStmt prog L P res (.whileLoop c body) s s' := by
+    CheckedScalarStmt prog L R P res (.whileLoop c body) s s' := by
   have get (t : Check.State) : (MonadState.get : CheckM State).run t = .ok (t,t) := rfl
   have setTo (a b : Check.State) : (set a : CheckM Unit).run b = .ok ((),a) := rfl
   rw [checkStmt, bindOk _ (get s)] at ok
@@ -88,7 +88,7 @@ theorem checkedWhileStmt {L : List Name} {P : List (Name × Ty)} {prog sig res s
       rw [bindOk _ (setTo _ afterGuard)] at rest
       change Except.ok (ε := CheckError) ((), {s with changes := c0, events := s1.events}) = _ at rest
       cases rest
-      have vars := eqScalarVarsOfBeq locals same
+      have vars := eqVarsOfBeq same
       refine .ofScope locals rfl (fun strict => ?_) ?_ rfl rfl rfl
       · exact scalarLoopOnce (typed.strict strict) (first.runs strict live1) writes1 vars
       · have joined : s.vars.zipWith joinMay s1.vars = s.vars := vars
@@ -99,7 +99,7 @@ theorem checkedWhileStmt {L : List Name} {P : List (Name × Ty)} {prog sig res s
       simp only [bne, same, Bool.not_false, ite_true] at rest
       rw [bindOk _ (setTo head afterGuard)] at rest
       obtain ⟨⟨⟩,c1,secondCond,rest⟩ := bind_ok rest
-      have headVars : ScalarVars L P head.vars := locals.ofLayout (first.writes live1).head.layout
+      have headVars : ScalarVars L R P head.vars := locals.ofLayout (first.writes live1).head.layout
       have headMode : ScalarMode head := ⟨mode.phase, mode.quiet⟩
       obtain ⟨c1Eq, headTyped⟩ := checkedScalarCond (s := head) headMode fragment headVars.noTemps
         headVars.access h avoid head.changes () c1 secondCond

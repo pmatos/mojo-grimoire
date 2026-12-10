@@ -7,13 +7,13 @@ open MojoSpecSite
 
 #doc (Manual) "List values and explicit destruction" =>
 
-:::moduleDocs (fingerprint := "11842987814049401492")
+:::moduleDocs (fingerprint := "3566941321343227632")
 :::
 
 A list local in scope has a scalar element type. A method of that list has no reference result and its scalar result needs no early destruction.
 
-:::readable MojoGrimoire.Soundness.ListLocalTypes MojoGrimoire.Soundness.ListLocalTypes.bind MojoGrimoire.Soundness.ListLocalTypes.scopeAfter MojoGrimoire.Soundness.listLocalTypes_params (fingerprint := "6696707304440193632")
-Every list name found in the current scope has a list type with scalar elements. Parameters use other names. An ordinary declaration preserves the property if it introduces a scalar list whenever it declares a list name.
+:::readable MojoGrimoire.Soundness.ListLocalTypes MojoGrimoire.Soundness.ListLocalTypes.bind MojoGrimoire.Soundness.ListLocalTypes.scopeAfter MojoGrimoire.Soundness.listLocalTypes_params (fingerprint := "9656343739092589332")
+Every list name found in the current scope has a list type with scalar elements. Parameters use other names. An ordinary declaration preserves the property if it introduces a scalar list whenever it declares a list name, and a `ref` binding preserves it if it binds no list name.
 :::
 
 :::readable MojoGrimoire.Soundness.listMethodSig_plain MojoGrimoire.Soundness.tempExpr_listMethod MojoGrimoire.Soundness.consumedSlot_var MojoGrimoire.Soundness.elabExpr_listMethod MojoGrimoire.Soundness.buildPlaces_listMethod (fingerprint := "7238436831355780770")

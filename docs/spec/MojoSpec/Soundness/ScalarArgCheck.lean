@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Validating the arguments of a call" =>
 
-:::moduleDocs (fingerprint := "3201072631573002962")
+:::moduleDocs (fingerprint := "819624217354840419")
 :::
 
 In a program of the fragment of struct parameters, the arguments of a call are validated one by one, by their form, against parameters that may take them: an `Int` or `Bool` parameter passed `read` or `var` takes its argument by value, a `mut` one takes a variable by reference, and a struct parameter takes a construction by reference. Validating an argument reads the state, changing nothing but the changes it records, and a valid argument has its parameter's type. A place passed as an argument is read once every argument is evaluated, so it is validated again at that point, which only reads the state.
@@ -16,8 +16,8 @@ In a program of the fragment of struct parameters, the arguments of a call are v
 Comparing the type of an argument with its parameter's reads the state, and succeeds only when the two types are the same. Taking the position of a read in the history of changes reads the state.
 :::
 
-:::readable MojoGrimoire.Soundness.ScalarCheck.scalarCheckVariableRead MojoGrimoire.Soundness.ScalarCheck.scalarCheckVariableCopy MojoGrimoire.Soundness.ScalarCheck.variableUse (fingerprint := "2380383620311104560")
-Using a variable by reference reads its place, and using it by value copies its place. In a frame of the fragment, either use of a variable that is neither a list variable nor a struct parameter reads the state and has the variable's type; where ownership is validated, the variable is initialized.
+:::readable MojoGrimoire.Soundness.ScalarCheck.scalarCheckVariableRead MojoGrimoire.Soundness.ScalarCheck.scalarCheckVariableCopy MojoGrimoire.Soundness.ScalarCheck.variableUse (fingerprint := "14543837050487009649")
+Using a variable by reference reads its place, and using it by value copies its place. In a frame of the fragment, either use of a variable that is neither a list variable, a reference nor a struct parameter reads the state and has the variable's type; where ownership is validated, the variable is initialized.
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarCheck.lateLocs_call (fingerprint := "4772419984311588936")

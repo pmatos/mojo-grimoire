@@ -226,19 +226,75 @@ assignment is accepted.
 
 Not done here:
 
-- **The premise for the fragment's expressions.** `refAssign_entry`
-  takes as a premise that checking `e` only reads the state. The check
-  of step 2's scalar expressions (`checkedScalarExpr`) needs `LocalVars`,
-  which asks every variable for `ScalarAccess` and so fails in a state
-  that holds a reference. Discharging it for that fragment needs the
-  expression check with references in scope, which reads through them
-  (`checkedAliasVar`). It is left to the feature PR (`RefFunctions`).
-- **Whole-variable origins.** `refAssign_entry` also takes `VarOrigins`:
-  every reference in scope points into a whole variable. The frame does
-  not carry it: `RefFrame` and `PositionalRooted` allow origins with
-  paths. The feature PR is to supply it for its fragment, where every
-  reference is bound to an `Int` or a `Bool` variable.
 - **Paths.** `ParamCells.cells`, `Borrowed` and `CleanupBindings.borrowed`
   still bind a variable at the root of its cell, as `varBinding` does.
   A path there needs a path in `ScalarFrame.cells` and in every root read
   and write. It waits for #34 step 2c.
+
+## Step 2: the shared grammar binds references
+
+`37-2-grammar` adds `ref r = y` to the shared grammar, in three PRs. The
+first, binding, admits no new program and changes no pinned statement:
+no fragment theorem admits references until `RefFunctions`
+(`37-2-feature`).
+
+- **The grammar** (`opStmt`): a function's references are the names its
+  `ref` bindings declare (`refNames`). `ref r = y` binds one of them to a
+  variable `y` that is neither a list variable nor a struct parameter, so
+  a scalar local, a scalar parameter or an earlier reference. No
+  parameter, declaration or assignment binds a reference name, and no
+  operand names one (`opListUses`), so reads, writes and `mut` passing
+  through a reference wait for the next two PRs.
+- **The frame of the checker** (`LocalVars`, `RefLocal`): a variable is
+  either as before, and named by no reference name, or a reference of the
+  function, an `Int` or a `Bool` whose only origin is a whole variable and
+  which may point into no temporary. So every frame of the fragment has
+  `VarOrigins` (`LocalVars.varOrigins`). The lemmas that needed every
+  variable to be `ScalarAccess` now need it only of the variable they
+  read or change (`PlainVar`), which the typing records
+  (`ScalarTypedAs.plainVar`); `invalidatedBy_scalar` gave way to
+  `invalidatedBy_varOrigins`. Loop heads compare whole frames, references
+  included (`eqVarsOfBeq`).
+- **The binding** (`checkedRefDeclStmt`): the checker adds `r` as a
+  reference into the variable that `y` resolves to (`refVar_check`), and
+  the run binds `r` where `y`'s binding points (`RunsStmt.refVar`). A
+  chain resolves to its root, so `ref q = r` after `ref r = x` points
+  into `x`. `ScalarFrame.pushRef` lifts the test of the same name and
+  generalizes it to chains. A reference shares the cell of its root, so
+  `Confined` now lets a variable added by a run live in the cell of one
+  of the starting variables.
+- **Elaboration** leaves such a program as it is: the temporary naming,
+  the elaboration of statements and the scope of types each have a case
+  for `ref r = y` (`ListElab`, `ListLocalTypes.scopeAfter`).
+- **The premises of `refAssign_entry`.** `VarOrigins` holds of every
+  frame of the fragment (`LocalVars.varOrigins`). The check of `e` only
+  reads the state when `e` is a scalar expression of the grammar that
+  names no reference (`refAssign_scalar`): `checkedScalarExpr` works with
+  references in scope, since `LocalVars` admits them. A right-hand side
+  that reads a reference, such as `r = r + 1` or `r = set(x) + r`, needs
+  the expression check of the reads PR (`checkedAliasVar`).
+
+`MojoGrimoireTest/Soundness/RefBindings.lean` pins five programs with the
+reference compiler's outcomes: bindings to a local, a chain, a variable
+with no value yet, in an `if` and in a `while`, and to a `mut` parameter,
+all covered by `runOpFunctions`; a binding to an `Int` passed by value,
+in the grammar but rejected on both sides; and a read through a reference
+and a reference to a list, accepted and outside the grammar.
+
+The next two PRs of `37-2-grammar`:
+
+- **Reads**: a read through a reference to an `Int` or a `Bool`, in every
+  operand, and as a `read` or `var` argument (`checkedAliasVar`,
+  `readRefVar`).
+- **Writes and `mut` passing**: `r = e` (`refAssign_scalar`, widened to
+  a right-hand side that reads references, and `execRefAssign`), with the
+  cell of the root written, and `bump(r)` (`checkArg_refMut`,
+  `passedPlace_refVar`, `checkExclusive_apart`), with exclusivity stated
+  over resolved origins rather than names.
+
+Once the typing reads through references, `ScalarTypedAs.plainVar` no
+longer holds, and `sigCallReads` gets the plainness of the variables it
+passes `mut` (`PlainVar`) from the grammar instead: no operand names a
+reference, and `LocalVars.access` holds of every other variable. When
+`bump(r)` is admitted, `scalarLocationArgs` resolves a reference passed
+`mut` to its root (`passedPlace_refVar`).

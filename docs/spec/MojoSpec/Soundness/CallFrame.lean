@@ -7,13 +7,13 @@ open MojoSpecSite
 
 #doc (Manual) "Calls and the cells of the caller" =>
 
-:::moduleDocs (fingerprint := "14361409287968379678")
+:::moduleDocs (fingerprint := "4257879025332495279")
 :::
 
 A function body starts with its parameters as its only variables, each bound to a cell, so the only cells it may change are those of its parameters and the ones it allocates. The frame of a body lets two parameters share a cell only when both are `read` parameters, which the body never changes; a call gives each `read` parameter a cell apart from the others. A `read` or `var` parameter is in a new cell; a `mut` parameter is in the cell of the caller's variable passed to it, which the body may overwrite with another scalar of the same type. A struct parameter is in the cell of a temporary that the call made, which the body keeps whole. Every other cell of its caller keeps its contents across the call.
 
-:::readable MojoGrimoire.Soundness.ScalarValue.unique MojoGrimoire.Soundness.Overwrites MojoGrimoire.Soundness.Confined (fingerprint := "17550164946163283120")
-A complete scalar has one type. One store overwrites another, for some variables, when it is at least as large and every cell of the other keeps its contents, except that a cell of one of the variables that holds a scalar may come to hold another scalar of the same type. A run from some variables to others is confined when the store only grows, every cell of the old store that none of the starting variables names keeps its contents, and every variable added along the way lives in a cell that the old store did not have.
+:::readable MojoGrimoire.Soundness.ScalarValue.unique MojoGrimoire.Soundness.Overwrites MojoGrimoire.Soundness.Confined (fingerprint := "13066370428259729200")
+A complete scalar has one type. One store overwrites another, for some variables, when it is at least as large and every cell of the other keeps its contents, except that a cell of one of the variables that holds a scalar may come to hold another scalar of the same type. A run from some variables to others is confined when the store only grows, every cell of the old store that none of the starting variables names keeps its contents, and every variable added along the way lives in a cell that the old store did not have or, a reference bound with `ref`, in the cell of one of the starting variables.
 :::
 
 :::readable MojoGrimoire.Soundness.Overlaps MojoGrimoire.Soundness.Overlaps.root (fingerprint := "10453571303085838833")
@@ -25,11 +25,11 @@ A store overwrites itself. A cell that holds a scalar holds a scalar of the same
 :::
 
 :::readable MojoGrimoire.Soundness.Confined.refl MojoGrimoire.Soundness.Confined.ofOverwrites MojoGrimoire.Soundness.Confined.trans MojoGrimoire.Soundness.Confined.scope (fingerprint := "10387776740533973400")
-A run that changes nothing is confined, and so is one that only overwrites cells of its variables. Two confined runs in a row are confined to the variables of the first, since the variables the first adds live in new cells. Leaving a scope forgets the variables it added.
+A run that changes nothing is confined, and so is one that only overwrites cells of its variables. Two confined runs in a row are confined to the variables of the first, since the variables the first adds live in new cells or in cells of its starting variables. Leaving a scope forgets the variables it added.
 :::
 
-:::readable MojoGrimoire.Soundness.Confined.push MojoGrimoire.Soundness.Confined.set (fingerprint := "13403487920565692592")
-Declaring a variable in a cell just past the end of the store is confined, and so is writing the cell of one of the variables.
+:::readable MojoGrimoire.Soundness.Confined.push MojoGrimoire.Soundness.Confined.alias MojoGrimoire.Soundness.Confined.set (fingerprint := "1135845165484865985")
+Declaring a variable in a cell just past the end of the store is confined, and so is binding a reference in the cell of one of the variables, or writing the cell of one of the variables.
 :::
 
 :::readable MojoGrimoire.Soundness.Returns MojoGrimoire.Soundness.Returns.narrow MojoGrimoire.Soundness.ParamCells MojoGrimoire.Soundness.ParamCells.nil MojoGrimoire.Soundness.ParamCells.plain (fingerprint := "17165500079363809367")

@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Validating an argument by its form" =>
 
-:::moduleDocs (fingerprint := "4887718167789025276")
+:::moduleDocs (fingerprint := "3045276811103660959")
 :::
 
 An argument of the fragment is validated by its form. A variable is passed by value to a `read` or `var` scalar parameter, and as itself to a `mut` one, when it may change. A field read of a struct parameter is typed by the struct declarations, and rejected when passed `mut`. An element of a list variable is read by reference for a `read` parameter and copied for a `var` one, and the fragment passes none `mut`. Any other argument, a literal, a call, a construction or an operator, is passed by value, or located nowhere when its parameter takes it by reference; passed `mut`, it is rejected. Each argument is typed at its parameter's type, and gives the place it is read from, if it is one.
@@ -24,7 +24,7 @@ An argument that is no place cannot be passed to a `mut` parameter: validation r
 An argument that is no place, passed to a parameter that does not take it `mut`, is typed at the parameter's type and read from no place: it is passed by value, or located nowhere.
 :::
 
-:::readable MojoGrimoire.Soundness.ScalarCheck.fieldArgument (fingerprint := "2130641875617683554")
+:::readable MojoGrimoire.Soundness.ScalarCheck.fieldArgument (fingerprint := "13237684414830562616")
 A field read passed to a parameter is typed at the parameter's type and read from its place, and is not passed `mut`.
 :::
 
@@ -32,6 +32,6 @@ A field read passed to a parameter is typed at the parameter's type and read fro
 Requiring that a variable may change changes nothing, and succeeds only when the variable, where it is in scope, may be changed.
 :::
 
-:::readable MojoGrimoire.Soundness.ScalarCheck.scalarArgument MojoGrimoire.Soundness.ScalarCheck.scalarArguments (fingerprint := "8293742719989465257")
+:::readable MojoGrimoire.Soundness.ScalarCheck.scalarArgument MojoGrimoire.Soundness.ScalarCheck.scalarArguments (fingerprint := "15835950109640252304")
 An argument passed to a parameter that may take it, and that is no element when the parameter is `mut`, is typed at the parameter's type, gives the place it is read from, and is a variable that may be changed when the parameter is `mut`. The arguments of a call, in order, are one for each parameter.
 :::

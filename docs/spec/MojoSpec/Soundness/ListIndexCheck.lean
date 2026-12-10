@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Validating an element of a list" =>
 
-:::moduleDocs (fingerprint := "14451439918237933185")
+:::moduleDocs (fingerprint := "4547269431185578404")
 :::
 
 A valid element `xs[i]` of a list variable of `Int`s or `Bool`s has the type of the list's elements, an index that is a valid `Int`, and, where ownership is validated, an initialized list. These facts follow from validating it in the type and flow phases, with not every check on; nothing is known of the value of the index.
@@ -32,6 +32,6 @@ Reading an element of a list variable held as a local or a parameter of the frag
 A validation that leaves the state as it was changes nothing but the changes recorded.
 :::
 
-:::readable MojoGrimoire.Soundness.elemMissingReads MojoGrimoire.Soundness.checkedListElement (fingerprint := "10263373693588351448")
+:::readable MojoGrimoire.Soundness.elemMissingReads MojoGrimoire.Soundness.checkedListElement (fingerprint := "196652094408567453")
 A successful element read requires the list variable to be in scope and its index to give an integer. It gives the scalar type of the list's elements. Index expressions can be nested and may record changes to scalars without altering the variable state.
 :::

@@ -93,11 +93,12 @@ end Overwrites
 
 /-- Running code from the variables `env` to the variables `result` changed
 no cell of `old` that `env` does not name, and each variable it added is
-in a cell that `old` did not have. -/
+in a cell that `old` did not have, or, a reference bound with `ref`, in
+the cell of one of `env`. -/
 structure Confined (env result : Env) (old new : Array Value) : Prop where
   size : old.size ≤ new.size
   outside : ∀ i < old.size, (∀ b ∈ env, b.2.ref.loc ≠ i) → new[i]? = old[i]?
-  fresh : ∀ b ∈ result, b ∈ env ∨ old.size ≤ b.2.ref.loc
+  fresh : ∀ b ∈ result, b ∈ env ∨ old.size ≤ b.2.ref.loc ∨ ∃ c ∈ env, c.2.ref.loc = b.2.ref.loc
 
 namespace Confined
 
@@ -116,14 +117,19 @@ theorem trans {env mid result : Env} {a b c : Array Value} (first : Confined env
   refine ⟨Nat.le_trans first.size second.size, fun i lt away => ?_, fun x mem => ?_⟩
   · have notMid : ∀ x ∈ mid, x.2.ref.loc ≠ i := by
       intro x mem
-      rcases first.fresh x mem with old | high
+      rcases first.fresh x mem with old | high | ⟨c, inEnv, same⟩
       · exact away x old
       · omega
+      · exact same ▸ away c inEnv
     rw [second.outside i (Nat.lt_of_lt_of_le lt first.size) notMid]
     exact first.outside i lt away
-  · rcases second.fresh x mem with old | high
+  · rcases second.fresh x mem with old | high | ⟨c, inMid, same⟩
     · exact first.fresh x old
-    · exact .inr (Nat.le_trans first.size high)
+    · exact .inr (.inl (Nat.le_trans first.size high))
+    · rcases first.fresh c inMid with old | high | ⟨d, inEnv, same'⟩
+      · exact .inr (.inr ⟨c, old, same⟩)
+      · exact .inr (.inl (same ▸ high))
+      · exact .inr (.inr ⟨d, inEnv, same'.trans same⟩)
 
 /-- Leaving a scope forgets the variables it added. -/
 theorem scope {env result : Env} {old new : Array Value} (h : Confined env result old new) :
@@ -136,8 +142,17 @@ theorem push {env : Env} {b : Name × Binding} {store : Array Value} (w : Value)
   refine ⟨by simp, fun i lt _ => ?_, fun x mem => ?_⟩
   · simp [Array.getElem?_push, Nat.ne_of_lt lt]
   · rcases List.mem_cons.mp mem with rfl | mem
-    · exact .inr (Nat.le_of_eq loc.symm)
+    · exact .inr (.inl (Nat.le_of_eq loc.symm))
     · exact .inl mem
+
+/-- Binding a reference in the cell of one of the variables changes
+nothing and is confined. -/
+theorem alias {env : Env} {b : Name × Binding} {store : Array Value}
+    (shared : ∃ c ∈ env, c.2.ref.loc = b.2.ref.loc) : Confined env (b :: env) store store := by
+  refine ⟨Nat.le_refl _, fun _ _ _ => rfl, fun x mem => ?_⟩
+  rcases List.mem_cons.mp mem with rfl | mem
+  · exact .inr (.inr shared)
+  · exact .inl mem
 
 /-- Writing the cell of one of the variables is confined. -/
 theorem set {env : Env} {store : Array Value} {loc : Nat} (w : Value)
