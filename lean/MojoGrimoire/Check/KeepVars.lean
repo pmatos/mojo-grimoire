@@ -89,13 +89,13 @@ theorem Preserves.callOrder {α view : Type} {observe : State → view} (typing 
 /-- A check that succeeds exactly where one that keeps an observation does
 keeps it too. -/
 theorem Preserves.agrees {α view : Type} {observe : State → view} {act act' : CheckM α}
-    (check : Preserves observe act) (same : Agrees act' act) : Preserves observe act' :=
+    (check : Preserves observe act) (same : SameOk act' act) : Preserves observe act' :=
   fun s out a ok => check s out a ((same s _).mp ok)
 
-theorem Preserves.deferMatch {α view : Type} {observe : State → view} (typing : CheckM Unit)
+theorem Preserves.deferMatch {α view : Type} {observe : State → view}
     (rest : CheckError → CheckM Unit) {act : CheckM α} (check : Preserves observe act) :
-    Preserves observe (deferMatch typing rest act) :=
-  Preserves.agrees check (deferMatch_agrees typing rest act)
+    Preserves observe (deferMatch rest act) :=
+  Preserves.agrees check (deferMatch_agrees rest act)
 
 theorem Preserves.deferMatch? {α view : Type} {observe : State → view}
     (rest : Option (CheckError → CheckM Unit)) (typing : CheckM Unit) {act : CheckM α}

@@ -75,5 +75,5 @@ MojoGrimoire.Check.TypeCleanup.ownArgs_step 11458797247315405122
 
 MojoGrimoire.Check.TypeCleanup.checkArgs_step 2026208052259316955
 
-MojoGrimoire.Check.TypeCleanup.Tracks.agrees 719514241706116387
+MojoGrimoire.Check.TypeCleanup.Tracks.agrees 6797087038372007768
 ```

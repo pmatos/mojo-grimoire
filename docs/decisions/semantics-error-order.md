@@ -232,12 +232,17 @@ its type, mutability and copy, waits when it fails in the type phase
 first, an implicit copy is matched again without copies, and when it is
 still a copy, the arguments after it are matched without copies, so that a
 later misfit comes first (`misfitRest`). An error of a later phase comes
-at once. So a failing argument is checked once at each level, and a chain
-of failing nested calls costs its depth. Exclusivity is checked after the
-arguments. This holds for calls, methods, initializers and the operators'
-methods. The elements of a literal keep the order of
-[the order inside declarations and literals](#the-order-inside-declarations-and-literals)
-until #335 part 3.
+at once. A call that returns a reference, passed as a value, is checked by
+reference once, and the copy of its result is part of its match
+(`copiesRef`). So a failing argument is checked once at each level, and a
+chain of failing nested calls costs its depth. Exclusivity is checked after
+the arguments. This holds for calls, methods, initializers and the
+operators' methods. Two cases are not yet linear and are left to #335
+part 3. The elements of a literal argument keep the order of
+[the order inside declarations and literals](#the-order-inside-declarations-and-literals),
+and a failing element is typed again, so a chain of literal arguments
+still doubles at each level. A call of a method on a place that holds an
+index, whose reference is copied, is checked again by reference.
 
 ## The order inside a place
 

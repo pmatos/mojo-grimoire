@@ -95,5 +95,5 @@ MojoGrimoire.Soundness.CheckDoes.never 15502794056328587115
 
 MojoGrimoire.Soundness.CheckDoes.copyLast 14504929588064842251
 
-MojoGrimoire.Soundness.CheckReads.agrees 8924013185916000006
+MojoGrimoire.Soundness.CheckReads.agrees 972320681066530280
 ```

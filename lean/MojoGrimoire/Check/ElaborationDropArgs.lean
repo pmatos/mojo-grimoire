@@ -283,7 +283,7 @@ theorem ownArgs_step (p : Program) (es es' : List Expr) (ws : WrapsList es es') 
 
 /-- Checks that agree with two that track each other track each other. -/
 theorem Tracks.agrees {α β : Type} {R : α → β → Prop} {x y : CheckM α} {x' y' : CheckM β}
-    {s lowered : State} (h : Tracks R x x' s lowered) (hx : Check.Agrees y x) (hx' : Check.Agrees y' x') :
+    {s lowered : State} (h : Tracks R x x' s lowered) (hx : SameOk y x) (hx' : SameOk y' x') :
     Tracks R y y' s lowered := by
   refine ⟨fun a mid run => ?_, fun e run => ?_⟩
   · obtain ⟨b,out,r,same,frame,run'⟩ := h.1 a mid ((hx s _).mp run)

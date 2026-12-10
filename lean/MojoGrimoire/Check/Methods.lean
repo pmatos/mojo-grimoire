@@ -328,7 +328,7 @@ def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (
   let locs := recv ++ (← locationArgs prog sig.params args)
   let (k, ks) ← callOrder typing (arityMisfit fit m sig.params.length args.length) locs do
     if consumed.isNone then
-      deferMatch (pure ()) (misfitRest typing (check fit)) (passPlace prog fit m self.conv t p)
+      deferMatch (misfitRest typing (check fit)) (passPlace prog fit m self.conv t p)
     let k ← mark
     pure (k, ← check fit)
   recheckLocs prog (([p], k) :: ks)

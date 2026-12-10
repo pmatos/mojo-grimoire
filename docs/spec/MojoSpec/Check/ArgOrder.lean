@@ -18,7 +18,9 @@ and its error comes at once. Its match is checked there too, but when it
 fails with an error of the type pass, the error waits for what comes after
 the argument: the own expressions of the later arguments, and, for an
 implicit copy, their matches without copies. So every argument is checked
-once at each level of a nesting of calls.
+once at each level of a nesting of calls, except the elements of a literal
+argument, and a call of a method on a place that holds an index, which may
+be checked again by reference.
 
 :::readable MojoGrimoire.Check.deferredError MojoGrimoire.Check.deferMatch MojoGrimoire.Check.deferMatch?
 *Rule: a failed match waits.* When the match of an argument fails with an
@@ -39,12 +41,16 @@ copies off, so that a later misfit comes before the copy. The elements of
 a literal are checked in their own order, with nothing after them.
 :::
 
-:::readable MojoGrimoire.Check.resultError MojoGrimoire.Check.resultArg MojoGrimoire.Check.valueArg
+:::readable MojoGrimoire.Check.resultError MojoGrimoire.Check.unindexed MojoGrimoire.Check.methodRef MojoGrimoire.Check.copiesRef MojoGrimoire.Check.resultArg MojoGrimoire.Check.valueArg
 *Rule: the copy of a returned reference, as an argument.* A call that
-returns a reference to a value that cannot be copied implicitly, passed
-as a value, is checked again by reference when its callee may return
-one: its type's misfit then comes before its copy, and both wait as a
-failed match does. With nothing after it, the argument is checked as
+returns a reference, passed as a value, has the copy of the value it
+returns as part of its match: its type's misfit comes before its copy,
+and both wait as a failed match does. A call of a function, or of a
+method on a place that holds no index, whose signature says it returns a
+reference, is checked by reference once, and its result is then copied.
+Any other call is checked as a value, and when the copy of the value it
+returns fails and its callee may return a reference, it is checked again
+by reference. With nothing after it, the argument is checked as
 `resultCopyLast` says.
 :::
 
@@ -60,23 +66,29 @@ waits as a failed match does.
 :::
 
 ```pins
-MojoGrimoire.Check.deferredError 9403583091720662195
+MojoGrimoire.Check.deferredError 14844886934585808139
 
-MojoGrimoire.Check.deferMatch 12920631255495394634
+MojoGrimoire.Check.deferMatch 13493218393803205061
 
-MojoGrimoire.Check.deferMatch? 4370652881950769002
+MojoGrimoire.Check.deferMatch? 3931005893164989127
 
 MojoGrimoire.Check.misfitRest 14567952675587039946
 
 MojoGrimoire.Check.argRest 17907206454134014715
 
-MojoGrimoire.Check.resultError 1121013974055405772
+MojoGrimoire.Check.resultError 5377769468604265470
 
-MojoGrimoire.Check.resultArg 11600244393248410034
+MojoGrimoire.Check.resultArg 9571414908495880355
 
-MojoGrimoire.Check.valueArg 5270382149854448347
+MojoGrimoire.Check.valueArg 4421967260095944542
 
-MojoGrimoire.Check.passExprArg 6390664326245810386
+MojoGrimoire.Check.passExprArg 1856323661483380545
 
 MojoGrimoire.Check.passTransferArg 17968217370179999534
+
+MojoGrimoire.Check.unindexed 8773987758893391179
+
+MojoGrimoire.Check.methodRef 7563159681183916423
+
+MojoGrimoire.Check.copiesRef 12271171210827227531
 ```

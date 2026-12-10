@@ -11,11 +11,15 @@ it, and an error inside it comes at once. The match of an argument with
 its parameter, its conversion, its mutability and its copy, waits when it
 fails in the type phase (`deferMatch`): the own expressions of the
 arguments after it are typed first, and when it is an implicit copy, a
-misfit of a later match comes first (`misfitRest`). So a failing argument
-is checked once, and a chain of failing nested calls is checked once at
-each level. An argument checked on its own, such as an index or an
-operand, or an element of a literal, has no arguments after it, and its
-match does not wait (`deferMatch?`).
+misfit of a later match comes first (`misfitRest`). A call that returns a
+reference is checked by reference once, and the copy of its result is a
+match (`copiesRef`). So a failing argument is checked once, and a chain of
+failing nested calls is checked once at each level. An argument checked
+on its own, such as an index or an operand, or an element of a literal,
+has no arguments after it, and its match does not wait (`deferMatch?`).
+The elements of a literal argument are not yet checked once (#335 part 3),
+nor is a call of a method whose receiver holds an index, which is checked
+again by reference as `resultCopyLast` does.
 -/
 
 namespace MojoGrimoire.Check
@@ -26,35 +30,33 @@ open MojoGrimoire.Core
 once it failed with `err`. An error of a later phase than the type phase
 comes at once, as the arguments are checked in order then. In the type
 phase, the error waits: an implicit copy is first matched again without
-copies, and a misfit found so comes in its stead; then `typing` types the
-argument's own expression, if it was not yet checked, and `rest` checks
-what comes after the argument (`misfitRest`), and an error that either
-finds comes first. -/
-def deferredError {α : Type} (typing : CheckM Unit) (rest : CheckError → CheckM Unit)
-    (x : CheckM α) (err : CheckError) : CheckM CheckError := do
+copies, and a misfit found so comes in its stead; then `rest` checks what
+comes after the argument (`misfitRest`), and an error that it finds comes
+first. -/
+def deferredError {α : Type} (rest : CheckError → CheckM Unit) (x : CheckM α) (err : CheckError) :
+    CheckM CheckError := do
   unless err.phase == .type do return err
   let copies := (← get).copyChecks
   let err ← if err matches .implicitCopy _ then
       tryCatch (do modify ({ · with copyChecks := false }); discard x; pure err) pure
     else pure err
   modify ({ · with copyChecks := copies })
-  inTypePhase typing
   rest err
   pure err
 
 /-- Runs `x`, the match of an argument with its parameter, and when it
 fails, reports the error that waits for what comes after the argument
 (`deferredError`). -/
-def deferMatch {α : Type} (typing : CheckM Unit) (rest : CheckError → CheckM Unit)
-    (x : CheckM α) : CheckM α :=
-  tryCatch x fun err => do throw (← deferredError typing rest x err)
+def deferMatch {α : Type} (rest : CheckError → CheckM Unit) (x : CheckM α) : CheckM α :=
+  tryCatch x fun err => do throw (← deferredError rest x err)
 
 /-- Runs `x`, the match of an argument, deferred as `deferMatch` says when
-`rest` checks what comes after the argument, and as it is when there is
-nothing after it. -/
+`rest` checks what comes after the argument, after `typing` types the
+argument's own expression if it was not yet checked; and as it is when
+there is nothing after it. -/
 def deferMatch? {α : Type} : Option (CheckError → CheckM Unit) → CheckM Unit → CheckM α → CheckM α
   | none, _, x => x
-  | some rest, typing, x => deferMatch typing rest x
+  | some rest, typing, x => deferMatch (fun err => do inTypePhase typing; rest err) x
 
 /-- What comes after an argument whose match failed with `err`: the own
 expressions of the arguments after it, which `typing` types in the type
@@ -77,7 +79,7 @@ def resultError (e : Expr) (fit : Fit) (t : Ty) (check : Bool → CheckM Ty) (re
   if err matches .implicitCopy _ && e matches .call .. | .method .. then
     if ← retry then
       let u ← tryCatch (check true) fun _ => throw err
-      deferMatch (pure ()) rest (do expectArg fit t u; throw err : CheckM Unit)
+      deferMatch rest (do expectArg fit t u; throw err : CheckM Unit)
   pure err
 
 /-- What comes after an argument loaded as `load`, when its match waits:
@@ -88,22 +90,57 @@ def argRest (load : ArgLoad) (rest : CheckError → CheckM Unit) : Option (Check
   | .operand => none
   | _ => some rest
 
+/-- Whether the place `p` is a variable or a field of one: it holds no
+index, so checking its indices changes nothing. -/
+def unindexed : Place → Bool
+  | .var _ => true
+  | .field p _ => unindexed p
+  | _ => false
+
+/-- Whether the method `m`, called with `n` arguments on the place `p`
+that holds no index, returns a reference, as its signature says, in the
+state `s`. -/
+def methodRef (prog : Program) (p : Place) (m : Name) (n : Nat) (s : State) : Bool :=
+  unindexed p && match (placeTy prog p).run s with
+    | .ok (t, _) => (methodSig prog t m n).toOption.any (·.origin.isSome)
+    | .error _ => false
+
+/-- Whether `e` is a call, or a call of a method on a place that holds no
+index, that returns a reference, as its signature says, leaving the state
+as it was. Then checking `e` as a value is checking it by reference and
+then copying its result (`refResult`), and both are known before `e` is
+checked. -/
+def copiesRef (prog : Program) (e : Expr) : CheckM Bool := do
+  let s ← get
+  pure (match e with
+    | .call f _ => (callSig prog f).toOption.any (·.origin.isSome)
+    | .method p m args => methodRef prog p m args.length s
+    | _ => false)
+
 /-- Checks the value `e`, an argument, given `check`, as `resultCopyLast`
 does, but with its type's misfit and the implicit copy of the value that a
 call returns a reference to as its match, deferred (`deferMatch`), which
-`rest` follows. -/
-def resultArg (e : Expr) (fit : Fit) (t : Ty) (check : Bool → CheckM Ty) (retry : CheckM Bool)
-    (rest : CheckError → CheckM Unit) : CheckM Unit := do
-  let u ← tryCatch (check false) fun err => do throw (← resultError e fit t check retry rest err)
-  deferMatch (pure ()) rest (expectArg fit t u)
+`rest` follows. A call that `copiesRef` says returns a reference is checked
+by reference once, and the copy of its result is a match after its misfit;
+any other value is checked as a value, and its returned reference is
+checked again by reference only for its copy (`resultError`). -/
+def resultArg (prog : Program) (e : Expr) (fit : Fit) (t : Ty) (check : Bool → CheckM Ty)
+    (retry : CheckM Bool) (rest : CheckError → CheckM Unit) : CheckM Unit := do
+  if ← copiesRef prog e then
+    let u ← check true
+    deferMatch rest (expectArg fit t u)
+    deferMatch rest (requireImplicitCopy prog u)
+  else
+    let u ← tryCatch (check false) fun err => do throw (← resultError e fit t check retry rest err)
+    deferMatch rest (expectArg fit t u)
 
 /-- Checks the value `e`, an argument, as `resultArg` does when `rest`
 checks what comes after it, and as `resultCopyLast` does otherwise. -/
-def valueArg (rest : Option (CheckError → CheckM Unit)) (e : Expr) (fit : Fit) (t : Ty)
+def valueArg (prog : Program) (rest : Option (CheckError → CheckM Unit)) (e : Expr) (fit : Fit) (t : Ty)
     (check : Bool → CheckM Ty) (retry : CheckM Bool) : CheckM Unit :=
   match rest with
   | none => resultCopyLast e fit t check retry
-  | some rest => resultArg e fit t check retry rest
+  | some rest => resultArg prog e fit t check retry rest
 
 /-- Checks a value argument at its parameter convention, including the
 implicit copy of a returned reference and the mutability of a transferred
@@ -129,7 +166,7 @@ def passExprArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (e : 
     if prm.conv == .mutable then
       mutableTransfer
       deferMatch? rest typing (throw (notPlaceError prog fit callee e))
-    valueArg rest e fit prm.ty check (returnsRef prog e)
+    valueArg prog rest e fit prm.ty check (returnsRef prog e)
     let k ← mark
     pure (← lateLocs prog e, k)
 

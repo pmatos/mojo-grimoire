@@ -86,9 +86,9 @@ MojoGrimoire.Check.Untouched.lift_readonly 13036647184602264562
 
 MojoGrimoire.Check.Untouched.mark_readonly 17385183535491390649
 
-MojoGrimoire.Check.Untouched.Preserves.agrees 1413828098788122473
+MojoGrimoire.Check.Untouched.Preserves.agrees 2995437317185848380
 
-MojoGrimoire.Check.Untouched.Preserves.deferMatch 9224129054817437226
+MojoGrimoire.Check.Untouched.Preserves.deferMatch 12050755756353014239
 
 MojoGrimoire.Check.Untouched.Preserves.deferMatch? 376495418455102478
 ```
