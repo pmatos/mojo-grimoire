@@ -25,10 +25,11 @@ fits. Every class of the file is reached:
 - `uninitializedAtExit` by an `__init__` that leaves a field without a
   value, `notAMethod` by a free function named `__init__`, and `noMain`
   by the program without its `main`;
-- `recursiveStruct`, `uncopyableField`, `notCopyable`, `notPrintable`,
-  `missingMethod`, `valueAsType`, `noMatchingInit` and
-  `partiallyDestroyed` by a struct that holds itself, a copyable struct
-  with a field that is not, or a use of one of the program's structs that
+- `recursiveStruct`, `uncopyableField`, `traitConformance`,
+  `notCopyable`, `notPrintable`, `missingMethod`, `valueAsType`,
+  `noMatchingInit` and `partiallyDestroyed` by a struct that holds itself,
+  a copyable struct with a field that is not, a `TrivialRegisterPassable`
+  struct with a list field, or a use of one of the program's structs that
   it does not allow.
 
 The names a mutation adds start with `m`, which no generated name does.
@@ -201,6 +202,8 @@ def structs : List (String × (Program → Program)) := [
   ("uncopyableField", fun p => match p.structs.find? (·.copying == .none) with
     | some sd => addStruct p (plainStruct "M1" [("a", .struct sd.name)] .explicit)
     | none => addStruct p (plainStruct "M1" [("a", .list .int)] .implicit)),
+  ("traitConformance", fun p =>
+    addStruct p { plainStruct "M1" [("a", .list .int)] .implicit with registerPassable := true }),
   ("notCopyable", fun p =>
     let (s, p) := structWhere p (·.copying == .none)
     atEnd p [.decl "m0" .unknown (some (value p (.struct s))), .decl "m1" .unknown (some (.copy (.var "m0")))]),

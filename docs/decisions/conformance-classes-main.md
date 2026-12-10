@@ -27,5 +27,5 @@ signature", and two that differ only in their results "redefinition of
 function 'main', cannot overload on return type", both `duplicate`
 ([redeclaration diagnostics](conformance-classes-redefinitions.md)). A
 second `main` with parameters after `main()` is `duplicate` in the
-model, where the compiler reports the shape error, and so the
-specification's `noMain` (#852).
+model, where the compiler reports the shape error, which the
+specification classes as `noMain` (#852).

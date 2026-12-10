@@ -23,17 +23,17 @@ the declaration alone, before its body.
 *Rule: free functions and conventions.* A free function named `__init__`,
 `__deinit__` or `__del__` is rejected before its body, as `notAMethod`:
 such a name belongs to a method. A function or a method has at most one
-`out` parameter, its result or its receiver, and only the `self` of
-`__deinit__` may be `deinit`; a method may take a later `deinit`
-parameter of its struct's type (`checkMethodShape`). A free function's
+`out` parameter, its result or its receiver, and a free function has no
+`deinit` parameter: only a method's `self`, and a later parameter of its
+struct's type, may be `deinit` (`checkMethodShape`). A free function's
 `out` parameter named `self` is outside the subset
 (`MojoGrimoire.Parse.Subset`), so validation never sees it.
 :::
 
 :::readable MojoGrimoire.Check.checkMethodShape MojoGrimoire.Check.checkInitShape
 *Rule: methods and initializers.* A method of the struct $`S` has a first
-parameter `self` of type $`S`, `read`, `mut`, `var`, `ref` or `out`, never
-`deinit` ($`\mathtt{invalidSelf}`). A method whose `self` is `out`
+parameter `self` of type $`S`, `read`, `mut`, `var`, `deinit` or `out`
+($`\mathtt{invalidSelf}` otherwise). A method whose `self` is `out`
 returns nothing ($`\mathtt{invalidReturn}` otherwise), and its self
 argument is the parameter after `self`, which is there and of the type
 $`S` ($`\mathtt{invalidSelf}` otherwise). A second `out` parameter is
@@ -59,7 +59,7 @@ MojoGrimoire.Check.checkFunctionName 7616571064208950693
 
 MojoGrimoire.Check.checkConventions 744751437337314303
 
-MojoGrimoire.Check.checkMethodShape 12919906798226154301
+MojoGrimoire.Check.checkMethodShape 13812109426728040402
 
 MojoGrimoire.Check.checkInitShape 10009827657242986690
 

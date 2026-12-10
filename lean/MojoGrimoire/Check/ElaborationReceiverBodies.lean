@@ -137,7 +137,7 @@ theorem receiver_body (src low : Program) (fd fd' : FunDecl) (mode : Bool) (ph :
 
 theorem checkOrigin_elab (p : Program) (fd : FunDecl) (b : Thunk Bool) :
     checkOrigin (elabProgram p) (elabFun p fd) b = checkOrigin p fd b := by
-  simp [checkOrigin, elabFun, SwapPreservation.byValueIn_eq]
+  simp [checkOrigin, elabFun, DeclPreservation.byValueIn_eq]
 
 theorem checkSignature_deinit (p : Program) (s : Name) (b b' : List Stmt) :
     checkSignature (elabProgram p) (deinitDecl s b') = checkSignature p (deinitDecl s b) := by
