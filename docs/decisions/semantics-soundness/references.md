@@ -214,8 +214,8 @@ where a call binds them (`readParamsShare`).
 
 **Initialization on entry to `r = e`** (`refAssign_entry`): an accepted
 `r = e`, with `r` bound to `y`, records changes only and gives `e` the
-type of `y`, and, where ownership is validated, finds `y` initialized in
-the state it starts from. It needs checking `e` and the construction to
+declared type of `r`, and, where ownership is validated, finds `y`
+initialized in the state it starts from. It needs checking `e` and the construction to
 only read the state, every reference in scope to point into a whole
 variable (`VarOrigins`), and `e` to be checked as a value and be no list
 literal of an unknown element type nor a wrong `Int` literal. It composes

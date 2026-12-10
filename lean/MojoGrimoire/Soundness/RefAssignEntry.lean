@@ -21,8 +21,9 @@ open ScalarCheck ScalarAssign Check.RefFacts
 checked as a value and is neither a list literal of an unknown element type
 nor a wrong `Int` literal: when checking `e` and the construction only read
 the state and every reference in scope points into a whole variable, the
-assignment records changes only, `e` has `y`'s type in the sense of `Q`,
-and, where ownership is validated, `y` is initialized on entry. -/
+assignment records changes only, `e` has the declared type of `r` in the
+sense of `Q`, and, where ownership is validated, `y` is initialized on
+entry. -/
 theorem refAssign_entry {prog : Program} {s out : State} {r y : Name} {v : VarState}
     {m sub tmp : Bool} {e : Expr} {Q : Ty → Prop}
     (found : s.vars.find? (·.name == r) = some v) (access : v.access = .alias [.var y] m sub tmp)
