@@ -110,10 +110,9 @@ theorem checkedPlaceExprStmt {prog : Program} {sig : FunDecl} {s : Check.State} 
     intro _ ⟨v, found⟩
     have name : v.name = x :=
       eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
-    exact CheckReads.pure s ⟨v.ty, .var found
-      (locals.scalar (List.mem_of_find?_eq_some found) (by rw [name]; exact out)
-        (by rw [name]; exact notP)).2
-      (fun absurd => absurd.elim)⟩
+    have scalar := locals.scalar (List.mem_of_find?_eq_some found) (by rw [name]; exact out)
+      (by rw [name]; exact notP)
+    exact CheckReads.pure s ⟨v.ty, .var found scalar.1 scalar.2 (fun absurd => absurd.elim)⟩
   | field q f =>
     have fr : fieldRead prog P (.field q f) = true := by simpa [opExpr] using h
     obtain ⟨x, t, u, steps, inP, path, typed, scalar, notVar⟩ := fieldRead_parts fr
@@ -177,7 +176,7 @@ theorem checkedElemExprStmt {prog : Program} {sig : FunDecl} {s : Check.State} {
     simp only [discard, LawfulFunctor.map_const, Function.comp_apply, map_eq_pure_bind, bind_assoc, pure_bind]
     apply CheckReads.bind (listVarReads mode found access)
     intro _ ⟨_, init⟩
-    exact CheckReads.pure s ⟨u, .elem found ty scalar init typed⟩
+    exact CheckReads.pure s ⟨u, .elem found access ty scalar init typed⟩
 
 /-- A checked expression statement keeps the frame and every variable's state. -/
 theorem checkedExprStmt {L : List Name} {P : List (Name × Ty)} {prog sig res s s' e} (mode : ScalarMode s)

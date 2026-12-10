@@ -1,7 +1,7 @@
 import MojoGrimoire.Soundness.ListMethodStmt
 
 /-! A whole-local assignment fills the destination using either
-a complete list literal or a scalar result from `pop`. The frame allows
+a complete list literal or a scalar result from `pop`. The destination is owned or a `mut` parameter. The frame allows
 the initializer's confined effects before the destination is written. -/
 
 namespace MojoGrimoire.Soundness
@@ -13,7 +13,7 @@ be a complete scalar or a complete list. -/
 theorem RunsStmt.assignRootValue {prog : Program} {res : Ty} {vars : List VarState} {e : Expr}
     {old new : VarState} (member : old ∈ vars) (localType : LocalTy old.ty)
     (name : new.name = old.name) (type : new.ty = old.ty) (access : new.access = old.access)
-    (held : initialized new.held [] = false)
+    (writable : old.access = .owned ∨ old.access = .mutable) (held : initialized new.held [] = false)
     (value : ∀ fuel env m, SafeCalls prog fuel → ScalarFrame prog m.store vars env →
       Executes (evalExpr prog fuel env e) m
         (fun w store => LocalValue old.ty w ∧ ScalarFrame prog store vars env ∧ Confined env env m.store store)) :
@@ -22,7 +22,8 @@ theorem RunsStmt.assignRootValue {prog : Program} {res : Ty} {vars : List VarSta
   intro fuel env m calls frame
   have noStruct : ∀ S, old.ty ≠ .struct S := by
     rcases localType with (h | h) | ⟨_, h, _⟩ <;> simp [h]
-  obtain ⟨_, _, _, _, oldCell⟩ := frame.lookupLocal member noStruct
+  obtain ⟨_, _, _, _, oldCell⟩ :=
+    frame.lookupLocal member (by rcases writable with h | h <;> simp [ScalarAccess, h]) noStruct
   have cell (w) (oldValue : LocalValue old.ty w) : ScalarCell new w := by
     have typed : LocalValue new.ty w := type.symm ▸ oldValue
     refine ⟨access.symm ▸ oldCell.access, typed.ty, .inr typed, fun _ => typed, by simp [held], ?_⟩
@@ -32,7 +33,7 @@ theorem RunsStmt.assignRootValue {prog : Program} {res : Ty} {vars : List VarSta
       generalize old.ty = t at previous ⊢
       cases previous <;> simp
     exact typed.toScalar (type.symm ▸ scalar)
-  apply (execLocalAssign frame member name type access noStruct cell false
+  apply (execLocalAssign frame member name type access writable noStruct cell false
     (fun n lt => value n env m (calls.mono (Nat.le_of_lt lt)) frame)).weaken
   rintro _ _ ⟨rfl, after, localEffect⟩
   exact ScopePost.same after (setVar_names new vars) localEffect
@@ -47,7 +48,7 @@ theorem ListMutation.constructedRoot {prog : Program} {s : Check.State} {e : Exp
     CheckReads (checkConstructed prog (.var x) e) s (fun _ => True) := by
   intro c result next ok
   obtain ⟨recv, name, args, u, sig, rfl, receiver, known, -, changed, borrowed⟩ := typed.signature
-  obtain ⟨_, found, list, _, _⟩ := receiver
+  obtain ⟨_, found, _, list, _, _⟩ := receiver
   have oldAccess := (access _ (List.mem_of_find?_eq_some target)).notAlias
   have recvAccess := (access _ (List.mem_of_find?_eq_some found)).notAlias
   rw [Check.checkConstructed_listMethodRoot (s := {s with changes := c}) target found list
@@ -64,7 +65,7 @@ theorem checkedListMutationAssign {prog : Program} {fd : FunDecl} {s s' : Check.
       (ListMutation prog (Strict s) s.vars (.method (.var recv) name args)))
     (ok : (checkSimple prog fd (.assign (.var x) (.method (.var recv) name args))).run s = .ok ((), s')) :
     CheckedScalarStmt prog L P res (.assign (.var x) (.method (.var recv) name args)) s s' := by
-  obtain ⟨old, new, found, _, oldName, newName, layout, typed, full, held, state⟩ :=
+  obtain ⟨old, new, found, writable, oldName, newName, layout, typed, full, held, state⟩ :=
     ScalarAssign.assignedRootSource locals (Check.checkExprAs_methodRootModes prog recv name x args)
       rfl rfl checked (fun _ h t => t.constructedRoot h (fun v mem => (locals.access v mem).1)) ok
   have accessible := congrArg (fun q => q.2.2) layout
@@ -74,7 +75,8 @@ theorem checkedListMutationAssign {prog : Program} {fd : FunDecl} {s s' : Check.
   rw [state]
   refine .ofScope locals rfl (fun strict => ?_) ?_ rfl rfl rfl
   · rw [← oldName]
-    exact RunsStmt.assignRootValue member (.inl scalar) (newName.trans oldName.symm) sameType.symm accessible.symm held
+    exact RunsStmt.assignRootValue member (.inl scalar) (newName.trans oldName.symm) sameType.symm accessible.symm
+      writable held
       (fun _ _ _ calls frame => typed.evalLocal strict scalar frame calls)
   · rw [← newName]
     exact ScalarChanges.assign locals.distinct (newName ▸ found) layout full held
@@ -94,7 +96,7 @@ theorem checkedListLiteralAssign {prog : Program} {fd : FunDecl} {s s' : Check.S
       checkExpr prog (.list (.list u) es) := by
     unfold checkExpr
     rw [checkExprAs, checkExprAs] <;> first | (intros; contradiction) | rfl
-  obtain ⟨old, new, found, _, oldName, newName, layout, ⟨type, elements⟩, full, held, state⟩ :=
+  obtain ⟨old, new, found, writable, oldName, newName, layout, ⟨type, elements⟩, full, held, state⟩ :=
     ScalarAssign.assignedRootSource locals valueMode rfl rfl checked (by
       intro _ _ _
       rw [Check.checkConstructed_value prog (.var x) (e := .list (.list u) es) (by intro _ _ eq; cases eq)
@@ -106,7 +108,7 @@ theorem checkedListLiteralAssign {prog : Program} {fd : FunDecl} {s s' : Check.S
   refine .ofScope locals rfl (fun strict => ?_) ?_ rfl rfl rfl
   · rw [← oldName]
     apply RunsStmt.assignRootValue (List.mem_of_find?_eq_some found) (.inr ⟨u, type, elem⟩)
-      (newName.trans oldName.symm) sameType.symm accessible.symm held
+      (newName.trans oldName.symm) sameType.symm accessible.symm writable held
     intro fuel env m calls frame
     exact (evalListLiteral frame elem (fun e mem => (elements e mem).strict strict) calls).weaken
       fun _ _ ⟨valued, grown⟩ => ⟨type.symm ▸ valued, frame.overwrite grown, Confined.ofOverwrites grown⟩

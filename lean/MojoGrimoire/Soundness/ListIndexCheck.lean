@@ -137,6 +137,6 @@ theorem checkedListElement {prog : Program} {s : Check.State} {L : List Name} {P
     obtain ⟨access, u, ty, scalar⟩ :=
       locals.list (List.mem_of_find?_eq_some found) (name ▸ inL) (by rwa [name])
     exact (elemUse mode found access ty scalar list str index ref).weaken fun _ ⟨rfl, init, typed⟩ =>
-      .elem found ty scalar init typed
+      .elem found access ty scalar init typed
 
 end MojoGrimoire.Soundness

@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Validating a call once its callee is found" =>
 
-:::moduleDocs (fingerprint := "9336510835700306780")
+:::moduleDocs (fingerprint := "8698891721108909510")
 :::
 
 A call of the fragment calls a function of the program or the fieldwise initializer of a struct, which takes each field `var`. Once its signature is found, the only locations passed are the variables passed `mut`: each argument has its parameter's type, and a place has the type `Int` or `Bool`, so none goes to a struct parameter. Validation rechecks the places read, records the variables passed `mut` as changed, and gives the signature's result, changing nothing else.
@@ -32,6 +32,6 @@ The arguments of the fragment hold no literal to read again once every argument 
 A construction calls the fieldwise initializer of its struct, which takes each field `var`, and arguments typed at its parameters are typed at the struct's fields.
 :::
 
-:::readable MojoGrimoire.Soundness.sigCallReads (fingerprint := "366819372836757295")
-Validating a call whose signature has no origin and parameters its arguments may be passed to, and which passes no list element to a `mut` parameter, once the signature is found, changes nothing but the changes it records. Success finds one argument of its parameter's type for each parameter, a distinct variable for each `mut` parameter, and gives the signature's result.
+:::readable MojoGrimoire.Soundness.sigCallReads (fingerprint := "14764434519136004845")
+Validating a call whose signature has no origin and parameters its arguments may be passed to, and which passes no list element to a `mut` parameter, once the signature is found, changes nothing but the changes it records. Success finds one argument of its parameter's type for each parameter, a distinct variable that may be changed for each `mut` parameter, and gives the signature's result.
 :::
