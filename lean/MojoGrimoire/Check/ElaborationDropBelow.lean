@@ -52,8 +52,8 @@ structure DropBelow (p : Program) (n : Nat) : Prop where
     Start p s lowered (releasesList es') → Tracks Eq (checkOperands p es) (checkOperands p es') s lowered
   checkIndices : ∀ (q q' : Place) s lowered, 5 * sizeOf q + 3 < n → WrapsPlace q q' →
     Start p s lowered (releasesPlace q') → Tracks Eq (checkIndices p q) (checkIndices p q') s lowered
-  indicesOf : ∀ (q q' : Place) s lowered, 5 * sizeOf q + 2 < n → WrapsPlace q q' →
-    Start p s lowered (releasesPlace q') → Tracks Eq (indicesOf p q) (indicesOf p q') s lowered
+  indicesOf : ∀ typed (q q' : Place) s lowered, 5 * sizeOf q + 2 < n → WrapsPlace q q' →
+    Start p s lowered (releasesPlace q') → Tracks Eq (indicesOf p typed q) (indicesOf p typed q') s lowered
   checkIndex : ∀ base (i j : Expr) s lowered, 5 * sizeOf i + 4 < n → WrapsInner i j → IndexHeld i j →
     Start p s lowered (releasesIn j) → Tracks Eq (checkIndex p base i) (checkIndex p base j) s lowered
   requireOwnOrigin : ∀ (q q' : Place) s lowered, 5 * sizeOf q + 1 < n → WrapsPlace q q' →

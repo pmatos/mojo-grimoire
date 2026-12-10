@@ -105,8 +105,8 @@ theorem checkAssign_steady (prog : Program) {x y : Name} {e : Expr} (plain : pla
     unfold rejectBinarySelf
     split <;> simp [plainIndices]
   unfold checkAssign
-  simp only [self, pure_bind, rejectSetterOnly, rejectSubscriptTarget, valueSubscript, checkIndices_eq,
-    indicesOf_atVar, plainExpr_listUnknown plain, plainExpr_wrongIntLiteral plain, Option.isSome_none,
+  simp only [self, pure_bind, rejectSetterOnly, rejectSubscriptTarget, valueSubscript, checkIndices_var,
+    plainExpr_listUnknown plain, plainExpr_wrongIntLiteral plain, Option.isSome_none,
     Bool.or_false, Bool.false_eq_true, ↓reduceIte]
   keep_steps
   all_goals (apply setVar_steady; simp_all [splitPlace])

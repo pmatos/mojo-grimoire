@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Expressions and arguments: readable blocks" =>
 
-:::moduleDocs (fingerprint := "7390551986791621140")
+:::moduleDocs (fingerprint := "5935977134561393188")
 :::
 
 The checking of expressions and of the arguments of calls.
@@ -39,18 +39,19 @@ accepted by `len` and its diagnostic order are described at `lenLiteral`.
 expressions that the destruction of values adds fill and release their
 hidden variables.
 
-:::readable MojoGrimoire.Check.checkExprAs MojoGrimoire.Check.checkOperands MojoGrimoire.Check.typeArg MojoGrimoire.Check.typeArgs MojoGrimoire.Check.ownArgs MojoGrimoire.Check.literalElems MojoGrimoire.Check.lenLiteral MojoGrimoire.Check.lenFirst MojoGrimoire.Check.checkArgs MojoGrimoire.Check.checkArg MojoGrimoire.Check.checkIndices MojoGrimoire.Check.indicesOf MojoGrimoire.Check.checkIndex MojoGrimoire.Check.requireOwnOrigin MojoGrimoire.Check.typePlace (fingerprint := "16810922526792161936")
+:::readable MojoGrimoire.Check.checkExprAs MojoGrimoire.Check.checkOperands MojoGrimoire.Check.typeArg MojoGrimoire.Check.typeArgs MojoGrimoire.Check.ownArgs MojoGrimoire.Check.literalElems MojoGrimoire.Check.lenLiteral MojoGrimoire.Check.lenFirst MojoGrimoire.Check.checkArgs MojoGrimoire.Check.checkArg MojoGrimoire.Check.checkIndices MojoGrimoire.Check.indicesOf MojoGrimoire.Check.checkIndex MojoGrimoire.Check.requireOwnOrigin MojoGrimoire.Check.typePlace (fingerprint := "9486356457066243764")
 *Rule: expressions.* An expression is checked from left to right, and has a
 type:
 
 * a literal has its type, but a string literal is rejected outside
   `print`;
 * the indices of a place are checked (`indicesOf`) as Mojo types
-  the place, from its variable outward: when that fails with an error of
-  the type phase, the place is typed in that order first (`typePlace`),
-  so that an unknown variable or field, or a type that cannot be indexed,
-  comes before an index's error (`checkIndices`); a place
-  through a struct's getter keeps the index's error (`throughGetter`).
+  the place, from its variable outward: each place that a subscript
+  indexes is typed before its index, so that an unknown variable or
+  field, or a type that cannot be indexed, comes before the index's
+  error, and each index is checked once (`checkIndices`); a place
+  through a struct's getter is not typed there, and keeps the index's
+  error (`throughGetter`).
   A subscript of a struct that declares a setter but no getter gives
   `missingMethod` of its getter once its receiver is typed, before its
   index (`rejectMissingGetter`);
