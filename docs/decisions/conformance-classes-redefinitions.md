@@ -13,8 +13,11 @@ conversion to a declared type
 Two functions, or two methods of one struct, whose parameters match are
 "redefinition of function 'F' with identical signature", or "redefinition
 of function 'F', cannot overload on argument conventions" when their
-conventions differ but are of one kind, such as `imm` and `mut`. The
-compiler reports a function's at its declaration, and a method's with the
+conventions differ but are of one kind, such as `imm` and `mut`. When
+their results differ, it is "redefinition of function 'F', cannot
+overload on return type" instead, whether their conventions are the same
+or only of one kind; the human ruled on 2026-12-10 that it is
+`duplicate` too, matched whole (#761). The compiler reports a function's at its declaration, and a method's with the
 struct's members, before them, after every free function's body and every
 struct's own declaration
 ([the type phase's order](semantics-error-order-types.md)). A

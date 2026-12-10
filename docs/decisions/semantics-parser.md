@@ -106,7 +106,9 @@ reads but the subset excludes end with exit 3 too
   `__deinit__` or `__del__` is a `notAMethod`, where the compiler reports
   that it must be a method. A `main` with an `out` parameter, or any
   shape but no parameters and no result, is `noMain`, whose class the
-  compiler's messages for `main` do not map. A free function's `out`
+  compiler's messages for a `main` of the wrong shape do not map; its
+  message for a program with no `main` maps to it
+  ([the entry point](conformance-classes-main.md)). A free function's `out`
   parameter named
   `self` is outside the subset: the compiler reads it as an out parameter
   named `self` and accepts it, and the model exits 3 at the declaration. A

@@ -22,12 +22,19 @@ with `scripts/conformance.py record --mojo WRAPPER` from the nightly
   probes of two errors in one call, of implicit copies, of instantiation
   errors, of missing returns and of declarations.
 - `order6/`: Part 6's probes of the type phase's order whose compiler
-  diagnostic has no class yet (#319), so that the suite cannot hold them;
+  diagnostic had no class when they were recorded (#319);
   those whose unknown type the model classes `invalidType` have agreed
   since #237. `type_review_p10`, two functions of one signature, has had
   the class `duplicate` since the ruling of 2026-12-02 on #319, as have
   the 31 `pairs/` and `singles/` programs of that message; all 32 agree
-  since #454 taught the runner to read a rejection with no location.
+  since #454 taught the runner to read a rejection with no location. The
+  89 programs of "invalid redefinition of 'V'", in `order6/`, `pairs/`,
+  `pairs2/`, `dlprobe/` and `singles/`, and `p96/g3`, with no `main`,
+  were re-recorded with `duplicate` and `noMain` by #319, and agree.
+- `nomain/`: programs with no free function `main`, whose message
+  "module does not contain a 'main' function" is `noMain` (#319), and
+  the errors of the bodies that the compiler reports before it. The
+  suite's programs each have a `main`, so they are here.
 - `order7/`: Part 7's and Part 8's probes of the instantiation phase's order whose
   result differs at `-O0`, an order left undefined (#331), and so are
   unrecorded; or that the model rejects for another reason: a struct's
