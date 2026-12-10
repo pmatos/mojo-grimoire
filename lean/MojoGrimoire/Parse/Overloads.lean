@@ -225,7 +225,7 @@ def TyEnv.resArg (prog : Program) (env : TyEnv) (e : Expr) (t : Option Ty) : Res
     | .transfer _ => .transfer
     | e => if env.refResult prog e then .place (env.mutableAt prog e) else .value
   let litFit := (untypedList e).map fun es u =>
-    env.literalFit prog false u (.list .unknown es) == some true
+    env.literalFit prog u (.list .unknown es) == some true
   ⟨t, form, litFit, constantArg e⟩
 
 /-- Of the arguments `args` of a call, with `typed` what inference gave

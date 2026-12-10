@@ -18,7 +18,8 @@ open MojoGrimoire.Core MojoGrimoire.Check
 those of its subscripts. `print` reads its operands once every operand is
 evaluated, and a place operand lives until it is done. A subscript that
 Mojo reads late calls its getter then, so what the getter last uses dies
-right after it, before `print` writes, and lives until then. -/
+right after it, before `print` writes, and lives until then. A literal is
+built then too, but its elements are evaluated in turn (`elabLate`). -/
 def elabPrintOps (ctx : Ctx) (args : List Expr) (atLoad : List Place) : List Expr → List Expr
   | [] => []
   | e :: rest =>
@@ -31,8 +32,9 @@ def elabPrintOps (ctx : Ctx) (args : List Expr) (atLoad : List Place) : List Exp
       others
     let held := union (union (placeUses ctx (before.filter (isGetter ctx.prog))) earlier) later
     let r := if late then (elabLate ctx e live (union held (usesList ctx.sl rest))).out
-      else (elabExpr ctx false e (if wrapLiteral e then
-        union atLoad (laterLoadUses ctx e rest) else union live (usesList ctx.sl rest))).out
+      else if wrapLiteral e then
+        (elabLate ctx e (union atLoad (laterLoadUses ctx e rest)) (union held (usesList ctx.sl rest))).out
+      else (elabExpr ctx false e (union live (usesList ctx.sl rest))).out
     r :: elabPrintOps ctx args atLoad rest
 
 /-- Elaborates the operands `args` of `print`, given the slots live after

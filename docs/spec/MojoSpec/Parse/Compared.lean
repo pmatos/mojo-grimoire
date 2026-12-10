@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Expected types of literals: readable blocks" =>
 
-:::moduleDocs (fingerprint := "17664953615200843983")
+:::moduleDocs (fingerprint := "6201883992356243480")
 :::
 
 The types that inference expects of literals, and of a literal compared
@@ -48,7 +48,7 @@ $`[e]` of type $`\mathsf{Int}` that holds one stays a literal, so that
 no index is computed from it, as Mojo computes none.
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.leafTy MojoGrimoire.Parse.TyEnv.literalFit MojoGrimoire.Parse.TyEnv.heldCopy MojoGrimoire.Parse.converts (fingerprint := "5327246285910494339")
+:::readable MojoGrimoire.Parse.TyEnv.leafTy MojoGrimoire.Parse.TyEnv.literalFit MojoGrimoire.Parse.TyEnv.heldCopy MojoGrimoire.Parse.converts (fingerprint := "1218702406948008155")
 *Rule: the fit of a compared literal.* The literal is inferred once with
 no type expected, so that an operator or a call of a struct in it is a
 call of the method it calls. An element of it then has the type its form
@@ -69,7 +69,7 @@ decides which error comes first, as `MojoGrimoire.Check.keepsBefore`
 decides it.
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.retype MojoGrimoire.Parse.TyEnv.retypeList MojoGrimoire.Parse.TyEnv.compared (fingerprint := "13316719518305582439")
+:::readable MojoGrimoire.Parse.TyEnv.retype MojoGrimoire.Parse.TyEnv.retypeList MojoGrimoire.Parse.TyEnv.compared (fingerprint := "5862030932500133332")
 *Rule: a compared literal's type.* A literal that fits the type $`t` of
 the operand it is compared with takes $`t`, and so does one on the right
 of $`==` or $`!=` of a list whose fit is not known. Inference does
