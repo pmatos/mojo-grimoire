@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Reading and transferring: readable blocks" =>
 
-:::moduleDocs (fingerprint := "7809245286017861596")
+:::moduleDocs (fingerprint := "8967057181390139730")
 :::
 
 Reading a place as a value, and transferring the value out of it, Mojo's
@@ -23,7 +23,7 @@ A transfer needs a value with an origin of its own, initialized, in a
 variable that the function owns or holds `mut`, and leaves the place
 uninitialized.
 
-:::readable MojoGrimoire.Check.requireImplicitCopy MojoGrimoire.Check.copyLast MojoGrimoire.Check.copyLastIfList MojoGrimoire.Check.copyLastIfList_list MojoGrimoire.Check.copyLastIfList_other MojoGrimoire.Check.copyPlace MojoGrimoire.Check.noOwnOrigin MojoGrimoire.Check.requireTransferable MojoGrimoire.Check.markMoved MojoGrimoire.Check.transferPlace (fingerprint := "2989526271572451544")
+:::readable MojoGrimoire.Check.requireImplicitCopy MojoGrimoire.Check.copyLast MojoGrimoire.Check.copyLastIfList MojoGrimoire.Check.copyLastIfList_list MojoGrimoire.Check.copyLastIfList_other MojoGrimoire.Check.copyPlace MojoGrimoire.Check.noOwnOrigin MojoGrimoire.Check.requireTransferable MojoGrimoire.Check.markMoved MojoGrimoire.Check.transferPlace (fingerprint := "15440101090654758518")
 *Rule: reading and moving a place.* Using a place $`p` as a value copies it
 implicitly: $`p` must be initialized, and its type implicitly copyable,
 while copies are checked (`copyChecks`). A check that reports an implicit

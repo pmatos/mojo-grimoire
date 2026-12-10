@@ -13,16 +13,17 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Declarations: readable blocks" =>
 
-:::moduleDocs (fingerprint := "2905481376168539855")
+:::moduleDocs (fingerprint := "5281061570472843257")
 :::
 
 The checks of declarations made as they are resolved, before any body:
 names that must be distinct, a function's signature, and a struct's
 fields and initializers.
 
-:::readable MojoGrimoire.Check.checkDistinct (fingerprint := "11816127125804813338")
+:::readable MojoGrimoire.Check.checkDistinct MojoGrimoire.Check.checkFieldNames (fingerprint := "15764301707396121594")
 *Rule: declarations.* Names that must be unique are rejected when one
-repeats. The conventions of each declaration's parameters are checked on
+repeats: a struct's fields have distinct names, and no method of a struct
+has the name of one of its fields (`checkFieldNames`). The conventions of each declaration's parameters are checked on
 the declaration alone (`MojoGrimoire.Check.Shape`).
 :::
 
@@ -33,7 +34,7 @@ a type in which a variable hides a name is `valueAsType`, and a type that
 names a struct the program does not declare is `unknownVariable`.
 :::
 
-:::readable MojoGrimoire.Check.checkFieldDecls MojoGrimoire.Check.overloadKind MojoGrimoire.Check.initSignature MojoGrimoire.Check.repeatedInit MojoGrimoire.Check.checkCopyField MojoGrimoire.Check.checkInitList MojoGrimoire.Check.checkInitDecls (fingerprint := "5484956108558106915")
+:::readable MojoGrimoire.Check.checkFieldDecls MojoGrimoire.Check.overloadKind MojoGrimoire.Check.initSignature MojoGrimoire.Check.repeatedInit MojoGrimoire.Check.checkCopyField MojoGrimoire.Check.checkInitList MojoGrimoire.Check.checkInitDecls (fingerprint := "15343930830887034273")
 *Rule: a struct's fields and initializers.* A struct's fields have
 distinct names, no method has a field's name, its destructor has the
 shape of a destructor (`checkDeinitShape`), and no initializer repeats the

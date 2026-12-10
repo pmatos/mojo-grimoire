@@ -244,6 +244,12 @@ The classes of a type whose name is no type of the program, one that a
 variable hides and one that names no declaration, are recorded in
 [types of names](conformance-classes-types.md).
 
+## Structs that break a declared trait
+
+A struct that breaks a rule of a trait it declares is `traitConformance`;
+the messages are recorded in
+[structs that break a declared trait](conformance-classes-traits.md).
+
 ## Variables declared again
 
 The `duplicate` class covers local names, repeated signatures of

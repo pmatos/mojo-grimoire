@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Ownership validity in declaration order" =>
 
-:::moduleDocs (fingerprint := "13530870556955089220")
+:::moduleDocs (fingerprint := "7574042273078078137")
 :::
 
 :::readable MojoGrimoire.Check.ValidationPreservation.Action MojoGrimoire.Check.ValidationPreservation.Accepts MojoGrimoire.Check.ValidationPreservation.FlowPreserves MojoGrimoire.Check.ValidationPreservation.FlowResults (fingerprint := "14824289611444541240")
@@ -26,7 +26,7 @@ A sequence succeeds when each step succeeds and allows the sequence to continue.
 Every selected name must be absent from the list of missing returns. Names are considered in declaration order.
 :::
 
-:::readable MojoGrimoire.Check.ValidationPreservation.errorsStep MojoGrimoire.Check.ValidationPreservation.errorsStep_success MojoGrimoire.Check.ValidationPreservation.errors_eq (fingerprint := "3516277250260704280")
+:::readable MojoGrimoire.Check.ValidationPreservation.errorsStep MojoGrimoire.Check.ValidationPreservation.errorsStep_success MojoGrimoire.Check.ValidationPreservation.errors_eq (fingerprint := "194718196767238513")
 Each body must satisfy its end-of-lifetime obligations. When destruction fails, an earlier invalid use can determine the reported error. Success requires these obligations in every scheduled body.
 :::
 

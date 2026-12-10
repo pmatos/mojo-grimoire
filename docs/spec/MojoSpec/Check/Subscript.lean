@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Assigning a subscript of a struct: readable blocks" =>
 
-:::moduleDocs (fingerprint := "16982294973398659012")
+:::moduleDocs (fingerprint := "6721598130687837642")
 :::
 
 The assignment of a subscript of a struct. Inference makes
@@ -61,7 +61,7 @@ $`\mathsf{notAList}`, as for the other subscripts of a struct used as
 places.
 :::
 
-:::readable MojoGrimoire.Check.checkSetter (fingerprint := "10243318871961380090")
+:::readable MojoGrimoire.Check.checkSetter (fingerprint := "17117543831646741188")
 *Definition: checking a setter call.* Before it checks `q[i] = v` as the
 call `S.__setitem__(q, i, v)`, Mojo checks the types of the getter
 call `q[i]`, which is never made, so its implicit copies and the errors of
