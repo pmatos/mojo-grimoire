@@ -21,7 +21,7 @@ A valid declaration of a visible type that may be declared has a fresh name, wha
 :::
 
 :::readable MojoGrimoire.Soundness.checkedScalarDecl
-In a scope of variables with ordinary names, each owned, `read` or `mut`, each an `Int` or a `Bool`, a list of either when the function's list variables name it, or a struct when it is one of the function's struct parameters, which are `read`, a valid declaration has a fresh name. An initializer that is an expression of the fragment and uses list variables only where the fragment allows has the declared type. The declaration prepends one local to the current scope and marks it initialized exactly when it supplies an initializer; the changes its initializer records are all else it changes.
+In a scope of variables with ordinary names, each a reference of the function or owned, `read` or `mut`, each an `Int` or a `Bool`, a list of either when the function's list variables name it, or a struct when it is one of the function's struct parameters, which are `read`, a valid declaration has a fresh name. An initializer that is an expression of the fragment and uses list variables and references only where the fragment allows has the declared type. The declaration prepends one local to the current scope and marks it initialized exactly when it supplies an initializer; the changes its initializer records are all else it changes.
 :::
 
 ```pins
@@ -33,5 +33,5 @@ MojoGrimoire.Soundness.ScalarStmtCheck.scalar_declarable 48682754282795390
 
 MojoGrimoire.Soundness.checkedDecl 17712293499570735021
 
-MojoGrimoire.Soundness.checkedScalarDecl 13300691861879575175
+MojoGrimoire.Soundness.checkedScalarDecl 6258130131879396022
 ```

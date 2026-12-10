@@ -13,7 +13,7 @@ open MojoSpecSite
 An element assignment uses a named list of scalars. The index gives an `Int` and the value has its element type.
 
 :::readable MojoGrimoire.Soundness.listElementTypeReads MojoGrimoire.Soundness.changeListElementReads MojoGrimoire.Soundness.listElementTypeCheckReads MojoGrimoire.Soundness.skipListIndexRecheck
-The destination has the element type of its list. Recording the change preserves the local bindings. The late recheck for integer subscripts does not apply.
+The destination has the element type of its list. Recording the change of a list variable that is no reference, when every reference bound with `ref` points into a whole variable, preserves the local bindings. The late recheck for integer subscripts does not apply.
 :::
 
 :::readable MojoGrimoire.Soundness.finishListElementReads MojoGrimoire.Soundness.checkedListElementAssignPresent MojoGrimoire.Soundness.checkedListElementAssign
@@ -23,7 +23,7 @@ An accepted assignment leaves the scope unchanged and, in live ownership validat
 ```pins
 MojoGrimoire.Soundness.listElementTypeReads 8251702175181955668
 
-MojoGrimoire.Soundness.changeListElementReads 13957413912026561300
+MojoGrimoire.Soundness.changeListElementReads 12130301917146679687
 
 MojoGrimoire.Soundness.listElementTypeCheckReads 17647800650969531522
 
@@ -31,7 +31,7 @@ MojoGrimoire.Soundness.skipListIndexRecheck 11532246661914895076
 
 MojoGrimoire.Soundness.finishListElementReads 16339539346380102386
 
-MojoGrimoire.Soundness.checkedListElementAssignPresent 15589104959158260817
+MojoGrimoire.Soundness.checkedListElementAssignPresent 17363488163181687636
 
-MojoGrimoire.Soundness.checkedListElementAssign 12096182353014410694
+MojoGrimoire.Soundness.checkedListElementAssign 5239504082993061723
 ```

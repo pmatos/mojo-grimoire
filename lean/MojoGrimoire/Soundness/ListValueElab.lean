@@ -125,15 +125,19 @@ theorem listLocalTypes_params {L : List Name} (params : List Param)
   exact False.elim (fresh prm here (by rwa [same]))
 
 /-- The suffix's type environment keeps the list-local classification
-after a statement that introduces no reference binding. -/
+after a statement that binds no list name with `ref`. -/
 theorem ListLocalTypes.scopeAfter {L : List Name} {env : TyEnv} (types : ListLocalTypes L env)
     (prog : Program) (slots : Slots) (s : Stmt)
-    (direct : ∀ x e, s ≠ .refDecl x e)
+    (refs : ∀ x e, s = .refDecl x e → x ∉ L)
     (declares : ∀ x t init, s = .decl x t init → x ∈ L → ∃ u, t = .list u ∧ (u = .int ∨ u = .bool)) :
     ListLocalTypes L (Elab.scopeAfter prog slots env s).2 := by
   cases s with
   | decl x t init => exact types.bind (declares x t init rfl)
-  | refDecl x e => exact (direct x e rfl).elim
+  | refDecl x e =>
+    simp only [Elab.scopeAfter]
+    split
+    · exact types.bind fun inL => absurd inL (refs x e rfl)
+    · exact types
   | _ => exact types
 
 end MojoGrimoire.Soundness

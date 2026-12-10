@@ -15,31 +15,31 @@ A valid scalar statement, in either phase of validation, whether or not it is re
 :::
 
 :::readable MojoGrimoire.Soundness.checkedDeclStmt MojoGrimoire.Soundness.checkedAssignStmt
-Take statements whose expressions are expressions of the fragment of struct parameters. A declaration introduces a fresh ordinary local, named like no struct parameter, a scalar that is no list variable. An assignment fills the existing target. In both cases the expression uses list variables only where the fragment allows, and the store satisfies the type and initialization facts of the resulting frame.
+Take statements whose expressions are expressions of the fragment of struct parameters. A declaration introduces a fresh ordinary local, named like no struct parameter and no reference, a scalar that is no list variable. An assignment fills the existing target, which no reference name names. In both cases the expression uses list variables and references only where the fragment allows, and the store satisfies the type and initialization facts of the resulting frame.
 :::
 
 :::readable MojoGrimoire.Soundness.checkedListDeclStmt
-A declaration of a list variable, named like no struct parameter, whose elements are such expressions that use list variables only where the fragment allows, introduces a fresh ordinary local that holds its list, and the store satisfies the type and initialization facts of the resulting frame.
+A declaration of a list variable, named like no struct parameter and no reference, whose elements are such expressions that use list variables and references only where the fragment allows, introduces a fresh ordinary local that holds its list, and the store satisfies the type and initialization facts of the resulting frame.
 :::
 
 :::readable MojoGrimoire.Soundness.checkedPrintStmt MojoGrimoire.Soundness.checkedPassStmt
-For such a print, whose arguments also use list variables only where the fragment allows, the argument checks produce the types needed to print every value. Printing and passing both preserve the existing local bindings.
+For such a print, whose arguments also use list variables and references only where the fragment allows, the argument checks produce the types needed to print every value. Printing and passing both preserve the existing local bindings.
 :::
 
 ```pins
-MojoGrimoire.Soundness.CheckedScalarStmt 7216042622978643304
+MojoGrimoire.Soundness.CheckedScalarStmt 14336959837650684063
 
-MojoGrimoire.Soundness.CheckedScalarStmt.mode 16034045670626543845
+MojoGrimoire.Soundness.CheckedScalarStmt.mode 11074364247145239130
 
-MojoGrimoire.Soundness.CheckedScalarStmt.ofScope 13911166076088000177
+MojoGrimoire.Soundness.CheckedScalarStmt.ofScope 1307810818214500536
 
-MojoGrimoire.Soundness.checkedDeclStmt 13294087360628485925
+MojoGrimoire.Soundness.checkedDeclStmt 10389112459147460714
 
-MojoGrimoire.Soundness.checkedAssignStmt 862820335203827702
+MojoGrimoire.Soundness.checkedAssignStmt 9865943821157464607
 
-MojoGrimoire.Soundness.checkedListDeclStmt 11577630986769197320
+MojoGrimoire.Soundness.checkedListDeclStmt 2829795598781166529
 
-MojoGrimoire.Soundness.checkedPrintStmt 18022865766340264326
+MojoGrimoire.Soundness.checkedPrintStmt 16079954627785359229
 
-MojoGrimoire.Soundness.checkedPassStmt 17279784021113262136
+MojoGrimoire.Soundness.checkedPassStmt 4496784100085422123
 ```

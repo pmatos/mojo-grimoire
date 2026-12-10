@@ -42,9 +42,9 @@ theorem checkSetterReads (prog : Program) (e : Expr) (s : Check.State) :
 /-- Checking an expression statement that is no place reads the state and
 types the expression. -/
 theorem checkedScalarExprStmt {prog : Program} {sig : FunDecl} {s : Check.State} {e : Expr}
-    {L : List Name} {P : List (Name × Ty)} (mode : ScalarMode s) (fragment : OpFunctions prog)
-    (noTemps : s.vars.any (isTempName ·.name) = false) (locals : LocalVars L P s.vars)
-    (h : opExpr prog P e = true) (avoid : opListUses prog L e = true)
+    {L R : List Name} {P : List (Name × Ty)} (mode : ScalarMode s) (fragment : OpFunctions prog)
+    (noTemps : s.vars.any (isTempName ·.name) = false) (locals : LocalVars L R P s.vars)
+    (h : opExpr prog P e = true) (avoid : opListUses prog L R e = true)
     (place : ∀ p, e ≠ .place p) :
     CheckReads (checkSimple prog sig (.expr e)) s
       (fun _ => ∃ t, ScalarTypedAs prog (Strict s) s.vars e t) := by
@@ -88,15 +88,15 @@ termination_by structural p
 locates it. It does not require the variable, or the field of one, to be
 initialized. -/
 theorem checkedPlaceExprStmt {prog : Program} {sig : FunDecl} {s : Check.State} {p : Place}
-    {L : List Name} {P : List (Name × Ty)} (locals : LocalVars L P s.vars)
-    (h : opExpr prog P (.place p) = true) (avoid : opListUses prog L (.place p) = true)
+    {L R : List Name} {P : List (Name × Ty)} (locals : LocalVars L R P s.vars)
+    (h : opExpr prog P (.place p) = true) (avoid : opListUses prog L R (.place p) = true)
     (notElem : ∀ q i, p ≠ .index q i) :
     CheckReads (checkSimple prog sig (.expr (.place p))) s
       (fun _ => ∃ t, ScalarTypedAs prog False s.vars (.place p) t) := by
   rw [Check.checkSimple_expr_place]
   cases p with
   | var x =>
-    have out : x ∉ L := by simpa [opListUses] using avoid
+    obtain ⟨out, notR⟩ := opListUses_var avoid
     have notP : P.lookup x = none := by simpa [opExpr] using h
     have tyReads : CheckReads (Check.placeTy prog (.var x)) s
         (fun _ => ∃ v, s.vars.find? (·.name == x) = some v) := by
@@ -111,7 +111,7 @@ theorem checkedPlaceExprStmt {prog : Program} {sig : FunDecl} {s : Check.State} 
     have name : v.name = x :=
       eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
     have scalar := locals.scalar (List.mem_of_find?_eq_some found) (by rw [name]; exact out)
-      (by rw [name]; exact notP)
+      (by rw [name]; exact notR) (by rw [name]; exact notP)
     exact CheckReads.pure s ⟨v.ty, .var found scalar.1 scalar.2 (fun absurd => absurd.elim)⟩
   | field q f =>
     have fr : fieldRead prog P (.field q f) = true := by simpa [opExpr] using h
@@ -135,10 +135,10 @@ theorem checkedPlaceExprStmt {prog : Program} {sig : FunDecl} {s : Check.State} 
 index and reads the list, which must be initialized where the checker
 validates ownership, and types the element. -/
 theorem checkedElemExprStmt {prog : Program} {sig : FunDecl} {s : Check.State} {x : Name} {i : Expr}
-    {L : List Name} {P : List (Name × Ty)} (mode : ScalarMode s) (fragment : OpFunctions prog)
-    (noTemps : s.vars.any (isTempName ·.name) = false) (locals : LocalVars L P s.vars)
+    {L R : List Name} {P : List (Name × Ty)} (mode : ScalarMode s) (fragment : OpFunctions prog)
+    (noTemps : s.vars.any (isTempName ·.name) = false) (locals : LocalVars L R P s.vars)
     (h : opExpr prog P (.place (.index (.var x) i)) = true)
-    (avoid : opListUses prog L (.place (.index (.var x) i)) = true) :
+    (avoid : opListUses prog L R (.place (.index (.var x) i)) = true) :
     CheckReads (checkSimple prog sig (.expr (.place (.index (.var x) i)))) s
       (fun _ => ∃ t, ScalarTypedAs prog (Strict s) s.vars (.place (.index (.var x) i)) t) := by
   simp only [opExpr, Bool.and_eq_true, Option.isNone_iff_eq_none] at h
@@ -174,10 +174,10 @@ theorem checkedElemExprStmt {prog : Program} {sig : FunDecl} {s : Check.State} {
     exact CheckReads.pure s ⟨u, .elem found access ty scalar init typed⟩
 
 /-- A checked expression statement keeps the frame and every variable's state. -/
-theorem checkedExprStmt {L : List Name} {P : List (Name × Ty)} {prog sig res s s' e} (mode : ScalarMode s)
-    (locals : ScalarVars L P s.vars) (fragment : OpFunctions prog) (h : opExpr prog P e = true)
-    (avoid : opListUses prog L e = true) (check : (checkSimple prog sig (.expr e)).run s = .ok ((),s')) :
-    CheckedScalarStmt prog L P res (.expr e) s s' := by
+theorem checkedExprStmt {L R : List Name} {P : List (Name × Ty)} {prog sig res s s' e} (mode : ScalarMode s)
+    (locals : ScalarVars L R P s.vars) (fragment : OpFunctions prog) (h : opExpr prog P e = true)
+    (avoid : opListUses prog L R e = true) (check : (checkSimple prog sig (.expr e)).run s = .ok ((),s')) :
+    CheckedScalarStmt prog L R P res (.expr e) s s' := by
   by_cases place : ∃ p, e = .place p
   · obtain ⟨p, rfl⟩ := place
     by_cases elem : ∃ q i, p = .index q i

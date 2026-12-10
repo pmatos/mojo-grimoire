@@ -110,8 +110,8 @@ theorem elemMissingReads {prog : Program} {s : Check.State} {x : Name} {i : Expr
 /-- Reading an element of a named list variable, at an index whose own
 check reads the state, reads the state. Success types the index at `Int`
 and the element at the list's element type. -/
-theorem checkedListElement {prog : Program} {s : Check.State} {L : List Name} {P : List (Name × Ty)}
-    {x : Name} {i : Expr} (mode : ScalarMode s) (locals : LocalVars L P s.vars)
+theorem checkedListElement {prog : Program} {s : Check.State} {L R : List Name} {P : List (Name × Ty)}
+    {x : Name} {i : Expr} (mode : ScalarMode s) (locals : LocalVars L R P s.vars)
     (inL : x ∈ L) (notP : P.lookup x = none) (list : ∀ t es, i ≠ .list t es) (str : ∀ a, i ≠ .str a)
     (index : ∀ ref, CheckReads (checkExprAs prog ref i) s
       (ScalarTypedAs prog (Strict s) s.vars i)) (ref : Bool) :

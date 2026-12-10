@@ -13,7 +13,7 @@ open MojoSpecSite
 The literal of a list declaration is validated as the initializer of `List[u]`: each element as an owned argument of the type `u`, then each place it reads, again, once every element is evaluated. A valid declaration types every element at `u`, and adds the list, initialized, to the variables.
 
 :::readable MojoGrimoire.Soundness.literalPlaceLocs_of_opExpr MojoGrimoire.Soundness.literalElemLocs_scalar MojoGrimoire.Soundness.checkedListLiteral
-In a program of the fragment of struct parameters and a scope of its variables with ordinary names, a valid list literal of the type `List[u]`, with `u` an `Int` or a `Bool`, whose elements are expressions of the fragment that use list variables only where the fragment allows, changes nothing but the changes recorded, has its type, and types each element at `u`.
+In a program of the fragment of struct parameters and a scope of its variables with ordinary names, a valid list literal of the type `List[u]`, with `u` an `Int` or a `Bool`, whose elements are expressions of the fragment that use list variables and references only where the fragment allows, changes nothing but the changes recorded, has its type, and types each element at `u`.
 :::
 
 :::readable MojoGrimoire.Soundness.checkedListDecl
@@ -21,11 +21,11 @@ In the same scope, a valid list declaration has a fresh name and types each elem
 :::
 
 ```pins
-MojoGrimoire.Soundness.checkedListLiteral 4684855558564806594
-
-MojoGrimoire.Soundness.checkedListDecl 13948696296730681765
-
 MojoGrimoire.Soundness.literalPlaceLocs_of_opExpr 9712983861576893711
 
 MojoGrimoire.Soundness.literalElemLocs_scalar 9631910351951185771
+
+MojoGrimoire.Soundness.checkedListLiteral 2396187807778308017
+
+MojoGrimoire.Soundness.checkedListDecl 2416371778041262318
 ```

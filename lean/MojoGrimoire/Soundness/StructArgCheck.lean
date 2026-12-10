@@ -87,8 +87,8 @@ theorem placeTyFound (prog : Program) (s : Check.State) {x : Name} : ∀ {p : Pl
 
 /-- Reading or copying a field of a struct parameter, in a frame of the
 fragment, changes nothing and types the read. -/
-theorem fieldTyped {prog : Program} {L : List Name} {P : List (Name × Ty)} {s : Check.State} {p : Place}
-    (strict : Prop) (locals : LocalVars L P s.vars) (h : fieldRead prog P p = true) (asRef : Bool) :
+theorem fieldTyped {prog : Program} {L R : List Name} {P : List (Name × Ty)} {s : Check.State} {p : Place}
+    (strict : Prop) (locals : LocalVars L R P s.vars) (h : fieldRead prog P p = true) (asRef : Bool) :
     CheckReads (usePlace prog asRef p) s (ScalarTypedAs prog strict s.vars (.place p)) := by
   obtain ⟨x, t, u, steps, inP, path, typed, scalar, notVar⟩ := fieldRead_parts h
   cases found : s.vars.find? (·.name == x) with
@@ -120,8 +120,8 @@ theorem fieldTyped {prog : Program} {L : List Name} {P : List (Name × Ty)} {s :
 
 /-- Checking a field read of a struct parameter as an operand, in a frame
 of the fragment, changes nothing and types the read. -/
-theorem fieldUse {prog : Program} {L : List Name} {P : List (Name × Ty)} {s : Check.State} {p : Place}
-    (strict : Prop) (locals : LocalVars L P s.vars) (h : fieldRead prog P p = true)
+theorem fieldUse {prog : Program} {L R : List Name} {P : List (Name × Ty)} {s : Check.State} {p : Place}
+    (strict : Prop) (locals : LocalVars L R P s.vars) (h : fieldRead prog P p = true)
     (asRef late : Bool) (target : Option Place) (arg : Bool) :
     CheckReads (checkExprAs prog asRef (.place p) late target arg) s
       (ScalarTypedAs prog strict s.vars (.place p)) := by
@@ -131,8 +131,8 @@ theorem fieldUse {prog : Program} {L : List Name} {P : List (Name × Ty)} {s : C
 
 /-- A field of a `read` struct parameter cannot change: requiring that it
 may rejects. -/
-theorem fieldNotMutable {prog : Program} {L : List Name} {P : List (Name × Ty)} {s : Check.State} {p : Place}
-    (locals : LocalVars L P s.vars) (h : fieldRead prog P p = true) (fit : Fit) :
+theorem fieldNotMutable {prog : Program} {L R : List Name} {P : List (Name × Ty)} {s : Check.State} {p : Place}
+    (locals : LocalVars L R P s.vars) (h : fieldRead prog P p = true) (fit : Fit) :
     CheckReads (requireMutable p fit) s (fun _ => False) := by
   obtain ⟨x, t, -, steps, inP, path, -⟩ := fieldRead_parts h
   rw [Check.requireMutable_eq, (splitPlace_fields path).1]

@@ -1,32 +1,56 @@
 import MojoGrimoire.Check.Binary
 
 /-!
-`not` on a struct's `__bool__` test that elaboration has wrapped in
-releases (#38). The test takes only a `Bool`, wrapped or not
-(`boolTestOf`): before, a wrapped test of an `Int` passed as `not` of an
-`Int`, so the check of the elaborated form accepted what the check of the
-source rejects, and its failure did not follow the source's.
+The inversion that inference makes for `not` on a struct's test, when
+`__bool__` gives no `Bool` (`MojoGrimoire.Core.UnOp.invert`, #420). The
+check takes the `__invert__` of what the test gives: an `Int` gives an
+`Int`, a `Bool` a `Bool`, a struct its method's result, and a type
+without `__invert__` is `missingMethod`. A `var`-free, release-wrapped
+operand no longer changes how `not` is typed, as #38 required.
 -/
 
 namespace MojoGrimoireTest.Check.BoolTestDrops
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
+private def plain : StructDecl :=
+  { name := "S", fields := [], copying := .none, fieldwiseInit := false, init := .none,
+    deinit := .none, methods := [] }
+
+private def invert : StructDecl :=
+  { name := "W", fields := [], copying := .none, fieldwiseInit := false, init := .none,
+    deinit := .none,
+    methods := [⟨"__invert__", [⟨.read, "self", .struct "W"⟩], .bool, [], none⟩] }
+
+private def prog : Program := { structs := [plain, invert], funs := [] }
+
 private def test : Expr := .call (methodCallee "S" "__bool__") [.place (.var "s")]
 
 private def wrapped : Expr := .withDrops test [] [] [.var "s"]
 
-private def rejects : Except CheckError Ty → Bool
-  | .error (.typeMismatch .bool .int) => true
+private def inverts : Except CheckError Ty → Bool
+  | .ok .int => true
   | _ => false
 
-private def accepts : Except CheckError Ty → Bool
+private def invertsToBool : Except CheckError Ty → Bool
   | .ok .bool => true
   | _ => false
 
-#guard rejects (methodUnaryTy {structs := [], funs := []} .not test .int)
-#guard rejects (methodUnaryTy {structs := [], funs := []} .not wrapped .int)
-#guard accepts (unaryTy .not .int)
-#guard accepts (methodUnaryTy {structs := [], funs := []} .not wrapped .bool)
+private def missingInvert (t : Ty) : Except CheckError Ty → Bool
+  | .error (.missingMethod u m) => u == t && m == "__invert__"
+  | _ => false
+
+private def noMisfit : Option CheckError → Bool
+  | none => true
+  | _ => false
+
+#guard inverts (methodUnaryTy prog .invert test .int)
+#guard inverts (methodUnaryTy prog .invert wrapped .int)
+#guard invertsToBool (methodUnaryTy prog .invert wrapped .bool)
+#guard invertsToBool (methodUnaryTy prog .invert wrapped (.struct "W"))
+#guard missingInvert (.struct "S") (methodUnaryTy prog .invert wrapped (.struct "S"))
+#guard missingInvert (.list .int) (methodUnaryTy prog .invert wrapped (.list .int))
+#guard noMisfit (unaryOperandMisfit prog .invert wrapped (some .int))
+#guard (unaryOperandMisfit prog .invert wrapped (some (.list .int))).isSome
 
 end MojoGrimoireTest.Check.BoolTestDrops

@@ -17,7 +17,7 @@ A list change calls the method of its list local with that method's signature: i
 :::
 
 :::readable MojoGrimoire.Soundness.checkedBlankListDecl MojoGrimoire.Soundness.checkedListMutationDecl MojoGrimoire.Soundness.checkedBlankListDeclStmt MojoGrimoire.Soundness.checkedPopDeclStmt MojoGrimoire.Soundness.checkedOpListMutationStmt
-The statement preserves the existing bindings. A declaration adds either a blank scalar list or the scalar result of a pop. An expression statement discards the result without adding a binding.
+The statement preserves the existing bindings. A declaration, under no reference name, adds either a blank scalar list or the scalar result of a pop. An expression statement discards the result without adding a binding.
 :::
 
 ```pins
@@ -35,9 +35,9 @@ MojoGrimoire.Soundness.checkedBlankListDecl 10496091073089412683
 
 MojoGrimoire.Soundness.checkedListMutationDecl 14789315058834490294
 
-MojoGrimoire.Soundness.checkedBlankListDeclStmt 12534510550170341865
+MojoGrimoire.Soundness.checkedBlankListDeclStmt 1342705893605561160
 
-MojoGrimoire.Soundness.checkedPopDeclStmt 3464779562206151444
+MojoGrimoire.Soundness.checkedPopDeclStmt 6819825151117555132
 
-MojoGrimoire.Soundness.checkedOpListMutationStmt 17159579452376926034
+MojoGrimoire.Soundness.checkedOpListMutationStmt 16860981410427928271
 ```

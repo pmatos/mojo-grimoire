@@ -283,7 +283,7 @@ stage, `ends`.
 ```pins
 MojoGrimoire.Check.checkExpr 3223054206876701945
 
-MojoGrimoire.Check.checkPrintArg 4134136519735926903
+MojoGrimoire.Check.checkPrintArg 18171331277271487462
 
 MojoGrimoire.Check.checkConstructed 15505361702813980463
 
@@ -293,7 +293,7 @@ MojoGrimoire.Check.argOwn 16552237331216839305
 
 MojoGrimoire.Check.valueOwn 9917130075395448022
 
-MojoGrimoire.Check.checkInitValue 7978921325269939544
+MojoGrimoire.Check.checkInitValue 18095663717151524500
 
 MojoGrimoire.Check.checkReturnValue 4341647539563404720
 

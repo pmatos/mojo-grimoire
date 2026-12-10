@@ -44,13 +44,13 @@ result is assigned to a whole scalar local. -/
 theorem ListMutation.constructedRoot {prog : Program} {s : Check.State} {e : Expr} {t : Ty}
     {x : Name} {old : VarState}
     (typed : ListMutation prog (Strict s) s.vars e t)
-    (target : s.vars.find? (·.name == x) = some old) (access : ∀ a ∈ s.vars, ScalarAccess a.access) :
+    (target : s.vars.find? (·.name == x) = some old) (access : ScalarAccess old.access) :
     CheckReads (checkConstructed prog (.var x) e) s (fun _ => True) := by
   intro c result next ok
   obtain ⟨recv, name, args, u, sig, rfl, receiver, known, -, changed, borrowed⟩ := typed.signature
-  obtain ⟨_, found, _, list, _, _⟩ := receiver
-  have oldAccess := (access _ (List.mem_of_find?_eq_some target)).notAlias
-  have recvAccess := (access _ (List.mem_of_find?_eq_some found)).notAlias
+  obtain ⟨_, found, recvScalar, list, _, _⟩ := receiver
+  have oldAccess := access.notAlias
+  have recvAccess := recvScalar.notAlias
   rw [Check.checkConstructed_listMethodRoot (s := {s with changes := c}) target found list
     oldAccess recvAccess known changed borrowed] at ok
   cases ok
@@ -59,19 +59,20 @@ theorem ListMutation.constructedRoot {prog : Program} {s : Check.State} {e : Exp
 /-- An accepted assignment of a pop result changes the list and the
 destination local, and preserves the frame. -/
 theorem checkedListMutationAssign {prog : Program} {fd : FunDecl} {s s' : Check.State}
-    {L : List Name} {P : List (Name × Ty)} {x recv name : Name} {res : Ty} {args : List Expr}
-    (locals : ScalarVars L P s.vars) (out : x ∉ L) (notP : P.lookup x = none)
+    {L R : List Name} {P : List (Name × Ty)} {x recv name : Name} {res : Ty} {args : List Expr}
+    (locals : ScalarVars L R P s.vars) (out : x ∉ L) (notR : x ∉ R) (notP : P.lookup x = none)
     (checked : CheckReads (checkExprAs prog false (.method (.var recv) name args)) s
       (ListMutation prog (Strict s) s.vars (.method (.var recv) name args)))
     (ok : (checkSimple prog fd (.assign (.var x) (.method (.var recv) name args))).run s = .ok ((), s')) :
-    CheckedScalarStmt prog L P res (.assign (.var x) (.method (.var recv) name args)) s s' := by
+    CheckedScalarStmt prog L R P res (.assign (.var x) (.method (.var recv) name args)) s s' := by
   obtain ⟨old, new, found, writable, oldName, newName, layout, typed, full, held, state⟩ :=
-    ScalarAssign.assignedRootSource locals (Check.checkExprAs_methodRootModes prog recv name x args)
-      rfl rfl checked (fun _ h t => t.constructedRoot h (fun v mem => (locals.access v mem).1)) ok
+    ScalarAssign.assignedRootSource locals notR (Check.checkExprAs_methodRootModes prog recv name x args)
+      rfl rfl checked (fun old h t => t.constructedRoot h (locals.access.access (List.mem_of_find?_eq_some h)
+        ((eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) h)) ▸ notR))) ok
   have accessible := congrArg (fun q => q.2.2) layout
   have sameType := congrArg (fun q => q.2.1) layout
   have member := List.mem_of_find?_eq_some found
-  have scalar := (locals.access.scalar member (oldName ▸ out) (by rwa [oldName])).2
+  have scalar := (locals.access.scalar member (oldName ▸ out) (oldName ▸ notR) (by rwa [oldName])).2
   rw [state]
   refine .ofScope locals rfl (fun strict => ?_) ?_ rfl rfl rfl
   · rw [← oldName]
@@ -85,19 +86,19 @@ theorem checkedListMutationAssign {prog : Program} {fd : FunDecl} {s s' : Check.
 /-- An accepted assignment of a list literal fills the local list and
 retains the rest of the checker and interpreter frame. -/
 theorem checkedListLiteralAssign {prog : Program} {fd : FunDecl} {s s' : Check.State}
-    {L : List Name} {P : List (Name × Ty)} {x : Name} {u res : Ty} {es : List Expr}
-    (mode : ScalarMode s) (fragment : OpFunctions prog) (locals : ScalarVars L P s.vars)
+    {L R : List Name} {P : List (Name × Ty)} {x : Name} {u res : Ty} {es : List Expr}
+    (mode : ScalarMode s) (fragment : OpFunctions prog) (locals : ScalarVars L R P s.vars) (notR : x ∉ R)
     (elem : u = .int ∨ u = .bool)
-    (exprs : ∀ e ∈ es, opExpr prog P e = true) (uses : ∀ e ∈ es, opListUses prog L e = true)
+    (exprs : ∀ e ∈ es, opExpr prog P e = true) (uses : ∀ e ∈ es, opListUses prog L R e = true)
     (ok : (checkSimple prog fd (.assign (.var x) (.list (.list u) es))).run s = .ok ((), s')) :
-    CheckedScalarStmt prog L P res (.assign (.var x) (.list (.list u) es)) s s' := by
+    CheckedScalarStmt prog L R P res (.assign (.var x) (.list (.list u) es)) s s' := by
   have checked := checkedListLiteral mode fragment locals.noTemps locals.access elem exprs uses
   have valueMode : checkExprAs prog false (.list (.list u) es) false (some (.var x)) =
       checkExpr prog (.list (.list u) es) := by
     unfold checkExpr
     rw [checkExprAs, checkExprAs] <;> first | (intros; contradiction) | rfl
   obtain ⟨old, new, found, writable, oldName, newName, layout, ⟨type, elements⟩, full, held, state⟩ :=
-    ScalarAssign.assignedRootSource locals valueMode rfl rfl checked (by
+    ScalarAssign.assignedRootSource locals notR valueMode rfl rfl checked (by
       intro _ _ _
       rw [Check.checkConstructed_value prog (.var x) (e := .list (.list u) es) (by intro _ _ eq; cases eq)
         (by intro _ _ _ eq; cases eq) (by intro _ _ eq; cases eq)]

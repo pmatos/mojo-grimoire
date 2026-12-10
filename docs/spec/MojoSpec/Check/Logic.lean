@@ -115,7 +115,7 @@ MojoGrimoire.Check.passLeft 595265551370755049
 
 MojoGrimoire.Check.testOperand 14741991757669824761
 
-MojoGrimoire.Check.operatorArity 178871593714400395
+MojoGrimoire.Check.operatorArity 5601710039923366594
 
 MojoGrimoire.Check.operatorMisfit 9215680027990845174
 
@@ -131,5 +131,5 @@ MojoGrimoire.Check.copiedValue 16782861134307614584
 
 MojoGrimoire.Check.leftConvention 14093701786619119381
 
-MojoGrimoire.Check.checkedBinaryTy 6844131796432595774
+MojoGrimoire.Check.checkedBinaryTy 8184794004028918087
 ```
