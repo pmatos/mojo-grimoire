@@ -238,4 +238,110 @@ theorem rejectIntLiteral_eq (p : Program) (fit : Fit) (misfit : CheckM (Option T
     rejectIntLiteral (elabProgram p) fit misfit reads = rejectIntLiteral p fit misfit reads := by
   simp only [rejectIntLiteral, recheckLocs_eq]
 
+theorem originNames_eq (p : Program) (fd : FunDecl) (t : Thunk Bool) (os : List Name) :
+    originNames (elabProgram p) (elabFun p fd) t os = originNames p fd t os := by
+  induction os with
+  | nil => rfl
+  | cons o os ih =>
+    have params : (elabFun p fd).params = fd.params := rfl
+    have name : (elabFun p fd).name = fd.name := rfl
+    simp only [originNames, params, name, byValueIn_eq, ih]
+
+theorem methodSignature_eq (p : Program) (s : Name) (fd : FunDecl) (t : Thunk Bool) :
+    methodSignature (elabProgram p) s (elabFun p fd) t = methodSignature p s fd t := by
+  have shape : checkMethodShape s (elabFun p fd) = checkMethodShape s fd := rfl
+  have op : operatorMisfit (elabFun p fd) = operatorMisfit fd := rfl
+  have os : (elabFun p fd).origin = fd.origin := rfl
+  simp only [methodSignature, checkSignature_eq, originNames_eq, os, shape, op]
+
+/-- The declarations resolve the same structs in their order under the
+declarations of the explicit form, which keep every signature and every
+struct's fields. -/
+theorem resolvedFrom_eq (p : Program) (ds : List Decl) (started : List Name) :
+    resolvedFrom (elabProgram p) ds started = resolvedFrom p ds started := by
+  induction ds generalizing started with
+  | nil => rfl
+  | cons d ds ih =>
+    cases d with
+    | func i =>
+      have hf : (elabProgram p).funs[i]? = p.funs[i]?.map (elabFun p) := by simp [elabProgram]
+      simp only [resolvedFrom, hf]
+      cases p.funs[i]? with
+      | none => simp only [Option.map_none, ih]
+      | some fd => simp only [Option.map_some, resolveSignature_eq, ih]
+    | struct i ms =>
+      have hs : (elabProgram p).structs[i]? = p.structs[i]?.map (elabStruct p) := by simp [elabProgram]
+      simp only [resolvedFrom, hs]
+      cases p.structs[i]? with
+      | none => simp only [Option.map_none, ih]
+      | some sd =>
+        have name : (elabStruct p sd).name = sd.name := rfl
+        simp only [Option.map_some, name, resolveReached_eq, ih]
+
+theorem resolvedInOrder_eq (p : Program) : resolvedInOrder (elabProgram p) = resolvedInOrder p := by
+  simp only [resolvedInOrder, declOrder_eq, resolvedFrom_eq]
+
+theorem methodResolution_eq (p : Program) (s : Name) (fd : FunDecl) :
+    methodResolution (elabProgram p) s (elabFun p fd) = methodResolution p s fd := by
+  have len : (elabProgram p).structs.length = p.structs.length := by simp [elabProgram]
+  simp only [methodResolution, resolveStruct_eq, len, resolvedInOrder_eq, methodSignature_eq]
+
+theorem funResolution_eq (p : Program) (fd : FunDecl) :
+    funResolution (elabProgram p) (elabFun p fd) = funResolution p fd := by
+  have outs : checkOuts (elabFun p fd).name (elabFun p fd).params = checkOuts fd.name fd.params := rfl
+  have conv : checkConventions (elabFun p fd).name (elabFun p fd).params =
+      checkConventions fd.name fd.params := rfl
+  have os : (elabFun p fd).origin = fd.origin := rfl
+  simp only [funResolution, checkFunctionName_eq, outs, resolvedInOrder_eq, resolveSignature_eq, conv,
+    checkSignature_eq, originNames_eq, os]
+
+/-- The resolution of a callee, a free function or a method that an
+operator or a subscript calls, is the same under the declarations of the
+explicit form, which keep every signature and every struct. -/
+theorem calleeResolution_eq (p : Program) (f : Name) :
+    calleeResolution (elabProgram p) f = calleeResolution p f := by
+  unfold calleeResolution
+  rw [findStruct_eq, findFun_eq]
+  cases findStruct p f with
+  | some _ => rfl
+  | none =>
+    cases hf : findFun p f with
+    | some fd => simp only [Option.map_none, Option.isSome_none, Option.map_some, funResolution_eq]
+    | none =>
+      simp only [Option.map_none, Option.isSome_none]
+      cases calleeMethod f with
+      | none => rfl
+      | some c =>
+        obtain ⟨s, m, r⟩ := c
+        simp only [findStruct_eq]
+        cases findStruct p s with
+        | none => rfl
+        | some sd =>
+          simp only [Option.map_some, Option.bind_some, findMethod_eq]
+          cases findMethod sd m with
+          | none => rfl
+          | some fd => simp only [Option.map_some, methodResolution_eq]
+
+theorem structMisfit_eq (p : Program) (t : Ty) (m : Name) :
+    structMisfit (elabProgram p) t m = structMisfit p t m := by
+  cases t with
+  | struct s =>
+    simp only [structMisfit, findStruct_eq]
+    cases findStruct p s with
+    | none => rfl
+    | some sd =>
+      simp only [Option.map_some, Option.bind_some, findMethod_eq]
+      cases findMethod sd m with
+      | none => rfl
+      | some fd => simp only [Option.map_some, methodResolution_eq]
+  | _ => rfl
+
+theorem resolveCallee_eq (p : Program) (f : Name) (recv : CheckM Unit) :
+    resolveCallee (elabProgram p) f recv = resolveCallee p f recv := by
+  simp only [resolveCallee, calleeResolution_eq]
+
+theorem lateResolution_eq (p : Program) (f : Name) :
+    lateResolution (elabProgram p) f = lateResolution p f := by
+  simp only [lateResolution, calleeResolution_eq]
+
 end MojoGrimoire.Check.SwapPreservation

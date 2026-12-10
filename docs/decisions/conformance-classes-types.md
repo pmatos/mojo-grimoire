@@ -29,10 +29,11 @@ the body, and before the declaration's initializer, its reuse of a name
 and the arguments of `List[T](...)`, as the compiler does. Among the
 declarations, it takes its place in the type phase's order
 ([semantics-error-order-types.md](semantics-error-order-types.md#the-order-of-the-type-phase)).
-The compiler also resolves a function's or a method's
-signature where a body first refers to it, and a struct's `__init__`
-signature with the struct, in declaration order, where the model checks a
-signature with its body (#231). And
+A function's or a method's signature is resolved where a body first
+refers to it, and a struct's `__init__` signature with the struct, in
+declaration order, as the compiler does
+([the order](semantics-error-order-types.md#resolving-a-signature-where-a-body-first-uses-it),
+#231). And
 `ref r = List[T]()` stays `notAReference`, while `List[T]()` passed to a
 `mut` parameter is `valueAsType` of the name it hides, before the
 temporary's mutability, as the compiler reports it (#367); any other

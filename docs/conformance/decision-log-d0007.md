@@ -5,6 +5,25 @@ This page holds the detail of
 whose summary stays in the decision log. It was moved out of the log on
 2026-12-02, so that the log stays within the file-size budget (#423).
 
+## Summary
+
+The decision log held this summary of the entry until 2026-12-10,
+when it came to keep one line for each entry and the fields moved here
+(#853).
+
+- Date: 2026-11-19
+- Mojo release and commit: 1.3.0.dev2026111905
+  ([detail](#mojo-release-and-commit))
+- Program: n/a
+- Compiler: n/a
+- Model: n/a
+- Classification: n/a, a pin is not a disagreement
+- Decision and rationale: the human ruled on 2026-11-19 that the reference
+  is the latest nightly, pinned as the wheel `mojo==1.3.0.dev2026111905`
+  from Modular's nightly index and checked by sha256 (#160). Every suite
+  program was recorded again from it; what changed, and how the wheels
+  are checked, is [below](#the-wheels).
+
 ## Mojo release and commit
 
 1.3.0.dev2026111905, which reports `Mojo 1.3.0.dev2026111905 (a549e6a6)`;

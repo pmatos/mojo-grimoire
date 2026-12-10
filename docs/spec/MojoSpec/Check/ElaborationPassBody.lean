@@ -30,6 +30,10 @@ An ordinary body starts with its parameters in scope and control at entry. If it
 For any number of `pass` statements, an ordinary function with a value result has exactly the same type and ownership verdict in the explicit program as in the source program. Owned managed arguments end before the first statement. Mutable and borrowed arguments survive for the caller. A required return is still reported missing.
 :::
 
+:::readable MojoGrimoire.Check.PassBodyPreservation.methodSignature_noOrigin
+A method's signature with no declared origin is checked the same in the explicit program as in the source program, whatever the test of a `read` parameter used by value, since that test reads only an origin.
+:::
+
 ```pins
 MojoGrimoire.Check.PassBodyPreservation.passes 4211164857251942209
 
@@ -60,4 +64,6 @@ MojoGrimoire.Check.PassBodyPreservation.pass_normal 11675513839152785540
 MojoGrimoire.Check.PassBodyPreservation.explicit_normal 15567227938841870645
 
 MojoGrimoire.Check.PassBodyPreservation.pass_body_eq 13370942886701607333
+
+MojoGrimoire.Check.PassBodyPreservation.methodSignature_noOrigin 576044788427495866
 ```
