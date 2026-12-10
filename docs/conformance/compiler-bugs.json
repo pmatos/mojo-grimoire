@@ -206,6 +206,38 @@
       "entry": "compiler-bugs/d0019.json"
     },
     {
+      "decision_log": "D-0020",
+      "issue": 793,
+      "title": "a struct local declared without a value inside a loop or if body and filled field by field crashes the compiler",
+      "suite_programs": [],
+      "entry": "compiler-bugs/d0020.json"
+    },
+    {
+      "decision_log": "D-0021",
+      "issue": 861,
+      "title": "a field moved out before nested loops that only the inner loop stores again is rejected as consumed while used later",
+      "suite_programs": [
+        "ownership/assign_field_moved_before_nested_loops",
+        "ownership/assign_field_moved_before_nested_loops_print",
+        "ownership/assign_field_moved_before_nested_loops_three",
+        "ownership/assign_field_moved_before_nested_loops_unread"
+      ],
+      "entry": "compiler-bugs/d0021.json"
+    },
+    {
+      "decision_log": "D-0022",
+      "issue": 898,
+      "title": "a field of a value that dies field by field, read only through a sub-field in a while loop, is destroyed before the loop",
+      "suite_programs": [
+        "structs/deinit_field_read_in_loop",
+        "structs/deinit_field_inner_read_in_loop",
+        "structs/deinit_field_read_in_loop_test",
+        "structs/deinit_field_list_read_in_loop",
+        "structs/deinit_method_field_read_in_loop"
+      ],
+      "entry": "compiler-bugs/d0022.json"
+    },
+    {
       "decision_log": null,
       "issue": 846,
       "title": "mojo build hangs on a struct field assigned in a loop with a conditional return and again after the loop",
