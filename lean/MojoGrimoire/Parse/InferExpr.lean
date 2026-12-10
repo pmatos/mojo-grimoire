@@ -266,21 +266,7 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
     (.binary op (borrowedOperand op (seqTy ta) a') (borrowedOperand op (seqTy tb₀) b'),
       some (binaryResult op))
   | .list t es =>
-    match t, exp, es with
-    | .unknown, .int, [e] =>
-      let (e', te) := inferExpr prog env .int e
-      if te == some .int then (if foldable e' then .list .int [e'] else e', some .int)
-      else (.list .unknown [e'], te.map (.array · 1))
-    | .unknown, .int, es =>
-      (.list .int ((inferList prog env (List.replicate es.length .int) es).map (·.1)), some .int)
-    | t, _, es =>
-      let n := es.length
-      let t := if t == .unknown then openLiteralTy exp else t
-      let es' := inferList prog env (List.replicate n (elemExpected t)) es
-      let t' := match t, es'.head?.bind (·.2) with
-        | .unknown, some u => .array u n
-        | t, _ => t
-      (.list t (es'.map (·.1)), if t' == .unknown then none else some t')
+    literalResult t exp (fun u => inferList prog env (List.replicate es.length u) es)
   | .listInit u args =>
     let args' : List Expr := (inferList prog env [] args).map (·.1)
     (.listInit u (match args' with | [a] => [borrowedTransfer a] | as => as),
