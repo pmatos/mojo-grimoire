@@ -1,0 +1,14 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "drop 1",
+    "in 400 0",
+    "in 400 1",
+    "drop 400",
+    "end 402",
+    "drop 402",
+    "drop 2"
+  ],
+  "class": null,
+  "diagnostic": null
+}
