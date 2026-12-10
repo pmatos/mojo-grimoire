@@ -30,7 +30,7 @@ assigns, from the paths that the first one leaves. A place on a line of
 its own, and $`p\,\hat{}` there, move nothing but what their index
 expressions transfer.
 
-:::readable MojoGrimoire.Elab.underField MojoGrimoire.Elab.orderPaths MojoGrimoire.Elab.Scan MojoGrimoire.Elab.markHeld MojoGrimoire.Elab.markEmpty MojoGrimoire.Elab.fillEmpty MojoGrimoire.Elab.holdsAbove MojoGrimoire.Elab.emptyExpr MojoGrimoire.Elab.stateStmt MojoGrimoire.Elab.scanStmt MojoGrimoire.Elab.startHeld MojoGrimoire.Elab.orderedParts MojoGrimoire.Elab.assignedParts
+:::readable MojoGrimoire.Elab.underField MojoGrimoire.Elab.orderPaths MojoGrimoire.Elab.Scan MojoGrimoire.Elab.markHeld MojoGrimoire.Elab.markEmpty MojoGrimoire.Elab.fillEmpty MojoGrimoire.Elab.holdsAbove MojoGrimoire.Elab.emptyExpr MojoGrimoire.Elab.stateStmt MojoGrimoire.Elab.stateBlock MojoGrimoire.Elab.scanStmt MojoGrimoire.Elab.startHeld MojoGrimoire.Elab.orderedParts MojoGrimoire.Elab.assignedParts
 *Definition: the assigned parts of a body.* Which proper parts of a
 value can be slots of their own is decided by scanning the body
 (`scanStmt`, `Scan`). The scan carries, for each variable, the paths that
@@ -56,7 +56,7 @@ its own, and $`p\,\hat{}` there, leave empty only what their index
 expressions move away, since they move nothing else.
 :::
 
-:::readable MojoGrimoire.Elab.scanStmt_state MojoGrimoire.Elab.scanStmt_whileLoop
+:::readable MojoGrimoire.Elab.scanStmt_state MojoGrimoire.Elab.scanBlock_state MojoGrimoire.Elab.scanStmt_whileLoop
 *Theorem: the loop's second iteration.* The paths that the scan leaves
 after a statement or a block are those that `stateStmt` and `stateBlock`
 find, which follow only the paths. So the parts that a loop assigns are
@@ -83,6 +83,8 @@ MojoGrimoire.Elab.emptyExpr 884155266900075036
 
 MojoGrimoire.Elab.stateStmt 9712099077306374675
 
+MojoGrimoire.Elab.stateBlock 399446500961346203
+
 MojoGrimoire.Elab.scanStmt 15735665250509518586
 
 MojoGrimoire.Elab.startHeld 957841098771220485
@@ -92,6 +94,8 @@ MojoGrimoire.Elab.orderedParts 2727653026790997370
 MojoGrimoire.Elab.assignedParts 13665648899411590892
 
 MojoGrimoire.Elab.scanStmt_state 12710234637547948236
+
+MojoGrimoire.Elab.scanBlock_state 14670684510776634400
 
 MojoGrimoire.Elab.scanStmt_whileLoop 6932559453899904552
 ```

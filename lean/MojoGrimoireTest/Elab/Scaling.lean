@@ -37,7 +37,8 @@ private def mainOf (block : List Stmt) : FunDecl :=
 
 /-- The size of the elaborated body of `var a = 1` followed by `block`. -/
 private def elaborated (block : List Stmt) : Nat :=
-  (elabFun { structs := [], funs := [mainOf block] } (mainOf block)).body.length
+  let fd := mainOf block
+  (elabFun { structs := [], funs := [fd] } fd).body.length
 
 /-- One more than the number of the assigned parts of that body. -/
 private def scanned (block : List Stmt) : Nat :=
@@ -54,9 +55,12 @@ private def cost (work : List Stmt → Nat) (block : List Stmt) : IO Nat := do
   pure (stop - start)
 
 /-- Fails unless `work` on `body (2 * n)` costs less than three times what
-it costs on `body n`; `work` is elaboration unless given. -/
+it costs on `body n`; `work` is elaboration unless given. A first,
+discarded count takes the one-time cost of starting the work, which would
+otherwise inflate the count at depth `n`. -/
 private def linear (name : String) (body : Nat → List Stmt) (n : Nat)
     (work : List Stmt → Nat := elaborated) : IO Unit := do
+  let _ ← cost work (body n)
   let small ← cost work (body n)
   let large ← cost work (body (2 * n))
   unless large < 3 * small do

@@ -6,7 +6,8 @@ body twice, and the theorem that the scan of `MojoGrimoire.Elab.Parts`,
 which follows a first iteration's paths without scanning it, finds the
 same parts (#834). The doubled scan used only the paths that the first
 scan left, not its parts, and took time exponential in the depth of nested
-loops.
+loops. Only its loop arm is the reference: a later change to another arm
+of `scanStmt` makes the same change to the same arm here.
 -/
 
 namespace MojoGrimoireTest.Elab.PartsTwice
