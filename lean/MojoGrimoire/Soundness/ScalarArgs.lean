@@ -1,5 +1,6 @@
 import MojoGrimoire.Soundness.ScalarFrame
 import MojoGrimoire.Soundness.Runs
+import MojoGrimoire.Check.Methods
 
 /-!
 The arguments of a call to a function with scalar parameters. Each

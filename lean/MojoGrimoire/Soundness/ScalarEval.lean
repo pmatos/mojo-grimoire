@@ -72,7 +72,29 @@ theorem unaryStep {prog : Program} {vars env} {op a ta t} (arg : ScalarRuns prog
     rintro _ state ⟨⟨v, rfl, hv⟩, grown⟩
     exact (testedScalar (hv.scalar scalar) checked).exec.weaken fun _ _ ⟨hw, more⟩ =>
       ⟨hw, grown.trans more⟩
-  cases a <;> cases op <;> first | exact direct.nested 1 | exact tested.nested 1
+  cases op with
+  | invert =>
+    have inverted : Executes (do invertedResult prog fuel (← evalResult prog fuel env a))
+        m (fun v store => ValueOf t v ∧ Overwrites env m.store store) := by
+      apply run.result.bind
+      rintro _ state ⟨⟨v, rfl, hv⟩, grown⟩
+      cases fuel with
+      | zero => exact Executes.out state _
+      | succ f =>
+        obtain ⟨w, hw, eval⟩ := scalarUnary (hv.scalar scalar) checked
+        have hsv := hv.scalar scalar
+        cases hsv with
+        | int n =>
+          simp only [invertedResult, invertedValue, eval]
+          exact Executes.pure ⟨hw.valueOf, grown⟩
+        | intLit n =>
+          simp only [invertedResult, invertedValue, eval]
+          exact Executes.pure ⟨hw.valueOf, grown⟩
+        | bool b =>
+          simp only [invertedResult, invertedValue, eval]
+          exact Executes.pure ⟨hw.valueOf, grown⟩
+    cases a <;> exact inverted.nested 1
+  | _ => cases a <;> first | exact direct.nested 1 | exact tested.nested 1
 
 /-- An arithmetic or comparison operation on well-typed scalar operands
 gives a value of its type, by the order of `binaryOrder`: each operand,

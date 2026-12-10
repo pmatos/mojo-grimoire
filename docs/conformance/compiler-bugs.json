@@ -181,6 +181,16 @@
       "title": "a List element passed mutably beside the list passed read is not rejected as aliasing, and what the callee reads of the list depends on the optimization level",
       "suite_programs": [],
       "entry": "compiler-bugs/d0017.json"
+    },
+    {
+      "decision_log": "D-0018",
+      "issue": 776,
+      "title": "a loop whose last use of a variable stores into one of its fields destroys the whole variable at the end of each iteration",
+      "suite_programs": [
+        "ownership/assign_field_loop_return",
+        "ownership/assign_field_loop_unused_after"
+      ],
+      "entry": "compiler-bugs/d0018.json"
     }
   ]
 }

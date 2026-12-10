@@ -20,8 +20,8 @@ The releases around an operation that is neither a call nor a method call run on
 A rejection after typing always fails, so a rejection by a misfit tracks itself whatever typing precedes it, and so does the rejection of a folded test, in two states of the same shape.
 :::
 
-:::readable MojoGrimoire.Check.TypeCleanup.boolTest_wraps MojoGrimoire.Check.TypeCleanup.methodUnary_wraps
-A wrapping is a test by `__bool__` exactly where the expression it wraps is, so the type of a unary operation on a wrapping is that on the expression, a rejection included.
+:::readable MojoGrimoire.Check.TypeCleanup.methodUnary_wraps
+The type of a unary operation on a wrapping is that on the expression it wraps, a rejection included.
 :::
 
 :::readable MojoGrimoire.Check.TypeCleanup.unary_step
@@ -42,8 +42,6 @@ MojoGrimoire.Check.TypeCleanup.tracks_rejectMisfit 2091141095651123515
 MojoGrimoire.Check.TypeCleanup.follows_folded 6173387828679819631
 
 MojoGrimoire.Check.TypeCleanup.tracks_folded 9529768073614206209
-
-MojoGrimoire.Check.TypeCleanup.boolTest_wraps 8794555232901516108
 
 MojoGrimoire.Check.TypeCleanup.methodUnary_wraps 7853023310920646647
 
