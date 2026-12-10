@@ -7,11 +7,15 @@ open MojoSpecSite
 
 #doc (Manual) "A write through a reference from a scalar expression" =>
 
-:::moduleDocs (fingerprint := "3117847321075912619")
+:::moduleDocs
 :::
 
 A write `r = e` through a reference starts from a value when validation can be shown to only read the state while it checks `e`. For a scalar expression of the shared grammar this holds in any frame of the fragment, with references in scope, whose origins are whole variables.
 
-:::readable MojoGrimoire.Soundness.refAssign_scalar (fingerprint := "3117847321075912619")
+:::readable MojoGrimoire.Soundness.refAssign_scalar
 *Theorem: a write from a scalar expression starts from a value.* Let `r` be a reference into the variable `y`, and `e` a scalar expression of the grammar, in a frame of the fragment. When validation accepts `r = e`, it records changes only and types `e` at the declared type of `r`. Where ownership is validated, it finds `y` initialized in the state it starts from.
 :::
+
+```pins
+MojoGrimoire.Soundness.refAssign_scalar 3117847321075912619
+```

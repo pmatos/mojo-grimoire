@@ -7,21 +7,39 @@ open MojoSpecSite
 
 #doc (Manual) "Checking and executing simple scalar statements" =>
 
-:::moduleDocs (fingerprint := "8321253477670615720")
+:::moduleDocs
 :::
 
-:::readable MojoGrimoire.Soundness.CheckedScalarStmt MojoGrimoire.Soundness.CheckedScalarStmt.mode MojoGrimoire.Soundness.CheckedScalarStmt.ofScope (fingerprint := "101860457268263409")
+:::readable MojoGrimoire.Soundness.CheckedScalarStmt MojoGrimoire.Soundness.CheckedScalarStmt.mode MojoGrimoire.Soundness.CheckedScalarStmt.ofScope
 A valid scalar statement, in either phase of validation, whether or not it is reachable, keeps the phase and the mode of validation, and leaves the code after it reachable exactly when the code before it was and the statement can finish normally. Where ownership is validated, and every function is safe to call with less fuel, it can execute at any budget, subject to resource exhaustion and to an index out of bounds, finishing normally only if the code after it is reachable. When that code is reachable, its resulting scope agrees with the declared bindings and possible assignments.
 :::
 
-:::readable MojoGrimoire.Soundness.checkedDeclStmt MojoGrimoire.Soundness.checkedAssignStmt (fingerprint := "13745118820288834470")
+:::readable MojoGrimoire.Soundness.checkedDeclStmt MojoGrimoire.Soundness.checkedAssignStmt
 Take statements whose expressions are expressions of the fragment of struct parameters. A declaration introduces a fresh ordinary local, named like no struct parameter and no reference, a scalar that is no list variable. An assignment fills the existing target, which no reference name names. In both cases the expression uses list variables and references only where the fragment allows, and the store satisfies the type and initialization facts of the resulting frame.
 :::
 
-:::readable MojoGrimoire.Soundness.checkedListDeclStmt (fingerprint := "2829795598781166529")
+:::readable MojoGrimoire.Soundness.checkedListDeclStmt
 A declaration of a list variable, named like no struct parameter and no reference, whose elements are such expressions that use list variables and references only where the fragment allows, introduces a fresh ordinary local that holds its list, and the store satisfies the type and initialization facts of the resulting frame.
 :::
 
-:::readable MojoGrimoire.Soundness.checkedPrintStmt MojoGrimoire.Soundness.checkedPassStmt (fingerprint := "13145874616271935657")
+:::readable MojoGrimoire.Soundness.checkedPrintStmt MojoGrimoire.Soundness.checkedPassStmt
 For such a print, whose arguments also use list variables and references only where the fragment allows, the argument checks produce the types needed to print every value. Printing and passing both preserve the existing local bindings.
 :::
+
+```pins
+MojoGrimoire.Soundness.CheckedScalarStmt 14336959837650684063
+
+MojoGrimoire.Soundness.CheckedScalarStmt.mode 11074364247145239130
+
+MojoGrimoire.Soundness.CheckedScalarStmt.ofScope 1307810818214500536
+
+MojoGrimoire.Soundness.checkedDeclStmt 10389112459147460714
+
+MojoGrimoire.Soundness.checkedAssignStmt 9865943821157464607
+
+MojoGrimoire.Soundness.checkedListDeclStmt 2829795598781166529
+
+MojoGrimoire.Soundness.checkedPrintStmt 16079954627785359229
+
+MojoGrimoire.Soundness.checkedPassStmt 4496784100085422123
+```

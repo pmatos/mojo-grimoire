@@ -82,6 +82,10 @@
       {
         "fingerprint": "2071240644992560629",
         "source": "/-- A source statement has ordinary local names, source operands and source\nstatements throughout its nested branches and loops. -/\ndef Stmt.sourceSyntax : Stmt → Bool\n  | .pass => true\n  | .decl x t e => !isTempName x && t.sourceNames && e.all Expr.sourceSyntax\n  | .refDecl x e => !isTempName x && e.sourceSyntax\n  | .assign p e => p.sourceSyntax && e.sourceSyntax\n  | .expr e | .discard e => e.sourceSyntax\n  | .print es => sourceOperands es\n  | .ifElse c a b => c.sourceSyntax && sourceBlock a && sourceBlock b\n  | .whileLoop c b => c.sourceSyntax && sourceBlock b\n  | .ret e => e.all Expr.sourceSyntax\n  | .drop _ | .dropIfPresent _ => false"
+      },
+      {
+        "fingerprint": "3891823992570092117",
+        "source": "/-- A source statement has ordinary local names, source operands and source\nstatements throughout its nested branches and loops. -/\ndef Stmt.sourceSyntax : Stmt → Bool\n  | .pass => true\n  | .decl x t e => !isTempName x && t.sourceNames && e.all Expr.sourceSyntax\n  | .refDecl x e => !isTempName x && e.sourceSyntax\n  | .assign p e => p.sourceSyntax && e.sourceSyntax\n  | .expr e | .discard e => e.sourceSyntax\n  | .print es => sourceOperands es\n  | .ifElse c a b => c.sourceSyntax && sourceBlock a && sourceBlock b\n  | .whileLoop c b => c.sourceSyntax && sourceBlock b\n  | .ret e => e.all Expr.sourceSyntax\n  | .loopExit _ => true\n  | .drop _ | .dropIfPresent _ => false"
       }
     ],
     "MojoGrimoire.Core.StructDecl.sourceSyntax": [
@@ -111,6 +115,10 @@
     "MojoGrimoire.Core.sourceBlock": [
       {
         "fingerprint": "182697069494149920",
+        "source": "/-- All statements of a source block belong to source syntax. -/\ndef sourceBlock : List Stmt → Bool\n  | [] => true\n  | s :: b => s.sourceSyntax && sourceBlock b"
+      },
+      {
+        "fingerprint": "17459404278920178389",
         "source": "/-- All statements of a source block belong to source syntax. -/\ndef sourceBlock : List Stmt → Bool\n  | [] => true\n  | s :: b => s.sourceSyntax && sourceBlock b"
       }
     ],

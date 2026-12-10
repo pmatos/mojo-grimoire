@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The assigned parts of a body: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15065534926952833661")
+:::moduleDocs
 :::
 
 The assigned parts of a function body.
@@ -28,7 +28,7 @@ fields hold nothing before their first assignment, keeps them until the
 variable dies. A place on a line of its own, and $`p\,\hat{}` there, move
 nothing but what their index expressions transfer.
 
-:::readable MojoGrimoire.Elab.underField MojoGrimoire.Elab.orderPaths MojoGrimoire.Elab.Scan MojoGrimoire.Elab.markHeld MojoGrimoire.Elab.markEmpty MojoGrimoire.Elab.fillEmpty MojoGrimoire.Elab.holdsAbove MojoGrimoire.Elab.emptyExpr MojoGrimoire.Elab.scanStmt MojoGrimoire.Elab.startHeld MojoGrimoire.Elab.orderedParts MojoGrimoire.Elab.assignedParts (fingerprint := "13479406718096519161")
+:::readable MojoGrimoire.Elab.underField MojoGrimoire.Elab.orderPaths MojoGrimoire.Elab.Scan MojoGrimoire.Elab.markHeld MojoGrimoire.Elab.markEmpty MojoGrimoire.Elab.fillEmpty MojoGrimoire.Elab.holdsAbove MojoGrimoire.Elab.emptyExpr MojoGrimoire.Elab.scanStmt MojoGrimoire.Elab.startHeld MojoGrimoire.Elab.orderedParts MojoGrimoire.Elab.assignedParts
 *Definition: the assigned parts of a body.* Which proper parts of a
 value can be slots of their own is decided by scanning the body
 (`scanStmt`, `Scan`). The scan carries, for each variable, the paths that
@@ -49,3 +49,29 @@ empty, and `underField` for the paths inside a field. A place on a line of
 its own, and $`p\,\hat{}` there, leave empty only what their index
 expressions move away, since they move nothing else.
 :::
+
+```pins
+MojoGrimoire.Elab.underField 17596869438939597041
+
+MojoGrimoire.Elab.orderPaths 1727190081986756788
+
+MojoGrimoire.Elab.Scan 17684112541228562811
+
+MojoGrimoire.Elab.markHeld 4459834707312024781
+
+MojoGrimoire.Elab.markEmpty 4459834707312024781
+
+MojoGrimoire.Elab.fillEmpty 8466389309454461841
+
+MojoGrimoire.Elab.holdsAbove 12656187804069382003
+
+MojoGrimoire.Elab.emptyExpr 884155266900075036
+
+MojoGrimoire.Elab.scanStmt 11250625945816390042
+
+MojoGrimoire.Elab.startHeld 957841098771220485
+
+MojoGrimoire.Elab.orderedParts 2727653026790997370
+
+MojoGrimoire.Elab.assignedParts 13665648899411590892
+```
