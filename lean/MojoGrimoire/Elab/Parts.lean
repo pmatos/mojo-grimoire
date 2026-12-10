@@ -10,8 +10,11 @@ lie before the assignment (#396). A scan of the body finds those parts. It
 follows, for each variable, the paths that may hold a value and those whose
 value was moved away, so that a struct built field by field, whose fields
 hold nothing before their first assignment, keeps them until the variable
-dies. A place on a line of its own, and `p^` there, move nothing but what
-their indices transfer (#719).
+dies. The parts of a loop are those that its second iteration assigns,
+from the paths that the first one leaves; those paths are followed
+without scanning the body for parts, so nested loops are scanned once
+each (#834). A place on a line of its own, and `p^` there, move nothing
+but what their indices transfer (#719).
 -/
 
 namespace MojoGrimoire.Elab
@@ -97,6 +100,38 @@ def emptyExprs (empty : List (Name × Path)) : List Expr → List (Name × Path)
 end
 
 mutual
+/-- The paths that may hold a value after the statement `s`, and those
+whose value was moved away: what the scan of `s` leaves (`scanStmt_state`),
+found without its parts. A loop may not run, so it leaves both as they
+were. -/
+def stateStmt (held empty : List (Name × Path)) : Stmt → List (Name × Path) × List (Name × Path)
+  | .decl x _t init =>
+    (if init.isSome then markHeld held x [] else held,
+      match init with | some e => fillEmpty (emptyExpr empty e) x [] | none => empty)
+  | .refDecl _ e => (held, emptyExpr empty e)
+  | .assign p e =>
+    let (x, path) := splitPlace p
+    (markHeld held x path, fillEmpty (emptyExpr empty e) x path)
+  | .expr (.place p) | .expr (.transfer p) => (held, emptyPlace empty p)
+  | .expr e | .discard e => (held, emptyExpr empty e)
+  | .print es => (held, emptyExprs empty es)
+  | .ret e => (held, match e with | some e => emptyExpr empty e | none => empty)
+  | .ifElse c a b =>
+    let yes := stateBlock held (emptyExpr empty c) a
+    let no := stateBlock held (emptyExpr empty c) b
+    (yes.1.filter no.1.contains, union yes.2 no.2)
+  | _ => (held, empty)
+
+/-- The paths that may hold a value after the block `b`, and those whose
+value was moved away. -/
+def stateBlock (held empty : List (Name × Path)) : List Stmt → List (Name × Path) × List (Name × Path)
+  | [] => (held, empty)
+  | s :: rest =>
+    let here := stateStmt held empty s
+    stateBlock here.1 here.2 rest
+end
+
+mutual
 /-- The parts that the statement `s` assigns, and the paths that may hold a
 value after it. -/
 def scanStmt (prog : Program) (env : TyEnv) (refs : List Name) (held empty : List (Name × Path))
@@ -126,9 +161,11 @@ def scanStmt (prog : Program) (env : TyEnv) (refs : List Name) (held empty : Lis
     -- A path holds a value after the `if` when both branches leave it held.
     ⟨yes.parts ++ no.parts, yes.held.filter no.held.contains, union yes.empty no.empty⟩
   | .whileLoop c body =>
-    let first := scanBlock prog env refs held (emptyExpr empty c) body
     -- A second iteration replaces what the first one left at the same path.
-    ⟨(scanBlock prog env refs first.held (emptyExpr first.empty c) body).parts, held, empty⟩
+    -- Only the paths of the first are needed, and finding them scans no
+    -- loop nested in it, so nested loops cost time linear in their depth.
+    let first := stateBlock held (emptyExpr empty c) body
+    ⟨(scanBlock prog env refs first.1 (emptyExpr first.2 c) body).parts, held, empty⟩
   | _ => ⟨[], held, empty⟩
 
 /-- The parts that the block `b` assigns, and the paths that may hold a
@@ -147,6 +184,43 @@ def scanBlock (prog : Program) (env : TyEnv) (refs : List Name) (held empty : Li
     let tail := scanBlock prog env refs here.held here.empty rest
     ⟨here.parts ++ tail.parts, tail.held, tail.empty⟩
 end
+
+mutual
+/-- The scan of a statement leaves the paths that `stateStmt` finds. -/
+theorem scanStmt_state (prog : Program) (env : TyEnv) (refs : List Name)
+    (held empty : List (Name × Path)) (s : Stmt) :
+    ((scanStmt prog env refs held empty s).held, (scanStmt prog env refs held empty s).empty) =
+      stateStmt held empty s := by
+  match s with
+  | .ifElse c a b =>
+    simp only [scanStmt, stateStmt, ← scanBlock_state prog env refs held (emptyExpr empty c) a,
+      ← scanBlock_state prog env refs held (emptyExpr empty c) b]
+  | .assign p e => simp only [scanStmt, stateStmt]
+  | .expr e => cases e <;> rfl
+  | .pass | .decl .. | .refDecl .. | .discard _ | .print _ | .whileLoop .. | .ret _ | .drop _
+  | .dropIfPresent _ => rfl
+
+/-- The scan of a block leaves the paths that `stateBlock` finds. -/
+theorem scanBlock_state (prog : Program) (env : TyEnv) (refs : List Name)
+    (held empty : List (Name × Path)) (b : List Stmt) :
+    ((scanBlock prog env refs held empty b).held, (scanBlock prog env refs held empty b).empty) =
+      stateBlock held empty b := by
+  match b with
+  | [] => rfl
+  | s :: rest =>
+    simp only [scanBlock, stateBlock, ← scanStmt_state prog env refs held empty s]
+    exact scanBlock_state prog _ _ _ _ rest
+end
+
+/-- The parts that a loop assigns are those that a second pass over its
+body assigns after a first one: the second iteration replaces what the
+first one left. -/
+theorem scanStmt_whileLoop (prog : Program) (env : TyEnv) (refs : List Name)
+    (held empty : List (Name × Path)) (c : Expr) (body : List Stmt) :
+    (scanStmt prog env refs held empty (.whileLoop c body)).parts =
+      let first := scanBlock prog env refs held (emptyExpr empty c) body
+      (scanBlock prog env refs first.held (emptyExpr first.empty c) body).parts := by
+  simp only [scanStmt, ← scanBlock_state prog env refs held (emptyExpr empty c) body]
 
 /-- A `var` or `mut` parameter starts holding its value whole. -/
 def startHeld (params : List Param) : List (Name × Path) :=
