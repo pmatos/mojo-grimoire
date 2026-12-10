@@ -92,9 +92,9 @@ choices (#18):
   too. The compiler resolves some declarations before the function
   first: those declared before it, with each struct's fields and
   initializer, and what a body before it calls or uses (#231). Where a
-  body first calls the function or looks the method up, before its own
-  place, the model reports the error there whatever else the program
-  declares ([the order](semantics-error-order-types.md#resolving-a-signature-where-a-body-first-uses-it)).
+  body calls the function or looks the method up, the model reports the
+  error there whatever else the program declares, also for a function
+  declared before that body ([the order](semantics-error-order-types.md#resolving-a-signature-where-a-body-first-uses-it)).
   At the declaration, the model
   reports the error only when no declaration that may come first has an
   error in its signature, its origin or its fields (`resolvesBefore`);

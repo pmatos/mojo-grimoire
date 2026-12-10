@@ -40,9 +40,10 @@ when no other declaration's resolution may fail first.
 :::readable MojoGrimoire.Check.testMisfit
 *Rule: a test that is no reference.* `not`, `and` and `or` give no
 reference, but their operands are typed first: an operand, at any depth
-of them, that is a call whose callee's signature fails to resolve, or
-whose `__bool__` has an error in its signature, such as another number of
-operands than one, is that error, before the binding is no reference.
+of them, that is a call or a method call whose callee's signature fails
+to resolve, or whose `__bool__` has an error in its signature, such as
+another number of operands than one, is that error, before the binding
+is no reference.
 :::
 
 :::readable MojoGrimoire.Check.locatePlace MojoGrimoire.Check.readOuterIndexBase MojoGrimoire.Check.refOfPlace MojoGrimoire.Check.noMemoryOrigin MojoGrimoire.Check.refTarget MojoGrimoire.Check.refCall MojoGrimoire.Check.refLocated MojoGrimoire.Check.refReturn (pin := MojoGrimoire.Check.structMisfit)
@@ -132,5 +133,5 @@ MojoGrimoire.Check.refSubscripts 12600636633277814195
 
 MojoGrimoire.Check.withinOrigin 16684585582372494429
 
-MojoGrimoire.Check.testMisfit 9699941214093014317
+MojoGrimoire.Check.testMisfit 5809777909660387864
 ```

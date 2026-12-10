@@ -31,10 +31,12 @@ open MojoGrimoire.Core
 `e`, before `e` is no reference: an operand of `not`, `and` or `or`, at
 any depth of them, that is a call whose callee's resolution fails
 (`calleeResolution`), such as the `__bool__` of a struct of the wrong
-number of operands, or a place of a struct whose `__bool__` has such an
-error (`structMisfit`, #231). -/
+number of operands, a method called on a place whose resolution fails, or
+a place of a struct whose `__bool__` has such an error (`structMisfit`,
+#231). -/
 def testMisfit (prog : Program) : Expr → CheckM Bool
   | .call f _ => pure (calleeResolution prog f matches .error _)
+  | .method p m _ => do pure (structMisfit prog (← placeTy prog p) m).isSome
   | .place p => do pure (structMisfit prog (← placeTy prog p) "__bool__").isSome
   | .unary .not a | .withDrops a _ _ _ => testMisfit prog a
   | .binary op a b => do

@@ -76,15 +76,25 @@ theorem typeFirstReads (prog : Program) (f : Name) (recv : CheckM Unit)
     · exact setBack _ _ _
     · exact restore
 
+/-- A check that fails after any first step reads the state, since it
+never succeeds. -/
+theorem thenFailReads {α β : Type} (x : CheckM α) (err : CheckError) (s : Check.State)
+    (post : β → Prop) : CheckReads (x >>= fun _ => throw err) s post := by
+  intro c b s' ok
+  change (x {s with changes := c}).bind _ = _ at ok
+  cases hx : x {s with changes := c} with
+  | error e => simp [hx, Except.bind] at ok
+  | ok pair => rw [hx] at ok; cases ok
+
 /-- Resolving the callee of a call reads the state. -/
-theorem resolveCalleeReads (prog : Program) (f : Name) (s : Check.State) :
-    CheckReads (resolveCallee prog f) s (fun _ => True) := by
+theorem resolveCalleeReads (prog : Program) (f : Name) (recv : CheckM Unit) (s : Check.State) :
+    CheckReads (resolveCallee prog f recv) s (fun _ => True) := by
   unfold resolveCallee
   apply CheckReads.bind (findVarReads f s)
   intro _ _
   split
   · split
-    · exact CheckReads.fail _
+    · exact thenFailReads _ _ s _
     · exact CheckReads.pure _ trivial
   · exact CheckReads.pure _ trivial
 
@@ -204,7 +214,7 @@ theorem checkedCallOperand {prog : Program} {s : Check.State} {f : Name} {args :
   rw [Check.checkExprAs_call]
   try dsimp only
   split
-  all_goals (apply CheckReads.bind (resolveCalleeReads prog f s); intro _ _)
+  all_goals (apply CheckReads.bind (resolveCalleeReads prog f _ s); intro _ _)
   all_goals (try (apply CheckReads.bind (typeFirstReads _ _ _ _ s); intro _ _))
   all_goals
     apply CheckReads.bind (requireInPlaceReads _ _ s)

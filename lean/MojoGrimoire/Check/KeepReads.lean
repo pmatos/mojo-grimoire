@@ -42,7 +42,7 @@ theorem passIntElem_readonly (prog : Program) (fit : Fit) (prm : Param) (p : Pla
 
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (requireInPlace_readonly _ _).observed)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (reject_called_state _ _ _).observed)
-macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (resolve_callee_state _ _).observed)
+macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (resolve_callee_state _ _ _).observed)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (rejectFolded_readonly).observed)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (refResult_readonly _ _ _ _).observed)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (passIntElem_readonly _ _ _ _).observed)

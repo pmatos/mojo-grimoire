@@ -92,23 +92,37 @@ number of operands. The rest of the origin, such as a $`\mathsf{None}`
 result, is checked with the method's body, after its `self`.
 :::
 
-:::readable MojoGrimoire.Check.deinitAsVar MojoGrimoire.Check.methodResolution MojoGrimoire.Check.funResolution MojoGrimoire.Check.calleeResolution MojoGrimoire.Check.resolvedEarly MojoGrimoire.Check.resolveCallee MojoGrimoire.Check.lateResolution
+:::readable MojoGrimoire.Check.resolvedFrom MojoGrimoire.Check.resolvedInOrder
+*Definition: the structs resolved in declaration order.* Taking the
+declarations in their order, each free function's signature and each
+struct's declaration resolve the structs they reach, up to the first
+declaration whose resolution fails. Those structs are resolved before a
+body that uses one: a cycle closes where the resolution that met it
+started, so of `struct B: var as_: Array[A, 1]` and a later `A` that
+declares a destructor and goes on only through `Array[Array[B, 1], 1]`,
+`B` resolves `A` and no cycle is rejected.
+:::
+
+:::readable MojoGrimoire.Check.deinitAsVar MojoGrimoire.Check.methodResolution MojoGrimoire.Check.funResolution MojoGrimoire.Check.calleeResolution MojoGrimoire.Check.subscriptCallee MojoGrimoire.Check.resolvedEarly MojoGrimoire.Check.resolveCallee MojoGrimoire.Check.lateResolution
 *Rule: a signature resolved where a body first uses it.* A body that
-calls a free function declared after it, or looks a method up, by name,
-by an operator or by a subscript, resolves the callee's signature there:
-its error is the call's, before the rest of the body. A call by name and
-a subscript resolve it before their arguments are typed; an operator
-types its operands first, as `-zz + u` reports `zz`. A free function is resolved as at its own place, its name, its
-`out` parameters, its signature, with the structs that a list or an
-array in it reaches, and its conventions, and then its origin, where a
-`read` $`\mathsf{Int}` or $`\mathsf{Bool}` is rejected. A method's
-lookup resolves its struct's declaration first, and then the method's
-signature alone, in the order of a method's signature, but for a `deinit`
-`self`, which is rejected only with the struct's members: no other method
-of the struct. A struct's initializer is
-resolved with its struct, and a variable that hides the callee's name
-resolves nothing. A callee resolved at its own place before the body
-resolves cleanly here.
+calls a free function, or looks a method up, by name, by an operator or
+by a subscript, resolves the callee's signature there: its error is the
+call's, before the rest of the body. A call by name, of a function or of
+a method, and a subscript resolve it before their arguments are typed,
+a subscript once its receiver is typed, as `xs[zz][0]` reports `zz`; an
+operator, and a value called through its `__call__`, type the operands
+first, as `-zz + u` reports `zz`. A free function is resolved as at its
+own place, its name, its `out` parameters, its signature, with the
+structs that a list or an array in it reaches, and its conventions, and
+then the names of its origin, where a `read` $`\mathsf{Int}` or
+$`\mathsf{Bool}` is rejected; a `None` result and the other conventions
+are left to its body. A method's lookup resolves its struct's
+declaration first, and then the method's signature alone, in the order
+of a method's signature, but for a `deinit` `self`, which is rejected
+only with the struct's members: no other method of the struct. A
+struct that the declarations resolved in their order is not resolved
+again. A struct's initializer is resolved with its struct, and a
+variable that hides the callee's name resolves nothing.
 :::
 
 :::readable MojoGrimoire.Check.structMisfit
@@ -146,17 +160,23 @@ MojoGrimoire.Check.operatorMisfit 9215680027990845174
 
 MojoGrimoire.Check.deinitAsVar 610827589915293143
 
-MojoGrimoire.Check.methodResolution 5327032199696032685
+MojoGrimoire.Check.methodResolution 12393486149130557797
 
-MojoGrimoire.Check.funResolution 5484321454589238997
+MojoGrimoire.Check.funResolution 9148730221786804047
 
 MojoGrimoire.Check.calleeResolution 17003275372601131399
 
-MojoGrimoire.Check.resolvedEarly 13936439685701037558
+MojoGrimoire.Check.resolvedEarly 5342784912733464041
 
-MojoGrimoire.Check.resolveCallee 4329954360839756661
+MojoGrimoire.Check.resolveCallee 17766194127491467720
 
 MojoGrimoire.Check.lateResolution 2654179484224999607
 
 MojoGrimoire.Check.structMisfit 8576716890096011633
+
+MojoGrimoire.Check.resolvedFrom 16623478957309180029
+
+MojoGrimoire.Check.resolvedInOrder 8074244562689089237
+
+MojoGrimoire.Check.subscriptCallee 15008275132665462168
 ```

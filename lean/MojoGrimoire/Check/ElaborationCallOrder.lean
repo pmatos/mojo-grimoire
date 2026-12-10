@@ -253,13 +253,16 @@ theorem reject_called_state (p : Program) (f : Name) (typing : CheckM Unit) :
   · intro s t a bad; exact False.elim (no_reject_after _ _ _ _ _ bad)
   · exact Preserves.pure _
 
-theorem resolve_callee_state (p : Program) (f : Name) : ReadOnly (resolveCallee p f) := by
+theorem resolve_callee_state (p : Program) (f : Name) (recv : CheckM Unit) :
+    ReadOnly (resolveCallee p f recv) := by
   unfold resolveCallee findVar
   apply (Preserves.get.bind (fun _ => Preserves.pure _)).bind
   intro v
   split
   · split
-    · exact Preserves.throw _
+    · intro s out a run
+      obtain ⟨_, _, _, right⟩ := bind_success run
+      cases right
     · exact Preserves.pure _
   · exact Preserves.pure _
 

@@ -160,7 +160,7 @@ theorem checkExprAs_call (prog : Program) (asRef : Bool) (f : Name) (args : List
     (target : Option Place) (arg : Bool) :
     checkExprAs prog asRef (.call f args) late target arg = (do
       if let .place p :: rest := args then
-        resolveCallee prog f
+        resolveCallee prog f (typePlace prog p)
         typeFirst prog f (typePlace prog p) (rest.attach.map fun ⟨a, _⟩ => (a, typeArg prog a))
       else resolveCallee prog f
       requireInPlace f args

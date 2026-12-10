@@ -45,7 +45,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
     requireCopyable prog (← readPlace prog p)
   | .call f args => do
     if let .place p :: rest := args then
-      resolveCallee prog f
+      resolveCallee prog f (typePlace prog p)
       typeFirst prog f (typePlace prog p) (rest.attach.map fun ⟨a, _⟩ => (a, typeArg prog a))
     else resolveCallee prog f
     requireInPlace f args

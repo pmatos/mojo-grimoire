@@ -30,8 +30,8 @@ The locations of a call's arguments, the places a call changes and the change it
 The error for an operand that is no place, the element type of a literal, whether an iterable fits a list's element type, the type of a literal passed as an iterable, whether an operand holds a string or a call of `range`, the list built from a call of `range`, and the rejection of a nested literal of `Int`s, are the same under the declarations of the explicit form.
 :::
 
-:::readable MojoGrimoire.Check.SwapPreservation.checkOrigin_eq MojoGrimoire.Check.SwapPreservation.originNames_eq MojoGrimoire.Check.SwapPreservation.methodSignature_eq MojoGrimoire.Check.SwapPreservation.methodResolution_eq MojoGrimoire.Check.SwapPreservation.funResolution_eq MojoGrimoire.Check.SwapPreservation.calleeResolution_eq MojoGrimoire.Check.SwapPreservation.structMisfit_eq MojoGrimoire.Check.SwapPreservation.resolveCallee_eq MojoGrimoire.Check.SwapPreservation.lateResolution_eq
-A declared origin, a method's signature, and the resolution of a free function's or a method's signature where a body first uses it, are the same under the declarations of the explicit form, which keep every signature and every struct. So are the misfit of a struct's method that a body looks up, and the error of a callee that a call resolves before or after its arguments are typed.
+:::readable MojoGrimoire.Check.SwapPreservation.originNames_eq MojoGrimoire.Check.SwapPreservation.methodSignature_eq MojoGrimoire.Check.SwapPreservation.resolvedFrom_eq MojoGrimoire.Check.SwapPreservation.resolvedInOrder_eq MojoGrimoire.Check.SwapPreservation.methodResolution_eq MojoGrimoire.Check.SwapPreservation.funResolution_eq MojoGrimoire.Check.SwapPreservation.calleeResolution_eq MojoGrimoire.Check.SwapPreservation.structMisfit_eq MojoGrimoire.Check.SwapPreservation.resolveCallee_eq MojoGrimoire.Check.SwapPreservation.lateResolution_eq
+The names of a declared origin, a method's signature, the structs that the declarations resolve in their order, and the resolution of a free function's or a method's signature where a body first uses it, are the same under the declarations of the explicit form, which keep every signature and every struct. So are the misfit of a struct's method that a body looks up, and the error of a callee that a call resolves before or after its arguments are typed.
 :::
 
 ```pins
@@ -123,7 +123,6 @@ MojoGrimoire.Check.SwapPreservation.elemLocsList_eq 18034812603093801556
 
 MojoGrimoire.Check.SwapPreservation.requireCopyable_eq 14228574019964288058
 
-MojoGrimoire.Check.SwapPreservation.checkOrigin_eq 8160264330482742161
 
 MojoGrimoire.Check.SwapPreservation.originNames_eq 16132805968960728798
 
@@ -137,7 +136,11 @@ MojoGrimoire.Check.SwapPreservation.calleeResolution_eq 16347858021504314595
 
 MojoGrimoire.Check.SwapPreservation.structMisfit_eq 5817877490424404708
 
-MojoGrimoire.Check.SwapPreservation.resolveCallee_eq 13855827609912283426
+MojoGrimoire.Check.SwapPreservation.resolveCallee_eq 8509676190976207067
 
 MojoGrimoire.Check.SwapPreservation.lateResolution_eq 8572649302462732891
+
+MojoGrimoire.Check.SwapPreservation.resolvedFrom_eq 2638240080474737021
+
+MojoGrimoire.Check.SwapPreservation.resolvedInOrder_eq 14344692832417113820
 ```

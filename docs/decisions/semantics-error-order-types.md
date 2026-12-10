@@ -57,15 +57,19 @@ reports it at the declaration, in step 2 for a free function and in step
 - for a call `f(...)` of a free function, the function as at its own
   place: its name, its `out` parameters, its parameters one by one, with
   the structs that a list or an array in them reaches, its result, its
-  conventions, and then its origin (`funResolution`). It comes before the
-  call's arguments are typed, so `f(zz, mk())` with `def f(P: Int, q:
-  P)` is `valueAsType`. A struct named by a parameter's own type is not
+  conventions, and then the names of its origin (`funResolution`). A
+  `None` result or a `var` parameter in the origin is left to the
+  function's own place: `f(zz)` with `def f(a: List[Int]) -> ref [a]
+  None` is `zz`'s error. It comes before the call's arguments are typed,
+  so `f(zz, mk())` with `def f(P: Int, q: P)` is `valueAsType`. A struct named by a parameter's own type is not
   resolved there: of `def f(a: Int, s: S) -> ref [a] Int` with a
   duplicate field in `S`, the origin comes first;
-- for `u.m(...)`, a subscript `u[i]` or `u[i] = v`, the struct's
-  declaration (`resolveStruct`), and then the method's signature alone
-  (`methodResolution`), before the arguments are typed; `u[i] = v`
-  resolves `__getitem__` and then `__setitem__`, and a subscript, read or
+- for `u.m(...)`, `S.m(u, ...)`, a subscript `u[i]` or `u[i] = v`, the
+  struct's declaration (`resolveStruct`), and then the method's signature
+  alone (`methodResolution`), before the arguments are typed. A
+  subscript's receiver is typed first: `xs[zz][0]` with a bad getter is
+  `zz`'s error. `u[i] = v` resolves `__getitem__` and then
+  `__setitem__`, and a subscript, read or
   assigned, of a struct with a setter and no getter resolves the setter
   before its missing getter (`missingGetter`). Looking one
   method up resolves no other method of the struct, so `1 + u` with a
@@ -84,8 +88,18 @@ reports it at the declaration, in step 2 for a free function and in step
   its `__bool__`, once the left operand is typed and before its copy,
   for a `var` or `deinit` `self` too;
 - for `ref r = e`, where `e` is a call whose callee's resolution fails,
-  or a test with `not`, `and` or `or` whose operand's `__bool__` fails
-  (`testMisfit`), that error, before `e`'s missing origin.
+  or a test with `not`, `and` or `or` whose operand's `__bool__` or
+  method fails (`testMisfit`), that error, before `e`'s missing origin.
+
+A use resolves no struct that the declarations have resolved in their
+order, up to the first that fails (`resolvedInOrder`): the compiler
+resolved it at its place, where a cycle closes at the struct its
+resolution started from. So with `struct B: var as_: Array[A, 1]`
+declared before `A`, whose `__deinit__` makes it go on only through
+`Array[Array[B, 1], 1]`, `a.m()` in a later body finds `A` resolved,
+while a body before both `B` and `A` would resolve `A` there, and the
+cycle would close at `B` (#790). The `__call__` of a value called is
+resolved, as an operator's method is, once its arguments are typed.
 
 A method's signature is resolved in this order (`methodSignature`), at a
 use and at the declaration: the types of its parameters and its result,
@@ -107,18 +121,23 @@ result there and rejects the body instead (#835).
 At a use, a `read` `Int` or `Bool` in the origin is always
 `escapingReference`; at the declaration, only when no declaration that
 the compiler may resolve first fails (`resolvesBefore`, the human's
-broad rule of 2026-12-02). A callee resolved at its own place before the
-body resolves cleanly at the use, and a struct's own methods are checked
-after the free functions, so a use there comes after an error in any
-free function. The model names the body that looked
+broad rule of 2026-12-02). So a callee declared before the body, whose
+origin error the broad rule held back at its place, reports it at the
+use, as the pin does (`def f(a: Int) -> ref [a] Int` called from `main`
+with a method of no `self` declared first is `escapingReference`). A
+struct's own methods are checked after the free functions, so a use
+there comes after an error in any free function. The model names the body that looked
 the callee up as where it was found; the compiler's message points at the
 declaration.
 
 Still open: the broad rule keeps an origin error back at a function's own
 place when the function's body calls a later function with a bad
-signature, where the pin reports the origin first; and a struct is not
+signature, where the pin reports the origin first (#225); a struct is not
 resolved where a body first refers to it, by its initializer or a
-parameter's type (#790).
+parameter's type (#790); and a subscript read resolves its setter after
+its getter, and an operator method called by name resolves before its
+arguments, which the model cannot tell from `Q.__getitem__(q, 0)` and
+from the operator (#859).
 
 ## Resolving a struct's declaration
 

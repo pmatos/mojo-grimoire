@@ -192,14 +192,42 @@ def deinitAsVar (fd : FunDecl) : FunDecl :=
     | self :: rest => (if self.conv == .deinit then { self with conv := .owned } else self) :: rest
     | [] => [] }
 
+/-- The structs whose declarations the declarations resolve in their order
+(`resolveSignature`, `resolveStruct`), from `started`, up to the first
+declaration whose resolution fails: what Mojo has resolved, as far as the
+declarations tell, before a body that uses a struct declared later. A
+declaration after that body may be counted too, which the body does not
+see resolved (#231). -/
+def resolvedFrom (prog : Program) : List Decl → List Name → List Name
+  | [], started => started
+  | .func i :: ds, started =>
+    match prog.funs[i]?.map (resolveSignature prog started) with
+    | some (.ok next) => resolvedFrom prog ds next
+    | some (.error _) => started
+    | none => resolvedFrom prog ds started
+  | .struct i _ :: ds, started =>
+    match prog.structs[i]?.map fun sd => resolveStruct prog (prog.structs.length + 1) [] started sd.name with
+    | some (.ok next) => resolvedFrom prog ds next
+    | some (.error _) => started
+    | none => resolvedFrom prog ds started
+
+/-- The structs that the declarations resolve in their order, up to the
+first that fails (`resolvedFrom`). A use resolves no struct among them
+again: Mojo resolved it at its place, and a cycle closes where that
+resolution started, so `struct B: var as_: Array[A, 1]` declared first
+resolves `A` through `B` (#231). -/
+def resolvedInOrder (prog : Program) : List Name :=
+  resolvedFrom prog prog.declOrder []
+
 /-- What Mojo reports where a body first looks up the method `fd` of the
-struct `s`: it resolves the struct's declaration (`resolveStruct`), and
-then the method's signature in the order of `methodSignature`, with a
-`read` `Int` or `Bool` in its origin rejected and a `deinit` `self`
-accepted (`deinitAsVar`). Looking one method up resolves no other method
-of the struct (#231). -/
+struct `s`: it resolves the struct's declaration (`resolveStruct`), unless
+the declarations resolved it already (`resolvedInOrder`), and then the
+method's signature in the order of `methodSignature`, with a `read` `Int`
+or `Bool` in its origin rejected and a `deinit` `self` accepted
+(`deinitAsVar`). Looking one method up resolves no other method of the
+struct (#231). -/
 def methodResolution (prog : Program) (s : Name) (fd : FunDecl) : Except CheckError Unit := do
-  let _ ← (resolveStruct prog (prog.structs.length + 1) [] [] s).mapError (·.error)
+  let _ ← (resolveStruct prog (prog.structs.length + 1) [] (resolvedInOrder prog) s).mapError (·.error)
   checkSignature prog fd
   originNames prog fd (Thunk.pure true) (fd.origin.getD [])
   checkMethodShape s (deinitAsVar fd)
@@ -208,15 +236,18 @@ def methodResolution (prog : Program) (s : Name) (fd : FunDecl) : Except CheckEr
 /-- What Mojo reports where a body first calls the free function `fd`: what
 it reports at the function's own place before its body, its name, its
 `out` parameters, its signature, with the structs that a list or an array
-in it reaches (`resolveSignature`), and its conventions, and then its
-origin, where a `read` `Int` or `Bool` is rejected (#231). -/
+in it reaches and the declarations have not resolved (`resolveSignature`,
+`resolvedInOrder`), and its conventions, and then the names of its origin,
+where a `read` `Int` or `Bool` is rejected (`originNames`). The rest of
+the origin, a `None` result or a `var` parameter, is checked with the
+function's body (#231). -/
 def funResolution (prog : Program) (fd : FunDecl) : Except CheckError Unit := do
   checkFunctionName fd
   checkOuts fd.name fd.params
-  let _ ← (resolveSignature prog [] fd).mapError (·.error)
+  let _ ← (resolveSignature prog (resolvedInOrder prog) fd).mapError (·.error)
   checkConventions fd.name fd.params
   checkSignature prog fd
-  checkOrigin prog fd (Thunk.pure true)
+  originNames prog fd (Thunk.pure true) (fd.origin.getD [])
 
 /-- What Mojo reports as it resolves the callee of a call of `f` where a
 body calls it: the free function `f` (`funResolution`), or the method that
@@ -232,21 +263,32 @@ def calleeResolution (prog : Program) (f : Name) : Except CheckError Unit :=
     | none => pure ()
   | none, none => pure ()
 
-/-- Whether a call of `f` resolves its callee before it types its
-arguments: a free function, called by name, and the getter or the setter
-of a subscript. An operator's method is resolved once its operands are
-typed (`lateResolution`), as `-zz + u` reports `zz` first. -/
-def resolvedEarly (f : Name) : Bool :=
+/-- Whether the callee `f` is the getter or the setter of a subscript. -/
+def subscriptCallee (f : Name) : Bool :=
   match calleeMethod f with
   | some (_, m, _) => m == "__getitem__" || m == "__setitem__"
+  | none => false
+
+/-- Whether a call of `f` resolves its callee before it types its
+arguments: a free function or a method called by name, and the getter or
+the setter of a subscript. An operator's method, and the `__call__` of a
+value called, are resolved once the operands are typed
+(`lateResolution`), as `-zz + u` reports `zz` first. -/
+def resolvedEarly (f : Name) : Bool :=
+  match calleeMethod f with
+  | some (_, m, _) => (operatorArity m).isNone && m != "__call__"
   | none => true
 
 /-- Rejects a call of `f` whose callee is resolved before its arguments
 are typed (`resolvedEarly`) and whose resolution fails
-(`calleeResolution`), unless a variable in scope of that name hides it. -/
-def resolveCallee (prog : Program) (f : Name) : CheckM Unit := do
+(`calleeResolution`), unless a variable in scope of that name hides it.
+The receiver of a subscript, which `recv` types, comes before the
+resolution of its getter or its setter, which Mojo looks up on the
+receiver's type: `xs[zz][0]` reports `zz` first (#231). -/
+def resolveCallee (prog : Program) (f : Name) (recv : CheckM Unit := pure ()) : CheckM Unit := do
   if resolvedEarly f && (← findVar f).isNone then
-    if let .error err := calleeResolution prog f then throw err
+    if let .error err := calleeResolution prog f then
+      (if subscriptCallee f then inTypePhase recv else pure ()) >>= fun _ => throw err
 
 /-- The error of the resolution of the callee of a call of `f` that an
 operator makes (`calleeResolution`), which the call reports once its
