@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "ASAP elaboration: readable blocks" =>
 
-:::moduleDocs (fingerprint := "5083544627133898782")
+:::moduleDocs
 :::
 
 Destruction as soon as possible: making each destruction explicit.
@@ -103,7 +103,7 @@ reference may point into.
 `MojoGrimoire.Elab.Operations` makes explicit the operations inside
 expressions; this module makes explicit statements, blocks and bodies.
 
-:::readable MojoGrimoire.Elab.topOperands MojoGrimoire.Elab.topDirect MojoGrimoire.Elab.topPlaces MojoGrimoire.Elab.topDrops MojoGrimoire.Elab.storeSplit MojoGrimoire.Elab.beforeStore MojoGrimoire.Elab.keptSlots MojoGrimoire.Elab.dropsAfter MojoGrimoire.Elab.elabAssign (fingerprint := "4424976333147669178")
+:::readable MojoGrimoire.Elab.topOperands MojoGrimoire.Elab.topDirect MojoGrimoire.Elab.topPlaces MojoGrimoire.Elab.topDrops MojoGrimoire.Elab.storeSplit MojoGrimoire.Elab.beforeStore MojoGrimoire.Elab.keptSlots MojoGrimoire.Elab.dropsAfter MojoGrimoire.Elab.elabAssign
 *Definition: assignments.* In $`p = e`, the indices of $`p` are evaluated
 before $`e`, and a value whose last use is one of them dies there, before
 the value. The values that the operation at
@@ -140,7 +140,7 @@ variable and the parts above it stay live, so the part's new value dies
 where its variable does.
 :::
 
-:::readable MojoGrimoire.Elab.elabStmtLive MojoGrimoire.Elab.elabBlockLive MojoGrimoire.Elab.elabStmt MojoGrimoire.Elab.elabStmtLive_snd MojoGrimoire.Elab.elabBlock (fingerprint := "10764629608661572391")
+:::readable MojoGrimoire.Elab.elabStmtLive MojoGrimoire.Elab.elabBlockLive MojoGrimoire.Elab.elabStmt MojoGrimoire.Elab.elabStmtLive_snd MojoGrimoire.Elab.elabBlock
 *Definition: the destruction of values.* Given the slots live after a statement:
 
 - a simple statement's expressions are made explicit, and the statement is
@@ -202,7 +202,7 @@ A while test that returns a Boolean reference keeps its origins until execution 
 whose last use was the test.
 :::
 
-:::readable MojoGrimoire.Elab.elabBody MojoGrimoire.Elab.ownedParams MojoGrimoire.Elab.paramEnv MojoGrimoire.Elab.outResult MojoGrimoire.Elab.outResult_nil MojoGrimoire.Elab.skipEntry MojoGrimoire.Elab.elabFun (fingerprint := "13926026614776910359")
+:::readable MojoGrimoire.Elab.elabBody MojoGrimoire.Elab.ownedParams MojoGrimoire.Elab.paramEnv MojoGrimoire.Elab.outResult MojoGrimoire.Elab.outResult_nil MojoGrimoire.Elab.skipEntry MojoGrimoire.Elab.elabFun
 *Definition: function bodies.* A function owns its `var` and `mut`
 parameters and its local variables whose values are dropped, and the
 `out` parameter that is its result, with the assigned parts of these: a
@@ -228,7 +228,7 @@ call in whose arguments it is made, with that call's temporaries, the
 last made first (`Elaborated.opAt`).
 :::
 
-:::readable MojoGrimoire.Elab.elabDeinit (fingerprint := "4201230633365754194")
+:::readable MojoGrimoire.Elab.elabDeinit
 *Definition: destructors.* In `__deinit__(deinit self)` the fields of
 `self` are slots of their own. Those whose values are dropped are owned on
 entry, and die in their order when several die at once. So such a field
@@ -237,7 +237,57 @@ other one right after its own last use, as Mojo does. The body's
 temporaries are named as in a function.
 :::
 
-:::readable MojoGrimoire.Elab.elabStruct MojoGrimoire.Elab.elabProgram (fingerprint := "5281188126600842730")
+:::readable MojoGrimoire.Elab.elabStruct MojoGrimoire.Elab.elabProgram
 *Definition: programs.* A program is made explicit function by function:
 every function, initializer, method and destructor. The initializers a struct declares before its last (`replacedInits`) are left as written: nothing runs them.
 :::
+
+```pins
+MojoGrimoire.Elab.topOperands 1390056984433688101
+
+MojoGrimoire.Elab.topDirect 12294493482128741904
+
+MojoGrimoire.Elab.topPlaces 4280974565465525942
+
+MojoGrimoire.Elab.topDrops 4851830574869415382
+
+MojoGrimoire.Elab.storeSplit 12457461063721214835
+
+MojoGrimoire.Elab.beforeStore 12025026276773327148
+
+MojoGrimoire.Elab.keptSlots 5228817198067561161
+
+MojoGrimoire.Elab.dropsAfter 10868992731084789109
+
+MojoGrimoire.Elab.elabAssign 5679420192357751112
+
+MojoGrimoire.Elab.elabStmt 16170278818032574263
+
+MojoGrimoire.Elab.elabBlockLive 15495116820744116242
+
+MojoGrimoire.Elab.elabBlock 17302016011124808687
+
+MojoGrimoire.Elab.elabBody 15872059216722467934
+
+MojoGrimoire.Elab.ownedParams 5274301220578950193
+
+MojoGrimoire.Elab.paramEnv 3932934514540831441
+
+MojoGrimoire.Elab.outResult 7104727928106073074
+
+MojoGrimoire.Elab.outResult_nil 474485785732775423
+
+MojoGrimoire.Elab.skipEntry 8317558006584587012
+
+MojoGrimoire.Elab.elabFun 2230160129817560608
+
+MojoGrimoire.Elab.elabDeinit 4201230633365754194
+
+MojoGrimoire.Elab.elabStruct 5815290456384666371
+
+MojoGrimoire.Elab.elabProgram 551583899916934462
+
+MojoGrimoire.Elab.elabStmtLive 15153946784116398435
+
+MojoGrimoire.Elab.elabStmtLive_snd 4941703082564434782
+```

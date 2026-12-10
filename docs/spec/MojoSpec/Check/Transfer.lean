@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Reading and transferring: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15058026322493100973")
+:::moduleDocs
 :::
 
 Reading a place as a value, and transferring the value out of it, Mojo's
@@ -24,7 +24,7 @@ A transfer needs a value with an origin of its own, initialized, in a
 variable that the function owns or holds `mut`, and leaves the place
 uninitialized.
 
-:::readable MojoGrimoire.Check.requireImplicitCopy MojoGrimoire.Check.requireCopyable MojoGrimoire.Check.copyLast MojoGrimoire.Check.copyLastIfList MojoGrimoire.Check.copyLastIfList_list MojoGrimoire.Check.copyLastIfList_other MojoGrimoire.Check.copyPlace MojoGrimoire.Check.noOwnOrigin MojoGrimoire.Check.requireTransferable MojoGrimoire.Check.markMoved MojoGrimoire.Check.transferPlace (fingerprint := "12720397531221319613")
+:::readable MojoGrimoire.Check.requireImplicitCopy MojoGrimoire.Check.requireCopyable MojoGrimoire.Check.copyLast MojoGrimoire.Check.copyLastIfList MojoGrimoire.Check.copyLastIfList_list MojoGrimoire.Check.copyLastIfList_other MojoGrimoire.Check.copyPlace MojoGrimoire.Check.noOwnOrigin MojoGrimoire.Check.requireTransferable MojoGrimoire.Check.markMoved MojoGrimoire.Check.transferPlace
 *Rule: reading and moving a place.* Using a place $`p` as a value copies it
 implicitly: $`p` must be initialized, and its type implicitly copyable,
 while copies are checked (`copyChecks`). Copying it explicitly,
@@ -51,8 +51,34 @@ constant index out of range. These conditions, without the move, are
 what $`q\,\hat{}` before a field or a method needs of $`q`.
 :::
 
-:::readable MojoGrimoire.Check.usePlace (fingerprint := "173479358898358411")
+:::readable MojoGrimoire.Check.usePlace
 *Rule: using a place.* A place whose location is used, as a comparison
 of arrays or lists uses its operands, is read, uncopied;
 any other use copies it implicitly.
 :::
+
+```pins
+MojoGrimoire.Check.requireImplicitCopy 4845250065642132361
+
+MojoGrimoire.Check.copyLast 15113592723656993727
+
+MojoGrimoire.Check.copyLastIfList 14776045827529674553
+
+MojoGrimoire.Check.copyLastIfList_list 10186316974565787411
+
+MojoGrimoire.Check.copyLastIfList_other 10861164778572320463
+
+MojoGrimoire.Check.copyPlace 6536136989762694016
+
+MojoGrimoire.Check.noOwnOrigin 14360738230199325812
+
+MojoGrimoire.Check.requireTransferable 2250282976008239027
+
+MojoGrimoire.Check.markMoved 7737587736386697918
+
+MojoGrimoire.Check.transferPlace 1690593287825964560
+
+MojoGrimoire.Check.usePlace 173479358898358411
+
+MojoGrimoire.Check.requireCopyable 15485416038419570183
+```

@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Statements and declarations: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15690582029579572663")
+:::moduleDocs
 :::
 
 The syntax of statements, blocks, functions, structs and programs.
@@ -42,7 +42,7 @@ their type. A struct's conformances say how it is copied:
 `ImplicitlyCopyable` implicitly, as `TrivialRegisterPassable`, which
 implies it; `Copyable` explicitly; and otherwise not at all.
 
-:::readable MojoGrimoire.Parse.augOps MojoGrimoire.Parse.augCallee MojoGrimoire.Parse.exprStmt (fingerprint := "8100351847032375515")
+:::readable MojoGrimoire.Parse.augOps MojoGrimoire.Parse.augCallee MojoGrimoire.Parse.exprStmt
 *Definition: sugar.* `p += e`, `p -= e` and `p *= e` are read as calls of
 the callees `+=`, `-=` and `*=` with $`p` and $`e`, which no name of a
 program is: inference replaces each with a call of the in-place method of
@@ -55,7 +55,7 @@ function or struct of a program has, since both are keywords. Both are outside t
 subset, which the check of the constructs outside it reports.
 :::
 
-:::readable MojoGrimoire.Parse.simpleStmt MojoGrimoire.Parse.exprTail MojoGrimoire.Parse.stmt MojoGrimoire.Parse.ifRest MojoGrimoire.Parse.block MojoGrimoire.Parse.stmts (fingerprint := "3755918170590069806")
+:::readable MojoGrimoire.Parse.simpleStmt MojoGrimoire.Parse.exprTail MojoGrimoire.Parse.stmt MojoGrimoire.Parse.ifRest MojoGrimoire.Parse.block MojoGrimoire.Parse.stmts
 *Definition: statements and blocks.*
 
 $$`\begin{array}{lcl}
@@ -84,7 +84,7 @@ syntax error for `fn`. A declaration $`\mathsf{var}~\_ = e`, with no type,
 declares nothing: it is the discard statement $`\_ = e`.
 :::
 
-:::readable MojoGrimoire.Parse.conv MojoGrimoire.Parse.params MojoGrimoire.Parse.originNames MojoGrimoire.Parse.funDecl (fingerprint := "14507599834471778006")
+:::readable MojoGrimoire.Parse.conv MojoGrimoire.Parse.params MojoGrimoire.Parse.originNames MojoGrimoire.Parse.funDecl
 *Definition: functions.*
 
 $$`\begin{array}{lcl}
@@ -110,7 +110,7 @@ the struct it belongs to and the line of its `def`, for the check of
 overloads.
 :::
 
-:::readable MojoGrimoire.Parse.conformances MojoGrimoire.Parse.PState.deinitScope MojoGrimoire.Parse.members MojoGrimoire.Parse.structDecl (fingerprint := "14021417666683842069")
+:::readable MojoGrimoire.Parse.conformances MojoGrimoire.Parse.PState.deinitScope MojoGrimoire.Parse.members MojoGrimoire.Parse.structDecl
 *Definition: structs.*
 
 $$`\begin{array}{lcl}
@@ -138,7 +138,7 @@ redefinition. A member declared with `fn`
 is a syntax error (`fnRemoved`).
 :::
 
-:::readable MojoGrimoire.Parse.addStruct MojoGrimoire.Parse.addFun MojoGrimoire.Parse.decls MojoGrimoire.Parse.parseLines MojoGrimoire.Parse.parseRaw (fingerprint := "10688789848644899381")
+:::readable MojoGrimoire.Parse.addStruct MojoGrimoire.Parse.addFun MojoGrimoire.Parse.decls MojoGrimoire.Parse.parseLines MojoGrimoire.Parse.parseRaw
 *Definition: programs.* A program is a sequence of structs and functions,
 in any order, which the program's order of declarations records, each
 struct with the order of its members. The only decorator is
@@ -150,3 +150,49 @@ included, with its struct and the line of its `def`. The builtin type names
 that the program's structs take are bound to them as it is read
 (`bindBuiltinNames`).
 :::
+
+```pins
+MojoGrimoire.Parse.augOps 6447526159147855332
+
+MojoGrimoire.Parse.augCallee 12094097229775910933
+
+MojoGrimoire.Parse.exprStmt 7115006509255472202
+
+MojoGrimoire.Parse.simpleStmt 2121593437390682015
+
+MojoGrimoire.Parse.exprTail 145491310699957507
+
+MojoGrimoire.Parse.stmt 10268309342547185642
+
+MojoGrimoire.Parse.ifRest 12682595461867968472
+
+MojoGrimoire.Parse.block 6138097038771266286
+
+MojoGrimoire.Parse.stmts 8043672634953110801
+
+MojoGrimoire.Parse.conv 15067084690251421340
+
+MojoGrimoire.Parse.params 4698112743774337976
+
+MojoGrimoire.Parse.originNames 4513044248210237696
+
+MojoGrimoire.Parse.funDecl 3877444057820000181
+
+MojoGrimoire.Parse.conformances 7238771745561158631
+
+MojoGrimoire.Parse.PState.deinitScope 9659931752313621713
+
+MojoGrimoire.Parse.members 7923946204558282364
+
+MojoGrimoire.Parse.structDecl 6984958496369483924
+
+MojoGrimoire.Parse.addStruct 1547940709712580163
+
+MojoGrimoire.Parse.addFun 7896299472636129246
+
+MojoGrimoire.Parse.decls 6988410408260135465
+
+MojoGrimoire.Parse.parseLines 13673098709760676241
+
+MojoGrimoire.Parse.parseRaw 18278574751963141852
+```

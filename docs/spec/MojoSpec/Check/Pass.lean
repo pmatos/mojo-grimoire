@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Checking helpers: readable blocks" =>
 
-:::moduleDocs (fingerprint := "29634867140756547")
+:::moduleDocs
 :::
 
 Helpers for the checking of expressions (`MojoGrimoire.Check.Expr`):
@@ -30,7 +30,7 @@ errors report in Mojo's order of passes. What a call types before it reads its f
 expressions is given the checks of the expressions inside the ones it
 checks as `Below` says.
 
-:::readable MojoGrimoire.Check.Below (fingerprint := "7155315382040988747")
+:::readable MojoGrimoire.Check.Below
 *Definition: a check below a bound.* A check of the values of a type no
 larger than a list of expressions $`r`, each given with a proof of that
 bound. The modules outside the mutual block of validation of expressions
@@ -38,18 +38,18 @@ are given so the checks of the expressions and places inside the
 expressions they check, so that validation's recursion still ends.
 :::
 
-:::readable MojoGrimoire.Check.lift MojoGrimoire.Check.expect (fingerprint := "8319086590657683010")
+:::readable MojoGrimoire.Check.lift MojoGrimoire.Check.expect
 *Definition: helpers.* `lift` runs a lookup of the program's tables inside
 validation, and `expect` rejects a type other than the one expected.
 :::
 
-:::readable MojoGrimoire.Check.checkTemp (fingerprint := "14045333806490787148")
+:::readable MojoGrimoire.Check.checkTemp
 *Rule: a temporary origin cell.* Filling a hidden cell requires owned
 storage of the value's type and, in the flow check, an empty cell. The
 fill initializes the whole value.
 :::
 
-:::readable MojoGrimoire.Check.requireMutable (fingerprint := "3665794792439843375")
+:::readable MojoGrimoire.Check.requireMutable
 *Definition: requiring a place that may change.* A place that is assigned
 to or passed `mut` must be one the function may change, and not reached
 through $`q\,\hat{}`: Mojo borrows $`q` there as a value that
@@ -57,7 +57,7 @@ cannot be changed. Passed `mut` to an initializer, such a place is
 reported as the initializer's misfit.
 :::
 
-:::readable MojoGrimoire.Check.lateErrors (fingerprint := "6813149190120378136")
+:::readable MojoGrimoire.Check.lateErrors
 *Definition: recording a later error.* In an argument of `range`, an error
 of the instantiation phase, a constant index out of range
 (`CheckError.phase`), or a nested literal's failed SIMD constraint,
@@ -65,14 +65,14 @@ of the instantiation phase, a constant index out of range
 that `rangeList` can report the errors of all the arguments in its order.
 :::
 
-:::readable MojoGrimoire.Check.Phase.rank MojoGrimoire.Check.CheckError.phase (fingerprint := "12059062072609589445")
+:::readable MojoGrimoire.Check.Phase.rank MojoGrimoire.Check.CheckError.phase
 *Definition: the phase of a later error.* The phases come in the order
 type, flow, instantiation. A constant index's error is the
 instantiation phase's, and a use of an uninitialized or invalidated
 value the flow phase's.
 :::
 
-:::readable MojoGrimoire.Check.calleeBody MojoGrimoire.Check.instCall MojoGrimoire.Check.destructorOf MojoGrimoire.Check.dropCall (fingerprint := "7973543060047431402")
+:::readable MojoGrimoire.Check.calleeBody MojoGrimoire.Check.instCall MojoGrimoire.Check.destructorOf MojoGrimoire.Check.dropCall
 *Definition: calls that instantiate.* A call of $`f` instantiates the
 function $`f`, the `__init__` that the struct $`f` declares, or the method
 that $`f` names. Destroying a value of a struct calls the destructor it
@@ -82,7 +82,7 @@ that Mojo synthesizes, `__del__`; destroying a list or an array calls its elemen
 (`MojoGrimoire.Check.checkInst`).
 :::
 
-:::readable MojoGrimoire.Check.refResult (fingerprint := "9395422792950066593")
+:::readable MojoGrimoire.Check.refResult
 *Definition: the result of a call.* A call or a method call that returns a
 reference, used as a value, gives the value it points to, which must be
 implicitly copyable, unless it is used as a reference, while copies are
@@ -94,7 +94,7 @@ call returns points into the temporary, and that parameter's origin is
 left out.
 :::
 
-:::readable MojoGrimoire.Check.resultCopyLast MojoGrimoire.Check.returnsRef MojoGrimoire.Check.misfitFirst (fingerprint := "13599221656015074236")
+:::readable MojoGrimoire.Check.resultCopyLast MojoGrimoire.Check.returnsRef MojoGrimoire.Check.misfitFirst
 *Rule: a misfit before a copy.* Where a value of a type is expected, as
 an argument, an initial value, a returned value or an index, a call that
 returns a reference to a value that is not implicitly copyable reports a
@@ -111,7 +111,7 @@ element, is checked again without the checks of copies (`copyLast`), so that its
 (`misfitFirst`), as an initial value is checked.
 :::
 
-:::readable MojoGrimoire.Check.rejectIntElem MojoGrimoire.Check.plainIndices (fingerprint := "8318279302253221261")
+:::readable MojoGrimoire.Check.rejectIntElem MojoGrimoire.Check.plainIndices
 *Rule: the element of an $`\mathsf{Int}` where the model cannot follow
 Mojo.* A place through the element of an $`\mathsf{Int}` is
 rejected there as $`\mathsf{notAList}`, once its indices
@@ -123,7 +123,7 @@ it is an integer constant or a variable, which evaluating twice cannot
 change.
 :::
 
-:::readable MojoGrimoire.Check.passIntElem MojoGrimoire.Check.passPlaceArg MojoGrimoire.Check.recheckIntElemArgs MojoGrimoire.Check.recheckIntElemArgs_params_nil MojoGrimoire.Check.recheckIntElemArgs_args_nil MojoGrimoire.Check.recheckIntElemArgs_marks_nil MojoGrimoire.Check.recheckIntElemArgs_place MojoGrimoire.Check.recheckIntElemArgs_other (fingerprint := "11369582789907912966")
+:::readable MojoGrimoire.Check.passIntElem MojoGrimoire.Check.passPlaceArg MojoGrimoire.Check.recheckIntElemArgs MojoGrimoire.Check.recheckIntElemArgs_params_nil MojoGrimoire.Check.recheckIntElemArgs_args_nil MojoGrimoire.Check.recheckIntElemArgs_marks_nil MojoGrimoire.Check.recheckIntElemArgs_place MojoGrimoire.Check.recheckIntElemArgs_other
 *Rule: the element of an $`\mathsf{Int}` passed `mut` or `ref`.* A place
 passed `mut` or `ref` that is the element of an `Int` is the temporary
 Mojo passes: it must be initialized and of the parameter's type, and a
@@ -137,7 +137,7 @@ parameter takes, and beginning the next step for any other argument, and
 ends with no parameter, no argument or no mark left.
 :::
 
-:::readable MojoGrimoire.Check.passPlace (fingerprint := "2500036056060291548")
+:::readable MojoGrimoire.Check.passPlace
 *Rule: passing a place.* A place passed to a `read` or `ref` parameter
 must be initialized and of the parameter's type; one passed `mut` must
 also be a place the function may change; one passed `var` is copied
@@ -145,7 +145,7 @@ implicitly. No argument may be passed `out` or `deinit`. A misfit is
 reported as the call's fit says.
 :::
 
-:::readable MojoGrimoire.Check.typeFirst (fingerprint := "5922300860922857585")
+:::readable MojoGrimoire.Check.typeFirst
 *Rule: what a call types first.* Before a call reads its first argument,
 a place, the receiver of an in-place method that inference made is typed,
 its indices included. A subscript of a struct, which inference makes a
@@ -159,6 +159,68 @@ points to is not copied. Errors of a later pass do not count there, nor an index
 $`\mathsf{Int}`s of the wrong length, which the call reports later; validation's state is left as it was.
 :::
 
-:::readable MojoGrimoire.Check.ArgLoad MojoGrimoire.Check.passExprArg (fingerprint := "17489743090685686930")
+:::readable MojoGrimoire.Check.ArgLoad MojoGrimoire.Check.passExprArg
 A call borrows or copies a value argument according to the parameter convention. An implicit copy of a returned reference and an invalid transfer retain their ordinary places in the order of diagnostics. The caller specifies whether ordinary operands, borrowed integer literals or neither remain pending for later loading.
 :::
+
+```pins
+MojoGrimoire.Check.Below 7155315382040988747
+
+MojoGrimoire.Check.lift 16312255200435881585
+
+MojoGrimoire.Check.expect 11568174640574073020
+
+MojoGrimoire.Check.checkTemp 14045333806490787148
+
+MojoGrimoire.Check.requireMutable 3665794792439843375
+
+MojoGrimoire.Check.lateErrors 6813149190120378136
+
+MojoGrimoire.Check.Phase.rank 9661724467150907106
+
+MojoGrimoire.Check.CheckError.phase 17211903995740019236
+
+MojoGrimoire.Check.calleeBody 2328447951143615790
+
+MojoGrimoire.Check.instCall 16735523814207871652
+
+MojoGrimoire.Check.destructorOf 7974832603499624125
+
+MojoGrimoire.Check.dropCall 3952888851104780886
+
+MojoGrimoire.Check.refResult 9395422792950066593
+
+MojoGrimoire.Check.resultCopyLast 16774493981537634517
+
+MojoGrimoire.Check.returnsRef 16930303979602163549
+
+MojoGrimoire.Check.misfitFirst 4964450364329851020
+
+MojoGrimoire.Check.rejectIntElem 8048554598343587344
+
+MojoGrimoire.Check.plainIndices 3405918254792621606
+
+MojoGrimoire.Check.passIntElem 6158276890670222518
+
+MojoGrimoire.Check.passPlaceArg 4588312053683210571
+
+MojoGrimoire.Check.recheckIntElemArgs 12537286467631049027
+
+MojoGrimoire.Check.recheckIntElemArgs_params_nil 912631571381703530
+
+MojoGrimoire.Check.recheckIntElemArgs_args_nil 1128156529147298916
+
+MojoGrimoire.Check.recheckIntElemArgs_marks_nil 15233932462531907080
+
+MojoGrimoire.Check.recheckIntElemArgs_place 18217619883267225992
+
+MojoGrimoire.Check.recheckIntElemArgs_other 4193861416772239125
+
+MojoGrimoire.Check.passPlace 2500036056060291548
+
+MojoGrimoire.Check.typeFirst 5922300860922857585
+
+MojoGrimoire.Check.ArgLoad 5893403720911883365
+
+MojoGrimoire.Check.passExprArg 15734292587368852168
+```

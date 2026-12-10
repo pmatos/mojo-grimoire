@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Subscripts read late: readable blocks" =>
 
-:::moduleDocs (fingerprint := "138914032539508717")
+:::moduleDocs
 :::
 
 Subscripts that Mojo reads late: a subscript of a struct that
@@ -27,7 +27,7 @@ after it is called; one that returns a reference keeps alive only what
 its reference points into, which the operation uses, as a call that
 returns one does.
 
-:::readable MojoGrimoire.Elab.placeSlots MojoGrimoire.Elab.isGetter MojoGrimoire.Elab.lateValue (fingerprint := "15163550368676885829")
+:::readable MojoGrimoire.Elab.placeSlots MojoGrimoire.Elab.isGetter MojoGrimoire.Elab.lateValue
 *Definition: subscripts read late.* A subscript of a struct that declares
 `__getitem__` and `__setitem__` is a call of its getter that Mojo makes
 when its operation reads the operand (`lateGetter`). The places
@@ -38,3 +38,11 @@ destroys what it last uses right after it is called; when it returns a
 reference, what the reference points into lives until the operation is
 done, as for any call that returns one.
 :::
+
+```pins
+MojoGrimoire.Elab.placeSlots 848440218641882047
+
+MojoGrimoire.Elab.isGetter 127930967713349621
+
+MojoGrimoire.Elab.lateValue 12689166877263155287
+```

@@ -13,14 +13,14 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The type phase: readable blocks" =>
 
-:::moduleDocs (fingerprint := "16149135550743316535")
+:::moduleDocs
 :::
 
 The type phase resolves each free function's signature and each struct's
 own declaration in the order of the source, and then checks each struct's
 members.
 
-:::readable MojoGrimoire.Check.paramStruct MojoGrimoire.Check.resolveReached MojoGrimoire.Check.resolveParams MojoGrimoire.Check.resolveSignature (fingerprint := "14213144481244995706")
+:::readable MojoGrimoire.Check.paramStruct MojoGrimoire.Check.resolveReached MojoGrimoire.Check.resolveParams MojoGrimoire.Check.resolveSignature
 *Rule: a signature resolves the structs it names.* The parameters resolve
 in their order, and then the result. A list or an array of a struct, under
 any number of lists and arrays, resolves that struct's declaration at the
@@ -36,7 +36,7 @@ earlier parameter, `duplicate`. So `def g(deinit x: Nope)` is the unknown
 type, and `def g(x: Int, x: List[Pair])` is `Pair`'s cycle.
 :::
 
-:::readable MojoGrimoire.Check.checkTypes (fingerprint := "13671842234242575150")
+:::readable MojoGrimoire.Check.checkTypes
 *Rule: the type phase.* The type phase follows Mojo's first pass. First, no
 struct has the name of another struct or of a function. Then, in the
 order of the declarations in the source, each free function, its name
@@ -52,3 +52,15 @@ that redefines an earlier one of its name rejected with them, by name. A body th
 it declares is not rejected there: the type phase gives it to the flow
 phase.
 :::
+
+```pins
+MojoGrimoire.Check.paramStruct 5360124173207051785
+
+MojoGrimoire.Check.resolveReached 2358794086127570018
+
+MojoGrimoire.Check.resolveParams 16301870376400975647
+
+MojoGrimoire.Check.resolveSignature 10779565043752053049
+
+MojoGrimoire.Check.checkTypes 13671842234242575150
+```

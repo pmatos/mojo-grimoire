@@ -7,25 +7,57 @@ open MojoSpecSite
 
 #doc (Manual) "Bodies consisting of pass statements" =>
 
-:::moduleDocs (fingerprint := "17983494126525523238")
+:::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.PassBodyPreservation.passes MojoGrimoire.Check.PassBodyPreservation.check_pass MojoGrimoire.Check.PassBodyPreservation.run_passes MojoGrimoire.Check.PassBodyPreservation.append_blocks (fingerprint := "10092308427284491597")
+:::readable MojoGrimoire.Check.PassBodyPreservation.passes MojoGrimoire.Check.PassBodyPreservation.check_pass MojoGrimoire.Check.PassBodyPreservation.run_passes MojoGrimoire.Check.PassBodyPreservation.append_blocks
 A `pass` leaves control, variables and instantiations alone. A sequence of these statements simply clears temporary information about changes made by the operands of the previous statement. Consecutive blocks have the same effect as their concatenation.
 :::
 
-:::readable MojoGrimoire.Check.PassBodyPreservation.skipEntry_append_passes (fingerprint := "13880284040812985411")
+:::readable MojoGrimoire.Check.PassBodyPreservation.skipEntry_append_passes
 Skipping the entry drop of an `out` result runs through a block of `pass` statements unchanged.
 :::
 
-:::readable MojoGrimoire.Check.PassBodyPreservation.temp_passes MojoGrimoire.Check.PassBodyPreservation.declared_passes MojoGrimoire.Check.PassBodyPreservation.live_passes MojoGrimoire.Check.PassBodyPreservation.lowered_passes (fingerprint := "12125019572542806434")
+:::readable MojoGrimoire.Check.PassBodyPreservation.temp_passes MojoGrimoire.Check.PassBodyPreservation.declared_passes MojoGrimoire.Check.PassBodyPreservation.live_passes MojoGrimoire.Check.PassBodyPreservation.lowered_passes
 A sequence of `pass` statements introduces no declarations, reads no variables and needs no temporary cells. The explicit body therefore consists of its parameter destructions followed by exactly those same statements.
 :::
 
-:::readable MojoGrimoire.Check.PassBodyPreservation.initial MojoGrimoire.Check.PassBodyPreservation.NormalExit MojoGrimoire.Check.PassBodyPreservation.normal_verdict (fingerprint := "15198473115332187170")
+:::readable MojoGrimoire.Check.PassBodyPreservation.initial MojoGrimoire.Check.PassBodyPreservation.NormalExit MojoGrimoire.Check.PassBodyPreservation.normal_verdict
 An ordinary body starts with its parameters in scope and control at entry. If it reaches the end with all ordinary variables in an admissible final state and no instantiations recorded, its result is determined by its signature, its reference origin and whether its result type requires a return.
 :::
 
-:::readable MojoGrimoire.Check.PassBodyPreservation.pass_normal MojoGrimoire.Check.PassBodyPreservation.explicit_normal MojoGrimoire.Check.PassBodyPreservation.pass_body_eq (fingerprint := "1762119695489365196")
+:::readable MojoGrimoire.Check.PassBodyPreservation.pass_normal MojoGrimoire.Check.PassBodyPreservation.explicit_normal MojoGrimoire.Check.PassBodyPreservation.pass_body_eq
 For any number of `pass` statements, an ordinary function with a value result has exactly the same type and ownership verdict in the explicit program as in the source program. Owned managed arguments end before the first statement. Mutable and borrowed arguments survive for the caller. A required return is still reported missing.
 :::
+
+```pins
+MojoGrimoire.Check.PassBodyPreservation.passes 4211164857251942209
+
+MojoGrimoire.Check.PassBodyPreservation.check_pass 909407633764750839
+
+MojoGrimoire.Check.PassBodyPreservation.run_passes 8288349842504411175
+
+MojoGrimoire.Check.PassBodyPreservation.append_blocks 15981760826680974363
+
+MojoGrimoire.Check.PassBodyPreservation.skipEntry_append_passes 13880284040812985411
+
+MojoGrimoire.Check.PassBodyPreservation.temp_passes 9589127669542901379
+
+MojoGrimoire.Check.PassBodyPreservation.declared_passes 6026546828050434127
+
+MojoGrimoire.Check.PassBodyPreservation.live_passes 17936356608501768777
+
+MojoGrimoire.Check.PassBodyPreservation.lowered_passes 11176346298003924584
+
+MojoGrimoire.Check.PassBodyPreservation.initial 11913696388693929895
+
+MojoGrimoire.Check.PassBodyPreservation.NormalExit 9127464360915145941
+
+MojoGrimoire.Check.PassBodyPreservation.normal_verdict 4438759861778655752
+
+MojoGrimoire.Check.PassBodyPreservation.pass_normal 11675513839152785540
+
+MojoGrimoire.Check.PassBodyPreservation.explicit_normal 15567227938841870645
+
+MojoGrimoire.Check.PassBodyPreservation.pass_body_eq 13370942886701607333
+```

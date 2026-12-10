@@ -7,13 +7,21 @@ open MojoSpecSite
 
 #doc (Manual) "Field copies and last-use releases" =>
 
-:::moduleDocs (fingerprint := "10148147930601085180")
+:::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.TypeCleanup.wrapped_operation MojoGrimoire.Check.TypeCleanup.scheduled (fingerprint := "274701789491429957")
+:::readable MojoGrimoire.Check.TypeCleanup.wrapped_operation MojoGrimoire.Check.TypeCleanup.scheduled
 An operation can end destructible storage before and after it runs. The result below covers non-binary expressions. For free or method calls it covers an empty before-call schedule. In a quiet state outside instantiation, it preserves the operation’s result type and all visible declarations.
 :::
 
-:::readable MojoGrimoire.Check.TypeCleanup.copy_fields (fingerprint := "12026887910322588798")
+:::readable MojoGrimoire.Check.TypeCleanup.copy_fields
 When a source copy of a named variable or a chain of named fields is accepted in one scope, its generated last-use destructions preserve the copy’s result type in any quiet extended scope outside instantiation. The copy’s last-use storage must be destructible there: the owned slots of the copied place that are not live after it, whether the copy or its enclosing statement releases them. Each may be an individual field. The operation includes the actual separation of parameter, local and temporary lifetimes.
 :::
+
+```pins
+MojoGrimoire.Check.TypeCleanup.wrapped_operation 396458932992722858
+
+MojoGrimoire.Check.TypeCleanup.scheduled 15089239437343471500
+
+MojoGrimoire.Check.TypeCleanup.copy_fields 12026887910322588798
+```

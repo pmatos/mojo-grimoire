@@ -7,23 +7,41 @@ open MojoSpecSite
 
 #doc (Manual) "Validating a field read" =>
 
-:::moduleDocs (fingerprint := "12893664150253529184")
+:::moduleDocs
 :::
 
 Validating a field read of a struct parameter finds the parameter, types the place by the struct declarations and reads it, changing nothing; the place goes through no element of an `Int` and has no index. A `read` parameter cannot change, so validation rejects its field passed to a `mut` parameter.
 
-:::readable MojoGrimoire.Soundness.placeRoot_of_fieldSteps MojoGrimoire.Soundness.shapeOf_fields MojoGrimoire.Soundness.rejectIntElem_fields (fingerprint := "548084030796474364")
+:::readable MojoGrimoire.Soundness.placeRoot_of_fieldSteps MojoGrimoire.Soundness.shapeOf_fields MojoGrimoire.Soundness.rejectIntElem_fields
 A place of fields starts from its variable, its shape is its variable followed by its fields, with no element of an `Int`, so passing it rejects nothing on that count.
 :::
 
-:::readable MojoGrimoire.Soundness.lookupFound MojoGrimoire.Soundness.placeTyFound (fingerprint := "11265137014605207506")
+:::readable MojoGrimoire.Soundness.lookupFound MojoGrimoire.Soundness.placeTyFound
 Looking up a variable finds the innermost one of its name, and typing a place of fields succeeds only when its variable is in scope.
 :::
 
-:::readable MojoGrimoire.Soundness.fieldTyped MojoGrimoire.Soundness.fieldUse (fingerprint := "6561232308809447721")
+:::readable MojoGrimoire.Soundness.fieldTyped MojoGrimoire.Soundness.fieldUse
 Reading or copying a field read of a struct parameter, and validating it as an operand, changes nothing and types it at the type its path of fields leads to.
 :::
 
-:::readable MojoGrimoire.Soundness.fieldNotMutable (fingerprint := "2120844483600416200")
+:::readable MojoGrimoire.Soundness.fieldNotMutable
 A field of a `read` struct parameter cannot change: requiring that it may rejects.
 :::
+
+```pins
+MojoGrimoire.Soundness.placeRoot_of_fieldSteps 4976097770918477059
+
+MojoGrimoire.Soundness.shapeOf_fields 4632232726711958913
+
+MojoGrimoire.Soundness.rejectIntElem_fields 15145425195622508318
+
+MojoGrimoire.Soundness.lookupFound 11941765797722862527
+
+MojoGrimoire.Soundness.placeTyFound 4606921223617851546
+
+MojoGrimoire.Soundness.fieldTyped 5631484891419531595
+
+MojoGrimoire.Soundness.fieldUse 2101395414010341181
+
+MojoGrimoire.Soundness.fieldNotMutable 2120844483600416200
+```

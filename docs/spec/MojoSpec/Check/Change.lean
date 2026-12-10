@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Changes and late re-checks: readable blocks" =>
 
-:::moduleDocs (fingerprint := "13190210137253178803")
+:::moduleDocs
 :::
 
 The changes that validation records, and the operands it checks again
@@ -49,7 +49,7 @@ is checked again then: the places it is read from must still be
 initialized, and not invalidated by a change recorded after it was
 checked.
 
-:::readable MojoGrimoire.Check.mark MojoGrimoire.Check.invalidatedBy MojoGrimoire.Check.recordChange MojoGrimoire.Check.changePlace MojoGrimoire.Check.consumedArgs MojoGrimoire.Check.changedArgs MojoGrimoire.Check.changedArgs_cons_mutable_place MojoGrimoire.Check.changedArgs_cons_ref_place MojoGrimoire.Check.changedArgs_cons_other (fingerprint := "8244052954913910700")
+:::readable MojoGrimoire.Check.mark MojoGrimoire.Check.invalidatedBy MojoGrimoire.Check.recordChange MojoGrimoire.Check.changePlace MojoGrimoire.Check.consumedArgs MojoGrimoire.Check.changedArgs MojoGrimoire.Check.changedArgs_cons_mutable_place MojoGrimoire.Check.changedArgs_cons_ref_place MojoGrimoire.Check.changedArgs_cons_other
 *Rule: changes.* A call consumes each place a `var` argument transfers,
 and changes as a whole each place it is passed `mut`,
 and each place it is passed `ref` that validation may take as passed
@@ -63,7 +63,7 @@ bound with `ref` whose origin the change invalidates. The mark of an
 operand is the number of changes recorded once it is checked.
 :::
 
-:::readable MojoGrimoire.Check.subscript (fingerprint := "15151580133602152185")
+:::readable MojoGrimoire.Check.subscript
 *Rule: subscripts.* Once the index of $`q[i]` is evaluated, $`q` must
 not be invalidated by it, and $`q` is passed to `__getitem__`. An array
 passed so as a mutable `self` is changed as a whole, as far as the
@@ -79,7 +79,7 @@ change nothing. The references that such a subscript invalidates are kept
 apart from the others, as `State.interior` says.
 :::
 
-:::readable MojoGrimoire.Check.requireUnchanged MojoGrimoire.Check.recheckLocs MojoGrimoire.Check.lateLocs MojoGrimoire.Check.lateLocsList MojoGrimoire.Check.locsOf MojoGrimoire.Check.nestedLocs MojoGrimoire.Check.elemLocs MojoGrimoire.Check.elemLocsList MojoGrimoire.Check.literalLocs MojoGrimoire.Check.literalElemLocs MojoGrimoire.Check.literalPlaceLocs MojoGrimoire.Check.literalTransfers MojoGrimoire.Check.operandTransfers MojoGrimoire.Check.transfersIn MojoGrimoire.Check.transfersInList MojoGrimoire.Check.placeTransfers MojoGrimoire.Check.recheckPlaces MojoGrimoire.Check.recheckLiterals MojoGrimoire.Check.recheckArgs MojoGrimoire.Check.firstElemLocs (fingerprint := "7381253120880517970")
+:::readable MojoGrimoire.Check.requireUnchanged MojoGrimoire.Check.recheckLocs MojoGrimoire.Check.lateLocs MojoGrimoire.Check.lateLocsList MojoGrimoire.Check.locsOf MojoGrimoire.Check.nestedLocs MojoGrimoire.Check.elemLocs MojoGrimoire.Check.elemLocsList MojoGrimoire.Check.literalLocs MojoGrimoire.Check.literalElemLocs MojoGrimoire.Check.literalPlaceLocs MojoGrimoire.Check.literalTransfers MojoGrimoire.Check.operandTransfers MojoGrimoire.Check.transfersIn MojoGrimoire.Check.transfersInList MojoGrimoire.Check.placeTransfers MojoGrimoire.Check.recheckPlaces MojoGrimoire.Check.recheckLiterals MojoGrimoire.Check.recheckArgs MojoGrimoire.Check.firstElemLocs
 *Rule: places read late.* Mojo reads a place operand only once every
 operand of its operation is evaluated, and a place passed by reference is
 used during the call. So once the operands are checked, every operand that
@@ -120,3 +120,65 @@ the operation's later operands, runs first (`transfersIn`), so
 `[[b[0]], take(b^)]` and `f([[b[0]], b^], take(b^))` are rejected.
 Both rejections are checks of the flow phase. A getter with explicit cleanup retains its receiver until the load.
 :::
+
+```pins
+MojoGrimoire.Check.mark 16116407413061364248
+
+MojoGrimoire.Check.invalidatedBy 2852972620152562543
+
+MojoGrimoire.Check.recordChange 12902106198998189863
+
+MojoGrimoire.Check.changePlace 1647008633633475141
+
+MojoGrimoire.Check.consumedArgs 12323320733528608677
+
+MojoGrimoire.Check.changedArgs 8073634459323568036
+
+MojoGrimoire.Check.changedArgs_cons_mutable_place 11302250883741987930
+
+MojoGrimoire.Check.changedArgs_cons_ref_place 17369443379277453243
+
+MojoGrimoire.Check.changedArgs_cons_other 15784680202456856101
+
+MojoGrimoire.Check.subscript 15151580133602152185
+
+MojoGrimoire.Check.requireUnchanged 12028737197485188174
+
+MojoGrimoire.Check.recheckLocs 7340662547552434269
+
+MojoGrimoire.Check.lateLocs 870680702637629575
+
+MojoGrimoire.Check.lateLocsList 4656112662060736931
+
+MojoGrimoire.Check.locsOf 15225345381068153908
+
+MojoGrimoire.Check.nestedLocs 834125967918357526
+
+MojoGrimoire.Check.literalLocs 11052949927728528111
+
+MojoGrimoire.Check.recheckPlaces 4165201836783349210
+
+MojoGrimoire.Check.recheckLiterals 15823107491345886112
+
+MojoGrimoire.Check.recheckArgs 13528778529606489231
+
+MojoGrimoire.Check.firstElemLocs 8342332393111714248
+
+MojoGrimoire.Check.elemLocs 6020144030736570652
+
+MojoGrimoire.Check.elemLocsList 18126112045524391941
+
+MojoGrimoire.Check.literalElemLocs 4293338667529439572
+
+MojoGrimoire.Check.literalPlaceLocs 13088937896766991178
+
+MojoGrimoire.Check.literalTransfers 17266458680267057876
+
+MojoGrimoire.Check.operandTransfers 395888100459899631
+
+MojoGrimoire.Check.transfersIn 17974496761356083002
+
+MojoGrimoire.Check.transfersInList 329491464435964238
+
+MojoGrimoire.Check.placeTransfers 1677650840389537258
+```

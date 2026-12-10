@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Ends, exits, joins and loops: readable blocks" =>
 
-:::moduleDocs (fingerprint := "6096025964718573975")
+:::moduleDocs
 :::
 
 What the checking of statements and blocks needs where variables end,
@@ -43,14 +43,14 @@ uninitialized value. Before the loop means before its condition, which
 runs again at the start of each iteration, so a part that the condition
 moves out must be assigned again by the body.
 
-:::readable MojoGrimoire.Check.holdsAll (fingerprint := "14941134587914973476")
+:::readable MojoGrimoire.Check.holdsAll
 *Definition: holding a part whole.* The parts $`H` hold all of the part
 $`q` when one of them is at or above $`q`, or $`q` is a struct and they
 hold each of its fields. A part held whole whose field was moved out and
 assigned again is recorded as its fields, which hold all of it.
 :::
 
-:::readable MojoGrimoire.Check.partlyBuilt MojoGrimoire.Check.cannotEnd MojoGrimoire.Check.checkEnd (fingerprint := "1033401149564220773")
+:::readable MojoGrimoire.Check.partlyBuilt MojoGrimoire.Check.cannotEnd MojoGrimoire.Check.checkEnd
 *Rule: the end of a variable.* Mojo destroys a struct whole, so a
 variable may not end when it still holds a part, in $`H`, and a field is
 in $`M`, moved out and not assigned again, or $`\epsilon` is in both
@@ -83,7 +83,7 @@ which the type phase skips: Mojo reports it after a function's
 other flow errors.
 :::
 
-:::readable MojoGrimoire.Check.checkExit (fingerprint := "6489388238245429757")
+:::readable MojoGrimoire.Check.checkExit
 *Rule: a return.* When a function returns, each `mut` parameter, the
 `self` of `__init__` and the `out` parameter that is a function's result
 must hold a whole value, since the caller holds them. The `out` result
@@ -102,13 +102,13 @@ The whole check is the flow phase's, a use's stage, but for a variable
 that may not end, which is the last stage's.
 :::
 
-:::readable MojoGrimoire.Check.endScope (fingerprint := "7851114741122059748")
+:::readable MojoGrimoire.Check.endScope
 *Rule: the end of a scope.* The variables a block declared end with it,
 each checked as above if the end of the block is reached, and leave the
 sets of invalidated references.
 :::
 
-:::readable MojoGrimoire.Check.joinUninit MojoGrimoire.Check.joinMay MojoGrimoire.Check.joinStates (fingerprint := "17688164608139128029")
+:::readable MojoGrimoire.Check.joinUninit MojoGrimoire.Check.joinMay MojoGrimoire.Check.joinStates
 *Rule: joining branches.* After an `if`, a part is uninitialized when
 either branch leaves it so, and may hold a value when either branch may;
 $`M`, $`T` and $`P` are the unions of the branches' sets, and
@@ -117,13 +117,13 @@ that cannot reach its end, because it returned, does not count. A loop
 joins $`M`, $`H`, $`T` and $`P` the same way, as described below.
 :::
 
-:::readable MojoGrimoire.Check.initialized_uninitialize MojoGrimoire.Check.initialized_join (fingerprint := "9964225336962555622")
+:::readable MojoGrimoire.Check.initialized_uninitialize MojoGrimoire.Check.initialized_join
 Marking a part uninitialized also removes definite initialization from
 its ancestors and descendants. After two paths join, a field or nested
 part is definitely initialized exactly when both paths left it initialized.
 :::
 
-:::readable MojoGrimoire.Check.checkLoop (fingerprint := "18358043729125519016")
+:::readable MojoGrimoire.Check.checkLoop
 *Rule: loops.* A loop body that can reach its end must leave initialized
 every part that was initialized before the loop, and may not add to $`M` a
 part that was initialized before it, or its next iteration would use a
@@ -133,3 +133,29 @@ assigned again by the body. A part uninitialized before the loop may be assigned
 moved out in each iteration. As Mojo does, validation reports such a part as a use of an uninitialized value.
 The check is the flow phase's.
 :::
+
+```pins
+MojoGrimoire.Check.holdsAll 14941134587914973476
+
+MojoGrimoire.Check.partlyBuilt 198358868566012107
+
+MojoGrimoire.Check.cannotEnd 5346715026741049081
+
+MojoGrimoire.Check.checkEnd 13194619127335181239
+
+MojoGrimoire.Check.checkExit 6489388238245429757
+
+MojoGrimoire.Check.endScope 7851114741122059748
+
+MojoGrimoire.Check.joinUninit 9075847648046076364
+
+MojoGrimoire.Check.joinMay 12338993243098932445
+
+MojoGrimoire.Check.joinStates 944049531821288820
+
+MojoGrimoire.Check.initialized_uninitialize 8344931726536368034
+
+MojoGrimoire.Check.initialized_join 591734202313884487
+
+MojoGrimoire.Check.checkLoop 18358043729125519016
+```

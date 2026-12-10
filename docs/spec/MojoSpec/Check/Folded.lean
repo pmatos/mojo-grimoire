@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Constant tests: readable blocks" =>
 
-:::moduleDocs (fingerprint := "4582126351827814059")
+:::moduleDocs
 :::
 
 Constant tests, and the code they make dead. Mojo folds a
@@ -31,7 +31,7 @@ program that validation rejects otherwise gets its own first error, as
 in Mojo. Integer literal expressions compute at full precision on both
 sides, so only dead code keeps a program rejected here.
 
-:::readable MojoGrimoire.Check.Folding MojoGrimoire.Check.Folding.used MojoGrimoire.Check.comparison MojoGrimoire.Check.Folding.binary (fingerprint := "10932687186650407861")
+:::readable MojoGrimoire.Check.Folding MojoGrimoire.Check.Folding.used MojoGrimoire.Check.comparison MojoGrimoire.Check.Folding.binary
 *Definition: constant tests.* A walk of an expression finds its value
 when it is an integer literal expression, at full precision; its truth
 value when it is a constant test; and whether it holds code that a
@@ -44,7 +44,7 @@ operands are constant; when the left operand decides it and the right
 operand is no constant test, the right operand is dead code.
 :::
 
-:::readable MojoGrimoire.Check.Expr.folding MojoGrimoire.Check.Expr.listFolds MojoGrimoire.Check.Place.folds MojoGrimoire.Check.condFolds MojoGrimoire.Check.Stmt.folds MojoGrimoire.Check.blockFolds (fingerprint := "17694073663139420687")
+:::readable MojoGrimoire.Check.Expr.folding MojoGrimoire.Check.Expr.listFolds MojoGrimoire.Check.Place.folds MojoGrimoire.Check.condFolds MojoGrimoire.Check.Stmt.folds MojoGrimoire.Check.blockFolds
 *Definition: code made dead.* One walk of an expression folds it: a
 $`\mathsf{Bool}` literal, an integer literal expression, and
 $`\mathsf{not}`, $`\mathsf{truth}`, $`\mathsf{and}`, $`\mathsf{or}`
@@ -58,7 +58,7 @@ body, or what follows an endless loop dead. A block does when one of its
 statements does.
 :::
 
-:::readable MojoGrimoire.Check.programFolds MojoGrimoire.Check.rejectFolded (fingerprint := "2385494881933714025")
+:::readable MojoGrimoire.Check.programFolds MojoGrimoire.Check.rejectFolded
 *Rule: tests in a program that folds.* Code that Mojo makes dead
 is no use of the values it names, which then die earlier than this
 specification destroys them. A program that holds a constant test that makes code dead in any body, or
@@ -69,3 +69,29 @@ and $`\mathsf{or}` once their operands are checked
 (`rejectFolded`, `State.folds`). A program without a constant test runs
 such tests as Mojo does.
 :::
+
+```pins
+MojoGrimoire.Check.Folding 12072951242217116299
+
+MojoGrimoire.Check.Folding.used 15146303562198102739
+
+MojoGrimoire.Check.comparison 2038475999043577893
+
+MojoGrimoire.Check.Folding.binary 9203931234427908895
+
+MojoGrimoire.Check.Expr.folding 13051698982837317011
+
+MojoGrimoire.Check.Expr.listFolds 173984533979800646
+
+MojoGrimoire.Check.Place.folds 3056634810870542830
+
+MojoGrimoire.Check.condFolds 7552271442700063592
+
+MojoGrimoire.Check.Stmt.folds 12480223433702008681
+
+MojoGrimoire.Check.blockFolds 17970098992922776118
+
+MojoGrimoire.Check.programFolds 2233693498239859019
+
+MojoGrimoire.Check.rejectFolded 1293387852981537533
+```

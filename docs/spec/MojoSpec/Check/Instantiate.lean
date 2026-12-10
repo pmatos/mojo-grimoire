@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Instantiation: readable blocks" =>
 
-:::moduleDocs (fingerprint := "13897759879287400739")
+:::moduleDocs
 :::
 
 The instantiation phase, and the checking of whole programs in Mojo's three tiers.
@@ -39,7 +39,7 @@ arguments of `range`, where a constant index into an array is reported
 before a literal of `Int`s of the wrong length whichever of the two is
 written first (`MojoGrimoire.Check.Fit`).
 
-:::readable MojoGrimoire.Check.stmtDrops MojoGrimoire.Check.keptDrops MojoGrimoire.Check.withDropStmt MojoGrimoire.Check.withDropStmts MojoGrimoire.Check.instantiationView MojoGrimoire.Check.dropsProgram MojoGrimoire.Check.synthesizedDestructors (fingerprint := "2530084299969182122")
+:::readable MojoGrimoire.Check.stmtDrops MojoGrimoire.Check.keptDrops MojoGrimoire.Check.withDropStmt MojoGrimoire.Check.withDropStmts MojoGrimoire.Check.instantiationView MojoGrimoire.Check.dropsProgram MojoGrimoire.Check.synthesizedDestructors
 *Definition: where values are destroyed.* The instantiation phase checks
 each body as written, keeping the strict and conditional drops that
 the destruction of values adds after a last use. It erases the other changes of
@@ -54,7 +54,7 @@ else in validation. A struct that declares no
 destroys its fields, the last first.
 :::
 
-:::readable MojoGrimoire.Check.instantiate MojoGrimoire.Check.checkInstBodies MojoGrimoire.Check.checkInst MojoGrimoire.Check.checkTiers MojoGrimoire.Check.checkProgramAs MojoGrimoire.Check.checkWithBodies MojoGrimoire.Check.checkProgram (fingerprint := "11505610913978591449")
+:::readable MojoGrimoire.Check.instantiate MojoGrimoire.Check.checkInstBodies MojoGrimoire.Check.checkInst MojoGrimoire.Check.checkTiers MojoGrimoire.Check.checkProgramAs MojoGrimoire.Check.checkWithBodies MojoGrimoire.Check.checkProgram
 *Rule: instantiation.* A body is instantiated once. Its own errors come
 first, in the order of the body: a literal of $`\mathsf{Int}`s of the
 wrong length, and a constant index out of an array's or an
@@ -73,7 +73,7 @@ that Mojo and execution compute differently
 $`\mathsf{Int}` or a list, as `typeMismatch` (`checkFolded`).
 :::
 
-:::readable MojoGrimoire.Check.sourceBodies MojoGrimoire.Check.checkFolded (fingerprint := "11112430017270229583")
+:::readable MojoGrimoire.Check.sourceBodies MojoGrimoire.Check.checkFolded
 *Rule: tests in a program that folds.* The bodies written in the source,
 in the order of the type phase (the free functions in the order of their
 declarations, then the members of the structs), are checked again in the type phase, with the test of an
@@ -84,6 +84,44 @@ that error first, and the walk of the program that finds a constant test
 runs once per check of a program.
 :::
 
-:::readable MojoGrimoire.Check.checkedElaboration MojoGrimoire.Check.checkedElaboration_eq (fingerprint := "13149940094090221764")
+:::readable MojoGrimoire.Check.checkedElaboration MojoGrimoire.Check.checkedElaboration_eq
 Acceptance gives the same explicit program used for instantiation. Ownership becomes explicit once, when instantiation first needs it. A type or ownership error in the first pass retains its original location and stops validation before that point.
 :::
+
+```pins
+MojoGrimoire.Check.stmtDrops 16421370540506961210
+
+MojoGrimoire.Check.keptDrops 16195951415787045623
+
+MojoGrimoire.Check.withDropStmt 14173012127839782609
+
+MojoGrimoire.Check.withDropStmts 434285499357248359
+
+MojoGrimoire.Check.instantiationView 1116543903147407319
+
+MojoGrimoire.Check.dropsProgram 7770467816509790225
+
+MojoGrimoire.Check.synthesizedDestructors 13822097072218676703
+
+MojoGrimoire.Check.instantiate 6610854553573339209
+
+MojoGrimoire.Check.checkInstBodies 1943833316643180079
+
+MojoGrimoire.Check.checkInst 16674635119175891693
+
+MojoGrimoire.Check.checkTiers 8694061185049179394
+
+MojoGrimoire.Check.checkProgramAs 7978008614184111697
+
+MojoGrimoire.Check.checkWithBodies 3151227876244607510
+
+MojoGrimoire.Check.checkProgram 6497014305638464191
+
+MojoGrimoire.Check.sourceBodies 12898095536917594853
+
+MojoGrimoire.Check.checkFolded 17255587116422071557
+
+MojoGrimoire.Check.checkedElaboration 11912764759510715729
+
+MojoGrimoire.Check.checkedElaboration_eq 18354378147460950666
+```

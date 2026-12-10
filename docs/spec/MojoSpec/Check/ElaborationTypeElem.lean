@@ -7,17 +7,35 @@ open MojoSpecSite
 
 #doc (Manual) "Places through an element of an Int" =>
 
-:::moduleDocs (fingerprint := "16012509770252377115")
+:::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.TypeCleanup.indexed_reads MojoGrimoire.Check.TypeCleanup.try_fails (fingerprint := "16694487338475439109")
+:::readable MojoGrimoire.Check.TypeCleanup.indexed_reads MojoGrimoire.Check.TypeCleanup.try_fails
 Whether a place goes through an element of an `Int` is found without changing anything. A failing action under a handler runs the handler from the state before the action.
 :::
 
-:::readable MojoGrimoire.Check.TypeCleanup.Excused MojoGrimoire.Check.TypeCleanup.elem_excused (fingerprint := "1889892205241571460")
+:::readable MojoGrimoire.Check.TypeCleanup.Excused MojoGrimoire.Check.TypeCleanup.elem_excused
 A place passed to a `mut` or `ref` parameter, or assigned in place, that goes through an element of an `Int` has its indices checked again with every check on. The place is accepted when that check fails in a later phase than the current one, other than by a constant index out of bounds into a place of type `Int`. Without every check on, the place is then accepted and nothing changes.
 :::
 
-:::readable MojoGrimoire.Check.TypeCleanup.shape_extends MojoGrimoire.Check.TypeCleanup.indexed_shape MojoGrimoire.Check.TypeCleanup.elem_plain MojoGrimoire.Check.TypeCleanup.plain_same (fingerprint := "14096192923313287958")
+:::readable MojoGrimoire.Check.TypeCleanup.shape_extends MojoGrimoire.Check.TypeCleanup.indexed_shape MojoGrimoire.Check.TypeCleanup.elem_plain MojoGrimoire.Check.TypeCleanup.plain_same
 The shape of a place depends only on the declared types of the visible bindings. A place that goes through no element of an `Int` is accepted and nothing changes. It still goes through none after any change that keeps the shape of the state.
 :::
+
+```pins
+MojoGrimoire.Check.TypeCleanup.indexed_reads 1576022265126328277
+
+MojoGrimoire.Check.TypeCleanup.try_fails 3953900005634585503
+
+MojoGrimoire.Check.TypeCleanup.Excused 13930554267676256384
+
+MojoGrimoire.Check.TypeCleanup.elem_excused 17089628886158324079
+
+MojoGrimoire.Check.TypeCleanup.shape_extends 523387308254352598
+
+MojoGrimoire.Check.TypeCleanup.indexed_shape 11839451995784936306
+
+MojoGrimoire.Check.TypeCleanup.elem_plain 9959339496178540490
+
+MojoGrimoire.Check.TypeCleanup.plain_same 7531707933131538783
+```

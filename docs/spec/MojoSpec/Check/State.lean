@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The checker's state: readable blocks" =>
 
-:::moduleDocs (fingerprint := "13863215258135721691")
+:::moduleDocs
 :::
 
 What validation knows at each point of a function body: the variables in
@@ -71,7 +71,7 @@ tiers of errors (`Phase`): the type phase skips the checks of the later
 phases, uses of what is uninitialized and of invalidated references among
 them, so that in it every variable is whole.
 
-:::readable MojoGrimoire.Check.Access (fingerprint := "10407628009956681730")
+:::readable MojoGrimoire.Check.Access
 *Definition: access.* How a function holds a variable:
 
 ```grammar MojoGrimoire.Check.Access
@@ -97,7 +97,7 @@ change when $`s` holds, and may point into a temporary, which
 $`p^*` leaves out, when $`t` holds.
 :::
 
-:::readable MojoGrimoire.Check.ShapeStep MojoGrimoire.Check.Shape (fingerprint := "17175472047769601315")
+:::readable MojoGrimoire.Check.ShapeStep MojoGrimoire.Check.Shape
 *Definition: shapes.* The shape of a place is its variable and the steps
 down from it, with indices left out:
 
@@ -114,7 +114,7 @@ element of an $`\mathsf{Int}` is a step of its own, since it is no
 location.
 :::
 
-:::readable MojoGrimoire.Check.Path MojoGrimoire.Check.VarState MojoGrimoire.Check.Phase MojoGrimoire.Check.State MojoGrimoire.Check.CheckM MojoGrimoire.Check.Stage MojoGrimoire.Check.flowCheckAt MojoGrimoire.Check.flowCheck MojoGrimoire.Check.flowThrowAt MojoGrimoire.Check.flowThrow MojoGrimoire.Check.InstEvent MojoGrimoire.Check.restoreKeeping MojoGrimoire.Check.inTypePhase MojoGrimoire.Check.instCheck MojoGrimoire.Check.instThrow MojoGrimoire.Check.instRecord (fingerprint := "4571217870038641361")
+:::readable MojoGrimoire.Check.Path MojoGrimoire.Check.VarState MojoGrimoire.Check.Phase MojoGrimoire.Check.State MojoGrimoire.Check.CheckM MojoGrimoire.Check.Stage MojoGrimoire.Check.flowCheckAt MojoGrimoire.Check.flowCheck MojoGrimoire.Check.flowThrowAt MojoGrimoire.Check.flowThrow MojoGrimoire.Check.InstEvent MojoGrimoire.Check.restoreKeeping MojoGrimoire.Check.inTypePhase MojoGrimoire.Check.instCheck MojoGrimoire.Check.instThrow MojoGrimoire.Check.instRecord
 Reachable paths must meet ownership rules. After a return, or after both branches return, later statements still require valid names and types.
 *Definition: validation's state.* A path $`\pi = f_1 \dots f_n` names a
 part of a variable: the empty path $`\epsilon` is the variable itself, and
@@ -153,7 +153,7 @@ runs in a monad that reads and updates this state and may reject the
 program.
 :::
 
-:::readable MojoGrimoire.Check.splitPlace MojoGrimoire.Check.splitPlace.indexed MojoGrimoire.Check.throughTransfer (fingerprint := "13723236062265300283")
+:::readable MojoGrimoire.Check.splitPlace MojoGrimoire.Check.splitPlace.indexed MojoGrimoire.Check.throughTransfer
 *Definition: the parts of a place.* A place is a variable and a path:
 $`x` is $`x` with $`\epsilon`, and $`p.f` is the variable of $`p`
 with the path of $`p` followed by $`f`. Validation does not follow the
@@ -164,7 +164,7 @@ reached through a transfer when $`p\,\hat{}` is on its way down from its
 variable, not counting its indices: nothing may be changed through it.
 :::
 
-:::readable MojoGrimoire.Check.initialized MojoGrimoire.Check.uninitialize (fingerprint := "13175425557260296429")
+:::readable MojoGrimoire.Check.initialized MojoGrimoire.Check.uninitialize
 *Definition: initialized parts.* With $`\pi \preceq \rho` for "$`\pi` is
 a prefix of $`\rho`", the part $`\rho` is initialized in $`U` when no
 uninitialized part is above or below it:
@@ -176,7 +176,7 @@ already uninitialized, and otherwise adds $`\rho` and removes the parts
 below it.
 :::
 
-:::readable MojoGrimoire.Check.partTy MojoGrimoire.Check.remainder MojoGrimoire.Check.initPart (fingerprint := "18373910761972749617")
+:::readable MojoGrimoire.Check.partTy MojoGrimoire.Check.remainder MojoGrimoire.Check.initPart
 *Definition: initializing a part.* Initializing $`\rho` removes from
 $`U` the parts below $`\rho`. If a part $`\pi` above $`\rho` is
 uninitialized, as when `__init__` sets the first field of `self`,
@@ -186,7 +186,7 @@ way, which stay uninitialized. `partTy` gives the type of a part, and
 `remainder` the parts left on the way down.
 :::
 
-:::readable MojoGrimoire.Check.partPlace MojoGrimoire.Check.below MojoGrimoire.Check.union (fingerprint := "1762190478884485291")
+:::readable MojoGrimoire.Check.partPlace MojoGrimoire.Check.below MojoGrimoire.Check.union
 *Definition: parts and sets of parts.* The part $`\pi` of the variable
 $`x` is the place $`x.\pi`. The parts of $`U` strictly below $`\rho`
 are the $`\sigma` with $`\rho\sigma \in U` and $`\sigma \neq \epsilon`.
@@ -194,7 +194,7 @@ Sets are lists without repeats, kept in the order they are found:
 $`A \cup B` keeps $`A` and adds the elements of $`B` not in it.
 :::
 
-:::readable MojoGrimoire.Check.atOrBelow MojoGrimoire.Check.partsWithin MojoGrimoire.Check.above MojoGrimoire.Check.piecesTo (fingerprint := "17603956702611714923")
+:::readable MojoGrimoire.Check.atOrBelow MojoGrimoire.Check.partsWithin MojoGrimoire.Check.above MojoGrimoire.Check.piecesTo
 *Definition: parts around a part.* The parts of $`U` at or below $`\rho`
 are the $`\sigma` with $`\rho\sigma \in U`, $`\epsilon` included. The
 parts of $`\rho` within a set of parts such as $`H` or $`U` are all of
@@ -206,13 +206,13 @@ uninitialized, assigning $`\rho` builds from their fields the parts from
 $`\pi` down to the part just above $`\rho`.
 :::
 
-:::readable MojoGrimoire.Check.findVar MojoGrimoire.Check.lookup MojoGrimoire.Check.setVar MojoGrimoire.Check.setVar.go (fingerprint := "14595110231846045580")
+:::readable MojoGrimoire.Check.findVar MojoGrimoire.Check.lookup MojoGrimoire.Check.setVar MojoGrimoire.Check.setVar.go
 *Definition: variables in scope.* A name refers to the innermost variable in
 scope with that name, if there is one, and updating a variable replaces
 the innermost variable with its name. An unknown name is rejected.
 :::
 
-:::readable MojoGrimoire.Check.elemOf MojoGrimoire.Check.indexedOf MojoGrimoire.Check.fixedLength MojoGrimoire.Check.placeTy MojoGrimoire.Check.placeTy.liftM MojoGrimoire.Check.rebase MojoGrimoire.Check.resolvePlace MojoGrimoire.Check.requireInit MojoGrimoire.Check.readPlace (fingerprint := "6960967078257288901")
+:::readable MojoGrimoire.Check.elemOf MojoGrimoire.Check.indexedOf MojoGrimoire.Check.fixedLength MojoGrimoire.Check.placeTy MojoGrimoire.Check.placeTy.liftM MojoGrimoire.Check.rebase MojoGrimoire.Check.resolvePlace MojoGrimoire.Check.requireInit MojoGrimoire.Check.readPlace
 *Definition: reading a place.* The type of a place is the type of its
 variable, then of each field or element on the way; only a list or an
 array has elements, and $`p\,\hat{}` has the type of $`p`. An index
@@ -237,7 +237,7 @@ Both rejections are checks of the flow phase, which the type phase skips
 invalidated.
 :::
 
-:::readable MojoGrimoire.Check.shapeOf MojoGrimoire.Check.invalidates MojoGrimoire.Check.intIndexed (fingerprint := "961845690770490689")
+:::readable MojoGrimoire.Check.shapeOf MojoGrimoire.Check.invalidates MojoGrimoire.Check.intIndexed
 *Definition: invalidation.* The shape of $`p[e]` ends in
 $`[\cdot]_{\mathsf{list}}` when $`p` is a list, in
 $`[\cdot]_{\mathsf{Int}}` when it is an $`\mathsf{Int}`, and in
@@ -255,3 +255,105 @@ with `__setitem__`: a value with no memory origin, into which no reference
 may point. A place that cannot be typed is not one, and is left to the
 checking that reports its error.
 :::
+
+```pins
+MojoGrimoire.Check.Access 10407628009956681730
+
+MojoGrimoire.Check.ShapeStep 7797084171291949014
+
+MojoGrimoire.Check.Shape 14404499502092690302
+
+MojoGrimoire.Check.Path 16333908921507718297
+
+MojoGrimoire.Check.VarState 5423415296378895444
+
+MojoGrimoire.Check.Phase 14542947424897948214
+
+MojoGrimoire.Check.State 14648460970847035713
+
+MojoGrimoire.Check.CheckM 15563031731104366237
+
+MojoGrimoire.Check.Stage 14398618284612693422
+
+MojoGrimoire.Check.flowCheckAt 3118150843296716810
+
+MojoGrimoire.Check.flowCheck 15136567109118450780
+
+MojoGrimoire.Check.flowThrowAt 12109994946986274208
+
+MojoGrimoire.Check.flowThrow 8185863004467649543
+
+MojoGrimoire.Check.InstEvent 6456791325905002468
+
+MojoGrimoire.Check.restoreKeeping 5491771751412242815
+
+MojoGrimoire.Check.inTypePhase 10988641035478360343
+
+MojoGrimoire.Check.instCheck 4199956552677207540
+
+MojoGrimoire.Check.instThrow 6350863323766318582
+
+MojoGrimoire.Check.instRecord 10495134958577395468
+
+MojoGrimoire.Check.splitPlace 8045017396450353270
+
+MojoGrimoire.Check.splitPlace.indexed 17280872500650298063
+
+MojoGrimoire.Check.throughTransfer 11069123212486386922
+
+MojoGrimoire.Check.initialized 16070083054110685247
+
+MojoGrimoire.Check.uninitialize 10397713103051784277
+
+MojoGrimoire.Check.partTy 5709932917536265718
+
+MojoGrimoire.Check.remainder 5258765057820843254
+
+MojoGrimoire.Check.initPart 10174916111321627397
+
+MojoGrimoire.Check.partPlace 16308345245353529059
+
+MojoGrimoire.Check.below 2204694008738411874
+
+MojoGrimoire.Check.union 8359605483939229510
+
+MojoGrimoire.Check.atOrBelow 295891643722991109
+
+MojoGrimoire.Check.partsWithin 11196244702549720320
+
+MojoGrimoire.Check.above 1687328629887440970
+
+MojoGrimoire.Check.piecesTo 12720132650290453631
+
+MojoGrimoire.Check.findVar 5297501606184221531
+
+MojoGrimoire.Check.lookup 10260878475915114464
+
+MojoGrimoire.Check.setVar 13591058601059184809
+
+MojoGrimoire.Check.setVar.go 1544094974719714913
+
+MojoGrimoire.Check.elemOf 2038829254613520092
+
+MojoGrimoire.Check.indexedOf 5768248230092297058
+
+MojoGrimoire.Check.fixedLength 6848087986910517988
+
+MojoGrimoire.Check.placeTy 6525265696272757347
+
+MojoGrimoire.Check.placeTy.liftM 16312255200435881585
+
+MojoGrimoire.Check.rebase 7859954303990617609
+
+MojoGrimoire.Check.resolvePlace 2992867137871428148
+
+MojoGrimoire.Check.requireInit 16662098213804381070
+
+MojoGrimoire.Check.readPlace 6541147241175070582
+
+MojoGrimoire.Check.shapeOf 13226368123174824816
+
+MojoGrimoire.Check.invalidates 6150879350001797368
+
+MojoGrimoire.Check.intIndexed 15155628736128652149
+```

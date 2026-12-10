@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "The statements of the fragments are plain" =>
 
-:::moduleDocs (fingerprint := "5152395208214045109")
+:::moduleDocs
 :::
 
 The statements of the pinned soundness fragments are plain: those of the
@@ -17,12 +17,26 @@ each of their bodies. The statements that the shared operand grammar of
 struct parameters adds to change a list, an element assignment,
 `append`, `pop` and the assignment of a whole list, are not plain yet.
 
-:::readable MojoGrimoire.Check.Untouched.scalarStmt_plain MojoGrimoire.Check.Untouched.scalarBlock_plain MojoGrimoire.Check.Untouched.listStmt_plain MojoGrimoire.Check.Untouched.listBlock_plain (fingerprint := "12105407766512414407")
+:::readable MojoGrimoire.Check.Untouched.scalarStmt_plain MojoGrimoire.Check.Untouched.scalarBlock_plain MojoGrimoire.Check.Untouched.listStmt_plain MojoGrimoire.Check.Untouched.listBlock_plain
 The statements and blocks of the scalar fragment and of the fragment of
 list locals are plain.
 :::
 
-:::readable MojoGrimoire.Check.Untouched.structStmt_plain MojoGrimoire.Check.Untouched.structBlock_plain (fingerprint := "1511705828927633533")
+:::readable MojoGrimoire.Check.Untouched.structStmt_plain MojoGrimoire.Check.Untouched.structBlock_plain
 The statements and blocks of the fragment of read-only struct parameters
 are plain.
 :::
+
+```pins
+MojoGrimoire.Check.Untouched.scalarStmt_plain 5919099706129557861
+
+MojoGrimoire.Check.Untouched.scalarBlock_plain 2379450106584369968
+
+MojoGrimoire.Check.Untouched.listStmt_plain 15069178317334840952
+
+MojoGrimoire.Check.Untouched.listBlock_plain 9795707345530487049
+
+MojoGrimoire.Check.Untouched.structStmt_plain 15949995100613242170
+
+MojoGrimoire.Check.Untouched.structBlock_plain 16313642154880068484
+```
