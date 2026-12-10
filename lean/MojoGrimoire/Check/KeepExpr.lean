@@ -15,10 +15,10 @@ namespace MojoGrimoire.Check.Untouched
 
 open MojoGrimoire.Core ElaborationFrame CallInput TypeCleanup
 
-theorem checkIndices_vars (prog : Program) {p : Place} (indexed : SameVars (indicesOf prog p)) :
-    SameVars (checkIndices prog p) := by
+theorem checkIndices_vars (prog : Program) {p : Place}
+    (indexed : ∀ typed, SameVars (indicesOf prog typed p)) : SameVars (checkIndices prog p) := by
   rw [checkIndices_eq]
-  exact Preserves.typedFirst _ indexed
+  keep_steps
 
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible apply checkIndices_vars)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible apply finishCall_vars)
@@ -26,7 +26,7 @@ macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible apply finishCall_
 /-- What checking a place keeps. -/
 structure PlaceKept (prog : Program) (p : Place) : Prop where
   typed : SameVars (typePlace prog p)
-  indexed : SameVars (indicesOf prog p)
+  indexed : ∀ typed, SameVars (indicesOf prog typed p)
 
 /-- What checking an expression keeps, in each of its uses. -/
 structure ExprKept (prog : Program) (e : Expr) : Prop where
@@ -34,7 +34,7 @@ structure ExprKept (prog : Program) (e : Expr) : Prop where
   passed : ∀ fit callee prm load, SameVars (checkArg prog fit callee prm load e)
   typed : SameVars (typeArg prog e)
   index : ∀ base, SameVars (checkIndex prog base e)
-  indexed : ∀ p, e = .place p → SameVars (indicesOf prog p)
+  indexed : ∀ p, e = .place p → ∀ typed, SameVars (indicesOf prog typed p)
 
 /-- What checking arguments keeps. -/
 structure ArgsKept (prog : Program) (es : List Expr) : Prop where
@@ -58,16 +58,16 @@ theorem operandKept {prog : Program} {e : Expr} (plain : plainExpr e = true) (no
 
 mutual
 theorem placeKept (prog : Program) : (p : Place) → plainPlace p = true → PlaceKept prog p
-  | .var x, _ => ⟨by rw [typePlace_var]; keep_steps, by rw [indicesOf_atVar]; exact Preserves.pure _⟩
+  | .var x, _ => ⟨by rw [typePlace_var]; keep_steps, fun _ => by rw [indicesOf_atVar]; exact Preserves.pure _⟩
   | .field p f, h => by
     simp only [plainPlace] at h
     obtain ⟨pt, pi⟩ := placeKept prog p h
-    exact ⟨by rw [typePlace_field]; keep_steps, by rw [indicesOf_atField]; exact pi⟩
+    exact ⟨by rw [typePlace_field]; keep_steps, fun typed => by rw [indicesOf_atField]; exact pi typed⟩
   | .index p i, h => by
     simp only [plainPlace, Bool.and_eq_true] at h
     obtain ⟨pt, pi⟩ := placeKept prog p h.1
     obtain ⟨_, _, _, ii, _⟩ := exprKept prog i h.2
-    exact ⟨by rw [typePlace_index]; keep_steps, by rw [indicesOf_index]; keep_steps⟩
+    exact ⟨by rw [typePlace_index]; keep_steps, fun _ => by rw [indicesOf_index]; keep_steps⟩
   | .transferred _, h => by simp [plainPlace] at h
 
 theorem exprKept (prog : Program) : (e : Expr) → plainExpr e = true → ExprKept prog e
@@ -125,7 +125,7 @@ theorem exprKept (prog : Program) : (e : Expr) → plainExpr e = true → ExprKe
         all_goals first
           | (rw [finishGetterLoads_clean prog _ _ clean]; exact Preserves.pure _)
           | (rw [forM_checkPrintLiteralDrops_plain prog h]; exact Preserves.pure _)
-          | exact (each _ (by simp_all)).indexed _ rfl
+          | exact (each _ (by simp_all)).indexed _ rfl _
           | exact (each _ (by simp_all)).checked _ _ _ _
           | (rw [checkPrintLiteralDrops_other prog fun _ _ _ _ _ =>
               plainExpr_noDrops ((plainArgs_iff _).mp h _ (by assumption)) _ _ _ _]

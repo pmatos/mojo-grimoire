@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Plain expressions keep the variables" =>
 
-:::moduleDocs (fingerprint := "5665564296757093022")
+:::moduleDocs (fingerprint := "17759040106650129044")
 :::
 
 Checking a plain expression keeps every variable record, whatever the
@@ -15,7 +15,7 @@ state and the program: as a value or by reference, as an argument, as an
 index and as the operand whose type a comparison reads. So does checking
 the indices of a plain place, and plain arguments.
 
-:::readable MojoGrimoire.Check.Untouched.checkIndices_vars MojoGrimoire.Check.Untouched.PlaceKept MojoGrimoire.Check.Untouched.ExprKept MojoGrimoire.Check.Untouched.ArgsKept MojoGrimoire.Check.Untouched.operandKept (fingerprint := "12450508169644269243")
+:::readable MojoGrimoire.Check.Untouched.checkIndices_vars MojoGrimoire.Check.Untouched.PlaceKept MojoGrimoire.Check.Untouched.ExprKept MojoGrimoire.Check.Untouched.ArgsKept MojoGrimoire.Check.Untouched.operandKept (fingerprint := "15261884585684301317")
 The indices of a place keep the variable records when their checks do.
 What a place keeps is its typing and the checks of its indices; what an
 expression keeps is its check in each mode, its check as an argument, its

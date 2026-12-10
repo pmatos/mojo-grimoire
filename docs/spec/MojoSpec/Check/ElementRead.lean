@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Reading an element of a list variable" =>
 
-:::moduleDocs (fingerprint := "4968859185665523690")
+:::moduleDocs (fingerprint := "4460525865417909278")
 :::
 
 An element `xs[i]` of a list variable `xs` has the type of the list's elements. Ownership is followed for the whole list, not for a single element, so reading one element needs the list initialized. In the type and flow phases, with not every check on, validating the element's indices is validating `i` as an index of a list, and nothing more.
@@ -38,8 +38,8 @@ In the type and flow phases, with not every check on, validating the indices of 
 A place used as an index of a list is validated by reference, and any other expression that is no literal of a list and no string by value; either must then be an `Int`, and a place's misfit is reported before the implicit copies its validation makes. A temporary origin argument in an index is accepted: it is named and destroyed when the index is read.
 :::
 
-:::readable MojoGrimoire.Check.operandTy_var_missing MojoGrimoire.Check.checkIndex_none MojoGrimoire.Check.checkIndices_missing MojoGrimoire.Check.elemUnknown (fingerprint := "6418411020197858240")
-An unknown variable supplies no operand type. Its index can still be checked as an integer, but a successful index check that adds no variable to scope leaves the element without a type and cannot make the read valid.
+:::readable MojoGrimoire.Check.operandTy_var_missing MojoGrimoire.Check.checkIndex_none MojoGrimoire.Check.checkIndices_missing MojoGrimoire.Check.elemUnknown (fingerprint := "12529730752148301332")
+An unknown variable supplies no operand type, and an index of an unknown type is checked as an integer. Checking the indices of an unknown variable's element fails, since the variable is typed before its index, so a read of it is never valid.
 :::
 
 :::readable MojoGrimoire.Check.checkArg_ownedPlace (fingerprint := "2879887727827108070")
