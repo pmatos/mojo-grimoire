@@ -58,6 +58,10 @@
       {
         "fingerprint": "4719820944535927453",
         "source": "/-- A block of statements of the fragment. -/\ndef structBlock (prog : Program) (L : List Name) (P : List (Name × Ty)) : List Stmt → Bool\n  | [] => true\n  | s :: rest => structStmt prog L P s && structBlock prog L P rest"
+      },
+      {
+        "fingerprint": "1292272326663691821",
+        "source": "/-- A block of statements of the fragment. -/\ndef structBlock (prog : Program) (L : List Name) (P : List (Name × Ty)) : List Stmt → Bool\n  | [] => true\n  | s :: rest => structStmt prog L P s && structBlock prog L P rest"
       }
     ],
     "MojoGrimoire.Soundness.StructFunctions.structFun": [
@@ -81,6 +85,10 @@
     "MojoGrimoire.Soundness.StructFunctions.structStmt": [
       {
         "fingerprint": "17141455099629627740",
+        "source": "/-- The statements of the fragment, in a function of the program `prog`\nwhose list variables are `L` and whose struct parameters are `P`: those\nof the fragment of list locals, with expressions of this fragment, none\nof which names a list variable but as the argument of `len`, and no\ndeclaration or assignment of a variable named like a struct parameter.\nList literal elements retain the grammar of the list-local fragment. -/\ndef structStmt (prog : Program) (L : List Name) (P : List (Name × Ty)) : Stmt → Bool\n  | .pass => true\n  | .expr (.call f args) => fieldExpr prog P (.call f args) && avoids prog L (.call f args)\n  | .ret none => true\n  | .ret (some e) => fieldExpr prog P e && avoids prog L e\n  | .decl x t init =>\n    (P.lookup x).isNone && if L.contains x then\n      listInit prog t init && init.all (avoids prog L) && (listLiteralElems init).all (fieldExpr prog P)\n    else (t == .int || t == .bool) && init.all fun e => fieldExpr prog P e && avoids prog L e\n  | .assign (.var x) e => (P.lookup x).isNone && fieldExpr prog P e && avoids prog L e\n  | .print args => args.all fun e => fieldExpr prog P e && avoids prog L e\n  | .ifElse c yes no =>\n    fieldExpr prog P c && avoids prog L c && structBlock prog L P yes && structBlock prog L P no\n  | .whileLoop c body => fieldExpr prog P c && avoids prog L c && structBlock prog L P body\n  | _ => false"
+      },
+      {
+        "fingerprint": "14860740100791694440",
         "source": "/-- The statements of the fragment, in a function of the program `prog`\nwhose list variables are `L` and whose struct parameters are `P`: those\nof the fragment of list locals, with expressions of this fragment, none\nof which names a list variable but as the argument of `len`, and no\ndeclaration or assignment of a variable named like a struct parameter.\nList literal elements retain the grammar of the list-local fragment. -/\ndef structStmt (prog : Program) (L : List Name) (P : List (Name × Ty)) : Stmt → Bool\n  | .pass => true\n  | .expr (.call f args) => fieldExpr prog P (.call f args) && avoids prog L (.call f args)\n  | .ret none => true\n  | .ret (some e) => fieldExpr prog P e && avoids prog L e\n  | .decl x t init =>\n    (P.lookup x).isNone && if L.contains x then\n      listInit prog t init && init.all (avoids prog L) && (listLiteralElems init).all (fieldExpr prog P)\n    else (t == .int || t == .bool) && init.all fun e => fieldExpr prog P e && avoids prog L e\n  | .assign (.var x) e => (P.lookup x).isNone && fieldExpr prog P e && avoids prog L e\n  | .print args => args.all fun e => fieldExpr prog P e && avoids prog L e\n  | .ifElse c yes no =>\n    fieldExpr prog P c && avoids prog L c && structBlock prog L P yes && structBlock prog L P no\n  | .whileLoop c body => fieldExpr prog P c && avoids prog L c && structBlock prog L P body\n  | _ => false"
       }
     ],

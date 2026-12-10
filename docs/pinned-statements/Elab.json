@@ -4,6 +4,10 @@
       {
         "fingerprint": "12489318401741110662",
         "source": "/-- The block `b` with every `drop` in it erased. -/\ndef stripBlock : List Stmt → List Stmt\n  | [] => []\n  | s :: rest => stripStmt s ++ stripBlock rest"
+      },
+      {
+        "fingerprint": "8276603644115837748",
+        "source": "/-- The block `b` with every `drop` in it erased. -/\ndef stripBlock : List Stmt → List Stmt\n  | [] => []\n  | s :: rest => stripStmt s ++ stripBlock rest"
       }
     ],
     "MojoGrimoire.Elab.stripExpr": [
