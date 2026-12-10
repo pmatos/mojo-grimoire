@@ -32,8 +32,8 @@ the default, and with `-O0`. The two levels print the same in every row.
 | `assign_field_loop_unused_after` | `drop 1`, `it 10`, `drop 10`, `drop 2`, `drop 10`, `it 11`, `drop 11`, `drop 2`, `drop 11`, `drop 2`, `end` | `drop 1`, `it 10`, `drop 10`, `it 11`, `drop 11`, `drop 2`, `end` |
 | `assign_field_loop_return` | `drop 1`, `drop 10`, `drop 2`, `drop 10`, `drop 11`, `drop 2` | `drop 1`, `drop 10`, `drop 11`, `drop 2` |
 
-So when the body uses `w` only through `w.a`, which it assigns before
-any read, and `w` is not used after the loop, the pin destroys `w` whole,
+So when the body uses `w` only through fields that it assigns before any
+read, `w.a` here, and `w` is not used after the loop, the pin destroys `w` whole,
 both fields, at the end of each iteration. It then treats `w` as alive
 again: the next iteration destroys the old `w.a` a second time, before its
 store, and `w.b`, which the loop never touches, is destroyed once per
