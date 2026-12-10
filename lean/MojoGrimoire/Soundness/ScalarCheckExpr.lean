@@ -60,11 +60,8 @@ theorem ScalarCheck.binaryOperandReads {prog : Program} {L : List Name} {P : Lis
   have fa := opArg_of_expr ha
   have fb := opArg_of_expr hb
   unfold checkBinary
-  apply CheckReads.bindGet
-  intro c0
-  have notSimd : typedSimdLeft prog op a b = pure false := by
-    cases a <;> first | rfl | simp [opExpr] at ha
-  simp only [notSimd, pure_bind, Bool.false_eq_true, ↓reduceIte, ite_self, scalarHeldLeft fa fb]
+  rw [scalarHeldLeft fa fb]
+  simp only [Bool.false_eq_true, ↓reduceIte]
   apply CheckReads.typedFirst
   apply CheckReads.bind (scalarLeftLacks fa s op)
   intro left _
