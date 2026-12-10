@@ -92,7 +92,8 @@ theorem flowCheckAt_loose {s : Check.State} (mode : ScalarMode s) (loose : ¬ St
 
 theorem indicesOf_var (prog : Program) (x : Name) :
     checkIndices prog (.var x) = pure () := by
-  rw [checkIndices, indicesOf]
+  rw [checkIndices]
+  simp only [throughGetter, indicesOf]
   rfl
 
 theorem bindOk {α β : Type} {x : CheckM α} {s s' : Check.State} {a : α}

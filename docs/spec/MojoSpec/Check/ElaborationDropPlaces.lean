@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "The indices of a wrapped place" =>
 
-:::moduleDocs (fingerprint := "15129270343979234423")
+:::moduleDocs (fingerprint := "12838758621467050659")
 :::
 
 The checks of a place's indices are tracked at a wrapping of the place. A constant operation has no releases, so a wrapping of an index is a constant exactly where the index is the same constant: the second wrapper is only around an index that holds a hidden cell, which no constant does. So the wrapping checks the same constant bounds.
@@ -24,6 +24,6 @@ A rejection of the instantiation phase tracks itself in two states of the same s
 Whether a place may be transferred succeeds alike at places that are equal once erased, so it tracks in two quiet states of the same shape. Counting the changes recorded tracks itself.
 :::
 
-:::readable MojoGrimoire.Check.TypeCleanup.requireOwnOrigin_step MojoGrimoire.Check.TypeCleanup.checkIndices_step MojoGrimoire.Check.TypeCleanup.indicesOf_step (fingerprint := "14046652274023680104")
-The check that a transferred wrapping of a place has an origin of its own, the checks of its indices with the place typed first on a failure, and the checks of its indices one by one, track those of the place when the induction holds below their measure.
+:::readable MojoGrimoire.Check.TypeCleanup.tracks_caughtTy MojoGrimoire.Check.TypeCleanup.tracks_throughGetter MojoGrimoire.Check.TypeCleanup.throughGetter_wraps MojoGrimoire.Check.TypeCleanup.requireOwnOrigin_step MojoGrimoire.Check.TypeCleanup.checkIndices_step MojoGrimoire.Check.TypeCleanup.indicesOf_step (fingerprint := "1692923519446179384")
+Typing a place, with the unknown type where it cannot be typed, and whether a place goes through a struct's getter, track themselves in two states of the same shape, and a wrapping of a place goes through a getter where the place does. The check that a transferred wrapping of a place has an origin of its own, the checks of its indices, each indexed place typed before its index where it is asked to be, and the checks of its indices one by one, track those of the place when the induction holds below their measure.
 :::
