@@ -152,9 +152,10 @@ program with its decision-log entry, a compiler bug. The first results were reco
 passes `--allow-unrecorded`: a program with no recorded result fails it, so
 a new program is recorded before it is committed.
 
-The `conformance-test` hook classifies every recorded rejection again with
-the current `diagnostics.json` and fails when a class differs from the
-recorded one, so that a change to the patterns cannot move a recorded
+The `conformance-test` hook classifies every recorded rejection of the
+suite and of the probe sweep (#868) again with the current
+`diagnostics.json` and fails when a class differs from the recorded one,
+so that a change to the patterns cannot move a recorded
 result to another class unnoticed. It runs whenever a recorded result or
 `diagnostics.json` changes. A PR that reclassifies a message on purpose
 records the affected programs again in the same PR. The human ruled this
@@ -176,7 +177,13 @@ name slot, a wildcard that can match a quoted name such as `'.*'`,
 group, or sits below a loose pattern, one that is not such a single
 `^...$`; and when a recorded message that quotes a name reaches a pattern
 without a name slot first. The suite's
-`rejected/mut_argument_named_like_other_errors` pins it. The dead
+`rejected/mut_argument_named_like_other_errors` pins it. A quoted part
+that a single `^...$` writes out, a quote, a word or a group of
+`|`-separated words, and a quote, such as `'main'` in "module does not
+contain a 'main' function" or `'(break|continue)'`, quotes no name, and
+needs no name slot when every `'` of the message bounds such a part. The
+human ruled this on 2026-12-10 (#844, #868); the rejected alternative was
+to loosen such patterns to `'.*'`. The dead
 `expected \d+ positional arguments?` pattern, which no message of the pin
 matches, is gone. The human ruled this on 2026-11-22 (#271).
 

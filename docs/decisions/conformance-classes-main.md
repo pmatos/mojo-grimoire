@@ -8,11 +8,12 @@ one whose `main` is a method, is "module does not contain a 'main'
 function". The human ruled on 2026-12-10 that `diagnostics.json` maps it
 to `noMain`, matched whole by `^module does not contain a 'main'
 function$` (#319); the rejected alternative was a new class. The pattern
-writes `'main'` out rather than a name slot, so a program that the suite
-records with this message would fail the check that a message quoting a
-name reaches a pattern with a name slot (#271). The suite's programs each
-have a `main`, so the programs of the message are in the probe sweep
-(`tests/sweep/p96/g3` and `tests/sweep/nomain/`). The compiler reports it
+writes `'main'` out rather than a name slot, which the check that a
+message quoting a name reaches a pattern with a name slot (#271) accepts
+since the human's ruling of 2026-12-10 (#844, #868,
+[the suite](conformance.md#the-suite)). The suite's
+`rejected/no_main_*` programs record the message, and the errors of the
+bodies that come before it. The compiler reports it
 after the errors of the bodies' types, names and flow, and before a
 constant index out of bounds, as the model does
 ([the order of errors](semantics-error-order.md)).
