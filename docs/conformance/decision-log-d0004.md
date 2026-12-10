@@ -6,6 +6,29 @@ whose summary stays in the decision log, so that the log stays within the
 file-size budget (ADR-2026-11-15-1901). It was moved out of the log on
 2026-11-21, with each field of the entry as a section.
 
+## Summary
+
+The decision log held this summary of the entry until 2026-12-10,
+when it came to keep one line for each entry and the fields moved here
+(#853).
+
+- Date: 2026-11-18, reduced 2026-11-19 at the move to the nightly (D-0007)
+- Mojo release and commit: 1.2.0 (527d069ee11a41ac5320af1f9402db0a66b2b868);
+  nightly 1.3.0.dev2026111905 since D-0007
+- Program: `tests/conformance/structs/cycle_fieldwise_init_holder_first.mojo`
+- Compiler: rejects a cycle of structs through a list when `@fieldwise_init`
+  is on the struct that holds the other by value and that struct is
+  declared first, with "non-'Deinitable' type"; the hand-written
+  initializer compiles ([detail](#compiler)).
+- Model: accepts it, as it accepts the hand-written form, and prints `1`.
+- Classification: compiler bug, ruled by the human on 2026-11-18 (#47).
+- Decision and rationale: the decorator is documented to produce the
+  hand-written initializer; the error is probably D-0006's
+  ([detail](#decision-and-rationale); what the
+  nightly fixed is [there too](#fixed-by-the-nightly)).
+- Upstream report: not filed; [the draft](compiler-bugs/d0004.json)
+  awaits the human.
+
 ## Date
 
 2026-11-18, reduced 2026-11-19 at the move to the nightly (D-0007)

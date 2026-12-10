@@ -5,6 +5,29 @@ This page holds the programs and the evidence for
 The decision log keeps only the summary, so that it stays within the
 file-size budget.
 
+## Summary
+
+The decision log held this summary of the entry until 2026-12-10,
+when it came to keep one line for each entry and the fields moved here
+(#853).
+
+- Date: 2026-12-02
+- Mojo release and commit: nightly 1.3.0.dev2026111905 (D-0007)
+- Program: none in the suite; the reproducer and its variants are
+  [below](#programs), and `#guard` tests
+  in `lean/MojoGrimoireTest/Parse/FieldwiseRepeat.lean` pin them.
+- Compiler: crashes, "Crash resolving decl body", when the explicit
+  `__init__` repeats the fields' types with `mut`, and every field is an
+  `Int`, a `Bool` or `None` ([detail](#compiler)).
+- Model: rejects it as `duplicate`.
+- Classification: compiler bug, ruled by the human on 2026-12-02 (#423),
+  provisional.
+- Decision and rationale: the fixed compiler reports "'S' has an
+  explicitly declared fieldwise initializer", as the pin does for `imm`
+  and `var` ([evidence](#evidence)).
+- Upstream report: not filed; the approved draft is in
+  [compiler-bugs/d0016.json](compiler-bugs/d0016.json), for the human.
+
 ## Programs
 
 No suite program holds this shape: the pin crashes on it, so it has no

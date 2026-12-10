@@ -6,6 +6,31 @@ whose summary stays in the decision log, so that the log stays within the
 file-size budget (ADR-2026-11-15-1901). It was moved out of the log on
 2026-11-21, with each field of the entry as a section.
 
+## Summary
+
+The decision log held this summary of the entry until 2026-12-10,
+when it came to keep one line for each entry and the fields moved here
+(#853).
+
+- Date: 2026-11-19
+- Mojo release and commit: nightly 1.3.0.dev2026111905 (D-0007); 1.2.0
+  (527d069ee11a41ac5320af1f9402db0a66b2b868) aborts the same way
+- Programs: none in the suite; `#guard` tests in
+  `lean/MojoGrimoireTest/Parse/ListRange.lean` pin the cases
+  ([why](#programs)).
+- Compiler: `List[Int](range(start, end, step))` aborts at run time when
+  the range is not empty and `start - end` is ±2^63, such as
+  `range(-1, Int.MAX, Int.MAX)` ([detail](#compiler)).
+- Model: builds the plain list, `[-1, 9223372036854775806]` for
+  `range(-1, Int.MAX, Int.MAX)`.
+- Classification: compiler bug, ruled by the human on 2026-11-19 (#121),
+  provisional.
+- Decision and rationale: the fixed compiler builds the range's elements,
+  none of which overflows; only the reserved size does
+  ([detail](#decision-and-rationale)).
+- Upstream report: not filed; [the draft](compiler-bugs/d0008.json)
+  awaits the human.
+
 ## Date
 
 2026-11-19

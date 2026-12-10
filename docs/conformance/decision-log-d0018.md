@@ -5,6 +5,28 @@ This page holds the programs and the evidence for
 The decision log keeps only the summary, so that it stays within the
 file-size budget.
 
+## Summary
+
+The decision log held this summary of the entry until 2026-12-10,
+when it came to keep one line for each entry and the fields moved here
+(#853).
+
+- Date: 2026-12-10
+- Mojo release and commit: nightly 1.3.0.dev2026111905 (D-0007)
+- Programs: two in `tests/conformance/ownership/`
+  ([detail](#programs)).
+- Compiler: when the body uses `w` only through `w.a`, assigned before
+  any read, and `w` is unused after the loop, `w` is destroyed whole after
+  each iteration and its old `w.a` again ([detail](#compiler)).
+- Model: destroys each value once.
+- Classification: compiler bug, ruled by the human on 2026-12-10 (#776),
+  provisional.
+- Decision and rationale: the fixed compiler destroys each value once, as
+  the pin does when `w` is read after the loop
+  ([evidence](#evidence)). The model did so already.
+- Upstream report: modular/modular#7759, filed by others;
+  [a comment](compiler-bugs/d0018.json) for it awaits the human.
+
 ## Programs
 
 Two suite programs hold the shape, and `tests/conformance/known.json`

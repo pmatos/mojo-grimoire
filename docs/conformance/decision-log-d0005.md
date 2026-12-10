@@ -6,6 +6,25 @@ whose summary stays in the decision log, so that the log stays within the
 file-size budget (ADR-2026-11-15-1901). It was moved out of the log on
 2026-11-21, with each field of the entry as a section.
 
+## Summary
+
+The decision log held this summary of the entry until 2026-12-10,
+when it came to keep one line for each entry and the fields moved here
+(#853).
+
+- Date: 2026-11-19; resolved the same day at the move to the nightly (D-0007)
+- Mojo release and commit: 1.2.0 (527d069ee11a41ac5320af1f9402db0a66b2b868)
+- Programs: three in `tests/conformance/basics/`, `int_literal_length_*`.
+- Compiler: 1.2.0 accepted a list literal of any length where an `Int` is
+  expected ([detail](#compiler)).
+- Model: rejects a literal of `Int`s of every length but 1 as
+  `noMatchingInit` (#154).
+- Classification: compiler bug, ruled by the human on 2026-11-19 (#122),
+  provisional.
+- Decision and rationale: the nightly rejects them too, so `known.json`
+  no longer lists them ([detail](#resolved-at-the-nightly)).
+- Upstream report: none needed, since the nightly fixes it.
+
 ## Date
 
 2026-11-19; resolved the same day at the move to the nightly (D-0007)
