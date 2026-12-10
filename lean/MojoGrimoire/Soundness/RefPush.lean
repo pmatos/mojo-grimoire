@@ -39,13 +39,14 @@ theorem VarShape.notTemp {a : Access} (shape : VarShape a) : ∀ os m sub, a ≠
   · cases same
 
 /-- In a frame, a variable of such a shape is bound, and what its binding
-points at lies at the variable it resolves to, which is in scope and no
-reference. -/
+points at lies at the variable it resolves to, which is in scope, no
+reference, and of its type. -/
 theorem ScalarFrame.refOrigin {prog : Program} {store : Array Value} {vars : List VarState} {env : Env}
     (frame : ScalarFrame prog store vars env) {y : Name} {w : VarState}
     (found : vars.find? (·.name == y) = some w) (shape : VarShape w.access) :
     ∃ b z wz, env.lookup y = some b ∧ resolvePlace vars (.var y) = [.var z] ∧
-      vars.find? (·.name == z) = some wz ∧ (¬ wz.access matches .alias ..) ∧ At env (.var z) b.ref := by
+      vars.find? (·.name == z) = some wz ∧ (¬ wz.access matches .alias ..) ∧ At env (.var z) b.ref ∧
+      wz.ty = w.ty := by
   have name : w.name = y := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == y) found)
   rcases shape with plain | ⟨z, m, sub, access⟩
   · obtain ⟨loc, -, bound, -, -⟩ := frame.cells w (List.mem_of_find?_eq_some found) plain
@@ -60,21 +61,23 @@ theorem ScalarFrame.refOrigin {prog : Program} {store : Array Value} {vars : Lis
       cases resolved
       rfl
     subst same
-    exact ⟨_, z, w, bound, resolved, found, by rcases plain with h | h | h <;> rw [h] <;> simp, .var bound⟩
+    exact ⟨_, z, w, bound, resolved, found, by rcases plain with h | h | h <;> rw [h] <;> simp, .var bound, rfl⟩
   · obtain ⟨b, bound, o, mem, at_⟩ := frame.refs.origins y w [.var z] m sub found access
     rw [List.mem_singleton.mp mem] at at_
     obtain ⟨wz, root, notAlias⟩ := frame.refs.rooted y w [.var z] m sub false found access (.var z)
       (List.mem_singleton_self _)
+    replace root : vars.find? (·.name == z) = some wz := by simpa [splitPlace] using root
     exact ⟨b, z, wz, bound, by rw [Check.RefFacts.resolvePlace_alias (by simpa [splitPlace] using found) access]; rfl,
-      by simpa [splitPlace] using root, notAlias, at_⟩
+      root, notAlias, at_, frame.positional.rootTy frame.distinct found access root⟩
 
-/-- Binding a reference into the variable `z`, in scope and no reference,
-at what the binding `by_` points at, which lies at `z`, keeps the frame. -/
+/-- Binding a reference into the variable `z`, in scope, no reference and
+of the reference's type, at what the binding `by_` points at, which lies
+at `z`, keeps the frame. -/
 theorem ScalarFrame.pushRef {prog : Program} {store : Array Value} {vars : List VarState} {env : Env}
     (frame : ScalarFrame prog store vars env) {y z : Name} {wz : VarState} {by_ : Binding}
     (bound : env.lookup y = some by_) (root : vars.find? (·.name == z) = some wz)
     (plainZ : ¬ wz.access matches .alias ..) (at_ : At env (.var z) by_.ref) {v : VarState} {m sub : Bool}
-    (fresh : vars.find? (·.name == v.name) = none) (access : v.access = .alias [.var z] m sub false) :
+    (ty : wz.ty = v.ty) (fresh : vars.find? (·.name == v.name) = none) (access : v.access = .alias [.var z] m sub false) :
     ScalarFrame prog store (v :: vars) ((v.name, ⟨by_.ref, false, by_.ty, true⟩) :: env) := by
   have notIn : v.name ∉ vars.map VarState.name := fun h => by
     obtain ⟨u, hu, eq⟩ := List.mem_map.mp h
@@ -92,9 +95,17 @@ theorem ScalarFrame.pushRef {prog : Program} {store : Array Value} {vars : List 
     rw [← h.1, List.mem_singleton] at mem
     subst mem
     exact ⟨wz, by simpa [splitPlace] using root, plainZ⟩
+  have typed : ∀ y m sub, v.access = .alias [.var y] m sub false → ∀ w,
+      vars.find? (·.name == y) = some w → w.ty = v.ty := by
+    intro y m sub h w seen
+    rw [access, Access.alias.injEq, List.cons.injEq, Place.var.injEq] at h
+    rw [← h.1.1, root] at seen
+    cases seen
+    exact ty
   refine ⟨.cons _ frame.names, List.nodup_cons.mpr ⟨notIn, frame.distinct⟩, fun u hu ok => ?_, fun u hu free => ?_,
     fun u hu u' hu' ne a b ha hb pa pb over => ?_,
-    frame.refs.push fresh roots fun os m sub h => ?_, .cons roots frame.positional, fun e he => ?_, frame.noDeinit⟩
+    frame.refs.push fresh roots fun os m sub h => ?_, .cons roots typed frame.positional, fun e he => ?_,
+    frame.noDeinit⟩
   · rcases List.mem_cons.mp hu with rfl | hu
     · exact absurd ok notRef
     · rw [past u hu]
@@ -118,21 +129,22 @@ theorem ScalarFrame.pushRef {prog : Program} {store : Array Value} {vars : List 
     · exact frame.allocated (y, by_) (lookup_mem bound)
     · exact frame.allocated e he
 
-/-- Binding a fresh reference `x` to a variable `y` of such a shape runs,
-whether or not `y` holds a value: it adds `x` in front of the frame, as a
-reference into the variable that `y` resolves to, and changes no cell. -/
+/-- Binding a fresh reference `x` of `y`'s type to a variable `y` of such
+a shape runs, whether or not `y` holds a value: it adds `x` in front of
+the frame, as a reference into the variable that `y` resolves to, and
+changes no cell. -/
 theorem RunsStmt.refVar {prog : Program} {res : Ty} {vars : List VarState} {x y : Name} {w v : VarState}
-    {m sub : Bool} (name : v.name = x) (fresh : vars.find? (·.name == x) = none)
+    {m sub : Bool} (name : v.name = x) (ty : v.ty = w.ty) (fresh : vars.find? (·.name == x) = none)
     (found : vars.find? (·.name == y) = some w) (shape : VarShape w.access)
     (access : v.access = .alias (resolvePlace vars (.var y)) m sub false) :
     RunsStmt prog res vars (v :: vars) true (.refDecl x (.place (.var y))) := by
   apply RunsStmt.ofExec
   intro fuel env mach _ frame
-  obtain ⟨b, z, wz, bound, resolved, root, plainZ, at_⟩ := frame.refOrigin found shape
+  obtain ⟨b, z, wz, bound, resolved, root, plainZ, at_, rootTy⟩ := frame.refOrigin found shape
   rw [resolved] at access
   apply ((execRef_var bound prog fuel false x mach).executes).weaken
   rintro _ store ⟨rfl, rfl⟩
-  have pushed := frame.pushRef bound root plainZ at_ (name ▸ fresh) access
+  have pushed := frame.pushRef bound root plainZ at_ (rootTy.trans ty.symm) (name ▸ fresh) access
   rw [name] at pushed
   exact ScopePost.decl pushed (Confined.alias ⟨(y, b), lookup_mem bound, rfl⟩)
 

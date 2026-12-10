@@ -10,8 +10,8 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.SwapPreservation.refResult_eq MojoGrimoire.Check.SwapPreservation.returnsRef_eq MojoGrimoire.Check.SwapPreservation.rejectIntElem_eq MojoGrimoire.Check.SwapPreservation.calleeBody_eq MojoGrimoire.Check.SwapPreservation.instCall_eq MojoGrimoire.Check.SwapPreservation.passIntElem_eq MojoGrimoire.Check.SwapPreservation.recheckIntElemArgs_eq MojoGrimoire.Check.SwapPreservation.passPlace_eq MojoGrimoire.Check.SwapPreservation.passPlaceArg_eq MojoGrimoire.Check.SwapPreservation.typeFirst_eq MojoGrimoire.Check.SwapPreservation.passExprArg_eq
-The value a call that returns a reference gives, whether an operand returns a reference, the temporary a place through an element of an `Int` is passed as and the rejection of one that a change invalidated, the name of the body a call instantiates, the record of that instantiation, the passing of a place, through the element of an `Int` included, or of any other operand to a parameter, and the typing of a call's receiver and arguments before its misfit, are the same under the declarations of the explicit form, for every check of the operands themselves. The explicit form keeps every function, struct and method with its name, parameters and result, and whether a struct declares an `__init__`.
+:::readable MojoGrimoire.Check.SwapPreservation.refResult_eq MojoGrimoire.Check.SwapPreservation.returnsRef_eq MojoGrimoire.Check.SwapPreservation.copiesRef_eq MojoGrimoire.Check.SwapPreservation.valueArg_eq MojoGrimoire.Check.SwapPreservation.rejectIntElem_eq MojoGrimoire.Check.SwapPreservation.calleeBody_eq MojoGrimoire.Check.SwapPreservation.instCall_eq MojoGrimoire.Check.SwapPreservation.passIntElem_eq MojoGrimoire.Check.SwapPreservation.recheckIntElemArgs_eq MojoGrimoire.Check.SwapPreservation.passPlace_eq MojoGrimoire.Check.SwapPreservation.passPlaceArg_eq MojoGrimoire.Check.SwapPreservation.typeFirst_eq MojoGrimoire.Check.SwapPreservation.passExprArg_eq MojoGrimoire.Check.SwapPreservation.passTransferArg_eq
+The value a call that returns a reference gives, whether an operand returns a reference, whether a call is known to return a reference before it is checked, the check of a value argument, the temporary a place through an element of an `Int` is passed as and the rejection of one that a change invalidated, the name of the body a call instantiates, the record of that instantiation, the passing of a place, through the element of an `Int` included, or of a transfer or any other operand to a parameter, and the typing of a call's receiver and arguments before its misfit, are the same under the declarations of the explicit form, for every check of the operands themselves. The explicit form keeps every function, struct and method with its name, parameters and result, and whether a struct declares an `__init__`.
 :::
 
 :::readable MojoGrimoire.Check.SwapPreservation.cleanup_eq MojoGrimoire.Check.SwapPreservation.gettersHaveCleanup_eq MojoGrimoire.Check.SwapPreservation.endDrops_eq MojoGrimoire.Check.SwapPreservation.getterOperand_eq MojoGrimoire.Check.SwapPreservation.readCaptured_eq MojoGrimoire.Check.SwapPreservation.readBorrowingArgs_eq MojoGrimoire.Check.SwapPreservation.checkPreCall_eq MojoGrimoire.Check.SwapPreservation.checkPrintLiteralDrops_eq MojoGrimoire.Check.SwapPreservation.checkCleanup_eq
@@ -51,7 +51,7 @@ MojoGrimoire.Check.SwapPreservation.passPlaceArg_eq 14022552234781025801
 
 MojoGrimoire.Check.SwapPreservation.typeFirst_eq 13526784504460420131
 
-MojoGrimoire.Check.SwapPreservation.passExprArg_eq 11414598395108962152
+MojoGrimoire.Check.SwapPreservation.passExprArg_eq 8885753841703365607
 
 MojoGrimoire.Check.SwapPreservation.cleanup_eq 3447624984048506113
 
@@ -122,6 +122,12 @@ MojoGrimoire.Check.SwapPreservation.rejectCalledVar_eq 6619233768291619973
 MojoGrimoire.Check.SwapPreservation.calledMethodSig_eq 4809985985949048791
 
 MojoGrimoire.Check.SwapPreservation.seqCallMisfit_eq 13580185493883406720
+
+MojoGrimoire.Check.SwapPreservation.passTransferArg_eq 15518564842461536925
+
+MojoGrimoire.Check.SwapPreservation.copiesRef_eq 10176338804299305978
+
+MojoGrimoire.Check.SwapPreservation.valueArg_eq 6292871820114179016
 
 MojoGrimoire.Check.SwapPreservation.testResultTy_eq 9142717056563594447
 

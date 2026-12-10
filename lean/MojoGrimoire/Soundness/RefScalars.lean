@@ -15,10 +15,9 @@ may itself change the cell, through a call that is passed `y` `mut`.
 The facts are stated over the bindings of the run and a cell of its store,
 and not over the frame that relates them to the variables of the checker
 (`ScalarFrame`). Step 2 of #37 restated that frame so that bindings may
-share a cell (`37-2-frame`), and these facts did not change with it. The
-proof of references to `Int` and `Bool` (`RefFunctions`, the feature PR
-of step 2) uses them for reads, for `r = e` and for `r += e`. Nothing uses
-them yet, and they admit no new program.
+share a cell (`37-2-frame`), and these facts did not change with it.
+`RefRead` uses `readRefVar` for reads through a reference in the frame;
+the writes PR of `37-2-grammar` is to use the rest, for `r = e`.
 -/
 
 namespace MojoGrimoire.Soundness

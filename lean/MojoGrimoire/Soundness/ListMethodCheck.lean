@@ -50,11 +50,11 @@ theorem methodCall_listReads {prog : Program} {s : Check.State} {x name : Name} 
     intro _ _
     exact (requireMutableReads _ fit s).weaken fun _ _ => init
   have arguments : CheckReads (do
-      passPlace prog fit name .mutable (.list u) (.var x)
+      deferMatch (misfitRest typing (check fit)) (passPlace prog fit name .mutable (.list u) (.var x))
       let k ← mark
       pure (k, ← check fit)) s
       (fun pair => (Strict s → initialized v.uninit [] = true) ∧ Q pair.2) := by
-    apply CheckReads.bind passed
+    apply CheckReads.bind (passed.agrees (deferMatch_agrees _ _))
     intro _ init
     apply CheckReads.bind (markReads s)
     intro k _
@@ -62,7 +62,7 @@ theorem methodCall_listReads {prog : Program} {s : Check.State} {x name : Name} 
     intro ks typed
     exact CheckReads.pure _ ⟨init, typed⟩
   have ordered : CheckReads (Check.callOrder typing (arityMisfit fit name params.length args.length) (recv :: locs) do
-      passPlace prog fit name .mutable (.list u) (.var x)
+      deferMatch (misfitRest typing (check fit)) (passPlace prog fit name .mutable (.list u) (.var x))
       let k ← mark
       pure (k, ← check fit)) s
       (fun pair => (Strict s → initialized v.uninit [] = true) ∧ Q pair.2) := by

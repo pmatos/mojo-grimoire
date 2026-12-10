@@ -45,8 +45,8 @@ structure SwapBelow (p : Program) (n : Nat) : Prop where
   typePlace : ∀ q : Place, 5 * sizeOf q < n → typePlace (elabProgram p) q = typePlace p q
   checkArgs : ∀ fit callee load prms (args : List Expr) k m, 5 * sizeOf args + 2 < n →
     checkArgs (elabProgram p) fit callee load prms args k m = checkArgs p fit callee load prms args k m
-  checkArg : ∀ fit callee prm load (e : Expr), 5 * sizeOf e + 3 < n →
-    checkArg (elabProgram p) fit callee prm load e = checkArg p fit callee prm load e
+  checkArg : ∀ fit callee prm load (e : Expr) rest, 5 * sizeOf e + 3 < n →
+    checkArg (elabProgram p) fit callee prm load e rest = checkArg p fit callee prm load e rest
 
 /-- Proves that a call made by a function of the mutual block has a smaller
 measure than the call it is made in, from the sizes of the constructors, a
@@ -169,8 +169,8 @@ theorem checkArgs_step (p : Program) (fit : Fit) (callee : Name) (load : ArgLoad
       have tail : 5 * sizeOf rest + 2 < 5 * sizeOf (e :: rest) + 2 := by
         simp only [List.cons.sizeOf_spec]
         omega
-      simp only [checkArgs, h.checkArg fit callee prm load (argChecked load e) bound,
-        h.checkArgs fit callee load prms rest k m tail]
+      simp only [checkArgs, h.checkArg fit callee prm load (argChecked load e) _ bound,
+        h.checkArgs fit callee load prms rest k m tail, h.ownArgs rest (by omega)]
 
 theorem lenLiteral_step (p : Program) (es : List Expr) (h : SwapBelow p (5 * sizeOf es + 3)) :
     lenLiteral (elabProgram p) es = lenLiteral p es := by
@@ -195,15 +195,15 @@ theorem typeArg_step (p : Program) (e : Expr) (h : SwapBelow p (5 * sizeOf e + 1
     · split <;> simp (disch := swap_bound) only [h.typePlace, h.typeArgs, h.expr, placeTy_eq]
 
 theorem checkArg_step (p : Program) (fit : Fit) (callee : Name) (prm : Param) (load : ArgLoad) (e : Expr)
-    (h : SwapBelow p (5 * sizeOf e + 3)) :
-    checkArg (elabProgram p) fit callee prm load e = checkArg p fit callee prm load e := by
+    (rest : Option (CheckError → CheckM Unit)) (h : SwapBelow p (5 * sizeOf e + 3)) :
+    checkArg (elabProgram p) fit callee prm load e rest = checkArg p fit callee prm load e rest := by
   rw [checkArg.eq_def, checkArg.eq_def]
   split
-  · simp (disch := swap_bound) only [h.checkIndices, passPlaceArg_eq]
+  · simp (disch := swap_bound) only [h.checkIndices, h.typeArg, passPlaceArg_eq]
   · simp (disch := swap_bound) only [rejectTypeName_eq, rejectIntElems_eq, h.typePlace, h.expr, h.typeArgs, literalElem_eq,
-      h.checkArgs, recheckLocs_eq, finishGetterLoads_eq, nestedLocs_eq]
-  · simp (disch := swap_bound) only [h.checkIndices, h.requireOwnOrigin, requireTransferable_eq]
+      h.checkArgs, recheckLocs_eq, finishGetterLoads_eq, nestedLocs_eq, h.ownArgs]
+  · simp (disch := swap_bound) only [h.checkIndices, h.requireOwnOrigin, passTransferArg_eq]
   · rw [passExprArg_eq]
-    cases e <;> first | (exfalso; solve_by_elim) | simp (disch := swap_bound) only [h.expr]
+    cases e <;> first | (exfalso; solve_by_elim) | simp (disch := swap_bound) only [h.expr, h.typeArg]
 
 end MojoGrimoire.Check.SwapPreservation

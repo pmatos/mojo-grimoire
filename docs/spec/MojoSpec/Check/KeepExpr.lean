@@ -35,7 +35,7 @@ MojoGrimoire.Check.Untouched.checkIndices_vars 11512439968084309510
 
 MojoGrimoire.Check.Untouched.PlaceKept 17789402758515371366
 
-MojoGrimoire.Check.Untouched.ExprKept 7888028401791427373
+MojoGrimoire.Check.Untouched.ExprKept 3847603647433191013
 
 MojoGrimoire.Check.Untouched.ArgsKept 6421170698065413585
 

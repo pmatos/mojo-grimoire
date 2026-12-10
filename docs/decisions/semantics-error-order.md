@@ -222,14 +222,28 @@ part 9, #89), probed on the pin (`order/call_*`):
    returns a reference to.
 6. The exclusivity of the arguments passed by reference.
 
-The checker checks a call's arguments as before, in one pass, and puts
-its errors in that order where they meet (`callOrder`). When the check
-fails, the arguments' own expressions are typed first, as the type phase
-types them (`ownArgs`). The arity is checked before any argument. When
-an argument fails with an implicit copy, the arguments are checked again
-without copies (`copyChecks`), so that a later argument's misfit comes
-first. Exclusivity is checked after the arguments. This holds for calls,
-methods, initializers and the operators' methods.
+The checker checks a call's arguments in one pass, and puts its errors in
+that order where they meet (`callOrder`, `checkArgs`, #335). A wrong number
+of arguments comes once their own expressions are typed (`ownArgs`). Each
+argument's own expression is checked once, as the checker reaches it, and
+an error inside it comes at once. The argument's match with its parameter,
+its type, mutability and copy, waits when it fails in the type phase
+(`deferMatch`): the own expressions of the arguments after it are typed
+first, an implicit copy is matched again without copies, and when it is
+still a copy, the arguments after it are matched without copies, so that a
+later misfit comes first (`misfitRest`). An error of a later phase comes
+at once. A call that returns a reference, passed as a value, is checked by
+reference once, and the copy of its result is part of its match
+(`copiesRef`). So a failing argument is checked once at each level, and a
+chain of failing nested calls costs its depth. Exclusivity is checked after
+the arguments. This holds for calls, methods, initializers and the
+operators' methods. Two cases are not yet linear and are left to #335
+part 3. The elements of a literal argument keep the order of
+[the order inside declarations and literals](#the-order-inside-declarations-and-literals),
+and a failing element is typed again, so a chain of literal arguments
+still doubles at each level. A call of a method on a place that holds an
+index, whose reference is copied, is checked again by reference, so a
+chain such as `l[0].pick(l[0].pick(…p))` still doubles at each level.
 
 A call of a program's own overloaded name that no declaration fits, or
 that two fit equally well, fails after every argument's own expression
