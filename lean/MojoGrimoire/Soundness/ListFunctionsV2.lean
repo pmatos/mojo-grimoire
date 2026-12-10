@@ -82,6 +82,12 @@ termination_by structural es => es
 
 end
 
+/-- An expression of the fragment is an operand of the shared grammar
+whose list uses it allows. -/
+theorem operand_shared {prog : Program} {L : List Name} {e : Expr} (h : expr prog L e = true) :
+    (opExpr prog [] e && opListUses prog L e) = true :=
+  Bool.and_eq_true_iff.mpr (expr_shared e h)
+
 /-- Each expression of a list of the fragment is an operand of the shared
 grammar whose list uses it allows. -/
 theorem exprs_shared_all {prog : Program} {L : List Name} {es : List Expr}
@@ -150,10 +156,7 @@ theorem stmt_shared {prog : Program} {L : List Name} : ∀ s : Stmt, stmt prog L
     obtain ⟨shape, uses⟩ := expr_shared e h
     simp [opStmt, shape, uses]
   | .expr e, h => by
-    rcases Bool.or_eq_true_iff.mp h with ordinary | mutation
-    · obtain ⟨shape, uses⟩ := expr_shared e ordinary
-      simp [opStmt, shape, uses]
-    · simp [opStmt, change_shared mutation]
+    simpa [opStmt] using (Bool.or_eq_true_iff.mp h).imp operand_shared change_shared
   | .decl x t init, h => by
     simp only [stmt] at h
     simp only [opStmt, List.lookup, Option.isNone, Bool.true_and]
@@ -166,24 +169,15 @@ theorem stmt_shared {prog : Program} {L : List Name} : ∀ s : Stmt, stmt prog L
       cases init with
       | none => rfl
       | some e =>
-        rcases Bool.or_eq_true_iff.mp value with ordinary | pop
-        · obtain ⟨shape, uses⟩ := expr_shared e ordinary
-          simp [shape, uses]
-        · simp [pop_shared pop]
+        exact Bool.or_eq_true_iff.mpr ((Bool.or_eq_true_iff.mp value).imp operand_shared pop_shared)
   | .assign (.var x) e, h => by
     simp only [stmt] at h
     simp only [opStmt, List.lookup, Option.isNone, Bool.true_and]
     by_cases named : L.contains x = true
     · simp only [named, ite_true] at h ⊢
-      rcases Bool.or_eq_true_iff.mp h with ordinary | lit
-      · obtain ⟨shape, uses⟩ := expr_shared e ordinary
-        simp [shape, uses]
-      · simp [literal_shared lit]
+      exact Bool.or_eq_true_iff.mpr ((Bool.or_eq_true_iff.mp h).imp operand_shared literal_shared)
     · simp only [named] at h ⊢
-      rcases Bool.or_eq_true_iff.mp h with ordinary | pop
-      · obtain ⟨shape, uses⟩ := expr_shared e ordinary
-        simp [shape, uses]
-      · simp [pop_shared pop]
+      exact Bool.or_eq_true_iff.mpr ((Bool.or_eq_true_iff.mp h).imp operand_shared pop_shared)
   | .assign (.index (.var x) i) e, h => by
     simp only [stmt, Bool.and_eq_true] at h
     obtain ⟨⟨named, index⟩, rhs⟩ := h
@@ -216,15 +210,6 @@ termination_by structural body => body
 
 end
 
-/-- A function of the fragment has the required shared block shape. -/
-theorem function_shared {prog : Program} {fd : FunDecl} (h : function prog fd = true) :
-    opBlock prog (listNamesBlock fd.body) (structParams prog fd) fd.body = true := by
-  simp only [function, Bool.and_eq_true, List.all_eq_true] at h
-  have noStructParams : structParams prog fd = [] :=
-    structParams_scalar fun p mem => (h.1.1.1 p mem).1
-  rw [noStructParams]
-  exact block_shared fd.body h.2
-
 end ListFunctions.v2
 
 /-- The updated list fragment is covered by the shared grammar. -/
@@ -232,10 +217,11 @@ theorem ListFunctions.v2.ops {prog : Program} (h : ListFunctions.v2 prog) :
     OpFunctions prog := by
   refine ⟨h.1, fun fd mem => ?_⟩
   have listed := (h.2 fd mem).1
-  have shared := ListFunctions.v2.function_shared listed
   simp only [ListFunctions.v2.function, Bool.and_eq_true, List.all_eq_true] at listed
-  simp only [opFun, Bool.and_eq_true, Bool.or_eq_true, List.all_eq_true]
-  refine ⟨⟨⟨fun prm here => ?_, ?_⟩, listed.1.2⟩, shared⟩
+  have noStructParams : structParams prog fd = [] :=
+    structParams_scalar fun p here => (listed.1.1.1 p here).1
+  simp only [opFun, Bool.and_eq_true, Bool.or_eq_true, List.all_eq_true, noStructParams]
+  refine ⟨⟨⟨fun prm here => ?_, ?_⟩, listed.1.2⟩, ListFunctions.v2.block_shared fd.body listed.2⟩
   · obtain ⟨scalar, fresh⟩ := listed.1.1.1 prm here
     exact ⟨.inl scalar, fresh⟩
   · simpa only [Bool.or_eq_true] using listed.1.1.2
