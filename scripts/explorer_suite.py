@@ -50,7 +50,25 @@ def decision_entries(log: Path = DECISION_LOG) -> dict[str, dict]:
     for entry in entries.values():
         entry["text"] = "\n".join(entry.pop("lines")).strip()
         entry["url"] = f"{REPO}/blob/main/docs/conformance/decision-log.md"
+        page = log.parent / f"decision-log-{entry['id'].lower().replace('-', '')}.md"
+        if page.is_file():
+            entry["text"] = "\n\n".join(
+                filter(None, [entry["text"], page_fields(page)])
+            )
+            entry["url"] = f"{REPO}/blob/main/docs/conformance/{page.name}"
     return entries
+
+
+def page_fields(page: Path) -> str:
+    """The field list in the `## Summary` section of an entry's page (#853)."""
+    lines = []
+    inside = False
+    for line in page.read_text().splitlines():
+        if line.startswith("## "):
+            inside = line == "## Summary"
+        elif inside and (lines or line.startswith("- ")):
+            lines.append(line)
+    return "\n".join(lines).strip()
 
 
 def compiler_bugs(bugs: Path = COMPILER_BUGS) -> dict[str, dict]:

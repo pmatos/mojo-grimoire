@@ -192,9 +192,10 @@ are:
   `__bool__`, found from its form once it is typed (`leftLacks`), and,
   once it is checked, by reference and then copied as its value would be
   (`copiedValue`), its test (`leftTest`). When both operands have the
-  same struct type (`sameTest`), a `__bool__` of the wrong number of
-  operands is `arityMismatch` once the left operand is checked, before
-  its copy (`structMisfit`). The left one is copied only once the
+  same struct type (`sameTest`), a `__bool__` whose signature fails to
+  resolve, such as one of the wrong number of operands, `arityMismatch`,
+  reports that error once the left operand is checked, before its copy
+  (`structMisfit`). The left one is copied only once the
   right one is checked, unless its `__bool__` takes a `var` or `deinit`
   `self` (`copiedLate`), and an `out` or `deinit` `self` is rejected only
   then (`leftConvention`). So is a list on the left beside a list, which
@@ -261,7 +262,7 @@ MojoGrimoire.Check.expectLiteralArg_notBool 16754744524273344941
 
 MojoGrimoire.Check.checkBinary 12205807172554318837
 
-MojoGrimoire.Check.structMisfit 185020710447029872
+MojoGrimoire.Check.structMisfit 8576716890096011633
 
 MojoGrimoire.Check.methodUnaryTy 6478928700362987877
 

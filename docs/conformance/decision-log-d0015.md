@@ -5,6 +5,29 @@ This page holds the programs and the evidence for
 The decision log keeps only the summary, so that it stays within the
 file-size budget.
 
+## Summary
+
+The decision log held this summary of the entry until 2026-12-10,
+when it came to keep one line for each entry and the fields moved here
+(#853).
+
+- Date: 2026-12-01
+- Mojo release and commit: nightly 1.3.0.dev2026111905 (D-0007)
+- Program: none in the suite; the reproducer is
+  [below](#programs).
+- Compiler: when the body assigns `a` and only the loop test reads it,
+  each new value is destroyed right after the assignment and again after
+  the body, at the default level and `-O0`
+  ([detail](#compiler)).
+- Model: destroys each value once, after the test's last read of it.
+- Classification: compiler bug, ruled by the human on 2026-12-01 (#398),
+  provisional.
+- Decision and rationale: the fixed compiler destroys each value once, as
+  the pin does when the body also reads `a`
+  ([evidence](#evidence)). The model did so already.
+- Upstream report: not filed; the approved draft is in
+  [compiler-bugs/d0015.json](compiler-bugs/d0015.json), for the human.
+
 ## Programs
 
 No suite program holds this shape. A suite program would need a
@@ -23,7 +46,6 @@ struct Res(Movable):
 
     def __deinit__(deinit self):
         print("drop", self.id)
-
 
 def main():
     var a = Res(1, True)

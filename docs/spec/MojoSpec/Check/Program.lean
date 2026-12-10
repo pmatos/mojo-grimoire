@@ -82,43 +82,11 @@ binary, reflected or in-place operator and one for `__neg__` and
 `__bool__`; otherwise `arityMismatch` (`operatorMisfit`). The
 method's check reports it once the functions' bodies are checked, as
 Mojo does unless a body looked the method up first, where it is
-reported instead. An initializer's first parameter is
+reported instead. A method's signature is checked in Mojo's order
+(`methodSignature`): its types, the names of its origin, its `self`, and
+then its operands. An initializer's first parameter is
 `out self` of type $`S`, and it returns nothing.
 Each is checked in the phase it is given.
-:::
-
-:::readable MojoGrimoire.Check.containerStruct MojoGrimoire.Check.nestedContainer MojoGrimoire.Check.resolveStruct
-*Rule: struct declarations.* A struct's declaration is resolved at its
-place in the source, or earlier, when a struct resolved before it, or a
-free function's signature before it, reaches it. Once its fields have
-distinct names and no method has a field's name (`checkFieldNames`), a
-`TrivialRegisterPassable` struct with a destructor breaks its trait,
-`traitConformance` (`checkTrivialDestructor`). Then its fields, its
-destructor's shape and its repeated initializers are checked
-(`checkFieldDecls`), then that it declares no destructor `__del__` twice,
-`duplicate`, then the signature and shape of each of its initializers, in
-the order they are declared (`checkInitDecls`).
-Then no initializer of a
-`@fieldwise_init` struct repeats the one it synthesizes
-(`repeatedFieldwise`), `duplicate`, as Mojo reports "'S' has an
-explicitly declared fieldwise initializer" here, unless the struct is a
-`TrivialRegisterPassable` one with a field that is not register-passable
-(`trivialMisfit`), for which Mojo synthesizes no initializer. Then, field by field, a field that is a
-list or an array of a struct, at any depth, resolves that struct now if
-it is not resolved yet. A struct that declares no destructor,
-`__deinit__` or its older name `__del__`, gets one synthesized,
-which needs each such field's type to be `Deinitable`: a
-field whose struct is still being resolved closes a cycle and is rejected
-there, `recursiveStruct`, when it lies on a cycle with no field through a
-list; the others are accepted, which Appendix A lists as a divergence. A struct that declares either
-goes on only through a field of lists or arrays of lists or
-arrays, and is never rejected so. A field of a struct type leads nowhere.
-Then a `TrivialRegisterPassable` struct with a field that is not
-register-passable breaks its trait, `traitConformance`, after the structs
-its fields resolve. Lastly, a struct whose values a trait makes copyable, explicitly or
-implicitly, has the method `copy`, so a field named `copy` redefines it,
-`duplicate` (`checkCopyField`); Mojo reports it here too, at the end of
-the declaration, before the struct's other methods and every body.
 :::
 
 :::readable MojoGrimoire.Check.memberCheck MojoGrimoire.Check.checkStruct MojoGrimoire.Check.memberName MojoGrimoire.Check.addGroup MojoGrimoire.Check.orderedMembers MojoGrimoire.Check.repeatedBefore
@@ -180,7 +148,7 @@ MojoGrimoire.Check.resolvedBefore 5316218493113587304
 
 MojoGrimoire.Check.checkFun 1573936738376676730
 
-MojoGrimoire.Check.checkMethod 12805413075603566687
+MojoGrimoire.Check.checkMethod 11964231074446861104
 
 MojoGrimoire.Check.checkInit 12515310871840989268
 
@@ -188,15 +156,9 @@ MojoGrimoire.Check.operatorArity 5601710039923366594
 
 MojoGrimoire.Check.operatorMisfit 9215680027990845174
 
-MojoGrimoire.Check.containerStruct 13179957797239373147
-
-MojoGrimoire.Check.nestedContainer 8189343124578578157
-
-MojoGrimoire.Check.resolveStruct 4148938835435006380
-
 MojoGrimoire.Check.memberCheck 5169084219601024924
 
-MojoGrimoire.Check.checkStruct 6559779926927230183
+MojoGrimoire.Check.checkStruct 10203189488314858527
 
 MojoGrimoire.Check.checkCopying 10290883560234934305
 
@@ -204,7 +166,7 @@ MojoGrimoire.Check.located 3041557527262072667
 
 MojoGrimoire.Check.declBodies 10016240619378074796
 
-MojoGrimoire.Check.checkFlow 15460152593068672569
+MojoGrimoire.Check.checkFlow 2145520055382438308
 
 MojoGrimoire.Check.memberName 16227513644646732290
 

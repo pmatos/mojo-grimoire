@@ -161,8 +161,9 @@ points to is not copied. Errors of a later pass do not count there, nor an index
 $`\mathsf{Int}`s of the wrong length, which the call reports later; validation's state is left as it was.
 :::
 
-:::readable MojoGrimoire.Check.ArgLoad
+:::readable MojoGrimoire.Check.ArgLoad MojoGrimoire.Check.ArgLoad.borrowedBy
 *Definition: how an argument is loaded.* The caller specifies whether ordinary operands, borrowed integer literals or neither remain pending for later loading.
+An ordinary call borrows an argument passed to a parameter that is neither `var` nor `deinit`, and a one-element literal of $`\mathsf{Int}`s in it is then a borrowed integer literal.
 :::
 
 ```pins
@@ -223,4 +224,6 @@ MojoGrimoire.Check.passPlace 4455892833916914053
 MojoGrimoire.Check.typeFirst 6471295970818155303
 
 MojoGrimoire.Check.ArgLoad 5893403720911883365
+
+MojoGrimoire.Check.ArgLoad.borrowedBy 14158073789765569335
 ```

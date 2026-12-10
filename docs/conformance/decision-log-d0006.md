@@ -6,6 +6,31 @@ whose summary stays in the decision log, so that the log stays within the
 file-size budget (ADR-2026-11-15-1901). It was moved out of the log on
 2026-11-21, with each field of the entry as a section.
 
+## Summary
+
+The decision log held this summary of the entry until 2026-12-10,
+when it came to keep one line for each entry and the fields moved here
+(#853).
+
+- Date: 2026-11-19
+- Mojo release and commit: 1.2.0 (527d069ee11a41ac5320af1f9402db0a66b2b868);
+  reproduces unchanged on the nightly pinned by D-0007
+- Programs: nine under `tests/conformance/rejected/`, listed
+  [below](#programs).
+- Compiler: rejects a struct on a cycle of fields whose edges are lists
+  and arrays only, such as `struct Node: var children: List[Node]`, with
+  "has non-'Deinitable' type", and accepts some of these cycles when
+  structs on it have a `__deinit__` ([detail](#compiler)).
+- Model: accepts every struct cycle with a list edge, and rejects every
+  cycle with no list edge (`recursiveStruct`).
+- Classification: compiler bug, ruled by the human on 2026-11-19 (#136),
+  provisional.
+- Decision and rationale: the fixed compiler accepts every struct cycle
+  with at least one list edge, since a list field has a fixed size
+  ([detail](#decision-and-rationale)).
+- Upstream report: modular/modular#7398 and modular/modular#7290, filed by
+  others; no new report is needed.
+
 ## Date
 
 2026-11-19

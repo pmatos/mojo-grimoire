@@ -91,7 +91,11 @@ choices (#18):
   `def f(var b: Int, a: Int) -> ref [b, a] Int` is `escapingReference`
   too. The compiler resolves some declarations before the function
   first: those declared before it, with each struct's fields and
-  initializer, and what a body before it calls or uses (#231). The model
+  initializer, and what a body before it calls or uses (#231). Where a
+  body calls the function or looks the method up, the model reports the
+  error there whatever else the program declares, also for a function
+  declared before that body ([the order](semantics-error-order-types.md#resolving-a-signature-where-a-body-first-uses-it)).
+  At the declaration, the model
   reports the error only when no declaration that may come first has an
   error in its signature, its origin or its fields (`resolvesBefore`);
   otherwise it reports that other error, as before. The human ruled on

@@ -1,0 +1,188 @@
+import VersoManual
+import MojoGrimoire.Check.Signature
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+/-!
+The readable blocks of the section that renders `MojoGrimoire.Check.Signature`
+(ADR-2026-11-15-2030). Each block explains declarations of that module and
+pins their fingerprint; the build fails when the Lean changes under it.
+-/
+
+#doc (Manual) "Signatures: readable blocks" =>
+
+:::moduleDocs
+:::
+
+Mojo resolves each free function's signature and each struct's
+declaration in the order of the declarations, and each method's with its
+struct's members. A body that uses a function or a method makes Mojo
+resolve its signature at that use.
+
+:::readable MojoGrimoire.Check.containerStruct MojoGrimoire.Check.nestedContainer MojoGrimoire.Check.resolveStruct
+*Rule: struct declarations.* A struct's declaration is resolved at its
+place in the source, or earlier, when a struct resolved before it, or a
+free function's signature before it, reaches it. Once its fields have
+distinct names and no method has a field's name (`checkFieldNames`), a
+`TrivialRegisterPassable` struct with a destructor breaks its trait,
+`traitConformance` (`checkTrivialDestructor`). Then its fields, its
+destructor's shape and its repeated initializers are checked
+(`checkFieldDecls`), then that it declares no destructor `__del__` twice,
+`duplicate`, then the signature and shape of each of its initializers, in
+the order they are declared (`checkInitDecls`).
+Then no initializer of a
+`@fieldwise_init` struct repeats the one it synthesizes
+(`repeatedFieldwise`), `duplicate`, as Mojo reports "'S' has an
+explicitly declared fieldwise initializer" here, unless the struct is a
+`TrivialRegisterPassable` one with a field that is not register-passable
+(`trivialMisfit`), for which Mojo synthesizes no initializer. Then, field by field, a field that is a
+list or an array of a struct, at any depth, resolves that struct now if
+it is not resolved yet. A struct that declares no destructor,
+`__deinit__` or its older name `__del__`, gets one synthesized,
+which needs each such field's type to be `Deinitable`: a
+field whose struct is still being resolved closes a cycle and is rejected
+there, `recursiveStruct`, when it lies on a cycle with no field through a
+list; the others are accepted, which Appendix A lists as a divergence. A struct that declares either
+goes on only through a field of lists or arrays of lists or
+arrays, and is never rejected so. A field of a struct type leads nowhere.
+Then a `TrivialRegisterPassable` struct with a field that is not
+register-passable breaks its trait, `traitConformance`, after the structs
+its fields resolve. Lastly, a struct whose values a trait makes copyable, explicitly or
+implicitly, has the method `copy`, so a field named `copy` redefines it,
+`duplicate` (`checkCopyField`); Mojo reports it here too, at the end of
+the declaration, before the struct's other methods and every body.
+:::
+
+:::readable MojoGrimoire.Check.paramStruct MojoGrimoire.Check.resolveReached MojoGrimoire.Check.resolveParams MojoGrimoire.Check.resolveSignature
+*Rule: a signature resolves the structs it names.* The parameters resolve
+in their order, and then the result. A list or an array of a struct, under
+any number of lists and arrays, resolves that struct's declaration at the
+function's place, as a field does (`resolveStruct`). A `mut`, `var` or
+`ref` parameter resolves it only through a list or an array of lists or
+arrays: `mut x: List[Pair]` resolves nothing, and `mut x:
+List[List[Pair]]` resolves `Pair`. A parameter of the struct's own type
+resolves nothing, and so does a type in the body. Each parameter is
+checked whole before the next: its type, a type that no declaration names
+being the error at the function, then a `deinit` convention, which only a
+method's `self` may have, then its struct, then a name repeated from an
+earlier parameter, `duplicate`. So `def g(deinit x: Nope)` is the unknown
+type, and `def g(x: Int, x: List[Pair])` is `Pair`'s cycle.
+:::
+
+:::readable MojoGrimoire.Check.checkOrigin
+*Rule: declared origins.* A function that returns a reference has a result,
+and its origin names only parameters passed as locations: `read`, `mut`
+or `ref`. A `var` parameter dies with the call, so a reference into it
+would outlive its value. A `read` parameter of a type used by value
+(`byValueIn`), such as $`\mathsf{Int}` or a `TrivialRegisterPassable`
+struct, is passed by value and has no memory origin, which is
+$`\mathsf{escapingReference}`: where a body first uses the function,
+always, and at its own place, when what Mojo resolves first resolves
+cleanly (`resolvesBefore`). Only reaching a read-by-value parameter
+in the origin forces that resolution check. Mojo finds it as it resolves the origin's
+names in order, until a name it does not know, once it has resolved the
+types of the parameters and the result, and before a $`\mathsf{None}`
+result and the other parameters' conventions.
+:::
+
+:::readable MojoGrimoire.Check.originNames MojoGrimoire.Check.methodSignature (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit)
+*Rule: a method's signature.* A method's signature is resolved in this
+order: the types of its parameters and its result, then the names of its
+origin, each a parameter, where a `read` $`\mathsf{Int}` or
+$`\mathsf{Bool}` is rejected when that check is asked for, then its
+`self`, and last the number of operands of an operator method. So
+`def other(a: Nope)`, with no `self`, is the unknown type, and an origin
+on a `read` $`\mathsf{Int}` comes before a missing `self` or a wrong
+number of operands. The rest of the origin, such as a $`\mathsf{None}`
+result, is checked with the method's body, after its `self`.
+:::
+
+:::readable MojoGrimoire.Check.resolvedFrom MojoGrimoire.Check.resolvedInOrder
+*Definition: the structs resolved in declaration order.* Taking the
+declarations in their order, each free function's signature and each
+struct's declaration resolve the structs they reach, up to the first
+declaration whose resolution fails. Those structs are resolved before a
+body that uses one: a cycle closes where the resolution that met it
+started, so of `struct B: var as_: Array[A, 1]` and a later `A` that
+declares a destructor and goes on only through `Array[Array[B, 1], 1]`,
+`B` resolves `A` and no cycle is rejected.
+:::
+
+:::readable MojoGrimoire.Check.methodResolution MojoGrimoire.Check.funResolution MojoGrimoire.Check.calleeResolution MojoGrimoire.Check.subscriptCallee MojoGrimoire.Check.resolvedEarly MojoGrimoire.Check.resolveCallee MojoGrimoire.Check.lateResolution
+*Rule: a signature resolved where a body first uses it.* A body that
+calls a free function, or looks a method up, by name, by an operator or
+by a subscript, resolves the callee's signature there: its error is the
+call's, before the rest of the body. A call by name, of a function or of
+a method that no operator, subscript or value called through its
+`__call__` looks up, resolves it before its arguments are typed. A
+subscript, and a call by name of a getter or a setter, resolve it once
+the receiver is typed, as `xs[zz][0]` reports `zz`. An operator, a value
+called through its `__call__`, and a call by name of their methods, type
+the operands first, as `-zz + u` and `S.__add__(s, zz)` report `zz`. A free function is resolved as at its
+own place, its name, its `out` parameters, its signature, with the
+structs that a list or an array in it reaches, and its conventions, and
+then the names of its origin, where a `read` $`\mathsf{Int}` or
+$`\mathsf{Bool}` is rejected; a `None` result and the other conventions
+are left to its body. A method's lookup resolves its struct's
+declaration first, and then the method's signature alone, as at its
+declaration: no other method of the struct. A
+struct that the declarations resolved in their order is not resolved
+again. A struct's initializer is resolved with its struct, and a
+variable that hides the callee's name resolves nothing.
+:::
+
+:::readable MojoGrimoire.Check.structMisfit
+*Definition: the misfit of a method looked up.* The method $`m` of a
+value of a struct type has the error that its resolution reports
+(`methodResolution`), such as an operator method that takes another
+number of operands, `self` among them, than its operator. A value of any
+other type has none.
+:::
+
+```pins
+MojoGrimoire.Check.containerStruct 13179957797239373147
+
+MojoGrimoire.Check.nestedContainer 8189343124578578157
+
+MojoGrimoire.Check.resolveStruct 10944792719437860924
+
+MojoGrimoire.Check.paramStruct 5360124173207051785
+
+MojoGrimoire.Check.resolveReached 2358794086127570018
+
+MojoGrimoire.Check.resolveParams 16301870376400975647
+
+MojoGrimoire.Check.resolveSignature 10779565043752053049
+
+MojoGrimoire.Check.checkOrigin 5055113467984153344
+
+MojoGrimoire.Check.originNames 15101188877482803522
+
+MojoGrimoire.Check.methodSignature 5642326402040909503
+
+MojoGrimoire.Check.operatorArity 5601710039923366594
+
+MojoGrimoire.Check.operatorMisfit 9215680027990845174
+
+MojoGrimoire.Check.methodResolution 17818722098527814976
+
+MojoGrimoire.Check.funResolution 9148730221786804047
+
+MojoGrimoire.Check.calleeResolution 17003275372601131399
+
+MojoGrimoire.Check.resolvedEarly 5342784912733464041
+
+MojoGrimoire.Check.resolveCallee 17766194127491467720
+
+MojoGrimoire.Check.lateResolution 2654179484224999607
+
+MojoGrimoire.Check.structMisfit 8576716890096011633
+
+MojoGrimoire.Check.resolvedFrom 711748836283772664
+
+MojoGrimoire.Check.resolvedInOrder 8074244562689089237
+
+MojoGrimoire.Check.subscriptCallee 15008275132665462168
+```

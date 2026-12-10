@@ -76,6 +76,18 @@ theorem typeFirstReads (prog : Program) (f : Name) (recv : CheckM Unit)
     · exact setBack _ _ _
     · exact restore
 
+/-- Resolving the callee of a call reads the state. -/
+theorem resolveCalleeReads (prog : Program) (f : Name) (recv : CheckM Unit) (s : Check.State) :
+    CheckReads (resolveCallee prog f recv) s (fun _ => True) := by
+  unfold resolveCallee
+  apply CheckReads.bind (findVarReads f s)
+  intro _ _
+  split
+  · split
+    · exact CheckReads.afterAny fun _ _ => CheckReads.fail _
+    · exact CheckReads.pure _ trivial
+  · exact CheckReads.pure _ trivial
+
 /-- Requiring that the receiver of an in-place method may change reads
 the state. -/
 theorem requireInPlaceReads (f : Name) (args : List Expr) (s : Check.State) :
@@ -194,6 +206,7 @@ theorem checkedCallOperand {prog : Program} {s : Check.State} {f : Name} {args :
   rw [Check.checkExprAs_call]
   try dsimp only
   split
+  all_goals (apply CheckReads.bind (resolveCalleeReads prog f _ s); intro _ _)
   all_goals (try (apply CheckReads.bind (typeFirstReads _ _ _ _ s); intro _ _))
   all_goals
     apply CheckReads.bind (requireInPlaceReads _ _ s)
@@ -214,7 +227,7 @@ theorem checkedCallOperand {prog : Program} {s : Check.State} {f : Name} {args :
           rw [Check.funSig_origin, h]; exact c.origin
         have sameResult : (funSig fd false).result = fd.result := by simp [Check.funSig, h]
         refine (sigCallReads mode fragment locals (.inl hf) _ sameOrigin
-          (fun prm mem => (c.params prm (by rw [sameParams] at mem; exact mem)).elim ArgParam.scalar ArgParam.struct) fields _ asRef late
+          (fun prm mem => (c.params prm (by rw [sameParams] at mem; exact mem)).elim ArgParam.scalar ArgParam.struct) fields _ _ asRef late
           (by rw [sameParams]; exact opNoElemMut_for uses.1 c.found)
           (by rw [sameParams]; exact opNoRefMut_for uses.2.1 c.found) checks).weaken ?_
         rintro _ ⟨rfl, arity, typed, places, exclusive, changeable, plainMut⟩
@@ -229,7 +242,7 @@ theorem checkedCallOperand {prog : Program} {s : Check.State} {f : Name} {args :
         refine (sigCallReads mode fragment locals (.inr cons) _ rfl
           (fun prm mem => by
             obtain ⟨d, -, rfl⟩ := List.mem_map.mp mem
-            exact ArgParam.owned rfl) fields _ asRef late (NoMutableElement.owned (by
+            exact ArgParam.owned rfl) fields _ _ asRef late (NoMutableElement.owned (by
               intro prm mem
               obtain ⟨_, _, rfl⟩ := List.mem_map.mp mem
               rfl)) (NoMutableRef.owned (by

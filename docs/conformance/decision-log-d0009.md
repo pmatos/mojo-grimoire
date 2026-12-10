@@ -5,6 +5,31 @@ This page holds the programs and the evidence of
 whose summary stays in the decision log, so that the log stays within the
 file-size budget.
 
+## Summary
+
+The decision log held this summary of the entry until 2026-12-10,
+when it came to keep one line for each entry and the fields moved here
+(#853).
+
+- Date: 2026-11-21
+- Mojo release and commit: nightly 1.3.0.dev2026111905 (D-0007)
+- Programs: `tests/conformance/basics/`, `int_index_*`, listed
+  [below](#programs).
+- Compiler: `Int`'s `__getitem__` and `__setitem__` check no index:
+  `k[1]`, `k[-1]` and `k[three()]` read `k`, and `k[1] = 5` stores into it,
+  with no error, also with `-O0` and `-D ASSERT=all`
+  ([detail](#compiler)).
+- Model: index 0 reads and writes the `Int`; another index is checked as
+  an array's of length 1, at compile time or run time. Passed `mut` or
+  `ref`, `k[i]` is a temporary, written back for `mut`
+  (#222, [detail](#model)).
+- Classification: compiler bug, ruled by the human on 2026-11-20 (#127),
+  option A, provisional until discussed with Modular.
+- Decision and rationale: the fixed compiler applies its own rule for
+  arrays on the pin, by analogy, since neither the docs nor the compiler
+  state one for `Int` ([evidence](#evidence)).
+- Upstream report: [drafted](compiler-bugs/d0009.json), not filed.
+
 ## Programs
 
 In `tests/conformance/basics/`, each listed in `known.json` under D-0009:
