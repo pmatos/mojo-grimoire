@@ -45,7 +45,8 @@ operands than one is `arityMismatch` (`operatorMisfit`), as Mojo resolves its si
 A `mut self` takes only a place that may change (`immutablePlace`) or
 a mutable returned reference, and no temporary, which Mojo
 reports as a value that may not change (`immutablePlace`). An
-`out` or `deinit` `self` takes nothing (`invalidConvention`), where Mojo takes a `deinit self` as it takes a `var self`.
+`out` `self` takes nothing (`invalidConvention`); a `deinit self` takes
+what a `var self` takes, a copy of its operand.
 
 The left operand is not checked a second time, whatever its form: a
 place, a call, an operator or a nested test (`passLeft`). That
@@ -59,9 +60,8 @@ A `var self` gets a copy of the left
 operand on either path, even of a temporary or a transfer, since the
 left operand may be the result: a struct that is not `ImplicitlyCopyable`
 is `implicitCopy`. On a same-type test a `deinit self` takes that copy
-too, which Mojo reports before anything else of the test, though the
-model then rejects the convention; on a mixed one the model rejects the
-convention first. The model moves a transfer $`p\,\hat{}` out of
+too, which Mojo reports before anything else of the test, and on a mixed
+one as any call takes it. The model moves a transfer $`p\,\hat{}` out of
 $`p` there, where Mojo, on the left of a mixed `and` or `or`,
 only borrows it and leaves $`p` initialized.
 :::
@@ -94,11 +94,10 @@ when both operands have the same struct type and their struct's
 `__bool__` does (`checkBinary`): then it comes once the right
 operand is checked, so the right operand's own errors come first, as the
 pin reports them. A `var` or `deinit` `self` takes a copy as the left
-operand is tested, which comes first. On a same-type test, an `out` or
-`deinit` `self`, which the model rejects (`invalidConvention`) where the
-pin takes a `deinit self` as a `var self`, is rejected only once
-the right operand is checked (`leftConvention`), so that the right
-operand's errors come first; the test's other checks keep their place.
+operand is tested, which comes first. On a same-type test, an `out`
+`self` is rejected only once the right operand is checked
+(`leftConvention`), so that the right operand's errors come first; the
+test's other checks keep their place.
 
 Once both operands are checked (`checkedBinaryTy`), the places among them
 that are read late are checked again, but for `and` and `or`, whose
@@ -112,11 +111,11 @@ that makes code dead (`rejectFolded`).
 :::
 
 ```pins
-MojoGrimoire.Check.passLeft 13571746956108372317
+MojoGrimoire.Check.passLeft 595265551370755049
 
-MojoGrimoire.Check.testOperand 12060670927987126829
+MojoGrimoire.Check.testOperand 14741991757669824761
 
-MojoGrimoire.Check.operatorArity 178871593714400395
+MojoGrimoire.Check.operatorArity 5601710039923366594
 
 MojoGrimoire.Check.operatorMisfit 9215680027990845174
 
@@ -130,7 +129,7 @@ MojoGrimoire.Check.copiedLate 3022515076057448647
 
 MojoGrimoire.Check.copiedValue 16782861134307614584
 
-MojoGrimoire.Check.leftConvention 12944122291092395446
+MojoGrimoire.Check.leftConvention 14093701786619119381
 
-MojoGrimoire.Check.checkedBinaryTy 6844131796432595774
+MojoGrimoire.Check.checkedBinaryTy 8184794004028918087
 ```

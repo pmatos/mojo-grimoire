@@ -23,6 +23,9 @@ list and a list declared without a value. `runOpFunctions` then gives the
 theorem, as for `soundListFunctions`. The inclusion is proved expression
 by expression and statement by statement, against the fragment's own
 grammar, so the shared grammar may grow without changing the fragment.
+The fragment binds no reference, so the inclusion uses the shared
+grammar with no reference names; `refNamesBlock_of_op` shows that such a
+body declares none, as for `ListFunctions` and `StructFunctions`.
 
 The theorem is pinned with its statement. `ListFunctions` is not yet the
 alias of `ListFunctions.v2`: that waits for a PR that changes only the

@@ -219,7 +219,7 @@ MojoGrimoire.Check.expectArg 13707561349707187529
 
 MojoGrimoire.Check.temporaryPassedMut 15237807594116526412
 
-MojoGrimoire.Check.passValue 7274601489511794137
+MojoGrimoire.Check.passValue 8752791695123048309
 
 MojoGrimoire.Check.notPlaceError 5501054228397729417
 
@@ -231,7 +231,7 @@ MojoGrimoire.Check.literalElem 1886213976304649061
 
 MojoGrimoire.Check.emptyFirst 11238703264984131269
 
-MojoGrimoire.Check.holdsEmpty 4627947249144395118
+MojoGrimoire.Check.holdsEmpty 9905743095560527614
 
 MojoGrimoire.Check.iterableLiteralTy 12014681529338489187
 

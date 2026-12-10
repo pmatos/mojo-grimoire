@@ -123,8 +123,10 @@ one, which keeps its value.
 declared type, a field the type its struct declares, and an element the
 element type of its list or array, or $`\mathsf{Int}` for the element of
 an $`\mathsf{Int}`, and $`p\,\hat{}` the type of $`p`. A literal has its own type, and
-`p.copy()` the type of $`p`. A negation gives an $`\mathsf{Int}`, `not` a
-$`\mathsf{Bool}`, and a binary operator the type of its result, as above.
+`p.copy()` the type of $`p`. A negation gives an $`\mathsf{Int}`, and a
+binary operator the type of its result, as above; `not` gives an
+$`\mathsf{Int}` when its operand's `__bool__` gives one, since the test's
+result is inverted, and otherwise a $`\mathsf{Bool}`.
 A call or a method call
 has the result of its signature; a call of an overloaded function or
 method, `f(…)`, `p.m(…)` or $`S.m(…)`, names the declaration that fits
@@ -167,7 +169,8 @@ passed `mut` or `ref` stays a temporary. Such a literal is inferred
 once with the type of the parameter that the choice of method tries, and
 that inference is used again for the argument when the parameter is the
 same, so that nested operators cost no more at each level. `not` on a
-struct negates what its `__bool__` gives, and `and` and `or` convert each
+struct applies the $`\mathtt{\_\_invert\_\_}` of what its `__bool__`
+gives, and `and` and `or` convert each
 struct operand with `__bool__` (`toBool`), unless both have the same
 struct type, which the operator then gives. They convert an
 $`\mathsf{Int}` or a list too, with $`\mathsf{truth}`, unless both
@@ -240,7 +243,7 @@ $`p` itself.
 ```pins
 MojoGrimoire.Parse.inferPlace 13838682978538503023
 
-MojoGrimoire.Parse.inferExpr 2724217987495076001
+MojoGrimoire.Parse.inferExpr 3100437826411093535
 
 MojoGrimoire.Parse.inferArgs 17755868355736695218
 

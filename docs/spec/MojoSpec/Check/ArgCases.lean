@@ -22,7 +22,7 @@ A literal and an operator are located nowhere. A call of a callee that returns n
 :::
 
 :::readable MojoGrimoire.Check.locationArgs_nil MojoGrimoire.Check.locationArgs_cons_nil MojoGrimoire.Check.locationArgs_cons MojoGrimoire.Check.consumedArgs_nil MojoGrimoire.Check.consumedArgs_cons MojoGrimoire.Check.consumedArgs_of_noTransfer MojoGrimoire.Check.changedArgs_nil MojoGrimoire.Check.changedArgs_cons_nil MojoGrimoire.Check.changedArgs_cons
-The arguments passed as locations are those not passed by value: a place as the places it may be, and any other argument where it is located. A transfer is the place it transfers, mutably when its parameter is `var`. A call consumes the place of each `var` argument that is a transfer, and changes the places passed `mut`, those passed `ref` that validation may take as passed mutably, and where other arguments of such parameters are located.
+The arguments passed as locations are those not passed by value: a place as the places it may be, and any other argument where it is located. A transfer is the place it transfers, mutably when its parameter is `var`. A call consumes the place of each `var` or `deinit` argument that is a transfer, and changes the places passed `mut`, those passed `ref` that validation may take as passed mutably, and where other arguments of such parameters are located.
 :::
 
 :::readable MojoGrimoire.Check.lateLocs_place MojoGrimoire.Check.lateLocs_call MojoGrimoire.Check.lateLocs_int MojoGrimoire.Check.lateLocs_bool MojoGrimoire.Check.lateLocs_unary MojoGrimoire.Check.lateLocs_binary MojoGrimoire.Check.locsOf_eq
@@ -40,11 +40,11 @@ A literal, a place and an operator return no reference, and a call returns one w
 ```pins
 MojoGrimoire.Check.checkArg_place 13510205700446377036
 
-MojoGrimoire.Check.checkArg_transfer 144732683100275398
+MojoGrimoire.Check.checkArg_transfer 8368285976885292435
 
-MojoGrimoire.Check.checkArg_operand 2079627053092352429
+MojoGrimoire.Check.checkArg_operand 676690963533732738
 
-MojoGrimoire.Check.passExprArg_eq 18384313852012494640
+MojoGrimoire.Check.passExprArg_eq 7180903402307274889
 
 MojoGrimoire.Check.passPlace_read 10893218880153698143
 
@@ -76,7 +76,7 @@ MojoGrimoire.Check.locationArgs_cons 11619079541895740146
 
 MojoGrimoire.Check.consumedArgs_nil 14738812411050509875
 
-MojoGrimoire.Check.consumedArgs_cons 16484131484899341163
+MojoGrimoire.Check.consumedArgs_cons 1543253580671943807
 
 MojoGrimoire.Check.consumedArgs_of_noTransfer 10048705497304058565
 

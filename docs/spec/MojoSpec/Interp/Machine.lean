@@ -149,7 +149,7 @@ not empty. Any other value has no truth value here, and testing it is
 stuck.
 :::
 
-:::readable MojoGrimoire.Interp.binary MojoGrimoire.Interp.unary
+:::readable MojoGrimoire.Interp.binary MojoGrimoire.Interp.unary MojoGrimoire.Interp.invertedValue
 *Definition: arithmetic.* $`\mathsf{Int}` is 64-bit: an arithmetic operator
 on two $`\mathsf{Int}`s computes its integer function, and the result is
 wrapped into $`[-2^{63}, 2^{63})` (`wrap`). An arithmetic operator on two
@@ -162,7 +162,10 @@ $`\mathsf{Bool}`, and also compare two $`\mathsf{Bool}`s,
 $`\mathsf{False}` first, and two arrays or two lists, in their order.
 Negation of an integer literal is exact, and of an $`\mathsf{Int}` wraps;
 `not` negates the truth value of its operand, and $`\mathsf{truth}` gives
-it (`truthOf`).
+it (`truthOf`). $`\sim v` of an $`\mathsf{Int}` is $`-v - 1`, wrapped,
+and $`\mathsf{not}` of what a struct's test gives is that or the negation
+of its $`\mathsf{Bool}` (`invertedValue`); a struct's `__invert__` is a
+call.
 :::
 
 :::readable MojoGrimoire.Interp.placeTy MojoGrimoire.Interp.refTy
@@ -265,7 +268,7 @@ MojoGrimoire.Interp.asTruth 4365823344829355595
 
 MojoGrimoire.Interp.binary 11369049754180248098
 
-MojoGrimoire.Interp.unary 1361013936051129036
+MojoGrimoire.Interp.unary 1515273466261787153
 
 MojoGrimoire.Interp.placeTy 8964272062942594710
 
@@ -283,7 +286,7 @@ MojoGrimoire.Interp.withAlias 2300611496470295526
 
 MojoGrimoire.Interp.initStore 5585192122119690497
 
-MojoGrimoire.Interp.initBody 17119802985004976196
+MojoGrimoire.Interp.initBody 5367800293144696982
 
 MojoGrimoire.Interp.initReturns 14024678682495953450
 
@@ -298,4 +301,6 @@ MojoGrimoire.Interp.rangeLength 4954452177519017732
 MojoGrimoire.Interp.rangeElems 8100103355587854343
 
 MojoGrimoire.Interp.rangeList 6568246667861725407
+
+MojoGrimoire.Interp.invertedValue 6420659360499182777
 ```

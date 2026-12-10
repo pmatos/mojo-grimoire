@@ -12,6 +12,8 @@
     "basics/int_index_popped": "D-0009",
     "basics/int_index_store_out_of_bounds": "D-0009",
     "lists/store_after_grow": "D-0002",
+    "ownership/assign_field_loop_return": "D-0018",
+    "ownership/assign_field_loop_unused_after": "D-0018",
     "rejected/array_of_lists_cycle_deinit": "D-0006",
     "rejected/list_cycle_beside_self_loop_deinit": "D-0006",
     "rejected/list_of_arrays_cycle_deinit": "D-0006",

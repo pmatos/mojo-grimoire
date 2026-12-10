@@ -19,13 +19,13 @@ when the Lean changes under it.
 
 :::readable MojoGrimoire.Interp.prepareArg
 *Definition: preparing an argument.* Preparing each argument preserves
-its evaluation order. For an owned argument, a place is located, a late
-getter stays pending, and a transfer `p^` waits as `move p`. Any other
-argument yields its result directly in the argument evaluator's frame. A
-returned reference becomes a located operand, and a value becomes an
-immediate operand. Both stay marked for copying at the usual load point.
-An owned argument is copied, or its transfer moved, when the arguments
-are loaded. A `read`, `ref` or `mut` argument that is a transfer borrows
+its evaluation order. For an owned or `deinit` argument, a place is
+located, a late getter stays pending, and a transfer `p^` waits as
+`move p`. Any other argument yields its result directly in the argument
+evaluator's frame. A returned reference becomes a located operand, and a
+value becomes an immediate operand. Both stay marked for copying at the
+usual load point. Such an argument is copied, or its transfer moved, when
+the arguments are loaded. A `read`, `ref` or `mut` argument that is a transfer borrows
 its place, located at once. A subscript read late that is a temporary
 origin argument is read when the arguments are loaded, and its value fills
 its hidden variable, whose place is passed.
@@ -58,7 +58,7 @@ are supplied by the caller.
 :::
 
 ```pins
-MojoGrimoire.Interp.prepareArg 7965241515205657914
+MojoGrimoire.Interp.prepareArg 6752132969634994025
 
 MojoGrimoire.Interp.intElemAt 7404746469781995687
 

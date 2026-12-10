@@ -38,9 +38,9 @@ the target may not change.
 :::
 
 ```pins
-MojoGrimoire.Check.indexRoot 7328666982155345034
+MojoGrimoire.Check.indexRoot 3063214161536359463
 
-MojoGrimoire.Check.checkIndexExprs 17830831743492463684
+MojoGrimoire.Check.checkIndexExprs 10404265979296896951
 
 MojoGrimoire.Check.declarationTarget 9786299789517558135
 

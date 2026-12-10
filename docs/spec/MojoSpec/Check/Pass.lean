@@ -140,8 +140,8 @@ ends with no parameter, no argument or no mark left.
 :::readable MojoGrimoire.Check.passPlace
 *Rule: passing a place.* A place passed to a `read` or `ref` parameter
 must be initialized and of the parameter's type; one passed `mut` must
-also be a place the function may change; one passed `var` is copied
-implicitly. No argument may be passed `out` or `deinit`. A misfit is
+also be a place the function may change; one passed `var` or `deinit`
+is copied implicitly. No argument may be passed `out`. A misfit is
 reported as the call's fit says.
 :::
 
@@ -164,7 +164,7 @@ A call borrows or copies a value argument according to the parameter convention.
 :::
 
 ```pins
-MojoGrimoire.Check.Below 7155315382040988747
+MojoGrimoire.Check.Below 14344136765144672524
 
 MojoGrimoire.Check.lift 16312255200435881585
 
@@ -216,11 +216,11 @@ MojoGrimoire.Check.recheckIntElemArgs_place 18217619883267225992
 
 MojoGrimoire.Check.recheckIntElemArgs_other 4193861416772239125
 
-MojoGrimoire.Check.passPlace 2500036056060291548
+MojoGrimoire.Check.passPlace 13810852093986350365
 
 MojoGrimoire.Check.typeFirst 6471295970818155303
 
 MojoGrimoire.Check.ArgLoad 5893403720911883365
 
-MojoGrimoire.Check.passExprArg 15734292587368852168
+MojoGrimoire.Check.passExprArg 13344014743058014083
 ```

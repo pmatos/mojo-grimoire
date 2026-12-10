@@ -101,7 +101,12 @@ where its temporaries were never filled.
   field held nothing, as in a struct built field by field, dies with its
   variable instead, unless a later assignment replaces it. A list element
   is no such field: the element an assignment replaces dies when the new
-  value is stored.
+  value is stored. When a loop body uses a variable only through one
+  field, which it assigns before reading, and the variable is not used
+  after the loop, each replaced value still dies once, as above, and the
+  rest of the variable where the loop is left; the pin also destroys the
+  whole variable after each iteration, a compiler bug (#776,
+  [D-0018](../conformance/decision-log-d0018.md), provisional).
   A place on a line of its own, `w.a` or `w.a^`, uses and moves nothing,
   so it leaves the field's value where it is (#719). When a reference
   that a statement's call returns keeps the variable alive past the

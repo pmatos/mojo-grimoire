@@ -181,7 +181,7 @@ MojoGrimoire.Parse.TyEnv.canPass 16618222566118423124
 
 MojoGrimoire.Parse.chooseBinary 12914185747760064599
 
-MojoGrimoire.Check.operatorArity 178871593714400395
+MojoGrimoire.Check.operatorArity 5601710039923366594
 
 MojoGrimoire.Check.operatorMisfit 9215680027990845174
 

@@ -7,8 +7,9 @@ locals, `ListFunctions.v2`: reading and changing the elements of a list
 local. Its grammar is independent of the internal proof grammar
 `OpFunctions`, and the inclusion proof below connects the two: each
 expression, statement and block of the fragment is one of the shared
-grammar, in a function with no struct parameters. The shared proof of
-`OpFunctions` then gives the soundness of the fragment.
+grammar, in a function with no struct parameters and no references.
+The shared proof of `OpFunctions` then gives the soundness of the
+fragment.
 -/
 
 namespace MojoGrimoire.Soundness
@@ -34,10 +35,11 @@ theorem noElemMut_shared (prog : Program) (f : Name) (args : List Expr) :
 mutual
 
 /-- The operand and list-use checks include every scalar expression of
-this fragment in a function with no struct parameters. -/
+this fragment in a function with no struct parameters and no
+references. -/
 theorem expr_shared {prog : Program} {L : List Name} :
     ∀ e : Expr, expr prog L e = true →
-      opExpr prog [] e = true ∧ opListUses prog L e = true
+      opExpr prog [] e = true ∧ opListUses prog L [] e = true
   | .int _, _ | .bool _, _ => by simp [opExpr, opListUses]
   | .place (.var _), h => ⟨by simp [opExpr, List.lookup], by simpa [opListUses, expr] using h⟩
   | .place (.index (.var x) i), h => by
@@ -52,7 +54,7 @@ theorem expr_shared {prog : Program} {L : List Name} :
       have argsOk : opArgs prog [] args = true := by
         match args, len.2 with
         | [.place (.var _)], _ => simp [opArgs, opArg, opExpr, List.lookup]
-      simp [opExpr, opListUses, List.lookup, free, argsOk, builtin]
+      simp [opExpr, opListUses, List.lookup, free, argsOk, builtin, namesRef_nil]
     · obtain ⟨shape, uses⟩ := exprs_shared args exprsOk
       simp [opExpr, opListUses, List.lookup, free, shape, noElemMut_shared, mutable, uses]
   | .unary _ a, h => by simpa [opExpr, opListUses] using expr_shared a h
@@ -68,10 +70,11 @@ theorem expr_shared {prog : Program} {L : List Name} :
     cases h
 termination_by structural e => e
 
-/-- The checks apply separately to the operands and to their list uses. -/
+/-- The checks apply separately to the operands and to their list uses,
+with no struct parameters and no references. -/
 theorem exprs_shared {prog : Program} {L : List Name} :
     ∀ es : List Expr, exprs prog L es = true →
-      opArgs prog [] es = true ∧ opListUsesArgs prog L es = true
+      opArgs prog [] es = true ∧ opListUsesArgs prog L [] es = true
   | [], _ => ⟨by simp [opArgs], rfl⟩
   | a :: rest, h => by
     obtain ⟨one, tail⟩ := Bool.and_eq_true_iff.mp h
@@ -85,21 +88,21 @@ end
 /-- An expression of the fragment is an operand of the shared grammar
 whose list uses it allows. -/
 theorem operand_shared {prog : Program} {L : List Name} {e : Expr} (h : expr prog L e = true) :
-    (opExpr prog [] e && opListUses prog L e) = true :=
+    (opExpr prog [] e && opListUses prog L [] e) = true :=
   Bool.and_eq_true_iff.mpr (expr_shared e h)
 
 /-- Each expression of a list of the fragment is an operand of the shared
 grammar whose list uses it allows. -/
 theorem exprs_shared_all {prog : Program} {L : List Name} {es : List Expr}
     (h : exprs prog L es = true) :
-    (es.all fun e => opExpr prog [] e && opListUses prog L e) = true := by
+    (es.all fun e => opExpr prog [] e && opListUses prog L [] e) = true := by
   rw [exprs_eq_all, List.all_eq_true] at h
   rw [List.all_eq_true]
   exact fun e mem => Bool.and_eq_true_iff.mpr (expr_shared e (h e mem))
 
 /-- A `pop` of the fragment is one of the shared grammar. -/
 theorem pop_shared {prog : Program} {L : List Name} {e : Expr} (h : pop prog L e = true) :
-    opListPop prog L [] e = true := by
+    opListPop prog L [] [] e = true := by
   unfold pop at h
   split at h
   · simpa [opListPop, List.lookup] using h
@@ -112,7 +115,7 @@ theorem pop_shared {prog : Program} {L : List Name} {e : Expr} (h : pop prog L e
 /-- An `append` or a `pop` statement of the fragment is a list change of
 the shared grammar. -/
 theorem change_shared {prog : Program} {L : List Name} {e : Expr} (h : change prog L e = true) :
-    opListMutation prog L [] e = true := by
+    opListMutation prog L [] [] e = true := by
   unfold change at h
   split at h
   · rename_i x a
@@ -126,7 +129,7 @@ theorem change_shared {prog : Program} {L : List Name} {e : Expr} (h : change pr
 
 /-- A list literal of the fragment is one of the shared grammar. -/
 theorem literal_shared {prog : Program} {L : List Name} {e : Expr} (h : literal prog L e = true) :
-    opListLiteralValue prog L [] e = true := by
+    opListLiteralValue prog L [] [] e = true := by
   unfold literal at h
   split at h
   · simp only [Bool.and_eq_true] at h
@@ -137,7 +140,7 @@ theorem literal_shared {prog : Program} {L : List Name} {e : Expr} (h : literal 
 is one of the shared grammar. -/
 theorem listDecl_shared {prog : Program} {L : List Name} {t : Ty} {init : Option Expr}
     (h : listDecl prog L t init = true) :
-    (opListInit prog L [] t init || opBlankListDecl t init) = true := by
+    (opListInit prog L [] [] t init || opBlankListDecl t init) = true := by
   unfold listDecl at h
   split at h
   · simpa [opListInit, opBlankListDecl] using h
@@ -148,9 +151,9 @@ theorem listDecl_shared {prog : Program} {L : List Name} {t : Ty} {init : Option
 mutual
 
 /-- A statement of the fragment is included in the shared statement
-rules, with no struct parameters. -/
+rules, with no struct parameters and no references. -/
 theorem stmt_shared {prog : Program} {L : List Name} : ∀ s : Stmt, stmt prog L s = true →
-    opStmt prog L [] s = true
+    opStmt prog L [] [] s = true
   | .pass, _ | .ret none, _ => rfl
   | .ret (some e), h => by
     obtain ⟨shape, uses⟩ := expr_shared e h
@@ -159,7 +162,7 @@ theorem stmt_shared {prog : Program} {L : List Name} : ∀ s : Stmt, stmt prog L
     simpa [opStmt] using (Bool.or_eq_true_iff.mp h).imp operand_shared change_shared
   | .decl x t init, h => by
     simp only [stmt] at h
-    simp only [opStmt, List.lookup, Option.isNone, Bool.true_and]
+    simp only [opStmt, List.lookup, Option.isNone, List.contains_nil, Bool.not_false, Bool.true_and]
     by_cases named : L.contains x = true
     · simp only [named, ite_true] at h ⊢
       exact listDecl_shared h
@@ -172,7 +175,7 @@ theorem stmt_shared {prog : Program} {L : List Name} : ∀ s : Stmt, stmt prog L
         exact Bool.or_eq_true_iff.mpr ((Bool.or_eq_true_iff.mp value).imp operand_shared pop_shared)
   | .assign (.var x) e, h => by
     simp only [stmt] at h
-    simp only [opStmt, List.lookup, Option.isNone, Bool.true_and]
+    simp only [opStmt, List.lookup, Option.isNone, List.contains_nil, Bool.not_false, Bool.true_and]
     by_cases named : L.contains x = true
     · simp only [named, ite_true] at h ⊢
       exact Bool.or_eq_true_iff.mpr ((Bool.or_eq_true_iff.mp h).imp operand_shared literal_shared)
@@ -201,7 +204,7 @@ termination_by structural s => s
 
 /-- A block of the fragment is one of the shared grammar. -/
 theorem block_shared {prog : Program} {L : List Name} : ∀ body : List Stmt,
-    block prog L body = true → opBlock prog L [] body = true
+    block prog L body = true → opBlock prog L [] [] body = true
   | [], _ => rfl
   | s :: rest, h => by
     obtain ⟨one, tail⟩ := Bool.and_eq_true_iff.mp h
@@ -220,8 +223,11 @@ theorem ListFunctions.v2.ops {prog : Program} (h : ListFunctions.v2 prog) :
   simp only [ListFunctions.v2.function, Bool.and_eq_true, List.all_eq_true] at listed
   have noStructParams : structParams prog fd = [] :=
     structParams_scalar fun p here => (listed.1.1.1 p here).1
-  simp only [opFun, Bool.and_eq_true, Bool.or_eq_true, List.all_eq_true, noStructParams]
-  refine ⟨⟨⟨fun prm here => ?_, ?_⟩, listed.1.2⟩, ListFunctions.v2.block_shared fd.body listed.2⟩
+  have ops := ListFunctions.v2.block_shared fd.body listed.2
+  have refs := refNamesBlock_of_op prog _ _ _ ops
+  simp only [opFun, Bool.and_eq_true, Bool.or_eq_true, List.all_eq_true, noStructParams, refs,
+    List.contains_nil, Bool.not_false, Bool.and_true]
+  refine ⟨⟨⟨fun prm here => ?_, ?_⟩, listed.1.2⟩, ops⟩
   · obtain ⟨scalar, fresh⟩ := listed.1.1.1 prm here
     exact ⟨.inl scalar, fresh⟩
   · simpa only [Bool.or_eq_true] using listed.1.1.2

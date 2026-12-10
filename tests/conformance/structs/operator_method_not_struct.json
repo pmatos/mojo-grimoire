@@ -1,0 +1,13 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "boolBW 5",
+    "inv 5",
+    "105",
+    "boolBW 5",
+    "inv 5",
+    "False"
+  ],
+  "class": null,
+  "diagnostic": null
+}

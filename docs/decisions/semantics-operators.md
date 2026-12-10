@@ -54,8 +54,16 @@ is: `t < u` may give an `Int`.
   left type lacks (`missingMethod`) or the misfit of its built-in operator
   (`1 + t` is `noMatchingMethod`). `!=` never falls back to `__eq__`, nor
   any operator to another of the left operand's methods.
-- `-a` calls `__neg__`, and `not a` negates what `__bool__` gives.
-  `a and b` and `a or b` convert each struct operand with its
+- `-a` calls `__neg__`, and `not a` applies the `__invert__` of what
+  `__bool__` gives: an `Int` result gives `~v`, so `not s` of a `BI(2)`
+  whose `__bool__` gives `2` prints `-3`, a `Bool` result the negation,
+  and a struct the result of its `__invert__`, called on the value that
+  `__bool__` gave, which dies once the call is done, or is passed by
+  value. A result without `__invert__`, such as a list, is
+  `missingMethod`, a `mut self` is `immutablePlace`, and a method that
+  takes another number of operands is `arityMismatch`; the whole `not s`
+  has that method's result, so an `Int` result is a condition and an
+  arithmetic operand as an `Int` is. `a and b` and `a or b` convert each struct operand with its
   `__bool__`, unless both operands have the same struct type: then they
   give the operand that decides, tested by reference. A place that
   decides is copied, so a place of a struct that is not
@@ -85,9 +93,11 @@ is: `t < u` may give an `Int`.
   `missingMethod`. When both operands have the same struct type, the left
   one is copied after the right one's own errors, `t0 or T(zz)` is
   `unknownVariable`, unless its `__bool__` takes a `var` or `deinit`
-  `self`, whose copy comes first. The model still rejects a `deinit
-  self` that the pin takes as a `var self` (#361), and on a same-type
-  test only after the right operand's errors. The suite's
+  `self`, whose copy comes first. A `deinit self` is accepted as a
+  `var self` is (#361), in every call the pin accepts it: `and`, `or`,
+  `not`, an `if` or `while` condition, a method call, on a place, a
+  transfer or a temporary, and on a `read` receiver, which it copies.
+  The suite's
   `order/logic_left_*` programs hold these orders, recorded from the pin.
 - When both operands have the same struct type, the copy of the left
   operand into the result comes after both operands' own errors and the
@@ -227,7 +237,7 @@ is: `t < u` may give an `Int`.
   before a use of a moved or uninitialized receiver.
 - An operator method that inference calls must take as many operands,
   `self` among them, as its operator: two for a binary, reflected or
-  in-place operator and one for `__neg__` and `__bool__`. The compiler
+  in-place operator and one for `__neg__`, `__bool__` and `__invert__`. The compiler
   rejects such a declaration as it resolves the method's signature
   ("'__add__' requires 2 operands"), used or not; the model rejects it
   as `arityMismatch`, the class the human ruled for that message (#214),
@@ -274,10 +284,9 @@ Each of these keeps the result the model gave before #191:
   transfer, its copy and `ref r = p[i]`, which the model rejects as
   `notAList` (#198).
 - The methods that `Equatable` and `Comparable` supply by default (#194),
-  an `if` or
-  `while` condition of struct type (#195), and a call of a field (#196).
-- `not s` on a struct whose `__bool__` returns no `Bool`, which the
-  compiler inverts with the result's `__invert__` (#420): `typeMismatch`.
+  an `if` or `while` condition of a struct type that declares no
+  `__bool__`, which the compiler reports as `missingMethod` (#195), and a
+  call of a field (#196).
 - The order of the compiler's passes across a call
   ([semantics-error-order.md](semantics-error-order.md#calls-and-initializers)).
 - An in-place method whose result is not `None` (#200).

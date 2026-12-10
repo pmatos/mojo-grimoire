@@ -21,11 +21,11 @@ Moving an owned scalar out of its local gives the local's type and changes only 
 :::
 
 :::readable MojoGrimoire.Soundness.ReturnChecked MojoGrimoire.Soundness.checkedReturnValue
-In a program of the fragment of struct parameters, the value of `return e`, for an expression `e` of the fragment that uses list variables only where the fragment allows, has the result type: an owned variable is moved out, and any other value, a `read` or `mut` parameter, a field read or a call included, is read. The frame keeps its layout, and the phase and the mode of validation are unchanged.
+In a program of the fragment of struct parameters, the value of `return e`, for an expression `e` of the fragment that uses list variables and references only where the fragment allows, has the result type: an owned variable is moved out, and any other value, a `read` or `mut` parameter, a field read or a call included, is read. The frame keeps its layout, and the phase and the mode of validation are unchanged.
 :::
 
 :::readable MojoGrimoire.Soundness.checkedRetStmt
-In a program of the fragment of struct parameters, a valid `return`, whose value is an expression of the fragment that uses list variables only where the fragment allows, in a body with no origin, a result `None`, `Int` or `Bool`, and parameters its arguments may be passed to, gives back a value of the body's result type, and nothing after it is reachable.
+In a program of the fragment of struct parameters, a valid `return`, whose value is an expression of the fragment that uses list variables and references only where the fragment allows, in a body with no origin, a result `None`, `Int` or `Bool`, and parameters its arguments may be passed to, gives back a value of the body's result type, and nothing after it is reachable.
 :::
 
 ```pins
@@ -37,7 +37,7 @@ MojoGrimoire.Soundness.setVar_layout 4153335108167608167
 
 MojoGrimoire.Soundness.ReturnChecked 5488917925554229360
 
-MojoGrimoire.Soundness.checkedReturnValue 12742073249093132557
+MojoGrimoire.Soundness.checkedReturnValue 1483723689303307471
 
-MojoGrimoire.Soundness.checkedRetStmt 8854022326701367961
+MojoGrimoire.Soundness.checkedRetStmt 1163883310674200487
 ```

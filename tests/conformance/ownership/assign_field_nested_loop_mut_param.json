@@ -1,0 +1,19 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "see 1",
+    "drop 1",
+    "see 90",
+    "drop 90",
+    "see 91",
+    "drop 91",
+    "see 92",
+    "drop 92",
+    "f end",
+    "end 93",
+    "drop 93",
+    "drop 2"
+  ],
+  "class": null,
+  "diagnostic": null
+}

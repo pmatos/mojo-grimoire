@@ -72,7 +72,7 @@ theorem nonPlaceArgument {prog : Program} {P : List (Name × Ty)} {s : Check.Sta
     rw [Check.locOf_eq]
     exact ScalarCheck.scalarLocOfGet fragment h notPlace _
   have notMutB : (prm.conv == .mutable) = false := by rcases conv with c | c <;> simp [c]
-  have notOut : (prm.conv == .out || prm.conv == .deinit) = false := by rcases conv with c | c <;> simp [c]
+  have notOut : (prm.conv == .out) = false := by rcases conv with c | c <;> simp [c]
   have none : CheckReads (do
       resultCopyLast b fit prm.ty (checkExprAs prog · b) (returnsRef prog b)
       let k ← mark
@@ -117,8 +117,8 @@ theorem nonPlaceArgument {prog : Program} {P : List (Name × Ty)} {s : Check.Sta
 /-- A field read of a struct parameter passed to a parameter is typed at
 the parameter's type, and read from its place; it cannot be passed to a
 `mut` parameter. -/
-theorem fieldArgument {prog : Program} {L : List Name} {P : List (Name × Ty)} {s : Check.State} {p : Place}
-    {prm : Param} (locals : LocalVars L P s.vars) (h : fieldRead prog P p = true)
+theorem fieldArgument {prog : Program} {L R : List Name} {P : List (Name × Ty)} {s : Check.State} {p : Place}
+    {prm : Param} (locals : LocalVars L R P s.vars) (h : fieldRead prog P p = true)
     (conv : prm.conv = .read ∨ prm.conv = .owned ∨ prm.conv = .mutable) (fit : Fit) (callee : Name)
     (load : ArgLoad) :
     CheckReads (checkArg prog fit callee prm load (.place p)) s
@@ -177,8 +177,8 @@ theorem requireMutableVar (x : Name) (fit : Fit) (s : Check.State) :
 parameter reads the state, types the argument at the parameter's type,
 and gives the places it is read from once every argument is evaluated.
 The argument of a `mut` parameter is a variable. -/
-theorem scalarArgument {prog : Program} {L : List Name} {P : List (Name × Ty)} {s : Check.State} {b : Expr}
-    {prm : Param} (fragment : OpFunctions prog) (locals : LocalVars L P s.vars) (h : opArg prog P b = true)
+theorem scalarArgument {prog : Program} {L R : List Name} {P : List (Name × Ty)} {s : Check.State} {b : Expr}
+    {prm : Param} (fragment : OpFunctions prog) (locals : LocalVars L R P s.vars) (h : opArg prog P b = true)
     (param : ArgParam prog prm) (fit : Fit) (callee : Name) (load : ArgLoad)
     (noElemMut : prm.conv = .mutable → ∀ p i, b ≠ .place (.index p i))
     (value : ∀ ref, CheckReads (checkExprAs prog ref b) s (ScalarTypedAs prog (Strict s) s.vars b)) :
@@ -277,8 +277,8 @@ theorem scalarArgument {prog : Program} {L : List Name} {P : List (Name × Ty)} 
 parameters, in order, reads the state, finds one argument for each
 parameter, types each at its parameter's type, and gives the places each
 is read from. -/
-theorem scalarArguments {prog : Program} {L : List Name} {P : List (Name × Ty)} {s : Check.State}
-    (fragment : OpFunctions prog) (locals : LocalVars L P s.vars)
+theorem scalarArguments {prog : Program} {L R : List Name} {P : List (Name × Ty)} {s : Check.State}
+    (fragment : OpFunctions prog) (locals : LocalVars L R P s.vars)
     (fit : Fit) (callee : Name) (load : ArgLoad) (n m : Nat) :
     ∀ (params : List Param) (args : List Expr),
       (∀ prm ∈ params, ArgParam prog prm) →
