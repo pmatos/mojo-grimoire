@@ -10,9 +10,9 @@ from their fields.
 A part `c` strictly above an uninitialized part `u` is not uninitialized
 itself, so something split it: `c` was built from its fields, and is a
 piece, or a part between `c` and `u` was moved out. A part strictly above
-a part that may hold a value is a piece, or has a moved part below it, or
-the parts that may hold a value hold all of it again. Only the parts from depth `start` down
-count, as in `cannotEnd`: 1 for the `self` of `__deinit__`, 0 otherwise.
+a part that may hold a value is a piece, or has a part at or below it
+moved out, or the parts that may hold a value hold all of it again. Only
+the parts from depth `start` down count, as in `cannotEnd`: 1 for the `self` of `__deinit__`, 0 otherwise.
 The record also keeps apart its uninitialized parts, and its parts that may
 hold a value, covers the whole
 variable with its uninitialized parts and its parts that may hold a value,
@@ -37,8 +37,10 @@ keep it, those of an `if` and those of a loop (`PartsLinked.join`,
 A reference bound with `ref` has an empty record and no parts of its own,
 and the `out self` of a method that is not `__init__` starts unbuilt
 (`outSelfState`): neither has the invariant. Assigning the `out self`
-whole gives it the invariant (`PartsLinked.outSelfAssigned`); the
-induction over a body sets the records of `ref` bindings aside. These are facts about each step of the checking of a body; the
+whole gives it the invariant (`PartsLinked.outSelfAssigned`). The
+induction over a body sets aside the records of `ref` bindings, and the
+`out self` until it is assigned whole, at a join where only one path
+assigned it too. These are facts about each step of the checking of a body; the
 statement induction over whole bodies belongs to the drops proof of #34
 step 5 and to #35 step 3, which use them.
 -/
@@ -63,8 +65,8 @@ structure PartsLinked (prog : Program) (start : Nat) (v : VarState) : Prop where
   was moved out. -/
   uninitSplit : ∀ u ∈ v.uninit, ∀ c, c <+: u → c ≠ u → start ≤ c.length →
     c ∈ v.pieces ∨ ∃ m ∈ v.moved, c <+: m ∧ m <+: u ∧ start < m.length
-  /-- A part above a part that may hold a value is a piece, or a part below
-  it was moved out, or the parts that may hold a value hold all of it. -/
+  /-- A part above a part that may hold a value is a piece, or a part at or
+  below it was moved out, or the parts that may hold a value hold all of it. -/
   heldSplit : ∀ h ∈ v.held, ∀ c, c <+: h → c ≠ h → start ≤ c.length →
     c ∈ v.pieces ∨ (∃ m ∈ v.moved, c <+: m ∧ start < m.length) ∨
       holdsAll prog v.ty v.held c = true

@@ -96,7 +96,8 @@ the records a run can reach, `Check.PartsLinked`, in new modules under
   they cover the variable; each part that may hold a value is a path along
   fields. A part strictly above an uninitialized part is a piece or has a
   moved part between them. A part strictly above a part that may hold a
-  value is a piece, has a moved part below it, or is held whole again.
+  value is a piece, has a part at or below it moved out, or is held whole
+  again.
   Parts shallower than `start` do not count, as in `cannotEnd`.
 - Declarations, parameters and hidden temporaries start with it
   (`PartsLinked.declared`, `paramState_linked`, `PartsLinked.refilled`).
@@ -119,10 +120,11 @@ the records a run can reach, `Check.PartsLinked`, in new modules under
 
 The records of a `ref` binding and of the `out self` of a method that is
 not `__init__` do not have the invariant. Assigning the second whole gives
-it the invariant (`PartsLinked.outSelfAssigned`); the induction below sets
-the first aside. These are facts about each step; the induction over the
-statements of a body, which shows that every record a run reaches has the
-invariant, belongs to the drops proof of #34 step 5 and to #35 step 3,
+it the invariant (`PartsLinked.outSelfAssigned`). The induction below
+sets aside the first, and the second until it is assigned whole, at a
+join where only one path assigned it too. These are facts about each
+step; the induction over the statements of a body, which shows that every
+other record a run reaches has the invariant, belongs to the drops proof of #34 step 5 and to #35 step 3,
 which use them. It must also prove `ValidPath` for each moved or assigned
 path, and the loop's cover for its second pass.
 

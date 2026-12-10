@@ -71,8 +71,9 @@ theorem partlyBuilt_eq_true_iff (prog : Program) (t : Ty) (us hs ps : List Path)
       (∃ p ∈ ps, start ≤ p.length ∧ (∃ u ∈ us, u <+: p) ∧ initialized hs p = false) := by
   simp [partlyBuilt, List.isPrefixOf_iff_prefix, isPrefixOf_eq_false_iff, and_assoc]
 
-/-- The tests of `cannotEnd`, as propositions: a direct field rebuilt, a
-field moved out while a part may hold a value, a field moved out of a
+/-- The tests of `cannotEnd`, as propositions: a part at depth `start`
+rebuilt, a deeper part moved out (or, at depth 0, the root moved out and
+rebuilt) while a part may hold a value, a deeper part moved out of a
 touched part, or a value partly built. -/
 theorem cannotEnd_eq_true_iff (prog : Program) (t : Ty) (us ms hs ts ps : List Path) (start : Nat) :
     cannotEnd prog t us ms hs ts ps start = true ↔

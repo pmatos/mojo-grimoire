@@ -21,7 +21,7 @@ One record widens another when each uninitialized part, and each part that may h
 :::
 
 :::readable MojoGrimoire.Check.partsWithin_eq_nil_iff MojoGrimoire.Check.partlyBuilt_eq_true_iff MojoGrimoire.Check.cannotEnd_eq_true_iff (fingerprint := "7410627024092639745")
-The tests that keep a variable from ending, each spelled out as a condition on parts: a part at the depth that counts moved out, then rebuilt from its fields while something within it is held, a field moved out while something is held, a part touched above a moved part, and a variable partly built: either a part uninitialized while a different part may hold a value and the parts that may hold a value do not hold it all, or a piece with an uninitialized part at or above it while a part related to it may hold a value.
+The tests that keep a variable from ending, each spelled out as a condition on parts, counting only parts from the depth that counts down: a part at that depth moved out, then rebuilt from its fields, while a part at, above or below it may hold a value; a part deeper than that depth moved out, or the whole variable moved out and rebuilt, while some part may hold a value; a part touched at or above a part deeper than that depth that was moved out; and a variable partly built: either a part uninitialized while a different part in the same value at that depth may hold a value, unless that part is below it and the parts that may hold a value hold all of it, or a piece with an uninitialized part at or above it while a part at, above or below it may hold a value.
 :::
 
 :::readable MojoGrimoire.Check.initialized_widens MojoGrimoire.Check.take_of_prefix MojoGrimoire.Check.take_prefix_take MojoGrimoire.Check.drop_prefix_drop (fingerprint := "9024234358926229508")
