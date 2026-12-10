@@ -80,20 +80,20 @@ theorem folds_elabStmt (ctx : Ctx) (s : Stmt) (after : List Place) :
     blockFolds (elabStmt ctx s after) = Stmt.folds s := by
   match s with
   | .ifElse _ _ _ | .whileLoop _ _ =>
-    simp [elabStmt, blockFolds, Stmt.folds, condFolds, folds_append, folds_drops,
+    simp [elabStmt, elabStmtLive, blockFolds, Stmt.folds, condFolds, folds_append, folds_drops,
       folds_elabBlockLive, folding_of_strip_eq (stripExpr_elabExpr ..)]
   | .ret value =>
-    cases value <;> simp [elabStmt, blockFolds, Stmt.folds, folding_of_strip_eq (stripExpr_elabReturn ..)]
-  | .pass | .drop _ | .dropIfPresent _ => simp [elabStmt, blockFolds, Stmt.folds]
+    cases value <;> simp [elabStmt, elabStmtLive, blockFolds, Stmt.folds, folding_of_strip_eq (stripExpr_elabReturn ..)]
+  | .pass | .drop _ | .dropIfPresent _ => simp [elabStmt, elabStmtLive, blockFolds, Stmt.folds]
   | .decl x t init =>
-    cases init <;> simp [elabStmt, blockFolds, Stmt.folds, folds_dropsAfter,
+    cases init <;> simp [elabStmt, elabStmtLive, blockFolds, Stmt.folds, folds_dropsAfter,
       folding_of_strip_eq (stripExpr_elabExpr ..)]
-  | .assign p e => simp [elabStmt, folds_assign]
+  | .assign p e => simp [elabStmt, elabStmtLive, folds_assign]
   | .refDecl .. | .expr _ | .discard _ =>
-    simp [elabStmt, blockFolds, Stmt.folds, folds_dropsAfter,
+    simp [elabStmt, elabStmtLive, blockFolds, Stmt.folds, folds_dropsAfter,
       folding_of_strip_eq (stripExpr_elabExpr ..)]
   | .print _ =>
-    simp [elabStmt, elabPrintArgs, blockFolds, Stmt.folds, folds_dropsAfter,
+    simp [elabStmt, elabStmtLive, elabPrintArgs, blockFolds, Stmt.folds, folds_dropsAfter,
       listFolds_of_strip_eq (stripExprs_elabPrintOps ..)]
 
 theorem folds_elabBlockLive (ctx : Ctx) (b : List Stmt) (after : List Place) :
@@ -102,7 +102,7 @@ theorem folds_elabBlockLive (ctx : Ctx) (b : List Stmt) (after : List Place) :
   | [] => simp [elabBlockLive, blockFolds]
   | s :: rest =>
     simp only [elabBlockLive, blockFolds, folds_append, folds_elabBlockLive _ rest after]
-    split <;> simp [blockFolds, folds_elabStmt]
+    split <;> simp [blockFolds, elabStmtLive_snd, folds_elabStmt]
 end
 
 theorem folds_elabBody (prog : Program) (sl : Slots) (env : TyEnv) (params : List Place)

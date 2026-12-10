@@ -174,20 +174,20 @@ theorem elabStmt_struct {L : List Name} {P : List (Name × Ty)} (ctx : Ctx) (fra
     (owned : ctx.owned = []) (locals : ListLocalTypes L ctx.env) (s : Stmt) (after : List Place)
     (h : opStmt ctx.prog L P s = true) : elabStmt ctx s after = [s] := by
   match s with
-  | .pass | .decl _ _ none => simp [elabStmt, owned, drops, dropsAfter]
+  | .pass | .decl _ _ none => simp [elabStmt, elabStmtLive, owned, drops, dropsAfter]
   | .decl x t (some e) =>
     rcases (opStmt_decl h).2 with ⟨-, literal | blank⟩ | ⟨-, -, expr⟩
     · obtain ⟨u, es, rfl, eq, -, -, elems⟩ := opListInit_parts literal
       cases eq
-      simp [elabStmt, elabExpr_listLiteral ctx owned true u es _ elems, owned, drops, dropsAfter,
+      simp [elabStmt, elabStmtLive, elabExpr_listLiteral ctx owned true u es _ elems, owned, drops, dropsAfter,
         keptSlots]
     · obtain ⟨_, -, eq, -⟩ := opBlankListDecl_parts blank
       cases eq
     · rcases expr e rfl with plain | pop
-      · simp [elabStmt, elabExpr_field ctx owned true e _ (opArg_of_expr plain.1), owned, drops,
+      · simp [elabStmt, elabStmtLive, elabExpr_field ctx owned true e _ (opArg_of_expr plain.1), owned, drops,
           dropsAfter, keptSlots]
       · obtain ⟨r, args, rfl, -, ops⟩ := opListPop_args pop
-        simp [elabStmt, elabExpr_listMethod ctx owned true r "pop" args _ ops, owned, drops,
+        simp [elabStmt, elabStmtLive, elabExpr_listMethod ctx owned true r "pop" args _ ops, owned, drops,
           dropsAfter, keptSlots]
   | .assign (.var x) e =>
     simp only [opStmt, Bool.and_eq_true, Bool.or_eq_true] at h
@@ -203,28 +203,28 @@ theorem elabStmt_struct {L : List Name} {P : List (Name × Ty)} (ctx : Ctx) (fra
     exact elabStmt_listElementAssign ctx fragment owned x i e after h.1.1.1.2 h.1.2
   | .print args =>
     simp only [opStmt, List.all_eq_true, Bool.and_eq_true] at h
-    simp [elabStmt, elabPrintArgs, printOps_field ctx owned args _ args fun e mem => (h e mem).1,
+    simp [elabStmt, elabStmtLive, elabPrintArgs, printOps_field ctx owned args _ args fun e mem => (h e mem).1,
       owned, drops, dropsAfter]
   | .ifElse c yes no =>
     simp only [opStmt, Bool.and_eq_true] at h
     obtain ⟨⟨⟨hc, -⟩, hy⟩, hn⟩ := h
-    simp [elabStmt, owned, drops, elabExpr_field ctx owned true c _ (opArg_of_expr hc),
+    simp [elabStmt, elabStmtLive, owned, drops, elabExpr_field ctx owned true c _ (opArg_of_expr hc),
       elabBlock_struct ctx fragment owned locals yes after hy, elabBlock_struct ctx fragment owned locals no after hn]
   | .whileLoop c body =>
     simp only [opStmt, Bool.and_eq_true] at h
     obtain ⟨⟨hc, -⟩, hb⟩ := h
-    simp [elabStmt, owned, drops, elabExpr_field ctx owned false c _ (opArg_of_expr hc),
+    simp [elabStmt, elabStmtLive, owned, drops, elabExpr_field ctx owned false c _ (opArg_of_expr hc),
       elabBlock_struct ctx fragment owned locals body _ hb]
   | .expr e =>
     rcases opStmt_expr h with plain | mutation
-    · simp [elabStmt, owned, drops, dropsAfter,
+    · simp [elabStmt, elabStmtLive, owned, drops, dropsAfter,
         elabExpr_field ctx owned true e _ (opArg_of_expr plain.1)]
     · obtain ⟨x, name, args, rfl, -, -, ops⟩ := opListMutation_args mutation
-      simp [elabStmt, owned, drops, dropsAfter, elabExpr_listMethod ctx owned true x name args _ ops]
-  | .ret none => simp [elabStmt]
+      simp [elabStmt, elabStmtLive, owned, drops, dropsAfter, elabExpr_listMethod ctx owned true x name args _ ops]
+  | .ret none => simp [elabStmt, elabStmtLive]
   | .ret (some e) =>
     simp only [opStmt, Bool.and_eq_true] at h
-    simp [elabStmt, elabReturn_field ctx owned e h.1]
+    simp [elabStmt, elabStmtLive, elabReturn_field ctx owned e h.1]
   | .assign (.field ..) _ | .assign (.transferred _) _
   | .assign (.index (.field ..) _) _ | .assign (.index (.index ..) _) _
   | .assign (.index (.transferred _) _) _
@@ -252,7 +252,7 @@ theorem elabBlock_struct {L : List Name} {P : List (Name × Ty)} (ctx : Ctx) (fr
       simp only [ite_true, List.singleton_append]
       rw [elabBlock_struct next fragment owned suffix rest after hr]
     | false =>
-      simp only [Bool.false_eq_true, ite_false]
+      simp only [Bool.false_eq_true, ite_false, elabStmtLive_snd]
       let must := mustWriteBlock (scopeAfter ctx.prog ctx.sl ctx.env s).1 rest ctx.mustWrite
       let ctx' : Ctx := { ctx with mustWrite := must }
       rw [elabStmt_struct ctx' fragment owned locals s _ hs]

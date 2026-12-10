@@ -9,6 +9,7 @@ import MojoSpec.Elab.Operations
 import MojoSpec.Elab.Return
 import MojoSpec.Elab.Parts
 import MojoSpec.Elab.Elaborate
+import MojoSpec.Elab.ElaborateLive
 import MojoSpec.Elab.InPlace
 import MojoSpec.Elab.Strip
 import MojoSpec.Elab.Source
@@ -48,6 +49,8 @@ explicit as a `drop` of the value, so that execution destroys only what a
 {includeReadable "." MojoGrimoire.Elab.Parts "The assigned parts of a body" MojoSpec.Elab.Parts (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.Elaborate "Points of destruction" MojoSpec.Elab.Elaborate (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.ElaborateLive "The liveness of the explicit form" MojoSpec.Elab.ElaborateLive (level := 1)}
 {includeReadable "." MojoGrimoire.Elab.InPlace "Values built in place" MojoSpec.Elab.InPlace (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.Strip "Destruction adds only drops" MojoSpec.Elab.Strip (level := 1)}

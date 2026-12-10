@@ -145,15 +145,20 @@ def elabAssign (ctx : Ctx) (p : Place) (e : Expr) (after : List Place) : List St
         drops ctx.owned ((outerOnly dead).filter (· == p)))
 
 mutual
-/-- Elaborates the statement `s`, given the slots live after it. What dies
-at it, given what its expressions destroy or consume, dies right after
-it. The value an assignment replaces is not live after its expression; a
-discarded value dies after what its operation last uses (#191, #250). -/
-def elabStmt (ctx : Ctx) (s : Stmt) (after : List Place) : List Stmt :=
+/-- Elaborates the statement `s`, given the slots live after it, and gives
+the slots live before it (`liveStmt`) with the elaborated statements. An
+`if` takes the slots live before it from its elaborated branches, and a
+loop computes them once, for its body and for the block around it, so
+neither walks its blocks again to find them (#304). What dies at it, given
+what its expressions destroy or consume, dies right after it. The value an
+assignment replaces is not live after its expression; a discarded value
+dies after what its operation last uses (#191, #250). -/
+def elabStmtLive (ctx : Ctx) (s : Stmt) (after : List Place) : List Place × List Stmt :=
   let sl := ctx.sl
-  let rest (s' : Stmt) (inner : List Place) (kept : List Place := []) : List Stmt :=
-    s' :: dropsAfter ctx kept (diff (dying sl s inner after) (retained sl ctx.mustWrite after s))
-      (partlyMoved ctx s).contains
+  let here (out : List Stmt) : List Place × List Stmt := (liveStmt ctx.prog sl ctx.env s after, out)
+  let rest (s' : Stmt) (inner : List Place) (kept : List Place := []) : List Place × List Stmt :=
+    here (s' :: dropsAfter ctx kept (diff (dying sl s inner after) (retained sl ctx.mustWrite after s))
+      (partlyMoved ctx s).contains)
   match s with
   | .ifElse c a b =>
     let yes := elabBlockLive ctx a after
@@ -163,23 +168,25 @@ def elabStmt (ctx : Ctx) (s : Stmt) (after : List Place) : List Stmt :=
     let held := heldBy sl (union (diff branches yes.1) (diff branches no.1)) []
     let avail := diff (diff (union c'.uses (union branches held)) (moves sl c))
       (c'.dropped ++ consumedIn ctx c)
-    [.ifElse c'.out
+    let live := union (uses sl c) branches
+    (union live (heldBy sl (union (diff live yes.1) (diff live no.1)) []), [.ifElse c'.out
       (drops ctx.owned (diff avail yes.1) (fun _ => true) ++ yes.2)
-      (drops ctx.owned (diff avail no.1) (fun _ => true) ++ no.2)]
+      (drops ctx.owned (diff avail no.1) (fun _ => true) ++ no.2)])
   | .whileLoop c body =>
-    let head := diff (liveStmt ctx.prog sl ctx.env (.whileLoop c body) after) (tempsIn c)
+    let entry := liveStmt ctx.prog sl ctx.env (.whileLoop c body) after
+    let head := diff entry (tempsIn c)
     let loop := elabBlockLive ctx body head
     -- Read a returned Boolean reference before either loop edge releases its origins.
     let origins := locSlots ctx.prog sl ctx.env c
     let c' := elabExpr ctx false c (union origins (union loop.1 after))
     let gone := c'.dropped ++ consumedIn ctx c
     let avail := (diff (diff (union head origins) (moves sl c)) gone).filter (!underAny gone ·)
-    .whileLoop c'.out (drops ctx.owned (diff avail loop.1) (fun _ => true) ++ loop.2) ::
-      drops ctx.owned (diff avail after) (fun _ => true)
-  | .ret value => [.ret (value.map (elabReturn ctx))]
-  | .pass => [.pass]
-  | .drop p => [.drop p]
-  | .dropIfPresent p => [.dropIfPresent p]
+    (entry, .whileLoop c'.out (drops ctx.owned (diff avail loop.1) (fun _ => true) ++ loop.2) ::
+      drops ctx.owned (diff avail after) (fun _ => true))
+  | .ret value => here [.ret (value.map (elabReturn ctx))]
+  | .pass => here [.pass]
+  | .drop p => here [.drop p]
+  | .dropIfPresent p => here [.dropIfPresent p]
   | .decl x t init =>
     let init' := init.map (elabExpr ctx true · after)
     rest (.decl x t (init'.map (·.out)))
@@ -188,7 +195,7 @@ def elabStmt (ctx : Ctx) (s : Stmt) (after : List Place) : List Stmt :=
   | .refDecl x e =>
     let e' := elabExpr ctx true e after
     rest (.refDecl x e'.out) (e'.dropped ++ consumedIn ctx e)
-  | .assign p e => elabAssign ctx p e after
+  | .assign p e => here (elabAssign ctx p e after)
   | .expr e =>
     let e' := elabExpr ctx true e after
     rest (.expr e'.out) (e'.dropped ++ consumedIn ctx e)
@@ -213,9 +220,17 @@ def elabBlockLive (ctx : Ctx) (b : List Stmt) (after : List Place) : List Place 
     let (sl, env) := scopeAfter ctx.prog ctx.sl ctx.env s
     let tail := elabBlockLive { ctx with sl, env } rest after
     let must := mustWriteBlock sl rest ctx.mustWrite
-    let out := if bareDecl s then [s] else elabStmt { ctx with mustWrite := must } s tail.1
-    (liveStmt ctx.prog ctx.sl ctx.env s tail.1, out ++ tail.2)
+    let here := elabStmtLive { ctx with mustWrite := must } s tail.1
+    (here.1, (if bareDecl s then [s] else here.2) ++ tail.2)
 end
+
+/-- Elaborates the statement `s` given the slots live after it. -/
+def elabStmt (ctx : Ctx) (s : Stmt) (after : List Place) : List Stmt :=
+  (elabStmtLive ctx s after).2
+
+/-- The statements that `elabStmtLive` gives are `elabStmt`'s. -/
+theorem elabStmtLive_snd (ctx : Ctx) (s : Stmt) (after : List Place) :
+    (elabStmtLive ctx s after).2 = elabStmt ctx s after := rfl
 
 /-- Elaborates the block `b` given the slots live after it. -/
 def elabBlock (ctx : Ctx) (b : List Stmt) (after : List Place) : List Stmt :=

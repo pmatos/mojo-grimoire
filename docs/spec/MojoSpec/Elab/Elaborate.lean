@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "ASAP elaboration: readable blocks" =>
 
-:::moduleDocs (fingerprint := "11433628882153004184")
+:::moduleDocs (fingerprint := "902653489674181943")
 :::
 
 Destruction as soon as possible: making each destruction explicit.
@@ -140,7 +140,7 @@ variable and the parts above it stay live, so the part's new value dies
 where its variable does.
 :::
 
-:::readable MojoGrimoire.Elab.elabStmt MojoGrimoire.Elab.elabBlockLive MojoGrimoire.Elab.elabBlock (fingerprint := "273766563614015196")
+:::readable MojoGrimoire.Elab.elabStmtLive MojoGrimoire.Elab.elabBlockLive MojoGrimoire.Elab.elabStmt MojoGrimoire.Elab.elabStmtLive_snd MojoGrimoire.Elab.elabBlock (fingerprint := "10764629608661572391")
 *Definition: the destruction of values.* Given the slots live after a statement:
 
 - a simple statement's expressions are made explicit, and the statement is
@@ -195,8 +195,9 @@ where its variable does.
 
 A block passes the current scope forward through its statements. On the way
 back it returns both the explicit suffix and the slots live on entry to
-that suffix, which the preceding statement needs. A declaration with no
-value appears as written.
+that suffix, which the preceding statement needs. A statement likewise
+returns the slots live before it, those of `liveStmt`, with its explicit
+form. A declaration with no value appears as written.
 A while test that returns a Boolean reference keeps its origins until execution reads the Boolean. Either outgoing edge releases any origin
 whose last use was the test.
 :::

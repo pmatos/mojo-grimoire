@@ -111,20 +111,20 @@ theorem index_elabStmt (ctx : Ctx) (h : NoIndexCalls ctx.owned) (s : Stmt) (afte
     indexCallBlock (elabStmt ctx s after) = indexCallStmt s := by
   match s with
   | .ifElse _ _ _ | .whileLoop _ _ =>
-    simp [elabStmt, indexCallBlock, indexCallStmt, index_append, index_drops h,
+    simp [elabStmt, elabStmtLive, indexCallBlock, indexCallStmt, index_append, index_drops h,
       index_elabBlockLive _ h, index_eq (stripExpr_elabExpr ..)]
   | .ret value =>
-    cases value <;> simp [elabStmt, indexCallBlock, indexCallStmt, index_eq (stripExpr_elabReturn ..)]
-  | .pass | .drop _ | .dropIfPresent _ => simp [elabStmt, indexCallBlock, indexCallStmt]
+    cases value <;> simp [elabStmt, elabStmtLive, indexCallBlock, indexCallStmt, index_eq (stripExpr_elabReturn ..)]
+  | .pass | .drop _ | .dropIfPresent _ => simp [elabStmt, elabStmtLive, indexCallBlock, indexCallStmt]
   | .decl x t init =>
-    cases init <;> simp [elabStmt, indexCallBlock, indexCallStmt, index_dropsAfter ctx h,
+    cases init <;> simp [elabStmt, elabStmtLive, indexCallBlock, indexCallStmt, index_dropsAfter ctx h,
       index_eq (stripExpr_elabExpr ..)]
-  | .assign p e => simp [elabStmt, index_assign ctx h]
+  | .assign p e => simp [elabStmt, elabStmtLive, index_assign ctx h]
   | .refDecl .. | .expr _ | .discard _ =>
-    simp [elabStmt, indexCallBlock, indexCallStmt, index_dropsAfter ctx h,
+    simp [elabStmt, elabStmtLive, indexCallBlock, indexCallStmt, index_dropsAfter ctx h,
       index_eq (stripExpr_elabExpr ..)]
   | .print _ =>
-    simp [elabStmt, elabPrintArgs, indexCallBlock, indexCallStmt, index_dropsAfter ctx h,
+    simp [elabStmt, elabStmtLive, elabPrintArgs, indexCallBlock, indexCallStmt, index_dropsAfter ctx h,
       indices_eq (stripExprs_elabPrintOps ..)]
 
 theorem index_elabBlockLive (ctx : Ctx) (h : NoIndexCalls ctx.owned) (b : List Stmt) (after : List Place) :
@@ -137,7 +137,7 @@ theorem index_elabBlockLive (ctx : Ctx) (h : NoIndexCalls ctx.owned) (b : List S
     cases hb : bareDecl s with
     | true => simp [indexCallBlock]
     | false =>
-      simp only [Bool.false_eq_true, ite_false]
+      simp only [Bool.false_eq_true, ite_false, elabStmtLive_snd]
       let must := mustWriteBlock (scopeAfter ctx.prog ctx.sl ctx.env s).1 rest ctx.mustWrite
       let ctx' : Ctx := { ctx with mustWrite := must }
       rw [index_elabStmt (ctx := ctx') h s]
