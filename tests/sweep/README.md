@@ -22,7 +22,10 @@ with `scripts/conformance.py record --mojo WRAPPER` from the nightly
   probes of two errors in one call, of implicit copies, of instantiation
   errors, of missing returns and of declarations.
 - `order6/`: Part 6's probes of the type phase's order whose compiler
-  diagnostic had no class when they were recorded (#319);
+  diagnostic had no class when they were recorded (#319). The shape
+  messages of `main` still have none, by design
+  ([the entry point](../../docs/decisions/conformance-classes-main.md)),
+  so the suite cannot hold the five programs that record them;
   those whose unknown type the model classes `invalidType` have agreed
   since #237. `type_review_p10`, two functions of one signature, has had
   the class `duplicate` since the ruling of 2026-12-02 on #319, as have

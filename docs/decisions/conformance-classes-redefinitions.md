@@ -17,7 +17,8 @@ conventions differ but are of one kind, such as `imm` and `mut`. When
 their results differ, it is "redefinition of function 'F', cannot
 overload on return type" instead, whether their conventions are the same
 or only of one kind; the human ruled on 2026-12-10 that it is
-`duplicate` too, matched whole (#761). The compiler reports a function's
+`duplicate` too, matched whole (#761); the rejected alternative was a
+new class. The compiler reports a function's
 at its declaration, and a method's with the
 struct's members, before them, after every free function's body and every
 struct's own declaration
@@ -27,7 +28,9 @@ initializer it synthesizes is "'S' has an explicitly declared fieldwise
 initializer", which the compiler reports when it resolves the struct's
 declaration, after its fields and before any body
 ([semantics-subset.md](semantics-subset.md#outside-the-subset)). The
-human ruled on 2026-12-02 that all three are `duplicate`, matched whole,
+human ruled on 2026-12-02 that these three, the identical signature,
+the argument conventions and the fieldwise initializer, are `duplicate`,
+matched whole,
 as the model reports them (#319, #449); the rejected alternative was a
 new class. Where the pin crashes on such an initializer with `mut`
 parameters, the model rejects it so too, as the fixed compiler would

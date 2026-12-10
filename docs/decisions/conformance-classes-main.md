@@ -21,11 +21,14 @@ The messages that refuse a shape of `main` ("'main()' does not accept
 arguments; remove them", "'main()' does not return a value; remove the
 return type") have no pattern: the specification reports one class,
 `noMain`, for a `main` of any shape but no parameters and no result, and
-a pattern would claim a distinction it does not draw. Two `main`s of one
-signature are "redefinition of function 'main' with identical
-signature", and two that differ only in their results "redefinition of
-function 'main', cannot overload on return type", both `duplicate`
-([redeclaration diagnostics](conformance-classes-redefinitions.md)). A
-second `main` with parameters after `main()` is `duplicate` in the
-model, where the compiler reports the shape error, which the
+a pattern would claim a distinction it does not draw. The compiler
+checks the shape of the first `main` before a redefinition: after a
+`main()` of no parameters and no result, a second `main` of one signature
+is "redefinition of function 'main' with identical signature", and one
+that differs only in its result "redefinition of function 'main', cannot
+overload on return type", both `duplicate`
+([redeclaration diagnostics](conformance-classes-redefinitions.md)); a
+first `main` of another shape gives its shape error, `noMain` in the
+model. A second `main` with parameters after `main()` is `duplicate` in
+the model, where the compiler reports the shape error, which the
 specification classes as `noMain` (#852).
