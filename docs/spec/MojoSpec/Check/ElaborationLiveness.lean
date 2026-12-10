@@ -19,7 +19,7 @@ Wrapping an operation with cleanup preserves a live slot when its operands and c
 :::
 
 :::readable MojoGrimoire.Check.ExpressionLiveness.elabExpr_keeps MojoGrimoire.Check.ExpressionLiveness.elabOps_keeps MojoGrimoire.Check.ExpressionLiveness.elabLate_keeps MojoGrimoire.Check.ExpressionLiveness.elabPlace_keeps (fingerprint := "7498558533023353311")
-Across any expression, operand list, deferred getter or subscript, making ownership explicit excludes a live slot from all scheduled destruction when the input has no explicit ownership operation targeting that slot. This includes both paths through a logical operator, cleanup in the index of a method receiver and the cleanup retained until an integer assignment finishes.
+Across any expression, operand list, deferred getter, literal built late or subscript, making ownership explicit excludes a live slot from all scheduled destruction when the input has no explicit ownership operation targeting that slot. This includes both paths through a logical operator, cleanup in the index of a method receiver and the cleanup retained until an integer assignment finishes.
 :::
 
 :::readable MojoGrimoire.Check.ExpressionLiveness.sourceExpr_keeps_live_slot (fingerprint := "8911217323777658713")

@@ -71,7 +71,7 @@ theorem op_args (ctx : Ctx) (xs : List Name) (after held : List Place) :
   induction xs generalizing after held with
   | nil => exact ⟨rfl,rfl⟩
   | cons x xs ih =>
-    simp [places,elabOps,lateValue,isGetter,elabExpr,elabPlace,literalReads,
+    simp [places,elabOps,lateValue,isGetter,wrapLiteral,elabExpr,elabPlace,literalReads,
       MojoGrimoire.Check.union, List.filter_nil, List.nil_append, List.append_nil]
     exact ih after held
 
