@@ -3,6 +3,7 @@ import MojoSpecSite.ReadableElab
 import MojoSpec.Soundness.ScalarElab
 import MojoSpec.Soundness.ListElab
 import MojoSpec.Soundness.ListIndexElab
+import MojoSpec.Soundness.ListValueElab
 import MojoSpec.Soundness.ValuePart
 import MojoSpec.Soundness.DestroyPart
 import MojoSpec.Soundness.Destructor
@@ -26,6 +27,8 @@ A new section goes in reading order (`docs/decisions/spec.md#every-module-from-t
 {includeReadable "." MojoGrimoire.Soundness.ListElab "Destruction and list locals" MojoSpec.Soundness.ListElab (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ListIndexElab "Destruction and elements of a list" MojoSpec.Soundness.ListIndexElab (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ListValueElab "List values and explicit destruction" MojoSpec.Soundness.ListValueElab (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ValuePart "The parts of a value" MojoSpec.Soundness.ValuePart (level := 1)}
 

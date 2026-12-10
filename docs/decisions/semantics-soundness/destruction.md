@@ -132,14 +132,15 @@ keeps the record of `x` and the names of all the variables
 scopes keep them settle `x` (`checkIf_settles`, `checkWhile_settles`).
 These build on `checkIf_keeps_visible` and `checkWhile_keeps_visible`,
 which keep the record alone and rest on `joinStates_keeps_visible` and
-`visible_joinMay`. The statements of the scalar fragment, of list locals
-and of both struct-parameter fragments are plain (`scalarBlock_plain`,
-`listBlock_plain`, `opBlock_plain`, `structBlock_plain`).
+`visible_joinMay`. The statements of the pinned scalar fragment, list
+locals and read-only struct parameters are plain (`scalarBlock_plain`,
+`listBlock_plain`, `structBlock_plain`).
 
 Not plain yet: an assignment to an element or a field, `ref`
 declarations and `_ = e` whatever their operands, operands with `^`
-transfers, `.copy()`, method calls or strings, and the element changes
-of `ListFunctions.v2`.
+transfers, `.copy()`, method calls or strings. So the element changes of
+`ListFunctions.v2`, and the list changes that the shared operand grammar
+`opStmt` admits (element assignment, `append`, `pop`), are not covered.
 
 #34 step 5 (`34-5d-drops`) and #35 step 3 are to build on these results.
 The conditional and loop theorems, `checkScope_keeps`, `settles_cons` and

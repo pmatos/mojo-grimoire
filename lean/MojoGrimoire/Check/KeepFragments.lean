@@ -4,8 +4,9 @@ import MojoGrimoire.Soundness.StructFunctions
 
 /-!
 The operands of the soundness fragments are plain: those of the scalar
-fragment, of the fragment of list locals, and of the operand grammar
-shared by the fragments of struct parameters. So are the initializers of their declarations, a list literal
+fragment, of the fragment of list locals, of the operand grammar shared
+by the fragments of struct parameters, and so of the fragment of
+read-only struct parameters. So are the initializers of their declarations, a list literal
 included.
 The drops proof of #34 step 5 (`34-5d-drops`) and #35 step 3 are to
 build on this module once they extend the statement induction of
@@ -111,6 +112,14 @@ theorem opArgs_plain (prog : Program) (P : List (Name × Ty)) :
     | _ => simp only [opArg] at first; exact opExpr_plain prog P _ first
 end
 
+theorem fieldExpr_plain (prog : Program) (P : List (Name × Ty)) (e : Expr)
+    (h : fieldExpr prog P e = true) : plainExpr e = true :=
+  opExpr_plain prog P e (fieldExpr_ops prog P e h)
+
+theorem fieldArgs_plain (prog : Program) (P : List (Name × Ty)) (es : List Expr)
+    (h : fieldArgs prog P es = true) : plainArgs es = true :=
+  opArgs_plain prog P es (fieldArgs_ops prog P es h)
+
 /-- An initializer each of whose values is plain. -/
 theorem plainInit_of_all {p : Expr → Bool} (each : ∀ e, p e = true → plainExpr e = true) :
     (init : Option Expr) → init.all p = true → plainInit init = true
@@ -131,14 +140,6 @@ theorem listInit_plain (prog : Program) (t : Ty) (init : Option Expr) (h : listI
   split at h
   · have each := List.all_eq_true.mp (Bool.and_eq_true_iff.mp h).2
     exact plainInit_literal fun e mem => scalarExpr_plain e (Bool.and_eq_true_iff.mp (each e mem)).1
-  · cases h
-
-theorem opListInit_plain (prog : Program) (L : List Name) (P : List (Name × Ty)) (t : Ty)
-    (init : Option Expr) (h : opListInit prog L P t init = true) : plainInit init = true := by
-  unfold opListInit at h
-  split at h
-  · have each := List.all_eq_true.mp (Bool.and_eq_true_iff.mp h).2
-    exact plainInit_literal fun e mem => opExpr_plain prog P e (Bool.and_eq_true_iff.mp (each e mem)).1
   · cases h
 
 end MojoGrimoire.Check.Untouched
