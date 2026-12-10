@@ -72,7 +72,7 @@ theorem nonPlaceArgument {prog : Program} {P : List (Name × Ty)} {s : Check.Sta
     rw [Check.locOf_eq]
     exact ScalarCheck.scalarLocOfGet fragment h notPlace _
   have notMutB : (prm.conv == .mutable) = false := by rcases conv with c | c <;> simp [c]
-  have notOut : (prm.conv == .out || prm.conv == .deinit) = false := by rcases conv with c | c <;> simp [c]
+  have notOut : (prm.conv == .out) = false := by rcases conv with c | c <;> simp [c]
   have none : CheckReads (do
       resultCopyLast b fit prm.ty (checkExprAs prog · b) (returnsRef prog b)
       let k ← mark

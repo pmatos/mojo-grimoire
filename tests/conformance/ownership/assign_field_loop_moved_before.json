@@ -1,0 +1,19 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "took 1",
+    "drop 1",
+    "set 600",
+    "drop 600",
+    "set 601",
+    "drop 601",
+    "set 602",
+    "drop 602",
+    "after 690 2",
+    "drop 2",
+    "drop 690",
+    "drop 2"
+  ],
+  "class": null,
+  "diagnostic": null
+}

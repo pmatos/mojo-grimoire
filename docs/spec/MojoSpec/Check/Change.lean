@@ -24,8 +24,8 @@ validation may take it as passed mutably, once its operands are checked; a
 call that returns a reference passed so changes its origins. A place may be
 taken as passed mutably when it may be changed, is a `ref` parameter, whose
 mutability is not known where it is passed, or a `ref` binding to one, and
-it is not reached through `q^`. A `var` argument that is a transfer
-consumes its place, which the call takes once every argument is read
+it is not reached through `q^`. A `var` or `deinit` argument that is a
+transfer consumes its place, which the call takes once every argument is read
 (`consumedArgs`). That invalidates the references into the elements of a
 list that the place holds: the `ref` bindings, and the operands of an
 enclosing operation that were located before the call.
@@ -50,7 +50,8 @@ initialized, and not invalidated by a change recorded after it was
 checked.
 
 :::readable MojoGrimoire.Check.mark MojoGrimoire.Check.invalidatedBy MojoGrimoire.Check.recordChange MojoGrimoire.Check.changePlace MojoGrimoire.Check.consumedArgs MojoGrimoire.Check.changedArgs MojoGrimoire.Check.changedArgs_cons_mutable_place MojoGrimoire.Check.changedArgs_cons_ref_place MojoGrimoire.Check.changedArgs_cons_other
-*Rule: changes.* A call consumes each place a `var` argument transfers,
+*Rule: changes.* A call consumes each place a `var` or `deinit`
+argument transfers,
 and changes as a whole each place it is passed `mut`,
 and each place it is passed `ref` that validation may take as passed
 mutably and that is not reached through `p^`; for a
@@ -130,7 +131,7 @@ MojoGrimoire.Check.recordChange 13199362342441365452
 
 MojoGrimoire.Check.changePlace 1647008633633475141
 
-MojoGrimoire.Check.consumedArgs 12323320733528608677
+MojoGrimoire.Check.consumedArgs 10565836523716389248
 
 MojoGrimoire.Check.changedArgs 8073634459323568036
 
