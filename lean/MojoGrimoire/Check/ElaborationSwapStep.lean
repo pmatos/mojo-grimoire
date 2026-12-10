@@ -199,7 +199,7 @@ theorem checkArg_step (p : Program) (fit : Fit) (callee : Name) (prm : Param) (l
   rw [checkArg.eq_def, checkArg.eq_def]
   split
   · simp (disch := swap_bound) only [h.checkIndices, passPlaceArg_eq]
-  · simp (disch := swap_bound) only [rejectIntElems_eq, h.typePlace, h.expr, h.typeArgs, literalElem_eq,
+  · simp (disch := swap_bound) only [rejectTypeName_eq, rejectIntElems_eq, h.typePlace, h.expr, h.typeArgs, literalElem_eq,
       h.checkArgs, recheckLocs_eq, finishGetterLoads_eq, nestedLocs_eq]
   · simp (disch := swap_bound) only [h.checkIndices, h.requireOwnOrigin, requireTransferable_eq]
   · rw [passExprArg_eq]

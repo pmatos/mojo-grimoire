@@ -4,6 +4,7 @@ import MojoGrimoire.Check.Change
 Reading a place as a value, and transferring the value out of it, Mojo's
 `p^`. A read copies the value implicitly, unless the place's location is
 used, as a comparison of arrays or lists uses its operands (#166, #185).
+An explicit copy, `p.copy()`, needs a type that can be copied.
 A transfer needs a value with an origin of its own, initialized, in a
 variable that the function owns or holds `mut`, and leaves the place
 uninitialized.
@@ -17,6 +18,16 @@ open MojoGrimoire.Core
 implicitly copyable, while copies are checked (`copyChecks`). -/
 def requireImplicitCopy (prog : Program) (t : Ty) : CheckM Unit := do
   if (← get).copyChecks && copyingOf prog t != .implicit then throw (CheckError.implicitCopy t)
+
+/-- Gives the type `t` of a value that `.copy()` copies explicitly, when it
+can be copied: a list or an array whose element type cannot be copied is
+`violatedConstraint`, and a struct that cannot be copied has no `.copy()`,
+`notCopyable`. -/
+def requireCopyable (prog : Program) (t : Ty) : CheckM Ty :=
+  if copyingOf prog t == .none then
+    (if t matches .list _ | .array .. then throw (CheckError.violatedConstraint t "copy")
+     else throw (CheckError.notCopyable t))
+  else pure t
 
 /-- Runs `check`; when it reports an implicit copy, checks the same again
 without the checks of implicit copies (`copyChecks`), and reports any other
