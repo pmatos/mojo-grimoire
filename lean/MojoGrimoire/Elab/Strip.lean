@@ -289,15 +289,43 @@ theorem stripExpr_wrapTemp (prog : Program) (env : TyEnv) (o : Option Ty) (a a' 
   · split <;> simp [stripExpr]
   · rfl
 
+/-- Naming the temporaries in arguments keeps their number. -/
+theorem tempArgs_length (prog : Program) (env : TyEnv) (ps : List (Option Ty)) (acc : Temps)
+    (es : List Expr) : (tempArgs prog env ps acc es).1.length = es.length := by
+  match es with
+  | [] => simp [tempArgs]
+  | a :: es =>
+    simp only [tempArgs]
+    split
+    · simp [tempArgs_length prog env ps.tail _ es]
+    · simp [tempArgs_length prog env ps.tail _ es]
+
+/-- Naming the hidden variables of subscripts read late only inserts them. -/
+theorem stripExprs_wrapLateGetters (prog : Program) (env : TyEnv) (ps : List (Option Ty)) :
+    ∀ (acc : Temps) (es es' : List Expr), es.length = es'.length →
+      stripExprs (wrapLateGetters prog env ps acc es es').1 = stripExprs es'
+  | acc, [], [], _ => by simp [wrapLateGetters, stripExprs]
+  | acc, [], _ :: _, same => by simp at same
+  | acc, _ :: _, [], same => by simp at same
+  | acc, a :: as, e' :: es', same => by
+    simp only [wrapLateGetters]
+    split
+    · simp [stripExprs, stripExpr_wrapTemp,
+        stripExprs_wrapLateGetters prog env ps.tail _ as es' (by simpa using same)]
+    · simp [stripExprs, stripExprs_wrapLateGetters prog env ps.tail _ as es' (by simpa using same)]
+
 mutual
 /-- Naming the temporaries in an expression only inserts them. -/
 theorem stripExpr_tempExpr (prog : Program) (env : TyEnv) (acc : Temps) (e : Expr) :
     stripExpr (tempExpr prog env acc e).1 = stripExpr e := by
   match e with
-  | .call _ args | .list _ args | .listInit _ args =>
+  | .call _ args =>
+    simp [tempExpr, stripExpr, stripExprs_tempArgs, stripExprs_wrapLateGetters, tempArgs_length]
+  | .list _ args | .listInit _ args =>
     simp [tempExpr, stripExpr, stripExprs_tempArgs]
   | .method p m args =>
-    simp [tempExpr, stripExpr, stripExprs_tempArgs, stripPlace_tempPlace]
+    simp [tempExpr, stripExpr, stripExprs_tempArgs, stripExprs_wrapLateGetters, tempArgs_length,
+      stripPlace_tempPlace]
   | .unary _ a | .withDrops a _ _ _ | .temp _ a => simp [tempExpr, stripExpr, stripExpr_tempExpr]
   | .binary _ a b => simp [tempExpr, stripExpr, stripExpr_tempExpr]
   | .int _ | .bool _ | .str _ => simp [tempExpr]
@@ -321,7 +349,10 @@ theorem stripExprs_tempArgs (prog : Program) (env : TyEnv) (ps : List (Option Ty
   match es with
   | [] => simp [tempArgs, stripExprs]
   | a :: es =>
-    simp [tempArgs, stripExprs, stripExpr_wrapTemp, stripExpr_tempExpr, stripExprs_tempArgs]
+    simp only [tempArgs]
+    split
+    · simp [stripExprs, stripExpr_tempExpr, stripExprs_tempArgs]
+    · simp [stripExprs, stripExpr_wrapTemp, stripExpr_tempExpr, stripExprs_tempArgs]
 termination_by structural es
 end
 

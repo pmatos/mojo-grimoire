@@ -241,14 +241,10 @@ theorem originsOf_agrees {s out : State} (frame : Same s out) (p : Program) (str
           cases b with
           | false =>
             refine (locOfAs_agrees frame p strict mo a).bind fun l => ?_
-            split
-            · exact Agrees.ret _ s out
-            · exact (lateCall_agrees frame p a).bind fun _ => Agrees.ret _ s out
+            split <;> exact Agrees.ret _ s out
           | true => exact Agrees.ret _ s out
         · refine (locOfAs_agrees frame p strict mo a).bind fun l => ?_
-          split
-          · exact Agrees.ret _ s out
-          · exact (lateCall_agrees frame p a).bind fun _ => Agrees.ret _ s out
+          split <;> exact Agrees.ret _ s out
       · rw [ite_eq_right hc]
         exact Agrees.ret _ s out
     · exact Agrees.ret _ s out

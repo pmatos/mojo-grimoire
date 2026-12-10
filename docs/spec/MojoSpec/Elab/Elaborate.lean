@@ -56,7 +56,10 @@ value is dropped, is a local variable of its own, declared where it is made
 (`MojoGrimoire.Elab.tempBlock`), so it dies as one, as the last declared:
 Mojo keeps it alive until the last use of the reference.
 When that last use is the call in whose arguments it is made, it dies with
-that call's temporaries instead, even at the top of a statement.
+that call's temporaries instead, even at the top of a statement. A
+subscript that Mojo reads late is such a temporary too: its hidden
+variable is filled when its getter is read, once the arguments after it
+are evaluated.
 
 A value moved away with `^` is not destroyed: its new owner destroys it.
 Nor is one that `p^.m(…)` gives to a method that takes `var self`. A

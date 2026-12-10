@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Ownership targets of input expressions" =>
 
-:::moduleDocs (fingerprint := "3622395810250020493")
+:::moduleDocs (fingerprint := "6232993574281386235")
 :::
 
 :::readable MojoGrimoire.Check.ExpressionLiveness.inputPlaceSlots MojoGrimoire.Check.ExpressionLiveness.inputExprSlots MojoGrimoire.Check.ExpressionLiveness.inputOperandSlots (fingerprint := "13826818002861810289")
@@ -26,6 +26,6 @@ Every place, expression and operand list in the source grammar has an empty list
 Naming temporaries in a source expression cannot introduce an ordinary source slot as an explicit target. The same holds for any input that already excludes that slot, including receiver expressions and nested indices. The counter, types and prior declarations in the temporary accumulator may be arbitrary.
 :::
 
-:::readable MojoGrimoire.Check.ExpressionLiveness.wrapTemp_keeps_slot MojoGrimoire.Check.ExpressionLiveness.tempExpr_keeps_slot MojoGrimoire.Check.ExpressionLiveness.tempPlace_keeps_slot MojoGrimoire.Check.ExpressionLiveness.tempArgs_keeps_slot (fingerprint := "1053890295494310655")
+:::readable MojoGrimoire.Check.ExpressionLiveness.wrapTemp_keeps_slot MojoGrimoire.Check.ExpressionLiveness.wrapLateGetters_keeps_slot MojoGrimoire.Check.ExpressionLiveness.tempExpr_keeps_slot MojoGrimoire.Check.ExpressionLiveness.tempPlace_keeps_slot MojoGrimoire.Check.ExpressionLiveness.tempArgs_keeps_slot (fingerprint := "18194423418683546341")
 The same exclusion holds for every place distinct from each generated cell. This includes field or index places at an ordinary root even when the index embeds additional IR.
 :::
