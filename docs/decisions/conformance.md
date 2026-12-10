@@ -29,6 +29,39 @@ Their entries repeated what the fixing PR and the suite already record, and
 hid the departures that matter. The reference is set on
 [semantics.md](semantics.md#the-reference).
 
+## Upstream reports
+
+The human files every upstream report; no agent files or posts anything
+on a Modular or Mojo repository (AGENTS.md). A likely compiler bug's
+report lives in one place only, its record in
+[compiler-bugs/](../conformance/compiler-bugs/): the draft in
+`upstream.draft_text`, its status and, once filed, its link. A bug that
+the human ruled a draft only, with no decision-log entry and so no entry
+in Appendix A, such as the #846 hang (#793, 2026-12-10), gets a record
+too, with `decision_log` null, named `issue-NNN.json` after the issue
+that found it ([compiler-bugs.json](../conformance/compiler-bugs.json)
+says how). A decision-log
+page keeps the reasoning and links the record, which has the draft, the
+status and the link; the page holds no draft text.
+
+Issue #177 is the index: a table of the unfiled drafts, each with its
+entry, or "draft only", its record and its status. Its list is kept
+by hand, with no script or generator: the agent whose PR adds a draft,
+or records that the human filed one, edits #177's body as part of that
+work, once the PR has merged. The body names Modular issues only in code
+spans, so that GitHub posts no cross-reference on their side. No other
+issue holds a draft; a ticket opened for one is closed with a link to
+its record once the draft is in it.
+
+The human ruled on 2026-12-01: "the draft should go into the json file
+we keep for possible bugs, not tickets I won't look to anymore". On
+2026-12-10 the human ruled that this holds for every likely bug, those
+that need no model change included, and that #177 stays only as an index
+(rejected alternatives: no tracking issue at all, or drafts in issues
+only), and added: "it makes sense to record this in json files and then
+index in 177. Update AGENTS.md with this information. Issue 177 is
+hardcoded for now."
+
 ## The Phase 0 baseline
 
 [phase0-baseline.md](../conformance/phase0-baseline.md) records gate G0, at
@@ -119,9 +152,10 @@ program with its decision-log entry, a compiler bug. The first results were reco
 passes `--allow-unrecorded`: a program with no recorded result fails it, so
 a new program is recorded before it is committed.
 
-The `conformance-test` hook classifies every recorded rejection again with
-the current `diagnostics.json` and fails when a class differs from the
-recorded one, so that a change to the patterns cannot move a recorded
+The `conformance-test` hook classifies every recorded rejection of the
+suite and of the probe sweep (#868) again with the current
+`diagnostics.json` and fails when a class differs from the recorded one,
+so that a change to the patterns cannot move a recorded
 result to another class unnoticed. It runs whenever a recorded result or
 `diagnostics.json` changes. A PR that reclassifies a message on purpose
 records the affected programs again in the same PR. The human ruled this
@@ -143,7 +177,13 @@ name slot, a wildcard that can match a quoted name such as `'.*'`,
 group, or sits below a loose pattern, one that is not such a single
 `^...$`; and when a recorded message that quotes a name reaches a pattern
 without a name slot first. The suite's
-`rejected/mut_argument_named_like_other_errors` pins it. The dead
+`rejected/mut_argument_named_like_other_errors` pins it. A quoted part
+that a single `^...$` writes out, a quote, a word or a group of
+`|`-separated words, and a quote, such as `'main'` in "module does not
+contain a 'main' function" or `'(break|continue)'`, quotes no name, and
+needs no name slot when every `'` of the message bounds such a part. The
+human ruled this on 2026-12-10 (#844, #868); the rejected alternative was
+to loosen such patterns to `'.*'`. The dead
 `expected \d+ positional arguments?` pattern, which no message of the pin
 matches, is gone. The human ruled this on 2026-11-22 (#271).
 

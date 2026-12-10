@@ -3,7 +3,9 @@
 Mojo programs on which the Lean model is compared with the pinned Mojo
 compiler ([docs/decisions/conformance.md](../../docs/decisions/conformance.md#the-suite)).
 
-- `AREA/NAME.mojo` is one program, with a `main`. It stays inside the subset
+- `AREA/NAME.mojo` is one program, with a `main`, except the
+  `rejected/no_main_*` programs, which show the rejection of a program
+  without one. It stays inside the subset
   that the model covers: what the parser reads is listed in
   [semantics-parser.md](../../docs/decisions/semantics-parser.md#the-parser-and-the-driver),
   less the constructs [outside the subset](../../docs/decisions/semantics-parser.md#outside-the-subset),

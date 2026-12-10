@@ -18,9 +18,11 @@ discussed it with Modular.
 
 Every compiler bug that the human rules on is also listed in
 [compiler-bugs.json](compiler-bugs.json), whose entry, one file per
-D-id in [compiler-bugs/](compiler-bugs/), holds a minimal reproducer and
+bug in [compiler-bugs/](compiler-bugs/), holds a minimal reproducer and
 the state of its upstream report, so that it can be confirmed later on a
-newer compiler. Upstream reports are filed only with the human's approval.
+newer compiler. A likely bug that the human ruled a draft only has an
+entry there too, and none here. Upstream reports are filed only by the human
+([conformance.md](../decisions/conformance.md#upstream-reports)).
 
 Each entry below is its heading, `### D-NNNN: <title>`, which
 `scripts/conformance.py` looks for when `known.json` or

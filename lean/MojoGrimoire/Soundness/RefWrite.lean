@@ -75,7 +75,7 @@ theorem assignVar_found {prog : Program} {s out : Check.State} {x : Name} {e : E
     rw [Check.checkAssign_eq] at ok
     simp only [Check.rejectSubscriptTarget_var prog x, rejectSetterOnly, valueSubscript, indicesOf_var,
       throughGetter, pure_bind, Bool.false_eq_true, ↓reduceIte, Check.rejectBinarySelf_var prog x e] at ok
-    have run := ScalarAssign.declarationPrefix x _ ok
+    have run := ScalarAssign.declarationPrefix x e _ ok
     have marked : mark.run s = .ok (s.changes.length, s) := rfl
     have get : (MonadState.get : CheckM State).run s = .ok (s, s) := rfl
     rw [bindOk _ marked, bindOk _ get] at run

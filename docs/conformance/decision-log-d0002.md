@@ -83,4 +83,4 @@ list's buffer.
 ## Upstream report
 
 Not filed yet. [The draft](compiler-bugs/d0002.json) awaits the human's
-approval; its link goes here once it is filed.
+approval; once it is filed, its link goes in that record.
