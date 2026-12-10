@@ -6,6 +6,7 @@ import MojoGrimoire.Soundness.ScalarWhileCheck
 import MojoGrimoire.Soundness.ScalarCallCheck
 import MojoGrimoire.Soundness.ScalarReturnCheck
 import MojoGrimoire.Soundness.RefDeclCheck
+import MojoGrimoire.Soundness.ScalarDiscardDecl
 
 /-!
 Checking and running a source block of the fragment of list locals
@@ -174,23 +175,26 @@ theorem checkedStmtRun {L R : List Name} {P : List (Name × Ty)} (stmt : Stmt) {
     exact checkedPassStmt locals ok
   | .decl x t init =>
     simp only [checkStmt] at ok
+    by_cases discard : x = "_"
+    · subst discard
+      exact checkedDiscardDeclStmt mode fragment locals scalar ok
     have notP : P.lookup x = none := by simpa using (opStmt_decl scalar).1
     have notR := opStmt_decl_notRef scalar
     rcases (opStmt_decl scalar).2 with ⟨named, literal | blank⟩ | ⟨out, ty, expr⟩
     · obtain ⟨u, es, rfl, rfl, elem, avoid, fields⟩ := opListInit_parts literal
-      exact checkedListDeclStmt mode fragment locals source.decl_name notP named notR elem fields avoid ok
+      exact checkedListDeclStmt mode fragment locals source.decl_name discard notP named notR elem fields avoid ok
     · obtain ⟨u, rfl, rfl, elem⟩ := opBlankListDecl_parts blank
-      exact checkedBlankListDeclStmt locals source.decl_name notP named notR elem ok
+      exact checkedBlankListDeclStmt locals source.decl_name discard notP named notR elem ok
     · cases init with
       | none =>
-        exact checkedDeclStmt mode fragment locals source.decl_name notP out notR ty
+        exact checkedDeclStmt mode fragment locals source.decl_name discard notP out notR ty
           (by intro e h; cases h) (by intro e h; cases h) ok
       | some e =>
         rcases expr e rfl with plain | pop
-        · exact checkedDeclStmt mode fragment locals source.decl_name notP out notR ty
+        · exact checkedDeclStmt mode fragment locals source.decl_name discard notP out notR ty
             (by rintro _ ⟨⟩; exact plain.1) (by rintro _ ⟨⟩; exact plain.2) ok
         · obtain ⟨recv, args, rfl, -, -⟩ := opListPop_args pop
-          exact checkedPopDeclStmt locals source.decl_name notP out notR ty
+          exact checkedPopDeclStmt locals source.decl_name discard notP out notR ty
             (checkedOpListPop mode fragment locals pop false) ok
   | .assign (.var x) e =>
     simp only [checkStmt] at ok

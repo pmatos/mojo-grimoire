@@ -402,9 +402,10 @@ def paramParts (convs : List Conv) (params : List Param) (parts : List Place) : 
 
 mutual
 /-- The local variables whose values are dropped that the statement `s`
-declares, in order, each once. -/
+declares, in order, each once. The typed discard `_: T = e` declares
+none (#401). -/
 def declared : Stmt → List Place
-  | .decl x t _ => if needsDrop t || isTempName x then [.var x] else []
+  | .decl x t _ => if x != "_" && (needsDrop t || isTempName x) then [.var x] else []
   | .ifElse _ a b => union (declaredBlock a) (declaredBlock b)
   | .whileLoop _ body => declaredBlock body
   | _ => []

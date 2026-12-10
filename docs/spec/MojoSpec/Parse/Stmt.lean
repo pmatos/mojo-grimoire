@@ -30,9 +30,11 @@ the `else` block. `print(…)` is a statement of its own, and `x += e`,
 struct, and otherwise by `x = x + e`, `x = x - e` or `x = x * e`.
 No name of a program is such a callee. `_ = e` is the statement
 `discard e`, and so is `var _ = e`, which declares nothing, so that a
-read of `_` after either is `unknownVariable`. `var _: T = e`, `var _: T`,
-`var _` and `ref _ = e` still declare `_`, and a function, a struct or a
-field may still be named `_`. An expression beginning with unary `-` or `not` is also an
+read of `_` after either is `unknownVariable`. `ref _ = e` is the same
+statement. The typed discard `_: T = e`, also written `var _: T = e`, and
+`_: T` and `var _: T` are declarations named `_`, which declare nothing
+either; `var _` alone is a read of `_`. A function, a struct or a field
+may still be named `_`. An expression beginning with unary `-` or `not` is also an
 expression statement. `break` and `continue` are calls
 of callees of their names too (`loopExits`). A string literal on a line
 of its own, a docstring, is skipped. The line where each statement
@@ -68,7 +70,7 @@ it is a syntax error, "'if' statement must be on its own line" for `if`
 
 $$`\begin{array}{lcl}
 s & ::= & \mathsf{pass} \mid \mathsf{break} \mid \mathsf{continue} \mid \mathsf{return}~e^? \\
- & \mid & \mathsf{var}~x~(:\mathit{type})^?~(= e)^? \mid \mathsf{ref}~x = e \\
+ & \mid & \mathsf{var}~x~(:\mathit{type})^?~(= e)^? \mid \mathsf{ref}~x = e \mid \_ : \mathit{type}~(= e)^? \\
  & \mid & p = e \mid p \mathrel{\mathit{op}{=}} e \mid e \\
  & \mid & \mathsf{if}~e~\mathit{block}~(\mathsf{elif}~e~\mathit{block})^*~(\mathsf{else}~\mathit{block})^? \\
  & \mid & \mathsf{while}~e~\mathit{block} \\
@@ -96,7 +98,11 @@ recorded, an `elif`'s and a simple statement's on the line of its block's
 `:` included, each statement before the statements it holds. The name of a
 `var` or `ref` declaration is read by `declName`, so `fn` there is the
 syntax error for `fn`. A declaration $`\mathsf{var}~\_ = e`, with no type,
-declares nothing: it is the discard statement $`\_ = e`.
+declares nothing: it is the discard statement $`\_ = e`, and so is
+$`\mathsf{ref}~\_ = e`. Only the place `_` may be followed by `:` and a
+type: $`\_ : \mathit{type}~(= e)^?` is the declaration named `_` that
+$`\mathsf{var}~\_ : \mathit{type}~(= e)^?` also is, and declares nothing.
+After any other place, a `:` is a syntax error.
 :::
 
 :::readable MojoGrimoire.Parse.conv MojoGrimoire.Parse.params MojoGrimoire.Parse.originNames MojoGrimoire.Parse.funDecl
@@ -181,7 +187,7 @@ MojoGrimoire.Parse.compoundKeywords 11827493752881193873
 
 MojoGrimoire.Parse.ownLine 12583501816145083062
 
-MojoGrimoire.Parse.simpleStmt 16197659115019106943
+MojoGrimoire.Parse.simpleStmt 7839058027330554913
 
 MojoGrimoire.Parse.exprTail 16504749970875177692
 

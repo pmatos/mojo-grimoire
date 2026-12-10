@@ -184,7 +184,8 @@ are those slots of them.
 :::readable MojoGrimoire.Elab.declared MojoGrimoire.Elab.declaredBlock
 *Definition: local variables.* The variables of a type whose values are
 dropped and the hidden variables allocated for temporary origins,
-in declaration order, each once. Variables of sibling blocks may share a
+in declaration order, each once; the typed discard $`\_ : t = e`
+declares none. Variables of sibling blocks may share a
 name, and then share a slot, since neither is live in the other.
 :::
 
@@ -231,7 +232,7 @@ MojoGrimoire.Elab.drops 11491408302026872188
 
 MojoGrimoire.Elab.paramSlots 5809128010274488444
 
-MojoGrimoire.Elab.declared 16128982695925090067
+MojoGrimoire.Elab.declared 1096437878148220881
 
 MojoGrimoire.Elab.declaredBlock 14465889959325508622
 

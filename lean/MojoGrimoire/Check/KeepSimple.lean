@@ -98,6 +98,20 @@ theorem checkDeclInput_vars (prog : Program) (y : Name) (t : Ty) {init : Option 
     keep_steps
     all_goals (cases ‹(t, some e) = (_, some _)›; exact value)
 
+/-- The typed discard of a plain initializer, or of none, keeps the
+variables: it declares nothing (#401). -/
+theorem checkDiscardDecl_vars (prog : Program) (t : Ty) {init : Option Expr}
+    (plain : plainInit init = true) : SameVars (checkDiscardDecl prog t init) := by
+  cases init with
+  | none => unfold checkDiscardDecl; keep_steps
+  | some e =>
+    obtain ⟨noWrong, checked⟩ := initKept prog plain
+    have value : SameVars (checkExprAs prog true e) := checked _ _ _ _
+    have initial : SameVars (checkInitValue prog t e (checkExprAs prog true e)) :=
+      checkInitValue_preserves prog t noWrong value value
+    simp only [checkDiscardDecl]
+    keep_steps
+
 theorem checkAssign_steady (prog : Program) {x y : Name} {e : Expr} (plain : plainExpr e = true)
     (other : y ≠ x) : Steady x (checkAssign prog (.var y) e) := by
   obtain ⟨ec, _, _, _, _⟩ := exprKept prog e plain

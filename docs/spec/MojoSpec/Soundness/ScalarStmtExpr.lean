@@ -21,7 +21,7 @@ In the same program and scope, in a statement, in either phase of validation, wh
 :::
 
 :::readable MojoGrimoire.Soundness.checkedScalarInitValue
-In the same program and scope, a valid initializer in a scalar declaration, in either phase of validation, whether or not it is reachable, has the declared type of its destination, so an `Int` or `Bool` initializer rejects a call that gives back `None`. Validating that initializer, including its implicit copy requirements, preserves the state of local variables.
+In the same program and scope, a valid initializer in a scalar declaration, in either phase of validation, whether or not it is reachable, has the declared type of its destination, so an `Int` or `Bool` initializer rejects a call that gives back `None`. Validating that initializer, including its implicit copy requirements, preserves the state of local variables, whether it is read by value or, as in a typed discard, by reference.
 :::
 
 ```pins
@@ -29,5 +29,5 @@ MojoGrimoire.Soundness.checkedScalarCond 4605485448860553314
 
 MojoGrimoire.Soundness.checkedScalarPrintArg 13964910684079168611
 
-MojoGrimoire.Soundness.checkedScalarInitValue 3047492592539245555
+MojoGrimoire.Soundness.checkedScalarInitValue 5556482707399261476
 ```

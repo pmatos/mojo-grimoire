@@ -55,7 +55,8 @@ type, which inference finds, is left as it is.
 *Definition: marking a block.* A statement's types and expressions are
 marked where the variables before it are in scope. $`\mathsf{var}~x : t`
 marks $`t` and its initializer without $`x`, then brings $`x` into scope,
-as $`\mathsf{ref}~x = e` does; the blocks of `if` and `while` mark their
+as $`\mathsf{ref}~x = e` does, unless $`x` is $`\_`, which a typed discard
+leaves out of scope; the blocks of `if` and `while` mark their
 statements in a scope that ends with them.
 :::
 
@@ -76,7 +77,7 @@ MojoGrimoire.Parse.Expr.markHidden 10642032329392609772
 
 MojoGrimoire.Parse.Expr.listMarkHidden 3216379545105854990
 
-MojoGrimoire.Parse.Stmt.markHidden 689047669772824049
+MojoGrimoire.Parse.Stmt.markHidden 14594943885583490969
 
 MojoGrimoire.Parse.Stmt.blockMarkHidden 14777377635649095953
 
