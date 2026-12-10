@@ -19,7 +19,7 @@ After a signature checks, parameter names are distinct. All managed parameters e
 :::
 
 :::readable MojoGrimoire.Check.EntryPreservation.drops_entry MojoGrimoire.Check.EntryPreservation.entry_accepts
-Entry liveness selects which parameters die before the first statement. The local declarations collected from the function cannot add another destruction of a selected parameter. In the actual initial parameter state, checking this entire preamble succeeds for any body with distinct parameter names, independently of whether that body later checks.
+Entry liveness selects which parameters die before the first statement. The local declarations collected from the function cannot add another destruction of a selected parameter. In the actual initial parameter state, checking this entire preamble succeeds for any body with distinct parameter names, independently of whether that body later checks. A `deinit` parameter of a method other than `__deinit__` also loses its unused fields at entry; that longer preamble is covered here only for the empty body.
 :::
 
 ```pins
