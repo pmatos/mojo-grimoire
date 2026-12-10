@@ -25,8 +25,10 @@ An assignment to an integer element reads the final index after its
 right-hand side (#127).
 The indices of a place are elaborated before the place is read, so an
 ordinary local whose last use is in one dies there, as the compiler
-destroys it (#377). A subscript that Mojo reads late (#191) is read only
-once its call's arguments are evaluated (#378).
+destroys it (#377). A subscript that Mojo reads late (#191) is a temporary
+origin too: its hidden variable is filled when its getter is read, once
+the arguments after it are evaluated, and so it is declared after theirs
+and dies before them (#378).
 -/
 
 namespace MojoGrimoire.Elab
@@ -41,13 +43,14 @@ def intElemPlace (prog : Program) (env : TyEnv) : Place → Bool
   | _ => false
 
 /-- Whether the origin argument `e` is a temporary that gets a hidden
-variable: a place through the element of an `Int`, neither a place nor a
-call of a function or a method that returns a reference, nor a subscript
-read late. -/
+variable: a place through the element of an `Int`, or neither a place nor a
+call of a function or a method that returns a reference. A subscript that
+Mojo reads late is one too: its getter fills the variable when the operand
+is read (#378). -/
 def isTempArg (prog : Program) (env : TyEnv) (e : Expr) : Bool :=
   match e with
   | .place p => intElemPlace prog env p
-  | .call f _ => !lateGetter prog f && !(refCallee prog env e).any (·.1.origin.isSome)
+  | .call _ _ => !(refCallee prog env e).any (·.1.origin.isSome)
   | e => !(refCallee prog env e).any (·.1.origin.isSome)
 
 /-- For each parameter among `params`, the type of a temporary passed to
@@ -71,6 +74,35 @@ def wrapTemp (prog : Program) (env : TyEnv) (o : Option Ty) (a a' : Expr) (acc :
     else (a', acc)
   | none => (a', acc)
 
+/-- Names, in operand order, the hidden variables of the subscripts read
+late among the arguments `es`, whose getters Mojo calls only once the
+arguments after them are evaluated; `es'` are their elaborated forms. -/
+def wrapLateGetters (prog : Program) (env : TyEnv) (ps : List (Option Ty)) (acc : Temps) :
+    List Expr → List Expr → List Expr × Temps
+  | a :: as, e' :: es' =>
+    if isGetter prog a then
+      let w := wrapTemp prog env ps.head?.join a e' acc
+      let r := wrapLateGetters prog env ps.tail w.2 as es'
+      (w.1 :: r.1, r.2)
+    else
+      let r := wrapLateGetters prog env ps.tail acc as es'
+      (e' :: r.1, r.2)
+  | [], es' => (es', acc)
+  | es, [] => (es, acc)
+
+/-- No parameter of an origin is named, as in a call whose signature has no
+origin: naming the subscripts read late changes nothing. -/
+theorem wrapLateGetters_nil (prog : Program) (env : TyEnv) :
+    ∀ (acc : Temps) (es es' : List Expr), es.length = es'.length →
+      wrapLateGetters prog env [] acc es es' = (es', acc)
+  | acc, [], [], _ => rfl
+  | acc, [], _ :: _, same => by simp at same
+  | acc, _ :: _, [], same => by simp at same
+  | acc, a :: as, e' :: es', same => by
+    simp only [wrapLateGetters]
+    have ih := wrapLateGetters_nil prog env acc as es' (by simpa using same)
+    split <;> simp [wrapTemp, ih]
+
 mutual
 /-- Names the temporary origin arguments in the expression `e`, in the
 order Mojo evaluates them, including those in its indices. -/
@@ -79,11 +111,15 @@ def tempExpr (prog : Program) (env : TyEnv) (acc : Temps) (e : Expr) : Expr × T
     | some (⟨_, params, _, some os, _⟩, _) => tempParams os params
     | _ => []
   match e with
-  | .call f args => let r := tempArgs prog env ps acc args; (.call f r.1, r.2)
+  | .call f args =>
+    let r := tempArgs prog env ps acc args
+    let l := wrapLateGetters prog env ps r.2 args r.1
+    (.call f l.1, l.2)
   | .method p m args =>
     let q := tempPlace prog env acc p
     let r := tempArgs prog env ps q.2 args
-    (.method q.1 m r.1, r.2)
+    let l := wrapLateGetters prog env ps r.2 args r.1
+    (.method q.1 m l.1, l.2)
   | .unary op a => let r := tempExpr prog env acc a; (.unary op r.1, r.2)
   | .binary op a b =>
     let r := tempExpr prog env acc a
@@ -110,15 +146,21 @@ def tempPlace (prog : Program) (env : TyEnv) (acc : Temps) : Place → Place × 
     (.index q.1 r.1, r.2)
 
 /-- Names the temporaries in the arguments `es`, passed to the parameters
-for which `tempParams` gives `ps`. -/
+for which `tempParams` gives `ps`, leaving the hidden variables of the
+subscripts read late to `wrapLateGetters`, which makes them once the
+arguments after them are evaluated (#378). -/
 def tempArgs (prog : Program) (env : TyEnv) (ps : List (Option Ty)) (acc : Temps) :
     List Expr → List Expr × Temps
   | [] => ([], acc)
   | a :: es =>
     let r := tempExpr prog env acc a
-    let w := wrapTemp prog env ps.head?.join a r.1 r.2
-    let s := tempArgs prog env ps.tail w.2 es
-    (w.1 :: s.1, s.2)
+    if isGetter prog a then
+      let s := tempArgs prog env ps.tail r.2 es
+      (r.1 :: s.1, s.2)
+    else
+      let w := wrapTemp prog env ps.head?.join a r.1 r.2
+      let s := tempArgs prog env ps.tail w.2 es
+      (w.1 :: s.1, s.2)
 end
 
 /-- The declarations, with no value, of the hidden variables of the

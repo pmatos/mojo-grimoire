@@ -218,14 +218,14 @@ choices (#18):
   used in an index dies when the index is read, before the place it
   indexes is read or assigned, and a temporary origin argument in an
   index is a hidden variable like any other (#377, #306). A subscript
-  that Mojo reads late (#191), as in `same(s[1])`, still has the
-  lifetime described in #378.
+  that Mojo reads late (#191), as in `same(s[1])`, is one of these
+  temporaries too: elaboration gives it a hidden variable, filled when
+  its getter is read, once the arguments after it are evaluated, so it
+  is declared after theirs and dies before them, at the last use of the
+  reference (#378).
 - The checker accepts a temporary origin argument wherever elaboration
   keeps it alive, in a place's index too (#377). It keeps these rejected
   as before #80, where the compiler accepts them, until the issue named:
-  - a late subscript as an origin argument of a `ref` binding, as
-    `ref r = rpick(s[1], P(5), True)`, or of a call that is one in turn,
-    as `ref r = psame(rpick(s[1], P(5), True))`, is `notAPlace` (#378);
   - an expression statement that returns a reference through one bound
     to a temporary, as `psame(r)` after `ref r = psame(pmk(1))`, is
     `notAPlace` (#379).

@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Located operands: readable blocks" =>
 
-:::moduleDocs (fingerprint := "16180964532794850654")
+:::moduleDocs (fingerprint := "8092668496412734995")
 :::
 
 Located operands: the expressions that name a location, which an argument
@@ -35,7 +35,9 @@ An origin argument may be a temporary, which Mojo keeps alive as
 long as the reference: it is left out of the origins, and the
 reference may not be changed through it. A `return` rejects it as
 $`\mathsf{escapingReference}` (`MojoGrimoire.Check.refReturn`);
-a place's index names it, and a subscript read late is never left out.
+a place's index names it. A subscript that Mojo reads late is such a
+temporary too: its getter fills a hidden variable when the operand is
+read, and the reference points into it.
 
 A location passed `mut` or passed mutably to `ref` must be disjoint from
 every other location in the call. A method receiver participates in the
@@ -62,7 +64,7 @@ returns through a `mut` parameter may be changed; through a `ref`
 parameter, when its argument may be; through a `read` parameter, never.
 :::
 
-:::readable MojoGrimoire.Check.lateCall MojoGrimoire.Check.lateArgs MojoGrimoire.Check.locOfAs MojoGrimoire.Check.placeOf MojoGrimoire.Check.originsOf MojoGrimoire.Check.locOf (fingerprint := "12809375235154735284")
+:::readable MojoGrimoire.Check.lateCall MojoGrimoire.Check.lateArgs MojoGrimoire.Check.locOfAs MojoGrimoire.Check.placeOf MojoGrimoire.Check.originsOf MojoGrimoire.Check.locOf (fingerprint := "5081198049631791765")
 *Rule: located operands.* A located operand names a location. A place is
 one: its origins are the place, or the same place in each origin of the
 reference it goes through, and it passes on a mutable reference when its

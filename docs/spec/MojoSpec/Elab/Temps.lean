@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Temporaries of returned references: readable blocks" =>
 
-:::moduleDocs (fingerprint := "5065445867739834304")
+:::moduleDocs (fingerprint := "6870697114529279903")
 :::
 
 The temporaries that a returned reference may point into.
@@ -40,16 +40,18 @@ right-hand side.
 A place's indices are evaluated before the place is read, so a value
 whose last use is in one dies there, and a temporary origin argument in
 an index is named and dies when the index is read. A subscript that Mojo
-reads late is read only once its call's arguments are evaluated.
+reads late is one of these temporaries too: its hidden variable is filled
+when its getter is read, once the arguments after it are evaluated, so it
+is declared after theirs and dies before them.
 
-:::readable MojoGrimoire.Elab.isTempArg MojoGrimoire.Elab.tempParams MojoGrimoire.Elab.Temps MojoGrimoire.Elab.wrapTemp (fingerprint := "126847602197278885")
+:::readable MojoGrimoire.Elab.isTempArg MojoGrimoire.Elab.tempParams MojoGrimoire.Elab.Temps MojoGrimoire.Elab.wrapTemp (fingerprint := "11019457365057159844")
 *Definition: a temporary origin argument.* An argument passed to a
 parameter that the callee's origin names is a temporary when it is neither
 a place nor a call of a function or a method that returns a reference. A
-subscript that Mojo reads late (`lateGetter`) is left as it is: it
-is read once its call's arguments are evaluated, and so it is destroyed when
-its call returns. An origin temporary gets a hidden variable even if it is
-an integer, since the returned reference needs the same live storage.
+subscript that Mojo reads late (`lateGetter`) is one too: its getter
+fills the hidden variable when the operand is read. An origin temporary
+gets a hidden variable even if it is an integer, since the returned
+reference needs the same live storage.
 The `k`th temporary of a body is the place `tempName k`,
 and `wrapTemp` replaces the argument with `temp (tempName k) a'`. Here `a'`
 is the argument with its own temporaries named, and it records `k` and the
@@ -64,16 +66,19 @@ Mojo keeps alive until the last use of the reference into it, so it is
 wrapped as an argument that is no place is.
 :::
 
-:::readable MojoGrimoire.Elab.tempPlace MojoGrimoire.Elab.tempExpr MojoGrimoire.Elab.tempArgs (fingerprint := "10738791567673225004")
+:::readable MojoGrimoire.Elab.tempPlace MojoGrimoire.Elab.tempExpr MojoGrimoire.Elab.tempArgs MojoGrimoire.Elab.wrapLateGetters MojoGrimoire.Elab.wrapLateGetters_nil (fingerprint := "17590763779540376342")
 *Definition: naming the temporaries of an expression.* The walk follows the
 order of evaluation: the operands and arguments in order, and inside each
 argument before the argument itself. A call or a method call that returns
 a reference passes its arguments through `wrapTemp` with the parameters
-that `tempParams` gives, from its signature (`refCallee`). Inside a place, the walk
-follows its indices in evaluation order. When operations are made explicit, `elabPlace`
-schedules cleanup for the point where each index is read.
-The temporaries are recorded the last made first, and declared in the order
-they are made.
+that `tempParams` gives, from its signature (`refCallee`). A subscript
+that Mojo reads late is named after the arguments after it, since its
+getter is called once they are evaluated (`wrapLateGetters`); a call
+whose signature has no origin names none (`wrapLateGetters_nil`). Inside a
+place, the walk follows its indices in evaluation order. When operations
+are made explicit, `elabPlace` schedules cleanup for the point where each
+index is read. The temporaries are recorded the last made first, and
+declared in the order they are made.
 :::
 
 :::readable MojoGrimoire.Elab.tempDecls MojoGrimoire.Elab.withTemps MojoGrimoire.Elab.tempStmt MojoGrimoire.Elab.tempBlock (fingerprint := "9564090376840243417")
