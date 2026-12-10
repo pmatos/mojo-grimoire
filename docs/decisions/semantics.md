@@ -8,7 +8,8 @@ arrays](semantics-lists.md), [indexing an `Int`](semantics-int-index.md),
 [operators and calls on structs](semantics-operators.md),
 [comparisons](semantics-comparisons.md), [transfers that do not
 move](semantics-transfers.md), [the parser and
-driver](semantics-parser.md), [error order](semantics-error-order.md),
+driver](semantics-parser.md), [constructs outside the
+subset](semantics-subset.md), [error order](semantics-error-order.md),
 [the order inside a place](semantics-error-order-place.md),
 [the order of type errors](semantics-error-order-types.md),
 [the depth of calls](semantics-call-depth.md) and
