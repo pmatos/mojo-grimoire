@@ -5,14 +5,29 @@
 [widening a fragment](../lean-model-trust.md#widening-a-fragment). It
 covers steps 2 and 3 of #36's plan as one feature: reading and changing
 the elements of a list local. `ListFunctions.v2.contains` proves that it
-covers every program that `ListFunctions` covers. Its soundness is not
-proved yet. The internal grammar of the shared proofs has the reads
+covers every program that `ListFunctions` covers.
+
+## Soundness
+
+Theorem `soundListFunctionsV2` proves `SoundOnSource ListFunctions.v2`
+(`Soundness/ListFunctionsV2.lean`): every accepted source program of the
+fragment, after one elaboration, finishes, runs out of fuel or stops at
+an index out of bounds, at every fuel. `ListFunctions.v2.ops` proves that
+the fragment is contained in `OpFunctions`, the internal grammar of the
+shared proof, which has the reads
 ([element reads in the shared proof](list-locals.md#element-reads-in-the-shared-proof))
 and the changes
 ([changes to list locals in the shared proof](list-locals.md#changes-to-list-locals-in-the-shared-proof)):
 the assignment of an element, `append`, `pop`, the assignment of a whole
-list and a list declared without a value. Once `ListFunctions.v2` is
-proved sound, `ListFunctions` becomes its alias.
+list and a list declared without a value. `runOpFunctions` then gives the
+theorem, as for `soundListFunctions`. The inclusion is proved expression
+by expression and statement by statement, against the fragment's own
+grammar, so the shared grammar may grow without changing the fragment.
+
+The theorem is pinned with its statement. `ListFunctions` is not yet its
+alias: that waits for a PR that changes only the manifest, for the human
+to approve, and for the Lean PR after it that makes the switch
+([widening a fragment](../lean-model-trust.md#widening-a-fragment)).
 
 ## The fragment
 
