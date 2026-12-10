@@ -283,7 +283,7 @@ MojoGrimoire.Elab.elabFun 2230160129817560608
 
 MojoGrimoire.Elab.elabDeinit 4201230633365754194
 
-MojoGrimoire.Elab.elabStruct 5815290456384666371
+MojoGrimoire.Elab.elabStruct 16292006726367650633
 
 MojoGrimoire.Elab.elabProgram 551583899916934462
 

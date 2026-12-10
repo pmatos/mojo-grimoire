@@ -69,10 +69,10 @@ theorem passDestructors {prog : Program} {W : Ty → Value → Prop} (rel : Whol
       refine (destroyOwnedDue (by simp [selfEnv]) (by simp [selfEnv])).weaken fun _ _ cleared => ?_
       exact (spares.trans cleared.spares).mono (by simp [selfEnv])
 
-private def leaf : StructDecl := ⟨"D", [("id", .int)], .none, true, none, some [.pass], [], [], false⟩
+private def leaf : StructDecl := ⟨"D", [("id", .int)], .none, true, none, some [.pass], [], [], false, []⟩
 
 private def pair : StructDecl :=
-  ⟨"Pair", [("a", .struct "D"), ("b", .struct "D")], .none, true, none, some [.pass, .pass], [], [], false⟩
+  ⟨"Pair", [("a", .struct "D"), ("b", .struct "D")], .none, true, none, some [.pass, .pass], [], [], false, []⟩
 
 private def program : Program := {structs := [leaf, pair], funs := []}
 

@@ -18,7 +18,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 The checks of declarations made as they are resolved, before any body:
 names that must be distinct, a function's signature, and a struct's
-fields and initializers.
+conformances, fields and initializers.
 
 :::readable MojoGrimoire.Check.checkDistinct
 *Rule: declarations.* Names that must be unique are rejected when one
@@ -31,6 +31,15 @@ the declaration alone (`MojoGrimoire.Check.Shape`).
 declarable types, and its result type is declarable or $`\mathsf{None}`;
 a type in which a variable hides a name is `valueAsType`, and a type that
 names a struct the program does not declare is `unknownVariable`.
+:::
+
+:::readable MojoGrimoire.Check.checkConformances
+*Rule: a struct's conformances.* Each trait a struct declares is a trait
+of the prelude (`preludeTraits`). The first one, in the order written,
+that is not is `unknownVariable`, as Mojo reports "use of unknown
+declaration" for it; `_` is one, which Mojo reports as a read of the
+discard pattern. The conformances are checked when the struct is
+resolved, before its fields.
 :::
 
 :::readable MojoGrimoire.Check.checkFieldDecls MojoGrimoire.Check.overloadKind MojoGrimoire.Check.initSignature MojoGrimoire.Check.repeatedInit MojoGrimoire.Check.checkCopyField MojoGrimoire.Check.checkInitList MojoGrimoire.Check.checkInitDecls
@@ -59,6 +68,8 @@ named `copy` redefines it, `duplicate` (`checkCopyField`).
 MojoGrimoire.Check.checkDistinct 11816127125804813338
 
 MojoGrimoire.Check.checkSignature 9849106702708647902
+
+MojoGrimoire.Check.checkConformances 2984589584430121933
 
 MojoGrimoire.Check.checkFieldDecls 7356690539404634447
 

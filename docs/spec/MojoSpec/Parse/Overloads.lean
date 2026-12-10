@@ -134,7 +134,7 @@ MojoGrimoire.Parse.overloadGroups 7425645932809345239
 
 MojoGrimoire.Parse.renameDecls 13602570057756802987
 
-MojoGrimoire.Parse.renameOverloads 8335641475861974419
+MojoGrimoire.Parse.renameOverloads 10818320851107756477
 
 MojoGrimoire.Parse.untypedList 14919602426079293015
 

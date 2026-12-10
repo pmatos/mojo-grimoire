@@ -2,7 +2,8 @@
 
 This page continues [conformance-classes.md](conformance-classes.md) with
 the classes of a type whose name is no type of the program: one that a
-variable hides, and one that names no declaration.
+variable hides, one that names no declaration, and a struct's conformance
+that names no trait.
 
 ## Types that a variable hides
 
@@ -69,3 +70,41 @@ class.
 Rejected: `invalidType`, which maps no compiler message, and treating the
 programs as outside the subset, exit 3, which would hide a real
 disagreement, since the compiler rejects them.
+
+## Unknown traits of a struct
+
+The compiler resolves each name in a struct's conformance list when it
+resolves the struct's declaration. A name that no declaration in scope
+has is "use of unknown declaration 'T'", `unknownVariable`, reported at
+the struct before its fields and before every body declared after it;
+`_` is "cannot read from discard pattern '_'", `unknownVariable` too
+(#770). The model records a struct's conformances in the order written
+and reports `unknownVariable` for the first name that is not a trait of
+the standard library's prelude (`preludeTraits`, #435). The list holds
+every trait that the pin's prelude imports, each probed on the pin as
+the only conformance of a struct with one `Int` field: the compiler
+accepts it, or rejects it only for a requirement the struct does not
+implement, which the model does not check
+([#857](https://github.com/pmatos/mojo-grimoire/issues/857)). The suite's `rejected/struct_unknown_trait*` programs pin the
+class and its place, also for a struct resolved early through a field's
+list or a function's signature, and for a second struct whose trait comes
+before an earlier struct's member.
+
+The names are not otherwise modelled: only `Copyable`,
+`ImplicitlyCopyable` and `TrivialRegisterPassable` change how a struct's
+values are copied or passed, and a struct that declares any other prelude
+trait, such as `Equatable`, is accepted with the methods its own
+declaration gives (`structs/trait_without_copying`). A conformance that
+names a declaration which is no trait, a type or a function of the
+prelude or of the program's, gets a message from the compiler that no
+pattern classes; the model reports `unknownVariable` for it too. A struct
+that names itself is `recursiveStruct` in the compiler, and a struct of
+the program's that hides a prelude trait of its name is no trait there,
+which the model still reads as the trait;
+[#638](https://github.com/pmatos/mojo-grimoire/issues/638) tracks all
+three. A trait declaration is outside the subset.
+
+Rejected: accepting a conformance that names a declaration of the
+program's, which would leave it accepted where the compiler rejects it;
+and leaving every conformance name unread, as before, which accepts a
+name the compiler rejects.

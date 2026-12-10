@@ -60,7 +60,10 @@ subset (#417), or a pair the compiler rejects (#419). Only the check that
 an initializer repeats the one that `@fieldwise_init` synthesizes reads
 them (#449).
 `registerPassable` holds when it declares `TrivialRegisterPassable`: Mojo
-then uses its values by value, as it does an `Int`'s (#217). -/
+then uses its values by value, as it does an `Int`'s (#217).
+`conformances` holds the traits the struct declares, in the order written,
+which a source program records; the checker rejects one that is not a
+trait of the prelude (#435). -/
 structure StructDecl where
   name : Name
   fields : List (Name × Ty)
@@ -71,6 +74,7 @@ structure StructDecl where
   methods : List FunDecl
   replacedInits : List FunDecl := []
   registerPassable : Bool := false
+  conformances : List Name := []
   deriving BEq
 
 /-- The destructor declarations of the struct, `__deinit__` and its older

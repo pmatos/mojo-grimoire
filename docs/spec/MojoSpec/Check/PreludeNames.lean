@@ -38,6 +38,21 @@ to a struct of the program is `unknownVariable`. `List` reads as a type, so
 which has no class.
 :::
 
+:::readable MojoGrimoire.Check.preludeTraits
+*Definition: traits of the prelude.* The traits a struct may declare are
+those of the standard library's prelude: `Absable`, `AnyType`, `Boolable`,
+`Comparable`, `Copyable`, `Defaultable`, `Deinitable`, `EnumLike`,
+`Equatable`, `Floatable`, `FloatableRaising`, `Hashable`, `Identifiable`,
+`ImplicitlyCopyable`, `Indexer`, `Intable`, `IntableRaising`, `Iterable`,
+`IterableOwned`, `Iterator`, `KeyElement`, `Movable`, `RegisterPassable`,
+`ReversibleRange`, `Roundable`, `Sized`, `SizedRaising`,
+`TrivialRegisterPassable`, `Writable` and `Writer`. A conformance of none
+of them is Mojo's "use of unknown declaration", `unknownVariable`
+(`MojoGrimoire.Check.checkConformances`).
+:::
+
 ```pins
 MojoGrimoire.Check.preludeNames 3668964981225351272
+
+MojoGrimoire.Check.preludeTraits 2216918239336658858
 ```

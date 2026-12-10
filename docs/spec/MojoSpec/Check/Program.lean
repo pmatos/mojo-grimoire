@@ -88,9 +88,10 @@ Each is checked in the phase it is given.
 :::readable MojoGrimoire.Check.containerStruct MojoGrimoire.Check.nestedContainer MojoGrimoire.Check.resolveStruct
 *Rule: struct declarations.* A struct's declaration is resolved at its
 place in the source, or earlier, when a struct resolved before it, or a
-free function's signature before it, reaches it. Its fields, its
-destructor's shape and its repeated initializers are checked first
-(`checkFieldDecls`), then that it declares no destructor `__del__` twice,
+free function's signature before it, reaches it. Its conformances are
+checked first (`checkConformances`): a name that is no trait of the
+prelude is `unknownVariable`. Then its fields, its destructor's shape and
+its repeated initializers (`checkFieldDecls`), then that it declares no destructor `__del__` twice,
 `duplicate`, then the signature and shape of each of its initializers, in
 the order they are declared (`checkInitDecls`).
 Then no initializer of a
@@ -165,7 +166,7 @@ MojoGrimoire.Check.BodyResult 17882839694158875064
 
 MojoGrimoire.Check.checkBody 7389041654626522985
 
-MojoGrimoire.Check.resolvesBefore 8102883885225074472
+MojoGrimoire.Check.resolvesBefore 13879061771227682317
 
 MojoGrimoire.Check.resolvedBefore 5316218493113587304
 
@@ -183,7 +184,7 @@ MojoGrimoire.Check.containerStruct 13179957797239373147
 
 MojoGrimoire.Check.nestedContainer 8189343124578578157
 
-MojoGrimoire.Check.resolveStruct 5238675068643753418
+MojoGrimoire.Check.resolveStruct 1046872783840909306
 
 MojoGrimoire.Check.memberCheck 5169084219601024924
 

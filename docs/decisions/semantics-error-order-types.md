@@ -87,7 +87,13 @@ an error in any free function.
 The compiler resolves a struct's declaration, in step 2, in this order
 (#358, `resolveStruct`), probed on the pin (`order/type_358_*`):
 
-1. Its fields have distinct names, and no method has a field's name. Then
+1. Its conformances name traits of the prelude; the first name of no such
+   trait is `unknownVariable` at the struct, before its fields
+   (`rejected/struct_unknown_trait*`, #435). A struct that an earlier
+   function's signature names is resolved before that function's origin
+   error, so its conformance comes first there too
+   (`rejected/struct_unknown_trait_before_origin_error`). Then its fields
+   have distinct names, and no method has a field's name. Then
    each destructor declaration, in source order, has the shape of a
    destructor: one parameter of the struct's type, passed `deinit` or
    `var`, and no result. The parameter may be named anything, and a

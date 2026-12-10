@@ -21,7 +21,10 @@ that uses one is a syntax error here.
 - Errors: `raises`, `raise`, `try`, `except` and `finally`.
 - Traits as declarations, parametric functions and structs (`[T: Trait]`),
   compile-time parameters, `comptime` and `@parameter`. A struct's
-  conformances are read only for its copying mode.
+  conformances are read for its copying mode and for a name that is not
+  a trait of the prelude; an empty list `()` and a composition `A & B`
+  are syntax errors here
+  ([#862](https://github.com/pmatos/mojo-grimoire/issues/862)).
 - Functions as values, closures and nested functions
   ([#418](https://github.com/pmatos/mojo-grimoire/issues/418)), and
   overloaded initializers, operators and the other methods that the

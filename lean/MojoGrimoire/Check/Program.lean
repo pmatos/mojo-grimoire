@@ -38,14 +38,15 @@ result and origin, or in a struct's fields. So a `read` `Int` or `Bool` in
 an origin, which the compiler finds as it resolves `f`, is reported only
 when none of those comes first (`checkOrigin`, #225). It is never so when
 one of those structs declares no destructor and has a field of arrays on
-a cycle that the fixed compiler rejects (`rejectedCycle`), which the
+a cycle that the fixed compiler rejects (`rejectedCycle`), and a
+conformance that names no prelude trait (`checkConformances`), which the
 compiler reports as it resolves the struct (`resolveStruct`). -/
 def resolvesBefore (prog : Program) (f : Option Name × Name) : Bool :=
   let (funs, structs, methods) := resolvedBefore prog f
   !structs.any (fun sd => !declaresDestructor sd &&
       sd.fields.any fun (_, t) => t matches .array .. && rejectedCycle prog sd.name t) &&
   funs.all (fun fd => ok do checkFunctionName fd; checkConventions fd.name fd.params; checkSignature prog fd; origin fd) &&
-    structs.all (fun sd => ok (checkFieldDecls prog sd) &&
+    structs.all (fun sd => ok (checkConformances sd) && ok (checkFieldDecls prog sd) &&
       sd.init.all fun fd => ok do checkInitShape sd.name fd; checkSignature prog fd) &&
     methods.all fun (s, fd) => ok do checkMethodShape s fd; checkSignature prog fd; origin fd
 where
@@ -138,7 +139,8 @@ it. `started` holds the structs resolved or being
 resolved, and `stack` those being resolved, innermost first. It gives
 `started` with the structs resolved.
 
-The struct's fields are checked first (`checkFieldDecls`), then that it
+Its conformances are checked first (`checkConformances`), then its
+fields (`checkFieldDecls`), then that it
 declares no destructor `__del__` twice, and then the
 signature and shape of each of its initializers, in the order they are
 declared (`checkInitShape`, `checkSignature`), which the compiler resolves
@@ -169,6 +171,7 @@ def resolveStruct (prog : Program) :
     match findStruct prog s with
     | none => pure started
     | some sd => do
+      (checkConformances sd).mapError (⟨s, ·⟩)
       (checkFieldDecls prog sd).mapError (⟨s, ·⟩)
       if (sd.methods.filter (·.name == "__del__")).length > 1 then
         throw ⟨s, .duplicate "__del__"⟩

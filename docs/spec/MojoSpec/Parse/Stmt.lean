@@ -38,8 +38,8 @@ subset (`MojoGrimoire.Parse.Subset`). A function or a method declared
 with `fn`, which is no longer part of Mojo, is a syntax error.
 
 A struct's `self` parameters may be written without a type: the struct is
-their type. A struct's conformances say how it is copied:
-`ImplicitlyCopyable` implicitly, as `TrivialRegisterPassable`, which
+their type. A struct's conformances are recorded in the order written,
+and say how it is copied: `ImplicitlyCopyable` implicitly, as `TrivialRegisterPassable`, which
 implies it; `Copyable` explicitly; and otherwise not at all.
 
 :::readable MojoGrimoire.Parse.augOps MojoGrimoire.Parse.augCallee MojoGrimoire.Parse.exprStmt
@@ -118,11 +118,11 @@ $$`\begin{array}{lcl}
 \mathit{member} & ::= & \mathsf{var}~x:\mathit{type} \mid \mathit{fun} \mid \mathsf{pass} \mid \mathit{string}
 \end{array}`
 
-A struct's conformances say how its values are copied: `ImplicitlyCopyable`
-implicitly, and so `TrivialRegisterPassable`, which implies it;
+A struct's conformances are recorded in the order written. They say how
+its values are copied: `ImplicitlyCopyable` implicitly, and so `TrivialRegisterPassable`, which implies it;
 `Copyable` explicitly; and otherwise not at all. `TrivialRegisterPassable`
 also makes the struct's values used by value. Other conformances, such
-as `Movable`, are read and ignored. Parentheses after
+as `Movable`, are recorded and otherwise ignored. Parentheses after
 the name hold at least one conformance. The method `__init__` is the
 initializer, the last one declared, with the ones before it kept apart,
 and the bodies of `__deinit__` and of `__del__`, the destructor's older
@@ -178,13 +178,13 @@ MojoGrimoire.Parse.originNames 4513044248210237696
 
 MojoGrimoire.Parse.funDecl 3877444057820000181
 
-MojoGrimoire.Parse.conformances 7238771745561158631
+MojoGrimoire.Parse.conformances 2962242754317640471
 
 MojoGrimoire.Parse.PState.deinitScope 9659931752313621713
 
-MojoGrimoire.Parse.members 7923946204558282364
+MojoGrimoire.Parse.members 17610552330855138522
 
-MojoGrimoire.Parse.structDecl 6984958496369483924
+MojoGrimoire.Parse.structDecl 12657012344846343033
 
 MojoGrimoire.Parse.addStruct 1547940709712580163
 
