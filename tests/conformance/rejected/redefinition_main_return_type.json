@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "duplicate",
+  "diagnostic": "redefinition of function 'main', cannot overload on return type"
+}
