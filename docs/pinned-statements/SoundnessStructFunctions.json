@@ -16,17 +16,29 @@
       {
         "fingerprint": "9970057058092066773",
         "source": "/-- An argument of a call or of a construction: an expression of the\nfragment, or a construction of a struct of the fragment whose arguments\nare arguments of the fragment. -/\ndef fieldArg (prog : Program) (P : List (Name × Ty)) : Expr → Bool\n  | .call f args =>\n    if construction prog f then (P.lookup f).isNone && fieldArgs prog P args\n    else fieldExpr prog P (.call f args)\n  | e => fieldExpr prog P e"
+      },
+      {
+        "fingerprint": "7046391873557516417",
+        "source": "/-- An argument of a call or of a construction: an expression of the\nfragment, or a construction of a struct of the fragment whose arguments\nare arguments of the fragment. -/\ndef fieldArg (prog : Program) (P : List (Name × Ty)) : Expr → Bool\n  | .call f args =>\n    if construction prog f then (P.lookup f).isNone && fieldArgs prog P args\n    else fieldExpr prog P (.call f args)\n  | e => fieldExpr prog P e"
       }
     ],
     "MojoGrimoire.Soundness.StructFunctions.fieldArgs": [
       {
         "fingerprint": "1242905948601824760",
         "source": "/-- The arguments of a call or of a construction. -/\ndef fieldArgs (prog : Program) (P : List (Name × Ty)) : List Expr → Bool\n  | [] => true\n  | a :: rest => fieldArg prog P a && fieldArgs prog P rest"
+      },
+      {
+        "fingerprint": "9752208039107018797",
+        "source": "/-- The arguments of a call or of a construction. -/\ndef fieldArgs (prog : Program) (P : List (Name × Ty)) : List Expr → Bool\n  | [] => true\n  | a :: rest => fieldArg prog P a && fieldArgs prog P rest"
       }
     ],
     "MojoGrimoire.Soundness.StructFunctions.fieldExpr": [
       {
         "fingerprint": "6322005505398694870",
+        "source": "/-- The expressions of the fragment in a function whose struct parameters\nare `P`, where a scalar value goes: a literal, a variable that is no\nstruct parameter, a field read, a call of a function of the program, or of\nthe standard library's `len`, with arguments of the fragment, or an\noperator on expressions of the fragment. -/\ndef fieldExpr (prog : Program) (P : List (Name × Ty)) : Expr → Bool\n  | .int _ | .bool _ => true\n  | .place (.var x) => (P.lookup x).isNone\n  | .place p => readsField prog P p\n  | .call f args => (P.lookup f).isNone && structFree prog f && fieldArgs prog P args\n  | .unary _ a => fieldExpr prog P a\n  | .binary _ a b => fieldExpr prog P a && fieldExpr prog P b\n  | _ => false"
+      },
+      {
+        "fingerprint": "11403192153454404188",
         "source": "/-- The expressions of the fragment in a function whose struct parameters\nare `P`, where a scalar value goes: a literal, a variable that is no\nstruct parameter, a field read, a call of a function of the program, or of\nthe standard library's `len`, with arguments of the fragment, or an\noperator on expressions of the fragment. -/\ndef fieldExpr (prog : Program) (P : List (Name × Ty)) : Expr → Bool\n  | .int _ | .bool _ => true\n  | .place (.var x) => (P.lookup x).isNone\n  | .place p => readsField prog P p\n  | .call f args => (P.lookup f).isNone && structFree prog f && fieldArgs prog P args\n  | .unary _ a => fieldExpr prog P a\n  | .binary _ a b => fieldExpr prog P a && fieldExpr prog P b\n  | _ => false"
       }
     ],
