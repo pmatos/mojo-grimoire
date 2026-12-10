@@ -14,9 +14,9 @@ the agreement holds again for the variables of the outer scope
 
 The condition holds where a function starts (`PositionalRooted.start`),
 its constructor `cons` is the case of a new variable, and a change to which
-parts are initialized keeps it (`PositionalRooted.aligned`). Step 2 of #37
-will carry it in the shared frame and use `RefFrame.exit_positional` in
-`ScalarFrame.exit`. So this module must not import `ScalarFrame`.
+parts are initialized keeps it (`PositionalRooted.aligned`). The shared
+frame carries it, and `ScalarFrame.exit` uses `RefFrame.exit_positional`,
+so this module must not import `ScalarFrame`.
 -/
 
 namespace MojoGrimoire.Soundness

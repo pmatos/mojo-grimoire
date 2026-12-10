@@ -20,14 +20,13 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 variable {prog : Program}
 
 /-- An expression statement that is neither a place nor `p^` keeps the
-scope and the expression's scalar writes, when evaluating and discarding
-the expression returns a value of its type and only makes those writes. -/
-theorem execExprStmt {prog : Program} {e refs env m fuel t}
+scope and the postcondition of its value evaluation, because destroying
+that result changes no cell. -/
+theorem execExprStmt {prog : Program} {e refs env m fuel t} {P : Array Value → Prop}
     (place : ∀ p, e ≠ .place p) (transfer : ∀ p, e ≠ .transfer p)
     (evaluated : ∀ k < fuel, Executes (evalResult prog k env e true) m
-      (fun r store => Returns t r ∧ Overwrites env m.store store)) :
-    Executes (execStmt prog fuel refs env (.expr e)) m
-      (fun env' store => env' = env ∧ Overwrites env m.store store) := by
+      (fun r store => Returns t r ∧ P store)) :
+    Executes (execStmt prog fuel refs env (.expr e)) m (fun env' store => env' = env ∧ P store) := by
   cases fuel with
   | zero => exact Executes.out _ _
   | succ n =>
@@ -72,16 +71,16 @@ theorem placeRef_read {prog : Program} {vars : List VarState} {env : Env} {m : M
     (notElem : ∀ q i, p ≠ .index q i) (frame : ScalarFrame prog m.store vars env) :
     ∃ r, ReadOnly (placeRef prog fuel env p) m r := by
   cases typed with
-  | @var x v found scalar init =>
+  | @var x v found access scalar init =>
     have mem := List.mem_of_find?_eq_some found
-    obtain ⟨loc, w, lookup, slot, cell⟩ := frame.cells v mem
+    obtain ⟨loc, w, lookup, slot, cell⟩ := frame.cells v mem access
     have name : v.name = x :=
       eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
     rw [name] at lookup
     exact ⟨_, readVariableRef lookup prog fuel m⟩
   | @field p x v u found root param notVar typed scalar =>
     have mem := List.mem_of_find?_eq_some found
-    obtain ⟨loc, w, lookup, slot, cell⟩ := frame.cells v mem
+    obtain ⟨loc, w, lookup, slot, cell⟩ := frame.cells v mem (.inr (.inl param.1))
     have name : v.name = x :=
       eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
     rw [name] at lookup
@@ -98,18 +97,18 @@ theorem RunsStmt.call {prog : Program} {res : Ty} {vars : List VarState} {f : Na
       (fun r store => r = .value .none ∧ Overwrites env m.store store) := by
     intro k lt
     cases typed with
-    | call callee _ _ arity typedArgs places exclusive =>
+    | call callee _ _ arity typedArgs places exclusive changeable =>
       have argsRun : ArgsRun prog vars env _ args := ⟨arity, fun a mem => by
           obtain ⟨prm, hp⟩ := exists_zip_of_mem_left arity mem
           exact (typedArgs a prm hp).shape,
-        typedArgs, fun a prm hp => evalTyped (typedArgs a prm hp), places, exclusive⟩
+        typedArgs, fun a prm hp => evalTyped (typedArgs a prm hp), places, exclusive, changeable⟩
       exact (evalCall_returns true callee argsRun (calls.mono (Nat.le_of_lt lt)) frame).weaken
         fun _ _ ⟨discarded, _, grown⟩ => ⟨discarded rfl, grown⟩
     | len free builtin _ arg =>
       exact (evalCall_len true k free builtin lenOf_int fun j less => evalListArg_int j
         (evalScalarTyped arg (.inl rfl)) (calls.mono (by omega)) frame).weaken fun _ _ ⟨discarded, _, grown⟩ => ⟨discarded rfl, grown⟩
-    | lenList free builtin _ found list init =>
-      obtain ⟨_, es, -, -, read⟩ := lenArg_list (prog := prog) frame found list (init trivial)
+    | lenList free builtin _ found access list init =>
+      obtain ⟨_, es, -, -, read⟩ := lenArg_list (prog := prog) frame found access list (init trivial)
       exact (evalCall_len (P := (· = .list es)) true k free builtin (lenOf_list es)
         fun j _ => Gives.exec ⟨_, rfl, read j⟩).weaken fun _ _ ⟨discarded, _, grown⟩ => ⟨discarded rfl, grown⟩
     | construct _ cons => simp [constructs_free free] at cons
@@ -167,8 +166,8 @@ theorem RunsStmt.exprElem {prog : Program} {res : Ty} {vars : List VarState} {x 
     rw [execStmt_expr_place_succ prog n false env]
     cases typed with
     | field _ root => simp [placeRoot] at root
-    | @elem _ v u _ found list _ init index =>
-      obtain ⟨loc, es, lookup, slot, typed⟩ := frame.lookupList found list (init trivial)
+    | @elem _ v u _ found access list _ init index =>
+      obtain ⟨loc, es, lookup, slot, typed⟩ := frame.lookupList found access list (init trivial)
       refine Executes.nested 1 ((elemRef lookup (show (varBinding loc v).ref = ⟨loc, []⟩ from rfl) slot typed n
         fun k lt => (frame.eval (calls.mono (by omega)) index (.inl rfl)).value).bind ?_)
       rintro r s ⟨-, grown⟩

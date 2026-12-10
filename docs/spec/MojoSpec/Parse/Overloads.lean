@@ -1,0 +1,156 @@
+import VersoManual
+import MojoGrimoire.Parse.Overloads
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+/-!
+The readable blocks of the section that renders
+`MojoGrimoire.Parse.Overloads` (ADR-2026-11-15-2030). Each block explains
+declarations of that module and pins their fingerprint; the build fails
+when the Lean changes under it.
+-/
+
+#doc (Manual) "Overloads the subset keeps: readable blocks" =>
+
+:::moduleDocs
+:::
+
+Two free functions, or two methods of one struct, may share a name: Mojo
+takes them as overloads, unless they are a redefinition. The subset keeps
+the overloads of a free function and of a method that a program calls by
+its name; each declaration then stands under a name of its own (`f`,
+`f$1`, …), and each call of the name names the declaration it runs, as
+the section "Overload resolution" picks it.
+
+:::readable MojoGrimoire.Parse.Declared.memResult MojoGrimoire.Parse.Declared.distinct MojoGrimoire.Parse.pairwiseDistinct
+*Definition: redefinitions.* Two declarations whose signatures match
+(`Declared.signature`, the section on the declarations of one name) may
+still differ in their results. The result of a declaration is the type of its `out`
+parameter, but an `out self`, named with that parameter's name, or else
+the type of its `-> T`, with no name. Two declarations of one name in
+one scope are distinct when their signatures differ, or when both
+results are of types neither `None` nor used by value, such as
+$`\mathsf{Int}`, under two names, one of which may be the result's:
+`def f() -> S` and `def f(out r: S)` are distinct, and so are
+`def f() -> T` and `def f(out r: S)`, and `def f(out r: S)` and
+`def f(out q: T)`. Any other two are a redefinition, such as
+`def f(x: Int)` and `def f(mut y: Int)`, `def f() -> T` and
+`def f() -> S`, `def f(out r: S)` and `def f(out r: T)`,
+`def f() -> Int` and `def f(out r: Int)`, or `def f()` and
+`def f(out r: S)`: Mojo reports "redefinition of function 'f' with
+identical signature", or that it "cannot overload on return type" or on
+argument conventions.
+:::
+
+:::readable MojoGrimoire.Parse.Declared.fieldwiseOf MojoGrimoire.Parse.Declared.repeatsFieldwise MojoGrimoire.Parse.overloads
+*Definition: overloads.* The declarations of a repeated name are
+overloads when each is valid alone, no two are a redefinition, none
+repeats the initializer that `@fieldwise_init` synthesizes, with `Self`
+as the struct (`MojoGrimoire.Check.repeatsFieldwise`), and the name is
+no free `main`, `__init__` or `__deinit__`, no struct's, no destructor's
+(`__deinit__` or `__del__`), no field's of the method's struct, and not
+that of a method of a struct declared twice.
+:::
+
+:::readable MojoGrimoire.Parse.resolvedName MojoGrimoire.Parse.supportedOverloads
+*Definition: the overloads the subset keeps.* The subset keeps the
+overloads of a free function, but `print`, `len` and `range`, whose
+names are the standard library's too, and of a method, but one that the
+language calls by an operator, a subscript, a test, a call of a value, a
+construction or a copy: a special name `__m__`, initializers included,
+or `copy`.
+:::
+
+:::readable MojoGrimoire.Parse.OverloadGroup MojoGrimoire.Parse.groupOf MojoGrimoire.Parse.overloadGroups MojoGrimoire.Parse.renameDecls MojoGrimoire.Parse.renameOverloads
+
+```grammar MojoGrimoire.Parse.OverloadGroup
+g
+owner  \mathsf{owner}
+base   \mathsf{base}
+```
+
+*Definition: the names of overloads.* An overload set of the program is
+its scope, the name it was written with, and its declarations in the
+order of the file, each under a name of its own: the first keeps the
+name `f`, and the $`i`-th after it is `f$i`
+(`MojoGrimoire.Core.overloadName`). The program's sets are those of each
+free function and each method of each struct that are kept, and the
+program under those names has each declaration of a set renamed, in
+place, so that the order of its declarations is the same.
+:::
+
+:::readable MojoGrimoire.Parse.untypedList MojoGrimoire.Parse.TyEnv.knownLeaves MojoGrimoire.Parse.TyEnv.knownLeavesAll MojoGrimoire.Parse.constantArg MojoGrimoire.Parse.TyEnv.refResult MojoGrimoire.Parse.TyEnv.resArg MojoGrimoire.Parse.TyEnv.reusedArgs MojoGrimoire.Parse.TyEnv.overloadCall MojoGrimoire.Parse.ambiguousOverloads
+*Rule: a call of overloads.* A call of an overloaded name, `f(…)` of a
+free function, `p.m(…)` of a method, its receiver first, or `S.m(…)` of
+a method of the struct `S`, gives of each argument its type, whether it
+is a place that may change, as one of a variable that may does, and an
+$`\mathsf{Int}` element of any $`\mathsf{Int}`, a value or a
+transfer, a call that returns a reference being a place, which may
+change when what it points into may,
+for a list literal with no type of its own, the types it fits, and
+whether it is a constant (`constantArg`). When each argument
+has a type, the call names the declaration that
+fits best, with its arguments inferred for that declaration's parameters,
+and has its result; when none fits, the call is no matching function, or
+no matching method for `p.m(…)`; and when two fit equally well, the call
+is ambiguous. A list literal with no type of its own has one when each of its
+elements, at any depth, but such a literal, has a type
+(`TyEnv.knownLeaves`), so that `[]` and `[[], [1]]` take part, and
+`[1, nope]` does not. When an argument has no type, as one with an
+error has, the call names the first declaration, and the argument's
+error comes first. An
+argument is inferred once: for the declaration chosen, a list literal
+with no type of its own takes the type of its parameter as it would
+have, had it expected it from the start (`TyEnv.retype`), and any other
+argument but a place stays as it is, since its type expects nothing.
+The overloaded names that a call names ambiguously are outside the
+subset.
+:::
+
+```pins
+MojoGrimoire.Parse.Declared.memResult 14917122435060763740
+
+MojoGrimoire.Parse.Declared.distinct 196119042476892869
+
+MojoGrimoire.Parse.pairwiseDistinct 825425689047040393
+
+MojoGrimoire.Parse.Declared.fieldwiseOf 8984692800729364840
+
+MojoGrimoire.Parse.Declared.repeatsFieldwise 136673397622962324
+
+MojoGrimoire.Parse.overloads 3564279039805441678
+
+MojoGrimoire.Parse.resolvedName 18350974381995496180
+
+MojoGrimoire.Parse.supportedOverloads 9114266983112240459
+
+MojoGrimoire.Parse.OverloadGroup 12755788902898043509
+
+MojoGrimoire.Parse.groupOf 1318028020456326864
+
+MojoGrimoire.Parse.overloadGroups 7425645932809345239
+
+MojoGrimoire.Parse.renameDecls 13602570057756802987
+
+MojoGrimoire.Parse.renameOverloads 8335641475861974419
+
+MojoGrimoire.Parse.untypedList 14919602426079293015
+
+MojoGrimoire.Parse.TyEnv.knownLeaves 5159090434386960537
+
+MojoGrimoire.Parse.TyEnv.knownLeavesAll 3763543628179413820
+
+MojoGrimoire.Parse.constantArg 1364775799070812222
+
+MojoGrimoire.Parse.TyEnv.refResult 18286725103724617276
+
+MojoGrimoire.Parse.TyEnv.resArg 17670190459701234978
+
+MojoGrimoire.Parse.TyEnv.reusedArgs 12640975638112933747
+
+MojoGrimoire.Parse.TyEnv.overloadCall 11785192162617441523
+
+MojoGrimoire.Parse.ambiguousOverloads 11090300309272897263
+```

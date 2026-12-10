@@ -111,19 +111,6 @@ or a list is `typeMismatch` in a program that holds a constant test
 that makes code dead (`rejectFolded`).
 :::
 
-:::readable MojoGrimoire.Check.typedSimdLeft
-*Rule: a comparison that only the type phase converts.* A literal on the
-left of a comparison that holds an inner literal of another length than
-one where an $`\mathsf{Int}` is expected is checked without conversion,
-which finds errors Mojo does not report. Mojo fails
-SIMD's constraint of that inner literal only when it instantiates the
-call. So when the other operand is no literal, the comparison is not
-checked without conversion for another reason (`keepsBefore`), and the
-left literal
-fits the other operand's type, with that inner literal fitting as Mojo types it, as off the left (`literalFits`), the type phase types
-the left literal and checks the right operand, read by reference.
-:::
-
 ```pins
 MojoGrimoire.Check.passLeft 13571746956108372317
 
@@ -146,6 +133,4 @@ MojoGrimoire.Check.copiedValue 16782861134307614584
 MojoGrimoire.Check.leftConvention 12944122291092395446
 
 MojoGrimoire.Check.checkedBinaryTy 6844131796432595774
-
-MojoGrimoire.Check.typedSimdLeft 17334420827578291007
 ```

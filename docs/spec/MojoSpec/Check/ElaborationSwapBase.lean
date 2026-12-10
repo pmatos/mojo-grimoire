@@ -14,8 +14,8 @@ open MojoSpecSite
 Whether a value of a type is used by value, and so whether a parameter takes its argument by value, is the same under the declarations of the explicit form, which keep every struct with whether it is register-passable.
 :::
 
-:::readable MojoGrimoire.Check.SwapPreservation.builtinName_eq MojoGrimoire.Check.SwapPreservation.builtinRange_eq MojoGrimoire.Check.SwapPreservation.intIndexed_eq MojoGrimoire.Check.SwapPreservation.intElem_eq MojoGrimoire.Check.SwapPreservation.intElemBool_eq MojoGrimoire.Check.SwapPreservation.requireImplicitCopy_eq MojoGrimoire.Check.SwapPreservation.usePlace_eq MojoGrimoire.Check.SwapPreservation.requireTransferable_eq
-Whether a name is one of the standard library's, and so whether a call is one of `range`, is the same under the declarations of the explicit form, which keep every struct and function name. So are whether a place is an element of an `Int`, the implicit copy of a value of a type, the use of a place as a value or a reference, and the check that a place could be transferred.
+:::readable MojoGrimoire.Check.SwapPreservation.builtinName_eq MojoGrimoire.Check.SwapPreservation.builtinRange_eq MojoGrimoire.Check.SwapPreservation.intIndexed_eq MojoGrimoire.Check.SwapPreservation.intElem_eq MojoGrimoire.Check.SwapPreservation.intElemBool_eq MojoGrimoire.Check.SwapPreservation.requireImplicitCopy_eq MojoGrimoire.Check.SwapPreservation.requireCopyable_eq MojoGrimoire.Check.SwapPreservation.usePlace_eq MojoGrimoire.Check.SwapPreservation.requireTransferable_eq
+Whether a name is one of the standard library's, and so whether a call is one of `range`, is the same under the declarations of the explicit form, which keep every struct and function name. So are whether a place is an element of an `Int`, the implicit and the explicit copy of a value of a type, the use of a place as a value or a reference, and the check that a place could be transferred.
 :::
 
 :::readable MojoGrimoire.Check.SwapPreservation.lateCall_eq MojoGrimoire.Check.SwapPreservation.lateArgs_eq MojoGrimoire.Check.SwapPreservation.locOfAs_eq MojoGrimoire.Check.SwapPreservation.originsOf_eq MojoGrimoire.Check.SwapPreservation.locOf_eq MojoGrimoire.Check.SwapPreservation.tempOrigin_eq MojoGrimoire.Check.SwapPreservation.tempArgs_eq MojoGrimoire.Check.SwapPreservation.possibleLocation_eq MojoGrimoire.Check.SwapPreservation.placeShape_eq MojoGrimoire.Check.SwapPreservation.passedPlace_eq
@@ -116,4 +116,6 @@ MojoGrimoire.Check.SwapPreservation.rejectIntLiteral_eq 14551000304889605104
 MojoGrimoire.Check.SwapPreservation.elemLocs_eq 4070761249173941154
 
 MojoGrimoire.Check.SwapPreservation.elemLocsList_eq 18034812603093801556
+
+MojoGrimoire.Check.SwapPreservation.requireCopyable_eq 14228574019964288058
 ```

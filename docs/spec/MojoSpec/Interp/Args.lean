@@ -37,7 +37,7 @@ body.
 
 
 
-:::readable MojoGrimoire.Interp.Made MojoGrimoire.Interp.madeBy MojoGrimoire.Interp.dropMade
+:::readable MojoGrimoire.Interp.Made MojoGrimoire.Interp.tempNumber MojoGrimoire.Interp.fillOrder MojoGrimoire.Interp.madeBy MojoGrimoire.Interp.dropMade
 *Definition: what a call makes.* Once a call returns, and its caller has
 destroyed the values that die before them, the call first writes back the
 temporaries that the elements of an $`\mathsf{Int}` passed `mut` were
@@ -47,7 +47,9 @@ arguments, made as its arguments are evaluated, in order; the hidden
 variables of the temporary origin arguments made in its arguments that die
 there, each filled as its argument is evaluated, before the
 argument's own temporary; and the temporaries of its subscripts read late,
-made after all of these, when their getters are called. So
+made after all of these, when their getters are called. The hidden
+variables are taken in the order their numbers give, the order they are
+filled (`fillOrder`). So
 `g(S(1), b[2], S(3))` with `b[2]` read late destroys `b[2]`'s temporary,
 then `S(3)`, then `S(1)`.
 :::
@@ -211,4 +213,8 @@ MojoGrimoire.Interp.listMethodOn 6151848916672087940
 MojoGrimoire.Interp.rangeOf 13008472266773568732
 
 MojoGrimoire.Interp.logicWith 4258839986667134890
+
+MojoGrimoire.Interp.tempNumber 13768385102268695665
+
+MojoGrimoire.Interp.fillOrder 12179612013247539754
 ```

@@ -28,8 +28,8 @@ Tracking composes along a sequence of checks, through a branch on the same condi
 The type of a place, its read or copy, whether it has no origin of its own, its transfer and its subscript track themselves at places that are equal once erased, in two quiet states of the same shape.
 :::
 
-:::readable MojoGrimoire.Check.TypeCleanup.catch_ok MojoGrimoire.Check.TypeCleanup.typedFirst_fails MojoGrimoire.Check.TypeCleanup.Tracks.typedFirst
-A check that handles a failure succeeds as the check does when the check succeeds. A check whose operands are typed first on a failure fails whenever the check fails, and succeeds only when it succeeds, so it is tracked when the check is.
+:::readable MojoGrimoire.Check.TypeCleanup.catch_ok MojoGrimoire.Check.TypeCleanup.tracks_tryCatch_const
+A check that handles a failure succeeds as the check does when the check succeeds. A check that turns a failure into a constant tracks the same check that does.
 :::
 
 ```pins
@@ -67,7 +67,5 @@ MojoGrimoire.Check.TypeCleanup.tracks_subscript 14423330851383819880
 
 MojoGrimoire.Check.TypeCleanup.catch_ok 2324303715498622980
 
-MojoGrimoire.Check.TypeCleanup.typedFirst_fails 2768495286723852902
-
-MojoGrimoire.Check.TypeCleanup.Tracks.typedFirst 10936983639003709862
+MojoGrimoire.Check.TypeCleanup.tracks_tryCatch_const 2821468550997641334
 ```

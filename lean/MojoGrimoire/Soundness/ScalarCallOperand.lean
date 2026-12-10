@@ -214,10 +214,10 @@ theorem checkedCallOperand {prog : Program} {s : Check.State} {f : Name} {args :
         refine (sigCallReads mode fragment locals (.inl hf) _ sameOrigin
           (fun prm mem => (c.params prm (by rw [sameParams] at mem; exact mem)).elim ArgParam.scalar ArgParam.struct) fields _ asRef late
           (by rw [sameParams]; exact opNoElemMut_for uses.1 c.found) checks).weaken ?_
-        rintro _ ⟨rfl, arity, typed, places, exclusive⟩
-        rw [sameParams] at arity typed places exclusive
+        rintro _ ⟨rfl, arity, typed, places, exclusive, changeable⟩
+        rw [sameParams] at arity typed places exclusive changeable
         rw [sameResult]
-        exact .call c unbound result arity typed places exclusive
+        exact .call c unbound result arity typed places exclusive changeable
       · obtain ⟨sd, found, hs⟩ := constructSig cons
         rw [hs] at hsig
         cases hsig
@@ -230,7 +230,7 @@ theorem checkedCallOperand {prog : Program} {s : Check.State} {f : Name} {args :
               intro prm mem
               obtain ⟨_, _, rfl⟩ := List.mem_map.mp mem
               rfl)) checks).weaken ?_
-        rintro _ ⟨rfl, arity, typed, -, -⟩
+        rintro _ ⟨rfl, arity, typed, -⟩
         exact .construct found cons unbound (by simpa using arity) (typed_fields typed)
     · rename_i err hsig
       rcases callee with hf | cons
@@ -254,6 +254,7 @@ theorem checkedCallOperand {prog : Program} {s : Check.State} {f : Name} {args :
                   | (have := fieldsAll _ (.head _); simp [opArg, opExpr] at this))
         · simp only [Check.lenCall_eq]; exact CheckReads.rejectAfter _ _
         · exact printValueReads fragment hf (callSig_error hf hsig) h avoid unbound argChecks
+        · exact CheckReads.rejectAfter _ _
         · exact CheckReads.rejectAfter _ _
         · exact CheckReads.fail _
       · obtain ⟨sd, -, hs⟩ := constructSig cons

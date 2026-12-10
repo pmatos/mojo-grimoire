@@ -1,5 +1,5 @@
 import MojoGrimoire.Interp.Value
-import MojoGrimoire.Check.Env
+import MojoGrimoire.Check.Cycles
 
 /-!
 The machine that runs a program: a store of locations, the lines printed so

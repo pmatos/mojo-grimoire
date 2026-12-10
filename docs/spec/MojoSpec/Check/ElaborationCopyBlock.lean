@@ -10,8 +10,8 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.CopySequence.copies MojoGrimoire.Check.CopySequence.copyStmt MojoGrimoire.Check.CopySequence.lives
-A sequence that discards copies may name the same variable many times. Its live roots on entry are precisely the ordinary variables copied in the sequence together with the places still live afterward.
+:::readable MojoGrimoire.Check.CopySequence.copies MojoGrimoire.Check.CopySequence.copyStmt MojoGrimoire.Check.CopySequence.mustWrite_copies MojoGrimoire.Check.CopySequence.mem_union_of_left MojoGrimoire.Check.CopySequence.lives
+A sequence that discards copies may name the same variable many times. Its live roots on entry include the ordinary variables copied in the sequence and the places still live afterward, since a slot in the first set of a union is in the union.
 :::
 
 :::readable MojoGrimoire.Check.CopySequence.single MojoGrimoire.Check.CopySequence.same_copy MojoGrimoire.Check.CopySequence.live_kept
@@ -27,7 +27,7 @@ MojoGrimoire.Check.CopySequence.copies 5910899662457780207
 
 MojoGrimoire.Check.CopySequence.copyStmt 6030689260890308733
 
-MojoGrimoire.Check.CopySequence.lives 11453700608063319013
+MojoGrimoire.Check.CopySequence.lives 6332024945410493990
 
 MojoGrimoire.Check.CopySequence.single 10248068219013650007
 
@@ -36,4 +36,8 @@ MojoGrimoire.Check.CopySequence.same_copy 5595996546793088982
 MojoGrimoire.Check.CopySequence.live_kept 7747552604023236424
 
 MojoGrimoire.Check.CopySequence.checked 14715139578604117641
+
+MojoGrimoire.Check.CopySequence.mustWrite_copies 12552977321605186959
+
+MojoGrimoire.Check.CopySequence.mem_union_of_left 4702880109755859135
 ```

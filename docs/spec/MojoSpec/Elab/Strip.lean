@@ -49,10 +49,11 @@ with its drops erased. The initializers a struct declares before its last (`repl
 Skipping the entry drop of an `out` result erases no statement.
 :::
 
-:::readable MojoGrimoire.Elab.stripBlock_append MojoGrimoire.Elab.stripBlock_drops MojoGrimoire.Elab.stripBlock_dropsAfter
-*Lemma.* Erasing drops distributes over concatenation, and erases the drops
+:::readable MojoGrimoire.Elab.stripBlock_append MojoGrimoire.Elab.stripBlock_drops MojoGrimoire.Elab.stripBlock_dropList MojoGrimoire.Elab.stripBlock_dropsAfter
+*Lemma.* Erasing drops distributes over concatenation, erases the drops
 that the destruction of values adds to nothing, those of a statement's
-values, the kept ones last, included.
+values, the kept ones last, included, and erases a list of drops to
+nothing.
 :::
 
 :::readable MojoGrimoire.Elab.stripExpr_withDropsOf MojoGrimoire.Elab.stripExpr_elabExpr MojoGrimoire.Elab.stripExprs_elabOps MojoGrimoire.Elab.stripExpr_elabLate MojoGrimoire.Elab.stripPlace_elabPlace
@@ -89,13 +90,14 @@ drops erased. The proof is by mutual induction on statements and blocks,
 using the lemmas on expressions.
 :::
 
-:::readable MojoGrimoire.Elab.isTempName_tempName MojoGrimoire.Elab.stripBlock_tempDecls MojoGrimoire.Elab.stripExpr_wrapTemp MojoGrimoire.Elab.stripPlace_tempPlace MojoGrimoire.Elab.stripExpr_tempExpr MojoGrimoire.Elab.stripExprs_tempArgs MojoGrimoire.Elab.stripBlock_withTemps MojoGrimoire.Elab.stripBlock_tempStmt MojoGrimoire.Elab.stripBlock_tempBlock
+:::readable MojoGrimoire.Elab.isTempName_tempName MojoGrimoire.Elab.stripBlock_tempDecls MojoGrimoire.Elab.stripExpr_wrapTemp MojoGrimoire.Elab.tempArgs_length MojoGrimoire.Elab.stripExprs_wrapLateGetters MojoGrimoire.Elab.stripPlace_tempPlace MojoGrimoire.Elab.stripExpr_tempExpr MojoGrimoire.Elab.stripExprs_tempArgs MojoGrimoire.Elab.stripBlock_withTemps MojoGrimoire.Elab.stripBlock_tempStmt MojoGrimoire.Elab.stripBlock_tempBlock
 *Lemma: temporaries.* The declarations of hidden variables erase to
-nothing, and so does a temporary in an argument. So naming the
-temporaries of an expression, a list of arguments, a statement or a block,
-and declaring their hidden variables, gives what it named once erased. The
-proof is by mutual induction on expressions and lists of them, then on
-statements and blocks.
+nothing, and so does a temporary in an argument. Naming the subscripts
+read late inserts hidden variables too, and keeps the number of arguments.
+So naming the temporaries of an expression, a list of arguments, a
+statement or a block, and declaring their hidden variables, gives what it
+named once erased. The proof is by mutual induction on expressions and
+lists of them, then on statements and blocks.
 :::
 
 :::readable MojoGrimoire.Elab.stripProgram_elabProgram
@@ -161,7 +163,7 @@ MojoGrimoire.Elab.stripBlock_elabBlockLive 3714860641207120019
 
 MojoGrimoire.Elab.stripBlock_elabBlock 8312076924829132617
 
-MojoGrimoire.Elab.stripBlock_elabBody 572492178259654519
+MojoGrimoire.Elab.stripBlock_elabBody 3548528805236752571
 
 MojoGrimoire.Elab.isTempName_tempName 10372559982166825611
 
@@ -184,4 +186,10 @@ MojoGrimoire.Elab.stripBlock_tempBlock 5325295092015334147
 MojoGrimoire.Elab.stripProgram_elabProgram 18027251158332834446
 
 MojoGrimoire.Elab.stripExpr_indexExpr 16754816912487468604
+
+MojoGrimoire.Elab.stripBlock_dropList 14643996863697002483
+
+MojoGrimoire.Elab.tempArgs_length 10783419280807511771
+
+MojoGrimoire.Elab.stripExprs_wrapLateGetters 12266609235485498050
 ```

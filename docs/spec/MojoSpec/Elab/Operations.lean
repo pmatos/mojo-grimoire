@@ -19,8 +19,10 @@ pins their fingerprint; the build fails when the Lean changes under it.
 Making destruction explicit in the operations of an expression: the drops that each
 call, method call, operator, list literal, `List[u](e)` and `.copy()`
 makes, given the slots live once it is evaluated, and those of a subscript
-that Mojo reads late (`MojoGrimoire.Elab.Late`). `MojoGrimoire.Elab.Elaborate`
-makes explicit the statements that hold them.
+that Mojo reads late (`MojoGrimoire.Elab.Late`) and of a literal operand,
+which is built once its operation reads its operands but whose elements are
+evaluated in turn. `MojoGrimoire.Elab.Elaborate` makes explicit the
+statements that hold them.
 
 The destruction of values returns, with each explicit expression, the slots that the
 expression uses, those that it transfers in whole or in part, and those
@@ -54,8 +56,16 @@ die with the temporaries that a call borrows, the last made first.
 list literal, $`\mathsf{List}[u](e)` and `.copy()` is wrapped with what it
 destroys, and its operands are made explicit in turn, each with the slots that the later
 operands use, and the places of the subscripts read late before it, live
-after it, and a literal operand keeps the places that the later operands
-read at the operation's load live until then (`argLoads`). A `var` argument
+after it. A literal operand is built only once every operand is
+evaluated, so its own wrapper keeps live only the places that the later
+operands read at the operation's load (`argLoads`): the places it reads
+and no later load uses die once it is built. Its elements are evaluated
+in turn, though, as any operand is, so they are made explicit as the
+arguments of a subscript read late are (`elabLate`), with what the later
+operands use and the places of the operands read late before it live:
+in `show([g.n + 1], bump(g))`, `g` outlives `g.n + 1`, since `bump`
+changes it later, and in `show([g.n, g.n + 1], bump(g), k())`, where the
+literal reads `g.n` once it is built, `g` dies then, after `k()`. A `var` argument
 that is a transfer is not destroyed with the operands: the call moves it
 once they are read (`transferredArgs`), and it stays live until then. A
 subscript read late whose getter returns a value is read only
@@ -143,13 +153,13 @@ MojoGrimoire.Elab.Elaborated.op 1829454639604676203
 
 MojoGrimoire.Elab.Elaborated.opAt 4816382950314212698
 
-MojoGrimoire.Elab.elabExpr 6145298496939242320
+MojoGrimoire.Elab.elabExpr 16102550513446649575
 
-MojoGrimoire.Elab.elabOps 10831933819864750230
+MojoGrimoire.Elab.elabOps 7017003549375639247
 
-MojoGrimoire.Elab.elabLate 13001771783233294723
+MojoGrimoire.Elab.elabLate 4101463862386489552
 
-MojoGrimoire.Elab.elabPlace 10254318415199187190
+MojoGrimoire.Elab.elabPlace 17461075568484681188
 
 MojoGrimoire.Elab.droppedIn_withDropsOf 4874657960795735325
 
@@ -169,7 +179,7 @@ MojoGrimoire.Elab.isPlace 16270763079179206306
 
 MojoGrimoire.Elab.isPlace_iff 17284057226910010098
 
-MojoGrimoire.Elab.indexEarly 2672424840668366020
+MojoGrimoire.Elab.indexEarly 387657961669488842
 
 MojoGrimoire.Elab.indexExpr 8155627077838371348
 ```

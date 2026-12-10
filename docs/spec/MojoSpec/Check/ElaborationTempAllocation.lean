@@ -18,7 +18,7 @@ A hidden cell takes its type from a resolved parameter whose name occurs in the 
 Within one statement, each new cell receives the current number before the counter advances. Allocations in successive operands compose in their evaluation order.
 :::
 
-:::readable MojoGrimoire.Check.TempPrefixPreservation.expr_allocates MojoGrimoire.Check.TempPrefixPreservation.place_allocates MojoGrimoire.Check.TempPrefixPreservation.args_allocates
+:::readable MojoGrimoire.Check.TempPrefixPreservation.expr_allocates MojoGrimoire.Check.TempPrefixPreservation.place_allocates MojoGrimoire.Check.TempPrefixPreservation.args_allocates MojoGrimoire.Check.TempPrefixPreservation.wrapLateGetters_allocates
 The same numbering applies to each nested expression, argument and index. In particular, cells created within an argument precede the cell holding that argument itself.
 :::
 
@@ -50,4 +50,6 @@ MojoGrimoire.Check.TempPrefixPreservation.tempName_injective 7682402506805133735
 MojoGrimoire.Check.TempPrefixPreservation.Allocates.counters 2229893634211434798
 
 MojoGrimoire.Check.TempPrefixPreservation.Allocates.bounded 7463254379499777952
+
+MojoGrimoire.Check.TempPrefixPreservation.wrapLateGetters_allocates 13660381775814676729
 ```

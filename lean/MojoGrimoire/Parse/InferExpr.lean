@@ -1,12 +1,15 @@
 import MojoGrimoire.Parse.Compared
 import MojoGrimoire.Parse.HiddenTypes
+import MojoGrimoire.Parse.Overloads
 
 /-!
 Type inference inside expressions, for `MojoGrimoire.Parse.Infer`.
 
 Inference follows the program's declarations: the types of the
 parameters, of the variables declared so far, of the fields of each
-struct, and the signature of each call and method call. A variable takes the
+struct, and the signature of each call and method call; a call of an
+overloaded name names the declaration that fits its arguments best
+(`TyEnv.overloadCall`, #417). A variable takes the
 type of its initial value, `None` for a call that returns nothing (#131),
 unless it declares one. A literal takes the type expected where it
 stands: the declared type of its variable, the type of the place it is
@@ -30,22 +33,9 @@ than `and` and `or` whose other operand is an `Int`, as Mojo reads it
 (#160), but for a literal on the left of a comparison that holds a place
 whose value is not implicitly copyable and an element that does not fit
 `Int`: it keeps its own type, so its copies come first (#338). A
-literal compared with an array or a list is expected to have
-that operand's type, as the argument of its comparison method, when it
-fits it (`MojoGrimoire.Check.literalFits`): on the right, of the left
-operand, and on the left, of a right operand that is no literal and
-whose comparison conforms (#166), and beside a literal that has a type
-of its own, such as `List[u]()`, of that type. A comparison with a
-literal that holds a place whose value is not implicitly copyable keeps
-the expectations that the checker's fit gives it
-(`MojoGrimoire.Check.keepsBefore`, #338): such a literal on the left
-that fits is converted, also beside `List[u]()`, and one on the right,
-beside an operand that is no literal, that does not fit keeps no type.
-Beside a literal on the left, whose type is an array, the right one is
-expected to have none either way.
-The right operand of `==` or `!=` whose left operand is a list is
-expected to have the list's type unless it does not fit it, also when its
-fit is not known (#185). Where none is expected, it is an `Array[t, n]` of its `n` elements, with
+literal compared with an array or a list is expected to have that
+operand's type when it fits it, as `MojoGrimoire.Parse.Compared` says.
+Where none is expected, it is an `Array[t, n]` of its `n` elements, with
 the type `t` of the first, as in Mojo: inference gives that type to what
 holds the literal, and leaves the literal's own type `unknown`, so that the
 checker tells a literal that initializes an expected type from one that
@@ -116,27 +106,6 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- The argument that inference gave a literal passed to the parameter
-`prm`, given the literal's inferred form `a'`: an `Int` that the literal
-became is put back in a literal when `prm` is `mut` or `ref`, so that it
-stays a temporary. Callers pass only the form of a literal. -/
-def literalArg (prm : Param) (a' : Expr) : Expr :=
-  if (prm.conv == .mutable || prm.conv == .ref) && !(a' matches .list ..) then .list .int [a']
-  else a'
-
-/-- The literal passed to `len` whose first element inference gave the form
-and the type `first`, and whose `n` other elements `rest` infers, given
-the types expected of them: an `Array[t, n + 1]` of the first's type `t`,
-each other element expected to have `t`; with no such type, as of an
-empty literal, it stays open, and nothing is expected of them (#341). -/
-def lenConverted (first : Expr × Option Ty) (n : Nat)
-    (rest : List Ty → List (Expr × Option Ty)) : Expr × Option Ty :=
-  match first with
-  | (e, some t) =>
-    let u := Ty.array t (n + 1)
-    (.list u (e :: (rest (List.replicate n t)).map (·.1)), some u)
-  | (e, none) => (.list .unknown (e :: (rest []).map (·.1)), none)
-
 mutual
 /-- Infers inside the place `p`, and gives its type, if it has one. -/
 def inferPlace (prog : Program) (env : TyEnv) : Place → Place × Option Ty
@@ -185,6 +154,11 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
     | some (s, fd) => callOfCallable s fd (.var f) (inferArgs prog env fd.params.tail args)
     | none =>
       let hidden := (env.lookup f).isSome
+      let typed := Thunk.mk fun _ => inferList prog env [] args
+      match env.overloadCall prog (if hidden then [] else funCandidates prog f) f typed false
+          (inferArgsWith prog env · args (env.reusedArgs prog args typed.get)) .call with
+      | some r => r
+      | none =>
       let sig := if hidden then none else (callSig prog f).toOption
       let params := sig.elim
         (if builtinRange prog f && !hidden then rangeParams args.length else []) (·.params)
@@ -199,6 +173,12 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
     | .var x, none =>
       match findStruct prog x with
       | some sd =>
+        let typed := Thunk.mk fun _ => inferList prog env [] args
+        match env.overloadCall prog (methodCandidates prog (.struct x) m) m typed false
+            (inferArgsWith prog env · args (env.reusedArgs prog args typed.get))
+            (.call <| methodCallee x ·) with
+        | some r => r
+        | none =>
         match findMethod sd m with
         | some fd =>
           let sig := funSig fd false
@@ -206,6 +186,12 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
         | none => (.call (methodCallee x m) (inferArgs prog env [] args), none)
       | none => (.method p' m (inferArgs prog env [] args), none)
     | _, _ =>
+      let typed := Thunk.mk fun _ => inferList prog env [] args
+      match env.overloadCall prog (pt.elim [] (methodCandidates prog · m)) m
+          (Thunk.mk fun _ => (.place p, pt) :: typed.get) true
+          (inferArgsWith prog env · args (env.reusedArgs prog args typed.get)) (.method p' ·) with
+      | some r => r
+      | none =>
       match sig, declaredMethod prog (pt.bind fun t => (fieldOf prog t m).toOption) "__call__" with
       | none, some (s, fd) => callOfCallable s fd (.field p' m) (inferArgs prog env fd.params.tail args)
       | _, _ => (.method p' m (inferArgs prog env (sig.elim [] (·.params)) args), sig.map (·.result))
@@ -253,12 +239,12 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
     | none =>
     let before := compares op &&
       (env.heldCopy prog a && !(converts op tb₀ true &&
-        tb₀.any (env.literalFit prog true · (inferExpr prog env .unknown a).1 == some true)) ||
+        tb₀.any (env.literalFit prog · (inferExpr prog env .unknown a).1 == some true)) ||
       env.heldCopy prog b && !(converts op ta₀ &&
-        ta₀.any (env.literalFit prog false · (inferExpr prog env .unknown b).1 == some false)))
+        ta₀.any (env.literalFit prog · (inferExpr prog env .unknown b).1 == some false)))
     let (a', ta) := if a matches .list .. then
         if tb₀ == some .int && !(compares op && env.heldCopy prog a &&
-            env.literalFit prog false .int (inferExpr prog env .unknown a).1 == some false) then
+            env.literalFit prog .int (inferExpr prog env .unknown a).1 == some false) then
           inferExpr prog env .int a
         else if before then inferExpr prog env .unknown a
         else env.compared prog op tb₀ true (inferExpr prog env .unknown a)
@@ -310,6 +296,16 @@ def inferArgs (prog : Program) (env : TyEnv) : List Param → List Expr → List
   | [], args => (inferList prog env [] args).map (·.1)
   | _ :: _, [] => []
   termination_by _ args => (sizeOf args, 3)
+
+/-- `inferArgs`, but each argument that `done` already holds inferred
+(`TyEnv.reusedArgs`) is taken from it, not inferred again. -/
+def inferArgsWith (prog : Program) (env : TyEnv) :
+    List Param → List Expr → List (Option (Param → Expr)) → List Expr
+  | prm :: prms, a :: args, d :: ds =>
+    (match d with | some r => r prm | none => inferArg prog env prm a) ::
+      inferArgsWith prog env prms args ds
+  | prms, args, _ => inferArgs prog env prms args
+  termination_by _ args _ => (sizeOf args, 5)
 
 /-- Infers inside the argument `a` passed to the parameter `prm`
 (`inferArgs`). -/

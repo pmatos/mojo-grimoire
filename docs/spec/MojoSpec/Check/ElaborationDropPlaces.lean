@@ -24,8 +24,8 @@ A rejection of the instantiation phase tracks itself in two states of the same s
 Whether a place may be transferred succeeds alike at places that are equal once erased, so it tracks in two quiet states of the same shape. Counting the changes recorded tracks itself.
 :::
 
-:::readable MojoGrimoire.Check.TypeCleanup.requireOwnOrigin_step MojoGrimoire.Check.TypeCleanup.checkIndices_step MojoGrimoire.Check.TypeCleanup.indicesOf_step
-The check that a transferred wrapping of a place has an origin of its own, the checks of its indices with the place typed first on a failure, and the checks of its indices one by one, track those of the place when the induction holds below their measure.
+:::readable MojoGrimoire.Check.TypeCleanup.tracks_throughGetter MojoGrimoire.Check.TypeCleanup.throughGetter_wraps MojoGrimoire.Check.TypeCleanup.requireOwnOrigin_step MojoGrimoire.Check.TypeCleanup.checkIndices_step MojoGrimoire.Check.TypeCleanup.indicesOf_step
+Whether a place goes through a struct's getter tracks itself in two states of the same shape, and a wrapping of a place goes through a getter where the place does. The check that a transferred wrapping of a place has an origin of its own, the checks of its indices, each indexed place typed before its index where it is asked to be, and the checks of its indices one by one, track those of the place when the induction holds below their measure.
 :::
 
 ```pins
@@ -55,5 +55,9 @@ MojoGrimoire.Check.TypeCleanup.requireOwnOrigin_step 7154703948618584267
 
 MojoGrimoire.Check.TypeCleanup.checkIndices_step 15332661397864371196
 
-MojoGrimoire.Check.TypeCleanup.indicesOf_step 12038952243941473211
+MojoGrimoire.Check.TypeCleanup.indicesOf_step 6972039930950940
+
+MojoGrimoire.Check.TypeCleanup.tracks_throughGetter 1529285224880712993
+
+MojoGrimoire.Check.TypeCleanup.throughGetter_wraps 17371837701851584568
 ```

@@ -25,7 +25,7 @@ when Mojo accepts one alone, and when it rejects two as a redefinition.
 one scope match when their parameters but the `out` ones match in order,
 in type, with `Self` as the struct, and in the kind of their convention:
 `imm` and `mut` are one kind, `var` and `deinit` another, and `ref` a
-third. Names and results are not compared.
+third. Names and results are not part of a signature.
 
 A declaration is valid alone when its parameters have distinct
 names; its parameters and its result have types of the program, which

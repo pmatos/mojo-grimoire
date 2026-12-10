@@ -27,12 +27,18 @@ theorem field_elab (ctx : Ctx) (q : Place) (after : List Place) (defer : Bool) (
   | field f h ih => rw [elabPlace,ih]
 
 theorem field_indices (p : Program) (q : Place) (field : Fields q) : checkIndices p q = pure () := by
-  have none : indicesOf p q = pure () := by
+  have tg : throughGetter p q = pure false := by
+    induction field with
+    | root => rfl
+    | field f h ih => rw [throughGetter,ih]
+  have none : ∀ typed, indicesOf p typed q = pure () := by
+    intro typed
+    clear tg
     induction field with
     | root => rw [indicesOf]
     | field f h ih => rw [indicesOf,ih]
-  rw [checkIndices,none]
-  rfl
+  rw [checkIndices_eq,tg]
+  simp only [pure_bind,none]
 
 /-- The actual transformation and checker for an arbitrary field read in a
 quiet scope that may already contain generated storage and any ownership
@@ -136,6 +142,7 @@ theorem copy_read (p : Program) (s lowered mid : State) (q : Place) (fields : Fi
   have probe : (rejectNoneCopy p q (typePlace p q)).run lowered = .ok ((),lowered) := by
     rw [probe_fields p _ fields lowered ty lowTy,notNone]; rfl
   rw [bind_value probe,bind_value (choose_read p s3 lowered s3 _ u scope silent read)]
+  unfold requireCopyable at rest ⊢
   by_cases hC : (copyingOf p u == Copying.none) = true
   · rw [ite_eq_left hC] at rest
     cases u <;>

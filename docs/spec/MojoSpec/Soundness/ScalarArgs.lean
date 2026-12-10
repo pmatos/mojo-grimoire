@@ -37,7 +37,7 @@ The cell of a name is the cell its binding has. The cells that evaluated argumen
 :::
 
 :::readable MojoGrimoire.Soundness.ArgsRun
-*Definition: the arguments of a call run.* There is one argument for each parameter of the function, and each has its parameter's type and runs at it: a scalar expression for a scalar parameter, a construction for a struct parameter. The argument of a `mut` parameter is a variable, and no variable is passed to two `mut` parameters.
+*Definition: the arguments of a call run.* There is one argument for each parameter of the function, and each has its parameter's type and runs at it: a scalar expression for a scalar parameter, a construction for a struct parameter. The argument of a `mut` parameter is a variable that may be changed, and no variable is passed to two `mut` parameters.
 :::
 
 ```pins
@@ -87,5 +87,5 @@ MojoGrimoire.Soundness.argsOrder 3399913111098497866
 
 MojoGrimoire.Soundness.argsDone 1081562723607889948
 
-MojoGrimoire.Soundness.ArgsRun 11391821830979338439
+MojoGrimoire.Soundness.ArgsRun 12917397972001864461
 ```

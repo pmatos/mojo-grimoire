@@ -39,7 +39,10 @@ library's `print` writes its arguments and gives `None`.
 
 A strict read or destruction requires an initialized value. Conditional
 cleanup of an owned slot, by a guarded drop, at return or on assignment,
-skips a completely empty slot. When values are destroyed is in `MojoGrimoire.Interp.Machine`.
+skips a completely empty slot. A subscript read late that is a temporary
+origin argument fills the hidden variable it has when it is
+read, and the call's cleanup destroys the hidden variables it made last
+made first, by their numbers. When values are destroyed is in `MojoGrimoire.Interp.Machine`.
 
 :::readable MojoGrimoire.Interp.destroy MojoGrimoire.Interp.runBody MojoGrimoire.Interp.destroyOwned MojoGrimoire.Interp.placeRef MojoGrimoire.Interp.evalExpr MojoGrimoire.Interp.evalResult MojoGrimoire.Interp.dropAll MojoGrimoire.Interp.evalOperand MojoGrimoire.Interp.loadOperand MojoGrimoire.Interp.loadGetter MojoGrimoire.Interp.loadArgs MojoGrimoire.Interp.loadArg MojoGrimoire.Interp.evalLogic MojoGrimoire.Interp.evalArgs MojoGrimoire.Interp.callFun MojoGrimoire.Interp.evalCall MojoGrimoire.Interp.evalListArg MojoGrimoire.Interp.evalRef MojoGrimoire.Interp.execStmt MojoGrimoire.Interp.evalReturn MojoGrimoire.Interp.execWhile MojoGrimoire.Interp.execBlock
 *Definition: evaluation.* Every function below takes fuel and spends one
@@ -196,47 +199,47 @@ uses the same loading order and fills its hidden slot then. A literal
 :::
 
 ```pins
-MojoGrimoire.Interp.destroy 15926402570080590620
+MojoGrimoire.Interp.destroy 8911403882771602268
 
-MojoGrimoire.Interp.runBody 8328560777238851911
+MojoGrimoire.Interp.runBody 9368034546233281504
 
-MojoGrimoire.Interp.destroyOwned 9248500183784686468
+MojoGrimoire.Interp.destroyOwned 533316303765426000
 
-MojoGrimoire.Interp.placeRef 7361846596159343141
+MojoGrimoire.Interp.placeRef 2067611057991369264
 
-MojoGrimoire.Interp.evalExpr 6271580768332794687
+MojoGrimoire.Interp.evalExpr 10315201496766004626
 
-MojoGrimoire.Interp.evalResult 1471399527642281701
+MojoGrimoire.Interp.evalResult 15212823469905001457
 
-MojoGrimoire.Interp.dropAll 4074198633771362730
+MojoGrimoire.Interp.dropAll 3034909925604912163
 
-MojoGrimoire.Interp.evalOperand 7325955271654748075
+MojoGrimoire.Interp.evalOperand 8353761565155734682
 
-MojoGrimoire.Interp.loadOperand 4069771032210011024
+MojoGrimoire.Interp.loadOperand 11410982938532659478
 
-MojoGrimoire.Interp.loadGetter 8889603262232577526
+MojoGrimoire.Interp.loadGetter 17184765878898416020
 
-MojoGrimoire.Interp.loadArgs 13654874733297824450
+MojoGrimoire.Interp.loadArgs 4724678584896021076
 
-MojoGrimoire.Interp.loadArg 9544095821519849093
+MojoGrimoire.Interp.loadArg 3427386697948006321
 
-MojoGrimoire.Interp.evalLogic 942734654797440010
+MojoGrimoire.Interp.evalLogic 7705671407334561692
 
-MojoGrimoire.Interp.evalArgs 2791205505282828864
+MojoGrimoire.Interp.evalArgs 2374730167746868439
 
-MojoGrimoire.Interp.callFun 9685152463929274046
+MojoGrimoire.Interp.callFun 9108540282456367450
 
-MojoGrimoire.Interp.evalCall 14781992164578198599
+MojoGrimoire.Interp.evalCall 12864086862396088185
 
-MojoGrimoire.Interp.evalListArg 12882106225974055628
+MojoGrimoire.Interp.evalListArg 558196359936454528
 
-MojoGrimoire.Interp.evalRef 18365203106352405308
+MojoGrimoire.Interp.evalRef 17574256197185807860
 
-MojoGrimoire.Interp.execStmt 749134551444495820
+MojoGrimoire.Interp.execStmt 17695397500621753896
 
-MojoGrimoire.Interp.evalReturn 256973080962842670
+MojoGrimoire.Interp.evalReturn 10283619782256607528
 
-MojoGrimoire.Interp.execWhile 7998834003076693690
+MojoGrimoire.Interp.execWhile 2238046834756931605
 
-MojoGrimoire.Interp.execBlock 4357369977684405711
+MojoGrimoire.Interp.execBlock 2846190512430444140
 ```

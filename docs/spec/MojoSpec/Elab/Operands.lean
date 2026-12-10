@@ -93,7 +93,7 @@ which enclosing slots need conditional cleanup.
 :::
 
 ```pins
-MojoGrimoire.Elab.Ctx 14892530048549199243
+MojoGrimoire.Elab.Ctx 972242321937680588
 
 MojoGrimoire.Elab.locOperand 7020077843672299932
 
@@ -123,15 +123,15 @@ MojoGrimoire.Elab.directArgs 13420488633529570098
 
 MojoGrimoire.Elab.placeUses 5544010337150784223
 
-MojoGrimoire.Elab.opDrops 6790079850053189602
+MojoGrimoire.Elab.opDrops 16749124000995550216
 
 MojoGrimoire.Elab.splitPost 1772963807828366225
 
 MojoGrimoire.Elab.withDropsOf 11867795796915140270
 
-MojoGrimoire.Elab.consumedSlot 17552855628962477286
+MojoGrimoire.Elab.consumedSlot 11935821371939974234
 
-MojoGrimoire.Elab.transferredArgs 6505813147205476954
+MojoGrimoire.Elab.transferredArgs 9191975615168233753
 
 MojoGrimoire.Elab.consumedIn 18009013839263139254
 

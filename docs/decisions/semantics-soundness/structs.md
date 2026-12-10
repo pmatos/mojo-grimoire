@@ -146,3 +146,56 @@ outside the fragment that forward an existing borrow, use an explicit
 initializer, pass a struct by value or read a field directly in a list
 literal. The fragment registry makes
 `StructFunctions` available to the conformance coverage count.
+
+## Step 2b, part 1: the receiver of an initializer
+
+This part proves facts about the `out self` receiver of `__init__` while
+its body builds it. It admits no new program: no fragment changes, and
+nothing uses the facts yet. The next part, `34-2b-body` in the plan on
+#34, carries them through the shared body and call proof, so that a
+construction through `__init__` reads a whole receiver.
+
+- **Values under construction.** `InitializerValue` and
+  `InitializerFields` describe a receiver that is partly built. It keeps
+  its struct's layout: each struct with fields inside it has a slot for
+  each declared field, in order, even while the field is blank. A whole
+  value is one (`WholeValue.initializerValue`).
+- **Allocation and binding.** The blank receiver that a construction
+  allocates is a value under construction in a new cell, and the old
+  cells are spared (`allocateInitializer_of_check`); it holds nothing
+  unless its struct has no fields. Binding it to `out self` reads
+  nothing and changes no cell (`bindOutReceiver`, for the `bindParams`
+  of #674).
+- **Writes.** Writing a whole value at a declared field path, at any
+  depth, keeps the receiver under construction and spares every part
+  apart from the write (`InitializerValue.writeField_of_check`).
+- **Uninitialized parts.** `ReceiverPathReady` relates the receiver to
+  the checker's uninitialized parts of `self` (`VarState.uninit`): every
+  blank slot at a declared field path lies at or below one of them. It
+  holds of the blank receiver with `[[]]` (`ReceiverPathReady.blank`)
+  and survives each write with the parts that `initPart` leaves
+  (`ReceiverPathReady.write`, through `initPart_preserves_cover`, which
+  shows that splitting a part above the write keeps every other blank
+  covered). A field that the checker counts as initialized holds a whole
+  value (`ReceiverPathReady.read`). Where a return passes the checker's
+  exit tests at the end stage, no part is uninitialized, so the receiver
+  is whole (`ReceiverPathReady.whole_of_exit`).
+
+The facts are about values and paths, not statements, so they do not
+assume a body without `return`. The human assigned `return e` in an
+`__init__` to step 2b (ruling on #709). They cover only writes of whole
+values. `34-2b-body` still needs a lemma for a statement that leaves a
+blank in the receiver: the drop of the old `self` that `initReturns`
+runs before it assigns `e` (`initStore`), and a move out of `self` or of
+a field of it, which the checker records with `uninitialize`.
+
+The new checker facts live in `Check/InitializerCases.lean` (field types
+and distinct field names) and `Check/InitializerPaths.lean` (declared
+paths and `initPart`). The soundness proofs reach the checker through
+them and through `bindings_of_exit` of
+`Check/ElaborationReceiverExit.lean` (ADR-2026-12-04-1042). The runtime
+facts are in `Soundness/InitializerValue.lean` and
+`Soundness/ReceiverPath.lean`.
+`MojoGrimoireTest/Soundness/ReceiverPath.lean` writes `self.inner.first`
+into a blank `Outer` and shows that `self.inner.second` stays blank and
+exactly `inner.second` stays uninitialized.

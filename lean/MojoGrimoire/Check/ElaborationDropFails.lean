@@ -128,45 +128,38 @@ theorem catch_ok {α : Type} {x : CheckM α} {h : CheckError → CheckM α} {s :
   show tryCatch (x.run s) (fun e => (h e).run s) = _
   rw [ok]; rfl
 
-/-- A check run with its typing first on a failure (`typedFirst`) fails
-whenever the check does. -/
-theorem typedFirst_fails {α : Type} (typing : CheckM Unit) {check : CheckM α} {s : State} {e : CheckError}
-    (h : check.run s = .error e) : ∃ e', (typedFirst typing check).run s = .error e' := by
-  unfold MojoGrimoire.Check.typedFirst
-  rw [try_fails _ _ _ _ h]
-  split
-  · unfold rejectAfter
-    cases ht : (inTypePhase typing).run s with
-    | error e' => exact ⟨e',by rw [StateT.run_bind,ht]; rfl⟩
-    | ok pair => exact ⟨e,by rw [bind_value ht]; rfl⟩
-  · exact ⟨e,rfl⟩
-
-/-- A check run with its typing first on a failure succeeds and fails as
-the check does, so it is tracked when the check is. -/
-theorem Tracks.typedFirst {α β : Type} {R : α → β → Prop} {typing typing' : CheckM Unit} {check : CheckM α}
-    {check' : CheckM β} {s lowered : State} (h : Tracks R check check' s lowered) :
-    Tracks R (typedFirst typing check) (typedFirst typing' check') s lowered := by
-  refine ⟨?_,fun e run => ?_⟩
+/-- A check that turns its failure into a constant `d` tracks the same
+check that does: on a failure both handlers run from the states the check started in,
+and the check's success transfers with its value. -/
+theorem tracks_tryCatch_const {α : Type} {x x' : CheckM α} {d : α} {s lowered : State}
+    (same : Same s lowered) (h : Tracks Eq x x' s lowered) :
+    Tracks Eq (tryCatch x (fun _ => pure d)) (tryCatch x' (fun _ => pure d)) s lowered := by
+  refine ⟨?_,?_⟩
   · intro a mid run
-    unfold MojoGrimoire.Check.typedFirst at run ⊢
-    cases hc : check.run s with
+    cases hx : x.run s with
     | error e =>
-      rw [try_fails _ _ _ _ hc] at run
-      split at run
-      · unfold rejectAfter at run
-        obtain ⟨_,_,_,thrown⟩ := bind_success run
-        cases thrown
-      · cases run
-    | ok v =>
-      rw [catch_ok hc] at run
-      obtain ⟨b,out,r,same,frame,low⟩ := h.1 a mid (hc.trans run)
-      exact ⟨b,out,r,same,frame,catch_ok low⟩
-  · cases hc : check.run s with
-    | error e0 =>
-      obtain ⟨e',low⟩ := h.2 e0 hc
-      exact typedFirst_fails typing' low
-    | ok v =>
-      unfold MojoGrimoire.Check.typedFirst at run
-      rw [catch_ok hc] at run; cases run
+      have runS : (tryCatch x (fun _ => pure d)).run s = .ok (d,s) := by
+        rw [try_fails _ _ _ _ hx]; rfl
+      rw [runS] at run; cases run
+      obtain ⟨e', hx'⟩ := h.2 e hx
+      have runL : (tryCatch x' (fun _ => pure d)).run lowered = .ok (d,lowered) := by
+        rw [try_fails _ _ _ _ hx']; rfl
+      exact ⟨d, lowered, rfl, same, Frame.refl _, runL⟩
+    | ok pair =>
+      obtain ⟨v,mid⟩ := pair
+      obtain ⟨v',out,rv,same1,frame,run'⟩ := h.1 v mid hx
+      have runS : (tryCatch x (fun _ => pure d)).run s = .ok (v,mid) := catch_ok hx
+      rw [runS] at run; cases run
+      exact ⟨v', out, rv, same1, frame, catch_ok run'⟩
+  · intro e run
+    cases hx : x.run s with
+    | error _ =>
+      have runS : (tryCatch x (fun _ => pure d)).run s = .ok (d,s) := by
+        rw [try_fails _ _ _ _ hx]; rfl
+      rw [runS] at run; cases run
+    | ok pair =>
+      obtain ⟨v,mid⟩ := pair
+      have runS : (tryCatch x (fun _ => pure d)).run s = .ok (v,mid) := catch_ok hx
+      rw [runS] at run; cases run
 
 end MojoGrimoire.Check.TypeCleanup

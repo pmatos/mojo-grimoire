@@ -22,7 +22,7 @@ theorem fieldRuns {prog : Program} {vars : List VarState} {env : Env} {p : Place
     ScalarRuns prog vars env (.place p) u := by
   intro fuel m calls frame
   have name : v.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
-  obtain ⟨loc, w, lookup, slot, cell⟩ := frame.lookupAny (List.mem_of_find?_eq_some found)
+  obtain ⟨loc, w, lookup, slot, cell⟩ := frame.lookupAny (List.mem_of_find?_eq_some found) (.inr (.inl param.1))
   have whole : WholeValue prog v.ty w := by
     rcases cell with cell | cell
     · obtain ⟨S, hS⟩ := param.2

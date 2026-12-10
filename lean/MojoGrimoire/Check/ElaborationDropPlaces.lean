@@ -3,11 +3,12 @@ import MojoGrimoire.Check.ElaborationDropBelow
 /-!
 The steps of `TypeCleanup.DropBelow` for the checks of places: the check
 that a transferred place has an origin of its own, the checks of a place's
-indices, one by one and with the place typed first. A constant operation
-has no releases and an index's second wrapper needs a hidden cell, which no
-constant holds, so a wrapping of an index is a constant exactly where the
-index is the same constant, and the wrapping checks the same constant
-bounds.
+indices, together and one by one, each indexed place typed before its
+index, and whether a place goes through a struct's getter. A constant
+operation has no releases and an index's second wrapper needs a hidden
+cell, which no constant holds, so a wrapping of an index is a constant
+exactly where the index is the same constant, and the wrapping checks the
+same constant bounds.
 -/
 
 namespace MojoGrimoire.Check.TypeCleanup
@@ -214,46 +215,75 @@ theorem requireOwnOrigin_step (p : Program) (q q' : Place) (w : WrapsPlace q q')
   · intro _; exact tracks_throw _ _
   · intro _; exact Tracks.pure same1 rfl
 
+/-- Whether a place goes through a getter depends only on the types of its
+prefixes, the same in two states of the same shape. -/
+theorem tracks_throughGetter (p : Program) {s lowered : State} (same : Same s lowered) :
+    ∀ q : Place, Tracks Eq (throughGetter p q) (throughGetter p q) s lowered
+  | .var _ => by simp only [throughGetter]; exact Tracks.pure same rfl
+  | .field q _ => by simp only [throughGetter]; exact tracks_throughGetter p same q
+  | .transferred q => by simp only [throughGetter]; exact tracks_throughGetter p same q
+  | .index q _ => by
+    simp only [throughGetter]
+    refine (tracks_tryCatch_const same (tracks_placeTy p same (q := q) (q' := q) rfl)).bind fun t t' mid out eqt same1 _ _ => ?_
+    subst eqt
+    exact Tracks.ite _ (fun _ => Tracks.pure same1 rfl) (fun _ => tracks_throughGetter p same1 q)
+
+/-- A wrapping of a place goes through a getter where the place does. -/
+theorem throughGetter_wraps (p : Program) {q q' : Place} : WrapsPlace q q' →
+    throughGetter p q = throughGetter p q'
+  | .var _ => rfl
+  | .field _ w | .transferred w => by simp only [throughGetter, throughGetter_wraps p w]
+  | .index w _ _ => by simp only [throughGetter, throughGetter_wraps p w, placeTy_wraps p w.strip]
+
 theorem checkIndices_step (p : Program) (q q' : Place) (w : WrapsPlace q q') {s lowered : State}
     (st : Start p s lowered (releasesPlace q')) (h : DropBelow p (5 * sizeOf q + 3)) :
     Tracks Eq (checkIndices p q) (checkIndices p q') s lowered := by
-  simp only [checkIndices]
-  exact Tracks.typedFirst (h.indicesOf q q' s lowered (by omega) w st)
+  simp only [checkIndices_eq]
+  rw [throughGetter_wraps p w]
+  refine (tracks_throughGetter p st.same q').bind fun b b' mid out eqb same frame _ => ?_
+  subst eqb
+  exact h.indicesOf (!b) q q' mid out (by omega) w (st.next same frame fun r m => m)
 
-theorem indicesOf_step (p : Program) (q q' : Place) (w : WrapsPlace q q') {s lowered : State}
+theorem indicesOf_step (p : Program) (typed : Bool) (q q' : Place) (w : WrapsPlace q q') {s lowered : State}
     (st : Start p s lowered (releasesPlace q')) (h : DropBelow p (5 * sizeOf q + 2)) :
-    Tracks Eq (indicesOf p q) (indicesOf p q') s lowered := by
+    Tracks Eq (indicesOf p typed q) (indicesOf p typed q') s lowered := by
   cases w with
   | var x => simp only [indicesOf_atVar]; exact Tracks.pure st.same rfl
   | field f w =>
     rename_i a b
     simp only [indicesOf_atField]
-    exact h.indicesOf a b s lowered (by drop_bound) w (st.sub fun r m => m)
+    exact h.indicesOf typed a b s lowered (by drop_bound) w (st.sub fun r m => m)
   | transferred w =>
     rename_i a b
     simp only [indicesOf_transferred]
     refine (h.requireOwnOrigin a b s lowered (by drop_bound) w (st.sub fun r m => m)).bind
       fun _ _ mid out _ same frame _ => ?_
-    refine (h.indicesOf a b mid out (by drop_bound) w (st.next same frame fun r m => m)).bind
+    refine (h.indicesOf typed a b mid out (by drop_bound) w (st.next same frame fun r m => m)).bind
       fun _ _ mid1 out1 _ same1 frame1 _ => ?_
     exact (tracks_transferable p same1 ((frame.trans frame1).silent st.quiet) w.strip).discard
   | index w i held =>
     rename_i a b ia ib
     simp only [indicesOf_index]
-    refine (h.indicesOf a b s lowered (by drop_bound) w
+    refine (h.indicesOf typed a b s lowered (by drop_bound) w
       (st.sub fun r m => by simp only [releasesPlace]; exact List.mem_append_left _ m)).bind
         fun _ _ mid out _ same frame _ => ?_
-    refine (tracks_operandPlace p same w.strip).bind fun t t' mid1 out1 eqt same1 frame1 _ => ?_
+    refine (Tracks.ite (typed = true) (fun _ => ?_) (fun _ => Tracks.pure same rfl)).bind
+      fun _ _ midT outT _ sameT frameT _ => ?_
+    · refine (tracks_placeTy p same w.strip).bind fun t t' mid1 out1 eqt same1 _ _ => ?_
+      subst eqt
+      exact (tracks_rejectMissingGetter p same1 (some t)).bind
+        fun _ _ mid2 out2 _ same2 _ _ => (tracks_lift same2 _).discard
+    refine (tracks_operandPlace p sameT w.strip).bind fun t t' mid1 out1 eqt same1 frame1 _ => ?_
     subst eqt
     refine (tracks_rejectMissingGetter p same1 t).bind fun _ _ mid2 out2 _ same2 frame2 _ => ?_
     refine (tracks_mark same2).bind fun k k' mid3 out3 eqk same3 frame3 _ => ?_
     subst eqk
     refine (h.checkIndex t ia ib mid3 out3 (by drop_bound) i held
-      (st.next same3 (frame.trans (frame1.trans (frame2.trans frame3)))
+      (st.next same3 ((frame.trans frameT).trans (frame1.trans (frame2.trans frame3)))
         fun r m => by simp only [releasesPlace]; exact List.mem_append_right _ m)).bind
         fun _ _ mid4 out4 _ same4 frame4 _ => ?_
-    have quiet := (frame.trans (frame1.trans (frame2.trans (frame3.trans frame4)))).silent st.quiet
-    have phase := (frame.trans (frame1.trans (frame2.trans (frame3.trans frame4)))).phase st.phase
+    have quiet := ((frame.trans frameT).trans (frame1.trans (frame2.trans (frame3.trans frame4)))).silent st.quiet
+    have phase := ((frame.trans frameT).trans (frame1.trans (frame2.trans (frame3.trans frame4)))).phase st.phase
     refine (tracks_subscript p same4 quiet w.strip k).bind fun _ _ mid5 out5 _ same5 frame5 _ => ?_
     rw [inner_const_iff i held]
     cases hc : constInt ia with

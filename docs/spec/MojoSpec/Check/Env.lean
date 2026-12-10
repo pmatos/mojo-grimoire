@@ -105,7 +105,10 @@ receiver as its first argument. A method callee whose struct lacks the
 method is `missingMethod` for the in-place method of $`p \mathrel{+}= e`
 on a struct that lacks `__iadd__`, and otherwise an unknown attribute of
 the struct's name, as a call written through the struct's name,
-$`S.m(r, \ldots)`, names a method that the struct does not declare. `len` has no signature, since it takes a list or an
+$`S.m(r, \ldots)`, names a method that the struct does not declare. A call
+of an overloaded function that no declaration fits, `f$?`, is no
+matching function, and a call of an overloaded method that none fits,
+`m$?`, is no matching method. `len` has no signature, since it takes a list or an
 array of any type, or an $`\mathsf{Int}`. $`p.m(e^*)` calls a method of the type of $`p`: one of
 a list's methods, or a method of a struct, whose `self` takes $`p`; a
 method of a struct with no parameter at all is rejected. Every type that
@@ -218,39 +221,6 @@ declare, and with `invalidType` otherwise.
 its elements through any number of lists and arrays, or $`t` itself.
 :::
 
-:::readable MojoGrimoire.Check.throughList
-*Definition: list edges.* A field of type $`t` holds the struct it reaches
-through a list when some list wraps it, under any number of arrays and
-lists.
-:::
-
-:::readable MojoGrimoire.Check.successors MojoGrimoire.Check.reach
-*Definition: reachable structs.* A field leads to the struct of its
-element type. The successors of a struct, through the fields whose type
-satisfies a predicate, are the structs that those fields lead to. The
-structs reached from a set within $`n` steps are the set and, step by
-step, the successors of the structs added by the last step that were not
-reached yet, until a step adds none. When the $`n` steps run out before
-that, the search gives nothing, rather than the structs it has reached so
-far.
-:::
-
-:::readable MojoGrimoire.Check.rejectedCycle (pin := MojoGrimoire.Check.elemBase) (pin := MojoGrimoire.Check.throughList) (pin := MojoGrimoire.Check.successors) (pin := MojoGrimoire.Check.reach)
-*Definition: rejected cycles.* A field leads to the struct of its element
-type, through a list when some list wraps it. A cycle of fields none of
-which is through a list is rejected: a struct that holds itself, directly
-or through arrays, has no finite layout. A cycle with a field through a
-list is accepted, whatever its other fields, since the list keeps it
-finite, which Appendix A lists as a divergence. A
-field of the struct $`S` that is not through a list is rejected when it
-leads back to $`S` along fields none of which is through a list. Each
-step of the search adds a struct of the program not reached yet, except
-perhaps the last, which adds only names that the program does not
-declare, so the search ends within one step more than the program has
-structs. A search that runs out of steps rejects the field, so the check
-never accepts a field it has not searched to the end.
-:::
-
 :::readable MojoGrimoire.Check.byValueIn MojoGrimoire.Check.passedByValue
 *Definition: places passed by value.* A value of type $`t` is used by
 value when $`t` is $`\mathsf{Int}`, $`\mathsf{Bool}` or
@@ -304,9 +274,9 @@ MojoGrimoire.Check.repeatsFieldwise 4530826872049176279
 
 MojoGrimoire.Check.repeatedFieldwise 2389014794252075317
 
-MojoGrimoire.Check.callSig 16345580563377610981
+MojoGrimoire.Check.callSig 749042535157145757
 
-MojoGrimoire.Check.methodSig 18018076810225533240
+MojoGrimoire.Check.methodSig 9608514636954409134
 
 MojoGrimoire.Check.seqElem 18068182914413927999
 
@@ -337,14 +307,6 @@ MojoGrimoire.Check.typeNameError 156741063921407353
 MojoGrimoire.Check.typeError 3851967465479419414
 
 MojoGrimoire.Check.elemBase 16519205532748788881
-
-MojoGrimoire.Check.throughList 10906708178436627416
-
-MojoGrimoire.Check.successors 6512508527907147945
-
-MojoGrimoire.Check.reach 7734072837559769329
-
-MojoGrimoire.Check.rejectedCycle 9120252780590850420
 
 MojoGrimoire.Check.byValueIn 1915493493123431187
 

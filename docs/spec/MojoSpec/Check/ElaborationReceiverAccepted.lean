@@ -10,8 +10,8 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.ReceiverPreservation.Resolved MojoGrimoire.Check.ReceiverPreservation.forIn_inv MojoGrimoire.Check.ReceiverPreservation.bind_ok MojoGrimoire.Check.ReceiverPreservation.resolve_grows
-Resolving a struct declaration checks its fields before it records the struct as resolved, so every struct recorded as resolved has fields that pass their checks. Resolution only adds structs to the record.
+:::readable MojoGrimoire.Check.ReceiverPreservation.Resolved MojoGrimoire.Check.ReceiverPreservation.forIn_inv MojoGrimoire.Check.ReceiverPreservation.bind_ok MojoGrimoire.Check.ReceiverPreservation.resolve_grows MojoGrimoire.Check.ReceiverPreservation.resolveReached_grows MojoGrimoire.Check.ReceiverPreservation.resolveParams_grows MojoGrimoire.Check.ReceiverPreservation.resolveSignature_grows
+Resolving a struct declaration checks its fields before it records the struct as resolved, so every struct recorded as resolved has fields that pass their checks. Resolution only adds structs to the record. The struct that a signature reaches, the structs that a list of parameters reaches, and then those of a function's signature, resolve only more.
 :::
 
 :::readable MojoGrimoire.Check.ReceiverPreservation.forIn_marks MojoGrimoire.Check.ReceiverPreservation.TypesAcc MojoGrimoire.Check.ReceiverPreservation.types_fields
@@ -44,4 +44,10 @@ MojoGrimoire.Check.ReceiverPreservation.find_unique 13133820511459212452
 MojoGrimoire.Check.ReceiverPreservation.accepted_types 2320117536450958318
 
 MojoGrimoire.Check.ReceiverPreservation.accepted_struct 5079912987777561571
+
+MojoGrimoire.Check.ReceiverPreservation.resolveReached_grows 14117194455770859812
+
+MojoGrimoire.Check.ReceiverPreservation.resolveParams_grows 1678194722764359200
+
+MojoGrimoire.Check.ReceiverPreservation.resolveSignature_grows 735559030459404395
 ```

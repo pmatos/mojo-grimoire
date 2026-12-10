@@ -17,7 +17,7 @@ when the Lean changes under it.
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.preludeNames MojoGrimoire.Check.resolutionPreludeNames
+:::readable MojoGrimoire.Check.preludeNames
 *Definition: names of the prelude.* An assignment without `var` whose
 target is a name of the standard library's prelude, with no variable in
 scope of that name, assigns the library's declaration, which may not
@@ -34,14 +34,10 @@ assignments keep `unknownVariable`, as does `String`, which is outside the
 subset. A struct or a function of the program of that name hides
 it: an assignment to a function of the program is outside the subset, and one
 to a struct of the program is `unknownVariable`. `List` reads as a type, so
-`List = e` is too. Names used while resolving signatures are a smaller list:
-the declarations Mojo treats as builtins, rather than every immutable prelude
-target. A name of no declaration is Mojo's "implicit declaration",
+`List = e` is too. A name of no declaration is Mojo's "implicit declaration",
 which has no class.
 :::
 
 ```pins
 MojoGrimoire.Check.preludeNames 3668964981225351272
-
-MojoGrimoire.Check.resolutionPreludeNames 3963137824578617632
 ```

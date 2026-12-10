@@ -22,18 +22,25 @@ The type phase follows the order of the compiler's first pass (#96 part
 
 1. A struct of the name of another struct or of a function comes first.
 2. Then the declarations in the order of the source. A free function's
-   signature and body: `main`'s parameters and result are resolved, and
-   then it must take nothing and return nothing, before its conventions
-   and its body; a function of the name of an earlier one fails at its
+   name is checked, then that it has at most one `out` parameter, and
+   then its signature is resolved parameter by parameter, so that a
+   struct that a list or an array parameter or result reaches is
+   resolved at the function's place
+   ([below](#resolving-a-structs-declaration)); `main`'s parameters and
+   result are resolved, and then it must take nothing and return nothing,
+   before its body; a function of the name of an earlier one fails at its
    place. A struct's own declaration, resolved unless a struct before it
-   resolved it already ([below](#resolving-a-structs-declaration)), and
-   then no two of its methods may have one name.
-3. Then each struct in the order of the declarations: its initializer
-   and methods, signature and body, and its destructor's body, in their
-   order; a destructor's signature is checked in step 2. The copy
-   initializer that the compiler synthesizes is checked right after
-   `__init__`, and an implicit one there also meets a field on a cycle
-   that the fixed compiler rejects, field by field. Otherwise such a cycle
+   resolved it already ([below](#resolving-a-structs-declaration)).
+3. Then each struct in the order of the declarations, its members by
+   name: a name's declarations are checked together, in their order, and
+   the names in the order they first appear, so a method that redefines
+   an earlier one of its name is rejected there, before the names that
+   follow, and an earlier body of its name comes first (#360). Its
+   initializer and methods are checked there, signature and body, and its
+   destructor's body; a destructor's signature is checked in step 2. The
+   copy initializer the compiler synthesizes is checked right after
+   `__init__`, where an implicit one also meets a field on a cycle that
+   the fixed compiler rejects, field by field. Otherwise such a cycle
    comes after the last member, and then the copy initializer of a struct
    that declares no `__init__`. A hidden type, `valueAsType`, takes its
    place in that order like any error (#193).
@@ -97,8 +104,7 @@ The compiler resolves a struct's declaration, in step 2, in this order
    Then no `__init__` of a
    `@fieldwise_init` struct repeats the initializer it synthesizes: "'S'
    has an explicitly declared fieldwise initializer", `duplicate` (#449,
-   `order/type_*fieldwise_repeated*`). It comes before every body, a
-   missing `main`, two methods of one name, a cycle and the copy
+   `order/type_*fieldwise_repeated*`). It comes before every body, a missing `main`, a cycle, two methods of one name and the copy
    initializer, and with the resolution in step 2 when an earlier struct
    reaches it through a list.
 2. Then, field by field, a field that is a list or an array of a struct,
@@ -136,9 +142,26 @@ A cycle that this resolution does not close, such as one with a field
 by value, `var p: Pair`, or `struct Pair` with a `__deinit__` and `var
 halves: Array[Pair, 2]`, is rejected in step 3, as before: the compiler says
 "attempt to resolve a recursive reference to declaration", after the
-earlier structs' members. Two methods of one name are reported after
-the resolution, before a later declaration; where the compiler reports
-two with an identical signature is #360.
+earlier structs' members.
+
+Two methods of one struct with an identical signature are "redefinition
+of function 'm' with identical signature", `duplicate`, reported in step
+3 with the struct's members: the compiler checks a name's declarations
+together, in the order the names first appear, so a method that repeats
+an earlier one of its name is rejected after that earlier declaration's
+body and before the names that follow, and before its own body. So they
+come after every free function's body and every struct's own declaration,
+and the structs are taken in the order of the declarations: an earlier
+struct's member or copy initializer comes first, and a later one comes
+after them (#360, `order/type_360_*`). An initializer of the same struct
+declared before them has its body first, and one declared between them
+comes after; a destructor's the same. A struct resolved early through a
+field or a free function's signature still reports them at its place,
+not at the resolution. A field
+and a method of one name are reported in step 2, at the struct's own
+declaration, before a cycle of arrays. Two methods with different
+signatures are overloads, which the compiler accepts and the subset
+leaves out (#417).
 
 A cycle through a list is accepted (D-0006). The pin rejects it in step
 2, as it rejects a cycle of arrays, and the fixed compiler accepts it, so
@@ -156,5 +179,29 @@ step 3; and resolving a struct's whole declaration from
 another's field, which would also report its two methods of one name
 there, where the pin does not.
 
-The model does not yet resolve a struct from a list or array type in a
-function's signature, where the pin does (#359).
+A free function's signature resolves a struct the same way, at the
+function's place (#359, `order/type_359_*`): a list or an array of the
+struct in a parameter, under any number of lists and arrays, or in the
+result, after the parameters, resolves that struct's declaration now. A
+`mut`, `var` or `ref` parameter resolves it only through a list or an
+array of lists or arrays: on the pin `mut x: List[Pair]` and `var x:
+Array[Pair, 1]` leave the cyclic `Pair` to its own place, after `g`'s
+body, while `mut x: List[List[Pair]]` resolves it at `g`; an `imm` or an
+`out` parameter resolves it through one list. A
+parameter of the struct's own type resolves nothing, nor does a type in
+the body. The parameters are resolved in their order, then the result, so
+of two bad structs the first parameter's comes first, and a parameter's
+bad struct comes before the result's. Two `out` parameters are
+rejected first; then each parameter is checked whole before the next: its
+type, a type that no declaration names being the error at the function,
+then a `deinit` convention, then its struct, then a name repeated from an
+earlier parameter, `duplicate`. So `def g(deinit x: Nope)` is the unknown
+type, `def g(x: List[Pair], deinit y: Int)` and `def g(x: Int, x:
+List[Pair])` are `Pair`'s cycle, and `def g(x: Int, x: Int, y: Nope)` is
+the duplicate (`order/type_359_*`, and `#guard`s for the messages of
+`deinit` and two `out` parameters, which have no class yet). The
+resolution comes before the function's body, so
+the error of a struct that the signature reaches comes before an error in
+the body (`type_359_*`), a repeated destructor's among them, while two
+methods of one name stay with the struct's members
+(`order/type_360_signature_*`).

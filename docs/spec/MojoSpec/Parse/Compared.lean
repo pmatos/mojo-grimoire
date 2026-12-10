@@ -79,6 +79,25 @@ as inferred, since no type is expected of them. Otherwise the literal
 keeps what inference gave it with no type expected.
 :::
 
+:::readable MojoGrimoire.Parse.lenConverted
+*Definition: a literal converted for `len`.* Given the form and the type
+of the first element of a literal passed to `len`, and a way to infer
+its other elements given the types expected of them, the literal is
+$`\mathsf{Array}[t, n]` of the first element's type $`t`, with $`t`
+expected of each other element. When the first element has no
+type, as an empty literal, the literal stays open and nothing is
+expected of the others.
+:::
+
+:::readable MojoGrimoire.Parse.literalArg
+*Definition: a literal argument.* Given the form that inference gave a
+literal passed to a parameter, with the parameter's type expected, the
+argument is that form; when the parameter is `mut` or `ref` and the
+literal became an $`\mathsf{Int}`, it is put back in a literal, so that
+it stays a temporary. It infers nothing itself, and its callers pass it
+only the form of a literal.
+:::
+
 ```pins
 MojoGrimoire.Parse.openLiteralTy 18227918652097019939
 
@@ -88,7 +107,7 @@ MojoGrimoire.Parse.foldable 6396045654190727511
 
 MojoGrimoire.Parse.TyEnv.leafTy 10519632799057371446
 
-MojoGrimoire.Parse.TyEnv.literalFit 3288273082155763234
+MojoGrimoire.Parse.TyEnv.literalFit 14059044543708670346
 
 MojoGrimoire.Parse.TyEnv.heldCopy 6557929698418600666
 
@@ -98,5 +117,9 @@ MojoGrimoire.Parse.TyEnv.retype 10498963093091222701
 
 MojoGrimoire.Parse.TyEnv.retypeList 15263874641905515248
 
-MojoGrimoire.Parse.TyEnv.compared 5264692673997671750
+MojoGrimoire.Parse.TyEnv.compared 12865395252679368501
+
+MojoGrimoire.Parse.lenConverted 10627972790977335799
+
+MojoGrimoire.Parse.literalArg 2476466170180608378
 ```

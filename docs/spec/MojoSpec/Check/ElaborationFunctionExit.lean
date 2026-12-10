@@ -18,7 +18,7 @@ A wholly initialized parameter can end. A consumed owned parameter can also end 
 At an ordinary function exit, the mutable parameters must be initialized and every remaining owned value must be in a state in which it may end. Initialized ordinary parameters and fully consumed owned parameters satisfy these obligations together.
 :::
 
-:::readable MojoGrimoire.Check.FunctionExitPreservation.OwnedReady MojoGrimoire.Check.FunctionExitPreservation.consume MojoGrimoire.Check.FunctionExitPreservation.consume_drops
+:::readable MojoGrimoire.Check.FunctionExitPreservation.OwnedReady MojoGrimoire.Check.FunctionExitPreservation.consume MojoGrimoire.Check.FunctionExitPreservation.consume_map MojoGrimoire.Check.FunctionExitPreservation.consume_drops
 Destroying one initialized owned parameter leaves the other bindings alone and preserves reachability and the recorded instantiations in the type and flow phases. A sequence of distinct eligible owned parameters can end in any order, with the final state still fit to return.
 :::
 
@@ -56,4 +56,6 @@ MojoGrimoire.Check.FunctionExitPreservation.param_complete 4067025977514887874
 MojoGrimoire.Check.FunctionExitPreservation.empty_body_exit 8568874928386099537
 
 MojoGrimoire.Check.FunctionExitPreservation.checked_empty 13836678920411054117
+
+MojoGrimoire.Check.FunctionExitPreservation.consume_map 9167727198922683305
 ```

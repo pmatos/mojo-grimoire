@@ -49,7 +49,7 @@ MojoGrimoire.Soundness.Loads 17875033718431114507
 
 MojoGrimoire.Soundness.Loads.read 17319801971010583736
 
-MojoGrimoire.Soundness.operandNow 5342698254588446836
+MojoGrimoire.Soundness.operandNow 8671258812526375564
 
 MojoGrimoire.Soundness.binaryOrder 10532119316439348008
 

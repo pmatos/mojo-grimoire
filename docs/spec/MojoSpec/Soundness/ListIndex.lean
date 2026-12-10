@@ -25,7 +25,7 @@ Locating an element of a variable that holds a list of scalars, whose index eval
 :::
 
 :::readable MojoGrimoire.Soundness.elemRuns
-An element is a scalar value in its list cell. As an operand it is located before later operands run. Evaluating its index can update scalars, and the list cell keeps all of its elements throughout expression evaluation.
+An element of a list variable that is no reference is a scalar value in its list cell. As an operand it is located before later operands run. Evaluating its index can update scalars, and the list cell keeps all of its elements throughout expression evaluation.
 :::
 
 ```pins
@@ -35,5 +35,5 @@ MojoGrimoire.Soundness.positionRuns 10255763604027190259
 
 MojoGrimoire.Soundness.elemRef 17375166760956352821
 
-MojoGrimoire.Soundness.elemRuns 5563575241238212139
+MojoGrimoire.Soundness.elemRuns 12791422839828793675
 ```

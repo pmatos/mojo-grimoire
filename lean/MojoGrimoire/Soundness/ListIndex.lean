@@ -1,7 +1,7 @@
 import MojoGrimoire.Soundness.ListLen
 
 /-!
-Locating an element `xs[i]` of a list variable. The run locates the
+Locating an element `xs[i]` of a list variable that is no reference. The run locates the
 variable, evaluates the index, and only then reads the list in the
 variable's cell and compares the index with its length. An index out of
 bounds ends the run with an error that soundness permits. The index may
@@ -75,11 +75,11 @@ theorem elemRef {prog : Program} {env : Env} {m : Machine} {x : Name} {b : Bindi
 /-- An element yields the scalar in its list cell. An operand locates
 that element before later reads, and an index may call scalar functions. -/
 theorem elemRuns {prog : Program} {env : Env} {vars : List VarState} {x : Name} {v : VarState} {u : Ty} {i : Expr}
-    (found : vars.find? (·.name == x) = some v) (list : v.ty = .list u)
+    (found : vars.find? (·.name == x) = some v) (access : ScalarAccess v.access) (list : v.ty = .list u)
     (init : initialized v.uninit [] = true) (index : ScalarRuns prog vars env i .int) :
     ScalarRuns prog vars env (.place (.index (.var x) i)) u := by
   intro fuel m calls frame
-  obtain ⟨loc, es, lookup, slot, typed⟩ := frame.lookupList found list init
+  obtain ⟨loc, es, lookup, slot, typed⟩ := frame.lookupList found access list init
   have ref (k) (le : k ≤ fuel) := elemRef lookup (show (varBinding loc v).ref = ⟨loc, []⟩ from rfl) slot typed k
     (fun n lt => (index n m (calls.mono (by omega)) frame).value)
   have eval (k) (le : k ≤ fuel) : Executes (evalExpr prog k env (.place (.index (.var x) i))) m

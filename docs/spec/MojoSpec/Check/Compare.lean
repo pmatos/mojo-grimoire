@@ -51,10 +51,10 @@ right that does not fit is a type mismatch, and one that fits an array
 whose comparison does not conform is the method's `violatedConstraint`,
 both found before its elements are built. A
 literal on the left that holds an inner literal of another length than
-one where an `Int` is expected is not converted: the order of SIMD's
-failure and the reads is not yet specified. Neither is an element type
-that holds a struct, nor a literal that would initialize a `Bool`: those
-comparisons are checked without conversion.
+one where an `Int` is expected is converted too, and its constraint fails
+when the call is instantiated. Neither an element type that holds a
+struct, nor a literal that would initialize a `Bool` is converted yet:
+those comparisons are checked without conversion.
 A list of structs compared with an empty literal, `List[P]() == []`, is
 a type mismatch where Mojo gives `violatedConstraint`.
 So is a `Bool` compared with one, in the type phase (`boolLiteralMisfit`).
@@ -84,12 +84,10 @@ that has a type, such as `List[u]()` or one that inference typed. A literal fits
 other type, except that whether one fits $`\mathsf{Bool}` is not yet
 specified: that fit, and the fit of an element whose type the form does not
 give, is unknown, and so is the fit of a literal with an unknown element
-and no element that does not fit. On the left, so is the fit of an
-inner literal of another length than one where an $`\mathsf{Int}` is
-expected: the order of SIMD's failure and the reads is not yet
-specified, and such a literal is checked without conversion.
-Off the left, such an inner literal fits as Mojo types it, which
-the type phase uses (`typedSimdLeft`).
+and no element that does not fit. An inner literal of another length
+than one where an $`\mathsf{Int}` is expected fits as Mojo types it: the
+comparison converts it, and its constraint fails when the call is
+instantiated.
 :::
 
 :::readable MojoGrimoire.Check.nestedTest MojoGrimoire.Check.lackingTy
@@ -188,8 +186,9 @@ the method $`m` of its receiver's type (`methodSig`). When the type has
 no such method but a field $`m`, the call is one of the field: when the
 field's type has no `__call__`, it is `missingMethod` of that type and
 `__call__`, once the arguments are typed, since Mojo finds the
-field and types them before it looks up `__call__`. Otherwise the
-error of `methodSig` stands. A field whose struct type declares
+field and types them before it looks up `__call__`. A call that no
+method of the name fits is `noMatchingMethod` once the arguments are
+typed too. Otherwise the error of `methodSig` stands. A field whose struct type declares
 `__call__` never reaches this rule: inference makes the call one of the
 method, on the place $`p.m`.
 :::
@@ -199,9 +198,9 @@ MojoGrimoire.Check.binaryMisfit 6923297633895849814
 
 MojoGrimoire.Check.convertsTo 16975883388625724563
 
-MojoGrimoire.Check.literalFits 17318447398142778245
+MojoGrimoire.Check.literalFits 7204983726537705511
 
-MojoGrimoire.Check.elemsFit 7834146946175549470
+MojoGrimoire.Check.elemsFit 7530583115103369417
 
 MojoGrimoire.Check.nestedTest 6591903967742504066
 
@@ -211,7 +210,7 @@ MojoGrimoire.Check.literalTy 6427052623030964828
 
 MojoGrimoire.Check.holdsLiteral 14076027834999513687
 
-MojoGrimoire.Check.operandFit 3871735476374466310
+MojoGrimoire.Check.operandFit 10123559716764237148
 
 MojoGrimoire.Check.fitTy 10411612434990089336
 
@@ -245,5 +244,5 @@ MojoGrimoire.Check.rightParamOf 7886158151512438097
 
 MojoGrimoire.Check.methodBinaryTy 10037846033912567083
 
-MojoGrimoire.Check.calledMethodSig 11397204562476547955
+MojoGrimoire.Check.calledMethodSig 10549153273629311487
 ```

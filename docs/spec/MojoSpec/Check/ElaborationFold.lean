@@ -14,8 +14,8 @@ open MojoSpecSite
 Erasing cleanup and temporary fills preserves the integer and truth values of an expression and its folded-code diagnostic. The same holds for all operands of a call or literal and all indices of a place. Any two expressions that erase to the same terms therefore have identical folding results.
 :::
 
-:::readable MojoGrimoire.Check.FoldPreservation.folds_append MojoGrimoire.Check.FoldPreservation.folds_drops MojoGrimoire.Check.FoldPreservation.folds_dropsAfter MojoGrimoire.Check.FoldPreservation.folds_assign MojoGrimoire.Check.FoldPreservation.folds_elabStmt MojoGrimoire.Check.FoldPreservation.folds_elabBlockLive MojoGrimoire.Check.FoldPreservation.folds_elabBody
-A block holds a folded expression when either half of a concatenation does. Inserted strict and conditional drops contribute none. Liveness can insert them before an assignment, on branch and loop edges, or around a body without changing the observation.
+:::readable MojoGrimoire.Check.FoldPreservation.folds_append MojoGrimoire.Check.FoldPreservation.folds_drops MojoGrimoire.Check.FoldPreservation.folds_dropList MojoGrimoire.Check.FoldPreservation.folds_dropsAfter MojoGrimoire.Check.FoldPreservation.folds_assign MojoGrimoire.Check.FoldPreservation.folds_elabStmt MojoGrimoire.Check.FoldPreservation.folds_elabBlockLive MojoGrimoire.Check.FoldPreservation.folds_elabBody
+A block holds a folded expression when either half of a concatenation does. Inserted strict and conditional drops contribute none, whether a list of them or the drops of a statement's values with the kept ones last. Liveness can insert them before an assignment, on branch and loop edges, or around a body without changing the observation.
 :::
 
 :::readable MojoGrimoire.Check.folds_skipEntry
@@ -55,7 +55,7 @@ MojoGrimoire.Check.FoldPreservation.folds_elabStmt 17326985272663634019
 
 MojoGrimoire.Check.FoldPreservation.folds_elabBlockLive 15563020251170295666
 
-MojoGrimoire.Check.FoldPreservation.folds_elabBody 12119883975628817603
+MojoGrimoire.Check.FoldPreservation.folds_elabBody 3223326251423548438
 
 MojoGrimoire.Check.folds_skipEntry 15458633847652231931
 
@@ -68,4 +68,6 @@ MojoGrimoire.Check.FoldPreservation.folds_tempStmt 11901303225422487265
 MojoGrimoire.Check.FoldPreservation.folds_tempBlock 15544681188352034152
 
 MojoGrimoire.Check.programFolds_elabProgram 5032409315274546892
+
+MojoGrimoire.Check.FoldPreservation.folds_dropList 17583858499744915428
 ```

@@ -46,11 +46,12 @@ type:
 * a literal has its type, but a string literal is rejected outside
   `print`;
 * the indices of a place are checked (`indicesOf`) as Mojo types
-  the place, from its variable outward: when that fails with an error of
-  the type phase, the place is typed in that order first (`typePlace`),
-  so that an unknown variable or field, or a type that cannot be indexed,
-  comes before an index's error (`checkIndices`); a place
-  through a struct's getter keeps the index's error (`throughGetter`).
+  the place, from its variable outward: each place that a subscript
+  indexes is typed before its index, so that an unknown variable or
+  field, or a type that cannot be indexed, comes before the index's
+  error, and each index is checked once (`checkIndices`); a place
+  through a struct's getter is not typed there, and keeps the index's
+  error (`throughGetter`).
   A subscript of a struct that declares a setter but no getter gives
   `missingMethod` of its getter once its receiver is typed, before its
   index (`rejectMissingGetter`);
@@ -75,6 +76,9 @@ type:
   A method call $`p.m(e^*)` takes its signature from `calledMethodSig`:
   when the receiver's type has no method $`m` but a field $`m`, it is a
   call of that field, rejected once its arguments are typed.
+  A call of an overloaded name that no declaration fits is
+  `noMatchingInit`, or `noMatchingMethod` for $`p.m(e^*)`, once its
+  arguments are typed, so that an argument's own error comes first.
   The errors of a call come in Mojo's order (`callOrder`): each
   argument's own expression first, typed by `ownArgs`, a literal by its
   elements, then the number of arguments, each argument's type and
@@ -115,7 +119,11 @@ type:
   with no type expected are built in order (`literalElems`): an empty one
   has no type, and one with elements is checked in full, its copies
   included. The copy of any other element comes after the literal's
-  misfit (`copyLast`);
+  misfit (`copyLast`). An empty literal that writes its list type,
+  $`\mathsf{List}[u]()`, is `valueAsType` of a name $`u` hides, or
+  `unknownVariable` of one that names no declaration, before anything
+  else about it, so also before its convention rejects it as a temporary
+  passed `mut` (`rejectTypeName`);
 * $`[e]_{\mathsf{Int}}` has the type of $`e`, which must be an
   $`\mathsf{Int}`. Passed to a parameter, a literal whose type is
   not a list or an array is checked as a value, as is any literal
@@ -278,11 +286,10 @@ Checking the arguments gives the mark of each.
 A constant index that is negative or past the last element is a check
 of the instantiation phase, which the other phases skip: into an array
 or an `Int`, an error of the body, and into a list, an error that fails
-as a call does (`InstEvent`). In the
-type phase, a comparison whose left literal holds an inner literal of
-another length where an $`\mathsf{Int}` is expected, and fits the other
-operand, types the literal and checks the other operand, read by
-reference (`typedSimdLeft`). A source-visible destruction is checked at its annotated use. Getter operands retain their receiver and their cleanup until the consuming operation loads them.
+as a call does (`InstEvent`). A comparison whose left literal holds an
+inner literal of another length where an $`\mathsf{Int}` is expected
+converts that literal, and its constraint fails when the call is
+instantiated. A source-visible destruction is checked at its annotated use. Getter operands retain their receiver and their cleanup until the consuming operation loads them.
 
 A call of `print` used as a value checks and marks its arguments: a string
 literal is written as it is, and any other value is checked by reference at
@@ -290,33 +297,33 @@ a type `print` writes, and the call has the type $`\mathsf{None}`.
 :::
 
 ```pins
-MojoGrimoire.Check.checkExprAs 2522110039567916017
+MojoGrimoire.Check.checkExprAs 17066466358585892409
 
-MojoGrimoire.Check.checkOperands 5638014273918495816
+MojoGrimoire.Check.checkOperands 5176165010058523044
 
-MojoGrimoire.Check.typeArg 122994083359218462
+MojoGrimoire.Check.typeArg 17878584968001461868
 
-MojoGrimoire.Check.typeArgs 4132631355016105959
+MojoGrimoire.Check.typeArgs 8549924952464214319
 
-MojoGrimoire.Check.ownArgs 3133286655279693244
+MojoGrimoire.Check.ownArgs 12224719066562834140
 
-MojoGrimoire.Check.literalElems 954562124382158195
+MojoGrimoire.Check.literalElems 12663235933868943946
 
-MojoGrimoire.Check.lenLiteral 13022192749940685788
+MojoGrimoire.Check.lenLiteral 16834398868549674329
 
-MojoGrimoire.Check.lenFirst 1589368306090664623
+MojoGrimoire.Check.lenFirst 10922269501596184160
 
-MojoGrimoire.Check.checkArgs 2772899919585427567
+MojoGrimoire.Check.checkArgs 13117320988196698766
 
-MojoGrimoire.Check.checkArg 14307925710907471503
+MojoGrimoire.Check.checkArg 6788617720766891474
 
-MojoGrimoire.Check.checkIndices 15211334485166966016
+MojoGrimoire.Check.checkIndices 17188905053346847901
 
-MojoGrimoire.Check.indicesOf 12661936624550318392
+MojoGrimoire.Check.indicesOf 2670476094098127152
 
-MojoGrimoire.Check.checkIndex 1947510553291698527
+MojoGrimoire.Check.checkIndex 8757476967805482690
 
-MojoGrimoire.Check.requireOwnOrigin 2350695079744767181
+MojoGrimoire.Check.requireOwnOrigin 10075095263587359660
 
-MojoGrimoire.Check.typePlace 7638003285558918375
+MojoGrimoire.Check.typePlace 6210327706866504018
 ```

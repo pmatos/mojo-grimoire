@@ -21,7 +21,7 @@ An expression, a list or a place free of releases wraps itself: each operation s
 :::
 
 :::readable MojoGrimoire.Check.TypeCleanup.elabExpr_wraps MojoGrimoire.Check.TypeCleanup.elabOps_wraps MojoGrimoire.Check.TypeCleanup.elabLate_wraps MojoGrimoire.Check.TypeCleanup.elabPlace_wraps
-The second pass wraps an expression free of releases, whatever it is given as live afterwards and at the top of a statement or not; it wraps each operand of a list, each subscript read late, and each place, whether or not the releases after its last index are deferred. A constant operation gets no releases, and an index gets a second wrapper only for the hidden cells made inside it.
+The second pass wraps an expression free of releases, whatever it is given as live afterwards and at the top of a statement or not; it wraps each operand of a list, each subscript read late, each literal built once its operation reads its operands, and each place, whether or not the releases after its last index are deferred. A constant operation gets no releases, and an index gets a second wrapper only for the hidden cells made inside it.
 :::
 
 :::readable MojoGrimoire.Check.TypeCleanup.placeDrops_wraps MojoGrimoire.Check.TypeCleanup.IndexHeld.placeDrops MojoGrimoire.Check.TypeCleanup.indexEarly_wraps MojoGrimoire.Check.TypeCleanup.indexExpr_wraps MojoGrimoire.Check.TypeCleanup.indexExpr_held

@@ -151,6 +151,16 @@ give $`0` for a zero divisor, as Mojo defines them. Constant indices and
 execution use the same functions.
 :::
 
+:::readable MojoGrimoire.Core.overloadName MojoGrimoire.Core.baseName MojoGrimoire.Core.noMatchName MojoGrimoire.Core.ambiguousName MojoGrimoire.Core.isNoMatchName MojoGrimoire.Core.isAmbiguousName MojoGrimoire.Core.markedBaseName
+*Definition: the names of overloads.* The declarations of an overloaded
+name `f` stand under names of their own, in the order of the file: the
+first under `f`, and the $`i`-th after it under `f$i`. The name a
+declaration was written with drops that index, and a name with no index
+is its own. A call of `f` that fits no declaration names `f$?`, and one
+that fits two equally well names `f$!`; the name it was written with
+drops those two characters. No name written in a program holds `$`.
+:::
+
 :::readable MojoGrimoire.Core.wrap
 *Definition: wrapping.* An integer wrapped to 64 bits is its residue
 modulo $`2^{64}`, taken in $`[-2^{63}, 2^{63})`: $`n + 2^{63}` modulo
@@ -194,4 +204,18 @@ MojoGrimoire.Core.BinOp.ofMethod 6994519366655477426
 MojoGrimoire.Core.BinOp.arith 5793001935166250634
 
 MojoGrimoire.Core.wrap 5192640480932598721
+
+MojoGrimoire.Core.overloadName 4214391160982324477
+
+MojoGrimoire.Core.baseName 9169530580400445186
+
+MojoGrimoire.Core.noMatchName 11853470893304623526
+
+MojoGrimoire.Core.ambiguousName 14234876996064175691
+
+MojoGrimoire.Core.isNoMatchName 4967537505748102285
+
+MojoGrimoire.Core.isAmbiguousName 18085662206562617756
+
+MojoGrimoire.Core.markedBaseName 2681067213560252006
 ```

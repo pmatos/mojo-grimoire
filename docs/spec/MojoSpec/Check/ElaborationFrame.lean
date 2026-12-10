@@ -38,7 +38,7 @@ Every owned slot collected from an ordinary function’s parameters and local de
 Let an ordinary variable be live after a source expression, with every owned place at that root represented by the whole variable. Every successful cleanup taken from the schedule of the explicit expression preserves its complete visible variable record. This holds for any selected part of the schedule, including cleanup deferred until a getter runs. The condition on owned places holds for every ordinary function and distinguishes receiver fields in destructors.
 :::
 
-:::readable MojoGrimoire.Check.ElaborationFrame.stmt_drop MojoGrimoire.Check.ElaborationFrame.drops_keeps MojoGrimoire.Check.ElaborationFrame.entryDrops_keeps
+:::readable MojoGrimoire.Check.ElaborationFrame.stmt_drop MojoGrimoire.Check.ElaborationFrame.drops_map_keeps MojoGrimoire.Check.ElaborationFrame.drops_keeps MojoGrimoire.Check.ElaborationFrame.entryDrops_keeps
 Block validation clears its operand history and validates each inserted destruction in sequence. For an ordinary function, every variable that is live on entry to the explicit body retains its original binding through successful validation of the function’s destruction preamble.
 :::
 
@@ -121,5 +121,7 @@ MojoGrimoire.Check.ElaborationFrame.stmt_drop 4872083102521137118
 
 MojoGrimoire.Check.ElaborationFrame.drops_keeps 4500148894467740940
 
-MojoGrimoire.Check.ElaborationFrame.entryDrops_keeps 7789990905241303154
+MojoGrimoire.Check.ElaborationFrame.entryDrops_keeps 215959009757015154
+
+MojoGrimoire.Check.ElaborationFrame.drops_map_keeps 4832035880605952643
 ```

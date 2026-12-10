@@ -52,9 +52,7 @@ comes first. `+` and `*` read a list on their left by reference
 its copy comes first, before a misfit, and so do the places that a
 literal on its right copies, unless the literal does not fit the list's
 type, which `+` converts it to (`literalFits`): then the misfit comes
-first. In the type
-phase, a comparison that only that phase converts types its operands
-alone (`typedSimdLeft`). A literal on the left
+first. A literal on the left
 of a comparison that holds a place whose value is not implicitly copyable
 is built once both operands' own expressions are typed, as Mojo
 builds it (`heldLeft`): one that the comparison does not convert, or that
@@ -138,10 +136,8 @@ tries the initializers and gives `noMatchingInit` for `f >= [f, f]`.
 :::readable MojoGrimoire.Check.checkBinary (pin := MojoGrimoire.Check.structMisfit)
 *Rule: binary operations.* `checkExprAs` checks a binary operation by
 `checkBinary`, passing it the checks it makes of the two operands, so
-that this rule lives outside the mutual block of expressions. In the type
-phase, a comparison that only that phase converts (`typedSimdLeft`) types
-its left operand and checks its right one, read by reference, and gives a
-$`\mathsf{Bool}`. Otherwise:
+that this rule lives outside the mutual block of expressions. Its checks
+are:
 
 * a constraint that a right held-copy literal that fits the type of a
   left operand that holds no such place violates (`convertedConstraint`)
@@ -229,7 +225,7 @@ MojoGrimoire.Check.initializerLit 8983490664575081690
 
 MojoGrimoire.Check.boolRhsMisfit 8541837579043754099
 
-MojoGrimoire.Check.checkBinary 828034799588737817
+MojoGrimoire.Check.checkBinary 12205807172554318837
 
 MojoGrimoire.Check.structMisfit 185020710447029872
 

@@ -151,13 +151,13 @@ theorem tempExpr_field {prog : Program} {P : List (Name × Ty)} (noOrigins : NoO
     obtain ⟨callee, hargs, -⟩ := opArg_call h
     have ht := tempArgs_field noOrigins env acc args hargs
     cases hc : Check.callSig prog f with
-    | error => simp [tempExpr, refCallee, hc, Except.toOption, ht]
+    | error => simp [tempExpr, refCallee, hc, Except.toOption, ht, wrapLateGetters_nil]
     | ok sig =>
       have o := noOrigins f sig callee hc
       obtain ⟨self, params, result, origin, generic⟩ := sig
       simp only at o
       subst o
-      simp [tempExpr, refCallee, hc, Except.toOption, ht]
+      simp [tempExpr, refCallee, hc, Except.toOption, ht, wrapLateGetters_nil]
   | .place p, h => by
     rcases opArg_place h with ⟨x, steps, path⟩ | ⟨x, i, rfl, hi⟩
     · simp [tempExpr, tempPlace_fields prog env acc path]
@@ -294,7 +294,9 @@ theorem printOps_field (ctx : Ctx) {P : List (Name × Ty)} (owned : ctx.owned = 
   | nil => rfl
   | cons a rest ih =>
     have ha := opArg_of_expr (h a (.head _))
-    simp [elabPrintOps, (opArg_not_late ha).2, ih fun e mem => h e (.tail _ mem),
+    have hw : wrapLiteral a = false := by
+      cases a <;> simp_all [opArg, opExpr, wrapLiteral]
+    simp [elabPrintOps, (opArg_not_late ha).2, hw, ih fun e mem => h e (.tail _ mem),
       elabExpr_field ctx owned false a _ ha]
 
 /-- An assignment of an expression of the fragment to a variable
@@ -305,7 +307,7 @@ theorem assign_field (ctx : Ctx) (fragment : OpFunctions ctx.prog) {P : List (Na
   have href := buildInPlace_field ctx fragment x e he
   obtain hs | hs := split_no_owned ctx owned (.var x) e e <;>
     simp [elabAssign, owned, elabPlace, elabExpr_field ctx owned true e _ (opArg_of_expr he), href, hs,
-      diff, beforeStore, drops, dropsAfter, keptSlots]
+      diff, beforeStore, drops, dropsAfter, keptSlots, outerOnly]
 
 /-- The value of a `return`, an expression of the fragment, elaborates to
 itself when no slots are owned. -/

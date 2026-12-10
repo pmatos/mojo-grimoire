@@ -38,7 +38,7 @@ An assignment target is replaceable when its variable is a visible mutable local
 A schedule at an expression boundary is a sequence of destructible places, or such a sequence with the replaceable target at one position. In a quiet state outside instantiation, every such schedule succeeds, gives back the expression's type, and keeps the shape of the state.
 :::
 
-:::readable MojoGrimoire.Check.TypeCleanup.Kept MojoGrimoire.Check.TypeCleanup.drop_block
+:::readable MojoGrimoire.Check.TypeCleanup.Kept MojoGrimoire.Check.TypeCleanup.drop_map MojoGrimoire.Check.TypeCleanup.drop_block
 Two states agree up to the current statement when their bindings are aligned and they differ at most in the changes that the current statement records. In a quiet state outside instantiation, a block of strict and conditional destruction statements of destructible places succeeds and keeps the state up to the current statement.
 :::
 
@@ -100,4 +100,6 @@ MojoGrimoire.Check.TypeCleanup.end_target 16471649515732572314
 MojoGrimoire.Check.TypeCleanup.Kept 12796322776638368755
 
 MojoGrimoire.Check.TypeCleanup.drop_block 9100323398561865829
+
+MojoGrimoire.Check.TypeCleanup.drop_map 7846629034622854321
 ```

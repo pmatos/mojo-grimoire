@@ -24,8 +24,8 @@ Finding a variable gives the innermost one of its name and changes nothing; look
 A variable has its own type and shape; a field the type its struct declares and the shape of its base with the field; an element the type of an element and the shape of its base with an element step; `q^` the type and shape of `q`.
 :::
 
-:::readable MojoGrimoire.Check.splitPlace_var MojoGrimoire.Check.splitPlace_field MojoGrimoire.Check.indexed_var MojoGrimoire.Check.indexed_field MojoGrimoire.Check.indicesOf_atVar MojoGrimoire.Check.indicesOf_atField MojoGrimoire.Check.checkIndices_eq
-A variable is its own root with an empty path, and a field extends the path of its base unless the base goes through an element. A variable and a field add no index to check; checking a place's indices types the place first.
+:::readable MojoGrimoire.Check.splitPlace_var MojoGrimoire.Check.splitPlace_field MojoGrimoire.Check.indexed_var MojoGrimoire.Check.indexed_field MojoGrimoire.Check.indicesOf_atVar MojoGrimoire.Check.indicesOf_atField MojoGrimoire.Check.checkIndices_eq MojoGrimoire.Check.throughGetter_index_var MojoGrimoire.Check.checkIndices_var
+A variable is its own root with an empty path, and a field extends the path of its base unless the base goes through an element. A variable and a field add no index to check; checking a place's indices types each place it indexes as it goes, unless the place goes through a struct's getter. An element of a variable whose type declares neither a getter nor a setter goes through none, and a variable has no index to check.
 :::
 
 :::readable MojoGrimoire.Check.requireInit_eq MojoGrimoire.Check.flowThrow_run
@@ -74,7 +74,9 @@ values of its type are used by value.
 :::readable MojoGrimoire.Check.indicesOf_index MojoGrimoire.Check.indicesOf_transferred
 *Rule: the indices of a place, one form at a time.* A variable and a field
 are covered above. A
-subscript checks the indices of the place it indexes, rejects a receiver
+subscript checks the indices of the place it indexes, types that place
+when it is asked to, and must then find a type that can be indexed and is
+not a struct with a setter and no getter, then rejects a receiver
 whose type has a setter and no getter, checks its index as an `Int`,
 records a change of an array that may change, and rejects a constant
 index that is negative or past the last element. A transferred place
@@ -117,11 +119,11 @@ MojoGrimoire.Check.indexed_var 15794122312232661405
 
 MojoGrimoire.Check.indexed_field 15391053958415835725
 
-MojoGrimoire.Check.indicesOf_atVar 10081738084114391429
+MojoGrimoire.Check.indicesOf_atVar 263894870335298348
 
-MojoGrimoire.Check.indicesOf_atField 11054475841807411583
+MojoGrimoire.Check.indicesOf_atField 2246164827962540772
 
-MojoGrimoire.Check.checkIndices_eq 5700599361957513283
+MojoGrimoire.Check.checkIndices_eq 15801169175032885418
 
 MojoGrimoire.Check.requireInit_eq 8665350462676604320
 
@@ -171,9 +173,13 @@ MojoGrimoire.Check.typePlace_index 15734009435555320517
 
 MojoGrimoire.Check.typePlace_transferred 10218132451497829500
 
-MojoGrimoire.Check.indicesOf_index 12475959456335606460
+MojoGrimoire.Check.indicesOf_index 6586492201049247931
 
-MojoGrimoire.Check.indicesOf_transferred 5555757277406236141
+MojoGrimoire.Check.indicesOf_transferred 15985541858452727139
 
 MojoGrimoire.Check.subscript_def 6139517631381420309
+
+MojoGrimoire.Check.throughGetter_index_var 8317835520597012361
+
+MojoGrimoire.Check.checkIndices_var 5050689740956684671
 ```

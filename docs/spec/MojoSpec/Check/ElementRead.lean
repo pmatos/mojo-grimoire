@@ -39,7 +39,7 @@ A place used as an index of a list is validated by reference, and any other expr
 :::
 
 :::readable MojoGrimoire.Check.operandTy_var_missing MojoGrimoire.Check.checkIndex_none MojoGrimoire.Check.checkIndices_missing MojoGrimoire.Check.elemUnknown
-An unknown variable supplies no operand type. Its index can still be checked as an integer, but a successful index check that adds no variable to scope leaves the element without a type and cannot make the read valid.
+An unknown variable supplies no operand type, and an index of an unknown type is checked as an integer. Checking the indices of an unknown variable's element fails, since the variable is typed before its index, so a read of it is never valid.
 :::
 
 :::readable MojoGrimoire.Check.checkArg_ownedPlace
@@ -75,9 +75,9 @@ MojoGrimoire.Check.operandTy_var_missing 1662905549925452463
 
 MojoGrimoire.Check.checkIndex_none 14408604107516077578
 
-MojoGrimoire.Check.checkIndices_missing 945439236064241621
+MojoGrimoire.Check.checkIndices_missing 4129111897468508529
 
-MojoGrimoire.Check.elemUnknown 2217788431855643355
+MojoGrimoire.Check.elemUnknown 6419465013030686275
 
 MojoGrimoire.Check.checkArg_ownedPlace 2879887727827108070
 ```

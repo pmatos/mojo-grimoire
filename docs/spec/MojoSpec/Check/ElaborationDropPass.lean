@@ -16,8 +16,8 @@ A place passed as an argument is read, copied, or required to be mutable. Each o
 The check of an implicit copy depends only on whether copies are checked, which two states of the same shape agree on. Requiring a place to be mutable reads only its variable's access and whether it goes through a transfer. So passing a place by any convention tracks at a wrapping of it.
 :::
 
-:::readable MojoGrimoire.Check.TypeCleanup.tracks_tryCatch_none MojoGrimoire.Check.TypeCleanup.tracks_intElemBool MojoGrimoire.Check.TypeCleanup.tracks_passIntElem
-*Definition: the element of an `Int` at a wrapping.* Whether a place is the element of an `Int` depends only on the declared types of its bindings and the erased place, so the test tracks at a wrapping of it. So does passing the element as the temporary Mojo passes: the place is read, and a `mut` temporary must be mutable. A check that turns a failure into `none` tracks the same check that does.
+:::readable MojoGrimoire.Check.TypeCleanup.tracks_intElemBool MojoGrimoire.Check.TypeCleanup.tracks_passIntElem
+*Definition: the element of an `Int` at a wrapping.* Whether a place is the element of an `Int` depends only on the declared types of its bindings and the erased place, so the test tracks at a wrapping of it. So does passing the element as the temporary Mojo passes: the place is read, and a `mut` temporary must be mutable.
 :::
 
 :::readable MojoGrimoire.Check.TypeCleanup.placeArg_tracks
@@ -30,8 +30,6 @@ MojoGrimoire.Check.TypeCleanup.tracks_implicitCopy 8531438897278973059
 MojoGrimoire.Check.TypeCleanup.tracks_requireMutable 10556075767564323356
 
 MojoGrimoire.Check.TypeCleanup.tracks_passPlace 15469290042383111031
-
-MojoGrimoire.Check.TypeCleanup.tracks_tryCatch_none 5883940597455464284
 
 MojoGrimoire.Check.TypeCleanup.tracks_intElemBool 6671968723836373158
 

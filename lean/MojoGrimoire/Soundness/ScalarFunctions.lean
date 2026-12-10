@@ -12,15 +12,17 @@ program runs its `main`, found among any number of functions, on the
 actual elaborator and interpreter at every fuel and available stack
 depth. The functions take `Int` and `Bool` parameters by `read`, `var` or
 `mut`, and structs by `read`, whose `Int` and `Bool` fields they may read,
-and may declare `List[Int]` and `List[Bool]` locals and read their
-elements. A body may call any of the functions, itself included, whatever
+and may declare `List[Int]` and `List[Bool]` locals, read their
+elements, and change them: assign a whole list or one element, `append`
+and `pop`. A body may call any of the functions, itself included, whatever
 their names, with scalar arguments and with constructions of
 `@fieldwise_init` structs, and the standard library's `len` of an `Int` or
 of a list local. The structs declare no destructor, and elaboration leaves
 them as they are.
 
 The body of every function, run from variables that bind its parameters
-to cells of their own, the caller's for a `mut` parameter, is safe at some
+to cells, the caller's for a `mut` parameter, which two parameters share
+only when both are `read`, is safe at some
 fuel when every function is safe at less fuel, and induction on fuel makes
 every function safe at every fuel. The flow check of a function, from the
 frame of its parameters, supplies the frame of its body and its final
@@ -188,7 +190,19 @@ theorem ParamCells.frame {fd : FunDecl} {store : Array Value} {env : Env} (phase
   have nodup : ((fd.params.reverse.map paramState).map VarState.name).Nodup := by
     rw [names]
     exact (List.reverse_perm _).nodup_iff.mpr distinct
-  refine ⟨perm, nodup, fun v mem => ?_, cells.apart, fun b mem => ?_, noDeinit⟩
+  have access : ∀ prm ∈ fd.params, ScalarAccess (paramState prm).access := fun prm mem =>
+    (params prm mem).elim (fun p => (paramState_scalar p).2.2.1) (fun p => .inr (.inl (paramState_struct p).2.2.1))
+  have plain : ∀ v ∈ fd.params.reverse.map paramState, ¬ v.access matches .alias .. := fun v mem => by
+    obtain ⟨prm, hp, rfl⟩ := List.mem_map.mp mem
+    rcases access prm (List.mem_reverse.mp hp) with h | h | h <;> rw [h] <;> simp
+  have entry : ∀ prm ∈ fd.params, ∀ a, env.lookup (paramState prm).name = some a →
+      ∃ c, (prm, c) ∈ fd.params.zip env ∧ c.1 = prm.name ∧ c.2 = a := fun prm hp a la => by
+    obtain ⟨c, hc⟩ := exists_zip_of_mem_left cells.length.symm hp
+    obtain ⟨name, -⟩ := cells.cells prm c hc
+    rw [Check.paramState_name, ← name, lookup_of_mem envDistinct (List.of_mem_zip hc).2] at la
+    exact ⟨c, hc, name, Option.some.inj la⟩
+  refine ⟨perm, nodup, fun v mem _ => ?_, fun v mem free => ?_, ?_, RefFrame.start plain env,
+    PositionalRooted.start plain, fun b mem => ?_, noDeinit⟩
   · obtain ⟨prm, hp, rfl⟩ := List.mem_map.mp mem
     have hp := List.mem_reverse.mp hp
     obtain ⟨b, hb⟩ := exists_zip_of_mem_left cells.length.symm hp
@@ -207,14 +221,24 @@ theorem ParamCells.frame {fd : FunDecl} {store : Array Value} {env : Env} (phase
       refine ⟨loc, w, ?_, slot, .inr ⟨readOnly, vty ▸ structParam_ty param, vty ▸ typed⟩⟩
       rw [vname, ← name, found, binding]
       simp [varBinding, vty, owned]
+  · obtain ⟨prm, hp, rfl⟩ := List.mem_map.mp mem
+    exact absurd (access prm (List.mem_reverse.mp hp)) free
+  · intro v hv w hw ne a b la lb _ _ over
+    obtain ⟨prm, hp, rfl⟩ := List.mem_map.mp hv
+    obtain ⟨prm', hp', rfl⟩ := List.mem_map.mp hw
+    obtain ⟨c, hc, name, rfl⟩ := entry prm (List.mem_reverse.mp hp) a la
+    obtain ⟨c', hc', name', rfl⟩ := entry prm' (List.mem_reverse.mp hp') b lb
+    have names : c.1 ≠ c'.1 := by rw [name, name']; simpa [Check.paramState_name] using ne
+    obtain ⟨r, r'⟩ := cells.apart prm c hc prm' c' hc' names over
+    exact ⟨Check.paramState_read r, Check.paramState_read r'⟩
   · obtain ⟨q, hq⟩ := exists_zip_of_mem cells.length mem
     obtain ⟨-, loc, w, binding, slot, -⟩ := cells.cells q b hq
     rw [binding]
     exact (getElem?_eq_some_iff.mp slot).choose
 
 /-- The body of every function of an accepted program of the fragment,
-run from variables that bind its parameters to cells of their own, is
-safe at a fuel when every function is safe with less fuel. It gives back a
+run from variables that bind its parameters to cells, which two parameters
+share only when both are `read`, is safe at a fuel when every function is safe with less fuel. It gives back a
 value of the function's result type and changes no cell but those of its
 parameters and the ones it allocates. A body that reaches its end returns
 nothing, which the missing-return rule allows only in a function

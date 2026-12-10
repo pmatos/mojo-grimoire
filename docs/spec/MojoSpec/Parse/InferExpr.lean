@@ -115,28 +115,10 @@ and uses the place `p`, which is what inference puts in its stead. That
 holds wherever `p` is, also an element of a list or an array, or a field of
 one, which keeps its value.
 
-:::readable MojoGrimoire.Parse.literalArg
-*Definition: a literal argument.* Given the form that inference gave a
-literal passed to a parameter, with the parameter's type expected, the
-argument is that form; when the parameter is `mut` or `ref` and the
-literal became an $`\mathsf{Int}`, it is put back in a literal, so that
-it stays a temporary. It infers nothing itself, and its callers pass it
-only the form of a literal.
-:::
 
 
 
-:::readable MojoGrimoire.Parse.lenConverted
-*Definition: a literal converted for `len`.* Given the form and the type
-of the first element of a literal passed to `len`, and a way to infer
-its other elements given the types expected of them, the literal is
-$`\mathsf{Array}[t, n]` of the first element's type $`t`, with $`t`
-expected of each other element. When the first element has no
-type, as an empty literal, the literal stays open and nothing is
-expected of the others.
-:::
-
-:::readable MojoGrimoire.Parse.inferPlace MojoGrimoire.Parse.inferExpr MojoGrimoire.Parse.inferArgs MojoGrimoire.Parse.inferArg MojoGrimoire.Parse.inferLenArgs MojoGrimoire.Parse.inferLenLiteral MojoGrimoire.Parse.inferList
+:::readable MojoGrimoire.Parse.inferPlace MojoGrimoire.Parse.inferExpr MojoGrimoire.Parse.inferArgs MojoGrimoire.Parse.inferArgsWith MojoGrimoire.Parse.inferArg MojoGrimoire.Parse.inferLenArgs MojoGrimoire.Parse.inferLenLiteral MojoGrimoire.Parse.inferList
 *Definition: the types of places and expressions.* A variable has its
 declared type, a field the type its struct declares, and an element the
 element type of its list or array, or $`\mathsf{Int}` for the element of
@@ -144,7 +126,12 @@ an $`\mathsf{Int}`, and $`p\,\hat{}` the type of $`p`. A literal has its own typ
 `p.copy()` the type of $`p`. A negation gives an $`\mathsf{Int}`, `not` a
 $`\mathsf{Bool}`, and a binary operator the type of its result, as above.
 A call or a method call
-has the result of its signature. A call of a struct that cannot be built
+has the result of its signature; a call of an overloaded function or
+method, `f(…)`, `p.m(…)` or $`S.m(…)`, names the declaration that fits
+its arguments best and has its result, as the section "Overloads the
+subset keeps" sets out (`TyEnv.overloadCall`); each argument is
+inferred once, for the choice and for the declaration chosen
+(`inferArgsWith`). A call of a struct that cannot be built
 still has the struct's type, so that validation reports why, and `len`
 gives an $`\mathsf{Int}`. Its one argument, when the program declares no
 function or struct `len` and no variable hides it, is inferred by `inferLenArgs`: a
@@ -251,21 +238,19 @@ $`p` itself.
 :::
 
 ```pins
-MojoGrimoire.Parse.literalArg 2281211208117759758
+MojoGrimoire.Parse.inferPlace 8727814849259766149
 
-MojoGrimoire.Parse.lenConverted 10627972790977335799
+MojoGrimoire.Parse.inferExpr 2195320005217465118
 
-MojoGrimoire.Parse.inferPlace 13453472044196676494
+MojoGrimoire.Parse.inferArgs 9564837831229481954
 
-MojoGrimoire.Parse.inferExpr 1094062907108845447
+MojoGrimoire.Parse.inferArg 7016576502457453764
 
-MojoGrimoire.Parse.inferArgs 2903232116428649722
+MojoGrimoire.Parse.inferLenArgs 9469553225669911644
 
-MojoGrimoire.Parse.inferArg 15500216005287988588
+MojoGrimoire.Parse.inferLenLiteral 6312817935442669455
 
-MojoGrimoire.Parse.inferLenArgs 5784919966097743386
+MojoGrimoire.Parse.inferList 12924537012160720409
 
-MojoGrimoire.Parse.inferLenLiteral 15628470244391889433
-
-MojoGrimoire.Parse.inferList 11948682490625333670
+MojoGrimoire.Parse.inferArgsWith 15510219642048331135
 ```

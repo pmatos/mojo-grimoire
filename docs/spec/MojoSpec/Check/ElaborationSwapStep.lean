@@ -23,13 +23,13 @@ Typing the arguments of a call, its own arguments, the operands of a list built 
 :::
 
 ```pins
-MojoGrimoire.Check.SwapPreservation.SwapBelow 6286773118037552493
+MojoGrimoire.Check.SwapPreservation.SwapBelow 15677751671417352600
 
 MojoGrimoire.Check.SwapPreservation.typePlace_step 17703551084744555896
 
 MojoGrimoire.Check.SwapPreservation.requireOwnOrigin_step 9672891159990800117
 
-MojoGrimoire.Check.SwapPreservation.indicesOf_step 5004440895257043330
+MojoGrimoire.Check.SwapPreservation.indicesOf_step 6527350795351376025
 
 MojoGrimoire.Check.SwapPreservation.checkIndices_step 15164185596703007154
 

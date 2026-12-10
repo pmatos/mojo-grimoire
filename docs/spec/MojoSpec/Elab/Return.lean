@@ -27,7 +27,10 @@ place operands and those that the later operands use live after it. The
 places a literal operand reads are read when `print` reads it, so every
 other operand keeps the places of the literals before and after it alive
 until then, and the places the literal itself reads and no later read
-uses die once it is built, before `print` writes. A
+uses die once it is built, before `print` writes; its elements are
+evaluated in turn, with what the later operands use and the places of
+the operands read late before it live, as the arguments of a subscript
+read late are. A
 subscript that Mojo reads late calls its getter when `print` reads it, so
 it is made explicit with only the slots live once `print` has read its
 operands, and those of the subscripts read after it: what its getter last
@@ -53,7 +56,7 @@ subscript read late keeps only what its getter's reference points into.
 :::
 
 ```pins
-MojoGrimoire.Elab.elabPrintOps 4224255682568110039
+MojoGrimoire.Elab.elabPrintOps 9850740279446733891
 
 MojoGrimoire.Elab.elabPrintArgs 17824418493245402072
 

@@ -16,8 +16,8 @@ A read of a field of a struct variable is typed from its variable outward, each 
 *Definition: the type of a place of fields.* It is the type of the last field, each field looked up in the struct of the type before it. That type is the one its path of fields leads to.
 :::
 
-:::readable MojoGrimoire.Soundness.splitPlace_fields MojoGrimoire.Soundness.indicesOf_fields MojoGrimoire.Soundness.placeTy_fields
-A place of fields starts from its variable, goes through no element, and has no index to check; its type is found with no change.
+:::readable MojoGrimoire.Soundness.splitPlace_fields MojoGrimoire.Soundness.indicesOf_fields MojoGrimoire.Soundness.throughGetter_fields MojoGrimoire.Soundness.placeTy_fields
+A place of fields starts from its variable, goes through no element and no getter, and has no index to check; its type is found with no change.
 :::
 
 :::readable MojoGrimoire.Soundness.requireInitReads MojoGrimoire.Soundness.CheckReads.ofRun
@@ -49,7 +49,7 @@ MojoGrimoire.Soundness.fieldPath_of_typeOf 637560250774051174
 
 MojoGrimoire.Soundness.splitPlace_fields 1293913241546946267
 
-MojoGrimoire.Soundness.indicesOf_fields 10408940654070752758
+MojoGrimoire.Soundness.indicesOf_fields 1948085859459757319
 
 MojoGrimoire.Soundness.placeTy_fields 10686338490501161158
 
@@ -82,4 +82,6 @@ MojoGrimoire.Soundness.flowThrowReads 5532376460834613346
 MojoGrimoire.Soundness.requireUnchangedReads 7193588259390106112
 
 MojoGrimoire.Soundness.readPlaceReads 3261738103350986703
+
+MojoGrimoire.Soundness.throughGetter_fields 17063750983753731461
 ```

@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.EntryPreservation.Ready MojoGrimoire.Check.EntryPreservation.ReadyPlace MojoGrimoire.Check.EntryPreservation.ready_run MojoGrimoire.Check.EntryPreservation.ready_drops
+:::readable MojoGrimoire.Check.EntryPreservation.Ready MojoGrimoire.Check.EntryPreservation.ReadyPlace MojoGrimoire.Check.EntryPreservation.ready_run MojoGrimoire.Check.EntryPreservation.ready_map MojoGrimoire.Check.EntryPreservation.ready_drops
 A ready target is a whole, initialized variable held with owned or mutable access. Given a list of distinct places, block validation accepts the destruction statements that make ownership explicit if every selected target is ready. This holds for strict and conditional destruction, in either type or flow checking. Each checked destruction preserves the readiness of the other selected variables.
 :::
 
@@ -51,7 +51,9 @@ MojoGrimoire.Check.EntryPreservation.signature_distinct 15381489973275331454
 
 MojoGrimoire.Check.EntryPreservation.drops_entry 17543178467615350311
 
-MojoGrimoire.Check.EntryPreservation.entry_accepts 6363556140538328213
+MojoGrimoire.Check.EntryPreservation.entry_accepts 11157670931677066815
 
 MojoGrimoire.Check.EntryPreservation.elabFun_empty_accepts 1342443924096752976
+
+MojoGrimoire.Check.EntryPreservation.ready_map 10184062730952361873
 ```

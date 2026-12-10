@@ -26,8 +26,10 @@ returned reference becomes a located operand, and a value becomes an
 immediate operand. Both stay marked for copying at the usual load point.
 An owned argument is copied, or its transfer moved, when the arguments
 are loaded. A `read`, `ref` or `mut` argument that is a transfer borrows
-its place, located at once. Passing a value by reference gives it a
-temporary slot. A literal argument that the explicit form wrapped with
+its place, located at once. A subscript read late that is a temporary
+origin argument is read when the arguments are loaded, and its value fills
+its hidden variable, whose place is passed.
+Passing a value by reference gives it a temporary slot. A literal argument that the explicit form wrapped with
 the drops its build makes stays a pending literal: its elements are
 located, and the literal is built, and those places dropped, when the
 arguments are loaded. A borrowed integer literal receives its copy after
@@ -56,7 +58,7 @@ are supplied by the caller.
 :::
 
 ```pins
-MojoGrimoire.Interp.prepareArg 1535332966967351706
+MojoGrimoire.Interp.prepareArg 7965241515205657914
 
 MojoGrimoire.Interp.intElemAt 7404746469781995687
 

@@ -19,7 +19,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 The conventions the parameters of each declaration may have, checked on
 the declaration alone, before its body.
 
-:::readable MojoGrimoire.Check.checkFunctionName MojoGrimoire.Check.checkConventions
+:::readable MojoGrimoire.Check.checkFunctionName MojoGrimoire.Check.checkOuts MojoGrimoire.Check.checkConventions
 *Rule: free functions and conventions.* A free function named `__init__`,
 `__deinit__` or `__del__` is rejected before its body, as `notAMethod`:
 such a name belongs to a method. A function or a method has at most one
@@ -57,7 +57,7 @@ result). A struct declares one destructor: a second declaration is
 ```pins
 MojoGrimoire.Check.checkFunctionName 7616571064208950693
 
-MojoGrimoire.Check.checkConventions 5029643632510362188
+MojoGrimoire.Check.checkConventions 744751437337314303
 
 MojoGrimoire.Check.checkMethodShape 12919906798226154301
 
@@ -66,4 +66,6 @@ MojoGrimoire.Check.checkInitShape 10009827657242986690
 MojoGrimoire.Check.checkDeinitShape 9781113621620135900
 
 MojoGrimoire.Check.checkDeinitDecls 8117805939116707894
+
+MojoGrimoire.Check.checkOuts 3323942074103740561
 ```

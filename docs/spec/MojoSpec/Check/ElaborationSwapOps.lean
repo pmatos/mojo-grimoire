@@ -14,7 +14,7 @@ open MojoSpecSite
 The type of an operand's form, the `__bool__` method of a struct, which the explicit form gives the same parameters and result, and so the passing of a short-circuit's left operand to it, its test, its convention, the type whose method a left operand lacks, and the copies it makes, are the same under the declarations of the explicit form.
 :::
 
-:::readable MojoGrimoire.Check.SwapPreservation.binaryMisfit_eq MojoGrimoire.Check.SwapPreservation.methodBinaryTy_eq MojoGrimoire.Check.SwapPreservation.checkedBinaryTy_eq MojoGrimoire.Check.SwapPreservation.operandFit_eq MojoGrimoire.Check.SwapPreservation.heldCopy_eq MojoGrimoire.Check.SwapPreservation.keepsBefore_eq MojoGrimoire.Check.SwapPreservation.typedSimdLeft_eq MojoGrimoire.Check.SwapPreservation.before_operandMisfit_eq MojoGrimoire.Check.SwapPreservation.operandMisfit_eq MojoGrimoire.Check.SwapPreservation.byRef_eq MojoGrimoire.Check.SwapPreservation.rightParamOf_eq
+:::readable MojoGrimoire.Check.SwapPreservation.binaryMisfit_eq MojoGrimoire.Check.SwapPreservation.methodBinaryTy_eq MojoGrimoire.Check.SwapPreservation.checkedBinaryTy_eq MojoGrimoire.Check.SwapPreservation.operandFit_eq MojoGrimoire.Check.SwapPreservation.heldCopy_eq MojoGrimoire.Check.SwapPreservation.keepsBefore_eq MojoGrimoire.Check.SwapPreservation.before_operandMisfit_eq MojoGrimoire.Check.SwapPreservation.operandMisfit_eq MojoGrimoire.Check.SwapPreservation.byRef_eq MojoGrimoire.Check.SwapPreservation.rightParamOf_eq
 The misfit and the type of a binary operator, how a literal operand fits the other operand, whether a literal holds a place that is not copied implicitly, which rule of comparison applies, and whether an operand is passed by reference, are the same under the declarations of the explicit form.
 :::
 
@@ -58,8 +58,6 @@ MojoGrimoire.Check.SwapPreservation.operandFit_eq 3191653757752466942
 MojoGrimoire.Check.SwapPreservation.heldCopy_eq 889163118669497982
 
 MojoGrimoire.Check.SwapPreservation.keepsBefore_eq 2621579443299281144
-
-MojoGrimoire.Check.SwapPreservation.typedSimdLeft_eq 16959802232187448477
 
 MojoGrimoire.Check.SwapPreservation.before_operandMisfit_eq 13963033620789268485
 

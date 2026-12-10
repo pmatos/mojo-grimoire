@@ -56,7 +56,10 @@ value is dropped, is a local variable of its own, declared where it is made
 (`MojoGrimoire.Elab.tempBlock`), so it dies as one, as the last declared:
 Mojo keeps it alive until the last use of the reference.
 When that last use is the call in whose arguments it is made, it dies with
-that call's temporaries instead, even at the top of a statement.
+that call's temporaries instead, even at the top of a statement. A
+subscript that Mojo reads late is such a temporary too: its hidden
+variable is filled when its getter is read, once the arguments after it
+are evaluated.
 
 A value moved away with `^` is not destroyed: its new owner destroys it.
 Nor is one that `p^.m(…)` gives to a method that takes `var self`. A
@@ -106,8 +109,9 @@ before $`e`, and a value whose last use is one of them dies there, before
 the value. The values that the operation at
 the top of $`e` last uses die with the statement's other values, in the
 order of the owned slots, but the ones a reference it returns may point
-into, which the store reads: they die after the others (`keptSlots`,
-`dropsAfter`). When that operation reads the old value of
+into, which the store reads: they die after the others, with the slots
+that hold them (`keptSlots`, `dropsAfter`). A part that a dying slot
+holds dies with it, whichever group it is in. When that operation reads the old value of
 $`p` too, where it is, Mojo destroys it with them, not after them. It reads where they are the operands of an operator but `and` and
 `or`, and those that a call or a method call takes by reference, the
 receiver among them (`topOperands`); one it copies into a `var`
@@ -119,8 +123,8 @@ parameter dies once the operands are read, as before:
   the new value, when it is not live after the statement, dies after them
   all;
 - the old value of a field, one of those operands (`topPlaces`), dies in
-  the place of its variable, or first when the function does not own the
-  variable, as `self` in `__init__`;
+  the place of that field's slot, right after its variable, or first when
+  the function does not own the variable, as `self` in `__init__`;
 - the old value of an element of a list, or of what a reference bound with
   `ref` points to, which those operands, not their indices, or the
   references they return use (`topDirect`), dies when the new value is
@@ -131,10 +135,12 @@ is stored (`beforeStore`), but those that a reference the operation
 returns may point into, which the store reads through it; the store destroys the old value, unless the
 operation did; the rest die after the statement. When the operation does
 not read the old value, or only a nested one does, the values die after
-the statement, as before.
+the statement, as before. While the store writes a proper part, the
+variable and the parts above it stay live, so the part's new value dies
+where its variable does.
 :::
 
-:::readable MojoGrimoire.Elab.elabStmt MojoGrimoire.Elab.elabBlockLive MojoGrimoire.Elab.elabBlock
+:::readable MojoGrimoire.Elab.elabStmtLive MojoGrimoire.Elab.elabBlockLive MojoGrimoire.Elab.elabStmt MojoGrimoire.Elab.elabStmtLive_snd MojoGrimoire.Elab.elabBlock
 *Definition: the destruction of values.* Given the slots live after a statement:
 
 - a simple statement's expressions are made explicit, and the statement is
@@ -161,14 +167,18 @@ the statement, as before.
 - the test of an `if` is made explicit with the slots live at the start of
   either branch live after it, and each branch starts with the drops of
   the slots live before the `if` that the test neither moves, destroys nor
-  consumes and that are not live at the start of the branch. These drops
-  inspect the slot because it can already be empty on this path;
+  consumes and that are not live at the start of the branch, among them
+  the assigned parts that a slot dying at the start of either branch
+  holds (`heldBy`): on the path where it dies, it destroys them, and on
+  the other one they die at the start of the branch unless it uses them.
+  These drops inspect the slot because it can already be empty on this path;
 - the test of a `while` loop is made explicit with the slots live at the
   start of its body or after the loop live after it, as an `if` test is,
   so an operation in the test destroys a value whose last use it is, also
   when `and` or `or` skips the operand that uses it. As for an
   `if`, the body starts with the drops of the slots live at the loop's
-  head that the test neither moves, destroys nor consumes and that are not
+  head that the test neither moves, destroys nor consumes, nor holds in a
+  slot it destroys or consumes, and that are not
   live at the start of the body, such as one that a test `b.go`, a place,
   only reads and that the body assigns again before any use; the loop is
   followed by the drops of those that are dead after it. Both sets of
@@ -185,8 +195,9 @@ the statement, as before.
 
 A block passes the current scope forward through its statements. On the way
 back it returns both the explicit suffix and the slots live on entry to
-that suffix, which the preceding statement needs. A declaration with no
-value appears as written.
+that suffix, which the preceding statement needs. A statement likewise
+returns the slots live before it, those of `liveStmt`, with its explicit
+form. A declaration with no value appears as written.
 A while test that returns a Boolean reference keeps its origins until execution reads the Boolean. Either outgoing edge releases any origin
 whose last use was the test.
 :::
@@ -194,14 +205,17 @@ whose last use was the test.
 :::readable MojoGrimoire.Elab.elabBody MojoGrimoire.Elab.ownedParams MojoGrimoire.Elab.paramEnv MojoGrimoire.Elab.outResult MojoGrimoire.Elab.outResult_nil MojoGrimoire.Elab.skipEntry MojoGrimoire.Elab.elabFun
 *Definition: function bodies.* A function owns its `var` and `mut`
 parameters and its local variables whose values are dropped, and the
-`out` parameter that is its result; a `mut`
+`out` parameter that is its result, with the assigned parts of these: a
+field that the body replaces dies at its own last use, before the variable
+it belongs to. A `mut`
 parameter, `self` among them, is kept for the caller, so only the old
 value that an assignment replaces dies, at its last use; when several die at once,
 the parameters die first, then the temporaries that a call borrows, then
 the local variables, each the last declared first: the destruction of values knows which
 owned slots are parameters, so that an operation destroys them before its
 temporaries even at the top of a statement (`splitPost`). An owned parameter that its body does not use before it defines it is
-dropped before the body runs; the `out` result is kept for the caller,
+dropped before the body runs, and so is an assigned part of a `var` or
+`mut` parameter that the body replaces before any use; the `out` result is kept for the caller,
 like a `mut` parameter, so only the value an assignment to it replaces
 dies, at its last use (`outResult`); the entry drop of that slot is
 skipped, since it holds an uninitialized blank on entry, which is no value
@@ -237,23 +251,23 @@ MojoGrimoire.Elab.topPlaces 4280974565465525942
 
 MojoGrimoire.Elab.topDrops 4851830574869415382
 
-MojoGrimoire.Elab.storeSplit 8207901672074878012
+MojoGrimoire.Elab.storeSplit 12457461063721214835
 
-MojoGrimoire.Elab.beforeStore 16969217484224631551
+MojoGrimoire.Elab.beforeStore 12025026276773327148
 
 MojoGrimoire.Elab.keptSlots 5228817198067561161
 
-MojoGrimoire.Elab.dropsAfter 11210537196994096926
+MojoGrimoire.Elab.dropsAfter 10868992731084789109
 
-MojoGrimoire.Elab.elabAssign 7633704910406862615
+MojoGrimoire.Elab.elabAssign 7698259612608170357
 
-MojoGrimoire.Elab.elabStmt 11375403403628232352
+MojoGrimoire.Elab.elabStmt 16170278818032574263
 
-MojoGrimoire.Elab.elabBlockLive 13378213408931290162
+MojoGrimoire.Elab.elabBlockLive 15495116820744116242
 
 MojoGrimoire.Elab.elabBlock 17302016011124808687
 
-MojoGrimoire.Elab.elabBody 12277170290884286097
+MojoGrimoire.Elab.elabBody 15872059216722467934
 
 MojoGrimoire.Elab.ownedParams 5274301220578950193
 
@@ -263,13 +277,17 @@ MojoGrimoire.Elab.outResult 7104727928106073074
 
 MojoGrimoire.Elab.outResult_nil 474485785732775423
 
-MojoGrimoire.Elab.skipEntry 12868667305210795896
+MojoGrimoire.Elab.skipEntry 8317558006584587012
 
-MojoGrimoire.Elab.elabFun 13532581258133885143
+MojoGrimoire.Elab.elabFun 2230160129817560608
 
-MojoGrimoire.Elab.elabDeinit 6245528832391791911
+MojoGrimoire.Elab.elabDeinit 4201230633365754194
 
 MojoGrimoire.Elab.elabStruct 5815290456384666371
 
 MojoGrimoire.Elab.elabProgram 551583899916934462
+
+MojoGrimoire.Elab.elabStmtLive 15153946784116398435
+
+MojoGrimoire.Elab.elabStmtLive_snd 4941703082564434782
 ```

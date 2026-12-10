@@ -21,11 +21,11 @@ Running two pieces of a block concatenates their new bindings in reverse declara
 :::
 
 :::readable MojoGrimoire.Soundness.ReturnPost MojoGrimoire.Soundness.RunsBlock MojoGrimoire.Soundness.RunsStmt MojoGrimoire.Soundness.ReturnPost.after MojoGrimoire.Soundness.RunsBlock.cons MojoGrimoire.Soundness.RunsBlock.nil MojoGrimoire.Soundness.RunsStmt.ofExec MojoGrimoire.Soundness.RunsStmt.pass
-When every function is safe to call with less fuel, execution of a statement or block preserves the corresponding store agreement and records its new bindings. It finishes normally only where it is marked as able to. A `return` inside it gives back a value of the result type of the body, changes no cell that the starting variables do not name, whatever ran before it, and leaves a whole value of its type in the cell of each starting variable that the function does not own. The empty block and pass statement preserve the frame, and sequential execution passes the resulting frame to the suffix, which runs only if the statement before it can finish.
+When every function is safe to call with less fuel, execution of a statement or block preserves the corresponding store agreement and records its new bindings. It finishes normally only where it is marked as able to. A `return` inside it gives back a value of the result type of the body, changes no cell that the starting variables do not name, whatever ran before it, and leaves a whole value of its type in the cell of each starting variable that the function does not own and that is no reference bound with `ref`. The empty block and pass statement preserve the frame, and sequential execution passes the resulting frame to the suffix, which runs only if the statement before it can finish.
 :::
 
 :::readable MojoGrimoire.Soundness.RunsStmt.declare MojoGrimoire.Soundness.RunsStmt.assign MojoGrimoire.Soundness.RunsStmt.print
-A declaration of a scalar, or of a list of scalars, enters one fresh name, when its initializer, if any, runs and gives a value of the declared type. Assignment to a variable, an owned one or a `mut` parameter, updates its existing cell, and keeps the variable's name, type and access. Printing values leaves all local bindings intact.
+A declaration of a scalar, or of a list of scalars, enters one fresh name, when its initializer, if any, runs and gives a value of the declared type. Assignment to a variable, an owned one or a `mut` parameter, so one that shares its cell with no other variable that is no reference, updates its existing cell, and keeps the variable's name, type and access. Printing values leaves all local bindings intact.
 :::
 
 ```pins
@@ -57,7 +57,7 @@ MojoGrimoire.Soundness.RunsStmt.pass 5248710741833394884
 
 MojoGrimoire.Soundness.RunsStmt.declare 13471140336671040224
 
-MojoGrimoire.Soundness.RunsStmt.assign 17945451018742784279
+MojoGrimoire.Soundness.RunsStmt.assign 12248925441020348568
 
 MojoGrimoire.Soundness.RunsStmt.print 3997364388188257401
 ```

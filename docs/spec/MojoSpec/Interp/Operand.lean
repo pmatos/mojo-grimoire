@@ -82,11 +82,14 @@ of `e` into that temporary. A named temporary occupies the hidden slot
 that the destruction of values gave it.
 :::
 
-:::readable MojoGrimoire.Interp.lateCall
+:::readable MojoGrimoire.Interp.lateCall MojoGrimoire.Interp.lateTemp
 *Definition: the getter of an operand.* An operand that is a subscript
 read late is a call of its getter, wrapped or not with the drops that
-the destruction of values gave it (`lateGetter`): the getter, its arguments and
-those drops.
+the destruction of values gave it, and, when it is a temporary origin
+argument, with the hidden variable that its getter fills (`lateTemp`):
+the getter, its arguments and those drops. The hidden variable of a
+temporary is peeled off, so that the getter is read, and fills it, when
+the operand is read.
 Preparing each argument preserves its evaluation order. For an owned
 argument, a place, a literal (wrapped with the drops its build makes or
 not) and a transfer are located, and a late getter stays pending. Any other argument yields its result directly in
@@ -121,7 +124,7 @@ MojoGrimoire.Interp.Pending 1362986592600869121
 
 MojoGrimoire.Interp.Operand.ofResult 1072145916266923103
 
-MojoGrimoire.Interp.lateCall 4631013085758888223
+MojoGrimoire.Interp.lateCall 9579388711720883599
 
 MojoGrimoire.Interp.Operand.hasGetter 2101081088892539592
 
@@ -138,4 +141,6 @@ MojoGrimoire.Interp.Operand.literalRank 10517400050444779038
 MojoGrimoire.Interp.literalValues 8249149869351077566
 
 MojoGrimoire.Interp.literalValue 14749118601984850786
+
+MojoGrimoire.Interp.lateTemp 16220034694972243341
 ```

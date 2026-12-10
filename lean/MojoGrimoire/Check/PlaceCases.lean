@@ -84,18 +84,37 @@ theorem indexed_var (x : Name) : splitPlace.indexed (.var x) = false := by
 theorem indexed_field (q : Place) (f : Name) : splitPlace.indexed (.field q f) = splitPlace.indexed q := by
   first | (rw [splitPlace.indexed]; done) | (rw [splitPlace.indexed]; rfl) | (unfold splitPlace.indexed; rfl) | (rw [splitPlace.indexed] <;> (intros; contradiction))
 
-theorem indicesOf_atVar (prog : Program) (x : Name) : indicesOf prog (.var x) = pure () := by
+theorem indicesOf_atVar (prog : Program) (typed : Bool) (x : Name) :
+    indicesOf prog typed (.var x) = pure () := by
   first | (rw [indicesOf]; done) | (rw [indicesOf]; rfl) | (unfold indicesOf; rfl) | (rw [indicesOf] <;> (intros; contradiction))
 
-theorem indicesOf_atField (prog : Program) (q : Place) (f : Name) :
-    indicesOf prog (.field q f) = indicesOf prog q := by
+theorem indicesOf_atField (prog : Program) (typed : Bool) (q : Place) (f : Name) :
+    indicesOf prog typed (.field q f) = indicesOf prog typed q := by
   first | (rw [indicesOf]; done) | (rw [indicesOf]; rfl) | (unfold indicesOf; rfl) | (rw [indicesOf] <;> (intros; contradiction))
 
-/-- Checking the indices of a place types it first, as the compiler does,
-unless a getter reads it, then checks its indices. -/
+/-- Checking the indices of a place types each place it indexes before
+its index, unless a getter reads it. -/
 theorem checkIndices_eq (prog : Program) (p : Place) :
-    checkIndices prog p = typedFirst (do unless ← throughGetter prog p do typePlace prog p) (indicesOf prog p) := by
+    checkIndices prog p = (do indicesOf prog (!(← throughGetter prog p)) p) := by
   first | (rw [checkIndices]; done) | (rw [checkIndices]; rfl) | (unfold checkIndices; rfl) | (rw [checkIndices] <;> (intros; contradiction))
+
+/-- A variable's element goes through no getter when the variable's type,
+found or not, declares neither `__getitem__` nor `__setitem__`. -/
+theorem throughGetter_index_var (prog : Program) (x : Name) (i : Expr) (s : State) {t : Ty}
+    (ty : (tryCatch (placeTy prog (.var x)) (fun _ => pure Ty.unknown) : CheckM Ty).run s = .ok (t, s))
+    (getter : hasMethod prog t "__getitem__" = false) (setter : hasMethod prog t "__setitem__" = false) :
+    (throughGetter prog (.index (.var x) i)).run s = .ok (false, s) := by
+  rw [throughGetter, StateT.run_bind, ty]
+  show (if (hasMethod prog t "__getitem__" || hasMethod prog t "__setitem__") = true then
+    (pure true : CheckM Bool) else pure false).run s = _
+  rw [getter, setter]
+  rfl
+
+/-- A variable goes through no getter. -/
+theorem checkIndices_var (prog : Program) (x : Name) : checkIndices prog (.var x) = pure () := by
+  rw [checkIndices_eq]
+  simp only [throughGetter, indicesOf_atVar]
+  rfl
 
 /-- Requiring a place initialized checks, in the flow phase, that no part
 of it is uninitialized, moved out or built from its fields. -/
@@ -297,14 +316,18 @@ theorem typePlace_transferred (prog : Program) (p : Place) :
           throw (CheckError.transferFromBorrowed p)) := by
   simp only [typePlace]
 
-/-- The indices of a subscript are those of the place it indexes, then its
-own index, checked as an `Int`. A receiver whose type has a setter and no
+/-- The indices of a subscript are those of the place it indexes, then, when
+it is typed, the type of that place, which can be indexed, then its own index, checked as an `Int`. A receiver whose type has a setter and no
 getter is rejected first. A change of an array that may change is
 recorded, and a constant index that is negative or past the last element is
 rejected once the index is evaluated. -/
-theorem indicesOf_index (prog : Program) (p : Place) (i : Expr) :
-    indicesOf prog (.index p i) = (do
-      indicesOf prog p
+theorem indicesOf_index (prog : Program) (typed : Bool) (p : Place) (i : Expr) :
+    indicesOf prog typed (.index p i) = (do
+      indicesOf prog typed p
+      (if typed then do
+        let t ← placeTy prog p
+        rejectMissingGetter prog (some t)
+        let _ ← lift (indexedOf t) else pure () : CheckM Unit)
       let base ← operandTy prog (.place p)
       rejectMissingGetter prog base
       let k ← mark
@@ -322,9 +345,9 @@ theorem indicesOf_index (prog : Program) (p : Place) (i : Expr) :
 
 /-- The indices of a transferred place: it needs an origin of its own, its
 indices are checked, and its value must be transferable. -/
-theorem indicesOf_transferred (prog : Program) (p : Place) :
-    indicesOf prog (.transferred p) = (do
+theorem indicesOf_transferred (prog : Program) (typed : Bool) (p : Place) :
+    indicesOf prog typed (.transferred p) = (do
       requireOwnOrigin prog p
-      indicesOf prog p
+      indicesOf prog typed p
       let _ ← requireTransferable prog p) := by
   simp only [indicesOf]

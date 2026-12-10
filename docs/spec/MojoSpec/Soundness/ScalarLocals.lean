@@ -21,7 +21,11 @@ A declaration is of a scalar or of a list of scalars, and its initializer, if an
 :::
 
 :::readable MojoGrimoire.Soundness.assignVariable MojoGrimoire.Soundness.ScalarCell.nonempty MojoGrimoire.Soundness.execScalarAssign
-Assignment to a variable, owned or a `mut` parameter, evaluates the right side, which may call functions, then locates the target by name, stores the new value and destroys the old value if present. A nonempty cell holds a complete value of its variable's type even after conditional initialization. The resulting store agrees with the updated initialization facts. No cell outside those of the variables changes.
+Assignment to a variable, owned or a `mut` parameter, evaluates the right side, which may call functions, then locates the target by name, stores the new value and destroys the old value if present. Such a variable shares its cell with no other variable that is no reference. A nonempty cell holds a complete value of its variable's type even after conditional initialization. The resulting store agrees with the updated initialization facts. No cell outside those of the variables changes.
+:::
+
+:::readable MojoGrimoire.Soundness.execLocalDecl MojoGrimoire.Soundness.execLocalAssign
+An initializer may change an existing list local as well as scalar cells. Allocation extends the resulting frame. A whole-local assignment, to an owned variable or a `mut` parameter, fills the destination in the resulting frame and destroys its old value when present.
 :::
 
 ```pins
@@ -43,5 +47,9 @@ MojoGrimoire.Soundness.assignVariable 328684931944280344
 
 MojoGrimoire.Soundness.ScalarCell.nonempty 12722426271094584813
 
-MojoGrimoire.Soundness.execScalarAssign 6446281527708172994
+MojoGrimoire.Soundness.execScalarAssign 542833703739422453
+
+MojoGrimoire.Soundness.execLocalDecl 12452359922185973297
+
+MojoGrimoire.Soundness.execLocalAssign 9930475482506819165
 ```

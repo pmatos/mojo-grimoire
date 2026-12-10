@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-A call binds each parameter of a function whose parameters are `Int` or `Bool` values, or `read` structs, to its argument. A `read` or a `var` parameter gets a new cell of its own that holds the value passed; a `mut` parameter gets the caller's own cell of the variable passed to it. A struct parameter gets the cell of the temporary passed to it. The cells of the parameters are apart when the call passes distinct variables to its `mut` parameters.
+A call binds each parameter of a function whose parameters are `Int` or `Bool` values, or `read` structs, to its argument. A `read` or a `var` parameter gets a new cell of its own that holds the value passed; a `mut` parameter gets the caller's own cell of the variable passed to it. A struct parameter gets the cell of the temporary passed to it. When the call passes distinct variables to its `mut` parameters, the cells of two parameters overlap only when both are `read`, which is what the frame of the body needs.
 
 :::readable MojoGrimoire.Soundness.argLocs MojoGrimoire.Soundness.argLocs_map
 The cells that a list of arguments passes by reference are those of its places, in order. Reading evaluated arguments passes by reference the cells that they did.
@@ -25,7 +25,7 @@ Allocating a cell pushes it at the end of the store, and gives the root of that 
 :::
 
 :::readable MojoGrimoire.Soundness.tempLocs MojoGrimoire.Soundness.bindParams_scalar
-The cells of the temporaries that arguments pass are those of the temporaries among them, in order, including the call's temporary for an element of an `Int` passed `mut`. Binding the parameters to arguments, one for each, where each is an argument of its parameter and no cell, of a variable or of a temporary, is passed twice, gives each parameter a cell of its own, apart from the others, that holds a whole value of its type. A value gets a new cell past the end of the store it starts from; a `mut` parameter gets the cell passed, a cell of the caller's variables that holds a scalar of the parameter's type; and a struct parameter gets the cell of its temporary. The function owns neither of the last two, and each temporary passed is bound so. Binding only allocates: it overwrites no cell.
+The cells of the temporaries that arguments pass are those of the temporaries among them, in order, including the call's temporary for an element of an `Int` passed `mut`. Binding the parameters to arguments, one for each, where each is an argument of its parameter and no cell, of a variable or of a temporary, is passed twice, gives each parameter a cell that holds a whole value of its type, which the cell of another parameter overlaps only when both are `read`. A value gets a new cell past the end of the store it starts from; a `mut` parameter gets the cell passed, a cell of the caller's variables that holds a scalar of the parameter's type; and a struct parameter gets the cell of its temporary. The function owns neither of the last two, and each temporary passed is bound so. Binding only allocates: it overwrites no cell.
 :::
 
 ```pins

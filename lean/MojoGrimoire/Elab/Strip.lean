@@ -90,13 +90,18 @@ theorem stripBlock_append (a b : List Stmt) :
   | nil => rfl
   | cons s rest ih => simp [stripBlock, ih]
 
+/-- A list of drops, guarded or not, erases to nothing. -/
+theorem stripBlock_dropList (l : List Place) (ifPresent : Place → Bool) :
+    stripBlock (l.map fun p => if ifPresent p then .dropIfPresent p else .drop p) = [] := by
+  induction l with
+  | nil => rfl
+  | cons p rest ih => cases h : ifPresent p <;> simp [stripBlock, stripStmt, h, ih]
+
 /-- Dropped slots erase to nothing. -/
 theorem stripBlock_drops (owned d : List Place) (ifPresent : Place → Bool) :
     stripBlock (drops owned d ifPresent) = [] := by
   unfold drops
-  induction owned.filter (d.contains ·) with
-  | nil => rfl
-  | cons p rest ih => cases h : ifPresent p <;> simp [stripBlock, stripStmt, h, ih]
+  exact stripBlock_dropList _ ifPresent
 
 /-- The drops of a statement's values, the kept ones last, erase to
 nothing. -/
@@ -154,15 +159,19 @@ theorem stripExprs_elabOps (ctx : Ctx) (es : List Expr) (after held : List Place
     simp only [elabOps]
     split
     · simp [stripExprs, stripExpr_elabLate, stripExprs_elabOps ctx rest after]
-    · split <;> simp [stripExprs, stripExpr_elabExpr, stripExprs_elabOps ctx rest after]
+    · split <;> simp [stripExprs, stripExpr_elabExpr, stripExpr_elabLate, stripExprs_elabOps ctx rest after]
 termination_by structural es
 
-/-- Elaborating a subscript read late only inserts drops. -/
+/-- Elaborating an operand read late, a subscript or a literal, only
+inserts drops. -/
 theorem stripExpr_elabLate (ctx : Ctx) (e : Expr) (after held : List Place) :
     stripExpr (elabLate ctx e after held).out = stripExpr e := by
   match e with
   | .call f args => simp [elabLate, Elaborated.op, Elaborated.opAt, stripExpr_withDropsOf, stripExpr, stripExprs_elabOps]
-  | .method .. | .binary .. | .unary .. | .list .. | .listInit .. | .copy _ | .int _ | .bool _
+  | .list t es =>
+    simp only [elabLate]
+    split <;> simp [Elaborated.op, Elaborated.opAt, stripExpr_withDropsOf, stripExpr, stripExprs_elabOps]
+  | .method .. | .binary .. | .unary .. | .listInit .. | .copy _ | .int _ | .bool _
     | .str _ | .place _ | .transfer _ | .withDrops .. | .temp .. =>
     simp [elabLate]
 termination_by structural e
@@ -189,7 +198,7 @@ theorem stripExprs_elabPrintOps (ctx : Ctx) (args : List Expr) (atLoad : List Pl
   | nil => simp [elabPrintOps, stripExprs]
   | cons e rest ih =>
     simp only [elabPrintOps, stripExprs]
-    split <;> simp [stripExpr_elabExpr, stripExpr_elabLate, ih]
+    split <;> (try split) <;> simp [stripExpr_elabExpr, stripExpr_elabLate, ih]
 
 /-- Elaborating the value of a `return` only inserts drops. -/
 theorem stripExpr_elabReturn (ctx : Ctx) (e : Expr) :
@@ -227,22 +236,22 @@ theorem stripBlock_elabStmt (ctx : Ctx) (s : Stmt) (after : List Place) :
     stripBlock (elabStmt ctx s after) = stripStmt s := by
   match s with
   | .ifElse c a b =>
-    simp [elabStmt, stripBlock, stripStmt, stripBlock_append, stripBlock_drops,
+    simp [elabStmt, elabStmtLive, stripBlock, stripStmt, stripBlock_append, stripBlock_drops,
       stripBlock_elabBlockLive, stripExpr_elabExpr]
   | .whileLoop c body =>
-    simp [elabStmt, stripBlock, stripStmt, stripBlock_append, stripBlock_drops,
+    simp [elabStmt, elabStmtLive, stripBlock, stripStmt, stripBlock_append, stripBlock_drops,
       stripBlock_elabBlockLive, stripExpr_elabExpr]
   | .ret value =>
-    cases value <;> simp [elabStmt, stripBlock, stripStmt, stripExpr_elabReturn]
-  | .pass | .drop _ | .dropIfPresent _ => simp [elabStmt, stripBlock, stripStmt]
+    cases value <;> simp [elabStmt, elabStmtLive, stripBlock, stripStmt, stripExpr_elabReturn]
+  | .pass | .drop _ | .dropIfPresent _ => simp [elabStmt, elabStmtLive, stripBlock, stripStmt]
   | .decl x t init =>
-    cases init <;> simp [elabStmt, stripBlock, stripStmt, stripBlock_dropsAfter,
+    cases init <;> simp [elabStmt, elabStmtLive, stripBlock, stripStmt, stripBlock_dropsAfter,
       stripExpr_elabExpr]
-  | .assign p e => simp [elabStmt, stripBlock_elabAssign]
+  | .assign p e => simp [elabStmt, elabStmtLive, stripBlock_elabAssign]
   | .refDecl .. | .expr _ | .discard _ =>
-    simp [elabStmt, stripBlock, stripStmt, stripBlock_dropsAfter, stripExpr_elabExpr]
+    simp [elabStmt, elabStmtLive, stripBlock, stripStmt, stripBlock_dropsAfter, stripExpr_elabExpr]
   | .print _ =>
-    simp [elabStmt, elabPrintArgs, stripBlock, stripStmt, stripBlock_dropsAfter,
+    simp [elabStmt, elabStmtLive, elabPrintArgs, stripBlock, stripStmt, stripBlock_dropsAfter,
       stripExprs_elabPrintOps]
 
 /-- Computing entry liveness alongside an elaborated block only inserts drops. -/
@@ -252,7 +261,7 @@ theorem stripBlock_elabBlockLive (ctx : Ctx) (b : List Stmt) (after : List Place
   | [] => simp [elabBlockLive, stripBlock]
   | s :: rest =>
     simp only [elabBlockLive, stripBlock, stripBlock_append, stripBlock_elabBlockLive _ rest after]
-    split <;> simp [stripBlock, stripBlock_elabStmt]
+    split <;> simp [stripBlock, elabStmtLive_snd, stripBlock_elabStmt]
 end
 
 /-- Elaborating a block only inserts drops. -/
@@ -262,7 +271,8 @@ theorem stripBlock_elabBlock (ctx : Ctx) (b : List Stmt) (after : List Place) :
 
 /-- Elaborating a function body only inserts drops. -/
 theorem stripBlock_elabBody (prog : Program) (sl : Slots) (env : TyEnv) (params : List Place)
-    (body : List Stmt) : stripBlock (elabBody prog sl env params body) = stripBlock body := by
+    (body : List Stmt) (entry : List Place) :
+    stripBlock (elabBody prog sl env params body entry) = stripBlock body := by
   simp [elabBody, stripBlock_append, stripBlock_drops, stripBlock_elabBlockLive]
 
 /-- The hidden variable of a temporary is one (`isTempName`). -/
@@ -285,15 +295,43 @@ theorem stripExpr_wrapTemp (prog : Program) (env : TyEnv) (o : Option Ty) (a a' 
   · split <;> simp [stripExpr]
   · rfl
 
+/-- Naming the temporaries in arguments keeps their number. -/
+theorem tempArgs_length (prog : Program) (env : TyEnv) (ps : List (Option Ty)) (acc : Temps)
+    (es : List Expr) : (tempArgs prog env ps acc es).1.length = es.length := by
+  match es with
+  | [] => simp [tempArgs]
+  | a :: es =>
+    simp only [tempArgs]
+    split
+    · simp [tempArgs_length prog env ps.tail _ es]
+    · simp [tempArgs_length prog env ps.tail _ es]
+
+/-- Naming the hidden variables of subscripts read late only inserts them. -/
+theorem stripExprs_wrapLateGetters (prog : Program) (env : TyEnv) (ps : List (Option Ty)) :
+    ∀ (acc : Temps) (es es' : List Expr), es.length = es'.length →
+      stripExprs (wrapLateGetters prog env ps acc es es').1 = stripExprs es'
+  | acc, [], [], _ => by simp [wrapLateGetters, stripExprs]
+  | acc, [], _ :: _, same => by simp at same
+  | acc, _ :: _, [], same => by simp at same
+  | acc, a :: as, e' :: es', same => by
+    simp only [wrapLateGetters]
+    split
+    · simp [stripExprs, stripExpr_wrapTemp,
+        stripExprs_wrapLateGetters prog env ps.tail _ as es' (by simpa using same)]
+    · simp [stripExprs, stripExprs_wrapLateGetters prog env ps.tail _ as es' (by simpa using same)]
+
 mutual
 /-- Naming the temporaries in an expression only inserts them. -/
 theorem stripExpr_tempExpr (prog : Program) (env : TyEnv) (acc : Temps) (e : Expr) :
     stripExpr (tempExpr prog env acc e).1 = stripExpr e := by
   match e with
-  | .call _ args | .list _ args | .listInit _ args =>
+  | .call _ args =>
+    simp [tempExpr, stripExpr, stripExprs_tempArgs, stripExprs_wrapLateGetters, tempArgs_length]
+  | .list _ args | .listInit _ args =>
     simp [tempExpr, stripExpr, stripExprs_tempArgs]
   | .method p m args =>
-    simp [tempExpr, stripExpr, stripExprs_tempArgs, stripPlace_tempPlace]
+    simp [tempExpr, stripExpr, stripExprs_tempArgs, stripExprs_wrapLateGetters, tempArgs_length,
+      stripPlace_tempPlace]
   | .unary _ a | .withDrops a _ _ _ | .temp _ a => simp [tempExpr, stripExpr, stripExpr_tempExpr]
   | .binary _ a b => simp [tempExpr, stripExpr, stripExpr_tempExpr]
   | .int _ | .bool _ | .str _ => simp [tempExpr]
@@ -317,7 +355,10 @@ theorem stripExprs_tempArgs (prog : Program) (env : TyEnv) (ps : List (Option Ty
   match es with
   | [] => simp [tempArgs, stripExprs]
   | a :: es =>
-    simp [tempArgs, stripExprs, stripExpr_wrapTemp, stripExpr_tempExpr, stripExprs_tempArgs]
+    simp only [tempArgs]
+    split
+    · simp [stripExprs, stripExpr_tempExpr, stripExprs_tempArgs]
+    · simp [stripExprs, stripExpr_wrapTemp, stripExpr_tempExpr, stripExprs_tempArgs]
 termination_by structural es
 end
 

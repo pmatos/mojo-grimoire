@@ -32,7 +32,7 @@ Reading an element of a list variable held as a local or a parameter of the frag
 A validation that leaves the state as it was changes nothing but the changes recorded.
 :::
 
-:::readable MojoGrimoire.Soundness.missingIndexReads MojoGrimoire.Soundness.elemMissingReads MojoGrimoire.Soundness.checkedListElement
+:::readable MojoGrimoire.Soundness.elemMissingReads MojoGrimoire.Soundness.checkedListElement
 A successful element read requires the list variable to be in scope and its index to give an integer. It gives the scalar type of the list's elements. Index expressions can be nested and may record changes to scalars without altering the variable state.
 :::
 
@@ -51,9 +51,7 @@ MojoGrimoire.Soundness.elemUse 2703166359951460576
 
 MojoGrimoire.Soundness.CheckReads.ofReadOnly 6672737485255355118
 
-MojoGrimoire.Soundness.missingIndexReads 8901690546736948677
-
-MojoGrimoire.Soundness.elemMissingReads 12482454141862011188
+MojoGrimoire.Soundness.elemMissingReads 6758229829094762440
 
 MojoGrimoire.Soundness.checkedListElement 17124659396983861379
 ```

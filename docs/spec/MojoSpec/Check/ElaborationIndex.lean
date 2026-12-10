@@ -18,11 +18,11 @@ Erasing an expression, an operand list or an indexed place preserves its calls i
 Skipping the entry drop of an `out` result keeps the calls in an index.
 :::
 
-:::readable MojoGrimoire.Check.IndexPreservation.NoIndexCalls MojoGrimoire.Check.IndexPreservation.noIndexCalls_union MojoGrimoire.Check.IndexPreservation.noIndexCalls_declared MojoGrimoire.Check.IndexPreservation.noIndexCalls_declaredBlock
+:::readable MojoGrimoire.Check.IndexPreservation.NoIndexCalls MojoGrimoire.Check.IndexPreservation.noIndexCalls_union MojoGrimoire.Check.IndexPreservation.noIndexCalls_declared MojoGrimoire.Check.IndexPreservation.noIndexCalls_declaredBlock MojoGrimoire.Check.IndexPreservation.noIndexCalls_flatMap MojoGrimoire.Check.IndexPreservation.noIndexCalls_foldField MojoGrimoire.Check.IndexPreservation.noIndexCalls_partPlace MojoGrimoire.Check.IndexPreservation.noIndexCalls_orderedParts MojoGrimoire.Check.IndexPreservation.noIndexCalls_assignedParts
 A list of owned slots contains no indexed calls if each place has that property. Combining two such lists preserves it. Locals declared in a statement or block contribute only variable places.
 :::
 
-:::readable MojoGrimoire.Check.IndexPreservation.index_append MojoGrimoire.Check.IndexPreservation.index_drops MojoGrimoire.Check.IndexPreservation.index_dropsAfter MojoGrimoire.Check.IndexPreservation.index_assign MojoGrimoire.Check.IndexPreservation.index_elabStmt MojoGrimoire.Check.IndexPreservation.index_elabBlockLive MojoGrimoire.Check.IndexPreservation.index_elabBody
+:::readable MojoGrimoire.Check.IndexPreservation.index_append MojoGrimoire.Check.IndexPreservation.index_drops MojoGrimoire.Check.IndexPreservation.index_dropList MojoGrimoire.Check.IndexPreservation.index_dropsAfter MojoGrimoire.Check.IndexPreservation.index_assign MojoGrimoire.Check.IndexPreservation.index_elabStmt MojoGrimoire.Check.IndexPreservation.index_elabBlockLive MojoGrimoire.Check.IndexPreservation.index_elabBody
 Making ownership explicit can insert destructions to the left or right of a statement or on a control-flow edge. Every inserted target comes from the owned slots. These places add no calls in indices, and the original statement and its indices remain visible.
 :::
 
@@ -69,7 +69,7 @@ MojoGrimoire.Check.IndexPreservation.index_elabStmt 5797243872616060636
 
 MojoGrimoire.Check.IndexPreservation.index_elabBlockLive 7063281946418195744
 
-MojoGrimoire.Check.IndexPreservation.index_elabBody 10707185514084987250
+MojoGrimoire.Check.IndexPreservation.index_elabBody 10655470436431947252
 
 MojoGrimoire.Check.IndexPreservation.index_tempDecls 11588919699638557746
 
@@ -80,4 +80,16 @@ MojoGrimoire.Check.IndexPreservation.index_tempStmt 13887518308076160998
 MojoGrimoire.Check.IndexPreservation.index_tempBlock 2887596251077756213
 
 MojoGrimoire.Check.indexedCalls_elabProgram 11609773802365449819
+
+MojoGrimoire.Check.IndexPreservation.noIndexCalls_flatMap 13961199510267762877
+
+MojoGrimoire.Check.IndexPreservation.noIndexCalls_foldField 2388545335707175026
+
+MojoGrimoire.Check.IndexPreservation.noIndexCalls_partPlace 275593830182007742
+
+MojoGrimoire.Check.IndexPreservation.noIndexCalls_orderedParts 7831225836582826396
+
+MojoGrimoire.Check.IndexPreservation.noIndexCalls_assignedParts 17852006442290087210
+
+MojoGrimoire.Check.IndexPreservation.index_dropList 3399776721410341588
 ```

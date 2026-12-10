@@ -62,9 +62,7 @@ that names a `read` parameter of a type used by value (`byValueIn`), which Mojo 
 $`\mathsf{escapingReference}` only then; otherwise the other error is
 reported, as before. Nor is it so when one of those structs
 declares no destructor and has a field of arrays on a rejected cycle,
-which Mojo reports as it resolves the struct, nor in a program that declares a
-struct named one of the names the specification treats as builtin while
-resolving signatures.
+which Mojo reports as it resolves the struct.
 :::
 
 :::readable MojoGrimoire.Check.checkFun MojoGrimoire.Check.checkMethod MojoGrimoire.Check.checkInit (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit)
@@ -89,10 +87,12 @@ Each is checked in the phase it is given.
 
 :::readable MojoGrimoire.Check.containerStruct MojoGrimoire.Check.nestedContainer MojoGrimoire.Check.resolveStruct
 *Rule: struct declarations.* A struct's declaration is resolved at its
-place in the source, or earlier, when a struct resolved before it reaches
-it. Its fields, its destructor's shape and its repeated initializers are
-checked first (`checkFieldDecls`), then the signature and shape of each
-of its initializers, in the order they are declared (`checkInitDecls`).
+place in the source, or earlier, when a struct resolved before it, or a
+free function's signature before it, reaches it. Its fields, its
+destructor's shape and its repeated initializers are checked first
+(`checkFieldDecls`), then that it declares no destructor `__del__` twice,
+`duplicate`, then the signature and shape of each of its initializers, in
+the order they are declared (`checkInitDecls`).
 Then no initializer of a
 `@fieldwise_init` struct repeats the one it synthesizes
 (`repeatedFieldwise`), `duplicate`, as Mojo reports "'S' has an
@@ -112,11 +112,16 @@ implicitly, has the method `copy`, so a field named `copy` redefines it,
 the declaration, before the struct's other methods and every body.
 :::
 
-:::readable MojoGrimoire.Check.memberCheck MojoGrimoire.Check.checkStruct
-*Rule: structs.* A struct's members are checked once every free function
-and every struct's own declaration is: its initializer, its destructor,
-checked with the single parameter `deinit self`, and its methods, each with
-its signature and its body, in their order (`memberCheck`, which the flow
+:::readable MojoGrimoire.Check.memberCheck MojoGrimoire.Check.checkStruct MojoGrimoire.Check.memberName MojoGrimoire.Check.addGroup MojoGrimoire.Check.orderedMembers MojoGrimoire.Check.repeatedBefore
+*Rule: structs.* A struct's methods have distinct names: Mojo checks a
+name's declarations together, in their order, and the names in the order
+they first appear, so a method that redefines an earlier one of its name
+is rejected there, after that earlier declaration's body and before the
+names that follow. Its members are checked once every
+free function and every struct's own declaration is: its initializer, its
+destructor, checked with the single parameter `deinit self`, and its
+methods, each with
+its signature and its body, in that order (`memberCheck`, which the flow
 phase uses too). The copy initializer that Mojo synthesizes is
 checked right after `__init__`: the struct's copyability holds, and for
 an implicit one no field, taken in order, leads to a rejected cycle back to
@@ -138,24 +143,12 @@ is the error at its place too. The type phase locates the error of each
 body there, or gives its missing return (`located`).
 :::
 
-:::readable MojoGrimoire.Check.checkTypes MojoGrimoire.Check.declBodies MojoGrimoire.Check.checkFlow
-*Rule: programs.* A program is checked in three phases, the type phase,
-the flow phase and the instantiation phase
+:::readable MojoGrimoire.Check.declBodies MojoGrimoire.Check.checkFlow
+*Rule: the flow phase.* A program is checked in three phases, the type
+phase, the flow phase and the instantiation phase
 (`MojoGrimoire.Check.checkProgram`), and is rejected with the first error
 of the first phase that finds one: Mojo reports its errors in
-tiers.
-
-The type phase follows Mojo's first pass. First, no
-struct has the name of another struct or of a function. Then, in the
-order of the declarations in the source, each free function, `main`'s
-parameters and result resolved before it must take nothing and return
-nothing, before its conventions and body, and
-a function of the name of an earlier one at its place; and each struct's
-own declaration, resolved unless a struct before it resolved it
-(`resolveStruct`), and then no two of its methods have one name. Last,
-each struct's members, in the order of the declarations. A body that can reach its end without returning the result
-it declares is not rejected there: the type phase gives it to the flow
-phase.
+tiers. The type phase has its own section, "The type phase".
 
 The flow phase follows Mojo's pass manager. First,
 the first missing return in the order of the declarations is rejected.
@@ -172,7 +165,7 @@ MojoGrimoire.Check.BodyResult 17882839694158875064
 
 MojoGrimoire.Check.checkBody 7389041654626522985
 
-MojoGrimoire.Check.resolvesBefore 16308935594648004274
+MojoGrimoire.Check.resolvesBefore 8102883885225074472
 
 MojoGrimoire.Check.resolvedBefore 5316218493113587304
 
@@ -190,19 +183,25 @@ MojoGrimoire.Check.containerStruct 13179957797239373147
 
 MojoGrimoire.Check.nestedContainer 8189343124578578157
 
-MojoGrimoire.Check.resolveStruct 1559105161289976727
+MojoGrimoire.Check.resolveStruct 5238675068643753418
 
 MojoGrimoire.Check.memberCheck 5169084219601024924
 
-MojoGrimoire.Check.checkStruct 15509524943172153042
+MojoGrimoire.Check.checkStruct 6559779926927230183
 
 MojoGrimoire.Check.checkCopying 10290883560234934305
 
 MojoGrimoire.Check.located 3041557527262072667
 
-MojoGrimoire.Check.checkTypes 14746846609288866325
-
-MojoGrimoire.Check.declBodies 15604714350986024746
+MojoGrimoire.Check.declBodies 10016240619378074796
 
 MojoGrimoire.Check.checkFlow 3758392472820111538
+
+MojoGrimoire.Check.memberName 16227513644646732290
+
+MojoGrimoire.Check.addGroup 17952852190559361791
+
+MojoGrimoire.Check.orderedMembers 8560118838496108162
+
+MojoGrimoire.Check.repeatedBefore 14262511258198189061
 ```

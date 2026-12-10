@@ -1,0 +1,85 @@
+import VersoManual
+import MojoGrimoire.Parse.BuiltinNames
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+/-!
+The readable blocks of the section that renders
+`MojoGrimoire.Parse.BuiltinNames` (ADR-2026-11-15-2030). Each block
+explains declarations of that module and pins their fingerprint; the build
+fails when the Lean changes under it.
+-/
+
+#doc (Manual) "Builtin names that a struct takes: readable blocks" =>
+
+:::moduleDocs
+:::
+
+The names of the builtin types that a struct of a program takes.
+
+A struct named `Int` or `Bool` shadows the builtin type of that name in
+every type of the program, wherever it stands, before the struct's own
+declaration too: `Int` or `Bool` in a parameter, a result, a field or a
+variable is the struct, and so is the element type of a `List[…]` or an
+`Array[…]`. The name `None` is a keyword, so no struct takes it, and
+`NoneType` is a type of the program from the start. A literal keeps the
+builtin type, which a struct named `Int` or `Bool` does not take: `5` is
+an `IntLiteral` and `True` is a `Bool`, so an `IntLiteral` initializes no
+variable of the struct's type. A `List[…]` or an `Array[…]` whose name a
+struct of the program takes is outside the subset, since the struct takes
+no type arguments.
+
+A program's struct of a builtin type's name is bound before `Self` is
+resolved and before inference writes the types that the program does not.
+
+:::readable MojoGrimoire.Parse.declaresStruct MojoGrimoire.Parse.Ty.bindBuiltin
+*Definition: binding a type.* The program declares a struct named $`n`
+(`declaresStruct`) when one of its struct declarations has that name. A
+type of the name $`\mathsf{Int}` or $`\mathsf{Bool}` is the struct when the
+program declares one of that name, and the builtin type otherwise, also
+as the element type of a list or an array, which is bound in the same
+way. `None` and the other types are left as they are.
+:::
+
+:::readable MojoGrimoire.Parse.Place.bindBuiltin MojoGrimoire.Parse.Expr.bindBuiltin MojoGrimoire.Parse.Expr.listBindBuiltin
+*Definition: binding an expression.* A place and an expression are bound
+wherever a type stands in them: in an index of a place, and in the
+element type of $`\mathsf{List}[T](\ldots)`. A literal's type is
+inference's and is not bound.
+:::
+
+:::readable MojoGrimoire.Parse.Stmt.bindBuiltin MojoGrimoire.Parse.Stmt.blockBindBuiltin
+*Definition: binding a block.* A statement's types and expressions are
+bound, and those of the statements it holds.
+:::
+
+:::readable MojoGrimoire.Parse.FunDecl.bindBuiltin MojoGrimoire.Parse.StructDecl.bindBuiltin MojoGrimoire.Parse.bindBuiltinNames
+*Definition: binding a program.* Each function's parameter, result and body
+types are bound; the field types of each struct, its initializers, its
+destructor's and its methods' types too. A whole program is bound before
+`Self` is resolved.
+:::
+
+```pins
+MojoGrimoire.Parse.declaresStruct 9662902818472346756
+
+MojoGrimoire.Parse.Ty.bindBuiltin 12654799438756936253
+
+MojoGrimoire.Parse.Place.bindBuiltin 5330810499613792295
+
+MojoGrimoire.Parse.Expr.bindBuiltin 7758072732776797177
+
+MojoGrimoire.Parse.Expr.listBindBuiltin 9504660852121104446
+
+MojoGrimoire.Parse.Stmt.bindBuiltin 8882037088262238806
+
+MojoGrimoire.Parse.Stmt.blockBindBuiltin 6023699013035741999
+
+MojoGrimoire.Parse.FunDecl.bindBuiltin 10667725228739344892
+
+MojoGrimoire.Parse.StructDecl.bindBuiltin 9281228833193402195
+
+MojoGrimoire.Parse.bindBuiltinNames 12412772203383485308
+```

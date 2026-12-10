@@ -1,0 +1,27 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "a 1",
+    "drop 1",
+    "mid",
+    "end 2 3",
+    "drop 3",
+    "drop 2",
+    "--",
+    "a 5",
+    "drop 5",
+    "mid",
+    "end 2 3",
+    "drop 3",
+    "drop 2",
+    "--",
+    "a 1",
+    "drop 1",
+    "mid",
+    "end 2 3",
+    "drop 3",
+    "drop 2"
+  ],
+  "class": null,
+  "diagnostic": null
+}

@@ -146,7 +146,9 @@ struct with the order of its members. The only decorator is
 (`fnRemoved`), after the decorator too. `parseLines` also gives every function, method,
 initializer and destructor in the order of the file, with the lines of its
 statements, and each declaration, a replaced `__init__` or `__deinit__`
-included, with its struct and the line of its `def`.
+included, with its struct and the line of its `def`. The builtin type names
+that the program's structs take are bound to them as it is read
+(`bindBuiltinNames`).
 :::
 
 ```pins
@@ -190,7 +192,7 @@ MojoGrimoire.Parse.addFun 7896299472636129246
 
 MojoGrimoire.Parse.decls 6988410408260135465
 
-MojoGrimoire.Parse.parseLines 1756686188392211614
+MojoGrimoire.Parse.parseLines 13673098709760676241
 
 MojoGrimoire.Parse.parseRaw 18278574751963141852
 ```

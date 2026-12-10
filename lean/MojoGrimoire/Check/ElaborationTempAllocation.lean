@@ -51,22 +51,44 @@ theorem preserves (p : Program) (env : TyEnv) (o : Option Ty) (a next : Expr) (a
     · simpa only [wrapTemp,flag,Bool.false_eq_true,ite_false] using Allocates.same (prog := p) (start := acc)
     · simpa only [wrapTemp,flag,ite_true] using Allocates.issue (prog := p) (start := acc) .same t (permit t rfl)
 
+/-- Naming the hidden variables of the subscripts read late allocates only
+origin types of the argument parameters. -/
+theorem wrapLateGetters_allocates (p : Program) (env : TyEnv) (ps : List (Option Ty)) :
+    ∀ (acc : Temps) (es es' : List Expr), (∀ t, some t ∈ ps → OriginType p t) →
+      Allocates p acc (wrapLateGetters p env ps acc es es').2
+  | acc, [], _, _ => by exact .same
+  | acc, _ :: _, [], _ => by exact .same
+  | acc, a :: as, e' :: es', allows => by
+    simp only [wrapLateGetters]
+    have head (t : Ty) (h : ps.head?.join = some t) : OriginType p t := by
+      cases ps with
+      | nil => simp at h
+      | cons x xs => have e : x = some t := h; exact allows t (e ▸ List.mem_cons_self)
+    split
+    · exact (preserves p env _ _ _ _ head).trans
+        (wrapLateGetters_allocates p env ps.tail _ as es'
+          (fun t h => allows t (List.mem_of_mem_tail h)))
+    · exact wrapLateGetters_allocates p env ps.tail acc as es'
+        (fun t h => allows t (List.mem_of_mem_tail h))
+
 mutual
 theorem expr_allocates (p : Program) (env : TyEnv) (acc : Temps) (e : Expr) : Allocates p acc (tempExpr p env acc e).2 := by
   match e with
   | .call name args =>
-    simp only [tempExpr]; apply args_allocates
-    intro t ht
-    apply paramTypes_permitted p env (.call name args) t
-    unfold paramTypes
-    split at ht <;> simp_all
+    simp only [tempExpr]
+    refine (args_allocates p env _ acc args ?_).trans (wrapLateGetters_allocates p env _ _ args _ ?_)
+    · intro t ht; apply paramTypes_permitted p env (.call name args) t
+      unfold paramTypes; split at ht <;> simp_all
+    · intro t ht; apply paramTypes_permitted p env (.call name args) t
+      unfold paramTypes; split at ht <;> simp_all
   | .method obj name args =>
     simp only [tempExpr]
-    apply (place_allocates p env acc obj).trans; apply args_allocates
-    intro t ht
-    apply paramTypes_permitted p env (.method obj name args) t
-    unfold paramTypes
-    split at ht <;> simp_all
+    refine (place_allocates p env acc obj).trans ((args_allocates p env _ _ args ?_).trans
+      (wrapLateGetters_allocates p env _ _ args _ ?_))
+    · intro t ht; apply paramTypes_permitted p env (.method obj name args) t
+      unfold paramTypes; split at ht <;> simp_all
+    · intro t ht; apply paramTypes_permitted p env (.method obj name args) t
+      unfold paramTypes; split at ht <;> simp_all
   | .unary _ a | .temp _ a | .withDrops a _ _ _ => simpa only [tempExpr] using expr_allocates p env acc a
   | .binary op a b =>
     simp only [tempExpr]
@@ -94,7 +116,9 @@ theorem args_allocates (p : Program) (env : TyEnv) (tys : List (Option Ty)) (acc
       | nil => simp at h
       | cons x xs => have e : x = some t := h; exact allows t (e ▸ List.mem_cons_self)
     have tail (t : Ty) (h : some t ∈ tys.tail) := allows t (List.mem_of_mem_tail h)
-    exact (expr_allocates p env acc a).trans ((preserves p env _ _ _ _ head).trans (args_allocates p env _ _ rest tail))
+    split
+    · exact (expr_allocates p env acc a).trans (args_allocates p env _ _ rest tail)
+    · exact (expr_allocates p env acc a).trans ((preserves p env _ _ _ _ head).trans (args_allocates p env _ _ rest tail))
 termination_by structural es
 end
 

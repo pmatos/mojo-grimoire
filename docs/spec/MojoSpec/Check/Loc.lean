@@ -36,8 +36,9 @@ long as the reference: it is left out of the origins, and the
 reference may not be changed through it. A `return` rejects it as
 $`\mathsf{escapingReference}` (`MojoGrimoire.Check.refReturn`),
 and so does a place's index in validation's strict pass
-(`MojoGrimoire.Check.checkProgram`); a subscript read late is never
-left out.
+(`MojoGrimoire.Check.checkProgram`). A subscript that Mojo reads late is
+such a temporary too: its getter fills a hidden variable when the operand
+is read, and the reference points into it.
 
 A location passed `mut` or passed mutably to `ref` must be disjoint from
 every other location in the call. A method receiver participates in the
@@ -181,11 +182,11 @@ MojoGrimoire.Check.lateCall 15260884347478406855
 
 MojoGrimoire.Check.lateArgs 4666821377822146840
 
-MojoGrimoire.Check.locOfAs 13465094642843223239
+MojoGrimoire.Check.locOfAs 468318735012015902
 
 MojoGrimoire.Check.placeOf 9449606092232237243
 
-MojoGrimoire.Check.originsOf 15105483487141983517
+MojoGrimoire.Check.originsOf 12912923062039556465
 
 MojoGrimoire.Check.locOf 4749290519612735949
 

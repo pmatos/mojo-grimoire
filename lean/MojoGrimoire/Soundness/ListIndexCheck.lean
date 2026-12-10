@@ -111,26 +111,13 @@ theorem CheckReads.ofReadOnly {α : Type} {x : CheckM α} (h : CallInput.ReadOnl
   obtain rfl := h _ _ _ ok
   exact ⟨rfl, trivial⟩
 
-/-- Checking the index of an element of a missing variable reads the
-state, when its check reads the state in which indices are checked. -/
-theorem missingIndexReads {prog : Program} {s : Check.State} {i : Expr} {Q : Ty → Prop}
-    (value : CheckReads (checkExprAs prog false i) (TypeCleanup.indexStateOf s) Q) :
-    CheckReads (checkIndex prog none i) s (fun _ => True) := by
-  rw [Check.checkIndex_none]
-  exact inIndexReads (CheckReads.bind value fun t _ =>
-    (ScalarCheck.expectSame .call .int t).weaken fun _ _ => trivial)
-
-/-- Checking an index of a list whose variable is missing fails if the
-index's check preserves the frame. -/
-theorem elemMissingReads {prog : Program} {s : Check.State} {x : Name} {i : Expr} {Q : Ty → Prop} {R : Ty → Prop}
-    (missing : s.vars.find? (·.name == x) = none)
-    (value : CheckReads (checkExprAs prog false i) (TypeCleanup.indexStateOf s) Q) (asRef : Bool) :
+/-- Reading an element of a list whose variable is missing fails, so it
+reads the state. -/
+theorem elemMissingReads {prog : Program} {s : Check.State} {x : Name} {i : Expr} {R : Ty → Prop}
+    (missing : s.vars.find? (·.name == x) = none) (asRef : Bool) :
     CheckReads (checkExprAs prog asRef (.place (.index (.var x) i))) s R := by
-  have index := missingIndexReads value
   intro c t s' ok
-  exact False.elim (Check.elemUnknown (s := {s with changes := c}) missing (fun mid run => by
-    rw [(index c _ mid run).1]
-    exact missing) ok)
+  exact False.elim (Check.elemUnknown (s := {s with changes := c}) missing ok)
 
 /-- Reading an element of a named list variable, at an index whose own
 check reads the state, reads the state. Success types the index at `Int`
@@ -143,12 +130,12 @@ theorem checkedListElement {prog : Program} {s : Check.State} {L : List Name} {P
     CheckReads (checkExprAs prog ref (.place (.index (.var x) i))) s
       (ScalarTypedAs prog (Strict s) s.vars (.place (.index (.var x) i))) := by
   cases found : s.vars.find? (·.name == x) with
-  | none => exact elemMissingReads found (index false) ref
+  | none => exact elemMissingReads found ref
   | some v =>
     have name : v.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
     obtain ⟨access, u, ty, scalar⟩ :=
       locals.list (List.mem_of_find?_eq_some found) (name ▸ inL) (by rwa [name])
     exact (elemUse mode found access ty scalar list str index ref).weaken fun _ ⟨rfl, init, typed⟩ =>
-      .elem found ty scalar init typed
+      .elem found access ty scalar init typed
 
 end MojoGrimoire.Soundness

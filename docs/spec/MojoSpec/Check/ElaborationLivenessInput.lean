@@ -26,7 +26,7 @@ Every place, expression and operand list in the source grammar has an empty list
 Naming temporaries in a source expression cannot introduce an ordinary source slot as an explicit target. The same holds for any input that already excludes that slot, including receiver expressions and nested indices. The counter, types and prior declarations in the temporary accumulator may be arbitrary.
 :::
 
-:::readable MojoGrimoire.Check.ExpressionLiveness.wrapTemp_keeps_slot MojoGrimoire.Check.ExpressionLiveness.tempExpr_keeps_slot MojoGrimoire.Check.ExpressionLiveness.tempPlace_keeps_slot MojoGrimoire.Check.ExpressionLiveness.tempArgs_keeps_slot
+:::readable MojoGrimoire.Check.ExpressionLiveness.wrapTemp_keeps_slot MojoGrimoire.Check.ExpressionLiveness.wrapLateGetters_keeps_slot MojoGrimoire.Check.ExpressionLiveness.tempExpr_keeps_slot MojoGrimoire.Check.ExpressionLiveness.tempPlace_keeps_slot MojoGrimoire.Check.ExpressionLiveness.tempArgs_keeps_slot
 The same exclusion holds for every place distinct from each generated cell. This includes field or index places at an ordinary root even when the index embeds additional IR.
 :::
 
@@ -66,4 +66,6 @@ MojoGrimoire.Check.ExpressionLiveness.tempExpr_keeps_slot 12597265580091731732
 MojoGrimoire.Check.ExpressionLiveness.tempPlace_keeps_slot 1732370743742297225
 
 MojoGrimoire.Check.ExpressionLiveness.tempArgs_keeps_slot 11203063331944658337
+
+MojoGrimoire.Check.ExpressionLiveness.wrapLateGetters_keeps_slot 2229487309398703841
 ```

@@ -69,7 +69,7 @@ MojoGrimoire.Check.SlotPreservation.locSlots_nullary 11239229643032181164
 
 MojoGrimoire.Check.SlotPreservation.keptSlots_nullary 16383845120567258911
 
-MojoGrimoire.Check.SlotPreservation.elab_terminal_call 7140030657264167420
+MojoGrimoire.Check.SlotPreservation.elab_terminal_call 3571761089413810893
 
 MojoGrimoire.Check.SlotPreservation.elabFun_single_call 4625141847495594168
 

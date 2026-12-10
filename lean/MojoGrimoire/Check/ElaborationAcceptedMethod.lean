@@ -109,7 +109,7 @@ theorem method_input_state (p : Program) (s out : State) (x method : Name) (ty :
   have arity : (places xs).length = xs.length := by simp [places]
   have resolved : calledMethodSig p ty method (places xs).length (typeArgs p (places xs)) = pure sig := by
     simp [calledMethodSig,arity,callee]
-  have indices : checkIndices p (.var x) = pure () := by rw [checkIndices,indicesOf]; rfl
+  have indices : checkIndices p (.var x) = pure () := checkIndices_var p x
   rw [checkExprAs.eq_9,indices,pure_bind] at checked
   obtain ⟨receiverType,before,found,checked⟩ := bind_success checked
   rw [typed] at found
