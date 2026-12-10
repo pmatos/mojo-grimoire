@@ -50,23 +50,8 @@ theorem expr_shared {prog : Program} {L : List Name} :
     · have builtin : opBuiltinLen prog f args = true :=
         Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr len.1, len.2⟩
       have argsOk : opArgs prog [] args = true := by
-        have matched := len.2
-        cases args with
-        | nil => simp at matched
-        | cons a rest =>
-          cases rest with
-          | cons b tail => simp at matched
-          | nil =>
-            cases a with
-            | place p =>
-              cases p <;> first
-                | solve | simp at matched
-                | (rw [opArgs_eq_all]; exact List.all_eq_true.mpr (by
-                    intro e mem
-                    have equal := List.mem_singleton.mp mem
-                    rw [equal]
-                    exact opArg_of_expr (by simp [opExpr, List.lookup])))
-            | _ => simp at matched
+        match args, len.2 with
+        | [.place (.var _)], _ => simp [opArgs, opArg, opExpr, List.lookup]
       simp [opExpr, opListUses, List.lookup, free, argsOk, builtin]
     · obtain ⟨shape, uses⟩ := exprs_shared args exprsOk
       simp [opExpr, opListUses, List.lookup, free, shape, noElemMut_shared, mutable, uses]

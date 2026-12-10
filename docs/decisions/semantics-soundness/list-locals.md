@@ -193,7 +193,7 @@ assignment of a list literal of scalar elements to a whole list local
 assigned value of a scalar variable (`opListPop`, `opListMutation`).
 `runOpFunctions` proves soundness for that grammar. The pinned
 `ListFunctions` predicate keeps its definition, and `soundListFunctionsV2`
-proves `ListFunctions.v2` sound through it
+proves `ListFunctions.v2` sound through `runOpFunctions`
 ([reading and changing list elements](list-elements.md)).
 
 The proof uses these facts:

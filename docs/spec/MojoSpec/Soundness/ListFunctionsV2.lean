@@ -33,5 +33,5 @@ Every program of the second version of the fragment of list locals belongs to th
 :::
 
 :::readable MojoGrimoire.Soundness.soundListFunctionsV2 (fingerprint := "14023232921188832075")
-Every valid source program of the second version of the fragment of list locals, with its implicit operations made explicit once, finishes, runs out of fuel or stops at an index out of bounds, at every fuel and the default stack depth. No run of such a program gets stuck or is rejected.
+Every valid source program of the second version of the fragment of list locals, with its implicit operations made explicit once, finishes, runs out of fuel or stack, or stops at an index out of bounds, at every fuel and the default stack depth. No run of such a program gets stuck or is rejected.
 :::

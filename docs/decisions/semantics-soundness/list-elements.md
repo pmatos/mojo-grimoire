@@ -11,10 +11,10 @@ covers every program that `ListFunctions` covers.
 
 Theorem `soundListFunctionsV2` proves `SoundOnSource ListFunctions.v2`
 (`Soundness/ListFunctionsV2.lean`): every accepted source program of the
-fragment, after one elaboration, finishes, runs out of fuel or stops at
-an index out of bounds, at every fuel. `ListFunctions.v2.ops` proves that
-the fragment is contained in `OpFunctions`, the internal grammar of the
-shared proof, which has the reads
+fragment, after one elaboration, finishes, runs out of fuel or stack, or
+stops at an index out of bounds, at every fuel. `ListFunctions.v2.ops`
+proves that the fragment is contained in `OpFunctions`, the internal
+grammar of the shared proof, which has the reads
 ([element reads in the shared proof](list-locals.md#element-reads-in-the-shared-proof))
 and the changes
 ([changes to list locals in the shared proof](list-locals.md#changes-to-list-locals-in-the-shared-proof)):
@@ -24,9 +24,10 @@ theorem, as for `soundListFunctions`. The inclusion is proved expression
 by expression and statement by statement, against the fragment's own
 grammar, so the shared grammar may grow without changing the fragment.
 
-The theorem is pinned with its statement. `ListFunctions` is not yet its
-alias: that waits for a PR that changes only the manifest, for the human
-to approve, and for the Lean PR after it that makes the switch
+The theorem is pinned with its statement. `ListFunctions` is not yet the
+alias of `ListFunctions.v2`: that waits for a PR that changes only the
+manifest, for the human to approve, and for the Lean PR after it that
+makes the switch
 ([widening a fragment](../lean-model-trust.md#widening-a-fragment)).
 
 ## The fragment
