@@ -123,7 +123,9 @@ The `conformance-test` hook classifies every recorded rejection again with
 the current `diagnostics.json` and fails when a class differs from the
 recorded one, so that a change to the patterns cannot move a recorded
 result to another class unnoticed. It runs whenever a recorded result or
-`diagnostics.json` changes. A PR that reclassifies a message on purpose
+`diagnostics.json` changes, and whenever a record of the probe sweep or
+the Lean test that counts the generator's mutations changes (#868). A PR
+that reclassifies a message on purpose
 records the affected programs again in the same PR. The human ruled this
 on 2026-11-22 (#219).
 
