@@ -31,15 +31,15 @@ all the variables.
 :::
 
 ```pins
-MojoGrimoire.Check.Untouched.plainStmt 11542077662502481468
+MojoGrimoire.Check.Untouched.plainStmt 6046808356301517321
 
-MojoGrimoire.Check.Untouched.plainBlock 17588409193034632060
+MojoGrimoire.Check.Untouched.plainBlock 13159459111661997788
 
 MojoGrimoire.Check.Untouched.returnsSelf 7144818242390160676
 
-MojoGrimoire.Check.Untouched.stmtWrites 5774766817119495958
+MojoGrimoire.Check.Untouched.stmtWrites 14164514588901143510
 
-MojoGrimoire.Check.Untouched.blockWrites 17067716395962102710
+MojoGrimoire.Check.Untouched.blockWrites 10365050735936131363
 
 MojoGrimoire.Check.Untouched.stmt_decl_settles 7202123638057939006
 

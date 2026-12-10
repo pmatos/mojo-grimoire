@@ -50,15 +50,15 @@ written.
 ```pins
 MojoGrimoire.Parse.Ty.withSelf 17103339131054620999
 
-MojoGrimoire.Parse.Place.withSelf 17938409079018026660
+MojoGrimoire.Parse.Place.withSelf 16960388703122845046
 
-MojoGrimoire.Parse.Expr.withSelf 7928607763771136788
+MojoGrimoire.Parse.Expr.withSelf 12167718382552316844
 
-MojoGrimoire.Parse.Expr.listWithSelf 5355814469579581688
+MojoGrimoire.Parse.Expr.listWithSelf 4881502216053505668
 
-MojoGrimoire.Parse.Stmt.withSelf 7588802165756710484
+MojoGrimoire.Parse.Stmt.withSelf 17375140561354758937
 
-MojoGrimoire.Parse.Stmt.blockWithSelf 17776440309945498599
+MojoGrimoire.Parse.Stmt.blockWithSelf 2003818576468509597
 
 MojoGrimoire.Parse.FunDecl.withSelf 12131828267159145869
 

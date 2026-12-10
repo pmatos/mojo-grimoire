@@ -113,9 +113,9 @@ MojoGrimoire.Parse.TyEnv.heldCopy 6557929698418600666
 
 MojoGrimoire.Parse.converts 522835092726115506
 
-MojoGrimoire.Parse.TyEnv.retype 10498963093091222701
+MojoGrimoire.Parse.TyEnv.retype 5800913399971683177
 
-MojoGrimoire.Parse.TyEnv.retypeList 15263874641905515248
+MojoGrimoire.Parse.TyEnv.retypeList 6131890073734193968
 
 MojoGrimoire.Parse.TyEnv.compared 12865395252679368501
 

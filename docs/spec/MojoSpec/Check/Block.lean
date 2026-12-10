@@ -68,11 +68,11 @@ name.
 ```pins
 MojoGrimoire.Check.checkCond 4516114870894599472
 
-MojoGrimoire.Check.checkStmt 797990304258559520
+MojoGrimoire.Check.checkStmt 9183309278024442835
 
-MojoGrimoire.Check.checkScope 8239884534060026395
+MojoGrimoire.Check.checkScope 12124084810783980656
 
-MojoGrimoire.Check.checkBlock 3216463100967998527
+MojoGrimoire.Check.checkBlock 9539774608678255920
 
 MojoGrimoire.Check.checkStmt_expr 2285130373008814901
 

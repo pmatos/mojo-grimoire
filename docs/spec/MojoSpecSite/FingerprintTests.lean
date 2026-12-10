@@ -39,10 +39,10 @@ def expectSame (what : String) (n : Name) (old new : String) : CommandElabM Unit
     "def fpSum : List Nat → Nat | [] => 0 | x :: xs => x + fpSum xs"
     "def fpSum : List Nat → Nat | [] => 0 | x :: xs => x * fpSum xs"
 
-/-! The bodies of mutually recursive definitions, whichever of them changes. -/
+/-! The body of a definition of a mutual block, and not the bodies of the others. -/
 
 #eval show CommandElabM Unit from
-  expectChange "a change to the body of a definition of its mutual block" `fpEven
+  expectChange "a change to its body in a mutual block" `fpOdd
     "mutual
      def fpEven : Nat → Bool | 0 => true | n + 1 => fpOdd n
      def fpOdd : Nat → Bool | 0 => false | n + 1 => fpEven n
@@ -50,6 +50,30 @@ def expectSame (what : String) (n : Name) (old new : String) : CommandElabM Unit
     "mutual
      def fpEven : Nat → Bool | 0 => true | n + 1 => fpOdd n
      def fpOdd : Nat → Bool | 0 => true | n + 1 => fpEven n
+     end"
+
+#eval show CommandElabM Unit from
+  expectSame "a change to the body of another definition of its mutual block" `fpEven
+    "mutual
+     def fpEven : Nat → Bool | 0 => true | n + 1 => fpOdd n
+     def fpOdd : Nat → Bool | 0 => false | n + 1 => fpEven n
+     end"
+    "mutual
+     def fpEven : Nat → Bool | 0 => true | n + 1 => fpOdd n
+     def fpOdd : Nat → Bool | 0 => true | n + 1 => fpEven n
+     end"
+
+/-! Nor the name of a pattern matcher it shares with another definition of its block. -/
+
+#eval show CommandElabM Unit from
+  expectSame "a change to the patterns of the definition whose matcher it shared" `fpOdd
+    "mutual
+     def fpEven : Nat → Bool | 0 => true | n + 1 => fpOdd n
+     def fpOdd : Nat → Bool | 0 => false | n + 1 => fpEven n
+     end"
+    "mutual
+     def fpEven : Nat → Bool | 0 => true | 1 => false | n + 2 => fpOdd n
+     def fpOdd : Nat → Bool | 0 => false | n + 1 => fpEven n
      end"
 
 /-! The body of a well-founded definition of several arguments, which Lean keeps in `f._unary`. -/
@@ -63,10 +87,29 @@ def expectSame (what : String) (n : Name) (old new : String) : CommandElabM Unit
      termination_by m
      decreasing_by omega"
 
-/-! The bodies of mutually well-founded definitions, which Lean keeps in `f._mutual`. -/
+/-! The same for mutually well-founded definitions, which Lean compiles into `f._mutual`. -/
 
 #eval show CommandElabM Unit from
-  expectChange "a change to the body of a definition of its well-founded mutual block" `fpDown
+  expectChange "a change to its body in a well-founded mutual block" `fpUp
+    "mutual
+     def fpDown (n : Nat) : Nat := if n ≤ 1 then 0 else fpUp (n / 2)
+     termination_by n
+     decreasing_by omega
+     def fpUp (n : Nat) : Nat := if n ≤ 1 then 1 else fpDown (n / 2) + 1
+     termination_by n
+     decreasing_by omega
+     end"
+    "mutual
+     def fpDown (n : Nat) : Nat := if n ≤ 1 then 0 else fpUp (n / 2)
+     termination_by n
+     decreasing_by omega
+     def fpUp (n : Nat) : Nat := if n ≤ 1 then 1 else fpDown (n / 2) + 2
+     termination_by n
+     decreasing_by omega
+     end"
+
+#eval show CommandElabM Unit from
+  expectSame "a change to the body of another definition of its well-founded mutual block" `fpDown
     "mutual
      def fpDown (n : Nat) : Nat := if n ≤ 1 then 0 else fpUp (n / 2)
      termination_by n

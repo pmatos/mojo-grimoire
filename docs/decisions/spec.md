@@ -180,8 +180,12 @@ elaborated:
   constructors, a structure's fields. It is a hash of Lean's terms, so a
   new proof keeps it. A definition's body includes the helpers that Lean
   generates to hold part of it: the body of a recursive definition
-  (`f._f`, `f._unary`, `f._mutual`), its case splits and its pattern
-  matchers (#49).
+  (`f._f`, `f._unary`), its case splits and its pattern matchers (#49).
+  A definition of a mutual block covers its own body only, as Lean
+  elaborated it before compiling the recursion, where the other
+  definitions of the block count by their names. A change to one
+  definition of a mutual block then changes one line of the pins block,
+  not one line per definition of the block.
 - A definition that the prose restates, from any module, is added with
   `(pin := P)`, and pinned on its own line too. Pins stay explicit, and the
   pins block holds no line that no block names or pins.

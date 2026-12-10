@@ -253,9 +253,9 @@ MojoGrimoire.Interp.outResult 9426034087132900715
 
 MojoGrimoire.Interp.outResult_none 11501713605856227014
 
-MojoGrimoire.Interp.Value.order 15447994254183915490
+MojoGrimoire.Interp.Value.order 14771950841775983622
 
-MojoGrimoire.Interp.Value.orderList 6371549313346637384
+MojoGrimoire.Interp.Value.orderList 12970016925139765584
 
 MojoGrimoire.Interp.ordered 5801649952603190874
 
@@ -271,9 +271,9 @@ MojoGrimoire.Interp.placeTy 8964272062942594710
 
 MojoGrimoire.Interp.refTy 17968061100260044934
 
-MojoGrimoire.Interp.exprReads 6956301102519200754
+MojoGrimoire.Interp.exprReads 5982640679428708307
 
-MojoGrimoire.Interp.placeReads 16789222594055048125
+MojoGrimoire.Interp.placeReads 18080913126322721202
 
 MojoGrimoire.Interp.readsAny 8620018072243258098
 

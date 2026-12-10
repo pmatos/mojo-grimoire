@@ -65,17 +65,17 @@ MojoGrimoire.Soundness.StructFunctions.fieldPathTy 15180348651155365038
 
 MojoGrimoire.Soundness.StructFunctions.readsField 10111512336811870944
 
-MojoGrimoire.Soundness.StructFunctions.fieldExpr 14537731120183062678
+MojoGrimoire.Soundness.StructFunctions.fieldExpr 17794284796269569615
 
-MojoGrimoire.Soundness.StructFunctions.fieldArg 8928385053098832113
+MojoGrimoire.Soundness.StructFunctions.fieldArg 1428013977761910679
 
-MojoGrimoire.Soundness.StructFunctions.fieldArgs 7810452898594050867
+MojoGrimoire.Soundness.StructFunctions.fieldArgs 10399830039701451949
 
 MojoGrimoire.Soundness.StructFunctions.listLiteralElems 2768656134688137778
 
-MojoGrimoire.Soundness.StructFunctions.structStmt 512971007118365400
+MojoGrimoire.Soundness.StructFunctions.structStmt 15776201868741250016
 
-MojoGrimoire.Soundness.StructFunctions.structBlock 7574168057205199967
+MojoGrimoire.Soundness.StructFunctions.structBlock 13188822311623377687
 
 MojoGrimoire.Soundness.StructFunctions.structFun 4685761048246868048
 
