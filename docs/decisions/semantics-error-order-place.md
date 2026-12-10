@@ -28,11 +28,12 @@ elements' copies (`rejected/index_literal_*`): `xs[[m]]`,
 array converts the literal to the element type, so its elements' copies
 come first: `a[[m]]` is `implicitCopy` (#386).
 
-The checker checks a place's indices as before (`indicesOf`). When that
-fails with an error of the type phase, the place is typed in the
-compiler's order first (`typePlace`), and its error comes first
-(`checkIndices`). An assignment types its target, `placeTy`, before it
-checks the value. A subscript of a prelude name, `len[0] = 5`, is
+The checker checks a place's indices in one walk (`indicesOf`): each
+place that a subscript indexes is typed, in the compiler's order, before
+its index, so an unknown variable or field, or a type that cannot be
+indexed, comes before the index's error, and each index is checked once,
+so a nested subscript costs its depth (`checkIndices`, #335). An
+assignment types its target, `placeTy`, before it checks the value. A subscript of a prelude name, `len[0] = 5`, is
 `immutablePlace` once its index expressions' own errors
 are reported, before the index's misfit and before the value: `len[zz] = 5`
 is `unknownVariable`, and `len[True] = 5` and `len[0] = zz` are
