@@ -22,7 +22,7 @@ functions may also declare locals of type `List[Int]` and `List[Bool]`
 A list local is read only through the standard library's `len`, as
 `len(xs)`, which may stand anywhere a scalar expression goes.
 
-The proof does not yet cover a list variable read any other way:
+The pinned fragment still restricts uses of a list variable. It excludes a list:
 - printed, `print(xs)`;
 - compared, `xs == ys`;
 - tested, as in `if xs:`;
@@ -70,9 +70,10 @@ variable its access and a type (`LocalVars`, `ScalarVars`):
 - a scalar when `L` does not name the variable;
 - a list of scalars when it does.
 
-A variable that an expression reads is therefore a scalar, and the
-expression lemmas of the scalar fragment hold as they were. They take
-the list variables and the fact that the expression avoids them.
+A variable that an expression reads as a value is therefore a scalar, and
+a list variable is read only through `len` and an element `xs[i]`. The
+expression lemmas take the list variables and the fact that the expression
+uses them only so (`opListUses`).
 
 ## Declaring a list
 
@@ -147,10 +148,15 @@ The tests pin three rejections, which the compiler makes too:
 They also pin two exclusions from the fragment: `print(xs)`, and a list
 variable passed to a declared `len`.
 
-## Toward element reads
+## Element reads in the shared proof
 
-The second step of #36 admits element reads `xs[i]`. Its groundwork is
-proved ahead of the fragment that uses it:
+The shared internal fragment admits `xs[i]` anywhere a scalar expression
+goes, including in an index of another read and in the elements of a list
+literal. `opListUses` identifies list locals by name and excludes passing
+an element to a `mut` parameter. `runOpFunctions` proves soundness for
+that grammar. The pinned `ListFunctions` predicate keeps its definition.
+
+The proof uses these facts:
 - A run described by `Executes` or `RunsAs` may stop at an index out of
   bounds, as it may for lack of fuel. `Allowed` already permits that
   outcome.
@@ -158,15 +164,60 @@ proved ahead of the fragment that uses it:
   of the variable's cell that holds a scalar of the elements' type, or
   stops at an index out of bounds. Only the index can overwrite a cell,
   and it overwrites only scalars, so the list is the one the variable
-  held (`Overwrites.list`).
+  held (`Overwrites.list`). `elemRuns` covers the value, operand and
+  result forms of evaluation. An operand located at a list element keeps
+  its type while a later scalar operand runs.
 - The check side, `ListIndexCheck`, through the lemmas of
   `Check/ElementRead.lean` (ADR-2026-12-04-1042):
   - an element has the type of the list's elements;
   - reading it needs the whole list initialized;
   - in the type and flow phases, with not every check on, checking its
-    indices is checking `i` as an `Int` index of a list.
+    indices is checking `i` as an `Int` index of a list;
+  - when index checking preserves the frame, a missing list variable
+    cannot become valid by checking the index.
+  `checkedListElement` produces the corresponding `ScalarTypedAs.elem`
+  derivation.
 - A negative constant index is rejected only by the instantiation
   phase, so the proof does not rely on that rejection. A run that reaches
   one stops at an index out of bounds.
 - `ListIndexElab`: an element of a place gets no destruction when its
   place and its index get none.
+
+## Changes to list locals in the shared proof
+
+The shared internal fragment also changes its list locals. `opStmt`
+admits a list declared without a value (`opBlankListDecl`), the
+assignment of a list literal of scalar elements to a whole list local
+(`opListLiteralValue`), `xs[i] = e`, an `xs.append(e)` statement, and
+`xs.pop()` or `xs.pop(i)` as a statement or as the whole initializer or
+assigned value of a scalar variable (`opListPop`, `opListMutation`).
+`runOpFunctions` proves soundness for that grammar. The pinned
+`ListFunctions` predicate keeps its definition, and `ListFunctions.v2`
+is proved sound in the next step of #36 (`36-v2-sound`).
+
+The proof uses these facts:
+- `Overwrites`, which says what evaluating an operand may change, stays
+  about scalars only. A list change is described instead by `Confined`:
+  it writes the cell of its own list local, and its operands write only
+  the scalars they already could (`ListStore`, `ListMethodFrame`).
+- `xs[i] = e` evaluates and bounds-checks the index before the value,
+  and then replaces the element at that fixed index, even when the value
+  changes a scalar the index read (`RunsStmt.assignElem`,
+  `ListElementWrite`). The compiler does the same: the test
+  `MojoGrimoireTest/Soundness/ListMutationRuns.lean` prints `101 2 44 20`
+  on the model and on the reference compiler.
+- An `Int` literal that `append` or `xs[i] = e` stores is stored as an
+  `Int` (`Value.narrow`), so every element of the list keeps its type.
+- `append` and `pop` borrow the list local mutably and take scalar
+  operands; `pop` of an empty list, or `pop(i)` out of bounds, stops the
+  run as an index out of bounds does (`popLastRoot` and `popIndexRoot`
+  in `ListStore`, used by `ListMethodFrame`).
+- The check side reaches the checker through the lemmas of
+  `Check/ListElementWrite.lean` and `Check/ListMethods.lean`
+  (ADR-2026-12-04-1042). An accepted assignment of a whole local, of a
+  scalar or of a list, shares one argument (`assignedRootSource`).
+- Elaboration keeps every new statement as it is: `ListLocalTypes`
+  carries the fact that each list local's type is a list of scalars
+  through every statement, branch and loop body, so a list method's
+  signature has no origin and its result needs no destruction
+  (`ListValueElab`).

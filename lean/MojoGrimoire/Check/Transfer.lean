@@ -4,6 +4,7 @@ import MojoGrimoire.Check.Change
 Reading a place as a value, and transferring the value out of it, Mojo's
 `p^`. A read copies the value implicitly, unless the place's location is
 used, as a comparison of arrays or lists uses its operands (#166, #185).
+An explicit copy, `p.copy()`, needs a type that can be copied.
 A transfer needs a value with an origin of its own, initialized, in a
 variable that the function owns or holds `mut`, and leaves the place
 uninitialized.
@@ -18,6 +19,16 @@ implicitly copyable, while copies are checked (`copyChecks`). -/
 def requireImplicitCopy (prog : Program) (t : Ty) : CheckM Unit := do
   if (← get).copyChecks && copyingOf prog t != .implicit then throw (CheckError.implicitCopy t)
 
+/-- Gives the type `t` of a value that `.copy()` copies explicitly, when it
+can be copied: a list or an array whose element type cannot be copied is
+`violatedConstraint`, and a struct that cannot be copied has no `.copy()`,
+`notCopyable`. -/
+def requireCopyable (prog : Program) (t : Ty) : CheckM Ty :=
+  if copyingOf prog t == .none then
+    (if t matches .list _ | .array .. then throw (CheckError.violatedConstraint t "copy")
+     else throw (CheckError.notCopyable t))
+  else pure t
+
 /-- Runs `check`; when it reports an implicit copy, checks the same again
 without the checks of implicit copies (`copyChecks`), and reports any other
 error of that before the copy: the compiler reports a copy only once the
@@ -29,6 +40,37 @@ def copyLast {α : Type} (check : CheckM α) : CheckM α :=
     modify ({ · with copyChecks := false })
     discard check
     throw err
+
+/-- Runs `check` under `copyLast` when `base` is a list: a list literal
+index of a `List` fits no overload of `__getitem__`, and the compiler
+reports that misfit before the literal's elements' copies. An index of an
+array, or of another type, keeps its elements' copies first, since the
+compiler converts the literal to the element type there (#386). -/
+def copyLastIfList {α : Type} (base : Option Ty) (check : CheckM α) : CheckM α :=
+  match base with
+  | some (.list _) => copyLast check
+  | _ => check
+
+/-- The check of an index of a list puts its misfit before its elements'
+implicit copies. -/
+theorem copyLastIfList_list {α : Type} (u : Ty) (check : CheckM α) :
+    copyLastIfList (some (.list u)) check = copyLast check := rfl
+
+/-- The check of an index that is no list keeps its elements' implicit
+copies first. -/
+theorem copyLastIfList_other {α : Type} {base : Option Ty}
+    (h : ∀ u, base ≠ some (.list u)) (check : CheckM α) :
+    copyLastIfList base check = check := by
+  match base with
+  | none => rfl
+  | some (.list u) => exact absurd rfl (h u)
+  | some .int => rfl
+  | some .bool => rfl
+  | some .str => rfl
+  | some .noneType => rfl
+  | some (.struct _) => rfl
+  | some (.array _ _) => rfl
+  | some .unknown => rfl
 
 /-- Reads the place `p` as a value, which copies it implicitly
 (`requireImplicitCopy`). -/

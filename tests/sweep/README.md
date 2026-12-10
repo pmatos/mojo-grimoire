@@ -26,14 +26,16 @@ with `scripts/conformance.py record --mojo WRAPPER` from the nightly
   those whose unknown type the model classes `invalidType` have agreed
   since #237. `type_review_p10`, two functions of one signature, has had
   the class `duplicate` since the ruling of 2026-12-02 on #319, as have
-  the 31 `pairs/` and `singles/` programs of that message; all still
-  disagree, since the runner cannot read a rejection with no location
-  (#454).
+  the 31 `pairs/` and `singles/` programs of that message; all 32 agree
+  since #454 taught the runner to read a rejection with no location.
 - `order7/`: Part 7's and Part 8's probes of the instantiation phase's order whose
   result differs at `-O0`, an order left undefined (#331), and so are
   unrecorded; or that the model rejects for another reason: a struct's
   `__bool__` in a condition (#195) and the destructor of a struct never
-  used (#264).
+  used (#264). `inst_range_*` are #339's probes of the arguments of
+  `range` whose first error differs between the levels: the model follows
+  `-O3`, which puts the array index before the literal and before the
+  list index, whichever of the two is written first.
 - `order9/`: Part 9's probes of the order inside a call that the model
   rejects for another reason: an element of an `Int` passed `mut`
   (#222), and an unknown function, which the compiler calls an unknown
@@ -60,9 +62,9 @@ with `scripts/conformance.py record --mojo WRAPPER` from the nightly
 - `cmp338/`: #338's probes of a comparison whose literal operand holds
   a place that cannot be copied implicitly: the one-statement
   regressions of #96's stack that #338 fixes (`one_statement`,
-  `nested_array`), and the shapes it leaves, a literal converted to an
-  `Int` or a `Bool` (#165, #170) and one on the right of an array whose
-  comparison does not conform.
+  `nested_array`), and the shapes its conversion orders
+  (`right_unconforming`, `right_bool_conversion` and `left_int`, a
+  literal of two elements beside an `Int`).
 - `corpus/`: random programs of #260's review whose class Part 4 or Part
   11 of #96 changed, each listed on its PR with the open issue of its rejection,
   named `GROUP_NAME` after their place in that corpus.

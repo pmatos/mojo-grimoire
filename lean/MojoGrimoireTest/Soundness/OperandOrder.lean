@@ -70,8 +70,10 @@ example {prog : Program} {env : Env} {f x : Name} {fd : FunDecl} {q : Param} {e 
     (struct : findStruct prog f = none) (found : findCallee prog f = some fd)
     (params : fd.params = [⟨.read, "a", .int⟩, q]) (noOut : q.conv ≠ .out)
     (lookup : env.lookup x = some ⟨⟨l, []⟩, owned, ty, isRef⟩)
-    (second : RunsAs (prepareArg prog (placeRef prog (n + 1) env) (evalOperand prog (n + 1) env)
-      (evalResult prog (n + 1) env ·) (evalResult prog n env ·) q e) m Q)
+    (second : RunsAs (do
+      let p ← prepareArg prog (placeRef prog (n + 1) env) (evalOperand prog (n + 1) env)
+        (evalResult prog (n + 1) env ·) (evalResult prog n env ·) q e
+      intElemArg prog env q e p) m Q)
     (loads : ∀ p s, Q p s → PendingLoads s.store p ∧ ∃ k, s.store[l]? = some (.int k))
     (call : ∀ p s k, Q p s → s.store[l]? = some (.int k) →
       RunsAs (callFun prog (n + 3) fd [.value (.int k), pendingValue s.store p]
@@ -88,9 +90,12 @@ example {prog : Program} {env : Env} {f x : Name} {fd : FunDecl} {q : Param} {e 
     · exact noOut
   apply callOrder (Pargs := fun ps s => ∃ p, ps = [.load (.loc ⟨l, []⟩), p] ∧ Q p s) struct found ordinary
   · rw [params]
-    refine argsOrder first.runs fun p0 s0 ⟨eq, same⟩ => ?_
-    subst eq same
-    exact argsOrder second fun p s h => argsDone ⟨p, rfl, h⟩
+    refine argsOrder (P := fun p s => p = .load (.loc ⟨l, []⟩) ∧ s = m)
+      (first.runs.bind fun p s hp => ?_) fun p0 s0 h => ?_
+    · rw [intElemArg_var]; exact RunsAs.pure hp
+    · obtain ⟨eq, same⟩ := h
+      subst eq same
+      exact argsOrder second fun p s h => argsDone ⟨p, rfl, h⟩
   · rintro _ s ⟨p, rfl, h⟩ r mem
     obtain ⟨lp, k, slot⟩ := loads p s h
     simp only [List.mem_cons, List.not_mem_nil, or_false] at mem

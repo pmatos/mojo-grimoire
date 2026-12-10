@@ -16,7 +16,7 @@ open MojoGrimoire.Core MojoGrimoire.Elab
 /-- Without owned slots, an operation destroys nothing before or after it runs. -/
 theorem opDrops_no_owned (d : List (List Place × Bool)) (after : List Place) :
     (opDrops [] d after).1 = [] ∧ (opDrops [] d after).2.1 = [] := by
-  simp [opDrops]
+  simp [opDrops, outerOnly]
 
 /-- An operation with no scheduled destruction keeps its elaborated syntax. -/
 theorem out_no_drops (ctx : Ctx) (top : Bool) (src e : Expr)

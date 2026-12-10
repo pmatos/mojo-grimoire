@@ -17,11 +17,7 @@ parameter's convention (`passPlace`), and so is a call that returns a
 reference and is a located operand (`locOf`), passed to
 a `read`, `mut` or `ref` parameter or to `len`: it is not copied, and it
 stands for its origins. The operands read late, and the places that a call
-changes, are checked as `Change` says. An argument that
-does not fit is reported as `Fit` says, which also gives
-the rules of literals, of `List[u](…)` and of its `range` argument; the
-elements of some literals are checked as `MojoGrimoire.Check.Elems` says,
-and the arguments of `range` as `MojoGrimoire.Check.Range` says. `print`,
+changes, are checked as `Change` says. `print`,
 used as a value, has type `None`. The checks of `Methods` and of `Compare` follow.
 The binary checker owns the ordering of a comparison's misfit and the
 copies of its literals (`MojoGrimoire.Check.Binary`, #338).
@@ -47,9 +43,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
   | .copy p => do
     rejectNoneCopy prog p (typePlace prog p)
     checkIndices prog p
-    let t ← readPlace prog p
-    if copyingOf prog t == .none then throw (CheckError.notCopyable t)
-    pure t
+    requireCopyable prog (← readPlace prog p)
   | .call f args => do
     if let .place p :: rest := args then
       typeFirst prog f (typePlace prog p) (rest.attach.map fun ⟨a, _⟩ => (a, typeArg prog a))
@@ -79,7 +73,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
         let _ ← finishGetterLoads prog ps .getters .noneType
         ps.forM (checkPrintLiteralDrops prog)
         pure .noneType
-      | _, _, .missingMethod .. => rejectAfter (typeArgs prog args) err
+      | _, _, .missingMethod .. | _, _, .noMatchingInit .. => rejectAfter (typeArgs prog args) err
       | _, _, _ => throw err
   | .method p m args => do
     checkIndices prog p
@@ -106,9 +100,10 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
       let t := Ty.array u (es.length + 1)
       unless declarableTy prog u do throw (typeError prog t)
       let k ← mark
-      recheckLocs prog ((← firstElemLocs prog e, k) ::
-        (← checkArgs prog .call "Array" .operand (es.map fun _ => ⟨.owned, "value", u⟩) es
-          es.length es.length))
+      recheckLocs prog (literalElemLocs (e :: es)
+        ((← firstElemLocs prog e, k) ::
+          (← checkArgs prog .call "Array" .operand (es.map fun _ => ⟨.owned, "value", u⟩) es
+            es.length es.length)))
       finishGetterLoads prog (e :: es) .source t
     typedFirst (do ownArgs prog (e :: es); literalElems prog (e :: es)) (copyLast lit)
   | .list .int [e] => do expect .int (← checkExprAs prog false e scalarArg); pure .int
@@ -117,8 +112,9 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
     pure .int
   | .list t es => typedFirst (ownArgs prog es) do
     let u ← literalElem prog (.init t) t es.length
-    recheckLocs prog (← checkArgs prog (.init t) (typeName t) .operand
-      (es.map fun _ => ⟨.owned, "value", u⟩) es es.length es.length)
+    recheckLocs prog (literalElemLocs es
+      (← checkArgs prog (.init t) (typeName t) .operand
+        (es.map fun _ => ⟨.owned, "value", u⟩) es es.length es.length))
     finishGetterLoads prog es .source t
   | .listInit u [e] => do
     rejectTypeName prog u
@@ -230,9 +226,10 @@ def lenLiteral (prog : Program) : List Expr → CheckM Ty
     let t := Ty.array u (es.length + 1)
     unless declarableTy prog u do throw (typeError prog t)
     let k ← mark
-    recheckLocs prog ((← firstElemLocs prog e, k) ::
-      (← checkArgs prog (.init t) "Array" .operand (es.map fun _ => ⟨.owned, "value", u⟩) es
-        es.length es.length))
+    recheckLocs prog (literalElemLocs (e :: es)
+      ((← firstElemLocs prog e, k) ::
+        (← checkArgs prog (.init t) "Array" .operand (es.map fun _ => ⟨.owned, "value", u⟩) es
+          es.length es.length)))
     pure t
   termination_by es => (sizeOf es, 3)
 
@@ -259,26 +256,27 @@ def checkOperands (prog : Program) : List Expr → CheckM Unit
 /-- Checks the index expressions of the place `p` (`indicesOf`). The
 compiler types a place from its variable outward, the variable, then each
 field and each subscript in turn, and each index once the place it
-indexes is typed (#142, #227, #96 part 10): so when the check fails with
-an error of the type phase, `p` is typed in that order first
-(`typePlace`, `typedFirst`), and an unknown variable or field, or a type
-that cannot be indexed, comes before an index's error. A place through a
-struct's getter, which has no type here (`throughGetter`), keeps the
-index's error. -/
-def checkIndices (prog : Program) (p : Place) : CheckM Unit :=
-  typedFirst (do unless ← throughGetter prog p do typePlace prog p) (indicesOf prog p)
+indexes is typed (#142, #227, #96 part 10, #335). A place through a
+struct's getter, which has no type here (`throughGetter`), is not. -/
+def checkIndices (prog : Program) (p : Place) : CheckM Unit := do
+  indicesOf prog (!(← throughGetter prog p)) p
   termination_by (sizeOf p, 3)
 
 /-- Checks the index expressions of the place `p`: each is an `Int`, and
 one that Mojo computes when it compiles the program may not be negative,
 nor, into an array or an `Int`, beyond its last element. Mojo locates `q` in `q[i]`
-before it evaluates `i`, then subscripts it (`subscript`). Each `q^` in `p`
+before it evaluates `i`, then subscripts it (`subscript`). When `typed`
+holds, `q` is typed first, as a type that can be indexed. Each `q^` in `p`
 needs `q` whole, and a value that `q^` could transfer. -/
-def indicesOf (prog : Program) : Place → CheckM Unit
+def indicesOf (prog : Program) (typed : Bool) : Place → CheckM Unit
   | .var _ => pure ()
-  | .field p _ => indicesOf prog p
+  | .field p _ => indicesOf prog typed p
   | .index p i => do
-    indicesOf prog p
+    indicesOf prog typed p
+    (if typed then do
+      let t ← placeTy prog p
+      rejectMissingGetter prog (some t)
+      let _ ← lift (indexedOf t) else pure () : CheckM Unit)
     let base ← operandTy prog (.place p)
     rejectMissingGetter prog base
     let k ← mark
@@ -293,20 +291,22 @@ def indicesOf (prog : Program) : Place → CheckM Unit
         if n ≤ k then instThrow (CheckError.constantIndexOutOfBounds (.index p i))
   | .transferred p => do
     requireOwnOrigin prog p
-    indicesOf prog p
+    indicesOf prog typed p
     let _ ← requireTransferable prog p
   termination_by p => (sizeOf p, 2)
 
 /-- Checks the index `i` of a place of type `base`, an `Int`. An index of a
 list or an array is an argument of `__getitem__`, which has several
 overloads (`overloaded`). A temporary origin argument in it is rejected
-in the strict pass, since elaboration does not name it (`inIndex`, #377). -/
+in the strict pass, since elaboration does not name it (`inIndex`, #377).
+A list index's misfit comes first (`copyLastIfList`). -/
 def checkIndex (prog : Program) (base : Option Ty) (i : Expr) : CheckM Unit :=
   let m := "__getitem__"
   inIndex do
   if base.any (overloaded · m) then
-    if i matches .place _ | .list .. | .str _ then do
-      let _ ← checkArg prog (.overload m) m ⟨.read, "idx", .int⟩ .value i
+    if i matches .place _ | .list .. | .str _ then
+      copyLastIfList base do
+        let _ ← checkArg prog (.overload m) m ⟨.read, "idx", .int⟩ .value i
     else resultCopyLast i (.overload m) .int (checkExprAs prog · i) (returnsRef prog i)
   else do expect .int (← checkExprAs prog false i)
   termination_by (sizeOf i, 4)
@@ -373,15 +373,16 @@ the parameter `prm`, as `checkArgs` says, and gives the places it is read
 from once every argument is evaluated, with how many changes were
 recorded once it was checked. A string literal fits no overload, and a
 literal with no type that is or holds an empty literal fits no parameter
-but a list or an array, once its elements are typed (#341). -/
+but a list or an array, once its elements are typed (#341). A literal's
+written type reports a hidden or undeclared name first, before its
+convention, also `mut` (#367). -/
 def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : ArgLoad) :
     Expr → CheckM (List Place × Nat)
   | .place p => do
-    rejectIntElemArg prog prm.conv p (checkIndices prog p)
     checkIndices prog p
-    passPlace prog fit callee prm.conv prm.ty p
-    pure ([p], ← mark)
+    passPlaceArg prog fit callee prm p
   | .list t es => do
+    rejectTypeName prog t
     passValue fit callee prm.conv
     let t' ← if t == .int && es.length != 1 then do
         rejectIntElems prog fit es (fun p _ => typePlace prog p) (fun a _ => checkExprAs prog false a)
@@ -393,8 +394,9 @@ def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : 
         checkExprAs prog false (.list t es) false none ((load matches .call) && prm.conv != .owned)
       else do
         let u ← literalElem prog .call t es.length
-        recheckLocs prog (← checkArgs prog .call (typeName t) .operand
-          (es.map fun _ => ⟨.owned, "value", u⟩) es es.length es.length)
+        recheckLocs prog (literalElemLocs es
+          (← checkArgs prog .call (typeName t) .operand
+            (es.map fun _ => ⟨.owned, "value", u⟩) es es.length es.length))
         finishGetterLoads prog es .source t
     expectArg fit prm.ty t'
     let k ← mark

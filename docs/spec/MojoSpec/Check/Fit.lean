@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Arguments that do not fit: readable blocks" =>
 
-:::moduleDocs (fingerprint := "13008912893990621265")
+:::moduleDocs
 :::
 
 How a call reports an argument that does not fit its parameter.
@@ -49,16 +49,17 @@ when neither the program nor a variable in scope is named `range`, takes
 one to three `Int`s, read as `read` arguments, and needs `u` to be `Int`;
 any misfit is `noMatchingInit`. Its errors come in Mojo's
 order of passes: typing errors in any argument first, then the misfits of
-`range`, then uses of uninitialized or invalidated values, then a literal
-of `Int`s of the wrong length, then a constant index out of range. Between
+`range`, then uses of uninitialized or invalidated values, then a
+constant index out of an array's or an `Int`'s range, a literal
+of `Int`s of the wrong length, and a negative constant index of a `List`,
+which fails as a call. Between
 a literal and a constant index into an array Mojo's order depends
-on the optimization level and is left undefined, and the literal is
-reported first, `-O0`'s order; otherwise Mojo's order is tiered more
-finely, which is not yet specified. Anywhere else `range` is an unknown
+on the optimization level and is left undefined, and the constant index
+is reported first, `-O3`'s order. Anywhere else `range` is an unknown
 function, and a string literal outside `print` is `stringOutsidePrint`;
 such a program is outside the subset (`MojoGrimoire.Parse.Subset`).
 
-:::readable MojoGrimoire.Check.Fit MojoGrimoire.Check.Fit.misfit MojoGrimoire.Check.expectArg (fingerprint := "15738289546311638140")
+:::readable MojoGrimoire.Check.Fit MojoGrimoire.Check.Fit.misfit MojoGrimoire.Check.expectArg
 *Definition: how a call reports a misfit.* A call of a function or a method
 reports an argument that does not fit its parameter by the error itself: a
 type mismatch, a wrong number of arguments, a value that is not a place or
@@ -69,30 +70,32 @@ or an operator $`m` with several overloads reports it, a wrong number of
 arguments included, as `noMatchingMethod` $`m`, for the same reason. An argument whose type is not its parameter's is such a misfit.
 :::
 
-:::readable MojoGrimoire.Check.temporaryPassedMut (fingerprint := "15237807594116526412")
+:::readable MojoGrimoire.Check.temporaryPassedMut
 *Definition: a temporary passed `mut`.* A temporary passed `mut`, a
 literal, a call's result, a construction, an operation or a transfer, is
 $`\mathsf{immutablePlace}`, a value that may not change, as Mojo
 reports it. It has no place, so the error names the callee.
 :::
 
-:::readable MojoGrimoire.Check.passValue (fingerprint := "7274601489511794137")
+:::readable MojoGrimoire.Check.passValue
 *Rule: passing a value.* A value that is not a place may not be passed
 `out` or `deinit`, nor `mut`, which is a temporary passed `mut` and a
 misfit of the call.
 :::
 
-:::readable MojoGrimoire.Check.notPlaceError (fingerprint := "5501054228397729417")
+:::readable MojoGrimoire.Check.notPlaceError
 *Definition: a value passed `mut`.* A value that is not a place, passed
 `mut`, is a temporary passed `mut`, $`\mathsf{immutablePlace}`. A
 subscript of a struct that Mojo reads late, passed `mut`, such as the receiver of an operator method that takes
 `mut self`, is $`\mathsf{notAList}` of its struct, as is any subscript
 of a struct used as a place beyond reading and assigning it, whose
 write-back is not yet modelled. Either is reported as the call's
-fit says.
+fit says. An empty literal that writes its list type,
+$`\mathsf{List}[u]()`, reports a hidden or undeclared name in $`u` first
+(`rejectTypeName`), before it is a temporary passed `mut`.
 :::
 
-:::readable MojoGrimoire.Check.iterableFits (fingerprint := "17866204432643165276")
+:::readable MojoGrimoire.Check.iterableFits
 *Rule: a source of $`\mathsf{List}[u](e)`.* The one argument of
 $`\mathsf{List}[u](e)` fits the initializer of `List` from any iterable
 when its type is a list or an array of $`u`, and $`u` can be copied,
@@ -100,7 +103,7 @@ explicitly or implicitly. Any other type fits no initializer, and
 is `noMatchingInit` $`\mathsf{List}[u]`.
 :::
 
-:::readable MojoGrimoire.Check.rejectTypeName (fingerprint := "14807707378899194065")
+:::readable MojoGrimoire.Check.rejectTypeName
 *Rule: a type that names no type.* A type in which a variable hides a name
 is `valueAsType` of the name, and a type that names a struct the program
 does not declare is `unknownVariable`: the type of a declared variable,
@@ -108,7 +111,7 @@ before any other error of its declaration, and that of
 $`\mathsf{List}[u](\ldots)`, before its arguments are checked.
 :::
 
-:::readable MojoGrimoire.Check.literalElem (fingerprint := "1886213976304649061")
+:::readable MojoGrimoire.Check.literalElem
 *Definition: a literal of an expected type.* A literal of $`n` elements
 whose type $`t` is expected where it stands must have a list or an array
 type of an element type $`u` a variable may have (`declarableTy`),
@@ -119,19 +122,19 @@ it as `noMatchingInit` $`t`, and a conversion for a function's parameter
 as a type mismatch.
 :::
 
-:::readable MojoGrimoire.Check.emptyFirst (fingerprint := "11238703264984131269")
+:::readable MojoGrimoire.Check.emptyFirst
 *Definition: a literal with no type.* A literal with no type expected is
 empty, or its first element is such a literal, at any depth. Passed to
 `len`, it has no type, and fits no overload.
 :::
 
-:::readable MojoGrimoire.Check.holdsEmpty (fingerprint := "9905743095560527614")
+:::readable MojoGrimoire.Check.holdsEmpty
 *Definition: a literal that holds an empty one.* A literal is empty, or
 one of its elements is a literal that holds an empty one, at any depth.
 With no type expected, it has no type of its own.
 :::
 
-:::readable MojoGrimoire.Check.iterableLiteralTy (fingerprint := "12014681529338489187")
+:::readable MojoGrimoire.Check.iterableLiteralTy
 *Definition: the type of a literal argument of $`\mathsf{List}[u](e)`.*
 Given the type of each element of a literal with no type expected, the
 literal is an array of the type of its first element, which must be a
@@ -142,7 +145,7 @@ $`\mathsf{List}[u]`. The places that the elements are read from
 are checked again once every element is evaluated.
 :::
 
-:::readable MojoGrimoire.Check.holdsStrOrRange MojoGrimoire.Check.holdsStrOrRangeList (fingerprint := "18120680578843051340")
+:::readable MojoGrimoire.Check.holdsStrOrRange MojoGrimoire.Check.holdsStrOrRangeList
 *Definition: an argument the model cannot type.* An expression holds a
 string or a call of the standard library's `range` when it is one, or a
 literal or an operator holds one at any depth, also under the releases
@@ -151,22 +154,23 @@ call. Such an argument of the standard library's `range` fits none of its
 forms.
 :::
 
-:::readable MojoGrimoire.Check.callForm (fingerprint := "13987500314534745040")
+:::readable MojoGrimoire.Check.callForm
 *Definition: a call form.* An expression is a call form when it is a
 call or a method call, also one with releases around it.
 :::
 
-:::readable MojoGrimoire.Check.RangeArgs MojoGrimoire.Check.RangeArgs.append (fingerprint := "18106920273850531528")
+:::readable MojoGrimoire.Check.RangeArgs MojoGrimoire.Check.RangeArgs.append
 *Definition: what reading the arguments of a range finds.* Reading the
 arguments of `range`, once they are typed, records the errors of the
-instantiation phase in the order the model reports them: whether a
+instantiation phase in the order they are reported: the first constant
+index out of range, then whether a
 nested literal of $`\mathsf{Int}`s of the wrong length fails when the call
-is instantiated, then the first constant index out of range. It also
+is instantiated. It also
 records the places each argument read without an error reads late, with
 its mark. Two records join, the first's errors first.
 :::
 
-:::readable MojoGrimoire.Check.rangeList (fingerprint := "3040314731475504243")
+:::readable MojoGrimoire.Check.rangeList
 *Rule: $`\mathsf{List}[u](\mathsf{range}(e^*))`.* The arguments of
 `range` are typed first, and the state that typing leaves is dropped.
 An argument that fits no form of `range`, no argument or more than three,
@@ -174,17 +178,19 @@ or $`u` other than $`\mathsf{Int}` is `noMatchingInit`
 $`\mathsf{List}[u]`. Then the arguments are read, and the errors of the
 later passes come in Mojo's order of passes: a use of an
 uninitialized or invalidated value, the places read late checked again, a
-literal of $`\mathsf{Int}`s of the wrong length, `noMatchingInit`
-$`\mathsf{List}[u]`, then a constant index out of range. Between
+constant index out of range, then a literal of $`\mathsf{Int}`s of the
+wrong length, `noMatchingInit`
+$`\mathsf{List}[u]`, and after them a negative constant index of a
+$`\mathsf{List}`, which fails as a call. Between
 the literal and a constant index into an array, Mojo's order
-depends on the optimization level and is left undefined, and the model
-reports the literal first. The call gives a $`\mathsf{List}[\mathsf{Int}]`.
+depends on the optimization level and is left undefined, and the
+constant index is reported first. The call gives a $`\mathsf{List}[\mathsf{Int}]`.
 Each phase finds only its own pass's errors: the uses and the reads late
 are the flow phase's, and the literal and the constant index the
 instantiation phase's.
 :::
 
-:::readable MojoGrimoire.Check.wrongIntLiteral MojoGrimoire.Check.rejectIntLiteral (fingerprint := "2003228610141089006")
+:::readable MojoGrimoire.Check.wrongIntLiteral MojoGrimoire.Check.rejectIntLiteral
 *Rule: a literal of the wrong length where an $`\mathsf{Int}` is
 expected.* A literal $`[e^*]_{\mathsf{Int}}` of any length but 1, which
 `wrongIntLiteral` picks out, fits no initializer of $`\mathsf{Int}`,
@@ -203,3 +209,45 @@ that takes an $`\mathsf{Int}` and fails once it is chosen. In the
 instantiation phase it never returns. The other phases skip that
 failure: there the literal passes once its elements are read.
 :::
+
+```pins
+MojoGrimoire.Check.Fit 12533026167032967115
+
+MojoGrimoire.Check.Fit.misfit 7167137247754753922
+
+MojoGrimoire.Check.expectArg 13707561349707187529
+
+MojoGrimoire.Check.temporaryPassedMut 15237807594116526412
+
+MojoGrimoire.Check.passValue 7274601489511794137
+
+MojoGrimoire.Check.notPlaceError 5501054228397729417
+
+MojoGrimoire.Check.iterableFits 17866204432643165276
+
+MojoGrimoire.Check.rejectTypeName 14807707378899194065
+
+MojoGrimoire.Check.literalElem 1886213976304649061
+
+MojoGrimoire.Check.emptyFirst 11238703264984131269
+
+MojoGrimoire.Check.holdsEmpty 9905743095560527614
+
+MojoGrimoire.Check.iterableLiteralTy 12014681529338489187
+
+MojoGrimoire.Check.holdsStrOrRange 15480918052886269190
+
+MojoGrimoire.Check.holdsStrOrRangeList 6254222172945958798
+
+MojoGrimoire.Check.callForm 13987500314534745040
+
+MojoGrimoire.Check.RangeArgs 12160873983819649583
+
+MojoGrimoire.Check.RangeArgs.append 3330412457291282816
+
+MojoGrimoire.Check.rangeList 58210336568892557
+
+MojoGrimoire.Check.wrongIntLiteral 3576699964356750154
+
+MojoGrimoire.Check.rejectIntLiteral 10315021002060328727
+```

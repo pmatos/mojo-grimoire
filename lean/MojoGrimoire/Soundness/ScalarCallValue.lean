@@ -13,7 +13,8 @@ function from those variables with less fuel, and gives back what the
 body returns: a value of the function's result type, or nothing when the
 call is a statement, which destroys the value. The cells of `read` and
 `var` parameters lie past every cell of the caller, and those of `mut`
-parameters are cells of distinct variables of the caller, so, when every
+parameters are cells of distinct variables of the caller that may change,
+which share their cells with no other variable that is no reference, so, when every
 function is safe to call with less fuel, the call, once its arguments are
 evaluated, changes the caller's cells only in those of the variables
 passed `mut`, each from a scalar of the parameter's type to another. The same call is a value, an operand and a result
@@ -46,36 +47,48 @@ parameters among `params`. -/
 def mutBindings (env : Env) (args : List Expr) (params : List Param) : Env :=
   env.filter fun b => (mutNames args params).contains b.1
 
-/-- Every variable a call passes `mut` is bound in the caller's frame. -/
-theorem mutNames_bound {prog : Program} {vars : List VarState} {env : Env} {store : Array Value}
+/-- Every variable a call passes `mut` is a variable of the caller, no
+reference, bound at the root of its cell. -/
+theorem mutNames_found {prog : Program} {vars : List VarState} {env : Env} {store : Array Value}
     {fd : FunDecl} {args : List Expr} (argsRun : ArgsRun prog vars env fd args)
     (frame : ScalarFrame prog store vars env) {x : Name} (mem : x ∈ mutNames args fd.params) :
-    ∃ b, env.lookup x = some b := by
+    ∃ v loc, vars.find? (·.name == x) = some v ∧ v.name = x ∧ env.lookup x = some (varBinding loc v) := by
   obtain ⟨prm, hp⟩ := mem_mutNames mem
   generalize hty : prm.ty = t
   have typed := argsRun.typed _ _ hp
   rw [hty] at typed
   cases typed with
-  | var found =>
+  | var found access =>
     have name : _ = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
-    obtain ⟨loc, w, lookup, -⟩ := frame.lookupAny (List.mem_of_find?_eq_some found)
-    exact ⟨_, name ▸ lookup⟩
+    obtain ⟨loc, w, lookup, -⟩ := frame.lookupAny (List.mem_of_find?_eq_some found) access
+    exact ⟨_, loc, found, name, name ▸ lookup⟩
   | field _ _ _ notVar => exact absurd rfl (notVar x)
 
+/-- Every variable a call passes `mut` is bound in the caller's frame. -/
+theorem mutNames_bound {prog : Program} {vars : List VarState} {env : Env} {store : Array Value}
+    {fd : FunDecl} {args : List Expr} (argsRun : ArgsRun prog vars env fd args)
+    (frame : ScalarFrame prog store vars env) {x : Name} (mem : x ∈ mutNames args fd.params) :
+    ∃ b, env.lookup x = some b := by
+  obtain ⟨v, loc, -, -, lookup⟩ := mutNames_found argsRun frame mem
+  exact ⟨_, lookup⟩
+
 /-- The cells that a call passes by reference to `mut` parameters are
-pairwise distinct: the call passes distinct variables, and distinct
-variables of a frame have distinct cells. -/
+pairwise distinct: the call passes distinct variables, which may change,
+and a variable of a frame that may change shares its cell with no other
+variable that is no reference. -/
 theorem argLocs_nodup {prog : Program} {vars : List VarState} {env : Env} {store : Array Value}
     {fd : FunDecl} {args : List Expr} (argsRun : ArgsRun prog vars env fd args)
     (frame : ScalarFrame prog store vars env) :
     ((mutNames args fd.params).map (cellOf env)).Nodup := by
   refine nodup_map_on (fun x hx y hy same => ?_) argsRun.exclusive
-  obtain ⟨bx, lx⟩ := mutNames_bound argsRun frame hx
-  obtain ⟨by', ly⟩ := mutNames_bound argsRun frame hy
-  simp only [cellOf, lx, ly, Option.map_some, Option.getD_some] at same
+  obtain ⟨vx, lx, fx, nx, bx⟩ := mutNames_found argsRun frame hx
+  obtain ⟨vy, ly, fy, ny, by'⟩ := mutNames_found argsRun frame hy
+  simp only [cellOf, bx, by', Option.map_some, Option.getD_some] at same
   by_cases ne : x = y
   · exact ne
-  · exact absurd same (apart_of_mem frame.apart (lookup_mem lx) (lookup_mem ly) ne)
+  · exact absurd same (frame.apart_root (List.mem_of_find?_eq_some fx) (List.mem_of_find?_eq_some fy)
+      (by rw [nx, ny]; exact ne) (canChange_readOnly (argsRun.changeable x hx vx fx))
+      (nx ▸ bx) (ny ▸ by') rfl rfl rfl rfl)
 
 /-- The variables a call passes `mut` are variables of the caller. -/
 theorem mutBindings_sub (env : Env) (args : List Expr) (params : List Param) :
@@ -136,9 +149,9 @@ theorem callFun_mut {prog : Program} {fd : FunDecl} {env passed : Env} {as : Lis
         · obtain ⟨owned, -, w, slot, typed⟩ := rest
           obtain ⟨w0, slot0, typed0⟩ := grown.back (below _ inArgs) slot typed
           exact .inr ⟨owned, named _ inArgs, w0, slot0, typed0⟩
-        · exact .inl (above _ inTemps)), fun l hl => by
+        · exact .inl (above _ inTemps)) cells.plain, fun l hl => by
         obtain ⟨b, hb, rfl, owned⟩ := temps l hl
-        obtain ⟨w, slot, whole⟩ := borrowed b hb owned
+        obtain ⟨w, slot, whole⟩ := borrowed b hb (cells.plain b hb) owned
         exact ⟨w, b.2.ty, slot, whole⟩⟩
   · rintro n r t - ⟨typed, e3, temps⟩
     exact (finish r t typed e3 temps).weaken fun _ store h => ⟨typed, h⟩
@@ -179,7 +192,7 @@ theorem evalCall_returns {prog : Program} {vars f fd env m fuel} {args : List Ex
       subst qs
       obtain ⟨prm, hp⟩ := exists_zip_of_mem len mem
       exact (pending prm p hp).loadsTyped (callee.params prm (List.of_mem_zip hp).1)
-    · rintro qs s ⟨ps, hq, len, pending, locs, e0, tempNodup, tempHigh⟩
+    · rintro qs s ⟨ps, hq, len, pending, locs, e0, tempNodup, tempHigh, noBack⟩
       simp only [List.reverse_nil, List.nil_append] at hq
       subst qs
       have lenAs : (ps.map (pendingValue s.store)).length = fd.params.length := by simp [len]
@@ -199,6 +212,12 @@ theorem evalCall_returns {prog : Program} {vars f fd env m fuel} {args : List Ex
         obtain ⟨x, hx, rfl⟩ := List.mem_map.mp inArgs
         obtain ⟨c, lookup⟩ := mutNames_bound argsRun frame hx
         simpa [cellOf, lookup] using frame.allocated _ (lookup_mem lookup)
+      have noBackArgs : ∀ a ∈ ps.map (pendingValue s.store), ∀ b r, a ≠ .tempBack b r := by
+        intro arg ha
+        obtain ⟨q, hq, rfl⟩ := List.mem_map.mp ha
+        match q with
+        | .arg a => exact fun b r h => noBack (.arg a) hq b r (congrArg Pending.arg h)
+        | .load o | .copy o | .temp o | .literal o n | .move p => exact fun b r h => by cases h
       rw [← tempLocs_map s.store] at tempNodup tempHigh
       refine (callFun_mut m.store s j callee.mem calls lenAs (pendingValues_args (fun prm mem => (callee.params prm mem).imp_right structParam_ty) pending)
         distinct tempNodup (fun l mem => (named l mem).imp fun c h =>
@@ -209,7 +228,7 @@ theorem evalCall_returns {prog : Program} {vars f fd env m fuel} {args : List Ex
           obtain ⟨prm, hp⟩ := exists_zip_of_mem len mem
           have := pending prm p hp
           constructor <;> rintro rfl <;> exact this
-        refine (callEnd_temps frame.noDeinit each (fun i q hi => ?_) tempNodup
+        refine (callEnd_temps frame.noDeinit each (fun i q hi => ?_) tempNodup noBackArgs
           fun eq => ?_).weaken fun _ store ⟨size, kept⟩ =>
             e3.past size _ (fun l mem => (tempHigh l mem).1) kept
         · obtain ⟨prm, hp⟩ := exists_zip_of_mem len (List.mem_of_getElem? hi)
@@ -260,7 +279,8 @@ theorem ScalarEvaluation.ofCall {prog : Program} {f env m fuel t} {args : List E
     | zero => exact Executes.out _ _
     | succ n =>
       rw [operandNow n (fun _ h => Expr.noConfusion h) (fun _ _ h => Expr.noConfusion h)
-        (fun _ h => Expr.noConfusion h) (fun _ _ _ _ _ h => Expr.noConfusion h) (lateCall_free free _)]
+        (fun _ h => Expr.noConfusion h) (fun _ _ _ _ _ h => Expr.noConfusion h)
+        (fun _ _ h => Expr.noConfusion h) (lateCall_free free _)]
       apply Executes.nested 1
       apply (result n (Nat.le_succ n)).bind
       rintro _ s ⟨⟨v, rfl, typed⟩, grown⟩

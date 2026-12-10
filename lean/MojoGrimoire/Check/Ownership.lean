@@ -85,6 +85,35 @@ theorem checkDrop_steps (prog : Program) (p : Place) (ifPresent : Bool) (target 
       markMoved prog p) := by
   dsimp only [checkDrop]
 
+/-- Checks the reads that locating the place `p` makes: the subscript of an
+element reads the list, array or `Int` it indexes, and `q^` borrows `q`, so
+each must be initialized. A bare variable or a field of one is only
+located, and a value that was moved away may be there. -/
+def locateReads (prog : Program) : Place → CheckM Unit
+  | .var _ => pure ()
+  | .field p _ => locateReads prog p
+  | .index p _ => do discard (readPlace prog p); locateReads prog p
+  | .transferred p => do discard (readPlace prog p); locateReads prog p
+
+/-- The steps of `locateReads` (ADR-2026-12-04-1042). -/
+theorem locateReads_var (prog : Program) (x : Name) :
+    locateReads prog (.var x) = pure () := rfl
+
+/-- A field of a place only locates the place it is in. -/
+theorem locateReads_field (prog : Program) (p : Place) (f : Name) :
+    locateReads prog (.field p f) = locateReads prog p := rfl
+
+/-- An element reads the container it indexes, which must be initialized,
+and then locates it. -/
+theorem locateReads_index (prog : Program) (p : Place) (i : Expr) :
+    locateReads prog (.index p i) = (do discard (readPlace prog p); locateReads prog p) := rfl
+
+/-- `q^` borrows `q`, which must be initialized, and then locates the
+place. -/
+theorem locateReads_transferred (prog : Program) (p : Place) :
+    locateReads prog (.transferred p) =
+      (do discard (readPlace prog p); locateReads prog p) := rfl
+
 mutual
 /-- The places that the `withDrops` in the place `p` destroy, in order. -/
 def placeDrops : Place → List Place
@@ -379,6 +408,7 @@ def finishCall (prog : Program) (asRef late : Bool) (callee : Name) (sig : Signa
   args.forM (checkArgLiteralDrops prog)
   for q in consumedArgs sig.params args do markMoved prog q
   for q in ← changedArgs prog sig.params args do changePlace prog q
+  recheckIntElemArgs prog sig.params args marks
   instCall prog callee
   refResult prog asRef sig args
 

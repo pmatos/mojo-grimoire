@@ -23,7 +23,10 @@ cleanup and is live while evaluating the operands. -/
 theorem opDrops_keeps (q : Place) (owned : List Place) (direct : List (List Place × Bool)) (after : List Place)
     (h : after.contains q = true) : let d := opDrops owned direct after
       q ∉ d.1 ∧ q ∉ d.2.1 ∧ d.2.2.contains q = true := by
-  simp [opDrops, union, List.contains_append, h]
+  unfold opDrops
+  dsimp only
+  refine ⟨not_mem_outerOnly ?_, not_mem_outerOnly ?_, ?_⟩ <;>
+    simp [union, List.contains_append, h]
 
 theorem withDropsOf_keeps (q : Place) (e : Expr) (pre early post : List Place)
     (a : q ∉ pre) (b : q ∉ early) (c : q ∉ post) (inner : q ∉ exprDrops e) :
@@ -47,8 +50,20 @@ theorem opDrops_protects (q : Place) (owned : List Place) (direct : List (List P
     (h : Protected q owned after) : let d := opDrops owned direct after
       q ∉ d.1 ∧ q ∉ d.2.1 ∧ Protected q owned d.2.2 := by
   rcases h with absent | live
-  · haveI : LawfulBEq Place := {eq_of_beq := (Place.beq_iff _ _).mp, rfl := (Place.beq_iff _ _).mpr rfl}
-    simp [opDrops, absent, Protected]
+  · unfold opDrops
+    dsimp only
+    haveI : LawfulBEq Place := {eq_of_beq := (Place.beq_iff _ _).mp, rfl := (Place.beq_iff _ _).mpr rfl}
+    have hc : owned.contains q = false := by
+      rw [List.contains_eq_mem q owned]
+      simp [absent]
+    refine ⟨not_mem_outerOnly ?_, not_mem_outerOnly ?_, Or.inl absent⟩
+    · intro hm
+      obtain ⟨-, hp⟩ := List.mem_filter.mp hm
+      have hown : owned.contains q = true := (Bool.and_eq_true_iff.mp hp).1
+      rw [hc] at hown
+      exact Bool.false_ne_true hown
+    · intro hm
+      exact absent (List.mem_filter.mp hm).1
   · obtain ⟨first, last, keep⟩ := opDrops_keeps q owned direct after live
     exact ⟨first, last, .inr keep⟩
 
@@ -145,7 +160,7 @@ theorem elabOps_protects (ctx : Ctx) (q : Place) (es : List Expr) (after held : 
     · split
       · exact elabLate_protects ctx q e _ _ (protected_union_left _ _ _ live) clear.1
       · split
-        · exact elabExpr_protects ctx q false e _ (protected_union_left _ _ _ live) clear.1
+        · exact elabLate_protects ctx q e _ _ (protected_union_left _ _ _ live) clear.1
         · exact elabExpr_protects ctx q false e _ (protected_union_left _ _ _ (protected_union_left _ _ _ live)) clear.1
     · exact elabOps_protects ctx q rest after _ live clear.2
 termination_by structural es
@@ -157,7 +172,13 @@ theorem elabLate_protects (ctx : Ctx) (q : Place) (e : Expr) (after held : List 
     obtain ⟨first, last, keep⟩ := opDrops_protects q ctx.owned (directArgs ctx args (callModes ctx.prog f)) after live
     simp only [elabLate]
     exact opAt_keeps _ _ _ _ _ _ _ _ _ _ first last (elabOps_protects ctx q args _ held keep clear)
-  | .method .. | .binary .. | .unary .. | .list .. | .listInit .. | .copy _ | .int _ | .bool _
+  | .list t es =>
+    simp only [elabLate]
+    split
+    · exact elabOps_protects ctx q es after held live clear
+    · obtain ⟨first, last, keep⟩ := opDrops_protects q ctx.owned (directArgs ctx es (es.map fun _ => true)) after live
+      exact opAt_keeps _ _ _ _ _ _ _ _ _ _ first last (elabOps_protects ctx q es _ held keep clear)
+  | .method .. | .binary .. | .unary .. | .listInit .. | .copy _ | .int _ | .bool _
     | .str _ | .place _ | .transfer _ | .withDrops .. | .temp .. => simpa only [elabLate] using (existingExprEffects _ _ clear).1
 termination_by structural e
 
@@ -240,7 +261,7 @@ theorem elabPlace_protects (ctx : Ctx) (q : Place) (p : Place) (after : List Pla
         split
         · rename_i hg
           intro hm
-          obtain ⟨howned, hpred⟩ := List.mem_filter.mp hm
+          obtain ⟨howned, hpred⟩ := List.mem_filter.mp (mem_of_mem_outerOnly hm)
           rcases h with absent | present
           · have own' : ctx.indexOwned = true := ((Bool.and_eq_true _ _).mp hg).1
             have mem : q ∈ owned := by

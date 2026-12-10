@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The machine: readable blocks" =>
 
-:::moduleDocs (fingerprint := "17760505376080687937")
+:::moduleDocs
 :::
 
 The machine that runs a program: a store of locations, the lines printed so
@@ -61,7 +61,7 @@ step that holds more stack, so that the levels taken are those of the
 steps under way, as the native stack holds frames for each. The machine
 holds the levels left (`nested`), and a run that would need more stops.
 
-:::readable MojoGrimoire.Interp.Ref MojoGrimoire.Interp.Binding MojoGrimoire.Interp.Env (fingerprint := "6702162018561632806")
+:::readable MojoGrimoire.Interp.Ref MojoGrimoire.Interp.Binding MojoGrimoire.Interp.Env
 *Definition: references and variables.* A reference is a location of the
 store and a path to a part of its value. A variable names a reference, and
 says whether the function owns the value there, and has a static type:
@@ -70,7 +70,7 @@ what it names. An explicit `ref` binding records that assignment goes
 through an alias. The variables in scope are listed innermost first.
 :::
 
-:::readable MojoGrimoire.Interp.RunError MojoGrimoire.Interp.Result MojoGrimoire.Interp.Result.narrow MojoGrimoire.Interp.Signal (fingerprint := "4890928190518146314")
+:::readable MojoGrimoire.Interp.RunError MojoGrimoire.Interp.Result MojoGrimoire.Interp.Result.narrow MojoGrimoire.Interp.Signal
 *Definition: how evaluation stops.* A run stops early when it runs out of
 fuel, exceeds its call-depth budget, or indexes a list out of bounds.
 An ownership or type error stops the run with `stuck` and a description.
@@ -80,7 +80,7 @@ A `return` carries it to the call, and a returned value narrows its integer
 literals to their type.
 :::
 
-:::readable MojoGrimoire.Interp.Machine MojoGrimoire.Interp.EvalM MojoGrimoire.Interp.fail MojoGrimoire.Interp.stuck (fingerprint := "7665147673623912962")
+:::readable MojoGrimoire.Interp.Machine MojoGrimoire.Interp.EvalM MojoGrimoire.Interp.fail MojoGrimoire.Interp.stuck
 *Definition: the machine.* The machine holds the store, an array of values
 indexed by location, the lines printed so far, and how many more levels
 the function bodies under way may nest. Evaluation updates it, and may
@@ -88,14 +88,14 @@ stop with a signal; the machine is kept when it does, so a failed run
 still shows what it printed.
 :::
 
-:::readable MojoGrimoire.Interp.take MojoGrimoire.Interp.destroyRef (fingerprint := "3722671032670697599")
+:::readable MojoGrimoire.Interp.take MojoGrimoire.Interp.destroyRef
 *Definition: taking a value.* Taking the value out of a reference reads it
 and leaves its blank in its place. Destruction through a reference also
 blanks the slot before running the destructor. Conditional cleanup skips
 a wholly empty slot. An attempt to destroy a partly built struct is stuck.
 :::
 
-:::readable MojoGrimoire.Interp.nested (fingerprint := "5234039720460722982")
+:::readable MojoGrimoire.Interp.nested
 *Definition: the depth of calls.* Execution runs a call on the
 native stack of its executable, which holds a frame for each step of
 evaluation under way. Each step that holds the stack while the steps
@@ -111,7 +111,7 @@ levels left, and taking more than are left stops the run with
 defined result. The human ruled on 2026-11-30 to cap the depth of calls so.
 :::
 
-:::readable MojoGrimoire.Interp.alloc MojoGrimoire.Interp.inspectRef MojoGrimoire.Interp.readValue MojoGrimoire.Interp.readRef MojoGrimoire.Interp.writeRef MojoGrimoire.Interp.emit (fingerprint := "17422536673815161879")
+:::readable MojoGrimoire.Interp.alloc MojoGrimoire.Interp.inspectRef MojoGrimoire.Interp.readValue MojoGrimoire.Interp.readRef MojoGrimoire.Interp.writeRef MojoGrimoire.Interp.emit
 *Definition: the store.* A new location is added at the end of the store
 and never reused. A reference names the part reached by its path. A read
 of the whole value requires every part to be initialized. A list operation
@@ -123,7 +123,7 @@ Adding and writing change the store in place, so a run that adds $`n`
 locations takes time linear in $`n`. `emit` adds a printed line.
 :::
 
-:::readable MojoGrimoire.Interp.outResult MojoGrimoire.Interp.outResult_none (fingerprint := "6049955547263100778")
+:::readable MojoGrimoire.Interp.outResult MojoGrimoire.Interp.outResult_none
 *Definition: the result of an `out` parameter.* A call of a function or
 of a method with an `out` parameter other than `self` returns the value
 that the binding of that parameter holds once the body is done: the
@@ -131,7 +131,7 @@ location the caller passed. A function without one returns what its body
 returns.
 :::
 
-:::readable MojoGrimoire.Interp.Value.order MojoGrimoire.Interp.Value.orderList MojoGrimoire.Interp.ordered (fingerprint := "6286633785316582132")
+:::readable MojoGrimoire.Interp.Value.order MojoGrimoire.Interp.Value.orderList MojoGrimoire.Interp.ordered
 *Definition: the order of array and list elements.* $`\mathsf{Int}`s
 are ordered by value, $`\mathsf{Bool}`s with $`\mathsf{False}` first,
 and list values, which hold arrays and lists, lexicographically: the first elements that differ
@@ -141,7 +141,7 @@ when the first comes first, $`\le` unless it comes after, and $`==`
 when neither comes first.
 :::
 
-:::readable MojoGrimoire.Interp.truthOf MojoGrimoire.Interp.asTruth (fingerprint := "12370604110595773596")
+:::readable MojoGrimoire.Interp.truthOf MojoGrimoire.Interp.asTruth
 *Definition: truth values.* The $`\texttt{\_\_bool\_\_}` that the model gives
 a value tests it: a $`\mathsf{Bool}` is itself, an $`\mathsf{Int}` and an
 integer literal are true when they are not zero, and a list when it is
@@ -149,7 +149,7 @@ not empty. Any other value has no truth value here, and testing it is
 stuck.
 :::
 
-:::readable MojoGrimoire.Interp.binary MojoGrimoire.Interp.unary MojoGrimoire.Interp.invertedValue (fingerprint := "17694695623140247906")
+:::readable MojoGrimoire.Interp.binary MojoGrimoire.Interp.unary MojoGrimoire.Interp.invertedValue
 *Definition: arithmetic.* $`\mathsf{Int}` is 64-bit: an arithmetic operator
 on two $`\mathsf{Int}`s computes its integer function, and the result is
 wrapped into $`[-2^{63}, 2^{63})` (`wrap`). An arithmetic operator on two
@@ -168,7 +168,7 @@ of its $`\mathsf{Bool}` (`invertedValue`); a struct's `__invert__` is a
 call.
 :::
 
-:::readable MojoGrimoire.Interp.placeTy MojoGrimoire.Interp.refTy (fingerprint := "16068041343808317163")
+:::readable MojoGrimoire.Interp.placeTy MojoGrimoire.Interp.refTy
 *Definition: static types.* The static type of a place follows from its
 variable's type, through fields, list and array elements, and the element
 of an $`\mathsf{Int}`, which is the $`\mathsf{Int}`; that of a
@@ -177,7 +177,7 @@ So execution tells whether a place is an $`\mathsf{Int}` whatever
 its lists hold.
 :::
 
-:::readable MojoGrimoire.Interp.exprReads MojoGrimoire.Interp.placeReads MojoGrimoire.Interp.readsAny MojoGrimoire.Interp.aliasesSelf MojoGrimoire.Interp.withAlias MojoGrimoire.Interp.initStore MojoGrimoire.Interp.initBody MojoGrimoire.Interp.initReturns (fingerprint := "3825544523572218270")
+:::readable MojoGrimoire.Interp.exprReads MojoGrimoire.Interp.placeReads MojoGrimoire.Interp.readsAny MojoGrimoire.Interp.aliasesSelf MojoGrimoire.Interp.withAlias MojoGrimoire.Interp.initStore MojoGrimoire.Interp.initBody MojoGrimoire.Interp.initReturns
 *Rule: an initializer's returns.* In an initializer, `return e` initializes
 `self` with the value of $`e`. When $`e` reads `self`, directly or through
 a reference that a `ref` binding aliases it with, $`e` is evaluated first,
@@ -188,7 +188,7 @@ leaves `self` as it is. Execution runs the initializer's body with each
 such `return` made so.
 :::
 
-:::readable MojoGrimoire.Interp.position MojoGrimoire.Interp.blankOf MojoGrimoire.Interp.emptyStruct (fingerprint := "14835049130174152387")
+:::readable MojoGrimoire.Interp.position MojoGrimoire.Interp.blankOf MojoGrimoire.Interp.emptyStruct
 *Definition: indices and blanks.* An index into a list of length
 $`l` names position $`i` when $`0 \le i < l`; any other index, a negative
 one included, stops the run, since Mojo's `List` does not count from the
@@ -199,7 +199,7 @@ assigned one by one. The `self` of `__init__` starts as the struct
 whose fields are the blanks of their types.
 :::
 
-:::readable MojoGrimoire.Interp.rangeLength MojoGrimoire.Interp.rangeElems MojoGrimoire.Interp.rangeList (fingerprint := "1765867250707510876")
+:::readable MojoGrimoire.Interp.rangeLength MojoGrimoire.Interp.rangeElems MojoGrimoire.Interp.rangeList
 *Definition: a range's list.* $`\mathsf{range}(a, b, s)` holds the
 $`\mathsf{Int}`s $`a + k s`, for $`k = 0, 1, \ldots`, that come before
 $`b` in the direction of $`s`: those below $`b` when $`s > 0`, those above
@@ -210,3 +210,97 @@ first. The fuel $`f` left at the call bounds the list's length, as it
 bounds the depth of evaluation: a range of more than $`f` elements stops
 the run with `outOfFuel` before the list is built.
 :::
+
+```pins
+MojoGrimoire.Interp.Ref 10512971760788017639
+
+MojoGrimoire.Interp.Binding 17670309255747251872
+
+MojoGrimoire.Interp.Env 1108066116343265789
+
+MojoGrimoire.Interp.RunError 8542374552144886492
+
+MojoGrimoire.Interp.Result 16336357655891057598
+
+MojoGrimoire.Interp.Result.narrow 15232622200111818101
+
+MojoGrimoire.Interp.Signal 18295623717916517038
+
+MojoGrimoire.Interp.Machine 5731084466091675894
+
+MojoGrimoire.Interp.EvalM 4061412990204625975
+
+MojoGrimoire.Interp.fail 12130391834068226465
+
+MojoGrimoire.Interp.stuck 16181531274969615001
+
+MojoGrimoire.Interp.take 4719004307611133605
+
+MojoGrimoire.Interp.destroyRef 3403145417195275125
+
+MojoGrimoire.Interp.nested 5234039720460722982
+
+MojoGrimoire.Interp.alloc 12375715428599461629
+
+MojoGrimoire.Interp.inspectRef 6521481833319660088
+
+MojoGrimoire.Interp.readValue 17881662484583122482
+
+MojoGrimoire.Interp.readRef 11237170103162880964
+
+MojoGrimoire.Interp.writeRef 13694635683534810629
+
+MojoGrimoire.Interp.emit 13986619106687111930
+
+MojoGrimoire.Interp.outResult 9426034087132900715
+
+MojoGrimoire.Interp.outResult_none 11501713605856227014
+
+MojoGrimoire.Interp.Value.order 14771950841775983622
+
+MojoGrimoire.Interp.Value.orderList 12970016925139765584
+
+MojoGrimoire.Interp.ordered 5801649952603190874
+
+MojoGrimoire.Interp.truthOf 608356241978866548
+
+MojoGrimoire.Interp.asTruth 4365823344829355595
+
+MojoGrimoire.Interp.binary 11369049754180248098
+
+MojoGrimoire.Interp.unary 1515273466261787153
+
+MojoGrimoire.Interp.placeTy 8964272062942594710
+
+MojoGrimoire.Interp.refTy 17968061100260044934
+
+MojoGrimoire.Interp.exprReads 5982640679428708307
+
+MojoGrimoire.Interp.placeReads 18080913126322721202
+
+MojoGrimoire.Interp.readsAny 8620018072243258098
+
+MojoGrimoire.Interp.aliasesSelf 6836791740008790970
+
+MojoGrimoire.Interp.withAlias 2300611496470295526
+
+MojoGrimoire.Interp.initStore 5585192122119690497
+
+MojoGrimoire.Interp.initBody 5367800293144696982
+
+MojoGrimoire.Interp.initReturns 14024678682495953450
+
+MojoGrimoire.Interp.position 5814371000094742611
+
+MojoGrimoire.Interp.blankOf 5657167341263129778
+
+MojoGrimoire.Interp.emptyStruct 5379146982759204574
+
+MojoGrimoire.Interp.rangeLength 4954452177519017732
+
+MojoGrimoire.Interp.rangeElems 8100103355587854343
+
+MojoGrimoire.Interp.rangeList 6568246667861725407
+
+MojoGrimoire.Interp.invertedValue 6420659360499182777
+```

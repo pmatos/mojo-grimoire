@@ -12,20 +12,27 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
-/-- Rejects a free function named `__init__` or `__deinit__`: the compiler
-requires a method, and reports one named so before it checks the body. -/
+/-- Rejects a free function named `__init__`, `__deinit__` or `__del__`: the
+compiler requires a method, and reports one named so before it checks the
+body. -/
 def checkFunctionName (fd : FunDecl) : Except CheckError Unit :=
-  if fd.name == "__init__" || fd.name == "__deinit__" then throw (.notAMethod fd.name) else pure ()
+  if fd.name == "__init__" || fd.name == "__deinit__" || fd.name == "__del__" then
+    throw (.notAMethod fd.name)
+  else pure ()
+
+/-- Rejects a parameter list in which more than one parameter has the
+convention `out`: a function has one result. -/
+def checkOuts (fn : Name) (params : List Param) : Except CheckError Unit :=
+  if (params.filter (·.conv == .out)).length > 1 then throw (.invalidConvention fn) else pure ()
 
 /-- Rejects a parameter list in which a parameter has the convention
-`deinit`, or more than one has `out`, which only the `self` of
+`deinit`, or more than one has `out` (`checkOuts`), which only the `self` of
 `__init__`/`__deinit__` and the result of a function or a method may have.
 The result is one `out` parameter; a free function's `out` named `self` is
 outside the subset (`MojoGrimoire.Parse.Subset`), and a method's receiver
 is checked by its own shape. -/
 def checkConventions (fn : Name) (params : List Param) : Except CheckError Unit := do
-  let outs := params.filter (·.conv == .out)
-  if outs.length > 1 then throw (.invalidConvention fn)
+  checkOuts fn params
   for prm in params do
     if prm.conv == .deinit then throw (.invalidConvention fn)
 
@@ -51,6 +58,32 @@ def checkMethodShape (s : Name) (fd : FunDecl) : Except CheckError Unit := do
   if (fd.params.filter (·.conv == .out)).length > 1 then throw (.invalidConvention fd.name)
   for prm in fd.params.tail do
     if prm.conv == .deinit && prm.ty != .struct s then throw (.invalidConvention fd.name)
+
+/-- Checks the signature of a destructor of the struct `s`, named
+`__deinit__` or `__del__`: one parameter, of the struct's type, passed
+`deinit` or `var`, and no result. The parameter may be named anything. The
+compiler reports a missing `self` first, then its type, then a second
+parameter, then the result, and then any convention but `deinit` or
+`var`. -/
+def checkDeinitShape (s : Name) (fd : FunDecl) : Except CheckError Unit := do
+  let some self := fd.params.head? | throw (.invalidSelf fd.name)
+  if self.conv == .out then throw (.invalidSelf fd.name)
+  unless self.ty == .struct s do throw (.invalidSelf fd.name)
+  if fd.params.length > 1 then throw (.arityMismatch fd.name 1 fd.params.length)
+  unless fd.result == .noneType do throw (.invalidReturn fd.name)
+  unless self.conv == .deinit || self.conv == .owned do throw (.invalidSelf fd.name)
+
+/-- Checks the destructor declarations of the struct `s` in source order:
+each has the shape `checkDeinitShape` gives, and a second one whose own
+shape holds is the redefinition of the first, `duplicate "__deinit__"`,
+the name the compiler gives both. -/
+def checkDeinitDecls (s : Name) : List FunDecl → Except CheckError Unit
+  | [] => pure ()
+  | [fd] => checkDeinitShape s fd
+  | fd :: fd2 :: _ => do
+    checkDeinitShape s fd
+    checkDeinitShape s fd2
+    throw (.duplicate "__deinit__")
 
 /-- Checks the shape of the initializer `fd` of the struct `s`: its first
 parameter is `out self`, no other is `out` or `deinit`, and it returns

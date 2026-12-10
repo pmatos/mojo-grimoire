@@ -21,7 +21,7 @@ theorem expr_step (p : Program) (asRef : Bool) (e : Expr) (late : Bool) (target 
     | (rw [checkExprAs.eq_def, checkExprAs.eq_def]; dsimp only
        try simp only [callSig_eq, findStruct_eq, locationArgs_eq, finishCall_eq, rejectCalledVar_eq, typeFirst_eq,
          lenCall_eq, StoragePreservation.readPlace_eq, locOf_eq, Option.isSome_map, usePlace_eq, transferPlace_eq, rejectNoneCopy_eq,
-         copyingOf_eq, unaryOperandMisfit_eq, operandTy_eq, methodUnaryTy_eq, placeTy_eq, calledMethodSig_eq,
+         requireCopyable_eq, unaryOperandMisfit_eq, operandTy_eq, methodUnaryTy_eq, placeTy_eq, calledMethodSig_eq,
          methodCall_eq, instCall_eq, checkBinaryTemps_eq, checkBinary_eq, declarableTy_eq, typeError_eq,
          firstElemLocs_eq,
          recheckLocs_eq, recheckPlaces_eq, recheckLiterals_eq, checkPrintLiteralDrops_eq, finishGetterLoads_eq, rejectIntElems_eq, literalElem_eq, iterableFits_eq,
@@ -50,7 +50,7 @@ theorem swapBelow (p : Program) (n : Nat) : SwapBelow p n := by
       lenFirst := fun e hb => lenFirst_step p e (ih _ hb)
       checkOperands := fun es hb => checkOperands_step p es (ih _ hb)
       checkIndices := fun q hb => checkIndices_step p q (ih _ hb)
-      indicesOf := fun q hb => indicesOf_step p q (ih _ hb)
+      indicesOf := fun typed q hb => indicesOf_step p typed q (ih _ hb)
       checkIndex := fun base i hb => checkIndex_step p base i (ih _ hb)
       requireOwnOrigin := fun q hb => requireOwnOrigin_step p q (ih _ hb)
       typePlace := fun q hb => typePlace_step p q (ih _ hb)

@@ -5,8 +5,10 @@ import MojoGrimoire.Elab.Operands
 The elaboration of the operations of an expression: the drops that each
 call, method call, operator, list literal, `List[u](e)` and `.copy()`
 makes, given the slots live once it is evaluated, and those of a subscript
-that Mojo reads late (`MojoGrimoire.Elab.Late`). `MojoGrimoire.Elab.Elaborate`
-elaborates the statements that hold them.
+that Mojo reads late (`MojoGrimoire.Elab.Late`) and of a literal operand,
+which is built once its operation reads its operands but whose elements are
+evaluated in turn. `MojoGrimoire.Elab.Elaborate` elaborates the statements
+that hold them.
 
 Elaboration returns, with each elaborated expression, the slots that the
 expression uses, those that it transfers in whole or in part, and those
@@ -61,7 +63,7 @@ at its top (`splitPost`, #407), but the hidden variables of the
 temporaries made in its operands, which die with the temporaries that a
 call borrows (#199). So do, at the top, the parameters that a reference it
 returns may point into, which the statement reads once the operation is
-done. -/
+done: the statement destroys them after its other values (#422). -/
 def Elaborated.opAt (ctx : Ctx) (top : Bool) (src e : Expr) (u pre post inner moved : List Place) :
     Elaborated Expr :=
   let s := splitPost ctx (if top then diff post (locSlots ctx.prog ctx.sl ctx.env src) else post)
@@ -85,8 +87,8 @@ destroys its own last uses. -/
 def indexEarly (ctx : Ctx) (e out : Expr) (keep : List Place) (indexOwned : Bool) : List Place :=
   if indexOwned && isPlace e then
     let inside := union (droppedIn out) (match out with | .place q => placeDrops q | _ => [])
-    ctx.owned.filter fun s => (uses ctx.sl e).contains s && !keep.contains s &&
-      !(transferredIn ctx e).contains s && !inside.contains s
+    outerOnly (ctx.owned.filter fun s => (uses ctx.sl e).contains s && !keep.contains s &&
+      !(transferredIn ctx e).contains s && !inside.contains s)
   else []
 
 /-- The index expression of a place, given its elaboration `i`: the slots
@@ -189,7 +191,9 @@ termination_by structural e
 once they are read, `after`, and those that the subscripts read late
 before them use, `held`. Each is evaluated while those and what the
 operands after it use live; a subscript read late that gives a value is
-read later, while what those after it use lives. -/
+read later, while what those after it use lives. A literal is built once
+they are read, while what the later operands read then lives
+(`argLoads`), but its elements are evaluated in turn (`elabLate`). -/
 def elabOps (ctx : Ctx) (es : List Expr) (after held : List Place) : Elaborated (List Expr) :=
   match es with
   | [] => ⟨[], [], [], []⟩
@@ -201,22 +205,31 @@ def elabOps (ctx : Ctx) (es : List Expr) (after held : List Place) : Elaborated 
         elabLate ctx e (union after (placeUses ctx (rest.filter (isGetter ctx.prog))))
           (union held rs.uses)
       else if wrapLiteral e then
-        elabExpr ctx false e (union after (argLoads ctx rest))
+        elabLate ctx e (union after (argLoads ctx rest)) (union held rs.uses)
       else elabExpr ctx false e (union (union after held) rs.uses)
     ⟨r.out :: rs.out, union r.uses rs.uses, r.dropped ++ rs.dropped, union r.transferred rs.transferred⟩
 termination_by structural es
 
-/-- Elaborates the subscript read late `e`, given the slots live once it is
-read, `after`: the slots `held`, which the subscripts read late before it
-and the operands after it use, live while its arguments are evaluated, in
-operand order, since their getters are called, and those operands read,
-later. -/
+/-- Elaborates the operand `e` read late, a subscript whose getter is
+called or a literal that is built once every operand of its operation is
+evaluated, given the slots live once it is read, `after`: the slots
+`held`, which the operands read late before it and the operands after it
+use, live while its arguments or elements are evaluated, in operand
+order, since those operands are evaluated after them and read later. -/
 def elabLate (ctx : Ctx) (e : Expr) (after held : List Place) : Elaborated Expr :=
   match e with
   | .call f args =>
     let d := opDrops ctx.owned (directArgs ctx args (callModes ctx.prog f)) after
     let r := elabOps ctx args d.2.2 held
     .opAt ctx false e (.call f r.out) r.uses d.1 d.2.1 r.dropped r.transferred
+  | .list t es =>
+    if t == .int then
+      let r := elabOps ctx es after held
+      ⟨.list t r.out, r.uses, r.dropped, r.transferred⟩
+    else
+    let d := opDrops ctx.owned (directArgs ctx es (es.map fun _ => true)) after
+    let r := elabOps ctx es d.2.2 held
+    .opAt ctx false e (.list t r.out) r.uses d.1 d.2.1 r.dropped r.transferred
   | e => ⟨e, uses ctx.sl e, droppedIn e, transferredIn ctx e⟩
 termination_by structural e
 
@@ -285,12 +298,16 @@ theorem elabOps_uses (ctx : Ctx) (es : List Expr) (after held : List Place) :
     split <;> (try split) <;> simp [usesList, elabExpr_uses, elabLate_uses, elabOps_uses]
 termination_by structural es
 
-/-- Elaboration finds the slots that a subscript read late uses. -/
+/-- Elaboration finds the slots that an operand read late, a subscript or
+a literal, uses. -/
 theorem elabLate_uses (ctx : Ctx) (e : Expr) (after held : List Place) :
     (elabLate ctx e after held).uses = uses ctx.sl e := by
   match e with
   | .call f args => simp [elabLate, Elaborated.op, Elaborated.opAt, uses, elabOps_uses]
-  | .method .. | .binary .. | .unary .. | .list .. | .listInit .. | .copy _ | .int _ | .bool _
+  | .list t es =>
+    simp only [elabLate]
+    split <;> simp [Elaborated.op, Elaborated.opAt, uses, elabOps_uses]
+  | .method .. | .binary .. | .unary .. | .listInit .. | .copy _ | .int _ | .bool _
     | .str _ | .place _ | .transfer _ | .withDrops .. | .temp .. =>
     simp [elabLate]
 termination_by structural e
@@ -329,14 +346,17 @@ theorem elabOps_dropped (ctx : Ctx) (es : List Expr) (after held : List Place) :
     split <;> (try split) <;> simp [droppedList, elabExpr_dropped, elabLate_dropped, elabOps_dropped]
 termination_by structural es
 
-/-- Elaboration finds the slots that the elaborated subscript read late
-destroys. -/
+/-- Elaboration finds the slots that the elaborated operand read late, a
+subscript or a literal, destroys. -/
 theorem elabLate_dropped (ctx : Ctx) (e : Expr) (after held : List Place) :
     (elabLate ctx e after held).dropped = droppedIn (elabLate ctx e after held).out := by
   match e with
   | .call f args =>
     simp [elabLate, Elaborated.op, Elaborated.opAt, droppedIn_withDropsOf, droppedIn, elabOps_dropped]
-  | .method .. | .binary .. | .unary .. | .list .. | .listInit .. | .copy _ | .int _ | .bool _
+  | .list t es =>
+    simp only [elabLate]
+    split <;> simp [Elaborated.op, Elaborated.opAt, droppedIn_withDropsOf, droppedIn, elabOps_dropped]
+  | .method .. | .binary .. | .unary .. | .listInit .. | .copy _ | .int _ | .bool _
     | .str _ | .place _ | .transfer _ | .withDrops .. | .temp .. =>
     simp [elabLate]
 termination_by structural e

@@ -36,6 +36,7 @@ theorem listIndexReads {prog : Program} {s : Check.State} {i : Expr} {Q : Ty →
   · obtain ⟨p, rfl⟩ := place
     rw [checkIndex_place]
     apply inIndexReads
+    apply CheckReads.copyLast
     apply CheckReads.bind (value true)
     intro t typed
     apply CheckReads.bind (ScalarCheck.expectSame _ .int t)
@@ -109,5 +110,32 @@ theorem CheckReads.ofReadOnly {α : Type} {x : CheckM α} (h : CallInput.ReadOnl
   intro c a s' ok
   obtain rfl := h _ _ _ ok
   exact ⟨rfl, trivial⟩
+
+/-- Reading an element of a list whose variable is missing fails, so it
+reads the state. -/
+theorem elemMissingReads {prog : Program} {s : Check.State} {x : Name} {i : Expr} {R : Ty → Prop}
+    (missing : s.vars.find? (·.name == x) = none) (asRef : Bool) :
+    CheckReads (checkExprAs prog asRef (.place (.index (.var x) i))) s R := by
+  intro c t s' ok
+  exact False.elim (Check.elemUnknown (s := {s with changes := c}) missing ok)
+
+/-- Reading an element of a named list variable, at an index whose own
+check reads the state, reads the state. Success types the index at `Int`
+and the element at the list's element type. -/
+theorem checkedListElement {prog : Program} {s : Check.State} {L : List Name} {P : List (Name × Ty)}
+    {x : Name} {i : Expr} (mode : ScalarMode s) (locals : LocalVars L P s.vars)
+    (inL : x ∈ L) (notP : P.lookup x = none) (list : ∀ t es, i ≠ .list t es) (str : ∀ a, i ≠ .str a)
+    (index : ∀ ref, CheckReads (checkExprAs prog ref i) (TypeCleanup.indexStateOf s)
+      (ScalarTypedAs prog (Strict s) s.vars i)) (ref : Bool) :
+    CheckReads (checkExprAs prog ref (.place (.index (.var x) i))) s
+      (ScalarTypedAs prog (Strict s) s.vars (.place (.index (.var x) i))) := by
+  cases found : s.vars.find? (·.name == x) with
+  | none => exact elemMissingReads found ref
+  | some v =>
+    have name : v.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
+    obtain ⟨access, u, ty, scalar⟩ :=
+      locals.list (List.mem_of_find?_eq_some found) (name ▸ inL) (by rwa [name])
+    exact (elemUse mode found access ty scalar list str index ref).weaken fun _ ⟨rfl, init, typed⟩ =>
+      .elem found access ty scalar init typed
 
 end MojoGrimoire.Soundness

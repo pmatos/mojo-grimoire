@@ -65,7 +65,8 @@ private def progWith (extra body : List String) : List String :=
     "var aa: Array[Array[Int, 1], 1] = [[1]]",
     "var w: List[Int] = [1, 2]",
     "var t = T([[1]])",
-    "var x = 1"] ++ body).map ("    " ++ ·)
+    "var x = 1",
+    "var v2: Array[List[Int], 2] = [[1], [2]]"] ++ body).map ("    " ++ ·)
 
 /-- Parses and runs the program of `extra` and `body`; a syntax error gives
 `none`. -/
@@ -120,6 +121,28 @@ private def prints (body : List String) (out : List String) : Bool :=
 #guard stale ["ref r = v[0][0]", "if True:", "    print(v[0])", "print(r)"]
 -- A store through a reference invalidated by an earlier statement.
 #guard stale ["ref r = v[0][0]", "print(v[0])", "r = 5", "print(v[0])"]
+-- An assignment locates its target before it checks the value, so a
+-- subscript of an array in the target invalidates the reference that the
+-- value reads. The value's own place is located after the target.
+#guard stale ["ref r = v[0][0]", "v[0][0] = r"]
+#guard stale ["ref r = v[0][0]", "v[0][0] = r + 1"]
+#guard stale ["ref r = v2[0][0]", "v2[1][0] = r"]
+#guard stale ["ref r = v[0][0]", "v[0] = [r]"]
+#guard stale ["ref r = u[0][0][0]", "u[0][0][0] = r"]
+#guard stale ["ref r = t.a[0][0]", "t.a[0][0] = r"]
+#guard prints ["v2[1][0] = v2[0][0]", "print(v2[1])"] ["[1]"]
+#guard prints ["ref r = w[0]", "w[0] = r", "print(w)"] ["[1, 2]"]
+#guard prints ["ref r = aa[0][0]", "aa[0][0] = r", "print(aa[0])"] ["[1]"]
+-- An error of the target's index comes first, since Mojo types the place
+-- before the value.
+#guard match runBody ["ref r = v[0][0]", "v[nope][0] = r"] with
+  | some (.rejected ⟨"main", .unknownVariable _⟩) => true
+  | _ => false
+-- A value's own type error comes before the invalidation that the target
+-- makes.
+#guard match runBody ["ref r = v[0][0]", "v[0][0] = r and True"] with
+  | some (.rejected ⟨"main", .typeMismatch _ _⟩) => true
+  | _ => false
 -- The elements of a literal are read once its operation's operands are.
 #guard stale ["print([v[0][0]], v[0])"]
 #guard stale ["pair([v[0][0]], v[0])"]
@@ -140,9 +163,34 @@ private def prints (body : List String) (out : List String) : Bool :=
 -- siblings: `b^` moves `b` after `[b[0]]` reads it.
 #guard prints ["var b = [1]", "var r: Array[Array[Int, 1], 2] = [[1], [0]]", "print(r > [[b[0]], b^])"]
   ["False"]
--- Not yet (#308): the compiler rejects this, as `v[0]` invalidates the
--- place that the nested literal reads late; the model runs it, as `main` did.
-#guard prints ["print([[v[0][0]]], v[0])"] ["[[1]] [1]"]
+-- Its places are read after the operation's later operands, which may
+-- invalidate them (#308).
+#guard stale ["print([[v[0][0]]], v[0])"]
+#guard stale ["print([[v[0][0]]], v[0][0])"]
+#guard stale ["print([[v[0][0]]], len(v[0]))"]
+#guard stale ["print([[w[0]]], w.pop())"]
+-- ... at any depth.
+#guard stale ["print([[[v[0][0]]]], v[0])"]
+#guard stale ["print([[[w[0]]]], w.pop())"]
+-- ... but not after a sibling place.
+#guard prints ["var q: List[List[Int]] = [v[0].copy(), [v[0][0]]]", "print(q)"] ["[[1], [1]]"]
+-- A transfer among a literal's own elements moves once the literal is
+-- built, before or after the nested literal (#308).
+#guard prints ["var b: List[Int] = [1]", "var q: List[List[Int]] = [[b[0]], b^]", "print(q)"]
+  ["[[1], [1]]"]
+#guard prints ["var c: List[Int] = [2]", "var q: List[List[Int]] = [c^, [c[0]]]", "print(q)"]
+  ["[[2], [2]]"]
+-- A call that takes the transfer runs before, and leaves the nested
+-- literal's place uninitialized.
+#guard match runWith ["def takeCopy(var b: List[Int]) -> List[Int]:", "    return b.copy()", ""]
+    ["var b: List[Int] = [1]", "var q: List[List[Int]] = [[b[0]], takeCopy(b^)]", "print(q)"] with
+  | some (.rejected ⟨"main", .uninitializedUse _⟩) => true
+  | _ => false
+-- So does a later operand's call that takes the literal's own transfer.
+#guard match runWith ["def show(q: List[List[Int]], n: Int):", "    print(q, n)", ""]
+    ["var b: List[Int] = [1]", "show([[b[0]], b^], takeList(b^))"] with
+  | some (.rejected ⟨"main", .uninitializedUse _⟩) => true
+  | _ => false
 /-- A function `f` that takes such an array by the convention `conv`, and
 prints an element of a list in it beside the list. -/
 private def fn (f conv : String) : List String :=

@@ -1,0 +1,23 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "go 1",
+    "drop 1",
+    "mid",
+    "drop 10",
+    "drop 2",
+    "z 2",
+    "drop 2",
+    "--",
+    "go 21",
+    "drop 21",
+    "mid",
+    "drop 0",
+    "drop 30",
+    "drop 22",
+    "z 22",
+    "drop 22"
+  ],
+  "class": null,
+  "diagnostic": null
+}

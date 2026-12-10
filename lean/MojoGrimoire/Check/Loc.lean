@@ -18,6 +18,8 @@ place reached through `q^` passes on an immutable one: the compiler borrows
 it as a value that cannot be changed.
 An origin argument may be a temporary, which the compiler keeps alive as
 long as the reference (#80): it is left out of the origins, and the
+element of an `Int`, which the compiler passes to a `mut` or `ref`
+parameter as a temporary (#222), is one; the
 reference may not be changed through it. A `return` rejects it (#366),
 and so does a place's index in the checker's strict pass
 (`MojoGrimoire.Check.checkProgram`, #377); a subscript read late is never
@@ -35,6 +37,30 @@ with the list passed immutably (#381).
 namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
+
+/-- Whether the place `p` is the element of an `Int`, `k[i]`: its outermost
+index is into a place of type `Int`. That is the only shape a place through
+the element of an `Int` that is passed as an argument has, since an element
+of an `Int` is an `Int`, which has no fields. A place whose base cannot be
+typed is not one; the checks that need the type report its error. The
+compiler passes such a place to a `mut` or `ref` parameter as a temporary
+(#222). -/
+def intElem (prog : Program) : Place → CheckM (Option Bool)
+  | .index q _ => tryCatch (do pure (some ((← placeTy prog q) == .int))) fun _ => pure none
+  | _ => pure (some false)
+
+/-- Whether the place `p` is the element of an `Int`, as a boolean: its
+outermost index is into a place of type `Int`. A place whose base cannot be
+typed is not one. -/
+def intElemBool (prog : Program) (p : Place) : CheckM Bool := do
+  pure ((← intElem prog p) == some true)
+
+/-- A variable is no element of an `Int`. -/
+theorem intElemBool_var (prog : Program) (x : Name) : intElemBool prog (.var x) = pure false := rfl
+
+/-- A field is no element of an `Int`: an `Int` has no fields. -/
+theorem intElemBool_field (prog : Program) (q : Place) (f : Name) :
+    intElemBool prog (.field q f) = pure false := rfl
 
 /-- Whether a variable held this way may be changed: assigned to, or passed
 `mut`. -/
@@ -108,9 +134,10 @@ def passOn (c : Conv) (m : Bool) : Bool :=
   | _ => false
 
 mutual
-/-- Whether `e` is a subscript that Mojo reads late (`lateGetter`), which
-elaboration does not name as a temporary (#378), or a call that returns a
-reference with one among its origin arguments, at any depth. -/
+/-- Whether `e` is a subscript that Mojo reads late (`lateGetter`), or a
+call that returns a reference with one among its origin arguments, at any
+depth. Elaboration now names such a subscript as a temporary too (#378);
+this predicate remains for the characterization lemmas of the checker. -/
 def lateCall (prog : Program) : Expr → CheckM Bool
   | .call f args => do
     if lateGetter prog f then return true
@@ -142,7 +169,7 @@ that is not one. A call of a name that a variable in scope hides is one,
 with no origins, so that checking it as a call rejects it (#176). Unless
 `strict` holds, such an argument, a temporary, is skipped instead: the
 call then gives the origins of its other origin arguments, and may not be
-changed through. A subscript read late is not skipped (#378). Whether a
+changed through. A subscript read late is such a temporary too (#378). Whether a
 place passes on a mutable reference is `mutableOf`: `passedMutable` for
 what the reference may be changed through, `subscriptsMutable` for what
 the compiler may take as passed mutably (`possibleLocation`). -/
@@ -169,6 +196,12 @@ def locOfAs (prog : Program) (strict : Bool) (e : Expr) (mutableOf : Place → C
   | .withDrops e _ _ _ => locOfAs prog strict e mutableOf
   | _ => pure none
 
+/-- The place that an expression is, if it is one: a pure view of a place
+argument, for the check that leaves an element of an `Int` out of origins. -/
+def placeOf : Expr → Option Place
+  | .place p => some p
+  | _ => none
+
 /-- The origins of the arguments `args` passed to the parameters among
 `params` that the names `os` of a callee's origin name, and whether the
 reference the callee returns may be changed through. -/
@@ -178,9 +211,17 @@ def originsOf (prog : Program) (strict : Bool) (os : List Name) (params : List P
   | prm :: prms, a :: args => do
     let some (rest, m) ← originsOf prog strict os prms args mutableOf | pure none
     if os.contains prm.name then
-      let some (qs, mq) ← locOfAs prog strict a mutableOf
-        | do pure (if strict || (← lateCall prog a) then none else some (rest, false))
-      pure (some (qs ++ rest, m && passOn prm.conv mq))
+      if let some p := placeOf a then
+        if ← intElemBool prog p then
+          pure (some (rest, false))
+        else
+          let some (qs, mq) ← locOfAs prog strict a mutableOf
+            | do pure (if strict then none else some (rest, false))
+          pure (some (qs ++ rest, m && passOn prm.conv mq))
+      else
+        let some (qs, mq) ← locOfAs prog strict a mutableOf
+          | do pure (if strict then none else some (rest, false))
+        pure (some (qs ++ rest, m && passOn prm.conv mq))
     else pure (some (rest, m))
   | _, _ => pure (some ([], true))
 end
@@ -211,7 +252,7 @@ origins leave out (#80): a reference bound to one, or a call with an origin
 argument that is a temporary, when `direct` holds, or that may point into
 one. -/
 def tempOrigin (prog : Program) (direct : Bool) : Expr → CheckM Bool
-  | .place p => throughTemp p
+  | .place p => do pure ((← throughTemp p) || (← intElemBool prog p))
   | .call f args => do
     if (← findVar f).isSome then return false
     match callSig prog f with
@@ -307,7 +348,9 @@ def locationArgs (prog : Program) : List Param → List Expr → CheckM (List Pa
       let c := if prm.conv == .owned then .mutable else prm.conv
       return (← passedPlace prog c p) :: rest
     if passedByValue prog prm then return rest
-    if let .place p := a then return (← passedPlace prog prm.conv p) :: rest
+    if let .place p := a then
+      if (prm.conv == .mutable || prm.conv == .ref) && (← intElemBool prog p) then return rest
+      else return (← passedPlace prog prm.conv p) :: rest
     let some (o :: os, mutable) ← possibleLocation prog a | return rest
     let shapes ← (o :: os).mapM (placeShape prog)
     pure ({ conv := prm.conv, place := o, places := o :: os, shapes,

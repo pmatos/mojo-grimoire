@@ -43,15 +43,18 @@ it to lists. Part 1 of #166 and #185 model the element types `Int`,
   that each fit its element type, a list any number, and an `Int`, a
   literal of `Int`s, as `var x: Int = [1]` does. An element that is an
   operator or a call fits by the result of the method it calls, also a
-  struct's `__add__`, `__lt__` or `__call__`, and `List[u]()` fits only
-  its own type. A literal on the right
+  struct's `__add__`, `__lt__` or `__call__`. `List[u]()` has the type
+  `List[u]`, so a literal beside it is converted to that type. A literal on the right
   takes the left operand's type. One on the left takes the right
   operand's, unless that is a literal too, or a comparison that does not
   conform, such as an array of lists ordered: then it keeps its own type,
   an array of its first element's type. With `a = [1, 2]` and `xs` a list
   of `Int`s, `a == [[1], [2]]`, `a == [[1], 2]`, `[[1], [2]] == a`,
   `[1, 2] == a`, `[1, 2] == [[1], [2]]`, `[[1]] == [[[1]]]`, `[1] == xs`,
-  `[] == xs`, `xs == [1, 2]` and `xs == [[1]]` run. A list has no `<`, so
+  `[] == xs`, `xs == [1, 2]` and `xs == [[1]]` run, and so do
+  `[a[0], a[1]] == List[Int]()`, `List[Int]() == [a[0]]`, `[] ==
+  List[Int]()` and `[[1]] == List[List[Int]]()`; `[1] == List[Bool]()`
+  and `List[Int]() == [1]` are type mismatches. A list has no `<`, so
   a literal compared with it by `<` keeps its own type. The literal on
   the right is checked as the method's argument (`rightParam`), and the
   copies inside its elements' own expressions come before its misfit,
@@ -66,7 +69,11 @@ it to lists. Part 1 of #166 and #185 model the element types `Int`,
   lists. An inner literal of another
   length where an `Int` is expected on the right, `a == [[1, 2], 3]`, fits
   no initializer of `Int` (`noMatchingInit`), but only once `a` is read,
-  as in a call: beside an uninitialized `a` it is `uninitializedUse`.
+  as in a call: beside an uninitialized `a` it is `uninitializedUse`. One
+  on the left, `[[1, 2], 3] == a` or `[[[], []]] != ys`, is converted too,
+  and its constraint fails when the call is instantiated: `noMatchingInit`
+  when the operands read cleanly, else the read first, a place in the
+  literal or an uninitialized `a` (`uninitializedUse`).
   Otherwise a literal is an array, unless the other operand is an `Int`
   (see [semantics-lists.md](semantics-lists.md#arrays)).
 - An operand of another type, an array or a list of another length or
@@ -144,45 +151,33 @@ compiler says.
 
 A literal that holds a place whose value is not implicitly copyable is
 ordered by its conversion to the other operand's type (#338). On the
-left, beside a right operand that is no literal, one that fits is
-converted, and its copy comes as its elements are built:
-`[y, [x]] != rl`, with `y: List[Int]` and `rl: List[List[Int]]`, is
-`implicitCopy`, as the compiler says. One that is not converted, or does
-not fit, or that is compared with another literal, is built on its own
-first, so that `[y] > al` and `[y] == t` are `implicitCopy` before the
-misfit (`heldLeft`). Either way the operands' own expressions are typed
-first, so that `[y] == -t` is `missingMethod`. On the right, beside a left operand that holds no
-such place, one that does not fit is a type mismatch before its
-elements are built: `rl == [y, [t]]` and `[[1]] >= [y]` are
-`typeMismatch`. So is a literal on the right that does not fit a left
+left, beside a right operand that is no open literal, one that fits is
+converted, and its copy comes as its elements are built: with
+`y: List[Int]` and `rl: List[List[Int]]`, `[y, [x]] != rl`,
+`[y, [x]] == List[List[Int]]()` and `[y] == List[Int]()` are
+`implicitCopy`, as the compiler says. Any other is built on its own
+first, so `[y] > al`, `[y] < [y]` and `[y] == t` are `implicitCopy`
+before the misfit
+(`heldLeft`), once the operands' own expressions are typed:
+`[y] == -t` is `missingMethod`. So is one of another length than one
+beside an `Int`, whose fit waits for SIMD's constraint, when an element
+does not fit `Int`: `[y, y] == x` and `[y, y, y] < 1` are
+`implicitCopy`, and `[y, x] == x` and `[y, 2] == x`, whose elements
+differ, are type mismatches. On the right, beside a left operand that
+holds no such place, one that does not fit is a type mismatch before its
+elements are built: `rl == [y, [t]]`, `List[List[Int]]() == [y, [t]]`
+and `[[1]] >= [y]`. One that fits an array whose comparison does not
+conform is that method's `violatedConstraint`, before its copies:
+`al < [y, [x]]`. One that fits a comparison that conforms is converted,
+and its copy comes as its elements are built: `rl == [y, [x]]` is
+`implicitCopy`. So is a literal on the right that does not fit a left
 operand of a scalar type: its places are copied after the misfit
 (#363), so `x == [[y]]` and `t == [[y]]` are `typeMismatch`, as the
-compiler says.
+compiler says. `List[Int]() < a` keeps its own misfit, `missingMethod`.
 
 Not yet modelled. Each stays rejected, with a class that is still not
 the compiler's; where #185 changed the class, the bullet says so:
 
-- The rest of the comparisons with a literal that holds a place whose
-  value is not implicitly copyable keep every check they had before
-  #166 (`keepsBefore`), and wait for #338: a literal on the right that
-  fits an array whose comparison does not conform, `al < [y, [x]]`,
-  is `implicitCopy` where the compiler reports `violatedConstraint`
-  first, and one on the left compared with an `Int`, `[y, y] == x`,
-  whose conversion waits for #165 and #170, keeps its class too. So
-  does a comparison with `List[u]()`, which is no literal
-  the compiler converts: `List[Int]() < a` is `missingMethod`, as it
-  says, but beside such a literal the compiler converts the literal to
-  its type, so `[y, [x]] == List[List[Int]]()` is `typeMismatch` where it
-  reports `implicitCopy`, and `List[List[Int]]() == [y, [t]]` is
-  `implicitCopy` where it reports `typeMismatch`.
-- A literal on the left that holds an inner literal of another length
-  where an `Int` is expected, `[[1, 2], 3] == a`. The compiler converts
-  it, fails SIMD's constraint (`noMatchingInit`) in a later pass than its
-  reads, and reports an uninitialized read in either operand first. That
-  order is #338's; until then the literal is not converted and keeps the
-  checks it had before #166: the right operand is copied, so a named one
-  is `implicitCopy`, and an uninitialized read is `uninitializedUse`, as
-  the compiler says.
 - A literal on the left with no type of its own that does not fit the
   right operand, or that the comparison does not convert, `[[]] == a`,
   `[[]] < v` or `[] == []`, which the compiler cannot type ("cannot emit an empty list without a contextual type", a message

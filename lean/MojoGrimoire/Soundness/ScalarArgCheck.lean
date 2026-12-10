@@ -75,8 +75,8 @@ def scalarPlaces : Expr → List Place
 /-- An argument of the fragment is read late only from the place it is. -/
 theorem scalarLateLocs {prog : Program} {P : List (Name × Ty)} (fragment : OpFunctions prog) {e : Expr}
     (h : opArg prog P e = true) : lateLocs prog e = pure (scalarPlaces e) := by
-  rcases opArg_cases h with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨p, _, _, rfl, _⟩ | ⟨f, args, rfl, callee, -⟩ |
-    ⟨_, _, rfl, _⟩ | ⟨_, _, _, rfl, _⟩
+  rcases opArg_cases h with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨p, rfl⟩ | ⟨f, args, rfl, callee, -⟩ |
+    ⟨_, _, rfl, _⟩ | ⟨_, _, _, rfl, _, _⟩
   · simp only [Check.lateLocs_int, Check.locsOf_eq, Check.locOf_eq, Check.locOfAs_int, scalarPlaces]; rfl
   · simp only [Check.lateLocs_bool, Check.locsOf_eq, Check.locOf_eq, Check.locOfAs_bool, scalarPlaces]; rfl
   · rw [Check.lateLocs_place]; rfl
@@ -142,7 +142,7 @@ theorem variableUse {prog : Program} {s : Check.State} {x : Name} {L : List Name
     obtain ⟨access, scalar⟩ :=
       locals.scalar (List.mem_of_find?_eq_some found) (name ▸ out) (by rw [name]; exact notP)
     obtain ⟨rfl, rfl, init⟩ := checkedVariableAs (s := {s with changes := c}) (mode.changes c) found access scalar ok
-    exact ⟨rfl, .var found scalar init⟩
+    exact ⟨rfl, .var found access scalar init⟩
 
 end ScalarCheck
 

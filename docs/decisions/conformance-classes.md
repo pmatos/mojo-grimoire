@@ -90,7 +90,10 @@ messages a `range` misfit gets depends on whether every argument
 converts to the first's type, which the model does not follow. The human
 ruled on 2026-11-19 (#121) that `diagnostics.json` maps it, matched
 whole, to `noMatchingInit`, and on 2026-11-20 widened it to any name
-(#190). It is tried first, as the name could match a later pattern.
+(#190). It is tried first, as the name could match a later pattern. A
+call of a program's own overloaded free function that fits none of its
+declarations, and `S.m(…)` of an overloaded method through its struct,
+get it too, and the model reports `noMatchingInit` for them (#417).
 
 It gives a fifth, "MLIR type 'None' must be created with an MLIR
 operation, not constructor syntax", for a list literal where `None` is
@@ -156,6 +159,9 @@ the message, matched whole, to `noMatchingMethod`, and the model reports
 it for each of these calls. The human ruled this on 2026-11-20 (#88,
 #169), as #46 did for `noMatchingInit`. A literal of `Int`s of the wrong
 length still fails SIMD's constraint first, `noMatchingInit` (#169).
+A call `p.m(…)` of a program's own overloaded method that fits none of
+its declarations gets it too, and the model reports `noMatchingMethod`
+for it (#417).
 
 The compiler gives "'T' does not implement the '__X__' method" for an
 operator whose operand's type lacks its method: `+`, `-`, `*`, `//`,
@@ -186,8 +192,8 @@ compiler's "missing required argument", matched whole, to it. The human
 ruled this on 2026-11-20 (#209). A call with more positional arguments
 than its callee takes is `arityMismatch` too: the compiler's "invalid call
 to 'F': unexpected argument" is matched whole and placed with it, above
-the loose patterns, since a callee's name such as `immutable` would match
-one of them. The suite's `rejected/unexpected_argument_named_like_other_errors`
+the loose patterns, since a callee's name such as `` `cannot mutate` ``
+would match one of them. The suite's `rejected/unexpected_argument_named_like_other_errors`
 pins it. The human ruled this on 2026-11-22 (#219). An operator method
 declared with the wrong number of operands, `self` among them, such as
 `__add__(self)` or `__bool__(self, k: Int)`, is `arityMismatch` too:
@@ -228,7 +234,11 @@ alone. The human ruled this on 2026-11-20 (#166, option A). The model reports it
 ordered, from the operands' types before it reads them
 ([semantics-comparisons.md](semantics-comparisons.md#comparisons-of-arrays-and-lists));
 arrays and lists of structs come with part 3 of #166, after #194, and
-lists of `None` with `None` as a type (#183).
+lists of `None` with `None` as a type (#183). The model reports it too for
+`.copy()` of a list or an array whose element type cannot be copied, at
+any depth: the compiler finds `copy` and its constraint on the element type
+fails, "expected 'conforms_to(T, Copyable)'", where a struct that cannot be
+copied has no `copy`, `notCopyable` (#428).
 
 Rejected: one class per trait. The runner keeps a note only for
 "function instantiation failed", so a pattern cannot see which trait is
@@ -242,9 +252,25 @@ variable hides and one that names no declaration, are recorded in
 
 ## Variables declared again
 
-The `duplicate` class covers local names, repeated signatures and
-fieldwise initializers. The messages and their priority are recorded in
+The `duplicate` class covers local names, repeated signatures of
+functions, methods, initializers and destructors, and fieldwise
+initializers. The messages and their priority are recorded in
 [redeclaration diagnostics](conformance-classes-redefinitions.md).
+
+## Reads of the discard pattern
+
+`_` names no variable: `_ = e` and `var _ = e` discard `e`'s value
+(#250, #399). A read of `_`, by an expression, `_ += e` or `_.f = e`,
+is "cannot read from discard pattern '_'". The human ruled on
+2026-12-01 (#399) that `diagnostics.json` maps it to `unknownVariable`,
+the class the model reports for a name that nothing declares, matched
+whole with `_` a name slot like any quoted name; the rejected
+alternatives were a new class, and no class with a `#guard` test. The
+compiler reports it where it resolves names, before any ownership error,
+as the model does for an unknown name. After `var _: T = e`, `var _: T`
+or `ref _ = e`, or with a function, a struct or a field named `_`, the
+model still declares `_` and reads it, and it rejects `var _` alone as
+`invalidType` (#401, #756, #770).
 
 ## Subscripts of types that cannot be indexed
 

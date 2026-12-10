@@ -34,9 +34,19 @@ theorem builtinRange_eq (p : Program) (f : Name) : builtinRange (elabProgram p) 
 theorem intIndexed_eq (p : Program) (q : Place) : intIndexed (elabProgram p) q = intIndexed p q := by
   simp only [intIndexed, shapeOf_eq]
 
+theorem intElem_eq (p : Program) (q : Place) : intElem (elabProgram p) q = intElem p q := by
+  simp only [intElem, placeTy_eq]
+
+theorem intElemBool_eq (p : Program) (q : Place) : intElemBool (elabProgram p) q = intElemBool p q := by
+  simp only [intElemBool, intElem_eq]
+
 theorem requireImplicitCopy_eq (p : Program) (t : Ty) :
     requireImplicitCopy (elabProgram p) t = requireImplicitCopy p t := by
   simp only [requireImplicitCopy, copyingOf_eq]
+
+theorem requireCopyable_eq (p : Program) (t : Ty) :
+    requireCopyable (elabProgram p) t = requireCopyable p t := by
+  simp only [requireCopyable, copyingOf_eq]
 
 theorem usePlace_eq (p : Program) (asRef : Bool) (q : Place) :
     usePlace (elabProgram p) asRef q = usePlace p asRef q := by
@@ -74,7 +84,7 @@ theorem originsOf_eq (p : Program) (strict : Bool) (os : List Name) :
       originsOf (elabProgram p) strict os ps es mutableOf = originsOf p strict os ps es mutableOf
   | _ :: prms, a :: args, mutableOf => by
     simp only [originsOf, originsOf_eq p strict os prms args mutableOf, locOfAs_eq p strict mutableOf a,
-      lateCall_eq]
+      intElemBool_eq]
   | [], _, _ | _ :: _, [], _ => by simp only [originsOf]
 end
 
@@ -87,7 +97,8 @@ theorem tempOrigin_eq (p : Program) (direct : Bool) :
   | .call f args => by simp only [tempOrigin, callSig_eq, tempArgs_eq p direct]
   | .method q m args => by simp only [tempOrigin, placeTy_eq, methodSig_eq, tempArgs_eq p direct]
   | .withDrops e _ _ _ => by simp only [tempOrigin, tempOrigin_eq p direct e]
-  | .place _ | .int _ | .bool _ | .str _ | .transfer _ | .copy _ | .unary .. | .binary ..
+  | .place _ => by simp only [tempOrigin, intElemBool_eq]
+  | .int _ | .bool _ | .str _ | .transfer _ | .copy _ | .unary .. | .binary ..
   | .list .. | .listInit .. | .temp .. => by simp only [tempOrigin]
 
 theorem tempArgs_eq (p : Program) (direct : Bool) (os : List Name) :
@@ -114,7 +125,7 @@ theorem locationArgs_eq (p : Program) :
     (ps : List Param) → (es : List Expr) → locationArgs (elabProgram p) ps es = locationArgs p ps es
   | _ :: prms, a :: args => by
     simp only [locationArgs, locationArgs_eq p prms args, possibleLocation_eq, placeShape_eq,
-      passedPlace_eq, passedByValue_eq]
+      passedPlace_eq, passedByValue_eq, intElemBool_eq]
   | [], _ | _ :: _, [] => by simp only [locationArgs]
 
 theorem changePlace_eq (p : Program) (q : Place) : changePlace (elabProgram p) q = changePlace p q := by
@@ -155,8 +166,21 @@ end
 theorem nestedLocs_eq (p : Program) (e : Expr) : nestedLocs (elabProgram p) e = nestedLocs p e := by
   unfold nestedLocs; split <;> simp only [lateLocs_eq]
 
+mutual
+theorem elemLocs_eq (p : Program) : (e : Expr) → elemLocs (elabProgram p) e = elemLocs p e
+  | .list _ es => by simp only [elemLocs, elemLocsList_eq p es]
+  | .int _ | .bool _ | .str _ | .place _ | .transfer _ | .copy _ | .call .. | .method ..
+  | .unary .. | .binary .. | .listInit .. | .withDrops .. | .temp .. => by
+    simp only [elemLocs, nestedLocs_eq]
+
+theorem elemLocsList_eq (p : Program) :
+    (es : List Expr) → elemLocsList (elabProgram p) es = elemLocsList p es
+  | [] => by simp only [elemLocsList]
+  | e :: es => by simp only [elemLocsList, elemLocs_eq p e, elemLocsList_eq p es]
+end
+
 theorem literalLocs_eq (p : Program) (e : Expr) : literalLocs (elabProgram p) e = literalLocs p e := by
-  have same : nestedLocs (elabProgram p) = nestedLocs p := funext (nestedLocs_eq p)
+  have same : elemLocs (elabProgram p) = elemLocs p := funext (elemLocs_eq p)
   unfold literalLocs; split <;> simp only [same]
 
 theorem recheckPlaces_eq (p : Program) (es : List Expr) (ks : List Nat) :

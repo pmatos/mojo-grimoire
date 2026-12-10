@@ -40,7 +40,9 @@ WebAssembly specification:
    reports.
 4. Destruction of values: where a valid program destroys each value.
 5. Execution: what a valid program does when it runs.
-6. Soundness: what validation guarantees about execution.
+6. Soundness: what validation guarantees about execution, in a chapter
+   for the statement, the fragments and their theorems, then one for
+   each area of the proofs.
 7. Appendix A, "Gaps and divergences": each known gap, a part
    of Mojo that the model does not cover yet, and each known divergence, a
    part that it covers but where it differs from the compiler today, with
@@ -106,6 +108,21 @@ divergence removes or narrows its entry; a PR that files a conformance
 gap, or adds a decision-log entry, adds one. An entry may hold several
 issues of one shape; it goes when the last of them closes.
 
+Each entry is a Markdown file of its own, in the directory named as its
+chapter, such as `MojoSpec/Chapters/Errors/`, and the chapter ends in
+`{appendixEntries}`, which renders them (`MojoSpecSite/Appendix.lean`). A
+file has one `# ` heading, the entry's title. An entry that groups others,
+such as the two halves of `Validity.lean`, is a file `X.md` with its
+entries, under one `## ` heading each, in the directory `X/` beside it. A
+file is named by the first issue it links, or by its decision-log entry,
+then by its title, such as `126-names-that-are-not-declared.md` or
+`d-0002-….md`; the chapter shows its entries in that order, a leading
+number by its value. So a PR adds or deletes its own file, and PRs that
+fix different gaps never conflict, as they did while each chapter was one
+list (2026-12-09: the human chose this to cut merge conflicts). Plain
+Markdown is enough: an entry needs headings, paragraphs, lists, code
+blocks, code spans and links.
+
 Rejected: rendering the software's documentation in a second document on
 the same site, or in an appendix of the spec. The human chose on 2026-12-03
 to leave it to the Lean doc comments and `docs/adrs/`.
@@ -135,6 +152,19 @@ document.
 Rejected: writing the document once the model exists, which would leave a
 backlog documented in a hurry.
 
+Soundness is split by area into sibling chapters, so that no chapter
+outgrows the file-size budget and the sections of one area go to one file.
+`MojoSpec/Soundness.lean` holds the statement, the fragments and the
+soundness theorem of each. `SoundnessScalar.lean`, `SoundnessLists.lean`,
+`SoundnessStructs.lean`, `SoundnessDestruction.lean` and
+`SoundnessReferences.lean` hold the rest: the `*Elab` modules and those
+that destroy values go to destruction; the `List*`, `Struct*` and `Ref*`
+modules to their area; and the `Scalar*` modules, with those on execution,
+the store and validation in general, to scalar code and calls.
+`MojoSpec.lean` includes each with `{include 1 …}`, as it includes
+`ValidationCases.lean`, because the check that every module has a section
+reads only the chapters that `MojoSpec.lean` includes.
+
 ## Checks that keep the prose true to the Lean
 
 Drift between a readable block and its Lean is a build error
@@ -143,33 +173,44 @@ elaborated:
 
 - `:::readable N₁ … Nₖ` names the declarations a block explains, of one
   module, and each must exist.
-- The block pins a fingerprint of what they say: a theorem's statement, a
-  definition's type and body, an inductive type's constructors, a
-  structure's fields. It is a hash of Lean's terms, so a new proof keeps it.
-  A definition's body includes the helpers that Lean generates to hold part
-  of it: the body of a recursive definition (`f._f`, `f._unary`,
-  `f._mutual`), its case splits and its pattern matchers (#49).
+- Each declaration a block names is pinned to a fingerprint of what it
+  says, on its own line of the `pins` code block that ends the document,
+  with a blank line between two lines (ADR-2026-12-09-1922): a theorem's
+  statement, a definition's type and body, an inductive type's
+  constructors, a structure's fields. It is a hash of Lean's terms, so a
+  new proof keeps it. A definition's body includes the helpers that Lean
+  generates to hold part of it: the body of a recursive definition
+  (`f._f`, `f._unary`), its case splits and its pattern matchers (#49).
+  A definition of a mutual block covers its own body only, as Lean
+  elaborated it before compiling the recursion, where the other
+  definitions of the block count by their names. A change to one
+  definition of a mutual block then changes one line of the pins block,
+  not one line per definition of the block.
 - A definition that the prose restates, from any module, is added with
-  `(pin := P)`, and its body then counts too. Pins stay explicit.
+  `(pin := P)`, and pinned on its own line too. Pins stay explicit, and the
+  pins block holds no line that no block names or pins.
 - A `grammar T` box shows every constructor of `T` exactly once.
 - `{includeReadable}` fails unless the document explains every declaration
   of the module exactly once, and fails on a document with no block.
 
 When the Lean changes, the build fails and prints the new signatures and
-fingerprint. Read the block again against the Lean, correct it, then pin the
-new value in the same PR. A stale fingerprint forces a look, not a correct
-rewrite; that stays with review.
+the lines of the pins block to set. Read the block again against the Lean,
+correct it, then set those lines in the same PR. Two PRs that change
+different declarations change different lines, so they merge without a
+conflict; a conflict in a pins block means both changed one declaration. A
+stale fingerprint forces a look, not a correct rewrite; that stays with
+review.
 
 ### Module docs and every module
 
 A module's `/-! -/` docs document the implementation, and the spec does not
 render them; the prose that opens a section is in its readable document,
 before its first block. Each readable document still holds one
-`:::moduleDocs (fingerprint := "…")` directive, closed by `:::` on the next
-line, when its module has `/-! -/` docs. Its fingerprint covers every
-declaration of the module, so a change to what the module declares fails
-this pin too. Read the module's docs and the section's opening prose again,
-then pin the value the build prints.
+`:::moduleDocs` directive, closed by `:::` on the next line, exactly when
+its module has `/-! -/` docs: it says they were read. The pins of the
+module's declarations keep them read. When a declaration changes, read its
+block, the module's docs where they speak of it and the section's opening
+prose again, then set its line.
 
 Every module of the language under `lean/MojoGrimoire` is in the spec.
 `mojospec` fails when `docs/spec/MojoSpec.lean`, or a chapter it includes
@@ -200,9 +241,11 @@ code in `lean/` still fails on any warning through `lean-build`.
 
 The `spec` pre-commit hook runs the script when a file under `lean/` or
 `docs/spec/` changes, and CI runs it in the `lean` job after
-`lean-build`. CI caches `docs/spec/.lake/packages` with the toolchain, keyed
-by `lean/lean-toolchain` and `docs/spec/lake-manifest.json`; Verso's build
-lives there.
+`lean-build`, in the merge queue only
+([process-ci.md](process-ci.md#pull-requests-and-the-queue)). CI caches
+`docs/spec/.lake/packages` with the toolchain, keyed by
+`lean/lean-toolchain` and `docs/spec/lake-manifest.json`; Verso's build
+lives there, and `pages.yml` saves it for `main`.
 
 ## Publishing the site
 

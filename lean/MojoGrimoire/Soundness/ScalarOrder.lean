@@ -27,7 +27,7 @@ namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
 /-- An operand that a read gives, with no change, as `operandValue`
-says: a scalar value, or a part of a cell, at a path of fields, that
+says: a scalar value, or a part of a cell, a field or an element, that
 holds a scalar. -/
 def Loads (store : Array Value) (o : Operand) : Prop :=
   ∃ t, OperandAt store t o ∧ (t = .int ∨ t = .bool)
@@ -44,6 +44,7 @@ what it evaluates to. -/
 theorem operandNow {prog : Program} {env : Env} {e : Expr} (n : Nat) (notPlace : ∀ p, e ≠ .place p)
     (notList : ∀ t es, e ≠ .list t es) (notTransfer : ∀ p, e ≠ .transfer p)
     (notDropsList : ∀ t es pre early post, e ≠ .withDrops (.list t es) pre early post)
+    (notTemp : ∀ x v, e ≠ .temp x v)
     (late : Interp.lateCall prog e = none) :
     evalOperand prog (n + 1) env e = nested 1 (do pure (Operand.ofResult (← evalResult prog n env e))) := by
   cases e
@@ -54,6 +55,7 @@ theorem operandNow {prog : Program} {env : Env} {e : Expr} (n : Nat) (notPlace :
     cases inner with
     | list t es => exact absurd rfl (notDropsList t es pre early post)
     | _ => simp only [evalOperand, late]
+  case temp x v => exact absurd rfl (notTemp x v)
   all_goals simp only [evalOperand, late]
 
 /-- The order of an arithmetic or comparison operator: its left operand
@@ -179,7 +181,7 @@ theorem PendingAt.loads {prog : Program} {env : Env} {store : Array Value} {prm 
     (h : PendingAt prog env store prm p) (scalar : prm.ty = .int ∨ prm.ty = .bool) : PendingLoads store p := by
   match p, h with
   | .copy _, h | .load _, h => exact ⟨_, h, scalar⟩
-  | .arg (.value _), _ | .arg (.place _), _ => trivial
+  | .arg (.value _), _ | .arg (.place _), _ | .arg (.tempBack _ _), _ => trivial
   | .arg (.temp _), ⟨_, _, ⟨S, ty⟩, _⟩ => rw [ty] at scalar; rcases scalar with h | h <;> cases h
 
 /-- An evaluated argument of a scalar or a `read` struct parameter loads:

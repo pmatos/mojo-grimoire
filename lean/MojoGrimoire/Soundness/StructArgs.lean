@@ -19,6 +19,7 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 /-- The cells of the temporaries among the evaluated arguments `ps`. -/
 def pendingTemps : List Pending → List Nat
   | .arg (.temp r) :: ps => r.loc :: pendingTemps ps
+  | .arg (.tempBack _ r) :: ps => r.loc :: pendingTemps ps
   | _ :: ps => pendingTemps ps
   | [] => []
 
@@ -27,14 +28,14 @@ theorem tempLocs_map (store : Array Value) :
     ∀ ps : List Pending, tempLocs (ps.map (pendingValue store)) = pendingTemps ps
   | [] => rfl
   | p :: ps => by
-    rcases p with (_ | _ | _) | _ | _ | _ | _ | _ <;>
+    rcases p with (_ | _ | _ | _) | _ | _ | _ | _ | _ <;>
       simp [tempLocs, pendingTemps, pendingValue, tempLocs_map store ps]
 
 /-- The temporaries of a list of evaluated arguments are those of its
 first, then those of the rest. -/
 theorem pendingTemps_cons (p : Pending) (ps : List Pending) :
     pendingTemps (p :: ps) = pendingTemps [p] ++ pendingTemps ps := by
-  rcases p with (_ | _ | _) | _ | _ | _ | _ | _ <;> rfl
+  rcases p with (_ | _ | _ | _) | _ | _ | _ | _ | _ <;> rfl
 
 /-- A struct parameter is passed by reference. -/
 theorem passedByValue_struct {prog : Program} {prm : Param} (h : structParam prog prm = true) :
@@ -81,7 +82,8 @@ theorem prepareArg_struct {prog : Program} {vars : List VarState} {env : Env} {p
         | k + 1 => evalResult prog k env a) prm a) m
       (fun p store => PendingAt prog env store prm p ∧ Overwrites env m.store store ∧
         placeLocs [p] = (mutNames [a] [prm]).map (cellOf env) ∧
-        (∀ l ∈ pendingTemps [p], m.store.size ≤ l ∧ l < store.size)) := by
+        (∀ l ∈ pendingTemps [p], m.store.size ≤ l ∧ l < store.size) ∧
+        (∀ b r, p ≠ .arg (.tempBack b r))) := by
   obtain ⟨byRef, conv⟩ := passedByValue_struct param
   have notMut : mutNames [a] [prm] = [] := by simp [mutNames, conv]
   rw [notMut]
@@ -104,7 +106,7 @@ theorem prepareArg_struct {prog : Program} {vars : List VarState} {env : Env} {p
     subst hp hs
     have size : m.store.size ≤ s0.size := grown.size
     refine ⟨⟨conv, rfl, ⟨S, hty⟩, v, by simp, hty ▸ whole⟩, grown.trans (Overwrites.push _ _ _),
-      rfl, fun l mem => ?_⟩
+      rfl, fun l mem => ?_, by rintro b r ⟨⟩⟩
     simp only [pendingTemps, List.mem_singleton] at mem
     subst mem
     exact ⟨size, by simp⟩
@@ -120,15 +122,18 @@ theorem prepareArg_struct {prog : Program} {vars : List VarState} {env : Env} {p
     obtain ⟨S, hS⟩ := isStruct
     rw [hty] at hS
     cases hS
-  | int | bool | var | unary | binary | field =>
+  | int | bool | var | elem | unary | binary | field =>
     exact absurd (fun S as eq => by cases eq) notCons
 
-/-- An evaluated argument of a scalar parameter is no temporary. -/
+/-- An evaluated argument of a scalar parameter is no temporary, unless it
+is the temporary that an element of an `Int` passed `mut` is copied into. -/
 theorem pendingTemps_scalar {prog : Program} {env : Env} {store : Array Value} {prm : Param} {p : Pending}
-    (param : scalarParam prm = true) (h : PendingAt prog env store prm p) : pendingTemps [p] = [] := by
+    (param : scalarParam prm = true) (h : PendingAt prog env store prm p)
+    (noBack : ∀ b r, p ≠ .arg (.tempBack b r)) : pendingTemps [p] = [] := by
   match p, h with
   | .arg (.temp _), ⟨_, _, ⟨S, ty⟩, _⟩ =>
     rcases (scalarParam_parts param).2 with t | t <;> rw [ty] at t <;> cases t
+  | .arg (.tempBack _ _), _ => exact absurd rfl (noBack _ _)
   | .arg (.value _), _ | .arg (.place _), _ | .copy _, _ | .load _, _ => rfl
 
 /-- Evaluating the arguments of a call to a function whose parameters are
@@ -150,10 +155,12 @@ theorem evalArgs_typed {prog : Program} {vars : List VarState} {env : Env} :
         ps = acc.reverse ++ new ∧ new.length = params.length ∧
         (∀ prm p, (prm, p) ∈ params.zip new → PendingAt prog env store prm p) ∧
         placeLocs new = (mutNames args params).map (cellOf env) ∧ Overwrites env m.store store ∧
-        (pendingTemps new).Nodup ∧ ∀ l ∈ pendingTemps new, m.store.size ≤ l ∧ l < store.size)
+        (pendingTemps new).Nodup ∧ (∀ l ∈ pendingTemps new, m.store.size ≤ l ∧ l < store.size) ∧
+        (∀ p ∈ new, ∀ b r, p ≠ .arg (.tempBack b r)))
   | _, _, _, 0, _, _, _, _, _, _, _, _, _ => Executes.out _ _
   | [], [], acc, n + 1, m, _, _, _, _, _, _, _, _ =>
-    RunsAs.executes (argsDone ⟨[], by simp, rfl, by simp, rfl, Overwrites.refl _ _, .nil, by simp [pendingTemps]⟩)
+    RunsAs.executes (argsDone ⟨[], by simp, rfl, by simp, rfl, Overwrites.refl _ _, .nil, by simp [pendingTemps],
+      by simp⟩)
   | [], _ :: _, _, _ + 1, _, _, length, _, _, _, _, _, _
   | _ :: _, [], _, _ + 1, _, _, length, _, _, _, _, _, _ => by
     simp at length
@@ -165,14 +172,15 @@ theorem evalArgs_typed {prog : Program} {vars : List VarState} {env : Env} :
           | k + 1 => evalResult prog k env a) prm a) m
         (fun p store => PendingAt prog env store prm p ∧ Overwrites env m.store store ∧
           placeLocs [p] = (mutNames [a] [prm]).map (cellOf env) ∧
-          (∀ l ∈ pendingTemps [p], m.store.size ≤ l ∧ l < store.size)) := by
+          (∀ l ∈ pendingTemps [p], m.store.size ≤ l ∧ l < store.size) ∧
+          (∀ b r, p ≠ .arg (.tempBack b r))) := by
       rcases each prm (.head _) with param | param
       · have scalar := (scalarParam_parts param).2
         have value : ValueTy prm.ty := by rcases scalar with h | h <;> simp [ValueTy, h]
         exact (prepareArg_scalar param (shapes a (.head _)) (typed a prm (by simp))
           (places a prm (by simp)) ((runs a prm (by simp)).1 value) n m (calls.mono (Nat.le_succ n))
-          frame).weaken fun p store ⟨pending, grown, locs⟩ =>
-            ⟨pending, grown, locs, by simp [pendingTemps_scalar param pending]⟩
+          frame).weaken fun p store ⟨pending, grown, locs, noBack⟩ =>
+            ⟨pending, grown, locs, by simp [pendingTemps_scalar param pending noBack], noBack⟩
       · obtain ⟨S, hS⟩ : ∃ S, prm.ty = .struct S := by
           simp only [structParam, Bool.and_eq_true] at param
           have ty := param.2
@@ -181,14 +189,36 @@ theorem evalArgs_typed {prog : Program} {vars : List VarState} {env : Env} :
           · cases ty
         exact prepareArg_struct param (typed a prm (by simp)) ((runs a prm (by simp)).2 S hS) n m
           (calls.mono (Nat.le_succ n)) frame
-    refine RunsAs.executes (argsOrder here.runs fun p s ⟨pending, grown, locs, temps⟩ => ?_)
+    have noIndex : ∀ q, a = .place q → intElemAt prog env q = false := by
+      intro q hq
+      have typedA : ScalarTyped prog vars (.place q) prm.ty := hq ▸ typed a prm (by simp)
+      generalize hty : prm.ty = t at typedA
+      cases q with
+      | var x => rfl
+      | field p f => rfl
+      | transferred p => rfl
+      | index p i =>
+        cases typedA with
+        | field _ _ _ _ typed _ => simp [pathTy] at typed
+        | elem found access list _ init _ =>
+          obtain ⟨loc, _, lookup, -, -⟩ := frame.lookupList found access list (init trivial)
+          simp [intElemAt, Interp.placeTy, lookup, varBinding, list]
+    refine RunsAs.executes (argsOrder (P := fun p s =>
+        PendingAt prog env s.store prm p ∧ Overwrites env m.store s.store ∧
+        placeLocs [p] = (mutNames [a] [prm]).map (cellOf env) ∧
+        (∀ l ∈ pendingTemps [p], m.store.size ≤ l ∧ l < s.store.size) ∧
+        (∀ b r, p ≠ .arg (.tempBack b r)))
+      (here.runs.bind fun p s hp => ?_)
+      fun p s ⟨pending, grown, locs, temps, noBackHead⟩ => ?_)
+    · rw [intElemArg_eq_pure prog env prm a p noIndex]; exact RunsAs.pure hp
     refine (evalArgs_typed tail rest (p :: acc) n s (fun q mem => each q (.tail _ mem))
       (by simpa using length) (fun b mem => shapes b (.tail _ mem))
       (fun b q mem => typed b q (by simp [mem])) (fun b q mem => places b q (by simp [mem]))
       (fun b q mem => runs b q (by simp [mem])) (calls.mono (Nat.le_succ n))
       (frame.overwrite grown)).runs.weaken ?_
-    rintro ps store ⟨new, rfl, len, pendingRest, locsRest, later, nodup, high⟩
-    refine ⟨p :: new, by simp, by simp [len], fun q b mem => ?_, ?_, grown.trans later, ?_, ?_⟩
+    rintro ps store ⟨new, rfl, len, pendingRest, locsRest, later, nodup, high, noBackTail⟩
+    refine ⟨p :: new, by simp, by simp [len], fun q b mem => ?_, ?_, grown.trans later, ?_, ?_,
+      fun q mem b r => ?_⟩
     · simp only [List.zip_cons_cons, List.mem_cons, Prod.mk.injEq] at mem
       rcases mem with ⟨rfl, rfl⟩ | mem
       · exact pending.overwrite later
@@ -199,7 +229,7 @@ theorem evalArgs_typed {prog : Program} {vars : List VarState} {env : Env} :
       rw [split, List.map_append]
     · rw [pendingTemps_cons]
       refine List.nodup_append.mpr ⟨?_, nodup, fun l hl l' hl' eq => ?_⟩
-      · rcases p with (_ | _ | _) | _ | _ | _ | _ | _ <;> simp [pendingTemps]
+      · rcases p with (_ | _ | _ | _) | _ | _ | _ | _ | _ <;> simp [pendingTemps]
       · have := (temps l hl).2
         have := (high l' hl').1
         omega
@@ -208,5 +238,8 @@ theorem evalArgs_typed {prog : Program} {vars : List VarState} {env : Env} :
       rcases mem with mem | mem
       · exact ⟨(temps l mem).1, Nat.lt_of_lt_of_le (temps l mem).2 later.size⟩
       · exact ⟨Nat.le_trans grown.size (high l mem).1, (high l mem).2⟩
+    · rcases List.mem_cons.mp mem with rfl | mem
+      · exact noBackHead b r
+      · exact noBackTail q mem b r
 
 end MojoGrimoire.Soundness

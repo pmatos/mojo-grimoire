@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Blocks: readable blocks" =>
 
-:::moduleDocs (fingerprint := "2579609855661011063")
+:::moduleDocs
 :::
 
 The checking of blocks: the statements of a block in order, the conditions
@@ -22,7 +22,7 @@ starts from the states its parameters enter in (`paramState`, `bodyStates`),
 including the receiver of a method that declares its `self` `out` outside
 `__init__`, which has type `None`.
 
-:::readable MojoGrimoire.Check.checkCond MojoGrimoire.Check.checkStmt MojoGrimoire.Check.checkScope MojoGrimoire.Check.checkBlock MojoGrimoire.Check.checkStmt_expr (fingerprint := "2950966404261777262")
+:::readable MojoGrimoire.Check.checkCond MojoGrimoire.Check.checkStmt MojoGrimoire.Check.checkScope MojoGrimoire.Check.checkBlock MojoGrimoire.Check.checkBlock_cons MojoGrimoire.Check.checkBlock_nil MojoGrimoire.Check.checkStmt_expr
 *Rule: blocks.* A statement that holds no block, including a standalone
 expression, is checked by the rule of statements. A condition needs a $`\mathsf{Bool}`: inference
 makes one of an $`\mathsf{Int}` or a list its test $`\mathsf{truth}\ c`
@@ -46,11 +46,12 @@ program that holds a constant test that makes code dead
   state after the first check of the condition.
 
 A block checks its statements in order, and the changes recorded for
-operands start afresh with each statement. What the instantiation phase records in a
+operands start afresh with each statement: its empty case succeeds and
+leaves the state, and its head checks after that reset, then its tail. What the instantiation phase records in a
 branch or a loop's body is kept after it, in the order of the text.
 :::
 
-:::readable MojoGrimoire.Check.outSelfState MojoGrimoire.Check.bodyStates MojoGrimoire.Check.bodyStates_names MojoGrimoire.Check.bodyStates_congr MojoGrimoire.Check.bodyStates_of_no_out (fingerprint := "18053682403801748882")
+:::readable MojoGrimoire.Check.outSelfState MojoGrimoire.Check.bodyStates MojoGrimoire.Check.bodyStates_names MojoGrimoire.Check.bodyStates_congr MojoGrimoire.Check.bodyStates_of_no_out
 *Definition: an `out` method's receiver.* A method other than
 `__init__` that declares its `self` `out` has, in its body, a `self` of
 type $`\mathsf{None}`: it starts constructing, holds nothing, and is never
@@ -63,3 +64,29 @@ that $`\mathtt{paramState}` gives. Each state carries its parameter's
 name, and the states depend only on the parameters and the declaration's
 name.
 :::
+
+```pins
+MojoGrimoire.Check.checkCond 560925219209091127
+
+MojoGrimoire.Check.checkStmt 9183309278024442835
+
+MojoGrimoire.Check.checkScope 12124084810783980656
+
+MojoGrimoire.Check.checkBlock 9539774608678255920
+
+MojoGrimoire.Check.checkStmt_expr 2285130373008814901
+
+MojoGrimoire.Check.outSelfState 14456890537342041849
+
+MojoGrimoire.Check.bodyStates 16696241287014284290
+
+MojoGrimoire.Check.bodyStates_names 822697932521232851
+
+MojoGrimoire.Check.bodyStates_congr 2423622948174088307
+
+MojoGrimoire.Check.bodyStates_of_no_out 17804726308065467341
+
+MojoGrimoire.Check.checkBlock_cons 10797612089873013182
+
+MojoGrimoire.Check.checkBlock_nil 15288416783403398730
+```

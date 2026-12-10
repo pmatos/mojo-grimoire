@@ -7,39 +7,85 @@ open MojoSpecSite
 
 #doc (Manual) "Validity of scalar variable reads" =>
 
-:::moduleDocs (fingerprint := "12413895621588861773")
+:::moduleDocs
 :::
 
 On a reachable path, reading an integer or Boolean variable, owned, `read` or `mut`, requires its entire value to be definitely initialized. The same initialization requirement applies when the expression yields a copy or a reference.
 
-:::readable MojoGrimoire.Soundness.Strict MojoGrimoire.Soundness.ScalarMode MojoGrimoire.Soundness.ScalarMode.changes (fingerprint := "5022106365715920775")
+:::readable MojoGrimoire.Soundness.Strict MojoGrimoire.Soundness.ScalarMode MojoGrimoire.Soundness.ScalarMode.changes
 Ownership is validated at a point that is reachable, in the flow phase. Elsewhere, in unreachable code or in the type phase, validation checks only names and types. The scalar results hold in both phases, as long as validation is not asked to run every check everywhere. The mode of a state does not depend on the changes it records.
 :::
 
-:::readable MojoGrimoire.Soundness.LocalVars MojoGrimoire.Soundness.LocalVars.scalar MojoGrimoire.Soundness.LocalVars.ty MojoGrimoire.Soundness.LocalVars.struct (fingerprint := "15631468464970098433")
+:::readable MojoGrimoire.Soundness.LocalVars MojoGrimoire.Soundness.LocalVars.scalar MojoGrimoire.Soundness.LocalVars.list MojoGrimoire.Soundness.LocalVars.ty MojoGrimoire.Soundness.LocalVars.struct
 *Definition: the variables of a function with list variables and struct parameters.* Each variable is held as a scalar variable is, owned, `read` or `mut`. One that the function's struct parameters name is `read` and of the struct type they give it. Any other is an `Int` or a `Bool` unless the function's list variables name it, and then a list of either. A variable that neither names is therefore a scalar, every variable is a scalar, a list or a struct, and a variable that the struct parameters name is `read` and of the type they give it.
 :::
 
-:::readable MojoGrimoire.Soundness.ScalarCheck.indicesOf_var MojoGrimoire.Soundness.ScalarCheck.lookup_found MojoGrimoire.Soundness.ScalarCheck.typeOf_var (fingerprint := "6134703406487713033")
+:::readable MojoGrimoire.Soundness.ScalarCheck.indicesOf_var MojoGrimoire.Soundness.ScalarCheck.lookup_found MojoGrimoire.Soundness.ScalarCheck.typeOf_var
 A variable name denotes its innermost matching binding. Its place has the type declared by that binding. Resolving a plain name preserves the validation state and introduces no subscript to validate.
 :::
 
-:::readable MojoGrimoire.Soundness.ScalarCheck.bindOk MojoGrimoire.Soundness.ScalarCheck.bindError (fingerprint := "2196382748552196292")
+:::readable MojoGrimoire.Soundness.ScalarCheck.bindOk MojoGrimoire.Soundness.ScalarCheck.bindError
 For consecutive validation steps, the second step takes the value and state produced by the first. An error in the first step ends validation there.
 :::
 
-:::readable MojoGrimoire.Soundness.ScalarCheck.readPlace_access MojoGrimoire.Soundness.ScalarCheck.readPlace_scalar MojoGrimoire.Soundness.ScalarCheck.readPlace_unreadable (fingerprint := "7642989346218831223")
+:::readable MojoGrimoire.Soundness.ScalarCheck.readPlace_access MojoGrimoire.Soundness.ScalarCheck.readPlace_scalar MojoGrimoire.Soundness.ScalarCheck.readPlace_unreadable
 Reading a variable that is owned, `read` or `mut`, and so not a reference bound with `ref`, requires its initialization and gives its type. When the whole value is initialized, the read succeeds with the variable's type and keeps the state. On a reachable path in the flow phase, a moved or uninitialized part makes the read invalid.
 :::
 
-:::readable MojoGrimoire.Soundness.ScalarCheck.implicitScalar (fingerprint := "10306887581723046194")
+:::readable MojoGrimoire.Soundness.ScalarCheck.implicitScalar
 Integers and Booleans admit implicit copying, which keeps the validation state.
 :::
 
-:::readable MojoGrimoire.Soundness.unknownVariable (fingerprint := "17132939247555837839")
+:::readable MojoGrimoire.Soundness.unknownVariable
 An unbound name is invalid in both copy and reference contexts.
 :::
 
-:::readable MojoGrimoire.Soundness.ScalarCheck.flowCheckAt_loose MojoGrimoire.Soundness.ScalarCheck.readPlace_loose MojoGrimoire.Soundness.readPlaceAs MojoGrimoire.Soundness.checkedVariableAs (fingerprint := "15176455266484265691")
+:::readable MojoGrimoire.Soundness.ScalarCheck.flowCheckAt_loose MojoGrimoire.Soundness.ScalarCheck.readPlace_loose MojoGrimoire.Soundness.readPlaceAs MojoGrimoire.Soundness.checkedVariableAs
 Where ownership is not validated, the checks of ownership are skipped, and reading a scalar variable, owned, `read` or `mut`, succeeds whatever its initialization, changing nothing. Reading such a variable therefore gives its type and keeps the state in either case; where ownership is validated, the variable is initialized. A valid use of such a variable therefore has its declared type and preserves the validation state in either phase of validation, whether or not it is reachable; where ownership is validated, the variable is initialized.
 :::
+
+```pins
+MojoGrimoire.Soundness.Strict 6545945447193186614
+
+MojoGrimoire.Soundness.ScalarMode 18356191956735266376
+
+MojoGrimoire.Soundness.ScalarMode.changes 13651042948340645941
+
+MojoGrimoire.Soundness.LocalVars 15060592041637530777
+
+MojoGrimoire.Soundness.LocalVars.scalar 9931231942001014233
+
+MojoGrimoire.Soundness.LocalVars.list 16697940479783497211
+
+MojoGrimoire.Soundness.LocalVars.ty 5460325983171412637
+
+MojoGrimoire.Soundness.LocalVars.struct 11651965413069619251
+
+MojoGrimoire.Soundness.ScalarCheck.indicesOf_var 5050689740956684671
+
+MojoGrimoire.Soundness.ScalarCheck.lookup_found 1539218657517497261
+
+MojoGrimoire.Soundness.ScalarCheck.typeOf_var 3858912775998453187
+
+MojoGrimoire.Soundness.ScalarCheck.bindOk 1476219079248468110
+
+MojoGrimoire.Soundness.ScalarCheck.bindError 4160640720572716161
+
+MojoGrimoire.Soundness.ScalarCheck.readPlace_access 11314600440024322443
+
+MojoGrimoire.Soundness.ScalarCheck.readPlace_scalar 9041394734166538054
+
+MojoGrimoire.Soundness.ScalarCheck.readPlace_unreadable 6909048299606939598
+
+MojoGrimoire.Soundness.ScalarCheck.implicitScalar 10306887581723046194
+
+MojoGrimoire.Soundness.unknownVariable 17132939247555837839
+
+MojoGrimoire.Soundness.ScalarCheck.flowCheckAt_loose 11940569013101998587
+
+MojoGrimoire.Soundness.ScalarCheck.readPlace_loose 6176695963869184694
+
+MojoGrimoire.Soundness.readPlaceAs 16238781840898314804
+
+MojoGrimoire.Soundness.checkedVariableAs 13528506083655416345
+```

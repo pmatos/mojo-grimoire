@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.Block
+import MojoGrimoire.Check.Declarations
 import MojoGrimoire.Check.Params
 import MojoGrimoire.Check.Resolve
 import MojoGrimoire.Check.Shape
@@ -8,7 +9,9 @@ The checking of whole programs: their declarations, and the body of every
 function, method, initializer and destructor.
 
 A program is accepted when its names are declared once, no initializer
-of a `@fieldwise_init` struct repeats the one it synthesizes, its types are
+of a `@fieldwise_init` struct repeats the one it synthesizes, no field named
+`copy` redefines the method a copyable struct gives its values, no
+initializer repeats the signature of another, its types are
 those it declares, no struct lies on a cycle of fields that the fixed compiler
 rejects, every function and method has parameters of the conventions its
 kind allows, every operator method that inference calls takes as many
@@ -28,32 +31,6 @@ where it must return a result, and what the instantiation phase records
 in it (`InstEvent`). -/
 abbrev BodyResult := Option CheckError × List InstEvent
 
-/-- Rejects a list of names that holds a name twice. -/
-def checkDistinct : List Name → Except CheckError Unit
-  | [] => pure ()
-  | x :: xs => if xs.contains x then throw (.duplicate x) else checkDistinct xs
-
-/-- Checks the signature of the function `fd`: its parameters have distinct
-names and declarable types, and its result is declarable or `None`. The
-compiler resolves `main`'s signature so before it checks its shape. -/
-def checkSignature (prog : Program) (fd : FunDecl) : Except CheckError Unit := do
-  checkDistinct (fd.params.map (·.name))
-  for prm in fd.params do
-    unless validTy prog prm.ty do throw (typeError prog prm.ty)
-  unless fd.result == .noneType || validTy prog fd.result do throw (typeError prog fd.result)
-
-/-- Checks the fields of the struct `sd`, as the compiler does when it
-resolves the struct's declaration: they have distinct names, no method has
-the name of a field, and they have declarable types. Two methods of one
-name are not checked here: `checkTypes` checks them once the struct is
-resolved. -/
-def checkFieldDecls (prog : Program) (sd : StructDecl) : Except CheckError Unit := do
-  checkDistinct (sd.fields.map (·.1))
-  for fd in sd.methods do
-    if (fieldTy sd fd.name).isSome then throw (.duplicate fd.name)
-  for (_, t) in sd.fields do
-    unless validTy prog t do throw (typeError prog t)
-
 /-- Whether no declaration that the compiler resolves before the origin of
 the function `f` has an error in its resolution (`resolvedBefore`): in a
 function's, a method's or an initializer's parameters, conventions,
@@ -62,12 +39,9 @@ an origin, which the compiler finds as it resolves `f`, is reported only
 when none of those comes first (`checkOrigin`, #225). It is never so when
 one of those structs declares no destructor and has a field of arrays on
 a cycle that the fixed compiler rejects (`rejectedCycle`), which the
-compiler reports as it resolves the struct (`resolveStruct`), nor in a program
-that declares a struct named one of the names used while resolving signatures
-(`resolutionPreludeNames`). -/
+compiler reports as it resolves the struct (`resolveStruct`). -/
 def resolvesBefore (prog : Program) (f : Option Name × Name) : Bool :=
   let (funs, structs, methods) := resolvedBefore prog f
-  !prog.structs.any (fun sd => ("List" :: resolutionPreludeNames).contains sd.name) &&
   !structs.any (fun sd => !declaresDestructor sd &&
       sd.fields.any fun (_, t) => t matches .array .. && rejectedCycle prog sd.name t) &&
   funs.all (fun fd => ok do checkFunctionName fd; checkConventions fd.name fd.params; checkSignature prog fd; origin fd) &&
@@ -159,14 +133,18 @@ def nestedContainer : Ty → Bool
 
 /-- Resolves the declaration of the struct `s`, as the compiler's first
 pass does at its place in the source, or earlier, when a struct resolved
-before it reaches it (#358). `started` holds the structs resolved or being
+before it (#358), or a free function's signature before it (#359), reaches
+it. `started` holds the structs resolved or being
 resolved, and `stack` those being resolved, innermost first. It gives
 `started` with the structs resolved.
 
-The struct's fields are checked first (`checkFieldDecls`), then that no
+The struct's fields are checked first (`checkFieldDecls`), then that it
+declares no destructor `__del__` twice, and then the
+signature and shape of each of its initializers, in the order they are
+declared (`checkInitShape`, `checkSignature`), which the compiler resolves
+here too, even when another struct resolves this one early. Then that no
 initializer repeats the one that `@fieldwise_init` synthesizes
-(`repeatedFieldwise`, #449), which the compiler reports here too, even when
-another struct resolves this one early. Then, field by
+(`repeatedFieldwise`, #449), which the compiler reports here too. Then, field by
 field, a field that is a list or an array of a struct leads to that
 struct, which is resolved now if it is not yet. A struct that declares no
 destructor (`declaresDestructor`) gets one synthesized, which needs each
@@ -177,9 +155,12 @@ compiler rejects (`rejectedCycle`); one whose cycles all have a field
 through a list is accepted (D-0006). A struct that declares a destructor
 goes on only through a field of lists or arrays of lists or
 arrays, and is never rejected so. A field of a struct type leads nowhere
-here. The fuel, one more than the program's structs, never runs out, since
-each call resolves a struct not started yet; if it did, the struct would be
-rejected, never accepted unchecked. -/
+here. Lastly, a field named `copy` of a struct that a trait gives the
+method `copy` clashes with it, `duplicate` (`checkCopyField`), which the
+compiler reports at the end of the declaration, before its other methods'
+signatures and every body. The fuel, one more than the program's structs,
+never runs out, since each call resolves a struct not started yet; if it
+did, the struct would be rejected, never accepted unchecked. -/
 def resolveStruct (prog : Program) :
     Nat → List Name → List Name → Name → Except Rejection (List Name)
   | 0, _, _, s => throw ⟨s, .recursiveStruct s⟩
@@ -189,6 +170,9 @@ def resolveStruct (prog : Program) :
     | none => pure started
     | some sd => do
       (checkFieldDecls prog sd).mapError (⟨s, ·⟩)
+      if (sd.methods.filter (·.name == "__del__")).length > 1 then
+        throw ⟨s, .duplicate "__del__"⟩
+      (checkInitDecls prog sd).mapError (⟨s, ·⟩)
       if repeatedFieldwise sd then throw ⟨s, .duplicate "__init__"⟩
       let synthesized := !declaresDestructor sd
       let mut started := s :: started
@@ -199,6 +183,7 @@ def resolveStruct (prog : Program) :
           started ← resolveStruct prog fuel (s :: stack) started v
         else if synthesized && (s :: stack).contains v && rejectedCycle prog s t then
           throw ⟨s, .recursiveStruct s⟩
+      (checkCopyField sd).mapError (⟨s, ·⟩)
       pure started
 
 /-- The member `m` of the struct `sd` that has a body, with where it is
@@ -239,19 +224,65 @@ def located (w : Name) : Except CheckError BodyResult → Except Rejection (List
   | .error e => throw ⟨w, e⟩
   | .ok (r, _) => pure (r.map (⟨w, ·⟩)).toList
 
+/-- The name of the member that the checker visits for `m` in the struct
+`sd`: its method's, `__init__` or `__deinit__`; none for a field. -/
+def memberName (sd : StructDecl) : Member → Option Name
+  | .field _ => none
+  | .init => some "__init__"
+  | .deinit => some "__deinit__"
+  | .method j => sd.methods[j]?.map (·.name)
+
+/-- The groups `gs` with the member `m` of the struct `sd` appended to the
+group of its name, or to a new group at the end. -/
+def addGroup (sd : StructDecl) (m : Member) (gs : List (Name × List Member)) :
+    List (Name × List Member) :=
+  match memberName sd m with
+  | none => gs
+  | some n =>
+    if gs.any (fun p => p.1 == n) then
+      gs.map fun p => if p.1 == n then (p.1, p.2 ++ [m]) else p
+    else gs ++ [(n, [m])]
+
+/-- The members of `ms` that the checker visits, in the order it visits them:
+by name, each name's members in their order, the names in the order they
+first appear. A field is no member here. So the compiler checks a name's
+declarations together, and a redefinition of a method comes before the
+bodies of the names that follow (#360). -/
+def orderedMembers (sd : StructDecl) (ms : List Member) : List Member :=
+  (ms.foldl (fun gs m => addGroup sd m gs) []).flatMap (·.2)
+
+/-- The name of the method `m` of the struct `sd` when a method of that name
+stands before it among the visited members `ms`, so that it redefines it;
+none for a field, an initializer or a destructor, and for the first
+declaration of its name. -/
+def repeatedBefore (sd : StructDecl) (ms : List Member) (m : Member) : Option Name :=
+  match m with
+  | .field _ | .init | .deinit => none
+  | .method _ =>
+    match memberName sd m with
+    | none => none
+    | some n =>
+      if (ms.takeWhile (· != m)).any (fun m' => memberName sd m' == some n) then some n
+      else none
+
 /-- Checks the struct `sd` in the type phase, as the compiler does once it
-has checked the free functions, and gives its missing returns: its members
-in their order `ms`, a failure located at `S.m` for a member `m`. The
-copy initializer that the compiler synthesizes is checked right after
-`__init__`, where an implicit one also meets a cycle of fields that the
-fixed compiler rejects, field by field. Otherwise a cycle comes after the
-last member, and then the copy initializer when the struct declares no
-`__init__` (#164, #96 part 6). -/
+has checked every free function and every struct's own declaration, and
+gives its missing returns: its members in the order the compiler visits
+them (`orderedMembers`), a failure located at `S.m` for a member `m`, and
+a method that redefines an earlier one of its name rejected there
+(`repeatedBefore`), with the struct's members (#360). The copy initializer
+that the compiler synthesizes is checked right after `__init__`, where an
+implicit one also meets a cycle of fields that the fixed compiler rejects,
+field by field. Otherwise a cycle comes after the last member, and then
+the copy initializer when the struct declares no `__init__` (#164, #96 part
+6). -/
 def checkStruct (prog : Program) (strict : Bool) (sd : StructDecl) (ms : List Member) :
     Except Rejection (List Rejection) := do
   let atStruct (c : Except CheckError Unit) : Except Rejection Unit := c.mapError (⟨sd.name, ·⟩)
   let mut missing : List Rejection := []
-  for m in ms do
+  let ordered := orderedMembers sd ms
+  for m in ordered do
+    if let some n := repeatedBefore sd ordered m then throw ⟨sd.name, .duplicate n⟩
     if let some (where_, check) := memberCheck prog strict sd m then
       missing := missing ++ (← located where_ (check .type .ends))
     if m == .init then atStruct (checkCopying prog sd (sd.copying == .implicit))
@@ -259,45 +290,6 @@ def checkStruct (prog : Program) (strict : Bool) (sd : StructDecl) (ms : List Me
     for (_, t) in sd.fields do
       if rejectedCycle prog sd.name t then throw (.recursiveStruct sd.name)
   if sd.init.isNone then atStruct (checkCopying prog sd)
-  pure missing
-
-/-- Checks a program in the type phase, in the compiler's order (#96 part
-6): it is accepted, with the missing returns of its bodies, which the flow
-phase reports, or rejected with the first error found and where it was
-found. First, no struct has the name of another struct or of a function.
-Then, in the order of the declarations, each free function, with `main`'s
-signature, resolved and then of the shape that takes nothing and returns
-nothing, before its conventions and its body,
-and a function of the name of an earlier one, and each struct's own
-declaration: resolved, unless a struct before it resolved it already
-(`resolveStruct`), and then no two of its methods have one name. Last,
-each struct in the order of the declarations (`checkStruct`). -/
-def checkTypes (prog : Program) (strict : Bool) : Except Rejection (List Rejection) := do
-  let structs := prog.structs.map (·.name)
-  (checkDistinct structs).mapError (⟨"", ·⟩)
-  if let some s := structs.find? fun s => (findFun prog s).isSome then
-    throw ⟨"", .duplicate s⟩
-  let mut missing : List Rejection := []
-  let mut seen : List Name := []
-  let mut declared : List (StructDecl × List Member) := []
-  let mut started : List Name := []
-  for d in prog.declOrder do
-    match d with
-    | .func i =>
-      let some fd := prog.funs[i]? | continue
-      if seen.contains fd.name then throw ⟨"", .duplicate fd.name⟩
-      seen := fd.name :: seen
-      if fd.name == "main" then
-        (checkSignature prog fd).mapError (⟨"main", ·⟩)
-        unless fd.params.isEmpty && fd.result == .noneType do throw ⟨"main", .noMain⟩
-      missing := missing ++ (← located fd.name (checkFun prog strict .type .ends fd))
-    | .struct i ms =>
-      let some sd := prog.structs[i]? | continue
-      started ← resolveStruct prog (prog.structs.length + 1) [] started sd.name
-      (checkDistinct (sd.methods.map (·.name))).mapError (⟨sd.name, ·⟩)
-      declared := (sd, ms) :: declared
-  for (sd, ms) in declared.reverse do
-    missing := missing ++ (← checkStruct prog strict sd ms)
   pure missing
 
 /-- The bodies of the program `prog` in the order of its declarations in

@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Statements: readable blocks" =>
 
-:::moduleDocs (fingerprint := "8730946680405673423")
+:::moduleDocs
 :::
 
 The checking of statements. `MojoGrimoire.Check.Block` checks the blocks
@@ -56,10 +56,12 @@ as for a declared variable (`checkInitValue`). A value returned from an
 type, so another type is `typeMismatch`, a literal that no initializer
 takes is `noMatchingInit`, and the old `self` must be allowed to end.
 
-An assignment to a name of the standard library's prelude (`builtinName`)
-that no variable in scope hides, `len = 5` or `len += 1`, is
-`immutablePlace` before anything else of it: Mojo finds the
-library's declaration, which may not change.
+An assignment to a name of a declaration that no variable in scope hides
+is `immutablePlace` before anything else of it: a name of the standard
+library's prelude, `len = 5` or `len += 1`, a struct of the program,
+`P = 5`, or a function of it, `f = 5`. So is an assignment to a subscript
+of a prelude name, `len[0] = 5`, once each index expression's own error is
+reported and before the index's misfit (`rejectSubscriptTarget`).
 
 An assignment changes its place as a whole. Into a subscript of a struct
 that declares `__setitem__` but not `__getitem__`, it is `missingMethod`,
@@ -85,12 +87,12 @@ added, since the next iteration starts so; the state after the loop has
 them too. The changes recorded for operands start afresh with each
 statement.
 
-:::readable MojoGrimoire.Check.checkExpr (fingerprint := "3223054206876701945")
+:::readable MojoGrimoire.Check.checkExpr
 *Definition: an expression's type.* An expression used as a value is
 checked by `checkExprAs`, not as a reference, and has the type it gives.
 :::
 
-:::readable MojoGrimoire.Check.checkPrintArg (fingerprint := "18171331277271487462")
+:::readable MojoGrimoire.Check.checkPrintArg
 *Rule: printing.* `print` takes string literals, and values it can write:
 those of type $`\mathsf{Int}` or $`\mathsf{Bool}`, and lists and arrays
 of values it can write, nested ones included. It reads a place by
@@ -104,7 +106,7 @@ when the literal is built and before `print` writes
 (`checkPrintLiteralDrops`).
 :::
 
-:::readable MojoGrimoire.Check.checkConstructed MojoGrimoire.Check.borrowingArgs (fingerprint := "4813201034750362138")
+:::readable MojoGrimoire.Check.checkConstructed MojoGrimoire.Check.borrowingArgs
 *Rule: building into an element.* $`p = e` is rejected as
 $`\mathsf{argumentExclusivity}` when $`e` is a call that builds its result
 in place and either is passed `mut`, or `ref` when it may change it, a
@@ -120,7 +122,7 @@ result, such as a list method that gives an element, always does. $`\mathsf{List
 by `ref`.
 :::
 
-:::readable MojoGrimoire.Check.argOwn MojoGrimoire.Check.valueOwn MojoGrimoire.Check.checkInitValue (fingerprint := "16105414144718606063")
+:::readable MojoGrimoire.Check.argOwn MojoGrimoire.Check.valueOwn MojoGrimoire.Check.checkInitValue
 *Rule: initializing values.* A value that initializes a declared variable,
 a place assigned to, or a function's result must have its type. A literal
 $`[e^*]_{?}`, which has no list or array expected, where that
@@ -144,13 +146,13 @@ In the type phase, which skips that literal's failure, it initializes the
 value with no other check.
 :::
 
-:::readable MojoGrimoire.Check.checkReturnValue (fingerprint := "4341647539563404720")
+:::readable MojoGrimoire.Check.checkReturnValue
 *Rule: returned values.* `return x` moves the variable $`x` out when the
 function owns it, as Mojo does; any other returned expression is checked as
 an expression, so a place is copied implicitly.
 :::
 
-:::readable MojoGrimoire.Check.checkDeclInput MojoGrimoire.Check.checkAssign MojoGrimoire.Check.listUnknown MojoGrimoire.Check.rejectBinarySelf MojoGrimoire.Check.checkSimple (fingerprint := "810199274537148985")
+:::readable MojoGrimoire.Check.checkDeclInput MojoGrimoire.Check.checkAssign MojoGrimoire.Check.listUnknown MojoGrimoire.Check.rejectBinarySelf MojoGrimoire.Check.checkSimple
 *Rule: statements.* A statement that holds no block is checked so; an
 `if` and a loop are checked by the rule of blocks, in the next section.
 
@@ -169,17 +171,23 @@ an expression, so a place is copied implicitly.
   says; $`x` may not hide a variable in scope either, and the own
   expression of $`e` is typed before that is reported (`valueOwn`);
 * $`x = e`, and $`x \mathrel{op}= e`, which inference reads so, where
-  $`x` is a name of the standard library's prelude (`builtinName`) and no
+  $`x` is a struct or a function of the program, or a name of the
+  standard library's prelude that the program does not hide, and no
   variable in scope has that name, is $`\mathsf{immutablePlace}` before
-  anything else, its value included: Mojo finds the library's
-  declaration, which may not change;
+  anything else, its value included: Mojo finds the declaration, which may
+  not change. A subscript of a prelude name, such as
+  $`\mathsf{len}[0] = e`, is the same once its index expressions' own
+  errors are reported (`rejectSubscriptTarget`);
 * $`p = e` (`checkAssign`) where $`p` holds a subscript of a struct that has a setter
   and no getter is $`\mathsf{missingMethod}`, before anything else
   but the errors of the subscript's receiver (`rejectSetterOnly`);
   on a subscript of a struct that has a getter and no setter it
   is checked through the getter (`assignGetter`); else it checks
   the indices of $`p` first, as Mojo does, so that $`e` sees
-  what they move out or change. It then types $`p` in full, its fields
+  what they move out or change: a subscript of an array in $`p` thus
+  invalidates a reference into an element of a list that the array holds,
+  which $`e` reads, and the assignment is
+  $`\mathsf{invalidatedReference}`. It then types $`p` in full, its fields
   and its subscripts, before $`e`, as Mojo does, unless $`p` goes through a struct's getter (`throughGetter`). It
   then needs a place the function may change, and checks $`e`.
   A value that is a literal with no element type or an
@@ -217,7 +225,12 @@ an expression, so a place is copied implicitly.
   into the element of an $`\mathsf{Int}` is $`\mathsf{notAList}`, unless
   every index of $`p` is plain;
 * an expression statement checks its expression, once `checkSetter` has
-  checked what a setter call needs. One that returns a reference through a
+  checked what a setter call needs. One that is a place, $`p\,\hat{}`
+  included, is only typed and located (`locateReads`): it is neither
+  copied nor moved, a bare variable or a field of one need not be
+  initialized, an element reads the value it indexes and $`q\,\hat{}` the
+  value it borrows, which must be there, and $`p\,\hat{}` also needs a value
+  it could transfer. One that returns a reference through a
   reference bound to a temporary is $`\mathsf{notAPlace}`. Mojo accepts
   it, but its temporary would be destroyed twice, which is not yet
   specified;
@@ -247,8 +260,10 @@ an expression, so a place is copied implicitly.
   $`\mathsf{implicitCopy}`. A function that returns a
   reference returns a location whose origins are all within its own
   origin, as the previous section says, and that points into no temporary (`tempOrigin`): it
-  is $`\mathsf{escapingReference}` otherwise, and $`\mathsf{notAPlace}`
-  when it is a call whose origin argument is itself a temporary;
+  is $`\mathsf{escapingReference}` otherwise, a call whose origin
+  argument is itself a temporary or is read late included, which locates
+  no reference, once the returned value's type has been compared with the
+  result's (`refReturn`);
 * `drop p` requires all of $`p` to be initialized. A struct built by
   assigning all its fields may be destroyed here. A conditional
   drop also permits an empty slot. Each drop records its destructor call
@@ -261,6 +276,42 @@ That the old value may not end is a check of the flow phase's last
 stage, `ends`.
 :::
 
-:::readable MojoGrimoire.Check.checkSimple_expr MojoGrimoire.Check.checkSimple_plainExpr (fingerprint := "11772581613547338388")
-*Rule: expression statements.* An expression on a line of its own must have a type. A call also follows the rules for subscript setters and may return a reference only if it does not point into a temporary. An integer or Boolean literal, a place, or an operator expression only needs its expression validated.
+:::readable MojoGrimoire.Check.checkSimple_expr MojoGrimoire.Check.checkSimple_expr_place MojoGrimoire.Check.checkSimple_expr_transfer MojoGrimoire.Check.checkSimple_plainExpr
+*Rule: expression statements.* An expression on a line of its own must have a type. A call also follows the rules for subscript setters and may return a reference only if it does not point into a temporary. A place on a line of its own is typed and, through the elements and $`q\,\hat{}` it goes through, located; it is neither copied nor moved, so a bare variable or a field of one may be empty, while an element and $`q\,\hat{}` need the value each reads. $`p\,\hat{}` there is checked as a transfer, with the value it would give up, but moves nothing. An integer or Boolean literal, or an operator expression, only needs its expression validated.
 :::
+
+```pins
+MojoGrimoire.Check.checkExpr 3223054206876701945
+
+MojoGrimoire.Check.checkPrintArg 18171331277271487462
+
+MojoGrimoire.Check.checkConstructed 15505361702813980463
+
+MojoGrimoire.Check.borrowingArgs 16802487091755579682
+
+MojoGrimoire.Check.argOwn 16552237331216839305
+
+MojoGrimoire.Check.valueOwn 9917130075395448022
+
+MojoGrimoire.Check.checkInitValue 18095663717151524500
+
+MojoGrimoire.Check.checkReturnValue 4341647539563404720
+
+MojoGrimoire.Check.checkDeclInput 15880327665142357538
+
+MojoGrimoire.Check.checkAssign 11066354887006419434
+
+MojoGrimoire.Check.listUnknown 9214298956045258247
+
+MojoGrimoire.Check.rejectBinarySelf 6238620135737697616
+
+MojoGrimoire.Check.checkSimple 17919387124438026859
+
+MojoGrimoire.Check.checkSimple_expr 13138460822930233764
+
+MojoGrimoire.Check.checkSimple_expr_place 16217199582616372225
+
+MojoGrimoire.Check.checkSimple_expr_transfer 1357806951873319328
+
+MojoGrimoire.Check.checkSimple_plainExpr 3241196224494836560
+```

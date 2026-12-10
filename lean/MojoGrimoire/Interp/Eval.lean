@@ -6,10 +6,9 @@ import MojoGrimoire.Interp.Release
 The big-step evaluation of elaborated programs.
 
 A method callee `S.m` takes its receiver first (#191); `and` and `or`
-give the deciding operand, and `not` and `truth` destroy a temporary after
-testing it (`testedResult`, #187). The evaluation order of operands,
-arguments, list elements and printed values, and a run's fuel and call
-depth, are described in `docs/decisions/semantics-interpreter.md`.
+give the deciding operand, and `not` and `truth` destroy a temporary
+after testing it (`testedResult`, #187). Evaluation order and a run's
+fuel are in `docs/decisions/semantics-interpreter.md`.
 
 -/
 
@@ -99,8 +98,7 @@ def evalExpr (prog : Program) (fuel : Nat) (env : Env) (e : Expr) : EvalM Value 
     | .list .int [e] => evalExpr prog n env e
     | .list _ es => do
       let os ← es.mapM (evalOperand prog n env)
-      let vs ← os.mapM (loadOperand prog n env)
-      pure (.list (vs.map Value.narrow))
+      literalValue (loadOperand prog n env) os
     | .listInit _ [a] => evalListArg prog n env a
     | e => do (← evalResult prog n env e).read
 
@@ -153,7 +151,7 @@ def dropAll (prog : Program) (fuel : Nat) (env : Env) (ps : List Place) : EvalM 
   | 0 => fail .outOfFuel
   | n + 1 => nested 1 <| ps.forM fun p => do destroyRef (← placeRef prog n env p) (destroy prog n)
 
-/-- The operand `e`: a place, returned reference or literal is located; a late subscript is read; the rest is evaluated. -/
+/-- The operand `e`: a place, returned reference or literal is located; a late subscript has its arguments evaluated and its getter called when read; the rest is evaluated. -/
 def evalOperand (prog : Program) (fuel : Nat) (env : Env) (e : Expr) : EvalM Operand :=
   match fuel with
   | 0 => fail .outOfFuel
@@ -179,9 +177,9 @@ def loadOperand (prog : Program) (fuel : Nat) (env : Env) (o : Operand) : EvalM 
     | .loc r => readRef r
     | .val v => pure v
     | .literal os drops => do
-      let vs ← os.mapM (loadOperand prog n env)
+      let v ← literalValue (loadOperand prog n env) os
       dropAll prog n env drops
-      pure (.list (vs.map Value.narrow))
+      pure v
     | .moved r => take r
     | .getter fd args pre early post => do
       (← loadGetter prog n env fd args pre early post).read
@@ -243,7 +241,7 @@ def evalArgs (prog : Program) (fuel : Nat) (env : Env) (prms : List Param)
         | 0 => fail .outOfFuel
         | k + 1 => evalResult prog k env a
       let arg ← nested 1 <| prepareArg prog (placeRef prog n env) (evalOperand prog n env)
-        (evalResult prog n env ·) copyResult prm a
+        (evalResult prog n env ·) copyResult prm a >>= intElemArg prog env prm a
       evalArgs prog n env tail rest (arg :: acc)
     | _, _ => nested 1 (pure acc.reverse)
 
@@ -265,7 +263,7 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
   | 0 => fail .outOfFuel
   | n + 1 => nested 1 do
     let es := match e with | .call _ es | .method _ _ es => es | _ => []
-    let hid := if post.isEmpty then [] else es.map fun a => (tempsIn a).filter post.contains
+    let hid := if post.isEmpty then [] else es.map fun a => fillOrder ((tempsIn a).filter post.contains)
     let fin := fun (k : Nat) (ps : List Pending) (res : EvalM Value) (as : List Arg) => do
       dropAll prog n env early
       if discard then destroy prog n (← res)
@@ -379,9 +377,9 @@ def execStmt (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (s : Stmt) 
       writeRef r v.narrow
       unless old.empty do destroy prog n old
       pure env
-    | .expr e => do
-      destroy prog n (← (← evalResult prog n env e true).read)
-      pure env
+    | .expr e => match e with
+      | .place p | .transfer p => do let _ ← placeRef prog n env p; pure env
+      | e => do destroy prog n (← evalResult prog n env e true).owned; pure env
     | .discard e => do
       discardWith (placeRef prog n env) (evalResult prog n env) (destroy prog n) e
       pure env

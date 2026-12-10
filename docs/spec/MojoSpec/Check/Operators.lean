@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Operators: readable blocks" =>
 
-:::moduleDocs (fingerprint := "7677831859179808385")
+:::moduleDocs
 :::
 
 The types and constant values of operators, which validation gives the
@@ -27,12 +27,12 @@ of the operands before they are read. An operator method declared
 with another number of operands than its operator takes is rejected where
 Mojo resolves its signature (`operatorMisfit`).
 
-:::readable MojoGrimoire.Check.compares (fingerprint := "4667244952484152006")
+:::readable MojoGrimoire.Check.compares
 *Definition: comparisons.* $`<`, $`\le`, $`>`, $`\ge`, $`==` and $`!=`
 compare.
 :::
 
-:::readable MojoGrimoire.Check.boolLiteralMisfit (fingerprint := "7438339560901310622")
+:::readable MojoGrimoire.Check.boolLiteralMisfit
 *Rule: a $`\mathsf{Bool}` compared with an empty literal.* When the left
 operand of $`<`, $`\le`, $`>`, $`\ge`, $`==` or $`!=` is a
 $`\mathsf{Bool}` and the right one is an empty literal with no type,
@@ -45,14 +45,14 @@ holds an empty literal (`boolRhsMisfit`); the others are not yet
 specified, and an empty literal on the left has no type at all.
 :::
 
-:::readable MojoGrimoire.Check.binaryResult (fingerprint := "7037857992261783058")
+:::readable MojoGrimoire.Check.binaryResult
 *Definition: the result of an operator.* An arithmetic operator gives an
 $`\mathsf{Int}`, and every other binary operator a $`\mathsf{Bool}`,
 whatever its operands: inference types an expression by it, but for
 $`\mathsf{and}` and $`\mathsf{or}` on two operands of the same tested type.
 :::
 
-:::readable MojoGrimoire.Check.testedSame MojoGrimoire.Check.builtinTested MojoGrimoire.Check.testable (fingerprint := "7631209673898430910")
+:::readable MojoGrimoire.Check.testedSame MojoGrimoire.Check.builtinTested MojoGrimoire.Check.testable
 *Definition: tested operands.* $`\mathsf{and}` and $`\mathsf{or}` on two
 operands of the same type give the operand that decides, of that type,
 when it is a struct, an $`\mathsf{Int}` or a list. The model
@@ -60,7 +60,7 @@ gives the $`\texttt{\_\_bool\_\_}` of an $`\mathsf{Int}` and of a list, which
 $`\mathsf{not}` and $`\mathsf{truth}` take beside a $`\mathsf{Bool}`.
 :::
 
-:::readable MojoGrimoire.Check.binaryTy MojoGrimoire.Check.unaryTy (fingerprint := "3030584752426791118")
+:::readable MojoGrimoire.Check.binaryTy MojoGrimoire.Check.unaryTy
 *Rule: operators.* Arithmetic takes two $`\mathsf{Int}` and gives an
 $`\mathsf{Int}`; $`<`, $`\le`, $`>`, $`\ge`, $`==` and $`!=`
 take two values of the same type, $`\mathsf{Int}` or $`\mathsf{Bool}`,
@@ -72,7 +72,7 @@ $`\mathsf{Bool}`, an $`\mathsf{Int}` or a list, and give a $`\mathsf{Bool}`
 (`testable`).
 :::
 
-:::readable MojoGrimoire.Check.operatorArity MojoGrimoire.Check.operatorMisfit (fingerprint := "17043556009558480631")
+:::readable MojoGrimoire.Check.operatorArity MojoGrimoire.Check.operatorMisfit
 *Rule: the operands of an operator method.* An operator method that
 inference calls takes as many operands, `self` among them, as its
 operator: two for a binary, reflected or in-place operator, one for
@@ -83,13 +83,13 @@ operator or by a call of it by name, or else once the bodies are
 checked.
 :::
 
-:::readable MojoGrimoire.Check.constInt (fingerprint := "16318295471382167729")
+:::readable MojoGrimoire.Check.constInt
 *Definition: constant indices.* An index made only of integer literals,
 negation, $`+`, $`-`, $`\times`, `//` and `%` has a value that Mojo
 computes when it compiles the program, with the same integer arithmetic
 as a run.
 :::
-:::readable MojoGrimoire.Check.testResultTy (fingerprint := "14448834718073559571")
+:::readable MojoGrimoire.Check.testResultTy
 *Definition: the result of a test's inversion.* An expression is the test
 of a struct by its $`\mathtt{\_\_bool\_\_}` when it is the call that
 inference makes, under the releases that the destruction of values puts
@@ -99,7 +99,7 @@ the $`\mathtt{\_\_invert\_\_}` of the method's result, and none when
 the call is no test or that method is missing.
 :::
 
-:::readable MojoGrimoire.Check.invertible MojoGrimoire.Check.invertTy (fingerprint := "15261083013945325730")
+:::readable MojoGrimoire.Check.invertible MojoGrimoire.Check.invertTy
 *Definition: the inversion of a test's result.* An $`\mathsf{Int}` and a
 $`\mathsf{Bool}` have an $`\mathtt{\_\_invert\_\_}`; a struct has one
 when it declares it (`invertible`). $`\mathsf{not}` gives what that
@@ -110,3 +110,33 @@ one is `missingMethod`, a method that takes another number of operands is
 `arityMismatch`, and one whose `self` is `mut` is `immutablePlace`, since
 the value a test gives is a temporary.
 :::
+
+```pins
+MojoGrimoire.Check.compares 4667244952484152006
+
+MojoGrimoire.Check.boolLiteralMisfit 7438339560901310622
+
+MojoGrimoire.Check.binaryResult 7037857992261783058
+
+MojoGrimoire.Check.testedSame 14632447812345107743
+
+MojoGrimoire.Check.builtinTested 5226757684619243054
+
+MojoGrimoire.Check.testable 12644706905414962643
+
+MojoGrimoire.Check.binaryTy 5852073676669699801
+
+MojoGrimoire.Check.unaryTy 12493490378394360936
+
+MojoGrimoire.Check.operatorArity 5601710039923366594
+
+MojoGrimoire.Check.operatorMisfit 9215680027990845174
+
+MojoGrimoire.Check.constInt 16318295471382167729
+
+MojoGrimoire.Check.testResultTy 14448834718073559571
+
+MojoGrimoire.Check.invertible 4365729810017882762
+
+MojoGrimoire.Check.invertTy 9935520859798661987
+```

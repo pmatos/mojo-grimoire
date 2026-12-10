@@ -24,17 +24,23 @@ type of the right operand, unless that is a literal too or its
 comparison does not conform (`convertsTo`, `literalFits`, `operandFit`).
 Inference gives a literal that fits that type, and the checker checks
 one on the right against the parameter of the method (`rightParam`). One
-that does not fit is a type mismatch, found before the operands are
-read. A comparison with `List[u]()` keeps the checks it had before #166
-(`keepsBefore`), and so does one with a literal that holds a place whose
-value is not implicitly copyable, unless its fit decides its order
-(#338): one on the left that fits a right operand that is no literal is
-converted, and one on the right that does not fit is a type mismatch. A
-literal on the left that holds an inner literal of another length than
-one where an `Int` is expected is not converted: the order of SIMD's
-failure and the reads waits for #338. An element type that holds a struct
-waits for its conformances (#194), and a literal that would initialize a
-`Bool` for #165: those comparisons keep the checks they had before #166.
+that does not fit is a type mismatch, found before the elements are
+built. `List[u]()` has the type `List[u]`, so a literal beside it is
+converted to that type too, and the parser also gives that form to an
+empty list that inference types, which the compiler treats alike. A
+comparison keeps the checks it had before #166 (`keepsBefore`) only when
+an operand is a literal that holds a place whose value is not implicitly
+copyable, unless that conversion decides its order (#338): one on the
+left that fits a right operand that is no literal, or is `List[u]()`, is
+converted, and its copy comes as its elements are built; one on the
+right that does not fit is a type mismatch, and one that fits an array
+whose comparison does not conform is the method's `violatedConstraint`,
+both found before its elements are built. A literal on the left that
+holds an inner literal of another length than one where an `Int` is
+expected is converted too, and its constraint fails when the call is
+instantiated. An element type that holds a struct waits for its
+conformances (#194), and a literal that would initialize a `Bool` for
+#165: those comparisons keep the checks they had before #166.
 A list of structs compared with an empty literal, `List[P]() == []`, is
 a type mismatch where the compiler gives `violatedConstraint` (#194).
 So is a `Bool` compared with one, in the type phase (`boolLiteralMisfit`).
@@ -75,18 +81,16 @@ later (#170). Any other operand fits only its own type, which `leafTy`
 gives, and so does a literal that has a type, such as `List[u]()` or one
 that inference typed. A literal fits no other type, but one that would
 initialize a `Bool` is left to #165, and an operand whose type `leafTy`
-does not give is not known: both are `none`. So is, when `left` holds,
-an inner literal of another length than one where an `Int` is expected:
-the order of the compiler's failure of SIMD's constraint and of the reads
-waits for #338, and a literal on the left that holds one keeps the checks
-it had before #166. Off the left, it fits as the compiler types it, since
-that failure is instantiation's (`typedSimdLeft`). -/
-def literalFits {m : Type → Type} [Monad m] (leafTy : Expr → m (Option Ty)) (left : Bool)
+does not give is not known: both are `none`. An inner literal of another
+length than one where an `Int` is expected fits as the compiler types it,
+so that the comparison converts it and its constraint fails when the call
+is instantiated. -/
+def literalFits {m : Type → Type} [Monad m] (leafTy : Expr → m (Option Ty))
     (t : Ty) : Expr → m (Option Bool)
   | .list .unknown es => match t with
-    | .array u n => if es.length == n then elemsFit leafTy left u es else pure (some false)
-    | .list u => elemsFit leafTy left u es
-    | .int => if left && es.length != 1 then pure none else elemsFit leafTy left .int es
+    | .array u n => if es.length == n then elemsFit leafTy u es else pure (some false)
+    | .list u => elemsFit leafTy u es
+    | .int => elemsFit leafTy .int es
     | .bool => pure none
     | _ => pure (some false)
   | .list u _ => pure (some (u == t))
@@ -94,12 +98,12 @@ def literalFits {m : Type → Type} [Monad m] (leafTy : Expr → m (Option Ty)) 
 
 /-- Whether each of the elements `es` fits the type `u` (`literalFits`):
 `some false` when one does not, `none` when one is not known. -/
-def elemsFit {m : Type → Type} [Monad m] (leafTy : Expr → m (Option Ty)) (left : Bool)
+def elemsFit {m : Type → Type} [Monad m] (leafTy : Expr → m (Option Ty))
     (u : Ty) : List Expr → m (Option Bool)
   | [] => pure (some true)
   | e :: es => do
-    let r ← literalFits leafTy left u e
-    let rs ← elemsFit leafTy left u es
+    let r ← literalFits leafTy u e
+    let rs ← elemsFit leafTy u es
     pure (match r, rs with
       | some false, _ | _, some false => some false
       | some true, some true => some true
@@ -125,7 +129,7 @@ def operandFit (prog : Program) (op : BinOp) (e : Expr) (t : Option Ty) (left :=
     CheckM (Option (Option Bool)) := do
   match e, t with
   | .list .., some t =>
-    if compares op && convertsTo op t left then pure (some (← literalFits (operandTy prog) left t e))
+    if compares op && convertsTo op t left then pure (some (← literalFits (operandTy prog) t e))
     else pure none
   | _, _ => pure none
 
@@ -170,20 +174,20 @@ def emptyList : Expr → Bool
   | _ => false
 
 /-- Whether the comparison `op` of `a` and `b` keeps the checks it had
-before #166 (`Before`): when either operand is an empty list built by
-`List[u]()`, which is no literal that the compiler converts
-(`emptyList`), or a literal that holds a place whose value is not
-implicitly copyable (`heldCopy`), but for two (#338). Such a literal on
-the left that fits the type of a right operand that is no literal
-(`operandFit`) is converted, and the place is copied as its elements
-are built. One on the right that does not fit the type of a left
-operand that holds no such place is a type mismatch, before its
-elements are built. -/
+before #166 (`Before`): a literal operand that holds a place whose value
+is not implicitly copyable keeps them (`heldCopy`), but for the
+conversions that decide the order of its errors (#338). Such a literal
+on the left that fits the type of the right operand (`operandFit`) is
+converted, also beside `List[u]()`, and the place is copied as its
+elements are built. One on the right that does not fit the type of a
+left operand that holds no such place is a type mismatch, before its
+elements are built. `List[u]()` and an empty list that inference types
+as one are ordinary operands of type `List[u]`: a literal beside them
+is converted to it as any literal is. -/
 def keepsBefore (prog : Program) (op : BinOp) (a b : Expr) : CheckM Bool := do
   if !compares op then return false
-  if emptyList a || emptyList b then return true
   if ← heldCopy prog a then
-    if b matches .list .. then return true
+    if b matches .list .. && !emptyList b then return true
     return (← operandFit prog op a (← operandTy prog b) true) != some (some true)
   unless ← heldCopy prog b do return false
   return (← operandFit prog op b (← operandTy prog a)) != some (some false)
@@ -275,12 +279,14 @@ end Before
 
 /-- The error of the operator `op` that the forms of its operands `a` and
 `b` give (`operandTy`), before they are read (`binaryMisfit`). A literal
-on the left of a comparison is converted to the type of the right
-operand, unless that is a literal too, and a literal on the right to the
-type of the left one (`operandFit`), as the compiler converts the
-argument of the method: one that does not fit is a type mismatch, but a
-literal on the left with no type of its own, which the compiler reports
-as a list it cannot type, keeps the checks it had before. A comparison
+on the right of a comparison is converted to the type of the left
+operand, and one on the left to the type of the right one, unless that
+is a literal too (`operandFit`), as the compiler converts the argument
+of the method: one that does not fit is a type mismatch, but a literal
+on the left with no type of its own, which the compiler reports as a
+list it cannot type, keeps the checks it had before. A literal that
+already has a type of its own, such as `List[u]()`, is not converted:
+it is an operand of that type, and the operands' types decide. A comparison
 with a literal that holds a place whose value is not implicitly copyable
 keeps them all (`keepsBefore`), and so does any other operator, which
 #166 does not change (`Before.operandMisfit`). An integer literal's
@@ -290,7 +296,8 @@ def operandMisfit (prog : Program) (op : BinOp) (a b : Expr) : CheckM (Option Ch
     return ← Before.operandMisfit prog op a b
   let ta ← if intLiteral a then pure none else operandTy prog a
   let tb ← operandTy prog b
-  let fa ← if b matches .list .. then pure none else operandFit prog op a tb true
+  let fa ← if b matches .list .. || !(a matches .list .unknown _) then pure none
+    else operandFit prog op a tb true
   let ta' := fitTy fa tb ta
   let fb ← operandFit prog op b ta'
   if fa == some (some false) && ta.isSome || fb == some (some false) then
@@ -355,11 +362,14 @@ the call is one of the field: its type has no `__call__`, which is
 `missingMethod` once `typing` has typed the call's arguments, since the
 compiler finds the field and types them before it looks up `__call__`
 (#196). A field whose struct type declares `__call__` never reaches it:
-inference makes the call one of the method. -/
+inference makes the call one of the method. A call that no method of
+its name fits is `noMatchingMethod` once `typing` has typed its
+arguments, whose own errors come first (#417). -/
 def calledMethodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) (typing : CheckM Unit) :
     CheckM Signature :=
   match methodSig prog t m n with
   | .ok sig => pure sig
+  | .error err@(.noMatchingMethod _) => rejectAfter typing err
   | .error err => do
     rejectMisfit (lacks prog "__call__" (fieldOf prog t m).toOption) typing
     throw err

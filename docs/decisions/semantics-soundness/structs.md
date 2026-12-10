@@ -85,9 +85,8 @@ struct type, read their `Int` and `Bool` fields, and pass constructions
 of `@fieldwise_init` structs as arguments. Those three theorems keep their
 statements. The shared proof ranges over one internal grammar, which is
 not pinned: `opExpr`, `opArg`, `opStmt` and the fragment `OpFunctions`.
-Part 2 adds the theorem for a pinned fragment of struct functions,
-proved included in that grammar, with the tests of its programs. So the
-internal grammar can widen without changing a pinned statement.
+The public fragment uses its own grammar and a proved inclusion into
+the internal grammar, which can gain new forms independently.
 
 - **Values.** A whole value of a type is an `Int`, a `Bool`, or a struct of
   the program with each declared field, in order, whole (`WholeValue`).
@@ -100,7 +99,7 @@ internal grammar can widen without changing a pinned statement.
   `ParamCells`).
 - **Field reads.** A scalar operand may be a part of a cell at a path of
   fields (`OperandAt.loc`). A read `p.f.g` of a struct parameter reads, with
-  no change, the scalar its path leads to (`fieldRead_run`, `fieldRuns`).
+  no change, the scalar its path leads to (`fieldRuns`).
 - **Constructions.** A construction evaluates its arguments left to right
   and gives a whole value of its struct (`evalConstruct`, `constructRuns`).
   As the argument of a `read` struct parameter, it goes into a temporary
@@ -122,3 +121,81 @@ internal grammar can widen without changing a pinned statement.
 The proofs that this part adds or rewrites reach the checker only through
 the lemmas of `Check/EnvCases.lean`, `Check/PlaceCases.lean`,
 `Check/ArgCases.lean` and `Check/CallCases.lean` (ADR-2026-12-04-1042).
+
+## Step 2a, part 2: the public fragment
+
+`soundStructFunctions` proves `SoundOnSource StructFunctions`. An accepted
+source program in the fragment has an allowed outcome at every fuel when
+its single elaboration runs. The proof uses `StructFunctions.ops` to apply
+`runOpFunctions` from the first part.
+
+The fragment admits fieldwise constructions as call arguments, including
+a construction inside another construction. A function can take a
+non-register-passable struct as a `read` parameter and read its `Int` or
+`Bool` fields, including nested fields. Every use of the parameter names a
+scalar field. Passing an existing struct parameter on belongs to step 2c,
+and construction through an explicit initializer belongs to step 2b.
+List declarations retain the list-local grammar. A field can supply a
+scalar local used in a list literal. A field read directly in the literal,
+as in `[p.count]`, requires the later integration of lists and structs.
+
+`MojoGrimoireTest/Soundness/StructParams.lean` checks the pinned compiler's
+results for field reads, nested constructions, left-to-right argument
+evaluation and the two invalid arguments. It also checks accepted programs
+outside the fragment that forward an existing borrow, use an explicit
+initializer, pass a struct by value or read a field directly in a list
+literal. The fragment registry makes
+`StructFunctions` available to the conformance coverage count.
+
+## Step 2b, part 1: the receiver of an initializer
+
+This part proves facts about the `out self` receiver of `__init__` while
+its body builds it. It admits no new program: no fragment changes, and
+nothing uses the facts yet. The next part, `34-2b-body` in the plan on
+#34, carries them through the shared body and call proof, so that a
+construction through `__init__` reads a whole receiver.
+
+- **Values under construction.** `InitializerValue` and
+  `InitializerFields` describe a receiver that is partly built. It keeps
+  its struct's layout: each struct with fields inside it has a slot for
+  each declared field, in order, even while the field is blank. A whole
+  value is one (`WholeValue.initializerValue`).
+- **Allocation and binding.** The blank receiver that a construction
+  allocates is a value under construction in a new cell, and the old
+  cells are spared (`allocateInitializer_of_check`); it holds nothing
+  unless its struct has no fields. Binding it to `out self` reads
+  nothing and changes no cell (`bindOutReceiver`, for the `bindParams`
+  of #674).
+- **Writes.** Writing a whole value at a declared field path, at any
+  depth, keeps the receiver under construction and spares every part
+  apart from the write (`InitializerValue.writeField_of_check`).
+- **Uninitialized parts.** `ReceiverPathReady` relates the receiver to
+  the checker's uninitialized parts of `self` (`VarState.uninit`): every
+  blank slot at a declared field path lies at or below one of them. It
+  holds of the blank receiver with `[[]]` (`ReceiverPathReady.blank`)
+  and survives each write with the parts that `initPart` leaves
+  (`ReceiverPathReady.write`, through `initPart_preserves_cover`, which
+  shows that splitting a part above the write keeps every other blank
+  covered). A field that the checker counts as initialized holds a whole
+  value (`ReceiverPathReady.read`). Where a return passes the checker's
+  exit tests at the end stage, no part is uninitialized, so the receiver
+  is whole (`ReceiverPathReady.whole_of_exit`).
+
+The facts are about values and paths, not statements, so they do not
+assume a body without `return`. The human assigned `return e` in an
+`__init__` to step 2b (ruling on #709). They cover only writes of whole
+values. `34-2b-body` still needs a lemma for a statement that leaves a
+blank in the receiver: the drop of the old `self` that `initReturns`
+runs before it assigns `e` (`initStore`), and a move out of `self` or of
+a field of it, which the checker records with `uninitialize`.
+
+The new checker facts live in `Check/InitializerCases.lean` (field types
+and distinct field names) and `Check/InitializerPaths.lean` (declared
+paths and `initPart`). The soundness proofs reach the checker through
+them and through `bindings_of_exit` of
+`Check/ElaborationReceiverExit.lean` (ADR-2026-12-04-1042). The runtime
+facts are in `Soundness/InitializerValue.lean` and
+`Soundness/ReceiverPath.lean`.
+`MojoGrimoireTest/Soundness/ReceiverPath.lean` writes `self.inner.first`
+into a blank `Outer` and shows that `self.inner.second` stays blank and
+exactly `inner.second` stays uninitialized.

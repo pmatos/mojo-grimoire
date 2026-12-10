@@ -1,4 +1,5 @@
 import MojoGrimoire.Soundness.ScalarRead
+import MojoGrimoire.Check.PlaceCases
 
 /-!
 The initialization and type facts supplied by the actual flow-phase check
@@ -44,6 +45,16 @@ theorem LocalVars.scalar {L : List Name} {P : List (Name × Ty)} {vars : List Va
   · exact absurd inL out
   · rw [notP] at inP; cases inP
 
+/-- A variable that the list names name and has no struct parameter's
+name is a list of scalars. -/
+theorem LocalVars.list {L : List Name} {P : List (Name × Ty)} {vars : List VarState} (h : LocalVars L P vars)
+    {v : VarState} (mem : v ∈ vars) (inL : v.name ∈ L) (notP : P.lookup v.name = none) :
+    ScalarAccess v.access ∧ ∃ u, v.ty = .list u ∧ (u = .int ∨ u = .bool) := by
+  rcases h v mem with ⟨access, ⟨-, ⟨out, -⟩ | ⟨-, elem⟩⟩ | ⟨named, -⟩⟩
+  · exact absurd inL out
+  · exact ⟨access, elem⟩
+  · rw [notP] at named; cases named
+
 /-- A variable is a scalar, a list or a struct. -/
 theorem LocalVars.ty {L : List Name} {P : List (Name × Ty)} {vars : List VarState} (h : LocalVars L P vars)
     {v : VarState} (mem : v ∈ vars) :
@@ -81,9 +92,8 @@ theorem flowCheckAt_loose {s : Check.State} (mode : ScalarMode s) (loose : ¬ St
   rfl
 
 theorem indicesOf_var (prog : Program) (x : Name) :
-    checkIndices prog (.var x) = pure () := by
-  rw [checkIndices, indicesOf]
-  rfl
+    checkIndices prog (.var x) = pure () :=
+  Check.checkIndices_var prog x
 
 theorem bindOk {α β : Type} {x : CheckM α} {s s' : Check.State} {a : α}
     (f : α → CheckM β) (h : x.run s = .ok (a, s')) :

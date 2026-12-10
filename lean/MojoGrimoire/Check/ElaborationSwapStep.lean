@@ -36,7 +36,8 @@ structure SwapBelow (p : Program) (n : Nat) : Prop where
   checkOperands : ∀ es : List Expr, 5 * sizeOf es + 2 < n →
     checkOperands (elabProgram p) es = checkOperands p es
   checkIndices : ∀ q : Place, 5 * sizeOf q + 3 < n → checkIndices (elabProgram p) q = checkIndices p q
-  indicesOf : ∀ q : Place, 5 * sizeOf q + 2 < n → indicesOf (elabProgram p) q = indicesOf p q
+  indicesOf : ∀ (typed : Bool) (q : Place), 5 * sizeOf q + 2 < n →
+    indicesOf (elabProgram p) typed q = indicesOf p typed q
   checkIndex : ∀ base (i : Expr), 5 * sizeOf i + 4 < n →
     checkIndex (elabProgram p) base i = checkIndex p base i
   requireOwnOrigin : ∀ q : Place, 5 * sizeOf q + 1 < n →
@@ -76,8 +77,8 @@ theorem requireOwnOrigin_step (p : Program) (q : Place) (h : SwapBelow p (5 * si
     requireOwnOrigin (elabProgram p) q = requireOwnOrigin p q := by
   simp only [requireOwnOrigin]; simp (disch := swap_bound) only [h.typePlace]
 
-theorem indicesOf_step (p : Program) (q : Place) (h : SwapBelow p (5 * sizeOf q + 2)) :
-    indicesOf (elabProgram p) q = indicesOf p q := by
+theorem indicesOf_step (p : Program) (typed : Bool) (q : Place) (h : SwapBelow p (5 * sizeOf q + 2)) :
+    indicesOf (elabProgram p) typed q = indicesOf p typed q := by
   cases q with
   | var x => simp only [indicesOf_atVar]
   | field q f => simp only [indicesOf_atField]; simp (disch := swap_bound) only [h.indicesOf]
@@ -91,7 +92,7 @@ theorem indicesOf_step (p : Program) (q : Place) (h : SwapBelow p (5 * sizeOf q 
 
 theorem checkIndices_step (p : Program) (q : Place) (h : SwapBelow p (5 * sizeOf q + 3)) :
     checkIndices (elabProgram p) q = checkIndices p q := by
-  simp only [checkIndices]; simp (disch := swap_bound) only [throughGetter_eq, h.typePlace, h.indicesOf]
+  simp only [checkIndices]; simp (disch := swap_bound) only [throughGetter_eq, h.indicesOf]
 
 theorem checkIndex_step (p : Program) (base : Option Ty) (i : Expr) (h : SwapBelow p (5 * sizeOf i + 4)) :
     checkIndex (elabProgram p) base i = checkIndex p base i := by
@@ -198,8 +199,8 @@ theorem checkArg_step (p : Program) (fit : Fit) (callee : Name) (prm : Param) (l
     checkArg (elabProgram p) fit callee prm load e = checkArg p fit callee prm load e := by
   rw [checkArg.eq_def, checkArg.eq_def]
   split
-  · simp (disch := swap_bound) only [rejectIntElemArg_eq, h.checkIndices, passPlace_eq]
-  · simp (disch := swap_bound) only [rejectIntElems_eq, h.typePlace, h.expr, h.typeArgs, literalElem_eq,
+  · simp (disch := swap_bound) only [h.checkIndices, passPlaceArg_eq]
+  · simp (disch := swap_bound) only [rejectTypeName_eq, rejectIntElems_eq, h.typePlace, h.expr, h.typeArgs, literalElem_eq,
       h.checkArgs, recheckLocs_eq, finishGetterLoads_eq, nestedLocs_eq]
   · simp (disch := swap_bound) only [h.checkIndices, h.requireOwnOrigin, requireTransferable_eq]
   · rw [passExprArg_eq]

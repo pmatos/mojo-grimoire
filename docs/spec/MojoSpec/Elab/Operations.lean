@@ -13,14 +13,16 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Elaborating operations: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14116399116074172801")
+:::moduleDocs
 :::
 
 Making destruction explicit in the operations of an expression: the drops that each
 call, method call, operator, list literal, `List[u](e)` and `.copy()`
 makes, given the slots live once it is evaluated, and those of a subscript
-that Mojo reads late (`MojoGrimoire.Elab.Late`). `MojoGrimoire.Elab.Elaborate`
-makes explicit the statements that hold them.
+that Mojo reads late (`MojoGrimoire.Elab.Late`) and of a literal operand,
+which is built once its operation reads its operands but whose elements are
+evaluated in turn. `MojoGrimoire.Elab.Elaborate` makes explicit the
+statements that hold them.
 
 The destruction of values returns, with each explicit expression, the slots that the
 expression uses, those that it transfers in whole or in part, and those
@@ -29,13 +31,13 @@ them from its operands instead of walking the operands again, so that a
 right-nested chain of operators, such as `a and (b or (a and …))` or
 `k + (k + …)`, is made explicit in time linear in its depth.
 
-:::readable MojoGrimoire.Elab.droppedIn MojoGrimoire.Elab.droppedList (fingerprint := "18211058490867578282")
+:::readable MojoGrimoire.Elab.droppedIn MojoGrimoire.Elab.droppedList
 *Definition: what an explicit expression destroys.* The slots that the
 drops of an explicit expression, or list of operands, name, at every
 depth, also inside the argument of $`\mathsf{List}[u](e)`.
 :::
 
-:::readable MojoGrimoire.Elab.Elaborated MojoGrimoire.Elab.Elaborated.op MojoGrimoire.Elab.Elaborated.opAt (fingerprint := "7878600699450094740")
+:::readable MojoGrimoire.Elab.Elaborated MojoGrimoire.Elab.Elaborated.op MojoGrimoire.Elab.Elaborated.opAt
 *Definition: the explicit form.* An explicit expression, or list of
 operands, with the slots the input uses, the owners it transfers in whole or
 in part, and the slots the explicit form destroys. An explicit operation is wrapped with what it
@@ -43,18 +45,27 @@ destroys once its operands are read and once it is done, the parameters
 before the temporaries that a call borrows and the local variables after
 them, and destroys those slots before the ones its operands destroy. At
 the top of a statement, the local variables, and the parameters that a
-reference it returns may point into, are left to the statement, but the
-hidden variables of the temporaries made in its operands, which die with
-the temporaries that a call borrows, the last made first.
+reference it returns may point into, are left to the statement; those
+parameters die after the statement's other values, once it has read the
+reference. The hidden variables of the temporaries made in its operands
+die with the temporaries that a call borrows, the last made first.
 :::
 
-:::readable MojoGrimoire.Elab.elabExpr MojoGrimoire.Elab.elabOps MojoGrimoire.Elab.elabLate MojoGrimoire.Elab.elabPlace (fingerprint := "4278078085118057160")
+:::readable MojoGrimoire.Elab.elabExpr MojoGrimoire.Elab.elabOps MojoGrimoire.Elab.elabLate MojoGrimoire.Elab.elabPlace
 *Definition: elaborating expressions.* Each call, method call, operator,
 list literal, $`\mathsf{List}[u](e)` and `.copy()` is wrapped with what it
 destroys, and its operands are made explicit in turn, each with the slots that the later
 operands use, and the places of the subscripts read late before it, live
-after it, and a literal operand keeps the places that the later operands
-read at the operation's load live until then (`argLoads`). A `var` argument
+after it. A literal operand is built only once every operand is
+evaluated, so its own wrapper keeps live only the places that the later
+operands read at the operation's load (`argLoads`): the places it reads
+and no later load uses die once it is built. Its elements are evaluated
+in turn, though, as any operand is, so they are made explicit as the
+arguments of a subscript read late are (`elabLate`), with what the later
+operands use and the places of the operands read late before it live:
+in `show([g.n + 1], bump(g))`, `g` outlives `g.n + 1`, since `bump`
+changes it later, and in `show([g.n, g.n + 1], bump(g), k())`, where the
+literal reads `g.n` once it is built, `g` dies then, after `k()`. A `var` argument
 that is a transfer is not destroyed with the operands: the call moves it
 once they are read (`transferredArgs`), and it stays live until then. A
 subscript read late whose getter returns a value is read only
@@ -111,12 +122,12 @@ uses the transfer information from its right operand to place cleanup
 on each path without traversing that operand again.
 :::
 
-:::readable MojoGrimoire.Elab.droppedIn_withDropsOf (fingerprint := "4874657960795735325")
+:::readable MojoGrimoire.Elab.droppedIn_withDropsOf
 *Lemma.* An operation that the destruction of values wraps destroys what its wrapper
 names, then what its operands destroy.
 :::
 
-:::readable MojoGrimoire.Elab.elabExpr_uses MojoGrimoire.Elab.elabOps_uses MojoGrimoire.Elab.elabLate_uses MojoGrimoire.Elab.elabExpr_dropped MojoGrimoire.Elab.elabOps_dropped MojoGrimoire.Elab.elabLate_dropped (fingerprint := "9983275770642050946")
+:::readable MojoGrimoire.Elab.elabExpr_uses MojoGrimoire.Elab.elabOps_uses MojoGrimoire.Elab.elabLate_uses MojoGrimoire.Elab.elabExpr_dropped MojoGrimoire.Elab.elabOps_dropped MojoGrimoire.Elab.elabLate_dropped
 *Lemma: the destruction of values finds uses and drops.* The slots that the explicit form
 gives as used are those that the expression, or list of operands, uses,
 and the slots it gives as destroyed are those that its explicit form
@@ -127,6 +138,48 @@ in time linear in its depth. The proofs are by mutual induction on
 expressions and lists of them.
 :::
 
-:::readable MojoGrimoire.Elab.isPlace MojoGrimoire.Elab.isPlace_iff MojoGrimoire.Elab.indexEarly MojoGrimoire.Elab.indexExpr (fingerprint := "16564859356432760903")
+:::readable MojoGrimoire.Elab.isPlace MojoGrimoire.Elab.isPlace_iff MojoGrimoire.Elab.indexEarly MojoGrimoire.Elab.indexExpr
 *Definition: the assigned index's own releases.* A place read is the only index that destroys nothing itself, so the slots whose last use it is are released once it is read (`indexEarly`), in a single wrapper before the subscript. When the integer setter loads its index after the value the wrapper carries only the read's own releases, and the outstanding ones travel separately (`indexExpr`).
 :::
+
+```pins
+MojoGrimoire.Elab.droppedIn 15158998130714346443
+
+MojoGrimoire.Elab.droppedList 15373149855560703649
+
+MojoGrimoire.Elab.Elaborated 866661503174140629
+
+MojoGrimoire.Elab.Elaborated.op 1829454639604676203
+
+MojoGrimoire.Elab.Elaborated.opAt 4816382950314212698
+
+MojoGrimoire.Elab.elabExpr 5265413378873091411
+
+MojoGrimoire.Elab.elabOps 17096482956353151537
+
+MojoGrimoire.Elab.elabLate 6133702420263034784
+
+MojoGrimoire.Elab.elabPlace 17207566145012396031
+
+MojoGrimoire.Elab.droppedIn_withDropsOf 4874657960795735325
+
+MojoGrimoire.Elab.elabExpr_uses 8162165255878037659
+
+MojoGrimoire.Elab.elabOps_uses 1615619215701457683
+
+MojoGrimoire.Elab.elabLate_uses 8987764869510838580
+
+MojoGrimoire.Elab.elabExpr_dropped 9690294213223062764
+
+MojoGrimoire.Elab.elabOps_dropped 12706862732072287816
+
+MojoGrimoire.Elab.elabLate_dropped 885185674220966525
+
+MojoGrimoire.Elab.isPlace 16270763079179206306
+
+MojoGrimoire.Elab.isPlace_iff 17284057226910010098
+
+MojoGrimoire.Elab.indexEarly 387657961669488842
+
+MojoGrimoire.Elab.indexExpr 8155627077838371348
+```

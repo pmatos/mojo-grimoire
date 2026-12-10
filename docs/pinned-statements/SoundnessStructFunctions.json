@@ -1,0 +1,107 @@
+{
+  "pinned": {
+    "MojoGrimoire.Soundness.StructFunctions": [
+      {
+        "fingerprint": "16594163032023480827",
+        "source": "/-- A program of functions that admit read-only struct parameters, beside\nstruct declarations with no destructor that elaborate to themselves. -/\ndef StructFunctions (prog : Program) : Prop :=\n  (∀ sd ∈ prog.structs, declaresDestructor sd = false ∧ elabStruct prog sd = sd) ∧\n    ∀ fd ∈ prog.funs, StructFunctions.structFun prog fd = true"
+      }
+    ],
+    "MojoGrimoire.Soundness.StructFunctions.construction": [
+      {
+        "fingerprint": "17827060881074328915",
+        "source": "/-- Whether a call of `f` constructs a struct of the fragment: a struct of\nthe program, `@fieldwise_init`, with no `__init__`, not used by value,\nwhose fields are `Int`s, `Bool`s or structs, and whose name names no\nmethod and is not `len`, so that no construction takes a list. -/\ndef construction (prog : Program) (f : Name) : Bool :=\n  f != \"len\" && (calleeMethod f).isNone && (findStruct prog f).any fun sd =>\n    sd.fieldwiseInit && sd.init.isNone && !sd.registerPassable &&\n      sd.fields.all fun d => d.2 == .int || d.2 == .bool || d.2 matches .struct _"
+      }
+    ],
+    "MojoGrimoire.Soundness.StructFunctions.fieldArg": [
+      {
+        "fingerprint": "9970057058092066773",
+        "source": "/-- An argument of a call or of a construction: an expression of the\nfragment, or a construction of a struct of the fragment whose arguments\nare arguments of the fragment. -/\ndef fieldArg (prog : Program) (P : List (Name × Ty)) : Expr → Bool\n  | .call f args =>\n    if construction prog f then (P.lookup f).isNone && fieldArgs prog P args\n    else fieldExpr prog P (.call f args)\n  | e => fieldExpr prog P e"
+      },
+      {
+        "fingerprint": "7046391873557516417",
+        "source": "/-- An argument of a call or of a construction: an expression of the\nfragment, or a construction of a struct of the fragment whose arguments\nare arguments of the fragment. -/\ndef fieldArg (prog : Program) (P : List (Name × Ty)) : Expr → Bool\n  | .call f args =>\n    if construction prog f then (P.lookup f).isNone && fieldArgs prog P args\n    else fieldExpr prog P (.call f args)\n  | e => fieldExpr prog P e"
+      }
+    ],
+    "MojoGrimoire.Soundness.StructFunctions.fieldArgs": [
+      {
+        "fingerprint": "1242905948601824760",
+        "source": "/-- The arguments of a call or of a construction. -/\ndef fieldArgs (prog : Program) (P : List (Name × Ty)) : List Expr → Bool\n  | [] => true\n  | a :: rest => fieldArg prog P a && fieldArgs prog P rest"
+      },
+      {
+        "fingerprint": "9752208039107018797",
+        "source": "/-- The arguments of a call or of a construction. -/\ndef fieldArgs (prog : Program) (P : List (Name × Ty)) : List Expr → Bool\n  | [] => true\n  | a :: rest => fieldArg prog P a && fieldArgs prog P rest"
+      }
+    ],
+    "MojoGrimoire.Soundness.StructFunctions.fieldExpr": [
+      {
+        "fingerprint": "6322005505398694870",
+        "source": "/-- The expressions of the fragment in a function whose struct parameters\nare `P`, where a scalar value goes: a literal, a variable that is no\nstruct parameter, a field read, a call of a function of the program, or of\nthe standard library's `len`, with arguments of the fragment, or an\noperator on expressions of the fragment. -/\ndef fieldExpr (prog : Program) (P : List (Name × Ty)) : Expr → Bool\n  | .int _ | .bool _ => true\n  | .place (.var x) => (P.lookup x).isNone\n  | .place p => readsField prog P p\n  | .call f args => (P.lookup f).isNone && structFree prog f && fieldArgs prog P args\n  | .unary _ a => fieldExpr prog P a\n  | .binary _ a b => fieldExpr prog P a && fieldExpr prog P b\n  | _ => false"
+      },
+      {
+        "fingerprint": "11403192153454404188",
+        "source": "/-- The expressions of the fragment in a function whose struct parameters\nare `P`, where a scalar value goes: a literal, a variable that is no\nstruct parameter, a field read, a call of a function of the program, or of\nthe standard library's `len`, with arguments of the fragment, or an\noperator on expressions of the fragment. -/\ndef fieldExpr (prog : Program) (P : List (Name × Ty)) : Expr → Bool\n  | .int _ | .bool _ => true\n  | .place (.var x) => (P.lookup x).isNone\n  | .place p => readsField prog P p\n  | .call f args => (P.lookup f).isNone && structFree prog f && fieldArgs prog P args\n  | .unary _ a => fieldExpr prog P a\n  | .binary _ a b => fieldExpr prog P a && fieldExpr prog P b\n  | _ => false"
+      }
+    ],
+    "MojoGrimoire.Soundness.StructFunctions.fieldPathTy": [
+      {
+        "fingerprint": "13664930682852195945",
+        "source": "/-- The type of the place of fields `p` whose variable has the type `t`:\neach field is one that the struct of the type before it declares. -/\ndef fieldPathTy (prog : Program) (t : Ty) : Place → Option Ty\n  | .var _ => some t\n  | .field q f => match fieldPathTy prog t q with\n    | some (.struct s) => (findStruct prog s).bind fun sd =>\n      (sd.fields.find? (·.1 == f)).map (·.2)\n    | _ => none\n  | _ => none"
+      }
+    ],
+    "MojoGrimoire.Soundness.StructFunctions.fieldRoot": [
+      {
+        "fingerprint": "3416940820331585550",
+        "source": "/-- The variable that a place of fields starts from. -/\ndef fieldRoot : Place → Option Name\n  | .var x => some x\n  | .field q _ => fieldRoot q\n  | _ => none"
+      }
+    ],
+    "MojoGrimoire.Soundness.StructFunctions.listLiteralElems": [
+      {
+        "fingerprint": "6884733894482870997",
+        "source": "/-- The elements of a list literal that initializes a variable. -/\ndef listLiteralElems : Option Expr → List Expr\n  | some (.list _ es) => es\n  | _ => []"
+      }
+    ],
+    "MojoGrimoire.Soundness.StructFunctions.readsField": [
+      {
+        "fingerprint": "16373839572965221797",
+        "source": "/-- Whether the place `p` reads an `Int` or a `Bool` field of one of the\nstruct parameters `P`, through any number of fields. -/\ndef readsField (prog : Program) (P : List (Name × Ty)) : Place → Bool\n  | p@(.field ..) => match fieldRoot p with\n    | some x => match P.lookup x with\n      | some t => (fieldPathTy prog t p).any fun u => u == .int || u == .bool\n      | none => false\n    | none => false\n  | _ => false"
+      }
+    ],
+    "MojoGrimoire.Soundness.StructFunctions.structBlock": [
+      {
+        "fingerprint": "4719820944535927453",
+        "source": "/-- A block of statements of the fragment. -/\ndef structBlock (prog : Program) (L : List Name) (P : List (Name × Ty)) : List Stmt → Bool\n  | [] => true\n  | s :: rest => structStmt prog L P s && structBlock prog L P rest"
+      }
+    ],
+    "MojoGrimoire.Soundness.StructFunctions.structFun": [
+      {
+        "fingerprint": "5280675500331262889",
+        "source": "/-- A function of the fragment: it takes scalar parameters and struct\nparameters, none named like one of its list variables, returns `None`,\nan `Int` or a `Bool`, has no origin, and its body is in the fragment's\ngrammar. -/\ndef structFun (prog : Program) (fd : FunDecl) : Bool :=\n  fd.params.all (fun prm => (scalarParam prm || structParam prog prm) &&\n      !(listNamesBlock fd.body).contains prm.name) &&\n    (fd.result == .noneType || fd.result == .int || fd.result == .bool) && fd.origin.isNone &&\n    structBlock prog (listNamesBlock fd.body) (structParams prog fd) fd.body"
+      }
+    ],
+    "MojoGrimoire.Soundness.StructFunctions.structParam": [
+      {
+        "fingerprint": "6557302069524901104",
+        "source": "/-- A `read` parameter of a struct type of the program that is not used by\nvalue. -/\ndef structParam (prog : Program) (prm : Param) : Bool :=\n  prm.conv == .read && match prm.ty with\n    | .struct s => (findStruct prog s).any (!·.registerPassable)\n    | _ => false"
+      }
+    ],
+    "MojoGrimoire.Soundness.StructFunctions.structParams": [
+      {
+        "fingerprint": "18289505206484669977",
+        "source": "/-- The `read` struct parameters of the function `fd`, each with its type. -/\ndef structParams (prog : Program) (fd : FunDecl) : List (Name × Ty) :=\n  (fd.params.filter (structParam prog)).map fun prm => (prm.name, prm.ty)"
+      }
+    ],
+    "MojoGrimoire.Soundness.StructFunctions.structStmt": [
+      {
+        "fingerprint": "17141455099629627740",
+        "source": "/-- The statements of the fragment, in a function of the program `prog`\nwhose list variables are `L` and whose struct parameters are `P`: those\nof the fragment of list locals, with expressions of this fragment, none\nof which names a list variable but as the argument of `len`, and no\ndeclaration or assignment of a variable named like a struct parameter.\nList literal elements retain the grammar of the list-local fragment. -/\ndef structStmt (prog : Program) (L : List Name) (P : List (Name × Ty)) : Stmt → Bool\n  | .pass => true\n  | .expr (.call f args) => fieldExpr prog P (.call f args) && avoids prog L (.call f args)\n  | .ret none => true\n  | .ret (some e) => fieldExpr prog P e && avoids prog L e\n  | .decl x t init =>\n    (P.lookup x).isNone && if L.contains x then\n      listInit prog t init && init.all (avoids prog L) && (listLiteralElems init).all (fieldExpr prog P)\n    else (t == .int || t == .bool) && init.all fun e => fieldExpr prog P e && avoids prog L e\n  | .assign (.var x) e => (P.lookup x).isNone && fieldExpr prog P e && avoids prog L e\n  | .print args => args.all fun e => fieldExpr prog P e && avoids prog L e\n  | .ifElse c yes no =>\n    fieldExpr prog P c && avoids prog L c && structBlock prog L P yes && structBlock prog L P no\n  | .whileLoop c body => fieldExpr prog P c && avoids prog L c && structBlock prog L P body\n  | _ => false"
+      }
+    ],
+    "MojoGrimoire.Soundness.soundStructFunctions": [
+      {
+        "fingerprint": "1969763922",
+        "source": "theorem MojoGrimoire.Soundness.soundStructFunctions :\n  MojoGrimoire.Soundness.SoundOnSource MojoGrimoire.Soundness.StructFunctions"
+      }
+    ]
+  },
+  "unpinned": []
+}

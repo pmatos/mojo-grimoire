@@ -80,9 +80,11 @@ theorem finishCall_eq (prog : Program) (asRef late : Bool) (callee : Name) (sig 
       args.forM (checkArgLiteralDrops prog)
       for q in consumedArgs sig.params args do markMoved prog q
       for q in ← changedArgs prog sig.params args do changePlace prog q
+      recheckIntElemArgs prog sig.params args marks
       instCall prog callee
       refResult prog asRef sig args) := by
-  first | (rw [finishCall]; done) | (rw [finishCall]; rfl) | (unfold finishCall; rfl) | (rw [finishCall] <;> (intros; contradiction))
+  unfold finishCall
+  rfl
 
 theorem recheckArgs_eq (prog : Program) (args : List Expr) (ls : List (List Place × Nat)) :
     recheckArgs prog args ls = (do
@@ -188,7 +190,7 @@ theorem checkExprAs_call (prog : Program) (asRef : Bool) (f : Name) (args : List
           let _ ← finishGetterLoads prog ps .getters .noneType
           ps.forM (checkPrintLiteralDrops prog)
           pure .noneType
-        | _, _, .missingMethod .. => rejectAfter (typeArgs prog args) err
+        | _, _, .missingMethod .. | _, _, .noMatchingInit .. => rejectAfter (typeArgs prog args) err
         | _, _, _ => throw err) := by
   rw [checkExprAs.eq_def]; rfl
 
@@ -241,6 +243,9 @@ theorem checkConstructed_call (prog : Program) (p : Place) (f : Name) (args : Li
 
 theorem placeDrops_var (x : Name) : placeDrops (.var x) = [] := by first | (rw [placeDrops]; done) | (rw [placeDrops]; rfl) | (unfold placeDrops; rfl) | (rw [placeDrops] <;> (intros; contradiction))
 theorem placeDrops_field (q : Place) (f : Name) : placeDrops (.field q f) = placeDrops q := by first | (rw [placeDrops]; done) | (rw [placeDrops]; rfl) | (unfold placeDrops; rfl) | (rw [placeDrops] <;> (intros; contradiction))
+
+theorem placeDrops_index (q : Place) (i : Expr) : placeDrops (.index q i) = placeDrops q ++ exprDrops i := by
+  rw [placeDrops]
 
 theorem exprDrops_int (n : Int) : exprDrops (.int n) = [] := by first | (rw [exprDrops]; done) | (rw [exprDrops]; rfl) | (unfold exprDrops; rfl) | (rw [exprDrops] <;> (intros; contradiction))
 theorem exprDrops_bool (b : Bool) : exprDrops (.bool b) = [] := by first | (rw [exprDrops]; done) | (rw [exprDrops]; rfl) | (unfold exprDrops; rfl) | (rw [exprDrops] <;> (intros; contradiction))

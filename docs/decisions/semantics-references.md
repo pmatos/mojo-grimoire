@@ -23,8 +23,10 @@ choices (#18):
   or `return same(r)`, is `escapingReference`, as the compiler reports it
   ("cannot return reference with incompatible origin"): the binding
   remembers that it may (`MojoGrimoire.Check.tempOrigin`). A `return` of
-  the call itself, `return same(T(1))`, is still rejected as
-  `notAPlace`, where the compiler reports `escapingReference` (#366).
+  the call itself, `return same(T(1))`, is `escapingReference` too, as
+  the compiler reports it (#366): the call leaves the temporary out of
+  its origins, and the return compares the result type first
+  (`MojoGrimoire.Check.refReturn`).
 - A `ref` binding needs a place with a memory origin. A `read` parameter,
   or a method's `read self`, of a type that Mojo uses by value
   (`MojoGrimoire.Check.byValueIn`), such as an `Int` or a
@@ -42,7 +44,14 @@ choices (#18):
   origin that names a `read` parameter of a type used by value is
   `escapingReference`, and so is a returned place that no origin reaches.
   A place through the element of an `Int` has no memory origin either
-  (#127).
+  (#127). A `ref` binding written on one, `ref r = k[0]`, is
+  `escapingReference`, as the compiler reports it. Passed to a `ref`
+  parameter, though, `k[0]` is an immutable temporary (#222): the call
+  receives a copy in a cell of its own, and the reference it returns
+  points into that copy. `ref r = same(k[0])` is accepted, the binding
+  remembers that it may point into a temporary (`tempOrigin` counts the
+  element of an `Int`), and a later change of `k` does not reach it:
+  `ref r = same(k[0]); k = 9; print(r)` prints `7`.
 - A use of a reference needs every origin initialized, so a value moved
   away cannot be used through a reference to it. Binding a reference to a
   place, or returning one, is no such use: a bare or field place may be
@@ -104,48 +113,10 @@ choices (#18):
 - A reference overlaps what its origins overlap, for argument
   exclusivity. A reference through another reference points into the same
   place of each of the other's origins.
-- A reference into an element of a list is invalidated when the list, or a
-  place that holds it, changes as a whole. That means it is assigned,
-  passed `mut`, which includes `append` and `pop`, or passed `ref` from a
-  place that may be changed and is not reached through `p^`. A `ref`
-  parameter counts as one that may be changed, since the compiler does not
-  know its mutability where it is passed on, and so does a `ref` binding
-  to one or a place reached through them (#314): `var n = g(w)` invalidates
-  a reference into an element of `w` when `f` takes `w` `ref` and `g` takes
-  it `ref`, and also when only a `ref` binding to `w` is passed. A
-  by-value `read` parameter, the whole list's own reference, an array, an
-  `Int` and a place reached through `p^` do not. Using the reference
-  afterwards, on any path
-  or on a later iteration of a loop, is rejected (`invalidatedReference`),
-  as the compiler does (#55). Changing one element, reading the list,
-  or assigning a whole array does not invalidate it, since an array holds
-  its elements in place, but a subscript of an array that holds the list
-  does, as the next bullet says. Any other change to an origin while a
-  reference to it is live is not rejected.
-- A subscript of an array that may change, `v[i]`, changes the array too,
-  for the references into an element of a list inside it (#282): the
-  compiler passes the array to `__getitem__` as a mutable `self`, and
-  rejects a later use of such a reference as "use of invalidated interior
-  reference" (`invalidatedReference`). With `v: Array[List[Int], 1]`,
-  `print(v[0][0], v[0])`, `two(v[0][0], v[0])` and `ref r = v[0][0]`
-  followed by `print(len(v[0]))` and `print(r)` are rejected. So is
-  `u[0][0].append(u[0][0][0])`, whose receiver is located first. An array
-  may change when it is a local variable, a `var`, `mut` or `ref`
-  parameter or `self`, or a reference into one that may change. A `ref`
-  parameter counts, since the compiler does not know its mutability, and
-  so does `ref e = v` with `v` one. A reference that a call returns
-  through a `read` parameter does not. A `read` parameter, a
-  place reached through `p^` and a subscript of a list do not:
-  `print(v[0][0], v[0])` runs in a function that takes `v` `read`, and so
-  does `print(z[0][0][0], z[0])` with `z` a list of such arrays. Reading
-  the array whole, `print(v[0][0], v)`, does not invalidate either. Neither
-  does a subscript after an operand that is read at once,
-  `print(v[0][0] + 1, v[0])`. A reference to the array's element itself,
-  `ref e = v[0]`, stays valid. A store through a reference that an earlier
-  statement invalidated so is rejected. When the store's own value
-  invalidates it, as in `r = v[0][0] + 1`, the compiler locates `r` before
-  the value and accepts the store, and so does the model. Only a later
-  read of `r` is rejected.
+- A reference into an element of a list, an array's included, is
+  invalidated by a change of the list or by a subscript of an array that
+  holds it; the changes that do so, and those that do not, are in
+  [semantics-references-invalidation.md](semantics-references-invalidation.md).
 - A place operand that goes through a list element is located before the
   operands after it are evaluated, and read once they all are. A later
   operand that changes the list invalidates it, and the model rejects the
@@ -156,12 +127,14 @@ choices (#18):
   (#282). A literal passed to `len` is built, and read, at once. A later
   operand that transfers a place gives it up only once the literal is
   built: `print([b[0]], b^)` runs, but `print([b[0]], take(b^))` is a use
-  of `b` after its move, as the call takes `b` before. A literal
-  nested in a literal operand is built in its turn, before its later
-  siblings: `print(r > [[b[0]], b^])` runs. That it reads its places after
-  the operation's later operands, as in `print([[v[0][0]]], v[0])`, which
-  the compiler rejects, is not modelled yet (#308): the model runs it, as
-  `main` did.
+  of `b` after its move, as the call takes `b` before. A literal nested in
+  a literal operand, at any depth, is built in turn: its places are read
+  after the operation's later operands, so `print([[v[0][0]]], v[0])` and
+  `print([[[v[0][0]]]], v[0])` are rejected, but before the literal's own
+  transfers move, so `print(r > [[b[0]], b^])` runs. A later sibling call
+  runs first and invalidates them; a call taking a sibling's transfer, or
+  a later operand's call taking the literal's own transfer, runs first and
+  leaves them uninitialized (#308).
 - An assignment through a reference into a list element is rejected
   (`invalidatedReference`) when its own value invalidates the reference:
   `ref e = xs[0]; e = grow(xs)`. The compiler accepts that and stores into
@@ -244,8 +217,11 @@ choices (#18):
   array of `Int` alive for a call such as `show(id(5))`. In an index
   expression the reference must remain valid until the index has read
   it. The timing of ordinary locals last used in an index is tracked in
-  #377. A subscript that Mojo reads late (#191), as in `same(s[1])`,
-  still has the lifetime described in #378.
+  #377. A subscript that Mojo reads late (#191), as in `same(s[1])`, is
+  one of these temporaries too: elaboration gives it a hidden variable,
+  filled when its getter is read, once the arguments after it are
+  evaluated, so it is declared after theirs and dies before them, at the
+  last use of the reference (#378).
 - The checker accepts a temporary origin argument only where elaboration
   keeps it alive. So it keeps these rejected as before #80, where the
   compiler accepts them, until the issue named:
@@ -255,9 +231,6 @@ choices (#18):
     compiler's class, as #356's programs do. A program that it then
     accepts is checked again, rejecting it
     (`MojoGrimoire.Check.checkProgram`);
-  - a late subscript as an origin argument of a `ref` binding, as
-    `ref r = rpick(s[1], P(5), True)`, or of a call that is one in turn,
-    as `ref r = psame(rpick(s[1], P(5), True))`, is `notAPlace` (#378);
   - an expression statement that returns a reference through one bound
     to a temporary, as `psame(r)` after `ref r = psame(pmk(1))`, is
     `notAPlace` (#379).

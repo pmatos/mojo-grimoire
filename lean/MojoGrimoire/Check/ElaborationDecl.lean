@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.Elaboration
+import MojoGrimoire.Check.TypePhase
 import MojoGrimoire.Check.EnvCases
 
 /-!
@@ -171,6 +172,81 @@ theorem checkSignature_eq (p : Program) (fd : FunDecl) :
 theorem checkFunctionName_eq (p : Program) (fd : FunDecl) :
     checkFunctionName (elabFun p fd) = checkFunctionName fd := rfl
 
+/-- The signature check does not read a body, which is all elaboration
+changes. -/
+theorem checkSignature_prog_eq (p : Program) (fd : FunDecl) :
+    checkSignature (elabProgram p) fd = checkSignature p fd := by
+  simp only [checkSignature, validTy_eq, typeError_eq]
+
+theorem checkInitShape_elabFun (p : Program) (s : Name) (fd : FunDecl) :
+    checkInitShape s (elabFun p fd) = checkInitShape s fd := rfl
+
+/-- Two loops over a list agree when their bodies do, at every state. -/
+theorem forIn_prog_eq (p : Program) (s : Name) (fds : List FunDecl) (init : Unit) :
+    (forIn fds init fun fd __s => do
+        checkInitShape s fd
+        checkSignature (elabProgram p) fd
+        pure (ForInStep.yield PUnit.unit)) =
+    (forIn fds init fun fd __s => do
+        checkInitShape s fd
+        checkSignature p fd
+        pure (ForInStep.yield PUnit.unit)) := by
+  induction fds generalizing init with
+  | nil => rfl
+  | cons fd rest _ => simp only [List.forIn_cons, checkSignature_prog_eq]
+
+/-- The loop over elaborated declarations checks the same, since elaboration
+keeps parameters and results and only changes bodies. -/
+theorem forIn_map_elab (p : Program) (s : Name) (fds : List FunDecl) (init : Unit) :
+    (forIn (fds.map (elabFun p)) init fun fd __s => do
+        checkInitShape s fd
+        checkSignature (elabProgram p) fd
+        pure (ForInStep.yield PUnit.unit)) =
+    (forIn fds init fun fd __s => do
+        checkInitShape s fd
+        checkSignature p fd
+        pure (ForInStep.yield PUnit.unit)) := by
+  induction fds generalizing init with
+  | nil => rfl
+  | cons fd rest ih =>
+    simp only [List.map_cons, List.forIn_cons, checkInitShape_elabFun, checkSignature_eq, ih]
+
+theorem checkInitList_prog_eq (p : Program) (s : Name) (fds : List FunDecl) :
+    checkInitList (elabProgram p) s fds = checkInitList p s fds := by
+  unfold checkInitList
+  rw [forIn_prog_eq p s (fds.filter fun fd => fd.name != "__deinit__" && fd.name != "__del__") ()]
+
+theorem checkInitList_elabFun (p : Program) (s : Name) (fds : List FunDecl) :
+    checkInitList (elabProgram p) s (fds.map (elabFun p)) = checkInitList p s fds := by
+  unfold checkInitList
+  -- Elaborating a declaration keeps its name, so the loop drops the same
+  -- destructor declarations on both sides.
+  have hfilter : ((fds.map (elabFun p)).filter fun fd =>
+      fd.name != "__deinit__" && fd.name != "__del__") =
+      (fds.filter fun fd => fd.name != "__deinit__" && fd.name != "__del__").map (elabFun p) := by
+    induction fds with
+    | nil => rfl
+    | cons fd rest ih =>
+      simp only [List.map_cons, List.filter_cons]
+      cases h : fd.name != "__deinit__" && fd.name != "__del__" <;>
+        simp [elabFun, h, ih]
+  rw [hfilter, forIn_map_elab p s (fds.filter fun fd => fd.name != "__deinit__" && fd.name != "__del__") ()]
+
+/-- The initializers of a struct keep their names, parameters and results
+under elaboration, which changes only their bodies, so their signature and
+shape checks agree. -/
+theorem checkInitDecls_eq (p : Program) (sd : StructDecl) :
+    checkInitDecls (elabProgram p) (elabStruct p sd) = checkInitDecls p sd := by
+  unfold checkInitDecls elabStruct
+  have hlist : (Option.map (elabFun p) sd.init).toList = sd.init.toList.map (elabFun p) := by
+    cases sd.init <;> rfl
+  rw [checkInitList_prog_eq, hlist, checkInitList_elabFun]
+
+/-- A struct keeps its fields and copying under elaboration, so the clash of
+a field named `copy` agrees. -/
+theorem checkCopyField_eq (p : Program) (sd : StructDecl) :
+    checkCopyField (elabStruct p sd) = checkCopyField sd := rfl
+
 /-- Complete metadata and its default fallback both retain every declaration
 in the same order, including a hand-built malformed order (#458). -/
 theorem completeMembers_eq (p : Program) (sd : StructDecl) (ms : List Member) :
@@ -201,16 +277,60 @@ theorem declOrder_eq (p : Program) : (elabProgram p).declOrder = p.declOrder := 
   · rfl
   · simp [elabProgram, List.zip_map_right, Function.comp_def, defaultMembers_eq]
 
+/-- A predicate on declarations that elaboration leaves alone filters a
+mapped list as it filters the list itself. -/
+theorem map_filter_elabFun (p : Program) (q : FunDecl → Bool)
+    (h : ∀ fd, q (elabFun p fd) = q fd) :
+    ∀ fs : List FunDecl,
+      List.map initSignature (List.filter q (List.map (elabFun p) fs)) =
+        List.map initSignature (List.filter q fs)
+  | [] => rfl
+  | fd :: fs => by
+    simp only [List.map_cons, List.filter_cons]
+    rw [h fd]
+    by_cases hq : q fd = true
+    · simp only [hq, ite_true, List.map_cons]
+      rw [map_filter_elabFun p q h fs]
+      rfl
+    · simp only [hq, Bool.false_eq_true, ite_false]
+      exact map_filter_elabFun p q h fs
+
+/-- Elaborating a struct keeps the verdict on its repeated initializers:
+elaboration changes the body of the active initializer, not its
+parameters, and leaves the replaced ones as they are. -/
+theorem repeatedInit_eq (p : Program) (sd : StructDecl) :
+    repeatedInit (elabProgram p) (elabStruct p sd) = repeatedInit p sd := by
+  simp only [repeatedInit, elabStruct, Option.toList_map, List.filter_append, List.map_append,
+    checkSignature_prog_eq]
+  rw [map_filter_elabFun p]
+  intro fd
+  rfl
+
 /-- The type, name and duplication checks on the fields and methods of a struct agree. -/
 theorem checkFieldDecls_eq (p : Program) (sd : StructDecl) :
     checkFieldDecls (elabProgram p) (elabStruct p sd) = checkFieldDecls p sd := by
-  simp [checkFieldDecls, elabStruct, elabFun, fieldTy, validTy_eq, typeError_eq, List.forIn_map]
+  have h := repeatedInit_eq p sd
+  simp only [checkFieldDecls]
+  rw [h]
+  simp [elabStruct, elabFun, fieldTy, validTy_eq, typeError_eq, List.forIn_map]
   rfl
 
 /-- Both the ordinary and cycle-checking copy initializers give the same result. -/
 theorem checkCopying_eq (p : Program) (sd : StructDecl) (cycles : Bool) :
     checkCopying (elabProgram p) (elabStruct p sd) cycles = checkCopying p sd cycles := by
   simp only [checkCopying, elabStruct, copyingOf_eq, rejectedCycle_eq]
+
+/-- A struct declares as many `__del__` methods under elaboration. -/
+theorem delCount_eq (p : Program) (sd : StructDecl) :
+    ((elabStruct p sd).methods.filter (·.name == "__del__")).length =
+      (sd.methods.filter (·.name == "__del__")).length := by
+  simp only [elabStruct]
+  induction sd.methods with
+  | nil => rfl
+  | cons fd rest ih =>
+    have name : (elabFun p fd).name = fd.name := rfl
+    simp only [List.map_cons, name, List.filter_cons]
+    split <;> simp [ih]
 
 /-- Recursive struct resolution preserves the full verdict, including its
 located error or its ordered list of started declarations, at every fuel. -/
@@ -223,9 +343,33 @@ theorem resolveStruct_eq (p : Program) (fuel : Nat) (stack started : List Name) 
     cases findStruct p s with
     | none => rfl
     | some sd =>
-      simp only [Option.map_some, checkFieldDecls_eq, repeatedFieldwise_eq, declaresDestructor_eq,
-        ih, rejectedCycle_eq]
+      simp only [Option.map_some, checkFieldDecls_eq, delCount_eq, checkInitDecls_eq, checkCopyField_eq,
+        repeatedFieldwise_eq, declaresDestructor_eq, ih, rejectedCycle_eq]
       rfl
+
+/-- Resolving the struct that a signature reaches gives the same verdict
+and the same resolved structs under elaboration. -/
+theorem resolveReached_eq (p : Program) (started : List Name) (o : Option Name) :
+    resolveReached (elabProgram p) started o = resolveReached p started o := by
+  cases o with
+  | none => rfl
+  | some v =>
+    simp only [resolveReached, resolveStruct_eq]
+    simp only [elabProgram, List.length_map]
+
+/-- Resolving the structs that a list of parameters reaches gives the same
+verdict and the same resolved structs under elaboration. -/
+theorem resolveParams_eq (p : Program) (who : Name) (seen started : List Name) (qs : List Param) :
+    resolveParams (elabProgram p) who seen started qs = resolveParams p who seen started qs := by
+  induction qs generalizing seen started with
+  | nil => rfl
+  | cons q qs ih => simp only [resolveParams, validTy_eq, typeError_eq, resolveReached_eq, ih]
+
+/-- A free function's signature resolves the same structs under elaboration. -/
+theorem resolveSignature_eq (p : Program) (started : List Name) (fd : FunDecl) :
+    resolveSignature (elabProgram p) started (elabFun p fd) = resolveSignature p started fd := by
+  simp only [resolveSignature, elabFun, resolveParams_eq, validTy_eq, typeError_eq,
+    resolveReached_eq]
 
 end DeclPreservation
 

@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Expressions and arguments: readable blocks" =>
 
-:::moduleDocs (fingerprint := "5845255792999330981")
+:::moduleDocs
 :::
 
 The checking of expressions and of the arguments of calls.
@@ -39,18 +39,19 @@ accepted by `len` and its diagnostic order are described at `lenLiteral`.
 expressions that the destruction of values adds fill and release their
 hidden variables.
 
-:::readable MojoGrimoire.Check.checkExprAs MojoGrimoire.Check.checkOperands MojoGrimoire.Check.typeArg MojoGrimoire.Check.typeArgs MojoGrimoire.Check.ownArgs MojoGrimoire.Check.literalElems MojoGrimoire.Check.lenLiteral MojoGrimoire.Check.lenFirst MojoGrimoire.Check.checkArgs MojoGrimoire.Check.checkArg MojoGrimoire.Check.checkIndices MojoGrimoire.Check.indicesOf MojoGrimoire.Check.checkIndex MojoGrimoire.Check.requireOwnOrigin MojoGrimoire.Check.typePlace (fingerprint := "15961230983199699805")
+:::readable MojoGrimoire.Check.checkExprAs MojoGrimoire.Check.checkOperands MojoGrimoire.Check.typeArg MojoGrimoire.Check.typeArgs MojoGrimoire.Check.ownArgs MojoGrimoire.Check.literalElems MojoGrimoire.Check.lenLiteral MojoGrimoire.Check.lenFirst MojoGrimoire.Check.checkArgs MojoGrimoire.Check.checkArg MojoGrimoire.Check.checkIndices MojoGrimoire.Check.indicesOf MojoGrimoire.Check.checkIndex MojoGrimoire.Check.requireOwnOrigin MojoGrimoire.Check.typePlace
 *Rule: expressions.* An expression is checked from left to right, and has a
 type:
 
 * a literal has its type, but a string literal is rejected outside
   `print`;
 * the indices of a place are checked (`indicesOf`) as Mojo types
-  the place, from its variable outward: when that fails with an error of
-  the type phase, the place is typed in that order first (`typePlace`),
-  so that an unknown variable or field, or a type that cannot be indexed,
-  comes before an index's error (`checkIndices`); a place
-  through a struct's getter keeps the index's error (`throughGetter`).
+  the place, from its variable outward: each place that a subscript
+  indexes is typed before its index, so that an unknown variable or
+  field, or a type that cannot be indexed, comes before the index's
+  error, and each index is checked once (`checkIndices`); a place
+  through a struct's getter is not typed there, and keeps the index's
+  error (`throughGetter`).
   A subscript of a struct that declares a setter but no getter gives
   `missingMethod` of its getter once its receiver is typed, before its
   index (`rejectMissingGetter`);
@@ -58,7 +59,10 @@ type:
   used (`usePlace`), $`p\,\hat{}` transferred, and
   $`p.\mathsf{copy}()` needs an initialized place of a copyable type,
   other than $`\mathsf{None}`, which has no `.copy()`, as
-  `rejectNoneCopy` reports before anything else;
+  `rejectNoneCopy` reports before anything else; a list or an array whose
+  element type cannot be copied is `violatedConstraint`, at any depth of
+  lists and arrays, and a struct that cannot be copied has no `.copy()`,
+  `notCopyable`;
 * $`f(e^*)` and $`p.m(e^*)` pass their arguments to the parameters of
   their signature, $`p` first, by the convention of the method's `self`,
   and have its result type; when $`f` names a struct, the call is an
@@ -72,6 +76,9 @@ type:
   A method call $`p.m(e^*)` takes its signature from `calledMethodSig`:
   when the receiver's type has no method $`m` but a field $`m`, it is a
   call of that field, rejected once its arguments are typed.
+  A call of an overloaded name that no declaration fits is
+  `noMatchingInit`, or `noMatchingMethod` for $`p.m(e^*)`, once its
+  arguments are typed, so that an argument's own error comes first.
   The errors of a call come in Mojo's order (`callOrder`): each
   argument's own expression first, typed by `ownArgs`, a literal by its
   elements, then the number of arguments, each argument's type and
@@ -90,7 +97,7 @@ type:
   lacks the method is `missingMethod`, once its arguments are typed;
 * operators have the types above, but a method that an operand's type
   lacks is `missingMethod`: found from the operands' types
-  (`operandTy`, `binaryMisfit`, `unaryMisfit`) before they are
+  (`operandTy`, `binaryMisfit`, `unaryOperandMisfit`) before they are
   read, once both are typed by `typeArg`, and else from their checked
   types. A binary operation is checked by `checkBinary`
   (`MojoGrimoire.Check.Binary`), given the checks of its operands that
@@ -112,7 +119,11 @@ type:
   with no type expected are built in order (`literalElems`): an empty one
   has no type, and one with elements is checked in full, its copies
   included. The copy of any other element comes after the literal's
-  misfit (`copyLast`);
+  misfit (`copyLast`). An empty literal that writes its list type,
+  $`\mathsf{List}[u]()`, is `valueAsType` of a name $`u` hides, or
+  `unknownVariable` of one that names no declaration, before anything
+  else about it, so also before its convention rejects it as a temporary
+  passed `mut` (`rejectTypeName`);
 * $`[e]_{\mathsf{Int}}` has the type of $`e`, which must be an
   $`\mathsf{Int}`. Passed to a parameter, a literal whose type is
   not a list or an array is checked as a value, as is any literal
@@ -211,7 +222,9 @@ an index of a list or an array is an argument of `__getitem__`, which has
 several overloads, so that a misfit is
 `noMatchingMethod` (`checkIndex`), and one of an $`\mathsf{Int}` a
 type mismatch. An index that is a place, a list literal or a string
-literal is checked by `checkArg`; any other is checked in full, its implicit copies included,
+literal is checked by `checkArg`, a list literal index of a list with its
+misfit before its elements' copies (`copyLastIfList`); any other is
+checked in full, its implicit copies included,
 before its misfit, and only the copy of the value that a call returns a
 reference to comes after it (`resultCopyLast`);
 a constant index may not be negative, nor, into an array of $`n`
@@ -273,13 +286,44 @@ Checking the arguments gives the mark of each.
 A constant index that is negative or past the last element is a check
 of the instantiation phase, which the other phases skip: into an array
 or an `Int`, an error of the body, and into a list, an error that fails
-as a call does (`InstEvent`). In the
-type phase, a comparison whose left literal holds an inner literal of
-another length where an $`\mathsf{Int}` is expected, and fits the other
-operand, types the literal and checks the other operand, read by
-reference (`typedSimdLeft`). A source-visible destruction is checked at its annotated use. Getter operands retain their receiver and their cleanup until the consuming operation loads them.
+as a call does (`InstEvent`). A comparison whose left literal holds an
+inner literal of another length where an $`\mathsf{Int}` is expected
+converts that literal, and its constraint fails when the call is
+instantiated. A source-visible destruction is checked at its annotated use. Getter operands retain their receiver and their cleanup until the consuming operation loads them.
 
 A call of `print` used as a value checks and marks its arguments: a string
 literal is written as it is, and any other value is checked by reference at
 a type `print` writes, and the call has the type $`\mathsf{None}`.
 :::
+
+```pins
+MojoGrimoire.Check.checkExprAs 3601003774453957965
+
+MojoGrimoire.Check.checkOperands 1473491280403230888
+
+MojoGrimoire.Check.typeArg 10101783326696795933
+
+MojoGrimoire.Check.typeArgs 15795244502492213005
+
+MojoGrimoire.Check.ownArgs 4552322792875558073
+
+MojoGrimoire.Check.literalElems 5549857628415585004
+
+MojoGrimoire.Check.lenLiteral 6167676979632814730
+
+MojoGrimoire.Check.lenFirst 411422023074761510
+
+MojoGrimoire.Check.checkArgs 2860304374412060715
+
+MojoGrimoire.Check.checkArg 17643734365567098772
+
+MojoGrimoire.Check.checkIndices 16093215046157547062
+
+MojoGrimoire.Check.indicesOf 16058994146487492807
+
+MojoGrimoire.Check.checkIndex 7935136323866593357
+
+MojoGrimoire.Check.requireOwnOrigin 10637229569018778476
+
+MojoGrimoire.Check.typePlace 13251234755756810381
+```

@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Type inference in expressions: readable blocks" =>
 
-:::moduleDocs (fingerprint := "2693619672363844058")
+:::moduleDocs
 :::
 
 Type inference inside expressions, for `MojoGrimoire.Parse.Infer`.
@@ -39,16 +39,21 @@ not compute an index that holds it when it compiles the program. Passed
 length where an `Int` is expected is typed `Int` too, and so is each of
 its elements, as SIMD's initializer takes them; validation rejects it. An `Int`
 is also expected by an index, and by either operand of an operator other
-than `and` and `or` whose other operand is an `Int`, as Mojo reads it. A literal compared with an array or a list is expected to have
+than `and` and `or` whose other operand is an `Int`, as Mojo reads it,
+but for a literal on the left of a comparison that holds a place whose
+value is not implicitly copyable and an element that does not fit
+`Int`: it keeps its own type, so its copies come first. A literal
+compared with an array or a list is expected to have
 that operand's type, as the argument of its comparison method, when it
 fits it (`MojoGrimoire.Check.literalFits`): on the right, of the left
 operand, and on the left, of a right operand that is no literal and
-whose comparison conforms, unless either operand is `List[u]()`,
-or a literal that holds a place whose value is not implicitly copyable
-and that validation does not convert by its fit
+whose comparison conforms, and beside a literal that has a type of its
+own, such as `List[u]()`, of that type. A comparison with a literal that
+holds a place whose value is not implicitly copyable keeps the
+expectations that validation's fit gives it
 (`MojoGrimoire.Check.keepsBefore`): such a literal on the left
-that fits is converted, and one on the right, beside an operand that is
-no literal, that does not fit keeps no type. Beside a literal on the
+that fits is converted, also beside `List[u]()`, and one on the right,
+beside an operand that is no literal, that does not fit keeps no type. Beside a literal on the
 left, whose type is an array, the right one is expected to have none
 either way.
 The right operand of `==` or `!=` whose left operand is a list is
@@ -110,40 +115,10 @@ and uses the place `p`, which is what inference puts in its stead. That
 holds wherever `p` is, also an element of a list or an array, or a field of
 one, which keeps its value.
 
-:::readable MojoGrimoire.Parse.literalArg (fingerprint := "2281211208117759758")
-*Definition: a literal argument.* Given the form that inference gave a
-literal passed to a parameter, with the parameter's type expected, the
-argument is that form; when the parameter is `mut` or `ref` and the
-literal became an $`\mathsf{Int}`, it is put back in a literal, so that
-it stays a temporary. It infers nothing itself, and its callers pass it
-only the form of a literal.
-:::
 
-:::readable MojoGrimoire.Parse.borrowedOperand (fingerprint := "15592028213812557815")
-*Definition: a borrowed operand.* Given a comparison operator and whether
-the comparison takes an operand by `read` or `ref`, a bare transfer
-$`p\,\hat{}` there becomes the place $`p\,\hat{}` (`borrowedTransfer`),
-which Mojo borrows: it warns that the transfer has no effect, and $`p` stays usable.
-Any other operand, and any operand of another operator, is unchanged, so
-a transfer passed to a `var` parameter still moves the value.
-:::
 
-:::readable MojoGrimoire.Parse.seqTy (fingerprint := "16597009420801550771")
-*Definition: an array or a list type.* A type is one whose comparisons
-take their operands by `read` when it is an array's or a list's.
-:::
 
-:::readable MojoGrimoire.Parse.lenConverted (fingerprint := "10627972790977335799")
-*Definition: a literal converted for `len`.* Given the form and the type
-of the first element of a literal passed to `len`, and a way to infer
-its other elements given the types expected of them, the literal is
-$`\mathsf{Array}[t, n]` of the first element's type $`t`, with $`t`
-expected of each other element. When the first element has no
-type, as an empty literal, the literal stays open and nothing is
-expected of the others.
-:::
-
-:::readable MojoGrimoire.Parse.inferPlace MojoGrimoire.Parse.inferExpr MojoGrimoire.Parse.inferArgs MojoGrimoire.Parse.inferArg MojoGrimoire.Parse.inferLenArgs MojoGrimoire.Parse.inferLenLiteral MojoGrimoire.Parse.inferList (fingerprint := "16336756002418753754")
+:::readable MojoGrimoire.Parse.inferPlace MojoGrimoire.Parse.inferExpr MojoGrimoire.Parse.inferArgs MojoGrimoire.Parse.inferArgsWith MojoGrimoire.Parse.inferArg MojoGrimoire.Parse.inferLenArgs MojoGrimoire.Parse.inferLenLiteral MojoGrimoire.Parse.inferList
 *Definition: the types of places and expressions.* A variable has its
 declared type, a field the type its struct declares, and an element the
 element type of its list or array, or $`\mathsf{Int}` for the element of
@@ -153,7 +128,12 @@ binary operator the type of its result, as above; `not` gives an
 $`\mathsf{Int}` when its operand's `__bool__` gives one, since the test's
 result is inverted, and otherwise a $`\mathsf{Bool}`.
 A call or a method call
-has the result of its signature. A call of a struct that cannot be built
+has the result of its signature; a call of an overloaded function or
+method, `f(…)`, `p.m(…)` or $`S.m(…)`, names the declaration that fits
+its arguments best and has its result, as the section "Overloads the
+subset keeps" sets out (`TyEnv.overloadCall`); each argument is
+inferred once, for the choice and for the declaration chosen
+(`inferArgsWith`). A call of a struct that cannot be built
 still has the struct's type, so that validation reports why, and `len`
 gives an $`\mathsf{Int}`. Its one argument, when the program declares no
 function or struct `len` and no variable hides it, is inferred by `inferLenArgs`: a
@@ -171,7 +151,13 @@ whose struct declares `__call__` is a call of that `__call__` on the
 place $`p.m`, its arguments inferred against the method's parameters
 after `self`, and a method call otherwise. So is `p.copy()` when
 $`p`'s struct has a field `copy`. Each call of a `__call__` is built by
-`callOfCallable`. An operator, a
+`callOfCallable`. A method call whose receiver $`x` is no variable in
+scope but names a struct of the program is a call of the method as a
+function, $`x.m` (`methodCallee`), with the method's own parameters and
+its receiver first, which a written $`S.m(r, \ldots)` passes by the
+method's `self` convention; `Self` in a struct's own methods is its name
+(`Expr.withSelf`). A method that the struct does not declare is then an
+unknown attribute of the struct's name, as Mojo reports it. An operator, a
 subscript read as a value and a call whose operand is a struct that
 declares the method are calls of the method that `chooseBinary` and
 `declaredMethod` pick, with the type of its result: a subscript calls
@@ -223,9 +209,10 @@ an $`\mathsf{Int}`, and so is either operand of an operator other than
 `and` and `or` whose other operand is an $`\mathsf{Int}`, as Mojo reads it. A literal compared with an array or a list is expected to have
 that operand's type when it fits it: on the right, of the left operand,
 and on the left, of a right operand that is no literal and whose
-comparison conforms, unless either operand is `List[u]()`, or a
-literal that holds a place whose value is not implicitly copyable and
-that validation does not convert by its fit (`keepsBefore`): such
+comparison conforms, and beside a literal that has a type of its own,
+such as `List[u]()`, of that type. A comparison with a literal that
+holds a place whose value is not implicitly copyable keeps the
+expectations that its fit gives (`keepsBefore`): such
 a literal on the left that fits is converted, and one on the right,
 beside an operand that is no literal, that does not fit keeps no type.
 Beside a literal on the left, an array, the right one is expected to
@@ -253,13 +240,20 @@ array, or a field of one, and before a field or a method, which then take
 $`p` itself.
 :::
 
-:::readable MojoGrimoire.Parse.unsignedResult (fingerprint := "1452866974418532634")
-*Definition: expected types of arguments.* The arguments of a call or a
-method call are expected to have the types of the parameters of its
-signature, for the number of arguments of the call, and those of a call
-with no signature nothing. So `append` takes an element of its list,
-`pop()` nothing and `pop(i)` an $`\mathsf{Int}`, and a struct that cannot
-be built takes nothing. A call with no signature has the type of a
-struct the program declares, `len`'s $`\mathsf{Int}`, `print`'s
-$`\mathsf{None}`, or none.
-:::
+```pins
+MojoGrimoire.Parse.inferPlace 13838682978538503023
+
+MojoGrimoire.Parse.inferExpr 3100437826411093535
+
+MojoGrimoire.Parse.inferArgs 17755868355736695218
+
+MojoGrimoire.Parse.inferArg 4954901520524129969
+
+MojoGrimoire.Parse.inferLenArgs 8509937245266280921
+
+MojoGrimoire.Parse.inferLenLiteral 3776600130736893498
+
+MojoGrimoire.Parse.inferList 748304814689087742
+
+MojoGrimoire.Parse.inferArgsWith 17880874892042245836
+```

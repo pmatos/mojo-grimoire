@@ -28,9 +28,13 @@ corrected against the compiler's recorded results (#25):
   compiler does: `f(a.id, g(a))` sees what `g` did to `a`. So is an
   operand that is a call returning a reference (#76): `print(pick(a, b,
   True), bump(a))` sees what `bump` did to `a`. A literal operand is located the same way but built only when read,
-  so its element places die then, and a call's literal argument is
-  built when the call reads its arguments (#315):
-  `print([x], bump(x))` prints `[2] 2`. The operand of a unary
+  so its element places die then, its elements are read in source order
+  but the transfers among them last, and a call's literal
+  argument is built when the call reads its arguments (#315):
+  `print([x], bump(x))` prints `[2] 2`. Its other elements are evaluated
+  in turn, and what the later operands use lives through them (#671):
+  `show([g.n + 1], bump(g))` adds before `bump` runs, and `g` lives
+  until `bump` is done. The operand of a unary
   operator, of `and` and of `or` is read at once, as the compiler does. An
   `Int`, a `Bool` or a `TrivialRegisterPassable` struct passed to a `read`
   parameter, or as a `read` receiver, is passed by value (#217).
@@ -63,8 +67,22 @@ corrected against the compiler's recorded results (#25):
   would reach destruction partly built (#51, D-0003).
 - A temporary passed to a borrowing parameter is destroyed right after the
   call, after the parameters and before the local variables whose last use
-  the call is (#407); the unused result of an expression statement is
-  destroyed at once, before the call's temporaries (#199).
+  the call is (#407); the unused value result of an expression statement is
+  destroyed at once, before the call's temporaries (#199), and a reference
+  result is not a value, so it is left alone (#379). A parameter, or a
+  local variable, that a reference the operation returns may point into
+  dies after those, once the statement has read that reference (#422).
+- An expression statement that is a place, `p^` included, only locates it:
+  it reads the place without copying it, as `_ = p` does (#250), and `p^`
+  there moves nothing (#400). Locating reads only what it goes through: the
+  subscript of an element reads the list, the array or the `Int` it
+  indexes, and `q^` borrows `q`, so each must be initialized and is a use,
+  while a bare variable or a field of one is located without being read, so
+  a value moved away may still be there and the value dies at its previous
+  last use. A place with a getter is a call, whose value dies at the
+  statement. A call that returns a reference as a statement destroys
+  nothing of its own: the reference belongs to what it points into, and
+  what dies at its last use dies there (#379).
   A temporary origin argument of a call that returns a reference can
   outlive the call. Its location stays live for the reference's last use,
   including when it holds a scalar (#31, #80,

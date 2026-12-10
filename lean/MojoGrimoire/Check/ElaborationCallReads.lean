@@ -25,6 +25,22 @@ theorem consumedArgs_places (ps : List Param) (xs : List Name) :
       rw [h]
       cases prm.conv <;> rfl
 
+/-- A named argument is no element of an `Int`, so the call's own changes
+recheck nothing on that count. -/
+theorem recheckIntElemArgs_places (p : Program) :
+    ∀ (params : List Param) (xs : List Name) (k : Nat),
+      recheckIntElemArgs p params (places xs) (marks xs k) = pure () := by
+  intro params
+  induction params with
+  | nil => intro xs k; cases xs <;> rfl
+  | cons prm prms ih =>
+    intro xs k
+    cases xs with
+    | nil => rfl
+    | cons x xs =>
+      cases c : prm.conv <;>
+        simpa [places, marks, recheckIntElemArgs, c, intElemBool_var p x] using ih xs k
+
 theorem named_rechecks (p : Program) (xs : List Name) (s : State)
     (ready : ∀ x ∈ xs, wholeBinding x s) : (recheckLocs p (marks xs s.changes.length)).run s = .ok ((),s) := by
   induction xs with
@@ -75,8 +91,8 @@ theorem finish_storage (p : Program) (sig : Signature) (xs : List Name) (f : Nam
   have load : finishGetterLoads p (places xs) (callLoadOrder p f sig.params) .noneType = pure .noneType := by
     simp [finishGetterLoads,no_cleanup]
   have drops := forM_checkArgLiteralDrops_places p xs
-  simp only [finishCall, consumedArgs_places, Bool.false_and, Bool.false_eq_true, ite_false, load,
-    drops, pure_bind] at ok
+  simp only [finishCall, consumedArgs_places, recheckIntElemArgs_places, Bool.false_and,
+    Bool.false_eq_true, ite_false, load, drops, pure_bind] at ok
   rw [StateT.run_bind,operands] at ok
   change (do
     let changed ← changedArgs p sig.params (places xs)

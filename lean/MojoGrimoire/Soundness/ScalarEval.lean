@@ -1,4 +1,4 @@
-import MojoGrimoire.Soundness.ListLen
+import MojoGrimoire.Soundness.ListIndex
 import MojoGrimoire.Soundness.ScalarPrintValue
 import MojoGrimoire.Soundness.ScalarFrame
 import MojoGrimoire.Soundness.StructEval
@@ -145,11 +145,11 @@ theorem evalTyped {prog : Program} {vars env e t} (typed : ScalarTyped prog vars
   | bool b =>
     exact scalarOnly (by simp) <| ofValue (fun _ => ⟨rfl, rfl⟩) fun fuel m _ _ =>
       Gives.exec ⟨_, (ScalarValue.bool b).valueOf, fun _ => readBool ..⟩
-  | @var x v found scalar init =>
+  | @var x v found access scalar init =>
     refine scalarOnly (valueNot (by rcases scalar with h | h <;> simp [ValueTy, h])) ?_
     intro fuel m calls frame
     have name : v.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
-    obtain ⟨loc, w, lookup, slot, cell⟩ := frame.lookup (List.mem_of_find?_eq_some found) scalar
+    obtain ⟨loc, w, lookup, slot, cell⟩ := frame.lookup (List.mem_of_find?_eq_some found) access scalar
     have hw := (cell.full (init trivial)).toScalar scalar
     rw [name] at lookup
     have value (k : Nat) : Gives (evalExpr prog k env (.place (.var x))) m (ValueOf v.ty) := by
@@ -164,18 +164,22 @@ theorem evalTyped {prog : Program} {vars env e t} (typed : ScalarTyped prog vars
       | zero => exact Executes.out _ _
       | succ n =>
         exact Gives.exec (((value n).bind fun v h => Gives.pure (post := Returns _) m ⟨v, rfl, h⟩).nested 1)
-  | call callee _ result arity typed places exclusive ih =>
+  | elem found access list scalar init _ ih =>
+    exact scalarOnly (valueNot (by rcases scalar with h | h <;> simp [ValueTy, h]))
+      (elemRuns found access list (init trivial) (ih.1 (.inl rfl)))
+  | call callee _ result arity typed places exclusive changeable ih =>
     refine scalarOnly (valueNot result) fun fuel m calls frame => ?_
-    refine ScalarEvaluation.call callee ⟨arity, fun a mem => ?_, typed, ih, places, exclusive⟩ calls frame
+    refine ScalarEvaluation.call callee ⟨arity, fun a mem => ?_, typed, ih, places, exclusive, changeable⟩
+      calls frame
     obtain ⟨prm, hp⟩ := exists_zip_of_mem_left arity mem
     exact (typed a prm hp).shape
-  | len free builtin _ arg ih =>
+  | len free builtin _ _ ih =>
     exact scalarOnly (by simp) fun fuel m calls frame => ScalarEvaluation.len free builtin lenOf_int
-      fun j lt => evalListArg_int j arg (ih.1 (.inl rfl)) (calls.mono (Nat.le_of_lt lt)) frame
-  | lenList free builtin _ found list init =>
+      fun j lt => evalListArg_int j (ih.1 (.inl rfl)) (calls.mono (Nat.le_of_lt lt)) frame
+  | lenList free builtin _ found access list init =>
     refine scalarOnly (by simp) ?_
     intro fuel m calls frame
-    obtain ⟨_, es, -, -, read⟩ := lenArg_list (prog := prog) frame found list (init trivial)
+    obtain ⟨_, es, -, -, read⟩ := lenArg_list (prog := prog) frame found access list (init trivial)
     exact ScalarEvaluation.len (P := (· = .list es)) free builtin (lenOf_list es)
       fun j _ => Gives.exec ⟨_, rfl, read j⟩
   | @unary op a ta t arg notCons checked ih =>

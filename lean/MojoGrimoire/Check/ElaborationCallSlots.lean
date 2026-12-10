@@ -27,7 +27,7 @@ theorem reserved (q : Place) (owned : List Place) (direct : List (List Place × 
   let refs := (direct.filter (!·.2)).foldl (fun acc d => union acc d.1) []
   have kept : q ∈ refs := (mem_collect q _ []).mpr (.inr ⟨(ps,false),List.mem_filter.mpr ⟨arg,rfl⟩,borrowed⟩)
   intro early
-  have wrong := (List.mem_filter.mp early).2
+  have wrong := (List.mem_filter.mp (mem_of_mem_outerOnly early)).2
   change (_ && !(union after refs).contains q) = true at wrong
   have active := (mem_union q after refs).mpr (.inr kept)
   simp [active] at wrong
@@ -71,7 +71,7 @@ theorem op_args (ctx : Ctx) (xs : List Name) (after held : List Place) :
   induction xs generalizing after held with
   | nil => exact ⟨rfl,rfl⟩
   | cons x xs ih =>
-    simp [places,elabOps,lateValue,isGetter,elabExpr,elabPlace,literalReads,
+    simp [places,elabOps,lateValue,isGetter,wrapLiteral,elabExpr,elabPlace,literalReads,
       MojoGrimoire.Check.union, List.filter_nil, List.nil_append, List.append_nil]
     exact ih after held
 
@@ -111,11 +111,12 @@ theorem distinct_drops (owned : List Place) (ds : List (List Place × Bool)) (af
   let vals := (ds.filter (·.2)).foldl (fun acc d => union acc d.1) []
   have unique : vals.Nodup := distinct_collect _ _ (by simp) (fun d mem => each d (List.mem_filter.mp mem).1)
   apply List.nodup_append.mpr
-  refine ⟨unique.sublist List.filter_sublist,names.sublist List.filter_sublist,?_⟩
+  refine ⟨(unique.filter (fun x => owned.contains x && !(union after refs).contains x)).filter _,
+    (names.filter (fun x => refs.contains x && !after.contains x)).filter _, ?_⟩
   intro x first y last same
   subst y
-  have pre := (List.mem_filter.mp first).2
-  have post := (List.mem_filter.mp last).2
+  have pre := (List.mem_filter.mp (mem_of_mem_outerOnly first)).2
+  have post := (List.mem_filter.mp (mem_of_mem_outerOnly last)).2
   change (_ && !(union after refs).contains x) = true at pre
   change (refs.contains x && _) = true at post
   have borrowed : x ∈ refs := by simpa using (Bool.and_eq_true_iff.mp post).1
@@ -138,13 +139,13 @@ theorem selected_root (ctx : Ctx) (xs : List Name) (modes : List Bool) (after : 
     · obtain ⟨x,yes,eq⟩ := inputs ctx xs modes normal e (part e mem)
       exact ⟨x,yes,List.mem_singleton.mp (eq ▸ pos)⟩
   rcases List.mem_append.mp chosen with pre | post
-  · have sel := (List.mem_filter.mp pre)
+  · have sel := (List.mem_filter.mp (mem_of_mem_outerOnly pre))
     change q ∈ vals ∧ (ctx.owned.contains q && !(union after refs).contains q) = true at sel
     obtain ⟨x,member,eq⟩ := traced _ (fun _ m => (List.mem_filter.mp m).1) sel.1
     have own := (Bool.and_eq_true_iff.mp sel.2).1
     have notKept := (Bool.and_eq_true_iff.mp sel.2).2
     exact ⟨x,member,eq,by simpa using own,fun later => by simp [(mem_union q after refs).mpr (.inl later)] at notKept⟩
-  · have sel := (List.mem_filter.mp post)
+  · have sel := (List.mem_filter.mp (mem_of_mem_outerOnly post))
     change q ∈ ctx.owned ∧ (refs.contains q && !after.contains q) = true at sel
     obtain ⟨byRef,late⟩ := Bool.and_eq_true_iff.mp sel.2
     obtain ⟨x,member,eq⟩ := traced _ (fun _ m => (List.mem_filter.mp m).1) (by simpa using byRef : q ∈ refs)

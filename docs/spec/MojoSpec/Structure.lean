@@ -9,7 +9,10 @@ import MojoSpec.Core.Equality
 import MojoSpec.Parse.Parser
 import MojoSpec.Parse.Expr
 import MojoSpec.Parse.Stmt
+import MojoSpec.Parse.Outside
+import MojoSpec.Parse.Declaration
 import MojoSpec.Parse.Subset
+import MojoSpec.Parse.Overloads
 
 open Verso.Genre Manual
 open MojoSpecSite
@@ -46,4 +49,10 @@ syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Parse.Stmt "The syntax of statements and declarations" MojoSpec.Parse.Stmt (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.Outside "Excluded constructs" MojoSpec.Parse.Outside (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.Declaration "Declarations: signatures and validity" MojoSpec.Parse.Declaration (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.Subset "What the subset leaves out" MojoSpec.Parse.Subset (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.Overloads "Overloads the subset keeps" MojoSpec.Parse.Overloads (level := 1)}

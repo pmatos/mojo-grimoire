@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Elements of literals: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15506783294570534818")
+:::moduleDocs
 :::
 
 The elements of two kinds of literal, which the checking of expressions
@@ -23,7 +23,7 @@ but 1 where an `Int` is expected. Each check is given the
 checks of the expressions and places inside the literal (`Below`), so that
 it stands apart from the mutual definition of the checks of expressions.
 
-:::readable MojoGrimoire.Check.checkIterableElems (fingerprint := "9508869011002339725")
+:::readable MojoGrimoire.Check.checkIterableElems
 *Rule: the elements of an iterable literal.* The elements of a literal
 $`[e^*]_{?}`, with no type expected, that is the argument of
 $`\mathsf{List}[u](\ldots)` are checked in order, each as passed to a
@@ -34,7 +34,7 @@ gives the literal's type from them. Any other element is checked by the
 check that validation of expressions gives (`Below`).
 :::
 
-:::readable MojoGrimoire.Check.intMisfit MojoGrimoire.Check.readIntElems MojoGrimoire.Check.rejectIntElems (fingerprint := "2011439286294215280")
+:::readable MojoGrimoire.Check.intMisfit MojoGrimoire.Check.readIntElems MojoGrimoire.Check.rejectIntElems
 *Rule: the elements of a literal of $`\mathsf{Int}`s.* For a literal
 $`[e^*]_{\mathsf{Int}}` of any length but 1, `intMisfit` gives the type
 of its first element that is no $`\mathsf{Int}`, nor such a literal, each
@@ -48,3 +48,13 @@ expressions says.
 In the type phase, which skips the failure of SIMD's constraint,
 `rejectIntElems` passes.
 :::
+
+```pins
+MojoGrimoire.Check.checkIterableElems 9508869011002339725
+
+MojoGrimoire.Check.intMisfit 11183123134696383763
+
+MojoGrimoire.Check.readIntElems 2514589690052281187
+
+MojoGrimoire.Check.rejectIntElems 9222791270496336552
+```

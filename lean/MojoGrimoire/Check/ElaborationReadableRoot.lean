@@ -99,21 +99,40 @@ theorem copy_verdict (prog : Program) (s : State) (x : Name) (v : VarState) (asR
     (checkExprAs prog asRef (.copy (.var x)) false target).run s =
       (if v.ty == .noneType then .error (.unknownAttribute (typeName v.ty) "copy")
        else if !(initialized v.uninit [] && !(v.moved ++ v.pieces).any ([].isPrefixOf ·)) then .error (.uninitializedUse (.var x))
-       else if copyingOf prog v.ty == Copying.none then .error (.notCopyable v.ty)
+       else if copyingOf prog v.ty == Copying.none then
+         (if (v.ty matches .list _ | .array ..) then .error (.violatedConstraint v.ty "copy")
+          else .error (.notCopyable v.ty))
        else .ok (v.ty,s)) := by
   have plain (os : List Place) (mutable sub tmp : Bool) : v.access ≠ .alias os mutable sub tmp := by
     rw [owned]; intro h; cases h
   have root := read_root_verdict prog s x v seen plain flow reachable
-  simp only [checkExprAs,checkIndices,indicesOf]
+  simp only [checkExprAs,checkIndices,throughGetter,indicesOf]
   rw [StateT.run_bind,probe_variable prog s x v seen]
   split
   · rfl
-  · change (do let ty ← readPlace prog (.var x); if copyingOf prog ty == Copying.none then throw (CheckError.notCopyable ty) else pure ty : CheckM Ty).run s = _
+  · change (StateT.run ((do
+        let ty ← readPlace prog (.var x)
+        if copyingOf prog ty == Copying.none then
+          (if ty matches .list _ | .array .. then throw (CheckError.violatedConstraint ty "copy")
+           else throw (CheckError.notCopyable ty))
+        else pure ty
+        ) : CheckM Ty) s) = _
     rw [StateT.run_bind,root]
     split <;> rename_i h
     · simp only [h,Bool.not_true,Bool.false_eq_true,ite_false]
-      change (if _ then _ else _ : CheckM Ty).run s = _
-      split <;> rfl
+      change ((if copyingOf prog v.ty == Copying.none then
+          (if (v.ty matches .list _ | .array ..) then throw (CheckError.violatedConstraint v.ty "copy")
+           else throw (CheckError.notCopyable v.ty))
+        else pure v.ty : CheckM Ty).run s) =
+        (if copyingOf prog v.ty == Copying.none then
+          (if (v.ty matches .list _ | .array ..) then .error (.violatedConstraint v.ty "copy")
+           else .error (.notCopyable v.ty))
+        else .ok (v.ty,s))
+      by_cases hC : (copyingOf prog v.ty == Copying.none) = true
+      · simp only [ite_eq_left hC]
+        split <;> rfl
+      · simp only [ite_eq_right hC]
+        rfl
     · have blank : (initialized v.uninit [] && !(v.moved ++ v.pieces).any ([].isPrefixOf ·)) = false := Bool.eq_false_iff.mpr h
       simp only [blank,Bool.not_false,ite_true]
       rfl
@@ -129,9 +148,15 @@ theorem copy_readable (prog : Program) (s mid : State) (x : Name) (v : VarState)
   · split at checked
     · contradiction
     · rename_i valid
-      split at checked
-      · contradiction
-      · injection checked with pair
+      by_cases hC : (copyingOf prog v.ty == Copying.none) = true
+      · rw [ite_eq_left hC] at checked
+        by_cases hm : (v.ty matches .list _ | .array ..) = true
+        · rw [ite_eq_left hm] at checked
+          cases checked
+        · rw [ite_eq_right hm] at checked
+          cases checked
+      · rw [ite_eq_right hC] at checked
+        injection checked with pair
         have parts := (whole_read_iff _ _ _).mp (by simpa using valid)
         exact ⟨(congrArg Prod.snd pair).symm,parts⟩
 

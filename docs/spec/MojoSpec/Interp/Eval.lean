@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Evaluation: readable blocks" =>
 
-:::moduleDocs (fingerprint := "9739236264366823447")
+:::moduleDocs
 :::
 
 The big-step evaluation of programs whose destruction is explicit.
@@ -39,9 +39,12 @@ library's `print` writes its arguments and gives `None`.
 
 A strict read or destruction requires an initialized value. Conditional
 cleanup of an owned slot, by a guarded drop, at return or on assignment,
-skips a completely empty slot. When values are destroyed is in `MojoGrimoire.Interp.Machine`.
+skips a completely empty slot. A subscript read late that is a temporary
+origin argument fills the hidden variable it has when it is
+read, and the call's cleanup destroys the hidden variables it made last
+made first, by their numbers. When values are destroyed is in `MojoGrimoire.Interp.Machine`.
 
-:::readable MojoGrimoire.Interp.destroy MojoGrimoire.Interp.runBody MojoGrimoire.Interp.destroyOwned MojoGrimoire.Interp.placeRef MojoGrimoire.Interp.evalExpr MojoGrimoire.Interp.evalResult MojoGrimoire.Interp.dropAll MojoGrimoire.Interp.evalOperand MojoGrimoire.Interp.loadOperand MojoGrimoire.Interp.loadGetter MojoGrimoire.Interp.loadArgs MojoGrimoire.Interp.loadArg MojoGrimoire.Interp.evalLogic MojoGrimoire.Interp.evalArgs MojoGrimoire.Interp.callFun MojoGrimoire.Interp.evalCall MojoGrimoire.Interp.invertStruct MojoGrimoire.Interp.invertedResult MojoGrimoire.Interp.evalListArg MojoGrimoire.Interp.evalRef MojoGrimoire.Interp.execStmt MojoGrimoire.Interp.evalReturn MojoGrimoire.Interp.execWhile MojoGrimoire.Interp.execBlock (fingerprint := "15827490600696676079")
+:::readable MojoGrimoire.Interp.destroy MojoGrimoire.Interp.runBody MojoGrimoire.Interp.destroyOwned MojoGrimoire.Interp.placeRef MojoGrimoire.Interp.evalExpr MojoGrimoire.Interp.evalResult MojoGrimoire.Interp.dropAll MojoGrimoire.Interp.evalOperand MojoGrimoire.Interp.loadOperand MojoGrimoire.Interp.loadGetter MojoGrimoire.Interp.loadArgs MojoGrimoire.Interp.loadArg MojoGrimoire.Interp.evalLogic MojoGrimoire.Interp.evalArgs MojoGrimoire.Interp.callFun MojoGrimoire.Interp.evalCall MojoGrimoire.Interp.invertStruct MojoGrimoire.Interp.invertedResult MojoGrimoire.Interp.evalListArg MojoGrimoire.Interp.evalRef MojoGrimoire.Interp.execStmt MojoGrimoire.Interp.evalReturn MojoGrimoire.Interp.execWhile MojoGrimoire.Interp.execBlock
 *Definition: evaluation.* Every function below takes fuel and spends one
 unit at each step; with none left, the run stops with `outOfFuel`.
 
@@ -97,8 +100,8 @@ unit at each step; with none left, the run stops with `outOfFuel`.
   a temporary operand once they test it (`testedResult`). $`\mathsf{not}`
   of a struct's test inverts what the test gives (`invertedResult`): an
   $`\mathsf{Int}` and a $`\mathsf{Bool}` directly, and a struct by a call
-  of its $`\mathtt{\_\_invert\_\_}` on the value the test made, which
-  dies once the call is done.
+  of its $`\mathtt{\_\_invert\_\_}`: in place on a reference the test
+  gives, or on the value the test made, which dies once the call is done.
   The operands of an operator, the elements of a list literal and the
   values printed are evaluated left to right, and those that are places,
   or calls that return a reference, are read after the last one is
@@ -182,9 +185,13 @@ uses the same loading order and fills its hidden slot then. A literal
   first, then the value, and reads the index last and checks it against 1,
   as the arguments of `__setitem__` are. Whether the base is an
   $`\mathsf{Int}` is decided from the place's static type, never from what
-  its lists hold. An expression statement destroys its
+  its lists hold. An expression statement destroys a value
   result: the value a call returns dies once the values in $`q^*` die,
-  before the call's temporaries, as the one it made last. $`\_ = e` locates a place, and destroys any other value $`e`
+  before the call's temporaries, as the one it made last. A reference that
+  a call returns is not destroyed: it belongs to the values it points
+  into. One that is a
+  place, $`p\,\hat{}` included, only locates it: nothing is copied and
+  nothing is moved. $`\_ = e` locates a place, and destroys any other value $`e`
   gives, but a reference that a call returns (`discardWith`).
   `print` writes its arguments separated by spaces (`printLine`). `if` and
   `while` run their blocks in scopes of their own. `return x` of an owned
@@ -194,3 +201,53 @@ uses the same loading order and fills its hidden slot then. A literal
   it. A second such destruction of the empty place is stuck.
   `dropIfPresent p` inspects $`p` first and skips an empty place.
 :::
+
+```pins
+MojoGrimoire.Interp.destroy 5803670798812544535
+
+MojoGrimoire.Interp.runBody 7897460570388880212
+
+MojoGrimoire.Interp.destroyOwned 1721220060323317868
+
+MojoGrimoire.Interp.placeRef 18314297139061939336
+
+MojoGrimoire.Interp.evalExpr 4397727428015450712
+
+MojoGrimoire.Interp.evalResult 13705053303003861382
+
+MojoGrimoire.Interp.dropAll 9043577239811554050
+
+MojoGrimoire.Interp.evalOperand 11627326510967389687
+
+MojoGrimoire.Interp.loadOperand 1141080687314807978
+
+MojoGrimoire.Interp.loadGetter 16410254005165831616
+
+MojoGrimoire.Interp.loadArgs 17931424345602329905
+
+MojoGrimoire.Interp.loadArg 18238446453365895077
+
+MojoGrimoire.Interp.evalLogic 14969021657141232798
+
+MojoGrimoire.Interp.evalArgs 10438229567742509683
+
+MojoGrimoire.Interp.callFun 12665040619795759761
+
+MojoGrimoire.Interp.evalCall 5066127385197659727
+
+MojoGrimoire.Interp.invertStruct 6960215752154014351
+
+MojoGrimoire.Interp.invertedResult 10234711102575465067
+
+MojoGrimoire.Interp.evalListArg 10279252942049798918
+
+MojoGrimoire.Interp.evalRef 8401369797313757793
+
+MojoGrimoire.Interp.execStmt 14165401444200291079
+
+MojoGrimoire.Interp.evalReturn 11313486712974690198
+
+MojoGrimoire.Interp.execWhile 15056074693378482612
+
+MojoGrimoire.Interp.execBlock 10485332126775171105
+```

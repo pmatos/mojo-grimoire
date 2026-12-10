@@ -6,7 +6,7 @@ import MojoGrimoire.Check.Methods
 The arguments of a call to a function with scalar parameters. Each
 argument is evaluated in order: one passed `var` is copied, its place
 located or its value computed, one passed `read` is a place located or a
-value computed, and one passed `mut`, a variable, is located: the callee
+value computed, and one passed `mut`, a variable that may change, is located: the callee
 gets the caller's own cell. A variable passed by value is located, not
 read (`prepareVar`); once every argument is evaluated, each is read into a
 value, from the store the last one leaves
@@ -29,6 +29,8 @@ def ArgAt (prog : Program) (env : Env) (store : Array Value) (prm : Param) : Arg
       ∃ w, store[r.loc]? = some w ∧ ScalarValue prm.ty w
   | .temp r => prm.conv = .read ∧ r.path = [] ∧ (∃ S, prm.ty = .struct S) ∧
       ∃ w, store[r.loc]? = some w ∧ WholeValue prog prm.ty w
+  | .tempBack _ r => prm.conv = .mutable ∧ r.path = [] ∧
+      ∃ w, store[r.loc]? = some w ∧ ScalarValue prm.ty w
 
 /-- A cell of a store that holds a whole value of a struct type keeps it
 in a store that overwrites the first: only scalars are overwritten. -/
@@ -53,6 +55,9 @@ theorem ArgAt.overwrite {prog env outer store store' prm a} (h : ArgAt prog env 
     exact ⟨conv, path, named, w', slot', typed'⟩
   | .temp _, ⟨conv, path, ⟨S, ty⟩, w, slot, whole⟩ =>
     exact ⟨conv, path, ⟨S, ty⟩, w, ext.struct slot (ty ▸ whole), whole⟩
+  | .tempBack _ _, ⟨conv, path, w, slot, typed⟩ =>
+    obtain ⟨w', slot', typed'⟩ := ext.scalar slot typed
+    exact ⟨conv, path, w', slot', typed'⟩
 
 /-- An argument for the parameter `prm`, evaluated but not yet read: an
 operand of the parameter's type, copied into a `var` parameter or read for
@@ -201,7 +206,7 @@ def placeLocs : List Pending → List Nat
 those of its first, then those of the rest. -/
 theorem placeLocs_cons (p : Pending) (ps : List Pending) :
     placeLocs (p :: ps) = placeLocs [p] ++ placeLocs ps := by
-  rcases p with (_ | _ | _) | _ | _ | _ | _ | _ <;> rfl
+  rcases p with (_ | _ | _ | _) | _ | _ | _ | _ | _ <;> rfl
 
 /-- A variable passed to a scalar parameter is located, not read: it is
 passed as a copy of its cell to a `var` parameter, as a load of its cell
@@ -248,7 +253,8 @@ theorem prepareArg_scalar {prog : Program} {vars : List VarState} {env : Env} {p
         | 0 => fail .outOfFuel
         | k + 1 => evalResult prog k env a) prm a) m
       (fun p store => PendingAt prog env store prm p ∧ Overwrites env m.store store ∧
-        placeLocs [p] = (mutNames [a] [prm]).map (cellOf env)) := by
+        placeLocs [p] = (mutNames [a] [prm]).map (cellOf env) ∧
+        (∀ b r, p ≠ .arg (.tempBack b r))) := by
   have run := runs n m calls frame
   have scalarTy := (scalarParam_parts param).2
   have viaResult : Executes (evalResult prog n env a) m
@@ -262,14 +268,14 @@ theorem prepareArg_scalar {prog : Program} {vars : List VarState} {env : Env} {p
     cases a
     case place p =>
       simp only [byValue, ite_true]
-      exact run.operand.bind fun o s ⟨h, grown⟩ => Executes.pure ⟨h, grown, rfl⟩
+      exact run.operand.bind fun o s ⟨h, grown⟩ => Executes.pure ⟨h, grown, rfl, by rintro b r ⟨⟩⟩
     all_goals first
       | (simp [exprShape] at shape; done)
       | (simp only [lateCall_typed typed]
          refine viaResult.bind ?_
          rintro r s ⟨⟨v, rfl, hv⟩, grown⟩
          simp only [byValue, ite_true]
-         exact Executes.pure ⟨hv.scalar scalarTy, grown, rfl⟩)
+         exact Executes.pure ⟨hv.scalar scalarTy, grown, rfl, by rintro b r ⟨⟩⟩)
   · have names : mutNames [a] [prm] = [] := by simp [mutNames, conv]
     rw [names]
     unfold prepareArg
@@ -277,7 +283,7 @@ theorem prepareArg_scalar {prog : Program} {vars : List VarState} {env : Env} {p
     cases a
     case place p =>
       simp only [ite_true]
-      exact run.operand.bind fun o s ⟨h, grown⟩ => Executes.pure ⟨h, grown, rfl⟩
+      exact run.operand.bind fun o s ⟨h, grown⟩ => Executes.pure ⟨h, grown, rfl, by rintro b r ⟨⟩⟩
     all_goals first
       | (simp [exprShape] at shape; done)
       | (simp only [lateCall_typed typed, Option.isSome_none, Bool.false_eq_true, ite_false]
@@ -286,15 +292,15 @@ theorem prepareArg_scalar {prog : Program} {vars : List VarState} {env : Env} {p
          | succ k =>
            refine ((runs k m (calls.mono (Nat.le_succ k)) frame).result).bind ?_
            rintro r s ⟨⟨v, rfl, hv⟩, grown⟩
-           exact Executes.pure ⟨OperandAt.val hv, grown, rfl⟩)
+           exact Executes.pure ⟨OperandAt.val hv, grown, rfl, by rintro b r ⟨⟩⟩)
   · obtain ⟨x, rfl⟩ := place conv
     have byValue := passedByValue_scalar (prog := prog) param
     rw [conv] at byValue
     generalize hty : prm.ty = t at typed
     cases typed with
-    | var found scalar init =>
+    | var found access scalar init =>
       have name : _ = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
-      obtain ⟨loc, w, lookup, slot, cell⟩ := frame.lookup (List.mem_of_find?_eq_some found) scalar
+      obtain ⟨loc, w, lookup, slot, cell⟩ := frame.lookup (List.mem_of_find?_eq_some found) access scalar
       rw [name] at lookup
       have cell' : cellOf env x = loc := by simp [cellOf, lookup, varBinding]
       have read := prepareVar (prog := prog) (n := n) (m := m) (copyResult := fun a =>
@@ -305,20 +311,23 @@ theorem prepareArg_scalar {prog : Program} {vars : List VarState} {env : Env} {p
       refine read.executes.weaken fun _ _ ⟨eq, same⟩ => ?_
       subst eq same
       refine ⟨⟨conv, rfl, ⟨_, lookup_mem lookup, rfl⟩, w, slot, hty ▸ (cell.full (init trivial)).toScalar scalar⟩,
-        Overwrites.refl _ _, ?_⟩
+        Overwrites.refl _ _, ?_, by rintro b r ⟨⟩⟩
       simp [placeLocs, mutNames, conv, cell']
     | field _ _ _ notVar => exact absurd rfl (notVar x)
 
-/-- The order of a call's arguments: the first is evaluated, without
-being read, from the machine `m`, and the others, left to right, from the
-machine it leaves. -/
+/-- The order of a call's arguments: the first is prepared, without being
+read, from the machine `m`, then the temporary of an `Int`'s element is
+made, if it is one, and the others, left to right, from the machine it
+leaves. -/
 theorem argsOrder {prog : Program} {env : Env} {prm : Param} {prms : List Param} {a : Expr}
     {rest : List Expr} {acc : List Pending} {n : Nat} {m : Machine} {P : Pending → Machine → Prop}
     {post : List Pending → Machine → Prop}
-    (first : RunsAs (prepareArg prog (placeRef prog n env) (evalOperand prog n env) (evalResult prog n env ·)
-      (fun a => match (generalizing := false) n with
-        | 0 => fail .outOfFuel
-        | k + 1 => evalResult prog k env a) prm a) m P)
+    (first : RunsAs (do
+      let p ← prepareArg prog (placeRef prog n env) (evalOperand prog n env) (evalResult prog n env ·)
+        (fun a => match (generalizing := false) n with
+          | 0 => fail .outOfFuel
+          | k + 1 => evalResult prog k env a) prm a
+      intElemArg prog env prm a p) m P)
     (later : ∀ p s, P p s → RunsAs (evalArgs prog n env prms rest (p :: acc)) s post) :
     RunsAs (evalArgs prog (n + 1) env (prm :: prms) (a :: rest) acc) m post := by
   rw [evalArgs]
@@ -334,8 +343,8 @@ theorem argsDone {prog : Program} {env : Env} {acc : List Pending} {n : Nat} {m 
 /-- The arguments `args` of a call of `fd`: one for each parameter, each an
 expression of its parameter's type that runs at it, a scalar expression
 or, for a struct parameter, a construction; the argument of a `mut`
-parameter is a variable, and no variable is passed to two `mut`
-parameters. -/
+parameter is a variable that may be changed, and no variable is passed
+to two `mut` parameters. -/
 structure ArgsRun (prog : Program) (vars : List VarState) (env : Env) (fd : FunDecl)
     (args : List Expr) : Prop where
   arity : args.length = fd.params.length
@@ -344,5 +353,6 @@ structure ArgsRun (prog : Program) (vars : List VarState) (env : Env) (fd : FunD
   runs : ∀ a prm, (a, prm) ∈ args.zip fd.params → TypedRuns prog vars env a prm.ty
   places : ∀ a prm, (a, prm) ∈ args.zip fd.params → prm.conv = .mutable → ∃ x, a = .place (.var x)
   exclusive : (mutNames args fd.params).Nodup
+  changeable : MutChangeable vars args fd.params
 
 end MojoGrimoire.Soundness

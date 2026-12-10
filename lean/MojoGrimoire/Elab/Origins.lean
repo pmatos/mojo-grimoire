@@ -186,9 +186,23 @@ def scopeAfter (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) : Slots ×
   | _ => (sl, env)
 
 /-- Slots in scope on entry to a body. The caller keeps its mutable
-parameters alive across a return. -/
-def slotsOf (fieldwise : Option (List Name)) (params : List Param) : Slots :=
-  ⟨fieldwise, [], [], paramSlots [.mutable] params⟩
+parameters alive across a return, and the assigned parts of each one. -/
+def slotsOf (fieldwise : Option (List Name)) (parts : List Place) (params : List Param) :
+    Slots :=
+  { fieldwise := fieldwise, parts := parts, aliases := [], binds := [],
+    kept := paramSlots [.mutable] params ++ paramParts [.mutable] params parts }
+
+/-- The assigned parts that the slots `dies` destroy as they die, but those
+in `defined`: each part below one of them. A slot destroys the parts it
+still holds, so a part that some path leaves in it until it dies is live
+up to that point, and its value stays until then (#396). -/
+def heldBy (sl : Slots) (dies defined : List Place) : List Place :=
+  sl.parts.filter fun q => !defined.contains q && dies.any (belowPlace · q)
+
+/-- The slots live before a simple statement, `live`, with the assigned
+parts that the slots dying at it destroy (`heldBy`), but those it defines. -/
+def withHeld (sl : Slots) (live after defined : List Place) : List Place :=
+  union live (heldBy sl (diff live after) defined)
 
 mutual
 /-- The slots live before the statement `s`, given those live after it. A
@@ -200,23 +214,45 @@ it; a subscript or `q^` on the way is read (`bindUses`). A loop's live slots are
 condition, those live after it, and those its body uses before defining
 them; one pass through the body reaches that fixed point, since the body's
 liveness only adds the slots it uses and keeps or removes the others. A
-`return` uses its value and the slots that the caller reads (`kept`). -/
+`return` uses its value and the slots that the caller reads (`kept`).
+Where a slot dies, at a statement, at the start of a branch, of a loop's
+body or after the loop, the assigned parts it still holds are live before
+(`heldBy`), so that they die with it; the loop's body then runs again with
+them live at its end. -/
 def liveStmt (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) (after : List Place) : List Place :=
   match s with
   | .pass | .drop _ | .dropIfPresent _ => after
-  | .decl x _ init => union (usesOpt sl init) (diff after [.var x])
-  | .refDecl _ e => union (bindUses sl e) after
+  | .decl x _ init =>
+    withHeld sl (union (usesOpt sl init) (diff after (.var x :: sl.partsUnder x))) after
+      (sl.partsUnder x)
+  | .refDecl _ e => withHeld sl (union (bindUses sl e) after) after []
   | .assign p e =>
-    if sl.isSlot p then union (uses sl e) (diff after [p])
-    else union (uses sl e) (union (union (sl.of p) (indexUses sl p)) after)
-  | .expr e | .discard e => union (uses sl e) after
-  | .print args => union (usesList sl args) after
+    if sl.isSlot p then
+      let live := union (union (uses sl e) (sl.above p)) (diff after (sl.defines p))
+      -- An old value that the value reads dies at the store, with the parts it holds.
+      union (withHeld sl live after (sl.defines p))
+        (if (uses sl e).contains p then heldBy sl [p] [] else [])
+    else withHeld sl (union (uses sl e) (union (union (sl.of p) (indexUses sl p)) after)) after []
+  | .expr (.place p) => withHeld sl (union (locatedUses sl p) after) after []
+  | .expr e | .discard e => withHeld sl (union (uses sl e) after) after []
+  | .print args => withHeld sl (union (usesList sl args) after) after []
   | .ifElse c a b =>
-    union (uses sl c) (union (liveBlock prog sl env a after) (liveBlock prog sl env b after))
+    let yes := liveBlock prog sl env a after
+    let no := liveBlock prog sl env b after
+    let live := union (uses sl c) (union yes no)
+    union live (heldBy sl (union (diff live yes) (diff live no)) [])
   | .whileLoop c body =>
     let start := union (uses sl c) after
-    union start (liveBlock prog sl env body start)
-  | .ret value => union (usesOpt sl value) sl.kept
+    let first := liveBlock prog sl env body start
+    let head := union start first
+    match heldBy sl (union (diff head first) (diff head after)) [] with
+    | [] => head
+    | held =>
+      let start := union start held
+      union start (liveBlock prog sl env body start)
+  | .ret value =>
+    let live := union (usesOpt sl value) sl.kept
+    union live (heldBy sl (diff live sl.kept) [])
 
 /-- The slots live before the block `b`, given those live after it. -/
 def liveBlock (prog : Program) (sl : Slots) (env : TyEnv) (b : List Stmt) (after : List Place) : List Place :=

@@ -12,9 +12,12 @@ says (`MojoGrimoire.Check.Fit`). Each error has its phase
 (`CheckError.phase`). An error of the instantiation phase, in an argument
 of `range`, may be recorded instead of thrown (`lateErrors`), so that the
 errors report in the compiler's order of passes (#121). What a call types before it reads its first argument is in
-`typeFirst`. A module outside the mutual block of the checker of
-expressions is given the checks of the expressions inside the ones it
-checks as `Below` says.
+`typeFirst`. A place through the element of an `Int` passed `mut` or
+`ref` is passed as the temporary the compiler passes (`passIntElem`), and
+a `mut` one is rejected when a change of the call's own arguments
+invalidated the `Int` it points into (`recheckIntElemArgs`, #222). A
+module outside the mutual block of the checker of expressions is given
+the checks of the expressions inside the ones it checks as `Below` says.
 -/
 
 namespace MojoGrimoire.Check
@@ -87,15 +90,11 @@ def lateErrors (x : CheckM RangeArgs) : CheckM RangeArgs :=
 /-- The type of a call of signature `sig`, with the arguments `args`. A
 call that returns a reference, used as a value, copies the value it points
 to implicitly, unless `asRef` holds. An argument through the element of an
-`Int`, passed to a parameter that the origin names, is `notAList`, as
-before #127: the element has no memory origin, and the model passes `k`
-itself (#222). -/
-def refResult (prog : Program) (asRef : Bool) (sig : Signature) (args : List Expr) :
+`Int` passed to a parameter that the origin names is a temporary (#222):
+its value is copied there, and the reference points into the temporary,
+which is left out of the origins (`locOfAs`). -/
+def refResult (prog : Program) (asRef : Bool) (sig : Signature) (_args : List Expr) :
     CheckM Ty := do
-  if let some os := sig.origin then
-    for (prm, a) in sig.params.zip args do
-      if let .place p := a then
-        if os.contains prm.name && (← intIndexed prog p) then throw (CheckError.notAList .int)
   if sig.origin.isSome && !asRef then requireImplicitCopy prog sig.result
   pure sig.result
 
@@ -186,12 +185,66 @@ def dropCall (prog : Program) (p : Place) : CheckM Unit := do
   unless (← get).phase == .inst do return
   if let some d := destructorOf prog (← placeTy prog p) then instRecord (.call d)
 
-/-- Rejects the place `p` through the element of an `Int` passed to a
-`mut` or `ref` parameter (`rejectIntElem`): the compiler passes it as a
-temporary, which the model does not model yet (#222). -/
-def rejectIntElemArg (prog : Program) (c : Conv) (p : Place) (check : CheckM Unit) :
-    CheckM Unit := do
-  if c == .mutable || c == .ref then rejectIntElem prog p check
+/-- Checks the place `p` through the element of an `Int`, `k[i]`, passed
+to the `mut` or `ref` parameter of `prm` (#222). The compiler passes a
+temporary, which it reads with `__getitem__`: the value is initialized and
+has the parameter's type. A `mut` temporary is always mutable, so `p`
+itself must be, for the `__setitem__` that writes the temporary back; and
+it is read again once every argument is evaluated, and once more after the
+call's own changes, since it holds a reference into the `Int`'s base
+location. A `ref` temporary is an immutable copy, and no location. -/
+def passIntElem (prog : Program) (fit : Fit) (prm : Param) (p : Place) :
+    CheckM (List Place × Nat) := do
+  expectArg fit prm.ty (← readPlace prog p)
+  if prm.conv == .mutable then do
+    requireMutable p fit
+    pure ([p], ← mark)
+  else pure ([], ← mark)
+
+/-- Rejects a `mut` argument through the element of an `Int`, `k[i]`, that
+a change of the call's own arguments invalidated (#222): the temporary
+holds a location in the `Int`'s base, and the call changes the base when
+it is passed `mut`. A `ref` temporary is a copy, and no location. -/
+def recheckIntElemArgs (prog : Program) (prms : List Param) (args : List Expr)
+    (marks : List (List Place × Nat)) : CheckM Unit :=
+  match prms, args, marks with
+  | prm :: prms, a :: args, (_, k) :: marks => do
+    if prm.conv == .mutable then
+      if let .place p := a then
+        if ← intElemBool prog p then requireUnchanged prog p k
+    recheckIntElemArgs prog prms args marks
+  | _, _, _ => pure ()
+
+/-- The re-check has ended: no parameter is left to check a `mut` element
+argument against. -/
+theorem recheckIntElemArgs_params_nil (prog : Program) (args : List Expr)
+    (marks : List (List Place × Nat)) : recheckIntElemArgs prog [] args marks = pure () := rfl
+
+/-- The re-check has ended: no argument is left. -/
+theorem recheckIntElemArgs_args_nil (prog : Program) (prm : Param) (prms : List Param)
+    (marks : List (List Place × Nat)) : recheckIntElemArgs prog (prm :: prms) [] marks = pure () := rfl
+
+/-- The re-check has ended: no mark is left. -/
+theorem recheckIntElemArgs_marks_nil (prog : Program) (prm : Param) (prms : List Param)
+    (a : Expr) (args : List Expr) : recheckIntElemArgs prog (prm :: prms) (a :: args) [] = pure () := rfl
+
+/-- The step of the re-check for a place argument: a `mut` element of an
+`Int` must not have changed since its mark. -/
+theorem recheckIntElemArgs_place (prog : Program) (prm : Param) (prms : List Param) (p : Place)
+    (loc : List Place) (k : Nat) (args : List Expr) (marks : List (List Place × Nat)) :
+    recheckIntElemArgs prog (prm :: prms) (.place p :: args) ((loc, k) :: marks) = (do
+      if prm.conv == .mutable then
+        if ← intElemBool prog p then requireUnchanged prog p k
+      recheckIntElemArgs prog prms args marks) := by
+  simp only [recheckIntElemArgs]
+
+/-- The step of the re-check for an argument that is no place. -/
+theorem recheckIntElemArgs_other (prog : Program) (prm : Param) (prms : List Param) (a : Expr)
+    (loc : List Place) (k : Nat) (args : List Expr) (marks : List (List Place × Nat))
+    (notPlace : ∀ p, a ≠ .place p) :
+    recheckIntElemArgs prog (prm :: prms) (a :: args) ((loc, k) :: marks) =
+      recheckIntElemArgs prog prms args marks := by
+  cases a <;> first | exact absurd rfl (notPlace _) | (simp only [recheckIntElemArgs]; split <;> rfl)
 
 /-- Whether every index in the place `p` is an integer constant or a
 variable, which evaluating twice cannot change. -/
@@ -211,6 +264,21 @@ def passPlace (prog : Program) (fit : Fit) (callee : Name) (c : Conv) (t : Ty) (
     requireMutable p fit
   | .owned => expectArg fit t (← copyPlace prog p)
   | .out | .deinit => throw (CheckError.invalidConvention callee)
+
+/-- The places a place passed to a parameter passes: through the element
+of an `Int`, `k[i]`, passed `mut` or `ref`, the temporary the compiler
+passes (`passIntElem`, #222), and otherwise at the parameter's convention,
+read from late as itself. -/
+def passPlaceArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (p : Place) :
+    CheckM (List Place × Nat) :=
+  if prm.conv == .mutable || prm.conv == .ref then do
+    if ← intElemBool prog p then passIntElem prog fit prm p
+    else do
+      passPlace prog fit callee prm.conv prm.ty p
+      pure ([p], ← mark)
+  else do
+    passPlace prog fit callee prm.conv prm.ty p
+    pure ([p], ← mark)
 
 /-- What the compiler types of a call of `f` before it reads its first
 argument, a place: `recv` types that place, and `rest` the other

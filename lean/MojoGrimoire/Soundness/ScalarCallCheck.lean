@@ -39,11 +39,13 @@ theorem checkSetterReads (prog : Program) (e : Expr) (s : Check.State) :
     | (apply CheckReads.bindGet; intro _; exact setBack _ _ _)
     | split
 
-/-- Checking an expression statement reads the state and types the expression. -/
+/-- Checking an expression statement that is no place reads the state and
+types the expression. -/
 theorem checkedScalarExprStmt {prog : Program} {sig : FunDecl} {s : Check.State} {e : Expr}
     {L : List Name} {P : List (Name × Ty)} (mode : ScalarMode s) (fragment : OpFunctions prog)
     (noTemps : s.vars.any (isTempName ·.name) = false) (locals : LocalVars L P s.vars)
-    (h : opExpr prog P e = true) (avoid : avoids prog L e = true) :
+    (h : opExpr prog P e = true) (avoid : opListUses prog L e = true)
+    (place : ∀ p, e ≠ .place p) :
     CheckReads (checkSimple prog sig (.expr e)) s
       (fun _ => ∃ t, ScalarTypedAs prog (Strict s) s.vars e t) := by
   have typed := checkedScalarExpr mode fragment noTemps locals h avoid false
@@ -59,19 +61,148 @@ theorem checkedScalarExprStmt {prog : Program} {sig : FunDecl} {s : Check.State}
     exact CheckReads.pure s ⟨t, hty⟩
   cases e <;> first
     | exact (call ⟨_, _, rfl⟩).elim
+    | exact absurd rfl (place _)
     | (rw [Check.checkSimple_plainExpr _ _ _ rfl]
        exact CheckReads.bind typed fun t hty => CheckReads.pure s ⟨t, hty⟩)
     | simp [opExpr] at h
 
+/-- Checking a place of fields on a line of its own reaches no element and
+so needs no initialized value: only the fields are typed. -/
+theorem locateReadsFields (prog : Program) (s : Check.State) (p : Place) (x : Name)
+    (steps : List MojoGrimoire.Interp.Step) (path : fieldSteps p = some (x, steps)) :
+    CheckReads (locateReads prog p) s (fun _ => True) := by
+  match p with
+  | .var y =>
+    rw [Check.locateReads_var]
+    exact CheckReads.pure s trivial
+  | .field q f =>
+    rw [Check.locateReads_field]
+    simp only [fieldSteps, Option.map_eq_some_iff] at path
+    obtain ⟨⟨y, inner⟩, hq, -⟩ := path
+    exact locateReadsFields prog s q y inner hq
+  | .index q i => simp [fieldSteps] at path
+  | .transferred q => simp [fieldSteps] at path
+termination_by structural p
+
+/-- Checking a place on a line of its own that is no element types it and
+locates it. It does not require the variable, or the field of one, to be
+initialized. -/
+theorem checkedPlaceExprStmt {prog : Program} {sig : FunDecl} {s : Check.State} {p : Place}
+    {L : List Name} {P : List (Name × Ty)} (locals : LocalVars L P s.vars)
+    (h : opExpr prog P (.place p) = true) (avoid : opListUses prog L (.place p) = true)
+    (notElem : ∀ q i, p ≠ .index q i) :
+    CheckReads (checkSimple prog sig (.expr (.place p))) s
+      (fun _ => ∃ t, ScalarTypedAs prog False s.vars (.place p) t) := by
+  rw [Check.checkSimple_expr_place]
+  cases p with
+  | var x =>
+    have out : x ∉ L := by simpa [opListUses] using avoid
+    have notP : P.lookup x = none := by simpa [opExpr] using h
+    have tyReads : CheckReads (Check.placeTy prog (.var x)) s
+        (fun _ => ∃ v, s.vars.find? (·.name == x) = some v) := by
+      rw [Check.placeTy_var]
+      apply CheckReads.bind (lookupFound x s)
+      intro v found
+      exact CheckReads.pure s ⟨v, found⟩
+    rw [ScalarCheck.indicesOf_var, Check.locateReads_var]
+    simp only [pure_bind]
+    apply CheckReads.bind tyReads
+    intro _ ⟨v, found⟩
+    have name : v.name = x :=
+      eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
+    have scalar := locals.scalar (List.mem_of_find?_eq_some found) (by rw [name]; exact out)
+      (by rw [name]; exact notP)
+    exact CheckReads.pure s ⟨v.ty, .var found scalar.1 scalar.2 (fun absurd => absurd.elim)⟩
+  | field q f =>
+    have fr : fieldRead prog P (.field q f) = true := by simpa [opExpr] using h
+    obtain ⟨x, t, u, steps, inP, path, typed, scalar, notVar⟩ := fieldRead_parts fr
+    apply CheckReads.bind (checkIndicesFields prog s path)
+    intro _ _
+    apply CheckReads.bind (placeTyFound prog s path)
+    intro _ ⟨v, found⟩
+    refine (locateReadsFields prog s (.field q f) x steps path).weaken ?_
+    intro _ _
+    have mem := List.mem_of_find?_eq_some found
+    have name : v.name = x :=
+      eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
+    obtain ⟨ty, ro, S, hS⟩ := locals.struct mem (by rw [name]; exact inP)
+    rw [← ty] at typed
+    exact ⟨u, .field found (placeRoot_of_fieldSteps path) ⟨ro, S, hS⟩ notVar typed scalar⟩
+  | index q i => exact absurd rfl (notElem q i)
+  | transferred q => simp [opExpr, fieldRead] at h
+
+/-- Checking an element of a list variable on a line of its own checks its
+index and reads the list, which must be initialized where the checker
+validates ownership, and types the element. -/
+theorem checkedElemExprStmt {prog : Program} {sig : FunDecl} {s : Check.State} {x : Name} {i : Expr}
+    {L : List Name} {P : List (Name × Ty)} (mode : ScalarMode s) (fragment : OpFunctions prog)
+    (noTemps : s.vars.any (isTempName ·.name) = false) (locals : LocalVars L P s.vars)
+    (h : opExpr prog P (.place (.index (.var x) i)) = true)
+    (avoid : opListUses prog L (.place (.index (.var x) i)) = true) :
+    CheckReads (checkSimple prog sig (.expr (.place (.index (.var x) i)))) s
+      (fun _ => ∃ t, ScalarTypedAs prog (Strict s) s.vars (.place (.index (.var x) i)) t) := by
+  simp only [opExpr, Bool.and_eq_true, Option.isNone_iff_eq_none] at h
+  simp only [opListUses, Bool.and_eq_true, List.contains_iff_mem] at avoid
+  have index (ref : Bool) : CheckReads (checkExprAs prog ref i) (TypeCleanup.indexStateOf s)
+      (ScalarTypedAs prog (Strict s) s.vars i) :=
+    checkedScalarExpr (s := TypeCleanup.indexStateOf s) ⟨mode.phase, mode.quiet⟩ fragment noTemps locals h.2 avoid.2 ref
+  rw [Check.checkSimple_expr_place]
+  cases found : s.vars.find? (·.name == x) with
+  | none =>
+    intro c a s' ok
+    obtain ⟨_, _, indices, _⟩ := CallInput.bind_success ok
+    exact (Check.checkIndices_missing (s := {s with changes := c}) found indices).elim
+  | some v =>
+    have name : v.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
+    obtain ⟨access, u, ty, scalar⟩ :=
+      locals.list (List.mem_of_find?_eq_some found) (name ▸ avoid.1) (by rw [name]; exact h.1)
+    have list : ∀ t es, i ≠ .list t es := fun t es eq => by subst i; simp [opExpr] at h
+    have str : ∀ a, i ≠ .str a := fun a eq => by subst i; simp [opExpr] at h
+    apply CheckReads.bind (elemIndicesReads mode found ty list str index)
+    intro _ typed
+    have elemTy : CheckReads (Check.placeTy prog (.index (.var x) i)) s (· = u) := by
+      intro c t s' ok
+      rw [Check.placeTy_elem (s := {s with changes := c}) found ty] at ok
+      cases ok
+      exact ⟨rfl, rfl⟩
+    apply CheckReads.bind elemTy
+    intro _ _
+    rw [Check.locateReads_index, Check.locateReads_var, ← ScalarCheck.scalarCheckVariableRead]
+    simp only [discard, LawfulFunctor.map_const, Function.comp_apply, map_eq_pure_bind, bind_assoc, pure_bind]
+    apply CheckReads.bind (listVarReads mode found access)
+    intro _ ⟨_, init⟩
+    exact CheckReads.pure s ⟨u, .elem found access ty scalar init typed⟩
+
 /-- A checked expression statement keeps the frame and every variable's state. -/
 theorem checkedExprStmt {L : List Name} {P : List (Name × Ty)} {prog sig res s s' e} (mode : ScalarMode s)
     (locals : ScalarVars L P s.vars) (fragment : OpFunctions prog) (h : opExpr prog P e = true)
-    (avoid : avoids prog L e = true) (check : (checkSimple prog sig (.expr e)).run s = .ok ((),s')) :
+    (avoid : opListUses prog L e = true) (check : (checkSimple prog sig (.expr e)).run s = .ok ((),s')) :
     CheckedScalarStmt prog L P res (.expr e) s s' := by
-  obtain ⟨same, _, typed⟩ :=
-    checkedScalarExprStmt mode fragment locals.noTemps locals.access h avoid s.changes () s' check
-  rw [same]
-  exact .ofScope locals rfl (fun strict => RunsStmt.expr (typed.strict strict) h)
-    (ScalarChanges.unchanged _) rfl rfl rfl
+  by_cases place : ∃ p, e = .place p
+  · obtain ⟨p, rfl⟩ := place
+    by_cases elem : ∃ q i, p = .index q i
+    · obtain ⟨q, i, rfl⟩ := elem
+      obtain ⟨x, rfl⟩ : ∃ x, q = .var x := by
+        cases q with
+        | var x => exact ⟨x, rfl⟩
+        | _ => simp [opExpr, fieldRead] at h
+      obtain ⟨same, _, typed⟩ :=
+        checkedElemExprStmt mode fragment locals.noTemps locals.access h avoid s.changes () s' check
+      rw [same]
+      exact .ofScope locals rfl (fun strict => RunsStmt.exprElem (typed.strict strict))
+        (ScalarChanges.unchanged _) rfl rfl rfl
+    · have notElem : ∀ q i, p ≠ .index q i := fun q i eq => elem ⟨q, i, eq⟩
+      obtain ⟨same, _, typed⟩ :=
+        checkedPlaceExprStmt locals.access h avoid notElem s.changes () s' check
+      rw [same]
+      exact .ofScope locals rfl (fun _ => RunsStmt.exprPlace typed notElem)
+        (ScalarChanges.unchanged _) rfl rfl rfl
+  · obtain ⟨same, _, typed⟩ :=
+      checkedScalarExprStmt mode fragment locals.noTemps locals.access h avoid
+        (fun p hp => place ⟨p, hp⟩) s.changes () s' check
+    rw [same]
+    exact .ofScope locals rfl
+      (fun strict => RunsStmt.expr (typed.strict strict) h (fun q hq => place ⟨q, hq⟩))
+      (ScalarChanges.unchanged _) rfl rfl rfl
 
 end MojoGrimoire.Soundness

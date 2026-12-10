@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Places, expressions and statements: readable blocks" =>
 
-:::moduleDocs (fingerprint := "6013030504753766793")
+:::moduleDocs
 :::
 
 The places, expressions and statements of the core calculus.
@@ -38,7 +38,7 @@ never has to find a value's last use. That chapter also gives
 each temporary that a returned reference may point into a hidden variable,
 which `temp` fills (`tempName`).
 
-:::readable MojoGrimoire.Core.Place MojoGrimoire.Core.Expr (fingerprint := "12889108974156402859")
+:::readable MojoGrimoire.Core.Place MojoGrimoire.Core.Expr
 *Definition: places and expressions.* A place $`p` names a location that holds a value:
 
 ```grammar MojoGrimoire.Core.Place
@@ -117,7 +117,7 @@ Here $`n` is an integer, $`b` a boolean and $`s` a string literal.
   program contains it either: the destruction of values adds it.
 :::
 
-:::readable MojoGrimoire.Core.Stmt (fingerprint := "5996268315942938883")
+:::readable MojoGrimoire.Core.Stmt
 *Definition: statements.* A statement $`s` is one of the following, where a
 block $`s^*` is a sequence of statements:
 
@@ -141,9 +141,10 @@ An $`\mathsf{if}` with no $`\mathsf{else}` has an empty else block. The Lean
 calls the declaration `decl`, the loop `whileLoop` and the return `ret`.
 $`\mathsf{ref}~x = e` binds $`x` to the location that $`e` names, a place
 or a call that returns a reference, so that $`x` is another name for it.
-$`\_ = e` evaluates $`e` and discards it: a place, or a call that
-returns a reference, is only located, neither copied nor moved, and any
-other value is destroyed after the values that its operation last uses.
+$`\_ = e`, also written $`\mathsf{var}~\_ = e`, evaluates $`e` and
+discards it, and declares nothing: a place, or a call that returns a
+reference, is only located, neither copied nor moved, and any other value
+is destroyed after the values that its operation last uses.
 
 Only the destruction of values adds the two drop statements. $`\mathsf{drop}~p`
 takes the value out of $`p` and destroys it. An empty place makes this
@@ -152,14 +153,14 @@ holds a value. For example, on leaving a loop, a slot initialized in
 the body can still be empty if the loop ran zero times.
 :::
 
-:::readable MojoGrimoire.Core.tempName MojoGrimoire.Core.isTempName (fingerprint := "7959265706676719582")
+:::readable MojoGrimoire.Core.tempName MojoGrimoire.Core.isTempName
 *Definition: hidden variables.* The $`k`th temporary of a function body
 that the destruction of values names gets the hidden variable $`\%k`
 (`Expr.temp`). No name of a program holds `%`, so no hidden variable is
 a variable of the program, and a name that starts with `%` is one.
 :::
 
-:::readable MojoGrimoire.Core.tempsIn MojoGrimoire.Core.tempsList (fingerprint := "2111201996290306885")
+:::readable MojoGrimoire.Core.tempsIn MojoGrimoire.Core.tempsList
 *Definition: the temporaries of an expression.* These are the hidden
 variables that the `temp` expressions in an expression name, in the order
 evaluation fills them, those inside a temporary's value first; none is in
@@ -169,12 +170,13 @@ makes them and destroys them again. Those made in a call's arguments that
 die at the call die with its temporaries, the last made first.
 :::
 
-:::readable MojoGrimoire.Core.methodCallee MojoGrimoire.Core.calleeMethod MojoGrimoire.Core.inPlaceCallee MojoGrimoire.Core.boolTest (fingerprint := "6298874466711637706")
+:::readable MojoGrimoire.Core.methodCallee MojoGrimoire.Core.calleeMethod MojoGrimoire.Core.inPlaceCallee MojoGrimoire.Core.boolTest
 *Definition: method callees.* A call may name the method $`m` of the
 struct $`S` as a function, $`S.m`, which takes the receiver as its first
 argument, as Mojo's $`S.m(r, \ldots)` does: inference makes such a call of
 an operator or a call whose operand is a struct that declares the
-method. A reflected callee $`{\sim}S.m` swaps the
+method, and of a method call written through the struct's name,
+$`S.m(r, \ldots)`. A reflected callee $`{\sim}S.m` swaps the
 method's first two parameters: a reflected operator, such as $`a + b`
 that calls $`b.\mathtt{\_\_radd\_\_}(a)`, evaluates its operands left to
 right and passes the right one as the receiver. No name of a program
@@ -187,3 +189,27 @@ test under the releases that the destruction of values puts around it is
 the same test, and `not` of a test whose `__bool__` does not give a
 $`\mathsf{Bool}` inverts what it gives (`UnOp.invert`).
 :::
+
+```pins
+MojoGrimoire.Core.Place 3140173656748331168
+
+MojoGrimoire.Core.Expr 11593910691130889592
+
+MojoGrimoire.Core.Stmt 5996268315942938883
+
+MojoGrimoire.Core.tempName 3102838610598899545
+
+MojoGrimoire.Core.isTempName 15625272700452964888
+
+MojoGrimoire.Core.tempsIn 10563742693182224556
+
+MojoGrimoire.Core.tempsList 1253913538173496302
+
+MojoGrimoire.Core.methodCallee 14960764588044258106
+
+MojoGrimoire.Core.calleeMethod 12376173765103263475
+
+MojoGrimoire.Core.inPlaceCallee 66831210327192047
+
+MojoGrimoire.Core.boolTest 2399614366432885191
+```

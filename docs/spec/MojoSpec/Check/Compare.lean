@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Comparisons: readable blocks" =>
 
-:::moduleDocs (fingerprint := "16283150183535830791")
+:::moduleDocs
 :::
 
 The comparisons of arrays and of lists, and the misfits of a binary
@@ -39,21 +39,27 @@ type of the right operand, unless that is a literal too or its
 comparison does not conform (`convertsTo`, `literalFits`, `operandFit`).
 Inference gives a literal that fits that type, and validation checks
 one on the right against the parameter of the method (`rightParam`). One
-that does not fit is a type mismatch, found before the operands are
-read. A comparison with `List[u]()` is checked without conversion
-(`keepsBefore`), and so does one with a literal that holds a place whose
-value is not implicitly copyable, unless its fit decides its order: one on the left that fits a right operand that is no literal is
-converted, and one on the right that does not fit is a type mismatch. A
+that does not fit is a type mismatch, found before the elements are
+built. An empty list built by `List[u]()` is an operand of type
+`List[u]`, so a literal beside it is converted to that type like one
+beside a named list. A comparison with a literal that holds a place
+whose value is not implicitly copyable is checked without conversion,
+unless that conversion decides its order (`keepsBefore`): one on the
+left that fits a right operand that is no literal, or is `List[u]()`, is
+converted, and its copy comes as its elements are built; one on the
+right that does not fit is a type mismatch, and one that fits an array
+whose comparison does not conform is the method's `violatedConstraint`,
+both found before its elements are built. A
 literal on the left that holds an inner literal of another length than
-one where an `Int` is expected is not converted: the order of SIMD's
-failure and the reads is not yet specified. Neither is an element type
-that holds a struct, nor a literal that would initialize a `Bool`: those
-comparisons are checked without conversion.
+one where an `Int` is expected is converted too, and its constraint fails
+when the call is instantiated. Neither an element type that holds a
+struct, nor a literal that would initialize a `Bool` is converted yet:
+those comparisons are checked without conversion.
 A list of structs compared with an empty literal, `List[P]() == []`, is
 a type mismatch where Mojo gives `violatedConstraint`.
 So is a `Bool` compared with one, in the type phase (`boolLiteralMisfit`).
 
-:::readable MojoGrimoire.Check.binaryMisfit (fingerprint := "6923297633895849814")
+:::readable MojoGrimoire.Check.binaryMisfit
 *Rule: the misfit of a binary operator from its operands' types.* An
 operator whose left operand's type lacks the operator's method is
 `missingMethod` of that type and method; for $`\mathsf{and}` and
@@ -61,7 +67,7 @@ $`\mathsf{or}`, so is a right operand whose type lacks `__bool__`. Otherwise the
 (`seqMisfit`).
 :::
 
-:::readable MojoGrimoire.Check.convertsTo MojoGrimoire.Check.literalFits MojoGrimoire.Check.elemsFit (fingerprint := "11923012888202253896")
+:::readable MojoGrimoire.Check.convertsTo MojoGrimoire.Check.literalFits MojoGrimoire.Check.elemsFit
 *Rule: a literal that fits the other operand's type.* A comparison
 converts a literal operand to the type $`t` of its other operand when it
 compares $`t` (`seqCompare`) and $`t` is an array, or a list compared by
@@ -78,15 +84,13 @@ that has a type, such as `List[u]()` or one that inference typed. A literal fits
 other type, except that whether one fits $`\mathsf{Bool}` is not yet
 specified: that fit, and the fit of an element whose type the form does not
 give, is unknown, and so is the fit of a literal with an unknown element
-and no element that does not fit. On the left, so is the fit of an
-inner literal of another length than one where an $`\mathsf{Int}` is
-expected: the order of SIMD's failure and the reads is not yet
-specified, and such a literal is checked without conversion.
-Off the left, such an inner literal fits as Mojo types it, which
-the type phase uses (`typedSimdLeft`).
+and no element that does not fit. An inner literal of another length
+than one where an $`\mathsf{Int}` is expected fits as Mojo types it: the
+comparison converts it, and its constraint fails when the call is
+instantiated.
 :::
 
-:::readable MojoGrimoire.Check.nestedTest MojoGrimoire.Check.lackingTy (fingerprint := "2639297017258400715")
+:::readable MojoGrimoire.Check.nestedTest MojoGrimoire.Check.lackingTy
 *Rule: the operands of a test.* For $`\mathsf{and}` and
 $`\mathsf{or}`, the misfit needs of an operand only whether its form
 gives a type that lacks `__bool__`, such as a struct without it, an
@@ -96,7 +100,7 @@ when that gives none, the form of the whole nested test is not computed,
 which keeps the check of a chain of tests linear in its length.
 :::
 
-:::readable MojoGrimoire.Check.literalTy MojoGrimoire.Check.holdsLiteral MojoGrimoire.Check.operandFit MojoGrimoire.Check.fitTy MojoGrimoire.Check.operandMisfit MojoGrimoire.Check.byRef (fingerprint := "3093703696969172916")
+:::readable MojoGrimoire.Check.literalTy MojoGrimoire.Check.holdsLiteral MojoGrimoire.Check.operandFit MojoGrimoire.Check.fitTy MojoGrimoire.Check.operandMisfit MojoGrimoire.Check.byRef
 *Rule: operands of a comparison of arrays or lists.* The misfit of a
 binary operator is found from its operands' forms before they are read
 (`operandTy`).
@@ -105,11 +109,15 @@ $`\mathsf{and}` and $`\mathsf{or}` ask of their operands only what
 `lackingTy` gives. A literal on the right of a comparison is converted to
 the type of the left operand, and one on the left to the type of the
 right operand unless that is a literal too; a literal that fits takes
-that type (`operandFit`, `fitTy`). A literal on the right that does not
-fit, or one on the left that does not fit and has a type of its own, is
-a type mismatch, before the operands are read. A literal on the left
+that type (`operandFit`, `fitTy`). A literal
+that already has a type of its own, such as $`\mathsf{List}[u]()`, is not
+converted: it is an operand of that type. A literal on the right that
+does not fit is a type mismatch, before the operands are read; so is one
+on the left that has no type of its own, whose elements give it one,
+that does not fit. A literal on the left
 that does not fit keeps its own type, and the right operand is then
-converted to it. A comparison that is checked without conversion
+converted to it; one with no type at all is left to the checks that
+follow. A comparison that is checked without conversion
 (`keepsBefore`) takes them, also when it is asked whether its right
 operand is passed by reference. A literal whose fit is unknown gives no type, and is
 left to the checks that follow, as without conversion. A $`\mathsf{Bool}` on
@@ -124,19 +132,20 @@ unknown and which inference did not give the operand's type, beside a
 list, or an array when that literal holds a literal.
 :::
 
-:::readable MojoGrimoire.Check.literalPlaces MojoGrimoire.Check.placesOf MojoGrimoire.Check.heldCopy MojoGrimoire.Check.emptyList MojoGrimoire.Check.keepsBefore MojoGrimoire.Check.Before.holdsLiteral MojoGrimoire.Check.Before.convertsLiteral MojoGrimoire.Check.Before.operandMisfit MojoGrimoire.Check.Before.byRef MojoGrimoire.Check.Before.rightParam (fingerprint := "2609366087799509406")
+:::readable MojoGrimoire.Check.literalPlaces MojoGrimoire.Check.placesOf MojoGrimoire.Check.heldCopy MojoGrimoire.Check.emptyList MojoGrimoire.Check.keepsBefore MojoGrimoire.Check.Before.holdsLiteral MojoGrimoire.Check.Before.convertsLiteral MojoGrimoire.Check.Before.operandMisfit MojoGrimoire.Check.Before.byRef MojoGrimoire.Check.Before.rightParam
 *Rule: comparisons that are checked without conversion.* A
-literal holds the places that are its elements, at any depth. A
-comparison of which either operand is an empty list built by
-`List[u]()`, which is no literal Mojo converts, is checked
-without conversion, and so does one of which either operand is a
-literal that holds a place whose value is not implicitly copyable, but
-where its fit to the other operand's type decides its order.
+literal holds the places that are its elements, at any depth. An empty
+literal built by `List[u]()` has the type `List[u]`, and a comparison
+asks whether the other operand is one only when it builds a literal
+that holds a place whose value is not implicitly copyable (`emptyList`).
+A comparison of which either operand is such a literal is checked
+without conversion, but where its fit to the other operand's type
+decides its order.
 Such a literal on the left that fits the type of a right operand that is
-no literal is converted, and the place is copied as its elements are
-built. One on the right that does not fit the type of a left operand
-that holds no such place is a type mismatch, found before its elements
-are built. Without conversion, a comparison with a literal that Mojo
+no literal, or is `List[u]()`, is converted, and the place is copied as
+its elements are built. One on the right that does not fit the type of
+a left operand that holds no such place is a type mismatch, found before
+its elements are built. Without conversion, a comparison with a literal that Mojo
 converts, one that holds a literal with types not known to be the same,
 or one with no type of its own beside a list, found no misfit from the
 forms of its operands, passed neither by reference, and checked only a
@@ -145,7 +154,7 @@ of the list's type. A $`\mathsf{Bool}` compared with an empty literal is
 a type mismatch there too (`boolLiteralMisfit`).
 :::
 
-:::readable MojoGrimoire.Check.rightParam MojoGrimoire.Check.rightParamOf (fingerprint := "4211615316090333299")
+:::readable MojoGrimoire.Check.rightParam MojoGrimoire.Check.rightParamOf
 *Rule: a right operand checked as an argument.* When the left operand of
 a binary operator other than $`\mathsf{and}` and $`\mathsf{or}` is an
 integer literal, the right one is the argument `rhs`, an
@@ -161,7 +170,7 @@ and which of the two applies is decided before the left operand is read
 (`rightParamOf`).
 :::
 
-:::readable MojoGrimoire.Check.methodBinaryTy (fingerprint := "10037846033912567083")
+:::readable MojoGrimoire.Check.methodBinaryTy
 *Rule: the result of a binary operator, once its operands are checked.*
 A method that an operand's type lacks is `missingMethod`, and a
 comparison of arrays or lists that does not fit is its misfit, found
@@ -171,14 +180,69 @@ $`\mathsf{and}` and $`\mathsf{or}` on operands of the same struct type, or two $
 that decides, of that type: each place operand was copied, implicitly.
 :::
 
-:::readable MojoGrimoire.Check.calledMethodSig (fingerprint := "11397204562476547955")
+:::readable MojoGrimoire.Check.calledMethodSig
 *Rule: a called field.* A method call $`p.m(e^*)` has the signature of
 the method $`m` of its receiver's type (`methodSig`). When the type has
 no such method but a field $`m`, the call is one of the field: when the
 field's type has no `__call__`, it is `missingMethod` of that type and
 `__call__`, once the arguments are typed, since Mojo finds the
-field and types them before it looks up `__call__`. Otherwise the
-error of `methodSig` stands. A field whose struct type declares
+field and types them before it looks up `__call__`. A call that no
+method of the name fits is `noMatchingMethod` once the arguments are
+typed too. Otherwise the error of `methodSig` stands. A field whose struct type declares
 `__call__` never reaches this rule: inference makes the call one of the
 method, on the place $`p.m`.
 :::
+
+```pins
+MojoGrimoire.Check.binaryMisfit 6923297633895849814
+
+MojoGrimoire.Check.convertsTo 16975883388625724563
+
+MojoGrimoire.Check.literalFits 227200864963008548
+
+MojoGrimoire.Check.elemsFit 3247666015039114751
+
+MojoGrimoire.Check.nestedTest 6591903967742504066
+
+MojoGrimoire.Check.lackingTy 7031919762825704802
+
+MojoGrimoire.Check.literalTy 6427052623030964828
+
+MojoGrimoire.Check.holdsLiteral 14076027834999513687
+
+MojoGrimoire.Check.operandFit 10123559716764237148
+
+MojoGrimoire.Check.fitTy 10411612434990089336
+
+MojoGrimoire.Check.operandMisfit 3034760733792474980
+
+MojoGrimoire.Check.byRef 113075345874478027
+
+MojoGrimoire.Check.literalPlaces 1742069078687125591
+
+MojoGrimoire.Check.placesOf 9578347882953329643
+
+MojoGrimoire.Check.heldCopy 9851196759255999419
+
+MojoGrimoire.Check.emptyList 11068117697733821647
+
+MojoGrimoire.Check.keepsBefore 13390046641471686257
+
+MojoGrimoire.Check.Before.holdsLiteral 15024065194172290166
+
+MojoGrimoire.Check.Before.convertsLiteral 6743606689397884541
+
+MojoGrimoire.Check.Before.operandMisfit 12010535847226773057
+
+MojoGrimoire.Check.Before.byRef 4261525148402296500
+
+MojoGrimoire.Check.Before.rightParam 2428923306834916327
+
+MojoGrimoire.Check.rightParam 4835505971228234285
+
+MojoGrimoire.Check.rightParamOf 7886158151512438097
+
+MojoGrimoire.Check.methodBinaryTy 10037846033912567083
+
+MojoGrimoire.Check.calledMethodSig 10549153273629311487
+```

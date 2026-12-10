@@ -3,7 +3,9 @@ import MojoGrimoire.Check.State
 
 /-!
 The arguments and operands of the evaluator (`MojoGrimoire.Interp.Eval`):
-what a call receives, what evaluation finds of an operand before it
+what a call receives, an element of an `Int` passed `mut` receiving a
+temporary together with the `Int` it is written back into (#222); what
+evaluation finds of an operand before it
 reads it once every operand of its operation is evaluated, the order in
 which an operation reads its operands and a call reads its arguments,
 and the binding of a function's parameters to its arguments.
@@ -31,11 +33,15 @@ open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- An argument as a call receives it: a place, passed by reference, or a
 value, passed by moving or copying it. `temp` is a value passed to a
-borrowing parameter in its own slot, which the caller destroys after the call. -/
+borrowing parameter in its own slot, which the caller destroys after the call.
+`tempBack base r` is the temporary that the element of an `Int` passed `mut`
+is (#222): its value is copied from the base location `base` into the slot
+`r`, and the caller writes it back into `base` once the call returns. -/
 inductive Arg where
   | place (r : Ref)
   | value (v : Value)
   | temp (r : Ref)
+  | tempBack (base : Ref) (r : Ref)
 
 mutual
 /-- An operand as evaluation first finds it: a place passed by value, or
@@ -80,6 +86,14 @@ def Operand.hasGetter : Operand → Bool
   | .literal os _ => os.any hasGetter
   | _ => false
 
+/-- When the element `o` of a literal is read once the literal is built:
+the elements in source order, `2`, as `Operand.rank` ranks a plain
+operand, and a place that a transfer moves last, `3`, so that a nested
+literal is built before its later sibling moves a place (#308). -/
+def Operand.literalRank : Operand → Nat
+  | .moved _ => 3
+  | _ => 2
+
 /-- When the operand `o` is read among its operation's: a subscript read
 late, and a literal that reads one, `1`, before any other, `2`, and a
 place that a transfer moves, `3`, after every literal and place is read.
@@ -119,13 +133,33 @@ def loadFirst {α β : Type} (rank : α → Nat) (load : α → EvalM β) (xs : 
       if rank x == r then out := out.set! i (some (← load x))
   pure (out.toList.filterMap id)
 
+/-- The values of the elements `os` of a literal once it is built, each
+read by `load`, in source order but for a transfer (`literalRank`). -/
+def literalValues (load : Operand → EvalM Value) (os : List Operand) : EvalM (List Value) :=
+  loadFirst Operand.literalRank load os
+
+/-- The value of a literal once it is built: its elements' values
+(`literalValues`), copied into the list. -/
+def literalValue (load : Operand → EvalM Value) (os : List Operand) : EvalM Value := do
+  pure (.list ((← literalValues load os).map Value.narrow))
+
 /-- The getter, its arguments and its drops, of the operand `e` when it is
-a subscript read late (`MojoGrimoire.Check.lateGetter`). -/
+a subscript read late (`MojoGrimoire.Check.lateGetter`), wrapped or not
+with the hidden variable that its getter fills. -/
 def lateCall (prog : Program) :
     Expr → Option (Name × List Expr × List Place × List Place × List Place)
   | .call f args => if lateGetter prog f then some (f, args, [], [], []) else none
   | .withDrops (.call f args) pre early post =>
     if lateGetter prog f then some (f, args, pre, early, post) else none
+  | .temp _ e => lateCall prog e
+  | _ => none
+
+/-- The hidden variable that elaboration gives a subscript read late as a
+temporary origin argument (`MojoGrimoire.Elab.isTempArg`), and the call
+whose getter fills it: `Expr.temp x e` where `e` is such a subscript
+(#378). -/
+def lateTemp (prog : Program) : Expr → Option (Name × Expr)
+  | .temp x e => if (lateCall prog e).isSome then some (x, e) else none
   | _ => none
 
 /-- The variables a function starts with: its parameters bound to the
@@ -148,6 +182,6 @@ def bindParams (prog : Program) (fuel : Nat) : List Param → List Arg → EvalM
             unless prm.conv == .out do discard (readRef r (elements := false))
             pure ⟨r, false, prm.ty, false⟩
           | .value v => do pure ⟨← alloc v.narrow, prm.conv == .owned, prm.ty, false⟩
-          | .temp r => pure ⟨r, false, prm.ty, false⟩
+          | .temp r | .tempBack _ r => pure ⟨r, false, prm.ty, false⟩
         pure ((prm.name, b) :: bound)
   | [], _ => pure []

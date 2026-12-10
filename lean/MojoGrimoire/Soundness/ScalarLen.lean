@@ -4,7 +4,7 @@ import MojoGrimoire.Soundness.StructEval
 /-!
 The standard library's `len`, called when the program declares no
 function of that name, on an argument that reads an `Int`, a SIMD vector
-of width one, or a list (`lenOf`). A variable passed to it is read where it is;
+of width one, or a list (`lenOf`). A place passed to it is read at its location;
 any other argument is evaluated, with the effects of the calls in it,
 and its value, a scalar, is destroyed, which changes nothing. The call
 gives `1` of an `Int` and the length of a list, and nothing when it is a
@@ -14,11 +14,10 @@ statement.
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
-/-- The value that `len` reads of a well-typed `Int` argument is an
-`Int`, and its evaluation overwrites only scalars in cells of the
-variables. -/
+/-- A scalar argument of `len` yields an integer. The place case uses the
+located operand and reads the scalar without requiring any list elements. -/
 theorem evalListArg_int {prog : Program} {vars : List VarState} {env : Env} {m : Machine} {a : Expr}
-    (fuel : Nat) (typed : ScalarTyped prog vars a .int) (runs : ScalarRuns prog vars env a .int)
+    (fuel : Nat) (runs : ScalarRuns prog vars env a .int)
     (calls : SafeCalls prog fuel) (frame : ScalarFrame prog m.store vars env) :
     Executes (evalListArg prog fuel env a (elements := false)) m
       (fun v store => (∃ k, v = .int k ∨ v = .intLit k) ∧ Overwrites env m.store store) := by
@@ -27,29 +26,16 @@ theorem evalListArg_int {prog : Program} {vars : List VarState} {env : Env} {m :
   | succ n =>
     cases a
     case place p =>
-      simp only [evalListArg]
+      have operand := (runs (n + 1) m calls frame).operand
+      rw [evalOperand] at operand
+      have located := (operand.unnested 1).unmap Operand.loc
+      rw [evalListArg]
       apply Executes.nested 1
-      generalize hint : Ty.int = t at typed
-      cases typed with
-      | field found root param _ typed scalar =>
-        obtain ⟨w, hw, read⟩ := fieldRead_run frame found root param typed scalar
-        rw [← hint] at hw
-        obtain ⟨k, hk⟩ := hw.int_cases
-        refine (read n false).executes.weaken ?_
-        rintro _ _ ⟨rfl, rfl⟩
-        exact ⟨⟨k, hk⟩, Overwrites.refl _ _⟩
-      | @var x _ found scalar init =>
-        have name : _ = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
-        obtain ⟨loc, w, lookup, slot, cell⟩ := frame.lookup (List.mem_of_find?_eq_some found) scalar
-        rw [name] at lookup
-        have hw := (cell.full (init trivial)).toScalar scalar
-        rw [← hint] at hw
-        obtain ⟨k, hk⟩ := hw.int_cases
-        have read : ReadOnly (do readRef (← placeRef prog n env (.var x)) false) m w :=
-          (readVariableRef lookup prog n m).bind (f := fun r => readRef r false) (readRoot slot hw false)
-        refine read.executes.weaken ?_
-        rintro _ _ ⟨rfl, rfl⟩
-        exact ⟨⟨k, hk⟩, Overwrites.refl _ _⟩
+      refine located.bind fun r state ⟨located, grown⟩ => ?_
+      cases located with
+      | loc slot part typed =>
+        exact (readPart slot part typed false).executes.weaken
+          fun _ _ ⟨eq, same⟩ => ⟨eq ▸ typed.int_cases, same ▸ grown⟩
     all_goals
       simp only [evalListArg]
       apply Executes.nested 1
@@ -107,7 +93,7 @@ theorem evalCall_len {prog : Program} {env : Env} {m : Machine} {a : Expr} {P : 
     rintro v s0 ⟨⟨w, k, hw, hk, rfl⟩, e0⟩
     have made : madeBy 0 [] [] = [] := rfl
     have none : ∀ g : Made → EvalM Unit, ([] : List Made).forM g = pure () := fun _ => rfl
-    simp only [pure_bind, bind_assoc, made, dropMade, List.reverse_nil, none, Bool.and_true]
+    simp only [pure_bind, bind_assoc, made, dropMade, Bool.and_true]
     apply (dropEmptyRead prog j env s0).bindExec
     apply (dropEmptyRead prog j env s0).bindExec
     cases discard

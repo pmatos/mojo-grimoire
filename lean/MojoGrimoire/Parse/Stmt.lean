@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.BuiltinNames
 import MojoGrimoire.Parse.Expr
 
 /-!
@@ -10,9 +11,13 @@ the `else` block. `print(…)` is a statement of its own, and `x += e`,
 `x` and `e`, which inference replaces: by `x.__iadd__(e)` when `x` is a
 struct, and otherwise by `x = x + e`, `x = x - e` or `x = x * e` (#191).
 No name of a program is such a callee. `_ = e` is the statement
-`discard e` (#250). `break` and `continue` are calls
-of callees of their names too (`loopExits`). A string literal on a line
-of its own, a docstring, is skipped. The line where each statement
+`discard e` (#250), and so is `var _ = e`, which declares nothing, so
+that a read of `_` after either is `unknownVariable` (#399). `var _: T = e`,
+`var _: T`, `var _` and `ref _ = e` still declare `_` (#401, #756), and a
+function, a struct or a field may still be named `_` (#770). `break` and
+`continue` are calls of callees
+of their names too (`loopExits`). A string literal on a line of its own,
+a docstring, is skipped. The line where each statement
 starts is recorded with its function, and each function with its struct
 and the line of its `def`, for the check of the constructs outside the
 subset (`MojoGrimoire.Parse.Subset`). A function or a method declared
@@ -58,9 +63,11 @@ def simpleStmt (fuel : Nat) : P Stmt :=
       if (← peek) == some .newline then pure (.ret none) else pure (.ret (some (← expr n)))
     else if ← acceptKw "var" then
       let x ← declName
-      let t ← if ← acceptSym ":" then ty n else pure .unknown
+      let t ← if ← acceptSym ":" then pure (some (← ty n)) else pure none
       let init ← if ← acceptSym "=" then pure (some (← expr n)) else pure none
-      pure (.decl x t init)
+      match x, t, init with
+      | "_", none, some e => pure (.discard e)
+      | _, t, init => pure (.decl x (t.getD .unknown) init)
     else if ← acceptKw "ref" then
       let x ← declName
       expectSym "="
@@ -283,9 +290,11 @@ def members (s : Name) : Nat → StructDecl → List Member → P (StructDecl ×
       | "__init__" =>
         members s n { sd with init := some fd, replacedInits := sd.replacedInits ++ sd.init.toList }
           (ms.filter (· != .init) ++ [.init])
-      | "__deinit__" => do
+      | "__deinit__" | "__del__" => do
+        let decl := if fd.name == "__del__" then { fd with name := "__deinit__" } else fd
         modify (PState.deinitScope s)
-        members s n { sd with deinit := some fd.body } (ms.filter (· != .deinit) ++ [.deinit])
+        members s n { sd with deinit := some decl.body, replacedInits := sd.replacedInits ++ [decl] }
+          (ms.filter (· != .deinit) ++ [.deinit])
       | _ => members s n { sd with methods := sd.methods ++ [fd] } (ms ++ [.method sd.methods.length])
     | _ => fail "expected a field or a method"
 
@@ -299,7 +308,13 @@ def structDecl (fieldwise : Bool) (fuel : Nat) : P (StructDecl × List Member) :
   expectNewline
   unless (← peek) == some .indent do fail "expected an indented struct body"
   let _ ← next
-  members s fuel ⟨s, [], copying, fieldwise, none, none, [], [], registerPassable⟩ []
+  let (sd, ms) ← members s fuel ⟨s, [], copying, fieldwise, none, none, [], [], registerPassable⟩ []
+  -- The destructor declarations follow the initializers, in source order,
+  -- so that the printer, which writes the one group at `__init__` and the
+  -- other at the destructor, reads back the same list.
+  pure ({ sd with replacedInits :=
+      (sd.replacedInits.filter fun fd => fd.name != "__deinit__" && fd.name != "__del__") ++
+      sd.deinitDecls }, ms)
 
 /-- The program `prog` with the struct `sd`, whose members stand in the
 order `ms`, declared after its other declarations. -/
@@ -340,13 +355,17 @@ def decls : Nat → Program → P Program
 /-- Parses the text of a `.mojo` file, before inference, and gives each
 function, method, initializer and destructor in the order of the file,
 with the lines where its statements start, in the order that a walk of its
-body visits them, each statement before the statements it holds. -/
+body visits them, each statement before the statements it holds. The
+builtin type names that the program's structs take are bound to them
+(`bindBuiltinNames`), in the declarations it gives too. -/
 def parseLines (source : String) :
     Except SyntaxError (Program × List (FunDecl × List Nat) × List Declared) := do
   let toks ← lex source
-  let (prog, st) ← (decls (10 * toks.length + 100) { structs := [], funs := [] }).run
+  let (raw, st) ← (decls (10 * toks.length + 100) { structs := [], funs := [] }).run
     ⟨toks, [], [], []⟩
-  pure (prog, st.bodies.reverse, st.declared.reverse)
+  let prog := bindBuiltinNames raw
+  pure (prog, st.bodies.reverse,
+    st.declared.reverse.map fun d => { d with decl := FunDecl.bindBuiltin raw d.decl })
 
 /-- Parses the text of a `.mojo` file, before inference. -/
 def parseRaw (source : String) : Except SyntaxError Program := do

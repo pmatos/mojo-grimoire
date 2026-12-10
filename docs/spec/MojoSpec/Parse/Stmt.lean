@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Statements and declarations: readable blocks" =>
 
-:::moduleDocs (fingerprint := "5597987856998318272")
+:::moduleDocs
 :::
 
 The syntax of statements, blocks, functions, structs and programs.
@@ -25,7 +25,10 @@ the `else` block. `print(…)` is a statement of its own, and `x += e`,
 `x` and `e`, which inference replaces: by `x.__iadd__(e)` when `x` is a
 struct, and otherwise by `x = x + e`, `x = x - e` or `x = x * e`.
 No name of a program is such a callee. `_ = e` is the statement
-`discard e`. An expression beginning with unary `-` or `not` is also an
+`discard e`, and so is `var _ = e`, which declares nothing, so that a
+read of `_` after either is `unknownVariable`. `var _: T = e`, `var _: T`,
+`var _` and `ref _ = e` still declare `_`, and a function, a struct or a
+field may still be named `_`. An expression beginning with unary `-` or `not` is also an
 expression statement. `break` and `continue` are calls
 of callees of their names too (`loopExits`). A string literal on a line
 of its own, a docstring, is skipped. The line where each statement
@@ -39,7 +42,7 @@ their type. A struct's conformances say how it is copied:
 `ImplicitlyCopyable` implicitly, as `TrivialRegisterPassable`, which
 implies it; `Copyable` explicitly; and otherwise not at all.
 
-:::readable MojoGrimoire.Parse.augOps MojoGrimoire.Parse.augCallee MojoGrimoire.Parse.exprStmt (fingerprint := "8100351847032375515")
+:::readable MojoGrimoire.Parse.augOps MojoGrimoire.Parse.augCallee MojoGrimoire.Parse.exprStmt
 *Definition: sugar.* `p += e`, `p -= e` and `p *= e` are read as calls of
 the callees `+=`, `-=` and `*=` with $`p` and $`e`, which no name of a
 program is: inference replaces each with a call of the in-place method of
@@ -52,7 +55,7 @@ function or struct of a program has, since both are keywords. Both are outside t
 subset, which the check of the constructs outside it reports.
 :::
 
-:::readable MojoGrimoire.Parse.simpleStmt MojoGrimoire.Parse.exprTail MojoGrimoire.Parse.stmt MojoGrimoire.Parse.ifRest MojoGrimoire.Parse.block MojoGrimoire.Parse.stmts (fingerprint := "3996972570600403062")
+:::readable MojoGrimoire.Parse.simpleStmt MojoGrimoire.Parse.exprTail MojoGrimoire.Parse.stmt MojoGrimoire.Parse.ifRest MojoGrimoire.Parse.block MojoGrimoire.Parse.stmts
 *Definition: statements and blocks.*
 
 $$`\begin{array}{lcl}
@@ -77,10 +80,11 @@ whose first operand is that chain. The line where each statement starts is
 recorded, an `elif`'s and a simple statement's on the line of its block's
 `:` included, each statement before the statements it holds. The name of a
 `var` or `ref` declaration is read by `declName`, so `fn` there is the
-syntax error for `fn`.
+syntax error for `fn`. A declaration $`\mathsf{var}~\_ = e`, with no type,
+declares nothing: it is the discard statement $`\_ = e`.
 :::
 
-:::readable MojoGrimoire.Parse.conv MojoGrimoire.Parse.params MojoGrimoire.Parse.originNames MojoGrimoire.Parse.funDecl (fingerprint := "5150492073254384094")
+:::readable MojoGrimoire.Parse.conv MojoGrimoire.Parse.params MojoGrimoire.Parse.originNames MojoGrimoire.Parse.funDecl
 *Definition: functions.*
 
 $$`\begin{array}{lcl}
@@ -106,7 +110,7 @@ the struct it belongs to and the line of its `def`, for the check of
 overloads.
 :::
 
-:::readable MojoGrimoire.Parse.conformances MojoGrimoire.Parse.PState.deinitScope MojoGrimoire.Parse.members MojoGrimoire.Parse.structDecl (fingerprint := "18295864707366263513")
+:::readable MojoGrimoire.Parse.conformances MojoGrimoire.Parse.PState.deinitScope MojoGrimoire.Parse.members MojoGrimoire.Parse.structDecl
 *Definition: structs.*
 
 $$`\begin{array}{lcl}
@@ -121,16 +125,20 @@ also makes the struct's values used by value. Other conformances, such
 as `Movable`, are read and ignored. Parentheses after
 the name hold at least one conformance. The method `__init__` is the
 initializer, the last one declared, with the ones before it kept apart,
-and the body of `__deinit__` is the destructor; every other
-function is a method. The destructor is recorded with `self` alone as its
-parameter (`deinitScope`), the scope in which validation checks it.
+and the bodies of `__deinit__` and of `__del__`, the destructor's older
+name, are the destructor's; every other function is a method. The
+destructor's declarations are recorded in source order, and the last
+one's body is the destructor's. The destructor is recorded with `self`
+alone as its parameter (`deinitScope`), the scope in which validation
+checks it.
 The syntax also gives the order of the members in the source: each field
-and each method where it stands, and a second `__init__` or `__deinit__`,
-which replaces the first, where it stands. A member declared with `fn`
+and each method where it stands, and a second `__init__`, or the last of
+a struct's destructors, where it stands; a second destructor is a
+redefinition. A member declared with `fn`
 is a syntax error (`fnRemoved`).
 :::
 
-:::readable MojoGrimoire.Parse.addStruct MojoGrimoire.Parse.addFun MojoGrimoire.Parse.decls MojoGrimoire.Parse.parseLines MojoGrimoire.Parse.parseRaw (fingerprint := "15838344383999612698")
+:::readable MojoGrimoire.Parse.addStruct MojoGrimoire.Parse.addFun MojoGrimoire.Parse.decls MojoGrimoire.Parse.parseLines MojoGrimoire.Parse.parseRaw
 *Definition: programs.* A program is a sequence of structs and functions,
 in any order, which the program's order of declarations records, each
 struct with the order of its members. The only decorator is
@@ -138,5 +146,53 @@ struct with the order of its members. The only decorator is
 (`fnRemoved`), after the decorator too. `parseLines` also gives every function, method,
 initializer and destructor in the order of the file, with the lines of its
 statements, and each declaration, a replaced `__init__` or `__deinit__`
-included, with its struct and the line of its `def`.
+included, with its struct and the line of its `def`. The builtin type names
+that the program's structs take are bound to them as it is read
+(`bindBuiltinNames`).
 :::
+
+```pins
+MojoGrimoire.Parse.augOps 6447526159147855332
+
+MojoGrimoire.Parse.augCallee 12094097229775910933
+
+MojoGrimoire.Parse.exprStmt 7115006509255472202
+
+MojoGrimoire.Parse.simpleStmt 2121593437390682015
+
+MojoGrimoire.Parse.exprTail 145491310699957507
+
+MojoGrimoire.Parse.stmt 14691214159068150313
+
+MojoGrimoire.Parse.ifRest 5170045111129149800
+
+MojoGrimoire.Parse.block 6035901732283426403
+
+MojoGrimoire.Parse.stmts 3646600636210939333
+
+MojoGrimoire.Parse.conv 15067084690251421340
+
+MojoGrimoire.Parse.params 4698112743774337976
+
+MojoGrimoire.Parse.originNames 4513044248210237696
+
+MojoGrimoire.Parse.funDecl 3877444057820000181
+
+MojoGrimoire.Parse.conformances 7238771745561158631
+
+MojoGrimoire.Parse.PState.deinitScope 9659931752313621713
+
+MojoGrimoire.Parse.members 7923946204558282364
+
+MojoGrimoire.Parse.structDecl 6984958496369483924
+
+MojoGrimoire.Parse.addStruct 1547940709712580163
+
+MojoGrimoire.Parse.addFun 7896299472636129246
+
+MojoGrimoire.Parse.decls 6988410408260135465
+
+MojoGrimoire.Parse.parseLines 13673098709760676241
+
+MojoGrimoire.Parse.parseRaw 18278574751963141852
+```

@@ -13,24 +13,24 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Declaration shapes: readable blocks" =>
 
-:::moduleDocs (fingerprint := "2373760850893535916")
+:::moduleDocs
 :::
 
 The conventions the parameters of each declaration may have, checked on
 the declaration alone, before its body.
 
-:::readable MojoGrimoire.Check.checkFunctionName MojoGrimoire.Check.checkConventions (fingerprint := "4770265215656434887")
-*Rule: free functions and conventions.* A free function named `__init__`
-or `__deinit__` is rejected before its body, as `notAMethod`: such a name
-belongs to a method. A function or a method has at most one `out`
-parameter, its result or its receiver, and only the `self` of
+:::readable MojoGrimoire.Check.checkFunctionName MojoGrimoire.Check.checkOuts MojoGrimoire.Check.checkConventions
+*Rule: free functions and conventions.* A free function named `__init__`,
+`__deinit__` or `__del__` is rejected before its body, as `notAMethod`:
+such a name belongs to a method. A function or a method has at most one
+`out` parameter, its result or its receiver, and only the `self` of
 `__deinit__` may be `deinit`; a method may take a later `deinit`
 parameter of its struct's type (`checkMethodShape`). A free function's
 `out` parameter named `self` is outside the subset
 (`MojoGrimoire.Parse.Subset`), so validation never sees it.
 :::
 
-:::readable MojoGrimoire.Check.checkMethodShape MojoGrimoire.Check.checkInitShape (fingerprint := "4959099799283618304")
+:::readable MojoGrimoire.Check.checkMethodShape MojoGrimoire.Check.checkInitShape
 *Rule: methods and initializers.* A method of the struct $`S` has a first
 parameter `self` of type $`S`, `read`, `mut`, `var`, `ref` or `out`, never
 `deinit` ($`\mathtt{invalidSelf}`). A method whose `self` is `out`
@@ -43,3 +43,29 @@ initializer's first parameter is `out self` of type $`S`, it returns
 nothing, and its other parameters have the conventions of a free
 function's.
 :::
+
+:::readable MojoGrimoire.Check.checkDeinitShape MojoGrimoire.Check.checkDeinitDecls
+*Rule: destructors.* A destructor, `__deinit__` or its older name
+`__del__`, has one parameter, of the struct's type, passed `deinit` or
+`var`, and no result. Its parameter may be named anything. A missing
+`self` is `invalidSelf`, as is one of another type or another convention;
+a second parameter is `arityMismatch` ($`\mathtt{invalidReturn}` a
+result). A struct declares one destructor: a second declaration is
+`duplicate`.
+:::
+
+```pins
+MojoGrimoire.Check.checkFunctionName 7616571064208950693
+
+MojoGrimoire.Check.checkConventions 744751437337314303
+
+MojoGrimoire.Check.checkMethodShape 12919906798226154301
+
+MojoGrimoire.Check.checkInitShape 10009827657242986690
+
+MojoGrimoire.Check.checkDeinitShape 9781113621620135900
+
+MojoGrimoire.Check.checkDeinitDecls 8117805939116707894
+
+MojoGrimoire.Check.checkOuts 3323942074103740561
+```

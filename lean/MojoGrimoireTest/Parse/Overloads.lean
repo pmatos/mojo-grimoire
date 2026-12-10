@@ -59,46 +59,84 @@ private def dupF : Option Outcome := some (.rejected ⟨"", .duplicate "f"⟩)
 
 private def dupM : Option Outcome := some (.rejected ⟨"S", .duplicate "m"⟩)
 
+private def dupInit : Option Outcome := some (.rejected ⟨"S", .duplicate "__init__"⟩)
+
+private def dupDeinit : Option Outcome := some (.rejected ⟨"S", .duplicate "__deinit__"⟩)
+
+/-- The struct `S`, on lines 1 to 4, with two initializers of the
+parameters `a`, on lines 5 and 6, and `b`, on lines 7 and 8, then `main`.
+-/
+private def twoInits (a b : String) : List String :=
+  ["struct S:", "    var v: Int", s!"    def __init__({a}):", "        pass",
+   s!"    def __init__({b}):", "        pass", "def main():", "    print(1)"]
+
+/-- The struct `S`, on lines 1 to 4, with two destructors of the
+parameters `a`, on lines 5 and 6, and `b`, on lines 7 and 8, then `main`,
+named `n`, `__deinit__` or `__del__`.
+-/
+private def twoDestructors (n : String) (a b : String) : List String :=
+  ["struct S:", "    var v: Int", "    def __init__(out self):", "        self.v = 0",
+   s!"    def {n}({a}):", "        pass", s!"    def {n}({b}):", "        pass",
+   "def main():", "    print(1)"]
+
 -- Overloads that the compiler takes: other types, another number of
 -- parameters, or another kind of convention, `var` or `ref` beside `imm`
 -- or `mut`.
-#guard outside (twoFuns "k: Int" "k: Bool") 3 overloadedF
-#guard outside (twoFuns "k: Int" "k: Int, j: Int") 3 overloadedF
-#guard outside (twoFuns "" "k: Int") 3 overloadedF
-#guard outside (twoFuns "x: Int, y: Bool" "x: Bool, y: Int") 3 overloadedF
-#guard outside (twoFuns "k: List[Int]" "k: List[Bool]") 3 overloadedF
-#guard outside (twoFuns "k: Array[Int, 2]" "k: Array[Int, 3]") 3 overloadedF
-#guard outside (twoFuns "var x: Int" "x: Int") 3 overloadedF
-#guard outside (twoFuns "var x: Int" "mut x: Int") 3 overloadedF
-#guard outside (twoFuns "ref x: Int" "x: Int") 3 overloadedF
-#guard outside (twoFuns "var x: Int, y: Int" "x: Int, var y: Int") 3 overloadedF
-#guard outside (twoMethods "self, k: Int" "self, k: Bool") 7 overloadedM
-#guard outside (twoMethods "self" "self, k: Int") 7 overloadedM
-#guard outside (twoMethods "self" "var self") 7 overloadedM
-#guard outside (twoMethods "mut self" "var self") 7 overloadedM
-#guard outside (twoMethods "self" "deinit self") 7 overloadedM
-#guard outside (twoMethods "self, deinit k: S" "self, ref k: S") 7 overloadedM
--- Initializers and operators too.
+#guard inSubset (twoFuns "k: Int" "k: Bool")
+#guard inSubset (twoFuns "k: Int" "k: Int, j: Int")
+#guard inSubset (twoFuns "" "k: Int")
+#guard inSubset (twoFuns "x: Int, y: Bool" "x: Bool, y: Int")
+#guard inSubset (twoFuns "k: List[Int]" "k: List[Bool]")
+#guard inSubset (twoFuns "k: Array[Int, 2]" "k: Array[Int, 3]")
+#guard inSubset (twoFuns "var x: Int" "x: Int")
+#guard inSubset (twoFuns "var x: Int" "mut x: Int")
+#guard inSubset (twoFuns "ref x: Int" "x: Int")
+#guard inSubset (twoFuns "var x: Int, y: Int" "x: Int, var y: Int")
+#guard inSubset (twoMethods "self, k: Int" "self, k: Bool")
+#guard inSubset (twoMethods "self" "self, k: Int")
+#guard inSubset (twoMethods "self" "var self")
+#guard inSubset (twoMethods "mut self" "var self")
+#guard inSubset (twoMethods "self" "deinit self")
+#guard inSubset (twoMethods "self, deinit k: S" "self, ref k: S")
+-- Initializers, operators and the other special methods stay outside
+-- the subset (#417).
 #guard outside ["struct S:", "    var v: Int", "    def __init__(out self):",
   "        self.v = 0", "    def __init__(out self, k: Int):", "        self.v = k",
   "def main():", "    var s = S(4)", "    print(s.v)"] 5 (outsideOverload (some "S") "__init__")
+#guard outside (twoInits "out self" "out self, k: Int") 5 (outsideOverload (some "S") "__init__")
+-- A second initializer or destructor of one signature is a redefinition,
+-- which `duplicate` reports at the struct's declaration: whatever the
+-- parameter names, with `imm` and `mut` one kind, and `__del__` the older
+-- name of `__deinit__`.
+#guard runLines (twoInits "out self" "out self") == dupInit
+#guard runLines (twoInits "out self, a: Int" "out self, b: Int") == dupInit
+#guard runLines (twoInits "out self, a: Int" "out self, mut b: Int") == dupInit
+#guard outside (twoInits "out self, a: Int" "out self, b: Bool") 5
+  (outsideOverload (some "S") "__init__")
+#guard runLines (twoDestructors "__deinit__" "deinit self" "deinit self") == dupDeinit
+#guard runLines (twoDestructors "__deinit__" "deinit self" "deinit me: S") == dupDeinit
+#guard runLines (twoDestructors "__del__" "deinit self" "deinit self") == dupDeinit
+#guard runLines ["struct S:", "    var v: Int", "    def __init__(out self):",
+  "        self.v = 0", "    def __deinit__(deinit self):", "        pass",
+  "    def __del__(deinit self):", "        pass", "def main():",
+  "    print(1)"] == dupDeinit
 #guard outside ["struct S:", "    var v: Int", "    def __init__(out self):",
   "        self.v = 0", "    def __getitem__(self, k: Int) -> Int:", "        return k",
   "    def __getitem__(self, k: Bool) -> Int:", "        return 7",
   "def main():", "    print(1)"] 7 (outsideOverload (some "S") "__getitem__")
 -- The overload is reported at the second `def`, wherever the functions
 -- stand, and before the constructs of the later bodies.
-#guard outside ["def f(k: Int) -> Int:", "    return k", "def main():", "    print(f(3))",
-  "def f(k: Bool) -> Int:", "    return 7"] 5 overloadedF
+#guard inSubset ["def f(k: Int) -> Int:", "    return k", "def main():", "    print(f(3))",
+  "def f(k: Bool) -> Int:", "    return 7"]
 #guard outside ["def f(k: Int) -> Int:", "    return k", "def f(k: Bool) -> Int:",
-  "    return y", "def main():", "    var s = \"a\""] 3 overloadedF
+  "    return y", "def main():", "    var s = \"a\""] 6 outsideString
 #guard outside ["def main():", "    var s = \"a\"", "def f(k: Int) -> Int:", "    return k",
   "def f(k: Bool) -> Int:", "    return 7"] 2 outsideString
 -- A program outside the subset by an overload is so whatever other error
 -- it has, a redefinition of another name included.
-#guard outside ["def f(k: Int) -> Int:", "    return 1", "def f(k: Bool) -> Int:",
+#guard runLines ["def f(k: Int) -> Int:", "    return 1", "def f(k: Bool) -> Int:",
   "    return 2", "def g() -> Int:", "    return 1", "def g() -> Int:", "    return 2",
-  "def main():", "    print(1)"] 3 overloadedF
+  "def main():", "    print(1)"] == some (.rejected ⟨"", .duplicate "g"⟩)
 
 -- Redefinitions that the compiler rejects keep `duplicate`: one signature,
 -- whatever the names of the parameters and the results, with `imm` and
@@ -143,14 +181,14 @@ private def dupM : Option Outcome := some (.rejected ⟨"S", .duplicate "m"⟩)
   "        return 1", "struct S:", "    var v: Int", "    def m(self, a: Bool) -> Int:",
   "        return 2", "def main():", "    print(1)"] ==
   some (.rejected ⟨"", .duplicate "S"⟩)
-#guard (readLines ["struct S:", "    var v: Int", "    def __init__(out self):",
+#guard runLines ["struct S:", "    var v: Int", "    def __init__(out self):",
   "        self.v = 0", "    def __deinit__(deinit self):", "        print(1)",
-  "    def __deinit__(deinit self, y: Int):", "        print(2)", "def main():",
-  "    print(1)"]) matches .ok _
+  "    def __deinit__(var self):", "        print(2)", "def main():",
+  "    print(1)"] == some (.rejected ⟨"S", .duplicate "__deinit__"⟩)
 #guard runLines ["struct S:", "    var v: Int", "    def __init__(out self):",
   "        self.v = 0", "    def __del__(deinit self):", "        print(1)",
-  "    def __del__(deinit self, y: Int):", "        print(2)", "def main():",
-  "    print(1)"] == some (.rejected ⟨"S", .duplicate "__del__"⟩)
+  "    def __del__(var self):", "        print(2)", "def main():",
+  "    print(1)"] == some (.rejected ⟨"S", .duplicate "__deinit__"⟩)
 #guard (readLines ["struct S:", "    var v: Int", "    def __init__(out self, k: Int):",
   "        self.v = k", "    def __init__(out self, out r: Int):", "        self.v = 0",
   "        r = 1", "def main():", "    print(1)"]) matches .error (.syntax ⟨5, "function may not have multiple 'out' arguments"⟩)
@@ -188,17 +226,33 @@ private def dupM : Option Outcome := some (.rejected ⟨"S", .duplicate "m"⟩)
   "    def __add__(self) -> Int:", "        return 2", "def main():", "    print(1)"]
 -- The `deinit` parameter of the struct's type, and `Self` in a method, are
 -- taken.
-#guard outside (twoMethods "self, deinit k: Self" "self, k: Self") 7 overloadedM
-#guard outside (twoMethods "self, k: List[Self]" "self, k: Int") 7 overloadedM
+#guard inSubset (twoMethods "self, deinit k: Self" "self, k: Self")
+#guard inSubset (twoMethods "self, k: List[Self]" "self, k: Int")
 -- An `out` parameter is no parameter of the signature: other parameters
--- tell overloads apart, and where they match, the compiler accepts some
--- by rules not yet settled, so the name keeps the checker's error.
-#guard outside ["struct S:", "    var v: Int", "    def __init__(out self):",
+-- tell overloads apart, and where they match, the results do: a result of
+-- a struct's type from an `out` parameter differs from one from `-> S`,
+-- or from an `out` parameter of another name; any other two are a
+-- redefinition.
+#guard runLines ["struct S:", "    var v: Int", "    def __init__(out self):",
   "        self.v = 0", "def f(x: Int):", "    pass", "def f(out x: Int):", "    x = 1",
-  "def main():", "    print(1)"] 7 overloadedF
+  "def main():", "    print(f())"] == some (.finished ["1"])
 #guard runLines ["struct S:", "    var v: Int", "    def __init__(out self):",
   "        self.v = 0", "def f() -> S:", "    return S()", "def f(out r: S):",
-  "    r = S()", "def main():", "    print(1)"] == dupF
+  "    r = S()", "def main():", "    print(1)"] == some (.finished ["1"])
+#guard runLines ["struct S:", "    var v: Int", "    def __init__(out self):",
+  "        self.v = 0", "def f(out r: S):", "    r = S()", "def f(out q: S):",
+  "    q = S()", "def main():", "    print(1)"] == some (.finished ["1"])
+#guard runLines ["def f(out r: Int):", "    r = 1", "def f(out q: Int):", "    q = 2",
+  "def main():", "    print(1)"] == dupF
+#guard runLines ["def f(x: Int) -> Int:", "    return 1", "def f(x: Int, out r: Int):",
+  "    r = 2", "def main():", "    print(1)"] == dupF
+#guard runLines ["def f():", "    pass", "def f(out r: Int):", "    r = 1",
+  "def main():", "    print(1)"] == dupF
+-- A call that fits two of them equally well is ambiguous, which keeps the
+-- name outside the subset.
+#guard outside ["struct S:", "    var v: Int", "    def __init__(out self):",
+  "        self.v = 0", "def f() -> S:", "    return S()", "def f(out r: S):",
+  "    r = S()", "def main():", "    var s = f()"] 7 overloadedF
 
 -- A method and a free function of one name are no overloads.
 #guard runLines ["struct S:", "    var v: Int", "    def __init__(out self):",

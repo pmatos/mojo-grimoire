@@ -14,14 +14,14 @@ when the Lean changes under it.
 
 #doc (Manual) "The reference version: readable blocks" =>
 
-:::moduleDocs (fingerprint := "13133016968976901803")
+:::moduleDocs
 :::
 
 Mojo has no written specification. This specification describes Mojo as
 the open-source Mojo compiler implements it at one version, the reference
 version.
 
-:::readable MojoGrimoire.MojoVersion (fingerprint := "6034071841426746647")
+:::readable MojoGrimoire.MojoVersion
 *Definition: a Mojo version.* A version $`v` is a tuple of natural numbers
 $`(\mathit{major}, \mathit{minor}, \mathit{patch})`, written
 $`\mathit{major}.\mathit{minor}.\mathit{patch}`, with an optional nightly
@@ -31,7 +31,7 @@ the stamp begins with, such as 1.3.0.dev2026111905, which comes before the
 release 1.3.0 itself.
 :::
 
-:::readable MojoGrimoire.referenceMojo (pin := MojoGrimoire.MojoVersion) (fingerprint := "4522850919270270003")
+:::readable MojoGrimoire.referenceMojo (pin := MojoGrimoire.MojoVersion)
 *Definition: the reference version.* The reference version is
 $$`v_{\mathrm{ref}} = 1.3.0.\mathrm{dev}2026111905`
 
@@ -40,3 +40,9 @@ nightly implements it. A new reference version changes this definition,
 and the specification is checked again against the compiler of that
 version.
 :::
+
+```pins
+MojoGrimoire.MojoVersion 6034071841426746647
+
+MojoGrimoire.referenceMojo 5626280336440319067
+```

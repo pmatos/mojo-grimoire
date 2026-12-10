@@ -5,8 +5,8 @@ import MojoGrimoire.Soundness.StructReadCheck
 import MojoGrimoire.Check.CallCases
 
 /-! Reading the operand forms of the fragment in the executable checker:
-literals, variables and reads of fields, calls of functions and
-constructions, and operators. -/
+literals, variables, reads of fields and of list elements, calls of
+functions and constructions, and operators. -/
 
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check
@@ -31,8 +31,8 @@ theorem placeDrops_fields {x : Name} : ∀ {p : Place} {steps : List Interp.Step
 until a getter is called. -/
 theorem scalarGetterCleanup (prog : Program) {P : List (Name × Ty)} {e : Expr} (h : opArg prog P e = true) :
     getterHasCleanup prog e = false := by
-  rcases opArg_cases h with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, _, _, rfl, _⟩ | ⟨f, args, rfl, callee, -⟩ |
-    ⟨_, _, rfl, _⟩ | ⟨_, _, _, rfl, _⟩
+  rcases opArg_cases h with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨f, args, rfl, callee, -⟩ |
+    ⟨_, _, rfl, _⟩ | ⟨_, _, _, rfl, _, _⟩
   · exact Check.getterHasCleanup_int prog _
   · exact Check.getterHasCleanup_bool prog _
   · exact Check.getterHasCleanup_place prog _
@@ -54,8 +54,10 @@ mutual
 theorem scalarExprDrops {prog : Program} {P : List (Name × Ty)} : ∀ {e : Expr}, opArg prog P e = true →
     exprDrops e = []
   | .place _, h => by
-    obtain ⟨x, steps, hs⟩ := opArg_place h
-    simp [Check.exprDrops_place, placeDrops_fields hs]
+    rcases opArg_place h with ⟨x, steps, hs⟩ | ⟨x, i, rfl, hi⟩
+    · simp [Check.exprDrops_place, placeDrops_fields hs]
+    · simp [Check.exprDrops_place, Check.placeDrops_index, Check.placeDrops_var,
+        scalarExprDrops (opArg_of_expr hi)]
   | .call f args, h => by simp [Check.exprDrops_call, scalarExprsDrops (opArg_call h).2.1]
   | .unary _ a, h => by
     simp [Check.exprDrops_unary, scalarExprDrops (opArg_of_expr (by simpa [opArg, opExpr] using h))]
@@ -82,7 +84,7 @@ late. -/
 theorem scalarExprModes {prog : Program} {P : List (Name × Ty)} {e : Expr} (h : opArg prog P e = true)
     (ref late : Bool) (target : Option Place) (arg : Bool) :
     checkExprAs prog ref e late target arg = checkExprAs prog ref e := by
-  rcases opArg_cases h with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, _, _, rfl, _⟩ | ⟨f, args, rfl, callee, -⟩ |
+  rcases opArg_cases h with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨f, args, rfl, callee, -⟩ |
     ⟨_, _, rfl, _⟩ | ⟨op, a, b, rfl, ha, -⟩
   · rw [Check.checkExprAs_int, Check.checkExprAs_int]
   · rw [Check.checkExprAs_bool, Check.checkExprAs_bool]
@@ -163,13 +165,15 @@ theorem scalarOperandFit {prog : Program} {P : List (Name × Ty)} {e : Expr} (h 
 theorem scalarHeldCopy {prog : Program} {P : List (Name × Ty)} {e : Expr} (h : opArg prog P e = true) :
     heldCopy prog e = pure false := by cases e <;> first | rfl | simp [opArg, opExpr] at h
 
-theorem scalarHeldLeft {prog : Program} {P : List (Name × Ty)} {a : Expr} (ha : opArg prog P a = true)
-    (op : BinOp) (b : Expr) : heldLeft prog op a b = pure none := by
-  simp [heldLeft, scalarHeldCopy ha, apply_ite]
+theorem scalarHeldLeft {prog : Program} {P : List (Name × Ty)} {a b : Expr} (ha : opArg prog P a = true)
+    (hb : opArg prog P b = true) (op : BinOp) (typeA typeB : CheckM Ty) :
+    heldLeft prog op a b typeA typeB = pure none := by
+  simp [heldLeft, conversionConstraint, convertedConstraint, Check.rejectMisfit, scalarHeldCopy ha,
+    scalarHeldCopy hb]
 
 theorem scalarKeepsBefore {prog : Program} {P : List (Name × Ty)} {a b : Expr} (ha : opArg prog P a = true)
     (hb : opArg prog P b = true) (op : BinOp) : keepsBefore prog op a b = pure false := by
-  simp [keepsBefore, scalarHeldCopy ha, scalarHeldCopy hb, scalarEmptyList ha, scalarEmptyList hb]
+  simp [keepsBefore, scalarHeldCopy ha, scalarHeldCopy hb]
 
 theorem scalarBoolRhsMisfit {prog : Program} {P : List (Name × Ty)} {b : Expr} (hb : opArg prog P b = true)
     (op : BinOp) (a : Expr) : boolRhsMisfit prog op a b = pure none := by

@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Self in methods: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14320437405165230519")
+:::moduleDocs
 :::
 
 `Self` in the methods of a struct.
@@ -22,22 +22,45 @@ Inside a struct's methods, its initializers and its destructor, the type
 `Self` is the struct itself: in the types of parameters and results, of
 the variables declared and of the literals `List[Self]()` and
 `List[Self](…)`, and `Self(…)` constructs the struct. `Self` reads as
-the name of a struct, which is replaced by the struct before inference.
+the name of a struct, which is replaced by the struct before inference,
+also as the receiver of a call of a method through the struct's name,
+$`\mathtt{Self}.m(\ldots)`, which calls the method of the struct.
 Every operator method that takes another value of its struct needs
 `Self` as a parameter type. `Self` as the type of a field, and outside a
 struct, is left as it is: validation rejects the struct that no program
 declares.
 
-:::readable MojoGrimoire.Parse.Ty.withSelf MojoGrimoire.Parse.Place.withSelf MojoGrimoire.Parse.Expr.withSelf MojoGrimoire.Parse.Expr.listWithSelf MojoGrimoire.Parse.Stmt.withSelf MojoGrimoire.Parse.Stmt.blockWithSelf (fingerprint := "13193531421847894848")
+:::readable MojoGrimoire.Parse.Ty.withSelf MojoGrimoire.Parse.Place.withSelf MojoGrimoire.Parse.Expr.withSelf MojoGrimoire.Parse.Expr.listWithSelf MojoGrimoire.Parse.Stmt.withSelf MojoGrimoire.Parse.Stmt.blockWithSelf
 *Definition: replacing Self.* `Self` is replaced by the struct $`S` in a
 type, also inside a list or an array type, and in every type that a
 place, an expression or a statement holds: the type of a declared
-variable, of a list literal and of $`\mathsf{List}[u](\ldots)`.
+variable, of a list literal and of $`\mathsf{List}[u](\ldots)`. It is
+also the struct's name as the receiver of a method call written through
+it, $`\mathtt{Self}.m(\ldots)`, which calls the method of the struct.
 :::
 
-:::readable MojoGrimoire.Parse.FunDecl.withSelf MojoGrimoire.Parse.resolveSelf (fingerprint := "13629624024399227820")
-*Definition: Self in a program.* In each struct's methods, initializers and
-destructor, `Self` is the struct: in the types of their parameters and
-results, and inside their bodies. The fields of a struct, and the
-functions of the program, keep `Self` as written.
+:::readable MojoGrimoire.Parse.FunDecl.withSelf MojoGrimoire.Parse.resolveSelf
+*Definition: Self in a program.* In each struct's methods, initializers,
+destructor and destructor declarations, `Self` is the struct: in the
+types of their parameters and results, and inside their bodies. The
+fields of a struct, and the functions of the program, keep `Self` as
+written.
 :::
+
+```pins
+MojoGrimoire.Parse.Ty.withSelf 17103339131054620999
+
+MojoGrimoire.Parse.Place.withSelf 16960388703122845046
+
+MojoGrimoire.Parse.Expr.withSelf 12167718382552316844
+
+MojoGrimoire.Parse.Expr.listWithSelf 4881502216053505668
+
+MojoGrimoire.Parse.Stmt.withSelf 17375140561354758937
+
+MojoGrimoire.Parse.Stmt.blockWithSelf 2003818576468509597
+
+MojoGrimoire.Parse.FunDecl.withSelf 12131828267159145869
+
+MojoGrimoire.Parse.resolveSelf 18347358164469890734
+```

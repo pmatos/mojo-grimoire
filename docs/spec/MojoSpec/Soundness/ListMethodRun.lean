@@ -1,0 +1,35 @@
+import VersoManual
+import MojoGrimoire.Soundness.ListMethodRun
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Results of list changes" =>
+
+:::moduleDocs
+:::
+
+The result of a scalar list method can be kept or discarded. In either case the receiver retains its binding and type.
+
+:::readable MojoGrimoire.Soundness.ListReceiver MojoGrimoire.Soundness.ListMutation MojoGrimoire.Soundness.ListMutation.eval MojoGrimoire.Soundness.ListMutation.value
+A typed list change uses an initialized scalar list that is no reference. A kept result has the specified type, and the surrounding local frame is preserved.
+:::
+
+:::readable MojoGrimoire.Soundness.ListMutation.exec MojoGrimoire.Soundness.RunsStmt.listMutation
+As a statement the change discards the result. The list and the scalar operands may change their own cells while the other names remain in scope.
+:::
+
+```pins
+MojoGrimoire.Soundness.ListReceiver 7266851719538833067
+
+MojoGrimoire.Soundness.ListMutation 15565055649949888060
+
+MojoGrimoire.Soundness.ListMutation.eval 2002990449787729298
+
+MojoGrimoire.Soundness.ListMutation.value 17505160202667050709
+
+MojoGrimoire.Soundness.ListMutation.exec 3579881087848026198
+
+MojoGrimoire.Soundness.RunsStmt.listMutation 6098224086429957522
+```
