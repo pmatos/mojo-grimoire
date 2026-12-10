@@ -12,8 +12,8 @@ open MojoSpecSite
 
 A list literal as the index of a list or an array is checked as an argument, and a wrapping of it under its own wrapper or under the index's second wrapper as a value. A literal whose type is not `Int` gives no `Int`, so both fail. A literal of `Int`s is checked the same way in both, up to how a misfit of its elements is reported, and what the argument reads late changes nothing.
 
-:::readable MojoGrimoire.Check.TypeCleanup.finishLoads_ok MojoGrimoire.Check.TypeCleanup.endDrops_ok MojoGrimoire.Check.TypeCleanup.typedFirst_ok MojoGrimoire.Check.TypeCleanup.copyLast_check MojoGrimoire.Check.TypeCleanup.expectArg_ok
-Finishing the loads of a literal's getters, and releases, give the type they are handed. A check with its typing first on a failure, or with its implicit copies last, succeeds only as the check does. A misfit check passes only at the expected type.
+:::readable MojoGrimoire.Check.TypeCleanup.finishLoads_ok MojoGrimoire.Check.TypeCleanup.endDrops_ok MojoGrimoire.Check.TypeCleanup.typedFirst_ok MojoGrimoire.Check.TypeCleanup.copyLast_check MojoGrimoire.Check.TypeCleanup.expectArg_ok MojoGrimoire.Check.TypeCleanup.expectLiteralArg_ok
+Finishing the loads of a literal's getters, and releases, give the type they are handed. A check with its typing first on a failure, or with its implicit copies last, succeeds only as the check does. A misfit check passes only at the expected type, and so does a literal's against a type other than `Bool`.
 :::
 
 :::readable MojoGrimoire.Check.TypeCleanup.list_notInt MojoGrimoire.Check.TypeCleanup.wrapped_notInt
@@ -46,6 +46,8 @@ MojoGrimoire.Check.TypeCleanup.typedFirst_ok 8616639216776732458
 MojoGrimoire.Check.TypeCleanup.copyLast_check 7477831240429340241
 
 MojoGrimoire.Check.TypeCleanup.expectArg_ok 8607791848125703824
+
+MojoGrimoire.Check.TypeCleanup.expectLiteralArg_ok 1347748374875294339
 
 MojoGrimoire.Check.TypeCleanup.list_notInt 1597891195304128509
 

@@ -186,6 +186,43 @@ def initializerLit : Expr → Bool
   | .list _ es => es.all initializerLit
   | e => intLiteral e
 
+/-- The type of the deepest elements of a literal of type `t`: the type at
+the end of its arrays. -/
+def literalLeafTy : Ty → Ty
+  | .array u _ => literalLeafTy u
+  | t => t
+
+/-- Whether the literal `e`, whose elements give it the type `t`,
+initializes a `Bool` from its elements: every leaf a `Bool`, or every leaf
+an integer literal (`initializerLit`), as `[1, 2]`, `[b]` and `[[1], [2]]`.
+`Bool` has no initializer that takes them, `noMatchingInit` (#883). A
+literal with a leaf of another type, such as an `Int` that is no literal,
+a list or a struct, is a type mismatch instead, and so is one whose
+elements differ, which has no type. -/
+def initializesBool (t : Ty) (e : Expr) : Bool :=
+  match literalLeafTy t with
+  | .bool => true
+  | .int => initializerLit e
+  | _ => false
+
+/-- Rejects unless the literal `e`, whose elements give it the type `u`,
+fits its parameter's type `t`, in a call of fit `fit` (`expectArg`). One
+passed to a `Bool` of a function, a method or an initializer that
+initializes a `Bool` (`initializesBool`) fits no initializer of it,
+`noMatchingInit`, which comes as an implicit copy does, after the misfits
+of every argument (`copyTier`), so only while copies are checked. -/
+def expectLiteralArg (fit : Fit) (t : Ty) (e : Expr) (u : Ty) : CheckM Unit := do
+  unless t == .bool && t != u && !(fit matches .overload _) && initializesBool u e do
+    return ← expectArg fit t u
+  if (← get).copyChecks then throw (CheckError.noMatchingInit .bool)
+
+/-- A literal passed to a parameter of a type other than `Bool` fits it
+as any argument does. -/
+theorem expectLiteralArg_notBool (fit : Fit) {t : Ty} (ht : t ≠ .bool) (e : Expr) (u : Ty) :
+    expectLiteralArg fit t e u = expectArg fit t u := by
+  have h : (t == .bool) = false := by simpa using ht
+  simp [expectLiteralArg, h]
+
 /-- The misfit of the comparison `op` of `a`, a `Bool`, with `b`, a literal,
 found before its elements are built, once their own expressions are
 typed. A literal whose first element is an `Int`, a list, an array, a

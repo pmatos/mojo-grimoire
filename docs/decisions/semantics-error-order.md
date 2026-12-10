@@ -224,7 +224,13 @@ part 9, #89), probed on the pin (`order/call_*`):
    misfit, and so is the element of an `Int`, whose temporary is typed
    first (#222).
 5. The implicit copies of the arguments, and of the value that a call
-   returns a reference to.
+   returns a reference to. A literal passed to a `Bool` whose elements
+   initialize a `Bool`, `f([1, 2])` or `f([[True]])` for a `List[Bool]`
+   parameter, finds no initializer, `noMatchingInit`, in this tier too:
+   after a later argument's misfit, before a later copy, and after an
+   earlier one (#883). A literal with an element of another type, as
+   `f([x])` with `x: Int`, or with elements that differ, is the type's
+   misfit.
 6. The exclusivity of the arguments passed by reference.
 
 The checker checks a call's arguments in one pass, and puts its errors in
@@ -234,9 +240,10 @@ argument's own expression is checked once, as the checker reaches it, and
 an error inside it comes at once. The argument's match with its parameter,
 its type, mutability and copy, waits when it fails in the type phase
 (`deferMatch`): the own expressions of the arguments after it are typed
-first, an implicit copy is matched again without copies, and when it is
-still a copy, the arguments after it are matched without copies, so that a
-later misfit comes first (`misfitRest`). An error of a later phase comes
+first, an implicit copy, or a literal that finds no initializer of a
+`Bool` (`copyTier`), is matched again without copies, and when it is
+still of that tier, the arguments after it are matched without copies, so
+that a later misfit comes first (`misfitRest`). An error of a later phase comes
 at once. A call that returns a reference, passed as a value, is checked by
 reference once, and the copy of its result is part of its match
 (`copiesRef`). So a failing argument is checked once at each level, and a

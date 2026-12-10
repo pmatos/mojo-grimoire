@@ -27,18 +27,27 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
+/-- Whether the error `err` of an argument's match comes as an implicit copy
+does, after every argument's misfit: an implicit copy, and a literal that
+initializes a `Bool` that no initializer of it takes (`expectLiteralArg`,
+#883). -/
+def copyTier : CheckError → Bool
+  | .implicitCopy _ | .noMatchingInit .bool => true
+  | _ => false
+
 /-- The error that `x`, the match of an argument with its parameter, reports
 once it failed with `err`. An error of a later phase than the type phase
 comes at once, as the arguments are checked in order then. In the type
-phase, the error waits: an implicit copy is first matched again without
-copies, and a misfit found so comes in its stead; then `rest` checks what
+phase, the error waits: an implicit copy, or an error of its tier
+(`copyTier`), is first matched again without copies, and a misfit found so
+comes in its stead; then `rest` checks what
 comes after the argument (`misfitRest`), and an error that it finds comes
 first. -/
 def deferredError {α : Type} (rest : CheckError → CheckM Unit) (x : CheckM α) (err : CheckError) :
     CheckM CheckError := do
   unless err.phase == .type do return err
   let copies := (← get).copyChecks
-  let err ← if err matches .implicitCopy _ then
+  let err ← if copyTier err then
       tryCatch (do modify ({ · with copyChecks := false }); discard x; pure err) pure
     else pure err
   modify ({ · with copyChecks := copies })
@@ -61,12 +70,13 @@ def deferMatch? {α : Type} : Option (CheckError → CheckM Unit) → CheckM Uni
 
 /-- What comes after an argument whose match failed with `err`: the own
 expressions of the arguments after it, which `typing` types in the type
-phase, and when `err` is an implicit copy, their matches, which `check`
-checks without copies, so that a misfit among them comes first. -/
+phase, and when `err` is an implicit copy or of its tier (`copyTier`),
+their matches, which `check` checks without copies, so that a misfit among
+them comes first. -/
 def misfitRest {α : Type} (typing : CheckM Unit) (check : CheckM α) (err : CheckError) :
     CheckM Unit := do
   inTypePhase typing
-  if err matches .implicitCopy _ then
+  if copyTier err then
     modify ({ · with copyChecks := false })
     discard check
 

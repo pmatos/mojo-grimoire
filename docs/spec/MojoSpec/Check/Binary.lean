@@ -133,6 +133,26 @@ $`\mathsf{Bool}` or a literal is not yet specified here: Mojo
 tries the initializers and gives `noMatchingInit` for `f >= [f, f]`.
 :::
 
+:::readable MojoGrimoire.Check.literalLeafTy MojoGrimoire.Check.initializesBool MojoGrimoire.Check.expectLiteralArg MojoGrimoire.Check.expectLiteralArg_notBool
+*Rule: a literal passed to a $`\mathsf{Bool}`.* A list literal passed
+to a parameter of type $`\mathsf{Bool}`, of a function, a method or an
+initializer and in any convention, is taken as the argument list of the
+$`\mathsf{Bool}`'s initializers when its elements could initialize one:
+every element at its deepest level a $`\mathsf{Bool}`, as in `f([True])`,
+`f([b])` and `f([x == 1])`, or every one an integer literal, as in
+`f([1, 2])`, `f([-1])` and `f([[1], [2]])`. None matches, so the call is
+`noMatchingInit`. The same holds for an inner literal passed to a list of
+$`\mathsf{Bool}`s, `g([[1]])` with `g(a: List[Bool])`, and for
+`bs == [[True]]`, an argument of the list's method. A literal whose
+elements have no type, `f([])`, differ, `f([1, x])` and
+`f([[1, 2], [3]])`, or are of another type, `f([x])` with `x: Int`, is a
+`typeMismatch`. This misfit comes as an implicit copy does: after the
+misfit of a later argument, `f([1], 3 == 3)` with an $`\mathsf{Int}`
+second parameter a `typeMismatch`, before a later copy and after an
+earlier one. A literal passed to a parameter of another type fits it as
+any argument does.
+:::
+
 :::readable MojoGrimoire.Check.checkBinary (pin := MojoGrimoire.Check.structMisfit)
 *Rule: binary operations.* `checkExprAs` checks a binary operation by
 `checkBinary`, passing it the checks it makes of the two operands, so
@@ -230,6 +250,14 @@ MojoGrimoire.Check.readsSelf 8923632973696637579
 MojoGrimoire.Check.initializerLit 16838533993984921838
 
 MojoGrimoire.Check.boolRhsMisfit 8541837579043754099
+
+MojoGrimoire.Check.literalLeafTy 18090475852549714044
+
+MojoGrimoire.Check.initializesBool 3898670416945386366
+
+MojoGrimoire.Check.expectLiteralArg 14831353825517581863
+
+MojoGrimoire.Check.expectLiteralArg_notBool 16754744524273344941
 
 MojoGrimoire.Check.checkBinary 12205807172554318837
 

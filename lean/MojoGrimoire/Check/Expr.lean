@@ -401,7 +401,7 @@ def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : 
           (← checkArgs prog .call (typeName t) .operand
             (es.map fun _ => ⟨.owned, "value", u⟩) es es.length es.length))
         finishGetterLoads prog es .source t
-    expectArg fit prm.ty t'
+    expectLiteralArg fit prm.ty (.list t es) t'
     let k ← mark
     pure (← nestedLocs prog (.list t es), k)
   | .transfer p, rest =>

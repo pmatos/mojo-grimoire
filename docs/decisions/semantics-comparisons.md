@@ -196,9 +196,12 @@ the compiler's; where #185 changed the class, the bullet says so:
   from `implicitCopy` to `unknownVariable` with #185, since `xs` is now
   read uncopied and the model has no `None` expression; the compiler
   gives `typeMismatch`.
-- An inner literal that initializes a `Bool`, `bs == [[True]]`,
-  `a == [[True]]` or `[[True]] == a`, with `a` an array of `Bool`s,
-  where the compiler finds no initializer (`noMatchingInit`, #165). `literalFits` leaves its fit
+- An inner literal that initializes a `Bool`, `a == [[True]]` or
+  `[[True]] == a`, with `a` an array of `Bool`s, or `[[True]] == bs`,
+  where the compiler finds no initializer (`noMatchingInit`, #165). With
+  a list of `Bool`s on the left, `bs == [[True]]` and `bs != [[1]]`, the
+  literal is an argument of the list's method and is `noMatchingInit`,
+  as in a call (#883). `literalFits` leaves its fit
   unknown, so the comparison keeps the checks it had before part 2: a
   type mismatch beside a list on the left, and `implicitCopy` of a named
   array, or of a list on the right. A `Bool` operand compared with a

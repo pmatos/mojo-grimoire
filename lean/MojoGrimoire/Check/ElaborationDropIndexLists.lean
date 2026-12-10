@@ -177,6 +177,11 @@ theorem expectArg_ok (fit : Fit) (a b : Ty) {s mid : State} {u : Unit}
   · rename_i h; simpa using h
   · cases run
 
+theorem expectLiteralArg_ok (fit : Fit) {a : Ty} (ha : a ≠ .bool) (e : Expr) (b : Ty) {s mid : State}
+    {u : Unit} (run : (expectLiteralArg fit a e b).run s = .ok (u,mid)) : a = b := by
+  rw [expectLiteralArg_notBool fit ha] at run
+  exact expectArg_ok fit a b run
+
 theorem passValue_read (fit : Fit) (callee : Name) : passValue fit callee .read = pure () := by
   simp [passValue]
 
@@ -202,14 +207,15 @@ theorem arg_notInt (p : Program) {t : Ty} (es : List Expr) (ht : t ≠ .int) {s 
   all_goals first
     | (obtain ⟨t',_,ce,rest⟩ := bind_success run
        obtain ⟨_,_,ea,_⟩ := bind_success rest
-       exact list_notInt p false es false none _ ht ce (expectArg_ok _ _ _ ea).symm)
+       exact list_notInt p false es false none _ ht ce
+         (expectLiteralArg_ok _ (fun h => by cases h) _ _ ea).symm)
     | (obtain ⟨_,_,_,run⟩ := bind_success run
        obtain ⟨_,_,_,run⟩ := bind_success run
        obtain ⟨_,_,_,run⟩ := bind_success run
        obtain ⟨t',_,fin,rest⟩ := bind_success run
        obtain ⟨_,_,ea,_⟩ := bind_success rest
        rw [finishLoads_ok p _ _ _ fin] at ea
-       exact ht (expectArg_ok _ _ _ ea).symm)
+       exact ht (expectLiteralArg_ok _ (fun h => by cases h) _ _ ea).symm)
 
 /-- How a call reports a misfit of a literal of `Int`s does not change
 whether it is accepted, nor the state it leaves. -/
