@@ -38,6 +38,40 @@ theorem Name.scanned_isIdentifier (c : Char) (cs : List Char) (first : isStart c
   simp only [List.takeWhile_cons, cont, ite_true, isIdentifier, String.toList_ofList,
     first, Bool.true_and, List.all_takeWhile]
 
+/-- The internal name of the `i`th declaration of the overloaded name
+`base`, in the order the program declares them: the first keeps `base`. -/
+def overloadName (base : Name) (i : Nat) : Name :=
+  if i == 0 then base else base ++ "$" ++ toString i
+
+/-- The name the declaration with the internal name `n` was written with:
+`n` without the index of an overloaded declaration (`overloadName`), and
+`n` itself for a name that has no index. A call's name that no overload
+fits, or more than one (`noMatchName`, `ambiguousName`), keeps the last
+two characters, which are no digit. -/
+def baseName (n : Name) : Name :=
+  match n.toList.reverse.dropWhile Char.isDigit with
+  | '$' :: rest => if rest.isEmpty then n else String.ofList rest.reverse
+  | _ => n
+
+/-- The name of a call of the name `base` that fits no overload. -/
+def noMatchName (base : Name) : Name := base ++ "$?"
+
+/-- The name of a call of the name `base` that fits more than one
+overload. -/
+def ambiguousName (base : Name) : Name := base ++ "$!"
+
+/-- Whether `n` is the name of a call that fits no overload
+(`noMatchName`). -/
+def isNoMatchName (n : Name) : Bool := n.endsWith "$?"
+
+/-- Whether `n` is the name of a call that fits more than one overload
+(`ambiguousName`). -/
+def isAmbiguousName (n : Name) : Bool := n.endsWith "$!"
+
+/-- The name a call of `n` was written with, which `n` marks as fitting no
+overload or more than one (`noMatchName`, `ambiguousName`). -/
+def markedBaseName (n : Name) : Name := String.ofList (n.toList.dropLast.dropLast)
+
 /-- Loop-exit keywords, reserved even before the subset gives them a control-flow rule. -/
 def Name.loopExits : List Name := ["break", "continue"]
 
