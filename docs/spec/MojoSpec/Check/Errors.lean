@@ -66,7 +66,10 @@ of these classes, each with the names or types it concerns:
   a struct with no initializer
   (`noInitializer`), a field of a struct that declares `Copyable`, or
   `ImplicitlyCopyable`, whose type cannot be copied, or not implicitly
-  (`uncopyableField`), an `__init__` that declares a result
+  (`uncopyableField`), a struct that breaks a rule of a trait it
+  declares, such as a `TrivialRegisterPassable` one with a field that is
+  not register-passable or with a destructor (`traitConformance`), an
+  `__init__` that declares a result
   (`invalidReturn`), a function with a result that can end without
   returning (`missingReturn`), a program with no `main` (`noMain`), and
   an origin that names something other than a parameter passed as a
@@ -103,7 +106,7 @@ its fields, or nothing for an error about the whole program.
 :::
 
 ```pins
-MojoGrimoire.Check.CheckError 12547497292031659621
+MojoGrimoire.Check.CheckError 11515498697780700189
 
 MojoGrimoire.Check.Rejection 11806667538347354827
 ```

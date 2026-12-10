@@ -24,8 +24,9 @@ the places among its getter's arguments until its getter is called
 (`MojoGrimoire.Elab.Late`). Given the slots live once it is done, those it
 uses by value and nowhere later die once its operands are read, and those
 it uses by reference once it is done. A method call that takes `var self`
-on `q^` consumes `q`, and so does a call whose `var` argument is `q^`,
-after the arguments' getters, so nothing destroys `q`.
+or `deinit self` on `q^` consumes `q`, and so does a call whose `var` or
+`deinit` argument is `q^`, after the arguments' getters, so nothing
+destroys `q`.
 
 :::readable MojoGrimoire.Elab.Ctx MojoGrimoire.Elab.locOperand MojoGrimoire.Elab.loadPlaces MojoGrimoire.Elab.literalElemPlaces MojoGrimoire.Elab.literalReads MojoGrimoire.Elab.literalGetter MojoGrimoire.Elab.wrapLiteral MojoGrimoire.Elab.loadRank MojoGrimoire.Elab.loadUses MojoGrimoire.Elab.laterLoadUses MojoGrimoire.Elab.argLoads MojoGrimoire.Elab.directOf MojoGrimoire.Elab.opKeep MojoGrimoire.Elab.directArgs MojoGrimoire.Elab.placeUses MojoGrimoire.Elab.opDrops MojoGrimoire.Elab.splitPost MojoGrimoire.Elab.withDropsOf
 *Definition: what an operation destroys.* Inside a function, the destruction of values
@@ -76,9 +77,10 @@ of operands read by reference uses directly are the union of theirs.
 
 :::readable MojoGrimoire.Elab.consumedSlot MojoGrimoire.Elab.transferredArgs MojoGrimoire.Elab.consumedIn MojoGrimoire.Elab.consumedList MojoGrimoire.Elab.consumedIndex MojoGrimoire.Elab.transferredIn MojoGrimoire.Elab.partlyMoved
 *Definition: consumed receivers and arguments.* A method call on $`q\,\hat{}`, where
-$`q` is a whole slot and the method takes `var self`, consumes $`q`: it
-moves the value away, and the method destroys it. A call whose `var`
-argument is $`q\,\hat{}` consumes $`q` once its arguments have been read
+$`q` is a whole slot and the method takes `var self` or `deinit self`,
+consumes $`q`: it moves the value away, and a `var self` method destroys
+it. A call whose `var` or `deinit` argument is $`q\,\hat{}` consumes $`q`
+once its arguments have been read
 (`transferredArgs`). An expression consumes the slots that the method calls in it consume, at any depth, also inside
 an index expression, the argument of $`\mathsf{List}[u](e)`, or the value
 of a temporary. With `partsOnly` set, the walk collects the owners of
@@ -131,7 +133,7 @@ MojoGrimoire.Elab.withDropsOf 11867795796915140270
 
 MojoGrimoire.Elab.consumedSlot 11935821371939974234
 
-MojoGrimoire.Elab.transferredArgs 9191975615168233753
+MojoGrimoire.Elab.transferredArgs 3302448552270739573
 
 MojoGrimoire.Elab.consumedIn 11590977689074277284
 
