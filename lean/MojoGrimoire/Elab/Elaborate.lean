@@ -62,6 +62,12 @@ def topPlaces (ctx : Ctx) (e : Expr) : List Place :=
     | .place q => some q
     | _ => none
 
+/-- The places that the top operands of `e` read where they are, each
+reference among them, a variable bound with `ref` or a call that returns a
+reference, replaced by the places it may point into (`refPlaces`). -/
+def topReads (ctx : Ctx) (e : Expr) : List Place :=
+  (topOperands ctx e).foldl (fun acc o => union acc (refPlaces ctx.prog ctx.sl ctx.env o)) []
+
 /-- The places that the operation at the top of the elaborated `e`
 destroys once it is done. -/
 def topDrops : Expr → List Place
@@ -70,14 +76,14 @@ def topDrops : Expr → List Place
 
 /-- The slots of `d` that die before the store, in the order of `owned`,
 when the top operation of `e` reads the old value of `p` where it is
-(#252); `none` otherwise. An old whole slot or field dies in its place,
-and an element's or a reference's old value dies at the store, after the
-rest. -/
+(#252), directly or, for a slot, through a reference (#453); `none`
+otherwise. An old whole slot or field dies in its place, and an element's
+or a reference's old value dies at the store, after the rest. -/
 def storeSplit (ctx : Ctx) (p : Place) (e e' : Expr) (d : List Place) : Option (List Place) :=
   let before (x : Place) :=
     if ctx.owned.contains x then d.filter (ctx.owned.takeWhile (· != x)).contains else []
   if ctx.sl.isSlot p then
-    if !(topPlaces ctx e).any (overlaps p) then none
+    if !(topReads ctx e).any (overlaps p) then none
     else if d.contains p then some (before p)
     else if (topDrops e').contains p then some d
     else none
@@ -123,11 +129,19 @@ it. The indices of `p` are evaluated first, and a slot whose last use is
 one of them dies there (#306). The old value dies with the values `e` last
 uses, before or at the store, unless it dies at the top of `e` too
 (`storeSplit`); a whole slot's new value that is not live after the
-statement dies last, with the assigned parts it holds (#252). -/
+statement dies last, with the assigned parts it holds (#252), and so does
+a variable that holds an assigned part and is not live after it, with its
+parts, unless it dies before the store or holds a slot that a reference
+`e` returns keeps, which `dropsAfter` orders (#453). The other parts of
+such a variable stay live while `e` is evaluated, so that it dies whole,
+even when they are a parameter's (#453). -/
 def elabAssign (ctx : Ctx) (p : Place) (e : Expr) (after : List Place) : List Stmt :=
   let sl := ctx.sl
   let target := if sl.isSlot p then sl.above p else sl.of p
-  let live := union (diff after (if sl.isSlot p then sl.defines p else [])) target
+  let x := (splitPlace p).1
+  let held := if target.isEmpty || after.any (fun r => (splitPlace r).1 == x) then [] else
+    (sl.partsUnder x).filter fun r => r != p && !belowPlace p r
+  let live := union (union (diff after (if sl.isSlot p then sl.defines p else [])) target) held
   let late := match p with | .index q _ => placeTyOf ctx.prog ctx.env q == some .int | _ => false
   let (q, pending) := elabPlace ctx p (union after (uses sl e)) late
   let e' := elabExpr ctx true e live
@@ -140,9 +154,13 @@ def elabAssign (ctx : Ctx) (p : Place) (e : Expr) (after : List Place) : List St
   match (storeSplit ctx p e e'.out d).map (diff · (locSlots ctx.prog sl ctx.env e)) with
   | none => .assign q out :: dropsAfter ctx (keptSlots ctx e) dead guarded
   | some pre =>
+    let kept := keptSlots ctx e
+    let holders := (outerOnly dead).filter fun r =>
+      r != p && underAny [r] p && !underAny pre r && !kept.any fun k => k == r || belowPlace r k
     .assign q (beforeStore out pre) ::
-      (dropsAfter ctx (keptSlots ctx e) (dead.filter (!underAny (p :: pre) ·)) guarded ++
-        drops ctx.owned ((outerOnly dead).filter (· == p)))
+      (dropsAfter ctx kept (dead.filter fun r => !underAny (p :: pre ++ holders) r) guarded ++
+        drops ctx.owned ((outerOnly dead).filter fun r => r == p || holders.contains r)
+          fun r => r != p && guarded r)
 
 mutual
 /-- Elaborates the statement `s`, given the slots live after it, and gives
@@ -152,7 +170,8 @@ loop computes them once, for its body and for the block around it, so
 neither walks its blocks again to find them (#304). What dies at it, given
 what its expressions destroy or consume, dies right after it. The value an
 assignment replaces is not live after its expression; a discarded value
-dies after what its operation last uses (#191, #250). -/
+dies after what its operation last uses (#191, #250), the value of the
+typed discard `_: T = e` too, which declares no slot (#401). -/
 def elabStmtLive (ctx : Ctx) (s : Stmt) (after : List Place) : List Place × List Stmt :=
   let sl := ctx.sl
   let here (out : List Stmt) : List Place × List Stmt := (liveStmt ctx.prog sl ctx.env s after, out)
@@ -188,10 +207,10 @@ def elabStmtLive (ctx : Ctx) (s : Stmt) (after : List Place) : List Place × Lis
   | .drop p => here [.drop p]
   | .dropIfPresent p => here [.dropIfPresent p]
   | .decl x t init =>
-    let init' := init.map (elabExpr ctx true · after)
+    let init' := init.map (elabExpr ctx (x != "_") · after)
     rest (.decl x t (init'.map (·.out)))
       ((init'.map (·.dropped)).getD [] ++ (init.map (consumedIn ctx)).getD [])
-      ((init.map (keptSlots ctx)).getD [])
+      (if x == "_" then [] else (init.map (keptSlots ctx)).getD [])
   | .refDecl x e =>
     let e' := elabExpr ctx true e after
     rest (.refDecl x e'.out) (e'.dropped ++ consumedIn ctx e)
@@ -241,8 +260,10 @@ entry, in the order they die; those the body never uses before it defines
 them are dropped before it runs. Each owned slot is followed by its
 assigned parts, and a part of a parameter the function does not own, such
 as `self` in an initializer, is owned for its own destruction alone and
-dies first. The slots the caller reads (`Slots.kept`) are live once it
-ends; the locals die after them, the last declared first. The assigned
+dies first. Those parts and the assigned parts of the parameters die with
+the parameters, before a call's temporaries (#453). The slots the caller
+reads (`Slots.kept`) are live once it ends; the locals die after them,
+the last declared first. The assigned
 parts `entry` of the parameters that hold a value on entry die before the
 body runs when it replaces them before any use (#396). -/
 def elabBody (prog : Program) (sl : Slots) (env : TyEnv) (params : List Place)
@@ -252,7 +273,8 @@ def elabBody (prog : Program) (sl : Slots) (env : TyEnv) (params : List Place)
   let orphans := sl.parts.filter fun q =>
     !(declared.any fun p => (splitPlace p).1 == (splitPlace q).1)
   let owned := orphans ++ owned
-  let block := elabBlockLive ⟨prog, sl, owned, env, params, false, []⟩ body sl.kept
+  let paramsAndParts := orphans ++ params.flatMap fun p => p :: sl.partsUnder (splitPlace p).1
+  let block := elabBlockLive ⟨prog, sl, owned, env, paramsAndParts, false, []⟩ body sl.kept
   drops owned (diff (params ++ entry) block.1) ++ block.2
 
 /-- The slots of the `var` and `mut` parameters among `params` whose values

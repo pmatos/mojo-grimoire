@@ -14,6 +14,7 @@ import MojoSpec.Check.Pass
 import MojoSpec.Check.ArgOrder
 import MojoSpec.Check.Operators
 import MojoSpec.Check.Overloads
+import MojoSpec.Check.Signature
 import MojoSpec.Check.Methods
 import MojoSpec.Check.Params
 import MojoSpec.Check.Shape
@@ -41,6 +42,7 @@ import MojoSpec.Check.EndJoin
 import MojoSpec.Check.EndBranches
 import MojoSpec.Check.Target
 import MojoSpec.Check.Stmt
+import MojoSpec.Check.StmtEquations
 import MojoSpec.Check.Block
 import MojoSpec.Check.Resolve
 import MojoSpec.Check.Declarations
@@ -94,6 +96,8 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.Overloads "Overload resolution" MojoSpec.Check.Overloads (level := 1)}
 
+{includeReadable "." MojoGrimoire.Check.Signature "Signatures" MojoSpec.Check.Signature (level := 1)}
+
 {includeReadable "." MojoGrimoire.Check.Methods "Methods" MojoSpec.Check.Methods (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Folded "Constant tests" MojoSpec.Check.Folded (level := 1)}
@@ -141,6 +145,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Target "Assignment targets" MojoSpec.Check.Target (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Stmt "Statements" MojoSpec.Check.Stmt (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.StmtEquations "Statement equations" MojoSpec.Check.StmtEquations (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Block "Blocks" MojoSpec.Check.Block (level := 1)}
 

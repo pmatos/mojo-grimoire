@@ -5,6 +5,28 @@ This page holds the program and the evidence for
 The decision log keeps only the summary, so that it stays within the
 file-size budget.
 
+## Summary
+
+The decision log held this summary of the entry until 2026-12-10,
+when it came to keep one line for each entry and the fields moved here
+(#853).
+
+- Date: 2026-11-21
+- Mojo release and commit: nightly 1.3.0.dev2026111905 (D-0007)
+- Program: `tests/conformance/arrays/compare_deep_one_element.mojo`
+- Compiler: at the default level, `-O3`, `e > z` is `False` for
+  `e = [[[1]]]` and `z = [[[0]]]` when another comparison of the same
+  arrays is printed with it; `-O0`, `-O1` and `-O2` print the right `True`
+  ([detail](#compiler)).
+- Model: compares the elements, and prints `True False`.
+- Classification: compiler bug, ruled by the human on 2026-11-21 (#257),
+  provisional. It is a sibling of D-0010, with no printing destructor.
+- Decision and rationale: the fixed compiler compares the elements one by
+  one, as `-O0`, `-O1` and `-O2` do
+  ([evidence](#evidence)).
+- Upstream report: not filed; [the draft](compiler-bugs/d0013.json)
+  awaits the human.
+
 ## Program
 
 `tests/conformance/arrays/compare_deep_one_element.mojo`, listed in

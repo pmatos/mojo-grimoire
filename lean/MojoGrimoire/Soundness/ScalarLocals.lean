@@ -55,9 +55,18 @@ theorem ScalarFrame.eval {prog vars env m e t fuel} (frame : ScalarFrame prog m.
     ScalarEvaluation prog fuel env m e t :=
   evalScalarTyped typed value fuel m calls frame
 
+/-- A declaration of a variable other than the discard pattern `_` binds
+it to a new cell (`declareWith`). -/
+theorem execStmt_decl {prog : Program} {n : Nat} {refs : Bool} {env : Env} {x : Name} {t : Ty}
+    {init : Option Expr} (named : x ≠ "_") :
+    execStmt prog (n + 1) refs env (.decl x t init) =
+      nested 1 (declareWith (evalExpr prog n env) (blankOf prog n t) env x t init) := by
+  rw [execStmt]
+  simp [named]
+
 /-- A declaration from a confined initializer allocates the new local after
 any cells its initializer already allocated. It can start blank. -/
-theorem execLocalDecl {prog : Program} {env vars m x t init fuel}
+theorem execLocalDecl {prog : Program} {env vars m x t init fuel} (named : x ≠ "_")
     (frame : ScalarFrame prog m.store vars env) (fresh : ∀ u ∈ vars, u.name ≠ x) (ty : LocalTy t)
     (value : ∀ e, init = some e → ∀ n ≤ fuel, Executes (evalExpr prog n env e) m
       (fun v store => LocalValue t v ∧ ScalarFrame prog store vars env ∧ Confined env env m.store store)) (refs : Bool) :
@@ -68,6 +77,8 @@ theorem execLocalDecl {prog : Program} {env vars m x t init fuel}
   cases fuel with
   | zero => exact Executes.out m _
   | succ n =>
+    rw [execStmt_decl named]
+    unfold declareWith
     have grow (s : Machine) (after : ScalarFrame prog s.store vars env)
         (confined : Confined env env m.store s.store) (v) (cell : ScalarCell (scalarLocal x t init.isSome) v) :
         Executes (do pure ((x, ⟨← alloc v, true, t, false⟩) :: env)) s (fun env' store =>
@@ -89,7 +100,7 @@ theorem execLocalDecl {prog : Program} {env vars m x t init fuel}
 initializer runs first, gives a value of the local's type, and may
 overwrite the store by calling a function; the new cell follows every cell
 it leaves. -/
-theorem execDecl {prog : Program} {env vars m x t init fuel}
+theorem execDecl {prog : Program} {env vars m x t init fuel} (named : x ≠ "_")
     (frame : ScalarFrame prog m.store vars env) (fresh : ∀ u ∈ vars, u.name ≠ x) (ty : LocalTy t)
     (value : ∀ e, init = some e → ∀ n ≤ fuel, Executes (evalExpr prog n env e) m
       (fun v store => LocalValue t v ∧ Overwrites env m.store store)) (refs : Bool) :
@@ -97,7 +108,7 @@ theorem execDecl {prog : Program} {env vars m x t init fuel}
       (∃ loc, env' = (x, scalarBinding loc t) :: env) ∧
       ScalarFrame prog store (scalarLocal x t init.isSome :: vars) env' ∧
       Confined env env' m.store store) := by
-  apply execLocalDecl frame fresh ty _ refs
+  apply execLocalDecl named frame fresh ty _ refs
   intro e equal n enough
   exact (value e equal n enough).weaken fun _ _ ⟨typed, grown⟩ =>
     ⟨typed, frame.overwrite grown, Confined.ofOverwrites grown⟩

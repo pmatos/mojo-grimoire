@@ -63,8 +63,10 @@ places.
 
 :::readable MojoGrimoire.Check.checkSetter
 *Definition: checking a setter call.* Before it checks `q[i] = v` as the
-call `S.__setitem__(q, i, v)`, Mojo checks the types of the getter
-call `q[i]`, which is never made, so its implicit copies and the errors of
+call `S.__setitem__(q, i, v)`, Mojo types `q`, resolves the getter's
+signature and then the setter's, either error coming first, then checks
+the types of
+the getter call `q[i]`, which is never made, so its implicit copies and the errors of
 a later pass do not count, and then the type of `v` against the getter's
 result. A literal of $`\mathsf{Int}`s of the wrong length is left to the
 setter call, after its receiver, and a literal with no type expected,
@@ -79,5 +81,5 @@ MojoGrimoire.Check.rejectSetterOnly 16064886053948490771
 
 MojoGrimoire.Check.assignGetter 13529389863745157033
 
-MojoGrimoire.Check.checkSetter 6720345469321588770
+MojoGrimoire.Check.checkSetter 4771595427336801681
 ```

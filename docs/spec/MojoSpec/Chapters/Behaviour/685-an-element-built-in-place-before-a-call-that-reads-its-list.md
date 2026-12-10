@@ -14,4 +14,7 @@ the result there, so the callee reads the destroyed element:
 stored: `init 10`, `init 20`, `peek_list 10`, `init 900`, `drop 10`,
 `drop 900`, `drop 20`, and never reads a destroyed value. The same holds
 for a field of an element and for a struct that holds the list
-([#685](https://github.com/pmatos/mojo-grimoire/issues/685)).
+([#685](https://github.com/pmatos/mojo-grimoire/issues/685)). The human
+ruled on the same shape on
+[#453](https://github.com/pmatos/mojo-grimoire/issues/453), as D-0019,
+with this order.

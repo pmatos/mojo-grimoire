@@ -72,13 +72,13 @@ the result: a struct that is not `ImplicitlyCopyable` is then
 compiler, on the left of a mixed `and` or `or`, only borrows it and leaves
 `p` initialized (#84). On a same-type test a `deinit self` takes that
 copy too, before the right operand is checked (#361). The receiver's
-misfit comes before the result's, as the pin reports them. Before all of it, a `__bool__` that
-takes another number of operands than one is the error, as the compiler
-resolves its signature (`operatorMisfit`, #231). -/
+misfit comes before the result's, as the pin reports them. Before all of it, a `__bool__`
+with an error in its signature, such as another number of operands than
+one, is the error, as the compiler resolves it (`structMisfit`, #231). -/
 def testOperand (prog : Program) (s : Name) (e : Expr) (isLeft : Bool)
     (pass : Option (Ty × State × State)) : CheckM Unit := do
   let some fd := (findStruct prog s).bind (findMethod · "__bool__") | return
-  if let some err := operatorMisfit fd then throw err
+  if let some err := structMisfit prog (.struct s) "__bool__" then throw err
   if let some self := fd.params.head? then
     if isLeft && (self.conv == .owned || self.conv == .deinit) && !(e matches .place _) &&
         copyingOf prog (.struct s) != .implicit then

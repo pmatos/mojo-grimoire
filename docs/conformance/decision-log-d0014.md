@@ -5,6 +5,28 @@ This page holds the programs and the evidence for
 The decision log keeps only the summary, so that it stays within the
 file-size budget.
 
+## Summary
+
+The decision log held this summary of the entry until 2026-12-10,
+when it came to keep one line for each entry and the fields moved here
+(#853).
+
+- Date: 2026-11-26
+- Mojo release and commit: nightly 1.3.0.dev2026111905 (D-0007)
+- Programs: three in `tests/conformance/arrays/`, `or_unevaluated_*`,
+  and ten corpus programs, listed [below](#programs).
+- Compiler: `var t = True; print(t or ([1] != [[1, 2, 3]]))` runs and
+  prints `True` at `-O1`, `-O2` and `-O3`, the default; `-O0` rejects it
+  ([detail](#compiler)).
+- Model: rejects it (`noMatchingInit`).
+- Classification: compiler bug, ruled by the human on 2026-11-26 (#324),
+  provisional.
+- Decision and rationale: the fixed compiler rejects it at every level,
+  as `-O0` does and as every level rejects the comparison alone
+  ([evidence](#evidence)). The model did so already.
+- Upstream report: not filed; [the approved draft](compiler-bugs/d0014.json)
+  awaits the human.
+
 ## Programs
 
 Three suite programs in `tests/conformance/arrays/`, each listed in

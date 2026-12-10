@@ -1,0 +1,17 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "del M 10",
+    "del M 1",
+    "one",
+    "del M 12",
+    "del M 20",
+    "del M 21",
+    "2",
+    "del M 30",
+    "del M 31",
+    "end"
+  ],
+  "class": null,
+  "diagnostic": null
+}

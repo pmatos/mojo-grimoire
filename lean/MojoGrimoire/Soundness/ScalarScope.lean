@@ -141,14 +141,14 @@ theorem RunsStmt.pass (prog : Program) (res : Ty) (vars : List VarState) :
 
 /-- Declaring a local extends the block's local scope by one fresh
 binding, when its initializer, if any, runs and gives a value of its type. -/
-theorem RunsStmt.declare {prog res vars x t init} (fresh : ∀ u ∈ vars, u.name ≠ x) (ty : LocalTy t)
+theorem RunsStmt.declare {prog res vars x t init} (named : x ≠ "_") (fresh : ∀ u ∈ vars, u.name ≠ x) (ty : LocalTy t)
     (value : ∀ e, init = some e → ∀ fuel env m, SafeCalls prog fuel → ScalarFrame prog m.store vars env →
       Executes (evalExpr prog fuel env e) m
         (fun v store => LocalValue t v ∧ Overwrites env m.store store)) :
     RunsStmt prog res vars (scalarLocal x t init.isSome :: vars) true (.decl x t init) := by
   apply RunsStmt.ofExec
   intro fuel env m calls frame
-  apply (execDecl frame fresh ty (fun e eq n le => value e eq n env m (calls.mono le) frame) false).weaken
+  apply (execDecl named frame fresh ty (fun e eq n le => value e eq n env m (calls.mono le) frame) false).weaken
   rintro _ store ⟨⟨_, rfl⟩, next, confined⟩
   exact ScopePost.decl next confined
 

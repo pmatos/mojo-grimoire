@@ -67,15 +67,18 @@ A list of arguments none of which is the temporary of an element of an
 $`\mathsf{Int}` writes nothing back.
 :::
 
-:::readable MojoGrimoire.Interp.printLine MojoGrimoire.Interp.discardWith
-*Definition: two statements.* `print` evaluates its operands in order,
+:::readable MojoGrimoire.Interp.printLine MojoGrimoire.Interp.declareWith MojoGrimoire.Interp.discardWith MojoGrimoire.Interp.discardDeclWith
+*Definition: four statements.* `print` evaluates its operands in order,
 then reads them in the rounds above, and writes the line of their values
 narrowed to their type, and of its string literals as they are, separated
 by spaces.
 $`\_ = e` only locates $`e` when it is a place; otherwise it evaluates
 $`e`, and destroys the value it gives, but not a reference that a call
-returns, whose value its owner still holds. The evaluator passes
-both its own functions for these steps.
+returns, whose value its owner still holds. A declaration of $`x`
+binds $`x` to a new cell that holds the value of its initializer, or the
+blank of its type. The typed discard $`\_ : t = e` runs as $`\_ = e`, and
+$`\_ : t` runs nothing. The evaluator passes its own functions for these
+steps.
 :::
 
 :::readable MojoGrimoire.Interp.Result.owned
@@ -180,7 +183,11 @@ MojoGrimoire.Interp.writeBacks_eq_pure 97137220968781352
 
 MojoGrimoire.Interp.printLine 1781251089785639257
 
+MojoGrimoire.Interp.declareWith 12240146041192731514
+
 MojoGrimoire.Interp.discardWith 5161982885727413904
+
+MojoGrimoire.Interp.discardDeclWith 13583954316172117056
 
 MojoGrimoire.Interp.Result.owned 14008639374166575957
 

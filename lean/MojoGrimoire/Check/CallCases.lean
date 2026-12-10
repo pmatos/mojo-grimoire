@@ -153,8 +153,8 @@ theorem checkExprAs_call_modes (prog : Program) (asRef : Bool) {f : Name} (args 
   rw [checkExprAs.eq_def, checkExprAs.eq_def]
   simp only [finishCall_eq, h, Bool.and_false]
 
-/-- A call types its arguments before its first, a place, requires the
-receiver of an in-place method mutable, rejects a variable that hides its
+/-- A call resolves its callee (`resolveCallee`), types its arguments
+before its first, a place, requires the receiver of an in-place method mutable, rejects a variable that hides its
 callee, then checks its arguments against its signature and finishes; with
 no signature, a call of `len` that no function declares is the standard
 library's `len`. -/
@@ -162,14 +162,17 @@ theorem checkExprAs_call (prog : Program) (asRef : Bool) (f : Name) (args : List
     (target : Option Place) (arg : Bool) :
     checkExprAs prog asRef (.call f args) late target arg = (do
       if let .place p :: rest := args then
+        resolveCallee prog f (typePlace prog p)
         typeFirst prog f (typePlace prog p) (rest.attach.map fun ⟨a, _⟩ => (a, typeArg prog a))
+      else resolveCallee prog f
       requireInPlace f args
       rejectCalledVar prog f (typeArgs prog args)
       match callSig prog f with
       | .ok sig =>
         let fit := if (findStruct prog f).isSome then Fit.init (.struct f) else .call
         let locs ← locationArgs prog sig.params args
-        let ks ← callOrder (ownArgs prog args) (arityMisfit fit f sig.params.length args.length) locs
+        let ks ← callOrder (ownArgs prog args)
+          (lateResolution prog f <|> arityMisfit fit f sig.params.length args.length) locs
           (checkArgs prog fit f .call sig.params args sig.params.length args.length)
         finishCall prog asRef late f sig args ks
       | .error err =>
