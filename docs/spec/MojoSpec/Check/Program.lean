@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Programs: readable blocks" =>
 
-:::moduleDocs (fingerprint := "18334319102573379847")
+:::moduleDocs
 :::
 
 The checking of whole programs: their declarations, and the body of every
@@ -27,12 +27,14 @@ those it declares, no struct lies on a cycle of fields none of which is
 through a list, every function and method has parameters of the conventions its
 kind allows, every operator method that inference calls takes as many
 operands as its operator, every body is accepted, every field of a struct that declares `Copyable`
-or `ImplicitlyCopyable` can be copied so, and it has a `main` that takes
+or `ImplicitlyCopyable` can be copied so, every struct that declares
+`TrivialRegisterPassable` has register-passable fields and no destructor,
+and it has a `main` that takes
 nothing and returns nothing. Validation checks all of it in the type
 phase, then checks every body in the flow phase, in Mojo's
 order, and a rejection names the first error found, and where.
 
-:::readable MojoGrimoire.Check.BodyResult MojoGrimoire.Check.checkBody (fingerprint := "5132986175608040386")
+:::readable MojoGrimoire.Check.BodyResult MojoGrimoire.Check.checkBody
 *Rule: function bodies.* The signature is checked first
 (`checkSignature`). An origin
 names parameters passed as locations, and needs a result; it names no
@@ -51,7 +53,7 @@ return; the flow phase reports it first. The body also gives what the
 instantiation phase records in it (`InstEvent`).
 :::
 
-:::readable MojoGrimoire.Check.resolvesBefore (pin := MojoGrimoire.Check.resolvedBefore) (fingerprint := "1522318236716594803")
+:::readable MojoGrimoire.Check.resolvesBefore (pin := MojoGrimoire.Check.resolvedBefore)
 *Rule: what may resolve before a signature.* A function resolves
 cleanly before its origin when no declaration that Mojo may resolve
 first (`resolvedBefore`) has an error in its parameters, its conventions
@@ -65,7 +67,7 @@ declares no destructor and has a field of arrays on a rejected cycle,
 which Mojo reports as it resolves the struct.
 :::
 
-:::readable MojoGrimoire.Check.checkFun MojoGrimoire.Check.checkMethod MojoGrimoire.Check.checkInit (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit) (fingerprint := "16795017288623758780")
+:::readable MojoGrimoire.Check.checkFun MojoGrimoire.Check.checkMethod MojoGrimoire.Check.checkInit (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit)
 *Rule: functions, methods and initializers.* A function's body is checked.
 A method of the struct $`S` has a first parameter `self` of type $`S`,
 `read`, `mut`, `var`, `ref` or `out`; a second `out` parameter is
@@ -85,17 +87,23 @@ reported instead. An initializer's first parameter is
 Each is checked in the phase it is given.
 :::
 
-:::readable MojoGrimoire.Check.containerStruct MojoGrimoire.Check.nestedContainer MojoGrimoire.Check.resolveStruct (fingerprint := "2820221563292224793")
+:::readable MojoGrimoire.Check.containerStruct MojoGrimoire.Check.nestedContainer MojoGrimoire.Check.resolveStruct
 *Rule: struct declarations.* A struct's declaration is resolved at its
 place in the source, or earlier, when a struct resolved before it, or a
-free function's signature before it, reaches it. Its fields, its
-destructor's shape and its repeated initializers are checked first
-(`checkFieldDecls`), then the signature and shape of each of its
-initializers, in the order they are declared (`checkInitDecls`).
+free function's signature before it, reaches it. Once its fields have
+distinct names and no method has a field's name (`checkFieldNames`), a
+`TrivialRegisterPassable` struct with a destructor breaks its trait,
+`traitConformance` (`checkTrivialDestructor`). Then its fields, its
+destructor's shape and its repeated initializers are checked
+(`checkFieldDecls`), then that it declares no destructor `__del__` twice,
+`duplicate`, then the signature and shape of each of its initializers, in
+the order they are declared (`checkInitDecls`).
 Then no initializer of a
 `@fieldwise_init` struct repeats the one it synthesizes
 (`repeatedFieldwise`), `duplicate`, as Mojo reports "'S' has an
-explicitly declared fieldwise initializer" here. Then, field by field, a field that is a
+explicitly declared fieldwise initializer" here, unless the struct is a
+`TrivialRegisterPassable` one with a field that is not register-passable
+(`trivialMisfit`), for which Mojo synthesizes no initializer. Then, field by field, a field that is a
 list or an array of a struct, at any depth, resolves that struct now if
 it is not resolved yet. A struct that declares no destructor,
 `__deinit__` or its older name `__del__`, gets one synthesized,
@@ -105,17 +113,24 @@ there, `recursiveStruct`, when it lies on a cycle with no field through a
 list; the others are accepted, which Appendix A lists as a divergence. A struct that declares either
 goes on only through a field of lists or arrays of lists or
 arrays, and is never rejected so. A field of a struct type leads nowhere.
-Lastly, a struct whose values a trait makes copyable, explicitly or
+Then a `TrivialRegisterPassable` struct with a field that is not
+register-passable breaks its trait, `traitConformance`, after the structs
+its fields resolve. Lastly, a struct whose values a trait makes copyable, explicitly or
 implicitly, has the method `copy`, so a field named `copy` redefines it,
 `duplicate` (`checkCopyField`); Mojo reports it here too, at the end of
 the declaration, before the struct's other methods and every body.
 :::
 
-:::readable MojoGrimoire.Check.memberCheck MojoGrimoire.Check.checkStruct (fingerprint := "1014004944317940069")
-*Rule: structs.* A struct's members are checked once every free function
-and every struct's own declaration is: its initializer, its destructor,
-checked with the single parameter `deinit self`, and its methods, each with
-its signature and its body, in their order (`memberCheck`, which the flow
+:::readable MojoGrimoire.Check.memberCheck MojoGrimoire.Check.checkStruct MojoGrimoire.Check.memberName MojoGrimoire.Check.addGroup MojoGrimoire.Check.orderedMembers MojoGrimoire.Check.repeatedBefore
+*Rule: structs.* A struct's methods have distinct names: Mojo checks a
+name's declarations together, in their order, and the names in the order
+they first appear, so a method that redefines an earlier one of its name
+is rejected there, after that earlier declaration's body and before the
+names that follow. Its members are checked once every
+free function and every struct's own declaration is: its initializer, its
+destructor, checked with the single parameter `deinit self`, and its
+methods, each with
+its signature and its body, in that order (`memberCheck`, which the flow
 phase uses too). The copy initializer that Mojo synthesizes is
 checked right after `__init__`: the struct's copyability holds, and for
 an implicit one no field, taken in order, leads to a rejected cycle back to
@@ -124,7 +139,7 @@ last member, and then the copyability of a struct that declares no
 `__init__`.
 :::
 
-:::readable MojoGrimoire.Check.checkCopying MojoGrimoire.Check.located (fingerprint := "17750207861779759933")
+:::readable MojoGrimoire.Check.checkCopying MojoGrimoire.Check.located
 *Rule: copyable structs.* A struct that declares `Copyable` gets a copy
 initializer synthesized from its fields, so each field's type must be
 copyable; one that declares `ImplicitlyCopyable` needs each field's type
@@ -137,7 +152,7 @@ is the error at its place too. The type phase locates the error of each
 body there, or gives its missing return (`located`).
 :::
 
-:::readable MojoGrimoire.Check.declBodies MojoGrimoire.Check.checkFlow (fingerprint := "7626238518616737365")
+:::readable MojoGrimoire.Check.declBodies MojoGrimoire.Check.checkFlow
 *Rule: the flow phase.* A program is checked in three phases, the type
 phase, the flow phase and the instantiation phase
 (`MojoGrimoire.Check.checkProgram`), and is rejected with the first error
@@ -153,3 +168,49 @@ up to the stage of uses, whose error comes first: so a value that may not
 end comes after the body's uses and what it leaves at a return.
 Last, `main` must be declared.
 :::
+
+```pins
+MojoGrimoire.Check.BodyResult 17882839694158875064
+
+MojoGrimoire.Check.checkBody 7389041654626522985
+
+MojoGrimoire.Check.resolvesBefore 8102883885225074472
+
+MojoGrimoire.Check.resolvedBefore 5316218493113587304
+
+MojoGrimoire.Check.checkFun 1573936738376676730
+
+MojoGrimoire.Check.checkMethod 12805413075603566687
+
+MojoGrimoire.Check.checkInit 12515310871840989268
+
+MojoGrimoire.Check.operatorArity 178871593714400395
+
+MojoGrimoire.Check.operatorMisfit 9215680027990845174
+
+MojoGrimoire.Check.containerStruct 13179957797239373147
+
+MojoGrimoire.Check.nestedContainer 8189343124578578157
+
+MojoGrimoire.Check.resolveStruct 4148938835435006380
+
+MojoGrimoire.Check.memberCheck 5169084219601024924
+
+MojoGrimoire.Check.checkStruct 6559779926927230183
+
+MojoGrimoire.Check.checkCopying 10290883560234934305
+
+MojoGrimoire.Check.located 3041557527262072667
+
+MojoGrimoire.Check.declBodies 10016240619378074796
+
+MojoGrimoire.Check.checkFlow 15460152593068672569
+
+MojoGrimoire.Check.memberName 16227513644646732290
+
+MojoGrimoire.Check.addGroup 17952852190559361791
+
+MojoGrimoire.Check.orderedMembers 8560118838496108162
+
+MojoGrimoire.Check.repeatedBefore 14262511258198189061
+```

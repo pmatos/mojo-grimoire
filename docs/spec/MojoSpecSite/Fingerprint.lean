@@ -24,6 +24,17 @@ that the declaration only refers to counts by its name: a change to that
 definition's body does not change the fingerprint. A readable block that
 restates such a definition pins it as well, with `(pin := …)`.
 
+A definition of a mutual block of recursive definitions covers its own body
+only. Lean compiles the block into one definition (`f._mutual`, or each
+`f._f` naming the others) that every definition of the block uses, so its
+stored value would make a change to one definition change them all.
+Instead its fingerprint takes the body as Lean elaborated it, before
+compiling the recursion, which Lean keeps to state its equations; there the
+other definitions of the block are calls that count by their name. Lean
+shares a pattern matcher between definitions whose patterns are the same,
+and names it after the first, so in such a body a helper counts by its
+contents and its place, not its name.
+
 A section's module docs pin the fingerprint of all the declarations of their
 module, so that a change to what the module says fails the build until
 someone reads them again.
@@ -70,12 +81,42 @@ def bodyHash (env : Environment) (e : Expr) : UInt64 :=
     | some ci => mixHash h (mixHash (hash ci.type) (ci.value?.map hash |>.getD 0))
     | none => h
 
+/--
+The body of `n` as Lean elaborated it, when `n` is one of several recursive
+definitions of a mutual block, or none otherwise.
+-/
+def ownBody? (env : Environment) (n : Name) : Option Expr :=
+  match Elab.Structural.eqnInfoExt.find? env n with
+  | some i => if i.declNames.size > 1 then some i.value else none
+  | none => match Elab.WF.eqnInfoExt.find? env n with
+    | some i => if i.declNames.size > 1 then some i.value else none
+    | none => none
+
+/--
+The hash of the body `e` of a definition of a mutual block, with the type
+and value of each of its helpers, where each helper stands for its place in
+the order first met rather than for its name.
+-/
+def ownBodyHash (env : Environment) (e : Expr) : UInt64 :=
+  let hs := helpers env e
+  let place (c : Name) : Option Nat := hs.idxOf? c
+  let anon (v : Expr) : Expr := v.replace fun
+    | .const c us => (place c).map fun i => .const (.num `_helper i) us
+    | _ => none
+  hs.foldl (init := hash (anon e)) fun h c =>
+    match env.find? c with
+    | some ci => mixHash h (mixHash (hash (anon ci.type)) (ci.value?.map (hash ∘ anon) |>.getD 0))
+    | none => h
+
 /-- The hash of what the declaration `n` says, or none when there is no such declaration. -/
 def declHash (env : Environment) (n : Name) : Option UInt64 := do
   let ci ← env.find? n
   let base := hash ci.type
   match ci with
-  | .defnInfo v => return mixHash base (bodyHash env v.value)
+  | .defnInfo v =>
+    match ownBody? env n with
+    | some e => return mixHash base (ownBodyHash env e)
+    | none => return mixHash base (bodyHash env v.value)
   | .opaqueInfo v => return mixHash base (bodyHash env v.value)
   | .inductInfo v =>
     let withCtors := v.ctors.foldl (init := base) fun h c =>

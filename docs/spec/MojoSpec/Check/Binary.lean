@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Binary operations: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14686034493840054390")
+:::moduleDocs
 :::
 
 The checking of a binary operation, for `MojoGrimoire.Check.checkExprAs`,
@@ -66,7 +66,7 @@ before the literal's elements are built (`boolRhsMisfit`), but for one
 that starts with an integer literal and holds only integer literals and
 literals, which no initializer of `Bool` matches.
 
-:::readable MojoGrimoire.Check.checkLogicTemps MojoGrimoire.Check.checkBinaryTemps (fingerprint := "13315021262380343976")
+:::readable MojoGrimoire.Check.checkLogicTemps MojoGrimoire.Check.checkBinaryTemps
 *Rule: lifetimes in logical operands.* The short branch releases
 the cells due there, except any the skipped right operand would fill.
 The branch that evaluates the right operand releases the cells due before
@@ -76,7 +76,7 @@ logical operator has no cleanup of its own. For an
 ordinary binary operation the cleanups follow its operands.
 :::
 
-:::readable MojoGrimoire.Check.heldLeft (fingerprint := "4267705005494167558")
+:::readable MojoGrimoire.Check.heldLeft
 *Rule: how a literal on the left is built.* A literal on the left of a
 comparison that holds a place whose value is not implicitly copyable
 (`heldCopy`) is converted to the type of a right operand that is no
@@ -91,7 +91,7 @@ operand whose type is not known, leave the comparison to the checks
 without conversion.
 :::
 
-:::readable MojoGrimoire.Check.convertedConstraint MojoGrimoire.Check.conversionConstraint (fingerprint := "7907159766221451581")
+:::readable MojoGrimoire.Check.convertedConstraint MojoGrimoire.Check.conversionConstraint
 *Rule: a converted literal's constraint.* A literal on the right that
 holds a place whose value is not implicitly copyable and that fits the
 type of a left operand that holds no such place is converted, and when the comparison of that type
@@ -100,7 +100,7 @@ both operands' own expressions are typed and before the literal's
 elements are built, so before the copies inside them.
 :::
 
-:::readable MojoGrimoire.Check.readsSelf (fingerprint := "8923632973696637579")
+:::readable MojoGrimoire.Check.readsSelf
 *Rule: a list on the left of `+` and `*`.* `List`'s `__add__` and
 `__mul__` take a `read` `self`, so a list on the left of `+` or `*` is
 read by reference, uncopied, as Mojo builds `ys + ys.copy()`
@@ -111,7 +111,7 @@ that does not fit the list's type (`literalFits`) is the misfit first:
 `y + [y]`, with `y: List[Int]`, is `typeMismatch`.
 :::
 
-:::readable MojoGrimoire.Check.initializerLit MojoGrimoire.Check.boolRhsMisfit (fingerprint := "15755695354053929666")
+:::readable MojoGrimoire.Check.initializerLit MojoGrimoire.Check.boolRhsMisfit
 *Rule: a literal compared with a $`\mathsf{Bool}`.* A literal on the right of a
 comparison whose left operand is a $`\mathsf{Bool}` is the argument
 `rhs` of the $`\mathsf{Bool}`'s method. One that holds an empty literal
@@ -133,7 +133,7 @@ $`\mathsf{Bool}` or a literal is not yet specified here: Mojo
 tries the initializers and gives `noMatchingInit` for `f >= [f, f]`.
 :::
 
-:::readable MojoGrimoire.Check.checkBinary (pin := MojoGrimoire.Check.structMisfit) (fingerprint := "15733591545066364778")
+:::readable MojoGrimoire.Check.checkBinary (pin := MojoGrimoire.Check.structMisfit)
 *Rule: binary operations.* `checkExprAs` checks a binary operation by
 `checkBinary`, passing it the checks it makes of the two operands, so
 that this rule lives outside the mutual block of expressions. Its checks
@@ -203,7 +203,7 @@ are:
   the right of `and` and `or`.
 :::
 
-:::readable MojoGrimoire.Check.boolTestOf MojoGrimoire.Check.methodUnaryTy (fingerprint := "4053111477124837169")
+:::readable MojoGrimoire.Check.boolTestOf MojoGrimoire.Check.methodUnaryTy
 *Rule: the result of a unary operator, once its operand is checked.* A
 method that the operand's type lacks is `missingMethod`; otherwise the
 result is `unaryTy`'s. $`\mathsf{not}` on a struct's `__bool__` call
@@ -211,3 +211,29 @@ that inference made, also with releases around it, takes only a
 $`\mathsf{Bool}`: on any other result Mojo applies its `__invert__`,
 which the model does not give yet, so it is `typeMismatch`.
 :::
+
+```pins
+MojoGrimoire.Check.checkLogicTemps 7782208284587034617
+
+MojoGrimoire.Check.checkBinaryTemps 17751410868260954670
+
+MojoGrimoire.Check.heldLeft 4267705005494167558
+
+MojoGrimoire.Check.readsSelf 8923632973696637579
+
+MojoGrimoire.Check.initializerLit 8983490664575081690
+
+MojoGrimoire.Check.boolRhsMisfit 8541837579043754099
+
+MojoGrimoire.Check.checkBinary 12205807172554318837
+
+MojoGrimoire.Check.structMisfit 185020710447029872
+
+MojoGrimoire.Check.boolTestOf 3533024260809479746
+
+MojoGrimoire.Check.methodUnaryTy 15289410267713311368
+
+MojoGrimoire.Check.convertedConstraint 2210411593374791807
+
+MojoGrimoire.Check.conversionConstraint 14867411479822687685
+```

@@ -64,6 +64,10 @@
       {
         "fingerprint": "17014252096218271327",
         "source": "/-- Whether every call in the block `b` runs no code of a struct. -/\ndef blockFree (prog : Program) : List Stmt → Bool\n  | [] => true\n  | s :: rest => stmtFree prog s && blockFree prog rest"
+      },
+      {
+        "fingerprint": "17993919252466273328",
+        "source": "/-- Whether every call in the block `b` runs no code of a struct. -/\ndef blockFree (prog : Program) : List Stmt → Bool\n  | [] => true\n  | s :: rest => stmtFree prog s && blockFree prog rest"
       }
     ],
     "MojoGrimoire.Soundness.callsFree": [
@@ -75,6 +79,10 @@
     "MojoGrimoire.Soundness.listBlock": [
       {
         "fingerprint": "6248627737613039618",
+        "source": "/-- A block of statements of the fragment. -/\ndef listBlock (prog : Program) (L : List Name) : List Stmt → Bool\n  | [] => true\n  | s :: rest => listStmt prog L s && listBlock prog L rest"
+      },
+      {
+        "fingerprint": "5056680665404692479",
         "source": "/-- A block of statements of the fragment. -/\ndef listBlock (prog : Program) (L : List Name) : List Stmt → Bool\n  | [] => true\n  | s :: rest => listStmt prog L s && listBlock prog L rest"
       }
     ],
@@ -94,17 +102,29 @@
       {
         "fingerprint": "9777015565422182312",
         "source": "/-- The names that the list declarations of the statement `s` declare. -/\ndef listNames : Stmt → List Name\n  | .decl x (.list _) _ => [x]\n  | .ifElse _ yes no => listNamesBlock yes ++ listNamesBlock no\n  | .whileLoop _ body => listNamesBlock body\n  | _ => []"
+      },
+      {
+        "fingerprint": "651843297507689407",
+        "source": "/-- The names that the list declarations of the statement `s` declare. -/\ndef listNames : Stmt → List Name\n  | .decl x (.list _) _ => [x]\n  | .ifElse _ yes no => listNamesBlock yes ++ listNamesBlock no\n  | .whileLoop _ body => listNamesBlock body\n  | _ => []"
       }
     ],
     "MojoGrimoire.Soundness.listNamesBlock": [
       {
         "fingerprint": "921182586846979892",
         "source": "/-- The names that the list declarations of the block `b` declare. -/\ndef listNamesBlock : List Stmt → List Name\n  | [] => []\n  | s :: rest => listNames s ++ listNamesBlock rest"
+      },
+      {
+        "fingerprint": "3022219077559715082",
+        "source": "/-- The names that the list declarations of the block `b` declare. -/\ndef listNamesBlock : List Stmt → List Name\n  | [] => []\n  | s :: rest => listNames s ++ listNamesBlock rest"
       }
     ],
     "MojoGrimoire.Soundness.listStmt": [
       {
         "fingerprint": "18247757722772793854",
+        "source": "/-- The statements of the fragment, in a function of the program `prog`\nwhose list variables are `L`: those of the scalar fragment, whose expressions avoid `L`, and\nthe declarations of the list variables. -/\ndef listStmt (prog : Program) (L : List Name) : Stmt → Bool\n  | .pass => true\n  | .expr (.call f args) => scalarExpr (.call f args) && avoids prog L (.call f args)\n  | .ret none => true\n  | .ret (some e) => scalarExpr e && avoids prog L e\n  | .decl x t init =>\n    if L.contains x then listInit prog t init && init.all (avoids prog L)\n    else (t == .int || t == .bool) && init.all fun e => scalarExpr e && avoids prog L e\n  | .assign (.var _) e => scalarExpr e && avoids prog L e\n  | .print args => args.all fun e => scalarExpr e && avoids prog L e\n  | .ifElse c yes no => scalarExpr c && avoids prog L c && listBlock prog L yes && listBlock prog L no\n  | .whileLoop c body => scalarExpr c && avoids prog L c && listBlock prog L body\n  | _ => false"
+      },
+      {
+        "fingerprint": "7153138314549578210",
         "source": "/-- The statements of the fragment, in a function of the program `prog`\nwhose list variables are `L`: those of the scalar fragment, whose expressions avoid `L`, and\nthe declarations of the list variables. -/\ndef listStmt (prog : Program) (L : List Name) : Stmt → Bool\n  | .pass => true\n  | .expr (.call f args) => scalarExpr (.call f args) && avoids prog L (.call f args)\n  | .ret none => true\n  | .ret (some e) => scalarExpr e && avoids prog L e\n  | .decl x t init =>\n    if L.contains x then listInit prog t init && init.all (avoids prog L)\n    else (t == .int || t == .bool) && init.all fun e => scalarExpr e && avoids prog L e\n  | .assign (.var _) e => scalarExpr e && avoids prog L e\n  | .print args => args.all fun e => scalarExpr e && avoids prog L e\n  | .ifElse c yes no => scalarExpr c && avoids prog L c && listBlock prog L yes && listBlock prog L no\n  | .whileLoop c body => scalarExpr c && avoids prog L c && listBlock prog L body\n  | _ => false"
       }
     ],
@@ -123,6 +143,10 @@
     "MojoGrimoire.Soundness.scalarBlock": [
       {
         "fingerprint": "3349521864672292772",
+        "source": "/-- A block of statements in the scalar fragment. -/\ndef scalarBlock : List Stmt → Bool\n  | [] => true\n  | s :: rest => scalarStmt s && scalarBlock rest"
+      },
+      {
+        "fingerprint": "10682275006362928886",
         "source": "/-- A block of statements in the scalar fragment. -/\ndef scalarBlock : List Stmt → Bool\n  | [] => true\n  | s :: rest => scalarStmt s && scalarBlock rest"
       }
     ],
@@ -147,6 +171,10 @@
     "MojoGrimoire.Soundness.scalarStmt": [
       {
         "fingerprint": "952552379011801593",
+        "source": "/-- The statements in the scalar fragment. Declarations may start empty,\nblocks have lexical scope, and loops can take arbitrarily many steps. A\nstatement may call a function, recursively too, with scalar arguments,\nand may return, with or without a value. -/\ndef scalarStmt : Stmt → Bool\n  | .pass => true\n  | .expr (.call f args) => scalarExpr (.call f args)\n  | .ret none => true\n  | .ret (some e) => scalarExpr e\n  | .decl _ t init => (t == .int || t == .bool) && init.all scalarExpr\n  | .assign (.var _) e => scalarExpr e\n  | .print args => args.all scalarExpr\n  | .ifElse c yes no => scalarExpr c && scalarBlock yes && scalarBlock no\n  | .whileLoop c body => scalarExpr c && scalarBlock body\n  | _ => false"
+      },
+      {
+        "fingerprint": "11813629772472405461",
         "source": "/-- The statements in the scalar fragment. Declarations may start empty,\nblocks have lexical scope, and loops can take arbitrarily many steps. A\nstatement may call a function, recursively too, with scalar arguments,\nand may return, with or without a value. -/\ndef scalarStmt : Stmt → Bool\n  | .pass => true\n  | .expr (.call f args) => scalarExpr (.call f args)\n  | .ret none => true\n  | .ret (some e) => scalarExpr e\n  | .decl _ t init => (t == .int || t == .bool) && init.all scalarExpr\n  | .assign (.var _) e => scalarExpr e\n  | .print args => args.all scalarExpr\n  | .ifElse c yes no => scalarExpr c && scalarBlock yes && scalarBlock no\n  | .whileLoop c body => scalarExpr c && scalarBlock body\n  | _ => false"
       }
     ],

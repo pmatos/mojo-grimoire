@@ -75,14 +75,25 @@ theorem splitPlace_fields {x : Name} : ∀ {p : Place} {steps : List Step},
   | .index .., _, path | .transferred _, _, path => by simp [fieldSteps] at path
 
 /-- A place of fields has no indices to check. -/
-theorem indicesOf_fields (prog : Program) {x : Name} : ∀ {p : Place} {steps : List Step},
-    fieldSteps p = some (x, steps) → indicesOf prog p = pure ()
+theorem indicesOf_fields (prog : Program) (typed : Bool) {x : Name} : ∀ {p : Place} {steps : List Step},
+    fieldSteps p = some (x, steps) → indicesOf prog typed p = pure ()
   | .var _, _, _ => by rw [Check.indicesOf_atVar]
   | .field q f, _, path => by
     simp only [fieldSteps, Option.map_eq_some_iff] at path
     obtain ⟨⟨y, inner⟩, hq, -⟩ := path
     rw [Check.indicesOf_atField]
-    exact indicesOf_fields prog hq
+    exact indicesOf_fields prog typed hq
+  | .index .., _, path | .transferred _, _, path => by simp [fieldSteps] at path
+
+/-- A place of fields goes through no getter. -/
+theorem throughGetter_fields (prog : Program) {x : Name} : ∀ {p : Place} {steps : List Step},
+    fieldSteps p = some (x, steps) → throughGetter prog p = pure false
+  | .var _, _, _ => rfl
+  | .field q f, _, path => by
+    simp only [fieldSteps, Option.map_eq_some_iff] at path
+    obtain ⟨⟨y, inner⟩, hq, -⟩ := path
+    rw [throughGetter]
+    exact throughGetter_fields prog hq
   | .index .., _, path | .transferred _, _, path => by simp [fieldSteps] at path
 
 /-- The checker types a place of fields of a variable it finds by its
@@ -178,8 +189,9 @@ theorem copyPlaceFields {prog : Program} {s : Check.State} {x : Name} {v : VarSt
 /-- Checking the indices of a place of fields changes nothing. -/
 theorem checkIndicesFields (prog : Program) (s : Check.State) {p : Place} {x : Name} {steps : List Step}
     (path : fieldSteps p = some (x, steps)) : CheckReads (checkIndices prog p) s (fun _ => True) := by
-  rw [Check.checkIndices_eq, indicesOf_fields prog path]
-  exact CheckReads.typedFirst _ (CheckReads.pure s trivial)
+  rw [Check.checkIndices_eq, throughGetter_fields prog path]
+  simp only [pure_bind, indicesOf_fields prog _ path]
+  exact CheckReads.pure s trivial
 
 /-- Looking up a variable only reads the state. -/
 theorem lookupReads (x : Name) (s : Check.State) : CheckReads (Check.lookup x) s (fun _ => True) := by

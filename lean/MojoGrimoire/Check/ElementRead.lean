@@ -108,9 +108,25 @@ theorem checkIndices_elem {prog : Program} {s s' : State} {x : Name} {v : VarSta
     (ok : (checkIndices prog (.index (.var x) i)).run s = .ok ((), s')) :
     (checkIndex prog (some (.list u)) i).run s = .ok ((), s') := by
   rw [checkIndices_eq] at ok
-  have ok := typed_first_ok _ _ _ _ _ ok
+  obtain ⟨g, s1, tg, ok⟩ := bind_success ok
+  have caught : (tryCatch (placeTy prog (.var x)) (fun _ => pure Ty.unknown) : CheckM Ty).run s =
+      .ok (.list u, s) :=
+    catch_ok (by rw [placeTy_found found, list])
+  rw [throughGetter_index_var prog x i s caught (by simp [hasMethod]) (by simp [hasMethod])] at tg
+  cases tg
   rw [indicesOf_index, indicesOf_atVar] at ok
-  simp only [pure_bind] at ok
+  simp only [pure_bind, Bool.not_false, ↓reduceIte] at ok
+  obtain ⟨_, s2, typedRun, ok⟩ := bind_success ok
+  have typedOk : ((do
+      let t ← placeTy prog (.var x)
+      rejectMissingGetter prog (some t)
+      let _ ← lift (indexedOf t)) : CheckM Unit).run s = .ok ((), s) := by
+    rw [StateT.run_bind, placeTy_found found, list]
+    show ((do rejectMissingGetter prog (some (.list u)); let _ ← lift (indexedOf (.list u))) : CheckM Unit).run s = _
+    rw [rejectMissingGetter_list]
+    rfl
+  rw [typedOk] at typedRun
+  cases typedRun
   obtain ⟨b, _, base, ok⟩ := bind_success ok
   rw [operandTy_var found, list] at base
   cases base
@@ -240,82 +256,36 @@ theorem checkIndex_none (prog : Program) (i : Expr) :
     checkIndex prog none i = inIndex (do expect .int (← checkExprAs prog false i)) := by
   cases i <;> rw [checkIndex] <;> first | rfl | (intros; contradiction)
 
-/-- Once the indices of a missing variable's element are checked, the
-element has no type, if checking its index cannot add the variable to the
-scope. -/
+/-- Checking the indices of a missing variable's element fails: the
+variable is typed before its index. -/
 theorem checkIndices_missing {prog : Program} {s md : State} {x : Name} {i : Expr}
     (missing : visible x s = none)
-    (keeps : ∀ mid, (checkIndex prog none i).run s = .ok ((), mid) → visible x mid = none)
-    (indices : (checkIndices prog (.index (.var x) i)).run s = .ok ((), md)) :
-    (placeTy prog (.index (.var x) i)).run md = .error (.unknownVariable x) := by
+    (indices : (checkIndices prog (.index (.var x) i)).run s = .ok ((), md)) : False := by
+  change s.vars.find? (·.name == x) = none at missing
   rw [checkIndices_eq] at indices
-  have indices := typed_first_ok _ _ _ _ _ indices
-  rw [indicesOf_index, indicesOf_atVar] at indices
-  simp only [pure_bind] at indices
-  obtain ⟨_, _, base, indices⟩ := bind_success indices
-  rw [operandTy_var_missing missing] at base
-  cases base
-  have noGetter : rejectMissingGetter prog none = pure () := rejectMissingGetter_none prog rfl
-  simp only [noGetter, pure_bind] at indices
-  obtain ⟨_, _, marked, indices⟩ := bind_success indices
-  cases marked
-  obtain ⟨_, mid, idx, indices⟩ := bind_success indices
-  have absent := keeps mid idx
-  have noneAtMid : (placeTy prog (.var x)).run mid = .error (.unknownVariable x) := by
-    change mid.vars.find? (·.name == x) = none at absent
-    rw [placeTy_var, StateT.run_bind, lookup_run, absent]
+  obtain ⟨g, s1, tg, indices⟩ := bind_success indices
+  have fails : (placeTy prog (.var x)).run s = .error (.unknownVariable x) := by
+    rw [placeTy_var, StateT.run_bind, lookup_run, missing]
     rfl
-  obtain ⟨_, sub, subscripted, tail⟩ := bind_success indices
-  have same : sub = mid := by
-    rw [subscript_def] at subscripted
-    obtain ⟨_, m1, un, rest⟩ := bind_success subscripted
-    obtain rfl : m1 = mid := requireUnchanged_readonly prog _ _ _ _ _ un
-    obtain ⟨b, m2, may, rest⟩ := bind_success rest
-    obtain rfl : m2 = m1 := subscripts_readonly _ _ _ _ may
-    cases b with
-    | false => cases rest; rfl
-    | true =>
-      simp only [ite_true] at rest
-      obtain ⟨_, _, ty, _⟩ := bind_success rest
-      rw [noneAtMid] at ty
-      contradiction
-  subst same
-  have same : md = sub := by
-    cases const : constInt i with
-    | none =>
-      simp only [const] at tail
-      cases tail
-      rfl
-    | some k =>
-      simp only [const] at tail
-      obtain ⟨_, _, ty, _⟩ := bind_success tail
-      rw [noneAtMid] at ty
-      contradiction
-  subst md
-  rw [placeTy_index, StateT.run_bind, noneAtMid]
-  rfl
+  have caught : (tryCatch (placeTy prog (.var x)) (fun _ => pure Ty.unknown) : CheckM Ty).run s =
+      .ok (.unknown, s) := by
+    rw [try_fails _ _ _ _ fails]; rfl
+  rw [throughGetter_index_var prog x i s caught rfl rfl] at tg
+  cases tg
+  rw [indicesOf_index, indicesOf_atVar] at indices
+  simp only [pure_bind, Bool.not_false, ↓reduceIte] at indices
+  obtain ⟨_, _, typedRun, _⟩ := bind_success indices
+  rw [StateT.run_bind, fails] at typedRun
+  contradiction
 
-/-- A read of a missing variable's element fails if checking its index
-cannot add the variable to the scope. -/
+/-- A read of a missing variable's element fails: its indices fail
+(`checkIndices_missing`). -/
 theorem elemUnknown {prog : Program} {s out : State} {x : Name} {i : Expr} {asRef t}
     (missing : visible x s = none)
-    (keeps : ∀ mid, (checkIndex prog none i).run s = .ok ((), mid) → visible x mid = none)
     (ok : (checkExprAs prog asRef (.place (.index (.var x) i))).run s = .ok (t, out)) : False := by
   rw [checkExprAs_place] at ok
-  obtain ⟨_, md, indices, rd⟩ := bind_success ok
-  have unknown := checkIndices_missing missing keeps indices
-  have impossible {u t'} : (readPlace prog (.index (.var x) i)).run md ≠ .ok (u, t') := by
-    intro read
-    rw [readPlace_eq] at read
-    obtain ⟨_, _, typed, _⟩ := bind_success read
-    rw [unknown] at typed
-    contradiction
-  cases asRef with
-  | true => exact impossible rd
-  | false =>
-    rw [usePlace_false, copyPlace_eq] at rd
-    obtain ⟨_, _, read, _⟩ := bind_success rd
-    exact impossible read
+  obtain ⟨_, _, indices, _⟩ := bind_success ok
+  exact checkIndices_missing missing indices
 
 /-- A place passed to an owned parameter is checked by value against the
 parameter's type. -/

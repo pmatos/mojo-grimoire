@@ -93,9 +93,7 @@ theorem arg_state (p : Program) (s out : State) (x : Name) (prm : Param) (fit : 
     (phase : s.phase = .flow) (reachable : s.live = true) (marked : List Place × Nat)
     (checked : (checkArg p fit f prm load (.place (.var x))).run s = .ok (marked,out)) :
     out = s ∧ wholeBinding x s ∧ marked = ([.var x],s.changes.length) := by
-  have indices : checkIndices p (.var x) = pure () := by
-    rw [checkIndices,indicesOf]
-    rfl
+  have indices : checkIndices p (.var x) = pure () := checkIndices_var p x
   have elem : intElemBool p (.var x) = pure false := rfl
   rw [checkArg_place] at checked
   simp only [indices, elem, pure_bind, reduceCtorEq, ite_false] at checked

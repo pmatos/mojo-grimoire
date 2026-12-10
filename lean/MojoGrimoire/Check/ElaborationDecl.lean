@@ -247,6 +247,36 @@ a field named `copy` agrees. -/
 theorem checkCopyField_eq (p : Program) (sd : StructDecl) :
     checkCopyField (elabStruct p sd) = checkCopyField sd := rfl
 
+/-- A struct keeps its fields and the names of its methods under
+elaboration, so the checks of their names agree. -/
+theorem checkFieldNames_eq (p : Program) (sd : StructDecl) :
+    checkFieldNames (elabStruct p sd) = checkFieldNames sd := by
+  simp [checkFieldNames, elabStruct, elabFun, fieldTy, List.forIn_map]
+  rfl
+
+/-- A type is used by value in the elaborated program when it is in the
+source. -/
+theorem byValueIn_eq (p : Program) (t : Ty) : byValueIn (elabProgram p) t = byValueIn p t := by
+  simp only [byValueIn, findStruct_eq]
+  split
+  · cases findStruct p _ <;> rfl
+  · rfl
+
+/-- A struct keeps its conformance, its fields and the names of its methods
+and destructor declarations under elaboration, so the rule against a
+destructor on a `TrivialRegisterPassable` struct agrees. -/
+theorem checkTrivialDestructor_eq (p : Program) (sd : StructDecl) :
+    checkTrivialDestructor (elabStruct p sd) = checkTrivialDestructor sd := by
+  simp only [checkTrivialDestructor, declaresDestructor_eq, checkFieldNames_eq]
+  rfl
+
+/-- A type is used by value in the elaborated program when it is in the
+source, so a `TrivialRegisterPassable` struct's misfit field agrees. -/
+theorem trivialMisfit_eq (p : Program) (sd : StructDecl) :
+    trivialMisfit (elabProgram p) (elabStruct p sd) = trivialMisfit p sd := by
+  simp only [trivialMisfit, byValueIn_eq]
+  rfl
+
 /-- Complete metadata and its default fallback both retain every declaration
 in the same order, including a hand-built malformed order (#458). -/
 theorem completeMembers_eq (p : Program) (sd : StructDecl) (ms : List Member) :
@@ -310,15 +340,27 @@ theorem repeatedInit_eq (p : Program) (sd : StructDecl) :
 theorem checkFieldDecls_eq (p : Program) (sd : StructDecl) :
     checkFieldDecls (elabProgram p) (elabStruct p sd) = checkFieldDecls p sd := by
   have h := repeatedInit_eq p sd
-  simp only [checkFieldDecls]
+  simp only [checkFieldDecls, checkFieldNames_eq]
   rw [h]
-  simp [elabStruct, elabFun, fieldTy, validTy_eq, typeError_eq, List.forIn_map]
+  simp [elabStruct, validTy_eq, typeError_eq]
   rfl
 
 /-- Both the ordinary and cycle-checking copy initializers give the same result. -/
 theorem checkCopying_eq (p : Program) (sd : StructDecl) (cycles : Bool) :
     checkCopying (elabProgram p) (elabStruct p sd) cycles = checkCopying p sd cycles := by
   simp only [checkCopying, elabStruct, copyingOf_eq, rejectedCycle_eq]
+
+/-- A struct declares as many `__del__` methods under elaboration. -/
+theorem delCount_eq (p : Program) (sd : StructDecl) :
+    ((elabStruct p sd).methods.filter (·.name == "__del__")).length =
+      (sd.methods.filter (·.name == "__del__")).length := by
+  simp only [elabStruct]
+  induction sd.methods with
+  | nil => rfl
+  | cons fd rest ih =>
+    have name : (elabFun p fd).name = fd.name := rfl
+    simp only [List.map_cons, name, List.filter_cons]
+    split <;> simp [ih]
 
 /-- Recursive struct resolution preserves the full verdict, including its
 located error or its ordered list of started declarations, at every fuel. -/
@@ -331,8 +373,8 @@ theorem resolveStruct_eq (p : Program) (fuel : Nat) (stack started : List Name) 
     cases findStruct p s with
     | none => rfl
     | some sd =>
-      simp only [Option.map_some, checkFieldDecls_eq, checkInitDecls_eq, checkCopyField_eq,
-        repeatedFieldwise_eq, declaresDestructor_eq, ih, rejectedCycle_eq]
+      simp only [Option.map_some, checkFieldDecls_eq, delCount_eq, checkInitDecls_eq, checkCopyField_eq,
+        checkTrivialDestructor_eq, trivialMisfit_eq, repeatedFieldwise_eq, declaresDestructor_eq, ih, rejectedCycle_eq]
       rfl
 
 /-- Resolving the struct that a signature reaches gives the same verdict

@@ -173,33 +173,44 @@ elaborated:
 
 - `:::readable N₁ … Nₖ` names the declarations a block explains, of one
   module, and each must exist.
-- The block pins a fingerprint of what they say: a theorem's statement, a
-  definition's type and body, an inductive type's constructors, a
-  structure's fields. It is a hash of Lean's terms, so a new proof keeps it.
-  A definition's body includes the helpers that Lean generates to hold part
-  of it: the body of a recursive definition (`f._f`, `f._unary`,
-  `f._mutual`), its case splits and its pattern matchers (#49).
+- Each declaration a block names is pinned to a fingerprint of what it
+  says, on its own line of the `pins` code block that ends the document,
+  with a blank line between two lines (ADR-2026-12-09-1922): a theorem's
+  statement, a definition's type and body, an inductive type's
+  constructors, a structure's fields. It is a hash of Lean's terms, so a
+  new proof keeps it. A definition's body includes the helpers that Lean
+  generates to hold part of it: the body of a recursive definition
+  (`f._f`, `f._unary`), its case splits and its pattern matchers (#49).
+  A definition of a mutual block covers its own body only, as Lean
+  elaborated it before compiling the recursion, where the other
+  definitions of the block count by their names. A change to one
+  definition of a mutual block then changes one line of the pins block,
+  not one line per definition of the block.
 - A definition that the prose restates, from any module, is added with
-  `(pin := P)`, and its body then counts too. Pins stay explicit.
+  `(pin := P)`, and pinned on its own line too. Pins stay explicit, and the
+  pins block holds no line that no block names or pins.
 - A `grammar T` box shows every constructor of `T` exactly once.
 - `{includeReadable}` fails unless the document explains every declaration
   of the module exactly once, and fails on a document with no block.
 
 When the Lean changes, the build fails and prints the new signatures and
-fingerprint. Read the block again against the Lean, correct it, then pin the
-new value in the same PR. A stale fingerprint forces a look, not a correct
-rewrite; that stays with review.
+the lines of the pins block to set. Read the block again against the Lean,
+correct it, then set those lines in the same PR. Two PRs that change
+different declarations change different lines, so they merge without a
+conflict; a conflict in a pins block means both changed one declaration. A
+stale fingerprint forces a look, not a correct rewrite; that stays with
+review.
 
 ### Module docs and every module
 
 A module's `/-! -/` docs document the implementation, and the spec does not
 render them; the prose that opens a section is in its readable document,
 before its first block. Each readable document still holds one
-`:::moduleDocs (fingerprint := "…")` directive, closed by `:::` on the next
-line, when its module has `/-! -/` docs. Its fingerprint covers every
-declaration of the module, so a change to what the module declares fails
-this pin too. Read the module's docs and the section's opening prose again,
-then pin the value the build prints.
+`:::moduleDocs` directive, closed by `:::` on the next line, exactly when
+its module has `/-! -/` docs: it says they were read. The pins of the
+module's declarations keep them read. When a declaration changes, read its
+block, the module's docs where they speak of it and the section's opening
+prose again, then set its line.
 
 Every module of the language under `lean/MojoGrimoire` is in the spec.
 `mojospec` fails when `docs/spec/MojoSpec.lean`, or a chapter it includes

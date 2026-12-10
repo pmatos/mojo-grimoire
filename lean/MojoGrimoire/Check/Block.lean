@@ -113,6 +113,21 @@ def checkBlock (prog : Program) (sig : FunDecl) : List Stmt → CheckM Unit
     checkBlock prog sig rest
 end
 
+/-- A block checks its head after resetting the operand history, then
+checks its tail. -/
+theorem checkBlock_cons (prog : Program) (sig : FunDecl) (s : Stmt) (rest : List Stmt) :
+    checkBlock prog sig (s :: rest) =
+      (do
+        modify fun st => { st with changes := [] }
+        checkStmt prog sig s
+        checkBlock prog sig rest) := by
+  simp only [checkBlock]
+
+/-- The empty block succeeds without changing the state. -/
+theorem checkBlock_nil (prog : Program) (sig : FunDecl) :
+    checkBlock prog sig [] = pure () := by
+  simp only [checkBlock]
+
 /-- An expression statement is validated as a simple statement. -/
 theorem checkStmt_expr (prog : Program) (sig : FunDecl) (e : Expr) :
     checkStmt prog sig (.expr e) = checkSimple prog sig (.expr e) := by

@@ -15,12 +15,6 @@ namespace MojoGrimoire.Check.SwapPreservation
 
 open MojoGrimoire.Core MojoGrimoire.Elab DeclPreservation StoragePreservation
 
-theorem byValueIn_eq (p : Program) (t : Ty) : byValueIn (elabProgram p) t = byValueIn p t := by
-  simp only [byValueIn, findStruct_eq]
-  split
-  · cases findStruct p _ <;> rfl
-  · rfl
-
 theorem passedByValue_eq (p : Program) (prm : Param) :
     passedByValue (elabProgram p) prm = passedByValue p prm := by
   simp only [passedByValue, byValueIn_eq]
@@ -43,6 +37,10 @@ theorem intElemBool_eq (p : Program) (q : Place) : intElemBool (elabProgram p) q
 theorem requireImplicitCopy_eq (p : Program) (t : Ty) :
     requireImplicitCopy (elabProgram p) t = requireImplicitCopy p t := by
   simp only [requireImplicitCopy, copyingOf_eq]
+
+theorem requireCopyable_eq (p : Program) (t : Ty) :
+    requireCopyable (elabProgram p) t = requireCopyable p t := by
+  simp only [requireCopyable, copyingOf_eq]
 
 theorem usePlace_eq (p : Program) (asRef : Bool) (q : Place) :
     usePlace (elabProgram p) asRef q = usePlace p asRef q := by

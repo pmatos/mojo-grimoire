@@ -14,7 +14,7 @@ fails when the Lean changes under it.
 
 #doc (Manual) "Builtin names that a struct takes: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15917072798436407728")
+:::moduleDocs
 :::
 
 The names of the builtin types that a struct of a program takes.
@@ -34,7 +34,7 @@ no type arguments.
 A program's struct of a builtin type's name is bound before `Self` is
 resolved and before inference writes the types that the program does not.
 
-:::readable MojoGrimoire.Parse.declaresStruct MojoGrimoire.Parse.Ty.bindBuiltin (fingerprint := "6604523883663137362")
+:::readable MojoGrimoire.Parse.declaresStruct MojoGrimoire.Parse.Ty.bindBuiltin
 *Definition: binding a type.* The program declares a struct named $`n`
 (`declaresStruct`) when one of its struct declarations has that name. A
 type of the name $`\mathsf{Int}` or $`\mathsf{Bool}` is the struct when the
@@ -43,21 +43,43 @@ as the element type of a list or an array, which is bound in the same
 way. `None` and the other types are left as they are.
 :::
 
-:::readable MojoGrimoire.Parse.Place.bindBuiltin MojoGrimoire.Parse.Expr.bindBuiltin MojoGrimoire.Parse.Expr.listBindBuiltin (fingerprint := "4829055286433756216")
+:::readable MojoGrimoire.Parse.Place.bindBuiltin MojoGrimoire.Parse.Expr.bindBuiltin MojoGrimoire.Parse.Expr.listBindBuiltin
 *Definition: binding an expression.* A place and an expression are bound
 wherever a type stands in them: in an index of a place, and in the
 element type of $`\mathsf{List}[T](\ldots)`. A literal's type is
 inference's and is not bound.
 :::
 
-:::readable MojoGrimoire.Parse.Stmt.bindBuiltin MojoGrimoire.Parse.Stmt.blockBindBuiltin (fingerprint := "5421429193588068234")
+:::readable MojoGrimoire.Parse.Stmt.bindBuiltin MojoGrimoire.Parse.Stmt.blockBindBuiltin
 *Definition: binding a block.* A statement's types and expressions are
 bound, and those of the statements it holds.
 :::
 
-:::readable MojoGrimoire.Parse.FunDecl.bindBuiltin MojoGrimoire.Parse.StructDecl.bindBuiltin MojoGrimoire.Parse.bindBuiltinNames (fingerprint := "13262689903250257523")
+:::readable MojoGrimoire.Parse.FunDecl.bindBuiltin MojoGrimoire.Parse.StructDecl.bindBuiltin MojoGrimoire.Parse.bindBuiltinNames
 *Definition: binding a program.* Each function's parameter, result and body
 types are bound; the field types of each struct, its initializers, its
 destructor's and its methods' types too. A whole program is bound before
 `Self` is resolved.
 :::
+
+```pins
+MojoGrimoire.Parse.declaresStruct 9662902818472346756
+
+MojoGrimoire.Parse.Ty.bindBuiltin 12654799438756936253
+
+MojoGrimoire.Parse.Place.bindBuiltin 1844024383064837570
+
+MojoGrimoire.Parse.Expr.bindBuiltin 8141955253063233758
+
+MojoGrimoire.Parse.Expr.listBindBuiltin 14268447117607293609
+
+MojoGrimoire.Parse.Stmt.bindBuiltin 12983718878981561106
+
+MojoGrimoire.Parse.Stmt.blockBindBuiltin 11485797668683721671
+
+MojoGrimoire.Parse.FunDecl.bindBuiltin 10667725228739344892
+
+MojoGrimoire.Parse.StructDecl.bindBuiltin 9281228833193402195
+
+MojoGrimoire.Parse.bindBuiltinNames 12412772203383485308
+```

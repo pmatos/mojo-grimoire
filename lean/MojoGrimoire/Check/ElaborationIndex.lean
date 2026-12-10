@@ -76,18 +76,21 @@ theorem index_append (a b : List Stmt) : indexCallBlock (a ++ b) = (indexCallBlo
   | nil => simp [indexCallBlock]
   | cons s rest ih => simp [indexCallBlock, ih, Bool.or_assoc]
 
+theorem index_dropList {l : List Place} (h : NoIndexCalls l) (ifPresent : Place → Bool) :
+    indexCallBlock (l.map fun p => if ifPresent p then .dropIfPresent p else .drop p) = false := by
+  induction l with
+  | nil => rfl
+  | cons p rest ih =>
+    have hp := h p List.mem_cons_self
+    have hr : NoIndexCalls rest := fun q hq => h q (List.mem_cons_of_mem p hq)
+    cases hv : ifPresent p <;> simp [indexCallBlock, indexCallStmt, hv, hp, ih hr]
+
 theorem index_drops {owned : List Place} (h : NoIndexCalls owned) (d : List Place) (ifPresent : Place → Bool) :
     indexCallBlock (drops owned d ifPresent) = false := by
   unfold drops
-  have allClear : NoIndexCalls (owned.filter (d.contains ·)) := fun p hp => h p (List.mem_filter.mp hp).1
-  generalize he : owned.filter (d.contains ·) = slots at allClear ⊢
-  clear he
-  induction slots with
-  | nil => rfl
-  | cons p rest ih =>
-    have hp := allClear p List.mem_cons_self
-    have hr : NoIndexCalls rest := fun q hq => allClear q (List.mem_cons_of_mem p hq)
-    cases hv : ifPresent p <;> simp [indexCallBlock, indexCallStmt, hv, hp, ih hr]
+  refine index_dropList (ifPresent := ifPresent) ?_
+  intro p hp
+  exact h p (List.mem_filter.mp (List.mem_filter.mp hp).1).1
 
 theorem index_dropsAfter (ctx : Ctx) (h : NoIndexCalls ctx.owned) (kept d : List Place)
     (ifPresent : Place → Bool) :
@@ -108,20 +111,20 @@ theorem index_elabStmt (ctx : Ctx) (h : NoIndexCalls ctx.owned) (s : Stmt) (afte
     indexCallBlock (elabStmt ctx s after) = indexCallStmt s := by
   match s with
   | .ifElse _ _ _ | .whileLoop _ _ =>
-    simp [elabStmt, indexCallBlock, indexCallStmt, index_append, index_drops h,
+    simp [elabStmt, elabStmtLive, indexCallBlock, indexCallStmt, index_append, index_drops h,
       index_elabBlockLive _ h, index_eq (stripExpr_elabExpr ..)]
   | .ret value =>
-    cases value <;> simp [elabStmt, indexCallBlock, indexCallStmt, index_eq (stripExpr_elabReturn ..)]
-  | .pass | .drop _ | .dropIfPresent _ => simp [elabStmt, indexCallBlock, indexCallStmt]
+    cases value <;> simp [elabStmt, elabStmtLive, indexCallBlock, indexCallStmt, index_eq (stripExpr_elabReturn ..)]
+  | .pass | .drop _ | .dropIfPresent _ => simp [elabStmt, elabStmtLive, indexCallBlock, indexCallStmt]
   | .decl x t init =>
-    cases init <;> simp [elabStmt, indexCallBlock, indexCallStmt, index_dropsAfter ctx h,
+    cases init <;> simp [elabStmt, elabStmtLive, indexCallBlock, indexCallStmt, index_dropsAfter ctx h,
       index_eq (stripExpr_elabExpr ..)]
-  | .assign p e => simp [elabStmt, index_assign ctx h]
+  | .assign p e => simp [elabStmt, elabStmtLive, index_assign ctx h]
   | .refDecl .. | .expr _ | .discard _ =>
-    simp [elabStmt, indexCallBlock, indexCallStmt, index_dropsAfter ctx h,
+    simp [elabStmt, elabStmtLive, indexCallBlock, indexCallStmt, index_dropsAfter ctx h,
       index_eq (stripExpr_elabExpr ..)]
   | .print _ =>
-    simp [elabStmt, elabPrintArgs, indexCallBlock, indexCallStmt, index_dropsAfter ctx h,
+    simp [elabStmt, elabStmtLive, elabPrintArgs, indexCallBlock, indexCallStmt, index_dropsAfter ctx h,
       indices_eq (stripExprs_elabPrintOps ..)]
 
 theorem index_elabBlockLive (ctx : Ctx) (h : NoIndexCalls ctx.owned) (b : List Stmt) (after : List Place) :
@@ -131,15 +134,87 @@ theorem index_elabBlockLive (ctx : Ctx) (h : NoIndexCalls ctx.owned) (b : List S
   | s :: rest =>
     simp only [elabBlockLive, indexCallBlock, index_append]
     rw [index_elabBlockLive {ctx with sl := (scopeAfter ctx.prog ctx.sl ctx.env s).1, env := (scopeAfter ctx.prog ctx.sl ctx.env s).2} h rest after]
-    split <;> simp [indexCallBlock, index_elabStmt _ h]
+    cases hb : bareDecl s with
+    | true => simp [indexCallBlock]
+    | false =>
+      simp only [Bool.false_eq_true, ite_false, elabStmtLive_snd]
+      let must := mustWriteBlock (scopeAfter ctx.prog ctx.sl ctx.env s).1 rest ctx.mustWrite
+      let ctx' : Ctx := { ctx with mustWrite := must }
+      rw [index_elabStmt (ctx := ctx') h s]
 end
 
+theorem noIndexCalls_flatMap (l : List Place) (sl : Slots) (h : NoIndexCalls l)
+    (hp : NoIndexCalls sl.parts) :
+    NoIndexCalls (l.flatMap fun p => p :: sl.partsUnder (splitPlace p).1) := by
+  intro q hq
+  rw [List.mem_flatMap] at hq
+  obtain ⟨p, hpm, hq⟩ := hq
+  rw [List.mem_cons] at hq
+  rcases hq with hqp | hq
+  · rw [hqp]
+    exact h p hpm
+  · exact hp q (List.mem_filter.mp hq).1
+
+theorem noIndexCalls_foldField (p : Place) (path : Path) (h : indexCallAt p = false) :
+    indexCallAt (path.foldl .field p) = false := by
+  induction path generalizing p with
+  | nil => exact h
+  | cons f t ih => exact ih (.field p f) (by simpa [indexCallAt] using h)
+
+theorem noIndexCalls_partPlace (x : Name) (path : Path) : indexCallAt (partPlace x path) = false :=
+  noIndexCalls_foldField (.var x) path rfl
+
+theorem noIndexCalls_orderedParts (prog : Program) (raw : List (Name × Ty × Path)) :
+    NoIndexCalls (orderedParts prog raw) := by
+  intro q hq
+  unfold orderedParts at hq
+  rw [List.mem_flatMap] at hq
+  obtain ⟨x, _, hx⟩ := hq
+  cases hfind : raw.find? (fun r => r.1 == x) with
+  | none => simp [hfind] at hx
+  | some r =>
+    obtain ⟨_, _, _⟩ := r
+    simp only [hfind, List.mem_map] at hx
+    obtain ⟨path, _, rfl⟩ := hx
+    exact noIndexCalls_partPlace x path
+
+theorem noIndexCalls_assignedParts (prog : Program) (env : TyEnv) (params : List Param)
+    (body : List Stmt) : NoIndexCalls (assignedParts prog env params body) :=
+  noIndexCalls_orderedParts prog _
+
 theorem index_elabBody (prog : Program) (sl : Slots) (env : TyEnv) (params : List Place)
-    (hp : NoIndexCalls params) (body : List Stmt) : indexCallBlock (elabBody prog sl env params body) = indexCallBlock body := by
+    (hp : NoIndexCalls params) (hparts : NoIndexCalls sl.parts) (body : List Stmt)
+    (entry : List Place) :
+    indexCallBlock (elabBody prog sl env params body entry) = indexCallBlock body := by
   have hd : NoIndexCalls (declaredBlock body).reverse := fun p h => noIndexCalls_declaredBlock body p (List.mem_reverse.mp h)
-  have h := noIndexCalls_union hp hd
-  simp only [elabBody, index_append, index_drops h, Bool.false_or]
-  exact index_elabBlockLive _ h _ _
+  have hdecl : NoIndexCalls (union params (declaredBlock body).reverse) := noIndexCalls_union hp hd
+  have howned : NoIndexCalls
+      ((union params (declaredBlock body).reverse).flatMap
+        fun p => p :: sl.partsUnder (splitPlace p).1) :=
+    noIndexCalls_flatMap _ sl hdecl hparts
+  have horph : NoIndexCalls (sl.parts.filter fun q =>
+      !(union params (declaredBlock body).reverse).any fun p => (splitPlace p).1 == (splitPlace q).1) :=
+    fun q hq => hparts q (List.mem_filter.mp hq).1
+  have hall : NoIndexCalls
+      ((sl.parts.filter fun q =>
+          !(union params (declaredBlock body).reverse).any fun p =>
+            (splitPlace p).1 == (splitPlace q).1) ++
+        (union params (declaredBlock body).reverse).flatMap
+          fun p => p :: sl.partsUnder (splitPlace p).1) := by
+    intro q hq
+    rw [List.mem_append] at hq
+    rcases hq with h | h
+    · exact horph q h
+    · exact howned q h
+  simp only [elabBody, index_append, index_drops hall, Bool.false_or]
+  exact index_elabBlockLive
+    ⟨prog, sl,
+      (sl.parts.filter fun q =>
+          !(union params (declaredBlock body).reverse).any fun p =>
+            (splitPlace p).1 == (splitPlace q).1) ++
+        (union params (declaredBlock body).reverse).flatMap
+          fun p => p :: sl.partsUnder (splitPlace p).1,
+      env, params, false, []⟩ hall _ _
 
 theorem index_tempDecls (ds : List (Nat × Ty)) : indexCallBlock (tempDecls ds) = false := by
   induction ds with
@@ -215,15 +290,47 @@ theorem indexedCalls_elabProgram (prog : Program) : indexedCalls (elabProgram pr
       rcases h with h | h
       · exact hp p h
       · exact ho p h
+    have hparts : NoIndexCalls (assignedParts prog (paramEnv fd.params) fd.params fd.body) :=
+      noIndexCalls_assignedParts prog _ _ _
+    let parts := assignedParts prog (paramEnv fd.params) fd.params fd.body
+    let slots : Slots := slotsOf none parts fd.params
+    let keptExpr := slots.kept ++ outResult fd ++ paramParts [.out] fd.params parts
+    have hcanon : indexCallBlock (elabBody prog ({ slots with kept := keptExpr } : Slots)
+        (paramEnv fd.params) ((ownedParams fd.params).reverse ++ outResult fd)
+        ((tempBlock prog (paramEnv fd.params) 0 fd.body).1)
+        (paramParts [.owned, .mutable] fd.params parts)) =
+        indexCallBlock ((tempBlock prog (paramEnv fd.params) 0 fd.body).1) :=
+      index_elabBody prog _ _ _ hp' hparts _ _
     cases h : fd.resultOut with
-    | none => simp [elabFun, h, index_elabBody _ _ _ _ hp', index_tempBlock]
-    | some po => simp [elabFun, h, indexCallBlock_skipEntry, index_elabBody _ _ _ _ hp', index_tempBlock]
+    | none =>
+      simp only [elabFun, h]
+      change indexCallBlock (elabBody prog ({ slots with kept := keptExpr } : Slots) (paramEnv fd.params)
+        ((ownedParams fd.params).reverse ++ outResult fd) ((tempBlock prog (paramEnv fd.params) 0 fd.body).1)
+        (paramParts [.owned, .mutable] fd.params parts)) = indexCallBlock fd.body
+      rw [hcanon, index_tempBlock]
+    | some po =>
+      simp only [elabFun, h]
+      change indexCallBlock (skipEntry po.name (elabBody prog
+        ({ slots with kept := keptExpr } : Slots) (paramEnv fd.params)
+        ((ownedParams fd.params).reverse ++ outResult fd)
+        ((tempBlock prog (paramEnv fd.params) 0 fd.body).1)
+        (paramParts [.owned, .mutable] fd.params parts))) = indexCallBlock fd.body
+      rw [indexCallBlock_skipEntry, hcanon, index_tempBlock]
   have hd (sd : StructDecl) (b : List Stmt) : indexCallBlock (elabDeinit prog sd b) = indexCallBlock b := by
     have hp : NoIndexCalls ((sd.fields.filter (needsDrop ·.2)).map (.field (.var "self") ·.1)) := by
       intro p h
       obtain ⟨_, _, rfl⟩ := List.mem_map.mp h
       rfl
-    simp [elabDeinit, index_elabBody _ _ _ _ hp, index_tempBlock]
+    have hparts : NoIndexCalls ([] : List Place) := fun p h => absurd h (List.not_mem_nil)
+    let self : Param := ⟨.deinit, "self", .struct sd.name⟩
+    have hcanon : indexCallBlock (elabBody prog (slotsOf (some (sd.fields.map (·.1))) [] [self])
+        (paramEnv [self]) ((sd.fields.filter (needsDrop ·.2)).map (.field (.var "self") ·.1))
+        ((tempBlock prog (paramEnv [self]) 0 b).1)) = indexCallBlock ((tempBlock prog (paramEnv [self]) 0 b).1) :=
+      index_elabBody prog _ _ _ hp hparts _ _
+    change indexCallBlock (elabBody prog (slotsOf (some (sd.fields.map (·.1))) [] [self])
+        (paramEnv [self]) ((sd.fields.filter (needsDrop ·.2)).map (.field (.var "self") ·.1))
+        ((tempBlock prog (paramEnv [self]) 0 b).1)) = indexCallBlock b
+    rw [hcanon, index_tempBlock]
   simp [indexedCalls, elabProgram, elabStruct, Option.any_map, Function.comp_def, hf, hd]
 
 end MojoGrimoire.Check

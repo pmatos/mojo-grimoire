@@ -2,7 +2,7 @@ import MojoGrimoire.Check.Block
 import MojoGrimoire.Check.Declarations
 import MojoGrimoire.Check.Params
 import MojoGrimoire.Check.Resolve
-import MojoGrimoire.Check.Shape
+import MojoGrimoire.Check.Traits
 
 /-!
 The checking of whole programs: their declarations, and the body of every
@@ -16,7 +16,9 @@ those it declares, no struct lies on a cycle of fields that the fixed compiler
 rejects, every function and method has parameters of the conventions its
 kind allows, every operator method that inference calls takes as many
 operands as its operator, every body is accepted, every field of a struct that declares `Copyable`
-or `ImplicitlyCopyable` can be copied so, and it has a `main` that takes
+or `ImplicitlyCopyable` can be copied so, every struct that declares
+`TrivialRegisterPassable` has register-passable fields and no destructor,
+and it has a `main` that takes
 nothing and returns nothing. The checker checks all of it in the type
 phase, then checks every body in the flow phase, in the compiler's
 order, and a rejection names the first error found, and where.
@@ -138,12 +140,19 @@ it. `started` holds the structs resolved or being
 resolved, and `stack` those being resolved, innermost first. It gives
 `started` with the structs resolved.
 
-The struct's fields are checked first (`checkFieldDecls`), then the
+Once its fields have distinct names and no method has a field's name
+(`checkFieldNames`), a `TrivialRegisterPassable` struct with a destructor
+is rejected (`checkTrivialDestructor`, #217). The rest of the struct's
+fields are checked next (`checkFieldDecls`), then that it declares no
+destructor `__del__` twice, and then the
 signature and shape of each of its initializers, in the order they are
 declared (`checkInitShape`, `checkSignature`), which the compiler resolves
 here too, even when another struct resolves this one early. Then that no
 initializer repeats the one that `@fieldwise_init` synthesizes
-(`repeatedFieldwise`, #449), which the compiler reports here too. Then, field by
+(`repeatedFieldwise`, #449), which the compiler reports here too, unless
+the struct is a `TrivialRegisterPassable` one with a field that is not
+register-passable (`trivialMisfit`): the compiler synthesizes no
+initializer for it. Then, field by
 field, a field that is a list or an array of a struct leads to that
 struct, which is resolved now if it is not yet. A struct that declares no
 destructor (`declaresDestructor`) gets one synthesized, which needs each
@@ -154,7 +163,8 @@ compiler rejects (`rejectedCycle`); one whose cycles all have a field
 through a list is accepted (D-0006). A struct that declares a destructor
 goes on only through a field of lists or arrays of lists or
 arrays, and is never rejected so. A field of a struct type leads nowhere
-here. Lastly, a field named `copy` of a struct that a trait gives the
+here. Then such a misfit is `traitConformance`, after the structs its
+fields resolve (#217). Lastly, a field named `copy` of a struct that a trait gives the
 method `copy` clashes with it, `duplicate` (`checkCopyField`), which the
 compiler reports at the end of the declaration, before its other methods'
 signatures and every body. The fuel, one more than the program's structs,
@@ -168,9 +178,13 @@ def resolveStruct (prog : Program) :
     match findStruct prog s with
     | none => pure started
     | some sd => do
+      (checkTrivialDestructor sd).mapError (⟨s, ·⟩)
       (checkFieldDecls prog sd).mapError (⟨s, ·⟩)
+      if (sd.methods.filter (·.name == "__del__")).length > 1 then
+        throw ⟨s, .duplicate "__del__"⟩
       (checkInitDecls prog sd).mapError (⟨s, ·⟩)
-      if repeatedFieldwise sd then throw ⟨s, .duplicate "__init__"⟩
+      let misfit := trivialMisfit prog sd
+      if repeatedFieldwise sd && !misfit then throw ⟨s, .duplicate "__init__"⟩
       let synthesized := !declaresDestructor sd
       let mut started := s :: started
       for (_, t) in sd.fields do
@@ -180,6 +194,7 @@ def resolveStruct (prog : Program) :
           started ← resolveStruct prog fuel (s :: stack) started v
         else if synthesized && (s :: stack).contains v && rejectedCycle prog s t then
           throw ⟨s, .recursiveStruct s⟩
+      if misfit then throw ⟨s, .traitConformance s trivialTrait⟩
       (checkCopyField sd).mapError (⟨s, ·⟩)
       pure started
 
@@ -221,19 +236,65 @@ def located (w : Name) : Except CheckError BodyResult → Except Rejection (List
   | .error e => throw ⟨w, e⟩
   | .ok (r, _) => pure (r.map (⟨w, ·⟩)).toList
 
+/-- The name of the member that the checker visits for `m` in the struct
+`sd`: its method's, `__init__` or `__deinit__`; none for a field. -/
+def memberName (sd : StructDecl) : Member → Option Name
+  | .field _ => none
+  | .init => some "__init__"
+  | .deinit => some "__deinit__"
+  | .method j => sd.methods[j]?.map (·.name)
+
+/-- The groups `gs` with the member `m` of the struct `sd` appended to the
+group of its name, or to a new group at the end. -/
+def addGroup (sd : StructDecl) (m : Member) (gs : List (Name × List Member)) :
+    List (Name × List Member) :=
+  match memberName sd m with
+  | none => gs
+  | some n =>
+    if gs.any (fun p => p.1 == n) then
+      gs.map fun p => if p.1 == n then (p.1, p.2 ++ [m]) else p
+    else gs ++ [(n, [m])]
+
+/-- The members of `ms` that the checker visits, in the order it visits them:
+by name, each name's members in their order, the names in the order they
+first appear. A field is no member here. So the compiler checks a name's
+declarations together, and a redefinition of a method comes before the
+bodies of the names that follow (#360). -/
+def orderedMembers (sd : StructDecl) (ms : List Member) : List Member :=
+  (ms.foldl (fun gs m => addGroup sd m gs) []).flatMap (·.2)
+
+/-- The name of the method `m` of the struct `sd` when a method of that name
+stands before it among the visited members `ms`, so that it redefines it;
+none for a field, an initializer or a destructor, and for the first
+declaration of its name. -/
+def repeatedBefore (sd : StructDecl) (ms : List Member) (m : Member) : Option Name :=
+  match m with
+  | .field _ | .init | .deinit => none
+  | .method _ =>
+    match memberName sd m with
+    | none => none
+    | some n =>
+      if (ms.takeWhile (· != m)).any (fun m' => memberName sd m' == some n) then some n
+      else none
+
 /-- Checks the struct `sd` in the type phase, as the compiler does once it
-has checked the free functions, and gives its missing returns: its members
-in their order `ms`, a failure located at `S.m` for a member `m`. The
-copy initializer that the compiler synthesizes is checked right after
-`__init__`, where an implicit one also meets a cycle of fields that the
-fixed compiler rejects, field by field. Otherwise a cycle comes after the
-last member, and then the copy initializer when the struct declares no
-`__init__` (#164, #96 part 6). -/
+has checked every free function and every struct's own declaration, and
+gives its missing returns: its members in the order the compiler visits
+them (`orderedMembers`), a failure located at `S.m` for a member `m`, and
+a method that redefines an earlier one of its name rejected there
+(`repeatedBefore`), with the struct's members (#360). The copy initializer
+that the compiler synthesizes is checked right after `__init__`, where an
+implicit one also meets a cycle of fields that the fixed compiler rejects,
+field by field. Otherwise a cycle comes after the last member, and then
+the copy initializer when the struct declares no `__init__` (#164, #96 part
+6). -/
 def checkStruct (prog : Program) (strict : Bool) (sd : StructDecl) (ms : List Member) :
     Except Rejection (List Rejection) := do
   let atStruct (c : Except CheckError Unit) : Except Rejection Unit := c.mapError (⟨sd.name, ·⟩)
   let mut missing : List Rejection := []
-  for m in ms do
+  let ordered := orderedMembers sd ms
+  for m in ordered do
+    if let some n := repeatedBefore sd ordered m then throw ⟨sd.name, .duplicate n⟩
     if let some (where_, check) := memberCheck prog strict sd m then
       missing := missing ++ (← located where_ (check .type .ends))
     if m == .init then atStruct (checkCopying prog sd (sd.copying == .implicit))

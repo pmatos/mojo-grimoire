@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Expected types of literals: readable blocks" =>
 
-:::moduleDocs (fingerprint := "9275175573363854065")
+:::moduleDocs
 :::
 
 The types that inference expects of literals, and of a literal compared
@@ -33,14 +33,14 @@ implicitly copyable is not converted: each operand keeps the type it
 has on its own (`TyEnv.heldCopy`), as validation checks it, unless the
 fit decides which error comes first.
 
-:::readable MojoGrimoire.Parse.openLiteralTy MojoGrimoire.Parse.elemExpected (fingerprint := "17740833371835876722")
+:::readable MojoGrimoire.Parse.openLiteralTy MojoGrimoire.Parse.elemExpected
 *Definition: expected types.* A literal expected to have a list type or an
 array type has that type, which validation compares with its elements;
 otherwise its elements decide. Its elements are expected to have its
 element type.
 :::
 
-:::readable MojoGrimoire.Parse.foldable (fingerprint := "6396045654190727511")
+:::readable MojoGrimoire.Parse.foldable
 *Definition: a literal that stays.* An expression made only of literals,
 negations, `not` and binary operators, or of a literal
 $`[e]_{\mathsf{Int}}` of one, reads no place and calls nothing. A literal
@@ -48,7 +48,7 @@ $`[e]` of type $`\mathsf{Int}` that holds one stays a literal, so that
 no index is computed from it, as Mojo computes none.
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.leafTy MojoGrimoire.Parse.TyEnv.literalFit MojoGrimoire.Parse.TyEnv.heldCopy MojoGrimoire.Parse.converts (fingerprint := "1218702406948008155")
+:::readable MojoGrimoire.Parse.TyEnv.leafTy MojoGrimoire.Parse.TyEnv.literalFit MojoGrimoire.Parse.TyEnv.heldCopy MojoGrimoire.Parse.converts
 *Rule: the fit of a compared literal.* The literal is inferred once with
 no type expected, so that an operator or a call of a struct in it is a
 call of the method it calls. An element of it then has the type its form
@@ -69,7 +69,7 @@ decides which error comes first, as `MojoGrimoire.Check.keepsBefore`
 decides it.
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.retype MojoGrimoire.Parse.TyEnv.retypeList MojoGrimoire.Parse.TyEnv.compared (fingerprint := "5862030932500133332")
+:::readable MojoGrimoire.Parse.TyEnv.retype MojoGrimoire.Parse.TyEnv.retypeList MojoGrimoire.Parse.TyEnv.compared
 *Rule: a compared literal's type.* A literal that fits the type $`t` of
 the operand it is compared with takes $`t`, and so does one on the right
 of $`==` or $`!=` of a list whose fit is not known. Inference does
@@ -78,3 +78,48 @@ as the rules of literals say, and the elements that are no literals stay
 as inferred, since no type is expected of them. Otherwise the literal
 keeps what inference gave it with no type expected.
 :::
+
+:::readable MojoGrimoire.Parse.lenConverted
+*Definition: a literal converted for `len`.* Given the form and the type
+of the first element of a literal passed to `len`, and a way to infer
+its other elements given the types expected of them, the literal is
+$`\mathsf{Array}[t, n]` of the first element's type $`t`, with $`t`
+expected of each other element. When the first element has no
+type, as an empty literal, the literal stays open and nothing is
+expected of the others.
+:::
+
+:::readable MojoGrimoire.Parse.literalArg
+*Definition: a literal argument.* Given the form that inference gave a
+literal passed to a parameter, with the parameter's type expected, the
+argument is that form; when the parameter is `mut` or `ref` and the
+literal became an $`\mathsf{Int}`, it is put back in a literal, so that
+it stays a temporary. It infers nothing itself, and its callers pass it
+only the form of a literal.
+:::
+
+```pins
+MojoGrimoire.Parse.openLiteralTy 18227918652097019939
+
+MojoGrimoire.Parse.elemExpected 9424719100606871846
+
+MojoGrimoire.Parse.foldable 6396045654190727511
+
+MojoGrimoire.Parse.TyEnv.leafTy 10519632799057371446
+
+MojoGrimoire.Parse.TyEnv.literalFit 14059044543708670346
+
+MojoGrimoire.Parse.TyEnv.heldCopy 6557929698418600666
+
+MojoGrimoire.Parse.converts 522835092726115506
+
+MojoGrimoire.Parse.TyEnv.retype 5800913399971683177
+
+MojoGrimoire.Parse.TyEnv.retypeList 6131890073734193968
+
+MojoGrimoire.Parse.TyEnv.compared 12865395252679368501
+
+MojoGrimoire.Parse.lenConverted 10627972790977335799
+
+MojoGrimoire.Parse.literalArg 2476466170180608378
+```

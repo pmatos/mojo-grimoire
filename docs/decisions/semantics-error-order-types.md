@@ -30,14 +30,17 @@ The type phase follows the order of the compiler's first pass (#96 part
    result are resolved, and then it must take nothing and return nothing,
    before its body; a function of the name of an earlier one fails at its
    place. A struct's own declaration, resolved unless a struct before it
-   resolved it already ([below](#resolving-a-structs-declaration)), and
-   then no two of its methods may have one name.
-3. Then each struct in the order of the declarations: its initializer
-   and methods, signature and body, and its destructor's body, in their
-   order; a destructor's signature is checked in step 2. The copy
-   initializer that the compiler synthesizes is checked right after
-   `__init__`, and an implicit one there also meets a field on a cycle
-   that the fixed compiler rejects, field by field. Otherwise such a cycle
+   resolved it already ([below](#resolving-a-structs-declaration)).
+3. Then each struct in the order of the declarations, its members by
+   name: a name's declarations are checked together, in their order, and
+   the names in the order they first appear, so a method that redefines
+   an earlier one of its name is rejected there, before the names that
+   follow, and an earlier body of its name comes first (#360). Its
+   initializer and methods are checked there, signature and body, and its
+   destructor's body; a destructor's signature is checked in step 2. The
+   copy initializer the compiler synthesizes is checked right after
+   `__init__`, where an implicit one also meets a field on a cycle that
+   the fixed compiler rejects, field by field. Otherwise such a cycle
    comes after the last member, and then the copy initializer of a struct
    that declares no `__init__`. A hidden type, `valueAsType`, takes its
    place in that order like any error (#193).
@@ -84,13 +87,19 @@ an error in any free function.
 The compiler resolves a struct's declaration, in step 2, in this order
 (#358, `resolveStruct`), probed on the pin (`order/type_358_*`):
 
-1. Its fields have distinct names, and no method has a field's name. Then
+1. Its fields have distinct names, and no method has a field's name.
+   Then a `TrivialRegisterPassable` struct with a destructor breaks its
+   trait, `traitConformance`, before the destructor's shape, the fields'
+   types and the initializers (#217, `order/type_217_*deinit*`). Then
    each destructor declaration, in source order, has the shape of a
    destructor: one parameter of the struct's type, passed `deinit` or
    `var`, and no result. The parameter may be named anything, and a
    second declaration, whose own shape holds, is `duplicate`, the
    redefinition the compiler reports at its place (#364,
-   `order/type_364_*`). Then the fields have declarable types. Then the
+   `order/type_364_*`). Then no two initializers have one signature
+   (`repeatedInit`, #419), after a `TrivialRegisterPassable` struct's
+   destructor and before its field that is not register-passable
+   (`order/type_217_*repinit*`). Then the fields have declarable types. Then the
    signature and shape of each
    initializer, the replaced ones and the last, in the order they are
    declared: `out self` of the struct's type, then parameters of
@@ -101,10 +110,11 @@ The compiler resolves a struct's declaration, in step 2, in this order
    Then no `__init__` of a
    `@fieldwise_init` struct repeats the initializer it synthesizes: "'S'
    has an explicitly declared fieldwise initializer", `duplicate` (#449,
-   `order/type_*fieldwise_repeated*`). It comes before every body, a
-   missing `main`, two methods of one name, a cycle and the copy
+   `order/type_*fieldwise_repeated*`). It comes before every body, a missing `main`, a cycle, two methods of one name and the copy
    initializer, and with the resolution in step 2 when an earlier struct
-   reaches it through a list.
+   reaches it through a list. A `TrivialRegisterPassable` struct with a
+   field that is not register-passable gets no initializer synthesized,
+   so it reports no repeat (`order/type_217_repeated_fw*`).
 2. Then, field by field, a field that is a list or an array of a struct,
    under any number of lists and arrays, resolves that struct's
    declaration at once, if it is not resolved yet, ahead of the
@@ -125,7 +135,14 @@ The compiler resolves a struct's declaration, in step 2, in this order
    lists or arrays of lists or arrays, such as `Array[Array[B, 1], 1]`,
    and is never rejected so. A struct that it resolves is rejected when
    it leads back to it.
-5. A struct whose values a trait makes copyable, `Copyable`,
+5. A `TrivialRegisterPassable` struct with a field that is not
+   register-passable breaks its trait, `traitConformance`: after the
+   structs that its fields resolve in step 2 and the cycles of step 3,
+   and before the field named `copy` (#217, `order/type_217_*`). The
+   field's struct is register-passable as it declares, without being
+   resolved. Neither rule of the trait is part of what resolves before a
+   function's origin (#225, `order/type_217_origin_*`).
+6. A struct whose values a trait makes copyable, `Copyable`,
    `ImplicitlyCopyable` or `TrivialRegisterPassable`, has the method
    `copy`, so a field named `copy` redefines it, "invalid redefinition of
    'copy'", `duplicate` (#429, `rejected/field_copy_*`). It comes at the
@@ -140,9 +157,26 @@ A cycle that this resolution does not close, such as one with a field
 by value, `var p: Pair`, or `struct Pair` with a `__deinit__` and `var
 halves: Array[Pair, 2]`, is rejected in step 3, as before: the compiler says
 "attempt to resolve a recursive reference to declaration", after the
-earlier structs' members. Two methods of one name are reported after
-the resolution, before a later declaration; where the compiler reports
-two with an identical signature is #360.
+earlier structs' members.
+
+Two methods of one struct with an identical signature are "redefinition
+of function 'm' with identical signature", `duplicate`, reported in step
+3 with the struct's members: the compiler checks a name's declarations
+together, in the order the names first appear, so a method that repeats
+an earlier one of its name is rejected after that earlier declaration's
+body and before the names that follow, and before its own body. So they
+come after every free function's body and every struct's own declaration,
+and the structs are taken in the order of the declarations: an earlier
+struct's member or copy initializer comes first, and a later one comes
+after them (#360, `order/type_360_*`). An initializer of the same struct
+declared before them has its body first, and one declared between them
+comes after; a destructor's the same. A struct resolved early through a
+field or a free function's signature still reports them at its place,
+not at the resolution. A field
+and a method of one name are reported in step 2, at the struct's own
+declaration, before a cycle of arrays. Two methods with different
+signatures are overloads, which the compiler accepts and the subset
+leaves out (#417).
 
 A cycle through a list is accepted (D-0006). The pin rejects it in step
 2, as it rejects a cycle of arrays, and the fixed compiler accepts it, so
@@ -183,4 +217,6 @@ the duplicate (`order/type_359_*`, and `#guard`s for the messages of
 `deinit` and two `out` parameters, which have no class yet). The
 resolution comes before the function's body, so
 the error of a struct that the signature reaches comes before an error in
-the body (`type_359_*`).
+the body (`type_359_*`), a repeated destructor's among them, while two
+methods of one name stay with the struct's members
+(`order/type_360_signature_*`).

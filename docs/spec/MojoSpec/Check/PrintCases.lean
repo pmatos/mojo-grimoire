@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "The cases of print" =>
 
-:::moduleDocs (fingerprint := "12715210145383557910")
+:::moduleDocs
 :::
 
 The statement prepares and checks its arguments, rechecks their delayed
@@ -19,7 +19,7 @@ value by reference at a type it writes; it checks no arguments when it has
 none, and otherwise its first, marks it, and then the rest. Each fact
 below states one case.
 
-:::readable MojoGrimoire.Check.checkSimple_print MojoGrimoire.Check.checkPrintLiteralDrops_wrapped MojoGrimoire.Check.checkPrintLiteralDrops_other MojoGrimoire.Check.printArg_str MojoGrimoire.Check.printArg_wrapped MojoGrimoire.Check.printArg_value MojoGrimoire.Check.printArgs_nil MojoGrimoire.Check.printArgs_cons (fingerprint := "6801750664172092626")
+:::readable MojoGrimoire.Check.checkSimple_print MojoGrimoire.Check.checkPrintLiteralDrops_wrapped MojoGrimoire.Check.checkPrintLiteralDrops_other MojoGrimoire.Check.printArg_str MojoGrimoire.Check.printArg_wrapped MojoGrimoire.Check.printArg_value MojoGrimoire.Check.printArgs_nil MojoGrimoire.Check.printArgs_cons
 The statement checks the print arguments' delayed loads and the drops that
 the destruction of values puts around a literal argument once the
 operation's operands are read, when the literal is built and before
@@ -28,3 +28,21 @@ any other expression is checked by reference at a type it can write;
 `print` checks no arguments when it has none, and otherwise its first,
 marks it, and then the rest.
 :::
+
+```pins
+MojoGrimoire.Check.checkSimple_print 8999598179207482777
+
+MojoGrimoire.Check.checkPrintLiteralDrops_wrapped 11407703051679316257
+
+MojoGrimoire.Check.checkPrintLiteralDrops_other 1490037919314435486
+
+MojoGrimoire.Check.printArg_str 10628456131514170704
+
+MojoGrimoire.Check.printArg_wrapped 2747082128464063332
+
+MojoGrimoire.Check.printArg_value 17838399329288132749
+
+MojoGrimoire.Check.printArgs_nil 10574421854053784635
+
+MojoGrimoire.Check.printArgs_cons 14164964898502444617
+```

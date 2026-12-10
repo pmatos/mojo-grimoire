@@ -43,6 +43,7 @@ def CheckError.className : CheckError → String
   | .valueAsType .. => "valueAsType"
   | .recursiveStruct .. => "recursiveStruct"
   | .uncopyableField .. => "uncopyableField"
+  | .traitConformance .. => "traitConformance"
   | .typeMismatch .. => "typeMismatch"
   | .notAList .. => "notAList"
   | .negativeIndex .. => "negativeIndex"
@@ -135,7 +136,7 @@ def main (args : List String) : IO UInt32 := do
   | .ok prog =>
     match run prog fuel with
     | .rejected r =>
-      IO.eprintln s!"rejected: {CheckError.className r.error} in {r.decl}"
+      IO.eprintln s!"rejected: {CheckError.className r.error} in {baseName r.decl}"
       pure 1
     | .finished out =>
       out.forM IO.println

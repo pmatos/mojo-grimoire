@@ -77,12 +77,56 @@ is definitely initialized after the join exactly when both paths left
 it initialized (`Check.initialized_join`). The scalar result
 `Soundness.initialized_join_root` is now the case of the root.
 
-A later step of #35, the joined end check, is to use it: that step is to
-prove that if the joined record of a variable may end, so may the record
-of each path (risk 1 of the plan on #35). Nothing proves this yet, and
-it does not follow from the two records alone. A record that no run
-reaches can fail the end check on one path and pass it after the join,
-so the step needs an invariant of the records that a run can reach.
+The joined end check, risk 1 of the plan on #35, asks the same of the
+end of a variable: if the joined record of a variable may end, so may the
+record of each path. It does not follow from the two records alone. A
+record that no run reaches can fail the end check on one path and pass it
+after the join, so it needs an invariant of the records that a run can
+reach; the next section proves it under one.
+
+## The joined end check under an invariant of reachable records
+
+This step admits no new program and changes no pinned statement. It
+proves the joined end check of the previous section under an invariant of
+the records a run can reach, `Check.PartsLinked`, in new modules under
+`lean/MojoGrimoire/Check/`:
+
+- The invariant links the marks of a variable's record. Its uninitialized
+  parts are apart, as are its parts that may hold a value, and together
+  they cover the variable; each part that may hold a value is a path along
+  fields. A part strictly above an uninitialized part is a piece or has a
+  moved part between them. A part strictly above a part that may hold a
+  value is a piece, has a part at or below it moved out, or is held whole
+  again.
+  Parts shallower than `start` do not count, as in `cannotEnd`.
+- Declarations, parameters and hidden temporaries start with it
+  (`PartsLinked.declared`, `paramState_linked`, `PartsLinked.refilled`).
+  The joins of an `if` and of a loop keep it (`PartsLinked.join`, `PartsLinked.joinMay`), and so do a
+  transfer out of a part (`PartsLinked.moved`, on `movedPart`) and an
+  assignment (`PartsLinked.assignedRecord`, on the record `checkAssign`
+  sets). The last two take two hypotheses: that each struct names a field
+  once, which an accepted program does (`accepted_fields_distinct`), and
+  that the part is a path along fields (`ValidPath`), which nothing proves
+  yet for the paths the checker moves and assigns.
+- A record with the invariant that may not end makes every record that
+  widens it fail too (`cannotEnd_widens`). Hence, if the record after the
+  join of an `if` may end, so may each branch's record that has the
+  invariant (`mayEnd_join_left`, `mayEnd_join_right`). A loop's join keeps
+  the left record's uninitialized parts, so for the body's record
+  (`mayEnd_loop_right`, unlike `mayEnd_loop_left`) the result takes as a
+  hypothesis that those parts cover the body's. `checkLoop` rejects the
+  first pass when they do not; that the second pass meets it too is left
+  to the induction below.
+
+The records of a `ref` binding and of the `out self` of a method that is
+not `__init__` do not have the invariant. Assigning the second whole gives
+it the invariant (`PartsLinked.outSelfAssigned`). The induction below
+sets aside the first, and the second until it is assigned whole, at a
+join where only one path assigned it too. These are facts about each
+step; the induction over the statements of a body, which shows that every
+other record a run reaches has the invariant, belongs to the drops proof of #34 step 5 and to #35 step 3,
+which use them. It must also prove `ValidPath` for each moved or assigned
+path, and the loop's cover for its second pass.
 
 ## Step 8a: the order of destruction
 
@@ -115,3 +159,37 @@ from these theorems and pins the outputs of two programs, checked against
 the reference compiler. Which places each list holds, and so the
 compiler's order of parameters, made values and locals, is 8b, about
 elaboration, after step 3.
+
+## Checking code that does not write a variable keeps its record
+
+This step admits no new program and changes no pinned statement. In a
+function with no origin (`sig.origin = none`), a statement whose operands
+are *plain* (`Check.Untouched.plainStmt`: integer and boolean literals,
+variables and their fields and elements at plain indices, calls, unary
+and binary operators of them, and list literals of them that initialize
+a declaration) is checked without changing the record of any variable
+outside `stmtWrites`: the record of `x` is the same after the check, and
+the check only adds variables before the others, none named `x`
+(`checkStmt_settles`, `checkBlock_settles`). A scope of such statements
+keeps the record of `x` and the names of all the variables
+(`checkScope_plain`). A conditional and a loop with a plain test whose
+scopes keep them settle `x` (`checkIf_settles`, `checkWhile_settles`).
+These build on `checkIf_keeps_visible` and `checkWhile_keeps_visible`,
+which keep the record alone and rest on `joinStates_keeps_visible` and
+`visible_joinMay`. The statements of the pinned scalar fragment, list
+locals and read-only struct parameters are plain (`scalarBlock_plain`,
+`listBlock_plain`, `structBlock_plain`).
+
+Not plain yet: an assignment to an element or a field, `ref`
+declarations and `_ = e` whatever their operands, operands with `^`
+transfers, `.copy()`, method calls or strings. So the element changes of
+`ListFunctions.v2`, and the list changes that the shared operand grammar
+`opStmt` admits (element assignment, `append`, `pop`, the assignment of
+a whole list), are not covered.
+
+#34 step 5 (`34-5d-drops`) and #35 step 3 are to build on these results.
+The conditional and loop theorems, `checkScope_keeps`, `settles_cons` and
+the facts about each step, such as `transferPlace_steady`, apply as they
+are. `checkStmt_settles` and `checkBlock_settles` do not apply to those
+steps yet: they admit moves, method calls and field writes, which are not
+plain, so they are to extend `plainStmt` and the induction to them first.

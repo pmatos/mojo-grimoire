@@ -22,6 +22,6 @@ program, and its run differs: mostly in when a value is destroyed, which a
 destructor that prints makes visible. In every example, a struct's
 `__deinit__` prints `drop`, `del` or `cdel` and the value's number. The
 issue that each entry links will bring the specification in line with the
-compiler.
+compiler, or, where it awaits a ruling, record that the compiler is wrong.
 
 {appendixEntries}

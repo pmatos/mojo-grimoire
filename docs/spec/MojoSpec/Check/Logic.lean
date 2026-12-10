@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The test of a struct operand: readable blocks" =>
 
-:::moduleDocs (fingerprint := "17566154160244667744")
+:::moduleDocs
 :::
 
 The test of a struct operand of `and` and `or`. Mojo tests
@@ -28,7 +28,7 @@ argument (`MojoGrimoire.Check.checkArg`), without being checked again
 (`passLeft`). The left operand's test comes before the right operand is
 checked, as Mojo converts the left operand first (`leftTest`).
 
-:::readable MojoGrimoire.Check.passLeft MojoGrimoire.Check.testOperand (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit) (fingerprint := "5526590003089420370")
+:::readable MojoGrimoire.Check.passLeft MojoGrimoire.Check.testOperand (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit)
 *Rule: the test of a struct operand.* A struct operand of `and` or `or`
 is tested with its struct's `__bool__`, which takes only `self`, as the
 declaration's check requires. What it returns must be a
@@ -66,7 +66,7 @@ $`p` there, where Mojo, on the left of a mixed `and` or `or`,
 only borrows it and leaves $`p` initialized.
 :::
 
-:::readable MojoGrimoire.Check.sameTest MojoGrimoire.Check.leftLacks MojoGrimoire.Check.leftTest MojoGrimoire.Check.copiedLate MojoGrimoire.Check.copiedValue MojoGrimoire.Check.leftConvention MojoGrimoire.Check.checkedBinaryTy (fingerprint := "182746142602684472")
+:::readable MojoGrimoire.Check.sameTest MojoGrimoire.Check.leftLacks MojoGrimoire.Check.leftTest MojoGrimoire.Check.copiedLate MojoGrimoire.Check.copiedValue MojoGrimoire.Check.leftConvention MojoGrimoire.Check.checkedBinaryTy
 *Rule: the left operand of `and` and `or` comes first.* Mojo
 converts the left operand of `and` or `or` with `__bool__` before it
 looks at the right one. Once the left operand's own expression is
@@ -110,3 +110,27 @@ misfit of the types first. The test of a struct operand on the right of
 or a list is `typeMismatch` in a program that holds a constant test
 that makes code dead (`rejectFolded`).
 :::
+
+```pins
+MojoGrimoire.Check.passLeft 13571746956108372317
+
+MojoGrimoire.Check.testOperand 12060670927987126829
+
+MojoGrimoire.Check.operatorArity 178871593714400395
+
+MojoGrimoire.Check.operatorMisfit 9215680027990845174
+
+MojoGrimoire.Check.sameTest 4115580479134802105
+
+MojoGrimoire.Check.leftLacks 9022551581657462585
+
+MojoGrimoire.Check.leftTest 16978859277636232315
+
+MojoGrimoire.Check.copiedLate 3022515076057448647
+
+MojoGrimoire.Check.copiedValue 16782861134307614584
+
+MojoGrimoire.Check.leftConvention 12944122291092395446
+
+MojoGrimoire.Check.checkedBinaryTy 6844131796432595774
+```

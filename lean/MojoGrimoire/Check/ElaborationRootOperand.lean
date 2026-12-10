@@ -33,7 +33,8 @@ theorem copy_root_rechecks (ctx : Ctx) (terms : Program) (top : Bool) (x : Name)
   let d := opDrops ctx.owned [directOf ctx (.place (.var x)) false] after
   have direct : directOf ctx (.place (.var x)) false = ([.var x],false) := by simp [directOf,normal,indexUses,diff,union]
   have pre : d.1 = [] := by simp [d,opDrops,direct]
-  have post : d.2.1 = ctx.owned.filter (fun p => [Place.var x].contains p && !after.contains p) := by simp [d,opDrops,direct,union]
+  have post : d.2.1 = ctx.owned.filter (fun p => [Place.var x].contains p && !after.contains p) := by
+    simp [d,opDrops,direct,union,outerOnly_filter_var]
   have ready : Available (d.1 ++ d.2.1) mid := by
     rw [pre,post,List.nil_append]
     refine ⟨unique.sublist List.filter_sublist,?_⟩
@@ -64,8 +65,11 @@ theorem unary_root_rechecks (ctx : Ctx) (terms : Program) (top : Bool) (op : UnO
   let d := opDrops ctx.owned (directArgs ctx [.place (.var x)] [true]) after
   have direct : directArgs ctx [.place (.var x)] [true] = [([.var x],true)] := by
     simp [directArgs,lateValue,directOf,normal,indexUses,diff,union]
-  have pre : d.1 = [Place.var x].filter (fun p => ctx.owned.contains p && !after.contains p) := by simp [d,opDrops,direct,union]
-  have post : d.2.1 = [] := by simp [d,opDrops,direct,union]
+  have pre : d.1 = [Place.var x].filter (fun p => ctx.owned.contains p && !after.contains p) := by
+    simp [d,opDrops,direct,union,outerOnly_filter_singleton]
+  have post : d.2.1 = [] := by
+    simp [d,opDrops,direct,union]
+    simp [outerOnly]
   have available : Available (d.1 ++ d.2.1) mid := by
     rw [pre,post,List.append_nil]
     refine ⟨List.Nodup.sublist List.filter_sublist (by simp),?_⟩
@@ -103,20 +107,28 @@ theorem mem_copy_drops (ctx : Ctx) (x : Name) (after : List Place) (q : Place)
     simp [directOf,normal,indexUses,diff,union]
   rw [elabExpr.eq_7]
   by_cases param : q ∈ ctx.params <;>
-    simp [Elaborated.opAt,Elaborated.op,opDrops,direct,splitPost,List.partition_eq_filter_filter,union,param,and_comm,and_left_comm,and_assoc]
+    simp [Elaborated.opAt,Elaborated.op,opDrops,direct,splitPost,List.partition_eq_filter_filter,union,param,
+      and_comm,and_left_comm,and_assoc,outerOnly_filter_var_mem]
 
 theorem discard_copy (ctx : Ctx) (x : Name) (after : List Place)
     (normal : ctx.sl.of (.var x) = [.var x]) :
     elabStmt ctx (.discard (.copy (.var x))) after = [.discard (elabExpr ctx false (.copy (.var x)) after).out] := by
   haveI : LawfulBEq Place := {eq_of_beq := (Place.beq_iff _ _).mp, rfl := (Place.beq_iff _ _).mpr rfl}
-  rw [elabStmt]
-  simp only [List.cons.injEq,true_and,drops,dropsAfter,List.isEmpty_nil,ite_true,
-    List.map_eq_nil_iff,List.filter_eq_nil_iff]
-  intro q owned
-  have exactDrops := mem_copy_drops ctx x after q normal
-  simp [dying,usesStmt,uses,normal,indexUses,movesStmt,moves,indexMoves,defs,diff,union,consumedIn,consumedIndex,
-    not_and]
-  exact fun eq absent => exactDrops.mpr ⟨eq,owned,absent⟩
+  simp only [elabStmt, elabStmtLive]
+  simp only [List.cons.injEq,true_and,dropsAfter,List.isEmpty_nil,ite_true,drops,
+    List.map_eq_nil_iff]
+  have hnil : List.filter (fun q => (diff
+        (dying ctx.sl (.discard (.copy (.var x)))
+          ((elabExpr ctx false (.copy (.var x)) after).dropped ++ consumedIn ctx (.copy (.var x)))
+          after)
+        (retained ctx.sl ctx.mustWrite after (.discard (.copy (.var x))))).contains q) ctx.owned = [] := by
+    apply List.filter_eq_nil_iff.mpr
+    intro q owned
+    have exactDrops := mem_copy_drops ctx x after q normal
+    simp [dying,usesStmt,uses,normal,indexUses,movesStmt,moves,indexMoves,defs,diff,union,consumedIn,
+      consumedIndex,not_and]
+    exact fun eq _ absent _ => exactDrops.mpr ⟨eq,owned,absent⟩
+  rw [hnil, outerOnly_nil]
 
 
 /-- Direct preservation for the full single-statement block that discards

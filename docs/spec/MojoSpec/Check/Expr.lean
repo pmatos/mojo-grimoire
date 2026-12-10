@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Expressions and arguments: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14021302611022241149")
+:::moduleDocs
 :::
 
 The checking of expressions and of the arguments of calls.
@@ -39,18 +39,19 @@ accepted by `len` and its diagnostic order are described at `lenLiteral`.
 expressions that the destruction of values adds fill and release their
 hidden variables.
 
-:::readable MojoGrimoire.Check.checkExprAs MojoGrimoire.Check.checkOperands MojoGrimoire.Check.typeArg MojoGrimoire.Check.typeArgs MojoGrimoire.Check.ownArgs MojoGrimoire.Check.literalElems MojoGrimoire.Check.lenLiteral MojoGrimoire.Check.lenFirst MojoGrimoire.Check.checkArgs MojoGrimoire.Check.checkArg MojoGrimoire.Check.checkIndices MojoGrimoire.Check.indicesOf MojoGrimoire.Check.checkIndex MojoGrimoire.Check.requireOwnOrigin MojoGrimoire.Check.typePlace (fingerprint := "12367281762077389089")
+:::readable MojoGrimoire.Check.checkExprAs MojoGrimoire.Check.checkOperands MojoGrimoire.Check.typeArg MojoGrimoire.Check.typeArgs MojoGrimoire.Check.ownArgs MojoGrimoire.Check.literalElems MojoGrimoire.Check.lenLiteral MojoGrimoire.Check.lenFirst MojoGrimoire.Check.checkArgs MojoGrimoire.Check.checkArg MojoGrimoire.Check.checkIndices MojoGrimoire.Check.indicesOf MojoGrimoire.Check.checkIndex MojoGrimoire.Check.requireOwnOrigin MojoGrimoire.Check.typePlace
 *Rule: expressions.* An expression is checked from left to right, and has a
 type:
 
 * a literal has its type, but a string literal is rejected outside
   `print`;
 * the indices of a place are checked (`indicesOf`) as Mojo types
-  the place, from its variable outward: when that fails with an error of
-  the type phase, the place is typed in that order first (`typePlace`),
-  so that an unknown variable or field, or a type that cannot be indexed,
-  comes before an index's error (`checkIndices`); a place
-  through a struct's getter keeps the index's error (`throughGetter`).
+  the place, from its variable outward: each place that a subscript
+  indexes is typed before its index, so that an unknown variable or
+  field, or a type that cannot be indexed, comes before the index's
+  error, and each index is checked once (`checkIndices`); a place
+  through a struct's getter is not typed there, and keeps the index's
+  error (`throughGetter`).
   A subscript of a struct that declares a setter but no getter gives
   `missingMethod` of its getter once its receiver is typed, before its
   index (`rejectMissingGetter`);
@@ -75,6 +76,9 @@ type:
   A method call $`p.m(e^*)` takes its signature from `calledMethodSig`:
   when the receiver's type has no method $`m` but a field $`m`, it is a
   call of that field, rejected once its arguments are typed.
+  A call of an overloaded name that no declaration fits is
+  `noMatchingInit`, or `noMatchingMethod` for $`p.m(e^*)`, once its
+  arguments are typed, so that an argument's own error comes first.
   The errors of a call come in Mojo's order (`callOrder`): each
   argument's own expression first, typed by `ownArgs`, a literal by its
   elements, then the number of arguments, each argument's type and
@@ -115,7 +119,11 @@ type:
   with no type expected are built in order (`literalElems`): an empty one
   has no type, and one with elements is checked in full, its copies
   included. The copy of any other element comes after the literal's
-  misfit (`copyLast`);
+  misfit (`copyLast`). An empty literal that writes its list type,
+  $`\mathsf{List}[u]()`, is `valueAsType` of a name $`u` hides, or
+  `unknownVariable` of one that names no declaration, before anything
+  else about it, so also before its convention rejects it as a temporary
+  passed `mut` (`rejectTypeName`);
 * $`[e]_{\mathsf{Int}}` has the type of $`e`, which must be an
   $`\mathsf{Int}`. Passed to a parameter, a literal whose type is
   not a list or an array is checked as a value, as is any literal
@@ -287,3 +295,35 @@ A call of `print` used as a value checks and marks its arguments: a string
 literal is written as it is, and any other value is checked by reference at
 a type `print` writes, and the call has the type $`\mathsf{None}`.
 :::
+
+```pins
+MojoGrimoire.Check.checkExprAs 4990676569355686828
+
+MojoGrimoire.Check.checkOperands 1473491280403230888
+
+MojoGrimoire.Check.typeArg 10101783326696795933
+
+MojoGrimoire.Check.typeArgs 15795244502492213005
+
+MojoGrimoire.Check.ownArgs 4552322792875558073
+
+MojoGrimoire.Check.literalElems 5549857628415585004
+
+MojoGrimoire.Check.lenLiteral 6167676979632814730
+
+MojoGrimoire.Check.lenFirst 411422023074761510
+
+MojoGrimoire.Check.checkArgs 2860304374412060715
+
+MojoGrimoire.Check.checkArg 15944292121541669757
+
+MojoGrimoire.Check.checkIndices 16093215046157547062
+
+MojoGrimoire.Check.indicesOf 16058994146487492807
+
+MojoGrimoire.Check.checkIndex 7935136323866593357
+
+MojoGrimoire.Check.requireOwnOrigin 10637229569018778476
+
+MojoGrimoire.Check.typePlace 13251234755756810381
+```
