@@ -37,11 +37,12 @@ private def passing (c : Conv) (a : Expr) : Except CheckError Unit :=
 private def nested : Expr := .binary .or (x "a") (x "b")
 private def wrapped : Expr := .call "idT" [nested]
 
--- An `out` or `deinit` `self` takes no operand that is not a place, as a
--- call's argument; the declaration's check rejects such a `__bool__`
--- first in a whole program.
+-- An `out` `self` takes no operand that is not a place, as a call's
+-- argument; the declaration's check rejects such a `__bool__` first in a
+-- whole program. A `deinit self` takes it as a `var self` does (#361).
 #guard failsWith (passing .out nested) (.invalidConvention "T.__bool__")
-#guard failsWith (passing .deinit wrapped) (.invalidConvention "T.__bool__")
+#guard passing .deinit nested matches .ok _
+#guard passing .deinit wrapped matches .ok _
 -- A `mut self` takes no temporary, a nested test or a call that returns a
 -- value: the compiler reports it as a value that may not change (#81).
 #guard failsWith (passing .mutable nested) (Fit.call.misfit (.immutablePlace (.var "T.__bool__")))
@@ -111,6 +112,14 @@ private def withT (c : String) (rest : List String) : List String :=
 private def mainOf (body : List String) : List String :=
   "def main():" :: ["var a = T(0)", "var b = T(2)"].map ("    " ++ ·) ++ body.map ("    " ++ ·)
 
+-- A `deinit self` takes a place as a `var self` does, a copy of it (#361).
+#guard runLines (withT "deinit " (mainOf ["var r = a or b", "print(r.n)"])) ==
+  some (.finished ["2"])
+-- `not` and a condition of the struct test it with `__bool__` too.
+#guard runLines (withT "deinit " (mainOf ["print(not a)"])) ==
+  some (.finished ["True"])
+#guard runLines (withT "deinit " (mainOf ["if a:", "    print(\"yes\")"])) ==
+  some (.finished [])
 -- A `mut self` takes a place that may change, and not a `read` parameter.
 #guard runLines (withT "mut " (mainOf ["var r = a or b", "print(r.n)"])) ==
   some (.finished ["2"])
