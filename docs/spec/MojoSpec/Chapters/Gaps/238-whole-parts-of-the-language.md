@@ -31,3 +31,7 @@ that uses one is a syntax error here.
   ([#352](https://github.com/pmatos/mojo-grimoire/issues/352)), and
   variadic parameters.
 - Modules and packages: `import` and `from … import`.
+- A `;` that starts a line after a simple statement, which the compiler
+  takes as the end of that statement, as in `print(1)` followed by a line
+  `; print(2)`
+  ([#906](https://github.com/pmatos/mojo-grimoire/issues/906)).

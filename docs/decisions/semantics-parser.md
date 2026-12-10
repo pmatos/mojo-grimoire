@@ -169,6 +169,20 @@ reads but the subset excludes end with exit 3 too
   as before. `None` as a type argument, `List[None]`, is such a value
   where the compiler expects a type, which it rejects; the parser reads it
   as `unknown`, which the checker rejects as `invalidType`.
+- Simple statements share a line when `;` separates them, as the
+  compiler's `stmt_list ::= simple_stmt (";" simple_stmt)* [";"]` reads
+  them, and a `;` may end the line (#780): in a block on its own lines,
+  on the line of a block's `:`, in a one-line function, and among a
+  struct's fields and `pass`. Each statement is recorded at that line,
+  for the check of the constructs outside the subset. As in the
+  compiler, a `;` where a statement starts, `;;`, a `;` right after a
+  block's `:`, `return;`, and a compound statement after a `;` or on the
+  line of a block's `:` ("'if' statement must be on its own line") are
+  syntax errors, and so is a string literal or an expression joined to a
+  field; their first errors are on
+  [conformance-parse-rejections.md](conformance-parse-rejections.md#semicolons).
+  A `;` that starts a line, which the compiler takes as the end of the
+  simple statement on the line before, is still a syntax error (#906).
 - `List[T]()` is an empty list. `List[T](e1, …, en)` with arguments is
   read as its own expression, which the checker accepts only for one
   argument that is a list or an array of `T`, or a call of `range` (see

@@ -67,3 +67,37 @@ Rejected: changing `scripts/conformance.py` so that a model syntax error
 agrees with a compiler parse error, and holding these programs in
 `tests/conformance/rejected/` under a class of `diagnostics.json`. It
 changes the checking machinery for programs that the guards already pin.
+
+## Semicolons
+
+The compiler reads simple statements that `;` separates on one line
+(#780, [semantics-parser.md](semantics-parser.md#the-parser-and-the-driver)),
+and fails to parse these uses of `;`, probed against the nightly
+1.3.0.dev2026111905 on 2026-12-10. Each guard is in `Semicolons.lean`,
+where `main` starts on line 1 and its body on line 2.
+
+| Program | Compiler's first error | Guard |
+|---|---|---|
+| `; print(1)`, a `;` where a statement starts | unexpected token in expression | `syntaxAt (inMain ["; print(1)"]) 2` |
+| `;` alone, the first line of a block | unexpected token in expression | `syntaxAt (inMain [";", "print(1)"]) 2` |
+| `i += 1;; print(i)`, `print(1);;`, `print(1); ;` | unexpected token in expression | `syntaxAt (inMain ["var i = 0", "i += 1;; print(i)"]) 3` and two more |
+| `if True:; print(1)`, `else:; …`, `def f():; pass` | unexpected token in expression | `syntaxAt (inMain ["if True:; print(1)"]) 2` and four more |
+| `print(1); else: print(2)`, `x = 1; elif x: …` | unexpected token in expression | `syntaxAt (inMain ["var x = 1", "if x == 1: print(1); else: print(2)"]) 3` |
+| `return;`, `return ; print(1)` | unexpected token in expression | `syntaxAt ["def f():", "    return;", …] 2` |
+| `print(1; 2)`, `[1;2]` | expected ')' in call argument list, expected ']' in list expression | `syntaxAt (inMain ["print(1; 2)"]) 2` |
+| `var x = 1; if x == 1: print(x)` | 'if' statement must be on its own line | `syntaxErr (inMain ["var x = 1; if x == 1: print(x)"]) 2 …` |
+| `var x = 1; while x < 3: x += 1`, `if True: while False: pass` | 'while' statement must be on its own line | `syntaxErr (inMain ["var x = 1; while x < 3: x += 1"]) 2 …` |
+| `print(1); def g(): pass`, `def f(): pass; def g(): pass` | 'def' statement must be on its own line | `syntaxErr (inMain ["print(1); def g(): pass"]) 2 …` |
+| `print(1); struct T: pass` | 'struct' statement must be on its own line | `syntaxErr (inMain ["print(1); struct T: pass"]) 2 …` |
+| `print(1); fn g(): pass`, `if True: fn g(): pass` | 'fn' statement must be on its own line | `syntaxErr (inMain ["print(1); fn g(): pass"]) 2 …` |
+| `; var x: Int`, `var x: Int;;`, fields | unexpected token in expression | `syntaxAt ["struct S:", "    ; var x: Int", …] 2` |
+| `var x: Int; def f(self): pass`, a field | 'def' statement must be on its own line | `syntaxErr ["struct S:", "    var x: Int; def f(self): pass", …] 2 …` |
+| `"""d"""; var x: Int`, `var x: Int; print(1)`, fields | bare expressions must not appear within structs; use 'var' for a field or move this into a method body | `syntaxAt ["struct S:", "    \"\"\"d\"\"\"; var x: Int", …] 2` and two more |
+| `struct S:;`, `@fieldwise_init;` | unexpected token in expression, unexpected tokens after decorator, each need to be on their own line | `syntaxAt ["struct S:;", …] 1` and one more |
+
+A `;` that starts a line after a simple statement, alone or before more
+statements, is not on the list where the compiler accepts it: it takes
+the `;` as the end of the simple statement on the line before, within
+limits that depend on the enclosing `if` or `while`, and the model gives
+a syntax error (#906). The guards above hold only shapes the compiler
+rejects too.
