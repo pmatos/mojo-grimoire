@@ -14,6 +14,21 @@ import MojoSpec.Check.ListElementWrite
 import MojoSpec.Check.ListMethods
 import MojoSpec.Check.InitializerCases
 import MojoSpec.Check.InitializerPaths
+import MojoSpec.Check.KeepVars
+import MojoSpec.Check.KeepProbes
+import MojoSpec.Check.KeepPlain
+import MojoSpec.Check.KeepReads
+import MojoSpec.Check.KeepOps
+import MojoSpec.Check.KeepCompare
+import MojoSpec.Check.KeepSteps
+import MojoSpec.Check.KeepExpr
+import MojoSpec.Check.KeepBranches
+import MojoSpec.Check.KeepStmt
+import MojoSpec.Check.KeepSimple
+import MojoSpec.Check.KeepNames
+import MojoSpec.Check.KeepBlock
+import MojoSpec.Check.KeepFragments
+import MojoSpec.Check.KeepFragmentStmts
 
 open Verso.Genre Manual
 open MojoSpecSite
@@ -25,7 +40,8 @@ time. The cases cover program tables, places, arguments, calls and
 expressions, including reads and writes of list elements, list method
 calls, reads of reference variables, writes and `mut` arguments through
 reference variables, and the fields and uninitialized parts of a struct
-being built.
+being built, and then what validating a statement keeps of a variable it
+does not write.
 The soundness of each fragment rests on these cases.
 
 
@@ -55,3 +71,33 @@ The soundness of each fragment rests on these cases.
 {includeReadable "." MojoGrimoire.Check.InitializerCases "The fields of an accepted struct" MojoSpec.Check.InitializerCases (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.InitializerPaths "Uninitialized parts and assignments to parts" MojoSpec.Check.InitializerPaths (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.KeepVars "Steps that keep the variables" MojoSpec.Check.KeepVars (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.KeepProbes "Probes that read the state" MojoSpec.Check.KeepProbes (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.KeepPlain "Plain operands" MojoSpec.Check.KeepPlain (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.KeepReads "Checks that read the state" MojoSpec.Check.KeepReads (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.KeepOps "Operators keep the variables" MojoSpec.Check.KeepOps (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.KeepCompare "Comparisons and operators that read the state" MojoSpec.Check.KeepCompare (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.KeepSteps "Indices, operators and calls keep the variables" MojoSpec.Check.KeepSteps (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.KeepExpr "Plain expressions keep the variables" MojoSpec.Check.KeepExpr (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.KeepBranches "Conditionals and loops keep a variable" MojoSpec.Check.KeepBranches (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.KeepStmt "What a step keeps of one variable" MojoSpec.Check.KeepStmt (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.KeepSimple "Simple statements keep the other variables" MojoSpec.Check.KeepSimple (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.KeepNames "Statements and scopes keep a variable" MojoSpec.Check.KeepNames (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.KeepBlock "Plain blocks keep a variable" MojoSpec.Check.KeepBlock (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.KeepFragments "The operands of the fragments are plain" MojoSpec.Check.KeepFragments (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.KeepFragmentStmts "The statements of the fragments are plain" MojoSpec.Check.KeepFragmentStmts (level := 1)}
