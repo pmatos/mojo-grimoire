@@ -155,12 +155,7 @@ theorem checkedReturnValue {L R : List Name} {P : List (Name × Ty)} {prog : Pro
               · obtain ⟨rfl, rfl, init⟩ := checkedVariableAs mode found access type (copied (access.free owned))
                 exact ⟨v, rfl, rfl, .var found access type init, rfl, rfl, rfl, rfl⟩
             · obtain ⟨rfl, rfl, init⟩ := Check.RefFacts.checkedAliasVar found alias (copied (by rw [alias]; rfl))
-              refine ⟨v, rfl, rfl, .refVar found alias type fun strict w root => ?_, rfl, rfl, rfl, rfl⟩
-              obtain ⟨w', root', ready⟩ := (init strict.1 strict.2).2.2 (.var y) (List.mem_singleton_self _)
-              simp only [splitPlace] at root' ready
-              rw [root] at root'
-              cases root'
-              exact ready
+              exact ⟨v, rfl, rfl, .refVar found alias type (aliasRootInit init), rfl, rfl, rfl, rfl⟩
         · intro err
           refine CheckDoes.never ?_
           cases err <;> exact CheckReads.fail _

@@ -62,10 +62,7 @@ theorem mutNames_found {prog : Program} {vars : List VarState} {env : Env} {stor
     have name : _ = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
     obtain ⟨loc, w, lookup, -⟩ := frame.lookupAny (List.mem_of_find?_eq_some found) access
     exact ⟨_, loc, found, name, name ▸ lookup⟩
-  | refVar found access =>
-    have plain := argsRun.plainMut x mem _ found
-    rw [access] at plain
-    rcases plain with h | h | h <;> cases h
+  | refVar found access => exact absurd access ((argsRun.plainMut x mem _ found).notAlias _ _ _ _)
   | field _ _ _ notVar => exact absurd rfl (notVar x)
 
 /-- Every variable a call passes `mut` is bound in the caller's frame. -/

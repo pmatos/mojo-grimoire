@@ -8,12 +8,12 @@ import MojoGrimoireTest.Soundness.Fragments
 in an operator, an initializer, a condition or an index, passed `read`
 or `var`, on a line of its own, and returned. A read through a reference
 passed `read` is made once every argument is evaluated, so a later
-argument that changes the variable is seen. A read through a reference
-to a variable with no value is rejected on both sides. A reference
-passed `mut` waits for the writes PR, and the argument of the standard
-library's `len` stays free of references: both programs are accepted
-and outside the grammar. The expected
-outputs are those of the reference compiler. -/
+argument that changes the variable is seen, and so is an operand of an
+operator. A reference may be the argument of the standard library's
+`len`. A read through a reference to a variable with no value is
+rejected on both sides. A reference passed `mut` waits for the writes
+PR: it is accepted and outside the grammar. The expected outputs are
+those of the reference compiler. -/
 
 namespace MojoGrimoireTest.Soundness.RefReads
 
@@ -56,7 +56,7 @@ private def noValue : String :=
 private def changedBefore : String :=
   "def set(mut a: Int) -> Int:\n    a = 7\n    return 1\n\ndef main():\n" ++
   "    var x: Int = 1\n    ref r = x\n    print(set(x) + r)\n" ++
-  "    print(r + set(x))\n"
+  "    x = 1\n    print(r + set(x))\n"
 
 #guard runsCovered changedBefore ["8", "8"]
 
@@ -96,7 +96,7 @@ private def assignFrom : String :=
 private def lenOf : String :=
   "def main():\n    var x: Int = 3\n    ref r = x\n    print(len(r))\n"
 
-#guard runsOutside lenOf ["1"]
+#guard runsCovered lenOf ["1"]
 
 private def passedMut : String :=
   "def set(mut a: Int) -> Int:\n    a = 7\n    return 1\n\ndef main():\n" ++

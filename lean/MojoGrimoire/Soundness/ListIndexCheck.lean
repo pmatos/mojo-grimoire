@@ -45,11 +45,6 @@ theorem listIndexReads {prog : Program} {s : Check.State} {i : Expr} {Q : Ty →
   · rw [checkIndex_value prog u (fun p eq => place ⟨p, eq⟩) list str]
     exact inIndexReads (ScalarCheck.resultCopyRetry _ .int (checkExprAs prog · i) _ (value false))
 
-/-- A variable held as a local or a parameter of the fragment is no
-reference bound with `ref`. -/
-theorem ScalarAccess.notAlias {a : Access} (h : ScalarAccess a) : ∀ os m o t, a ≠ .alias os m o t := by
-  rcases h with rfl | rfl | rfl <;> intros <;> simp
-
 /-- Checking the indices of an element of a list variable reads the state,
 and gives what checking the index gives of an `Int`. -/
 theorem elemIndicesReads {prog : Program} {s : Check.State} {x : Name} {v : VarState} {u : Ty} {i : Expr}

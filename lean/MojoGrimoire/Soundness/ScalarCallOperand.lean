@@ -139,11 +139,11 @@ theorem lenAnyOperand {prog : Program} {s : Check.State} {e : Expr} {reading : C
       (ScalarTypedAs prog (Strict s) s.vars (.call "len" [e])) := by
   by_cases ok : opListUses prog L R e = true
   · exact lenOperand fragment lenFree builtin unbound h (check ok) place other
-  · obtain ⟨x, rfl, notR⟩ : ∃ x, e = .place (.var x) ∧ x ∉ R := by
-      rcases opListUses_call avoid with ⟨len, notRef⟩ | ⟨-, -, own⟩
+  · obtain ⟨x, rfl⟩ : ∃ x, e = .place (.var x) := by
+      rcases opListUses_call avoid with len | ⟨-, -, own⟩
       · simp only [opBuiltinLen, Bool.and_eq_true] at len
         match e, len.2 with
-        | .place (.var x), _ => exact ⟨x, rfl, by simpa [namesRef] using notRef _ (.head _)⟩
+        | .place (.var x), _ => exact ⟨x, rfl⟩
       · exact absurd (own e (.head _)) ok
     have inL : x ∈ L := Classical.byContradiction fun out => ok (by simp [opListUses, out])
     rw [place _ rfl]
@@ -184,7 +184,7 @@ theorem checkedCallOperand {prog : Program} {s : Check.State} {f : Name} {args :
   have callUses (named : f = "len" → (findCallee prog "len").isSome) :
       opNoElemMut prog f args = true ∧ opNoRefMut prog R f args = true ∧
         ∀ a ∈ args, opListUses prog L R a = true := by
-    rcases opListUses_call avoid with ⟨len, -⟩ | uses
+    rcases opListUses_call avoid with len | uses
     · simp only [opBuiltinLen, Bool.and_eq_true, beq_iff_eq] at len
       obtain ⟨⟨rfl, builtin⟩, -⟩ := len
       have known := named rfl

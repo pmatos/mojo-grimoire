@@ -48,7 +48,7 @@ theorem ScalarFrame.refCell {prog : Program} {store : Array Value} {vars : List 
   have nameV : v.name = x := eq_of_beq (List.find?_some (p := fun u : VarState => u.name == x) found)
   obtain ⟨loc, cell, held, slot, ok⟩ := frame.lookup (List.mem_of_find?_eq_some root) plain (ty ▸ scalar)
   rw [nameW] at held
-  have notPlain : ¬ ScalarAccess v.access := fun h => by rw [access] at h; rcases h with h | h | h <;> cases h
+  have notPlain : ¬ ScalarAccess v.access := fun h => h.notAlias _ _ _ _ access
   obtain ⟨b', bound', -, owned, -⟩ := frame.refBindings v (List.mem_of_find?_eq_some found) notPlain
   rw [nameV, bound] at bound'
   cases bound'

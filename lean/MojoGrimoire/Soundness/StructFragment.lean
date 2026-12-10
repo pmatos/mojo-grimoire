@@ -29,7 +29,7 @@ declares or assigns a variable of its name.
 
 A function may bind a reference, `ref r = y`, to a variable `y` that is
 neither a list variable nor a struct parameter, and read through it in
-an operand other than the argument of `len`. A reference is neither
+any operand. A reference is neither
 passed `mut`, assigned nor declared otherwise, and no pinned fragment has
 the form yet.
 

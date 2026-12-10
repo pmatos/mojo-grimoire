@@ -15,6 +15,11 @@ parameter, as a `read` parameter, or as a `mut` parameter. None is a
 reference bound with `ref`. -/
 def ScalarAccess (a : Access) : Prop := a = .owned ∨ a = .readOnly ∨ a = .mutable
 
+/-- A variable held as a local or a parameter of the fragment is no
+reference bound with `ref`. -/
+theorem ScalarAccess.notAlias {a : Access} (h : ScalarAccess a) : ∀ os m o t, a ≠ .alias os m o t := by
+  rcases h with rfl | rfl | rfl <;> intros <;> simp
+
 /-- A read-only computation returns the value `w` with its input machine
 unchanged, or exhausts its fuel or depth budget. -/
 def ReadsAs {α : Type} (act : EvalM α) (m : Machine) (w : α) : Prop :=

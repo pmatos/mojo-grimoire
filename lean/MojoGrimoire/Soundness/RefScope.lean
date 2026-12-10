@@ -25,7 +25,8 @@ open MojoGrimoire.Check.RefFacts MojoGrimoire.Check.TypeCleanup
 
 /-- The origins of each reference in `vars`, newest first, start from
 variables declared before the reference that are no references. A
-reference into a whole variable has that variable's type. -/
+reference whose only origin is a whole variable, and which may point into
+no temporary, has that variable's type. -/
 inductive PositionalRooted : List VarState → Prop where
   | nil : PositionalRooted []
   | cons {v : VarState} {vars : List VarState}

@@ -16,8 +16,8 @@ In a program of the fragment of struct parameters, the arguments of a call are v
 Comparing the type of an argument with its parameter's reads the state, and succeeds only when the two types are the same. Taking the position of a read in the history of changes reads the state.
 :::
 
-:::readable MojoGrimoire.Soundness.ScalarCheck.scalarCheckVariableRead MojoGrimoire.Soundness.ScalarCheck.scalarCheckVariableCopy MojoGrimoire.Soundness.ScalarCheck.variableUse
-Using a variable by reference reads its place, and using it by value copies its place. In a frame of the fragment, either use of a variable that is neither a list variable nor a struct parameter reads the state and has the variable's type; where ownership is validated, the variable is initialized, or, for a reference, the variable it points into is.
+:::readable MojoGrimoire.Soundness.ScalarCheck.scalarCheckVariableRead MojoGrimoire.Soundness.ScalarCheck.scalarCheckVariableCopy MojoGrimoire.Soundness.ScalarCheck.aliasRootInit MojoGrimoire.Soundness.ScalarCheck.variableUse
+Using a variable by reference reads its place, and using it by value copies its place. Where ownership is validated, a valid read of a reference whose only origin is a whole variable finds that variable initialized. In a frame of the fragment, either use of a variable that is neither a list variable nor a struct parameter reads the state and has the variable's type; where ownership is validated, the variable is initialized, or, for a reference, the variable it points into is.
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarCheck.lateLocs_call
@@ -44,6 +44,8 @@ MojoGrimoire.Soundness.ScalarCheck.markReads 7773676458306196618
 MojoGrimoire.Soundness.ScalarCheck.scalarCheckVariableRead 16667135246759906898
 
 MojoGrimoire.Soundness.ScalarCheck.scalarCheckVariableCopy 8618767883955894196
+
+MojoGrimoire.Soundness.ScalarCheck.aliasRootInit 15276840083704592692
 
 MojoGrimoire.Soundness.ScalarCheck.variableUse 14463903371978232892
 

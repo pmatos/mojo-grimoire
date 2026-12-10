@@ -314,10 +314,7 @@ theorem prepareArg_scalar {prog : Program} {vars : List VarState} {env : Env} {p
       refine ⟨⟨conv, rfl, ⟨_, lookup_mem lookup, rfl⟩, w, slot, hty ▸ (cell.full (init trivial)).toScalar scalar⟩,
         Overwrites.refl _ _, ?_, by rintro b r ⟨⟩⟩
       simp [placeLocs, mutNames, conv, cell']
-    | refVar found access =>
-      have plain := plain conv x rfl _ found
-      rw [access] at plain
-      rcases plain with h | h | h <;> cases h
+    | refVar found access => exact absurd access ((plain conv x rfl _ found).notAlias _ _ _ _)
     | field _ _ _ notVar => exact absurd rfl (notVar x)
 
 /-- The order of a call's arguments: the first is prepared, without being

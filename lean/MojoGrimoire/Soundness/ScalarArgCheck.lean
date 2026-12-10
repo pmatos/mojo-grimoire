@@ -8,7 +8,7 @@ import MojoGrimoire.Soundness.StructArgCheck
 Validating one argument of a call to a function with scalar and struct
 parameters, in a program of the fragment. A scalar argument of a `read`
 or `var` parameter is passed by value; one of a `mut` parameter must be a
-variable, and no reference. A construction passed to a `read` struct parameter is located
+variable, which the fragment requires to be no reference. A construction passed to a `read` struct parameter is located
 nowhere. Checking an argument reads the state, and types it at its
 parameter's type. A place is read once every argument is checked, and so
 is checked again then, which only reads the state.
@@ -126,6 +126,21 @@ theorem resultCopyRetry {s : Check.State} {e : Expr} {Q : Ty → Prop} (fit : Fi
   · intro u typed
     exact (expectSame fit t u).weaken fun _ ht => ht ▸ typed
 
+/-- Where ownership is validated, an accepted read of a reference whose
+only origin is the whole variable `y` finds `y` initialized. -/
+theorem aliasRootInit {s : Check.State} {v : VarState} {y : Name}
+    (init : s.live = true → s.phase = .flow →
+      s.stale.contains v.name = false ∧ s.interior.contains v.name = false ∧
+      ∀ o ∈ [Place.var y], ∃ w, s.vars.find? (·.name == (splitPlace o).1) = some w ∧
+        initialized w.uninit (splitPlace o).2 = true) :
+    Strict s → ∀ w, s.vars.find? (·.name == y) = some w → initialized w.uninit [] = true := by
+  intro strict w root
+  obtain ⟨w', root', ready⟩ := (init strict.1 strict.2).2.2 (.var y) (List.mem_singleton_self _)
+  simp only [splitPlace] at root' ready
+  rw [root] at root'
+  cases root'
+  exact ready
+
 /-- Reading a scalar variable, one that is neither a list variable nor a
 struct parameter, by reference or by value, reads the state and gives its
 type. Where the checker validates ownership, the variable is initialized,
@@ -148,12 +163,7 @@ theorem variableUse {prog : Program} {s : Check.State} {x : Name} {L R : List Na
       exact ⟨rfl, .var found access scalar init⟩
     · obtain ⟨rfl, same, init⟩ := Check.RefFacts.checkedAliasVar (s := {s with changes := c}) found alias ok
       subst same
-      refine ⟨rfl, .refVar found alias scalar fun strict w root => ?_⟩
-      obtain ⟨w', root', ready⟩ := (init strict.1 strict.2).2.2 (.var y) (List.mem_singleton_self _)
-      simp only [splitPlace] at root' ready
-      rw [root] at root'
-      cases root'
-      exact ready
+      exact ⟨rfl, .refVar found alias scalar (aliasRootInit init)⟩
 
 end ScalarCheck
 

@@ -8,19 +8,16 @@ changes, and no pinned fragment admits references until `RefFunctions`
 
 ## Bindings
 
-`37-2-grammar` adds `ref r = y` to the shared grammar, in three PRs. The
-first, binding, changes no pinned statement and admits no program into a
-pinned fragment: no pinned fragment admits references until
-`RefFunctions` (`37-2-feature`). The internal fragment `OpFunctions`
-does, so `runOpFunctions` covers a body that binds references.
+The first PR admits `ref r = y`, and `runOpFunctions` covers a body that
+binds references.
 
 - **The grammar** (`opStmt`): a function's references are the names its
   `ref` bindings declare (`refNames`). `ref r = y` binds one of them to a
   variable `y` that is neither a list variable nor a struct parameter, so
   a scalar local, a scalar parameter or an earlier reference. No
-  parameter, declaration or assignment binds a reference name, and no
-  operand names one (`opListUses`), so reads, writes and `mut` passing
-  through a reference wait for the next two PRs.
+  parameter, declaration or assignment binds a reference name. In this
+  PR no operand named one (`opListUses`); the reads PR (below) admits
+  reads, and writes and `mut` passing wait for the third.
 - **The frame of the checker** (`LocalVars`, `RefLocal`): a variable is
   either as before, and named by no reference name, or a reference of the
   function, an `Int` or a `Bool` whose only origin is a whole variable and
@@ -63,17 +60,17 @@ reference to a list, accepted and outside the grammar.
 The second PR admits a read through a reference to an `Int` or a `Bool`
 wherever a scalar variable may be read: printed, in an operator, an
 initializer, a condition or an index, as a `read` or `var` argument, as
-a statement of its own, and returned.
+a statement of its own, returned, and as the argument of the standard
+library's `len`.
 
 - **The grammar** (`opListUses`): an operand may be a variable that a
-  reference name names. Two uses still exclude one: a reference passed
-  `mut` (`opNoRefMut`, `NoMutableRef`), which waits for the writes PR,
-  and the argument of the standard library's `len`, which the plan of
-  `37-2-grammar` keeps free of references. That condition guards the
-  whole call rather than one branch, so that `len(r)` does not come in
-  as a general call (`opListUses_call`). Admitting `len(r)` needs a
-  typing of the standard library's `len` of a reference and its run;
-  no PR of `37-2-grammar` schedules it.
+  reference name names. A reference passed `mut` is still excluded
+  (`opNoRefMut`, `NoMutableRef`); it waits for the writes PR. The plan
+  kept the argument of the standard library's `len` free of references
+  too, but no proof needs that: `len(r)` is typed as `len` of an `Int`
+  (`ScalarTypedAs.len` of `refVar`) and validated and run like any
+  scalar argument of `len` (`lenOperand`, `evalTyped`), so the grammar
+  admits it.
 - **The typing** (`ScalarTypedAs.refVar`): a reference of the function,
   an `Int` or a `Bool` whose only origin is the whole variable `y`, has
   its declared type; under `strict`, `y` is initialized. So a typed
@@ -106,11 +103,11 @@ a statement of its own, and returned.
 `MojoGrimoireTest/Soundness/RefReads.lean` pins ten programs with the
 reference compiler's outcomes: reads in every position, a chain, list
 operands and indices, nested scopes, a read before and after a call that
-changes the variable, a reference and its root passed together, and
-`x = r + 1`, all covered by `runOpFunctions`; a read of a reference to a
-variable with no value, in the grammar but rejected on both sides; and
-`len(r)` and `set(r)` with `set` taking `mut`, accepted and outside the
-grammar.
+changes the variable, a reference and its root passed together,
+`x = r + 1` and `len(r)`, all covered by `runOpFunctions`; a read of a
+reference to a variable with no value, in the grammar but rejected on
+both sides; and `set(r)` with `set` taking `mut`, accepted and outside
+the grammar.
 
 ## Writes and `mut` passing
 

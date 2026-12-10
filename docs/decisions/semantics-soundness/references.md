@@ -85,8 +85,9 @@ rejected.
 `ref`. Reading the variable by reference or as a copy gives its declared
 type and preserves the validation state. In reachable code during flow
 checking, the reference is valid and each of its origins is initialized.
-The feature PR of step 2 (`RefFunctions`) is to use these facts for `Int`
-and `Bool` in the variable case of its expression induction.
+The reads PR of `37-2-grammar` uses `checkedAliasVar` for `Int` and
+`Bool` in the variable case of its expression induction (`variableUse`,
+`checkedReturnValue`).
 
 `RefScope` proves that leaving a scope keeps the agreement on references.
 Leaving a scope drops its variables, the newest, on both sides. `Rooted`
@@ -177,8 +178,7 @@ and records when `r`, bound with `ref` to an `Int` or a `Bool` variable
   the whole call.
 
 They admit no new program. `refAssign_entry` uses `checkAssign_refVar`;
-the reads PR of step 2 (`37-2-grammar`) uses `checkedAliasVar`, and the
-writes PR is to use the rest.
+the writes PR of step 2 (`37-2-grammar`) is to use the rest.
 `MojoGrimoireTest/Check/RefWrites.lean` feeds them the state that `var x:
 Int = 1` and `ref r = x` leave, and pins fifteen programs with the
 reference compiler's outcomes.
@@ -200,8 +200,10 @@ and changes no pinned statement.
   `PositionalRooted`, and `cells` covers only the other variables, so a
   reference's referent need not hold a value.
 - **Readers and writers**: each read of a variable or a list in the
-  typing (`ScalarTypedAs`, `ListReceiver`) records that the variable is no
-  reference. A write needs a variable that may change: an assignment's
+  typing (`ScalarTypedAs`, `ListReceiver`) recorded that the variable is
+  no reference; since the reads PR of `37-2-grammar`, `ScalarTypedAs`
+  also reads a reference (`refVar`) and records instead that each
+  variable a call passes `mut` is none (`plainMut`). A write needs a variable that may change: an assignment's
   target is owned or `mut`, a list that is changed is owned
   (`ScalarCell.list_owned`), and a call passes `mut` only variables that
   may change (`MutChangeable`, `requireMutableVar`).

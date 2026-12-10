@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-A reference to an `Int` or a `Bool` whose only origin is a whole variable `y` is bound where the binding of `y` points. The variable `y` is in scope, is no reference, and has the type of the reference, so it has a cell of that type. Where `y` is initialized, reading the reference gives the scalar in the cell of `y`, its operand is the place of `y`, and nothing changes. An operand is read only once the operands after it are evaluated, so a later operand that changes the cell of `y` is seen by the read.
+A reference to an `Int` or a `Bool` whose only origin is a whole variable `y` is bound where the binding of `y` points. The variable `y` is in scope, is no reference, and has the type of the reference, so it has a cell of that type. Where `y` is initialized, reading the reference gives the scalar in the cell of `y`, its operand is the place of `y`, and nothing changes. A later operand may change the cell of `y` before the reference is read; the read then gives the cell as it is then.
 
 :::readable MojoGrimoire.Soundness.ScalarFrame.refRoot
 In a frame, a reference whose only origin is a whole variable `y`, and which may point into no temporary, is bound at the reference of `y`. The variable `y` is in scope, is no reference, and has the type of the reference.
