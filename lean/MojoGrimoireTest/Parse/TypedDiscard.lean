@@ -120,4 +120,22 @@ where
   "    ref _ = make(b)", "    print(x)"] ==
   some (.finished ["del M 1", "del M 11", "1"])
 
+-- Only `_` may be followed by `: T`: after any other place a colon is a
+-- syntax error.
+#guard go ["def main():", "    var x = 1", "    x: += 2", "    print(x)"] == none
+
+#guard go ["def main():", "    var x = 1", "    x: = 5", "    print(x)"] == none
+
+#guard go ["def main():", "    var l: List[Int] = [1]", "    l[0]: = 3", "    print(l[0])"] == none
+
+#guard go ["def main():", "    var x = 1", "    x:", "    print(x)"] == none
+
+-- A typed discard puts no `_` in scope, so `_` as a type names no
+-- variable.
+#guard go ["def main():", "    _: Int = 1", "    var x: _ = 5", "    print(x)"] ==
+  some (.rejected ⟨"main", .unknownVariable "_"⟩)
+
+#guard go ["def main():", "    var _: Int = 1", "    var x: _ = 5", "    print(x)"] ==
+  some (.rejected ⟨"main", .unknownVariable "_"⟩)
+
 end MojoGrimoireTest.Parse.TypedDiscard

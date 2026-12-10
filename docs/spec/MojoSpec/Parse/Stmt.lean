@@ -62,7 +62,7 @@ subset, which the check of the constructs outside it reports.
 
 $$`\begin{array}{lcl}
 s & ::= & \mathsf{pass} \mid \mathsf{break} \mid \mathsf{continue} \mid \mathsf{return}~e^? \\
- & \mid & \mathsf{var}~x~(:\mathit{type})^?~(= e)^? \mid \mathsf{ref}~x = e \\
+ & \mid & \mathsf{var}~x~(:\mathit{type})^?~(= e)^? \mid \mathsf{ref}~x = e \mid \_ : \mathit{type}~(= e)^? \\
  & \mid & p = e \mid p \mathrel{\mathit{op}{=}} e \mid e \\
  & \mid & \mathsf{if}~e~\mathit{block}~(\mathsf{elif}~e~\mathit{block})^*~(\mathsf{else}~\mathit{block})^? \\
  & \mid & \mathsf{while}~e~\mathit{block} \\
@@ -83,7 +83,11 @@ recorded, an `elif`'s and a simple statement's on the line of its block's
 `:` included, each statement before the statements it holds. The name of a
 `var` or `ref` declaration is read by `declName`, so `fn` there is the
 syntax error for `fn`. A declaration $`\mathsf{var}~\_ = e`, with no type,
-declares nothing: it is the discard statement $`\_ = e`.
+declares nothing: it is the discard statement $`\_ = e`, and so is
+$`\mathsf{ref}~\_ = e`. Only the place `_` may be followed by `:` and a
+type: $`\_ : \mathit{type}~(= e)^?` is the declaration named `_` that
+$`\mathsf{var}~\_ : \mathit{type}~(= e)^?` also is, and declares nothing.
+After any other place, a `:` is a syntax error.
 :::
 
 :::readable MojoGrimoire.Parse.conv MojoGrimoire.Parse.params MojoGrimoire.Parse.originNames MojoGrimoire.Parse.funDecl
@@ -160,7 +164,7 @@ MojoGrimoire.Parse.augCallee 12094097229775910933
 
 MojoGrimoire.Parse.exprStmt 7115006509255472202
 
-MojoGrimoire.Parse.simpleStmt 8397413823923970218
+MojoGrimoire.Parse.simpleStmt 13482625276202870104
 
 MojoGrimoire.Parse.exprTail 145491310699957507
 

@@ -86,6 +86,34 @@ theorem checkedListLiteral {prog : Program} {s : Check.State} {u : Ty} {es : Lis
   subst this
   exact hprm
 
+theorem list_visible (prog : Program) {u : Ty} (elem : u = .int ∨ u = .bool) :
+    rejectTypeName prog (.list u) = pure () := by
+  rcases elem with rfl | rfl <;> rfl
+
+theorem list_declarable (prog : Program) {u : Ty} (elem : u = .int ∨ u = .bool) :
+    declarableTy prog (.list u) = true := by
+  rcases elem with rfl | rfl <;> rfl
+
+/-- A list literal of scalar elements initializes a `List[u]`, whether its
+value is checked as a value or by reference: the check reads the state
+and types each element at `u`. -/
+theorem checkedListInitValue {prog : Program} {s : Check.State} {u : Ty} {es : List Expr} {L R : List Name} {P : List (Name × Ty)}
+    (mode : ScalarMode s) (fragment : OpFunctions prog) (noTemps : s.vars.any (isTempName ·.name) = false)
+    (locals : LocalVars L R P s.vars)
+    (elem : u = .int ∨ u = .bool) (exprs : ∀ e ∈ es, opExpr prog P e = true)
+    (avoid : ∀ e ∈ es, opListUses prog L R e = true) (asRef : Bool) :
+    CheckReads (checkInitValue prog (.list u) (.list (.list u) es) (checkExprAs prog asRef (.list (.list u) es))) s
+      (fun _ => ∀ e ∈ es, ScalarTypedAs prog (Strict s) s.vars e u) := by
+  unfold checkInitValue
+  simp only [wrongIntLiteral]
+  apply CheckReads.typedFirst
+  have retry := ScalarCheck.resultCopyRetry (e := .list (.list u) es)
+    (Q := fun t => t = .list u ∧ ∀ e ∈ es, ScalarTypedAs prog (Strict s) s.vars e u) .call (.list u)
+    (fun r => if r = true then checkExprAs prog true (.list (.list u) es)
+      else checkExprAs prog asRef (.list (.list u) es)) (pure true)
+    (checkedListLiteral mode fragment noTemps locals elem exprs avoid asRef)
+  exact CheckReads.copyLast (retry.weaken fun _ h => h.2)
+
 /-- A successful list declaration extends exactly the old checker state,
 but for the changes its literal records, and its literal's elements have
 typing derivations at the element type. -/
@@ -99,20 +127,11 @@ theorem checkedListDecl {prog : Program} {sig : FunDecl} {s s' : Check.State}
     (ok : (checkSimple prog sig (.decl x (.list u) (some (.list (.list u) es)))).run s = .ok ((), s')) :
     (∀ v ∈ s.vars, v.name ≠ x) ∧ (∀ e ∈ es, ScalarTypedAs prog (Strict s) s.vars e u) ∧
     s' = {s with vars := scalarLocal x (.list u) true :: s.vars, changes := s'.changes} := by
-  have visible : rejectTypeName prog (.list u) = pure () := by rcases elem with rfl | rfl <;> rfl
-  have declarable : declarableTy prog (.list u) = true := by rcases elem with rfl | rfl <;> rfl
-  have literal := checkedListLiteral mode fragment noTemps locals elem exprs avoid
   obtain ⟨fresh, typed, state⟩ := checkedDecl
-    (Q := fun _ => ∀ e ∈ es, ScalarTypedAs prog (Strict s) s.vars e u) named visible declarable (by
+    (Q := fun _ => ∀ e ∈ es, ScalarTypedAs prog (Strict s) s.vars e u) named (list_visible prog elem)
+    (list_declarable prog elem) (by
       rintro _ ⟨⟩
-      unfold checkInitValue
-      simp only [wrongIntLiteral]
-      apply CheckReads.typedFirst
-      have retry := ScalarCheck.resultCopyRetry (e := .list (.list u) es)
-        (Q := fun t => t = .list u ∧ ∀ e ∈ es, ScalarTypedAs prog (Strict s) s.vars e u) .call (.list u)
-        (fun r => if r = true then checkExprAs prog true (.list (.list u) es)
-          else checkExpr prog (.list (.list u) es)) (pure true) literal
-      exact CheckReads.copyLast (retry.weaken fun _ h => h.2)) ok
+      exact checkedListInitValue mode fragment noTemps locals elem exprs avoid false) ok
   exact ⟨fresh, typed _ rfl, state⟩
 
 end MojoGrimoire.Soundness

@@ -12,8 +12,8 @@ open MojoSpecSite
 
 A typed discard `_: T = e` declares nothing. It runs as `_ = e`, and `_: T` without a value runs nothing.
 
-:::readable MojoGrimoire.Soundness.execStmt_discardDecl MojoGrimoire.Soundness.RunsStmt.discardBlank MojoGrimoire.Soundness.RunsStmt.discardValue
-Running `_: T = e` runs the discard `_ = e`, and running `_: T` does nothing, so the scope keeps its names. When `e` is no place, its value is computed and destroyed. If that destruction changes no cell, the frame of the scope is preserved.
+:::readable MojoGrimoire.Soundness.execStmt_discardDecl MojoGrimoire.Soundness.RunsStmt.ofSameExec MojoGrimoire.Soundness.execStmt_discardBlank MojoGrimoire.Soundness.execStmt_discardPlace MojoGrimoire.Soundness.RunsStmt.discardBlank MojoGrimoire.Soundness.RunsStmt.discardValue
+Running `_: T = e` runs the discard `_ = e`, and running `_: T` does nothing, so the scope keeps its names. `_: T` runs as `pass`, and `_: T = p`, for a place `p`, as `p` on a line of its own; a statement that runs as one that keeps its scope keeps it too. When `e` is no place, its value is computed and destroyed. If that destruction changes no cell, the frame of the scope is preserved.
 :::
 
 :::readable MojoGrimoire.Soundness.RunsStmt.discardPlace MojoGrimoire.Soundness.RunsStmt.discardElem MojoGrimoire.Soundness.RunsStmt.discardExpr MojoGrimoire.Soundness.RunsStmt.discardMutation MojoGrimoire.Soundness.RunsStmt.discardList
@@ -26,6 +26,12 @@ A valid `_: T = e` or `_: T`, for a type that may be declared, reads the state. 
 
 ```pins
 MojoGrimoire.Soundness.execStmt_discardDecl 17881208123451451686
+
+MojoGrimoire.Soundness.RunsStmt.ofSameExec 10994486092789013262
+
+MojoGrimoire.Soundness.execStmt_discardBlank 240552632635700422
+
+MojoGrimoire.Soundness.execStmt_discardPlace 545647620768755588
 
 MojoGrimoire.Soundness.RunsStmt.discardBlank 18252828567956859401
 

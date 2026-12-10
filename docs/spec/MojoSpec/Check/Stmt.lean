@@ -162,15 +162,16 @@ an expression, so a place is copied implicitly.
   (`declarableTy`) and an $`e`
   of type $`t`, by `checkInitValue`, as do an assignment and `return`, and declares $`x`, initialized when $`e` is given; $`x`
   may not be the name of a variable in scope, so no variable hides another.
-  For $`x = \_` the typed discard (`checkDiscardDecl`) declares nothing:
-  it needs the same $`t`, and an $`e` of type $`t` checked by reference,
-  as $`\_ = e` is; without $`e` it does nothing, and $`\mathsf{var}~\_`
-  alone is $`\mathsf{unknownVariable}`;
   When it is, the own expression of $`e` is typed first (`valueOwn`), as Mojo does: a literal in full, against
   $`t` (`checkInitValue`) when $`t` is declared, a call by reference,
   and anything else as an argument's own expression. Any other conversion
   to $`t` comes after the duplicate name. When inference left $`t` as $`?`, $`e` is checked first, so
   that its own error, such as an unknown field, is reported, as Mojo does;
+* $`\_ : t~(= e)^?`, the typed discard (`checkDiscardDecl`), declares
+  nothing: it needs the same $`t`, and an $`e` of type $`t` checked by
+  reference, as $`\_ = e` is, with no duplicate name to report; without
+  $`e` it does nothing, and $`\mathsf{var}~\_` alone is
+  $`\mathsf{unknownVariable}`;
 * $`\mathsf{ref}~x = e` binds $`x` to a reference, as the next section
   says; $`x` may not hide a variable in scope either, and the own
   expression of $`e` is typed before that is reported (`valueOwn`);

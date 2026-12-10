@@ -26,16 +26,39 @@ theorem execStmt_discardDecl {prog : Program} {n : Nat} {refs : Bool} {env : Env
   rw [execStmt]
   simp
 
-/-- `_: T` without a value keeps its scope. -/
-theorem RunsStmt.discardBlank (prog : Program) (res t : Ty) (vars : List VarState) :
-    RunsStmt prog res vars vars true (.decl "_" t none) := by
-  apply RunsStmt.ofExec
-  intro fuel env m _ frame
+/-- A statement keeps its scope when it runs exactly as one that does. -/
+theorem RunsStmt.ofSameExec {prog : Program} {res : Ty} {before after : List VarState} {live : Bool}
+    {s s' : Stmt} (same : ∀ fuel env, execStmt prog fuel false env s = execStmt prog fuel false env s')
+    (runs : RunsStmt prog res before after live s') : RunsStmt prog res before after live s := by
+  intro fuel env m calls frame
+  rw [same]
+  exact runs fuel env m calls frame
+
+/-- `_: T` runs as `pass`. -/
+theorem execStmt_discardBlank {prog : Program} {fuel : Nat} {refs : Bool} {env : Env} {t : Ty} :
+    execStmt prog fuel refs env (.decl "_" t none) = execStmt prog fuel refs env .pass := by
   cases fuel with
-  | zero => exact Executes.out m _
+  | zero => simp [execStmt]
   | succ n =>
     rw [execStmt_discardDecl]
-    exact (Executes.pure (ScopePost.same frame rfl (Confined.refl env m.store))).nested 1
+    simp [execStmt, discardDeclWith]
+
+/-- `_: T = p`, for a place `p`, runs as `p` on a line of its own: `p` is
+only located. -/
+theorem execStmt_discardPlace {prog : Program} {fuel : Nat} {refs : Bool} {env : Env} {t : Ty}
+    {p : Place} :
+    execStmt prog fuel refs env (.decl "_" t (some (.place p))) =
+      execStmt prog fuel refs env (.expr (.place p)) := by
+  cases fuel with
+  | zero => simp [execStmt]
+  | succ n =>
+    rw [execStmt_discardDecl, execStmt_expr_place_succ]
+    simp [discardDeclWith, discardWith]
+
+/-- `_: T` without a value keeps its scope. -/
+theorem RunsStmt.discardBlank (prog : Program) (res t : Ty) (vars : List VarState) :
+    RunsStmt prog res vars vars true (.decl "_" t none) :=
+  RunsStmt.ofSameExec (fun _ _ => execStmt_discardBlank) (RunsStmt.pass prog res vars)
 
 /-- `_: T = e`, for an `e` that is no place, keeps its scope when `e`
 gives a value whose destruction changes nothing. -/
@@ -67,37 +90,14 @@ theorem RunsStmt.discardValue {prog : Program} {res t : Ty} {vars : List VarStat
 theorem RunsStmt.discardPlace {prog : Program} {res t u : Ty} {vars : List VarState} {p : Place}
     {strict : Prop} (typed : ScalarTypedAs prog strict vars (.place p) u)
     (notElem : ∀ q i, p ≠ .index q i) :
-    RunsStmt prog res vars vars true (.decl "_" t (some (.place p))) := by
-  apply RunsStmt.ofExec
-  intro fuel env m calls frame
-  cases fuel with
-  | zero => exact Executes.out m _
-  | succ n =>
-    rw [execStmt_discardDecl]
-    obtain ⟨r, read⟩ := placeRef_read n typed notElem frame
-    refine Executes.nested 1 ?_
-    simp only [discardDeclWith, discardWith, bind_assoc, pure_bind]
-    exact read.bindExec (Executes.pure (ScopePost.same frame rfl (Confined.refl env m.store)))
+    RunsStmt prog res vars vars true (.decl "_" t (some (.place p))) :=
+  RunsStmt.ofSameExec (fun _ _ => execStmt_discardPlace) (RunsStmt.exprPlace typed notElem)
 
 /-- `_: T = xs[i]` locates the element, which evaluates its index. -/
 theorem RunsStmt.discardElem {prog : Program} {res t u : Ty} {vars : List VarState} {x : Name} {i : Expr}
     (typed : ScalarTyped prog vars (.place (.index (.var x) i)) u) :
-    RunsStmt prog res vars vars true (.decl "_" t (some (.place (.index (.var x) i)))) := by
-  apply RunsStmt.ofExec
-  intro fuel env m calls frame
-  cases fuel with
-  | zero => exact Executes.out m _
-  | succ n =>
-    rw [execStmt_discardDecl]
-    simp only [discardDeclWith, discardWith, bind_assoc, pure_bind]
-    cases typed with
-    | field _ root => simp [placeRoot] at root
-    | @elem _ v u _ found access list _ init index =>
-      obtain ⟨loc, es, lookup, slot, typed⟩ := frame.lookupList found access list (init trivial)
-      refine Executes.nested 1 ((elemRef lookup (show (varBinding loc v).ref = ⟨loc, []⟩ from rfl) slot typed n
-        fun k lt => (frame.eval (calls.mono (by omega)) index (.inl rfl)).value).bind ?_)
-      rintro r s ⟨-, grown⟩
-      exact Executes.pure (ScopePost.same (frame.overwrite grown) rfl (Confined.ofOverwrites grown))
+    RunsStmt prog res vars vars true (.decl "_" t (some (.place (.index (.var x) i)))) :=
+  RunsStmt.ofSameExec (fun _ _ => execStmt_discardPlace) (RunsStmt.exprElem typed)
 
 /-- `_: T = e`, for a scalar expression `e` that is no place, evaluates
 `e` and destroys its scalar value. -/
@@ -177,24 +177,12 @@ theorem checkedDiscardDeclStmt {L R : List Name} {P : List (Name × Ty)} {prog s
     exact .ofScope locals rfl (fun strict => runs strict given) (ScalarChanges.unchanged _) rfl rfl rfl
   rcases (opStmt_decl scalar).2 with ⟨_, literal | blank⟩ | ⟨_, ty, expr⟩
   · obtain ⟨u, es, rfl, rfl, elem, avoid, fields⟩ := opListInit_parts literal
-    have visible : rejectTypeName prog (.list u) = pure () := by rcases elem with rfl | rfl <;> rfl
-    have declarable : declarableTy prog (.list u) = true := by rcases elem with rfl | rfl <;> rfl
-    have literal := checkedListLiteral mode fragment locals.noTemps locals.access elem fields avoid true
-    refine finish (Q := fun _ => ∀ e ∈ es, ScalarTypedAs prog (Strict s) s.vars e u) rfl visible declarable
-      ?_ fun strict typed => RunsStmt.discardList elem fun e mem => (typed _ rfl e mem).strict strict
-    rintro _ ⟨⟩
-    unfold checkInitValue
-    simp only [wrongIntLiteral]
-    apply CheckReads.typedFirst
-    have retry := ScalarCheck.resultCopyRetry (e := .list (.list u) es)
-      (Q := fun t => t = .list u ∧ ∀ e ∈ es, ScalarTypedAs prog (Strict s) s.vars e u) .call (.list u)
-      (fun r => if r = true then checkExprAs prog true (.list (.list u) es)
-        else checkExprAs prog true (.list (.list u) es)) (pure true) literal
-    exact CheckReads.copyLast (retry.weaken fun _ h => h.2)
+    exact finish (Q := fun _ => ∀ e ∈ es, ScalarTypedAs prog (Strict s) s.vars e u) rfl
+      (list_visible prog elem) (list_declarable prog elem)
+      (by rintro _ ⟨⟩; exact checkedListInitValue mode fragment locals.noTemps locals.access elem fields avoid true)
+      fun strict typed => RunsStmt.discardList elem fun e mem => (typed _ rfl e mem).strict strict
   · obtain ⟨u, rfl, rfl, elem⟩ := opBlankListDecl_parts blank
-    have visible : rejectTypeName prog (.list u) = pure () := by rcases elem with rfl | rfl <;> rfl
-    have declarable : declarableTy prog (.list u) = true := by rcases elem with rfl | rfl <;> rfl
-    exact finish (Q := fun _ => True) rfl visible declarable (by rintro _ ⟨⟩)
+    exact finish (Q := fun _ => True) rfl (list_visible prog elem) (list_declarable prog elem) (by rintro _ ⟨⟩)
       fun _ _ => RunsStmt.discardBlank prog res _ s.vars
   · have known : (t == .unknown) = false := by rcases ty with rfl | rfl <;> rfl
     have visible := scalar_visible prog ty

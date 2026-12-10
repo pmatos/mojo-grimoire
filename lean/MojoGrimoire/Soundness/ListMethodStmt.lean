@@ -89,9 +89,8 @@ theorem checkedBlankListDecl {prog : Program} {sig : FunDecl} {s s' : Check.Stat
     (Strict s → RunsStmt prog res s.vars s'.vars true (.decl x (.list u) none)) ∧
       (∀ v ∈ s.vars, v.name ≠ x) ∧
       s' = {s with vars := scalarLocal x (.list u) false :: s.vars, changes := s'.changes} := by
-  have visible : rejectTypeName prog (.list u) = pure () := by rcases elem with rfl | rfl <;> rfl
-  have decl : declarableTy prog (.list u) = true := by rcases elem with rfl | rfl <;> rfl
-  obtain ⟨fresh, _, state⟩ := checkedDecl (Q := fun _ => True) named visible decl (by simp) ok
+  obtain ⟨fresh, _, state⟩ :=
+    checkedDecl (Q := fun _ => True) named (list_visible prog elem) (list_declarable prog elem) (by simp) ok
   refine ⟨fun _ => ?_, fresh, state⟩
   rw [state]
   exact RunsStmt.declare named fresh (.inr ⟨u, rfl, elem⟩) (by simp)

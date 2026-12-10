@@ -136,8 +136,8 @@ theorem RunsStmt.call {prog : Program} {res : Ty} {vars : List VarState} {f : Na
 
 /-- A place on a line of its own that is no element keeps the scope and the
 values of its variables: it is only located. -/
-theorem RunsStmt.exprPlace {prog : Program} {res : Ty} {vars : List VarState} {p : Place} {t : Ty}
-    (typed : ScalarTypedAs prog False vars (.place p) t) (notElem : ∀ q i, p ≠ .index q i) :
+theorem RunsStmt.exprPlace {prog : Program} {strict : Prop} {res : Ty} {vars : List VarState} {p : Place}
+    {t : Ty} (typed : ScalarTypedAs prog strict vars (.place p) t) (notElem : ∀ q i, p ≠ .index q i) :
     RunsStmt prog res vars vars true (.expr (.place p)) := by
   apply RunsStmt.ofExec
   intro fuel env m calls frame

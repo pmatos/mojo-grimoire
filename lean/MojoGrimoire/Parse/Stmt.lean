@@ -84,7 +84,8 @@ def simpleStmt (fuel : Nat) : P Stmt :=
         match ← chain n with
         | .expr e => do pure (exprStmt (← exprTail n e))
         | .place lhs => do
-          if lhs == .var "_" && (← acceptSym ":") then
+          if lhs == .var "_" && (← atSym ":") then
+            expectSym ":"
             let t ← ty n
             let init ← if ← acceptSym "=" then pure (some (← expr n)) else pure none
             pure (.decl "_" t init)
