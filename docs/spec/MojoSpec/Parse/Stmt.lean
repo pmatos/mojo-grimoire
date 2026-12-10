@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Statements and declarations: readable blocks" =>
 
-:::moduleDocs (fingerprint := "8519968761893628504")
+:::moduleDocs (fingerprint := "15690582029579572663")
 :::
 
 The syntax of statements, blocks, functions, structs and programs.
@@ -138,7 +138,7 @@ redefinition. A member declared with `fn`
 is a syntax error (`fnRemoved`).
 :::
 
-:::readable MojoGrimoire.Parse.addStruct MojoGrimoire.Parse.addFun MojoGrimoire.Parse.decls MojoGrimoire.Parse.parseLines MojoGrimoire.Parse.parseRaw (fingerprint := "7751261347396255502")
+:::readable MojoGrimoire.Parse.addStruct MojoGrimoire.Parse.addFun MojoGrimoire.Parse.decls MojoGrimoire.Parse.parseLines MojoGrimoire.Parse.parseRaw (fingerprint := "10688789848644899381")
 *Definition: programs.* A program is a sequence of structs and functions,
 in any order, which the program's order of declarations records, each
 struct with the order of its members. The only decorator is
@@ -146,5 +146,7 @@ struct with the order of its members. The only decorator is
 (`fnRemoved`), after the decorator too. `parseLines` also gives every function, method,
 initializer and destructor in the order of the file, with the lines of its
 statements, and each declaration, a replaced `__init__` or `__deinit__`
-included, with its struct and the line of its `def`.
+included, with its struct and the line of its `def`. The builtin type names
+that the program's structs take are bound to them as it is read
+(`bindBuiltinNames`).
 :::

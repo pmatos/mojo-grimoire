@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.Declaration
 import MojoGrimoire.Parse.Infer
+import MojoGrimoire.Parse.Outside
 import MojoGrimoire.Check.Operators
 import MojoGrimoire.Check.Ref
 
@@ -11,7 +12,7 @@ class: a class claims that Mojo rejects the program, and the compiler may
 accept it. The human ruled this on 2026-11-20. Every exclusion is
 temporary, since the goal is a model of the whole of Mojo, and only the
 human adds a construct to the list on `docs/decisions/semantics-parser.md`.
-Five constructs are on it today, each a ruling or a decision page puts
+Six constructs are on it today, each a ruling or a decision page puts
 outside the subset:
 
 - a string literal anywhere but as an argument of a call of the standard
@@ -29,7 +30,12 @@ outside the subset:
   call of it, by the ruling of 2026-11-30 on #197 (#409), but an
   assignment's target is `immutablePlace` (#431);
 - two functions, or two methods of one struct, of one name that the
-  compiler takes as overloads, by the same ruling (#408).
+  compiler takes as overloads, by the same ruling (#408);
+- `List[…]` or `Array[…]` where the program declares a struct of that name,
+  which the compiler rejects because the struct takes no type arguments
+  (#452). The naming decision is #452's, which leaves the application
+  unmodelled until its own issue reads it, and the compiler's message
+  "'List' has no free parameters" has no class in the model.
 
 The compiler takes two declarations of one name as overloads unless their
 parameters, but `out` ones, match in order, in type and in the kind of
@@ -78,41 +84,6 @@ prints `outside the subset: line N: MESSAGE` and exits with 3.
 namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core
-
-/-- A construct outside the subset: the line where the statement that
-holds it starts, and what the construct is. -/
-structure Outside where
-  line : Nat
-  message : String
-  deriving DecidableEq, Repr
-
-/-- Why the text of a `.mojo` file is no program of the subset: a syntax
-error, or a construct outside the subset. -/
-inductive ReadError where
-  | syntax (e : SyntaxError)
-  | outside (o : Outside)
-  deriving DecidableEq, Repr
-
-/-- What a string literal outside a call of `print` is. -/
-def outsideString : String := "a string literal outside `print`"
-
-/-- What a free function with an `out` parameter named `self` is. -/
-def outsideOutSelf : String := "a free function with an `out` parameter named `self`"
-
-/-- What a call of the standard library's `range` outside `List[T](…)` is. -/
-def outsideRange : String := "a call of `range` outside `List[T](...)`"
-
-/-- What the statement `break` or `continue`, named `k`, is. -/
-def outsideLoopExit (k : Name) : String := s!"a `{k}` statement"
-
-/-- What the function `f` of the program used as a value is. -/
-def outsideFunValue (f : Name) : String := s!"the function `{f}` used as a value"
-
-/-- What a second function of the name `f`, or a second method of the
-struct `s`, is when the two are overloads. -/
-def outsideOverload : Option Name → Name → String
-  | none, f => s!"an overloaded function `{f}`"
-  | some s, f => s!"an overloaded method `{s}.{f}`"
 
 /-- Whether the name `x`, where the names `vs` are in scope, is a function
 of the program `prog` used as a value: no variable or parameter in scope
@@ -314,19 +285,15 @@ def overloadOutside (prog : Program) (all : List Declared) :
       some ⟨d.line, outsideOverload d.owner d.decl.name⟩
     else overloadOutside prog all (d :: seen) rest
 
-/-- The construct of `a` and `b` that comes first in the file, `a` on the
-same line. -/
-def Outside.first : Option Outside → Option Outside → Option Outside
-  | some a, some b => if b.line < a.line then some b else some a
-  | a, b => a <|> b
-
 /-- Parses the text of a `.mojo` file into a program of the subset, as
 `parse` does, unless it has a syntax error or a construct outside the
 subset, which is checked before inference. -/
 def parseSubset (source : String) : Except ReadError Program := do
   let (raw, bodies, declared) ← (parseLines source).mapError ReadError.syntax
-  let found := Outside.first (outSelfOutside declared)
-    (Outside.first (overloadOutside raw declared [] declared) (outsideSubset raw bodies))
+  let toks ← (lex source).mapError ReadError.syntax
+  let applied := (shadowApplication raw toks).map fun (l, m) => (⟨l, m⟩ : Outside)
+  let found := Outside.first applied (Outside.first (outSelfOutside declared)
+    (Outside.first (overloadOutside raw declared [] declared) (outsideSubset raw bodies)))
   if let some o := found then throw (ReadError.outside o)
   pure (inferRaw raw)
 
