@@ -13,7 +13,7 @@ open MojoSpecSite
 Validation checks the arguments of a call against its parameters: by their form, at the parameter's convention, located where they are passed by reference, read again once every argument is evaluated, and recorded as changed when passed `mut`. Each fact below states one case.
 
 :::readable MojoGrimoire.Check.checkArg_place MojoGrimoire.Check.checkArg_transfer MojoGrimoire.Check.checkArg_operand MojoGrimoire.Check.passExprArg_eq MojoGrimoire.Check.passPlace_read MojoGrimoire.Check.passPlace_owned MojoGrimoire.Check.passPlace_mutable MojoGrimoire.Check.passIntElem_eq
-Each argument here is checked on its own, with nothing after it to wait for. A place passed to a parameter has its indices checked and is passed at the parameter's convention: read for `read`, copied for `var`, read and required mutable for `mut`. A transfer `q^` is checked as a transfer of `q`, and passed `mut` it is a value that cannot change. Any other operand but a literal list and a transfer is checked as a value when its parameter takes it by value or it is located nowhere, as a construction is; passed `mut`, such an operand is rejected. An operand located somewhere and taken by reference is checked where it is located, and passed `mut` it must be a place that may change. Only a place passed `mut` or `ref` may be the element of an `Int`, which
+Each argument here is checked on its own, with nothing after it to wait for. A place passed to a parameter has its indices checked and is passed at the parameter's convention: read for `read`, copied for `var`, read and required mutable for `mut`, before its type fits. A transfer `q^` is checked as a transfer of `q`, and passed `mut` it is a value that cannot change. Any other operand but a literal list and a transfer is checked as a value when its parameter takes it by value or it is located nowhere, as a construction is; passed `mut`, such an operand is rejected. An operand located somewhere and taken by reference is checked where it is located, and passed `mut` it must be a place that may change, before its type fits. Only a place passed `mut` or `ref` may be the element of an `Int`, which
 is passed as the temporary Mojo passes instead of at the convention.
 :::
 
@@ -44,13 +44,13 @@ MojoGrimoire.Check.checkArg_transfer 8301832289911875929
 
 MojoGrimoire.Check.checkArg_operand 11478328233895203260
 
-MojoGrimoire.Check.passExprArg_eq 6637282160691757059
+MojoGrimoire.Check.passExprArg_eq 6907822162624673410
 
 MojoGrimoire.Check.passPlace_read 10893218880153698143
 
 MojoGrimoire.Check.passPlace_owned 664215829233819377
 
-MojoGrimoire.Check.passPlace_mutable 5363202028531921676
+MojoGrimoire.Check.passPlace_mutable 1711380846441675912
 
 MojoGrimoire.Check.passIntElem_eq 15414348819966035039
 

@@ -58,7 +58,8 @@ by reference. With nothing after it, the argument is checked as
 *Rule: passing a value or a transfer.* A string literal fits no
 overload, and nothing may be passed `out`. An operand located
 somewhere and taken by reference is checked where it is located and must
-fit, and passed `mut` it must be a place that may change. Any other
+fit, and passed `mut` it must be a place that may change, before its
+type fits. Any other
 operand is checked as a value, and passed `mut` it is rejected once its
 own checks pass. A transfer `q^` is checked as a transfer of `q`, and
 passed `mut` it is a value that cannot change. Each of these misfits
@@ -82,7 +83,7 @@ MojoGrimoire.Check.resultArg 9571414908495880355
 
 MojoGrimoire.Check.valueArg 4421967260095944542
 
-MojoGrimoire.Check.passExprArg 1856323661483380545
+MojoGrimoire.Check.passExprArg 461443540017758458
 
 MojoGrimoire.Check.passTransferArg 17968217370179999534
 

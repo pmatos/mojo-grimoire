@@ -256,14 +256,17 @@ def plainIndices : Place → Bool
 /-- Passes the place `p` to a parameter of convention `c` and type `t`, of
 a call of fit `fit`. A `var` or `deinit` parameter takes a copy, a `mut`
 one borrows the place as a value that may change, a `read` or `ref` one
-reads it, and an `out` one takes no place. -/
+reads it, and an `out` one takes no place. A `mut` parameter is given a
+place that may change before its type is matched: an immutable place of
+the wrong type is `immutablePlace`, as the compiler reports it (#884). -/
 def passPlace (prog : Program) (fit : Fit) (callee : Name) (c : Conv) (t : Ty) (p : Place) :
     CheckM Unit := do
   match c with
   | .read | .ref => expectArg fit t (← readPlace prog p)
   | .mutable => do
-    expectArg fit t (← readPlace prog p)
+    let u ← readPlace prog p
     requireMutable p fit
+    expectArg fit t u
   | .owned | .deinit => expectArg fit t (← copyPlace prog p)
   | .out => throw (CheckError.invalidConvention callee)
 

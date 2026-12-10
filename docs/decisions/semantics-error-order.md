@@ -217,7 +217,12 @@ part 9, #89), probed on the pin (`order/call_*`):
 3. The number of arguments.
 4. Each argument's type and mutability, left to right, the receiver of a
    method first: a value of the wrong type, a receiver or a place passed
-   `mut` that may not change.
+   `mut` that may not change. A place passed `mut` that may not change is
+   that error even when its type does not fit, as for a `read` parameter
+   of the wrong type, its fields and elements, and a returned immutable
+   reference (#884); a mutable one of the wrong type is the type's
+   misfit, and so is the element of an `Int`, whose temporary is typed
+   first (#222).
 5. The implicit copies of the arguments, and of the value that a call
    returns a reference to.
 6. The exclusivity of the arguments passed by reference.

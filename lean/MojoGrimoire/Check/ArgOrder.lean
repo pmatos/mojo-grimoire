@@ -148,7 +148,8 @@ implicit copy of a returned reference and the mutability of a transferred
 place. Its match waits as `deferMatch?` says, when `rest` checks what comes
 after it: a string literal's misfit and a convention that takes no value
 come before `e` is checked, and wait for `typing`, which types it; so does
-a value passed `mut`. -/
+a value passed `mut`. A located value passed `mut` must be mutable before
+its type is matched (#884). -/
 def passExprArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (e : Expr)
     (check : Bool → CheckM Ty) (mutableTransfer : CheckM Unit) (typing : CheckM Unit := pure ())
     (rest : Option (CheckError → CheckM Unit) := none) : CheckM (List Place × Nat) := do
@@ -159,9 +160,9 @@ def passExprArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (e : 
   match ← if passedByValue prog prm then pure none else locOf prog e with
   | some (os, mq) =>
     let t ← check true
-    deferMatch? rest (pure ()) (expectArg fit prm.ty t)
     if prm.conv == .mutable && !mq then
       deferMatch? rest (pure ()) (throw (fit.misfit (CheckError.immutablePlace (os.headD (.var callee)))))
+    deferMatch? rest (pure ()) (expectArg fit prm.ty t)
     pure (os, ← mark)
   | none =>
     if prm.conv == .mutable then
