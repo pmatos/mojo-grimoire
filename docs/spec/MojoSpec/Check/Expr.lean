@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Expressions and arguments: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14021302611022241149")
+:::moduleDocs (fingerprint := "7390551986791621140")
 :::
 
 The checking of expressions and of the arguments of calls.
@@ -39,7 +39,7 @@ accepted by `len` and its diagnostic order are described at `lenLiteral`.
 expressions that the destruction of values adds fill and release their
 hidden variables.
 
-:::readable MojoGrimoire.Check.checkExprAs MojoGrimoire.Check.checkOperands MojoGrimoire.Check.typeArg MojoGrimoire.Check.typeArgs MojoGrimoire.Check.ownArgs MojoGrimoire.Check.literalElems MojoGrimoire.Check.lenLiteral MojoGrimoire.Check.lenFirst MojoGrimoire.Check.checkArgs MojoGrimoire.Check.checkArg MojoGrimoire.Check.checkIndices MojoGrimoire.Check.indicesOf MojoGrimoire.Check.checkIndex MojoGrimoire.Check.requireOwnOrigin MojoGrimoire.Check.typePlace (fingerprint := "12367281762077389089")
+:::readable MojoGrimoire.Check.checkExprAs MojoGrimoire.Check.checkOperands MojoGrimoire.Check.typeArg MojoGrimoire.Check.typeArgs MojoGrimoire.Check.ownArgs MojoGrimoire.Check.literalElems MojoGrimoire.Check.lenLiteral MojoGrimoire.Check.lenFirst MojoGrimoire.Check.checkArgs MojoGrimoire.Check.checkArg MojoGrimoire.Check.checkIndices MojoGrimoire.Check.indicesOf MojoGrimoire.Check.checkIndex MojoGrimoire.Check.requireOwnOrigin MojoGrimoire.Check.typePlace (fingerprint := "16810922526792161936")
 *Rule: expressions.* An expression is checked from left to right, and has a
 type:
 
@@ -75,6 +75,9 @@ type:
   A method call $`p.m(e^*)` takes its signature from `calledMethodSig`:
   when the receiver's type has no method $`m` but a field $`m`, it is a
   call of that field, rejected once its arguments are typed.
+  A call of an overloaded name that no declaration fits is
+  `noMatchingInit`, or `noMatchingMethod` for $`p.m(e^*)`, once its
+  arguments are typed, so that an argument's own error comes first.
   The errors of a call come in Mojo's order (`callOrder`): each
   argument's own expression first, typed by `ownArgs`, a literal by its
   elements, then the number of arguments, each argument's type and
@@ -115,7 +118,11 @@ type:
   with no type expected are built in order (`literalElems`): an empty one
   has no type, and one with elements is checked in full, its copies
   included. The copy of any other element comes after the literal's
-  misfit (`copyLast`);
+  misfit (`copyLast`). An empty literal that writes its list type,
+  $`\mathsf{List}[u]()`, is `valueAsType` of a name $`u` hides, or
+  `unknownVariable` of one that names no declaration, before anything
+  else about it, so also before its convention rejects it as a temporary
+  passed `mut` (`rejectTypeName`);
 * $`[e]_{\mathsf{Int}}` has the type of $`e`, which must be an
   $`\mathsf{Int}`. Passed to a parameter, a literal whose type is
   not a list or an array is checked as a value, as is any literal

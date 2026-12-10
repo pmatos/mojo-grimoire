@@ -2,6 +2,7 @@ import VersoManual
 import MojoSpecSite.ReadableElab
 import MojoSpec.Check.Errors
 import MojoSpec.Check.Env
+import MojoSpec.Check.Cycles
 import MojoSpec.Check.PreludeNames
 import MojoSpec.Check.Printable
 import MojoSpec.Check.State
@@ -11,6 +12,7 @@ import MojoSpec.Check.Change
 import MojoSpec.Check.Transfer
 import MojoSpec.Check.Pass
 import MojoSpec.Check.Operators
+import MojoSpec.Check.Overloads
 import MojoSpec.Check.Methods
 import MojoSpec.Check.Params
 import MojoSpec.Check.Shape
@@ -28,6 +30,14 @@ import MojoSpec.Check.PlaceCases
 import MojoSpec.Check.Ref
 import MojoSpec.Check.Subscript
 import MojoSpec.Check.Exit
+import MojoSpec.Check.HoldsAll
+import MojoSpec.Check.PartLists
+import MojoSpec.Check.PartSplit
+import MojoSpec.Check.PartsLinked
+import MojoSpec.Check.PartsLinkedMove
+import MojoSpec.Check.PartsLinkedAssign
+import MojoSpec.Check.EndJoin
+import MojoSpec.Check.EndBranches
 import MojoSpec.Check.Target
 import MojoSpec.Check.Stmt
 import MojoSpec.Check.Block
@@ -59,6 +69,8 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.Env "The program's tables" MojoSpec.Check.Env (level := 1)}
 
+{includeReadable "." MojoGrimoire.Check.Cycles "Cycles of fields" MojoSpec.Check.Cycles (level := 1)}
+
 {includeReadable "." MojoGrimoire.Check.PreludeNames "Names of the prelude" MojoSpec.Check.PreludeNames (level := 1)}
 {includeReadable "." MojoGrimoire.Check.Printable "Printable types" MojoSpec.Check.Printable (level := 1)}
 
@@ -75,6 +87,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Pass "Passing arguments" MojoSpec.Check.Pass (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Operators "Operators" MojoSpec.Check.Operators (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.Overloads "Overload resolution" MojoSpec.Check.Overloads (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Methods "Methods" MojoSpec.Check.Methods (level := 1)}
 
@@ -103,6 +117,22 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Subscript "Assigning a subscript of a struct" MojoSpec.Check.Subscript (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Exit "Ends, exits, joins and loops" MojoSpec.Check.Exit (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.HoldsAll "Holding all of a part" MojoSpec.Check.HoldsAll (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.PartLists "Lists of parts" MojoSpec.Check.PartLists (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.PartSplit "Splitting a part" MojoSpec.Check.PartSplit (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.PartsLinked "Linked marks of a record" MojoSpec.Check.PartsLinked (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.PartsLinkedMove "Moving out keeps the marks linked" MojoSpec.Check.PartsLinkedMove (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.PartsLinkedAssign "Assigning keeps the marks linked" MojoSpec.Check.PartsLinkedAssign (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.EndJoin "Ending after a join" MojoSpec.Check.EndJoin (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.EndBranches "Ending after a conditional or a loop" MojoSpec.Check.EndBranches (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Target "Assignment targets" MojoSpec.Check.Target (level := 1)}
 

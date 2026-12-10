@@ -92,9 +92,12 @@ private def rejects (ms : List (List String)) (body : List String) (e : CheckErr
 -- A variable of that name hides the struct, whose type then has no method.
 #guard rejects [m "get" "" "" "Int" "self.n"] ["var M = 1", "print(M.get(M))"]
   (.unknownAttribute "Int" "get")
--- Overloaded methods are outside the subset.
-#guard (outsideOf (withM [m "get" "" "" "Int" "self.n", m "get" "" ", g: Bool" "Int" "self.n"]
-  ["var m = M(7)", "print(M.get(m))"])).map (·.message) ==
-    some (outsideOverload (some "M") "get")
+-- An overloaded method called through its struct runs the declaration
+-- that fits its arguments, and one that none fits is no matching function
+-- (#417), as the pin prints and rejects them.
+#guard prints [m "get" "" "" "Int" "self.n", m "get" "" ", g: Bool" "Int" "0"]
+  ["var m = M(7)", "print(M.get(m), M.get(m, True), m.get(), m.get(False))"] ["7 0 7 0"]
+#guard rejects [m "get" "" "" "Int" "self.n", m "get" "" ", g: Bool" "Int" "0"]
+  ["var m = M(7)", "print(M.get(m, 1))"] (.noMatchingInit .unknown)
 
 end MojoGrimoireTest.Parse.StructNameCalls
