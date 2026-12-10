@@ -246,9 +246,9 @@ mutual
 /-- An argument of the public fragment that avoids the list variables uses
 them within the shared grammar. -/
 theorem fieldArg_uses {prog : Program} {L : List Name} {P : List (Name × Ty)} :
-    (e : Expr) → fieldArg prog P e = true → avoids prog L e = true → opListUses prog L e = true
+    (e : Expr) → fieldArg prog P e = true → avoids prog L e = true → opListUses prog L [] e = true
   | .int _, _, _ | .bool _, _, _ | .place (.field ..), _, _ => by simp [opListUses]
-  | .place (.var _), _, avoid => by simpa only [opListUses, avoids] using avoid
+  | .place (.var _), _, avoid => by simpa [opListUses, avoids] using avoid
   | .call f args, h, avoid => by
     have fields : fieldArgs prog P args = true := by
       simp only [fieldArg, fieldExpr] at h
@@ -256,7 +256,7 @@ theorem fieldArg_uses {prog : Program} {L : List Name} {P : List (Name × Ty)} :
     simp only [avoids, Bool.or_eq_true] at avoid
     rcases avoid with len | elems
     · rw [opListUses, Bool.or_eq_true]
-      exact .inl len
+      exact .inl (Bool.and_eq_true_iff.mpr ⟨len, by simp [namesRef_nil]⟩)
     · simp [opListUses, fieldArgs_noElemMut fields, fieldArgs_uses args fields elems]
   | .unary _ a, h, avoid => by
     simp only [fieldArg, fieldExpr, avoids] at h avoid
@@ -275,7 +275,7 @@ theorem fieldArg_uses {prog : Program} {L : List Name} {P : List (Name × Ty)} :
 them within the shared grammar. -/
 theorem fieldArgs_uses {prog : Program} {L : List Name} {P : List (Name × Ty)} :
     (args : List Expr) → fieldArgs prog P args = true → avoidsList prog L args = true →
-      opListUsesArgs prog L args = true
+      opListUsesArgs prog L [] args = true
   | [], _, _ => by simp [opListUsesArgs]
   | a :: rest, h, avoid => by
     simp only [fieldArgs, avoidsList, Bool.and_eq_true] at h avoid
@@ -286,12 +286,12 @@ end
 passes the checks that the shared grammar makes of an operand. -/
 theorem fieldExpr_operand {prog : Program} {L : List Name} {P : List (Name × Ty)} {e : Expr}
     (h : fieldExpr prog P e = true) (avoid : avoids prog L e = true) :
-    opExpr prog P e = true ∧ opListUses prog L e = true :=
+    opExpr prog P e = true ∧ opListUses prog L [] e = true :=
   ⟨fieldExpr_ops prog P e h, fieldArg_uses e (fieldArg_of_expr h) avoid⟩
 
 mutual
 theorem structStmt_ops (prog : Program) (L : List Name) (P : List (Name × Ty)) :
-    (s : Stmt) → structStmt prog L P s = true → opStmt prog L P s = true
+    (s : Stmt) → structStmt prog L P s = true → opStmt prog L [] P s = true
   | .pass, _ | .ret none, _ => rfl
   | .expr (.call f args), h => by
     simp only [structStmt, Bool.and_eq_true] at h
@@ -304,7 +304,7 @@ theorem structStmt_ops (prog : Program) (L : List Name) (P : List (Name × Ty)) 
   | .decl x t init, h => by
     simp only [structStmt, Bool.and_eq_true] at h
     simp only [opStmt, Bool.and_eq_true]
-    refine ⟨h.1, ?_⟩
+    refine ⟨⟨h.1, by simp⟩, ?_⟩
     by_cases list : L.contains x = true
     · simp only [list, ite_true, Bool.and_eq_true] at h ⊢
       obtain ⟨u, es, rfl, rfl, elem, scalar, -⟩ := listInit_parts h.2.1.1
@@ -324,7 +324,7 @@ theorem structStmt_ops (prog : Program) (L : List Name) (P : List (Name × Ty)) 
   | .assign (.var x) e, h => by
     simp only [structStmt, Bool.and_eq_true] at h
     simp only [opStmt, Bool.and_eq_true]
-    exact ⟨h.1.1, Bool.or_eq_true_iff.mpr (.inl (Bool.and_eq_true_iff.mpr (fieldExpr_operand h.1.2 h.2)))⟩
+    exact ⟨⟨h.1.1, by simp⟩, Bool.or_eq_true_iff.mpr (.inl (Bool.and_eq_true_iff.mpr (fieldExpr_operand h.1.2 h.2)))⟩
   | .print args, h => by
     simp only [structStmt, List.all_eq_true, Bool.and_eq_true] at h
     simp only [opStmt, List.all_eq_true, Bool.and_eq_true]
@@ -347,7 +347,7 @@ theorem structStmt_ops (prog : Program) (L : List Name) (P : List (Name × Ty)) 
     simp [structStmt] at h
 
 theorem structBlock_ops (prog : Program) (L : List Name) (P : List (Name × Ty)) :
-    (body : List Stmt) → structBlock prog L P body = true → opBlock prog L P body = true
+    (body : List Stmt) → structBlock prog L P body = true → opBlock prog L [] P body = true
   | [], _ => rfl
   | s :: rest, h => by
     simp only [structBlock, Bool.and_eq_true] at h
@@ -362,8 +362,10 @@ theorem ops {prog : Program} (h : StructFunctions prog) : OpFunctions prog := by
   have sameParam : structParam prog = Soundness.structParam prog := rfl
   have sameParams : structParams prog fd = Soundness.structParams prog fd := rfl
   simp only [structFun, Bool.and_eq_true, sameParam, sameParams] at fn
-  simp only [opFun, Bool.and_eq_true]
-  exact ⟨fn.1, structBlock_ops prog _ _ fd.body fn.2⟩
+  have ops := structBlock_ops prog _ _ fd.body fn.2
+  have refs := refNamesBlock_of_op prog _ _ _ ops
+  simp only [opFun, refs, List.contains_nil, Bool.not_false, Bool.and_true, Bool.and_eq_true]
+  exact ⟨fn.1, ops⟩
 
 end StructFunctions
 

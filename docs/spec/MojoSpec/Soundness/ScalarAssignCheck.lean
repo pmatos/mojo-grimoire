@@ -21,7 +21,7 @@ The check for a declaration target can reject an unbound destination. In a progr
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarAssign.assignedSource
-A valid assignment of an expression of the fragment that uses list variables only where the fragment allows writes an owned variable or a `mut` parameter. It fills the innermost matching binding while preserving its name, type and access mode. The root write is appended to the change history, after the changes its value records. All other validation facts are preserved.
+A valid assignment, to a variable that no reference name names, of an expression of the fragment that uses list variables and references only where the fragment allows writes an owned variable or a `mut` parameter. It fills the innermost matching binding while preserving its name, type and access mode. The root write is appended to the change history, after the changes its value records. All other validation facts are preserved.
 :::
 
 :::readable MojoGrimoire.Soundness.checkedScalarAssign
@@ -29,7 +29,7 @@ Such a valid assignment, in either phase of validation, whether or not it is rea
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarAssign.assignmentValueReads MojoGrimoire.Soundness.ScalarAssign.assignedRootSource
-In an assignment, in either phase of validation and whether or not it is reachable, the right operand must have the type of the place assigned, so what the validation of the operand establishes holds of that type. A valid assignment to a whole local writes an owned variable or a `mut` parameter when its value is validated as a value, is neither a list literal of an unknown element type nor a bracket literal of type `Int` whose length is not one, and builds nothing in place of the local. The write updates the same binding to record that it is initialized, keeps its name and layout, and keeps the remaining bindings.
+In an assignment, in either phase of validation and whether or not it is reachable, the right operand must have the type of the place assigned, so what the validation of the operand establishes holds of that type. A valid assignment to a whole local that no reference name names writes an owned variable or a `mut` parameter when its value is validated as a value, is neither a list literal of an unknown element type nor a bracket literal of type `Int` whose length is not one, and builds nothing in place of the local. The write updates the same binding to record that it is initialized, keeps its name and layout, and keeps the remaining bindings.
 :::
 
 ```pins
@@ -45,11 +45,11 @@ MojoGrimoire.Soundness.ScalarAssign.scalarConstructed 2925619671411469128
 
 MojoGrimoire.Soundness.ScalarAssign.partEndReads 14388803718575027094
 
-MojoGrimoire.Soundness.ScalarAssign.assignedSource 13555607311935403614
+MojoGrimoire.Soundness.ScalarAssign.assignedSource 11456089863342514111
 
-MojoGrimoire.Soundness.checkedScalarAssign 6134532236900874491
+MojoGrimoire.Soundness.checkedScalarAssign 16236721549637731222
 
 MojoGrimoire.Soundness.ScalarAssign.assignmentValueReads 3061787732288905432
 
-MojoGrimoire.Soundness.ScalarAssign.assignedRootSource 7048034815721490403
+MojoGrimoire.Soundness.ScalarAssign.assignedRootSource 7053212692911665085
 ```

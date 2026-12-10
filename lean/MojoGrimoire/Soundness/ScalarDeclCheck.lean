@@ -83,12 +83,12 @@ theorem checkedDecl {prog : Program} {sig : FunDecl} {s s' : Check.State} {x : N
 but for the changes its initializer records,
 and its initializer, if present, has a typing derivation at its declared type. -/
 theorem checkedScalarDecl {prog : Program} {sig : FunDecl} {s s' : Check.State}
-    {x : Name} {t : Ty} {init : Option Expr} {L : List Name} {P : List (Name × Ty)}
+    {x : Name} {t : Ty} {init : Option Expr} {L R : List Name} {P : List (Name × Ty)}
     (mode : ScalarMode s) (fragment : OpFunctions prog)
     (noTemps : s.vars.any (isTempName ·.name) = false)
-    (locals : LocalVars L P s.vars)
+    (locals : LocalVars L R P s.vars)
     (scalar : t = .int ∨ t = .bool) (expr : ∀ e, init = some e → opExpr prog P e = true)
-    (avoid : ∀ e, init = some e → opListUses prog L e = true)
+    (avoid : ∀ e, init = some e → opListUses prog L R e = true)
     (ok : (checkSimple prog sig (.decl x t init)).run s = .ok ((), s')) :
     (∀ v ∈ s.vars, v.name ≠ x) ∧ (∀ e, init = some e → ScalarTypedAs prog (Strict s) s.vars e t) ∧
     s' = {s with vars := scalarLocal x t init.isSome :: s.vars, changes := s'.changes} :=

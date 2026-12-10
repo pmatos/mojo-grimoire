@@ -43,11 +43,11 @@ MojoGrimoire.Soundness.ScalarCheck.notPlaceMut 10985874135313110443
 
 MojoGrimoire.Soundness.ScalarCheck.nonPlaceArgument 8047348187266857756
 
-MojoGrimoire.Soundness.ScalarCheck.fieldArgument 2130641875617683554
-
-MojoGrimoire.Soundness.ScalarCheck.scalarArgument 3992499898400683518
-
-MojoGrimoire.Soundness.ScalarCheck.scalarArguments 11554097806214489836
+MojoGrimoire.Soundness.ScalarCheck.fieldArgument 13237684414830562616
 
 MojoGrimoire.Soundness.ScalarCheck.requireMutableVar 11534762658041808385
+
+MojoGrimoire.Soundness.ScalarCheck.scalarArgument 17632985352710062124
+
+MojoGrimoire.Soundness.ScalarCheck.scalarArguments 12544887196085622679
 ```

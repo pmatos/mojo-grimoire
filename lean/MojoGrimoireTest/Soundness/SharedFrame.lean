@@ -7,9 +7,7 @@ reference `r`, bound with `ref r = x`, shares the cell of the owned `Int`
 restated `ScalarFrame` holds of it, so its new conditions are not vacuous,
 and writing `x` keeps it.
 Two `read` parameters may share a cell where a call binds them too
-(`ParamsApart`). Binding a reference with `ref r = y` keeps any frame,
-whether or not `y` holds a value: the shape of the frame suits the `ref`
-statements that the next step of the shared proof admits.
+(`ParamsApart`).
 -/
 
 namespace MojoGrimoireTest.Soundness.SharedFrame
@@ -83,58 +81,6 @@ theorem shared {prog : Program} (noDeinit : NoDeinit prog) :
 theorem writeShared {prog : Program} (noDeinit : NoDeinit prog) :
     ScalarFrame prog (#[.int 1, .int 2].set! 0 (.int 5)) (setVar.go x [r, x, a, b]) env :=
   (shared noDeinit).writeVar (by simp) rfl rfl rfl (by simp [x]) rfl (intCell x 5 (.inl rfl) rfl rfl)
-
-/-- Binding `r` with `ref r = y`, to the variable `y` that is no reference,
-keeps any frame, whether or not `y` holds a value: `r` gets the binding
-that the run gives it, at `y`'s cell. -/
-theorem pushRef {prog : Program} {store : Array Value} {vars : List VarState} {env : Env}
-    (frame : ScalarFrame prog store vars env) {y : Name} {w : VarState} {by_ : Binding}
-    (found : vars.find? (·.name == y) = some w) (plain : ScalarAccess w.access)
-    (bound : env.lookup y = some by_) {v : VarState} {m : Bool}
-    (fresh : vars.find? (·.name == v.name) = none) (access : v.access = .alias [.var y] m false false) :
-    ScalarFrame prog store (v :: vars) ((v.name, ⟨by_.ref, false, by_.ty, true⟩) :: env) := by
-  have notIn : v.name ∉ vars.map VarState.name := fun h => by
-    obtain ⟨u, hu, eq⟩ := List.mem_map.mp h
-    have := List.find?_eq_none.mp fresh u hu
-    simp [eq] at this
-  have past : ∀ u ∈ vars, ((v.name, (⟨by_.ref, false, by_.ty, true⟩ : Binding)) :: env).lookup u.name =
-      env.lookup u.name := fun u hu => lookup_cons_ne fun eq => notIn (eq ▸ List.mem_map_of_mem hu)
-  have here : ((v.name, (⟨by_.ref, false, by_.ty, true⟩ : Binding)) :: env).lookup v.name =
-      some ⟨by_.ref, false, by_.ty, true⟩ := by simp [List.lookup]
-  have notRef : ¬ ScalarAccess v.access := fun h => by rcases h with h | h | h <;> rw [access] at h <;> cases h
-  have roots : ∀ os m sub tmp, v.access = .alias os m sub tmp → ∀ o ∈ os,
-      ∃ w, vars.find? (·.name == (splitPlace o).1) = some w ∧ ¬ w.access matches .alias .. := by
-    intro os m sub tmp h o mem
-    rw [access, Access.alias.injEq] at h
-    rw [← h.1, List.mem_singleton] at mem
-    subst mem
-    refine ⟨w, by simpa [splitPlace] using found, ?_⟩
-    rcases plain with h | h | h <;> rw [h] <;> simp
-  refine ⟨.cons _ frame.names, List.nodup_cons.mpr ⟨notIn, frame.distinct⟩, fun u hu ok => ?_, fun u hu free => ?_,
-    fun u hu u' hu' ne a b ha hb pa pb over => ?_,
-    frame.refs.push fresh roots fun os m sub h => ?_, .cons roots frame.positional, fun e he => ?_, frame.noDeinit⟩
-  · rcases List.mem_cons.mp hu with rfl | hu
-    · exact absurd ok notRef
-    · rw [past u hu]
-      exact frame.cells u hu ok
-  · rcases List.mem_cons.mp hu with rfl | hu
-    · exact ⟨_, here, ⟨_, _, _, _, access⟩, rfl, rfl⟩
-    · obtain ⟨b, seen, ref⟩ := frame.refBindings u hu free
-      exact ⟨b, (past u hu).trans seen, ref⟩
-  · rcases List.mem_cons.mp hu with rfl | hu
-    · rw [here] at ha
-      cases ha
-      cases pa
-    rcases List.mem_cons.mp hu' with rfl | hu'
-    · rw [here] at hb
-      cases hb
-      cases pb
-    exact frame.apart u hu u' hu' ne a b ((past u hu).symm.trans ha) ((past u' hu').symm.trans hb) pa pb over
-  · rw [access, Access.alias.injEq] at h
-    exact ⟨.var y, by rw [← h.1]; exact List.mem_singleton_self _, At.var (b := by_) bound⟩
-  · rcases List.mem_cons.mp he with rfl | he
-    · exact frame.allocated (y, by_) (lookup_mem bound)
-    · exact frame.allocated e he
 
 /-- Two `read` parameters may be bound to one cell. -/
 theorem readParamsShare :
