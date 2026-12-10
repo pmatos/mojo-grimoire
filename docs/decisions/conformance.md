@@ -36,17 +36,16 @@ on a Modular or Mojo repository (AGENTS.md). A likely compiler bug's
 report lives in one place only, its record in
 [compiler-bugs/](../conformance/compiler-bugs/): the draft in
 `upstream.draft_text`, its status and, once filed, its link. A bug that
-needs no model change, such as a hang or a crash, gets a record too, with
-`decision_log` null, named `issue-NNN.json` after the issue that found it
-([compiler-bugs.json](../conformance/compiler-bugs.json) says how). Such
-a bug has no decision-log entry, and so no entry in Appendix A: the
-compiler gives no result for the model to depart from, and the human
-chose a draft only for the #846 hang (#793, 2026-12-10). A decision-log
+the human ruled a draft only, with no decision-log entry and so no entry
+in Appendix A, such as the #846 hang (#793, 2026-12-10), gets a record
+too, with `decision_log` null, named `issue-NNN.json` after the issue
+that found it ([compiler-bugs.json](../conformance/compiler-bugs.json)
+says how). A decision-log
 page keeps the reasoning and links the record, which has the draft, the
 status and the link; the page holds no draft text.
 
 Issue #177 is the index: a table of the unfiled drafts, each with its
-entry, or "no model change", its record and its status. Its list is kept
+entry, or "draft only", its record and its status. Its list is kept
 by hand, with no script or generator: the agent whose PR adds a draft,
 or records that the human filed one, edits #177's body as part of that
 work, once the PR has merged. The body names Modular issues only in code

@@ -28,8 +28,8 @@ ADR-2026-11-15-1904 records these rules.
 Never file an issue on a Modular or Mojo repository, such as
 `modular/modular`. Draft the report in the bug's record in
 `docs/conformance/compiler-bugs/` (`upstream.draft_text`), never in an
-issue; a bug that needs no model change, such as a hang, gets a record
-too. Issue #177 is the index of unfiled drafts. Its list is kept by hand,
+issue; a bug that the human ruled a draft only, with no decision-log
+entry, such as a hang, gets a record too. Issue #177 is the index of unfiled drafts. Its list is kept by hand,
 with no script: the agent whose PR adds a draft, or records that the
 human filed one, edits #177's body as part of that work, once the PR has
 merged, naming Modular issues only in code spans. A ticket opened for a

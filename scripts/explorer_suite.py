@@ -72,8 +72,8 @@ def page_fields(page: Path) -> str:
 
 
 def compiler_bugs(bugs: Path = COMPILER_BUGS) -> dict[str, dict]:
-    """The ruled compiler bugs, by their decision-log id; a bug that needs
-    no model change has none (`decision_log` null) and is left out."""
+    """The ruled compiler bugs, by their decision-log id; a bug ruled a
+    draft only has none (`decision_log` null) and is left out."""
     found = {}
     for bug in json.loads(bugs.read_text())["bugs"]:
         if bug["decision_log"] is None:
