@@ -18,8 +18,8 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 Mojo resolves each free function's signature and each struct's
 declaration in the order of the declarations, and each method's with its
-struct's members. A body that uses a function or a method declared later
-makes Mojo resolve its signature at that use.
+struct's members. A body that uses a function or a method makes Mojo
+resolve its signature at that use.
 
 :::readable MojoGrimoire.Check.containerStruct MojoGrimoire.Check.nestedContainer MojoGrimoire.Check.resolveStruct
 *Rule: struct declarations.* A struct's declaration is resolved at its
@@ -115,10 +115,12 @@ declares a destructor and goes on only through `Array[Array[B, 1], 1]`,
 calls a free function, or looks a method up, by name, by an operator or
 by a subscript, resolves the callee's signature there: its error is the
 call's, before the rest of the body. A call by name, of a function or of
-a method, and a subscript resolve it before their arguments are typed,
-a subscript once its receiver is typed, as `xs[zz][0]` reports `zz`; an
-operator, and a value called through its `__call__`, type the operands
-first, as `-zz + u` reports `zz`. A free function is resolved as at its
+a method that no operator, subscript or value called through its
+`__call__` looks up, resolves it before its arguments are typed. A
+subscript, and a call by name of a getter or a setter, resolve it once
+the receiver is typed, as `xs[zz][0]` reports `zz`. An operator, a value
+called through its `__call__`, and a call by name of their methods, type
+the operands first, as `-zz + u` and `S.__add__(s, zz)` report `zz`. A free function is resolved as at its
 own place, its name, its `out` parameters, its signature, with the
 structs that a list or an array in it reaches, and its conventions, and
 then the names of its origin, where a `read` $`\mathsf{Int}` or
@@ -163,7 +165,6 @@ MojoGrimoire.Check.methodSignature 5642326402040909503
 MojoGrimoire.Check.operatorArity 178871593714400395
 
 MojoGrimoire.Check.operatorMisfit 9215680027990845174
-
 
 MojoGrimoire.Check.methodResolution 17818722098527814976
 

@@ -134,9 +134,10 @@ place when the function's body calls a later function with a bad
 signature, where the pin reports the origin first (#225); a struct is not
 resolved where a body first refers to it, by its initializer or a
 parameter's type (#790); and a subscript read resolves its setter after
-its getter, and an operator method called by name resolves before its
-arguments, which the model cannot tell from `Q.__getitem__(q, 0)` and
-from the operator (#859).
+its getter, and an operator method, a getter or a `__call__` called by
+name resolves before its arguments, which the model cannot tell from
+`Q.__getitem__(q, 0)`, from a subscript and from the operator or the
+call of a value (#859).
 
 ## Resolving a struct's declaration
 

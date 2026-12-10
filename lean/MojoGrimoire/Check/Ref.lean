@@ -33,14 +33,16 @@ any depth of them, that is a call whose callee's resolution fails
 (`calleeResolution`), such as the `__bool__` of a struct of the wrong
 number of operands, a method called on a place whose resolution fails, or
 a place of a struct whose `__bool__` has such an error (`structMisfit`,
-#231). -/
+#231). The left operand of `and` or `or` is looked at first, and the right
+one only when the left has no such error, as the compiler types them. -/
 def testMisfit (prog : Program) : Expr → CheckM Bool
   | .call f _ => pure (calleeResolution prog f matches .error _)
   | .method p m _ => do pure (structMisfit prog (← placeTy prog p) m).isSome
   | .place p => do pure (structMisfit prog (← placeTy prog p) "__bool__").isSome
   | .unary .not a | .withDrops a _ _ _ => testMisfit prog a
   | .binary op a b => do
-    if op == .and || op == .or then pure ((← testMisfit prog a) || (← testMisfit prog b))
+    if op == .and || op == .or then do
+      if ← testMisfit prog a then pure true else testMisfit prog b
     else pure false
   | _ => pure false
 

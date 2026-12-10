@@ -9,10 +9,9 @@ that uses them is checked further.
 Mojo resolves each free function's signature and each struct's
 declaration in the order of the declarations, and each method's with its
 struct's members once the free functions are checked. A body that calls a
-function or a method declared later, or looks a method up by an operator,
-makes Mojo resolve its signature there, and an error in that signature is
-reported at that use, before the call's arguments and the rest of the
-body (#231). A method's lookup resolves its struct's declaration first.
+function or a method, by name, by an operator or by a subscript, makes
+Mojo resolve its signature there, and an error in that signature is
+reported at that use, before the rest of the body (#231). A method's lookup resolves its struct's declaration first.
 -/
 
 namespace MojoGrimoire.Check
@@ -271,7 +270,9 @@ def subscriptCallee (f : Name) : Bool :=
 arguments: a free function or a method called by name, and the getter or
 the setter of a subscript. An operator's method, and the `__call__` of a
 value called, are resolved once the operands are typed
-(`lateResolution`), as `-zz + u` reports `zz` first. -/
+(`lateResolution`), as `-zz + u` reports `zz` first, and so are they
+called by name, `S.__add__(s, zz)`, since the call does not record how it
+was written; the compiler resolves those first (#859). -/
 def resolvedEarly (f : Name) : Bool :=
   match calleeMethod f with
   | some (_, m, _) => (operatorArity m).isNone && m != "__call__"

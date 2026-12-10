@@ -79,8 +79,8 @@ type:
   A call of an overloaded name that no declaration fits is
   `noMatchingInit`, or `noMatchingMethod` for $`p.m(e^*)`, once its
   arguments are typed, so that an argument's own error comes first.
-  A call resolves its callee's signature first, or, made by an operator,
-  as its misfit (`resolveCallee`, `lateResolution`).
+  A call resolves its callee's signature as `resolveCallee` says, or as
+  its misfit (`lateResolution`).
   The errors of a call come in Mojo's order (`callOrder`): each
   argument's own expression first, typed by `ownArgs`, a literal by its
   elements, then the number of arguments, each argument's type and
