@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "notCopyable",
+  "diagnostic": "'R' value has no attribute 'copy'"
+}

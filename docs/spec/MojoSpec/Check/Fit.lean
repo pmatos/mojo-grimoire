@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Arguments that do not fit: readable blocks" =>
 
-:::moduleDocs (fingerprint := "17171498333865821537")
+:::moduleDocs (fingerprint := "16952780907464016287")
 :::
 
 How a call reports an argument that does not fit its parameter.
@@ -49,12 +49,13 @@ when neither the program nor a variable in scope is named `range`, takes
 one to three `Int`s, read as `read` arguments, and needs `u` to be `Int`;
 any misfit is `noMatchingInit`. Its errors come in Mojo's
 order of passes: typing errors in any argument first, then the misfits of
-`range`, then uses of uninitialized or invalidated values, then a literal
-of `Int`s of the wrong length, then a constant index out of range. Between
+`range`, then uses of uninitialized or invalidated values, then a
+constant index out of an array's or an `Int`'s range, a literal
+of `Int`s of the wrong length, and a negative constant index of a `List`,
+which fails as a call. Between
 a literal and a constant index into an array Mojo's order depends
-on the optimization level and is left undefined, and the literal is
-reported first, `-O0`'s order; otherwise Mojo's order is tiered more
-finely, which is not yet specified. Anywhere else `range` is an unknown
+on the optimization level and is left undefined, and the constant index
+is reported first, `-O3`'s order. Anywhere else `range` is an unknown
 function, and a string literal outside `print` is `stringOutsidePrint`;
 such a program is outside the subset (`MojoGrimoire.Parse.Subset`).
 
@@ -161,14 +162,15 @@ call or a method call, also one with releases around it.
 :::readable MojoGrimoire.Check.RangeArgs MojoGrimoire.Check.RangeArgs.append (fingerprint := "18106920273850531528")
 *Definition: what reading the arguments of a range finds.* Reading the
 arguments of `range`, once they are typed, records the errors of the
-instantiation phase in the order the model reports them: whether a
+instantiation phase in the order they are reported: the first constant
+index out of range, then whether a
 nested literal of $`\mathsf{Int}`s of the wrong length fails when the call
-is instantiated, then the first constant index out of range. It also
+is instantiated. It also
 records the places each argument read without an error reads late, with
 its mark. Two records join, the first's errors first.
 :::
 
-:::readable MojoGrimoire.Check.rangeList (fingerprint := "3040314731475504243")
+:::readable MojoGrimoire.Check.rangeList (fingerprint := "58210336568892557")
 *Rule: $`\mathsf{List}[u](\mathsf{range}(e^*))`.* The arguments of
 `range` are typed first, and the state that typing leaves is dropped.
 An argument that fits no form of `range`, no argument or more than three,
@@ -176,11 +178,13 @@ or $`u` other than $`\mathsf{Int}` is `noMatchingInit`
 $`\mathsf{List}[u]`. Then the arguments are read, and the errors of the
 later passes come in Mojo's order of passes: a use of an
 uninitialized or invalidated value, the places read late checked again, a
-literal of $`\mathsf{Int}`s of the wrong length, `noMatchingInit`
-$`\mathsf{List}[u]`, then a constant index out of range. Between
+constant index out of range, then a literal of $`\mathsf{Int}`s of the
+wrong length, `noMatchingInit`
+$`\mathsf{List}[u]`, and after them a negative constant index of a
+$`\mathsf{List}`, which fails as a call. Between
 the literal and a constant index into an array, Mojo's order
-depends on the optimization level and is left undefined, and the model
-reports the literal first. The call gives a $`\mathsf{List}[\mathsf{Int}]`.
+depends on the optimization level and is left undefined, and the
+constant index is reported first. The call gives a $`\mathsf{List}[\mathsf{Int}]`.
 Each phase finds only its own pass's errors: the uses and the reads late
 are the flow phase's, and the literal and the constant index the
 instantiation phase's.
