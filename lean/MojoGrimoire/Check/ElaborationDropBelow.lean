@@ -129,8 +129,9 @@ theorem tracks_operandPlace (p : Program) {s lowered : State} (same : Same s low
     (h : stripPlace q = stripPlace q') : Tracks Eq (operandTy p (.place q)) (operandTy p (.place q')) s lowered :=
   ⟨follows_operandPlace p same h,Fails.back (follows_operandPlace p same.symm h.symm)⟩
 
-/-- The missing-getter check of a subscript reads only the program and the
-receiver's type, so it is the same check at a wrapping of the place. -/
+/-- The missing-getter check of a subscript reads only the program, the
+receiver's type and the structs resolved in declaration order, which
+`Same` keeps, so it is the same check at a wrapping of the place. -/
 theorem tracks_rejectMissingGetter (p : Program) {s lowered : State} (same : Same s lowered)
     (t : Option Ty) : Tracks Eq (rejectMissingGetter p t) (rejectMissingGetter p t) s lowered := by
   have res : lowered.resolved = s.resolved := by rw [same.2]

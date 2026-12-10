@@ -222,8 +222,8 @@ def resolvedInOrder (prog : Program) : List Name :=
 
 /-- What Mojo reports where a body first looks up the method `fd` of the
 struct `s`: it resolves the struct's declaration (`resolveStruct`), unless
-the declarations resolved it already (`resolved`, the program's
-`resolvedInOrder`, found once for the whole program, #880), and then the
+the declarations resolved it already (`resolved`, which callers pass as
+the program's `resolvedInOrder`, #880), and then the
 method's signature as at its declaration (`methodSignature`), with a
 `read` `Int` or `Bool` in its origin rejected. Looking one method up
 resolves no other method of the struct (#231). -/

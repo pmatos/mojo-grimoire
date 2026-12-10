@@ -10,10 +10,10 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-Every body check validates the signature and the origin, then runs one core from a start state of its phase and flags. Type and ownership validation run it after the convention and shape checks, with an owner for free functions and methods. The rules for folded conditions run the bare body check with the folding flag set and no owner. The rules for strict indices rerun type and ownership validation with the strict flag set. So validity of the whole explicit program reduces to one obligation per body core and mode, together with one fact about resolution.
+Every body check validates the signature and the origin, then runs one core from a start state of its phase and flags and of the structs that the declarations resolve in their order. Type and ownership validation run it after the convention and shape checks, with an owner for free functions and methods. The rules for folded conditions run the bare body check with the folding flag set and no owner. The rules for strict indices rerun type and ownership validation with the strict flag set. So validity of the whole explicit program reduces to one obligation per body core and mode, together with one fact about resolution.
 
 :::readable MojoGrimoire.Check.ValidationPreservation.bodyCore MojoGrimoire.Check.ValidationPreservation.checkBody_core
-*Definition: the body core.* The core of a body runs its block. When the end of the block is reachable, it then reports a missing return for a function with a result, or runs the exit checks. A body check is its signature check, then its origin check, then the core from the start state of its phase and flags.
+*Definition: the body core.* The core of a body runs its block. When the end of the block is reachable, it then reports a missing return for a function with a result, or runs the exit checks. A body check is its signature check, then its origin check, then the core from the start state of its phase, its flags and the structs that the declarations resolve in their order.
 :::
 
 :::readable MojoGrimoire.Check.ValidationPreservation.Carried MojoGrimoire.Check.ValidationPreservation.Carried.accepts MojoGrimoire.Check.ValidationPreservation.Carried.checks MojoGrimoire.Check.ValidationPreservation.prefix_carried
@@ -25,7 +25,7 @@ Every body check validates the signature and the origin, then runs one core from
 :::
 
 :::readable MojoGrimoire.Check.ValidationPreservation.SameSig MojoGrimoire.Check.ValidationPreservation.LoweredBody.sig MojoGrimoire.Check.ValidationPreservation.signature_lowered MojoGrimoire.Check.ValidationPreservation.origin_lowered (pin := MojoGrimoire.Check.PassBodyPreservation.initial)
-A corresponding explicit body keeps the name, parameters, result and origin of its source declaration. Its signature check is the same as the source's. Its origin check is the same, given the same answer about resolution. Its start state reads only the parameters and the flags, so it is the same too.
+A corresponding explicit body keeps the name, parameters, result and origin of its source declaration. Its signature check is the same as the source's. Its origin check is the same, given the same answer about resolution. Its start state reads only the parameters, the flags and the structs that the declarations resolve in their order, which the explicit program resolves as its source does, so it is the same too.
 :::
 
 :::readable MojoGrimoire.Check.ValidationPreservation.origin_weaker MojoGrimoire.Check.ValidationPreservation.originNames_weaker MojoGrimoire.Check.ValidationPreservation.thunk_weaker

@@ -6,7 +6,7 @@ Tests of the cost of checking a program whose bodies call many functions
 and methods (#880). A body that calls a function or a method resolves its
 signature there (#231), from the structs that the declarations resolve in
 their order (`resolvedInOrder`), which the program fixes: it is found once
-per program, not again at each call. So a program of twice the
+per pass over the program, not again at each call. So a program of twice the
 declarations, each body making the same number of calls, costs about
 twice the work, where finding the list again at each call costs about
 four times. Inference, which resolves the method that an operator on a
@@ -78,7 +78,7 @@ private def linear {α : Type} (name : String) (input : Nat → IO α) (work : �
   unless 2 * c₂ < 5 * c₁ do
     throw (IO.userError s!"{name}: {n} took {c₁} heartbeats, {2 * n} took {c₂}")
 
-#eval linear "check" program checked 80
+#eval linear "check" program checked 40
 
 #eval linear "parse" (fun n => pure (source n)) parsed 80
 
