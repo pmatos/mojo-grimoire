@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Types that a variable hides: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10137614505015104797")
+:::moduleDocs
 :::
 
 Types whose name a variable hides.
@@ -36,7 +36,7 @@ the type even where a variable of that name is in scope, which Appendix A
 lists as a divergence. Nor are `None`, which no variable may be named, and
 `Self`.
 
-:::readable MojoGrimoire.Parse.Ty.markHidden (fingerprint := "2266457470116632289")
+:::readable MojoGrimoire.Parse.Ty.markHidden
 *Definition: marking a type.* Where the variables $`vs` are in scope, a
 type $`\mathsf{Int}`, $`\mathsf{Bool}` or a struct $`S` other than
 `Self`, also inside a list or an array type, is marked as hidden
@@ -44,14 +44,14 @@ type $`\mathsf{Int}`, $`\mathsf{Bool}` or a struct $`S` other than
 are never marked.
 :::
 
-:::readable MojoGrimoire.Parse.Place.markHidden MojoGrimoire.Parse.Expr.markHidden MojoGrimoire.Parse.Expr.listMarkHidden (fingerprint := "16868986933925804747")
+:::readable MojoGrimoire.Parse.Place.markHidden MojoGrimoire.Parse.Expr.markHidden MojoGrimoire.Parse.Expr.listMarkHidden
 *Definition: marking an expression.* The types of
 $`\mathsf{List}[u]()` and $`\mathsf{List}[u](\ldots)` are marked wherever
 they stand in an expression, also inside an index of a place. A literal's
 type, which inference finds, is left as it is.
 :::
 
-:::readable MojoGrimoire.Parse.Stmt.markHidden MojoGrimoire.Parse.Stmt.blockMarkHidden (fingerprint := "3862229482203691464")
+:::readable MojoGrimoire.Parse.Stmt.markHidden MojoGrimoire.Parse.Stmt.blockMarkHidden
 *Definition: marking a block.* A statement's types and expressions are
 marked where the variables before it are in scope. $`\mathsf{var}~x : t`
 marks $`t` and its initializer without $`x`, then brings $`x` into scope,
@@ -59,10 +59,30 @@ as $`\mathsf{ref}~x = e` does; the blocks of `if` and `while` mark their
 statements in a scope that ends with them.
 :::
 
-:::readable MojoGrimoire.Parse.Param.listMarkHidden MojoGrimoire.Parse.FunDecl.markHidden MojoGrimoire.Parse.markHidden (fingerprint := "3699964324019225256")
+:::readable MojoGrimoire.Parse.Param.listMarkHidden MojoGrimoire.Parse.FunDecl.markHidden MojoGrimoire.Parse.markHidden
 *Definition: marking a program.* Each parameter's type is marked where
 the parameters before it are in scope, and the result and the body where
 every parameter is. A program's functions, and its structs' methods,
 initializers and destructors, are marked; a field's type is not, since no
 variable is in scope there. The initializers a struct declares before its last (`replacedInits`) are left as written: nothing runs them.
 :::
+
+```pins
+MojoGrimoire.Parse.Ty.markHidden 2266457470116632289
+
+MojoGrimoire.Parse.Place.markHidden 16393413311421378017
+
+MojoGrimoire.Parse.Expr.markHidden 10642032329392609772
+
+MojoGrimoire.Parse.Expr.listMarkHidden 3216379545105854990
+
+MojoGrimoire.Parse.Stmt.markHidden 689047669772824049
+
+MojoGrimoire.Parse.Stmt.blockMarkHidden 14777377635649095953
+
+MojoGrimoire.Parse.Param.listMarkHidden 10092005406178970791
+
+MojoGrimoire.Parse.FunDecl.markHidden 9984637142957732304
+
+MojoGrimoire.Parse.markHidden 16693382257432992363
+```

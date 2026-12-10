@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Type inference: readable blocks" =>
 
-:::moduleDocs (fingerprint := "12064163019181739958")
+:::moduleDocs
 :::
 
 Type inference for what a program leaves open: the type of a variable
@@ -39,14 +39,14 @@ checks as a transfer but does not move, and `_ = print(…)` is read as
 `if` or a loop that is an `Int` or a list is tested by its `__bool__`
 (`inferCond`).
 
-:::readable MojoGrimoire.Parse.eagerValue (fingerprint := "1235852850142766857")
+:::readable MojoGrimoire.Parse.eagerValue
 *Definition: the value of a setter.* The value $`v` of $`q[i] = v` is
 read as it is evaluated, before the getters of the subscripts read late
 in $`i`, as Mojo does: a subscript read late there is a call of
 its getter as a method.
 :::
 
-:::readable MojoGrimoire.Parse.inferPrint (fingerprint := "16206445585531846833")
+:::readable MojoGrimoire.Parse.inferPrint
 *Definition: `print`.* `print(…)` is a call of the `__call__` of a
 variable named `print` whose struct declares one, its arguments expected
 to have the types of that method's parameters; with no variable
@@ -55,14 +55,14 @@ named `print`, which hides the standard library's (`builtinPrint`); and otherwis
 to have no type.
 :::
 
-:::readable MojoGrimoire.Parse.inferCond (fingerprint := "2481168706452734523")
+:::readable MojoGrimoire.Parse.inferCond
 *Definition: a condition.* The condition of an `if` or a loop that is an
 $`\mathsf{Int}` or a list is its test $`\mathsf{truth}\ c`, which borrows
 a bare $`p\,\hat{}` (`toBool`). Any other condition stays as
 inference gives it: one of struct type is not yet specified.
 :::
 
-:::readable MojoGrimoire.Parse.inferTarget MojoGrimoire.Parse.inferStmt MojoGrimoire.Parse.inferBlock (fingerprint := "11076254233425013174")
+:::readable MojoGrimoire.Parse.inferTarget MojoGrimoire.Parse.inferStmt MojoGrimoire.Parse.inferBlock
 *Definition: statements.* `var x = e` declares $`x` with the type of $`e`,
 $`\mathsf{None}` for a call that returns nothing,
 and `ref x = e` binds $`x` with the type of $`e`; $`x` may change what
@@ -95,7 +95,7 @@ A block is inferred in order, each statement seeing the variables declared befor
 the variables of an inner block do not leave it.
 :::
 
-:::readable MojoGrimoire.Parse.inferFun MojoGrimoire.Parse.inferStruct MojoGrimoire.Parse.inferProgram MojoGrimoire.Parse.inferRaw MojoGrimoire.Parse.parse (fingerprint := "8503054535647384787")
+:::readable MojoGrimoire.Parse.inferFun MojoGrimoire.Parse.inferStruct MojoGrimoire.Parse.inferProgram MojoGrimoire.Parse.inferRaw MojoGrimoire.Parse.parse
 *Definition: parsing a program.* Inference starts each function from its
 parameters, and each destructor from `self`. The values a function returns
 are expected to have its result type, unless it returns a reference: then
@@ -111,3 +111,27 @@ The initializers a struct declares before its last (`replacedInits`) are
 left as written: nothing runs them. The constructs outside the subset
 are found apart, by `parseSubset`.
 :::
+
+```pins
+MojoGrimoire.Parse.eagerValue 1235852850142766857
+
+MojoGrimoire.Parse.inferPrint 16206445585531846833
+
+MojoGrimoire.Parse.inferCond 2481168706452734523
+
+MojoGrimoire.Parse.inferTarget 611163056951022123
+
+MojoGrimoire.Parse.inferStmt 4828072895512802494
+
+MojoGrimoire.Parse.inferBlock 16471971681146088750
+
+MojoGrimoire.Parse.inferFun 9686934498696669093
+
+MojoGrimoire.Parse.inferStruct 3771644568523687882
+
+MojoGrimoire.Parse.inferProgram 992918357813598931
+
+MojoGrimoire.Parse.inferRaw 16952778841475052320
+
+MojoGrimoire.Parse.parse 11898110500683748399
+```

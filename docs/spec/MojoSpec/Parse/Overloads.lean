@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Overloads the subset keeps: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14912629991608934753")
+:::moduleDocs
 :::
 
 Two free functions, or two methods of one struct, may share a name: Mojo
@@ -24,7 +24,7 @@ its name; each declaration then stands under a name of its own (`f`,
 `f$1`, …), and each call of the name names the declaration it runs, as
 the section "Overload resolution" picks it.
 
-:::readable MojoGrimoire.Parse.Declared.memResult MojoGrimoire.Parse.Declared.distinct MojoGrimoire.Parse.pairwiseDistinct (fingerprint := "16280995478119819152")
+:::readable MojoGrimoire.Parse.Declared.memResult MojoGrimoire.Parse.Declared.distinct MojoGrimoire.Parse.pairwiseDistinct
 *Definition: redefinitions.* Two declarations whose signatures match
 (`Declared.signature`, the section on the declarations of one name) may
 still differ in their results. The result of a declaration is the type of its `out`
@@ -44,7 +44,7 @@ identical signature", or that it "cannot overload on return type" or on
 argument conventions.
 :::
 
-:::readable MojoGrimoire.Parse.Declared.fieldwiseOf MojoGrimoire.Parse.Declared.repeatsFieldwise MojoGrimoire.Parse.overloads (fingerprint := "2472684021556734606")
+:::readable MojoGrimoire.Parse.Declared.fieldwiseOf MojoGrimoire.Parse.Declared.repeatsFieldwise MojoGrimoire.Parse.overloads
 *Definition: overloads.* The declarations of a repeated name are
 overloads when each is valid alone, no two are a redefinition, none
 repeats the initializer that `@fieldwise_init` synthesizes, with `Self`
@@ -54,7 +54,7 @@ no free `main`, `__init__` or `__deinit__`, no struct's, no destructor's
 that of a method of a struct declared twice.
 :::
 
-:::readable MojoGrimoire.Parse.resolvedName MojoGrimoire.Parse.supportedOverloads (fingerprint := "2082090573394793756")
+:::readable MojoGrimoire.Parse.resolvedName MojoGrimoire.Parse.supportedOverloads
 *Definition: the overloads the subset keeps.* The subset keeps the
 overloads of a free function, but `print`, `len` and `range`, whose
 names are the standard library's too, and of a method, but one that the
@@ -63,7 +63,7 @@ construction or a copy: a special name `__m__`, initializers included,
 or `copy`.
 :::
 
-:::readable MojoGrimoire.Parse.OverloadGroup MojoGrimoire.Parse.groupOf MojoGrimoire.Parse.overloadGroups MojoGrimoire.Parse.renameDecls MojoGrimoire.Parse.renameOverloads (fingerprint := "2486686093403273382")
+:::readable MojoGrimoire.Parse.OverloadGroup MojoGrimoire.Parse.groupOf MojoGrimoire.Parse.overloadGroups MojoGrimoire.Parse.renameDecls MojoGrimoire.Parse.renameOverloads
 
 ```grammar MojoGrimoire.Parse.OverloadGroup
 g
@@ -81,7 +81,7 @@ program under those names has each declaration of a set renamed, in
 place, so that the order of its declarations is the same.
 :::
 
-:::readable MojoGrimoire.Parse.untypedList MojoGrimoire.Parse.TyEnv.knownLeaves MojoGrimoire.Parse.TyEnv.knownLeavesAll MojoGrimoire.Parse.constantArg MojoGrimoire.Parse.TyEnv.refResult MojoGrimoire.Parse.TyEnv.resArg MojoGrimoire.Parse.TyEnv.reusedArgs MojoGrimoire.Parse.TyEnv.overloadCall MojoGrimoire.Parse.ambiguousOverloads (fingerprint := "3278031946352007661")
+:::readable MojoGrimoire.Parse.untypedList MojoGrimoire.Parse.TyEnv.knownLeaves MojoGrimoire.Parse.TyEnv.knownLeavesAll MojoGrimoire.Parse.constantArg MojoGrimoire.Parse.TyEnv.refResult MojoGrimoire.Parse.TyEnv.resArg MojoGrimoire.Parse.TyEnv.reusedArgs MojoGrimoire.Parse.TyEnv.overloadCall MojoGrimoire.Parse.ambiguousOverloads
 *Rule: a call of overloads.* A call of an overloaded name, `f(…)` of a
 free function, `p.m(…)` of a method, its receiver first, or `S.m(…)` of
 a method of the struct `S`, gives of each argument its type, whether it
@@ -108,3 +108,49 @@ argument but a place stays as it is, since its type expects nothing.
 The overloaded names that a call names ambiguously are outside the
 subset.
 :::
+
+```pins
+MojoGrimoire.Parse.Declared.memResult 14917122435060763740
+
+MojoGrimoire.Parse.Declared.distinct 196119042476892869
+
+MojoGrimoire.Parse.pairwiseDistinct 825425689047040393
+
+MojoGrimoire.Parse.Declared.fieldwiseOf 8984692800729364840
+
+MojoGrimoire.Parse.Declared.repeatsFieldwise 136673397622962324
+
+MojoGrimoire.Parse.overloads 3564279039805441678
+
+MojoGrimoire.Parse.resolvedName 18350974381995496180
+
+MojoGrimoire.Parse.supportedOverloads 9114266983112240459
+
+MojoGrimoire.Parse.OverloadGroup 12755788902898043509
+
+MojoGrimoire.Parse.groupOf 1318028020456326864
+
+MojoGrimoire.Parse.overloadGroups 7425645932809345239
+
+MojoGrimoire.Parse.renameDecls 13602570057756802987
+
+MojoGrimoire.Parse.renameOverloads 8335641475861974419
+
+MojoGrimoire.Parse.untypedList 14919602426079293015
+
+MojoGrimoire.Parse.TyEnv.knownLeaves 13240106271838978684
+
+MojoGrimoire.Parse.TyEnv.knownLeavesAll 15463362106766339008
+
+MojoGrimoire.Parse.constantArg 1364775799070812222
+
+MojoGrimoire.Parse.TyEnv.refResult 18286725103724617276
+
+MojoGrimoire.Parse.TyEnv.resArg 17670190459701234978
+
+MojoGrimoire.Parse.TyEnv.reusedArgs 12640975638112933747
+
+MojoGrimoire.Parse.TyEnv.overloadCall 11785192162617441523
+
+MojoGrimoire.Parse.ambiguousOverloads 11090300309272897263
+```

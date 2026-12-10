@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Arguments and helpers: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14865024916890570300")
+:::moduleDocs
 :::
 
 The argument and operand helpers of the evaluator that need no
@@ -22,13 +22,13 @@ die, the line that `print` writes, what `_ = e` evaluates, the helpers
 for values and places, the indices of an assigned place, evaluated before
 its value, and `and` and `or`.
 
-:::readable MojoGrimoire.Interp.Result.read (fingerprint := "15772005762341630355")
+:::readable MojoGrimoire.Interp.Result.read
 *Definition: the value of a result.* A call's result gives its value, or
 the value its reference points to.
 :::
 
 
-:::readable MojoGrimoire.Interp.explicitBuiltinCopy (fingerprint := "3930467683234402085")
+:::readable MojoGrimoire.Interp.explicitBuiltinCopy
 A built-in `copy` method with no arguments denotes an explicit copy of
 its receiver. The receiver's type resolves the method before the
 receiver is evaluated. A struct's declared `copy` method runs its own
@@ -37,7 +37,7 @@ body.
 
 
 
-:::readable MojoGrimoire.Interp.Made MojoGrimoire.Interp.tempNumber MojoGrimoire.Interp.fillOrder MojoGrimoire.Interp.madeBy MojoGrimoire.Interp.dropMade (fingerprint := "7319504499975291075")
+:::readable MojoGrimoire.Interp.Made MojoGrimoire.Interp.tempNumber MojoGrimoire.Interp.fillOrder MojoGrimoire.Interp.madeBy MojoGrimoire.Interp.dropMade
 *Definition: what a call makes.* Once a call returns, and its caller has
 destroyed the values that die before them, the call first writes back the
 temporaries that the elements of an $`\mathsf{Int}` passed `mut` were
@@ -54,7 +54,7 @@ filled (`fillOrder`). So
 then `S(3)`, then `S(1)`.
 :::
 
-:::readable MojoGrimoire.Interp.writeBacks MojoGrimoire.Interp.dropMade_eq (fingerprint := "11992627211348534087")
+:::readable MojoGrimoire.Interp.writeBacks MojoGrimoire.Interp.dropMade_eq
 *Definition: writing a temporary back.* Once a call returns, the temporary
 that an element of an $`\mathsf{Int}` passed `mut` was copied into is
 stored into the $`\mathsf{Int}` its argument located, the last such
@@ -62,12 +62,12 @@ argument first, as Mojo does. So dropping what a call made, when no
 argument is such a temporary, is destroying it with nothing written back.
 :::
 
-:::readable MojoGrimoire.Interp.writeBacks_eq_pure (fingerprint := "97137220968781352")
+:::readable MojoGrimoire.Interp.writeBacks_eq_pure
 A list of arguments none of which is the temporary of an element of an
 $`\mathsf{Int}` writes nothing back.
 :::
 
-:::readable MojoGrimoire.Interp.printLine MojoGrimoire.Interp.discardWith (fingerprint := "7965635032446833446")
+:::readable MojoGrimoire.Interp.printLine MojoGrimoire.Interp.discardWith
 *Definition: two statements.* `print` evaluates its operands in order,
 then reads them in the rounds above, and writes the line of their values
 narrowed to their type, and of its string literals as they are, separated
@@ -78,13 +78,13 @@ returns, whose value its owner still holds. The evaluator passes
 both its own functions for these steps.
 :::
 
-:::readable MojoGrimoire.Interp.Result.owned (fingerprint := "14008639374166575957")
+:::readable MojoGrimoire.Interp.Result.owned
 *Definition: the result a caller owns.* A call that returns a value gives
 it to its caller; one that returns a reference gives nothing the caller
 owns.
 :::
 
-:::readable MojoGrimoire.Interp.asInt MojoGrimoire.Interp.asBool MojoGrimoire.Interp.lookupVar MojoGrimoire.Interp.fillTemp (fingerprint := "4302975745722383792")
+:::readable MojoGrimoire.Interp.asInt MojoGrimoire.Interp.asBool MojoGrimoire.Interp.lookupVar MojoGrimoire.Interp.fillTemp
 *Definition: helpers.* An index is an $`\mathsf{Int}`, and an integer
 literal becomes one here by wrapping to 64 bits; a condition a
 $`\mathsf{Bool}`, and a variable is looked up in scope; anything else is
@@ -92,7 +92,7 @@ stuck. A temporary that the destruction of values names is moved into its hidden
 variable, which must still be blank, and passed as its place (`fillTemp`).
 :::
 
-:::readable MojoGrimoire.Interp.locatedDrops MojoGrimoire.Interp.mapTarget MojoGrimoire.Interp.locatedDrops_self (fingerprint := "15182524496644913065")
+:::readable MojoGrimoire.Interp.locatedDrops MojoGrimoire.Interp.mapTarget MojoGrimoire.Interp.locatedDrops_self
 *Definition: the place an assigned value replaces.* The value of an
 assignment may destroy the place it is assigned to before it builds the new
 value there. Its indices were evaluated already, so those drops name the
@@ -101,7 +101,7 @@ places the evaluated indices give, not the expressions written for them
 value's own drops change; those of its operands keep their places.
 :::
 
-:::readable MojoGrimoire.Interp.intElem MojoGrimoire.Interp.fixIndices MojoGrimoire.Interp.assignTo (fingerprint := "12133963495058020360")
+:::readable MojoGrimoire.Interp.intElem MojoGrimoire.Interp.fixIndices MojoGrimoire.Interp.assignTo
 *Definition: the indices of an assigned place.* Assignment through a
 `ref` binding requires a live referent before evaluation of the new
 value begins. An initializer can then replace that value in place.
@@ -119,21 +119,21 @@ place, evaluating and reading an operand, and evaluating the value
 (`assignTo`).
 :::
 
-:::readable MojoGrimoire.Interp.testedResult (fingerprint := "5543794586588491712")
+:::readable MojoGrimoire.Interp.testedResult
 *Definition: a tested operand.* $`\mathsf{not}` and $`\mathsf{truth}`
 test what their operand gives: a reference is read in place, and a
 temporary value is destroyed once it is tested, before the result is
 used.
 :::
 
-:::readable MojoGrimoire.Interp.copiedTest (fingerprint := "18126999313800057970")
+:::readable MojoGrimoire.Interp.copiedTest
 *Definition: a copied test.* A test of a struct operand that inference
 made, a call of a `__bool__` whose `self` is `var`, gives `self` a copy
 of its operand when it is the left operand of `and` or `or`, as Mojo does, since that operand may be the result; a temporary operand
 is destroyed once it is copied, before `__bool__` runs.
 :::
 
-:::readable MojoGrimoire.Interp.listMethodOn (fingerprint := "6151848916672087940")
+:::readable MojoGrimoire.Interp.listMethodOn
 *Definition: the methods of a list.* `append` adds a value at the end of a
 list. `pop()` removes the last element and gives it back, failing with
 $`\mathsf{indexOutOfBounds}` on an empty list, and `pop(i)` removes the
@@ -142,14 +142,14 @@ $`\mathsf{indexOutOfBounds}` when $`i` is negative or past the last
 element.
 :::
 
-:::readable MojoGrimoire.Interp.rangeOf (fingerprint := "13008472266773568732")
+:::readable MojoGrimoire.Interp.rangeOf
 *Definition: the list of a range.* The standard library's `range` reads
 its $`\mathsf{Int}`s by value and gives the list `rangeList` builds from
 them, with the call's fuel: the end alone counts from 0, and the step is
 1 unless a third argument gives it.
 :::
 
-:::readable MojoGrimoire.Interp.logicWith (fingerprint := "4258839986667134890")
+:::readable MojoGrimoire.Interp.logicWith
 *Definition: `and` and `or`.* `a and b`, or `a or b`, tests `a` and runs
 `b` only when `a` does not decide; it gives the operand that decides,
 which a struct's `__bool__` tests and `truthOf` tests otherwise,
@@ -160,3 +160,61 @@ left operand decides, temporary origins that would have been made in
 evaluating an operand, reading one at once, calling a getter or a
 function, destroying values and evaluating `b`.
 :::
+
+```pins
+MojoGrimoire.Interp.Result.read 15772005762341630355
+
+MojoGrimoire.Interp.explicitBuiltinCopy 3930467683234402085
+
+MojoGrimoire.Interp.Made 13073804950842764741
+
+MojoGrimoire.Interp.madeBy 7882742135085798477
+
+MojoGrimoire.Interp.dropMade 13094975269983878488
+
+MojoGrimoire.Interp.writeBacks 6505799733501921051
+
+MojoGrimoire.Interp.dropMade_eq 10905765895368348995
+
+MojoGrimoire.Interp.writeBacks_eq_pure 97137220968781352
+
+MojoGrimoire.Interp.printLine 1781251089785639257
+
+MojoGrimoire.Interp.discardWith 5161982885727413904
+
+MojoGrimoire.Interp.Result.owned 14008639374166575957
+
+MojoGrimoire.Interp.asInt 8781419692194125209
+
+MojoGrimoire.Interp.asBool 14103780598038687666
+
+MojoGrimoire.Interp.lookupVar 8435818687206724036
+
+MojoGrimoire.Interp.fillTemp 15124896967112799364
+
+MojoGrimoire.Interp.locatedDrops 7833724270164258784
+
+MojoGrimoire.Interp.mapTarget 4807235052358666665
+
+MojoGrimoire.Interp.locatedDrops_self 495791246421750440
+
+MojoGrimoire.Interp.intElem 9847081829187007898
+
+MojoGrimoire.Interp.fixIndices 14809767080756448585
+
+MojoGrimoire.Interp.assignTo 223838050727858435
+
+MojoGrimoire.Interp.testedResult 5543794586588491712
+
+MojoGrimoire.Interp.copiedTest 18126999313800057970
+
+MojoGrimoire.Interp.listMethodOn 6151848916672087940
+
+MojoGrimoire.Interp.rangeOf 13008472266773568732
+
+MojoGrimoire.Interp.logicWith 4258839986667134890
+
+MojoGrimoire.Interp.tempNumber 13768385102268695665
+
+MojoGrimoire.Interp.fillOrder 12179612013247539754
+```

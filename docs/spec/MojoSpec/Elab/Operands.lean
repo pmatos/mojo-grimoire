@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "What an operation destroys: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15989082832725570197")
+:::moduleDocs
 :::
 
 What an operation of an explicit expression destroys, for
@@ -27,7 +27,7 @@ it uses by reference once it is done. A method call that takes `var self`
 on `q^` consumes `q`, and so does a call whose `var` argument is `q^`,
 after the arguments' getters, so nothing destroys `q`.
 
-:::readable MojoGrimoire.Elab.Ctx MojoGrimoire.Elab.locOperand MojoGrimoire.Elab.loadPlaces MojoGrimoire.Elab.literalElemPlaces MojoGrimoire.Elab.literalReads MojoGrimoire.Elab.literalGetter MojoGrimoire.Elab.wrapLiteral MojoGrimoire.Elab.loadRank MojoGrimoire.Elab.loadUses MojoGrimoire.Elab.laterLoadUses MojoGrimoire.Elab.argLoads MojoGrimoire.Elab.directOf MojoGrimoire.Elab.opKeep MojoGrimoire.Elab.directArgs MojoGrimoire.Elab.placeUses MojoGrimoire.Elab.opDrops MojoGrimoire.Elab.splitPost MojoGrimoire.Elab.withDropsOf (fingerprint := "8403515629625722750")
+:::readable MojoGrimoire.Elab.Ctx MojoGrimoire.Elab.locOperand MojoGrimoire.Elab.loadPlaces MojoGrimoire.Elab.literalElemPlaces MojoGrimoire.Elab.literalReads MojoGrimoire.Elab.literalGetter MojoGrimoire.Elab.wrapLiteral MojoGrimoire.Elab.loadRank MojoGrimoire.Elab.loadUses MojoGrimoire.Elab.laterLoadUses MojoGrimoire.Elab.argLoads MojoGrimoire.Elab.directOf MojoGrimoire.Elab.opKeep MojoGrimoire.Elab.directArgs MojoGrimoire.Elab.placeUses MojoGrimoire.Elab.opDrops MojoGrimoire.Elab.splitPost MojoGrimoire.Elab.withDropsOf
 *Definition: what an operation destroys.* Inside a function, the destruction of values
 knows the program, the slots, the slots the function owns in the order they
 die, the types of the variables declared so far, and the slots of its
@@ -74,7 +74,7 @@ subscript read late only that. The slots that a list
 of operands read by reference uses directly are the union of theirs.
 :::
 
-:::readable MojoGrimoire.Elab.consumedSlot MojoGrimoire.Elab.transferredArgs MojoGrimoire.Elab.consumedIn MojoGrimoire.Elab.consumedList MojoGrimoire.Elab.consumedIndex MojoGrimoire.Elab.transferredIn MojoGrimoire.Elab.partlyMoved (fingerprint := "18000907644589750615")
+:::readable MojoGrimoire.Elab.consumedSlot MojoGrimoire.Elab.transferredArgs MojoGrimoire.Elab.consumedIn MojoGrimoire.Elab.consumedList MojoGrimoire.Elab.consumedIndex MojoGrimoire.Elab.transferredIn MojoGrimoire.Elab.partlyMoved
 *Definition: consumed receivers and arguments.* A method call on $`q\,\hat{}`, where
 $`q` is a whole slot and the method takes `var self`, consumes $`q`: it
 moves the value away, and the method destroys it. A call whose `var`
@@ -88,6 +88,62 @@ field or passes it to a consuming method uses `partlyMoved` to decide
 which enclosing slots need conditional cleanup.
 :::
 
-:::readable MojoGrimoire.Elab.withDropsOf_empty MojoGrimoire.Elab.withDropsOf_nonempty (fingerprint := "2245783058412764432")
+:::readable MojoGrimoire.Elab.withDropsOf_empty MojoGrimoire.Elab.withDropsOf_nonempty
 *Lemma.* A release with nothing to release is the place read itself, and one with at least one place is that release around it.
 :::
+
+```pins
+MojoGrimoire.Elab.Ctx 972242321937680588
+
+MojoGrimoire.Elab.locOperand 7020077843672299932
+
+MojoGrimoire.Elab.loadPlaces 11895985342027963551
+
+MojoGrimoire.Elab.literalElemPlaces 2750676920071714784
+
+MojoGrimoire.Elab.literalReads 11915113469650180030
+
+MojoGrimoire.Elab.literalGetter 1155810747873779787
+
+MojoGrimoire.Elab.wrapLiteral 3415647437630593858
+
+MojoGrimoire.Elab.loadRank 3260277011374156287
+
+MojoGrimoire.Elab.loadUses 344687463566706746
+
+MojoGrimoire.Elab.laterLoadUses 3644563916089970316
+
+MojoGrimoire.Elab.argLoads 18169664419379264593
+
+MojoGrimoire.Elab.directOf 4699118312396819476
+
+MojoGrimoire.Elab.opKeep 17797474533987988455
+
+MojoGrimoire.Elab.directArgs 13420488633529570098
+
+MojoGrimoire.Elab.placeUses 5544010337150784223
+
+MojoGrimoire.Elab.opDrops 16749124000995550216
+
+MojoGrimoire.Elab.splitPost 1772963807828366225
+
+MojoGrimoire.Elab.withDropsOf 11867795796915140270
+
+MojoGrimoire.Elab.consumedSlot 11935821371939974234
+
+MojoGrimoire.Elab.transferredArgs 9191975615168233753
+
+MojoGrimoire.Elab.consumedIn 11590977689074277284
+
+MojoGrimoire.Elab.consumedList 16079611087709095599
+
+MojoGrimoire.Elab.consumedIndex 975458628331257313
+
+MojoGrimoire.Elab.transferredIn 14089099868389676054
+
+MojoGrimoire.Elab.partlyMoved 11067131170395068891
+
+MojoGrimoire.Elab.withDropsOf_empty 16245313163217767897
+
+MojoGrimoire.Elab.withDropsOf_nonempty 13771886235693933350
+```

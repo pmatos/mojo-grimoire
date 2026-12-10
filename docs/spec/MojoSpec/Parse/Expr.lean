@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Expressions: readable blocks" =>
 
-:::moduleDocs (fingerprint := "6603630863259623101")
+:::moduleDocs
 :::
 
 The syntax of expressions, with Mojo's precedence, loosest first: `or`,
@@ -36,20 +36,20 @@ the standard library's `range`. Other iterables are outside the subset.
 `^` is also binary XOR, which is outside the subset. `^` after a term is XOR when the next token of the logical line can start
 an expression and is not `.`, and a transfer otherwise.
 
-:::readable MojoGrimoire.Parse.Term MojoGrimoire.Parse.Term.toExpr (fingerprint := "13183905014692490612")
+:::readable MojoGrimoire.Parse.Term MojoGrimoire.Parse.Term.toExpr
 *Definition: terms.* A postfix chain is a place while it reads only fields
 and indices of a name, and an expression once it reads anything else. A
 place used where an expression is expected is read as a value.
 :::
 
-:::readable MojoGrimoire.Parse.compOps MojoGrimoire.Parse.addOps MojoGrimoire.Parse.mulOps MojoGrimoire.Parse.acceptOp (fingerprint := "1639347613123302414")
+:::readable MojoGrimoire.Parse.compOps MojoGrimoire.Parse.addOps MojoGrimoire.Parse.mulOps MojoGrimoire.Parse.acceptOp
 *Definition: operators.* The binary operators fall in three levels:
 comparisons `<`, `<=`, `>`, `>=`, `==`, `!=`; additive `+`, `-`; and
 multiplicative `*`, `//`, `%`. An operator of a level is read when it
 is next.
 :::
 
-:::readable MojoGrimoire.Parse.nonOperandKeywords MojoGrimoire.Parse.startsOperand (fingerprint := "3616181098242013562")
+:::readable MojoGrimoire.Parse.nonOperandKeywords MojoGrimoire.Parse.startsOperand
 *Definition: tokens that start an operand.* A token can start an
 expression when it is an integer or string literal, one of the symbols
 `+`, `-`, `*`, `(`, `[` and `==`, or a name that is not one of Mojo's
@@ -62,7 +62,7 @@ logical line and a change of indentation start
 no expression.
 :::
 
-:::readable MojoGrimoire.Parse.expr MojoGrimoire.Parse.orRest MojoGrimoire.Parse.andExpr MojoGrimoire.Parse.andRest MojoGrimoire.Parse.notExpr MojoGrimoire.Parse.sum MojoGrimoire.Parse.sumRest MojoGrimoire.Parse.product MojoGrimoire.Parse.productRest MojoGrimoire.Parse.unaryExpr MojoGrimoire.Parse.chain MojoGrimoire.Parse.trailers MojoGrimoire.Parse.primary MojoGrimoire.Parse.exprList (fingerprint := "3586101476890149546")
+:::readable MojoGrimoire.Parse.expr MojoGrimoire.Parse.orRest MojoGrimoire.Parse.andExpr MojoGrimoire.Parse.andRest MojoGrimoire.Parse.notExpr MojoGrimoire.Parse.sum MojoGrimoire.Parse.sumRest MojoGrimoire.Parse.product MojoGrimoire.Parse.productRest MojoGrimoire.Parse.unaryExpr MojoGrimoire.Parse.chain MojoGrimoire.Parse.trailers MojoGrimoire.Parse.primary MojoGrimoire.Parse.exprList
 *Definition: expressions.*
 
 $$`\begin{array}{lcl}
@@ -96,3 +96,49 @@ With arguments, $`\mathsf{List}[\mathit{type}](e^+)` is its own
 expression, which is valid only for one argument, a list or an array
 that it copies, or a call of the standard library's `range`.
 :::
+
+```pins
+MojoGrimoire.Parse.Term 12320195242334126305
+
+MojoGrimoire.Parse.Term.toExpr 1602069643214963306
+
+MojoGrimoire.Parse.compOps 1546868115845841154
+
+MojoGrimoire.Parse.addOps 2473460508631056529
+
+MojoGrimoire.Parse.mulOps 3133180319673337101
+
+MojoGrimoire.Parse.acceptOp 16661728788479705771
+
+MojoGrimoire.Parse.nonOperandKeywords 7321819735596380591
+
+MojoGrimoire.Parse.startsOperand 15973342297058639426
+
+MojoGrimoire.Parse.expr 8344607956152728764
+
+MojoGrimoire.Parse.orRest 13108786146660171436
+
+MojoGrimoire.Parse.andExpr 2884178182915123230
+
+MojoGrimoire.Parse.andRest 16288159519792880672
+
+MojoGrimoire.Parse.notExpr 15146072573408287353
+
+MojoGrimoire.Parse.sum 17725945531551469906
+
+MojoGrimoire.Parse.sumRest 3216044968907013111
+
+MojoGrimoire.Parse.product 9883403118929123193
+
+MojoGrimoire.Parse.productRest 5655494640696246282
+
+MojoGrimoire.Parse.unaryExpr 5992742018282772956
+
+MojoGrimoire.Parse.chain 9622568664248983754
+
+MojoGrimoire.Parse.trailers 10429985576702424771
+
+MojoGrimoire.Parse.primary 714393214830022459
+
+MojoGrimoire.Parse.exprList 8653207499783105768
+```

@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Evaluation: readable blocks" =>
 
-:::moduleDocs (fingerprint := "17688636296596230047")
+:::moduleDocs
 :::
 
 The big-step evaluation of programs whose destruction is explicit.
@@ -44,7 +44,7 @@ origin argument fills the hidden variable it has when it is
 read, and the call's cleanup destroys the hidden variables it made last
 made first, by their numbers. When values are destroyed is in `MojoGrimoire.Interp.Machine`.
 
-:::readable MojoGrimoire.Interp.destroy MojoGrimoire.Interp.runBody MojoGrimoire.Interp.destroyOwned MojoGrimoire.Interp.placeRef MojoGrimoire.Interp.evalExpr MojoGrimoire.Interp.evalResult MojoGrimoire.Interp.dropAll MojoGrimoire.Interp.evalOperand MojoGrimoire.Interp.loadOperand MojoGrimoire.Interp.loadGetter MojoGrimoire.Interp.loadArgs MojoGrimoire.Interp.loadArg MojoGrimoire.Interp.evalLogic MojoGrimoire.Interp.evalArgs MojoGrimoire.Interp.callFun MojoGrimoire.Interp.evalCall MojoGrimoire.Interp.evalListArg MojoGrimoire.Interp.evalRef MojoGrimoire.Interp.execStmt MojoGrimoire.Interp.evalReturn MojoGrimoire.Interp.execWhile MojoGrimoire.Interp.execBlock (fingerprint := "6520130921885495087")
+:::readable MojoGrimoire.Interp.destroy MojoGrimoire.Interp.runBody MojoGrimoire.Interp.destroyOwned MojoGrimoire.Interp.placeRef MojoGrimoire.Interp.evalExpr MojoGrimoire.Interp.evalResult MojoGrimoire.Interp.dropAll MojoGrimoire.Interp.evalOperand MojoGrimoire.Interp.loadOperand MojoGrimoire.Interp.loadGetter MojoGrimoire.Interp.loadArgs MojoGrimoire.Interp.loadArg MojoGrimoire.Interp.evalLogic MojoGrimoire.Interp.evalArgs MojoGrimoire.Interp.callFun MojoGrimoire.Interp.evalCall MojoGrimoire.Interp.evalListArg MojoGrimoire.Interp.evalRef MojoGrimoire.Interp.execStmt MojoGrimoire.Interp.evalReturn MojoGrimoire.Interp.execWhile MojoGrimoire.Interp.execBlock
 *Definition: evaluation.* Every function below takes fuel and spends one
 unit at each step; with none left, the run stops with `outOfFuel`.
 
@@ -197,3 +197,49 @@ uses the same loading order and fills its hidden slot then. A literal
   it. A second such destruction of the empty place is stuck.
   `dropIfPresent p` inspects $`p` first and skips an empty place.
 :::
+
+```pins
+MojoGrimoire.Interp.destroy 5803670798812544535
+
+MojoGrimoire.Interp.runBody 7897460570388880212
+
+MojoGrimoire.Interp.destroyOwned 1721220060323317868
+
+MojoGrimoire.Interp.placeRef 18314297139061939336
+
+MojoGrimoire.Interp.evalExpr 7443650559537098435
+
+MojoGrimoire.Interp.evalResult 13705053303003861382
+
+MojoGrimoire.Interp.dropAll 9043577239811554050
+
+MojoGrimoire.Interp.evalOperand 11627326510967389687
+
+MojoGrimoire.Interp.loadOperand 1141080687314807978
+
+MojoGrimoire.Interp.loadGetter 16410254005165831616
+
+MojoGrimoire.Interp.loadArgs 17931424345602329905
+
+MojoGrimoire.Interp.loadArg 18238446453365895077
+
+MojoGrimoire.Interp.evalLogic 14969021657141232798
+
+MojoGrimoire.Interp.evalArgs 10438229567742509683
+
+MojoGrimoire.Interp.callFun 12665040619795759761
+
+MojoGrimoire.Interp.evalCall 5066127385197659727
+
+MojoGrimoire.Interp.evalListArg 10279252942049798918
+
+MojoGrimoire.Interp.evalRef 8401369797313757793
+
+MojoGrimoire.Interp.execStmt 14165401444200291079
+
+MojoGrimoire.Interp.evalReturn 11313486712974690198
+
+MojoGrimoire.Interp.execWhile 15056074693378482612
+
+MojoGrimoire.Interp.execBlock 10485332126775171105
+```
