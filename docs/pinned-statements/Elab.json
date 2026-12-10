@@ -46,6 +46,10 @@
       {
         "fingerprint": "3643095729477839036",
         "source": "/-- A struct with every `drop` erased from its methods. -/\ndef stripStruct (sd : StructDecl) : StructDecl :=\n  { sd with\n    init := sd.init.map stripFun\n    deinit := sd.deinit.map stripBlock\n    methods := sd.methods.map stripFun }"
+      },
+      {
+        "fingerprint": "1795107808964932398",
+        "source": "/-- A struct with every `drop` erased from its methods. -/\ndef stripStruct (sd : StructDecl) : StructDecl :=\n  { sd with\n    init := sd.init.map stripFun\n    deinit := sd.deinit.map stripBlock\n    methods := sd.methods.map stripFun }"
       }
     ]
   },
