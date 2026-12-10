@@ -22,9 +22,13 @@ The type phase follows the order of the compiler's first pass (#96 part
 
 1. A struct of the name of another struct or of a function comes first.
 2. Then the declarations in the order of the source. A free function's
-   signature and body: `main`'s parameters and result are resolved, and
-   then it must take nothing and return nothing, before its conventions
-   and its body; a function of the name of an earlier one fails at its
+   name is checked, then that it has at most one `out` parameter, and
+   then its signature is resolved parameter by parameter, so that a
+   struct that a list or an array parameter or result reaches is
+   resolved at the function's place
+   ([below](#resolving-a-structs-declaration)); `main`'s parameters and
+   result are resolved, and then it must take nothing and return nothing,
+   before its body; a function of the name of an earlier one fails at its
    place. A struct's own declaration, resolved unless a struct before it
    resolved it already ([below](#resolving-a-structs-declaration)), and
    then no two of its methods may have one name.
@@ -156,5 +160,27 @@ step 3; and resolving a struct's whole declaration from
 another's field, which would also report its two methods of one name
 there, where the pin does not.
 
-The model does not yet resolve a struct from a list or array type in a
-function's signature, where the pin does (#359).
+A free function's signature resolves a struct the same way, at the
+function's place (#359, `order/type_359_*`): a list or an array of the
+struct in a parameter, under any number of lists and arrays, or in the
+result, after the parameters, resolves that struct's declaration now. A
+`mut`, `var` or `ref` parameter resolves it only through a list or an
+array of lists or arrays: on the pin `mut x: List[Pair]` and `var x:
+Array[Pair, 1]` leave the cyclic `Pair` to its own place, after `g`'s
+body, while `mut x: List[List[Pair]]` resolves it at `g`; an `imm` or an
+`out` parameter resolves it through one list. A
+parameter of the struct's own type resolves nothing, nor does a type in
+the body. The parameters are resolved in their order, then the result, so
+of two bad structs the first parameter's comes first, and a parameter's
+bad struct comes before the result's. Two `out` parameters are
+rejected first; then each parameter is checked whole before the next: its
+type, a type that no declaration names being the error at the function,
+then a `deinit` convention, then its struct, then a name repeated from an
+earlier parameter, `duplicate`. So `def g(deinit x: Nope)` is the unknown
+type, `def g(x: List[Pair], deinit y: Int)` and `def g(x: Int, x:
+List[Pair])` are `Pair`'s cycle, and `def g(x: Int, x: Int, y: Nope)` is
+the duplicate (`order/type_359_*`, and `#guard`s for the messages of
+`deinit` and two `out` parameters, which have no class yet). The
+resolution comes before the function's body, so
+the error of a struct that the signature reaches comes before an error in
+the body (`type_359_*`).
