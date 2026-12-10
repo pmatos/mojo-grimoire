@@ -54,23 +54,42 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
-/-- The test of a struct by its `__bool__` that the expression `e` is
-(`boolTest`), also under the releases that elaboration puts around it. -/
-def boolTestOf : Expr → Option (Name × Expr)
-  | .withDrops e _ _ _ => boolTestOf e
-  | e => boolTest e
+/-- The error of the operator `op` on the operand `a` of type `ta`, found
+from the type alone: a method that the type lacks. The inversion that
+inference makes of a struct test's result lacks the `__invert__` of what
+the test gives (#420); any other operand is `unaryMisfit`'s. -/
+def unaryOperandMisfit (prog : Program) (op : UnOp) (_a : Expr) (ta : Option Ty) :
+    Option CheckError :=
+  match op with
+  | .invert =>
+    match ta with
+    | some t => if invertible prog t then none else some (.missingMethod t "__invert__")
+    | none => none
+  | _ => unaryMisfit prog op ta
 
 /-- The type of the result of the operator `op` on the operand `a` of type
-`ta`: a method that the type lacks first, then `unaryTy`. `not` on the
-test of a struct by its `__bool__` that inference made (`boolTestOf`)
-takes only a `Bool`: the compiler inverts any other result with its
-`__invert__`, which the model does not give yet, so `not` of an `Int`
-that `__bool__` gives is `typeMismatch`, as before #187 (#420). -/
-def methodUnaryTy (prog : Program) (op : UnOp) (a : Expr) (ta : Ty) : Except CheckError Ty :=
-  match unaryMisfit prog op (some ta) with
-  | some err => throw err
-  | none =>
-    if (boolTestOf a).isSome && ta != .bool then throw (.typeMismatch .bool ta) else unaryTy op ta
+`ta`: a method that the type lacks first, then `unaryTy`. The inversion
+that inference makes of a struct test's result is the `__invert__` of
+what the test gives (`invertTy`), so an `Int` gives an `Int`, a `Bool` a
+`Bool`, and a struct its method's result, where a type without
+`__invert__` is `missingMethod` (#420). -/
+def methodUnaryTy (prog : Program) (op : UnOp) (_a : Expr) (ta : Ty) : Except CheckError Ty :=
+  match op with
+  | .invert => invertTy prog ta
+  | _ =>
+    match unaryMisfit prog op (some ta) with
+    | some err => throw err
+    | none => unaryTy op ta
+
+/-- `unaryOperandMisfit` on an operand that is no test of a struct is the
+misfit of its type, and `methodUnaryTy` then gives `unaryTy`'s result. -/
+theorem methodUnaryTy_of_not_invert (prog : Program) (op : UnOp) (a : Expr) (ta : Ty)
+    (h : op ≠ .invert) :
+    methodUnaryTy prog op a ta =
+      (match unaryMisfit prog op (some ta) with
+        | some err => throw err
+        | .none => unaryTy op ta) := by
+  simp [methodUnaryTy]
 
 /-- Checks both possible lifetimes of the hidden cells of a short-circuit
 operation. The short path skips any cells that its right operand would

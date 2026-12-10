@@ -1,0 +1,11 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "booli 1",
+    "in",
+    "booli -1",
+    "out"
+  ],
+  "class": null,
+  "diagnostic": null
+}
