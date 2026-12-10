@@ -293,6 +293,16 @@ theorem elabFun_struct {L R : List Name} {P : List (Name × Ty)} (prog : Program
     (h : opBlock prog L R P fd.body = true) (slots : declaredBlock fd.body = []) :
     elabFun prog fd = fd := by
   have owned := ownedParams_struct params
+  have notDying : dyingParams prog fd.params = [] := by
+    apply dyingParams_nil
+    intro prm mem hd
+    rcases params prm mem with h | h
+    · obtain ⟨conv, -⟩ := scalarParam_parts h
+      rw [hd] at conv
+      rcases conv with c | c | c <;> cases c
+    · simp only [structParam, Bool.and_eq_true] at h
+      rw [hd] at h
+      cases h.1
   obtain ⟨name, ps, result, body, origin⟩ := fd
   have noOut : ∀ prm ∈ ps, prm.conv ≠ .out := by
     intro prm mem
@@ -310,10 +320,12 @@ theorem elabFun_struct {L R : List Name} {P : List (Name × Ty)} (prog : Program
   have partsNil : assignedParts prog (paramEnv ps) ps body = [] := by
     simp [assignedParts, orderedParts,
       scanBlock_parts_nil prog L R P h (paramEnv ps) [] (startHeld ps) []]
-  simp only at params h slots owned fresh partsNil
+  simp only at params h slots owned fresh partsNil notDying
+  have owned' : paramSlots [.owned, .mutable] ps = [] := owned
   have locals : ListLocalTypes L (paramEnv ps) := listLocalTypes_params ps fresh
-  simp [elabFun, outResult, resNone, tempBlock_struct prog fragment _ locals 0 body h, elabBody, owned, slots,
-    partsNil, paramParts, MojoGrimoire.Check.union, drops, MojoGrimoire.Elab.Slots.partsUnder]
+  simp [elabFun, outResult, resNone, tempBlock_struct prog fragment _ locals 0 body h, elabBody, slots,
+    partsNil, paramParts, MojoGrimoire.Check.union, drops, MojoGrimoire.Elab.Slots.partsUnder, notDying,
+    ownedSlots_eq prog ps notDying, owned']
   exact elabBlock_struct _ fragment rfl locals body _ h
 
 /-- A program of the fragment with no destructor-owned locals is itself

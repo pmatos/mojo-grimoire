@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "invalid call to '__contains__': value passed to 'value' cannot be converted from 'Bool' to 'Int'"
+}

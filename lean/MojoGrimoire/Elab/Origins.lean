@@ -187,7 +187,7 @@ def scopeAfter (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) : Slots ×
 
 /-- Slots in scope on entry to a body. The caller keeps its mutable
 parameters alive across a return, and the assigned parts of each one. -/
-def slotsOf (fieldwise : Option (List Name)) (parts : List Place) (params : List Param) :
+def slotsOf (fieldwise : List (Name × List Name)) (parts : List Place) (params : List Param) :
     Slots :=
   { fieldwise := fieldwise, parts := parts, aliases := [], binds := [],
     kept := paramSlots [.mutable] params ++ paramParts [.mutable] params parts }
