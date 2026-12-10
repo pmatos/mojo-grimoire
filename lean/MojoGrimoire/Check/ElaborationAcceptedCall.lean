@@ -21,7 +21,8 @@ theorem call_input_state (p : Program) (s out : State) (f : Name) (sig : Signatu
     requireInPlace f args
     rejectCalledVar p f (typeArgs p args)
     let locs ← locationArgs p sig.params args
-    let ks ← callOrder (ownArgs p args) (arityMisfit fit f sig.params.length args.length) locs
+    let ks ← callOrder (ownArgs p args)
+      (lateResolution p f <|> arityMisfit fit f sig.params.length args.length) locs
       (checkArgs p fit f .call sig.params args sig.params.length args.length)
     finishCall p asRef false f sig args ks
   have found : matching.run s = .ok (t,out) := by
@@ -31,12 +32,18 @@ theorem call_input_state (p : Program) (s out : State) (f : Name) (sig : Signatu
       simp only [places,List.map_nil] at checked
       rw [checkExprAs.eq_8] at checked
       · simp only [places,List.map_nil]
-        simpa only [callee] using checked
+        obtain ⟨_,mid,resolved,next⟩ := bind_success checked
+        have stable : mid = s := resolve_callee_state _ _ _ s mid () resolved
+        subst mid
+        simpa only [callee] using next
       · intro _ _ bad; cases bad
     | cons x xs =>
       simp only [places,List.map_cons] at checked
       rw [checkExprAs.eq_7] at checked
-      obtain ⟨_,mid,probe,next⟩ := bind_success checked
+      obtain ⟨_,between,resolved,typing⟩ := bind_success checked
+      have first : between = s := resolve_callee_state _ _ _ s between () resolved
+      subst between
+      obtain ⟨_,mid,probe,next⟩ := bind_success typing
       have stable : mid = s := type_first_state _ _ _ _ s mid () probe
       subst mid
       simp only [places,List.map_cons]

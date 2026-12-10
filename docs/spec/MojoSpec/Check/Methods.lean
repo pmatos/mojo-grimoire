@@ -121,8 +121,10 @@ operator's method; a binary operator's is `binaryMisfit`'s, with
 the comparisons of arrays and lists
 (`MojoGrimoire.Check.Compare`). A subscript of a struct that declares
 `__setitem__` but no `__getitem__` gives `missingMethod` of
-`__getitem__` when it is read (`missingGetter`); Mojo reports it once the
-subscript's receiver is typed, before its index (`rejectMissingGetter`).
+`__getitem__` when it is read (`missingGetter`), unless the setter's
+signature fails to resolve, whose error comes first; Mojo reports it once
+the subscript's receiver is typed, before its index
+(`rejectMissingGetter`).
 :::
 
 :::readable MojoGrimoire.Check.seqCompare MojoGrimoire.Check.seqCompare.modelled MojoGrimoire.Check.seqCompare.conforms
@@ -233,13 +235,6 @@ checked once, and an error inside it comes at once; a failed match waits
 for what comes after its argument (`deferMatch`).
 :::
 
-:::readable MojoGrimoire.Check.structMisfit (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit)
-*Definition: an operator method of the wrong count.* The method $`m` of
-a value of a struct type is an operator method that takes another number
-of operands, `self` among them, than its operator (`operatorMisfit`):
-the error Mojo reports as it resolves the method's signature. A value of any other type has none.
-:::
-
 :::readable MojoGrimoire.Check.rejectNoneCopy
 *Rule: no copy of `None`.* $`p.\mathsf{copy}()` with $`p` of type
 $`\mathsf{None}` is an unknown attribute: `None` has no `.copy()`, and
@@ -291,7 +286,7 @@ MojoGrimoire.Check.operandTy.sameTy 6380017588068979780
 
 MojoGrimoire.Check.lacks 14648264172538743248
 
-MojoGrimoire.Check.missingGetter 18099835363142547355
+MojoGrimoire.Check.missingGetter 4675537452988230838
 
 MojoGrimoire.Check.rejectMissingGetter 17438768939268257624
 
@@ -328,8 +323,6 @@ MojoGrimoire.Check.throughGetter 8183006692171022245
 MojoGrimoire.Check.callOrder 9754292265316904619
 
 MojoGrimoire.Check.arityMisfit 10957337802406929653
-
-MojoGrimoire.Check.structMisfit 185020710447029872
 
 MojoGrimoire.Check.rejectNoneCopy 15599202572189854255
 

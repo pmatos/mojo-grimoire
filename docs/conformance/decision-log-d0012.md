@@ -5,6 +5,32 @@ This page holds the programs and the evidence of
 whose summary stays in the decision log, so that the log stays within the
 file-size budget.
 
+## Summary
+
+The decision log held this summary of the entry until 2026-12-10,
+when it came to keep one line for each entry and the fields moved here
+(#853).
+
+- Date: 2026-11-21
+- Mojo release and commit: nightly 1.3.0.dev2026111905 (D-0007)
+- Programs: six in `tests/conformance/structs/`, `assign_target_*`,
+  listed [below](#programs).
+- Compiler: in `o = o`, or `b = a and b` where `b` decides, it destroys
+  the target's old value before it copies it, and reads the destroyed
+  value; its default level and `-O0` print different values
+  ([detail](#compiler)).
+- Model: copies the value, then destroys the old one.
+- Classification: compiler bug, for the whole family, the rows where the
+  levels agree included; ruled by the human on 2026-11-21 (#248),
+  provisional.
+- Decision and rationale: the fixed compiler destroys the old value at
+  its last use, as the pin does for any other target, at every level; a
+  target that is an operand and decides is copied, then its old value is
+  destroyed ([evidence](#evidence)). The model did
+  so already.
+- Upstream report: not filed; [the draft](compiler-bugs/d0012.json)
+  awaits the human.
+
 ## Programs
 
 The pin disagrees with the model on these six programs, which

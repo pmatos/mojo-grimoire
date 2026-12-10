@@ -148,6 +148,28 @@ theorem origin_weaker (prog : Program) (fd : FunDecl) (t u : Thunk Bool) (le : u
       rw [all os prms hm]
       simpa [hm, bind, Except.bind] using ok
 
+/-- The names of an origin that are accepted stay accepted when the test
+of a `read` parameter used by value holds less often. -/
+theorem originNames_weaker (prog : Program) (fd : FunDecl) (t u : Thunk Bool)
+    (le : u.get = true → t.get = true) :
+    (os : List Name) → originNames prog fd t os = .ok () → originNames prog fd u os = .ok ()
+  | [], _ => rfl
+  | o :: os, ok => by
+    unfold originNames at ok ⊢
+    cases hf : fd.params.find? (·.name == o) with
+    | none => simp [hf] at ok
+    | some q =>
+      simp only [hf] at ok ⊢
+      by_cases c : (q.conv == Conv.read && byValueIn prog q.ty) = true
+      · cases hu : u.get
+        · have rest : originNames prog fd t os = .ok () := by
+            cases ht : t.get <;> simp_all [bind, Except.bind]
+          simpa [c, hu] using originNames_weaker prog fd t u le os rest
+        · simp [c, le hu, bind, Except.bind] at ok
+      · simp only [Bool.not_eq_true] at c
+        simp only [c, Bool.false_and, Bool.false_eq_true, ite_false] at ok ⊢
+        simpa using originNames_weaker prog fd t u le os (by simpa using ok)
+
 theorem thunk_weaker (p : Program) {a b : FunDecl} (h : SameSig a b) (owner : Option (Option Name))
     (resolution : owner = none ∨ ResolutionKept p) :
     (Thunk.mk fun _ => owner.any fun s => resolvesBefore (elabProgram p) (s, b.name)).get = true →
@@ -205,12 +227,32 @@ theorem phase_bodies {exact : Bool} (p : Program) (strict : Bool) (ph : Phase) (
     apply carry
     change Carried exact (checkMethod p strict ph .ends sd.name fd)
       (checkMethod (elabProgram p) strict ph .ends sd.name (elabFun p fd))
-    have op : operatorMisfit (elabFun p fd) = operatorMisfit fd := rfl
-    have shape : checkMethodShape sd.name (elabFun p fd) = checkMethodShape sd.name fd := rfl
-    simp only [checkMethod, op, shape]
-    cases operatorMisfit fd with
-    | some err => intro r ev ok; simp [bind, Except.bind] at ok
-    | none => exact prefix_carried _ h
+    intro r ev ok
+    cases hm : methodSignature p sd.name fd (Thunk.mk fun _ => resolvesBefore p (some sd.name, fd.name)) with
+    | error e => simp [checkMethod, hm, bind, Except.bind] at ok
+    | ok token =>
+      have kept : methodSignature (elabProgram p) sd.name (elabFun p fd)
+          (Thunk.mk fun _ => resolvesBefore (elabProgram p) (some sd.name, (elabFun p fd).name)) = .ok () := by
+        rw [methodSignature_eq]
+        unfold methodSignature at hm ⊢
+        cases hs : checkSignature p fd with
+        | error e => simp [hs, bind, Except.bind] at hm
+        | ok _ =>
+          simp only [hs, bind, Except.bind] at hm ⊢
+          cases ho : originNames p fd (Thunk.mk fun _ => resolvesBefore p (some sd.name, fd.name))
+              (fd.origin.getD []) with
+          | error e => simp [ho] at hm
+          | ok _ =>
+            rw [originNames_weaker p fd (Thunk.mk fun _ => resolvesBefore p (some sd.name, fd.name))
+              (Thunk.mk fun _ => resolvesBefore (elabProgram p) (some sd.name, (elabFun p fd).name))
+              (fun hb => by
+                change resolvesBefore (elabProgram p) (some sd.name, fd.name) = true at hb
+                show resolvesBefore p (some sd.name, fd.name) = true
+                exact resolution _ hb) _ ho]
+            simpa only [ho] using hm
+      simp only [checkMethod, hm, bind, Except.bind] at ok
+      simp only [checkMethod, kept, bind, Except.bind]
+      exact h r ev ok
   deinits i sd has body mem := carry _ _
     (body_keeps p (.deinit i sd has body mem) strict ph false none (.inr resolution) (keeps _ _ (.deinit i sd has body mem)))
 
