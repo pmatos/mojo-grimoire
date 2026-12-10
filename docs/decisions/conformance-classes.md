@@ -107,7 +107,14 @@ Ordinary calls keep their classes, since the compiler names the misfit
 there: `typeMismatch` and `arityMismatch`. So does a literal passed to a
 function or a method, which the compiler converts and reports as "cannot
 be converted from list literal", and a literal with no expected type whose
-elements differ, which it reports as "not compatible". An ownership
+elements differ, which it reports as "not compatible". So does a mutable
+place of the wrong type passed to a `mut` parameter, of a function, a
+method or a nested call, which the compiler reports as "l-value of type
+'T' cannot be converted to reference of type 'U'", and one passed to a
+`ref` parameter, "cannot be converted from 'T' to ref 'U'":
+`diagnostics.json` maps both, matched whole, to `typeMismatch`, the class
+of the same misfit passed to a parameter of another convention (#865).
+An ownership
 error, such as `implicitCopy` or `uninitializedUse`, keeps its class, and
 so does an error inside an argument that the model checks before it finds
 the misfit. Where the order still differs from the compiler's is in
