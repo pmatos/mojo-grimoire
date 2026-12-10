@@ -118,6 +118,8 @@ theorem checkAssign_steady (prog : Program) {x y : Name} {e : Expr} (plain : pla
   have self : rejectBinarySelf prog (.var y) e = pure () := by
     unfold rejectBinarySelf
     split <;> simp [plainIndices]
+  have declaration : Steady x (rejectDeclaration prog y e) := fun s _ _ ok =>
+    absurd ok (rejectDeclaration_fails prog y e s _)
   unfold checkAssign
   simp only [self, pure_bind, rejectSetterOnly, rejectSubscriptTarget, valueSubscript, checkIndices_var,
     plainExpr_listUnknown plain, plainExpr_wrongIntLiteral plain, Option.isSome_none,

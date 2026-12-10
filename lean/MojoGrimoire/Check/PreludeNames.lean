@@ -1,10 +1,11 @@
 import MojoGrimoire.Core.Program
 
 /-!
-The names of the standard library's prelude that an assignment without
-`var` may not take as its target, as the pinned compiler reports it (#411),
-among them every trait of the prelude (#875). The lookup that uses them is
-the environment's (`MojoGrimoire.Check.Env`); the check of a struct's
+The names in scope in every Mojo program that an assignment without `var`
+may not take as its target (#411): the declarations of the standard
+library's prelude, every trait among them (#875), and the few names that
+Mojo itself puts in scope (#890). The lookup that uses them is the
+environment's (`MojoGrimoire.Check.Env`); the check of a struct's
 conformances uses the traits (`MojoGrimoire.Check.checkConformances`,
 #435).
 -/
@@ -32,19 +33,71 @@ def preludeTraits : List Name :=
    "Iterator", "KeyElement", "Movable", "RegisterPassable", "ReversibleRange", "Roundable",
    "Sized", "SizedRaising", "TrivialRegisterPassable", "Writable", "Writer"]
 
-/-- The names of the standard library's prelude that an assignment without
-`var` may not take as its target, as the pinned compiler says,
-"expression must be mutable in assignment" (#411): the names the model
-knows, the functions `len`, `print` and `range`, and the types `Int`,
-`Bool`, `None`, `NoneType` and `Array`; the functions `abs` and `min`,
-which #243 brings in, `max` and `pow`; `StringLiteral`; the types and
-functions probed for #436; and every trait of the prelude,
-`preludeTraits` (#875). A name of no declaration is the compiler's
+/-- The names in scope in every program that are not traits and that an
+assignment without `var` may not take as its target (#890): the types,
+aliases, functions and values of the standard library's prelude, the
+package `std`, and the names that the compiler itself defines,
+`__mlir_attr`, `__mlir_deferred_attr`, `__mlir_deferred_type`, `__mlir_op`,
+`__mlir_type` and `__is_run_in_comptime_interpreter`. Every identifier of
+the pinned compiler's `std.mojoc` and of its executables was probed as
+`NAME = 1` and as `NAME += 1` in a function: these names and
+`preludeTraits` are exactly those it reports as "expression must be
+mutable in assignment", and "expression must be mutable for in-place
+operator destination", but `List` and `deinit`, which the parser does not
+read as a name, the first a type and the second a keyword. -/
+def preludeNonTraits : List Name :=
+  ["AddressSpace", "AnyOrigin", "Array", "BFloat16", "Bool", "BorrowedFileDescriptor", "Byte",
+   "Codepoint", "DType", "Dict", "Error", "FileHandle", "Float16", "Float32", "Float4_e2m1fn",
+   "Float64", "Float8_e4m3fn", "Float8_e4m3fnuz", "Float8_e5m2", "Float8_e5m2fnuz",
+   "Float8_e8m0fnu", "FloatLiteral", "ImmOpaquePointer", "ImmOrigin", "ImmPointer", "ImmSpan",
+   "ImmStaticOrigin", "ImmStringSlice", "ImmStringSpan", "ImmUnsafeAnyOrigin",
+   "ImmUntrackedOrigin", "ImmutAnyOrigin", "InlineLevel", "Int", "Int128", "Int16", "Int256",
+   "Int32", "Int64", "Int8", "IntLiteral", "MutAnyOrigin", "MutOpaquePointer", "MutOrigin",
+   "MutPointer", "MutSpan", "MutUnsafeAnyOrigin", "MutUntrackedOrigin", "Never", "None",
+   "NoneType", "OpaquePointer", "Optional", "OptionalImmPointer", "OptionalMutPointer",
+   "OptionalPointer", "Origin", "OriginSet", "ParameterList", "Pointer", "RawFileDescriptor",
+   "SIMD", "SIMDLength", "Scalar", "Slice", "Some", "SomeTypeList", "Span", "StaticString",
+   "StopIteration", "String", "StringLiteral", "StringSlice", "StringSpan", "Tuple", "TypeList",
+   "UInt", "UInt128", "UInt16", "UInt256", "UInt32", "UInt64", "UInt8", "UnsafeAnyOrigin",
+   "UntrackedOrigin", "VariadicList", "VariadicPack", "__is_run_in_comptime_interpreter",
+   "__mlir_attr", "__mlir_deferred_attr", "__mlir_deferred_type", "__mlir_op", "__mlir_type",
+   "abs", "all", "alloc", "any", "ascii", "atof", "atol", "bin", "breakpoint", "chr",
+   "debug_assert", "divmod", "doc_hidden", "enumerate", "filter", "hash", "hash_bytes", "hex",
+   "index", "input", "iter", "len", "map", "materialize", "max", "min", "next", "oct", "open",
+   "ord", "partition", "pow", "print", "range", "rebind", "rebind_var", "reflect", "repr",
+   "reversed", "round", "slice", "sort", "std", "swap", "zip"]
+
+/-- The names that an assignment without `var` may not take as its target,
+as the pinned compiler says, "expression must be mutable in assignment"
+(#411): those that are not traits, `preludeNonTraits` (#890), and the
+traits, `preludeTraits` (#875). A name of no declaration is the compiler's
 "implicit declaration", which has no class. -/
 def preludeNames : List Name :=
-  ["len", "print", "range", "abs", "min", "max", "pow", "Int", "Bool", "None", "NoneType",
-   "Array", "StringLiteral", "Dict", "Optional", "Float64", "UInt", "Tuple", "Span",
-   "Error", "Some", "ord", "chr", "hash", "swap", "repr", "reversed", "enumerate", "zip",
-   "input"] ++ preludeTraits
+  preludeNonTraits ++ preludeTraits
+
+/-- The names of `preludeNonTraits` that are values whose type has neither
+`__getitem__` nor `__setitem__`, each with its type where the model has
+one: `None`; `__is_run_in_comptime_interpreter`, a `Bool`; the origins
+`ImmStaticOrigin`, `ImmUnsafeAnyOrigin`, `ImmUntrackedOrigin`,
+`ImmutAnyOrigin`, `MutAnyOrigin`, `MutUnsafeAnyOrigin` and
+`MutUntrackedOrigin`; and the package `std`. The compiler reports a
+subscript of one, assigned to, as "'T' is not subscriptable", before the
+subscript's indices and the value. -/
+def unsubscriptablePreludeNames : List (Name × Ty) :=
+  [("None", .noneType), ("__is_run_in_comptime_interpreter", .bool),
+   ("ImmStaticOrigin", .unknown), ("ImmUnsafeAnyOrigin", .unknown),
+   ("ImmUntrackedOrigin", .unknown), ("ImmutAnyOrigin", .unknown), ("MutAnyOrigin", .unknown),
+   ("MutUnsafeAnyOrigin", .unknown), ("MutUntrackedOrigin", .unknown), ("std", .unknown)]
+
+/-- The names of `preludeNonTraits` whose assignment types its value before
+it reports that the name may not change: `None` and
+`__is_run_in_comptime_interpreter`. The compiler reports `None = zz` as
+"use of unknown declaration 'zz'", where it reports `len = zz` as
+"expression must be mutable in assignment"; an augmented assignment,
+`None += zz`, reports the name first, as for any other. The model reports
+first only a name of the value that names nothing in scope: the value's
+other errors, which the compiler also reports first, are #942's. -/
+def valueFirstPreludeNames : List Name :=
+  ["None", "__is_run_in_comptime_interpreter"]
 
 end MojoGrimoire.Check
