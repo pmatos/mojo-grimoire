@@ -45,9 +45,9 @@ of the prelude, `preludeTraits`, so that `Sized = 1` and `Writer += 1` may
 not change their trait either. The names `Set`, `Stringable`, `isinstance`
 and `sum` are not prelude declarations, so their assignments keep
 `unknownVariable`, as does `String`, which is outside the subset. A struct
-or a function of the program of that name hides it: an assignment to a
-function of the program is outside the subset, and one to a struct of the
-program is `unknownVariable`. `List` reads as a type, so `List = e` is too.
+or a function of the program of that name hides it, and an assignment to
+that declaration is `immutablePlace` as well. `List` reads as a type, so
+`List = e` is outside the subset.
 A name of no declaration is Mojo's "implicit declaration", which has no
 class.
 :::

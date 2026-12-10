@@ -59,7 +59,7 @@ private def prints (ls out : List String) : Bool :=
 #guard preludeTraits.all preludeNames.contains
 #guard preludeTraits.length == 30
 -- A variable, a parameter or a field named after a trait is assigned as
--- any other; a function of that name hides the trait.
+-- any other, and a function of that name is called as any other.
 #guard prints (mainOf ["var Sized = 1", "Sized = 2", "print(Sized)"]) ["2"]
 #guard prints (mainOf ["if True:", "    var Iterator = 1", "    Iterator = 2",
     "    print(Iterator)"]) ["2"]
