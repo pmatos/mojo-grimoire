@@ -1,5 +1,4 @@
 import MojoGrimoire.Soundness.ScalarStore
-import MojoGrimoire.Soundness.RefPush
 
 /-!
 The frame admits shared cells. The example is a frame in which the
@@ -8,9 +7,7 @@ reference `r`, bound with `ref r = x`, shares the cell of the owned `Int`
 restated `ScalarFrame` holds of it, so its new conditions are not vacuous,
 and writing `x` keeps it.
 Two `read` parameters may share a cell where a call binds them too
-(`ParamsApart`). Binding a reference with `ref r = y` keeps any frame,
-whether or not `y` holds a value, as the shared proof's `ref` statements
-need.
+(`ParamsApart`).
 -/
 
 namespace MojoGrimoireTest.Soundness.SharedFrame
@@ -84,17 +81,6 @@ theorem shared {prog : Program} (noDeinit : NoDeinit prog) :
 theorem writeShared {prog : Program} (noDeinit : NoDeinit prog) :
     ScalarFrame prog (#[.int 1, .int 2].set! 0 (.int 5)) (setVar.go x [r, x, a, b]) env :=
   (shared noDeinit).writeVar (by simp) rfl rfl rfl (by simp [x]) rfl (intCell x 5 (.inl rfl) rfl rfl)
-
-/-- Binding `r` with `ref r = y`, to the variable `y` that is no reference,
-keeps any frame, whether or not `y` holds a value: `r` gets the binding
-that the run gives it, at `y`'s cell (`ScalarFrame.pushRef`). -/
-theorem pushRef {prog : Program} {store : Array Value} {vars : List VarState} {env : Env}
-    (frame : ScalarFrame prog store vars env) {y : Name} {w : VarState} {by_ : Binding}
-    (found : vars.find? (·.name == y) = some w) (plain : ScalarAccess w.access)
-    (bound : env.lookup y = some by_) {v : VarState} {m : Bool}
-    (fresh : vars.find? (·.name == v.name) = none) (access : v.access = .alias [.var y] m false false) :
-    ScalarFrame prog store (v :: vars) ((v.name, ⟨by_.ref, false, by_.ty, true⟩) :: env) :=
-  frame.pushRef bound found (by rcases plain with h | h | h <;> rw [h] <;> simp) (.var bound) fresh access
 
 /-- Two `read` parameters may be bound to one cell. -/
 theorem readParamsShare :

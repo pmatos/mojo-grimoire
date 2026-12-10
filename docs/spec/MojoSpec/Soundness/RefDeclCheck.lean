@@ -17,7 +17,7 @@ Each variable of the frame is no reference, or a reference into one whole variab
 :::
 
 :::readable MojoGrimoire.Soundness.refVar_check
-*Theorem: what validation of a `ref` binding to a variable does.* Let the variable `y` be one whose binding may point into no temporary. When validation accepts `ref x = y`, then `y` is in scope and `x` is fresh. Validation adds one variable named `x`, of the type of `y`, that holds no value of its own. It is a reference whose origins are the places that `y` may be, and it may point into no temporary. Nothing else changes.
+*Theorem: what validation of a `ref` binding to a variable does.* Let the variable `y` be one whose binding may point into no temporary. When validation accepts `ref x = y`, then `y` is in scope and `x` is fresh. Validation adds one variable named `x`, of the type of `y`, with no part recorded as moved or uninitialized. It is a reference whose origins are the places that `y` may be, and it may point into no temporary. Nothing else changes.
 :::
 
 :::readable MojoGrimoire.Soundness.checkedRefDeclStmt

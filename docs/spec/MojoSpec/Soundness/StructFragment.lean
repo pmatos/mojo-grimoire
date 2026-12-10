@@ -33,7 +33,7 @@ A declaration of the fragment binds no reference name. A `ref` binding of the fr
 :::
 
 :::readable MojoGrimoire.Soundness.opFun_parts
-A function of the fragment has scalar and struct parameters, none named like a list local or a reference, no reference origin, a scalar or `None` result and a body of the fragment.
+A function of the fragment has scalar and struct parameters, none named like a list local, no reference origin, a scalar or `None` result and a body of the fragment.
 :::
 
 :::readable MojoGrimoire.Soundness.opFun_refs

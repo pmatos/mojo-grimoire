@@ -25,16 +25,6 @@ open MojoGrimoire.Core MojoGrimoire.Check
 
 namespace ScalarCheck
 
-/-- A loop whose every step yields the state it is given is that state. -/
-theorem forIn_yield {α β : Type} (xs : List α) (f : α → β → CheckM (ForInStep β))
-    (skip : ∀ x ∈ xs, ∀ b, f x b = pure (.yield b)) (b : β) :
-    forIn xs b f = pure b := by
-  induction xs generalizing b with
-  | nil => rfl
-  | cons x xs ih =>
-    rw [List.forIn_cons, skip x (by simp), pure_bind]
-    exact ih (fun y hy => skip y (by simp [hy])) b
-
 /-- The variable that `vars` finds for the name `x`, if any, is no
 reference bound with `ref`. -/
 def PlainVar (vars : List VarState) (x : Name) : Prop :=
@@ -210,7 +200,8 @@ theorem recheckIntElemArgsReads (prog : Program) (s : Check.State) :
           exact ih args marks
 /-- The arguments of a call to a function with scalar and struct
 parameters that are passed as locations, where the parameters take the
-arguments, are the variables passed `mut`. -/
+arguments and no variable passed `mut` is a reference bound with `ref`,
+are the variables passed `mut`. -/
 theorem scalarLocationArgs {prog : Program} {P : List (Name × Ty)} {s : Check.State} (fragment : OpFunctions prog) :
     ∀ (params : List Param) (args : List Expr),
       (∀ prm ∈ params, ArgParam prog prm) →

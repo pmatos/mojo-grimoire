@@ -93,8 +93,8 @@ end Overwrites
 
 /-- Running code from the variables `env` to the variables `result` changed
 no cell of `old` that `env` does not name, and each variable it added is
-in a cell that `old` did not have, or, a reference bound with `ref`, in
-the cell of one of `env`. -/
+in a cell that `old` did not have or in the cell of one of `env`, as a
+reference bound with `ref` is. -/
 structure Confined (env result : Env) (old new : Array Value) : Prop where
   size : old.size ≤ new.size
   outside : ∀ i < old.size, (∀ b ∈ env, b.2.ref.loc ≠ i) → new[i]? = old[i]?
@@ -145,8 +145,8 @@ theorem push {env : Env} {b : Name × Binding} {store : Array Value} (w : Value)
     · exact .inr (.inl (Nat.le_of_eq loc.symm))
     · exact .inl mem
 
-/-- Binding a reference in the cell of one of the variables changes
-nothing and is confined. -/
+/-- Adding a variable, such as a reference, in the cell of one of the
+variables changes nothing and is confined. -/
 theorem alias {env : Env} {b : Name × Binding} {store : Array Value}
     (shared : ∃ c ∈ env, c.2.ref.loc = b.2.ref.loc) : Confined env (b :: env) store store := by
   refine ⟨Nat.le_refl _, fun _ _ _ => rfl, fun x mem => ?_⟩

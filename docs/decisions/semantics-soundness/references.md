@@ -123,7 +123,7 @@ reference to an `Int` or a `Bool` variable `y`. The reference is bound to
   `checkedAliasVar` for reads and `checkArg_refMut` for `mut` arguments.
   For `r = e`, `checkAssign_refVar` gives `y` initialized only after `e`
   is checked; `refAssign_entry` carries it back to entry, under premises
-  the feature PR is to discharge (below).
+  that step 2 discharges (below).
 - **A write overwrites `y`'s cell** (`execRefAssign`): with a scalar of the
   same type, in the store that `e` left. `e` may change the cell first,
   through a call that is passed `y` `mut`: `r = set(x) + r` prints `8 8`
@@ -171,11 +171,11 @@ and records when `r`, bound with `ref` to an `Int` or a `Bool` variable
   and of `two(r, q)` with both bound to `x` (`checkExclusive_same`).
   These facts are about the parts of a call: the location of each
   argument (`locationArgs_mutVar`), its check, the check of exclusivity
-  and the change recorded. The feature PR composes them over the whole
-  call.
+  and the change recorded. The writes PR of step 2 composes them over
+  the whole call.
 
 They admit no new program. `refAssign_entry` uses `checkAssign_refVar`;
-the feature PR (`RefFunctions`) is to use them all.
+the reads and writes PRs of step 2 (`37-2-grammar`) are to use the rest.
 `MojoGrimoireTest/Check/RefWrites.lean` feeds them the state that `var x:
 Int = 1` and `ref r = x` leave, and pins fifteen programs with the
 reference compiler's outcomes.
@@ -208,9 +208,9 @@ and changes no pinned statement.
 `MojoGrimoireTest/Soundness/SharedFrame.lean` shows the conditions are not
 vacuous: a frame holds with `r` and `x` in one cell and two `read`
 parameters in another (`shared`), a write to `x` keeps it
-(`writeShared`), binding `ref r = y` keeps any frame, whether or not `y`
-holds a value (`pushRef`), and two `read` parameters may share a cell
-where a call binds them (`readParamsShare`).
+(`writeShared`), and two `read` parameters may share a cell where a call
+binds them (`readParamsShare`). Binding `ref r = y` keeps any frame,
+whether or not `y` holds a value (`ScalarFrame.pushRef`).
 
 **Initialization on entry to `r = e`** (`refAssign_entry`): an accepted
 `r = e`, with `r` bound to `y`, records changes only and gives `e` the
@@ -234,9 +234,10 @@ Not done here:
 ## Step 2: the shared grammar binds references
 
 `37-2-grammar` adds `ref r = y` to the shared grammar, in three PRs. The
-first, binding, admits no new program and changes no pinned statement:
-no fragment theorem admits references until `RefFunctions`
-(`37-2-feature`).
+first, binding, changes no pinned statement and admits no program into a
+pinned fragment: no pinned fragment admits references until
+`RefFunctions` (`37-2-feature`). The internal fragment `OpFunctions`
+does, so `runOpFunctions` covers a body that binds references.
 
 - **The grammar** (`opStmt`): a function's references are the names its
   `ref` bindings declare (`refNames`). `ref r = y` binds one of them to a
@@ -259,7 +260,7 @@ no fragment theorem admits references until `RefFunctions`
   reference into the variable that `y` resolves to (`refVar_check`), and
   the run binds `r` where `y`'s binding points (`RunsStmt.refVar`). A
   chain resolves to its root, so `ref q = r` after `ref r = x` points
-  into `x`. `ScalarFrame.pushRef` lifts the test of the same name and
+  into `x`. `ScalarFrame.pushRef` replaces the test of the same name and
   generalizes it to chains. A reference shares the cell of its root, so
   `Confined` now lets a variable added by a run live in the cell of one
   of the starting variables.

@@ -125,7 +125,7 @@ theorem listLocalTypes_params {L : List Name} (params : List Param)
   exact False.elim (fresh prm here (by rwa [same]))
 
 /-- The suffix's type environment keeps the list-local classification
-after a statement that introduces no reference binding. -/
+after a statement that binds no list name with `ref`. -/
 theorem ListLocalTypes.scopeAfter {L : List Name} {env : TyEnv} (types : ListLocalTypes L env)
     (prog : Program) (slots : Slots) (s : Stmt)
     (refs : ∀ x e, s = .refDecl x e → x ∉ L)

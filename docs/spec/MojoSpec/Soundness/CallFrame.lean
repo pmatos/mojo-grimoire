@@ -13,7 +13,7 @@ open MojoSpecSite
 A function body starts with its parameters as its only variables, each bound to a cell, so the only cells it may change are those of its parameters and the ones it allocates. The frame of a body lets two parameters share a cell only when both are `read` parameters, which the body never changes; a call gives each `read` parameter a cell apart from the others. A `read` or `var` parameter is in a new cell; a `mut` parameter is in the cell of the caller's variable passed to it, which the body may overwrite with another scalar of the same type. A struct parameter is in the cell of a temporary that the call made, which the body keeps whole. Every other cell of its caller keeps its contents across the call.
 
 :::readable MojoGrimoire.Soundness.ScalarValue.unique MojoGrimoire.Soundness.Overwrites MojoGrimoire.Soundness.Confined
-A complete scalar has one type. One store overwrites another, for some variables, when it is at least as large and every cell of the other keeps its contents, except that a cell of one of the variables that holds a scalar may come to hold another scalar of the same type. A run from some variables to others is confined when the store only grows, every cell of the old store that none of the starting variables names keeps its contents, and every variable added along the way lives in a cell that the old store did not have or, a reference bound with `ref`, in the cell of one of the starting variables.
+A complete scalar has one type. One store overwrites another, for some variables, when it is at least as large and every cell of the other keeps its contents, except that a cell of one of the variables that holds a scalar may come to hold another scalar of the same type. A run from some variables to others is confined when the store only grows, every cell of the old store that none of the starting variables names keeps its contents, and every variable added along the way lives in a cell that the old store did not have or in the cell of one of the starting variables, as a reference bound with `ref` does.
 :::
 
 :::readable MojoGrimoire.Soundness.Overlaps MojoGrimoire.Soundness.Overlaps.root
@@ -29,7 +29,7 @@ A run that changes nothing is confined, and so is one that only overwrites cells
 :::
 
 :::readable MojoGrimoire.Soundness.Confined.push MojoGrimoire.Soundness.Confined.alias MojoGrimoire.Soundness.Confined.set
-Declaring a variable in a cell just past the end of the store is confined, and so is binding a reference in the cell of one of the variables, or writing the cell of one of the variables.
+Declaring a variable in a cell just past the end of the store is confined, and so is adding a variable, such as a reference, in the cell of one of the variables, or writing the cell of one of the variables.
 :::
 
 :::readable MojoGrimoire.Soundness.Returns MojoGrimoire.Soundness.Returns.narrow MojoGrimoire.Soundness.ParamCells MojoGrimoire.Soundness.ParamCells.nil MojoGrimoire.Soundness.ParamCells.plain

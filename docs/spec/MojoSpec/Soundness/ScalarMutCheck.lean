@@ -12,8 +12,8 @@ open MojoSpecSite
 
 In a program of the fragment of struct parameters, the argument of a `mut` parameter is a variable, and it is the only place passed as a location: an `Int` or a `Bool` passed `read` or `var` is copied, and a struct parameter takes a construction, which is located nowhere. The exclusivity of the call's arguments compares these variables only, and holds only when they are pairwise distinct. Once its arguments are checked, the call records each of them as changed. Every reference bound with `ref` points into a whole variable, so recording a change of a variable invalidates nothing.
 
-:::readable MojoGrimoire.Soundness.ScalarCheck.forIn_yield MojoGrimoire.Soundness.ScalarCheck.PlainVar MojoGrimoire.Soundness.ScalarCheck.resolveScalar
-A loop whose every step yields the state it is given gives that state. A variable that is no reference bound with `ref` is the one place it may be.
+:::readable MojoGrimoire.Soundness.ScalarCheck.PlainVar MojoGrimoire.Soundness.ScalarCheck.resolveScalar
+A variable that is no reference bound with `ref` is the one place it may be.
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarCheck.recordScalar MojoGrimoire.Soundness.ScalarCheck.changePlaceReads
@@ -50,8 +50,6 @@ When the arguments of a call are where their parameters take them, the places th
 :::
 
 ```pins
-MojoGrimoire.Soundness.ScalarCheck.forIn_yield 4870783237064728329
-
 MojoGrimoire.Soundness.ScalarCheck.PlainVar 6602381828651944969
 
 MojoGrimoire.Soundness.ScalarCheck.resolveScalar 3507848515445467416
