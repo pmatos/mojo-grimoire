@@ -17,7 +17,12 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::
 
 An assignment without `var` to a declaration, rather than to a variable,
-is `immutablePlace` before its value. A declaration is a struct or a
+is `immutablePlace` before its value. `None` and
+`__is_run_in_comptime_interpreter` are the exception: in their assignment
+a name of the value that names nothing in scope comes first, so that
+`None = zz` and `None = [None, zz]` are `unknownVariable`, unless it is an
+augmented assignment, `None += zz`, which is `immutablePlace` at once. An
+explicit `None = None + zz` reads as the augmented one. A declaration is a struct or a
 function of the program, or a name of the standard library's prelude that
 the program does not hide with a struct or a function of its own, when no
 variable in scope has its name.
@@ -26,15 +31,33 @@ A subscript of a function, or of a prelude name, is `immutablePlace` too.
 The place is read from its variable outward, each index expression is
 checked in turn, and only then does the declaration's immutability come,
 before an index that does not fit and before the value. A subscript of a
-struct of the program, a field of a declaration and a transfer are left to
-the rules that report their own error.
+value of the prelude whose type has no subscript, such as `None[0] = 1` or
+`MutAnyOrigin[0] = 1`, is `notAList` instead, before its index
+expressions and its value. A subscript of a struct of the program, a field
+of a declaration and a transfer are left to the rules that report their
+own error.
 
 :::readable MojoGrimoire.Check.indexRoot MojoGrimoire.Check.checkIndexExprs MojoGrimoire.Check.declarationTarget MojoGrimoire.Check.rejectSubscriptTarget
 *Definition: assignment targets.* The root of a place, where every step
 from it is a subscript, is the name it starts from. Rejecting a target
-that is a subscript of a prelude name first checks its index expressions
-from the innermost out, each as a value of its own, and then reports that
-the target may not change.
+that is a subscript of a prelude name reports a value whose type has no
+subscript at once; otherwise it first checks its index expressions from
+the innermost out, each as a value of its own, and then reports that the
+target may not change.
+:::
+
+:::readable MojoGrimoire.Check.augmentsSelf MojoGrimoire.Check.valueRoots MojoGrimoire.Check.valuesRoots MojoGrimoire.Check.placeRoots MojoGrimoire.Check.typeValueFirst MojoGrimoire.Check.rejectDeclaration MojoGrimoire.Check.rejectDeclaration_fails
+*Definition: rejecting a declaration as a target.* A value augments the
+name $`x` when it is $`x + e'`, $`x - e'` or $`x * e'`, as an augmented
+assignment reads. The roots of a value are the names it reads as
+variables, from left to right. Rejecting a declaration $`x` assigned the
+value $`e`, when $`x` is a name of the prelude whose value comes first and
+$`e` does not augment it, first reports the first root of $`e` that names
+nothing in scope: no variable, not `Self`, no name of the prelude, and no
+struct or function of the program. It then reports that $`x` may not change.
+
+*Fact: rejecting a declaration fails.* Rejecting a declaration as a target
+never succeeds.
 :::
 
 ```pins
@@ -44,5 +67,19 @@ MojoGrimoire.Check.checkIndexExprs 10404265979296896951
 
 MojoGrimoire.Check.declarationTarget 9786299789517558135
 
-MojoGrimoire.Check.rejectSubscriptTarget 2823876606815061131
+MojoGrimoire.Check.rejectSubscriptTarget 17118697336925320768
+
+MojoGrimoire.Check.augmentsSelf 16053968489848081586
+
+MojoGrimoire.Check.typeValueFirst 16350860887477700853
+
+MojoGrimoire.Check.rejectDeclaration 13826158358927729432
+
+MojoGrimoire.Check.rejectDeclaration_fails 9971762176883140962
+
+MojoGrimoire.Check.valueRoots 5146646218954898877
+
+MojoGrimoire.Check.valuesRoots 10503216167565017236
+
+MojoGrimoire.Check.placeRoots 2976876527592480159
 ```
