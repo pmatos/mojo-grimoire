@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Constructs outside the subset: readable blocks" =>
 
-:::moduleDocs (fingerprint := "8927303217811200303")
+:::moduleDocs (fingerprint := "5733905642350210485")
 :::
 
 The constructs outside the subset of Mojo that this specification covers.
@@ -21,7 +21,7 @@ The constructs outside the subset of Mojo that this specification covers.
 This specification says nothing of a program outside the subset: it
 neither accepts nor rejects it, since Mojo may accept it. Every exclusion
 is temporary, since the goal is a specification of the whole of Mojo.
-Five constructs are outside the subset today:
+Six constructs are outside the subset today:
 
 - a string literal anywhere but as an argument of a call of the standard
   library's `print`, a statement or a value, also written
@@ -37,7 +37,9 @@ Five constructs are outside the subset today:
 - the overloads of a name that the subset does not resolve: of `print`,
   `len` or `range`, of a method that the language calls by an operator, a
   subscript, a test, a call of a value, a construction or a copy, and of a
-  name that a call names ambiguously.
+  name that a call names ambiguously;
+- a `List[…]` or an `Array[…]` whose name a struct of the program takes,
+  since the struct takes no type arguments.
 
 Which repeated declarations Mojo takes as overloads, and which of them the
 subset keeps, is the section "Overloads the subset keeps". A repeated
@@ -59,17 +61,13 @@ reported, at the line where the statement that holds it starts, or for an
 overload at the line of the `def` that repeats the name, as
 `outside the subset: line N: MESSAGE`.
 
-:::readable MojoGrimoire.Parse.Outside MojoGrimoire.Parse.ReadError MojoGrimoire.Parse.outsideString MojoGrimoire.Parse.outsideOutSelf MojoGrimoire.Parse.outsideRange MojoGrimoire.Parse.outsideLoopExit MojoGrimoire.Parse.outsideFunValue MojoGrimoire.Parse.outsideOverload MojoGrimoire.Parse.outSelfOutside MojoGrimoire.Parse.loopExit (pin := MojoGrimoire.Parse.loopExits) (fingerprint := "3574219025236324671")
-*Definition: constructs outside the subset.* A construct outside the
-subset is reported with the line where the statement that holds it starts
-and what it is: a string literal outside `print`, a call of `range`
-outside $`\mathsf{List}[T](\ldots)`, a $`\mathsf{break}` or
-$`\mathsf{continue}` statement, which reads as a call with no arguments
-of a callee of that name (`loopExit`), a function of the program used as
-a value, or an overloaded function or method, or a free function with an
-`out` parameter named `self` (`outSelfOutside`), which is the result under
-the name `self`. The text of a file is no program of the subset when it
-has a syntax error or such a construct.
+:::readable MojoGrimoire.Parse.outSelfOutside MojoGrimoire.Parse.loopExit (pin := MojoGrimoire.Parse.loopExits) (fingerprint := "11343499186517442247")
+*Definition: two constructs found without their bodies.* A
+$`\mathsf{break}` or $`\mathsf{continue}` statement reads as a call with
+no arguments of a callee of that name (`loopExit`), which names the
+construct. A free function with an `out` parameter named `self`
+(`outSelfOutside`) is outside the subset at its declaration: it is the
+result under the name `self`.
 :::
 
 :::readable MojoGrimoire.Parse.funValue (fingerprint := "8318866092176132597")
@@ -128,14 +126,14 @@ the name, reported at the line of its `def`; each name is decided once, at
 its first repeat.
 :::
 
-:::readable MojoGrimoire.Parse.FunDecl.outside MojoGrimoire.Parse.outsideSubset MojoGrimoire.Parse.Outside.first MojoGrimoire.Parse.parseSubset (fingerprint := "3068830451351287532")
+:::readable MojoGrimoire.Parse.FunDecl.outside MojoGrimoire.Parse.outsideSubset MojoGrimoire.Parse.parseSubset (fingerprint := "6248447083300354586")
 *Definition: constructs in a program.* The functions, methods,
 initializers and destructors are walked in the order of the file, each
 with its parameters in scope, and the first construct is reported at the
-line recorded for its statement. `parseSubset` reads a
-file, fails with its syntax error or the first construct outside the
-subset, an overload or one in a body, whichever comes first in the file,
-the overload on a tie, and otherwise gives the program that `parse`
-gives. The construct is reported as
+line recorded for its statement. `parseSubset` reads a file, fails with
+its syntax error or the first construct outside the subset, a type
+argument, an overload or one in a body, whichever comes first in the file,
+the type argument and then the overload on a tie, and otherwise gives the
+program that `parse` gives. The construct is reported as
 `outside the subset: line N: MESSAGE`.
 :::

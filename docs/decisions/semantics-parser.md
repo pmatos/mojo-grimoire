@@ -11,7 +11,7 @@ FILE` prints the program back as the parser reads it, before inference
 (#499; [lean-model.md](lean-model.md#the-printer)). It fails with a syntax
 error, line and message, on what it cannot read, and the constructs it
 reads but the subset excludes end with exit 3 too
-([below](#outside-the-subset)). These choices hold:
+([semantics-subset.md](semantics-subset.md#outside-the-subset)). These choices hold:
 
 - A struct's conformances give its copying: `ImplicitlyCopyable` implicit,
   and so `TrivialRegisterPassable`, which implies it on the pinned
@@ -52,6 +52,30 @@ reads but the subset excludes end with exit 3 too
   it as `valueAsType`
   ([conformance-classes.md](conformance-classes-types.md#types-that-a-variable-hides),
   #193).
+- A struct of the program whose name is that of a builtin type binds that
+  name in every type of the program, wherever it stands: `Int` and `Bool`
+  in a parameter, a result, a field, a variable and the elements of a
+  `List[…]` or an `Array[…]` are the struct, before `Self` is resolved and
+  before inference writes the types the program does not (`bindBuiltinNames`,
+  #452). `NoneType` is read as a struct name, so a program's struct of that
+  name binds as the others do; with no such struct, the compiler's
+  `NoneType` is the type of `None`, which the model does not read, and it
+  rejects the name as `unknownVariable`. `None` is a keyword, so no struct
+  takes it. A literal keeps the builtin type, which the struct
+  does not take: `5` is an `IntLiteral` and `True` is a `Bool`, so
+  `var x: Int = 5` is `typeMismatch` beside a struct named `Int`, and a
+  `read` `Int` parameter of the struct is a location in an origin, as the
+  compiler reports it. `Int(…)`, `Bool(…)` and `NoneType(…)` construct the
+  program's struct where it is declared; with no such struct, `Int(…)` and
+  `Bool(…)` are the compiler's builtin conversions, which the model does
+  not read yet, and it rejects them as `unknownFunction` (#452's probe).
+  `List[…]` or `Array[…]` where the program declares a struct of that name
+  is outside the subset: the compiler rejects the type argument with
+  "'List' has no free parameters; remove the extra binding", which has no
+  class, and the model exits 3 at the line of the name
+  (`shadowApplication`). `List` or `Array` with no `[…]` stays a syntax
+  error, which the compiler accepts for the program's struct and for the
+  standard library's type with an elided element type.
 - A function, a method, an initializer or a destructor declared with
   `fn`, also after a decorator, and `fn` where a statement or an
   expression starts or as the name of a `var` or `ref` declaration, is a
@@ -164,144 +188,6 @@ reads but the subset excludes end with exit 3 too
 
 ## Outside the subset
 
-A program outside the subset ends with exit 3, never with a checker error
-class: a class claims that Mojo rejects the program, and the compiler may
-accept it. The human ruled this on 2026-11-20. What the parser cannot read
-is a syntax error, as above. The parser reads the excluded constructs
-below, and `MojoGrimoire.Parse.Subset` finds them (#180). Each one needs
-only the syntax and the names in scope, so the check runs on the parsed program
-before inference, which rewrites `p += e` and a `print` statement that
-is a call into other forms. The program is outside the subset wherever the
-construct stands, whatever other error it has; a syntax error anywhere
-comes first. The driver prints `outside the subset: line N: MESSAGE` on
-standard error and exits with 3. `N` is the line where the statement that
-holds the first construct in the order of the file starts, or for an
-overload the line of the `def` that repeats the name, and `MESSAGE`
-names the construct: `` a string literal outside `print` ``,
-`` a call of `range` outside `List[T](...)` ``, `` a `break` statement ``,
-`` a `continue` statement ``, `` the function `f` used as a value ``,
-`` an overloaded function `f` `` or `` an overloaded method `S.m` ``.
-
-Overloads of a free function, and of a method that a program calls by
-its name, `p.m(…)` or `S.m(…)`, are not excluded (#417): inference keeps
-each declaration of the set under a name of its own (`f`, `f$1`, …) and
-makes each call name the declaration that fits its arguments best, by the
-fewest implicit conversions, then the fewest convention mismatches, then
-the fewest bound parameters, as the pin picks them. A call that none
-fits is "no matching function in call to 'f'", `noMatchingInit`, or "no
-matching method in call to 'm'" for `p.m(…)`, `noMatchingMethod`. Two
-declarations of one name whose parameters, but `out` ones, match are a
-redefinition unless their results tell them apart: a result of a type not
-used by value, from an `out` parameter, differs from one of such a type
-from `-> T` or from an `out` parameter of another name, so `def f() -> T`
-and `def f(out r: S)` are overloads, and `def f(out r: Int)` and
-`def f(out q: Int)`, `def f(out r: S)` and `def f(out r: T)`, or
-`def f()` and `def f(out r: S)` are not.
-
-The excluded constructs, each temporary:
-
-- A string literal anywhere but as an argument of a call of the standard
-  library's `print`, a statement or a value, such as `P("a")` (#175),
-  `len("a")`, `xs["a"]` or `List[Int](range(u + "a"))`. The Phase 1 subset
-  that the human approved
-  ([process.md](process.md#phase-1-the-core-calculus-in-lean)) has no
-  string type, and `print` alone takes string literals
-  ([semantics.md](semantics.md#the-static-checker)). A variable or a
-  parameter named `print`, or a function or a struct of the program of
-  that name, makes a `print` call a call of it, so its string literals are
-  outside the subset too (#244). Covering them is #238.
-- A call of the standard library's `range` anywhere but as the one
-  argument of `List[T](…)`, such as `var r = range(3)`, `len(range(3))`
-  or `List[Int](range(p.x + range(2)))`: the human ruled on 2026-11-19
-  that the model takes `range` only there (#121). A variable or a parameter in scope, or
-  a struct or a function of the program, named `range` hides it, as in a
-  call (#176). A destructor's body has `self` alone in scope, as in the
-  checker. Covering a range as a value is #239.
-- The statements `break` and `continue`, wherever they stand: in a loop,
-  in a block on the line of its `:`, or outside any loop, which the
-  compiler rejects after parsing ("'break' is not inside a loop"). The
-  human ruled on 2026-11-22 (#268) that they are excluded now and
-  supported after #96's flow parts, so that the flow checks across loop
-  exits are written once. The parser reads each as a call of a callee of
-  its name, which no function or struct of a program has. As names, both are keywords: a
-  variable, a parameter, a function or a field named `break` or
-  `continue` is a syntax error, as the compiler fails to parse it
-  ([conformance-parse-rejections.md](conformance-parse-rejections.md)). A
-  method's name in a struct and the name after `.` may be either word, or
-  any other keyword, as in the compiler (#278). Supporting the two
-  statements is #276.
-- A function of the program used as a value: any use but a call of it, such as `var x = f`, `print(f)`, `[f, f]`, `f == f`,
-  `g(f)`, `return f`, or `f.x`, since the function is no place. An assignment target, `f = 5` or `f += 1`, is
-  `immutablePlace` (#431); a subscript of it, `f[0] = 1`, stays outside,
-  where the pin says `immutablePlace`. A variable or parameter of its
-  name hides it for the rest of its block, and a field or method of its
-  name is no use of it. Names of the standard library, structs and methods
-  are not covered. The human
-  ruled 2026-11-30 (#197) that functions as values exit 3 for now
-  (#409), pending #418.
-- Two functions, or two methods of one struct, initializers included, of
-  one name that the compiler takes as overloads, by the same ruling
-  (#408), where the model does not resolve their calls yet: overloads of
-  `print`, `len` or `range`, whose names are the standard library's too;
-  of a method that the language calls by a construct of its own, an
-  operator, a subscript, a test, a call of a value, a construction or a
-  copy, whose name is a special name `__m__`, initializers included, or
-  `copy`; and of a name that a call names ambiguously, "ambiguous call to
-  'f'", whose class waits for a ruling (#761). The compiler takes
-  declarations of one name as overloads when each is valid alone, no two
-  are a redefinition, as above, and the name is no free `main`, no
-  destructor (`__deinit__` or `__del__`, which takes `deinit self` or
-  `var self` alone), no struct's, no field's of the method's struct, nor
-  a method of a struct declared twice; a declaration is valid alone
-  unless it repeats a parameter name, has a parameter or result type that
-  is not one of the program, such as `Self` outside a struct, `List[None]`
-  or a function, a `deinit` parameter outside a method or not of its
-  struct's type, an `out self` outside `__init__` that declares a result,
-  has no parameter after it, or has one that is not of the struct's type,
-  a first parameter that is not a method's `self`, an `__init__` without
-  `out self`, an origin that names no parameter passed as a location, or
-  an operator method of the wrong number of operands. Otherwise the
-  checker reports `duplicate` for a redefinition, as ruled on 2026-12-02
-  (#319); "cannot overload on return type" awaits a mapping (#761). An `__init__` of a
-  `@fieldwise_init` struct that repeats the synthesized initializer is
-  `duplicate` (`repeatsFieldwise`, #449); one that is an overload of it is
-  not excluded yet, and the parser keeps the explicit `__init__` alone, so
-  the model calls it where the compiler may pick the synthesized one, or
-  rejects a call that only the synthesized one fits (#417). A second
-  `__init__` of one signature is no overload: the compiler rejects it as a
-  redefinition, and the checker compares the initializers it accepts alone
-  (`repeatedInit`) for the `duplicate` it reports at the struct's
-  declaration, before its fields' types (#419). A second destructor, under either name, is
-  `duplicate`: the parser keeps every declaration in source order, and the
-  checker reports the redefinition where the compiler resolves the
-  struct (#364). A destructor's parameter may have any name in the
-  compiler; the model records it as `self`, as it does a method's
-  receiver, so a body that names it otherwise is rejected, a limitation
-  the method's receiver has too (#364). A destructor is declared `deinit
-  self` or `var self`; the compiler accepts either, warns that `__del__`
-  is deprecated, which the model does not record, and crashes when a
-  value of a struct whose destructor takes `var self` is destroyed, so
-  the model runs it as the fixed compiler would and no suite program
-  instantiates such a struct (#364).
-
-Constructs that the checker still rejects with a class where the compiler
-accepts them, and that no ruling puts outside the subset, are not
-excluded: they wait for the human's ruling. The type `String` and the
-standard-library calls that the model lacks are #243; the others are
-#183, #198 and #222.
-
-The suite cannot compare exit 3, so it holds no program with one of
-these constructs. The human ruled on 2026-11-21 (#180) that the four suite
-programs that held one leave the suite, and `#guard` tests in
-`MojoGrimoireTest.Parse.Subset` pin their exit 3, line and message:
-`rejected/range_string_argument` and `rejected/range_of_range`, which the
-compiler rejects as `noMatchingInit`, and
-`rejected/no_matching_method_index_string` and
-`rejected/no_matching_method_pop_string`, as `noMatchingMethod`. #238 and
-#239 list them, so that covering the construct brings them back.
-
-Every exclusion is temporary. The goal is a model of the whole of Mojo, so
-each excluded construct is future work, not a boundary of the design. Only
-the human adds a construct to the excluded list. An agent never excludes a
-construct to make a disagreement with the compiler go away, because the
-suite cannot compare exit 3 and would hide it.
+The constructs that the subset excludes, with each one's ruling, are on
+[a page of their own](semantics-subset.md#outside-the-subset); the parser
+page keeps their names and the model's exit code 3 above.

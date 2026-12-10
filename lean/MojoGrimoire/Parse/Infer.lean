@@ -181,7 +181,9 @@ def inferProgram (prog : Program) : Program :=
 
 /-- The program of the core calculus that the program `raw`, as parsed,
 stands for: the types that a variable hides are marked (`markHidden`), then
-`Self` is resolved, then inference fills in what the program leaves open. -/
+`Self` is resolved, then inference fills in what the program leaves open.
+The parser has already bound the builtin type names that the program's
+structs take (`MojoGrimoire.Parse.parseLines`). -/
 def inferRaw (raw : Program) : Program :=
   inferProgram (resolveSelf (markHidden raw))
 

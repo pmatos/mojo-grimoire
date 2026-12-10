@@ -100,10 +100,12 @@ the variables of an inner block do not leave it.
 parameters, and each destructor from `self`. The values a function returns
 are expected to have its result type, unless it returns a reference: then
 none is expected, since a literal is no place. Reading a program splits
-its text into tokens and reads its syntax, marks the types whose name a
-variable hides (`markHidden`), replaces `Self` in each struct's methods
-(`resolveSelf`), gives each declaration of a set of overloads a name of
-its own (`renameOverloads`), and then infers inside every declaration
+its text into tokens and reads its syntax, binds the builtin type names
+that a struct of the program takes (`bindBuiltinNames`), marks the types
+whose name a variable hides (`markHidden`), replaces `Self` in each
+struct's methods (`resolveSelf`), gives each declaration of a set of
+overloads a name of its own (`renameOverloads`), and then infers inside
+every declaration
 (`inferRaw`).
 The initializers a struct declares before its last (`replacedInits`) are
 left as written: nothing runs them. The constructs outside the subset
