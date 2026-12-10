@@ -203,13 +203,19 @@ are:
   the right of `and` and `or`.
 :::
 
-:::readable MojoGrimoire.Check.boolTestOf MojoGrimoire.Check.methodUnaryTy
+:::readable MojoGrimoire.Check.unaryOperandMisfit MojoGrimoire.Check.methodUnaryTy MojoGrimoire.Check.methodUnaryTy_of_not_invert
 *Rule: the result of a unary operator, once its operand is checked.* A
 method that the operand's type lacks is `missingMethod`; otherwise the
-result is `unaryTy`'s. $`\mathsf{not}` on a struct's `__bool__` call
-that inference made, also with releases around it, takes only a
-$`\mathsf{Bool}`: on any other result Mojo applies its `__invert__`,
-which the model does not give yet, so it is `typeMismatch`.
+result is `unaryTy`'s. $`\mathsf{not}` on the test of a struct by its
+`__bool__` that inference made (`UnOp.invert`), also with releases
+around it, applies the $`\mathsf{\_\_invert\_\_}` of what the test gives
+(`invertTy`): an $`\mathsf{Int}` gives an $`\mathsf{Int}`, a
+$`\mathsf{Bool}` its negation, and a struct its method's result. A
+result without one is `missingMethod`, a method whose `self` is `mut` is
+`immutablePlace`, and one that takes another number of operands is
+`arityMismatch`. The misfit is found from the operand's type before the
+operand is checked (`unaryOperandMisfit`), and on an operand that is no
+such test the result is `unaryTy`'s (`methodUnaryTy_of_not_invert`).
 :::
 
 ```pins
@@ -221,7 +227,7 @@ MojoGrimoire.Check.heldLeft 4267705005494167558
 
 MojoGrimoire.Check.readsSelf 8923632973696637579
 
-MojoGrimoire.Check.initializerLit 8983490664575081690
+MojoGrimoire.Check.initializerLit 16838533993984921838
 
 MojoGrimoire.Check.boolRhsMisfit 8541837579043754099
 
@@ -229,11 +235,13 @@ MojoGrimoire.Check.checkBinary 12205807172554318837
 
 MojoGrimoire.Check.structMisfit 185020710447029872
 
-MojoGrimoire.Check.boolTestOf 3533024260809479746
-
-MojoGrimoire.Check.methodUnaryTy 15289410267713311368
+MojoGrimoire.Check.methodUnaryTy 6478928700362987877
 
 MojoGrimoire.Check.convertedConstraint 2210411593374791807
 
 MojoGrimoire.Check.conversionConstraint 14867411479822687685
+
+MojoGrimoire.Check.unaryOperandMisfit 9620977725649584197
+
+MojoGrimoire.Check.methodUnaryTy_of_not_invert 8110415850885734035
 ```

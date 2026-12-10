@@ -106,7 +106,10 @@ theorem formTyReads {prog : Program} {P : List (Name × Ty)} {s : Check.State} :
     apply CheckReads.bind (findVarReads f s)
     intro _ _
     split <;> exact CheckReads.pure _ trivial
-  | .unary .., _ => by rw [Check.formTy_unary]; exact CheckReads.pure _ trivial
+  | .unary op a, _ => by
+    cases op <;> first
+      | (rw [Check.formTy_invert]; exact CheckReads.pure _ trivial)
+      | (rw [Check.formTy_unary prog _ a (by decide)]; exact CheckReads.pure _ trivial)
   | .binary op a b, h => by
     simp only [opArg, opExpr, Bool.and_eq_true] at h
     rw [Check.formTy_binary]
