@@ -9,8 +9,8 @@ checking `e` and the construction leave. `refAssign_entry` carries that
 back to entry when both checks only read the state, and every reference in
 scope points into a whole variable (`VarOrigins`). Every frame of the
 shared grammar has `VarOrigins` (`LocalVars.varOrigins`), and
-`refAssign_scalar` discharges the reads for a right-hand side that names
-no reference.
+`refAssign_scalar` discharges the reads for a right-hand side of the
+shared grammar, which may read through references.
 -/
 
 namespace MojoGrimoire.Soundness

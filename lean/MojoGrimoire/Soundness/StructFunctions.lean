@@ -254,10 +254,10 @@ theorem fieldArg_uses {prog : Program} {L : List Name} {P : List (Name × Ty)} :
       simp only [fieldArg, fieldExpr] at h
       split at h <;> simp_all
     simp only [avoids, Bool.or_eq_true] at avoid
+    rw [opListUses_call_nil, Bool.or_eq_true]
     rcases avoid with len | elems
-    · rw [opListUses, Bool.or_eq_true]
-      exact .inl (Bool.and_eq_true_iff.mpr ⟨len, by simp [namesRef_nil]⟩)
-    · simp [opListUses, fieldArgs_noElemMut fields, fieldArgs_uses args fields elems]
+    · exact .inl len
+    · simp [fieldArgs_noElemMut fields, fieldArgs_uses args fields elems]
   | .unary _ a, h, avoid => by
     simp only [fieldArg, fieldExpr, avoids] at h avoid
     simpa only [opListUses] using fieldArg_uses a (fieldArg_of_expr h) avoid
