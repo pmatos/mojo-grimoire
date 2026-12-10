@@ -238,19 +238,19 @@ $`p` itself.
 :::
 
 ```pins
-MojoGrimoire.Parse.inferPlace 8727814849259766149
+MojoGrimoire.Parse.inferPlace 13838682978538503023
 
-MojoGrimoire.Parse.inferExpr 2195320005217465118
+MojoGrimoire.Parse.inferExpr 2724217987495076001
 
-MojoGrimoire.Parse.inferArgs 9564837831229481954
+MojoGrimoire.Parse.inferArgs 17755868355736695218
 
-MojoGrimoire.Parse.inferArg 7016576502457453764
+MojoGrimoire.Parse.inferArg 4954901520524129969
 
-MojoGrimoire.Parse.inferLenArgs 9469553225669911644
+MojoGrimoire.Parse.inferLenArgs 8509937245266280921
 
-MojoGrimoire.Parse.inferLenLiteral 6312817935442669455
+MojoGrimoire.Parse.inferLenLiteral 3776600130736893498
 
-MojoGrimoire.Parse.inferList 12924537012160720409
+MojoGrimoire.Parse.inferList 748304814689087742
 
-MojoGrimoire.Parse.inferArgsWith 15510219642048331135
+MojoGrimoire.Parse.inferArgsWith 17880874892042245836
 ```

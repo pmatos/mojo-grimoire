@@ -96,11 +96,11 @@ elements written so, separated by `, ` between brackets: `[1, 2]`,
 ```pins
 MojoGrimoire.Interp.Value 12529127514392099857
 
-MojoGrimoire.Interp.Value.narrow 5637886072563424102
+MojoGrimoire.Interp.Value.narrow 775067687977388809
 
-MojoGrimoire.Interp.Value.narrowList 16327093453823331189
+MojoGrimoire.Interp.Value.narrowList 7091505305601234052
 
-MojoGrimoire.Interp.Value.narrowFields 17843613118816842230
+MojoGrimoire.Interp.Value.narrowFields 1607708793633781147
 
 MojoGrimoire.Interp.Value.toInt 3673682416954134371
 
@@ -110,19 +110,19 @@ MojoGrimoire.Interp.Value.get 14151686101398707740
 
 MojoGrimoire.Interp.Value.set 18352611741237834368
 
-MojoGrimoire.Interp.Value.blank 16641343923993417211
+MojoGrimoire.Interp.Value.blank 7956340735042751120
 
-MojoGrimoire.Interp.Value.blankFields 1139021811190915313
+MojoGrimoire.Interp.Value.blankFields 5861370613691964971
 
-MojoGrimoire.Interp.Value.empty 12277712548606674051
+MojoGrimoire.Interp.Value.empty 8279328205847098272
 
-MojoGrimoire.Interp.Value.emptyFields 6816547399111917257
+MojoGrimoire.Interp.Value.emptyFields 9824977049308823509
 
-MojoGrimoire.Interp.Value.initialized 13720446795583884834
+MojoGrimoire.Interp.Value.initialized 11755311158326225389
 
-MojoGrimoire.Interp.Value.initializedFields 12899024839641942410
+MojoGrimoire.Interp.Value.initializedFields 15885648977083793936
 
-MojoGrimoire.Interp.Value.initializedElems 1796675542995610781
+MojoGrimoire.Interp.Value.initializedElems 798360869285900260
 
 MojoGrimoire.Interp.Value.show 1774423499796692930
 ```

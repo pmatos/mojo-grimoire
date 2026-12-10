@@ -39,9 +39,9 @@ A statement or a block of the fragment of list locals whose calls run no code of
 ```pins
 MojoGrimoire.Soundness.opListInit 13351377961871182566
 
-MojoGrimoire.Soundness.opStmt 5122818697856501960
+MojoGrimoire.Soundness.opStmt 16632780336786440928
 
-MojoGrimoire.Soundness.opBlock 9870619167822340528
+MojoGrimoire.Soundness.opBlock 8469409884171300459
 
 MojoGrimoire.Soundness.opFun 1920000479658699500
 

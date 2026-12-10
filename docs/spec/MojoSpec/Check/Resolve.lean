@@ -61,11 +61,11 @@ method is matched by name in its struct's members (`isMethod`).
 ```pins
 MojoGrimoire.Check.tyStructs 3149716551477957748
 
-MojoGrimoire.Check.exprNames 5150027597492942520
+MojoGrimoire.Check.exprNames 2605953138456864592
 
-MojoGrimoire.Check.exprsNames 16000765103514284553
+MojoGrimoire.Check.exprsNames 10515181044483768416
 
-MojoGrimoire.Check.placeNames 15471255506738517687
+MojoGrimoire.Check.placeNames 3108426930570931298
 
 MojoGrimoire.Check.stmtsNames 3270641566466675328
 

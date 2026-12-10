@@ -41,9 +41,9 @@ A statement or a block of the scalar fragment is one of this fragment with no li
 :::
 
 ```pins
-MojoGrimoire.Soundness.avoids 5218315518020212462
+MojoGrimoire.Soundness.avoids 3310216697207698023
 
-MojoGrimoire.Soundness.avoidsList 3845470719616581039
+MojoGrimoire.Soundness.avoidsList 6736268427956211115
 
 MojoGrimoire.Soundness.avoidsList_eq_all 11440273743164629694
 
@@ -51,13 +51,13 @@ MojoGrimoire.Soundness.avoids_nil 14266757255485300564
 
 MojoGrimoire.Soundness.listInit 14075525540619210672
 
-MojoGrimoire.Soundness.listStmt 16060739429521391383
+MojoGrimoire.Soundness.listStmt 18328566236853874579
 
-MojoGrimoire.Soundness.listBlock 16176430846302476763
+MojoGrimoire.Soundness.listBlock 8379612630095411222
 
-MojoGrimoire.Soundness.listNames 16997933060209450659
+MojoGrimoire.Soundness.listNames 14866934848393458515
 
-MojoGrimoire.Soundness.listNamesBlock 6842097221022918069
+MojoGrimoire.Soundness.listNamesBlock 7274955604325013759
 
 MojoGrimoire.Soundness.listFun 3513744922820769134
 

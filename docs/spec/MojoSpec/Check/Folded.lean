@@ -79,17 +79,17 @@ MojoGrimoire.Check.comparison 2038475999043577893
 
 MojoGrimoire.Check.Folding.binary 9203931234427908895
 
-MojoGrimoire.Check.Expr.folding 13051698982837317011
+MojoGrimoire.Check.Expr.folding 8028913464593039646
 
-MojoGrimoire.Check.Expr.listFolds 173984533979800646
+MojoGrimoire.Check.Expr.listFolds 9198554740982584950
 
-MojoGrimoire.Check.Place.folds 3056634810870542830
+MojoGrimoire.Check.Place.folds 16115783116871587724
 
 MojoGrimoire.Check.condFolds 7552271442700063592
 
-MojoGrimoire.Check.Stmt.folds 12480223433702008681
+MojoGrimoire.Check.Stmt.folds 18219540318037856000
 
-MojoGrimoire.Check.blockFolds 17970098992922776118
+MojoGrimoire.Check.blockFolds 6358119318407006564
 
 MojoGrimoire.Check.programFolds 2233693498239859019
 

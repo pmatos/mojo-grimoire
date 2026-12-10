@@ -55,11 +55,11 @@ MojoGrimoire.Check.TypeCleanup.Frame.phase 9217085751475089068
 
 MojoGrimoire.Check.TypeCleanup.Frame.extends 14534949115695740351
 
-MojoGrimoire.Check.TypeCleanup.releasesIn 1411907756777487550
+MojoGrimoire.Check.TypeCleanup.releasesIn 13091648906708312658
 
-MojoGrimoire.Check.TypeCleanup.releasesPlace 508214609916880441
+MojoGrimoire.Check.TypeCleanup.releasesPlace 11646292615007439175
 
-MojoGrimoire.Check.TypeCleanup.releasesList 10541500118003359159
+MojoGrimoire.Check.TypeCleanup.releasesList 8075384869403454361
 
 MojoGrimoire.Check.TypeCleanup.releases_withDropsOf 6604108255975742634
 
