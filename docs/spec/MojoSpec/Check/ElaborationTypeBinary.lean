@@ -35,7 +35,7 @@ MojoGrimoire.Check.TypeCleanup.join_aligned 2797582964872976866
 
 MojoGrimoire.Check.TypeCleanup.logic_quiet 7587092351126081290
 
-MojoGrimoire.Check.TypeCleanup.operandCheck 15905066921427071899
+MojoGrimoire.Check.TypeCleanup.operandCheck 8986377853490615613
 
 MojoGrimoire.Check.TypeCleanup.logic_drops 299282335576115456
 ```

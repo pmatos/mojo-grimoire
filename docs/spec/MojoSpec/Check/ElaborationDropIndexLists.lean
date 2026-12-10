@@ -53,7 +53,7 @@ MojoGrimoire.Check.TypeCleanup.wrapped_notInt 18231218162453726206
 
 MojoGrimoire.Check.TypeCleanup.passValue_read 13896754993431820388
 
-MojoGrimoire.Check.TypeCleanup.arg_notInt 1897046977907581646
+MojoGrimoire.Check.TypeCleanup.arg_notInt 5445474150747638923
 
 MojoGrimoire.Check.TypeCleanup.intElems_fits 10096934622074561745
 

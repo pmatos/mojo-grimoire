@@ -55,7 +55,7 @@ theorem swapBelow (p : Program) (n : Nat) : SwapBelow p n := by
       requireOwnOrigin := fun q hb => requireOwnOrigin_step p q (ih _ hb)
       typePlace := fun q hb => typePlace_step p q (ih _ hb)
       checkArgs := fun fit callee load prms args k m hb => checkArgs_step p fit callee load prms args k m (ih _ hb)
-      checkArg := fun fit callee prm load e hb => checkArg_step p fit callee prm load e (ih _ hb) }
+      checkArg := fun fit callee prm load e rest hb => checkArg_step p fit callee prm load e rest (ih _ hb) }
 
 /-- The expression checker is the same action under the elaborated
 program as under the source program. -/
@@ -97,6 +97,6 @@ theorem checkArgs_eq (p : Program) (fit : Fit) (callee : Name) (load : ArgLoad) 
 
 theorem checkArg_eq (p : Program) (fit : Fit) (callee : Name) (prm : Param) (load : ArgLoad) (e : Expr) :
     checkArg (elabProgram p) fit callee prm load e = checkArg p fit callee prm load e :=
-  (swapBelow p (5 * sizeOf e + 4)).checkArg fit callee prm load e (by omega)
+  (swapBelow p (5 * sizeOf e + 4)).checkArg fit callee prm load e none (by omega)
 
 end MojoGrimoire.Check.SwapPreservation

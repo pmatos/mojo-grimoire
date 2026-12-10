@@ -1,4 +1,4 @@
-import MojoGrimoire.Check.Expr
+import MojoGrimoire.Check.ArgOrderFacts
 
 /-! Successful scalar checks inspect the current frame. The type checker
 may reject an expression at an earlier diagnostic, but a successful
@@ -38,6 +38,11 @@ theorem bind {α β : Type} {x : CheckM α} {f : α → CheckM β} {s} {P Q}
     have next : (f a).run sa = .ok (b, s') := by simpa [hx, Except.bind, StateT.run] using ok
     rw [eq] at next
     exact k a ha sa.changes b s' next
+
+/-- A check that succeeds exactly where one that reads does reads too. -/
+theorem agrees {α : Type} {x y : CheckM α} {s} {post : α → Prop} (h : CheckReads x s post)
+    (same : SameOk y x) : CheckReads y s post :=
+  fun c a s' ok => h c a s' ((same _ _).mp ok)
 
 theorem fail {α : Type} {s} {post : α → Prop} (err : CheckError) :
     CheckReads (throw err) s post := by
