@@ -74,6 +74,12 @@ theorem evalScalarReturn {prog : Program} {vars env m e t ret fuel}
           change Executes (do pure (Result.value (← readRef ⟨loc, []⟩))) m _ ret
           exact (readRoot slot full).bindExec (Executes.pure
             ⟨⟨_, rfl, full.valueOf⟩, frame.cleanupBindings, Confined.refl env m.store⟩)
+      | refVar found access scalar init =>
+        obtain ⟨b, w, loc, cell, bound, owned, at_, slot, root, typed⟩ := frame.refCell found access scalar
+        have full := typed (init trivial w root)
+        simp only [bound, owned, at_, Bool.false_eq_true, ite_false]
+        exact (readRoot slot full).bindExec (Executes.pure
+          ⟨⟨_, rfl, full.valueOf⟩, frame.cleanupBindings, Confined.refl env m.store⟩)
       | field _ _ _ notVar => exact absurd rfl (notVar x)
     · apply ((frame.eval (calls.mono (Nat.le_succ n)) typed valueTy).value.mono (ret' := ret)
         (fun v store h => h) (fun _ _ h => h.elim)).bind

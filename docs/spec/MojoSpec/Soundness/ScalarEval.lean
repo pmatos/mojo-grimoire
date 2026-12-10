@@ -29,7 +29,7 @@ In a valid scalar conjunction or disjunction, both operands have the result type
 :::
 
 :::readable MojoGrimoire.Soundness.evalTyped MojoGrimoire.Soundness.evalScalarTyped
-When every function is safe to call with less fuel, in a scalar frame, where each local has a cell in the store, successful evaluation of a well-typed expression overwrites the store for the variables of the frame and returns a value of its type; a field read gives the scalar in the field, a construction gives a whole value of its struct, a call gives back a value of its function's result type, and the standard library's `len` of an `Int` or of a list variable gives an `Int`. The proof of a conjunction or disjunction follows the order of `and` and `or`. Otherwise the step or stack-depth budget is exhausted, or an index is out of bounds. This property holds for values, delayed operands and results.
+When every function is safe to call with less fuel, in a scalar frame, where each local has a cell in the store, successful evaluation of a well-typed expression overwrites the store for the variables of the frame and returns a value of its type; a read through a reference gives the scalar in the cell it points at, a field read gives the scalar in the field, a construction gives a whole value of its struct, a call gives back a value of its function's result type, and the standard library's `len` of an `Int` or of a list variable gives an `Int`. The proof of a conjunction or disjunction follows the order of `and` and `or`. Otherwise the step or stack-depth budget is exhausted, or an index is out of bounds. This property holds for values, delayed operands and results.
 :::
 
 ```pins

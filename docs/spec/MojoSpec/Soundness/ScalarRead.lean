@@ -18,6 +18,10 @@ of a run.
 *Definition: how a scalar variable is held.* A scalar variable is held as an owned local or a `var` parameter, as a `read` parameter, or as a `mut` parameter. None is a reference bound with `ref`.
 :::
 
+:::readable MojoGrimoire.Soundness.ScalarAccess.notAlias
+A local or a parameter of the fragment is no reference bound with `ref`.
+:::
+
 :::readable MojoGrimoire.Soundness.ReadsAs
 A read-only computation returns the indicated value and preserves the machine, or stops when its fuel or depth budget is exhausted.
 :::
@@ -32,6 +36,8 @@ A scalar slot whose reference resolves to a complete value can be read, with or 
 
 ```pins
 MojoGrimoire.Soundness.ScalarAccess 6546593601179981310
+
+MojoGrimoire.Soundness.ScalarAccess.notAlias 5585989875931758494
 
 MojoGrimoire.Soundness.ReadsAs 12746027245151985575
 

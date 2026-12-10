@@ -96,7 +96,7 @@ theorem checkedPlaceExprStmt {prog : Program} {sig : FunDecl} {s : Check.State} 
   rw [Check.checkSimple_expr_place]
   cases p with
   | var x =>
-    obtain ⟨out, notR⟩ := opListUses_var avoid
+    have out := opListUses_var avoid
     have notP : P.lookup x = none := by simpa [opExpr] using h
     have tyReads : CheckReads (Check.placeTy prog (.var x)) s
         (fun _ => ∃ v, s.vars.find? (·.name == x) = some v) := by
@@ -110,9 +110,11 @@ theorem checkedPlaceExprStmt {prog : Program} {sig : FunDecl} {s : Check.State} 
     intro _ ⟨v, found⟩
     have name : v.name = x :=
       eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
-    have scalar := locals.scalar (List.mem_of_find?_eq_some found) (by rw [name]; exact out)
-      (by rw [name]; exact notR) (by rw [name]; exact notP)
-    exact CheckReads.pure s ⟨v.ty, .var found scalar.1 scalar.2 (fun absurd => absurd.elim)⟩
+    have mem := List.mem_of_find?_eq_some found
+    rcases locals v mem with ⟨-, notR, -⟩ | ⟨-, -, -, scalar, y, m, sub, alias⟩
+    · have scalar := locals.scalar mem (by rw [name]; exact out) notR (by rw [name]; exact notP)
+      exact CheckReads.pure s ⟨v.ty, .var found scalar.1 scalar.2 (fun absurd => absurd.elim)⟩
+    · exact CheckReads.pure s ⟨v.ty, .refVar found alias scalar (fun absurd => absurd.elim)⟩
   | field q f =>
     have fr : fieldRead prog P (.field q f) = true := by simpa [opExpr] using h
     obtain ⟨x, t, u, steps, inP, path, typed, scalar, notVar⟩ := fieldRead_parts fr

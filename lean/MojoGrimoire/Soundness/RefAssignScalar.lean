@@ -3,8 +3,9 @@ import MojoGrimoire.Soundness.ScalarCheckState
 
 /-!
 The premises of `refAssign_entry` hold for the scalar expressions of the
-shared grammar that name no reference, in a frame of the fragment,
-references in scope included: checking such an expression and its
+shared grammar, in a frame of the fragment, references in scope included.
+Such an expression may read through a reference, as the right-hand sides
+of `r = r + 1` and `r = set(x) + r` do: checking such an expression and its
 construction only reads the state, the frame's references point into
 whole variables, and the expression is checked as a value and is neither
 a list literal of an unknown element type nor a bracket literal of type

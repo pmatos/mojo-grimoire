@@ -18,7 +18,7 @@ open MojoGrimoire.Core MojoGrimoire.Check
 theorem ScalarTypedAs.place_scalar {prog : Program} {strict : Prop} {vars : List VarState} {p : Place} {t : Ty}
     (h : ScalarTypedAs prog strict vars (.place p) t) : t = .int ∨ t = .bool := by
   cases h with
-  | var _ _ scalar _ | elem _ _ _ scalar _ _ => exact scalar
+  | var _ _ scalar _ | refVar _ _ scalar _ | elem _ _ _ scalar _ _ => exact scalar
   | field _ _ _ _ _ scalar => exact scalar
 
 /-- A derivation types a value, or a construction of a struct. -/
@@ -62,12 +62,31 @@ theorem LocalVars.unnamed {L R : List Name} {P : List (Name × Ty)} {vars : List
     cases named
   · exact .inl ty
 
-/-- A variable that the typing reads is no reference bound with `ref`. -/
-theorem ScalarTypedAs.plainVar {prog : Program} {strict : Prop} {vars : List VarState} {x : Name} {t : Ty}
-    (typed : ScalarTypedAs prog strict vars (.place (.var x)) t) : ScalarCheck.PlainVar vars x := by
-  cases typed with
-  | var found access => intro w seen; rw [found] at seen; cases seen; exact access
-  | field _ _ _ notVar => exact absurd rfl (notVar x)
+/-- No variable passed `mut` is a reference among `R` when no argument of
+a `mut` parameter names one. -/
+theorem NoMutableRef.notRef {R : List Name} : ∀ {args : List Expr} {params : List Param},
+    NoMutableRef R args params → ∀ x ∈ mutNames args params, x ∉ R
+  | a :: args, prm :: prms, h, x, mem => by
+    simp only [mutNames, List.mem_append] at mem
+    rcases mem with here | there
+    · by_cases conv : prm.conv = .mutable
+      · simp only [conv, beq_self_eq_true, ite_true] at here
+        split at here
+        · rw [List.mem_singleton] at here
+          subst here
+          simpa [namesRef] using h (.place (.var x)) prm (by simp) conv
+        · simp at here
+      · simp [conv] at here
+    · exact NoMutableRef.notRef (fun b q m => h b q (by simp [m])) x there
+  | [], _, _, x, mem | _ :: _, [], _, x, mem => by simp [mutNames] at mem
+
+/-- In a frame of the fragment, a variable passed `mut` that is no
+reference among `R` is no reference bound with `ref`. -/
+theorem NoMutableRef.plain {L R : List Name} {P : List (Name × Ty)} {vars : List VarState}
+    {args : List Expr} {params : List Param} (locals : LocalVars L R P vars)
+    (noRefMut : NoMutableRef R args params) : ∀ x ∈ mutNames args params, ScalarCheck.PlainVar vars x :=
+  fun x mem _ found => locals.access (List.mem_of_find?_eq_some found)
+    ((eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)) ▸ NoMutableRef.notRef noRefMut x mem)
 
 /-- Arguments typed at their parameters' types, with a variable for each
 `mut` parameter, are where their parameters take them. -/
@@ -120,13 +139,14 @@ that its arguments are passed to and no origin, and that passes no list
 element to a `mut` parameter, once the signature is found, reads the
 state. Success finds one argument for each parameter, typed at its
 parameter's type, a distinct variable for each `mut` parameter, and gives
-the signature's result. -/
+the signature's result. No variable passed `mut` is a reference, when no
+argument of a `mut` parameter names one. -/
 theorem sigCallReads {prog : Program} {L R : List Name} {P : List (Name × Ty)} {s : Check.State} {f : Name}
     {args : List Expr} (mode : ScalarMode s) (fragment : OpFunctions prog) (locals : LocalVars L R P s.vars)
     (callee : structFree prog f = true ∨ constructs prog f = true) (sig : Signature)
     (origin : sig.origin = none) (params : ∀ prm ∈ sig.params, ArgParam prog prm)
     (fields : opArgs prog P args = true) (fit : Fit) (asRef late : Bool)
-    (noElemMut : NoMutableElement args sig.params)
+    (noElemMut : NoMutableElement args sig.params) (noRefMut : NoMutableRef R args sig.params)
     (argChecks : ∀ a ∈ args, ∀ ref,
       CheckReads (checkExprAs prog ref a) s (ScalarTypedAs prog (Strict s) s.vars a)) :
     CheckReads (do
@@ -137,7 +157,8 @@ theorem sigCallReads {prog : Program} {L R : List Name} {P : List (Name × Ty)} 
       (fun t => t = sig.result ∧ args.length = sig.params.length ∧
         (∀ a prm, (a, prm) ∈ args.zip sig.params → ScalarTypedAs prog (Strict s) s.vars a prm.ty) ∧
         (∀ a prm, (a, prm) ∈ args.zip sig.params → prm.conv = .mutable → ∃ x, a = .place (.var x)) ∧
-        (mutNames args sig.params).Nodup ∧ MutChangeable s.vars args sig.params) := by
+        (mutNames args sig.params).Nodup ∧ MutChangeable s.vars args sig.params ∧
+        ∀ x ∈ mutNames args sig.params, ScalarCheck.PlainVar s.vars x) := by
   have fieldsAll : ∀ a ∈ args, opArg prog P a = true := by
     rw [opArgs_eq_all, List.all_eq_true] at fields
     exact fields
@@ -165,9 +186,7 @@ theorem sigCallReads {prog : Program} {L R : List Name} {P : List (Name × Ty)} 
   apply CheckReads.bind (CheckReads.typedFirst _ inner)
   rintro ks ⟨arity, typed, -, places, change⟩
   have shapes := ScalarCheck.PassedShapes.of_typed typed places
-  have plain : ∀ x ∈ mutNames args sig.params, ScalarCheck.PlainVar s.vars x := fun x m => by
-    obtain ⟨prm, mem⟩ := mem_mutNames m
-    exact (typed _ prm mem).plainVar
+  have plain := NoMutableRef.plain locals noRefMut
   rw [hlocs shapes plain]
   apply CheckReads.bind (ScalarCheck.exclusiveMut s _)
   intro _ exclusive
@@ -198,6 +217,6 @@ theorem sigCallReads {prog : Program} {L R : List Name} {P : List (Name × Ty)} 
   intro _ _
   apply CheckReads.bind (CheckReads.ofRun (post := fun _ => True) (fun c => Check.instCall_run prog f notInst) trivial)
   intro _ _
-  exact CheckReads.pure _ ⟨rfl, arity, typed, places, exclusive, MutChangeable.of_args change⟩
+  exact CheckReads.pure _ ⟨rfl, arity, typed, places, exclusive, MutChangeable.of_args change, plain⟩
 
 end MojoGrimoire.Soundness
