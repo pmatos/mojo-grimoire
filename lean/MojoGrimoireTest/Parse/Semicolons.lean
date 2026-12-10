@@ -130,6 +130,8 @@ private def inMain (body : List String) : List String :=
   "'while' statement must be on its own line"
 #guard syntaxErr ["def f(): pass; def g(): pass", "def main():", "    f()"] 1
   "'def' statement must be on its own line"
+#guard syntaxErr (inMain ["var y = 0; match = 1"]) 2 "'match' statement must be on its own line"
+#guard syntaxErr (inMain ["if True: match = 1"]) 2 "'match' statement must be on its own line"
 -- In a struct: a `;` where a member starts, `;;`, a method after a `;`, a
 -- string literal or an expression joined to a field, and `;` after the
 -- struct's `:` or a decorator.
@@ -140,6 +142,14 @@ private def inMain (body : List String) : List String :=
 #guard syntaxAt ["struct S:", "    \"\"\"d\"\"\"; var x: Int", "def main():", "    print(1)"] 2
 #guard syntaxAt ["struct S:", "    var x: Int; \"\"\"d\"\"\"", "def main():", "    print(1)"] 2
 #guard syntaxAt ["struct S:", "    var x: Int; print(1)", "def main():", "    print(1)"] 2
+-- A string literal is a struct's docstring only alone on its line.
+#guard syntaxErr ["struct S:", "    \"\"\"d\"\"\" var x: Int", "def main():", "    print(1)"] 2
+  "bare expressions must not appear within structs"
+#guard syntaxErr ["struct S:", "    var x: Int", "    \"d\" pass", "def main():", "    print(1)"] 3
+  "bare expressions must not appear within structs"
+#guard runLines ["struct S:", "    \"\"\"d\"\"\"", "    var x: Int", "    \"e\"",
+  "    def __init__(out self): self.x = 1", "def main():", "    var s = S(); print(s.x)"] ==
+  some (.finished ["1"])
 #guard syntaxAt ["struct S:;", "    var x: Int", "def main():", "    print(1)"] 1
 #guard syntaxAt ["@fieldwise_init;", "struct S:", "    var x: Int", "def main():", "    print(1)"]
   1

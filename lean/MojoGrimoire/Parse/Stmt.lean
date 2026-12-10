@@ -7,10 +7,10 @@ The parsing of statements, blocks, functions, structs and programs.
 A block follows a `:`: either simple statements on the same line, or
 statements on the lines after it, indented further. Simple statements
 share a line when `;` separates them, and a `;` may end the line, as in
-`x = 1; print(x);` (#780); a compound statement, a `;` where a statement
-starts, `;;` and `return;` are syntax errors, as the compiler fails to
-parse them, and a compound statement after a `;` or on the line of a
-block's `:` is one with the compiler's first error. `elif` is an `if` in
+`x = 1; print(x);` (#780). A `;` where a statement starts, `;;` and
+`return;` are syntax errors, as the compiler fails to parse them, and so
+is a compound statement after a `;` or on the line of a block's `:`, with
+the compiler's first error. `elif` is an `if` in
 the `else` block. `print(…)` is a statement of its own, and `x += e`,
 `x -= e` and `x *= e` are calls of the callees `+=`, `-=` and `*=` with
 `x` and `e`, which inference replaces: by `x.__iadd__(e)` when `x` is a
@@ -62,7 +62,7 @@ def exprStmt : Expr → Stmt
 /-- The keywords that start a compound statement in the compiler's
 grammar (`parseStmt`), which must stand on a line of its own. -/
 def compoundKeywords : List String :=
-  ["if", "for", "while", "try", "with", "async", "def", "fn", "struct", "trait",
+  ["if", "for", "while", "try", "with", "match", "async", "def", "fn", "struct", "trait",
    "__extension", "class"]
 
 /-- Fails, with the compiler's first error, when a compound statement
@@ -71,6 +71,21 @@ line of a block's `:`. -/
 def ownLine : P Unit := do
   if let some (.ident k) ← peek then
     if compoundKeywords.contains k then fail s!"'{k}' statement must be on its own line"
+
+/-- Reads the end of a simple statement: the end of its line, or a `;`
+and then the end of the line or, as it says, another simple statement on
+the same line, which must not be a compound one. -/
+def lineEnd : P Bool := do
+  if ← acceptSym ";" then
+    if (← peek) == some .newline then
+      let _ ← next
+      pure false
+    else
+      ownLine
+      pure true
+  else
+    expectNewline
+    pure false
 
 mutual
 /-- Reads a simple statement, one that holds no block. -/
@@ -125,23 +140,17 @@ def exprTail (fuel : Nat) (e : Expr) : P Expr :=
     orRest n (← andRest n e)
 
 /-- Reads simple statements that `;` separates, an optional `;` after
-them and the end of their line, and records where each starts. -/
+them and the end of their line, and records where each after the first
+starts. -/
 def simpleStmts (fuel : Nat) : P (List Stmt) :=
   match fuel with
   | 0 => fail "a line too long"
   | n + 1 => do
-    markStmt
     let s ← simpleStmt n
-    if ← acceptSym ";" then
-      if (← peek) == some .newline then
-        let _ ← next
-        pure [s]
-      else
-        ownLine
-        pure (s :: (← simpleStmts n))
-    else
-      expectNewline
-      pure [s]
+    if ← lineEnd then
+      markStmt
+      pure (s :: (← simpleStmts n))
+    else pure [s]
 
 /-- Reads a compound statement, or the simple statements of a line, and
 records where each starts. -/
@@ -149,13 +158,9 @@ def stmt (fuel : Nat) : P (List Stmt) :=
   match fuel with
   | 0 => fail "a statement too deeply nested"
   | n + 1 => do
-    if ← atKw "if" then
-      markStmt
-      let _ ← next
-      pure [← ifRest n]
-    else if ← atKw "while" then
-      markStmt
-      let _ ← next
+    markStmt
+    if ← acceptKw "if" then pure [← ifRest n]
+    else if ← acceptKw "while" then
       let c ← expr n
       pure [.whileLoop c (← block n)]
     else simpleStmts n
@@ -188,6 +193,7 @@ def block (fuel : Nat) : P (List Stmt) :=
       stmts n
     else
       ownLine
+      markStmt
       simpleStmts n
 
 /-- Reads statements up to the end of their block, and the dedent that ends
@@ -309,67 +315,50 @@ def PState.deinitScope (s : Name) (st : PState) : PState :=
     { st with bodies := ({ fd with params := [⟨.deinit, "self", .struct s⟩] }, ls) :: rest }
   | [] => st
 
-/-- Reads the end of a field or a `pass` of a struct: the end of its line,
-or a `;` and then the end of the line or, as it says, another member on
-the same line. -/
-def memberEnd : P Bool := do
-  if ← acceptSym ";" then
-    if (← peek) == some .newline then
-      let _ ← next
-      pure false
-    else
-      ownLine
-      pure true
-  else
-    expectNewline
-    pure false
+/-- Reads the end of a field or a `pass` of a struct, where another
+member on the same line, after a `;`, must be a field or `pass` too. -/
+def memberEnd : P Unit := do
+  if ← lineEnd then
+    unless (← atKw "var") || (← atKw "pass") do fail "expected a field or `pass` after `;`"
 
 /-- Reads the members of a struct up to the dedent that ends them: fields,
 methods, `pass` and docstrings, and gives their order in the source after
-the order `ms` of those before them. After a `;`, `sameLine`, only a field
-or `pass` may follow. A string literal before a `;` is no docstring, and,
-as in the compiler, an error. A second `__init__` or `__deinit__` replaces
-the first, and stands where it is written. -/
-def members (s : Name) : Nat → Bool → StructDecl → List Member → P (StructDecl × List Member)
-  | 0, _, _, _ => fail "a struct too long"
-  | n + 1, sameLine, sd, ms => do
+the order `ms` of those before them. A string literal is a docstring only
+alone on its line; anything after it is, as in the compiler, an error. A second `__init__` or
+`__deinit__` replaces the first, and stands where it is written. -/
+def members (s : Name) : Nat → StructDecl → List Member → P (StructDecl × List Member)
+  | 0, _, _ => fail "a struct too long"
+  | n + 1, sd, ms => do
     match ← peek with
-    | some (.ident "pass") => let _ ← next; members s n (← memberEnd) sd ms
+    | some .dedent => let _ ← next; pure (sd, ms)
+    | some .newline => let _ ← next; members s n sd ms
+    | some (.str _) =>
+      unless (← peek2) == some .newline do fail "bare expressions must not appear within structs"
+      let _ ← next
+      members s n sd ms
+    | some (.ident "pass") => let _ ← next; memberEnd; members s n sd ms
     | some (.ident "var") =>
       let _ ← next
       let f ← name
       expectSym ":"
       let t ← ty n
-      members s n (← memberEnd) { sd with fields := sd.fields ++ [(f, t)] }
-        (ms ++ [.field sd.fields.length])
-    | _ =>
-      if sameLine then fail "expected a field or `pass` after `;`"
-      match ← peek with
-      | some .dedent => let _ ← next; pure (sd, ms)
-      | some .newline => let _ ← next; members s n false sd ms
-      | some (.str _) =>
-        if (← peek2) == some (.sym ";") then fail "bare expressions must not appear within structs"
-        let _ ← next
-        members s n false sd ms
-      | some (.ident "fn") => fnRemoved
-      | some (.ident "def") =>
-        let _ ← next
-        let fd ← funDecl (some (.struct s)) n
-        match fd.name with
-        | "__init__" =>
-          members s n false
-            { sd with init := some fd, replacedInits := sd.replacedInits ++ sd.init.toList }
-            (ms.filter (· != .init) ++ [.init])
-        | "__deinit__" | "__del__" => do
-          let decl := if fd.name == "__del__" then { fd with name := "__deinit__" } else fd
-          modify (PState.deinitScope s)
-          members s n false
-            { sd with deinit := some decl.body, replacedInits := sd.replacedInits ++ [decl] }
-            (ms.filter (· != .deinit) ++ [.deinit])
-        | _ =>
-          members s n false { sd with methods := sd.methods ++ [fd] }
-            (ms ++ [.method sd.methods.length])
-      | _ => fail "expected a field or a method"
+      memberEnd
+      members s n { sd with fields := sd.fields ++ [(f, t)] } (ms ++ [.field sd.fields.length])
+    | some (.ident "fn") => fnRemoved
+    | some (.ident "def") =>
+      let _ ← next
+      let fd ← funDecl (some (.struct s)) n
+      match fd.name with
+      | "__init__" =>
+        members s n { sd with init := some fd, replacedInits := sd.replacedInits ++ sd.init.toList }
+          (ms.filter (· != .init) ++ [.init])
+      | "__deinit__" | "__del__" => do
+        let decl := if fd.name == "__del__" then { fd with name := "__deinit__" } else fd
+        modify (PState.deinitScope s)
+        members s n { sd with deinit := some decl.body, replacedInits := sd.replacedInits ++ [decl] }
+          (ms.filter (· != .deinit) ++ [.deinit])
+      | _ => members s n { sd with methods := sd.methods ++ [fd] } (ms ++ [.method sd.methods.length])
+    | _ => fail "expected a field or a method"
 
 /-- Reads a struct, from its `struct`, with whether it is
 `@fieldwise_init`, and gives the order of its members. -/
@@ -381,7 +370,7 @@ def structDecl (fieldwise : Bool) (fuel : Nat) : P (StructDecl × List Member) :
   expectNewline
   unless (← peek) == some .indent do fail "expected an indented struct body"
   let _ ← next
-  let (sd, ms) ← members s fuel false ⟨s, [], copying, fieldwise, none, none, [], [], registerPassable⟩ []
+  let (sd, ms) ← members s fuel ⟨s, [], copying, fieldwise, none, none, [], [], registerPassable⟩ []
   -- The destructor declarations follow the initializers, in source order,
   -- so that the printer, which writes the one group at `__init__` and the
   -- other at the destructor, reads back the same list.

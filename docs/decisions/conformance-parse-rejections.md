@@ -84,15 +84,17 @@ where `main` starts on line 1 and its body on line 2.
 | `if True:; print(1)`, `else:; …`, `def f():; pass` | unexpected token in expression | `syntaxAt (inMain ["if True:; print(1)"]) 2` and four more |
 | `print(1); else: print(2)`, `x = 1; elif x: …` | unexpected token in expression | `syntaxAt (inMain ["var x = 1", "if x == 1: print(1); else: print(2)"]) 3` |
 | `return;`, `return ; print(1)` | unexpected token in expression | `syntaxAt ["def f():", "    return;", …] 2` |
+| `def main(); print(1)` | expected ':' in function definition | `syntaxAt ["def main(); print(1)"] 1` |
 | `print(1; 2)`, `[1;2]` | expected ')' in call argument list, expected ']' in list expression | `syntaxAt (inMain ["print(1; 2)"]) 2` |
 | `var x = 1; if x == 1: print(x)` | 'if' statement must be on its own line | `syntaxErr (inMain ["var x = 1; if x == 1: print(x)"]) 2 …` |
 | `var x = 1; while x < 3: x += 1`, `if True: while False: pass` | 'while' statement must be on its own line | `syntaxErr (inMain ["var x = 1; while x < 3: x += 1"]) 2 …` |
 | `print(1); def g(): pass`, `def f(): pass; def g(): pass` | 'def' statement must be on its own line | `syntaxErr (inMain ["print(1); def g(): pass"]) 2 …` |
 | `print(1); struct T: pass` | 'struct' statement must be on its own line | `syntaxErr (inMain ["print(1); struct T: pass"]) 2 …` |
+| `var y = 0; match = 1`, `if True: match = 1` | 'match' statement must be on its own line | `syntaxErr (inMain ["var y = 0; match = 1"]) 2 …` and one more |
 | `print(1); fn g(): pass`, `if True: fn g(): pass` | 'fn' statement must be on its own line | `syntaxErr (inMain ["print(1); fn g(): pass"]) 2 …` |
 | `; var x: Int`, `var x: Int;;`, fields | unexpected token in expression | `syntaxAt ["struct S:", "    ; var x: Int", …] 2` |
 | `var x: Int; def f(self): pass`, a field | 'def' statement must be on its own line | `syntaxErr ["struct S:", "    var x: Int; def f(self): pass", …] 2 …` |
-| `"""d"""; var x: Int`, `var x: Int; print(1)`, fields | bare expressions must not appear within structs; use 'var' for a field or move this into a method body | `syntaxAt ["struct S:", "    \"\"\"d\"\"\"; var x: Int", …] 2` and two more |
+| `"""d"""; var x: Int`, `"""d""" var x: Int`, `"d" pass`, `var x: Int; print(1)`, fields | bare expressions must not appear within structs; use 'var' for a field or move this into a method body | `syntaxAt ["struct S:", "    \"\"\"d\"\"\"; var x: Int", …] 2` and four more |
 | `struct S:;`, `@fieldwise_init;` | unexpected token in expression, unexpected tokens after decorator, each need to be on their own line | `syntaxAt ["struct S:;", …] 1` and one more |
 
 A `;` that starts a line after a simple statement, alone or before more

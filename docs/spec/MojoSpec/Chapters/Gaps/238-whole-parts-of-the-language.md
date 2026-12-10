@@ -35,3 +35,5 @@ that uses one is a syntax error here.
   takes as the end of that statement, as in `print(1)` followed by a line
   `; print(2)`
   ([#906](https://github.com/pmatos/mojo-grimoire/issues/906)).
+- A struct's body on the line of its `:`, as in `struct S: pass`
+  ([#925](https://github.com/pmatos/mojo-grimoire/issues/925)).

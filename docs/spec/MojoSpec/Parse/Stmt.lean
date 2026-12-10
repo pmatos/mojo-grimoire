@@ -20,10 +20,9 @@ The syntax of statements, blocks, functions, structs and programs.
 
 A block follows a `:`: either simple statements on the same line, or
 statements on the lines after it, indented further. Simple statements
-share a line when `;` separates them, and a `;` may end the line. A
-compound statement, a `;` where a statement starts, `;;` and `return;` are
-syntax errors, and so is a compound statement after a `;` or on the line
-of a block's `:`. `elif` is an `if` in
+share a line when `;` separates them, and a `;` may end the line. A `;`
+where a statement starts, `;;` and `return;` are syntax errors, and so is
+a compound statement after a `;` or on the line of a block's `:`. `elif` is an `if` in
 the `else` block. `print(…)` is a statement of its own, and `x += e`,
 `x -= e` and `x *= e` are calls of the callees `+=`, `-=` and `*=` with
 `x` and `e`, which inference replaces: by `x.__iadd__(e)` when `x` is a
@@ -48,7 +47,7 @@ their type. A struct's conformances say how it is copied:
 `ImplicitlyCopyable` implicitly, as `TrivialRegisterPassable`, which
 implies it; `Copyable` explicitly; and otherwise not at all.
 
-:::readable MojoGrimoire.Parse.augOps MojoGrimoire.Parse.augCallee MojoGrimoire.Parse.exprStmt MojoGrimoire.Parse.compoundKeywords MojoGrimoire.Parse.ownLine
+:::readable MojoGrimoire.Parse.augOps MojoGrimoire.Parse.augCallee MojoGrimoire.Parse.exprStmt MojoGrimoire.Parse.compoundKeywords MojoGrimoire.Parse.ownLine MojoGrimoire.Parse.lineEnd
 *Definition: sugar.* `p += e`, `p -= e` and `p *= e` are read as calls of
 the callees `+=`, `-=` and `*=` with $`p` and $`e`, which no name of a
 program is: inference replaces each with a call of the in-place method of
@@ -62,7 +61,9 @@ subset, which the check of the constructs outside it reports. A compound
 statement, one that starts with a keyword of `compoundKeywords`, must
 stand on a line of its own: after a `;`, or on the line of a block's `:`,
 it is a syntax error, "'if' statement must be on its own line" for `if`
-(`ownLine`).
+(`ownLine`). A simple statement ends with the end of its line, or with a
+`;` and then either the end of the line or another simple statement on
+the same line (`lineEnd`).
 :::
 
 :::readable MojoGrimoire.Parse.simpleStmt MojoGrimoire.Parse.exprTail MojoGrimoire.Parse.simpleStmts MojoGrimoire.Parse.stmt MojoGrimoire.Parse.ifRest MojoGrimoire.Parse.block MojoGrimoire.Parse.stmts
@@ -160,7 +161,8 @@ redefinition. A member declared with `fn`
 is a syntax error (`fnRemoved`). Fields and `pass` share a line when `;`
 separates them, and a `;` may end it (`memberEnd`); a method after a `;`
 is a syntax error, and so are a string literal and any other expression
-on such a line.
+on such a line. A string literal is a docstring only alone on its line;
+followed by anything, `;` included, it is a syntax error.
 :::
 
 :::readable MojoGrimoire.Parse.addStruct MojoGrimoire.Parse.addFun MojoGrimoire.Parse.decls MojoGrimoire.Parse.parseLines MojoGrimoire.Parse.parseRaw
@@ -183,21 +185,23 @@ MojoGrimoire.Parse.augCallee 12094097229775910933
 
 MojoGrimoire.Parse.exprStmt 7115006509255472202
 
-MojoGrimoire.Parse.compoundKeywords 11827493752881193873
+MojoGrimoire.Parse.compoundKeywords 8921904498852462353
 
 MojoGrimoire.Parse.ownLine 12583501816145083062
+
+MojoGrimoire.Parse.lineEnd 8926954436586196360
 
 MojoGrimoire.Parse.simpleStmt 7839058027330554913
 
 MojoGrimoire.Parse.exprTail 16504749970875177692
 
-MojoGrimoire.Parse.simpleStmts 3195629460483785156
+MojoGrimoire.Parse.simpleStmts 15306305050328360088
 
-MojoGrimoire.Parse.stmt 2895104446418770050
+MojoGrimoire.Parse.stmt 16001710846747203782
 
 MojoGrimoire.Parse.ifRest 5170045111129149800
 
-MojoGrimoire.Parse.block 3726037867586564282
+MojoGrimoire.Parse.block 8321439088403954712
 
 MojoGrimoire.Parse.stmts 15204516464221326763
 
@@ -213,11 +217,11 @@ MojoGrimoire.Parse.conformances 7238771745561158631
 
 MojoGrimoire.Parse.PState.deinitScope 9659931752313621713
 
-MojoGrimoire.Parse.memberEnd 8926954436586196360
+MojoGrimoire.Parse.memberEnd 10227675942626240118
 
-MojoGrimoire.Parse.members 6634699620002153597
+MojoGrimoire.Parse.members 466720861426971221
 
-MojoGrimoire.Parse.structDecl 4711146222106705967
+MojoGrimoire.Parse.structDecl 6984958496369483924
 
 MojoGrimoire.Parse.addStruct 1547940709712580163
 
