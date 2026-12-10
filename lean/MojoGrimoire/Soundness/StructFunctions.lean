@@ -254,7 +254,7 @@ theorem fieldArg_uses {prog : Program} {L : List Name} {P : List (Name × Ty)} :
       simp only [fieldArg, fieldExpr] at h
       split at h <;> simp_all
     simp only [avoids, Bool.or_eq_true] at avoid
-    rw [opListUses_call_nil, Bool.or_eq_true]
+    simp only [opListUses, Bool.or_eq_true]
     rcases avoid with len | elems
     · exact .inl len
     · simp [fieldArgs_noElemMut fields, fieldArgs_uses args fields elems]
@@ -324,7 +324,7 @@ theorem structStmt_ops (prog : Program) (L : List Name) (P : List (Name × Ty)) 
   | .assign (.var x) e, h => by
     simp only [structStmt, Bool.and_eq_true] at h
     simp only [opStmt, Bool.and_eq_true]
-    exact ⟨⟨h.1.1, by simp⟩, Bool.or_eq_true_iff.mpr (.inl (Bool.and_eq_true_iff.mpr (fieldExpr_operand h.1.2 h.2)))⟩
+    exact ⟨h.1.1, Bool.or_eq_true_iff.mpr (.inl (Bool.and_eq_true_iff.mpr (fieldExpr_operand h.1.2 h.2)))⟩
   | .print args, h => by
     simp only [structStmt, List.all_eq_true, Bool.and_eq_true] at h
     simp only [opStmt, List.all_eq_true, Bool.and_eq_true]

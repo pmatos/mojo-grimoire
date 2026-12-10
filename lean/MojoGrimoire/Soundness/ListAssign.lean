@@ -79,7 +79,8 @@ theorem checkedListMutationAssign {prog : Program} {fd : FunDecl} {s s' : Check.
     exact RunsStmt.assignRootValue member (.inl scalar) (newName.trans oldName.symm) sameType.symm accessible.symm
       writable held
       (fun _ _ _ calls frame => typed.evalLocal strict scalar frame calls)
-  · rw [← newName]
+  · apply ScalarChanges.assignVar notR
+    rw [← newName]
     exact ScalarChanges.assign locals.distinct (newName ▸ found) layout full held
 
 
@@ -113,7 +114,8 @@ theorem checkedListLiteralAssign {prog : Program} {fd : FunDecl} {s s' : Check.S
     intro fuel env m calls frame
     exact (evalListLiteral frame elem (fun e mem => (elements e mem).strict strict) calls).weaken
       fun _ _ ⟨valued, grown⟩ => ⟨type.symm ▸ valued, frame.overwrite grown, Confined.ofOverwrites grown⟩
-  · rw [← newName]
+  · apply ScalarChanges.assignVar notR
+    rw [← newName]
     exact ScalarChanges.assign locals.distinct (newName ▸ found) layout full held
 
 end MojoGrimoire.Soundness

@@ -100,11 +100,11 @@ theorem RunsStmt.call {prog : Program} {res : Ty} {vars : List VarState} {f : Na
       (fun r store => r = .value .none ∧ Overwrites env m.store store) := by
     intro k lt
     cases typed with
-    | call callee _ _ arity typedArgs places exclusive changeable plainMut =>
+    | call callee _ _ arity typedArgs places exclusive changeable =>
       have argsRun : ArgsRun prog vars env _ args := ⟨arity, fun a mem => by
           obtain ⟨prm, hp⟩ := exists_zip_of_mem_left arity mem
           exact (typedArgs a prm hp).shape,
-        typedArgs, fun a prm hp => evalTyped (typedArgs a prm hp), places, exclusive, changeable, plainMut⟩
+        typedArgs, fun a prm hp => evalTyped (typedArgs a prm hp), places, exclusive, changeable⟩
       exact (evalCall_returns true callee argsRun (calls.mono (Nat.le_of_lt lt)) frame).weaken
         fun _ _ ⟨discarded, _, grown⟩ => ⟨discarded rfl, grown⟩
     | len free builtin _ arg =>

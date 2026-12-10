@@ -16,18 +16,12 @@ The facts are stated over the bindings of the run and a cell of its store,
 and not over the frame that relates them to the variables of the checker
 (`ScalarFrame`). Step 2 of #37 restated that frame so that bindings may
 share a cell (`37-2-frame`), and these facts did not change with it.
-`RefRead` uses `readRefVar` for reads through a reference in the frame;
-the writes PR of `37-2-grammar` is to use the rest, for `r = e`.
+`RefRead` uses `readRefVar` for reads through a reference in the frame,
+and `RefWrite` uses `execRefAssign` for writes, `r = e`.
 -/
 
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
-
-/-- A reference that lies at a variable is that variable's own reference. -/
-theorem At.var_ref {env : Env} {y : Name} {r : Ref} {c : Binding} (origin : At env (.var y) r)
-    (held : env.lookup y = some c) : r = c.ref := by
-  cases origin with
-  | var found => rw [held] at found; cases found; rfl
 
 /-- A read of a variable bound to a reference at the variable `y` loads the
 part of the cell that `y` names, and changes nothing. -/

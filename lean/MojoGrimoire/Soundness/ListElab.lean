@@ -111,7 +111,7 @@ theorem tempStmt_struct {L R : List Name} {P : List (Name × Ty)} (prog : Progra
         simp [tempStmt, tempExpr_listMethod noOrigins locals named (.inr rfl) ops (k, []), withTemps, tempDecls]
   | .assign (.var x) e =>
     simp only [opStmt, Bool.and_eq_true, Bool.or_eq_true] at h
-    rcases h.2 with plain | special
+    rcases h.2 with plain | ⟨-, special⟩
     · simp [tempStmt, tempPlace, tempExpr_field noOrigins env (k, []) e (opArg_of_expr plain.1),
         withTemps, tempDecls]
     · split at special
@@ -196,7 +196,7 @@ theorem elabStmt_struct {L R : List Name} {P : List (Name × Ty)} (ctx : Ctx) (f
           dropsAfter, keptSlots]
   | .assign (.var x) e =>
     simp only [opStmt, Bool.and_eq_true, Bool.or_eq_true] at h
-    rcases h.2 with plain | special
+    rcases h.2 with plain | ⟨-, special⟩
     · exact assign_field ctx fragment owned x e after plain.1
     · split at special
       · obtain ⟨u, es, rfl, -, -, elems⟩ := opListLiteralValue_parts special
