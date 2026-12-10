@@ -77,9 +77,85 @@ is definitely initialized after the join exactly when both paths left
 it initialized (`Check.initialized_join`). The scalar result
 `Soundness.initialized_join_root` is now the case of the root.
 
-A later step of #35, the joined end check, is to use it: that step is to
-prove that if the joined record of a variable may end, so may the record
-of each path (risk 1 of the plan on #35). Nothing proves this yet, and
-it does not follow from the two records alone. A record that no run
-reaches can fail the end check on one path and pass it after the join,
-so the step needs an invariant of the records that a run can reach.
+The joined end check, risk 1 of the plan on #35, asks the same of the
+end of a variable: if the joined record of a variable may end, so may the
+record of each path. It does not follow from the two records alone. A
+record that no run reaches can fail the end check on one path and pass it
+after the join, so it needs an invariant of the records that a run can
+reach; the next section proves it under one.
+
+## The joined end check under an invariant of reachable records
+
+This step admits no new program and changes no pinned statement. It
+proves the joined end check of the previous section under an invariant of
+the records a run can reach, `Check.PartsLinked`, in new modules under
+`lean/MojoGrimoire/Check/`:
+
+- The invariant links the marks of a variable's record. Its uninitialized
+  parts are apart, as are its parts that may hold a value, and together
+  they cover the variable; each part that may hold a value is a path along
+  fields. A part strictly above an uninitialized part is a piece or has a
+  moved part between them. A part strictly above a part that may hold a
+  value is a piece, has a part at or below it moved out, or is held whole
+  again.
+  Parts shallower than `start` do not count, as in `cannotEnd`.
+- Declarations, parameters and hidden temporaries start with it
+  (`PartsLinked.declared`, `paramState_linked`, `PartsLinked.refilled`).
+  The joins of an `if` and of a loop keep it (`PartsLinked.join`, `PartsLinked.joinMay`), and so do a
+  transfer out of a part (`PartsLinked.moved`, on `movedPart`) and an
+  assignment (`PartsLinked.assignedRecord`, on the record `checkAssign`
+  sets). The last two take two hypotheses: that each struct names a field
+  once, which an accepted program does (`accepted_fields_distinct`), and
+  that the part is a path along fields (`ValidPath`), which nothing proves
+  yet for the paths the checker moves and assigns.
+- A record with the invariant that may not end makes every record that
+  widens it fail too (`cannotEnd_widens`). Hence, if the record after the
+  join of an `if` may end, so may each branch's record that has the
+  invariant (`mayEnd_join_left`, `mayEnd_join_right`). A loop's join keeps
+  the left record's uninitialized parts, so for the body's record
+  (`mayEnd_loop_right`, unlike `mayEnd_loop_left`) the result takes as a
+  hypothesis that those parts cover the body's. `checkLoop` rejects the
+  first pass when they do not; that the second pass meets it too is left
+  to the induction below.
+
+The records of a `ref` binding and of the `out self` of a method that is
+not `__init__` do not have the invariant. Assigning the second whole gives
+it the invariant (`PartsLinked.outSelfAssigned`). The induction below
+sets aside the first, and the second until it is assigned whole, at a
+join where only one path assigned it too. These are facts about each
+step; the induction over the statements of a body, which shows that every
+other record a run reaches has the invariant, belongs to the drops proof of #34 step 5 and to #35 step 3,
+which use them. It must also prove `ValidPath` for each moved or assigned
+path, and the loop's cover for its second pass.
+
+## Step 8a: the order of destruction
+
+The human ruled on 2026-12-09 (#654) that step 8 proves the order of
+destruction, in two PRs. 8a admits no new program and changes no pinned
+statement. `Soundness/DestroyOrder.lean` states, over the whole machine
+(`RunsAs`), so that the order shows in the lines that destructors print:
+
+- Each way of destroying several values runs its destructions one at a
+  time, in the order of its list, each from the machine that the one before
+  it leaves (`InOrder`): an operation's drops (`dropAllOrder`); what a call
+  made, the last made first, after the write-backs of the elements of
+  `Int`s passed `mut` (`dropMadeOrder`, `dropMadeOrder_noBack`); a drop
+  statement and the rest of its block (`dropStmtOrder`); and what a
+  function owns when it returns, in the reverse of its scope's list
+  (`destroyOwnedOrder`). That list holds the locals, the last declared
+  first, then the parameters in order, so the parameters go first, the
+  last first, then the locals, the first declared first. In the programs
+  probed, elaboration's drops before each `return` leave nothing for it.
+- One destruction takes the value out first, so a destructor runs from a
+  machine in which its place holds nothing (`destroyRefOrder`).
+- A struct with no destructor destroys its fields in the order the value
+  holds them (`fieldsOrder`), which is their declared order for a complete
+  value (`declaredFieldsOrder`).
+
+`RunsAs` describes no run that returns, so a block is described from a
+drop statement to a rest that is itself described by `RunsAs`.
+`MojoGrimoireTest/Soundness/DestroyOrder.lean` derives the printed order
+from these theorems and pins the outputs of two programs, checked against
+the reference compiler. Which places each list holds, and so the
+compiler's order of parameters, made values and locals, is 8b, about
+elaboration, after step 3.

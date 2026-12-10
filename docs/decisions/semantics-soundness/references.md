@@ -106,3 +106,34 @@ It admits no new program, and no theorem uses it yet. The frame restatement
 of step 2 adds the positional condition to the shared frame and uses
 `RefFrame.exit_positional` in `ScalarFrame.exit`. `RefScope` therefore does
 not import `ScalarFrame`.
+
+`RefScalars` proves what the run does for reads and writes through a
+reference to an `Int` or a `Bool` variable `y`. The reference is bound to
+`y`'s own reference (`At.var_ref`), so the two share `y`'s cell.
+
+- **A read loads `y`'s cell** (`readRefVar`): when the cell holds a scalar
+  of the type `t` where `y` names it, the read gives it as a value, an
+  operand and a result of `t`, and changes nothing.
+- **A write reads first** (`assignRef_eq`): `r = e` reads the referent,
+  then evaluates `e`, then locates `r`. So the referent must be initialized
+  on entry, even though `e` gives it a new value. The compiler rejects such
+  a write to a variable that has no value yet, with "use of uninitialized
+  value". #662 lets the binding itself form without a value, so the
+  restated frame (`37-2-frame`) is to record where `r` points, and
+  initialization is to be recovered at each use:
+  with `checkedAliasVar` for reads, and for writes with what the
+  checker-side step (`37-2-check`) is to prove.
+- **A write overwrites `y`'s cell** (`execRefAssign`): with a scalar of the
+  same type, in the store that `e` left. `e` may change the cell first,
+  through a call that is passed `y` `mut`: `r = set(x) + r` prints `8 8`
+  when `set` stores 7 in `x` and returns 1.
+- The write is stated for a reference at the root of a cell, the only kind
+  an `Int` or a `Bool` variable has in this fragment. A reference into a
+  part of a cell waits for #34 step 3 and #37 step 4.
+
+The facts are stated over the bindings of the run and a cell of its store,
+not over `ScalarFrame`, so the frame restatement (`37-2-frame`) does not
+change them. It and then the feature PR (`RefFunctions`) use them. They
+admit no new program. `MojoGrimoireTest/Soundness/RefScalars.lean` feeds
+them the binding that running `ref r = x` gives (`execRef_var`), and pins
+three programs with the reference compiler's outcomes.

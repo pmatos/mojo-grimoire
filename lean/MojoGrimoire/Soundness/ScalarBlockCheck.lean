@@ -1,3 +1,5 @@
+import MojoGrimoire.Soundness.ListAssign
+import MojoGrimoire.Soundness.ListElementWriteCheck
 import MojoGrimoire.Core.Source
 import MojoGrimoire.Soundness.ScalarScopeCheck
 import MojoGrimoire.Soundness.ScalarWhileCheck
@@ -172,14 +174,40 @@ theorem checkedStmtRun {L : List Name} {P : List (Name × Ty)} (stmt : Stmt) {pr
   | .decl x t init =>
     simp only [checkStmt] at ok
     have notP : P.lookup x = none := by simpa using (opStmt_decl scalar).1
-    rcases (opStmt_decl scalar).2 with ⟨named, u, es, rfl, rfl, elem, avoid, fields⟩ | ⟨out, ty, expr⟩
-    · exact checkedListDeclStmt mode fragment locals source.decl_name notP named elem fields avoid ok
-    · exact checkedDeclStmt mode fragment locals source.decl_name notP out ty
-        (fun e eq => (expr e eq).1) (fun e eq => (expr e eq).2) ok
+    rcases (opStmt_decl scalar).2 with ⟨named, literal | blank⟩ | ⟨out, ty, expr⟩
+    · obtain ⟨u, es, rfl, rfl, elem, avoid, fields⟩ := opListInit_parts literal
+      exact checkedListDeclStmt mode fragment locals source.decl_name notP named elem fields avoid ok
+    · obtain ⟨u, rfl, rfl, elem⟩ := opBlankListDecl_parts blank
+      exact checkedBlankListDeclStmt locals source.decl_name notP named elem ok
+    · cases init with
+      | none =>
+        exact checkedDeclStmt mode fragment locals source.decl_name notP out ty
+          (by intro e h; cases h) (by intro e h; cases h) ok
+      | some e =>
+        rcases expr e rfl with plain | pop
+        · exact checkedDeclStmt mode fragment locals source.decl_name notP out ty
+            (by rintro _ ⟨⟩; exact plain.1) (by rintro _ ⟨⟩; exact plain.2) ok
+        · obtain ⟨recv, args, rfl, -, -⟩ := opListPop_args pop
+          exact checkedPopDeclStmt locals source.decl_name notP out ty
+            (checkedOpListPop mode fragment locals pop false) ok
   | .assign (.var x) e =>
     simp only [checkStmt] at ok
-    simp only [opStmt, Bool.and_eq_true] at scalar
-    exact checkedAssignStmt mode fragment locals scalar.1.2 scalar.2 ok
+    simp only [opStmt, Bool.and_eq_true, Bool.or_eq_true] at scalar
+    rcases scalar.2 with plain | special
+    · exact checkedAssignStmt mode fragment locals plain.1 plain.2 ok
+    · split at special
+      · obtain ⟨u, es, rfl, elem, uses, exprs⟩ := opListLiteralValue_parts special
+        exact checkedListLiteralAssign mode fragment locals elem exprs uses ok
+      · rename_i out
+        have notP : P.lookup x = none := by simpa using scalar.1
+        have notL : x ∉ L := by simpa using out
+        obtain ⟨recv, args, rfl, -, -⟩ := opListPop_args special
+        exact checkedListMutationAssign locals notL notP (checkedOpListPop mode fragment locals special false) ok
+  | .assign (.index (.var x) i) e =>
+    simp only [checkStmt] at ok
+    simp only [opStmt, Bool.and_eq_true, List.contains_iff_mem, Option.isNone_iff_eq_none] at scalar
+    obtain ⟨⟨⟨⟨⟨named, notP⟩, index⟩, indexUses⟩, rhs⟩, rhsUses⟩ := scalar
+    exact checkedListElementAssign mode fragment locals named notP index indexUses rhs rhsUses ok
   | .print args =>
     simp only [checkStmt] at ok
     simp only [opStmt, List.all_eq_true, Bool.and_eq_true] at scalar
@@ -200,9 +228,10 @@ theorem checkedStmtRun {L : List Name} {P : List (Name × Ty)} (stmt : Stmt) {pr
     exact checkedWhileStmt mode fragment locals hc ac
       (fun a b md vs => checkedScopeRun body (s := a) (s' := b) fragment origin params result md vs hb sb) ok
   | .expr e =>
-    obtain ⟨expr, avoid⟩ := opStmt_expr scalar
-    rw [Check.checkStmt_expr] at ok
-    exact checkedExprStmt mode locals fragment expr avoid ok
+    rcases opStmt_expr scalar with plain | mutation
+    · rw [Check.checkStmt_expr] at ok
+      exact checkedExprStmt mode locals fragment plain.1 plain.2 ok
+    · exact checkedOpListMutationStmt mode fragment locals mutation ok
   | .ret value =>
     simp only [checkStmt] at ok
     refine checkedRetStmt mode fragment locals origin params result (fun e h => ?_) (fun e h => ?_) ok
@@ -212,7 +241,9 @@ theorem checkedStmtRun {L : List Name} {P : List (Name × Ty)} (stmt : Stmt) {pr
     · subst h
       simp only [opStmt, Bool.and_eq_true] at scalar
       exact scalar.2
-  | .assign (.field ..) _ | .assign (.index ..) _ | .assign (.transferred _) _
+  | .assign (.field ..) _ | .assign (.transferred _) _
+  | .assign (.index (.field ..) _) _ | .assign (.index (.index ..) _) _
+  | .assign (.index (.transferred _) _) _
   | .refDecl .. | .discard _ | .drop _ | .dropIfPresent _ => simp [opStmt] at scalar
 termination_by (sizeOf stmt, 0)
 

@@ -8,6 +8,14 @@ import MojoSpec.Soundness.ListIndexCheck
 import MojoSpec.Soundness.ListLiteral
 import MojoSpec.Soundness.ListDeclCheck
 import MojoSpec.Soundness.ListUseGrammar
+import MojoSpec.Soundness.ListStore
+import MojoSpec.Soundness.ListElementWrite
+import MojoSpec.Soundness.ListElementWriteCheck
+import MojoSpec.Soundness.ListMethodFrame
+import MojoSpec.Soundness.ListMethodRun
+import MojoSpec.Soundness.ListMethodCheck
+import MojoSpec.Soundness.ListMethodStmt
+import MojoSpec.Soundness.ListAssign
 
 open Verso.Genre Manual
 open MojoSpecSite
@@ -35,3 +43,19 @@ A new section goes in reading order (`docs/decisions/spec.md#every-module-from-t
 {includeReadable "." MojoGrimoire.Soundness.ListDeclCheck "Validating a list declaration" MojoSpec.Soundness.ListDeclCheck (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ListUseGrammar "List names in scalar expressions" MojoSpec.Soundness.ListUseGrammar (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ListStore "Changes to a scalar list cell" MojoSpec.Soundness.ListStore (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ListElementWrite "The order of an element assignment" MojoSpec.Soundness.ListElementWrite (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ListElementWriteCheck "Validating a scalar list element assignment" MojoSpec.Soundness.ListElementWriteCheck (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ListMethodFrame "Evaluating the receiver and arguments of a list method" MojoSpec.Soundness.ListMethodFrame (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ListMethodRun "Results of list changes" MojoSpec.Soundness.ListMethodRun (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ListMethodCheck "Types of scalar list methods" MojoSpec.Soundness.ListMethodCheck (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ListMethodStmt "Declaring and changing list locals" MojoSpec.Soundness.ListMethodStmt (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ListAssign "Assigning a list or a popped element" MojoSpec.Soundness.ListAssign (level := 1)}

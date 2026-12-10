@@ -177,11 +177,8 @@ covers the second wrapper around the right operand of `and` and `or`
 (`typeArg_inner`).
 
 Every consumer of these typings is a probe whose state is restored or
-whose failure is already decided, but for two. `typedSimdLeft` (the
-type tier of a binary operation) keeps the state after typing its left
-operand, so the skipped releases of a wrapped left literal's elements
-stay skipped there, which brings the state closer to the source's.
-`checkSetter` leaves a literal with no type expected untyped, and the
+whose failure is already decided, but for one. `checkSetter` leaves a
+literal with no type expected untyped, and the
 review of this step found that it did not see one under releases: with
 `typeArg` peeling, its typing of such a value would now fail against a
 getter's type. It now looks through the wrapper too, so it skips the

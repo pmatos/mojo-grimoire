@@ -17,7 +17,8 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse MojoGrimoire.Interp
 
 /-- The declarations before `main`. -/
 private def pre : List String :=
-  ["def two() -> Int:", "    return 2"]
+  ["def two() -> Int:", "    return 2",
+   "def ga() -> Array[Int, 2]:", "    return [1, 2]"]
 
 /-- Parses and runs the program of `pre` and a `main` whose body is `body`;
 a syntax error gives `none`. -/
@@ -89,16 +90,19 @@ private def rejects (body : List String) (e : CheckError) : Bool :=
 -- the compiler fails SIMD's constraint as it instantiates, after the read.
 #guard rejects ["var a = [1, 2]", "var ux: Int", "print(a == [[1, 2], ux])"]
   (.uninitializedUse (.var "ux"))
--- Not yet: a literal on the left that holds an inner literal of another
--- length where an `Int` is expected is not converted, since the order of
--- SIMD's failure and the reads is #338's. It keeps the checks it had
--- before #166: the right operand is copied, and the compiler's
--- `noMatchingInit` is `implicitCopy`, or the read of an uninitialized
--- operand, as the compiler says, `uninitializedUse`.
-#guard rejects ["var a = [1]", "print([[1, 2]] == a)"] (.implicitCopy (.array .int 1))
+-- A literal on the left that holds an inner literal of another length
+-- where an `Int` is expected is converted as the compiler does, and its
+-- constraint fails when the call is instantiated, after the reads.
+#guard rejects ["var a = [1]", "print([[1, 2]] == a)"] (.noMatchingInit (.array .int 1))
 #guard rejects ["var a: Array[Int, 1]", "print([[1, 2]] == a)"] (.uninitializedUse (.var "a"))
 #guard rejects ["var x: Int", "var a = [1, 2]", "print([[2, 3], [x]] == a)"]
   (.uninitializedUse (.var "x"))
+#guard rejects ["var x = 1", "print([[x, 0, x], [1, 1]] >= ga())"]
+  (.noMatchingInit (.array .int 2))
+#guard rejects ["var ys: List[List[Int]] = [[1], [2]]", "print(not ([[[], []]] != ys))"]
+  (.noMatchingInit (.list .int))
+#guard rejects ["var x = 1", "var a = [1, 2]", "print([[x, 0, x], [1, 1]] >= a)"]
+  (.noMatchingInit (.array .int 2))
 -- A literal with a type, `List[u]()`, fits only that type.
 #guard rejects ["var a = [1, 2]", "print([List[Int](), 2] == a)"]
   (.typeMismatch (.list .int) .int)

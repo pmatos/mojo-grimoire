@@ -240,7 +240,8 @@ theorem elabFun_single_call (p : Program) (fd : FunDecl) (x f : Name) (t : Ty) (
     (body : fd.body = [.decl x t (some (.call f []))]) (managed : needsDrop t = true) :
     (elabFun p fd).body = [.decl x t (some (.call f [])), .drop (.var x)] := by
   have tmp : (tempBlock p (paramEnv fd.params) 0 fd.body).1 = fd.body := by
-    simp [body, tempBlock, tempStmt, tempExpr, MojoGrimoire.Elab.tempArgs, withTemps, tempDecls]
+    simp [body, tempBlock, tempStmt, tempExpr, MojoGrimoire.Elab.tempArgs,
+      MojoGrimoire.Elab.wrapLateGetters, withTemps, tempDecls]
   have resNone : fd.resultOut = none := by simp [FunDecl.resultOut, pars]
   have partsNil : assignedParts p (paramEnv fd.params) fd.params fd.body = [] := by
     simp [body, assignedParts, orderedParts, scanBlock, scanStmt]
