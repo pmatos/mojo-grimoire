@@ -1,0 +1,43 @@
+{
+  "issue": 846,
+  "title": "mojo build hangs on a struct field assigned in a loop with a conditional return and again after the loop",
+  "ruled": "2026-12-10",
+  "decision_log": null,
+  "reference": {
+    "release": "1.3.0.dev2026111905",
+    "commit": "a549e6a6"
+  },
+  "reproducer": "@fieldwise_init\nstruct W:\n    var a: Int\n\n\ndef f(c: Bool):\n    var w = W(1)\n    while c:\n        w.a = 10\n        if c:\n            return\n    w.a = 4\n\n\ndef main():\n    f(True)\n",
+  "compiler": "never finishes building it, with no diagnostic and no binary: killed after 300 s at the default level and after 200 s with -O0 (#846), and after 120 s at the default level when re-checked on 2026-12-10, while the variant with `break` for `return` built in 8 s on the same loaded machine; `mojo build --emit llvm` and `mojo run` hang too, and `mojo doc` finishes in under 2 s",
+  "fixed": "builds it in a few seconds, as it does each variant in `notes`; the program prints nothing, as the variant with `break` does; the human ruled on 2026-12-10 that this becomes a draft report",
+  "model": "accepts it and runs it, printing nothing (checked on 2026-12-10 at c64fd69e); it reads the variant with `break` as outside the subset until #276 lands",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] `mojo build` hangs on a struct field assigned in a loop with a conditional `return` and again after the loop\n\n### Bug description\n\n`mojo build` never finishes on the program below: no output, no diagnostic and no binary, killed after 300 s. One compiler thread spins at 100% CPU, and another waits under `mlir::PassManager::run`, so the spin seems to be inside an MLIR pass, before any LLVM IR is emitted. It also hangs at `-O0`, with `--emit llvm`, and with `mojo run`. `mojo doc` on the same file finishes in under 2 s. The function does not need to be called: the build also hangs with `def main(): pass`.\n\n```mojo\n@fieldwise_init\nstruct W:\n    var a: Int\n\n\ndef f(c: Bool):\n    var w = W(1)\n    while c:\n        w.a = 10\n        if c:\n            return\n    w.a = 4\n\n\ndef main():\n    f(True)\n```\n\nAny one of these changes makes it build in a normal time (3–7 s): `break` instead of `return`; an unconditional `return`; no `w.a = 10` in the loop; `print(w.a)` instead of `w.a = 4` after the loop; a plain local `var x` instead of the field `w.a`; `w.b = 4` after the loop, with a second field `b`; `if c:` instead of `while c:`. A `for i in range(n)` loop hangs too, and so does a struct with an explicit `__init__`.\n\nThis looks related to #7127 (closed on 2026-09-17), whose reproducer now builds, but the shape is different.\n\n### Steps to reproduce\n\n`mojo build hang.mojo` (or `mojo build -O0 hang.mojo`, or `mojo run hang.mojo`).\n\n### Expected behavior\n\nThe build finishes in a few seconds. The program does nothing visible when run, as the variant with `break` does.\n\n### Actual behavior\n\nThe compiler runs until it is killed.\n\n### System information\n\n- `mojo --version`: `Mojo 1.3.0.dev2026111905 (a549e6a6)`\n- OS: Linux 7.3.6 x86_64 (Arch-based)\n- CPU: AMD Ryzen AI 9 HX 370, 24 threads\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "draft_source": "https://github.com/pmatos/mojo-grimoire/issues/846",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [
+      "https://github.com/modular/modular/issues/7127"
+    ],
+    "notes": "2026-12-10: the draft is #846's, proposed and not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. Searched modular/modular read-only on 2026-12-10 (\"compiler hang\", \"compiler hangs\", \"build hangs\", \"never finishes\", \"infinite loop\", \"while loop field assignment return\", \"assignment never used loop\" and others): no duplicate. modular/modular#7127, \"Codegen hangs on a Bool loop flag read after nested `for` loops\", closed as completed on 2026-09-17, is the closest: a local assigned in a loop and used after it, where `mojo doc` finishes and `mojo build` hangs; its reproducer builds in about 6 s on the pin, so this is either a separate bug or a case its fix missed, and the draft names it. modular/modular#7197, #7194 and #6421 are hangs on recursive types, unrelated."
+  },
+  "notes": [
+    "2026-12-10: no model change depends on this report, so it has no decision-log entry. Found while reviewing PR #723: one of the review's probe programs never finished building on the pin.",
+    "2026-12-10, from #846: while it hangs, one compiler thread uses 100% of a core and another waits on a semaphore under `mlir::PassManager::run`, so the spin is inside an MLIR pass; the busy thread's frames are in the stripped `mojo` binary and have no names. Resident memory stayed flat at about 230 MB over 45 s. `f` need not be called: with `def main(): pass` the build still hangs.",
+    "2026-12-10, from #846: each of these changes, alone, makes the reproducer build in 3 to 7 s on an idle machine and run correctly: `break` for `return`; an unconditional `return`; no `w.a = 10` in the loop; `print(w.a)` for `w.a = 4` after the loop; a plain local `var x = 1` assigned in place of `w.a`; a second field `b` and `w.b = 4` after the loop; `if c:` for `while c:`; no loop at all. A `for i in range(n)` loop with `if i == 1: return` hangs like the `while` loop, and so does a struct with an explicit `__init__` (both killed at 45 s). The original program had `Movable` structs with a printing `__deinit__`; neither matters.",
+    "2026-12-10: #846 also recorded, as a separate bug, a variant with no assignment after the loop that builds but destroys `C(10)` and `C(2)` twice (`m3`), and left to the human whether it gets its own ruling. It is D-0018's second suite program, ownership/assign_field_loop_return, ruled on #776 on 2026-12-10, and the draft comment in compiler-bugs/d0018.json is that program, so it needs no draft of its own."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "no ruling on the semantics is needed: the fixed compiler builds the program"
+  },
+  "nightly": {
+    "version": "1.3.0.dev2026111905",
+    "checked": "2026-12-10",
+    "reproduces": true,
+    "result": "checked on the pin only; no newer nightly was run"
+  }
+}

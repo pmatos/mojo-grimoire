@@ -15,7 +15,7 @@ import explorer_run as run
 import explorer_spec as spec
 from conformance import load_patterns, run_model
 from conformance_compiler import Result, run_compiler
-from explorer_suite import Suite, decision_entries, normalized
+from explorer_suite import Suite, compiler_bugs, decision_entries, normalized
 
 HERE = Path(__file__).resolve().parent
 FAKE = str(HERE / "fake_mojo.py")
@@ -258,6 +258,24 @@ class TheSuite(unittest.TestCase):
         self.assertIn("- Classification: compiler bug", d0002["text"])
         self.assertTrue(d0002["url"].endswith("/decision-log-d0002.md"))
         self.assertEqual(normalized("a  \r\nb\n\n"), "a\nb")
+
+    def test_a_bug_with_no_model_change_has_no_entry(self):
+        bugs = compiler_bugs()
+        self.assertNotIn(None, bugs)
+        self.assertEqual(bugs["D-0019"]["issue"], 453)
+        with tempfile.TemporaryDirectory() as tmp:
+            index = Path(tmp) / "bugs.json"
+            index.write_text(
+                json.dumps(
+                    {
+                        "bugs": [
+                            {"decision_log": None, "issue": 846, "entry": "x.json"},
+                            {"decision_log": "D-0002", "issue": 57, "entry": "y.json"},
+                        ]
+                    }
+                )
+            )
+            self.assertEqual(list(compiler_bugs(index)), ["D-0002"])
 
 
 if __name__ == "__main__":

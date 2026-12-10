@@ -303,6 +303,7 @@ class Record(unittest.TestCase):
         bugs = [
             {"decision_log": "D-0010", "suite_programs": [name_of(bug_only)]},
             {"decision_log": "D-0042", "suite_programs": [name_of(bad_bug)]},
+            {"decision_log": None, "suite_programs": [name_of(unnamed)]},
         ]
         (self.tmp / "bugs.json").write_text(json.dumps({"bugs": bugs}))
         (self.tmp / "log.md").write_text("### D-0003: one\n### D-0010: two\nD-0042\n")

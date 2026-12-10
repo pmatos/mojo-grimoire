@@ -22,7 +22,7 @@ whose summary is in the decision log.
   call is nested in the value or reads another element of the list
   ([evidence](#evidence)). The model did so already.
 - Upstream report: not filed; [the draft](compiler-bugs/d0019.json)
-  awaits the human (#878).
+  awaits the human; #177 lists it.
 
 ## Programs
 

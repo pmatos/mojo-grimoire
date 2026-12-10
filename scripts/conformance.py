@@ -198,10 +198,11 @@ def ruled_bugs(
     that known.json lists, or that a bug of compiler-bugs.json lists in
     its suite_programs, under an entry of the decision log. A bug that
     shows only below -O3 names its programs in compiler-bugs.json alone,
-    since the model agrees with their recorded result."""
+    since the model agrees with their recorded result. A bug that needs no
+    model change has no entry (`decision_log` null), so it excuses none."""
     text = log.read_text()
     named = list(load_known(known).items()) + [
-        (name, bug.get("decision_log", ""))
+        (name, bug.get("decision_log") or "")
         for bug in json.loads(bugs.read_text())["bugs"]
         for name in bug.get("suite_programs", [])
     ]

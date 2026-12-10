@@ -30,7 +30,7 @@ On its page, `decision-log-dNNNN.md`:
 - Model: <what the model does>
 - Classification: compiler bug, ruled by the human on YYYY-MM-DD (#N)
 - Decision and rationale: <what the fixed compiler does, which the model does from now on, and the evidence for it>
-- Upstream report: <its state, and the draft in compiler-bugs/dNNNN.json>
+- Upstream report: <its state; the draft is in compiler-bugs/dNNNN.json, never on this page or in an issue, and #177 lists it>
 
 ## Programs, Compiler, Evidence, ...
 

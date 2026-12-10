@@ -26,10 +26,18 @@ so that the next agent, starting cold, can continue from the repository alone.
 ADR-2026-11-15-1904 records these rules.
 
 Never file an issue on a Modular or Mojo repository, such as
-`modular/modular`. Draft the report on this project's issue; the human
-reviews it and files it. Modular's `AI_TOOL_POLICY.md` requires a human in
-the loop and an `Assisted-by: AI` label on AI-assisted issues. The human
-ruled this on 2026-11-18.
+`modular/modular`. Draft the report in the bug's record in
+`docs/conformance/compiler-bugs/` (`upstream.draft_text`), never in an
+issue; a bug that needs no model change, such as a hang, gets a record
+too. Issue #177 is the index of unfiled drafts. Its list is kept by hand,
+with no script: an agent that adds or files a draft, or changes its
+status, edits #177's body in the same change, once the record is on
+`main`. A ticket opened for a draft is closed with a link to its record.
+The human reviews each draft and files it. Modular's `AI_TOOL_POLICY.md`
+requires a human in the loop and an `Assisted-by: AI` label on AI-assisted
+issues. The human ruled on 2026-11-18 that no agent files, and on
+2026-12-10 where drafts live
+([conformance.md](docs/decisions/conformance.md#upstream-reports)).
 
 ## Impossible is nothing
 
