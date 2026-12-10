@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.ElaborationSignatureValidity
+import MojoGrimoire.Check.ElaborationReceiverAccepted
 import MojoGrimoire.Check.ElaborationEntry
 import MojoGrimoire.Soundness.Statement
 
@@ -195,15 +196,15 @@ theorem checkTypes_fun {prog : Program} {missing : List Rejection}
               simp only at hr
               split at hr
               · rename_i g gfound
-                have finish : ∀ (seen : List Name) (r : ForInStep _), (g.name = "main" → g.params = []) →
+                have finish : ∀ (seen started : List Name) (r : ForInStep _), (g.name = "main" → g.params = []) →
                     (do
                       let out ← located g.name (checkFun prog false .type .ends g)
-                      pure (ForInStep.yield (mi ++ out, seen, de, st))) = Except.ok r →
+                      pure (ForInStep.yield (mi ++ out, seen, de, started))) = Except.ok r →
                     ∃ c, r = .yield c ∧ mi ⊆ c.1 ∧ ∀ i fd, Decl.func j = .func i →
                       prog.funs[i]? = some fd → (∃ r ev, checkFun prog false .type .ends fd = .ok (r, ev) ∧
                         ∀ e, r = some e → (⟨fd.name, e⟩ : Rejection) ∈ c.1) ∧
                       (fd.name = "main" → fd.params = []) := by
-                  intro seen r mainP eq
+                  intro seen started r mainP eq
                   cases hl : located g.name (checkFun prog false .type .ends g) with
                   | error e => simp [hl, bind, Except.bind] at eq
                   | ok out =>
@@ -217,17 +218,20 @@ theorem checkTypes_fun {prog : Program} {missing : List Rejection}
                     exact ⟨⟨r, ev, c, fun e h => List.mem_append_right _ (m e h)⟩, mainP⟩
                 split at hr
                 · simp [throw, throwThe, MonadExceptOf.throw] at hr
-                · split at hr
+                · obtain ⟨_, _, hr⟩ := ReceiverPreservation.bind_ok _ _ hr
+                  obtain ⟨_, _, hr⟩ := ReceiverPreservation.bind_ok _ _ hr
+                  obtain ⟨started, _, hr⟩ := ReceiverPreservation.bind_ok _ _ hr
+                  split at hr
                   · cases hsig : Except.mapError (fun x => (⟨"main", x⟩ : Rejection)) (checkSignature prog g) with
                     | error e => simp [hsig] at hr
                     | ok _ =>
                       simp only [hsig] at hr
                       split at hr
                       · rename_i shape
-                        exact finish _ _ (fun _ => List.isEmpty_iff.mp (Bool.and_eq_true_iff.mp shape).1) hr
+                        exact finish _ started _ (fun _ => List.isEmpty_iff.mp (Bool.and_eq_true_iff.mp shape).1) hr
                       · simp [throw, throwThe, MonadExceptOf.throw] at hr
                   · rename_i notMain
-                    exact finish _ _ (fun h => absurd (by simp [h]) notMain) hr
+                    exact finish _ started _ (fun h => absurd (by simp [h]) notMain) hr
               · cases hr
                 refine ⟨_, rfl, List.Subset.refl _, fun i fd eq f => ?_⟩
                 cases eq
