@@ -84,8 +84,8 @@ rejected.
 `ref`. Reading the variable by reference or as a copy gives its declared
 type and preserves the validation state. In reachable code during flow
 checking, the reference is valid and each of its origins is initialized.
-The shared frame proof will use these facts for `Int` and `Bool` in the
-variable case of its expression induction.
+The feature PR of step 2 (`RefFunctions`) is to use these facts for `Int`
+and `Bool` in the variable case of its expression induction.
 
 `RefScope` proves that leaving a scope keeps the agreement on references.
 Leaving a scope drops its variables, the newest, on both sides. `Rooted`
@@ -122,7 +122,8 @@ reference to an `Int` or a `Bool` variable `y`. The reference is bound to
   holds a value, and initialization is recovered at each use: with
   `checkedAliasVar` for reads and `checkArg_refMut` for `mut` arguments.
   For `r = e`, `checkAssign_refVar` gives `y` initialized only after `e`
-  is checked; `refAssign_entry` carries it back to entry (below).
+  is checked; `refAssign_entry` carries it back to entry, under premises
+  the feature PR is to discharge (below).
 - **A write overwrites `y`'s cell** (`execRefAssign`): with a scalar of the
   same type, in the store that `e` left. `e` may change the cell first,
   through a call that is passed `y` `mut`: `r = set(x) + r` prints `8 8`
@@ -155,10 +156,12 @@ and records when `r`, bound with `ref` to an `Int` or a `Bool` variable
   `r` reads `r` before the call (`checkArg_refMut`). `r = e` reads `r`
   after it records the change (`checkAssign_refVar`), so `y` is found
   initialized in the state that checking `e` leaves. The run reads `y`
-  before it evaluates `e` (`assignRef_eq`). The two meet wherever checking
-  `e` leaves the variables as they were: `refAssign_entry` (step 2, below)
-  closes the gap for every `e` whose check reads the state. A test pins one program that would
-  open it: `r = set(x)`, where `set` takes `x` `mut`, is rejected on both
+  before it evaluates `e` (`assignRef_eq`). `refAssign_entry` (step 2,
+  below) closes the gap under its premises: checking `e` and the
+  construction only read the state, every reference in scope points into
+  a whole variable, and `e` is checked as a value and is no list literal of
+  an unknown element type nor a wrong `Int` literal. A test pins one
+  program that would open it: `r = set(x)`, where `set` takes `x` `mut`, is rejected on both
   sides when `x` has no value.
 - **Locations passed `mut` are apart.** `r` is passed as the location `y`
   (`passedPlace_refVar`). A location passed `mut` that the exclusivity
@@ -171,8 +174,8 @@ and records when `r`, bound with `ref` to an `Int` or a `Bool` variable
   and the change recorded. The feature PR composes them over the whole
   call.
 
-They admit no new program. `refAssign_entry` and the feature PR
-(`RefFunctions`) use them.
+They admit no new program. `refAssign_entry` uses `checkAssign_refVar`;
+the feature PR (`RefFunctions`) is to use them all.
 `MojoGrimoireTest/Check/RefWrites.lean` feeds them the state that `var x:
 Int = 1` and `ref r = x` leave, and pins fifteen programs with the
 reference compiler's outcomes.
@@ -209,13 +212,14 @@ parameters in another (`shared`), a write to `x` keeps it
 holds a value (`pushRef`), and two `read` parameters may share a cell
 where a call binds them (`readParamsShare`).
 
-**Initialization on entry to `r = e`** (`refAssign_entry`): where
-ownership is validated, an accepted `r = e`, with `r` bound to `y`, finds
-`y` initialized in the state it starts from, when checking `e` reads the
-state and every reference in scope points into whole variables. It
-composes `checkAssign_refVar` with the check of `e`, which leaves the
-variables as they were. The feature PR (`RefFunctions`) supplies that
-check for the expressions of its fragment.
+**Initialization on entry to `r = e`** (`refAssign_entry`): an accepted
+`r = e`, with `r` bound to `y`, records changes only and gives `e` the
+type of `y`, and, where ownership is validated, finds `y` initialized in
+the state it starts from. It needs checking `e` and the construction to
+only read the state, every reference in scope to point into a whole
+variable (`VarOrigins`), and `e` to be checked as a value and be no list
+literal of an unknown element type nor a wrong `Int` literal. It composes
+`checkAssign_refVar` with the check of `e`.
 `MojoGrimoireTest/Soundness/RefAssignEntry.lean` meets its premises for
 `r = 2` after `var x: Int = 1` and `ref r = x`, and checks that the
 assignment is accepted.
@@ -229,6 +233,11 @@ Not done here:
   that holds a reference. Discharging it for that fragment needs the
   expression check with references in scope, which reads through them
   (`checkedAliasVar`). It is left to the feature PR (`RefFunctions`).
+- **Whole-variable origins.** `refAssign_entry` also takes `VarOrigins`:
+  every reference in scope points into a whole variable. The frame does
+  not carry it: `RefFrame` and `PositionalRooted` allow origins with
+  paths. The feature PR is to supply it for its fragment, where every
+  reference is bound to an `Int` or a `Bool` variable.
 - **Paths.** `ParamCells.cells`, `Borrowed` and `CleanupBindings.borrowed`
   still bind a variable at the root of its cell, as `varBinding` does.
   A path there needs a path in `ScalarFrame.cells` and in every root read

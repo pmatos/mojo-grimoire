@@ -2,8 +2,9 @@ import MojoGrimoire.Soundness.RefAssignEntry
 
 /-!
 `refAssign_entry` applies to the state that `var x: Int = 1` and
-`ref r = x` leave, and the assignment `r = 2`: its premises hold, and the
-assignment is accepted.
+`ref r = x` leave, and the assignment `r = 2`. Its premises other than
+acceptance hold as theorems, and a `#guard` tests that the assignment is
+accepted.
 -/
 
 namespace MojoGrimoireTest.Soundness.RefAssignEntry
@@ -50,12 +51,15 @@ theorem nothingBuilt :
   cases run
   exact ⟨rfl, trivial⟩
 
-/-- So `x` holds a value on entry to `r = 2`. -/
+/-- So the accepted `r = 2` records changes only, and `x` holds a value on
+entry to it. -/
 theorem entry {out : State}
     (accepted : (checkAssign prog (.var "r") (.int 2)).run bound = .ok ((), out)) :
-    ∃ w, bound.vars.find? (·.name == "x") = some w ∧ initialized w.uninit [] = true :=
-  (refAssign_entry (r := "r") (v := rVar) rfl rfl boundOrigins
-    (by rw [checkExpr, checkExprAs_int, checkExprAs_int]) rfl rfl twoReads nothingBuilt
-    accepted rfl rfl).2
+    out = {bound with changes := out.changes} ∧
+      ∃ w, bound.vars.find? (·.name == "x") = some w ∧ initialized w.uninit [] = true := by
+  obtain ⟨same, -, post⟩ := refAssign_entry (r := "r") (v := rVar) (Q := fun _ => True) rfl rfl
+    boundOrigins (by rw [checkExpr, checkExprAs_int, checkExprAs_int]) rfl rfl twoReads
+    (fun _ => nothingBuilt) accepted
+  exact ⟨same, post (by rw [same]; rfl) (by rw [same]; rfl)⟩
 
 end MojoGrimoireTest.Soundness.RefAssignEntry
