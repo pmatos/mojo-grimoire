@@ -2,8 +2,11 @@
 the compiler's first error to a class of the model's: how the first error
 is read, that every recorded rejection classifies as recorded, how the
 patterns are anchored, that a name holding a `'` still reaches its
-anchored entry (#351), and that every class names one of the model and
-has a mutation of a generated program that reaches it (#503). Run under
+anchored entry (#351), that a quoted word a pattern spells out needs no
+name slot (#844), that every recorded rejection of the sweep still
+classifies as recorded (#868), and that every class names one of the
+model and has exactly one mutation of a generated program that reaches
+it, as many as the Lean test counts (#503, #868). Run under
 scripts/test_conformance.py, whose hook runs them."""
 
 import json
@@ -11,7 +14,7 @@ import os
 import re
 import unittest
 
-from conformance import SUITE, load_patterns, name_of, programs
+from conformance import ROOT, SUITE, load_patterns, name_of, programs
 from conformance_compiler import classify, failed_output, first_error
 
 
@@ -62,14 +65,23 @@ class Diagnostics(unittest.TestCase):
         for _, cls in load_patterns():
             self.assertIn(f'=> "{cls}"', lean)
 
-    def test_every_class_has_a_mutation_that_reaches_it(self):
+    def test_every_class_has_one_mutation_that_reaches_it(self):
         # The Lean build checks that each mutation is rejected with its
-        # class; this checks that every class of the patterns has one.
-        lean = (
-            SUITE.parent.parent / "lean" / "MojoGrimoireGen" / "Reject.lean"
-        ).read_text()
-        for _, cls in load_patterns():
-            self.assertIn(f'("{cls}", fun p', lean)
+        # class; this checks that the classes of the mutations are those of
+        # the patterns, each once.
+        lean = (ROOT / "lean" / "MojoGrimoireGen" / "Reject.lean").read_text()
+        mutations = MUTATION.findall(lean)
+        self.assertEqual(sorted(mutations), sorted(set(mutations)))
+        self.assertEqual(set(mutations), {cls for _, cls in load_patterns()})
+
+    def test_the_lean_test_counts_every_class(self):
+        # The Lean test's count of the mutations is a literal, which a merge
+        # of two PRs that each add a class can leave one short (#868).
+        lean = (ROOT / "lean" / "MojoGrimoireTest" / "Gen" / "Reject.lean").read_text()
+        counts = dict(MUTATION_COUNT.findall(lean))
+        self.assertIn("Reject.mutations.length", counts)
+        classes = str(len({cls for _, cls in load_patterns()}))
+        self.assertEqual(counts, dict.fromkeys(counts, classes))
 
 
 class NamesHoldingAQuote(unittest.TestCase):
@@ -109,13 +121,17 @@ class Suite(unittest.TestCase):
         self.assertIn("basics/arithmetic", {name_of(p) for p in progs})
 
     def test_every_recorded_rejection_classifies_as_recorded(self):
-        patterns, seen, wrong = load_patterns(), 0, []
-        for name, recorded in recorded_rejections():
-            seen += 1
+        # The sweep's records too, since a record that keeps a class of
+        # `null` agrees with any rejection in scripts/sweep.py (#868).
+        suite = list(recorded_rejections())
+        sweep = [(f"sweep/{n}", r) for n, r in recorded_rejections(SWEEP)]
+        self.assertTrue(suite)
+        self.assertTrue(sweep)
+        patterns, wrong = load_patterns(), []
+        for name, recorded in suite + sweep:
             got = classify(recorded["diagnostic"], patterns)
             if got != recorded["class"]:
                 wrong.append(f"{name}: {recorded['class']} -> {got}")
-        self.assertTrue(seen)
         self.assertEqual(wrong, [], "re-record the programs a pattern reclassifies")
 
     def test_no_loose_pattern_can_take_a_quoted_name(self):
@@ -131,7 +147,11 @@ class Suite(unittest.TestCase):
         for name, recorded in recorded_rejections():
             message = recorded["diagnostic"]
             first = classify(message, [(p, p) for p in patterns])
-            if "'" in message and first not in quoting:
+            if (
+                "'" in message
+                and first not in quoting
+                and not quotes_spelled_out(first, message)
+            ):
                 wrong.append(f"{name}: no pattern with a name slot for {message}")
         self.assertEqual(wrong, [])
 
@@ -144,14 +164,66 @@ class Suite(unittest.TestCase):
             self.assertFalse(whole(loose), loose)
 
 
-def recorded_rejections():
-    """Each recorded rejection of the suite, with its program's name."""
-    for program in programs():
+class QuotesSpelledOut(unittest.TestCase):
+    """A quoted part of a message that the pattern writes out, a word or a
+    group of words between quotes, holds no name of the program's (#844)."""
+
+    NO_MAIN = "^module does not contain a 'main' function$"
+    NOT_IN_LOOP = "^'(break|continue)' is not inside a loop$"
+
+    def test_a_word_between_quotes(self):
+        message = "module does not contain a 'main' function"
+        self.assertTrue(quotes_spelled_out(self.NO_MAIN, message))
+
+    def test_a_group_of_words_between_quotes(self):
+        for word in ["break", "continue"]:
+            message = f"'{word}' is not inside a loop"
+            self.assertTrue(quotes_spelled_out(self.NOT_IN_LOOP, message), word)
+
+    def test_no_pattern_or_a_loose_one(self):
+        self.assertFalse(quotes_spelled_out(None, "use of 'x'"))
+        self.assertFalse(quotes_spelled_out("uninitialized", "uninitialized 'x'"))
+        loose = "a 'main' function$"
+        self.assertFalse(quotes_spelled_out(loose, "x 'y' a 'main' function"))
+        self.assertFalse(quotes_spelled_out(loose, "a 'main' function"))
+
+    def test_a_wildcard_between_quotes(self):
+        for part in ["'ma.n'", "'[a-z]+'", "'(a|.*)'", "'(a|b)+'", "'\\w+'"]:
+            pattern = f"^value {part} used$"
+            self.assertFalse(quotes_spelled_out(pattern, "value 'main' used"), part)
+
+    def test_a_quantified_quote(self):
+        self.assertFalse(quotes_spelled_out("^value 'a'?$", "value 'a"))
+
+    def test_a_quote_the_pattern_does_not_write_out(self):
+        pattern = "^'main' takes [a-z']+$"
+        self.assertFalse(quotes_spelled_out(pattern, "'main' takes 'x'"))
+        pattern = "^value [a-z']+ is 'main'$"
+        self.assertFalse(quotes_spelled_out(pattern, "value 'x' is 'main'"))
+
+    def test_a_quote_inside_a_class_is_not_a_bound(self):
+        pattern = "^value [']main[']$"
+        self.assertFalse(quotes_spelled_out(pattern, "value 'main'"))
+
+
+def recorded_rejections(root=SUITE):
+    """Each recorded rejection under `root`, the suite unless another is
+    given, with its program's name."""
+    for program in programs(root):
         path = program.with_suffix(".json")
         if path.exists():
             recorded = json.loads(path.read_text())
             if recorded["outcome"] == "rejected":
-                yield name_of(program), recorded
+                yield name_of(program, root), recorded
+
+
+SWEEP = ROOT / "tests" / "sweep"
+
+MUTATION = re.compile(r'\("(\w+)",\s*fun p\b')
+
+MUTATION_COUNT = re.compile(
+    r"^#guard (.*Reject\.mutations\b.*) == (\d+)$", re.MULTILINE
+)
 
 
 def holds_a_name(pattern: str) -> bool:
@@ -160,6 +232,53 @@ def holds_a_name(pattern: str) -> bool:
 
 
 NAME_SLOT = re.compile(r"'(\[\^'\]|\\[wS]|\.)[*+]\??'|(?<!\\)\.[*+]")
+
+
+def quotes_spelled_out(pattern: str | None, message: str) -> bool:
+    """Whether a whole pattern writes out every quoted part of a message it
+    matches: each `'` of the message bounds a part matched by a quote, a
+    word or a group of `|`-separated words, and a quote of the pattern, such
+    as `'main'` or `'(break|continue)'`, which no name can fill (#844)."""
+    if pattern is None or not whole(pattern):
+        return False
+    quotes = quotes_of(pattern)
+    if len(quotes) % 2:
+        return False
+    marked, parts = pattern, 0
+    for start, end in reversed(list(zip(quotes[::2], quotes[1::2]))):
+        quantified = pattern[end + 1 : end + 2] in ("*", "+", "?", "{")
+        if SPELLED_OUT.fullmatch(pattern[start + 1 : end]) and not quantified:
+            group = f"(?P<q{parts}>{marked[start : end + 1]})"
+            marked, parts = marked[:start] + group + marked[end + 1 :], parts + 1
+    match = re.search(marked, message)
+    if match is None:
+        return False
+    bounds = set()
+    for part in range(parts):
+        start, end = match.span(f"q{part}")
+        if start >= 0:
+            bounds |= {start, end - 1}
+    return all(i in bounds for i, c in enumerate(message) if c == "'")
+
+
+SPELLED_OUT = re.compile(r"\w+|\(\w+(\|\w+)+\)")
+
+
+def quotes_of(pattern: str) -> list[int]:
+    """Where a pattern has a `'` that is neither escaped nor in a class."""
+    found, escaped, in_class = [], False, False
+    for i, c in enumerate(pattern):
+        if escaped:
+            escaped = False
+        elif c == "\\":
+            escaped = True
+        elif in_class:
+            in_class = c != "]"
+        elif c == "[":
+            in_class = True
+        elif c == "'":
+            found.append(i)
+    return found
 
 
 def whole(pattern: str) -> bool:
