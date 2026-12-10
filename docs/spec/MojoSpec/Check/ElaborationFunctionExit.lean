@@ -53,7 +53,7 @@ MojoGrimoire.Check.FunctionExitPreservation.selected_owned 1424529972352851961
 
 MojoGrimoire.Check.FunctionExitPreservation.param_complete 4067025977514887874
 
-MojoGrimoire.Check.FunctionExitPreservation.empty_body_exit 8568874928386099537
+MojoGrimoire.Check.FunctionExitPreservation.empty_body_exit 1879142942271946603
 
 MojoGrimoire.Check.FunctionExitPreservation.checked_empty 13836678920411054117
 

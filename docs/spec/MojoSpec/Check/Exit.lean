@@ -145,13 +145,13 @@ MojoGrimoire.Check.checkEnd 13194619127335181239
 
 MojoGrimoire.Check.checkExit 6489388238245429757
 
-MojoGrimoire.Check.endScope 10386372723926419481
+MojoGrimoire.Check.endScope 7851114741122059748
 
 MojoGrimoire.Check.joinUninit 9075847648046076364
 
 MojoGrimoire.Check.joinMay 12338993243098932445
 
-MojoGrimoire.Check.joinStates 13577606364565300439
+MojoGrimoire.Check.joinStates 944049531821288820
 
 MojoGrimoire.Check.initialized_uninitialize 8344931726536368034
 

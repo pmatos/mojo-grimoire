@@ -87,7 +87,7 @@ MojoGrimoire.Check.RefFacts.readOuterIndexBase_readonly 12872318163532179225
 
 MojoGrimoire.Check.RefFacts.readBase_locatePlace_refOfPlace 6561773924036292511
 
-MojoGrimoire.Check.RefFacts.refPlace_ok 5631181651238136783
+MojoGrimoire.Check.RefFacts.refPlace_ok 14483128004058165193
 
 MojoGrimoire.Check.RefFacts.readPlace_root 1828018076953395920
 

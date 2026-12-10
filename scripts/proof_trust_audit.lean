@@ -51,6 +51,7 @@ def headline : List Name := [
   `MojoGrimoire.Soundness.soundScalarMain,
   `MojoGrimoire.Soundness.soundScalarFunctions,
   `MojoGrimoire.Soundness.soundListFunctions,
+  `MojoGrimoire.Soundness.soundListFunctionsV2,
   `MojoGrimoire.Soundness.soundEmptyMain,
   `MojoGrimoire.Soundness.soundOnSource_iff,
   `MojoGrimoire.Soundness.run_of_accepted,

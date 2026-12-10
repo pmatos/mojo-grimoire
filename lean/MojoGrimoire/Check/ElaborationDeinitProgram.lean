@@ -63,12 +63,12 @@ theorem deinit_fold_bodies (p : Program) (h : DeinitPassProgram p) (accepted : c
 
 theorem checkElaborated_deinitPassProgram (s : SourceProgram) (fragment : DeinitPassProgram s.core)
     (accepted : checkProgram s.core = .ok ()) : checkElaborated (elaborateSource s) = .ok () := by
-  apply checkElaborated_of_bodies s (programFolds_elabProgram _) (indexedCalls_elabProgram _) _ _ _ accepted
-  · intro strict _
+  apply checkElaborated_of_bodies s (programFolds_elabProgram _) _ _ _ accepted
+  · intro strict
     apply deinit_selection _ fragment accepted strict
     intro a b same r events ok
     exact ⟨events, (same .type .ends (by intro eq; cases eq)).trans ok⟩
-  · intro strict _
+  · intro strict
     apply deinit_selection _ fragment accepted strict
     intro a b same ok
     rw [show b .flow .ends = a .flow .ends from same .flow .ends (by intro eq; cases eq)]

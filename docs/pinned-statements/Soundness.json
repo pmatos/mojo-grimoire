@@ -190,6 +190,12 @@
         "source": "theorem MojoGrimoire.Soundness.soundListFunctions :\n  MojoGrimoire.Soundness.SoundOnSource MojoGrimoire.Soundness.ListFunctions"
       }
     ],
+    "MojoGrimoire.Soundness.soundListFunctionsV2": [
+      {
+        "fingerprint": "2788859791",
+        "source": "theorem MojoGrimoire.Soundness.soundListFunctionsV2 :\n  MojoGrimoire.Soundness.SoundOnSource MojoGrimoire.Soundness.ListFunctions.v2"
+      }
+    ],
     "MojoGrimoire.Soundness.soundOnSource_iff": [
       {
         "fingerprint": "479526617",

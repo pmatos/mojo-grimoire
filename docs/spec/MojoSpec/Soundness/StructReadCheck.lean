@@ -55,7 +55,7 @@ MojoGrimoire.Soundness.placeTy_fields 10686338490501161158
 
 MojoGrimoire.Soundness.requireInitReads 14478081046768114657
 
-MojoGrimoire.Soundness.CheckReads.ofRun 16233002772330467871
+MojoGrimoire.Soundness.CheckReads.ofRun 7784086230910772063
 
 MojoGrimoire.Soundness.readPlaceFields 7088840195643207555
 

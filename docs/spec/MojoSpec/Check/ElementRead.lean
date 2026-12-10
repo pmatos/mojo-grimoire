@@ -34,8 +34,8 @@ sequence.
 In the type and flow phases, with not every check on, validating the indices of an element `x[i]` of a list variable is validating `i` as an index of the list, when that keeps the variable `x`, the phase and whether every check is on: neither the subscript of a list nor a constant index changes anything more.
 :::
 
-:::readable MojoGrimoire.Check.checkIndex_place MojoGrimoire.Check.checkIndex_value MojoGrimoire.Check.inIndex_ok
-A place used as an index of a list is validated by reference, and any other expression that is no literal of a list and no string by value; either must then be an `Int`. An index is validated in the state of an index, with its own strictness about temporaries that a reference points into, and the strictness found before is restored after it.
+:::readable MojoGrimoire.Check.checkIndex_place MojoGrimoire.Check.checkIndex_value
+A place used as an index of a list is validated by reference, and any other expression that is no literal of a list and no string by value; either must then be an `Int`, and a place's misfit is reported before the implicit copies its validation makes. A temporary origin argument in an index is accepted: it is named and destroyed when the index is read.
 :::
 
 :::readable MojoGrimoire.Check.operandTy_var_missing MojoGrimoire.Check.checkIndex_none MojoGrimoire.Check.checkIndices_missing MojoGrimoire.Check.elemUnknown
@@ -65,15 +65,13 @@ MojoGrimoire.Check.bind_const_readonly 14790382245021083185
 
 MojoGrimoire.Check.checkIndices_elem 13466623681595275593
 
-MojoGrimoire.Check.checkIndex_place 10985496394875810443
+MojoGrimoire.Check.checkIndex_place 16388523166202403636
 
-MojoGrimoire.Check.checkIndex_value 14185650923577281074
-
-MojoGrimoire.Check.inIndex_ok 15905834720437160733
+MojoGrimoire.Check.checkIndex_value 2186949591723444670
 
 MojoGrimoire.Check.operandTy_var_missing 1662905549925452463
 
-MojoGrimoire.Check.checkIndex_none 14408604107516077578
+MojoGrimoire.Check.checkIndex_none 10030490559391873622
 
 MojoGrimoire.Check.checkIndices_missing 4129111897468508529
 

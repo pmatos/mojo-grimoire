@@ -3,7 +3,6 @@ import MojoSpecSite.ReadableElab
 import MojoSpec.Check.Elaboration
 import MojoSpec.Check.ElaborationDecl
 import MojoSpec.Check.ElaborationFold
-import MojoSpec.Check.ElaborationIndex
 import MojoSpec.Check.ElaborationStorage
 import MojoSpec.Check.ElaborationSlots
 import MojoSpec.Check.ElaborationLivenessInput
@@ -107,7 +106,6 @@ induction, and the sections that state what each check does.
 
 {includeReadable "." MojoGrimoire.Check.ElaborationFold "Constant conditions after elaboration" MojoSpec.Check.ElaborationFold (level := 1)}
 
-{includeReadable "." MojoGrimoire.Check.ElaborationIndex "Calls in indices after elaboration" MojoSpec.Check.ElaborationIndex (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ElaborationStorage "Storage checks after elaboration" MojoSpec.Check.ElaborationStorage (level := 1)}
 
