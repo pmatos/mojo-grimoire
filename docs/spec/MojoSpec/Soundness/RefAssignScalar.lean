@@ -17,5 +17,5 @@ A write `r = e` through a reference starts from a value when validation can be s
 :::
 
 ```pins
-MojoGrimoire.Soundness.refAssign_scalar 3117847321075912619
+MojoGrimoire.Soundness.refAssign_scalar 14784844212614829702
 ```

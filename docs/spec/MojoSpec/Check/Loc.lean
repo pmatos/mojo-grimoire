@@ -34,11 +34,10 @@ it as a value that cannot be changed.
 An origin argument may be a temporary, which Mojo keeps alive as
 long as the reference: it is left out of the origins, and the
 reference may not be changed through it. A `return` rejects it as
-$`\mathsf{escapingReference}` (`MojoGrimoire.Check.refReturn`),
-and so does a place's index in validation's strict pass
-(`MojoGrimoire.Check.checkProgram`). A subscript that Mojo reads late is
-such a temporary too: its getter fills a hidden variable when the operand
-is read, and the reference points into it.
+$`\mathsf{escapingReference}` (`MojoGrimoire.Check.refReturn`);
+a place's index names it. A subscript that Mojo reads late is such a
+temporary too: its getter fills a hidden variable when the operand is
+read, and the reference points into it.
 
 A location passed `mut` or passed mutably to `ref` must be disjoint from
 every other location in the call. A method receiver participates in the
@@ -85,9 +84,8 @@ out instead: the call's origins are those of its other origin
 arguments, and it may not be changed through, as Mojo keeps the
 temporary alive as long as the reference. This is how validation
 reads a located operand (`locOf`). Strictly, for a `return`, such a call
-is no located operand. So it is too in a place's index, in validation's
-strict pass (`strictOrigins`, `inIndex`), since the destruction of values does not name
-the temporary there, and it would die before it is read. A subscript that Mojo reads late is never left
+is no located operand. A place's index names its temporaries too, so an
+origin argument in one is located like any other. A subscript that Mojo reads late is never left
 out, nor a call that returns a reference with one among its origin
 arguments, at any depth (`lateCall`), for the same reason. Argument
 exclusivity reads a located operand with places passed mutably in place

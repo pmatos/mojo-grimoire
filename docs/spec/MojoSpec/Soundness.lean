@@ -5,6 +5,7 @@ import MojoSpec.Soundness.ListFragment
 import MojoSpec.Soundness.ListFragmentV2
 import MojoSpec.Soundness.Source
 import MojoSpec.Soundness.ScalarFunctions
+import MojoSpec.Soundness.ListFunctionsV2
 import MojoSpec.Soundness.StructFragment
 import MojoSpec.Soundness.StructFunctions
 import MojoSpec.Soundness.ScalarMain
@@ -37,6 +38,8 @@ fragments below.
 {includeReadable "." MojoGrimoire.Soundness.Source "Soundness of accepted source programs" MojoSpec.Soundness.Source (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarFunctions "Soundness for programs of functions with struct parameters" MojoSpec.Soundness.ScalarFunctions (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ListFunctionsV2 "Soundness of reading and changing list elements" MojoSpec.Soundness.ListFunctionsV2 (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.StructFragment "The fragment of functions with struct parameters" MojoSpec.Soundness.StructFragment (level := 1)}
 

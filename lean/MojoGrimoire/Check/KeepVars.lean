@@ -181,16 +181,6 @@ macro "keep_steps" : tactic => `(tactic| repeat' first
   | split
   | dsimp only)
 
-/-- Running the check of an index changes no variable that it keeps. -/
-theorem SameVars.inIndex {α : Type} {act : CheckM α} (check : SameVars act) :
-    SameVars (inIndex act) := by
-  unfold MojoGrimoire.Check.inIndex
-  refine Preserves.get.bind fun _ => ?_
-  try dsimp only
-  refine (Preserves.modify fun _ => ?_).bind fun _ => check.bind fun _ =>
-    (Preserves.modify fun _ => ?_).bind fun _ => Preserves.pure _
-  all_goals rfl
-
 theorem lift_readonly {α : Type} (m : Except CheckError α) : ReadOnly (lift m) :=
   Preserves.lift m
 
