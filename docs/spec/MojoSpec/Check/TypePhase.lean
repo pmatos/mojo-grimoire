@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The type phase: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3100860352439074847")
+:::moduleDocs (fingerprint := "16149135550743316535")
 :::
 
 The type phase resolves each free function's signature and each struct's
@@ -36,7 +36,7 @@ earlier parameter, `duplicate`. So `def g(deinit x: Nope)` is the unknown
 type, and `def g(x: Int, x: List[Pair])` is `Pair`'s cycle.
 :::
 
-:::readable MojoGrimoire.Check.checkTypes (fingerprint := "12673929791581579622")
+:::readable MojoGrimoire.Check.checkTypes (fingerprint := "13671842234242575150")
 *Rule: the type phase.* The type phase follows Mojo's first pass. First, no
 struct has the name of another struct or of a function. Then, in the
 order of the declarations in the source, each free function, its name
@@ -46,8 +46,9 @@ result resolved before it must take nothing and return nothing, before its
 body, and
 a function of the name of an earlier one at its place; and each struct's
 own declaration, resolved unless a struct before it resolved it
-(`resolveStruct`), and then no two of its methods have one name. Last,
-each struct's members, in the order of the declarations. A body that can reach its end without returning the result
+(`resolveStruct`). Last,
+each struct's members, in the order of the declarations, and a method
+that redefines an earlier one of its name rejected with them, by name. A body that can reach its end without returning the result
 it declares is not rejected there: the type phase gives it to the flow
 phase.
 :::

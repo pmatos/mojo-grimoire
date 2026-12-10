@@ -76,8 +76,9 @@ function's place, each parameter's convention with its type
 the shape that takes nothing and returns nothing, before its body, and a
 function of the name of an earlier one, and each struct's
 own declaration: resolved, unless a struct before it resolved it already
-(`resolveStruct`), and then no two of its methods have one name. Last,
-each struct in the order of the declarations (`checkStruct`). -/
+(`resolveStruct`). Last, each struct in the order of the declarations
+(`checkStruct`), which rejects a method that redefines an earlier one of
+its name with the struct's members. -/
 def checkTypes (prog : Program) (strict : Bool) : Except Rejection (List Rejection) := do
   let structs := prog.structs.map (·.name)
   (checkDistinct structs).mapError (⟨"", ·⟩)
@@ -103,7 +104,6 @@ def checkTypes (prog : Program) (strict : Bool) : Except Rejection (List Rejecti
     | .struct i ms =>
       let some sd := prog.structs[i]? | continue
       started ← resolveStruct prog (prog.structs.length + 1) [] started sd.name
-      (checkDistinct (sd.methods.map (·.name))).mapError (⟨sd.name, ·⟩)
       declared := (sd, ms) :: declared
   for (sd, ms) in declared.reverse do
     missing := missing ++ (← checkStruct prog strict sd ms)
