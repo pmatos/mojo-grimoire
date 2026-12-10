@@ -109,7 +109,8 @@ theorem ScalarCell.list_owned {v : VarState} {es : List Value} (cell : ScalarCel
 
 /-- Writing a list into an existing variable's cell with a value that
 satisfies its current typing does not change the variables of the frame:
-the variable is owned, so no other variable shares its cell. -/
+the variable is owned, so no other variable that is no reference shares
+its cell. -/
 theorem ScalarFrame.writeSame {prog : Program} {store : Array Value} {vars : List VarState} {env : Env}
     {v : VarState} {loc : Nat} {ws : List Value} (frame : ScalarFrame prog store vars env)
     (found : vars.find? (·.name == v.name) = some v) (lookup : env.lookup v.name = some (varBinding loc v))

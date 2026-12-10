@@ -131,8 +131,8 @@ reference to an `Int` or a `Bool` variable `y`. The reference is bound to
   part of a cell waits for #34 step 3 and #37 step 4.
 
 The facts are stated over the bindings of the run and a cell of its store,
-not over `ScalarFrame`, so the frame restatement (`37-2-frame`) does not
-change them. It and then the feature PR (`RefFunctions`) use them. They
+not over `ScalarFrame`, so the frame restatement (`37-2-frame`) did not
+change them. The feature PR (`RefFunctions`) uses them. They
 admit no new program. `MojoGrimoireTest/Soundness/RefScalars.lean` feeds
 them the binding that running `ref r = x` gives (`execRef_var`), and pins
 three programs with the reference compiler's outcomes.
@@ -146,7 +146,8 @@ and changes no pinned statement.
   variables of different names, neither a reference, overlap
   (`Overlaps`: one cell, one path a prefix of the other's) only when both
   are `read`. Two `read` parameters may share a cell; a variable that may
-  change shares its cell with no other (`apart_root`).
+  change shares its cell with no other variable that is no reference
+  (`apart_root`).
 - **References** (`RefBinding`, `refs`, `positional`): a variable that is
   not owned, `read` or `mut` is a reference bound with `ref`, whose binding
   is not owned and writes through. The frame carries `RefFrame` and
@@ -163,8 +164,10 @@ and changes no pinned statement.
 
 `MojoGrimoireTest/Soundness/SharedFrame.lean` shows the conditions are not
 vacuous: a frame holds with `r` and `x` in one cell and two `read`
-parameters in another, a write to `x` keeps it, and binding `ref r = y`
-keeps any frame, whether or not `y` holds a value.
+parameters in another (`shared`), a write to `x` keeps it
+(`writeShared`), binding `ref r = y` keeps any frame, whether or not `y`
+holds a value (`pushRef`), and two `read` parameters may share a cell
+where a call binds them (`readParamsShare`).
 
 Not done here:
 

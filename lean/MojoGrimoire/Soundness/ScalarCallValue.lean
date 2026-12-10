@@ -14,7 +14,7 @@ body returns: a value of the function's result type, or nothing when the
 call is a statement, which destroys the value. The cells of `read` and
 `var` parameters lie past every cell of the caller, and those of `mut`
 parameters are cells of distinct variables of the caller that may change,
-which share their cells with no other variable, so, when every
+which share their cells with no other variable that is no reference, so, when every
 function is safe to call with less fuel, the call, once its arguments are
 evaluated, changes the caller's cells only in those of the variables
 passed `mut`, each from a scalar of the parameter's type to another. The same call is a value, an operand and a result
@@ -74,7 +74,8 @@ theorem mutNames_bound {prog : Program} {vars : List VarState} {env : Env} {stor
 
 /-- The cells that a call passes by reference to `mut` parameters are
 pairwise distinct: the call passes distinct variables, which may change,
-and a variable of a frame that may change shares its cell with no other. -/
+and a variable of a frame that may change shares its cell with no other
+variable that is no reference. -/
 theorem argLocs_nodup {prog : Program} {vars : List VarState} {env : Env} {store : Array Value}
     {fd : FunDecl} {args : List Expr} (argsRun : ArgsRun prog vars env fd args)
     (frame : ScalarFrame prog store vars env) :

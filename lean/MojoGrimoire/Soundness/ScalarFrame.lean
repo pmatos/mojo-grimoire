@@ -16,7 +16,7 @@ changes no other one, including one that happens to hold a blank.
 
 A reference bound with `ref` has no cell of its own. The frame records
 that its binding is not owned and writes through, that it lies at one of
-its origins (`RefFrame`), and that its origins start from variables
+its origins unless it may point into a temporary (`RefFrame`), and that its origins start from variables
 declared before it (`PositionalRooted`), whether or not they hold a value
 yet. It records no value for it: a read through it recovers the
 initialization of its origins from the checker (`checkedAliasVar`).
@@ -138,8 +138,8 @@ allocated in the store and agreeing with the checker's state of the
 variable: a local's cell, or a struct parameter's, which holds a whole
 value of the program `prog`. Two such variables overlap only when both
 are `read` parameters. Every other variable is a reference bound with
-`ref`, bound to a reference at one of its origins, which start from
-variables declared before it. -/
+`ref`, bound, unless it may point into a temporary, to a reference at one
+of its origins, which start from variables declared before it. -/
 structure ScalarFrame (prog : Program) (store : Array Value) (vars : List VarState) (env : Env) : Prop where
   names : (vars.map VarState.name).Perm (env.map Prod.fst)
   distinct : (vars.map VarState.name).Nodup
@@ -312,7 +312,8 @@ theorem ScalarFrame.declare {prog store vars env v w} (frame : ScalarFrame prog 
 
 /-- Leaving a nested scope keeps the outer variables, `vars.drop k`, which
 name the variables of the outer environment `env`, in the cells they had,
-and each reference among them at one of its origins. -/
+and each reference among them that may not point into a temporary at one
+of its origins. -/
 theorem ScalarFrame.exit {prog store vars new env} {outer : List VarState}
     (frame : ScalarFrame prog store vars (new ++ env)) (k : Nat)
     (names : (vars.drop k).map VarState.name = outer.map VarState.name)

@@ -63,7 +63,8 @@ theorem ScopePost.exit {before after env old result store} {start : Array Value}
 /-- What a `return` from code that starts from the variables `env` and the
 store `old` leaves: a value of the body's result type `res`, no change
 to a cell of `old` that `env` does not name, and a whole value of its type
-in the cell of each variable of `env` that the function does not own. -/
+in the cell of each variable of `env` that the function does not own and
+that is no reference bound with `ref`. -/
 def ReturnPost (prog : Program) (res : Ty) (env : Env) (old : Array Value) (r : Result)
     (store : Array Value) : Prop :=
   Returns res r ∧ Confined env env old store ∧ Borrowed prog env store

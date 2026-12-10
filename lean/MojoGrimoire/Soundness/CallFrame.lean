@@ -5,9 +5,10 @@ What running code does to the cells it does not own. A function body
 starts with its parameters, each bound to a cell, so it may change only
 those cells and the ones it allocates: its caller's cells keep their
 contents across the call, but those of the variables passed to its `mut`
-parameters, which hold scalars of the same types. Two parameters overlap
-only when both are `read` parameters, which the body never changes, so
-`f(p, p)` may pass one cell twice. A statement changes only the cells of
+parameters, which hold scalars of the same types. The frame of a body
+lets two parameters overlap only when both are `read` parameters, which
+the body never changes; the calls proved so far give each a cell apart
+from the others. A statement changes only the cells of
 its own variables and the ones it allocates. Proofs about a body that
 calls functions assume that every function is safe to call with less
 fuel than the body has.

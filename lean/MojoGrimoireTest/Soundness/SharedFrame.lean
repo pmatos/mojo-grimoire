@@ -80,14 +80,14 @@ theorem shared {prog : Program} (noDeinit : NoDeinit prog) :
     rcases mem with rfl | rfl | rfl | rfl <;> simp [varBinding]
 
 /-- Writing `x` while `r` is in scope keeps the frame. -/
-example {prog : Program} (noDeinit : NoDeinit prog) :
+theorem writeShared {prog : Program} (noDeinit : NoDeinit prog) :
     ScalarFrame prog (#[.int 1, .int 2].set! 0 (.int 5)) (setVar.go x [r, x, a, b]) env :=
   (shared noDeinit).writeVar (by simp) rfl rfl rfl (by simp [x]) rfl (intCell x 5 (.inl rfl) rfl rfl)
 
 /-- Binding `r` with `ref r = y`, to the variable `y` that is no reference,
 keeps any frame, whether or not `y` holds a value: `r` gets the binding
 that the run gives it, at `y`'s cell. -/
-example {prog : Program} {store : Array Value} {vars : List VarState} {env : Env}
+theorem pushRef {prog : Program} {store : Array Value} {vars : List VarState} {env : Env}
     (frame : ScalarFrame prog store vars env) {y : Name} {w : VarState} {by_ : Binding}
     (found : vars.find? (·.name == y) = some w) (plain : ScalarAccess w.access)
     (bound : env.lookup y = some by_) {v : VarState} {m : Bool}
@@ -137,7 +137,8 @@ example {prog : Program} {store : Array Value} {vars : List VarState} {env : Env
     · exact frame.allocated e he
 
 /-- Two `read` parameters may be bound to one cell. -/
-example : ParamsApart [⟨.read, "a", .int⟩, ⟨.read, "b", .int⟩] [("a", varBinding 1 a), ("b", varBinding 1 b)] := by
+theorem readParamsShare :
+    ParamsApart [⟨.read, "a", .int⟩, ⟨.read, "b", .int⟩] [("a", varBinding 1 a), ("b", varBinding 1 b)] := by
   intro prm c hc prm' c' hc' _ _
   simp only [List.zip_cons_cons, List.zip_nil_right, List.mem_cons, List.not_mem_nil, or_false] at hc hc'
   rcases hc with h | h <;> rcases hc' with h' | h' <;>
