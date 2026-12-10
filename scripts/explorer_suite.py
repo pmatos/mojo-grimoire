@@ -76,7 +76,7 @@ def compiler_bugs(bugs: Path = COMPILER_BUGS) -> dict[str, dict]:
     no model change has none (`decision_log` null) and is left out."""
     found = {}
     for bug in json.loads(bugs.read_text())["bugs"]:
-        if not bug.get("decision_log"):
+        if bug["decision_log"] is None:
             continue
         detail_file = bugs.parent / bug.get("entry", "")
         detail = json.loads(detail_file.read_text()) if detail_file.is_file() else {}

@@ -30,9 +30,10 @@ Never file an issue on a Modular or Mojo repository, such as
 `docs/conformance/compiler-bugs/` (`upstream.draft_text`), never in an
 issue; a bug that needs no model change, such as a hang, gets a record
 too. Issue #177 is the index of unfiled drafts. Its list is kept by hand,
-with no script: an agent that adds or files a draft, or changes its
-status, edits #177's body in the same change, once the record is on
-`main`. A ticket opened for a draft is closed with a link to its record.
+with no script: the agent whose PR adds a draft, or records that the
+human filed one, edits #177's body as part of that work, once the PR has
+merged, naming Modular issues only in code spans. A ticket opened for a
+draft is closed with a link to its record.
 The human reviews each draft and files it. Modular's `AI_TOOL_POLICY.md`
 requires a human in the loop and an `Assisted-by: AI` label on AI-assisted
 issues. The human ruled on 2026-11-18 that no agent files, and on

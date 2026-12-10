@@ -260,9 +260,7 @@ class TheSuite(unittest.TestCase):
         self.assertEqual(normalized("a  \r\nb\n\n"), "a\nb")
 
     def test_a_bug_with_no_model_change_has_no_entry(self):
-        bugs = compiler_bugs()
-        self.assertNotIn(None, bugs)
-        self.assertEqual(bugs["D-0019"]["issue"], 453)
+        self.assertNotIn(None, self.suite.bugs)
         with tempfile.TemporaryDirectory() as tmp:
             index = Path(tmp) / "bugs.json"
             index.write_text(

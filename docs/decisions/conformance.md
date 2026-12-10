@@ -38,16 +38,21 @@ report lives in one place only, its record in
 `upstream.draft_text`, its status and, once filed, its link. A bug that
 needs no model change, such as a hang or a crash, gets a record too, with
 `decision_log` null, named `issue-NNN.json` after the issue that found it
-([compiler-bugs.json](../conformance/compiler-bugs.json) says how). A
-decision-log page keeps the reasoning and links the record; it holds no
-draft text.
+([compiler-bugs.json](../conformance/compiler-bugs.json) says how). Such
+a bug has no decision-log entry, and so no entry in Appendix A: the
+compiler gives no result for the model to depart from, and the human
+chose a draft only for the #846 hang (#793, 2026-12-10). A decision-log
+page keeps the reasoning and links the record, which has the draft, the
+status and the link; the page holds no draft text.
 
 Issue #177 is the index: a table of the unfiled drafts, each with its
 entry, or "no model change", its record and its status. Its list is kept
-by hand, with no script or generator: an agent that adds or files a
-draft, or changes its status, edits #177's body in the same change, once
-the record is on `main`. No other issue holds a draft; a ticket opened
-for one is closed with a link to its record once the draft is in it.
+by hand, with no script or generator: the agent whose PR adds a draft,
+or records that the human filed one, edits #177's body as part of that
+work, once the PR has merged. The body names Modular issues only in code
+spans, so that GitHub posts no cross-reference on their side. No other
+issue holds a draft; a ticket opened for one is closed with a link to
+its record once the draft is in it.
 
 The human ruled on 2026-12-01: "the draft should go into the json file
 we keep for possible bugs, not tickets I won't look to anymore". On
