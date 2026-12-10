@@ -29,6 +29,39 @@ Their entries repeated what the fixing PR and the suite already record, and
 hid the departures that matter. The reference is set on
 [semantics.md](semantics.md#the-reference).
 
+## Upstream reports
+
+The human files every upstream report; no agent files or posts anything
+on a Modular or Mojo repository (AGENTS.md). A likely compiler bug's
+report lives in one place only, its record in
+[compiler-bugs/](../conformance/compiler-bugs/): the draft in
+`upstream.draft_text`, its status and, once filed, its link. A bug that
+the human ruled a draft only, with no decision-log entry and so no entry
+in Appendix A, such as the #846 hang (#793, 2026-12-10), gets a record
+too, with `decision_log` null, named `issue-NNN.json` after the issue
+that found it ([compiler-bugs.json](../conformance/compiler-bugs.json)
+says how). A decision-log
+page keeps the reasoning and links the record, which has the draft, the
+status and the link; the page holds no draft text.
+
+Issue #177 is the index: a table of the unfiled drafts, each with its
+entry, or "draft only", its record and its status. Its list is kept
+by hand, with no script or generator: the agent whose PR adds a draft,
+or records that the human filed one, edits #177's body as part of that
+work, once the PR has merged. The body names Modular issues only in code
+spans, so that GitHub posts no cross-reference on their side. No other
+issue holds a draft; a ticket opened for one is closed with a link to
+its record once the draft is in it.
+
+The human ruled on 2026-12-01: "the draft should go into the json file
+we keep for possible bugs, not tickets I won't look to anymore". On
+2026-12-10 the human ruled that this holds for every likely bug, those
+that need no model change included, and that #177 stays only as an index
+(rejected alternatives: no tracking issue at all, or drafts in issues
+only), and added: "it makes sense to record this in json files and then
+index in 177. Update AGENTS.md with this information. Issue 177 is
+hardcoded for now."
+
 ## The Phase 0 baseline
 
 [phase0-baseline.md](../conformance/phase0-baseline.md) records gate G0, at
