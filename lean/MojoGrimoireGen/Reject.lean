@@ -75,10 +75,7 @@ def addStruct (prog : Program) (sd : StructDecl) : Program :=
 /-- A `@fieldwise_init` struct of the fields `fields`, copied as `c`. -/
 def plainStruct (name : Name) (fields : List (Name × Ty)) (c : Copying := .none) : StructDecl :=
   { name, fields, copying := c, fieldwiseInit := true, init := none, deinit := none, methods := [],
-    conformances := match c with
-      | .none => []
-      | .explicit => ["Copyable"]
-      | .implicit => ["ImplicitlyCopyable"] }
+    conformances := copyingTraits c }
 
 /-- `prog` with the function `f` changed by `g`. -/
 def changeFun (prog : Program) (f : Name) (g : FunDecl → FunDecl) : Program :=

@@ -87,8 +87,9 @@ accepts it, or rejects it only for a requirement the struct does not
 implement, which the model does not check
 ([#857](https://github.com/pmatos/mojo-grimoire/issues/857)). The suite's `rejected/struct_unknown_trait*` programs pin the
 class and its place, also for a struct resolved early through a field's
-list or a function's signature, and for a second struct whose trait comes
-before an earlier struct's member.
+list, for one that an earlier function's signature names, whose
+conformances that signature checks first under any convention, and for a
+second struct whose trait comes before an earlier struct's member.
 
 The names are not otherwise modelled: only `Copyable`,
 `ImplicitlyCopyable` and `TrivialRegisterPassable` change how a struct's

@@ -20,7 +20,7 @@ The type phase resolves each free function's signature and each struct's
 own declaration in the order of the source, and then checks each struct's
 members.
 
-:::readable MojoGrimoire.Check.paramStruct MojoGrimoire.Check.resolveReached MojoGrimoire.Check.resolveParams MojoGrimoire.Check.resolveSignature
+:::readable MojoGrimoire.Check.paramStruct MojoGrimoire.Check.resolveReached MojoGrimoire.Check.resolveConformances MojoGrimoire.Check.resolveParams MojoGrimoire.Check.resolveSignature
 *Rule: a signature resolves the structs it names.* The parameters resolve
 in their order, and then the result. A list or an array of a struct, under
 any number of lists and arrays, resolves that struct's declaration at the
@@ -28,12 +28,17 @@ function's place, as a field does (`resolveStruct`). A `mut`, `var` or
 `ref` parameter resolves it only through a list or an array of lists or
 arrays: `mut x: List[Pair]` resolves nothing, and `mut x:
 List[List[Pair]]` resolves `Pair`. A parameter of the struct's own type
-resolves nothing, and so does a type in the body. Each parameter is
-checked whole before the next: its type, a type that no declaration names
-being the error at the function, then a `deinit` convention, which only a
+resolves nothing of its declaration, and neither does a type in the body.
+But every struct that a parameter's type or the result names, itself or
+as its elements and under any convention, has its conformances checked
+there (`checkConformances`). Each parameter is checked whole before the
+next: its type, a type that no declaration names being the error at the
+function, then the conformances of the structs it names, an unknown trait
+being the error at the struct, then a `deinit` convention, which only a
 method's `self` may have, then its struct, then a name repeated from an
 earlier parameter, `duplicate`. So `def g(deinit x: Nope)` is the unknown
-type, and `def g(x: Int, x: List[Pair])` is `Pair`'s cycle.
+type, `def g(deinit x: S)` is `S`'s unknown trait, if it has one, and
+`def g(x: Int, x: List[Pair])` is `Pair`'s cycle.
 :::
 
 :::readable MojoGrimoire.Check.checkTypes
@@ -58,9 +63,11 @@ MojoGrimoire.Check.paramStruct 5360124173207051785
 
 MojoGrimoire.Check.resolveReached 2358794086127570018
 
-MojoGrimoire.Check.resolveParams 16301870376400975647
+MojoGrimoire.Check.resolveConformances 10174723016195301679
 
-MojoGrimoire.Check.resolveSignature 10779565043752053049
+MojoGrimoire.Check.resolveParams 2087275070777312758
 
-MojoGrimoire.Check.checkTypes 13671842234242575150
+MojoGrimoire.Check.resolveSignature 8859326389082911009
+
+MojoGrimoire.Check.checkTypes 6164581579148170896
 ```

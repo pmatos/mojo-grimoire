@@ -40,15 +40,14 @@ result and origin, or in a struct's fields. So a `read` `Int` or `Bool` in
 an origin, which the compiler finds as it resolves `f`, is reported only
 when none of those comes first (`checkOrigin`, #225). It is never so when
 one of those structs declares no destructor and has a field of arrays on
-a cycle that the fixed compiler rejects (`rejectedCycle`), and a
-conformance that names no prelude trait (`checkConformances`), which the
+a cycle that the fixed compiler rejects (`rejectedCycle`), which the
 compiler reports as it resolves the struct (`resolveStruct`). -/
 def resolvesBefore (prog : Program) (f : Option Name × Name) : Bool :=
   let (funs, structs, methods) := resolvedBefore prog f
   !structs.any (fun sd => !declaresDestructor sd &&
       sd.fields.any fun (_, t) => t matches .array .. && rejectedCycle prog sd.name t) &&
   funs.all (fun fd => ok do checkFunctionName fd; checkConventions fd.name fd.params; checkSignature prog fd; origin fd) &&
-    structs.all (fun sd => ok (checkConformances sd) && ok (checkFieldDecls prog sd) &&
+    structs.all (fun sd => ok (checkFieldDecls prog sd) &&
       sd.init.all fun fd => ok do checkInitShape sd.name fd; checkSignature prog fd) &&
     methods.all fun (s, fd) => ok do checkMethodShape s fd; checkSignature prog fd; origin fd
 where

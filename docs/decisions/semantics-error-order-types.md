@@ -89,10 +89,17 @@ The compiler resolves a struct's declaration, in step 2, in this order
 
 1. Its conformances name traits of the prelude; the first name of no such
    trait is `unknownVariable` at the struct, before its fields
-   (`rejected/struct_unknown_trait*`, #435). A struct that an earlier
-   function's signature names is resolved before that function's origin
-   error, so its conformance comes first there too
-   (`rejected/struct_unknown_trait_before_origin_error`). Then its fields
+   (`rejected/struct_unknown_trait*`, #435). A free function's
+   signature checks the conformances of each struct it names, at any
+   depth and under any convention, right after each parameter's type and
+   the result's type, so before that parameter's convention and name and
+   before the origin (`resolveConformances`,
+   `order/type_435_signature_*`); the rest of the struct
+   waits. A struct that the signature does not name, which a field's
+   name, the body or a field's type reaches, has its conformances
+   checked after the origin (`order/type_435_unnamed_*`); the compiler
+   checks them where a body first refers to the struct, which the model
+   does not yet do (#790). Then its fields
    have distinct names, and no method has a field's name.
    Then a `TrivialRegisterPassable` struct with a destructor breaks its
    trait, `traitConformance`, before the destructor's shape, the fields'

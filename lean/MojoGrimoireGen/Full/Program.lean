@@ -83,12 +83,8 @@ def SInfo.decl (si : SInfo) : StructDecl :=
     FunDecl.mk m [{ self with conv := .mutable }, ⟨.read, "d", .int⟩] .noneType
       [.assign (.field (.var "self") f)
         (.binary .add (.place (.field (.var "self") f)) (.place (.var "d")))] none
-  let conformances := match si.copying with
-    | .none => []
-    | .explicit => ["Copyable"]
-    | .implicit => ["ImplicitlyCopyable"]
   { name := si.name, fields := si.fields, copying := si.copying, fieldwiseInit := si.fieldwise,
-    init, deinit, methods := getters ++ setters, conformances }
+    init, deinit, methods := getters ++ setters, conformances := copyingTraits si.copying }
 
 /-- A parameter of a function, named `p{j}`. `ref` and `mut` take a struct
 or a list, whose place the caller passes; `read` and `var` any type. -/

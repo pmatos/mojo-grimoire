@@ -145,10 +145,14 @@ theorem resolveParams_grows (p : Program) (who : Name) :
     cases hv : validTy p q.ty with
     | false => simp [hv, throw, throwThe, MonadExceptOf.throw, bind, Except.bind] at run
     | true =>
+      cases rc : resolveConformances p (tyStructs q.ty) with
+      | error e => simp [hv, rc, bind, Except.bind] at run
+      | ok _ =>
       cases hd : (q.conv == .deinit) with
-      | true => simp [hv, hd, throw, throwThe, MonadExceptOf.throw, bind, Except.bind] at run
+      | true => simp [hv, rc, hd, throw, throwThe, MonadExceptOf.throw, bind, Except.bind] at run
       | false =>
-        simp [hv, hd] at run
+        simp [hv, rc, hd] at run
+        obtain ⟨_, _, run⟩ := bind_ok _ _ run
         obtain ⟨st, rs, rest⟩ := bind_ok _ _ run
         obtain ⟨res, sub⟩ := resolveReached_grows p started st _ rs inv
         by_cases hs : q.name ∈ seen
@@ -168,7 +172,10 @@ theorem resolveSignature_grows (p : Program) (started : List Name) (fd : FunDecl
   cases hv : (fd.result == .noneType || validTy p fd.result) with
   | false => simp [hv, throw, throwThe, MonadExceptOf.throw, bind, Except.bind] at rest
   | true =>
-    simp [hv] at rest
+    cases rc : resolveConformances p (tyStructs fd.result) with
+    | error e => simp [hv, rc, bind, Except.bind] at rest
+    | ok _ =>
+    simp [hv, rc] at rest
     obtain ⟨res2, sub2⟩ := resolveReached_grows p st out _ rest res
     exact ⟨res2, List.Subset.trans sub sub2⟩
 

@@ -35,11 +35,14 @@ that prints `1`. -/
 private def structOf (cs : List Name) : String :=
   "struct S(" ++ ", ".intercalate cs ++ "):\n    var x: Int\n\n\ndef main():\n    print(1)\n"
 
+/-- The declarations `pre`, then `struct S(Nope)` with one `Int` field, and
+`main` that prints `1`. -/
+private def sigThenS (pre : String) : String :=
+  pre ++ "\n\n\nstruct S(Nope):\n    var x: Int\n\n\ndef main():\n    print(1)\n"
+
 -- A conformance of no prelude trait is `unknownVariable` at the struct.
-#guard rejection "struct S(Nope):\n    var x: Int\n\n\ndef main():\n    print(1)\n" ==
-  some ("S", .unknownVariable "Nope")
-#guard rejection "struct S(Movable, Nope):\n    var x: Int\n\n\ndef main():\n    print(1)\n" ==
-  some ("S", .unknownVariable "Nope")
+#guard rejection (structOf ["Nope"]) == some ("S", .unknownVariable "Nope")
+#guard rejection (structOf ["Movable", "Nope"]) == some ("S", .unknownVariable "Nope")
 -- The first unknown trait in the source is the error.
 #guard rejection (structOf ["Movable", "Nope", "Other"]) == some ("S", .unknownVariable "Nope")
 #guard rejection (structOf ["Nope", "Other"]) == some ("S", .unknownVariable "Nope")
@@ -80,11 +83,37 @@ private def structOf (cs : List Name) : String :=
   some ("main", .unknownVariable "nope")
 #guard rejection "struct S(Nope):\n    var x: Int\n\n\nstruct S:\n    var y: Int\n\n\ndef main():\n    print(1)\n" ==
   some ("", .duplicate "S")
--- A struct that an earlier function's signature names resolves its
--- conformances before that function's origin error, as the compiler does.
-#guard rejection ("def f(imm n: Int, s: S) -> ref [n] Int:\n    return n\n\n\n" ++
-  "struct S(Nope):\n    var x: Int\n\n\ndef main():\n    print(1)\n") ==
+-- A signature that names a struct declared after it checks the struct's
+-- conformances there, under any convention and at any depth, before the
+-- rest of that parameter and before the origin.
+#guard rejection (sigThenS "def f(imm n: Int, s: S) -> ref [n] Int:\n    return n") ==
   some ("S", .unknownVariable "Nope")
+#guard rejection (sigThenS "def f(imm n: Int, deinit s: S) -> ref [n] Int:\n    return n") ==
+  some ("S", .unknownVariable "Nope")
+#guard rejection (sigThenS "def f(x: Int, x: S):\n    pass") == some ("S", .unknownVariable "Nope")
+#guard rejection (sigThenS "def f(s: S, x: Nope2):\n    pass") == some ("S", .unknownVariable "Nope")
+#guard (rejection (sigThenS "def f(x: Nope2, s: S):\n    pass")).map (·.1) == some "f"
+#guard rejection (sigThenS "def f(mut x: List[S]):\n    pass\n\n\ndef g():\n    print(nope)") ==
+  some ("S", .unknownVariable "Nope")
+#guard rejection (sigThenS "def f(imm n: Int, s: S) -> ref [m] Int:\n    return n") ==
+  some ("S", .unknownVariable "Nope")
+#guard rejection (sigThenS "def f(imm n: Int) -> ref [n] S:\n    return n") ==
+  some ("S", .unknownVariable "Nope")
+#guard rejection (sigThenS "def f(s: S) -> Nope2:\n    pass") == some ("S", .unknownVariable "Nope")
+#guard rejection (sigThenS "def f(x: S) -> Int:\n    var y: Bool = 1\n    return 1") ==
+  some ("S", .unknownVariable "Nope")
+#guard rejection "def main(s: S):\n    pass\n\n\nstruct S(Nope):\n    var x: Int\n" ==
+  some ("S", .unknownVariable "Nope")
+-- A struct that the signature does not name keeps its conformances until
+-- its place, after the origin error: one that a field's name, the body or
+-- a later function's signature reaches, or a field's struct.
+#guard rejection (sigThenS "def f(imm x: Int) -> ref [x] Int:\n    return x") ==
+  some ("f", .escapingReference "f")
+#guard rejection (sigThenS ("def f(imm n: Int) -> ref [n] Int:\n    g()\n    return n\n\n\n" ++
+  "def g(s: S):\n    pass")) == some ("f", .escapingReference "f")
+#guard rejection ("def f(imm n: Int, s: S) -> ref [n] Int:\n    return n\n\n\n" ++
+  "struct S:\n    var t: T\n\n\nstruct T(Nope):\n    var x: Int\n\n\ndef main():\n    print(1)\n") ==
+  some ("f", .escapingReference "f")
 -- Before the flow phase's missing `main`.
 #guard rejection "struct S(Nope):\n    var x: Int\n" == some ("S", .unknownVariable "Nope")
 -- A struct resolved early through a field's list resolves its conformances

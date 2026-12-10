@@ -6,9 +6,10 @@ order (#96 part 6). It checks the declarations in the order of the source,
 resolves each free function's signature, the structs that a list or an
 array of it in that signature reaches included, and checks each struct's
 own declaration, and then each struct's members. A free function's
-signature resolves nothing of the struct's own type, and a `mut`, `var` or
-`ref` parameter resolves a struct only through a list or an array of lists
-or arrays.
+signature resolves nothing of the struct's own declaration, and a `mut`,
+`var` or `ref` parameter resolves a struct only through a list or an array
+of lists or arrays. A free function's signature checks the conformances of
+every struct it names, though, whatever the convention (#435).
 -/
 
 namespace MojoGrimoire.Check
@@ -33,9 +34,22 @@ def resolveReached (prog : Program) (started : List Name) :
   | some v => resolveStruct prog (prog.structs.length + 1) [] started v
   | none => pure started
 
+/-- Checks the conformances (`checkConformances`) of the structs `ss`, in
+order: Mojo checks a struct's conformances wherever a free function's
+signature names it, itself or as its elements, under any convention, before
+the rest of that parameter, while its fields wait for the struct's
+declaration (#435). A method's signature does not; an initializer's does,
+which the model does not yet do (#873). -/
+def resolveConformances (prog : Program) : List Name → Except Rejection Unit
+  | [] => pure ()
+  | s :: ss => do
+    if let some sd := findStruct prog s then (checkConformances sd).mapError (⟨s, ·⟩)
+    resolveConformances prog ss
+
 /-- Resolves the structs whose declarations the parameters `qs` reach, one
 parameter after the other, as Mojo does: each parameter's type must be
-declarable, then its convention is not `deinit`, which only a method's
+declarable, then the structs that it names have their conformances checked
+(`resolveConformances`), then its convention is not `deinit`, which only a method's
 `self` may have, then the struct that it reaches (`paramStruct`) is
 resolved now (`resolveReached`), and then its name is not one of the names
 `seen` before it. So `def g(deinit x: Nope)` is an unknown type,
@@ -47,6 +61,7 @@ def resolveParams (prog : Program) (who : Name) (seen started : List Name) :
   | [] => pure started
   | q :: qs => do
     unless validTy prog q.ty do throw ⟨who, typeError prog q.ty⟩
+    resolveConformances prog (tyStructs q.ty)
     if q.conv == .deinit then throw ⟨who, .invalidConvention who⟩
     let started ← resolveReached prog started (paramStruct q)
     if seen.contains q.name then throw ⟨who, .duplicate q.name⟩
@@ -54,15 +69,17 @@ def resolveParams (prog : Program) (who : Name) (seen started : List Name) :
 
 /-- Resolves the structs whose declarations a free function's signature
 reaches, at the function's place among the declarations: each parameter in
-order (`resolveParams`), then the result, which resolves the struct that
-a list or an array of it reaches at any depth (`containerStruct`). A
-parameter or a result of the struct's own type resolves nothing, nor does a
-type in the body (#359). -/
+order (`resolveParams`), then the result, whose structs have their
+conformances checked (`resolveConformances`) and which resolves the struct
+that a list or an array of it reaches at any depth (`containerStruct`). A
+parameter or a result of the struct's own type resolves nothing of its
+declaration, nor does a type in the body (#359). -/
 def resolveSignature (prog : Program) (started : List Name) (fd : FunDecl) :
     Except Rejection (List Name) := do
   let started ← resolveParams prog fd.name [] started fd.params
   unless fd.result == .noneType || validTy prog fd.result do
     throw ⟨fd.name, typeError prog fd.result⟩
+  resolveConformances prog (tyStructs fd.result)
   resolveReached prog started (containerStruct fd.result)
 
 /-- Checks a program in the type phase, in the compiler's order (#96 part
