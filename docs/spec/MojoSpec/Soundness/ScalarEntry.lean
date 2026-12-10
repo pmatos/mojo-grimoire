@@ -25,9 +25,9 @@ Making implicit operations explicit in a source program of the fragment preserve
 :::
 
 ```pins
-MojoGrimoire.Soundness.declared_struct_source 9928572969309175305
+MojoGrimoire.Soundness.declared_struct_source 12203527155917436540
 
-MojoGrimoire.Soundness.declaredBlock_struct_source 7121576634290849142
+MojoGrimoire.Soundness.declaredBlock_struct_source 14356997652481589741
 
 MojoGrimoire.Soundness.sourceBlock_of_fun 11475854741431342073
 

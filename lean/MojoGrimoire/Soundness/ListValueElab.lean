@@ -125,15 +125,19 @@ theorem listLocalTypes_params {L : List Name} (params : List Param)
   exact False.elim (fresh prm here (by rwa [same]))
 
 /-- The suffix's type environment keeps the list-local classification
-after a statement that introduces no reference binding. -/
+after a statement that binds no list name with `ref`. -/
 theorem ListLocalTypes.scopeAfter {L : List Name} {env : TyEnv} (types : ListLocalTypes L env)
     (prog : Program) (slots : Slots) (s : Stmt)
-    (direct : ∀ x e, s ≠ .refDecl x e)
+    (refs : ∀ x e, s = .refDecl x e → x ∉ L)
     (declares : ∀ x t init, s = .decl x t init → x ∈ L → ∃ u, t = .list u ∧ (u = .int ∨ u = .bool)) :
     ListLocalTypes L (Elab.scopeAfter prog slots env s).2 := by
   cases s with
   | decl x t init => exact types.bind (declares x t init rfl)
-  | refDecl x e => exact (direct x e rfl).elim
+  | refDecl x e =>
+    simp only [Elab.scopeAfter]
+    split
+    · exact types.bind fun inL => absurd inL (refs x e rfl)
+    · exact types
   | _ => exact types
 
 end MojoGrimoire.Soundness
@@ -169,11 +173,10 @@ open MojoGrimoire.Core MojoGrimoire.Elab
 whose value builds nothing in place, is unchanged when there is no
 destruction to schedule. -/
 theorem elabAssign_noDrops (ctx : Ctx) (owned : ctx.owned = []) (p : Place) (e : Expr)
-    (after : List Place) (place : ∀ live late, elabPlace { ctx with indexOwned := true } p live late = (p, []))
+    (after : List Place) (place : ∀ live late, elabPlace ctx p live late = (p, []))
     (value : ∀ live, (elabExpr ctx true e live).out = e)
     (build : buildPlaces ctx e = none) :
     elabAssign ctx p e after = [.assign p e] := by
-  simp only [owned] at place
   obtain hs | hs := split_no_owned ctx owned p e e <;>
     simp [elabAssign, owned, place, value, buildInPlace, build, hs, diff, beforeStore, drops,
       dropsAfter, keptSlots]
@@ -194,10 +197,9 @@ theorem elabStmt_listElementAssign (ctx : Ctx) (fragment : OpFunctions ctx.prog)
     (owned : ctx.owned = []) (x : Name) (i e : Expr) (after : List Place)
     (index : opExpr ctx.prog P i = true) (value : opExpr ctx.prog P e = true) :
     elabStmt ctx (.assign (.index (.var x) i) e) after = [.assign (.index (.var x) i) e] := by
-  have indexOwned : ({ ctx with indexOwned := true } : Ctx).owned = [] := owned
   exact elabAssign_noDrops ctx owned (.index (.var x) i) e after
-    (elabPlace_index _ indexOwned (by intro; rfl) (opArg_noTemps (opArg_of_expr index))
-      (fun a => elabExpr_field _ indexOwned true i a (opArg_of_expr index)))
+    (elabPlace_index ctx owned (by intro; rfl) (opArg_noTemps (opArg_of_expr index))
+      (fun a => elabExpr_field _ rfl true i a (opArg_of_expr index)))
     (fun a => elabExpr_field ctx owned true e a (opArg_of_expr value)) (buildPlaces_field ctx fragment e value)
 
 /-- Elaborating a list literal assigned to a whole local leaves the

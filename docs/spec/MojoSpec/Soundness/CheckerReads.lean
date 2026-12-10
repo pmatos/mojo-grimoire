@@ -20,8 +20,8 @@ A validation rule preserves its starting state when every successful application
 Using a known result or looking up the current state preserves all facts about local variables; the state looked up is the starting one, with the changes recorded so far, so a rule that looks it up preserves the state when what follows does, whatever the changes. An error prevents the rule from producing a result.
 :::
 
-:::readable MojoGrimoire.Soundness.CheckReads.bind MojoGrimoire.Soundness.CheckReads.weaken MojoGrimoire.Soundness.CheckReads.catchAll
-For a sequence of such rules, each result is available to the next rule in the same state, with the changes it recorded. Any consequence of the result also holds. If a rule recovers from an error, the recovery starts in the original state and must meet the same requirements.
+:::readable MojoGrimoire.Soundness.CheckReads.bind MojoGrimoire.Soundness.CheckReads.weaken MojoGrimoire.Soundness.CheckReads.catchAll MojoGrimoire.Soundness.CheckReads.agrees
+For a sequence of such rules, each result is available to the next rule in the same state, with the changes it recorded. Any consequence of the result also holds. If a rule recovers from an error, the recovery starts in the original state and must meet the same requirements. A rule that succeeds exactly where one that meets them does meets them too.
 :::
 
 :::readable MojoGrimoire.Soundness.CheckReads.rejectAfter MojoGrimoire.Soundness.CheckReads.rejectMisfit MojoGrimoire.Soundness.CheckReads.typedFirst
@@ -49,13 +49,13 @@ A step that only reads satisfies what it gives at its starting state, with the c
 :::
 
 ```pins
-MojoGrimoire.Soundness.CheckReads 9485695966041962256
+MojoGrimoire.Soundness.CheckReads 18095762468367484808
 
 MojoGrimoire.Soundness.CheckReads.pure 4227650670986540000
 
-MojoGrimoire.Soundness.CheckReads.get 3754866028623975031
+MojoGrimoire.Soundness.CheckReads.get 18226814868452519067
 
-MojoGrimoire.Soundness.CheckReads.bindGet 3706676776693979720
+MojoGrimoire.Soundness.CheckReads.bindGet 16070494991518302192
 
 MojoGrimoire.Soundness.CheckReads.lift 14186939226060046109
 
@@ -77,7 +77,7 @@ MojoGrimoire.Soundness.CheckReads.rejectFolded 12599045911006142768
 
 MojoGrimoire.Soundness.CheckReads.afterAny 7314421520543203954
 
-MojoGrimoire.Soundness.CheckReads.copyLastRetry 5918592957319742849
+MojoGrimoire.Soundness.CheckReads.copyLastRetry 16192855732778985000
 
 MojoGrimoire.Soundness.CheckReads.copyLast 1305911903586279414
 
@@ -85,7 +85,7 @@ MojoGrimoire.Soundness.CheckReads.forIn_unit 17154028065691958456
 
 MojoGrimoire.Soundness.CheckDoes 3611229816296738960
 
-MojoGrimoire.Soundness.CheckDoes.ofReads 11347568661371409005
+MojoGrimoire.Soundness.CheckDoes.ofReads 1686671410379770200
 
 MojoGrimoire.Soundness.CheckDoes.bind 14176156881441180369
 
@@ -94,4 +94,6 @@ MojoGrimoire.Soundness.CheckDoes.catchAll 15662482244847905182
 MojoGrimoire.Soundness.CheckDoes.never 15502794056328587115
 
 MojoGrimoire.Soundness.CheckDoes.copyLast 14504929588064842251
+
+MojoGrimoire.Soundness.CheckReads.agrees 972320681066530280
 ```

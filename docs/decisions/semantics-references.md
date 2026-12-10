@@ -91,7 +91,11 @@ choices (#18):
   `def f(var b: Int, a: Int) -> ref [b, a] Int` is `escapingReference`
   too. The compiler resolves some declarations before the function
   first: those declared before it, with each struct's fields and
-  initializer, and what a body before it calls or uses (#231). The model
+  initializer, and what a body before it calls or uses (#231). Where a
+  body calls the function or looks the method up, the model reports the
+  error there whatever else the program declares, also for a function
+  declared before that body ([the order](semantics-error-order-types.md#resolving-a-signature-where-a-body-first-uses-it)).
+  At the declaration, the model
   reports the error only when no declaration that may come first has an
   error in its signature, its origin or its fields (`resolvesBefore`);
   otherwise it reports that other error, as before. The human ruled on
@@ -214,23 +218,18 @@ choices (#18):
   declared with no value right before its statement, in the same block
   (`MojoGrimoire.Elab.tempBlock`); in a `while` condition, each run of
   the condition makes and destroys it. This also keeps an `Int` or an
-  array of `Int` alive for a call such as `show(id(5))`. In an index
-  expression the reference must remain valid until the index has read
-  it. The timing of ordinary locals last used in an index is tracked in
-  #377. A subscript that Mojo reads late (#191), as in `same(s[1])`, is
-  one of these temporaries too: elaboration gives it a hidden variable,
-  filled when its getter is read, once the arguments after it are
-  evaluated, so it is declared after theirs and dies before them, at the
-  last use of the reference (#378).
-- The checker accepts a temporary origin argument only where elaboration
-  keeps it alive. So it keeps these rejected as before #80, where the
-  compiler accepts them, until the issue named:
-  - a temporary in a place's index, as `print(xs[pz(same(mk(1)))])`, is
-    `implicitCopy` for a `T` that cannot be copied (#377). The checker
-    accepts it at first, so that a program with a later error gets the
-    compiler's class, as #356's programs do. A program that it then
-    accepts is checked again, rejecting it
-    (`MojoGrimoire.Check.checkProgram`);
+  array of `Int` alive for a call such as `show(id(5))`. A value last
+  used in an index dies when the index is read, before the place it
+  indexes is read or assigned, and a temporary origin argument in an
+  index is a hidden variable like any other (#377, #306). A subscript
+  that Mojo reads late (#191), as in `same(s[1])`, is one of these
+  temporaries too: elaboration gives it a hidden variable, filled when
+  its getter is read, once the arguments after it are evaluated, so it
+  is declared after theirs and dies before them, at the last use of the
+  reference (#378).
+- The checker accepts a temporary origin argument wherever elaboration
+  keeps it alive, in a place's index too (#377). It keeps these rejected
+  as before #80, where the compiler accepts them, until the issue named:
   - an expression statement that returns a reference through one bound
     to a temporary, as `psame(r)` after `ref r = psame(pmk(1))`, is
     `notAPlace` (#379).

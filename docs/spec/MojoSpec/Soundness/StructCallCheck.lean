@@ -20,6 +20,10 @@ A place is typed `Int` or `Bool`, and every typed expression has a value type or
 An expression of the fragment is no construction, the function it calls runs no code of a struct, and a variable that no struct parameter names is a scalar or a list.
 :::
 
+:::readable MojoGrimoire.Soundness.NoMutableRef.notRef MojoGrimoire.Soundness.NoMutableRef.plain
+When no argument of a `mut` parameter is a variable that names a reference of the function, no variable passed `mut` is one. In a frame of the fragment, such a variable is then no reference bound with `ref`.
+:::
+
 :::readable MojoGrimoire.Soundness.ScalarCheck.PassedShapes.of_typed
 Arguments typed at their parameters' types, with a variable for each `mut` parameter, are where their parameters take them.
 :::
@@ -33,7 +37,7 @@ A construction calls the fieldwise initializer of its struct, which takes each f
 :::
 
 :::readable MojoGrimoire.Soundness.sigCallReads
-Validating a call whose signature has no origin and parameters its arguments may be passed to, and which passes no list element to a `mut` parameter, once the signature is found, changes nothing but the changes it records. Success finds one argument of its parameter's type for each parameter, a distinct variable that may be changed for each `mut` parameter, and gives the signature's result.
+Validating a call whose signature has no origin and parameters its arguments may be passed to, and which passes no list element and no reference of the function to a `mut` parameter, once the signature is found, changes nothing but the changes it records, whatever misfit the call may report. Success finds one argument of its parameter's type for each parameter, a distinct variable that may be changed and is no reference for each `mut` parameter, and gives the signature's result.
 :::
 
 ```pins
@@ -45,7 +49,11 @@ MojoGrimoire.Soundness.opExpr_notConstruct 16977601704707362580
 
 MojoGrimoire.Soundness.opExpr_free 16160433378539283721
 
-MojoGrimoire.Soundness.LocalVars.unnamed 246721963640637659
+MojoGrimoire.Soundness.LocalVars.unnamed 2164733644200147806
+
+MojoGrimoire.Soundness.NoMutableRef.notRef 7202306249486924214
+
+MojoGrimoire.Soundness.NoMutableRef.plain 7426770214234298931
 
 MojoGrimoire.Soundness.ScalarCheck.PassedShapes.of_typed 2297339771397834610
 
@@ -55,5 +63,5 @@ MojoGrimoire.Soundness.constructSig 3837528478964868182
 
 MojoGrimoire.Soundness.typed_fields 8187748264273829367
 
-MojoGrimoire.Soundness.sigCallReads 14764434519136004845
+MojoGrimoire.Soundness.sigCallReads 4162789700614658804
 ```

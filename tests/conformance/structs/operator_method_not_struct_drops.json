@@ -1,0 +1,17 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "boolW 2",
+    "invRead 2",
+    "delW 2",
+    "2",
+    "mid",
+    "boolWV 3",
+    "invVar 3",
+    "delWV 3",
+    "203",
+    "end"
+  ],
+  "class": null,
+  "diagnostic": null
+}

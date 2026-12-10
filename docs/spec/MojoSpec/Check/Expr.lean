@@ -53,8 +53,8 @@ type:
   through a struct's getter is not typed there, and keeps the index's
   error (`throughGetter`).
   A subscript of a struct that declares a setter but no getter gives
-  `missingMethod` of its getter once its receiver is typed, before its
-  index (`rejectMissingGetter`);
+  `missingMethod` of its getter, or the error of its setter's signature,
+  once its receiver is typed, before its index (`rejectMissingGetter`);
 * $`p` is copied implicitly, or read by reference where its location is
   used (`usePlace`), $`p\,\hat{}` transferred, and
   $`p.\mathsf{copy}()` needs an initialized place of a copyable type,
@@ -79,6 +79,8 @@ type:
   A call of an overloaded name that no declaration fits is
   `noMatchingInit`, or `noMatchingMethod` for $`p.m(e^*)`, once its
   arguments are typed, so that an argument's own error comes first.
+  A call resolves its callee's signature as `resolveCallee` says, or as
+  its misfit (`lateResolution`).
   The errors of a call come in Mojo's order (`callOrder`): each
   argument's own expression first, typed by `ownArgs`, a literal by its
   elements, then the number of arguments, each argument's type and
@@ -97,7 +99,7 @@ type:
   lacks the method is `missingMethod`, once its arguments are typed;
 * operators have the types above, but a method that an operand's type
   lacks is `missingMethod`: found from the operands' types
-  (`operandTy`, `binaryMisfit`, `unaryMisfit`) before they are
+  (`operandTy`, `binaryMisfit`, `unaryOperandMisfit`) before they are
   read, once both are typed by `typeArg`, and else from their checked
   types. A binary operation is checked by `checkBinary`
   (`MojoGrimoire.Check.Binary`), given the checks of its operands that
@@ -297,7 +299,7 @@ a type `print` writes, and the call has the type $`\mathsf{None}`.
 :::
 
 ```pins
-MojoGrimoire.Check.checkExprAs 4990676569355686828
+MojoGrimoire.Check.checkExprAs 14628718700616553091
 
 MojoGrimoire.Check.checkOperands 1473491280403230888
 
@@ -313,15 +315,15 @@ MojoGrimoire.Check.lenLiteral 6167676979632814730
 
 MojoGrimoire.Check.lenFirst 411422023074761510
 
-MojoGrimoire.Check.checkArgs 2860304374412060715
+MojoGrimoire.Check.checkArgs 1118195976962057194
 
-MojoGrimoire.Check.checkArg 816264581507759969
+MojoGrimoire.Check.checkArg 2474189561143106728
 
 MojoGrimoire.Check.checkIndices 16093215046157547062
 
 MojoGrimoire.Check.indicesOf 16058994146487492807
 
-MojoGrimoire.Check.checkIndex 7935136323866593357
+MojoGrimoire.Check.checkIndex 10759823199179124185
 
 MojoGrimoire.Check.requireOwnOrigin 10637229569018778476
 

@@ -181,6 +181,28 @@
       "title": "a List element passed mutably beside the list passed read is not rejected as aliasing, and what the callee reads of the list depends on the optimization level",
       "suite_programs": [],
       "entry": "compiler-bugs/d0017.json"
+    },
+    {
+      "decision_log": "D-0018",
+      "issue": 776,
+      "title": "a loop whose last use of a variable stores into one of its fields destroys the whole variable at the end of each iteration",
+      "suite_programs": [
+        "ownership/assign_field_loop_return",
+        "ownership/assign_field_loop_unused_after"
+      ],
+      "entry": "compiler-bugs/d0018.json"
+    },
+    {
+      "decision_log": "D-0019",
+      "issue": 453,
+      "title": "an assignment to a List element of a call that reads the list destroys the old element before the call reads it",
+      "suite_programs": [
+        "lists/assign_element_call_reads_list",
+        "lists/assign_element_call_reads_list_rev",
+        "lists/assign_ref_element_call_reads_list",
+        "lists/assign_ref_element_call_reads_list_rev"
+      ],
+      "entry": "compiler-bugs/d0019.json"
     }
   ]
 }

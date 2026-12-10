@@ -16,8 +16,12 @@ On a reachable path, reading an integer or Boolean variable, owned, `read` or `m
 Ownership is validated at a point that is reachable, in the flow phase. Elsewhere, in unreachable code or in the type phase, validation checks only names and types. The scalar results hold in both phases, as long as validation is not asked to run every check everywhere. The mode of a state does not depend on the changes it records.
 :::
 
-:::readable MojoGrimoire.Soundness.LocalVars MojoGrimoire.Soundness.LocalVars.scalar MojoGrimoire.Soundness.LocalVars.list MojoGrimoire.Soundness.LocalVars.ty MojoGrimoire.Soundness.LocalVars.struct
-*Definition: the variables of a function with list variables and struct parameters.* Each variable is held as a scalar variable is, owned, `read` or `mut`. One that the function's struct parameters name is `read` and of the struct type they give it. Any other is an `Int` or a `Bool` unless the function's list variables name it, and then a list of either. A variable that neither names is therefore a scalar, every variable is a scalar, a list or a struct, and a variable that the struct parameters name is `read` and of the type they give it.
+:::readable MojoGrimoire.Soundness.RefLocal MojoGrimoire.Soundness.LocalVars
+*Definition: the variables of a function with list variables, references and struct parameters.* A reference of the function is one that its reference names name. It is no list variable and no struct parameter, it is an `Int` or a `Bool`, and its only origin is a whole variable; it may point into no temporary. Every other variable is held as a scalar variable is, owned, `read` or `mut`, and no reference name names it. One that the function's struct parameters name is `read` and of the struct type they give it. Any other is an `Int` or a `Bool` unless the function's list variables name it, and then a list of either.
+:::
+
+:::readable MojoGrimoire.Soundness.LocalVars.access MojoGrimoire.Soundness.LocalVars.notScalarAccess MojoGrimoire.Soundness.LocalVars.scalar MojoGrimoire.Soundness.LocalVars.list MojoGrimoire.Soundness.LocalVars.ty MojoGrimoire.Soundness.LocalVars.struct MojoGrimoire.Soundness.LocalVars.varOrigins
+A variable that no reference name names, or that is neither an `Int` nor a `Bool`, is held as a scalar variable is. One that neither the list variables, the reference names nor the struct parameters name is a scalar. Every variable is a scalar, a list or a struct, and a variable that the struct parameters name is `read` and of the type they give it. Every origin of every reference is a whole variable.
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarCheck.indicesOf_var MojoGrimoire.Soundness.ScalarCheck.lookup_found MojoGrimoire.Soundness.ScalarCheck.typeOf_var
@@ -49,17 +53,25 @@ MojoGrimoire.Soundness.Strict 6545945447193186614
 
 MojoGrimoire.Soundness.ScalarMode 18356191956735266376
 
-MojoGrimoire.Soundness.ScalarMode.changes 13651042948340645941
+MojoGrimoire.Soundness.ScalarMode.changes 3776651998037332716
 
-MojoGrimoire.Soundness.LocalVars 15060592041637530777
+MojoGrimoire.Soundness.RefLocal 4945551610964591402
 
-MojoGrimoire.Soundness.LocalVars.scalar 9931231942001014233
+MojoGrimoire.Soundness.LocalVars 15915768346649458941
 
-MojoGrimoire.Soundness.LocalVars.list 16697940479783497211
+MojoGrimoire.Soundness.LocalVars.access 17837563697428193236
 
-MojoGrimoire.Soundness.LocalVars.ty 5460325983171412637
+MojoGrimoire.Soundness.LocalVars.notScalarAccess 14735846837448967535
 
-MojoGrimoire.Soundness.LocalVars.struct 11651965413069619251
+MojoGrimoire.Soundness.LocalVars.scalar 3572575915152152349
+
+MojoGrimoire.Soundness.LocalVars.list 16621726163083485120
+
+MojoGrimoire.Soundness.LocalVars.ty 5224028960156676758
+
+MojoGrimoire.Soundness.LocalVars.struct 8020684042127278862
+
+MojoGrimoire.Soundness.LocalVars.varOrigins 12123466678222780217
 
 MojoGrimoire.Soundness.ScalarCheck.indicesOf_var 5050689740956684671
 

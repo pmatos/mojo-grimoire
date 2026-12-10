@@ -13,11 +13,11 @@ open MojoSpecSite
 A nested block may add local bindings and write to the cells of its enclosing scope.
 
 :::readable MojoGrimoire.Soundness.ScopePost MojoGrimoire.Soundness.ScopePost.same MojoGrimoire.Soundness.ScopePost.decl
-The locals introduced by a block form a prefix of its final environment. Their number equals the number of declarations added to its validation state, and the variables after them have the names of the variables the block started with. The block changes no cell of the store it started from that the starting variables do not name, and its new locals live in new cells. A statement that declares no variable, and keeps the names of the variables, adds no binding. An individual declaration adds one.
+The locals introduced by a block form a prefix of its final environment. Their number equals the number of declarations added to its validation state, and the variables after them have the names of the variables the block started with. The block changes no cell of the store it started from that the starting variables do not name, and its new locals live in new cells or, references bound with `ref`, in cells of the starting variables. A statement that declares no variable, and keeps the names of the variables, adds no binding. An individual declaration adds one.
 :::
 
 :::readable MojoGrimoire.Soundness.ScopePost.then_ MojoGrimoire.Soundness.ScopePost.exit
-Running two pieces of a block concatenates their new bindings in reverse declaration order. Together they change no cell that the starting variables do not name, since the first adds its locals in new cells. Leaving a nested block that started from a frame of the outer variables discards precisely that prefix, keeping updates to outer cells.
+Running two pieces of a block concatenates their new bindings in reverse declaration order. Together they change no cell that the starting variables do not name, since the first adds its locals in new cells or in cells of the starting variables. Leaving a nested block that started from a frame of the outer variables discards precisely that prefix, keeping updates to outer cells.
 :::
 
 :::readable MojoGrimoire.Soundness.ReturnPost MojoGrimoire.Soundness.RunsBlock MojoGrimoire.Soundness.RunsStmt MojoGrimoire.Soundness.ReturnPost.after MojoGrimoire.Soundness.RunsBlock.cons MojoGrimoire.Soundness.RunsBlock.nil MojoGrimoire.Soundness.RunsStmt.ofExec MojoGrimoire.Soundness.RunsStmt.pass
@@ -25,7 +25,7 @@ When every function is safe to call with less fuel, execution of a statement or 
 :::
 
 :::readable MojoGrimoire.Soundness.RunsStmt.declare MojoGrimoire.Soundness.RunsStmt.assign MojoGrimoire.Soundness.RunsStmt.print
-A declaration of a scalar, or of a list of scalars, enters one fresh name, when its initializer, if any, runs and gives a value of the declared type. Assignment to a variable, an owned one or a `mut` parameter, so one that shares its cell with no other variable that is no reference, updates its existing cell, and keeps the variable's name, type and access. Printing values leaves all local bindings intact.
+A declaration of a scalar, or of a list of scalars, under a name other than `_`, enters one fresh name, when its initializer, if any, runs and gives a value of the declared type. Assignment to a variable, an owned one or a `mut` parameter, so one that shares its cell with no other variable that is no reference, updates its existing cell, and keeps the variable's name, type and access. Printing values leaves all local bindings intact.
 :::
 
 ```pins
@@ -55,7 +55,7 @@ MojoGrimoire.Soundness.RunsStmt.ofExec 4132444986619629993
 
 MojoGrimoire.Soundness.RunsStmt.pass 5248710741833394884
 
-MojoGrimoire.Soundness.RunsStmt.declare 13471140336671040224
+MojoGrimoire.Soundness.RunsStmt.declare 9999881301002910608
 
 MojoGrimoire.Soundness.RunsStmt.assign 12248925441020348568
 

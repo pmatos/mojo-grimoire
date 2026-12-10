@@ -76,7 +76,7 @@ $`\mathsf{Bool}`, an $`\mathsf{Int}` or a list, and give a $`\mathsf{Bool}`
 *Rule: the operands of an operator method.* An operator method that
 inference calls takes as many operands, `self` among them, as its
 operator: two for a binary, reflected or in-place operator, one for
-`__neg__` and `__bool__`. One that takes another number is
+`__neg__`, `__bool__` and `__invert__`. One that takes another number is
 `arityMismatch`, which Mojo reports as it resolves the
 method's signature: where a body first looks the method up, by an
 operator or by a call of it by name, or else once the bodies are
@@ -88,6 +88,27 @@ checked.
 negation, $`+`, $`-`, $`\times`, `//` and `%` has a value that Mojo
 computes when it compiles the program, with the same integer arithmetic
 as a run.
+:::
+:::readable MojoGrimoire.Check.testResultTy
+*Definition: the result of a test's inversion.* An expression is the test
+of a struct by its $`\mathtt{\_\_bool\_\_}` when it is the call that
+inference makes, under the releases that the destruction of values puts
+around it, of a struct of the program that declares the method, and no
+such call is a test. The type of a test that inference inverts is that of
+the $`\mathtt{\_\_invert\_\_}` of the method's result, and none when
+the call is no test or that method is missing.
+:::
+
+:::readable MojoGrimoire.Check.invertible MojoGrimoire.Check.invertTy
+*Definition: the inversion of a test's result.* An $`\mathsf{Int}` and a
+$`\mathsf{Bool}` have an $`\mathtt{\_\_invert\_\_}`; a struct has one
+when it declares it (`invertible`). $`\mathsf{not}` gives what that
+method gives (`invertTy`): $`\sim v` of an $`\mathsf{Int}` is an
+$`\mathsf{Int}`, the negation of a $`\mathsf{Bool}` a
+$`\mathsf{Bool}`, and a struct's `__invert__` its result. A type without
+one is `missingMethod`, a method that takes another number of operands is
+`arityMismatch`, and one whose `self` is `mut` is `immutablePlace`, since
+the value a test gives is a temporary.
 :::
 
 ```pins
@@ -105,11 +126,17 @@ MojoGrimoire.Check.testable 12644706905414962643
 
 MojoGrimoire.Check.binaryTy 5852073676669699801
 
-MojoGrimoire.Check.unaryTy 16612480391506755015
+MojoGrimoire.Check.unaryTy 12493490378394360936
 
-MojoGrimoire.Check.operatorArity 178871593714400395
+MojoGrimoire.Check.operatorArity 5601710039923366594
 
 MojoGrimoire.Check.operatorMisfit 9215680027990845174
 
-MojoGrimoire.Check.constInt 9756288911309015926
+MojoGrimoire.Check.constInt 16318295471382167729
+
+MojoGrimoire.Check.testResultTy 14448834718073559571
+
+MojoGrimoire.Check.invertible 4365729810017882762
+
+MojoGrimoire.Check.invertTy 9935520859798661987
 ```

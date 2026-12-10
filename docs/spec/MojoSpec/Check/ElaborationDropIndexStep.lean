@@ -43,13 +43,13 @@ MojoGrimoire.Check.TypeCleanup.tracks_toCopyLast 6390349613532117700
 
 MojoGrimoire.Check.TypeCleanup.same_tail 6102329817497651423
 
-MojoGrimoire.Check.TypeCleanup.intArg_same 17572716618505945022
+MojoGrimoire.Check.TypeCleanup.intArg_same 16215791706437247061
 
 MojoGrimoire.Check.TypeCleanup.ArgForm 876212167741596129
 
-MojoGrimoire.Check.TypeCleanup.checkIndex_arg 13331792041009068832
+MojoGrimoire.Check.TypeCleanup.checkIndex_arg 11255386941400719322
 
-MojoGrimoire.Check.TypeCleanup.checkIndex_val 16014869903328541436
+MojoGrimoire.Check.TypeCleanup.checkIndex_val 9040412464754185379
 
 MojoGrimoire.Check.TypeCleanup.argForm_wraps 16209632370884045392
 
@@ -57,11 +57,11 @@ MojoGrimoire.Check.TypeCleanup.tracks_indexValue 14654216941033032982
 
 MojoGrimoire.Check.TypeCleanup.copyLast_listFails 1153779754466417889
 
-MojoGrimoire.Check.TypeCleanup.tracks_listMisfit 17181487544255930397
+MojoGrimoire.Check.TypeCleanup.tracks_listMisfit 11685873234477376814
 
 MojoGrimoire.Check.TypeCleanup.listWraps_notInt 6321780792921496981
 
 MojoGrimoire.Check.TypeCleanup.checkIndex_step 8346732627971670378
 
-MojoGrimoire.Check.TypeCleanup.tracks_placeArg 6514468909915505422
+MojoGrimoire.Check.TypeCleanup.tracks_placeArg 16075474395527579757
 ```

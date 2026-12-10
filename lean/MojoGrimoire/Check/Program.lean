@@ -67,22 +67,21 @@ where
 /-- Checks the body of the function `fd`: its parameters and result must
 have declarable types, its origin must name parameters passed as locations,
 and the body must be accepted. It is checked in the phase `phase`, and in
-the flow phase up to the stage `stage`, with every temporary origin
-argument in a place's index rejected when `strict` holds (`strictIndices`),
-and the test of an `Int` or a list when `folds` does (`State.folds`).
+the flow phase up to the stage `stage`, with the test of an `Int` or a
+list when `folds` does (`State.folds`).
 When the body can
 reach its end and the function returns a result, it gives the missing
 return, which the flow phase reports before its other errors
 (`checkFlow`); otherwise the state at the end is checked as at a
 return. -/
-def checkBody (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage) (fd : FunDecl)
+def checkBody (prog : Program) (_strict : Bool) (phase : Phase) (stage : Stage) (fd : FunDecl)
     (folds : Bool := false) (owner : Option (Option Name) := none) :
     Except CheckError BodyResult := do
   checkSignature prog fd
   checkOrigin prog fd (Thunk.mk fun _ => owner.any fun s => resolvesBefore prog (s, fd.name))
   let start : State :=
     { vars := bodyStates fd, live := true, stale := [], changes := [], phase,
-      stage, strictIndices := strict, folds }
+      stage, folds }
   let (missing, s) ← (do
       checkBlock prog fd fd.body
       if !(← get).live then return none
@@ -98,17 +97,17 @@ def checkFun (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage) (f
   checkConventions fd.name fd.params
   checkBody prog strict phase stage fd (owner := some none)
 
-/-- Checks a method of the struct `s`: an operator method takes as many
-operands as its operator (`operatorMisfit`), which the compiler checks here,
-once the bodies of the functions are checked, unless a body looked the
-method up first and found it there (#231); its first parameter is `self`,
-of the struct's type, with the convention `read`, `mut`, `var` or
-`ref`. -/
+/-- Checks a method of the struct `s`: its signature (`methodSignature`),
+which the compiler resolves here, once the bodies of the functions are
+checked, unless a body looked the method up first and found its error
+there (#231): its parameters and result have types, its origin is
+accepted, its first parameter is `self`, of the struct's type, with the
+convention `read`, `mut`, `var` or `ref`, and an operator method takes as
+many operands as its operator. Then its body. -/
 def checkMethod (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage) (s : Name)
     (fd : FunDecl) :
     Except CheckError BodyResult := do
-  if let some err := operatorMisfit fd then throw err
-  checkMethodShape s fd
+  methodSignature prog s fd (Thunk.mk fun _ => resolvesBefore prog (some s, fd.name))
   checkBody prog strict phase stage fd (owner := some (some s))
 
 /-- Checks the initializer of the struct `s`: its first parameter is
@@ -118,87 +117,6 @@ def checkInit (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage) (
     Except CheckError BodyResult := do
   checkInitShape s fd
   checkBody prog strict phase stage fd
-
-/-- The struct that the elements of a list or an array of type `t` lead
-to, under any number of lists and arrays; none for any other type. -/
-def containerStruct : Ty → Option Name
-  | .list u | .array u _ => match elemBase u with
-    | .struct v => some v
-    | _ => none
-  | _ => none
-
-/-- Whether `t` is a list or an array whose elements are lists or arrays
-too. -/
-def nestedContainer : Ty → Bool
-  | .list (.list _) | .list (.array _ _) | .array (.list _) _ | .array (.array _ _) _ => true
-  | _ => false
-
-/-- Resolves the declaration of the struct `s`, as the compiler's first
-pass does at its place in the source, or earlier, when a struct resolved
-before it (#358), or a free function's signature before it (#359), reaches
-it. `started` holds the structs resolved or being
-resolved, and `stack` those being resolved, innermost first. It gives
-`started` with the structs resolved.
-
-Its conformances are checked first (`checkConformances`). Once its
-fields have distinct names and no method has a field's name
-(`checkFieldNames`), a `TrivialRegisterPassable` struct with a destructor
-is rejected (`checkTrivialDestructor`, #217). The rest of the struct's
-fields are checked next (`checkFieldDecls`), then that it declares no
-destructor `__del__` twice, and then the
-signature and shape of each of its initializers, in the order they are
-declared (`checkInitShape`, `checkSignature`), which the compiler resolves
-here too, even when another struct resolves this one early. Then that no
-initializer repeats the one that `@fieldwise_init` synthesizes
-(`repeatedFieldwise`, #449), which the compiler reports here too, unless
-the struct is a `TrivialRegisterPassable` one with a field that is not
-register-passable (`trivialMisfit`): the compiler synthesizes no
-initializer for it. Then, field by
-field, a field that is a list or an array of a struct leads to that
-struct, which is resolved now if it is not yet. A struct that declares no
-destructor (`declaresDestructor`) gets one synthesized, which needs each
-such field's type to be `Deinitable`: when its struct is still being
-resolved, the field closes
-a cycle, and is rejected there when it lies on a cycle that the fixed
-compiler rejects (`rejectedCycle`); one whose cycles all have a field
-through a list is accepted (D-0006). A struct that declares a destructor
-goes on only through a field of lists or arrays of lists or
-arrays, and is never rejected so. A field of a struct type leads nowhere
-here. Then such a misfit is `traitConformance`, after the structs its
-fields resolve (#217). Lastly, a field named `copy` of a struct that a trait gives the
-method `copy` clashes with it, `duplicate` (`checkCopyField`), which the
-compiler reports at the end of the declaration, before its other methods'
-signatures and every body. The fuel, one more than the program's structs,
-never runs out, since each call resolves a struct not started yet; if it
-did, the struct would be rejected, never accepted unchecked. -/
-def resolveStruct (prog : Program) :
-    Nat → List Name → List Name → Name → Except Rejection (List Name)
-  | 0, _, _, s => throw ⟨s, .recursiveStruct s⟩
-  | fuel + 1, stack, started, s =>
-    if started.contains s then pure started else
-    match findStruct prog s with
-    | none => pure started
-    | some sd => do
-      (checkConformances sd).mapError (⟨s, ·⟩)
-      (checkTrivialDestructor sd).mapError (⟨s, ·⟩)
-      (checkFieldDecls prog sd).mapError (⟨s, ·⟩)
-      if (sd.methods.filter (·.name == "__del__")).length > 1 then
-        throw ⟨s, .duplicate "__del__"⟩
-      (checkInitDecls prog sd).mapError (⟨s, ·⟩)
-      let misfit := trivialMisfit prog sd
-      if repeatedFieldwise sd && !misfit then throw ⟨s, .duplicate "__init__"⟩
-      let synthesized := !declaresDestructor sd
-      let mut started := s :: started
-      for (_, t) in sd.fields do
-        let some v := containerStruct t | continue
-        unless synthesized || nestedContainer t do continue
-        if !started.contains v then
-          started ← resolveStruct prog fuel (s :: stack) started v
-        else if synthesized && (s :: stack).contains v && rejectedCycle prog s t then
-          throw ⟨s, .recursiveStruct s⟩
-      if misfit then throw ⟨s, .traitConformance s trivialTrait⟩
-      (checkCopyField sd).mapError (⟨s, ·⟩)
-      pure started
 
 /-- The member `m` of the struct `sd` that has a body, with where it is
 and its check in a phase, up to a stage: its initializer, its destructor,

@@ -62,6 +62,7 @@ theorem mutNames_found {prog : Program} {vars : List VarState} {env : Env} {stor
     have name : _ = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
     obtain ⟨loc, w, lookup, -⟩ := frame.lookupAny (List.mem_of_find?_eq_some found) access
     exact ⟨_, loc, found, name, name ▸ lookup⟩
+  | refVar found access => exact absurd access ((argsRun.plainMut x mem _ found).notAlias _ _ _ _)
   | field _ _ _ notVar => exact absurd rfl (notVar x)
 
 /-- Every variable a call passes `mut` is bound in the caller's frame. -/
@@ -185,7 +186,8 @@ theorem evalCall_returns {prog : Program} {vars f fd env m fuel} {args : List Ex
     refine RunsAs.executes (callOrder (Q := fun r s => Returns fd.result r ∧ Overwrites env m.store s.store)
       (findStruct_free callee.free) callee.found callee.noOut
       (evalArgs_typed fd.params args [] j m callee.params argsRun.arity
-        argsRun.shape argsRun.typed argsRun.places argsRun.runs (calls.mono (Nat.le_succ j)) frame).runs
+        argsRun.shape argsRun.typed argsRun.places argsRun.plainMut argsRun.runs (calls.mono (Nat.le_succ j))
+        frame).runs
       ?_ ?_ ?_)
     · rintro qs s ⟨ps, hq, len, pending, -, -⟩ p mem
       simp only [List.reverse_nil, List.nil_append] at hq

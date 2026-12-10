@@ -59,13 +59,12 @@ theorem checkedListMutationStmt {prog : Program} {s : Check.State} {fd : FunDecl
 /-- A local initialized by the result of a list mutation has the
 method's result type. -/
 theorem checkedListMutationInit {prog : Program} {s : Check.State} {x name : Name} {args : List Expr}
-    (target : Ty)
-    (checked : CheckReads (checkExprAs prog false (.method (.var x) name args)) s
+    (target : Ty) {asRef : Bool}
+    (checked : CheckReads (checkExprAs prog asRef (.method (.var x) name args)) s
       (ListMutation prog (Strict s) s.vars (.method (.var x) name args))) :
     CheckReads (checkInitValue prog target (.method (.var x) name args)
-      (checkExpr prog (.method (.var x) name args))) s
+      (checkExprAs prog asRef (.method (.var x) name args))) s
       (fun _ => ListMutation prog (Strict s) s.vars (.method (.var x) name args) target) := by
-  rw [Check.checkInitValue_method]
   exact CheckReads.typedFirst _ (CheckReads.copyLast (ScalarCheck.resultCopyRetry .call target _ _ checked))
 
 /-- The runtime value of a pop used to initialize a scalar can populate
@@ -84,23 +83,22 @@ theorem ListMutation.evalLocal {prog : Program} {strict : Prop} {vars : List Var
 /-- A list variable may be declared before it receives a value. The
 declaration adds a fresh slot that starts uninitialized. -/
 theorem checkedBlankListDecl {prog : Program} {sig : FunDecl} {s s' : Check.State}
-    {x : Name} {u : Ty} {res : Ty}
+    {x : Name} {u : Ty} {res : Ty} (named : x ≠ "_")
     (elem : u = .int ∨ u = .bool)
     (ok : (checkSimple prog sig (.decl x (.list u) none)).run s = .ok ((), s')) :
     (Strict s → RunsStmt prog res s.vars s'.vars true (.decl x (.list u) none)) ∧
       (∀ v ∈ s.vars, v.name ≠ x) ∧
       s' = {s with vars := scalarLocal x (.list u) false :: s.vars, changes := s'.changes} := by
-  have visible : rejectTypeName prog (.list u) = pure () := by rcases elem with rfl | rfl <;> rfl
-  have decl : declarableTy prog (.list u) = true := by rcases elem with rfl | rfl <;> rfl
-  obtain ⟨fresh, _, state⟩ := checkedDecl (Q := fun _ => True) visible decl (by simp) ok
+  obtain ⟨fresh, _, state⟩ :=
+    checkedDecl (Q := fun _ => True) named (list_visible prog elem) (list_declarable prog elem) (by simp) ok
   refine ⟨fun _ => ?_, fresh, state⟩
   rw [state]
-  exact RunsStmt.declare fresh (.inr ⟨u, rfl, elem⟩) (by simp)
+  exact RunsStmt.declare named fresh (.inr ⟨u, rfl, elem⟩) (by simp)
 
 /-- A declaration initialized by a list method retains the mutation
 and binds a new local to the method's scalar result. -/
 theorem checkedListMutationDecl {prog : Program} {fd : FunDecl} {s s' : Check.State}
-    {x recv name : Name} {args : List Expr} {t res : Ty}
+    {x recv name : Name} {args : List Expr} {t res : Ty} (named : x ≠ "_")
     (scalar : t = .int ∨ t = .bool)
     (checked : CheckReads (checkExprAs prog false (.method (.var recv) name args)) s
       (ListMutation prog (Strict s) s.vars (.method (.var recv) name args)))
@@ -109,13 +107,13 @@ theorem checkedListMutationDecl {prog : Program} {fd : FunDecl} {s s' : Check.St
       (∀ v ∈ s.vars, v.name ≠ x) ∧ s' = {s with vars := scalarLocal x t true :: s.vars, changes := s'.changes} := by
   have method := checkedListMutationInit t checked
   obtain ⟨fresh, init, state⟩ := checkedDecl (Q := fun e => ListMutation prog (Strict s) s.vars e t)
-    (ScalarStmtCheck.scalar_visible prog scalar) (ScalarStmtCheck.scalar_declarable prog scalar)
+    named (ScalarStmtCheck.scalar_visible prog scalar) (ScalarStmtCheck.scalar_declarable prog scalar)
     (by rintro _ ⟨⟩; exact method) ok
   refine ⟨fun live => ?_, fresh, state⟩
   rw [state]
   apply RunsStmt.ofExec
   intro fuel env m calls frame
-  apply (execLocalDecl frame fresh (.inl scalar) (fun _ eq n hn => (init _ eq).evalLocal live scalar frame (calls.mono hn))
+  apply (execLocalDecl named frame fresh (.inl scalar) (fun _ eq n hn => (init _ eq).evalLocal live scalar frame (calls.mono hn))
     false).weaken
   rintro _ store ⟨⟨_, rfl⟩, after, localEffect⟩
   exact ScopePost.decl after localEffect
@@ -124,15 +122,15 @@ theorem checkedListMutationDecl {prog : Program} {fd : FunDecl} {s s' : Check.St
 /-- A blank declaration extends the source context with a fresh
 uninitialized list local. -/
 theorem checkedBlankListDeclStmt {prog : Program} {fd : FunDecl} {s s' : Check.State}
-    {L : List Name} {P : List (Name × Ty)} {x : Name} {u res : Ty}
-    (locals : ScalarVars L P s.vars) (ordinary : isTempName x = false)
-    (notP : P.lookup x = none) (inL : x ∈ L) (elem : u = .int ∨ u = .bool)
+    {L R : List Name} {P : List (Name × Ty)} {x : Name} {u res : Ty}
+    (locals : ScalarVars L R P s.vars) (ordinary : isTempName x = false) (named : x ≠ "_")
+    (notP : P.lookup x = none) (inL : x ∈ L) (notR : x ∉ R) (elem : u = .int ∨ u = .bool)
     (ok : (checkSimple prog fd (.decl x (.list u) none)).run s = .ok ((), s')) :
-    CheckedScalarStmt prog L P res (.decl x (.list u) none) s s' := by
-  obtain ⟨run, fresh, state⟩ := checkedBlankListDecl (res := res) elem ok
+    CheckedScalarStmt prog L R P res (.decl x (.list u) none) s s' := by
+  obtain ⟨run, fresh, state⟩ := checkedBlankListDecl (res := res) named elem ok
   rw [state] at run ⊢
   refine ⟨fun strict => ?_, fun _ => BlockChanges.declare _ _,
-    locals.push fresh ordinary notP (.inr ⟨inL, u, rfl, elem⟩), by simp [falls], rfl, rfl⟩
+    locals.push fresh ordinary notP notR (.inr ⟨inL, u, rfl, elem⟩), by simp [falls], rfl, rfl⟩
   change RunsStmt prog res s.vars _ s.live _
   rw [strict.1]
   exact run strict
@@ -140,17 +138,17 @@ theorem checkedBlankListDeclStmt {prog : Program} {fd : FunDecl} {s s' : Check.S
 /-- A pop initializer both changes the list and introduces its scalar
 result as a fresh local in the suffix's context. -/
 theorem checkedPopDeclStmt {prog : Program} {fd : FunDecl} {s s' : Check.State}
-    {L : List Name} {P : List (Name × Ty)} {x recv name : Name} {t res : Ty} {args : List Expr}
-    (locals : ScalarVars L P s.vars) (ordinary : isTempName x = false)
-    (notP : P.lookup x = none) (out : x ∉ L) (scalar : t = .int ∨ t = .bool)
+    {L R : List Name} {P : List (Name × Ty)} {x recv name : Name} {t res : Ty} {args : List Expr}
+    (locals : ScalarVars L R P s.vars) (ordinary : isTempName x = false) (named : x ≠ "_")
+    (notP : P.lookup x = none) (out : x ∉ L) (notR : x ∉ R) (scalar : t = .int ∨ t = .bool)
     (checked : CheckReads (checkExprAs prog false (.method (.var recv) name args)) s
       (ListMutation prog (Strict s) s.vars (.method (.var recv) name args)))
     (ok : (checkSimple prog fd (.decl x t (some (.method (.var recv) name args)))).run s = .ok ((), s')) :
-    CheckedScalarStmt prog L P res (.decl x t (some (.method (.var recv) name args))) s s' := by
-  obtain ⟨run, fresh, state⟩ := checkedListMutationDecl (res := res) scalar checked ok
+    CheckedScalarStmt prog L R P res (.decl x t (some (.method (.var recv) name args))) s s' := by
+  obtain ⟨run, fresh, state⟩ := checkedListMutationDecl (res := res) named scalar checked ok
   rw [state] at run ⊢
   refine ⟨fun strict => ?_, fun _ => BlockChanges.declare _ _,
-    locals.declare fresh ordinary notP out scalar, by simp [falls], rfl, rfl⟩
+    locals.declare fresh ordinary notP out notR scalar, by simp [falls], rfl, rfl⟩
   change RunsStmt prog res s.vars _ s.live _
   rw [strict.1]
   exact run strict
@@ -159,10 +157,10 @@ theorem checkedPopDeclStmt {prog : Program} {fd : FunDecl} {s s' : Check.State}
 /-- A list mutation statement runs safely when its checker accepts it
 on a live path, and updates no checker binding. -/
 theorem checkedOpListMutationStmt {prog : Program} {fd : FunDecl} {s s' : Check.State}
-    {L : List Name} {P : List (Name × Ty)} {e : Expr} {res : Ty}
-    (mode : ScalarMode s) (fragment : OpFunctions prog) (locals : ScalarVars L P s.vars)
-    (h : opListMutation prog L P e = true) (check : (checkStmt prog fd (.expr e)).run s = .ok ((), s')) :
-    CheckedScalarStmt prog L P res (.expr e) s s' := by
+    {L R : List Name} {P : List (Name × Ty)} {e : Expr} {res : Ty}
+    (mode : ScalarMode s) (fragment : OpFunctions prog) (locals : ScalarVars L R P s.vars)
+    (h : opListMutation prog L R P e = true) (check : (checkStmt prog fd (.expr e)).run s = .ok ((), s')) :
+    CheckedScalarStmt prog L R P res (.expr e) s s' := by
   obtain ⟨x, name, args, rfl, -, -, -⟩ := opListMutation_args h
   obtain ⟨state, _, typed⟩ := checkedListMutationStmt (checkedOpListMutation mode fragment locals h)
     s.changes () s' check

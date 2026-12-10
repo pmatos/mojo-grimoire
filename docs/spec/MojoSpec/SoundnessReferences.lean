@@ -4,7 +4,11 @@ import MojoSpec.Soundness.RefPlaces
 import MojoSpec.Soundness.RefOrigins
 import MojoSpec.Soundness.RefScope
 import MojoSpec.Soundness.RefScalars
+import MojoSpec.Soundness.RefRead
 import MojoSpec.Soundness.RefAssignEntry
+import MojoSpec.Soundness.RefAssignScalar
+import MojoSpec.Soundness.RefPush
+import MojoSpec.Soundness.RefDeclCheck
 
 open Verso.Genre Manual
 open MojoSpecSite
@@ -25,4 +29,12 @@ A new section goes in reading order (`docs/decisions/spec.md#every-module-from-t
 
 {includeReadable "." MojoGrimoire.Soundness.RefScalars "Reads and writes through references to scalars" MojoSpec.Soundness.RefScalars (level := 1)}
 
+{includeReadable "." MojoGrimoire.Soundness.RefRead "Reading through a reference in the frame" MojoSpec.Soundness.RefRead (level := 1)}
+
 {includeReadable "." MojoGrimoire.Soundness.RefAssignEntry "A write through a reference starts from a value" MojoSpec.Soundness.RefAssignEntry (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.RefAssignScalar "A write through a reference from a scalar expression" MojoSpec.Soundness.RefAssignScalar (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.RefPush "Binding a reference keeps the frame" MojoSpec.Soundness.RefPush (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.RefDeclCheck "Validated reference bindings run" MojoSpec.Soundness.RefDeclCheck (level := 1)}

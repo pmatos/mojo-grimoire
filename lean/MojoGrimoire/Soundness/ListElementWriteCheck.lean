@@ -21,17 +21,17 @@ theorem listElementTypeReads {prog : Program} {s : Check.State} {x : Name} {v : 
   cases ok
   exact ⟨rfl, rfl⟩
 
-/-- An assignment to a list element leaves the variable frame unchanged
-when no local variable is bound to a reference origin. -/
+/-- An assignment to an element of a list variable, no reference, leaves
+the variable frame unchanged when every reference bound with `ref` points
+into a whole variable. -/
 theorem changeListElementReads {prog : Program} {s : Check.State} {x : Name} {v : VarState} {u : Ty}
     (i : Expr) (found : s.vars.find? (·.name == x) = some v) (list : v.ty = .list u)
-    (locals : ∀ a ∈ s.vars, ScalarAccess a.access) :
+    (access : ScalarAccess v.access) (whole : Check.RefFacts.VarOrigins s.vars) :
     CheckReads (changePlace prog (.index (.var x) i)) s (fun _ => True) := by
   intro c t s' ok
-  have access := locals v (List.mem_of_find?_eq_some found)
   have direct := Check.resolvePlace_local (p := .index (.var x) i) found access.notAlias
   have shape := Check.shapeOf_listElement (prog := prog) (s := {s with changes := c}) i found list
-  rw [Check.changePlace_known (prog := prog) (s := {s with changes := c}) direct shape (invalidatedBy_scalar (prog := prog) (s := {s with changes := c}) _ locals)] at ok
+  rw [Check.changePlace_known (prog := prog) (s := {s with changes := c}) direct shape (Check.RefFacts.invalidatedBy_varOrigins prog (s := {s with changes := c}) _ whole)] at ok
   cases ok
   exact ⟨rfl, trivial⟩
 
@@ -89,16 +89,16 @@ theorem finishListElementReads {prog : Program} {s : Check.State} {x : Name} {v 
 the index and the right-hand side at their respective scalar types,
 requires the list to be initialized on a live path, and keeps the frame. -/
 theorem checkedListElementAssignPresent {prog : Program} {fd : FunDecl} {s s' : Check.State}
-    {L : List Name} {P : List (Name × Ty)} {x : Name} {i e : Expr} {v : VarState} {u : Ty}
-    (mode : ScalarMode s) (fragment : OpFunctions prog) (locals : ScalarVars L P s.vars)
+    {L R : List Name} {P : List (Name × Ty)} {x : Name} {i e : Expr} {v : VarState} {u : Ty}
+    (mode : ScalarMode s) (fragment : OpFunctions prog) (locals : ScalarVars L R P s.vars)
     (found : s.vars.find? (·.name == x) = some v) (list : v.ty = .list u)
-    (index : opExpr prog P i = true) (indexUses : opListUses prog L i = true)
-    (rhs : opExpr prog P e = true) (rhsUses : opListUses prog L e = true)
+    (index : opExpr prog P i = true) (indexUses : opListUses prog L R i = true)
+    (rhs : opExpr prog P e = true) (rhsUses : opListUses prog L R e = true)
     (ok : (checkSimple prog fd (.assign (.index (.var x) i) e)).run s = .ok ((), s')) :
     s' = {s with changes := s'.changes} ∧
       ScalarTypedAs prog (Strict s) s.vars i .int ∧ ScalarTypedAs prog (Strict s) s.vars e u ∧
       (Strict s → initialized v.uninit [] = true) := by
-  have checkedIndex : ∀ ref, CheckReads (checkExprAs prog ref i) (TypeCleanup.indexStateOf s)
+  have checkedIndex : ∀ ref, CheckReads (checkExprAs prog ref i) s
       (ScalarTypedAs prog (Strict s) s.vars i) :=
     checkedScalarExpr ⟨mode.phase, mode.quiet⟩ fragment locals.noTemps locals.access index indexUses
   have noList : ∀ t es, i ≠ .list t es := by intro _ _ eq; subst i; simp [opExpr] at index
@@ -107,9 +107,9 @@ theorem checkedListElementAssignPresent {prog : Program} {fd : FunDecl} {s s' : 
       ((if guard then a else b) >>= next) =
         (if guard then a >>= next else b >>= next) := by
     split <;> rfl
-  have accesses := fun v mem => (locals.access v mem).1
-  have change := changeListElementReads (prog := prog) i found list accesses
-  have finish := finishListElementReads (prog := prog) i found list (accesses v (List.mem_of_find?_eq_some found))
+  have access := locals.access.notScalarAccess (List.mem_of_find?_eq_some found) (by rw [list]; simp)
+  have change := changeListElementReads (prog := prog) i found list access locals.access.varOrigins
+  have finish := finishListElementReads (prog := prog) i found list access
   rw [Check.checkSimple_listElemPrefix fd i e found list] at ok
   simp only [scalarExprModes (opArg_of_expr rhs),
     ScalarAssign.scalarConstructed fragment rhs, pure_bind] at ok
@@ -167,13 +167,13 @@ theorem checkedListElementAssignPresent {prog : Program} {fd : FunDecl} {s s' : 
 /-- An accepted list-element assignment writes the chosen scalar element
 and keeps the rest of the scope and the checker's variable state. -/
 theorem checkedListElementAssign {prog : Program} {fd : FunDecl} {s s' : Check.State}
-    {L : List Name} {P : List (Name × Ty)} {x : Name} {i e : Expr} {res : Ty}
-    (mode : ScalarMode s) (fragment : OpFunctions prog) (locals : ScalarVars L P s.vars)
+    {L R : List Name} {P : List (Name × Ty)} {x : Name} {i e : Expr} {res : Ty}
+    (mode : ScalarMode s) (fragment : OpFunctions prog) (locals : ScalarVars L R P s.vars)
     (inL : x ∈ L) (notP : P.lookup x = none)
-    (index : opExpr prog P i = true) (indexUses : opListUses prog L i = true)
-    (rhs : opExpr prog P e = true) (rhsUses : opListUses prog L e = true)
+    (index : opExpr prog P i = true) (indexUses : opListUses prog L R i = true)
+    (rhs : opExpr prog P e = true) (rhsUses : opListUses prog L R e = true)
     (ok : (checkSimple prog fd (.assign (.index (.var x) i) e)).run s = .ok ((), s')) :
-    CheckedScalarStmt prog L P res (.assign (.index (.var x) i) e) s s' := by
+    CheckedScalarStmt prog L R P res (.assign (.index (.var x) i) e) s s' := by
   cases found : s.vars.find? (·.name == x) with
   | none =>
     obtain ⟨err, failed⟩ := Check.checkSimple_listElemMissing (prog := prog) fd i e found

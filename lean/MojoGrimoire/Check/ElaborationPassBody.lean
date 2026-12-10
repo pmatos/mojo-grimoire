@@ -102,8 +102,8 @@ theorem lowered_passes (p : Program) (fd : FunDecl) (n : Nat) (body : fd.body = 
       MojoGrimoire.Elab.Slots.partsUnder]
 
 
-def initial (fd : FunDecl) (mode : Bool) (ph : Phase) (stage : Stage) (folds : Bool) : State :=
-  {vars := bodyStates fd, live := true, stale := [], changes := [], phase := ph, stage := stage, strictIndices := mode, folds := folds}
+def initial (fd : FunDecl) (_mode : Bool) (ph : Phase) (stage : Stage) (folds : Bool) : State :=
+  {vars := bodyStates fd, live := true, stale := [], changes := [], phase := ph, stage := stage, folds := folds}
 
 def NormalExit (p : Program) (fd : FunDecl) (s : State) : Prop :=
     ∃ t, (checkBlock p fd fd.body).run s = .ok ((),t) ∧ t.live = true ∧ t.events = [] ∧ EndState t
@@ -129,7 +129,7 @@ theorem pass_normal (p : Program) (fd : FunDecl) (mode : Bool) (ph : Phase) (sta
     (n : Nat) (body : fd.body = passes n) (ordinary : ∀ a ∈ fd.params, a.conv ≠ .out) : NormalExit p fd (initial fd mode ph stage folds) := by
   have bs := bodyStates_of_no_out fd ordinary
   simp only [initial, bs]
-  let s : State := { vars := fd.params.reverse.map paramState, live := true, stale := [], changes := [], phase := ph, stage := stage, strictIndices := mode, folds := folds }
+  let s : State := { vars := fd.params.reverse.map paramState, live := true, stale := [], changes := [], phase := ph, stage := stage, folds := folds }
   change NormalExit p fd s
   refine ⟨s, ?_,rfl,rfl,?_⟩
   · change (checkBlock p fd fd.body).run s = _
@@ -145,7 +145,7 @@ theorem explicit_normal (p env : Program) (fd : FunDecl) (mode : Bool) (ph : Pha
   have bs0 := bodyStates_of_no_out fd ordinary
   have bs : bodyStates (elabFun p fd) = fd.params.reverse.map paramState := bs0
   simp only [initial, bs]
-  let s : State := { vars := fd.params.reverse.map paramState, live := true, stale := [], changes := [], phase := ph, stage := stage, strictIndices := mode, folds := folds }
+  let s : State := { vars := fd.params.reverse.map paramState, live := true, stale := [], changes := [], phase := ph, stage := stage, folds := folds }
   change NormalExit env (elabFun p fd) s
   let f := {fd with body := []}
   have distinct := signature_distinct _ _ signature
@@ -172,6 +172,20 @@ theorem pass_body_eq (p : Program) (fd : FunDecl) (mode : Bool) (ph : Phase) (st
     normal_verdict _ _ _ _ _ _ _ (fun _ => pass_normal p fd mode ph stage folds n body ordinary)]
   have names : (elabProgram p).structs.map StructDecl.name = p.structs.map StructDecl.name := by simp [elabProgram,elabStruct]
   simp only [checkSignature,checkOrigin,elabFun,noOrigin,validTy_names _ _ names,
+    typeError_names _ _ names]
+
+/-- A method's signature with no origin is checked the same in the explicit
+program, whatever the test of a `read` parameter used by value. -/
+theorem methodSignature_noOrigin (p : Program) (s : Name) (fd : FunDecl) (t u : Thunk Bool)
+    (noOrigin : fd.origin = none) :
+    methodSignature (elabProgram p) s (elabFun p fd) t = methodSignature p s fd u := by
+  have op : operatorMisfit (elabFun p fd) = operatorMisfit fd := rfl
+  have shape : checkMethodShape s (elabFun p fd) = checkMethodShape s fd := rfl
+  have names : (elabProgram p).structs.map StructDecl.name = p.structs.map StructDecl.name := by
+    simp [elabProgram,elabStruct]
+  unfold methodSignature
+  rw [op, shape]
+  simp only [checkSignature,originNames,elabFun,noOrigin,Option.getD_none,validTy_names _ _ names,
     typeError_names _ _ names]
 
 end MojoGrimoire.Check.PassBodyPreservation

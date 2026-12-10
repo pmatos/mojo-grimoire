@@ -104,9 +104,9 @@ theorem partEndReads (prog : Program) (s : Check.State) (v : VarState) :
 
 /-- An accepted whole-root assignment records a filled version of its
 previous local. The checked result type comes from its right-hand side. -/
-theorem assignedRootSource {L : List Name} {P : List (Name × Ty)}
+theorem assignedRootSource {L R : List Name} {P : List (Name × Ty)}
     {prog : Program} {sig : FunDecl} {s s' : Check.State} {e : Expr} {x : Name} {Q : Ty → Prop}
-    (locals : ScalarVars L P s.vars)
+    (locals : ScalarVars L R P s.vars) (notR : x ∉ R)
     (valueMode : checkExprAs prog false e false (some (.var x)) = checkExpr prog e)
     (noList : listUnknown e = false)
     (wrong : wrongIntLiteral e = none)
@@ -143,7 +143,7 @@ theorem assignedRootSource {L : List Name} {P : List (Name × Ty)}
   | some old =>
     have name : old.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
     have writable : old.access = .owned ∨ old.access = .mutable := by
-      rcases (locals.access old (List.mem_of_find?_eq_some found)).1 with owned | readOnly | mutable
+      rcases locals.access.access (List.mem_of_find?_eq_some found) (name ▸ notR) with owned | readOnly | mutable
       · exact .inl owned
       · have immutable : (requireMutable (.var x)).run s =
             .error (Fit.call.misfit (CheckError.immutablePlace (.var x))) := by
@@ -154,6 +154,7 @@ theorem assignedRootSource {L : List Name} {P : List (Name × Ty)}
         rw [bindOk _ (typeOf_var found), bindError _ immutable] at run
         contradiction
       · exact .inr mutable
+    have plainOld : ScalarAccess old.access := by rcases writable with h | h <;> simp [h, ScalarAccess]
     have mutableRun : (requireMutable (.var x)).run s = .ok ((),s) := by
       unfold requireMutable
       simp only [splitPlace]
@@ -175,7 +176,8 @@ theorem assignedRootSource {L : List Name} {P : List (Name × Ty)}
     subst afterBuild
     let changed := {s with changes := d ++ [(x,[])]}
     have record : (changePlace prog (.var x)).run {s with changes := d} = .ok ((),changed) :=
-      recordScalar (s := {s with changes := d}) (fun v mem => (locals.access v mem).1)
+      recordScalar (s := {s with changes := d}) locals.access.varOrigins
+        fun w seen => by rw [show w = old by rw [found] at seen; cases seen; rfl]; exact plainOld
     have foundAgain : changed.vars.find? (·.name == x) = some old := found
     simp only [splitPlace] at rest
     rw [bindOk _ record, bindOk _ (lookup_found foundAgain)] at rest
@@ -201,10 +203,10 @@ theorem assignedRootSource {L : List Name} {P : List (Name × Ty)}
 /-- The shared whole-place assignment argument specializes to scalar
 operands, which have neither contextual list typing nor a conflicting
 construction. -/
-theorem assignedSource {L : List Name} {P : List (Name × Ty)}
+theorem assignedSource {L R : List Name} {P : List (Name × Ty)}
     {prog : Program} {sig : FunDecl} {s s' : Check.State} {x : Name} {e : Expr}
-    (mode : ScalarMode s) (fragment : OpFunctions prog) (locals : ScalarVars L P s.vars)
-    (h : opExpr prog P e = true) (uses : opListUses prog L e = true)
+    (mode : ScalarMode s) (fragment : OpFunctions prog) (locals : ScalarVars L R P s.vars) (notR : x ∉ R)
+    (h : opExpr prog P e = true) (uses : opListUses prog L R e = true)
     (ok : (checkSimple prog sig (.assign (.var x) e)).run s = .ok ((), s')) :
     ∃ old new : VarState, s.vars.find? (·.name == x) = some old ∧
       (old.access = .owned ∨ old.access = .mutable) ∧ old.name = x ∧ new.name = x ∧
@@ -214,7 +216,7 @@ theorem assignedSource {L : List Name} {P : List (Name × Ty)}
   have noList : listUnknown e = false := by
     cases e <;> first | rfl | simp [opExpr] at h
   have wrong : wrongIntLiteral e = none := by cases e <;> first | rfl | simp [opExpr] at h
-  exact assignedRootSource locals (scalarExprModes (opArg_of_expr h) false false (some (.var x)) false)
+  exact assignedRootSource locals notR (scalarExprModes (opArg_of_expr h) false false (some (.var x)) false)
     noList wrong (checkedScalarExpr mode fragment locals.noTemps locals.access h uses false)
     (by intro _ _ _; rw [scalarConstructed fragment h]; exact CheckReads.pure _ trivial) ok
 
@@ -223,15 +225,15 @@ end ScalarAssign
 /-- An accepted assignment to an owned scalar or a `mut` parameter runs safely where the checker
 validates ownership, writes exactly that variable, and preserves
 reachability, the phase and which checks are on. -/
-theorem checkedScalarAssign {L : List Name} {P : List (Name × Ty)} {prog : Program} {sig : FunDecl} {res : Ty} {s s' : Check.State}
+theorem checkedScalarAssign {L R : List Name} {P : List (Name × Ty)} {prog : Program} {sig : FunDecl} {res : Ty} {s s' : Check.State}
     {x : Name} {e : Expr} (mode : ScalarMode s) (fragment : OpFunctions prog)
-    (locals : ScalarVars L P s.vars) (h : opExpr prog P e = true)
-    (avoid : opListUses prog L e = true) (ok : (checkSimple prog sig (.assign (.var x) e)).run s = .ok ((),s')) :
+    (locals : ScalarVars L R P s.vars) (notR : x ∉ R) (h : opExpr prog P e = true)
+    (avoid : opListUses prog L R e = true) (ok : (checkSimple prog sig (.assign (.var x) e)).run s = .ok ((),s')) :
     (Strict s → RunsStmt prog res s.vars s'.vars true (.assign (.var x) e)) ∧
       ScalarChanges (· == x) s.vars s'.vars ∧
       s'.live = s.live ∧ s'.phase = s.phase ∧ s'.allChecks = s.allChecks := by
   obtain ⟨old, new, found, writable, oldName, newName, layout, typed, full, held, state⟩ :=
-    ScalarAssign.assignedSource mode fragment locals h avoid ok
+    ScalarAssign.assignedSource mode fragment locals notR h avoid ok
   have access : old.access = new.access := congrArg (fun q => q.2.2) layout
   have type : old.ty = new.ty := congrArg (fun q => q.2.1) layout
   have member := List.mem_of_find?_eq_some found

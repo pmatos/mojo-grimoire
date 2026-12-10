@@ -1,5 +1,6 @@
 import MojoGrimoire.Soundness.ScalarFrame
 import MojoGrimoire.Soundness.Runs
+import MojoGrimoire.Check.Methods
 
 /-!
 The arguments of a call to a function with scalar parameters. Each
@@ -245,6 +246,7 @@ variables. -/
 theorem prepareArg_scalar {prog : Program} {vars : List VarState} {env : Env} {prm : Param} {a : Expr}
     (param : scalarParam prm = true) (shape : exprShape a = true)
     (typed : ScalarTyped prog vars a prm.ty) (place : prm.conv = .mutable → ∃ x, a = .place (.var x))
+    (plain : prm.conv = .mutable → ∀ x, a = .place (.var x) → ScalarCheck.PlainVar vars x)
     (runs : ScalarRuns prog vars env a prm.ty) (n : Nat) (m : Machine) (calls : SafeCalls prog n)
     (frame : ScalarFrame prog m.store vars env) :
     Executes (prepareArg prog (placeRef prog n env) (evalOperand prog n env) (evalResult prog n env ·)
@@ -312,6 +314,7 @@ theorem prepareArg_scalar {prog : Program} {vars : List VarState} {env : Env} {p
       refine ⟨⟨conv, rfl, ⟨_, lookup_mem lookup, rfl⟩, w, slot, hty ▸ (cell.full (init trivial)).toScalar scalar⟩,
         Overwrites.refl _ _, ?_, by rintro b r ⟨⟩⟩
       simp [placeLocs, mutNames, conv, cell']
+    | refVar found access => exact absurd access ((plain conv x rfl _ found).notAlias _ _ _ _)
     | field _ _ _ notVar => exact absurd rfl (notVar x)
 
 /-- The order of a call's arguments: the first is prepared, without being
@@ -342,8 +345,8 @@ theorem argsDone {prog : Program} {env : Env} {acc : List Pending} {n : Nat} {m 
 /-- The arguments `args` of a call of `fd`: one for each parameter, each an
 expression of its parameter's type that runs at it, a scalar expression
 or, for a struct parameter, a construction; the argument of a `mut`
-parameter is a variable that may be changed, and no variable is passed
-to two `mut` parameters. -/
+parameter is a variable that may be changed and no reference, and no
+variable is passed to two `mut` parameters. -/
 structure ArgsRun (prog : Program) (vars : List VarState) (env : Env) (fd : FunDecl)
     (args : List Expr) : Prop where
   arity : args.length = fd.params.length
@@ -353,5 +356,6 @@ structure ArgsRun (prog : Program) (vars : List VarState) (env : Env) (fd : FunD
   places : ∀ a prm, (a, prm) ∈ args.zip fd.params → prm.conv = .mutable → ∃ x, a = .place (.var x)
   exclusive : (mutNames args fd.params).Nodup
   changeable : MutChangeable vars args fd.params
+  plainMut : ∀ x ∈ mutNames args fd.params, ScalarCheck.PlainVar vars x
 
 end MojoGrimoire.Soundness

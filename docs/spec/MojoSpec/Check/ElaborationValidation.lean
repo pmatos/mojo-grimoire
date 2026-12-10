@@ -27,9 +27,9 @@ MojoGrimoire.Check.ValidationPreservation.BodyPasses 18149486088755862248
 
 MojoGrimoire.Check.ValidationPreservation.tiers_iff 3681037101680728111
 
-MojoGrimoire.Check.ValidationPreservation.checks_iff 558467760896945576
+MojoGrimoire.Check.ValidationPreservation.checks_iff 3769633676193587240
 
-MojoGrimoire.Check.ValidationPreservation.recheck_iff 16550385379586280259
+MojoGrimoire.Check.ValidationPreservation.recheck_iff 6371606468340429377
 
-MojoGrimoire.Check.ValidationPreservation.checkElaborated_of_bodies 17474152312192128508
+MojoGrimoire.Check.ValidationPreservation.checkElaborated_of_bodies 12062893506878095844
 ```

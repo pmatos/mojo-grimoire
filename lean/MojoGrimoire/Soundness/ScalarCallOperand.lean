@@ -76,6 +76,18 @@ theorem typeFirstReads (prog : Program) (f : Name) (recv : CheckM Unit)
     · exact setBack _ _ _
     · exact restore
 
+/-- Resolving the callee of a call reads the state. -/
+theorem resolveCalleeReads (prog : Program) (f : Name) (recv : CheckM Unit) (s : Check.State) :
+    CheckReads (resolveCallee prog f recv) s (fun _ => True) := by
+  unfold resolveCallee
+  apply CheckReads.bind (findVarReads f s)
+  intro _ _
+  split
+  · split
+    · exact CheckReads.afterAny fun _ _ => CheckReads.fail _
+    · exact CheckReads.pure _ trivial
+  · exact CheckReads.pure _ trivial
+
 /-- Requiring that the receiver of an in-place method may change reads
 the state. -/
 theorem requireInPlaceReads (f : Name) (args : List Expr) (s : Check.State) :
@@ -127,25 +139,25 @@ function named `len`, validating the standard library's `len` of a scalar
 argument, or of a list variable, reads the state. Success types the call
 as `len` of an `Int` or of a list variable. -/
 theorem lenAnyOperand {prog : Program} {s : Check.State} {e : Expr} {reading : CheckM Ty}
-    {L : List Name} {P : List (Name × Ty)} (mode : ScalarMode s) (fragment : OpFunctions prog) (locals : LocalVars L P s.vars)
+    {L R : List Name} {P : List (Name × Ty)} (mode : ScalarMode s) (fragment : OpFunctions prog) (locals : LocalVars L R P s.vars)
     (lenFree : structFree prog "len" = true) (builtin : findCallee prog "len" = none)
     (unbound : s.vars.find? (·.name == "len") = none) (h : opArg prog P e = true)
-    (avoid : opListUses prog L (.call "len" [e]) = true)
-    (check : opListUses prog L e = true → ∀ ref,
+    (avoid : opListUses prog L R (.call "len" [e]) = true)
+    (check : opListUses prog L R e = true → ∀ ref,
       CheckReads (checkExprAs prog ref e) s (ScalarTypedAs prog (Strict s) s.vars e))
     (place : ∀ p, e = .place p → reading = checkExprAs prog true e)
     (other : (∀ p, e ≠ .place p) → reading = do checkExprAs prog (← locOf prog e).isSome e) :
     CheckReads (lenCall prog [e] (typeArgs prog [e]) reading) s
       (ScalarTypedAs prog (Strict s) s.vars (.call "len" [e])) := by
-  by_cases ok : opListUses prog L e = true
+  by_cases ok : opListUses prog L R e = true
   · exact lenOperand fragment lenFree builtin unbound h (check ok) place other
   · obtain ⟨x, rfl⟩ : ∃ x, e = .place (.var x) := by
-      simp only [opListUses, opBuiltinLen, opListUsesArgs, Bool.and_true, Bool.or_eq_true, Bool.and_eq_true] at avoid
-      rcases avoid with ⟨-, shape⟩ | own
-      · match e, shape with
+      rcases opListUses_call avoid with len | ⟨-, -, own⟩
+      · simp only [opBuiltinLen, Bool.and_eq_true] at len
+        match e, len.2 with
         | .place (.var x), _ => exact ⟨x, rfl⟩
-      · exact absurd own.2 ok
-    have inL : x ∈ L := by simpa [opListUses] using ok
+      · exact absurd (own e (.head _)) ok
+    have inL : x ∈ L := Classical.byContradiction fun out => ok (by simp [opListUses, out])
     rw [place _ rfl]
     cases found : s.vars.find? (·.name == x) with
     | none =>
@@ -168,10 +180,10 @@ function that the call runs, or the struct it constructs, which no
 variable hides, one argument of its parameter's or field's type for each,
 and types the call at the function's result type, or at the struct. -/
 theorem checkedCallOperand {prog : Program} {s : Check.State} {f : Name} {args : List Expr}
-    {L : List Name} {P : List (Name × Ty)} (mode : ScalarMode s) (fragment : OpFunctions prog)
-    (locals : LocalVars L P s.vars) (h : opArg prog P (.call f args) = true)
-    (avoid : opListUses prog L (.call f args) = true)
-    (argChecks : ∀ a ∈ args, opListUses prog L a = true → ∀ ref,
+    {L R : List Name} {P : List (Name × Ty)} (mode : ScalarMode s) (fragment : OpFunctions prog)
+    (locals : LocalVars L R P s.vars) (h : opArg prog P (.call f args) = true)
+    (avoid : opListUses prog L R (.call f args) = true)
+    (argChecks : ∀ a ∈ args, opListUses prog L R a = true → ∀ ref,
       CheckReads (checkExprAs prog ref a) s (ScalarTypedAs prog (Strict s) s.vars a))
     (asRef late : Bool) (target : Option Place) (arg : Bool) :
     CheckReads (checkExprAs prog asRef (.call f args) late target arg) s
@@ -182,16 +194,19 @@ theorem checkedCallOperand {prog : Program} {s : Check.State} {f : Name} {args :
     rw [opArgs_eq_all, List.all_eq_true] at fields
     exact fields
   have callUses (named : f = "len" → (findCallee prog "len").isSome) :
-      opNoElemMut prog f args = true ∧ ∀ a ∈ args, opListUses prog L a = true := by
-    simp only [opListUses, opBuiltinLen, Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq] at avoid
-    rcases avoid with ⟨⟨rfl, builtin⟩, -⟩ | ⟨noMut, all⟩
-    · have known := named rfl
+      opNoElemMut prog f args = true ∧ opNoRefMut prog R f args = true ∧
+        ∀ a ∈ args, opListUses prog L R a = true := by
+    rcases opListUses_call avoid with len | uses
+    · simp only [opBuiltinLen, Bool.and_eq_true, beq_iff_eq] at len
+      obtain ⟨⟨rfl, builtin⟩, -⟩ := len
+      have known := named rfl
       rw [Option.isNone_iff_eq_none.mp builtin] at known
       cases known
-    · exact ⟨noMut, List.all_eq_true.mp ((opListUsesArgs_eq_all prog L args).symm ▸ all)⟩
+    · exact uses
   rw [Check.checkExprAs_call]
   try dsimp only
   split
+  all_goals (apply CheckReads.bind (resolveCalleeReads prog f _ s); intro _ _)
   all_goals (try (apply CheckReads.bind (typeFirstReads _ _ _ _ s); intro _ _))
   all_goals
     apply CheckReads.bind (requireInPlaceReads _ _ s)
@@ -205,28 +220,32 @@ theorem checkedCallOperand {prog : Program} {s : Check.State} {f : Name} {args :
         have result : ValueTy fd.result := by
           rcases fragment.result c.mem with h | h | h <;> simp [ValueTy, h]
         have uses := callUses (fun e => by subst e; rw [c.found]; rfl)
-        have checks := fun a mem => argChecks a mem (uses.2 a mem)
+        have checks := fun a mem => argChecks a mem (uses.2.2 a mem)
         have h : fd.resultOut = none := Check.resultOut_none c.noOut
         have sameParams : (funSig fd false).params = fd.params := by simp [Check.funSig, h]
         have sameOrigin : (funSig fd false).origin = none := by
           rw [Check.funSig_origin, h]; exact c.origin
         have sameResult : (funSig fd false).result = fd.result := by simp [Check.funSig, h]
         refine (sigCallReads mode fragment locals (.inl hf) _ sameOrigin
-          (fun prm mem => (c.params prm (by rw [sameParams] at mem; exact mem)).elim ArgParam.scalar ArgParam.struct) fields _ asRef late
-          (by rw [sameParams]; exact opNoElemMut_for uses.1 c.found) checks).weaken ?_
-        rintro _ ⟨rfl, arity, typed, places, exclusive, changeable⟩
-        rw [sameParams] at arity typed places exclusive changeable
+          (fun prm mem => (c.params prm (by rw [sameParams] at mem; exact mem)).elim ArgParam.scalar ArgParam.struct) fields _ _ asRef late
+          (by rw [sameParams]; exact opNoElemMut_for uses.1 c.found)
+          (by rw [sameParams]; exact opNoRefMut_for uses.2.1 c.found) checks).weaken ?_
+        rintro _ ⟨rfl, arity, typed, places, exclusive, changeable, plainMut⟩
+        rw [sameParams] at arity typed places exclusive changeable plainMut
         rw [sameResult]
-        exact .call c unbound result arity typed places exclusive changeable
+        exact .call c unbound result arity typed places exclusive changeable plainMut
       · obtain ⟨sd, found, hs⟩ := constructSig cons
         rw [hs] at hsig
         cases hsig
         have uses := callUses (fun named => absurd named (constructs_len cons))
-        have checks := fun a mem => argChecks a mem (uses.2 a mem)
+        have checks := fun a mem => argChecks a mem (uses.2.2 a mem)
         refine (sigCallReads mode fragment locals (.inr cons) _ rfl
           (fun prm mem => by
             obtain ⟨d, -, rfl⟩ := List.mem_map.mp mem
-            exact ArgParam.owned rfl) fields _ asRef late (NoMutableElement.owned (by
+            exact ArgParam.owned rfl) fields _ _ asRef late (NoMutableElement.owned (by
+              intro prm mem
+              obtain ⟨_, _, rfl⟩ := List.mem_map.mp mem
+              rfl)) (NoMutableRef.owned (by
               intro prm mem
               obtain ⟨_, _, rfl⟩ := List.mem_map.mp mem
               rfl)) checks).weaken ?_

@@ -19,7 +19,7 @@ theorem empty_verdict (p : Program) (fd : FunDecl) (mode : Bool) (ph : Phase) (s
     (noOrigin : fd.origin = none) :
   checkBody p mode ph stage fd folds owner = (do checkSignature p fd
                                                  pure (if fd.result == .noneType then none else some (.missingReturn fd.name), [])) := by
-  let start : State := { vars := fd.params.reverse.map paramState, live := true, stale := [], changes := [], phase := ph, stage := stage, strictIndices := mode, folds := folds }
+  let start : State := { vars := fd.params.reverse.map paramState, live := true, stale := [], changes := [], phase := ph, stage := stage, folds := folds }
   have allComplete : EndState start := by
     intro v h
     obtain ⟨a,ma,rfl⟩ := List.mem_map.mp h
@@ -72,7 +72,15 @@ theorem checkMethod_empty (p : Program) (s : Name) (fd : FunDecl) (mode : Bool) 
     checkMethod (elabProgram p) mode ph stage s (elabFun p fd) = checkMethod p mode ph stage s fd := by
   have op : operatorMisfit (elabFun p fd) = operatorMisfit fd := rfl
   have shape : checkMethodShape s (elabFun p fd) = checkMethodShape s fd := rfl
-  simp only [checkMethod, op, shape, checkBody_empty_elabProgram p fd mode ph stage false (some (some s)) empty ordinary valueResult phase]
+  have ps : (elabFun p fd).params = fd.params := rfl
+  have rs : (elabFun p fd).result = fd.result := rfl
+  have os : (elabFun p fd).origin = none := valueResult
+  have names : (elabProgram p).structs.map StructDecl.name = p.structs.map StructDecl.name := by
+    simp [elabProgram,elabStruct]
+  simp only [checkMethod, methodSignature, checkSignature, originNames, Option.getD_none, ps, rs, os,
+    valueResult, op, shape,
+    validTy_names _ _ names, typeError_names _ _ names,
+    checkBody_empty_elabProgram p fd mode ph stage false (some (some s)) empty ordinary valueResult phase]
 
 theorem good_origin (p : Program) (fd : FunDecl) (mode : Bool) (ph : Phase) (stage : Stage) (folds : Bool) (owner : Option (Option Name))
     (empty : fd.body = []) (events : List InstEvent) (valid : checkBody p mode ph stage fd folds owner = .ok (none,events)) : fd.origin = none := by
@@ -120,15 +128,12 @@ theorem checkMethod_accepted_empty (p : Program) (s : Name) (fd : FunDecl) (mode
     (empty : fd.body = []) (ordinary : ∀ a ∈ fd.params, a.conv ≠ .out) (events : List InstEvent)
     (valid : checkMethod p mode ph stage s fd = .ok (none,events)) (phase : ph ≠ .inst) :
     checkMethod (elabProgram p) mode ph stage s (elabFun p fd) = .ok (none,events) := by
-  cases op : operatorMisfit fd with
-  | some err => simp only [checkMethod,op,Bind.bind,Except.bind] at valid; cases valid
-  | none =>
-    cases h : checkMethodShape s fd with
-    | error err => simp only [checkMethod,op,h,Bind.bind,Except.bind] at valid; cases valid
-    | ok token =>
-      have checked : checkBody p mode ph stage fd false (some (some s)) = .ok (none,events) := by
-        simpa only [checkMethod,op,h,Bind.bind,Except.bind,Pure.pure,Except.pure] using valid
-      rw [checkMethod_empty p s fd mode ph stage empty ordinary (good_origin _ _ _ _ _ _ _ empty _ checked) phase]
-      exact valid
+  cases h : methodSignature p s fd (Thunk.mk fun _ => resolvesBefore p (some s, fd.name)) with
+  | error err => simp only [checkMethod,h,Bind.bind,Except.bind] at valid; cases valid
+  | ok token =>
+    have checked : checkBody p mode ph stage fd false (some (some s)) = .ok (none,events) := by
+      simpa only [checkMethod,h,Bind.bind,Except.bind,Pure.pure,Except.pure] using valid
+    rw [checkMethod_empty p s fd mode ph stage empty ordinary (good_origin _ _ _ _ _ _ _ empty _ checked) phase]
+    exact valid
 
 end MojoGrimoire.Check.FunctionExitPreservation

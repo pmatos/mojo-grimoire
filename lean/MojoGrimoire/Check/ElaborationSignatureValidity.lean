@@ -114,14 +114,9 @@ theorem accepted_method {p : Program} (ok : checkProgram p = .ok ()) (sd : Struc
   have run := accepted_actions ok _ (method_action p i j sd fd hi hj)
   change ∃ r, checkMethod p false .flow .ends sd.name fd = .ok r at run
   obtain ⟨r,rr⟩ := run
-  cases op : operatorMisfit fd with
-  | some err => simp only [checkMethod,op] at rr; cases rr
-  | none =>
-    cases h : checkMethodShape sd.name fd with
-    | error err => simp only [checkMethod,op,h] at rr; cases rr
-    | ok uv =>
-      apply body_signature p fd .flow .ends false false (some (some sd.name))
-      exact ⟨r,by simpa only [checkMethod,op,h,Bind.bind,Except.bind] using rr⟩
+  cases h : checkSignature p fd with
+  | error err => simp only [checkMethod,methodSignature,h,Bind.bind,Except.bind] at rr; cases rr
+  | ok uv => cases uv; rfl
 
 def paramStep (p : Program) (a : Param) : Except CheckError (ForInStep PUnit) := do
   unless validTy p a.ty do throw (typeError p a.ty)

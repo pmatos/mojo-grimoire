@@ -1,0 +1,39 @@
+{
+  "issue": 453,
+  "title": "an assignment to a List element of a call that reads the list destroys the old element before the call reads it",
+  "ruled": "2026-12-10",
+  "decision_log": "D-0019",
+  "reference": {
+    "release": "1.3.0.dev2026111905",
+    "commit": "a549e6a6"
+  },
+  "reproducer": "struct T(ImplicitlyCopyable):\n    var n: Int\n\n    def __init__(out self, n: Int):\n        print(\"init\", n)\n        self.n = n\n\n    def __deinit__(deinit self):\n        print(\"del\", self.n)\n\n\ndef first(a: T, b: T) -> T:\n    print(\"first\", a.n, b.n)\n    return a\n\n\ndef lfirst(l: List[T], b: T) -> T:\n    print(\"lfirst\", l[0].n, b.n)\n    return T(l[0].n + b.n)\n\n\n\ndef main():\n    var b = T(5)\n    var l: List[T] = [T(1), T(2)]\n    l[0] = lfirst(l, b)\n    print(\"l\", l[0].n)\n    print(\"end\")\n",
+  "compiler": "prints `init 5`, `init 1`, `init 2`, `del 1`, `lfirst 1 5`, `init 6`, `del 5`, `l 6`, `del 6`, `del 2`, `end` at the default level and with -O0: it destroys `l[0]` once the call's operands are read, before `lfirst` runs, to build the result in its place, and `lfirst` then reads the destroyed element through `l`. `ref r = l[0]; r = lfirst(l, b)`, a field of an element, a struct that holds the list, a method of that struct and a list passed `mut` behave the same; `l[1] = lfirst(l, b)` destroys `l[1]` before the call in the same way, though the call reads only `l[0]`",
+  "fixed": "destroys the old element when the new value is stored, after the call has read the list, as the pin does when the call that reads the list is nested in the value or reads another element of the list; it prints `init 5`, `init 1`, `init 2`, `lfirst 1 5`, `init 6`, `del 5`, `del 1`, `l 6`, `del 6`, `del 2`, `end`; the human ruled it a bug on 2026-12-10",
+  "model": "prints `init 5`, `init 1`, `init 2`, `lfirst 1 5`, `init 6`, `del 5`, `del 1`, `l 6`, `del 6`, `del 2`, `end`: it builds no value in place when the call reads by reference a place that holds the element (`buildInPlace`)",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] Assigning a call's result to a `List` element destroys the element before the call reads it through the list\n\n### Bug description\n\nIn `l[0] = f(l, b)`, where `f` takes the list `l` as `read` and returns a new value, the element `l[0]` is destroyed before `f` runs, and `f` then reads the destroyed element through `l`. The same happens through a reference, `ref r = l[0]; r = f(l, b)`. The value `f` reads is still the old one in these runs, but its destructor has already run, so `f` reads a destroyed value.\n\n### Steps to reproduce\n\n`repro.mojo`:\n\n```mojo\nstruct T(ImplicitlyCopyable):\n    var n: Int\n\n    def __init__(out self, n: Int):\n        print(\"init\", n)\n        self.n = n\n\n    def __deinit__(deinit self):\n        print(\"del\", self.n)\n\n\ndef first(a: T, b: T) -> T:\n    print(\"first\", a.n, b.n)\n    return a\n\n\ndef lfirst(l: List[T], b: T) -> T:\n    print(\"lfirst\", l[0].n, b.n)\n    return T(l[0].n + b.n)\n\n\n\ndef main():\n    var b = T(5)\n    var l: List[T] = [T(1), T(2)]\n    l[0] = lfirst(l, b)\n    print(\"l\", l[0].n)\n    print(\"end\")\n```\n\n`mojo run repro.mojo`, at the default level and with `-O0`, prints:\n\n```text\ninit 5\ninit 1\ninit 2\ndel 1\nlfirst 1 5\ninit 6\ndel 5\nl 6\ndel 6\ndel 2\nend\n```\n\n`del 1`, the destructor of `l[0]`, runs before `lfirst`, which then prints `l[0].n`. The same order comes from `l[1] = lfirst(l, b)` (`del 2` before `lfirst`), and from `ref r = l[0]` followed by `r = lfirst(l, b)`.\n\n### The compiler waits for the read in close cases\n\n- When the call that reads the list is nested in the value, as in `l[0] = first(lfirst(l, b), b)` with `def first(a: T, b: T) -> T: return a`, the element is destroyed after `lfirst` has read it: `lfirst 1 5`, `init 6`, `del 1`, `first 6 5`.\n- When the call reads another element of the list rather than the list, as in `l[0] = first(l[1], b)`, the old element is destroyed when the new value is stored: `first 2 5`, `del 5`, `del 1`.\n- The mirror case, `ref f = l` followed by `f = g(l[0])`, is rejected as aliasing.\n\n### Expected behavior\n\nThe old element is destroyed once the call has read the list, when the new value is stored, as in the second case above:\n\n```text\ninit 5\ninit 1\ninit 2\nlfirst 1 5\ninit 6\ndel 5\ndel 1\nl 6\ndel 6\ndel 2\nend\n```\n\nA field of an element (`l[0].u = f(l, b)` on a `List` of structs), a struct that holds the list (`q.l[0] = f(q, b)`), a method of that struct (`w.l[0] = w.peek(b)`) and a list passed as a `mut` parameter behave the same way.\n\nSystem information: `Mojo 1.3.0.dev2026111905 (a549e6a6)`, Linux x86-64.\n\nAssisted-by: AI\n",
+    "target": "new report",
+    "tracking": 878,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-10: the draft awaits the human, who files it. No upstream issue found reports this shape (searched read-only for use-after-free, destroyed-before and deinit-order reports on modular/modular on 2026-12-10). #878, under #177, tracks the draft for the human."
+  },
+  "notes": [
+    "2026-12-10: the four suite programs are the probes of #453, `y_list_read_for_elem`, `y_list_read_for_elem_rev`, `y_ref_elem_reads_list` and `y_ref_elem_reads_list_rev`, reduced: lists/assign_element_call_reads_list, lists/assign_element_call_reads_list_rev, lists/assign_ref_element_call_reads_list and lists/assign_ref_element_call_reads_list_rev. Two controls on which the pin and the model agree are in the suite too: lists/assign_element_nested_call_reads_list and lists/assign_element_call_reads_other_element.",
+    "2026-12-10: #685 asks for a ruling on the same shape through `ref r = l[0]`, with a field of an element and a struct that holds the list; this entry records the ruling on #453, which names the `ref` form, and the detail page records the other shapes. Whether #685 is answered by it is the human's call.",
+    "2026-12-10: the pin rejects the mirror case, `ref f = l; f = g(l[0])`, as `argumentExclusivity` (#685)."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "provisional ruling, until the human has discussed it with Modular"
+  },
+  "nightly": {
+    "version": "1.3.0.dev2026111905",
+    "checked": "2026-12-10",
+    "reproduces": true,
+    "result": "checked on the pin only; no newer nightly was run"
+  }
+}

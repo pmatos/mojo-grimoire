@@ -16,12 +16,12 @@ Validation checks a call in an order: the types of its arguments, its arity and 
 A parameter becomes a variable of its name and type; a `read` one may not change.
 :::
 
-:::readable MojoGrimoire.Check.formTy_int MojoGrimoire.Check.formTy_bool MojoGrimoire.Check.formTy_place MojoGrimoire.Check.formTy_call MojoGrimoire.Check.formTy_unary MojoGrimoire.Check.formTy_binary
+:::readable MojoGrimoire.Check.formTy_int MojoGrimoire.Check.formTy_bool MojoGrimoire.Check.formTy_place MojoGrimoire.Check.formTy_call MojoGrimoire.Check.formTy_invert MojoGrimoire.Check.formTy_unary MojoGrimoire.Check.formTy_binary
 The type of an operand found from its form is a literal's type, a place's type, the result of a call's signature unless a variable hides its callee, or an operator's result.
 :::
 
 :::readable MojoGrimoire.Check.callOrder_eq MojoGrimoire.Check.finishCall_eq MojoGrimoire.Check.recheckArgs_eq MojoGrimoire.Check.finishGetterLoads_clean MojoGrimoire.Check.instCall_run MojoGrimoire.Check.refResult_none
-A call types its arguments first, then checks them with its arity, copies last, then requires the locations it passes exclusive. Once they are checked it reads them again, loads its getters' arguments, checks the drops of a literal argument, takes the places its `var` arguments transfer, records the places it changes and the body it instantiates, and gives its result: the signature's result when it has no origin. Arguments with no cleanup of a getter load nothing more, and outside instantiation nothing is recorded.
+A call checks its arity once its arguments are typed, then checks its arguments, then requires the locations it passes exclusive. Once they are checked it reads them again, loads its getters' arguments, checks the drops of a literal argument, takes the places its `var` arguments transfer, records the places it changes and the body it instantiates, and gives its result: the signature's result when it has no origin. Arguments with no cleanup of a getter load nothing more, and outside instantiation nothing is recorded.
 :::
 
 :::readable MojoGrimoire.Check.lenCall_eq
@@ -29,7 +29,7 @@ A call types its arguments first, then checks them with its arity, copies last, 
 :::
 
 :::readable MojoGrimoire.Check.checkExprAs_int MojoGrimoire.Check.checkExprAs_bool MojoGrimoire.Check.checkExprAs_place MojoGrimoire.Check.checkExprAs_unary_modes MojoGrimoire.Check.checkExprAs_binary_modes MojoGrimoire.Check.checkExprAs_call_modes MojoGrimoire.Check.checkExprAs_call
-A literal has its type; a place is checked by its indices, then read by reference or copied; a call is checked by its signature, or as the standard library's `len`, or as its `print`, a value of type $`\mathsf{None}`; a call that no declaration of its overloaded name fits is rejected once its arguments are typed. Whether a getter is used and which place a value is assigned to does not change the check of a literal, a place, an operator, or a call that reads no getter late.
+A literal has its type; a place is checked by its indices, then read by reference or copied; a call resolves its callee's signature, a subscript's once its receiver is typed, and is checked by it, or as the standard library's `len`, or as its `print`, a value of type $`\mathsf{None}`; a call that no declaration of its overloaded name fits is rejected once its arguments are typed. Whether a getter is used and which place a value is assigned to does not change the check of a literal, a place, an operator, or a call that reads no getter late.
 :::
 
 :::readable MojoGrimoire.Check.checkPrintArg_place MojoGrimoire.Check.checkPrintArg_value MojoGrimoire.Check.printable_int MojoGrimoire.Check.printable_bool MojoGrimoire.Check.printable_none
@@ -63,11 +63,11 @@ MojoGrimoire.Check.formTy_place 17302436547365552810
 
 MojoGrimoire.Check.formTy_call 3799084662987673903
 
-MojoGrimoire.Check.formTy_unary 18424511807081292807
+MojoGrimoire.Check.formTy_unary 16805100613146263988
 
 MojoGrimoire.Check.formTy_binary 3593058225758164664
 
-MojoGrimoire.Check.callOrder_eq 17486712390927488971
+MojoGrimoire.Check.callOrder_eq 17082979603312511474
 
 MojoGrimoire.Check.finishCall_eq 11531629318890234511
 
@@ -79,7 +79,7 @@ MojoGrimoire.Check.instCall_run 109450203157484531
 
 MojoGrimoire.Check.refResult_none 13915021360614457217
 
-MojoGrimoire.Check.lenCall_eq 6276077945954353986
+MojoGrimoire.Check.lenCall_eq 17495602488809417981
 
 MojoGrimoire.Check.checkExprAs_int 16726681235337965120
 
@@ -93,7 +93,7 @@ MojoGrimoire.Check.checkExprAs_binary_modes 13614496413798150952
 
 MojoGrimoire.Check.checkExprAs_call_modes 1385317397394428712
 
-MojoGrimoire.Check.checkExprAs_call 17836159390759921685
+MojoGrimoire.Check.checkExprAs_call 16973174713456022859
 
 MojoGrimoire.Check.checkPrintArg_place 2067713117546578376
 
@@ -150,4 +150,6 @@ MojoGrimoire.Check.gettersHaveCleanup_cons 10181874745792994473
 MojoGrimoire.Check.lackingTy_candidate_binary 2986618110057196449
 
 MojoGrimoire.Check.lackingTy_candidate_other 8261313015140054966
+
+MojoGrimoire.Check.formTy_invert 10600010270167847665
 ```

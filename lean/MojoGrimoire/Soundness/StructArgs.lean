@@ -122,7 +122,7 @@ theorem prepareArg_struct {prog : Program} {vars : List VarState} {env : Env} {p
     obtain ⟨S, hS⟩ := isStruct
     rw [hty] at hS
     cases hS
-  | int | bool | var | elem | unary | binary | field =>
+  | int | bool | var | refVar | elem | unary | binary | field =>
     exact absurd (fun S as eq => by cases eq) notCons
 
 /-- An evaluated argument of a scalar parameter is no temporary, unless it
@@ -149,6 +149,7 @@ theorem evalArgs_typed {prog : Program} {vars : List VarState} {env : Env} :
       args.length = params.length → (∀ a ∈ args, exprShape a = true) →
       (∀ a prm, (a, prm) ∈ args.zip params → ScalarTyped prog vars a prm.ty) →
       (∀ a prm, (a, prm) ∈ args.zip params → prm.conv = .mutable → ∃ x, a = .place (.var x)) →
+      (∀ x ∈ mutNames args params, ScalarCheck.PlainVar vars x) →
       (∀ a prm, (a, prm) ∈ args.zip params → TypedRuns prog vars env a prm.ty) →
       SafeCalls prog fuel → ScalarFrame prog m.store vars env →
       Executes (evalArgs prog fuel env params args acc) m (fun ps store => ∃ new,
@@ -157,15 +158,17 @@ theorem evalArgs_typed {prog : Program} {vars : List VarState} {env : Env} :
         placeLocs new = (mutNames args params).map (cellOf env) ∧ Overwrites env m.store store ∧
         (pendingTemps new).Nodup ∧ (∀ l ∈ pendingTemps new, m.store.size ≤ l ∧ l < store.size) ∧
         (∀ p ∈ new, ∀ b r, p ≠ .arg (.tempBack b r)))
-  | _, _, _, 0, _, _, _, _, _, _, _, _, _ => Executes.out _ _
-  | [], [], acc, n + 1, m, _, _, _, _, _, _, _, _ =>
+  | _, _, _, 0, _, _, _, _, _, _, _, _, _, _ => Executes.out _ _
+  | [], [], acc, n + 1, m, _, _, _, _, _, _, _, _, _ =>
     RunsAs.executes (argsDone ⟨[], by simp, rfl, by simp, rfl, Overwrites.refl _ _, .nil, by simp [pendingTemps],
       by simp⟩)
-  | [], _ :: _, _, _ + 1, _, _, length, _, _, _, _, _, _
-  | _ :: _, [], _, _ + 1, _, _, length, _, _, _, _, _, _ => by
+  | [], _ :: _, _, _ + 1, _, _, length, _, _, _, _, _, _, _
+  | _ :: _, [], _, _ + 1, _, _, length, _, _, _, _, _, _, _ => by
     simp at length
-  | prm :: tail, a :: rest, acc, n + 1, m, each, length, shapes, typed, places, runs, calls,
+  | prm :: tail, a :: rest, acc, n + 1, m, each, length, shapes, typed, places, plain, runs, calls,
       frame => by
+    have split : mutNames (a :: rest) (prm :: tail) = mutNames [a] [prm] ++ mutNames rest tail := by
+      simp [mutNames]
     have here : Executes (prepareArg prog (placeRef prog n env) (evalOperand prog n env)
         (evalResult prog n env ·) (fun a => match (generalizing := false) n with
           | 0 => fail .outOfFuel
@@ -178,7 +181,8 @@ theorem evalArgs_typed {prog : Program} {vars : List VarState} {env : Env} :
       · have scalar := (scalarParam_parts param).2
         have value : ValueTy prm.ty := by rcases scalar with h | h <;> simp [ValueTy, h]
         exact (prepareArg_scalar param (shapes a (.head _)) (typed a prm (by simp))
-          (places a prm (by simp)) ((runs a prm (by simp)).1 value) n m (calls.mono (Nat.le_succ n))
+          (places a prm (by simp)) (fun conv x eq => plain x (by simp [mutNames, conv, eq]))
+          ((runs a prm (by simp)).1 value) n m (calls.mono (Nat.le_succ n))
           frame).weaken fun p store ⟨pending, grown, locs, noBack⟩ =>
             ⟨pending, grown, locs, by simp [pendingTemps_scalar param pending noBack], noBack⟩
       · obtain ⟨S, hS⟩ : ∃ S, prm.ty = .struct S := by
@@ -214,7 +218,7 @@ theorem evalArgs_typed {prog : Program} {vars : List VarState} {env : Env} :
     refine (evalArgs_typed tail rest (p :: acc) n s (fun q mem => each q (.tail _ mem))
       (by simpa using length) (fun b mem => shapes b (.tail _ mem))
       (fun b q mem => typed b q (by simp [mem])) (fun b q mem => places b q (by simp [mem]))
-      (fun b q mem => runs b q (by simp [mem])) (calls.mono (Nat.le_succ n))
+      (fun x mem => plain x (by simp [split, mem])) (fun b q mem => runs b q (by simp [mem])) (calls.mono (Nat.le_succ n))
       (frame.overwrite grown)).runs.weaken ?_
     rintro ps store ⟨new, rfl, len, pendingRest, locsRest, later, nodup, high, noBackTail⟩
     refine ⟨p :: new, by simp, by simp [len], fun q b mem => ?_, ?_, grown.trans later, ?_, ?_,
@@ -223,10 +227,7 @@ theorem evalArgs_typed {prog : Program} {vars : List VarState} {env : Env} :
       rcases mem with ⟨rfl, rfl⟩ | mem
       · exact pending.overwrite later
       · exact pendingRest q b mem
-    · rw [placeLocs_cons, locs, locsRest]
-      have split : mutNames (a :: rest) (prm :: tail) = mutNames [a] [prm] ++ mutNames rest tail := by
-        simp [mutNames]
-      rw [split, List.map_append]
+    · rw [placeLocs_cons, locs, locsRest, split, List.map_append]
     · rw [pendingTemps_cons]
       refine List.nodup_append.mpr ⟨?_, nodup, fun l hl l' hl' eq => ?_⟩
       · rcases p with (_ | _ | _ | _) | _ | _ | _ | _ | _ <;> simp [pendingTemps]

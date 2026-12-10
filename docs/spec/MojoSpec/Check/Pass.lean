@@ -159,12 +159,13 @@ points to is not copied. Errors of a later pass do not count there, nor an index
 $`\mathsf{Int}`s of the wrong length, which the call reports later; validation's state is left as it was.
 :::
 
-:::readable MojoGrimoire.Check.ArgLoad MojoGrimoire.Check.passExprArg
-A call borrows or copies a value argument according to the parameter convention. An implicit copy of a returned reference and an invalid transfer retain their ordinary places in the order of diagnostics. The caller specifies whether ordinary operands, borrowed integer literals or neither remain pending for later loading.
+:::readable MojoGrimoire.Check.ArgLoad MojoGrimoire.Check.ArgLoad.borrowedBy
+*Definition: how an argument is loaded.* The caller specifies whether ordinary operands, borrowed integer literals or neither remain pending for later loading.
+An ordinary call borrows an argument passed to a parameter that is neither `var` nor `deinit`, and a one-element literal of $`\mathsf{Int}`s in it is then a borrowed integer literal.
 :::
 
 ```pins
-MojoGrimoire.Check.Below 7155315382040988747
+MojoGrimoire.Check.Below 14344136765144672524
 
 MojoGrimoire.Check.lift 16312255200435881585
 
@@ -196,7 +197,7 @@ MojoGrimoire.Check.returnsRef 16930303979602163549
 
 MojoGrimoire.Check.misfitFirst 4964450364329851020
 
-MojoGrimoire.Check.rejectIntElem 10760314807383757552
+MojoGrimoire.Check.rejectIntElem 11023507450400216626
 
 MojoGrimoire.Check.plainIndices 3405918254792621606
 
@@ -222,5 +223,5 @@ MojoGrimoire.Check.typeFirst 6471295970818155303
 
 MojoGrimoire.Check.ArgLoad 5893403720911883365
 
-MojoGrimoire.Check.passExprArg 13344014743058014083
+MojoGrimoire.Check.ArgLoad.borrowedBy 14158073789765569335
 ```

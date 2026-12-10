@@ -316,26 +316,10 @@ plain operands. Built-in list methods evaluate each argument immediately. -/
 inductive ArgLoad where
   | call | operand | value
 
-/-- Checks a value argument at its parameter convention, including the implicit
-copy of a returned reference and the mutability of a transferred place. -/
-def passExprArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (e : Expr)
-    (check : Bool → CheckM Ty) (mutableTransfer : CheckM Unit) : CheckM (List Place × Nat) := do
-  if e matches .str _ && fit matches .overload _ then
-    throw (fit.misfit (CheckError.typeMismatch prm.ty .str))
-  if prm.conv == .out then
-    throw (CheckError.invalidConvention callee)
-  match ← if passedByValue prog prm then pure none else locOf prog e with
-  | some (os, mq) =>
-    expectArg fit prm.ty (← check true)
-    if prm.conv == .mutable && !mq then
-      throw (fit.misfit (CheckError.immutablePlace (os.headD (.var callee))))
-    pure (os, ← mark)
-  | none =>
-    if prm.conv == .mutable then
-      mutableTransfer
-      throw (notPlaceError prog fit callee e)
-    resultCopyLast e fit prm.ty check (returnsRef prog e)
-    let k ← mark
-    pure (← lateLocs prog e, k)
+/-- Whether a call borrows the argument it obtains as `load` for `prm`: an
+ordinary call's argument passed to a parameter that does not own it, so
+that a one-element literal of `Int`s in it is a borrowed integer literal. -/
+def ArgLoad.borrowedBy (load : ArgLoad) (prm : Param) : Bool :=
+  (load matches .call) && prm.conv != .owned && prm.conv != .deinit
 
 end MojoGrimoire.Check

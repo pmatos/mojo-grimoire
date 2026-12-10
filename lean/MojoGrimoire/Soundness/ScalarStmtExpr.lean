@@ -9,10 +9,10 @@ open MojoGrimoire.Core MojoGrimoire.Check
 open CheckReads ScalarCheck
 
 /-- A successful condition check derives the condition at Bool. -/
-theorem checkedScalarCond {prog : Program} {s : Check.State} {e : Expr} {L : List Name} {P : List (Name × Ty)}
+theorem checkedScalarCond {prog : Program} {s : Check.State} {e : Expr} {L R : List Name} {P : List (Name × Ty)}
     (mode : ScalarMode s) (fragment : OpFunctions prog) (noTemps : s.vars.any (isTempName ·.name) = false)
-    (locals : LocalVars L P s.vars)
-    (h : opExpr prog P e = true) (avoid : opListUses prog L e = true) :
+    (locals : LocalVars L R P s.vars)
+    (h : opExpr prog P e = true) (avoid : opListUses prog L R e = true) :
     CheckReads (checkCond prog e) s (fun _ => ScalarTypedAs prog (Strict s) s.vars e .bool) := by
   unfold checkCond
   apply CheckReads.bind (checkedScalarExpr mode fragment noTemps locals h avoid false)
@@ -25,10 +25,10 @@ theorem checkedScalarCond {prog : Program} {s : Check.State} {e : Expr} {L : Lis
   · exact required
 
 /-- A successful check of a scalar print argument derives its type. -/
-theorem checkedScalarPrintArg {prog : Program} {s : Check.State} {e : Expr} {L : List Name} {P : List (Name × Ty)}
+theorem checkedScalarPrintArg {prog : Program} {s : Check.State} {e : Expr} {L R : List Name} {P : List (Name × Ty)}
     (mode : ScalarMode s) (fragment : OpFunctions prog) (noTemps : s.vars.any (isTempName ·.name) = false)
-    (locals : LocalVars L P s.vars)
-    (h : opExpr prog P e = true) (avoid : opListUses prog L e = true) :
+    (locals : LocalVars L R P s.vars)
+    (h : opExpr prog P e = true) (avoid : opListUses prog L R e = true) :
     CheckReads (checkPrintArg prog e) s
       (fun _ => ∃ t, ScalarTypedAs prog (Strict s) s.vars e t ∧ (t = .int ∨ t = .bool)) := by
   have check := checkedScalarExpr mode fragment noTemps locals h avoid true
@@ -56,15 +56,15 @@ theorem checkedScalarPrintArg {prog : Program} {s : Check.State} {e : Expr} {L :
 
 /-- A successful scalar initializer check derives the expression at its
 declared target type. -/
-theorem checkedScalarInitValue {prog : Program} {s : Check.State} {e : Expr} {L : List Name} {P : List (Name × Ty)}
+theorem checkedScalarInitValue {prog : Program} {s : Check.State} {e : Expr} {L R : List Name} {P : List (Name × Ty)}
     (target : Ty) (mode : ScalarMode s) (fragment : OpFunctions prog)
-    (noTemps : s.vars.any (isTempName ·.name) = false) (locals : LocalVars L P s.vars)
-    (h : opExpr prog P e = true) (avoid : opListUses prog L e = true) :
-    CheckReads (checkInitValue prog target e (checkExpr prog e)) s
+    (noTemps : s.vars.any (isTempName ·.name) = false) (locals : LocalVars L R P s.vars)
+    (h : opExpr prog P e = true) (avoid : opListUses prog L R e = true) (asRef : Bool := false) :
+    CheckReads (checkInitValue prog target e (checkExprAs prog asRef e)) s
       (fun _ => ScalarTypedAs prog (Strict s) s.vars e target) := by
-  have check := checkedScalarExpr mode fragment noTemps locals h avoid false
+  have check := checkedScalarExpr mode fragment noTemps locals h avoid asRef
   have ordinary : CheckReads (misfitFirst e .call target fun r =>
-      if r then checkExprAs prog true e else checkExpr prog e) s (fun _ => ScalarTypedAs prog (Strict s) s.vars e target) := by
+      if r then checkExprAs prog true e else checkExprAs prog asRef e) s (fun _ => ScalarTypedAs prog (Strict s) s.vars e target) := by
     exact CheckReads.copyLast (resultCopyRetry .call target _ _ check)
   cases e <;> first | (simp [opExpr] at h; done) | exact CheckReads.typedFirst _ ordinary
 

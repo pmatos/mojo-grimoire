@@ -22,13 +22,13 @@ open MojoGrimoire.Core MojoGrimoire.Elab
 mutual
 /-- A statement of the fragment assigns no proper part of a variable, so it
 gathers no assigned part. -/
-theorem scanStmt_parts_nil (prog : Program) (L : List Name) (P : List (Name × Ty)) {s : Stmt}
-    (h : opStmt prog L P s = true) :
+theorem scanStmt_parts_nil (prog : Program) (L R : List Name) (P : List (Name × Ty)) {s : Stmt}
+    (h : opStmt prog L R P s = true) :
     ∀ (env : TyEnv) (refs : List Name) (held empty : List (Name × List Name)),
       (scanStmt prog env refs held empty s).parts = [] := by
   intro env refs held empty
   match s with
-  | .pass | .ret _ | .decl _ _ _ | .print _ => rfl
+  | .pass | .ret _ | .decl _ _ _ | .print _ | .refDecl _ _ => rfl
   | .expr e => cases e <;> rfl
   | .assign p value =>
     cases p with
@@ -45,22 +45,22 @@ theorem scanStmt_parts_nil (prog : Program) (L : List Name) (P : List (Name × T
       | transferred _ => simp [opStmt] at h
     | field q f => simp [opStmt] at h
     | transferred q => simp [opStmt] at h
-  | .refDecl _ _ | .discard _ | .drop _ | .dropIfPresent _ => simp [opStmt] at h
+  | .discard _ | .drop _ | .dropIfPresent _ => simp [opStmt] at h
   | .ifElse c a b =>
-    have h' : opBlock prog L P a = true ∧ opBlock prog L P b = true := by
+    have h' : opBlock prog L R P a = true ∧ opBlock prog L R P b = true := by
       simp only [opStmt, Bool.and_eq_true] at h
       exact ⟨h.1.2, h.2⟩
-    simp [scanStmt, scanBlock_parts_nil prog L P h'.1, scanBlock_parts_nil prog L P h'.2]
+    simp [scanStmt, scanBlock_parts_nil prog L R P h'.1, scanBlock_parts_nil prog L R P h'.2]
   | .whileLoop c body =>
-    have h' : opBlock prog L P body = true := by
+    have h' : opBlock prog L R P body = true := by
       simp only [opStmt, Bool.and_eq_true] at h
       exact h.2
-    simp [scanStmt, scanBlock_parts_nil prog L P h']
+    simp [scanStmt, scanBlock_parts_nil prog L R P h']
 
 /-- A block of the fragment assigns no proper part of a variable, so it
 gathers no assigned part. -/
-theorem scanBlock_parts_nil (prog : Program) (L : List Name) (P : List (Name × Ty)) {b : List Stmt}
-    (h : opBlock prog L P b = true) :
+theorem scanBlock_parts_nil (prog : Program) (L R : List Name) (P : List (Name × Ty)) {b : List Stmt}
+    (h : opBlock prog L R P b = true) :
     ∀ (env : TyEnv) (refs : List Name) (held empty : List (Name × List Name)),
       (scanBlock prog env refs held empty b).parts = [] := by
   intro env refs held empty
@@ -68,18 +68,19 @@ theorem scanBlock_parts_nil (prog : Program) (L : List Name) (P : List (Name × 
   | [] => rfl
   | s :: rest =>
     obtain ⟨hs, hr⟩ := Bool.and_eq_true_iff.mp (by simpa [opBlock] using h)
-    simp [scanBlock, scanStmt_parts_nil prog L P hs env refs held empty,
-      scanBlock_parts_nil prog L P hr]
+    simp [scanBlock, scanStmt_parts_nil prog L R P hs env refs held empty,
+      scanBlock_parts_nil prog L R P hr]
 end
 
 /-- The declarations allowed by this statement grammar still allocate
 only lists of scalar elements under their list-local names. -/
-theorem ListLocalTypes.afterStmt {L : List Name} {P : List (Name × Ty)} {env : TyEnv}
+theorem ListLocalTypes.afterStmt {L R : List Name} {P : List (Name × Ty)} {env : TyEnv}
     (locals : ListLocalTypes L env) (prog : Program) (slots : Slots) (s : Stmt)
-    (shape : opStmt prog L P s = true) : ListLocalTypes L (Elab.scopeAfter prog slots env s).2 := by
+    (shape : opStmt prog L R P s = true) : ListLocalTypes L (Elab.scopeAfter prog slots env s).2 := by
   apply locals.scopeAfter
   · rintro x e rfl
-    cases shape
+    obtain ⟨-, -, -, out, -⟩ := opStmt_refDecl shape
+    exact out
   · rintro x t init rfl named
     rcases (opStmt_decl shape).2 with ⟨-, literal | blank⟩ | ⟨out, -⟩
     · obtain ⟨u, _, rfl, -, ty, -, -⟩ := opListInit_parts literal
@@ -91,8 +92,8 @@ theorem ListLocalTypes.afterStmt {L : List Name} {P : List (Name × Ty)} {env : 
 mutual
 /-- The temporary pass preserves a statement of the fragment and
 introduces no declarations. -/
-theorem tempStmt_struct {L : List Name} {P : List (Name × Ty)} (prog : Program) (fragment : OpFunctions prog)
-    (env : TyEnv) (locals : ListLocalTypes L env) (k : Nat) (s : Stmt) (h : opStmt prog L P s = true) :
+theorem tempStmt_struct {L R : List Name} {P : List (Name × Ty)} (prog : Program) (fragment : OpFunctions prog)
+    (env : TyEnv) (locals : ListLocalTypes L env) (k : Nat) (s : Stmt) (h : opStmt prog L R P s = true) :
     tempStmt prog env k s = ([s], k) := by
   have noOrigins := fragment.noOrigins
   match s with
@@ -148,15 +149,19 @@ theorem tempStmt_struct {L : List Name} {P : List (Name × Ty)} (prog : Program)
   | .ret (some e) =>
     simp only [opStmt, Bool.and_eq_true] at h
     simp [tempStmt, tempExpr_field noOrigins env (k, []) e (opArg_of_expr h.1), withTemps, tempDecls]
+  | .refDecl x e =>
+    obtain ⟨y, rfl, -, -, -, -, notP⟩ := opStmt_refDecl h
+    have arg : opArg prog P (.place (.var y)) = true := by simp [opArg, opExpr, notP]
+    simp [tempStmt, tempExpr_field noOrigins env (k, []) _ arg, withTemps, tempDecls]
   | .assign (.field ..) _ | .assign (.transferred _) _
   | .assign (.index (.field ..) _) _ | .assign (.index (.index ..) _) _
   | .assign (.index (.transferred _) _) _
-  | .refDecl .. | .discard _ | .drop _ | .dropIfPresent _ => simp [opStmt] at h
+  | .discard _ | .drop _ | .dropIfPresent _ => simp [opStmt] at h
 termination_by structural s
 
 /-- Every block of the fragment passes through temporary naming unchanged. -/
-theorem tempBlock_struct {L : List Name} {P : List (Name × Ty)} (prog : Program) (fragment : OpFunctions prog)
-    (env : TyEnv) (locals : ListLocalTypes L env) (k : Nat) (body : List Stmt) (h : opBlock prog L P body = true) :
+theorem tempBlock_struct {L R : List Name} {P : List (Name × Ty)} (prog : Program) (fragment : OpFunctions prog)
+    (env : TyEnv) (locals : ListLocalTypes L env) (k : Nat) (body : List Stmt) (h : opBlock prog L R P body = true) :
     tempBlock prog env k body = (body, k) := by
   match body with
   | [] => rfl
@@ -170,24 +175,24 @@ end
 mutual
 /-- In a program of the fragment, elaboration preserves a statement of
 the fragment in a context with no owned slots. -/
-theorem elabStmt_struct {L : List Name} {P : List (Name × Ty)} (ctx : Ctx) (fragment : OpFunctions ctx.prog)
+theorem elabStmt_struct {L R : List Name} {P : List (Name × Ty)} (ctx : Ctx) (fragment : OpFunctions ctx.prog)
     (owned : ctx.owned = []) (locals : ListLocalTypes L ctx.env) (s : Stmt) (after : List Place)
-    (h : opStmt ctx.prog L P s = true) : elabStmt ctx s after = [s] := by
+    (h : opStmt ctx.prog L R P s = true) : elabStmt ctx s after = [s] := by
   match s with
   | .pass | .decl _ _ none => simp [elabStmt, elabStmtLive, owned, drops, dropsAfter]
   | .decl x t (some e) =>
     rcases (opStmt_decl h).2 with ⟨-, literal | blank⟩ | ⟨-, -, expr⟩
     · obtain ⟨u, es, rfl, eq, -, -, elems⟩ := opListInit_parts literal
       cases eq
-      simp [elabStmt, elabStmtLive, elabExpr_listLiteral ctx owned true u es _ elems, owned, drops, dropsAfter,
+      simp [elabStmt, elabStmtLive, elabExpr_listLiteral ctx owned _ u es _ elems, owned, drops, dropsAfter,
         keptSlots]
     · obtain ⟨_, -, eq, -⟩ := opBlankListDecl_parts blank
       cases eq
     · rcases expr e rfl with plain | pop
-      · simp [elabStmt, elabStmtLive, elabExpr_field ctx owned true e _ (opArg_of_expr plain.1), owned, drops,
+      · simp [elabStmt, elabStmtLive, elabExpr_field ctx owned _ e _ (opArg_of_expr plain.1), owned, drops,
           dropsAfter, keptSlots]
       · obtain ⟨r, args, rfl, -, ops⟩ := opListPop_args pop
-        simp [elabStmt, elabStmtLive, elabExpr_listMethod ctx owned true r "pop" args _ ops, owned, drops,
+        simp [elabStmt, elabStmtLive, elabExpr_listMethod ctx owned _ r "pop" args _ ops, owned, drops,
           dropsAfter, keptSlots]
   | .assign (.var x) e =>
     simp only [opStmt, Bool.and_eq_true, Bool.or_eq_true] at h
@@ -225,18 +230,22 @@ theorem elabStmt_struct {L : List Name} {P : List (Name × Ty)} (ctx : Ctx) (fra
   | .ret (some e) =>
     simp only [opStmt, Bool.and_eq_true] at h
     simp [elabStmt, elabStmtLive, elabReturn_field ctx owned e h.1]
+  | .refDecl x e =>
+    obtain ⟨y, rfl, -, -, -, -, notP⟩ := opStmt_refDecl h
+    have arg : opArg ctx.prog P (.place (.var y)) = true := by simp [opArg, opExpr, notP]
+    simp [elabStmt, elabStmtLive, owned, drops, dropsAfter, elabExpr_field ctx owned true _ _ arg]
   | .assign (.field ..) _ | .assign (.transferred _) _
   | .assign (.index (.field ..) _) _ | .assign (.index (.index ..) _) _
   | .assign (.index (.transferred _) _) _
-  | .refDecl .. | .discard _ | .drop _ | .dropIfPresent _ => simp [opStmt] at h
+  | .discard _ | .drop _ | .dropIfPresent _ => simp [opStmt] at h
 termination_by structural s
 
 /-- In a program of the fragment, elaboration keeps the syntax of every
 statement of a block of the fragment with no owned slots, even as the
 declarations change the environment of the suffix. -/
-theorem elabBlock_struct {L : List Name} {P : List (Name × Ty)} (ctx : Ctx) (fragment : OpFunctions ctx.prog)
+theorem elabBlock_struct {L R : List Name} {P : List (Name × Ty)} (ctx : Ctx) (fragment : OpFunctions ctx.prog)
     (owned : ctx.owned = []) (locals : ListLocalTypes L ctx.env) (body : List Stmt) (after : List Place)
-    (h : opBlock ctx.prog L P body = true) : (elabBlockLive ctx body after).2 = body := by
+    (h : opBlock ctx.prog L R P body = true) : (elabBlockLive ctx body after).2 = body := by
   match body with
   | [] => rfl
   | s :: rest =>
@@ -278,10 +287,10 @@ parameters and a body of the fragment, with no destructor-owned slots,
 elaborates to itself, whatever its name, result and origin. Locals parsed
 from source satisfy the slot condition; names beginning with a percent
 sign are reserved for the elaborator's hidden temporaries. -/
-theorem elabFun_struct {L : List Name} {P : List (Name × Ty)} (prog : Program) (fragment : OpFunctions prog)
+theorem elabFun_struct {L R : List Name} {P : List (Name × Ty)} (prog : Program) (fragment : OpFunctions prog)
     (fd : FunDecl) (params : ∀ prm ∈ fd.params, scalarParam prm = true ∨ structParam prog prm = true)
     (fresh : ∀ prm ∈ fd.params, prm.name ∉ L)
-    (h : opBlock prog L P fd.body = true) (slots : declaredBlock fd.body = []) :
+    (h : opBlock prog L R P fd.body = true) (slots : declaredBlock fd.body = []) :
     elabFun prog fd = fd := by
   have owned := ownedParams_struct params
   obtain ⟨name, ps, result, body, origin⟩ := fd
@@ -300,7 +309,7 @@ theorem elabFun_struct {L : List Name} {P : List (Name × Ty)} (prog : Program) 
     simp [noOut p mem]
   have partsNil : assignedParts prog (paramEnv ps) ps body = [] := by
     simp [assignedParts, orderedParts,
-      scanBlock_parts_nil prog L P h (paramEnv ps) [] (startHeld ps) []]
+      scanBlock_parts_nil prog L R P h (paramEnv ps) [] (startHeld ps) []]
   simp only at params h slots owned fresh partsNil
   have locals : ListLocalTypes L (paramEnv ps) := listLocalTypes_params ps fresh
   simp [elabFun, outResult, resNone, tempBlock_struct prog fragment _ locals 0 body h, elabBody, owned, slots,

@@ -21,3 +21,9 @@ the rest of that body. The
 specification resolves it at its place, and reports the construction
 first, `noMatchingInit`
 ([#790](https://github.com/pmatos/mojo-grimoire/issues/790)).
+
+A body before two structs on a cycle that looks a method of one up
+resolves that struct there, and the compiler closes the cycle where that
+resolution started. The specification takes the struct as resolved by
+the declarations in their order, since a struct declared before it
+reaches it cleanly, and reports the body's next error.

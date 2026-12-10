@@ -43,7 +43,12 @@ reads but the subset excludes end with exit 3 too
   compiler checks by reference (`checkExprAs` with `asRef`), so that a
   place and a call that returns a reference are neither copied nor moved,
   and whose `p^` it checks as a transfer but does not move (#250, #399).
-  It declares nothing, so a read of `_` after it is
+  `_: T = e`, also written `var _: T = e`, is the same discard, whose
+  value the compiler also checks against `T`; `ref _ = e` is `_ = e`, and
+  `_: T` and `var _: T` do nothing (#401, #756). The parser keeps the
+  typed forms as a declaration named `_`, which the checker, elaboration
+  and the interpreter treat as the discard. None declares `_`, so a read of
+  `_` after it, or `var _` alone, is
   [`unknownVariable`](conformance-classes.md#reads-of-the-discard-pattern);
   docstrings are skipped. Inside a
   struct's methods, `Self` is the struct, also as the constructor `Self(…)`;
@@ -106,7 +111,9 @@ reads but the subset excludes end with exit 3 too
   `__deinit__` or `__del__` is a `notAMethod`, where the compiler reports
   that it must be a method. A `main` with an `out` parameter, or any
   shape but no parameters and no result, is `noMain`, whose class the
-  compiler's messages for `main` do not map. A free function's `out`
+  compiler's messages for a `main` of the wrong shape do not map; its
+  message for a program with no `main` maps to it
+  ([the entry point](conformance-classes-main.md)). A free function's `out`
   parameter named
   `self` is outside the subset: the compiler reads it as an out parameter
   named `self` and accepts it, and the model exits 3 at the declaration. A

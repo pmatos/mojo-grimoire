@@ -2,7 +2,8 @@
 
 Issue #37 widens the proved fragment to references, and with the rest of
 epic #30 to the whole language. The work lands as a sequence of PRs, planned
-on #37. This page records what each PR proves.
+on #37. This page records what each PR proves; the PRs of the shared
+grammar are on [References in the shared grammar](reference-grammar.md).
 
 ## Step 1: references point into their origins
 
@@ -84,8 +85,9 @@ rejected.
 `ref`. Reading the variable by reference or as a copy gives its declared
 type and preserves the validation state. In reachable code during flow
 checking, the reference is valid and each of its origins is initialized.
-The feature PR of step 2 (`RefFunctions`) is to use these facts for `Int`
-and `Bool` in the variable case of its expression induction.
+The reads PR of `37-2-grammar` uses `checkedAliasVar` for `Int` and
+`Bool` in the variable case of its expression induction (`variableUse`,
+`checkedReturnValue`).
 
 `RefScope` proves that leaving a scope keeps the agreement on references.
 Leaving a scope drops its variables, the newest, on both sides. `Rooted`
@@ -123,7 +125,7 @@ reference to an `Int` or a `Bool` variable `y`. The reference is bound to
   `checkedAliasVar` for reads and `checkArg_refMut` for `mut` arguments.
   For `r = e`, `checkAssign_refVar` gives `y` initialized only after `e`
   is checked; `refAssign_entry` carries it back to entry, under premises
-  the feature PR is to discharge (below).
+  that step 2 discharges (below).
 - **A write overwrites `y`'s cell** (`execRefAssign`): with a scalar of the
   same type, in the store that `e` left. `e` may change the cell first,
   through a call that is passed `y` `mut`: `r = set(x) + r` prints `8 8`
@@ -134,7 +136,8 @@ reference to an `Int` or a `Bool` variable `y`. The reference is bound to
 
 The facts are stated over the bindings of the run and a cell of its store,
 not over `ScalarFrame`, so the frame restatement (`37-2-frame`) did not
-change them. The feature PR (`RefFunctions`) uses them. They
+change them. The reads PR of `37-2-grammar` uses `readRefVar`
+(`refVarRuns`); the writes PR is to use the rest. They
 admit no new program. `MojoGrimoireTest/Soundness/RefScalars.lean` feeds
 them the binding that running `ref r = x` gives (`execRef_var`), and pins
 three programs with the reference compiler's outcomes.
@@ -171,11 +174,11 @@ and records when `r`, bound with `ref` to an `Int` or a `Bool` variable
   and of `two(r, q)` with both bound to `x` (`checkExclusive_same`).
   These facts are about the parts of a call: the location of each
   argument (`locationArgs_mutVar`), its check, the check of exclusivity
-  and the change recorded. The feature PR composes them over the whole
-  call.
+  and the change recorded. The writes PR of step 2 composes them over
+  the whole call.
 
 They admit no new program. `refAssign_entry` uses `checkAssign_refVar`;
-the feature PR (`RefFunctions`) is to use them all.
+the writes PR of step 2 (`37-2-grammar`) is to use the rest.
 `MojoGrimoireTest/Check/RefWrites.lean` feeds them the state that `var x:
 Int = 1` and `ref r = x` leave, and pins fifteen programs with the
 reference compiler's outcomes.
@@ -197,8 +200,10 @@ and changes no pinned statement.
   `PositionalRooted`, and `cells` covers only the other variables, so a
   reference's referent need not hold a value.
 - **Readers and writers**: each read of a variable or a list in the
-  typing (`ScalarTypedAs`, `ListReceiver`) records that the variable is no
-  reference. A write needs a variable that may change: an assignment's
+  typing (`ScalarTypedAs`, `ListReceiver`) recorded that the variable is
+  no reference; since the reads PR of `37-2-grammar`, `ScalarTypedAs`
+  also reads a reference (`refVar`) and records instead that each
+  variable a call passes `mut` is none (`plainMut`). A write needs a variable that may change: an assignment's
   target is owned or `mut`, a list that is changed is owned
   (`ScalarCell.list_owned`), and a call passes `mut` only variables that
   may change (`MutChangeable`, `requireMutableVar`).
@@ -208,9 +213,9 @@ and changes no pinned statement.
 `MojoGrimoireTest/Soundness/SharedFrame.lean` shows the conditions are not
 vacuous: a frame holds with `r` and `x` in one cell and two `read`
 parameters in another (`shared`), a write to `x` keeps it
-(`writeShared`), binding `ref r = y` keeps any frame, whether or not `y`
-holds a value (`pushRef`), and two `read` parameters may share a cell
-where a call binds them (`readParamsShare`).
+(`writeShared`), and two `read` parameters may share a cell where a call
+binds them (`readParamsShare`). Binding `ref r = y` keeps any frame,
+whether or not `y` holds a value (`ScalarFrame.pushRef`).
 
 **Initialization on entry to `r = e`** (`refAssign_entry`): an accepted
 `r = e`, with `r` bound to `y`, records changes only and gives `e` the
@@ -226,19 +231,13 @@ assignment is accepted.
 
 Not done here:
 
-- **The premise for the fragment's expressions.** `refAssign_entry`
-  takes as a premise that checking `e` only reads the state. The check
-  of step 2's scalar expressions (`checkedScalarExpr`) needs `LocalVars`,
-  which asks every variable for `ScalarAccess` and so fails in a state
-  that holds a reference. Discharging it for that fragment needs the
-  expression check with references in scope, which reads through them
-  (`checkedAliasVar`). It is left to the feature PR (`RefFunctions`).
-- **Whole-variable origins.** `refAssign_entry` also takes `VarOrigins`:
-  every reference in scope points into a whole variable. The frame does
-  not carry it: `RefFrame` and `PositionalRooted` allow origins with
-  paths. The feature PR is to supply it for its fragment, where every
-  reference is bound to an `Int` or a `Bool` variable.
 - **Paths.** `ParamCells.cells`, `Borrowed` and `CleanupBindings.borrowed`
   still bind a variable at the root of its cell, as `varBinding` does.
   A path there needs a path in `ScalarFrame.cells` and in every root read
   and write. It waits for #34 step 2c.
+
+## Step 2: the shared grammar
+
+`37-2-grammar` adds references to the shared grammar in three PRs:
+bindings, reads, then writes and `mut` passing. They are recorded on
+[References in the shared grammar](reference-grammar.md).

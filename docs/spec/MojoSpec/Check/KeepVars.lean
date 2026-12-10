@@ -13,8 +13,7 @@ open MojoSpecSite
 A step of validation keeps the variables when each successful run of it
 leaves the list of variable records as it found it. Binds, branches,
 loops, recoveries and the combinators that order errors keep any
-observation of the state that their parts keep. Running as the check of
-an index keeps the variables that the inner step keeps.
+observation of the state that their parts keep.
 
 :::readable MojoGrimoire.Check.Untouched.SameVars MojoGrimoire.Check.Untouched.SameVars.share0 MojoGrimoire.Check.Untouched.SameVars.share1 MojoGrimoire.Check.Untouched.SameVars.share2 MojoGrimoire.Check.Untouched.Preserves.never MojoGrimoire.Check.Untouched.Preserves.tryCatch MojoGrimoire.Check.Untouched.Preserves.modify MojoGrimoire.Check.Untouched.Preserves.ite
 An action keeps the variables when it keeps the observation of the list
@@ -33,10 +32,14 @@ observation that their steps keep. So does a step for each element of a
 list, and a step run from a saved state that is then restored.
 :::
 
-:::readable MojoGrimoire.Check.Untouched.SameVars.inIndex MojoGrimoire.Check.Untouched.lift_readonly MojoGrimoire.Check.Untouched.mark_readonly
-Running a step as the check of an index keeps the variables that the step
-keeps. Lifting a result and marking the state
-read it and change nothing.
+:::readable MojoGrimoire.Check.Untouched.Preserves.agrees MojoGrimoire.Check.Untouched.Preserves.deferMatch MojoGrimoire.Check.Untouched.Preserves.deferMatch?
+A step that succeeds exactly where one that keeps an observation does
+keeps it too, and so does a match whose failure waits for what comes
+after its argument.
+:::
+
+:::readable MojoGrimoire.Check.Untouched.lift_readonly MojoGrimoire.Check.Untouched.mark_readonly
+Lifting a result and marking the state read it and change nothing.
 :::
 
 ```pins
@@ -74,9 +77,13 @@ MojoGrimoire.Check.Untouched.Preserves.restoring 8552773271982118753
 
 MojoGrimoire.Check.Untouched.Preserves.restored 14596008638411829100
 
-MojoGrimoire.Check.Untouched.SameVars.inIndex 3185670633681420759
-
 MojoGrimoire.Check.Untouched.lift_readonly 13036647184602264562
 
 MojoGrimoire.Check.Untouched.mark_readonly 17385183535491390649
+
+MojoGrimoire.Check.Untouched.Preserves.agrees 2995437317185848380
+
+MojoGrimoire.Check.Untouched.Preserves.deferMatch 12050755756353014239
+
+MojoGrimoire.Check.Untouched.Preserves.deferMatch? 376495418455102478
 ```

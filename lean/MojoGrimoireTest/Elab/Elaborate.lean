@@ -173,6 +173,34 @@ private def deinitOf (sd : StructDecl) : Option (List Stmt) := (elabStruct { str
   body [xs, say "mid", .refDecl "r" (.place (.index (v "xs") (.int 0))), say "end"] ==
     [xs, say "mid", .refDecl "r" (.place (.index (v "xs") (.int 0))), .drop (v "xs"), say "end"]
 
+-- A value last used in a read place's index dies at the index (#377).
+#guard
+  let xs : Stmt := .decl "xs" (.list .int) (some (.list .int [.int 10, .int 20]))
+  body [newRes "a" 1, xs,
+    .print [.place (.index (v "xs") (.call "pz" [.place (v "a")]))], say "end"] ==
+  [newRes "a" 1, xs,
+    .print [.place (.index (v "xs")
+      (.withDrops (.call "pz" [.place (v "a")]) [] [] [v "a"]))], say "end"]
+
+-- A bare place whose last use is a read place's index dies there (#377).
+#guard
+  let xs : Stmt := .decl "xs" (.list .int) (some (.list .int [.int 10, .int 20]))
+  body [newRes "a" 1, xs,
+    .print [.place (.index (v "xs") (.place (fld "a" "id")))], say "end"] ==
+  [newRes "a" 1, xs,
+    .print [.place (.index (v "xs") (.withDrops (.place (fld "a" "id")) [v "a"] [] []))], say "end"]
+
+-- Nested indices elaborate the inner one first (#377).
+#guard
+  let xs : Stmt := .decl "xs" (.list .int) (some (.list .int [.int 10, .int 20]))
+  let ys : Stmt := .decl "ys" (.list .int) (some (.list .int [.int 1, .int 0]))
+  body [newRes "a" 1, xs, ys,
+    .print [.place (.index (v "xs") (.place (.index (v "ys") (.call "pz" [.place (v "a")]))))],
+    say "end"] ==
+  [newRes "a" 1, xs, ys,
+    .print [.place (.index (v "xs") (.place (.index (v "ys")
+      (.withDrops (.call "pz" [.place (v "a")]) [] [] [v "a"]))))], say "end"]
+
 -- A `var` parameter that only an unused binding names dies before the body
 -- runs, as one the body never uses does (#523).
 #guard body [say "in", .refDecl "r" (.place (v "p")), say "after"] [⟨.owned, "p", res⟩] ==

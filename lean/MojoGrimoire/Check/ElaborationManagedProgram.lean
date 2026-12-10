@@ -1,7 +1,6 @@
 import MojoGrimoire.Check.ElaborationValidation
 import MojoGrimoire.Check.ElaborationPassBody
 import MojoGrimoire.Check.ElaborationFold
-import MojoGrimoire.Check.ElaborationIndex
 
 /-!
 Direct checking of a source program with any number of managed parameter
@@ -42,9 +41,9 @@ theorem selection (p : Program) (h : PassProgram p) (strict : Bool) (R : BodyChe
   methods i sd hs j fd mem := carry _ _ (by
     obtain ⟨⟨n,body⟩, origin, ordinary⟩ := h.methods sd (List.mem_of_getElem? hs) fd (List.mem_of_getElem? mem)
     intro ph st phase
-    have op : operatorMisfit (elabFun p fd) = operatorMisfit fd := rfl
-    have shape : checkMethodShape sd.name (elabFun p fd) = checkMethodShape sd.name fd := rfl
-    simp only [checkMethod,op,shape,pass_body_eq p fd strict ph st false (some (some sd.name)) n body ordinary origin phase])
+    simp only [checkMethod,methodSignature_noOrigin p sd.name fd _
+        (Thunk.mk fun _ => resolvesBefore p (some sd.name, fd.name)) origin,
+      pass_body_eq p fd strict ph st false (some (some sd.name)) n body ordinary origin phase])
   deinits i sd hs b mem := by rw [h.implicitDeinit sd (List.mem_of_getElem? hs)] at mem; cases mem
 
 theorem fold_bodies (p : Program) (h : PassProgram p) (a b : FunDecl) (pair : LoweredBody p a b) :
@@ -61,12 +60,12 @@ theorem fold_bodies (p : Program) (h : PassProgram p) (a b : FunDecl) (pair : Lo
 
 theorem checkElaborated_passProgram (s : SourceProgram) (fragment : PassProgram s.core) (accepted : checkProgram s.core = .ok ()) :
     checkElaborated (elaborateSource s) = .ok () := by
-  apply checkElaborated_of_bodies s (programFolds_elabProgram _) (indexedCalls_elabProgram _) _ _ _ accepted
-  · intro strict _
+  apply checkElaborated_of_bodies s (programFolds_elabProgram _) _ _ _ accepted
+  · intro strict
     apply selection _ fragment strict
     intro a b same r events ok
     exact ⟨events, (same .type .ends (by intro eq; cases eq)).trans ok⟩
-  · intro strict _
+  · intro strict
     apply selection _ fragment strict
     intro a b same ok
     rw [show b .flow .ends = a .flow .ends from same .flow .ends (by intro eq; cases eq)]

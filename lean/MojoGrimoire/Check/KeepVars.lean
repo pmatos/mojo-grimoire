@@ -1,6 +1,7 @@
 import MojoGrimoire.Check.ElaborationTypeRead
 import MojoGrimoire.Check.ElaborationDropRead
 import MojoGrimoire.Check.ElementRead
+import MojoGrimoire.Check.ArgOrderFacts
 
 /-!
 Checks that leave every variable record as it was. A check may record
@@ -84,6 +85,22 @@ theorem Preserves.callOrder {α view : Type} {observe : State → view} (typing 
     (arity : Option CheckError) (locs : List PassedLoc) {act : CheckM α}
     (check : Preserves observe act) : Preserves observe (callOrder typing arity locs act) :=
   fun s out a ok => check s out a (order_ok typing arity locs act s out a ok)
+
+/-- A check that succeeds exactly where one that keeps an observation does
+keeps it too. -/
+theorem Preserves.agrees {α view : Type} {observe : State → view} {act act' : CheckM α}
+    (check : Preserves observe act) (same : SameOk act' act) : Preserves observe act' :=
+  fun s out a ok => check s out a ((same s _).mp ok)
+
+theorem Preserves.deferMatch {α view : Type} {observe : State → view}
+    (rest : CheckError → CheckM Unit) {act : CheckM α} (check : Preserves observe act) :
+    Preserves observe (deferMatch rest act) :=
+  Preserves.agrees check (deferMatch_agrees rest act)
+
+theorem Preserves.deferMatch? {α view : Type} {observe : State → view}
+    (rest : Option (CheckError → CheckM Unit)) (typing : CheckM Unit) {act : CheckM α}
+    (check : Preserves observe act) : Preserves observe (deferMatch? rest typing act) :=
+  Preserves.agrees check (deferMatch?_agrees rest typing act)
 
 theorem Preserves.rejectMisfit {view : Type} {observe : State → view} (misfit : Option CheckError)
     (typing : CheckM Unit) : Preserves observe (rejectMisfit misfit typing) := by
@@ -176,20 +193,12 @@ macro "keep_steps" : tactic => `(tactic| repeat' first
   | with_reducible apply Preserves.typedFirst
   | with_reducible apply Preserves.copyLast
   | with_reducible apply Preserves.callOrder
+  | with_reducible apply Preserves.deferMatch?
+  | with_reducible apply Preserves.deferMatch
   | with_reducible apply Preserves.ite
   | dsimp -zeta only
   | split
   | dsimp only)
-
-/-- Running the check of an index changes no variable that it keeps. -/
-theorem SameVars.inIndex {α : Type} {act : CheckM α} (check : SameVars act) :
-    SameVars (inIndex act) := by
-  unfold MojoGrimoire.Check.inIndex
-  refine Preserves.get.bind fun _ => ?_
-  try dsimp only
-  refine (Preserves.modify fun _ => ?_).bind fun _ => check.bind fun _ =>
-    (Preserves.modify fun _ => ?_).bind fun _ => Preserves.pure _
-  all_goals rfl
 
 theorem lift_readonly {α : Type} (m : Except CheckError α) : ReadOnly (lift m) :=
   Preserves.lift m

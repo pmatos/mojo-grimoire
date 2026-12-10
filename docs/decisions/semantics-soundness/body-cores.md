@@ -1,14 +1,12 @@
-# Body cores: folded conditions and strict indices
+# Body cores: folded conditions
 
 A body check is its signature check, its origin check and one core
-(`bodyCore`, `checkBody_core`) from a start state that records the phase,
-the strict-index flag and the folding flag (`PassBodyPreservation.initial`,
-which reads only the parameters). The type and flow passes run it behind
-the convention and shape checks of `checkFun`, `checkInit` and
-`checkMethod`, with an owner for free functions and methods. The
-folded-condition pass (`checkFolded`) runs the bare body check with `folds`
-set and no owner. The strict index pass reruns the type and flow passes with
-`strictIndices` set (#38, step 7).
+(`bodyCore`, `checkBody_core`) from a start state that records the phase
+and the folding flag (`PassBodyPreservation.initial`, which reads only the
+parameters). The type and flow passes run it behind the convention and
+shape checks of `checkFun`, `checkInit` and `checkMethod`, with an owner
+for free functions and methods. The folded-condition pass (`checkFolded`)
+runs the bare body check with `folds` set and no owner.
 
 On every lowered body the signature check is the same on the two programs
 (`signature_lowered`), and so is the start state, since `initial` reads only
@@ -18,13 +16,12 @@ when that answer is true less often (`origin_weaker`). So a body check
 carries its acceptance whenever its core does (`CoreKeeps`, `body_keeps`),
 and its missing return too when the core keeps it (`exact`).
 
-`checkElaborated_of_cores` reduces the recheck of an accepted source to
+`checkElaborated_of_bodies` reduces the recheck of an accepted source to
 these obligations, each about that one source, so their proofs may use its
 acceptance:
 
-- `Keeps true s.core strict .type false`, which also keeps the missing return,
-  and `Keeps false s.core strict .flow false`, in each index mode the source
-  selects (`strict := true` only when `indexedCalls` holds);
+- `Keeps true s.core false .type false`, which also keeps the missing return,
+  and `Keeps false s.core false .flow false`;
 - `Keeps false s.core false .type true` when the source folds;
 - `ResolutionKept`: resolution before an origin that accepts on the explicit
   program accepts on the source. The type and flow passes check bodies with
@@ -37,9 +34,8 @@ acceptance:
 
 Instantiation needs nothing (`checkInstBodies_elaborateSource`). The
 statement induction planned for #38, stopped by the ruling of 2026-12-07
-(ADR-2026-12-07-0953), would have had to hold for every value of `folds` and
-`strictIndices`. `folds` is read only by `rejectFolded`, which changes no
-state. Its sites:
+(ADR-2026-12-07-0953), would have had to hold for both values of `folds`.
+`folds` is read only by `rejectFolded`, which changes no state. Its sites:
 
 - `checkCond` rejects a condition of the form `.unary .truth _`, the test
   that inference inserts for an `Int` or a list.
@@ -59,11 +55,5 @@ simple statement under `if True`, and `and True` or `False or` around each
 condition. Of the 26,310 programs these give, 2,604 were accepted, 1,646 of
 them folding. Generator seeds 5000–6499 and their equivalent variants, 10,558
 programs, give 63,348 programs in the same way. Of these, 54,115 were
-accepted, 49,149 of them folding. No accepted program failed the recheck. No
-body accepted by the source's folded or strict check failed the explicit
-one. The generator writes no call in an index. So each corpus program was
-also checked with every index rewritten as a call of an appended identity
-function on `Int`, with and without a dead loop first in `main`. Of the
-8,770 programs this gives, 1,122 were accepted. 370 of those call in an
-index, and 188 of the 370 also fold. None failed the recheck, and no body
-accepted by the source's strict or folded check failed the explicit one.
+accepted, 49,149 of them folding. No accepted program failed the recheck.
+No body accepted by the source's folded check failed the explicit one.

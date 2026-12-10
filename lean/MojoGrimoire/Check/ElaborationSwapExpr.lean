@@ -21,12 +21,13 @@ theorem expr_step (p : Program) (asRef : Bool) (e : Expr) (late : Bool) (target 
     | (rw [checkExprAs.eq_def, checkExprAs.eq_def]; dsimp only
        try simp only [callSig_eq, findStruct_eq, locationArgs_eq, finishCall_eq, rejectCalledVar_eq, typeFirst_eq,
          lenCall_eq, StoragePreservation.readPlace_eq, locOf_eq, Option.isSome_map, usePlace_eq, transferPlace_eq, rejectNoneCopy_eq,
-         requireCopyable_eq, unaryMisfit_eq, operandTy_eq, methodUnaryTy_eq, placeTy_eq, calledMethodSig_eq,
+         requireCopyable_eq, unaryOperandMisfit_eq, operandTy_eq, methodUnaryTy_eq, placeTy_eq, calledMethodSig_eq,
          methodCall_eq, instCall_eq, checkBinaryTemps_eq, checkBinary_eq, declarableTy_eq, typeError_eq,
          firstElemLocs_eq,
          recheckLocs_eq, recheckPlaces_eq, recheckLiterals_eq, checkPrintLiteralDrops_eq, finishGetterLoads_eq, rejectIntElems_eq, literalElem_eq, iterableFits_eq,
          iterableLiteralTy_eq, checkIterableElems_eq, builtinRange_eq, endDrops_eq, rangeList_eq,
-         readRangeArgs_eq, changedArgs_eq, changePlace_eq, checkCleanup_eq]
+         readRangeArgs_eq, changedArgs_eq, changePlace_eq, checkCleanup_eq, resolveCallee_eq,
+         lateResolution_eq]
        repeat' split
        all_goals try (injections; done)
        all_goals simp (disch := swap_bound) only [h.typePlace, h.typeArg, h.typeArgs, h.ownArgs, h.printArgs, h.checkArgs,
@@ -55,7 +56,7 @@ theorem swapBelow (p : Program) (n : Nat) : SwapBelow p n := by
       requireOwnOrigin := fun q hb => requireOwnOrigin_step p q (ih _ hb)
       typePlace := fun q hb => typePlace_step p q (ih _ hb)
       checkArgs := fun fit callee load prms args k m hb => checkArgs_step p fit callee load prms args k m (ih _ hb)
-      checkArg := fun fit callee prm load e hb => checkArg_step p fit callee prm load e (ih _ hb) }
+      checkArg := fun fit callee prm load e rest hb => checkArg_step p fit callee prm load e rest (ih _ hb) }
 
 /-- The expression checker is the same action under the elaborated
 program as under the source program. -/
@@ -97,6 +98,6 @@ theorem checkArgs_eq (p : Program) (fit : Fit) (callee : Name) (load : ArgLoad) 
 
 theorem checkArg_eq (p : Program) (fit : Fit) (callee : Name) (prm : Param) (load : ArgLoad) (e : Expr) :
     checkArg (elabProgram p) fit callee prm load e = checkArg p fit callee prm load e :=
-  (swapBelow p (5 * sizeOf e + 4)).checkArg fit callee prm load e (by omega)
+  (swapBelow p (5 * sizeOf e + 4)).checkArg fit callee prm load e none (by omega)
 
 end MojoGrimoire.Check.SwapPreservation

@@ -17,7 +17,7 @@ An expression statement that is neither a place nor $`p\,\hat{}` keeps the scope
 :::
 
 :::readable MojoGrimoire.Soundness.placeRefRootRead MojoGrimoire.Soundness.placeRef_read MojoGrimoire.Soundness.RunsStmt.call MojoGrimoire.Soundness.RunsStmt.exprPlace MojoGrimoire.Soundness.RunsStmt.exprElem MojoGrimoire.Soundness.RunsStmt.expr
-An expression statement of the fragment with a valid type keeps the frame. Every local variable still holds its cell, and every cell holds a value its variable allows. A changed scalar still has its original type. Calls, `len` and `print` included, use the rule for discarding a call result, and every other expression but a place uses its ordinary evaluation before the result is discarded. A place on a line of its own only locates its cell: locating a variable, or a field of a `read` parameter, is read-only, so the statement keeps the frame without destroying anything. Locating an element of a list variable evaluates its index, which may change scalars through `mut` arguments, and stops at an index out of bounds.
+An expression statement of the fragment with a valid type keeps the frame. Every local variable still holds its cell, and every cell holds a value its variable allows. A changed scalar still has its original type. Calls, `len` and `print` included, use the rule for discarding a call result, and every other expression but a place uses its ordinary evaluation before the result is discarded. A place on a line of its own only locates its cell: locating a variable, a reference, or a field of a `read` parameter, is read-only, so the statement keeps the frame without destroying anything. Locating an element of a list variable evaluates its index, which may change scalars through `mut` arguments, and stops at an index out of bounds.
 :::
 
 ```pins
@@ -25,11 +25,11 @@ MojoGrimoire.Soundness.execExprStmt 12770214530853855417
 
 MojoGrimoire.Soundness.placeRefRootRead 12842164745491720276
 
-MojoGrimoire.Soundness.placeRef_read 771823304087199313
+MojoGrimoire.Soundness.placeRef_read 17031683423643482497
 
 MojoGrimoire.Soundness.RunsStmt.call 7284473425945937390
 
-MojoGrimoire.Soundness.RunsStmt.exprPlace 4478137003323698824
+MojoGrimoire.Soundness.RunsStmt.exprPlace 7712061897749091172
 
 MojoGrimoire.Soundness.RunsStmt.exprElem 14932580405817085729
 

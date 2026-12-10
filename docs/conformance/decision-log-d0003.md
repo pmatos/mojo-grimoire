@@ -5,6 +5,34 @@ This page holds the programs and the evidence of
 whose summary stays in the decision log. It was moved out of the log on
 2026-11-19, so that the log stays within the file-size budget (#121).
 
+## Summary
+
+The decision log held this summary of the entry until 2026-12-10,
+when it came to keep one line for each entry and the fields moved here
+(#853).
+
+- Date: 2026-11-18, revised 2026-11-19
+- Mojo release and commit: 1.2.0 (527d069ee11a41ac5320af1f9402db0a66b2b868);
+  reproduces unchanged on the nightly pinned by D-0007
+- Programs: thirteen in `tests/conformance/structs/` and one in
+  `rejected/`, listed [below](#programs).
+- Compiler: a struct variable whose fields are assigned one by one is
+  destroyed whole even when some were never assigned; it rejects the
+  same shapes when a field was moved out instead
+  ([detail](#compiler)).
+- Model: rejects as `partiallyDestroyed` a variable, or a part assigned
+  whole, that may end partly built on some path
+  ([detail](#model)).
+- Classification: compiler bug, ruled by the human on 2026-11-17 (#51);
+  its fixed behaviour, R, ruled on 2026-11-19 (#51), is **provisional**
+  until the human has discussed it with Modular.
+- Decision and rationale: the fixed compiler applies its rule for a field
+  moved out to a field never assigned, at a join of paths too. R replaces
+  the 2026-11-17 behaviour, which matched neither the compiler nor R
+  ([evidence](#evidence-for-r)).
+- Upstream report: not filed; [the draft](compiler-bugs/d0003.json)
+  awaits the human.
+
 ## Programs
 
 In `tests/conformance/structs/`:

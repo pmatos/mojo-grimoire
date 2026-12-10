@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "invalid call to 'bump': value passed to 'a' cannot be converted from 'C' to 'Int'"
+}

@@ -7,10 +7,10 @@ An assignment `r = e`, with `r` bound with `ref` to a variable `y`, reads
 entry. `checkAssign_refVar` finds `y` initialized only in the state that
 checking `e` and the construction leave. `refAssign_entry` carries that
 back to entry when both checks only read the state, and every reference in
-scope points into a whole variable (`VarOrigins`). Discharging those
-premises for the expressions of step 2's fragment is left to the proof of
-references to `Int` and `Bool` (`RefFunctions`, the feature PR of step 2
-of #37).
+scope points into a whole variable (`VarOrigins`). Every frame of the
+shared grammar has `VarOrigins` (`LocalVars.varOrigins`), and
+`refAssign_scalar` discharges the reads for a right-hand side of the
+shared grammar, which may read through references.
 -/
 
 namespace MojoGrimoire.Soundness

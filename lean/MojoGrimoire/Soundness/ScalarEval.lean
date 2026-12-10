@@ -2,6 +2,7 @@ import MojoGrimoire.Soundness.ListIndex
 import MojoGrimoire.Soundness.ScalarPrintValue
 import MojoGrimoire.Soundness.ScalarFrame
 import MojoGrimoire.Soundness.StructEval
+import MojoGrimoire.Soundness.RefRead
 
 /-!
 Preservation for scalar expression evaluation at every fuel and available
@@ -71,7 +72,29 @@ theorem unaryStep {prog : Program} {vars env} {op a ta t} (arg : ScalarRuns prog
     rintro _ state ⟨⟨v, rfl, hv⟩, grown⟩
     exact (testedScalar (hv.scalar scalar) checked).exec.weaken fun _ _ ⟨hw, more⟩ =>
       ⟨hw, grown.trans more⟩
-  cases a <;> cases op <;> first | exact direct.nested 1 | exact tested.nested 1
+  cases op with
+  | invert =>
+    have inverted : Executes (do invertedResult prog fuel (← evalResult prog fuel env a))
+        m (fun v store => ValueOf t v ∧ Overwrites env m.store store) := by
+      apply run.result.bind
+      rintro _ state ⟨⟨v, rfl, hv⟩, grown⟩
+      cases fuel with
+      | zero => exact Executes.out state _
+      | succ f =>
+        obtain ⟨w, hw, eval⟩ := scalarUnary (hv.scalar scalar) checked
+        have hsv := hv.scalar scalar
+        cases hsv with
+        | int n =>
+          simp only [invertedResult, invertedValue, eval]
+          exact Executes.pure ⟨hw.valueOf, grown⟩
+        | intLit n =>
+          simp only [invertedResult, invertedValue, eval]
+          exact Executes.pure ⟨hw.valueOf, grown⟩
+        | bool b =>
+          simp only [invertedResult, invertedValue, eval]
+          exact Executes.pure ⟨hw.valueOf, grown⟩
+    cases a <;> exact inverted.nested 1
+  | _ => cases a <;> first | exact direct.nested 1 | exact tested.nested 1
 
 /-- An arithmetic or comparison operation on well-typed scalar operands
 gives a value of its type, by the order of `binaryOrder`: each operand,
@@ -142,12 +165,16 @@ theorem evalTyped {prog : Program} {vars env e t} (typed : ScalarTyped prog vars
       | zero => exact Executes.out _ _
       | succ n =>
         exact Gives.exec (((value n).bind fun v h => Gives.pure (post := Returns _) m ⟨v, rfl, h⟩).nested 1)
+  | refVar found access scalar init =>
+    exact scalarOnly (valueNot (by rcases scalar with h | h <;> simp [ValueTy, h]))
+      (refVarRuns found access scalar (init trivial))
   | elem found access list scalar init _ ih =>
     exact scalarOnly (valueNot (by rcases scalar with h | h <;> simp [ValueTy, h]))
       (elemRuns found access list (init trivial) (ih.1 (.inl rfl)))
-  | call callee _ result arity typed places exclusive changeable ih =>
+  | call callee _ result arity typed places exclusive changeable plainMut ih =>
     refine scalarOnly (valueNot result) fun fuel m calls frame => ?_
-    refine ScalarEvaluation.call callee ⟨arity, fun a mem => ?_, typed, ih, places, exclusive, changeable⟩
+    refine ScalarEvaluation.call callee
+      ⟨arity, fun a mem => ?_, typed, ih, places, exclusive, changeable, plainMut⟩
       calls frame
     obtain ⟨prm, hp⟩ := exists_zip_of_mem_left arity mem
     exact (typed a prm hp).shape

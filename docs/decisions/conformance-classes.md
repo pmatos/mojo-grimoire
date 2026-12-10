@@ -15,12 +15,9 @@ The compiler reports "'__init__' must be a method" for a free function
 named `__init__`, and "'__deinit__' must be a method, not a global
 function" for one named `__deinit__`, before it checks any body. One
 pattern anchors both messages to one class, `notAMethod`, which the
-specification reports for either name. The messages that refuse a shape
-of `main` ("'main()' does not accept arguments; remove them", "'main()'
-does not return a value; remove the return type") have no pattern: the
-specification reports one class, `noMain`, for a `main` of any shape but
-no parameters and no result, and a pattern would claim a distinction it
-does not draw.
+specification reports for either name. The messages of a missing `main`
+or of one of the wrong shape are recorded in
+[the entry point](conformance-classes-main.md).
 
 ## Unknown fields and methods
 
@@ -110,10 +107,17 @@ Ordinary calls keep their classes, since the compiler names the misfit
 there: `typeMismatch` and `arityMismatch`. So does a literal passed to a
 function or a method, which the compiler converts and reports as "cannot
 be converted from list literal", and a literal with no expected type whose
-elements differ, which it reports as "not compatible". An ownership
-error, such as `implicitCopy` or `uninitializedUse`, keeps its class, and
-so does an error inside an argument that the model checks before it finds
-the misfit. Where the order still differs from the compiler's is in
+elements differ, which it reports as "not compatible". So does a mutable
+place of the wrong type passed to a `mut` parameter, of a function, a
+method or a nested call, which the compiler reports as "l-value of type
+'T' cannot be converted to reference of type 'U'", and a place of the
+wrong type passed to a `ref` parameter, "cannot be converted from 'T' to
+ref 'U'" (#865). An immutable place of the wrong type passed `mut` gets
+"must be mutable", `immutablePlace`, which the model does not follow yet
+(#884). An ownership error, such as `implicitCopy` or
+`uninitializedUse`, keeps its class, and so does an error inside an
+argument that the model checks before it finds the misfit. Where the
+order still differs from the compiler's is in
 [semantics-error-order.md](semantics-error-order.md#calls-and-initializers).
 
 Rejected: leaving the message unclassified, which the suite counts as a
@@ -273,10 +277,10 @@ the class the model reports for a name that nothing declares, matched
 whole with `_` a name slot like any quoted name; the rejected
 alternatives were a new class, and no class with a `#guard` test. The
 compiler reports it where it resolves names, before any ownership error,
-as the model does for an unknown name. After `var _: T = e`, `var _: T`
-or `ref _ = e`, or with a function, a struct or a field named `_`, the
-model still declares `_` and reads it, and it rejects `var _` alone as
-`invalidType` (#401, #756, #770).
+as the model does for an unknown name. `_: T = e`, `var _: T = e`,
+`_: T`, `var _: T` and `ref _ = e` declare nothing either, and `var _`
+alone is the same error (#401, #756). With a function, a struct or a
+field named `_`, the model still declares `_` and reads it (#770).
 
 ## Subscripts of types that cannot be indexed
 

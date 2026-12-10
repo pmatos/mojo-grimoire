@@ -100,7 +100,8 @@ have several overloads too.
 operand is found, without checking or reading it, from its form: a
 literal's, a place's type, the result of the function, struct or method
 it calls, an $`\mathsf{Int}` for the built-in `len` that nothing hides,
-the result of its operator, or, for $`\mathsf{and}` and $`\mathsf{or}`
+the result of its operator, the type of the `__invert__` of what a
+struct's `__bool__` gives for $`\mathsf{not}` of that test, or, for $`\mathsf{and}` and $`\mathsf{or}`
 on operands whose forms give the same struct type, $`\mathsf{Int}`
 or list type, that type, an
 array of its first element's type for a
@@ -120,10 +121,11 @@ operator's method; a binary operator's is `binaryMisfit`'s, with
 the comparisons of arrays and lists
 (`MojoGrimoire.Check.Compare`). A subscript of a struct that declares
 `__setitem__` but no `__getitem__` gives `missingMethod` of
-`__getitem__` when it is read (`missingGetter`); Mojo reports it once the
-subscript's receiver is typed, before its index (`rejectMissingGetter`).
+`__getitem__` when it is read (`missingGetter`), unless the setter's
+signature fails to resolve, whose error comes first; Mojo reports it once
+the subscript's receiver is typed, before its index
+(`rejectMissingGetter`).
 :::
-
 
 :::readable MojoGrimoire.Check.seqCompare MojoGrimoire.Check.seqCompare.modelled MojoGrimoire.Check.seqCompare.conforms
 *Definition: comparable arrays and lists.* Two arrays compare when their
@@ -178,7 +180,9 @@ receiver by its convention: $`p` is passed as a place, or by value to a
 or, when $`p` is $`q\hat{}` and `self` is `var`, $`q` is consumed once
 the arguments are read. A `var` argument that is a transfer is consumed
 the same way. The arguments' own expressions come before any misfit, the
-receiver is passed before the arguments are matched, and the receiver
+receiver is passed before the arguments are matched, a misfit of the
+receiver waits for the arguments' own expressions and its implicit copy
+for their misfits (`deferMatch`), and the receiver
 and the location arguments must not alias a mutable one, which is
 checked last (`callOrder`). The receiver and the arguments are
 checked with the fit
@@ -224,20 +228,11 @@ arguments; each argument's type and mutability, left to right, the
 receiver of a method first; the implicit copies; and the exclusivity of
 the arguments passed by reference, whose locations are found before the
 arguments are checked. Validation checks the arguments in one pass and puts its errors in that
-order where they meet. When the check fails with an error of the type
-phase, the arguments' own expressions are typed first, and an error
-inside one comes first. A wrong number of arguments comes before any
-argument is matched (`arityMisfit`). When an argument fails with an
-implicit copy, the arguments are checked again from the same state
-without copies (`copyChecks`), and a misfit that this finds comes
-first.
-:::
-
-:::readable MojoGrimoire.Check.structMisfit (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit)
-*Definition: an operator method of the wrong count.* The method $`m` of
-a value of a struct type is an operator method that takes another number
-of operands, `self` among them, than its operator (`operatorMisfit`):
-the error Mojo reports as it resolves the method's signature. A value of any other type has none.
+order where they meet. A wrong number of arguments comes once the
+arguments' own expressions are typed, before any argument is checked
+(`arityMisfit`, `rejectMisfit`). Each argument's own expression is
+checked once, and an error inside it comes at once; a failed match waits
+for what comes after its argument (`deferMatch`).
 :::
 
 :::readable MojoGrimoire.Check.rejectNoneCopy
@@ -275,23 +270,23 @@ MojoGrimoire.Check.binaryMethod 1928938296895439520
 
 MojoGrimoire.Check.reflectedMethod 2889999009294061668
 
-MojoGrimoire.Check.unaryMethod 4265635288497885926
+MojoGrimoire.Check.unaryMethod 354000182392610028
 
 MojoGrimoire.Check.hasMethod 2991799410413763253
 
 MojoGrimoire.Check.overloaded 3657943199968731800
 
-MojoGrimoire.Check.intLiteral 327852047769240109
+MojoGrimoire.Check.intLiteral 10691404466785505740
 
 MojoGrimoire.Check.operandTy 3134232721851992910
 
-MojoGrimoire.Check.operandTy.formTy 17043026782618482556
+MojoGrimoire.Check.operandTy.formTy 11499234318810665248
 
 MojoGrimoire.Check.operandTy.sameTy 6380017588068979780
 
 MojoGrimoire.Check.lacks 14648264172538743248
 
-MojoGrimoire.Check.missingGetter 18099835363142547355
+MojoGrimoire.Check.missingGetter 4675537452988230838
 
 MojoGrimoire.Check.rejectMissingGetter 17438768939268257624
 
@@ -305,15 +300,15 @@ MojoGrimoire.Check.seqCompare.conforms 10568518150284587079
 
 MojoGrimoire.Check.seqMisfit 11246379863837844341
 
-MojoGrimoire.Check.seqCallMisfit 10385639073402509694
+MojoGrimoire.Check.seqCallMisfit 1091333460525568723
 
 MojoGrimoire.Check.lenMisfit 2731257626479272286
 
-MojoGrimoire.Check.lenCall 17153117132016046916
+MojoGrimoire.Check.lenCall 16965187927303335867
 
-MojoGrimoire.Check.methodCall 12146635803548889171
+MojoGrimoire.Check.methodCall 538248372726416657
 
-MojoGrimoire.Check.operatorArity 178871593714400395
+MojoGrimoire.Check.operatorArity 5601710039923366594
 
 MojoGrimoire.Check.operatorMisfit 9215680027990845174
 
@@ -325,15 +320,13 @@ MojoGrimoire.Check.typedFirst 12527906039174197249
 
 MojoGrimoire.Check.throughGetter 8183006692171022245
 
-MojoGrimoire.Check.callOrder 1714185693302174864
+MojoGrimoire.Check.callOrder 9754292265316904619
 
 MojoGrimoire.Check.arityMisfit 10957337802406929653
-
-MojoGrimoire.Check.structMisfit 185020710447029872
 
 MojoGrimoire.Check.rejectNoneCopy 15599202572189854255
 
 MojoGrimoire.Check.rejectCalledVar 3043078157478825986
 
-MojoGrimoire.Check.requireInPlace 1883576444608871049
+MojoGrimoire.Check.requireInPlace 6373412508632348022
 ```

@@ -66,8 +66,8 @@ termination_by structural p
 /-- Locating a place of the fragment that is no element reads nothing: a
 variable, or a field of a `read` struct parameter, is only located in its
 cell. -/
-theorem placeRef_read {prog : Program} {vars : List VarState} {env : Env} {m : Machine}
-    {p : Place} {t : Ty} (fuel : Nat) (typed : ScalarTypedAs prog False vars (.place p) t)
+theorem placeRef_read {prog : Program} {strict : Prop} {vars : List VarState} {env : Env} {m : Machine}
+    {p : Place} {t : Ty} (fuel : Nat) (typed : ScalarTypedAs prog strict vars (.place p) t)
     (notElem : ∀ q i, p ≠ .index q i) (frame : ScalarFrame prog m.store vars env) :
     ∃ r, ReadOnly (placeRef prog fuel env p) m r := by
   cases typed with
@@ -78,6 +78,9 @@ theorem placeRef_read {prog : Program} {vars : List VarState} {env : Env} {m : M
       eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
     rw [name] at lookup
     exact ⟨_, readVariableRef lookup prog fuel m⟩
+  | refVar found access =>
+    obtain ⟨b, -, bound, -⟩ := frame.refRoot found access
+    exact ⟨_, readVariableRef bound prog fuel m⟩
   | @field p x v u found root param notVar typed scalar =>
     have mem := List.mem_of_find?_eq_some found
     obtain ⟨loc, w, lookup, slot, cell⟩ := frame.cells v mem (.inr (.inl param.1))
@@ -97,11 +100,11 @@ theorem RunsStmt.call {prog : Program} {res : Ty} {vars : List VarState} {f : Na
       (fun r store => r = .value .none ∧ Overwrites env m.store store) := by
     intro k lt
     cases typed with
-    | call callee _ _ arity typedArgs places exclusive changeable =>
+    | call callee _ _ arity typedArgs places exclusive changeable plainMut =>
       have argsRun : ArgsRun prog vars env _ args := ⟨arity, fun a mem => by
           obtain ⟨prm, hp⟩ := exists_zip_of_mem_left arity mem
           exact (typedArgs a prm hp).shape,
-        typedArgs, fun a prm hp => evalTyped (typedArgs a prm hp), places, exclusive, changeable⟩
+        typedArgs, fun a prm hp => evalTyped (typedArgs a prm hp), places, exclusive, changeable, plainMut⟩
       exact (evalCall_returns true callee argsRun (calls.mono (Nat.le_of_lt lt)) frame).weaken
         fun _ _ ⟨discarded, _, grown⟩ => ⟨discarded rfl, grown⟩
     | len free builtin _ arg =>
@@ -136,8 +139,8 @@ theorem RunsStmt.call {prog : Program} {res : Ty} {vars : List VarState} {f : Na
 
 /-- A place on a line of its own that is no element keeps the scope and the
 values of its variables: it is only located. -/
-theorem RunsStmt.exprPlace {prog : Program} {res : Ty} {vars : List VarState} {p : Place} {t : Ty}
-    (typed : ScalarTypedAs prog False vars (.place p) t) (notElem : ∀ q i, p ≠ .index q i) :
+theorem RunsStmt.exprPlace {prog : Program} {strict : Prop} {res : Ty} {vars : List VarState} {p : Place}
+    {t : Ty} (typed : ScalarTypedAs prog strict vars (.place p) t) (notElem : ∀ q i, p ≠ .index q i) :
     RunsStmt prog res vars vars true (.expr (.place p)) := by
   apply RunsStmt.ofExec
   intro fuel env m calls frame

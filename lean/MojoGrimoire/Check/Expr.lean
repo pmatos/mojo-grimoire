@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.ArgOrder
 import MojoGrimoire.Check.Binary
 import MojoGrimoire.Check.Elems
 import MojoGrimoire.Check.PrintDrops
@@ -18,9 +19,8 @@ reference and is a located operand (`locOf`), passed to
 a `read`, `mut` or `ref` parameter or to `len`: it is not copied, and it
 stands for its origins. The operands read late, and the places that a call
 changes, are checked as `Change` says. `print`,
-used as a value, has type `None`. The checks of `Methods` and of `Compare` follow.
-The binary checker owns the ordering of a comparison's misfit and the
-copies of its literals (`MojoGrimoire.Check.Binary`, #338).
+used as a value, has type `None`. The checks of `Methods`, `Compare` and `Binary`
+follow.
 -/
 
 namespace MojoGrimoire.Check
@@ -30,8 +30,8 @@ open MojoGrimoire.Core
 mutual
 /-- The type of the expression `e`. A string literal has no type here: it may
 only be printed, which `checkPrint` checks. A call that returns a reference
-gives the value it points to, which is copied implicitly, unless `asRef`
-holds: then the reference itself is bound, by `ref`, and a place is read. -/
+gives the value it points to, copied implicitly, unless `asRef` holds: then
+the reference itself is bound, by `ref`, and a place is read. -/
 def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
     (target : Option Place := none) (scalarArg := false) : CheckM Ty :=
   match e with
@@ -46,14 +46,17 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
     requireCopyable prog (← readPlace prog p)
   | .call f args => do
     if let .place p :: rest := args then
+      resolveCallee prog f (typePlace prog p)
       typeFirst prog f (typePlace prog p) (rest.attach.map fun ⟨a, _⟩ => (a, typeArg prog a))
+    else resolveCallee prog f
     requireInPlace f args
     rejectCalledVar prog f (typeArgs prog args)
     match callSig prog f with
     | .ok sig =>
       let fit := if (findStruct prog f).isSome then Fit.init (.struct f) else .call
       let locs ← locationArgs prog sig.params args
-      let ks ← callOrder (ownArgs prog args) (arityMisfit fit f sig.params.length args.length) locs
+      let ks ← callOrder (ownArgs prog args)
+        (lateResolution prog f <|> arityMisfit fit f sig.params.length args.length) locs
         (checkArgs prog fit f .call sig.params args sig.params.length args.length)
       finishCall prog asRef late f sig args ks
     | .error err =>
@@ -84,7 +87,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
     if let .struct s := t then instCall prog (methodCallee s m)
     pure r
   | .unary op a => do
-    rejectMisfit (unaryMisfit prog op (← operandTy prog a)) (do let _ ← typeArg prog a)
+    rejectMisfit (unaryOperandMisfit prog op a (← operandTy prog a)) (do let _ ← typeArg prog a)
     let ta ← checkExprAs prog (op != .neg) a
     if op == .not && builtinTested ta then rejectFolded
     lift (methodUnaryTy prog op a ta)
@@ -297,12 +300,11 @@ def indicesOf (prog : Program) (typed : Bool) : Place → CheckM Unit
 
 /-- Checks the index `i` of a place of type `base`, an `Int`. An index of a
 list or an array is an argument of `__getitem__`, which has several
-overloads (`overloaded`). A temporary origin argument in it is rejected
-in the strict pass, since elaboration does not name it (`inIndex`, #377).
-A list index's misfit comes first (`copyLastIfList`). -/
+overloads (`overloaded`). Elaboration names a temporary origin argument in
+an index and destroys it there, as the compiler does (#377). A list index's
+misfit comes first (`copyLastIfList`). -/
 def checkIndex (prog : Program) (base : Option Ty) (i : Expr) : CheckM Unit :=
   let m := "__getitem__"
-  inIndex do
   if base.any (overloaded · m) then
     if i matches .place _ | .list .. | .str _ then
       copyLastIfList base do
@@ -352,12 +354,14 @@ for `mut`; one with a temporary origin is checked as a value. A value
 passed `mut` is a temporary that may not change (`temporaryPassedMut`,
 #81). `n` and `m` are the parameter and argument counts, for the arity
 error. `fit` says how a misfit is reported; a literal passed to a function
-or a method is converted to its parameter's type. -/
+or a method is converted to its parameter's type. A failed match
+waits for the arguments after it (`argRest`, #335). -/
 def checkArgs (prog : Program) (fit : Fit) (callee : Name) (load : ArgLoad) :
     List Param → List Expr → Nat → Nat → CheckM (List (List Place × Nat))
   | [], [], _, _ => pure []
   | prm :: prms, e :: args, n, m => do
     let l ← checkArg prog fit callee prm load (argChecked load e)
+      (argRest load (misfitRest (ownArgs prog args) (checkArgs prog fit callee load prms args n m)))
     pure (l :: (← checkArgs prog fit callee load prms args n m))
   | _, _, n, m => throw (fit.misfit (CheckError.arityMismatch callee n m))
   termination_by _ args _ _ => (sizeOf args, 2)
@@ -375,13 +379,14 @@ recorded once it was checked. A string literal fits no overload, and a
 literal with no type that is or holds an empty literal fits no parameter
 but a list or an array, once its elements are typed (#341). A literal's
 written type reports a hidden or undeclared name first, before its
-convention, also `mut` (#367). -/
+convention, also `mut` (#367). `rest` is what follows the
+argument (`argRest`). -/
 def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : ArgLoad) :
-    Expr → CheckM (List Place × Nat)
-  | .place p => do
+    Expr → (rest : Option (CheckError → CheckM Unit) := none) → CheckM (List Place × Nat)
+  | .place p, rest => do
     checkIndices prog p
-    passPlaceArg prog fit callee prm p
-  | .list t es => do
+    deferMatch? rest (discard (typeArg prog (.place p))) (passPlaceArg prog fit callee prm p)
+  | .list t es, rest => deferMatch? rest (ownArgs prog es) do
     rejectTypeName prog t
     passValue fit callee prm.conv
     let t' ← if t == .int && es.length != 1 then do
@@ -391,8 +396,7 @@ def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : 
           && !(prm.ty matches .list _ | .array ..) then
         rejectAfter (typeArgs prog es) (fit.misfit (CheckError.typeMismatch prm.ty t))
       else if !(t matches .list _ | .array ..) || fit matches .init _ then
-        checkExprAs prog false (.list t es) false none
-          ((load matches .call) && prm.conv != .owned && prm.conv != .deinit)
+        checkExprAs prog false (.list t es) false none (load.borrowedBy prm)
       else do
         let u ← literalElem prog .call t es.length
         recheckLocs prog (literalElemLocs es
@@ -402,18 +406,10 @@ def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : 
     expectArg fit prm.ty t'
     let k ← mark
     pure (← nestedLocs prog (.list t es), k)
-  | .transfer p => do
-    if prm.conv == .out then throw (CheckError.invalidConvention callee)
-    if prm.conv == .mutable then do
-      requireOwnOrigin prog p
-      unless ← placeMutable p do throw (CheckError.transferFromBorrowed p)
-      throw (fit.misfit (temporaryPassedMut callee))
-    requireOwnOrigin prog p
-    checkIndices prog p
-    expectArg fit prm.ty (← requireTransferable prog p)
-    let k ← mark
-    pure ([], k)
-  | e => passExprArg prog fit callee prm e (checkExprAs prog · e (!(load matches .value)) none ((load matches .call) && prm.conv != .owned && prm.conv != .deinit)) (pure ())
+  | .transfer p, rest =>
+    passTransferArg prog fit callee prm p (requireOwnOrigin prog p) (checkIndices prog p) rest
+  | e, rest => passExprArg prog fit callee prm e (checkExprAs prog · e (!(load matches .value)) none
+      (load.borrowedBy prm)) (pure ()) (discard (typeArg prog e)) rest
   termination_by e => (sizeOf e, 3)
 
 end

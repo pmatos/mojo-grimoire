@@ -54,7 +54,7 @@ theorem checkArg_operand (prog : Program) (fit : Fit) (callee : Name) (prm : Par
     checkArg prog fit callee prm load e =
       passExprArg prog fit callee prm e
         (checkExprAs prog · e (!(load matches .value)) none
-          ((load matches .call) && prm.conv != .owned && prm.conv != .deinit))
+          (load.borrowedBy prm))
         (pure ()) := by
   cases e <;> first
     | exact absurd rfl (notPlace _) | exact absurd rfl (notList _ _) | exact absurd rfl (notTransfer _)

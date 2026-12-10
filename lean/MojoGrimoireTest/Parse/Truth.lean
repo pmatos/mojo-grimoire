@@ -66,12 +66,10 @@ private def bi : List String :=
   ["@fieldwise_init", "struct BI(ImplicitlyCopyable):", "    var n: Int",
    "    def __bool__(self) -> Int:", "        return self.n"]
 
--- Not yet: `not` of a struct whose `__bool__` returns an `Int`, which the
--- compiler inverts with `__invert__`, printing `-3` (#420). The model keeps
--- the `typeMismatch` it gave before #187.
+-- `not` of a struct whose `__bool__` returns an `Int` applies that
+-- result's `__invert__`, so `~2` is `-3` (#420).
 #guard ((parse ("\n".intercalate (bi ++ ["def main():", "    var s = BI(2)",
-    "    print(not s)"]))).toOption.map (run · 100000)) matches
-  some (.rejected ⟨"main", .typeMismatch ..⟩)
+    "    print(not s)"]))).toOption.map (run · 100000)) == some (.finished ["-3"])
 
 -- Not yet: a constant test that an integer literal gives, which the
 -- compiler folds, and code it makes dead is no use of what it names: the
