@@ -39,12 +39,9 @@ an origin, which the compiler finds as it resolves `f`, is reported only
 when none of those comes first (`checkOrigin`, #225). It is never so when
 one of those structs declares no destructor and has a field of arrays on
 a cycle that the fixed compiler rejects (`rejectedCycle`), which the
-compiler reports as it resolves the struct (`resolveStruct`), nor in a program
-that declares a struct named one of the names used while resolving signatures
-(`resolutionPreludeNames`). -/
+compiler reports as it resolves the struct (`resolveStruct`). -/
 def resolvesBefore (prog : Program) (f : Option Name × Name) : Bool :=
   let (funs, structs, methods) := resolvedBefore prog f
-  !prog.structs.any (fun sd => ("List" :: resolutionPreludeNames).contains sd.name) &&
   !structs.any (fun sd => !declaresDestructor sd &&
       sd.fields.any fun (_, t) => t matches .array .. && rejectedCycle prog sd.name t) &&
   funs.all (fun fd => ok do checkFunctionName fd; checkConventions fd.name fd.params; checkSignature prog fd; origin fd) &&
@@ -136,7 +133,8 @@ def nestedContainer : Ty → Bool
 
 /-- Resolves the declaration of the struct `s`, as the compiler's first
 pass does at its place in the source, or earlier, when a struct resolved
-before it reaches it (#358). `started` holds the structs resolved or being
+before it (#358), or a free function's signature before it (#359), reaches
+it. `started` holds the structs resolved or being
 resolved, and `stack` those being resolved, innermost first. It gives
 `started` with the structs resolved.
 
@@ -293,5 +291,40 @@ def checkStruct (prog : Program) (strict : Bool) (sd : StructDecl) (ms : List Me
       if rejectedCycle prog sd.name t then throw (.recursiveStruct sd.name)
   if sd.init.isNone then atStruct (checkCopying prog sd)
   pure missing
+
+/-- The bodies of the program `prog` in the order of its declarations in
+the source, the free functions and the members of the structs
+interleaved, as the compiler's pass manager visits them, each with where
+it is and its check in the phase `ph`, up to a stage. -/
+def declBodies (prog : Program) (strict : Bool) (ph : Phase) :
+    List (Name × (Stage → Except CheckError BodyResult)) :=
+  prog.declOrder.flatMap fun
+    | .func i => (prog.funs[i]?.map fun fd => (fd.name, fun st => checkFun prog strict ph st fd)).toList
+    | .struct i ms => match prog.structs[i]? with
+      | some sd => ms.filterMap fun m => (memberCheck prog strict sd m).map fun (w, c) => (w, c ph)
+      | none => []
+
+/-- Checks a program in the flow phase, on a program that the type phase
+accepts with the missing returns `missing`, in the order of the
+compiler's pass manager (#96 part 5): first the missing return of the
+first body in the order of the declarations that has one; then each body
+in that order, the free functions and the members of the structs
+interleaved (`declBodies`). In a body, a use and what the body leaves at
+a return come in the order of the body, before a value that may not end
+(`Stage`, #159): a body is checked through every stage, and when that
+finds a value that may not end, again up to the stage of uses, whose
+error comes first. A missing `main` comes after every error of the flow
+phase. -/
+def checkFlow (prog : Program) (strict : Bool) (missing : List Rejection) :
+    Except Rejection Unit := do
+  let bodies := declBodies prog strict .flow
+  for (w, _) in bodies do
+    if let some r := missing.find? (·.decl == w) then throw r
+  for (w, check) in bodies do
+    if let .error e := check .ends then
+      if e matches .partiallyDestroyed _ then
+        let _ ← (check .uses).mapError (⟨w, ·⟩)
+      throw ⟨w, e⟩
+  if (findFun prog "main").isNone then throw ⟨"", .noMain⟩
 
 end MojoGrimoire.Check

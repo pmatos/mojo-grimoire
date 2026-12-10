@@ -7,15 +7,15 @@ open MojoSpecSite
 
 #doc (Manual) "Locating operands under the declarations of the explicit form" =>
 
-:::moduleDocs (fingerprint := "12218299442807223711")
+:::moduleDocs (fingerprint := "15637188113286478142")
 :::
 
 :::readable MojoGrimoire.Check.SwapPreservation.byValueIn_eq MojoGrimoire.Check.SwapPreservation.passedByValue_eq (fingerprint := "10297695075379224691")
 Whether a value of a type is used by value, and so whether a parameter takes its argument by value, is the same under the declarations of the explicit form, which keep every struct with whether it is register-passable.
 :::
 
-:::readable MojoGrimoire.Check.SwapPreservation.builtinName_eq MojoGrimoire.Check.SwapPreservation.builtinRange_eq MojoGrimoire.Check.SwapPreservation.intIndexed_eq MojoGrimoire.Check.SwapPreservation.intElem_eq MojoGrimoire.Check.SwapPreservation.intElemBool_eq MojoGrimoire.Check.SwapPreservation.requireImplicitCopy_eq MojoGrimoire.Check.SwapPreservation.usePlace_eq MojoGrimoire.Check.SwapPreservation.requireTransferable_eq (fingerprint := "3907497282790743446")
-Whether a name is one of the standard library's, and so whether a call is one of `range`, is the same under the declarations of the explicit form, which keep every struct and function name. So are whether a place is an element of an `Int`, the implicit copy of a value of a type, the use of a place as a value or a reference, and the check that a place could be transferred.
+:::readable MojoGrimoire.Check.SwapPreservation.builtinName_eq MojoGrimoire.Check.SwapPreservation.builtinRange_eq MojoGrimoire.Check.SwapPreservation.intIndexed_eq MojoGrimoire.Check.SwapPreservation.intElem_eq MojoGrimoire.Check.SwapPreservation.intElemBool_eq MojoGrimoire.Check.SwapPreservation.requireImplicitCopy_eq MojoGrimoire.Check.SwapPreservation.requireCopyable_eq MojoGrimoire.Check.SwapPreservation.usePlace_eq MojoGrimoire.Check.SwapPreservation.requireTransferable_eq (fingerprint := "2806852056193983747")
+Whether a name is one of the standard library's, and so whether a call is one of `range`, is the same under the declarations of the explicit form, which keep every struct and function name. So are whether a place is an element of an `Int`, the implicit and the explicit copy of a value of a type, the use of a place as a value or a reference, and the check that a place could be transferred.
 :::
 
 :::readable MojoGrimoire.Check.SwapPreservation.lateCall_eq MojoGrimoire.Check.SwapPreservation.lateArgs_eq MojoGrimoire.Check.SwapPreservation.locOfAs_eq MojoGrimoire.Check.SwapPreservation.originsOf_eq MojoGrimoire.Check.SwapPreservation.locOf_eq MojoGrimoire.Check.SwapPreservation.tempOrigin_eq MojoGrimoire.Check.SwapPreservation.tempArgs_eq MojoGrimoire.Check.SwapPreservation.possibleLocation_eq MojoGrimoire.Check.SwapPreservation.placeShape_eq MojoGrimoire.Check.SwapPreservation.passedPlace_eq (fingerprint := "6416142980744574324")

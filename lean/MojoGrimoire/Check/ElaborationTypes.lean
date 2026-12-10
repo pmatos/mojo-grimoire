@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.ElaborationBodies
 import MojoGrimoire.Check.ProgramCases
+import MojoGrimoire.Check.TypePhase
 
 /-!
 The declaration and member traversal of the type phase preserves successful
@@ -197,10 +198,14 @@ theorem types_carry (p : Program) (strict : Bool) (sim : Bodies p strict TypeRes
             simp only [fs,List.getElem?_map,lookup,Option.map_none]
             exact sim_pure ⟨rfl,original⟩
           | some fd =>
-            simp only [fs,List.getElem?_map,lookup,Option.map_some,nameFun,params,result,checkSignature_eq,lowerAcc]
+            simp only [fs,List.getElem?_map,lookup,Option.map_some,nameFun,params,result,
+              checkSignature_eq,resolveSignature_eq,lowerAcc]
             by_cases duplicate : a.2.1.contains fd.name = true
             · simp only [duplicate,ite_true]; intro z ok; cases ok
             · simp only [duplicate]
+              apply sim_carry (same _); intro
+              apply sim_carry (same _); intro
+              apply sim_carry (same _); intro started
               by_cases main : (fd.name == "main") = true
               · simp only [main,ite_true]
                 apply sim_carry (same _); intro

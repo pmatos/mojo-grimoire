@@ -14,19 +14,20 @@ pins its fingerprint.
 
 #doc (Manual) "What validation does with a program, case by case" =>
 
-:::moduleDocs (fingerprint := "9758638903163085314")
+:::moduleDocs (fingerprint := "2178969730773258296")
 :::
 
 The type phase checks a struct's members, and a program's declarations,
 in the order Mojo reports their errors. Each fact below restates one of
 those checks one case at a time.
 
-:::readable MojoGrimoire.Check.checkStruct_eq MojoGrimoire.Check.checkTypes_eq MojoGrimoire.Check.memberName_eq MojoGrimoire.Check.addGroup_eq MojoGrimoire.Check.orderedMembers_eq MojoGrimoire.Check.repeatedBefore_eq (fingerprint := "14691215602989978162")
+:::readable MojoGrimoire.Check.checkStruct_eq MojoGrimoire.Check.checkTypes_eq MojoGrimoire.Check.memberName_eq MojoGrimoire.Check.addGroup_eq MojoGrimoire.Check.orderedMembers_eq MojoGrimoire.Check.repeatedBefore_eq (fingerprint := "10489302942863797968")
 A struct's check visits its members by name, each name's declarations in
 their order and the names in the order they first appear, so a method
 that redefines an earlier one of its name is rejected there; it then
 meets the cycle of its fields that no initializer meets, and its copy
 initializer when it declares none. A program's check begins with the
-names of its structs, then visits its declarations in their order, and
-last each struct's members.
+names of its structs, then visits its declarations in their order, each
+free function's name, its `out` parameters and its signature resolved at
+its place, and last each struct's members.
 :::

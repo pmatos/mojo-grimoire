@@ -22,7 +22,7 @@ struct's own declaration
 initializer it synthesizes is "'S' has an explicitly declared fieldwise
 initializer", which the compiler reports when it resolves the struct's
 declaration, after its fields and before any body
-([semantics-parser.md](semantics-parser.md#outside-the-subset)). The
+([semantics-subset.md](semantics-subset.md#outside-the-subset)). The
 human ruled on 2026-12-02 that all three are `duplicate`, matched whole,
 as the model reports them (#319, #449); the rejected alternative was a
 new class. Where the pin crashes on such an initializer with `mut`

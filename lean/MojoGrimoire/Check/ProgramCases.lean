@@ -1,4 +1,4 @@
-import MojoGrimoire.Check.Types
+import MojoGrimoire.Check.TypePhase
 import MojoGrimoire.Elab.Elaborate
 
 /-!
@@ -34,8 +34,9 @@ theorem checkStruct_eq (prog : Program) (strict : Bool) (sd : StructDecl) (ms : 
 
 /-- The type-phase check of a program first rejects a struct of the name of
 another struct or of a function, then checks the declarations in their
-order, and last each struct's members (`checkStruct`), collecting every
-missing return. -/
+order, each free function's signature resolved at its place
+(`resolveSignature`), and last each struct's members (`checkStruct`),
+collecting every missing return. -/
 theorem checkTypes_eq (prog : Program) (strict : Bool) :
     checkTypes prog strict = (do
       let structs := prog.structs.map (·.name)
@@ -52,6 +53,9 @@ theorem checkTypes_eq (prog : Program) (strict : Bool) :
           let some fd := prog.funs[i]? | continue
           if seen.contains fd.name then throw ⟨"", .duplicate fd.name⟩
           seen := fd.name :: seen
+          (checkFunctionName fd).mapError (⟨fd.name, ·⟩)
+          (checkOuts fd.name fd.params).mapError (⟨fd.name, ·⟩)
+          started ← resolveSignature prog started fd
           if fd.name == "main" then
             (checkSignature prog fd).mapError (⟨"main", ·⟩)
             unless fd.params.isEmpty && fd.result == .noneType do throw ⟨"main", .noMain⟩
