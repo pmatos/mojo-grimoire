@@ -1,8 +1,8 @@
 import MojoGrimoire.Soundness.ListStore
 import MojoGrimoire.Soundness.ScalarCallValue
 
-/-! A list method, which is no operator method, resolves its receiver and evaluates any scalar
-operand before updating the selected list cell. -/
+/-! A list method, which is no operator method, resolves its receiver, a list variable that is no
+reference, and evaluates any scalar operand before updating the selected list cell. -/
 
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
@@ -56,6 +56,7 @@ and the method changes only the list's own root. -/
 theorem evalListMethodFrame {prog : Program} {env : Env} {m : Machine} {vars : List VarState}
     {x name : Name} {v : VarState} {u t : Ty} {args : List Expr} {Arg : List Value → Prop}
     (frame : ScalarFrame prog m.store vars env) (found : vars.find? (·.name == x) = some v)
+    (access : ScalarAccess v.access)
     (list : v.ty = .list u) (elem : u = .int ∨ u = .bool) (init : initialized v.uninit [] = true)
     (notOperator : BinOp.ofMethod name = none) (fuel : Nat) (discard : Bool)
     (arg : ∀ n < fuel, Executes (args.mapM (evalExpr prog n env)) m
@@ -68,7 +69,7 @@ theorem evalListMethodFrame {prog : Program} {env : Env} {m : Machine} {vars : L
         ScalarFrame prog store vars env ∧ Confined env env m.store store) := by
   have nameEq : v.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
   obtain ⟨loc, w, lookup, slot, cell⟩ :=
-    frame.lookupLocal (List.mem_of_find?_eq_some found) (fun S eq => by rw [list] at eq; cases eq)
+    frame.lookupLocal (List.mem_of_find?_eq_some found) access (fun S eq => by rw [list] at eq; cases eq)
   have complete := cell.full init
   rw [list] at complete
   cases complete with
@@ -102,11 +103,12 @@ theorem listMethodArg {prog : Program} {vars : List VarState} {env : Env} {m : M
 theorem evalAppendFrame {prog : Program} {env : Env} {m : Machine} {vars : List VarState}
     {x : Name} {v : VarState} {u : Ty} {e : Expr} {fuel : Nat}
     (frame : ScalarFrame prog m.store vars env) (calls : SafeCalls prog fuel)
-    (found : vars.find? (·.name == x) = some v) (list : v.ty = .list u) (elem : u = .int ∨ u = .bool)
+    (found : vars.find? (·.name == x) = some v) (access : ScalarAccess v.access) (list : v.ty = .list u)
+    (elem : u = .int ∨ u = .bool)
     (init : initialized v.uninit [] = true) (typed : ScalarTyped prog vars e u) (discard : Bool) :
     Executes (evalCall prog fuel env (.method (.var x) "append" [e]) [] [] [] discard) m
       (fun r store => Returns .noneType r ∧ ScalarFrame prog store vars env ∧ Confined env env m.store store) := by
-  have run := evalListMethodFrame (name := "append") (t := .noneType) frame found list elem init rfl fuel discard
+  have run := evalListMethodFrame (name := "append") (t := .noneType) frame found access list elem init rfl fuel discard
     (fun n lt => listMethodArg frame (calls.mono (Nat.le_of_lt lt)) typed elem)
   refine (run ?_).weaken (by simp only [ite_self]; exact fun _ _ facts => facts)
   intro loc es vs s slot contents given
@@ -123,12 +125,13 @@ theorem evalAppendFrame {prog : Program} {env : Env} {m : Machine} {vars : List 
 theorem evalPopLastFrame {prog : Program} {env : Env} {m : Machine} {vars : List VarState}
     {x : Name} {v : VarState} {u : Ty} {fuel : Nat}
     (frame : ScalarFrame prog m.store vars env)
-    (found : vars.find? (·.name == x) = some v) (list : v.ty = .list u) (elem : u = .int ∨ u = .bool)
+    (found : vars.find? (·.name == x) = some v) (access : ScalarAccess v.access) (list : v.ty = .list u)
+    (elem : u = .int ∨ u = .bool)
     (init : initialized v.uninit [] = true) (discard : Bool) :
     Executes (evalCall prog fuel env (.method (.var x) "pop" []) [] [] [] discard) m
       (fun r store => Returns (if discard then .noneType else u) r ∧
         ScalarFrame prog store vars env ∧ Confined env env m.store store) := by
-  refine evalListMethodFrame (Arg := (· = [])) frame found list elem init rfl fuel discard
+  refine evalListMethodFrame (Arg := (· = [])) frame found access list elem init rfl fuel discard
     (fun _ _ => Executes.pure ⟨rfl, Overwrites.refl _ _⟩) ?_
   intro loc es vs s slot contents given
   subst vs
@@ -141,12 +144,13 @@ element type after removing the element. -/
 theorem evalPopIndexFrame {prog : Program} {env : Env} {m : Machine} {vars : List VarState}
     {x : Name} {v : VarState} {u : Ty} {i : Expr} {fuel : Nat}
     (frame : ScalarFrame prog m.store vars env) (calls : SafeCalls prog fuel)
-    (found : vars.find? (·.name == x) = some v) (list : v.ty = .list u) (elem : u = .int ∨ u = .bool)
+    (found : vars.find? (·.name == x) = some v) (access : ScalarAccess v.access) (list : v.ty = .list u)
+    (elem : u = .int ∨ u = .bool)
     (init : initialized v.uninit [] = true) (typed : ScalarTyped prog vars i .int) (discard : Bool) :
     Executes (evalCall prog fuel env (.method (.var x) "pop" [i]) [] [] [] discard) m
       (fun r store => Returns (if discard then .noneType else u) r ∧
         ScalarFrame prog store vars env ∧ Confined env env m.store store) := by
-  refine evalListMethodFrame frame found list elem init rfl fuel discard
+  refine evalListMethodFrame frame found access list elem init rfl fuel discard
     (fun n lt => listMethodArg frame (calls.mono (Nat.le_of_lt lt)) typed (.inl rfl)) ?_
   intro loc es vs s slot contents given
   obtain ⟨w, rfl, valued⟩ := given

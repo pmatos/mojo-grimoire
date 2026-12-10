@@ -3,7 +3,8 @@ import MojoGrimoire.Soundness.ScalarLocals
 /-!
 Returning from a scalar function destroys its owned locals and `var`
 parameters, including conditionally initialized ones, skips its `read`
-and `mut` parameters, whose cells keep whole values of their types, and changes no
+and `mut` parameters, whose cells keep whole values of their types, and
+its references bound with `ref`, which it does not own, and changes no
 other cell. Clearing a visited cell preserves the
 fact that each remaining location contains a blank or a complete value
 of a local, a scalar or a list of scalars.
@@ -14,46 +15,81 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
 variable {prog : Program}
 
-/-- All bindings considered for cleanup are at the root of a cell that
-contains a blank or a complete value of a local when the function owns
-it, and a whole value of its type, a scalar or a struct of the program
-`prog`, when it does not. -/
+/-- All bindings considered for cleanup are references bound with `ref`,
+which the function does not own, or at the root of a cell that contains a
+blank or a complete value of a local when the function owns it, and a
+whole value of its type, a scalar or a struct of the program `prog`, when
+it does not. -/
 def CleanupBindings (prog : Program) (store : Array Value) (env : Env) : Prop :=
-  ∀ entry ∈ env, ∃ loc owned t w, entry.2 = ⟨⟨loc, []⟩, owned, t, false⟩ ∧ store[loc]? = some w ∧
-    (owned = true → w = .uninit ∨ LocalValue t w) ∧ (owned = false → WholeValue prog t w)
+  ∀ entry ∈ env, entry.2.alias = true ∧ entry.2.owned = false ∨
+    ∃ loc owned t w, entry.2 = ⟨⟨loc, []⟩, owned, t, false⟩ ∧ store[loc]? = some w ∧
+      (owned = true → w = .uninit ∨ LocalValue t w) ∧ (owned = false → WholeValue prog t w)
 
-/-- Bindings in the same cell agree on whether the function owns it. -/
+/-- Bindings in the same cell, neither a reference bound with `ref`, agree
+on whether the function owns it. -/
 def Owners (env : Env) : Prop :=
-  ∀ a ∈ env, ∀ b ∈ env, a.2.ref.loc = b.2.ref.loc → a.2.owned = b.2.owned
+  ∀ a ∈ env, ∀ b ∈ env, a.2.alias = false → b.2.alias = false → a.2.ref.loc = b.2.ref.loc →
+    a.2.owned = b.2.owned
+
+/-- The binding of each variable of a frame: a reference's, or the binding
+at the root of the cell of a variable that is no reference. -/
+theorem ScalarFrame.entry {prog store vars env} (frame : ScalarFrame prog store vars env)
+    {e : Name × Binding} (mem : e ∈ env) : ∃ v ∈ vars, v.name = e.1 ∧
+      ((∃ b, env.lookup v.name = some b ∧ RefBinding v b ∧ e.2 = b) ∨ ScalarAccess v.access ∧
+        ∃ loc w, e.2 = varBinding loc v ∧ store[loc]? = some w ∧ (ScalarCell v w ∨ StructCell prog v w)) := by
+  obtain ⟨v, hv, name⟩ := List.mem_map.mp (frame.names.mem_iff.mpr (List.mem_map_of_mem mem))
+  have bound : env.lookup v.name = some e.2 := name ▸ lookup_of_mem frame.envDistinct mem
+  refine ⟨v, hv, name, ?_⟩
+  by_cases access : ScalarAccess v.access
+  · obtain ⟨loc, w, found, slot, cell⟩ := frame.lookupAny hv access
+    rw [bound] at found
+    exact .inr ⟨access, loc, w, Option.some.inj found, slot, cell⟩
+  · obtain ⟨b, found, ref⟩ := frame.refBindings v hv access
+    exact .inl ⟨b, found, ref, Option.some.inj (bound.symm.trans found)⟩
 
 /-- Every scalar frame supplies the interpreter's cleanup precondition. -/
 theorem ScalarFrame.cleanupBindings {prog store vars env} (frame : ScalarFrame prog store vars env) :
     CleanupBindings prog store env := by
   intro e mem
-  obtain ⟨v, hv, name⟩ := List.mem_map.mp (frame.names.mem_iff.mpr (List.mem_map_of_mem mem))
-  obtain ⟨loc, w, found, slot, cell⟩ := frame.lookupAny hv
-  rw [name, lookup_of_mem frame.envDistinct mem] at found
+  obtain ⟨v, -, -, ⟨b, -, ⟨-, owned, alias⟩, rfl⟩ | ⟨-, loc, w, found, slot, cell⟩⟩ := frame.entry mem
+  · exact .inl ⟨alias, owned⟩
   have notOwned (free : (v.access == .owned) = false) : v.access ≠ .owned := fun owned => by
     rw [owned] at free
     exact absurd free (by decide)
   rcases cell with cell | cell
-  · exact ⟨loc, v.access == .owned, v.ty, w, Option.some.inj found, slot, fun _ => cell.fits,
+  · exact .inr ⟨loc, v.access == .owned, v.ty, w, found, slot, fun _ => cell.fits,
       fun free => .scalar (cell.borrowed (notOwned free))⟩
-  · refine ⟨loc, v.access == .owned, v.ty, w, Option.some.inj found, slot, fun owned => ?_,
-      fun _ => cell.whole⟩
+  · refine .inr ⟨loc, v.access == .owned, v.ty, w, found, slot, fun owned => ?_, fun _ => cell.whole⟩
     rw [cell.access] at owned
     exact absurd owned (by decide)
 
-/-- In a scalar frame each cell belongs to one variable. -/
-theorem ScalarFrame.owners {prog store vars env} (frame : ScalarFrame prog store vars env) : Owners env :=
-  fun _ ha _ hb loc => by rw [frame.same_of_loc ha hb loc]
+/-- In a scalar frame two bindings in the same cell, neither a reference,
+are the same or both `read` parameters, which the function does not own. -/
+theorem ScalarFrame.owners {prog store vars env} (frame : ScalarFrame prog store vars env) : Owners env := by
+  intro a ha b hb pa pb same
+  obtain ⟨v, hv, nv, ⟨c, -, ⟨-, -, alias⟩, eq⟩ | ⟨-, la, -, ea, -⟩⟩ := frame.entry ha
+  · rw [eq, alias] at pa; cases pa
+  obtain ⟨w, hw, nw, ⟨c, -, ⟨-, -, alias⟩, eq⟩ | ⟨-, lb, -, eb, -⟩⟩ := frame.entry hb
+  · rw [eq, alias] at pb; cases pb
+  by_cases names : v.name = w.name
+  · have la := lookup_of_mem frame.envDistinct ha
+    have lb := lookup_of_mem frame.envDistinct hb
+    rw [← nv, names, nw, lb] at la
+    rw [Option.some.inj la]
+  · have seenA : env.lookup v.name = some a.2 := nv ▸ lookup_of_mem frame.envDistinct ha
+    have seenB : env.lookup w.name = some b.2 := nw ▸ lookup_of_mem frame.envDistinct hb
+    obtain ⟨ra, rb⟩ := frame.apart v hv w hw names a.2 b.2 seenA seenB pa pb
+      (Overlaps.root (by rw [ea]; rfl) (by rw [eb]; rfl) same)
+    rw [ea, eb]
+    simp [varBinding, ra, rb]
 
 /-- The cleanup precondition gives the cells of the parameters the
 function does not own. -/
 theorem CleanupBindings.borrowed {prog store env} (h : CleanupBindings prog store env) :
     Borrowed prog env store := by
-  intro b mem free
-  obtain ⟨loc, owned, t, w, eq, slot, -, full⟩ := h b mem
+  intro b mem plain free
+  rcases h b mem with ⟨alias, -⟩ | ⟨loc, owned, t, w, eq, slot, -, full⟩
+  · rw [plain] at alias; cases alias
   rw [eq] at free ⊢
   exact ⟨w, slot, full free⟩
 
@@ -63,10 +99,16 @@ theorem CleanupBindings.clear {prog store env} (h : CleanupBindings prog store e
     {entry : Name × Binding} (mem : entry ∈ env) (owned : entry.2.owned = true)
     (valid : entry.2.ref.loc < store.size) :
     CleanupBindings prog (store.set! entry.2.ref.loc .uninit) env := by
+  have plain : entry.2.alias = false := by
+    rcases h entry mem with ⟨-, free⟩ | ⟨loc, own, t, w, binding, rest⟩
+    · rw [owned] at free; cases free
+    · rw [binding]
   intro b hb
-  obtain ⟨here, bOwned, t, w, eq, slot, typed, full⟩ := h b hb
+  obtain ref | ⟨here, bOwned, t, w, eq, slot, typed, full⟩ := h b hb
+  · exact .inl ref
+  refine .inr ?_
   by_cases same : entry.2.ref.loc = here
-  · have agree := owners entry mem b hb (by rw [same, eq])
+  · have agree := owners entry mem b hb plain (by rw [eq]) (by rw [same, eq])
     rw [owned, eq] at agree
     rw [same] at valid ⊢
     exact ⟨_, _, _, _, eq, Array.getElem?_setIfInBounds_self_of_lt valid, fun _ => .inl rfl,
@@ -83,7 +125,9 @@ theorem cleanupRoot {prog : Program} {fuel : Nat} {m : Machine} {env : Env}
     (mem : entry ∈ env) :
     Executes (do if entry.2.owned then destroyRef entry.2.ref (destroy prog fuel) (ifPresent := true))
       m (fun _ store => CleanupBindings prog store env ∧ Confined env env m.store store) := by
-  obtain ⟨loc, owned, t, w, binding, slot, typed, -⟩ := bindings entry mem
+  obtain ⟨alias, free⟩ | ⟨loc, owned, t, w, binding, slot, typed, -⟩ := bindings entry mem
+  · simp only [free, Bool.false_eq_true, ite_false]
+    exact Executes.pure ⟨bindings, Confined.refl env m.store⟩
   have named : ∃ b ∈ env, b.2.ref.loc = loc := ⟨entry, mem, by simp [binding]⟩
   cases owned with
   | false =>

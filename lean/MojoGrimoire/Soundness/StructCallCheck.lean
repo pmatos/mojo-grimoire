@@ -6,7 +6,8 @@ a function of the program, or the fieldwise initializer of a struct that
 a construction calls. The only locations passed are the variables passed
 `mut`, once each argument has its parameter's type: a place has the type
 `Int` or `Bool`, so none goes to a struct parameter. The check rechecks
-places, records the variables passed `mut` as changed, and returns the
+places, requires that each variable passed `mut` may change, records the
+variables passed `mut` as changed, and returns the
 signature's result, changing nothing else.
 -/
 
@@ -17,7 +18,7 @@ open MojoGrimoire.Core MojoGrimoire.Check
 theorem ScalarTypedAs.place_scalar {prog : Program} {strict : Prop} {vars : List VarState} {p : Place} {t : Ty}
     (h : ScalarTypedAs prog strict vars (.place p) t) : t = .int ∨ t = .bool := by
   cases h with
-  | var _ scalar _ | elem _ _ scalar _ _ => exact scalar
+  | var _ _ scalar _ | elem _ _ _ scalar _ _ => exact scalar
   | field _ _ _ _ _ scalar => exact scalar
 
 /-- A derivation types a value, or a construction of a struct. -/
@@ -128,7 +129,7 @@ theorem sigCallReads {prog : Program} {L : List Name} {P : List (Name × Ty)} {s
       (fun t => t = sig.result ∧ args.length = sig.params.length ∧
         (∀ a prm, (a, prm) ∈ args.zip sig.params → ScalarTypedAs prog (Strict s) s.vars a prm.ty) ∧
         (∀ a prm, (a, prm) ∈ args.zip sig.params → prm.conv = .mutable → ∃ x, a = .place (.var x)) ∧
-        (mutNames args sig.params).Nodup) := by
+        (mutNames args sig.params).Nodup ∧ MutChangeable s.vars args sig.params) := by
   have fieldsAll : ∀ a ∈ args, opArg prog P a = true := by
     rw [opArgs_eq_all, List.all_eq_true] at fields
     exact fields
@@ -147,13 +148,14 @@ theorem sigCallReads {prog : Program} {L : List Name} {P : List (Name × Ty)} {s
       (fun ks => args.length = sig.params.length ∧
         (∀ a prm, (a, prm) ∈ args.zip sig.params → ScalarTypedAs prog (Strict s) s.vars a prm.ty) ∧
         ks.map Prod.fst = args.map ScalarCheck.scalarPlaces ∧
-        (∀ a prm, (a, prm) ∈ args.zip sig.params → prm.conv = .mutable → ∃ x, a = .place (.var x))) := by
+        (∀ a prm, (a, prm) ∈ args.zip sig.params → prm.conv = .mutable → ∃ x, a = .place (.var x)) ∧
+        ∀ a prm, (a, prm) ∈ args.zip sig.params → MutArgChangeable s.vars a prm) := by
     split
     · exact CheckReads.fail _
     · exact CheckReads.copyLast (ScalarCheck.scalarArguments fragment locals fit f .call _ _ sig.params
         args params fieldsAll noElemMut argChecks)
   apply CheckReads.bind (CheckReads.typedFirst _ inner)
-  rintro ks ⟨arity, typed, -, places⟩
+  rintro ks ⟨arity, typed, -, places, change⟩
   have shapes := ScalarCheck.PassedShapes.of_typed typed places
   rw [hlocs shapes]
   apply CheckReads.bind (ScalarCheck.exclusiveMut s _)
@@ -184,6 +186,6 @@ theorem sigCallReads {prog : Program} {L : List Name} {P : List (Name × Ty)} {s
   intro _ _
   apply CheckReads.bind (CheckReads.ofRun (post := fun _ => True) (fun c => Check.instCall_run prog f notInst) trivial)
   intro _ _
-  exact CheckReads.pure _ ⟨rfl, arity, typed, places, exclusive⟩
+  exact CheckReads.pure _ ⟨rfl, arity, typed, places, exclusive, MutChangeable.of_args change⟩
 
 end MojoGrimoire.Soundness

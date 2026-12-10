@@ -136,13 +136,13 @@ theorem checkedListMethodLocal {prog : Program} {s : Check.State} {x name : Name
     cases ok
   | some v =>
     have nameV : v.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
-    obtain ⟨_, u, list, scalar⟩ :=
+    obtain ⟨access, u, list, scalar⟩ :=
       locals.list (List.mem_of_find?_eq_some found) (nameV ▸ inL) (by rwa [nameV])
     refine (checkedListRootMethod mode fragment locals (fun a mem => (locals a mem).1)
       found list (known u) (parameter u) (convention u)
       (fun e mem => opArg_of_expr (fields e mem).1) (fun e mem ref => ?_) notOperator).weaken ?_
     · exact checkedScalarExpr mode fragment noTemps locals (fields e mem).1 (fields e mem).2 ref
-    · exact fun _ ⟨type, init, length, typed⟩ => ⟨u, type, ⟨v, found, list, scalar, init⟩, length, typed⟩
+    · exact fun _ ⟨type, init, length, typed⟩ => ⟨u, type, ⟨v, found, access, list, scalar, init⟩, length, typed⟩
 
 /-- The append method takes one scalar of the receiver's element type and
 returns no value. -/
