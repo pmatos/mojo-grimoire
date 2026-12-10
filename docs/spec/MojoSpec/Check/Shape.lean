@@ -13,13 +13,13 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Declaration shapes: readable blocks" =>
 
-:::moduleDocs (fingerprint := "16675689516312561303")
+:::moduleDocs (fingerprint := "17233861734087757570")
 :::
 
 The conventions the parameters of each declaration may have, checked on
 the declaration alone, before its body.
 
-:::readable MojoGrimoire.Check.checkFunctionName MojoGrimoire.Check.checkConventions (fingerprint := "544324572465623958")
+:::readable MojoGrimoire.Check.checkFunctionName MojoGrimoire.Check.checkOuts MojoGrimoire.Check.checkConventions (fingerprint := "14605693260766896779")
 *Rule: free functions and conventions.* A free function named `__init__`,
 `__deinit__` or `__del__` is rejected before its body, as `notAMethod`:
 such a name belongs to a method. A function or a method has at most one
