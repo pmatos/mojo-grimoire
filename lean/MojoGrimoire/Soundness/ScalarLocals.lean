@@ -4,7 +4,7 @@ import MojoGrimoire.Soundness.CallFrame
 
 /-!
 Scalar local declarations allocate a new cell and assignments write the
-existing one; no other cell changes, except that a call on the right side
+existing one, of a variable that may change; no other cell changes, except that a call on the right side
 may add cells and overwrite the scalars of variables passed `mut`, and a
 list change there, such as `xs.pop()`, may rewrite the cell of its list
 local. Initializing a formerly blank slot skips destruction;
@@ -130,6 +130,7 @@ initializer's confined changes can include a different list local. -/
 theorem execLocalAssign {prog : Program} {env vars m e fuel} {old new : VarState}
     (frame : ScalarFrame prog m.store vars env) (member : old ∈ vars)
     (name : new.name = old.name) (type : new.ty = old.ty) (access : new.access = old.access)
+    (writable : old.access = .owned ∨ old.access = .mutable)
     (notStruct : ∀ S, old.ty ≠ .struct S) (newCell : ∀ w, LocalValue old.ty w → ScalarCell new w) (refs : Bool)
     (value : ∀ n < fuel, Executes (evalExpr prog n env e) m (fun w store =>
       LocalValue old.ty w ∧ ScalarFrame prog store vars env ∧ Confined env env m.store store)) :
@@ -138,13 +139,14 @@ theorem execLocalAssign {prog : Program} {env vars m e fuel} {old new : VarState
   cases fuel with
   | zero => exact Executes.out m _
   | succ n =>
-    obtain ⟨loc, -, binding, -, -⟩ := frame.lookupLocal member notStruct
+    have scalarAccess : ScalarAccess old.access := by rcases writable with h | h <;> simp [ScalarAccess, h]
+    obtain ⟨loc, -, binding, -, -⟩ := frame.lookupLocal member scalarAccess notStruct
     have lookup : env.lookup new.name = some (varBinding loc new) := by
       simpa [name, varBinding, type, access] using binding
     apply Executes.nested 1
     apply (assignVariable binding n (value n (Nat.lt_succ_self n))).bind
     rintro ⟨w, r⟩ s ⟨⟨hw, afterEval, confined⟩, rfl⟩
-    obtain ⟨loc', prior, binding', slot, cell⟩ := afterEval.lookupLocal member notStruct
+    obtain ⟨loc', prior, binding', slot, cell⟩ := afterEval.lookupLocal member scalarAccess notStruct
     rw [binding] at binding'
     cases binding'
     apply (inspectRoot slot).bindExec
@@ -153,7 +155,8 @@ theorem execLocalAssign {prog : Program} {env vars m e fuel} {old new : VarState
     have named : ∃ b ∈ env, b.2.ref.loc = loc := ⟨_, lookup_mem binding, rfl⟩
     have ready : Executes (pure env) state (fun env' store =>
         env' = env ∧ ScalarFrame prog store (setVar.go new vars) env' ∧ Confined env env m.store store) :=
-      Executes.pure ⟨rfl, stored ▸ afterEval.write lookup (newCell w.narrow hw.narrow),
+      Executes.pure ⟨rfl, stored ▸ afterEval.writeVar member name type access
+        (by rcases writable with h | h <;> rw [h] <;> nofun) lookup (newCell w.narrow hw.narrow),
         confined.trans (stored ▸ Confined.set w.narrow named)⟩
     by_cases empty : prior.empty = true
     · simpa only [empty, ite_true] using ready
@@ -166,16 +169,17 @@ variable, after the right side, which may call a function. -/
 theorem execScalarAssign {prog : Program} {env vars m e fuel} {old new : VarState}
     (frame : ScalarFrame prog m.store vars env) (member : old ∈ vars)
     (name : new.name = old.name) (type : new.ty = old.ty) (access : new.access = old.access)
-    (typed : ScalarTyped prog vars e old.ty) (value : ValueTy old.ty)
+    (writable : old.access = .owned ∨ old.access = .mutable) (typed : ScalarTyped prog vars e old.ty) (value : ValueTy old.ty)
     (newCell : ∀ w, ScalarValue old.ty w → ScalarCell new w) (refs : Bool)
     (calls : SafeCalls prog fuel) :
     Executes (execStmt prog fuel refs env (.assign (.var old.name) e)) m (fun env' store =>
       env' = env ∧ ScalarFrame prog store (setVar.go new vars) env' ∧ Confined env env m.store store) := by
   have notStruct : ∀ S, old.ty ≠ .struct S := fun S h => by
     rcases value with t | t | t <;> rw [t] at h <;> cases h
-  obtain ⟨_, _, _, _, cell⟩ := frame.lookupLocal member notStruct
+  obtain ⟨_, _, _, _, cell⟩ :=
+    frame.lookupLocal member (by rcases writable with h | h <;> simp [ScalarAccess, h]) notStruct
   have scalar := value.local cell.ty
-  apply execLocalAssign frame member name type access notStruct (fun w typed => newCell w (typed.toScalar scalar)) refs
+  apply execLocalAssign frame member name type access writable notStruct (fun w typed => newCell w (typed.toScalar scalar)) refs
   intro n enough
   apply (frame.eval (calls.mono (Nat.le_of_lt enough)) typed value).value.weaken
   rintro _ _ ⟨valued, grown⟩

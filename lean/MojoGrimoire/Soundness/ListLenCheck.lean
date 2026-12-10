@@ -55,6 +55,6 @@ theorem lenListReads {prog : Program} {s : Check.State} {x : Name} {v : VarState
       (ScalarTypedAs prog (Strict s) s.vars (.call "len" [.place (.var x)])) := by
   refine (lenCallReads (P := []) (by simp [opArg, opExpr]) _ (listVarReads mode found access)).weaken ?_
   rintro _ ⟨rfl, _, ⟨-, init⟩, -⟩
-  exact .lenList free builtin unbound found list init
+  exact .lenList free builtin unbound found access list init
 
 end MojoGrimoire.Soundness

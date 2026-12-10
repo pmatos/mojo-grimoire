@@ -132,7 +132,7 @@ theorem bindParams_scalar {prog : Program} {outer : Env} (fuel : Nat) :
           have ne := Nat.ne_of_lt (getElem?_eq_some_iff.mp slot).choose
           rw [pushed, Array.getElem?_push]
           simp [ne, slot]
-      · refine List.pairwise_cons.mpr ⟨fun b mem => ?_, cells.apart⟩
+      · refine cells.apart.cons _ fun b mem => ?_
         have := restLocs b mem
         simp only
         omega
@@ -163,7 +163,7 @@ theorem bindParams_scalar {prog : Program} {outer : Env} (fuel : Nat) :
         rcases mem with ⟨rfl, rfl⟩ | mem
         · exact ⟨rfl, r.loc, w', by simp [notOwned], slot', .scalar hw'⟩
         · exact cells.cells q b mem
-      · refine List.pairwise_cons.mpr ⟨fun b mem => ?_, cells.apart⟩
+      · refine cells.apart.cons _ fun b mem => ?_
         rcases past b mem with high | ⟨inArgs, -⟩ | ⟨inTemps, -⟩
         · simp only
           omega
@@ -191,7 +191,7 @@ theorem bindParams_scalar {prog : Program} {outer : Env} (fuel : Nat) :
         rcases mem with ⟨rfl, rfl⟩ | mem
         · exact ⟨rfl, r.loc, w, by rw [root]; simp [notOwned], slot', .scalar typed⟩
         · exact cells.cells q b mem
-      · refine List.pairwise_cons.mpr ⟨fun b mem => ?_, cells.apart⟩
+      · refine cells.apart.cons _ fun b mem => ?_
         rcases past b mem with high | ⟨inArgs, -⟩ | ⟨inTemps, -⟩
         · simp only
           omega
@@ -223,7 +223,7 @@ theorem bindParams_scalar {prog : Program} {outer : Env} (fuel : Nat) :
         rcases mem with ⟨rfl, rfl⟩ | mem
         · exact ⟨rfl, r.loc, w, by rw [root]; simp [notOwned], slot', whole⟩
         · exact cells.cells q b mem
-      · refine List.pairwise_cons.mpr ⟨fun b mem => ?_, cells.apart⟩
+      · refine cells.apart.cons _ fun b mem => ?_
         rcases past b mem with high | ⟨inArgs, -⟩ | ⟨inTemps, -⟩
         · simp only
           omega

@@ -102,10 +102,9 @@ that those variables outlive the reference.
   condition and with distinct names on both sides, the variables that stay
   agree on their references, when both sides still name the same variables.
 
-It admits no new program, and no theorem uses it yet. The frame restatement
-of step 2 adds the positional condition to the shared frame and uses
-`RefFrame.exit_positional` in `ScalarFrame.exit`. `RefScope` therefore does
-not import `ScalarFrame`.
+It admits no new program. The shared frame carries the positional
+condition, and `ScalarFrame.exit` uses `RefFrame.exit_positional`.
+`RefScope` therefore does not import `ScalarFrame`.
 
 `RefScalars` proves what the run does for reads and writes through a
 reference to an `Int` or a `Bool` variable `y`. The reference is bound to
@@ -137,3 +136,41 @@ change them. It and then the feature PR (`RefFunctions`) use them. They
 admit no new program. `MojoGrimoireTest/Soundness/RefScalars.lean` feeds
 them the binding that running `ref r = x` gives (`execRef_var`), and pins
 three programs with the reference compiler's outcomes.
+
+## Step 2: the shared frame restated
+
+`ScalarFrame` admits shared cells (`37-2-frame`). It admits no new program
+and changes no pinned statement.
+
+- **Apart cells** (`CellsApart`, `ParamsApart`): the cells of two
+  variables of different names, neither a reference, overlap
+  (`Overlaps`: one cell, one path a prefix of the other's) only when both
+  are `read`. Two `read` parameters may share a cell; a variable that may
+  change shares its cell with no other (`apart_root`).
+- **References** (`RefBinding`, `refs`, `positional`): a variable that is
+  not owned, `read` or `mut` is a reference bound with `ref`, whose binding
+  is not owned and writes through. The frame carries `RefFrame` and
+  `PositionalRooted`, and `cells` covers only the other variables, so a
+  reference's referent need not hold a value.
+- **Readers and writers**: each read of a variable or a list in the
+  typing (`ScalarTypedAs`, `ListReceiver`) records that the variable is no
+  reference. A write needs a variable that may change: an assignment's
+  target is owned or `mut`, a list that is changed is owned
+  (`ScalarCell.list_owned`), and a call passes `mut` only variables that
+  may change (`MutChangeable`, `requireMutableVar`).
+- **Cleanup** (`CleanupBindings`, `Owners`, `Borrowed`): references are
+  left out, since the function does not own them.
+
+`MojoGrimoireTest/Soundness/SharedFrame.lean` shows the conditions are not
+vacuous: a frame holds with `r` and `x` in one cell and two `read`
+parameters in another, a write to `x` keeps it, and binding `ref r = y`
+keeps any frame, whether or not `y` holds a value.
+
+Not done here:
+
+- **Paths.** `ParamCells.cells`, `Borrowed` and `CleanupBindings.borrowed`
+  still bind a variable at the root of its cell, as `varBinding` does.
+  A path there needs a path in `ScalarFrame.cells` and in every root read
+  and write. It waits for #34 step 2c.
+- **Initialization of `y` on entry to `r = e`.** It builds on the checker
+  facts of `37-2-check`, which have not merged yet.

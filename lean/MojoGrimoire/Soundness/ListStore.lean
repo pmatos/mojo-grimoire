@@ -2,8 +2,9 @@ import MojoGrimoire.Soundness.ListIndex
 import MojoGrimoire.Soundness.ScalarLocals
 
 /-! Replacing a scalar list cell, appending, popping and storing
-at a fixed index update one list root and preserve the other cells. An
-`Int` literal is stored as an `Int`. -/
+at a fixed index update one list root and preserve the other cells. A variable whose cell
+holds a list is owned, so no other variable that is no reference shares
+the root. An `Int` literal is stored as an `Int`. -/
 
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
@@ -97,12 +98,23 @@ theorem ScalarCell.replaceList {v : VarState} {u : Ty} {es ws : List Value}
     rw [ty] at scalar
     cases scalar
 
-/-- Writing an existing variable's cell with a value that satisfies its
-current typing does not change the variables of the frame. -/
+/-- A variable whose cell holds a list is owned: the cell of a variable the
+function does not own holds a scalar. -/
+theorem ScalarCell.list_owned {v : VarState} {es : List Value} (cell : ScalarCell v (.list es)) :
+    v.access = .owned :=
+  Classical.byContradiction fun free => by
+    have scalar := cell.borrowed free
+    generalize v.ty = t at scalar
+    cases scalar
+
+/-- Writing a list into an existing variable's cell with a value that
+satisfies its current typing does not change the variables of the frame:
+the variable is owned, so no other variable shares its cell. -/
 theorem ScalarFrame.writeSame {prog : Program} {store : Array Value} {vars : List VarState} {env : Env}
-    {v : VarState} {loc : Nat} {w : Value} (frame : ScalarFrame prog store vars env)
+    {v : VarState} {loc : Nat} {ws : List Value} (frame : ScalarFrame prog store vars env)
     (found : vars.find? (·.name == v.name) = some v) (lookup : env.lookup v.name = some (varBinding loc v))
-    (cell : ScalarCell v w) : ScalarFrame prog (store.set! loc w) vars env :=
-  setVar_found_self found ▸ frame.write lookup cell
+    (cell : ScalarCell v (.list ws)) : ScalarFrame prog (store.set! loc (.list ws)) vars env :=
+  setVar_found_self found ▸ frame.writeVar (List.mem_of_find?_eq_some found) rfl rfl rfl
+    (by rw [cell.list_owned]; nofun) lookup cell
 
 end MojoGrimoire.Soundness

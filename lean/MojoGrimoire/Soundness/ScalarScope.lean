@@ -154,12 +154,13 @@ theorem RunsStmt.declare {prog res vars x t init} (fresh : ∀ u ∈ vars, u.nam
 leaving the names in scope unchanged. -/
 theorem RunsStmt.assign {prog res vars e} {old new : VarState} (member : old ∈ vars)
     (name : new.name = old.name) (type : new.ty = old.ty)
-    (access : new.access = old.access) (typed : ScalarTyped prog vars e old.ty) (value : ValueTy old.ty)
+    (access : new.access = old.access) (writable : old.access = .owned ∨ old.access = .mutable)
+    (typed : ScalarTyped prog vars e old.ty) (value : ValueTy old.ty)
     (newCell : ∀ w, ScalarValue old.ty w → ScalarCell new w) :
     RunsStmt prog res vars (setVar.go new vars) true (.assign (.var old.name) e) := by
   apply RunsStmt.ofExec
   intro fuel env m calls frame
-  apply (execScalarAssign frame member name type access typed value newCell false calls).weaken
+  apply (execScalarAssign frame member name type access writable typed value newCell false calls).weaken
   rintro _ store ⟨rfl, after, confined⟩
   exact ScopePost.same after (setVar_names new vars) confined
 
