@@ -22,7 +22,8 @@ open MojoSpecSite
 
 /-!
 The sections of soundness on lists: the `List*` modules under
-`MojoGrimoire.Soundness`, but the fragments and the `*Elab` modules.
+`MojoGrimoire.Soundness`, but the fragments, their soundness theorems and
+the `*Elab` modules.
 A new section goes in reading order (`docs/decisions/spec.md#every-module-from-the-first`).
 -/
 

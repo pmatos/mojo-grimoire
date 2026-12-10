@@ -23,5 +23,5 @@ In a function that owns nothing to destroy, placing the destructions keeps an el
 ```pins
 MojoGrimoire.Soundness.tempPlace_index 16877862484109626273
 
-MojoGrimoire.Soundness.elabPlace_index 9638629350252435264
+MojoGrimoire.Soundness.elabPlace_index 12999669997740956253
 ```

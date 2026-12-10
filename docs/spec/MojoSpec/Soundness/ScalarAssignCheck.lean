@@ -45,11 +45,11 @@ MojoGrimoire.Soundness.ScalarAssign.scalarConstructed 2925619671411469128
 
 MojoGrimoire.Soundness.ScalarAssign.partEndReads 14388803718575027094
 
-MojoGrimoire.Soundness.ScalarAssign.assignedSource 11456089863342514111
+MojoGrimoire.Soundness.ScalarAssign.assignedSource 17124019277947981880
 
 MojoGrimoire.Soundness.checkedScalarAssign 16236721549637731222
 
 MojoGrimoire.Soundness.ScalarAssign.assignmentValueReads 3061787732288905432
 
-MojoGrimoire.Soundness.ScalarAssign.assignedRootSource 7053212692911665085
+MojoGrimoire.Soundness.ScalarAssign.assignedRootSource 17517115147066427487
 ```

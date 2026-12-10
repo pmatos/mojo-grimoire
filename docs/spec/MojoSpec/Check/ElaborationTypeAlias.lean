@@ -55,7 +55,7 @@ MojoGrimoire.Check.TypeCleanup.Aligned.symm 12477020934532294866
 
 MojoGrimoire.Check.TypeCleanup.Aligned.find 1708201417798098939
 
-MojoGrimoire.Check.TypeCleanup.Same 2393896368127902761
+MojoGrimoire.Check.TypeCleanup.Same 11596092603906473488
 
 MojoGrimoire.Check.TypeCleanup.Same.fwd 14772634105665582181
 
@@ -97,7 +97,7 @@ MojoGrimoire.Check.TypeCleanup.Schedule 1465240451332468659
 
 MojoGrimoire.Check.TypeCleanup.end_target 16471649515732572314
 
-MojoGrimoire.Check.TypeCleanup.Kept 12796322776638368755
+MojoGrimoire.Check.TypeCleanup.Kept 9731540686842574128
 
 MojoGrimoire.Check.TypeCleanup.drop_block 9100323398561865829
 

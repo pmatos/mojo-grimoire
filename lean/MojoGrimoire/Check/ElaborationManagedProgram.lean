@@ -1,7 +1,6 @@
 import MojoGrimoire.Check.ElaborationValidation
 import MojoGrimoire.Check.ElaborationPassBody
 import MojoGrimoire.Check.ElaborationFold
-import MojoGrimoire.Check.ElaborationIndex
 
 /-!
 Direct checking of a source program with any number of managed parameter
@@ -61,12 +60,12 @@ theorem fold_bodies (p : Program) (h : PassProgram p) (a b : FunDecl) (pair : Lo
 
 theorem checkElaborated_passProgram (s : SourceProgram) (fragment : PassProgram s.core) (accepted : checkProgram s.core = .ok ()) :
     checkElaborated (elaborateSource s) = .ok () := by
-  apply checkElaborated_of_bodies s (programFolds_elabProgram _) (indexedCalls_elabProgram _) _ _ _ accepted
-  · intro strict _
+  apply checkElaborated_of_bodies s (programFolds_elabProgram _) _ _ _ accepted
+  · intro strict
     apply selection _ fragment strict
     intro a b same r events ok
     exact ⟨events, (same .type .ends (by intro eq; cases eq)).trans ok⟩
-  · intro strict _
+  · intro strict
     apply selection _ fragment strict
     intro a b same ok
     rw [show b .flow .ends = a .flow .ends from same .flow .ends (by intro eq; cases eq)]

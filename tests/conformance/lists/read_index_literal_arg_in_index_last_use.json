@@ -1,0 +1,14 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "pz 4",
+    "drop 4",
+    "bump 2",
+    "del 2",
+    "pick 4 2",
+    "20",
+    "end"
+  ],
+  "class": null,
+  "diagnostic": null
+}

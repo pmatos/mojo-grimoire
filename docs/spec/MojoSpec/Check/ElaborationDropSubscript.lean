@@ -10,11 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-The check of an index runs in a state with its own setting of temporary origins, and restores it, so it is tracked when its body is. An index of a list or an array that is no place, list literal or string is checked as a value whose implicit copy comes last, and a failure there always fails again. A second wrapper around an index releases its places once the index is checked: an empty inner wrapper checks as the operation it wraps, a binary operation included, and the releases keep the shape.
-
-:::readable MojoGrimoire.Check.TypeCleanup.indexStateOf MojoGrimoire.Check.TypeCleanup.inIndex_run MojoGrimoire.Check.TypeCleanup.Start.index MojoGrimoire.Check.TypeCleanup.tracks_inIndex
-*Definition: the index state.* The check of an index runs from the state whose temporary origins are rejected as strictly as an index's, and restores the setting. A start in that state is a start for the same releases, and the check is tracked when its body is.
-:::
+An index of a list or an array that is no place, list literal or string is checked as a value whose implicit copy comes last, and a failure there always fails again. A second wrapper around an index releases its places once the index is checked: an empty inner wrapper checks as the operation it wraps, a binary operation included, and the releases keep the shape.
 
 :::readable MojoGrimoire.Check.TypeCleanup.tracks_expect MojoGrimoire.Check.TypeCleanup.tracks_expectArg
 The check that a type is the expected one, as a value or as an argument, tracks itself.
@@ -29,14 +25,6 @@ Releases of nothing change nothing, so an empty wrapper checks as the operation 
 :::
 
 ```pins
-MojoGrimoire.Check.TypeCleanup.indexStateOf 11607428179453383491
-
-MojoGrimoire.Check.TypeCleanup.inIndex_run 17116226737823363121
-
-MojoGrimoire.Check.TypeCleanup.Start.index 9569150520549870400
-
-MojoGrimoire.Check.TypeCleanup.tracks_inIndex 5845309368881959903
-
 MojoGrimoire.Check.TypeCleanup.tracks_expect 12337550182217969426
 
 MojoGrimoire.Check.TypeCleanup.tracks_expectArg 886139774364396758
