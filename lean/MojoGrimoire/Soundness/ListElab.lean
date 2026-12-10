@@ -312,7 +312,7 @@ theorem elabFun_struct {L R : List Name} {P : List (Name × Ty)} (prog : Program
       scanBlock_parts_nil prog L R P h (paramEnv ps) [] (startHeld ps) []]
   simp only at params h slots owned fresh partsNil
   have locals : ListLocalTypes L (paramEnv ps) := listLocalTypes_params ps fresh
-  simp [elabFun, outResult, resNone, tempBlock_struct prog fragment _ locals 0 body h, elabBody, owned, slots,
+  simp [elabFun, outResult, resNone, tempBlock_struct prog fragment _ locals 0 body h, elabBody_live, owned, slots,
     partsNil, paramParts, MojoGrimoire.Check.union, drops, MojoGrimoire.Elab.Slots.partsUnder]
   exact elabBlock_struct _ fragment rfl locals body _ h
 

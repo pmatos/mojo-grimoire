@@ -157,7 +157,7 @@ theorem elabFun_empty_accepts (p : Program) (fd : FunDecl) (s : State) (stage : 
   have preamble := entry_accepts p fd s stage (slotsOf none [] fd.params) (paramEnv fd.params) [] (signature_distinct _ _ signature)
   cases hres : fd.resultOut with
   | none =>
-    simpa [elabFun, hres, outResult_nil resNone, body, tempBlock, elabBody, elabBlockLive,
+    simpa [elabFun, hres, outResult_nil resNone, body, tempBlock, elabBody_live, elabBlockLive,
       List.append_nil, partsNil, assignedParts, orderedParts, scanBlock, scanStmt, declaredBlock, paramEnv,
       paramParts, slotsOf, paramSlots, MojoGrimoire.Elab.Slots.partsUnder] using preamble
   | some pp => simp [hres] at resNone

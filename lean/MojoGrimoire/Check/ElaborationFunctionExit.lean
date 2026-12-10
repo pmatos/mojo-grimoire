@@ -172,7 +172,7 @@ theorem empty_body_exit (p env : Program) (fd : FunDecl) (sig : FunDecl) (s : St
   refine ⟨t,?_,live,ev,ending,complete_exit env t ending⟩
   cases hres : fd.resultOut with
   | none =>
-    simpa [elabFun,hres,empty,tempBlock,elabBody,elabBlockLive,declaredBlock,slotsOf,union,targets,params,start,
+    simpa [elabFun,hres,empty,tempBlock,elabBody_live,elabBlockLive,declaredBlock,slotsOf,union,targets,params,start,
       outResult_nil resNone, assignedParts, orderedParts, scanBlock, scanStmt, paramEnv, paramParts,
       MojoGrimoire.Elab.Slots.partsUnder] using run
   | some pp => simp [hres] at resNone

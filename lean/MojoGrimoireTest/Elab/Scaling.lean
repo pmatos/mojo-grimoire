@@ -5,9 +5,11 @@ Tests of the cost of elaborating deeply nested `if` statements (#304),
 also inside a loop. No `if` walks its branches again to find the slots
 live before it, so the work grows linearly with the depth: twice the depth
 costs about twice the work, not four times. Nested loops are tested at a
-small depth, where the walk of each loop's body for its liveness (#811)
-still costs little, and the scan for assigned parts, which scans no loop
-body twice (#834), alone at a large one. The work is
+large depth too: no loop walks its body again to find the slots live
+before it, which it reads from the summaries of the body's liveness
+(#811), even where a field that each loop's body refills holds a value
+until the loop's variable dies. The scan for assigned parts, which scans
+no loop body twice (#834), is tested alone. The work is
 counted in heartbeats, the allocations that Lean counts, which do not
 depend on the load of the machine. The bodies are built as syntax, so the
 size of their source, which grows with the square of the depth through its
@@ -31,6 +33,19 @@ private def loops (inner : List Stmt) : Stmt := .whileLoop (.binary .lt a (.int 
 
 private def ifLoops (inner : List Stmt) : Stmt := ifs [loops inner]
 
+private def w : Place := .var "w"
+
+/-- A loop whose body ends by refilling the field `w.a`. -/
+private def refillLoops (inner : List Stmt) : Stmt :=
+  .whileLoop (.binary .lt a (.int 0)) (inner ++ [.assign (.field w "a") (.call "C" [])])
+
+/-- The structs `C`, with no field, and `W`, with two fields of type `C`. -/
+private def structs : List StructDecl :=
+  [{ name := "C", fields := [], copying := .none, fieldwiseInit := false, init := none,
+     deinit := none, methods := [] },
+   { name := "W", fields := [("a", .struct "C"), ("b", .struct "C")], copying := .none,
+     fieldwiseInit := true, init := none, deinit := none, methods := [] }]
+
 /-- The function `main` whose body is `var a = 1` followed by `block`. -/
 private def mainOf (block : List Stmt) : FunDecl :=
   ⟨"main", [], .noneType, .decl "a" .int (some (.int 1)) :: block, none⟩
@@ -39,6 +54,13 @@ private def mainOf (block : List Stmt) : FunDecl :=
 private def elaborated (block : List Stmt) : Nat :=
   let fd := mainOf block
   (elabFun { structs := [], funs := [fd] } fd).body.length
+
+/-- The size of the elaborated body of `f(var w: W)` whose body is `var a = 1`
+followed by `block`. -/
+private def elaboratedFields (block : List Stmt) : Nat :=
+  let fd : FunDecl := ⟨"f", [⟨.owned, "w", .struct "W"⟩], .noneType,
+    .decl "a" .int (some (.int 1)) :: block, none⟩
+  (elabFun { structs, funs := [fd] } fd).body.length
 
 /-- One more than the number of the assigned parts of that body. -/
 private def scanned (block : List Stmt) : Nat :=
@@ -73,12 +95,17 @@ private def linear (name : String) (body : Nat → List Stmt) (n : Nat)
 #eval linear "if in a loop" (fun n => [loops (nested ifs n)]) 2000
 
 -- Loops nested 8 and 16 deep, directly and each inside an `if`, through
--- the whole elaboration. Then the scan for assigned parts alone, 2,000 and
--- 4,000 deep, which the first checks guard: a scan that took time
--- exponential in the depth would fail them, not hang here.
+-- the whole elaboration, then 500 and 1,000 deep, and loops that refill
+-- the field `w.a` 250 and 500 deep, so that the walks of #811 fail them.
+-- Then the scan for assigned parts alone, 2,000 and 4,000 deep, which the
+-- first checks guard: a scan that took time exponential in the depth would
+-- fail them, not hang here.
 #eval do
   linear "loop" (nested loops) 8
   linear "loop in an if" (nested ifLoops) 8
+  linear "loop, deep" (nested loops) 500
+  linear "loop in an if, deep" (nested ifLoops) 500
+  linear "loop refilling a field" (nested refillLoops) 250 elaboratedFields
   linear "assigned parts of loops" (nested loops) 2000 scanned
   linear "assigned parts of loops in an if" (nested ifLoops) 2000 scanned
 

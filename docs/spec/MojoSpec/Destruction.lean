@@ -2,14 +2,21 @@ import VersoManual
 import MojoSpecSite.ReadableElab
 import MojoSpec.Elab.Live
 import MojoSpec.Elab.Origins
+import MojoSpec.Elab.LiveFormula
+import MojoSpec.Elab.LiveSummary
+import MojoSpec.Elab.LiveSummaryStmt
+import MojoSpec.Elab.LiveTree
 import MojoSpec.Elab.Temps
 import MojoSpec.Elab.Late
 import MojoSpec.Elab.Operands
 import MojoSpec.Elab.Operations
 import MojoSpec.Elab.Return
 import MojoSpec.Elab.Parts
+import MojoSpec.Elab.Assign
+import MojoSpec.Elab.ElaborateCongr
 import MojoSpec.Elab.Elaborate
 import MojoSpec.Elab.ElaborateLive
+import MojoSpec.Elab.ElaborateTree
 import MojoSpec.Elab.InPlace
 import MojoSpec.Elab.Strip
 import MojoSpec.Elab.Source
@@ -36,6 +43,14 @@ explicit as a `drop` of the value, so that execution destroys only what a
 
 {includeReadable "." MojoGrimoire.Elab.Origins "The origins of references" MojoSpec.Elab.Origins (level := 1)}
 
+{includeReadable "." MojoGrimoire.Elab.LiveFormula "Formulas over the live slots" MojoSpec.Elab.LiveFormula (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.LiveSummary "Summaries of liveness" MojoSpec.Elab.LiveSummary (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.LiveSummaryStmt "Summaries of statements" MojoSpec.Elab.LiveSummaryStmt (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.LiveTree "The summaries of a body" MojoSpec.Elab.LiveTree (level := 1)}
+
 {includeReadable "." MojoGrimoire.Elab.Temps "Temporaries of returned references" MojoSpec.Elab.Temps (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.Late "Subscripts read late" MojoSpec.Elab.Late (level := 1)}
@@ -48,9 +63,15 @@ explicit as a `drop` of the value, so that execution destroys only what a
 
 {includeReadable "." MojoGrimoire.Elab.Parts "The assigned parts of a body" MojoSpec.Elab.Parts (level := 1)}
 
+{includeReadable "." MojoGrimoire.Elab.Assign "Assignments" MojoSpec.Elab.Assign (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.ElaborateCongr "Only which slots are live" MojoSpec.Elab.ElaborateCongr (level := 1)}
+
 {includeReadable "." MojoGrimoire.Elab.Elaborate "Points of destruction" MojoSpec.Elab.Elaborate (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.ElaborateLive "The liveness of the explicit form" MojoSpec.Elab.ElaborateLive (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.ElaborateTree "Destruction from the summaries" MojoSpec.Elab.ElaborateTree (level := 1)}
 {includeReadable "." MojoGrimoire.Elab.InPlace "Values built in place" MojoSpec.Elab.InPlace (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.Strip "Destruction adds only drops" MojoSpec.Elab.Strip (level := 1)}

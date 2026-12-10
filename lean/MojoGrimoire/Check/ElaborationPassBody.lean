@@ -93,11 +93,11 @@ theorem lowered_passes (p : Program) (fd : FunDecl) (n : Nat) (body : fd.body = 
     simp [assignedParts, orderedParts, scanBlock]
   cases h : fd.resultOut with
   | none =>
-    simp [elabFun,h,h',outResult,body,elabBody,temp_passes,declared_passes,live_passes,tempBlock,elabBlockLive,
+    simp [elabFun,h,h',outResult,body,elabBody_live,temp_passes,declared_passes,live_passes,tempBlock,elabBlockLive,
       declaredBlock,passes,partsNil,partsNilEmpty,paramParts,paramEnv,slotsOf,paramSlots,
       MojoGrimoire.Elab.Slots.partsUnder]
   | some po =>
-    simp [elabFun,h,h',outResult,body,elabBody,temp_passes,declared_passes,live_passes,tempBlock,elabBlockLive,
+    simp [elabFun,h,h',outResult,body,elabBody_live,temp_passes,declared_passes,live_passes,tempBlock,elabBlockLive,
       declaredBlock,skipEntry_append_passes,partsNil,partsNilEmpty,paramParts,paramEnv,slotsOf,paramSlots,
       MojoGrimoire.Elab.Slots.partsUnder]
 
