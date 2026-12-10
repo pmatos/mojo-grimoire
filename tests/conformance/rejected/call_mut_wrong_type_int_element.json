@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "invalid call to 'mu': l-value of type 'Int' cannot be converted to reference of type 'Bool'"
+}
