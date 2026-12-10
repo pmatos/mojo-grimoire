@@ -17,10 +17,9 @@ records a change of each place passed `mut`
 (`changedArgs_cons_mutable_place`), and a change of `r` is recorded on `y`
 (`changePlace_refVar`).
 
-These are facts about the parts of a call. The restated frame of step 2 of
-#37 (`37-2-frame`), and then the proof of references to `Int` and `Bool`
-(`RefFunctions`, the feature PR of that step), compose them over the
-whole call. They admit no new program.
+These are facts about the parts of a call. The proof of references to
+`Int` and `Bool` (`RefFunctions`, the feature PR of step 2 of #37)
+composes them over the whole call. They admit no new program.
 -/
 
 namespace MojoGrimoire.Check.RefFacts

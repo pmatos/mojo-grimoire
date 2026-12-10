@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "What validation does with a place, case by case" =>
 
-:::moduleDocs (fingerprint := "5748036948743720345")
+:::moduleDocs (fingerprint := "3138778251488942541")
 :::
 
 Validation finds the variable of a place, types and shapes the place by
@@ -24,8 +24,8 @@ Finding a variable gives the innermost one of its name and changes nothing; look
 A variable has its own type and shape; a field the type its struct declares and the shape of its base with the field; an element the type of an element and the shape of its base with an element step; `q^` the type and shape of `q`.
 :::
 
-:::readable MojoGrimoire.Check.splitPlace_var MojoGrimoire.Check.splitPlace_field MojoGrimoire.Check.indexed_var MojoGrimoire.Check.indexed_field MojoGrimoire.Check.indicesOf_atVar MojoGrimoire.Check.indicesOf_atField MojoGrimoire.Check.checkIndices_eq (fingerprint := "11249613292486013341")
-A variable is its own root with an empty path, and a field extends the path of its base unless the base goes through an element. A variable and a field add no index to check; checking a place's indices types the place first.
+:::readable MojoGrimoire.Check.splitPlace_var MojoGrimoire.Check.splitPlace_field MojoGrimoire.Check.indexed_var MojoGrimoire.Check.indexed_field MojoGrimoire.Check.indicesOf_atVar MojoGrimoire.Check.indicesOf_atField MojoGrimoire.Check.checkIndices_eq MojoGrimoire.Check.throughGetter_index_var MojoGrimoire.Check.checkIndices_var (fingerprint := "16218197222332665444")
+A variable is its own root with an empty path, and a field extends the path of its base unless the base goes through an element. A variable and a field add no index to check; checking a place's indices types each place it indexes as it goes, unless the place goes through a struct's getter. An element of a variable whose type declares neither a getter nor a setter goes through none, and a variable has no index to check.
 :::
 
 :::readable MojoGrimoire.Check.requireInit_eq MojoGrimoire.Check.flowThrow_run (fingerprint := "11238604286528271098")
@@ -71,10 +71,12 @@ place with no origin of its own, or of one that may not change, unless
 values of its type are used by value.
 :::
 
-:::readable MojoGrimoire.Check.indicesOf_index MojoGrimoire.Check.indicesOf_transferred (fingerprint := "6112039604225699434")
+:::readable MojoGrimoire.Check.indicesOf_index MojoGrimoire.Check.indicesOf_transferred (fingerprint := "3178742218983505799")
 *Rule: the indices of a place, one form at a time.* A variable and a field
 are covered above. A
-subscript checks the indices of the place it indexes, rejects a receiver
+subscript checks the indices of the place it indexes, types that place
+when it is asked to, and must then find a type that can be indexed and is
+not a struct with a setter and no getter, then rejects a receiver
 whose type has a setter and no getter, checks its index as an `Int`,
 records a change of an array that may change, and rejects a constant
 index that is negative or past the last element. A transferred place

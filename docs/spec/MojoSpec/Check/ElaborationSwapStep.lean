@@ -7,14 +7,14 @@ open MojoSpecSite
 
 #doc (Manual) "The induction over the checks of expressions" =>
 
-:::moduleDocs (fingerprint := "10494821360236808648")
+:::moduleDocs (fingerprint := "11785435510907550910")
 :::
 
-:::readable MojoGrimoire.Check.SwapPreservation.SwapBelow (fingerprint := "6286773118037552493")
+:::readable MojoGrimoire.Check.SwapPreservation.SwapBelow (fingerprint := "15677751671417352600")
 The checks of an expression, a place, its indices, a call's arguments and a literal's elements call each other on smaller values, or on the same value at a lower level. Each check has a level, and a call on a value has the measure five times the value's size plus the check's level. The measure of every call a check makes is below the measure of the check. The induction holds below a measure when each check gives the same action under the declarations of the explicit form on every value whose measure is below it.
 :::
 
-:::readable MojoGrimoire.Check.SwapPreservation.typePlace_step MojoGrimoire.Check.SwapPreservation.requireOwnOrigin_step MojoGrimoire.Check.SwapPreservation.indicesOf_step MojoGrimoire.Check.SwapPreservation.checkIndices_step MojoGrimoire.Check.SwapPreservation.checkIndex_step (fingerprint := "10354196275699450347")
+:::readable MojoGrimoire.Check.SwapPreservation.typePlace_step MojoGrimoire.Check.SwapPreservation.requireOwnOrigin_step MojoGrimoire.Check.SwapPreservation.indicesOf_step MojoGrimoire.Check.SwapPreservation.checkIndices_step MojoGrimoire.Check.SwapPreservation.checkIndex_step (fingerprint := "18215042094640371840")
 Typing a place, the check that a transferred place has an origin of its own, the checks of a place's indices and of one index, are the same under the declarations of the explicit form when the induction holds below their measure.
 :::
 

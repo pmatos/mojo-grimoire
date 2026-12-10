@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs (fingerprint := "8940586740839054724")
 :::
 
-A variable `r` bound with `ref` to a variable `y` may be `y` only. A valid assignment `r = e` needs a reference that may be changed through, records the change on `y`, as a whole, and then reads `r`. So, where ownership is validated, `r` is still valid after the value and `y` is initialized. `y` is found initialized in the state that the value leaves. The value is evaluated after `y` is read, so `y` holds a value before the assignment wherever validating the value leaves the variables as they were; that condition is not proved here. When every reference in scope points into whole variables, as a reference to an `Int` or a `Bool` variable does, the change invalidates no reference.
+A variable `r` bound with `ref` to a variable `y` may be `y` only. A valid assignment `r = e` needs a reference that may be changed through, records the change on `y`, as a whole, and then reads `r`. So, where ownership is validated, `r` is still valid after the value and `y` is initialized. `y` is found initialized in the state that the value leaves. The value is evaluated after `y` is read, so `y` holds a value before the assignment wherever validating the value leaves the variables as they were; the soundness of references shows it under further conditions. When every reference in scope points into whole variables, as a reference to an `Int` or a `Bool` variable does, the change invalidates no reference.
 
 :::readable MojoGrimoire.Check.RefFacts.VarOrigins (fingerprint := "2478389655184488825")
 *Definition: references into whole variables.* The references among the variables in scope point into whole variables when each origin of each of them is a variable.

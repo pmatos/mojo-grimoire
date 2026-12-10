@@ -142,7 +142,7 @@ theorem variableUse {prog : Program} {s : Check.State} {x : Name} {L : List Name
     obtain ⟨access, scalar⟩ :=
       locals.scalar (List.mem_of_find?_eq_some found) (name ▸ out) (by rw [name]; exact notP)
     obtain ⟨rfl, rfl, init⟩ := checkedVariableAs (s := {s with changes := c}) (mode.changes c) found access scalar ok
-    exact ⟨rfl, .var found scalar init⟩
+    exact ⟨rfl, .var found access scalar init⟩
 
 end ScalarCheck
 

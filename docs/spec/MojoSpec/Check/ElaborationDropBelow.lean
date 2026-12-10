@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "The second-pass induction" =>
 
-:::moduleDocs (fingerprint := "15135877184958397808")
+:::moduleDocs (fingerprint := "7516762631779587690")
 :::
 
 The checks of an expression, a place, its indices, a call's arguments and a literal's elements call each other on smaller values, or on the same value at a lower level, and the measure of a call is five times the size of its value plus the level of its check. The induction over the second pass holds below a measure when each of these checks, at a wrapping of a value whose measure is below it, tracks its check of the value from every start that can destroy what the wrapping releases: it follows it, and fails where it fails. A check that gives the places an argument is read from gives them up to the releases in their indices, with the same marks.
@@ -16,7 +16,7 @@ The checks of an expression, a place, its indices, a call's arguments and a lite
 *Definition: places up to releases.* The places an argument is read from, with the mark after it, are related to others when they are equal once every place is erased, with the same marks.
 :::
 
-:::readable MojoGrimoire.Check.TypeCleanup.DropBelow (fingerprint := "2386189415401585450")
+:::readable MojoGrimoire.Check.TypeCleanup.DropBelow (fingerprint := "235669135108438336")
 *Definition: the induction below a measure.* The induction holds below a measure when every check of the expression, of the type of an argument, of the arguments' own types, of the elements of a literal, of a literal passed to `len` and its first element, of the arguments of a list built from them, of a place's indices together and one by one, of the origin of a transferred place, of the type of a place, and of the arguments of a call together and one by one, tracks its source check at every wrapping of a value whose measure is below it, from every start that can destroy the places the wrapping releases. The check of one index assumes that a second wrapper around it is only there for hidden cells made inside it.
 :::
 
