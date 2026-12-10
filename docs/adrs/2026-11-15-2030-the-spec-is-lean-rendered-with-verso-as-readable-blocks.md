@@ -17,8 +17,9 @@ Tier: direction; area: spec
   `<details>`, one click away. Every line of a module's declarations is on
   the page.
 - Drift between a block and its Lean fails the build. A block names the
-  declarations it explains and pins a fingerprint of their terms, and of
-  each definition its prose restates. A document explains every declaration
+  declarations it explains and pins a fingerprint of the terms of each,
+  and of each definition its prose restates, one line per declaration in a
+  pins block that ends the document (ADR-2026-12-09-1922). A document explains every declaration
   of its module exactly once, and every module of `lean/MojoGrimoire` that
   defines part of the language is in the spec.
 - **The spec documents the language, not the software.** It specifies Mojo

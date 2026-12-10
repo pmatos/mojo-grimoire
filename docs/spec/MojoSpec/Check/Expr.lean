@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Expressions and arguments: readable blocks" =>
 
-:::moduleDocs (fingerprint := "13865604470883166449")
+:::moduleDocs
 :::
 
 The checking of expressions and of the arguments of calls.
@@ -39,7 +39,7 @@ accepted by `len` and its diagnostic order are described at `lenLiteral`.
 expressions that the destruction of values adds fill and release their
 hidden variables.
 
-:::readable MojoGrimoire.Check.checkExprAs MojoGrimoire.Check.checkOperands MojoGrimoire.Check.typeArg MojoGrimoire.Check.typeArgs MojoGrimoire.Check.ownArgs MojoGrimoire.Check.literalElems MojoGrimoire.Check.lenLiteral MojoGrimoire.Check.lenFirst MojoGrimoire.Check.checkArgs MojoGrimoire.Check.checkArg MojoGrimoire.Check.checkIndices MojoGrimoire.Check.indicesOf MojoGrimoire.Check.checkIndex MojoGrimoire.Check.requireOwnOrigin MojoGrimoire.Check.typePlace (fingerprint := "15665394032010053293")
+:::readable MojoGrimoire.Check.checkExprAs MojoGrimoire.Check.checkOperands MojoGrimoire.Check.typeArg MojoGrimoire.Check.typeArgs MojoGrimoire.Check.ownArgs MojoGrimoire.Check.literalElems MojoGrimoire.Check.lenLiteral MojoGrimoire.Check.lenFirst MojoGrimoire.Check.checkArgs MojoGrimoire.Check.checkArg MojoGrimoire.Check.checkIndices MojoGrimoire.Check.indicesOf MojoGrimoire.Check.checkIndex MojoGrimoire.Check.requireOwnOrigin MojoGrimoire.Check.typePlace
 *Rule: expressions.* An expression is checked from left to right, and has a
 type:
 
@@ -295,3 +295,35 @@ A call of `print` used as a value checks and marks its arguments: a string
 literal is written as it is, and any other value is checked by reference at
 a type `print` writes, and the call has the type $`\mathsf{None}`.
 :::
+
+```pins
+MojoGrimoire.Check.checkExprAs 999562346502038698
+
+MojoGrimoire.Check.checkOperands 7697549876036478116
+
+MojoGrimoire.Check.typeArg 13978017888709057985
+
+MojoGrimoire.Check.typeArgs 12582315713599797543
+
+MojoGrimoire.Check.ownArgs 2008803835443305814
+
+MojoGrimoire.Check.literalElems 17204290826701601277
+
+MojoGrimoire.Check.lenLiteral 2531562060684249992
+
+MojoGrimoire.Check.lenFirst 16909824289789229703
+
+MojoGrimoire.Check.checkArgs 8293291417525801971
+
+MojoGrimoire.Check.checkArg 9662911417024995025
+
+MojoGrimoire.Check.checkIndices 16173432730799309348
+
+MojoGrimoire.Check.indicesOf 4655641463289272613
+
+MojoGrimoire.Check.checkIndex 6390849771335851008
+
+MojoGrimoire.Check.requireOwnOrigin 5381063654492741970
+
+MojoGrimoire.Check.typePlace 16096108209261982616
+```

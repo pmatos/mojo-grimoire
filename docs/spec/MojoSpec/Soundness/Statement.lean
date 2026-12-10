@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Checker soundness" =>
 
-:::moduleDocs (fingerprint := "17178123904809735104")
+:::moduleDocs
 :::
 
 The statement of soundness: a program that validation accepts runs
@@ -15,38 +15,96 @@ without an ownership or a type error. A fragment specifies the syntax
 covered by a proof. Acceptance is validation's verdict, and evaluation
 starts from the program with its destruction made explicit.
 
-:::readable MojoGrimoire.Soundness.Allowed MojoGrimoire.Soundness.SoundOn (fingerprint := "6331403124429071487")
+:::readable MojoGrimoire.Soundness.Allowed MojoGrimoire.Soundness.SoundOn
 For each source program in the fragment that validation accepts, run it, with its destruction made explicit, at the default depth. At every amount of fuel it must finish, exhaust fuel or depth, or stop at an out-of-bounds index. An ownership or type error is excluded.
 :::
 
-:::readable MojoGrimoire.Soundness.run_of_accepted MojoGrimoire.Soundness.SoundOn.run (fingerprint := "3949507236629755500")
+:::readable MojoGrimoire.Soundness.run_of_accepted MojoGrimoire.Soundness.SoundOn.run
 On an accepted program, running it as a whole and executing it with its destruction made explicit give exactly the same outcome, including printed output. Soundness therefore applies to running a program.
 :::
 
-:::readable MojoGrimoire.Soundness.scalarExpr MojoGrimoire.Soundness.scalarArgs MojoGrimoire.Soundness.scalarStmt MojoGrimoire.Soundness.scalarBlock MojoGrimoire.Soundness.ScalarMain (fingerprint := "1202724478339730913")
+:::readable MojoGrimoire.Soundness.scalarExpr MojoGrimoire.Soundness.scalarArgs MojoGrimoire.Soundness.scalarStmt MojoGrimoire.Soundness.scalarBlock MojoGrimoire.Soundness.ScalarMain
 The scalar fragment has a single parameterless `main` returning `None`. Its expressions are integer and Boolean literals, variables, calls whose arguments are themselves expressions of the fragment, whatever the name called, and unary and binary operators. A call may run a function of the program or the standard library's `len`. Its statements are `pass`, scalar declarations (with or without an initializer), assignment to a variable, `print`, `if`, `while`, a call of a function, whose result is discarded, and `return`, with a scalar value or none. The grammar allows arbitrary nesting and places no bound on iteration. Validation supplies the typing and initialization conditions.
 :::
 
-:::readable MojoGrimoire.Soundness.scalarArgs_eq_all MojoGrimoire.Soundness.scalarCall_args (fingerprint := "9846366857627756694")
+:::readable MojoGrimoire.Soundness.scalarArgs_eq_all MojoGrimoire.Soundness.scalarCall_args
 The arguments of a call are in the fragment when each of them is, and those of a call of the fragment are.
 :::
 
-:::readable MojoGrimoire.Soundness.scalarParam MojoGrimoire.Soundness.scalarFun (fingerprint := "17488279221943889577")
+:::readable MojoGrimoire.Soundness.scalarParam MojoGrimoire.Soundness.scalarFun
 A scalar parameter is an `Int` or a `Bool`, passed `read`, `var` or `mut`. A scalar function takes scalar parameters, returns `None`, `Int` or `Bool`, has no origin and has a body in the scalar grammar.
 :::
 
-:::readable MojoGrimoire.Soundness.structFree MojoGrimoire.Soundness.callsFree MojoGrimoire.Soundness.callsFreeArgs MojoGrimoire.Soundness.stmtFree MojoGrimoire.Soundness.blockFree (fingerprint := "12927869162569740263")
+:::readable MojoGrimoire.Soundness.structFree MojoGrimoire.Soundness.callsFree MojoGrimoire.Soundness.callsFreeArgs MojoGrimoire.Soundness.stmtFree MojoGrimoire.Soundness.blockFree
 A call of `f` runs no code of a struct when no struct of the program has the name `f`, which would construct it, and, when `f` names the method `m` of a struct `S` as `S.m`, the program declares no struct `S`. An expression, a list of them, a statement or a block of the scalar grammar runs no code of a struct when none of its calls does; the predicate says nothing of the forms outside that grammar.
 :::
 
-:::readable MojoGrimoire.Soundness.ScalarFunctions MojoGrimoire.Soundness.scalarParam_parts MojoGrimoire.Soundness.scalarFun_parts (fingerprint := "3467803188702073297")
+:::readable MojoGrimoire.Soundness.ScalarFunctions MojoGrimoire.Soundness.scalarParam_parts MojoGrimoire.Soundness.scalarFun_parts
 The fragment of scalar functions has any number of scalar functions, under any names, whose bodies run no code of a struct, beside structs that declare no destructor and that destruction made explicit leaves as they are. No call in a function body constructs a struct, so the program makes no struct value. Validation requires one of them to be `main`. A body may call any of them, itself included, so recursion is part of the fragment.
 :::
 
-:::readable MojoGrimoire.Soundness.structFree_nil MojoGrimoire.Soundness.callsFree_nil MojoGrimoire.Soundness.callsFreeArgs_nil MojoGrimoire.Soundness.stmtFree_nil MojoGrimoire.Soundness.blockFree_nil MojoGrimoire.Soundness.ScalarMain.functions (fingerprint := "827888416537211460")
+:::readable MojoGrimoire.Soundness.structFree_nil MojoGrimoire.Soundness.callsFree_nil MojoGrimoire.Soundness.callsFreeArgs_nil MojoGrimoire.Soundness.stmtFree_nil MojoGrimoire.Soundness.blockFree_nil MojoGrimoire.Soundness.ScalarMain.functions
 In a program with no structs, no call runs code of a struct, nor does any expression, statement or block. The single scalar main is therefore one program of the fragment of scalar functions.
 :::
 
-:::readable MojoGrimoire.Soundness.soundEmptyMain (fingerprint := "1440040450761337491")
+:::readable MojoGrimoire.Soundness.soundEmptyMain
 The explicit empty main has a permitted outcome for every fuel setting, including settings too small to finish the call or its cleanup.
 :::
+
+```pins
+MojoGrimoire.Soundness.Allowed 15060643577264042866
+
+MojoGrimoire.Soundness.SoundOn 5001166791791843054
+
+MojoGrimoire.Soundness.run_of_accepted 3561800294624949411
+
+MojoGrimoire.Soundness.SoundOn.run 12093366696089007864
+
+MojoGrimoire.Soundness.scalarExpr 16465922418264925635
+
+MojoGrimoire.Soundness.scalarArgs 17589647833028811154
+
+MojoGrimoire.Soundness.scalarStmt 12091663686957384568
+
+MojoGrimoire.Soundness.scalarBlock 18193359031514775587
+
+MojoGrimoire.Soundness.ScalarMain 5729158208034963831
+
+MojoGrimoire.Soundness.scalarArgs_eq_all 11625140151017556535
+
+MojoGrimoire.Soundness.scalarCall_args 11519193969044119206
+
+MojoGrimoire.Soundness.scalarParam 18147745119097789393
+
+MojoGrimoire.Soundness.scalarFun 12491432081278672399
+
+MojoGrimoire.Soundness.structFree 11483733773697222081
+
+MojoGrimoire.Soundness.callsFree 10832879260873046147
+
+MojoGrimoire.Soundness.callsFreeArgs 5931845281807045578
+
+MojoGrimoire.Soundness.stmtFree 1821402503343683838
+
+MojoGrimoire.Soundness.blockFree 968485773824949101
+
+MojoGrimoire.Soundness.ScalarFunctions 17744993933507508101
+
+MojoGrimoire.Soundness.scalarParam_parts 14538799793629850790
+
+MojoGrimoire.Soundness.scalarFun_parts 16297564266138025198
+
+MojoGrimoire.Soundness.structFree_nil 10022798209715642854
+
+MojoGrimoire.Soundness.callsFree_nil 18052667095773384105
+
+MojoGrimoire.Soundness.callsFreeArgs_nil 241580495709659488
+
+MojoGrimoire.Soundness.stmtFree_nil 18125379592962763778
+
+MojoGrimoire.Soundness.blockFree_nil 17783150280689771522
+
+MojoGrimoire.Soundness.ScalarMain.functions 4425742144448713088
+
+MojoGrimoire.Soundness.soundEmptyMain 1440040450761337491
+```

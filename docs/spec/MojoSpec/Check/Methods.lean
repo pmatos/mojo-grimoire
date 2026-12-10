@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Methods: readable blocks" =>
 
-:::moduleDocs (fingerprint := "18167679174875806815")
+:::moduleDocs
 :::
 
 The methods that operators and calls need, and the two errors found from
@@ -60,7 +60,7 @@ type is its misfit first, as Mojo reports it.
 The comparisons of arrays and lists, and the operands they read by
 reference, are `MojoGrimoire.Check.Compare`'s.
 
-:::readable MojoGrimoire.Check.binaryMethod MojoGrimoire.Check.reflectedMethod MojoGrimoire.Check.unaryMethod (fingerprint := "7779408371689214238")
+:::readable MojoGrimoire.Check.binaryMethod MojoGrimoire.Check.reflectedMethod MojoGrimoire.Check.unaryMethod
 *Definition: the method of an operator.* $`a + b` calls `__add__` on
 $`a`, and likewise `__sub__`, `__mul__`, `__floordiv__` and `__mod__`
 for $`-`, $`\times`, `//` and `%`; $`<`, $`\le`, $`>`, $`\ge`, $`==`
@@ -74,7 +74,7 @@ $`\mathsf{not}`, $`\mathsf{truth}`, $`\mathsf{and}` and $`\mathsf{or}`
 call `__bool__` on each operand.
 :::
 
-:::readable MojoGrimoire.Check.hasMethod (fingerprint := "2991799410413763253")
+:::readable MojoGrimoire.Check.hasMethod
 *Definition: the methods of a type.* Of the methods that operators and
 calls need, an $`\mathsf{Int}` has every one but `__call__`. A
 $`\mathsf{Bool}` has the comparisons and `__bool__`, and no arithmetic
@@ -85,7 +85,7 @@ has none, nor has $`?`. A string literal, which is only printed, is
 taken to have them all: the model claims nothing of it.
 :::
 
-:::readable MojoGrimoire.Check.overloaded MojoGrimoire.Check.intLiteral (fingerprint := "18342670123492884638")
+:::readable MojoGrimoire.Check.overloaded MojoGrimoire.Check.intLiteral
 *Definition: methods with several overloads.* Of the methods the model
 calls, a list's `pop` has several overloads, and so has `__getitem__`
 of a list or an array, which an index calls. Their misfits are
@@ -95,7 +95,7 @@ them, negation and arithmetic, has the type `IntLiteral`, whose operators
 have several overloads too.
 :::
 
-:::readable MojoGrimoire.Check.operandTy MojoGrimoire.Check.operandTy.formTy MojoGrimoire.Check.operandTy.sameTy (fingerprint := "3678113889965180801")
+:::readable MojoGrimoire.Check.operandTy MojoGrimoire.Check.operandTy.formTy MojoGrimoire.Check.operandTy.sameTy
 *Definition: the type of an operand from its form.* The type of an
 operand is found, without checking or reading it, from its form: a
 literal's, a place's type, the result of the function, struct or method
@@ -112,7 +112,7 @@ that a variable hides, and any other form, gives none, and so does a
 lookup that fails: checking the operand then reports why.
 :::
 
-:::readable MojoGrimoire.Check.lacks MojoGrimoire.Check.missingGetter MojoGrimoire.Check.rejectMissingGetter MojoGrimoire.Check.unaryMisfit (fingerprint := "9706502421731721151")
+:::readable MojoGrimoire.Check.lacks MojoGrimoire.Check.missingGetter MojoGrimoire.Check.rejectMissingGetter MojoGrimoire.Check.unaryMisfit
 *Rule: a method that a type lacks.* A value whose type is known and lacks
 the method $`m` gives `missingMethod` of that type and $`m`. A unary
 operator's misfit is that its operand's type lacks the
@@ -125,7 +125,7 @@ subscript's receiver is typed, before its index (`rejectMissingGetter`).
 :::
 
 
-:::readable MojoGrimoire.Check.seqCompare MojoGrimoire.Check.seqCompare.modelled MojoGrimoire.Check.seqCompare.conforms (fingerprint := "11022081997966745842")
+:::readable MojoGrimoire.Check.seqCompare MojoGrimoire.Check.seqCompare.modelled MojoGrimoire.Check.seqCompare.conforms
 *Definition: comparable arrays and lists.* Two arrays compare when their
 element type conforms to `Comparable`, to order them, or to `Equatable`,
 for $`==` and $`!=`; two lists compare with $`==` and $`!=` when their
@@ -137,7 +137,7 @@ through lists and arrays, is not specified yet, since its conformances are
 not: the comparison is left to the rules of other operators.
 :::
 
-:::readable MojoGrimoire.Check.seqMisfit (fingerprint := "11246379863837844341")
+:::readable MojoGrimoire.Check.seqMisfit
 *Rule: the misfit of a comparison of arrays or lists.* When one operand of
 a comparison is an array or a list that compares, an operand of another
 type is a type mismatch, as it cannot be converted: the right one when the
@@ -147,7 +147,7 @@ whose element type does not conform are `violatedConstraint` of their type
 and the operator's method.
 :::
 
-:::readable MojoGrimoire.Check.seqCallMisfit (fingerprint := "10385639073402509694")
+:::readable MojoGrimoire.Check.seqCallMisfit
 *Rule: the misfit of a comparison method called by name.* A call $`a.m(b)`
 of one of a sequence's comparison methods, whose named operand $`b` has
 another type, is a type mismatch; two sequences of the same type whose
@@ -157,7 +157,7 @@ of the operand, before either is read. A call with another number of
 operands has no misfit here; its arity is reported instead.
 :::
 
-:::readable MojoGrimoire.Check.lenMisfit MojoGrimoire.Check.lenCall (fingerprint := "3315867388520587377")
+:::readable MojoGrimoire.Check.lenMisfit MojoGrimoire.Check.lenCall
 *Rule: a call of `len`.* The built-in `len` takes one list, array or
 $`\mathsf{Int}`, a SIMD vector of width 1, and gives an $`\mathsf{Int}`.
 A string is left to the check of a string outside `print`. Any other type,
@@ -170,7 +170,7 @@ read. Any other number of arguments is `noMatchingInit` of $`?`, once
 they are typed.
 :::
 
-:::readable MojoGrimoire.Check.methodCall (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit) (fingerprint := "8787646258967794582")
+:::readable MojoGrimoire.Check.methodCall (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit)
 *Rule: a method call.* A call $`p.m(e^*)` of a method of signature
 $`\mathit{sig}`, once the indices of $`p` are checked, takes the method's
 receiver by its convention: $`p` is passed as a place, or by value to a
@@ -198,14 +198,14 @@ number of operands than its operator is `arityMismatch`
 before it types the arguments.
 :::
 
-:::readable MojoGrimoire.Check.rejectAfter MojoGrimoire.Check.rejectMisfit (fingerprint := "11752610426316545346")
+:::readable MojoGrimoire.Check.rejectAfter MojoGrimoire.Check.rejectMisfit
 *Rule: an error found from types.* An error found from the types of
 operands, before they are read, is reported once the operands are typed
 in the type phase (`inTypePhase`): an error inside an operand, which Mojo finds as it types it, comes first, and an error of a later
 phase, such as a read of an uninitialized value, comes after it.
 :::
 
-:::readable MojoGrimoire.Check.typedFirst MojoGrimoire.Check.throughGetter (fingerprint := "13884700146837457187")
+:::readable MojoGrimoire.Check.typedFirst MojoGrimoire.Check.throughGetter
 *Rule: typing first.* When a check fails with an error of the type
 phase, what Mojo types before it is typed first, in the type
 phase, and an error found there comes first (`typedFirst`); an error of
@@ -216,7 +216,7 @@ only through the call that inference makes of it, and is left to
 the checks that report its error (`throughGetter`).
 :::
 
-:::readable MojoGrimoire.Check.callOrder MojoGrimoire.Check.arityMisfit (fingerprint := "12698608189931175854")
+:::readable MojoGrimoire.Check.callOrder MojoGrimoire.Check.arityMisfit
 *Rule: the order inside a call.* Mojo reports a call's errors in
 this order: each argument's own expression, in full,
 left to right, the errors of a call nested in it included; the number of
@@ -233,14 +233,14 @@ without copies (`copyChecks`), and a misfit that this finds comes
 first.
 :::
 
-:::readable MojoGrimoire.Check.structMisfit (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit) (fingerprint := "14870806946053105765")
+:::readable MojoGrimoire.Check.structMisfit (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit)
 *Definition: an operator method of the wrong count.* The method $`m` of
 a value of a struct type is an operator method that takes another number
 of operands, `self` among them, than its operator (`operatorMisfit`):
 the error Mojo reports as it resolves the method's signature. A value of any other type has none.
 :::
 
-:::readable MojoGrimoire.Check.rejectNoneCopy (fingerprint := "15599202572189854255")
+:::readable MojoGrimoire.Check.rejectNoneCopy
 *Rule: no copy of `None`.* $`p.\mathsf{copy}()` with $`p` of type
 $`\mathsf{None}` is an unknown attribute: `None` has no `.copy()`, and
 Mojo says that it has no attributes as it types the call, before
@@ -249,7 +249,7 @@ error found while typing it is left to the checks that follow, and the
 state is restored.
 :::
 
-:::readable MojoGrimoire.Check.rejectCalledVar (fingerprint := "3043078157478825986")
+:::readable MojoGrimoire.Check.rejectCalledVar
 *Rule: a called variable.* Within the scope of a variable or a
 parameter, its name is the variable, also before it is initialized: a
 call $`f(e^*)` where $`f` names one hides the function, `len`, `range`,
@@ -260,7 +260,7 @@ struct type declares `__call__` never reaches this rule: inference makes
 the call one of the method.
 :::
 
-:::readable MojoGrimoire.Check.requireInPlace (fingerprint := "1883576444608871049")
+:::readable MojoGrimoire.Check.requireInPlace
 *Rule: an in-place operator on a struct.* A call of a struct's
 `__iadd__`, `__isub__` or `__imul__`, which inference makes of
 $`p \mathrel{+}= e`, $`p \mathrel{-}= e` or $`p \mathrel{\times}= e`,
@@ -269,3 +269,71 @@ the method is looked up and its arguments checked, whatever the convention
 of the method's `self`:
 `immutablePlace` otherwise, as Mojo reports it.
 :::
+
+```pins
+MojoGrimoire.Check.binaryMethod 1928938296895439520
+
+MojoGrimoire.Check.reflectedMethod 2889999009294061668
+
+MojoGrimoire.Check.unaryMethod 4265635288497885926
+
+MojoGrimoire.Check.hasMethod 2991799410413763253
+
+MojoGrimoire.Check.overloaded 3657943199968731800
+
+MojoGrimoire.Check.intLiteral 327852047769240109
+
+MojoGrimoire.Check.operandTy 3134232721851992910
+
+MojoGrimoire.Check.operandTy.formTy 15565239595377262368
+
+MojoGrimoire.Check.operandTy.sameTy 11804614641215829555
+
+MojoGrimoire.Check.lacks 14648264172538743248
+
+MojoGrimoire.Check.missingGetter 18099835363142547355
+
+MojoGrimoire.Check.rejectMissingGetter 17438768939268257624
+
+MojoGrimoire.Check.unaryMisfit 10563125007175787331
+
+MojoGrimoire.Check.seqCompare 4650601441585951876
+
+MojoGrimoire.Check.seqCompare.modelled 11792289843087305905
+
+MojoGrimoire.Check.seqCompare.conforms 10568518150284587079
+
+MojoGrimoire.Check.seqMisfit 11246379863837844341
+
+MojoGrimoire.Check.seqCallMisfit 10385639073402509694
+
+MojoGrimoire.Check.lenMisfit 2731257626479272286
+
+MojoGrimoire.Check.lenCall 17153117132016046916
+
+MojoGrimoire.Check.methodCall 12146635803548889171
+
+MojoGrimoire.Check.operatorArity 178871593714400395
+
+MojoGrimoire.Check.operatorMisfit 9215680027990845174
+
+MojoGrimoire.Check.rejectAfter 10796053347223665177
+
+MojoGrimoire.Check.rejectMisfit 2374949963433748596
+
+MojoGrimoire.Check.typedFirst 12527906039174197249
+
+MojoGrimoire.Check.throughGetter 8183006692171022245
+
+MojoGrimoire.Check.callOrder 1714185693302174864
+
+MojoGrimoire.Check.arityMisfit 10957337802406929653
+
+MojoGrimoire.Check.structMisfit 185020710447029872
+
+MojoGrimoire.Check.rejectNoneCopy 15599202572189854255
+
+MojoGrimoire.Check.rejectCalledVar 3043078157478825986
+
+MojoGrimoire.Check.requireInPlace 1883576444608871049
+```

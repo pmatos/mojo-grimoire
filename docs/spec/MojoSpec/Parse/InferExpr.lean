@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Type inference in expressions: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14662086800359561823")
+:::moduleDocs
 :::
 
 Type inference inside expressions, for `MojoGrimoire.Parse.Infer`.
@@ -118,7 +118,7 @@ one, which keeps its value.
 
 
 
-:::readable MojoGrimoire.Parse.inferPlace MojoGrimoire.Parse.inferExpr MojoGrimoire.Parse.inferArgs MojoGrimoire.Parse.inferArgsWith MojoGrimoire.Parse.inferArg MojoGrimoire.Parse.inferLenArgs MojoGrimoire.Parse.inferLenLiteral MojoGrimoire.Parse.inferList (fingerprint := "11942964552473763687")
+:::readable MojoGrimoire.Parse.inferPlace MojoGrimoire.Parse.inferExpr MojoGrimoire.Parse.inferArgs MojoGrimoire.Parse.inferArgsWith MojoGrimoire.Parse.inferArg MojoGrimoire.Parse.inferLenArgs MojoGrimoire.Parse.inferLenLiteral MojoGrimoire.Parse.inferList
 *Definition: the types of places and expressions.* A variable has its
 declared type, a field the type its struct declares, and an element the
 element type of its list or array, or $`\mathsf{Int}` for the element of
@@ -236,3 +236,21 @@ not move such a value, wherever $`p` is: also an element of a list or an
 array, or a field of one, and before a field or a method, which then take
 $`p` itself.
 :::
+
+```pins
+MojoGrimoire.Parse.inferPlace 8727814849259766149
+
+MojoGrimoire.Parse.inferExpr 2195320005217465118
+
+MojoGrimoire.Parse.inferArgs 9564837831229481954
+
+MojoGrimoire.Parse.inferArg 7016576502457453764
+
+MojoGrimoire.Parse.inferLenArgs 9469553225669911644
+
+MojoGrimoire.Parse.inferLenLiteral 6312817935442669455
+
+MojoGrimoire.Parse.inferList 12924537012160720409
+
+MojoGrimoire.Parse.inferArgsWith 15510219642048331135
+```

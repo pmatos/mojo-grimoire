@@ -14,14 +14,14 @@ pins its fingerprint.
 
 #doc (Manual) "What validation does with a program, case by case" =>
 
-:::moduleDocs (fingerprint := "2178969730773258296")
+:::moduleDocs
 :::
 
 The type phase checks a struct's members, and a program's declarations,
 in the order Mojo reports their errors. Each fact below restates one of
 those checks one case at a time.
 
-:::readable MojoGrimoire.Check.checkStruct_eq MojoGrimoire.Check.checkTypes_eq MojoGrimoire.Check.memberName_eq MojoGrimoire.Check.addGroup_eq MojoGrimoire.Check.orderedMembers_eq MojoGrimoire.Check.repeatedBefore_eq (fingerprint := "10489302942863797968")
+:::readable MojoGrimoire.Check.checkStruct_eq MojoGrimoire.Check.checkTypes_eq MojoGrimoire.Check.memberName_eq MojoGrimoire.Check.addGroup_eq MojoGrimoire.Check.orderedMembers_eq MojoGrimoire.Check.repeatedBefore_eq
 A struct's check visits its members by name, each name's declarations in
 their order and the names in the order they first appear, so a method
 that redefines an earlier one of its name is rejected there; it then
@@ -31,3 +31,17 @@ names of its structs, then visits its declarations in their order, each
 free function's name, its `out` parameters and its signature resolved at
 its place, and last each struct's members.
 :::
+
+```pins
+MojoGrimoire.Check.checkStruct_eq 18032927014111285649
+
+MojoGrimoire.Check.checkTypes_eq 4739448469562570908
+
+MojoGrimoire.Check.memberName_eq 4086852360592063768
+
+MojoGrimoire.Check.addGroup_eq 15895044526409434409
+
+MojoGrimoire.Check.orderedMembers_eq 17271306112048871861
+
+MojoGrimoire.Check.repeatedBefore_eq 2729590887352099874
+```

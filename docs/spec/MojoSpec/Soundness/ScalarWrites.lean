@@ -7,27 +7,61 @@ open MojoSpecSite
 
 #doc (Manual) "Assignments to outer scalar locals" =>
 
-:::moduleDocs (fingerprint := "15715233179326540306")
+:::moduleDocs
 :::
 
 The effects of a scalar block record which existing variables it may assign, independently of the values that determine the path through the block.
 
-:::readable MojoGrimoire.Soundness.falls MojoGrimoire.Soundness.fallsBlock MojoGrimoire.Soundness.scalarWrites MojoGrimoire.Soundness.scalarWritesBlock (fingerprint := "7589154198198570584")
+:::readable MojoGrimoire.Soundness.falls MojoGrimoire.Soundness.fallsBlock MojoGrimoire.Soundness.scalarWrites MojoGrimoire.Soundness.scalarWritesBlock
 Control can reach the end of a statement unless it is a `return`, or a conditional neither of whose arms can finish; it can reach the end of a block when it can reach the end of each statement. A direct assignment may write its named variable. A branch or loop may write any variable that an assignment in a body that can finish may write; a body that always returns contributes nothing to the code after it. A declaration introduces a fresh local and contributes no assignment to an existing one.
 :::
 
-:::readable MojoGrimoire.Soundness.ScalarChange MojoGrimoire.Soundness.ScalarChanges MojoGrimoire.Soundness.ScalarChanges.layout MojoGrimoire.Soundness.ScalarChanges.full (fingerprint := "2978196348546383434")
+:::readable MojoGrimoire.Soundness.ScalarChange MojoGrimoire.Soundness.ScalarChanges MojoGrimoire.Soundness.ScalarChanges.layout MojoGrimoire.Soundness.ScalarChanges.full
 An assignment effect relates the same outer locals in the same order. Their names, types and access modes agree, and definitely full locals stay full. A local is still definitely vacant precisely when it entered vacant and the construct contains no assignment to its name.
 :::
 
-:::readable MojoGrimoire.Soundness.ScalarChanges.unchanged MojoGrimoire.Soundness.ScalarChanges.then_ (fingerprint := "10061568060884590355")
+:::readable MojoGrimoire.Soundness.ScalarChanges.unchanged MojoGrimoire.Soundness.ScalarChanges.then_
 An unchanged scope has the empty assignment effect. For consecutive constructs a local can be assigned when either construct can assign it.
 :::
 
-:::readable MojoGrimoire.Soundness.BlockChanges MojoGrimoire.Soundness.BlockChanges.outer MojoGrimoire.Soundness.BlockChanges.unchanged MojoGrimoire.Soundness.BlockChanges.declare (fingerprint := "17888153447249279863")
+:::readable MojoGrimoire.Soundness.BlockChanges MojoGrimoire.Soundness.BlockChanges.outer MojoGrimoire.Soundness.BlockChanges.unchanged MojoGrimoire.Soundness.BlockChanges.declare
 A block can add new locals at the front. Removing these locals exposes exactly the outer variables and their assignment effects. A declaration extends the prefix by one and leaves the outer cells unchanged.
 :::
 
-:::readable MojoGrimoire.Soundness.ScalarChanges.split MojoGrimoire.Soundness.BlockChanges.then_ (fingerprint := "6748294229283397588")
+:::readable MojoGrimoire.Soundness.ScalarChanges.split MojoGrimoire.Soundness.BlockChanges.then_
 The effects on a scope split between its newly bound variables and its enclosing variables. Consecutive block effects retain every possible assignment to the enclosing scope.
 :::
+
+```pins
+MojoGrimoire.Soundness.falls 6675936423574310902
+
+MojoGrimoire.Soundness.fallsBlock 4846720029356635531
+
+MojoGrimoire.Soundness.scalarWrites 3696495711923631628
+
+MojoGrimoire.Soundness.scalarWritesBlock 16650753318813033654
+
+MojoGrimoire.Soundness.ScalarChange 11138858886666418630
+
+MojoGrimoire.Soundness.ScalarChanges 8767100961577847707
+
+MojoGrimoire.Soundness.ScalarChanges.layout 4780130092830711904
+
+MojoGrimoire.Soundness.ScalarChanges.full 5394703814704211792
+
+MojoGrimoire.Soundness.ScalarChanges.unchanged 12872329443270705036
+
+MojoGrimoire.Soundness.ScalarChanges.then_ 899472562458700924
+
+MojoGrimoire.Soundness.BlockChanges 5502047544613672757
+
+MojoGrimoire.Soundness.BlockChanges.outer 5947797976809829691
+
+MojoGrimoire.Soundness.BlockChanges.unchanged 4663680066546052288
+
+MojoGrimoire.Soundness.BlockChanges.declare 1300266738312242058
+
+MojoGrimoire.Soundness.ScalarChanges.split 8226317800952740799
+
+MojoGrimoire.Soundness.BlockChanges.then_ 446474339854591724
+```
