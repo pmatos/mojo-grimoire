@@ -52,16 +52,13 @@ Each entry follows [the template](decision-log-template.md).
 - Model: n/a
 - Classification: n/a, a pin is not a disagreement
 - Decision and rationale: the reference is the commit of the tag
-  `mojo/v1.2.0`, the newest tag of the 1.2 release line on 2026-11-15.
-  `scripts/build-mojo.sh`, removed by D-0007, built the compiler from a
-  checkout at that commit and refused any other. The Phase 0 baseline at this pin is
-  [phase0-baseline.md](phase0-baseline.md).
+  `mojo/v1.2.0` ([detail](decision-log-d0001.md#decision-and-rationale)).
 
 ### D-0002: a store into a list element after a call that grows the list
 
 - Date: 2026-11-16
 - Mojo release and commit: 1.2.0 (527d069ee11a41ac5320af1f9402db0a66b2b868);
-  reproduces unchanged on the pinned nightly 1.3.0.dev2026111905 (D-0007)
+  reproduces unchanged on the nightly pinned by D-0007
 - Program: `tests/conformance/lists/store_after_grow.mojo`
 - Compiler: `xs[0] = bump(xs)`, where `bump` appends to `xs`, locates the
   element before the call and stores into a stale buffer, printing `1 3`
@@ -81,19 +78,15 @@ Each entry follows [the template](decision-log-template.md).
 
 - Date: 2026-11-18, revised 2026-11-19
 - Mojo release and commit: 1.2.0 (527d069ee11a41ac5320af1f9402db0a66b2b868);
-  reproduces unchanged on the pinned nightly 1.3.0.dev2026111905 (D-0007)
-- Programs: thirteen in `tests/conformance/structs/`, from
-  `field_by_field_unset_destroyed.mojo` on, and
-  `rejected/field_by_field_move_all_one_path.mojo`, all listed on
-  [the detail page](decision-log-d0003.md#programs).
+  reproduces unchanged on the nightly pinned by D-0007
+- Programs: thirteen in `tests/conformance/structs/` and one in
+  `rejected/`, listed on [the detail page](decision-log-d0003.md#programs).
 - Compiler: a struct variable whose fields are assigned one by one is
-  destroyed whole even when some were never assigned, running their
-  destructors on whatever memory they hold; it rejects the same shapes
-  when a field was moved out instead
+  destroyed whole even when some were never assigned; it rejects the
+  same shapes when a field was moved out instead
   ([detail](decision-log-d0003.md#compiler)).
 - Model: rejects as `partiallyDestroyed` a variable, or a part assigned
-  whole, that may end with a field never assigned or moved out while it
-  may hold another, on some path
+  whole, that may end partly built on some path
   ([detail](decision-log-d0003.md#model)).
 - Classification: compiler bug, ruled by the human on 2026-11-17 (#51);
   its fixed behaviour, R, ruled on 2026-11-19 (#51), is **provisional**
@@ -128,25 +121,22 @@ Each entry follows [the template](decision-log-template.md).
 
 - Date: 2026-11-19; resolved the same day at the move to the nightly (D-0007)
 - Mojo release and commit: 1.2.0 (527d069ee11a41ac5320af1f9402db0a66b2b868)
-- Programs, in `tests/conformance/basics/`: `int_literal_length_two`,
-  `int_literal_length_three` and `int_literal_length_evaluated`.
+- Programs: three in `tests/conformance/basics/`, `int_literal_length_*`.
 - Compiler: 1.2.0 accepted a list literal of any length where an `Int` is
-  expected, kept its first element, and crashed on an empty one
-  ([detail](decision-log-d0005.md#compiler)).
+  expected ([detail](decision-log-d0005.md#compiler)).
 - Model: rejects a literal of `Int`s of every length but 1 as
   `noMatchingInit` (#154).
 - Classification: compiler bug, ruled by the human on 2026-11-19 (#122),
   provisional.
-- Decision and rationale: the model rejects these literals, as the stdlib
-  documents. The nightly rejects them too, so the three programs agree and
-  `known.json` no longer lists them ([detail](decision-log-d0005.md#resolved-at-the-nightly)).
+- Decision and rationale: the nightly rejects them too, so `known.json`
+  no longer lists them ([detail](decision-log-d0005.md#resolved-at-the-nightly)).
 - Upstream report: none needed, since the nightly fixes it.
 
 ### D-0006: a struct cycle through a list, rejected as non-'Deinitable'
 
 - Date: 2026-11-19
 - Mojo release and commit: 1.2.0 (527d069ee11a41ac5320af1f9402db0a66b2b868);
-  reproduces unchanged on the pinned nightly 1.3.0.dev2026111905 (D-0007)
+  reproduces unchanged on the nightly pinned by D-0007
 - Programs: nine under `tests/conformance/rejected/`, listed on
   [the detail page](decision-log-d0006.md#programs).
 - Compiler: rejects a struct on a cycle of fields whose edges are lists
@@ -166,10 +156,8 @@ Each entry follows [the template](decision-log-template.md).
 ### D-0007: pin the nightly 1.3.0.dev2026111905 as the reference
 
 - Date: 2026-11-19
-- Mojo release and commit: 1.3.0.dev2026111905, which reports
-  `Mojo 1.3.0.dev2026111905 (a549e6a6)`; its own commit is not public, and
-  its source is read at `10c54f6f5bf5725e3da0d189a67735594696a262` of
-  `modular/modular`, "[Release] Pin lockfiles to Mojo 1.3.0.dev2026111905"
+- Mojo release and commit: 1.3.0.dev2026111905
+  ([detail](decision-log-d0007.md#mojo-release-and-commit))
 - Program: n/a
 - Compiler: n/a
 - Model: n/a
@@ -307,7 +295,6 @@ Each entry follows [the template](decision-log-template.md).
   and ten corpus programs, listed on [the detail page](decision-log-d0014.md#programs).
 - Compiler: `var t = True; print(t or ([1] != [[1, 2, 3]]))` runs and
   prints `True` at `-O1`, `-O2` and `-O3`, the default; `-O0` rejects it
-  with "expected 1 elements in the SIMD list literal, found 3"
   ([detail](decision-log-d0014.md#compiler)).
 - Model: rejects it (`noMatchingInit`).
 - Classification: compiler bug, ruled by the human on 2026-11-26 (#324),
@@ -373,3 +360,21 @@ Each entry follows [the template](decision-log-template.md).
   `ref` form once it parses it (#557).
 - Upstream report: not filed; [the draft](compiler-bugs/d0017.json)
   awaits the human.
+
+### D-0018: a loop whose last use of a variable stores into a field destroys it each iteration (provisional)
+
+- Date: 2026-12-10
+- Mojo release and commit: nightly 1.3.0.dev2026111905 (D-0007)
+- Programs: two in `tests/conformance/ownership/`
+  ([detail](decision-log-d0018.md#programs)).
+- Compiler: when the body stores into `w.a` and `w` is not used after the
+  loop, `w` is destroyed whole after each iteration, and the next store
+  destroys the old `w.a` again ([detail](decision-log-d0018.md#compiler)).
+- Model: destroys each value once.
+- Classification: compiler bug, ruled by the human on 2026-12-10 (#776),
+  provisional.
+- Decision and rationale: the fixed compiler destroys each value once, as
+  the pin does when `w` is read after the loop
+  ([evidence](decision-log-d0018.md#evidence)). The model did so already.
+- Upstream report: modular/modular#7759, filed by others;
+  [a comment](compiler-bugs/d0018.json) for it awaits the human.
