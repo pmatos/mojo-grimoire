@@ -14,8 +14,9 @@ Two functions, or two methods of one struct, whose parameters match are
 "redefinition of function 'F' with identical signature", or "redefinition
 of function 'F', cannot overload on argument conventions" when their
 conventions differ but are of one kind, such as `imm` and `mut`. When
-their results differ, it is "redefinition of function 'F', cannot
-overload on return type" instead, whether their conventions are the same
+their results differ in type but do not tell the two apart
+([semantics-subset.md](semantics-subset.md)), it is "redefinition of
+function 'F', cannot overload on return type" instead, whether their conventions are the same
 or only of one kind; the human ruled on 2026-12-10 that it is
 `duplicate` too, matched whole (#761); the rejected alternative was a
 new class. The compiler reports a function's
