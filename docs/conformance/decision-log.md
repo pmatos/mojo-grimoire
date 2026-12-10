@@ -367,9 +367,9 @@ Each entry follows [the template](decision-log-template.md).
 - Mojo release and commit: nightly 1.3.0.dev2026111905 (D-0007)
 - Programs: two in `tests/conformance/ownership/`
   ([detail](decision-log-d0018.md#programs)).
-- Compiler: when the body stores into `w.a` and `w` is not used after the
-  loop, `w` is destroyed whole after each iteration, and the next store
-  destroys the old `w.a` again ([detail](decision-log-d0018.md#compiler)).
+- Compiler: when the body uses `w` only through `w.a`, assigned before
+  any read, and `w` is unused after the loop, `w` is destroyed whole after
+  each iteration and its old `w.a` again ([detail](decision-log-d0018.md#compiler)).
 - Model: destroys each value once.
 - Classification: compiler bug, ruled by the human on 2026-12-10 (#776),
   provisional.

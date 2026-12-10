@@ -11,9 +11,10 @@ def f(var w: W):            # W holds two C, a and b; C prints its id when destr
 ```
 
 Called with `W(C(1), C(2))`, the compiler destroys `w` whole at the end
-of each iteration, and the next store destroys the old `w.a` again, so
-`w.b` is destroyed three times and each new `w.a` twice. The same happens
-when the loop is left by `return`. The specification destroys each value
-once, an old `w.a` at the store that replaces it and the rest of `w`
-where the loop is left: `drop 1`, `it 10`, `drop 10`, `it 11`, `drop 11`,
-`drop 2`, `end`.
+of each iteration and again where the loop is left, and destroys the old
+`w.a` again in the next iteration, so `w.b` is destroyed three times and
+each new `w.a` twice. The same happens when the loop is left by
+`return`. The specification destroys each value once, as it does when `w`
+is used after the loop: an old `w.a` after its last use, and the rest of
+`w` where the loop is left. It prints `drop 1`, `it 10`, `drop 10`,
+`it 11`, `drop 11`, `drop 2`, `end`.
