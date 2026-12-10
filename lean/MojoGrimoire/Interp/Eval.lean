@@ -130,9 +130,9 @@ def dropAll (prog : Program) (fuel : Nat) (env : Env) (ps : List Place) : EvalM 
   | 0 => fail .outOfFuel
   | n + 1 => nested 1 <| ps.forM fun p => do destroyRef (← placeRef prog n env p) (destroy prog n)
 
-/-- The operand `e`: a place, a call returning a reference or a literal
+/-- The operand: a place, a call returning a reference or a literal
 is located, a subscript read late has its arguments evaluated and its
-getter called when the operand is read, and the rest is evaluated. -/
+getter called when the operand is read, and the rest too. -/
 def evalOperand (prog : Program) (fuel : Nat) (env : Env) (e : Expr) : EvalM Operand :=
   match fuel with
   | 0 => fail .outOfFuel
@@ -255,7 +255,7 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
   | 0 => fail .outOfFuel
   | n + 1 => nested 1 do
     let es := match e with | .call _ es | .method _ _ es => es | _ => []
-    let hid := if post.isEmpty then [] else es.map fun a => (tempsIn a).filter post.contains
+    let hid := if post.isEmpty then [] else es.map fun a => fillOrder ((tempsIn a).filter post.contains)
     let fin := fun (k : Nat) (ps : List Pending) (res : EvalM Value) (as : List Arg) => do
       dropAll prog n env early
       if discard then destroy prog n (← res)

@@ -102,6 +102,64 @@ theorem resolve_grows (p : Program) (fuel : Nat) : ∀ stack started s out,
                       · cases step; exact hb) (s :: started) out start loop
                   exact ⟨done.1, fun x mem => done.2 (List.mem_cons_of_mem _ mem), fun _ => done.2 List.mem_cons_self⟩
 
+/-- Resolving the struct that a signature reaches keeps every struct
+resolved, and resolves only more. -/
+theorem resolveReached_grows (p : Program) (started out : List Name) (o : Option Name)
+    (run : resolveReached p started o = .ok out) (inv : Resolved p started) :
+    Resolved p out ∧ started ⊆ out := by
+  cases o with
+  | none =>
+    cases run
+    exact ⟨inv, List.Subset.refl _⟩
+  | some v =>
+    obtain ⟨res, sub, _⟩ := resolve_grows p (p.structs.length + 1) [] started v out run inv
+    exact ⟨res, sub⟩
+
+/-- Resolving the structs that a list of parameters reaches keeps every
+struct resolved, and resolves only more. -/
+theorem resolveParams_grows (p : Program) (who : Name) :
+    ∀ (qs : List Param) (seen started out : List Name),
+      resolveParams p who seen started qs = .ok out → Resolved p started →
+      Resolved p out ∧ started ⊆ out := by
+  intro qs
+  induction qs with
+  | nil =>
+    intro seen started out run inv
+    cases run
+    exact ⟨inv, List.Subset.refl _⟩
+  | cons q qs ih =>
+    intro seen started out run inv
+    unfold resolveParams at run
+    cases hv : validTy p q.ty with
+    | false => simp [hv, throw, throwThe, MonadExceptOf.throw, bind, Except.bind] at run
+    | true =>
+      cases hd : (q.conv == .deinit) with
+      | true => simp [hv, hd, throw, throwThe, MonadExceptOf.throw, bind, Except.bind] at run
+      | false =>
+        simp [hv, hd] at run
+        obtain ⟨st, rs, rest⟩ := bind_ok _ _ run
+        obtain ⟨res, sub⟩ := resolveReached_grows p started st _ rs inv
+        by_cases hs : q.name ∈ seen
+        · simp [hs, throw, throwThe, MonadExceptOf.throw, bind, Except.bind] at rest
+        · simp [hs] at rest
+          obtain ⟨res2, sub2⟩ := ih (q.name :: seen) st out rest res
+          exact ⟨res2, List.Subset.trans sub sub2⟩
+
+/-- A free function's signature keeps every struct resolved, and resolves
+only more. -/
+theorem resolveSignature_grows (p : Program) (started : List Name) (fd : FunDecl) (out : List Name)
+    (run : resolveSignature p started fd = .ok out) (inv : Resolved p started) :
+    Resolved p out ∧ started ⊆ out := by
+  unfold resolveSignature at run
+  obtain ⟨st, rts, rest⟩ := bind_ok _ _ run
+  obtain ⟨res, sub⟩ := resolveParams_grows p fd.name fd.params [] started st rts inv
+  cases hv : (fd.result == .noneType || validTy p fd.result) with
+  | false => simp [hv, throw, throwThe, MonadExceptOf.throw, bind, Except.bind] at rest
+  | true =>
+    simp [hv] at rest
+    obtain ⟨res2, sub2⟩ := resolveReached_grows p st out _ rest res
+    exact ⟨res2, List.Subset.trans sub sub2⟩
+
 theorem forIn_marks {α σ ε : Type} (xs : List α) (f : α → σ → Except ε (ForInStep σ)) (P : σ → Prop)
     (R : σ → σ → Prop) (D : α → σ → Prop) (refl : ∀ b, R b b) (trans : ∀ {a b c}, R a b → R b c → R a c)
     (mono : ∀ {x b c}, D x b → R b c → D x c)
@@ -141,21 +199,31 @@ theorem types_fields (p : Program) (strict : Bool) (missing : List Rejection) (o
           intro h; cases h
         cases d with
         | func k =>
-          have same : ∀ c : TypesAcc, c.2.2.2 = b.2.2.2 → ∃ c', ForInStep.yield c = ForInStep.yield c' ∧
-              Resolved p c'.2.2.2 ∧ b.2.2.2 ⊆ c'.2.2.2 ∧
-              ∀ j ms' sd', Decl.func k = .struct j ms' → p.structs[j]? = some sd' → sd'.name ∈ c'.2.2.2 := by
-            intro c eq; exact ⟨c, rfl, eq ▸ hb, eq ▸ List.Subset.refl _, fun _ _ _ e => by cases e⟩
+          have same : ∀ (started : List Name), Resolved p started → b.2.2.2 ⊆ started →
+              ∀ c : TypesAcc, started = c.2.2.2 →
+              ∃ c', ForInStep.yield c = ForInStep.yield c' ∧
+                Resolved p c'.2.2.2 ∧ b.2.2.2 ⊆ c'.2.2.2 ∧
+                ∀ j ms' sd', Decl.func k = .struct j ms' → p.structs[j]? = some sd' → sd'.name ∈ c'.2.2.2 := by
+            intro started res sub c eq
+            exact ⟨c, rfl, eq ▸ res, eq ▸ sub, fun _ _ _ e => by cases e⟩
           simp only at step
           split at step
           · split at step
             · exact absurd step (thrown _ _ _)
-            · split at step
+            · obtain ⟨_, _, step⟩ := bind_ok _ _ step
+              obtain ⟨_, _, step⟩ := bind_ok _ _ step
+              obtain ⟨started, rsig, step⟩ := bind_ok _ _ step
+              obtain ⟨res, sub⟩ := resolveSignature_grows p b.2.2.2 _ started rsig hb
+              split at step
               · obtain ⟨_, _, step⟩ := bind_ok _ _ step
                 split at step
-                · obtain ⟨_, _, step⟩ := bind_ok _ _ step; cases step; exact same _ rfl
+                · obtain ⟨_, _, step⟩ := bind_ok _ _ step; cases step
+                  exact same started res sub _ rfl
                 · exact absurd step (thrown _ _ _)
-              · obtain ⟨_, _, step⟩ := bind_ok _ _ step; cases step; exact same _ rfl
-          · cases step; exact same _ rfl
+              · obtain ⟨_, _, step⟩ := bind_ok _ _ step; cases step
+                exact same started res sub _ rfl
+          · cases step
+            exact same b.2.2.2 hb (List.Subset.refl _) _ rfl
         | struct k ms' =>
           simp only at step
           split at step
