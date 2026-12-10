@@ -80,13 +80,13 @@ end
 reads and that names nothing in scope, when `x` is one of
 `valueFirstPreludeNames` that the program does not hide and the assignment
 is not an augmented one: such a name, `unknownVariable`, comes before the
-name's immutability. A name in scope is a variable, a name of the prelude,
-or a struct or a function of the program. -/
+name's immutability. A name in scope is a variable, `Self`, a name of the
+prelude, or a struct or a function of the program. -/
 def typeValueFirst (prog : Program) (x : Name) (e : Expr) : CheckM Unit := do
   if valueFirstPreludeNames.contains x && builtinName prog x && !augmentsSelf x e then
     let s ← get
-    let undeclared := fun y => !s.vars.any (·.name == y) && !preludeNames.contains y &&
-      (findStruct prog y).isNone && (findFun prog y).isNone
+    let undeclared := fun y => !s.vars.any (·.name == y) && y != "Self" &&
+      !preludeNames.contains y && (findStruct prog y).isNone && (findFun prog y).isNone
     if let some y := (valueRoots e).find? undeclared then
       throw (CheckError.unknownVariable y)
 

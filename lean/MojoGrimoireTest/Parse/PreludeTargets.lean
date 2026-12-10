@@ -117,6 +117,9 @@ private def prints (ls out : List String) : Bool :=
 #guard rejects ["None = Int + zz"] (.unknownVariable "zz")
 #guard rejects ["None = [None, zz]"] (.unknownVariable "zz")
 #guard rejects ["None = None == zz"] (.unknownVariable "zz")
+#guard rejectsIn (["@fieldwise_init", "struct P(Copyable):", "    var a: Int", "",
+  "    def m(self):", "        None = Self"] ++ mainOf ["print(1)"])
+  (.immutablePlace (.var "None")) "P.m"
 -- A variable, a parameter, a struct or a function of the name hides it.
 #guard prints (mainOf ["var index = 1", "index = 2", "index += 1", "print(index)"]) ["3"]
 #guard prints (["def f(var String: Int) -> Int:", "    String = 4", "    return String"] ++

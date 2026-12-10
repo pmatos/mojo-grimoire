@@ -53,8 +53,8 @@ assignment reads. The roots of a value are the names it reads as
 variables, from left to right. Rejecting a declaration $`x` assigned the
 value $`e`, when $`x` is a name of the prelude whose value comes first and
 $`e` does not augment it, first reports the first root of $`e` that names
-nothing in scope: no variable, no name of the prelude, and no struct or
-function of the program. It then reports that $`x` may not change.
+nothing in scope: no variable, not `Self`, no name of the prelude, and no
+struct or function of the program. It then reports that $`x` may not change.
 
 *Fact: rejecting a declaration fails.* Rejecting a declaration as a target
 never succeeds.
@@ -71,7 +71,7 @@ MojoGrimoire.Check.rejectSubscriptTarget 17118697336925320768
 
 MojoGrimoire.Check.augmentsSelf 16053968489848081586
 
-MojoGrimoire.Check.typeValueFirst 3027172465233784042
+MojoGrimoire.Check.typeValueFirst 16350860887477700853
 
 MojoGrimoire.Check.rejectDeclaration 13826158358927729432
 
