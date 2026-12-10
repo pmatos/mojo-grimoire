@@ -149,6 +149,7 @@ theorem argsKept (prog : Program) : (es : List Expr) → plainArgs es = true →
     obtain ⟨st, sc, sp, se⟩ := argsKept prog es h.2
     refine ⟨by rw [typeArgs.eq_2]; keep_steps, fun _ _ load ps _ _ => ?_, ?_, ?_⟩
     · cases ps <;> (rw [checkArgs.eq_def]; simp only [plainExpr_argChecked load h.1]; keep_steps)
+      all_goals exact Preserves.agrees (ep _ _ _ _) (checkArg_agrees _ _ _ _ _ _ _)
     · rw [printArgs_cons, printArg_value prog (fun _ eq => by rw [eq] at h; simp [plainExpr] at h)
         (fun _ _ _ _ _ => plainExpr_noDrops h.1 _ _ _ _)]
       keep_steps
