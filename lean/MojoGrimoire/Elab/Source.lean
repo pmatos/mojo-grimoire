@@ -1,5 +1,5 @@
 import MojoGrimoire.Core.Source
-import MojoGrimoire.Elab.Strip
+import MojoGrimoire.Elab.StripRead
 
 /-!
 One elaboration maps source syntax to explicitly owned core syntax.

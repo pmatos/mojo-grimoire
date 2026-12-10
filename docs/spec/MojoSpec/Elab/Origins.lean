@@ -78,8 +78,9 @@ only from places that are apart.
 :::
 
 :::readable MojoGrimoire.Elab.scopeAfter MojoGrimoire.Elab.slotsOf
-A function starts with its parameter types and the mutable parameters the
-caller keeps live. Each declaration extends the scope of the statements
+A function starts with its parameter types, the mutable parameters the
+caller keeps live, and the parameters that die field by field, each with
+the names of its fields. Each declaration extends the scope of the statements
 that follow it in the same block. Each reference records the slots that
 its expression can reach through the bindings already in scope. Sibling
 branches start from the same incoming bindings and can use the same
@@ -171,7 +172,7 @@ MojoGrimoire.Elab.apartPlaces 4544523301247015277
 
 MojoGrimoire.Elab.scopeAfter 12994316925325758033
 
-MojoGrimoire.Elab.slotsOf 12381113854694207820
+MojoGrimoire.Elab.slotsOf 5544294781952600615
 
 MojoGrimoire.Elab.liveStmt 11524788117482110765
 
