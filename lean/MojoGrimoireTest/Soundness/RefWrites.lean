@@ -79,8 +79,7 @@ private def twoRefs : String :=
 #guard rejectedInGrammar twoRefs
 
 private def noValue : String :=
-  "def main():\n    var x: Int\n    ref r = x\n    r = 1\n" ++
-  "    print(x)\n"
+  "def main():\n    var x: Int\n    ref r = x\n    r = 1\n"
 
 #guard rejectedInGrammar noValue
 

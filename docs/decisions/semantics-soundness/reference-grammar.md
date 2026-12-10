@@ -169,8 +169,7 @@ an argument was already generic over references (`variableUse`,
 rejection of clashing shapes, as for variables. Both lemmas stay in
 `Check/RefPassing`, which this PR does not change; `checkArg_refMut` is
 now used nowhere, and `checkExclusive_apart` only by
-`checkExclusive_refVar_origin` and `checkExclusive_same` in the same
-module. The parameter `R` of `opListUses` no longer changes what it
+`checkExclusive_same` in the same module. The parameter `R` of `opListUses` no longer changes what it
 admits; it stays so that this PR does not touch every user of the
 grammar, the list fragments' included.
 

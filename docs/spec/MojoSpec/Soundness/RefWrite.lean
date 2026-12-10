@@ -17,7 +17,7 @@ Overwriting a cell that a variable of the scope names, and that holds a scalar, 
 :::
 
 :::readable MojoGrimoire.Soundness.RunsStmt.refAssign
-*Theorem: writing through a reference in the frame.* Let `r` be a reference to an `Int` or a `Bool` whose only origin is a whole variable `y` that is initialized, and let `e` be a scalar expression of the type of `r`. Then `r = e` keeps the variables in scope and their states, and changes only cells of the variables in scope.
+*Theorem: writing through a reference in the frame.* Let `r` be a reference to an `Int` or a `Bool` whose only origin is a whole variable `y` that is initialized, and which may point into no temporary, and let `e` be a scalar expression of the type of `r`. Then `r = e` keeps the variables in scope and their states, and changes only cells of the variables in scope.
 :::
 
 :::readable MojoGrimoire.Soundness.assignVar_found

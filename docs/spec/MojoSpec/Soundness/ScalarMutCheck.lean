@@ -21,7 +21,7 @@ A variable that is no reference bound with `ref` is the one place it may be.
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarCheck.recordScalar MojoGrimoire.Soundness.ScalarCheck.changePlaceReads MojoGrimoire.Soundness.ScalarCheck.changeVarReads
-Recording a change of a scalar variable that is no reference, when every reference bound with `ref` points into a whole variable, appends its shape to the recorded changes and changes nothing else, so it only reads the frame. So does recording a change of any variable, a reference included, when every variable is no reference or a reference into one whole variable.
+Recording a change of a scalar variable that is no reference, when every reference bound with `ref` points into a whole variable, appends its shape to the recorded changes and changes nothing else, so it only reads the frame. Recording a change of any variable, a reference included, also only reads the frame when every variable is no reference or a reference into one whole variable; the change of a reference is recorded on the variable it points into.
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarCheck.requireMutableReads

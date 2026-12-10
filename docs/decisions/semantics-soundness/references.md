@@ -110,7 +110,8 @@ condition, and `ScalarFrame.exit` uses `RefFrame.exit_positional`.
 
 `RefScalars` proves what the run does for reads and writes through a
 reference to an `Int` or a `Bool` variable `y`. The reference is bound to
-`y`'s own reference (`At.var_ref`), so the two share `y`'s cell.
+`y`'s own reference (`At.var_ref`, in `RefRoot`), so the two share `y`'s
+cell.
 
 - **A read loads `y`'s cell** (`readRefVar`): when the cell holds a scalar
   of the type `t` where `y` names it, the read gives it as a value, an
@@ -122,7 +123,9 @@ reference to an `Int` or a `Bool` variable `y`. The reference is bound to
   value". #662 lets the binding itself form without a value, so the
   restated frame (`37-2-frame`) records where `r` points, not that `y`
   holds a value, and initialization is recovered at each use: with
-  `checkedAliasVar` for reads and `checkArg_refMut` for `mut` arguments.
+  `checkedAliasVar` for reads and the typing of the argument
+  (`ScalarTypedAs.refVar`, used by `prepareArg_scalar`) for `mut`
+  arguments.
   For `r = e`, `checkAssign_refVar` gives `y` initialized only after `e`
   is checked; `refAssign_entry` carries it back to entry, under premises
   that step 2 discharges (below).
@@ -209,7 +212,8 @@ and changes no pinned statement.
   also reads a reference (`refVar`), and since its writes PR a call may
   pass a reference `mut`: no two variables it passes `mut` reach the same
   variable (`varRoot`). A write needs a variable that may change: an assignment's
-  target is owned or `mut`, a list that is changed is owned
+  target is owned or `mut`, or a reference that may be changed through,
+  whose root then may change too (`PositionalRooted.rootMutable`), a list that is changed is owned
   (`ScalarCell.list_owned`), and a call passes `mut` only variables that
   may change (`MutChangeable`, `requireMutableVar`).
 - **Cleanup** (`CleanupBindings`, `Owners`, `Borrowed`): references are

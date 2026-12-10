@@ -50,8 +50,8 @@ def mutBindings (env : Env) (args : List Expr) (params : List Param) : Env :=
 
 /-- Every variable a call passes `mut` is bound in the caller's frame, in
 the cell of the variable it reaches: itself, or the variable a reference
-into a whole variable points into. That variable is no reference, is
-bound at the root of its cell, and may change. -/
+into a whole variable points into. That variable is bound at the root
+of its cell, and its access is not `read`. -/
 theorem mutNames_root {prog : Program} {vars : List VarState} {env : Env} {store : Array Value}
     {fd : FunDecl} {args : List Expr} (argsRun : ArgsRun prog vars env fd args)
     (frame : ScalarFrame prog store vars env) {x : Name} (mem : x ∈ mutNames args fd.params) :

@@ -17,7 +17,7 @@ Destroying `None`, or any value that a function of the fragment gives back, chan
 :::
 
 :::readable MojoGrimoire.Soundness.mutBindings MojoGrimoire.Soundness.mutNames_root MojoGrimoire.Soundness.mutNames_bound MojoGrimoire.Soundness.mutBindings_sub
-*Definition: the variables passed `mut`.* They are the variables of the caller whose names the call passes to its `mut` parameters. Each name a call passes `mut` is bound in the caller's frame, in the cell of the variable it reaches: itself, or the variable that a reference into a whole variable points into. That variable is no reference, is bound at the root of its cell, and may change. The variables passed `mut` are variables of the caller.
+*Definition: the variables passed `mut`.* They are the variables of the caller whose names the call passes to its `mut` parameters. Each name a call passes `mut` is bound in the caller's frame, in the cell of the variable it reaches: itself, or the variable that a reference into a whole variable points into. That variable is bound at the root of its cell, and its access is not `read`. The variables passed `mut` are variables of the caller.
 :::
 
 :::readable MojoGrimoire.Soundness.Overwrites.back MojoGrimoire.Soundness.callFun_mut MojoGrimoire.Soundness.Overwrites.past
