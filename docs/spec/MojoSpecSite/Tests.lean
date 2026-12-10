@@ -1,12 +1,13 @@
 import MojoSpecSite
 import MojoSpecSite.Fingerprint
 import MojoSpecSite.Readable
+import MojoSpecSite.Pins
 import MojoSpecSite.Appendix
 
 /-!
-Tests of the fingerprints, of the module checks, of where a readable
-section hides each item's Lean, and of the order and shape of the entry
-files of Appendix A. They run when the
+Tests of the fingerprints, of the pins blocks, of the module checks, of
+where a readable section hides each item's Lean, and of the order and
+shape of the entry files of Appendix A. They run when the
 `MojoSpecSite` library builds, so `scripts/build-spec.sh` runs them.
 -/
 
@@ -110,6 +111,16 @@ private def anonymous := cmd "declaration"
 #guard (proseErrors "f" "#doc x\nThe compiler.\n# Structure\nok\n# Appendix A: x\ncompiler #1\n"
   (chapters := true)).size == 0
 #guard (proseErrors "f" "#doc x\n# Structure\nthe interpreter\n" (chapters := true)).size == 1
+
+/-! A pins block holds one declaration and its fingerprint per line, with comments and blank lines. -/
+
+#guard parsePins "# A comment\n\nMojoGrimoire.f 123\n\n  MojoGrimoire.g 45  \n" ==
+  .ok #[(`MojoGrimoire.f, "123"), (`MojoGrimoire.g, "45")]
+#guard (parsePins "MojoGrimoire.f 123\nMojoGrimoire.f 123\n" matches .error _)
+#guard (parsePins "MojoGrimoire.f\n" matches .error _)
+#guard (parsePins "MojoGrimoire.f 12a\n" matches .error _)
+#guard (parsePins "MojoGrimoire.f 1 2\n" matches .error _)
+#guard parsePins "" == .ok #[]
 
 /-! The entry files of Appendix A come in the order of their leading numbers, then of their names. -/
 

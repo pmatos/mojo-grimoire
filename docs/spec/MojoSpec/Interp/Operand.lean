@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Operands and arguments: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3358431135008724228")
+:::moduleDocs
 :::
 
 The arguments and operands of the evaluator: what a call receives, what
@@ -43,7 +43,7 @@ operands, but after it copies the arguments of `var` parameters
 `Bool` or a `TrivialRegisterPassable` struct, passed to a `read`
 parameter is passed by value: Mojo copies it.
 
-:::readable MojoGrimoire.Interp.Arg MojoGrimoire.Interp.bindParams (fingerprint := "9537028227582858869")
+:::readable MojoGrimoire.Interp.Arg MojoGrimoire.Interp.bindParams
 *Definition: arguments.* A call receives each argument as a place, passed
 by reference to a `read`, `mut`, `ref` or `out` parameter; as a value,
 moved or copied into a `var` parameter, which the callee owns, or copied
@@ -60,7 +60,7 @@ the call binds it. An `out` parameter may receive empty storage to
 initialize.
 :::
 
-:::readable MojoGrimoire.Interp.Operand MojoGrimoire.Interp.Pending MojoGrimoire.Interp.Operand.ofResult (fingerprint := "10486031037740775702")
+:::readable MojoGrimoire.Interp.Operand MojoGrimoire.Interp.Pending MojoGrimoire.Interp.Operand.ofResult
 *Definition: operands read late.* An operand that is a place passed by
 value, or the reference that a call returns, is first only located; it is read once every operand of its
 operation has been evaluated, as Mojo does. A literal operand is a
@@ -82,7 +82,7 @@ of `e` into that temporary. A named temporary occupies the hidden slot
 that the destruction of values gave it.
 :::
 
-:::readable MojoGrimoire.Interp.lateCall MojoGrimoire.Interp.lateTemp (fingerprint := "11019930798790012005")
+:::readable MojoGrimoire.Interp.lateCall MojoGrimoire.Interp.lateTemp
 *Definition: the getter of an operand.* An operand that is a subscript
 read late is a call of its getter, wrapped or not with the drops that
 the destruction of values gave it, and, when it is a temporary origin
@@ -103,7 +103,7 @@ temporary slot. A borrowed integer literal receives its copy after the
 remaining arguments have been evaluated.
 :::
 
-:::readable MojoGrimoire.Interp.Operand.hasGetter MojoGrimoire.Interp.Operand.literalRank MojoGrimoire.Interp.Operand.rank MojoGrimoire.Interp.literalValues MojoGrimoire.Interp.literalValue MojoGrimoire.Interp.Pending.rank MojoGrimoire.Interp.fieldRank MojoGrimoire.Interp.loadFirst (fingerprint := "15505063824008357685")
+:::readable MojoGrimoire.Interp.Operand.hasGetter MojoGrimoire.Interp.Operand.literalRank MojoGrimoire.Interp.Operand.rank MojoGrimoire.Interp.literalValues MojoGrimoire.Interp.literalValue MojoGrimoire.Interp.Pending.rank MojoGrimoire.Interp.fieldRank MojoGrimoire.Interp.loadFirst
 *Definition: reading the operands.* An operation's operands are read in
 four rounds, each in order: the copies into `var` parameters, and into
 struct fields of a `@fieldwise_init` construction, then the subscripts
@@ -112,3 +112,35 @@ which are built then (`hasGetter`), then the other operands, whose literals are 
 then, and last the places that transfers move, once every other operand
 is read.
 :::
+
+```pins
+MojoGrimoire.Interp.Arg 9578070565323236717
+
+MojoGrimoire.Interp.bindParams 7140935817203432807
+
+MojoGrimoire.Interp.Operand 8081881753499091336
+
+MojoGrimoire.Interp.Pending 1362986592600869121
+
+MojoGrimoire.Interp.Operand.ofResult 1072145916266923103
+
+MojoGrimoire.Interp.lateCall 9579388711720883599
+
+MojoGrimoire.Interp.Operand.hasGetter 2101081088892539592
+
+MojoGrimoire.Interp.Operand.rank 10425983482122509052
+
+MojoGrimoire.Interp.Pending.rank 7849093599723314475
+
+MojoGrimoire.Interp.fieldRank 1970424342795373721
+
+MojoGrimoire.Interp.loadFirst 12497056059300213186
+
+MojoGrimoire.Interp.Operand.literalRank 10517400050444779038
+
+MojoGrimoire.Interp.literalValues 8249149869351077566
+
+MojoGrimoire.Interp.literalValue 14749118601984850786
+
+MojoGrimoire.Interp.lateTemp 16220034694972243341
+```

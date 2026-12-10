@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Places, expressions and statements: readable blocks" =>
 
-:::moduleDocs (fingerprint := "6013030504753766793")
+:::moduleDocs
 :::
 
 The places, expressions and statements of the core calculus.
@@ -38,7 +38,7 @@ never has to find a value's last use. That chapter also gives
 each temporary that a returned reference may point into a hidden variable,
 which `temp` fills (`tempName`).
 
-:::readable MojoGrimoire.Core.Place MojoGrimoire.Core.Expr (fingerprint := "12889108974156402859")
+:::readable MojoGrimoire.Core.Place MojoGrimoire.Core.Expr
 *Definition: places and expressions.* A place $`p` names a location that holds a value:
 
 ```grammar MojoGrimoire.Core.Place
@@ -117,7 +117,7 @@ Here $`n` is an integer, $`b` a boolean and $`s` a string literal.
   program contains it either: the destruction of values adds it.
 :::
 
-:::readable MojoGrimoire.Core.Stmt (fingerprint := "5996268315942938883")
+:::readable MojoGrimoire.Core.Stmt
 *Definition: statements.* A statement $`s` is one of the following, where a
 block $`s^*` is a sequence of statements:
 
@@ -153,14 +153,14 @@ holds a value. For example, on leaving a loop, a slot initialized in
 the body can still be empty if the loop ran zero times.
 :::
 
-:::readable MojoGrimoire.Core.tempName MojoGrimoire.Core.isTempName (fingerprint := "7959265706676719582")
+:::readable MojoGrimoire.Core.tempName MojoGrimoire.Core.isTempName
 *Definition: hidden variables.* The $`k`th temporary of a function body
 that the destruction of values names gets the hidden variable $`\%k`
 (`Expr.temp`). No name of a program holds `%`, so no hidden variable is
 a variable of the program, and a name that starts with `%` is one.
 :::
 
-:::readable MojoGrimoire.Core.tempsIn MojoGrimoire.Core.tempsList (fingerprint := "2111201996290306885")
+:::readable MojoGrimoire.Core.tempsIn MojoGrimoire.Core.tempsList
 *Definition: the temporaries of an expression.* These are the hidden
 variables that the `temp` expressions in an expression name, in the order
 evaluation fills them, those inside a temporary's value first; none is in
@@ -170,7 +170,7 @@ makes them and destroys them again. Those made in a call's arguments that
 die at the call die with its temporaries, the last made first.
 :::
 
-:::readable MojoGrimoire.Core.methodCallee MojoGrimoire.Core.calleeMethod MojoGrimoire.Core.inPlaceCallee MojoGrimoire.Core.boolTest (fingerprint := "6298874466711637706")
+:::readable MojoGrimoire.Core.methodCallee MojoGrimoire.Core.calleeMethod MojoGrimoire.Core.inPlaceCallee MojoGrimoire.Core.boolTest
 *Definition: method callees.* A call may name the method $`m` of the
 struct $`S` as a function, $`S.m`, which takes the receiver as its first
 argument, as Mojo's $`S.m(r, \ldots)` does: inference makes such a call of
@@ -186,3 +186,27 @@ that $`p \mathrel{+}= e`, $`p \mathrel{-}= e` and $`p \mathrel{\times}= e`
 call. A call of $`S.\mathtt{\_\_bool\_\_}` with one operand is the test
 of a struct operand that inference makes for `and`, `or` and `not`.
 :::
+
+```pins
+MojoGrimoire.Core.Place 3140173656748331168
+
+MojoGrimoire.Core.Expr 11593910691130889592
+
+MojoGrimoire.Core.Stmt 5996268315942938883
+
+MojoGrimoire.Core.tempName 3102838610598899545
+
+MojoGrimoire.Core.isTempName 15625272700452964888
+
+MojoGrimoire.Core.tempsIn 8982527889792910473
+
+MojoGrimoire.Core.tempsList 9976747767776058091
+
+MojoGrimoire.Core.methodCallee 14960764588044258106
+
+MojoGrimoire.Core.calleeMethod 12376173765103263475
+
+MojoGrimoire.Core.inPlaceCallee 66831210327192047
+
+MojoGrimoire.Core.boolTest 2399614366432885191
+```

@@ -13,27 +13,27 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Declarations: readable blocks" =>
 
-:::moduleDocs (fingerprint := "2905481376168539855")
+:::moduleDocs
 :::
 
 The checks of declarations made as they are resolved, before any body:
 names that must be distinct, a function's signature, and a struct's
 fields and initializers.
 
-:::readable MojoGrimoire.Check.checkDistinct (fingerprint := "11816127125804813338")
+:::readable MojoGrimoire.Check.checkDistinct
 *Rule: declarations.* Names that must be unique are rejected when one
 repeats. The conventions of each declaration's parameters are checked on
 the declaration alone (`MojoGrimoire.Check.Shape`).
 :::
 
-:::readable MojoGrimoire.Check.checkSignature (fingerprint := "9849106702708647902")
+:::readable MojoGrimoire.Check.checkSignature
 *Rule: signatures.* A function's parameters have distinct names and
 declarable types, and its result type is declarable or $`\mathsf{None}`;
 a type in which a variable hides a name is `valueAsType`, and a type that
 names a struct the program does not declare is `unknownVariable`.
 :::
 
-:::readable MojoGrimoire.Check.checkFieldDecls MojoGrimoire.Check.overloadKind MojoGrimoire.Check.initSignature MojoGrimoire.Check.repeatedInit MojoGrimoire.Check.checkCopyField MojoGrimoire.Check.checkInitList MojoGrimoire.Check.checkInitDecls (fingerprint := "5484956108558106915")
+:::readable MojoGrimoire.Check.checkFieldDecls MojoGrimoire.Check.overloadKind MojoGrimoire.Check.initSignature MojoGrimoire.Check.repeatedInit MojoGrimoire.Check.checkCopyField MojoGrimoire.Check.checkInitList MojoGrimoire.Check.checkInitDecls
 *Rule: a struct's fields and initializers.* A struct's fields have
 distinct names, no method has a field's name, its destructor has the
 shape of a destructor (`checkDeinitShape`), and no initializer repeats the
@@ -54,3 +54,23 @@ each is checked for its own shape. A struct whose values a trait makes
 copyable, explicitly or implicitly, has the method `copy`, so a field
 named `copy` redefines it, `duplicate` (`checkCopyField`).
 :::
+
+```pins
+MojoGrimoire.Check.checkDistinct 11816127125804813338
+
+MojoGrimoire.Check.checkSignature 9849106702708647902
+
+MojoGrimoire.Check.checkFieldDecls 7356690539404634447
+
+MojoGrimoire.Check.overloadKind 7576087872825368724
+
+MojoGrimoire.Check.initSignature 10262873763747649089
+
+MojoGrimoire.Check.repeatedInit 2111995008641434021
+
+MojoGrimoire.Check.checkCopyField 3576141401962622404
+
+MojoGrimoire.Check.checkInitList 8296459294733519562
+
+MojoGrimoire.Check.checkInitDecls 1559979498572528658
+```

@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Constructs outside the subset: readable blocks" =>
 
-:::moduleDocs (fingerprint := "5733905642350210485")
+:::moduleDocs
 :::
 
 The constructs outside the subset of Mojo that this specification covers.
@@ -61,7 +61,7 @@ reported, at the line where the statement that holds it starts, or for an
 overload at the line of the `def` that repeats the name, as
 `outside the subset: line N: MESSAGE`.
 
-:::readable MojoGrimoire.Parse.outSelfOutside MojoGrimoire.Parse.loopExit (pin := MojoGrimoire.Parse.loopExits) (fingerprint := "11343499186517442247")
+:::readable MojoGrimoire.Parse.outSelfOutside MojoGrimoire.Parse.loopExit (pin := MojoGrimoire.Parse.loopExits)
 *Definition: two constructs found without their bodies.* A
 $`\mathsf{break}` or $`\mathsf{continue}` statement reads as a call with
 no arguments of a callee of that name (`loopExit`), which names the
@@ -70,7 +70,7 @@ construct. A free function with an `out` parameter named `self`
 result under the name `self`.
 :::
 
-:::readable MojoGrimoire.Parse.funValue (fingerprint := "8318866092176132597")
+:::readable MojoGrimoire.Parse.funValue
 *Definition: a function as a value.* A name that no variable or
 parameter in scope hides, and that a function of the program has, is that
 function used as a value wherever it is the root of a place. A call of the
@@ -79,14 +79,14 @@ name denotes a declaration that may not change: validation rejects it as
 an immutable place.
 :::
 
-:::readable MojoGrimoire.Parse.stdRange (fingerprint := "12363406301872528563")
+:::readable MojoGrimoire.Parse.stdRange
 *Definition: the standard library's `range`.* A call of `range` calls
 the standard library's when no variable or parameter in scope, and no
 struct or function of the program, is named `range`; the second half
 is validation's own test, `builtinRange`.
 :::
 
-:::readable MojoGrimoire.Parse.Place.outside MojoGrimoire.Parse.Place.outsideTarget MojoGrimoire.Parse.Expr.outside MojoGrimoire.Parse.Expr.listOutside MojoGrimoire.Parse.Expr.listOutsidePrint (fingerprint := "13048298521980362884")
+:::readable MojoGrimoire.Parse.Place.outside MojoGrimoire.Parse.Place.outsideTarget MojoGrimoire.Parse.Expr.outside MojoGrimoire.Parse.Expr.listOutside MojoGrimoire.Parse.Expr.listOutsidePrint
 *Definition: constructs in an expression.* The first construct outside
 the subset in an expression, in the order of its text, is a string
 literal outside a call of the standard library's `print`, a call of the
@@ -101,7 +101,7 @@ $`\mathsf{List}[T](\mathsf{range}(\ldots))` is the call of `range` that
 the subset takes, whose own arguments are checked.
 :::
 
-:::readable MojoGrimoire.Parse.foundIn MojoGrimoire.Parse.Stmt.outside MojoGrimoire.Parse.Stmt.blockOutside (fingerprint := "18061198523197436160")
+:::readable MojoGrimoire.Parse.foundIn MojoGrimoire.Parse.Stmt.outside MojoGrimoire.Parse.Stmt.blockOutside
 *Definition: constructs in a block.* The statements are walked in the
 order of the file, each before the statements it holds, and numbered so;
 the walk stops at the first statement that holds a construct. A
@@ -116,7 +116,7 @@ target of an assignment. A $`\mathsf{break}` or $`\mathsf{continue}`
 statement is outside the subset wherever it stands.
 :::
 
-:::readable MojoGrimoire.Parse.overloadOutside (fingerprint := "6462986082105496250")
+:::readable MojoGrimoire.Parse.overloadOutside
 *Definition: overloads outside the subset.* The declarations of a name
 that are overloads (`overloads`) are outside the subset when the subset
 does not resolve their calls (`resolvedName`), or when a call of the program,
@@ -126,7 +126,7 @@ the name, reported at the line of its `def`; each name is decided once, at
 its first repeat.
 :::
 
-:::readable MojoGrimoire.Parse.FunDecl.outside MojoGrimoire.Parse.outsideSubset MojoGrimoire.Parse.parseSubset (fingerprint := "6248447083300354586")
+:::readable MojoGrimoire.Parse.FunDecl.outside MojoGrimoire.Parse.outsideSubset MojoGrimoire.Parse.parseSubset
 *Definition: constructs in a program.* The functions, methods,
 initializers and destructors are walked in the order of the file, each
 with its parameters in scope, and the first construct is reported at the
@@ -137,3 +137,39 @@ the type argument and then the overload on a tie, and otherwise gives the
 program that `parse` gives. The construct is reported as
 `outside the subset: line N: MESSAGE`.
 :::
+
+```pins
+MojoGrimoire.Parse.outSelfOutside 11108583560743598299
+
+MojoGrimoire.Parse.loopExit 4830611942021908259
+
+MojoGrimoire.Parse.loopExits 13999457515259845351
+
+MojoGrimoire.Parse.funValue 8318866092176132597
+
+MojoGrimoire.Parse.stdRange 12363406301872528563
+
+MojoGrimoire.Parse.Place.outside 4495519075832003328
+
+MojoGrimoire.Parse.Place.outsideTarget 2352350681029708533
+
+MojoGrimoire.Parse.Expr.outside 6590119276786475740
+
+MojoGrimoire.Parse.Expr.listOutside 11394459118711181127
+
+MojoGrimoire.Parse.Expr.listOutsidePrint 13352508049179557874
+
+MojoGrimoire.Parse.foundIn 5896131624561175104
+
+MojoGrimoire.Parse.Stmt.outside 3033043642082181719
+
+MojoGrimoire.Parse.Stmt.blockOutside 4361355925463642631
+
+MojoGrimoire.Parse.overloadOutside 6462986082105496250
+
+MojoGrimoire.Parse.FunDecl.outside 84632644658999873
+
+MojoGrimoire.Parse.outsideSubset 9870871517366746047
+
+MojoGrimoire.Parse.parseSubset 11735318370554053964
+```

@@ -14,13 +14,13 @@ when the Lean changes under it.
 
 #doc (Manual) "Overload resolution: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10093773403648406971")
+:::moduleDocs
 :::
 
 Which declaration of an overloaded name a call runs: the one that fits
 its arguments best, as Mojo picks it.
 
-:::readable MojoGrimoire.Check.ArgForm MojoGrimoire.Check.ResArg MojoGrimoire.Check.Candidate MojoGrimoire.Check.Score MojoGrimoire.Check.Pick MojoGrimoire.Check.argConversions MojoGrimoire.Check.ResArg.untypedLiteral MojoGrimoire.Check.argMismatches MojoGrimoire.Check.boundCount MojoGrimoire.Check.scoreArgs MojoGrimoire.Check.candidateScore MojoGrimoire.Check.Score.better MojoGrimoire.Check.pickOverload MojoGrimoire.Check.candidatesIn MojoGrimoire.Check.funCandidates MojoGrimoire.Check.methodCandidates (fingerprint := "4748027444038086931")
+:::readable MojoGrimoire.Check.ArgForm MojoGrimoire.Check.ResArg MojoGrimoire.Check.Candidate MojoGrimoire.Check.Score MojoGrimoire.Check.Pick MojoGrimoire.Check.argConversions MojoGrimoire.Check.ResArg.untypedLiteral MojoGrimoire.Check.argMismatches MojoGrimoire.Check.boundCount MojoGrimoire.Check.scoreArgs MojoGrimoire.Check.candidateScore MojoGrimoire.Check.Score.better MojoGrimoire.Check.pickOverload MojoGrimoire.Check.candidatesIn MojoGrimoire.Check.funCandidates MojoGrimoire.Check.methodCandidates
 
 ```grammar MojoGrimoire.Check.ArgForm
 a
@@ -97,3 +97,37 @@ declarations (`funCandidates`), and those of a method its struct's
 methods of that name (`methodCandidates`), when the program declares
 more than one, each under a name of its own (`candidatesIn`).
 :::
+
+```pins
+MojoGrimoire.Check.ArgForm 4183105274622544309
+
+MojoGrimoire.Check.ResArg 4549397099687181044
+
+MojoGrimoire.Check.Candidate 762262179298920394
+
+MojoGrimoire.Check.Score 14156634775943543667
+
+MojoGrimoire.Check.Pick 3186187803907788269
+
+MojoGrimoire.Check.argConversions 4466191662159522905
+
+MojoGrimoire.Check.ResArg.untypedLiteral 16404918459091361664
+
+MojoGrimoire.Check.argMismatches 4421857004262336456
+
+MojoGrimoire.Check.boundCount 9017663991479258847
+
+MojoGrimoire.Check.scoreArgs 761885029994186914
+
+MojoGrimoire.Check.candidateScore 7812356021619129107
+
+MojoGrimoire.Check.Score.better 9575395356512351949
+
+MojoGrimoire.Check.pickOverload 2114965047628815865
+
+MojoGrimoire.Check.candidatesIn 18037830691762926776
+
+MojoGrimoire.Check.funCandidates 949083168506961551
+
+MojoGrimoire.Check.methodCandidates 4627922350623083509
+```

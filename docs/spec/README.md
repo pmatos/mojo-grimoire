@@ -28,31 +28,44 @@ imports it and renders the section with
 `MojoSpec.lean` includes only the chapters.
 [`MojoSpec/Reference.lean`](MojoSpec/Reference.lean) is the first example.
 
-A block names the declarations it explains, pins with `(pin := …)` each
-further definition its prose restates, and pins their fingerprint:
+A block names the declarations it explains, and pins with `(pin := …)`
+each further definition its prose restates:
 
 ```
-:::readable MojoGrimoire.referenceMojo (pin := MojoGrimoire.MojoVersion) (fingerprint := "…")
+:::readable MojoGrimoire.referenceMojo (pin := MojoGrimoire.MojoVersion)
 *Definition: the reference version.* ...
 :::
 ```
 
+Each of them is pinned to its fingerprint on a line of its own in the
+`pins` code block that ends the document, with a blank line between two
+lines, so that PRs that change different declarations merge without a
+conflict (ADR-2026-12-09-1922):
+
+````
+```pins
+MojoGrimoire.referenceMojo 1234567890
+
+MojoGrimoire.MojoVersion 9876543210
+```
+````
+
 The build fails when a declaration's statement, body, fields or
-constructors change, printing the new signatures and fingerprint. A body
-includes the helpers that Lean generates for it, such as the body of a
-recursive definition and its pattern matchers: read the
-block again against the Lean, correct it, then pin the new fingerprint. It
-also fails when a declaration of the module has no block, when a
-```` ```grammar ```` box misses a constructor or shows one twice, when a
-module's `:::moduleDocs (fingerprint := "…")` pin is stale, and when a module
-under `lean/MojoGrimoire` has no section
+constructors change, printing the new signatures and the lines to set. A
+body includes the helpers that Lean generates for it, such as the body of
+a recursive definition and its pattern matchers: read the block again
+against the Lean, and the module's `/-! -/` docs where they speak of it,
+correct them, then set the lines. It also fails when a declaration of the
+module has no block, when a ```` ```grammar ```` box misses a constructor
+or shows one twice, when the pins block pins a declaration that no block
+names, when a document has no pins block, when a module has `/-! -/` docs and its document no `:::moduleDocs`
+directive, and when a module under `lean/MojoGrimoire` has no section
 ([the checks](../decisions/spec.md#checks-that-keep-the-prose-true-to-the-lean)).
 
 To add a module: write its document under `MojoSpec/`, import it in the
 chapter of its area and add its `{includeReadable}` line there, in reading
-order, build once with `"0"` as
-every fingerprint, and pin the values the build prints after reading each
-block against the Lean.
+order, end the document with an empty pins block, build once, and set
+the lines the build prints after reading each block against the Lean.
 
 ## Modules the spec leaves out
 
