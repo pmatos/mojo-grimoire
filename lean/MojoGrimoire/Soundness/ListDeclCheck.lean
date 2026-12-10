@@ -2,17 +2,42 @@ import MojoGrimoire.Soundness.ScalarDeclCheck
 
 /-!
 Checking the declaration of a list local, `var xs: List[u] = [e₁, …, eₙ]`
-or `List[u]()`, with `u` an `Int` or a `Bool` and scalar elements, none
-of whose calls runs code of a struct. The
-literal is checked as the initializer of the list: each element as an
-owned argument of the type `u`, then each place it reads again once every
-element is evaluated. Success types every element at `u`, and the
-declaration adds the list, initialized, to the variables.
+or `List[u]()`, with `u` an `Int` or a `Bool` and elements that are
+expressions of the fragment. The literal is checked as the initializer of
+the list: each element as an owned argument of the type `u`, then each
+place it reads again once every element is evaluated. Success types every
+element at `u`, and the declaration adds the list, initialized, to the
+variables.
 -/
 
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check
 open ScalarStmtCheck
+
+/-- An expression of the scalar fragment is no literal. -/
+theorem literalPlaceLocs_of_opExpr {prog : Program} {P : List (Name × Ty)} {e : Expr}
+    (h : opExpr prog P e = true) : literalPlaceLocs e = [] := by
+  cases e <;> simp [opExpr, literalPlaceLocs] at h ⊢
+
+/-- A literal of scalar elements has no literal among them, so appending
+the places its elements read once they are built changes nothing. -/
+theorem literalElemLocs_scalar {prog : Program} {P : List (Name × Ty)} {es : List Expr}
+    (exprs : ∀ e ∈ es, opExpr prog P e = true) :
+    ∀ ls : List (List Place × Nat), literalElemLocs es ls = ls
+  | [] => by cases es <;> rfl
+  | (ps, k) :: ls => by
+    cases es with
+    | nil => rfl
+    | cons e es =>
+      have tail := literalElemLocs_scalar (es := es)
+        (fun x mem => exprs x (List.mem_cons_of_mem _ mem)) ls
+      have head := exprs e List.mem_cons_self
+      cases e with
+      | list _ xs => simp [opExpr] at head
+      | int _ | bool _ | place _ | call _ _ | method _ _ _ | unary _ _ | binary _ _ _ =>
+        simp [literalElemLocs, tail]
+      | str _ | transfer _ | copy _ | listInit _ _ | withDrops _ _ _ _ | temp _ _ =>
+        simp [opExpr] at head
 
 /-- Checking a list literal of scalar elements of the type `List[u]`, as a
 value, reads the state and types each element at `u` and the literal at
@@ -21,7 +46,7 @@ theorem checkedListLiteral {prog : Program} {s : Check.State} {u : Ty} {es : Lis
     (mode : ScalarMode s) (fragment : OpFunctions prog) (noTemps : s.vars.any (isTempName ·.name) = false)
     (locals : LocalVars L P s.vars)
     (elem : u = .int ∨ u = .bool) (exprs : ∀ e ∈ es, opExpr prog P e = true)
-    (avoid : ∀ e ∈ es, avoids prog L e = true) :
+    (avoid : ∀ e ∈ es, opListUses prog L e = true) :
     CheckReads (checkExprAs prog false (.list (.list u) es)) s
       (fun t => t = .list u ∧ ∀ e ∈ es, ScalarTypedAs prog (Strict s) s.vars e u) := by
   rw [checkExprAs] <;> try (solve | (intros; contradiction))
@@ -38,10 +63,14 @@ theorem checkedListLiteral {prog : Program} {s : Check.State} {u : Ty} {es : Lis
     exact ArgParam.owned rfl
   have fields : ∀ e ∈ es, opArg prog P e = true := fun e mem => opArg_of_expr (exprs e mem)
   have args := ScalarCheck.scalarArguments fragment locals (.init (.list u)) (typeName (.list u)) .operand
-    es.length es.length _ es params fields fun a mem ref =>
+    es.length es.length _ es params fields (NoMutableElement.owned (by
+      intro prm mem
+      obtain ⟨_, _, rfl⟩ := List.mem_map.mp mem
+      rfl)) fun a mem ref =>
       checkedScalarExpr mode fragment noTemps locals (exprs a mem) (avoid a mem) ref
   apply CheckReads.bind args
   rintro ls ⟨length, typed, -, -⟩
+  rw [literalElemLocs_scalar (P := P) exprs ls]
   apply CheckReads.bind (ScalarCheck.recheckLocsReads prog s ls)
   intro _ _
   simp only [finishGetterLoads, ScalarCheck.scalarGettersCleanup prog
@@ -66,7 +95,7 @@ theorem checkedListDecl {prog : Program} {sig : FunDecl} {s s' : Check.State}
     (noTemps : s.vars.any (isTempName ·.name) = false)
     (locals : LocalVars L P s.vars)
     (elem : u = .int ∨ u = .bool) (exprs : ∀ e ∈ es, opExpr prog P e = true)
-    (avoid : ∀ e ∈ es, avoids prog L e = true)
+    (avoid : ∀ e ∈ es, opListUses prog L e = true)
     (ok : (checkSimple prog sig (.decl x (.list u) (some (.list (.list u) es)))).run s = .ok ((), s')) :
     (∀ v ∈ s.vars, v.name ≠ x) ∧ (∀ e ∈ es, ScalarTypedAs prog (Strict s) s.vars e u) ∧
     s' = {s with vars := scalarLocal x (.list u) true :: s.vars, changes := s'.changes} := by

@@ -7,15 +7,15 @@ open MojoSpecSite
 
 #doc (Manual) "Validating a list declaration" =>
 
-:::moduleDocs (fingerprint := "10579676873845647502")
+:::moduleDocs (fingerprint := "14106798154782939787")
 :::
 
 The literal of a list declaration is validated as the initializer of `List[u]`: each element as an owned argument of the type `u`, then each place it reads, again, once every element is evaluated. A valid declaration types every element at `u`, and adds the list, initialized, to the variables.
 
-:::readable MojoGrimoire.Soundness.checkedListLiteral (fingerprint := "13450364677229520558")
-In a program of the fragment of struct parameters and a scope of its variables with ordinary names, a valid list literal of the type `List[u]`, with `u` an `Int` or a `Bool`, whose elements are expressions of the fragment that avoid the list variables, changes nothing but the changes recorded, has its type, and types each element at `u`.
+:::readable MojoGrimoire.Soundness.literalPlaceLocs_of_opExpr MojoGrimoire.Soundness.literalElemLocs_scalar MojoGrimoire.Soundness.checkedListLiteral (fingerprint := "6464954316732607702")
+In a program of the fragment of struct parameters and a scope of its variables with ordinary names, a valid list literal of the type `List[u]`, with `u` an `Int` or a `Bool`, whose elements are expressions of the fragment that use list variables only where the fragment allows, changes nothing but the changes recorded, has its type, and types each element at `u`.
 :::
 
-:::readable MojoGrimoire.Soundness.checkedListDecl (fingerprint := "16053400656246358695")
+:::readable MojoGrimoire.Soundness.checkedListDecl (fingerprint := "2186028914686296118")
 In the same scope, a valid list declaration has a fresh name and types each element of its literal at `u`. The declaration prepends one local, initialized, to the current scope; the changes its literal records are all else it changes.
 :::

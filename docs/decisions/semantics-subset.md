@@ -100,8 +100,10 @@ The excluded constructs, each temporary:
   `def f(out r: S)` are overloads, `def m(self) -> Int` and
   `def m(self, out r: Int)` are not. Such a name keeps the checker's error
   until a ruling settles it (#417). A second `__init__` of one signature
-  replaces the first in the parser, so the model runs it where the
-  compiler rejects it (#419). A second destructor, under either name, is
+  is no overload: the compiler rejects it as a redefinition, and the
+  checker compares the initializers it accepts alone (`repeatedInit`) for
+  the `duplicate` it reports at the struct's declaration, before its
+  fields' types (#419). A second destructor, under either name, is
   `duplicate`: the parser keeps every declaration in source order, and the
   checker reports the redefinition where the compiler resolves the
   struct (#364). A destructor's parameter may have any name in the

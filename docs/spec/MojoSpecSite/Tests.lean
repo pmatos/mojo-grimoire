@@ -1,10 +1,12 @@
 import MojoSpecSite
 import MojoSpecSite.Fingerprint
 import MojoSpecSite.Readable
+import MojoSpecSite.Appendix
 
 /-!
-Tests of the fingerprints, of the module checks and of where a readable
-section hides each item's Lean. They run when the
+Tests of the fingerprints, of the module checks, of where a readable
+section hides each item's Lean, and of the order and shape of the entry
+files of Appendix A. They run when the
 `MojoSpecSite` library builds, so `scripts/build-spec.sh` runs them.
 -/
 
@@ -108,5 +110,21 @@ private def anonymous := cmd "declaration"
 #guard (proseErrors "f" "#doc x\nThe compiler.\n# Structure\nok\n# Appendix A: x\ncompiler #1\n"
   (chapters := true)).size == 0
 #guard (proseErrors "f" "#doc x\n# Structure\nthe interpreter\n" (chapters := true)).size == 1
+
+/-! The entry files of Appendix A come in the order of their leading numbers, then of their names. -/
+
+#guard #["126-b.md", "93-a.md", "d-0002-c.md", "1000-d.md", "126-a.md", "a.md"].qsort entryBefore ==
+  #["93-a.md", "126-a.md", "126-b.md", "1000-d.md", "a.md", "d-0002-c.md"]
+
+/-- The problem with the Markdown `md` as an entry file whose entries have headings of level `level`. -/
+def problemOf (md : String) (level : Nat) : Option String :=
+  (MD4Lean.parse md).bind (entryProblem ·.blocks level)
+
+#guard problemOf "# An entry\n\nText.\n\n## A part of it\n" 1 == none
+#guard problemOf "## An entry\n" 2 == none
+#guard (problemOf "Text first.\n\n# An entry\n" 1).isSome
+#guard (problemOf "# One\n\n# Two\n" 1).isSome
+#guard (problemOf "## One\n\n# Above it\n" 2).isSome
+#guard (problemOf "" 1).isSome
 
 end MojoSpecSite.Tests

@@ -119,19 +119,21 @@ Lists, `List[T]`, follow the rules of
   when it instantiates the call.
   Then a use of an uninitialized or invalidated value; the elements of a
   literal are read late, as an operation's operands, so a later argument
-  that changes their list invalidates them. Then, in the model, that
-  literal, `noMatchingInit` again, and then a constant index out of
-  range: between the literal and a constant index into an array, the
+  that changes their list invalidates them. Then a constant index out of
+  an array's or an `Int`'s range, then the literal, `noMatchingInit`
+  again, then a negative constant index of a `List`, which fails as a
+  call: between the literal and a constant index into an array, the
   compiler's order depends on the optimization level, and is left
-  undefined (#331). An argument
+  undefined (#331), and the model follows `-O3`'s, which reports the
+  index first whichever of the two is written first (#339). An argument
   that holds a string literal or a call of `range`, at any depth, is
   outside the subset, whatever error comes first (#180). The
   compiler reports the misfits as "no matching function in call to
   'range'" or "no matching function in initialization", and the literal
   as "function instantiation failed"; the suite maps each to
-  `noMatchingInit`, the first by the ruling of 2026-11-19 (#121). Where
-  the compiler's finer order differs is in
-  [semantics-error-order.md](semantics-error-order.md#the-arguments-of-range). The list is the one that unbounded
+  `noMatchingInit`, the first by the ruling of 2026-11-19 (#121). The
+  order is
+  [semantics-error-order.md](semantics-error-order.md#the-order-of-the-instantiation-phase). The list is the one that unbounded
   arithmetic gives, also at the extreme values of `Int`. A non-empty range
   whose start and end lie exactly 2^63 apart aborts on the compiler, a
   compiler bug by a provisional ruling ([D-0008](../conformance/decision-log.md)):
