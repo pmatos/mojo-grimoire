@@ -7,6 +7,22 @@ reference, and evaluates any scalar operand before updating the selected list ce
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
+/-- `append` and `pop` run as `listMethodOn` runs them: the methods that
+take elements out to destroy them are others. -/
+theorem listMethodRun_plain (drop : Value → EvalM Unit) (r : Ref) {name : Name} (vs : List Value)
+    (plain : name = "append" ∨ name = "pop") :
+    listMethodRun drop r name vs = listMethodOn r name vs := by
+  unfold listMethodRun
+  rcases plain with rfl | rfl <;> split <;> simp_all
+
+/-- `append` and `pop` evaluate their arguments: only the elements that
+`count` and `__contains__` take `read` are read another way. -/
+theorem listArgs_plain (locate : Place → EvalM Ref) (eval : Expr → EvalM Value) {name : Name}
+    (args : List Expr) (plain : name = "append" ∨ name = "pop") :
+    listArgs locate eval name args = args.mapM eval := by
+  unfold listArgs
+  rcases plain with rfl | rfl <;> rfl
+
 /-- A list method of a variable first locates its list and evaluates its
 arguments. Those arguments may overwrite scalars, and the method's own
 update determines its final store. Discarding the scalar or `None`
@@ -14,7 +30,8 @@ result does not alter that store. -/
 theorem evalListMethod {prog : Program} {env : Env} {m : Machine} {x name : Name} {b : Binding}
     {es : List Value} {loc : Nat} {t : Ty} {args : List Expr} {Arg : List Value → Prop}
     {post : Array Value → Prop} (lookup : env.lookup x = some b) (root : b.ref = ⟨loc, []⟩)
-    (slot : m.store[loc]? = some (.list es)) (notOperator : BinOp.ofMethod name = none) (fuel : Nat) (discard : Bool)
+    (slot : m.store[loc]? = some (.list es)) (notOperator : BinOp.ofMethod name = none)
+    (plain : name = "append" ∨ name = "pop") (fuel : Nat) (discard : Bool)
     (arg : ∀ n < fuel, Executes (args.mapM (evalExpr prog n env)) m
       (fun vs store => Arg vs ∧ Overwrites env m.store store))
     (method : ∀ vs s, Arg vs → Overwrites env m.store s.store →
@@ -31,9 +48,11 @@ theorem evalListMethod {prog : Program} {env : Env} {m : Machine} {x name : Name
     apply (readVariableRef lookup prog n m).bindExec
     rw [root]
     apply (readListRoot slot).bindExec
+    rw [listArgs_plain _ _ _ plain]
     apply (arg n (Nat.lt_succ_self n)).bind
     rintro vs s0 ⟨hv, grown⟩
     apply (dropEmptyRead prog n env s0).bindExec
+    rw [listMethodRun_plain _ _ _ plain]
     apply (method vs s0 hv grown).bind
     rintro r s1 ⟨returns, stored⟩
     obtain ⟨w, rfl, typed⟩ := returns
@@ -58,7 +77,8 @@ theorem evalListMethodFrame {prog : Program} {env : Env} {m : Machine} {vars : L
     (frame : ScalarFrame prog m.store vars env) (found : vars.find? (·.name == x) = some v)
     (access : ScalarAccess v.access)
     (list : v.ty = .list u) (elem : u = .int ∨ u = .bool) (init : initialized v.uninit [] = true)
-    (notOperator : BinOp.ofMethod name = none) (fuel : Nat) (discard : Bool)
+    (notOperator : BinOp.ofMethod name = none) (plain : name = "append" ∨ name = "pop")
+    (fuel : Nat) (discard : Bool)
     (arg : ∀ n < fuel, Executes (args.mapM (evalExpr prog n env)) m
       (fun vs store => Arg vs ∧ Overwrites env m.store store))
     (method : ∀ loc es vs s, s.store[loc]? = some (.list es) → (∀ w ∈ es, ScalarValue u w) → Arg vs →
@@ -77,7 +97,7 @@ theorem evalListMethodFrame {prog : Program} {env : Env} {m : Machine} {vars : L
   | @list _ es _ typed =>
     have named : ∃ b ∈ env, b.2.ref.loc = loc := ⟨(v.name, varBinding loc v), lookup_mem lookup, rfl⟩
     have nameLookup : env.lookup x = some (varBinding loc v) := nameEq ▸ lookup
-    refine evalListMethod nameLookup rfl slot notOperator fuel discard arg ?_
+    refine evalListMethod nameLookup rfl slot notOperator plain fuel discard arg ?_
     intro vs s given grown
     apply (method loc es vs s (grown.list slot) typed given).weaken
     rintro r _ ⟨returned, ws, updated, scalars⟩
@@ -108,7 +128,8 @@ theorem evalAppendFrame {prog : Program} {env : Env} {m : Machine} {vars : List 
     (init : initialized v.uninit [] = true) (typed : ScalarTyped prog vars e u) (discard : Bool) :
     Executes (evalCall prog fuel env (.method (.var x) "append" [e]) [] [] [] discard) m
       (fun r store => Returns .noneType r ∧ ScalarFrame prog store vars env ∧ Confined env env m.store store) := by
-  have run := evalListMethodFrame (name := "append") (t := .noneType) frame found access list elem init rfl fuel discard
+  have run := evalListMethodFrame (name := "append") (t := .noneType) frame found access list elem init rfl
+    (.inl rfl) fuel discard
     (fun n lt => listMethodArg frame (calls.mono (Nat.le_of_lt lt)) typed elem)
   refine (run ?_).weaken (by simp only [ite_self]; exact fun _ _ facts => facts)
   intro loc es vs s slot contents given
@@ -131,7 +152,8 @@ theorem evalPopLastFrame {prog : Program} {env : Env} {m : Machine} {vars : List
     Executes (evalCall prog fuel env (.method (.var x) "pop" []) [] [] [] discard) m
       (fun r store => Returns (if discard then .noneType else u) r ∧
         ScalarFrame prog store vars env ∧ Confined env env m.store store) := by
-  refine evalListMethodFrame (Arg := (· = [])) frame found access list elem init rfl fuel discard
+  refine evalListMethodFrame (Arg := (· = [])) frame found access list elem init rfl (.inr rfl) fuel
+    discard
     (fun _ _ => Executes.pure ⟨rfl, Overwrites.refl _ _⟩) ?_
   intro loc es vs s slot contents given
   subst vs
@@ -150,7 +172,7 @@ theorem evalPopIndexFrame {prog : Program} {env : Env} {m : Machine} {vars : Lis
     Executes (evalCall prog fuel env (.method (.var x) "pop" [i]) [] [] [] discard) m
       (fun r store => Returns (if discard then .noneType else u) r ∧
         ScalarFrame prog store vars env ∧ Confined env env m.store store) := by
-  refine evalListMethodFrame frame found access list elem init rfl fuel discard
+  refine evalListMethodFrame frame found access list elem init rfl (.inr rfl) fuel discard
     (fun n lt => listMethodArg frame (calls.mono (Nat.le_of_lt lt)) typed (.inl rfl)) ?_
   intro loc es vs s slot contents given
   obtain ⟨w, rfl, valued⟩ := given

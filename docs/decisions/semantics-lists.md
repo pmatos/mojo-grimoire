@@ -26,29 +26,8 @@ Lists, `List[T]`, follow the rules of
   `arityMismatch` once `e` is typed, as the compiler reports "unexpected
   argument", whatever the elements, and so it is on an array, an `Int`, a
   `Bool` and a struct that can be copied.
-- The methods modelled are `append`, `pop()`, `pop(i)`, `__eq__` and
-  `__ne__` (#236), and the
-  built-in `len`, which a function named `len` hides (#40), and a variable
-  or a parameter in scope too (#176), which calls its struct's `__call__`
-  when it declares one (#191). `pop()` takes
-  its list `mut`, removes the last element and gives it back as an owned
-  value of the element type. On an empty list it fails at run time, as the
-  compiler's bounds check does. `pop(i)` removes and gives back the
-  element at the `Int` index `i` (#58). Its index is evaluated before the
-  list is read, and is checked only at run time: a negative index, even a
-  constant one, fails as out of bounds, as the stdlib's `check_bounds`
-  does. `pop` has several overloads, so a wrong call of it, a wrong number
-  of arguments or a list that may not change included, is
-  `noMatchingMethod`, as the compiler reports "no matching method" (#88,
-  #169). An index must be an `Int`: an index of a list or an array calls
-  `__getitem__`, which has several overloads too, so one that is no `Int`
-  is `noMatchingMethod`. A list literal index reports that misfit before
-  its elements' implicit copies (#386). A literal of `Int`s of the wrong length, as an
-  index or the argument of `pop`, still fails SIMD's constraint
-  (`noMatchingInit`, see below). An index `xs[i]` made only of integer literals, negation,
-  `+`, `-`, `*`, `//` and `%` is computed when the program is compiled,
-  and is rejected when it is negative (`negativeIndex`). `//` and `%` round toward negative infinity
-  and give 0 for a zero divisor, as the compiler does.
+- The methods of a list, and the built-in `len`, are on
+  [semantics-list-methods.md](semantics-list-methods.md).
 - `List[T]()` is an empty list. `List[T](e1, …, en)` with arguments is
   rejected (`noMatchingInit`), as the compiler rejects it, but for one
   list or array argument (see below) (#46). The only
