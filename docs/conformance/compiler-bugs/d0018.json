@@ -1,0 +1,43 @@
+{
+  "issue": 776,
+  "title": "a loop whose last use of a variable stores into one of its fields destroys the whole variable at the end of each iteration",
+  "ruled": "2026-12-10",
+  "decision_log": "D-0018",
+  "reference": {
+    "release": "1.3.0.dev2026111905",
+    "commit": "a549e6a6"
+  },
+  "reproducer": "struct C(ImplicitlyCopyable):\n    var id: Int\n\n    def __init__(out self, id: Int):\n        self.id = id\n\n    def __deinit__(deinit self):\n        print(\"drop\", self.id)\n\n\nstruct W(Copyable):\n    var a: C\n    var b: C\n\n    def __init__(out self, var a: C, var b: C):\n        self.a = a^\n        self.b = b^\n\n\ndef f(var w: W):\n    var i = 0\n    while i < 2:\n        w.a = C(10 + i)\n        print(\"it\", w.a.id)\n        i += 1\n    print(\"end\")\n\n\ndef main():\n    f(W(C(1), C(2)))\n",
+  "compiler": "prints `drop 1`, `it 10`, `drop 10`, `drop 2`, `drop 10`, `it 11`, `drop 11`, `drop 2`, `drop 11`, `drop 2`, `end` at the default level and with -O0: `w`, which the body uses only through `w.a`, assigned before any read, and which is unused after the loop, is destroyed whole at the end of each iteration and again where the loop is left, and the old `w.a` is destroyed again in the next iteration, so `w.b` is destroyed three times and each new `w.a` twice",
+  "fixed": "destroys each value once, as the pin does when `w` is read after the loop or `w.b` is read in the body: an old `w.a` after its last use, and the rest of `w` where the loop is left; it prints `drop 1`, `it 10`, `drop 10`, `it 11`, `drop 11`, `drop 2`, `end`; the human ruled it a bug on 2026-12-10",
+  "model": "prints `drop 1`, `it 10`, `drop 10`, `it 11`, `drop 11`, `drop 2`, `end`",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "One more shape of this bug that the report does not show, and that the tests listed in modular/modular#7801 do not name: the loop is left by `return`. I have not run it against the fix. Could it be checked with it, and added to its tests if it covers it?\n\n```mojo\n@fieldwise_init\nstruct C(Movable):\n    var id: Int\n\n    def __deinit__(deinit self):\n        print(\"drop\", self.id)\n\n\n@fieldwise_init\nstruct W(Movable):\n    var a: C\n    var b: C\n\ndef m3(n: Int):\n    var w = W(C(1), C(2))\n    var i = 0\n    while i < n:\n        w.a = C(10 + i)\n        if i == 1:\n            return\n        i += 1\n\n\ndef main():\n    m3(3)\n```\n\nBuilt with `mojo build`, with no flag and with `-O0`, both levels print:\n\n```text\ndrop 1\ndrop 10\ndrop 2\ndrop 10\ndrop 11\ndrop 2\n```\n\n`C(10)` and `C(2)` are destroyed twice each. `w` is destroyed whole at the end of the first iteration (`drop 10`, `drop 2`), the second iteration destroys the old `w.a` again before its store (`drop 10`), and the `return` destroys `w` (`drop 11`, `drop 2`). Expected, each value once:\n\n```text\ndrop 1\ndrop 10\ndrop 11\ndrop 2\n```\n\nWith `print(\"end\", w.a.id)` after the loop, a read that the `return` skips, the same program prints the expected output.\n\nSystem information: `Mojo 1.3.0.dev2026111905 (a549e6a6)`, Linux x86-64.\n\nAssisted-by: AI\n",
+    "target": "comment on https://github.com/modular/modular/issues/7759",
+    "tracking": 867,
+    "report": null,
+    "related": [
+      "https://github.com/modular/modular/issues/7759",
+      "https://github.com/modular/modular/pull/7801",
+      "https://github.com/modular/modular/issues/7785"
+    ],
+    "notes": "2026-12-10: the draft, tracked by #867 under #177, awaits the human, who decides whether to post it on modular/modular#7759 or to drop it, as the human ruled for D-0003 and modular/modular#7785 on 2026-11-28 (comment only with the cases the report lacks). modular/modular#7759, open and labelled accepted, filed by someone else, reports this bug: a variable whose last use is a field store in a `for` or `while` loop is destroyed on every iteration; its reproducers include a struct whose `List` field the loop never touches (`double_free.mojo`), so the sibling field destroyed on every iteration in this entry's reproducer is already shown there, and a later comment there adds a whole assignment after the loop. modular/modular#7801, an open pull request that fixes modular/modular#7759, was approved by a Modular engineer on 2026-12-03 and synced; its tests name a `while` loop, a store followed by a read, a store followed by `break`, and whole assignments after the loop, not a `return` from the loop, so the draft offers only that shape, ownership/assign_field_loop_return. modular/modular#7785, open and labelled accepted, is D-0003's bug, which a Modular engineer said is in the same code. 2026-12-10, states checked read-only: modular/modular#7759 is open, modular/modular#7801 is open and approved, not merged on GitHub, modular/modular#7785 is open."
+  },
+  "notes": [
+    "2026-12-10: the second suite program, ownership/assign_field_loop_return, from a comment on #776, leaves the loop by `return` in its second iteration; the pin prints `drop 1`, `drop 10`, `drop 2`, `drop 10`, `drop 11`, `drop 2` at both levels, and the model `drop 1`, `drop 10`, `drop 11`, `drop 2`. With `print(\"end\", w.a.id)` after the loop, a read that the `return` skips, the pin prints the model's output.",
+    "2026-12-10: the pin destroys values repeatedly in the same way, at both levels, with no read in the body, with `break`, with `continue`, in a nested loop, with a store into each of two fields, with a store into `w.b` only, for a local and for a `var` parameter. It destroys each value once when `w.a` or `w.b` is read after the loop, when `w.a` is read before the store, when `w.b` is read anywhere in the body, when `w` is assigned whole in the loop, when the loop runs no iteration, and when `w` is a `mut` parameter. The detail page, docs/conformance/decision-log-d0018.md, records every one of these runs.",
+    "2026-12-10: a related program, reduced from the same family, makes the pin hang (#846); it is not part of this entry."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "provisional ruling, until the human has discussed it with Modular"
+  },
+  "nightly": {
+    "version": "1.3.0.dev2026111905",
+    "checked": "2026-12-10",
+    "reproduces": true,
+    "result": "checked on the pin only; no newer nightly was run"
+  }
+}

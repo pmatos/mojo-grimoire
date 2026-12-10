@@ -6,7 +6,8 @@ Scalar blocks grow their local environment at the front. Leaving a branch
 or loop body discards exactly those new bindings. Outer cells still
 reflect assignments performed inside the nested scope. A block changes no
 cell that its starting variables do not name, and adds its locals in new
-cells, under the assumption that every function is safe to call with less
+cells or, references bound with `ref`, in cells of its starting
+variables, under the assumption that every function is safe to call with less
 fuel. A `return` leaves the block early with a value of the body's result
 type, after code that changed only the cells of its variables.
 -/

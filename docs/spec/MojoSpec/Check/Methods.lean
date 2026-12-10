@@ -100,7 +100,8 @@ have several overloads too.
 operand is found, without checking or reading it, from its form: a
 literal's, a place's type, the result of the function, struct or method
 it calls, an $`\mathsf{Int}` for the built-in `len` that nothing hides,
-the result of its operator, or, for $`\mathsf{and}` and $`\mathsf{or}`
+the result of its operator, the type of the `__invert__` of what a
+struct's `__bool__` gives for $`\mathsf{not}` of that test, or, for $`\mathsf{and}` and $`\mathsf{or}`
 on operands whose forms give the same struct type, $`\mathsf{Int}`
 or list type, that type, an
 array of its first element's type for a
@@ -123,7 +124,6 @@ the comparisons of arrays and lists
 `__getitem__` when it is read (`missingGetter`); Mojo reports it once the
 subscript's receiver is typed, before its index (`rejectMissingGetter`).
 :::
-
 
 :::readable MojoGrimoire.Check.seqCompare MojoGrimoire.Check.seqCompare.modelled MojoGrimoire.Check.seqCompare.conforms
 *Definition: comparable arrays and lists.* Two arrays compare when their
@@ -275,17 +275,17 @@ MojoGrimoire.Check.binaryMethod 1928938296895439520
 
 MojoGrimoire.Check.reflectedMethod 2889999009294061668
 
-MojoGrimoire.Check.unaryMethod 4265635288497885926
+MojoGrimoire.Check.unaryMethod 354000182392610028
 
 MojoGrimoire.Check.hasMethod 2991799410413763253
 
 MojoGrimoire.Check.overloaded 3657943199968731800
 
-MojoGrimoire.Check.intLiteral 327852047769240109
+MojoGrimoire.Check.intLiteral 10691404466785505740
 
 MojoGrimoire.Check.operandTy 3134232721851992910
 
-MojoGrimoire.Check.operandTy.formTy 17043026782618482556
+MojoGrimoire.Check.operandTy.formTy 11499234318810665248
 
 MojoGrimoire.Check.operandTy.sameTy 6380017588068979780
 
@@ -305,15 +305,15 @@ MojoGrimoire.Check.seqCompare.conforms 10568518150284587079
 
 MojoGrimoire.Check.seqMisfit 11246379863837844341
 
-MojoGrimoire.Check.seqCallMisfit 10385639073402509694
+MojoGrimoire.Check.seqCallMisfit 1091333460525568723
 
 MojoGrimoire.Check.lenMisfit 2731257626479272286
 
-MojoGrimoire.Check.lenCall 14130785445529962033
+MojoGrimoire.Check.lenCall 16965187927303335867
 
 MojoGrimoire.Check.methodCall 538248372726416657
 
-MojoGrimoire.Check.operatorArity 178871593714400395
+MojoGrimoire.Check.operatorArity 5601710039923366594
 
 MojoGrimoire.Check.operatorMisfit 9215680027990845174
 
@@ -335,5 +335,5 @@ MojoGrimoire.Check.rejectNoneCopy 15599202572189854255
 
 MojoGrimoire.Check.rejectCalledVar 3043078157478825986
 
-MojoGrimoire.Check.requireInPlace 1883576444608871049
+MojoGrimoire.Check.requireInPlace 6373412508632348022
 ```

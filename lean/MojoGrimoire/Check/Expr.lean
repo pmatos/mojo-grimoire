@@ -30,8 +30,8 @@ open MojoGrimoire.Core
 mutual
 /-- The type of the expression `e`. A string literal has no type here: it may
 only be printed, which `checkPrint` checks. A call that returns a reference
-gives the value it points to, which is copied implicitly, unless `asRef`
-holds: then the reference itself is bound, by `ref`, and a place is read. -/
+gives the value it points to, copied implicitly, unless `asRef` holds: then
+the reference itself is bound, by `ref`, and a place is read. -/
 def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
     (target : Option Place := none) (scalarArg := false) : CheckM Ty :=
   match e with
@@ -84,7 +84,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
     if let .struct s := t then instCall prog (methodCallee s m)
     pure r
   | .unary op a => do
-    rejectMisfit (unaryMisfit prog op (← operandTy prog a)) (do let _ ← typeArg prog a)
+    rejectMisfit (unaryOperandMisfit prog op a (← operandTy prog a)) (do let _ ← typeArg prog a)
     let ta ← checkExprAs prog (op != .neg) a
     if op == .not && builtinTested ta then rejectFolded
     lift (methodUnaryTy prog op a ta)

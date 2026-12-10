@@ -33,7 +33,7 @@ Loading scalar operands after their evaluation requires no further destruction. 
 :::
 
 :::readable MojoGrimoire.Soundness.checkedFieldArg MojoGrimoire.Soundness.checkedScalarExpr
-In a program of the fragment of struct parameters and a scope of variables with ordinary names, each owned, `read` or `mut`, each an `Int` or a `Bool`, a list of either when the function's list variables name it, or a struct when it is one of the function's struct parameters, which are `read`, for an expression or an argument that uses list variables only where the fragment allows, in either phase of validation, whether or not it is reachable, every valid expression or argument of the fragment has the type derived from its syntax, its variable bindings, the struct declarations, and the parameter and result types of the functions it calls, and where ownership is validated its variables are initialized. Its validation preserves the entire local state but the changes it records, in both reference modes and at every stage of flow validation.
+In a program of the fragment of struct parameters and a scope of variables with ordinary names, each a reference of the function or owned, `read` or `mut`, each an `Int` or a `Bool`, a list of either when the function's list variables name it, or a struct when it is one of the function's struct parameters, which are `read`, for an expression or an argument that uses list variables and references only where the fragment allows, in either phase of validation, whether or not it is reachable, every valid expression or argument of the fragment has the type derived from its syntax, its variable bindings, the struct declarations, and the parameter and result types of the functions it calls, and where ownership is validated its variables are initialized. Its validation preserves the entire local state but the changes it records, in both reference modes and at every stage of flow validation.
 :::
 
 ```pins
@@ -45,13 +45,13 @@ MojoGrimoire.Soundness.ScalarCheck.leftTestReads 10653082469856476981
 
 MojoGrimoire.Soundness.ScalarCheck.requireCopyReads 4358917686487421367
 
-MojoGrimoire.Soundness.ScalarCheck.binaryOperandReads 9915102597389631391
+MojoGrimoire.Soundness.ScalarCheck.binaryOperandReads 6039868763941299789
 
 MojoGrimoire.Soundness.ScalarCheck.sourceLogicTemps 12089545263973382115
 
-MojoGrimoire.Soundness.scalarBinaryReads 629090007585325166
+MojoGrimoire.Soundness.scalarBinaryReads 12899464568451580081
 
-MojoGrimoire.Soundness.checkedFieldArg 4846329260764415911
+MojoGrimoire.Soundness.checkedFieldArg 13297790727894340276
 
-MojoGrimoire.Soundness.checkedScalarExpr 1535136240164570412
+MojoGrimoire.Soundness.checkedScalarExpr 3994774611484399434
 ```

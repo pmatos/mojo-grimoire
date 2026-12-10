@@ -5,6 +5,15 @@ This page holds the detail of
 whose summary stays in the decision log. It was moved out of the log on
 2026-12-02, so that the log stays within the file-size budget (#423).
 
+## Mojo release and commit
+
+1.3.0.dev2026111905, which reports `Mojo 1.3.0.dev2026111905 (a549e6a6)`;
+its own commit is not public, and its source is read at
+`10c54f6f5bf5725e3da0d189a67735594696a262` of `modular/modular`,
+"[Release] Pin lockfiles to Mojo 1.3.0.dev2026111905". The summary's
+line moved here on 2026-12-10, so that the log stays within the
+file-size budget (#776).
+
 ## The wheels
 
 `scripts/install-mojo.sh` replaces `scripts/build-mojo.sh`: it installs

@@ -20,6 +20,10 @@ A place is typed `Int` or `Bool`, and every typed expression has a value type or
 An expression of the fragment is no construction, the function it calls runs no code of a struct, and a variable that no struct parameter names is a scalar or a list.
 :::
 
+:::readable MojoGrimoire.Soundness.ScalarTypedAs.plainVar
+A variable that a typed operand reads is no reference bound with `ref`.
+:::
+
 :::readable MojoGrimoire.Soundness.ScalarCheck.PassedShapes.of_typed
 Arguments typed at their parameters' types, with a variable for each `mut` parameter, are where their parameters take them.
 :::
@@ -45,7 +49,9 @@ MojoGrimoire.Soundness.opExpr_notConstruct 16977601704707362580
 
 MojoGrimoire.Soundness.opExpr_free 16160433378539283721
 
-MojoGrimoire.Soundness.LocalVars.unnamed 246721963640637659
+MojoGrimoire.Soundness.LocalVars.unnamed 2164733644200147806
+
+MojoGrimoire.Soundness.ScalarTypedAs.plainVar 8752713573233361703
 
 MojoGrimoire.Soundness.ScalarCheck.PassedShapes.of_typed 2297339771397834610
 
@@ -55,5 +61,5 @@ MojoGrimoire.Soundness.constructSig 3837528478964868182
 
 MojoGrimoire.Soundness.typed_fields 8187748264273829367
 
-MojoGrimoire.Soundness.sigCallReads 14764434519136004845
+MojoGrimoire.Soundness.sigCallReads 18127436752580955252
 ```

@@ -88,6 +88,7 @@ def Expr.folding : Expr → Folding
       ⟨k, k.map (· != 0), r.folds⟩
     | .not => ⟨none, r.test.map (!·), r.used⟩
     | .truth => ⟨none, r.test, r.used⟩
+    | .invert => ⟨none, none, r.used⟩
   | .binary op a b => (Expr.folding a).binary op (Expr.folding b)
   | .withDrops a _ _ _ | .temp _ a => Expr.folding a
   | .call _ es | .list _ es | .listInit _ es => ⟨none, none, Expr.listFolds es⟩

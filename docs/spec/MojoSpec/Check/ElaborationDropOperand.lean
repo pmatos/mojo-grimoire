@@ -24,8 +24,8 @@ Typing places that are equal once erased mirrors in two states of the same shape
 The form type looks through releases, a wrapping of a list of operands has its length, and a branch on whether a variable hides a name mirrors in two states of the same shape.
 :::
 
-:::readable MojoGrimoire.Check.TypeCleanup.mirror_form MojoGrimoire.Check.TypeCleanup.mirror_inner MojoGrimoire.Check.TypeCleanup.mirror_same
-The form type of a wrapping, of an inner operand, and the check that the forms of a list's elements give one type, mirror those of what they wrap.
+:::readable MojoGrimoire.Check.TypeCleanup.testResultTy_wraps MojoGrimoire.Check.TypeCleanup.mirror_form MojoGrimoire.Check.TypeCleanup.mirror_inner MojoGrimoire.Check.TypeCleanup.mirror_same
+The form type of a wrapping, of an inner operand, and the check that the forms of a list's elements give one type, mirror those of what they wrap; so does the type of a test's inversion.
 :::
 
 :::readable MojoGrimoire.Check.TypeCleanup.follows_operandTy MojoGrimoire.Check.TypeCleanup.operandTy_never MojoGrimoire.Check.TypeCleanup.tracks_operandTy
@@ -60,4 +60,6 @@ MojoGrimoire.Check.TypeCleanup.follows_operandTy 18059814270238961834
 MojoGrimoire.Check.TypeCleanup.operandTy_never 8285273945563394761
 
 MojoGrimoire.Check.TypeCleanup.tracks_operandTy 16975407291743954835
+
+MojoGrimoire.Check.TypeCleanup.testResultTy_wraps 10899128031722909195
 ```

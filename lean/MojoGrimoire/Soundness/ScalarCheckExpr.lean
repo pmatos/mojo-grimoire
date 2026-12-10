@@ -46,9 +46,9 @@ open ScalarCheck
 
 /-- The selected right-operand path preserves the frame whenever its operand
 check does. Both source logical operators and arithmetic use this fact. -/
-theorem ScalarCheck.binaryOperandReads {prog : Program} {L : List Name} {P : List (Name × Ty)} {s : Check.State}
+theorem ScalarCheck.binaryOperandReads {prog : Program} {L R : List Name} {P : List (Name × Ty)} {s : Check.State}
     {op : BinOp} {a b : Expr} (fragment : OpFunctions prog) (ha : opExpr prog P a = true)
-    (hb : opExpr prog P b = true) (locals : LocalVars L P s.vars)
+    (hb : opExpr prog P b = true) (locals : LocalVars L R P s.vars)
     (va : ∀ ref, CheckReads (checkExprAs prog ref a) s (ScalarTypedAs prog (Strict s) s.vars a))
     (vb : ∀ ref, CheckReads (checkExprAs prog ref b) s (ScalarTypedAs prog (Strict s) s.vars b))
     (own : CheckM Unit) (right : CheckM Ty → CheckM Ty)
@@ -122,9 +122,9 @@ theorem ScalarCheck.sourceLogicTemps {prog : Program} {P : List (Name × Ty)} {s
 
 /-- In a source frame of the fragment, a successful binary check supplies
 the two operand derivations and the operator's scalar result. -/
-theorem scalarBinaryReads {prog : Program} {L : List Name} {P : List (Name × Ty)} {s : Check.State} {op : BinOp}
+theorem scalarBinaryReads {prog : Program} {L R : List Name} {P : List (Name × Ty)} {s : Check.State} {op : BinOp}
     {a b : Expr} (asRef : Bool) (fragment : OpFunctions prog) (noTemps : s.vars.any (isTempName ·.name) = false)
-    (locals : LocalVars L P s.vars) (ha : opExpr prog P a = true) (hb : opExpr prog P b = true)
+    (locals : LocalVars L R P s.vars) (ha : opExpr prog P a = true) (hb : opExpr prog P b = true)
     (va : ∀ ref, CheckReads (checkExprAs prog ref a) s (ScalarTypedAs prog (Strict s) s.vars a))
     (vb : ∀ ref, CheckReads (checkExprAs prog ref b) s (ScalarTypedAs prog (Strict s) s.vars b)) :
     CheckReads (checkExprAs prog asRef (.binary op a b)) s (ScalarTypedAs prog (Strict s) s.vars (.binary op a b)) := by
@@ -153,12 +153,12 @@ the fragment at its returned type and preserves the whole frame. The
 derivation initializes its variables where the checker validates
 ownership. This holds in both reference modes, at every stage and
 irrespective of which implicit copies it checks. -/
-theorem checkedFieldArg {prog : Program} {s : Check.State} {L : List Name} {P : List (Name × Ty)}
+theorem checkedFieldArg {prog : Program} {s : Check.State} {L R : List Name} {P : List (Name × Ty)}
     (mode : ScalarMode s) (fragment : OpFunctions prog) (noTemps : s.vars.any (isTempName ·.name) = false)
-    (locals : LocalVars L P s.vars) : ∀ (e : Expr), opArg prog P e = true → opListUses prog L e = true →
+    (locals : LocalVars L R P s.vars) : ∀ (e : Expr), opArg prog P e = true → opListUses prog L R e = true →
       ∀ asRef, CheckReads (checkExprAs prog asRef e) s (ScalarTypedAs prog (Strict s) s.vars e) := by
   suffices bounded : ∀ n (s : Check.State), ScalarMode s → s.vars.any (isTempName ·.name) = false →
-      LocalVars L P s.vars → ∀ (e : Expr), sizeOf e < n → opArg prog P e = true → opListUses prog L e = true →
+      LocalVars L R P s.vars → ∀ (e : Expr), sizeOf e < n → opArg prog P e = true → opListUses prog L R e = true →
       ∀ asRef, CheckReads (checkExprAs prog asRef e) s (ScalarTypedAs prog (Strict s) s.vars e) from
     fun e => bounded _ s mode noTemps locals e (Nat.lt_succ_self _)
   intro n
@@ -171,7 +171,10 @@ theorem checkedFieldArg {prog : Program} {s : Check.State} {L : List Name} {P : 
     · rw [Check.checkExprAs_int]; exact CheckReads.pure _ (.int n)
     · rw [Check.checkExprAs_bool]; exact CheckReads.pure _ (.bool b)
     · cases p with
-      | var y => exact variableUse mode locals (by simpa [opListUses] using avoid) (by simpa [opArg, opExpr] using h) asRef
+      | var y =>
+        simp only [opListUses, Bool.and_eq_true] at avoid
+        exact variableUse mode locals (by simpa using avoid.1) (by simpa using avoid.2)
+          (by simpa [opArg, opExpr] using h) asRef
       | field q g => exact fieldUse (Strict s) locals (by simpa [opArg, opExpr] using h) asRef false none false
       | index q i =>
         cases q with
@@ -204,10 +207,10 @@ theorem checkedFieldArg {prog : Program} {s : Check.State} {L : List Name} {P : 
 
 /-- In either phase, reachable or not, the checker derives an expression
 of the fragment at its returned type and preserves the whole frame. -/
-theorem checkedScalarExpr {prog : Program} {s : Check.State} {e : Expr} {L : List Name} {P : List (Name × Ty)}
+theorem checkedScalarExpr {prog : Program} {s : Check.State} {e : Expr} {L R : List Name} {P : List (Name × Ty)}
     (mode : ScalarMode s) (fragment : OpFunctions prog) (noTemps : s.vars.any (isTempName ·.name) = false)
-    (locals : LocalVars L P s.vars) (h : opExpr prog P e = true)
-    (avoid : opListUses prog L e = true) (asRef : Bool) :
+    (locals : LocalVars L R P s.vars) (h : opExpr prog P e = true)
+    (avoid : opListUses prog L R e = true) (asRef : Bool) :
     CheckReads (checkExprAs prog asRef e) s (ScalarTypedAs prog (Strict s) s.vars e) :=
   checkedFieldArg mode fragment noTemps locals e (opArg_of_expr h) avoid asRef
 
