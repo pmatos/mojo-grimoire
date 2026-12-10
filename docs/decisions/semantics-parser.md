@@ -19,10 +19,10 @@ reads but the subset excludes end with exit 3 too
   `TrivialRegisterPassable` also makes the struct used by value, as `Int`
   is (`byValueIn`, `StructDecl.registerPassable`): a transfer `p^` of it
   has no effect, also before a field or a method, and a `read` argument or
-  receiver is a copy, so it never clashes with another argument (#217). Its
-  rules on the declaration, fields that are themselves register-passable
-  and no `__deinit__`, are not modelled yet; they wait for the class
-  `traitConformance` that the human chose on 2026-11-21 (#217).
+  receiver is a copy, so it never clashes with another argument. Its
+  rules on the declaration, register-passable fields and no destructor,
+  are `traitConformance` (#217,
+  [conformance-classes-traits.md](conformance-classes-traits.md)).
   Other conformances, `raises` and the decorator `@fieldwise_init` aside,
   are read and ignored.
 - `imm` is the immutable convention, which the checker calls `read`, as

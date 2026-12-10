@@ -158,7 +158,7 @@ MojoGrimoire.Check.literalLocs 11052949927728528111
 
 MojoGrimoire.Check.recheckPlaces 4165201836783349210
 
-MojoGrimoire.Check.recheckLiterals 15823107491345886112
+MojoGrimoire.Check.recheckLiterals 17871644084019042286
 
 MojoGrimoire.Check.recheckArgs 13528778529606489231
 

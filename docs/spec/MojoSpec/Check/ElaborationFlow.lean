@@ -55,7 +55,7 @@ MojoGrimoire.Check.ValidationPreservation.missingStep 13889871685255004709
 
 MojoGrimoire.Check.ValidationPreservation.missing_eq 2151802487324052210
 
-MojoGrimoire.Check.ValidationPreservation.errorsStep 15347093304572388987
+MojoGrimoire.Check.ValidationPreservation.errorsStep 8208225844447021570
 
 MojoGrimoire.Check.ValidationPreservation.errorsStep_success 15222322110256075765
 
