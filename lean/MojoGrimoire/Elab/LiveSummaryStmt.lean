@@ -171,10 +171,11 @@ of the slots that die on either edge of the loop. -/
 def loopSum (sl : Slots) (uc : List Place) (Sb : LiveSum) : LiveSum :=
   let start := ofPlaces uc true
   let first := Sb.comp start
-  let head := orSum start first
-  let dies (d : Place) : LiveFm := .conj (head.fm d) (.disj (.neg (first.fm d)) (.neg (.atom (.mem d))))
+  let dies (d : Place) : LiveFm :=
+    .conj (.disj (start.fm d) (first.fm d)) (.disj (.neg (first.fm d)) (.neg (.atom (.mem d))))
+  let held := union uc Sb.places
   let start2 := rebase (build (union uc sl.parts)
-    (fun s => .disj (start.fm s) (heldFm sl [] (union uc Sb.places) dies (!Sb.keep) s)) true)
+    (fun s => .disj (start.fm s) (heldFm sl [] held dies (!Sb.keep) s)) true)
   orSum start2 (Sb.comp start2)
 
 /-- `loopSum` finds live the slots live before a loop, given a body whose summary is `Sb`. -/
@@ -193,7 +194,7 @@ theorem loopSum_mem (sl : Slots) (uc : List Place) (Sb : LiveSum) (body : List P
   have hh := heldBy_eval (sl := sl) (defined := []) (A := A) (ps := union uc Sb.places)
     (L := union (diff (union (union uc A) (body (union uc A))) (body (union uc A)))
       (diff (union (union uc A) (body (union uc A))) A))
-    (dies := fun d => .conj ((orSum startS firstS).fm d) (.disj (.neg (firstS.fm d)) (.neg (.atom (.mem d)))))
+    (dies := fun d => .conj (.disj (startS.fm d) (firstS.fm d)) (.disj (.neg (firstS.fm d)) (.neg (.atom (.mem d)))))
     (rest := !Sb.keep)
     (m := fun d => (startS.mem A d || firstS.mem A d) && (!firstS.mem A d || !A.contains d))
     (fun d => by
@@ -202,7 +203,6 @@ theorem loopSum_mem (sl : Slots) (uc : List Place) (Sb : LiveSum) (body : List P
     (fun d _ => by
       simp only [LiveFm.eval_conj, LiveFm.eval_disj, LiveFm.eval_neg, LiveFm.eval_atom,
         LiveAtom.eval_mem]
-      rw [show ((orSum startS firstS).fm d).eval A = (orSum startS firstS).mem A d from rfl, orSum_mem]
       rfl)
     (fun d h => by
       simp only [contains_union, Bool.or_eq_false_iff] at h
@@ -212,7 +212,7 @@ theorem loopSum_mem (sl : Slots) (uc : List Place) (Sb : LiveSum) (body : List P
       rw [h1, h2]; cases Sb.keep <;> cases A.contains d <;> rfl)
   let start2S := rebase (build (union uc sl.parts) (fun s => .disj (startS.fm s)
     (heldFm sl [] (union uc Sb.places)
-      (fun d => .conj ((orSum startS firstS).fm d) (.disj (.neg (firstS.fm d)) (.neg (.atom (.mem d)))))
+      (fun d => .conj (.disj (startS.fm d) (firstS.fm d)) (.disj (.neg (firstS.fm d)) (.neg (.atom (.mem d)))))
       (!Sb.keep) s)) true)
   have h2 : ∀ d, (union (union uc A) (heldBy sl (union (diff (union (union uc A) (body (union uc A)))
       (body (union uc A))) (diff (union (union uc A) (body (union uc A))) A)) [])).contains d =

@@ -120,14 +120,11 @@ end
 mutual
 /-- Elaborates the statement `s` as `elabStmtLive` does, given the summaries
 `t` of its liveness (`treeStmt`): a loop reads the slots live before it from
-its summary instead of walking its body again, so nested loops take time
-linear in their size (#811). -/
+its summary instead of walking its body again, so no loop body is walked
+once for each loop around it (#811). A statement without a block is
+elaborated by `elabStmtLive`. -/
 def elabStmtTree (ctx : Ctx) (s : Stmt) (t : LiveTree) (after : List Place) : List Place × List Stmt :=
   let sl := ctx.sl
-  let here (out : List Stmt) : List Place × List Stmt := (liveStmt ctx.prog sl ctx.env s after, out)
-  let rest (s' : Stmt) (inner : List Place) (kept : List Place := []) : List Place × List Stmt :=
-    here (s' :: dropsAfter ctx kept (diff (dying sl s inner after) (retained sl ctx.mustWrite after s))
-      (partlyMoved ctx s).contains)
   match s with
   | .ifElse c a b =>
     let yes := elabBlockTree ctx a t.kids.1 after
@@ -152,28 +149,7 @@ def elabStmtTree (ctx : Ctx) (s : Stmt) (t : LiveTree) (after : List Place) : Li
     let avail := (diff (diff (union head origins) (moves sl c)) gone).filter (!underAny gone ·)
     (entry, .whileLoop c'.out (drops ctx.owned (diff avail loop.1) (fun _ => true) ++ loop.2) ::
       drops ctx.owned (diff avail after) (fun _ => true))
-  | .ret value => here [.ret (value.map (elabReturn ctx))]
-  | .pass => here [.pass]
-  | .drop p => here [.drop p]
-  | .dropIfPresent p => here [.dropIfPresent p]
-  | .decl x t init =>
-    let init' := init.map (elabExpr ctx (x != "_") · after)
-    rest (.decl x t (init'.map (·.out)))
-      ((init'.map (·.dropped)).getD [] ++ (init.map (consumedIn ctx)).getD [])
-      (if x == "_" then [] else (init.map (keptSlots ctx)).getD [])
-  | .refDecl x e =>
-    let e' := elabExpr ctx true e after
-    rest (.refDecl x e'.out) (e'.dropped ++ consumedIn ctx e)
-  | .assign p e => here (elabAssign ctx p e after)
-  | .expr e =>
-    let e' := elabExpr ctx true e after
-    rest (.expr e'.out) (e'.dropped ++ consumedIn ctx e)
-  | .discard e =>
-    let e' := elabExpr ctx false e after
-    rest (.discard e'.out) (e'.dropped ++ consumedIn ctx e)
-  | .print args =>
-    let args' := elabPrintArgs ctx args after
-    rest (.print args') (droppedList args' ++ consumedList ctx args)
+  | s => elabStmtLive ctx s after
 
 /-- Elaborates the block `b` as `elabBlockLive` does, given the summaries
 `ts` of its statements (`treeBlock`). -/

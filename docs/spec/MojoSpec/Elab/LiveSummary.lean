@@ -27,7 +27,7 @@ assigned part is held by dying slots when one of them lies above it. Lists
 with the same members give the same value to each fact and formula.
 :::
 
-:::readable MojoGrimoire.Elab.LiveSum MojoGrimoire.Elab.LiveSum.places MojoGrimoire.Elab.LiveSum.fm MojoGrimoire.Elab.LiveSum.mem MojoGrimoire.Elab.LiveSum.toList MojoGrimoire.Elab.LiveSum.lookup_eq_none MojoGrimoire.Elab.LiveSum.fm_of_not_mem MojoGrimoire.Elab.LiveSum.mem_of_not_mem MojoGrimoire.Elab.LiveSum.mem_congr MojoGrimoire.Elab.LiveSum.contains_toList
+:::readable MojoGrimoire.Elab.LiveSum MojoGrimoire.Elab.LiveSum.places MojoGrimoire.Elab.LiveSum.fm MojoGrimoire.Elab.LiveSum.mem MojoGrimoire.Elab.LiveSum.placesOutside MojoGrimoire.Elab.LiveSum.substAll MojoGrimoire.Elab.LiveSum.toList MojoGrimoire.Elab.LiveSum.lookup_eq_none MojoGrimoire.Elab.LiveSum.fm_of_not_mem MojoGrimoire.Elab.LiveSum.mem_of_not_mem MojoGrimoire.Elab.LiveSum.mem_congr MojoGrimoire.Elab.LiveSum.contains_toList
 *Definition: summaries.* A summary gives a formula to each place it
 touches: the place is live before when its formula holds of the slots
 live after. Any other place is live before when it is live after and the
@@ -36,21 +36,27 @@ return does. The live slots it lists (`toList`) are exactly those it finds
 live, and lists with the same members give the same live slots.
 :::
 
-:::readable MojoGrimoire.Elab.LiveSum.id MojoGrimoire.Elab.LiveSum.id_mem MojoGrimoire.Elab.LiveSum.build MojoGrimoire.Elab.LiveSum.lookup_build MojoGrimoire.Elab.LiveSum.build_mem MojoGrimoire.Elab.LiveSum.ofPlaces MojoGrimoire.Elab.LiveSum.ofPlaces_mem MojoGrimoire.Elab.LiveSum.orSum MojoGrimoire.Elab.LiveSum.orSum_mem
+:::readable MojoGrimoire.Elab.LiveSum.id MojoGrimoire.Elab.LiveSum.id_mem MojoGrimoire.Elab.LiveSum.plain MojoGrimoire.Elab.LiveSum.plain_eval MojoGrimoire.Elab.LiveSum.nub MojoGrimoire.Elab.LiveSum.contains_nub MojoGrimoire.Elab.LiveSum.build MojoGrimoire.Elab.LiveSum.lookup_build MojoGrimoire.Elab.LiveSum.build_mem MojoGrimoire.Elab.LiveSum.ofPlaces MojoGrimoire.Elab.LiveSum.ofPlaces_mem MojoGrimoire.Elab.LiveSum.orSum MojoGrimoire.Elab.LiveSum.orSum_mem
 *Definition: simple summaries.* The summary that keeps every slot, the
 summary built from a formula for each of some places, the one that makes
 some places live whatever is live after, and the one that finds live what
-either of two summaries finds live.
+either of two summaries finds live. A summary built from formulas takes
+each place once, and leaves out each place whose formula is the one it
+gives the places it does not touch, so that it touches only the places
+whose liveness it changes.
 :::
 
-:::readable MojoGrimoire.Elab.LiveSum.rebaseAtom MojoGrimoire.Elab.LiveSum.rebaseAtom_eval MojoGrimoire.Elab.LiveSum.lookup_map_snd MojoGrimoire.Elab.LiveSum.rebase MojoGrimoire.Elab.LiveSum.rebase_places MojoGrimoire.Elab.LiveSum.rebase_mem MojoGrimoire.Elab.LiveSum.atomThrough MojoGrimoire.Elab.LiveSum.atomThrough_eval MojoGrimoire.Elab.LiveSum.comp MojoGrimoire.Elab.LiveSum.comp_mem
+:::readable MojoGrimoire.Elab.LiveFm.hasOther MojoGrimoire.Elab.LiveSum.rebaseAtom MojoGrimoire.Elab.LiveSum.rebaseAtom_eval MojoGrimoire.Elab.LiveSum.lookup_map_snd MojoGrimoire.Elab.LiveSum.rebase MojoGrimoire.Elab.LiveSum.rebase_places MojoGrimoire.Elab.LiveSum.rebase_mem MojoGrimoire.Elab.LiveSum.atomThrough MojoGrimoire.Elab.LiveSum.atomThrough_eval MojoGrimoire.Elab.LiveSum.lookup_append_none MojoGrimoire.Elab.LiveSum.lookup_append_some MojoGrimoire.Elab.LiveSum.comp MojoGrimoire.Elab.LiveSum.comp_mem
 *Theorem: composing summaries.* The summary of one summary after another
 (`comp`) replaces each fact of the first by the formula that gives it
-over the slots that the second finds live, and finds live what the first
-finds live before the slots that the second finds live. A fact about the
+over the slots that the second finds live, gives each place that only the
+second touches the second's formula when the first keeps the slots it
+does not touch, and finds live what the first finds live before the slots
+that the second finds live. A fact about the
 places outside a list is restated over the places outside the summary's
 own touched places (`rebase`), so that the facts of a summary stay as
-few as its touched places however many summaries it is made of.
+few as its touched places however many summaries it is made of; a
+summary with no such fact is left as it is.
 :::
 
 ```pins
@@ -74,7 +80,7 @@ MojoGrimoire.Elab.LiveSum.fm 9667012152628700163
 
 MojoGrimoire.Elab.LiveSum.mem 11633457065987922899
 
-MojoGrimoire.Elab.LiveSum.toList 15280621525322277868
+MojoGrimoire.Elab.LiveSum.toList 17542385838668009786
 
 MojoGrimoire.Elab.LiveSum.lookup_eq_none 13623932715468766734
 
@@ -90,9 +96,9 @@ MojoGrimoire.Elab.LiveSum.id 8027596233647878848
 
 MojoGrimoire.Elab.LiveSum.id_mem 10904973934710287040
 
-MojoGrimoire.Elab.LiveSum.build 12656680789185015077
+MojoGrimoire.Elab.LiveSum.build 3007842458238522643
 
-MojoGrimoire.Elab.LiveSum.lookup_build 13322864326709196133
+MojoGrimoire.Elab.LiveSum.lookup_build 7651698034525257977
 
 MojoGrimoire.Elab.LiveSum.build_mem 6299161523569104212
 
@@ -108,19 +114,37 @@ MojoGrimoire.Elab.LiveSum.rebaseAtom 13805790940888117332
 
 MojoGrimoire.Elab.LiveSum.rebaseAtom_eval 4600320349162562044
 
-MojoGrimoire.Elab.LiveSum.lookup_map_snd 17465202684567838344
+MojoGrimoire.Elab.LiveSum.lookup_map_snd 13481357966158644317
 
-MojoGrimoire.Elab.LiveSum.rebase 15812433575738046063
+MojoGrimoire.Elab.LiveSum.rebase 17769065741113350315
 
 MojoGrimoire.Elab.LiveSum.rebase_places 13905615471273279749
 
 MojoGrimoire.Elab.LiveSum.rebase_mem 15072468261493531059
 
-MojoGrimoire.Elab.LiveSum.atomThrough 15047117002636593881
+MojoGrimoire.Elab.LiveSum.atomThrough 15423502312707830888
 
 MojoGrimoire.Elab.LiveSum.atomThrough_eval 2425908332383984718
 
-MojoGrimoire.Elab.LiveSum.comp 17079114666113965086
+MojoGrimoire.Elab.LiveSum.comp 10807224835914783768
 
 MojoGrimoire.Elab.LiveSum.comp_mem 8835589484069433662
+
+MojoGrimoire.Elab.LiveSum.placesOutside 8038020944590731480
+
+MojoGrimoire.Elab.LiveSum.substAll 17211964250080124369
+
+MojoGrimoire.Elab.LiveSum.plain 7036003623296740856
+
+MojoGrimoire.Elab.LiveSum.plain_eval 11103088302480360696
+
+MojoGrimoire.Elab.LiveFm.hasOther 624709849091788952
+
+MojoGrimoire.Elab.LiveSum.lookup_append_none 13454801500724803945
+
+MojoGrimoire.Elab.LiveSum.lookup_append_some 17425468512602771621
+
+MojoGrimoire.Elab.LiveSum.nub 2514433611881221382
+
+MojoGrimoire.Elab.LiveSum.contains_nub 15658195628161933752
 ```

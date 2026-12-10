@@ -166,7 +166,7 @@ theorem dying_congr (sl : Slots) (s : Stmt) (gone : List Place) {A A' : List Pla
 /-- The parts a statement leaves in place depend on the members of the slots live after it. -/
 theorem retained_congr (sl : Slots) (mw : List Place) {A A' : List Place} (h : SameMembers A A') (s : Stmt) :
     retained sl mw A s = retained sl mw A' s := by
-  simp only [retained]; exact List.filter_congr fun x _ => by rw [SameMembers.any_eq h]
+  simp only [retained]; exact List.filter_congr fun x _ => by rw [any_congr_contains h]
 
 /-- The drops of a set of slots depend on its members. -/
 theorem drops_congr (owned : List Place) {d d' : List Place} (h : SameMembers d d') (f : Place → Bool) :
@@ -204,7 +204,7 @@ theorem elabPrintArgs_congr (ctx : Ctx) (args : List Expr) {A A' : List Place} (
 theorem elabAssign_congr (ctx : Ctx) (p : Place) (e : Expr) {A A' : List Place} (h : SameMembers A A') :
     elabAssign ctx p e A = elabAssign ctx p e A' := by
   simp only [elabAssign]
-  rw [SameMembers.any_eq h]
+  rw [any_congr_contains h]
   have hlive := SameMembers.union (SameMembers.union (SameMembers.diff h (SameMembers.refl
     (if ctx.sl.isSlot p then ctx.sl.defines p else []))) (SameMembers.refl
     (if ctx.sl.isSlot p then ctx.sl.above p else ctx.sl.of p))) (SameMembers.refl

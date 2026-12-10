@@ -8,12 +8,14 @@ costs about twice the work, not four times. Nested loops are tested at a
 large depth too: no loop walks its body again to find the slots live
 before it, which it reads from the summaries of the body's liveness
 (#811), even where a field that each loop's body refills holds a value
-until the loop's variable dies. The scan for assigned parts, which scans
-no loop body twice (#834), is tested alone. The work is
-counted in heartbeats, the allocations that Lean counts, which do not
-depend on the load of the machine. The bodies are built as syntax, so the
-size of their source, which grows with the square of the depth through its
-indentation, plays no part.
+until the loop's variable dies, or where each loop has a variable of its
+own. A loop around a long body that declares and assigns many variables
+costs little more than the body alone. The scan for assigned parts, which
+scans no loop body twice (#834), is tested alone. The work is counted in
+heartbeats, the allocations that Lean counts, which do not depend on the
+load of the machine. The bodies are built as syntax, so the size of their
+source, which grows with the square of the depth through its indentation,
+plays no part.
 -/
 
 namespace MojoGrimoireTest.Elab.Scaling
@@ -39,6 +41,21 @@ private def w : Place := .var "w"
 private def refillLoops (inner : List Stmt) : Stmt :=
   .whileLoop (.binary .lt a (.int 0)) (inner ++ [.assign (.field w "a") (.call "C" [])])
 
+/-- Loops nested `n` deep, the one at level `k` after `var xk = C()`, each
+loop's body ending by refilling `xk`. -/
+private def distinct : Nat → Nat → List Stmt
+  | _, 0 => [.print [a]]
+  | k, n + 1 =>
+    let x := s!"x{k}"
+    [.decl x (.struct "C") (some (.call "C" [])),
+     .whileLoop (.binary .lt a (.int 0))
+       (distinct (k + 1) n ++ [.assign (.var x) (.call "C" []), .print [a]])]
+
+/-- `var yk = C()` for each `k < n`, then `yk = C()` for each. -/
+private def flat (n : Nat) : List Stmt :=
+  (List.range n).map (fun k => .decl s!"y{k}" (.struct "C") (some (.call "C" []))) ++
+  (List.range n).map (fun k => .assign (.var s!"y{k}") (.call "C" []))
+
 /-- The structs `C`, with no field, and `W`, with two fields of type `C`. -/
 private def structs : List StructDecl :=
   [{ name := "C", fields := [], copying := .none, fieldwiseInit := false, init := none,
@@ -60,6 +77,12 @@ followed by `block`. -/
 private def elaboratedFields (block : List Stmt) : Nat :=
   let fd : FunDecl := ⟨"f", [⟨.owned, "w", .struct "W"⟩], .noneType,
     .decl "a" .int (some (.int 1)) :: block, none⟩
+  (elabFun { structs, funs := [fd] } fd).body.length
+
+/-- The size of the elaborated body of `var a = 1` followed by `block`, in a
+program with the structs `C` and `W`. -/
+private def elaboratedStructs (block : List Stmt) : Nat :=
+  let fd := mainOf block
   (elabFun { structs, funs := [fd] } fd).body.length
 
 /-- One more than the number of the assigned parts of that body. -/
@@ -88,6 +111,15 @@ private def linear (name : String) (body : Nat → List Stmt) (n : Nat)
   unless large < 3 * small do
     throw (IO.userError s!"{name}: depth {n} took {small} heartbeats, depth {2 * n} took {large}")
 
+/-- Fails unless the loop `while a < 0` around `body` costs less than three
+times what `body` costs alone. -/
+private def loopAround (name : String) (body : List Stmt) : IO Unit := do
+  let _ ← cost elaboratedStructs body
+  let alone ← cost elaboratedStructs body
+  let looped ← cost elaboratedStructs [loops body]
+  unless looped < 3 * alone do
+    throw (IO.userError s!"{name}: the body took {alone} heartbeats, the loop around it {looped}")
+
 -- Nested `if` statements, 2,000 and 4,000 deep.
 #eval linear "if" (nested ifs) 2000
 
@@ -96,7 +128,10 @@ private def linear (name : String) (body : Nat → List Stmt) (n : Nat)
 
 -- Loops nested 8 and 16 deep, directly and each inside an `if`, through
 -- the whole elaboration, then 500 and 1,000 deep, and loops that refill
--- the field `w.a` 250 and 500 deep, so that the walks of #811 fail them.
+-- the field `w.a` 250 and 500 deep, so that the walks of #811 fail them,
+-- and loops each with a variable of its own, 100 and 200 deep, and a loop
+-- around a body of 800 statements, which summaries whose work grows with
+-- the square of their size fail.
 -- Then the scan for assigned parts alone, 2,000 and 4,000 deep, which the
 -- first checks guard: a scan that took time exponential in the depth would
 -- fail them, not hang here.
@@ -106,6 +141,8 @@ private def linear (name : String) (body : Nat → List Stmt) (n : Nat)
   linear "loop, deep" (nested loops) 500
   linear "loop in an if, deep" (nested ifLoops) 500
   linear "loop refilling a field" (nested refillLoops) 250 elaboratedFields
+  linear "loops with a variable each" (distinct 0) 100 elaboratedStructs
+  loopAround "a loop around 400 variables" (flat 400)
   linear "assigned parts of loops" (nested loops) 2000 scanned
   linear "assigned parts of loops in an if" (nested ifLoops) 2000 scanned
 

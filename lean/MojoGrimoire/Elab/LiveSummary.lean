@@ -78,11 +78,20 @@ def fm (S : LiveSum) (p : Place) : LiveFm :=
 /-- Whether the place is live before, given the slots live after. -/
 def mem (S : LiveSum) (after : List Place) (p : Place) : Bool := (S.fm p).eval after
 
+/- The two helpers below are not inlined: a list function specialized at the call site would
+recompute, for each element, the list of places it is given. -/
+
+/-- The places of `l` outside `P`. -/
+@[noinline] def placesOutside (P l : List Place) : List Place := l.filter fun d => !P.contains d
+
+/-- Each formula of `l` with its atoms replaced as `σ` says. -/
+@[noinline] def substAll (σ : LiveAtom → LiveFm) (l : List (Place × LiveFm)) : List (Place × LiveFm) :=
+  l.map fun (p, f) => (p, f.subst σ)
+
 /-- The slots live before, given those live after: those of `places` whose formula holds, then
 the others live after, when `keep` holds. -/
 def toList (S : LiveSum) (after : List Place) : List Place :=
-  S.places.filter (S.mem after) ++
-    (if S.keep then after.filter fun d => !S.places.contains d else [])
+  S.places.filter (S.mem after) ++ (if S.keep then placesOutside S.places after else [])
 
 /-- A place has no formula when it is not among the touched places. -/
 theorem lookup_eq_none {l : List (Place × LiveFm)} {p : Place} :
@@ -115,7 +124,7 @@ theorem mem_congr (S : LiveSum) {a b : List Place} (h : ∀ d, a.contains d = b.
 /-- `toList` lists the places that the summary finds live. -/
 theorem contains_toList (S : LiveSum) (A : List Place) (p : Place) :
     (S.toList A).contains p = S.mem A p := by
-  unfold toList
+  unfold toList placesOutside
   cases h : S.places.contains p
   · rw [mem_of_not_mem h]
     have : p ∉ S.places := by simpa using h
@@ -130,28 +139,75 @@ def id : LiveSum := ⟨[], true⟩
 theorem id_mem (A : List Place) (p : Place) : id.mem A p = A.contains p := by
   rw [mem_of_not_mem (by rfl)]; rfl
 
+/-- Whether `f` is the formula of a place `p` that a summary does not touch: `p` live after, when
+`keep` holds, and false otherwise. -/
+def plain (keep : Bool) (p : Place) : LiveFm → Bool
+  | .lit b => !keep && !b
+  | .test (.mem q) (.lit true) (.lit false) => keep && q == p
+  | _ => false
+
+/-- A plain formula holds as an untouched place is live. -/
+theorem plain_eval {keep : Bool} {p : Place} {f : LiveFm} (h : plain keep p f = true) (A : List Place) :
+    f.eval A = (keep && A.contains p) := by
+  unfold plain at h
+  split at h
+  · cases keep <;> simp_all
+  · simp only [Bool.and_eq_true, beq_iff_eq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    simp [LiveFm.eval, LiveFm.evalBy, LiveAtom.eval]
+  · simp at h
+
+/-- The places of `ps`, each once. -/
+def nub : List Place → List Place
+  | [] => []
+  | p :: ps => if ps.contains p then nub ps else p :: nub ps
+
+/-- `nub` keeps the places of a list. -/
+theorem contains_nub (ps : List Place) (q : Place) : (nub ps).contains q = ps.contains q := by
+  induction ps with
+  | nil => rfl
+  | cons p ps ih =>
+    unfold nub
+    rw [List.contains_cons]
+    cases h : ps.contains p
+    · simp only [Bool.false_eq_true, ↓reduceIte, List.contains_cons, ih]
+    · simp only [↓reduceIte, ih]
+      cases e : q == p
+      · rfl
+      · rw [beq_iff_eq.mp e, h]; rfl
+
 /-- The summary of the places `ps`, each live as `f` says, and of the others, live after as
-`keep` says. -/
-def build (ps : List Place) (f : Place → LiveFm) (keep : Bool) : LiveSum := ⟨ps.map fun p => (p, f p), keep⟩
+`keep` says. Each place is given once, and a place whose formula is plain is left out, so that
+a summary touches only the places whose liveness it changes. -/
+@[noinline] def build (ps : List Place) (f : Place → LiveFm) (keep : Bool) : LiveSum :=
+  ⟨((nub ps).map fun p => (p, f p)).filter fun e => !plain keep e.1 e.2, keep⟩
 
 /-- The formula that `build` gives each of its places. -/
-theorem lookup_build (ps : List Place) (f : Place → LiveFm) (p : Place) :
-    (ps.map fun p => (p, f p)).lookup p = if ps.contains p then some (f p) else none := by
+theorem lookup_build (ps : List Place) (f : Place → LiveFm) (keep : Bool) (p : Place) :
+    ((ps.map fun p => (p, f p)).filter fun e => !plain keep e.1 e.2).lookup p =
+      if ps.contains p && !plain keep p (f p) then some (f p) else none := by
   induction ps with
   | nil => rfl
   | cons q qs ih =>
-    simp only [List.map_cons, List.lookup, List.contains_cons]
+    simp only [List.map_cons, List.filter_cons, List.contains_cons]
     by_cases e : p = q
-    · subst e; simp
+    · subst e
+      cases hq : plain keep p (f p) <;> simp [hq, ih]
     · have : (p == q) = false := by simpa using e
-      simp [this, ih]
+      split <;> simp [List.lookup, this, ih]
 
 /-- The places that `build` finds live. -/
 theorem build_mem (ps : List Place) (f : Place → LiveFm) (keep : Bool) (A : List Place) (p : Place) :
     (build ps f keep).mem A p = if ps.contains p then (f p).eval A else (keep && A.contains p) := by
   unfold mem fm build
-  rw [lookup_build]
-  cases ps.contains p <;> cases keep <;> simp [LiveFm.eval, LiveAtom.eval]
+  rw [lookup_build, contains_nub]
+  cases ps.contains p
+  · cases keep <;> simp [LiveFm.eval, LiveAtom.eval]
+  · cases hq : plain keep p (f p)
+    · simp
+    · simp only [Bool.not_true, Bool.and_false, Bool.false_eq_true, ↓reduceIte]
+      rw [plain_eval hq A]
+      cases keep <;> simp [LiveFm.eval, LiveAtom.eval]
 
 /-- A fact about the places outside `known`, restated over those outside `P` and the places of `P`
 outside `known`. -/
@@ -160,6 +216,13 @@ def rebaseAtom (P : List Place) : LiveAtom → LiveFm
   | .other x a t =>
     .disj (.atom (.other x a (if t.all P.contains then P else t ++ P)))
       (.any ((P.filter fun d => !t.contains d && splitPlace d == (x, a)).map fun d => .atom (.mem d)))
+
+/-- Whether the formula states a fact about the places outside a list, which `rebaseAtom`
+restates. -/
+def _root_.MojoGrimoire.Elab.LiveFm.hasOther : LiveFm → Bool
+  | .lit _ => false
+  | .test (.mem _) yes no => yes.hasOther || no.hasOther
+  | .test (.other ..) _ _ => true
 
 /-- Restating a fact keeps its value. -/
 theorem rebaseAtom_eval (P A : List Place) : ∀ a : LiveAtom, (rebaseAtom P a).eval A = a.eval A
@@ -191,29 +254,36 @@ theorem lookup_map_snd (g : LiveFm → LiveFm) (q : Place) :
 /-- The same summary, with each atom that counts the places outside a list counting those outside
 its own places: the atoms of its formulas stay few as summaries are combined. -/
 def rebase (S : LiveSum) : LiveSum :=
-  ⟨S.touched.map fun (p, f) => (p, f.subst (rebaseAtom S.places)), S.keep⟩
+  if S.touched.any (·.2.hasOther) then ⟨substAll (rebaseAtom S.places) S.touched, S.keep⟩ else S
 
 /-- Rebasing keeps the touched places. -/
 theorem rebase_places (S : LiveSum) : S.rebase.places = S.places := by
-  simp [rebase, places, Function.comp_def]
+  unfold rebase
+  split
+  · simp [substAll, places, Function.comp_def]
+  · rfl
 
 /-- Rebasing keeps the places live. -/
 theorem rebase_mem (S : LiveSum) (A : List Place) (p : Place) : S.rebase.mem A p = S.mem A p := by
-  unfold mem fm
-  simp only [rebase, lookup_map_snd]
-  cases S.touched.lookup p
+  unfold rebase
+  split
+  · unfold mem fm
+    simp only [substAll, lookup_map_snd]
+    cases S.touched.lookup p
+    · rfl
+    · simp only [Option.map_some, LiveFm.eval, LiveFm.subst_evalBy]
+      congr 1
+      funext a
+      exact rebaseAtom_eval _ _ a
   · rfl
-  · simp only [Option.map_some, LiveFm.eval, LiveFm.subst_evalBy]
-    congr 1
-    funext a
-    exact rebaseAtom_eval _ _ a
 
 /-- The formula, over `after`, of an atom about `G after`. -/
 def atomThrough (G : LiveSum) : LiveAtom → LiveFm
   | .mem p => G.fm p
   | .other x a t =>
-    .disj (.any ((G.places.filter fun d => !t.contains d && splitPlace d == (x, a)).map G.fm))
-      (if G.keep then .atom (.other x a (t ++ G.places)) else .lit false)
+    let P := G.places
+    .disj (.any ((P.filter fun d => !t.contains d && splitPlace d == (x, a)).map G.fm))
+      (if G.keep then .atom (.other x a (t ++ P)) else .lit false)
 
 /-- `atomThrough` gives the fact over the slots that `G` finds live. -/
 theorem atomThrough_eval (G : LiveSum) (A : List Place) :
@@ -247,23 +317,59 @@ theorem atomThrough_eval (G : LiveSum) (A : List Place) :
         · exact Or.inl ⟨d, ⟨hd, ht, hs⟩, hg⟩
         · exact Or.inr ⟨d, ((hout d hd).mp hg).2, hs, ht, by simpa using hd⟩
 
-/-- `S` after `G`: the summary of `S (G after)`. -/
+/-- `S` after `G`: the summary of `S (G after)`. A place that `S` does not touch keeps the
+formula `G` gives it, when `S` keeps the slots live after it. The entries of `G` follow those of
+`S` unchanged, those that `S` hides included, so that the list of `G` is shared, not copied. -/
 def comp (S G : LiveSum) : LiveSum :=
-  rebase (build (union S.places G.places) (fun p => (S.fm p).subst G.atomThrough) (S.keep && G.keep))
+  rebase ⟨substAll G.atomThrough S.touched ++ (if S.keep then G.touched else []),
+    S.keep && G.keep⟩
+
+/-- A place that the front of a list gives no formula has the one the rest gives it. -/
+theorem lookup_append_none {l₁ : List (Place × LiveFm)} {p : Place} (h : l₁.lookup p = none)
+    (l₂ : List (Place × LiveFm)) : (l₁ ++ l₂).lookup p = l₂.lookup p := by
+  induction l₁ with
+  | nil => rfl
+  | cons hd tl ih =>
+    obtain ⟨k, v⟩ := hd
+    simp only [List.lookup, List.cons_append] at h ⊢
+    cases e : p == k
+    · simp only [e] at h; exact ih h
+    · simp [e] at h
+
+/-- A place that the front of a list gives a formula has that one. -/
+theorem lookup_append_some {l₁ : List (Place × LiveFm)} {p : Place} {f : LiveFm} (h : l₁.lookup p = some f)
+    (l₂ : List (Place × LiveFm)) : (l₁ ++ l₂).lookup p = some f := by
+  induction l₁ with
+  | nil => simp at h
+  | cons hd tl ih =>
+    obtain ⟨k, v⟩ := hd
+    simp only [List.lookup, List.cons_append] at h ⊢
+    cases e : p == k
+    · simp only [e] at h; exact ih h
+    · simpa [e] using h
 
 /-- A composed summary finds live what the first finds live before the slots the second finds. -/
 theorem comp_mem (S G : LiveSum) (A : List Place) (p : Place) :
     (S.comp G).mem A p = S.mem (G.toList A) p := by
-  rw [comp, rebase_mem, build_mem, contains_union]
-  cases h : S.places.contains p || G.places.contains p
-  · simp only [Bool.or_eq_false_iff] at h
-    rw [mem_of_not_mem h.1, contains_toList, mem_of_not_mem h.2, Bool.and_assoc]
-    rfl
-  · simp only [↓reduceIte, LiveFm.eval, LiveFm.subst_evalBy]
-    show (S.fm p).evalBy _ = (S.fm p).evalBy _
+  rw [comp, rebase_mem]
+  unfold mem fm substAll
+  cases hS : S.touched.lookup p with
+  | some f =>
+    simp only
+    rw [lookup_append_some (f := f.subst G.atomThrough) (by rw [lookup_map_snd, hS]; rfl)]
+    simp only [LiveFm.eval, LiveFm.subst_evalBy]
     congr 1
     funext a
     exact atomThrough_eval G A a
+  | none =>
+    simp only
+    rw [lookup_append_none (by rw [lookup_map_snd, hS]; rfl)]
+    cases hk : S.keep
+    · simp [LiveFm.eval]
+    · simp only [↓reduceIte, Bool.true_and]
+      have h := contains_toList G A p
+      unfold mem fm at h
+      rw [LiveFm.eval_atom, LiveAtom.eval_mem, h]
 
 /-- Every place of `ps` live, and the others as `keep` says. -/
 def ofPlaces (ps : List Place) (keep : Bool) : LiveSum := build ps (fun _ => .lit true) keep

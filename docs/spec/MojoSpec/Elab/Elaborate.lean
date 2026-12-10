@@ -171,10 +171,10 @@ whose last use was the test.
 *Definition: destruction from the summaries.* A statement and a block are
 made explicit as above, given the tree of the summaries of their liveness
 (`treeStmt`): the slots live before a loop are read from its summary, not
-found by walking its body again, so loops nested in loops are made
-explicit in time that grows with their size, not its square. The slots
-live before a statement are the same, perhaps in another order, and so are
-the statements (`elabStmtTree_live`).
+found by walking its body again, so a loop nested in other loops is not
+walked once for each of them. A statement without a block is made
+explicit as above. The slots live before a statement are the same, perhaps
+in another order, and so are the statements (`elabStmtTree_live`).
 :::
 
 :::readable MojoGrimoire.Elab.elabBody MojoGrimoire.Elab.ownedParams MojoGrimoire.Elab.paramEnv MojoGrimoire.Elab.outResult MojoGrimoire.Elab.outResult_nil MojoGrimoire.Elab.skipEntry MojoGrimoire.Elab.elabFun
@@ -252,7 +252,7 @@ MojoGrimoire.Elab.elabStmtLive 6841377268761589188
 
 MojoGrimoire.Elab.elabStmtLive_snd 4941703082564434782
 
-MojoGrimoire.Elab.elabStmtTree 2218999388167525488
+MojoGrimoire.Elab.elabStmtTree 14096387269076925903
 
-MojoGrimoire.Elab.elabBlockTree 1981663668477853374
+MojoGrimoire.Elab.elabBlockTree 3847941828985251519
 ```

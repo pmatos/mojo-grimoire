@@ -7,8 +7,8 @@ computes the slots live before each loop with `liveStmt`. The summaries
 find the same slots, perhaps in another order (`treeStmt_mem`), and
 elaboration depends only on which slots are live
 (`MojoGrimoire.Elab.ElaborateCongr`). So `elabBody`, which reads the
-summaries and is linear in the size of nested loops (#811), gives the body
-that `elabBlockLive` gives (`elabBody_live`).
+summaries and walks no loop body once for each loop around it (#811), gives
+the body that `elabBlockLive` gives (`elabBody_live`).
 -/
 
 namespace MojoGrimoire.Elab
@@ -55,8 +55,8 @@ theorem elabStmtTree_live (ctx : Ctx) (s : Stmt) {A A' : List Place} (h : SameMe
         (liveStmt ctx.prog ctx.sl ctx.env (.whileLoop c body) A') := fun d => by
       rw [LiveSum.contains_toList, ← treeStmt_mem]; exact liveStmt_congr _ _ _ _ h d
     obtain ⟨hl, hl2⟩ := elabBlockTree_live ctx body (SameMembers.diff he (SameMembers.refl (tempsIn c)))
-    simp only [treeStmt, LiveTree.sum] at he hl hl2
-    simp only [elabStmtTree, elabStmtLive, treeStmt, LiveTree.sum, LiveTree.kids]
+    simp only [treeStmt, LiveTree.sum, Thunk.get] at he hl hl2
+    simp only [elabStmtTree, elabStmtLive, treeStmt, LiveTree.sum, Thunk.get, LiveTree.kids]
     rw [hl2, elabExpr_congr ctx false c (SameMembers.union (SameMembers.refl _) (SameMembers.union hl h))]
     exact ⟨he, loop_out_congr _ _ _ (by same_members) (by same_members)⟩
   | .ret _ | .pass | .drop _ | .dropIfPresent _ =>
