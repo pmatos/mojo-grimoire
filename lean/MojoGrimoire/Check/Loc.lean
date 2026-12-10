@@ -134,9 +134,10 @@ def passOn (c : Conv) (m : Bool) : Bool :=
   | _ => false
 
 mutual
-/-- Whether `e` is a subscript that Mojo reads late (`lateGetter`), which
-elaboration does not name as a temporary (#378), or a call that returns a
-reference with one among its origin arguments, at any depth. -/
+/-- Whether `e` is a subscript that Mojo reads late (`lateGetter`), or a
+call that returns a reference with one among its origin arguments, at any
+depth. Elaboration now names such a subscript as a temporary too (#378);
+this predicate remains for the characterization lemmas of the checker. -/
 def lateCall (prog : Program) : Expr → CheckM Bool
   | .call f args => do
     if lateGetter prog f then return true
@@ -168,7 +169,7 @@ that is not one. A call of a name that a variable in scope hides is one,
 with no origins, so that checking it as a call rejects it (#176). Unless
 `strict` holds, such an argument, a temporary, is skipped instead: the
 call then gives the origins of its other origin arguments, and may not be
-changed through. A subscript read late is not skipped (#378). Whether a
+changed through. A subscript read late is such a temporary too (#378). Whether a
 place passes on a mutable reference is `mutableOf`: `passedMutable` for
 what the reference may be changed through, `subscriptsMutable` for what
 the compiler may take as passed mutably (`possibleLocation`). -/
@@ -215,11 +216,11 @@ def originsOf (prog : Program) (strict : Bool) (os : List Name) (params : List P
           pure (some (rest, false))
         else
           let some (qs, mq) ← locOfAs prog strict a mutableOf
-            | do pure (if strict || (← lateCall prog a) then none else some (rest, false))
+            | do pure (if strict then none else some (rest, false))
           pure (some (qs ++ rest, m && passOn prm.conv mq))
       else
         let some (qs, mq) ← locOfAs prog strict a mutableOf
-          | do pure (if strict || (← lateCall prog a) then none else some (rest, false))
+          | do pure (if strict then none else some (rest, false))
         pure (some (qs ++ rest, m && passOn prm.conv mq))
     else pure (some (rest, m))
   | _, _ => pure (some ([], true))
