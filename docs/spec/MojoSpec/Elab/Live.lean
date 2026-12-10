@@ -43,7 +43,8 @@ and hidden slots that must live as long as a reference into them.
 a variable, except in `__deinit__`, where each field $`f` of `self` is
 the slot $`\mathit{self}.f`, and so is each field of a `deinit` parameter
 of another method. A field that a statement assigns is a slot of
-its own too: the value an assignment replaces dies at its last use, which
+its own too, unless it lies below a field of a variable that dies field
+by field: the value an assignment replaces dies at its last use, which
 may lie before the assignment. A use of a place touches the slot of its
 variable, through any $`p\,\hat{}` on the way, and every assigned part
 that holds the place or lies in it; in `__deinit__`, a use of $`\mathit{self}.f.\ldots` touches

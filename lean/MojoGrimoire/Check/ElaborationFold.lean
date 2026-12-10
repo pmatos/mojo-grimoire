@@ -174,7 +174,7 @@ theorem folds_insertRead (xs : List Name) (ops : List Place) (s : Stmt) (hs : (d
     · rfl
 
 mutual
-theorem folds_readStmt (xs : List Name) (s : Stmt) : Stmt.folds (readStmt xs s) = Stmt.folds s := by
+theorem folds_readStmt (xs : Reads) (s : Stmt) : Stmt.folds (readStmt xs s) = Stmt.folds s := by
   match s with
   | .ifElse c a b =>
     simp [readStmt, Stmt.folds, condFolds, folding_of_strip_eq (stripExpr_readExpr xs c),
@@ -191,7 +191,7 @@ theorem folds_readStmt (xs : List Name) (s : Stmt) : Stmt.folds (readStmt xs s) 
   | .pass | .drop _ | .dropIfPresent _ => rfl
 termination_by structural s
 
-theorem folds_readBlock (xs : List Name) (ops : List Place) (b : List Stmt) :
+theorem folds_readBlock (xs : Reads) (ops : List Place) (b : List Stmt) :
     blockFolds (readBlock xs ops b) = blockFolds b := by
   match b with
   | [] => simp [readBlock]
@@ -199,15 +199,15 @@ theorem folds_readBlock (xs : List Name) (ops : List Place) (b : List Stmt) :
     match h : dropOf s with
     | some q =>
       simp only [readBlock, h]
-      rw [folds_insertRead xs ops s (by simp [h])]
+      rw [folds_insertRead xs.dying ops s (by simp [h])]
       simp [blockFolds, folds_readBlock xs ops rest]
     | none =>
       simp only [readBlock, h]
-      simp [blockFolds, folds_readStmt xs s, folds_readBlock xs (stmtOps s) rest]
+      simp [blockFolds, folds_readStmt xs s, folds_readBlock xs (xs.resolve (stmtOps xs.refFns s)) rest]
 termination_by structural b
 end
 
-theorem folds_ordered (xs : List Name) (b : List Stmt) (c : Prop) [Decidable c] :
+theorem folds_ordered (xs : Reads) (b : List Stmt) (c : Prop) [Decidable c] :
     blockFolds (if c then b else readBlock xs [] b) = blockFolds b := by
   split <;> simp [folds_readBlock]
 

@@ -123,13 +123,17 @@ where its temporaries were never filled.
   does each field of a `deinit` parameter of another method, `deinit self`
   or `deinit o: Self` (#842): a field moved out is not destroyed, a field
   returned by copy dies once it is read, and the struct's own `__deinit__`
-  never runs.
+  never runs. The compiler differs where such a parameter is transferred
+  whole on one path only (#915), where the body assigns a nested part of
+  it (#916), takes a reference to all of it (#917) or assigns it whole
+  before any use (#918).
 - Only values of struct type are dropped. Values destroyed at the same
   point die as the compiler destroys them: the parameters first, then the
   values that a call made, then the local variables, each the last
   declared first; the fields of `self` in `__deinit__` in their order;
   the fields of a `deinit` parameter of another method in the order the
-  operation where they die reads them, and in their order where no
+  operation where they die reads them, directly, inside a nested
+  operation or through a reference, and in their order where no
   operation reads them, at the start of the body or of a branch and after
   a loop (#842); values read by value in the order they are read. A
   parameter is a `var` or `mut` parameter, `self` in a `var self` or

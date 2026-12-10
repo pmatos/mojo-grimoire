@@ -49,14 +49,14 @@ owns live until then, and die then in the order of `owned`. The inner
 not before it is made. A subscript read late keeps only what its getter's
 reference points into: its getter destroys what else it last uses. The
 `mut` parameters live on, for the caller (`Slots.kept`). A field of a
-parameter that dies field by field is copied, and the field dies once it
-is read (#842). -/
+parameter that dies field by field, read directly or through a reference,
+is copied, and the field dies once it is read (#842). -/
 def elabReturn (ctx : Ctx) (e : Expr) : Expr :=
   match e, diff (opKeep ctx e) ctx.sl.kept with
   | .place p, _ =>
     let q := (elabPlace ctx p ctx.sl.kept false).1
-    let dies := if (ctx.sl.fieldwise.lookup (splitPlace p).1).isSome then
-      diff (outerOnly (ctx.owned.filter (ctx.sl.of p).contains)) ctx.sl.kept else []
+    let dies := diff (outerOnly (ctx.owned.filter fun s =>
+      (ctx.sl.of p).contains s && (ctx.sl.fieldwise.lookup (splitPlace s).1).isSome)) ctx.sl.kept
     if dies.isEmpty then .place q else .withDrops (.place q) [] [] dies
   | e, keep =>
     let e' := (elabExpr ctx false e (union keep ctx.sl.kept)).out

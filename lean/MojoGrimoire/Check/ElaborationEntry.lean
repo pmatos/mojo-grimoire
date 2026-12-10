@@ -5,8 +5,9 @@ The destruction statements inserted at entry to an ordinary function check
 successfully in the real initial parameter state. In each type or flow pass,
 every parameter starts with the ownership appropriate to its convention. The
 body’s entry liveness chooses a subset of the managed parameters to destroy.
-The block checker accepts the complete elaborated empty body at any accepted
-signature, including functions with arbitrarily many owned arguments.
+The block checker accepts the drops of any such subset, for any body. A
+function with a `deinit` parameter also drops its fields at entry; its
+empty body is `FunctionExitPreservation.elabFun_empty_accepts` (#919).
 -/
 
 namespace MojoGrimoire.Check.EntryPreservation

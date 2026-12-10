@@ -27,7 +27,7 @@ never runs.
 whose type is a struct the program declares dies field by field, each
 field of its struct a slot of its own, each name once. An assigned part
 of such a parameter is not a part of its own: the field it lies in is
-already a slot.
+already a slot, and a part below that field shares its slot.
 :::
 
 :::readable MojoGrimoire.Elab.dyingSlots MojoGrimoire.Elab.ownedSlots
@@ -38,12 +38,26 @@ first, and the fields of one parameter in the order of the struct's
 fields.
 :::
 
-:::readable MojoGrimoire.Elab.operandPlace MojoGrimoire.Elab.opPlaces MojoGrimoire.Elab.stmtOps MojoGrimoire.Elab.readRank
-*Definition: the operands an operation reads.* The operation at the top
+:::readable MojoGrimoire.Elab.operandReads MojoGrimoire.Elab.operandsReads MojoGrimoire.Elab.opPlaces MojoGrimoire.Elab.stmtOps MojoGrimoire.Elab.readRank
+*Definition: the places an operation reads.* The operation at the top
 of an expression reads its operands in order: a call's arguments, a
 method call's receiver and then its arguments, and the two sides of an
-operator; a statement reads the operands of the operation at its top.
-The rank of a slot is the place of the first operand that reads it.
+operator. An operand that is a place is read there, and so is each place
+that the arguments of a call that returns a reference read: in
+`f(g(x.b), x.a)`, with `g` returning a reference, `x.b` is read before
+`x.a`. A value that a nested operation makes reads nothing there: that
+operation reads its own operands, and what dies once it is done dies in
+its own order. A statement reads the places of the operation at its top.
+The rank of a slot is the position of the first place read that holds it.
+:::
+
+:::readable MojoGrimoire.Elab.resolvePlaces MojoGrimoire.Elab.refsStmt MojoGrimoire.Elab.refsBlock MojoGrimoire.Elab.Reads MojoGrimoire.Elab.Reads.resolve MojoGrimoire.Elab.Reads.resolve_nil
+*Definition: places read through a reference.* Each reference that the
+body binds points into the places its expression reads, those read
+through an earlier reference among them. A place read through a
+reference is read as the places it points into, so that
+`ref r = x.a` followed by `print(r.id, x.b.id)` reads `x.a` before
+`x.b`.
 :::
 
 :::readable MojoGrimoire.Elab.sameDying MojoGrimoire.Elab.insertRead MojoGrimoire.Elab.readOrder MojoGrimoire.Elab.dropOf
@@ -97,11 +111,9 @@ MojoGrimoire.Elab.dyingSlots 13073746096102289463
 
 MojoGrimoire.Elab.ownedSlots 16212873251602986989
 
-MojoGrimoire.Elab.operandPlace 10435722448227779399
+MojoGrimoire.Elab.opPlaces 11967629733378933988
 
-MojoGrimoire.Elab.opPlaces 2826803394768078327
-
-MojoGrimoire.Elab.stmtOps 18270818028084129204
+MojoGrimoire.Elab.stmtOps 10931282366513807652
 
 MojoGrimoire.Elab.readRank 5995714170468072917
 
@@ -113,15 +125,15 @@ MojoGrimoire.Elab.readOrder 8309113062641069111
 
 MojoGrimoire.Elab.dropOf 9242056391639660876
 
-MojoGrimoire.Elab.readPlace 9958749742365090353
+MojoGrimoire.Elab.readPlace 22913938687414385
 
-MojoGrimoire.Elab.readExpr 3249611188659246242
+MojoGrimoire.Elab.readExpr 8516680861537299654
 
-MojoGrimoire.Elab.readExprs 4649367661516918945
+MojoGrimoire.Elab.readExprs 822670047240992828
 
-MojoGrimoire.Elab.readStmt 17206849446940040453
+MojoGrimoire.Elab.readStmt 1423808209448453018
 
-MojoGrimoire.Elab.readBlock 6801352415019212759
+MojoGrimoire.Elab.readBlock 12656738904933221471
 
 MojoGrimoire.Elab.dyingSlots_nil 7167580682452410182
 
@@ -143,9 +155,25 @@ MojoGrimoire.Elab.mem_ownedSlots 9963969040889955175
 
 MojoGrimoire.Elab.insertRead_none 11629379244969335993
 
-MojoGrimoire.Elab.readBlock_plain 16487045224817313324
+MojoGrimoire.Elab.readBlock_plain 12091424309314399624
 
-MojoGrimoire.Elab.readBlock_drops 13803341245787855245
+MojoGrimoire.Elab.readBlock_drops 11638637189593636208
 
-MojoGrimoire.Elab.readBlock_drops_passes 14812603538924291259
+MojoGrimoire.Elab.readBlock_drops_passes 372823537875034498
+
+MojoGrimoire.Elab.operandReads 17644150479993505348
+
+MojoGrimoire.Elab.operandsReads 12011808968132651364
+
+MojoGrimoire.Elab.resolvePlaces 16398076442004145317
+
+MojoGrimoire.Elab.refsStmt 3030365916106062037
+
+MojoGrimoire.Elab.refsBlock 11538696370322189611
+
+MojoGrimoire.Elab.Reads 4345878900734205647
+
+MojoGrimoire.Elab.Reads.resolve 13302808940895810980
+
+MojoGrimoire.Elab.Reads.resolve_nil 11917967499609471297
 ```

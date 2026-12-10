@@ -28,7 +28,7 @@ theorem stripBlock_insertRead (xs : List Name) (ops : List Place) (s : Stmt) (hs
 
 mutual
 /-- Reordering drops in the indices of a place erases to the place. -/
-theorem stripPlace_readPlace (xs : List Name) (p : Place) : stripPlace (readPlace xs p) = stripPlace p := by
+theorem stripPlace_readPlace (xs : Reads) (p : Place) : stripPlace (readPlace xs p) = stripPlace p := by
   match p with
   | .var _ => rfl
   | .field q _ | .transferred q => simp [readPlace, stripPlace, stripPlace_readPlace xs q]
@@ -36,7 +36,7 @@ theorem stripPlace_readPlace (xs : List Name) (p : Place) : stripPlace (readPlac
 termination_by structural p
 
 /-- Reordering the drops of an expression erases to the expression. -/
-theorem stripExpr_readExpr (xs : List Name) (e : Expr) : stripExpr (readExpr xs e) = stripExpr e := by
+theorem stripExpr_readExpr (xs : Reads) (e : Expr) : stripExpr (readExpr xs e) = stripExpr e := by
   match e with
   | .int _ | .bool _ | .str _ => rfl
   | .place p | .transfer p | .copy p => simp [readExpr, stripExpr, stripPlace_readPlace xs p]
@@ -48,7 +48,7 @@ theorem stripExpr_readExpr (xs : List Name) (e : Expr) : stripExpr (readExpr xs 
 termination_by structural e
 
 /-- Reordering the drops of expressions erases to the expressions. -/
-theorem stripExprs_readExprs (xs : List Name) (es : List Expr) :
+theorem stripExprs_readExprs (xs : Reads) (es : List Expr) :
     stripExprs (readExprs xs es) = stripExprs es := by
   match es with
   | [] => rfl
@@ -56,12 +56,12 @@ theorem stripExprs_readExprs (xs : List Name) (es : List Expr) :
 termination_by structural es
 end
 
-theorem stripExpr_comp_readExpr (xs : List Name) : stripExpr ∘ readExpr xs = stripExpr :=
+theorem stripExpr_comp_readExpr (xs : Reads) : stripExpr ∘ readExpr xs = stripExpr :=
   funext (stripExpr_readExpr xs)
 
 mutual
 /-- Reordering the drops of a statement erases to the statement. -/
-theorem stripStmt_readStmt (xs : List Name) (s : Stmt) : stripStmt (readStmt xs s) = stripStmt s := by
+theorem stripStmt_readStmt (xs : Reads) (s : Stmt) : stripStmt (readStmt xs s) = stripStmt s := by
   match s with
   | .ifElse c a b =>
     simp [readStmt, stripStmt, stripExpr_readExpr, stripBlock_readBlock xs [] a, stripBlock_readBlock xs [] b]
@@ -75,7 +75,7 @@ theorem stripStmt_readStmt (xs : List Name) (s : Stmt) : stripStmt (readStmt xs 
 termination_by structural s
 
 /-- Reordering the drops of a block erases to the block. -/
-theorem stripBlock_readBlock (xs : List Name) (ops : List Place) (b : List Stmt) :
+theorem stripBlock_readBlock (xs : Reads) (ops : List Place) (b : List Stmt) :
     stripBlock (readBlock xs ops b) = stripBlock b := by
   match b with
   | [] => simp [readBlock]
@@ -83,17 +83,17 @@ theorem stripBlock_readBlock (xs : List Name) (ops : List Place) (b : List Stmt)
     match h : dropOf s with
     | some q =>
       simp only [readBlock, h]
-      rw [stripBlock_insertRead xs ops s (by simp [h])]
+      rw [stripBlock_insertRead xs.dying ops s (by simp [h])]
       simp [stripBlock, stripBlock_readBlock xs ops rest]
     | none =>
       simp only [readBlock, h]
-      simp [stripBlock, stripStmt_readStmt xs s, stripBlock_readBlock xs (stmtOps s) rest]
+      simp [stripBlock, stripStmt_readStmt xs s, stripBlock_readBlock xs (xs.resolve (stmtOps xs.refFns s)) rest]
 termination_by structural b
 end
 
 /-- The order that a function puts the drops of its dying parameters in
 erases to the elaborated body. -/
-theorem stripBlock_ordered (xs : List Name) (b : List Stmt) (c : Prop) [Decidable c] :
+theorem stripBlock_ordered (xs : Reads) (b : List Stmt) (c : Prop) [Decidable c] :
     stripBlock (if c then b else readBlock xs [] b) = stripBlock b := by
   split <;> simp [stripBlock_readBlock]
 

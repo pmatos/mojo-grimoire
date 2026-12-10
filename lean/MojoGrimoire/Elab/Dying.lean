@@ -66,28 +66,72 @@ first, a `var` or `mut` one whole, and a `deinit` one field by field. -/
 def ownedSlots (prog : Program) (params : List Param) : List Place :=
   params.reverse.flatMap fun prm => paramSlots [.owned, .mutable] [prm] ++ dyingSlots prog prm
 
-/-- The place that the operand `e` reads, if it reads one. -/
-def operandPlace : Expr → Option Place
-  | .place p | .transfer p | .copy p => some p
-  | .withDrops e _ _ _ => operandPlace e
-  | _ => none
-
-/-- The places that the operation `e` reads directly, in order. -/
-def opPlaces : Expr → List Place
-  | .withDrops e _ _ _ => opPlaces e
-  | .call _ args | .list _ args | .listInit _ args => args.filterMap operandPlace
-  | .method p _ args => p :: args.filterMap operandPlace
-  | .unary _ a => [a].filterMap operandPlace
-  | .binary _ a b => [a, b].filterMap operandPlace
-  | .copy p => [p]
+mutual
+/-- The places that the operand `e` reads where it is: a place, or the
+places that the arguments of a call to one of the functions `fs`, which
+return a reference, read so. A value that a nested operation makes reads
+nothing there: that operation reads its own operands. -/
+def operandReads (fs : List Name) : Expr → List Place
+  | .place p | .transfer p | .copy p => [p]
+  | .withDrops e _ _ _ => operandReads fs e
+  | .call f args => if fs.contains f then operandsReads fs args else []
   | _ => []
 
-/-- The places that the operation at the top of the statement `s` reads
-directly, in order. -/
-def stmtOps : Stmt → List Place
-  | .print args => args.filterMap operandPlace
-  | .decl _ _ (some e) | .refDecl _ e | .assign _ e | .expr e | .discard e => opPlaces e
+/-- The places that the operands `es` read where they are, in order. -/
+def operandsReads (fs : List Name) : List Expr → List Place
+  | [] => []
+  | e :: es => operandReads fs e ++ operandsReads fs es
+end
+
+/-- The places that the operation at the top of `e` reads, in order:
+those its operands read where they are (`operandReads`). -/
+def opPlaces (fs : List Name) : Expr → List Place
+  | .withDrops e _ _ _ => opPlaces fs e
+  | .call _ args | .list _ args | .listInit _ args => operandsReads fs args
+  | .method p _ args => p :: operandsReads fs args
+  | .unary _ a => operandReads fs a
+  | .binary _ a b => operandReads fs a ++ operandReads fs b
+  | e => operandReads fs e
+
+/-- The places that the operation at the top of the statement `s` reads,
+in order. -/
+def stmtOps (fs : List Name) : Stmt → List Place
+  | .print args => operandsReads fs args
+  | .decl _ _ (some e) | .refDecl _ e | .assign _ e | .expr e | .discard e => opPlaces fs e
   | _ => []
+
+/-- The places `ops`, each read through a reference replaced by the places
+`aliases` say it points into. -/
+def resolvePlaces (aliases : List (Name × List Place)) (ops : List Place) : List Place :=
+  ops.flatMap fun p => (aliases.lookup (splitPlace p).1).getD [p]
+
+mutual
+/-- The references bound in the statement `s`, each with the places it
+points into, added to `acc`. -/
+def refsStmt (fs : List Name) (acc : List (Name × List Place)) : Stmt → List (Name × List Place)
+  | .refDecl x e => (x, resolvePlaces acc (opPlaces fs e)) :: acc
+  | .ifElse _ a b => refsBlock fs (refsBlock fs acc a) b
+  | .whileLoop _ body => refsBlock fs acc body
+  | _ => acc
+
+/-- The references bound in the block `b`, added to `acc`. -/
+def refsBlock (fs : List Name) (acc : List (Name × List Place)) : List Stmt → List (Name × List Place)
+  | [] => acc
+  | s :: rest => refsBlock fs (refsStmt fs acc s) rest
+end
+
+/-- What reordering the drops of a body needs: the parameters that die
+field by field, the functions that return a reference, and the places
+each reference of the body points into. -/
+structure Reads where
+  dying : List Name
+  refFns : List Name
+  aliases : List (Name × List Place)
+
+/-- The places `ops`, read through the references of `xs`. -/
+def Reads.resolve (xs : Reads) (ops : List Place) : List Place := resolvePlaces xs.aliases ops
+
+@[simp] theorem Reads.resolve_nil (xs : Reads) : xs.resolve [] = [] := rfl
 
 /-- Where the places `ops` first read the slot `q`: past them when they do
 not read it. -/
@@ -119,7 +163,7 @@ def dropOf : Stmt → Option Place
 
 mutual
 /-- The place `p` with the drops in its indices in read order. -/
-def readPlace (xs : List Name) : Place → Place
+def readPlace (xs : Reads) : Place → Place
   | .var x => .var x
   | .field p f => .field (readPlace xs p) f
   | .index p i => .index (readPlace xs p) (readExpr xs i)
@@ -127,7 +171,7 @@ def readPlace (xs : List Name) : Place → Place
 
 /-- The expression `e` with the fields of the parameters among `xs` that
 each operation drops in the order that it reads them. -/
-def readExpr (xs : List Name) : Expr → Expr
+def readExpr (xs : Reads) : Expr → Expr
   | .place p => .place (readPlace xs p)
   | .transfer p => .transfer (readPlace xs p)
   | .copy p => .copy (readPlace xs p)
@@ -138,15 +182,16 @@ def readExpr (xs : List Name) : Expr → Expr
   | .list t es => .list t (readExprs xs es)
   | .listInit u es => .listInit u (readExprs xs es)
   | .withDrops e pre early post =>
-    .withDrops (readExpr xs e) (readOrder xs (opPlaces e) pre) (readOrder xs (opPlaces e) early)
-      (readOrder xs (opPlaces e) post)
+    let ops := xs.resolve (opPlaces xs.refFns e)
+    .withDrops (readExpr xs e) (readOrder xs.dying ops pre) (readOrder xs.dying ops early)
+      (readOrder xs.dying ops post)
   | .temp x v => .temp x (readExpr xs v)
   | .int k => .int k
   | .bool b => .bool b
   | .str t => .str t
 
 /-- The expressions `es`, each with its drops in read order. -/
-def readExprs (xs : List Name) : List Expr → List Expr
+def readExprs (xs : Reads) : List Expr → List Expr
   | [] => []
   | e :: es => readExpr xs e :: readExprs xs es
 end
@@ -154,7 +199,7 @@ end
 mutual
 /-- The statement `s` with the fields of the parameters among `xs` that
 each operation in it drops in the order that it reads them. -/
-def readStmt (xs : List Name) : Stmt → Stmt
+def readStmt (xs : Reads) : Stmt → Stmt
   | .ifElse c a b => .ifElse (readExpr xs c) (readBlock xs [] a) (readBlock xs [] b)
   | .whileLoop c body => .whileLoop (readExpr xs c) (readBlock xs [] body)
   | .decl x t init => .decl x t (init.map (readExpr xs))
@@ -169,12 +214,12 @@ def readStmt (xs : List Name) : Stmt → Stmt
 /-- The block `b`, whose drops before its first statement die where `ops`
 read them, with the fields of the parameters among `xs` that die at each
 statement in the order that its operation reads them. -/
-def readBlock (xs : List Name) (ops : List Place) : List Stmt → List Stmt
+def readBlock (xs : Reads) (ops : List Place) : List Stmt → List Stmt
   | [] => []
   | s :: rest =>
     match dropOf s with
-    | some _ => insertRead xs ops dropOf s (readBlock xs ops rest)
-    | none => readStmt xs s :: readBlock xs (stmtOps s) rest
+    | some _ => insertRead xs.dying ops dropOf s (readBlock xs ops rest)
+    | none => readStmt xs s :: readBlock xs (xs.resolve (stmtOps xs.refFns s)) rest
 end
 
 /-- A parameter whose fields are dropped dies field by field. -/
@@ -333,7 +378,7 @@ theorem insertRead_none {α : Type} (xs : List Name) (key : α → Option Place)
   | cons b bs => simp [insertRead, readRank]
 
 /-- A block of drops and `pass` statements is in read order already. -/
-theorem readBlock_plain (xs : List Name) (b : List Stmt)
+theorem readBlock_plain (xs : Reads) (b : List Stmt)
     (plain : ∀ s ∈ b, s = .pass ∨ (dropOf s).isSome) : readBlock xs [] b = b := by
   induction b with
   | nil => simp [readBlock]
@@ -345,7 +390,7 @@ theorem readBlock_plain (xs : List Name) (b : List Stmt)
       simp [readBlock, hq, tail, insertRead_none]
 
 /-- Drops are in read order already at the start of a block. -/
-theorem readBlock_drops (xs : List Name) (owned d : List Place) (ifPresent : Place → Bool) :
+theorem readBlock_drops (xs : Reads) (owned d : List Place) (ifPresent : Place → Bool) :
     readBlock xs [] (drops owned d ifPresent) = drops owned d ifPresent := by
   apply readBlock_plain
   intro s mem
@@ -354,7 +399,7 @@ theorem readBlock_drops (xs : List Name) (owned d : List Place) (ifPresent : Pla
   right; split <;> rfl
 
 /-- Drops followed by `pass` statements are in read order already. -/
-theorem readBlock_drops_passes (xs : List Name) (owned d : List Place) (ifPresent : Place → Bool) (n : Nat) :
+theorem readBlock_drops_passes (xs : Reads) (owned d : List Place) (ifPresent : Place → Bool) (n : Nat) :
     readBlock xs [] (drops owned d ifPresent ++ List.replicate n .pass) = drops owned d ifPresent ++ List.replicate n .pass := by
   apply readBlock_plain
   intro s mem

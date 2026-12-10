@@ -299,7 +299,9 @@ def elabFun (prog : Program) (fd : FunDecl) : FunDecl :=
   let kept := slots.kept ++ out ++ paramParts [.out] fd.params parts
   let elaborated := elabBody prog { slots with kept } env
     (ownedSlots prog fd.params ++ out) body (paramParts [.owned, .mutable] fd.params parts)
-  let ordered := if dying.isEmpty then elaborated else readBlock (dying.map (·.1)) [] elaborated
+  let ordered := if dying.isEmpty then elaborated else
+    let refFns := prog.funs.filterMap fun g => g.origin.map fun _ => g.name
+    readBlock ⟨dying.map (·.1), refFns, refsBlock refFns [] elaborated⟩ [] elaborated
   { fd with body := match fd.resultOut with
       | some p => skipEntry p.name ordered
       | none => ordered }

@@ -52,19 +52,19 @@ MojoGrimoire.Elab.stripStmt_drop 5189997553897179271
 
 MojoGrimoire.Elab.stripBlock_insertRead 11443322785921783238
 
-MojoGrimoire.Elab.stripPlace_readPlace 13593546904160847120
+MojoGrimoire.Elab.stripPlace_readPlace 5467608111060819928
 
-MojoGrimoire.Elab.stripExpr_readExpr 6379520970603203952
+MojoGrimoire.Elab.stripExpr_readExpr 4643424329843998797
 
-MojoGrimoire.Elab.stripExprs_readExprs 7442619709706244048
+MojoGrimoire.Elab.stripExprs_readExprs 10510459214828420069
 
-MojoGrimoire.Elab.stripExpr_comp_readExpr 15763814767686258434
+MojoGrimoire.Elab.stripExpr_comp_readExpr 6889954105800240162
 
-MojoGrimoire.Elab.stripStmt_readStmt 13501655922959758538
+MojoGrimoire.Elab.stripStmt_readStmt 18422602127280314297
 
-MojoGrimoire.Elab.stripBlock_readBlock 12715004841995453204
+MojoGrimoire.Elab.stripBlock_readBlock 4614310249999440026
 
-MojoGrimoire.Elab.stripBlock_ordered 11855105092250706884
+MojoGrimoire.Elab.stripBlock_ordered 6435832148093878043
 
 MojoGrimoire.Elab.stripProgram_elabProgram 18027251158332834446
 ```

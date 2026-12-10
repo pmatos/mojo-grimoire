@@ -14,7 +14,7 @@ open MojoSpecSite
 An empty body without an `out` result is made explicit as the destruction of the slots the function owns, but those of its mutable parameters: its owned parameters whose type requires destruction, and the fields of each `deinit` parameter whose values do. From the initial state of distinct parameters, at declarations that give each struct of the program the same fields, all of these destructions succeed in order, keep reachability and the recorded instantiations, and leave every variable that may end in a state in which it still may.
 :::
 
-:::readable MojoGrimoire.Check.FunctionExitPreservation.param_complete MojoGrimoire.Check.FunctionExitPreservation.resultOut_none MojoGrimoire.Check.FunctionExitPreservation.empty_body_exit MojoGrimoire.Check.FunctionExitPreservation.elabFun_empty_accepts
+:::readable MojoGrimoire.Check.FunctionExitPreservation.param_complete MojoGrimoire.Check.FunctionExitPreservation.empty_body_exit MojoGrimoire.Check.FunctionExitPreservation.elabFun_empty_accepts
 In an empty ordinary function the caller still needs each mutable argument. After all the destructions of its entry, reachability and instantiation events agree with entry, and the complete function exit is valid. For every valid signature without an `out` result, block validation accepts the complete explicit block in the type and flow passes, with arbitrary parameter count and types. The enclosing function check still reports a missing return if the signature requires a result.
 :::
 
@@ -32,8 +32,6 @@ MojoGrimoire.Check.FunctionExitPreservation.checked_empty 7070832919158903070
 MojoGrimoire.Check.FunctionExitPreservation.empty_body 10347650755927931803
 
 MojoGrimoire.Check.FunctionExitPreservation.entry_run 17331589913104040150
-
-MojoGrimoire.Check.FunctionExitPreservation.resultOut_none 1854547472072293876
 
 MojoGrimoire.Check.FunctionExitPreservation.elabFun_empty_accepts 4695505534609959664
 ```

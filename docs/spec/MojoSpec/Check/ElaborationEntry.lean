@@ -49,6 +49,5 @@ MojoGrimoire.Check.EntryPreservation.drops_entry 17543178467615350311
 
 MojoGrimoire.Check.EntryPreservation.entry_accepts 16424005327822033066
 
-
 MojoGrimoire.Check.EntryPreservation.ready_map 10184062730952361873
 ```

@@ -77,9 +77,9 @@ MojoGrimoire.Check.FoldPreservation.folds_dropList 17583858499744915428
 
 MojoGrimoire.Check.folds_insertRead 9402759335565057489
 
-MojoGrimoire.Check.folds_readStmt 8458710481906040815
+MojoGrimoire.Check.folds_readStmt 13584677859566749977
 
-MojoGrimoire.Check.folds_readBlock 16853728081413759943
+MojoGrimoire.Check.folds_readBlock 6717412360959894343
 
-MojoGrimoire.Check.folds_ordered 17838274261792391745
+MojoGrimoire.Check.folds_ordered 15543426258246656803
 ```

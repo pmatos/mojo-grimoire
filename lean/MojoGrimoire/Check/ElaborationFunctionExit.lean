@@ -76,11 +76,6 @@ theorem param_complete (prm : Param) (ordinary : prm.conv ≠ .out) : Complete (
   case deinit => exact Complete.present prm.name prm.ty .dying (by intro e; cases e)
   case out => exact False.elim (ordinary h)
 
-theorem resultOut_none (fd : FunDecl) (ordinary : ∀ a ∈ fd.params, a.conv ≠ .out) : fd.resultOut = none := by
-  rw [FunDecl.resultOut, List.find?_eq_none]
-  intro p mem
-  simp [ordinary p mem]
-
 theorem empty_body_exit (p env : Program) (fd : FunDecl) (sig : FunDecl) (s : State)
     (empty : fd.body = []) (distinct : (fd.params.map Param.name).Nodup) (ordinary : ∀ a ∈ fd.params, a.conv ≠ .out)
     (fields : SameFields p env) (phase : s.phase ≠ .inst) :
@@ -91,7 +86,7 @@ theorem empty_body_exit (p env : Program) (fd : FunDecl) (sig : FunDecl) (s : St
     obtain ⟨a,mem,rfl⟩ := List.mem_map.mp h
     exact param_complete a (ordinary _ (List.mem_reverse.mp mem))
   obtain ⟨t,run,_,live,ev,ending⟩ := entry_run p env sig fd.params s distinct fields phase
-  rw [empty_body p fd empty (resultOut_none fd ordinary)]
+  rw [empty_body p fd empty (Check.resultOut_none ordinary)]
   exact ⟨t,run,live,ev,ending initial,complete_exit env t (ending initial)⟩
 
 /-- `checkBlock` accepts the actual elaborated empty body, including every
