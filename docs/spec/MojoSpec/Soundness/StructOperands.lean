@@ -58,11 +58,11 @@ MojoGrimoire.Soundness.pathTy 1733252322705926320
 
 MojoGrimoire.Soundness.fieldRead 12298760021301331776
 
-MojoGrimoire.Soundness.opExpr 857126831583260126
+MojoGrimoire.Soundness.opExpr 3428670286572355375
 
-MojoGrimoire.Soundness.opArg 3188039648674642185
+MojoGrimoire.Soundness.opArg 9826005981353744813
 
-MojoGrimoire.Soundness.opArgs 14731351651343743679
+MojoGrimoire.Soundness.opArgs 12356689292635752641
 
 MojoGrimoire.Soundness.opArgs_eq_all 468040763316848318
 

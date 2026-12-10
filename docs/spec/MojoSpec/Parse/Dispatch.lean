@@ -173,9 +173,9 @@ MojoGrimoire.Parse.TyEnv.placeTy 13831553295664862148
 
 MojoGrimoire.Parse.TyEnv.intElemPlace 10326655942526249973
 
-MojoGrimoire.Parse.TyEnv.mutableAt 8011377516615102837
+MojoGrimoire.Parse.TyEnv.mutableAt 16811954807206004067
 
-MojoGrimoire.Parse.TyEnv.mutableArgs 452145079868118236
+MojoGrimoire.Parse.TyEnv.mutableArgs 12385302099919902913
 
 MojoGrimoire.Parse.TyEnv.canPass 16618222566118423124
 

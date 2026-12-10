@@ -27,9 +27,9 @@ Arguments of which none is a subscript never pass a list element mutably. The ex
 ```pins
 MojoGrimoire.Soundness.opBuiltinLen 14697599596542650
 
-MojoGrimoire.Soundness.opListUses 5647111887261126666
+MojoGrimoire.Soundness.opListUses 2796363852611871196
 
-MojoGrimoire.Soundness.opListUsesArgs 7051422256168090429
+MojoGrimoire.Soundness.opListUsesArgs 4721500074595302236
 
 MojoGrimoire.Soundness.opListUsesArgs_eq_all 15174796319184779279
 

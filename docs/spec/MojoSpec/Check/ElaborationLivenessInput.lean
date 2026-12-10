@@ -31,11 +31,11 @@ The same exclusion holds for every place distinct from each generated cell. This
 :::
 
 ```pins
-MojoGrimoire.Check.ExpressionLiveness.inputPlaceSlots 2594175734584778987
+MojoGrimoire.Check.ExpressionLiveness.inputPlaceSlots 17110649917174708196
 
-MojoGrimoire.Check.ExpressionLiveness.inputExprSlots 4030183421754609165
+MojoGrimoire.Check.ExpressionLiveness.inputExprSlots 9908763080229548636
 
-MojoGrimoire.Check.ExpressionLiveness.inputOperandSlots 3422444609081232623
+MojoGrimoire.Check.ExpressionLiveness.inputOperandSlots 9655120751408528549
 
 MojoGrimoire.Check.ExpressionLiveness.existingPlaceEffects 7220816727008386295
 

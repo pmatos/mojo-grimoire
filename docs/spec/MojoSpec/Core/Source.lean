@@ -41,15 +41,15 @@ A source program carries evidence that all its declarations use source syntax. I
 ```pins
 MojoGrimoire.Core.Ty.sourceNames 2996941004306116974
 
-MojoGrimoire.Core.Place.sourceSyntax 15016081344423738932
+MojoGrimoire.Core.Place.sourceSyntax 3184698417733097988
 
-MojoGrimoire.Core.Expr.sourceSyntax 512317255685404888
+MojoGrimoire.Core.Expr.sourceSyntax 9862845493990148553
 
-MojoGrimoire.Core.sourceOperands 2757417545048137581
+MojoGrimoire.Core.sourceOperands 12471646900863589017
 
-MojoGrimoire.Core.Stmt.sourceSyntax 5241070342880614001
+MojoGrimoire.Core.Stmt.sourceSyntax 17337985586728437252
 
-MojoGrimoire.Core.sourceBlock 7189166126055279675
+MojoGrimoire.Core.sourceBlock 8882988319631092409
 
 MojoGrimoire.Core.Stmt.IsSource 11335857357567728992
 

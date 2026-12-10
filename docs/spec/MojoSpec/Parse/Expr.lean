@@ -114,31 +114,31 @@ MojoGrimoire.Parse.nonOperandKeywords 7321819735596380591
 
 MojoGrimoire.Parse.startsOperand 15973342297058639426
 
-MojoGrimoire.Parse.expr 14363646201165204798
+MojoGrimoire.Parse.expr 8344607956152728764
 
-MojoGrimoire.Parse.orRest 15525192978621765041
+MojoGrimoire.Parse.orRest 13108786146660171436
 
-MojoGrimoire.Parse.andExpr 3194213445370812517
+MojoGrimoire.Parse.andExpr 2884178182915123230
 
-MojoGrimoire.Parse.andRest 17751733164907767435
+MojoGrimoire.Parse.andRest 16288159519792880672
 
-MojoGrimoire.Parse.notExpr 11229864569283949225
+MojoGrimoire.Parse.notExpr 15146072573408287353
 
-MojoGrimoire.Parse.sum 13464352277971661682
+MojoGrimoire.Parse.sum 17725945531551469906
 
-MojoGrimoire.Parse.sumRest 16709559420446940931
+MojoGrimoire.Parse.sumRest 3216044968907013111
 
-MojoGrimoire.Parse.product 7932912598238030447
+MojoGrimoire.Parse.product 9883403118929123193
 
-MojoGrimoire.Parse.productRest 5701141022325018896
+MojoGrimoire.Parse.productRest 5655494640696246282
 
-MojoGrimoire.Parse.unaryExpr 8715047024574370387
+MojoGrimoire.Parse.unaryExpr 5992742018282772956
 
-MojoGrimoire.Parse.chain 14569159561810858476
+MojoGrimoire.Parse.chain 9622568664248983754
 
-MojoGrimoire.Parse.trailers 6900730497696354418
+MojoGrimoire.Parse.trailers 10429985576702424771
 
-MojoGrimoire.Parse.primary 12463148944306652956
+MojoGrimoire.Parse.primary 714393214830022459
 
-MojoGrimoire.Parse.exprList 8698182668072549410
+MojoGrimoire.Parse.exprList 8653207499783105768
 ```

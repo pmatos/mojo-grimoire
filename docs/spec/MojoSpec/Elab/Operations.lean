@@ -143,9 +143,9 @@ expressions and lists of them.
 :::
 
 ```pins
-MojoGrimoire.Elab.droppedIn 7464902737013250032
+MojoGrimoire.Elab.droppedIn 15158998130714346443
 
-MojoGrimoire.Elab.droppedList 3099382686905195545
+MojoGrimoire.Elab.droppedList 15373149855560703649
 
 MojoGrimoire.Elab.Elaborated 866661503174140629
 
@@ -153,13 +153,13 @@ MojoGrimoire.Elab.Elaborated.op 1829454639604676203
 
 MojoGrimoire.Elab.Elaborated.opAt 4816382950314212698
 
-MojoGrimoire.Elab.elabExpr 16102550513446649575
+MojoGrimoire.Elab.elabExpr 5265413378873091411
 
-MojoGrimoire.Elab.elabOps 7017003549375639247
+MojoGrimoire.Elab.elabOps 17096482956353151537
 
-MojoGrimoire.Elab.elabLate 4101463862386489552
+MojoGrimoire.Elab.elabLate 6133702420263034784
 
-MojoGrimoire.Elab.elabPlace 17461075568484681188
+MojoGrimoire.Elab.elabPlace 17207566145012396031
 
 MojoGrimoire.Elab.droppedIn_withDropsOf 4874657960795735325
 

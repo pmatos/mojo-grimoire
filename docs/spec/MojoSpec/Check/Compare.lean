@@ -198,9 +198,9 @@ MojoGrimoire.Check.binaryMisfit 6923297633895849814
 
 MojoGrimoire.Check.convertsTo 16975883388625724563
 
-MojoGrimoire.Check.literalFits 7204983726537705511
+MojoGrimoire.Check.literalFits 227200864963008548
 
-MojoGrimoire.Check.elemsFit 7530583115103369417
+MojoGrimoire.Check.elemsFit 3247666015039114751
 
 MojoGrimoire.Check.nestedTest 6591903967742504066
 
@@ -218,9 +218,9 @@ MojoGrimoire.Check.operandMisfit 3034760733792474980
 
 MojoGrimoire.Check.byRef 113075345874478027
 
-MojoGrimoire.Check.literalPlaces 8892742790821966910
+MojoGrimoire.Check.literalPlaces 1742069078687125591
 
-MojoGrimoire.Check.placesOf 6232926977965264230
+MojoGrimoire.Check.placesOf 9578347882953329643
 
 MojoGrimoire.Check.heldCopy 9851196759255999419
 
